@@ -33,33 +33,39 @@ export const LOGIN_STEP_MIN_MS = 650;
  * sign-in and never holds it up: the page leaves whenever the answer is there.
  */
 export function useLoginSteps(pending: boolean, reached: number) {
-	const [shown, setShown] = useState(-1);
+	// Steps walked past the first one in the current attempt. Each attempt
+	// starts at the first word: the count belongs to the attempt it was made in.
+	const [walked, setWalked] = useState({ attempt: 0, steps: 0 });
+	const [attempt, setAttempt] = useState(0);
+	const [wasPending, setWasPending] = useState(pending);
 	const since = useRef(0);
-	const target = pending
-		? Math.min(Math.max(reached, 0), LOGIN_STEPS.length - 1)
-		: -1;
-	const current = pending ? Math.max(shown, 0) : -1;
+
+	// A new attempt starts when `pending` turns on (state derived during render).
+	if (pending !== wasPending) {
+		setWasPending(pending);
+		if (pending) setAttempt((value) => value + 1);
+	}
+
+	const steps = walked.attempt === attempt ? walked.steps : 0;
+	const target = Math.min(Math.max(reached, 0), LOGIN_STEPS.length - 1);
+	const current = pending ? Math.min(steps, target) : -1;
+
+	// The first word of an attempt is shown from now on.
+	useEffect(() => {
+		since.current = Date.now();
+	}, [attempt]);
 
 	useEffect(() => {
-		if (!pending) {
-			setShown(-1);
-			return;
-		}
-		if (shown < 0) {
-			since.current = Date.now();
-			setShown(0);
-			return;
-		}
-		if (shown >= target) return;
+		if (!pending || steps >= target) return;
 		const timer = window.setTimeout(
 			() => {
 				since.current = Date.now();
-				setShown((step) => Math.min(step + 1, target));
+				setWalked({ attempt, steps: steps + 1 });
 			},
 			Math.max(0, LOGIN_STEP_MIN_MS - (Date.now() - since.current))
 		);
 		return () => window.clearTimeout(timer);
-	}, [pending, shown, target]);
+	}, [pending, attempt, steps, target]);
 
 	return current;
 }

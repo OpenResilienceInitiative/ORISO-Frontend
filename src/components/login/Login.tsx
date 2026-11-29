@@ -198,13 +198,15 @@ export const Login = () => {
 	const [stepReached, setStepReached] = useState(0);
 	const step = useLoginSteps(showFeedback, stepReached);
 	const stepWord =
-		step >= 0 ? (translate(loginStepKey(LOGIN_STEPS[step])) as string) : '';
+		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
 	const stepCount =
 		step >= 0
-			? (translate('login.progress.counter', {
-					current: step + 1,
-					total: LOGIN_STEPS.length
-				}) as string)
+			? String(
+					translate('login.progress.counter', {
+						current: step + 1,
+						total: LOGIN_STEPS.length
+					})
+				)
 			: '';
 
 	useEffect(() => {
@@ -1224,6 +1226,8 @@ export const Login = () => {
 										className="loginStepProgress"
 										aria-hidden="true"
 										style={
+											// SAFETY: React's style type has no slot for
+											// custom properties; the value is a plain number.
 											{
 												'--login-step-progress':
 													(step + 1) /

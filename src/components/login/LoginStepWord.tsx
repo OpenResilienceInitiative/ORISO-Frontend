@@ -5,8 +5,7 @@ import type { CSSProperties } from 'react';
 // A few cipher signs; each letter shows one briefly before it settles.
 const SIGNS = '0123456789ABCDEFHKLMNPRSTXYZ#*+=';
 
-const segmenter =
-	typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter() : null;
 const graphemes = (value: string) =>
 	segmenter
 		? Array.from(segmenter.segment(value), ({ segment }) => segment)
@@ -49,6 +48,8 @@ export const LoginStepWord = ({
 						<span
 							key={index}
 							data-sign={signFor(letter, index)}
+							// SAFETY: React's style type has no slot for custom
+							// properties; `--i` is the letter's plain index.
 							style={{ '--i': index } as CSSProperties}
 						>
 							{letter}
