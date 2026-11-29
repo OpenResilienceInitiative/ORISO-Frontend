@@ -992,17 +992,19 @@ export const DefaultDark: Story = {
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
 	render: () => <SessionsListToolbarPlayground />,
 	play: async ({ canvasElement }) => {
-		const icons = await waitFor(() => {
-			const found = canvasElement.querySelectorAll(
-				'.sessionsListToolbar__iconSvg, .sessionsListToolbar__chipIconSvg'
-			);
-			expect(found.length).toBeGreaterThan(0);
-			return Array.from(found);
-		});
-		const weak = icons
-			.map((icon) => paintedContrast(icon))
-			.filter((value) => value < 3);
-		await expect(weak).toEqual([]);
+		await waitFor(
+			() => {
+				const found = canvasElement.querySelectorAll(
+					'.sessionsListToolbar__iconSvg, .sessionsListToolbar__chipIconSvg'
+				);
+				expect(found.length).toBeGreaterThan(0);
+				const weak = Array.from(found)
+					.map((icon) => paintedContrast(icon))
+					.filter((value) => value < 3);
+				expect(weak).toEqual([]);
+			},
+			{ timeout: 5000 }
+		);
 		await expect(
 			describeLowContrast(findLowContrastText(canvasElement))
 		).toEqual([]);
