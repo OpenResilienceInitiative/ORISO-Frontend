@@ -422,7 +422,13 @@ export function startLoginMatrix(form: HTMLElement) {
 		delete form.dataset.matrixLeaving;
 		form.style.removeProperty('--login-matrix-out');
 		if (!form.getAttribute('style')) form.removeAttribute('style');
-		restore.forEach((reset) => reset());
+		// Every reset runs, even if one fails: no sign may stay behind.
+		for (const reset of restore)
+			try {
+				reset();
+			} catch {
+				// The node is already gone.
+			}
 	};
 	return {
 		duration,
