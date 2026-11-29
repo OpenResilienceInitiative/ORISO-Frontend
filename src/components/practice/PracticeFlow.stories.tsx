@@ -774,11 +774,16 @@ export const SupervisorPickerWithKeyboard: Story = {
 					{},
 					SLOW
 				);
-				await expect(
-					within(screen.getByRole('dialog')).getAllByText(
-						'Robin (Übung)'
-					)[0]
-				).toBeVisible();
+				await waitFor(
+					() =>
+						expect(
+							within(screen.getByRole('dialog')).getByRole(
+								'button',
+								{ name: 'Robin (Übung) hinzufügen' }
+							)
+						).toBeVisible(),
+					SLOW
+				);
 				await tabTo(reason);
 				await userEvent.keyboard(
 					'Ich möchte mich zum Vorgehen absichern.'
