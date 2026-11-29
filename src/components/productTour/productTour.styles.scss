@@ -181,6 +181,13 @@
 			width: 100%;
 		}
 	}
+
+	&__hint {
+		margin: 0;
+		font-size: $font-size-secondary;
+		line-height: $line-height-primary;
+		color: var(--m3-on-surface-variant, $tertiary);
+	}
 }
 
 // The Help learning card owns the outer shell. Its launch options fit that
@@ -228,6 +235,21 @@
 				}
 			}
 		}
+	}
+}
+
+// A completed tour: check mark + "Abgeschlossen am …" (FE#2545), in the
+// launcher menu and on the Help → Rundgänge cards. Colour follows the text.
+.tourStatusLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+
+	&__icon {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		fill: currentcolor;
 	}
 }
 
