@@ -1854,6 +1854,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Sécuriser la connexion",
+			"verify": "Vérifier l’accès",
+			"keys": "Préparer les clés",
+			"decrypt": "Déchiffrer",
+			"session": "Ouvrir la session",
+			"counter": "Étape {{current}} sur {{total}}"
+		},
 		"button": {
 			"label": "S'inscrire"
 		},
@@ -6323,7 +6331,9 @@
 			"back": "Retour",
 			"confirm": "Compris",
 			"loading": "Chargement du texte juridique…",
-			"loadError": { "text": "Le texte juridique n'a pas pu être chargé. Veuillez réessayer plus tard." },
+			"loadError": {
+				"text": "Le texte juridique n'a pas pu être chargé. Veuillez réessayer plus tard."
+			},
 			"missing": {
 				"text": "Aucun texte juridique n'a été enregistré ici pour cette offre.",
 				"link": "Vers l'adresse enregistrée"

@@ -1854,6 +1854,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Bağlantı korunuyor",
+			"verify": "Erişim kontrol ediliyor",
+			"keys": "Anahtarlar hazırlanıyor",
+			"decrypt": "Şifre çözülüyor",
+			"session": "Oturum açılıyor",
+			"counter": "Adım {{current}} / {{total}}"
+		},
 		"button": {
 			"label": "Giriş yap"
 		},
@@ -6323,7 +6331,9 @@
 			"back": "Geri",
 			"confirm": "Anladım",
 			"loading": "Yasal metin yükleniyor…",
-			"loadError": { "text": "Yasal metin yüklenemedi. Lütfen daha sonra tekrar deneyin." },
+			"loadError": {
+				"text": "Yasal metin yüklenemedi. Lütfen daha sonra tekrar deneyin."
+			},
 			"missing": {
 				"text": "Bu hizmet için burada bir hukuki metin tanımlanmamış.",
 				"link": "Tanımlı adrese git"

@@ -2428,6 +2428,14 @@
 		"stop": "Stopp"
 	},
 	"login": {
+		"progress": {
+			"secure": "Verbindung sichern",
+			"verify": "Zugang prüfen",
+			"keys": "Schlüssel vorbereiten",
+			"decrypt": "Entschlüsseln",
+			"session": "Sitzung öffnen",
+			"counter": "Schritt {{current}} von {{total}}"
+		},
 		"register": {
 			"infoText": {
 				"short": "Neu hier?",
