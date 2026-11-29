@@ -22,8 +22,9 @@ const graphemes = (value: string) =>
 const SKIPPED =
 	'input, textarea, select, legend, [aria-hidden="true"], .sr-only, .loginForm__otp:not(.loginForm__otp--active), h1, h2, button[type="submit"], .loginForm__actions';
 const SVG = 'http://www.w3.org/2000/svg';
-// Half-width katakana, digits and a few signs, as in the film's rain.
-const SIGNS = 'ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ0123456789Z:=*+<>¦';
+// Mostly Latin letters, digits and cipher signs, with only a trace of
+// katakana: it should read as encryption, not as a hack.
+const SIGNS = 'ABCDEFGHKLMNPRSTUVXYZabdefhkmnrstuvxyz0123456789#%&*+=<>/ｱｶﾀ';
 const sign = () => SIGNS[Math.floor(Math.random() * SIGNS.length)];
 const signs = (count: number) => Array.from({ length: count }, sign).join('');
 /** Always a different sign, so every change shows. */
@@ -57,10 +58,12 @@ export function warmSigns() {
 
 /** Milliseconds on one timeline, before `--login-matrix-pace` stretches it. */
 export const LOGIN_MATRIX_TIMING = {
-	values: 0,
-	lead: 300,
+	// The button answers the press first, then the heading names the step;
+	// only then does the form start to encrypt, a little at a time.
+	values: 700,
+	lead: 1000,
 	drift: 70,
-	scatter: 1100,
+	scatter: 1400,
 	letters: 500,
 	field: 200,
 	outline: 900,
@@ -311,7 +314,7 @@ export function startLoginMatrix(form: HTMLElement) {
 				const text = document.createTextNode(
 					signs(8 + Math.floor(Math.random() * 12))
 				);
-				strand.style.cssText = `--at:${Math.round(T.lead / 2 + T.scatter * 2 * Math.random() - shift)};--speed:${(6 + Math.random() * 6).toFixed(2)};--run:${Math.random().toFixed(2)}`;
+				strand.style.cssText = `--at:${Math.round(T.lead + T.scatter * 2 * Math.random() - shift)};--speed:${(6 + Math.random() * 6).toFixed(2)};--run:${Math.random().toFixed(2)}`;
 				strand.append(text);
 				columns.push(text);
 				half.append(strand);

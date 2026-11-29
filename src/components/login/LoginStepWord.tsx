@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 
 // A few cipher signs; each letter shows one briefly before it settles.
-const SIGNS = 'ｱｳｴｶｷｻｼﾀﾂﾅﾊﾋﾏﾐﾓﾗﾜ0123456789';
+const SIGNS = '0123456789ABCDEFHKLMNPRSTXYZ#*+=';
 
 const segmenter =
 	typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
@@ -24,14 +24,21 @@ const signFor = (letter: string, index: number) =>
  */
 export const LoginStepWord = ({
 	text,
-	quiet = false
+	quiet = false,
+	lead = false
 }: {
 	text: string;
 	/** Fades in as a whole, for the step counter in the button. */
 	quiet?: boolean;
+	/** The first word waits a moment: the button answers the press first. */
+	lead?: boolean;
 }) => (
 	<span
-		className={clsx('loginStepWord', quiet && 'loginStepWord--quiet')}
+		className={clsx(
+			'loginStepWord',
+			quiet && 'loginStepWord--quiet',
+			lead && 'loginStepWord--lead'
+		)}
 		aria-hidden="true"
 		data-cy="login-step-word"
 	>

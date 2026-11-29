@@ -146,8 +146,10 @@
 			}
 		}
 
+		// The outline only dims: the form keeps its shape, so nothing looks
+		// broken while the signs run along it.
 		> fieldset {
-			animation: login-matrix-letter calc(var(--login-matrix-turn) * 0.8)
+			animation: login-matrix-dim calc(var(--login-matrix-turn) * 0.8)
 				ease-in var(--login-matrix-delay) both;
 		}
 	}
@@ -300,9 +302,37 @@
 	:is(h1, h2, button):has(> .loginStepWord) {
 		position: relative;
 
-		> span:not(.loginStepWord) {
+		> span:not(.loginStepWord, .loginStepProgress) {
 			opacity: 0;
 		}
+	}
+
+	// The first word waits until the button has answered the press.
+	:is(h1, h2):has(> .loginStepWord--lead) > span:not(.loginStepWord) {
+		transition-delay: var(--login-step-lead, 280ms);
+	}
+}
+
+// The button fills a little with every step, softly, from the start.
+.loginStepProgress {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: currentColor;
+	opacity: 0.14;
+	pointer-events: none;
+	transform-origin: left center;
+	transform: scaleX(var(--login-step-progress, 0));
+	transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+	animation: login-step-fill 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+	[dir='rtl'] & {
+		transform-origin: right center;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		animation: none;
 	}
 }
 
@@ -364,6 +394,13 @@
 		animation: login-step-letter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 
+	&--lead > span,
+	&--lead > span::before {
+		animation-delay: calc(
+			var(--login-step-lead, 280ms) + var(--i, 0) * 34ms
+		);
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		&,
 		> span {
@@ -373,6 +410,12 @@
 		> span::before {
 			display: none;
 		}
+	}
+}
+
+@keyframes login-step-fill {
+	from {
+		transform: scaleX(0);
 	}
 }
 
@@ -410,6 +453,12 @@
 @keyframes login-matrix-letter {
 	to {
 		opacity: 0;
+	}
+}
+
+@keyframes login-matrix-dim {
+	to {
+		opacity: 0.35;
 	}
 }
 

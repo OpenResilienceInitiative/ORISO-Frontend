@@ -857,6 +857,7 @@ export const Login = () => {
 									<LoginStepWord
 										key={stepWord}
 										text={stepWord}
+										lead={step === 0}
 									/>
 								)}
 							</h2>
@@ -1216,6 +1217,19 @@ export const Login = () => {
 										key={stepCount}
 										text={stepCount}
 										quiet
+									/>
+								)}
+								{stepCount && (
+									<span
+										className="loginStepProgress"
+										aria-hidden="true"
+										style={
+											{
+												'--login-step-progress':
+													(step + 1) /
+													LOGIN_STEPS.length
+											} as React.CSSProperties
+										}
 									/>
 								)}
 							</Button>
