@@ -13,6 +13,7 @@
 import * as React from 'react';
 import { useEffect, useRef } from 'react';
 import { useDockedComposerOffset } from './useDockedComposerOffset';
+import { useComposerFocus } from './useComposerFocus';
 import './sidePanel.styles.scss';
 
 export type SidePanelVariant = 'inside' | 'card' | 'fullscreen';
@@ -28,7 +29,10 @@ export interface SidePanelProps {
 	'emptyState'?: React.ReactNode;
 	'composer'?: React.ReactNode;
 	/** Floating switcher (FAB) rendered above the composer. */
-	'switcher'?: React.ReactElement<{ bottomOffset?: number }>;
+	'switcher'?: React.ReactElement<{
+		bottomOffset?: number;
+		fabHidden?: boolean;
+	}>;
 	'variant'?: SidePanelVariant;
 	/** Accessible name of the region, e.g. "Nebenraum: Supervision". */
 	'label': string;
@@ -57,6 +61,13 @@ export const SidePanel = ({
 	const didInitialScrollRef = useRef(false);
 	const hasTimeline = React.Children.toArray(timeline).length > 0;
 	const switcherOffset = useDockedComposerOffset(rootRef);
+	// On the phone (`fullscreen`) the switcher steps back while the person
+	// types, as it does over the main chat: the keyboard leaves no room and
+	// the FAB would sit on the last bubble (Frank 2026-11-30, #2599).
+	const composing = useComposerFocus(rootRef);
+	const hideSwitcher =
+		switcher?.props.fabHidden === true ||
+		(variant === 'fullscreen' && composing);
 
 	// Newest message in view on open and whenever the timeline grows, unless
 	// the user has scrolled up to read history. The
@@ -140,7 +151,10 @@ export const SidePanel = ({
 				</div>
 			)}
 			{switcher &&
-				React.cloneElement(switcher, { bottomOffset: switcherOffset })}
+				React.cloneElement(switcher, {
+					bottomOffset: switcherOffset,
+					fabHidden: hideSwitcher
+				})}
 		</aside>
 	);
 };
