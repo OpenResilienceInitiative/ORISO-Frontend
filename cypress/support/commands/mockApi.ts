@@ -164,6 +164,26 @@ const mockAppShellDefaults = () => {
 	});
 	// The app boots without its Matrix conversation service.
 	cy.intercept('GET', '**/service/matrix/me/token*', { statusCode: 503 });
+	// Polled or fired by the shell and the session view. On the CI runner an
+	// unstubbed call loops through the dev proxy until EADDRNOTAVAIL and hangs;
+	// enough of them use up the browser's connections to the host, and the
+	// next request (e.g. the case-handover form) is never sent (FE#2572).
+	cy.intercept('GET', '**/service/users/call-knocks*', []);
+	cy.intercept(
+		'GET',
+		'**/service/users/sessions/consultants/deleted-askers*',
+		[]
+	);
+	cy.intercept('GET', '**/service/users/appointments/upcoming*', []);
+	cy.intercept('GET', '**/service/users/sessions/*/appointments*', []);
+	cy.intercept('GET', '**/service/users/sessions/*/supervisors', []);
+	cy.intercept('GET', '**/service/users/sessions/*/team-discussion', {});
+	cy.intercept('POST', '**/service/matrix/sync/register/*', {
+		statusCode: 204
+	});
+	cy.intercept('GET', '**/service/users/temporary-account', {
+		statusCode: 404
+	});
 };
 
 Cypress.Commands.add('mockApi', () => {
