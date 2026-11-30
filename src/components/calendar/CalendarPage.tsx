@@ -3391,7 +3391,11 @@ export const CalendarPage = ({
 				inert={sheetCovers || undefined}
 			>
 				{compact && (
-					<div className="calendarStage__search">
+					// The floating search would sit over the Termin-Info's back arrow.
+					<div
+						className="calendarStage__search"
+						hidden={liveInfo ? true : undefined}
+					>
 						<CalendarSearch
 							ownerId={ownerId}
 							entries={entries}
