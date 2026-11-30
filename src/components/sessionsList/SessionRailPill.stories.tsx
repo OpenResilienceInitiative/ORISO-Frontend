@@ -480,6 +480,15 @@ export const RailMixed: Story = {
 		await expect(pills[1].classList).toContain('sessionRailPill--active');
 		await expect(pills[1].classList).toContain('sessionRailPill--unread');
 		await expect(getComputedStyle(pills[1]).borderTopWidth).toBe('2px');
+
+		// An unread row keeps the resting line; only the dot says "unread".
+		await expect(pills[4].classList).toContain('sessionRailPill--unread');
+		await expect(pills[4].classList).not.toContain(
+			'sessionRailPill--active'
+		);
+		await expect(getComputedStyle(pills[4]).borderTopColor).toBe(
+			getComputedStyle(pills[3]).borderTopColor
+		);
 	}
 };
 
