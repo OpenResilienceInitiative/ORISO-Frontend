@@ -122,13 +122,13 @@ describe('dark accent token logic (FE#1134)', () => {
 		expect(
 			resolveTenantSeeds({
 				primaryColor: '#a5000a',
-				primaryDarkColor: '#3A1F4D'
+				darkModeMainColor: '#3A1F4D'
 			})?.primaryDark
 		).toBe('#3a1f4d');
 		expect(
 			resolveTenantSeeds({
 				primaryColor: '#a5000a',
-				primaryDarkColor: 'not-a-colour'
+				darkModeMainColor: 'not-a-colour'
 			})
 		).toEqual({ primary: '#a5000a' });
 	});
@@ -168,13 +168,13 @@ describe('dark accent token logic (FE#1134)', () => {
 		expect(
 			resolveTenantSeeds({
 				primaryColor: '#a5000a',
-				accentDarkColor: '#1F3A4D'
+				darkModeAccentColor: '#1F3A4D'
 			})?.accentDark
 		).toBe('#1f3a4d');
 		expect(
 			resolveTenantSeeds({
 				primaryColor: '#a5000a',
-				accentDarkColor: 'nope'
+				darkModeAccentColor: 'nope'
 			})
 		).toEqual({ primary: '#a5000a' });
 	});

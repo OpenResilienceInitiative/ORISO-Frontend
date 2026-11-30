@@ -34,10 +34,10 @@ export interface TenantThemingSeedFields {
 	secondaryColor?: string | null;
 	accent?: string | null;
 	signal?: string | null;
-	/** Träger override for the dark accent fill (FE#1134); computed when unset. */
-	primaryDarkColor?: string | null;
-	/** Träger override for the dark accent colour (FE#1134); computed when unset. */
-	accentDarkColor?: string | null;
+	/** "Hauptfarbe Dunkelmodus" (FE#1134): Träger override for the dark main colour; derived from `primaryColor` when unset. */
+	darkModeMainColor?: string | null;
+	/** "Akzentfarbe Dunkelmodus" (FE#1134): Träger override for the dark accent colour; derived when unset. */
+	darkModeAccentColor?: string | null;
 }
 
 /**
@@ -74,8 +74,8 @@ export const readTenantSeeds = (
 		primary,
 		accent: absentIfBlank(theming?.accent),
 		signal: absentIfBlank(theming?.signal),
-		primaryDark: absentIfBlank(theming?.primaryDarkColor),
-		accentDark: absentIfBlank(theming?.accentDarkColor)
+		primaryDark: absentIfBlank(theming?.darkModeMainColor),
+		accentDark: absentIfBlank(theming?.darkModeAccentColor)
 	};
 };
 
