@@ -85,8 +85,10 @@
 		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
 			"legend": "Kaydırma",
-			"panes": "İki alan: üstte gelecek, altta geçmiş",
-			"single": "Tek zaman çizelgesi: gelecek ancak „Şimdi“nin ötesine çekmeye devam edince açılır"
+			"panes": "İki alan",
+			"single": "Tek zaman çizelgesi",
+			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
+			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
 		},
 		"reveal": {
 			"legend": "Randevular yaklaşırken göster",
@@ -2887,7 +2889,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir."
+				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir.",
+				"title": "Bu tarayıcıda engellendi",
+				"intro": "Tarayıcınız bu site için bildirimlere izin vermiyor. Bunu yalnızca siz tarayıcıda değiştirebilirsiniz:",
+				"step1": "Adres çubuğunun solundaki kilit veya ayar simgesine tıklayın.",
+				"step2": "„Bildirimler“ seçeneğini „İzin ver“ olarak ayarlayın.",
+				"step3": "Buraya geri dönün ve „Tekrar kontrol et“e dokunun.",
+				"recheck": "Tekrar kontrol et"
 			},
 			"description": "Çevrimiçi iseniz, yeni bir mesaj aldığınızda sizi bu tarayıcıda bilgilendireceğiz.",
 			"initialEnquiry": {
@@ -2946,7 +2954,10 @@
 				"button": {
 					"cancel": "İptal",
 					"edit": "Düzenle",
-					"save": "Kaydet"
+					"save": "Kaydet",
+					"change": "Değiştir",
+					"set": "Belirle",
+					"changeField": "{{field}} değiştir"
 				}
 			},
 			"email": "E-posta adresi",
@@ -2983,7 +2994,8 @@
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
 					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
-				}
+				},
+				"emptyValue": "Henüz etkin bir özel ad yok"
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3568,6 +3580,24 @@
 			"usernameShown": "Görünen ad yok – kullanıcı adınız görünür",
 			"edit": "{{name}} için görünen adı değiştir",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"notificationsCard": {
+			"title": "Bildirimler",
+			"description": "Sizi yeniliklerden nasıl ve nerede haberdar ettiğimiz.",
+			"email": {
+				"title": "E-posta ile",
+				"description": "Oturum açık değilken."
+			},
+			"browser": {
+				"title": "Bu tarayıcıda",
+				"description": "ORISO bu tarayıcıda açık olduğu sürece açılır pencereler."
+			},
+			"lists": {
+				"title": "Liste başına ses, görünüm ve filtre",
+				"description": "Ne duyacağınızı ve göreceğinizi doğrudan listede ayarlayın.",
+				"enquiries": "Talepleri ayarla",
+				"sessions": "Görüşmeleri ayarla"
+			}
 		}
 	},
 	"qrCode": {
@@ -6323,7 +6353,9 @@
 			"back": "Geri",
 			"confirm": "Anladım",
 			"loading": "Yasal metin yükleniyor…",
-			"loadError": { "text": "Yasal metin yüklenemedi. Lütfen daha sonra tekrar deneyin." },
+			"loadError": {
+				"text": "Yasal metin yüklenemedi. Lütfen daha sonra tekrar deneyin."
+			},
 			"missing": {
 				"text": "Bu hizmet için burada bir hukuki metin tanımlanmamış.",
 				"link": "Tanımlı adrese git"
