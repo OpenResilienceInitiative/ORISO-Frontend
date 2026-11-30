@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS } from './fetchData';
 import {
 	apiCancelOwnCallKnock,
+	apiDeleteDirectLink,
 	apiCreateDirectLink,
 	apiGetOwnCallKnock,
 	apiGetOwnDirectLinks,
@@ -273,6 +274,17 @@ describe('the person’s side', () => {
 		expect(vi.mocked(fetchData).mock.calls[0][0]).toMatchObject({
 			method: FETCH_METHODS.DELETE
 		});
+	});
+
+	it('deletes an own direct link (#2597 *3)', async () => {
+		vi.mocked(fetchData).mockResolvedValue(undefined);
+		await apiDeleteDirectLink('7');
+		expect(vi.mocked(fetchData).mock.calls.at(-1)?.[0]).toMatchObject({
+			method: FETCH_METHODS.DELETE
+		});
+		expect(vi.mocked(fetchData).mock.calls.at(-1)?.[0].url).toMatch(
+			/\/users\/directlinks\/7$/
+		);
 	});
 
 	it('recognises a switched-off link by its 410', () => {

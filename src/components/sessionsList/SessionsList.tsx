@@ -165,6 +165,7 @@ import {
 	resolveKindSetting
 } from '../displayFilter';
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
+import { opensDisplayFilter } from '../displayFilter/displayFilterDeepLink';
 import { NavChatsIcon, NavInboxIcon } from '../app/navigationSidebarIcons';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 import {
@@ -478,7 +479,10 @@ export const SessionsList = ({
 		useDisplayFilterBrowserMuted(displayFilterSection);
 	// The kind options are built further down (they need the unread counts);
 	// the toolbar predicate above them reads the latest list through a ref.
-	const [displayFilterOpen, setDisplayFilterOpen] = useState(false);
+	// #2558: the profile's notifications card links here with ?panel=display.
+	const [displayFilterOpen, setDisplayFilterOpen] = useState(() =>
+		opensDisplayFilter(location.search)
+	);
 	const { untilL } = useResponsive();
 
 	const fetchEnquirySessionsWithAutoPage = useCallback(
@@ -3192,7 +3196,22 @@ export const SessionsList = ({
 					}
 					open={displayFilterOpen}
 					fullScreen={untilL}
-					onClose={() => setDisplayFilterOpen(false)}
+					onClose={() => {
+						setDisplayFilterOpen(false);
+						// Drop the profile's deep link so a reload stays closed.
+						if (opensDisplayFilter(location.search)) {
+							const params = new URLSearchParams(location.search);
+							params.delete('panel');
+							const search = params.toString();
+							navigate(
+								{
+									pathname: location.pathname,
+									search: search ? `?${search}` : ''
+								},
+								{ replace: true }
+							);
+						}
+					}}
 					kinds={displayFilterKinds}
 					email={displayFilterEmail}
 					browserUnavailableReason={displayFilterBrowserUnavailable}
