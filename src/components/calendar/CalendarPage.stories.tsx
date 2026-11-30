@@ -67,6 +67,17 @@ import {
 import { publishReceivedProposalCount } from './calendarProposalCount';
 import { withPersonAvatars } from './calendarAvatar';
 import { STAGE_LAYOUT } from '../chatStage/stageLayout';
+import {
+	collapseWithGrip,
+	expectNoResizeRing,
+	expectPillCentred,
+	expectRailSpacing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip,
+	leftOf,
+	rightmost
+} from '../../../.storybook/resizeGripAssertions';
 import { AskerFreeTimesPanel } from './AskerFreeTimesPanel';
 import { storyBookSlot, storyFreeSlots } from './calendarStoryFreeSlots';
 import {
@@ -660,6 +671,56 @@ export const WorkWeek: Story = {
 		await expectGripAsInGespraeche(
 			canvasElement,
 			sideContentRight(canvasElement)
+		);
+	}
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): one logic for every grip, at 1440 px. The
+ * resting pill is grey; held, the calendar card wears the 2 px active ring
+ * and the column none; the pill in the middle of the visible gap, full and
+ * as a rail; rail rows at most 12 px apart.
+ */
+export const GripRingsTheCalendar: Story = {
+	name: 'Counsellor — grip rings the calendar card',
+	globals: { viewport: { value: 'desktop1440' } },
+	play: async ({ canvasElement }) => {
+		const canvas = canvasOf(canvasElement);
+		await expect(await canvas.findByTestId('calendar-view')).toBeTruthy();
+		const handle = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-side-resize"]'
+		)!;
+		const stage =
+			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
+		const column = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-side-frame"]'
+		)!;
+		const stageLeft = leftOf(canvasElement, '.calendarStage');
+		await expectRestingPillNeutral(handle);
+		await expectPillCentred(
+			handle,
+			sideContentRight(canvasElement),
+			stageLeft
+		);
+
+		const before = stage.getBoundingClientRect().toJSON();
+		const release = await holdGrip(handle);
+		await expectResizeRing(stage);
+		await expectNoResizeRing(column);
+		await expect(stage.getBoundingClientRect().toJSON()).toEqual(before);
+		await release();
+
+		await collapseWithGrip(handle);
+		await waitFor(() =>
+			expect(column).toHaveClass('calendarSide__frame--rail')
+		);
+		await expectPillCentred(
+			handle,
+			rightmost(canvasElement, '.calendarSide__row, .calendarSide__now'),
+			stageLeft
+		);
+		await expectRailSpacing(
+			Array.from(canvasElement.querySelectorAll('.calendarSide__row'))
 		);
 	}
 };
