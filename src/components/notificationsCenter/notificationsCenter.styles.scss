@@ -16,6 +16,14 @@
 	// only the empty page draws its white divider (Frank, 2026-11-16).
 	background: var(--m3-surface-container-high, #eae7e8);
 
+	// The rail's 48 px items end 16 px before its edge (12 px for the
+	// expanded cards): the detail card moves 4 px closer and the grip
+	// (`sessionsList.styles.scss`) stays in the middle (FE#1134).
+	&:has(> .notificationsCenter__listColumn--rail) {
+		--pane-gap: 24px;
+		--pane-inner-gutter: #{$pane-rail-inner-gutter};
+	}
+
 	// The list's grip held: the detail card it resizes wears the ring.
 	&:has(> .notificationsCenter__listColumn > #{$resize-handle-held})
 		.notificationsCenter__detailCard {
@@ -546,8 +554,10 @@
 		min-width: 0;
 		min-height: 0;
 
-		// As in "Gespräche": 24 px around the card, 12 px towards the grip.
-		padding: 24px 24px 24px 12px;
+		// As in "Gespräche": 24 px around the card, 12 px towards the grip
+		// (the gap minus the column's inner gutter; 8 px beside the rail).
+		padding: 24px 24px 24px
+			calc(var(--pane-gap, 24px) - var(--pane-inner-gutter, 12px));
 		display: flex;
 		background-color: var(--m3-surface-container-high, #eae7e8);
 	}

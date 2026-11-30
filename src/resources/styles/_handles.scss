@@ -25,6 +25,12 @@ $resize-ring-z: 1001;
 // The handle state that counts as held — the same as the pill's.
 $resize-handle-held: ".sessionsList__resizeHandle:is([data-dragging='true'], :active)";
 
+// The rail of a collapsed list is 80 px with 48 px items centred in it, so
+// what the rail shows ends 16 px before its edge (12 px on an expanded list).
+// Hosts set `--pane-inner-gutter` to this in rail mode, so the grip stays in
+// the middle of the visible gap there too.
+$pane-rail-inner-gutter: 16px;
+
 /// @param $host-border  the host's own border width (0 when it has none on
 ///                      the ringed sides); the overlay adds the rest.
 /// @param $radius       the overlay's corner radius (the host's inner radius

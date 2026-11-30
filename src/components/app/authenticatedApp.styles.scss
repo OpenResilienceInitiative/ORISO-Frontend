@@ -145,6 +145,13 @@ a {
 			--pane-gap: var(--session-card-margin, 24px);
 			--pane-inner-gutter: 12px;
 
+			// The collapsed list shows 48 px items centred in its 80 px
+			// rail: they end 16 px before the edge, so the card moves 4 px
+			// closer and the grip stays in the middle (FE#1134).
+			&:has(.contentWrapper__list .sessionsList__wrapper--iconOnly) {
+				--pane-inner-gutter: #{$pane-rail-inner-gutter};
+			}
+
 			// While the list's grip is held, the card it resizes wears the
 			// 2 px active ring, not the list (Frank, 2026-11-30).
 			.contentWrapper__content:has(

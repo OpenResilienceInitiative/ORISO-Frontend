@@ -44,7 +44,9 @@ $rail-pill-radius: 24px;
 // card rhythm (T5). Seeing it rendered he corrected that: in a 48 px strip
 // 24 px of air between pills reads as a gap, not as rhythm. 8 px keeps the
 // pills separable without letting the column fall apart.
-$rail-pill-gap: 8px;
+// FE#1134 (Frank, 2026-11-30): "höchstens 12, lieber 10–12" — 10 px, now
+// that the rows no longer add the card spacing underneath (see below).
+$rail-pill-gap: 10px;
 
 // Round 1: 16 px slot / 14 px glyph, two per row. Frank: "viel zu klein".
 // One column means the full inner width is available, so the slot grows to
@@ -251,6 +253,14 @@ $rail-pill-padding: 3px;
 	padding: 0;
 	margin: 0;
 	list-style: none;
+
+	// The gap is the whole rhythm. Every rail row is the last child of its
+	// own wrapper, so the card rule `.sessionsListItem:last-child` (15 px)
+	// sat under each one and the visible gap was 23 px (FE#1134).
+	.sessionsListItem,
+	.sessionsListItem:last-child {
+		margin-bottom: 0;
+	}
 }
 
 // The rail's search button (Frank, 2026-11-17): what is left of the search
