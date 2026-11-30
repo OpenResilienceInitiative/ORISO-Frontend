@@ -112,6 +112,25 @@ const mockAppShellDefaults = () => {
 	cy.intercept('GET', '**/service/conversations/consultants/availability*', {
 		available: false
 	});
+	// Conversation-shell reads must never escape to the CRA dev proxy. In CI
+	// REACT_APP_API_URL points at that same proxy, so an unstubbed request loops
+	// back into it until sockets are exhausted (EADDRNOTAVAIL). Specs that need
+	// data register their own intercepts after cy.mockApi() and take precedence.
+	cy.intercept('GET', '**/service/users/call-knocks*', []);
+	cy.intercept(
+		'GET',
+		'**/service/users/sessions/consultants/deleted-askers*',
+		[]
+	);
+	cy.intercept('GET', '**/service/users/appointments/upcoming*', []);
+	cy.intercept('GET', '**/service/users/sessions/*/appointments*', []);
+	cy.intercept('GET', '**/service/users/sessions/*/supervisors*', []);
+	cy.intercept('GET', '**/service/users/sessions/*/team-discussion*', {
+		statusCode: 204
+	});
+	cy.intercept('POST', '**/service/matrix/sync/register/*', {
+		statusCode: 204
+	});
 	cy.intercept('GET', '**/service/users/statistics/consultant*', (req) => {
 		const url = new URL(req.url);
 		req.reply({
