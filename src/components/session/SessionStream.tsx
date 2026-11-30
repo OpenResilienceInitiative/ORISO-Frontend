@@ -1833,7 +1833,18 @@ export const SessionStream = ({
 							) !== null && (
 								<CaseHandoverConversation
 									sessionId={activeSession.item.id}
-									takeover={isTeamCase(activeSession.item)}
+									/* FE#2494 *4: the takeover wording only for a request that
+									   says it is a takeover, in a team case; else neutral. */
+									takeover={
+										isTeamCase(activeSession.item) &&
+										(displayedConsent.params?.accessType ===
+											'TAKEOVER' ||
+											(displayedConsent.id ===
+												confirmedConsent?.notification
+													.id &&
+												confirmedConsent.status
+													.accessType === 'TAKEOVER'))
+									}
 									conversationType={notificationConversationType(
 										activeSession
 									)}
