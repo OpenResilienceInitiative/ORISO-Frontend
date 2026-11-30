@@ -3401,7 +3401,8 @@
 				"title": "Ayarlar",
 				"keyboardShortcuts": "Klavye Kısayolları",
 				"myLinks": "Bağlantılarım"
-			}
+			},
+			"favourites": "Varsayılanlarım"
 		},
 		"spokenLanguages": {
 			"info": "Tavsiye isteyenlere tavsiyede bulunabileceğiniz dil(ler)i seçin. Almanca varsayılan dil olarak önceden seçilidir ve kaldırılamaz.",
@@ -3568,6 +3569,18 @@
 			"usernameShown": "Görünen ad yok – kullanıcı adınız görünür",
 			"edit": "{{name}} için görünen adı değiştir",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"favourites": {
+			"title": "Varsayılanlarım",
+			"description": "Takvim, görüşme listesi ve yeni görüşme grupları bunlarla açılır. İstediğiniz zaman değiştirebilirsiniz.",
+			"calendarView": "Takvim şu görünümle açılır",
+			"circleFormat": "Yeni görüşme grubu biçimi",
+			"circleFormatLast": "En son kullanıldığı gibi",
+			"listFilter": "Görüşmelerim şununla açılır",
+			"listFilterAll": "Tüm görüşmeler",
+			"none": "Önceki gibi (liste)",
+			"everywhere": "Hesabınız için geçerlidir, diğer tarayıcılarda da.",
+			"saveError": "Seçiminiz kaydedilemedi. Lütfen tekrar deneyin."
 		}
 	},
 	"qrCode": {

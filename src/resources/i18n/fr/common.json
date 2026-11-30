@@ -3401,7 +3401,8 @@
 				"title": "Réglages",
 				"keyboardShortcuts": "Raccourcis clavier",
 				"myLinks": "Mes liens"
-			}
+			},
+			"favourites": "Mes préférences"
 		},
 		"spokenLanguages": {
 			"info": "Sélectionnez la ou les langues dans lesquelles vous pouvez conseiller les personnes en quête de conseils. L'allemand est présélectionné comme langue par défaut et ne peut pas être supprimé.",
@@ -3568,6 +3569,18 @@
 			"usernameShown": "Pas de nom d'affichage – votre nom d'utilisateur est visible",
 			"edit": "Modifier le nom d'affichage pour {{name}}",
 			"inputLabel": "Nom d'affichage pour {{name}}"
+		},
+		"favourites": {
+			"title": "Mes préférences",
+			"description": "Le calendrier, la liste des conversations et les nouveaux cercles de discussion s’ouvrent ainsi. Vous pouvez changer à tout moment.",
+			"calendarView": "Le calendrier s’ouvre en",
+			"circleFormat": "Nouveau cercle de discussion au format",
+			"circleFormatLast": "Comme la dernière fois",
+			"listFilter": "Mes conversations s’ouvre avec",
+			"listFilterAll": "Toutes les conversations",
+			"none": "Comme avant (liste)",
+			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
+			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		}
 	},
 	"qrCode": {
