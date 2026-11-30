@@ -7455,11 +7455,41 @@
 				"supervisor-video-call": "Videoanruf",
 				"supervisor-audio-call": "Audioanruf",
 				"supervisor-voice-message": "Sprachnachricht",
-				"asker-video-call": "Videoanruf"
+				"asker-video-call": "Videoanruf",
+				"asker-appointment-video": "Termin & Anruf",
+				"asker-appointment-join": "Beitreten",
+				"asker-appointment-changes": "Änderungen"
 			},
 			"cast": {
 				"asker": "Sam Muster",
 				"supervisor": "Robin Beispiel"
+			},
+			"appointment": {
+				"callButton": "Anrufen",
+				"nextAt": "Nächster Termin: {{date}}",
+				"step": {
+					"list": "Ihre Beratung trägt einen Termin mit Videoanruf ein. In der Liste steht er sofort an Ihrer Beratung.",
+					"notice": "Im Chat: „Termin vereinbart“, mit Tag und Uhrzeit. Oben steht der nächste Termin.",
+					"callInfo": "Der Anruf-Knopf erklärt: Ihre Beratungsperson ruft Sie zum Termin an.",
+					"day": "Am Tag des Termins, kurz vor 10 Uhr: Die App ist offen.",
+					"ringing": "Zur Uhrzeit klingelt es: Videoanruf von Ihrer Beratung.",
+					"connected": "Das Gespräch läuft.",
+					"ended": "Im Chat steht der beendete Anruf mit seiner Dauer.",
+					"running": "Sie haben das Klingeln verpasst? Im Chat steht „Videoanruf läuft“ mit „Beitreten“.",
+					"check": "Vor dem Beitreten: Kamera und Mikrofon prüfen. Niemand sieht oder hört Sie vorher.",
+					"moved": "Die Beratung verschiebt den Termin: alter Termin durchgestrichen, neuer darunter.",
+					"menu": "Am Termin oben: ein Menü mit „Erinnerung“ (kommt bald) und „1:1 absagen“.",
+					"cancelled": "Ist der Termin abgesagt, steht er durchgestrichen im Chat.",
+					"missed": "Nicht rangegangen? Im Chat steht „Verpasster Videoanruf“."
+				},
+				"try": {
+					"list": "Zum Ausprobieren: die Beratung antippen",
+					"notice": "Zum Ausprobieren: oben auf den Anruf-Knopf tippen",
+					"callInfo": "Zum Ausprobieren: den Hinweis schließen",
+					"running": "Zum Ausprobieren: auf „Beitreten“ tippen",
+					"check": "Zum Ausprobieren: „Jetzt beitreten“",
+					"menu": "Zum Ausprobieren: das Menü am Termin öffnen"
+				}
 			}
 		}
 	},

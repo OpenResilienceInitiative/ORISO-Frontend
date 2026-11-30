@@ -253,3 +253,57 @@ describe('PerspectivePreview with several scenes', () => {
 		).toBeNull();
 	});
 });
+
+describe('Perspektive: ratsuchende Person, Termin mit Videocall', () => {
+	afterEach(() => cleanup());
+
+	const SCENES = [
+		'asker-appointment-video',
+		'asker-appointment-join',
+		'asker-appointment-changes'
+	] as const;
+
+	it('walks from the list to the booked appointment and its call note', () => {
+		render(
+			<PerspectivePreview scene={SCENES} names={NAMES} autoplay={false} />
+		);
+		fireEvent.click(
+			document.querySelector(
+				'.practicePreview__chatRow--button'
+			) as HTMLElement
+		);
+		expect(
+			screen.getByText('message.appointmentNotice.title.created')
+		).toBeTruthy();
+		fireEvent.click(
+			document.querySelector(
+				'.practicePreview__headerCall'
+			) as HTMLElement
+		);
+		// The call note opens on the phone, not over the app.
+		const phone = screen.getByTestId('practice-phone');
+		expect(phone.querySelector('.m3Dialog')).toBeTruthy();
+	});
+
+	it('joins from the chat card through the device check', () => {
+		render(
+			<PerspectivePreview
+				scene={SCENES}
+				initialScene="asker-appointment-join"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'videoCall.timeline.join' })
+		);
+		const phone = screen.getByTestId('practice-phone');
+		expect(phone.querySelector('.m3Dialog')).toBeTruthy();
+		expect(
+			screen
+				.getByText('practice.preview.appointment.step.check')
+				.closest('button')
+				?.getAttribute('aria-current')
+		).toBe('step');
+	});
+});

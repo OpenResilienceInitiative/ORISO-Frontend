@@ -8,6 +8,7 @@
 	--practice-phone-scale: calc(300 * 0.898 / 320);
 	position: relative;
 	flex: none;
+
 	/* As tall as the dialog allows without scrolling (title, padding and
 	   actions take about 325 px), never wider than 300 px. */
 	width: clamp(180px, calc((100dvh - 325px) * 434 / 883), 300px);
@@ -22,6 +23,7 @@
 		bottom: 16.2%;
 		left: 5.1%;
 		overflow: hidden;
+
 		/* Its own containing block: the call surfaces' `position: fixed`
 		   stays inside the phone. */
 		transform: translateZ(0);
@@ -33,9 +35,31 @@
 	&__viewport {
 		position: relative;
 		width: 320px;
-		height: calc(100% / var(--practice-phone-scale));
+
+		/* With CSS zoom (standardised), a percentage is taken as is while px
+		   lengths scale: 100 % is exactly the screen's height. */
+		height: 100%;
 		zoom: var(--practice-phone-scale);
 		overflow: hidden;
+
+		/* The dialogs that open on the phone (`M3DialogContainerContext`)
+		   lay out in the phone's own 320 px, not the window. */
+		transform: translateZ(0);
+
+		.MuiDialog-root,
+		.MuiBackdrop-root {
+			position: absolute;
+		}
+
+		/* The house dialog sizes itself by the window (vh); on the phone it
+		   follows the phone's screen instead. */
+		.m3Dialog .m3Dialog__surface {
+			max-height: calc(100% - 24px);
+		}
+
+		.m3Dialog .m3Dialog__surface.m3Dialog__surface--bottom-sheet {
+			max-height: calc(100% - 16px);
+		}
 	}
 
 	/* Black glass behind the status bar. Measured against the PNG's clear
@@ -95,6 +119,60 @@
 		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c5);
 	}
 
+	&__chatRow--button {
+		width: 100%;
+		border-top: 0;
+		border-right: 0;
+		border-left: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	&__avatarWithClock {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+	}
+
+	&__chatHeader {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 12px 10px 16px;
+		background: var(--m3-surface, #fcf9f9);
+		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c5);
+
+		strong {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	&__headerCall {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--m3-on-surface-variant, #44474e);
+		cursor: pointer;
+	}
+
+	&__pennant {
+		display: flex;
+		justify-content: center;
+		padding: 8px 12px 0;
+	}
+
 	&__chatText {
 		display: flex;
 		flex-direction: column;
@@ -149,6 +227,9 @@
 	}
 
 	&__thread {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 		padding: 16px 12px;
 	}
 
@@ -212,6 +293,11 @@
 .practicePhone__screen[data-hint='answer'] .call-fab--answer,
 .practicePhone__screen[data-hint='hangup'] .call-fab--hangup,
 .practicePhone__screen[data-hint='notice'] .practicePreview__notice,
+.practicePhone__screen[data-hint='conversation']
+	.practicePreview__chatRow--button,
+.practicePhone__screen[data-hint='callInfo'] .practicePreview__headerCall,
+.practicePhone__screen[data-hint='join'] .practicePreview__thread button,
+.practicePhone__screen[data-hint='menu'] .practicePreview__pennant button,
 .practicePhone__screen[data-hint='play']
 	button:has(> .voicePlayer__icon--play) {
 	animation: practice-preview-try 1.6s ease-out infinite;
@@ -241,7 +327,7 @@
 	align-items: start;
 	text-align: left;
 
-	@media (max-width: 760px) {
+	@media (width <= 760px) {
 		grid-template-columns: 1fr;
 		justify-items: center;
 	}
@@ -296,6 +382,7 @@
 	&__scene {
 		min-height: 40px;
 		padding: 0 16px;
+		white-space: nowrap;
 		border: 0;
 		border-left: 1px solid var(--m3-outline, #857371);
 		background: transparent;

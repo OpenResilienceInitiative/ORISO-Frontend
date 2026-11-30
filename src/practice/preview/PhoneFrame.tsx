@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { M3DialogContainerContext } from '../../components/m3Dialog/M3Dialog';
 import phoneFrame from '../../resources/img/practice/phone-frame.png';
 import './practicePreview.styles.scss';
 
@@ -26,6 +27,8 @@ const LOGICAL_WIDTH = 320;
  */
 export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
 	const screenRef = useRef<HTMLDivElement>(null);
+	// Dialogs of the views open on the phone's screen, not over the app.
+	const [dialogHost, setDialogHost] = useState<HTMLDivElement | null>(null);
 
 	// The phone follows the window height (CSS); its screen content scales
 	// with it, so the dialog fits without scrolling.
@@ -68,7 +71,11 @@ export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
 				onClickCapture={stopNavigation}
 				onSubmitCapture={(event) => event.preventDefault()}
 			>
-				<div className="practicePhone__viewport">{children}</div>
+				<div className="practicePhone__viewport" ref={setDialogHost}>
+					<M3DialogContainerContext.Provider value={dialogHost}>
+						{children}
+					</M3DialogContainerContext.Provider>
+				</div>
 			</div>
 			<img
 				className="practicePhone__frame"

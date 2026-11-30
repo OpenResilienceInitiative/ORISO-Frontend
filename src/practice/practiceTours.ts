@@ -118,6 +118,16 @@ const SUPERVISOR_PERSPECTIVE = [
 	'supervisor-voice-message'
 ] as const;
 
+/**
+ * "Perspektive: ratsuchende Person" for an appointment with a video call:
+ * booked and called, joined from the chat, moved or cancelled.
+ */
+const ASKER_APPOINTMENT_PERSPECTIVE = [
+	'asker-appointment-video',
+	'asker-appointment-join',
+	'asker-appointment-changes'
+] as const;
+
 const sup = (key: string) => ({
 	titleKey: `tour.supervision.step.${key}.title`,
 	contentKey: `tour.supervision.step.${key}.intro`
@@ -523,6 +533,9 @@ export const practiceCalendarTour: TourDefinition = {
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
 			placement: 'bottom',
+			// "Perspektive: ratsuchende Person": the appointment with a video
+			// call on the advice seeker's phone.
+			perspective: ASKER_APPOINTMENT_PERSPECTIVE,
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.calendarAppointmentCreated

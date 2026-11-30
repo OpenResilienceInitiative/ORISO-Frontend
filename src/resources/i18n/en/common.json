@@ -7380,11 +7380,41 @@
 				"supervisor-video-call": "Video call",
 				"supervisor-audio-call": "Audio call",
 				"supervisor-voice-message": "Voice message",
-				"asker-video-call": "Video call"
+				"asker-video-call": "Video call",
+				"asker-appointment-video": "Appointment & call",
+				"asker-appointment-join": "Join",
+				"asker-appointment-changes": "Changes"
 			},
 			"cast": {
 				"asker": "Sam Sample",
 				"supervisor": "Robin Example"
+			},
+			"appointment": {
+				"callButton": "Call",
+				"nextAt": "Next appointment: {{date}}",
+				"step": {
+					"list": "Your counsellor adds an appointment with a video call. It shows on your conversation in the list at once.",
+					"notice": "In the chat: “Appointment arranged”, with day and time. The next appointment sits at the top.",
+					"callInfo": "The call button explains: your counsellor calls you at the appointment.",
+					"day": "On the day, shortly before 10: the app is open.",
+					"ringing": "At the time it rings: a video call from your counsellor.",
+					"connected": "The call is running.",
+					"ended": "The chat shows the ended call and how long it took.",
+					"running": "Missed the ringing? The chat shows “Video call running” with “Join”.",
+					"check": "Before joining: check camera and microphone. Nobody sees or hears you before.",
+					"moved": "Your counsellor moves the appointment: the old one struck through, the new one below.",
+					"menu": "On the appointment at the top: a menu with “Reminder” (coming soon) and “Cancel 1:1”.",
+					"cancelled": "A cancelled appointment shows struck through in the chat.",
+					"missed": "Did not answer? The chat shows “Missed video call”."
+				},
+				"try": {
+					"list": "Try it: tap the conversation",
+					"notice": "Try it: tap the call button at the top",
+					"callInfo": "Try it: close the note",
+					"running": "Try it: tap “Join”",
+					"check": "Try it: “Join now”",
+					"menu": "Try it: open the menu on the appointment"
+				}
 			}
 		}
 	},
