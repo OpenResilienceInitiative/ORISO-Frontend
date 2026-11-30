@@ -49,7 +49,7 @@ backend and never reach the network.
 cannot cover form or link navigations, a pre-install `fetch`, or a replaced
 `window.fetch`.
 
-**One exit path: `endPractice()`.** Banner End, the tour's end hook, logout and
+**One exit path: `endPractice()`.** The tour's X (its end hook), logout and
 the provider's unmount all call it; restart is a new run on the running guard.
 
 1. It publishes `closing`. `PracticeSurface` renders nothing, so the sandbox and
@@ -95,7 +95,7 @@ Proof: `PracticeOverviewSection.test.tsx` checks F1 at 1024;
 390; `PracticeFlow.integration.test.tsx` checks the Supervision boundary at
 1199/1200.
 
-**Restart.** The banner asks the tour host for a new run of the same tour. The
+**Restart.** Hilfe → Rundgänge ("Nochmal starten") asks the tour host for a new run of the same tour. The
 host ends and re-enters on the running guard; the re-enter runs the restart
 handlers, and `PracticeSandboxSlot` registered the sandbox's `restart` there:
 fresh fixtures, tour from step 1, same guard.
@@ -114,14 +114,19 @@ case views get the fake Matrix service, the practice sessions store, topics and
 notifications. Its `fetch` patch is page-wide, so the shell's requests for
 practice endpoints are answered from memory too. The shell around it stays on
 the real contexts. Proof: `PracticeFlow.integration.test.tsx` walks F1 (both
-variants) and the topic tours through the real navigation bar, header, banner and tour host.
+variants) and the topic tours through the real navigation bar, header and tour host.
 
-**Permanent controls.** The banner uses a page-level portal and the theme's
-tooltip layer, above the supervisor dialog's modal layer. The picker and banner
-share a focus trap, so End remains accessible by pointer, keyboard and screen
-reader while the picker is open. The dropdown stays inside the dialog's
-container, so its modal manager does not hide the banner. Proof:
-`PracticeFlow.integration.test.tsx` and local Chromium picker captures.
+**Exit control (P0 Übungen, v2.0.19).** There is no practice banner any more:
+the tour step's X ends practice. While practising, the tour tooltip carries
+`data-practice-controls`, and practice dialogs (supervisor picker, appointment,
+simulated call) pass it as `reachableOutside`, so the X stays reachable while a
+dialog is open.
+
+**Calls and voice (P0 Übungen).** In practice the Supervision header shows both
+call buttons and every composer shows the microphone, whatever the tenant
+allows. A click opens `PracticeCallStartDialog` (`simulatePracticeCallStart`
+with kind `video`, `audio` or `voice`): no `getUserMedia`, no call manager, no
+request. `startRoomCall` keeps its practice backstop.
 
 Known limits: while practising, `/service/error-reports` is answered
 by the fake, so an error report from a practice run is not sent. The real reads

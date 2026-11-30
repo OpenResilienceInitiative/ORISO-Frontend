@@ -82,6 +82,31 @@ describe('the simulated call start (FE#2545 D3)', () => {
 		await closed();
 	});
 
+	it.each(['video', 'audio', 'voice'] as const)(
+		'P0 Übungen: the %s kind shows its own copy and does not advance the circle tour',
+		async (kind) => {
+			enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+			render(<PracticeCallStartDialog />);
+
+			act(() => simulatePracticeCallStart(kind));
+			await macrotask();
+
+			expect(
+				screen.getByText(`practice.callStart.kind.${kind}.title`)
+			).toBeTruthy();
+			expect(
+				screen.getByText(`practice.callStart.kind.${kind}.description`)
+			).toBeTruthy();
+			expect(starts).toBe(0);
+			fireEvent.click(screen.getByTestId('practice-call-start-close'));
+			await waitFor(() =>
+				expect(
+					screen.queryByText(`practice.callStart.kind.${kind}.title`)
+				).toBeNull()
+			);
+		}
+	);
+
 	it('belongs to one run: a restart or the exit closes it', async () => {
 		enterPracticeMode({ tourId: TOUR });
 		render(<PracticeCallStartDialog />);

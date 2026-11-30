@@ -32,7 +32,6 @@ import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { config } from '../../resources/scripts/config';
 import { replaceTenantSettings } from '../../utils/tenantSettingsHelper';
-import { PracticeBanner } from '../../practice/PracticeBanner';
 import { PracticeLayer } from '../../practice/PracticeLayer';
 import { PracticeSurface } from '../../practice/PracticeSurface';
 import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
@@ -177,7 +176,7 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 
 /**
  * The authenticated shell as `Routing.tsx` builds it, below `PracticeLayer`:
- * tour host, practice banner, navigation, header, and the routed content in
+ * tour host, navigation, header, and the routed content in
  * `PracticeSurface`. Profile and sessions are the real pages.
  */
 const PracticeFlowStage = ({
@@ -263,7 +262,6 @@ const PracticeFlowStage = ({
 										<SessionSupport>
 											<PracticeLayer>
 												<Walkthrough />
-												<PracticeBanner />
 												<div
 													className="app__wrapper"
 													style={{ height: '100vh' }}

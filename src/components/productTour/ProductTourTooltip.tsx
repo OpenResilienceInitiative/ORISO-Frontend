@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import './productTour.styles.scss';
 import { ReactComponent as CloseIcon } from '../../resources/img/icons/x.svg';
+import { usePracticeActive } from '../../practice/usePracticeActive';
 
 /**
  * Frontend-styled Joyride tooltip. Titles and contents arrive as i18n keys
@@ -21,6 +22,9 @@ export const ProductTourTooltip = ({
 	tooltipProps
 }: TooltipRenderProps) => {
 	const { t: translate } = useTranslation();
+	// In practice the tour's X is the only exit (P0 Übungen): practice
+	// dialogs keep this tooltip reachable outside their focus trap.
+	const isPracticing = usePracticeActive();
 
 	// A self-advancing step finishes through the user's own action, so it has
 	// no Next; Back and close stay. `hideBack` marks the step after an action
@@ -38,6 +42,7 @@ export const ProductTourTooltip = ({
 			role="alertdialog"
 			aria-label={translate(String(step.title))}
 			{...tooltipProps}
+			data-practice-controls={isPracticing ? '' : undefined}
 			aria-modal={showNext ? tooltipProps['aria-modal'] : undefined}
 		>
 			<div className="productTourTooltip__header">
