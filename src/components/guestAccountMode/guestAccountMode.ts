@@ -61,22 +61,45 @@ export const offeredGuestAccountModes = (
 
 type GuestAccountMedium = 'CHAT' | 'AUDIO' | 'VIDEO';
 
-const SETTING_MODE: Record<GuestAccountMode, string> = {
-	TEMPORARY: 'Temporary',
-	GUEST_CHOOSES: 'GuestChooses',
-	PERMANENT: 'Permanent'
-};
-const SETTING_MEDIUM: Record<GuestAccountMedium, string> = {
-	CHAT: 'Chat',
-	AUDIO: 'Audio',
-	VIDEO: 'Video'
+/** The nine TenantService settings behind "Gastkonten erlauben". */
+export interface GuestAccountSettings {
+	featureGuestAccountTemporaryChatEnabled?: boolean;
+	featureGuestAccountTemporaryAudioEnabled?: boolean;
+	featureGuestAccountTemporaryVideoEnabled?: boolean;
+	featureGuestAccountGuestChoosesChatEnabled?: boolean;
+	featureGuestAccountGuestChoosesAudioEnabled?: boolean;
+	featureGuestAccountGuestChoosesVideoEnabled?: boolean;
+	featureGuestAccountPermanentChatEnabled?: boolean;
+	featureGuestAccountPermanentAudioEnabled?: boolean;
+	featureGuestAccountPermanentVideoEnabled?: boolean;
+}
+
+const SETTING_KEYS: Record<
+	GuestAccountMode,
+	Record<GuestAccountMedium, keyof GuestAccountSettings>
+> = {
+	TEMPORARY: {
+		CHAT: 'featureGuestAccountTemporaryChatEnabled',
+		AUDIO: 'featureGuestAccountTemporaryAudioEnabled',
+		VIDEO: 'featureGuestAccountTemporaryVideoEnabled'
+	},
+	GUEST_CHOOSES: {
+		CHAT: 'featureGuestAccountGuestChoosesChatEnabled',
+		AUDIO: 'featureGuestAccountGuestChoosesAudioEnabled',
+		VIDEO: 'featureGuestAccountGuestChoosesVideoEnabled'
+	},
+	PERMANENT: {
+		CHAT: 'featureGuestAccountPermanentChatEnabled',
+		AUDIO: 'featureGuestAccountPermanentAudioEnabled',
+		VIDEO: 'featureGuestAccountPermanentVideoEnabled'
+	}
 };
 
 /** The TenantService key that allows a mode for a medium. */
 export const guestAccountModeSettingKey = (
 	mode: GuestAccountMode,
 	medium: GuestAccountMedium
-) => `featureGuestAccount${SETTING_MODE[mode]}${SETTING_MEDIUM[medium]}Enabled`;
+): keyof GuestAccountSettings => SETTING_KEYS[mode][medium];
 
 /**
  * ORISO-Admin#1560 ("Gastkonten erlauben", Frank 2026-11-30): the modes the
@@ -86,13 +109,10 @@ export const guestAccountModeSettingKey = (
  * falls back. The server checks again on every create.
  */
 export const tenantGuestAccountModes = (
-	tenant: { settings?: object | null } | null | undefined,
+	tenant: { settings?: GuestAccountSettings | null } | null | undefined,
 	medium: GuestAccountMedium
 ): GuestAccountMode[] => {
-	const settings = tenant?.settings as
-		| Record<string, unknown>
-		| null
-		| undefined;
+	const settings = tenant?.settings;
 	const allowed = GUEST_ACCOUNT_MODES.filter(
 		(mode) => settings?.[guestAccountModeSettingKey(mode, medium)] !== false
 	);

@@ -10,7 +10,7 @@ export const useGuestAccountModes = () => {
 	const tenant = useTenant();
 	return useCallback(
 		(medium: 'CHAT' | 'AUDIO' | 'VIDEO'): GuestAccountMode[] =>
-			tenantGuestAccountModes(tenant as never, medium),
+			tenantGuestAccountModes(tenant, medium),
 		[tenant]
 	);
 };
