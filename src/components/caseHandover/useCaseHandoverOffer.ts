@@ -80,6 +80,10 @@ export const useCaseHandoverOffer = () => {
 	// Form loads count on their own: a status refresh or a submit must not
 	// orphan a load in flight and leave the dialog saying it is loading.
 	const loadSequenceRef = useRef(0);
+	// Counts every offer result applied (refresh, submit, withdraw). A form
+	// load only shows the open offer it read if none landed since it began,
+	// so a slow load never brings back an offer that was resolved meanwhile.
+	const offerEpochRef = useRef(0);
 	const submittingRef = useRef(false);
 	const withdrawSequenceRef = useRef(0);
 	const sessionId = activeSession?.item.id;
@@ -105,6 +109,7 @@ export const useCaseHandoverOffer = () => {
 			) {
 				return;
 			}
+			offerEpochRef.current += 1;
 			setOfferStatus(nextStatus);
 			if (terminalOfferStatus(nextStatus.status) && identity) {
 				clearCaseHandoverOperation(identity);
@@ -119,6 +124,7 @@ export const useCaseHandoverOffer = () => {
 		if (!sessionId || !actorId) return;
 		const generation = generationRef.current;
 		const sequence = ++loadSequenceRef.current;
+		const offerEpoch = offerEpochRef.current;
 		setLoading(true);
 		setError('');
 		try {
@@ -141,7 +147,10 @@ export const useCaseHandoverOffer = () => {
 			// An offer made before a reload (or on another device) is still open:
 			// show it, with its withdraw button, instead of a second offer form
 			// the server would refuse with 409.
-			if (nextStatus.openOffer?.requestId) {
+			if (
+				nextStatus.openOffer?.requestId &&
+				offerEpoch === offerEpochRef.current
+			) {
 				setOfferStatus(nextStatus.openOffer);
 			}
 			// The server already dropped everyone the offer would reject —

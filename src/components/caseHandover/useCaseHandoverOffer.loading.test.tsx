@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import * as React from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { ActiveSessionContext, UserDataContext } from '../../globalState';
 import * as api from '../../api/apiCaseHandover';
 import * as store from './caseHandoverOperationStore';
@@ -53,6 +60,9 @@ const render = () => {
 };
 
 describe('useCaseHandoverOffer — the "Beratung übergeben" form never stays loading', () => {
+	// An earlier test's hook would still listen to focus and take the
+	// next mocked answer.
+	afterEach(cleanup);
 	beforeEach(() => {
 		vi.mocked(api.apiGetCaseHandoverRecipients).mockResolvedValue([]);
 		vi.mocked(api.apiGetCaseHandoverReasons).mockResolvedValue([]);
@@ -85,6 +95,48 @@ describe('useCaseHandoverOffer — the "Beratung übergeben" form never stays lo
 		);
 
 		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.status?.ownershipRevision).toBe(2);
+	});
+
+	it('keeps a resolution that lands while the form reloads (review on #2621)', async () => {
+		vi.mocked(api.apiGetCaseHandoverStatus).mockResolvedValue({
+			sessionId: SESSION_ID,
+			ownershipRevision: 1,
+			openOffer: pending
+		} as any);
+		vi.mocked(api.apiGetCaseHandoverRequestStatus).mockResolvedValue(
+			pending
+		);
+		const { result } = render();
+		act(() => result.current.handleOpen());
+		await waitFor(() => expect(result.current.offerStatus).toBeTruthy());
+
+		// A refresh starts first, then the form reloads (e.g. "retry").
+		const refresh = deferred<any>();
+		vi.mocked(api.apiGetCaseHandoverRequestStatus).mockReturnValueOnce(
+			refresh.promise
+		);
+		act(() => void window.dispatchEvent(new Event('focus')));
+		const reload = deferred<any>();
+		vi.mocked(api.apiGetCaseHandoverStatus).mockReturnValueOnce(
+			reload.promise
+		);
+		act(() => void result.current.loadForm());
+		// The colleague declined: the refresh answers while the load waits …
+		await act(async () =>
+			refresh.resolve({ ...pending, status: 'RECIPIENT_DECLINED' })
+		);
+		// … and the load then answers with the offer it read before.
+		await act(async () =>
+			reload.resolve({
+				sessionId: SESSION_ID,
+				ownershipRevision: 2,
+				openOffer: pending
+			})
+		);
+
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.offerStatus?.status).toBe('RECIPIENT_DECLINED');
 		expect(result.current.status?.ownershipRevision).toBe(2);
 	});
 
