@@ -269,19 +269,17 @@ export const EdgeArrow = ({
 				// The translucent strip: the surface colour fading out
 				// towards the cards, so the arrow reads on any motif. A bare
 				// arrow lifts its button with a shadow instead.
-				...(bare
-					? {}
+				'&::before': bare
+					? { display: 'none' }
 					: {
-							'&::before': {
-								content: '""',
-								position: 'absolute',
-								inset: 0,
-								opacity: 0.85,
-								background: `linear-gradient(to ${
-									isStart ? 'right' : 'left'
-								}, ${orisoInputColors.surface}, transparent)`
-							}
-						})
+							content: '""',
+							position: 'absolute',
+							inset: 0,
+							opacity: 0.85,
+							background: `linear-gradient(to ${
+								isStart ? 'right' : 'left'
+							}, ${orisoInputColors.surface}, transparent)`
+						}
 			}}
 		>
 			<ButtonBase
@@ -489,7 +487,8 @@ export const HoverScrollArrows = ({
 			const track = targetRef.current;
 			if (
 				!track ||
-				track.contains(event.target as Node) ||
+				(event.target instanceof Node &&
+					track.contains(event.target)) ||
 				Math.abs(event.deltaX) <= Math.abs(event.deltaY)
 			) {
 				return;
