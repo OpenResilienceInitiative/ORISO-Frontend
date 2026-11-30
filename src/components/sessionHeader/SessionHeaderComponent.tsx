@@ -175,6 +175,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
+	 * takes it over from the "+" menu; the advice seeker must agree first.
+	 */
+	teamTakeover?: { pending: boolean; onRequest: () => void };
 }
 
 type SupervisorSnapshot = {
@@ -1197,7 +1202,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							});
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
-						const plusOpensMenu = canHandOverHere;
+						const teamTakeover =
+							!untilL && !isPracticeConversation
+								? props.teamTakeover
+								: undefined;
+						const plusOpensMenu =
+							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
 						   live chats keep their avatar stack. No empty slot is reserved. */
 						const isSearchingForConsultant =
@@ -1267,7 +1277,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										onSupervision={() =>
 											setIsSupervisorModalOpen(true)
 										}
-										onHandover={caseHandover.handleOpen}
+										onHandover={
+											canHandOverHere
+												? caseHandover.handleOpen
+												: undefined
+										}
+										teamTakeover={teamTakeover}
 										onClose={closePlusMenu}
 									/>
 								)}

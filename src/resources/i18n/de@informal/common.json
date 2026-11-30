@@ -2619,6 +2619,10 @@
 				"notificationsCopy": "Wenn deine Zustimmung gebraucht wird, empfehlen wir E-Mail- oder Browser-Benachrichtigungen. So erfährst du rechtzeitig von einer Anfrage und kannst reagieren.",
 				"takeoverContinues": "Dein Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte deinen Fall übernehmen",
+				"copy": "Wenn du zustimmst, führt diese Person deine Beratung weiter. Wenn du ablehnst, bleibt alles wie bisher."
 			}
 		},
 		"standingPreference": {

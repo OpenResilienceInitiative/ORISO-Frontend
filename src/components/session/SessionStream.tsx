@@ -83,7 +83,8 @@ import { CaseHandoverCurtain } from './CaseHandoverCurtain';
 import {
 	isCaseHandoverAccessControlled,
 	isCaseHandoverCoAccess,
-	isCaseHandoverPending
+	isCaseHandoverPending,
+	isTeamCase
 } from './caseHandoverHelpers';
 import { normalizeServerTimestamp } from '../notificationsCenter/timelineTime';
 import {
@@ -1832,6 +1833,7 @@ export const SessionStream = ({
 							) !== null && (
 								<CaseHandoverConversation
 									sessionId={activeSession.item.id}
+									takeover={isTeamCase(activeSession.item)}
 									conversationType={notificationConversationType(
 										activeSession
 									)}

@@ -85,6 +85,38 @@ vi.mock('react-i18next', () => {
 afterEach(cleanup);
 
 describe('CaseHandoverConsentCard', () => {
+	it('asks to take the case over in a Teamberatung case (FE#2494 *4)', () => {
+		const approve = vi.fn();
+		const decline = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				takeover
+				onApprove={approve}
+				onDecline={decline}
+			/>
+		);
+		expect(
+			screen.getAllByText('caseHandover.consent.takeover.title').length
+		).toBeGreaterThan(0);
+		expect(
+			screen.queryByText(
+				'A counsellor requested access to this conversation'
+			)
+		).toBeNull();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /caseHandover.consent.takeover.approve/
+			})
+		);
+		expect(approve).toHaveBeenCalledTimes(1);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /caseHandover.consent.takeover.decline/
+			})
+		);
+		expect(decline).toHaveBeenCalledTimes(1);
+	});
+
 	it('opens an optional information dialog without deciding the request', () => {
 		const approve = vi.fn();
 		const decline = vi.fn();

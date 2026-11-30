@@ -4279,6 +4279,12 @@
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
+			},
+			"takeover": {
+				"title": "Un·e nouveau·elle conseiller·ère souhaite reprendre votre dossier",
+				"copy": "Si vous acceptez, cette personne poursuit votre accompagnement. Si vous refusez, rien ne change.",
+				"approve": "Accepter",
+				"decline": "Refuser"
 			}
 		},
 		"denied": {
@@ -4395,7 +4401,9 @@
 			"notice": "Accès en lecture seule : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
-			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages.",
+			"teamTakeoverPending": "Vous avez demandé à reprendre ce dossier. Dès que la personne qui demande conseil accepte, vous y écrivez.",
+			"teamTakeoverFailed": "La reprise n'a pas pu être demandée. Veuillez réessayer."
 		},
 		"standingPreference": {
 			"label": "Toujours demander avant un accès supplémentaire",
@@ -5939,7 +5947,10 @@
 			"plusMenu": {
 				"menuLabel": "Ajouter ou transmettre",
 				"supervisionHint": "Une ou un collègue suit l’échange. Le dossier reste chez vous.",
-				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez."
+				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez.",
+				"teamTakeover": "Reprendre le dossier",
+				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
+				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
 		}
 	},

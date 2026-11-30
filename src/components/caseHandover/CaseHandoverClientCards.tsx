@@ -273,6 +273,11 @@ interface CaseHandoverConsentCardProps {
 	 * default. Either way the switch must follow the click, never snap back.
 	 */
 	consentGranted?: boolean;
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a Teamberatung colleague asks to take
+	 * the case over: "Neue:r Berater:in möchte Ihren Fall übernehmen".
+	 */
+	takeover?: boolean;
 }
 
 /** Client-side continuation for a handover request that requires explicit consent. */
@@ -288,7 +293,8 @@ export const CaseHandoverConsentCard = ({
 	auditOutcome,
 	futurePreference,
 	futurePreferenceInDialog,
-	onSetupNotifications
+	onSetupNotifications,
+	takeover = false
 }: CaseHandoverConsentCardProps) => {
 	const { t: translate } = useTranslation();
 	const isOptOut = mode === 'OPT_OUT';
@@ -321,12 +327,16 @@ export const CaseHandoverConsentCard = ({
 		? translate('caseHandover.consent.info.noticeTitle')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.title')
-			: translate('caseHandover.consent.title');
+			: takeover
+				? translate('caseHandover.consent.takeover.title')
+				: translate('caseHandover.consent.title');
 	const messageCopy = isInformational
 		? translate('caseHandover.consent.info.noticeCopy')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.prompt')
-			: translate('caseHandover.consent.copy');
+			: takeover
+				? translate('caseHandover.consent.takeover.copy')
+				: translate('caseHandover.consent.copy');
 
 	const assistant = useAssistantIdentity();
 	return (
@@ -400,7 +410,9 @@ export const CaseHandoverConsentCard = ({
 								{
 									id: 'caseHandoverConsentApprove',
 									label: translate(
-										'caseHandover.consent.approve'
+										takeover
+											? 'caseHandover.consent.takeover.approve'
+											: 'caseHandover.consent.approve'
 									),
 									variant: 'primary',
 									icon: <CheckIcon />,
@@ -412,7 +424,9 @@ export const CaseHandoverConsentCard = ({
 								{
 									id: 'caseHandoverConsentDecline',
 									label: translate(
-										'caseHandover.consent.decline'
+										takeover
+											? 'caseHandover.consent.takeover.decline'
+											: 'caseHandover.consent.decline'
 									),
 									variant: 'tonal',
 									icon: <CloseIcon />,

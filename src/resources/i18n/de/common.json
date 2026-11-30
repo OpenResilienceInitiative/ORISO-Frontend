@@ -4302,6 +4302,12 @@
 				"closed": "Diese Anfrage ist abgeschlossen. Es steht keine weitere Entscheidung aus.",
 				"takeoverContinues": "Ihr Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in Ihrer Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte Ihren Fall übernehmen",
+				"copy": "Wenn Sie zustimmen, führt diese Person Ihre Beratung weiter. Wenn Sie ablehnen, bleibt alles wie bisher.",
+				"approve": "Zustimmen",
+				"decline": "Ablehnen"
 			}
 		},
 		"denied": {
@@ -4418,7 +4424,9 @@
 			"notice": "Nur Lesezugriff: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"noticeUntil": "Nur Lesezugriff bis {{until}}: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"extend": "Zugriff verlängern",
-			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten."
+			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten.",
+			"teamTakeoverPending": "Sie haben die Übernahme angefragt. Sobald die ratsuchende Person zustimmt, schreiben Sie in diesem Fall.",
+			"teamTakeoverFailed": "Die Übernahme konnte nicht angefragt werden. Bitte versuchen Sie es erneut."
 		},
 		"standingPreference": {
 			"label": "Vor zusätzlichem Zugriff immer fragen",
@@ -5964,7 +5972,10 @@
 			"plusMenu": {
 				"menuLabel": "Hinzufügen oder übergeben",
 				"supervisionHint": "Eine Kollegin oder ein Kollege schaut mit. Der Fall bleibt bei Ihnen.",
-				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab."
+				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab.",
+				"teamTakeover": "Fall übernehmen",
+				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
+				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
 		}
 	},

@@ -4248,6 +4248,12 @@
 				"closed": "This request is complete. No further decision is pending.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
+			},
+			"takeover": {
+				"title": "A new counsellor would like to take over your case",
+				"copy": "If you agree, this person will continue your counselling. If you decline, nothing changes.",
+				"approve": "Agree",
+				"decline": "Decline"
 			}
 		},
 		"denied": {
@@ -4364,7 +4370,9 @@
 			"notice": "Read-only access: you can follow this conversation but cannot send messages.",
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
-			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it.",
+			"teamTakeoverPending": "You asked to take over this case. As soon as the advice seeker agrees, you write in it.",
+			"teamTakeoverFailed": "The takeover could not be requested. Please try again."
 		},
 		"standingPreference": {
 			"label": "Always ask before additional access",
@@ -5889,7 +5897,10 @@
 			"plusMenu": {
 				"menuLabel": "Add or hand over",
 				"supervisionHint": "A colleague watches along. The case stays with you.",
-				"handoverHint": "The case moves to a colleague. You hand it over completely."
+				"handoverHint": "The case moves to a colleague. You hand it over completely.",
+				"teamTakeover": "Take over the case",
+				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
+				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
 		}
 	},

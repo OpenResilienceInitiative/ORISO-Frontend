@@ -18,10 +18,16 @@ export const CaseHandoverReadOnlyNotice = ({
 	sessionId,
 	canExtend,
 	onStatusChange,
-	ownerName
+	ownerName,
+	takeoverPending,
+	takeoverFailed
 }: {
 	/** Teamberatung: the counsellor who owns the case and writes in it. */
 	ownerName?: string;
+	/** Teamberatung: this colleague asked to take the case over (FE#2494 *4). */
+	takeoverPending?: boolean;
+	/** Teamberatung: the takeover request just failed. */
+	takeoverFailed?: boolean;
 	expiresAt?: string;
 	sessionId?: number;
 	/** The server lets this viewer extend their co-access right now. */
@@ -65,6 +71,25 @@ export const CaseHandoverReadOnlyNotice = ({
 								until
 							})
 						: translate('caseHandover.readOnly.notice')}
+				{ownerName && takeoverPending && (
+					<span
+						className="session__readOnlyNoteDetail"
+						data-cy="case-handover-team-takeover-pending"
+					>
+						{' '}
+						{translate('caseHandover.readOnly.teamTakeoverPending')}
+					</span>
+				)}
+				{ownerName && takeoverFailed && (
+					<span
+						className="session__readOnlyNoteDetail"
+						role="alert"
+						data-cy="case-handover-team-takeover-failed"
+					>
+						{' '}
+						{translate('caseHandover.readOnly.teamTakeoverFailed')}
+					</span>
+				)}
 			</div>
 			{!ownerName && canExtend && sessionId && onStatusChange && (
 				<button
