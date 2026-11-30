@@ -8471,7 +8471,9 @@
 		},
 		"list": {
 			"allDay": "ምሉእ መዓልቲ",
-			"chatFor": "ናብ ቻት ምስ {{name}}"
+			"chatFor": "ናብ ቻት ምስ {{name}}",
+			"columnOf": "ቆጸራታት {{name}}",
+			"empty": "ኣብዚ ግዜ ቆጸራ የለን"
 		},
 		"info": {
 			"title": "ሓበሬታ ቆጸራ",

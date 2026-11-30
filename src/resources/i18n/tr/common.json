@@ -8504,7 +8504,9 @@
 		},
 		"list": {
 			"allDay": "Tüm gün",
-			"chatFor": "{{name}} ile sohbete git"
+			"chatFor": "{{name}} ile sohbete git",
+			"columnOf": "{{name}} randevuları",
+			"empty": "Bu dönemde randevu yok"
 		},
 		"info": {
 			"title": "Randevu bilgisi",

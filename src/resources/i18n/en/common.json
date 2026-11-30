@@ -8419,7 +8419,9 @@
 		},
 		"list": {
 			"allDay": "All day",
-			"chatFor": "Go to the chat with {{name}}"
+			"chatFor": "Go to the chat with {{name}}",
+			"columnOf": "Appointments of {{name}}",
+			"empty": "No appointments in this period"
 		},
 		"info": {
 			"title": "Appointment info",

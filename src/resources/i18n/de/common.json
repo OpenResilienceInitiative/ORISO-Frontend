@@ -8494,7 +8494,9 @@
 		},
 		"list": {
 			"allDay": "Ganztägig",
-			"chatFor": "Zum Chat mit {{name}}"
+			"chatFor": "Zum Chat mit {{name}}",
+			"columnOf": "Termine von {{name}}",
+			"empty": "Keine Termine in diesem Zeitraum"
 		},
 		"info": {
 			"title": "Termin-Info",
