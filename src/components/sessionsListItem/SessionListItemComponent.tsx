@@ -775,42 +775,99 @@ export const SessionListItemComponent = ({
 		return null;
 	}
 
-	// MATRIX MIGRATION: a session without a consulting type gets a simplified
-	// card. It joins the list's outline like every other row (FE#2598, *6).
+	// MATRIX MIGRATION: a session whose consulting type the list does not know
+	// gets a reduced card: the same card as every conversation (chip row, avatar,
+	// name, one line), without the menu and marks that need the type. It joins
+	// the list's outline like every other row (FE#2598, *6).
 	if (!consultingType) {
 		const openFallback = () =>
 			navigate(
 				`/sessions/consultant/sessionView/${activeSession.item.id}`
 			);
+		const fallbackName =
+			resolveAnonymousChatDisplayName(activeSession.user) ||
+			activeSession.user?.username ||
+			translate('sessionList.user.unknown');
+		const fallbackTopic =
+			// SAFETY: a string topic has no `name`, so it falls through to the label.
+			(activeSession.item.topic as TopicSessionInterface)?.name ||
+			translate('sessionList.fallback.topic');
+		const fallbackTime = activeSession.item.messageDate
+			? activeSession.item.messageDate * 1000
+			: Date.parse(activeSession.item.createDate ?? '');
+		const fallbackDate = Number.isFinite(fallbackTime)
+			? new Date(fallbackTime).toLocaleDateString(
+					defaultLanguage.split('@')[0]
+				)
+			: '';
 		return (
-			// The frame is the list item; the card is a button (#1338).
 			<ListCard
-				role="listitem"
 				edges={cardEdges}
 				grouped={grouped}
 				className="sessionsListItem--read sessionsListItem--fallback"
 				data-cy="session-list-item-fallback"
 			>
-				<button
-					type="button"
-					className="sessionsListItem__content sessionsListItem__content--fallback"
+				<div
+					className="sessionsListItem__content sessionsListItem__content--flow"
+					role="listitem"
+					tabIndex={0}
+					aria-label={`${fallbackName}, ${fallbackDate}`}
 					onClick={openFallback}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' || event.key === ' ') {
+							event.preventDefault();
+							openFallback();
+						}
+					}}
 				>
-					<span className="sessionsListItem__fallbackTitle">
-						🔔{' '}
-						{formatMessagePersonName(
-							undefined,
-							activeSession.user?.username
-						) || translate('sessionList.user.unknown')}
-					</span>
-					<span className="sessionsListItem__fallbackMeta">
-						Session ID: {activeSession.item.id} | Postcode:{' '}
-						{activeSession.item.postcode}
-					</span>
-					<span className="sessionsListItem__fallbackStatus">
-						Status: NEW (Waiting for consultant)
-					</span>
-				</button>
+					<div className="sessionsListItem__row">
+						<div className="sessionsListItem__rowLeft">
+							<TopicTag
+								className="sessionsListItem__topic"
+								title={fallbackTopic}
+							>
+								{fallbackTopic}
+							</TopicTag>
+						</div>
+						<div className="sessionsListItem__rowRight">
+							<div className="sessionsListItem__date">
+								{fallbackDate}
+							</div>
+						</div>
+					</div>
+					<SessionCardBody
+						avatar={
+							<div className="sessionsListItem__icon">
+								<MessageAvatar
+									isGroup={false}
+									isSystemNotification={false}
+									userId={
+										activeSession.item.askerMatrixUserId ||
+										activeSession.user?.username ||
+										'unknown'
+									}
+									username={
+										activeSession.user?.username || ''
+									}
+									displayName={fallbackName}
+									choice={chosenAvatarOf(activeSession.user)}
+									size={48}
+									outline={false}
+								/>
+							</div>
+						}
+						name={
+							<div className="sessionsListItem__username">
+								{fallbackName}
+							</div>
+						}
+						preview={
+							<span className="sessionsListItem__subject">
+								{translate('sessionList.fallback.preview')}
+							</span>
+						}
+					/>
+				</div>
 			</ListCard>
 		);
 	}

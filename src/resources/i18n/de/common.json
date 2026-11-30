@@ -4996,6 +4996,10 @@
 				"menu": "Terminmenü"
 			}
 		},
+		"fallback": {
+			"topic": "Anfrage",
+			"preview": "Wartet auf eine Beratung"
+		},
 		"deletedAsker": {
 			"title": "Gelöschte:r Ratsuchende:r",
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",

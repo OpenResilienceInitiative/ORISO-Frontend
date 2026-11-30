@@ -4945,6 +4945,10 @@
 				"menu": "Appointment menu"
 			}
 		},
+		"fallback": {
+			"topic": "Enquiry",
+			"preview": "Waiting for a counsellor"
+		},
 		"deletedAsker": {
 			"title": "Deleted advice seeker",
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",

@@ -85,7 +85,19 @@ type ListEntry =
 /** Same chat, but its consulting type is unknown to the list. */
 const fallbackSession: ListItemInterface = {
 	...runtimeSession,
-	session: { ...runtimeSession.session, id: 4402, consultingType: null }
+	user: {
+		username: 'stilles-reh-lou@example.invalid',
+		displayName: 'stilles Reh Lou',
+		sessionData: {}
+	},
+	session: {
+		...runtimeSession.session,
+		id: 4402,
+		askerMatrixUserId: 'asker-4402',
+		matrixRoomId: 'storybook-runtime-room-4402',
+		consultingType: null,
+		messageDate: 1773909300
+	}
 };
 
 const GroupedList = ({ entries }: { entries: ListEntry[] }) => {
@@ -346,11 +358,13 @@ export const EveryRowKindJoinsTheOutline: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => {
-		await expect(
-			canvasElement.querySelector(
-				'[data-cy="session-list-item-fallback"]'
-			)
-		).not.toBeNull();
+		const fallback = canvasElement.querySelector(
+			'[data-cy="session-list-item-fallback"]'
+		) as HTMLElement;
+		// The reduced card reads like every other card: avatar, name, German
+		// line, no raw ids or English status (Frank, 2026-11-30).
+		await expect(fallback.querySelector('.sessionCard')).not.toBeNull();
+		await expect(fallback).not.toHaveTextContent(/Session ID|Status: NEW/);
 		await expect(
 			canvasElement.querySelector('[data-cy="sessions-list-draft-item"]')
 		).not.toBeNull();

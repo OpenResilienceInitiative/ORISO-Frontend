@@ -2021,27 +2021,3 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
-
-// A session without a consulting type (MATRIX MIGRATION fallback): a compact
-// card in the same frame as every row, so it joins the outline (FE#2598, *6).
-.sessionsListItem__content.sessionsListItem__content--fallback {
-	min-height: 0;
-	padding: $grid-base-two;
-	gap: 4px;
-	justify-content: flex-start;
-	font: inherit;
-	color: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-
-.sessionsListItem__fallbackTitle {
-	font-size: 14px;
-	font-weight: 600;
-}
-
-.sessionsListItem__fallbackMeta,
-.sessionsListItem__fallbackStatus {
-	font-size: 12px;
-	color: var(--m3-on-surface-variant, #4c555f);
-}

@@ -2516,8 +2516,8 @@
 		"anti-slop(no-runtime-typeof)": 3,
 		"anti-slop(require-safety-comment-for-type-assertion)": 5,
 		"jsx-a11y(click-events-have-key-events)": 4,
-		"jsx-a11y(no-noninteractive-element-interactions)": 2,
-		"jsx-a11y(no-noninteractive-tabindex)": 2,
+		"jsx-a11y(no-noninteractive-element-interactions)": 3,
+		"jsx-a11y(no-noninteractive-tabindex)": 3,
 		"jsx-a11y(no-static-element-interactions)": 5,
 		"jsx-a11y(prefer-tag-over-role)": 5
 	},
