@@ -2676,6 +2676,11 @@ $cal-new-pill-hover: #4b4f51;
 		background: var(--m3-outline, #747878);
 	}
 
+	&:active span,
+	.calendarSheet--dragging & span {
+		background: $handle-grabbed-color;
+	}
+
 	&:focus-visible {
 		@include control-focus-ring(-4px);
 		border-radius: 24px 24px 0 0;

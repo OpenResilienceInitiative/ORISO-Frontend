@@ -189,6 +189,11 @@
 
 	&[data-dragging='true'] {
 		cursor: grabbing;
+
+		.tlp__nowTag {
+			background: $handle-grabbed-color;
+			color: var(--m3-on-primary, #ffffff);
+		}
 	}
 
 	&:focus-visible {

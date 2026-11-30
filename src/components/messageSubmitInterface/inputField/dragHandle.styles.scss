@@ -91,7 +91,7 @@
 
 	&--touched &__pill,
 	&:active &__pill {
-		background: var(--m3-primary-outline, #930008);
+		background: $handle-grabbed-color;
 		transform: scaleY(1.75) scaleX(1.1);
 	}
 }

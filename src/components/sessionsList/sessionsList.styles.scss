@@ -406,10 +406,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 		&:active {
 			cursor: grabbing;
-			background: var(
-				--oriso-scroll-thumb,
-				var(--m3-surface-container-lowest, #ffffff)
-			);
+			background: $handle-grabbed-color;
 			box-shadow:
 				0 0 0 1px rgba(0, 0, 0, 0.08),
 				0 2px 8px rgba(0, 0, 0, 0.12);
@@ -516,8 +513,9 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		transform: translateY(-50%) scaleX(1.08);
 	}
 
-	&__resizeHandle[data-dragging='true'] &__resizeHandlePill {
-		background: var(--m3-primary-fixed, #ffdad5);
+	&__resizeHandle[data-dragging='true'] &__resizeHandlePill,
+	&__resizeHandle:active &__resizeHandlePill {
+		background: $handle-grabbed-color;
 		transform: translateY(-50%) scaleX(1.12);
 	}
 
