@@ -432,3 +432,41 @@
 		opacity: 0.6;
 	}
 }
+
+/* FE#2597 *2: "Abgelaufene anzeigen (n)" folds the past links out. A text
+   button in the primary colour; the past rows below it are muted. */
+.directLinkRows__pastToggle {
+	align-self: flex-start;
+	background: none;
+	border: 0;
+	border-radius: 20px;
+	color: var(--m3-primary, #b30014);
+	cursor: pointer;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+	margin: 8px 0 0;
+	padding: 10px 12px;
+
+	&:hover {
+		background: color-mix(
+			in srgb,
+			var(--m3-primary, #b30014) 8%,
+			transparent
+		);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--m3-primary, #b30014);
+		outline-offset: 2px;
+	}
+}
+
+.directLinkRows--past {
+	margin-top: 4px;
+
+	.invitationRow__name {
+		color: var(--m3-on-surface-variant, #534341);
+	}
+}

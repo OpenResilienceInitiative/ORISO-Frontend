@@ -229,23 +229,24 @@ describe('My direct links (#1894)', () => {
 	});
 
 	/* ORISO-Frontend#2142: the noted date and time shows on the tile and can be changed or removed. */
+	/* FE#2597 *2: a future date; a past one is folded away in the list. */
 	it('shows the noted date and time on the tile', async () => {
 		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([
 			{
 				...flyer,
-				scheduledAt: new Date(2026, 10, 20, 14, 30).toISOString()
+				scheduledAt: new Date(2099, 10, 20, 14, 30).toISOString()
 			}
 		]);
 		renderPage();
 		const time = await screen.findByTestId('direct-link-scheduled-at');
 		expect(time.textContent).toContain('14:30');
 		expect(time.getAttribute('datetime')).toBe(
-			new Date(2026, 10, 20, 14, 30).toISOString()
+			new Date(2099, 10, 20, 14, 30).toISOString()
 		);
 	});
 
 	it('sets, and then removes, the date and time in the edit dialog', async () => {
-		const at = new Date('2026-11-20T14:30').toISOString();
+		const at = new Date('2099-11-20T14:30').toISOString();
 		vi.mocked(apiUpdateDirectLink).mockResolvedValueOnce({
 			...flyer,
 			scheduledAt: at
@@ -260,7 +261,7 @@ describe('My direct links (#1894)', () => {
 		let dialog = await screen.findByTestId('direct-link-edit-dialog');
 		fireEvent.change(
 			within(dialog).getByLabelText('directLink.edit.scheduledAt'),
-			{ target: { value: '2026-11-20T14:30' } }
+			{ target: { value: '2099-11-20T14:30' } }
 		);
 		fireEvent.click(within(dialog).getByTestId('direct-link-edit-save'));
 		await waitFor(() =>
@@ -283,7 +284,7 @@ describe('My direct links (#1894)', () => {
 					'directLink.edit.scheduledAt'
 				) as HTMLInputElement
 			).value
-		).toBe('2026-11-20T14:30');
+		).toBe('2099-11-20T14:30');
 		fireEvent.click(
 			within(dialog).getByRole('button', {
 				name: 'directLink.edit.clearScheduledAt'
@@ -301,7 +302,7 @@ describe('My direct links (#1894)', () => {
 		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([
 			{
 				...flyer,
-				scheduledAt: new Date(2026, 10, 20, 14, 30).toISOString()
+				scheduledAt: new Date(2099, 10, 20, 14, 30).toISOString()
 			}
 		]);
 		renderPage();

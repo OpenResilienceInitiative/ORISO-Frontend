@@ -7588,7 +7588,9 @@
 			"title": "Meine Direkteinladungen",
 			"qr": "QR-Code zeigen",
 			"active": "{{name}} aktiv",
-			"edit": "{{name}} bearbeiten"
+			"edit": "{{name}} bearbeiten",
+			"pastShow": "Abgelaufene anzeigen ({{count}})",
+			"pastHide": "Abgelaufene ausblenden"
 		},
 		"entry": {
 			"inactive": "Dieser Link ist nicht mehr aktiv.",

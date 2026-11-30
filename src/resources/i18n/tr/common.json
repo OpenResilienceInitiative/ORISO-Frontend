@@ -7598,7 +7598,9 @@
 			"title": "Doğrudan davetlerim",
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
-			"edit": "{{name}} düzenle"
+			"edit": "{{name}} düzenle",
+			"pastShow": "Süresi dolanları göster ({{count}})",
+			"pastHide": "Süresi dolanları gizle"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",

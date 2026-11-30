@@ -7565,7 +7565,9 @@
 			"title": "ቀጥታዊ ሊንክታተይ",
 			"qr": "QR ኮድ ኣርኢ",
 			"active": "{{name}} ንጡፍ",
-			"edit": "{{name}} ኣመዓራሪ"
+			"edit": "{{name}} ኣመዓራሪ",
+			"pastShow": "ዝሓለፉ ኣርኢ ({{count}})",
+			"pastHide": "ዝሓለፉ ሕባእ"
 		},
 		"entry": {
 			"inactive": "እዚ ሊንክ ደጊም ንጡፍ ኣይኮነን።",

@@ -7513,7 +7513,9 @@
 			"title": "My direct invitations",
 			"qr": "Show QR code",
 			"active": "{{name}} active",
-			"edit": "Edit {{name}}"
+			"edit": "Edit {{name}}",
+			"pastShow": "Show expired ({{count}})",
+			"pastHide": "Hide expired"
 		},
 		"entry": {
 			"inactive": "This link is no longer active.",

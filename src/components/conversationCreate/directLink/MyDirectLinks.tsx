@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
@@ -13,7 +13,7 @@ import { ArtworkImage } from '../ArtworkImage';
 import { DirectLink } from './directLink';
 import { DirectLinkMediumIcon } from './DirectLinkMediumIcon';
 import { DirectLinkModeChip } from './DirectLinkModeChip';
-import { formatScheduledAt } from './directLinkSchedule';
+import { formatScheduledAt, isPastLink } from './directLinkSchedule';
 import './directLink.styles.scss';
 import '../../directInvitation/directInvitation.styles.scss';
 
@@ -43,6 +43,13 @@ interface MyDirectLinksProps {
 	 * illustrated `tiles` stay for "Chat erstellen".
 	 */
 	variant?: 'tiles' | 'rows';
+	/**
+	 * FE#2597 *2: in rows, links whose date is over are hidden behind
+	 * "Abgelaufene anzeigen (n)" at the end of the list.
+	 */
+	foldPast?: boolean;
+	/** The moment "over" is measured against; stories and tests fix it. */
+	now?: Date;
 }
 
 /**
@@ -60,10 +67,24 @@ export const MyDirectLinks = ({
 	emptyState,
 	title,
 	description,
-	variant = 'tiles'
+	variant = 'tiles',
+	foldPast = variant === 'rows',
+	now
 }: MyDirectLinksProps) => {
 	const { t, i18n } = useTranslation();
 	const [copiedId, setCopiedId] = useState<string>();
+	const [pastOpen, setPastOpen] = useState(false);
+	const pastListId = useId();
+	const folding = foldPast && variant === 'rows';
+	/* Read once per mount: a list left open overnight keeps its fold. */
+	const [mountedAt] = useState(() => new Date());
+	const moment = now ?? mountedAt;
+	const past = folding
+		? links.filter((link) => isPastLink(link, moment))
+		: [];
+	const current = folding
+		? links.filter((link) => !isPastLink(link, moment))
+		: links;
 	const [copyFailed, setCopyFailed] = useState(false);
 
 	useEffect(() => {
@@ -137,12 +158,17 @@ export const MyDirectLinks = ({
 		</>
 	);
 
-	const rows = (
+	const rowsOf = (list: DirectLink[], pastRows = false) => (
 		<ul
-			className="invitationsOverview__rows"
-			data-testid="direct-link-rows"
+			className={`invitationsOverview__rows${
+				pastRows ? ' directLinkRows--past' : ''
+			}`}
+			data-testid={
+				pastRows ? 'direct-link-past-rows' : 'direct-link-rows'
+			}
+			{...(pastRows ? { id: pastListId } : {})}
 		>
-			{links.map((link) => (
+			{list.map((link) => (
 				<li
 					key={link.id}
 					className={`invitationRow directLinkRow${
@@ -201,10 +227,10 @@ export const MyDirectLinks = ({
 					{t('groupChat.shareDialog.copyFailed')}
 				</p>
 			)}
-			{links.length === 0 && emptyState ? (
+			{current.length === 0 && emptyState ? (
 				emptyState
 			) : variant === 'rows' ? (
-				rows
+				rowsOf(current)
 			) : (
 				<ul className="myDirectLinks__grid">
 					{links.map((link) => (
@@ -259,6 +285,26 @@ export const MyDirectLinks = ({
 						</li>
 					))}
 				</ul>
+			)}
+			{past.length > 0 && (
+				<>
+					<button
+						type="button"
+						className="directLinkRows__pastToggle"
+						aria-expanded={pastOpen}
+						aria-controls={pastListId}
+						onClick={() => setPastOpen((open) => !open)}
+						data-testid="direct-link-past-toggle"
+					>
+						{t(
+							pastOpen
+								? 'directLink.list.pastHide'
+								: 'directLink.list.pastShow',
+							{ count: past.length }
+						)}
+					</button>
+					{pastOpen && rowsOf(past, true)}
+				</>
 			)}
 		</section>
 	);
