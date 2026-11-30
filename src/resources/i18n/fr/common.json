@@ -8511,13 +8511,13 @@
 			"back": "Retour à la liste",
 			"facts": "Rendez-vous",
 			"topic": "Thème",
-			"date": "Date",
+			"date": "Jour",
 			"time": "Heure",
 			"duration": "Durée",
 			"with": "Avec",
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
-			"actions": "Actions"
+			"actions": "Que faire ?"
 		}
 	},
 	"guestAccountMode": {

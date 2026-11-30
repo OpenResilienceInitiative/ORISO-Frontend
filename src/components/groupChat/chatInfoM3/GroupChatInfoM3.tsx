@@ -10,7 +10,6 @@ import {
 	List,
 	ListItem,
 	ListItemAvatar,
-	ListItemIcon,
 	ListItemText,
 	Typography
 } from '@mui/material';

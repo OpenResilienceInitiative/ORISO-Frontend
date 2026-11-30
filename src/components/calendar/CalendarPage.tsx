@@ -2097,6 +2097,19 @@ export const CalendarPage = ({
 		infoReturn.current = null;
 		if (back?.isConnected) window.setTimeout(() => back.focus(), 0);
 	};
+	const closeInfoRef = useRef(closeInfo);
+	closeInfoRef.current = closeInfo;
+	const infoOpen = Boolean(liveInfo);
+	const menuOpen = Boolean(menu);
+	// Escape leaves the Termin-Info, unless a menu on top of it takes it first.
+	useEffect(() => {
+		if (!infoOpen || menuOpen) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') closeInfoRef.current();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [infoOpen, menuOpen]);
 
 	const openEntry = (
 		shown: CalendarEntry,
@@ -3427,12 +3440,7 @@ export const CalendarPage = ({
 					<div className="calendarStage__grid">{body}</div>
 				</div>
 				{liveInfo && (
-					<div
-						className="calendarStage__info"
-						onKeyDown={(event) => {
-							if (event.key === 'Escape' && !menu) closeInfo();
-						}}
-					>
+					<div className="calendarStage__info">
 						<CalendarEntryInfo
 							entry={liveInfo}
 							colleague={

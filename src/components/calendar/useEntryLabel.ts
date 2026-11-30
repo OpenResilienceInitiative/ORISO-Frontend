@@ -118,6 +118,7 @@ export const useDurationLabel = () => {
 	const { t } = useTranslation();
 	return useCallback(
 		(minutes: number) => {
+			// SAFETY: widening a readonly tuple of numbers to readonly number[] only loosens the element type for includes().
 			if ((QUICK_DURATIONS as readonly number[]).includes(minutes))
 				return t(`calendar.quick.lengths.${minutes}`);
 			const hours = Math.floor(minutes / 60);

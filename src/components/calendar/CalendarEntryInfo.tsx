@@ -422,8 +422,7 @@ export const CalendarEntryInfo = ({
 												: t('directLink.copy')}
 										</Button>
 										<Box
-											component="span"
-											role="status"
+											component="output"
 											sx={{
 												position: 'absolute',
 												width: 1,
