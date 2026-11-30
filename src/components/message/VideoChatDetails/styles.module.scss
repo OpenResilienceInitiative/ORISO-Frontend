@@ -50,6 +50,15 @@
 
 .videoCallIcon {
 	min-width: 12px;
+
+	/* The camera glyph ships with a black fill; on the dark scheme's card
+	   it vanished (1.2:1). It follows the card's secondary ink instead. */
+	color: var(--m3-on-surface-variant, #444748);
+	fill-opacity: 1;
+
+	path[fill]:not([fill='none']) {
+		fill: currentColor;
+	}
 }
 
 .illustration {

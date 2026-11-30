@@ -70,6 +70,9 @@ const knockColors = {
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
 	action: 'var(--m3-primary, #a5000a)',
+	/* Text buttons ("Ablehnen", "Alle einlassen") are text, not a fill: the
+	   legible brand ink (a yellow Träger read 1.97:1 as the fill). */
+	actionText: 'var(--oriso-primary-text, #a5000a)',
 	onAction: 'var(--m3-on-primary, #ffffff)',
 	hover: 'rgba(165, 0, 10, 0.08)'
 } as const;
@@ -84,7 +87,7 @@ const focusRing = (color: string) => ({
 });
 
 const textAction: SxProps<Theme> = {
-	'color': knockColors.action,
+	'color': knockColors.actionText,
 	'textTransform': 'none',
 	'fontSize': 14,
 	'fontWeight': 500,
@@ -96,7 +99,7 @@ const textAction: SxProps<Theme> = {
 	'borderRadius': '20px',
 	'whiteSpace': 'nowrap',
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action),
+	'&:focus-visible': focusRing(knockColors.actionText),
 	'&[aria-disabled="true"]': { opacity: 0.38, cursor: 'default' }
 };
 
@@ -110,7 +113,7 @@ const filledAction: SxProps<Theme> = {
 		backgroundColor: knockColors.action,
 		boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
 	},
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const pagerButton: SxProps<Theme> = {
@@ -118,7 +121,7 @@ const pagerButton: SxProps<Theme> = {
 	'width': 40,
 	'height': 40,
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
