@@ -398,13 +398,22 @@ const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
  * conversation type and the call intent decide the arrangement inside the
  * call, never its scheme. Pinned on the URL even without a selection, so
  * Element Call's own default can never restyle the call (FE#900).
+ * Someone without a selection — a guest from a shared link — gets their
+ * device's light or dark (Frank, 30 Nov), and light where the device
+ * says nothing.
  */
+const deviceScheme = (): ElementCallAppearance['theme'] =>
+	typeof window !== 'undefined' &&
+	window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+		? 'dark'
+		: 'light';
+
 export const callAppearance = (
 	appearance: ElementCallAppearance | undefined
 ) => {
 	const scale = appearance?.fontScale;
 	return {
-		name: appearance?.theme ?? 'light',
+		name: appearance?.theme ?? deviceScheme(),
 		fontScale:
 			scale !== undefined && scale >= 0.5 && scale <= 3
 				? scale

@@ -20,6 +20,7 @@ import {
 
 import {
 	type ElementCallAppearance,
+	callAppearance,
 	useElementCallWidget
 } from './useElementCallWidget';
 import { TenantContext } from '../../../globalState/provider/TenantProvider';
@@ -347,6 +348,42 @@ describe('useElementCallWidget', () => {
 				'orisoAtmosphere'
 			)
 		).toBe(false);
+	});
+
+	describe('a guest without a personal scheme (Frank, 30 Nov)', () => {
+		const deviceSays = (dark: boolean | undefined) =>
+			vi.stubGlobal(
+				'matchMedia',
+				dark === undefined
+					? undefined
+					: (query: string) => ({
+							matches: dark && query.includes('dark'),
+							media: query
+						})
+			);
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('follows a dark device', () => {
+			deviceSays(true);
+			expect(callAppearance(undefined).name).toBe('dark');
+		});
+
+		it('follows a light device', () => {
+			deviceSays(false);
+			expect(callAppearance(undefined).name).toBe('light');
+		});
+
+		it('takes light when the device says nothing', () => {
+			deviceSays(undefined);
+			expect(callAppearance(undefined).name).toBe('light');
+		});
+
+		it("keeps the person's own choice over the device", () => {
+			deviceSays(true);
+			expect(callAppearance({ theme: 'light-high-contrast' }).name).toBe(
+				'light-high-contrast'
+			);
+		});
 	});
 
 	describe('starting with the pre-join choice (ElementCall#116)', () => {
