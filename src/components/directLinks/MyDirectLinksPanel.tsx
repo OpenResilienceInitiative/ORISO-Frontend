@@ -377,10 +377,3 @@ export const MyDirectLinksPage = () => {
 		</div>
 	);
 };
-
-/** Settings → "Meine Links": the same list. */
-export const MyLinksSettings = () => (
-	<div className="myDirectLinksPage myDirectLinksPage--settings">
-		<MyDirectLinksPanel />
-	</div>
-);
