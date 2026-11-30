@@ -116,7 +116,7 @@ function DisplayRailStage({
 		>
 			<div
 				style={{
-					order: desktop ? 1 : 0,
+					order: desktop ? 2 : 0,
 					flex: 1,
 					minHeight: 0,
 					minWidth: desktop ? 420 : 0,
