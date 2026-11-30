@@ -59,6 +59,8 @@ import {
 	type DirectLinkMedium
 } from '../conversationCreate/directLink/directLink';
 import { ValidityStepper } from './ValidityStepper';
+import { ScheduleRows } from '../conversationCreate/circle/ScheduleRows';
+import type { GroupChatModality } from '../groupChat/createChatHelpers';
 import '../conversationCreate/directLink/directLink.styles.scss';
 import './directInvitation.styles.scss';
 
@@ -126,6 +128,8 @@ export interface InvitationDialogInitial {
 	knock?: boolean;
 	/** With `withKind`: the preselected Art (default video). */
 	kind?: AppointmentKind;
+	/** FE#2597 *1, with `media`: the medium chosen on the card. */
+	medium?: DirectLinkMedium;
 }
 
 /** Door C (calendar): the conversation is not known yet. */
@@ -211,7 +215,37 @@ export interface InvitationFormProps {
 	 * the next form can open with it (`initial.withAppointment`).
 	 */
 	onWithAppointmentUsed?: (withAppointment: boolean) => void;
+	/**
+	 * FE#2597 *1 (Frank, 30 Nov: "Tag, Beginn, Dauer, Medium"): a new
+	 * Direkteinladung offers its medium as a row beside the date rows; the
+	 * value carries `medium`. Without it there is no medium row.
+	 */
+	media?: readonly DirectLinkMedium[];
 }
+
+/* The Gesprächskreis rows speak GroupChatModality; a link has its own. */
+const MODALITY_OF: Record<DirectLinkMedium, GroupChatModality> = {
+	CHAT: 'TEXT',
+	AUDIO: 'AUDIO',
+	VIDEO: 'VIDEO'
+};
+const MEDIUM_OF: Record<GroupChatModality, DirectLinkMedium> = {
+	TEXT: 'CHAT',
+	AUDIO: 'AUDIO',
+	VIDEO: 'VIDEO'
+};
+const MINUTES_PER_DAY = 24 * 60;
+
+/** Minutes from start to end on the clock; an end before the start is the next day. */
+export const durationMinutes = (
+	start: Dayjs | null,
+	end: Dayjs | null
+): number => {
+	if (!start || !end) return DEFAULT_MINUTES;
+	const minutes =
+		end.hour() * 60 + end.minute() - (start.hour() * 60 + start.minute());
+	return minutes > 0 ? minutes : minutes + MINUTES_PER_DAY;
+};
 
 export interface InvitationDialogProps extends InvitationFormProps {
 	/** M3 full-screen presentation on phones; the caller picks the breakpoint. */
@@ -275,7 +309,8 @@ export const useInvitationForm = ({
 	testIds = {},
 	onOpenLink,
 	onWithAppointmentUsed,
-	linkDetails
+	linkDetails,
+	media
 }: InvitationFormProps): InvitationForm => {
 	const { t } = useTranslation();
 	const id = useId();
@@ -319,6 +354,12 @@ export const useInvitationForm = ({
 			setEndTime(next.add(DEFAULT_MINUTES, 'minute'));
 		}
 	};
+	/* FE#2597 *1: a medium row only when the door offers more than one. */
+	const mediumRow =
+		isInvitation && mode === 'create' && (media?.length ?? 0) > 1;
+	const [medium, setMedium] = useState<DirectLinkMedium | undefined>(
+		initial.medium ?? media?.[0]
+	);
 	const [kind, setKind] = useState<AppointmentKind>(
 		initial.kind ?? DEFAULT_APPOINTMENT_KIND
 	);
@@ -365,16 +406,31 @@ export const useInvitationForm = ({
 		isInvitation ||
 		(allowGuestInvite && invitingOthers && !newPerson && !openLink);
 	/* A known slot keeps its own end date (23:00 to midnight, over night). */
+	/* FE#2597 *1: the rows give Dauer, so the end is start + Dauer, also
+	   past midnight. */
+	const rowStart = at(day, startTime);
 	const slot: Partial<InvitationSlot> = slotKnown
 		? { start: initial.start, end: initial.end }
-		: {
-				start: at(day, startTime) ?? undefined,
-				end: overnightEnd(
-					at(day, startTime),
-					at(day, endTime),
-					initialEndDays
-				)
-			};
+		: isInvitation && dateLayout !== 'month'
+			? {
+					start: rowStart ?? undefined,
+					end: rowStart
+						? dayjs(rowStart)
+								.add(
+									durationMinutes(startTime, endTime),
+									'minute'
+								)
+								.toDate()
+						: undefined
+				}
+			: {
+					start: at(day, startTime) ?? undefined,
+					end: overnightEnd(
+						at(day, startTime),
+						at(day, endTime),
+						initialEndDays
+					)
+				};
 	const conflict =
 		withAppointment && conflicts && slot.start && slot.end
 			? conflicts({ start: slot.start, end: slot.end })
@@ -455,6 +511,7 @@ export const useInvitationForm = ({
 					}
 				: null,
 			...(withKind ? { kind } : {}),
+			medium: media ? medium : undefined,
 			...(conversations ? { sessionId: Number(conversation) } : {}),
 			...(linkDetails
 				? {
@@ -625,7 +682,52 @@ export const useInvitationForm = ({
 						`${KEYS}.${withAppointment ? 'withAppointmentHint' : 'withoutAppointmentHint'}`
 					)
 				)}
-			{withAppointment && !slotKnown && (
+			{isInvitation &&
+				!month &&
+				(withAppointment ? !slotKnown : mediumRow) && (
+					<section
+						className="invitationDialog__slot invitationDialog__slot--rows"
+						data-section="slot"
+						data-testid="invitation-schedule-rows"
+					>
+						<ScheduleRows
+							rows={[
+								...(withAppointment && !slotKnown
+									? (['date', 'time', 'duration'] as const)
+									: []),
+								...(mediumRow ? (['medium'] as const) : [])
+							]}
+							modalities={(media ?? []).map(
+								(m) => MODALITY_OF[m]
+							)}
+							valuesAreChosen
+							value={{
+								startDate: day?.format('YYYY-MM-DD') ?? '',
+								startTime: startTime?.format('HH:mm') ?? '',
+								duration: durationMinutes(startTime, endTime),
+								repeatCount: 1,
+								interval: 'WEEKLY',
+								modality: MODALITY_OF[medium ?? 'VIDEO']
+							}}
+							onChange={(next) => {
+								const nextStart = next.startDate
+									? dayjs(
+											`${next.startDate}T${next.startTime || '12:00'}`
+										)
+									: null;
+								setDay(nextStart);
+								setStartTime(nextStart);
+								setEndTime(
+									nextStart
+										? nextStart.add(next.duration, 'minute')
+										: null
+								);
+								setMedium(MEDIUM_OF[next.modality]);
+							}}
+						/>
+					</section>
+				)}
+			{!(isInvitation && !month) && withAppointment && !slotKnown && (
 				<section className="invitationDialog__slot" data-section="slot">
 					{!month && (
 						<OrisoDatePicker

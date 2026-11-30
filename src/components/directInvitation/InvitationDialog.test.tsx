@@ -63,6 +63,65 @@ vi.mock('../form/OrisoTimePicker', () => ({
 	)
 }));
 
+/* FE#2597 *1: the Direkteinladung's Tag/Beginn/Dauer/Medium rows, as plain
+   fields; ScheduleRows has its own stories. */
+type RowsValue = {
+	startDate: string;
+	startTime: string;
+	duration: number;
+	modality: string;
+};
+vi.mock('../conversationCreate/circle/ScheduleRows', () => ({
+	ScheduleRows: ({
+		value,
+		onChange,
+		rows
+	}: {
+		value: RowsValue;
+		onChange: (next: RowsValue) => void;
+		rows: string[];
+	}) => (
+		<div data-testid="rows" data-rows={rows.join(',')}>
+			{rows.includes('date') && (
+				<input
+					aria-label="sessionList.timeline.appointment.dialog.date"
+					value={value.startDate}
+					onChange={(e) =>
+						onChange({ ...value, startDate: e.target.value })
+					}
+				/>
+			)}
+			{rows.includes('time') && (
+				<input
+					aria-label="sessionList.timeline.appointment.dialog.start"
+					value={value.startTime}
+					onChange={(e) =>
+						onChange({ ...value, startTime: e.target.value })
+					}
+				/>
+			)}
+			{rows.includes('duration') && (
+				<input
+					aria-label="duration"
+					value={String(value.duration)}
+					onChange={(e) =>
+						onChange({ ...value, duration: Number(e.target.value) })
+					}
+				/>
+			)}
+			{rows.includes('medium') && (
+				<input
+					aria-label="medium"
+					value={value.modality}
+					onChange={(e) =>
+						onChange({ ...value, modality: e.target.value })
+					}
+				/>
+			)}
+		</div>
+	)
+}));
+
 dayjs.extend(customParseFormat);
 
 const SLOT = 'sessionList.timeline.appointment.dialog';
@@ -76,6 +135,10 @@ const setField = (name: string, value: string) =>
 	});
 const setTime = (name: 'start' | 'end', hour: number) =>
 	setField(name, `${String(hour).padStart(2, '0')}:00`);
+const setDuration = (minutes: number) =>
+	fireEvent.change(screen.getByLabelText('duration'), {
+		target: { value: String(minutes) }
+	});
 const click = async (name: string) => {
 	await act(async () => {
 		fireEvent.click(screen.getByRole('button', { name }));
@@ -124,7 +187,7 @@ describe('InvitationDialog (#2252)', () => {
 			toggle(`${KEYS}.withAppointment`);
 			setField('date', '2026-11-05');
 			setTime('start', 14);
-			setTime('end', 15);
+			setDuration(60);
 			await click(`${KEYS}.createAction`);
 
 			expect(onSubmit).toHaveBeenCalledWith({
@@ -142,17 +205,16 @@ describe('InvitationDialog (#2252)', () => {
 					.value;
 			expect(value('date')).toBe('2026-11-03');
 			expect(value('start')).toBe('12:30');
-			expect(value('end')).toBe('13:30');
+			expect(
+				(screen.getByLabelText('duration') as HTMLInputElement).value
+			).toBe('60');
 		});
 
-		it('setting Beginn moves Ende to Beginn + 1 h (#2358)', async () => {
+		it('setting Beginn keeps the Dauer (#2358, FE#2597 *1)', async () => {
 			open();
 			toggle(`${KEYS}.withAppointment`);
 			setField('date', '2026-11-05');
 			setTime('start', 16);
-			expect(
-				(screen.getByLabelText(`${SLOT}.end`) as HTMLInputElement).value
-			).toBe('17:00');
 			await click(`${KEYS}.createAction`);
 			expect(onSubmit).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -161,13 +223,12 @@ describe('InvitationDialog (#2252)', () => {
 			);
 		});
 
-		it('leaving Beginn unchanged keeps a custom Ende (#2358)', async () => {
+		it('the end is Beginn + Dauer (FE#2597 *1)', async () => {
 			open();
 			toggle(`${KEYS}.withAppointment`);
 			setField('date', '2026-11-05');
 			setTime('start', 16);
-			setTime('end', 18);
-			fireEvent.blur(screen.getByLabelText(`${SLOT}.start`));
+			setDuration(120);
 			await click(`${KEYS}.createAction`);
 			expect(onSubmit).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -188,23 +249,21 @@ describe('InvitationDialog (#2252)', () => {
 			);
 		});
 
-		it.each([
-			['end equal to start', '2026-11-05', 14, 14, 'order'],
-			['end before start', '2026-11-05', 14, 13, 'order'],
-			['a time already past today', '2026-11-03', 9, 10, 'past']
-		])('refuses %s', async (_name, date, start, end, error) => {
-			open();
-			toggle(`${KEYS}.withAppointment`);
-			setField('date', date);
-			setTime('start', start);
-			setTime('end', end);
-			await click(`${KEYS}.createAction`);
+		it.each([['a time already past today', '2026-11-03', 9, 'past']])(
+			'refuses %s',
+			async (_name, date, start, error) => {
+				open();
+				toggle(`${KEYS}.withAppointment`);
+				setField('date', date);
+				setTime('start', start);
+				await click(`${KEYS}.createAction`);
 
-			expect(screen.getByRole('alert').textContent).toBe(
-				`${SLOT}.error.${error}`
-			);
-			expect(onSubmit).not.toHaveBeenCalled();
-		});
+				expect(screen.getByRole('alert').textContent).toBe(
+					`${SLOT}.error.${error}`
+				);
+				expect(onSubmit).not.toHaveBeenCalled();
+			}
+		);
 
 		it('keeps the appointment of an invitation being edited', async () => {
 			open({
@@ -297,17 +356,14 @@ describe('InvitationDialog (#2252)', () => {
 				);
 			});
 
-			it('ends on the start day again once the end time is after the start', async () => {
+			it('a Dauer past midnight ends on the next day (FE#2597 *1)', async () => {
 				open({ mode: 'edit', initial: overnight });
-				setField('end', '23:30');
+				setDuration(120);
 				await click(`${KEYS}.saveAction`);
 
 				expect(onSubmit).toHaveBeenCalledWith(
 					expect.objectContaining({
-						appointment: {
-							start: local(5, 23),
-							end: new Date(2026, 10, 5, 23, 30)
-						}
+						appointment: { start: local(5, 23), end: local(6, 1) }
 					})
 				);
 			});
@@ -331,16 +387,35 @@ describe('InvitationDialog (#2252)', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 		});
 
-		it('refuses an empty time once a date is wanted', async () => {
+		it('refuses an empty date once a date is wanted', async () => {
 			open();
 			toggle(`${KEYS}.withAppointment`);
-			setField('end', '');
+			setField('date', '');
 			await click(`${KEYS}.createAction`);
 
 			expect(screen.getByRole('alert').textContent).toBe(
 				`${SLOT}.error.incomplete`
 			);
 			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
+		it("offers the card's media as a row and sends the chosen one (FE#2597 *1)", async () => {
+			open({
+				media: ['CHAT', 'VIDEO'],
+				initial: { medium: 'VIDEO' }
+			});
+			expect(screen.getByTestId('rows').dataset.rows).toBe('medium');
+			fireEvent.change(screen.getByLabelText('medium'), {
+				target: { value: 'TEXT' }
+			});
+			toggle(`${KEYS}.withAppointment`);
+			expect(screen.getByTestId('rows').dataset.rows).toBe(
+				'date,time,duration,medium'
+			);
+			await click(`${KEYS}.createAction`);
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({ medium: 'CHAT' })
+			);
 		});
 
 		it('steps the validity in hours and opens a list on the field', async () => {

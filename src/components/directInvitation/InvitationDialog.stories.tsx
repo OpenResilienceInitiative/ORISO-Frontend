@@ -156,3 +156,45 @@ export const OneToOneWithGuestsEnglish: Story = {
 		initial: { inviteOthers: true }
 	}
 };
+
+/**
+ * FE#2597 *1 (Frank, 30 Nov: "Tag, Beginn, Dauer, Medium"): a new
+ * Direkteinladung sets its appointment with the Gesprächskreis rows. Dauer
+ * gives the end; Medium starts with the card's choice and can change here.
+ */
+export const ScheduleRowsWithMedium: Story = {
+	name: 'Direkteinladung · Tag, Beginn, Dauer, Medium rows · 1440',
+	globals: desktop1440Globals,
+	args: {
+		initial: {
+			start: tomorrowAt(14),
+			end: tomorrowAt(15),
+			withAppointment: true,
+			medium: 'VIDEO'
+		},
+		media: ['CHAT', 'AUDIO', 'VIDEO']
+	},
+	play: async ({ args }) => {
+		const rows = await body().findByTestId('invitation-schedule-rows');
+		const inRows = within(rows);
+		await waitFor(() => expect(inRows.getByText('14:00')).toBeVisible());
+		await expect(inRows.getByText('1 h')).toBeVisible();
+		await expect(inRows.getByText('Video')).toBeVisible();
+		await expect(
+			body().queryByRole('textbox', { name: 'Ende' })
+		).toBeNull();
+		await userEvent.click(
+			body().getByRole('button', {
+				name: 'Erstellen'
+			})
+		);
+		await waitFor(() =>
+			expect(args.onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					medium: 'VIDEO',
+					appointment: { start: tomorrowAt(14), end: tomorrowAt(15) }
+				})
+			)
+		);
+	}
+};
