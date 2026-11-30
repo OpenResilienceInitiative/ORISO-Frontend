@@ -59,11 +59,16 @@ export const ChatroomMainInteractionIcon = ({
 }: ChatroomMainInteractionIconProps) => {
 	const addContent = (
 		<span className="chatroomMainInteractionIcon__addContent">
-			<img
-				src={addIcon}
-				alt=""
+			{/* A mask, not an <img>: the glyph takes the fill's `on-` ink, so
+			    it stays dark on the light dark-mode fill (FE#1134). */}
+			<span
 				className="chatroomMainInteractionIcon__addImage"
 				aria-hidden="true"
+				style={
+					{
+						'--chatroom-add-icon-url': `url("${addIcon}")`
+					} as React.CSSProperties
+				}
 			/>
 		</span>
 	);
