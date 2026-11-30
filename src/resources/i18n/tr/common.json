@@ -8504,6 +8504,7 @@
 			"PERMANENT": "Yeni misafirler kendi hesabını oluşturur."
 		},
 		"newGuestsOnly": "Yalnızca bağlantıyı bundan sonra açan kişiler için geçerlidir.",
+		"setByTraeger": "Kurumunuz belirler.",
 		"entry": {
 			"withoutAccount": "Hesapsız katıl",
 			"withAccount": "Hesap oluştur",
