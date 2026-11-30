@@ -217,7 +217,10 @@
 		gap: 12px;
 		text-align: left;
 		padding: 16px 20px;
-		border: 1px solid var(--white, #ffffff);
+
+		// Same divider as the conversation list: white in light, a quiet
+		// neutral in dark instead of a bright line (FE#1134).
+		border: 1px solid var(--oriso-card-divider, #ffffff);
 		border-radius: 0;
 		background: var(--m3-surface-container-high, #eae7e8);
 		cursor: pointer;
@@ -751,7 +754,7 @@
 	&__nextButton {
 		min-height: 56px;
 		padding: 0 24px;
-		border: 1px solid #c4c7c7;
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		color: var(--m3-secondary, #4c555f);
@@ -783,7 +786,7 @@
 	&__consentButton {
 		min-height: 44px;
 		padding: 0 20px;
-		border: 1px solid #c4c7c7;
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		color: var(--m3-secondary, #4c555f);
