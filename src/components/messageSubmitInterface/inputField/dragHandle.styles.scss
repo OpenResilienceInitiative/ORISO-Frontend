@@ -40,8 +40,10 @@
 		width: 57px;
 		height: 4px;
 		border-radius: 24px;
+
+		// FE#1134: a tool, not a state: neutral in dark (engine token).
 		background: var(
-			--oriso-outline-rest,
+			--oriso-drag-handle,
 			var(--m3-primary-fixed-dim, #ffb4aa)
 		);
 		transition:

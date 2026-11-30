@@ -246,7 +246,7 @@ describe('dark scheme preserves the grayish identity', () => {
 
 describe('entry-stage brand colours', () => {
 	it.each(['#a5000a', '#1c4f8f', '#f8e71c', '#0b66c3', '#777777'])(
-		'keeps the %s light artwork and uses a readable dark Original stage',
+		'keeps the %s light artwork and a readable dark stage',
 		(primary) => {
 			const role = '--oriso-stage-brand';
 			const stops = [role, role + '-container', role + '-edge'];
@@ -265,9 +265,11 @@ describe('entry-stage brand colours', () => {
 				for (const stop of [...stops, role + '-on']) {
 					expect(lightLevel[stop]).toBe(light[stop]);
 				}
-				const dark = computeOrisoPalette({ primary }, 'dark', level, {
-					darkBrand: 'original'
-				}).tokens;
+				const dark = computeOrisoPalette(
+					{ primary },
+					'dark',
+					level
+				).tokens;
 				expect(dark[role]).toBe(dark['--m3-primary-fixed']);
 				for (const stop of stops) {
 					expect(

@@ -57,21 +57,10 @@ export interface OrisoSeeds {
 	signal?: string;
 	/**
 	 * Optional Träger override for the dark accent fill (FE#1134). Unset, the
-	 * engine computes the calm dark counterpart from `primary`. An override
-	 * that cannot carry readable ink is ignored like a too-pale seed.
+	 * engine darkens `primary`. An override that cannot carry readable ink at
+	 * the chosen contrast level falls back to the darkened brand colour.
 	 */
 	primaryDark?: string;
-}
-
-/**
- * How the dark scheme paints brand fills (FE#1134): `counterpart` is the calm
- * dark counterpart of the brand colour (computed, or the Träger override);
- * `original` keeps the brand colour itself, e.g. ORISO red.
- */
-export type DarkBrandMode = 'counterpart' | 'original';
-
-export interface OrisoPaletteOptions {
-	darkBrand?: DarkBrandMode;
 }
 
 export interface OrisoPaletteResult {
@@ -103,6 +92,25 @@ export const normalizeHex = (value: string, label: string): string => {
 const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
+
+/** `top` laid over `base` at `alpha`, as an opaque hex colour. */
+const over = (top: string, base: string, alpha: number): string => {
+	const t = argbFromHex(top);
+	const b = argbFromHex(base);
+	const channel = (shift: number) =>
+		Math.round(
+			((t >> shift) & 255) * alpha + ((b >> shift) & 255) * (1 - alpha)
+		);
+	return hex(
+		(0xff << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0)
+	);
+};
+
+/** The same colour at `tone` at most: hue and chroma kept. */
+const darkened = (colour: string, tone: number): string => {
+	const h = Hct.fromInt(argbFromHex(colour));
+	return hex(Hct.from(h.hue, h.chroma, Math.min(h.tone, tone)).toInt());
+};
 
 interface BrandFamily {
 	role: string;
@@ -276,30 +284,28 @@ const inkOnFill = (
 };
 
 /**
- * The dark accent fill as token logic (FE#1134): the computed calm
- * counterpart of the brand colour (`DARK_CALM_ACCENT.fill` on the brand hue),
- * the Träger's `primaryDark` override, or with `original` the brand colour
- * itself. A candidate whose best ink misses the contrast level's threshold
- * (4.5, 5.5 or 7) falls back to the computed counterpart, so neither an
- * override nor the original colour can make text unreadable.
+ * The dark accent fill as token logic (FE#1134): the brand colour made darker
+ * (`DARK_CALM_ACCENT.fill.tone`, hue and chroma kept as far as the gamut
+ * allows), or the Träger's `primaryDark` override. An override whose best ink
+ * misses the contrast level's threshold (4.5, 5.5 or 7) falls back to the
+ * darkened brand colour, so no override can make text unreadable.
  */
 export const darkAccentFill = (
 	primarySeed: string,
-	palette: TonalPalette,
-	mode: DarkBrandMode = 'counterpart',
 	override?: string,
 	threshold: number = CONTRAST_AA
 ): string => {
+	const seed = Hct.fromInt(argbFromHex(primarySeed));
+	const palette = TonalPalette.fromInt(argbFromHex(primarySeed));
 	const computed = hex(
 		Hct.from(
-			palette.hue,
-			Math.min(DARK_CALM_ACCENT.fill.chroma, palette.chroma),
-			DARK_CALM_ACCENT.fill.tone
+			seed.hue,
+			seed.chroma,
+			Math.min(seed.tone, DARK_CALM_ACCENT.fill.tone)
 		).toInt()
 	);
-	const candidate = mode === 'original' ? primarySeed : override;
-	if (!candidate) return computed;
-	const fill = candidate.toLowerCase();
+	if (!override) return computed;
+	const fill = override.toLowerCase();
 	return wcagContrast(inkOnFill(palette, fill, threshold), fill) >= threshold
 		? fill
 		: computed;
@@ -457,8 +463,7 @@ const harmonizedAccentPalette = (
 export const computeOrisoPalette = (
 	seeds: OrisoSeeds,
 	scheme: OrisoSchemeName,
-	contrast: ContrastLevel = 'standard',
-	options: OrisoPaletteOptions = {}
+	contrast: ContrastLevel = 'standard'
 ): OrisoPaletteResult => {
 	const primarySeed = normalizeHex(seeds.primary, 'primary');
 	const primaryDarkSeed =
@@ -490,43 +495,25 @@ export const computeOrisoPalette = (
 	);
 	const threshold =
 		contrast === 'high' ? 7 : contrast === 'medium' ? 5.5 : CONTRAST_AA;
-	const darkFill = darkAccentFill(
-		primarySeed,
-		primaryPalette,
-		options.darkBrand,
-		primaryDarkSeed,
-		threshold
-	);
+	const darkFill = darkAccentFill(primarySeed, primaryDarkSeed, threshold);
 	const brand =
 		scheme === 'light'
 			? stageBrand
 			: scheme === 'dark'
 				? calmDarkBrandFamily(primaryPalette, darkFill, threshold)
 				: darkBrandFamily(primaryPalette);
-	// The sign-in and entry stages follow the dark choice too (FE#1134): the
-	// calm counterpart as a gradient around the fill, or the original brand.
-	const calmDarkStage =
-		scheme === 'dark' &&
-		(options.darkBrand !== 'original' || darkFill !== primarySeed);
-	const originalStage = {
-		role: stageBrand.role,
-		onRole: stageBrand.onRole,
-		container: stageBrand.container,
-		edge: stageBrand.hover
-	};
-	const originalStageIsReadable = [
-		originalStage.role,
-		originalStage.container,
-		originalStage.edge
-	].every((fill) => wcagContrast(originalStage.onRole, fill) >= threshold);
+	// The sign-in and entry stages follow the dark accent too (FE#1134): a
+	// gradient around the dark fill, so the logic is the same everywhere.
 	const stage =
-		scheme === 'dark' && (calmDarkStage || !originalStageIsReadable)
+		scheme === 'dark'
 			? calmStage(darkFill, brand.onFixed, threshold)
-			: originalStage;
-	const calmDarkHero =
-		scheme === 'dark' &&
-		(calmDarkStage ||
-			wcagContrast(brand.onContainer, brand.container) < threshold);
+			: {
+					role: stageBrand.role,
+					onRole: stageBrand.onRole,
+					container: stageBrand.container,
+					edge: stageBrand.hover
+				};
+	const calmDarkHero = scheme === 'dark';
 
 	const secondaryPalette = accentSeed
 		? harmonizedAccentPalette(accentSeed, primarySeed)
@@ -713,6 +700,24 @@ export const computeOrisoPalette = (
 		scheme === 'dark'
 			? tokens['--m3-on-primary']
 			: tokens['--m3-on-primary-fixed'];
+	const fixedFill = tokens['--m3-primary-fixed'];
+	const selectedSurface =
+		scheme !== 'dark'
+			? tokens['--m3-surface-container-low']
+			: Math.min(
+						wcagContrast(tokens['--m3-on-surface'], fixedFill),
+						wcagContrast(
+							tokens['--m3-on-surface-variant'],
+							fixedFill
+						)
+				  ) >= threshold
+				? fixedFill
+				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
+	const lightAudioSurface = over(
+		tokens['--m3-primary-fixed'],
+		tokens['--m3-surface'],
+		0.6
+	);
 	Object.assign(tokens, {
 		// Outgoing dark bubbles can be deep or bright. Invert their own fill
 		// and ink so the selected passage is visible on either kind of bubble.
@@ -770,6 +775,50 @@ export const computeOrisoPalette = (
 			scheme === 'dark'
 				? hex(primaryPalette.tone(90))
 				: tokens['--m3-surface'],
+		// The selected card carries the accent (FE#1134): in light the quiet
+		// surface it always had, in dark the dark brand fill.
+		// A light Träger override would wash out the card's own text, so the
+		// card then takes the same colour darkened.
+		'--oriso-selected-surface': selectedSurface,
+		'--oriso-selected-surface-focus':
+			scheme === 'dark'
+				? selectedSurface
+				: tokens['--m3-surface-container-lowest'],
+		'--oriso-on-selected-surface': tokens['--m3-on-surface'],
+		// Grab handles are tools, not states: brand rose in light, neutral in
+		// dark so they never read as an active accent.
+		'--oriso-drag-handle':
+			scheme === 'dark'
+				? tokens['--m3-outline']
+				: tokens['--m3-primary-fixed-dim'],
+		// Call buttons in the room header (FE#1134): one tonal pair each, from
+		// the brand. Video is the strong action, the phone the quiet one.
+		// Light keeps the soft 60 % look the header always had (laid over the
+		// surface here, so every value stays a plain colour); dark is solid.
+		'--oriso-call-video-surface':
+			scheme === 'dark'
+				? tokens['--m3-primary-fixed']
+				: over(
+						tokens['--m3-primary-container'],
+						tokens['--m3-surface'],
+						0.6
+					),
+		'--oriso-call-video-ink':
+			scheme === 'dark'
+				? tokens['--m3-on-primary-fixed']
+				: tokens['--m3-on-primary-container'],
+		'--oriso-call-audio-surface':
+			scheme === 'dark'
+				? tokens['--m3-surface-container-highest']
+				: lightAudioSurface,
+		'--oriso-call-audio-ink':
+			scheme === 'dark'
+				? tokens['--m3-primary']
+				: over(
+						tokens['--m3-primary-container'],
+						lightAudioSurface,
+						0.6
+					),
 		'--oriso-app-action': tokens['--m3-primary'],
 		'--oriso-lottie-accent-color': outlineRest,
 		'--oriso-lottie-secondary-color':

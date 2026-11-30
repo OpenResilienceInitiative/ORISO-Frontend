@@ -12,11 +12,6 @@
 			"medium": "Moyen",
 			"high": "Élevé"
 		},
-		"darkBrandLabel": "Couleur de marque en mode sombre",
-		"darkBrand": {
-			"counterpart": "Atténuée",
-			"original": "Originale"
-		},
 		"schemeLabel": "Thème de couleurs",
 		"scheme": {
 			"system": "Système",

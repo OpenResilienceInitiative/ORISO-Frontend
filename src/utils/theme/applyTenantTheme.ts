@@ -9,7 +9,6 @@
  */
 import {
 	type ContrastLevel,
-	type DarkBrandMode,
 	OrisoSchemeName,
 	OrisoSeeds,
 	computeOrisoPalette,
@@ -290,8 +289,7 @@ export const applyTenantPalette = (
 	theming: TenantThemingSeedFields | null | undefined,
 	root: HTMLElement = document.documentElement,
 	scheme: 'light' | 'dark' = 'light',
-	contrast: ContrastLevel = 'standard',
-	darkBrand: DarkBrandMode = 'counterpart'
+	contrast: ContrastLevel = 'standard'
 ): boolean => {
 	const palette = resolveTenantPalette(theming, (...args) => {
 		// eslint-disable-next-line no-console
@@ -303,8 +301,7 @@ export const applyTenantPalette = (
 			: computeOrisoPalette(
 					palette?.seeds ?? { primary: '#A5000A' },
 					scheme,
-					contrast,
-					{ darkBrand }
+					contrast
 				).tokens;
 	if (!tokens) return false;
 	setPaletteTokens(root, tokens, appliedTokens);

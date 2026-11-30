@@ -13,14 +13,13 @@ import {
 export const TenantThemingLoader = () => {
 	const {
 		scheme,
-		preferences: { textSize, contrast, darkBrand }
+		preferences: { textSize, contrast }
 	} = usePersonalDisplay();
 	const location = useLocation();
 	const isLoadingTheme = useTenantTheming({
 		scheme,
 		textSize,
 		contrast,
-		darkBrand,
 		location
 	});
 	// During a sign-in the login handover screen already covers everything;

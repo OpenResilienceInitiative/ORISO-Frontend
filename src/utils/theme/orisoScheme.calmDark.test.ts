@@ -3,17 +3,18 @@ import { computeOrisoPalette, type OrisoSeeds } from './orisoScheme';
 import { wcagContrast } from './wcagContrast';
 import { resolveTenantSeeds } from './applyTenantTheme';
 
-// FE#1134: dark mode computes a calm counterpart of the brand colour as its
-// accent fill (muted wine-red #59302b for ORISO red), unless the Träger sets
-// `primaryDark` or the person keeps the original brand colour. Surfaces lift
-// off near-black and outlines get their own quiet roles. Dark + high contrast
-// keeps the deep ladder on purpose.
+// FE#1134 (Frank, 2026-11-30): in dark, the accent is the brand colour made
+// darker (ORISO red #a5000a → #7e0005), one logic for every surface, the
+// sign-in stage included. The Träger can override it (`primaryDark`); an
+// override that cannot carry readable ink at the chosen level falls back.
 const seeds: Record<string, OrisoSeeds> = {
 	platform: { primary: '#a5000a' },
 	blue: { primary: '#0b66c3' },
 	yellow: { primary: '#f2c200' },
 	green: { primary: '#2e7d32' }
 };
+const levels = ['standard', 'medium', 'high'] as const;
+const minimum = { standard: 4.5, medium: 5.5, high: 7 } as const;
 const surfaces = [
 	'--m3-surface',
 	'--m3-surface-container-lowest',
@@ -21,10 +22,48 @@ const surfaces = [
 	'--m3-surface-container'
 ];
 
-describe('calm dark mode (FE#1134)', () => {
-	it('computes the muted wine-red counterpart for ORISO red', () => {
-		const { tokens } = computeOrisoPalette(seeds.platform, 'dark');
-		expect(tokens['--m3-primary-fixed']).toBe('#59302b');
+// Any brand colour a Träger might pick: every hue, pale, mid, deep, grey,
+// plus overrides from very dark to "total hell".
+const anyBrand: OrisoSeeds[] = [
+	...Array.from({ length: 12 }, (_, i) => i * 30).flatMap((hue) =>
+		[35, 55, 75].map((lightness) => ({
+			primary: hslHex(hue, 80, lightness)
+		}))
+	),
+	{ primary: '#777777' },
+	{ primary: '#111111' },
+	{ primary: '#f5f5f5' },
+	{ primary: '#a5000a', primaryDark: '#000000' },
+	{ primary: '#a5000a', primaryDark: '#3a1f4d' },
+	{ primary: '#a5000a', primaryDark: '#777777' },
+	{ primary: '#a5000a', primaryDark: '#ffd1d1' },
+	{ primary: '#a5000a', primaryDark: '#ffffff' }
+];
+
+function hslHex(h: number, s: number, l: number): string {
+	const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+	const f = (n: number) => {
+		const k = (n + h / 30) % 12;
+		const c = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+		return Math.round(c * 255)
+			.toString(16)
+			.padStart(2, '0');
+	};
+	return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+describe('dark accent token logic (FE#1134)', () => {
+	it('darkens ORISO red instead of turning it brown', () => {
+		const t = computeOrisoPalette(seeds.platform, 'dark').tokens;
+		expect(t['--m3-primary-fixed']).toBe('#7e0005');
+		expect(t['--oriso-selected-surface']).toBe('#7e0005');
+		expect(t['--oriso-stage-brand']).toBe('#7e0005');
+		expect(t['--oriso-stage-hero']).toBe('#7e0005');
+	});
+
+	it('keeps a brand that is already dark as it is', () => {
+		const t = computeOrisoPalette({ primary: '#3a1f4d' }, 'dark').tokens;
+		expect(t['--m3-primary-fixed']).toBe('#3a1f4d');
 	});
 
 	it('lifts the chat surface off near-black, but not in high contrast', () => {
@@ -34,32 +73,137 @@ describe('calm dark mode (FE#1134)', () => {
 		expect(deep['--m3-surface-container-lowest']).toBe('#0e0e0f');
 	});
 
-	it.each(Object.entries(seeds))(
-		'%s keeps readable ink, badges and 3:1 outlines in every dark level',
+	it('uses a readable Träger override for dark only', () => {
+		const withOverride = { primary: '#a5000a', primaryDark: '#3a1f4d' };
+		const dark = computeOrisoPalette(withOverride, 'dark').tokens;
+		expect(dark['--m3-primary-fixed']).toBe('#3a1f4d');
+		expect(computeOrisoPalette(withOverride, 'light').tokens).toEqual(
+			computeOrisoPalette(seeds.platform, 'light').tokens
+		);
+	});
+
+	it('honours even a very light override, with dark ink on it', () => {
+		const t = computeOrisoPalette(
+			{ primary: '#a5000a', primaryDark: '#ffd1d1' },
+			'dark'
+		).tokens;
+		expect(t['--m3-primary-fixed']).toBe('#ffd1d1');
+		expect(
+			wcagContrast(t['--m3-on-primary-fixed'], '#ffd1d1')
+		).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it('drops an override that misses the level threshold', () => {
+		const grey = { primary: '#a5000a', primaryDark: '#777777' };
+		expect(
+			computeOrisoPalette(grey, 'dark').tokens['--m3-primary-fixed']
+		).toBe('#777777');
+		for (const level of ['medium', 'high'] as const) {
+			expect(
+				computeOrisoPalette(grey, 'dark', level).tokens[
+					'--m3-primary-fixed'
+				]
+			).toBe('#7e0005');
+		}
+	});
+
+	it('reads the override from the tenant theming and drops an invalid one', () => {
+		expect(
+			resolveTenantSeeds({
+				primaryColor: '#a5000a',
+				primaryDarkColor: '#3A1F4D'
+			})?.primaryDark
+		).toBe('#3a1f4d');
+		expect(
+			resolveTenantSeeds({
+				primaryColor: '#a5000a',
+				primaryDarkColor: 'not-a-colour'
+			})
+		).toEqual({ primary: '#a5000a' });
+	});
+
+	it('leaves light as it was', () => {
+		const t = computeOrisoPalette(seeds.platform, 'light').tokens;
+		expect(t['--oriso-rail-badge-surface']).toBe('#ffffff');
+		expect(t['--oriso-card-divider']).toBe('#ffffff');
+		expect(t['--oriso-outline-rest']).toBe(t['--m3-primary-fixed-dim']);
+		expect(t['--oriso-drag-handle']).toBe(t['--m3-primary-fixed-dim']);
+		expect(t['--oriso-selected-surface']).toBe(
+			t['--m3-surface-container-low']
+		);
+		expect(t['--oriso-live-surface']).toBe(t['--m3-on-primary-fixed']);
+		expect(t['--oriso-stage-brand']).toBe('#a5000a');
+	});
+
+	it('keeps the drag handle neutral in dark', () => {
+		const t = computeOrisoPalette(seeds.platform, 'dark').tokens;
+		expect(t['--oriso-drag-handle']).toBe(t['--m3-outline']);
+	});
+
+	// The global guard: whatever colour a Träger sets, no dark pair breaks.
+	it.each(anyBrand.map((seed) => [JSON.stringify(seed), seed] as const))(
+		'%s stays readable in every dark level',
 		(_name, seed) => {
-			for (const level of ['standard', 'medium', 'high'] as const) {
+			for (const level of levels) {
 				const t = computeOrisoPalette(seed, 'dark', level).tokens;
-				expect(
-					wcagContrast(
-						t['--m3-on-primary-fixed'],
-						t['--m3-primary-fixed']
-					)
-				).toBeGreaterThanOrEqual(7);
-				expect(
-					wcagContrast(
-						t['--oriso-on-primary-fixed-variant'],
-						t['--oriso-rail-badge-surface']
-					)
-				).toBeGreaterThanOrEqual(4.5);
-				expect(
-					wcagContrast(
-						t['--oriso-on-live-surface'],
-						t['--oriso-live-surface']
-					)
-				).toBeGreaterThanOrEqual(7);
+				const text = minimum[level];
+				const pairs: [string, string, number][] = [
+					['--m3-on-primary-fixed', '--m3-primary-fixed', text],
+					['--oriso-fixed-accent-ink', '--m3-primary-fixed', text],
+					['--oriso-fixed-quiet-ink', '--m3-primary-fixed', text],
+					[
+						'--oriso-primary-text-on-fixed',
+						'--m3-primary-fixed',
+						4.5
+					],
+					[
+						'--oriso-on-selected-surface',
+						'--oriso-selected-surface',
+						text
+					],
+					['--m3-on-surface', '--oriso-selected-surface', 4.5],
+					[
+						'--m3-on-surface-variant',
+						'--oriso-selected-surface',
+						4.5
+					],
+					['--m3-on-surface', '--oriso-selected-surface-focus', 4.5],
+					['--oriso-stage-brand-on', '--oriso-stage-brand', text],
+					[
+						'--oriso-stage-brand-on',
+						'--oriso-stage-brand-container',
+						text
+					],
+					[
+						'--oriso-stage-brand-on',
+						'--oriso-stage-brand-edge',
+						text
+					],
+					['--oriso-stage-hero-on', '--oriso-stage-hero', text],
+					['--oriso-on-live-surface', '--oriso-live-surface', 7],
+					['--oriso-deep-brand-ink', '--oriso-live-surface', 7],
+					[
+						'--oriso-on-primary-fixed-variant',
+						'--oriso-rail-badge-surface',
+						4.5
+					],
+					['--oriso-call-video-ink', '--oriso-call-video-surface', 3],
+					['--oriso-call-audio-ink', '--oriso-call-audio-surface', 3]
+				];
+				for (const [ink, fill, min] of pairs) {
+					expect(
+						wcagContrast(t[ink], t[fill]),
+						`${ink} on ${fill} (${level})`
+					).toBeGreaterThanOrEqual(min);
+				}
 				for (const s of surfaces) {
 					expect(
-						wcagContrast(t['--oriso-outline-rest'], t[s])
+						wcagContrast(t['--oriso-outline-rest'], t[s]),
+						`outline on ${s} (${level})`
+					).toBeGreaterThanOrEqual(3);
+					expect(
+						wcagContrast(t['--oriso-drag-handle'], t[s]),
+						`handle on ${s} (${level})`
 					).toBeGreaterThanOrEqual(3);
 				}
 			}
@@ -67,7 +211,7 @@ describe('calm dark mode (FE#1134)', () => {
 	);
 
 	it('keeps standalone dark highlights visible and their text readable', () => {
-		for (const level of ['standard', 'medium', 'high'] as const) {
+		for (const level of levels) {
 			const t = computeOrisoPalette(seeds.platform, 'dark', level).tokens;
 			const fill = t['--oriso-highlight-fill'];
 			expect(
@@ -76,18 +220,13 @@ describe('calm dark mode (FE#1134)', () => {
 			expect(
 				wcagContrast(t['--oriso-highlight-ink'], fill)
 			).toBeGreaterThanOrEqual(4.5);
-			expect(t['--oriso-lottie-accent-color']).toBe(
-				t['--oriso-outline-rest']
-			);
 		}
 	});
 
 	it.each(['#a5000a', '#f2c200', '#d8c4f0'])(
-		'keeps highlights readable on an outgoing Original bubble for %s',
+		'keeps highlights readable on an outgoing bubble for %s',
 		(primary) => {
-			const t = computeOrisoPalette({ primary }, 'dark', 'standard', {
-				darkBrand: 'original'
-			}).tokens;
+			const t = computeOrisoPalette({ primary }, 'dark').tokens;
 			const fill = t['--oriso-own-highlight-fill'];
 			expect(
 				wcagContrast(fill, t['--m3-primary-fixed'])
@@ -97,232 +236,4 @@ describe('calm dark mode (FE#1134)', () => {
 			).toBeGreaterThanOrEqual(4.5);
 		}
 	);
-
-	it('leaves the light rail badge and outlines as they were', () => {
-		const t = computeOrisoPalette(seeds.platform, 'light').tokens;
-		expect(t['--oriso-rail-badge-surface']).toBe('#ffffff');
-		expect(t['--oriso-card-divider']).toBe('#ffffff');
-		expect(t['--oriso-outline-rest']).toBe(t['--m3-primary-fixed-dim']);
-		expect(t['--oriso-live-surface']).toBe(t['--m3-on-primary-fixed']);
-		expect(t['--oriso-on-live-surface']).toBe(t['--m3-surface']);
-	});
-
-	describe('dark accent token logic', () => {
-		it('computes the counterpart from the accent token when nothing is set', () => {
-			const t = computeOrisoPalette(seeds.blue, 'dark').tokens;
-			const computed = computeOrisoPalette({ primary: '#0b66c3' }, 'dark')
-				.tokens['--m3-primary-fixed'];
-			expect(t['--m3-primary-fixed']).toBe(computed);
-			expect(t['--m3-primary-fixed']).not.toBe(
-				computeOrisoPalette(seeds.platform, 'dark').tokens[
-					'--m3-primary-fixed'
-				]
-			);
-		});
-
-		it('uses a readable Träger override for dark only', () => {
-			const withOverride = { primary: '#a5000a', primaryDark: '#3a1f4d' };
-			const dark = computeOrisoPalette(withOverride, 'dark').tokens;
-			expect(dark['--m3-primary-fixed']).toBe('#3a1f4d');
-			expect(
-				wcagContrast(dark['--m3-on-primary-fixed'], '#3a1f4d')
-			).toBeGreaterThanOrEqual(7);
-			expect(computeOrisoPalette(withOverride, 'light').tokens).toEqual(
-				computeOrisoPalette(seeds.platform, 'light').tokens
-			);
-		});
-
-		it('reads the override from the tenant theming and drops an invalid one', () => {
-			expect(
-				resolveTenantSeeds({
-					primaryColor: '#a5000a',
-					primaryDarkColor: '#3A1F4D'
-				})?.primaryDark
-			).toBe('#3a1f4d');
-			expect(
-				resolveTenantSeeds({
-					primaryColor: '#a5000a',
-					primaryDarkColor: 'not-a-colour'
-				})
-			).toEqual({ primary: '#a5000a' });
-		});
-
-		it.each(Object.entries(seeds))(
-			'%s keeps the original brand colour when the person chooses it',
-			(_name, seed) => {
-				for (const level of ['standard', 'medium', 'high'] as const) {
-					const t = computeOrisoPalette(seed, 'dark', level, {
-						darkBrand: 'original'
-					}).tokens;
-					if (level === 'standard') {
-						expect(t['--m3-primary-fixed']).toBe(
-							seed.primary.toLowerCase()
-						);
-					}
-					expect(
-						wcagContrast(
-							t['--m3-on-primary-fixed'],
-							t['--m3-primary-fixed']
-						)
-					).toBeGreaterThanOrEqual(4.5);
-					expect(
-						wcagContrast(
-							t['--oriso-primary-text-on-fixed'],
-							t['--m3-primary-fixed']
-						)
-					).toBeGreaterThanOrEqual(4.5);
-				}
-			}
-		);
-
-		it('turns the sign-in stage calm in dark and keeps it red with original', () => {
-			const calm = computeOrisoPalette(seeds.platform, 'dark').tokens;
-			const original = computeOrisoPalette(
-				seeds.platform,
-				'dark',
-				'standard',
-				{
-					darkBrand: 'original'
-				}
-			).tokens;
-			const light = computeOrisoPalette(seeds.platform, 'light').tokens;
-			expect(calm['--oriso-stage-brand']).toBe('#59302b');
-			expect(
-				wcagContrast(
-					calm['--oriso-stage-brand-on'],
-					calm['--oriso-stage-brand']
-				)
-			).toBeGreaterThanOrEqual(7);
-			expect(calm['--oriso-stage-hero']).toBe('#59302b');
-			expect(original['--oriso-stage-hero']).toBe(
-				original['--m3-primary-container']
-			);
-			expect(light['--oriso-stage-hero']).toBe(
-				light['--m3-primary-container']
-			);
-			for (const role of ['', '-on', '-container', '-edge']) {
-				expect(original[`--oriso-stage-brand${role}`]).toBe(
-					light[`--oriso-stage-brand${role}`]
-				);
-			}
-		});
-
-		it('keeps the stage ink readable on every gradient stop', () => {
-			for (const seed of [
-				...Object.values(seeds),
-				{ primary: '#a5000a', primaryDark: '#777777' },
-				{ primary: '#a5000a', primaryDark: '#d8c4f0' }
-			]) {
-				const t = computeOrisoPalette(seed, 'dark').tokens;
-				for (const stop of ['', '-container', '-edge']) {
-					expect(
-						wcagContrast(
-							t['--oriso-stage-brand-on'],
-							t[`--oriso-stage-brand${stop}`]
-						)
-					).toBeGreaterThanOrEqual(4.5);
-				}
-			}
-		});
-
-		it('drops an override or original colour that misses the level threshold', () => {
-			const grey = { primary: '#a5000a', primaryDark: '#777777' };
-			expect(
-				computeOrisoPalette(grey, 'dark').tokens['--m3-primary-fixed']
-			).toBe('#777777');
-			for (const level of ['medium', 'high'] as const) {
-				const t = computeOrisoPalette(grey, 'dark', level).tokens;
-				expect(t['--m3-primary-fixed']).not.toBe('#777777');
-			}
-			const blue = computeOrisoPalette(seeds.blue, 'dark', 'high', {
-				darkBrand: 'original'
-			}).tokens;
-			expect(
-				wcagContrast(
-					blue['--m3-on-primary-fixed'],
-					blue['--m3-primary-fixed']
-				)
-			).toBeGreaterThanOrEqual(7);
-		});
-
-		it('keeps Original red in high contrast when white ink makes it readable', () => {
-			const t = computeOrisoPalette(seeds.platform, 'dark', 'high', {
-				darkBrand: 'original'
-			}).tokens;
-			expect(t['--m3-primary-fixed']).toBe(seeds.platform.primary);
-			expect(t['--m3-on-primary-fixed']).toBe('#ffffff');
-			expect(t['--oriso-stage-brand']).toBe(seeds.platform.primary);
-		});
-
-		it('uses the accepted fallback on the desktop stage and phone hero in dark high', () => {
-			const t = computeOrisoPalette(
-				{ primary: '#777777' },
-				'dark',
-				'high',
-				{
-					darkBrand: 'original'
-				}
-			).tokens;
-			expect(t['--oriso-stage-brand']).toBe(t['--m3-primary-fixed']);
-			expect(t['--oriso-stage-hero']).toBe(t['--m3-primary-fixed']);
-			expect(t['--oriso-stage-hero-on']).toBe(t['--m3-on-primary-fixed']);
-			for (const stop of ['', '-container', '-edge']) {
-				expect(
-					wcagContrast(
-						t['--oriso-stage-brand-on'],
-						t[`--oriso-stage-brand${stop}`]
-					)
-				).toBeGreaterThanOrEqual(7);
-			}
-		});
-
-		it('keeps text on the fixed fill and the deep brand tile readable in dark', () => {
-			for (const seed of Object.values(seeds)) {
-				for (const darkBrand of ['counterpart', 'original'] as const) {
-					const t = computeOrisoPalette(seed, 'dark', 'standard', {
-						darkBrand
-					}).tokens;
-					for (const ink of [
-						'--oriso-fixed-accent-ink',
-						'--oriso-fixed-quiet-ink'
-					]) {
-						expect(
-							wcagContrast(t[ink], t['--m3-primary-fixed'])
-						).toBeGreaterThanOrEqual(4.5);
-					}
-					expect(
-						wcagContrast(
-							t['--oriso-deep-brand-ink'],
-							t['--oriso-live-surface']
-						)
-					).toBeGreaterThanOrEqual(7);
-				}
-			}
-			const light = computeOrisoPalette(seeds.platform, 'light').tokens;
-			for (const level of ['standard', 'medium', 'high'] as const) {
-				const l = computeOrisoPalette(
-					seeds.platform,
-					'light',
-					level
-				).tokens;
-				expect(l['--oriso-fixed-accent-ink']).toBe(
-					l['--m3-primary-container']
-				);
-				expect(l['--oriso-fixed-quiet-ink']).toBe(
-					l['--m3-on-secondary-fixed-variant']
-				);
-			}
-			expect(light['--oriso-deep-brand-ink']).toBe('#ffffff');
-		});
-
-		it('lets the original choice change nothing outside dark', () => {
-			for (const scheme of ['light', 'inverted'] as const) {
-				expect(
-					computeOrisoPalette(seeds.platform, scheme, 'standard', {
-						darkBrand: 'original'
-					}).tokens
-				).toEqual(computeOrisoPalette(seeds.platform, scheme).tokens);
-			}
-		});
-	});
 });

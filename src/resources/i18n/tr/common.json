@@ -12,11 +12,6 @@
 			"medium": "Orta",
 			"high": "Yüksek"
 		},
-		"darkBrandLabel": "Karanlık modda marka rengi",
-		"darkBrand": {
-			"counterpart": "Sakin",
-			"original": "Orijinal"
-		},
 		"schemeLabel": "Renk düzeni",
 		"scheme": {
 			"system": "Sistem",

@@ -7,7 +7,18 @@ $session-card-bg: var(--m3-surface-container-high, #eae7e8);
 // WP-06 Slice 0b: source the active-state colours from the shared list-item
 // selection tokens (settings.scss → _listItemSelection.scss). Values are
 // unchanged — this only makes them the single canonical source.
-$session-card-selected-bg: var(--m3-surface-container-low, #f6f3f3);
+// FE#1134: the selected card carries the accent. The engine's token is the
+// same quiet surface in light and the dark brand fill in dark.
+$session-card-selected-bg: var(
+	--oriso-selected-surface,
+	var(--m3-surface-container-low, #f6f3f3)
+);
+
+// With the focus on it: white in light, the same accent fill in dark.
+$session-card-selected-focus-bg: var(
+	--oriso-selected-surface-focus,
+	var(--m3-surface-container-lowest, #fff)
+);
 
 // No border role is white, and surface roles may not colour borders (m3Sweep):
 // the engine's divider token is white in light and a quiet neutral in dark.
@@ -1770,7 +1781,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 // elsewhere (typing field, a menu in the chat), or a card whose ⋮ menu is open.
 @mixin session-card-secondary {
 	.sessionsListItem__content {
-		background-color: var(--m3-surface-container-low, #f6f3f3) !important;
+		background-color: $session-card-selected-bg !important;
 
 		--session-list-username-color: var(--m3-on-surface-variant, #444748);
 		--session-list-subject-color: var(--m3-on-surface, #1a1c1e);
@@ -1779,10 +1790,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&:hover,
 		&:focus,
 		&:active {
-			background-color: var(
-				--m3-surface-container-low,
-				#f6f3f3
-			) !important;
+			background-color: $session-card-selected-bg !important;
 		}
 	}
 
@@ -1936,19 +1944,13 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			// inside, so the card keeps its size.
 			border-width: 1px !important;
 			border-color: $session-selected-border !important;
-			background-color: var(
-				--m3-surface-container-lowest,
-				#fff
-			) !important;
+			background-color: $session-card-selected-focus-bg !important;
 
 			&:hover,
 			&:focus,
 			&:active {
 				border-color: $session-selected-border !important;
-				background-color: var(
-					--m3-surface-container-lowest,
-					#fff
-				) !important;
+				background-color: $session-card-selected-focus-bg !important;
 			}
 		}
 

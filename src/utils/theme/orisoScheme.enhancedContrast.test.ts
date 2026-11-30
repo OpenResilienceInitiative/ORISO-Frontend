@@ -67,17 +67,18 @@ describe('enhanced contrast scheme', () => {
 			})
 		);
 		// The added brand roles and updated illustration stroke have separate tests.
-		// SHA-256 of the ordered maps. FE#1134 changed only the dark roles: calm
-		// dark accent (computed counterpart, #59302b for ORISO red), lifted dark surfaces (tone 11–12
+		// SHA-256 of the ordered maps. FE#1134 changed only the dark roles: the
+		// dark accent (brand made darker, #7e0005 for ORISO red), lifted dark surfaces (tone 11–12
 		// instead of 4–6) and the new --oriso-card-divider, --oriso-outline-rest
 		// --oriso-rail-badge-surface, --oriso-(on-)live-surface and
-		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink.
+		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink,
+		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
 		// follow the resting outline.
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'ec8247a22060ad2f2766a89c464d7a8bc104f1b0416bfc7ddfd95f8314e72dd9'
+			'd70a160c9bd19286120a03189c63524ae2f256d2db9155ee3726fa469de32bad'
 		);
 	});
 
