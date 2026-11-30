@@ -8,6 +8,7 @@
 	--practice-phone-scale: calc(300 * 0.898 / 320);
 	position: relative;
 	flex: none;
+
 	/* As tall as the dialog allows without scrolling (title, padding and
 	   actions take about 325 px), never wider than 300 px. */
 	width: clamp(180px, calc((100dvh - 325px) * 434 / 883), 300px);
@@ -22,6 +23,7 @@
 		bottom: 16.2%;
 		left: 5.1%;
 		overflow: hidden;
+
 		/* Its own containing block: the call surfaces' `position: fixed`
 		   stays inside the phone. */
 		transform: translateZ(0);
@@ -33,7 +35,10 @@
 	&__viewport {
 		position: relative;
 		width: 320px;
-		height: calc(100% / var(--practice-phone-scale));
+
+		/* With CSS zoom (standardised), a percentage is taken as is while px
+		   lengths scale: 100 % is exactly the screen's height. */
+		height: 100%;
 		zoom: var(--practice-phone-scale);
 		overflow: hidden;
 	}
@@ -241,7 +246,7 @@
 	align-items: start;
 	text-align: left;
 
-	@media (max-width: 760px) {
+	@media (width <= 760px) {
 		grid-template-columns: 1fr;
 		justify-items: center;
 	}
