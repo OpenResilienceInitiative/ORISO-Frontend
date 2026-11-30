@@ -109,7 +109,11 @@ const themeLookup = (placeholder: string): string => {
 		return `properties.${key}`;
 	}
 	const fallback = (themeDefaults[key] ?? '').replace(/'/g, "\\'");
-	return `(properties.${key})!'${fallback}'`;
+	const lookup = `(properties.${key})!'${fallback}'`;
+	// The OTP mail sender puts the Träger's usable brand colour into the model
+	// (ORISO-Keycloak otp-config-spi, ORISO-UserService#1809); Keycloak's own
+	// flows (password reset) do not, so they keep the theme accent.
+	return key === 'orisoAccentColor' ? `(orisoBrandColor)!(${lookup})` : lookup;
 };
 
 /** Which mails Keycloak sends, and what it calls the values they need. */

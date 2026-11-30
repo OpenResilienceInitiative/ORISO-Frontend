@@ -31,6 +31,18 @@ const generated = () =>
  * environment's host (ORISO-Helm#366).
  */
 describe('generated Keycloak e-mail theme', () => {
+	it('draws the code mail accent in the Träger colour the mail sender provides, theme accent as fallback', () => {
+		const otp = generated().find(
+			({ name }) => name === path.join('html', 'otp-email.ftl')
+		);
+		expect(otp?.content).toContain(
+			"${(orisoBrandColor)!((properties.orisoAccentColor)!'#cc1e1c')}"
+		);
+		expect(otp?.content).not.toContain(
+			'bgcolor="${(properties.orisoAccentColor)!\'#cc1e1c\'}"'
+		);
+	});
+
 	it('points settings links at the active profile routes', () => {
 		expect(KEYCLOAK_LINK_PATHS.orisoSettingsUrl).toBe(
 			'/profile/einstellungen'
