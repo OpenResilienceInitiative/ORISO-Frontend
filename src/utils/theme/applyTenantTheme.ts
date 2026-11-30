@@ -36,6 +36,8 @@ export interface TenantThemingSeedFields {
 	signal?: string | null;
 	/** Träger override for the dark accent fill (FE#1134); computed when unset. */
 	primaryDarkColor?: string | null;
+	/** Träger override for the dark accent colour (FE#1134); computed when unset. */
+	accentDarkColor?: string | null;
 }
 
 /**
@@ -72,7 +74,8 @@ export const readTenantSeeds = (
 		primary,
 		accent: absentIfBlank(theming?.accent),
 		signal: absentIfBlank(theming?.signal),
-		primaryDark: absentIfBlank(theming?.primaryDarkColor)
+		primaryDark: absentIfBlank(theming?.primaryDarkColor),
+		accentDark: absentIfBlank(theming?.accentDarkColor)
 	};
 };
 
@@ -239,6 +242,21 @@ const resolveTenantPalette = (
 		}
 	}
 
+	if (seeds.accentDark !== undefined) {
+		const darkResult = tryComputePalette(
+			{ primary: seeds.primary, accentDark: seeds.accentDark },
+			(error) => {
+				warn(
+					'Tenant theming: dark accent colour override is invalid, computing it.',
+					error
+				);
+			}
+		);
+		if (darkResult) {
+			resolved.accentDark = seeds.accentDark;
+		}
+	}
+
 	const { tokens } =
 		resolved.accent === undefined && resolved.signal === undefined
 			? primaryResult
@@ -256,6 +274,9 @@ const resolveTenantPalette = (
 			}),
 			...(resolved.primaryDark !== undefined && {
 				primaryDark: normalizeHex(resolved.primaryDark, 'primaryDark')
+			}),
+			...(resolved.accentDark !== undefined && {
+				accentDark: normalizeHex(resolved.accentDark, 'accentDark')
 			})
 		},
 		tokens

@@ -37,7 +37,18 @@ const anyBrand: OrisoSeeds[] = [
 	{ primary: '#a5000a', primaryDark: '#3a1f4d' },
 	{ primary: '#a5000a', primaryDark: '#777777' },
 	{ primary: '#a5000a', primaryDark: '#ffd1d1' },
-	{ primary: '#a5000a', primaryDark: '#ffffff' }
+	{ primary: '#a5000a', primaryDark: '#ffffff' },
+	// The accent colour, same pattern (accent made darker, `accentDark` wins).
+	...Array.from({ length: 12 }, (_, i) => i * 30).flatMap((hue) =>
+		[35, 75].map((lightness) => ({
+			primary: '#a5000a',
+			accent: hslHex(hue, 80, lightness)
+		}))
+	),
+	{ primary: '#a5000a', accentDark: '#000000' },
+	{ primary: '#a5000a', accentDark: '#1f3a4d' },
+	{ primary: '#a5000a', accent: '#0b66c3', accentDark: '#777777' },
+	{ primary: '#a5000a', accent: '#0b66c3', accentDark: '#ffffff' }
 ];
 
 function hslHex(h: number, s: number, l: number): string {
@@ -122,6 +133,52 @@ describe('dark accent token logic (FE#1134)', () => {
 		).toEqual({ primary: '#a5000a' });
 	});
 
+	it('darkens the accent colour the same way, overridable (accentDark)', () => {
+		const blue = { primary: '#a5000a', accent: '#0b66c3' };
+		const light = computeOrisoPalette(blue, 'light').tokens;
+		const dark = computeOrisoPalette(blue, 'dark').tokens;
+		// Light keeps the pale tone 90; dark takes the accent made darker.
+		expect(dark['--m3-secondary-fixed']).not.toBe(
+			light['--m3-secondary-fixed']
+		);
+		expect(
+			wcagContrast(dark['--m3-secondary-fixed'], '#000000')
+		).toBeLessThan(wcagContrast(light['--m3-secondary-fixed'], '#000000'));
+		const own = computeOrisoPalette(
+			{ ...blue, accentDark: '#1F3A4D' },
+			'dark'
+		).tokens;
+		expect(own['--m3-secondary-fixed']).toBe('#1f3a4d');
+		expect(
+			computeOrisoPalette({ ...blue, accentDark: '#1f3a4d' }, 'light')
+				.tokens['--m3-secondary-fixed']
+		).toBe(light['--m3-secondary-fixed']);
+		// Grey cannot carry 7:1 ink: high contrast falls back to the derived one.
+		expect(
+			computeOrisoPalette(
+				{ ...blue, accentDark: '#777777' },
+				'dark',
+				'high'
+			).tokens['--m3-secondary-fixed']
+		).toBe(
+			computeOrisoPalette(blue, 'dark', 'high').tokens[
+				'--m3-secondary-fixed'
+			]
+		);
+		expect(
+			resolveTenantSeeds({
+				primaryColor: '#a5000a',
+				accentDarkColor: '#1F3A4D'
+			})?.accentDark
+		).toBe('#1f3a4d');
+		expect(
+			resolveTenantSeeds({
+				primaryColor: '#a5000a',
+				accentDarkColor: 'nope'
+			})
+		).toEqual({ primary: '#a5000a' });
+	});
+
 	it('leaves light as it was', () => {
 		const t = computeOrisoPalette(seeds.platform, 'light').tokens;
 		expect(t['--oriso-rail-badge-surface']).toBe('#ffffff');
@@ -188,7 +245,13 @@ describe('dark accent token logic (FE#1134)', () => {
 						4.5
 					],
 					['--oriso-call-video-ink', '--oriso-call-video-surface', 3],
-					['--oriso-call-audio-ink', '--oriso-call-audio-surface', 3]
+					['--oriso-call-audio-ink', '--oriso-call-audio-surface', 3],
+					['--m3-on-secondary-fixed', '--m3-secondary-fixed', text],
+					[
+						'--m3-on-secondary-fixed-variant',
+						'--m3-secondary-fixed',
+						text
+					]
 				];
 				for (const [ink, fill, min] of pairs) {
 					expect(
@@ -196,7 +259,24 @@ describe('dark accent token logic (FE#1134)', () => {
 						`${ink} on ${fill} (${level})`
 					).toBeGreaterThanOrEqual(min);
 				}
+				for (const marker of [
+					'#fff59d',
+					'#ffcc80',
+					'#ffcdd2',
+					'#b2f2bb',
+					'#b3e5fc',
+					'#ffe69b'
+				]) {
+					expect(
+						wcagContrast(t['--oriso-on-pale-marker'], marker),
+						`marker ink on ${marker} (${level})`
+					).toBeGreaterThanOrEqual(text);
+				}
 				for (const s of surfaces) {
+					expect(
+						wcagContrast(t['--oriso-accent-outline-rest'], t[s]),
+						`accent outline on ${s} (${level})`
+					).toBeGreaterThanOrEqual(3);
 					expect(
 						wcagContrast(t['--oriso-outline-rest'], t[s]),
 						`outline on ${s} (${level})`

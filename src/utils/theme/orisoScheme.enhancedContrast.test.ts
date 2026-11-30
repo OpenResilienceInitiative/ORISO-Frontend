@@ -72,13 +72,15 @@ describe('enhanced contrast scheme', () => {
 		// instead of 4–6) and the new --oriso-card-divider, --oriso-outline-rest
 		// --oriso-rail-badge-surface, --oriso-(on-)live-surface and
 		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink,
-		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*.
+		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*,
+		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
+		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
 		// follow the resting outline.
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'd70a160c9bd19286120a03189c63524ae2f256d2db9155ee3726fa469de32bad'
+			'f4c617bafb43b600694db6b695cea3c3a8f8b9e3e2ce146da2e8be7a0b6d94cd'
 		);
 	});
 

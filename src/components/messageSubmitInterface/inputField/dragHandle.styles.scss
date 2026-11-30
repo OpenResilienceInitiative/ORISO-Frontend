@@ -70,7 +70,10 @@
 	}
 
 	.textarea__wrapper-send-message--team &__pill {
-		background: var(--m3-secondary-fixed-dim, #bec7d4);
+		background: var(
+			--oriso-accent-outline-rest,
+			var(--m3-secondary-fixed-dim, #bec7d4)
+		);
 	}
 
 	.textarea__wrapper-send-message--selected &__pill {

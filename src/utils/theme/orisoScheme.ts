@@ -61,6 +61,12 @@ export interface OrisoSeeds {
 	 * the chosen contrast level falls back to the darkened brand colour.
 	 */
 	primaryDark?: string;
+	/**
+	 * Optional Träger override for the dark accent colour (FE#1134), the same
+	 * pattern as `primaryDark`: unset, the engine darkens the accent (or the
+	 * default slate); an override without readable ink falls back to that.
+	 */
+	accentDark?: string;
 }
 
 export interface OrisoPaletteResult {
@@ -474,6 +480,10 @@ export const computeOrisoPalette = (
 		seeds.accent === undefined
 			? undefined
 			: normalizeHex(seeds.accent, 'accent');
+	const accentDarkSeed =
+		seeds.accentDark === undefined
+			? undefined
+			: normalizeHex(seeds.accentDark, 'accentDark');
 	const signalSeed =
 		seeds.signal === undefined
 			? undefined
@@ -524,6 +534,26 @@ export const computeOrisoPalette = (
 		scheme
 	);
 	const tertiary = accentFamilyFromPalette(slate, TERTIARY_TONES, scheme);
+	// The dark accent colour follows the primary's logic (FE#1134): the accent
+	// made darker (or the Träger's `accentDark`) instead of the pale tone 90.
+	const accentDarkFamily =
+		scheme === 'dark'
+			? calmDarkBrandFamily(
+					secondaryPalette,
+					darkAccentFill(
+						hex(
+							secondaryPalette.tone(
+								accentSeed
+									? Hct.fromInt(argbFromHex(accentSeed)).tone
+									: SECONDARY_TONES.role
+							)
+						),
+						accentDarkSeed,
+						threshold
+					),
+					threshold
+				)
+			: undefined;
 	const signalPalette = TonalPalette.fromInt(
 		argbFromHex(signalSeed ?? DEFAULT_SIGNAL.anchorSeed)
 	);
@@ -605,10 +635,15 @@ export const computeOrisoPalette = (
 		'--m3-on-secondary-container': secondary.onContainer,
 		// Fixed roles keep the same tones in every scheme (M3 spec) — the
 		// secondary pair is the menu organism's hover/selected surface (T27).
-		'--m3-secondary-fixed': hex(secondaryPalette.tone(90)),
-		'--m3-secondary-fixed-dim': hex(secondaryPalette.tone(80)),
-		'--m3-on-secondary-fixed': hex(secondaryPalette.tone(10)),
-		'--m3-on-secondary-fixed-variant': hex(secondaryPalette.tone(30)),
+		// In dark the accent pair is the darkened accent fill (FE#1134).
+		'--m3-secondary-fixed':
+			accentDarkFamily?.fixed ?? hex(secondaryPalette.tone(90)),
+		'--m3-secondary-fixed-dim':
+			accentDarkFamily?.fixedDim ?? hex(secondaryPalette.tone(80)),
+		'--m3-on-secondary-fixed':
+			accentDarkFamily?.onFixed ?? hex(secondaryPalette.tone(10)),
+		'--m3-on-secondary-fixed-variant':
+			accentDarkFamily?.onFixedVariant ?? hex(secondaryPalette.tone(30)),
 
 		'--m3-tertiary': tertiary.role,
 		'--m3-on-tertiary': tertiary.onRole,
@@ -692,6 +727,20 @@ export const computeOrisoPalette = (
 					).toInt()
 				)
 			: tokens['--m3-primary-fixed-dim'];
+	// The accent's resting outline (team composer), same recipe (FE#1134).
+	const accentOutlineRest =
+		scheme === 'dark'
+			? hex(
+					Hct.from(
+						secondaryPalette.hue,
+						Math.min(
+							DARK_CALM_ACCENT.mid.chroma,
+							secondaryPalette.chroma
+						),
+						DARK_CALM_ACCENT.mid.tone
+					).toInt()
+				)
+			: tokens['--m3-secondary-fixed-dim'];
 	const highlightFill =
 		scheme === 'dark'
 			? tokens['--m3-primary']
@@ -758,6 +807,10 @@ export const computeOrisoPalette = (
 		'--oriso-card-divider':
 			scheme === 'light' ? '#ffffff' : tokens['--m3-outline-variant'],
 		'--oriso-outline-rest': outlineRest,
+		'--oriso-accent-outline-rest': accentOutlineRest,
+		// Ink on the fixed pale marker colours (#fff59d …): dark in every
+		// scheme, independent of the dark accent fill (FE#1134).
+		'--oriso-on-pale-marker': hex(secondaryPalette.tone(10)),
 		// Counter dots on the desktop rail: white with brand digits in light;
 		// in dark the calm accent fill, so the light digits stay readable.
 		'--oriso-rail-badge-surface':

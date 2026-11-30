@@ -335,7 +335,10 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				// (`sidePanel.styles.scss`, `panelHeader--team`).
 				&--team:not(.textarea__wrapper-send-message--selected)
 					.textarea__input {
-					border-color: var(--m3-secondary-fixed-dim, #bec7d4);
+					border-color: var(
+						--oriso-accent-outline-rest,
+						var(--m3-secondary-fixed-dim, #bec7d4)
+					);
 				}
 
 				&--expanded {
