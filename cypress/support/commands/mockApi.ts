@@ -143,6 +143,11 @@ const mockAppShellDefaults = () => {
 		});
 	});
 	cy.intercept('POST', '**/service/error-reports*', { statusCode: 204 });
+	// Read by the shell on every authenticated page; 404 means "no temporary
+	// account". Unstubbed it goes to the dev proxy, which cannot answer it.
+	cy.intercept('GET', '**/service/users/temporary-account', {
+		statusCode: 404
+	});
 	// Case handover (#2447 era): own sessions are not under a handover, so the
 	// list must not render them as locked.
 	cy.intercept('GET', '**/service/users/case-handover/candidates*', {
