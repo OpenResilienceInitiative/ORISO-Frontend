@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CalendarEntry } from './calendarModel';
 import { calendarLocale } from './calendarLocale';
 import { receivedBy, type MoveProposal } from './calendarActions';
+import { QUICK_DURATIONS } from './calendarQuickEntry';
 
 const sameLocalDay = (a: Date, b: Date) =>
 	a.getFullYear() === b.getFullYear() &&
@@ -109,5 +110,22 @@ export const useDayLabels = () => {
 	// 15 November 2026 is a Sunday.
 	return Array.from({ length: 7 }, (_, day) =>
 		format.format(new Date(2026, 10, 15 + day))
+	);
+};
+
+/** A length by its quick-entry name ("1 Std"); otherwise hours and minutes. */
+export const useDurationLabel = () => {
+	const { t } = useTranslation();
+	return useCallback(
+		(minutes: number) => {
+			if ((QUICK_DURATIONS as readonly number[]).includes(minutes))
+				return t(`calendar.quick.lengths.${minutes}`);
+			const hours = Math.floor(minutes / 60);
+			const rest = minutes % 60;
+			if (!hours) return t('calendar.quick.lengthMinutes', { minutes });
+			if (!rest) return t('calendar.quick.lengthHours', { hours });
+			return t('calendar.quick.lengthBoth', { hours, minutes: rest });
+		},
+		[t]
 	);
 };

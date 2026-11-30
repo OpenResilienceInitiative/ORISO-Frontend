@@ -8495,6 +8495,19 @@
 		"list": {
 			"allDay": "Ganztägig",
 			"chatFor": "Zum Chat mit {{name}}"
+		},
+		"info": {
+			"title": "Termin-Info",
+			"back": "Zurück zur Liste",
+			"facts": "Termin",
+			"topic": "Thema",
+			"date": "Datum",
+			"time": "Uhrzeit",
+			"duration": "Dauer",
+			"with": "Mit",
+			"link": "Einladungs-Link",
+			"copied": "Link kopiert",
+			"actions": "Aktionen"
 		}
 	},
 	"guestAccountMode": {

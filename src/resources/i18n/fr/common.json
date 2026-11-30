@@ -8505,6 +8505,19 @@
 		"list": {
 			"allDay": "Toute la journée",
 			"chatFor": "Aller au chat avec {{name}}"
+		},
+		"info": {
+			"title": "Infos du rendez-vous",
+			"back": "Retour à la liste",
+			"facts": "Rendez-vous",
+			"topic": "Thème",
+			"date": "Date",
+			"time": "Heure",
+			"duration": "Durée",
+			"with": "Avec",
+			"link": "Lien d’invitation",
+			"copied": "Lien copié",
+			"actions": "Actions"
 		}
 	},
 	"guestAccountMode": {
