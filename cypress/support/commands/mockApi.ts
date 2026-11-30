@@ -145,6 +145,12 @@ const mockAppShellDefaults = () => {
 	});
 	// The app boots without its Matrix conversation service.
 	cy.intercept('GET', '**/service/matrix/me/token*', { statusCode: 503 });
+	// Opening a session registers it for Matrix sync. Unanswered, that POST
+	// hangs against the dev server and holds one of the browser's few
+	// connections, so later requests (the handover form) queue behind it.
+	cy.intercept('POST', '**/service/matrix/sync/register/*', {
+		statusCode: 204
+	});
 };
 
 Cypress.Commands.add('mockApi', () => {
