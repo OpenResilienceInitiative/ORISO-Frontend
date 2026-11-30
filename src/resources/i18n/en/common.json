@@ -8445,7 +8445,8 @@
 				"conflict": "Your account is being deleted or is already permanent.",
 				"generic": "That did not work. Please try again."
 			}
-		}
+		},
+		"setByTraeger": "Set by your organisation."
 	},
 	"managePeople": {
 		"self": "(you)",

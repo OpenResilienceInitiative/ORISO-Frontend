@@ -59,6 +59,58 @@ export const offeredGuestAccountModes = (
 		? GUEST_ACCOUNT_MODES.filter((mode) => allowed.includes(mode))
 		: GUEST_ACCOUNT_MODES;
 
+type GuestAccountMedium = 'CHAT' | 'AUDIO' | 'VIDEO';
+
+const SETTING_MODE: Record<GuestAccountMode, string> = {
+	TEMPORARY: 'Temporary',
+	GUEST_CHOOSES: 'GuestChooses',
+	PERMANENT: 'Permanent'
+};
+const SETTING_MEDIUM: Record<GuestAccountMedium, string> = {
+	CHAT: 'Chat',
+	AUDIO: 'Audio',
+	VIDEO: 'Video'
+};
+
+/** The TenantService key that allows a mode for a medium. */
+export const guestAccountModeSettingKey = (
+	mode: GuestAccountMode,
+	medium: GuestAccountMedium
+) => `featureGuestAccount${SETTING_MODE[mode]}${SETTING_MEDIUM[medium]}Enabled`;
+
+/**
+ * ORISO-Admin#1560 ("Gastkonten erlauben", Frank 2026-11-30): the modes the
+ * Träger's effective settings allow for a medium. Funktionszugriff sets exactly
+ * one per medium, and the counsellor no longer chooses. Unset reads as allowed
+ * (TenantService default); none allowed means PERMANENT, as the UserService
+ * falls back. The server checks again on every create.
+ */
+export const tenantGuestAccountModes = (
+	tenant: { settings?: object | null } | null | undefined,
+	medium: GuestAccountMedium
+): GuestAccountMode[] => {
+	const settings = tenant?.settings as
+		| Record<string, unknown>
+		| null
+		| undefined;
+	const allowed = GUEST_ACCOUNT_MODES.filter(
+		(mode) => settings?.[guestAccountModeSettingKey(mode, medium)] !== false
+	);
+	return allowed.length > 0 ? allowed : ['PERMANENT'];
+};
+
+/**
+ * A mode the server accepts: the wanted one if allowed, else "Gast wählt" if
+ * allowed (several modes stored before #1560), else the first allowed one.
+ */
+export const guestAccountModeWithin = (
+	mode: GuestAccountMode,
+	allowed: readonly GuestAccountMode[] | null | undefined
+): GuestAccountMode => {
+	if (!allowed || allowed.length === 0 || allowed.includes(mode)) return mode;
+	return allowed.includes('GUEST_CHOOSES') ? 'GUEST_CHOOSES' : allowed[0];
+};
+
 /** i18n key of a mode's short label ("Nach der Sitzung löschen" …). */
 export const guestAccountModeLabelKey = (mode: GuestAccountMode) =>
 	`guestAccountMode.option.${mode}`;
