@@ -1591,6 +1591,12 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		text-overflow: ellipsis;
 	}
 
+	/* FE#2494 *9: the Beratungsstelle wraps instead of being cut off. */
+	&__personSubtitle--agency {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	&__personCheckbox {
 		flex-shrink: 0;
 		color: var(--m3-on-surface-variant, #444748);
