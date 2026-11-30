@@ -143,6 +143,11 @@ const mockAppShellDefaults = () => {
 		});
 	});
 	cy.intercept('POST', '**/service/error-reports*', { statusCode: 204 });
+	// Read by the shell on every authenticated page; 404 means "no temporary
+	// account". Unstubbed it goes to the dev proxy, which cannot answer it.
+	cy.intercept('GET', '**/service/users/temporary-account', {
+		statusCode: 404
+	});
 	// Case handover (#2447 era): own sessions are not under a handover, so the
 	// list must not render them as locked.
 	cy.intercept('GET', '**/service/users/case-handover/candidates*', {
@@ -164,26 +169,6 @@ const mockAppShellDefaults = () => {
 	});
 	// The app boots without its Matrix conversation service.
 	cy.intercept('GET', '**/service/matrix/me/token*', { statusCode: 503 });
-	// Polled or fired by the shell and the session view. On the CI runner an
-	// unstubbed call loops through the dev proxy until EADDRNOTAVAIL and hangs;
-	// enough of them use up the browser's connections to the host, and the
-	// next request (e.g. the case-handover form) is never sent (FE#2572).
-	cy.intercept('GET', '**/service/users/call-knocks*', []);
-	cy.intercept(
-		'GET',
-		'**/service/users/sessions/consultants/deleted-askers*',
-		[]
-	);
-	cy.intercept('GET', '**/service/users/appointments/upcoming*', []);
-	cy.intercept('GET', '**/service/users/sessions/*/appointments*', []);
-	cy.intercept('GET', '**/service/users/sessions/*/supervisors', []);
-	cy.intercept('GET', '**/service/users/sessions/*/team-discussion', {});
-	cy.intercept('POST', '**/service/matrix/sync/register/*', {
-		statusCode: 204
-	});
-	cy.intercept('GET', '**/service/users/temporary-account', {
-		statusCode: 404
-	});
 };
 
 Cypress.Commands.add('mockApi', () => {
