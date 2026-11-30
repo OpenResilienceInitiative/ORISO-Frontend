@@ -371,9 +371,28 @@ export const EveryRowKindJoinsTheOutline: Story = {
 		await expect(getComputedStyle(circle).borderRadius).toBe('50%');
 		await expect(circle.getBoundingClientRect().width).toBe(48);
 		await expect(fallback).not.toHaveTextContent(/Session ID|Status: NEW/);
-		await expect(
-			canvasElement.querySelector('[data-cy="sessions-list-draft-item"]')
-		).not.toBeNull();
+		// The draft is a card too: chip in the topic colours, the same 48px
+		// circle (draft icon), the same height as its neighbours.
+		const draft = canvasElement.querySelector(
+			'[data-cy="sessions-list-draft-item"]'
+		) as HTMLElement;
+		await expect(draft.querySelector('.sessionCard')).not.toBeNull();
+		await expect(draft.querySelector('.topicTag')).toHaveTextContent(
+			/Entwurf|Draft|sessionList\.draft\.tag/
+		);
+		const draftCircle = draft.querySelector(
+			'[data-testid="draft-avatar"]'
+		) as HTMLElement;
+		await expect(draftCircle.querySelector('svg')).not.toBeNull();
+		await expect(getComputedStyle(draftCircle).borderRadius).toBe('50%');
+		await expect(draftCircle.getBoundingClientRect().width).toBe(48);
+		const contentOf = (node: HTMLElement) =>
+			(node.closest('.sessionsListItem') as HTMLElement).querySelector(
+				'.sessionsListItem__content'
+			) as HTMLElement;
+		await expect(draft.getBoundingClientRect().height).toBe(
+			contentOf(fallback).getBoundingClientRect().height
+		);
 		await expect(
 			canvasElement.querySelectorAll('.sessionsListItem')
 		).toHaveLength(5);

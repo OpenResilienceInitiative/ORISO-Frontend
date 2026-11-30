@@ -3254,6 +3254,7 @@ export const SessionsList = ({
 									draft={row.draft}
 									onOpen={handleOpenDraft}
 									translate={translateKey}
+									locale={defaultLanguage}
 									grouped={!isRail}
 									edges={row.edges}
 								/>

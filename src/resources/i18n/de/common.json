@@ -4996,6 +4996,9 @@
 				"menu": "Terminmenü"
 			}
 		},
+		"draft": {
+			"tag": "Entwurf"
+		},
 		"fallback": {
 			"topic": "Anfrage",
 			"preview": "Wartet auf eine Beratung"

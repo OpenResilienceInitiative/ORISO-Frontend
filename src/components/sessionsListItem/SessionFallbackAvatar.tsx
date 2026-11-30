@@ -3,17 +3,24 @@ import { ReactComponent as BellIcon } from '../../resources/img/icons/notificati
 import './sessionFallbackAvatar.styles.scss';
 
 /**
- * The avatar of a chat whose consulting type the list does not know: the
- * standard circle with a bell from the icon set, so the card keeps the shape
- * of every other card (Frank, 2026-11-30: "ein Fallback, der immer einen
- * Kreis einfordert").
+ * The avatar of a list row that has no person to show — a chat whose
+ * consulting type the list does not know (bell), a saved draft (draft icon):
+ * the standard circle with an icon from the icon set, so the row keeps the
+ * shape of every other card (Frank, 2026-11-30: "ein Fallback, der immer
+ * einen Kreis einfordert").
  */
-export const SessionFallbackAvatar = () => (
+export const SessionFallbackAvatar = ({
+	icon: Icon = BellIcon,
+	testId = 'session-fallback-avatar'
+}: {
+	icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+	testId?: string;
+}) => (
 	<div
 		className="sessionFallbackAvatar"
 		aria-hidden="true"
-		data-testid="session-fallback-avatar"
+		data-testid={testId}
 	>
-		<BellIcon focusable="false" />
+		<Icon focusable="false" />
 	</div>
 );

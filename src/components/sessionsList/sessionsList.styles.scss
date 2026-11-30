@@ -826,75 +826,24 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 }
 
 .sessionsListItem--draft .sessionsListItem__content.sessionsListDraftItem {
-	// In the list's frame (ListCard): the frame owns gap and outline (FE#2598).
+	// A saved draft is a card like every row (FE#2598, Frank 2026-11-30):
+	// the card styles come from `sessionsListItem__content--flow`; only the
+	// native button chrome is reset here.
 	width: 100%;
-	min-height: 76px;
 	margin: 0;
-	padding: 12px 16px;
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 4px 12px;
-	justify-content: stretch;
-}
-
-.sessionsListDraftItem {
-	width: calc(100% - 24px);
-	min-height: 76px;
-	margin: 0 12px 8px;
-	padding: 12px 14px;
-	box-sizing: border-box;
-	border: 1px solid var(--m3-outline-variant, #e1e6ee);
-	border-radius: 16px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface-variant, #4c555f);
-	font-family: $font-family-sans-serif;
+	font: inherit;
+	color: inherit;
 	text-align: left;
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 4px 12px;
+	appearance: none;
 	cursor: pointer;
 
 	&:disabled {
 		cursor: default;
-		opacity: 0.72;
 	}
 
 	&:focus-visible {
 		outline: 2px solid var(--m3-outline, #57606a);
-		outline-offset: 2px;
-	}
-
-	&__tag {
-		grid-column: 1 / -1;
-		font-size: 12px;
-		line-height: 16px;
-		font-weight: $font-weight-medium;
-		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
-	}
-
-	&__title {
-		min-width: 0;
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: $font-weight-medium;
-		color: var(--m3-on-surface, #1b1b1c);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	&__meta {
-		font-size: 12px;
-		line-height: 24px;
-		color: var(--m3-on-surface-variant, #4c555f);
-		white-space: nowrap;
-	}
-
-	&__hint {
-		grid-column: 1 / -1;
-		font-size: 12px;
-		line-height: 16px;
-		color: var(--m3-on-surface-variant, #4c555f);
+		outline-offset: -2px;
 	}
 }
 
