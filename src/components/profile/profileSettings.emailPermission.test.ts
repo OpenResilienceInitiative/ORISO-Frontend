@@ -28,6 +28,9 @@ vi.mock('./BrowserNotifications', () => ({
 	BrowserNotification: () => null
 }));
 vi.mock('./Locale', () => ({ Locale: () => null }));
+vi.mock('../../features/personal-display/DisplayViaSidebarSetting', () => ({
+	DisplayViaSidebarSetting: () => null
+}));
 vi.mock('../timelineSettings/TimelineSettings', () => ({
 	TimelineSettings: () => null
 }));

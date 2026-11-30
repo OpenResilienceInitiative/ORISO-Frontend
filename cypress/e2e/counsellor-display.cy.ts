@@ -65,7 +65,7 @@ describe('Personal display in the counsellor profile', () => {
 			cy.fastLogin({ userId: USER_CONSULTANT });
 			cy.get('.navigation__mobileBar').should('be.visible');
 			cy.get('.navigation__wrapper .personalDisplayEntry').should(
-				'not.exist'
+				'be.visible'
 			);
 
 			cy.contains('.navigation__mobileBar button', /^Mehr$/).click();

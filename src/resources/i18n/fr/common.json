@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Affichage",
+		"viaSidebar": {
+			"title": "Barre de menu",
+			"label": "Affichage dans la barre de menu",
+			"description": "Affiche « Affichage » (taille du texte, jeu de couleurs, contraste) comme élément propre dans la barre de menu. Désactivé, vous retrouvez ces réglages ici, dans votre profil."
+		},
 		"accessibility": "Accessibilité",
 		"textSize": "Taille du texte",
 		"currentSize": "Taille du texte sélectionnée",

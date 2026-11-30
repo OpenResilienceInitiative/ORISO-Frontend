@@ -10,6 +10,9 @@ import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
 vi.mock('./SecurityPrivacySettings', () => ({
 	SecurityPrivacySettings: () => null
 }));
+vi.mock('../../features/personal-display/DisplayViaSidebarSetting', () => ({
+	DisplayViaSidebarSetting: () => null
+}));
 vi.mock('../timelineSettings/TimelineSettings', () => ({
 	TimelineSettings: () => null
 }));
@@ -173,4 +176,38 @@ describe('Settings for a temporary account (UserService#1662)', () => {
 			);
 		}
 	);
+});
+
+describe('Settings → Anzeige (FE#1134)', () => {
+	const shown = async (personalDisplayAvailable: boolean) => {
+		const group = profileRoutesSettings(
+			[],
+			{} as AppConfigInterface,
+			true,
+			null,
+			personalDisplayAvailable
+		).find((entry) => isTabGroup(entry) && entry.url === '/anzeige');
+		if (!group || !isTabGroup(group)) throw new Error('missing tab');
+		return group.elements
+			.filter((entry) => solveCondition(entry.condition, {} as never, []))
+			.map((entry) => entry.component);
+	};
+
+	it('offers the display fields and "Anzeige in der Menüleiste" whenever display settings are available (both roles)', async () => {
+		const { DisplayViaSidebarSetting } = await import(
+			'../../features/personal-display/DisplayViaSidebarSetting'
+		);
+		const { PersonalDisplayProfile } = await import(
+			'../../features/personal-display/PersonalDisplayEntry'
+		);
+		expect(await shown(true)).toEqual(
+			expect.arrayContaining([
+				PersonalDisplayProfile,
+				DisplayViaSidebarSetting
+			])
+		);
+		const hidden = await shown(false);
+		expect(hidden).not.toContain(PersonalDisplayProfile);
+		expect(hidden).not.toContain(DisplayViaSidebarSetting);
+	});
 });

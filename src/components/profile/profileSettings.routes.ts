@@ -1,5 +1,6 @@
 import { SecurityPrivacySettings } from './SecurityPrivacySettings';
 import { PersonalDisplayProfile } from '../../features/personal-display/PersonalDisplayEntry';
+import { DisplayViaSidebarSetting } from '../../features/personal-display/DisplayViaSidebarSetting';
 import { MenuEffectsSettings } from '../../features/menu-effects/MenuEffectsSettings';
 import { TimelineSettings } from '../timelineSettings/TimelineSettings';
 import { hasUserAuthority, AUTHORITIES } from '../../globalState';
@@ -23,6 +24,7 @@ import KeyboardOutlinedIcon from '@mui/icons-material/KeyboardOutlined';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import AnimationOutlinedIcon from '@mui/icons-material/AnimationOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
 import { BrowserNotification } from './BrowserNotifications';
 import { isSupported as isBrowserNotificationSupported } from '../../utils/notificationHelpers';
@@ -124,12 +126,20 @@ export const profileRoutesSettings = (
 		url: '/anzeige',
 		elements: [
 			{
-				condition: (userData) =>
-					personalDisplayAvailable &&
-					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				// FE#1134: askers too, so unpinning the rail item never
+				// leaves them without the display settings.
+				condition: () => personalDisplayAvailable,
 				component: PersonalDisplayProfile,
 				column: COLUMN_LEFT,
 				order: 1
+			},
+			{
+				// "Anzeige in der Menüleiste" (FE#1134), both roles.
+				condition: () => personalDisplayAvailable,
+				component: DisplayViaSidebarSetting,
+				icon: PushPinOutlinedIcon,
+				column: COLUMN_LEFT,
+				order: 2
 			},
 			{
 				component: MenuEffectsSettings,
