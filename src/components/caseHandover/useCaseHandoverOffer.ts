@@ -77,6 +77,9 @@ export const useCaseHandoverOffer = () => {
 	const [reasonCode, setReasonCode] = useState('');
 	const generationRef = useRef(0);
 	const sequenceRef = useRef(0);
+	// Form loads count on their own: a status refresh or a submit must not
+	// orphan a load in flight and leave the dialog saying it is loading.
+	const loadSequenceRef = useRef(0);
 	const submittingRef = useRef(false);
 	const withdrawSequenceRef = useRef(0);
 	const sessionId = activeSession?.item.id;
@@ -115,7 +118,7 @@ export const useCaseHandoverOffer = () => {
 	const loadForm = useCallback(async () => {
 		if (!sessionId || !actorId) return;
 		const generation = generationRef.current;
-		const sequence = ++sequenceRef.current;
+		const sequence = ++loadSequenceRef.current;
 		setLoading(true);
 		setError('');
 		try {
@@ -126,7 +129,7 @@ export const useCaseHandoverOffer = () => {
 			]);
 			if (
 				generation !== generationRef.current ||
-				sequence !== sequenceRef.current
+				sequence !== loadSequenceRef.current
 			)
 				return;
 			if (
@@ -164,7 +167,7 @@ export const useCaseHandoverOffer = () => {
 		} catch (loadError) {
 			if (
 				generation === generationRef.current &&
-				sequence === sequenceRef.current
+				sequence === loadSequenceRef.current
 			) {
 				setError(
 					loadError instanceof Error &&
@@ -176,7 +179,7 @@ export const useCaseHandoverOffer = () => {
 		} finally {
 			if (
 				generation === generationRef.current &&
-				sequence === sequenceRef.current
+				sequence === loadSequenceRef.current
 			)
 				setLoading(false);
 		}
@@ -187,6 +190,8 @@ export const useCaseHandoverOffer = () => {
 		sequenceRef.current = 0;
 		submittingRef.current = false;
 		setBusy(false);
+		// A load cut off by an earlier close never clears this itself.
+		setLoading(false);
 		setOpen(true);
 		setError('');
 		setStatus(undefined);
@@ -226,6 +231,7 @@ export const useCaseHandoverOffer = () => {
 		sequenceRef.current = 0;
 		submittingRef.current = false;
 		setBusy(false);
+		setLoading(false);
 		setError('');
 		setOpen(false);
 	};
