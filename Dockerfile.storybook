@@ -14,7 +14,12 @@
 FROM nginx:1.31.8-alpine@sha256:fed7e14be83cbd2661a75cdc5b872d936cf155d46c327084d30b8df19ae88d72 AS alpine-packages
 
 # Patch fixable Alpine packages flagged by the release vulnerability gate.
-RUN apk upgrade --no-cache
+# The explicit floors also miss a cached upgrade layer that still holds the
+# base image's libxml2 2.13.9-r2 and libxslt 1.1.43-r3: libxml2 r5 fixes
+# CVE-2026-11979, -86138, -86139, -86140, -86142, -86143, -86144, and
+# libxslt r4 fixes CVE-2026-125350, -87636, -9947 (all HIGH).
+RUN apk upgrade --no-cache \
+    && apk add --no-cache 'libxml2>=2.13.9-r5' 'libxslt>=1.1.43-r4'
 
 FROM alpine-packages
 
