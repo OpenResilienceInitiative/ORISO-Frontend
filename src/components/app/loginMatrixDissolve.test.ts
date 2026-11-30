@@ -176,16 +176,31 @@ it('turns signs calmly: no sign changes faster than the rattle step', () => {
 it('fades out before it restores, and a new attempt finishes a fading scene at once', () => {
 	render();
 	vi.useFakeTimers({ toFake: ['setTimeout'] });
-	vi.stubGlobal('requestAnimationFrame', () => 1);
-	vi.stubGlobal('cancelAnimationFrame', () => undefined);
+	let nextFrame: FrameRequestCallback | undefined;
+	vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+		nextFrame = callback;
+		return 1;
+	});
+	vi.stubGlobal('cancelAnimationFrame', () => {
+		nextFrame = undefined;
+	});
 	const form = document.createElement('form');
 	form.innerHTML = '<p>Passwort vergessen?</p>';
 	document.body.append(form);
 	const before = form.innerHTML;
 	const glyphs = () => form.querySelectorAll('.loginMatrixGlyph').length;
+	const rain = () => form.querySelectorAll('.loginMatrixRain').length;
+	// Four frames build the whole scene: signs, values, outlines, rain.
+	const build = () => {
+		const t0 = performance.now();
+		for (const ms of [16, 32, 48, 64]) nextFrame?.(t0 + ms);
+		expect(glyphs()).toBeGreaterThan(0);
+		expect(rain()).toBeGreaterThan(0);
+	};
 	try {
 		// First, the calm way out: marked, then restored after the fade.
 		let scene = startLoginMatrix(form);
+		build();
 		scene.leave();
 		expect(form.dataset.matrixLeaving).toBe('');
 		vi.advanceTimersByTime(LOGIN_MATRIX_TIMING.out + 50);
@@ -195,10 +210,13 @@ it('fades out before it restores, and a new attempt finishes a fading scene at o
 		// A new press during the fade: the old scene is gone before the new
 		// one reads the text, so no sign is encoded twice.
 		scene = startLoginMatrix(form);
+		build();
 		scene.leave();
+		expect(glyphs()).toBeGreaterThan(0);
 		const next = startLoginMatrix(form);
 		expect(form.dataset.matrixLeaving).toBeUndefined();
 		expect(glyphs()).toBe(0);
+		expect(rain()).toBe(0);
 		next.dispose();
 		vi.advanceTimersByTime(LOGIN_MATRIX_TIMING.out + 50);
 		expect(form.innerHTML).toBe(before);

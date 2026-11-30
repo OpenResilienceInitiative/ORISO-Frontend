@@ -309,7 +309,15 @@
 
 	// The first word waits until the button has answered the press.
 	:is(h1, h2):has(> .loginStepWord--lead) > span:not(.loginStepWord) {
-		transition-delay: var(--login-step-lead, 280ms);
+		transition-delay: var(--login-step-lead, 200ms);
+	}
+
+	// Reduced motion: the words change, nothing fades or waits.
+	@media (prefers-reduced-motion: reduce) {
+		:is(h1, h2, button) > span:not(.loginStepWord),
+		:is(h1, h2):has(> .loginStepWord--lead) > span:not(.loginStepWord) {
+			transition: none;
+		}
 	}
 }
 
@@ -367,12 +375,14 @@
 	}
 
 	// Each letter shows one cipher sign for a moment, then settles: one soft
-	// pass from left to right, no rattling.
+	// pass from left to right, no rattling. Lead + stagger + hidden phase stay
+	// under the 650 ms a word is held, so even the 23rd letter (the longest
+	// word, tr) shows before the next word: 200 + 22 × 15 + 93 = 623 ms.
 	> span {
 		position: relative;
 		display: inline-block;
 		animation: login-step-letter 620ms cubic-bezier(0.22, 1, 0.36, 1)
-			calc(var(--i, 0) * 34ms) both;
+			calc(var(--i, 0) * 15ms) both;
 
 		&::before {
 			// Browsers without alternative text for `content` still draw the sign.
@@ -385,7 +395,7 @@
 			font-weight: 400;
 			color: var(--m3-primary, #a5000a);
 			opacity: 0;
-			animation: login-step-sign 620ms ease-out calc(var(--i, 0) * 34ms)
+			animation: login-step-sign 620ms ease-out calc(var(--i, 0) * 15ms)
 				both;
 		}
 	}
@@ -397,7 +407,7 @@
 	&--lead > span,
 	&--lead > span::before {
 		animation-delay: calc(
-			var(--login-step-lead, 280ms) + var(--i, 0) * 34ms
+			var(--login-step-lead, 200ms) + var(--i, 0) * 15ms
 		);
 	}
 
@@ -421,7 +431,7 @@
 
 @keyframes login-step-letter {
 	0%,
-	30% {
+	15% {
 		opacity: 0;
 		transform: translateY(0.12em);
 	}
