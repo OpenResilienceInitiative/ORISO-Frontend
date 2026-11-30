@@ -2199,6 +2199,55 @@ export const LiveChat: Story = {
 	}
 };
 
+/**
+ * FE#1134: in dark the selected card is the deep brand fill; the Live Chat
+ * label and mark take the card's own ink instead of the light-mode red.
+ */
+export const LiveChatSelectedDark: Story = {
+	name: 'Live-Chat — selected, dark: label takes the card ink (FE#1134)',
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<RuntimeSessionListItem
+				lastMessage="Das soll aber einzigartig"
+				sessionOverrides={{ registrationType: 'ANONYMOUS' as any }}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const root = document.documentElement;
+		const ink = 'rgb(229, 226, 225)';
+		root.dataset.orisoPersonalScheme = 'dark';
+		root.style.setProperty('--oriso-on-selected-surface', '#e5e2e1');
+		try {
+			const [row] = await settledRows(canvasElement);
+			await expect(
+				row.classList.contains('sessionsListItem--active')
+			).toBe(true);
+			const mark = part(
+				row,
+				'.sessionsListItem__consultingTypeIcon--liveChat'
+			);
+			await waitFor(() =>
+				expect(
+					getComputedStyle(
+						part(
+							mark,
+							'.sessionsListItem__consultingTypeIcon--liveChatLabel'
+						)
+					).color
+				).toBe(ink)
+			);
+			await expect(
+				getComputedStyle(mark.querySelector('svg')!).filter
+			).toBe('brightness(0) invert(1)');
+		} finally {
+			delete root.dataset.orisoPersonalScheme;
+			root.style.removeProperty('--oriso-on-selected-surface');
+		}
+	}
+};
+
 /** FE#2182/#2183: a live-chat guest who has written nothing yet, waiting 12 minutes. */
 const waitingLiveChatGuest = (): RuntimeSessionOptions => ({
 	lastMessage: '',

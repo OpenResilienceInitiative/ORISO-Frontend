@@ -155,6 +155,19 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			color: #da5248 !important;
 		}
 
+		// FE#1134: in dark the selected card is the deep brand fill, where the
+		// red label and icon fall to ~2.8:1; they take the card's own ink.
+		html[data-oriso-personal-scheme='dark'] & {
+			.sessionsListItem__consultingTypeIcon--liveChatLabel {
+				color: var(--oriso-on-selected-surface, #e5e2e1) !important;
+			}
+
+			.sessionsListItem__consultingTypeIcon--liveChat svg,
+			.sessionsListItem__consultingTypeIcon--liveChat img {
+				filter: brightness(0) invert(1);
+			}
+		}
+
 		// Mail, Kreis and Interna stay grey on the open card (Figma 316-16775).
 		.sessionsListItem__consultingTypeIcon--nearbyLabel {
 			color: var(--m3-secondary, #4c555f) !important;
