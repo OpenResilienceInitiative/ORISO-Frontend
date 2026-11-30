@@ -52,15 +52,42 @@ const stripTokens = (value: string) => {
 };
 const LITERAL = /#[0-9a-f]{3,8}\b|rgba?\(|\bwhite\b|\bblack\b/i;
 
-const selectorChain = (rule: Rule): string => {
+/** Every ancestor rule's selector, across at-rules such as `@media`. */
+export const selectorChain = (rule: Rule): string => {
 	const parts: string[] = [];
 	let node: Rule['parent'] | Rule | undefined = rule;
-	while (node && node.type === 'rule') {
-		parts.unshift((node as Rule).selector.replace(/\s+/g, ' '));
-		node = node.parent;
+	while (node) {
+		if (node.type === 'rule') {
+			parts.unshift((node as Rule).selector.replace(/\s+/g, ' '));
+		}
+		node = node.parent as Rule['parent'];
 	}
 	return parts.join(' » ');
 };
+
+/** Top-level comma split: `0 1px rgba(0,0,0,.2), inset …` → two layers. */
+export const shadowLayers = (value: string): string[] => {
+	const layers: string[] = [];
+	let depth = 0;
+	let current = '';
+	for (const char of value) {
+		if (char === '(') depth += 1;
+		if (char === ')') depth -= 1;
+		if (char === ',' && depth === 0) {
+			layers.push(current.trim());
+			current = '';
+		} else current += char;
+	}
+	if (current.trim()) layers.push(current.trim());
+	return layers;
+};
+
+/** The literal-colour check, elevation layers of a box-shadow exempt. */
+export const ringValueHasLiteral = (prop: string, value: string): boolean =>
+	(prop === 'box-shadow'
+		? shadowLayers(value).filter((layer) => !ELEVATION.test(layer))
+		: [value]
+	).some((part) => LITERAL.test(stripTokens(part)));
 
 const findings = () => {
 	const literal: string[] = [];
@@ -74,11 +101,7 @@ const findings = () => {
 				if (
 					node.type === 'decl' &&
 					RING_PROP.test(node.prop) &&
-					!(
-						node.prop === 'box-shadow' &&
-						ELEVATION.test(node.value.trim())
-					) &&
-					LITERAL.test(stripTokens(node.value))
+					ringValueHasLiteral(node.prop, node.value)
 				) {
 					literal.push(`${path} | ${chain} | ${node.prop}`);
 				}
@@ -127,7 +150,6 @@ const BASELINE = {
 		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected | border-color',
 		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected:hover | border-color',
 		'src/components/sessionHeader/sessionHeader.styles.scss | .chatroomMainInteractionIcon » &__add--interactive, &__add--pending » &:focus-visible » .chatroomMainInteractionIcon__addContent | box-shadow',
-		'src/components/sessionsList/sessionsList.styles.scss | &--active:hover | border-color',
 		'src/components/sessionsList/sessionsList.styles.scss | .sessionsListToolbar » &__chip » &:focus-visible | outline',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &--active » .sessionsListItem__content | box-shadow',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &--caseHandoverLocked:not(.sessionsListItem--active) .sessionsListItem__content | border-color',
@@ -189,6 +211,50 @@ describe('outline and selection contract', () => {
 		expect(
 			BASELINE.ringless.filter((entry) => !ringless.includes(entry)),
 			'fixed: remove these from BASELINE.ringless'
+		).toEqual([]);
+	});
+});
+
+describe('contract guard edge cases (review 4738397449, 4738397457)', () => {
+	const literalIn = (scss: string) => {
+		const hits: string[] = [];
+		parse(scss).walkRules((rule) => {
+			if (!STATE.test(selectorChain(rule))) return;
+			for (const node of rule.nodes) {
+				if (
+					node.type === 'decl' &&
+					RING_PROP.test(node.prop) &&
+					ringValueHasLiteral(node.prop, node.value)
+				)
+					hits.push(node.prop);
+			}
+		});
+		return hits;
+	};
+
+	it('keeps the state selector across @media', () => {
+		expect(
+			literalIn(
+				'.tile--selected { @media (width >= 900px) { & .icon { border: 1px solid #f00; } } }'
+			)
+		).toEqual(['border']);
+		expect(
+			literalIn(
+				'.tile--selected { @media (width >= 900px) { & .icon { border: 1px solid var(--m3-primary); } } }'
+			)
+		).toEqual([]);
+	});
+
+	it('exempts elevation layers only, not a literal ring beside them', () => {
+		expect(
+			literalIn(
+				'.tile--selected { box-shadow: 0 2px 8px #000, inset 0 0 0 2px #f00; }'
+			)
+		).toEqual(['box-shadow']);
+		expect(
+			literalIn(
+				'.tile--selected { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 0 0 2px var(--m3-primary); }'
+			)
 		).toEqual([]);
 	});
 });

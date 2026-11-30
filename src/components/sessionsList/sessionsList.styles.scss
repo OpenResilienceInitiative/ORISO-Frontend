@@ -1262,7 +1262,9 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		@media (hover: hover) {
 			&--active:hover {
 				background-color: #5f1313;
-				border-color: #5f1313;
+
+				// Transparent shows the fill beneath: same look, no second literal.
+				border-color: transparent;
 				color: $toolbar-chip-selected-fg;
 
 				&::before {

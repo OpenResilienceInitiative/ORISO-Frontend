@@ -395,7 +395,13 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 					.navigation__icon-slot--row
 					.navigation__icon__filled {
 					display: block;
-					color: var(--m3-primary-outline, #930008);
+
+					// FE#1134: the ink checked against the active fixed fill
+					// (dark: the darkened brand fill), as the rail uses.
+					color: var(
+						--oriso-on-primary-fixed-variant,
+						var(--m3-primary-outline, #930008)
+					);
 					fill: currentColor;
 				}
 

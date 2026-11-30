@@ -602,7 +602,16 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		&__wrapper-send-message--selected.textarea__wrapper-send-message--flush,
+		// The selected flush field draws its 2 px border at every width
+		// (fractional widths between the breakpoints included).
+		&__wrapper-send-message--selected.textarea__wrapper-send-message--flush {
+			--composer-field-line: 2px;
+
+			@media screen and (width >= 900px) {
+				--composer-field-corner: 4px;
+			}
+		}
+
 		&__wrapper-send-message--resizing.textarea__wrapper-send-message--flush {
 			@media screen and (width >= 900px) {
 				--composer-field-line: 2px;
