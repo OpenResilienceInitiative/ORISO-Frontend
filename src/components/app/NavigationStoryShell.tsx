@@ -14,6 +14,7 @@ import './authenticatedApp.styles.scss';
 export function NavigationStoryShell({
 	role,
 	liveChatViaSidebar = true,
+	displayViaSidebar,
 	tenantSettings,
 	appointmentFeatureEnabled,
 	languageOptions,
@@ -25,6 +26,8 @@ export function NavigationStoryShell({
 }: Omit<React.HTMLAttributes<HTMLDivElement>, 'role'> & {
 	role: 'consultant' | 'asker';
 	liveChatViaSidebar?: boolean;
+	/** "Anzeige in der Menüleiste"; left out = field absent = pinned. */
+	displayViaSidebar?: boolean | null;
 	/** Träger settings for the story tenant. */
 	tenantSettings?: Record<string, unknown>;
 	/** Shows the "Meine Termine" rail entry. */
@@ -44,6 +47,7 @@ export function NavigationStoryShell({
 		<NavigationStoryProviders
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
+			displayViaSidebar={displayViaSidebar}
 			tenantSettings={tenantSettings}
 			appointmentFeatureEnabled={appointmentFeatureEnabled}
 			languageOptions={languageOptions}
