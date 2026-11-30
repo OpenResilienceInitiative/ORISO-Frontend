@@ -953,21 +953,22 @@ export const PanelGripRingsThePanel: Story = {
 		await expect(document.activeElement).toBe(panelGrip);
 		await expectResizeRing(panel, { hostBorder: false });
 		const ring = getComputedStyle(panel, '::after');
-		// 1 px inside the panel, so the card's clipped corner cannot shave
-		// it; its right corners follow the card's inner curve.
+		// Flush against the card's line: a gap would read as a double line
+		// (Frank 2026-11-30). Its right corners follow the card's inner curve,
+		// so the card's clip leaves the full 2 px.
 		await expect([ring.top, ring.right, ring.bottom]).toEqual([
-			'1px',
-			'1px',
-			'1px'
+			'0px',
+			'0px',
+			'0px'
 		]);
 		const cardRadius = Number.parseFloat(
 			getComputedStyle(card).borderTopRightRadius
 		);
 		await expect(Number.parseFloat(ring.borderTopRightRadius)).toBe(
-			cardRadius - 2
+			cardRadius - 1
 		);
 		await expect(Number.parseFloat(ring.borderBottomRightRadius)).toBe(
-			cardRadius - 2
+			cardRadius - 1
 		);
 		// Above the panel's docked composer.
 		const composerZ = Number(
