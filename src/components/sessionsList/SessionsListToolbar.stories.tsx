@@ -902,7 +902,6 @@ export const FilterRowScrollsThreeWays: Story = {
 		await waitFor(() =>
 			expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
 		);
-		scroller.style.scrollBehavior = 'auto';
 
 		// Close under the search field: at most half of the old 20 px.
 		const field = canvasElement

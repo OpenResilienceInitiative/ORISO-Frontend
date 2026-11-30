@@ -493,7 +493,12 @@ export const HoverScrollArrows = ({
 			) {
 				return;
 			}
-			track.scrollLeft += event.deltaX;
+			// Instant, like the native trackpad scroll: the row's smooth
+			// scrolling would restart on every wheel event and barely move.
+			track.scrollTo({
+				left: track.scrollLeft + event.deltaX,
+				behavior: 'instant'
+			});
 		},
 		[targetRef]
 	);
