@@ -136,7 +136,12 @@ export const NotificationSettingsPanel = () => {
 			{!temporary && (
 				<>
 					{permission === 'denied' ? (
-						<NotificationDenied />
+						<NotificationDenied
+							onRecheck={() =>
+								isSupported() &&
+								setPermission(Notification.permission)
+							}
+						/>
 					) : (
 						<Switch
 							titleKey="profile.notificationSettings.browser.title"
