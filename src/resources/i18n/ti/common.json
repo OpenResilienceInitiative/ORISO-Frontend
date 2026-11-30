@@ -1828,6 +1828,14 @@
 		"zu": "isiZulu ዝብል ቃል ንረክብ"
 	},
 	"login": {
+		"progress": {
+			"secure": "ርክብ ምውሓስ",
+			"verify": "ፍቓድ ምርግጋጽ",
+			"keys": "መፍትሕታት ምድላው",
+			"decrypt": "ምፍታሕ ምስጢር",
+			"session": "ክፍለ-ግዜ ምኽፋት",
+			"counter": "ስጉምቲ {{current}} ካብ {{total}}"
+		},
 		"button": {
 			"label": "ምዝገባ"
 		},

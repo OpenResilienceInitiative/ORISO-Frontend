@@ -18,7 +18,7 @@ const render = () =>
 const at = (glyph: Element) =>
 	Number((glyph as HTMLElement).style.getPropertyValue('--at'));
 
-it('re-encodes the real text and the typed values in place, keeps going in long waits, and restores everything exactly', () => {
+it('re-encodes the real text and the typed values in place, leaves heading and button to the step words, keeps going in long waits, and restores everything exactly', () => {
 	render();
 	let nextFrame: FrameRequestCallback | undefined;
 	vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -57,14 +57,8 @@ it('re-encodes the real text and the typed values in place, keeps going in long 
 	for (let attempt = 0; attempt < 2; attempt++) {
 		t0 = performance.now();
 		const scene = startLoginMatrix(form);
-		// The submit frame turns only the button, at random places within it.
-		expect(button.querySelectorAll('.loginMatrixGlyph')).toHaveLength(8);
-		expect(form.querySelectorAll('.loginMatrixGlyph')).toHaveLength(8);
-		const turns = [...button.querySelectorAll('.loginMatrixGlyph')].map(at);
-		expect(Math.min(...turns)).toBeGreaterThanOrEqual(-50);
-		expect(Math.max(...turns)).toBeLessThanOrEqual(
-			LOGIN_MATRIX_TIMING.button
-		);
+		// The submit frame stays short: nothing is built on it.
+		expect(form.innerHTML).toBe(before);
 
 		// Frame 1: what is being sent turns first, one sign per character.
 		frame(16);
@@ -73,19 +67,19 @@ it('re-encodes the real text and the typed values in place, keeps going in long 
 		expect(row.children).toHaveLength('secret-name'.length);
 		expect(form.innerHTML).not.toContain('secret');
 
-		// Frame 2: every readable line follows; the heading first.
+		// Frame 2: every readable line follows, at random places; the
+		// heading and the button show the step words instead.
 		frame(32);
-		const lines = ['h2', 'label', 'p'].map((selector) =>
+		expect(form.querySelector('h2 .loginMatrixGlyph')).toBeNull();
+		expect(button.querySelector('.loginMatrixGlyph')).toBeNull();
+		const lines = ['label', 'p'].map((selector) =>
 			Math.min(
 				...[
 					...form.querySelectorAll(`${selector} .loginMatrixGlyph`)
 				].map(at)
 			)
 		);
-		expect(lines[0]).toBeGreaterThanOrEqual(
-			LOGIN_MATRIX_TIMING.heading - 50
-		);
-		expect(Math.min(lines[1], lines[2])).toBeGreaterThanOrEqual(
+		expect(Math.min(...lines)).toBeGreaterThanOrEqual(
 			LOGIN_MATRIX_TIMING.lead - 50
 		);
 
@@ -146,5 +140,87 @@ it('re-encodes the real text and the typed values in place, keeps going in long 
 		scene.dispose();
 		expect(form.innerHTML).toBe(before);
 		expect(heading.firstChild).toBe(headingText);
+	}
+});
+
+it('turns signs calmly: no sign changes faster than the rattle step', () => {
+	render();
+	let nextFrame: FrameRequestCallback | undefined;
+	vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+		nextFrame = callback;
+		return 1;
+	});
+	vi.stubGlobal('cancelAnimationFrame', () => {
+		nextFrame = undefined;
+	});
+	const form = document.createElement('form');
+	form.innerHTML = '<label>Benutzername oder E-Mail</label>';
+	document.body.append(form);
+	const t0 = performance.now();
+	const scene = startLoginMatrix(form);
+	for (const ms of [16, 32, 48, 64]) nextFrame?.(t0 + ms);
+	const signs = [...form.querySelectorAll<HTMLElement>('[data-digit]')];
+	const read = () => signs.map(({ dataset }) => dataset.digit).join('');
+	const start = LOGIN_MATRIX_TIMING.lead + LOGIN_MATRIX_TIMING.scatter;
+	nextFrame?.(t0 + start);
+	const settled = read();
+	// Frames in between the rattle step change nothing.
+	for (let ms = 16; ms < LOGIN_MATRIX_TIMING.rattle; ms += 16) {
+		nextFrame?.(t0 + start + ms);
+		expect(read()).toBe(settled);
+	}
+	expect(LOGIN_MATRIX_TIMING.rattle).toBeGreaterThanOrEqual(120);
+	scene.dispose();
+});
+
+it('fades out before it restores, and a new attempt finishes a fading scene at once', () => {
+	render();
+	vi.useFakeTimers({ toFake: ['setTimeout'] });
+	let nextFrame: FrameRequestCallback | undefined;
+	vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+		nextFrame = callback;
+		return 1;
+	});
+	vi.stubGlobal('cancelAnimationFrame', () => {
+		nextFrame = undefined;
+	});
+	const form = document.createElement('form');
+	form.innerHTML = '<p>Passwort vergessen?</p>';
+	document.body.append(form);
+	const before = form.innerHTML;
+	const glyphs = () => form.querySelectorAll('.loginMatrixGlyph').length;
+	const rain = () => form.querySelectorAll('.loginMatrixRain').length;
+	// Four frames build the whole scene: signs, values, outlines, rain.
+	const build = () => {
+		const t0 = performance.now();
+		for (const ms of [16, 32, 48, 64]) nextFrame?.(t0 + ms);
+		expect(glyphs()).toBeGreaterThan(0);
+		expect(rain()).toBeGreaterThan(0);
+	};
+	try {
+		// First, the calm way out: marked, then restored after the fade.
+		let scene = startLoginMatrix(form);
+		build();
+		scene.leave();
+		expect(form.dataset.matrixLeaving).toBe('');
+		vi.advanceTimersByTime(LOGIN_MATRIX_TIMING.out + 50);
+		expect(form.dataset.matrixLeaving).toBeUndefined();
+		expect(form.innerHTML).toBe(before);
+
+		// A new press during the fade: the old scene is gone before the new
+		// one reads the text, so no sign is encoded twice.
+		scene = startLoginMatrix(form);
+		build();
+		scene.leave();
+		expect(glyphs()).toBeGreaterThan(0);
+		const next = startLoginMatrix(form);
+		expect(form.dataset.matrixLeaving).toBeUndefined();
+		expect(glyphs()).toBe(0);
+		expect(rain()).toBe(0);
+		next.dispose();
+		vi.advanceTimersByTime(LOGIN_MATRIX_TIMING.out + 50);
+		expect(form.innerHTML).toBe(before);
+	} finally {
+		vi.useRealTimers();
 	}
 });

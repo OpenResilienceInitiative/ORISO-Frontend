@@ -1854,6 +1854,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Bağlantı korunuyor",
+			"verify": "Erişim kontrol ediliyor",
+			"keys": "Anahtarlar hazırlanıyor",
+			"decrypt": "Şifre çözülüyor",
+			"session": "Oturum açılıyor",
+			"counter": "Adım {{current}} / {{total}}"
+		},
 		"button": {
 			"label": "Giriş yap"
 		},

@@ -1864,6 +1864,14 @@
 		}
 	},
 	"login": {
+		"progress": {
+			"secure": "Securing connection",
+			"verify": "Checking access",
+			"keys": "Preparing keys",
+			"decrypt": "Decrypting",
+			"session": "Opening session",
+			"counter": "Step {{current}} of {{total}}"
+		},
 		"button": {
 			"label": "Login"
 		},

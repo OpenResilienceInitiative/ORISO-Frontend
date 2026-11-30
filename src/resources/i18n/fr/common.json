@@ -1854,6 +1854,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Sécuriser la connexion",
+			"verify": "Vérifier l’accès",
+			"keys": "Préparer les clés",
+			"decrypt": "Déchiffrer",
+			"session": "Ouvrir la session",
+			"counter": "Étape {{current}} sur {{total}}"
+		},
 		"button": {
 			"label": "S'inscrire"
 		},
