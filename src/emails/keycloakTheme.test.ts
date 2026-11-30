@@ -31,16 +31,46 @@ const generated = () =>
  * environment's host (ORISO-Helm#366).
  */
 describe('generated Keycloak e-mail theme', () => {
-	it('draws the code mail accent in the Träger colour the mail sender provides, theme accent as fallback', () => {
-		const otp = generated().find(
-			({ name }) => name === path.join('html', 'otp-email.ftl')
+	const template = (file: string) =>
+		generated().find(({ name }) => name === file)?.content ?? '';
+
+	it('draws accent bar and button fill of every mail in the Träger colour Keycloak provides', () => {
+		const otp = template(path.join('html', 'otp-email.ftl'));
+		const reset = template(path.join('html', 'password-reset.ftl'));
+		const accent =
+			"${(orisoBrandColor)!((properties.orisoAccentColor)!'#000000')}";
+		const fill =
+			"${(orisoBrandColor)!((properties.orisoPrimaryColor)!'#000000')}";
+
+		expect(otp).toContain(`bgcolor="${accent}"`);
+		expect(reset).toContain(`bgcolor="${accent}"`);
+		expect(reset).toContain(`bgcolor="${fill}"`);
+		expect(reset).toContain(`background-color:${fill};`);
+		for (const mail of [otp, reset]) {
+			// No colour lookup may bypass the per-recipient brand colour.
+			expect(mail).not.toMatch(
+				/[^(]\(properties\.oriso(Primary|Accent)Color\)/
+			);
+		}
+	});
+
+	it('gives the button a label colour that follows the brand colour, white by default', () => {
+		const reset = template(path.join('html', 'password-reset.ftl'));
+
+		expect(reset).toContain(
+			"color:${(orisoBrandLabelColor)!'#ffffff'};text-decoration:none;"
 		);
-		expect(otp?.content).toContain(
-			"${(orisoBrandColor)!((properties.orisoAccentColor)!'#cc1e1c')}"
-		);
-		expect(otp?.content).not.toContain(
-			'bgcolor="${(properties.orisoAccentColor)!\'#cc1e1c\'}"'
-		);
+		expect(reset).not.toContain('color:#ffffff;text-decoration:none;');
+	});
+
+	it('falls back to neutral black, not a Träger red, when no colour is usable', () => {
+		const properties = template('theme.properties');
+
+		expect(properties).toContain('orisoPrimaryColor=#000000');
+		expect(properties).toContain('orisoAccentColor=#000000');
+		for (const { name, content } of generated()) {
+			expect(content, name).not.toMatch(/#a5000a|#cc1e1c/i);
+		}
 	});
 
 	it('points settings links at the active profile routes', () => {
