@@ -2946,7 +2946,10 @@
 				"button": {
 					"cancel": "Cancel",
 					"edit": "edit",
-					"save": "Save"
+					"save": "Save",
+					"change": "Change",
+					"set": "Set",
+					"changeField": "Change {{field}}"
 				}
 			},
 			"email": "E-mail address",
@@ -2982,7 +2985,8 @@
 					"empty": "No public link name is active yet. The UUID link is still used.",
 					"pending": "Waiting for admin approval: {{slug}}",
 					"rejected": "The last requested link name was rejected."
-				}
+				},
+				"emptyValue": "No custom name active yet"
 			},
 			"profileIcon": "Profile icon",
 			"register": {

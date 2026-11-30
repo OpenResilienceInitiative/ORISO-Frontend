@@ -12,10 +12,10 @@ import { apiGetAskerSessionList } from '../../api/apiGetAskerSessionList';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
 import { getModalityIfKnown } from '../session/getModality';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
-import { PenIcon } from '../../resources/img/icons';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
+import { ProfileValueRow } from './ProfileValueRow';
 
 interface ConversationName {
 	id: number;
@@ -118,27 +118,27 @@ export const AskerDisplayNameSettings = () => {
 					className="tertiary"
 				/>
 			</div>
-			<dl className="askerDisplayNameSettings__username">
-				<dt>{translate('profile.data.userName')}</dt>
-				<dd>{userData?.userName}</dd>
-			</dl>
+			{/* #2558 B3: rows with "Ändern" instead of pencil icons. */}
+			<ProfileValueRow
+				label={translate('profile.data.userName')}
+				value={userData?.userName}
+				testId="asker-username-row"
+			/>
 			<ul className="askerDisplayNameSettings__list">
 				{conversations.map((conversation) => {
 					const label =
 						conversation.label ||
 						translate('profile.askerDisplayName.conversation');
+					const rowLabel = conversation.agencyName
+						? `${label} · ${conversation.agencyName}`
+						: label;
 					return (
 						<li key={conversation.id}>
-							<span className="askerDisplayNameSettings__topic">
-								{label}
-								{conversation.agencyName && (
-									<span className="askerDisplayNameSettings__agency tertiary">
-										{conversation.agencyName}
-									</span>
-								)}
-							</span>
 							{editingId === conversation.id ? (
 								<span className="askerDisplayNameSettings__edit">
+									<span className="askerDisplayNameSettings__topic">
+										{rowLabel}
+									</span>
 									<input
 										type="text"
 										name="displayName"
@@ -185,34 +185,23 @@ export const AskerDisplayNameSettings = () => {
 									/>
 								</span>
 							) : (
-								<span className="askerDisplayNameSettings__name">
-									{conversation.displayName ? (
-										<strong>
-											{conversation.displayName}
-										</strong>
-									) : (
-										<span className="tertiary">
-											{translate(
-												'profile.askerDisplayName.usernameShown'
-											)}
-										</span>
+								<ProfileValueRow
+									label={label}
+									labelDetail={conversation.agencyName}
+									value={conversation.displayName}
+									emptyText={translate(
+										'profile.askerDisplayName.usernameShown'
 									)}
-									{conversation.editable && (
-										<button
-											type="button"
-											className="button-as-link tertiary"
-											onClick={() =>
-												startEdit(conversation)
-											}
-											aria-label={translate(
-												'profile.askerDisplayName.edit',
-												{ name: label }
-											)}
-										>
-											<PenIcon />
-										</button>
+									onEdit={
+										conversation.editable
+											? () => startEdit(conversation)
+											: undefined
+									}
+									actionAriaLabel={translate(
+										'profile.askerDisplayName.edit',
+										{ name: label }
 									)}
-								</span>
+								/>
 							)}
 						</li>
 					);

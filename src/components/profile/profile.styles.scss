@@ -57,6 +57,14 @@ $profile-footer-justify-content: center !default;
 			font-weight: $font-weight-medium;
 			width: 100%;
 		}
+
+		// #2558 B4: long sub-page titles ("Handbuch zur Beratungsplattform")
+		// wrap on a 390 px phone instead of running out of the header.
+		.profile__subpageTitle {
+			min-width: 0;
+			line-height: 1.3;
+			overflow-wrap: anywhere;
+		}
 	}
 
 	&__wrapper {
@@ -783,6 +791,13 @@ $profile-footer-justify-content: center !default;
 		box-sizing: border-box;
 	}
 
+	// #2558 B4: on a phone the 28 px inset cost a fifth of the width.
+	@media (width < 600px) {
+		.profile__card {
+			padding: 24px 16px 20px;
+		}
+	}
+
 	.profile__card--bare {
 		float: none;
 		width: auto;
@@ -879,8 +894,11 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	.button__item {
 		width: auto;
 		min-width: 0;
+		max-width: 100%;
+		height: auto;
+		min-height: 48px;
 		padding: 0 24px;
-		white-space: nowrap;
+		white-space: normal;
 	}
 }
 

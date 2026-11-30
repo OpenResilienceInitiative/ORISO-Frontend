@@ -113,19 +113,18 @@ export const ConsultantHealthy: Story = {
 		const twoFactorHeading = within(account).getByRole('heading', {
 			name: 'Zwei-Faktor-Authentifizierung'
 		});
+		// #2558 B3: "Ändern" sits in the factor row below the heading.
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: 'Bearbeiten'
+			name: /ändern$/
 		});
-		const headingText = document.createRange();
-		headingText.selectNodeContents(twoFactorHeading);
-		await expect(edit.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-			headingText.getBoundingClientRect().right
+		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			twoFactorHeading.getBoundingClientRect().bottom
 		);
 		const privacy = context.canvas.getByRole('region', {
 			name: 'Privatsphäre'
 		});
 		await userEvent.click(
-			within(privacy).getByRole('button', { name: 'Bearbeiten' })
+			within(privacy).getByRole('button', { name: 'Anzeigename ändern' })
 		);
 		await expect(within(privacy).getByRole('textbox')).toBeEnabled();
 		await userEvent.click(
@@ -193,12 +192,10 @@ export const English: Story = {
 			{ name: 'Two-factor authentication' }
 		);
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: 'edit'
+			name: /^Change /
 		});
-		const headingText = document.createRange();
-		headingText.selectNodeContents(heading);
-		await expect(edit.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-			headingText.getBoundingClientRect().right
+		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			heading.getBoundingClientRect().bottom
 		);
 		await expect(
 			context.canvas.findByText(

@@ -514,3 +514,81 @@ export const LegalFooterWithoutIdentity: Story = {
 		await expect(footer.children).toHaveLength(3);
 	}
 };
+
+/* ---- ORISO-Frontend#2558 B3/B4: "Ändern" rows instead of pencils ---- */
+
+const dark = { scheme: 'dark' };
+
+const noPencilButChangeRows = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await waitFor(() =>
+		expect(
+			canvas.getAllByRole('button', { name: /ändern$/ }).length
+		).toBeGreaterThan(0)
+	);
+	await expect(
+		canvas.queryByRole('button', { name: 'Bearbeiten' })
+	).toBeNull();
+};
+
+export const ConsultantGeneral390: Story = {
+	name: 'Counsellor · Öffentliche Daten · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantGeneral1440Dark: Story = {
+	name: 'Counsellor · Allgemeines · 1440 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...desktop1440, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantGeneral390Dark: Story = {
+	name: 'Counsellor · Öffentliche Daten · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } }
+};
+
+export const ConsultantPrivate390: Story = {
+	name: 'Counsellor · Private Daten · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/allgemeines/privat' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantPrivate390Dark: Story = {
+	name: 'Counsellor · Private Daten · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines/privat' } }
+};
+
+export const ConsultantSecurity1440: Story = {
+	name: 'Counsellor · Sicherheit · 1440 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: desktop1440,
+	parameters: {
+		router: { initialPath: '/profile/einstellungen/sicherheit' }
+	},
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantSecurity390: Story = {
+	name: 'Counsellor · Sicherheit · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/sicherheit' } }
+};
+
+export const ConsultantSecurity390Dark: Story = {
+	name: 'Counsellor · Sicherheit · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/einstellungen/sicherheit' } }
+};

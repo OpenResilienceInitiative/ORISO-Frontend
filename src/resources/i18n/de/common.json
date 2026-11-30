@@ -2970,7 +2970,10 @@
 				"button": {
 					"cancel": "Abbrechen",
 					"edit": "Bearbeiten",
-					"save": "Speichern"
+					"save": "Speichern",
+					"change": "Ändern",
+					"set": "Festlegen",
+					"changeField": "{{field}} ändern"
 				}
 			},
 			"email": "E-Mail-Adresse",
@@ -3007,7 +3010,8 @@
 					"empty": "Es ist noch kein öffentlicher Link-Name aktiv. Der UUID-Link wird weiterhin verwendet.",
 					"pending": "Wartet auf Freigabe durch eine Administration: {{slug}}",
 					"rejected": "Der zuletzt angefragte Link-Name wurde abgelehnt."
-				}
+				},
+				"emptyValue": "Noch kein eigener Name aktiv"
 			},
 			"profileIcon": "Profilbild",
 			"register": {

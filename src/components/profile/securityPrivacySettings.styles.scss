@@ -19,12 +19,11 @@
 	}
 }
 
-// Keep the original top-right edit action while headings wrap beside it.
+// #2558 B3: no corner pencil any more; long headings simply wrap.
 .securityPrivacySettings .profile__card__body {
 	.profile__content__title:first-child > .twoFactorAuth__head,
 	.displayNameSettings .profile__content__title > div:first-child {
 		.headline {
-			padding-inline: $grid-base-five;
 			overflow-wrap: anywhere;
 		}
 	}
@@ -38,66 +37,42 @@
 }
 
 // #2175: an asker's display name per conversation.
+// #2558 B3: "Karten v2" rows (ProfileValueRow); the edit state keeps its
+// input with Abbrechen/Speichern inside the same calm surface.
 .askerDisplayNameSettings {
-	&__username {
-		display: flex;
-		gap: $grid-base-two;
-		margin: $grid-base-two 0;
-
-		dt {
-			font-weight: $font-weight-medium;
-		}
-
-		dd {
-			margin: 0;
-			overflow-wrap: anywhere;
-		}
-	}
-
 	&__list {
 		list-style: none;
-		margin: 0;
+		margin: 12px 0 0;
 		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 
 		li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: space-between;
-			gap: $grid-base;
-			padding: $grid-base 0;
-			border-top: 1px solid var(--m3-outline-variant, $form-input-border);
+			min-width: 0;
 		}
 	}
 
 	&__topic {
-		display: flex;
-		flex-direction: column;
-		font-weight: $font-weight-medium;
+		flex-basis: 100%;
+		font-size: 13px;
+		line-height: 18px;
+		color: var(--m3-on-surface-variant, #44474e);
 	}
 
-	&__agency {
-		font-weight: normal;
-	}
-
-	&__name,
 	&__edit {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: $grid-base;
+		padding: 14px 20px;
+		border-radius: 16px;
+		background: var(--m3-surface-container-lowest, #fff);
 		overflow-wrap: anywhere;
-	}
 
-	&__name {
-		flex-wrap: nowrap;
-
-		> :first-child {
+		.input {
+			flex: 1 1 200px;
 			min-width: 0;
-		}
-
-		button {
-			flex-shrink: 0;
 		}
 	}
 }
