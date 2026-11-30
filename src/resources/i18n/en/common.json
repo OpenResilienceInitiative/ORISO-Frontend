@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Display",
+		"viaSidebar": {
+			"title": "Menu bar",
+			"label": "Display in the menu bar",
+			"description": "Shows “Display” (text size, colour scheme, contrast) as its own item in the menu bar. When it is off, you still find these settings here in your profile."
+		},
 		"accessibility": "Accessibility",
 		"textSize": "Text size",
 		"currentSize": "Selected text size",

@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Anzeige",
+		"viaSidebar": {
+			"title": "Menüleiste",
+			"label": "Anzeige in der Menüleiste",
+			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet finden Sie diese Einstellungen weiterhin hier in Ihrem Profil."
+		},
 		"accessibility": "Zugänglichkeit",
 		"textSize": "Textgröße",
 		"currentSize": "Gewählte Textgröße",

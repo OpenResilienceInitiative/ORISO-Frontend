@@ -1,4 +1,9 @@
 {
+	"personalDisplay": {
+		"viaSidebar": {
+			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet findest du diese Einstellungen weiterhin hier in deinem Profil."
+		}
+	},
 	"consultant": {
 		"assignedLabel": "Deine Beratungsperson"
 	},
