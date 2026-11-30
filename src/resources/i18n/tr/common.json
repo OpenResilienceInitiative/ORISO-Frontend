@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Görünüm",
+		"viaSidebar": {
+			"title": "Menü çubuğu",
+			"label": "Menü çubuğunda görünüm",
+			"description": "“Görünüm” (yazı boyutu, renk şeması, kontrast) menü çubuğunda ayrı bir öğe olarak gösterilir. Kapalıyken bu ayarları yine burada, profilinizde bulursunuz."
+		},
 		"accessibility": "Erişilebilirlik",
 		"textSize": "Metin boyutu",
 		"currentSize": "Seçilen metin boyutu",
