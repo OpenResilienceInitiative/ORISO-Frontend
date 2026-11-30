@@ -7583,7 +7583,8 @@
 			"title": "Meine Direkteinladungen",
 			"qr": "QR-Code zeigen",
 			"active": "{{name}} aktiv",
-			"edit": "{{name}} bearbeiten"
+			"edit": "{{name}} bearbeiten",
+			"delete": "{{name}} löschen"
 		},
 		"entry": {
 			"inactive": "Dieser Link ist nicht mehr aktiv.",
@@ -7654,6 +7655,14 @@
 			"cancel": "Abbrechen",
 			"retry": "Erneut versuchen",
 			"openOwnSessions": "Zu meinen Beratungen"
+		},
+		"delete": {
+			"action": "Löschen",
+			"title": "Direkteinladung löschen?",
+			"text": "„{{name}}“ wird gelöscht. Der Link funktioniert danach nicht mehr. Gespräche, die über ihn entstanden sind, bleiben.",
+			"confirm": "Löschen",
+			"cancel": "Abbrechen",
+			"failed": "Die Direkteinladung konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
 		}
 	},
 	"dashboard": {

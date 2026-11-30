@@ -3346,6 +3346,9 @@
 			"error": {
 				"text": "Bitte versuche es noch einmal."
 			}
+		},
+		"delete": {
+			"failed": "Die Direkteinladung konnte nicht gelöscht werden. Bitte versuche es erneut."
 		}
 	},
 	"temporaryAccount": {
