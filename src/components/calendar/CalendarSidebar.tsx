@@ -1276,6 +1276,9 @@ export const QuickEntry = ({
 		// one is chosen (review 4575297354).
 		if (typed.sessionId !== undefined) {
 			setSessionId(typed.sessionId);
+			// The line names the person now: no second, removable mention
+			// of an earlier chip pick (review on #2604).
+			setChipPick(undefined);
 			fromLine.current.session = true;
 		} else if (typed.ambiguous || fromLine.current.session) {
 			setSessionId(undefined);

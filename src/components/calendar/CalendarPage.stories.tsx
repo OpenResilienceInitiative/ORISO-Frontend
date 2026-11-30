@@ -73,6 +73,7 @@ import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -2104,6 +2105,17 @@ export const QuickEntryPickedPerson: Story = {
 		await expect(
 			picked.querySelector('[data-testid="user-avatar"]')
 		).toBeTruthy();
+		// The cross sits inside the field's outline (AGENTS.md contract).
+		const outline = canvasElement.querySelector<HTMLElement>(
+			'.calendarQuick__input .MuiOutlinedInput-notchedOutline'
+		)!;
+		await expectInsideOutline(
+			outline,
+			canvasElement.querySelector(
+				'[data-cy="calendar-quick-chosen-remove"]'
+			)!
+		);
+		await expectInsideOutline(outline, picked);
 		await expect(canvasElement.querySelector(personSelector)).toBeNull();
 	}
 };

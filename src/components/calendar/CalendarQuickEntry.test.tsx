@@ -538,4 +538,16 @@ describe('QuickEntry — the picked person stays visible (#2597, Step 1)', () =>
 		});
 		expect(chosen()).toBeNull();
 	});
+
+	it('drops the chip mention once the line names the same person', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), { target: { value: 'morgen 14 Uhr Video' } });
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		expect(chosen()).not.toBeNull();
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video ruhiges' }
+		});
+		// The name is in the line now: no second, removable mention.
+		expect(chosen()).toBeNull();
+	});
 });
