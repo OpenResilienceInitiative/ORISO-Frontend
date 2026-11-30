@@ -7408,18 +7408,49 @@
 			}
 		},
 		"preview": {
-			"toggle": "So sieht es {{name}}",
-			"appTitle": "Supervision",
-			"supervisionLine": "Supervision zu Sam Muster (Übung)",
+			"title": "So sieht es {{name}}",
+			"close": "Schließen",
+			"demo": "Demo",
+			"open": {
+				"supervisor": "So sieht es Ihre Supervision",
+				"asker": "So sieht es die ratsuchende Person"
+			},
+			"perspective": {
+				"supervisor": "Perspektive: Supervision · {{name}}",
+				"asker": "Perspektive: ratsuchende Person · {{name}}"
+			},
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "Meine Beratung"
+			},
+			"line": {
+				"supervision": "Supervision zu {{asker}}",
+				"asker": "Ihre Beratung mit {{counsellor}}"
+			},
+			"step": {
+				"idle": "Das Handy liegt bereit, die App ist offen.",
+				"ringing": "Ihr Anruf kommt an, mit Ihrem Namen.",
+				"connected": "Das Gespräch läuft.",
+				"ended": "Der Anruf ist beendet.",
+				"notified": "Eine Benachrichtigung zeigt Ihre Sprachnachricht.",
+				"opened": "Die Sprachnachricht steht im Chat."
+			},
+			"try": {
+				"answer": "Zum Ausprobieren: auf „Annehmen“ tippen",
+				"hangUp": "Zum Ausprobieren: auflegen",
+				"notice": "Zum Ausprobieren: die Benachrichtigung antippen",
+				"play": "Zum Ausprobieren: die Sprachnachricht abspielen"
+			},
 			"hangUp": "Auflegen",
 			"callEnded": "Anruf beendet",
 			"voiceNotice": "Neue Sprachnachricht",
 			"justNow": "gerade eben",
 			"pause": "Anhalten",
 			"play": "Abspielen",
-			"replay": "Nochmal abspielen",
+			"replay": "Nochmal",
 			"speed": "Doppelte Geschwindigkeit",
-			"phoneOf": "Handy von {{name}} (Vorschau, Beispieldaten)",
+			"phoneOf": "Handy von {{name}}",
+			"sampleData": "Beispieldaten. Hier wird nichts gesendet und niemand angerufen.",
 			"you": "Sie"
 		}
 	},

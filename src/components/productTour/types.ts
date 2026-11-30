@@ -1,3 +1,4 @@
+import type { PerspectiveSceneId } from '../../practice/preview/perspectiveScenes';
 /**
  * Shared ORISO product-tour domain contract.
  *
@@ -115,6 +116,12 @@ export interface TourStep {
 	 * resolved once at start (`resolveTourSteps`).
 	 */
 	when?: TourWhen;
+	/**
+	 * Optional "how the other side sees it" (P0 Übungen): the step gets a
+	 * button that opens the perspective dialog with this demo scene. Nobody
+	 * has to open it; the tour goes on without it.
+	 */
+	perspective?: PerspectiveSceneId;
 }
 
 export interface TourDefinition {

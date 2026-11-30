@@ -6,6 +6,12 @@ import { Button, BUTTON_TYPES } from '../button/Button';
 import './productTour.styles.scss';
 import { ReactComponent as CloseIcon } from '../../resources/img/icons/x.svg';
 import { usePracticeActive } from '../../practice/usePracticeActive';
+import { PerspectivePreviewDialog } from '../../practice/preview/PerspectivePreviewDialog';
+import {
+	PERSPECTIVE_SCENES,
+	type PerspectiveSceneId
+} from '../../practice/preview/perspectiveScenes';
+import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined';
 
 /**
  * Frontend-styled Joyride tooltip. Titles and contents arrive as i18n keys
@@ -31,6 +37,12 @@ export const ProductTourTooltip = ({
 	// that cannot be undone.
 	const showNext = !step.data?.advanceOn;
 	const showBack = index > 0 && !step.data?.hideBack;
+
+	// Optional: how the other side sees this step (P0 Übungen).
+	const perspective = step.data?.perspective as
+		| PerspectiveSceneId
+		| undefined;
+	const [showPerspective, setShowPerspective] = React.useState(false);
 
 	const nextLabel = isLastStep
 		? translate('walkthrough.step.done')
@@ -69,6 +81,29 @@ export const ProductTourTooltip = ({
 					})
 				}}
 			/>
+			{perspective && PERSPECTIVE_SCENES[perspective] && (
+				<>
+					<button
+						type="button"
+						className="productTourTooltip__perspective"
+						onClick={() => setShowPerspective(true)}
+						data-testid="tour-perspective-open"
+					>
+						<PhoneIphoneOutlinedIcon
+							fontSize="small"
+							aria-hidden="true"
+						/>
+						{translate(
+							`practice.preview.open.${PERSPECTIVE_SCENES[perspective].perspective}`
+						)}
+					</button>
+					<PerspectivePreviewDialog
+						open={showPerspective}
+						scene={perspective}
+						onClose={() => setShowPerspective(false)}
+					/>
+				</>
+			)}
 			{(showBack || showNext) && (
 				<div className="productTourTooltip__actions">
 					{showBack && (

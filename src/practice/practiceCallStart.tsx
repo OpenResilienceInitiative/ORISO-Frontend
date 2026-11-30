@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useContext, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MicIcon from '@mui/icons-material/Mic';
@@ -8,10 +8,9 @@ import {
 	AudioCallHeaderIcon,
 	VideoCallHeaderIcon
 } from '../components/call/CallHeaderIcons';
-import { UserDataContext } from '../globalState/context/UserDataContext';
-import { counsellorDisplayName } from './fixtures/practiceScenario';
 import { getPracticeSnapshot, subscribePractice } from './practiceMode';
-import { OtherSidePreview } from './preview/OtherSidePreview';
+import { PerspectivePreviewDialog } from './preview/PerspectivePreviewDialog';
+import type { PerspectiveSceneId } from './preview/perspectiveScenes';
 import { emitPracticeEvent, PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
 
 /*
@@ -84,28 +83,31 @@ const KIND_ICON: Record<PracticeCallStartKind, () => React.ReactElement> = {
 	voice: () => <MicIcon fontSize="inherit" />
 };
 
+/** The other side's phone for each kind; the circle has none yet. */
+const KIND_SCENE: Record<PracticeCallStartKind, PerspectiveSceneId | null> = {
+	circle: null,
+	video: 'supervisor-video-call',
+	audio: 'supervisor-audio-call',
+	voice: 'supervisor-voice-message'
+};
+
 /** Already-translated card content, shared by the app and Storybook. */
 export const PracticeCallStartCard = ({
 	kind,
 	open,
 	onClose,
 	reachableOutside,
-	callerName,
-	otherSideName,
 	autoplay = true
 }: {
 	kind: PracticeCallStartKind;
 	open: boolean;
 	onClose: () => void;
 	reachableOutside?: HTMLElement | null;
-	/** The practising counsellor, as the other side sees them. */
-	callerName: string;
-	/** Whose phone the preview shows. */
-	otherSideName: string;
 	autoplay?: boolean;
 }) => {
 	const { t: translate } = useTranslation();
 	const [showPreview, setShowPreview] = useState(false);
+	const scene = KIND_SCENE[kind];
 	const close = () => {
 		setShowPreview(false);
 		onClose();
@@ -134,28 +136,24 @@ export const PracticeCallStartCard = ({
 			]}
 			data-testid="practice-call-start-dialog"
 		>
-			{kind !== 'circle' && (
+			{scene && (
 				<div className="practiceCallStart__preview">
 					<button
 						type="button"
 						className="practiceCallStart__previewToggle"
-						aria-expanded={showPreview}
-						onClick={() => setShowPreview((value) => !value)}
+						onClick={() => setShowPreview(true)}
 						data-testid="practice-preview-toggle"
 					>
 						<InfoOutlinedIcon fontSize="small" aria-hidden="true" />
-						{translate('practice.preview.toggle', {
-							name: otherSideName
-						})}
+						{translate('practice.preview.open.supervisor')}
 					</button>
-					{showPreview && (
-						<OtherSidePreview
-							kind={kind}
-							callerName={callerName}
-							otherSideName={otherSideName}
-							autoplay={autoplay}
-						/>
-					)}
+					<PerspectivePreviewDialog
+						open={showPreview}
+						scene={scene}
+						onClose={() => setShowPreview(false)}
+						reachableOutside={reachableOutside}
+						autoplay={autoplay}
+					/>
 				</div>
 			)}
 		</M3Dialog>
@@ -167,8 +165,6 @@ const isOpen = (): boolean =>
 
 /** Mounted once by the practice sandbox. */
 export const PracticeCallStartDialog = () => {
-	const { t: translate } = useTranslation();
-	const userData = useContext(UserDataContext)?.userData;
 	const open = useSyncExternalStore(subscribe, isOpen, () => false);
 	// Practice keeps the tour step (its X ends practice) reachable while a dialog is open.
 	const practiceControls = open
@@ -180,11 +176,6 @@ export const PracticeCallStartDialog = () => {
 			open={open}
 			onClose={closePracticeCallStart}
 			reachableOutside={practiceControls}
-			callerName={
-				(userData && counsellorDisplayName(userData)) ||
-				translate('practice.preview.you')
-			}
-			otherSideName={translate('practiceScript.cast.supervisor')}
 		/>
 	);
 };

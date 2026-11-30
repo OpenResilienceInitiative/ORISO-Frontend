@@ -1,46 +1,31 @@
 import * as React from 'react';
-import { useCallback } from 'react';
 import phoneFrame from '../../resources/img/practice/phone-frame.png';
 import './practicePreview.styles.scss';
 
 export interface PhoneFrameProps {
 	/** Accessible name of the phone, e.g. whose screen it shows. */
 	label: string;
-	/**
-	 * CSS selectors of the only controls on the screen that react. Every other
-	 * click and key press inside the phone is swallowed before it reaches the
-	 * component, so a real view shown here can do nothing but the demo step.
-	 */
-	allow: readonly string[];
+	/** Marks the demo control of the current step (`practicePreview` CSS). */
+	hint?: string;
 	children: React.ReactNode;
 }
 
-const ACTIVATION_KEYS = new Set(['Enter', ' ', 'Spacebar']);
-
 /**
- * The phone the practice preview draws "the other side" in (P0 Übungen). The
- * frame is the Admin theme builder's phone, so both apps show the same device.
- * The screen is its own containing block (`transform`), which keeps the call
- * surfaces' `position: fixed` inside the phone instead of the app window.
+ * A demo phone (P0 Übungen). Everything on its screen can be tapped, but the
+ * screen only ever holds props-only views with invented data, so a tap
+ * changes the demo and nothing else. As a second fence the phone never lets
+ * a link navigate or a form submit.
+ *
+ * The frame is the Admin theme builder's phone, so both apps show the same
+ * device. The screen is its own containing block (`transform`), which keeps
+ * `position: fixed` surfaces inside the phone instead of the app window.
  */
-export const PhoneFrame = ({ label, allow, children }: PhoneFrameProps) => {
-	const isAllowed = useCallback(
-		(target: EventTarget | null) =>
-			target instanceof Element &&
-			allow.some((selector) => target.closest(selector) !== null),
-		[allow]
-	);
-
-	const guardClick = (event: React.SyntheticEvent) => {
-		if (isAllowed(event.target)) return;
-		event.preventDefault();
-		event.stopPropagation();
-	};
-
-	const guardKey = (event: React.KeyboardEvent) => {
-		if (!ACTIVATION_KEYS.has(event.key) || isAllowed(event.target)) return;
-		event.preventDefault();
-		event.stopPropagation();
+export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
+	const stopNavigation = (event: React.MouseEvent) => {
+		const target = event.target;
+		if (target instanceof Element && target.closest('a[href]')) {
+			event.preventDefault();
+		}
 	};
 
 	return (
@@ -52,10 +37,9 @@ export const PhoneFrame = ({ label, allow, children }: PhoneFrameProps) => {
 		>
 			<div
 				className="practicePhone__screen"
-				onClickCapture={guardClick}
-				onPointerDownCapture={guardClick}
-				onSubmitCapture={guardClick}
-				onKeyDownCapture={guardKey}
+				data-hint={hint}
+				onClickCapture={stopNavigation}
+				onSubmitCapture={(event) => event.preventDefault()}
 			>
 				<div className="practicePhone__viewport">{children}</div>
 			</div>

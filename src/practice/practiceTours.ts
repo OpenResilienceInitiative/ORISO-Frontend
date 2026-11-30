@@ -219,6 +219,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			// opens the practice dialog, nobody is called.
 			hideBack: true,
 			target: 'supervision-panel-calls',
+			perspective: 'supervisor-video-call',
 			placement: 'left',
 			...sup('calls')
 		},

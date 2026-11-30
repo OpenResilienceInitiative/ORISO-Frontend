@@ -7333,18 +7333,49 @@
 			}
 		},
 		"preview": {
-			"toggle": "How {{name}} sees it",
-			"appTitle": "Supervision",
-			"supervisionLine": "Supervision for Sam Muster (practice)",
+			"title": "How {{name}} sees it",
+			"close": "Close",
+			"demo": "Demo",
+			"open": {
+				"supervisor": "How your supervisor sees it",
+				"asker": "How the advice seeker sees it"
+			},
+			"perspective": {
+				"supervisor": "Perspective: supervisor · {{name}}",
+				"asker": "Perspective: advice seeker · {{name}}"
+			},
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "My counselling"
+			},
+			"line": {
+				"supervision": "Supervision for {{asker}}",
+				"asker": "Your counselling with {{counsellor}}"
+			},
+			"step": {
+				"idle": "The phone is ready, the app is open.",
+				"ringing": "Your call arrives, with your name.",
+				"connected": "The call is running.",
+				"ended": "The call has ended.",
+				"notified": "A notification shows your voice message.",
+				"opened": "The voice message is in the chat."
+			},
+			"try": {
+				"answer": "Try it: tap “Answer”",
+				"hangUp": "Try it: hang up",
+				"notice": "Try it: tap the notification",
+				"play": "Try it: play the voice message"
+			},
 			"hangUp": "Hang up",
 			"callEnded": "Call ended",
 			"voiceNotice": "New voice message",
 			"justNow": "just now",
 			"pause": "Pause",
 			"play": "Play",
-			"replay": "Play again",
+			"replay": "Again",
 			"speed": "Double speed",
-			"phoneOf": "{{name}}'s phone (preview, sample data)",
+			"phoneOf": "{{name}}'s phone",
+			"sampleData": "Sample data. Nothing is sent here and nobody is called.",
 			"you": "You"
 		}
 	},

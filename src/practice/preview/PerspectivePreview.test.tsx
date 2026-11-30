@@ -1,0 +1,208 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { useFloatingSurfaces } from '../../components/floatingSurfaces/floatingSurfaces';
+import { ProductTourTooltip } from '../../components/productTour/ProductTourTooltip';
+import { PerspectivePreview } from './PerspectivePreview';
+import { PhoneFrame } from './PhoneFrame';
+
+const NAMES = {
+	counsellor: 'Bea Beraterin',
+	supervisor: 'Robin (Übung)',
+	asker: 'Sam Muster (Übung)'
+};
+
+const advance = (ms: number) =>
+	act(() => {
+		vi.advanceTimersByTime(ms);
+	});
+
+const Surfaces = () => (
+	<span data-testid="surfaces">{useFloatingSurfaces().join(',')}</span>
+);
+
+describe('PerspectivePreview (P0 Übungen)', () => {
+	let fetchSpy: ReturnType<typeof vi.fn>;
+	let getUserMedia: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		fetchSpy = vi.fn();
+		vi.stubGlobal('fetch', fetchSpy);
+		getUserMedia = vi.fn();
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getUserMedia }
+		});
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it('plays the supervisor call slowly and names the counsellor as caller', () => {
+		render(
+			<PerspectivePreview scene="supervisor-video-call" names={NAMES} />
+		);
+		expect(
+			screen.getByText('practice.preview.perspective.supervisor')
+		).toBeTruthy();
+		expect(document.querySelector('.incoming-call-card')).toBeNull();
+
+		advance(2500);
+		const card = document.querySelector('.incoming-call-card');
+		expect(card?.textContent).toContain('Bea Beraterin');
+		// Drawn inside the phone, not in the body-level call layer.
+		expect(
+			screen.getByTestId('practice-phone').contains(card as Node)
+		).toBe(true);
+		expect(screen.queryByTestId('call-surface-layer')).toBeNull();
+		// The step's demo button is marked and named in the panel.
+		expect(
+			document
+				.querySelector('.practicePhone__screen')
+				?.getAttribute('data-hint')
+		).toBe('answer');
+		expect(screen.getByText('practice.preview.try.answer')).toBeTruthy();
+
+		advance(6000);
+		expect(document.querySelector('.practicePreview__stage')).toBeTruthy();
+		advance(6000);
+		expect(screen.getByText('practice.preview.callEnded')).toBeTruthy();
+		expect(fetchSpy).not.toHaveBeenCalled();
+		expect(getUserMedia).not.toHaveBeenCalled();
+	});
+
+	it('can be tapped: answering connects at once, a step can be picked', () => {
+		render(
+			<PerspectivePreview
+				scene="supervisor-audio-call"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		fireEvent.click(screen.getByText('practice.preview.step.ringing'));
+		fireEvent.click(
+			document.querySelector('.call-fab--answer') as HTMLElement
+		);
+		expect(document.querySelector('.practicePreview__stage')).toBeTruthy();
+	});
+
+	it('2× halves every step', () => {
+		render(
+			<PerspectivePreview scene="supervisor-video-call" names={NAMES} />
+		);
+		fireEvent.click(screen.getByTestId('practice-preview-speed'));
+		advance(1250);
+		expect(document.querySelector('.incoming-call-card')).toBeTruthy();
+	});
+
+	it('plays the voice message and opens it from the notification', () => {
+		render(
+			<PerspectivePreview
+				scene="supervisor-voice-message"
+				names={NAMES}
+			/>
+		);
+		advance(2500);
+		fireEvent.click(
+			document.querySelector('.practicePreview__notice') as HTMLElement
+		);
+		expect(document.querySelector('.practicePreview__thread')).toBeTruthy();
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
+	it('shows the advice seeker with the counsellor calling', () => {
+		render(<PerspectivePreview scene="asker-video-call" names={NAMES} />);
+		expect(
+			screen.getByText('practice.preview.perspective.asker')
+		).toBeTruthy();
+		advance(2500);
+		expect(
+			document.querySelector('.incoming-call-card')?.textContent
+		).toContain('Bea Beraterin');
+	});
+
+	it('leaves the real app’s floating surfaces alone', () => {
+		render(
+			<>
+				<Surfaces />
+				<PerspectivePreview
+					scene="supervisor-video-call"
+					names={NAMES}
+				/>
+			</>
+		);
+		advance(2500);
+		expect(document.querySelector('.incoming-call-card')).toBeTruthy();
+		expect(screen.getByTestId('surfaces').textContent).toBe('');
+	});
+
+	it('never lets a link on the phone navigate', () => {
+		render(
+			<PhoneFrame label="phone">
+				<a href="https://example.org/">link</a>
+			</PhoneFrame>
+		);
+		const click = new MouseEvent('click', {
+			bubbles: true,
+			cancelable: true
+		});
+		screen.getByText('link').dispatchEvent(click);
+		expect(click.defaultPrevented).toBe(true);
+	});
+});
+
+describe('tour step with a perspective', () => {
+	const tooltip = (data?: Record<string, unknown>) =>
+		({
+			index: 0,
+			size: 2,
+			isLastStep: false,
+			continuous: true,
+			step: { title: 't', content: 'c', ...(data && { data }) },
+			backProps: {},
+			closeProps: {},
+			primaryProps: {},
+			skipProps: {},
+			tooltipProps: {},
+			controls: {
+				next: vi.fn(),
+				prev: vi.fn(),
+				skip: vi.fn(),
+				close: vi.fn()
+			}
+		}) as any;
+
+	afterEach(cleanup);
+
+	it('offers the perspective only when the step has one, and only on demand', () => {
+		const { rerender } = render(<ProductTourTooltip {...tooltip()} />);
+		expect(screen.queryByTestId('tour-perspective-open')).toBeNull();
+
+		rerender(
+			<ProductTourTooltip
+				{...tooltip({ perspective: 'supervisor-video-call' })}
+			/>
+		);
+		expect(screen.queryByTestId('perspective-preview-dialog')).toBeNull();
+		fireEvent.click(screen.getByTestId('tour-perspective-open'));
+		expect(screen.getByTestId('perspective-preview-dialog')).toBeTruthy();
+	});
+});

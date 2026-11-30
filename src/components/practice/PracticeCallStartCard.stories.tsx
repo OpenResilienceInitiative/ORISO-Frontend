@@ -31,9 +31,7 @@ const meta = {
 	args: {
 		open: true,
 		kind: 'video',
-		onClose: () => undefined,
-		callerName: 'Bea Beraterin',
-		otherSideName: 'Robin (Übung)'
+		onClose: () => undefined
 	}
 } satisfies Meta<typeof PracticeCallStartCard>;
 
@@ -82,8 +80,6 @@ const Sandbox = () => {
 				kind={kind ?? 'video'}
 				open={kind !== null}
 				onClose={() => setKind(null)}
-				callerName="Bea Beraterin"
-				otherSideName="Robin (Übung)"
 			/>
 		</div>
 	);
@@ -120,7 +116,7 @@ export const VideoWithPreview: Story = {
 			await page.findByTestId('practice-preview-toggle')
 		);
 		await expect(
-			await page.findByTestId('practice-other-side-preview')
+			await page.findByTestId('perspective-preview-dialog')
 		).toBeTruthy();
 	}
 };

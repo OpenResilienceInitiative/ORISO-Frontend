@@ -158,55 +158,6 @@
 		background: var(--m3-inverse-surface, #2f3033);
 		color: var(--m3-inverse-on-surface, #f1f0f4);
 	}
-
-	&__controls {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-
-	&__control {
-		display: inline-grid;
-		min-width: 40px;
-		height: 40px;
-		padding: 0 8px;
-		place-items: center;
-		border: 1px solid var(--m3-outline, #74777f);
-		border-radius: 20px;
-		background: transparent;
-		color: var(--m3-on-surface, #1a1c1e);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-
-		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a31816);
-			outline-offset: 2px;
-		}
-	}
-
-	&__speed[aria-pressed='true'] {
-		background: var(--m3-secondary-container, #dde3ea);
-	}
-
-	&__dots {
-		display: flex;
-		gap: 6px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-
-		li {
-			width: 8px;
-			height: 8px;
-			border-radius: 50%;
-			background: var(--m3-outline-variant, #c4c7c5);
-		}
-
-		li[data-current='true'] {
-			background: var(--m3-primary, #a31816);
-		}
-	}
 }
 
 @keyframes practice-preview-drop {
@@ -236,6 +187,216 @@
 	padding: 8px 12px;
 	border: 0;
 	border-radius: 20px;
+	background: transparent;
+	color: var(--m3-primary, #a31816);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--m3-surface-container-highest, #e5e2e1);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--m3-primary, #a31816);
+		outline-offset: 2px;
+	}
+}
+
+/* The demo control of the current step pulses so it is easy to find. */
+.practicePhone__screen[data-hint='answer'] .call-fab--answer,
+.practicePhone__screen[data-hint='hangup'] .call-fab--hangup,
+.practicePhone__screen[data-hint='notice'] .practicePreview__notice,
+.practicePhone__screen[data-hint='play']
+	button:has(> .voicePlayer__icon--play) {
+	animation: practice-preview-try 1.6s ease-out infinite;
+}
+
+@keyframes practice-preview-try {
+	0% {
+		box-shadow: 0 0 0 0 rgba(163, 24, 22, 0.55);
+	}
+	70%,
+	100% {
+		box-shadow: 0 0 0 14px rgba(163, 24, 22, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.practicePhone__screen[data-hint] * {
+		animation: none !important;
+	}
+}
+
+/* The house dialog's perspective variant: phone left, explanation right. */
+.perspectivePreview {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 32px;
+	align-items: start;
+	text-align: left;
+
+	@media (max-width: 760px) {
+		grid-template-columns: 1fr;
+		justify-items: center;
+	}
+
+	&__device {
+		position: relative;
+		padding: 16px 24px;
+		border-radius: 24px;
+		background: var(--m3-surface-container, #efeded);
+	}
+
+	&__badge {
+		position: absolute;
+		z-index: 3;
+		top: 12px;
+		left: 12px;
+		padding: 2px 10px;
+		border-radius: 8px;
+		background: var(--m3-tertiary-container, #ffdad5);
+		color: var(--m3-on-tertiary-container, #410001);
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	&__panel {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		min-width: 0;
+		padding-top: 8px;
+	}
+
+	&__perspective {
+		align-self: flex-start;
+		margin: 0;
+		padding: 6px 12px;
+		border-radius: 8px;
+		background: var(--m3-surface-container-highest, #e5e2e1);
+		color: var(--m3-on-surface, #1a1c1e);
+		font-weight: 600;
+	}
+
+	&__steps {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__step {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding: 8px 12px;
+		border: 0;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--m3-on-surface-variant, #44474e);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--m3-surface-container-highest, #e5e2e1);
+		}
+
+		&[aria-current='step'] {
+			background: var(--m3-surface-container-highest, #e5e2e1);
+			color: var(--m3-on-surface, #1a1c1e);
+			font-weight: 600;
+
+			.perspectivePreview__stepNumber {
+				background: var(--m3-primary, #a31816);
+				color: var(--m3-on-primary, #ffffff);
+			}
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a31816);
+			outline-offset: 2px;
+		}
+	}
+
+	&__stepNumber {
+		display: inline-grid;
+		flex: none;
+		width: 24px;
+		height: 24px;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--m3-surface, #fcf9f9);
+		color: var(--m3-on-surface-variant, #44474e);
+		font-size: 13px;
+	}
+
+	&__try {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		padding: 10px 12px;
+		border: 1px dashed var(--m3-primary, #a31816);
+		border-radius: 12px;
+		color: var(--m3-primary, #a31816);
+		font-weight: 600;
+	}
+
+	&__controls {
+		display: flex;
+		gap: 8px;
+	}
+
+	&__control {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 40px;
+		height: 40px;
+		padding: 0 16px;
+		border: 1px solid var(--m3-outline, #74777f);
+		border-radius: 20px;
+		background: transparent;
+		color: var(--m3-on-surface, #1a1c1e);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			background: var(--m3-surface-container-highest, #e5e2e1);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a31816);
+			outline-offset: 2px;
+		}
+	}
+
+	&__note {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #44474e);
+		font-size: 13px;
+	}
+}
+
+/* The optional button in a tour step: a quiet text button, never in the
+   way of Next. */
+.productTourTooltip__perspective {
+	display: inline-flex;
+	align-self: flex-start;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 8px -8px;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 16px;
 	background: transparent;
 	color: var(--m3-primary, #a31816);
 	font: inherit;
