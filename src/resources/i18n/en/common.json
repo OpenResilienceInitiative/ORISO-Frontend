@@ -85,8 +85,10 @@
 		"description": "How the list shows upcoming appointments. Applies on all devices.",
 		"scrollModel": {
 			"legend": "Scrolling",
-			"panes": "Two areas: the future above, the past below",
-			"single": "One timeline: the future opens only when you keep pulling past “Now”"
+			"panes": "Two areas",
+			"single": "One timeline",
+			"panesHint": "Upcoming appointments on top, past conversations below.",
+			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
 		},
 		"reveal": {
 			"legend": "When appointments are coming up, show",
@@ -2887,7 +2889,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings."
+				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings.",
+				"title": "Blocked in this browser",
+				"intro": "Your browser does not allow notifications for this site. Only you can change that in the browser:",
+				"step1": "Click the lock or settings icon on the left of the address bar.",
+				"step2": "Set \"Notifications\" to \"Allow\".",
+				"step3": "Come back here and tap \"Check again\".",
+				"recheck": "Check again"
 			},
 			"description": "If you're online, we'll notify you in this browser when you've got a new message.",
 			"initialEnquiry": {
@@ -3558,6 +3566,24 @@
 			"usernameShown": "No display name – your username is shown",
 			"edit": "Change display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
+		},
+		"notificationsCard": {
+			"title": "Notifications",
+			"description": "How and where we tell you about something new.",
+			"email": {
+				"title": "By e-mail",
+				"description": "While you are not signed in."
+			},
+			"browser": {
+				"title": "In this browser",
+				"description": "Pop-ups while ORISO is open in this browser."
+			},
+			"lists": {
+				"title": "Sound, view and filter per list",
+				"description": "Set what you hear and see right in the list.",
+				"enquiries": "Set up Enquiries",
+				"sessions": "Set up Conversations"
+			}
 		}
 	},
 	"qrCode": {

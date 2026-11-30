@@ -12,7 +12,7 @@ import {
 	TabGroups
 } from '../../utils/tabsHelper';
 // import { MagicLinksLoginFeature } from './MagicLinksLoginFeature';
-import { ConsultantNotifications } from './ConsultantNotifications';
+import { NotificationsCard } from './NotificationsCard';
 import { EmailNotification } from './EmailNotifications';
 import { NotificationSettingsPanel } from './NotificationSettings';
 import { Locale } from './Locale';
@@ -82,7 +82,9 @@ export const profileRoutesSettings = (
 						AUTHORITIES.CONSULTANT_DEFAULT,
 						userData
 					) && !usesNewNotifications(settings),
-				component: ConsultantNotifications,
+				// #2558 (Frank): one card with e-mail, this browser and the
+				// way to the list panels, instead of two separate cards.
+				component: NotificationsCard,
 				tourTarget: 'profile-notifications',
 				icon: NotificationsOutlinedIcon,
 				column: COLUMN_RIGHT,
@@ -94,6 +96,10 @@ export const profileRoutesSettings = (
 				condition: (userData) =>
 					!userData?.temporaryAccount &&
 					!usesNewNotifications(settings) &&
+					!hasUserAuthority(
+						AUTHORITIES.CONSULTANT_DEFAULT,
+						userData
+					) &&
 					!!isBrowserNotificationSupported(),
 				component: BrowserNotification,
 				tourTarget: 'profile-notifications',
@@ -113,8 +119,8 @@ export const profileRoutesSettings = (
 					directLinksAllowed &&
 					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
 				component: MyLinksSettings,
-				boxed: false,
-				fullWidth: true,
+				// #2558 (Frank): a tile like the others, not one band
+				// over both columns. The panel brings its own title row.
 				order: 1
 			}
 		]

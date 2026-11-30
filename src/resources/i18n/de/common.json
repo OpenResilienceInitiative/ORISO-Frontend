@@ -85,8 +85,10 @@
 		"description": "Wie die Liste anstehende Termine zeigt. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"legend": "Blättern",
-			"panes": "Zwei Bereiche: oben die Zukunft, unten die Vergangenheit",
-			"single": "Eine Zeitleiste: die Zukunft öffnet sich erst, wenn man über „Jetzt“ hinaus weiterzieht"
+			"panes": "Zwei Bereiche",
+			"single": "Eine Zeitleiste",
+			"panesHint": "Oben die anstehenden Termine, unten die vergangenen Gespräche.",
+			"singleHint": "Eine durchgehende Liste: die Zukunft öffnet sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
 		},
 		"reveal": {
 			"legend": "Bei anstehenden Terminen zeigen",
@@ -2911,7 +2913,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Sie haben den Empfang von Benachrichtigungen für diesen Browser abgelehnt. Um Push-Benachrichtigungen zu aktivieren, müssen Sie diese zuerst in Ihren Browsereinstellungen zulassen."
+				"message": "Sie haben den Empfang von Benachrichtigungen für diesen Browser abgelehnt. Um Push-Benachrichtigungen zu aktivieren, müssen Sie diese zuerst in Ihren Browsereinstellungen zulassen.",
+				"title": "In diesem Browser blockiert",
+				"intro": "Ihr Browser lässt für diese Seite keine Benachrichtigungen zu. Das können nur Sie im Browser ändern:",
+				"step1": "Klicken Sie links in der Adresszeile auf das Schloss- oder Regler-Symbol.",
+				"step2": "Stellen Sie „Benachrichtigungen“ auf „Zulassen“.",
+				"step3": "Kommen Sie hierher zurück und tippen Sie auf „Erneut prüfen“.",
+				"recheck": "Erneut prüfen"
 			},
 			"description": "Wenn Sie online sind, informieren wir Sie in diesem Browser, wenn Sie eine neue Nachricht erhalten haben.",
 			"initialEnquiry": {
@@ -3596,6 +3604,24 @@
 			"usernameShown": "Kein Anzeigename – sichtbar ist Ihr Benutzername",
 			"edit": "Anzeigenamen für {{name}} ändern",
 			"inputLabel": "Anzeigename für {{name}}"
+		},
+		"notificationsCard": {
+			"title": "Benachrichtigungen",
+			"description": "Wie und wo wir Sie auf Neues hinweisen.",
+			"email": {
+				"title": "Per E-Mail",
+				"description": "Wenn Sie nicht angemeldet sind."
+			},
+			"browser": {
+				"title": "In diesem Browser",
+				"description": "Pop-ups, solange ORISO in diesem Browser geöffnet ist."
+			},
+			"lists": {
+				"title": "Ton, Ansicht und Filter je Liste",
+				"description": "Stellen Sie direkt in der Liste ein, was Sie hören und sehen.",
+				"enquiries": "Anfragen einstellen",
+				"sessions": "Gespräche einstellen"
+			}
 		}
 	},
 	"qrCode": {

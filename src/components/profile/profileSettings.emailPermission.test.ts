@@ -13,8 +13,8 @@ vi.mock('../../globalState', () => ({
 vi.mock('./SecurityPrivacySettings', () => ({
 	SecurityPrivacySettings: () => null
 }));
-vi.mock('./ConsultantNotifications', () => ({
-	ConsultantNotifications: () => null
+vi.mock('./NotificationsCard', () => ({
+	NotificationsCard: () => null
 }));
 vi.mock('./EmailNotifications', () => ({ EmailNotification: () => null }));
 vi.mock('./NotificationSettings', () => ({

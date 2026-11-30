@@ -1,8 +1,24 @@
+// #2558 (Frank): groups sit side by side as tiles, never one card
+// stretched over both columns. Each group stacks its own cards.
 .securityPrivacySettings {
-	display: flex;
-	flex-direction: column;
-	gap: $grid-base-three;
 	min-width: 0;
+
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: $grid-base-three;
+	align-items: start;
+
+	@include breakpoint($fromLarge) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	> section {
+		min-width: 0;
+
+		&[hidden] {
+			display: none;
+		}
+	}
 
 	&__description {
 		margin: $grid-base 0 $grid-base-two;
@@ -12,10 +28,7 @@
 	// Reuse the approved flowing columns; each card keeps its own height.
 	&__cards.profile__cards {
 		padding: 0;
-
-		> :only-child {
-			column-span: all;
-		}
+		columns: auto;
 	}
 }
 

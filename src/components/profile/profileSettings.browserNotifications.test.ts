@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import profileRoutes from './profile.routes';
 import { BrowserNotification } from './BrowserNotifications';
+import { NotificationsCard } from './NotificationsCard';
 import { NOTIFICATION_SETTINGS_PATH } from './notificationSettingsPath';
 import type {
 	AppConfigInterface,
@@ -61,7 +62,7 @@ vi.mock('./Documentation', stub('Documentation'));
 vi.mock('../passwordReset/PasswordReset', stub('PasswordReset'));
 vi.mock('../twoFactorAuth/TwoFactorAuth', stub('TwoFactorAuth'));
 vi.mock('./EncryptionSettings', stub('EncryptionSettingsPanel'));
-vi.mock('./ConsultantNotifications', stub('ConsultantNotifications'));
+vi.mock('./NotificationsCard', stub('NotificationsCard'));
 // Mounted here by #1538; mocked so this test survives that merge.
 vi.mock('./EmailNotifications', stub('EmailNotification'));
 vi.mock('./NotificationSettings', stub('NotificationSettingsPanel'));
@@ -105,17 +106,22 @@ const componentsAt = (
 };
 
 describe('browser pop-up opt-in is reachable (#1551)', () => {
-	it.each([
-		['counsellor', consultant],
-		['advice seeker', asker]
-	])(
-		'%s finds the browser pop-up switch on the notification settings screen (legacy toggle off)',
-		(_, userData) => {
-			expect(
-				componentsAt(false, userData, NOTIFICATION_SETTINGS_PATH)
-			).toContain(BrowserNotification);
-		}
-	);
+	it('advice seeker finds the browser pop-up switch on the notification settings screen (legacy toggle off)', () => {
+		expect(
+			componentsAt(false, asker, NOTIFICATION_SETTINGS_PATH)
+		).toContain(BrowserNotification);
+	});
+
+	// #2558: counsellors get e-mail and browser in one card.
+	it('counsellor finds e-mail and browser in one notifications card (legacy toggle off)', () => {
+		const shown = componentsAt(
+			false,
+			consultant,
+			NOTIFICATION_SETTINGS_PATH
+		);
+		expect(shown).toContain(NotificationsCard);
+		expect(shown).not.toContain(BrowserNotification);
+	});
 
 	it('leaves the screen to the cross-device panel when the new notifications are on', () => {
 		expect(

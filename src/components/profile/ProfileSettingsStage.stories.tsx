@@ -592,3 +592,69 @@ export const ConsultantSecurity390Dark: Story = {
 	globals: { ...phone390, ...dark },
 	parameters: { router: { initialPath: '/profile/einstellungen/sicherheit' } }
 };
+
+/** #2558 (Frank): history sealed under the sign-in password. */
+const consultantPasswordSealed = {
+	...consultant,
+	chatRecoveryMode: 'LOGIN_PASSWORD'
+};
+
+/**
+ * #2558 (Frank): the settings page as tiles. Groups sit side by side, no
+ * card spans both columns, "Meine Direkteinladungen" is a tile, and with
+ * the password seal there is no recovery card while nothing needs doing.
+ */
+export const ConsultantSettingsTiles1440: Story = {
+	name: 'Counsellor · Einstellungen as tiles · 1440 (#2558)',
+	decorators: [withStage(consultantPasswordSealed)],
+	globals: desktop1440,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findAllByText('Passwort ändern');
+		await expect(
+			canvas.queryByRole('heading', { name: /Wiederherstellung/ })
+		).toBeNull();
+		// No card stretches over both columns.
+		for (const card of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-testid="profile-card"]'
+		)) {
+			await expect(card.classList).not.toContain(
+				'profile__card--fullWidth'
+			);
+			await expect(getComputedStyle(card).columnSpan).not.toBe('all');
+		}
+		await expect(
+			await canvas.findByTestId('notifications-card')
+		).toBeVisible();
+	}
+};
+
+export const ConsultantSettingsTiles1440Dark: Story = {
+	name: 'Counsellor · Einstellungen as tiles · 1440 dark (#2558)',
+	decorators: [withStage(consultantPasswordSealed)],
+	globals: { ...desktop1440, ...dark }
+};
+
+export const ConsultantNotifications390: Story = {
+	name: 'Counsellor · Benachrichtigungen · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/email' } },
+	play: async ({ canvasElement }) => {
+		const card =
+			await within(canvasElement).findByTestId('notifications-card');
+		await expect(
+			within(card).getByRole('link', { name: /Anfragen einstellen/ })
+		).toHaveAttribute(
+			'href',
+			'/sessions/consultant/sessionPreview?panel=display'
+		);
+	}
+};
+
+export const ConsultantNotifications390Dark: Story = {
+	name: 'Counsellor · Benachrichtigungen · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/einstellungen/email' } }
+};

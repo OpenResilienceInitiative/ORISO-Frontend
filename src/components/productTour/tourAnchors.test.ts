@@ -264,7 +264,10 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-recovery',
-		sourceFile: 'profile/SecurityPrivacySettings.tsx'
+		sourceFile: 'profile/SecurityPrivacySettings.tsx',
+		// #2558: only while the card shows (password seal: when needed).
+		expected:
+			/data-tour-target=\{\s*showRecovery \? 'settings-recovery' : undefined\s*\}/
 	},
 	{
 		anchor: 'settings-delete-account',
@@ -280,7 +283,14 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-notifications',
-		sourceFile: 'profile/BrowserNotifications/index.tsx'
+		sourceFile: 'profile/BrowserNotifications/index.tsx',
+		// #2558: inside the counsellor's card that card carries it.
+		expected:
+			/data-tour-target=\{\s*embedded \? undefined : 'settings-notifications'\s*\}/
+	},
+	{
+		anchor: 'settings-notifications',
+		sourceFile: 'profile/NotificationsCard.tsx'
 	},
 	{
 		anchor: 'settings-display',
