@@ -767,6 +767,14 @@ export const computeOrisoPalette = (
 		tokens['--m3-surface'],
 		0.6
 	);
+	// The brand container drawn as text or icon (active navigation, composer
+	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
+	// legible brand ink where it does not (a light Träger colour, or the deep
+	// container on a dark surface). Fills keep using --m3-primary-container.
+	tokens['--oriso-primary-container-text'] =
+		wcagContrast(brand.container, tokens['--m3-surface']) >= CONTRAST_AA
+			? brand.container
+			: brand.text;
 	Object.assign(tokens, {
 		// Outgoing dark bubbles can be deep or bright. Invert their own fill
 		// and ink so the selected passage is visible on either kind of bubble.

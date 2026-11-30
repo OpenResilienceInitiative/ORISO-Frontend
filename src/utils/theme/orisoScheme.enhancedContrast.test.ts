@@ -52,7 +52,9 @@ describe('enhanced contrast scheme', () => {
 						Object.entries(implicit.tokens)
 							.filter(
 								([role]) =>
-									!role.startsWith('--oriso-stage-brand')
+									!role.startsWith('--oriso-stage-brand') &&
+									// New legible brand ink, guarded in brandInkContrast.test.ts.
+									role !== '--oriso-primary-container-text'
 							)
 							.map(([role, value]) => [
 								role,

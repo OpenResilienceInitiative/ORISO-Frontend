@@ -45,7 +45,7 @@
 
 			&.is-active {
 				background: #f7d5d5;
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(--oriso-primary-container-text, #cc1e1c);
 			}
 		}
 	}
@@ -73,7 +73,7 @@
 			padding: 0;
 			outline: none;
 			word-break: break-word;
-			caret-color: var(--m3-primary-container, #cc1e1c);
+			caret-color: var(--oriso-primary-container-text, #cc1e1c);
 			box-sizing: border-box;
 
 			// The sender sees what the reader will get: same headings, lists,
