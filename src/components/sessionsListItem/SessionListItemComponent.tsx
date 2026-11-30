@@ -152,6 +152,7 @@ import {
 	toPreviewKindText
 } from './matrixRoomPreview';
 import { SessionCardBody } from './SessionCardBody/SessionCardBody';
+import { SessionFallbackAvatar } from './SessionFallbackAvatar';
 import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
 import {
 	isCaseHandoverAccessControlled,
@@ -838,22 +839,7 @@ export const SessionListItemComponent = ({
 					<SessionCardBody
 						avatar={
 							<div className="sessionsListItem__icon">
-								<MessageAvatar
-									isGroup={false}
-									isSystemNotification={false}
-									userId={
-										activeSession.item.askerMatrixUserId ||
-										activeSession.user?.username ||
-										'unknown'
-									}
-									username={
-										activeSession.user?.username || ''
-									}
-									displayName={fallbackName}
-									choice={chosenAvatarOf(activeSession.user)}
-									size={48}
-									outline={false}
-								/>
+								<SessionFallbackAvatar />
 							</div>
 						}
 						name={

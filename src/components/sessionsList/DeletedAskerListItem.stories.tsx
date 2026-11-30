@@ -364,6 +364,12 @@ export const EveryRowKindJoinsTheOutline: Story = {
 		// The reduced card reads like every other card: avatar, name, German
 		// line, no raw ids or English status (Frank, 2026-11-30).
 		await expect(fallback.querySelector('.sessionCard')).not.toBeNull();
+		const circle = fallback.querySelector(
+			'[data-testid="session-fallback-avatar"]'
+		) as HTMLElement;
+		await expect(circle.querySelector('svg')).not.toBeNull();
+		await expect(getComputedStyle(circle).borderRadius).toBe('50%');
+		await expect(circle.getBoundingClientRect().width).toBe(48);
 		await expect(fallback).not.toHaveTextContent(/Session ID|Status: NEW/);
 		await expect(
 			canvasElement.querySelector('[data-cy="sessions-list-draft-item"]')
