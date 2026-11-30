@@ -10,6 +10,11 @@ import { MatrixClientContext } from '../../../globalState/context/MatrixClientCo
 import { callManager } from '../../../services/CallManager';
 import type { MatrixClientService } from '../../../services/matrixClientService';
 import { GroupCallWidget } from '../GroupCallWidget';
+import {
+	PersonalDisplayContext,
+	type PersonalDisplay
+} from '../../../features/personal-display/PersonalDisplayProvider';
+import type { ContrastLevel } from '../../../features/personal-display/preferences';
 
 export const FAKE_ELEMENT_CALL_ROOM_ID =
 	'!sb-element-call:matrix.storybook.test';
@@ -228,13 +233,37 @@ export type GroupCallStoryMode =
 
 type HarnessProps = {
 	mode: GroupCallStoryMode;
+	/**
+	 * The signed-in person's own scheme and contrast (FE#1134). Left out,
+	 * there is no personal selection, as for a guest.
+	 */
+	display?: { scheme: 'light' | 'dark'; contrast: ContrastLevel };
 };
+
+const personalDisplayOf = (
+	display: NonNullable<HarnessProps['display']>
+): PersonalDisplay => ({
+	preferences: {
+		scheme: display.scheme,
+		contrast: display.contrast,
+		textSize: 100
+	},
+	scheme: display.scheme,
+	available: true,
+	showAskerEntry: false,
+	pending: false,
+	setHostActive: () => {},
+	update: () => {}
+});
 
 /**
  * Seeds callManager deterministically, provides MatrixClientContext, and
  * renders the real GroupCallWidget. No production backends.
  */
-export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
+export const GroupCallStoryHarness: React.FC<HarnessProps> = ({
+	mode,
+	display
+}) => {
 	const [ready, setReady] = React.useState(false);
 	const matrixClientService = React.useMemo(
 		() => makeFakeMatrixClientService(mode),
@@ -286,7 +315,15 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
 				}}
 				data-story-mode={mode}
 			>
-				{ready ? <GroupCallWidget /> : null}
+				{ready && display ? (
+					<PersonalDisplayContext.Provider
+						value={personalDisplayOf(display)}
+					>
+						<GroupCallWidget />
+					</PersonalDisplayContext.Provider>
+				) : ready ? (
+					<GroupCallWidget />
+				) : null}
 			</div>
 		</MatrixClientContext.Provider>
 	);

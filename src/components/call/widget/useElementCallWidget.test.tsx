@@ -221,11 +221,11 @@ describe('useElementCallWidget', () => {
 		expect(fragment.get('userId')).toBe('@user:oriso.example');
 		expect(fragment.get('baseUrl')).toBe('https://matrix.oriso.example');
 		expect(fragment.get('widgetId')).toMatch(/^oriso-call-[a-f0-9]{64}$/);
-		// The call is deliberately dark while the app around it is light.
+		// Without a selection the call takes the app's light default.
 		// Pinned rather than inherited, so an upstream change to Element
 		// Call's own default cannot silently restyle our call
 		// (ORISO-Frontend#900).
-		expect(fragment.get('theme')).toBe('dark');
+		expect(fragment.get('theme')).toBe('light');
 		expect(url.searchParams.has('accessToken')).toBe(false);
 		expect(fragment.has('accessToken')).toBe(false);
 		expect(fragment.has('password')).toBe(false);
@@ -890,31 +890,77 @@ describe('useElementCallWidget', () => {
 		expect(stopImmediatePropagation).toHaveBeenCalledTimes(1);
 	});
 
+	/*
+	 * FE#1134 (Frank, 30 Nov): a 1:1 opened dark while a bigger group call was
+	 * light. Every call gets the same appearance input: the person's scheme,
+	 * contrast and text size, whatever the conversation type or intent.
+	 */
 	it.each([
-		['single', true, 'light'],
-		['single', false, 'dark'],
-		['group', true, 'dark'],
-		['circle', true, 'dark']
+		['single', true],
+		['single', false],
+		['group', true],
+		['group', false],
+		['circle', true],
+		['circle', false]
 	] as const)(
-		'opens the %s call (video %s) with %s',
-		async (callType, isVideo, expected) => {
-			const client = createClient();
-			const { result } = renderHook(() =>
-				useElementCallWidget(client, {
-					roomId: CALL_ROOM,
-					isVideo,
-					callType
-				})
-			);
-			await waitFor(() => expect(result.current.url).not.toBeNull());
-			const params = new URLSearchParams(
-				new URL(result.current.url!).hash.slice(2)
-			);
-			expect(params.get('theme')).toBe(expected);
-			expect(params.get('fontScale')).toBeNull();
-			expect(params.get('callIntent')).toBe(isVideo ? 'video' : 'audio');
+		"opens the %s call (video %s) in the person's own appearance",
+		async (callType, isVideo) => {
+			for (const theme of [
+				'dark-high-contrast',
+				'light-medium-contrast',
+				'dark'
+			] as const) {
+				const client = createClient();
+				const { result, unmount } = renderHook(() =>
+					useElementCallWidget(client, {
+						roomId: CALL_ROOM,
+						isVideo,
+						callType,
+						appearance: { theme, fontScale: 1.25 }
+					})
+				);
+				await waitFor(() => expect(result.current.url).not.toBeNull());
+				const params = new URLSearchParams(
+					new URL(result.current.url!).hash.slice(2)
+				);
+				expect(params.get('theme')).toBe(theme);
+				expect(params.get('fontScale')).toBe('1.25');
+				expect(params.get('callIntent')).toBe(
+					isVideo ? 'video' : 'audio'
+				);
+				unmount();
+			}
 		}
 	);
+
+	it('gives the group call the same live theme update as the 1:1', async () => {
+		for (const callType of ['single', 'group'] as const) {
+			widgetApiMocks.apiInstances.length = 0;
+			const client = createClient();
+			const { result, rerender, unmount } = renderHook(
+				({ theme }: { theme: ElementCallAppearance['theme'] }) =>
+					useElementCallWidget(client, {
+						roomId: CALL_ROOM,
+						isVideo: true,
+						callType,
+						appearance: { theme, fontScale: 1 }
+					}),
+				{ initialProps: { theme: 'light' } }
+			);
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+			const iframe = document.createElement('iframe');
+			iframe.src = result.current.url!;
+			act(() => result.current.attachIframe(iframe));
+			const api = widgetApiMocks.apiInstances[0];
+			act(() => api.emit('ready', new CustomEvent('ready')));
+			rerender({ theme: 'dark' });
+			expect(api.updateTheme).toHaveBeenLastCalledWith({
+				name: 'dark',
+				fontScale: 1
+			});
+			unmount();
+		}
+	});
 
 	it('updates appearance after ready without moving the iframe or changing start media', async () => {
 		const client = createClient();
@@ -1042,9 +1088,9 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(false);
 		act(() => api.emit('ready', new CustomEvent('ready')));
 		expect(result.current.ready).toBe(true);
-		// Must match the `theme=dark` pin in the widget URL — a ready-time
+		// Must match the `theme=light` pin in the widget URL — a ready-time
 		// update to any other scheme would flip the call after launch.
-		expect(api.updateTheme).toHaveBeenCalledWith({ name: 'dark' });
+		expect(api.updateTheme).toHaveBeenCalledWith({ name: 'light' });
 
 		const closeRequest = {
 			action: 'io.element.close',

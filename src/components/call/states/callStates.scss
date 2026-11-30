@@ -18,8 +18,11 @@
 	 */
 	--call-incoming-z: 2147483000;
 	--call-hangup: var(--m3-error-container, #de0077);
-	/* Black, not green: the call stays in its own monochrome (Frank, 28 Oct). */
-	--call-answer: #000;
+	/* Black, not green: the call stays in its own monochrome (Frank, 28 Oct).
+	   FE#1134: the scheme's ink, so it stays the strongest mark on a dark
+	   card too (near-black in light, near-white in dark). */
+	--call-answer: var(--m3-on-surface, #000);
+	--call-on-answer: var(--m3-surface, #fff);
 	--call-motion: 250ms cubic-bezier(0.2, 0, 0, 1);
 	/* The phone dock sits above the bottom navigation, not on it. */
 	--call-dock-bottom-offset: 12px;
@@ -75,7 +78,7 @@
 	}
 
 	&:focus-visible {
-		outline: 3px solid var(--m3-primary, #a5000a);
+		outline: 3px solid var(--oriso-primary-text, #a5000a);
 		outline-offset: 3px;
 	}
 
@@ -90,6 +93,7 @@
 
 	&--answer {
 		background: var(--call-answer);
+		color: var(--call-on-answer);
 	}
 }
 
@@ -111,18 +115,21 @@
 	}
 
 	&:hover {
-		background: rgba(73, 69, 79, 0.08);
+		/* The button's own ink at 8 %: a state layer in either scheme. */
+		background: color-mix(in srgb, currentcolor 8%, transparent);
 	}
 
 	&:focus-visible {
-		outline: 3px solid var(--m3-primary, #a5000a);
+		outline: 3px solid var(--oriso-primary-text, #a5000a);
 		outline-offset: 1px;
 	}
 
 	/* An active toggle reads as the control bar's filled state (1c). */
 	&--off {
 		background: var(--m3-secondary-container, #646d78);
-		color: #fbf4d3;
+
+		/* The fill's own label (FE#1134): cream was lost on a pale fill. */
+		color: var(--m3-on-secondary-container, #fbf4d3);
 
 		&:hover {
 			background: var(--m3-secondary, #4c555f);
@@ -246,7 +253,7 @@
 		gap: 6px;
 		font-size: 13px;
 		line-height: 18px;
-		color: #666469;
+		color: var(--m3-on-surface-variant, #666469);
 
 		svg {
 			width: 16px;
@@ -459,7 +466,7 @@
 		gap: 4px;
 		font-size: 12px;
 		line-height: 16px;
-		color: #666469;
+		color: var(--m3-on-surface-variant, #666469);
 		font-variant-numeric: tabular-nums;
 
 		> svg {

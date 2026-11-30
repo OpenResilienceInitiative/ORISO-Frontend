@@ -391,15 +391,22 @@ const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
 		});
 };
 
-const callAppearance = (
-	singleVideo: boolean,
+/**
+ * The call's appearance: the person's own scheme, contrast and text size,
+ * for every call alike — 1:1, Kreis and group, audio and video
+ * (FE#1134, Frank 30 Nov: a dark 1:1 beside a light group call). The
+ * conversation type and the call intent decide the arrangement inside the
+ * call, never its scheme. Pinned on the URL even without a selection, so
+ * Element Call's own default can never restyle the call (FE#900).
+ */
+export const callAppearance = (
 	appearance: ElementCallAppearance | undefined
 ) => {
 	const scale = appearance?.fontScale;
 	return {
-		name: singleVideo ? (appearance?.theme ?? 'light') : 'dark',
+		name: appearance?.theme ?? 'light',
 		fontScale:
-			singleVideo && scale !== undefined && scale >= 0.5 && scale <= 3
+			scale !== undefined && scale >= 0.5 && scale <= 3
 				? scale
 				: undefined
 	};
@@ -479,7 +486,7 @@ export const useElementCallWidget = (
 		callType,
 		callTopic,
 		language,
-		appearance: callAppearance(isVideo && callType === 'single', appearance)
+		appearance: callAppearance(appearance)
 	};
 	const hostContextRef = useRef(hostContext);
 	hostContextRef.current = hostContext;
@@ -919,13 +926,8 @@ export const useElementCallWidget = (
 
 	// The URL keeps the entry appearance for this room. The ready channel
 	// carries the latest selection, including edits made during negotiation.
-	const frozenHost = frozenHostContextRef.current;
-	const appearanceCallType =
-		frozenHost?.roomId === roomId ? frozenHost.context.callType : callType;
-	const { name: liveTheme, fontScale: liveFontScale } = callAppearance(
-		isVideo && appearanceCallType === 'single',
-		appearance
-	);
+	const { name: liveTheme, fontScale: liveFontScale } =
+		callAppearance(appearance);
 	useEffect(() => {
 		const api = apiRef.current;
 		if (!ready || !api || readyApiRef.current !== api) return;
