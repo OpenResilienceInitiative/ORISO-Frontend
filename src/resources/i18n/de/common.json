@@ -7406,6 +7406,21 @@
 					"description": "Hier nehmen Sie eine Sprachnachricht auf. In der Übung wird nichts aufgenommen und nichts gesendet."
 				}
 			}
+		},
+		"preview": {
+			"toggle": "So sieht es {{name}}",
+			"appTitle": "Supervision",
+			"supervisionLine": "Supervision zu Sam Muster (Übung)",
+			"hangUp": "Auflegen",
+			"callEnded": "Anruf beendet",
+			"voiceNotice": "Neue Sprachnachricht",
+			"justNow": "gerade eben",
+			"pause": "Anhalten",
+			"play": "Abspielen",
+			"replay": "Nochmal abspielen",
+			"speed": "Doppelte Geschwindigkeit",
+			"phoneOf": "Handy von {{name}} (Vorschau, Beispieldaten)",
+			"you": "Sie"
 		}
 	},
 	"counselling": {

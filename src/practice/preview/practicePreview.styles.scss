@@ -1,0 +1,253 @@
+/* P0 Übungen: the other side's phone in the practice call card.
+   Frame geometry follows the Admin theme builder's phone (same PNG). */
+
+.practicePhone {
+	/* The screen is a 320 px phone drawn at 280 px: the real views keep
+	   their phone layout and are only scaled down. */
+	--practice-phone-scale: calc(280 * 0.898 / 320);
+	position: relative;
+	flex: none;
+	width: 280px;
+	aspect-ratio: 434 / 883;
+	margin: 0 auto;
+
+	&__screen {
+		position: absolute;
+		z-index: 1;
+		top: 11.7%;
+		right: 5.1%;
+		bottom: 16.2%;
+		left: 5.1%;
+		overflow: hidden;
+		/* Its own containing block: the call surfaces' `position: fixed`
+		   stays inside the phone. */
+		transform: translateZ(0);
+		background: var(--m3-surface-container-low, #f6f3f3);
+		color: var(--m3-on-surface, #1a1c1e);
+		text-align: left;
+	}
+
+	&__viewport {
+		position: relative;
+		width: 320px;
+		height: calc(100% / var(--practice-phone-scale));
+		zoom: var(--practice-phone-scale);
+		overflow: hidden;
+	}
+
+	/* Notch area above the screen, as in the Admin preview. */
+	&::before {
+		position: absolute;
+		z-index: 0;
+		top: 2.8%;
+		right: 5.1%;
+		left: 5.1%;
+		height: 8.9%;
+		border-radius: 36px 36px 0 0;
+		background: #000000;
+		content: '';
+	}
+
+	&__frame {
+		position: absolute;
+		z-index: 2;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	/* The real incoming-call card, sized for a phone. */
+	.incoming-call-card {
+		position: absolute;
+		top: 12px;
+		right: 8px;
+		left: 8px;
+		width: auto;
+		padding: 20px 12px 16px;
+	}
+}
+
+.practicePreview {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+
+	&__appBar {
+		padding: 12px 16px;
+		background: var(--m3-surface, #fcf9f9);
+		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c5);
+		font-weight: 600;
+	}
+
+	&__chatRow {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 12px 16px;
+		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c5);
+	}
+
+	&__chatText {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+
+		span {
+			overflow: hidden;
+			color: var(--m3-on-surface-variant, #44474e);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	&__stage {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		background: var(--m3-surface-container-high, #ebe7e7);
+
+		&[data-video='true'] {
+			background: #1a1c1e;
+			color: #ffffff;
+		}
+
+		.call-fab {
+			margin-top: 24px;
+		}
+	}
+
+	&__notice {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		left: 8px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 10px 12px;
+		border: 0;
+		border-radius: 16px;
+		background: var(--m3-surface, #fcf9f9);
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		animation: practice-preview-drop 300ms cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	&__thread {
+		padding: 16px 12px;
+	}
+
+	&__toast {
+		position: absolute;
+		right: 16px;
+		bottom: 16px;
+		left: 16px;
+		margin: 0;
+		padding: 10px 12px;
+		border-radius: 8px;
+		background: var(--m3-inverse-surface, #2f3033);
+		color: var(--m3-inverse-on-surface, #f1f0f4);
+	}
+
+	&__controls {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	&__control {
+		display: inline-grid;
+		min-width: 40px;
+		height: 40px;
+		padding: 0 8px;
+		place-items: center;
+		border: 1px solid var(--m3-outline, #74777f);
+		border-radius: 20px;
+		background: transparent;
+		color: var(--m3-on-surface, #1a1c1e);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a31816);
+			outline-offset: 2px;
+		}
+	}
+
+	&__speed[aria-pressed='true'] {
+		background: var(--m3-secondary-container, #dde3ea);
+	}
+
+	&__dots {
+		display: flex;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			background: var(--m3-outline-variant, #c4c7c5);
+		}
+
+		li[data-current='true'] {
+			background: var(--m3-primary, #a31816);
+		}
+	}
+}
+
+@keyframes practice-preview-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-12px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.practicePreview__notice {
+		animation: none;
+	}
+}
+
+.practiceCallStart__preview {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin-top: 4px;
+}
+
+.practiceCallStart__previewToggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 20px;
+	background: transparent;
+	color: var(--m3-primary, #a31816);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--m3-surface-container-highest, #e5e2e1);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--m3-primary, #a31816);
+		outline-offset: 2px;
+	}
+}

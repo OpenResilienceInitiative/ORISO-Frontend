@@ -7331,6 +7331,21 @@
 					"description": "This records a voice message. In the exercise nothing is recorded or sent."
 				}
 			}
+		},
+		"preview": {
+			"toggle": "How {{name}} sees it",
+			"appTitle": "Supervision",
+			"supervisionLine": "Supervision for Sam Muster (practice)",
+			"hangUp": "Hang up",
+			"callEnded": "Call ended",
+			"voiceNotice": "New voice message",
+			"justNow": "just now",
+			"pause": "Pause",
+			"play": "Play",
+			"replay": "Play again",
+			"speed": "Double speed",
+			"phoneOf": "{{name}}'s phone (preview, sample data)",
+			"you": "You"
 		}
 	},
 	"counselling": {
