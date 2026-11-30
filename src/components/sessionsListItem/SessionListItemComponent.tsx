@@ -167,6 +167,8 @@ import {
 	CaseHandoverActionButton,
 	CaseHandoverActionState
 } from './CaseHandoverActionButton';
+import { ListCard, listCardClassName } from '../sessionsList/ListCard';
+
 export interface SessionListItemProps {
 	defaultLanguage: string;
 	itemRef?: any;
@@ -762,57 +764,54 @@ export const SessionListItemComponent = ({
 	const showsWaitingTime = !isAsker && !!activeSession?.isEnquiry;
 	const now = useMinuteClock(showsWaitingTime);
 
+	const cardEdges = {
+		isGroupStart,
+		isGroupEnd,
+		isBeforeActive,
+		isAfterActive
+	};
+
 	if (!activeSession) {
 		return null;
 	}
 
-	// MATRIX MIGRATION: If consulting type or topic is missing, render simplified card
+	// MATRIX MIGRATION: a session without a consulting type gets a simplified
+	// card. It joins the list's outline like every other row (FE#2598, *6).
 	if (!consultingType) {
-		// console.warn('⚠️ Missing consulting type for session', activeSession.item.id);
+		const openFallback = () =>
+			navigate(
+				`/sessions/consultant/sessionView/${activeSession.item.id}`
+			);
 		return (
-			<div
-				onClick={() =>
-					navigate(
-						`/sessions/consultant/sessionView/${activeSession.item.id}`
-					)
-				}
-				style={{
-					backgroundColor: 'white',
-					padding: '15px',
-					margin: '5px 10px',
-					border: '1px solid #ddd',
-					borderRadius: '8px',
-					cursor: 'pointer',
-					boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-				}}
+			// The frame is the list item; the card is a button (#1338).
+			<ListCard
+				role="listitem"
+				edges={cardEdges}
+				grouped={grouped}
+				className="sessionsListItem--read sessionsListItem--fallback"
+				data-cy="session-list-item-fallback"
 			>
-				<div
-					style={{
-						fontSize: '14px',
-						fontWeight: 'bold',
-						marginBottom: '8px'
-					}}
+				<button
+					type="button"
+					className="sessionsListItem__content sessionsListItem__content--fallback"
+					onClick={openFallback}
 				>
-					🔔{' '}
-					{formatMessagePersonName(
-						undefined,
-						activeSession.user?.username
-					) || translate('sessionList.user.unknown')}
-				</div>
-				<div style={{ fontSize: '12px', color: '#666' }}>
-					Session ID: {activeSession.item.id} | Postcode:{' '}
-					{activeSession.item.postcode}
-				</div>
-				<div
-					style={{
-						fontSize: '11px',
-						color: '#999',
-						marginTop: '5px'
-					}}
-				>
-					Status: NEW (Waiting for consultant)
-				</div>
-			</div>
+					<span className="sessionsListItem__fallbackTitle">
+						🔔{' '}
+						{formatMessagePersonName(
+							undefined,
+							activeSession.user?.username
+						) || translate('sessionList.user.unknown')}
+					</span>
+					<span className="sessionsListItem__fallbackMeta">
+						Session ID: {activeSession.item.id} | Postcode:{' '}
+						{activeSession.item.postcode}
+					</span>
+					<span className="sessionsListItem__fallbackStatus">
+						Status: NEW (Waiting for consultant)
+					</span>
+				</button>
+			</ListCard>
 		);
 	}
 
@@ -1382,23 +1381,19 @@ export const SessionListItemComponent = ({
 				<div
 					onClick={handleOnClick}
 					className={clsx(
-						'sessionsListItem',
+						listCardClassName({
+							edges: cardEdges,
+							active: isChatActive,
+							grouped
+						}),
 						'sessionsListItem--groupChat',
 						appointmentAction &&
 							'sessionsListItem--withAppointment',
 						appointmentAction && 'sessionsListItem--kindInRow',
-						isChatActive && 'sessionsListItem--active',
 						flyoutOpen && 'sessionsListItem--menuOpen',
 						!isChatActive &&
 							!isItemUnread &&
-							'sessionsListItem--read',
-						isBeforeActive && 'sessionsListItem--beforeActive',
-						isAfterActive && 'sessionsListItem--afterActive',
-						grouped && 'sessionsListItem--grouped',
-						grouped &&
-							isGroupStart &&
-							'sessionsListItem--groupStart',
-						grouped && isGroupEnd && 'sessionsListItem--groupEnd'
+							'sessionsListItem--read'
 					)}
 					data-group-id={activeSession.rid ? activeSession.rid : ''}
 					data-cy="session-list-item"
@@ -1614,19 +1609,17 @@ export const SessionListItemComponent = ({
 		<div
 			onClick={handleOnClick}
 			className={clsx(
-				`sessionsListItem`,
+				listCardClassName({
+					edges: cardEdges,
+					active: isChatActive,
+					grouped
+				}),
 				appointmentAction && 'sessionsListItem--withAppointment',
-				isChatActive && `sessionsListItem--active`,
 				flyoutOpen && 'sessionsListItem--menuOpen',
 				isAnonymousChat && `sessionsListItem--anonymous`,
 				!isChatActive && !isItemUnread && 'sessionsListItem--read',
 				caseHandoverContentLocked &&
-					'sessionsListItem--caseHandoverLocked',
-				isBeforeActive && 'sessionsListItem--beforeActive',
-				isAfterActive && 'sessionsListItem--afterActive',
-				grouped && 'sessionsListItem--grouped',
-				grouped && isGroupStart && 'sessionsListItem--groupStart',
-				grouped && isGroupEnd && 'sessionsListItem--groupEnd'
+					'sessionsListItem--caseHandoverLocked'
 			)}
 			data-group-id={activeSession.item.matrixRoomId}
 			data-cy="session-list-item"

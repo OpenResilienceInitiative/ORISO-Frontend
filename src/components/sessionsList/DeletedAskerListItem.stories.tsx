@@ -3,11 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
-import {
-	listGroupEdges,
-	type DeletedAskerPlacement,
-	type DeletedAskerRow
+import type {
+	DeletedAskerPlacement,
+	DeletedAskerRow
 } from './deletedAskerRows';
+import { buildListRows } from './listRows';
+import { DraftMetadataListItem } from './DraftMetadataListItem';
+import type { IUserDraftItem } from '../../api/apiUserDrafts';
+import type { ListItemInterface } from '../../globalState/interfaces';
 import {
 	RuntimeSessionCard,
 	RuntimeSessionProviders,
@@ -73,29 +76,49 @@ type ListEntry =
 			row: DeletedAskerRow;
 			active?: boolean;
 	  }
-	| { kind: 'session' };
+	| { kind: 'session' }
+	/** A session without a consulting type: the simplified fallback card. */
+	| { kind: 'fallback' }
+	/** Drafts follow every other row, as in the "Entwürfe" filter. */
+	| { kind: 'draft'; draft: IUserDraftItem };
+
+/** Same chat, but its consulting type is unknown to the list. */
+const fallbackSession: ListItemInterface = {
+	...runtimeSession,
+	session: { ...runtimeSession.session, id: 4402, consultingType: null }
+};
 
 const GroupedList = ({ entries }: { entries: ListEntry[] }) => {
 	const { t, i18n } = useTranslation();
 	const before: DeletedAskerRow[][] = [];
+	const sessions: ListItemInterface[] = [];
+	const drafts: IUserDraftItem[] = [];
 	let pending: DeletedAskerRow[] = [];
 	const activeRows = new Set<string>();
 	entries.forEach((entry) => {
-		if (entry.kind === 'session') {
+		if (entry.kind === 'session' || entry.kind === 'fallback') {
 			before.push(pending);
 			pending = [];
+			sessions.push(
+				entry.kind === 'fallback' ? fallbackSession : runtimeSession
+			);
+		} else if (entry.kind === 'draft') {
+			drafts.push(entry.draft);
 		} else {
 			pending.push(entry.row);
 			if (entry.active) activeRows.add(entry.row.key);
 		}
 	});
 	const placement: DeletedAskerPlacement = { before, trailing: pending };
-	const edges = listGroupEdges(
+	const rows = buildListRows({
+		sessions,
+		sessionKey: (_, index) => `session-${index}`,
+		isSessionActive: () => false,
 		placement,
-		before.map(() => false),
-		(row) => activeRows.has(row.key)
-	);
-	let sessionIndex = 0;
+		isDeletedActive: (row) => activeRows.has(row.key),
+		drafts,
+		draftKey: (draft) => draft.scopeKey
+	});
 	return (
 		<RuntimeSessionProviders sessions={[runtimeSession]}>
 			<div
@@ -108,29 +131,40 @@ const GroupedList = ({ entries }: { entries: ListEntry[] }) => {
 						role="list"
 						aria-label="Conversations"
 					>
-						{entries.map((entry, index) => {
-							const cardEdges =
-								entry.kind === 'deleted'
-									? edges.rows.get(entry.row.key)!
-									: edges.sessions[sessionIndex++];
-							return entry.kind === 'deleted' ? (
-								<DeletedAskerListItem
-									key={entry.row.key}
-									row={entry.row}
-									locale={i18n.language || 'de'}
-									translate={t}
-									isActive={entry.active}
-									grouped
-									edges={cardEdges}
-									onOpen={() => undefined}
-								/>
-							) : (
+						{rows.map((listRow) => {
+							if (listRow.kind === 'deletedAsker') {
+								return (
+									<DeletedAskerListItem
+										key={listRow.key}
+										row={listRow.row}
+										locale={i18n.language || 'de'}
+										translate={t}
+										isActive={listRow.active}
+										grouped
+										edges={listRow.edges}
+										onOpen={() => undefined}
+									/>
+								);
+							}
+							if (listRow.kind === 'draft') {
+								return (
+									<DraftMetadataListItem
+										key={listRow.key}
+										draft={listRow.draft}
+										onOpen={() => undefined}
+										translate={t}
+										grouped
+										edges={listRow.edges}
+									/>
+								);
+							}
+							return (
 								<RuntimeSessionCard
-									key={`session-${index}`}
-									session={runtimeSession}
-									index={index}
+									key={listRow.key}
+									session={listRow.session}
+									index={listRow.index}
 									grouped
-									{...cardEdges}
+									{...listRow.edges}
 								/>
 							);
 						})}
@@ -280,6 +314,49 @@ export const TopicKnownAndUnknown: Story = {
 		);
 		await expect(chips).toHaveLength(2);
 		await expect(chips[0]).toHaveTextContent('Allgemeine Sozialberatung');
+		await expectOneOutline(canvasElement);
+	}
+};
+
+/**
+ * FE#2598 (*6): every kind of row joins the one outline — deleted chats, a
+ * chat without a consulting type (fallback card) and a draft. Before, the
+ * fallback card and the draft stood apart with their own gap and border.
+ */
+export const EveryRowKindJoinsTheOutline: Story = {
+	args: { row: row(77, '2026-11-16'), locale: 'de', translate: (k) => k },
+	render: () => (
+		<GroupedList
+			entries={[
+				{ kind: 'deleted', row: row(77, '2026-11-16') },
+				{ kind: 'session' },
+				{ kind: 'fallback' },
+				{ kind: 'deleted', row: row(78, '2026-11-12') },
+				{
+					kind: 'draft',
+					draft: {
+						scopeKey: 'draft:story',
+						text: '',
+						title: 'Rückfrage zur Wohnungssuche',
+						actionPath: '/sessions/consultant/sessionView/4403',
+						updatedAt: '2026-11-30T08:00:00Z'
+					}
+				}
+			]}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="session-list-item-fallback"]'
+			)
+		).not.toBeNull();
+		await expect(
+			canvasElement.querySelector('[data-cy="sessions-list-draft-item"]')
+		).not.toBeNull();
+		await expect(
+			canvasElement.querySelectorAll('.sessionsListItem')
+		).toHaveLength(5);
 		await expectOneOutline(canvasElement);
 	}
 };
