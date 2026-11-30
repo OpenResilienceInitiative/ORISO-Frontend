@@ -2931,7 +2931,8 @@
 					"save": "ምቑጣብ",
 					"change": "ቀይር",
 					"set": "ወስን",
-					"changeField": "{{field}} ቀይር"
+					"changeField": "{{field}} ቀይር",
+					"setField": "{{field}} ወስን"
 				}
 			},
 			"email": "ናይ ኢ-መይል ኣድራሻ",
@@ -3553,6 +3554,7 @@
 			"conversation": "ምኽሪ",
 			"usernameShown": "ዝርአ ስም የለን – ስም ተጠቃሚኻ ይርአ",
 			"edit": "ን{{name}} ዝርአ ስም ቀይር",
+			"set": "ን{{name}} ዝርአ ስም ወስን",
 			"inputLabel": "ን{{name}} ዝርአ ስም"
 		},
 		"notificationsCard": {

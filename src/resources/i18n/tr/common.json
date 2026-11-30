@@ -2957,7 +2957,8 @@
 					"save": "Kaydet",
 					"change": "Değiştir",
 					"set": "Belirle",
-					"changeField": "{{field}} değiştir"
+					"changeField": "{{field}} değiştir",
+					"setField": "{{field}} belirle"
 				}
 			},
 			"email": "E-posta adresi",
@@ -3579,6 +3580,7 @@
 			"conversation": "Danışmanlık",
 			"usernameShown": "Görünen ad yok – kullanıcı adınız görünür",
 			"edit": "{{name}} için görünen adı değiştir",
+			"set": "{{name}} için görünen adı belirle",
 			"inputLabel": "{{name}} için görünen ad"
 		},
 		"notificationsCard": {

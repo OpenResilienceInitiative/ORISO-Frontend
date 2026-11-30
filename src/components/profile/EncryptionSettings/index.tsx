@@ -134,6 +134,9 @@ export const EncryptionSettingsPanel = ({
 	   all — then "set up" is the honest state, not "will be checked". */
 	const [passwordEnvelopeMissing, setPasswordEnvelopeMissing] =
 		useState(false);
+	/* #2558: the status check itself failed (not "no encryption here"),
+	   so a password-sealed account still shows the "unavailable" notice. */
+	const [statusProbeFailed, setStatusProbeFailed] = useState(false);
 	const passwordMismatch =
 		confirmLoginPassword.length > 0 &&
 		loginPassword !== confirmLoginPassword;
@@ -185,6 +188,7 @@ export const EncryptionSettingsPanel = ({
 		offerStaleEnvelopeRepair ||
 		(passwordMode && canOfferPasswordRecovery) ||
 		(!!draftOwner && !draftCryptography) ||
+		statusProbeFailed ||
 		!['loading', 'healthy', 'unavailable'].includes(phase);
 	useEffect(() => {
 		onNeedsAttentionChange?.(needsAttention);
@@ -207,6 +211,7 @@ export const EncryptionSettingsPanel = ({
 	};
 
 	const refreshStatus = useCallback(async () => {
+		setStatusProbeFailed(false);
 		try {
 			const client = await getReadyClient();
 			if (!client) {
@@ -245,6 +250,7 @@ export const EncryptionSettingsPanel = ({
 					? setupError.phase
 					: 'unknown'
 			);
+			setStatusProbeFailed(true);
 			setPhase('unavailable');
 		}
 	}, [getReadyClient, passwordMode]);

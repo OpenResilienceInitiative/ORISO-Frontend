@@ -98,7 +98,18 @@ export const BrowserNotification = ({
 
 			{permission === 'denied' ? (
 				<NotificationDenied
-					onRecheck={() => setPermission(Notification.permission)}
+					onRecheck={() => {
+						/* #2558: once the browser allows it again, the switch
+						   shows what will actually be delivered. */
+						const nextSettings = browserNotificationsSettings();
+						setPermission(Notification.permission);
+						setNotificationsSettings(nextSettings);
+						setChecked(
+							effectiveBrowserNotificationsEnabled(
+								nextSettings.enabled
+							)
+						);
+					}}
 				/>
 			) : (
 				<Switch

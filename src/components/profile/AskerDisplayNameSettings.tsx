@@ -201,6 +201,10 @@ export const AskerDisplayNameSettings = () => {
 										'profile.askerDisplayName.edit',
 										{ name: label }
 									)}
+									emptyActionAriaLabel={translate(
+										'profile.askerDisplayName.set',
+										{ name: label }
+									)}
 								/>
 							)}
 						</li>

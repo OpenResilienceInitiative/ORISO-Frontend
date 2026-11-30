@@ -17,8 +17,10 @@ export interface ProfileValueRowProps {
 	onEdit?: () => void;
 	/** Button text; default "Ändern", or "Festlegen" while empty. */
 	actionLabel?: string;
-	/** Accessible name of the button, e.g. "Anzeigename ändern". */
+	/** Accessible name of the button with a value, e.g. "Anzeigename ändern". */
 	actionAriaLabel?: string;
+	/** Accessible name while empty, e.g. "Anzeigename festlegen". */
+	emptyActionAriaLabel?: string;
 	/** Disables the button, e.g. while a save is in flight. */
 	disabled?: boolean;
 	testId?: string;
@@ -39,6 +41,7 @@ export const ProfileValueRow = ({
 	onEdit,
 	actionLabel,
 	actionAriaLabel,
+	emptyActionAriaLabel,
 	disabled,
 	testId
 }: ProfileValueRowProps) => {
@@ -50,6 +53,17 @@ export const ProfileValueRow = ({
 			hasValue
 				? 'profile.data.edit.button.change'
 				: 'profile.data.edit.button.set'
+		);
+	/* WCAG 2.5.3 Label in Name: the accessible name carries the visible
+	   action ("festlegen" while empty, "ändern" otherwise), so speech input
+	   can name the button by what it shows (#2558 review). */
+	const accessibleName =
+		(hasValue ? actionAriaLabel : emptyActionAriaLabel) ??
+		translate(
+			hasValue
+				? 'profile.data.edit.button.changeField'
+				: 'profile.data.edit.button.setField',
+			{ field: label }
 		);
 
 	return (
@@ -82,12 +96,7 @@ export const ProfileValueRow = ({
 					startIcon={<EditOutlinedIcon aria-hidden="true" />}
 					onClick={onEdit}
 					disabled={disabled}
-					aria-label={
-						actionAriaLabel ??
-						translate('profile.data.edit.button.changeField', {
-							field: label
-						})
-					}
+					aria-label={accessibleName}
 				>
 					{buttonLabel}
 				</Button>

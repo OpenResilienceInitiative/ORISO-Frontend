@@ -2957,7 +2957,8 @@
 					"save": "Save",
 					"change": "Change",
 					"set": "Set",
-					"changeField": "Change {{field}}"
+					"changeField": "Change {{field}}",
+					"setField": "Set {{field}}"
 				}
 			},
 			"email": "E-mail address",
@@ -3565,6 +3566,7 @@
 			"conversation": "Counselling",
 			"usernameShown": "No display name – your username is shown",
 			"edit": "Change display name for {{name}}",
+			"set": "Set display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
 		},
 		"notificationsCard": {

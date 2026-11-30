@@ -115,7 +115,7 @@ export const ConsultantHealthy: Story = {
 		});
 		// #2558 B3: "Ändern" sits in the factor row below the heading.
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: /ändern$/
+			name: /(ändern|festlegen)$/
 		});
 		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			twoFactorHeading.getBoundingClientRect().bottom
@@ -192,7 +192,7 @@ export const English: Story = {
 			{ name: 'Two-factor authentication' }
 		);
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: /^Change /
+			name: /^(Change|Set) /
 		});
 		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			heading.getBoundingClientRect().bottom

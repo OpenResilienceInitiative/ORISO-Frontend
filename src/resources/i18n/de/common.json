@@ -2981,7 +2981,8 @@
 					"save": "Speichern",
 					"change": "Ändern",
 					"set": "Festlegen",
-					"changeField": "{{field}} ändern"
+					"changeField": "{{field}} ändern",
+					"setField": "{{field}} festlegen"
 				}
 			},
 			"email": "E-Mail-Adresse",
@@ -3603,6 +3604,7 @@
 			"conversation": "Beratung",
 			"usernameShown": "Kein Anzeigename – sichtbar ist Ihr Benutzername",
 			"edit": "Anzeigenamen für {{name}} ändern",
+			"set": "Anzeigenamen für {{name}} festlegen",
 			"inputLabel": "Anzeigename für {{name}}"
 		},
 		"notificationsCard": {

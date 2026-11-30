@@ -164,6 +164,33 @@ describe('EncryptionSettingsPanel', () => {
 		).toBe(true);
 	});
 
+	it('reports attention when the status check itself fails (#2558)', async () => {
+		getEncryptionStatus.mockRejectedValueOnce(new Error('probe failed'));
+		const onNeedsAttentionChange = vi.fn();
+		render(
+			<EncryptionSettingsPanel
+				clientOverride={{ getUserId: () => '@a:example.org' } as any}
+				showHeading={false}
+				onNeedsAttentionChange={onNeedsAttentionChange}
+			/>
+		);
+		expect(await screen.findByText(UNAVAILABLE_TEXT)).toBeTruthy();
+		expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true);
+	});
+
+	it('stays quiet when this device has no encryption client (#2558)', async () => {
+		const onNeedsAttentionChange = vi.fn();
+		render(
+			<EncryptionSettingsPanel
+				clientOverride={null}
+				showHeading={false}
+				onNeedsAttentionChange={onNeedsAttentionChange}
+			/>
+		);
+		expect(await screen.findByText(UNAVAILABLE_TEXT)).toBeTruthy();
+		expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(false);
+	});
+
 	it('keeps typed recovery input when its surrounding group rerenders', () => {
 		const client = {} as MatrixClient;
 		const { rerender } = render(

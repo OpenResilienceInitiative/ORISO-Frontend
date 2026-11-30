@@ -523,7 +523,8 @@ const noPencilButChangeRows = async (canvasElement: HTMLElement) => {
 	const canvas = within(canvasElement);
 	await waitFor(() =>
 		expect(
-			canvas.getAllByRole('button', { name: /ändern$/ }).length
+			canvas.getAllByRole('button', { name: /(ändern|festlegen)$/ })
+				.length
 		).toBeGreaterThan(0)
 	);
 	await expect(

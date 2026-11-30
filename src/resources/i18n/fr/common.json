@@ -2957,7 +2957,8 @@
 					"save": "Enregistrer",
 					"change": "Modifier",
 					"set": "Définir",
-					"changeField": "Modifier {{field}}"
+					"changeField": "Modifier {{field}}",
+					"setField": "Définir {{field}}"
 				}
 			},
 			"email": "Adresse électronique",
@@ -3579,6 +3580,7 @@
 			"conversation": "Conseil",
 			"usernameShown": "Pas de nom d'affichage – votre nom d'utilisateur est visible",
 			"edit": "Modifier le nom d'affichage pour {{name}}",
+			"set": "Définir le nom d'affichage pour {{name}}",
 			"inputLabel": "Nom d'affichage pour {{name}}"
 		},
 		"notificationsCard": {
