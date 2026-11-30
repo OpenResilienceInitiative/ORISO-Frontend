@@ -43,6 +43,11 @@ export interface UserDataInterface {
 	 * frontend then falls back to the old browser-only value.
 	 */
 	liveChatViaSidebar?: boolean;
+	/**
+	 * #2558 E: counsellor's favourite defaults per area (UserService
+	 * `uiPreferences`). Absent on older backends: each area keeps its default.
+	 */
+	uiPreferences?: import('../../utils/uiPreferences').RawUiPreferences | null;
 	/** Counsellors (#1046): ICON shows the motif in `avatarId`; otherwise the default avatar. */
 	avatarKind?: 'ICON' | 'INITIALS' | 'PICTURE' | null;
 	/**

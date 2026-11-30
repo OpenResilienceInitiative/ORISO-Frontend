@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { readUiPreferences } from '../../utils/uiPreferences';
 import { createPortal } from 'react-dom';
 import { useHoldLoginHandover } from '../app/loginHandover';
 import {
@@ -399,7 +400,12 @@ export const SessionsList = ({
 
 	const [sessionToolbarChip, setSessionToolbarChip] =
 		useState<SessionToolbarChipFilter | null>(() => {
-			if (type !== SESSION_LIST_TYPES.ENQUIRY) return readChipFromUrl();
+			if (type !== SESSION_LIST_TYPES.ENQUIRY)
+				// #2558 E3: "Meine Gespräche" opens with the favourite filter.
+				return (
+					readChipFromUrl() ??
+					readUiPreferences(userData?.uiPreferences).listFilter
+				);
 			return readChipFromUrl() ?? 'nearby';
 		});
 	/*

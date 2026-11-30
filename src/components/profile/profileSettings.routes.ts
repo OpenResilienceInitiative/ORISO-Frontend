@@ -24,6 +24,8 @@ import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsAc
 import AnimationOutlinedIcon from '@mui/icons-material/AnimationOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import { FavouriteDefaultsSettings } from './FavouriteDefaultsSettings';
 import { BrowserNotification } from './BrowserNotifications';
 import { isSupported as isBrowserNotificationSupported } from '../../utils/notificationHelpers';
 import { usesNewNotifications } from '../../utils/newNotificationsToggle';
@@ -116,6 +118,20 @@ export const profileRoutesSettings = (
 				boxed: false,
 				fullWidth: true,
 				order: 1
+			}
+		]
+	},
+	// #2558 E1: favourite defaults per area, stored on the account.
+	{
+		title: 'profile.routes.favourites',
+		url: '/standards',
+		elements: [
+			{
+				condition: (userData) =>
+					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				component: FavouriteDefaultsSettings,
+				icon: TuneOutlinedIcon,
+				order: 2
 			}
 		]
 	},
