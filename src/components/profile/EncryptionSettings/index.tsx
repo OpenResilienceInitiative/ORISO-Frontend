@@ -184,6 +184,7 @@ export const EncryptionSettingsPanel = ({
 		offerExistingKeyEnrollment ||
 		offerStaleEnvelopeRepair ||
 		(passwordMode && canOfferPasswordRecovery) ||
+		(!!draftOwner && !draftCryptography) ||
 		!['loading', 'healthy', 'unavailable'].includes(phase);
 	useEffect(() => {
 		onNeedsAttentionChange?.(needsAttention);

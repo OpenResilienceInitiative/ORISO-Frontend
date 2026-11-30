@@ -130,14 +130,27 @@ describe('EncryptionSettingsPanel', () => {
 		cleanup();
 	});
 
-	it('offers the existing recovery controls if the device is ready but protected drafts are locked', () => {
+	it('reports attention and offers recovery when protected drafts are locked', async () => {
 		draftOwner.value = 'signed-in-owner';
+		const onNeedsAttentionChange = vi.fn();
 		render(
-			<EncryptionSettingsPanel
-				clientOverride={{} as MatrixClient}
-				initialStatusOverride={healthy}
-				showHeading={false}
-			/>
+			<UserDataContext.Provider
+				value={
+					{
+						userData: { chatRecoveryMode: 'LOGIN_PASSWORD' }
+					} as any
+				}
+			>
+				<EncryptionSettingsPanel
+					clientOverride={{} as MatrixClient}
+					initialStatusOverride={healthy}
+					showHeading={false}
+					onNeedsAttentionChange={onNeedsAttentionChange}
+				/>
+			</UserDataContext.Provider>
+		);
+		await waitFor(() =>
+			expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true)
 		);
 		expect(
 			screen.getByRole('textbox', { name: 'Ersatzschlüssel' })
