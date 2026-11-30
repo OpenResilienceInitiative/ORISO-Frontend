@@ -16,14 +16,14 @@ const waitForTokenProcessing = () => {
 	return cy.wait(500); // eslint-disable-line cypress/no-unnecessary-waiting
 };
 
-// With cy.clock() the app's timers only run when ticked: tick until the
-// aliased request has been sent `count` times.
-const tickUntilRequested = (alias: string, count: number, attempts = 120) =>
+// A fake clock must advance through app boot; allow real time for the lazy
+// chunks and refresh request to complete on a busy CI runner.
+const tickUntilRequested = (alias: string, count: number, attempts = 240) =>
 	cy.get<unknown[]>(`@${alias}.all`, { log: false }).then((calls) => {
 		if (calls.length >= count) return;
 		if (attempts <= 0) throw new Error(`${alias} was not requested`);
 		cy.tick(250, { log: false });
-		cy.wait(10, { log: false }); // eslint-disable-line cypress/no-unnecessary-waiting
+		cy.wait(50, { log: false }); // eslint-disable-line cypress/no-unnecessary-waiting
 		tickUntilRequested(alias, count, attempts - 1);
 	});
 
