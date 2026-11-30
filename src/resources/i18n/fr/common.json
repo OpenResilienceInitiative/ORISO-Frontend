@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Affichage",
+		"viaSidebar": {
+			"title": "Barre de menu",
+			"label": "Affichage dans la barre de menu",
+			"description": "Affiche « Affichage » (taille du texte, jeu de couleurs, contraste) comme élément propre dans la barre de menu. Désactivé, vous retrouvez ces réglages ici, dans votre profil."
+		},
 		"accessibility": "Accessibilité",
 		"textSize": "Taille du texte",
 		"currentSize": "Taille du texte sélectionnée",
@@ -1854,6 +1859,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Sécuriser la connexion",
+			"verify": "Vérifier l’accès",
+			"keys": "Préparer les clés",
+			"decrypt": "Déchiffrer",
+			"session": "Ouvrir la session",
+			"counter": "Étape {{current}} sur {{total}}"
+		},
 		"button": {
 			"label": "S'inscrire"
 		},
@@ -7598,7 +7611,8 @@
 			"title": "Mes invitations directes",
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
-			"edit": "Modifier {{name}}"
+			"edit": "Modifier {{name}}",
+			"delete": "Supprimer {{name}}"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",
@@ -7669,6 +7683,14 @@
 			"cancel": "Annuler",
 			"retry": "Réessayer",
 			"openOwnSessions": "Vers mes conversations"
+		},
+		"delete": {
+			"action": "Supprimer",
+			"title": "Supprimer l’invitation directe ?",
+			"text": "« {{name}} » sera supprimée. Le lien ne fonctionnera plus. Les conversations ouvertes par ce lien sont conservées.",
+			"confirm": "Supprimer",
+			"cancel": "Annuler",
+			"failed": "L’invitation directe n’a pas pu être supprimée. Veuillez réessayer."
 		}
 	},
 	"dashboard": {

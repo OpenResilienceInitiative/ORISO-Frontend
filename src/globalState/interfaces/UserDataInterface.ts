@@ -48,6 +48,12 @@ export interface UserDataInterface {
 	 * `uiPreferences`). Absent on older backends: each area keeps its default.
 	 */
 	uiPreferences?: import('../../utils/uiPreferences').RawUiPreferences | null;
+	/**
+	 * "Anzeige in der Menüleiste" (FE#1134): pins the "Anzeige" item into the
+	 * navigation rail, for counsellors and askers. On by default: `null` or a
+	 * missing field (UserService before this field) count as pinned.
+	 */
+	displayViaSidebar?: boolean | null;
 	/** Counsellors (#1046): ICON shows the motif in `avatarId`; otherwise the default avatar. */
 	avatarKind?: 'ICON' | 'INITIALS' | 'PICTURE' | null;
 	/**

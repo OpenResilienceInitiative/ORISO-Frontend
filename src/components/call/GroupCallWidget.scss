@@ -594,6 +594,11 @@
 		background: var(--call-control-handle);
 	}
 
+	// FE#1134: held, the grip wears the active colour.
+	&:active span {
+		background: $handle-grabbed-color;
+	}
+
 	@include call-control-focus(-2px);
 }
 

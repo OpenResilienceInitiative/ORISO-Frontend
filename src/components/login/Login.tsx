@@ -15,6 +15,8 @@ import {
 	useLoginMatrixFeedback,
 	warmLoginMatrix
 } from '../app/useLoginMatrixFeedback';
+import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
+import { LoginStepWord } from './LoginStepWord';
 import { warmAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
@@ -192,6 +194,20 @@ export const Login = () => {
 	const [showFeedback, setShowFeedback] = useState(false);
 	const restoreInputFocus = useRef(false);
 	const matrixRunning = useLoginMatrixFeedback(loginFormRef, showFeedback);
+	// How far the sign-in has really got (see `LOGIN_STEPS`).
+	const [stepReached, setStepReached] = useState(0);
+	const step = useLoginSteps(showFeedback, stepReached);
+	const stepWord =
+		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
+	const stepCount =
+		step >= 0
+			? String(
+					translate('login.progress.counter', {
+						current: step + 1,
+						total: LOGIN_STEPS.length
+					})
+				)
+			: '';
 
 	useEffect(() => {
 		if (showFeedback || !restoreInputFocus.current) return;
@@ -534,6 +550,8 @@ export const Login = () => {
 		const attempt = loginAttemptRef.current;
 		if (purpose === 'submit') {
 			setShowFeedback(true);
+			// Sent over the encrypted connection; Keycloak checks it next.
+			setStepReached(1);
 			restoreInputFocus.current = true;
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
@@ -634,6 +652,7 @@ export const Login = () => {
 				...(otp ? { otp } : {}),
 				onCredentialsAccepted: () => {
 					if (!isLatestAttempt()) return;
+					setStepReached(2);
 					/* One calm screen from here until the app is ready,
 					   instead of the login page flickering underneath the
 					   tenant switch, the Matrix token and the user data. */
@@ -656,6 +675,9 @@ export const Login = () => {
 					const early = reloadUserData();
 					early.catch(() => undefined);
 					earlyUserDataRef.current = early;
+				},
+				onChatKeysReady: () => {
+					if (isLatestAttempt()) setStepReached(3);
 				}
 			})
 				// Two rejection paths on purpose: only `autoLogin` failures are
@@ -665,6 +687,7 @@ export const Login = () => {
 				.then(
 					() => {
 						if (!isLatestAttempt()) return null;
+						setStepReached(4);
 						return postLogin(attempt)
 							.catch((error: unknown) => {
 								// The consultant block shows its own message before it
@@ -792,9 +815,13 @@ export const Login = () => {
 			{showFeedback && (
 				<span
 					role="status"
-					className={matrixRunning ? 'sr-only' : 'loginForm__wait'}
+					className={
+						matrixRunning || stepWord
+							? 'sr-only'
+							: 'loginForm__wait'
+					}
 				>
-					{translate('app.wait')}
+					{stepWord || translate('app.wait')}
 				</span>
 			)}
 			<StageLayout
@@ -828,6 +855,13 @@ export const Login = () => {
 						<div className="loginForm__headline">
 							<h2>
 								<span>{translate('login.headline')}</span>
+								{stepWord && (
+									<LoginStepWord
+										key={stepWord}
+										text={stepWord}
+										lead={step === 0}
+									/>
+								)}
 							</h2>
 						</div>
 						{accountCreatedLogin && (
@@ -1180,6 +1214,28 @@ export const Login = () => {
 												'login.magicLink.submitLabel'
 											)}
 								</span>
+								{stepCount && (
+									<LoginStepWord
+										key={stepCount}
+										text={stepCount}
+										quiet
+									/>
+								)}
+								{stepCount && (
+									<span
+										className="loginStepProgress"
+										aria-hidden="true"
+										style={
+											// SAFETY: React's style type has no slot for
+											// custom properties; the value is a plain number.
+											{
+												'--login-step-progress':
+													(step + 1) /
+													LOGIN_STEPS.length
+											} as React.CSSProperties
+										}
+									/>
+								)}
 							</Button>
 						</div>
 

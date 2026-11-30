@@ -1,13 +1,15 @@
-// Re-encodes the form in place while sign-in is pending, like the code rain
-// in The Matrix: what is being sent (the name and the password) turns first,
-// then the button and the heading, then the other words at random places.
-// Every sign rattles through a few cipher signs before it settles, stands
-// still on its letter and only fades. Icons become small sign grids, outlines
-// turn into strokes and then signs, and over the whole light area strands of
-// tiny signs fall from the top and rise from the bottom behind the text. In a
-// long wait, waves keep rattling through the settled signs. The letters stay in
-// the DOM, so assistive technology reads the page unchanged. CSS runs the
-// timeline (opacity and transform only); one frame loop swaps signs.
+// Re-encodes the form in place while sign-in is pending: what is being sent
+// (the name and the password) turns first, then the other words at random
+// places. The heading and the button are left to the step words
+// (`LoginStepWord`), which name the real steps of the sign-in. Every sign turns
+// over a few cipher signs, slowly, before it settles on its letter's place and
+// only fades. Icons become small sign grids, outlines turn into strokes and
+// then signs, and over the whole light area a few fine strands of tiny signs
+// drift from the top and the bottom behind the text. In a long wait, a calm
+// wave turns a few settled signs now and then. When the answer comes, it all
+// fades back into the page. The letters stay in the DOM, so assistive
+// technology reads the page unchanged. CSS runs the timeline (opacity and
+// transform only); one frame loop swaps signs.
 
 const segmenter =
 	typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
@@ -16,12 +18,13 @@ const graphemes = (value: string) =>
 		? Array.from(segmenter.segment(value), ({ segment }) => segment)
 		: Array.from(value);
 
+// The heading and the submit button show the step words instead.
 const SKIPPED =
-	'input, textarea, select, legend, [aria-hidden="true"], .sr-only, .loginForm__otp:not(.loginForm__otp--active)';
-const BUTTON = 'button[type="submit"], .loginForm__actions button';
+	'input, textarea, select, legend, [aria-hidden="true"], .sr-only, .loginForm__otp:not(.loginForm__otp--active), h1, h2, button[type="submit"], .loginForm__actions';
 const SVG = 'http://www.w3.org/2000/svg';
-// Half-width katakana, digits and a few signs, as in the film's rain.
-const SIGNS = 'ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ0123456789Z:=*+<>¦';
+// Mostly Latin letters, digits and cipher signs, with only a trace of
+// katakana: it should read as encryption, not as a hack.
+const SIGNS = 'ABCDEFGHKLMNPRSTUVXYZabdefhkmnrstuvxyz0123456789#%&*+=<>/ｱｶﾀ';
 const sign = () => SIGNS[Math.floor(Math.random() * SIGNS.length)];
 const signs = (count: number) => Array.from({ length: count }, sign).join('');
 /** Always a different sign, so every change shows. */
@@ -55,20 +58,26 @@ export function warmSigns() {
 
 /** Milliseconds on one timeline, before `--login-matrix-pace` stretches it. */
 export const LOGIN_MATRIX_TIMING = {
-	values: 0,
-	button: 420,
-	heading: 160,
-	lead: 420,
-	drift: 60,
-	scatter: 720,
-	letters: 380,
-	field: 160,
-	outline: 640,
-	turn: 300,
-	settle: 600,
-	rattle: 70,
-	wave: 700
+	// The button answers the press first, then the heading names the step;
+	// only then does the form start to encrypt, a little at a time.
+	values: 700,
+	lead: 1000,
+	drift: 70,
+	scatter: 1400,
+	letters: 500,
+	field: 200,
+	outline: 900,
+	turn: 520,
+	settle: 700,
+	/** How often a turning sign changes: slow enough to read as calm. */
+	rattle: 150,
+	wave: 1800,
+	/** The fade back into the page once the answer is there. */
+	out: 320
 };
+
+/** A scene still fading out; a new attempt finishes it at once. */
+let leaving: (() => void) | null = null;
 
 /**
  * The page's light area: the viewport less the brand panel beside the form
@@ -197,18 +206,13 @@ export function startLoginMatrix(form: HTMLElement) {
 	const T = LOGIN_MATRIX_TIMING;
 	const style = getComputedStyle(form);
 	const pace = parseFloat(style.getPropertyValue('--login-matrix-pace')) || 1;
-	const button = form.querySelector(BUTTON);
+	leaving?.();
 	// Every sign that rattles, with its turn on the timeline.
 	const turning: [HTMLElement, number][] = [];
 	const columns: Text[] = [];
 	const restore: (() => void)[] = [];
-	const texts = visibleText(form);
-	const inButton = (text: Text) => Boolean(button?.contains(text));
-	const inHeading = (text: Text) =>
-		Boolean(text.parentElement?.closest('h1, h2'));
-	const first = texts.filter(inButton);
-	const rest = texts.filter((text) => !inButton(text));
-	const lines = rest.filter((text) => !inHeading(text)).length;
+	const rest = visibleText(form);
+	const lines = rest.length;
 	const fields = [
 		...form.querySelectorAll<HTMLElement>('.MuiOutlinedInput-root')
 	].filter(
@@ -229,11 +233,8 @@ export function startLoginMatrix(form: HTMLElement) {
 	};
 
 	const encode = (text: Text) => {
-		const [lead, spread] = inButton(text)
-			? [0, T.button]
-			: inHeading(text)
-				? [T.heading, T.letters]
-				: [T.lead + line++ * T.drift, T.scatter];
+		const lead = T.lead + line++ * T.drift;
+		const spread = T.scatter;
 		const shift = offset();
 		const built: HTMLElement[] = [];
 		const parts = graphemes(text.data).map((letter) => {
@@ -291,8 +292,8 @@ export function startLoginMatrix(form: HTMLElement) {
 	};
 
 	/**
-	 * Over the whole light area, strands of tiny signs fall from the top and
-	 * rise from the bottom, each at its own speed, for as long as it takes.
+	 * Over the whole light area, a few fine strands of tiny signs drift from
+	 * the top and the bottom, each at its own slow speed, as long as it takes.
 	 */
 	const area = lit(form);
 	const curtain = () => {
@@ -304,16 +305,16 @@ export function startLoginMatrix(form: HTMLElement) {
 			rain.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--fall:${Math.round(height * 0.55)}px`;
 		};
 		place(area);
-		const count = Math.ceil(area.width / 12);
+		const count = Math.ceil(area.width / 32);
 		for (const side of ['top', 'bottom']) {
 			const half = document.createElement('div');
 			half.dataset.side = side;
 			for (let i = 0; i < count; i++) {
 				const strand = document.createElement('span');
 				const text = document.createTextNode(
-					signs(10 + Math.floor(Math.random() * 22))
+					signs(8 + Math.floor(Math.random() * 12))
 				);
-				strand.style.cssText = `--at:${Math.round(T.lead / 2 + T.scatter * 2 * Math.random() - shift)};--speed:${(2.4 + Math.random() * 4).toFixed(2)};--run:${Math.random().toFixed(2)}`;
+				strand.style.cssText = `--at:${Math.round(T.lead + T.scatter * 2 * Math.random() - shift)};--speed:${(6 + Math.random() * 6).toFixed(2)};--run:${Math.random().toFixed(2)}`;
 				strand.append(text);
 				columns.push(text);
 				half.append(strand);
@@ -393,13 +394,13 @@ export function startLoginMatrix(form: HTMLElement) {
 			last = t;
 			if (t >= wave && turning.length) {
 				wave = t + T.wave;
-				const count = Math.max(2, Math.ceil(turning.length / 12));
+				const count = Math.max(1, Math.ceil(turning.length / 30));
 				for (let i = 0; i < count; i++) pick(turning)[1] = t;
 			}
 			for (const [element, turn] of turning)
 				if (t >= turn && t < turn + T.settle)
 					element.dataset.digit = other(element.dataset.digit);
-			for (let i = 0; i < 6 && columns.length; i++) {
+			for (let i = 0; i < 2 && columns.length; i++) {
 				const column = pick(columns);
 				column.replaceData(
 					Math.floor(Math.random() * column.length),
@@ -410,24 +411,39 @@ export function startLoginMatrix(form: HTMLElement) {
 		}
 		frame = requestAnimationFrame(tick);
 	};
-	// The button turns on the submit frame; everything else is built on the
-	// next one, so the first frame stays short.
-	try {
-		align(first.flatMap(encode));
-	} catch (error) {
-		// Never leave the button without its label.
-		restore.forEach((reset) => reset());
-		throw error;
-	}
+	// Everything is built from the next frame on, so the submit frame stays
+	// short; the step words already answer the press.
 	frame = requestAnimationFrame(tick);
 
 	const pause = () => cancelAnimationFrame(frame);
+	let disposed = false;
+	const dispose = () => {
+		if (disposed) return;
+		disposed = true;
+		pause();
+		if (leaving === dispose) leaving = null;
+		delete form.dataset.matrixLeaving;
+		form.style.removeProperty('--login-matrix-out');
+		if (!form.getAttribute('style')) form.removeAttribute('style');
+		// Every reset runs, even if one fails: no sign may stay behind.
+		for (const reset of restore)
+			try {
+				reset();
+			} catch {
+				// The node is already gone.
+			}
+	};
 	return {
 		duration,
 		pause,
-		dispose() {
-			pause();
-			restore.forEach((reset) => reset());
+		dispose,
+		/** Fades every sign back into the page, then restores it exactly. */
+		leave() {
+			if (disposed) return;
+			leaving = dispose;
+			form.dataset.matrixLeaving = '';
+			form.style.setProperty('--login-matrix-out', `${T.out * pace}ms`);
+			window.setTimeout(dispose, T.out * pace + 40);
 		}
 	};
 }

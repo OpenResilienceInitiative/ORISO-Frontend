@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Görünüm",
+		"viaSidebar": {
+			"title": "Menü çubuğu",
+			"label": "Menü çubuğunda görünüm",
+			"description": "“Görünüm” (yazı boyutu, renk şeması, kontrast) menü çubuğunda ayrı bir öğe olarak gösterilir. Kapalıyken bu ayarları yine burada, profilinizde bulursunuz."
+		},
 		"accessibility": "Erişilebilirlik",
 		"textSize": "Metin boyutu",
 		"currentSize": "Seçilen metin boyutu",
@@ -1854,6 +1859,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Bağlantı korunuyor",
+			"verify": "Erişim kontrol ediliyor",
+			"keys": "Anahtarlar hazırlanıyor",
+			"decrypt": "Şifre çözülüyor",
+			"session": "Oturum açılıyor",
+			"counter": "Adım {{current}} / {{total}}"
+		},
 		"button": {
 			"label": "Giriş yap"
 		},
@@ -7598,7 +7611,8 @@
 			"title": "Doğrudan davetlerim",
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
-			"edit": "{{name}} düzenle"
+			"edit": "{{name}} düzenle",
+			"delete": "{{name}} sil"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",
@@ -7669,6 +7683,14 @@
 			"cancel": "İptal",
 			"retry": "Tekrar dene",
 			"openOwnSessions": "Görüşmelerime git"
+		},
+		"delete": {
+			"action": "Sil",
+			"title": "Doğrudan davet silinsin mi?",
+			"text": "\"{{name}}\" silinecek. Bağlantı artık çalışmayacak. Bu bağlantıyla başlayan görüşmeler kalır.",
+			"confirm": "Sil",
+			"cancel": "İptal",
+			"failed": "Doğrudan davet silinemedi. Lütfen tekrar deneyin."
 		}
 	},
 	"dashboard": {
