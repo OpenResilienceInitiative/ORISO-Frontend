@@ -61,7 +61,7 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 			<PerspectivePreview scene="supervisor-video-call" names={NAMES} />
 		);
 		expect(
-			screen.getByText('practice.preview.perspective.supervisor')
+			screen.getByText('practice.preview.phoneOf.supervisor')
 		).toBeTruthy();
 		expect(document.querySelector('.incoming-call-card')).toBeNull();
 
@@ -130,9 +130,7 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 
 	it('shows the advice seeker with the counsellor calling', () => {
 		render(<PerspectivePreview scene="asker-video-call" names={NAMES} />);
-		expect(
-			screen.getByText('practice.preview.perspective.asker')
-		).toBeTruthy();
+		expect(screen.getByText('practice.preview.phoneOf.asker')).toBeTruthy();
 		advance(2500);
 		expect(
 			document.querySelector('.incoming-call-card')?.textContent
@@ -204,5 +202,54 @@ describe('tour step with a perspective', () => {
 		expect(screen.queryByTestId('perspective-preview-dialog')).toBeNull();
 		fireEvent.click(screen.getByTestId('tour-perspective-open'));
 		expect(screen.getByTestId('perspective-preview-dialog')).toBeTruthy();
+	});
+});
+
+describe('PerspectivePreview with several scenes', () => {
+	afterEach(() => cleanup());
+
+	it('switches between the supervisor scenes and starts on the chosen one', () => {
+		render(
+			<PerspectivePreview
+				scene={[
+					'supervisor-video-call',
+					'supervisor-audio-call',
+					'supervisor-voice-message'
+				]}
+				initialScene="supervisor-audio-call"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		const audio = screen.getByTestId(
+			'practice-preview-scene-supervisor-audio-call'
+		);
+		expect(audio.getAttribute('aria-pressed')).toBe('true');
+		expect(screen.queryByText('practice.preview.step.notified')).toBeNull();
+
+		fireEvent.click(
+			screen.getByTestId(
+				'practice-preview-scene-supervisor-voice-message'
+			)
+		);
+		expect(
+			screen
+				.getByTestId('practice-preview-scene-supervisor-audio-call')
+				.getAttribute('aria-pressed')
+		).toBe('false');
+		expect(screen.getByText('practice.preview.step.notified')).toBeTruthy();
+	});
+
+	it('shows no switch for a single scene', () => {
+		render(
+			<PerspectivePreview
+				scene="asker-video-call"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		expect(
+			document.querySelector('.perspectivePreview__scenes')
+		).toBeNull();
 	});
 });

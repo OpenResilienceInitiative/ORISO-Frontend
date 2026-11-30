@@ -7408,17 +7408,8 @@
 			}
 		},
 		"preview": {
-			"title": "So sieht es {{name}}",
 			"close": "Schließen",
 			"demo": "Demo",
-			"open": {
-				"supervisor": "So sieht es Ihre Supervision",
-				"asker": "So sieht es die ratsuchende Person"
-			},
-			"perspective": {
-				"supervisor": "Perspektive: Supervision · {{name}}",
-				"asker": "Perspektive: ratsuchende Person · {{name}}"
-			},
 			"appTitle": {
 				"supervision": "Supervision",
 				"asker": "Meine Beratung"
@@ -7449,9 +7440,27 @@
 			"play": "Abspielen",
 			"replay": "Nochmal",
 			"speed": "Doppelte Geschwindigkeit",
-			"phoneOf": "Handy von {{name}}",
+			"phoneOf": {
+				"supervisor": "Handy der Supervisor:in",
+				"asker": "Handy der ratsuchenden Person"
+			},
 			"sampleData": "Beispieldaten. Hier wird nichts gesendet und niemand angerufen.",
-			"you": "Sie"
+			"you": "Sie",
+			"heading": {
+				"supervisor": "Perspektive: Supervisor:in",
+				"asker": "Perspektive: ratsuchende Person"
+			},
+			"scenes": "Was soll das Handy zeigen?",
+			"scene": {
+				"supervisor-video-call": "Videoanruf",
+				"supervisor-audio-call": "Audioanruf",
+				"supervisor-voice-message": "Sprachnachricht",
+				"asker-video-call": "Videoanruf"
+			},
+			"cast": {
+				"asker": "Sam Muster",
+				"supervisor": "Robin Beispiel"
+			}
 		}
 	},
 	"counselling": {

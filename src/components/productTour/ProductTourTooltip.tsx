@@ -41,7 +41,10 @@ export const ProductTourTooltip = ({
 	// Optional: how the other side sees this step (P0 Übungen).
 	const perspective = step.data?.perspective as
 		| PerspectiveSceneId
+		| readonly PerspectiveSceneId[]
 		| undefined;
+	const firstScene =
+		typeof perspective === 'string' ? perspective : perspective?.[0];
 	const [showPerspective, setShowPerspective] = React.useState(false);
 
 	const nextLabel = isLastStep
@@ -81,7 +84,7 @@ export const ProductTourTooltip = ({
 					})
 				}}
 			/>
-			{perspective && PERSPECTIVE_SCENES[perspective] && (
+			{perspective && firstScene && PERSPECTIVE_SCENES[firstScene] && (
 				<>
 					<button
 						type="button"
@@ -94,7 +97,7 @@ export const ProductTourTooltip = ({
 							aria-hidden="true"
 						/>
 						{translate(
-							`practice.preview.open.${PERSPECTIVE_SCENES[perspective].perspective}`
+							`practice.preview.heading.${PERSPECTIVE_SCENES[firstScene].perspective}`
 						)}
 					</button>
 					<PerspectivePreviewDialog

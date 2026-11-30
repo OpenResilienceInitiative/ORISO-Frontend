@@ -24,6 +24,7 @@ const meta = {
 	argTypes: {
 		scene: {
 			control: 'select',
+			// One id, or several of one perspective (see SupervisorAllScenes).
 			options: Object.keys(PERSPECTIVE_SCENES)
 		}
 	},
@@ -33,8 +34,8 @@ const meta = {
 		onClose: () => undefined,
 		names: {
 			counsellor: 'Bea Beraterin',
-			supervisor: 'Robin (Übung)',
-			asker: 'Sam Muster (Übung)'
+			supervisor: 'Robin Beispiel',
+			asker: 'Sam Muster'
 		}
 	}
 } satisfies Meta<typeof PerspectivePreviewDialog>;
@@ -63,6 +64,31 @@ export const SupervisorVideoCall: Story = {
 		);
 		await expect(
 			dialog.querySelector('.practicePreview__stage')
+		).toBeTruthy();
+	}
+};
+
+export const SupervisorAllScenes: Story = {
+	name: 'Supervisor · video, audio and voice message to switch',
+	args: {
+		scene: [
+			'supervisor-video-call',
+			'supervisor-audio-call',
+			'supervisor-voice-message'
+		],
+		autoplay: false
+	},
+	play: async () => {
+		const page = within(document.body);
+		await userEvent.click(
+			await page.findByTestId(
+				'practice-preview-scene-supervisor-voice-message'
+			)
+		);
+		await expect(
+			await page.findByRole('button', {
+				name: /Benachrichtigung zeigt Ihre Sprachnachricht/
+			})
 		).toBeTruthy();
 	}
 };

@@ -91,6 +91,13 @@ const KIND_SCENE: Record<PracticeCallStartKind, PerspectiveSceneId | null> = {
 	voice: 'supervisor-voice-message'
 };
 
+/** All supervisor scenes, switchable in one dialog; the kind's comes first. */
+const SUPERVISOR_SCENES: readonly PerspectiveSceneId[] = [
+	'supervisor-video-call',
+	'supervisor-audio-call',
+	'supervisor-voice-message'
+];
+
 /** Already-translated card content, shared by the app and Storybook. */
 export const PracticeCallStartCard = ({
 	kind,
@@ -145,11 +152,12 @@ export const PracticeCallStartCard = ({
 						data-testid="practice-preview-toggle"
 					>
 						<InfoOutlinedIcon fontSize="small" aria-hidden="true" />
-						{translate('practice.preview.open.supervisor')}
+						{translate('practice.preview.heading.supervisor')}
 					</button>
 					<PerspectivePreviewDialog
 						open={showPreview}
-						scene={scene}
+						scene={SUPERVISOR_SCENES}
+						initialScene={scene}
 						onClose={() => setShowPreview(false)}
 						reachableOutside={reachableOutside}
 						autoplay={autoplay}

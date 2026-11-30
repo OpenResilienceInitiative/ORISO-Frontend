@@ -13,7 +13,9 @@ import {
 
 export interface PerspectivePreviewDialogProps {
 	open: boolean;
-	scene: PerspectiveSceneId;
+	/** One scene, or several of the same perspective (with a switch). */
+	scene: PerspectiveSceneId | readonly PerspectiveSceneId[];
+	initialScene?: PerspectiveSceneId;
 	onClose: () => void;
 	/** Names to show; defaults to the signed-in counsellor and the practice cast. */
 	names?: Partial<SceneNames>;
@@ -21,7 +23,7 @@ export interface PerspectivePreviewDialogProps {
 	autoplay?: boolean;
 }
 
-/** The practice names, with the signed-in counsellor as "you". */
+/** The demo names, with the signed-in counsellor as "you". */
 export const usePracticeSceneNames = (
 	override: Partial<SceneNames> = {}
 ): SceneNames => {
@@ -31,8 +33,9 @@ export const usePracticeSceneNames = (
 		counsellor:
 			(userData && counsellorDisplayName(userData)) ||
 			t('practice.preview.you'),
-		supervisor: t('practiceScript.cast.supervisor'),
-		asker: t('practiceScript.cast.asker'),
+		// Plain demo names: the phone shows sample data, not the practice cast.
+		supervisor: t('practice.preview.cast.supervisor'),
+		asker: t('practice.preview.cast.asker'),
 		...override
 	};
 };
@@ -45,6 +48,7 @@ export const usePracticeSceneNames = (
 export const PerspectivePreviewDialog = ({
 	open,
 	scene,
+	initialScene,
 	onClose,
 	names,
 	reachableOutside,
@@ -52,12 +56,14 @@ export const PerspectivePreviewDialog = ({
 }: PerspectivePreviewDialogProps) => {
 	const { t } = useTranslation();
 	const resolved = usePracticeSceneNames(names);
-	const owner = resolved[PERSPECTIVE_SCENES[scene].perspective];
+	// The title names the role, not a person: what matters is whose view it is.
+	const first = typeof scene === 'string' ? scene : scene[0];
+	const perspective = PERSPECTIVE_SCENES[first].perspective;
 	return (
 		<M3Dialog
 			open={open}
 			width={880}
-			title={t('practice.preview.title', { name: owner })}
+			title={t(`practice.preview.heading.${perspective}`)}
 			closeLabel={t('app.close')}
 			onClose={onClose}
 			reachableOutside={reachableOutside}
@@ -74,6 +80,7 @@ export const PerspectivePreviewDialog = ({
 			{open && (
 				<PerspectivePreview
 					scene={scene}
+					initialScene={initialScene}
 					names={resolved}
 					autoplay={autoplay}
 				/>

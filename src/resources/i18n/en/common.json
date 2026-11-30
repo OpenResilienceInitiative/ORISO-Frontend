@@ -7333,17 +7333,8 @@
 			}
 		},
 		"preview": {
-			"title": "How {{name}} sees it",
 			"close": "Close",
 			"demo": "Demo",
-			"open": {
-				"supervisor": "How your supervisor sees it",
-				"asker": "How the advice seeker sees it"
-			},
-			"perspective": {
-				"supervisor": "Perspective: supervisor · {{name}}",
-				"asker": "Perspective: advice seeker · {{name}}"
-			},
 			"appTitle": {
 				"supervision": "Supervision",
 				"asker": "My counselling"
@@ -7374,9 +7365,27 @@
 			"play": "Play",
 			"replay": "Again",
 			"speed": "Double speed",
-			"phoneOf": "{{name}}'s phone",
+			"phoneOf": {
+				"supervisor": "The supervisor's phone",
+				"asker": "The advice seeker's phone"
+			},
 			"sampleData": "Sample data. Nothing is sent here and nobody is called.",
-			"you": "You"
+			"you": "You",
+			"heading": {
+				"supervisor": "Perspective: supervisor",
+				"asker": "Perspective: advice seeker"
+			},
+			"scenes": "What should the phone show?",
+			"scene": {
+				"supervisor-video-call": "Video call",
+				"supervisor-audio-call": "Audio call",
+				"supervisor-voice-message": "Voice message",
+				"asker-video-call": "Video call"
+			},
+			"cast": {
+				"asker": "Sam Sample",
+				"supervisor": "Robin Example"
+			}
 		}
 	},
 	"counselling": {

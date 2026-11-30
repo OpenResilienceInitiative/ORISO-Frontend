@@ -108,6 +108,16 @@ export const practiceAcceptTour: TourDefinition = {
 const MY_SESSIONS_ROUTE = '/sessions/consultant/sessionView';
 
 /** Practice step copy of the Supervision topic tour. */
+/**
+ * "Perspektive: Supervisor:in" (P0 Übungen): the supervisor's phone for a
+ * video call, an audio call and a voice message, switchable in one dialog.
+ */
+const SUPERVISOR_PERSPECTIVE = [
+	'supervisor-video-call',
+	'supervisor-audio-call',
+	'supervisor-voice-message'
+] as const;
+
 const sup = (key: string) => ({
 	titleKey: `tour.supervision.step.${key}.title`,
 	contentKey: `tour.supervision.step.${key}.intro`
@@ -186,6 +196,11 @@ export const practiceSupervisionTour: TourDefinition = {
 			id: 'write',
 			target: 'supervision-panel',
 			placement: 'left',
+			perspective: [
+				'supervisor-voice-message',
+				'supervisor-video-call',
+				'supervisor-audio-call'
+			],
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisionMessageSent
@@ -219,7 +234,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			// opens the practice dialog, nobody is called.
 			hideBack: true,
 			target: 'supervision-panel-calls',
-			perspective: 'supervisor-video-call',
+			perspective: SUPERVISOR_PERSPECTIVE,
 			placement: 'left',
 			...sup('calls')
 		},

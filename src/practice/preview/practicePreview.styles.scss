@@ -284,6 +284,45 @@
 		font-weight: 600;
 	}
 
+	// Video, audio, voice message: a filled segmented switch.
+	&__scenes {
+		display: inline-flex;
+		align-self: flex-start;
+		overflow: hidden;
+		border: 1px solid var(--m3-outline, #857371);
+		border-radius: 999px;
+	}
+
+	&__scene {
+		min-height: 40px;
+		padding: 0 16px;
+		border: 0;
+		border-left: 1px solid var(--m3-outline, #857371);
+		background: transparent;
+		color: var(--m3-on-surface, #1a1c1e);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+
+		&:first-child {
+			border-left: 0;
+		}
+
+		&:hover {
+			background: var(--m3-surface-container-high, #ebe7e6);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a31816);
+			outline-offset: -3px;
+		}
+
+		&[aria-pressed='true'] {
+			background: var(--m3-secondary-container, #ffdad5);
+			color: var(--m3-on-secondary-container, #3b0907);
+		}
+	}
+
 	&__steps {
 		display: flex;
 		flex-direction: column;

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -15,7 +16,13 @@ import { usePreviewPlayer } from './usePreviewPlayer';
 import './practicePreview.styles.scss';
 
 export interface PerspectivePreviewProps {
-	scene: PerspectiveSceneId;
+	/**
+	 * One scene, or several of the same perspective (e.g. video call, audio
+	 * call and voice message for the supervisor); several get a switch.
+	 */
+	scene: PerspectiveSceneId | readonly PerspectiveSceneId[];
+	/** The scene shown first when there are several. */
+	initialScene?: PerspectiveSceneId;
 	names: SceneNames;
 	/** Off in tests and stories that step by hand. */
 	autoplay?: boolean;
@@ -24,12 +31,12 @@ export interface PerspectivePreviewProps {
 const ScenePlayer = <Id extends string>({
 	scene,
 	names,
-	ownerName,
+	switcher,
 	autoplay
 }: {
 	scene: PerspectiveScene<Id>;
 	names: SceneNames;
-	ownerName: string;
+	switcher: React.ReactNode;
 	autoplay: boolean;
 }) => {
 	const { t } = useTranslation();
@@ -41,7 +48,7 @@ const ScenePlayer = <Id extends string>({
 		<div className="perspectivePreview">
 			<div className="perspectivePreview__device">
 				<PhoneFrame
-					label={t('practice.preview.phoneOf', { name: ownerName })}
+					label={t(`practice.preview.phoneOf.${scene.perspective}`)}
 					hint={current.hint}
 				>
 					<Screen player={player} names={names} />
@@ -53,10 +60,10 @@ const ScenePlayer = <Id extends string>({
 					<span className="perspectivePreview__badge">
 						{t('practice.preview.demo')}
 					</span>
-					{t(`practice.preview.perspective.${scene.perspective}`, {
-						name: ownerName
-					})}
+					{t(`practice.preview.phoneOf.${scene.perspective}`)}
 				</p>
+
+				{switcher}
 
 				<ol className="perspectivePreview__steps">
 					{scene.steps.map((step, index) => (
@@ -133,7 +140,7 @@ const ScenePlayer = <Id extends string>({
 };
 
 /**
- * "So sieht es die andere Seite" (P0 Übungen): a demo phone on the left, the
+ * "Perspektive: …" (P0 Übungen): a demo phone on the left, the
  * perspective, the steps and the player on the right. The phone holds the
  * app's real, props-only views with invented data: no service, no call
  * manager, no Matrix client, no request. Tap around freely; the step's demo
@@ -141,16 +148,44 @@ const ScenePlayer = <Id extends string>({
  */
 export const PerspectivePreview = ({
 	scene,
+	initialScene,
 	names,
 	autoplay = true
 }: PerspectivePreviewProps) => {
-	const definition = PERSPECTIVE_SCENES[scene] as PerspectiveScene;
+	const { t } = useTranslation();
+	const scenes: readonly PerspectiveSceneId[] =
+		typeof scene === 'string' ? [scene] : scene;
+	const [active, setActive] = useState<PerspectiveSceneId>(
+		initialScene && scenes.includes(initialScene) ? initialScene : scenes[0]
+	);
+	const definition = PERSPECTIVE_SCENES[active] as PerspectiveScene;
+	const switcher =
+		scenes.length > 1 ? (
+			<div
+				className="perspectivePreview__scenes"
+				role="group"
+				aria-label={t('practice.preview.scenes')}
+			>
+				{scenes.map((id) => (
+					<button
+						key={id}
+						type="button"
+						className="perspectivePreview__scene"
+						aria-pressed={id === active}
+						onClick={() => setActive(id)}
+						data-testid={`practice-preview-scene-${id}`}
+					>
+						{t(`practice.preview.scene.${id}`)}
+					</button>
+				))}
+			</div>
+		) : null;
 	return (
 		<ScenePlayer
-			key={scene}
+			key={active}
 			scene={definition}
 			names={names}
-			ownerName={names[definition.perspective]}
+			switcher={switcher}
 			autoplay={autoplay}
 		/>
 	);
