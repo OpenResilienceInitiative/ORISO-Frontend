@@ -28,6 +28,7 @@
 - Reuse existing design tokens, Sass mixins, and component patterns. Avoid one-off hardcoded CSS for controls, active list states, focus rings, and responsive layout.
 - Preserve Matrix/chat/draft privacy boundaries. Do not move plaintext previews or draft contents into server-visible state.
 - UI changes need accessible focus/keyboard behavior and should not rely on color alone.
+- Outlines and selection rings follow one contract: selected at rest = 1 px quiet ring (`list-group-active`), selected + focused = 2 px in `--m3-primary` (`list-group-active-focused`), same box size; a control in a bordered box's corner stays inside the line with a matching inner corner. When a story shows a ring or a control inside an outline, assert it with `.storybook/outlineAssertions.ts` (`expectSelectionRing`, `expectInsideOutline`); `src/resources/styles/outlineSelectionContract.test.ts` guards the mixins and ratchets literal ring colours and ringless `:focus-visible` (its baseline only shrinks).
 
 ## Waiting rooms: one frame, one bar, one gate
 

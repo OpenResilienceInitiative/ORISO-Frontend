@@ -28,7 +28,7 @@ export function warmLoginMatrix() {
 			.catch(() => undefined);
 }
 
-/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes. */
+/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes (after a short fade). */
 export function useLoginMatrixFeedback(
 	ref: RefObject<HTMLElement | null>,
 	pending: boolean
@@ -59,7 +59,9 @@ export function useLoginMatrixFeedback(
 			.catch(() => undefined);
 		return () => {
 			stopped = true;
-			scene.current?.dispose();
+			// The signs fade back into the page; a new attempt or the form
+			// leaving finishes that at once (see `startLoginMatrix`).
+			scene.current?.leave();
 			scene.current = null;
 			setRunning(false);
 		};

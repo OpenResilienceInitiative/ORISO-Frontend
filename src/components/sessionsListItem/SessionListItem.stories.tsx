@@ -6,6 +6,7 @@ import tr from '../../resources/i18n/tr/common.json';
 import i18n from '../../i18n';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 import { useActiveListItem } from '../../hooks/useActiveListItem';
 import {
 	ActiveSessionContext,
@@ -1098,10 +1099,13 @@ const expectCardLayout = async (
 				.classList.contains('sessionsListItem--active')
 		).toBe(selected);
 
-		// The tag sits level with the menu pill at the top of the chip row.
+		// The tag is centred on the menu pill (Frank 2026-11-30, *7).
 		const tag = at('.sessionsListItem__topic');
 		const menu = at('.sessionsListItem__menuIcon');
-		await expect(Math.round(tag.top)).toBe(Math.round(menu.top));
+		const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+		await expect(Math.abs(middle(tag) - middle(menu))).toBeLessThanOrEqual(
+			1
+		);
 
 		// 48 px avatar straight under the chip row, with the shared chat outline.
 		const avatar = at('.sessionsListItem__icon');
@@ -1628,6 +1632,39 @@ export const ConsultantSelected: Story = {
 				part(row, '.sessionsListItem__consultingTypeIcon--nearbyLabel')
 			).color
 		).toBe(KIND_GREY);
+	}
+};
+
+/**
+ * FE#1134 selection ring contract: selected at rest shows the quiet 1 px
+ * ring; selected AND focused shows 2 px in the active colour, same box size.
+ */
+export const SelectionRingRestAndFocused: Story = {
+	name: 'Selection ring — rest 1 px, focused 2 px (FE#1134)',
+	render: () => {
+		seedMatrixRoom(2);
+		// The grouped card, as the conversation list renders it.
+		return (
+			<div style={listShell} role="list" aria-label="Conversations">
+				<RuntimeCard
+					item={runtimeSessionItem()}
+					userData={runtimeViewer()}
+					grouped
+				/>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		const card = part(row, '.sessionsListItem__content');
+		(document.activeElement as HTMLElement | null)?.blur();
+		await waitFor(() => expectSelectionRing(card, 'rest'));
+		const rest = card.getBoundingClientRect();
+		card.focus();
+		await waitFor(() => expectSelectionRing(card, 'focused'));
+		const focused = card.getBoundingClientRect();
+		await expect(focused.width).toBeCloseTo(rest.width, 0);
+		await expect(focused.height).toBeCloseTo(rest.height, 0);
 	}
 };
 
@@ -2162,6 +2199,55 @@ export const LiveChat: Story = {
 			part(mark, '.sessionsListItem__consultingTypeIcon--liveChatLabel')
 				.textContent
 		).toBe('Live Chat');
+	}
+};
+
+/**
+ * FE#1134: in dark the selected card is the deep brand fill; the Live Chat
+ * label and mark take the card's own ink instead of the light-mode red.
+ */
+export const LiveChatSelectedDark: Story = {
+	name: 'Live-Chat — selected, dark: label takes the card ink (FE#1134)',
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<RuntimeSessionListItem
+				lastMessage="Das soll aber einzigartig"
+				sessionOverrides={{ registrationType: 'ANONYMOUS' as any }}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const root = document.documentElement;
+		const ink = 'rgb(229, 226, 225)';
+		root.dataset.orisoPersonalScheme = 'dark';
+		root.style.setProperty('--oriso-on-selected-surface', '#e5e2e1');
+		try {
+			const [row] = await settledRows(canvasElement);
+			await expect(
+				row.classList.contains('sessionsListItem--active')
+			).toBe(true);
+			const mark = part(
+				row,
+				'.sessionsListItem__consultingTypeIcon--liveChat'
+			);
+			await waitFor(() =>
+				expect(
+					getComputedStyle(
+						part(
+							mark,
+							'.sessionsListItem__consultingTypeIcon--liveChatLabel'
+						)
+					).color
+				).toBe(ink)
+			);
+			await expect(
+				getComputedStyle(mark.querySelector('svg')!).filter
+			).toBe('brightness(0) invert(1)');
+		} finally {
+			delete root.dataset.orisoPersonalScheme;
+			root.style.removeProperty('--oriso-on-selected-surface');
+		}
 	}
 };
 

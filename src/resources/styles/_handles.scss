@@ -1,0 +1,7 @@
+// Handles (FE#1134, Frank 2026-11-30): "wenn ich ein Handle anfasse, muss es
+// die Active Color sein, damit ich weiß, was ich gerade bewege."
+// Every grip, resize handle and grabber rests quiet (neutral or the outline
+// role) and, while it is held or dragged, takes the active colour. One token
+// for all of them; `src/resources/styles/handleGrabbedContract.test.ts`
+// fails for a handle without a grabbed state in it.
+$handle-grabbed-color: var(--m3-primary, #a5000a);

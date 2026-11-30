@@ -1,0 +1,67 @@
+// ORISO-Frontend#2558 B3: "Karten v2" value row (label, value, "Ändern").
+.profileValueRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-width: 0;
+	padding: 14px 20px;
+	border-radius: 16px;
+	background: var(--m3-surface-container-lowest, #fff);
+	box-sizing: border-box;
+
+	& + & {
+		margin-top: 12px;
+	}
+
+	&__text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	&__label {
+		font-size: 13px;
+		line-height: 18px;
+		color: var(--m3-on-surface-variant, #44474e);
+	}
+
+	&__labelDetail {
+		display: block;
+	}
+
+	&__value {
+		font-size: 17px;
+		line-height: 24px;
+		color: var(--m3-on-surface, #1b1b1c);
+		overflow-wrap: anywhere;
+
+		&--empty {
+			color: var(--m3-on-surface-variant, #44474e);
+		}
+	}
+
+	// Text button in the brand colour; 44 px tap target on phones.
+	.profileValueRow__action.MuiButton-root {
+		flex-shrink: 0;
+		min-height: 44px;
+		padding: 0 12px;
+		border-radius: 22px;
+		color: var(--m3-primary, #a31d1d);
+		font-family: inherit;
+		font-size: 16px;
+		font-weight: 500;
+		text-transform: none;
+
+		.MuiButton-startIcon > svg {
+			font-size: 20px;
+		}
+	}
+
+	// At 390 px a long value (e-mail) wraps above the button, never under it.
+	@media (width < 480px) {
+		padding: 12px 8px 12px 16px;
+		gap: 8px;
+	}
+}
