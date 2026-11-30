@@ -1,7 +1,12 @@
 import * as React from 'react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import MicIcon from '@mui/icons-material/Mic';
 import { M3Dialog } from '../components/m3Dialog/M3Dialog';
+import {
+	AudioCallHeaderIcon,
+	VideoCallHeaderIcon
+} from '../components/call/CallHeaderIcons';
 import { getPracticeSnapshot, subscribePractice } from './practiceMode';
 import { emitPracticeEvent, PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
 
@@ -64,38 +69,73 @@ const subscribe = (listener: () => void): (() => void) => {
 	};
 };
 
-const isOpen = (): boolean =>
-	openRunId !== null && openRunId === currentRunId();
+/**
+ * The card shows the glyph of the button that opened it: the same video and
+ * phone tiles as the room header, the composer's microphone for a voice note.
+ */
+const KIND_ICON: Record<PracticeCallStartKind, () => React.ReactElement> = {
+	circle: () => <VideoCallHeaderIcon />,
+	video: () => <VideoCallHeaderIcon />,
+	audio: () => <AudioCallHeaderIcon />,
+	voice: () => <MicIcon fontSize="inherit" />
+};
 
-/** Mounted once by the practice sandbox. */
-export const PracticeCallStartDialog = () => {
+/** Already-translated card content, shared by the app and Storybook. */
+export const PracticeCallStartCard = ({
+	kind,
+	open,
+	onClose,
+	reachableOutside
+}: {
+	kind: PracticeCallStartKind;
+	open: boolean;
+	onClose: () => void;
+	reachableOutside?: HTMLElement | null;
+}) => {
 	const { t: translate } = useTranslation();
-	const open = useSyncExternalStore(subscribe, isOpen, () => false);
-	// Practice keeps the tour step (its X ends practice) reachable while a dialog is open.
 	const copyKey =
-		openKind === 'circle'
+		kind === 'circle'
 			? 'practice.callStart'
-			: `practice.callStart.kind.${openKind}`;
-	const practiceControls = open
-		? document.querySelector<HTMLElement>('[data-practice-controls]')
-		: null;
+			: `practice.callStart.kind.${kind}`;
+	const Icon = KIND_ICON[kind];
 	return (
 		<M3Dialog
 			open={open}
+			icon={<Icon />}
 			title={translate(`${copyKey}.title`)}
 			description={translate(`${copyKey}.description`)}
 			closeLabel={translate('app.close')}
-			reachableOutside={practiceControls}
-			onClose={closePracticeCallStart}
+			reachableOutside={reachableOutside}
+			onClose={onClose}
 			actions={[
 				{
 					label: translate('practice.callStart.close'),
-					onClick: closePracticeCallStart,
+					onClick: onClose,
 					primary: true,
 					testId: 'practice-call-start-close'
 				}
 			]}
 			data-testid="practice-call-start-dialog"
+		/>
+	);
+};
+
+const isOpen = (): boolean =>
+	openRunId !== null && openRunId === currentRunId();
+
+/** Mounted once by the practice sandbox. */
+export const PracticeCallStartDialog = () => {
+	const open = useSyncExternalStore(subscribe, isOpen, () => false);
+	// Practice keeps the tour step (its X ends practice) reachable while a dialog is open.
+	const practiceControls = open
+		? document.querySelector<HTMLElement>('[data-practice-controls]')
+		: null;
+	return (
+		<PracticeCallStartCard
+			kind={openKind}
+			open={open}
+			onClose={closePracticeCallStart}
+			reachableOutside={practiceControls}
 		/>
 	);
 };

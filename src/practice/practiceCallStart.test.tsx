@@ -98,6 +98,10 @@ describe('the simulated call start (FE#2545 D3)', () => {
 				screen.getByText(`practice.callStart.kind.${kind}.description`)
 			).toBeTruthy();
 			expect(starts).toBe(0);
+			// Frank 2026-11-30: the card carries the glyph of the button pressed.
+			expect(
+				document.querySelector('.m3Dialog__heroIcon svg')
+			).toBeTruthy();
 			fireEvent.click(screen.getByTestId('practice-call-start-close'));
 			await waitFor(() =>
 				expect(
