@@ -26,7 +26,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const everythingReads: Story['play'] = async (context) => {
-	const body = context.canvasElement.ownerDocument.body;
+	const doc = context.canvasElement.ownerDocument;
+	const body = doc.body;
+	// Colour transitions (scheme switch, the account-choice reveal) must
+	// have landed: under load a mid-transition ink reads as a false finding.
+	await Promise.all(
+		doc
+			.getAnimations()
+			.filter(
+				(animation) =>
+					animation.effect?.getTiming().iterations !== Infinity
+			)
+			.map((animation) => animation.finished.catch(() => undefined))
+	);
 	await expect(illegibleLabels(body)).toEqual([]);
 	await expect(illegibleIcons(body)).toEqual([]);
 };

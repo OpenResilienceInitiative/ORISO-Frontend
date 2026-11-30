@@ -128,6 +128,10 @@ export const illegibleIcons = (root: Element): IllegibleLabel[] => {
 		if (!rect.width || !rect.height || style.visibility === 'hidden')
 			continue;
 		if (faded(icon)) continue;
+		// A backdrop silhouette (the camera placeholder figure) is decoration,
+		// not an icon anyone has to read: WCAG 1.4.11 exempts it. Such
+		// graphics opt out with `data-decorative`.
+		if (icon.closest('[data-decorative]')) continue;
 		const ink = parse(style.fill) ?? parse(style.color);
 		if (!ink)
 			throw new Error(`legibleText: cannot read colour "${style.color}"`);

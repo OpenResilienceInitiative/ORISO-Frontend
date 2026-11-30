@@ -54,8 +54,11 @@ $userIconSize: 62px;
 		button {
 			font-size: 14px;
 			height: $grid-base-four;
-			color: #fff;
-			border: 2px solid #fff;
+
+			/* Ink follows the card's own text colour (the always-dark
+			   notification surface), so no literal colour here. */
+			color: inherit;
+			border: 2px solid currentColor;
 			background: none;
 			border-radius: $grid-base-two;
 		}
@@ -73,9 +76,12 @@ $userIconSize: 62px;
 		width: $userIconSize;
 		height: $userIconSize;
 		margin: $grid-base auto 0;
-		background-color: #524b52;
-		border: 3px solid $white-50-opacity;
-		color: $white-50-opacity;
+
+		/* Tinted from the card's ink instead of a fixed grey, so the badge
+		   keeps its pairing on the dark notification surface. */
+		background-color: color-mix(in srgb, currentColor 18%, transparent);
+		border: 3px solid color-mix(in srgb, currentColor 50%, transparent);
+		color: inherit;
 		border-radius: 100%;
 		animation: calling 1.3s ease-out infinite;
 	}
