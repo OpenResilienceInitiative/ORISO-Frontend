@@ -269,6 +269,20 @@ async function expectCompactFirstDrag(
 	);
 	const initial = shell.getBoundingClientRect().height;
 	const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
+	// FE#1134: the visible pill must be grabbable, not covered by the
+	// format toolbar (synthetic events below would bypass the overlap).
+	const pill = handle
+		.querySelector('.dragHandle__pill')!
+		.getBoundingClientRect();
+	expect(
+		handle.contains(
+			document.elementFromPoint(
+				pill.left + pill.width / 2,
+				pill.top + pill.height / 2
+			)
+		),
+		'the pill centre hits the drag handle'
+	).toBe(true);
 	handle.dispatchEvent(
 		new PointerEvent('pointerdown', {
 			bubbles: true,
