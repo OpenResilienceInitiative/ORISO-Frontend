@@ -184,7 +184,6 @@ describe('dark accent token logic (FE#1134)', () => {
 		expect(t['--oriso-rail-badge-surface']).toBe('#ffffff');
 		expect(t['--oriso-card-divider']).toBe('#ffffff');
 		expect(t['--oriso-outline-rest']).toBe(t['--m3-primary-fixed-dim']);
-		expect(t['--oriso-drag-handle']).toBe(t['--m3-primary-fixed-dim']);
 		expect(t['--oriso-selected-surface']).toBe(
 			t['--m3-surface-container-low']
 		);
@@ -192,9 +191,19 @@ describe('dark accent token logic (FE#1134)', () => {
 		expect(t['--oriso-stage-brand']).toBe('#a5000a');
 	});
 
-	it('keeps the drag handle neutral in dark', () => {
-		const t = computeOrisoPalette(seeds.platform, 'dark').tokens;
-		expect(t['--oriso-drag-handle']).toBe(t['--m3-outline']);
+	it('keeps the drag handle neutral grey in every scheme and level', () => {
+		for (const scheme of ['light', 'dark', 'inverted'] as const) {
+			for (const level of levels) {
+				const t = computeOrisoPalette(
+					seeds.platform,
+					scheme,
+					level
+				).tokens;
+				expect(t['--oriso-drag-handle'], `${scheme} ${level}`).toBe(
+					t['--m3-outline']
+				);
+			}
+		}
 	});
 
 	// The global guard: whatever colour a Träger sets, no dark pair breaks.

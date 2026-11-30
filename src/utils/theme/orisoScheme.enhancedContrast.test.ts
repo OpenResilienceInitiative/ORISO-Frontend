@@ -76,11 +76,12 @@ describe('enhanced contrast scheme', () => {
 		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
 		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
-		// follow the resting outline.
+		// follow the resting outline. --oriso-drag-handle is the neutral
+		// --m3-outline in light and inverted too (Frank, 2026-11-30).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'f4c617bafb43b600694db6b695cea3c3a8f8b9e3e2ce146da2e8be7a0b6d94cd'
+			'bbb908b448fcd6b8e74d69fc4d524147c5fdb861e86ce471d7d95d0a43e8233d'
 		);
 	});
 

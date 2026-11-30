@@ -494,10 +494,12 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		width: 8px;
 		height: 48px;
 		border-radius: 999px;
-		background: var(
-			--oriso-outline-rest,
-			var(--m3-primary-fixed-dim, #ffb4aa)
-		);
+
+		// FE#1134 (Frank, 2026-11-30): a resting grip is a tool, not a
+		// state — neutral grey in every scheme and contrast level, never the
+		// outline, accent or primary roles (guarded by
+		// `handleGrabbedContract.test.ts`). Held, it takes the active colour.
+		background: var(--oriso-drag-handle, var(--m3-outline, #747878));
 		transform: translateY(-50%);
 		transition:
 			background-color 140ms ease,
