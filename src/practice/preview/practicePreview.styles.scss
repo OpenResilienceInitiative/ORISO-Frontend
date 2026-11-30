@@ -2,12 +2,15 @@
    Frame geometry follows the Admin theme builder's phone (same PNG). */
 
 .practicePhone {
-	/* The screen is a 320 px phone drawn at 280 px: the real views keep
-	   their phone layout and are only scaled down. */
-	--practice-phone-scale: calc(280 * 0.898 / 320);
+	/* The screen is a 320 px phone drawn smaller: the real views keep their
+	   phone layout and are only scaled down. `PhoneFrame` measures the screen
+	   and sets the scale; this is the value for the widest phone. */
+	--practice-phone-scale: calc(300 * 0.898 / 320);
 	position: relative;
 	flex: none;
-	width: 280px;
+	/* As tall as the dialog allows without scrolling (title, padding and
+	   actions take about 325 px), never wider than 300 px. */
+	width: clamp(180px, calc((100dvh - 325px) * 434 / 883), 300px);
 	aspect-ratio: 434 / 883;
 	margin: 0 auto;
 
@@ -35,15 +38,17 @@
 		overflow: hidden;
 	}
 
-	/* Notch area above the screen, as in the Admin preview. */
+	/* Black glass behind the status bar. Measured against the PNG's clear
+	   area: it reaches into the rounded top corners and under the screen's
+	   top edge, so no page colour shows between frame and status bar. */
 	&::before {
 		position: absolute;
 		z-index: 0;
-		top: 2.8%;
-		right: 5.1%;
-		left: 5.1%;
-		height: 8.9%;
-		border-radius: 36px 36px 0 0;
+		top: 1.6%;
+		right: 4.5%;
+		left: 4.5%;
+		height: 10.4%;
+		border-radius: 15.2% 15.2% 0 0 / 65% 65% 0 0;
 		background: #000000;
 		content: '';
 	}
@@ -243,22 +248,17 @@
 
 	&__device {
 		position: relative;
-		padding: 16px 24px;
+		padding: 8px 24px;
 		border-radius: 24px;
 		background: var(--m3-surface-container, #efeded);
 	}
 
 	&__badge {
-		position: absolute;
-		z-index: 3;
-		top: 12px;
-		left: 12px;
-		padding: 2px 10px;
-		border-radius: 8px;
+		padding: 2px 8px;
+		border-radius: 6px;
 		background: var(--m3-tertiary-container, #ffdad5);
 		color: var(--m3-on-tertiary-container, #410001);
 		font-size: 12px;
-		font-weight: 600;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 	}
@@ -272,6 +272,9 @@
 	}
 
 	&__perspective {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 		align-self: flex-start;
 		margin: 0;
 		padding: 6px 12px;

@@ -40,9 +40,6 @@ const ScenePlayer = <Id extends string>({
 	return (
 		<div className="perspectivePreview">
 			<div className="perspectivePreview__device">
-				<span className="perspectivePreview__badge">
-					{t('practice.preview.demo')}
-				</span>
 				<PhoneFrame
 					label={t('practice.preview.phoneOf', { name: ownerName })}
 					hint={current.hint}
@@ -53,6 +50,9 @@ const ScenePlayer = <Id extends string>({
 
 			<div className="perspectivePreview__panel">
 				<p className="perspectivePreview__perspective">
+					<span className="perspectivePreview__badge">
+						{t('practice.preview.demo')}
+					</span>
 					{t(`practice.preview.perspective.${scene.perspective}`, {
 						name: ownerName
 					})}

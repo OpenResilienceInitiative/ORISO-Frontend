@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import phoneFrame from '../../resources/img/practice/phone-frame.png';
 import './practicePreview.styles.scss';
 
@@ -9,6 +10,9 @@ export interface PhoneFrameProps {
 	hint?: string;
 	children: React.ReactNode;
 }
+
+/** Logical width of the demo phone; the views lay out as on a 320 px phone. */
+const LOGICAL_WIDTH = 320;
 
 /**
  * A demo phone (P0 Übungen). Everything on its screen can be tapped, but the
@@ -21,6 +25,28 @@ export interface PhoneFrameProps {
  * `position: fixed` surfaces inside the phone instead of the app window.
  */
 export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
+	const screenRef = useRef<HTMLDivElement>(null);
+
+	// The phone follows the window height (CSS); its screen content scales
+	// with it, so the dialog fits without scrolling.
+	useLayoutEffect(() => {
+		const screen = screenRef.current;
+		if (!screen || typeof ResizeObserver === 'undefined') return undefined;
+		const apply = () => {
+			const width = screen.getBoundingClientRect().width;
+			if (width > 0) {
+				screen.parentElement?.style.setProperty(
+					'--practice-phone-scale',
+					String(width / LOGICAL_WIDTH)
+				);
+			}
+		};
+		apply();
+		const observer = new ResizeObserver(apply);
+		observer.observe(screen);
+		return () => observer.disconnect();
+	}, []);
+
 	const stopNavigation = (event: React.MouseEvent) => {
 		const target = event.target;
 		if (target instanceof Element && target.closest('a[href]')) {
@@ -36,6 +62,7 @@ export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
 			data-testid="practice-phone"
 		>
 			<div
+				ref={screenRef}
 				className="practicePhone__screen"
 				data-hint={hint}
 				onClickCapture={stopNavigation}
