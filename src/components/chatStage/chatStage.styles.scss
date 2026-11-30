@@ -23,6 +23,16 @@
 	--pane-gap: var(--session-card-margin, 24px);
 	--pane-inner-gutter: 12px;
 
+	// The list's grip held: the card it resizes wears the ring (FE#1134).
+	&:has(> .chatStage__list #{$resize-handle-held})
+		> .chatStage__detail
+		> .session:not(.sidePanel) {
+		@include resize-ring(
+			$host-border: 1px,
+			$radius: calc(var(--session-card-radius, 28px) - 1px)
+		);
+	}
+
 	&__list {
 		flex: 0 0 auto;
 		position: relative;
@@ -140,6 +150,26 @@
 	position: relative;
 	flex: 0 1 auto;
 	min-width: 280px;
+
+	// The panel's grip held: the panel wears the ring, the chat card keeps
+	// its resting 1 px line (`session.styles.scss`, #597). An overlay 1 px
+	// inside the panel, so the clipped card corner (radius 28, 1 px border)
+	// cannot shave it to 1 px, and above the docked composer (FE#1134).
+	&:has(> #{$resize-handle-held}) > .sidePanel {
+		@include resize-ring(
+			$host-border: 0,
+			$radius: 0 calc(var(--session-card-radius, 28px) - 2px)
+				calc(var(--session-card-radius, 28px) - 2px) 0,
+			$inset: 1px
+		);
+	}
+
+	// A panel that is a card of its own: rounded on every corner.
+	&:has(> #{$resize-handle-held}) > .sidePanel.session {
+		&::after {
+			border-radius: calc(var(--session-card-radius, 28px) - 2px);
+		}
+	}
 
 	// Second-card variant: the panel is a `.session` card of its own;
 	// keep the stage inset but close the gap to the chat card.

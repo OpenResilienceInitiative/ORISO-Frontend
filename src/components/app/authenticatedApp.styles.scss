@@ -144,6 +144,22 @@ a {
 		@include breakpoint($fromLarge) {
 			--pane-gap: var(--session-card-margin, 24px);
 			--pane-inner-gutter: 12px;
+
+			// While the list's grip is held, the card it resizes wears the
+			// 2 px active ring, not the list (Frank, 2026-11-30).
+			.contentWrapper__content:has(
+					> .contentWrapper__list #{$resize-handle-held}
+				)
+				> .contentWrapper__detail
+				:is(
+					.session:not(.sidePanel, .session--empty),
+					.enquiry__wrapper
+				) {
+				@include resize-ring(
+					$host-border: 1px,
+					$radius: calc(var(--session-card-radius, 28px) - 1px)
+				);
+			}
 		}
 		position: relative;
 		overflow: hidden;
