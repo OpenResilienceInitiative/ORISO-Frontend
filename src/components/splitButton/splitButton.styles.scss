@@ -150,7 +150,7 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 	&--tonal &__segment {
 		background: $sb-secondary;
 		border-color: transparent;
-		color: $sb-on-primary;
+		color: var(--m3-on-secondary, #ffffff);
 	}
 
 	&--tonal:not(.splitButton--disabled) &__segment:not(:disabled):hover {

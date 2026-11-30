@@ -42,24 +42,31 @@ const usedVars = (value) => {
 	return names;
 };
 
-const rule = (enabled, options = {}) => (root, result) => {
-	if (!enabled) return;
-	const file = (root.source && root.source.input.file) || '';
-	const ignored = (options.ignoreFiles || []).some((part) => file.includes(part));
-	if (ignored) return;
-	root.walkDecls((decl) => {
-		if (!INK_PROPERTIES.test(decl.prop)) return;
-		const token = usedVars(decl.value).find((name) => FILL_TOKEN.test(name));
-		if (!token) return;
-		stylelint.utils.report({
-			ruleName,
-			result,
-			node: decl,
-			message: messages.rejected(token)
+const rule =
+	(enabled, options = {}) =>
+	(root, result) => {
+		if (!enabled) return;
+		const file = (root.source && root.source.input.file) || '';
+		const ignored = (options.ignoreFiles || []).some((part) =>
+			file.includes(part)
+		);
+		if (ignored) return;
+		root.walkDecls((decl) => {
+			if (!INK_PROPERTIES.test(decl.prop)) return;
+			const token = usedVars(decl.value).find((name) =>
+				FILL_TOKEN.test(name)
+			);
+			if (!token) return;
+			stylelint.utils.report({
+				ruleName,
+				result,
+				node: decl,
+				message: messages.rejected(token)
+			});
 		});
-	});
-};
+	};
 
 rule.ruleName = ruleName;
 rule.messages = messages;
 module.exports = stylelint.createPlugin(ruleName, rule);
+module.exports.usedVars = usedVars;

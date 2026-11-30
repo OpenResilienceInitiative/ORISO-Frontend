@@ -253,6 +253,11 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			background-color: var(--m3-primary, $primary);
 			border-color: var(--m3-primary, $primary);
+
+			// Figma 7086-57413: light container-ink dots on the primary fill. It
+			// reads for light Träger colours too (dark container ink on a light
+			// fill); dark mode switches to on-primary below.
+			// stylelint-disable-next-line oriso/paired-ink
 			color: var(--m3-on-primary-container, #ffe2de);
 
 			html[data-oriso-personal-scheme='dark'] & {
@@ -355,7 +360,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			.sessionsListItem__topic {
 				background-color: $session-chip-hover-bg;
-				color: var(--m3-on-primary, #fff);
+				color: var(--m3-on-secondary-container, #fff);
 			}
 
 			.sessionsListItem__postcode {
@@ -2015,7 +2020,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	padding: 2px 8px;
 	border-radius: 999px;
 	background: var(--m3-secondary-container, #dde3ea);
-	color: var(--m3-on-surface-variant, #444748);
+	color: var(--m3-on-secondary-container, #444748);
 	font-size: 12px;
 	line-height: 16px;
 	white-space: normal;
