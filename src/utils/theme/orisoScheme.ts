@@ -99,19 +99,6 @@ const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
 
-/** `top` laid over `base` at `alpha`, as an opaque hex colour. */
-const over = (top: string, base: string, alpha: number): string => {
-	const t = argbFromHex(top);
-	const b = argbFromHex(base);
-	const channel = (shift: number) =>
-		Math.round(
-			((t >> shift) & 255) * alpha + ((b >> shift) & 255) * (1 - alpha)
-		);
-	return hex(
-		(0xff << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0)
-	);
-};
-
 /** The same colour at `tone` at most: hue and chroma kept. */
 const darkened = (colour: string, tone: number): string => {
 	const h = Hct.fromInt(argbFromHex(colour));
@@ -762,11 +749,6 @@ export const computeOrisoPalette = (
 				  ) >= threshold
 				? fixedFill
 				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
-	const lightAudioSurface = over(
-		tokens['--m3-primary-fixed'],
-		tokens['--m3-surface'],
-		0.6
-	);
 	// The brand container drawn as text or icon (active navigation, composer
 	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
 	// legible brand ink where it does not (a light Träger colour, or the deep
@@ -852,34 +834,18 @@ export const computeOrisoPalette = (
 			scheme === 'dark'
 				? tokens['--m3-outline']
 				: tokens['--m3-primary-fixed-dim'],
-		// Call buttons in the room header (FE#1134): one tonal pair each, from
-		// the brand. Video is the strong action, the phone the quiet one.
-		// Light keeps the soft 60 % look the header always had (laid over the
-		// surface here, so every value stays a plain colour); dark is solid.
-		'--oriso-call-video-surface':
-			scheme === 'dark'
-				? tokens['--m3-primary-fixed']
-				: over(
-						tokens['--m3-primary-container'],
-						tokens['--m3-surface'],
-						0.6
-					),
-		'--oriso-call-video-ink':
-			scheme === 'dark'
-				? tokens['--m3-on-primary-fixed']
-				: tokens['--m3-on-primary-container'],
+		// Call buttons in the room header (FE#1134): video is the primary
+		// action, the phone the secondary one. The primary carries the exact
+		// brand fill with its own on-ink; the secondary is a surface container
+		// with the legible brand ink, so a light Träger colour (yellow) stays
+		// readable and dark mode goes dark.
+		'--oriso-call-video-surface': tokens['--m3-primary'],
+		'--oriso-call-video-ink': tokens['--m3-on-primary'],
 		'--oriso-call-audio-surface':
 			scheme === 'dark'
 				? tokens['--m3-surface-container-highest']
-				: lightAudioSurface,
-		'--oriso-call-audio-ink':
-			scheme === 'dark'
-				? tokens['--m3-primary']
-				: over(
-						tokens['--m3-primary-container'],
-						lightAudioSurface,
-						0.6
-					),
+				: tokens['--m3-surface-container-high'],
+		'--oriso-call-audio-ink': brand.text,
 		'--oriso-app-action': tokens['--m3-primary'],
 		'--oriso-lottie-accent-color': outlineRest,
 		'--oriso-lottie-secondary-color':

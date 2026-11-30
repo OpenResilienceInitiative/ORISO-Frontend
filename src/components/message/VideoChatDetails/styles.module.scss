@@ -1,5 +1,7 @@
 .container {
-	background-color: rgb(240, 237, 233);
+	// A surface card: dark in the dark scheme, with the surface inks.
+	background-color: var(--m3-surface-container, #f0edee);
+	color: var(--m3-on-surface, #1b1b1c);
 	width: 100%;
 	display: flex;
 	padding: 32px;
@@ -7,12 +9,24 @@
 }
 
 .active {
-	background-color: rgb(97, 159, 102);
+	// "Läuft" dot: the engine's success colour with a soft halo of itself.
+	background-color: var(--m3-success, #0a882f);
 	width: 16px;
 	display: flex;
 	height: 16px;
 	border-radius: 50%;
-	border: 4px solid rgb(195, 213, 190);
+	border: 4px solid
+		color-mix(in srgb, var(--m3-success, #0a882f) 35%, transparent);
+	flex-shrink: 0;
+}
+
+// The card's own texts use the surface inks, so they follow the scheme.
+.container :global(.title) {
+	color: var(--m3-on-surface, #1b1b1c);
+}
+
+.container :global(.text) {
+	color: var(--m3-on-surface-variant, #444748);
 }
 
 .titleContainer {

@@ -111,3 +111,37 @@ export const illegibleLabels = (root: Element): IllegibleLabel[] => {
 	}
 	return found;
 };
+
+/**
+ * Material icons under `root` that miss 3:1 against what is behind them
+ * (WCAG 1.4.11). Only single-colour MUI icons are measured: they paint in
+ * `currentColor`, so a Träger fill used as icon ink (yellow on paper,
+ * 1.7:1) shows up here. Artwork with its own colours is not an icon.
+ */
+export const illegibleIcons = (root: Element): IllegibleLabel[] => {
+	const found: IllegibleLabel[] = [];
+	for (const icon of root.querySelectorAll<SVGElement>(
+		'svg.MuiSvgIcon-root'
+	)) {
+		const rect = icon.getBoundingClientRect();
+		const style = getComputedStyle(icon);
+		if (!rect.width || !rect.height || style.visibility === 'hidden')
+			continue;
+		if (faded(icon)) continue;
+		const ink = parse(style.fill) ?? parse(style.color);
+		if (!ink)
+			throw new Error(`legibleText: cannot read colour "${style.color}"`);
+		const back = backdrop(icon);
+		const ratio = contrast(over(ink, back), back);
+		if (ratio < 3)
+			found.push({
+				text:
+					icon.getAttribute('data-testid') ??
+					icon.closest('[aria-label]')?.getAttribute('aria-label') ??
+					'(icon)',
+				ratio: +ratio.toFixed(2),
+				ink: style.fill
+			});
+	}
+	return found;
+};

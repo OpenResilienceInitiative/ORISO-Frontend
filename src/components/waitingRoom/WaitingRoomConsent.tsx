@@ -94,7 +94,7 @@ export const useWaitingRoomConsent = ({
 					'fontSize': 14,
 					'lineHeight': '20px',
 					'fontWeight': 600,
-					'& a': { color: registrationMd3.primary }
+					'& a': { color: registrationMd3.primaryText }
 				}}
 			>
 				{renderConsentHtml(sanitizeConsentHtml(consentHtml))}

@@ -77,12 +77,14 @@ describe('enhanced contrast scheme', () => {
 		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*,
 		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
 		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
+		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
+		// its on-ink, --oriso-call-audio-* a surface container with the brand ink.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
 		// follow the resting outline.
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'f4c617bafb43b600694db6b695cea3c3a8f8b9e3e2ce146da2e8be7a0b6d94cd'
+			'6a2db8995409e48187ebcb0dffb12f512c91e9e0d04000698f0e6ab0ee4cd0e2'
 		);
 	});
 

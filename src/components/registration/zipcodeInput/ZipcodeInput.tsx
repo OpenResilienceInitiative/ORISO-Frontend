@@ -77,7 +77,7 @@ export const ZipcodeInput: FC<{
 					'width': { xs: 132, sm: 152 },
 					'height': { xs: 132, sm: 152 },
 					'mb': 2.5,
-					'color': registrationMd3.primary,
+					'color': registrationMd3.primaryText,
 					'& svg': { width: '100%', height: '100%', display: 'block' }
 				}}
 			>

@@ -258,7 +258,7 @@ export const OrisoMultiSelect = ({
 									borderRadius: '999px',
 									backgroundColor:
 										orisoInputColors.selectedLayer,
-									color: orisoInputColors.primary,
+									color: orisoInputColors.primaryText,
 									fontSize: 13,
 									fontWeight: 500
 								}}

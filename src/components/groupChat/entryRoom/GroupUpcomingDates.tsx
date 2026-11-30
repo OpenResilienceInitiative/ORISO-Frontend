@@ -112,7 +112,7 @@ export const GroupUpcomingDates = ({
 						'height': 64,
 						'borderRadius': '50%',
 						'bgcolor': registrationMd3.surfaceContainer,
-						'color': registrationMd3.primary,
+						'color': registrationMd3.primaryText,
 						'alignItems': 'center',
 						'justifyContent': 'center',
 						'& svg': { fontSize: 30 }
@@ -220,7 +220,7 @@ export const GroupUpcomingDates = ({
 												sx={{
 													fontSize: 12,
 													fontWeight: 700,
-													color: registrationMd3.primary,
+													color: registrationMd3.primaryText,
 													textTransform: 'uppercase'
 												}}
 											>
@@ -485,7 +485,7 @@ const plusSx = {
 	'flexShrink': 0,
 	'borderRadius': '50%',
 	'bgcolor': registrationMd3.surfaceContainerLowest,
-	'color': registrationMd3.primary,
+	'color': registrationMd3.primaryText,
 	'display': 'flex',
 	'alignItems': 'center',
 	'justifyContent': 'center',
@@ -501,7 +501,7 @@ const addChipSx = {
 	'px': 1.5,
 	'borderRadius': '16px',
 	'bgcolor': registrationMd3.surfaceContainerLowest,
-	'color': registrationMd3.primary,
+	'color': registrationMd3.primaryText,
 	'fontSize': 13,
 	'fontWeight': 600,
 	'& svg': { fontSize: 16 }
