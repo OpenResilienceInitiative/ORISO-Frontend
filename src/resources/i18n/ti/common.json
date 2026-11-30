@@ -8117,6 +8117,7 @@
 			"time": "መጀመርታ",
 			"title": "ቅልጡፍ ምዝገባ",
 			"who": "ምስ መን",
+			"removePerson": "{{name}} ኣውጽእ",
 			"freeNext": "ዝቕጽል ናጻ",
 			"lengthHours": "{{hours}} ሰዓት",
 			"lengthMinutes": "{{minutes}} ደቒቕ",

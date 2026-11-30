@@ -8065,6 +8065,7 @@
 			"time": "Start",
 			"title": "Quick entry",
 			"who": "With whom",
+			"removePerson": "Remove {{name}}",
 			"freeNext": "Next free",
 			"lengthHours": "{{hours}} h",
 			"lengthMinutes": "{{minutes}} min",

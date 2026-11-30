@@ -14,6 +14,7 @@ import { CircularProgress, Popper, TextField } from '@mui/material';
 import dayjs from 'dayjs';
 import AddIcon from '@mui/icons-material/Add';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import CloseIcon from '@mui/icons-material/Close';
 import { ListSearchField } from '../listSearchField/ListSearchField';
 import { FilterChipRow } from '../displayFilter/FilterChipRow';
 import { FilterChip } from '../displayFilter/FilterChip';
@@ -1220,6 +1221,8 @@ export const QuickEntry = ({
 	const [text, setText] = useState('');
 	const [kind, setKind] = useState<QuickKind | undefined>();
 	const [sessionId, setSessionId] = useState<number | undefined>();
+	/** #2597: the conversation last picked from the people chips. */
+	const [chipPick, setChipPick] = useState<number | undefined>();
 	const [fields, setFields] = useState<Partial<QuickFields>>({
 		duration: DEFAULT_QUICK_DURATION
 	});
@@ -1292,11 +1295,21 @@ export const QuickEntry = ({
 	const conversation = conversations.find(
 		(c) => c.sessionId === entry.sessionId
 	);
+	/**
+	 * #2597 (Frank, Step 1): a person picked from the chips stays visible in
+	 * the field, with their avatar. One the line names is already written
+	 * there, so it gets no second mention.
+	 */
+	const chosen =
+		chipPick !== undefined && sessionId === chipPick
+			? conversation
+			: undefined;
 
 	const reset = () => {
 		setText('');
 		setKind(undefined);
 		setSessionId(undefined);
+		setChipPick(undefined);
 		setFields({ duration: DEFAULT_QUICK_DURATION });
 		fromLine.current = { session: false, duration: false };
 	};
@@ -1451,9 +1464,47 @@ export const QuickEntry = ({
 					className="calendarQuick__input"
 					value={text}
 					onChange={(e) => type(e.target.value)}
-					placeholder={t('calendar.quick.placeholder')}
+					placeholder={
+						chosen ? undefined : t('calendar.quick.placeholder')
+					}
 					fullWidth
 					sx={[orisoTextFieldSx, QUICK_FIELD_SX]}
+					InputProps={{
+						startAdornment: chosen ? (
+							<span
+								className="calendarQuick__chosen"
+								data-cy="calendar-quick-chosen"
+							>
+								<CalendarPersonAvatar
+									className="calendarQuick__personAvatar"
+									name={chosen.username}
+									avatar={chosen.avatar}
+									size={QUICK_PERSON_AVATAR_PX}
+								/>
+								<span className="calendarQuick__chosenName">
+									{chosen.username}
+								</span>
+								<button
+									type="button"
+									className="calendarQuick__chosenRemove"
+									aria-label={t(
+										'calendar.quick.removePerson',
+										{
+											name: chosen.username
+										}
+									)}
+									onClick={() => {
+										setSessionId(undefined);
+										setChipPick(undefined);
+										inputRef.current?.focus();
+									}}
+									data-cy="calendar-quick-chosen-remove"
+								>
+									<CloseIcon aria-hidden="true" />
+								</button>
+							</span>
+						) : undefined
+					}}
 					inputProps={{
 						'aria-label': t('calendar.quick.title'),
 						'aria-describedby': 'calendar-quick-status',
@@ -1616,6 +1667,7 @@ export const QuickEntry = ({
 								className="calendarQuick__person"
 								onClick={() => {
 									setSessionId(c.sessionId);
+									setChipPick(c.sessionId);
 									fromLine.current.session = false;
 								}}
 								data-cy={`calendar-quick-person-${c.sessionId}`}
