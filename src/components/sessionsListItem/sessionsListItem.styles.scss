@@ -105,8 +105,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		.sessionsListItem__content {
 			background-color: $session-card-selected-bg !important;
 
-			// Selected card keeps the white gap between the avatars.
-			--participant-ring: var(--m3-surface-container-lowest, #fff);
+			// The gap ring around the avatars takes the card's own fill, so no
+			// extra circle shows on the selected card (FE#1134).
+			--participant-ring: #{$session-card-selected-bg};
 
 			// #597: 2px solid --m3-primary (overrides resting 1px border)
 			@include list-item-selected-border($important: true);
@@ -1945,6 +1946,8 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			border-width: 1px !important;
 			border-color: $session-selected-border !important;
 			background-color: $session-card-selected-focus-bg !important;
+
+			--participant-ring: #{$session-card-selected-focus-bg};
 
 			&:hover,
 			&:focus,

@@ -51,8 +51,11 @@ $room-header-back-gap: 8px;
 		box-sizing: content-box;
 		margin-left: 0;
 		padding: $room-header-gap-top 0 $room-header-gap;
-		border-bottom: 1px solid
-			var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
+
+		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
+		// so it takes their colour in every scheme (light: the same pale
+		// fill as before; dark: the deep pennant instead of a grey break).
+		border-bottom: 1px solid $topic-tag-bg;
 
 		// The action group (calls, menu) never shrinks; the title does.
 		> .sessionMenu__wrapper {

@@ -18,6 +18,7 @@ import './messageSubmitInterface.styles.scss';
 import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
@@ -700,6 +701,44 @@ export const ReadyToSend: Story = {
 			});
 			await expect(sendButton).toBeEnabled();
 		});
+	}
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): the send button sits inside the field's line
+ * in every state, so the outline runs unbroken around it and its corner
+ * matches the line's inner corner (no stray pixel at the joint).
+ */
+export const SendButtonInsideFieldLine: Story = {
+	name: 'Send button inside the field line (rest, selected, typed)',
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		const field = await waitFor(() => {
+			const node =
+				canvasElement.querySelector<HTMLElement>('.textarea__input');
+			if (!node) throw new Error('composer field not mounted yet');
+			return node;
+		});
+		const send = () =>
+			canvasElement.querySelector<HTMLElement>('.sendButton')!;
+		await expectInsideOutline(field, send());
+
+		const editor = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		)!;
+		await userEvent.click(editor);
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'.textarea__wrapper-send-message--selected'
+				)
+			).toBeTruthy()
+		);
+		await expectInsideOutline(field, send());
+
+		await userEvent.keyboard('Writing');
+		await waitFor(() => expect(send()).toHaveClass('sendButton--ready'));
+		await expectInsideOutline(field, send());
 	}
 };
 

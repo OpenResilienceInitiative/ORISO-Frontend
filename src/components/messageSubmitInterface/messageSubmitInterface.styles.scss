@@ -584,11 +584,41 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		// Continue the selected field's outline across the resting send control.
-		&__wrapper-send-message--selected .sendButton--empty,
-		&__wrapper-send-message--selected .sendButton--disabled {
-			border-top: 2px solid var(--m3-primary, #a5000a);
-			border-right: 2px solid var(--m3-primary, #a5000a);
+		// FE#1134 (Frank, 2026-11-30): the send button sits INSIDE the field's
+		// line instead of covering it, so the outline runs unbroken around
+		// it in every state and colour (rest, selected, supervision, team,
+		// resizing). `--composer-field-line` is the field's border width; the
+		// button's top-right corner follows the field's corner minus that
+		// line, so no stray pixel shows at the joint.
+		&__wrapper-send-message {
+			--composer-field-line: 1px;
+			--composer-field-corner: var(--composer-corner, 4px);
+
+			@media screen and (width <= 899px) {
+				--composer-field-corner: 0px;
+			}
+		}
+
+		&__wrapper-send-message--selected.textarea__wrapper-send-message--flush,
+		&__wrapper-send-message--resizing.textarea__wrapper-send-message--flush {
+			@media screen and (width >= 900px) {
+				--composer-field-line: 2px;
+				--composer-field-corner: 4px;
+			}
+		}
+
+		&__wrapper-send-message--selected {
+			@media screen and (width <= 899px) {
+				--composer-field-line: 2px;
+			}
+		}
+
+		&__buttons .sendButton {
+			margin: var(--composer-field-line) var(--composer-field-line) 0 0;
+			border-top-right-radius: max(
+				0px,
+				calc(var(--composer-field-corner) - var(--composer-field-line))
+			);
 		}
 
 		&__characterCounter {

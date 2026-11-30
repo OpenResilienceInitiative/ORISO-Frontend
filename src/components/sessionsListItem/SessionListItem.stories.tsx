@@ -6,6 +6,7 @@ import tr from '../../resources/i18n/tr/common.json';
 import i18n from '../../i18n';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 import { useActiveListItem } from '../../hooks/useActiveListItem';
 import {
 	ActiveSessionContext,
@@ -1628,6 +1629,39 @@ export const ConsultantSelected: Story = {
 				part(row, '.sessionsListItem__consultingTypeIcon--nearbyLabel')
 			).color
 		).toBe(KIND_GREY);
+	}
+};
+
+/**
+ * FE#1134 selection ring contract: selected at rest shows the quiet 1 px
+ * ring; selected AND focused shows 2 px in the active colour, same box size.
+ */
+export const SelectionRingRestAndFocused: Story = {
+	name: 'Selection ring — rest 1 px, focused 2 px (FE#1134)',
+	render: () => {
+		seedMatrixRoom(2);
+		// The grouped card, as the conversation list renders it.
+		return (
+			<div style={listShell} role="list" aria-label="Conversations">
+				<RuntimeCard
+					item={runtimeSessionItem()}
+					userData={runtimeViewer()}
+					grouped
+				/>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		const card = part(row, '.sessionsListItem__content');
+		(document.activeElement as HTMLElement | null)?.blur();
+		await waitFor(() => expectSelectionRing(card, 'rest'));
+		const rest = card.getBoundingClientRect();
+		card.focus();
+		await waitFor(() => expectSelectionRing(card, 'focused'));
+		const focused = card.getBoundingClientRect();
+		await expect(focused.width).toBeCloseTo(rest.width, 0);
+		await expect(focused.height).toBeCloseTo(rest.height, 0);
 	}
 };
 
