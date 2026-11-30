@@ -29,7 +29,6 @@ import { Context as ResponsiveContext } from 'react-responsive';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
 import { createStore, Provider as JotaiProvider } from 'jotai';
-import userEvent from '@testing-library/user-event';
 // Preload the lazy composer and session view during collection.
 import '../components/messageSubmitInterface/messageSubmitInterfaceComponent';
 import '../components/session/SessionView';
