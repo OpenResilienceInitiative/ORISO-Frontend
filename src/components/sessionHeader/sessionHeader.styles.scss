@@ -51,8 +51,11 @@ $room-header-back-gap: 8px;
 		box-sizing: content-box;
 		margin-left: 0;
 		padding: $room-header-gap-top 0 $room-header-gap;
-		border-bottom: 1px solid
-			var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
+
+		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
+		// so it takes their colour in every scheme (light: the same pale
+		// fill as before; dark: the deep pennant instead of a grey break).
+		border-bottom: 1px solid $topic-tag-bg;
 
 		// The action group (calls, menu) never shrinks; the title does.
 		> .sessionMenu__wrapper {
@@ -107,7 +110,11 @@ $room-header-back-gap: 8px;
 		width: $room-header-back-size;
 		height: $room-header-back-size;
 		border-radius: 50%;
-		background: rgba(255, 209, 209, 0.6);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 60%,
+			transparent
+		);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -546,9 +553,13 @@ $room-header-back-gap: 8px;
 	}
 
 	&__supervisionButton {
-		border: 1px solid #ffd1d1;
-		background: rgba(255, 209, 209, 0.3);
-		color: #1c1b1f;
+		border: 1px solid var(--m3-primary-fixed, #ffd1d1);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 30%,
+			transparent
+		);
+		color: var(--m3-on-surface, #1c1b1f);
 		border-radius: 12px;
 		padding: 4px 12px;
 		font-size: 14px;

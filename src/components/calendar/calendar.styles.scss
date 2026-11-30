@@ -1881,7 +1881,7 @@ $cal-page-gap: 12px;
 		content: '';
 		flex: 1;
 		height: 1px;
-		background: var(--m3-primary-fixed-dim, #ffb4aa);
+		background: var(--oriso-outline-rest, #ffb4aa);
 	}
 }
 
@@ -2674,6 +2674,11 @@ $cal-new-pill-hover: #4b4f51;
 
 	&:hover span {
 		background: var(--m3-outline, #747878);
+	}
+
+	&:active span,
+	.calendarSheet--dragging & span {
+		background: $handle-grabbed-color;
 	}
 
 	&:focus-visible {

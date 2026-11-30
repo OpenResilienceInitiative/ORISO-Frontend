@@ -41,6 +41,20 @@ describe('Keycloak Tokens', () => {
 		cy.fixture('auth.token.json').then((fixture) => {
 			authTokenJson = fixture;
 		});
+		// Keep unrelated shell requests off the local dev proxy during token tests.
+		cy.intercept('GET', '**/service/users/temporary-account', {
+			statusCode: 404
+		});
+		cy.intercept('GET', '**/service/users/call-knocks*', []);
+		cy.intercept('GET', '**/service/users/appointments/upcoming*', []);
+		cy.intercept(
+			'GET',
+			'**/service/users/sessions/consultants/deleted-askers*',
+			[]
+		);
+		cy.intercept('POST', '**/service/matrix/sync/register/*', {
+			statusCode: 204
+		});
 		mockWebSocket();
 	});
 
@@ -48,7 +62,9 @@ describe('Keycloak Tokens', () => {
 		cy.login();
 
 		cy.wait('@usersData');
-		cy.wait('@askerSessions');
+		cy.get('.sessionsListItem:not(.skeleton)', { timeout: 30000 }).should(
+			'be.visible'
+		);
 
 		cy.get('#appRoot').then(() => {
 			cy.getCookie('keycloak').should('exist');
