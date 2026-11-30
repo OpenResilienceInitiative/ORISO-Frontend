@@ -8,12 +8,12 @@ import {
 	UserDataContext,
 	NOTIFICATION_TYPE_ERROR
 } from '../../globalState';
-import { PenIcon } from '../../resources/img/icons';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
+import { ProfileValueRow } from './ProfileValueRow';
 
 /** The existing consultant editor, moved from General into Privacy. */
 export const DisplayNameSettings = () => {
@@ -103,20 +103,6 @@ export const DisplayNameSettings = () => {
 						semanticLevel="3"
 						styleLevel="5"
 					/>
-					{isDisplayNameFeatureEnabled && !isEditEnabled && (
-						<button
-							type="button"
-							className="button-as-link tertiary"
-							onClick={() => {
-								setIsEditEnabled(true);
-							}}
-							aria-label={translate(
-								'profile.data.edit.button.edit'
-							)}
-						>
-							<PenIcon />
-						</button>
-					)}
 				</div>
 				<Text
 					text={translate(
@@ -126,15 +112,28 @@ export const DisplayNameSettings = () => {
 					className="tertiary"
 				/>
 			</div>
-			<EditableData
-				label={translate('profile.data.displayName')}
-				type="text"
-				initialValue={initialDisplayName}
-				isDisabled={
-					!isDisplayNameFeatureEnabled || !isEditEnabled || isSaving
-				}
-				onValueIsValid={handleValidDisplayName}
-			/>
+			{/* #2558 B3: value row with "Ändern" instead of the corner pencil. */}
+			{!(isDisplayNameFeatureEnabled && isEditEnabled) && (
+				<ProfileValueRow
+					label={translate('profile.data.displayName')}
+					value={initialDisplayName}
+					onEdit={
+						isDisplayNameFeatureEnabled
+							? () => setIsEditEnabled(true)
+							: undefined
+					}
+					testId="displayName-row"
+				/>
+			)}
+			{isDisplayNameFeatureEnabled && isEditEnabled && (
+				<EditableData
+					label={translate('profile.data.displayName')}
+					type="text"
+					initialValue={initialDisplayName}
+					isDisabled={isSaving}
+					onValueIsValid={handleValidDisplayName}
+				/>
+			)}
 			{isDisplayNameFeatureEnabled && isEditEnabled && (
 				<div className="editableData__buttonSet editableData__buttonSet--edit">
 					<Button

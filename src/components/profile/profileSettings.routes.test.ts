@@ -3,7 +3,7 @@ import { SecurityPrivacySettings } from './SecurityPrivacySettings';
 import { profileRoutesSettings } from './profileSettings.routes';
 import { NotificationSettingsPanel } from './NotificationSettings';
 import { EmailNotification } from './EmailNotifications';
-import { ConsultantNotifications } from './ConsultantNotifications';
+import { NotificationsCard } from './NotificationsCard';
 import type { AppConfigInterface } from '../../globalState/interfaces';
 import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
 
@@ -30,8 +30,8 @@ vi.mock('../twoFactorAuth/TwoFactorAuth', () => ({
 vi.mock('./EncryptionSettings', () => ({
 	EncryptionSettingsPanel: () => null
 }));
-vi.mock('./ConsultantNotifications', () => ({
-	ConsultantNotifications: () => null
+vi.mock('./NotificationsCard', () => ({
+	NotificationsCard: () => null
 }));
 vi.mock('./EmailNotifications', () => ({ EmailNotification: () => null }));
 vi.mock('./NotificationSettings', () => ({
@@ -74,9 +74,9 @@ describe('Profile settings notification access', () => {
 			const modern = [EmailNotification, NotificationSettingsPanel];
 			if (enabled) {
 				expect(shown).toEqual(expect.arrayContaining(modern));
-				expect(shown).not.toContain(ConsultantNotifications);
+				expect(shown).not.toContain(NotificationsCard);
 			} else {
-				expect(shown).toContain(ConsultantNotifications);
+				expect(shown).toContain(NotificationsCard);
 				modern.forEach((panel) => expect(shown).not.toContain(panel));
 			}
 		}
@@ -170,9 +170,11 @@ describe('Settings for a temporary account (UserService#1662)', () => {
 			expect(temporary).not.toContain(EmailNotification);
 			expect(temporary).not.toContain(BrowserNotification);
 
+			// This table's user holds every authority, so the legacy screen
+			// shows the counsellor's combined card (#2558).
 			const kept = shownFor(enabled, { temporaryAccount: false });
 			expect(kept).toContain(
-				enabled ? EmailNotification : BrowserNotification
+				enabled ? EmailNotification : NotificationsCard
 			);
 		}
 	);
