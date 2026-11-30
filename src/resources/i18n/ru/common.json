@@ -8530,6 +8530,10 @@
 				"video": "Видео",
 				"phone": "Телефон"
 			}
+		},
+		"list": {
+			"allDay": "Весь день",
+			"chatFor": "Перейти в чат с {{name}}"
 		}
 	},
 	"guestAccountMode": {

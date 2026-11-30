@@ -8468,6 +8468,10 @@
 				"video": "ቪድዮ",
 				"phone": "ተሌፎን"
 			}
+		},
+		"list": {
+			"allDay": "ምሉእ መዓልቲ",
+			"chatFor": "ናብ ቻት ምስ {{name}}"
 		}
 	},
 	"guestAccountMode": {

@@ -8491,6 +8491,10 @@
 				"video": "Video",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Ganztägig",
+			"chatFor": "Zum Chat mit {{name}}"
 		}
 	},
 	"guestAccountMode": {

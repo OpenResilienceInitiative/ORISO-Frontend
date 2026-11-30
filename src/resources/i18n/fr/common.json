@@ -8501,6 +8501,10 @@
 				"video": "Vidéo",
 				"phone": "Téléphone"
 			}
+		},
+		"list": {
+			"allDay": "Toute la journée",
+			"chatFor": "Aller au chat avec {{name}}"
 		}
 	},
 	"guestAccountMode": {

@@ -8416,6 +8416,10 @@
 				"video": "Video",
 				"phone": "Phone"
 			}
+		},
+		"list": {
+			"allDay": "All day",
+			"chatFor": "Go to the chat with {{name}}"
 		}
 	},
 	"guestAccountMode": {

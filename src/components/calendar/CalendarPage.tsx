@@ -3122,6 +3122,15 @@ export const CalendarPage = ({
 					) : (
 						<CalendarView
 							controller={controller}
+							chatOf={(entry) =>
+								entryActions(entry, {
+									ownerId,
+									role,
+									can
+								}).includes('chat')
+									? () => openRoom(onOpenChat, entry)
+									: undefined
+							}
 							view={view}
 							role={role}
 							ownerId={ownerId}

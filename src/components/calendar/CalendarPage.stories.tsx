@@ -3006,3 +3006,40 @@ export const RepeatingBlocker: StoryObj = {
 		);
 	}
 };
+
+/**
+ * FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
+ * accent bar instead of the pink block. It names the time and carries
+ * "Zum Chat" as its own button; the row itself still opens the entry.
+ */
+export const ListRowsTimeAndChat: Story = {
+	name: 'List — white rows with time and "Zum Chat" (#2597 *34)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group)'
+			);
+			if (!found) throw new Error('no appointment row yet');
+			return found;
+		});
+		await expect(getComputedStyle(row).backgroundColor).toBe(
+			'rgb(255, 255, 255)'
+		);
+		const inRow = within(row);
+		await expect(
+			inRow.getByText(/^\d{2}:\d{2}–\d{2}:\d{2}$/)
+		).toBeVisible();
+		const chat = inRow.getByRole('button', { name: /^Zum Chat mit / });
+		await userEvent.click(chat);
+		/* The button opens the chat, not the entry menu. */
+		await expect(within(document.body).queryByRole('menu')).toBeNull();
+		/* The rest of the row opens the entry, by pointer or by Enter. */
+		const open = row.querySelector<HTMLElement>('.calEntry__listOpen')!;
+		open.focus();
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() =>
+			expect(within(document.body).getByRole('menu')).toBeVisible()
+		);
+	}
+};

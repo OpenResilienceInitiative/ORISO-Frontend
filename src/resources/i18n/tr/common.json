@@ -8501,6 +8501,10 @@
 				"video": "Görüntülü",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Tüm gün",
+			"chatFor": "{{name}} ile sohbete git"
 		}
 	},
 	"guestAccountMode": {

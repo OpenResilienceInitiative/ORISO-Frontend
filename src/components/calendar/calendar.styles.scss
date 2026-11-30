@@ -659,33 +659,6 @@ $cal-off-hatch: repeating-linear-gradient(
 		.calendarSoon {
 			color: var(--m3-primary, #a5000a);
 		}
-
-		// One's own appointment keeps its pink in the list too; in dark the
-		// ink on that `-fixed` fill is `on-primary-fixed`.
-		html[data-oriso-personal-scheme='dark']
-			&.calEntry--appointment:not(.calEntry--k-group) {
-			color: var(--m3-on-primary-fixed, #410001) !important;
-
-			// The dark hover layer would put that dark ink on near-black; the
-			// row keeps a `-fixed` pink under the pointer instead.
-			&:hover {
-				background: var(--m3-primary-fixed-dim, #ffb4aa) !important;
-			}
-
-			// FullCalendar's list cell sits between the row and the content
-			// and brings its own colour, so the content names its ink.
-			.calEntry__inner {
-				color: var(--m3-on-primary-fixed, #410001);
-			}
-
-			.calendarSoon {
-				color: var(--m3-on-primary-fixed-variant, #930008);
-			}
-
-			.calEntry__range {
-				color: var(--m3-on-primary-fixed-variant, #930008);
-			}
-		}
 	}
 
 	// Just created: a red ring pulses twice (prototype v17).
@@ -4565,5 +4538,116 @@ $cal-new-pill-hover: #4b4f51;
 
 	> :first-child {
 		margin-top: 4px;
+	}
+}
+
+// FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
+// accent bar in the entry's colour, instead of the pink block: time, kind,
+// person, and "Zum Chat" as its own button. The row opens the entry.
+.calEntry.calEntry--listRow {
+	margin: 4px 8px;
+	border-radius: 12px !important;
+	background: var(--m3-surface-container-lowest, #ffffff) !important;
+	color: var(--m3-on-surface, #1b1b1c) !important;
+	position: relative;
+
+	&::before {
+		position: absolute;
+		top: 8px;
+		bottom: 8px;
+		left: 0;
+		width: 4px;
+		border-radius: 2px;
+		background: var(--m3-primary, #a5000a);
+		content: '';
+	}
+
+	&:hover {
+		background: var(--m3-hover-layer, #f9eff0) !important;
+	}
+
+	// A colleague's row and a blocker keep a quiet bar.
+	&.calEntry--colleague::before,
+	&.calEntry--blocker::before {
+		background: var(--m3-outline-variant, #d8c2bf);
+	}
+}
+
+.calEntry .calEntry__inner.calEntry__inner--listRow {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	text-align: start;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+	padding: 6px 8px 6px 16px;
+}
+
+// The row's own control spans time and person; it looks like plain text.
+.calEntry__listOpen {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	text-align: start;
+
+	&:focus-visible {
+		@include control-focus-ring(1px);
+	}
+}
+
+.calEntry__listTime {
+	flex: none;
+	min-width: 104px;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.calEntry__listBody {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.calEntry__chatButton {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px;
+	border: 1px solid var(--m3-outline-variant, #d8c2bf);
+	border-radius: 16px;
+	background: transparent;
+	color: var(--m3-primary, #a5000a);
+	cursor: pointer;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover {
+		background: var(--m3-hover-layer, #f9eff0);
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(1px);
 	}
 }
