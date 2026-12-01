@@ -19,11 +19,11 @@ import { callManager, CallData } from '../../services/CallManager';
 import { CallShareForCall } from './share/CallShareForCall';
 import { apiCreateCallShareLink } from '../../api/apiCallShareLink';
 import {
-	callStartFor,
 	deliverJoinMedia,
 	devicesForCall,
 	type JoinMedia
 } from './prejoin/callPrejoin';
+import { useCallStartForCall } from './prejoin/useCallStartForCall';
 import { useJoinMediaForCall } from './prejoin/useJoinMediaForCall';
 import {
 	groupConversationRoomOf,
@@ -303,15 +303,15 @@ export const GroupCallWidget: React.FC = () => {
 	 */
 	const joinMediaRoom = callData?.signalRoomId ?? callData?.roomId;
 	const joinMediaIsVideo = !!callData?.isVideo;
-	const joinMedia = useJoinMediaForCall(
-		joinMediaRoom,
+	const joinMediaCallKey =
 		shouldPrepareWidget && callData
 			? `${callData.callId ?? ''}|${callRoomId ?? ''}`
-			: null
-	);
-	const callStart = useMemo(
-		() => callStartFor(joinMediaIsVideo, joinMedia),
-		[joinMediaIsVideo, joinMedia]
+			: null;
+	const joinMedia = useJoinMediaForCall(joinMediaRoom, joinMediaCallKey);
+	const callStart = useCallStartForCall(
+		joinMediaIsVideo,
+		joinMedia,
+		joinMediaCallKey
 	);
 
 	const [isMobileView, setIsMobileView] = useState(false);

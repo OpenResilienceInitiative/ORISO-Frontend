@@ -194,7 +194,7 @@ describe('composer media controls and practice mode (simulated voice, no attachm
 	});
 
 	it('while practising shows the microphone (P0 Übungen) but no attachments; the microphone records nothing', () => {
-		enterPracticeMode({ tourId: 'consultant-practice-accept' });
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
 		const getUserMedia = vi.fn();
 		Object.defineProperty(navigator, 'mediaDevices', {
 			configurable: true,
@@ -213,7 +213,7 @@ describe('composer media controls and practice mode (simulated voice, no attachm
 		const { container } = render(<Composer />);
 		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 
-		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
+		act(() => enterPracticeMode({ tourId: 'consultant-walkthrough' }));
 
 		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
