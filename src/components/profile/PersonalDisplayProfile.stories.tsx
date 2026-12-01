@@ -74,8 +74,7 @@ export const Preferences: Story = {
 		).toHaveStyle('--oriso-personal-text-scale: 1.5');
 		await userEvent.click(canvas.getByRole('radio', { name: 'Hoch' }));
 		await expect(canvas.getByRole('radio', { name: 'Hoch' })).toBeChecked();
-		await expect(
-			canvas.getByRole('radio', { name: 'System' })
-		).toBeChecked();
+		// Nobody chose yet: the platform scheme, not System (W2/W8).
+		await expect(canvas.getByRole('radio', { name: 'Hell' })).toBeChecked();
 	}
 };
