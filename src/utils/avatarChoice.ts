@@ -84,17 +84,17 @@ export const counsellorChoiceOf = (
 };
 
 /**
- * The avatar of the profile header. A counsellor sees themselves the way
- * others see them, under the admin-chosen counsellor set (ORISO-Admin#1527);
- * an advice seeker keeps their own pick.
+ * The avatar a person is shown with when the surface knows whether they are a
+ * counsellor: the profile header, the participant stacks. A counsellor's pick
+ * goes through the admin-chosen counsellor set (ORISO-Admin#1527); an advice
+ * seeker keeps their own pick, and no pick keeps the surface's default.
  */
-export const ownProfileAvatarChoice = (
+export const shownAvatarChoiceOf = (
 	identity: AvatarIdentity | null | undefined,
-	isConsultant: boolean
+	isCounsellor: boolean
 ): AvatarChoice | null => {
 	const choice = chosenAvatarOf(identity);
-	// No pick keeps the header's default icon.
-	return isConsultant && choice ? counsellorChoiceOf(choice) : choice;
+	return isCounsellor && choice ? counsellorChoiceOf(choice) : choice;
 };
 
 /**

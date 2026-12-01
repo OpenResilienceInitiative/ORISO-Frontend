@@ -13,7 +13,7 @@ import * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { chosenAvatarOf } from '../../utils/avatarChoice';
+import { shownAvatarChoiceOf } from '../../utils/avatarChoice';
 import { MessageAvatar } from './MessageAvatar';
 import {
 	formatOverflowCount,
@@ -230,7 +230,10 @@ export const ParticipantAvatarStack = ({
 								displayName={participant.displayName}
 								firstName={participant.firstName}
 								lastName={participant.lastName}
-								choice={chosenAvatarOf(participant)}
+								choice={shownAvatarChoiceOf(
+									participant,
+									!participant.isAsker
+								)}
 								size={size}
 							/>
 						</span>
@@ -434,7 +437,10 @@ const OverflowList = ({
 										displayName={participant.displayName}
 										firstName={participant.firstName}
 										lastName={participant.lastName}
-										choice={chosenAvatarOf(participant)}
+										choice={shownAvatarChoiceOf(
+											participant,
+											!participant.isAsker
+										)}
 										size={32}
 									/>
 									<span>{participant.displayName}</span>
