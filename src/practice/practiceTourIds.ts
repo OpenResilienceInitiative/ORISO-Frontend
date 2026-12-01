@@ -31,12 +31,24 @@ export const PRACTICE_GROUP_CIRCLE_TOUR_ID = 'consultant-group-circle';
  * under the same id.
  */
 export const PRACTICE_CALENDAR_TOUR_ID = 'consultant-calendar';
+/**
+ * The Teamberatung topic tour: the counsellor switches the team chat of a
+ * practice enquiry on, asks the team, hears back and switches it off. It
+ * exists only as practice (no explanation tour), like Supervision.
+ */
+export const PRACTICE_TEAM_DISCUSSION_TOUR_ID = 'consultant-team-discussion';
 
 /**
  * The Gesprächskreis flow's settings-card step: "Erstellen" in the card
  * waits for the next step, which listens for the create (FE#2545).
  */
 export const PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID = 'configure';
+
+/**
+ * The same card in edit mode: "Speichern" sits outside the spotlit card and
+ * waits for the next step, which listens for the save.
+ */
+export const PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID = 'edit';
 
 /**
  * The only tour ids the network guard may ever allow a progress write for.
@@ -49,7 +61,8 @@ export const PRACTICE_TOUR_IDS = [
 	PRACTICE_SUPERVISION_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
-	PRACTICE_CALENDAR_TOUR_ID
+	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 ] as const;
 
 export type PracticeTourId = (typeof PRACTICE_TOUR_IDS)[number];

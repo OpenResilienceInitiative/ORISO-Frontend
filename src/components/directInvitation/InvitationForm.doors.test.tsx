@@ -27,6 +27,7 @@ import {
 	InvitationDialog,
 	type InvitationDialogProps
 } from './InvitationDialog';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -112,8 +113,8 @@ const click = async (name: string) => {
 		fireEvent.click(screen.getByRole('button', { name }));
 	});
 };
-const conversation = () =>
-	screen.getByLabelText('calendar.dialog.conversation') as HTMLSelectElement;
+const chooseConversation = (name: string) =>
+	choosePerson('calendar.dialog.conversation', name);
 
 describe('one invitation form behind three doors', () => {
 	const onSubmit = vi.fn();
@@ -208,7 +209,7 @@ describe('one invitation form behind three doors', () => {
 			initial: { start: START, end: END, kind: 'onsite' },
 			known: { slot: true, kind: true }
 		});
-		fireEvent.change(conversation(), { target: { value: 'new-person' } });
+		chooseConversation(`${KEYS}.newPerson.option`);
 		// The Direkteinladung asks who may come in; the form does not.
 		expect(sections()).toEqual(['conversation']);
 		expect(screen.getByRole('status').textContent).toBe(
@@ -273,7 +274,7 @@ describe('one invitation form behind three doors', () => {
 			await act(async () => {
 				fireEvent.click(withDate());
 			});
-			fireEvent.change(conversation(), { target: { value: '7' } });
+			chooseConversation('mutige_eule');
 			await click(`${SLOT}.createAction`);
 			expect(onSubmit).toHaveBeenCalled();
 			expect(onWithAppointmentUsed).toHaveBeenCalledWith(true);
@@ -336,7 +337,7 @@ describe('one invitation form behind three doors', () => {
 			initial: { start: START, end: END, kind: 'video' },
 			known: { slot: true, kind: true }
 		});
-		fireEvent.change(conversation(), { target: { value: 'new-person' } });
+		chooseConversation(`${KEYS}.newPerson.option`);
 		await click(`${KEYS}.newPerson.action`);
 		expect(onInviteNewPerson).not.toHaveBeenCalled();
 		expect(onSubmit).not.toHaveBeenCalled();
@@ -366,10 +367,14 @@ describe('one invitation form behind three doors', () => {
 		open({
 			conversations: { options: [{ sessionId: 7, label: 'mutige_eule' }] }
 		});
-		expect(Array.from(conversation().options).map((o) => o.value)).toEqual([
-			'',
-			'7'
-		]);
+		fireEvent.mouseDown(
+			screen.getByRole('combobox', {
+				name: 'calendar.dialog.conversation'
+			})
+		);
+		expect(
+			screen.getAllByRole('option').map((option) => option.textContent)
+		).toEqual(['mutige_eule']);
 	});
 
 	it('names an overlap and says "save anyway" on the action', async () => {
