@@ -6,16 +6,16 @@ import {
 	titleShareOf
 } from './roomHeaderDensity';
 import {
-	STACK_MAX_VISIBLE,
+	HEADER_STACK_MAX_VISIBLE,
 	STACK_MAX_VISIBLE_PHONE
 } from '../message/participantStack';
 
 describe('resolveRoomHeaderDensity', () => {
-	it('leaves a roomy pane exactly as it is today', () => {
+	it('gives a roomy pane the card stack: three faces before the badge', () => {
 		const density = resolveRoomHeaderDensity({ width: 840 });
 		expect(density.compact).toBe(false);
 		expect(density.callsInMenu).toBe(false);
-		expect(density.stackMaxVisible).toBe(STACK_MAX_VISIBLE);
+		expect(density.stackMaxVisible).toBe(HEADER_STACK_MAX_VISIBLE);
 	});
 
 	/**
@@ -54,7 +54,7 @@ describe('resolveRoomHeaderDensity', () => {
 	it('waits for the first measurement instead of guessing compact', () => {
 		const density = resolveRoomHeaderDensity({ width: null });
 		expect(density.compact).toBe(false);
-		expect(density.stackMaxVisible).toBe(STACK_MAX_VISIBLE);
+		expect(density.stackMaxVisible).toBe(HEADER_STACK_MAX_VISIBLE);
 		expect(resolveRoomHeaderDensity({ width: 0 }).compact).toBe(false);
 		expect(resolveRoomHeaderDensity({ width: NaN }).compact).toBe(false);
 	});

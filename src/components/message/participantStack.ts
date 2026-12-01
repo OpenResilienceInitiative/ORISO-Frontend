@@ -53,8 +53,13 @@ export const STACK_OVERLAP = 12;
 export const HEADER_STACK_AVATAR_SIZE = 48;
 export const HEADER_STACK_OVERLAP = 24;
 
-/** Figma #430: a room header shows at most four avatars before "+N". */
+/** Figma #430: four avatars before "+N" (legacy default, previews). */
 export const STACK_MAX_VISIBLE = 4;
+/**
+ * Room headers (Frank, 1 Dec 2026): the session-list card's stack — three
+ * faces, then a "+N" badge on the last face, for every conversation type.
+ */
+export const HEADER_STACK_MAX_VISIBLE = 3;
 /**
  * Phone (< 900 px): back button, type pill and the inline call buttons
  * already take two thirds of a 390 px row, so the header shows one avatar +

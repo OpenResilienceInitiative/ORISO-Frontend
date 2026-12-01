@@ -28,7 +28,7 @@
  * what this returns.
  */
 import {
-	STACK_MAX_VISIBLE,
+	HEADER_STACK_MAX_VISIBLE,
 	STACK_MAX_VISIBLE_PHONE
 } from '../message/participantStack';
 
@@ -71,7 +71,9 @@ export const resolveRoomHeaderDensity = ({
 	return {
 		compact,
 		callsInMenu: compact,
-		stackMaxVisible: compact ? STACK_MAX_VISIBLE_PHONE : STACK_MAX_VISIBLE
+		stackMaxVisible: compact
+			? STACK_MAX_VISIBLE_PHONE
+			: HEADER_STACK_MAX_VISIBLE
 	};
 };
 
