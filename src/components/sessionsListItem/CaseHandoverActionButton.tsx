@@ -71,6 +71,11 @@ interface CaseHandoverActionButtonProps {
 	tourTarget?: string;
 	onToggleSelect?: () => void;
 	onSelectMultiple?: () => void;
+	/**
+	 * `compact` (40px) beside Mail/Video; `xsmall` (32px, full width) in the
+	 * card's row below its text, the same row and size as an appointment.
+	 */
+	size?: 'compact' | 'xsmall';
 }
 
 const IconCheckSmall = () => (
@@ -130,7 +135,8 @@ export const CaseHandoverActionButton = ({
 	onRequestAccess,
 	tourTarget,
 	onToggleSelect,
-	onSelectMultiple
+	onSelectMultiple,
+	size = 'compact'
 }: CaseHandoverActionButtonProps) => {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement | null>(null);
@@ -214,6 +220,7 @@ export const CaseHandoverActionButton = ({
 				'sessionsListItem__handoverAction',
 				isStatusPill && 'sessionsListItem__handoverAction--status',
 				isSelection && 'sessionsListItem__handoverAction--select',
+				size === 'xsmall' && 'sessionsListItem__handoverAction--inRow',
 				// Pending/granted pills in the same list take the same free row,
 				// so "Warten auf Freigabe" is not cut next to Mail and Audio.
 				batchMode &&
@@ -244,7 +251,8 @@ export const CaseHandoverActionButton = ({
 				zIndex={CARD_MENU_BACKDROP_LAYER}
 			/>
 			<SplitButton
-				size="compact"
+				size={size}
+				fullWidth={size === 'xsmall'}
 				variant={variant}
 				label={statusLabel}
 				icon={StateIcon ? <StateIcon /> : undefined}

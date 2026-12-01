@@ -1,3 +1,4 @@
+import type { SplitButtonSelection } from '../splitButton/SplitButton';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
@@ -182,6 +183,17 @@ import {
 } from './CaseHandoverActionButton';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
+/** What a card hands its appointment row (ADR-021). */
+export interface SessionCardAppointmentContext {
+	openRoom: () => void;
+	active: boolean;
+	/**
+	 * Handover batch mode: the case's checkbox, attached in front of the
+	 * appointment button so the card keeps a single row below its text.
+	 */
+	selection?: SplitButtonSelection;
+}
+
 export interface SessionListItemProps {
 	defaultLanguage: string;
 	itemRef?: any;
@@ -213,10 +225,9 @@ export interface SessionListItemProps {
 	 * width (ADR-021). Above it the clock circle stays hidden; a card too narrow
 	 * for the row (<= 340px) shows the circle instead.
 	 */
-	appointmentAction?: (card: {
-		openRoom: () => void;
-		active: boolean;
-	}) => React.ReactNode;
+	appointmentAction?: (
+		card: SessionCardAppointmentContext
+	) => React.ReactNode;
 	/**
 	 * Where a conversation card shows its date (ADR-021 display setting):
 	 * `corner` as on dev, `tag` as a segment of the topic tag, `line` in its
@@ -1441,6 +1452,66 @@ export const SessionListItemComponent = ({
 		);
 	}
 
+	// FE#1725 batch mode: the case's own row below the text, like the
+	// appointment row. Beside Mail/Video the "Select" label was cut short.
+	const caseHandoverAction = (inRow = false) => (
+		<CaseHandoverActionButton
+			size={inRow ? 'xsmall' : 'compact'}
+			labels={{
+				requestAccess: translate('caseHandover.list.requestAccess'),
+				awaitingApproval: translate(
+					'caseHandover.list.awaitingApproval'
+				),
+				awaitingApprovalShort: translate(
+					'caseHandover.list.awaitingApprovalShort'
+				),
+				accessGranted: translate('caseHandover.list.accessGranted'),
+				accessDenied: translate('caseHandover.list.accessDenied'),
+				selectCase: translate('caseHandover.batch.selectCase'),
+				menuLabel: translate('caseHandover.menu.label'),
+				selectMultipleTitle: translate(
+					'caseHandover.menu.selectMultiple.title'
+				),
+				selectMultipleDescription: translate(
+					'caseHandover.menu.selectMultiple.description'
+				)
+			}}
+			state={caseHandoverActionState}
+			describedBy={caseNameId}
+			surfaceRef={cardRef}
+			batchMode={caseHandoverBatchMode}
+			selected={caseHandoverSelected}
+			disabled={caseHandoverBatchMode && !canBatchSelectCaseHandover}
+			onRequestAccess={handleOnClick}
+			tourTarget={
+				index === 0 ? 'case-handover-request-access' : undefined
+			}
+			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
+			onSelectMultiple={onCaseHandoverBatchStart}
+		/>
+	);
+	const caseHandoverSelectable =
+		caseHandoverActionState !== 'accessGranted' &&
+		caseHandoverActionState !== 'awaitingApproval';
+	const caseHandoverInRow = Boolean(
+		caseHandoverBatchMode && canShowCaseHandoverAction
+	);
+	// With an appointment the checkbox is attached to its button (one row).
+	const caseHandoverOnAppointment =
+		caseHandoverInRow &&
+		Boolean(appointmentAction) &&
+		caseHandoverSelectable;
+	const caseHandoverRow = caseHandoverInRow && !caseHandoverOnAppointment && (
+		<div
+			className="sessionsListItem__appointment sessionsListItem__appointment--select"
+			data-cy="session-card-handover-select-row"
+		>
+			<div className="sessionsListItem__appointmentButton">
+				{caseHandoverAction(true)}
+			</div>
+		</div>
+	);
+
 	// Its own keys and clicks: only the main part opens the room.
 	const appointmentRowWith = (kind?: React.ReactNode) =>
 		appointmentAction && (
@@ -1453,7 +1524,21 @@ export const SessionListItemComponent = ({
 				<div className="sessionsListItem__appointmentButton">
 					{appointmentAction({
 						openRoom: handleOnClick,
-						active: Boolean(isChatActive)
+						active: Boolean(isChatActive),
+						selection: caseHandoverOnAppointment
+							? {
+									checked: Boolean(caseHandoverSelected),
+									onChange: () =>
+										onCaseHandoverSelect?.(
+											activeSession.item.id
+										),
+									label: translate(
+										'caseHandover.batch.selectCase'
+									),
+									describedBy: caseNameId,
+									dataCy: 'case-handover-action-select'
+								}
+							: undefined
 					})}
 				</div>
 				{kind && (
@@ -2171,60 +2256,9 @@ export const SessionListItemComponent = ({
 						) : undefined
 					}
 					action={
-						canShowCaseHandoverAction ? (
-							<CaseHandoverActionButton
-								labels={{
-									requestAccess: translate(
-										'caseHandover.list.requestAccess'
-									),
-									awaitingApproval: translate(
-										'caseHandover.list.awaitingApproval'
-									),
-									awaitingApprovalShort: translate(
-										'caseHandover.list.awaitingApprovalShort'
-									),
-									accessGranted: translate(
-										'caseHandover.list.accessGranted'
-									),
-									accessDenied: translate(
-										'caseHandover.list.accessDenied'
-									),
-									selectCase: translate(
-										'caseHandover.batch.selectCase'
-									),
-									menuLabel: translate(
-										'caseHandover.menu.label'
-									),
-									selectMultipleTitle: translate(
-										'caseHandover.menu.selectMultiple.title'
-									),
-									selectMultipleDescription: translate(
-										'caseHandover.menu.selectMultiple.description'
-									)
-								}}
-								state={caseHandoverActionState}
-								describedBy={caseNameId}
-								surfaceRef={cardRef}
-								batchMode={caseHandoverBatchMode}
-								selected={caseHandoverSelected}
-								disabled={
-									caseHandoverBatchMode &&
-									!canBatchSelectCaseHandover
-								}
-								onRequestAccess={handleOnClick}
-								tourTarget={
-									index === 0
-										? 'case-handover-request-access'
-										: undefined
-								}
-								onToggleSelect={() =>
-									onCaseHandoverSelect?.(
-										activeSession.item.id
-									)
-								}
-								onSelectMultiple={onCaseHandoverBatchStart}
-							/>
-						) : undefined
+						canShowCaseHandoverAction && !caseHandoverBatchMode
+							? caseHandoverAction()
+							: undefined
 					}
 					trailing={
 						<>
@@ -2412,6 +2446,7 @@ export const SessionListItemComponent = ({
 						</>
 					}
 				/>
+				{caseHandoverRow}
 				{appointmentRowWith()}
 			</div>
 			{overlayActive && overlayItem && (

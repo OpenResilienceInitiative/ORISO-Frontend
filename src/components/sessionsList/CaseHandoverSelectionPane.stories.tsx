@@ -16,6 +16,8 @@ import {
 	CASE_HANDOVER_BULK_FIGMA_URL,
 	ORISO_M3_FIGMA_URL
 } from '../storybookDesignLinks';
+import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
+import type { FutureEntry } from './timeline/timelineModel';
 import '../sessionsListItem/sessionsListItem.styles.scss';
 import '../session/caseHandoverCurtain.styles.scss';
 import './sessionsList.styles.scss';
@@ -38,22 +40,40 @@ const labels: CaseHandoverActionLabels = {
 	selectMultipleDescription: ''
 };
 
-type DemoCase = { id: number; name: string; state: CaseHandoverActionState };
+type DemoCase = {
+	id: number;
+	name: string;
+	state: CaseHandoverActionState;
+	appointment?: FutureEntry;
+};
+
+/** A booked appointment: its row carries the case's checkbox in front. */
+const appointment: FutureEntry = {
+	key: 'booking-7002',
+	kind: 'one-to-one',
+	sessionId: 2,
+	title: 'carlotta-mainz-11',
+	topic: 'Schulden',
+	start: new Date('2026-12-01T22:00:00'),
+	end: new Date('2026-12-01T23:00:00'),
+	modality: 'chat',
+	canDuplicate: false,
+	canModerate: true
+};
 
 const cases: DemoCase[] = [
 	{ id: 1, name: 'carlotta-mainz-03', state: 'requestAccess' },
-	{ id: 2, name: 'carlotta-mainz-11', state: 'requestAccess' },
+	{ id: 2, name: 'carlotta-mainz-11', state: 'requestAccess', appointment },
 	{ id: 3, name: 'carlotta-wiesbaden-07', state: 'requestAccess' },
 	{ id: 4, name: 'carlotta-mainz-19', state: 'awaitingApproval' }
 ];
 
-const Card = ({
-	name,
-	children
-}: {
-	name: string;
-	children: React.ReactNode;
-}) => (
+/**
+ * The card as `SessionListItemComponent` draws it in batch mode: the case's
+ * select control sits in the row below the text (the appointment row), never
+ * beside Mail/Video where its label was cut to "Auswä…".
+ */
+const Card = ({ name, row }: { name: string; row: React.ReactNode }) => (
 	<div
 		className="sessionsListItem"
 		style={{ opacity: 1, animation: 'none' }}
@@ -82,7 +102,6 @@ const Card = ({
 				}
 				name={<span>{name}</span>}
 				preview={<div>Letzte Nachricht vom 24.11.</div>}
-				action={children}
 				trailing={
 					<div className="sessionsListItem__consultingTypeIcon sessionsListItem__consultingTypeIcon--nearby">
 						<span
@@ -95,6 +114,7 @@ const Card = ({
 					</div>
 				}
 			/>
+			{row}
 		</div>
 	</div>
 );
@@ -135,15 +155,56 @@ const SelectionBoard = ({
 			>
 				{cases.map((demoCase) => (
 					<div role="listitem" key={demoCase.id}>
-						<Card name={demoCase.name}>
-							<CaseHandoverActionButton
-								labels={labels}
-								state={demoCase.state}
-								batchMode
-								selected={selected.includes(demoCase.id)}
-								onToggleSelect={() => toggle(demoCase.id)}
-							/>
-						</Card>
+						<Card
+							name={demoCase.name}
+							row={
+								demoCase.appointment &&
+								demoCase.state === 'requestAccess' ? (
+									<div
+										className="sessionsListItem__appointment"
+										data-cy="session-card-appointment"
+									>
+										<div className="sessionsListItem__appointmentButton">
+											<AppointmentSplitButton
+												entry={demoCase.appointment}
+												role="counsellor"
+												fullWidth
+												onOpen={() => undefined}
+												selection={{
+													checked: selected.includes(
+														demoCase.id
+													),
+													onChange: () =>
+														toggle(demoCase.id),
+													label: labels.selectCase,
+													dataCy: 'case-handover-action-select'
+												}}
+											/>
+										</div>
+									</div>
+								) : (
+									<div
+										className="sessionsListItem__appointment sessionsListItem__appointment--select"
+										data-cy="session-card-handover-select-row"
+									>
+										<div className="sessionsListItem__appointmentButton">
+											<CaseHandoverActionButton
+												labels={labels}
+												state={demoCase.state}
+												size="xsmall"
+												batchMode
+												selected={selected.includes(
+													demoCase.id
+												)}
+												onToggleSelect={() =>
+													toggle(demoCase.id)
+												}
+											/>
+										</div>
+									</div>
+								)
+							}
+						/>
 					</div>
 				))}
 			</div>
@@ -243,14 +304,20 @@ export const SelectOneShowsReason: Story = {
 				curtainReasons.length
 			)
 		);
-		// The select button spans the card row instead of hugging its label.
-		const action = canvas
-			.getByTestId('card-carlotta-mainz-03')
-			.querySelector<HTMLElement>('.sessionCard__action')!;
-		const split = action.querySelector<HTMLElement>('.splitButton')!;
+		// The select button spans the row below the text, so "Auswählen"
+		// is never cut short beside Mail (FE#2494 follow-up).
+		const card = canvas.getByTestId('card-carlotta-mainz-03');
+		const row = card.querySelector<HTMLElement>(
+			'[data-cy="session-card-handover-select-row"]'
+		)!;
+		const split = row.querySelector<HTMLElement>('.splitButton')!;
+		await expect(card.querySelector('.sessionCard__action')).toBeNull();
 		await expect(split.getBoundingClientRect().width).toBeGreaterThan(
-			action.getBoundingClientRect().width * 0.9
+			row.getBoundingClientRect().width * 0.8
 		);
+		const label = row.querySelector<HTMLElement>('.m3Checkbox__label')!;
+		await expect(label.textContent).toBe('Auswählen');
+		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
 	}
 };
 
@@ -262,4 +329,44 @@ export const ThreeSelectedRequiredText: Story = {
 			initialReasonCode="PLANNED_ABSENCE"
 		/>
 	)
+};
+
+/**
+ * A case with a booked appointment: the checkbox is attached in front of the
+ * appointment button (one row, the same element as "Meine Termine"). The box
+ * selects the case; the date still opens the room.
+ */
+export const SelectOnAppointmentRow: Story = {
+	render: () => <SelectionBoard />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByTestId('card-carlotta-mainz-11');
+		await expect(
+			card.querySelector('[data-cy="session-card-handover-select-row"]')
+		).toBeNull();
+		const box = within(card).getByRole('checkbox', { name: 'Auswählen' });
+		await userEvent.click(box);
+		await waitFor(() =>
+			expect((box as HTMLInputElement).checked).toBe(true)
+		);
+		await canvas.findByRole('region', { name: 'Mehrfach-Zugriffsanfrage' });
+		// Box and date share one split button: the box takes its left end.
+		const split = card.querySelector<HTMLElement>('.splitButton')!;
+		await expect(split.classList).toContain('splitButton--withLeading');
+		await expect(
+			split.firstElementChild?.classList.contains('splitButton__leading')
+		).toBe(true);
+	}
+};
+
+/** Search by agency, several cases picked (one of them by its appointment). */
+export const SeveralSelectedIncludingAppointment: Story = {
+	render: () => <SelectionBoard initialSelected={[1, 2, 3]} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const checked = canvas
+			.getAllByRole('checkbox')
+			.filter((box) => (box as HTMLInputElement).checked);
+		await expect(checked.length).toBe(3);
+	}
 };

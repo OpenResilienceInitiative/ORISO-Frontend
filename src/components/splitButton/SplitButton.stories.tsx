@@ -203,6 +203,62 @@ export const SelectionSelected: Story = {
 	}
 };
 
+const onLeadingChange = fn();
+const onLeadingOpen = fn();
+
+const LeadingSelectionDemo = () => {
+	const [checked, setChecked] = useState(false);
+	return (
+		<div style={{ width: 360 }}>
+			<SplitButton
+				size="xsmall"
+				fullWidth
+				variant="tonal"
+				label="Di 1. Dez 22:00–23:00"
+				icon={<CalendarIcon />}
+				mainOpensMenu={false}
+				onClick={onLeadingOpen}
+				onToggleMenu={() => undefined}
+				menuLabel="Terminmenü"
+				menuPopup="menu"
+				leadingSelection={{
+					checked,
+					onChange: (next) => {
+						setChecked(next);
+						onLeadingChange(next);
+					},
+					label: 'Auswählen'
+				}}
+			/>
+		</div>
+	);
+};
+
+/**
+ * Case selection on an appointment row: a checkbox segment in front of the
+ * main button. The box selects; the date keeps its own action.
+ */
+export const LeadingSelection: Story = {
+	args: { label: '', onClick: noop },
+	parameters: { layout: 'padded' },
+	render: () => <LeadingSelectionDemo />,
+	play: async ({ canvasElement }) => {
+		onLeadingChange.mockClear();
+		onLeadingOpen.mockClear();
+		const canvas = within(canvasElement);
+		const box = canvas.getByRole('checkbox', { name: 'Auswählen' });
+		await userEvent.click(box);
+		await expect(box).toBeChecked();
+		await expect(onLeadingChange).toHaveBeenCalledWith(true);
+		await expect(onLeadingOpen).not.toHaveBeenCalled();
+		await userEvent.click(
+			canvas.getByRole('button', { name: /Di 1\. Dez/ })
+		);
+		await expect(onLeadingOpen).toHaveBeenCalledTimes(1);
+		await expect(box).toBeChecked();
+	}
+};
+
 const FIGMA_SIZES = [
 	{ name: 'XSmall', figma: '32', size: 'xsmall' },
 	{ name: 'Small', figma: '40', size: 'compact' },

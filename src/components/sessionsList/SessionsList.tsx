@@ -41,7 +41,10 @@ import {
 	STATUS_EMPTY,
 	TopicSessionInterface
 } from '../../globalState/interfaces';
-import { SessionListItemComponent } from '../sessionsListItem/SessionListItemComponent';
+import {
+	SessionCardAppointmentContext,
+	SessionListItemComponent
+} from '../sessionsListItem/SessionListItemComponent';
 import { SessionsListSkeleton } from '../sessionsListItem/SessionsListItemSkeleton';
 import { getModality, Modality } from '../session/getModality';
 import {
@@ -2839,11 +2842,9 @@ export const SessionsList = ({
 		return next
 			? ({
 					openRoom,
-					active
-				}: {
-					openRoom: () => void;
-					active: boolean;
-				}) => (
+					active,
+					selection
+				}: SessionCardAppointmentContext) => (
 					<AppointmentSplitButton
 						entry={next}
 						role={timelineRole}
@@ -2851,6 +2852,7 @@ export const SessionsList = ({
 						fullWidth
 						onOpen={openRoom}
 						onAction={onAppointmentAction}
+						selection={selection}
 					/>
 				)
 			: undefined;

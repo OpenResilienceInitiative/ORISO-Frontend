@@ -346,3 +346,46 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 		z-index: 1;
 	}
 }
+
+/*
+ * Leading selection segment (case handover on an appointment row): a
+ * checkbox-only segment takes the pill's left end, the main button keeps
+ * its own action between it and the chevron.
+ */
+.splitButton__leading {
+	border-radius: 28px 4px 4px 28px;
+	flex-shrink: 0;
+	width: 56px;
+
+	&:has(:focus-visible) {
+		outline: 3px solid $sb-primary;
+		outline-offset: 2px;
+		z-index: 1;
+	}
+
+	.m3Checkbox {
+		justify-content: center;
+		width: 100%;
+	}
+}
+
+.splitButton--withLeading .splitButton__main {
+	border-bottom-left-radius: 4px;
+	border-top-left-radius: 4px;
+}
+
+.splitButton--xsmall .splitButton__leading {
+	border-radius: 16px 4px 4px 16px;
+	width: 48px;
+}
+
+.splitButton--compact .splitButton__leading {
+	border-radius: 20px 4px 4px 20px;
+	width: 48px;
+}
+
+.splitButton--xsmall.splitButton--withLeading .splitButton__main,
+.splitButton--compact.splitButton--withLeading .splitButton__main {
+	border-bottom-left-radius: 4px;
+	border-top-left-radius: 4px;
+}

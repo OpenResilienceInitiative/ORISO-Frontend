@@ -16,7 +16,10 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import './appointmentSplitButton.styles.scss';
 import { M3DialogContainerContext } from '../../m3Dialog/M3Dialog';
-import { SplitButton } from '../../splitButton/SplitButton';
+import {
+	SplitButton,
+	SplitButtonSelection
+} from '../../splitButton/SplitButton';
 import { normalizeTimelineLocale } from '../futureTimelineTime';
 import {
 	ChatMenuDropdown,
@@ -237,6 +240,11 @@ export interface AppointmentSplitButtonProps {
 	onOpen?: () => void;
 	/** A menu entry was chosen (cancel, duplicate, configure, ...). */
 	onAction?: AppointmentAction;
+	/**
+	 * Case selection (handover batch mode): a checkbox segment in front of the
+	 * date, so the card keeps one row instead of a second control beside Mail.
+	 */
+	selection?: SplitButtonSelection;
 }
 
 export const AppointmentSplitButton = ({
@@ -246,7 +254,8 @@ export const AppointmentSplitButton = ({
 	size = 'xsmall',
 	fullWidth = false,
 	onOpen,
-	onAction
+	onAction,
+	selection
 }: AppointmentSplitButtonProps) => {
 	const { t, i18n } = useTranslation();
 	const locale = normalizeTimelineLocale(
@@ -283,6 +292,7 @@ export const AppointmentSplitButton = ({
 			<SplitButton
 				size={size}
 				fullWidth={fullWidth}
+				leadingSelection={selection}
 				variant={active ? 'primary' : 'tonal'}
 				label={label}
 				icon={<Icon />}

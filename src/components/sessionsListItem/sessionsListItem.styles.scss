@@ -1403,8 +1403,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	// Too narrow for a readable date: the symbol, with the date as its tooltip.
+	// The handover selection row stays: it is how a case is chosen.
 	@container session-list-card (max-width: 340px) {
-		&__appointment {
+		&__appointment:not(.sessionsListItem__appointment--select) {
 			display: none;
 		}
 
@@ -1539,6 +1540,12 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&--denied .splitButton__main,
 		&--denied .splitButton__main:disabled {
 			color: var(--oriso-primary-text, #a5000a);
+		}
+
+		// In the card's row below the text (batch mode): the row owns the
+		// margins, as for the appointment button.
+		&--inRow {
+			margin: 0;
 		}
 
 		// FE#2040: in selection mode the "Select case" button spans the whole
