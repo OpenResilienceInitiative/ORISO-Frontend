@@ -29,6 +29,9 @@ import type {
 
 const K = 'practice.preview.appointment';
 
+// The pennant's own `role` prop (whose view), not an ARIA role.
+const ASKER_PENNANT = { role: 'asker' } as const;
+
 /** Tomorrow 10:00–11:00: always in the future, whenever the demo plays. */
 const demoSlot = () => {
 	const start = new Date();
@@ -38,7 +41,7 @@ const demoSlot = () => {
 	return { start, end };
 };
 
-const useSlot = () => useMemo(demoSlot, []);
+const useSlot = () => useMemo(() => demoSlot(), []);
 
 const timeOf = (date: Date, locale: string) =>
 	new Intl.DateTimeFormat(locale, {
@@ -96,7 +99,7 @@ const Conversation = ({
 			</div>
 			{showPennant && (
 				<div className="practicePreview__pennant">
-					<AppointmentPennant entry={entry} role="asker" />
+					<AppointmentPennant entry={entry} {...ASKER_PENNANT} />
 				</div>
 			)}
 			<div className="practicePreview__thread">{children}</div>

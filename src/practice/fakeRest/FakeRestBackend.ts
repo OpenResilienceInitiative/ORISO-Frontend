@@ -855,6 +855,8 @@ export const createFakeRestBackend = ({
 			viewWide: true,
 			practiceOnlyWrite: true,
 			handle: async ({ body }) => {
+				// SAFETY: only the practice absence form sends here; every
+				// field is optional and read with a fallback below.
 				const next = (await body()) as {
 					absent?: boolean;
 					start?: string;
