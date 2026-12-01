@@ -5586,6 +5586,7 @@
 			"none": "Bu görüşme için henüz bir randevu belirlenmedi.",
 			"requestHint": "Size ne zaman uygun olduğunu danışmanınıza sohbette yazın.",
 			"requestHintBooking": "Danışmanınızın boş bir zamanını seçin ve randevuyu doğrudan alın.",
+			"awaitingCounsellor": "Bir danışman talebinizi kabul eder etmez randevu alabilirsiniz.",
 			"request": "Randevu iste",
 			"loading": "Randevu yükleniyor …",
 			"error": "Randevu şu anda yüklenemedi. Lütfen daha sonra tekrar deneyin.",
@@ -5722,7 +5723,7 @@
 			},
 			"done": "Bitti",
 			"next": "Daha ileri",
-			"of": "itibaren",
+			"of": "/",
 			"prev": "Geri",
 			"step": "Adım"
 		},

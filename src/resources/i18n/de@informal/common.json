@@ -1982,6 +1982,7 @@
 			"next": "Dein nächster Termin",
 			"requestHint": "Schreib deiner Beratungsperson im Chat, wann es dir passt.",
 			"requestHintBooking": "Wähle eine freie Zeit deiner Beratungsperson und buch den Termin direkt.",
+			"awaitingCounsellor": "Termine kannst du buchen, sobald eine Beratungsperson deine Anfrage angenommen hat.",
 			"error": "Der Termin konnte gerade nicht geladen werden. Bitte versuch es später noch einmal.",
 			"booking": {
 				"description": {

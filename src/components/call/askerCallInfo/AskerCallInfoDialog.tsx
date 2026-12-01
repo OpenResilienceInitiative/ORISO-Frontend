@@ -62,6 +62,12 @@ export interface AskerCallInfoDialogProps {
 	notice?: AskerBookingNotice;
 	/** "Termin anfragen" opens the free times (FE#1050), not the chat. */
 	selfBooking?: boolean;
+	/**
+	 * B1: `false` while no counsellor has taken the enquiry. There are no
+	 * free times to book yet, so the dialog says why instead of offering
+	 * "Termin anfragen".
+	 */
+	counsellorAssigned?: boolean;
 }
 
 export const AskerCallInfoDialog = ({
@@ -71,14 +77,16 @@ export const AskerCallInfoDialog = ({
 	onRequestTime,
 	fullScreen,
 	notice,
-	selfBooking
+	selfBooking,
+	counsellorAssigned = true
 }: AskerCallInfoDialogProps) => {
 	const { t, i18n } = useTranslation();
 	const locale = normalizeTimelineLocale(
 		i18n?.resolvedLanguage,
 		i18n?.language
 	);
-	const offerRequest = state.status === 'none' && Boolean(onRequestTime);
+	const offerRequest =
+		state.status === 'none' && counsellorAssigned && Boolean(onRequestTime);
 	const actions: M3DialogAction[] = offerRequest
 		? [
 				{ label: t('app.close'), onClick: onClose },
@@ -137,9 +145,11 @@ export const AskerCallInfoDialog = ({
 					</p>
 					<p className="askerCallInfo__hint">
 						{t(
-							selfBooking
-								? 'videoCall.askerInfo.requestHintBooking'
-								: 'videoCall.askerInfo.requestHint'
+							!counsellorAssigned
+								? 'videoCall.askerInfo.awaitingCounsellor'
+								: selfBooking
+									? 'videoCall.askerInfo.requestHintBooking'
+									: 'videoCall.askerInfo.requestHint'
 						)}
 					</p>
 				</div>
@@ -204,6 +214,7 @@ export const AskerCallInfo = ({
 	fullScreen,
 	medium,
 	onBooked,
+	counsellorAssigned = true,
 	load = apiGetSessionAppointments,
 	loadSlots = apiGetAppointmentSlots,
 	bookSlot = apiBookAppointmentSlot
@@ -248,7 +259,7 @@ export const AskerCallInfo = ({
 		};
 	}, [open, sessionId, load, reads]);
 
-	if (open && booking && medium) {
+	if (open && booking && medium && counsellorAssigned) {
 		/* A booking still on its way when the conversation changes belongs to
 		   the old one: its answer must not show in this one. */
 		const startedFor = sessionId;
@@ -302,6 +313,7 @@ export const AskerCallInfo = ({
 			fullScreen={fullScreen}
 			notice={notice}
 			selfBooking={Boolean(medium)}
+			counsellorAssigned={counsellorAssigned}
 			state={askerCallInfoState(appointments, new Date())}
 		/>
 	);

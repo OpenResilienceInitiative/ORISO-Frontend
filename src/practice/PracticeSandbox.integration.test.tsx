@@ -595,8 +595,10 @@ describe('practice sandbox on the real session containers', () => {
 
 		const reply = await acceptAndReply(view);
 
-		// The real Erstantwort renderer reads the fake room's system event.
-		expect(textOf(view.container, '.chatStage__mainPane')).toContain(
+		// The fake room carries the Erstantwort, but it greets the advice
+		// seeker: the practising counsellor sees none of it, as in a real
+		// chat (C-W3).
+		expect(textOf(view.container, '.chatStage__mainPane')).not.toContain(
 			world!.script.texts.erstantwortGreeting
 		);
 		const [sent, answer] = bodiesIn(PRACTICE_MAIN_ROOM_ID).slice(-2);
@@ -624,7 +626,7 @@ describe('practice sandbox on the real session containers', () => {
 		const main = textOf(view.container, '.chatStage__mainPane');
 		expect(world!.script.locale).toBe('en');
 		expect(main).toContain(english.texts.askerFirstMessage);
-		expect(main).toContain(english.texts.erstantwortGreeting);
+		expect(main).not.toContain(english.texts.erstantwortGreeting);
 		expect(main).toContain(english.texts.askerReply);
 		expect(main).toContain(reply);
 		expect(world!.rest.getCase().user.displayName).toBe(

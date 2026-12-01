@@ -36,7 +36,10 @@ import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterf
 import { startRoomCall } from '../call/startRoomCall';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
-import { canAskerSeeCallInfo } from '../call/askerCallInfo/askerCallInfo';
+import {
+	canAskerSeeCallInfo,
+	hasAssignedCounsellor
+} from '../call/askerCallInfo/askerCallInfo';
 import { AskerCallInfo } from '../call/askerCallInfo/AskerCallInfoDialog';
 import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
 import { mediumOfCall } from '../call/askerCallInfo/askerSelfBooking';
@@ -908,6 +911,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					sessionId={activeSession.item.id}
 					open={askerCallInfoOpen}
 					medium={askerCallMedium}
+					/* B1: no free times before a counsellor took the enquiry. */
+					counsellorAssigned={hasAssignedCounsellor(
+						activeSession.consultant
+					)}
 					onClose={() => setAskerCallInfoOpen(false)}
 					onBooked={(appointment) => {
 						notifyAppointmentsChanged();
