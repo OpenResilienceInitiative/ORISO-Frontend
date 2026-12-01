@@ -7581,6 +7581,13 @@
 		},
 		"select": {
 			"search": "Ara"
+		},
+		"personSelect": {
+			"placeholder": "Ad veya kullanıcı adı …",
+			"noMatches": "Eşleşen kişi bulunamadı",
+			"clear": "Seçimi temizle",
+			"open": "Listeyi aç",
+			"close": "Listeyi kapat"
 		}
 	},
 	"passwordChange": {

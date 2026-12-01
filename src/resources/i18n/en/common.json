@@ -7496,6 +7496,13 @@
 		},
 		"select": {
 			"search": "Search"
+		},
+		"personSelect": {
+			"placeholder": "Name or username …",
+			"noMatches": "No matching person found",
+			"clear": "Clear selection",
+			"open": "Open list",
+			"close": "Close list"
 		}
 	},
 	"passwordChange": {

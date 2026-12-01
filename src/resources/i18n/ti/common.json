@@ -7555,6 +7555,13 @@
 		},
 		"select": {
 			"search": "ደሊ"
+		},
+		"personSelect": {
+			"placeholder": "ስም ወይ ስም ተጠቃሚ …",
+			"noMatches": "ዝሰማማዕ ሰብ ኣይተረኽበን",
+			"clear": "ምርጫ ኣጽርዩ",
+			"open": "ዝርዝር ክፈቱ",
+			"close": "ዝርዝር ዕጸዉ"
 		}
 	},
 	"passwordChange": {
