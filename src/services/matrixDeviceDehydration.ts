@@ -79,7 +79,7 @@ export const startDeviceDehydration = async (
 		// Only the class name: SDK messages may name devices or keys.
 		return done({
 			result: 'error',
-			errorName: error instanceof Error ? error.name : typeof error
+			errorName: error instanceof Error ? error.name : 'NonErrorThrown'
 		});
 	}
 };
@@ -105,14 +105,14 @@ export const reportDeviceDehydrationOutcome = (
 			name: string;
 			message: string;
 			level: 'WARN';
-		}) => Promise<unknown>;
+		}) => Promise<void>;
 	} = {
 		log: (line) => console.info(line),
 		// Loaded on demand: the error API touches window at import time.
 		postError: (report) =>
-			import('../api/apiPostError').then(({ apiPostError }) =>
-				apiPostError(report)
-			)
+			import('../api/apiPostError').then(async ({ apiPostError }) => {
+				await apiPostError(report);
+			})
 	}
 ): void => {
 	const suffix = outcome.errorName ? ` (${outcome.errorName})` : '';
