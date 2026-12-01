@@ -268,7 +268,12 @@ export const ProductTourAdapter = ({
 			/* eslint-disable no-await-in-loop, no-continue -- steps are prepared strictly sequentially; a skipped target falls through to the neighboring step */
 			for (let i = index; i >= 0 && i < steps.length; i += direction) {
 				const step = steps[i];
-				if (unavailableRef.current.has(i)) {
+				// Back stays inside the shown-step history: a step that was
+				// never shown must not appear on the way back.
+				if (
+					unavailableRef.current.has(i) ||
+					(direction === -1 && !shownRoutesRef.current.has(i))
+				) {
 					lastSkipped = step;
 					continue;
 				}
@@ -382,6 +387,30 @@ export const ProductTourAdapter = ({
 		]
 	);
 
+	/**
+	 * `resolveOptionalAtStart`: once the first step's page is open, gives
+	 * each route-less optional target a short wait; the absent ones are
+	 * passed over for the whole run.
+	 */
+	const resolveOptionalSteps = useCallback(async () => {
+		const candidates = steps
+			.map((step, i) => ({ step, i }))
+			.filter(({ step }) => step.optional && !step.route && step.target);
+		const found = await Promise.all(
+			candidates.map(({ step }) =>
+				waitForTarget(tourTargetSelector(step.target), {
+					timeoutMs: Math.min(targetTimeoutMs, 1500)
+				})
+			)
+		);
+		candidates.forEach(({ step, i }, k) => {
+			if (found[k]) return;
+			unavailableRef.current.add(i);
+			skippedRef.current.add(i);
+			emit('optional_step_skipped', step);
+		});
+	}, [emit, steps, targetTimeoutMs]);
+
 	// Gate the initial run: prepare step 0 (route + target) before Joyride
 	// ever positions against the page.
 	useEffect(() => {
@@ -391,22 +420,17 @@ export const ProductTourAdapter = ({
 		startedPreparingRef.current = true;
 		const start = () => {
 			if (!mountedRef.current || hostRef.current.ended) return;
-			if (tour.resolveOptionalAtStart) {
-				steps.forEach((step, i) => {
-					if (
-						step.optional &&
-						!step.route &&
-						step.target &&
-						!document.querySelector(tourTargetSelector(step.target))
-					) {
-						unavailableRef.current.add(i);
-						skippedRef.current.add(i);
-						emit('optional_step_skipped', step);
-					}
-				});
-			}
-			const preparation = prepareStep(0);
+			const prepared0 = prepareStep(0);
 			const token = prepareTokenRef.current;
+			// Opt-in tours decide their optional steps on the first step's
+			// page, before the first card shows, so the total never changes
+			// mid-tour. Other tours keep the direct start (same timing).
+			const preparation = tour.resolveOptionalAtStart
+				? prepared0.then(async (prepared) => {
+						if (prepared) await resolveOptionalSteps();
+						return prepared;
+					})
+				: prepared0;
 			preparation.then((prepared) => {
 				if (
 					prepared &&
@@ -454,10 +478,10 @@ export const ProductTourAdapter = ({
 	}, [
 		active,
 		applyRunState,
-		emit,
 		endTour,
 		prepareStep,
-		steps,
+		resolveOptionalSteps,
+		steps.length,
 		tour.resolveOptionalAtStart
 	]);
 

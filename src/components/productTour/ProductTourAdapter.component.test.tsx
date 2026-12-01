@@ -14,7 +14,14 @@ import {
 	useLocation,
 	useNavigate
 } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi
+} from 'vite-plus/test';
 import {
 	ProductTourAdapter,
 	TOUR_RUNNING_BODY_CLASS,
@@ -378,6 +385,92 @@ describe('ProductTourAdapter', () => {
 			});
 			show(4);
 			expect(sizes).toEqual([4, 4]);
+		});
+
+		it('resolves a page-dependent optional step on the first step page', async () => {
+			['list-target', 'profile-target'].forEach(addTarget);
+			// The composer only renders once the conversation page is open.
+			const late = setTimeout(() => addTarget('composer-target'), 30);
+			onTestFinished(() => clearTimeout(late));
+			const sizes: number[] = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				sizes.push(props.size);
+				return null;
+			};
+			const { paths } = renderAdapter({
+				tour: {
+					...gapTour,
+					resolveOptionalAtStart: true,
+					steps: gapTour.steps.map((step, i) =>
+						i === 0 ? { ...step, route: '/list' } : step
+					)
+				},
+				tooltipComponent: Tooltip
+			});
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			expect(paths[paths.length - 1]).toBe('/list');
+			render(
+				React.createElement(joyrideProps!.tooltipComponent, {
+					index: 0,
+					size: 5
+				})
+			);
+			// Composer counted, only 'missing' left out.
+			expect(sizes).toEqual([4]);
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+		});
+
+		it('never goes Back to a step that was not shown', async () => {
+			['list-target', 'profile-target'].forEach(addTarget);
+			const backTour: TourDefinition = {
+				...gapTour,
+				id: 'back-tour',
+				steps: [
+					gapTour.steps[0],
+					gapTour.steps[1],
+					gapTour.steps[2],
+					{
+						id: 'third',
+						route: '/third',
+						target: 'third-target',
+						titleKey: 't3',
+						contentKey: 'c3'
+					},
+					gapTour.steps[4]
+				]
+			};
+			addTarget('third-target');
+			renderAdapter({ tour: backTour });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			// composer absent: skipped on the way forward.
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(3), {
+				timeout: 3000
+			});
+			next(3);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4));
+
+			// The shown step 3 disappears, the never-shown composer appears.
+			document
+				.querySelector('[data-tour-target="third-target"]')
+				?.remove();
+			addTarget('composer-target');
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'prev',
+					index: 4,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1), {
+				timeout: 3000
+			});
 		});
 
 		it('goes Back to the step shown before, on the page it was shown on', async () => {

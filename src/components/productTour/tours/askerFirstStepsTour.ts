@@ -15,12 +15,16 @@ export const askerFirstStepsTour: TourDefinition = {
 	audiences: ['asker'],
 	titleKey: 'tour.askerFirstSteps.title',
 	summaryKey: 'tour.askerFirstSteps.summary',
-	// Composer, appointments and tools are decided once at start, so the
-	// counter keeps one total for the whole tour (Frank's Dev run, B2).
+	// Composer, appointments and tools are decided once, on the
+	// conversations page before the first card, so the counter keeps one
+	// total for the whole tour (Frank's Dev run, B2).
 	resolveOptionalAtStart: true,
 	steps: [
 		{
+			// Opens the conversations first, so the composer, appointments
+			// and tools are decided there before the first card shows.
 			id: 'welcome',
+			route: '/sessions/user/view',
 			target: '',
 			placement: 'center',
 			titleKey: 'tour.askerFirstSteps.step.welcome.title',
