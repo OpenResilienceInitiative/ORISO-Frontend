@@ -4849,7 +4849,8 @@
 			"registered": {
 				"tab": "Premières demandes"
 			},
-			"blurred": "Message avec un passage masqué"
+			"blurred": "Message avec un passage masqué",
+			"loading": "Chargement du dernier message …"
 		},
 		"reloadButton": {
 			"label": "Charger à nouveau"

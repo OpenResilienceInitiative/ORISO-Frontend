@@ -499,14 +499,16 @@ export const SessionListItemComponent = ({
 				? toListPreviewLine(
 						matrixSessionPreview,
 						translate as (key: string, fallback?: string) => string,
-						isConsultantViewer
+						isConsultantViewer,
+						{ roomLoaded: matrixPreviewEvents.length > 0 }
 					)
 				: null,
 		[
 			isMatrixBackedSession,
 			matrixSessionPreview,
 			translate,
-			isConsultantViewer
+			isConsultantViewer,
+			matrixPreviewEvents.length
 		]
 	);
 

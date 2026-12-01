@@ -10,6 +10,22 @@ type MatrixSessionEventsState = {
 };
 
 const EMPTY_EVENTS: any[] = [];
+const PREVIEW_WINDOW = 50;
+
+/**
+ * During the first sync the SDK announces each event of a new room while the
+ * room is still being filled, and stores the room only after its last event.
+ * Reading the store at that moment returns nothing, and no further event
+ * follows, so the card stayed empty. The room handed over with the event
+ * already holds everything received so far.
+ */
+const timelineOf = (room: unknown, roomId: string): any[] | null => {
+	const candidate = room as { roomId?: string; timeline?: unknown } | null;
+	if (candidate?.roomId !== roomId || !Array.isArray(candidate.timeline)) {
+		return null;
+	}
+	return candidate.timeline.slice(-PREVIEW_WINDOW);
+};
 
 /**
  * Load and subscribe to one Matrix timeline snapshot. Callers that need more
@@ -28,17 +44,30 @@ export const useMatrixSessionEvents = (
 			return;
 		}
 
-		const update = () => {
+		const update = (_event?: unknown, room?: unknown) => {
 			setState({
 				roomId,
 				events:
-					chatTransportService.getMatrixRoomMessages(roomId, 50) || []
+					timelineOf(room, roomId) ??
+					(chatTransportService.getMatrixRoomMessages(
+						roomId,
+						PREVIEW_WINDOW
+					) ||
+						[])
 			});
 		};
 
 		update();
 		const detach = chatTransportService.onMatrixTimeline(roomId, update);
-		return () => detach?.();
+		// A room stored without a timeline event of its own (e.g. restored
+		// from the sync cache) is read once the first sync is through.
+		const detachSync = chatTransportService.onMatrixInitialSync(() => {
+			update();
+		});
+		return () => {
+			detach?.();
+			detachSync?.();
+		};
 	}, [enabled, roomId]);
 
 	return enabled && roomId && state?.roomId === roomId

@@ -4849,7 +4849,8 @@
 			"registered": {
 				"tab": "İlk sorgulamalar"
 			},
-			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj"
+			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj",
+			"loading": "Son mesaj yükleniyor …"
 		},
 		"reloadButton": {
 			"label": "Yeniden Yükle"
