@@ -306,6 +306,26 @@ describe('Perspektive: ratsuchende Person, Termin mit Videocall', () => {
 		expect(phone.querySelector('.m3Dialog')).toBeTruthy();
 	});
 
+	it('opens the appointment menu on the phone, not over the app', () => {
+		render(
+			<PerspectivePreview
+				scene={SCENES}
+				initialScene="asker-appointment-changes"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="room-appointment-pennant"]'
+			) as HTMLElement
+		);
+		const phone = screen.getByTestId('practice-phone');
+		expect(
+			phone.querySelector('[data-cy="timeline-entry-menu"]')
+		).toBeTruthy();
+	});
+
 	it('joins from the chat card through the device check', () => {
 		render(
 			<PerspectivePreview
