@@ -4283,6 +4283,20 @@
 				"DENIED": "Le transfert a été refusé.",
 				"CLIENT_CONSENT_DECLINED": "Le client a refusé le transfert.",
 				"WITHDRAWN": "L'offre a été retirée."
+			},
+			"pennant": {
+				"pending": "Transfert proposé",
+				"awaitingClient": "Transfert : accord en attente",
+				"declined": "Transfert refusé",
+				"pendingFor": "Vous avez proposé cette consultation à {{name}}. En attente de sa réponse.",
+				"pendingNoName": "Vous avez proposé cette consultation à un·e collègue. En attente de sa réponse.",
+				"awaitingClientFor": "{{name}} a accepté le transfert. En attente de l'accord de la personne conseillée.",
+				"awaitingClientNoName": "Le/la collègue a accepté le transfert. En attente de l'accord de la personne conseillée.",
+				"declinedBy": "{{name}} a refusé le transfert.",
+				"declinedNoName": "Le/la collègue a refusé le transfert.",
+				"pendingHint": "Cliquez pour voir l'état ou retirer la proposition.",
+				"declinedHint": "Cliquez pour proposer à nouveau la consultation.",
+				"staffOnly": "Visible uniquement par les conseiller·ères."
 			}
 		},
 		"copy": "Ce dossier n'est visible que sous forme de métadonnées. Choisissez un motif de transfert et expliquez pourquoi vous avez besoin d'y accéder.",

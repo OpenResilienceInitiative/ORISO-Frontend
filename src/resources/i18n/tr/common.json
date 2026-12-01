@@ -4283,6 +4283,20 @@
 				"DENIED": "Devir reddedildi.",
 				"CLIENT_CONSENT_DECLINED": "Danışan devri reddetti.",
 				"WITHDRAWN": "Teklif geri çekildi."
+			},
+			"pennant": {
+				"pending": "Devir teklif edildi",
+				"awaitingClient": "Devir: onay bekleniyor",
+				"declined": "Devir reddedildi",
+				"pendingFor": "Bu danışmanlığı {{name}} kişisine devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"pendingNoName": "Bu danışmanlığı bir meslektaşınıza devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"awaitingClientFor": "{{name}} devri kabul etti. Danışanın onayı bekleniyor.",
+				"awaitingClientNoName": "Meslektaşınız devri kabul etti. Danışanın onayı bekleniyor.",
+				"declinedBy": "{{name}} devri reddetti.",
+				"declinedNoName": "Meslektaşınız devri reddetti.",
+				"pendingHint": "Durumu görmek veya teklifi geri çekmek için tıklayın.",
+				"declinedHint": "Danışmanlığı yeniden teklif etmek için tıklayın.",
+				"staffOnly": "Yalnızca danışmanlar görebilir."
 			}
 		},
 		"copy": "Bu vaka yalnızca üst veri olarak görünür. Bir devir nedeni seçin ve neden erişime ihtiyaç duyduğunuzu açıklayın.",
