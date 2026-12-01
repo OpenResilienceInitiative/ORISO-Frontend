@@ -235,15 +235,20 @@ const MEDIUM_OF: Record<GroupChatModality, DirectLinkMedium> = {
 	VIDEO: 'VIDEO'
 };
 
+const DAY_MINUTES = 24 * 60;
+
 /** Elapsed minutes from start to end; an end not after the start is the next day. */
 export const durationMinutes = (
 	start: Dayjs | null,
 	end: Dayjs | null
 ): number => {
 	if (!start || !end) return DEFAULT_MINUTES;
-	// The end is a clock time on the start's day, or the next day when it
-	// is not later. Elapsed minutes, not clock fields: across a change to or
-	// from summer time 01:30–03:30 is one hour (review on #2612).
+	// Elapsed minutes between the instants, not clock fields: across a
+	// change to or from summer time an hour stays an hour (review on #2612).
+	const direct = end.diff(start, 'minute');
+	if (direct > 0 && direct <= DAY_MINUTES) return direct;
+	// Otherwise the end is a clock time on the start's day, or the next day
+	// when it is not later.
 	const sameDay = start.hour(end.hour()).minute(end.minute());
 	const endAt = sameDay.isAfter(start) ? sameDay : sameDay.add(1, 'day');
 	return endAt.diff(start, 'minute');

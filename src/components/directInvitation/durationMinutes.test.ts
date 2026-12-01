@@ -31,4 +31,20 @@ describe('durationMinutes (Europe/Berlin)', () => {
 		const start = dayjs('2026-10-25T01:30');
 		expect(durationMinutes(start, start.add(60, 'minute'))).toBe(60);
 	});
+
+	it('keeps one hour inside the repeated autumn hour (first to second 02:30)', () => {
+		const start = dayjs('2027-10-31T02:30');
+		const end = start.add(60, 'minute');
+		expect(end.format('HH:mm')).toBe('02:30');
+		expect(durationMinutes(start, end)).toBe(60);
+	});
+
+	it('reads an end on an earlier clock time as the next day', () => {
+		expect(
+			durationMinutes(
+				dayjs('2026-12-03T23:00'),
+				dayjs('2026-12-03T01:00')
+			)
+		).toBe(120);
+	});
 });

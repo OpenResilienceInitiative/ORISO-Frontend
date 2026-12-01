@@ -63,3 +63,23 @@ describe('ScheduleRows menus', () => {
 		expect(document.body.contains(menu)).toBe(true);
 	});
 });
+
+describe('ScheduleRows menus in a real dialog', () => {
+	it('open inside the focus-trapped surface and keep the focus', async () => {
+		const { Dialog } = await import('@mui/material');
+		render(
+			<Dialog open>
+				<ScheduleRows
+					rows={['duration', 'medium']}
+					value={value}
+					onChange={vi.fn()}
+					valuesAreChosen
+				/>
+			</Dialog>
+		);
+		const menu = openMenuOf(/duration/i);
+		expect(screen.getByRole('dialog').contains(menu)).toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(menu.contains(document.activeElement)).toBe(true);
+	});
+});
