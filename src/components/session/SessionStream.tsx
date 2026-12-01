@@ -114,6 +114,8 @@ const EMPTY_MESSAGES: MessageItem[] = [];
 /** Browsers fire a longer setTimeout immediately. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const TIMELINE_REFRESH_WINDOW_MS = 120;
+/** Events read from a side room's (supervision, team) cached timeline. */
+const SIDE_ROOM_EVENT_WINDOW = 100;
 
 // Practice rooms (FE#1622) have no keys to fetch; parked in the real
 // key-transfer singleton they would be retried on the real client.
@@ -512,7 +514,9 @@ export const SessionStream = ({
 					}
 					return chatTransportService.getMatrixRoomMessages(
 						roomId,
-						roomId === resolvedMatrixRoomId ? Infinity : 100
+						roomId === resolvedMatrixRoomId
+							? Infinity
+							: SIDE_ROOM_EVENT_WINDOW
 					);
 				};
 
@@ -621,6 +625,10 @@ export const SessionStream = ({
 										teamRoomId
 									),
 								messageCount: preparedTeamMessages.length,
+								// A full window may hide older messages that
+								// are cached but outside it (PR #2706 review).
+								windowTruncated:
+									teamEvents.length >= SIDE_ROOM_EVENT_WINDOW,
 								hasMoreOnServer:
 									chatTransportService.getMatrixRoomHistoryState(
 										teamRoomId

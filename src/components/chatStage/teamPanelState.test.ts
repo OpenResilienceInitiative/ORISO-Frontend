@@ -113,6 +113,17 @@ describe('isTeamRoomKnownEmpty', () => {
 		).toBe(false);
 	});
 
+	it('is unknown when the read window is full — older messages may sit outside it', () => {
+		expect(
+			isTeamRoomKnownEmpty({
+				membership: 'join',
+				messageCount: 0,
+				hasMoreOnServer: false,
+				windowTruncated: true
+			})
+		).toBe(false);
+	});
+
 	it('is not empty with messages or older history on the server', () => {
 		expect(
 			isTeamRoomKnownEmpty({

@@ -354,7 +354,11 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			'GET',
 			'**/sessions/1375/team-discussion',
 			archived
-				? { matrixRoomId: teamRoomId, status: 'ARCHIVED' }
+				? {
+						matrixRoomId: teamRoomId,
+						status: 'ARCHIVED',
+						archiveDate: '2026-11-24T07:49:25'
+					}
 				: { statusCode: 204 }
 		).as('readTeam');
 		cy.intercept('POST', '**/sessions/1375/team-discussion', {
@@ -431,11 +435,16 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			);
 		});
 		if (archived) {
+			// The archive is said plainly: status chip plus the archived
+			// banner with its date — never the generic "no messages yet".
+			cy.get('[data-cy="panel-header-status"]').should(
+				'contain.text',
+				'Archiviert'
+			);
 			cy.get('[data-cy="stage-panel"]')
-				.should(
-					'contain.text',
-					'Noch keine Nachrichten in diesem Gespräch.'
-				)
+				.should('contain.text', '24.11.2026')
+				.and('contain.text', 'nur noch lesbar')
+				.and('not.contain.text', 'Noch keine Nachrichten')
 				.and(
 					'not.contain.text',
 					'Schreiben Sie unten die erste Nachricht'

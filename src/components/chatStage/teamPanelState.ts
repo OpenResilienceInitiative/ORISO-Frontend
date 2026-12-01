@@ -91,6 +91,11 @@ export interface TeamRoomHistoryInput {
 	messageCount: number;
 	/** The server still has older events the client has not paged in. */
 	hasMoreOnServer: boolean;
+	/**
+	 * The client read only a capped slice of its cached timeline and that
+	 * slice is full: older messages may sit just outside it.
+	 */
+	windowTruncated?: boolean;
 }
 
 /**
@@ -104,9 +109,13 @@ export interface TeamRoomHistoryInput {
 export const isTeamRoomKnownEmpty = ({
 	membership,
 	messageCount,
-	hasMoreOnServer
+	hasMoreOnServer,
+	windowTruncated = false
 }: TeamRoomHistoryInput): boolean =>
-	membership === 'join' && messageCount === 0 && !hasMoreOnServer;
+	membership === 'join' &&
+	messageCount === 0 &&
+	!hasMoreOnServer &&
+	!windowTruncated;
 
 /**
  * Whether the team room appears at all (channel card, header entry). Only
