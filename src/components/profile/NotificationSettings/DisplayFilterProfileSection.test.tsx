@@ -292,6 +292,102 @@ describe('DisplayFilterProfileSection', () => {
 		).toBe(true);
 	});
 
+	// W12 (Frank's Dev acceptance, 1 Dec 2026): an advice seeker only gets
+	// the kinds that exist for advice seekers.
+	describe('for an advice seeker', () => {
+		const asker = {
+			userId: 'a1',
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		} as any;
+
+		it('offers no counsellor-only list kinds', () => {
+			attach(DEFAULT_DISPLAY_FILTERS);
+			renderSection(asker);
+			for (const kind of [
+				'create',
+				'liveChat',
+				'internalGroup',
+				'supervision'
+			]) {
+				expect(
+					document.querySelector(
+						`[data-cy="display-filter-profile-sessions-show-${kind}"]`
+					)
+				).toBeNull();
+			}
+			expect(
+				checkbox('display-filter-profile-sessions-show-oneToOne')
+			).toBeTruthy();
+		});
+
+		it('has no Anfragen section', () => {
+			attach(DEFAULT_DISPLAY_FILTERS);
+			renderSection(asker);
+			expect(
+				document.querySelector(
+					'[data-cy="display-filter-profile-requests"]'
+				)
+			).toBeNull();
+			expect(
+				document.querySelector(
+					'[data-cy="display-filter-profile-timeline"]'
+				)
+			).not.toBeNull();
+		});
+
+		it('lists no event types only counsellors receive', () => {
+			attach(DEFAULT_DISPLAY_FILTERS);
+			renderSection(asker);
+			for (const type of [
+				'session.asker_deleted',
+				'case.handover.offer.sent',
+				'handover.requested',
+				'request.new',
+				'team.discussion.new',
+				'direct_invitation.renewal_requested',
+				// Review on #2649: counsellor-only per EVENT_CASES.
+				'supervisor.added',
+				'supervisor.removed',
+				'supervisor.assigned',
+				'topic_duplicate.started'
+			]) {
+				expect(
+					document.querySelector(
+						`[data-cy="display-filter-event-type-${type}"]`
+					)
+				).toBeNull();
+			}
+			// The advice seeker is asked for consent to a case handover.
+			expect(
+				checkbox(
+					'display-filter-event-type-case.handover.consent.requested'
+				)
+			).toBeTruthy();
+			expect(
+				checkbox('display-filter-event-type-message.new')
+			).toBeTruthy();
+			// Review on #2649: the own drafts are timeline cards for askers too.
+			expect(
+				checkbox('display-filter-event-type-draft.created')
+			).toBeTruthy();
+			// The swap of the supervisor is told to the advice seeker.
+			expect(
+				checkbox('display-filter-event-type-supervisor.replaced')
+			).toBeTruthy();
+		});
+
+		it('keeps every kind for a counsellor', () => {
+			attach(DEFAULT_DISPLAY_FILTERS);
+			renderSection();
+			expect(
+				checkbox('display-filter-profile-sessions-show-liveChat')
+			).toBeTruthy();
+			expect(
+				checkbox('display-filter-event-type-session.asker_deleted')
+			).toBeTruthy();
+		});
+	});
+
 	// #1440: the circle and internal-chat kinds follow what the Träger AND at
 	// least one of the counsellor's Beratungsstellen allow, like the create
 	// entry does.
