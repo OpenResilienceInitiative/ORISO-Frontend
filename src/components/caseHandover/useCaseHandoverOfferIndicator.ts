@@ -78,7 +78,8 @@ export const useCaseHandoverOfferIndicator = ({
 		) => {
 			const base: CaseHandoverOfferIndicator = {
 				kind,
-				requestId: status.requestId as number,
+				// kindOf() already rejected statuses without a request id.
+				requestId: status.requestId ?? 0,
 				status: status.status
 			};
 			const recipientId = status.recipientConsultantId;
@@ -165,10 +166,12 @@ export const useCaseHandoverOfferIndicator = ({
 			return;
 		}
 		const sequence = readSequenceRef.current;
-		void withName(dialogOfferStatus, kind, sequence).then((next) => {
+		const adopt = async () => {
+			const next = await withName(dialogOfferStatus, kind, sequence);
 			if (next !== null && sequence === readSequenceRef.current)
 				show(next);
-		});
+		};
+		void adopt();
 	}, [dialogOfferStatus, sessionId, show, withName]);
 
 	// Closing the dialog re-reads: the counsellor may have acted in it.
