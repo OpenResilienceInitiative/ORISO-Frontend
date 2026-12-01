@@ -2120,6 +2120,36 @@ export const QuickEntryPickedPerson: Story = {
 	}
 };
 
+/**
+ * #2597 (Frank, 2026-11-30): "Wenn hier nichts drin ist, sollte auch nicht
+ * das Feld so riesig sein." A period without dates is a short line; the
+ * links follow right under it instead of under a tall empty box.
+ */
+export const ListEmptyPeriodFitsContent: Story = {
+	name: 'List — an empty period stays small (#2597)',
+	args: { initialView: 'list', links: true },
+	play: async ({ canvasElement }) => {
+		const next = await findCy('calendar-next');
+		// Two weeks per page: the sample dates are gone after two pages.
+		await userEvent.click(next);
+		await userEvent.click(next);
+		await body().findByText('Keine Termine in diesem Zeitraum');
+		const list = canvasElement.querySelector<HTMLElement>(
+			'.calendarView--list'
+		)!;
+		const links = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-links"]'
+		)!;
+		await waitFor(() =>
+			expect(list.getBoundingClientRect().height).toBeLessThan(160)
+		);
+		await expect(
+			links.getBoundingClientRect().top -
+				list.getBoundingClientRect().bottom
+		).toBeLessThan(40);
+	}
+};
+
 export const Phone: Story = {
 	name: 'Counsellor — phone 390 px (list first)',
 	globals: phone390Globals,

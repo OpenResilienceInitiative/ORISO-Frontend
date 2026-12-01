@@ -77,6 +77,13 @@ export const useCaseHandoverOffer = () => {
 	const [reasonCode, setReasonCode] = useState('');
 	const generationRef = useRef(0);
 	const sequenceRef = useRef(0);
+	// Form loads count on their own: a status refresh or a submit must not
+	// orphan a load in flight and leave the dialog saying it is loading.
+	const loadSequenceRef = useRef(0);
+	// Counts every offer result applied (refresh, submit, withdraw). A form
+	// load only shows the open offer it read if none landed since it began,
+	// so a slow load never brings back an offer that was resolved meanwhile.
+	const offerEpochRef = useRef(0);
 	const submittingRef = useRef(false);
 	const withdrawSequenceRef = useRef(0);
 	const sessionId = activeSession?.item.id;
@@ -102,6 +109,7 @@ export const useCaseHandoverOffer = () => {
 			) {
 				return;
 			}
+			offerEpochRef.current += 1;
 			setOfferStatus(nextStatus);
 			if (terminalOfferStatus(nextStatus.status) && identity) {
 				clearCaseHandoverOperation(identity);
@@ -115,7 +123,8 @@ export const useCaseHandoverOffer = () => {
 	const loadForm = useCallback(async () => {
 		if (!sessionId || !actorId) return;
 		const generation = generationRef.current;
-		const sequence = ++sequenceRef.current;
+		const sequence = ++loadSequenceRef.current;
+		const offerEpoch = offerEpochRef.current;
 		setLoading(true);
 		setError('');
 		try {
@@ -126,7 +135,7 @@ export const useCaseHandoverOffer = () => {
 			]);
 			if (
 				generation !== generationRef.current ||
-				sequence !== sequenceRef.current
+				sequence !== loadSequenceRef.current
 			)
 				return;
 			if (
@@ -138,7 +147,10 @@ export const useCaseHandoverOffer = () => {
 			// An offer made before a reload (or on another device) is still open:
 			// show it, with its withdraw button, instead of a second offer form
 			// the server would refuse with 409.
-			if (nextStatus.openOffer?.requestId) {
+			if (
+				nextStatus.openOffer?.requestId &&
+				offerEpoch === offerEpochRef.current
+			) {
 				setOfferStatus(nextStatus.openOffer);
 			}
 			// The server already dropped everyone the offer would reject —
@@ -164,7 +176,7 @@ export const useCaseHandoverOffer = () => {
 		} catch (loadError) {
 			if (
 				generation === generationRef.current &&
-				sequence === sequenceRef.current
+				sequence === loadSequenceRef.current
 			) {
 				setError(
 					loadError instanceof Error &&
@@ -176,7 +188,7 @@ export const useCaseHandoverOffer = () => {
 		} finally {
 			if (
 				generation === generationRef.current &&
-				sequence === sequenceRef.current
+				sequence === loadSequenceRef.current
 			)
 				setLoading(false);
 		}
@@ -187,6 +199,8 @@ export const useCaseHandoverOffer = () => {
 		sequenceRef.current = 0;
 		submittingRef.current = false;
 		setBusy(false);
+		// A load cut off by an earlier close never clears this itself.
+		setLoading(false);
 		setOpen(true);
 		setError('');
 		setStatus(undefined);
@@ -226,6 +240,7 @@ export const useCaseHandoverOffer = () => {
 		sequenceRef.current = 0;
 		submittingRef.current = false;
 		setBusy(false);
+		setLoading(false);
 		setError('');
 		setOpen(false);
 	};

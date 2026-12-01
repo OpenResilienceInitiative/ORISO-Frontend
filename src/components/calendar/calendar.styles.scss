@@ -3220,6 +3220,31 @@ $cal-new-pill-hover: #4b4f51;
 	min-height: 0;
 }
 
+// #2597 (Frank, 2026-11-30): "Wenn hier nichts drin ist, sollte auch nicht
+// das Feld so riesig sein." The list is only as tall as its days and
+// scrolls once they fill the box; "Links ohne Termin" takes the rest.
+.calendarView--list {
+	height: auto;
+	max-height: 100%;
+	overflow-y: auto;
+
+	> .fc,
+	> div:first-child {
+		flex: none;
+	}
+}
+
+.calendarPager:has(> .calendarView--list),
+.calendarPager:has(> * > .calendarView--list) {
+	flex: 0 1 auto;
+}
+
+.calendarStage__grid:has(.calendarView--list) .calendarPage__links {
+	flex: 1 1 auto;
+	max-height: none;
+	min-height: 160px;
+}
+
 // --- Side by side ---
 
 .calendarSplit {
