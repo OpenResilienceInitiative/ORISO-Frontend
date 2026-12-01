@@ -208,8 +208,7 @@
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--m3-primary, #a31816);
-		outline-offset: 2px;
+		@include control-focus-ring(2px);
 	}
 }
 
@@ -318,8 +317,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a31816);
-			outline-offset: -3px;
+			@include control-focus-ring(-3px);
 		}
 
 		&[aria-pressed='true'] {
@@ -367,8 +365,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a31816);
-			outline-offset: 2px;
+			@include control-focus-ring(2px);
 		}
 	}
 
@@ -421,8 +418,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a31816);
-			outline-offset: 2px;
+			@include control-focus-ring(2px);
 		}
 	}
 
@@ -455,7 +451,6 @@
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--m3-primary, #a31816);
-		outline-offset: 2px;
+		@include control-focus-ring(2px);
 	}
 }

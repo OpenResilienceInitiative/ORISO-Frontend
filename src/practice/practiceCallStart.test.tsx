@@ -126,4 +126,52 @@ describe('the simulated call start (FE#2545 D3)', () => {
 		act(() => exitPracticeMode());
 		await closed();
 	});
+	it("offers the supervisor's phone only for what goes to the supervisor", async () => {
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		render(<PracticeCallStartDialog />);
+
+		act(() => simulatePracticeCallStart('voice', { toSupervisor: false }));
+		await macrotask();
+		expect(
+			screen.getByText('practice.callStart.kind.voice.title')
+		).toBeTruthy();
+		expect(screen.queryByTestId('practice-preview-toggle')).toBeNull();
+		fireEvent.click(screen.getByTestId('practice-call-start-close'));
+		await waitFor(() =>
+			expect(
+				screen.queryByText('practice.callStart.kind.voice.title')
+			).toBeNull()
+		);
+
+		act(() => simulatePracticeCallStart('voice'));
+		await macrotask();
+		expect(screen.getByTestId('practice-preview-toggle')).toBeTruthy();
+	});
+
+	it('forgets an open preview when a restart closes the card', async () => {
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		render(<PracticeCallStartDialog />);
+		act(() => simulatePracticeCallStart('video'));
+		await macrotask();
+		fireEvent.click(screen.getByTestId('practice-preview-toggle'));
+		await screen.findByTestId('perspective-preview-dialog');
+
+		act(() => restartPracticeMode());
+		await waitFor(() =>
+			expect(
+				screen.queryByText('practice.callStart.kind.video.title')
+			).toBeNull()
+		);
+
+		act(() => simulatePracticeCallStart('audio'));
+		await macrotask();
+		expect(
+			screen.getByText('practice.callStart.kind.audio.title')
+		).toBeTruthy();
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId('perspective-preview-dialog')
+			).toBeNull()
+		);
+	});
 });

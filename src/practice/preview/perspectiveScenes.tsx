@@ -202,6 +202,7 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 }) => {
 	const { t } = useTranslation();
 	const step = player.step.id;
+	const demoVoiceSource = useDemoVoiceSource(step === 'opened');
 	return (
 		<>
 			<AppBar
@@ -231,7 +232,8 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 				<div className="practicePreview__thread">
 					<VoicePlayer
 						bubble="incoming"
-						durationSec={12}
+						src={demoVoiceSource}
+						durationSec={DEMO_VOICE_SECONDS}
 						sender={names.counsellor}
 						sentAt={t('practice.preview.justNow')}
 						showMeta
@@ -240,6 +242,53 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 			)}
 		</>
 	);
+};
+
+const DEMO_VOICE_SECONDS = 12;
+
+/**
+ * A local, silent recording of the demo's length, so Play in the preview
+ * really plays and its bar moves. Made in memory: no request, no file.
+ */
+const silentWav = (seconds: number): Blob => {
+	const rate = 8000;
+	const samples = rate * seconds;
+	const buffer = new ArrayBuffer(44 + samples);
+	const view = new DataView(buffer);
+	const text = (offset: number, value: string) =>
+		[...value].forEach((char, i) =>
+			view.setUint8(offset + i, char.charCodeAt(0))
+		);
+	text(0, 'RIFF');
+	view.setUint32(4, 36 + samples, true);
+	text(8, 'WAVE');
+	text(12, 'fmt ');
+	view.setUint32(16, 16, true);
+	view.setUint16(20, 1, true); // PCM
+	view.setUint16(22, 1, true); // mono
+	view.setUint32(24, rate, true);
+	view.setUint32(28, rate, true); // byte rate, 8-bit mono
+	view.setUint16(32, 1, true);
+	view.setUint16(34, 8, true);
+	text(36, 'data');
+	view.setUint32(40, samples, true);
+	new Uint8Array(buffer, 44).fill(128); // 8-bit silence
+	return new Blob([buffer], { type: 'audio/wav' });
+};
+
+/** The silent recording's object URL while `active`; released afterwards. */
+const useDemoVoiceSource = (active: boolean): string | undefined => {
+	const [url, setUrl] = React.useState<string>();
+	React.useEffect(() => {
+		if (!active || typeof URL.createObjectURL !== 'function') return;
+		const next = URL.createObjectURL(silentWav(DEMO_VOICE_SECONDS));
+		setUrl(next);
+		return () => {
+			URL.revokeObjectURL(next);
+			setUrl(undefined);
+		};
+	}, [active]);
+	return url;
 };
 
 const supervisorCall = (isVideo: boolean): PerspectiveScene<CallStepId> => ({

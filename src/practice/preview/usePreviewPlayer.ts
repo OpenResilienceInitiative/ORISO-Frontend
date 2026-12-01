@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** One picture of the scene and how long it stays at 1×. */
 export interface PreviewStep<Id extends string = string> {
@@ -36,21 +36,38 @@ export const usePreviewPlayer = <Id extends string>(
 	const [playing, setPlaying] = useState(autoplay);
 	const [speed, setSpeed] = useState<PreviewSpeed>(1);
 	const isLast = index >= steps.length - 1;
+	// How long the current step has shown so far, at 1×: a pause or a
+	// speed change resumes with the rest of the step, not all of it.
+	const elapsed = useRef(0);
+	const shownIndex = useRef(index);
 
 	useEffect(() => {
+		if (shownIndex.current !== index) {
+			shownIndex.current = index;
+			elapsed.current = 0;
+		}
 		if (!playing || isLast) {
 			if (isLast) setPlaying(false);
 			return undefined;
 		}
+		const remaining = Math.max(
+			0,
+			steps[index].durationMs - elapsed.current
+		);
+		const started = Date.now();
 		const timer = window.setTimeout(
 			() =>
 				setIndex((current) => Math.min(current + 1, steps.length - 1)),
-			steps[index].durationMs / speed
+			remaining / speed
 		);
-		return () => window.clearTimeout(timer);
+		return () => {
+			window.clearTimeout(timer);
+			elapsed.current += (Date.now() - started) * speed;
+		};
 	}, [playing, isLast, index, speed, steps]);
 
 	const restart = useCallback(() => {
+		elapsed.current = 0;
 		setIndex(0);
 		setPlaying(true);
 	}, []);
@@ -58,7 +75,9 @@ export const usePreviewPlayer = <Id extends string>(
 	const goTo = useCallback(
 		(id: Id) => {
 			const next = steps.findIndex((step) => step.id === id);
-			if (next >= 0) setIndex(next);
+			if (next < 0) return;
+			elapsed.current = 0;
+			setIndex(next);
 		},
 		[steps]
 	);

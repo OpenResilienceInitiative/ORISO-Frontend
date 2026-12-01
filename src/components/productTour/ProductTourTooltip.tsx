@@ -104,6 +104,15 @@ export const ProductTourTooltip = ({
 						open={showPerspective}
 						scene={perspective}
 						onClose={() => setShowPerspective(false)}
+						// Practice: the step's X (the way out) stays
+						// reachable by keyboard while the preview is open.
+						reachableOutside={
+							showPerspective
+								? document.querySelector<HTMLElement>(
+										'[data-practice-controls]'
+									)
+								: null
+						}
 					/>
 				</>
 			)}
