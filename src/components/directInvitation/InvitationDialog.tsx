@@ -46,7 +46,9 @@ import {
 } from '../calendar/calendarModel';
 import { useDayLabels } from '../calendar/useEntryLabel';
 import {
+	ACCESS_FOR_GUEST_ACCOUNT_MODE,
 	DEFAULT_LINK_SETTINGS,
+	GUEST_ACCOUNT_MODE_FOR_ACCESS,
 	INVITATION_ACCESS,
 	type InvitationAccess,
 	type InvitationDialogValue,
@@ -61,6 +63,11 @@ import {
 import { ValidityStepper } from './ValidityStepper';
 import { ScheduleRows } from '../conversationCreate/circle/ScheduleRows';
 import type { GroupChatModality } from '../groupChat/createChatHelpers';
+import { GuestAccountModeSelect } from '../guestAccountMode/GuestAccountModeSelect';
+import {
+	type GuestAccountMode,
+	guestAccountModeWithin
+} from '../guestAccountMode/guestAccountMode';
 import '../conversationCreate/directLink/directLink.styles.scss';
 import './directInvitation.styles.scss';
 
@@ -164,6 +171,16 @@ export interface InvitationFormProps {
 	 * while video links are not. Absent: no restriction per medium.
 	 */
 	inviteMedia?: readonly DirectLinkMedium[];
+	/**
+	 * ORISO-Admin#1560: the guest account modes the Träger allows for a
+	 * medium (`useGuestAccountModes`). With one mode the access choice
+	 * becomes a line that says it; with none given all three are offered.
+	 */
+	guestAccountModesFor?: (
+		medium: DirectLinkMedium
+	) => readonly GuestAccountMode[];
+	/** The link's medium when it is not the Art's (a new or edited direct link). */
+	linkMedium?: DirectLinkMedium;
 	/** Called with a validated value. The dialog stays open; the caller closes it. */
 	onSubmit: (value: InvitationDialogValue) => void;
 	onClose: () => void;
@@ -301,6 +318,8 @@ export const useInvitationForm = ({
 	initial = {},
 	allowGuestInvite = false,
 	inviteMedia,
+	guestAccountModesFor,
+	linkMedium,
 	onSubmit,
 	onClose,
 	saving = false,
@@ -409,6 +428,28 @@ export const useInvitationForm = ({
 		inviteMedia !== undefined &&
 		!inviteMedia.includes(MEDIUM_FOR_KIND[kind]);
 	const invitingOthers = inviteOthers && !kindMediumOff;
+	/* #1560: the access the Träger allows for this link's medium. A stored
+	   or default value it no longer allows is shown and sent as the one the
+	   server would use, never as a choice the server refuses. */
+	const accessMedium = withKind ? MEDIUM_FOR_KIND[kind] : linkMedium;
+	const allowedAccess =
+		accessMedium && guestAccountModesFor
+			? INVITATION_ACCESS.filter((value) =>
+					guestAccountModesFor(accessMedium).includes(
+						GUEST_ACCOUNT_MODE_FOR_ACCESS[value]
+					)
+				)
+			: INVITATION_ACCESS;
+	const shownAccess = allowedAccess.includes(access)
+		? access
+		: ACCESS_FOR_GUEST_ACCOUNT_MODE[
+				guestAccountModeWithin(
+					GUEST_ACCOUNT_MODE_FOR_ACCESS[access],
+					allowedAccess.map(
+						(value) => GUEST_ACCOUNT_MODE_FOR_ACCESS[value]
+					)
+				)
+			];
 	const showLinkSettings =
 		isInvitation ||
 		(allowGuestInvite && invitingOthers && !newPerson && !openLink);
@@ -513,7 +554,7 @@ export const useInvitationForm = ({
 			link: showLinkSettings
 				? {
 						validityMinutes: appointment ? validity : null,
-						access,
+						access: shownAccess,
 						knock
 					}
 				: null,
@@ -544,7 +585,10 @@ export const useInvitationForm = ({
 							validityMinutes:
 								appointment !== null &&
 								changedLink.validityMinutes,
-							access: changedLink.access,
+							/* #1560: a stored type the Träger no longer
+							   allows is saved as the one shown. */
+							access:
+								changedLink.access || shownAccess !== access,
 							knock: changedLink.knock
 						}
 					}
@@ -803,45 +847,56 @@ export const useInvitationForm = ({
 							}}
 						/>
 					)}
-					<div className="invitationDialog__access">
-						<span
-							id={`${id}-access`}
-							className="invitationDialog__label"
-						>
-							{t(`${KEYS}.access.label`)}
-						</span>
-						<ToggleButtonGroup
-							exclusive
-							fullWidth
-							size="small"
-							color="primary"
-							aria-labelledby={`${id}-access`}
-							value={access}
-							onChange={(
-								_event,
-								value: InvitationAccess | null
-							) => {
-								/* Exclusive and required: a second click keeps it. */
-								if (value) {
-									setAccess(value);
-									setChangedLink((before) => ({
-										...before,
-										access: true
-									}));
-								}
-							}}
-						>
-							{INVITATION_ACCESS.map((value) => (
-								<ToggleButton
-									key={value}
-									value={value}
-									sx={{ textTransform: 'none' }}
-								>
-									{t(`${KEYS}.access.${value}`)}
-								</ToggleButton>
-							))}
-						</ToggleButtonGroup>
-					</div>
+					{allowedAccess.length === 1 ? (
+						<GuestAccountModeSelect
+							className="invitationDialog__access"
+							value={GUEST_ACCOUNT_MODE_FOR_ACCESS[shownAccess]}
+							allowed={[
+								GUEST_ACCOUNT_MODE_FOR_ACCESS[shownAccess]
+							]}
+							onChange={() => undefined}
+						/>
+					) : (
+						<div className="invitationDialog__access">
+							<span
+								id={`${id}-access`}
+								className="invitationDialog__label"
+							>
+								{t(`${KEYS}.access.label`)}
+							</span>
+							<ToggleButtonGroup
+								exclusive
+								fullWidth
+								size="small"
+								color="primary"
+								aria-labelledby={`${id}-access`}
+								value={shownAccess}
+								onChange={(
+									_event,
+									value: InvitationAccess | null
+								) => {
+									/* Exclusive and required: a second click keeps it. */
+									if (value) {
+										setAccess(value);
+										setChangedLink((before) => ({
+											...before,
+											access: true
+										}));
+									}
+								}}
+							>
+								{allowedAccess.map((value) => (
+									<ToggleButton
+										key={value}
+										value={value}
+										sx={{ textTransform: 'none' }}
+									>
+										{t(`${KEYS}.access.${value}`)}
+									</ToggleButton>
+								))}
+							</ToggleButtonGroup>
+						</div>
+					)}
 					{switchRow(
 						'knock',
 						knock,

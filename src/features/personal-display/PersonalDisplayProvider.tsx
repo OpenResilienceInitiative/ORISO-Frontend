@@ -61,6 +61,8 @@ interface PersonalDisplay {
 	update: (preferences: DisplayPreferences) => void;
 }
 
+export type { PersonalDisplay };
+
 const Context = createContext<PersonalDisplay>({
 	preferences: DEFAULT_DISPLAY,
 	available: false,
@@ -168,6 +170,12 @@ export const PersonalDisplayProvider = ({
 };
 
 export const usePersonalDisplay = () => useContext(Context);
+
+/**
+ * The context itself, for Storybook harnesses that render a surface in a
+ * chosen personal scheme without the signed-in provider (FE#1134).
+ */
+export const PersonalDisplayContext = Context;
 
 // The authenticated app subtree owns when personal choices affect the
 // document. Public routes never mount the display host.

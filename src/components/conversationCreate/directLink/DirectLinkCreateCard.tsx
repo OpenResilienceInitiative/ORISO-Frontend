@@ -17,6 +17,7 @@ import type {
 } from '../../directInvitation/invitationModel';
 import { directInvitationSettings } from '../../directInvitation/directInvitationSettings';
 import { formatPresetRange } from '../../directInvitation/invitationModel';
+import { useGuestAccountModes } from '../../guestAccountMode/useGuestAccountModes';
 
 export interface DirectLinkCreateCardProps {
 	/** The counsellor's topics, `value` = topic id. */
@@ -110,6 +111,8 @@ export const useDirectInvitationSetup = ({
 		});
 	}, []);
 
+	const guestAccountModesFor = useGuestAccountModes();
+
 	const handleCreate = async (value: InvitationDialogValue) => {
 		if (!draft || submitting) return;
 		/* FE#2597 *1: the dialog's Medium row may change the card's choice. */
@@ -151,6 +154,8 @@ export const useDirectInvitationSetup = ({
 	const dialog = draft ? (
 		<InvitationDialog
 			variant="invitation"
+			linkMedium={draft.medium}
+			guestAccountModesFor={guestAccountModesFor}
 			initial={
 				preset
 					? {

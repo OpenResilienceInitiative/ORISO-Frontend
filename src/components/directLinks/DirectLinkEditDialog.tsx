@@ -13,6 +13,7 @@ import {
 import { GuestAccountModeSelect } from '../guestAccountMode/GuestAccountModeSelect';
 import {
 	GuestAccountMode,
+	guestAccountModeWithin,
 	offersTemporaryAccount
 } from '../guestAccountMode/guestAccountMode';
 import {
@@ -22,6 +23,7 @@ import {
 import { DirectLinkMediumIcon } from '../conversationCreate/directLink/DirectLinkMediumIcon';
 import { DirectLinkUpdate } from '../../api/apiDirectLinks';
 import './myDirectLinksPage.styles.scss';
+import { useGuestAccountModes } from '../guestAccountMode/useGuestAccountModes';
 
 export { DIRECT_LINK_NAME_MAX };
 
@@ -57,6 +59,9 @@ export const DirectLinkEditDialog = ({
 	const [topicId, setTopicId] = useState('');
 	const [guestAccountMode, setGuestAccountMode] =
 		useState<GuestAccountMode>('PERMANENT');
+	// #1560: what the Träger allows for this link's medium (fixed after creation).
+	const guestAccountModesFor = useGuestAccountModes();
+	const allowedModes = link ? guestAccountModesFor(link.medium) : undefined;
 	const [scheduledLocal, setScheduledLocal] = useState('');
 	/* A half-typed datetime-local reads as '' with `validity.badInput`;
 	   that must not count as removing the date. */
@@ -79,10 +84,13 @@ export const DirectLinkEditDialog = ({
 	if (trimmed !== link.name) update.name = trimmed;
 	if (topicId && topicId !== String(link.topicId ?? ''))
 		update.topicId = Number(topicId);
-	if (guestAccountMode !== directLinkGuestAccountMode(link)) {
-		update.guestAccountMode = guestAccountMode;
+	/* A stored mode the Träger no longer allows already works as the allowed
+	   one (the server falls back), so it shows and saves as that. */
+	const shownMode = guestAccountModeWithin(guestAccountMode, allowedModes);
+	if (shownMode !== directLinkGuestAccountMode(link)) {
+		update.guestAccountMode = shownMode;
 		// The old switch for a server from before #1662; the mode wins.
-		update.temporary = offersTemporaryAccount(guestAccountMode);
+		update.temporary = offersTemporaryAccount(shownMode);
 	}
 	// #2142: an emptied field removes the date; an unchanged one sends nothing.
 	if (scheduledLocal !== toLocalInputValue(link.scheduledAt)) {
@@ -193,8 +201,9 @@ export const DirectLinkEditDialog = ({
 					/>
 				)}
 				<GuestAccountModeSelect
-					value={guestAccountMode}
+					value={shownMode}
 					onChange={setGuestAccountMode}
+					allowed={allowedModes}
 					note={t('guestAccountMode.newGuestsOnly')}
 				/>
 				{failed && (

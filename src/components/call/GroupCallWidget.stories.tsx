@@ -268,3 +268,73 @@ export const HostChromeActiveCall: Story = {
 		);
 	}
 };
+
+/*
+ * FE#1134 (Frank, 30 Nov): a 1:1 opened dark while a bigger group call was
+ * light. The call follows the person's own scheme and contrast, whatever the
+ * kind of call: the address carries exactly that selection (`theme=`), and
+ * the host's frame around the call wears the same scheme.
+ */
+const expectCallTheme = async (
+	canvasElement: HTMLElement,
+	theme: string,
+	scheme: 'light' | 'dark'
+) => {
+	await waitFor(
+		() => {
+			const iframe = canvasElement.querySelector(
+				'.element-call-iframe'
+			) as HTMLIFrameElement | null;
+			expect(iframe).toBeTruthy();
+			const hash = new URLSearchParams(
+				new URL(iframe?.getAttribute('src') || '').hash.slice(2)
+			);
+			expect(hash.get('theme')).toBe(theme);
+		},
+		{ timeout: 5000 }
+	);
+	// The frame is the scheme's surface: no black border round a light call.
+	const container = canvasElement.querySelector(
+		'.element-call-container'
+	) as HTMLElement;
+	const [r, g, b] = getComputedStyle(container)
+		.backgroundColor.match(/\d+/g)!
+		.map(Number);
+	const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+	if (scheme === 'light') expect(luminance).toBeGreaterThan(0.8);
+	else expect(luminance).toBeLessThan(0.2);
+};
+
+export const GroupCallFollowsLightScheme: Story = {
+	args: {
+		mode: 'active',
+		display: { scheme: 'light', contrast: 'standard' }
+	},
+	globals: { scheme: 'light', contrast: 'standard' },
+	play: async ({ canvasElement }) =>
+		expectCallTheme(canvasElement, 'light', 'light')
+};
+
+export const GroupCallFollowsDarkHighContrast: Story = {
+	args: { mode: 'active', display: { scheme: 'dark', contrast: 'high' } },
+	globals: { scheme: 'dark', contrast: 'high' },
+	play: async ({ canvasElement }) =>
+		expectCallTheme(canvasElement, 'dark-high-contrast', 'dark')
+};
+
+/** Without a personal selection (a guest): the pinned light default. */
+export const GroupCallWithoutPersonalScheme: Story = {
+	args: { mode: 'active' },
+	globals: { scheme: 'light', contrast: 'standard' },
+	play: async ({ canvasElement }) =>
+		expectCallTheme(canvasElement, 'light', 'light')
+};
+
+/** The connecting card in the person's dark scheme, not a fixed black. */
+export const ConnectingInDarkScheme: Story = {
+	args: {
+		mode: 'connecting',
+		display: { scheme: 'dark', contrast: 'standard' }
+	},
+	globals: { scheme: 'dark', contrast: 'standard' }
+};

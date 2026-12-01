@@ -659,3 +659,31 @@ export const ConsultantNotifications390Dark: Story = {
 	globals: { ...phone390, ...dark },
 	parameters: { router: { initialPath: '/profile/einstellungen/email' } }
 };
+
+/* ---- ORISO-Frontend#2558 E1: "Meine Standards" in Einstellungen ---- */
+
+export const ConsultantFavourites1440: Story = {
+	name: 'Counsellor · Meine Standards · 1440 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: desktop1440,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } },
+	play: async ({ canvasElement }) => {
+		await expect(
+			await within(canvasElement).findByTestId('favourite-defaults')
+		).toBeVisible();
+	}
+};
+
+export const ConsultantFavourites390: Story = {
+	name: 'Counsellor · Meine Standards · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
+};
+
+export const ConsultantFavourites390Dark: Story = {
+	name: 'Counsellor · Meine Standards · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, scheme: 'dark' },
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
+};
