@@ -808,7 +808,9 @@
 					"asker": "ብዛዕባ እንታይ ዘንቀሳቕሰኩም ጽሓፉልና።",
 					"askerAfterFirstMessage": "ሓደ ነገር ረሲእካ? ደጊም መልእኽቲ ልክፍ።",
 					"consultant": "ንዓሚል መልእኽቲ ጽሓፉ",
-					"groupChat": "መልእኽቲ ጽሓፉ"
+					"groupChat": "መልእኽቲ ጽሓፉ",
+					"circle": "ናብቲ ክቢ መልእኽቲ ጽሓፉ",
+					"internal": "ናብ መሳርሕቲ መልእኽቲ ጽሓፉ"
 				},
 				"forgotSomething": {
 					"text": "ሓደ ነገር ረሲእካ? ደጊም መልእኽቲ ልክፍ።"

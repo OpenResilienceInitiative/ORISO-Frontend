@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import de from '../../resources/i18n/de/common.json';
 import en from '../../resources/i18n/en/common.json';
+import fr from '../../resources/i18n/fr/common.json';
 import ru from '../../resources/i18n/ru/common.json';
+import ti from '../../resources/i18n/ti/common.json';
 import tr from '../../resources/i18n/tr/common.json';
 import { composerPlaceholderKey } from './composerPlaceholder';
 
@@ -79,8 +81,8 @@ describe('composerPlaceholderKey', () => {
 		).toBe(`${KEY}.asker`);
 	});
 
-	it('has the new texts in en, de, ru and tr', () => {
-		for (const locale of [en, de, ru, tr]) {
+	it('has the new texts in every locale', () => {
+		for (const locale of [en, de, fr, ru, ti, tr]) {
 			const texts = locale.enquiry.write.input.placeholder as Record<
 				string,
 				string
