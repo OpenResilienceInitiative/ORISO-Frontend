@@ -4,7 +4,8 @@ import {
 	DEFAULT_DISPLAY,
 	displayStorageKey,
 	getNextTextSize,
-	parseDisplayPreferences
+	parseDisplayPreferences,
+	PLATFORM_SCHEME
 } from './preferences';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -18,7 +19,7 @@ describe('personal display values', () => {
 		expect(
 			parseDisplayPreferences('{"scheme":"reserved","textSize":150}')
 		).toEqual({
-			scheme: 'system',
+			scheme: 'light',
 			textSize: 150,
 			contrast: 'standard'
 		});
@@ -29,6 +30,17 @@ describe('personal display values', () => {
 			textSize: 100,
 			contrast: 'standard'
 		});
+	});
+
+	it('starts in the platform scheme and keeps an explicit System choice', () => {
+		expect(DEFAULT_DISPLAY.scheme).toBe(PLATFORM_SCHEME);
+		expect(PLATFORM_SCHEME).toBe('light');
+		expect(parseDisplayPreferences('{"textSize":150}').scheme).toBe(
+			'light'
+		);
+		expect(parseDisplayPreferences('{"scheme":"system"}').scheme).toBe(
+			'system'
+		);
 	});
 
 	it('keeps known contrast values and uses Standard for older preferences', () => {

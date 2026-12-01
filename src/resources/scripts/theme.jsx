@@ -1,12 +1,9 @@
 import { createTheme } from '@mui/material/styles';
 
-const loginUsesDark = () =>
-	document.body?.hasAttribute('data-oriso-login-dark');
-
 const getCssVarValue = (name, fallback = '#000000') => {
-	// The anonymous login overlays its palette on body, including portals.
-	const root = loginUsesDark() ? document.body : document.documentElement;
-	const value = getComputedStyle(root).getPropertyValue(name).trim();
+	const value = getComputedStyle(document.documentElement)
+		.getPropertyValue(name)
+		.trim();
 	// Return fallback if value is empty (e.g., in Storybook where CSS vars might not be loaded)
 	return value || fallback;
 };
@@ -23,8 +20,7 @@ const getBrandTextColor = () =>
 // properties change at runtime when a tenant palette is injected
 // (THB-05) — the MUI theme must be re-created from the new values.
 const createAppTheme = (
-	dark = loginUsesDark() ||
-		document.documentElement.dataset.orisoPersonalScheme === 'dark'
+	dark = document.documentElement.dataset.orisoPersonalScheme === 'dark'
 ) =>
 	createTheme({
 		breakpoints: {

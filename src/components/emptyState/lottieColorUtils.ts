@@ -13,10 +13,7 @@ export const readCssColor = (
 		return fallbackColor;
 	}
 
-	const themeScope = document.body?.hasAttribute('data-oriso-login-dark')
-		? document.body
-		: document.documentElement;
-	const value = getComputedStyle(themeScope)
+	const value = getComputedStyle(document.documentElement)
 		.getPropertyValue(cssVariableName)
 		.trim();
 
