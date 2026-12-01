@@ -105,48 +105,18 @@ it('retains the security route as one masonry tile (#2558)', () => {
 	expect(groups.every(isTabGroup)).toBe(true);
 });
 
-vi.mock('../directLinks/MyDirectLinksPanel', () => ({
-	MyLinksSettings: () => null
-}));
-
-describe('Settings → "Meine Links" (#1894)', () => {
-	it('shows the counsellor’s direct links as their own settings tab', async () => {
-		const { MyLinksSettings } = await import(
-			'../directLinks/MyDirectLinksPanel'
-		);
-		const group = profileRoutesSettings([], {} as AppConfigInterface).find(
-			(entry) => isTabGroup(entry) && entry.url === '/meine-links'
-		);
-		if (!group || !isTabGroup(group)) throw new Error('missing tab');
-
-		expect(group.title).toBe('profile.routes.settings.myLinks');
-		expect(group.elements.map((element) => element.component)).toEqual([
-			MyLinksSettings
-		]);
-		expect(typeof group.elements[0].condition).toBe('function');
+describe('Settings without "Meine Direkteinladungen" (#2597 *4)', () => {
+	it('has no direct-links tab any more; the links live in Meine Termine', () => {
+		const groups = profileRoutesSettings([], {} as AppConfigInterface);
+		expect(
+			groups.some(
+				(entry) =>
+					isTabGroup(entry) &&
+					(entry.url === '/meine-links' ||
+						entry.title === 'profile.routes.settings.myLinks')
+			)
+		).toBe(false);
 	});
-
-	it.each([
-		[true, 1],
-		[false, 0]
-	])(
-		'shows the tab only while direct invitation allows a medium (%s)',
-		(allowed, visible) => {
-			const group = profileRoutesSettings(
-				[],
-				{} as AppConfigInterface,
-				allowed
-			).find(
-				(entry) => isTabGroup(entry) && entry.url === '/meine-links'
-			);
-			if (!group || !isTabGroup(group)) throw new Error('missing tab');
-			expect(
-				group.elements.filter((entry) =>
-					solveCondition(entry.condition, {} as never, [])
-				)
-			).toHaveLength(visible);
-		}
-	);
 });
 
 describe('Settings for a temporary account (UserService#1662)', () => {
@@ -214,7 +184,6 @@ describe('Settings → Anzeige (FE#1134)', () => {
 		const group = profileRoutesSettings(
 			[],
 			{} as AppConfigInterface,
-			true,
 			null,
 			personalDisplayAvailable
 		).find((entry) => isTabGroup(entry) && entry.url === '/anzeige');

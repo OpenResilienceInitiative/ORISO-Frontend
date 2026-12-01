@@ -150,7 +150,7 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 	&--tonal &__segment {
 		background: $sb-secondary;
 		border-color: transparent;
-		color: $sb-on-primary;
+		color: var(--m3-on-secondary, #ffffff);
 	}
 
 	&--tonal:not(.splitButton--disabled) &__segment:not(:disabled):hover {
@@ -185,10 +185,22 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 		}
 	}
 
-	// Dark tonal: secondary is a light grey-blue there, so its ink is
-	// on-secondary rather than the deep-red on-primary.
+	// Dark tonal: the filled secondary is a light grey-blue there, a light
+	// slab in a dark screen. The tonal container keeps it dark, with its
+	// own ink.
 	html[data-oriso-personal-scheme='dark'] &--tonal &__segment {
-		color: var(--m3-on-secondary, #263240);
+		background: var(--m3-secondary-container, #646d78);
+		color: var(--m3-on-secondary-container, #e7effc);
+	}
+
+	html[data-oriso-personal-scheme='dark']
+		&--tonal:not(.splitButton--disabled)
+		&__segment:not(:disabled):hover {
+		background: color-mix(
+			in srgb,
+			#ffffff 8%,
+			var(--m3-secondary-container, #646d78)
+		);
 	}
 
 	&--disabled &__segment {

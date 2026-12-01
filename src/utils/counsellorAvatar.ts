@@ -5,6 +5,15 @@ export interface CounsellorNameParts {
 	username?: string | null;
 }
 
+/** A bracketed part such as the practice marker "(Übung)" is no initial;
+ * kept only when the name has nothing else. */
+const withoutBracketedSuffix = (name: string): string =>
+	name.replace(/[([{][^)\]}]*[)\]}]/gu, ' ').trim() || name;
+
+/** The first letter or digit of a word; quotes and dashes are no initial. */
+const firstLetter = (word: string): string =>
+	/[\p{L}\p{N}]/u.exec(word)?.[0] ?? '';
+
 /**
  * Up to two upper-case letters, read from the PUBLIC display name first —
  * that is the name shown next to the avatar, so the initials must match it.
@@ -17,7 +26,7 @@ export const counsellorInitials = ({
 	lastName,
 	username
 }: CounsellorNameParts): string => {
-	const fromDisplayName = (displayName ?? '').trim();
+	const fromDisplayName = withoutBracketedSuffix((displayName ?? '').trim());
 	const words = fromDisplayName ? fromDisplayName.split(/\s+/) : [];
 	const named = [(firstName ?? '').trim(), (lastName ?? '').trim()].filter(
 		Boolean
@@ -39,8 +48,9 @@ export const counsellorInitials = ({
 	 */
 	return [
 		...source
+			.map(firstLetter)
+			.filter(Boolean)
 			.slice(0, 2)
-			.map((word) => [...word][0] ?? '')
 			.join('')
 			.toLocaleUpperCase()
 	]

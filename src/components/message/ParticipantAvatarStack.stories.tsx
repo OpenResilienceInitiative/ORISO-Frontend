@@ -13,6 +13,10 @@ import {
 	stackStepFor
 } from './ParticipantAvatarStack';
 import type { StackParticipant } from './participantStack';
+import {
+	effectiveBackground,
+	wcagContrast
+} from '../../utils/theme/wcagContrast';
 
 const ROOM_HEADER_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=1320-38281';
@@ -388,6 +392,25 @@ export const OverflowBadgeOpensList: Story = {
 			).toBeNull()
 		);
 		await expect(document.activeElement).toBe(chip);
+	}
+};
+
+export const OverflowBadgeHoverDark: Story = {
+	...OverflowBadgeOpensList,
+	name: 'Overflow badge hovered in dark mode',
+	globals: { scheme: 'dark' },
+	play: async ({ canvas, userEvent }) => {
+		const badge = await canvas.findByText('+4');
+		await userEvent.hover(badge);
+		await Promise.all(
+			badge.getAnimations().map(({ finished }) => finished)
+		);
+		await expect(
+			wcagContrast(
+				getComputedStyle(badge).color,
+				effectiveBackground(badge)
+			)
+		).toBeGreaterThanOrEqual(4.5);
 	}
 };
 

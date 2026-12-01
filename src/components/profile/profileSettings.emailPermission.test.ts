@@ -34,9 +34,6 @@ vi.mock('../../features/personal-display/DisplayViaSidebarSetting', () => ({
 vi.mock('../timelineSettings/TimelineSettings', () => ({
 	TimelineSettings: () => null
 }));
-vi.mock('../directLinks/MyDirectLinksPanel', () => ({
-	MyLinksSettings: () => null
-}));
 vi.mock(
 	'../../features/keyboard-shortcuts/components/KeyboardShortcutsSettings',
 	() => ({ KeyboardShortcutsSettings: () => null })
@@ -55,7 +52,6 @@ const emailPanelShown = (
 	const group = profileRoutesSettings(
 		[],
 		{ releaseToggles: { enableNewNotifications } } as AppConfigInterface,
-		true,
 		tenantSettings
 	).find((entry) => isTabGroup(entry) && entry.url === '/email');
 	if (!group || !isTabGroup(group)) throw new Error('missing tab');

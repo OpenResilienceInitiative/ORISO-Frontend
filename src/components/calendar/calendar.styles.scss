@@ -136,7 +136,7 @@ $cal-off-hatch: repeating-linear-gradient(
 	font-weight: 600;
 
 	&--today {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -166,7 +166,7 @@ $cal-off-hatch: repeating-linear-gradient(
 }
 
 .calendarView__more {
-	color: var(--m3-primary, #a5000a) !important;
+	color: var(--oriso-primary-text, #a5000a) !important;
 	font-weight: 500;
 }
 
@@ -659,7 +659,7 @@ $cal-off-hatch: repeating-linear-gradient(
 		}
 
 		.calendarSoon {
-			color: var(--m3-primary, #a5000a);
+			color: var(--oriso-primary-text, #a5000a);
 		}
 	}
 
@@ -895,7 +895,7 @@ $cal-off-hatch: repeating-linear-gradient(
 // Under a proposal: whom it waits for, in red.
 .calEntry__status {
 	overflow: hidden;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font-size: 10.5px;
 	font-weight: 600;
 	line-height: 14px;
@@ -1238,7 +1238,7 @@ $cal-avatar-tones: (#2f5d5a, #7a0e2a, #4b4f7a, #6d3d63, #7a5a1e, #36576e);
 	border: none;
 	border-radius: 18px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-size: 14px;
 	font-weight: 500;
@@ -1820,7 +1820,7 @@ $cal-page-gap: 12px;
 	border: none;
 	border-radius: 16px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-size: 13px;
 	font-weight: 500;
@@ -1942,7 +1942,7 @@ $cal-page-gap: 12px;
 	border: 0;
 	border-radius: 6px;
 	background: none;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -2089,7 +2089,7 @@ $cal-page-gap: 12px;
 	padding: 0;
 	border: 0;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
@@ -2373,7 +2373,7 @@ $cal-page-gap: 12px;
 .calendarQuick__more {
 	padding: 9px 12px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 
 	&:hover {
 		background: var(--m3-hover-layer, #f9eff0);
@@ -2597,7 +2597,7 @@ $cal-new-pill-hover: #4b4f51;
 	&[aria-pressed='true'],
 	&[aria-expanded='true'] {
 		background: var(--m3-selected-layer, #f5e6e7);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -3119,7 +3119,7 @@ $cal-new-pill-hover: #4b4f51;
 
 	&--more {
 		padding: 0 12px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-weight: 600;
 	}
 }
@@ -3329,7 +3329,7 @@ $cal-new-pill-hover: #4b4f51;
 	line-height: 20px;
 
 	.calendarSplit__group--today & {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -3808,7 +3808,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 1px solid var(--m3-outline, #747878);
 	border-radius: 20px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
@@ -3977,7 +3977,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 0;
 	border-radius: 6px;
 	background: none;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -4414,7 +4414,7 @@ $cal-new-pill-hover: #4b4f51;
 		flex: none;
 		width: 24px;
 		height: 24px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 
 	&__title {
@@ -4608,7 +4608,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 0;
 	border-radius: 20px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;

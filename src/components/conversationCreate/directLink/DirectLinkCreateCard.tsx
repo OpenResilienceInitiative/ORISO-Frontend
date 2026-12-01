@@ -66,6 +66,8 @@ export interface DirectInvitationSetupOptions {
 	/** #2494 *1: the topics failed to load; the popup offers a retry. */
 	topicsLoadFailed?: boolean;
 	onRetryTopics?: () => void;
+	/** FE#2597 *1: the allowed media, offered as the dialog's Medium row. */
+	media?: readonly DirectLinkMedium[];
 }
 
 /**
@@ -80,7 +82,8 @@ export const useDirectInvitationSetup = ({
 	onCreated,
 	preset,
 	topicsLoadFailed = false,
-	onRetryTopics
+	onRetryTopics,
+	media
 }: DirectInvitationSetupOptions) => {
 	const { t, i18n } = useTranslation();
 	const { create } = useDirectLinks({ load: false });
@@ -112,7 +115,8 @@ export const useDirectInvitationSetup = ({
 
 	const handleCreate = async (value: InvitationDialogValue) => {
 		if (!draft || submitting) return;
-		const { medium } = draft;
+		/* FE#2597 *1: the dialog's Medium row may change the card's choice. */
+		const medium = value.medium ?? draft.medium;
 		const topic = value.linkDetails?.topic ?? draft.topic;
 		const name = value.linkDetails?.name ?? draft.name;
 		const topicId = Number(topic);
@@ -155,12 +159,14 @@ export const useDirectInvitationSetup = ({
 			initial={
 				preset
 					? {
+							medium: draft.medium,
 							start: preset.start,
 							end: preset.end,
 							withAppointment: true
 						}
-					: undefined
+					: { medium: draft.medium }
 			}
+			media={media}
 			{...(askDetails
 				? {
 						linkDetails: {
@@ -226,7 +232,8 @@ export const DirectLinkCreateCard = ({
 		agencies,
 		compact,
 		onCreated: onCreated ?? setOwnShared,
-		preset
+		preset,
+		media
 	});
 
 	return (

@@ -265,7 +265,7 @@ html[data-oriso-personal-scheme='dark'] {
 	font-variant-numeric: tabular-nums;
 
 	.personalDisplaySize__slider {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 
 		.MuiSlider-mark {
 			inline-size: 4px;
@@ -334,6 +334,6 @@ html[data-oriso-personal-scheme='dark'] {
 
 	svg {
 		flex: none;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
