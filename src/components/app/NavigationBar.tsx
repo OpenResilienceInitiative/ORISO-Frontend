@@ -54,6 +54,7 @@ import {
 	useLiveChatViaSidebar
 } from '../../utils/liveChatToggle';
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
+import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -78,6 +79,11 @@ import {
 } from '../notifications/NewEnquiryNotice';
 
 export interface NavigationBarProps {
+	/**
+	 * The "Anzeige" entry (text size, scheme, contrast). Shown only while the
+	 * profile pins it into the rail ("Anzeige in der Menüleiste",
+	 * `displayViaSidebar`, on by default; FE#1134).
+	 */
 	displayEntry?: React.ReactNode;
 	onLogout: any;
 	routerConfig: any;
@@ -115,7 +121,7 @@ const getFigmaRailLabel = (to: string, label: string) => {
 };
 
 export const NavigationBar = ({
-	displayEntry,
+	displayEntry: displayEntryProp,
 	onLogout,
 	routerConfig
 }: NavigationBarProps) => {
@@ -158,6 +164,10 @@ export const NavigationBar = ({
 		}
 	] = usePracticeLiveChatAvailability(realLiveChatAvailability);
 	const [liveChatViaSidebar] = useLiveChatViaSidebar();
+	// FE#1134: the "Anzeige" item is pinned by default; unpinned, it stays
+	// reachable in My Profile → Einstellungen → Anzeige.
+	const [displayViaSidebar] = useDisplayViaSidebar();
+	const displayEntry = displayViaSidebar ? displayEntryProp : undefined;
 	// #576: optional global notification-status button in the rail — flips the
 	// account-wide mute (the one switch that overrides everything). Placement
 	// is opt-in from the settings page, like the Live Chat rail toggle.

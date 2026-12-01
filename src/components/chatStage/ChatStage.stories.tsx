@@ -2083,6 +2083,55 @@ export const PhoneMainChatWithFab: Story = {
 	}
 };
 
+/**
+ * Frank 2026-11-30 (*10): a chat without a composer (read-only, archived)
+ * kept the FAB at the composer's fallback height, floating mid-right. It
+ * docks to the pane's bottom-right corner instead.
+ */
+const expectFabInPaneCorner = async (canvasElement: HTMLElement) => {
+	const fab = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="channel-switcher-fab"]'
+	)!;
+	const pane = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="stage-main"]'
+	)!;
+	await expect(
+		pane.querySelector('.textarea__wrapper-send-message')
+	).toBeNull();
+	await waitFor(() => {
+		const gap =
+			pane.getBoundingClientRect().bottom -
+			fab.getBoundingClientRect().bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(24);
+	});
+};
+
+export const FabWithoutComposerDesktop: Story = {
+	name: '(d6) Desktop — chat without composer: the FAB sits in the corner',
+	globals: desktop1280Globals,
+	args: {
+		panel: null,
+		panelVariant: 'inside',
+		openThreads: 2,
+		supervisionUnread: 1,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
+};
+
+export const FabWithoutComposerPhone: Story = {
+	name: '(e2) Phone — chat without composer: the FAB sits in the corner',
+	globals: phone390Globals,
+	args: {
+		panel: 'supervision',
+		phone: 'main',
+		supervisionUnread: 3,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
+};
+
 /** (g) Phone: the composer is one line and grows while typing (T10). */
 export const PhoneComposerGrowsWhileTyping: Story = {
 	name: '(g) Phone — composer one line, grows while typing',

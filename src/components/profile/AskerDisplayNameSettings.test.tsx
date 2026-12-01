@@ -162,7 +162,7 @@ describe('AskerDisplayNameSettings (#2175)', () => {
 		const item = await row('Schulden');
 		fireEvent.click(
 			within(item).getByRole('button', {
-				name: 'profile.askerDisplayName.edit:Schulden'
+				name: 'profile.askerDisplayName.set:Schulden'
 			})
 		);
 		fireEvent.change(within(item).getByRole('textbox'), {
