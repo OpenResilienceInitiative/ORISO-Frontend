@@ -180,6 +180,17 @@ const expectCardStack =
 		await expect(
 			canvasElement.querySelector('.participantStack--badge')
 		).not.toBeNull();
+		// The title starts after the last face and its badge, never under them.
+		const lastFace = [...faces(canvasElement)].at(-1)!;
+		const title = canvasElement.querySelector(
+			'.sessionInfo__titleRow h3, .panelHeader__title'
+		)!;
+		await expect(title.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			Math.max(
+				lastFace.getBoundingClientRect().right,
+				badge!.getBoundingClientRect().right
+			)
+		);
 		// The badge eases its colour (120 ms) when the scheme switches.
 		await waitFor(() =>
 			expect(
