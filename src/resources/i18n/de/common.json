@@ -6738,11 +6738,11 @@
 		},
 		"profile": {
 			"title": "Ihr Profil",
-			"summary": "Wo Profil, Abwesenheit, Benachrichtigungen, Sicherheit und Anzeige jetzt liegen.",
+			"summary": "Ihre Einstellungen Schritt für Schritt: Abwesenheit, Benachrichtigungen, Töne, Sicherheit, Anzeige und Tastatur.",
 			"step": {
 				"overview": {
 					"title": "Ihr Profil",
-					"intro": "Im Profil liegen Ihre Daten und Einstellungen, verteilt auf die Bereiche Allgemeines, Meine Aktivitäten, Einstellungen und Hilfe. Der Rundgang zeigt die wichtigsten Karten."
+					"intro": "Im Profil stellen Sie ein, wie ORISO für Sie arbeitet. Der Rundgang zeigt jede wichtige Einstellung, und was Sie ändern, gilt sofort."
 				},
 				"public": {
 					"title": "Öffentliche Daten",
@@ -6750,11 +6750,11 @@
 				},
 				"absence": {
 					"title": "Meine Abwesenheit",
-					"intro": "Hier tragen Sie Ihre Abwesenheit ein. Ratsuchende sehen dann Ihre Abwesenheitsnachricht."
+					"intro": "Sind Sie länger weg, schalten Sie hier „Ratsuchende über meine Abwesenheit informieren“ ein. Ratsuchende sehen dann Ihre Nachricht, deshalb erst einschalten, wenn Sie wirklich weg sind."
 				},
 				"notifications": {
 					"title": "Benachrichtigungen",
-					"intro": "Hier legen Sie fest, worüber Sie per E-Mail und im Browser informiert werden."
+					"intro": "Hier legen Sie fest, wie Sie von Neuem erfahren: per E-Mail, im Browser und mit Ton."
 				},
 				"security": {
 					"title": "Sicherheit",
@@ -6762,7 +6762,7 @@
 				},
 				"display": {
 					"title": "Anzeige",
-					"intro": "Unter „Anzeige“ stellen Sie Effekte, den Zeitstrahl und die Sprache der Oberfläche ein."
+					"intro": "Unter „Anzeige“ stellen Sie Effekte und das Aussehen Ihrer Listen ein."
 				},
 				"shortcuts": {
 					"title": "Tastaturkürzel",
@@ -6771,6 +6771,46 @@
 				"helpTours": {
 					"title": "Rundgänge",
 					"intro": "Hier starten Sie jeden Rundgang erneut. Mit „Rundgang-Knopf anzeigen“ blenden Sie den Knopf „?“ unten rechts ein oder aus."
+				},
+				"email": {
+					"title": "E-Mail",
+					"intro": "Mit „E-Mail-Benachrichtigungen zulassen“ bekommen Sie eine E-Mail, wenn Sie nicht innerhalb von fünf Minuten reagieren. Darunter wählen Sie, wofür."
+				},
+				"areas": {
+					"title": "Töne je Bereich",
+					"intro": "Für Anfrage, Gespräch und Zeitkritisch stellen Sie Ton und Banner getrennt ein. Mit ▶ hören Sie einen Ton vorab."
+				},
+				"dnd": {
+					"title": "Nicht stören",
+					"intro": "„Nicht stören“ pausiert Töne und Pop-ups für eine gewählte Zeit, zum Beispiel während eines Termins. Danach ist alles wieder an."
+				},
+				"browser": {
+					"title": "Pop-ups im Browser",
+					"intro": "„Browser-Benachrichtigungen“ zeigen ein Pop-up, auch wenn ORISO im Hintergrund liegt. Der Browser fragt dafür einmal nach Ihrer Erlaubnis."
+				},
+				"mute": {
+					"title": "Alles stumm",
+					"intro": "„Alle Benachrichtigungen stummschalten“ schaltet alles ab, bis Sie es wieder ausschalten. Für kurze Pausen ist „Nicht stören“ besser."
+				},
+				"tone": {
+					"title": "Ton für Systemmeldungen",
+					"intro": "Hier wählen Sie den Ton für Systemmeldungen und seine Lautstärke. Drücken Sie ▶, um ihn zu hören."
+				},
+				"recovery": {
+					"title": "Alte Nachrichten sichern",
+					"intro": "Wichtig: Richten Sie die „Wiederherstellung alter Nachrichten“ ein. Ohne sie können Sie verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen."
+				},
+				"timeline": {
+					"title": "Termine in der Liste",
+					"intro": "Wählen Sie, wie die Gesprächsliste anstehende Termine zeigt: oben getrennt oder in einer durchgehenden Zeitleiste."
+				},
+				"language": {
+					"title": "Sprache",
+					"intro": "Unter „Sprache“ wählen Sie die Sprache der Oberfläche. Ratsuchende sehen davon nichts."
+				},
+				"sendKey": {
+					"title": "Nachricht senden",
+					"intro": "Bei „Nachricht senden“ legen Sie fest, mit welcher Taste eine Nachricht abgeschickt wird."
 				}
 			}
 		},

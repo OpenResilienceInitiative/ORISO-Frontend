@@ -6748,11 +6748,11 @@
 		},
 		"profile": {
 			"title": "Votre profil",
-			"summary": "Où se trouvent désormais profil, absence, notifications, sécurité et affichage.",
+			"summary": "Vos réglages étape par étape : absence, notifications, sons, sécurité, affichage et clavier.",
 			"step": {
 				"overview": {
 					"title": "Votre profil",
-					"intro": "Votre profil regroupe vos données et réglages, répartis entre Général, Mes activités, Paramètres et Aide. Cette visite montre les cartes essentielles."
+					"intro": "Dans le profil, vous réglez la façon dont ORISO fonctionne pour vous. La visite guidée montre chaque réglage important, et vos changements s'appliquent tout de suite."
 				},
 				"public": {
 					"title": "Données publiques",
@@ -6760,11 +6760,11 @@
 				},
 				"absence": {
 					"title": "Mon absence",
-					"intro": "Indiquez ici votre absence. Les personnes accompagnées voient alors votre message d'absence."
+					"intro": "Si vous partez pour une longue période, activez ici « Informer les personnes en quête de conseils de mon absence ». Les personnes accompagnées voient alors votre message, donc activez-le seulement au moment de votre départ."
 				},
 				"notifications": {
 					"title": "Mes notifications",
-					"intro": "Choisissez ici ce qui vous est signalé par e-mail et dans le navigateur."
+					"intro": "Ici, vous choisissez comment les nouveautés vous sont signalées : par e-mail, dans le navigateur et par un son."
 				},
 				"security": {
 					"title": "Sécurité",
@@ -6772,7 +6772,7 @@
 				},
 				"display": {
 					"title": "Affichage",
-					"intro": "Ici, vous réglez les effets, la chronologie et la langue de l'interface."
+					"intro": "Sous « Affichage », vous réglez les effets et l'apparence de vos listes."
 				},
 				"shortcuts": {
 					"title": "Raccourcis clavier",
@@ -6781,6 +6781,46 @@
 				"helpTours": {
 					"title": "Visites guidées",
 					"intro": "Relancez ici n'importe quelle visite. « Afficher le bouton des visites guidées » affiche ou masque le bouton « ? » en bas à droite."
+				},
+				"email": {
+					"title": "E-mail",
+					"intro": "Avec « Autoriser les notifications par e-mail », vous recevez un e-mail si vous ne réagissez pas dans les cinq minutes. En dessous, vous choisissez dans quels cas."
+				},
+				"areas": {
+					"title": "Sons par domaine",
+					"intro": "Pour Demande, Entretien et Urgent, vous réglez le son et la bannière séparément. Avec ▶, vous écoutez un son à l'avance."
+				},
+				"dnd": {
+					"title": "Ne pas déranger",
+					"intro": "« Ne pas déranger » met en pause les sons et les pop-ups pendant une durée choisie, par exemple pendant un rendez-vous. Ensuite, tout est de nouveau activé."
+				},
+				"browser": {
+					"title": "Fenêtres pop-up du navigateur",
+					"intro": "Les « Notifications du navigateur » affichent une fenêtre pop-up, même quand ORISO est en arrière-plan. Le navigateur vous demande une seule fois votre autorisation."
+				},
+				"mute": {
+					"title": "Tout en sourdine",
+					"intro": "« Mettre toutes les notifications en sourdine » coupe tout jusqu'à ce que vous le désactiviez. Pour de courtes pauses, « Ne pas déranger » est préférable."
+				},
+				"tone": {
+					"title": "Son des notifications système",
+					"intro": "Ici, vous choisissez le son des notifications système et son volume. Appuyez sur ▶ pour l'écouter."
+				},
+				"recovery": {
+					"title": "Sauvegarder les anciens messages",
+					"intro": "Important : configurez la « Récupération des anciens messages ». Sans elle, vous ne pourrez pas lire les messages chiffrés sur un nouvel appareil."
+				},
+				"timeline": {
+					"title": "Rendez-vous dans la liste",
+					"intro": "Choisissez comment la liste des conversations affiche les rendez-vous à venir : séparés en haut ou dans une chronologie continue."
+				},
+				"language": {
+					"title": "Langue",
+					"intro": "Sous « Langue », vous choisissez la langue de l'interface. Les personnes accompagnées ne voient pas ce réglage."
+				},
+				"sendKey": {
+					"title": "Envoyer le message",
+					"intro": "Sous « Envoyer le message », vous choisissez la touche qui envoie un message."
 				}
 			}
 		},

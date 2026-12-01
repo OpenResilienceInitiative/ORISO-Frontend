@@ -228,7 +228,14 @@ export const KeyboardShortcutsSettings = () => {
 		);
 
 		return (
-			<div className="keyboardShortcutsSettings__controlCluster">
+			<div
+				className="keyboardShortcutsSettings__controlCluster"
+				data-tour-target={
+					def.id === 'chat.sendMessage'
+						? 'settings-send-key'
+						: undefined
+				}
+			>
 				<OrisoSelect
 					id={`${accordionId}-shortcut-${def.id.replace(/\./g, '-')}`}
 					label={translate(def.labelTranslationKey)}

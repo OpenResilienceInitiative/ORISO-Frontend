@@ -6748,11 +6748,11 @@
 		},
 		"profile": {
 			"title": "Profiliniz",
-			"summary": "Profil, yokluk, bildirimler, güvenlik ve ekran ayarları artık nerede.",
+			"summary": "Ayarlarınız adım adım: yokluk, bildirimler, sesler, güvenlik, ekran ve klavye.",
 			"step": {
 				"overview": {
 					"title": "Profiliniz",
-					"intro": "Profilinizde verileriniz ve ayarlarınız Genel, Etkinliklerim, Ayarlar ve Yardım bölümlerinde yer alır. Bu tur en önemli kartları gösterir."
+					"intro": "Profilde ORISO'nun sizin için nasıl çalışacağını ayarlarsınız. Tur her önemli ayarı gösterir ve yaptığınız değişiklikler hemen geçerli olur."
 				},
 				"public": {
 					"title": "Kamu verileri",
@@ -6760,11 +6760,11 @@
 				},
 				"absence": {
 					"title": "Yokluğum",
-					"intro": "Yokluğunuzu buraya girin. Danışanlar o zaman yokluk mesajınızı görür."
+					"intro": "Uzun süre uzakta olacaksanız burada \"Tavsiye isteyen kişileri yokluğum hakkında bilgilendirmek\" seçeneğini açın. Danışanlar o zaman mesajınızı görür, bu yüzden bunu ancak gerçekten uzaktayken açın."
 				},
 				"notifications": {
 					"title": "Bildirimler",
-					"intro": "E-posta ve tarayıcıda neler hakkında bilgilendirileceğinizi burada seçersiniz."
+					"intro": "Yeni şeylerden nasıl haberdar olacağınızı burada belirlersiniz: e-postayla, tarayıcıda ve sesle."
 				},
 				"security": {
 					"title": "Güvenlik",
@@ -6772,7 +6772,7 @@
 				},
 				"display": {
 					"title": "Ekran",
-					"intro": "Burada efektleri, zaman çizelgesini ve arayüz dilini ayarlarsınız."
+					"intro": "\"Ekran\" bölümünde efektleri ve listelerinizin görünümünü ayarlarsınız."
 				},
 				"shortcuts": {
 					"title": "Klavye kısayolları",
@@ -6781,6 +6781,46 @@
 				"helpTours": {
 					"title": "Turlar",
 					"intro": "Herhangi bir turu buradan yeniden başlatın. „Tur düğmesini göster“ sağ alttaki „?“ düğmesini gösterir veya gizler."
+				},
+				"email": {
+					"title": "E-posta",
+					"intro": "\"E-posta bildirimlerine izin ver\" ile beş dakika içinde yanıt vermezseniz bir e-posta alırsınız. Altında bunun hangi durumlar için olacağını seçersiniz."
+				},
+				"areas": {
+					"title": "Alana göre sesler",
+					"intro": "Talep, Görüşme ve Zamana duyarlı için sesi ve banner'ı ayrı ayrı ayarlarsınız. ▶ ile bir sesi önceden dinlersiniz."
+				},
+				"dnd": {
+					"title": "Rahatsız etmeyin",
+					"intro": "\"Rahatsız etmeyin\", sesleri ve açılır pencereleri seçtiğiniz bir süre için durdurur, örneğin bir randevu sırasında. Sonra her şey yeniden açılır."
+				},
+				"browser": {
+					"title": "Tarayıcıda açılır pencereler",
+					"intro": "\"Tarayıcı bildirimleri\", ORISO arka plandayken bile bir açılır pencere gösterir. Tarayıcı bunun için bir kez izninizi ister."
+				},
+				"mute": {
+					"title": "Her şey sessiz",
+					"intro": "\"Tüm bildirimleri sessize al\" siz yeniden kapatana kadar her şeyi kapatır. Kısa molalar için \"Rahatsız etmeyin\" daha iyidir."
+				},
+				"tone": {
+					"title": "Sistem bildirimleri sesi",
+					"intro": "Burada sistem bildirimlerinin sesini ve ses düzeyini seçersiniz. Dinlemek için ▶ düğmesine basın."
+				},
+				"recovery": {
+					"title": "Eski mesajları koruyun",
+					"intro": "Önemli: \"Eski mesajları kurtarma\" özelliğini kurun. Bu olmadan yeni bir cihazda şifreli mesajları okuyamazsınız."
+				},
+				"timeline": {
+					"title": "Listede randevular",
+					"intro": "Görüşme listesinin yaklaşan randevuları nasıl göstereceğini seçin: üstte ayrı ya da tek bir kesintisiz zaman çizelgesinde."
+				},
+				"language": {
+					"title": "Dil",
+					"intro": "\"Dil\" bölümünde arayüzün dilini seçersiniz. Danışanlar bunu görmez."
+				},
+				"sendKey": {
+					"title": "Mesaj gönder",
+					"intro": "\"Mesaj Gönder\" bölümünde bir mesajın hangi tuşla gönderileceğini belirlersiniz."
 				}
 			}
 		},

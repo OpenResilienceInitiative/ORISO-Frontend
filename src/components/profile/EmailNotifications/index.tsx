@@ -96,7 +96,10 @@ export const EmailNotification = () => {
 
 			{userData.email && (
 				<>
-					<div className="notifications__panel">
+					<div
+						className="notifications__panel"
+						data-tour-target="settings-email-main"
+					>
 						<EmailToggle
 							name="emailNotificationsEnabled"
 							titleKey="profile.notifications.mainEmail.title"

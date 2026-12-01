@@ -6663,11 +6663,11 @@
 		},
 		"profile": {
 			"title": "Your profile",
-			"summary": "Where profile, absence, notifications, security and display live now.",
+			"summary": "Your settings step by step: absence, notifications, sounds, security, display and keyboard.",
 			"step": {
 				"overview": {
 					"title": "Your profile",
-					"intro": "Your profile holds your data and settings, split into General, My activities, Settings and Help. This tour shows the most important cards."
+					"intro": "In your profile you set how ORISO works for you. The tour shows every important setting, and what you change applies at once."
 				},
 				"public": {
 					"title": "Public data",
@@ -6675,11 +6675,11 @@
 				},
 				"absence": {
 					"title": "My absence",
-					"intro": "Enter your absence here. Help seekers then see your absence message."
+					"intro": "If you are away for longer, switch on \"Inform advice seekers about my absence\" here. Advice seekers then see your message, so only switch it on when you are really away."
 				},
 				"notifications": {
 					"title": "Notifications",
-					"intro": "Choose here what you are told about by e-mail and in the browser."
+					"intro": "Here you decide how you hear about new things: by email, in the browser and with a sound."
 				},
 				"security": {
 					"title": "Security",
@@ -6687,7 +6687,7 @@
 				},
 				"display": {
 					"title": "Display",
-					"intro": "Under \"Display\" you set effects, the timeline and the interface language."
+					"intro": "Under \"Display\" you set effects and how your lists look."
 				},
 				"shortcuts": {
 					"title": "Keyboard shortcuts",
@@ -6696,6 +6696,46 @@
 				"helpTours": {
 					"title": "Tours",
 					"intro": "Restart any tour here. \"Show the tour button\" shows or hides the \"?\" button at the bottom right."
+				},
+				"email": {
+					"title": "Email",
+					"intro": "With \"Allow email notifications\" you get an email if you do not react within five minutes. Below, you choose what for."
+				},
+				"areas": {
+					"title": "Sounds per area",
+					"intro": "For enquiry, conversation and time-critical you set sound and banner separately. ▶ plays a sound first."
+				},
+				"dnd": {
+					"title": "Do not disturb",
+					"intro": "\"Do not disturb\" pauses sounds and pop-ups for a chosen time, for example during an appointment. Afterwards everything is on again."
+				},
+				"browser": {
+					"title": "Browser pop-ups",
+					"intro": "\"Browser notifications\" show a pop-up even when ORISO is in the background. The browser asks for your permission once."
+				},
+				"mute": {
+					"title": "Mute everything",
+					"intro": "\"Mute all notifications\" switches everything off until you switch it back on. For short breaks, \"Do not disturb\" is better."
+				},
+				"tone": {
+					"title": "System message sound",
+					"intro": "Here you choose the sound for system messages and its volume. Press ▶ to hear it."
+				},
+				"recovery": {
+					"title": "Keep old messages",
+					"intro": "Important: set up \"Recovering old messages\". Without it you cannot read encrypted messages on a new device."
+				},
+				"timeline": {
+					"title": "Appointments in the list",
+					"intro": "Choose how the conversation list shows upcoming appointments: separately at the top or in one continuous timeline."
+				},
+				"language": {
+					"title": "Language",
+					"intro": "Under \"Language\" you choose the language of the interface. Advice seekers do not see it."
+				},
+				"sendKey": {
+					"title": "Send message",
+					"intro": "Under \"Send message\" you set which key sends a message."
 				}
 			}
 		},

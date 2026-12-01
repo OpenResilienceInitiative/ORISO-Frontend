@@ -22,7 +22,7 @@ export const Locale = () => {
 	};
 
 	return (
-		<div className="appLanguage">
+		<div className="appLanguage" data-tour-target="settings-language">
 			<div className="profile__content__title">
 				<Headline
 					text={translate('profile.appLanguage.title')}
