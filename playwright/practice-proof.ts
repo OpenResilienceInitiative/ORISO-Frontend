@@ -411,6 +411,8 @@ export const typedText = (run: string, what: string) =>
 export interface FlowRun {
 	/** Everything typed into the practice: none of it may be sent. */
 	typed: string[];
+	/** The circle flow only: false when the tenant has calls off and no stage opened. */
+	call?: boolean;
 }
 
 const INTRO_STEP = 'walkthrough.practice.step';
@@ -909,7 +911,26 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 		.first()
 		.click();
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceStage.title`);
+	// A tenant with calls, video calls or group video calls off gets no
+	// stage: the call steps drop out and the tour goes straight to Done.
+	const stageTitle = `${CIRCLE_STEP}.practiceStage.title`;
+	const doneTitle = `${CIRCLE_STEP}.done.title`;
+	await expect
+		.poll(
+			async () =>
+				(await titleIs(page, stageTitle)) ||
+				(await titleIs(page, doneTitle)),
+			{ timeout: STEP_TIMEOUT }
+		)
+		.toBe(true);
+	if (await titleIs(page, doneTitle)) {
+		await expect(target(page, 'practice-call-stage')).toHaveCount(0);
+		await expect(target(page, 'practice-call-dock')).toHaveCount(0);
+		await expectNoLiveMedia(page);
+		return { typed: [], call: false };
+	}
+
+	await expectTitle(page, stageTitle);
 	await expect(target(page, 'practice-call-stage')).toBeVisible();
 	// Chromium's fake camera: the own preview plays.
 	await expect(page.getByTestId('practice-call-own-video')).toBeVisible({
@@ -947,9 +968,9 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 	await expectTitle(page, `${CIRCLE_STEP}.practiceLeave.title`);
 	await clickTarget(page, 'practice-call-leave');
 
-	await expectTitle(page, `${CIRCLE_STEP}.done.title`);
+	await expectTitle(page, doneTitle);
 	await expect(target(page, 'practice-call-stage')).toHaveCount(0);
 	await expect(target(page, 'practice-call-dock')).toHaveCount(0);
 	await expectNoLiveMedia(page);
-	return { typed: [] };
+	return { typed: [], call: true };
 };

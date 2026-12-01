@@ -357,10 +357,12 @@ test.describe('practice network guard (T2)', () => {
 			const sockets = recordSockets(page);
 			const traffic = recordTraffic(page);
 			let from = traffic.mark();
+			let call = true;
 
 			await provePracticeRun(page, CIRCLE_FLOW, async (run) => {
 				from = traffic.mark();
 				const walked = await CIRCLE_FLOW.drive(page, run);
+				call = walked.call !== false;
 				await finishButton(page).click();
 				return { ...walked, finished: true };
 			});
@@ -395,7 +397,9 @@ test.describe('practice network guard (T2)', () => {
 			).toEqual([]);
 			await expect(page.locator('.element-call-iframe')).toHaveCount(0);
 			const probe = await readCallProbe(page);
-			expect(probe.getUserMedia, 'getUserMedia calls').toBe(1);
+			// One camera/microphone request for the practice stage; none
+			// where the tenant has calls off and the stage never opens.
+			expect(probe.getUserMedia, 'getUserMedia calls').toBe(call ? 1 : 0);
 			expect(probe.notifications, 'notifications').toBe(0);
 			expect(
 				probe.spoken.filter((voice) => voice.localService !== true),
