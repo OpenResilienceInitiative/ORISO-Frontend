@@ -151,7 +151,7 @@
 	padding: 0;
 	border: 0;
 	min-inline-size: 0;
-	font-size: calc(1rem * var(--oriso-personal-text-scale, 1));
+	font-size: 1rem;
 	line-height: 1.5;
 
 	legend {
@@ -247,7 +247,7 @@ html[data-oriso-personal-scheme='dark'] {
 }
 
 .personalDisplayDialog .m3Dialog__title {
-	font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+	font-size: 1.5rem;
 	line-height: 1.33;
 }
 

@@ -918,19 +918,13 @@ $room-header-back-gap: 8px;
 	}
 
 	.sessionInfo__username h3 {
-		font-size: calc(
-			var(--conversation-header-title-size, 1.125rem) *
-				var(--oriso-personal-text-scale, 1)
-		);
+		font-size: var(--conversation-header-title-size, 1.125rem);
 	}
 
 	&:not(:has(.sessionInfo__username--groupChat)) .sessionInfo__headerWrapper {
 		height: max(
 			#{$room-header-row},
-			calc(
-				var(--conversation-header-title-size, 1.125rem) *
-					var(--oriso-personal-text-scale, 1) * 1.2
-			)
+			calc(var(--conversation-header-title-size, 1.125rem) * 1.2)
 		);
 	}
 
@@ -945,7 +939,7 @@ $room-header-back-gap: 8px;
 		box-sizing: border-box;
 		min-inline-size: 0;
 		max-inline-size: 100%;
-		font-size: calc(0.75rem * var(--oriso-personal-text-scale, 1));
+		font-size: 0.75rem;
 		line-height: 1.333;
 		white-space: nowrap;
 		overflow: hidden;

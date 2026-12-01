@@ -96,7 +96,9 @@ function DisplayRailStage({
 			style={
 				{
 					'--storybook-navigation-direction': 'row',
-					'--storybook-navigation-width': desktop ? '85px' : '100%',
+					'--storybook-navigation-width': desktop
+						? '5.3125rem'
+						: '100%',
 					'--storybook-navigation-max-width': 'none',
 					'--storybook-navigation-height': desktop
 						? '860px'

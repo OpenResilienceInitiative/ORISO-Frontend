@@ -153,7 +153,7 @@ const recoveryInlineStyle = {
 	'mx': 'auto',
 	'my': 2,
 	'&& .MuiAlert-message, && .MuiAlert-message .MuiButton-root': {
-		fontSize: 'calc(0.875rem * var(--oriso-personal-text-scale, 1))',
+		fontSize: '0.875rem',
 		lineHeight: 1.43
 	},
 	'&& .MuiAlert-message .MuiButton-root': {

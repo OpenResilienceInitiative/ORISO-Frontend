@@ -71,7 +71,9 @@ function RuntimeNavigationRail({
 					'--storybook-navigation-direction': isDesktop
 						? 'row'
 						: 'column',
-					'--storybook-navigation-width': isDesktop ? '85px' : '100%',
+					'--storybook-navigation-width': isDesktop
+						? '5.3125rem'
+						: '100%',
 					'--storybook-navigation-max-width':
 						isDesktop || fullMobileShell ? 'none' : '375px',
 					'--storybook-navigation-height': isDesktop
@@ -700,4 +702,40 @@ export const RuntimeAskerRailDisplayEntryDark: Story = {
 	...RuntimeAskerRailDisplayEntry,
 	name: 'Runtime asker rail — Anzeige entry inside the panel, dark',
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } }
+};
+
+/**
+ * Profil → Anzeige → Textgröße 200 % (Frank, 1 Dec 2026: "Die Navigation ist
+ * nicht groß genug"). Labels, icons and the rail itself grow with the text;
+ * no label is cut and every item stays inside the rail.
+ */
+export const RuntimeConsultantRailAt200: Story = {
+	name: 'Consultant rail at 200 % text size',
+	args: { role: 'consultant', layout: 'desktop' },
+	globals: { textSize: '200' },
+	play: async ({ canvasElement }) => {
+		const rail = canvasElement.querySelector<HTMLElement>(
+			'.navigation__wrapper--figma-consultant'
+		)!;
+		await waitFor(() =>
+			expect(rail.getBoundingClientRect().width).toBeCloseTo(170, 0)
+		);
+		const railBounds = rail.getBoundingClientRect();
+		const labels = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.navigation__title--figma'
+			)
+		];
+		await expect(labels.length).toBeGreaterThan(3);
+		for (const label of labels) {
+			await expect(getComputedStyle(label).fontSize).toBe('22px');
+			const bounds = label.getBoundingClientRect();
+			await expect(bounds.left).toBeGreaterThanOrEqual(railBounds.left);
+			await expect(bounds.right).toBeLessThanOrEqual(railBounds.right);
+		}
+		const slot = canvasElement.querySelector<HTMLElement>(
+			'.navigation__icon-slot'
+		)!;
+		await expect(slot.getBoundingClientRect().width).toBe(96);
+	}
 };

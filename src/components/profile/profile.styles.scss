@@ -861,7 +861,7 @@ $profile-footer-justify-content: center !default;
 		justify-content: center;
 
 		.headline {
-			font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+			font-size: 1.5rem;
 			line-height: 1.33;
 			color: inherit;
 			overflow-wrap: anywhere;

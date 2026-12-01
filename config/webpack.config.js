@@ -149,6 +149,9 @@ module.exports = function (webpackEnv) {
 									stage: 3
 								}
 							],
+							// px text sizes → rem, so Profil → Anzeige → Textgröße
+							// (root font-size) reaches every text (see the file).
+							require('./fontPxToRem'),
 							// Adds PostCSS Normalize as the reset css with default options,
 							// so that it honors browserslist config in package.json
 							// which in turn let's users customize the target behavior as per their needs.

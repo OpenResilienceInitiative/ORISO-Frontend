@@ -2053,18 +2053,9 @@ export const OneToOneAppointmentWithSupervisor: Story = {
 	}
 };
 
+// 200 % comes from `globals.textSize` (root font-size, like the app).
 const inNarrowPaneAt200 = (header: React.ReactNode) => (
-	<div
-		data-oriso-personal-text-size="200"
-		style={
-			{
-				'maxInlineSize': 320,
-				'--oriso-personal-text-scale': 2
-			} as React.CSSProperties
-		}
-	>
-		{header}
-	</div>
+	<div style={{ maxInlineSize: 320 }}>{header}</div>
 );
 
 const expectWholeHeaderText = async (canvasElement: HTMLElement) => {
@@ -2091,7 +2082,8 @@ export const SingleRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'phone320' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () =>
 		inNarrowPaneAt200(
@@ -2132,7 +2124,8 @@ export const GroupRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'tablet820' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () => inNarrowPaneAt200(renderGroupHeader(mockGroupSessionSmall())),
 	play: async ({ canvasElement }) => expectWholeHeaderText(canvasElement)
