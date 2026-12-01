@@ -713,6 +713,8 @@ export const practiceCalendarTour: TourDefinition = {
 			route: CALENDAR_ROUTE,
 			target: 'calendar-view-switch',
 			placement: 'bottom',
+			// The user opens the switch and picks "Woche"; Next stays.
+			interactive: true,
 			titleKey: 'tour.calendar.step.practiceWeek.title',
 			contentKey: 'tour.calendar.step.practiceWeek.intro'
 		},
