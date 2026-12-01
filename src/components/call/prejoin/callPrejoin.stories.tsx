@@ -438,22 +438,14 @@ export const CallDevicesOkPhone: Story = {
 export const CallDevicesLargeText: Story = {
 	...callMessage,
 	name: 'Call · device check at 200 % · phone 390',
-	globals: { ...phone390Globals, scheme: 'dark', contrast: 'high' },
-	parameters: textOnThePicture,
-	beforeEach: () => {
-		const cleanDevices = withDevices('ok')();
-		const root = document.documentElement;
-		const scale = root.style.getPropertyValue(
-			'--oriso-personal-text-scale'
-		);
-		root.style.setProperty('--oriso-personal-text-scale', '2');
-		return () => {
-			if (scale)
-				root.style.setProperty('--oriso-personal-text-scale', scale);
-			else root.style.removeProperty('--oriso-personal-text-scale');
-			cleanDevices();
-		};
+	globals: {
+		...phone390Globals,
+		scheme: 'dark',
+		contrast: 'high',
+		textSize: '200'
 	},
+	parameters: textOnThePicture,
+	beforeEach: withDevices('ok'),
 	play: async ({ canvasElement, args }) => {
 		await userEvent.click(await callJoin(canvasElement));
 		await expectSettled(canvasElement);

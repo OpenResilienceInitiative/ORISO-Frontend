@@ -1443,13 +1443,27 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			white-space: nowrap;
 		}
 
+		// The taller of the faces and the name plus one preview line (rem, they
+		// follow Profil → Anzeige → Textgröße); 56px / 50px at 100 %.
 		&--kindInRow .sessionCard {
-			height: 56px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					8px
+			);
 		}
 
-		// 48px + the 2px the clip box reaches up for the avatar ring.
+		// The same + the 2px the clip box reaches up for the avatar ring.
 		&--kindInRow .sessionCard__flow {
-			height: 50px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					2px
+			);
 		}
 
 		&--kindInRow .sessionCard__trailing {

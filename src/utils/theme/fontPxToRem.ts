@@ -1,4 +1,4 @@
-import createCache from '@emotion/cache';
+import createCache, { type StylisPlugin } from '@emotion/cache';
 import { DECLARATION, prefixer, type Element } from 'stylis';
 
 // Emotion half of config/fontPxToRem.js (read that file for the why): MUI
@@ -117,7 +117,11 @@ export const fontPxToRemStylis = (element: Element) => {
 export const createTextScaleCache = () =>
 	createCache({
 		key: 'oriso',
-		stylisPlugins: [fontPxToRemStylis, prefixer]
+		// stylis' own element type is wider than Emotion's; same runtime shape.
+		stylisPlugins: [
+			fontPxToRemStylis,
+			prefixer
+		] as unknown as StylisPlugin[]
 	});
 
 let sharedCache: ReturnType<typeof createCache> | undefined;
