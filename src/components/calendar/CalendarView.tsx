@@ -332,9 +332,20 @@ const atMinutes = (day: Date, minutes: number) =>
 		minutes % 60
 	);
 
-/** Where a grip at HH:mm sits in its day column. */
-const gripTop = (time: string, first: number, last: number) =>
-	`${(Math.min(last, Math.max(first, minutesOf(time))) - first) / ((last - first) / 100)}%`;
+/**
+ * Where a grip at HH:mm sits in its day column, in pixels from the first
+ * time-slot row. The rows are `slotPx` tall per half hour; the column can
+ * be taller than the rows (a large screen or a far-out zoom stretches it
+ * to the box), so a share of the column height would drift below the
+ * grid lines.
+ */
+export const gripTop = (
+	time: string,
+	first: number,
+	last: number,
+	slotPx: number
+) =>
+	`${((Math.min(last, Math.max(first, minutesOf(time))) - first) / 30) * slotPx}px`;
 
 /** YYYY-MM-DD as the local midnight. */
 const dayOfKey = (key: string) => {
@@ -342,18 +353,45 @@ const dayOfKey = (key: string) => {
 	return new Date(year, month - 1, date);
 };
 
-/** The day column a grip sits in (FullCalendar's time-grid cell). */
-const measureColumn =
+/**
+ * The vertical extent of the time-slot rows (`[data-time]`) of the grid a
+ * day column belongs to: the nearest ancestor that holds them.
+ */
+const slotRowsExtent = (
+	column: HTMLElement
+): { top: number; bottom: number } | null => {
+	for (let node = column.parentElement; node; node = node.parentElement) {
+		const rows = node.querySelectorAll<HTMLElement>('[data-time]');
+		if (!rows.length) continue;
+		let top = Infinity;
+		let bottom = -Infinity;
+		rows.forEach((row) => {
+			const rect = row.getBoundingClientRect();
+			top = Math.min(top, rect.top);
+			bottom = Math.max(bottom, rect.bottom);
+		});
+		return bottom > top ? { top, bottom } : null;
+	}
+	return null;
+};
+
+/**
+ * The day column a grip sits in (FullCalendar's time-grid cell), measured
+ * against the time-slot rows: the column may reach below the last row,
+ * and that empty space holds no minutes.
+ */
+export const measureColumn =
 	(firstMinute: number, lastMinute: number) =>
 	(grip: HTMLElement): GripGeometry | null => {
 		const column = grip.closest<HTMLElement>('[role="cell"][data-date]');
 		if (!column) return null;
 		const rect = column.getBoundingClientRect();
+		const rows = slotRowsExtent(column);
 		return {
-			top: rect.top,
+			top: rows ? rows.top : rect.top,
 			left: rect.left,
 			width: rect.width,
-			height: rect.height,
+			height: rows ? rows.bottom - rows.top : rect.height,
 			firstMinute,
 			lastMinute
 		};
@@ -1463,7 +1501,8 @@ export const CalendarView = ({
 										top: gripTop(
 											time,
 											firstMinute,
-											lastMinute
+											lastMinute,
+											slotPx
 										)
 									}}
 								/>
