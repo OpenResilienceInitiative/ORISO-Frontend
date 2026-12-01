@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
 import {
 	listGroupEdges,
@@ -205,7 +206,28 @@ export const Active: Story = {
 				{ kind: 'session' }
 			]}
 		/>
-	)
+	),
+	// The selected deleted card wears the same ring as an open conversation:
+	// 1 px at rest, 2 px with keyboard focus, and the card keeps its size.
+	play: async ({ canvasElement }) => {
+		const card = canvasElement.querySelector(
+			'[data-cy="sessions-list-deleted-asker-item"] .sessionsListItem__content'
+		) as HTMLElement;
+		// Rows scale in (0.98 → 1); read geometry on the settled card.
+		canvasElement
+			.querySelectorAll<HTMLElement>('.sessionsListItem')
+			.forEach((row) =>
+				row.getAnimations().forEach((animation) => animation.finish())
+			);
+		(document.activeElement as HTMLElement | null)?.blur();
+		await waitFor(() => expectSelectionRing(card, 'rest'));
+		const rest = card.getBoundingClientRect();
+		card.focus();
+		await waitFor(() => expectSelectionRing(card, 'focused'));
+		const focused = card.getBoundingClientRect();
+		await expect(focused.width).toBeCloseTo(rest.width, 0);
+		await expect(focused.height).toBeCloseTo(rest.height, 0);
+	}
 };
 
 /** In the archive tab, after the counsellor moved it there. */
