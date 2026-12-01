@@ -3450,7 +3450,8 @@
 				},
 				"title": "Einstellungen",
 				"keyboardShortcuts": "Tastaturkürzel",
-				"myLinks": "Meine Links"
+				"myLinks": "Meine Links",
+				"callDevices": "Kamera & Ton"
 			}
 		},
 		"spokenLanguages": {
@@ -8710,5 +8711,23 @@
 			"skip": "Überspringen",
 			"done": "Fertig – mit „Weiter“ geht es zum nächsten Schritt."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, Mikrofon & Lautsprecher",
+		"intro": "Mit dieser Auswahl starten Ihre Anrufe. Sie gilt nur für diesen Browser auf diesem Gerät.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Lautsprecher",
+		"browserDefault": "Standard des Browsers",
+		"start": "Geräte testen",
+		"startHint": "Ihr Browser fragt dann nach Kamera und Mikrofon. Erst danach können Sie Ihre Geräte auswählen.",
+		"asking": "Ihr Browser fragt nach Kamera und Mikrofon …",
+		"stop": "Test beenden",
+		"retry": "Erneut prüfen",
+		"speakerNotChoosable": "Ihr Browser wählt den Lautsprecher selbst. Sie stellen ihn in den Ton-Einstellungen Ihres Geräts ein.",
+		"savedMissing": "„{{label}}“ ist gerade nicht angeschlossen. Bis dahin nutzt der Anruf das Standardgerät.",
+		"blur": "Hintergrund weichzeichnen",
+		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
+		"reset": "Auswahl zurücksetzen"
 	}
 }

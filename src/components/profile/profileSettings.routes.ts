@@ -24,6 +24,8 @@ import KeyboardOutlinedIcon from '@mui/icons-material/KeyboardOutlined';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import AnimationOutlinedIcon from '@mui/icons-material/AnimationOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import { CallDeviceSettings } from './CallDeviceSettings';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
 import { BrowserNotification } from './BrowserNotifications';
@@ -166,6 +168,22 @@ export const profileRoutesSettings = (
 				icon: LanguageOutlinedIcon,
 				column: COLUMN_RIGHT,
 				order: 5
+			}
+		]
+	},
+	// #2558 D1: camera, microphone, speaker and blur for calls; saved in
+	// this browser only. After "Anzeige", before the shortcuts.
+	{
+		title: 'profile.routes.settings.callDevices',
+		url: '/geraete',
+		elements: [
+			{
+				condition: (userData) =>
+					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				component: CallDeviceSettings,
+				icon: VideocamOutlinedIcon,
+				column: COLUMN_RIGHT,
+				order: 5.5
 			}
 		]
 	},
