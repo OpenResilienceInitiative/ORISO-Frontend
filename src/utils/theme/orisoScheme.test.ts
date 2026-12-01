@@ -139,7 +139,11 @@ describe('OrisoScheme golden lock (seed #A5000A, light)', () => {
 	});
 
 	it('emits every value as a #rrggbb hex string', () => {
+		// The overlay scrim is the one translucent role, and its blur a
+		// length (orisoScheme.scrim.test.ts locks both).
+		const scrim = new Set(['--oriso-scrim', '--oriso-scrim-blur']);
 		for (const [token, value] of Object.entries(tokens)) {
+			if (scrim.has(token)) continue;
 			expect(value, token).toMatch(/^#[0-9a-f]{6}$/);
 		}
 	});

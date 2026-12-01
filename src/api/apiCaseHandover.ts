@@ -262,6 +262,13 @@ export const apiCreateCaseHandoverOffer = async (
 export interface CaseHandoverRecipient {
 	consultantId: string;
 	displayName?: string;
+	/**
+	 * Tells two colleagues of the same name apart in the picker. UserService
+	 * does not send these yet (follow-up to the searchable person picker);
+	 * the picker shows them as soon as it does.
+	 */
+	username?: string;
+	agencyName?: string;
 }
 
 export const apiGetCaseHandoverRecipients = async (

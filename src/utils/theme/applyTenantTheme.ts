@@ -15,6 +15,7 @@ import {
 	normalizeHex
 } from './orisoScheme';
 import { THEME_APPLIED_EVENT } from './themeEvents';
+import { DEFAULT_PRIMARY_SEED } from './orisoTuning';
 
 import { counsellorAvatarTokens } from '../avatarColours';
 export { THEME_APPLIED_EVENT } from './themeEvents';
@@ -321,7 +322,7 @@ export const applyTenantPalette = (
 		scheme === 'light' && contrast === 'standard'
 			? palette?.tokens
 			: computeOrisoPalette(
-					palette?.seeds ?? { primary: '#A5000A' },
+					palette?.seeds ?? { primary: DEFAULT_PRIMARY_SEED },
 					scheme,
 					contrast
 				).tokens;

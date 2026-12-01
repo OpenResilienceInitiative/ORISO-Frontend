@@ -9,7 +9,8 @@
 	overflow: hidden;
 
 	&::backdrop {
-		background: rgba(0, 0, 0, 0.45);
+		background: var(--oriso-scrim);
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 	}
 
 	&__panel {

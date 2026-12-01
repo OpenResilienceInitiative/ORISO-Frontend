@@ -1,5 +1,8 @@
 // @vitest-environment oriso-jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
+import { DEFAULT_PRIMARY_SEED } from './theme/orisoTuning';
 import {
 	COUNSELLOR_AVATAR_VARS,
 	DEFAULT_COUNSELLOR_AVATAR_COLOURS,
@@ -50,5 +53,27 @@ describe('counsellor avatar colours (Frank, 2026-12-01)', () => {
 			DEFAULT_COUNSELLOR_AVATAR_COLOURS
 		);
 		root.remove();
+	});
+});
+
+describe('default counsellor avatar colour (Frank, 1 Dec: from the token, never hardcoded)', () => {
+	it('is the shipped default primary token, the one the whole palette derives from', () => {
+		const shipped = readFileSync(
+			resolve(
+				process.cwd(),
+				'src/resources/styles/mui-variables-mapping.scss'
+			),
+			'utf8'
+		).match(/--m3-primary:\s*(#[0-9a-fA-F]{6})/)?.[1];
+		expect(shipped?.toLowerCase()).toBe(DEFAULT_PRIMARY_SEED);
+	});
+
+	it('takes fill and ink from that seed, like any configured primary', () => {
+		expect(DEFAULT_COUNSELLOR_AVATAR_COLOURS).toEqual(
+			counsellorAvatarColoursOf(DEFAULT_PRIMARY_SEED)
+		);
+		expect(counsellorAvatarColoursOf(undefined)).toEqual(
+			counsellorAvatarColoursOf(DEFAULT_PRIMARY_SEED)
+		);
 	});
 });

@@ -5,7 +5,8 @@ import {
 } from '../fixtures/practiceCast';
 import {
 	PRACTICE_MAIN_ROOM_ID,
-	PRACTICE_SUPERVISION_ROOM_ID
+	PRACTICE_SUPERVISION_ROOM_ID,
+	PRACTICE_TEAM_ROOM_ID
 } from '../practiceIds';
 
 /**
@@ -22,7 +23,9 @@ export type ScriptAction =
 	| { type: 'counsellor-first-reply'; roomId: string }
 	| { type: 'supervisor-added' }
 	/** FE#2545: the counsellor's first message in the supervision chat. */
-	| { type: 'counsellor-supervision-message' };
+	| { type: 'counsellor-supervision-message' }
+	/** The Teamberatung tour: the counsellor's first message to the team. */
+	| { type: 'counsellor-team-message' };
 
 export interface ScriptReaction {
 	roomId: string;
@@ -139,6 +142,14 @@ export const createScriptEngine = ({
 						roomId: PRACTICE_SUPERVISION_ROOM_ID,
 						sender: cast.supervisor.matrixUserId,
 						body: texts.supervisorReply
+					};
+				case 'counsellor-team-message':
+					// The colleague's line: busy today, could the counsellor
+					// take the enquiry? It answers "who can take it?".
+					return {
+						roomId: PRACTICE_TEAM_ROOM_ID,
+						sender: cast.colleague.matrixUserId,
+						body: texts.teamColleagueMessage
 					};
 				default:
 					return null;
