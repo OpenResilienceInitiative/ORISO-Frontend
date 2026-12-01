@@ -2707,6 +2707,14 @@
 				"title": "Randevu iptal edildi",
 				"text": "Planlanmış bir randevu iptal edildi."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Randevu iptal edildi",
+				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Yokluğunuz sırasında iptal edilen randevular",
+				"text": "İptal edilen randevular ve grup tarihleri: {{cancelled}}. Danışanlar ve katılımcılar bilgilendirildi."
+			},
 			"appointmentBriefing": {
 				"title": "Randevu özeti",
 				"text": "Yaklaşan randevularınızın bir özeti hazır."

@@ -770,6 +770,14 @@
 				"title": "Termin abgesagt",
 				"text": "Ein geplanter Termin wurde abgesagt."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Termin abgesagt",
+				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin kannst du im Gespräch vereinbaren."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Termine während deiner Abwesenheit abgesagt",
+				"text": "Abgesagte Termine und Gesprächskreis-Termine: {{cancelled}}. Ratsuchende und Teilnehmende wurden benachrichtigt."
+			},
 			"appointmentBriefing": {
 				"title": "Termin-Briefing",
 				"text": "Eine Übersicht deiner anstehenden Termine liegt bereit."

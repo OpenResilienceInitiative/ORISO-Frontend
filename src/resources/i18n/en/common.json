@@ -2707,6 +2707,14 @@
 				"title": "Appointment cancelled",
 				"text": "A scheduled appointment has been cancelled."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Appointment cancelled",
+				"text": "Your counsellor is away at that time, so the appointment was cancelled. You can arrange a new one in the conversation."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Appointments cancelled during your absence",
+				"text": "Cancelled appointments and group dates: {{cancelled}}. Advice seekers and participants have been notified."
+			},
 			"appointmentBriefing": {
 				"title": "Appointments briefing",
 				"text": "A briefing of your upcoming appointments is ready."

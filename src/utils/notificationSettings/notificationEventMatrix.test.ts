@@ -113,6 +113,11 @@ const EXPECTED_ROW: Record<
 		consultant: 'timeCritical/appointment',
 		asker: 'timeCritical/appointment'
 	},
+	// #2500: what a counsellor's absence cancelled, one role each.
+	'appointment.cancelled.absence': { asker: 'timeCritical/appointment' },
+	'absence.appointments.cancelled': {
+		consultant: 'timeCritical/appointment'
+	},
 	'group_chat.reminder': {
 		consultant: 'timeCritical/appointment',
 		asker: 'timeCritical/appointment'

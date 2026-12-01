@@ -2707,6 +2707,14 @@
 				"title": "Rendez-vous annulé",
 				"text": "Un rendez-vous planifié a été annulé."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Rendez-vous annulé",
+				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Rendez-vous annulés pendant votre absence",
+				"text": "Rendez-vous et séances de groupe annulés : {{cancelled}}. Les personnes concernées ont été informées."
+			},
 			"appointmentBriefing": {
 				"title": "Point sur vos rendez-vous",
 				"text": "Un aperçu de vos prochains rendez-vous est disponible."
