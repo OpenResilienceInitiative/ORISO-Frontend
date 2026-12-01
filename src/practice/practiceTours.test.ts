@@ -18,7 +18,11 @@ import {
 } from './practiceRoutes';
 import { LIVE_CHAT_QUEUE_PATH } from '../components/app/liveChatRailTarget';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
-import { PRACTICE_CARD_TOUR_IDS, PRACTICE_TOUR_IDS } from './practiceTourIds';
+import {
+	PRACTICE_CARD_TOUR_IDS,
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
+	PRACTICE_TOUR_IDS
+} from './practiceTourIds';
 import {
 	isPracticeTourAvailable,
 	practiceAcceptTour,
@@ -484,6 +488,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			['invite', 'groupchat-info-invite'],
 			['edit-open', 'groupchat-info-edit'],
 			['edit', 'groupchat-circle-settings'],
+			['edit-save', 'groupchat-circle-create'],
 			['reopen', 'groupchat-list-item'],
 			['start', 'groupchat-start-button'],
 			['call', 'groupchat-call-button'],
@@ -511,14 +516,24 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(step('participants').optional).toBeFalsy();
 	});
 
-	it('lets the counsellor change the settings card and waits for "Speichern", which is not held like "Erstellen"', () => {
+	it('lets the counsellor change the settings card, then waits for "Speichern" on its own step, like "Erstellen"', () => {
+		// "Speichern" sits outside the spotlit card: the card step only
+		// explains (Next), the next step points at the button itself.
 		const edit = step('edit');
-		expect(edit.id).not.toBe('configure');
+		expect(edit.id).toBe(PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID);
+		expect(edit.target).toBe('groupchat-circle-settings');
 		expect(edit.interactive).toBe(true);
-		expect(edit.advanceOn).toEqual({
+		expect(edit.advanceOn).toBeUndefined();
+		const save = step('edit-save');
+		expect(save.target).toBe('groupchat-circle-create');
+		expect(save.advanceOn).toEqual({
 			type: 'event',
 			name: PRACTICE_TOUR_EVENTS.circleUpdated
 		});
+		// Back returns to the card.
+		expect(save.hideBack).toBeFalsy();
+		const ids = tour.steps.map((s) => s.id);
+		expect(ids.indexOf('edit') + 1).toBe(ids.indexOf('edit-save'));
 		expect(step('reopen').route).toBe('/sessions/consultant/sessionView');
 	});
 
@@ -528,6 +543,12 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(ids.indexOf('stop')).toBe(ids.length - 2);
 	});
 
+	it('ends on a done step of its own title, not the explanation tour\'s "Bereit"', () => {
+		expect(step('done').titleKey).toBe(
+			'tour.groupCircle.step.practiceDone.title'
+		);
+	});
+
 	it('ends the circle with the real "Chat beenden" and waits for the confirmed stop', () => {
 		expect(step('stop').advanceOn).toEqual({
 			type: 'event',
@@ -535,22 +556,38 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		});
 	});
 
-	it('names every click of the flyout and the confirmation in the stop step', () => {
+	it('names every click of the flyout and the confirmation in the stop step, the success dialog in the done step', () => {
 		const de = (key: string) => resolveKey(deTranslations, key) as string;
 		const text = de(step('stop').contentKey);
 		[
 			'app.menu',
 			'chatFlyout.stopGroupChat',
-			'groupChat.stopChat.securityOverlay.button1Label',
-			'groupChat.stopChat.successOverlay.button1Label'
+			'groupChat.stopChat.securityOverlay.button1Label'
 		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+		expect(text).toContain('⋮');
+		// The stop event comes with the answer, before the success dialog:
+		// the done step names its button (and the one not to press).
+		const done = de(step('done').contentKey);
+		[
+			'groupChat.stopChat.successOverlay.button1Label',
+			'groupChat.stopChat.successOverlay.button2Label'
+		].forEach((key) => expect(done).toContain(`„${de(key)}“`));
+		expect(text).not.toContain(
+			`„${de('groupChat.stopChat.successOverlay.button1Label')}“`
+		);
 		const info = de(step('info').contentKey);
-		expect(info).toContain(`„${de('app.menu')}“`);
+		expect(info).toContain(`⋮ („${de('app.menu')}“)`);
 		expect(info).toContain(`„${de('chatFlyout.groupChatInfo')}“`);
 		expect(de(step('edit-open').contentKey)).toContain(
 			`„${de('groupChat.info.settings.edit')}“`
 		);
+		expect(de(step('edit-open').contentKey)).toContain(
+			`„${de('groupChat.info.settings.headline')}“`
+		);
 		expect(de(step('edit').contentKey)).toContain(
+			`„${de('walkthrough.step.next')}“`
+		);
+		expect(de(step('edit-save').contentKey)).toContain(
 			`„${de('groupChat.circle.saveLabel')}“`
 		);
 		const invite = de(step('invite').contentKey);
@@ -586,7 +623,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 				}
 			],
 			[
-				'edit',
+				'edit-save',
 				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleUpdated }
 			],
 			['reopen', { type: 'click' }],
@@ -694,6 +731,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			'invite',
 			'edit-open',
 			'edit',
+			'edit-save',
 			'reopen',
 			'stop',
 			'done'
@@ -986,9 +1024,14 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 		[
 			'app.menu',
 			'sessionHeader.anonymous.endChat.label',
-			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm',
-			'sessionHeader.anonymous.endChat.consultant.success.buttonClose'
+			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm'
 		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+		expect(text).toContain('⋮');
+		// The end event comes with the answer, before the success dialog:
+		// the done step names its button.
+		const closeLabel = `„${de('sessionHeader.anonymous.endChat.consultant.success.buttonClose')}“`;
+		expect(text).not.toContain(closeLabel);
+		expect(de(step('done').contentKey)).toContain(closeLabel);
 	});
 
 	it('ships the end and done copy in every full locale, two sentences at most, du-form in the overlay', () => {

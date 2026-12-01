@@ -10,6 +10,7 @@ import {
 	PRACTICE_ACCEPT_TOUR_ID,
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID,
@@ -529,18 +530,28 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceEditOpen.intro'
 		},
 		{
-			// The settings card again, now with "Speichern": its fields and
-			// the save are usable; the save is answered in memory.
-			id: 'edit',
+			// The settings card again, as in `configure`: its fields stay
+			// usable inside the spotlight. "Speichern" sits outside the card
+			// and is held until `edit-save`, which waits for the save.
+			id: PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
 			target: 'groupchat-circle-settings',
 			placement: 'right',
 			interactive: true,
+			titleKey: 'tour.groupCircle.step.practiceEdit.title',
+			contentKey: 'tour.groupCircle.step.practiceEdit.intro'
+		},
+		{
+			// The real "Speichern" (same anchor as "Erstellen"); the save is
+			// answered in memory. Back returns to the card.
+			id: 'edit-save',
+			target: 'groupchat-circle-create',
+			placement: 'top',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.circleUpdated
 			},
-			titleKey: 'tour.groupCircle.step.practiceEdit.title',
-			contentKey: 'tour.groupCircle.step.practiceEdit.intro'
+			titleKey: 'tour.groupCircle.step.practiceEditSave.title',
+			contentKey: 'tour.groupCircle.step.practiceEditSave.intro'
 		},
 		{
 			// Saved: the app is back in the list, the edit form is gone.
@@ -609,7 +620,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			hideBack: true,
 			target: '',
 			placement: 'center',
-			titleKey: 'tour.groupCircle.step.done.title',
+			titleKey: 'tour.groupCircle.step.practiceDone.title',
 			contentKey: 'tour.groupCircle.step.practiceDone.intro'
 		}
 	]

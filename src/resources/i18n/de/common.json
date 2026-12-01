@@ -6680,7 +6680,7 @@
 			"step": {
 				"intro": {
 					"title": "Teamberatung: das Team fragen",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprechen Sie eine offene Anfrage mit Ihrem Team, bevor jemand sie annimmt; die ratsuchende Person sieht davon nichts."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprechen Sie eine offene Anfrage im Team-Chat – die ratsuchende Person sieht ihn nicht."
 				},
 				"openEnquiry": {
 					"title": "Anfrage öffnen",
@@ -6712,7 +6712,7 @@
 				},
 				"notify": {
 					"title": "Benachrichtigungen",
-					"intro": "Wen Sie mit @ erwähnen, bekommt die Benachrichtigung „Erwähnung im Team-Chat“. Mit „Team-Chat öffnen“ kommt die Person direkt hierher."
+					"intro": "Wen Sie mit @ erwähnen, bekommt die Benachrichtigung „Erwähnung im Team-Chat“. In der Benachrichtigung führt „Team-Chat öffnen“ direkt hierher."
 				},
 				"switchOff": {
 					"title": "Team-Chat ausschalten",
@@ -6720,7 +6720,7 @@
 				},
 				"done": {
 					"title": "Geschafft!",
-					"intro": "Sie wissen jetzt, wie Sie Ihr Team zu einer Anfrage dazuholen. Mit der Schaltfläche unten beenden Sie die Übung."
+					"intro": "Später öffnen Sie den Team-Chat über ⋮ → „Team-Chat öffnen“, und eine Zahl an ⋮ zeigt neue Beiträge. Mit „Fertig“ beenden Sie die Übung."
 				}
 			}
 		},
@@ -6775,18 +6775,19 @@
 				},
 				"practiceCall": {
 					"title": "Video-Call",
-					"intro": "Im echten Gesprächskreis starten Sie hier den Video-Call. Klicken Sie darauf: In der Übung sehen Sie nur, was passiert, ohne Kamera und Mikrofon."
+					"intro": "Im echten Kreis startet „Video-Call starten“ den Anruf sofort. Hier finden Sie den Video-Button später wieder – probieren Sie ihn aus, ohne Kamera und Mikrofon."
 				},
 				"practiceDone": {
-					"intro": "Geschafft: Sie haben einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Im echten Kreis teilen Sie vorher den Einladungs-Link, damit Teilnehmende kommen."
+					"title": "Geschafft!",
+					"intro": "Sie haben einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Klicken Sie im Fenster auf „Zur Übersicht“, nicht auf „Logout“."
 				},
 				"practiceConfigure": {
 					"title": "Beratungsstelle und Termin",
-					"intro": "Wählen Sie die Beratungsstelle, für die der Kreis stattfindet, und, falls noch keines gesetzt ist, das Thema. Prüfen Sie Datum, Uhrzeit und Dauer. Für die Übung können Sie den Rest so lassen. Dann „Weiter“."
+					"intro": "Wählen Sie die Beratungsstelle und prüfen Sie Datum, Uhrzeit und Dauer. Den Rest können Sie so lassen und dann auf „Weiter“ klicken."
 				},
 				"practiceInfo": {
 					"title": "Informationen & Einstellungen",
-					"intro": "Bevor der Kreis beginnt, prüfen Sie ihn in der Chat-Info. Klicken Sie auf „Weitere Funktionen“ und dann auf „Informationen & Einstellungen“."
+					"intro": "Bevor der Kreis beginnt, prüfen Sie ihn in der Chat-Info. Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Informationen & Einstellungen“."
 				},
 				"practiceParticipants": {
 					"title": "Teilnehmende und Rollen",
@@ -6794,22 +6795,26 @@
 				},
 				"practiceInvite": {
 					"title": "Einladen",
-					"intro": "Mit „QR-Code anzeigen“ und „Einladungs-Link kopieren“ laden Sie Teilnehmende ein. Der Übungskreis hat keinen echten Link, darum sind beide Knöpfe hier aus."
+					"intro": "Mit „QR-Code anzeigen“ und „Einladungs-Link kopieren“ laden Sie Teilnehmende ein. Der Übungskreis hat keinen echten Link, darum sind beide Knöpfe hier ausgegraut."
 				},
 				"practiceEditOpen": {
 					"title": "Einstellungen ändern",
-					"intro": "Termin, Dauer oder Begrüßungstext ändern Sie, solange der Kreis nicht läuft. Klicken Sie auf „Bearbeiten“."
+					"intro": "Solange der Kreis nicht läuft, können Sie Termin, Dauer und Begrüßungstext ändern. Klicken Sie bei „Chatraum Einstellungen“ auf „Bearbeiten“."
 				},
 				"practiceEdit": {
+					"title": "Termin anpassen",
+					"intro": "Ändern Sie zum Beispiel die Uhrzeit oder die Dauer. Klicken Sie dann auf „Weiter“."
+				},
+				"practiceEditSave": {
 					"title": "Änderung speichern",
-					"intro": "Ändern Sie zum Beispiel die Uhrzeit oder die Dauer. Dann klicken Sie auf „Speichern“."
+					"intro": "Klicken Sie auf „Speichern“. Danach steht Ihr Kreis wieder in Ihrer Beratungsliste."
 				},
 				"practiceReopen": {
-					"intro": "Gespeichert: Ihr Kreis steht wieder in Ihrer Beratungsliste. Klicken Sie darauf, um ihn zu starten."
+					"intro": "Gespeichert: Ihr Kreis steht wieder in Ihrer Beratungsliste. Klicken Sie darauf, um ihn wieder zu öffnen."
 				},
 				"practiceStop": {
 					"title": "Gesprächskreis beenden",
-					"intro": "Klicken Sie auf „Weitere Funktionen“ und „Chat beenden“, dann noch einmal auf „Chat beenden“. Danach bringt Sie „Zur Übersicht“ zur Liste."
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Chat beenden“. Bestätigen Sie mit „Chat beenden“."
 				}
 			}
 		},
@@ -7021,11 +7026,11 @@
 					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalten Sie „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt Ihr echter Status unverändert."
 				},
 				"practiceEnd": {
-					"intro": "Klicken Sie auf „Weitere Funktionen“ und „Chat beenden“, dann noch einmal auf „Chat beenden“. Danach bringt Sie „Zurück zu den Chats“ zur Liste."
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Chat beenden“. Bestätigen Sie mit „Chat beenden“."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet. In der Übung wurde nichts gesendet, Ihr echter Status ist unverändert."
+					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet – Ihr echter Status ist unverändert. Klicken Sie im Fenster auf „Zurück zu den Chats“."
 				}
 			}
 		},

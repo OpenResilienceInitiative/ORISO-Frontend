@@ -38,6 +38,12 @@ export const PRACTICE_TEAM_DISCUSSION_TOUR_ID = 'consultant-team-discussion';
  */
 export const PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID = 'configure';
 
+/**
+ * The same card in edit mode: "Speichern" sits outside the spotlit card and
+ * waits for the next step, which listens for the save.
+ */
+export const PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID = 'edit';
+
 /** The flows with a practice card of their own (Help → Meine Rundgänge). */
 export const PRACTICE_CARD_TOUR_IDS = [PRACTICE_ACCEPT_TOUR_ID] as const;
 

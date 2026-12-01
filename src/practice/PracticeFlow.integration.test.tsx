@@ -929,27 +929,47 @@ const createOpenStartAndCall = async (
 	expect(within(invite!).getByText('groupChat.copy.link.unavailable'));
 	pressNext(open + 3);
 
-	// "Bearbeiten" opens "Chat-Einstellungen"; "Speichern" is answered in
-	// memory and leads back to the list.
+	// "Bearbeiten" opens "Chat-Einstellungen": the card first (Next), then
+	// "Speichern" on its own step; the save is answered in memory and leads
+	// back to the list.
 	const editOpen = await expectStep(open + 4);
 	await act(async () => {
 		fireEvent.click(editOpen!);
 	});
 	await waitFor(() => expect(route()).toMatch(/\/editGroupChat$/), SLOW);
-	await expectStep(open + 5);
+	const editIndex = open + 5;
+	await expectStep(editIndex);
+	act(() => {
+		joyride!.onEvent({
+			action: 'update',
+			index: editIndex,
+			lifecycle: 'tooltip',
+			status: 'running',
+			type: 'tooltip'
+		});
+	});
 	const save = document.querySelector<HTMLButtonElement>(
 		'[data-tour-target="groupchat-circle-create"]'
 	)!;
 	expect(save.textContent).toContain('groupChat.circle.saveLabel');
-	await waitFor(() => expect(save.disabled).toBe(false), SLOW);
+	// Outside the spotlit card and held until its own step, like "Erstellen".
+	await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+	expect(save.disabled).toBe(true);
+	pressNext(editIndex);
+
+	const saveStep = await expectStep(editIndex + 1);
+	await waitFor(
+		() => expect(saveStep!.hasAttribute('disabled')).toBe(false),
+		SLOW
+	);
 	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleUpdated, async () => {
 		await act(async () => {
-			fireEvent.click(save);
+			fireEvent.click(saveStep!);
 		});
 	});
 
 	// Saved: back in the list; the circle is opened again.
-	const reopen = open + 6;
+	const reopen = editIndex + 2;
 	await expectStep(reopen);
 	await waitFor(
 		() => expect(route()).toBe('/sessions/consultant/sessionView'),

@@ -49,6 +49,7 @@ import { GROUP_CIRCLE_SETTINGS_OPENED } from '../../productTour/tours/groupCircl
 import { usePracticeTourAtStep } from '../../../practice/usePracticeTourProgress';
 import {
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID
 } from '../../../practice/practiceTourIds';
 import type { GuestAccountMode } from '../../guestAccountMode/guestAccountMode';
@@ -265,11 +266,19 @@ export const CircleSettingsView = ({
 		seriesFields.repeatCount <= 365 &&
 		!isSubmitting;
 	// The Gesprächskreis practice flow (FE#2545) lets the counsellor fill
-	// this card on one step and create on the next, which waits for it.
-	const isCreateHeldByPracticeTour = usePracticeTourAtStep(
+	// this card on one step and create (or save) on the next, which waits
+	// for it.
+	const isAtPracticeConfigure = usePracticeTourAtStep(
 		PRACTICE_GROUP_CIRCLE_TOUR_ID,
 		PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID
 	);
+	const isAtPracticeEdit = usePracticeTourAtStep(
+		PRACTICE_GROUP_CIRCLE_TOUR_ID,
+		PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID
+	);
+	const isCreateHeldByPracticeTour = isEditMode
+		? isAtPracticeEdit
+		: isAtPracticeConfigure;
 	const canCreate = isReady && !isCreateHeldByPracticeTour;
 
 	const handleCreate = () => {
