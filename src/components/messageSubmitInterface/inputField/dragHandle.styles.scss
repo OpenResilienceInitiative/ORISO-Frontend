@@ -57,22 +57,9 @@
 	// instead of staying pale on an active field. Since Frontend#1134 that
 	// border is `--m3-primary` (readable in dark too). Declared before
 	// `--touched` so a drag still darkens it further.
-	// FE#1134: at rest the pill takes the colour of the field line it sits
-	// on, so the supervision and team composers keep one colour family.
-	.textarea__wrapper-send-message--supervision &__pill {
-		background: var(
-			--oriso-outline-accent,
-			var(--m3-primary-fixed-dim, #ffb4aa)
-		);
-	}
-
-	.textarea__wrapper-send-message--team &__pill {
-		background: var(
-			--oriso-accent-outline-rest,
-			var(--m3-secondary-fixed-dim, #bec7d4)
-		);
-	}
-
+	// FE#1134: the supervision and team composers have no resting pill of
+	// their own: neutral like every grip (Frank, 2026-11-30, "zu präsent");
+	// only the selected and held states below take a colour.
 	.textarea__wrapper-send-message--selected &__pill {
 		background: var(--m3-primary, #a5000a);
 	}
