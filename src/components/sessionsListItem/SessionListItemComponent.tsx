@@ -805,7 +805,11 @@ export const SessionListItemComponent = ({
 			<ListCard
 				edges={cardEdges}
 				grouped={grouped}
-				className="sessionsListItem--read sessionsListItem--fallback"
+				active={Boolean(isChatActive)}
+				className={clsx(
+					!isChatActive && 'sessionsListItem--read',
+					'sessionsListItem--fallback'
+				)}
 				data-cy="session-list-item-fallback"
 			>
 				<div
@@ -813,6 +817,7 @@ export const SessionListItemComponent = ({
 					role="listitem"
 					tabIndex={0}
 					aria-label={`${fallbackName}, ${fallbackDate}`}
+					aria-current={isChatActive ? 'true' : undefined}
 					onClick={openFallback}
 					onKeyDown={(event) => {
 						if (event.key === 'Enter' || event.key === ' ') {

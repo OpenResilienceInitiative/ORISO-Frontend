@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
 import type {
 	DeletedAskerPlacement,
@@ -197,14 +198,33 @@ const expectOneOutline = async (canvasElement: HTMLElement) => {
 		const below = cards[i].getBoundingClientRect();
 		await expect(Math.round(below.top - above.bottom)).toBe(0);
 	}
-	const radius = (card: HTMLElement) =>
-		getComputedStyle(
+	// Every corner of every card: only the outline's two outer ends are
+	// round; both sides of every inner seam are square (CodeRabbit on #2616).
+	const corners = (card: HTMLElement) => {
+		const style = getComputedStyle(
 			card.querySelector('.sessionsListItem__content') as Element
 		);
-	await expect(radius(cards[0]).borderBottomLeftRadius).toBe('0px');
-	await expect(radius(cards[cards.length - 1]).borderTopLeftRadius).toBe(
-		'0px'
-	);
+		return {
+			top: [style.borderTopLeftRadius, style.borderTopRightRadius],
+			bottom: [
+				style.borderBottomLeftRadius,
+				style.borderBottomRightRadius
+			]
+		};
+	};
+	const last = cards.length - 1;
+	for (const [i, card] of cards.entries()) {
+		const { top, bottom } = corners(card);
+		for (const value of top) {
+			if (i === 0) await expect(value, `card ${i} top`).not.toBe('0px');
+			else await expect(value, `card ${i} top`).toBe('0px');
+		}
+		for (const value of bottom) {
+			if (i === last)
+				await expect(value, `card ${i} bottom`).not.toBe('0px');
+			else await expect(value, `card ${i} bottom`).toBe('0px');
+		}
+	}
 };
 
 /** The conversation list: two deleted chats between real conversations. */
@@ -251,7 +271,28 @@ export const Active: Story = {
 				{ kind: 'session' }
 			]}
 		/>
-	)
+	),
+	// The selected deleted card wears the same ring as an open conversation:
+	// 1 px at rest, 2 px with keyboard focus, and the card keeps its size.
+	play: async ({ canvasElement }) => {
+		const card = canvasElement.querySelector(
+			'[data-cy="sessions-list-deleted-asker-item"] .sessionsListItem__content'
+		) as HTMLElement;
+		// Rows scale in (0.98 → 1); read geometry on the settled card.
+		canvasElement
+			.querySelectorAll<HTMLElement>('.sessionsListItem')
+			.forEach((row) =>
+				row.getAnimations().forEach((animation) => animation.finish())
+			);
+		(document.activeElement as HTMLElement | null)?.blur();
+		await waitFor(() => expectSelectionRing(card, 'rest'));
+		const rest = card.getBoundingClientRect();
+		card.focus();
+		await waitFor(() => expectSelectionRing(card, 'focused'));
+		const focused = card.getBoundingClientRect();
+		await expect(focused.width).toBeCloseTo(rest.width, 0);
+		await expect(focused.height).toBeCloseTo(rest.height, 0);
+	}
 };
 
 /** In the archive tab, after the counsellor moved it there. */
