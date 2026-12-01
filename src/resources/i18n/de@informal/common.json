@@ -2032,6 +2032,29 @@
 			}
 		},
 		"step": {
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"title": "Gespräche",
+				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"title": "Suche",
+				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"title": "Ansicht und Töne",
+				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"title": "Gespräch beginnen",
+				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"title": "Meine Termine",
+				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
+			},
 			"0": {
 				"intro": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /><br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten."
 			},
