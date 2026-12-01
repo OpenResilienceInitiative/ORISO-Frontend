@@ -52,6 +52,7 @@ import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { BanUserOverlay } from '../banUser/BanUser';
 import { BanUserConfirmDialog } from '../banUser/BanUserConfirmDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { usePracticeControlsElement } from '../../practice';
 import { LoadingIndicator } from '../loadingIndicator/LoadingIndicator';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useSession } from '../../hooks/useSession';
@@ -549,6 +550,9 @@ const GroupChatInfoFrame = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const { fromL } = useResponsive();
+	// Practice keeps the tour step (its X ends practice, its Next goes on)
+	// reachable while the Chat-Info dialog is open.
+	const practiceControls = usePracticeControlsElement(dialog && !hidden);
 	if (!dialog) {
 		return (
 			<div className="session groupChatInfo__card">
@@ -569,6 +573,7 @@ const GroupChatInfoFrame = ({
 				onClose={onClose}
 				width={760}
 				fullScreen={!fromL}
+				reachableOutside={practiceControls}
 				data-testid="group-chat-info-dialog"
 			>
 				{children}

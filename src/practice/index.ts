@@ -3,6 +3,7 @@
  * README documents. Everything else is imported from its own file.
  */
 export { usePracticeActive } from './usePracticeActive';
+export { usePracticeControlsElement } from './usePracticeControlsElement';
 export {
 	notifyPracticeSupervisorsChanged,
 	usePracticeSupervisorsRevision

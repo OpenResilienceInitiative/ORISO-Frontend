@@ -86,12 +86,19 @@
 	}
 
 	&__progress {
+		// Long tours (Gesprächskreis: 23 steps) must not squeeze the count
+		// into one letter per line; the bullets wrap instead.
+		flex: none;
+		white-space: nowrap;
 		font-size: $font-size-secondary;
 		color: var(--m3-on-surface-variant, $tertiary);
 	}
 
 	&__bullets {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		min-width: 0;
 		gap: $grid-base * 0.5;
 	}
 
