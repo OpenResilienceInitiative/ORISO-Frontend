@@ -52,6 +52,10 @@ import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
+import {
+	TEAM_ARCHIVED_MESSAGE_TYPE,
+	teamArchivedNoticeText
+} from './teamArchivedNotice';
 import { recognizeLegacyAppointmentNotice } from './appointmentNotice';
 import { apiCallStateRead } from '../../api/apiCallState';
 import { callManager } from '../../services/CallManager';
@@ -291,7 +295,9 @@ export interface MessageItem {
 		| 'rm'
 		| 'room-removed-read-only'
 		| 'room-set-read-only'
-		| 'blur-removed';
+		| 'blur-removed'
+		/* Frontend-rendered: archived Teamberatung (teamArchivedNotice.ts). */
+		| 'team-archived';
 	rid: string;
 	isVideoActive?: boolean;
 	callLifecycle?: CallLifecycleMessage;
@@ -3008,9 +3014,34 @@ export const MessageItemComponent = ({
 		hideSystemMessages &&
 		(isSystemNotification ||
 			Boolean(alias?.messageType) ||
-			t === BLUR_REMOVED_MESSAGE_TYPE)
+			t === BLUR_REMOVED_MESSAGE_TYPE ||
+			t === TEAM_ARCHIVED_MESSAGE_TYPE)
 	) {
 		return null;
+	}
+
+	/* Frank (01.12.): an archived Teamberatung ends with a platform notice —
+	   the chat's info card, on the left, written by the platform. */
+	if (t === TEAM_ARCHIVED_MESSAGE_TYPE) {
+		const archived = teamArchivedNoticeText(
+			messageTime,
+			translate,
+			i18n?.language || 'de'
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={archived.title}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="team-archived-notice"
+				>
+					<p>{archived.text}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
 	}
 
 	if (callLifecycle && callLifecycle.roomRef === rid) {

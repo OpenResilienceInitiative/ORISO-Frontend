@@ -747,7 +747,7 @@ it('keeps the original enquiry available after an opening error and retries into
 	expect(screen.queryByRole('alert')).toBeNull();
 }, 20000);
 
-it('shows an empty archived team discussion without inviting the counsellor to write', async () => {
+it('says an empty archived team discussion is archived, without inviting the counsellor to write', async () => {
 	boundary.open.mockResolvedValue({ matrixRoomId: TEAM, status: 'ARCHIVED' });
 	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, { teamChannel: true });
 	await waitFor(
@@ -755,7 +755,16 @@ it('shows an empty archived team discussion without inviting the counsellor to w
 			const panel = view.container.querySelector(
 				'.chatStage__panel .sidePanel'
 			);
-			expect(panel?.textContent).toContain(
+			// Frank (01.12.): archived must not look merely empty.
+			expect(
+				panel?.querySelector('[data-cy="team-chat-archived-banner"]')
+					?.textContent
+			).toContain('teamDiscussion.archivedBanner');
+			expect(
+				panel?.querySelector('[data-cy="panel-header-status"]')
+					?.textContent
+			).toBe('teamDiscussion.archivedChip');
+			expect(panel?.textContent).not.toContain(
 				'notifications.center.preview.empty'
 			);
 			expect(panel?.textContent).not.toContain(
@@ -797,6 +806,15 @@ it('keeps archived team history readable without a composer when the server repo
 				'.chatStage__panel .sidePanel'
 			);
 			expect(panel?.textContent).toContain(history);
+			// Archived with history (Frank, 01.12.): the header says
+			// "Archiviert" and the room ends with a closing system message.
+			expect(
+				panel?.querySelector('[data-cy="panel-header-status"]')
+					?.textContent
+			).toBe('teamDiscussion.archivedChip');
+			expect(panel?.textContent).toContain(
+				'chatStage.panel.team.archivedNotice.title'
+			);
 			expect(
 				panel?.querySelector(
 					'[contenteditable="true"], textarea, [role="textbox"]'
@@ -1977,7 +1995,58 @@ it('switches an open team chat off from "Weitere Funktionen" after the confirmat
 	).toContain('teamDiscussion.closed.title');
 }, 20000);
 
+const teamHistory = () =>
+	boundary.rooms.set(
+		TEAM,
+		room(TEAM, [
+			new MatrixEvent({
+				event_id: '$team-before-accept',
+				room_id: TEAM,
+				sender: '@colleague:test',
+				type: 'm.room.message',
+				origin_server_ts: Date.now(),
+				content: {
+					msgtype: 'm.text',
+					body: 'Vor der Annahme besprochen.'
+				}
+			})
+		])
+	);
+
+it('after accept: an archived team chat nobody ever wrote in is not offered at all (Frank, 01.12.)', async () => {
+	boundary.getTeam.mockResolvedValue({
+		matrixRoomId: TEAM,
+		status: 'ARCHIVED'
+	});
+	boundary.rooms.set(TEAM, room(TEAM, []));
+	openEnquiry(SESSION_LIST_TYPES.MY_SESSION, { status: 2 });
+	await waitFor(() => expect(boundary.getTeam).toHaveBeenCalled());
+	const [trigger] = await screen.findAllByRole('button', {
+		name: /app\.menu/
+	});
+	fireEvent.click(trigger);
+	// The menu is open (its other entries render) but has no team chat.
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-cy^="session-menu-"]')
+		).not.toBeNull()
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-cy="session-menu-team-chat"]')
+		).toBeNull()
+	);
+	// Nor anywhere else: no header entry, no channel card row.
+	expect(
+		document.querySelector('[data-cy="session-header-team-chat"]')
+	).toBeNull();
+	expect(
+		document.querySelector('[data-cy="channel-switcher-item-team"]')
+	).toBeNull();
+}, 20000);
+
 it('after accept with "Team-Chat nach Annahme" off: "Weitere Funktionen" opens the archived team chat read-only, without chip or switch (FE#2491)', async () => {
+	teamHistory();
 	boundary.getTeam.mockResolvedValue({
 		matrixRoomId: TEAM,
 		status: 'ARCHIVED'

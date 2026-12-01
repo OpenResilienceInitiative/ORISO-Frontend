@@ -4,6 +4,7 @@ import {
 	PASSAGE_BLUR_EVENT_TYPE,
 	withPassageBlurs
 } from '../selectionReply/passageBlurEvents';
+import { isTeamRoomKnownEmpty } from '../chatStage/teamPanelState';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
 import * as React from 'react';
@@ -194,6 +195,8 @@ export const SessionStream = ({
 		sessionId?: number;
 		roomId?: string;
 		messages: MessageItem[];
+		/** Joined member holding the whole room, and no message in it. */
+		knownEmpty?: boolean;
 	}>({ messages: [] });
 	const [overlayItem, setOverlayItem] = useState<OverlayItem>(null);
 	const [isOverlayActive, setIsOverlayActive] = useState(false);
@@ -371,6 +374,10 @@ export const SessionStream = ({
 		teamMessageState.roomId === teamRoomId
 			? teamMessageState.messages
 			: EMPTY_MESSAGES;
+	const teamRoomKnownEmpty =
+		teamMessageState.sessionId === activeSession.item?.id &&
+		teamMessageState.roomId === teamRoomId &&
+		teamMessageState.knownEmpty === true;
 	const [matrixTypingUsers, setMatrixTypingUsers] = useState<TypingUser[]>(
 		[]
 	);
@@ -600,12 +607,26 @@ export const SessionStream = ({
 							)
 						: []
 				);
+				const preparedTeamMessages = teamRoomId
+					? prepareRoomMessages(teamEvents, teamRoomId)
+					: [];
 				setTeamMessageState({
 					sessionId: activeSession.item?.id,
 					roomId: teamRoomId,
-					messages: teamRoomId
-						? prepareRoomMessages(teamEvents, teamRoomId)
-						: []
+					messages: preparedTeamMessages,
+					knownEmpty: teamRoomId
+						? isTeamRoomKnownEmpty({
+								membership:
+									chatTransportService.getMyMatrixRoomMembership(
+										teamRoomId
+									),
+								messageCount: preparedTeamMessages.length,
+								hasMoreOnServer:
+									chatTransportService.getMatrixRoomHistoryState(
+										teamRoomId
+									).hasMoreOnServer
+							})
+						: false
 				});
 				setLoading(false);
 				return Promise.resolve(true);
@@ -1924,6 +1945,8 @@ export const SessionStream = ({
 					(canSwitchTeamDiscussion || !!teamDiscussion)
 				}
 				teamDiscussionStatus={teamDiscussion?.status}
+				teamDiscussionArchiveDate={teamDiscussion?.archiveDate}
+				teamDiscussionKnownEmpty={teamRoomKnownEmpty}
 				teamDiscussionResolved={teamDiscussionResolved}
 				teamDiscussionError={!!teamDiscussionError}
 				onSwitchTeamDiscussionOn={

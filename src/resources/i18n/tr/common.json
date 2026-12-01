@@ -525,6 +525,10 @@
 				"empty": {
 					"title": "Ekip danışmanlığını başlat",
 					"text": "Aşağıdan ekibinize ilk mesajı yazın."
+				},
+				"archivedNotice": {
+					"title": "Ekip danışmanlığı arşivlendi",
+					"text": "Talep kabul edildi ({{date}}). Ekip danışmanlığı böylece sona erdi; ekip geçmişi okumaya devam edebilir."
 				}
 			}
 		},

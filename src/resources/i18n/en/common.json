@@ -520,6 +520,10 @@
 				"empty": {
 					"title": "Start team consultation",
 					"text": "Write the first message to your team below."
+				},
+				"archivedNotice": {
+					"title": "Team consultation archived",
+					"text": "The enquiry was accepted ({{date}}). The team consultation is now closed; the team can still read its history."
 				}
 			}
 		},

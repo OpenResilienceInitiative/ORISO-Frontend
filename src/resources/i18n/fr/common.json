@@ -525,6 +525,10 @@
 				"empty": {
 					"title": "Démarrer la consultation d’équipe",
 					"text": "Écrivez ci-dessous le premier message à votre équipe."
+				},
+				"archivedNotice": {
+					"title": "Consultation d’équipe archivée",
+					"text": "La demande a été acceptée ({{date}}). La consultation d’équipe est donc terminée ; l’équipe peut toujours en lire l’historique."
 				}
 			}
 		},

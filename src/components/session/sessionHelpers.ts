@@ -7,6 +7,7 @@ import {
 	STATUS_ENQUIRY
 } from '../../globalState/interfaces';
 
+import { TEAM_ARCHIVED_MESSAGE_TYPE } from '../message/teamArchivedNotice';
 import { MessageItem } from '../message/MessageItemComponent';
 import {
 	formatToDDMMYYYY,
@@ -312,6 +313,56 @@ export const buildSupervisionTimeline = (
 	return first
 		? [item, { ...first, messageDate: emptyDate }, ...rest]
 		: [item];
+};
+
+/** Timeline id of the frontend-rendered "team room archived" notice. */
+export const TEAM_ARCHIVED_NOTICE_ID = '$team-archived-notice';
+
+export interface TeamArchivedNoticeInput {
+	/** Matrix id of the team room. */
+	roomId: string;
+	/** Server archive timestamp (`TeamDiscussion.archiveDate`). */
+	archiveDate?: string | null;
+	askerMatrixUserId?: string;
+}
+
+/**
+ * Frank (01.12.): once the enquiry is accepted and the team room archived
+ * (ADR-016), the room ends with a platform notice saying so — the chat's
+ * info card (`TEAM_ARCHIVED_MESSAGE_TYPE` → `ChatSystemMessageCard`),
+ * frontend-rendered, never counted as unread. Placed at the end at the
+ * archive time: it is the last thing that happened in the room.
+ */
+export const appendTeamArchivedNotice = (
+	messages: MessageItem[],
+	notice: TeamArchivedNoticeInput
+): MessageItem[] => {
+	const last = messages[messages.length - 1];
+	const archivedAt = notice.archiveDate
+		? new Date(notice.archiveDate).getTime()
+		: Number.NaN;
+	const lastAt = Number(last?.messageTime);
+	const messageTime = Number.isFinite(archivedAt)
+		? archivedAt
+		: Number.isFinite(lastAt)
+			? lastAt + 1
+			: Date.now();
+	const item: MessageItem = {
+		_id: TEAM_ARCHIVED_NOTICE_ID,
+		rid: notice.roomId,
+		userId: '@system:oriso',
+		username: 'system',
+		displayName: 'system',
+		askerMatrixUserId: notice.askerMatrixUserId,
+		messageDate: { str: '', date: null },
+		messageTime: String(messageTime),
+		isNotRead: false,
+		t: TEAM_ARCHIVED_MESSAGE_TYPE,
+		message: '',
+		threadRootEventId: null,
+		replyToEventId: null
+	};
+	return [...messages, item];
 };
 
 export const selectDisplayName = (userObject) => {
