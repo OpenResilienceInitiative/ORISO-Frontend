@@ -79,6 +79,14 @@ export interface CalendarWorkGripProps {
 
 const STOPPED = ['mousedown', 'touchstart', 'click', 'dblclick'] as const;
 
+/**
+ * The CSS zoom the ghost's portal target (the body) is drawn with. The
+ * measured geometry is in viewport pixels, but a fixed element's `top`
+ * under CSS zoom is scaled once more, so it is divided back.
+ */
+export const portalZoom = (target: HTMLElement = document.body) =>
+	target.currentCSSZoom || 1;
+
 export const CalendarWorkGrip = ({
 	edge,
 	day,
@@ -260,9 +268,9 @@ export const CalendarWorkGrip = ({
 					<div
 						className="calendarGrip__ghost"
 						style={{
-							top: ghostTop,
-							left: drag.geometry.left,
-							width: drag.geometry.width
+							top: ghostTop / portalZoom(),
+							left: drag.geometry.left / portalZoom(),
+							width: drag.geometry.width / portalZoom()
 						}}
 						data-cy="calendar-grip-ghost"
 					>

@@ -2871,8 +2871,9 @@ export const TenantPrimaryColour: Story = {
 		await expect(restingPostcode.borderTopColor).toBe(
 			tenant('--m3-secondary-fixed')
 		);
+		// The postcode sits on the card surface, so it takes surface ink.
 		await expect(restingPostcode.color).toBe(
-			tenant('--m3-on-secondary-fixed-variant')
+			tenant('--m3-on-surface-variant')
 		);
 
 		for (const row of [selected, resting]) {
@@ -3771,7 +3772,13 @@ export const GroupRailAvatarCustomTheme: Story = {
 };
 
 /** A Träger's dark tokens on a wrapper, so several brands sit side by side. */
-function DarkBrandColumn({ primary }: { primary: string }) {
+function DarkBrandColumn({
+	primary,
+	grouped = false
+}: {
+	primary: string;
+	grouped?: boolean;
+}) {
 	const { tokens } = computeOrisoPalette({ primary }, 'dark');
 	return (
 		<div
@@ -3786,6 +3793,8 @@ function DarkBrandColumn({ primary }: { primary: string }) {
 				<RuntimeCard
 					index={0}
 					isBeforeActive
+					grouped={grouped}
+					isGroupEnd={!grouped}
 					item={runtimeSessionItem({
 						sessionOverrides: {
 							id: 4402,
@@ -3793,7 +3802,12 @@ function DarkBrandColumn({ primary }: { primary: string }) {
 						} as any
 					})}
 				/>
-				<RuntimeCard index={1} item={runtimeSessionItem()} />
+				<RuntimeCard
+					index={1}
+					grouped={grouped}
+					isGroupStart={!grouped}
+					item={runtimeSessionItem()}
+				/>
 			</div>
 		</div>
 	);
@@ -3882,5 +3896,42 @@ export const DarkSelectedCardAcrossBrands: Story = {
 			await expect(topic.borderTopColor).toBe(postcode.borderTopColor);
 			await expect(postcode.backgroundColor).toBe('rgba(0, 0, 0, 0)');
 		}
+	}
+};
+
+/**
+ * Dark, grouped list (CodeRabbit on FE#2666): the selected card's topic and
+ * postcode keep one outline colour at rest and while focus is inside the card.
+ */
+export const DarkSelectedGroupedPillOutline: Story = {
+	name: 'Dunkel — gruppiert, Pill-Umriss bleibt einheitlich (auch mit Fokus)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return <DarkBrandColumn primary="#a5000a" grouped />;
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const active = canvasElement.querySelector<HTMLElement>(
+				'.sessionsListItem--grouped.sessionsListItem--active'
+			);
+			expect(active).not.toBeNull();
+			return active!;
+		});
+		const outlines = () => [
+			getComputedStyle(part(row, '.sessionsListItem__topic'))
+				.borderTopColor,
+			getComputedStyle(part(row, '.sessionsListItem__postcode'))
+				.borderTopColor
+		];
+		const [restTopic, restPostcode] = outlines();
+		await expect(restPostcode).toBe(restTopic);
+		const focusable = row.querySelector<HTMLElement>(
+			'button, a[href], [tabindex]:not([tabindex="-1"])'
+		)!;
+		focusable.focus();
+		await waitFor(() => expect(row.matches(':focus-within')).toBe(true));
+		const [focusTopic, focusPostcode] = outlines();
+		await expect(focusPostcode).toBe(focusTopic);
 	}
 };

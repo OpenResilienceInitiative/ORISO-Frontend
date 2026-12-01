@@ -41,7 +41,10 @@ $session-chip-hover-bg: var(--m3-secondary-container, #646d78);
 $session-topic-rest-bg: var(--m3-secondary-fixed, #dae3f0);
 $session-topic-rest-fg: var(--m3-on-secondary-fixed-variant, #3f4852);
 $session-postcode-border: $session-topic-rest-bg;
-$session-postcode-color: $session-topic-rest-fg;
+
+// The postcode sits on the card surface, not on the accent fill, so it takes
+// surface ink: a custom accent (e.g. white in dark) cannot make it unreadable.
+$session-postcode-color: var(--m3-on-surface-variant, #444748);
 $case-handover-action: var(--m3-primary, $primary);
 $case-handover-action-hover: var(--m3-primary-hover, $hover-primary);
 $case-handover-action-disabled: var(--m3-surface-variant, #d8dde3);
@@ -2030,6 +2033,16 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		&:not(.sessionsListItem--menuOpen):focus-within {
 			@include session-card-selected;
+		}
+
+		// Dark (Frank *5): the postcode outline matches the topic's container
+		// tone at rest and with focus inside; the mixins above would paint it
+		// in the brand or outline-accent colour instead.
+		html[data-oriso-personal-scheme='dark'] & .sessionsListItem__postcode,
+		html[data-oriso-personal-scheme='dark']
+			&:not(.sessionsListItem--menuOpen):focus-within
+			.sessionsListItem__postcode {
+			border-color: $topic-tag-active-bg;
 		}
 	}
 
