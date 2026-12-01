@@ -21,6 +21,7 @@ import { BUTTON_TYPES, Button, ButtonItem } from '../../button/Button';
 import { useMatrixClient } from '../../../globalState/context/MatrixClientContext';
 import { RoomMember } from 'matrix-js-sdk';
 import { MemberAvatarStack, StackMember } from '../MemberAvatarStack';
+import { HEADER_TITLE_MIN_WIDTH } from '../roomHeaderDensity';
 import { chatTransportService } from '../../../services/chatTransportService';
 import {
 	ActivityMap,
@@ -49,7 +50,9 @@ import { isPracticeMode, openPracticeCallStage } from '../../../practice';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
-const TITLE_ROW_RESERVED_WIDTH = 76 + 12 * 2 + 140;
+// Type pill + gaps + the name's minimum: the name gives way to faces down to
+// HEADER_TITLE_MIN_WIDTH, then ends in "…" (Frank, 1 Dec 2026).
+const TITLE_ROW_RESERVED_WIDTH = 76 + 12 * 2 + HEADER_TITLE_MIN_WIDTH;
 
 interface GroupChatHeaderProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;

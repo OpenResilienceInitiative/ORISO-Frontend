@@ -38,4 +38,19 @@ $room-call-button-radius: 12px;
 	.button__item.button__smallIcon:hover {
 		background: transparent;
 	}
+
+	// The glyphs paint their own surface (`call/CallHeaderIcons`), so the
+	// molecule's disabled text colour never reaches them: a disabled call
+	// button looked exactly like a live one and a click on it did nothing
+	// (supervision side room without the counsellor in it, Dev 1 Dec 2026).
+	// M3 disabled content: 38 % and no colour.
+	.button__item.button__smallIcon[disabled],
+	.button__item.button__smallIcon.button__item--disabled {
+		cursor: not-allowed;
+
+		svg {
+			opacity: 0.38;
+			filter: grayscale(1);
+		}
+	}
 }

@@ -177,6 +177,16 @@
 		}
 	}
 
+	// Room headers (session, group, side panel): a title follows the stack,
+	// so the last face's overhang stays reserved; the badge adds its 8px on
+	// top via the margin above. The list card keeps 0 and wraps its text.
+	&--badge.sessionInfo__participants,
+	&--badge.panelHeader__participants {
+		padding-right: calc(
+			var(--participant-size, 40px) - var(--participant-step, 28px)
+		);
+	}
+
 	// Bubble: a grey speech bubble whose tail points at the avatars.
 	&--bubble {
 		.participantStack__item--overflow {

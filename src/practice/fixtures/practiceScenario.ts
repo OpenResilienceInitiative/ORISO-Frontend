@@ -34,14 +34,17 @@ import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
  * anonymous live chat, the Gesprächskreis tour (FE#2545) with no circle yet:
  * the counsellor creates it. The Supervision tour (FE#2545) starts on the
  * same open enquiry as F1; its accept also attaches the practice standing
- * supervisor, as the real accept does (#2386).
+ * supervisor, as the real accept does (#2386). The Teamberatung tour starts
+ * on the same open enquiry with an empty team room: the counsellor switches
+ * the team chat on and writes first, and the colleague answers.
  */
 export type PracticeStart =
 	| 'enquiry'
 	| 'acceptedCase'
 	| 'liveChat'
 	| 'groupCircle'
-	| 'supervision';
+	| 'supervision'
+	| 'teamDiscussion';
 
 export const PRACTICE_SYSTEM_MATRIX_USER_ID = practiceUserId('system');
 
@@ -239,13 +242,18 @@ export const createPracticeScenario = ({
 				roomId: PRACTICE_TEAM_ROOM_ID,
 				name: script.names.teamRoom,
 				members: [memberOf(cast.colleague), counsellorMember],
-				messages: [
-					{
-						sender: cast.colleague.matrixUserId,
-						body: texts.teamColleagueMessage,
-						ts: enquiryTs + 5 * minute
-					}
-				]
+				// The Teamberatung tour switches a new team chat on: nobody
+				// has written yet, the colleague answers the counsellor.
+				messages:
+					start === 'teamDiscussion'
+						? []
+						: [
+								{
+									sender: cast.colleague.matrixUserId,
+									body: texts.teamColleagueMessage,
+									ts: enquiryTs + 5 * minute
+								}
+							]
 			},
 			{
 				roomId: PRACTICE_SUPERVISION_ROOM_ID,

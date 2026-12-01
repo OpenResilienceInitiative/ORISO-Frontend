@@ -284,6 +284,35 @@ describe('registration footer — contract', () => {
 		expect(style['backdrop-filter']).toBe('blur(8px)');
 	});
 
+	it('turns dark with the device before sign-in (W2/W8)', () => {
+		const footer = findFixedFooter();
+		const css = Array.from(document.querySelectorAll('style'))
+			.map((node) => node.textContent ?? '')
+			.join('\n');
+		const blocks: CssBlock[] = [];
+		collectBlocks(css, null, blocks);
+		const classes = Array.from(footer.classList, (name) => `.${name}`);
+		const publicDark = blocks.find((block) =>
+			block.selector
+				.split(',')
+				.some(
+					(selector) =>
+						selector.includes('body[data-oriso-login-dark]') &&
+						classes.some((name) => selector.includes(name))
+				)
+		);
+
+		expect(
+			publicDark,
+			'the bar has a rule for the pre-sign-in dark scheme'
+		).toBeTruthy();
+		expect(
+			Object.fromEntries(splitDeclarations(publicDark?.body ?? ''))[
+				'background-color'
+			]
+		).toBe(registrationMd3.surfaceContainerLowest);
+	});
+
 	it('holds the navigation actions', () => {
 		const footer = findFixedFooter();
 
