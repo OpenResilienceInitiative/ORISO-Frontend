@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
 import { ChatroomMainInteractionIcon } from './ChatroomMainInteractionIcon';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import './sessionHeader.styles.scss';
 
 const Frame = (
@@ -85,4 +86,35 @@ export const SupervisionUnavailable: Story = {
 /** The agency answer is still loading: supervision waits, handover is ready. */
 export const SupervisionStillLoading: Story = {
 	args: { supervisionAvailable: false }
+};
+
+export const KeyboardFocus: Story = {
+	globals: { scheme: 'dark' },
+	render: () => (
+		<ChatroomMainInteractionIcon
+			type="nearby"
+			showAddIcon
+			addLabel="Hinzufügen oder übergeben"
+			onAddClick={() => undefined}
+		/>
+	),
+	play: async ({ canvas, userEvent }) => {
+		const opener = canvas.getByRole('button', {
+			name: 'Hinzufügen oder übergeben'
+		});
+		await userEvent.tab();
+		await expect(opener).toHaveFocus();
+		const style = getComputedStyle(opener);
+		await expect(style.borderRadius).toBe('50%');
+		await expect(style.outlineStyle).toBe('solid');
+		await expect(style.outlineWidth).toBe('2px');
+		const pill = opener.closest('.chatroomMainInteractionIcon');
+		if (!pill) throw new Error('Add button is outside the header pill');
+		await expect(
+			wcagContrast(
+				style.outlineColor,
+				getComputedStyle(pill).backgroundColor
+			)
+		).toBeGreaterThanOrEqual(3);
+	}
 };

@@ -716,7 +716,7 @@ $room-header-back-gap: 8px;
 	// The button is the 32 px circle itself, not a 32 × 40 box around it:
 	// the open menu's scrim cuts its spotlight hole from this element's box
 	// and radius, so a box showed a dark square behind the "+" (Frank,
-	// 2026-12-01). Focus and open state are drawn inside the circle.
+	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
 		width: 32px;
 		height: 32px;
@@ -740,19 +740,15 @@ $room-header-back-gap: 8px;
 		// A round ring in the pill's own ink (the mail icon's colour), so it
 		// reads against the pill in every scheme and contrast level.
 		&:focus-visible {
-			outline: none;
+			--oriso-focus-ring-color: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 
-			.chatroomMainInteractionIcon__addContent {
-				box-shadow: 0 0 0 2px
-					var(
-						--chatroom-main-icon-ink,
-						var(--m3-surface-container-lowest, #ffffff)
-					);
-			}
+			@include control-focus-ring(1px);
 
 			@media (forced-colors: active) {
-				outline: 2px solid CanvasText;
-				outline-offset: -2px;
+				--oriso-focus-ring-color: CanvasText;
 			}
 		}
 	}
@@ -801,9 +797,7 @@ $room-header-back-gap: 8px;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		transition:
-			background-color 140ms ease,
-			box-shadow 140ms ease;
+		transition: background-color 140ms ease;
 	}
 
 	&__add--interactive:hover &__addContent {
