@@ -287,10 +287,11 @@ body.productTour--running .MuiSnackbar-root {
 // MUI's tooltip layer, as the removed banner used), so its text and X stay
 // usable.
 
-// The widest dialog that can open during practice: supervisor appointment
-// (680 px; call start 560 px, manage supervisors 600 px). Raise it when a
-// wider one joins, so the card never sits beside a dialog it overlaps.
-$practice-dialog-max-width: 680px;
+// The widest dialog that can open during practice: the perspective preview
+// (880 px; supervisor appointment 680 px, call start 560 px, manage
+// supervisors 600 px). Raise it when a wider one joins, so the card never
+// sits beside a dialog it overlaps.
+$practice-dialog-max-width: 880px;
 
 // Room for a 260 px card beside it, with 16 px margin and 16 px gap.
 $practice-card-beside-from: $practice-dialog-max-width + 2 * (260px + 32px);
