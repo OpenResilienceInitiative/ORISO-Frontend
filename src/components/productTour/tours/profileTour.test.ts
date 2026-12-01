@@ -24,6 +24,10 @@ describe('consultant-profile', () => {
 			['/profile/allgemeines', 'profile-overview'],
 			['/profile/allgemeines/oeffentlich', 'profile-public'],
 			['/profile/aktivitaeten/abwesenheit', 'profile-absence'],
+			[
+				'/profile/aktivitaeten/abwesenheit',
+				'livechat-availability-settings'
+			],
 			['/profile/einstellungen/email', 'profile-notifications'],
 			['/profile/einstellungen/email', 'settings-email-main'],
 			['/profile/einstellungen/email', 'settings-notify-areas'],

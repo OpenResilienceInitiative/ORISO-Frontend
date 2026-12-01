@@ -61,6 +61,15 @@ export const consultantProfileTour: TourDefinition = {
 			'profile-absence',
 			{ optional: true }
 		),
+		// Explained only: "Bin verfügbar" shows the counsellor to waiting
+		// advice seekers, so it is switched on for real work, not in a tour.
+		setting(
+			'livechat',
+			'liveChat',
+			'/profile/aktivitaeten/abwesenheit',
+			'livechat-availability-settings',
+			{ optional: true }
+		),
 		setting(
 			'notifications',
 			'notifications',

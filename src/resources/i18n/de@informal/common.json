@@ -2888,22 +2888,22 @@
 			"step": {
 				"overview": {
 					"title": "Dein Profil",
-					"intro": "Im Profil stellst du ein, wie ORISO für dich arbeitet. Der Rundgang zeigt jede wichtige Einstellung, und was du änderst, gilt sofort."
+					"intro": "Im Profil stellst du ein, wie ORISO für dich arbeitet. Der Rundgang zeigt jede wichtige Einstellung der Reihe nach."
 				},
 				"public": {
 					"intro": "Diese Angaben sehen Ratsuchende: dein Name, deine Sprachen und deine Beratungsstellen. Halte sie aktuell."
 				},
 				"absence": {
-					"intro": "Bist du länger weg, schalte hier „Ratsuchende über meine Abwesenheit informieren“ ein. Ratsuchende sehen dann deine Nachricht, deshalb erst einschalten, wenn du wirklich weg bist."
+					"intro": "Hier hinterlegst du eine Abwesenheitsnachricht, auf Wunsch mit Von- und Bis-Datum. Mit „Ratsuchende über meine Abwesenheit informieren“ sehen Ratsuchende sie, solange du abwesend bist."
 				},
 				"notifications": {
 					"intro": "Hier legst du fest, wie du von Neuem erfährst: per E-Mail, im Browser und mit Ton."
 				},
 				"security": {
-					"intro": "Unter „Anmeldung & Konto“ änderst du dein Passwort und verwaltest die Zwei-Faktor-Authentifizierung. Neu: die Wiederherstellung alter Nachrichten – richte sie ein, damit du verschlüsselte Nachrichten auch auf einem neuen Gerät lesen kannst."
+					"intro": "Unter „Anmeldung & Konto“ änderst du dein Passwort und verwaltest die Zwei-Faktor-Authentifizierung."
 				},
 				"display": {
-					"intro": "Unter „Anzeige“ stellst du Effekte und das Aussehen deiner Listen ein."
+					"intro": "Unter „Anzeige“ stellst du Textgröße, Farbschema und Kontrast ein, dazu Effekte und das Aussehen deiner Listen."
 				},
 				"shortcuts": {
 					"intro": "Neu: Viele Aktionen erreichst du per Tastatur. Hier findest du alle Kürzel."
@@ -2927,7 +2927,7 @@
 					"intro": "Hier wählst du den Ton für Systemmeldungen und seine Lautstärke. Drück ▶, um ihn zu hören."
 				},
 				"recovery": {
-					"intro": "Wichtig: Richte die „Wiederherstellung alter Nachrichten“ ein. Ohne sie kannst du verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen."
+					"intro": "Wichtig: Ohne die „Wiederherstellung alter Nachrichten“ kannst du verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen. Richte sie hier ein, gern gleich nach dem Rundgang."
 				},
 				"timeline": {
 					"intro": "Wähle, wie die Gesprächsliste anstehende Termine zeigt: oben getrennt oder in einer durchgehenden Zeitleiste."
@@ -2937,6 +2937,9 @@
 				},
 				"sendKey": {
 					"intro": "Bei „Nachricht senden“ legst du fest, mit welcher Taste eine Nachricht abgeschickt wird."
+				},
+				"liveChat": {
+					"intro": "Mit „Bin verfügbar“ siehst du wartende anonyme Ratsuchende unter „Live-Chat Anfragen“. Schalte es nur ein, wenn du gleich antworten kannst."
 				}
 			}
 		},
@@ -2952,7 +2955,7 @@
 					"intro": "Wechsle zwischen Tag, Woche, Monat und Liste. Die Liste zeigt außerdem deine Links ohne Termin."
 				},
 				"workingHours": {
-					"intro": "Deine Arbeitszeit bestimmt, wann Ratsuchende Termine buchen können. Mit „Ändern“ passt du sie an."
+					"intro": "Deine Arbeitszeit ist im Kalender hell, alles andere schattiert. Termine bleiben auch außerhalb möglich; mit „Ändern“ passt du sie an."
 				},
 				"settings": {
 					"intro": "Unter ⋮ legst du Arbeitszeit und Sprechstunden fest, trägst Sperrzeiten mit Wiederholung und freie Tage ein und verbindest Outlook oder Google."
@@ -2961,7 +2964,7 @@
 					"intro": "Deine Direktlinks liegen jetzt hier in der Liste: kopieren, als QR-Code teilen oder bearbeiten."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst einen Termin an, siehst den Anruf aus Sicht der ratsuchenden Person und trägst Sperrzeit, Mittagspause und Abwesenheit ein."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst Termine und eine Direkteinladung an, sagst einen Termin ab, trägst Sperrzeit, Pause und Abwesenheit ein und schaltest die automatische Bestätigung ein."
 				},
 				"practiceOverview": {
 					"title": "Dein Terminbereich",
@@ -2971,31 +2974,31 @@
 					"intro": "Klicke auf „Neu“, wähle unter „Beratung“ die erfundene ratsuchende Person und klicke auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
 				},
 				"practiceCall": {
-					"intro": "Zur Terminzeit startest du den Videoanruf im Chat, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
+					"intro": "Zur Terminzeit startest du den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
 				},
 				"practiceInvitation": {
-					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“. Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
+					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
 				},
 				"practiceCancel": {
-					"intro": "Unter „Als Nächstes“ stehen deine neuen Termine. Klicke einen an, wähle „Absagen“ und bestätige."
+					"intro": "Schließe die Einladung mit „Fertig“, falls sie noch offen ist. Klicke dann unter „Als Nächstes“ einen neuen Termin an, wähle „Absagen“ und bestätige."
 				},
 				"practiceBlocker": {
-					"intro": "In einer Sperrzeit kann niemand bei dir buchen. Öffne „Neu“, wechsle zum Reiter „Sperrzeit“ und klicke auf „Eintragen“."
+					"intro": "In einer Sperrzeit kann niemand bei dir buchen. Öffne „Neu“, wechsle zum Reiter „Sperrzeit“ und klicke auf „Eintragen“ (bei Überschneidung „Trotzdem anlegen“)."
 				},
 				"practicePause": {
-					"intro": "Öffne ⋮ und dort „Arbeitszeit festlegen“, hake bei einem Tag „Pause“ an und klicke auf „Speichern“. In der Pause kann niemand bei dir buchen."
+					"intro": "Öffne ⋮ und dort „Arbeitszeit festlegen“, hake bei einem Tag „Pause“ an und klicke auf „Speichern“. Die Pause ist im Kalender schattiert; buchen können Ratsuchende nur in deinen Sprechstunden."
 				},
 				"practiceAbsence": {
-					"intro": "Öffne „Neu“, wechsle zum Reiter „Abwesenheit“, wähle die Tage und klicke auf „Abwesenheit eintragen“. Ratsuchende sehen dann, dass du nicht da bist."
+					"intro": "Öffne „Neu“, wechsle zum Reiter „Abwesenheit“, wähle die Tage und klicke auf „Abwesenheit eintragen“ (bei Überschneidung „Trotzdem anlegen“). Ratsuchende sehen dann, dass du nicht da bist; in der Übung bleibt dein echtes Profil unverändert."
 				},
 				"practiceWeek": {
-					"intro": "Wähle oben die Ansicht „Woche“. Dort siehst du Termine, Sperrzeit, Mittagspause und Abwesenheit auf einen Blick."
+					"intro": "Öffne oben die Ansicht („Liste“) und wähle „Woche“. Dort siehst du Termine, Sperrzeit, Pause und Abwesenheit auf einen Blick."
 				},
 				"practiceAutoAccept": {
-					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann sind Buchungen in deinen Sprechstunden sofort fest."
+					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann ist eine Buchung in deinen Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
 				},
 				"practiceDone": {
-					"intro": "Du hast Termine und einen Terminlink angelegt, einen Termin abgesagt, Sperrzeit, Mittagspause und Abwesenheit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Du hast Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},

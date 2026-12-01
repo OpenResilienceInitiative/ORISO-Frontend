@@ -3403,7 +3403,7 @@
 				"statistics": "Mes statistiques",
 				"title": "Mes activités"
 			},
-			"display": "Annonce",
+			"display": "Affichage",
 			"general": {
 				"privat": "Données privées",
 				"public": "Données publiques",
@@ -6752,7 +6752,7 @@
 			"step": {
 				"overview": {
 					"title": "Votre profil",
-					"intro": "Dans le profil, vous réglez la façon dont ORISO fonctionne pour vous. La visite guidée montre chaque réglage important, et vos changements s'appliquent tout de suite."
+					"intro": "Dans le profil, vous réglez la façon dont ORISO fonctionne pour vous. La visite guidée montre chaque réglage important, l’un après l’autre."
 				},
 				"public": {
 					"title": "Données publiques",
@@ -6760,7 +6760,7 @@
 				},
 				"absence": {
 					"title": "Mon absence",
-					"intro": "Si vous partez pour une longue période, activez ici « Informer les personnes en quête de conseils de mon absence ». Les personnes accompagnées voient alors votre message, donc activez-le seulement au moment de votre départ."
+					"intro": "Ici, vous enregistrez un message d’absence, avec une date de début et de fin si vous le souhaitez. Avec « Informer les personnes en quête de conseils de mon absence », les personnes qui demandent conseil le voient tant que vous êtes absent·e."
 				},
 				"notifications": {
 					"title": "Mes notifications",
@@ -6768,11 +6768,11 @@
 				},
 				"security": {
 					"title": "Sécurité",
-					"intro": "Sous « Connexion et compte », vous changez votre mot de passe et gérez l'authentification à deux facteurs. Nouveau : la récupération des anciens messages – configurez-la pour lire vos messages chiffrés aussi sur un nouvel appareil."
+					"intro": "Sous « Connexion et compte », vous changez votre mot de passe et gérez l'authentification à deux facteurs."
 				},
 				"display": {
 					"title": "Affichage",
-					"intro": "Sous « Affichage », vous réglez les effets et l'apparence de vos listes."
+					"intro": "Sous « Affichage », vous réglez la taille du texte, le thème de couleurs et le contraste, ainsi que les effets et l’apparence de vos listes."
 				},
 				"shortcuts": {
 					"title": "Raccourcis clavier",
@@ -6808,7 +6808,7 @@
 				},
 				"recovery": {
 					"title": "Sauvegarder les anciens messages",
-					"intro": "Important : configurez la « Récupération des anciens messages ». Sans elle, vous ne pourrez pas lire les messages chiffrés sur un nouvel appareil."
+					"intro": "Important : sans la « Récupération des anciens messages », vous ne pouvez pas lire les messages chiffrés sur un nouvel appareil. Configurez-la ici, idéalement juste après la visite guidée."
 				},
 				"timeline": {
 					"title": "Rendez-vous dans la liste",
@@ -6821,6 +6821,10 @@
 				"sendKey": {
 					"title": "Envoyer le message",
 					"intro": "Sous « Envoyer le message », vous choisissez la touche qui envoie un message."
+				},
+				"liveChat": {
+					"title": "Chat en direct",
+					"intro": "Avec « Je suis disponible », vous voyez les personnes anonymes en attente sous « Demandes Live-Chat ». Ne l’activez que si vous pouvez répondre tout de suite."
 				}
 			}
 		},
@@ -6846,7 +6850,7 @@
 				},
 				"workingHours": {
 					"title": "Horaires de travail",
-					"intro": "Vos horaires déterminent quand les personnes accompagnées peuvent réserver. « Modifier » les ajuste."
+					"intro": "Vos horaires de travail apparaissent en clair dans le calendrier, le reste est grisé. Des rendez-vous restent possibles en dehors ; vous les ajustez avec « Modifier »."
 				},
 				"settings": {
 					"title": "Paramètres du calendrier",
@@ -6858,7 +6862,7 @@
 				},
 				"practiceIntro": {
 					"title": "S’exercer au calendrier",
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous créez un rendez-vous, voyez l’appel du côté de la personne et ajoutez une plage bloquée, une pause déjeuner et une absence."
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous créez des rendez-vous et une invitation directe, annulez un rendez-vous, ajoutez une plage bloquée, une pause et une absence, et activez la confirmation automatique."
 				},
 				"practiceOverview": {
 					"title": "Vos rendez-vous",
@@ -6870,39 +6874,39 @@
 				},
 				"practiceCall": {
 					"title": "L’appel du rendez-vous",
-					"intro": "À l’heure du rendez-vous, vous lancez l’appel vidéo dans le chat et le téléphone de la personne sonne. Le bouton « Perspective » montre ce qu’elle voit."
+					"intro": "À l’heure du rendez-vous, vous lancez l’appel vidéo dans le chat ou depuis le rendez-vous avec « Démarrer un appel vidéo », et le téléphone de la personne qui demande conseil sonne. « Perspective : personne qui demande conseil » montre ce qu’elle voit."
 				},
 				"practiceInvitation": {
-					"title": "Créer un lien de rendez-vous",
-					"intro": "Rouvrez « Nouveau », choisissez la même personne, activez « Inviter d’autres personnes par lien » et cliquez sur « Créer ». Le lien affiché ensuite est un lien d’exercice et ne mène nulle part."
+					"title": "Créer une invitation directe",
+					"intro": "Rouvrez « Nouveau », choisissez la même personne, activez « Inviter d’autres personnes par lien » et cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Le lien affiché ensuite est un lien d’exercice et ne mène nulle part."
 				},
 				"practiceCancel": {
 					"title": "Annuler un rendez-vous",
-					"intro": "Vos nouveaux rendez-vous figurent sous « À venir ». Cliquez sur l’un d’eux, choisissez « Annuler le rendez-vous » et confirmez."
+					"intro": "Fermez l’invitation avec « Terminé » si elle est encore ouverte. Cliquez ensuite sur un nouveau rendez-vous sous « À venir », choisissez « Annuler le rendez-vous » et confirmez."
 				},
 				"practiceBlocker": {
 					"title": "Ajouter une plage bloquée",
-					"intro": "Pendant une plage bloquée, personne ne peut réserver chez vous. Ouvrez « Nouveau », passez à l’onglet « Plage bloquée » et cliquez sur « Bloquer »."
+					"intro": "Pendant une plage bloquée, personne ne peut réserver chez vous. Ouvrez « Nouveau », passez à l’onglet « Plage bloquée » et cliquez sur « Bloquer » (« Créer quand même » en cas de chevauchement)."
 				},
 				"practicePause": {
 					"title": "Régler la pause déjeuner",
-					"intro": "Ouvrez ⋮ puis « Définir les horaires de travail », cochez « Pause » pour un jour et cliquez sur « Enregistrer ». Pendant la pause, personne ne peut réserver chez vous."
+					"intro": "Ouvrez ⋮ puis « Définir les horaires de travail », cochez « Pause » pour un jour et cliquez sur « Enregistrer ». La pause est grisée dans le calendrier ; les personnes qui demandent conseil ne peuvent réserver que pendant vos heures de consultation."
 				},
 				"practiceAbsence": {
 					"title": "Ajouter une absence",
-					"intro": "Ouvrez « Nouveau », passez à l’onglet « Absence prévue », choisissez les jours et cliquez sur « Enregistrer l'absence ». Les personnes voient alors que vous êtes absent·e."
+					"intro": "Ouvrez « Nouveau », passez à l’onglet « Absence prévue », choisissez les jours et cliquez sur « Enregistrer l'absence » (« Créer quand même » en cas de chevauchement). Les personnes qui demandent conseil voient alors que vous êtes absent·e ; dans l’exercice, votre vrai profil reste inchangé."
 				},
 				"practiceWeek": {
 					"title": "Vue semaine",
-					"intro": "Choisissez la vue « Semaine » en haut. Elle montre rendez-vous, plage bloquée, pause déjeuner et absence d’un coup d’œil."
+					"intro": "Ouvrez la vue en haut (« Liste ») et choisissez « Semaine ». Vous y voyez rendez-vous, plage bloquée, pause et absence d’un coup d’œil."
 				},
 				"practiceAutoAccept": {
 					"title": "Confirmer automatiquement",
-					"intro": "Ouvrez ⋮, puis « Heures de consultation », activez « Confirmer les réservations automatiquement » et cliquez sur « Enregistrer les heures de consultation ». Les réservations dans vos heures de consultation sont alors fermes tout de suite."
+					"intro": "Ouvrez ⋮, puis « Heures de consultation », activez « Confirmer les réservations automatiquement » et cliquez sur « Enregistrer les heures de consultation ». Une réservation dans vos heures de consultation est alors ferme tout de suite si elle arrive avant le « Délai de préavis » ; celles de dernière minute restent des demandes."
 				},
 				"practiceDone": {
 					"title": "Terminé",
-					"intro": "Vous avez ajouté des rendez-vous et un lien de rendez-vous, annulé un rendez-vous, ajouté une plage bloquée, une pause déjeuner et une absence, et confirmé les réservations automatiquement. Dans le vrai calendrier, la personne est informée de chaque rendez-vous dans le chat."
+					"intro": "Vous avez créé des rendez-vous et une invitation directe, annulé un rendez-vous, ajouté une plage bloquée, une pause et une absence, et activé la confirmation automatique. Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
 				}
 			}
 		},
