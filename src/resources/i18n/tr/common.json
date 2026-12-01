@@ -5026,7 +5026,15 @@
 			"title": "Silinmiş danışan",
 			"hint": "Bu sohbet silindi. Kişisel veriler ve mesajlar artık mevcut değil.",
 			"preview": "Sohbet silindi",
-			"previewArchived": "Silindi · arşivde"
+			"previewArchived": "Silindi · arşivde",
+			"topicUnknown": "silindi"
+		},
+		"draft": {
+			"tag": "Taslak"
+		},
+		"fallback": {
+			"topic": "Talep",
+			"preview": "Danışmanlık bekliyor"
 		}
 	},
 	"statusOverlay": {
@@ -7645,7 +7653,9 @@
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
 			"edit": "{{name}} düzenle",
-			"delete": "{{name}} sil"
+			"delete": "{{name}} sil",
+			"pastShow": "Süresi dolanları göster ({{count}})",
+			"pastHide": "Süresi dolanları gizle"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",
@@ -8210,6 +8220,7 @@
 			"time": "Başlangıç",
 			"title": "Hızlı kayıt",
 			"who": "Kiminle",
+			"removePerson": "{{name}} kaldır",
 			"freeNext": "Sonraki boş",
 			"lengthHours": "{{hours}} sa",
 			"lengthMinutes": "{{minutes}} dk",
@@ -8556,6 +8567,25 @@
 				"video": "Görüntülü",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Tüm gün",
+			"chatFor": "{{name}} ile sohbete git",
+			"columnOf": "{{name}} randevuları",
+			"empty": "Bu dönemde randevu yok"
+		},
+		"info": {
+			"title": "Randevu bilgisi",
+			"back": "Listeye dön",
+			"facts": "Randevu",
+			"topic": "Konu",
+			"date": "Tarih",
+			"time": "Saat",
+			"duration": "Süre",
+			"with": "Kiminle",
+			"link": "Davet bağlantısı",
+			"copied": "Bağlantı kopyalandı",
+			"actions": "İşlemler"
 		}
 	},
 	"guestAccountMode": {
@@ -8572,6 +8602,7 @@
 			"PERMANENT": "Yeni misafirler kendi hesabını oluşturur."
 		},
 		"newGuestsOnly": "Yalnızca bağlantıyı bundan sonra açan kişiler için geçerlidir.",
+		"setByTraeger": "Kurumunuz belirler.",
 		"entry": {
 			"withoutAccount": "Hesapsız katıl",
 			"withAccount": "Hesap oluştur",

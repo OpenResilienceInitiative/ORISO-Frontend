@@ -5026,7 +5026,15 @@
 			"title": "Personne en quête de conseil supprimée",
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
-			"previewArchived": "Supprimé · aux archives"
+			"previewArchived": "Supprimé · aux archives",
+			"topicUnknown": "supprimé"
+		},
+		"draft": {
+			"tag": "Brouillon"
+		},
+		"fallback": {
+			"topic": "Demande",
+			"preview": "En attente d'une consultation"
 		}
 	},
 	"statusOverlay": {
@@ -7645,7 +7653,9 @@
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
 			"edit": "Modifier {{name}}",
-			"delete": "Supprimer {{name}}"
+			"delete": "Supprimer {{name}}",
+			"pastShow": "Afficher les expirés ({{count}})",
+			"pastHide": "Masquer les expirés"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",
@@ -8210,6 +8220,7 @@
 			"time": "Début",
 			"title": "Saisie rapide",
 			"who": "Avec qui",
+			"removePerson": "Retirer {{name}}",
 			"freeNext": "Prochains créneaux libres",
 			"lengthHours": "{{hours}} heures",
 			"lengthMinutes": "{{minutes}} minutes",
@@ -8556,6 +8567,25 @@
 				"video": "Vidéo",
 				"phone": "Téléphone"
 			}
+		},
+		"list": {
+			"allDay": "Toute la journée",
+			"chatFor": "Aller au chat avec {{name}}",
+			"columnOf": "Rendez-vous de {{name}}",
+			"empty": "Aucun rendez-vous sur cette période"
+		},
+		"info": {
+			"title": "Infos du rendez-vous",
+			"back": "Retour à la liste",
+			"facts": "Rendez-vous",
+			"topic": "Thème",
+			"date": "Jour",
+			"time": "Heure",
+			"duration": "Durée",
+			"with": "Avec",
+			"link": "Lien d’invitation",
+			"copied": "Lien copié",
+			"actions": "Que faire ?"
 		}
 	},
 	"guestAccountMode": {
@@ -8572,6 +8602,7 @@
 			"PERMANENT": "Les nouveaux invités créent leur propre compte."
 		},
 		"newGuestsOnly": "Ne s’applique qu’aux personnes qui ouvrent le lien désormais.",
+		"setByTraeger": "Défini par votre organisme.",
 		"entry": {
 			"withoutAccount": "Rejoindre sans compte",
 			"withAccount": "Créer un compte",

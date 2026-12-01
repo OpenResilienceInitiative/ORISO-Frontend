@@ -5042,11 +5042,19 @@
 				"menu": "Terminmenü"
 			}
 		},
+		"draft": {
+			"tag": "Entwurf"
+		},
+		"fallback": {
+			"topic": "Anfrage",
+			"preview": "Wartet auf eine Beratung"
+		},
 		"deletedAsker": {
 			"title": "Gelöschte:r Ratsuchende:r",
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",
 			"preview": "Chat wurde gelöscht",
-			"previewArchived": "Gelöscht · im Archiv"
+			"previewArchived": "Gelöscht · im Archiv",
+			"topicUnknown": "gelöscht"
 		}
 	},
 	"statusOverlay": {
@@ -7635,7 +7643,9 @@
 			"qr": "QR-Code zeigen",
 			"active": "{{name}} aktiv",
 			"edit": "{{name}} bearbeiten",
-			"delete": "{{name}} löschen"
+			"delete": "{{name}} löschen",
+			"pastShow": "Abgelaufene anzeigen ({{count}})",
+			"pastHide": "Abgelaufene ausblenden"
 		},
 		"entry": {
 			"inactive": "Dieser Link ist nicht mehr aktiv.",
@@ -8200,6 +8210,7 @@
 			"time": "Beginn",
 			"title": "Schnell eintragen",
 			"who": "Mit wem",
+			"removePerson": "{{name}} entfernen",
 			"freeNext": "Nächste freie",
 			"lengthHours": "{{hours}} Std",
 			"lengthMinutes": "{{minutes}} Min",
@@ -8546,6 +8557,25 @@
 				"video": "Video",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Ganztägig",
+			"chatFor": "Zum Chat mit {{name}}",
+			"columnOf": "Termine von {{name}}",
+			"empty": "Keine Termine in diesem Zeitraum"
+		},
+		"info": {
+			"title": "Termin-Info",
+			"back": "Zurück zur Liste",
+			"facts": "Termin",
+			"topic": "Thema",
+			"date": "Datum",
+			"time": "Uhrzeit",
+			"duration": "Dauer",
+			"with": "Mit",
+			"link": "Einladungs-Link",
+			"copied": "Link kopiert",
+			"actions": "Aktionen"
 		}
 	},
 	"guestAccountMode": {
@@ -8588,7 +8618,8 @@
 				"conflict": "Ihr Konto wird gerade gelöscht oder ist bereits dauerhaft.",
 				"generic": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
 			}
-		}
+		},
+		"setByTraeger": "Legt Ihr Träger fest."
 	},
 	"managePeople": {
 		"self": "(Sie)",

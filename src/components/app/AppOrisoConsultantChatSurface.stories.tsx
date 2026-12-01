@@ -65,6 +65,17 @@ import '../chatStage/chatStage.styles.scss';
 import '../sessionMenu/sessionMenu.styles.scss';
 import '../chatMenuDropdown/chatMenuDropdown.styles.scss';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
+import {
+	collapseWithGrip,
+	expectNoResizeRing,
+	expectPillCentred,
+	expectRailSpacing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip,
+	leftOf,
+	rightmost
+} from '../../../.storybook/resizeGripAssertions';
 
 const APP_ORISO_CHAT_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=1320-38278&m=dev';
@@ -832,7 +843,16 @@ function AppOrisoRoutingRuntimeProviders({
 	);
 }
 
-function AppOrisoRoutingRuntimeShell() {
+function AppOrisoRoutingRuntimeShell({
+	naturalListColumn = false
+}: {
+	/**
+	 * Let the list column follow its own width (the production layout)
+	 * instead of the story's fixed 397 px column — the grip stories measure
+	 * the real gap (FE#1134).
+	 */
+	naturalListColumn?: boolean;
+} = {}) {
 	useEffect(() => {
 		let previousListWidth: string | null = null;
 		let previousLiveChatAvailability: string | null = null;
@@ -896,10 +916,14 @@ function AppOrisoRoutingRuntimeShell() {
 						min-width: 0;
 					}
 
-					.appOrisoRoutingRuntime .contentWrapper__list {
+					${
+						naturalListColumn
+							? ''
+							: `.appOrisoRoutingRuntime .contentWrapper__list {
 						flex: 0 0 397px;
 						width: 397px;
 						max-width: 397px;
+					}`
 					}
 
 					.appOrisoRoutingRuntime .contentWrapper__detail {
@@ -1936,6 +1960,93 @@ export const RailKeepsTheSearch: Story = {
 				),
 			{ timeout: 3000 }
 		);
+	}
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): one logic for every grip, in the production
+ * routing shell ("Gespräche", 1440 px). The resting pill is grey; held, the
+ * chat card to its right wears the 2 px active ring and the list none; the
+ * pill sits in the middle of the visible gap, expanded and as a rail; the
+ * rail keeps its conversations at most 12 px apart.
+ */
+export const RuntimeRoutingShellGrip: Story = {
+	name: 'Runtime Routing Shell — grip: ring on the card, pill centred',
+	globals: { viewport: { value: 'desktop1440', isRotated: false } },
+	decorators: [
+		(Story) => (
+			<AppOrisoRoutingFetchMockDecorator>
+				<Story />
+			</AppOrisoRoutingFetchMockDecorator>
+		)
+	],
+	render: () => <AppOrisoRoutingRuntimeShell naturalListColumn />,
+	play: async ({ canvasElement }) => {
+		const handle = await waitFor(
+			() => {
+				const found = canvasElement.querySelector<HTMLElement>(
+					'.contentWrapper__list .sessionsList__resizeHandle--end'
+				);
+				if (!found) throw new Error('list not mounted yet');
+				return found;
+			},
+			{ timeout: 10000 }
+		);
+		const card = await waitFor(
+			() => {
+				const found = canvasElement.querySelector<HTMLElement>(
+					'.contentWrapper__detail .session.chatStage__card'
+				);
+				if (!found) throw new Error('chat card not mounted yet');
+				return found;
+			},
+			{ timeout: 10000 }
+		);
+		const list = canvasElement.querySelector<HTMLElement>(
+			'.contentWrapper__list .sessionsList__wrapper'
+		)!;
+		const listCards = rightmost(
+			canvasElement,
+			'.contentWrapper__list .sessionsListItem'
+		);
+		const cardLeft = leftOf(
+			canvasElement,
+			'.contentWrapper__detail .session.chatStage__card'
+		);
+
+		await expectRestingPillNeutral(handle);
+		await expectPillCentred(handle, listCards, cardLeft);
+
+		// Held: the card wears the ring, the list does not, nothing moves.
+		const before = card.getBoundingClientRect();
+		const release = await holdGrip(handle);
+		await expectResizeRing(card);
+		await expectNoResizeRing(list);
+		await expect(card.getBoundingClientRect().toJSON()).toEqual(
+			before.toJSON()
+		);
+		await release();
+		await waitFor(() =>
+			expect(getComputedStyle(card, '::after').content).toBe('none')
+		);
+
+		// The rail: pill still centred, conversations close together.
+		await collapseWithGrip(handle);
+		await waitFor(() =>
+			expect(list.getBoundingClientRect().width).toBe(80)
+		);
+		await expectPillCentred(handle, listCards, cardLeft);
+		await expectRailSpacing(
+			Array.from(
+				canvasElement.querySelectorAll(
+					'.sessionRailList .sessionRailPill'
+				)
+			)
+		);
+		const railRelease = await holdGrip(handle);
+		await expectResizeRing(card);
+		await expectNoResizeRing(list);
+		await railRelease();
 	}
 };
 

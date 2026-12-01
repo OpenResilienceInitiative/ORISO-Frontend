@@ -98,6 +98,7 @@ import { notifyDirectLinksChanged } from '../../api/apiDirectLinks';
 import type { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
+import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
 	toOpenLinkPresetState,
@@ -283,6 +284,7 @@ export const CalendarPageWired = () => {
 	/* One invitation flow with "Chat erstellen" and the 1:1: the same
 	   "Direkteinladung erlauben" gate, the same share dialog. */
 	const inviteMedia = useDirectLinkMedia(consultant);
+	const invitationOf = useAppointmentInvitations(consultant);
 	const allowGuestInvite = inviteMedia.length > 0;
 	const [sharedInvitation, setSharedInvitation] = useState<DirectLink>();
 	/* #2494 *1: "Neue Person per Direkteinladung …" opens the Direkteinladung
@@ -1513,6 +1515,7 @@ export const CalendarPageWired = () => {
 				}
 				onStart={start}
 				onOpenChat={(entry) => openConversation(entry)}
+				invitationOf={invitationOf}
 				onCopyFeed={(url) => navigator.clipboard?.writeText(url)}
 				// Each sync action rejects on failure, so the dialog can say so.
 				onResetFeed={() => apiResetCalendarFeed().then(setSync)}

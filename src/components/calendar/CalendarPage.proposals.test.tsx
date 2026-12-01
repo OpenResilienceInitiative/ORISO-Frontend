@@ -299,6 +299,8 @@ describe('CalendarPage — what can be proposed', () => {
 				onRemoveBlocker={vi.fn()}
 				onJoin={vi.fn()}
 				onProposeMove={vi.fn()}
+				// The week's menu; a list row opens the Termin-Info (FE#2597).
+				initialView="week"
 			/>
 		);
 		act(() => grid.onEntryOpen?.(entry, { x: 10, y: 10 }, 'list'));
@@ -348,6 +350,7 @@ describe('CalendarPage — what can be proposed', () => {
 				onMove={onMove}
 				onProposeMove={onProposeMove}
 				onCancelAppointment={vi.fn()}
+				initialView="week"
 			/>
 		);
 		act(() => grid.onEntryOpen?.(kayas, { x: 10, y: 10 }, 'list'));

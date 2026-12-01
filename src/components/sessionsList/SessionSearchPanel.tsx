@@ -405,7 +405,12 @@ export const SessionSearchPanel = ({
 													{person.name}
 												</div>
 											)}
-											<div className="sessionsListToolbar__personSubtitle">
+											{/* FE#2494 *9 (Frank, 30.11.2026): role and Beratungsstelle in
+											    full, so two people with the same name can be told apart. */}
+											<div
+												className="sessionsListToolbar__personSubtitle sessionsListToolbar__personSubtitle--agency"
+												title={person.subtitle}
+											>
 												{person.subtitle}
 											</div>
 										</div>

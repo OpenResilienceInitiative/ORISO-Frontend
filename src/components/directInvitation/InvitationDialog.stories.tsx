@@ -156,3 +156,47 @@ export const OneToOneWithGuestsEnglish: Story = {
 		initial: { inviteOthers: true }
 	}
 };
+
+/**
+ * ORISO-Admin#1560 (Frank, 2026-11-30): the Träger sets one guest account
+ * type per medium in Funktionszugriff. The counsellor no longer chooses: the
+ * dialog says which account guests get, and sends that one.
+ */
+export const GuestAccountSetByTraeger: Story = {
+	name: 'Direkteinladung · guest account set by Träger · 1440',
+	globals: desktop1440Globals,
+	args: {
+		linkMedium: 'CHAT',
+		guestAccountModesFor: () => ['TEMPORARY']
+	},
+	play: async ({ args }) => {
+		await expect(
+			body().queryByRole('button', { name: 'Beides' })
+		).toBeNull();
+		await expect(
+			body().getByTestId('guest-account-mode-fixed')
+		).toHaveTextContent('Nach der Sitzung löschen');
+		await expect(
+			body().getByTestId('guest-account-mode-fixed')
+		).toHaveTextContent('Legt Ihr Träger fest.');
+		await userEvent.click(
+			body().getByRole('button', { name: /Link erstellen|Erstellen/ })
+		);
+		await waitFor(() =>
+			expect(args.onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					link: expect.objectContaining({ access: 'guests' })
+				})
+			)
+		);
+	}
+};
+
+export const GuestAccountSetByTraegerDark: Story = {
+	name: 'Direkteinladung · guest account set by Träger · dark · 1440',
+	globals: { ...desktop1440Globals, scheme: 'dark' },
+	args: {
+		linkMedium: 'CHAT',
+		guestAccountModesFor: () => ['GUEST_CHOOSES']
+	}
+};

@@ -34,7 +34,9 @@ export interface GuestAccountModeSelectProps {
 	onChange: (mode: GuestAccountMode) => void;
 	/**
 	 * The modes the platform and the Träger allow (call share links send
-	 * them). Absent: all three; the server refuses a forbidden one.
+	 * them; direct links read them from the tenant settings). Absent: all
+	 * three; the server refuses a forbidden one. Exactly one: no choice, the
+	 * select becomes a line that says which account guests get (#1560).
 	 */
 	allowed?: readonly GuestAccountMode[] | null;
 	/** Under the hint, e.g. "Gilt nur für Personen, die den Link neu öffnen." */
@@ -43,6 +45,8 @@ export interface GuestAccountModeSelectProps {
 	/**
 	 * `false` leaves the sentence under the select out, where height is
 	 * short (the call share popover must stay above the call toolbar).
+	 * With one allowed mode the short "set by the Träger" note stays: it
+	 * says why there is no choice.
 	 */
 	showHint?: boolean;
 	className?: string;
@@ -72,6 +76,28 @@ export const GuestAccountModeSelect = ({
 	const [open, setOpen] = useState(defaultOpen);
 	const modes = offeredGuestAccountModes(allowed);
 	if (modes.length === 0) return null;
+
+	if (modes.length === 1) {
+		const [fixed] = modes;
+		return (
+			<div
+				className={`guestAccountModeSelect guestAccountModeSelect--fixed${className ? ` ${className}` : ''}`}
+				data-testid="guest-account-mode-fixed"
+			>
+				<span className="guestAccountModeSelect__label">
+					{t('guestAccountMode.label')}
+				</span>
+				<span className="guestAccountModeSelect__fixedValue">
+					{ICONS[fixed]}
+					{t(guestAccountModeLabelKey(fixed))}
+				</span>
+				<span className="guestAccountModeSelect__hint">
+					{showHint ? `${t(guestAccountModeHintKey(fixed))} ` : ''}
+					{t('guestAccountMode.setByTraeger')}
+				</span>
+			</div>
+		);
+	}
 
 	return (
 		<div

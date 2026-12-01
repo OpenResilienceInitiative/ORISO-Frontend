@@ -230,7 +230,8 @@ export const DeleteLinkDone: Story = {
 			)
 		);
 		await expect(canvas.queryByText('Flyer Schule')).toBeNull();
-		await expect(canvas.getByText('Plakat Rathaus')).toBeTruthy();
+		// "Plakat Rathaus" is past and folded away in rows (#2597 *2).
+		await expect(canvas.getByText('Telefonsprechstunde')).toBeTruthy();
 	}
 };
 
@@ -307,5 +308,66 @@ export const DirectInvitationOff: Story = {
 			await canvas.findByText('Startseite: Erstanfragen')
 		).toBeTruthy();
 		await expect(canvas.queryByTestId('my-direct-links-page')).toBeNull();
+	}
+};
+
+/** A morning in the calendar list, so "past" does not move with the clock. */
+const PAST_NOW = new Date('2026-11-30T10:00:00');
+const PAST_LINKS: DirectLink[] = [
+	...SAMPLE_LINKS,
+	{
+		...SAMPLE_LINKS[0],
+		id: '4',
+		name: 'Elternabend',
+		scheduledAt: new Date('2026-11-19T18:00').toISOString()
+	},
+	{
+		...SAMPLE_LINKS[2],
+		id: '5',
+		name: 'Sprechstunde heute',
+		active: true,
+		scheduledAt: new Date('2026-11-30T08:00').toISOString()
+	}
+];
+
+/**
+ * FE#2597 *2 (Frank, 30 Nov: "ausgeblendet, aufklappbar"): in the calendar's
+ * rows, links noted for an earlier day are hidden. "Abgelaufene anzeigen (2)"
+ * at the end folds them out; a time earlier today still shows.
+ */
+export const PastLinksFolded: Story = {
+	name: 'Rows: past links hidden, expandable (#2597 *2)',
+	render: () => (
+		<div className="myDirectLinksPage" style={{ maxWidth: 960 }}>
+			<MyDirectLinksView
+				state="ready"
+				links={PAST_LINKS}
+				onToggle={() => undefined}
+				onShowQr={() => undefined}
+				onEdit={() => undefined}
+				onRetry={() => undefined}
+				onCopy={() => undefined}
+				variant="rows"
+				now={PAST_NOW}
+				title="Links ohne Termin"
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.queryByText('Plakat Rathaus')).toBeNull();
+		await expect(canvas.queryByText('Elternabend')).toBeNull();
+		await expect(canvas.getByText('Sprechstunde heute')).toBeVisible();
+		await expect(canvas.getByText('Flyer Schule')).toBeVisible();
+		const toggle = canvas.getByRole('button', {
+			name: 'Abgelaufene anzeigen (2)'
+		});
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await userEvent.click(toggle);
+		await expect(
+			canvas.getByRole('button', { name: 'Abgelaufene ausblenden' })
+		).toHaveAttribute('aria-expanded', 'true');
+		await expect(canvas.getByText('Plakat Rathaus')).toBeVisible();
+		await expect(canvas.getByText('Elternabend')).toBeVisible();
 	}
 };
