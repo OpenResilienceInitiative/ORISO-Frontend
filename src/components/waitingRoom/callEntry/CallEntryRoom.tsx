@@ -425,7 +425,7 @@ export const CallEntryRoom = ({
 											mt: 0.5,
 											px: 0,
 											textTransform: 'none',
-											color: registrationMd3.primary
+											color: registrationMd3.primaryText
 										}}
 									>
 										{t(

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { NotificationsContext } from '../../globalState';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import {
@@ -10,6 +10,10 @@ import {
 } from './IncomingVideoCall';
 import '../notifications/notifications.styles.scss';
 import '../notifications/notification.styles.scss';
+import {
+	drawnOpacity,
+	illegibleLabels
+} from '../call/__storybook__/legibleText';
 
 /**
  * The header's reject control exists only where the browser cannot join an
@@ -80,7 +84,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A browser without encrypted-call support: the call can only be declined. */
-export const UnsupportedBrowser: Story = {};
+export const UnsupportedBrowser: Story = {
+	globals: { scheme: 'light' },
+	play: async ({ canvas }) => {
+		const badge = await canvas.findByText('MB');
+		await waitFor(() => expect(drawnOpacity(badge)).toBe(1));
+		await expect(illegibleLabels(badge)).toEqual([]);
+	}
+};
 
 /**
  * Keyboard: the reject control is the first tab stop and shows the shared

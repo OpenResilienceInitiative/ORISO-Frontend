@@ -6,6 +6,7 @@ import AltRouteOutlinedIcon from '@mui/icons-material/AltRouteOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import { SplitButton } from '../splitButton/SplitButton';
 import { RowMenu } from '../conversationCreate/RowMenu';
+import { modalRootOf } from '../conversationCreate/anchoredMenu';
 import {
 	GuestAccountMode,
 	guestAccountModeHintKey,
@@ -14,14 +15,6 @@ import {
 } from './guestAccountMode';
 import '../conversationCreate/conversationCreate.styles.scss';
 import './guestAccountModeSelect.styles.scss';
-
-/*
- * In a dialog, popover or bottom sheet the menu goes into the modal's own
- * root: a menu in the body would sit under the modal's backdrop and outside
- * its focus trap.
- */
-const modalRootOf = (element: Element | null) =>
-	element?.closest('.MuiModal-root, .MuiDialog-root') ?? null;
 
 const ICONS: Record<GuestAccountMode, React.ReactNode> = {
 	TEMPORARY: <HistoryToggleOffOutlinedIcon />,

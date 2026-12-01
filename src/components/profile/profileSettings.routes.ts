@@ -27,7 +27,6 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import { CallDeviceSettings } from './CallDeviceSettings';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
-import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { FavouriteDefaultsSettings } from './FavouriteDefaultsSettings';
 import { BrowserNotification } from './BrowserNotifications';
@@ -38,8 +37,6 @@ import { askerHasEmailSettings } from './EmailNotifications/emailNotificationAcc
 export const profileRoutesSettings = (
 	selectableLocales: string[],
 	settings: AppConfigInterface,
-	/** #1894: false when "Direkteinladung erlauben" allows no medium. */
-	directLinksAllowed = true,
 	/** Effective tenant permissions (#1979); absent = server defaults. */
 	tenantSettings?: Partial<TenantDataSettingsInterface> | null,
 	personalDisplayAvailable = false
@@ -116,22 +113,8 @@ export const profileRoutesSettings = (
 			}
 		]
 	},
-	// #1894: the same direct links as under the clock entry.
-	{
-		title: 'profile.routes.settings.myLinks',
-		url: '/meine-links',
-		elements: [
-			{
-				condition: (userData) =>
-					directLinksAllowed &&
-					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
-				component: MyLinksSettings,
-				// #2558 (Frank): a tile like the others, not one band
-				// over both columns. The panel brings its own title row.
-				order: 1
-			}
-		]
-	},
+	// #2597 *4 (Frank, 2026-11-30): "Meine Direkteinladungen" left the
+	// profile; the links live in "Meine Termine" under "Links ohne Termin".
 	// #2558 E1: favourite defaults per area, stored on the account.
 	{
 		title: 'profile.routes.favourites',

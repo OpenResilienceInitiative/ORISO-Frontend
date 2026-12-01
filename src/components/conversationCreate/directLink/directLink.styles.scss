@@ -53,7 +53,7 @@
 		   with its on-colour misses 4.5:1 on the ORISO palette (4.45). */
 		&--selected {
 			background: var(--m3-secondary, #4c555f);
-			color: var(--m3-on-primary, #ffffff);
+			color: var(--m3-on-secondary, #ffffff);
 		}
 	}
 
@@ -156,7 +156,7 @@
 		background: transparent;
 		border: 1px solid var(--m3-outline, #747878);
 		border-radius: 20px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		cursor: pointer;
 		display: flex;
 		font-size: 14px;

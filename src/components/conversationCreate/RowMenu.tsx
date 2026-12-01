@@ -31,6 +31,8 @@ interface RowMenuProps {
 }
 
 const DEFAULT_MENU_HEIGHT = 320;
+const FOCUSABLE =
+	'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /*
  * The menu moves focus into itself by script, and browsers may draw a focus
@@ -115,12 +117,37 @@ export const RowMenu = ({
 		const target =
 			buttons.find(
 				(button) => button.getAttribute('aria-selected') === 'true'
-			) ?? buttons[0];
+			) ??
+			buttons[0] ??
+			// Free-form content (the calendar): its chosen day, else the
+			// first control, so the keyboard works inside and Escape closes
+			// only this menu (review on #2612).
+			menuRef.current?.querySelector<HTMLElement>(
+				'[aria-selected="true"]:not(:disabled)'
+			) ??
+			menuRef.current?.querySelector<HTMLElement>(FOCUSABLE);
 		if (target) {
 			target.focus();
 			focusedRef.current = true;
 		}
 	}, [style]);
+
+	/* Focus that was inside the menu goes back to the trigger when the menu
+	   closes (a day picked, a click outside), not to the page. */
+	useEffect(() => {
+		const menu = menuRef.current;
+		const anchor = anchorRef.current;
+		return () => {
+			const active = document.activeElement;
+			if (
+				menu &&
+				(menu.contains(active) || active === document.body) &&
+				focusedRef.current
+			) {
+				anchor?.querySelector<HTMLButtonElement>('button')?.focus();
+			}
+		};
+	}, [anchorRef]);
 
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		setKeyboardUse(true);

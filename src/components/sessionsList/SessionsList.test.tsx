@@ -941,4 +941,47 @@ describe('"Meine Gespräche" favourite filter (#2558 E3)', () => {
 			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
 		);
 	});
+
+	it('drops the favourite when switching to Anfragen (review on #2631)', async () => {
+		const view = render(
+			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('nearby')
+		);
+	});
+
+	it('keeps an explicit ?chip= when switching to Anfragen', async () => {
+		const path = '/sessions/consultant/sessionView?chip=liveChat';
+		const view = render(
+			<ListTree
+				consultant
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe(
+				'liveChat'
+			)
+		);
+	});
 });
