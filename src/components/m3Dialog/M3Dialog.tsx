@@ -117,7 +117,8 @@ export interface M3DialogProps {
 /**
  * Where dialogs open. Absent: the page (MUI's default). The practice demo
  * phone (P0 Übungen) sets its screen, so a real dialog such as the device
- * check opens inside the phone instead of over the app.
+ * check opens inside the phone instead of over the app. Such a dialog traps
+ * no focus: the preview around the phone keeps its own controls reachable.
  */
 export const M3DialogContainerContext = createContext<HTMLElement | null>(null);
 
@@ -183,7 +184,11 @@ export const M3Dialog = ({
 			open={open}
 			container={container ?? undefined}
 			disableScrollLock={Boolean(container)}
-			disableEnforceFocus={Boolean(reachableOutside)}
+			// Inside a host (the practice phone) the surrounding preview owns
+			// the focus scope: its pause, scene and close controls stay usable.
+			disableEnforceFocus={
+				Boolean(reachableOutside) || Boolean(container)
+			}
 			onClose={onClose}
 			aria-labelledby={titleId}
 			aria-describedby={description ? descriptionId : undefined}

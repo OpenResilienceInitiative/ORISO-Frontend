@@ -104,6 +104,50 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 		expect(document.querySelector('.practicePreview__stage')).toBeTruthy();
 	});
 
+	it('hands the keyboard focus on: Answer to Hang up, the notice to Play', () => {
+		render(
+			<PerspectivePreview
+				scene={['supervisor-audio-call', 'supervisor-voice-message']}
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		fireEvent.click(screen.getByText('practice.preview.step.ringing'));
+		const answer = document.querySelector(
+			'.call-fab--answer'
+		) as HTMLElement;
+		answer.focus();
+		fireEvent.click(answer);
+		expect(document.activeElement).toBe(
+			document.querySelector('.call-fab--hangup')
+		);
+
+		fireEvent.click(
+			screen.getByTestId(
+				'practice-preview-scene-supervisor-voice-message'
+			)
+		);
+		fireEvent.click(screen.getByText('practice.preview.step.notified'));
+		const notice = document.querySelector(
+			'.practicePreview__notice'
+		) as HTMLElement;
+		notice.focus();
+		fireEvent.click(notice);
+		const thread = document.querySelector('.practicePreview__thread');
+		expect(document.activeElement).toBe(thread?.querySelector('button'));
+	});
+
+	it('moves no focus when the preview advances on its own', () => {
+		render(
+			<PerspectivePreview scene="supervisor-audio-call" names={NAMES} />
+		);
+		const outside = screen.getByTestId('practice-preview-speed');
+		outside.focus();
+		advance(2500 + 6000);
+		expect(document.querySelector('.call-fab--hangup')).toBeTruthy();
+		expect(document.activeElement).toBe(outside);
+	});
+
 	it('2× halves every step', () => {
 		render(
 			<PerspectivePreview scene="supervisor-video-call" names={NAMES} />
