@@ -21,7 +21,13 @@
 		left: calc(
 			var(--card-inset) + var(--card-avatar-width) + var(--card-gap)
 		);
-		right: calc(var(--card-inset) + var(--card-trailing, 0px));
+
+		// Frank (1 Dec 2026): the ellipsis starts before the ⋮ menu column,
+		// so a long name does not run under it.
+		right: calc(
+			var(--card-inset) +
+				max(var(--card-trailing, 0px), var(--card-name-clearance, 0px))
+		);
 		line-height: var(--card-name-line);
 	}
 

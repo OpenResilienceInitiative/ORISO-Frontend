@@ -14,33 +14,49 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { canUsePractice } from '../../practice/practiceAccess';
 import { canStartPracticeTourInViewport } from '../../practice/practiceViewport';
 import { isPracticeTourOffered } from '../../practice/practiceTourOffer';
-import { practiceSupervisionTour } from '../../practice/practiceTours';
-import { PRACTICE_SUPERVISION_TOUR_ID } from '../../practice/practiceTourIds';
+import {
+	practiceSupervisionTour,
+	practiceTeamDiscussionTour
+} from '../../practice/practiceTours';
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 
 /**
- * FE#2545: "Supervision" exists only as practice. Its card sits after
- * "Fälle übergeben", only where the practice area is open to the counsellor
- * and the tenant can offer it (one-on-one supervision on); elsewhere it is
- * hidden, as a flow the counsellor can do nothing about.
+ * Topic tours that exist only as practice: "Supervision" (FE#2545) and
+ * "Teamberatung". Their cards sit after "Fälle übergeben", in this order.
+ */
+const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
+	practiceSupervisionTour,
+	practiceTeamDiscussionTour
+];
+
+/**
+ * A practice-only card shows only where the practice area is open to the
+ * counsellor and the tenant can offer it (Supervision: one-on-one
+ * supervision on; Teamberatung: the team chat on); elsewhere it is hidden,
+ * as a flow the counsellor can do nothing about.
  */
 const withPracticeOnlyTopicTours = (
 	tours: TourDefinition[],
 	practiceOpen: boolean,
 	flags: Parameters<typeof isPracticeTourOffered>[1]
 ): TourDefinition[] => {
-	if (
-		!practiceOpen ||
-		!isPracticeTourOffered(practiceSupervisionTour, flags)
-	) {
+	const offered = practiceOpen
+		? PRACTICE_ONLY_TOPIC_TOURS.filter((tour) =>
+				isPracticeTourOffered(tour, flags)
+			)
+		: [];
+	if (offered.length === 0) {
 		return tours;
 	}
 	const after = tours.findIndex(
 		(tour) => tour.id === 'consultant-case-handover'
 	);
 	const at = after === -1 ? tours.length : after + 1;
-	return [...tours.slice(0, at), practiceSupervisionTour, ...tours.slice(at)];
+	return [...tours.slice(0, at), ...offered, ...tours.slice(at)];
 };
+
+const isPracticeOnlyTopicTour = (tourId: string) =>
+	PRACTICE_ONLY_TOPIC_TOURS.some((tour) => tour.id === tourId);
 
 /**
  * Help → Rundgänge: the introduction first (counsellors), then the topic
@@ -85,7 +101,7 @@ export const TourOverviewSection = ({
 	// the card stays, with the hint instead of a start.
 	const unavailableHintKey = useCallback(
 		(tour: TourDefinition): string | undefined => {
-			if (tour !== practiceSupervisionTour) return undefined;
+			if (!PRACTICE_ONLY_TOPIC_TOURS.includes(tour)) return undefined;
 			return canStartPracticeTourInViewport(tour.id, {
 				fromL: !isPhone,
 				fromXL: isWideDesktop
@@ -104,7 +120,7 @@ export const TourOverviewSection = ({
 				.getProgress()
 				.then((items) =>
 					items.map((item) =>
-						item.tourId === PRACTICE_SUPERVISION_TOUR_ID &&
+						isPracticeOnlyTopicTour(item.tourId) &&
 						item.status === 'in_progress'
 							? { ...item, status: 'not_started' as const }
 							: item

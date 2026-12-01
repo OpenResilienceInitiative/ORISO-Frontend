@@ -134,8 +134,8 @@ $mobile-nav-top-inset: 0.375rem;
 	}
 
 	.m3Dialog__backdrop {
-		background: color-mix(in srgb, var(--m3-scrim, #000) 45%, transparent);
-		backdrop-filter: none;
+		background: var(--oriso-scrim);
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 	}
 
 	.m3Dialog__surface {

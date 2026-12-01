@@ -340,6 +340,30 @@ const calmDarkBrandFamily = (
 	};
 };
 
+/**
+ * The veil behind dialogs, menus and sheets (Frank, 2026-12-01). Light keeps
+ * its soft white veil; dark takes M3's dark scrim, since a white veil over a
+ * dark app glares. Higher contrast covers more and drops the blur, which only
+ * costs legibility there. Opacity is part of the colour (`#rrggbbaa`).
+ */
+const SCRIM_ALPHA: Record<'light' | 'dark', Record<ContrastLevel, number>> = {
+	light: { standard: 0.8, medium: 0.88, high: 0.92 },
+	dark: { standard: 0.6, medium: 0.74, high: 0.85 }
+};
+
+const overlayScrim = (scheme: OrisoSchemeName, contrast: ContrastLevel) => {
+	const tone = scheme === 'light' ? 'light' : 'dark';
+	// Inverted ignores the contrast level, like every other role.
+	const level = scheme === 'inverted' ? 'standard' : contrast;
+	const alpha = Math.round(SCRIM_ALPHA[tone][level] * 255)
+		.toString(16)
+		.padStart(2, '0');
+	return {
+		fill: `${tone === 'light' ? '#ffffff' : '#000000'}${alpha}`,
+		blur: tone === 'light' && level === 'standard' ? '2px' : '0px'
+	};
+};
+
 /** Stage gradient around a dark fill: lighter top, darker edge. */
 const calmStage = (fill: string, ink: string, threshold: number) => {
 	const h = Hct.fromInt(argbFromHex(fill));
@@ -833,6 +857,9 @@ export const computeOrisoPalette = (
 		// (Frank, 2026-11-30: the rose pill went dark red in medium/high,
 		// "zu präsent"). Only a held handle takes the active colour.
 		'--oriso-drag-handle': tokens['--m3-outline'],
+		// One scrim per mode for every overlay (see `overlayScrim`).
+		'--oriso-scrim': overlayScrim(scheme, contrast).fill,
+		'--oriso-scrim-blur': overlayScrim(scheme, contrast).blur,
 		// Call buttons in the room header (FE#1134): video is the primary
 		// action, the phone the secondary one. The primary carries the exact
 		// brand fill with its own on-ink; the secondary is a surface container

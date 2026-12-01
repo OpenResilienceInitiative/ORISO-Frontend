@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { CalendarPage } from './CalendarPage';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 dayjs.extend(customParseFormat);
 
@@ -90,9 +91,7 @@ describe('CalendarPage — saving an appointment again after a failure', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'calendar.header.newEntry' })
 		);
-		fireEvent.change(field('calendar.dialog.conversation'), {
-			target: { value: '4402' }
-		});
+		choosePerson('calendar.dialog.conversation', 'mutige_eule');
 		fireEvent.change(
 			field('sessionList.timeline.appointment.dialog.start'),
 			{
@@ -115,7 +114,7 @@ describe('CalendarPage — saving an appointment again after a failure', () => {
 		expect(onCreate).toHaveBeenCalledTimes(1);
 		expect(screen.getByText('calendar.saveFailed')).toBeTruthy();
 		// Still open, with everything entered.
-		expect(field('calendar.dialog.conversation').value).toBe('4402');
+		expect(field('calendar.dialog.conversation').value).toBe('mutige_eule');
 		expect(
 			field('sessionList.timeline.appointment.dialog.start').value
 		).toBe('14:00');

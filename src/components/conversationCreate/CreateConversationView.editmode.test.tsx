@@ -552,6 +552,16 @@ describe('CreateConversationView edit mode (finding 1)', () => {
 		expect(useSession).not.toHaveBeenCalled();
 	});
 
+	it('never requests a negative (practice) group id outside practice', async () => {
+		entryPath = `${listPath}/group-1/-2/editGroupChat`;
+		vi.mocked(useSession).mockReturnValue(sessionResult());
+
+		renderInUserContext();
+
+		expect(await screen.findByText('Own conversations')).toBeTruthy();
+		expect(useSession).not.toHaveBeenCalled();
+	});
+
 	it('waits for authoritative room hydration before mounting the editor', async () => {
 		vi.mocked(useSession).mockReturnValue({
 			...sessionResult(),

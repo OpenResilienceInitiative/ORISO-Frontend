@@ -63,7 +63,9 @@ const VISIBILITY_ALL_HIDDEN: ChatroomSettingsMenuVisibility = {
 	showArchive: false,
 	showDearchive: false,
 	showRequestHelp: false,
-	showLeaveGroup: false
+	showLeaveGroup: false,
+	showGroupInfo: false,
+	showStopGroup: false
 };
 
 const menuIconRef = { current: null } as React.RefObject<HTMLButtonElement>;
@@ -76,6 +78,8 @@ interface RenderProps {
 	onChatSettings?: () => void;
 	onArchive?: () => void;
 	onLeaveGroup?: () => void;
+	onGroupInfo?: () => void;
+	onStopGroup?: () => void;
 	legalLinks?: any[];
 }
 
@@ -86,6 +90,8 @@ const renderMenu = ({
 	onChatSettings = noop,
 	onArchive = noop,
 	onLeaveGroup = noop,
+	onGroupInfo = noop,
+	onStopGroup = noop,
 	legalLinks = []
 }: RenderProps = {}) =>
 	render(
@@ -108,6 +114,8 @@ const renderMenu = ({
 				onDearchive={noop}
 				onRequestHelp={noop}
 				onLeaveGroup={onLeaveGroup}
+				onGroupInfo={onGroupInfo}
+				onStopGroup={onStopGroup}
 				legalLinks={legalLinks}
 				agencyId={undefined}
 				onLegalLinkClick={noop}
@@ -301,6 +309,94 @@ describe('SessionListItemMenu', () => {
 					'[data-cy="session-list-menu-leave-group"]'
 				)
 			).toBeNull();
+		});
+	});
+
+	// P0 (1 Dec 2026): an Interna card had no menu; it now mirrors the header.
+	describe('group entries (counsellor)', () => {
+		const ALL_GROUP = {
+			...VISIBILITY_ALL_HIDDEN,
+			showGroupInfo: true,
+			showLeaveGroup: true,
+			showStopGroup: true
+		};
+		const entry = (cy: string) =>
+			document.querySelector(`[data-cy="${cy}"]`) as HTMLElement | null;
+
+		it('offers info, leave and stop to a counsellor, each calling its handler once', () => {
+			const onGroupInfo = vi.fn();
+			const onLeaveGroup = vi.fn();
+			const onStopGroup = vi.fn();
+			renderMenu({
+				flyoutOpen: true,
+				visibility: ALL_GROUP,
+				onGroupInfo,
+				onLeaveGroup,
+				onStopGroup
+			});
+
+			fireEvent.click(entry('session-list-menu-group-info')!);
+			fireEvent.click(entry('session-list-menu-leave-group')!);
+			fireEvent.click(entry('session-list-menu-stop-group')!);
+
+			expect(onGroupInfo).toHaveBeenCalledTimes(1);
+			expect(onLeaveGroup).toHaveBeenCalledTimes(1);
+			expect(onStopGroup).toHaveBeenCalledTimes(1);
+		});
+
+		it('uses the header wording', () => {
+			renderMenu({ flyoutOpen: true, visibility: ALL_GROUP });
+
+			expect(screen.getByText('chatFlyout.groupChatInfo')).toBeTruthy();
+			expect(screen.getByText('chatFlyout.leaveGroupChat')).toBeTruthy();
+			expect(screen.getByText('chatFlyout.stopGroupChat')).toBeTruthy();
+		});
+
+		it('shows none of them when hidden', () => {
+			renderMenu({ flyoutOpen: true });
+
+			expect(entry('session-list-menu-group-info')).toBeNull();
+			expect(entry('session-list-menu-leave-group')).toBeNull();
+			expect(entry('session-list-menu-stop-group')).toBeNull();
+		});
+
+		it('does not let a group entry click reach the card', () => {
+			const onCardClick = vi.fn();
+			render(
+				<div onClick={onCardClick}>
+					<MemoryRouter>
+						<SessionListItemMenu
+							flyoutOpen
+							onClose={noop}
+							menuIconRef={menuIconRef}
+							dropdownRef={dropdownRef}
+							dropdownId="test-menu"
+							dropdownLabel="Chat options"
+							translate={((key: string) => key) as never}
+							onMenuClick={noop}
+							onMenuKeyDown={noop}
+							onDropdownKeyDown={noop}
+							isAsker={false}
+							visibility={ALL_GROUP}
+							onChatSettings={noop}
+							onArchive={noop}
+							onDearchive={noop}
+							onRequestHelp={noop}
+							onLeaveGroup={noop}
+							onGroupInfo={noop}
+							onStopGroup={noop}
+							legalLinks={[]}
+							agencyId={undefined}
+							onLegalLinkClick={noop}
+						/>
+					</MemoryRouter>
+				</div>
+			);
+
+			fireEvent.click(entry('session-list-menu-stop-group')!);
+			fireEvent.click(entry('session-list-menu-group-info')!);
+
+			expect(onCardClick).not.toHaveBeenCalled();
 		});
 	});
 });
