@@ -60,10 +60,13 @@ $profile-footer-justify-content: center !default;
 
 		// #2558 B4: long sub-page titles ("Handbuch zur Beratungsplattform")
 		// wrap on a 390 px phone instead of running out of the header.
+		// #2668: they wrap between words; a single word only breaks when it
+		// does not fit the row by itself (large text size).
 		.profile__subpageTitle {
 			min-width: 0;
 			line-height: 1.3;
-			overflow-wrap: anywhere;
+			overflow-wrap: break-word;
+			hyphens: auto;
 		}
 	}
 
@@ -137,6 +140,13 @@ $profile-footer-justify-content: center !default;
 					margin-left: $grid-base-four;
 				}
 			}
+		}
+
+		// #2668: phone sub-pages. Both sides are as narrow as the back arrow
+		// and equal, so the title stays centred and gets the rest of the row.
+		&__side {
+			flex: 0 0 $grid-base-five;
+			width: $grid-base-five;
 		}
 
 		&__actions {
