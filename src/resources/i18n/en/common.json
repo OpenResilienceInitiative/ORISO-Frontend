@@ -6612,7 +6612,7 @@
 				},
 				"calls": {
 					"title": "Calls in supervision",
-					"intro": "Your organisation can allow audio and video calls in the supervision chat, even where they are off with advice seekers. The administration decides this; nobody is called in practice."
+					"intro": "Here you start a video or audio call with your supervision, where your organisation allows it. Try it: in the exercise nobody is called."
 				},
 				"appointment": {
 					"title": "An appointment with your supervisor",
@@ -7367,7 +7367,21 @@
 		"callStart": {
 			"title": "Video call (practice)",
 			"description": "This is where the video call for your circle starts. In the exercise, without camera or microphone.",
-			"close": "Got it"
+			"close": "Got it",
+			"kind": {
+				"video": {
+					"title": "Video call (practice)",
+					"description": "This starts the video call with your supervision. In the exercise nobody is called; camera and microphone stay off."
+				},
+				"audio": {
+					"title": "Call (practice)",
+					"description": "This starts the audio call with your supervision. In the exercise nobody is called; the microphone stays off."
+				},
+				"voice": {
+					"title": "Voice message (practice)",
+					"description": "This records a voice message. In the exercise nothing is recorded or sent."
+				}
+			}
 		}
 	},
 	"counselling": {

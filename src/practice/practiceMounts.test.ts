@@ -23,11 +23,11 @@ describe('practice mount points', () => {
 		);
 	});
 
-	it('renders the banner next to the tour host, and the routed content inside the practice surface', () => {
+	it('renders no practice banner (the tour X is the exit), and the routed content inside the practice surface', () => {
 		const source = read('Routing.tsx');
 		const shell = source.slice(source.indexOf('<Walkthrough />'));
 
-		expect(shell).toMatch(/<Walkthrough \/>\s*<PracticeBanner \/>/);
+		expect(source).not.toMatch(/PracticeBanner/);
 		expect(shell).toMatch(
 			/<PracticeSurface>\s*<Outlet \/>\s*<\/PracticeSurface>/
 		);

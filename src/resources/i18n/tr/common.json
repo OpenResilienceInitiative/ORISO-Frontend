@@ -7452,7 +7452,21 @@
 		"callStart": {
 			"title": "Görüntülü arama (alıştırma)",
 			"description": "Çemberinizin görüntülü araması burada başlar. Alıştırmada kamera ve mikrofon olmadan.",
-			"close": "Anladım"
+			"close": "Anladım",
+			"kind": {
+				"video": {
+					"title": "Görüntülü arama (alıştırma)",
+					"description": "Süpervizyonunuzla görüntülü arama burada başlar. Alıştırmada kimse aranmaz, kamera ve mikrofon kapalı kalır."
+				},
+				"audio": {
+					"title": "Arama (alıştırma)",
+					"description": "Süpervizyonunuzla sesli arama burada başlar. Alıştırmada kimse aranmaz, mikrofon kapalı kalır."
+				},
+				"voice": {
+					"title": "Sesli mesaj (alıştırma)",
+					"description": "Burada sesli mesaj kaydedersiniz. Alıştırmada hiçbir şey kaydedilmez ve gönderilmez."
+				}
+			}
 		}
 	},
 	"counselling": {

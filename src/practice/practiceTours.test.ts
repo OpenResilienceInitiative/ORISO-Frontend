@@ -40,7 +40,6 @@ import {
 	CALENDAR_TOUR_VERSION,
 	consultantCalendarTour
 } from '../components/productTour/tours/calendarTour';
-import { resolveSupervisionCallFeatureGates } from '../components/call/callFeatureGates';
 
 const resolveKey = (bundle: object, key: string): unknown =>
 	key.split('.').reduce<any>((node, part) => node?.[part], bundle);
@@ -316,7 +315,7 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 			['write', 'supervision-panel'],
 			['same-access', 'supervision-panel'],
 			['change', 'session-supervisor-add'],
-			['calls', ''],
+			['calls', 'supervision-panel-calls'],
 			['appointment', 'supervision-panel-menu'],
 			['done', '']
 		]);
@@ -342,6 +341,8 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 		expect(step('assigned').hideBack).toBe(true);
 		expect(step('same-access').hideBack).toBe(true);
 		expect(step('calls').hideBack).toBe(true);
+		// Keyboard users can reach the call buttons.
+		expect(step('calls').interactive).toBe(true);
 	});
 
 	it('shows the chip step only where the chip is (optional), everything else is required', () => {
@@ -401,14 +402,12 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 	);
 
 	it.each(everyCombination.map((flags) => [JSON.stringify(flags), flags]))(
-		'books the appointment exactly where the supervision chat allows a call: %s',
+		'P0 Übungen: shows the calls and books the appointment whatever the tenant allows: %s',
 		(_name, flags) => {
-			const gates = resolveSupervisionCallFeatureGates(flags);
 			const ids = stepIds(resolveTourSteps(tour, { flags }));
-			expect(ids.includes('appointment')).toBe(
-				gates.audio || gates.video
-			);
-			expect(ids).toHaveLength(gates.audio || gates.video ? 12 : 11);
+			expect(ids).toContain('calls');
+			expect(ids).toContain('appointment');
+			expect(ids).toHaveLength(12);
 		}
 	);
 
