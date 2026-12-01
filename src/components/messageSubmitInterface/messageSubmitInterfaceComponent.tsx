@@ -71,7 +71,8 @@ import {
 	dispatchAskerMessageTransport,
 	resolveAskerMessageTransport,
 	resolveEnquiryMatrixRoom,
-	sendEncryptedInitialEnquiry
+	sendEncryptedInitialEnquiry,
+	sendInitialEnquiryMatrixEvent
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
@@ -1389,7 +1390,7 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	const sendEnquiry = useCallback(
-		async (message) => {
+		async (message, attachment: File | null = null) => {
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1459,12 +1460,35 @@ export const MessageSubmitInterfaceComponent = ({
 						);
 				},
 				sendEncryptedMatrixMessage: (transactionId) =>
-					matrixClientService.sendMessage(
-						matrixRoomId,
+					sendInitialEnquiryMatrixEvent({
 						message,
-						undefined,
-						transactionId
-					),
+						attachment,
+						transactionId,
+						sendText: (text, txnId) =>
+							matrixClientService.sendMessage(
+								matrixRoomId,
+								text,
+								undefined,
+								txnId
+							),
+						// B3: a staged image goes out as the enquiry event
+						// itself, with the text as its caption. Finalizing
+						// the enquiry notifies the agency, so no extra
+						// per-message notification here.
+						sendFile: (file, caption) =>
+							apiSendMatrixAttachmentMessage(
+								matrixRoomId,
+								file,
+								{
+									...(caption ? { caption } : {}),
+									senderDisplayName:
+										userData?.displayName ||
+										userData?.userName ||
+										null
+								},
+								() => Promise.resolve()
+							)
+					}),
 				finalizeEnquiry: (matrixEventId) =>
 					apiSendEnquiry(
 						activeSession.item.id,
@@ -1485,6 +1509,10 @@ export const MessageSubmitInterfaceComponent = ({
 				.then(async () => {
 					setComposerText('');
 					composerRef.current?.clear();
+					if (attachment) {
+						removeSelectedAttachment();
+						cleanupAttachment();
+					}
 					await clearDraftMessage();
 					setActiveInfo('');
 				})
@@ -1518,6 +1546,10 @@ export const MessageSubmitInterfaceComponent = ({
 			matrixClientService,
 			onSendButton,
 			clearDraftMessage,
+			removeSelectedAttachment,
+			cleanupAttachment,
+			userData?.displayName,
+			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
 			setE2EEState
@@ -2112,7 +2144,7 @@ export const MessageSubmitInterfaceComponent = ({
 				);
 			const handledAskerTransport = await dispatchAskerMessageTransport({
 				transport: askerMessageTransport,
-				sendEnquiry: () => sendEnquiry(message),
+				sendEnquiry: () => sendEnquiry(message, attachment),
 				sendMatrix: sendCurrentMessage,
 				onBlocked: () => {
 					setIsRequestInProgress(false);
