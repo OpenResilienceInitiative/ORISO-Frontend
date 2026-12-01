@@ -439,6 +439,96 @@ describe('InvitationDialog (#2252)', () => {
 			);
 		});
 
+		/* ORISO-Admin#1560 (Frank, 2026-11-30): the Träger sets one guest
+		   account type per medium; the counsellor no longer chooses. */
+		it('shows the one type the Träger allows instead of the choice, and sends it', async () => {
+			open({
+				linkMedium: 'CHAT',
+				guestAccountModesFor: () => ['TEMPORARY']
+			});
+			expect(
+				screen.queryByRole('button', { name: `${KEYS}.access.both` })
+			).toBeNull();
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.TEMPORARY');
+			await click(`${KEYS}.createAction`);
+
+			expect(onSubmit).toHaveBeenCalledWith({
+				appointment: null,
+				link: { validityMinutes: null, access: 'guests', knock: true }
+			});
+		});
+
+		it('follows the Art: each medium has its own allowed type', async () => {
+			const modes = vi.fn((medium: string) =>
+				medium === 'VIDEO'
+					? ['PERMANENT' as const]
+					: ['TEMPORARY' as const]
+			);
+			open({
+				variant: 'appointment',
+				allowGuestInvite: true,
+				withKind: true,
+				guestAccountModesFor: modes
+			});
+			toggle(`${KEYS}.inviteOthers`);
+			expect(modes).toHaveBeenCalledWith('VIDEO');
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.PERMANENT');
+
+			modes.mockClear();
+			fireEvent.click(
+				screen.getByRole('button', { name: 'calendar.kinds.phone' })
+			);
+			expect(modes).toHaveBeenCalledWith('AUDIO');
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.TEMPORARY');
+			await click(`${SLOT}.createAction`);
+
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: 'phone',
+					link: expect.objectContaining({ access: 'guests' })
+				})
+			);
+		});
+
+		it('saves the shown type when the stored one is no longer allowed', async () => {
+			open({
+				mode: 'edit',
+				linkMedium: 'CHAT',
+				initial: { access: 'both' },
+				guestAccountModesFor: () => ['TEMPORARY']
+			});
+			await click(`${KEYS}.saveAction`);
+
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					link: expect.objectContaining({ access: 'guests' }),
+					changed: expect.objectContaining({ access: true })
+				})
+			);
+		});
+
+		it('offers only the allowed types while several are stored', () => {
+			open({
+				linkMedium: 'AUDIO',
+				guestAccountModesFor: () => ['TEMPORARY', 'PERMANENT']
+			});
+			expect(
+				screen.queryByRole('button', { name: `${KEYS}.access.both` })
+			).toBeNull();
+			expect(
+				screen.getByRole('button', { name: `${KEYS}.access.guests` })
+			).toBeTruthy();
+			expect(
+				screen.getByRole('button', { name: `${KEYS}.access.accounts` })
+			).toBeTruthy();
+		});
+
 		it('hides the invite section where it is not offered', () => {
 			open({ variant: 'appointment' });
 			expect(

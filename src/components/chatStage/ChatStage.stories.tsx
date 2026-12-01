@@ -9,6 +9,12 @@
  */
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { a11yExcept } from '../../../.storybook/a11yExceptions';
+import {
+	expectNoResizeRing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip
+} from '../../../.storybook/resizeGripAssertions';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
 	ConsultantSessionStage,
@@ -908,6 +914,100 @@ export const SupervisionInsideTheCard1440: Story = {
 		// (a) twice.
 		await expect(window.innerWidth).toBeGreaterThanOrEqual(1440);
 		await SupervisionInsideTheCard.play!(context);
+	}
+};
+
+/**
+ * (a-grip) FE#1134 (Frank, 2026-11-30): the side panel's grip held, the
+ * PANEL wears the 2 px active ring — an overlay 1 px inside it, rounded
+ * like the card's inner corner, above the docked composer — while the chat
+ * card keeps its resting 1 px line (the #597 focus ring must not take over
+ * because the grip inside the card has the focus). The list grip held,
+ * the card wears the ring and the list none.
+ */
+export const PanelGripRingsThePanel: Story = {
+	name: '(a-grip) Held grips ring what they resize',
+	globals: desktop1440Globals,
+	args: SupervisionInsideTheCard.args,
+	play: async ({ canvasElement }) => {
+		await expectStageParts(canvasElement, {
+			composers: 2,
+			bubblesAtLeast: 10
+		});
+		const card =
+			canvasElement.querySelector<HTMLElement>('.chatStage__card')!;
+		const panel = canvasElement.querySelector<HTMLElement>(
+			'.chatStage__panel > .sidePanel'
+		)!;
+		const panelGrip = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="stage-panel-handle"]'
+		)!;
+		await expectRestingPillNeutral(panelGrip);
+		const restingLine = {
+			width: getComputedStyle(card).borderTopWidth,
+			colour: getComputedStyle(card).borderTopColor
+		};
+		await expect(restingLine.width).toBe('1px');
+
+		const release = await holdGrip(panelGrip);
+		await expect(document.activeElement).toBe(panelGrip);
+		await expectResizeRing(panel, { hostBorder: false });
+		const ring = getComputedStyle(panel, '::after');
+		// Flush against the card's line: a gap would read as a double line
+		// (Frank 2026-11-30). Its right corners follow the card's inner curve,
+		// so the card's clip leaves the full 2 px.
+		await expect([ring.top, ring.right, ring.bottom]).toEqual([
+			'0px',
+			'0px',
+			'0px'
+		]);
+		const cardRadius = Number.parseFloat(
+			getComputedStyle(card).borderTopRightRadius
+		);
+		await expect(Number.parseFloat(ring.borderTopRightRadius)).toBe(
+			cardRadius - 1
+		);
+		await expect(Number.parseFloat(ring.borderBottomRightRadius)).toBe(
+			cardRadius - 1
+		);
+		// Above the panel's docked composer.
+		const composerZ = Number(
+			getComputedStyle(
+				panel.querySelector<HTMLElement>('.messageSubmit__wrapper') ??
+					panel
+			).zIndex
+		);
+		await expect(Number(ring.zIndex)).toBeGreaterThan(
+			Number.isNaN(composerZ) ? 0 : composerZ
+		);
+		// The card keeps its resting line and wears no ring of its own.
+		await expect(getComputedStyle(card).borderTopWidth).toBe(
+			restingLine.width
+		);
+		await expect(getComputedStyle(card).borderTopColor).toBe(
+			restingLine.colour
+		);
+		await expectNoResizeRing(card);
+		await release();
+		// Still focused after the release: still the resting line.
+		await expect(document.activeElement).toBe(panelGrip);
+		await expect(getComputedStyle(card).borderTopWidth).toBe(
+			restingLine.width
+		);
+		await waitFor(() =>
+			expect(getComputedStyle(panel, '::after').content).toBe('none')
+		);
+
+		// The list grip held: the card wears the ring, the list none.
+		const listGrip = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="stage-list-handle"]'
+		)!;
+		const listRelease = await holdGrip(listGrip);
+		await expectResizeRing(card);
+		await expectNoResizeRing(
+			canvasElement.querySelector<HTMLElement>('[data-cy="stage-list"]')!
+		);
+		await listRelease();
 	}
 };
 

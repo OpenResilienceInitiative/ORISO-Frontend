@@ -20,9 +20,11 @@ import { toScheduledAt } from './directLinkSchedule';
 import { GuestAccountModeSelect } from '../../guestAccountMode/GuestAccountModeSelect';
 import {
 	defaultGuestAccountMode,
-	GuestAccountMode
+	GuestAccountMode,
+	guestAccountModeWithin
 } from '../../guestAccountMode/guestAccountMode';
 import './directLink.styles.scss';
+import { useGuestAccountModes } from '../../guestAccountMode/useGuestAccountModes';
 
 /** Short segment labels; the full name is the accessible name. */
 const MEDIUM_SHORT: Record<DirectLinkMedium, string> = {
@@ -100,8 +102,15 @@ export const DirectLinkCard = ({
 	const [medium, setMedium] = useState<DirectLinkMedium | undefined>(
 		presetMedium
 	);
+	// #1560: the Träger sets the guest account per medium; the default bends to it.
+	const guestAccountModesFor = useGuestAccountModes();
+	const startingMode = (next: DirectLinkMedium) =>
+		guestAccountModeWithin(
+			defaultGuestAccountMode(next),
+			guestAccountModesFor(next)
+		);
 	const [guestAccountMode, setGuestAccountMode] = useState<GuestAccountMode>(
-		presetMedium ? defaultGuestAccountMode(presetMedium) : 'PERMANENT'
+		presetMedium ? startingMode(presetMedium) : 'PERMANENT'
 	);
 	const [name, setName] = useState('');
 	const [scheduledLocal, setScheduledLocal] = useState('');
@@ -112,7 +121,7 @@ export const DirectLinkCard = ({
 
 	const chooseMedium = (next: DirectLinkMedium) => {
 		setMedium(next);
-		setGuestAccountMode(defaultGuestAccountMode(next));
+		setGuestAccountMode(startingMode(next));
 	};
 
 	const ready = Boolean(topic && medium) && !isSubmitting;
@@ -223,6 +232,7 @@ export const DirectLinkCard = ({
 					<GuestAccountModeSelect
 						value={guestAccountMode}
 						onChange={setGuestAccountMode}
+						allowed={guestAccountModesFor(medium)}
 					/>
 				)}
 				{medium && (

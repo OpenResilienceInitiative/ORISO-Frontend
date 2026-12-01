@@ -22,7 +22,9 @@
 	&__animation {
 		width: var(--empty-state-animation-size);
 		height: var(--empty-state-animation-size);
-		border: 1px solid var(--oriso-outline-rest, #ffb4aa);
+		// The accent, like the illustration's own lines; red stays for what
+		// is selected or active (Frank 2026-11-30, FE#1134).
+		border: 1px solid var(--oriso-accent-outline-rest, #bec7d4);
 		border-radius: 50%;
 		background-color: var(--m3-surface-container-lowest, #ffffff);
 		overflow: hidden;

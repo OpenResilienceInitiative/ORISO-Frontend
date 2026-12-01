@@ -293,6 +293,8 @@ export const PhoneWebShareUnavailable: Story = {
 /**
  * Platform or Träger forbids temporary accounts (Frank, 28 Oct): those modes
  * are not offered at all, and the link falls back to a permanent account.
+ * ORISO-Admin#1560: with one mode left there is nothing to choose, so the
+ * select shows it read-only, set by the Träger.
  */
 const expectNoTemporaryToggle = async ({
 	args,
@@ -302,14 +304,10 @@ const expectNoTemporaryToggle = async ({
 	canvasElement: HTMLElement;
 }) => {
 	const panel = within(await sharePanel(canvasElement));
-	await userEvent.click(panel.getByRole('button', { name: 'Dauerhaft' }));
-	const menu = await page(canvasElement).findByRole('listbox', {
-		name: 'Gastkonto'
-	});
-	await expect(within(menu).getAllByRole('option')).toHaveLength(1);
-	await userEvent.click(
-		within(menu).getByRole('option', { name: 'Dauerhaft' })
-	);
+	await expect(panel.queryByRole('button', { name: 'Dauerhaft' })).toBeNull();
+	const fixed = panel.getByTestId('guest-account-mode-fixed');
+	await expect(fixed).toHaveTextContent('Dauerhaft');
+	await expect(fixed).toHaveTextContent('Legt Ihr Träger fest.');
 	const knock = panel.getByRole('switch', { name: 'Anklopfen' });
 	await expect(knock).toBeChecked();
 	// Off and on again: the reported link settings never offer a temporary account.
@@ -337,4 +335,10 @@ export const PhoneSheet320TemporaryAccountNotAllowed: Story = {
 		await expectNoSideways(context.canvasElement);
 		await expectNoTemporaryToggle(context);
 	}
+};
+
+/* FE#1134: a light Träger colour on the share surface. */
+export const PopoverDefaultYellowTraeger: Story = {
+	...PopoverDefault,
+	parameters: { ...PopoverDefault.parameters, orisoSeed: '#f9a825' }
 };

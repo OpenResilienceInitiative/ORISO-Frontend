@@ -28,6 +28,8 @@ import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import { CallDeviceSettings } from './CallDeviceSettings';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import { FavouriteDefaultsSettings } from './FavouriteDefaultsSettings';
 import { BrowserNotification } from './BrowserNotifications';
 import { isSupported as isBrowserNotificationSupported } from '../../utils/notificationHelpers';
 import { usesNewNotifications } from '../../utils/newNotificationsToggle';
@@ -47,10 +49,11 @@ export const profileRoutesSettings = (
 		url: '/sicherheit',
 		elements: [
 			{
+				// #2558 (Frank): one tile in the masonry columns, so the
+				// cards below fill the space beside it.
 				component: SecurityPrivacySettings,
 				tourTarget: 'profile-security',
 				boxed: false,
-				fullWidth: true,
 				order: 1
 			}
 		]
@@ -126,6 +129,20 @@ export const profileRoutesSettings = (
 				// #2558 (Frank): a tile like the others, not one band
 				// over both columns. The panel brings its own title row.
 				order: 1
+			}
+		]
+	},
+	// #2558 E1: favourite defaults per area, stored on the account.
+	{
+		title: 'profile.routes.favourites',
+		url: '/standards',
+		elements: [
+			{
+				condition: (userData) =>
+					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				component: FavouriteDefaultsSettings,
+				icon: TuneOutlinedIcon,
+				order: 2
 			}
 		]
 	},
