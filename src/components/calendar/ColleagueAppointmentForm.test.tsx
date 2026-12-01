@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { NewEntryDialog } from './NewEntryDialog';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 dayjs.extend(customParseFormat);
 
@@ -137,9 +138,7 @@ describe('"Neuer Eintrag" with a colleague (FE#2305)', () => {
 		expect(
 			screen.queryByLabelText('calendar.dialog.conversation')
 		).toBeNull();
-		fireEvent.change(screen.getByLabelText('calendar.dialog.colleague'), {
-			target: { value: 'kai' }
-		});
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
 		fireEvent.click(
 			screen.getByRole('button', { name: 'calendar.kinds.onsite' })
 		);
@@ -164,9 +163,7 @@ describe('"Neuer Eintrag" with a colleague (FE#2305)', () => {
 	it('offers only "Vor Ort" where no internal chat is allowed', () => {
 		const onSave = open();
 		fireEvent.click(withColleague());
-		fireEvent.change(screen.getByLabelText('calendar.dialog.colleague'), {
-			target: { value: 'far' }
-		});
+		choosePerson('calendar.dialog.colleague', 'Far Colleague');
 		expect(
 			screen.queryByRole('button', { name: 'calendar.kinds.video' })
 		).toBeNull();
@@ -180,9 +177,7 @@ describe('"Neuer Eintrag" with a colleague (FE#2305)', () => {
 	it('keeps all four kinds and video as default outside Supervision', () => {
 		const onSave = open();
 		fireEvent.click(withColleague());
-		fireEvent.change(screen.getByLabelText('calendar.dialog.colleague'), {
-			target: { value: 'kai' }
-		});
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
 		for (const kind of ['video', 'phone', 'onsite', 'chat'])
 			expect(
 				screen.getByRole('button', { name: `calendar.kinds.${kind}` })

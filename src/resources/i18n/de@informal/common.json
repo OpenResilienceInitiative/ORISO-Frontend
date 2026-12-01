@@ -2840,6 +2840,36 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"summary": "Wie du bei einer offenen Anfrage den Team-Chat einschaltest, dein Team fragst und den Chat wieder ausschaltest.",
+			"step": {
+				"intro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprichst du eine offene Anfrage im Team-Chat – die ratsuchende Person sieht ihn nicht."
+				},
+				"openEnquiry": {
+					"intro": "In der Liste wartet eine Übungsanfrage. Klicke darauf, um sie zu öffnen; annehmen musst du sie nicht."
+				},
+				"switchOn": {
+					"intro": "Klicke oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Team-Chat einschalten“. Der Team-Chat gehört nur zu dieser Anfrage."
+				},
+				"write": {
+					"intro": "Tippe @, wähle Alex (Übung) und frag kurz, wer die Anfrage übernehmen kann. Sende die Nachricht dann ab."
+				},
+				"participants": {},
+				"calls": {
+					"intro": "Hier startest du einen Video- oder Audioanruf mit dem Team, wenn dein Träger das erlaubt. Probier es aus: In der Übung wird niemand angerufen."
+				},
+				"notify": {
+					"intro": "Erwähnst du jemanden mit @, bekommt die Person die Benachrichtigung „Erwähnung im Team-Chat“. Darin führt „Team-Chat öffnen“ direkt hierher."
+				},
+				"switchOff": {
+					"intro": "Klicke wieder auf ⋮, dann auf „Team-Chat ausschalten“ und bestätige mit „Ausschalten“. Der Verlauf bleibt lesbar, und du kannst den Chat wieder einschalten, solange die Anfrage offen ist."
+				},
+				"done": {
+					"intro": "Mit „Team-Chat wieder einschalten“ schreibst du hier weiter, solange die Anfrage offen ist. Mit „Fertig“ beendest du die Übung."
+				}
+			}
+		},
 		"groupCircle": {
 			"step": {
 				"intro": {
@@ -2858,25 +2888,25 @@
 					"intro": "Deine Gesprächskreise erscheinen in deiner Beratungsliste. Dort öffnest du sie, bearbeitest die Einstellungen und teilst den Link erneut."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst einen Übungs-Gesprächskreis an und startest ihn."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst einen Übungs-Gesprächskreis an, bereitest ihn vor, startest und beendest ihn."
 				},
 				"practiceCreate": {
-					"intro": "Klick in deiner Beratungsliste auf „Erstellen“, um eine neue Unterhaltung anzulegen."
+					"intro": "Klicke oben in deiner Beratungsliste auf das Plus („Erstellen“). Dort legst du den Gesprächskreis an."
 				},
 				"practiceTopic": {
-					"intro": "Wähl unter „Thema / Fachbereich“ das Übungsthema und klick dann auf den Themen-Button. Danach öffnen sich die Einstellungen."
+					"intro": "Klicke auf „Thema / Fachbereich“ und wähle „Übung“. Klicke dann auf „Übung“, um die Einstellungen zu öffnen."
 				},
 				"practiceSettings": {
-					"intro": "Klick auf „Erstellen“. In der Übung trifft sich der Kreis per Video."
+					"intro": "Klicke auf „Erstellen“. Der Gesprächskreis erscheint dann in deiner Liste."
 				},
 				"practiceOpen": {
-					"intro": "Dein Übungskreis steht jetzt in deiner Beratungsliste. Klick darauf, um ihn zu öffnen."
+					"intro": "Dein Übungskreis steht jetzt in deiner Beratungsliste. Klicke darauf, um ihn zu öffnen."
 				},
 				"practiceStart": {
-					"intro": "Teilnehmende warten hier, bis du beginnst. Klick auf „Video-Call starten“: Der Kreis startet und der Übungs-Call öffnet sich."
+					"intro": "Teilnehmende warten hier, bis du beginnst. Klicke auf „Video-Call starten“: Der Kreis startet und der Übungs-Call öffnet sich."
 				},
 				"practiceStage": {
-					"intro": "Links siehst du dich selbst, rechts spricht Carimat, der Übungsroboter. Der Ring zeigt, wer gerade spricht. Niemand sonst sieht oder hört dich.",
+					"intro": "Links siehst du dich selbst, rechts spricht Carimat, der Übungsroboter; der Ring zeigt, wer gerade spricht. Niemand sonst sieht oder hört dich.",
 					"title": "Dein Video-Call"
 				},
 				"practiceMute": {
@@ -2895,10 +2925,34 @@
 					"intro": "Klick auf den roten Knopf, um den Call zu verlassen. Du bist dann wieder im Gesprächskreis."
 				},
 				"practiceDone": {
-					"intro": "Geschafft: Du hast einen Gesprächskreis angelegt, den Video-Call gestartet und wieder verlassen. Im echten Kreis teilst du vorher den Einladungs-Link, damit Teilnehmende kommen."
+					"intro": "Du hast einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Mit „Fertig“ beendest du die Übung."
 				},
 				"practiceConfigure": {
-					"intro": "Wähl die Beratungsstelle, für die der Kreis stattfindet, und, falls noch keins gesetzt ist, das Thema. Prüf Datum, Uhrzeit und Dauer. Für die Übung kannst du den Rest so lassen. Dann „Weiter“."
+					"intro": "Prüfe Datum, Uhrzeit und Dauer; wähle die Beratungsstelle, falls danach gefragt wird. Den Rest kannst du so lassen und auf „Weiter“ klicken."
+				},
+				"practiceInfo": {
+					"intro": "Bevor der Kreis beginnt, prüfst du ihn in der Chat-Info. Klicke oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Informationen & Einstellungen“."
+				},
+				"practiceParticipants": {
+					"intro": "Sobald der Kreis läuft, siehst du unter „Teilnehmende“, wer da ist, mit Rollen wie „Berater:in“ oder „Ratsuchende:r“. Über ⋮ neben einer ratsuchenden Person entfernst du sie mit „Bannen“ aus dem Kreis."
+				},
+				"practiceInvite": {
+					"intro": "Mit „QR-Code anzeigen“ und „Einladungs-Link kopieren“ lädst du Teilnehmende ein. Der Übungskreis hat keinen echten Link, darum sind beide Knöpfe hier ausgegraut."
+				},
+				"practiceEditOpen": {
+					"intro": "Solange der Kreis nicht läuft, kannst du Termin, Dauer und Begrüßungstext ändern. Klicke bei „Chatraum Einstellungen“ auf „Bearbeiten“."
+				},
+				"practiceEdit": {
+					"intro": "Ändere zum Beispiel die Uhrzeit oder die Dauer. Klicke dann auf „Weiter“."
+				},
+				"practiceReopen": {
+					"intro": "Gespeichert: Dein Kreis steht wieder in deiner Beratungsliste. Klicke darauf, um ihn wieder zu öffnen."
+				},
+				"practiceStop": {
+					"intro": "Klicke oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätige mit „Chat beenden“. Klicke danach im Fenster auf „Zur Übersicht“, nicht auf „Abmelden“."
+				},
+				"practiceEditSave": {
+					"intro": "Klicke auf „Speichern“. Danach steht dein Kreis wieder in deiner Beratungsliste."
 				}
 			}
 		},
@@ -3035,7 +3089,7 @@
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Deine Kolleginnen und Kollegen sehen dieselbe Liste."
 				},
 				"accept": {
-					"intro": "Mit „Chat starten“ übernimmst du den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
+					"intro": "Mit „Anfrage annehmen“ übernimmst du den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
 				},
 				"done": {
 					"intro": "Ist das Gespräch vorbei, beendest du es über das Menü ⋮ mit „Chat beenden“. Danach geht es zurück zur Warteschlange."
@@ -3047,10 +3101,16 @@
 					"intro": "In der Liste wartet ein Live-Chat einer anonymen ratsuchenden Person. Klick darauf, um ihn zu öffnen."
 				},
 				"reply": {
-					"intro": "Der Chat läuft. Schreib der Person eine kurze Antwort und schick sie ab. Sie bleibt in der Übung und wird nirgends gespeichert."
+					"intro": "Der Chat läuft: Schreib der Person eine kurze Antwort und schick sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
 				"practiceAvailability": {
 					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalte „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt dein echter Status unverändert."
+				},
+				"practiceEnd": {
+					"intro": "Klicke oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätige mit „Chat beenden“. Schließe danach das Fenster mit „Zurück zu den Chats“."
+				},
+				"practiceDone": {
+					"intro": "Du hast einen Live-Chat übernommen, beantwortet und beendet. Dein echter Status bleibt unverändert."
 				}
 			}
 		},

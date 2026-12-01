@@ -40,8 +40,12 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 	--stage-artwork-edge: var(--m3-primary-hover, #7c0d15);
 	--stage-artwork-on-brand: var(--m3-on-primary, #{$text-invert});
 
+	// Before sign-in the page follows the device scheme, but the brand panel
+	// keeps the Träger/platform colour: the dark primary role is a pale tint
+	// (W2/W8).
 	.stageLayout--brandedArtwork &,
-	.stageLayout--waitingRoom & {
+	.stageLayout--waitingRoom &,
+	body[data-oriso-login-dark] & {
 		--stage-artwork-brand: var(--oriso-stage-brand, #{$primary});
 		--stage-artwork-container: var(--oriso-stage-brand-container, #da2530);
 		--stage-artwork-edge: var(--oriso-stage-brand-edge, #7c0d15);

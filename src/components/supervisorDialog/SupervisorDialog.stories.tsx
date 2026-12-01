@@ -5,6 +5,7 @@ import {
 	SupervisorDialog,
 	type SupervisorDialogCopy
 } from './SupervisorDialog';
+import { SPRINGFIELD_COLLEAGUES } from '../form/personSelectStoryData';
 
 const COPY: SupervisorDialogCopy = {
 	title: {
@@ -136,9 +137,97 @@ export const HandoverRecipientFirst: Story = {
 		await openSelect(canvas.getByTestId('supervisor-dialog-person'));
 		await chooseOption(canvas, 'Jonas Lehmann');
 
-		await openSelect(canvas.getByTestId('supervisor-dialog-reason'));
-		await chooseOption(canvas, 'Planned absence');
+		// The reasons are chips, one press (Frank, 1 Dec 2026, *2).
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Planned absence' })
+		);
+		await expect(
+			canvas.getByRole('button', { name: 'Planned absence' })
+		).toHaveAttribute('aria-pressed', 'true');
 
 		await expect(confirm).toBeEnabled();
 	}
+};
+
+const GERMAN_REASONS = [
+	{ code: 'ADVICE_REQUESTED', label: 'Beratung gewünscht' },
+	{ code: 'PLANNED_ABSENCE', label: 'Geplant abwesend' },
+	{ code: 'UNPLANNED_ABSENCE', label: 'Ungeplant abwesend' },
+	{ code: 'ASSIGNMENT_ENDED', label: 'Zuständigkeit beendet' }
+];
+
+/**
+ * Frank's Dev list (1 Dec 2026): many colleagues, the same name twice. The
+ * picker searches and shows a second line; the reason is one chip.
+ */
+const ManyColleaguesDialog = () => {
+	const [selectedId, setSelectedId] = React.useState('u-hugo-2');
+	const [reason, setReason] = React.useState('PLANNED_ABSENCE');
+	return (
+		<SupervisorDialog
+			mode="handover"
+			copy={{
+				...COPY,
+				title: { ...COPY.title, handover: 'Beratung übergeben' },
+				description: {
+					...COPY.description,
+					handover:
+						'Bieten Sie diese Beratung einer anderen berechtigten Kolleg:in an.'
+				},
+				personLabel: {
+					...COPY.personLabel,
+					handover: 'Kolleg:in auswählen'
+				},
+				reasonLabel: {
+					...COPY.reasonLabel,
+					handover: 'Grund für die Übergabe'
+				},
+				confirm: { ...COPY.confirm, handover: 'Übergabe anbieten' },
+				cancel: 'Abbrechen'
+			}}
+			candidates={SPRINGFIELD_COLLEAGUES.map((person) => ({
+				id: person.id,
+				name: person.name,
+				detail: person.secondary,
+				keywords: person.keywords
+			}))}
+			reasons={GERMAN_REASONS}
+			selectedId={selectedId}
+			reason={reason}
+			onSelect={setSelectedId}
+			onReasonChange={setReason}
+			onConfirm={() => undefined}
+			onClose={() => undefined}
+		/>
+	);
+};
+
+export const HandoverManyColleagues: Story = {
+	name: 'Handover, many colleagues (searchable)',
+	render: () => <ManyColleaguesDialog />
+};
+
+export const HandoverManyColleaguesSearch: Story = {
+	name: 'Handover, search "hugo"',
+	render: () => <ManyColleaguesDialog />,
+	play: async () => {
+		const canvas = within(document.body);
+		const input = canvas.getByRole('combobox', {
+			name: 'Kolleg:in auswählen'
+		});
+		await userEvent.clear(input);
+		await userEvent.type(input, 'hugo');
+		await waitFor(() =>
+			expect(canvas.getAllByTestId('person-select-option')).toHaveLength(
+				2
+			)
+		);
+	}
+};
+
+export const HandoverManyColleaguesDark: Story = {
+	name: 'Handover, many colleagues, dark',
+	globals: { scheme: 'dark' },
+	render: () => <ManyColleaguesDialog />,
+	play: HandoverManyColleaguesSearch.play
 };

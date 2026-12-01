@@ -72,7 +72,8 @@ import {
  * supervision. It books the appointment only where the supervision chat
  * allows a call (12 steps, else 11).
  *
- * The Gesprächskreis flow (FE#2545) starts from its topic tour card and runs
+ * The Gesprächskreis flow (FE#2545) starts from its topic tour card, walks
+ * the Chat-Info, "Bearbeiten", the practice call and "Chat beenden", and runs
  * with Chromium's fake camera and microphone. On top of the claims above it
  * proves the practice call stays local: no `.element-call-iframe`, no LiveKit
  * or Element Call socket, no `/service/matrix/calls` or Matrix RTC request,

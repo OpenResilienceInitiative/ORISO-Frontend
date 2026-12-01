@@ -832,10 +832,25 @@ export const TTS_HOST =
 
 const CIRCLE_STEP = 'tour.groupCircle.step';
 
+/** A row of the open "Weitere Funktionen" flyout, by its label. */
+const flyoutRow = (page: Page, key: string): Locator =>
+	page
+		.locator('.sessionMenu__item', { hasText: partOfText(key) })
+		.filter({ visible: true })
+		.first();
+
+/** A button of the legacy overlay (the "Chat beenden" confirmations). */
+const overlayButton = (page: Page, key: string): Locator =>
+	page
+		.locator('.overlay__buttons')
+		.getByRole('button', { name: exactText(key) });
+
 /**
- * The Gesprächskreis practice flow (FE#2545): the real create flow, the
- * waiting room's start, then the practice call with Chromium's fake camera
- * and microphone: mute, camera off, minimise into the dock, expand, leave.
+ * The Gesprächskreis practice flow (FE#2545): the real create flow; before
+ * the start the Chat-Info (participants, invite actions) and "Bearbeiten"
+ * with "Speichern"; the waiting room's start, then the practice call with
+ * Chromium's fake camera and microphone: mute, camera off, minimise into the
+ * dock, expand, leave; then the real "Chat beenden" and its success dialog.
  * Ends on the last step (its button still to press).
  */
 export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
@@ -900,6 +915,40 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 	await expectTitle(page, `${CIRCLE_STEP}.practiceOpen.title`);
 	await clickTarget(page, 'groupchat-list-item');
 
+	// Before the start: "Weitere Funktionen" → "Informationen &
+	// Einstellungen", the Chat-Info dialog route.
+	await expectTitle(page, `${CIRCLE_STEP}.practiceInfo.title`);
+	await clickTarget(page, 'session-menu-button');
+	await flyoutRow(page, 'chatFlyout.groupChatInfo').click();
+
+	await expectTitle(page, `${CIRCLE_STEP}.practiceParticipants.title`);
+	await expect(target(page, 'groupchat-info-participants')).toBeVisible();
+	await pressNext(page);
+
+	// The invite actions are there and off (no invite token in practice);
+	// the step is skipped where the Chat-Info offers none.
+	if (await titleIs(page, `${CIRCLE_STEP}.practiceInvite.title`)) {
+		const invite = target(page, 'groupchat-info-invite');
+		for (const button of await invite.getByRole('button').all()) {
+			await expect(button).toBeDisabled();
+		}
+		await pressNext(page);
+	}
+
+	// "Bearbeiten" → "Chat-Einstellungen": the card (Next), then the real
+	// "Speichern", answered in memory; back in the list, the circle again.
+	await expectTitle(page, `${CIRCLE_STEP}.practiceEditOpen.title`);
+	await clickTarget(page, 'groupchat-info-edit');
+	await expectTitle(page, `${CIRCLE_STEP}.practiceEdit.title`);
+	await expect(target(page, 'groupchat-circle-settings')).toBeVisible();
+	await pressNext(page);
+	await expectTitle(page, `${CIRCLE_STEP}.practiceEditSave.title`);
+	await expect(target(page, 'groupchat-circle-create')).toBeEnabled();
+	await clickTarget(page, 'groupchat-circle-create');
+
+	await expectTitle(page, `${CIRCLE_STEP}.practiceOpen.title`);
+	await clickTarget(page, 'groupchat-list-item');
+
 	// The real "Video-Call starten": the circle starts in memory and the
 	// practice call opens in the same click.
 	await expectTitle(page, `${CIRCLE_STEP}.practiceStart.title`);
@@ -912,65 +961,82 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 		.click();
 
 	// A tenant with calls, video calls or group video calls off gets no
-	// stage: the call steps drop out and the tour goes straight to Done.
+	// stage: the call steps drop out and the tour goes straight to stopping
+	// the circle. Both paths finish through the same "Chat beenden" flow.
 	const stageTitle = `${CIRCLE_STEP}.practiceStage.title`;
-	const doneTitle = `${CIRCLE_STEP}.done.title`;
+	const stopTitle = `${CIRCLE_STEP}.practiceStop.title`;
 	await expect
 		.poll(
 			async () =>
 				(await titleIs(page, stageTitle)) ||
-				(await titleIs(page, doneTitle)),
+				(await titleIs(page, stopTitle)),
 			{ timeout: STEP_TIMEOUT }
 		)
 		.toBe(true);
-	if (await titleIs(page, doneTitle)) {
+	const call = await titleIs(page, stageTitle);
+
+	if (call) {
+		await expectTitle(page, stageTitle);
+		await expect(target(page, 'practice-call-stage')).toBeVisible();
+		// Chromium's fake camera: the own preview plays.
+		await expect(page.getByTestId('practice-call-own-video')).toBeVisible({
+			timeout: STEP_TIMEOUT
+		});
+		await expect(
+			page.getByTestId('practice-call-robot-tile')
+		).toContainText(partOfTemplate('practice.callStage.robotName'));
+		await expect(page.getByTestId('practice-call-caption')).toContainText(
+			partOfTemplate('practice.callStage.line1'),
+			{ timeout: STEP_TIMEOUT }
+		);
+		await expect(page.locator('.element-call-iframe')).toHaveCount(0);
+		await pressNext(page);
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceMute.title`);
+		await clickTarget(page, 'practice-call-mute');
+		await expect(target(page, 'practice-call-mute')).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceCamera.title`);
+		await clickTarget(page, 'practice-call-camera');
+		await expect(page.getByTestId('practice-call-own-video')).toHaveCount(
+			0
+		);
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceMinimise.title`);
+		await clickTarget(page, 'practice-call-minimise');
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceExpand.title`);
+		await expect(target(page, 'practice-call-dock')).toBeVisible();
 		await expect(target(page, 'practice-call-stage')).toHaveCount(0);
-		await expect(target(page, 'practice-call-dock')).toHaveCount(0);
-		await expectNoLiveMedia(page);
-		return { typed: [], call: false };
+		await clickTarget(page, 'practice-call-expand');
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceLeave.title`);
+		await clickTarget(page, 'practice-call-leave');
 	}
 
-	await expectTitle(page, stageTitle);
-	await expect(target(page, 'practice-call-stage')).toBeVisible();
-	// Chromium's fake camera: the own preview plays.
-	await expect(page.getByTestId('practice-call-own-video')).toBeVisible({
-		timeout: STEP_TIMEOUT
-	});
-	await expect(page.getByTestId('practice-call-robot-tile')).toContainText(
-		partOfTemplate('practice.callStage.robotName')
-	);
-	await expect(page.getByTestId('practice-call-caption')).toContainText(
-		partOfTemplate('practice.callStage.line1'),
-		{ timeout: STEP_TIMEOUT }
-	);
-	await expect(page.locator('.element-call-iframe')).toHaveCount(0);
-	await pressNext(page);
-
-	await expectTitle(page, `${CIRCLE_STEP}.practiceMute.title`);
-	await clickTarget(page, 'practice-call-mute');
-	await expect(target(page, 'practice-call-mute')).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-
-	await expectTitle(page, `${CIRCLE_STEP}.practiceCamera.title`);
-	await clickTarget(page, 'practice-call-camera');
-	await expect(page.getByTestId('practice-call-own-video')).toHaveCount(0);
-
-	await expectTitle(page, `${CIRCLE_STEP}.practiceMinimise.title`);
-	await clickTarget(page, 'practice-call-minimise');
-
-	await expectTitle(page, `${CIRCLE_STEP}.practiceExpand.title`);
-	await expect(target(page, 'practice-call-dock')).toBeVisible();
-	await expect(target(page, 'practice-call-stage')).toHaveCount(0);
-	await clickTarget(page, 'practice-call-expand');
-
-	await expectTitle(page, `${CIRCLE_STEP}.practiceLeave.title`);
-	await clickTarget(page, 'practice-call-leave');
-
-	await expectTitle(page, doneTitle);
+	// The real "Chat beenden": the flyout row, the confirmation; the stop is
+	// answered in memory.
+	await expectTitle(page, stopTitle);
 	await expect(target(page, 'practice-call-stage')).toHaveCount(0);
 	await expect(target(page, 'practice-call-dock')).toHaveCount(0);
 	await expectNoLiveMedia(page);
-	return { typed: [], call: true };
+	await clickTarget(page, 'session-menu-button');
+	await flyoutRow(page, 'chatFlyout.stopGroupChat').click();
+	await overlayButton(
+		page,
+		'groupChat.stopChat.securityOverlay.button1Label'
+	).click();
+
+	// The success dialog: "Zur Übersicht", never "Abmelden". The stop step
+	// waits for it, so the done step never opens behind the dialog.
+	await overlayButton(
+		page,
+		'groupChat.stopChat.successOverlay.button1Label'
+	).click();
+	await expect(page.locator('.overlay__buttons')).toHaveCount(0);
+	await expectTitle(page, `${CIRCLE_STEP}.practiceDone.title`);
+	return { typed: [], call };
 };
