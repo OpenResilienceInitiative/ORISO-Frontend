@@ -1012,13 +1012,13 @@ export const PanelGripRingsThePanel: Story = {
 };
 
 /**
- * (a4) T50 (Frank, 06.09.): while a composer is focused ("selected", the
- * 2 px `primary-container` field border) its drag pill takes that same
- * colour — it no longer stays the pale `primary-fixed-dim` on an active
- * field. Checked on the panel's composer and on the main chat's.
+ * (a4) Frank, 01.12.2026 *4 (replaces T50): a focused ("selected")
+ * composer puts the one focus ring on its inner field; the drag pill keeps
+ * its resting colour and lights up only while it is held. Checked on the
+ * panel's composer and on the main chat's.
  */
-export const FocusedComposerPillTakesTheActiveColour: Story = {
-	name: '(a4) Desktop 1440 — focused composer: drag pill in the active border colour (T50)',
+export const FocusedComposerPillStaysNeutral: Story = {
+	name: '(a4) Desktop 1440 — focused composer: field ring, drag pill stays neutral (*4)',
 	globals: desktop1440Globals,
 	args: SupervisionInsideTheCard.args,
 	play: async ({ canvasElement }) => {
@@ -1037,6 +1037,8 @@ export const FocusedComposerPillTakesTheActiveColour: Story = {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				`[data-cy="${pane}"] .textarea__wrapper-send-message`
 			)!;
+			const pill = shell.querySelector<HTMLElement>('.dragHandle__pill')!;
+			const resting = getComputedStyle(pill).backgroundColor;
 			await userEvent.click(shell.querySelector('.ProseMirror')!);
 			await waitFor(() =>
 				expect(
@@ -1046,15 +1048,13 @@ export const FocusedComposerPillTakesTheActiveColour: Story = {
 				).toBe(true)
 			);
 			const field = shell.querySelector<HTMLElement>('.textarea__input')!;
-			const pill = shell.querySelector<HTMLElement>('.dragHandle__pill')!;
-			await waitFor(() => {
+			await waitFor(() =>
 				expect(getComputedStyle(field).borderTopColor).toBe(
 					activeBorder
-				);
-				expect(getComputedStyle(pill).backgroundColor).toBe(
-					activeBorder
-				);
-			});
+				)
+			);
+			expect(getComputedStyle(pill).backgroundColor).toBe(resting);
+			expect(resting).not.toBe(activeBorder);
 		}
 	}
 };
