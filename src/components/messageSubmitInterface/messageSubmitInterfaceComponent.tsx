@@ -1475,19 +1475,25 @@ export const MessageSubmitInterfaceComponent = ({
 						// itself, with the text as its caption. Finalizing
 						// the enquiry notifies the agency, so no extra
 						// per-message notification here.
-						sendFile: (file, caption) =>
-							apiSendMatrixAttachmentMessage(
+						sendFile: (file, caption) => {
+							const attachmentOptions: Parameters<
+								typeof apiSendMatrixAttachmentMessage
+							>[2] = {
+								senderDisplayName:
+									userData?.displayName ||
+									userData?.userName ||
+									null
+							};
+							if (caption) {
+								attachmentOptions.caption = caption;
+							}
+							return apiSendMatrixAttachmentMessage(
 								matrixRoomId,
 								file,
-								{
-									...(caption ? { caption } : {}),
-									senderDisplayName:
-										userData?.displayName ||
-										userData?.userName ||
-										null
-								},
+								attachmentOptions,
 								() => Promise.resolve()
-							)
+							);
+						}
 					}),
 				finalizeEnquiry: (matrixEventId) =>
 					apiSendEnquiry(
