@@ -366,7 +366,7 @@
 			"overlay": {
 				"close": " Fermer la note"
 			},
-			"trigger": "Bannen"
+			"trigger": "Exclure"
 		},
 		"banned": {
 			"headline": "Ils ont été bannis.",
@@ -574,7 +574,7 @@
 		"summarizeDescription": "Gagnez du temps grâce à nos flux de travail IA entièrement conformes à la protection des données.",
 		"remove": "Supprimer",
 		"removeDescription": "Supprimer définitivement le chat.",
-		"stopGroupChat": "Quitter le chat"
+		"stopGroupChat": "Terminer le chat"
 	},
 	"consultant": {
 		"absent": {
@@ -1266,7 +1266,7 @@
 		},
 		"stopChat": {
 			"securityOverlay": {
-				"button1Label": "Quitter le chat",
+				"button1Label": "Terminer le chat",
 				"button2Label": "Annuler",
 				"copyRepeat": "L'historique du chat est effacé et tous les utilisateurs sont supprimés.",
 				"copySingle": "Le chat est supprimé et tous les utilisateurs sont retirés.",
@@ -6710,6 +6710,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Consultation d’équipe",
+			"summary": "Comment activer le chat d’équipe pour une demande ouverte, interroger votre équipe et désactiver à nouveau le chat.",
+			"step": {
+				"intro": {
+					"title": "Consultation d’équipe : interroger l’équipe",
+					"intro": "Ceci est un exercice : toutes les personnes sont inventées, rien n’est envoyé ni enregistré. Dans la consultation d’équipe, vous discutez d’une demande ouverte dans le chat d’équipe – la personne qui demande conseil ne le voit pas."
+				},
+				"openEnquiry": {
+					"title": "Ouvrir la demande",
+					"intro": "Une demande d’exercice attend dans la liste. Cliquez dessus pour l’ouvrir ; vous n’avez pas besoin de l’accepter."
+				},
+				"switchOn": {
+					"title": "Activer le chat d’équipe",
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Activer le chat d’équipe ». Le chat d’équipe ne concerne que cette demande."
+				},
+				"panel": {
+					"title": "Réservé à l’équipe",
+					"intro": "Le chat d’équipe de cette demande est maintenant ouvert à droite. La mention « Réservé à l’équipe » indique que la personne qui demande conseil n’y participe pas."
+				},
+				"write": {
+					"title": "Interroger l’équipe",
+					"intro": "Tapez @, choisissez Alex (exercice) et demandez brièvement qui peut reprendre la demande. Envoyez ensuite le message."
+				},
+				"reply": {
+					"title": "Réponse de l’équipe",
+					"intro": "Alex (exercice) a répondu. Dès que quelqu’un accepte la demande, le chat d’équipe est fermé et reste seulement lisible."
+				},
+				"participants": {
+					"title": "Qui participe",
+					"intro": "Les images en haut montrent qui participe au chat d’équipe ; le nom à côté désigne seulement la demande. La personne qui demande conseil n’en fait pas partie ; tous les collègues qui voient cette demande peuvent participer."
+				},
+				"calls": {
+					"title": "Appels avec l’équipe",
+					"intro": "Ici, vous lancez un appel vidéo ou audio avec l’équipe si votre organisme l’autorise. Essayez : personne n’est appelé pendant l’exercice."
+				},
+				"notify": {
+					"title": "Prévenir les collègues",
+					"intro": "Toute personne que vous mentionnez avec @ reçoit la notification « Mention dans le chat d’équipe ». Dans la notification, « Ouvrir le chat d’équipe » mène directement ici."
+				},
+				"switchOff": {
+					"title": "Désactiver le chat d’équipe",
+					"intro": "Cliquez à nouveau sur ⋮, puis sur « Désactiver le chat d’équipe » et confirmez avec « Désactiver ». L’historique reste lisible, et vous pouvez réactiver le chat tant que la demande est ouverte."
+				},
+				"done": {
+					"title": "Bravo !",
+					"intro": "« Réactiver le chat d’équipe » vous permet d’écrire à nouveau ici tant que la demande est ouverte. Cliquez sur « Prêt » pour terminer l’exercice."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Créer un cercle de parole",
 			"summary": "Créer, partager et lancer un cercle de parole modéré.",
@@ -6739,17 +6789,17 @@
 					"intro": "Vos cercles de parole apparaissent dans votre liste de consultations. Ouvrez-les pour modifier les réglages ou repartager le lien."
 				},
 				"practiceIntro": {
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n'est envoyé ni enregistré. Vous créez un cercle de parole d'exercice et le démarrez."
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n'est envoyé ni enregistré. Vous créez un cercle de parole d'exercice, le préparez, le démarrez et le terminez."
 				},
 				"practiceCreate": {
-					"intro": "Cliquez sur « Créer » dans votre liste de consultations pour lancer une nouvelle conversation."
+					"intro": "Cliquez sur le plus (« Créer ») en haut de votre liste de consultations. C'est là que vous créez le cercle de parole."
 				},
 				"practiceTopic": {
-					"intro": "Choisissez le sujet d'exercice sous « Sujet / domaine spécialisé », puis cliquez sur le bouton du sujet. Les réglages s'ouvrent ensuite."
+					"intro": "Cliquez sur « Sujet / domaine spécialisé » et choisissez « Exercice ». Cliquez ensuite sur « Exercice » pour ouvrir les réglages."
 				},
 				"practiceSettings": {
 					"title": "Créer le cercle",
-					"intro": "Cliquez sur « Créer ». Dans l'exercice, le cercle se réunit en vidéo."
+					"intro": "Cliquez sur « Créer ». Le cercle de parole apparaît ensuite dans votre liste."
 				},
 				"practiceOpen": {
 					"title": "Ouvrir le cercle",
@@ -6761,7 +6811,7 @@
 				},
 				"practiceStage": {
 					"title": "Votre appel vidéo",
-					"intro": "À gauche, vous vous voyez ; à droite, Carimat, le robot d'exercice, parle. L'anneau montre qui parle. Personne d'autre ne vous voit ni ne vous entend."
+					"intro": "À gauche, vous vous voyez ; à droite, Carimat, le robot d'exercice, parle et l'anneau montre qui parle. Personne d'autre ne vous voit ni ne vous entend."
 				},
 				"practiceMute": {
 					"title": "Couper le micro",
@@ -6784,11 +6834,43 @@
 					"intro": "Cliquez sur le bouton rouge pour quitter l'appel. Vous êtes alors de retour dans le cercle."
 				},
 				"practiceDone": {
-					"intro": "C'est fait : vous avez créé un cercle de parole, démarré son appel vidéo et l'avez quitté. Dans un vrai cercle, vous partagez d'abord le lien d'invitation pour que les participant·es puissent venir."
+					"title": "Bravo !",
+					"intro": "Vous avez créé, préparé, démarré et terminé un cercle de parole. Cliquez sur « Prêt » pour terminer l’exercice."
 				},
 				"practiceConfigure": {
-					"title": "Centre de conseil et date",
-					"intro": "Choisissez le centre de conseil pour lequel le cercle a lieu et, s'il n'y en a pas encore, le thème. Vérifiez la date, l'heure et la durée. Pour l'exercice, vous pouvez laisser le reste tel quel. Puis « Continuer »."
+					"title": "Vérifier la date",
+					"intro": "Vérifiez la date, l'heure et la durée ; choisissez le centre de conseil si cela vous est demandé. Vous pouvez laisser le reste tel quel et cliquer sur « Continuer »."
+				},
+				"practiceInfo": {
+					"title": "Informations et paramètres",
+					"intro": "Avant que le cercle commence, vérifiez-le dans les infos sur le chat. Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Informations et paramètres »."
+				},
+				"practiceParticipants": {
+					"title": "Participant·es et rôles",
+					"intro": "Dès que le cercle a lieu, « Personnes participantes » montre qui est là, avec des rôles comme « Conseiller·ère » ou « Personne en quête de conseil ». Avec ⋮ à côté d'une personne en quête de conseil, « Exclure » la retire du cercle."
+				},
+				"practiceInvite": {
+					"title": "Inviter",
+					"intro": "« Afficher le code QR » et « Copier le lien d'invitation » servent à inviter les participant·es. Le cercle d'exercice n'a pas de vrai lien, les deux boutons sont donc grisés ici."
+				},
+				"practiceEditOpen": {
+					"title": "Modifier les paramètres",
+					"intro": "Tant que le cercle n'a pas commencé, vous pouvez modifier la date, la durée et le texte d'accueil. Sous « Paramètres de chat », cliquez sur « Modifier »."
+				},
+				"practiceEdit": {
+					"title": "Ajuster le rendez-vous",
+					"intro": "Modifiez par exemple l'heure ou la durée. Puis cliquez sur « Continuer »."
+				},
+				"practiceEditSave": {
+					"title": "Enregistrer la modification",
+					"intro": "Cliquez sur « Enregistrer ». Votre cercle figure ensuite de nouveau dans votre liste de consultations."
+				},
+				"practiceReopen": {
+					"intro": "Enregistré : votre cercle figure de nouveau dans votre liste de consultations. Cliquez dessus pour le rouvrir."
+				},
+				"practiceStop": {
+					"title": "Terminer le cercle",
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Cliquez ensuite dans la fenêtre sur « Vers l'aperçu », pas sur « Déconnexion »."
 				}
 			}
 		},
@@ -6977,8 +7059,8 @@
 					"intro": "Le filtre « Chat en direct » affiche tous les chats en attente. Vos collègues voient la même liste."
 				},
 				"accept": {
-					"title": "Démarrer le chat",
-					"intro": "« Démarrer le chat » vous attribue le chat. Seul le chat en tête de la file peut être accepté."
+					"title": "Accepter la demande",
+					"intro": "« Accepter la demande » vous attribue le chat. Seul le chat en tête de la file peut être accepté."
 				},
 				"done": {
 					"title": "Terminer le chat",
@@ -6993,11 +7075,18 @@
 				},
 				"reply": {
 					"title": "Répondre",
-					"intro": "Le chat est en cours. Écrivez une courte réponse à la personne et envoyez-la. Elle reste dans l'exercice et n'est enregistrée nulle part."
+					"intro": "Le chat est en cours : écrivez une courte réponse à la personne et envoyez-la. La réponse reste dans l'exercice et n'est enregistrée nulle part."
 				},
 				"practiceAvailability": {
 					"title": "Se rendre disponible",
 					"intro": "Seules les personnes disponibles reçoivent des chats en direct. Activez « Je suis disponible » ici ou dans la barre de menu ; pendant l'exercice, votre statut réel ne change pas."
+				},
+				"practiceEnd": {
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Fermez ensuite la fenêtre avec « Retour aux chats »."
+				},
+				"practiceDone": {
+					"title": "C'est fait",
+					"intro": "Vous avez pris en charge un chat en direct, vous y avez répondu et vous l'avez terminé. Votre statut réel reste inchangé."
 				}
 			}
 		},

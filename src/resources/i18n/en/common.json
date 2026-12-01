@@ -363,7 +363,7 @@
 			"overlay": {
 				"close": " Close note"
 			},
-			"trigger": "Banish"
+			"trigger": "Ban"
 		},
 		"banned": {
 			"headline": "You have been banned.",
@@ -6625,6 +6625,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Team consultation",
+			"summary": "How to switch on the team chat for an open request, ask your team and switch the chat off again.",
+			"step": {
+				"intro": {
+					"title": "Team consultation: ask your team",
+					"intro": "This is practice: all people are invented, and nothing is sent or saved. In a team consultation you discuss an open request in the team chat – the advice seeker cannot see it."
+				},
+				"openEnquiry": {
+					"title": "Open the request",
+					"intro": "A practice request is waiting in the list. Click it to open it; you do not need to accept it."
+				},
+				"switchOn": {
+					"title": "Switch on the team chat",
+					"intro": "Click ⋮ (“More settings”) at the top right, then “Switch on team chat”. The team chat belongs to this request only."
+				},
+				"panel": {
+					"title": "Team only",
+					"intro": "The team chat for this request is now open on the right. The “Team only” label shows that the advice seeker is not part of it."
+				},
+				"write": {
+					"title": "Ask your team",
+					"intro": "Type @, choose Alex (practice) and briefly ask who can take the request. Then send the message."
+				},
+				"reply": {
+					"title": "An answer from the team",
+					"intro": "Alex (practice) has replied. As soon as someone accepts the request, the team chat closes and can only be read."
+				},
+				"participants": {
+					"title": "Who is in it",
+					"intro": "The pictures at the top show who is in the team chat; the name beside them only names the request. The advice seeker is not part of it; all colleagues who can see this request can take part."
+				},
+				"calls": {
+					"title": "Calls with the team",
+					"intro": "Here you start a video or audio call with the team, where your organisation allows it. Try it: in practice nobody is called."
+				},
+				"notify": {
+					"title": "Notifications",
+					"intro": "Anyone you mention with @ gets the notification “Mention in the team chat”. In the notification, “Open team chat” leads straight here."
+				},
+				"switchOff": {
+					"title": "Switch off the team chat",
+					"intro": "Click ⋮ again, then “Switch off team chat”, and confirm with “Switch off”. The history stays readable, and you can switch the chat on again while the request is open."
+				},
+				"done": {
+					"title": "Well done!",
+					"intro": "“Switch team chat on again” lets you write here again while the request is open. Click “Ready” to end the practice."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Setting up a conversation circle",
 			"summary": "Create, share and start a moderated conversation circle.",
@@ -6638,8 +6688,8 @@
 					"intro": "Use \"Create\" in your consultation list to start new conversations. Which formats you see is set by your organisation and counselling centre."
 				},
 				"format": {
-					"title": "The \"Conversation circle\" format",
-					"intro": "Under \"Choose conversation format\" the circle sits next to the other formats. If only one format is enabled, this choice is skipped."
+					"title": "The “Conversation circle” format",
+					"intro": "Under “Choose conversation format” the circle sits next to the other formats. If only one format is enabled, this choice is skipped."
 				},
 				"topic": {
 					"title": "Choose a topic",
@@ -6654,17 +6704,17 @@
 					"intro": "Your conversation circles appear in your consultation list. Open them there to edit the settings or share the link again."
 				},
 				"practiceIntro": {
-					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You create a practice conversation circle and start it."
+					"intro": "This is practice: all people are invented, nothing is sent or saved. You create a practice conversation circle, prepare it, start it and end it."
 				},
 				"practiceCreate": {
-					"intro": "Click \"Create\" in your consultation list to start a new conversation."
+					"intro": "Click the plus (“Create”) at the top of your consultation list. That is where you set up the circle."
 				},
 				"practiceTopic": {
-					"intro": "Choose the practice topic under \"Topic / subject area\", then click the topic button. The settings open next."
+					"intro": "Click “Topic / subject area” and choose “Practice”. Then click “Practice” to open the settings."
 				},
 				"practiceSettings": {
 					"title": "Create the circle",
-					"intro": "Click \"Create\". In the exercise the circle meets by video."
+					"intro": "Click “Create”. The circle then appears in your list."
 				},
 				"practiceOpen": {
 					"title": "Open the circle",
@@ -6672,11 +6722,11 @@
 				},
 				"practiceStart": {
 					"title": "Start the circle",
-					"intro": "Participants wait here until you begin. Click \"Start video call\": the circle starts and the practice call opens."
+					"intro": "Participants wait here until you begin. Click “Start video call”: the circle starts and the practice call opens."
 				},
 				"practiceStage": {
 					"title": "Your video call",
-					"intro": "On the left you see yourself, on the right Carimat, the practice robot, is speaking. The ring shows who is speaking. Nobody else sees or hears you."
+					"intro": "On the left you see yourself, on the right Carimat, the practice robot, is speaking; the ring shows who is speaking. Nobody else sees or hears you."
 				},
 				"practiceMute": {
 					"title": "Mute",
@@ -6699,11 +6749,43 @@
 					"intro": "Click the red button to leave the call. You are back in the circle then."
 				},
 				"practiceDone": {
-					"intro": "Done: you created a conversation circle, started its video call and left it again. In a real circle you share the invitation link beforehand so participants can join."
+					"title": "Well done!",
+					"intro": "You created, prepared, started and ended a conversation circle. Click “Ready” to end the practice."
 				},
 				"practiceConfigure": {
-					"title": "Counselling centre and date",
-					"intro": "Choose the counselling centre the circle is held for and, if none is set yet, the topic. Check the date, time and duration. For the exercise you can leave the rest as it is. Then \"Next\"."
+					"title": "Check the date",
+					"intro": "Check the date, time and duration; choose the counselling centre if asked. You can leave the rest as it is and click “Next”."
+				},
+				"practiceInfo": {
+					"title": "Information & settings",
+					"intro": "Before the circle begins, check it in the chat info. Click ⋮ (“More settings”) at the top right, then “Information & settings”."
+				},
+				"practiceParticipants": {
+					"title": "Participants and roles",
+					"intro": "Once the circle runs, “Participants” shows who is there, with roles such as “Counsellor” or “Advice seeker”. Use ⋮ next to an advice seeker and “Ban” to remove them from the circle."
+				},
+				"practiceInvite": {
+					"title": "Invite",
+					"intro": "“Show QR code” and “Copy invitation link” invite participants. The practice circle has no real link, so both buttons are greyed out here."
+				},
+				"practiceEditOpen": {
+					"title": "Change the settings",
+					"intro": "While the circle is not running, you can change the date, duration and welcome text. Under “Chatroom Settings”, click “Edit”."
+				},
+				"practiceEdit": {
+					"title": "Adjust the schedule",
+					"intro": "Change the time or the duration, for example. Then click “Next”."
+				},
+				"practiceEditSave": {
+					"title": "Save the change",
+					"intro": "Click “Save”. Your circle is then back in your consultation list."
+				},
+				"practiceReopen": {
+					"intro": "Saved: your circle is back in your consultation list. Click it to open it again."
+				},
+				"practiceStop": {
+					"title": "End the circle",
+					"intro": "Click ⋮ (“More settings”) at the top right, then “End chat”, and confirm with “End chat”. Then click “To the overview” in the window, not “Logout”."
 				}
 			}
 		},
@@ -6892,8 +6974,8 @@
 					"intro": "The “Live chat” filter shows every waiting live chat. Your colleagues see the same list."
 				},
 				"accept": {
-					"title": "Start chat",
-					"intro": "“Start chat” takes the chat over. Only the chat at the front of the queue can be accepted."
+					"title": "Accept request",
+					"intro": "“Accept request” takes the chat over. Only the chat at the front of the queue can be accepted."
 				},
 				"done": {
 					"title": "End chat",
@@ -6908,11 +6990,18 @@
 				},
 				"reply": {
 					"title": "Reply",
-					"intro": "The chat is running. Write the person a short reply and send it. It stays in practice and is not saved anywhere."
+					"intro": "The chat is running: write the person a short reply and send it. The reply stays in practice and is not saved anywhere."
 				},
 				"practiceAvailability": {
 					"title": "Become available",
 					"intro": "Only available counsellors are offered live chats. Switch “I'm available” on here or in the menu bar – in practice, your real status stays unchanged."
+				},
+				"practiceEnd": {
+					"intro": "Click ⋮ (“More settings”) at the top right, then “End chat”, and confirm with “End chat”. Then close the window with “Back to sessions”."
+				},
+				"practiceDone": {
+					"title": "Done",
+					"intro": "You took over, answered and ended a live chat. Your real status stays unchanged."
 				}
 			}
 		},

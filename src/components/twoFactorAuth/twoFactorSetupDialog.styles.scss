@@ -12,8 +12,8 @@ $setup-disabled-text: #5f6368;
 
 .twoFactorSetupDialog {
 	&__backdrop {
-		background-color: rgba(64, 64, 68, 0.48) !important;
-		backdrop-filter: blur(4px);
+		background-color: var(--oriso-scrim) !important;
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 	}
 
 	&__paper {

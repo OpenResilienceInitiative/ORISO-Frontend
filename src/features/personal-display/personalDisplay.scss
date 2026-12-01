@@ -244,10 +244,6 @@ html[data-oriso-personal-scheme='dark'] {
 		background: var(--m3-surface, Canvas);
 		color: var(--m3-on-surface, CanvasText);
 	}
-
-	.personalDisplayDialog .m3Dialog__backdrop {
-		background: color-mix(in srgb, var(--m3-scrim, #000) 74%, transparent);
-	}
 }
 
 .personalDisplayDialog .m3Dialog__title {
