@@ -16,7 +16,7 @@ import { ReactComponent as LogoutIcon } from '../../resources/img/icons/out.svg'
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
 import { Text } from '../text/Text';
 import { UserAvatar } from '../message/UserAvatar';
-import { chosenAvatarOf } from '../../utils/avatarChoice';
+import { ownProfileAvatarChoice } from '../../utils/avatarChoice';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
 import './profile.styles';
 import profileRoutes from './profile.routes';
@@ -310,7 +310,10 @@ export const Profile = () => {
 										// Saved choices and the stable default share
 										// the same renderer as recipient views.
 										size={AVATAR_SIZES.profile}
-										choice={chosenAvatarOf(userData)}
+										choice={ownProfileAvatarChoice(
+											userData,
+											isConsultant
+										)}
 									/>
 								</div>
 								<h3 className="text--nowrap text--ellipsis">

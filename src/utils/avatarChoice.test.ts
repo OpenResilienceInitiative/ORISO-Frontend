@@ -6,7 +6,8 @@ import {
 	chosenAvatarOf,
 	counsellorChoiceOf,
 	COUNSELLOR_MOTIF_FILES,
-	ownAskerAvatar
+	ownAskerAvatar,
+	ownProfileAvatarChoice
 } from './avatarChoice';
 import { generateAvatarForUser } from './pseudonymGenerator';
 import { setActiveAvatarSets } from './avatarSets';
@@ -139,5 +140,24 @@ describe('counsellorChoiceOf under an admin-chosen set (ORISO-Admin#1527)', () =
 		expect(counsellorChoiceOf({ kind: 'motif', file: 'fox.svg' })).toEqual({
 			kind: 'initials'
 		});
+	});
+});
+
+describe('ownProfileAvatarChoice (profile header, ORISO-Admin#1527)', () => {
+	afterEach(() => setActiveAvatarSets(undefined));
+	const fox = { avatarKind: 'ICON', avatarId: avatarIdOfFile('fox.svg') };
+
+	it('applies the chosen counsellor set to a counsellor', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		expect(ownProfileAvatarChoice(fox, true)).toEqual({ kind: 'initials' });
+	});
+
+	it('keeps an advice seeker on their own pick', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		expect(ownProfileAvatarChoice(fox, false)).toEqual(chosenAvatarOf(fox));
+	});
+
+	it('keeps the default icon when nothing was picked', () => {
+		expect(ownProfileAvatarChoice({}, true)).toBeNull();
 	});
 });

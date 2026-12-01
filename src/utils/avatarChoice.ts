@@ -84,6 +84,20 @@ export const counsellorChoiceOf = (
 };
 
 /**
+ * The avatar of the profile header. A counsellor sees themselves the way
+ * others see them, under the admin-chosen counsellor set (ORISO-Admin#1527);
+ * an advice seeker keeps their own pick.
+ */
+export const ownProfileAvatarChoice = (
+	identity: AvatarIdentity | null | undefined,
+	isConsultant: boolean
+): AvatarChoice | null => {
+	const choice = chosenAvatarOf(identity);
+	// No pick keeps the header's default icon.
+	return isConsultant && choice ? counsellorChoiceOf(choice) : choice;
+};
+
+/**
  * An advice seeker's own animal: the stored pick, on the palette derived from
  * `seed` as everywhere else. Without a usable pick, the derived animal.
  * FE#2209: a surface that derives the animal from the id alone shows a
