@@ -8,14 +8,27 @@ import { useTenant } from './TenantProvider';
 import useTenantTheming from '../../utils/useTenantTheming';
 import { LocaleContext, TLocaleContext } from '../context/LocaleContext';
 
+/**
+ * Legacy key (#2654). It was written on every load, so it holds whatever
+ * language was last active in this browser — picked by a person, an E2E run
+ * or an agent — and must no longer override the browser language. It is
+ * neither read nor written any more and is removed on load.
+ */
 export const STORAGE_KEY_LOCALE = 'locale';
+/** A language the person picked explicitly; survives reloads (#2654). */
+export const STORAGE_KEY_LOCALE_CHOICE = 'localeChoice';
 // #1844: a language the person picked in a switcher during this tab session,
 // as opposed to one detected from the browser.
 const STORAGE_KEY_LOCALE_CHOSEN = 'localeChosen';
 
+/**
+ * Records an explicit language pick (switcher or profile setting). Only an
+ * explicit pick is remembered; a plain load never persists a language.
+ */
 export const markLocaleChosen = (locale: string) => {
 	try {
 		sessionStorage.setItem(STORAGE_KEY_LOCALE_CHOSEN, locale);
+		localStorage.setItem(STORAGE_KEY_LOCALE_CHOICE, locale);
 	} catch {
 		// Storage can be blocked; the choice then only lasts for this screen.
 	}
@@ -27,6 +40,43 @@ export const getChosenLocale = (): string | null => {
 	} catch {
 		return null;
 	}
+};
+
+const getRememberedLocale = (): string | null => {
+	try {
+		return localStorage.getItem(STORAGE_KEY_LOCALE_CHOICE);
+	} catch {
+		return null;
+	}
+};
+
+const dropLegacyLocale = () => {
+	try {
+		localStorage.removeItem(STORAGE_KEY_LOCALE);
+	} catch {
+		// Nothing to clean up when storage is blocked.
+	}
+};
+
+/**
+ * The language to show after (re-)initialisation, in this order:
+ * the one already active (a tenant switch keeps it), an explicit pick,
+ * the browser language i18next detected, the fallback.
+ */
+const pickLocale = (
+	current: string | null,
+	supported: string[],
+	detected: string | undefined
+): string => {
+	if (current && supported.includes(current)) {
+		return current;
+	}
+	const remembered = getRememberedLocale();
+	if (remembered && supported.includes(remembered)) {
+		return remembered;
+	}
+	// i18n.language carries the informal suffix once a variant was applied.
+	return detected?.split('@')[0] || FALLBACK_LNG;
 };
 
 /**
@@ -59,9 +109,9 @@ export function LocaleProvider(props) {
 	const [initLocale, setInitLocale] = useState(null);
 	const { informal } = useContext(InformalContext);
 	const [locales, setLocales] = useState([]);
-	const [locale, setLocale] = useState(
-		localStorage.getItem(STORAGE_KEY_LOCALE) || null
-	);
+	const [locale, setLocale] = useState<string | null>(null);
+	const localeRef = React.useRef<string | null>(null);
+	localeRef.current = locale;
 
 	const activeLanguagesKey = (tenant?.settings?.activeLanguages ?? []).join(
 		','
@@ -106,10 +156,12 @@ export function LocaleProvider(props) {
 				setLocales(supportedLanguages);
 				setAppliedLanguages(activeLanguagesKey);
 				setInitLocale(i18n.language);
-				const locale =
-					localStorage.getItem(STORAGE_KEY_LOCALE) ||
-					i18n.language ||
-					FALLBACK_LNG;
+				dropLegacyLocale();
+				const locale = pickLocale(
+					localeRef.current,
+					supportedLanguages,
+					i18n.language
+				);
 
 				setValueInCookie('lang', locale);
 				setLocale(locale);
@@ -178,7 +230,8 @@ export function LocaleProvider(props) {
 				}
 			}
 			i18n.changeLanguage(lngCode);
-			localStorage.setItem(STORAGE_KEY_LOCALE, locale);
+			// Deliberately not persisted: only an explicit pick is remembered
+			// (markLocaleChosen), otherwise the browser language decides.
 			document.documentElement.lang = locale;
 			setValueInCookie('lang', locale);
 		}
