@@ -3178,6 +3178,14 @@ export const SideRoomCallsDisabledWhileAlone: Story = {
 		await expect(controls.video!.getAttribute('title')).toContain(
 			'1 Person'
 		);
+		// Disabled must also LOOK disabled: the glyphs paint their own colour
+		// surface, so without the dimming a disabled button looked live and a
+		// click on it did nothing (Dev, 1 Dec 2026).
+		for (const button of [controls.video!, controls.audio!]) {
+			const glyph = button.querySelector('svg')!;
+			await expect(getComputedStyle(glyph).opacity).toBe('0.38');
+			await expect(getComputedStyle(button).cursor).toBe('not-allowed');
+		}
 	}
 };
 
