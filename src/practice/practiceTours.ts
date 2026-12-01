@@ -21,7 +21,6 @@ import {
 import { LIVE_CHAT_TOUR_VERSION } from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
 import {
-	SUPERVISION_CALLS_ALLOWED,
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
 } from '../components/productTour/tours/supervisionTour';
@@ -243,15 +242,19 @@ export const practiceSupervisionTour: TourDefinition = {
 		},
 		{
 			id: 'calls',
-			// The swap cannot be undone in the tour.
+			// The swap cannot be undone in the tour. P0 Übungen: the call
+			// buttons show in practice whatever the tenant allows; a click
+			// opens the practice dialog, nobody is called.
 			hideBack: true,
-			target: '',
-			placement: 'center',
+			target: 'supervision-panel-calls',
+			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
 			...sup('calls')
 		},
 		{
 			id: 'appointment',
-			when: SUPERVISION_CALLS_ALLOWED,
+			// Practice shows video and phone whatever the tenant allows.
 			target: 'supervision-panel-menu',
 			placement: 'left',
 			advanceOn: {

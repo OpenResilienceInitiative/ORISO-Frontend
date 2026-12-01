@@ -149,7 +149,10 @@ import {
 	PanelCallActions,
 	type PanelMenuItem
 } from '../chatStage/PanelCallActions';
-import { resolveSupervisionCallFeatureGates } from '../call/callFeatureGates';
+import {
+	type CallFeatureGates,
+	resolveSupervisionCallFeatureGates
+} from '../call/callFeatureGates';
 import { startRoomCall } from '../call/startRoomCall';
 import {
 	AUTHORITIES,
@@ -303,6 +306,7 @@ import type { TeamDiscussionStatus } from '../../api/apiTeamDiscussion';
 import {
 	getPracticeSnapshot,
 	PRACTICE_SUPERVISION_TOUR_ID,
+	simulatePracticeCallStart,
 	usePracticeActive,
 	usePracticeSupervisorsRevision
 } from '../../practice';
@@ -372,6 +376,9 @@ interface SessionItemProps {
 let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
+
+/** Practice shows every call button; none of them calls anyone. */
+const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -3196,17 +3203,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
 	const supervisionFeatures = conversationFeatures;
-	const supervisionCallGates =
-		resolveSupervisionCallFeatureGates(supervisionFeatures);
+	// Practice (P0 Übungen): both call buttons show whatever the tenant
+	// allows, so the Supervision tour can point at them; a click opens the
+	// practice dialog instead of a call (`startSupervisionCall`).
+	const supervisionCallGates = isPracticing
+		? PRACTICE_CALL_GATES
+		: resolveSupervisionCallFeatureGates(supervisionFeatures);
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
-	// Practice: no calls; there is nobody real to call.
 	const mayCallInSideRoom =
-		isConsultantUser &&
-		!isOnlyEnquiry &&
-		!activeSession.isEnquiry &&
-		!isPracticing;
+		isConsultantUser && !isOnlyEnquiry && !activeSession.isEnquiry;
 	// FE#2494: the counsellor books an appointment with the supervisor from
 	// the Supervision ⋮ (the calendar's colleague appointment as a popup).
 	// The supervisor side has nobody fixed to book: no entry there.
@@ -3248,6 +3255,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		: [];
 	const startSupervisionCall = useCallback(
 		(isVideo: boolean) => {
+			// Practice: nobody real to call, no camera, no microphone.
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			startRoomCall({
 				roomId: supervisionRoomId,
 				isVideo,
@@ -3258,7 +3270,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length]
+		[supervisionRoomId, supervisionParticipants.length, isPracticing]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -5115,6 +5127,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									<PanelCallActions
 										menuItems={supervisionMenuItems}
 										menuTourTarget="supervision-panel-menu"
+										callsTourTarget="supervision-panel-calls"
 										onStartCall={startSupervisionCall}
 										audioEnabled={
 											mayCallInSideRoom &&
