@@ -1181,6 +1181,8 @@
 					"moderatorHeadline": "Le groupe de parole commence {{eta}}.",
 					"moderatorOverdueHeadline": "Le groupe vous attend.",
 					"moderatorSubtitle": "Vous pouvez lancer le chat dès que vous êtes prêt·e.",
+					"moderatorSubtitleAudio": "Vous pouvez démarrer l’appel audio dès que vous êtes prêt·e.",
+					"moderatorSubtitleVideo": "Vous pouvez démarrer l’appel vidéo dès que vous êtes prêt·e.",
 					"netiquetteLabel": "Nétiquette · règle {{no}}",
 					"netiquetteTitle": "Nétiquette",
 					"overdueCaption": "L'attente devient un peu gênante …",

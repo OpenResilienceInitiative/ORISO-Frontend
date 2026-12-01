@@ -1181,6 +1181,8 @@
 					"moderatorHeadline": "Grup görüşmesi {{eta}} başlıyor.",
 					"moderatorOverdueHeadline": "Grup bekliyor.",
 					"moderatorSubtitle": "Hazır olduğunuzda sohbeti başlatabilirsiniz.",
+					"moderatorSubtitleAudio": "Hazır olduğunuzda sesli aramayı başlatabilirsiniz.",
+					"moderatorSubtitleVideo": "Hazır olduğunuzda görüntülü aramayı başlatabilirsiniz.",
 					"netiquetteLabel": "Sohbet kuralları · kural {{no}}",
 					"netiquetteTitle": "Sohbet kuralları",
 					"overdueCaption": "Bekleyiş biraz tuhaflaşmaya başladı …",

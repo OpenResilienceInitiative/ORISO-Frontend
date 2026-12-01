@@ -1267,6 +1267,8 @@
 					"moderatorHeadline": "The group session starts {{eta}}.",
 					"moderatorOverdueHeadline": "The group is waiting.",
 					"moderatorSubtitle": "You can start the chat whenever you are ready.",
+					"moderatorSubtitleAudio": "You can start the audio call whenever you are ready.",
+					"moderatorSubtitleVideo": "You can start the video call whenever you are ready.",
 					"netiquetteLabel": "Netiquette · rule {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "The wait is getting a little awkward …",
