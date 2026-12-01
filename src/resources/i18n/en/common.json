@@ -936,6 +936,11 @@
 			"PARTICIPANT": "Participant",
 			"headline": "Counsellor roles",
 			"remove": "Remove from group",
+			"removeConfirm": {
+				"title": "Remove {{name}} from the group?",
+				"description": "They will no longer see this group in their list.",
+				"submit": "Remove"
+			},
 			"removeError": "The participant could not be removed. Please try again.",
 			"roleLabel": "Role for {{name}}",
 			"transfer": "Transfer primary ownership",

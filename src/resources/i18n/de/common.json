@@ -948,6 +948,11 @@
 			"PARTICIPANT": "Teilnehmende",
 			"headline": "Rollen im Beratungsteam",
 			"remove": "Aus der Gruppe entfernen",
+			"removeConfirm": {
+				"title": "{{name}} aus der Gruppe entfernen?",
+				"description": "Die Person sieht diese Gruppe danach nicht mehr in ihrer Liste.",
+				"submit": "Entfernen"
+			},
 			"removeError": "Die Person konnte nicht aus der Gruppe entfernt werden. Bitte erneut versuchen.",
 			"roleLabel": "Rolle für {{name}}",
 			"transfer": "Primäre Eigentümerschaft übertragen",

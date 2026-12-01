@@ -12,6 +12,7 @@ import {
 	Typography
 } from '@mui/material';
 import { orisoSelectMenuProps } from '../form/orisoInputDesign';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
 import {
 	apiChangeGroupChatParticipantRole,
 	apiRemoveGroupChatParticipant,
@@ -67,6 +68,11 @@ export const GroupChatRoleManager = ({
 	const { t: translate } = useTranslation();
 	const [items, setItems] = React.useState(participants);
 	const [pendingId, setPendingId] = React.useState<string | null>(null);
+	// Interna P0 (1 Dec 2026): removing asks first; one click removed at once.
+	const [confirmRemove, setConfirmRemove] = React.useState<{
+		consultantId: string;
+		name: string;
+	} | null>(null);
 	const [error, setError] = React.useState<
 		'update' | 'transfer' | 'remove' | null
 	>(null);
@@ -324,9 +330,11 @@ export const GroupChatRoleManager = ({
 											size="small"
 											disabled={pendingId !== null}
 											onClick={() =>
-												void removeParticipant(
-													participant.consultantId
-												)
+												setConfirmRemove({
+													consultantId:
+														participant.consultantId,
+													name: participant.displayName
+												})
 											}
 											aria-label={`${translate(
 												'groupChat.roles.remove'
@@ -360,6 +368,40 @@ export const GroupChatRoleManager = ({
 				>
 					{translate(`groupChat.roles.${error}Error`)}
 				</Typography>
+			)}
+			{confirmRemove && (
+				<M3Dialog
+					title={translate('groupChat.roles.removeConfirm.title', {
+						name: confirmRemove.name
+					})}
+					description={translate(
+						'groupChat.roles.removeConfirm.description'
+					)}
+					severity="error"
+					width={420}
+					closeLabel={translate('app.close')}
+					onClose={() => setConfirmRemove(null)}
+					actions={[
+						{
+							label: translate('app.cancel'),
+							onClick: () => setConfirmRemove(null),
+							testId: 'group-remove-confirm-cancel'
+						},
+						{
+							label: translate(
+								'groupChat.roles.removeConfirm.submit'
+							),
+							onClick: () => {
+								const { consultantId } = confirmRemove;
+								setConfirmRemove(null);
+								void removeParticipant(consultantId);
+							},
+							primary: true,
+							testId: 'group-remove-confirm-submit'
+						}
+					]}
+					data-testid="group-remove-confirm-dialog"
+				/>
 			)}
 		</div>
 	);

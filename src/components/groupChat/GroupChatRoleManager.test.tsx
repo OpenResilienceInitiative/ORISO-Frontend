@@ -236,6 +236,9 @@ describe('GroupChatRoleManager', () => {
 				name: 'groupChat.roles.remove Bob'
 			})
 		);
+		// Interna P0 (1 Dec 2026): one click no longer removes; it asks first.
+		expect(apiRemoveGroupChatParticipant).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByTestId('group-remove-confirm-submit'));
 
 		await waitFor(() =>
 			expect(apiRemoveGroupChatParticipant).toHaveBeenCalledWith(
@@ -247,5 +250,29 @@ describe('GroupChatRoleManager', () => {
 		// for the DOM update rather than asserting it synchronously — otherwise
 		// this races the re-render and flakes (Bob still present).
 		await waitFor(() => expect(screen.queryByText('Bob')).toBeNull());
+	});
+
+	it('keeps the participant when the removal is cancelled', () => {
+		render(
+			<GroupChatRoleManager
+				seriesId={42}
+				currentUserId="owner"
+				participants={participants}
+			/>
+		);
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.roles.remove Bob'
+			})
+		);
+		expect(
+			screen.getByText('groupChat.roles.removeConfirm.title Bob')
+		).toBeTruthy();
+		fireEvent.click(screen.getByTestId('group-remove-confirm-cancel'));
+
+		expect(apiRemoveGroupChatParticipant).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('group-remove-confirm-dialog')).toBeNull();
+		expect(screen.getByText('Bob')).toBeTruthy();
 	});
 });
