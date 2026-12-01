@@ -3,7 +3,10 @@ import * as React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
-import { GroupCardParticipants } from './GroupCardParticipants';
+import {
+	GroupCardParticipants,
+	groupCardStackWidth
+} from './GroupCardParticipants';
 
 vi.mock('../../hooks/useGroupCardMembers', () => ({
 	useGroupCardMembers: vi.fn()
@@ -21,9 +24,18 @@ const members = (count: number) =>
 	}));
 
 describe('GroupCardParticipants — production shared stack (#1806)', () => {
-	it.each([1, 2, 3, 27])(
-		'shows actual people and correct hidden count for %i members',
-		(count) => {
+	// Frank, 1 Dec 2026: faces, not a count circle; from the fourth person a
+	// "+N" badge on the last face (supersedes the 02.11. count circle).
+	it.each([
+		[1, 1, null],
+		[2, 2, null],
+		[3, 3, null],
+		[4, 3, '+1'],
+		[5, 3, '+2'],
+		[27, 3, '+24']
+	])(
+		'%i members: %i faces and overflow %s',
+		(count, faces, overflow) => {
 			vi.mocked(useGroupCardMembers).mockReturnValue({
 				status: 'ready',
 				members: members(count) as never
@@ -33,17 +45,27 @@ describe('GroupCardParticipants — production shared stack (#1806)', () => {
 			);
 			expect(
 				container.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(count > 3 ? 0 : count);
-			const crowd = container.querySelector(
-				'[data-cy="group-card-crowd"]'
-			);
-			if (count > 3) expect(crowd?.textContent).toBe(`${count}`);
-			else expect(crowd).toBeNull();
+			).toHaveLength(faces);
 			expect(
-				container.querySelector('[data-cy="participant-overflow"]')
+				container.querySelector('[data-cy="group-card-crowd"]')
 			).toBeNull();
+			const badge = container.querySelector(
+				'[data-cy="participant-overflow"]'
+			);
+			if (overflow) expect(badge?.textContent).toBe(overflow);
+			else expect(badge).toBeNull();
 		}
 	);
+
+	it.each([
+		[1, 48],
+		[3, 96],
+		// The badge stack keeps 8px clear for the "+N" overhang.
+		[4, 104],
+		[27, 104]
+	])('reserves room for %i members: %ipx', (count, width) => {
+		expect(groupCardStackWidth(count)).toBe(width);
+	});
 
 	it('separates loading/error from an empty group and never fabricates a count', () => {
 		vi.mocked(useGroupCardMembers).mockReturnValue({

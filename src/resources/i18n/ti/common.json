@@ -927,6 +927,11 @@
 			"PARTICIPANT": "ተሳታፊ",
 			"headline": "ተራታት ኣብ ጉጅለ ምኽሪ",
 			"remove": "ካብቲ ጉጅለ ኣውጽእ",
+			"removeConfirm": {
+				"question": "ካብ ጉጅለ ይወገድ?",
+				"description": "እዚ ሰብ ነዚ ጉጅለ ድሕሪ ሕጂ ኣብ ዝርዝሩ ኣይርእዮን እዩ።",
+				"submit": "ኣውጽእ"
+			},
 			"removeError": "እቲ ሰብ ካብቲ ጉጅለ ክወጽእ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
 			"roleLabel": "ተራ ናይ {{name}}",
 			"transfer": "ቀንዲ ውንነት ኣመሓላልፍ",
@@ -1096,6 +1101,7 @@
 				"role": {
 					"asker": "ምኽሪ ዝደሊ",
 					"consultant": "ኣማኻሪ",
+					"colleague": "መሳርሕቲ",
 					"supervisor": "ተቖጻጻሪ"
 				}
 			},
@@ -4910,6 +4916,11 @@
 			"tag": "ስውር"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "ናተይ ጉጅለ",
+				"createdBy": "ብ {{name}}",
+				"me": "ኣነ"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "ክቢ",
@@ -4919,6 +4930,7 @@
 				"directLinkAudio": "ድምጺ",
 				"directLinkChat": "ቻት",
 				"directInvitationVia": "ቀጥታዊ ሊንክ · {{medium}}",
+				"directInvitationSince": "ቀጥታዊ ሊንክ · {{medium}} · ካብ {{date}}",
 				"agencyLink": "ብሊንክ ማእከል ምኽሪ"
 			},
 			"waiting": {

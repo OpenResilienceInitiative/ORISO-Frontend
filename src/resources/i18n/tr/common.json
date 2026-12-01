@@ -953,6 +953,11 @@
 			"PARTICIPANT": "Katılımcı",
 			"headline": "Danışmanlık ekibindeki roller",
 			"remove": "Gruptan çıkar",
+			"removeConfirm": {
+				"question": "Gruptan çıkarılsın mı?",
+				"description": "Bu kişi bu grubu artık listesinde görmeyecek.",
+				"submit": "Çıkar"
+			},
 			"removeError": "Kişi gruptan çıkarılamadı. Lütfen tekrar deneyin.",
 			"roleLabel": "{{name}} için rol",
 			"transfer": "Birincil sahipliği devret",
@@ -1122,6 +1127,7 @@
 				"role": {
 					"asker": "Danışan",
 					"consultant": "Danışman",
+					"colleague": "Meslektaş",
 					"supervisor": "Süpervizör"
 				}
 			},
@@ -4936,6 +4942,11 @@
 			"tag": "Anonim"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Grubum",
+				"createdBy": "{{name}} tarafından",
+				"me": "Ben"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Çember",
@@ -4945,6 +4956,7 @@
 				"directLinkAudio": "Sesli",
 				"directLinkChat": "Sohbet",
 				"directInvitationVia": "Doğrudan davet · {{medium}}",
+				"directInvitationSince": "Doğrudan davet · {{medium}} · {{date}} tarihinden beri",
 				"agencyLink": "danışma merkezi bağlantısıyla"
 			},
 			"waiting": {

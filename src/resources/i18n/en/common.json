@@ -936,6 +936,11 @@
 			"PARTICIPANT": "Participant",
 			"headline": "Counsellor roles",
 			"remove": "Remove from group",
+			"removeConfirm": {
+				"question": "Remove from the group?",
+				"description": "They will no longer see this group in their list.",
+				"submit": "Remove"
+			},
 			"removeError": "The participant could not be removed. Please try again.",
 			"roleLabel": "Role for {{name}}",
 			"transfer": "Transfer primary ownership",
@@ -1208,6 +1213,7 @@
 				"role": {
 					"asker": "Advice seeker",
 					"consultant": "Counsellor",
+					"colleague": "Colleague",
 					"supervisor": "Supervisor"
 				}
 			},
@@ -4790,6 +4796,11 @@
 			"welcome": "Welcome back!"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "My group",
+				"createdBy": "by {{name}}",
+				"me": "Me"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Circle",
@@ -4799,6 +4810,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Direct invitation · {{medium}}",
+				"directInvitationSince": "Direct invitation · {{medium}} · since {{date}}",
 				"agencyLink": "via counselling centre link"
 			},
 			"waiting": {

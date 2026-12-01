@@ -953,6 +953,11 @@
 			"PARTICIPANT": "Personne participante",
 			"headline": "Rôles dans l'équipe de consultation",
 			"remove": "Retirer du groupe",
+			"removeConfirm": {
+				"question": "Retirer du groupe ?",
+				"description": "Cette personne ne verra plus ce groupe dans sa liste.",
+				"submit": "Retirer"
+			},
 			"removeError": "La personne n'a pas pu être retirée du groupe. Veuillez réessayer.",
 			"roleLabel": "Rôle de {{name}}",
 			"transfer": "Transférer la propriété principale",
@@ -1122,6 +1127,7 @@
 				"role": {
 					"asker": "Personne en quête de conseil",
 					"consultant": "Conseiller·ère",
+					"colleague": "Collègue",
 					"supervisor": "Superviseur·e"
 				}
 			},
@@ -4936,6 +4942,11 @@
 			"tag": "Anonyme"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Mon groupe",
+				"createdBy": "par {{name}}",
+				"me": "Moi"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Cercle",
@@ -4945,6 +4956,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Invitation directe · {{medium}}",
+				"directInvitationSince": "Invitation directe · {{medium}} · depuis le {{date}}",
 				"agencyLink": "via le lien du centre de conseil"
 			},
 			"waiting": {

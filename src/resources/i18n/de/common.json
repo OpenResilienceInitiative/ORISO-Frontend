@@ -948,6 +948,11 @@
 			"PARTICIPANT": "Teilnehmende",
 			"headline": "Rollen im Beratungsteam",
 			"remove": "Aus der Gruppe entfernen",
+			"removeConfirm": {
+				"question": "Aus der Gruppe entfernen?",
+				"description": "Die Person sieht diese Gruppe danach nicht mehr in ihrer Liste.",
+				"submit": "Entfernen"
+			},
 			"removeError": "Die Person konnte nicht aus der Gruppe entfernt werden. Bitte erneut versuchen.",
 			"roleLabel": "Rolle für {{name}}",
 			"transfer": "Primäre Eigentümerschaft übertragen",
@@ -1222,6 +1227,7 @@
 				"role": {
 					"asker": "Ratsuchende:r",
 					"consultant": "Berater:in",
+					"colleague": "Kolleg:in",
 					"supervisor": "Supervisor:in"
 				}
 			},
@@ -4844,6 +4850,11 @@
 			"welcome": "Willkommen zurück!"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Meine Gruppe",
+				"createdBy": "von {{name}}",
+				"me": "Ich"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Kreis",
@@ -4853,6 +4864,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Direkteinladung · {{medium}}",
+				"directInvitationSince": "Direkteinladung · {{medium}} · seit {{date}}",
 				"agencyLink": "über Beratungsstellen-Link"
 			},
 			"waiting": {
