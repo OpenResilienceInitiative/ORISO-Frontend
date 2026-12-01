@@ -3,7 +3,12 @@ import {
 	type Avatar,
 	generateAvatarForUser
 } from './pseudonymGenerator';
-import { ALL_AVATAR_FILES } from './avatarSets';
+import {
+	activeCounsellorAvatarSet,
+	ALL_AVATAR_FILES,
+	avatarFilesOfSet,
+	type AvatarSetId
+} from './avatarSets';
 
 /** The id the backend and Admin store: the lower-case file stem, e.g. `magpie`. */
 export const avatarIdOfFile = (file: string): string =>
@@ -25,6 +30,13 @@ export const avatarFileOfId = (id?: string | null): string | null =>
 export const COUNSELLOR_MOTIF_FILES = ALL_ANIMAL_FILES.filter(
 	(file) => avatarIdOfFile(file) !== 'crane'
 );
+
+/**
+ * The motifs a counsellor may pick under the admin-chosen set
+ * (ORISO-Admin#1527). Animals keep the Admin motif set; initials offer none.
+ */
+export const counsellorMotifFilesOf = (set: AvatarSetId): readonly string[] =>
+	set === 'animals' ? COUNSELLOR_MOTIF_FILES : avatarFilesOfSet(set);
 
 export interface AvatarIdentity {
 	avatarKind?: string | null;
@@ -56,10 +68,17 @@ export const chosenAvatarOf = (
  * so the derived animal palette is reserved for advice seekers.
  */
 export const counsellorChoiceOf = (
-	choice?: AvatarChoice | null
+	choice?: AvatarChoice | null,
+	set: AvatarSetId = activeCounsellorAvatarSet()
 ): Exclude<AvatarChoice, { kind: 'animal' }> => {
-	if (choice?.kind === 'motif' || choice?.kind === 'initials') return choice;
-	if (choice?.kind === 'animal' && avatarIdOfFile(choice.file) !== 'crane')
+	if (choice?.kind === 'initials') return choice;
+	// ORISO-Admin#1527: a motif outside the admin-chosen set is shown as
+	// initials until the counsellor picks again in their profile. The stored
+	// pick is kept, so switching the set back brings it back.
+	if (
+		(choice?.kind === 'motif' || choice?.kind === 'animal') &&
+		counsellorMotifFilesOf(set).includes(choice.file)
+	)
 		return { kind: 'motif', file: choice.file };
 	return { kind: 'initials' };
 };

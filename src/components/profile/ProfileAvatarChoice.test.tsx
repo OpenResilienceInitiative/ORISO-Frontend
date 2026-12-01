@@ -13,6 +13,7 @@ import de from '../../resources/i18n/de/common.json';
 import { NotificationsContext, UserDataContext } from '../../globalState';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
 // The real German catalogue, so the test reads what the user reads.
 const lookup = (key: string): string =>
@@ -85,6 +86,7 @@ const tile = (name: string) => screen.getByRole('radio', { name });
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	setActiveAvatarSets(undefined);
 });
 
 describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
@@ -219,4 +221,38 @@ it('selects stored initials and can switch back to Standard', async () => {
 	await waitFor(() =>
 		expect(apiPatchUserData).toHaveBeenLastCalledWith({ avatarId: '' })
 	);
+});
+
+describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#1527)', () => {
+	it('offers only the chosen set and shows initials for a motif outside it', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		renderChoice({
+			grantedAuthorities: COUNSELLOR,
+			avatarKind: 'ICON',
+			avatarId: 'magpie'
+		});
+
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		// the stored animal is outside the set: initials until they pick again
+		expect(tile('Initialen').getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('offers no motif at all when the admin chose initials', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'initials' });
+		renderChoice({ grantedAuthorities: COUNSELLOR });
+
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(
+			screen.queryByRole('radio', { name: 'geometry-circle-1' })
+		).toBeNull();
+		expect(tile('Initialen')).toBeTruthy();
+	});
+
+	it('leaves advice seekers on their animals', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		renderChoice({ avatarId: 'fox' });
+
+		expect(tile('fox').getAttribute('aria-checked')).toBe('true');
+	});
 });

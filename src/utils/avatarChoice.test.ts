@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { ALL_ANIMAL_FILES } from './pseudonymGenerator';
 import {
 	avatarFileOfId,
@@ -9,6 +9,7 @@ import {
 	ownAskerAvatar
 } from './avatarChoice';
 import { generateAvatarForUser } from './pseudonymGenerator';
+import { setActiveAvatarSets } from './avatarSets';
 
 describe('avatarChoice (#1240)', () => {
 	it('maps the stored id to the app file and back', () => {
@@ -103,5 +104,40 @@ describe('ownAskerAvatar (FE#2209: one animal everywhere)', () => {
 		expect(ownAskerAvatar('guest-1', { avatarId: 'unicorn' })).toEqual(
 			generateAvatarForUser('guest-1')
 		);
+	});
+});
+
+describe('counsellorChoiceOf under an admin-chosen set (ORISO-Admin#1527)', () => {
+	afterEach(() => setActiveAvatarSets(undefined));
+
+	it('falls back to initials for a motif outside the chosen set', () => {
+		expect(
+			counsellorChoiceOf({ kind: 'motif', file: 'fox.svg' }, 'persons')
+		).toEqual({ kind: 'initials' });
+		expect(
+			counsellorChoiceOf({ kind: 'animal', file: 'fox.svg' }, 'geometry')
+		).toEqual({ kind: 'initials' });
+	});
+
+	it('keeps a motif from the chosen set', () => {
+		expect(
+			counsellorChoiceOf(
+				{ kind: 'motif', file: 'geometry-circle-1.svg' },
+				'geometry'
+			)
+		).toEqual({ kind: 'motif', file: 'geometry-circle-1.svg' });
+	});
+
+	it('shows everyone initials when the admin chose initials', () => {
+		expect(
+			counsellorChoiceOf({ kind: 'motif', file: 'fox.svg' }, 'initials')
+		).toEqual({ kind: 'initials' });
+	});
+
+	it('reads the resolved tenant when no set is passed', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'persons' });
+		expect(counsellorChoiceOf({ kind: 'motif', file: 'fox.svg' })).toEqual({
+			kind: 'initials'
+		});
 	});
 });

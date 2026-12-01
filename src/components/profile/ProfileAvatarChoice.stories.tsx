@@ -8,6 +8,7 @@ import { ConsultingTypesContext } from '../../globalState/provider/ConsultingTyp
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { SessionsDataContext } from '../../globalState/provider/SessionsDataProvider';
 import { Profile } from './Profile';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
 /**
  * #1540 / US#1240: the bounded avatar grid in General's existing data card, on the real
@@ -203,6 +204,36 @@ export const CounsellorWithMotif1440: Story = {
 			).toHaveAttribute('aria-checked', 'true');
 			expect(canvasElement.querySelector(profileHeaderAvatar)).toBeNull();
 		});
+	}
+};
+
+/**
+ * ORISO-Admin#1527: the admin chose Geometrie for counsellors. The picker
+ * offers only geometry; the stored owl is outside the set, so the counsellor
+ * shows initials until they pick again.
+ */
+export const CounsellorGeometrySet1440: Story = {
+	decorators: [
+		withStage({ ...consultant, avatarKind: 'ICON', avatarId: 'owl' }),
+		(Story) => {
+			setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+			return <Story />;
+		}
+	],
+	globals: desktop1440,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
+		await expect(
+			within(row).queryByRole('radio', { name: 'owl' })
+		).toBeNull();
+		await expect(
+			within(row).getByRole('radio', { name: 'Initialen' })
+		).toHaveAttribute('aria-checked', 'true');
+		await expect(
+			within(row).getByRole('radio', { name: 'geometry-circle-1' })
+		).toBeVisible();
+		setActiveAvatarSets(undefined);
 	}
 };
 

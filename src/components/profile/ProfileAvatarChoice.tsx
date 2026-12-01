@@ -17,8 +17,10 @@ import {
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
-	COUNSELLOR_MOTIF_FILES
+	counsellorChoiceOf,
+	counsellorMotifFilesOf
 } from '../../utils/avatarChoice';
+import { activeCounsellorAvatarSet } from '../../utils/avatarSets';
 import { AvatarPicker, INITIALS_TILE } from './AvatarPicker/AvatarPicker';
 import { CounsellorAvatar } from '../message/CounsellorAvatar';
 import { Text } from '../text/Text';
@@ -51,10 +53,18 @@ export const ProfileAvatarChoice = ({
 		[derived]
 	);
 	const choice = chosenAvatarOf(userData);
+	// ORISO-Admin#1527: counsellors pick from the set the admin chose; a stored
+	// motif outside it shows as initials until they pick again.
+	const counsellorSet = activeCounsellorAvatarSet();
+	const counsellorChoice = choice
+		? counsellorChoiceOf(choice, counsellorSet)
+		: null;
 	let saved: string | null = null;
-	if (choice?.kind === 'initials') {
-		if (isConsultant) saved = INITIALS_TILE;
-	} else if (choice) {
+	if (isConsultant) {
+		if (counsellorChoice?.kind === 'initials') saved = INITIALS_TILE;
+		else if (counsellorChoice?.kind === 'motif')
+			saved = counsellorChoice.file;
+	} else if (choice && choice.kind !== 'initials') {
 		saved = choice.file;
 	}
 	// Shows the pick at once; the reloaded user data takes over afterwards.
@@ -97,7 +107,11 @@ export const ProfileAvatarChoice = ({
 			<AvatarPicker
 				layout="grid"
 				role={isConsultant ? 'consultant' : 'asker'}
-				files={isConsultant ? COUNSELLOR_MOTIF_FILES : ALL_ANIMAL_FILES}
+				files={
+					isConsultant
+						? counsellorMotifFilesOf(counsellorSet)
+						: ALL_ANIMAL_FILES
+				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
