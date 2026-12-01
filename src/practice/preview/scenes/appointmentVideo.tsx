@@ -8,6 +8,7 @@ import { AppointmentNoticeMessage } from '../../../components/message/Appointmen
 import { CallTimelineSystemMessage } from '../../../components/message/CallTimelineSystemMessage';
 import { KnockWaitDialog } from '../../../components/knockWaitDialog/KnockWaitDialog';
 import { AppointmentPennant } from '../../../components/sessionsList/timeline/AppointmentPennant';
+import { normalizeTimelineLocale } from '../../../components/sessionsList/futureTimelineTime';
 import type { FutureEntry } from '../../../components/sessionsList/timeline/timelineModel';
 import { UpcomingAppointmentClock } from '../../../components/sessionsListItem/UpcomingAppointmentClock';
 import { UserAvatar } from '../../../components/message/UserAvatar';
@@ -42,6 +43,10 @@ const demoSlot = () => {
 };
 
 const useSlot = () => useMemo(() => demoSlot(), []);
+
+// `de@informal` is the app's language, not a BCP-47 locale: Intl would throw.
+const formatLocale = (i18n: { resolvedLanguage?: string; language: string }) =>
+	normalizeTimelineLocale(i18n.resolvedLanguage, i18n.language);
 
 const timeOf = (date: Date, locale: string) =>
 	new Intl.DateTimeFormat(locale, {
@@ -148,7 +153,7 @@ const CallCard = ({
 	onJoin?: () => void;
 }) => {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.language;
+	const locale = formatLocale(i18n);
 	const callLabel = t('message.callLifecycle.type.video');
 	const base = t(`message.callLifecycle.description.${state}`, {
 		start: timeOf(slot.start, locale)
@@ -236,7 +241,7 @@ const BookedScreen: PerspectiveScene<BookedStepId>['Screen'] = ({
 	const { t, i18n } = useTranslation();
 	const slot = useSlot();
 	const step = player.step.id;
-	const when = dateOf(slot.start, i18n.language);
+	const when = dateOf(slot.start, formatLocale(i18n));
 
 	if (step === 'list') {
 		return (

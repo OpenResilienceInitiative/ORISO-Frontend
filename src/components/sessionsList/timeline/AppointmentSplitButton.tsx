@@ -4,10 +4,18 @@
  * that has a next appointment and below the room header.
  */
 import * as React from 'react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+	useContext,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import './appointmentSplitButton.styles.scss';
+import { M3DialogContainerContext } from '../../m3Dialog/M3Dialog';
 import { SplitButton } from '../../splitButton/SplitButton';
 import { normalizeTimelineLocale } from '../futureTimelineTime';
 import {
@@ -88,6 +96,39 @@ export const entryMenuPosition = (
 	};
 };
 
+/**
+ * The menu's frame when it opens inside a host other than the window (the
+ * practice preview's demo phone, P0 Übungen): the host is the containing
+ * block of `position: fixed` and may be scaled, so the anchor is moved into
+ * the host's own, unscaled pixels.
+ */
+export interface EntryMenuFrame {
+	anchor: MenuAnchor;
+	viewport: { width: number; height: number };
+}
+
+export const entryMenuFrame = (
+	anchor: MenuAnchor,
+	host: HTMLElement | null
+): EntryMenuFrame => {
+	if (!host) {
+		return {
+			anchor,
+			viewport: { width: window.innerWidth, height: window.innerHeight }
+		};
+	}
+	const box = host.getBoundingClientRect();
+	const scale = host.clientWidth > 0 ? box.width / host.clientWidth : 1;
+	return {
+		anchor: {
+			top: (anchor.top - box.top) / scale,
+			bottom: (anchor.bottom - box.top) / scale,
+			right: (anchor.right - box.left) / scale
+		},
+		viewport: { width: host.clientWidth, height: host.clientHeight }
+	};
+};
+
 export const EntryMenu = ({
 	entry,
 	role,
@@ -112,6 +153,10 @@ export const EntryMenu = ({
 }) => {
 	const items = ownItems ?? entryMenu(entry, role);
 	const ref = useRef<HTMLDivElement>(null);
+	// Where dialogs open (the demo phone in the practice preview); unset in
+	// the app, where the menu opens over the window as before.
+	const host = useContext(M3DialogContainerContext);
+	const frame = entryMenuFrame(anchor, host);
 	const [menuHeight, setMenuHeight] = useState(0);
 	useLayoutEffect(() => {
 		setMenuHeight(ref.current?.getBoundingClientRect().height ?? 0);
@@ -136,10 +181,7 @@ export const EntryMenu = ({
 			style={{
 				position: 'fixed',
 				zIndex: 1400,
-				...entryMenuPosition(anchor, menuHeight, {
-					width: window.innerWidth,
-					height: window.innerHeight
-				})
+				...entryMenuPosition(frame.anchor, menuHeight, frame.viewport)
 			}}
 		>
 			<ChatMenuDropdown
@@ -148,7 +190,13 @@ export const EntryMenu = ({
 				role="menu"
 				ariaLabel="Termin"
 				data-cy="timeline-entry-menu"
-				style={{ width: MENU_WIDTH }}
+				// The demo phone is only 320 px wide: the menu keeps its inset.
+				style={{
+					width: Math.min(
+						MENU_WIDTH,
+						frame.viewport.width - 2 * VIEWPORT_INSET
+					)
+				}}
 			>
 				{items.map((item) => {
 					const ItemIcon = MENU_ICON[item.key];
@@ -169,7 +217,7 @@ export const EntryMenu = ({
 				})}
 			</ChatMenuDropdown>
 		</div>,
-		document.body
+		host ?? document.body
 	);
 };
 
