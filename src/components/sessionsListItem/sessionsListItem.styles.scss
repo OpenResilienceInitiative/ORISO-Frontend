@@ -1408,9 +1408,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		gap: 8px;
 		padding: 8px 16px 16px;
 
-		.splitButton--primary .splitButton__segment {
-			color: #ffe2de;
-		}
+		// The selected card's filled button keeps the SplitButton's own pair
+		// (--m3-primary with --m3-on-primary). A fixed light pink here read
+		// on red in light mode but vanished on the light salmon fill in dark.
 	}
 
 	&__appointmentButton {
