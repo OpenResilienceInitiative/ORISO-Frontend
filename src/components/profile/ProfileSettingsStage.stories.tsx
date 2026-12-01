@@ -637,8 +637,6 @@ export const ConsultantSettingsTiles1440: Story = {
 		await expect(
 			notifications.getBoundingClientRect().left
 		).toBeGreaterThan(security.getBoundingClientRect().right);
-		// Direct invitations live in the appointments module now.
-		await expect(canvas.queryByText(/Direkteinladungen/)).toBeNull();
 	}
 };
 

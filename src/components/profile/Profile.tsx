@@ -1,7 +1,8 @@
 import {
 	MY_LINKS_SETTINGS_PATH,
 	SETTINGS_OVERVIEW_PATH,
-	useDirectLinksAllowed
+	useDirectLinksAllowed,
+	useDirectLinksRedirect
 } from '../directLinks/useDirectLinksAllowed';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import * as React from 'react';
@@ -30,7 +31,6 @@ import {
 	Route,
 	Routes,
 	useLocation,
-	useNavigate,
 	generatePath
 } from 'react-router-dom';
 import { Box } from '../box/Box';
@@ -90,14 +90,12 @@ export const Profile = () => {
 		userData
 	);
 	const directLinksAllowed = useDirectLinksAllowed(isCounsellor);
-	// #2558: "Meine Links" left the settings; a bookmark lands on the
-	// Settings overview instead.
-	const navigate = useNavigate();
-	useEffect(() => {
-		if (location.pathname.startsWith(MY_LINKS_SETTINGS_PATH)) {
-			navigate(SETTINGS_OVERVIEW_PATH, { replace: true });
-		}
-	}, [location.pathname, navigate]);
+	// A bookmarked "Meine Links" goes to the Settings overview instead.
+	useDirectLinksRedirect(
+		isCounsellor,
+		(pathname) => pathname.startsWith(MY_LINKS_SETTINGS_PATH),
+		SETTINGS_OVERVIEW_PATH
+	);
 
 	const visibleElements = (
 		elements: (TabGroups | SingleComponentType | null)[] = []

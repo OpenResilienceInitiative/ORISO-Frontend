@@ -25,6 +25,7 @@ import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsAc
 import AnimationOutlinedIcon from '@mui/icons-material/AnimationOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
+import { MyLinksSettings } from '../directLinks/MyDirectLinksPanel';
 import { BrowserNotification } from './BrowserNotifications';
 import { isSupported as isBrowserNotificationSupported } from '../../utils/notificationHelpers';
 import { usesNewNotifications } from '../../utils/newNotificationsToggle';
@@ -33,7 +34,7 @@ import { askerHasEmailSettings } from './EmailNotifications/emailNotificationAcc
 export const profileRoutesSettings = (
 	selectableLocales: string[],
 	settings: AppConfigInterface,
-	/** #1894: unused since #2558 removed "Meine Links"; kept for callers. */
+	/** #1894: false when "Direkteinladung erlauben" allows no medium. */
 	directLinksAllowed = true,
 	/** Effective tenant permissions (#1979); absent = server defaults. */
 	tenantSettings?: Partial<TenantDataSettingsInterface> | null,
@@ -111,8 +112,22 @@ export const profileRoutesSettings = (
 			}
 		]
 	},
-	// #2558 (Frank, 2026-12-01): no "Meine Direkteinladungen" in the
-	// settings any more; the appointments module carries direct invitations.
+	// #1894: the same direct links as under the clock entry.
+	{
+		title: 'profile.routes.settings.myLinks',
+		url: '/meine-links',
+		elements: [
+			{
+				condition: (userData) =>
+					directLinksAllowed &&
+					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				component: MyLinksSettings,
+				// #2558 (Frank): a tile like the others, not one band
+				// over both columns. The panel brings its own title row.
+				order: 1
+			}
+		]
+	},
 	{
 		title: 'profile.routes.display',
 		url: '/anzeige',
