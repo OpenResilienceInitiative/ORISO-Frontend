@@ -723,3 +723,19 @@ describe('targetWaitMs', () => {
 		expect(targetWaitMs({}, false, 4000)).toBe(4000);
 	});
 });
+
+describe('mapStepsToJoyride perspective', () => {
+	it('suspends the tour focus trap on a step that opens the perspective preview', () => {
+		const [withPreview] = mapStepsToJoyride([
+			{
+				id: 'call',
+				target: 'a',
+				titleKey: 't',
+				contentKey: 'c',
+				perspective: 'supervisor-video-call'
+			}
+		]);
+
+		expect(withPreview).toMatchObject({ disableFocusTrap: true });
+	});
+});

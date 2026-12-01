@@ -178,7 +178,10 @@ export const AbsenceFormular = () => {
 					/>
 				)}
 
-				<div className="flex">
+				<div
+					className="flex"
+					data-tour-target="settings-absence-switch"
+				>
 					<Switch
 						className="mr--1"
 						onChange={() => saveAbsence(!isAbsent)}

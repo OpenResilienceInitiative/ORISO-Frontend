@@ -190,7 +190,11 @@ export const NotificationConfigView = ({
 	// A tab that is empty for this role is not offered; fall back to the first.
 	const shownArea = areas.includes(activeArea) ? activeArea : areas[0];
 	return (
-		<div className="notifConfig" data-cy="notif-config">
+		<div
+			className="notifConfig"
+			data-cy="notif-config"
+			data-tour-target="settings-notify-areas"
+		>
 			<p className="notifConfig__intro">
 				{t('profile.notifications.config.intro')}
 			</p>

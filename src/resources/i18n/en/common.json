@@ -6709,11 +6709,11 @@
 		},
 		"profile": {
 			"title": "Your profile",
-			"summary": "Where profile, absence, notifications, security and display live now.",
+			"summary": "Your settings step by step: absence, notifications, sounds, security, display and keyboard.",
 			"step": {
 				"overview": {
 					"title": "Your profile",
-					"intro": "Your profile holds your data and settings, split into General, My activities, Settings and Help. This tour shows the most important cards."
+					"intro": "In your profile you set how ORISO works for you. The tour shows every important setting in turn."
 				},
 				"public": {
 					"title": "Public data",
@@ -6721,19 +6721,19 @@
 				},
 				"absence": {
 					"title": "My absence",
-					"intro": "Enter your absence here. Help seekers then see your absence message."
+					"intro": "Here you leave an absence message, with a from and to date if you like. With \"Inform advice seekers about my absence\" advice seekers see it while you are away."
 				},
 				"notifications": {
 					"title": "Notifications",
-					"intro": "Choose here what you are told about by e-mail and in the browser."
+					"intro": "Here you decide how you hear about new things: by email, in the browser and with a sound."
 				},
 				"security": {
 					"title": "Security",
-					"intro": "Under \"Sign-in & account\" you change your password and manage two-factor authentication. New: recovering old messages – set it up so you can read encrypted messages on a new device too."
+					"intro": "Under \"Sign-in & account\" you change your password and manage two-factor authentication."
 				},
 				"display": {
 					"title": "Display",
-					"intro": "Under \"Display\" you set effects, the timeline and the interface language."
+					"intro": "Under \"Display\" you set text size, colour scheme and contrast, plus effects and the look of your lists."
 				},
 				"shortcuts": {
 					"title": "Keyboard shortcuts",
@@ -6742,6 +6742,50 @@
 				"helpTours": {
 					"title": "Tours",
 					"intro": "Restart any tour here. \"Show the tour button\" shows or hides the \"?\" button at the bottom right."
+				},
+				"email": {
+					"title": "Email",
+					"intro": "With \"Allow email notifications\" you get an email if you do not react within five minutes. Below, you choose what for."
+				},
+				"areas": {
+					"title": "Sounds per area",
+					"intro": "For enquiry, conversation and time-critical you set sound and banner separately. ▶ plays a sound first."
+				},
+				"dnd": {
+					"title": "Do not disturb",
+					"intro": "\"Do not disturb\" pauses sounds and pop-ups for a chosen time, for example during an appointment. Afterwards everything is on again."
+				},
+				"browser": {
+					"title": "Browser pop-ups",
+					"intro": "\"Browser notifications\" show a pop-up even when ORISO is in the background. The browser asks for your permission once."
+				},
+				"mute": {
+					"title": "Mute everything",
+					"intro": "\"Mute all notifications\" switches everything off until you switch it back on. For short breaks, \"Do not disturb\" is better."
+				},
+				"tone": {
+					"title": "System message sound",
+					"intro": "Here you choose the sound for system messages and its volume. Press ▶ to hear it."
+				},
+				"recovery": {
+					"title": "Keep old messages",
+					"intro": "Important: without \"Recovering old messages\" you cannot read encrypted messages on a new device. Set it up here, ideally right after the tour."
+				},
+				"timeline": {
+					"title": "Appointments in the list",
+					"intro": "Choose how the conversation list shows upcoming appointments: separately at the top or in one continuous timeline."
+				},
+				"language": {
+					"title": "Language",
+					"intro": "Under \"Language\" you choose the language of the interface. Advice seekers do not see it."
+				},
+				"sendKey": {
+					"title": "Send message",
+					"intro": "Under \"Send message\" you set which key sends a message."
+				},
+				"liveChat": {
+					"title": "Live chat",
+					"intro": "With \"I'm available\" you see waiting anonymous advice seekers under \"Live-Chat requests\". Only switch it on when you can answer right away."
 				}
 			}
 		},
@@ -6751,7 +6795,7 @@
 			"step": {
 				"nav": {
 					"title": "My dates",
-					"intro": "New: your calendar is part of the platform. It shows all appointments with help seekers – and, if you like, your colleagues' too."
+					"intro": "New: your calendar is part of the platform. It shows all appointments with advice seekers – and, if you like, your colleagues' too."
 				},
 				"create": {
 					"title": "Add an entry",
@@ -6767,7 +6811,7 @@
 				},
 				"workingHours": {
 					"title": "Working hours",
-					"intro": "Your working hours decide when help seekers can book. Adjust them with \"Change\"."
+					"intro": "Your working hours are light in the calendar, everything else is shaded. Appointments stay possible outside them; adjust them with \"Change\"."
 				},
 				"settings": {
 					"title": "Calendar settings",
@@ -6779,31 +6823,51 @@
 				},
 				"practiceIntro": {
 					"title": "Practise the calendar",
-					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You add appointments, an appointment link and blocked time, and switch automatic confirmation on."
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You create appointments and a direct invitation, cancel one, add blocked time, a break and an absence, and switch on automatic confirmation."
+				},
+				"practiceOverview": {
+					"title": "Your appointments",
+					"intro": "On the left are \"Up next\" and your working hours, on the right the calendar with every entry. At the top you add entries with \"New\", switch the view and find the settings under ⋮."
 				},
 				"practiceAppointment": {
 					"title": "Add an appointment",
-					"intro": "Click \"New\", choose the fictional help seeker under \"Conversation\" and click \"Add\". Leave \"Invite more people by link\" off this time."
+					"intro": "Click \"New\", choose the fictional advice seeker under \"Conversation\" and click \"Create\". Leave \"Invite more people by link\" off this time."
+				},
+				"practiceCall": {
+					"title": "The call for the appointment",
+					"intro": "At the appointment time you start the video call in the chat or on the appointment with \"Start video\", and the advice seeker's phone rings. \"Perspective: advice seeker\" shows what that looks like for them."
 				},
 				"practiceInvitation": {
-					"title": "Create an appointment link",
-					"intro": "Open \"New\" again, choose the same person, switch \"Invite more people by link\" on and click \"Add\". The link you see afterwards is a practice link and leads nowhere."
+					"title": "Create a direct invitation",
+					"intro": "Open \"New\" again, choose the same person, switch \"Invite more people by link\" on and click \"Create\" (\"Create anyway\" if it overlaps). The link you see afterwards is a practice link and leads nowhere."
 				},
 				"practiceCancel": {
 					"title": "Cancel an appointment",
-					"intro": "Your new appointments are listed under \"Up next\". Click one, choose \"Cancel appointment\" and confirm."
+					"intro": "Close the invitation with \"Done\" if it is still open. Then click a new appointment under \"Up next\", choose \"Cancel appointment\" and confirm."
 				},
 				"practiceBlocker": {
 					"title": "Add blocked time",
-					"intro": "Nobody can book you during blocked time. Open \"New\", switch to the \"Blocked time\" tab and click \"Block\"."
+					"intro": "Nobody can book you during blocked time. Open \"New\", switch to the \"Blocked time\" tab and click \"Block\" (\"Create anyway\" if it overlaps)."
+				},
+				"practicePause": {
+					"title": "Set a lunch break",
+					"intro": "Open ⋮ and then \"Set working hours\", tick \"Break\" for a day and click \"Save\". The break is shaded in the calendar; advice seekers can only book in your consultation hours."
+				},
+				"practiceAbsence": {
+					"title": "Add an absence",
+					"intro": "Open \"New\", switch to the \"Absence\" tab, pick the days and click \"Add absence\" (\"Create anyway\" if it overlaps). Advice seekers then see that you are away; in the exercise your real profile stays unchanged."
+				},
+				"practiceWeek": {
+					"title": "Week view",
+					"intro": "Open the view at the top (\"List\") and choose \"Week\". It shows appointments, blocked time, break and absence at a glance."
 				},
 				"practiceAutoAccept": {
 					"title": "Confirm automatically",
-					"intro": "Open ⋮, then \"Consultation hours\", switch \"Confirm bookings automatically\" on and click \"Save consultation hours\". Bookings in your consultation hours are then fixed at once."
+					"intro": "Open ⋮, then \"Consultation hours\", switch \"Confirm bookings automatically\" on and click \"Save consultation hours\". A booking in your consultation hours is then fixed at once if it comes before the \"Notice period\"; short-notice ones stay requests."
 				},
 				"practiceDone": {
 					"title": "Done",
-					"intro": "You added appointments and an appointment link, cancelled one, added blocked time and confirmed bookings automatically. In the real calendar the help seeker learns about every appointment in the chat."
+					"intro": "You created appointments and a direct invitation, cancelled one, added blocked time, a break and an absence, and switched on automatic confirmation. In the real calendar the advice seeker learns about every appointment in the chat."
 				}
 			}
 		},
@@ -7462,11 +7526,41 @@
 				"supervisor-video-call": "Video call",
 				"supervisor-audio-call": "Audio call",
 				"supervisor-voice-message": "Voice message",
-				"asker-video-call": "Video call"
+				"asker-video-call": "Video call",
+				"asker-appointment-video": "Appointment & call",
+				"asker-appointment-join": "Join",
+				"asker-appointment-changes": "Changes"
 			},
 			"cast": {
 				"asker": "Sam Sample",
 				"supervisor": "Robin Example"
+			},
+			"appointment": {
+				"callButton": "Call",
+				"nextAt": "Next appointment: {{date}}",
+				"step": {
+					"list": "Your counsellor adds an appointment with a video call. It shows on your conversation in the list at once.",
+					"notice": "In the chat: “Appointment arranged”, with day and time. The next appointment sits at the top.",
+					"callInfo": "The call button explains: your counsellor calls you at the appointment.",
+					"day": "On the day, shortly before 10: the app is open.",
+					"ringing": "At the time it rings: a video call from your counsellor.",
+					"connected": "The call is running.",
+					"ended": "The chat shows the ended call and how long it took.",
+					"running": "Missed the ringing? The chat shows “Video call running” with “Join”.",
+					"check": "Before joining: check camera and microphone. Nobody sees or hears you before.",
+					"moved": "Your counsellor moves the appointment: the old one struck through, the new one below.",
+					"menu": "On the appointment at the top: a menu with “Reminder” (coming soon) and “Cancel 1:1”.",
+					"cancelled": "A cancelled appointment shows struck through in the chat.",
+					"missed": "Did not answer? The chat shows “Missed video call”."
+				},
+				"try": {
+					"list": "Try it: tap the conversation",
+					"notice": "Try it: tap the call button at the top",
+					"callInfo": "Try it: close the note",
+					"running": "Try it: tap “Join”",
+					"check": "Try it: “Join now”",
+					"menu": "Try it: open the menu on the appointment"
+				}
 			}
 		}
 	},

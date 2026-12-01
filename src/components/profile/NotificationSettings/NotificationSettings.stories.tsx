@@ -10,6 +10,8 @@ import {
 	withGlobalFilter,
 	withSectionOverride
 } from '../../../utils/displayFilter/model';
+import { UserDataContext } from '../../../globalState/context/UserDataContext';
+import { AUTHORITIES } from '../../../globalState/helpers/stateHelpers';
 
 /**
  * The panel runs on the Slice 6a settings store, which works without a Matrix
@@ -134,6 +136,69 @@ export const DisplayFilters: Story = {
 				'Diese Liste nutzt gerade einen eigenen Filter; die Standards gelten, sobald er zurückgesetzt wird.'
 			)
 		).toBeVisible();
+	}
+};
+
+/** The same panel read by an advice seeker. */
+const asAdviceSeeker = (Story: React.ComponentType) => {
+	const AsAdviceSeeker = () => {
+		const context = React.useContext(UserDataContext);
+		return (
+			<UserDataContext.Provider
+				value={{
+					...context,
+					userData: {
+						...context?.userData,
+						userId: 'sb-asker',
+						grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+					} as any
+				}}
+			>
+				<Story />
+			</UserDataContext.Provider>
+		);
+	};
+	return <AsAdviceSeeker />;
+};
+
+/**
+ * W12 (Dev acceptance, 1 Dec 2026): an advice seeker gets only the kinds
+ * advice seekers have — no creating chats, live chat, internal group chat or
+ * supervision, no Anfragen list, no event types only counsellors receive.
+ */
+export const DisplayFiltersForAdviceSeeker: Story = {
+	name: 'Display filters (advice seeker)',
+	decorators: [
+		asAdviceSeeker,
+		withStoreState(() => notificationSettingsStore.resetForTests())
+	],
+	parameters: { displayFilters: DEFAULT_DISPLAY_FILTERS },
+	play: async ({ canvasElement }) => {
+		const sessions = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="display-filter-profile-sessions"]'
+		)!;
+		for (const kind of [
+			'create',
+			'liveChat',
+			'internalGroup',
+			'supervision'
+		]) {
+			await expect(
+				sessions.querySelector(
+					`[data-cy="display-filter-profile-sessions-show-${kind}"]`
+				)
+			).toBeNull();
+		}
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="display-filter-profile-requests"]'
+			)
+		).toBeNull();
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="display-filter-event-type-session.asker_deleted"]'
+			)
+		).toBeNull();
 	}
 };
 
