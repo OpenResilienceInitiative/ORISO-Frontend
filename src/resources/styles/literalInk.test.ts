@@ -87,7 +87,7 @@ describe('fixed ink colours', () => {
 			);
 		expect(
 			grown,
-			'Use the ink of the fill you sit on (var(--m3-on-…) or an --oriso- role)'
+			'Use the ink of the fill you sit on (an --m3-on-* ink or an --oriso- role)'
 		).toEqual([]);
 	});
 });
