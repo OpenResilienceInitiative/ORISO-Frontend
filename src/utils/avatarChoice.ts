@@ -5,7 +5,7 @@ import {
 } from './pseudonymGenerator';
 import {
 	activeCounsellorAvatarSet,
-	ALL_AVATAR_FILES,
+	allAvatarFiles,
 	avatarFilesOfSet,
 	type AvatarSetId
 } from './avatarSets';
@@ -21,7 +21,7 @@ export const avatarIdOfFile = (file: string): string =>
  */
 export const avatarFileOfId = (id?: string | null): string | null =>
 	(id &&
-		ALL_AVATAR_FILES.find(
+		allAvatarFiles().find(
 			(file) => avatarIdOfFile(file) === id.toLowerCase()
 		)) ||
 	null;

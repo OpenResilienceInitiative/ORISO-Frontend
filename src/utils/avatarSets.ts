@@ -239,8 +239,13 @@ export const avatarFilesOfSet = (set: AvatarSetId): readonly string[] => {
 	return [];
 };
 
-/** Every drawing of every set: what a stored avatar id may point at. */
-export const ALL_AVATAR_FILES: readonly string[] = [
+/**
+ * Every drawing of every set: what a stored avatar id may point at. A
+ * function, not a constant: TenantProvider imports this module, and reading
+ * the animals at import time would break every test that mocks
+ * `pseudonymGenerator` without them.
+ */
+export const allAvatarFiles = (): readonly string[] => [
 	...ALL_ANIMAL_FILES,
 	...GEOMETRY_FILES,
 	...PERSON_FILES
