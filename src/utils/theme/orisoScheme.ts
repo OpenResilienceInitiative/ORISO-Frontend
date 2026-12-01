@@ -636,6 +636,17 @@ export const computeOrisoPalette = (
 							DARK_BRAND_TONES.role
 						)
 					),
+		// The ink for the success fill (small green icon buttons): white on
+		// the light-scheme anchor, the anchor's dark tone on the light dark-
+		// scheme fill, where a literal white glyph read 1.7:1.
+		'--m3-on-success':
+			scheme === 'light'
+				? '#ffffff'
+				: hex(
+						TonalPalette.fromInt(argbFromHex(SUCCESS_ANCHOR)).tone(
+							DARK_BRAND_TONES.onRole
+						)
+					),
 
 		'--m3-secondary': secondary.role,
 		'--m3-on-secondary': secondary.onRole,

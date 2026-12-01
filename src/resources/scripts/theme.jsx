@@ -174,15 +174,6 @@ const createAppTheme = (
 					})
 				}
 			},
-			MuiIconButton: {
-				styleOverrides: {
-					root: {
-						'&:hover': {
-							color: 'white'
-						}
-					}
-				}
-			},
 			MuiButton: {
 				styleOverrides: {
 					root: {

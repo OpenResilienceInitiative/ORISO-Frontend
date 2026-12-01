@@ -190,7 +190,7 @@
 // Its label lives on `aria-label`/`title`, not in the box.
 .anonymousConsentGate__btnReject {
 	background: var(--m3-secondary, #4c555f);
-	color: #e7effc;
+	color: var(--m3-on-secondary, #e7effc);
 	flex: 0 0 auto;
 	padding: 8px;
 	width: 34px;
