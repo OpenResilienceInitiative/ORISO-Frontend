@@ -1334,7 +1334,7 @@ export const CalendarView = ({
 	return (
 		<div
 			ref={gridRef}
-			className={`calendarView${compact ? ' calendarView--compact' : ''}`}
+			className={`calendarView${compact ? ' calendarView--compact' : ''}${view === 'list' ? ' calendarView--list' : ''}`}
 			data-testid="calendar-view"
 			onMouseOver={showPeek}
 			onMouseLeave={() => setPeek(null)}
@@ -1381,7 +1381,8 @@ export const CalendarView = ({
 					initialDate={initialDate ?? now}
 					now={now}
 					headerToolbar={false}
-					height="100%"
+					// #2597: the list is as tall as its days, not the box.
+					height={view === 'list' ? 'auto' : '100%'}
 					firstDay={1}
 					nowIndicator
 					allDaySlot
