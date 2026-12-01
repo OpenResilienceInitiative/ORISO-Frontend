@@ -54,9 +54,7 @@ export const counsellorAvatarColoursOf = (
 };
 
 /** The tokens `applyTenantPalette` adds, identical for every scheme and contrast. */
-export const counsellorAvatarTokens = (
-	primary?: string | null
-): Record<string, string> => {
+export const counsellorAvatarTokens = (primary?: string | null) => {
 	const { bg, ink } = counsellorAvatarColoursOf(primary);
 	return {
 		[COUNSELLOR_AVATAR_VARS.bg]: bg,
@@ -72,8 +70,8 @@ export const counsellorAvatarTokens = (
 export const counsellorAvatarColoursFrom = (
 	element: Element | null
 ): CounsellorAvatarColours => {
-	if (element === null || typeof getComputedStyle !== 'function')
-		return DEFAULT_COUNSELLOR_AVATAR_COLOURS;
+	// No element means no document (server, tests without a DOM).
+	if (element === null) return DEFAULT_COUNSELLOR_AVATAR_COLOURS;
 	const style = getComputedStyle(element);
 	const bg = style.getPropertyValue(COUNSELLOR_AVATAR_VARS.bg).trim();
 	const ink = style.getPropertyValue(COUNSELLOR_AVATAR_VARS.ink).trim();
