@@ -65,6 +65,18 @@ describe('ScriptEngine', () => {
 		).toEqual(script.reactionFor(supervisorAdded));
 	});
 
+	it("lets the colleague answer the counsellor's first team message with the approved team line (Teamberatung)", () => {
+		const script = createTestScript('de');
+
+		expect(script.reactionFor({ type: 'counsellor-team-message' })).toEqual(
+			{
+				roomId: PRACTICE_TEAM_ROOM_ID,
+				sender: PRACTICE_CAST.colleague.matrixUserId,
+				body: SPEC_DE.teamColleagueMessage
+			}
+		);
+	});
+
 	it('casts a second practice supervisor to swap to (FE#2545)', () => {
 		const script = createTestScript('de');
 

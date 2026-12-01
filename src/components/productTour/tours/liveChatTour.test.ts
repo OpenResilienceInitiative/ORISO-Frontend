@@ -11,6 +11,10 @@ describe('consultant-live-chat', () => {
 		LIVE_CHAT_TOUR_VERSION
 	);
 
+	it('is version 3: the practice rendering (FE#2545) shares id and version, and now ends the chat too', () => {
+		expect(LIVE_CHAT_TOUR_VERSION).toBe(3);
+	});
+
 	it('walks settings → rail toggle → queue → accept, centred at both ends', () => {
 		expect(consultantLiveChatTour.steps.map((step) => step.id)).toEqual([
 			'intro',
