@@ -27,6 +27,8 @@ export interface MyDirectLinksViewProps {
 	description?: string;
 	/** FE#2494 *2a: compact rows instead of illustrated tiles. */
 	variant?: 'tiles' | 'rows';
+	/** FE#2597 *2: the moment past links are measured against (stories). */
+	now?: Date;
 }
 
 /** The round button: links are only created in "Create chat". */
@@ -86,7 +88,8 @@ export const MyDirectLinksView = ({
 	onCopy,
 	title,
 	description,
-	variant
+	variant,
+	now
 }: MyDirectLinksViewProps) => {
 	const { t } = useTranslation();
 
@@ -128,6 +131,7 @@ export const MyDirectLinksView = ({
 				onCopy={onCopy}
 				headerAction={onCreate && <CreateButton onCreate={onCreate} />}
 				variant={variant}
+				now={now}
 				emptyState={<DirectLinksEmptyState />}
 				title={title}
 				description={description}

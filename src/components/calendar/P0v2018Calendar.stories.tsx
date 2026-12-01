@@ -61,6 +61,18 @@ const expectCompactLinks = async (el: HTMLElement) => {
 		expect(found).not.toBeNull();
 		return found!;
 	});
+	// FE#2597 *2: past links fold away behind "Abgelaufene anzeigen (n)".
+	// The samples' dates are fixed, so on a later day some of them are past.
+	await waitFor(() =>
+		expect(
+			links.querySelector('[data-testid="direct-link-row"]')
+		).not.toBeNull()
+	);
+	const pastToggle = links.querySelector<HTMLElement>(
+		'[data-testid="direct-link-past-toggle"]'
+	);
+	if (pastToggle?.getAttribute('aria-expanded') === 'false')
+		fireEvent.click(pastToggle);
 	await waitFor(() =>
 		expect(
 			links.querySelectorAll('[data-testid="direct-link-row"]').length
