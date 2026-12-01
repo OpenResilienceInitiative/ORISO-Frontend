@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TIMELINE_SETTING_OPTIONS } from '../../utils/timelineSettings/model';
-import { OPTION_ICONS } from './timelineSettingsIcons';
+import { optionIconFor } from './timelineSettingsIcons';
 import de from '../../resources/i18n/de/common.json';
 import deInformal from '../../resources/i18n/de@informal/common.json';
 import en from '../../resources/i18n/en/common.json';
@@ -19,7 +19,7 @@ describe('timeline settings card copy (#2558 follow-up)', () => {
 		for (const group of groups) {
 			for (const value of TIMELINE_SETTING_OPTIONS[group]) {
 				expect(
-					(OPTION_ICONS[group] as Record<string, unknown>)[value],
+					optionIconFor(group, value),
 					`${group}.${value}`
 				).toBeTruthy();
 			}

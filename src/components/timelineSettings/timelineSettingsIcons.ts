@@ -15,12 +15,7 @@ type SettingKey = keyof typeof TIMELINE_SETTING_OPTIONS;
  * One Material Symbol per option (Frank, 2026-12-01: "Zeitleiste — da haben
  * wir ein Icon für"), so a choice reads at a glance, not only by its words.
  */
-export const OPTION_ICONS: {
-	[K in SettingKey]: Record<
-		(typeof TIMELINE_SETTING_OPTIONS)[K][number],
-		SvgIconComponent
-	>;
-} = {
+export const OPTION_ICONS = {
 	scrollModel: {
 		panes: HorizontalSplitOutlinedIcon,
 		single: ViewTimelineOutlinedIcon
@@ -36,4 +31,16 @@ export const OPTION_ICONS: {
 		line: ShortTextOutlinedIcon,
 		off: VisibilityOffOutlinedIcon
 	}
+} satisfies {
+	[K in SettingKey]: Record<
+		(typeof TIMELINE_SETTING_OPTIONS)[K][number],
+		SvgIconComponent
+	>;
 };
+
+/** The icon of one option; `undefined` only for a value this client does not know. */
+export const optionIconFor = (
+	key: SettingKey,
+	value: string
+): SvgIconComponent | undefined =>
+	Object.entries(OPTION_ICONS[key]).find(([option]) => option === value)?.[1];

@@ -7,7 +7,6 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CheckIcon from '@mui/icons-material/Check';
-import type { SvgIconComponent } from '@mui/icons-material';
 import { Headline } from '../headline/Headline';
 import { useTimelineSettings } from '../../hooks/useTimelineSettings';
 import {
@@ -15,7 +14,7 @@ import {
 	type TimelineSettings as TimelineSettingsValue
 } from '../../utils/timelineSettings/model';
 import { TimelineSettingsPreview } from './TimelineSettingsPreview';
-import { OPTION_ICONS } from './timelineSettingsIcons';
+import { optionIconFor } from './timelineSettingsIcons';
 import './timelineSettings.scss';
 
 type SettingKey = keyof typeof TIMELINE_SETTING_OPTIONS;
@@ -81,12 +80,7 @@ export const TimelineSettings = () => {
 						>
 							{options.map((value) => {
 								const checked = settings[key] === value;
-								const Icon = (
-									OPTION_ICONS[key] as Record<
-										string,
-										SvgIconComponent
-									>
-								)[value];
+								const Icon = optionIconFor(key, value);
 								return (
 									<ToggleButton
 										key={value}
@@ -95,10 +89,12 @@ export const TimelineSettings = () => {
 										className="timelineSettings__pill"
 										data-cy={`timelineSettings-${key}-${value}`}
 									>
-										<Icon
-											className="timelineSettings__pillIcon"
-											aria-hidden="true"
-										/>
+										{Icon && (
+											<Icon
+												className="timelineSettings__pillIcon"
+												aria-hidden="true"
+											/>
+										)}
 										{t(`timelineSettings.${key}.${value}`)}
 										{checked && (
 											<CheckIcon
