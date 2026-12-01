@@ -210,11 +210,44 @@ export const SessionStream = ({
 		});
 	}, [matrixClientService]);
 
-	const { activeSession, readActiveSession } =
+	const { activeSession, readActiveSession, refreshActiveSession } =
 		useContext(ActiveSessionContext);
 	const notificationsContext = useContext(NotificationsContext);
-	const [caseHandoverStatus, setCaseHandoverStatus] =
-		useState<CaseHandoverStatus | null>(null);
+	const handoverSessionId = activeSession.item?.id;
+	const handoverActorId = userData?.userId;
+	const handoverScope = useMemo(
+		() => ({ sessionId: handoverSessionId, actorId: handoverActorId }),
+		[handoverSessionId, handoverActorId]
+	);
+	const committedHandoverScope = useRef<typeof handoverScope | null>(null);
+	useLayoutEffect(() => {
+		committedHandoverScope.current = handoverScope;
+		return () => {
+			committedHandoverScope.current = null;
+		};
+	}, [handoverScope]);
+	const [handoverStatusState, setHandoverStatusState] = useState<{
+		scope: typeof handoverScope;
+		status: CaseHandoverStatus | null;
+	} | null>(null);
+	// The curtain and history-key gate must fail closed on the first render of a new case or actor.
+	const caseHandoverStatus =
+		handoverStatusState?.scope === handoverScope
+			? handoverStatusState.status
+			: null;
+	const setCaseHandoverStatus = useCallback(
+		(status: CaseHandoverStatus | null) => {
+			if (
+				committedHandoverScope.current === handoverScope &&
+				(!status ||
+					String(status.sessionId) ===
+						String(handoverScope.sessionId))
+			) {
+				setHandoverStatusState({ scope: handoverScope, status });
+			}
+		},
+		[handoverScope]
+	);
 	const [caseHandoverStatusLoading, setCaseHandoverStatusLoading] =
 		useState(false);
 	const [caseHandoverConsentSubmitting, setCaseHandoverConsentSubmitting] =
@@ -767,11 +800,6 @@ export const SessionStream = ({
 		loadAfterCaseHandoverGranted
 	);
 	loadAfterCaseHandoverGrantedRef.current = loadAfterCaseHandoverGranted;
-	const handleCaseHandoverStatusChange = useCallback(
-		(nextStatus: CaseHandoverStatus) => setCaseHandoverStatus(nextStatus),
-		[]
-	);
-
 	useCaseHandoverStatusRefresh({
 		enabled:
 			caseHandoverCurtainNeeded &&
@@ -780,15 +808,34 @@ export const SessionStream = ({
 			isCaseHandoverPending(caseHandoverStatus?.status),
 		sessionId: activeSession.item?.id,
 		notifications: notificationsContext?.notificationFeed,
-		onStatus: handleCaseHandoverStatusChange
+		onStatus: setCaseHandoverStatus
 	});
+
+	const refreshTeamCaseOwner =
+		caseHandoverGateNeeded &&
+		isTeamCase(activeSession.item) &&
+		caseHandoverStatus?.status === 'GRANTED' &&
+		caseHandoverStatus.canViewContent &&
+		(caseHandoverStatus.auditOutcome === 'ACTIVE_OWNER' ||
+			caseHandoverStatus.accessType === 'TAKEOVER');
+	useEffect(() => {
+		if (refreshTeamCaseOwner) {
+			// The active owner status is authoritative, but the composer also needs the session DTO.
+			void refreshActiveSession?.();
+		}
+	}, [handoverScope, refreshActiveSession, refreshTeamCaseOwner]);
+
+	useEffect(() => {
+		setMessagesItem({ messages: [] });
+	}, [handoverScope]);
 
 	useEffect(() => {
 		let cancelled = false;
-		const sessionId = activeSession.item?.id;
+		const { sessionId } = handoverScope;
+		const isCurrent = () =>
+			!cancelled && committedHandoverScope.current === handoverScope;
 
 		setCaseHandoverStatus(null);
-		setMessagesItem({ messages: [] });
 
 		if (!caseHandoverCurtainNeeded || !sessionId) {
 			if (caseHandoverGateNeeded && hasSupervisionAccess && sessionId) {
@@ -807,11 +854,12 @@ export const SessionStream = ({
 			};
 		}
 
+		setMessagesItem({ messages: [] });
 		setCaseHandoverStatusLoading(true);
 
 		apiGetCaseHandoverStatus(sessionId)
 			.then((nextStatus) => {
-				if (cancelled) {
+				if (!isCurrent()) {
 					return;
 				}
 				if (String(nextStatus.sessionId) !== String(sessionId)) {
@@ -833,7 +881,7 @@ export const SessionStream = ({
 				}
 			})
 			.catch(() => {
-				if (cancelled) {
+				if (!isCurrent()) {
 					return;
 				}
 				setCaseHandoverStatus({
@@ -846,7 +894,7 @@ export const SessionStream = ({
 				setLoading(false);
 			})
 			.finally(() => {
-				if (!cancelled) {
+				if (isCurrent()) {
 					setCaseHandoverStatusLoading(false);
 				}
 			});
@@ -855,10 +903,11 @@ export const SessionStream = ({
 			cancelled = true;
 		};
 	}, [
-		activeSession.item?.id,
+		handoverScope,
 		caseHandoverCurtainNeeded,
 		caseHandoverGateNeeded,
-		hasSupervisionAccess
+		hasSupervisionAccess,
+		setCaseHandoverStatus
 	]);
 
 	// #200: co-access ends at `expiresAt` and the backend then denies, but an
@@ -905,7 +954,7 @@ export const SessionStream = ({
 			cancelled = true;
 			clearTimeout(timer);
 		};
-	}, [activeSession.item?.id, coAccessExpiresAt]);
+	}, [activeSession.item?.id, coAccessExpiresAt, setCaseHandoverStatus]);
 
 	// Real-time message sync via the Matrix timeline listener.
 	useEffect(() => {
@@ -1774,7 +1823,7 @@ export const SessionStream = ({
 					actorId={userData.userId}
 					sessionId={activeSession.item.id}
 					status={caseHandoverStatus}
-					onStatusChange={handleCaseHandoverStatusChange}
+					onStatusChange={setCaseHandoverStatus}
 					topicLabel={caseHandoverTopicLabel}
 				/>
 			</div>

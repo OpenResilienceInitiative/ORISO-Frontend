@@ -4,12 +4,13 @@
  * with the reason TEAM_TAKEOVER: the server always asks the advice seeker,
  * and only after "Zustimmen" does the colleague become the counsellor.
  */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
 	apiGetCaseHandoverStatus,
 	apiRequestCaseHandoverAccess,
 	CaseHandoverStatus
 } from '../../api/apiCaseHandover';
+import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	clearCaseHandoverOperationIfMatches,
 	getOrCreateCaseHandoverOperation
@@ -46,9 +47,24 @@ export const useTeamTakeover = ({
 }): TeamTakeover | undefined => {
 	const [sending, setSending] = useState(false);
 	const [failed, setFailed] = useState(false);
+	const activeRequestRef = useRef<object | null>(null);
+	useLayoutEffect(() => {
+		setSending(false);
+		setFailed(false);
+		return () => {
+			activeRequestRef.current = null;
+		};
+	}, [actorId, enabled, sessionId]);
 
 	const revision = status?.ownershipRevision;
 	const onRequest = () => {
+		if (
+			!enabled ||
+			activeRequestRef.current ||
+			isPendingTeamTakeover(status)
+		) {
+			return;
+		}
 		if (!sessionId || !actorId || revision === undefined) {
 			setFailed(true);
 			return;
@@ -63,11 +79,14 @@ export const useTeamTakeover = ({
 			reasonCode: TEAM_TAKEOVER_REASON,
 			explanation: ''
 		});
-		void send(operation);
+		const attempt = {};
+		activeRequestRef.current = attempt;
+		void send(operation, () => activeRequestRef.current === attempt);
 	};
 
 	const send = async (
-		operation: ReturnType<typeof getOrCreateCaseHandoverOperation>
+		operation: ReturnType<typeof getOrCreateCaseHandoverOperation>,
+		isCurrent: () => boolean
 	) => {
 		let next: CaseHandoverStatus | undefined;
 		try {
@@ -82,7 +101,17 @@ export const useTeamTakeover = ({
 				operation,
 				operation.operationId
 			);
-		} catch {
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				error.message === FETCH_ERRORS.CONFLICT
+			) {
+				clearCaseHandoverOperationIfMatches(
+					operation,
+					operation.operationId
+				);
+			}
+			if (!isCurrent()) return;
 			setFailed(true);
 			// A conflict or refusal: show what the server holds now.
 			try {
@@ -91,9 +120,17 @@ export const useTeamTakeover = ({
 				next = undefined;
 			}
 		} finally {
-			setSending(false);
+			if (isCurrent()) {
+				activeRequestRef.current = null;
+				setSending(false);
+				if (
+					next &&
+					String(next.sessionId) === String(operation.sessionId)
+				) {
+					onStatusChange?.(next);
+				}
+			}
 		}
-		if (next) onStatusChange?.(next);
 	};
 
 	if (!enabled) return undefined;

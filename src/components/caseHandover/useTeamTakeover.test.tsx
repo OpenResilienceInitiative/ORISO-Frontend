@@ -6,6 +6,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import * as api from '../../api/apiCaseHandover';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import { clearCaseHandoverOperation } from './caseHandoverOperationStore';
 import { isPendingTeamTakeover, useTeamTakeover } from './useTeamTakeover';
 
 vi.mock('../../api/apiCaseHandover', () => ({
@@ -30,7 +32,14 @@ const pending = {
 };
 
 describe('useTeamTakeover', () => {
-	beforeEach(() => vi.clearAllMocks());
+	beforeEach(() => {
+		vi.resetAllMocks();
+		clearCaseHandoverOperation({
+			actorId: 'jacqueline',
+			sessionId: 412,
+			kind: 'PULL'
+		});
+	});
 
 	it('is absent for everyone but a colleague reading a team case', () => {
 		const { result } = renderHook(() =>
@@ -105,4 +114,84 @@ describe('useTeamTakeover', () => {
 			isPendingTeamTakeover({ ...pending, accessType: 'CO_ACCESS' })
 		).toBe(false);
 	});
+
+	it.each([
+		[FETCH_ERRORS.CONFLICT, 4, false],
+		['NETWORK_ERROR', 3, true]
+	])(
+		'retries %s with the correct revision and operation ID',
+		async (message, revision, keepsId) => {
+			vi.mocked(api.apiRequestCaseHandoverAccess)
+				.mockRejectedValueOnce(new Error(message))
+				.mockResolvedValueOnce(pending);
+			const refreshed = { ...reading, ownershipRevision: 4 };
+			vi.mocked(api.apiGetCaseHandoverStatus).mockResolvedValueOnce(
+				refreshed
+			);
+			const onStatusChange = vi.fn();
+			const { result, rerender } = renderHook(
+				({ status }) =>
+					useTeamTakeover({
+						enabled: true,
+						sessionId: 412,
+						actorId: 'jacqueline',
+						status,
+						onStatusChange
+					}),
+				{ initialProps: { status: reading } }
+			);
+			act(() => result.current?.onRequest());
+			await waitFor(() =>
+				expect(onStatusChange).toHaveBeenCalledWith(refreshed)
+			);
+			rerender({ status: refreshed });
+			await act(async () => result.current?.onRequest());
+			const [first, retry] = vi.mocked(api.apiRequestCaseHandoverAccess)
+				.mock.calls;
+			expect(retry[3]).toBe(revision);
+			expect(retry[4] === first[4]).toBe(keepsId);
+		}
+	);
+
+	it.each(['POST', 'fallback GET'] as const)(
+		'ignores a %s response after opening a different case',
+		async (source) => {
+			let resolve!: (status: api.CaseHandoverStatus) => void;
+			const response = new Promise<api.CaseHandoverStatus>((done) => {
+				resolve = done;
+			});
+			if (source === 'POST') {
+				vi.mocked(api.apiRequestCaseHandoverAccess).mockReturnValueOnce(
+					response
+				);
+			} else {
+				vi.mocked(
+					api.apiRequestCaseHandoverAccess
+				).mockRejectedValueOnce(new Error('NETWORK_ERROR'));
+				vi.mocked(api.apiGetCaseHandoverStatus).mockReturnValueOnce(
+					response
+				);
+			}
+			const onStatusChange = vi.fn();
+			const { result, rerender } = renderHook(
+				({ sessionId }) =>
+					useTeamTakeover({
+						enabled: true,
+						sessionId,
+						actorId: 'jacqueline',
+						status: { ...reading, sessionId },
+						onStatusChange
+					}),
+				{ initialProps: { sessionId: 412 } }
+			);
+			await act(async () => result.current?.onRequest());
+			rerender({ sessionId: 413 });
+			await act(async () => resolve(pending));
+			expect(onStatusChange).not.toHaveBeenCalled();
+			expect(result.current).toMatchObject({
+				pending: false,
+				failed: false
+			});
+		}
+	);
 });
