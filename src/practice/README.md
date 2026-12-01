@@ -160,6 +160,21 @@ tour creates, opens and starts a circle in the fake backend, then asks the
 counsellor to use the real call button. `GroupChatHeader`'s call handler asks
 `isPracticeMode()` first and opens the practice call stage instead (see
 "Practice call stage" below): no `callManager`, no Element Call, no request.
+Before the start the flow opens the Chat-Info ("Weitere Funktionen" →
+"Informationen & Einstellungen"): participants and roles, and the invite
+actions, which stay off because the practice circle has no invite token (a link
+would lead to the real login with a practice id). "Bearbeiten" opens the real
+"Chat-Einstellungen" (`CreateConversationView` accepts the negative practice
+chat id only while practising); "Speichern" (`PUT …/chat/{id}/update`) and,
+after the call, "Chat beenden" (`PUT …/chat/{id}/stop`) are answered in memory
+(`practice:circle-updated`, `practice:circle-stopped`). The Live-Chat flow ends
+its chat the same way: "Chat beenden" (`PUT
+…/conversations/anonymous/{id}/finish`) marks the practice case done in memory
+(`practice:live-chat-ended`). The flyout rows cannot be pointed at reliably, so
+those steps point at the menu button (`session-menu-button`) and name each
+click. The Live-Chat tour went to version 3 for this; the Gesprächskreis tour
+went to version 4, since the call stage had taken it to 3 as well, so both are
+offered again.
 
 **Kalender in practice (FE#2545).** The Kalender topic tour runs on the
 real "Meine Termine" with the accepted practice case as the counsellor's

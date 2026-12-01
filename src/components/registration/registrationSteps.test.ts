@@ -4,7 +4,8 @@ import {
 	filterRegistrationStepsForDirectLink,
 	resolveDirectLinkZipcode,
 	getConsultantDirectLinkTopicIds,
-	RegistrationStep
+	RegistrationStep,
+	getPreviousStepUrl
 } from './registrationSteps';
 
 // The step registry imports the real step components and the globalState
@@ -169,5 +170,28 @@ describe('filterRegistrationStepsForDirectLink — counsellor link postcode', ()
 			'zipcode',
 			'account-data'
 		]);
+	});
+});
+
+/* Frank, 1 Dec 2026: "Zurück" on the first step ("Thema wählen") leads back
+   to the login the person came from; it used to stay on the same step. */
+describe('getPreviousStepUrl', () => {
+	const steps = [
+		{ name: 'topic-selection' },
+		{ name: 'zipcode' },
+		{ name: 'agency-selection' }
+	];
+	const makeStepUrl = (name: string) => `/registration/${name}`;
+
+	it('goes back to the login from the first step', () => {
+		expect(getPreviousStepUrl(steps, 0, makeStepUrl, '/login')).toBe(
+			'/login'
+		);
+	});
+
+	it('goes back one step from any later step', () => {
+		expect(getPreviousStepUrl(steps, 2, makeStepUrl, '/login')).toBe(
+			'/registration/zipcode'
+		);
 	});
 });

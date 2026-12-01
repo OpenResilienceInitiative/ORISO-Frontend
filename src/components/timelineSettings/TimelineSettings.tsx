@@ -29,7 +29,11 @@ export const TimelineSettings = () => {
 	const { t } = useTranslation();
 	const { settings, canWrite, writeFailed, update } = useTimelineSettings();
 	return (
-		<Stack spacing={1} data-cy="timeline-settings">
+		<Stack
+			spacing={1}
+			data-cy="timeline-settings"
+			data-tour-target="settings-timeline"
+		>
 			<div className="profile__content__title">
 				<Headline
 					text={t('timelineSettings.title')}

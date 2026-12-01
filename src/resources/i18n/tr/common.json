@@ -366,7 +366,7 @@
 			"overlay": {
 				"close": " Yakın not"
 			},
-			"trigger": "Sürgün"
+			"trigger": "Engelle"
 		},
 		"banned": {
 			"headline": "Yasaklandılar.",
@@ -1279,7 +1279,7 @@
 				"headline": "Sohbeti gerçekten bitirmek istiyor musun?"
 			},
 			"successOverlay": {
-				"button1Label": "Genel bakış için",
+				"button1Label": "Genel bakışa dön",
 				"button2Label": "Oturumu Kapat",
 				"headline": "Sohbet başarıyla sona erdi."
 			}
@@ -6722,6 +6722,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Ekip danışmanlığı",
+			"summary": "Açık bir talep için ekip sohbetini nasıl etkinleştireceğiniz, ekibinize nasıl soracağınız ve sohbeti nasıl yeniden kapatacağınız.",
+			"step": {
+				"intro": {
+					"title": "Ekip danışmanlığı: ekibe sorun",
+					"intro": "Bu bir alıştırmadır: Tüm kişiler uydurmadır, hiçbir şey gönderilmez veya kaydedilmez. Ekip danışmanlığında açık bir talebi ekip sohbetinde konuşursunuz – danışan kişi bu sohbeti görmez."
+				},
+				"openEnquiry": {
+					"title": "Talebi açın",
+					"intro": "Listede bir alıştırma talebi bekliyor. Açmak için üzerine tıklayın; kabul etmeniz gerekmez."
+				},
+				"switchOn": {
+					"title": "Ekip sohbetini etkinleştirin",
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Ekip sohbetini etkinleştir” seçeneğine tıklayın. Ekip sohbeti yalnızca bu talebe aittir."
+				},
+				"panel": {
+					"title": "Yalnızca ekip için",
+					"intro": "Bu talebin ekip sohbeti şimdi sağda açık. “Yalnızca ekip için” etiketi, danışan kişinin burada olmadığını gösterir."
+				},
+				"write": {
+					"title": "Ekibe sorun",
+					"intro": "@ yazın, Alex (alıştırma) kişisini seçin ve talebi kimin üstlenebileceğini kısaca sorun. Ardından mesajı gönderin."
+				},
+				"reply": {
+					"title": "Ekipten yanıt",
+					"intro": "Alex (alıştırma) yanıt verdi. Biri talebi kabul ettiği anda ekip sohbeti kapanır ve yalnızca okunabilir kalır."
+				},
+				"participants": {
+					"title": "Kimler katılıyor",
+					"intro": "Yukarıdaki resimler ekip sohbetinde kimlerin olduğunu gösterir; yanındaki ad yalnızca talebi belirtir. Danışan kişi sohbette yer almaz; bu talebi görebilen tüm meslektaşlar katılabilir."
+				},
+				"calls": {
+					"title": "Ekiple aramalar",
+					"intro": "Kurumunuz izin veriyorsa buradan ekiple görüntülü veya sesli arama başlatırsınız. Deneyin: Alıştırmada kimse aranmaz."
+				},
+				"notify": {
+					"title": "Bildirimler",
+					"intro": "@ ile andığınız kişi “Ekip sohbetinde anıldınız” bildirimini alır. Bildirimdeki “Ekip sohbetini aç” onu doğrudan buraya getirir."
+				},
+				"switchOff": {
+					"title": "Ekip sohbetini kapatın",
+					"intro": "Yeniden ⋮ simgesine, ardından “Ekip sohbetini kapat” seçeneğine tıklayın ve “Kapat” ile onaylayın. Geçmiş okunabilir kalır; talep açık olduğu sürece sohbeti yeniden etkinleştirebilirsiniz."
+				},
+				"done": {
+					"title": "Tebrikler!",
+					"intro": "“Ekip sohbetini yeniden etkinleştir” ile talep açık olduğu sürece burada yeniden yazabilirsiniz. Alıştırmayı “Bitti” ile bitirirsiniz."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Sohbet çemberi oluşturmak",
 			"summary": "Moderasyonlu bir sohbet çemberi oluşturun, paylaşın ve başlatın.",
@@ -6735,8 +6785,8 @@
 					"intro": "Danışmanlık listenizdeki „Oluştur“ ile yeni sohbetler başlatırsınız. Hangi formatları göreceğinizi kurum ve danışma merkezi belirler."
 				},
 				"format": {
-					"title": "„Sohbet çemberi“ formatı",
-					"intro": "„Görüşme formatını seçin“ altında çember diğer formatların yanında yer alır. Yalnızca bir format açıksa bu seçim atlanır."
+					"title": "“Sohbet çemberi” formatı",
+					"intro": "“Görüşme formatını seçin” altında çember diğer formatların yanında yer alır. Yalnızca bir format açıksa bu seçim atlanır."
 				},
 				"topic": {
 					"title": "Konu seçmek",
@@ -6751,17 +6801,17 @@
 					"intro": "Sohbet çemberleriniz danışmanlık listenizde görünür. Orada açar, ayarları düzenler ve bağlantıyı yeniden paylaşırsınız."
 				},
 				"practiceIntro": {
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir alıştırma sohbet çemberi oluşturup başlatacaksınız."
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir alıştırma sohbet çemberi oluşturup hazırlayacak, başlatacak ve sonlandıracaksınız."
 				},
 				"practiceCreate": {
-					"intro": "Yeni bir sohbet başlatmak için danışmanlık listenizde „Oluştur“a tıklayın."
+					"intro": "Danışmanlık listenizin üstündeki artıya (“Oluştur”) tıklayın. Sohbet çemberini orada oluşturursunuz."
 				},
 				"practiceTopic": {
-					"intro": "„Konu / uzmanlık alanı“ altında alıştırma konusunu seçin, ardından konu düğmesine tıklayın. Ardından ayarlar açılır."
+					"intro": "“Konu / uzmanlık alanı”na tıklayın ve “Alıştırma”yı seçin. Ardından ayarları açmak için “Alıştırma”ya tıklayın."
 				},
 				"practiceSettings": {
 					"title": "Çemberi oluştur",
-					"intro": "„Oluştur“a tıklayın. Alıştırmada çember görüntülü buluşur."
+					"intro": "“Oluştur”a tıklayın. Sohbet çemberi ardından listenizde görünür."
 				},
 				"practiceOpen": {
 					"title": "Çemberi aç",
@@ -6769,11 +6819,11 @@
 				},
 				"practiceStart": {
 					"title": "Çemberi başlat",
-					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın: Çember başlar ve alıştırma araması açılır."
+					"intro": "Katılımcılar siz başlayana kadar burada bekler. “Görüntülü aramayı başlat”a tıklayın: Çember başlar ve alıştırma araması açılır."
 				},
 				"practiceStage": {
 					"title": "Görüntülü aramanız",
-					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur. Halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
+					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur; halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
 				},
 				"practiceMute": {
 					"title": "Sesi kapat",
@@ -6796,21 +6846,53 @@
 					"intro": "Aramadan ayrılmak için kırmızı düğmeye tıklayın. Sonra tekrar çemberdesiniz."
 				},
 				"practiceDone": {
-					"intro": "Tamamlandı: Bir sohbet çemberi oluşturdunuz, görüntülü aramasını başlattınız ve ayrıldınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
+					"title": "Başardınız!",
+					"intro": "Bir sohbet çemberi oluşturdunuz, hazırladınız, başlattınız ve sonlandırdınız. Alıştırmayı “Bitti” ile bitirirsiniz."
 				},
 				"practiceConfigure": {
-					"title": "Danışma merkezi ve tarih",
-					"intro": "Çemberin yapılacağı danışma merkezini ve henüz seçilmediyse konuyu seçin. Tarihi, saati ve süreyi kontrol edin. Alıştırma için gerisini olduğu gibi bırakabilirsiniz. Sonra „Daha ileri“."
+					"title": "Tarihi kontrol edin",
+					"intro": "Tarihi, saati ve süreyi kontrol edin; istenirse danışma merkezini seçin. Gerisini olduğu gibi bırakıp “Daha ileri”ye tıklayabilirsiniz."
+				},
+				"practiceInfo": {
+					"title": "Bilgiler ve ayarlar",
+					"intro": "Çember başlamadan önce sohbet bilgilerinde kontrol edin. Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Bilgiler ve ayarlar”a tıklayın."
+				},
+				"practiceParticipants": {
+					"title": "Katılımcılar ve roller",
+					"intro": "Çember sürerken “Katılımcılar” kimin orada olduğunu “Danışman” veya “Danışan” gibi rollerle gösterir. Bir danışanın yanındaki ⋮ ve “Engelle” ile onu çemberden çıkarırsınız."
+				},
+				"practiceInvite": {
+					"title": "Davet et",
+					"intro": "“QR kodunu göster” ve “Davetiye bağlantısını kopyala” ile katılımcıları davet edersiniz. Alıştırma çemberinin gerçek bir bağlantısı yok, bu yüzden iki düğme de burada gri."
+				},
+				"practiceEditOpen": {
+					"title": "Ayarları değiştir",
+					"intro": "Çember başlamadığı sürece tarihi, süreyi ve karşılama metnini değiştirebilirsiniz. “Sohbet ayarları” bölümünde “Düzenle”ye tıklayın."
+				},
+				"practiceEdit": {
+					"title": "Zamanı ayarla",
+					"intro": "Örneğin saati veya süreyi değiştirin. Sonra “Daha ileri”ye tıklayın."
+				},
+				"practiceEditSave": {
+					"title": "Değişikliği kaydet",
+					"intro": "“Kaydet”e tıklayın. Ardından çemberiniz yeniden danışmanlık listenizde olur."
+				},
+				"practiceReopen": {
+					"intro": "Kaydedildi: Çemberiniz yeniden danışmanlık listenizde. Yeniden açmak için üzerine tıklayın."
+				},
+				"practiceStop": {
+					"title": "Çemberi sonlandır",
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti sonlandır”a tıklayın ve “Sohbeti sonlandır” ile onaylayın. Ardından pencerede “Oturumu Kapat”a değil, “Genel bakışa dön”e tıklayın."
 				}
 			}
 		},
 		"profile": {
 			"title": "Profiliniz",
-			"summary": "Profil, yokluk, bildirimler, güvenlik ve ekran ayarları artık nerede.",
+			"summary": "Ayarlarınız adım adım: yokluk, bildirimler, sesler, güvenlik, ekran ve klavye.",
 			"step": {
 				"overview": {
 					"title": "Profiliniz",
-					"intro": "Profilinizde verileriniz ve ayarlarınız Genel, Etkinliklerim, Ayarlar ve Yardım bölümlerinde yer alır. Bu tur en önemli kartları gösterir."
+					"intro": "Profilde ORISO'nun sizin için nasıl çalışacağını ayarlarsınız. Tur her önemli ayarı sırayla gösterir."
 				},
 				"public": {
 					"title": "Kamu verileri",
@@ -6818,19 +6900,19 @@
 				},
 				"absence": {
 					"title": "Yokluğum",
-					"intro": "Yokluğunuzu buraya girin. Danışanlar o zaman yokluk mesajınızı görür."
+					"intro": "Burada bir yokluk mesajı bırakırsınız, isterseniz başlangıç ve bitiş tarihiyle. \"Tavsiye isteyen kişileri yokluğum hakkında bilgilendirmek\" açıkken danışanlar siz yokken bu mesajı görür."
 				},
 				"notifications": {
 					"title": "Bildirimler",
-					"intro": "E-posta ve tarayıcıda neler hakkında bilgilendirileceğinizi burada seçersiniz."
+					"intro": "Yeni şeylerden nasıl haberdar olacağınızı burada belirlersiniz: e-postayla, tarayıcıda ve sesle."
 				},
 				"security": {
 					"title": "Güvenlik",
-					"intro": "„Giriş ve hesap“ altında şifrenizi değiştirir ve iki faktörlü doğrulamayı yönetirsiniz. Yeni: eski mesajları kurtarma – şifreli mesajları yeni bir cihazda da okuyabilmek için bunu kurun."
+					"intro": "\"Giriş ve hesap\" altında şifrenizi değiştirir ve iki faktörlü doğrulamayı yönetirsiniz."
 				},
 				"display": {
 					"title": "Ekran",
-					"intro": "Burada efektleri, zaman çizelgesini ve arayüz dilini ayarlarsınız."
+					"intro": "\"Ekran\" bölümünde metin boyutunu, renk düzenini ve kontrastı, ayrıca efektleri ve listelerinizin görünümünü ayarlarsınız."
 				},
 				"shortcuts": {
 					"title": "Klavye kısayolları",
@@ -6839,6 +6921,50 @@
 				"helpTours": {
 					"title": "Turlar",
 					"intro": "Herhangi bir turu buradan yeniden başlatın. „Tur düğmesini göster“ sağ alttaki „?“ düğmesini gösterir veya gizler."
+				},
+				"email": {
+					"title": "E-posta",
+					"intro": "\"E-posta bildirimlerine izin ver\" ile beş dakika içinde yanıt vermezseniz bir e-posta alırsınız. Altında bunun hangi durumlar için olacağını seçersiniz."
+				},
+				"areas": {
+					"title": "Alana göre sesler",
+					"intro": "Talep, Görüşme ve Zamana duyarlı için sesi ve banner'ı ayrı ayrı ayarlarsınız. ▶ ile bir sesi önceden dinlersiniz."
+				},
+				"dnd": {
+					"title": "Rahatsız etmeyin",
+					"intro": "\"Rahatsız etmeyin\", sesleri ve açılır pencereleri seçtiğiniz bir süre için durdurur, örneğin bir randevu sırasında. Sonra her şey yeniden açılır."
+				},
+				"browser": {
+					"title": "Tarayıcıda açılır pencereler",
+					"intro": "\"Tarayıcı bildirimleri\", ORISO arka plandayken bile bir açılır pencere gösterir. Tarayıcı bunun için bir kez izninizi ister."
+				},
+				"mute": {
+					"title": "Her şey sessiz",
+					"intro": "\"Tüm bildirimleri sessize al\" siz yeniden kapatana kadar her şeyi kapatır. Kısa molalar için \"Rahatsız etmeyin\" daha iyidir."
+				},
+				"tone": {
+					"title": "Sistem bildirimleri sesi",
+					"intro": "Burada sistem bildirimlerinin sesini ve ses düzeyini seçersiniz. Dinlemek için ▶ düğmesine basın."
+				},
+				"recovery": {
+					"title": "Eski mesajları koruyun",
+					"intro": "Önemli: \"Eski mesajları kurtarma\" olmadan şifreli mesajları yeni bir cihazda okuyamazsınız. Bunu burada kurun, tercihen turdan hemen sonra."
+				},
+				"timeline": {
+					"title": "Listede randevular",
+					"intro": "Görüşme listesinin yaklaşan randevuları nasıl göstereceğini seçin: üstte ayrı ya da tek bir kesintisiz zaman çizelgesinde."
+				},
+				"language": {
+					"title": "Dil",
+					"intro": "\"Dil\" bölümünde arayüzün dilini seçersiniz. Danışanlar bunu görmez."
+				},
+				"sendKey": {
+					"title": "Mesaj gönder",
+					"intro": "\"Mesaj Gönder\" bölümünde bir mesajın hangi tuşla gönderileceğini belirlersiniz."
+				},
+				"liveChat": {
+					"title": "Canlı sohbet",
+					"intro": "\"Uygunum\" açıkken bekleyen anonim danışanları \"Live-Chat istekleri\" altında görürsünüz. Bunu yalnızca hemen yanıt verebilecekseniz açın."
 				}
 			}
 		},
@@ -6864,7 +6990,7 @@
 				},
 				"workingHours": {
 					"title": "Çalışma saatleri",
-					"intro": "Çalışma saatleriniz danışanların ne zaman randevu alabileceğini belirler. „Değiştir“ ile ayarlayın."
+					"intro": "Çalışma saatleriniz takvimde açık renkte, geri kalan her şey gölgeli görünür. Bu saatlerin dışında da randevu verilebilir; saatleri \"Değiştir\" ile ayarlarsınız."
 				},
 				"settings": {
 					"title": "Takvim ayarları",
@@ -6876,31 +7002,51 @@
 				},
 				"practiceIntro": {
 					"title": "Takvim alıştırması",
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular, bir randevu bağlantısı ve engellenmiş zaman girecek, otomatik onayı açacaksınız."
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular ve bir doğrudan davet oluşturacak, bir randevuyu iptal edecek, engellenmiş zaman, mola ve yokluk girecek ve otomatik onayı açacaksınız."
+				},
+				"practiceOverview": {
+					"title": "Randevularınız",
+					"intro": "Solda „Sıradaki“ ve çalışma saatleriniz, sağda tüm girişlerle takvim var. Üstte „Yeni“ ile giriş eklersiniz, görünümü değiştirirsiniz ve ⋮ altında ayarları bulursunuz."
 				},
 				"practiceAppointment": {
 					"title": "Randevu gir",
-					"intro": "„Yeni“ye tıklayın, „Danışmanlık“ altında kurgusal kişiyi seçin ve „Oluştur“a tıklayın. „Bağlantıyla başka kişileri davet et“ bu sefer kapalı kalsın."
+					"intro": "\"Yeni\"ye tıklayın, \"Danışmanlık\" altında kurgusal danışan kişiyi seçin ve \"Oluştur\"a tıklayın. \"Bağlantıyla başka kişileri davet et\" bu sefer kapalı kalsın."
+				},
+				"practiceCall": {
+					"title": "Randevu araması",
+					"intro": "Randevu saatinde görüntülü aramayı sohbette ya da randevuda \"Görüntülü aramayı başlat\" ile başlatırsınız ve danışan kişinin telefonu çalar. Bunun onda nasıl göründüğünü \"Perspektif: danışan kişi\" gösterir."
 				},
 				"practiceInvitation": {
-					"title": "Randevu bağlantısı oluştur",
-					"intro": "„Yeni“yi tekrar açın, aynı kişiyi seçin, „Bağlantıyla başka kişileri davet et“i açın ve „Oluştur“a tıklayın. Ardından gördüğünüz bağlantı bir alıştırma bağlantısıdır ve hiçbir yere gitmez."
+					"title": "Doğrudan davet oluşturma",
+					"intro": "\"Yeni\"yi tekrar açın, aynı kişiyi seçin, \"Bağlantıyla başka kişileri davet et\"i açın ve \"Oluştur\"a tıklayın (çakışma varsa \"Yine de oluştur\"). Ardından gördüğünüz bağlantı bir alıştırma bağlantısıdır ve hiçbir yere gitmez."
 				},
 				"practiceCancel": {
 					"title": "Randevuyu iptal et",
-					"intro": "Yeni randevularınız „Sıradaki“ altında listelenir. Birine tıklayın, „Randevuyu iptal et“i seçin ve onaylayın."
+					"intro": "Davet hâlâ açıksa \"Tamam\" ile kapatın. Ardından \"Sıradaki\" altında yeni bir randevuya tıklayın, \"Randevuyu iptal et\"i seçin ve onaylayın."
 				},
 				"practiceBlocker": {
 					"title": "Engellenmiş zaman gir",
-					"intro": "Engellenmiş zamanda kimse sizden randevu alamaz. „Yeni“yi açın, „Engellenmiş zaman“ sekmesine geçin ve „Ekle“ye tıklayın."
+					"intro": "Engellenmiş zamanda kimse sizden randevu alamaz. \"Yeni\"yi açın, \"Engellenmiş zaman\" sekmesine geçin ve \"Ekle\"ye tıklayın (çakışma varsa \"Yine de oluştur\")."
+				},
+				"practicePause": {
+					"title": "Öğle molası ayarla",
+					"intro": "⋮ menüsünü açın, \"Çalışma saatlerini belirle\"yi seçin, bir gün için \"Mola\"yı işaretleyin ve \"Kaydet\"e tıklayın. Mola takvimde gölgeli görünür; danışanlar yalnızca görüşme saatlerinizde randevu alabilir."
+				},
+				"practiceAbsence": {
+					"title": "Yokluk gir",
+					"intro": "\"Yeni\"yi açın, \"Yokluk\" sekmesine geçin, günleri seçin ve \"Yokluğu kaydet\"e tıklayın (çakışma varsa \"Yine de oluştur\"). Danışanlar o zaman burada olmadığınızı görür; alıştırmada gerçek profiliniz değişmez."
+				},
+				"practiceWeek": {
+					"title": "Hafta görünümü",
+					"intro": "Üstte görünümü (\"Liste\") açın ve \"Hafta\"yı seçin. Orada randevuları, engellenmiş zamanı, molayı ve yokluğu bir bakışta görürsünüz."
 				},
 				"practiceAutoAccept": {
 					"title": "Otomatik onayla",
-					"intro": "⋮ menüsünü, ardından „Görüşme saatleri“ni açın, „Rezervasyonları otomatik onayla“yı açın ve „Görüşme saatlerini kaydet“e tıklayın. Böylece görüşme saatlerinizdeki rezervasyonlar hemen kesinleşir."
+					"intro": "⋮ menüsünü, ardından \"Görüşme saatleri\"ni açın, \"Rezervasyonları otomatik onayla\"yı açın ve \"Görüşme saatlerini kaydet\"e tıklayın. Görüşme saatlerinizdeki bir rezervasyon \"Ön bildirim süresi\"nden önce gelirse hemen kesinleşir; kısa süre kala gelenler talep olarak kalır."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Randevular ve bir randevu bağlantısı oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman girdiniz ve rezervasyonları otomatik onayladınız. Gerçek takvimde kişi her randevuyu sohbette öğrenir."
+					"intro": "Randevular ve bir doğrudan davet oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman, mola ve yokluk girdiniz ve otomatik onayı açtınız. Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
 				}
 			}
 		},
@@ -6925,8 +7071,8 @@
 					"intro": "“Canlı sohbet” filtresi bekleyen tüm canlı sohbetleri gösterir. Meslektaşlarınız aynı listeyi görür."
 				},
 				"accept": {
-					"title": "Sohbet başlat",
-					"intro": "“Sohbet başlat” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
+					"title": "Sorguyu kabul et",
+					"intro": "“Sorguyu kabul et” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
 				},
 				"done": {
 					"title": "Sohbeti bitir",
@@ -6941,11 +7087,18 @@
 				},
 				"reply": {
 					"title": "Yanıtla",
-					"intro": "Sohbet sürüyor. Kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
+					"intro": "Sohbet sürüyor: kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
 				},
 				"practiceAvailability": {
 					"title": "Uygun ol",
 					"intro": "Canlı sohbetler yalnızca uygun olanlara sunulur. “Uygunum” ayarını burada ya da menü çubuğunda açın; alıştırmada gerçek durumunuz değişmez."
+				},
+				"practiceEnd": {
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti bitir”e tıklayın ve “Sohbeti bitir” ile onaylayın. Ardından pencereyi “Sohbetlere dön” ile kapatın."
+				},
+				"practiceDone": {
+					"title": "Tamamlandı",
+					"intro": "Bir canlı sohbeti devraldınız, yanıtladınız ve bitirdiniz. Gerçek durumunuz değişmedi."
 				}
 			}
 		},
@@ -7440,6 +7593,13 @@
 		},
 		"select": {
 			"search": "Ara"
+		},
+		"personSelect": {
+			"placeholder": "Ad veya kullanıcı adı …",
+			"noMatches": "Eşleşen kişi bulunamadı",
+			"clear": "Seçimi temizle",
+			"open": "Listeyi aç",
+			"close": "Listeyi kapat"
 		}
 	},
 	"passwordChange": {
@@ -7559,11 +7719,41 @@
 				"supervisor-video-call": "Görüntülü arama",
 				"supervisor-audio-call": "Sesli arama",
 				"supervisor-voice-message": "Sesli mesaj",
-				"asker-video-call": "Görüntülü arama"
+				"asker-video-call": "Görüntülü arama",
+				"asker-appointment-video": "Randevu & arama",
+				"asker-appointment-join": "Katıl",
+				"asker-appointment-changes": "Değişiklikler"
 			},
 			"cast": {
 				"asker": "Sam Örnek",
 				"supervisor": "Robin Deneme"
+			},
+			"appointment": {
+				"callButton": "Ara",
+				"nextAt": "Sonraki randevu: {{date}}",
+				"step": {
+					"list": "Danışmanınız görüntülü aramalı bir randevu ekler. Randevu listede hemen danışmanlığınızın yanında görünür.",
+					"notice": "Sohbette: gün ve saatle birlikte „Randevu belirlendi“. Üstte sonraki randevu yazar.",
+					"callInfo": "Arama düğmesi açıklar: danışmanınız sizi randevu saatinde arar.",
+					"day": "Randevu günü, saat 10'dan kısa süre önce: uygulama açık.",
+					"ringing": "Saati gelince telefon çalar: danışmanınızdan görüntülü arama.",
+					"connected": "Görüşme sürüyor.",
+					"ended": "Sohbette sona eren arama ve süresi görünür.",
+					"running": "Zil sesini mi kaçırdınız? Sohbette „Katıl“ ile birlikte „Görüntülü arama sürüyor“ yazar.",
+					"check": "Katılmadan önce: kamerayı ve mikrofonu kontrol edin. Öncesinde kimse sizi görmez veya duymaz.",
+					"moved": "Danışman randevuyu erteler: eski randevunun üstü çizilir, yenisi altında görünür.",
+					"menu": "Üstteki randevuda: „Hatırlatma“ (yakında) ve „1:1 iptal et“ seçenekli bir menü.",
+					"cancelled": "Randevu iptal edilirse sohbette üstü çizili görünür.",
+					"missed": "Yanıt vermediniz mi? Sohbette „Cevapsız görüntülü arama“ yazar."
+				},
+				"try": {
+					"list": "Deneyin: danışmanlığa dokunun",
+					"notice": "Deneyin: üstteki arama düğmesine dokunun",
+					"callInfo": "Deneyin: notu kapatın",
+					"running": "Deneyin: „Katıl“a dokunun",
+					"check": "Deneyin: „Şimdi katıl“",
+					"menu": "Deneyin: randevudaki menüyü açın"
+				}
 			}
 		}
 	},

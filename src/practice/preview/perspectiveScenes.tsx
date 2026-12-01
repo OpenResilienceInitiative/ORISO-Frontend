@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFocusHandOff } from './useFocusHandOff';
 import { IncomingCallCard } from '../../components/call/states/IncomingCallCard';
-import type { CallParty } from '../../components/call/callParty';
 import { UserAvatar } from '../../components/message/UserAvatar';
+import { AppBar, ChatRow, partyOf, useElapsed } from './sceneParts';
+import { APPOINTMENT_VIDEO_SCENES } from './scenes/appointmentVideo';
 import { VoicePlayer } from '../../components/voicePlayer/VoicePlayer';
 import { ReactComponent as PhoneIcon } from '../../resources/img/icons/call.svg';
 import type { PreviewPlayer, PreviewStep } from './usePreviewPlayer';
@@ -19,7 +19,8 @@ export type PerspectiveSceneId =
 	| 'supervisor-video-call'
 	| 'supervisor-audio-call'
 	| 'supervisor-voice-message'
-	| 'asker-video-call';
+	| 'asker-video-call'
+	| keyof typeof APPOINTMENT_VIDEO_SCENES;
 
 /** Whose phone the scene shows. */
 export type Perspective = 'supervisor' | 'asker';
@@ -53,49 +54,6 @@ export interface PerspectiveScene<Id extends string = string> {
 		names: SceneNames;
 	}>;
 }
-
-const partyOf = (name: string): CallParty => ({
-	name,
-	avatar: {
-		userId: `practice-preview-${name}`,
-		username: `practice-preview-${name}`,
-		displayName: name,
-		choice: { kind: 'initials' }
-	}
-});
-
-const AppBar = ({ title }: { title: string }) => (
-	<div className="practicePreview__appBar">{title}</div>
-);
-
-const ChatRow = ({ name, line }: { name: string; line: string }) => (
-	<div className="practicePreview__chatRow">
-		<UserAvatar {...partyOf(name).avatar} size={36} />
-		<span className="practicePreview__chatText">
-			<strong>{name}</strong>
-			<span>{line}</span>
-		</span>
-	</div>
-);
-
-const useElapsed = (running: boolean) => {
-	const [seconds, setSeconds] = useState(0);
-	// Each new call counts from zero.
-	const [wasRunning, setWasRunning] = useState(running);
-	if (wasRunning !== running) {
-		setWasRunning(running);
-		if (running) setSeconds(0);
-	}
-	useEffect(() => {
-		if (!running) return undefined;
-		const timer = window.setInterval(
-			() => setSeconds((value) => value + 1),
-			1000
-		);
-		return () => window.clearInterval(timer);
-	}, [running]);
-	return `00:${String(seconds).padStart(2, '0')}`;
-};
 
 type CallStepId = 'idle' | 'ringing' | 'connected' | 'ended';
 
@@ -317,8 +275,11 @@ const supervisorCall = (isVideo: boolean): PerspectiveScene<CallStepId> => ({
 
 export const PERSPECTIVE_SCENES: Record<
 	PerspectiveSceneId,
-	PerspectiveScene<CallStepId> | PerspectiveScene<VoiceStepId>
+	| PerspectiveScene<CallStepId>
+	| PerspectiveScene<VoiceStepId>
+	| (typeof APPOINTMENT_VIDEO_SCENES)[keyof typeof APPOINTMENT_VIDEO_SCENES]
 > = {
+	...APPOINTMENT_VIDEO_SCENES,
 	'supervisor-video-call': supervisorCall(true),
 	'supervisor-audio-call': supervisorCall(false),
 	'supervisor-voice-message': {

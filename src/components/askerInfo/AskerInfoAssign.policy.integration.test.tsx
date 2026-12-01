@@ -155,20 +155,16 @@ describe('owner handover form with the real API and dialog', () => {
 		);
 		await screen.findByRole('dialog');
 		await choose('supervisorDialog.personLabel.handover', 'New Owner');
-		fireEvent.mouseDown(
-			screen.getByRole('combobox', {
-				name: 'supervisorDialog.reasonLabel.handover'
-			})
-		);
+		const reasons = screen.getByRole('group', {
+			name: 'supervisorDialog.reasonLabel.handover'
+		});
 		expect(
-			screen.getAllByRole('option').map((option) => option.textContent)
-		).toEqual([
-			'supervisorDialog.reasonEmptyOption',
-			'Unplanned absence',
-			'Planned absence'
-		]);
+			within(reasons)
+				.getAllByRole('button')
+				.map((chip) => chip.getAttribute('aria-label'))
+		).toEqual(['Unplanned absence', 'Planned absence']);
 		fireEvent.click(
-			screen.getByRole('option', { name: 'Unplanned absence' })
+			within(reasons).getByRole('button', { name: 'Unplanned absence' })
 		);
 		fireEvent.click(
 			screen.getByRole('button', {
@@ -185,9 +181,8 @@ describe('owner handover form with the real API and dialog', () => {
 				})
 				.hasAttribute('disabled')
 		).toBe(true);
-		await choose(
-			'supervisorDialog.reasonLabel.handover',
-			'Planned absence'
+		fireEvent.click(
+			within(dialog).getByRole('button', { name: 'Planned absence' })
 		);
 		fireEvent.click(
 			within(dialog).getByRole('button', {

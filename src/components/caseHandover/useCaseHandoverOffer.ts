@@ -160,7 +160,15 @@ export const useCaseHandoverOffer = () => {
 			setCandidates(
 				(people || []).map((person) => ({
 					id: person.consultantId,
-					name: person.displayName || person.consultantId
+					name: person.displayName || person.consultantId,
+					detail:
+						[person.username, person.agencyName]
+							.filter(Boolean)
+							.join(' · ') || undefined,
+					avatar: {
+						userId: person.consultantId,
+						username: person.username
+					}
 				}))
 			);
 			setReasons(nextReasons || []);
