@@ -14,7 +14,7 @@ import {
 import { orisoSelectMenuProps } from '../form/orisoInputDesign';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { MessageAvatar } from '../message/MessageAvatar';
-import { chosenAvatarOf } from '../../utils/avatarChoice';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import {
 	apiChangeGroupChatParticipantRole,
 	apiRemoveGroupChatParticipant,
@@ -398,7 +398,10 @@ export const GroupChatRoleManager = ({
 								userId={confirmRemove.consultantId}
 								username={confirmRemove.displayName}
 								displayName={confirmRemove.displayName}
-								choice={chosenAvatarOf(confirmRemove)}
+								choice={personAvatarChoiceOf(
+									confirmRemove,
+									true
+								)}
 								size={HERO_AVATAR_SIZE}
 							/>
 						),

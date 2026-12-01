@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Divider, Stack, Typography } from '@mui/material';
 import { Headline } from '../headline/Headline';
@@ -20,6 +20,18 @@ import {
 	preferredLabel,
 	useCallDevicePreferences
 } from '../call/devicePreferences';
+
+import {
+	AUTHORITIES,
+	hasUserAuthority,
+	UserDataContext
+} from '../../globalState';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
+import {
+	COUNSELLOR_AVATAR_FILL,
+	COUNSELLOR_AVATAR_INK
+} from '../../utils/avatarColours';
+import { CounsellorAvatar } from '../message/CounsellorAvatar';
 
 const KINDS: CallDeviceKind[] = ['camera', 'microphone', 'speaker'];
 
@@ -178,6 +190,36 @@ const DeviceTest = ({
 	const device = useCallDeviceCheck('video', { mediaDevices, preferred });
 	const [speakerState, setSpeakerState] = useState<SpeakerTestState>('idle');
 	const { check } = device;
+	const { userData } = useContext(UserDataContext);
+	const isConsultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
+	// A counsellor sees themself as everyone in the call sees them: their
+	// motif or initials on the brand pair, never a derived animal.
+	const counsellorChoice = isConsultant
+		? personAvatarChoiceOf(userData, true)
+		: null;
+	const previewAvatar = counsellorChoice
+		? {
+				...check.avatar,
+				bg: COUNSELLOR_AVATAR_FILL,
+				iconColor: COUNSELLOR_AVATAR_INK
+			}
+		: check.avatar;
+	const counsellorFace =
+		counsellorChoice && counsellorChoice.kind !== 'animal'
+			? (size: number) => (
+					<CounsellorAvatar
+						choice={counsellorChoice}
+						displayName={userData?.displayName}
+						firstName={userData?.firstName}
+						lastName={userData?.lastName}
+						username={userData?.userName}
+						size={size}
+					/>
+				)
+			: undefined;
 
 	const stop = (
 		<Box>
@@ -241,7 +283,8 @@ const DeviceTest = ({
 		<Stack spacing={2} data-testid="call-devices-test">
 			<VideoCheck
 				name={check.name}
-				avatar={check.avatar}
+				avatar={previewAvatar}
+				face={counsellorFace}
 				stream={check.stream}
 				cameraOn={check.cameraOn && device.cameraAvailable}
 				cameraAvailable={device.cameraAvailable}

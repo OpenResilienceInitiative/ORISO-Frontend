@@ -28,7 +28,9 @@
  * what this returns.
  */
 import {
-	STACK_MAX_VISIBLE,
+	HEADER_STACK_AVATAR_SIZE,
+	HEADER_STACK_MAX_VISIBLE,
+	HEADER_STACK_OVERLAP,
 	STACK_MAX_VISIBLE_PHONE
 } from '../message/participantStack';
 
@@ -71,8 +73,62 @@ export const resolveRoomHeaderDensity = ({
 	return {
 		compact,
 		callsInMenu: compact,
-		stackMaxVisible: compact ? STACK_MAX_VISIBLE_PHONE : STACK_MAX_VISIBLE
+		stackMaxVisible: compact
+			? STACK_MAX_VISIBLE_PHONE
+			: HEADER_STACK_MAX_VISIBLE
 	};
+};
+
+/**
+ * The name gives way to faces down to this width (≈ eight characters at the
+ * 16 px floor of `FittedHeaderTitle`), then ends in "…" (Frank, 1 Dec 2026).
+ */
+export const HEADER_TITLE_MIN_WIDTH = 96;
+
+/** The "+N" badge overhangs the last face by this much (`--badge`). */
+const BADGE_OVERHANG = 8;
+
+const stackWidthFor = (faces: number, withBadge: boolean) =>
+	HEADER_STACK_AVATAR_SIZE +
+	(faces - 1) * (HEADER_STACK_AVATAR_SIZE - HEADER_STACK_OVERLAP) +
+	(withBadge ? BADGE_OVERHANG : 0);
+
+export interface FittingStackFacesInput {
+	/** People in the stack. */
+	total: number;
+	/** Measured width of the row the stack shares with the name; `null` before. */
+	rowWidth: number | null | undefined;
+	/** Fixed parts of that row besides stack and name (type pill, gaps). */
+	chromeWidth: number;
+	/** Faces the density allows at least (one on a phone / narrow pane). */
+	floor: number;
+	cap?: number;
+}
+
+/**
+ * Frank, 1 Dec 2026: on a narrow header one face + the "+N" badge is the
+ * minimum, but where the row has room it shows more faces (up to three) —
+ * as long as the name keeps `HEADER_TITLE_MIN_WIDTH` and D8's 40 % share.
+ */
+export const fittingStackFaces = ({
+	total,
+	rowWidth,
+	chromeWidth,
+	floor,
+	cap = HEADER_STACK_MAX_VISIBLE
+}: FittingStackFacesInput): number => {
+	const minimum = Math.min(total, floor);
+	if (!rowWidth || !Number.isFinite(rowWidth)) return minimum;
+	const shared = rowWidth - chromeWidth;
+	for (let faces = Math.min(total, cap); faces > minimum; faces -= 1) {
+		const title = shared - stackWidthFor(faces, faces < total);
+		if (
+			title >= HEADER_TITLE_MIN_WIDTH &&
+			title / shared >= HEADER_TITLE_MIN_SHARE
+		)
+			return faces;
+	}
+	return minimum;
 };
 
 /**
