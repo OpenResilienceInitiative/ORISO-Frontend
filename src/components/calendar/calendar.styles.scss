@@ -565,8 +565,10 @@ $cal-off-hatch: repeating-linear-gradient(
 		// Light keeps its scheme ink, which is dark there anyway. In dark
 		// the ink turns light while the pink stays, so it names the
 		// `on-primary-fixed` roles.
-		// The red "soon" fill below sets its own ink, so it is left out.
-		html[data-oriso-personal-scheme='dark'] &:not(.calEntry--soon) {
+		// The red "soon" fill below sets its own ink, so it is left out; so
+		// is a list row, a card on the dark surface with its own ink.
+		html[data-oriso-personal-scheme='dark']
+			&:not(.calEntry--soon):not(.calEntry--listRow) {
 			--cal-kind: var(--m3-on-primary-fixed-variant, #930008);
 
 			color: var(--m3-on-primary-fixed, #410001) !important;
