@@ -1,18 +1,28 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PRACTICE_TOUR_IDS } from '../src/practice/practiceTourIds';
+import {
+	PRACTICE_GROUP_CIRCLE_TOUR_ID,
+	PRACTICE_TOUR_IDS
+} from '../src/practice/practiceTourIds';
 import type { RequestPolicyConfig } from '../src/practice/requestPolicy';
 import {
 	assertRunLeftNothing,
+	CALL_PATH,
 	practiceControls,
+	TTS_HOST,
 	diffStorage,
+	driveCircleFlow,
 	driveIntroFlow,
 	driveSupervisionFlow,
 	endFromControls,
 	exactText,
+	expectNoLiveMedia,
 	expectRealEnquiriesFree,
 	finishButton,
+	instrumentCallPath,
 	openThePracticeEnquiry,
 	progressWriteStatuses,
+	readCallProbe,
+	recordSockets,
 	recordTraffic,
 	snapshotStorage,
 	topicStartButton,
@@ -61,8 +71,31 @@ import {
  * Supervision topic tour is skipped, with a message, when the tenant has no
  * supervision. It books the appointment only where the supervision chat
  * allows a call (12 steps, else 11).
+ *
+ * The Gesprächskreis flow (FE#2545) starts from its topic tour card and runs
+ * with Chromium's fake camera and microphone. On top of the claims above it
+ * proves the practice call stays local: no `.element-call-iframe`, no LiveKit
+ * or Element Call socket, no `/service/matrix/calls` or Matrix RTC request,
+ * no notification, getUserMedia called once (by the stage), and after leaving
+ * every track has ended and every AudioContext is closed. It is skipped when
+ * the tenant offers no circles.
  */
 const storageState = process.env.ORISO_TOUR_STORAGE_STATE;
+
+/*
+ * Chromium's fake camera and microphone, granted without a prompt, for the
+ * Gesprächskreis call. Top level because Playwright refuses launch options
+ * inside a describe (they force a new worker); the other flows ask for no
+ * media, so the flags change nothing for them.
+ */
+test.use({
+	launchOptions: {
+		args: [
+			'--use-fake-ui-for-media-stream',
+			'--use-fake-device-for-media-stream'
+		]
+	}
+});
 
 const [INTRO_TOUR_ID, SUPERVISION_TOUR_ID] = PRACTICE_TOUR_IDS;
 if (
@@ -159,6 +192,14 @@ const SUPERVISION_FLOW: Flow = {
 	tourId: SUPERVISION_TOUR_ID,
 	titleKey: 'tour.supervision.title',
 	drive: driveSupervisionFlow,
+	optional: true
+};
+
+const CIRCLE_FLOW: Flow = {
+	name: 'Gesprächskreis with the practice call',
+	tourId: PRACTICE_GROUP_CIRCLE_TOUR_ID,
+	titleKey: 'tour.groupCircle.title',
+	drive: driveCircleFlow,
 	optional: true
 };
 
@@ -305,5 +346,76 @@ test.describe('practice network guard (T2)', () => {
 					!url.includes('/tutorials/progress')
 			)
 		).toEqual([]);
+	});
+
+	test.describe('the Gesprächskreis practice call (FE#2545 D3)', () => {
+		test(`${CIRCLE_FLOW.name}: walked to the end, the call stays local and no media stays live`, async ({
+			page
+		}) => {
+			test.setTimeout(300_000);
+			await instrumentCallPath(page);
+			const sockets = recordSockets(page);
+			const traffic = recordTraffic(page);
+			let from = traffic.mark();
+			let call = true;
+
+			await provePracticeRun(page, CIRCLE_FLOW, async (run) => {
+				from = traffic.mark();
+				const walked = await CIRCLE_FLOW.drive(page, run);
+				call = walked.call !== false;
+				await finishButton(page).click();
+				return { ...walked, finished: true };
+			});
+
+			const ran = traffic.requests.slice(from.requests);
+			expect(
+				ran
+					.filter(
+						(request) =>
+							CALL_PATH.test(request.url) ||
+							(request.url.includes('/_matrix/') &&
+								request.method !== 'GET')
+					)
+					.map(
+						(request) =>
+							`${request.method} ${new URL(request.url).pathname}`
+					),
+				'requests of the real call path'
+			).toEqual([]);
+			expect(
+				sockets.filter((url) => CALL_PATH.test(url)),
+				'LiveKit or Element Call sockets'
+			).toEqual([]);
+			// Carimat's voice stays on the device: no speech service is asked,
+			// and every utterance used a local voice.
+			expect(
+				[
+					...traffic.requests.map((request) => request.url),
+					...sockets
+				].filter((url) => TTS_HOST.test(url)),
+				'requests to a speech or TTS host'
+			).toEqual([]);
+			await expect(page.locator('.element-call-iframe')).toHaveCount(0);
+			const probe = await readCallProbe(page);
+			// One camera/microphone request for the practice stage; none
+			// where the tenant has calls off and the stage never opens.
+			expect(probe.getUserMedia, 'getUserMedia calls').toBe(call ? 1 : 0);
+			expect(probe.notifications, 'notifications').toBe(0);
+			expect(
+				probe.spoken.filter((voice) => voice.localService !== true),
+				'utterances with a voice that is not local'
+			).toEqual([]);
+			if (probe.spoken.length > 0) {
+				expect(
+					probe.cancels,
+					'speech cancelled on leave'
+				).toBeGreaterThan(0);
+			}
+			test.info().annotations.push({
+				type: 'carimat-voices',
+				description: JSON.stringify(probe.spoken.slice(0, 3))
+			});
+			await expectNoLiveMedia(page);
+		});
 	});
 });

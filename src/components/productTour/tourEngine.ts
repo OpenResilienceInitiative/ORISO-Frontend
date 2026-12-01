@@ -83,10 +83,12 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
 		...((step.advanceOn || step.interactive) && { disableFocusTrap: true }),
 		// Read by the tooltip: no Next on a self-advancing step, no Back after
 		// an action that cannot be undone.
-		...((step.advanceOn || step.hideBack) && {
+		...((step.advanceOn || step.hideBack || step.perspective) && {
 			data: {
 				...(step.advanceOn && { advanceOn: step.advanceOn }),
-				...(step.hideBack && { hideBack: true })
+				...(step.hideBack && { hideBack: true }),
+				// The optional "how the other side sees it" button.
+				...(step.perspective && { perspective: step.perspective })
 			}
 		})
 	}));

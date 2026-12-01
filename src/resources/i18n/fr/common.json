@@ -5586,6 +5586,7 @@
 			"none": "Aucun rendez-vous n’a encore été fixé pour cette conversation.",
 			"requestHint": "Écrivez dans le chat à votre conseiller ou conseillère quand cela vous convient.",
 			"requestHintBooking": "Choisissez un créneau libre de votre conseiller ou conseillère et réservez directement le rendez-vous.",
+			"awaitingCounsellor": "Vous pourrez réserver un rendez-vous dès qu’un conseiller ou une conseillère aura accepté votre demande.",
 			"request": "Demander un rendez-vous",
 			"loading": "Chargement du rendez-vous …",
 			"error": "Le rendez-vous n’a pas pu être chargé. Veuillez réessayer plus tard.",
@@ -6756,14 +6757,34 @@
 				},
 				"practiceStart": {
 					"title": "Démarrer le cercle",
-					"intro": "Les participant·es attendent ici que vous commenciez. Cliquez sur « Démarrer un appel vidéo »."
+					"intro": "Les participant·es attendent ici que vous commenciez. Cliquez sur « Démarrer un appel vidéo » : le cercle démarre et l'appel d'exercice s'ouvre."
 				},
-				"practiceCall": {
-					"title": "Appel vidéo",
-					"intro": "Dans un vrai cercle, vous démarrez ici l'appel vidéo. Cliquez dessus : dans l'exercice, vous voyez seulement ce qui se passe, sans caméra ni micro."
+				"practiceStage": {
+					"title": "Votre appel vidéo",
+					"intro": "À gauche, vous vous voyez ; à droite, Carimat, le robot d'exercice, parle. L'anneau montre qui parle. Personne d'autre ne vous voit ni ne vous entend."
+				},
+				"practiceMute": {
+					"title": "Couper le micro",
+					"intro": "Cliquez sur le micro pour couper votre son. Un deuxième clic le rallume."
+				},
+				"practiceCamera": {
+					"title": "Caméra",
+					"intro": "Cliquez sur la caméra pour couper votre image. Les autres voient alors vos initiales."
+				},
+				"practiceMinimise": {
+					"title": "Réduire",
+					"intro": "Cliquez ici pour réduire l'appel. Vous continuez à travailler dans le chat pendant l'appel."
+				},
+				"practiceExpand": {
+					"title": "Retour à la grande vue",
+					"intro": "L'appel continue en bas à droite. Cliquez ici pour l'agrandir à nouveau."
+				},
+				"practiceLeave": {
+					"title": "Quitter l'appel",
+					"intro": "Cliquez sur le bouton rouge pour quitter l'appel. Vous êtes alors de retour dans le cercle."
 				},
 				"practiceDone": {
-					"intro": "C'est fait : vous avez créé et démarré un cercle de parole. Dans un vrai cercle, vous partagez d'abord le lien d'invitation pour que les participant·es puissent venir."
+					"intro": "C'est fait : vous avez créé un cercle de parole, démarré son appel vidéo et l'avez quitté. Dans un vrai cercle, vous partagez d'abord le lien d'invitation pour que les participant·es puissent venir."
 				},
 				"practiceConfigure": {
 					"title": "Centre de conseil et date",
@@ -7449,6 +7470,16 @@
 		"error": {
 			"start": "L'exercice n'a pas pu démarrer. Veuillez réessayer."
 		},
+		"callStage": {
+			"title": "Cercle de parole (exercice)",
+			"label": "Appel vidéo d'exercice",
+			"notice": "Exercice : personne d'autre ne vous voit ni ne vous entend. La caméra et le micro restent sur cet appareil.",
+			"noMedia": "La caméra ou le micro n'est pas disponible. L'exercice continue quand même.",
+			"you": "Vous",
+			"robotName": "{{name}} (exercice)",
+			"line1": "Bonjour, je suis {{name}}, le robot d'exercice.",
+			"line2": "Personne d'autre ne vous entend. Essayez les boutons en bas."
+		},
 		"callStart": {
 			"title": "Appel vidéo (exercice)",
 			"description": "C'est ici que démarre l'appel vidéo de votre cercle. Dans l'exercice, sans caméra ni micro.",
@@ -7466,6 +7497,61 @@
 					"title": "Message vocal (exercice)",
 					"description": "C'est ici que vous enregistrez un message vocal. Dans l'exercice, rien n'est enregistré ni envoyé."
 				}
+			}
+		},
+		"preview": {
+			"close": "Fermer",
+			"demo": "Démo",
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "Ma consultation"
+			},
+			"line": {
+				"supervision": "Supervision pour {{asker}}",
+				"asker": "Votre consultation avec {{counsellor}}"
+			},
+			"step": {
+				"idle": "Le téléphone est prêt, l'application est ouverte.",
+				"ringing": "Votre appel arrive, avec votre nom.",
+				"connected": "La conversation est en cours.",
+				"ended": "L'appel est terminé.",
+				"notified": "Une notification affiche votre message vocal.",
+				"opened": "Le message vocal apparaît dans le chat."
+			},
+			"try": {
+				"answer": "Essayez : touchez « Répondre »",
+				"hangUp": "Essayez : raccrochez",
+				"notice": "Essayez : touchez la notification",
+				"play": "Essayez : écoutez le message vocal"
+			},
+			"hangUp": "Raccrocher",
+			"callEnded": "Appel terminé",
+			"voiceNotice": "Nouveau message vocal",
+			"justNow": "à l’instant",
+			"pause": "Mettre en pause",
+			"play": "Lire",
+			"replay": "Rejouer",
+			"speed": "Vitesse double",
+			"phoneOf": {
+				"supervisor": "Téléphone de la supervision",
+				"asker": "Téléphone de la personne qui demande conseil"
+			},
+			"sampleData": "Données d'exemple. Ici, rien n'est envoyé et personne n'est appelé.",
+			"you": "Vous",
+			"heading": {
+				"supervisor": "Perspective : superviseur·e",
+				"asker": "Perspective : personne qui demande conseil"
+			},
+			"scenes": "Que doit afficher le téléphone ?",
+			"scene": {
+				"supervisor-video-call": "Appel vidéo",
+				"supervisor-audio-call": "Appel audio",
+				"supervisor-voice-message": "Message vocal",
+				"asker-video-call": "Appel vidéo"
+			},
+			"cast": {
+				"asker": "Sam Exemple",
+				"supervisor": "Robin Modèle"
 			}
 		}
 	},

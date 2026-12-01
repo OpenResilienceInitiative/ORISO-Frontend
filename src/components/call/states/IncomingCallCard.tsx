@@ -30,6 +30,13 @@ export interface IncomingCallCardProps {
 	ongoingCall?: OngoingCall | null;
 	onAnswer: () => void;
 	onDecline: () => void;
+	/**
+	 * Draw the card where it is mounted instead of in the body-level call
+	 * layer, and leave the floating-surface registry alone: the practice
+	 * preview shows it inside a phone frame (P0 Übungen), where it must not
+	 * move the real app's snackbars.
+	 */
+	inline?: boolean;
 }
 
 /**
@@ -45,17 +52,19 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 	isVideo,
 	ongoingCall,
 	onAnswer,
-	onDecline
+	onDecline,
+	inline = false
 }) => {
 	const { t } = useTranslation();
-	useRegisterFloatingSurface('call-incoming');
+	useRegisterFloatingSurface('call-incoming', !inline);
+	const Layer = inline ? React.Fragment : CallSurfaceLayer;
 	const titleId = React.useId();
 	const metaId = React.useId();
 	const modality = isVideo ? t('calls.videoCall') : t('calls.audioCall');
 	const ModalityIcon = isVideo ? VideoIcon : AudioIcon;
 
 	return (
-		<CallSurfaceLayer>
+		<Layer>
 			<section
 				className="incoming-call-card"
 				role="alertdialog"
@@ -153,6 +162,6 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 					</div>
 				</div>
 			</section>
-		</CallSurfaceLayer>
+		</Layer>
 	);
 };

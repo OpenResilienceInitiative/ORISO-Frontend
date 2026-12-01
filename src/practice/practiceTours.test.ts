@@ -21,6 +21,7 @@ import {
 } from './practiceRoutes';
 import { LIVE_CHAT_QUEUE_PATH } from '../components/app/liveChatRailTarget';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
+import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
 import { PRACTICE_TOUR_IDS } from './practiceTourIds';
 import {
 	isPracticeTourAvailable,
@@ -520,7 +521,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(tour.requiredTargetPolicy).toBe('stop');
 	});
 
-	it('creates, opens and starts a circle, then shows the call button', () => {
+	it('creates, opens and starts a circle, then walks the practice call', () => {
 		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
 			['intro', ''],
 			['create', 'groupchat-create-button'],
@@ -530,12 +531,17 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			['settings', 'groupchat-circle-create'],
 			['open-circle', 'groupchat-list-item'],
 			['start', 'groupchat-start-button'],
-			['call', 'groupchat-call-button'],
+			['stage', 'practice-call-stage'],
+			['mute', 'practice-call-mute'],
+			['camera', 'practice-call-camera'],
+			['minimise', 'practice-call-minimise'],
+			['expand', 'practice-call-expand'],
+			['leave', 'practice-call-leave'],
 			['done', '']
 		]);
 	});
 
-	it('advances on the learner action: click, event, event, click, event, event', () => {
+	it('advances on the learner action: the start event, then a click on each call control', () => {
 		expect(
 			tour.steps
 				.filter((s) => s.advanceOn)
@@ -552,19 +558,19 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 				'start',
 				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleStarted }
 			],
-			[
-				'call',
-				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleCallStarted }
-			]
+			['mute', { type: 'click' }],
+			['camera', { type: 'click' }],
+			['minimise', { type: 'click' }],
+			['expand', { type: 'click' }],
+			['leave', { type: 'click' }]
 		]);
 	});
 
-	it('goes on when the call button was used: the simulated start, no call (D3)', () => {
-		expect(step('call').target).toBe('groupchat-call-button');
-		expect(step('call').advanceOn).toEqual({
-			type: 'event',
-			name: PRACTICE_TOUR_EVENTS.circleCallStarted
-		});
+	it('keeps the real start button and its label: no second click on the header call button (D3, revised)', () => {
+		expect(step('start').target).toBe('groupchat-start-button');
+		expect(tour.steps.map((s) => s.target)).not.toContain(
+			'groupchat-call-button'
+		);
 	});
 
 	it('lets the counsellor fill the settings card before "Erstellen", and go back to it', () => {
@@ -589,29 +595,41 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 	it('offers no Back after an action that cannot be undone', () => {
 		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
 			'open-circle',
-			'call'
+			'stage',
+			'expand',
+			'leave',
+			'done'
 		]);
 	});
+
+	const STAGE_STEP_IDS = [
+		'stage',
+		'mute',
+		'camera',
+		'minimise',
+		'expand',
+		'leave'
+	] as const;
 
 	it.each([
 		'featureCallsEnabled',
 		'featureVideoCallsEnabled',
 		'featureVideoCallsGroupChatsEnabled'
 	])(
-		'drops the call step where %s is off: the header then shows no video button for the practice circle',
+		'drops the call stage steps where %s is off: the start then opens no practice call',
 		(flag) => {
 			const ids = resolveTourSteps(tour, {
 				flags: { [flag]: false }
 			}).map((s) => s.id);
-			expect(ids).not.toContain('call');
+			for (const id of STAGE_STEP_IDS) expect(ids).not.toContain(id);
 			expect(ids.slice(-2)).toEqual(['start', 'done']);
 		}
 	);
 
-	it('keeps the call step while video calls in group chats are on or unset', () => {
-		expect(
-			resolveTourSteps(tour, { flags: {} }).map((s) => s.id)
-		).toContain('call');
+	it('keeps the call stage steps while video calls in group chats are on or unset', () => {
+		expect(resolveTourSteps(tour, { flags: {} }).map((s) => s.id)).toEqual(
+			expect.arrayContaining([...STAGE_STEP_IDS])
+		);
 		expect(
 			resolveTourSteps(tour, {
 				flags: {
@@ -620,7 +638,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 					featureVideoCallsGroupChatsEnabled: true
 				}
 			}).map((s) => s.id)
-		).toContain('call');
+		).toEqual(expect.arrayContaining([...STAGE_STEP_IDS]));
 	});
 
 	it('starts in the counsellor sessions, where "Erstellen" lives', () => {
@@ -890,7 +908,20 @@ describe('practice tour wiring', () => {
 		// The navigation renders `nav-<slug>` from this map (FE#2340); it is
 		// the one productTour file that holds rendered anchors, not tours.
 		.concat('src/components/productTour/tourCatalogue.ts')
+		// The practice call (FE#2545 D3) names its anchors in one place; the
+		// test below checks that its stage renders each of them.
+		.concat('src/practice/practiceCallTargets.ts')
 		.map((path) => readFileSync(path, 'utf8'));
+
+	it('the practice call stage renders every practice call anchor', () => {
+		const stage = readFileSync(
+			'src/practice/PracticeCallStage.tsx',
+			'utf8'
+		);
+		Object.keys(PRACTICE_CALL_TARGETS).forEach((key) => {
+			expect(stage, key).toContain(`PRACTICE_CALL_TARGETS.${key}`);
+		});
+	});
 
 	const targetsOf = (tour: TourDefinition): string[] =>
 		tour.steps.flatMap((step) => {

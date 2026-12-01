@@ -5586,6 +5586,7 @@
 			"none": "Bu görüşme için henüz bir randevu belirlenmedi.",
 			"requestHint": "Size ne zaman uygun olduğunu danışmanınıza sohbette yazın.",
 			"requestHintBooking": "Danışmanınızın boş bir zamanını seçin ve randevuyu doğrudan alın.",
+			"awaitingCounsellor": "Bir danışman talebinizi kabul eder etmez randevu alabilirsiniz.",
 			"request": "Randevu iste",
 			"loading": "Randevu yükleniyor …",
 			"error": "Randevu şu anda yüklenemedi. Lütfen daha sonra tekrar deneyin.",
@@ -6756,14 +6757,34 @@
 				},
 				"practiceStart": {
 					"title": "Çemberi başlat",
-					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın."
+					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın: Çember başlar ve alıştırma araması açılır."
 				},
-				"practiceCall": {
-					"title": "Görüntülü arama",
-					"intro": "Gerçek bir çemberde görüntülü aramayı burada başlatırsınız. Tıklayın: alıştırmada yalnızca ne olduğunu görürsünüz, kamera ve mikrofon olmadan."
+				"practiceStage": {
+					"title": "Görüntülü aramanız",
+					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur. Halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
+				},
+				"practiceMute": {
+					"title": "Sesi kapat",
+					"intro": "Sesinizi kapatmak için mikrofona tıklayın. İkinci tıklama tekrar açar."
+				},
+				"practiceCamera": {
+					"title": "Kamera",
+					"intro": "Görüntünüzü kapatmak için kameraya tıklayın. Diğerleri o zaman baş harflerinizi görür."
+				},
+				"practiceMinimise": {
+					"title": "Küçült",
+					"intro": "Aramayı küçültmek için buraya tıklayın. Arama sürerken sohbette çalışmaya devam edersiniz."
+				},
+				"practiceExpand": {
+					"title": "Büyük görünüme dön",
+					"intro": "Arama sağ altta devam ediyor. Tekrar büyütmek için buraya tıklayın."
+				},
+				"practiceLeave": {
+					"title": "Aramadan ayrıl",
+					"intro": "Aramadan ayrılmak için kırmızı düğmeye tıklayın. Sonra tekrar çemberdesiniz."
 				},
 				"practiceDone": {
-					"intro": "Tamamlandı: Bir sohbet çemberi oluşturup başlattınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
+					"intro": "Tamamlandı: Bir sohbet çemberi oluşturdunuz, görüntülü aramasını başlattınız ve ayrıldınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
 				},
 				"practiceConfigure": {
 					"title": "Danışma merkezi ve tarih",
@@ -7449,6 +7470,16 @@
 		"error": {
 			"start": "Alıştırma başlatılamadı. Lütfen tekrar deneyin."
 		},
+		"callStage": {
+			"title": "Sohbet çemberi (alıştırma)",
+			"label": "Alıştırma görüntülü araması",
+			"notice": "Alıştırma: Sizi başka kimse görmez veya duymaz. Kamera ve mikrofon bu cihazda kalır.",
+			"noMedia": "Kamera veya mikrofon kullanılamıyor. Alıştırma yine de devam ediyor.",
+			"you": "Siz",
+			"robotName": "{{name}} (alıştırma)",
+			"line1": "Merhaba, ben {{name}}, alıştırma robotu.",
+			"line2": "Sizi başka kimse duymuyor. Aşağıdaki düğmeleri deneyin."
+		},
 		"callStart": {
 			"title": "Görüntülü arama (alıştırma)",
 			"description": "Çemberinizin görüntülü araması burada başlar. Alıştırmada kamera ve mikrofon olmadan.",
@@ -7466,6 +7497,61 @@
 					"title": "Sesli mesaj (alıştırma)",
 					"description": "Burada sesli mesaj kaydedersiniz. Alıştırmada hiçbir şey kaydedilmez ve gönderilmez."
 				}
+			}
+		},
+		"preview": {
+			"close": "Kapat",
+			"demo": "Demo",
+			"appTitle": {
+				"supervision": "Süpervizyon",
+				"asker": "Danışmanlığım"
+			},
+			"line": {
+				"supervision": "{{asker}} için süpervizyon",
+				"asker": "{{counsellor}} ile danışmanlığınız"
+			},
+			"step": {
+				"idle": "Telefon hazır, uygulama açık.",
+				"ringing": "Aramanız adınızla birlikte gelir.",
+				"connected": "Görüşme sürüyor.",
+				"ended": "Arama sona erdi.",
+				"notified": "Bir bildirim sesli mesajınızı gösterir.",
+				"opened": "Sesli mesaj sohbette görünür."
+			},
+			"try": {
+				"answer": "Deneyin: „Yanıtla“ya dokunun",
+				"hangUp": "Deneyin: aramayı bitirin",
+				"notice": "Deneyin: bildirime dokunun",
+				"play": "Deneyin: sesli mesajı oynatın"
+			},
+			"hangUp": "Aramayı bitir",
+			"callEnded": "Arama sona erdi",
+			"voiceNotice": "Yeni sesli mesaj",
+			"justNow": "az önce",
+			"pause": "Duraklat",
+			"play": "Oynat",
+			"replay": "Tekrar",
+			"speed": "İki kat hız",
+			"phoneOf": {
+				"supervisor": "Süpervizörün telefonu",
+				"asker": "Danışan kişinin telefonu"
+			},
+			"sampleData": "Örnek veriler. Burada hiçbir şey gönderilmez ve kimse aranmaz.",
+			"you": "Siz",
+			"heading": {
+				"supervisor": "Perspektif: süpervizör",
+				"asker": "Perspektif: danışan kişi"
+			},
+			"scenes": "Telefon ne göstersin?",
+			"scene": {
+				"supervisor-video-call": "Görüntülü arama",
+				"supervisor-audio-call": "Sesli arama",
+				"supervisor-voice-message": "Sesli mesaj",
+				"asker-video-call": "Görüntülü arama"
+			},
+			"cast": {
+				"asker": "Sam Örnek",
+				"supervisor": "Robin Deneme"
 			}
 		}
 	},
