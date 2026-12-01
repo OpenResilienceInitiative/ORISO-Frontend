@@ -440,7 +440,7 @@
 	background: none;
 	border: 0;
 	border-radius: 20px;
-	color: var(--m3-primary, #b30014);
+	color: var(--m3-primary, #a5000a);
 	cursor: pointer;
 	font: inherit;
 	font-size: 14px;
@@ -452,13 +452,13 @@
 	&:hover {
 		background: color-mix(
 			in srgb,
-			var(--m3-primary, #b30014) 8%,
+			var(--m3-primary, #a5000a) 8%,
 			transparent
 		);
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--m3-primary, #b30014);
+		outline: $focus-outline;
 		outline-offset: 2px;
 	}
 }
@@ -467,6 +467,6 @@
 	margin-top: 4px;
 
 	.invitationRow__name {
-		color: var(--m3-on-surface-variant, #534341);
+		color: var(--m3-on-surface-variant, #444748);
 	}
 }

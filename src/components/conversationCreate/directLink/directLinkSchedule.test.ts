@@ -68,4 +68,26 @@ describe('isPastLink (FE#2597 *2)', () => {
 		expect(isPastLink(appointment('2026-11-30T09:00'), now)).toBe(true);
 		expect(isPastLink(appointment('2026-11-30T11:00'), now)).toBe(false);
 	});
+	it('the day edge: yesterday is past, all of today is not (review on #2610)', () => {
+		const at = (local: string) => ({
+			scheduledAt: new Date(local).toISOString()
+		});
+		expect(isPastLink(at('2026-11-29T23:59:59.999'), now)).toBe(true);
+		expect(isPastLink(at('2026-11-30T00:00:00.000'), now)).toBe(false);
+		expect(isPastLink(at('2026-11-30T23:59:59.999'), now)).toBe(false);
+		expect(isPastLink(at('2026-12-01T00:00:00.000'), now)).toBe(false);
+	});
+	it('an appointment still running wins over an earlier noted date', () => {
+		expect(
+			isPastLink(
+				{
+					scheduledAt: new Date('2026-11-20T14:30').toISOString(),
+					appointment: {
+						end: new Date('2026-11-30T11:00').toISOString()
+					}
+				},
+				now
+			)
+		).toBe(false);
+	});
 });

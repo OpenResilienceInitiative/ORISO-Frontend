@@ -230,7 +230,8 @@ export const DeleteLinkDone: Story = {
 			)
 		);
 		await expect(canvas.queryByText('Flyer Schule')).toBeNull();
-		await expect(canvas.getByText('Plakat Rathaus')).toBeTruthy();
+		// "Plakat Rathaus" is past and folded away in rows (#2597 *2).
+		await expect(canvas.getByText('Telefonsprechstunde')).toBeTruthy();
 	}
 };
 

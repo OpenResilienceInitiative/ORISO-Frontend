@@ -55,6 +55,9 @@ interface MyDirectLinksProps {
 	now?: Date;
 }
 
+/** How often the fold re-checks which links are past. */
+const FOLD_CLOCK_MS = 60_000;
+
 /**
  * #1795: the counsellor's direct links as illustrated tiles with quick copy,
  * QR and on/off. Links are created only in "Create chat"; time windows come later.
@@ -80,9 +83,18 @@ export const MyDirectLinks = ({
 	const [pastOpen, setPastOpen] = useState(false);
 	const pastListId = useId();
 	const folding = foldPast && variant === 'rows';
-	/* Read once per mount: a list left open overnight keeps its fold. */
-	const [mountedAt] = useState(() => new Date());
-	const moment = now ?? mountedAt;
+	/* A coarse clock: a link that expires while the list is open folds
+	   away within a minute. A supplied `now` wins (stories, tests). */
+	const [clock, setClock] = useState(() => new Date());
+	useEffect(() => {
+		if (now || !folding) return;
+		const timer = window.setInterval(
+			() => setClock(new Date()),
+			FOLD_CLOCK_MS
+		);
+		return () => window.clearInterval(timer);
+	}, [now, folding]);
+	const moment = now ?? clock;
 	const past = folding
 		? links.filter((link) => isPastLink(link, moment))
 		: [];
@@ -245,10 +257,12 @@ export const MyDirectLinks = ({
 					{t('groupChat.shareDialog.copyFailed')}
 				</p>
 			)}
-			{current.length === 0 && emptyState ? (
+			{/* The empty state means no links at all; when every link is
+			    past, only the "Abgelaufene anzeigen" toggle shows. */}
+			{links.length === 0 && emptyState ? (
 				emptyState
 			) : variant === 'rows' ? (
-				rowsOf(current)
+				current.length > 0 && rowsOf(current)
 			) : (
 				<ul className="myDirectLinks__grid">
 					{links.map((link) => (
