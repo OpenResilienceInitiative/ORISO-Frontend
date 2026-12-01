@@ -1978,7 +1978,7 @@ export const MessageItemComponent = ({
 		: activeSession
 			? directAvatarChoice(userId, activeSession)
 			: null;
-	// A counsellor always sits on the fixed counsellor pair, picked or not.
+	// A counsellor always sits on the Träger's raw brand pair, picked or not.
 	const incomingAvatarChoice = isUserMessage()
 		? resolvedIncomingAvatarChoice
 		: counsellorChoiceOf(resolvedIncomingAvatarChoice);

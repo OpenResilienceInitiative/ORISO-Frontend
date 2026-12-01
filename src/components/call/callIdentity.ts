@@ -11,9 +11,9 @@
  * The fork cannot work this out for itself. The animal is a stored choice
  * (`avatarKind` / `avatarId`, from the userservice), the colours for an
  * advice seeker come from the user id through the anonymous-name engine, and
- * a counsellor's are the fixed counsellor pair (`utils/avatarColours.ts`),
- * the same in every theme and brand. None of that is visible from inside the
- * iframe.
+ * a counsellor's are the Träger's configured brand, taken raw and the same
+ * in every mode (`utils/avatarColours.ts`). None of that is visible from
+ * inside the iframe.
  *
  * So ORISO publishes it. One small ENCRYPTED TIMELINE EVENT per person per
  * room, sent by that person's own client and read by everybody, keyed on the
@@ -37,7 +37,10 @@ import {
 } from '../../utils/avatarChoice';
 import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
 import { counsellorInitials } from '../../utils/counsellorAvatar';
-import { COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
+import {
+	type CounsellorAvatarColours,
+	DEFAULT_COUNSELLOR_AVATAR_COLOURS
+} from '../../utils/avatarColours';
 import { LANGUAGE_DATA } from '../../utils/anonName/data';
 import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
 
@@ -108,6 +111,12 @@ export interface IdentitySource {
 		userName?: string;
 	};
 	isConsultant: boolean;
+	/**
+	 * A counsellor's avatar pair: the Träger's raw brand as the app paints it
+	 * (`counsellorAvatarColoursFrom`), never the per-mode `--m3-primary`.
+	 * Defaults to ORISO's compiled pair.
+	 */
+	counsellorColours?: CounsellorAvatarColours;
 	/** The role name for a counsellor without a public name; defaults to "Beratung". */
 	counsellorRoleName?: string;
 }
@@ -143,21 +152,22 @@ export const animalNameOf = (file: string | undefined): string =>
  * One person's identity, composed exactly as the chat composes it.
  *
  * The three branches mirror `UserAvatar` and `CounsellorAvatar`: a
- * counsellor's pick becomes a motif on the fixed counsellor pair, a
- * counsellor without a pick becomes initials on the same pair, and an advice seeker gets
+ * counsellor's pick becomes a motif on the raw brand pair, a counsellor
+ * without a pick becomes initials on the same pair, and an advice seeker gets
  * their animal on the palette colour their user id derives. A seeker who
  * picked an animal keeps the derived colours and only swaps the file —
  * `UserAvatar` does the same, and it matters: the colour is what makes the
  * same person recognisable across screens.
  *
- * Pure. No colour is read off the document: what the document has depends
- * on the sender's theme, contrast mode and brand, and an avatar must look
- * the same to everybody in the call whatever those are (Frank, 2026-12-01).
+ * Pure. The counsellor pair is passed in, already raw: the per-mode
+ * `--m3-primary` depends on the sender's scheme and contrast, and an avatar
+ * must look the same to everybody in the call (Frank, 2026-12-01).
  */
 export function ownCallIdentity({
 	userId,
 	userData,
 	isConsultant,
+	counsellorColours = DEFAULT_COUNSELLOR_AVATAR_COLOURS,
 	counsellorRoleName
 }: IdentitySource): CallIdentity {
 	const stored = chosenAvatarOf(userData);
@@ -202,16 +212,16 @@ export function ownCallIdentity({
 		return {
 			kind: 'motif',
 			file: choice.file,
-			bg: COUNSELLOR_AVATAR_COLOURS.bg,
-			ink: COUNSELLOR_AVATAR_COLOURS.ink,
+			bg: counsellorColours.bg,
+			ink: counsellorColours.ink,
 			...nameFor(choice.file)
 		};
 
 	if (choice?.kind === 'initials')
 		return {
 			kind: 'initials',
-			bg: COUNSELLOR_AVATAR_COLOURS.bg,
-			ink: COUNSELLOR_AVATAR_COLOURS.ink,
+			bg: counsellorColours.bg,
+			ink: counsellorColours.ink,
 			initials: counsellorInitials({
 				displayName: userData.displayName,
 				firstName: userData.firstName,

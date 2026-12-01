@@ -4,13 +4,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { UserAvatar } from './UserAvatar';
 import { chosenAvatarOf } from '../../utils/avatarChoice';
-import { COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
-
-/** jsdom reports inline colours as `rgb(r, g, b)`. */
-const rgb = (hex: string): string => {
-	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-	return `rgb(${r}, ${g}, ${b})`;
-};
+import {
+	COUNSELLOR_AVATAR_FILL,
+	COUNSELLOR_AVATAR_INK
+} from '../../utils/avatarColours';
 
 vi.mock('../../utils/pseudonymGenerator', async (importOriginal) => {
 	const actual =
@@ -45,7 +42,7 @@ describe('counsellor avatar (#1047)', () => {
 		expect(avatar.querySelector('svg')).not.toBeNull();
 	});
 
-	it('renders the initials on the fixed counsellor pair, never a theme token', () => {
+	it('renders the initials on the raw brand pair, never a per-mode token', () => {
 		render(
 			<UserAvatar
 				username="lena"
@@ -57,11 +54,11 @@ describe('counsellor avatar (#1047)', () => {
 
 		const avatar = screen.getByTestId('counsellor-avatar');
 		expect(avatar.textContent).toBe('LB');
-		// Frank, 2026-12-01: avatars keep their colours in every theme,
-		// contrast mode and brand, so no `var(--…)` may reach them.
-		expect(avatar.getAttribute('style')).not.toContain('var(');
-		expect(avatar.style.background).toBe(rgb(COUNSELLOR_AVATAR_COLOURS.bg));
-		expect(avatar.style.color).toBe(rgb(COUNSELLOR_AVATAR_COLOURS.ink));
+		// Frank, 2026-12-01: the Träger's raw brand, never the per-mode
+		// `--m3-primary`, so dark mode and contrast cannot change it.
+		expect(avatar.style.background).toBe(COUNSELLOR_AVATAR_FILL);
+		expect(avatar.style.color).toBe(COUNSELLOR_AVATAR_INK);
+		expect(avatar.getAttribute('style')).not.toContain('--m3-');
 	});
 
 	it('reads the initials from the avatar name when the label is something else', () => {

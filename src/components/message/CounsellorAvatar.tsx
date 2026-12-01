@@ -2,7 +2,10 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { renderAvatarSvg } from '../../utils/pseudonymGenerator';
 import type { AvatarChoice } from '../../utils/avatarChoice';
-import { COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
+import {
+	COUNSELLOR_AVATAR_FILL,
+	COUNSELLOR_AVATAR_INK
+} from '../../utils/avatarColours';
 import {
 	type CounsellorNameParts,
 	counsellorInitials
@@ -18,9 +21,9 @@ export interface CounsellorAvatarProps extends CounsellorNameParts {
 
 /**
  * The counsellor's CHOSEN avatar (#1047): the monochrome motif they picked, or
- * their initials — always on the one fixed counsellor pair, never a colour
- * hash and never a theme or brand token: an avatar looks the same in every
- * theme, contrast mode and tenant (`utils/avatarColours.ts`).
+ * their initials — always on the Träger's configured brand colour, taken raw
+ * (`utils/avatarColours.ts`): never a colour hash and never the per-mode
+ * `--m3-primary`, so dark mode and contrast cannot change it.
  *
  * Counsellors who never chose do not reach this component at all — `UserAvatar`
  * keeps rendering their deterministic animal, so nothing regresses.
@@ -45,8 +48,10 @@ export const CounsellorAvatar: React.FC<CounsellorAvatarProps> = ({
 		}
 		renderAvatarSvg({
 			file: motifFile,
-			bg: COUNSELLOR_AVATAR_COLOURS.bg,
-			iconColor: COUNSELLOR_AVATAR_COLOURS.ink
+			bg: COUNSELLOR_AVATAR_FILL,
+			// SVG fill attributes cannot hold var(): the artwork takes the
+			// span's colour below.
+			iconColor: 'currentColor'
 		})
 			.then((html) => {
 				if (!canceled) {
@@ -93,9 +98,9 @@ export const CounsellorAvatar: React.FC<CounsellorAvatarProps> = ({
 				width: size,
 				height: size,
 				borderRadius: '50%',
-				// Fixed in every theme and brand (Frank, 2026-12-01).
-				background: COUNSELLOR_AVATAR_COLOURS.bg,
-				color: COUNSELLOR_AVATAR_COLOURS.ink,
+				// The raw brand pair, final in every mode (Frank, 2026-12-01).
+				background: COUNSELLOR_AVATAR_FILL,
+				color: COUNSELLOR_AVATAR_INK,
 				fontSize: Math.round(size * 0.4),
 				fontWeight: 600,
 				lineHeight: 1,
@@ -110,7 +115,7 @@ export const CounsellorAvatar: React.FC<CounsellorAvatarProps> = ({
 						width: glyphSize,
 						height: glyphSize,
 						display: 'flex',
-						// The motif is painted in the fixed ink above.
+						// The motif is recoloured to `currentColor`: the ink above.
 						color: 'inherit'
 					}}
 					aria-hidden="true"

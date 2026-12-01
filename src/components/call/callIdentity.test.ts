@@ -13,7 +13,7 @@ import {
 	republishCallIdentity
 } from './publishCallIdentity';
 import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
-import { COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
+import { DEFAULT_COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
 
 const SEEKER = '@anon-abc:oriso.test';
 
@@ -49,7 +49,7 @@ describe('what the call is told', () => {
 		expect(identity.bg).toBe(derived.bg);
 	});
 
-	it("puts a counsellor's motif on the fixed counsellor pair", () => {
+	it("puts a counsellor's motif on the default brand pair without a Träger brand", () => {
 		expect(
 			ownCallIdentity({
 				userId: '@berater:oriso.test',
@@ -96,19 +96,32 @@ describe('what the call is told', () => {
 		expect(identity.bg).toBe('#a5000a');
 	});
 
-	it("keeps a counsellor's colours out of the theme and the brand", () => {
-		// Frank, 2026-12-01: avatars are decorative and never change with the
-		// theme, the contrast mode or the tenant's brand. The call gets the one
-		// fixed pair the app paints with; there is no brand input to vary.
+	it("sends a counsellor's avatar pair exactly as given, never re-derived", () => {
+		// Frank, 2026-12-01: the Träger's raw brand, final in every mode.
+		const identity = ownCallIdentity({
+			userId: '@berater:oriso.test',
+			userData: {
+				avatarKind: 'INITIALS',
+				displayName: 'Susanne Pfeiffer'
+			},
+			isConsultant: true,
+			counsellorColours: { bg: '#0057b8', ink: '#ffffff' }
+		});
+		expect({ bg: identity.bg, ink: identity.ink }).toEqual({
+			bg: '#0057b8',
+			ink: '#ffffff'
+		});
+	});
+
+	it('falls back to the default pair when none is given', () => {
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
 			userData: { avatarKind: 'ICON', avatarId: 'owl' },
 			isConsultant: true
 		});
-		expect({ bg: identity.bg, ink: identity.ink }).toEqual({
-			bg: COUNSELLOR_AVATAR_COLOURS.bg,
-			ink: COUNSELLOR_AVATAR_COLOURS.ink
-		});
+		expect({ bg: identity.bg, ink: identity.ink }).toEqual(
+			DEFAULT_COUNSELLOR_AVATAR_COLOURS
+		);
 	});
 
 	it('is stable for the same person', () => {

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AvatarPicker } from './AvatarPicker';
 import { renderAvatarSvg } from '../../../utils/pseudonymGenerator';
-import { COUNSELLOR_AVATAR_COLOURS } from '../../../utils/avatarColours';
+import { COUNSELLOR_AVATAR_FILL } from '../../../utils/avatarColours';
 
 vi.mock('../../../utils/pseudonymGenerator', async (importOriginal) => ({
 	...(await importOriginal<
@@ -93,7 +93,7 @@ describe('AvatarPicker keyboard (#878 phase 4)', () => {
 });
 
 describe('AvatarPicker colours (Frank, 2026-12-01)', () => {
-	it('previews counsellor motifs on the fixed pair, never a theme token', () => {
+	it('previews counsellor motifs on the raw brand pair, never a per-mode token', () => {
 		vi.mocked(renderAvatarSvg).mockClear();
 		render(
 			<AvatarPicker
@@ -107,8 +107,9 @@ describe('AvatarPicker colours (Frank, 2026-12-01)', () => {
 		const painted = vi.mocked(renderAvatarSvg).mock.calls.map(([a]) => a);
 		expect(painted).toHaveLength(FILES.length);
 		for (const avatar of painted) {
-			expect(avatar.bg).toBe(COUNSELLOR_AVATAR_COLOURS.bg);
-			expect(avatar.iconColor).toBe(COUNSELLOR_AVATAR_COLOURS.ink);
+			expect(avatar.bg).toBe(COUNSELLOR_AVATAR_FILL);
+			// SVG fill attributes cannot hold var(); the tile's colour is the ink.
+			expect(avatar.iconColor).toBe('currentColor');
 		}
 	});
 });

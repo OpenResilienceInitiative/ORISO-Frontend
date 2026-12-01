@@ -152,7 +152,7 @@ describe('UserAvatar with a profile choice (#1240)', () => {
 			/>
 		);
 		expect(animalBackground(screen.getByTestId('user-avatar'))).toBe(
-			'rgb(165, 0, 10)'
+			'var(--oriso-avatar-counsellor, #a5000a)'
 		);
 	});
 

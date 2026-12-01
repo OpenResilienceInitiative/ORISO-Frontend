@@ -35,6 +35,7 @@
  */
 import { type MatrixClient } from 'matrix-js-sdk';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
+import { counsellorAvatarColoursFrom } from '../../utils/avatarColours';
 import {
 	CALL_IDENTITY_EVENT_TYPE,
 	type CallIdentity,
@@ -145,7 +146,14 @@ export async function publishCallIdentity(
 
 	const identity = ownCallIdentity({
 		...source,
-		userId: seedUserId
+		userId: seedUserId,
+		counsellorColours:
+			source.counsellorColours ??
+			counsellorAvatarColoursFrom(
+				typeof document === 'undefined'
+					? null
+					: document.documentElement
+			)
 	});
 
 	if (options.force !== true) {
