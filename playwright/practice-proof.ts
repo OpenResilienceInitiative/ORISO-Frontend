@@ -411,6 +411,8 @@ export const typedText = (run: string, what: string) =>
 export interface FlowRun {
 	/** Everything typed into the practice: none of it may be sent. */
 	typed: string[];
+	/** The circle flow only: false when the tenant has calls off and no stage opened. */
+	call?: boolean;
 }
 
 const INTRO_STEP = 'walkthrough.practice.step';
@@ -958,47 +960,66 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 		.first()
 		.click();
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceStage.title`);
-	await expect(target(page, 'practice-call-stage')).toBeVisible();
-	// Chromium's fake camera: the own preview plays.
-	await expect(page.getByTestId('practice-call-own-video')).toBeVisible({
-		timeout: STEP_TIMEOUT
-	});
-	await expect(page.getByTestId('practice-call-robot-tile')).toContainText(
-		partOfTemplate('practice.callStage.robotName')
-	);
-	await expect(page.getByTestId('practice-call-caption')).toContainText(
-		partOfTemplate('practice.callStage.line1'),
-		{ timeout: STEP_TIMEOUT }
-	);
-	await expect(page.locator('.element-call-iframe')).toHaveCount(0);
-	await pressNext(page);
+	// A tenant with calls, video calls or group video calls off gets no
+	// stage: the call steps drop out and the tour goes straight to stopping
+	// the circle. Both paths finish through the same "Chat beenden" flow.
+	const stageTitle = `${CIRCLE_STEP}.practiceStage.title`;
+	const stopTitle = `${CIRCLE_STEP}.practiceStop.title`;
+	await expect
+		.poll(
+			async () =>
+				(await titleIs(page, stageTitle)) ||
+				(await titleIs(page, stopTitle)),
+			{ timeout: STEP_TIMEOUT }
+		)
+		.toBe(true);
+	const call = await titleIs(page, stageTitle);
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceMute.title`);
-	await clickTarget(page, 'practice-call-mute');
-	await expect(target(page, 'practice-call-mute')).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
+	if (call) {
+		await expectTitle(page, stageTitle);
+		await expect(target(page, 'practice-call-stage')).toBeVisible();
+		// Chromium's fake camera: the own preview plays.
+		await expect(page.getByTestId('practice-call-own-video')).toBeVisible({
+			timeout: STEP_TIMEOUT
+		});
+		await expect(
+			page.getByTestId('practice-call-robot-tile')
+		).toContainText(partOfTemplate('practice.callStage.robotName'));
+		await expect(page.getByTestId('practice-call-caption')).toContainText(
+			partOfTemplate('practice.callStage.line1'),
+			{ timeout: STEP_TIMEOUT }
+		);
+		await expect(page.locator('.element-call-iframe')).toHaveCount(0);
+		await pressNext(page);
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceCamera.title`);
-	await clickTarget(page, 'practice-call-camera');
-	await expect(page.getByTestId('practice-call-own-video')).toHaveCount(0);
+		await expectTitle(page, `${CIRCLE_STEP}.practiceMute.title`);
+		await clickTarget(page, 'practice-call-mute');
+		await expect(target(page, 'practice-call-mute')).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceMinimise.title`);
-	await clickTarget(page, 'practice-call-minimise');
+		await expectTitle(page, `${CIRCLE_STEP}.practiceCamera.title`);
+		await clickTarget(page, 'practice-call-camera');
+		await expect(page.getByTestId('practice-call-own-video')).toHaveCount(
+			0
+		);
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceExpand.title`);
-	await expect(target(page, 'practice-call-dock')).toBeVisible();
-	await expect(target(page, 'practice-call-stage')).toHaveCount(0);
-	await clickTarget(page, 'practice-call-expand');
+		await expectTitle(page, `${CIRCLE_STEP}.practiceMinimise.title`);
+		await clickTarget(page, 'practice-call-minimise');
 
-	await expectTitle(page, `${CIRCLE_STEP}.practiceLeave.title`);
-	await clickTarget(page, 'practice-call-leave');
+		await expectTitle(page, `${CIRCLE_STEP}.practiceExpand.title`);
+		await expect(target(page, 'practice-call-dock')).toBeVisible();
+		await expect(target(page, 'practice-call-stage')).toHaveCount(0);
+		await clickTarget(page, 'practice-call-expand');
+
+		await expectTitle(page, `${CIRCLE_STEP}.practiceLeave.title`);
+		await clickTarget(page, 'practice-call-leave');
+	}
 
 	// The real "Chat beenden": the flyout row, the confirmation; the stop is
 	// answered in memory.
-	await expectTitle(page, `${CIRCLE_STEP}.practiceStop.title`);
+	await expectTitle(page, stopTitle);
 	await expect(target(page, 'practice-call-stage')).toHaveCount(0);
 	await expect(target(page, 'practice-call-dock')).toHaveCount(0);
 	await expectNoLiveMedia(page);
@@ -1017,5 +1038,5 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 	).click();
 	await expect(page.locator('.overlay__buttons')).toHaveCount(0);
 	await expectTitle(page, `${CIRCLE_STEP}.practiceDone.title`);
-	return { typed: [] };
+	return { typed: [], call };
 };
