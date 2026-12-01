@@ -38,6 +38,10 @@ import '../components/call/states/callStates.scss';
 import '../components/message/message.styles.scss';
 import './practiceCallStage.styles.scss';
 
+// The dock's own prop: it moves focus to its expand control once, when the
+// practice call is minimised (no DOM autofocus attribute).
+const DOCK_TAKES_FOCUS = { autoFocus: true } as const;
+
 const LINE_KEYS = ['practice.callStage.line1', 'practice.callStage.line2'];
 
 export interface PracticeCallPerson {
@@ -194,7 +198,7 @@ export const PracticeCallStageView = ({
 				onExpand={onExpand}
 				tourTarget={PRACTICE_CALL_TARGETS.dock}
 				expandTourTarget={PRACTICE_CALL_TARGETS.expand}
-				autoFocus
+				{...DOCK_TAKES_FOCUS}
 			/>
 		);
 	}

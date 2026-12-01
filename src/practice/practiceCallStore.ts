@@ -213,12 +213,9 @@ const chooseVoice = (asked: number): Promise<void> => {
 	});
 };
 
+// Every supported browser has the unprefixed AudioContext (Safari 14.1+).
 const AudioContextClass = (): typeof AudioContext | undefined =>
-	typeof window === 'undefined'
-		? undefined
-		: (window.AudioContext ??
-			(window as unknown as { webkitAudioContext?: typeof AudioContext })
-				.webkitAudioContext);
+	typeof window === 'undefined' ? undefined : window.AudioContext;
 
 /** Every track stopped, the audio closed, all timers gone. */
 const teardown = () => {

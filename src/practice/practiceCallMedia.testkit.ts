@@ -82,9 +82,10 @@ export class FakeAudioContext {
 		return { getChannelData: () => data };
 	};
 	createBufferSource = () => {
+		const noBuffer: AudioBuffer | null = null;
 		const source = {
 			...fakeNode(),
-			buffer: null as unknown,
+			buffer: noBuffer,
 			loop: false,
 			start: vi.fn(),
 			stop: vi.fn()

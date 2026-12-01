@@ -20,7 +20,7 @@ export { pickLocalVoice, voiceLanguageOf } from '../utils/localSpeechVoice';
 export const speechSynthesisOf = (): SpeechSynthesis | null =>
 	typeof window !== 'undefined' &&
 	Boolean(window.speechSynthesis) &&
-	typeof window.SpeechSynthesisUtterance === 'function'
+	'SpeechSynthesisUtterance' in window
 		? window.speechSynthesis
 		: null;
 
