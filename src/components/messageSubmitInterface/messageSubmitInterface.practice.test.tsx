@@ -25,6 +25,10 @@ import {
 	UserDataContext
 } from '../../globalState';
 import { enterPracticeMode, exitPracticeMode } from '../../practice';
+import {
+	closePracticeCallStart,
+	PracticeCallStartDialog
+} from '../../practice/practiceCallStart';
 
 const mocks = vi.hoisted(() => ({
 	clearDraft: vi.fn().mockResolvedValue(undefined),
@@ -173,6 +177,11 @@ const Composer = () => (
 
 const VOICE = { name: 'message.submit.toolbar.voiceRecording.label' };
 const ATTACHMENT = { name: 'message.submit.toolbar.attachment' };
+// The voice test replaces navigator.mediaDevices; afterEach puts it back.
+const originalMediaDevices = Object.getOwnPropertyDescriptor(
+	navigator,
+	'mediaDevices'
+);
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -180,7 +189,13 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	closePracticeCallStart();
 	exitPracticeMode();
+	if (originalMediaDevices) {
+		Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
+	} else {
+		Reflect.deleteProperty(navigator, 'mediaDevices');
+	}
 	vi.useRealTimers();
 });
 
@@ -201,11 +216,19 @@ describe('composer media controls and practice mode (simulated voice, no attachm
 			value: { getUserMedia }
 		});
 
-		const { container } = render(<Composer />);
+		const { container } = render(
+			<>
+				<Composer />
+				<PracticeCallStartDialog />
+			</>
+		);
 
 		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
 		expect(container.querySelector('input[type="file"]')).toBeNull();
+		expect(screen.queryByRole('dialog')).toBeNull();
 		fireEvent.click(screen.getByRole('button', VOICE));
+		// The click ran the practice handler: its dialog opens, nothing records.
+		expect(screen.getByRole('dialog')).toBeTruthy();
 		expect(getUserMedia).not.toHaveBeenCalled();
 	});
 
