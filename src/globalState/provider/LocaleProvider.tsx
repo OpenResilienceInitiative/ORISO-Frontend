@@ -59,9 +59,36 @@ const dropLegacyLocale = () => {
 };
 
 /**
+ * The first entry of the browser's language list the app offers, in the
+ * person's order. i18next's own detection prefers an exact code match
+ * anywhere in the list over a language-only match, so for "de-DE, en-US, ru"
+ * it settles on "ru" (#2654).
+ */
+const detectBrowserLocale = (supported: string[]): string | null => {
+	const offered = supported.filter((lng) => !lng.includes('@'));
+	const browser =
+		typeof navigator === 'undefined'
+			? []
+			: navigator.languages?.length
+				? navigator.languages
+				: [navigator.language];
+	for (const code of browser) {
+		if (!code) continue;
+		const lower = code.toLowerCase();
+		const match =
+			offered.find((lng) => lng.toLowerCase() === lower) ??
+			offered.find((lng) => lng.toLowerCase() === lower.split(/[-_]/)[0]);
+		if (match) {
+			return match;
+		}
+	}
+	return null;
+};
+
+/**
  * The language to show after (re-)initialisation, in this order:
  * the one already active (a tenant switch keeps it), an explicit pick,
- * the browser language i18next detected, the fallback.
+ * the first offered browser language, what i18next settled on, the fallback.
  */
 const pickLocale = (
 	current: string | null,
@@ -76,7 +103,10 @@ const pickLocale = (
 		return remembered;
 	}
 	// i18n.language carries the informal suffix once a variant was applied.
-	return detected?.split('@')[0] || FALLBACK_LNG;
+	return (
+		detectBrowserLocale(supported) ??
+		(detected?.split('@')[0] || FALLBACK_LNG)
+	);
 };
 
 /**
@@ -155,7 +185,12 @@ export function LocaleProvider(props) {
 				}
 				setLocales(supportedLanguages);
 				setAppliedLanguages(activeLanguagesKey);
-				setInitLocale(i18n.language);
+				// What the browser alone would show; Login compares against it
+				// to tell a picked language from a detected one (#1844).
+				setInitLocale(
+					detectBrowserLocale(supportedLanguages) ??
+						i18n.language?.split('@')[0]
+				);
 				dropLegacyLocale();
 				const locale = pickLocale(
 					localeRef.current,

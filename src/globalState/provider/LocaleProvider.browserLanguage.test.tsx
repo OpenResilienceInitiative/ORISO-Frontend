@@ -1,7 +1,14 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import {
 	LocaleProvider,
 	markLocaleChosen,
@@ -68,7 +75,12 @@ const langCookie = () =>
 // #2654: a language that was once active in a browser must not override the
 // browser language forever; only an explicit pick is remembered.
 describe('LocaleProvider – browser language vs. remembered choice', () => {
+	let browserLanguages: ReturnType<typeof vi.spyOn>;
+	afterEach(() => browserLanguages.mockRestore());
 	beforeEach(() => {
+		browserLanguages = vi
+			.spyOn(window.navigator, 'languages', 'get')
+			.mockReturnValue(['de-DE']);
 		cleanup();
 		vi.clearAllMocks();
 		localStorage.clear();
@@ -94,10 +106,27 @@ describe('LocaleProvider – browser language vs. remembered choice', () => {
 	});
 
 	it('uses the first supported browser language on a fresh profile', async () => {
+		browserLanguages.mockReturnValue(['en-US']);
 		mocks.detected = 'en';
 
 		expect(await load()).toBe('en');
 		await waitFor(() => expect(langCookie()).toBe('en'));
+	});
+
+	// i18next prefers an exact code match anywhere in the list over a
+	// language-only match, so for de-DE, en-US, ru it settles on "ru".
+	it('takes the first browser language in order, not the first exact code match', async () => {
+		browserLanguages.mockReturnValue(['de-DE', 'en-US', 'ru']);
+		mocks.detected = 'ru';
+
+		expect(await load()).toBe('de');
+		await waitFor(() => expect(langCookie()).toBe('de'));
+	});
+
+	it('skips browser languages the tenant does not offer', async () => {
+		browserLanguages.mockReturnValue(['fr-FR', 'en-GB', 'de']);
+
+		expect(await load()).toBe('en');
 	});
 
 	it('does not persist anything on a plain load', async () => {
