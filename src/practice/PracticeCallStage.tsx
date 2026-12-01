@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import ButtonBase from '@mui/material/ButtonBase';
+import FocusTrap from 'focus-trap-react';
 import { CallSurfaceLayer } from '../components/call/states/CallSurfaceLayer';
 import { DockedCall } from '../components/call/states/DockedCall';
 import { formatCallDuration } from '../components/call/states/MinimizedCallDock';
@@ -41,6 +42,39 @@ import './practiceCallStage.styles.scss';
 // The dock's own prop: it moves focus to its expand control once, when the
 // practice call is minimised (no DOM autofocus attribute).
 const DOCK_TAKES_FOCUS = { autoFocus: true } as const;
+
+/** What stays reachable beside the full stage: the practice banner and the
+ * tour card, both outside the stage's portal. */
+const OUTSIDE_CONTROLS = '[data-practice-controls], .react-joyride__floater';
+
+const outsideControls = (): HTMLElement[] =>
+	typeof document === 'undefined'
+		? []
+		: Array.from(document.querySelectorAll<HTMLElement>(OUTSIDE_CONTROLS));
+
+const sameElements = (a: HTMLElement[], b: HTMLElement[]) =>
+	a.length === b.length && a.every((element, index) => element === b[index]);
+
+/**
+ * The outside controls, kept current: the tour card is replaced on every
+ * step, so the keyboard boundary follows the DOM.
+ */
+const useOutsideControls = (active: boolean): HTMLElement[] => {
+	const [controls, setControls] = useState<HTMLElement[]>(outsideControls);
+	useEffect(() => {
+		if (!active || typeof MutationObserver === 'undefined')
+			return undefined;
+		const observer = new MutationObserver(() => {
+			const next = outsideControls();
+			setControls((current) =>
+				sameElements(current, next) ? current : next
+			);
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		return () => observer.disconnect();
+	}, [active]);
+	return controls;
+};
 
 const LINE_KEYS = ['practice.callStage.line1', 'practice.callStage.line2'];
 
@@ -177,6 +211,8 @@ export const PracticeCallStageView = ({
 	});
 	const youName = translate('practice.callStage.you');
 	useSpeakingLevel(robotTile, getLevel, speaking && status === 'open');
+	const [stage, setStage] = useState<HTMLElement | null>(null);
+	const outside = useOutsideControls(status === 'open');
 	useEffect(() => {
 		if (status === 'open') onShown?.();
 	}, [status, onShown]);
@@ -206,7 +242,24 @@ export const PracticeCallStageView = ({
 	const showVideo = media === 'granted' && !cameraOff && stream;
 	return (
 		<CallSurfaceLayer className="practice-call-layer">
+			{/* The full stage covers the app: focus moves in on opening and
+			    expanding, and Tab stays on the stage, the practice banner and
+			    the tour card, never on the hidden chat behind it. */}
+			{stage && (
+				<FocusTrap
+					active={status === 'open'}
+					containerElements={[stage, ...outside]}
+					focusTrapOptions={{
+						allowOutsideClick: true,
+						escapeDeactivates: false,
+						initialFocus: () => stage,
+						fallbackFocus: () => stage
+					}}
+				/>
+			)}
 			<section
+				ref={setStage}
+				tabIndex={-1}
 				className="practice-call-stage"
 				aria-label={translate('practice.callStage.label')}
 				data-tour-target={PRACTICE_CALL_TARGETS.stage}

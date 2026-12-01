@@ -207,6 +207,17 @@ describe('the practice call stage (FE#2545 D3, revised)', () => {
 		expectNoRealCall();
 	});
 
+	it('moves the keyboard focus onto the stage on opening and on expanding', async () => {
+		enterPracticeMode({ tourId: TOUR });
+		render(<PracticeCallLayer />);
+		await openStage();
+		await waitFor(() => expect(document.activeElement).toBe(stage()));
+
+		fireEvent.click(anchor(PRACTICE_CALL_TARGETS.minimise)!);
+		fireEvent.click(anchor(PRACTICE_CALL_TARGETS.expand)!);
+		await waitFor(() => expect(document.activeElement).toBe(stage()));
+	});
+
 	it('leave stops every track and closes the audio', async () => {
 		enterPracticeMode({ tourId: TOUR });
 		render(<PracticeCallLayer />);
