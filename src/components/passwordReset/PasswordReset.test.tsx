@@ -828,4 +828,54 @@ describe('in the profile card (#2558)', () => {
 			).value
 		).toBe('');
 	});
+
+	it('reopens with an unvalidated form after "Abbrechen"', () => {
+		render(
+			<MemoryRouter>
+				<PasswordReset />
+			</MemoryRouter>
+		);
+		openPasswordEditor();
+		for (const [label, value] of [
+			[
+				'profile.functions.password.reset.old.dialogLabel',
+				'old-synthetic'
+			],
+			['profile.functions.password.reset.new.label', 'new-synthetic'],
+			[
+				'profile.functions.password.reset.confirm.dialogLabel',
+				'new-synthetic'
+			]
+		]) {
+			fireEvent.change(screen.getByLabelText(label), {
+				target: { value }
+			});
+		}
+		expect(
+			(screen.getByText('save-password') as HTMLButtonElement).disabled
+		).toBe(false);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.cancel'
+			})
+		);
+		openPasswordEditor();
+		expect(
+			(screen.getByText('save-password') as HTMLButtonElement).disabled
+		).toBe(true);
+	});
+
+	it('cannot be cancelled while the change is being sent', async () => {
+		state.change.mockReturnValueOnce(new Promise(() => undefined));
+		submit();
+		await waitFor(() =>
+			expect(
+				(
+					screen.getByRole('button', {
+						name: 'profile.data.edit.button.cancel'
+					}) as HTMLButtonElement
+				).disabled
+			).toBe(true)
+		);
+	});
 });

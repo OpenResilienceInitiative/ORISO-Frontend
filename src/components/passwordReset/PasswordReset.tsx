@@ -637,10 +637,19 @@ export const PasswordReset = ({
 
 	if (variant === 'dialog') return dialogForm;
 
+	// Back to a fresh, unvalidated form: values and every verdict go, so a
+	// reopened form can never submit empty passwords (#2628 review).
 	const cancelEditing = () => {
+		if (isRequestInProgress) return;
 		setOldPassword('');
 		setNewPassword('');
 		setConfirmPassword('');
+		setOldPasswordErrorMessage('');
+		setNewPasswordErrorMessage('');
+		setNewPasswordSuccessMessage('');
+		setConfirmPasswordErrorMessage('');
+		setConfirmPasswordSuccessMessage('');
+		setRepairRequired(false);
 		setEditing(false);
 	};
 
@@ -669,6 +678,7 @@ export const PasswordReset = ({
 					<MuiButton
 						variant="text"
 						onClick={cancelEditing}
+						disabled={isRequestInProgress}
 						className="passwordReset__cancel"
 						sx={{ textTransform: 'none', fontWeight: 600 }}
 					>
