@@ -1599,12 +1599,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call with WebRTC and LiveKit",
+				"stackLabel": "Encrypted video call in your browser",
 				"stepsHeadline": "How the video call works",
 				"troubleshootingHeadline": "If something does not work",
 				"asker": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the online consultation as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
@@ -1614,11 +1614,11 @@
 				},
 				"consultant": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the consultation in ORISO as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
-						"call": "Start the video call in the chat. Element Call opens the call automatically.",
+						"call": "Start the video call in the chat. It opens automatically.",
 						"copyLink": "If you want to open the login link on another device, copy it here:"
 					}
 				},

@@ -1622,12 +1622,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call avec WebRTC et LiveKit",
+				"stackLabel": "Appel vidéo chiffré dans le navigateur",
 				"stepsHeadline": "Fonctionnement de l'appel vidéo",
 				"troubleshootingHeadline": "Si quelque chose ne fonctionne pas",
 				"asker": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation en ligne comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
@@ -1637,11 +1637,11 @@
 				},
 				"consultant": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation dans ORISO comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
-						"call": "Lancez l'appel vidéo dans le chat. Element Call ouvre automatiquement l'appel.",
+						"call": "Lancez l'appel vidéo dans le chat. Il s'ouvre automatiquement.",
 						"copyLink": "Si vous souhaitez ouvrir le lien de connexion sur un autre appareil, copiez-le ici :"
 					}
 				},
