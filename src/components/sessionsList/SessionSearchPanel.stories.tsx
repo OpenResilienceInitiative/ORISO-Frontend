@@ -367,7 +367,15 @@ export const LongCentreNamesWrap: Story = {
 		await expect(subtitle.scrollWidth).toBeLessThanOrEqual(
 			subtitle.clientWidth
 		);
-		await expect(getComputedStyle(subtitle).whiteSpace).toBe('normal');
+		await expect(subtitle.scrollHeight).toBeLessThanOrEqual(
+			subtitle.clientHeight
+		);
+		const lineHeight = Number.parseFloat(
+			getComputedStyle(subtitle).lineHeight
+		);
+		await expect(subtitle.getBoundingClientRect().height).toBeGreaterThan(
+			lineHeight
+		);
 	}
 };
 
