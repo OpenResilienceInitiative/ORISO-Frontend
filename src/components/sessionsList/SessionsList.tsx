@@ -193,11 +193,12 @@ import {
 	type DeletedAskerSession
 } from '../../api/apiGetDeletedAskerSessions';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
+import { buildListRows } from './listRows';
+import { DraftMetadataListItem } from './DraftMetadataListItem';
 import {
 	buildDeletedAskerRows,
 	type DeletedAskerRow,
 	deletedAskerTopicName,
-	listGroupEdges,
 	placeDeletedAskerRows
 } from './deletedAskerRows';
 import {
@@ -210,26 +211,6 @@ const MIN_VISIBLE_SESSION_ROWS = 10;
 
 const SESSIONS_DISPLAY_FILTER_DIALOG_ID = 'sessions-display-filter-dialog';
 
-const normalizeTimestamp = (value?: string | number | null): number => {
-	if (value === null || value === undefined || value === '') {
-		return 0;
-	}
-
-	if (typeof value === 'number') {
-		return value > 1_000_000_000_000 ? value : value * 1000;
-	}
-
-	const numericValue = Number(value);
-	if (!Number.isNaN(numericValue)) {
-		return numericValue > 1_000_000_000_000
-			? numericValue
-			: numericValue * 1000;
-	}
-
-	const parsed = Date.parse(value);
-	return Number.isNaN(parsed) ? 0 : parsed;
-};
-
 const liveChatArrivalTime = (createDate?: string): number => {
 	if (!createDate) return Number.POSITIVE_INFINITY;
 	// Some API responses omit the UTC suffix on a server timestamp.
@@ -238,53 +219,6 @@ const liveChatArrivalTime = (createDate?: string): number => {
 	const arrival = Date.parse(withoutTimezone ? `${createDate}Z` : createDate);
 	return Number.isFinite(arrival) ? arrival : Number.POSITIVE_INFINITY;
 };
-
-const formatDraftTime = (timestamp?: string | null) => {
-	const time = normalizeTimestamp(timestamp);
-	if (!time) {
-		return '';
-	}
-	const diffMin = Math.max(0, Math.floor((Date.now() - time) / 60000));
-	if (diffMin < 1) return 'now';
-	if (diffMin < 60) return `${diffMin}m`;
-	const diffHours = Math.floor(diffMin / 60);
-	if (diffHours < 24) return `${diffHours}h`;
-	return `${Math.floor(diffHours / 24)}d`;
-};
-
-const DraftMetadataListItem = ({
-	draft,
-	onOpen,
-	translate
-}: {
-	draft: IUserDraftItem;
-	onOpen: (draft: IUserDraftItem) => void;
-	translate: (key: string) => string;
-}) => (
-	// A plain wrapper: the row is a button, which cannot be the list item (#1338).
-	<div role="listitem">
-		<button
-			type="button"
-			className="sessionsListDraftItem"
-			data-cy="sessions-list-draft-item"
-			onClick={() => onOpen(draft)}
-			disabled={!draft.actionPath}
-		>
-			<span className="sessionsListDraftItem__tag">
-				{translate('sessionList.toolbar.chips.drafts')}
-			</span>
-			<span className="sessionsListDraftItem__title">
-				{draft.title || translate('drafts.center.untitledChat')}
-			</span>
-			<span className="sessionsListDraftItem__meta">
-				{formatDraftTime(draft.updatedAt)}
-			</span>
-			<span className="sessionsListDraftItem__hint">
-				{translate('sessionList.toolbar.draftMetadataOnly')}
-			</span>
-		</button>
-	</div>
-);
 
 interface SessionsListProps {
 	defaultLanguage: string;
@@ -2293,22 +2227,6 @@ export const SessionsList = ({
 		toolbarNarrowsList,
 		totalItems
 	]);
-	// One outline over conversations and deleted cards (Frank, 2026-11-25).
-	const groupEdges = useMemo(
-		() =>
-			listGroupEdges(
-				deletedAskerPlacement,
-				sortedSessions.map(isSessionListItemActive),
-				(row) =>
-					location.pathname === deletedAskerPath(row.formerSessionId)
-			),
-		[
-			deletedAskerPlacement,
-			isSessionListItemActive,
-			location.pathname,
-			sortedSessions
-		]
-	);
 	const handleCaseHandoverSelect = useCallback(
 		(sessionId: number) => {
 			// The outcome effect resets the selection to the submitted set; a
@@ -2463,6 +2381,36 @@ export const SessionsList = ({
 		sessionToolbarPairs,
 		visibleUserDrafts
 	]);
+	// Every row in drawing order with its place in the one outline
+	// (Frank, 2026-11-25; FE#2598): conversations, deleted cards, drafts.
+	const listRows = useMemo(
+		() =>
+			buildListRows({
+				sessions:
+					!isLoading || finalSessionsList.length > 0
+						? sortedSessions
+						: [],
+				sessionKey: (session) =>
+					`${session.isGroup ? 'chat' : 'session'}:${session.item.id}`,
+				isSessionActive: (session) => isSessionListItemActive(session),
+				placement: deletedAskerPlacement,
+				isDeletedActive: (row) =>
+					location.pathname === deletedAskerPath(row.formerSessionId),
+				drafts: isLoading ? [] : unmatchedDrafts,
+				draftKey: (draft) => draft.scopeKey,
+				showTrailing: !isLoading && !isReloadButtonVisible
+			}),
+		[
+			deletedAskerPlacement,
+			finalSessionsList.length,
+			isLoading,
+			isReloadButtonVisible,
+			isSessionListItemActive,
+			location.pathname,
+			sortedSessions,
+			unmatchedDrafts
+		]
+	);
 	const visibleListItemCount = sortedSessions.length + unmatchedDrafts.length;
 	// Rows per kind over ALL loaded rows (before the display filter): the
 	// Träger switch decides between "deactivated" (rows still exist) and
@@ -3325,174 +3273,120 @@ export const SessionsList = ({
 					onWheel={handleTimelineWheel}
 				>
 					{singleTimeline && timelineZone}
-					{(!isLoading || finalSessionsList.length > 0) &&
-						sortedSessions.map(
-							(
-								activeSession: ExtendedSessionInterface,
-								index
-							) => (
-								<React.Fragment
-									key={`${activeSession.isGroup ? 'chat' : 'session'}:${activeSession.item.id}`}
-								>
-									{deletedAskerPlacement.before[index]?.map(
-										(row) => (
-											<DeletedAskerListItem
-												key={row.key}
-												row={row}
-												locale={defaultLanguage}
-												translate={translate}
-												isActive={
-													location.pathname ===
-													deletedAskerPath(
-														row.formerSessionId
-													)
-												}
-												onOpen={openDeletedAsker}
-												grouped={!isRail}
-												edges={groupEdges.rows.get(
-													row.key
-												)}
-											/>
-										)
-									)}
-									<ActiveSessionProvider
-										activeSession={activeSession}
-									>
-										<div
-											className={clsx(
-												hiddenActiveRowIds.has(
-													sortedSessionIds[index]
-												) &&
-													'sessionsList__hiddenActiveRow'
-											)}
-										>
-											{hiddenActiveRowIds.has(
-												sortedSessionIds[index]
-											) && (
-												// Announced like a status, without a
-												// status role inside the list (#1338).
-												<p
-													className="sessionsList__hiddenActiveRowHint"
-													aria-live="polite"
-													aria-atomic="true"
-												>
-													{translate(
-														'notifications.displayFilter.hiddenActiveRow'
-													)}
-												</p>
-											)}
-											<SessionListItemComponent
-												caseHandoverRowStatus={
-													typeof activeSession.item
-														.id === 'number'
-														? caseHandoverSearch.getRowStatus(
-																activeSession
-																	.item.id
-															)
-														: undefined
-												}
-												defaultLanguage={
-													defaultLanguage
-												}
-												itemRef={(el) =>
-													(ref_list_array.current[
-														index
-													] = el)
-												}
-												handleKeyDownLisItemContent={(
-													e
-												) =>
-													handleKeyDownLisItemContent(
-														e,
-														index
-													)
-												}
-												index={index}
-												isBeforeActive={
-													groupEdges.sessions[index]
-														?.isBeforeActive
-												}
-												isAfterActive={
-													groupEdges.sessions[index]
-														?.isAfterActive
-												}
-												grouped={!isRail}
-												upcomingAppointment={upcomingLabelOf(
-													activeSession
-												)}
-												upcomingAppointmentModality={
-													nextAppointmentOf(
-														activeSession
-													)?.modality
-												}
-												appointmentAction={appointmentActionOf(
-													activeSession
-												)}
-												datePlacement={
-													timelineSettings.pastDate
-												}
-												isGroupStart={
-													groupEdges.sessions[index]
-														?.isGroupStart ?? true
-												}
-												isGroupEnd={
-													groupEdges.sessions[index]
-														?.isGroupEnd ?? true
-												}
-												caseHandoverBatchMode={
-													caseHandoverBatchMode
-												}
-												caseHandoverSelected={caseHandoverSelectedIds.includes(
-													activeSession.item.id
-												)}
-												onCaseHandoverSelect={
-													handleCaseHandoverSelect
-												}
-												onCaseHandoverBatchStart={() => {
-													setCaseHandoverBatchMode(
-														true
-													);
-													setCaseHandoverBatchSummary(
-														''
-													);
-												}}
-											/>
-										</div>
-									</ActiveSessionProvider>
-								</React.Fragment>
-							)
-						)}
-
-					{/* A failed page load leaves the page count unknown, so rows
-					    "older than everything" wait for a successful retry. */}
-					{!isLoading &&
-						!isReloadButtonVisible &&
-						deletedAskerPlacement.trailing.map((row) => (
-							<DeletedAskerListItem
+					{listRows.map((row) => {
+						if (row.kind === 'deletedAsker') {
+							return (
+								<DeletedAskerListItem
+									key={row.key}
+									row={row.row}
+									locale={defaultLanguage}
+									translate={translate}
+									isActive={row.active}
+									onOpen={openDeletedAsker}
+									grouped={!isRail}
+									edges={row.edges}
+								/>
+							);
+						}
+						if (row.kind === 'draft') {
+							return (
+								<DraftMetadataListItem
+									key={row.key}
+									draft={row.draft}
+									onOpen={handleOpenDraft}
+									translate={translateKey}
+									locale={defaultLanguage}
+									grouped={!isRail}
+									edges={row.edges}
+								/>
+							);
+						}
+						const { index, session: activeSession } = row;
+						return (
+							<ActiveSessionProvider
 								key={row.key}
-								row={row}
-								locale={defaultLanguage}
-								translate={translate}
-								isActive={
-									location.pathname ===
-									deletedAskerPath(row.formerSessionId)
-								}
-								onOpen={openDeletedAsker}
-								grouped={!isRail}
-								edges={groupEdges.rows.get(row.key)}
-							/>
-						))}
-
-					{!isLoading &&
-						sessionToolbarChip === 'drafts' &&
-						unmatchedDrafts.map((draft) => (
-							<DraftMetadataListItem
-								key={draft.scopeKey}
-								draft={draft}
-								onOpen={handleOpenDraft}
-								translate={translateKey}
-							/>
-						))}
+								activeSession={activeSession}
+							>
+								<div
+									className={clsx(
+										hiddenActiveRowIds.has(
+											sortedSessionIds[index]
+										) && 'sessionsList__hiddenActiveRow'
+									)}
+								>
+									{hiddenActiveRowIds.has(
+										sortedSessionIds[index]
+									) && (
+										// Announced like a status, without a
+										// status role inside the list (#1338).
+										<p
+											className="sessionsList__hiddenActiveRowHint"
+											aria-live="polite"
+											aria-atomic="true"
+										>
+											{translate(
+												'notifications.displayFilter.hiddenActiveRow'
+											)}
+										</p>
+									)}
+									<SessionListItemComponent
+										caseHandoverRowStatus={
+											typeof activeSession.item.id ===
+											'number'
+												? caseHandoverSearch.getRowStatus(
+														activeSession.item.id
+													)
+												: undefined
+										}
+										defaultLanguage={defaultLanguage}
+										itemRef={(el) =>
+											(ref_list_array.current[index] = el)
+										}
+										handleKeyDownLisItemContent={(e) =>
+											handleKeyDownLisItemContent(
+												e,
+												index
+											)
+										}
+										index={index}
+										isBeforeActive={
+											row.edges.isBeforeActive
+										}
+										isAfterActive={row.edges.isAfterActive}
+										grouped={!isRail}
+										upcomingAppointment={upcomingLabelOf(
+											activeSession
+										)}
+										upcomingAppointmentModality={
+											nextAppointmentOf(activeSession)
+												?.modality
+										}
+										appointmentAction={appointmentActionOf(
+											activeSession
+										)}
+										datePlacement={
+											timelineSettings.pastDate
+										}
+										isGroupStart={row.edges.isGroupStart}
+										isGroupEnd={row.edges.isGroupEnd}
+										caseHandoverBatchMode={
+											caseHandoverBatchMode
+										}
+										caseHandoverSelected={caseHandoverSelectedIds.includes(
+											activeSession.item.id
+										)}
+										onCaseHandoverSelect={
+											handleCaseHandoverSelect
+										}
+										onCaseHandoverBatchStart={() => {
+											setCaseHandoverBatchMode(true);
+											setCaseHandoverBatchSummary('');
+										}}
+									/>
+								</div>
+							</ActiveSessionProvider>
+						);
+					})}
 
 					{isLoading && <SessionsListSkeleton />}
 

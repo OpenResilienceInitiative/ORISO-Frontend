@@ -5040,6 +5040,13 @@
 			"preview": "Чат был удалён",
 			"previewArchived": "Удалён · в архиве",
 			"topicUnknown": "удалено"
+		},
+		"draft": {
+			"tag": "Черновик"
+		},
+		"fallback": {
+			"topic": "Запрос",
+			"preview": "Ожидает консультации"
 		}
 	},
 	"statusOverlay": {

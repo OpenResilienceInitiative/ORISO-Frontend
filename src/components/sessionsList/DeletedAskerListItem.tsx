@@ -4,7 +4,9 @@ import { SessionCardBody } from '../sessionsListItem/SessionCardBody/SessionCard
 import { TopicTag } from '../topicTag/TopicTag';
 import { DeletedAskerAvatar } from './DeletedAskerAvatar';
 import '../sessionsListItem/sessionsListItem.styles';
-import type { DeletedAskerRow, ListGroupEdges } from './deletedAskerRows';
+import type { DeletedAskerRow } from './deletedAskerRows';
+import { ListCard } from './ListCard';
+import type { ListGroupEdges } from './listRows';
 
 /**
  * ORISO-Frontend#1159: where a deleted advice-seeker chat used to be. The same
@@ -42,22 +44,11 @@ export const DeletedAskerListItem = ({
 		: '';
 	const open = () => onOpen?.(row);
 	return (
-		<div
-			className={clsx(
-				'sessionsListItem',
-				'sessionsListItem--read',
-				'sessionsListItem--deletedAsker',
-				isActive && 'sessionsListItem--active',
-				edges?.isBeforeActive && 'sessionsListItem--beforeActive',
-				edges?.isAfterActive && 'sessionsListItem--afterActive',
-				grouped && 'sessionsListItem--grouped',
-				grouped &&
-					(edges?.isGroupStart ?? true) &&
-					'sessionsListItem--groupStart',
-				grouped &&
-					(edges?.isGroupEnd ?? true) &&
-					'sessionsListItem--groupEnd'
-			)}
+		<ListCard
+			className="sessionsListItem--read sessionsListItem--deletedAsker"
+			active={isActive}
+			grouped={grouped}
+			edges={edges}
 			data-cy="sessions-list-deleted-asker-item"
 		>
 			<div
@@ -111,6 +102,6 @@ export const DeletedAskerListItem = ({
 					}
 				/>
 			</div>
-		</div>
+		</ListCard>
 	);
 };

@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	buildDeletedAskerRows,
 	deletedAskerTopicName,
-	listGroupEdges,
-	placeDeletedAskerRows,
-	type DeletedAskerRow
+	placeDeletedAskerRows
 } from './deletedAskerRows';
 
 const at = (iso: string) => Date.parse(iso);
@@ -76,71 +74,6 @@ describe('placeDeletedAskerRows', () => {
 		const { trailing } = placeDeletedAskerRows([], rows, false);
 
 		expect(trailing).toHaveLength(3);
-	});
-});
-
-describe('listGroupEdges', () => {
-	const deleted = (id: number): DeletedAskerRow => ({
-		key: `deleted-asker:${id}`,
-		formerSessionId: id,
-		timestamp: id
-	});
-
-	it('keeps one outline across deleted and real cards', () => {
-		const { sessions, rows } = listGroupEdges(
-			{ before: [[deleted(1)], []], trailing: [deleted(2)] },
-			[false, false],
-			() => false
-		);
-		expect(rows.get('deleted-asker:1')).toMatchObject({
-			isGroupStart: true,
-			isGroupEnd: false
-		});
-		expect(sessions[0]).toMatchObject({
-			isGroupStart: false,
-			isGroupEnd: false
-		});
-		expect(sessions[1]).toMatchObject({
-			isGroupStart: false,
-			isGroupEnd: false
-		});
-		expect(rows.get('deleted-asker:2')).toMatchObject({
-			isGroupStart: false,
-			isGroupEnd: true
-		});
-	});
-
-	it('parts the group around an active deleted card', () => {
-		const { sessions } = listGroupEdges(
-			{ before: [[], [deleted(1)]], trailing: [] },
-			[false, false],
-			(row) => row.formerSessionId === 1
-		);
-		expect(sessions[0]).toMatchObject({
-			isGroupEnd: true,
-			isBeforeActive: true
-		});
-		expect(sessions[1]).toMatchObject({
-			isGroupStart: true,
-			isAfterActive: true
-		});
-	});
-
-	it('matches the plain list when there are no deleted cards', () => {
-		const { sessions } = listGroupEdges(
-			{ before: [[], [], []], trailing: [] },
-			[false, true, false],
-			() => false
-		);
-		expect(
-			sessions.map((edge) => [edge.isGroupStart, edge.isGroupEnd])
-		).toEqual([
-			[true, true],
-			[false, false],
-			[true, true]
-		]);
-		expect(sessions[0].isBeforeActive).toBe(true);
-		expect(sessions[2].isAfterActive).toBe(true);
 	});
 });
 

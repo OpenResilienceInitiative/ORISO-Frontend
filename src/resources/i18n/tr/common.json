@@ -5028,6 +5028,13 @@
 			"preview": "Sohbet silindi",
 			"previewArchived": "Silindi · arşivde",
 			"topicUnknown": "silindi"
+		},
+		"draft": {
+			"tag": "Taslak"
+		},
+		"fallback": {
+			"topic": "Talep",
+			"preview": "Danışmanlık bekliyor"
 		}
 	},
 	"statusOverlay": {

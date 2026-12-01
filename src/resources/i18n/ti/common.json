@@ -5002,6 +5002,13 @@
 			"preview": "ቻት ተሰሪዙ",
 			"previewArchived": "ተሰሪዙ · ኣብ መዝገብ",
 			"topicUnknown": "ተሰሪዙ"
+		},
+		"draft": {
+			"tag": "ረቂቕ"
+		},
+		"fallback": {
+			"topic": "ሕቶ",
+			"preview": "ምኽሪ ይጽበ ኣሎ"
 		}
 	},
 	"statusOverlay": {

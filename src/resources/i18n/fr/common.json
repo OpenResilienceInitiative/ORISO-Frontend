@@ -5028,6 +5028,13 @@
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
 			"topicUnknown": "supprimé"
+		},
+		"draft": {
+			"tag": "Brouillon"
+		},
+		"fallback": {
+			"topic": "Demande",
+			"preview": "En attente d'une consultation"
 		}
 	},
 	"statusOverlay": {
