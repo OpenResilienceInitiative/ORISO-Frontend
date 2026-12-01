@@ -26,6 +26,18 @@ export interface TenantDataInterface {
 		 * older backends simply do not send it.
 		 */
 		loginEffect?: 'NONE' | 'LINES' | 'CONNECTED_DOTS' | 'CRACKS' | null;
+		/**
+		 * ORISO-Admin#1527: the avatar set for new advice seekers & guests and
+		 * the one counsellors pick from. The public read is effective (the
+		 * Träger's choice, else the platform's); absent or null is the animals.
+		 */
+		avatarSetAskers?: 'animals' | 'geometry' | 'persons' | null;
+		avatarSetCounsellors?:
+			| 'animals'
+			| 'geometry'
+			| 'persons'
+			| 'initials'
+			| null;
 	};
 	content: {
 		impressum: string;

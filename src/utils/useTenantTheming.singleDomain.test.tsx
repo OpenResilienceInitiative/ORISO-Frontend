@@ -94,4 +94,40 @@ describe('useTenantTheming on a host without a tenant subdomain', () => {
 			setTenant.mock.calls[0][0].internalGroupChat.recipientScope.value
 		).toBe('TENANT');
 	});
+
+	it('keeps the avatar sets the admin chose (ORISO-Admin#1527)', async () => {
+		mocks.apiGetTenantTheming.mockResolvedValue({
+			id: 1,
+			name: 'Beratung',
+			settings: {},
+			theming: {
+				primaryColor: '#123456',
+				avatarSetAskers: 'geometry',
+				avatarSetCounsellors: 'initials'
+			}
+		});
+		const setTenant = vi.fn();
+		const wrapper = ({ children }: { children: React.ReactNode }) => (
+			<AppConfigContext.Provider
+				value={
+					{ useTenantService: true } as unknown as AppConfigInterface
+				}
+			>
+				<TenantContext.Provider
+					value={{ tenant: undefined, setTenant }}
+				>
+					{children as React.ReactElement}
+				</TenantContext.Provider>
+			</AppConfigContext.Provider>
+		);
+
+		renderHook(() => useTenantTheming(), { wrapper });
+
+		await waitFor(() => expect(setTenant).toHaveBeenCalled());
+		// Only the avatar sets: the single-domain stand keeps the app's own look.
+		expect(setTenant.mock.calls[0][0].theming).toEqual({
+			avatarSetAskers: 'geometry',
+			avatarSetCounsellors: 'initials'
+		});
+	});
 });

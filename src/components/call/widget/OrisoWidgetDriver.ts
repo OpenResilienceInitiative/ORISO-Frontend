@@ -83,7 +83,7 @@ const isValidOpenIDToken = (token: unknown): token is IOpenIDCredentials => {
 
 export class OrisoWidgetDriver extends WidgetDriver {
 	public constructor(
-		private readonly client: MatrixClient,
+		private client: MatrixClient,
 		/**
 		 * The call room. The driver is bound to a single room on purpose: a call
 		 * widget has no business reading any other conversation, so every request
@@ -92,6 +92,27 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		private readonly roomId: string
 	) {
 		super();
+	}
+
+	/**
+	 * Hand the driver the client a token refresh put in place.
+	 *
+	 * The widget negotiated its capabilities with this channel once, after it
+	 * loaded, and never does again for a document that is already running. So
+	 * a running call keeps its channel and the channel keeps its driver; only
+	 * the client underneath is replaced. Refused for another account or
+	 * device: the call's MatrixRTC membership names this one.
+	 */
+	public setClient(client: MatrixClient): boolean {
+		if (client === this.client) return true;
+		if (
+			client.getUserId() !== this.client.getUserId() ||
+			client.getDeviceId() !== this.client.getDeviceId()
+		) {
+			return false;
+		}
+		this.client = client;
+		return true;
 	}
 
 	private assertRoom(roomId?: string | null): string {

@@ -4,20 +4,32 @@
  * case moves to a colleague). Desktop only, for the assigned counsellor.
  */
 import * as React from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
 import { ChatroomMainInteractionIcon } from './ChatroomMainInteractionIcon';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import './sessionHeader.styles.scss';
 
 const Frame = (
 	props: Omit<React.ComponentProps<typeof HeaderPlusMenu>, 'opener'>
 ) => {
-	const opener = useRef<HTMLDivElement>(null);
+	// Like the session header: the menu anchors to the "+" button itself, so
+	// the scrim's spotlight hole takes the button's round shape.
+	const frame = useRef<HTMLDivElement>(null);
+	const opener = useRef<HTMLElement | null>(null);
+	const [ready, setReady] = useState(false);
+	useLayoutEffect(() => {
+		opener.current =
+			frame.current?.querySelector<HTMLElement>(
+				'.chatroomMainInteractionIcon__add'
+			) ?? null;
+		setReady(true);
+	}, []);
 	return (
 		<div style={{ padding: 16, minHeight: 260 }}>
-			<div ref={opener}>
+			<div ref={frame}>
 				<ChatroomMainInteractionIcon
 					type="nearby"
 					showAddIcon
@@ -26,7 +38,7 @@ const Frame = (
 					onAddClick={() => undefined}
 				/>
 			</div>
-			<HeaderPlusMenu {...props} opener={opener} />
+			{ready && <HeaderPlusMenu {...props} opener={opener} />}
 		</div>
 	);
 };
@@ -74,4 +86,35 @@ export const SupervisionUnavailable: Story = {
 /** The agency answer is still loading: supervision waits, handover is ready. */
 export const SupervisionStillLoading: Story = {
 	args: { supervisionAvailable: false }
+};
+
+export const KeyboardFocus: Story = {
+	globals: { scheme: 'dark' },
+	render: () => (
+		<ChatroomMainInteractionIcon
+			type="nearby"
+			showAddIcon
+			addLabel="Hinzufügen oder übergeben"
+			onAddClick={() => undefined}
+		/>
+	),
+	play: async ({ canvas, userEvent }) => {
+		const opener = canvas.getByRole('button', {
+			name: 'Hinzufügen oder übergeben'
+		});
+		await userEvent.tab();
+		await expect(opener).toHaveFocus();
+		const style = getComputedStyle(opener);
+		await expect(style.borderRadius).toBe('50%');
+		await expect(style.outlineStyle).toBe('solid');
+		await expect(style.outlineWidth).toBe('2px');
+		const pill = opener.closest('.chatroomMainInteractionIcon');
+		if (!pill) throw new Error('Add button is outside the header pill');
+		await expect(
+			wcagContrast(
+				style.outlineColor,
+				getComputedStyle(pill).backgroundColor
+			)
+		).toBeGreaterThanOrEqual(3);
+	}
 };

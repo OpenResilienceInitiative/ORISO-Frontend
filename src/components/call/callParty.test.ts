@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListItemInterface } from '../../globalState/interfaces';
-import { callPartyOf, counterpartOf } from './callParty';
+import { callerNameOf, callPartyOf, counterpartOf } from './callParty';
 
 const conversation = {
 	session: {
@@ -65,5 +65,40 @@ describe('counterpartOf', () => {
 	it('is nobody without a session or an own id', () => {
 		expect(counterpartOf(null, '@bart_getme_2fa:example')).toBeNull();
 		expect(counterpartOf(conversation, undefined)).toBeNull();
+	});
+});
+
+// The ringing card said "Jemand ruft an…" for a supervisor or group member.
+describe('callerNameOf', () => {
+	const id = '@blinky_fish:example';
+
+	it('names the caller by the display name the room knows', () => {
+		expect(
+			callerNameOf({ userId: id, rawDisplayName: 'Blinky Fish' }, id)
+		).toBe('Blinky Fish');
+	});
+
+	it('is empty when Matrix only falls back to the user id', () => {
+		expect(callerNameOf({ userId: id, rawDisplayName: id }, id)).toBe('');
+		expect(callerNameOf({ userId: id }, id)).toBe('');
+	});
+
+	it('is empty without a member or a caller', () => {
+		expect(callerNameOf(null, id)).toBe('');
+		expect(
+			callerNameOf(
+				{ userId: id, rawDisplayName: 'Blinky Fish' },
+				undefined
+			)
+		).toBe('');
+	});
+
+	it('never shows a login that stays encoded', () => {
+		expect(
+			callerNameOf(
+				{ userId: id, rawDisplayName: 'enc.not-decodable' },
+				id
+			)
+		).toBe('');
 	});
 });

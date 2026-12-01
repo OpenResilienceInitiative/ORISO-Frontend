@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Görüşme listesinde randevular",
-		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
+		"description": "Konuşma listesinin yaklaşan randevularınızı nasıl gösterdiği. Küçük önizleme seçiminizi gösterir. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
-			"legend": "Kaydırma",
-			"panes": "İki alan",
-			"single": "Tek zaman çizelgesi",
-			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
-			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
+			"legend": "Liste düzeni",
+			"panes": "Randevular üstte, konuşmalar altta",
+			"single": "Hepsi tek zaman çizelgesinde",
+			"panesHint": "Yaklaşan randevuların üstte kendi alanı vardır. Konuşmalarınız aşağıda yer alır. Her alan ayrı kaydırılır.",
+			"singleHint": "Randevular ve konuşmalar „Şimdi“ çizgisiyle ayrılan tek bir sürekli listededir. Yaklaşan randevular „Şimdi“nin ötesine çektiğinizde açılır."
 		},
 		"reveal": {
-			"legend": "Randevular yaklaşırken göster",
+			"legend": "Randevular yaklaşırken hemen göster",
 			"none": "Hiçbir şey",
 			"next": "Bir sonraki randevu",
 			"half": "Listenin yarısı",
-			"most": "Neredeyse hepsi"
+			"most": "Neredeyse hepsi",
+			"noneHint": "Randevu alanı kapalı kalır. Gerektiğinde kendiniz açarsınız.",
+			"nextHint": "Bir sonraki randevunuz hemen görünür. Konuşmalarınız hemen altında başlar.",
+			"halfHint": "Randevular listenin üst yarısını, konuşmalar alt yarısını doldurur.",
+			"mostHint": "Randevular neredeyse tüm listeyi doldurur. Konuşmalarınıza aşağıdan ulaşırsınız."
 		},
 		"pastDate": {
 			"legend": "Geçmiş görüşmelerde tarih",
 			"corner": "Kartın köşesinde",
 			"line": "Ayrı bir satırda",
-			"off": "Gösterme"
+			"off": "Gösterme",
+			"cornerHint": "Tarih her kartın köşesinde küçük olarak yer alır. Kartlar kompakt kalır.",
+			"lineHint": "Tarih kendi satırında yer alır. Kolay okunur; kartlar biraz uzar.",
+			"offHint": "Kartlarda tarih gösterilmez. Listenin sırası değişmez."
 		},
 		"writeFailed": "Ayar kaydedilemedi. Lütfen tekrar deneyin."
 	},
@@ -1181,6 +1188,8 @@
 					"moderatorHeadline": "Grup görüşmesi {{eta}} başlıyor.",
 					"moderatorOverdueHeadline": "Grup bekliyor.",
 					"moderatorSubtitle": "Hazır olduğunuzda sohbeti başlatabilirsiniz.",
+					"moderatorSubtitleAudio": "Hazır olduğunuzda sesli aramayı başlatabilirsiniz.",
+					"moderatorSubtitleVideo": "Hazır olduğunuzda görüntülü aramayı başlatabilirsiniz.",
 					"netiquetteLabel": "Sohbet kuralları · kural {{no}}",
 					"netiquetteTitle": "Sohbet kuralları",
 					"overdueCaption": "Bekleyiş biraz tuhaflaşmaya başladı …",
@@ -1898,8 +1907,7 @@
 			},
 			"platform": {
 				"impressum": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış künye değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatform işletmecisi: [ad ve hukuki biçim]. Merkez: [adres]. Temsilciler: [temsile yetkili kişiler]. Sicil kaydı: [sicil mahkemesi ve numarası]. KDV kimlik numarası: [KDV no]. İletişim: [e-posta adresi], [telefon numarası].\n\nDanışmanlığı platform işletmecisi vermez. Platformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur; bunları bağımsız kuruluşlar ve onların danışma merkezleri yürütür. Danışmanlığın kendisinden bu merkezler sorumludur ve kendi künyeleri vardır. Platform işletmecisi tekniği sağlar, işletir ve talebinizi yetkili danışma merkezine iletir.\n\nDanışma merkezinizin künyesini, bir merkez seçtiğinizde görürsünüz.",
-				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun.",
-				"fullText": "Tam metni aç"
+				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun."
 			}
 		},
 		"password": {

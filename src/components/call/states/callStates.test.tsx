@@ -80,6 +80,54 @@ describe('call states (FE#1904)', () => {
 		expect(screen.queryByTestId('user-avatar')).toBeNull();
 	});
 
+	it('names a caller who is not a party of the conversation by the name the room knows', () => {
+		renderIn(
+			<IncomingCallCard
+				caller={null}
+				callerName="Blinky Fish"
+				isVideo
+				onAnswer={vi.fn()}
+				onDecline={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByRole('alertdialog', {
+				name: 'Blinky Fish is calling…'
+			})
+		).toBeTruthy();
+		expect(screen.queryByText('Someone is calling…')).toBeNull();
+	});
+
+	it('keeps the generic line when the room knows no name either', () => {
+		renderIn(
+			<IncomingCallCard
+				caller={null}
+				callerName=""
+				isVideo
+				onAnswer={vi.fn()}
+				onDecline={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByRole('alertdialog', { name: 'Someone is calling…' })
+		).toBeTruthy();
+	});
+
+	it('prefers the conversation party over the room name', () => {
+		renderIn(
+			<IncomingCallCard
+				caller={party}
+				callerName="login_name"
+				isVideo
+				onAnswer={vi.fn()}
+				onDecline={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByRole('alertdialog', { name: 'ruhiger Fuchs 432' })
+		).toBeTruthy();
+	});
+
 	it('says that answering ends the running call', () => {
 		renderIn(
 			<IncomingCallCard
