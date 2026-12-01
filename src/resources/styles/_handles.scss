@@ -14,7 +14,8 @@ $handle-grabbed-color: var(--m3-primary, #a5000a);
 // `.host:has(> .column #{$resize-handle-held}) .card { @include
 // resize-ring($host-border: 1px, $radius: 27px); }` — the list of hosts is
 // `RING_HOSTS` in `handleGrabbedContract.test.ts`.
-// The ring is an overlay (`::after`), so nothing moves: the host keeps its
+// The ring is an overlay (`::after`, or `::before` where the host already
+// uses `::after`), so nothing moves: the host keeps its
 // border width (only its colour changes) and the overlay draws the rest of
 // the 2 px inside the padding box, above the docked composer (z 1000), where
 // an `overflow: clip` card cannot shave it off.
@@ -36,12 +37,15 @@ $pane-rail-inner-gutter: 16px;
 /// @param $radius       the overlay's corner radius (the host's inner radius
 ///                      minus `$inset`).
 /// @param $inset        how far inside the padding box the overlay sits.
-@mixin resize-ring($host-border: 1px, $radius: 0, $inset: 0) {
+/// @param $pseudo       the pseudo-element that draws the ring; pick the one
+///                      the host leaves free (`.enquiry__wrapper::after` is
+///                      its decorative circle, so it takes `before`).
+@mixin resize-ring($host-border: 1px, $radius: 0, $inset: 0, $pseudo: after) {
 	@if $host-border > 0 {
 		border-color: $resize-ring-color;
 	}
 
-	&::after {
+	&::#{$pseudo} {
 		content: '';
 		position: absolute;
 		inset: $inset;

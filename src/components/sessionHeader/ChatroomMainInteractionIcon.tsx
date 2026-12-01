@@ -65,6 +65,8 @@ export const ChatroomMainInteractionIcon = ({
 				className="chatroomMainInteractionIcon__addImage"
 				aria-hidden="true"
 				style={
+					// SAFETY: React's style type has no slot for custom properties;
+					// the variable only carries the bundled icon's URL to the mask.
 					{
 						'--chatroom-add-icon-url': `url("${addIcon}")`
 					} as React.CSSProperties
@@ -137,6 +139,8 @@ export const ChatroomMainInteractionIcon = ({
 					<span
 						className="chatroomMainInteractionIcon__typeMask"
 						style={
+							// SAFETY: React's style type has no slot for custom properties;
+							// the variable only carries the type icon's URL to the mask.
 							{
 								'--chatroom-main-icon-url': `url("${iconSource}")`
 							} as React.CSSProperties

@@ -157,15 +157,24 @@ a {
 			.contentWrapper__content:has(
 					> .contentWrapper__list #{$resize-handle-held}
 				)
-				> .contentWrapper__detail
-				:is(
-					.session:not(.sidePanel, .session--empty),
-					.enquiry__wrapper
-				) {
-				@include resize-ring(
-					$host-border: 1px,
-					$radius: calc(var(--session-card-radius, 28px) - 1px)
-				);
+				> .contentWrapper__detail {
+				.session:not(.sidePanel, .session--empty) {
+					@include resize-ring(
+						$host-border: 1px,
+						$radius: calc(var(--session-card-radius, 28px) - 1px)
+					);
+				}
+
+				// `::after` is the enquiry's decorative circle (1800 px,
+				// opaque); the ring takes the free `::before` so the circle
+				// stays behind the form.
+				.enquiry__wrapper {
+					@include resize-ring(
+						$host-border: 1px,
+						$radius: calc(var(--session-card-radius, 28px) - 1px),
+						$pseudo: before
+					);
+				}
 			}
 		}
 		position: relative;
