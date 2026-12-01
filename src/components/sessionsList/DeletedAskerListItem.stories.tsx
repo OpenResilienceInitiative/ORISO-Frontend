@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
@@ -477,14 +478,16 @@ export const ArchiveFromTheMenu: Story = {
 	},
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
+		const menuLabel = i18n.t('groupChat.info.settings.headline');
 		await userEvent.click(
-			canvas.getByRole('button', {
-				name: /Chatraum-Einstellungen|Chatroom settings|groupChat/
-			})
+			await canvas.findByRole('button', { name: menuLabel })
 		);
-		const body = within(canvasElement.ownerDocument.body);
+		const menu = await within(canvasElement.ownerDocument.body).findByRole(
+			'dialog',
+			{ name: menuLabel }
+		);
 		await userEvent.click(
-			await body.findByRole('button', { name: /Archivieren|Archive/ })
+			await within(menu).findByText(i18n.t('chatFlyout.archive'))
 		);
 		await expect(args.onArchive).toHaveBeenCalledWith(args.row);
 		await expect(args.onOpen).not.toHaveBeenCalled();
