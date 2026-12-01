@@ -4,7 +4,7 @@
  * with the reason TEAM_TAKEOVER: the server always asks the advice seeker,
  * and only after "Zustimmen" does the colleague become the counsellor.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
 	apiGetCaseHandoverStatus,
 	apiRequestCaseHandoverAccess,
@@ -45,16 +45,24 @@ export const useTeamTakeover = ({
 	status?: CaseHandoverStatus | null;
 	onStatusChange?: (status: CaseHandoverStatus) => void;
 }): TeamTakeover | undefined => {
-	const [sending, setSending] = useState(false);
-	const [failed, setFailed] = useState(false);
+	const scope = useMemo(
+		() => ({ actorId, enabled, sessionId }),
+		[actorId, enabled, sessionId]
+	);
+	const [requestState, setRequestState] = useState<{
+		scope: typeof scope;
+		sending: boolean;
+		failed: boolean;
+	} | null>(null);
+	const currentRequestState =
+		requestState?.scope === scope ? requestState : null;
 	const activeRequestRef = useRef<object | null>(null);
-	useLayoutEffect(() => {
-		setSending(false);
-		setFailed(false);
-		return () => {
+	useLayoutEffect(
+		() => () => {
 			activeRequestRef.current = null;
-		};
-	}, [actorId, enabled, sessionId]);
+		},
+		[scope]
+	);
 
 	const revision = status?.ownershipRevision;
 	const onRequest = () => {
@@ -66,11 +74,10 @@ export const useTeamTakeover = ({
 			return;
 		}
 		if (!sessionId || !actorId || revision === undefined) {
-			setFailed(true);
+			setRequestState({ scope, sending: false, failed: true });
 			return;
 		}
-		setSending(true);
-		setFailed(false);
+		setRequestState({ scope, sending: true, failed: false });
 		const operation = getOrCreateCaseHandoverOperation({
 			actorId,
 			sessionId,
@@ -89,6 +96,7 @@ export const useTeamTakeover = ({
 		isCurrent: () => boolean
 	) => {
 		let next: CaseHandoverStatus | undefined;
+		let failed = false;
 		try {
 			next = await apiRequestCaseHandoverAccess(
 				operation.sessionId,
@@ -112,7 +120,7 @@ export const useTeamTakeover = ({
 				);
 			}
 			if (!isCurrent()) return;
-			setFailed(true);
+			failed = true;
 			// A conflict or refusal: show what the server holds now.
 			try {
 				next = await apiGetCaseHandoverStatus(operation.sessionId);
@@ -122,7 +130,7 @@ export const useTeamTakeover = ({
 		} finally {
 			if (isCurrent()) {
 				activeRequestRef.current = null;
-				setSending(false);
+				setRequestState({ scope, sending: false, failed });
 				if (
 					next &&
 					String(next.sessionId) === String(operation.sessionId)
@@ -135,8 +143,10 @@ export const useTeamTakeover = ({
 
 	if (!enabled) return undefined;
 	return {
-		pending: sending || isPendingTeamTakeover(status),
-		failed,
+		pending:
+			Boolean(currentRequestState?.sending) ||
+			isPendingTeamTakeover(status),
+		failed: Boolean(currentRequestState?.failed),
 		onRequest
 	};
 };
