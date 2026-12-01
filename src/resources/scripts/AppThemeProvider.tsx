@@ -17,7 +17,10 @@ export const AppThemeProvider = ({
 		const refresh = () => setTheme(createAppTheme());
 		window.addEventListener(THEME_APPLIED_EVENT, refresh);
 		// A child may have applied its palette before this listener mounted.
-		if (document.documentElement.hasAttribute('data-oriso-personal-scheme'))
+		if (
+			document.body.hasAttribute('data-oriso-login-dark') ||
+			document.documentElement.hasAttribute('data-oriso-personal-scheme')
+		)
 			refresh();
 		return () => window.removeEventListener(THEME_APPLIED_EVENT, refresh);
 	}, []);

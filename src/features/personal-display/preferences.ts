@@ -20,17 +20,8 @@ export interface DisplayPreferences {
 	contrast: ContrastLevel;
 }
 
-/**
- * The scheme the platform shows before anyone chooses one: on the login,
- * the registration, invitation links and the first screen after sign-up
- * (Frank, 1 Dec 2026, W2/W8 — what the platform admin sets applies). The
- * admin sets no dark default today, so it is the light brand scheme. The
- * device's dark mode only counts once the person picks System.
- */
-export const PLATFORM_SCHEME = 'light' satisfies SchemePreference;
-
 export const DEFAULT_DISPLAY: DisplayPreferences = {
-	scheme: PLATFORM_SCHEME,
+	scheme: 'system',
 	textSize: 100,
 	contrast: 'standard'
 };
@@ -55,12 +46,10 @@ export const parseDisplayPreferences = (
 	try {
 		const value = JSON.parse(stored);
 		if (!value || typeof value !== 'object') return DEFAULT_DISPLAY;
-		const scheme: SchemePreference =
-			value.scheme === 'light' ||
-			value.scheme === 'dark' ||
-			value.scheme === 'system'
+		const scheme =
+			value.scheme === 'light' || value.scheme === 'dark'
 				? value.scheme
-				: PLATFORM_SCHEME;
+				: 'system';
 		const textSize = TEXT_SIZES.includes(value.textSize)
 			? value.textSize
 			: 100;

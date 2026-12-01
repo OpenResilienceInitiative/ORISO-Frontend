@@ -105,16 +105,11 @@ afterEach(() => {
 });
 
 describe('personal display in the authenticated app', () => {
-	/* Frank, 1 Dec 2026 (W2/W8): what the platform admin sets applies. The
-	   first screen after sign-up keeps the scheme of the login and the
-	   registration — the device's dark mode only counts once the person
-	   picks System. */
-	it('starts in the platform scheme, not the device dark mode, until the person picks System', async () => {
-		changeSystemScheme(true);
+	it('uses System until overridden and updates when System is selected again', async () => {
 		open();
 		await screen.findByText('light 100');
 		expect(screen.getByText('Quick display menu')).toBeTruthy();
-		fireEvent.click(screen.getByText('System'));
+		changeSystemScheme(true);
 		await screen.findByText('dark 100');
 		fireEvent.click(screen.getByText('Dark'));
 		changeSystemScheme(false);

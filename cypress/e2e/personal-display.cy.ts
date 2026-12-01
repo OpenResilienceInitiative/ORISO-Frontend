@@ -64,13 +64,6 @@ describe('Personal display in the asker app', () => {
 			expectScale('1.5');
 
 			selectSystemScheme('dark');
-			// Nobody chose yet: the platform scheme stays (W2/W8) until System.
-			cy.get('html').should(
-				'have.attr',
-				'data-oriso-personal-scheme',
-				'light'
-			);
-			cy.contains('[role=dialog] label', /^System$/).click();
 			cy.get('html').should(
 				'have.attr',
 				'data-oriso-personal-scheme',

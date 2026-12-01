@@ -62,10 +62,13 @@ import {
 	autoLoginWithDeadline
 } from '../../api';
 import { useAppConfig } from '../../hooks/useAppConfig';
+import { toSameOriginRoute } from '../stageLayout/stageLayoutRoutes';
+import { routePathNames } from '../../resources/scripts/config';
 import { REGISTRATION_DATA_VALIDATION } from './registrationDataValidation';
 import {
 	getRegistrationValidationFields,
-	getConsultantDirectLinkTopicIds
+	getConsultantDirectLinkTopicIds,
+	getPreviousStepUrl
 } from './registrationSteps';
 import { getUrlParameter } from '../../utils/getUrlParameter';
 import { withAgencyLinkReferer } from '../sessionsList/agencyLinkLabel';
@@ -411,17 +414,21 @@ export const Registration = () => {
 		[availableSteps, makeStepUrl]
 	);
 
+	const toLogin = settings.urls?.toLogin;
+	const loginRoute =
+		(toLogin && toSameOriginRoute(toLogin)) || routePathNames.login;
 	const [prevStepUrl, nextStepUrl] = useMemo(() => {
-		const previousStepName =
-			availableSteps[Math.max(currStepIndex - 1, 0)]?.name ||
-			availableSteps[0]?.name ||
-			'topic-selection';
 		const nextStepName = availableSteps[currStepIndex + 1]?.name;
 		return [
-			makeStepUrl(previousStepName),
+			getPreviousStepUrl(
+				availableSteps,
+				currStepIndex,
+				makeStepUrl,
+				loginRoute
+			),
 			nextStepName ? makeStepUrl(nextStepName) : null
 		];
-	}, [availableSteps, currStepIndex, makeStepUrl]);
+	}, [availableSteps, currStepIndex, makeStepUrl, loginRoute]);
 
 	/* On the step that ends in "Registrieren", fetch the app's code while the
 	   person types, so the waiting room after the document load is not held
@@ -1350,10 +1357,7 @@ export const Registration = () => {
 														{isAccountDataStep ? (
 															<RegistrationStepNav
 																prevStepUrl={
-																	currStepIndex ===
-																	0
-																		? null
-																		: prevStepUrl
+																	prevStepUrl
 																}
 																onPrevClick={
 																	onPrevClick
@@ -1438,9 +1442,7 @@ export const Registration = () => {
 													)}
 													<RegistrationStepNav
 														prevStepUrl={
-															currStepIndex === 0
-																? null
-																: prevStepUrl
+															prevStepUrl
 														}
 														onPrevClick={
 															onPrevClick

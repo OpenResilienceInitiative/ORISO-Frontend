@@ -88,13 +88,6 @@ describe('Personal display in the counsellor profile', () => {
 			cy.get(card + ' output').should('have.text', '150 %');
 			cy.get(card + ' .personalDisplaySize__save').click();
 			selectSystemScheme('dark');
-			// Nobody chose yet: the platform scheme stays (W2/W8) until System.
-			cy.get('html').should(
-				'have.attr',
-				'data-oriso-personal-scheme',
-				'light'
-			);
-			cy.contains(card + ' label', /^System$/).click();
 			cy.get('html').should(
 				'have.attr',
 				'data-oriso-personal-scheme',

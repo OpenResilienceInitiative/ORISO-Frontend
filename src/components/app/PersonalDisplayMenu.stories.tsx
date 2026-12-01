@@ -47,23 +47,22 @@ export const Menu: Story = {
 		const contrast = within(
 			dialog.getByRole('radiogroup', { name: 'Contrast' })
 		);
+		const system = scheme.getByRole('radio', { name: 'System' });
 		const light = scheme.getByRole('radio', { name: 'Light' });
-		const dark = scheme.getByRole('radio', { name: 'Dark' });
 		const standard = contrast.getByRole('radio', { name: 'Standard' });
 		const medium = contrast.getByRole('radio', { name: 'Medium' });
 
-		// Nobody chose yet: the platform scheme, not System (W2/W8).
-		await expect(light).toBeChecked();
-		light.focus();
+		await expect(system).toBeChecked();
+		system.focus();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect(dark).toBeChecked();
-		await expect(dark).toHaveFocus();
+		await expect(light).toBeChecked();
+		await expect(light).toHaveFocus();
 
 		await userEvent.tab();
 		await expect(standard).toHaveFocus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect(medium).toBeChecked();
-		await expect(dark).toBeChecked();
+		await expect(light).toBeChecked();
 
 		await userEvent.keyboard('{Escape}');
 		await waitFor(() => expect(trigger).toHaveFocus());

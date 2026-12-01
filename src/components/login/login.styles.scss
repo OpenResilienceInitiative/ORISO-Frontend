@@ -580,6 +580,19 @@ $link-hover-text-decoration: $link-text-decoration !default;
 	}
 }
 
+body[data-oriso-login-dark] {
+	color-scheme: dark;
+
+	.loginForm__register__content .text,
+	.stageLayout__toLogin__button .button__item:not(:hover) {
+		color: var(--m3-on-surface, #e4e2e2);
+	}
+
+	.m3Dialog .m3Dialog__backdrop {
+		background: color-mix(in srgb, var(--m3-scrim, #000) 80%, transparent);
+	}
+}
+
 .loginForm__wait {
 	position: fixed;
 	z-index: 5;
