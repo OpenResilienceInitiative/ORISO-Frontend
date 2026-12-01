@@ -21,9 +21,9 @@ export const listRetryDelay = (attempt: number): number =>
  * - `failed`: the source was slow or broken; say so and retry.
  */
 export const classifyListLoadError = (
-	error: unknown
+	error: Error | null | undefined
 ): 'ignore' | 'empty' | 'failed' => {
-	const message = (error as Error | undefined)?.message;
+	const message = error?.message;
 	if (message === FETCH_ERRORS.ABORT) return 'ignore';
 	if (message === FETCH_ERRORS.EMPTY) return 'empty';
 	return 'failed';
