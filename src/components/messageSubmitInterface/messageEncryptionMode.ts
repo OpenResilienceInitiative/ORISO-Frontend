@@ -254,3 +254,37 @@ export const resolveEnquiryMatrixRoom = async ({
 		await sleep(pollIntervalMs);
 	}
 };
+
+interface InitialEnquiryMatrixEventInput {
+	message: string;
+	attachment?: File | null;
+	transactionId: string;
+	sendText: (
+		message: string,
+		transactionId: string
+	) => Promise<{ event_id?: string; eventId?: string }>;
+	sendFile: (
+		file: File,
+		caption: string | undefined
+	) => Promise<{ event_id?: string; eventId?: string }>;
+}
+
+/**
+ * The first enquiry message is one Matrix event whose ID the backend
+ * finalizes. With a staged file that event is the file, carrying the text as
+ * its caption (as every other attachment send does), so text and image arrive
+ * together. Before this the file was ignored and left in the composer (B3).
+ */
+export const sendInitialEnquiryMatrixEvent = ({
+	message,
+	attachment,
+	transactionId,
+	sendText,
+	sendFile
+}: InitialEnquiryMatrixEventInput) => {
+	if (attachment) {
+		const caption = message.trim() ? message : undefined;
+		return sendFile(attachment, caption);
+	}
+	return sendText(message, transactionId);
+};
