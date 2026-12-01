@@ -12,7 +12,8 @@ import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
-	PRACTICE_SUPERVISION_TOUR_ID
+	PRACTICE_SUPERVISION_TOUR_ID,
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 } from './practiceTourIds';
 
 /**
@@ -20,13 +21,15 @@ import {
  * a conversation of the counsellor's own); the Supervision tour on the open
  * enquiry whose accept attaches the standing supervisor; the Live-Chat tour
  * on a waiting live chat, the Gesprächskreis tour before its circle exists,
- * F1 on the open enquiry.
+ * the Teamberatung tour on the open enquiry with an empty team room, the
+ * Einführung (it absorbed F1) on the open enquiry.
  */
 const startOf = (tourId: string | null): PracticeStart => {
 	if (tourId === PRACTICE_CALENDAR_TOUR_ID) return 'acceptedCase';
 	if (tourId === PRACTICE_SUPERVISION_TOUR_ID) return 'supervision';
 	if (tourId === PRACTICE_LIVE_CHAT_TOUR_ID) return 'liveChat';
 	if (tourId === PRACTICE_GROUP_CIRCLE_TOUR_ID) return 'groupCircle';
+	if (tourId === PRACTICE_TEAM_DISCUSSION_TOUR_ID) return 'teamDiscussion';
 	return 'enquiry';
 };
 

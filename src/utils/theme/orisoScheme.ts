@@ -99,19 +99,6 @@ const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
 
-/** `top` laid over `base` at `alpha`, as an opaque hex colour. */
-const over = (top: string, base: string, alpha: number): string => {
-	const t = argbFromHex(top);
-	const b = argbFromHex(base);
-	const channel = (shift: number) =>
-		Math.round(
-			((t >> shift) & 255) * alpha + ((b >> shift) & 255) * (1 - alpha)
-		);
-	return hex(
-		(0xff << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0)
-	);
-};
-
 /** The same colour at `tone` at most: hue and chroma kept. */
 const darkened = (colour: string, tone: number): string => {
 	const h = Hct.fromInt(argbFromHex(colour));
@@ -350,6 +337,33 @@ const calmDarkBrandFamily = (
 		),
 		onFixed: ink,
 		onFixedVariant: ink
+	};
+};
+
+/**
+ * The veil behind dialogs, menus and sheets (Frank, 2026-12-01). Light keeps
+ * its soft white veil; dark takes M3's dark scrim, since a white veil over a
+ * dark app glares. Higher contrast covers more and drops the blur, which only
+ * costs legibility there. Opacity is part of the colour (`#rrggbbaa`).
+ */
+const SCRIM_ALPHA: Record<'light' | 'dark', Record<ContrastLevel, number>> = {
+	light: { standard: 0.8, medium: 0.88, high: 0.92 },
+	dark: { standard: 0.6, medium: 0.74, high: 0.85 }
+};
+
+const overlayScrim = (
+	scheme: OrisoSchemeName,
+	contrast: ContrastLevel
+) => {
+	const tone = scheme === 'light' ? 'light' : 'dark';
+	// Inverted ignores the contrast level, like every other role.
+	const level = scheme === 'inverted' ? 'standard' : contrast;
+	const alpha = Math.round(SCRIM_ALPHA[tone][level] * 255)
+		.toString(16)
+		.padStart(2, '0');
+	return {
+		fill: `${tone === 'light' ? '#ffffff' : '#000000'}${alpha}`,
+		blur: tone === 'light' && level === 'standard' ? '2px' : '0px'
 	};
 };
 
@@ -762,11 +776,14 @@ export const computeOrisoPalette = (
 				  ) >= threshold
 				? fixedFill
 				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
-	const lightAudioSurface = over(
-		tokens['--m3-primary-fixed'],
-		tokens['--m3-surface'],
-		0.6
-	);
+	// The brand container drawn as text or icon (active navigation, composer
+	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
+	// legible brand ink where it does not (a light Träger colour, or the deep
+	// container on a dark surface). Fills keep using --m3-primary-container.
+	tokens['--oriso-primary-container-text'] =
+		wcagContrast(brand.container, tokens['--m3-surface']) >= CONTRAST_AA
+			? brand.container
+			: brand.text;
 	Object.assign(tokens, {
 		// Outgoing dark bubbles can be deep or bright. Invert their own fill
 		// and ink so the selected passage is visible on either kind of bubble.
@@ -838,40 +855,26 @@ export const computeOrisoPalette = (
 				? selectedSurface
 				: tokens['--m3-surface-container-lowest'],
 		'--oriso-on-selected-surface': tokens['--m3-on-surface'],
-		// Grab handles are tools, not states: brand rose in light, neutral in
-		// dark so they never read as an active accent.
-		'--oriso-drag-handle':
-			scheme === 'dark'
-				? tokens['--m3-outline']
-				: tokens['--m3-primary-fixed-dim'],
-		// Call buttons in the room header (FE#1134): one tonal pair each, from
-		// the brand. Video is the strong action, the phone the quiet one.
-		// Light keeps the soft 60 % look the header always had (laid over the
-		// surface here, so every value stays a plain colour); dark is solid.
-		'--oriso-call-video-surface':
-			scheme === 'dark'
-				? tokens['--m3-primary-fixed']
-				: over(
-						tokens['--m3-primary-container'],
-						tokens['--m3-surface'],
-						0.6
-					),
-		'--oriso-call-video-ink':
-			scheme === 'dark'
-				? tokens['--m3-on-primary-fixed']
-				: tokens['--m3-on-primary-container'],
+		// Grab handles are tools, not states: neutral grey in every scheme
+		// and contrast level, so a resting pill never reads as an accent
+		// (Frank, 2026-11-30: the rose pill went dark red in medium/high,
+		// "zu präsent"). Only a held handle takes the active colour.
+		'--oriso-drag-handle': tokens['--m3-outline'],
+		// One scrim per mode for every overlay (see `overlayScrim`).
+		'--oriso-scrim': overlayScrim(scheme, contrast).fill,
+		'--oriso-scrim-blur': overlayScrim(scheme, contrast).blur,
+		// Call buttons in the room header (FE#1134): video is the primary
+		// action, the phone the secondary one. The primary carries the exact
+		// brand fill with its own on-ink; the secondary is a surface container
+		// with the legible brand ink, so a light Träger colour (yellow) stays
+		// readable and dark mode goes dark.
+		'--oriso-call-video-surface': tokens['--m3-primary'],
+		'--oriso-call-video-ink': tokens['--m3-on-primary'],
 		'--oriso-call-audio-surface':
 			scheme === 'dark'
 				? tokens['--m3-surface-container-highest']
-				: lightAudioSurface,
-		'--oriso-call-audio-ink':
-			scheme === 'dark'
-				? tokens['--m3-primary']
-				: over(
-						tokens['--m3-primary-container'],
-						lightAudioSurface,
-						0.6
-					),
+				: tokens['--m3-surface-container-high'],
+		'--oriso-call-audio-ink': brand.text,
 		'--oriso-app-action': tokens['--m3-primary'],
 		'--oriso-lottie-accent-color': outlineRest,
 		'--oriso-lottie-secondary-color':

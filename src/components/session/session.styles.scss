@@ -49,10 +49,13 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 
 	// #597: active border when the session/chat chrome is focused/clicked,
-	// but not when the composer text area is selected.
+	// but not when the composer text area is selected, and not while the
+	// side panel's grip has the focus: then the panel wears the ring and the
+	// card keeps its resting line (FE#1134, Frank 2026-11-30).
 	&:focus-within:not(
 			:has(.textarea__wrapper-send-message--selected),
-			:has(.textarea__wrapper-send-message[data-auto-focused])
+			:has(.textarea__wrapper-send-message[data-auto-focused]),
+			:has(.chatStage__panelHandle:is(:focus, [data-dragging='true']))
 		) {
 		@include breakpoint($fromLarge) {
 			border: 2px solid var(--m3-primary-container, #cc1e1c);
@@ -704,7 +707,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		border: 0;
 		font-size: 15px;
 		font-weight: 600;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		text-decoration: underline;
 		cursor: pointer;
 		background-color: #f4f6f9;

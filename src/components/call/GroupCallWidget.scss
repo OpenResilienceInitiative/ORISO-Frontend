@@ -7,7 +7,6 @@
 	--call-control-bg: rgba(0, 0, 0, 0.6);
 	--call-control-bg-hover: rgba(0, 0, 0, 0.8);
 	--call-control-fg: #fff;
-	--call-control-bar-bg: #111;
 	--call-control-handle: rgba(255, 255, 255, 0.55);
 	--call-control-subtle-bg: rgba(255, 255, 255, 0.12);
 	--call-control-focus: var(--call-control-fg);
@@ -24,7 +23,8 @@
 .call-modal-backdrop {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, 0.45);
+	background: var(--oriso-scrim);
+	backdrop-filter: blur(var(--oriso-scrim-blur));
 	z-index: 9999;
 }
 
@@ -73,8 +73,13 @@
 	}
 }
 
+/*
+ * FE#1134: everything the host draws around the call follows the person's
+ * scheme, as the call inside does — no black frame around a light call, no
+ * light island beside a dark one.
+ */
 .connecting-popup {
-	background: #0b0b0b;
+	background: var(--m3-surface-container-high, #eae7e8);
 	border-radius: 16px;
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 	overflow: hidden;
@@ -84,7 +89,7 @@
 
 .livekit-room-container,
 .element-call-container {
-	background: #000;
+	background: var(--m3-surface, #fcf9f9);
 	border-radius: 16px;
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 	overflow: hidden;
@@ -99,7 +104,7 @@
 	flex: 1;
 	width: 100%;
 	border: none;
-	background: #000;
+	background: var(--m3-surface, #fcf9f9);
 	border-radius: 16px;
 }
 
@@ -334,39 +339,21 @@
 	z-index: 4;
 }
 
-.btn-end-call {
-	background: #fff;
-	color: #e53935;
-	border: 2px solid #e53935;
-	padding: 8px 20px;
-	border-radius: 6px;
-	cursor: pointer;
-	font-size: 14px;
-	font-weight: 600;
-	transition: all 0.2s;
-
-	&:hover {
-		background: #e53935;
-		color: #fff;
-		transform: scale(1.05);
-	}
-}
-
 .connecting-content {
 	padding: 40px 20px;
 	text-align: center;
-	background: #0b0b0b;
+	background: var(--m3-surface-container-high, #eae7e8);
 
 	h2 {
 		margin: 0 0 8px;
 		font-size: 20px;
 		font-weight: 600;
-		color: #f5f5f5;
+		color: var(--m3-on-surface, #1b1b1c);
 	}
 
 	p {
 		margin: 0 0 24px;
-		color: #bdbdbd;
+		color: var(--m3-on-surface-variant, #444748);
 		font-size: 14px;
 	}
 }
@@ -575,7 +562,14 @@
 	align-items: center;
 	justify-content: center;
 	height: var(--call-control-size);
-	background: var(--call-control-bar-bg);
+
+	/* Below the call, on the page: the scheme's surface and neutral grip. */
+	--call-control-fg: var(--m3-on-surface, #1b1b1c);
+	--call-control-handle: var(--m3-outline, #747878);
+	--call-control-subtle-bg: var(--m3-surface-container-highest, #e4e2e2);
+	--call-control-bg-hover: var(--m3-surface-container-high, #eae7e8);
+	--call-control-focus: var(--oriso-primary-text, #a5000a);
+	background: var(--m3-surface-container, #f0edee);
 }
 
 .element-call-float-grip {

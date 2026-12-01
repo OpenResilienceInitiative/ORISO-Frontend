@@ -20,8 +20,8 @@ describe('consultant-group-circle', () => {
 		GROUP_CIRCLE_TOUR_VERSION
 	);
 
-	it('is version 2: the practice rendering (FE#2545) shares id and version', () => {
-		expect(GROUP_CIRCLE_TOUR_VERSION).toBe(2);
+	it('is version 4: the practice rendering (FE#2545) shares id and version; its deeper flow and the practice call stage met', () => {
+		expect(GROUP_CIRCLE_TOUR_VERSION).toBe(4);
 	});
 
 	const steps = consultantGroupCircleTour.steps;

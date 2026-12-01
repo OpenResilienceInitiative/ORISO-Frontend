@@ -23,7 +23,7 @@ import { applyDeviceIsolationMode } from './matrixDeviceIsolation';
 import { matrixDecryptionRetry } from './matrixDecryptionRetry';
 import { appConfig } from '../utils/appConfig';
 import { matrixLiveEventBridge } from './matrixLiveEventBridge';
-import { startDeviceDehydration } from './matrixDeviceDehydration';
+import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import { matrixRoomHistoryKeyTransfer } from './matrixRoomHistoryKeyTransfer';
 import { encryptMatrixAttachment } from '../utils/matrixEncryptedAttachment';
 import {
@@ -1122,10 +1122,9 @@ export class MatrixClientService {
 		// during the login gap) and re-park a fresh one. Fire-and-forget and
 		// best-effort — no-ops unless the toggle is on, the server supports
 		// MSC3814, and secret storage (#437) is set up. Never blocks startup.
-		void startDeviceDehydration(
-			client,
-			appConfig?.releaseToggles?.enableDeviceDehydration === true
-		);
+		// The key is only reachable here once the SDK cached it on this device;
+		// a fresh device rehydrates inside the recovery scope (FE#2637).
+		void startConfiguredDeviceDehydration(client);
 	}
 
 	private scheduleTokenRefresh(

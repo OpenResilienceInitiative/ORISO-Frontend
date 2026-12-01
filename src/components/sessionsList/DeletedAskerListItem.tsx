@@ -1,9 +1,12 @@
 import * as React from 'react';
 import clsx from 'clsx';
 import { SessionCardBody } from '../sessionsListItem/SessionCardBody/SessionCardBody';
+import { TopicTag } from '../topicTag/TopicTag';
 import { DeletedAskerAvatar } from './DeletedAskerAvatar';
 import '../sessionsListItem/sessionsListItem.styles';
 import type { DeletedAskerRow } from './deletedAskerRows';
+import { ListCard } from './ListCard';
+import type { ListGroupEdges } from './listRows';
 
 /**
  * ORISO-Frontend#1159: where a deleted advice-seeker chat used to be. The same
@@ -16,27 +19,36 @@ export const DeletedAskerListItem = ({
 	locale,
 	translate,
 	isActive = false,
+	grouped = false,
+	edges,
 	onOpen
 }: {
 	row: DeletedAskerRow;
 	locale: string;
 	translate: (key: string, options?: Record<string, unknown>) => string;
 	isActive?: boolean;
+	/**
+	 * In the grouped list (`SessionsList`) the card joins the conversations'
+	 * one outline like every other card, instead of standing apart with its
+	 * own gap and corners (Frank, 2026-11-25).
+	 */
+	grouped?: boolean;
+	edges?: ListGroupEdges;
 	onOpen?: (row: DeletedAskerRow) => void;
 }) => {
 	const title = translate('sessionList.deletedAsker.title');
+	const topicLabel =
+		row.topic ?? translate('sessionList.deletedAsker.topicUnknown');
 	const date = Number.isFinite(row.timestamp)
 		? new Date(row.timestamp).toLocaleDateString(locale.split('@')[0])
 		: '';
 	const open = () => onOpen?.(row);
 	return (
-		<div
-			className={clsx(
-				'sessionsListItem',
-				'sessionsListItem--read',
-				'sessionsListItem--deletedAsker',
-				isActive && 'sessionsListItem--active'
-			)}
+		<ListCard
+			className="sessionsListItem--read sessionsListItem--deletedAsker"
+			active={isActive}
+			grouped={grouped}
+			edges={edges}
 			data-cy="sessions-list-deleted-asker-item"
 		>
 			<div
@@ -58,7 +70,16 @@ export const DeletedAskerListItem = ({
 				}}
 			>
 				<div className="sessionsListItem__row">
-					<div className="sessionsListItem__rowLeft" />
+					<div className="sessionsListItem__rowLeft">
+						{/* Frank, 2026-11-25: the chip stays where a normal
+						    card has it; "gelöscht" only when the topic is gone. */}
+						<TopicTag
+							className="sessionsListItem__topic"
+							title={topicLabel}
+						>
+							{topicLabel}
+						</TopicTag>
+					</div>
 					<div className="sessionsListItem__rowRight">
 						<div className="sessionsListItem__date">{date}</div>
 					</div>
@@ -81,6 +102,6 @@ export const DeletedAskerListItem = ({
 					}
 				/>
 			</div>
-		</div>
+		</ListCard>
 	);
 };

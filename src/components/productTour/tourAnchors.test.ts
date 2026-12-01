@@ -168,6 +168,28 @@ const anchorContract: Array<{
 		sourceFile: 'groupChat/JoinGroupChatView.tsx',
 		expected: /canStartChat\s*\?\s*'groupchat-start-button'/
 	},
+	{
+		// The desktop "Weitere Funktionen" trigger only: the practice flows
+		// name the flyout rows in their text (FE#2545).
+		anchor: 'session-menu-button',
+		sourceFile: 'sessionMenu/SessionMenu.tsx',
+		expected: /id="iconH"\s*data-tour-target="session-menu-button"/
+	},
+	{
+		// Chat-Info: who is in the circle, with role badges.
+		anchor: 'groupchat-info-participants',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "QR-Code anzeigen" and "Einladungs-Link kopieren".
+		anchor: 'groupchat-info-invite',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "Bearbeiten" of the room settings.
+		anchor: 'groupchat-info-edit',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
 	// Profile section cards: `tourTarget` in the route files.
 	{
 		anchor: 'profile-public',
@@ -259,6 +281,23 @@ const anchorContract: Array<{
 		anchor: 'profile-overview',
 		sourceFile: 'profile/Profile.tsx'
 	},
+	// The Einführung, watch-only and as practice (FE#2545): the Anfragen and
+	// "Meine Beratungen" lists and the real "Archiv" chip.
+	{
+		anchor: 'consultant-enquiries-list',
+		sourceFile: 'sessionsList/SessionsList.tsx',
+		expected:
+			/type === SESSION_LIST_TYPES\.ENQUIRY\s*\?\s*'consultant-enquiries-list'/
+	},
+	{
+		anchor: 'consultant-sessions-list',
+		sourceFile: 'sessionsList/SessionsList.tsx',
+		expected: /:\s*'consultant-sessions-list'/
+	},
+	{
+		anchor: 'sessions-archive-tab',
+		sourceFile: 'sessionsList/SessionsListToolbar.tsx'
+	},
 	// Settings cards: anchored inside each card's own component, so the
 	// card shell stays untouched. The three notification variants share one
 	// anchor; only one of them renders the first match.
@@ -272,7 +311,10 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-recovery',
-		sourceFile: 'profile/SecurityPrivacySettings.tsx'
+		sourceFile: 'profile/SecurityPrivacySettings.tsx',
+		// #2558: only while the card shows (password seal: when needed).
+		expected:
+			/data-tour-target=\{\s*showRecovery \? 'settings-recovery' : undefined\s*\}/
 	},
 	{
 		anchor: 'settings-delete-account',
@@ -288,7 +330,14 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-notifications',
-		sourceFile: 'profile/BrowserNotifications/index.tsx'
+		sourceFile: 'profile/BrowserNotifications/index.tsx',
+		// #2558: inside the counsellor's card that card carries it.
+		expected:
+			/data-tour-target=\{\s*embedded \? undefined : 'settings-notifications'\s*\}/
+	},
+	{
+		anchor: 'settings-notifications',
+		sourceFile: 'profile/NotificationsCard.tsx'
 	},
 	{
 		anchor: 'settings-display',
@@ -317,6 +366,17 @@ const anchorContract: Array<{
 	{
 		anchor: 'supervision-appointment-dialog',
 		sourceFile: 'supervisionPanel/SupervisorAppointmentDialog.tsx'
+	},
+	// The Teamberatung practice tour.
+	{
+		anchor: 'team-panel-participants',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /participantsTourTarget="team-panel-participants"/
+	},
+	{
+		anchor: 'team-panel-calls',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /callsTourTarget="team-panel-calls"/
 	}
 ];
 
@@ -383,6 +443,15 @@ const passThroughContract: Array<{ sourceFile: string; expected: RegExp }> = [
 	{
 		sourceFile: 'groupChat/entryRoom/GroupWaitingRoom.tsx',
 		expected: /tourTarget: primaryTourTarget/
+	},
+	{
+		// The side panel's avatar stack (the Teamberatung tour).
+		sourceFile: 'chatStage/PanelHeader.tsx',
+		expected: /tourTarget=\{participantsTourTarget\}/
+	},
+	{
+		sourceFile: 'message/ParticipantAvatarStack.tsx',
+		expected: /data-tour-target=\{tourTarget\}/
 	}
 ];
 

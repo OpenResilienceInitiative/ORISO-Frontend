@@ -271,14 +271,21 @@ export const HandoverGateButton = ({
 				}
 			}}
 		>
+			{/* Progress runs as a thin track along the bottom edge in the
+			    fill's own ink. A wash over the whole button would lighten the
+			    Träger colour under the label (blue #1565c0 rendered #3a7eca),
+			    and the fill must stay the exact brand colour. */}
 			{indeterminate ? (
 				<Box
 					aria-hidden
 					sx={{
 						'position': 'absolute',
-						'inset': 0,
-						'backgroundImage':
-							'linear-gradient(100deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.20) 42%, rgba(255,255,255,0.30) 50%, rgba(255,255,255,0.20) 58%, rgba(255,255,255,0) 80%)',
+						'left': 0,
+						'right': 0,
+						'bottom': 0,
+						'height': 4,
+						'opacity': 0.6,
+						'backgroundImage': `linear-gradient(100deg, transparent 20%, ${registrationMd3.onPrimary} 50%, transparent 80%)`,
 						'backgroundSize': '220% 100%',
 						'backgroundRepeat': 'no-repeat',
 						'animation': 'handoverGateSweep 2.8s linear infinite',
@@ -290,7 +297,8 @@ export const HandoverGateButton = ({
 						'@media (prefers-reduced-motion: reduce)': {
 							animation: 'none',
 							backgroundImage: 'none',
-							bgcolor: 'rgba(255, 255, 255, 0.12)'
+							bgcolor: registrationMd3.onPrimary,
+							opacity: 0.3
 						}
 					}}
 				/>
@@ -300,10 +308,11 @@ export const HandoverGateButton = ({
 					sx={{
 						'position': 'absolute',
 						'left': 0,
-						'top': 0,
 						'bottom': 0,
+						'height': 4,
 						'width': `${progress ?? GATE_PROGRESS[shownState]}%`,
-						'bgcolor': 'rgba(255, 255, 255, 0.16)',
+						'bgcolor': registrationMd3.onPrimary,
+						'opacity': 0.55,
 						'transition':
 							'width 600ms cubic-bezier(0.4, 0, 0.2, 1)',
 						'@media (prefers-reduced-motion: reduce)': {

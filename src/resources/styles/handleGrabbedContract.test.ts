@@ -92,7 +92,82 @@ const findings = () => {
 	return missing.sort();
 };
 
+/**
+ * Resting resize pills (Frank, 2026-11-30): grey in every scheme and
+ * contrast level. A rule that paints `__resizeHandlePill` without a held,
+ * hover or focus state is a resting rule; its background must not come from
+ * the outline-rest, accent or primary roles (in medium/high contrast the
+ * rose outline turned dark red: "zu präsent").
+ */
+const RESIZE_PILL = /__resizeHandlePill\b/;
+const NOT_AT_REST =
+	/:hover|:focus|:active|\[data-dragging|--dragging|--touched/;
+const REST_FORBIDDEN = /outline-rest|accent|primary/;
+
+const restingPillBackgrounds = () => {
+	const found: { where: string; value: string }[] = [];
+	for (const file of scssFiles(resolve(root, 'src'))) {
+		const path = relative(root, file);
+		parse(readFileSync(file, 'utf8')).walkRules((rule) => {
+			const resting = resolved(rule).filter(
+				(selector) =>
+					RESIZE_PILL.test(selector) && !NOT_AT_REST.test(selector)
+			);
+			if (resting.length === 0) return;
+			for (const node of rule.nodes) {
+				if (node.type !== 'decl') continue;
+				if (!/^background(?:-color)?$/.test(node.prop)) continue;
+				for (const selector of resting) {
+					found.push({
+						where: `${path} | ${selector}`,
+						value: node.value
+					});
+				}
+			}
+		});
+	}
+	return found;
+};
+
+/**
+ * Every host of a horizontal `ResizableHandle` rings what the grip resizes
+ * while it is held, through the one mixin in `_handles.scss` (Frank,
+ * 2026-11-30). A new host belongs on this list.
+ */
+export const RING_HOSTS = [
+	// Gespräche / Anfragen: the chat card right of the list.
+	'src/components/app/authenticatedApp.styles.scss',
+	// Story stage + the side panel's grip (app and stage share it).
+	'src/components/chatStage/chatStage.styles.scss',
+	// Zeitstrahl: the detail card.
+	'src/components/notificationsCenter/notificationsCenter.styles.scss',
+	// Meine Termine: the calendar card.
+	'src/components/calendar/calendar.styles.scss'
+];
+
 describe('handle contract (FE#1134)', () => {
+	it('lets every grip host ring what the grip resizes', () => {
+		for (const path of RING_HOSTS) {
+			const source = readFileSync(resolve(root, path), 'utf8');
+			expect(source, path).toMatch(/#\{\$resize-handle-held\}/);
+			expect(source, path).toMatch(/@include resize-ring\(/);
+		}
+	});
+
+	it('rests every resize pill in the neutral grip colour', () => {
+		const found = restingPillBackgrounds();
+		expect(
+			found.some(({ value }) => value.includes('--oriso-drag-handle')),
+			'the resting pill takes --oriso-drag-handle'
+		).toBe(true);
+		expect(
+			found
+				.filter(({ value }) => REST_FORBIDDEN.test(value))
+				.map(({ where, value }) => `${where}: ${value}`),
+			'resting pill painted with an outline-rest, accent or primary role'
+		).toEqual([]);
+	});
+
 	it('gives every handle a held state in the active colour', () => {
 		const missing = findings();
 		const unexpected = missing.filter((entry) => !EXEMPT.includes(entry));

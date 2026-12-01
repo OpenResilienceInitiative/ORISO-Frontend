@@ -6,6 +6,7 @@ import { calendarLocale } from '../calendar/calendarLocale';
 import type { AppointmentKind } from '../calendar/calendarModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
 import { DEFAULT_VALIDITY_MINUTES } from './invitationValidity';
+import type { GuestAccountMode } from '../guestAccountMode/guestAccountMode';
 
 /** Who may come in through the link (decision 8). */
 export type InvitationAccess = 'guests' | 'accounts' | 'both';
@@ -15,6 +16,28 @@ export const INVITATION_ACCESS: readonly InvitationAccess[] = [
 	'accounts',
 	'both'
 ];
+
+/**
+ * The same choice in UserService#1662 words: guests only = deleted after the
+ * session, both = the guest chooses, accounts only = permanent.
+ */
+export const GUEST_ACCOUNT_MODE_FOR_ACCESS: Record<
+	InvitationAccess,
+	GuestAccountMode
+> = {
+	guests: 'TEMPORARY',
+	both: 'GUEST_CHOOSES',
+	accounts: 'PERMANENT'
+};
+
+export const ACCESS_FOR_GUEST_ACCOUNT_MODE: Record<
+	GuestAccountMode,
+	InvitationAccess
+> = {
+	TEMPORARY: 'guests',
+	GUEST_CHOOSES: 'both',
+	PERMANENT: 'accounts'
+};
 
 export interface InvitationSlot {
 	start: Date;
@@ -46,6 +69,8 @@ export interface InvitationDialogValue {
 	sessionId?: number;
 	/** #2494 *1: topic id and optional name, when the door asks them (`linkDetails`). */
 	linkDetails?: { topic: string; name?: string };
+	/** FE#2597 *1: the medium from the dialog's Medium row (`media`). */
+	medium?: DirectLinkMedium;
 	/** Fields actually changed by an edit; omitted when creating. */
 	changed?: {
 		appointment: boolean;

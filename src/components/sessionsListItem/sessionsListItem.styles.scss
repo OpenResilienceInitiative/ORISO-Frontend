@@ -253,6 +253,11 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			background-color: var(--m3-primary, $primary);
 			border-color: var(--m3-primary, $primary);
+
+			// Figma 7086-57413: light container-ink dots on the primary fill. It
+			// reads for light Träger colours too (dark container ink on a light
+			// fill); dark mode switches to on-primary below.
+			// stylelint-disable-next-line oriso/paired-ink
 			color: var(--m3-on-primary-container, #ffe2de);
 
 			html[data-oriso-personal-scheme='dark'] & {
@@ -355,7 +360,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			.sessionsListItem__topic {
 				background-color: $session-chip-hover-bg;
-				color: var(--m3-on-primary, #fff);
+				color: var(--m3-on-secondary-container, #fff);
 			}
 
 			.sessionsListItem__postcode {
@@ -481,8 +486,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&__rowLeft {
 		display: flex;
 
-		// The tag sits level with the menu pill at the top of the row, not centred on it.
-		align-items: flex-start;
+		// The tag is centred on the menu pill's height (Frank 2026-11-30, *7:
+		// at the top it floated above the pill's centre). Replaces the
+		// top-aligned tag of the 17 Sep plate.
+		align-items: center;
 		gap: 8px;
 		flex: 1;
 		min-width: 0;
@@ -861,7 +868,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	// this only places it in the card.
 	&__topic {
 		text-align: left;
-		align-self: flex-start;
+		align-self: center;
 		flex: 0 1 auto;
 
 		@include topic-tag-colors;
@@ -1563,7 +1570,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		&--denied .splitButton__main,
 		&--denied .splitButton__main:disabled {
-			color: var(--m3-primary, #a5000a);
+			color: var(--oriso-primary-text, #a5000a);
 		}
 
 		// FE#2040: in selection mode the "Select case" button spans the whole
@@ -1746,7 +1753,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	.sessionsListItem__postcode {
 		background-color: transparent;
 		border-color: var(--m3-primary, #a5000a);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 
 	.sessionsListItem__menuIcon {
@@ -1994,7 +2001,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	align-items: center;
 	gap: 6px;
 	font-weight: 600;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 }
 
 .sessionsListItem__runningCallIcon {
@@ -2013,7 +2020,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	padding: 2px 8px;
 	border-radius: 999px;
 	background: var(--m3-secondary-container, #dde3ea);
-	color: var(--m3-on-surface-variant, #444748);
+	color: var(--m3-on-secondary-container, #444748);
 	font-size: 12px;
 	line-height: 16px;
 	white-space: normal;

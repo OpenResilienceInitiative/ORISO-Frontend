@@ -130,14 +130,27 @@ describe('EncryptionSettingsPanel', () => {
 		cleanup();
 	});
 
-	it('offers the existing recovery controls if the device is ready but protected drafts are locked', () => {
+	it('reports attention and offers recovery when protected drafts are locked', async () => {
 		draftOwner.value = 'signed-in-owner';
+		const onNeedsAttentionChange = vi.fn();
 		render(
-			<EncryptionSettingsPanel
-				clientOverride={{} as MatrixClient}
-				initialStatusOverride={healthy}
-				showHeading={false}
-			/>
+			<UserDataContext.Provider
+				value={
+					{
+						userData: { chatRecoveryMode: 'LOGIN_PASSWORD' }
+					} as any
+				}
+			>
+				<EncryptionSettingsPanel
+					clientOverride={{} as MatrixClient}
+					initialStatusOverride={healthy}
+					showHeading={false}
+					onNeedsAttentionChange={onNeedsAttentionChange}
+				/>
+			</UserDataContext.Provider>
+		);
+		await waitFor(() =>
+			expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true)
 		);
 		expect(
 			screen.getByRole('textbox', { name: 'Ersatzschlüssel' })
@@ -149,6 +162,36 @@ describe('EncryptionSettingsPanel', () => {
 				}) as HTMLButtonElement
 			).disabled
 		).toBe(true);
+	});
+
+	it('reports attention when the status check itself fails (#2558)', async () => {
+		getEncryptionStatus.mockRejectedValueOnce(new Error('probe failed'));
+		const onNeedsAttentionChange = vi.fn();
+		render(
+			<EncryptionSettingsPanel
+				clientOverride={{ getUserId: () => '@a:example.org' } as any}
+				showHeading={false}
+				onNeedsAttentionChange={onNeedsAttentionChange}
+			/>
+		);
+		expect(await screen.findByText(UNAVAILABLE_TEXT)).toBeTruthy();
+		// The panel reports attention from an effect after the text renders.
+		await waitFor(() =>
+			expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true)
+		);
+	});
+
+	it('stays quiet when this device has no encryption client (#2558)', async () => {
+		const onNeedsAttentionChange = vi.fn();
+		render(
+			<EncryptionSettingsPanel
+				clientOverride={null}
+				showHeading={false}
+				onNeedsAttentionChange={onNeedsAttentionChange}
+			/>
+		);
+		expect(await screen.findByText(UNAVAILABLE_TEXT)).toBeTruthy();
+		expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(false);
 	});
 
 	it('keeps typed recovery input when its surrounding group rerenders', () => {

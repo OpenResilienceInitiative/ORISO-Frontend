@@ -65,8 +65,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
 			userData: { displayName: 'ruhiger Fuchs 432' },
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		});
 		expect(Object.keys(identity).sort()).toEqual(
 			Object.keys(ON_THE_WIRE.animal).sort()
@@ -89,8 +88,7 @@ describe('the record that crosses into the call', () => {
 				avatarId: 'owl',
 				displayName: 'Beratung Nord'
 			},
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: true
 		});
 		expect(identity).toEqual(ON_THE_WIRE.motif);
 	});
@@ -99,8 +97,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
 			userData: { displayName: 'Susanne Pfeiffer' },
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: true
 		});
 		expect(identity).toEqual(ON_THE_WIRE.initials);
 	});
@@ -117,8 +114,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
 			userData: { userName: '@anon:oriso.test' },
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		});
 		// Call design S1: not the login name either. Without a public name an
 		// advice seeker is called by their animal.
@@ -141,8 +137,7 @@ describe('the record that crosses into the call', () => {
 				firstName: 'Susanne',
 				lastName: 'Pfeiffer'
 			},
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: true
 		});
 		expect(identity.name).toBe('Beratung Nord');
 	});
@@ -160,8 +155,7 @@ describe('the record that crosses into the call', () => {
 				lastName: 'Pfeiffer',
 				userName: 'krusty.clown_at_openresilience.cc'
 			},
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: true
 		});
 		expect(identity.name).toBe('Beratung');
 		expect(identity.role).toBe('counsellor');
@@ -178,8 +172,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
 			userData: {},
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		});
 		expect(identity.name).toBeTruthy();
 		expect(identity.name).toBe(animalNameOf(identity.file));
@@ -190,8 +183,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@hugo:oriso.test',
 			userData: { displayName: 'hugo.simpson_at_trail.ist' },
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		});
 		expect(identity.name).toBe(animalNameOf(identity.file));
 	});
@@ -204,8 +196,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
 			userData: {},
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		}) as CallIdentity & { iconColor?: string };
 		expect(identity.iconColor).toBeUndefined();
 		expect(identity.ink).toBeDefined();

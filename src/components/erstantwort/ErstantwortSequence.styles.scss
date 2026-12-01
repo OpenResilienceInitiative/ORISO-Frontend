@@ -172,7 +172,7 @@
 /* Emergency numbers: the last question, collapsed, red text and a phone icon
    (not colour alone). The divider lines stay neutral — no red frame. */
 .erstantwort__faq--emergency summary {
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 }
 
 .erstantwort__faq .erstantwort__faqIcon {
@@ -243,7 +243,7 @@
 
 	svg {
 		flex: none;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -252,7 +252,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 
 	.erstantwort__faqIcon {
 		font-size: 20px;

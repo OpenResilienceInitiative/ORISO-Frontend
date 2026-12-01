@@ -136,7 +136,7 @@ $cal-off-hatch: repeating-linear-gradient(
 	font-weight: 600;
 
 	&--today {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -166,7 +166,7 @@ $cal-off-hatch: repeating-linear-gradient(
 }
 
 .calendarView__more {
-	color: var(--m3-primary, #a5000a) !important;
+	color: var(--oriso-primary-text, #a5000a) !important;
 	font-weight: 500;
 }
 
@@ -565,8 +565,10 @@ $cal-off-hatch: repeating-linear-gradient(
 		// Light keeps its scheme ink, which is dark there anyway. In dark
 		// the ink turns light while the pink stays, so it names the
 		// `on-primary-fixed` roles.
-		// The red "soon" fill below sets its own ink, so it is left out.
-		html[data-oriso-personal-scheme='dark'] &:not(.calEntry--soon) {
+		// The red "soon" fill below sets its own ink, so it is left out; so
+		// is a list row, a card on the dark surface with its own ink.
+		html[data-oriso-personal-scheme='dark']
+			&:not(.calEntry--soon):not(.calEntry--listRow) {
 			--cal-kind: var(--m3-on-primary-fixed-variant, #930008);
 
 			color: var(--m3-on-primary-fixed, #410001) !important;
@@ -657,34 +659,7 @@ $cal-off-hatch: repeating-linear-gradient(
 		}
 
 		.calendarSoon {
-			color: var(--m3-primary, #a5000a);
-		}
-
-		// One's own appointment keeps its pink in the list too; in dark the
-		// ink on that `-fixed` fill is `on-primary-fixed`.
-		html[data-oriso-personal-scheme='dark']
-			&.calEntry--appointment:not(.calEntry--k-group) {
-			color: var(--m3-on-primary-fixed, #410001) !important;
-
-			// The dark hover layer would put that dark ink on near-black; the
-			// row keeps a `-fixed` pink under the pointer instead.
-			&:hover {
-				background: var(--m3-primary-fixed-dim, #ffb4aa) !important;
-			}
-
-			// FullCalendar's list cell sits between the row and the content
-			// and brings its own colour, so the content names its ink.
-			.calEntry__inner {
-				color: var(--m3-on-primary-fixed, #410001);
-			}
-
-			.calendarSoon {
-				color: var(--m3-on-primary-fixed-variant, #930008);
-			}
-
-			.calEntry__range {
-				color: var(--m3-on-primary-fixed-variant, #930008);
-			}
+			color: var(--oriso-primary-text, #a5000a);
 		}
 	}
 
@@ -920,7 +895,7 @@ $cal-off-hatch: repeating-linear-gradient(
 // Under a proposal: whom it waits for, in red.
 .calEntry__status {
 	overflow: hidden;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font-size: 10.5px;
 	font-weight: 600;
 	line-height: 14px;
@@ -1263,7 +1238,7 @@ $cal-avatar-tones: (#2f5d5a, #7a0e2a, #4b4f7a, #6d3d63, #7a5a1e, #36576e);
 	border: none;
 	border-radius: 18px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-size: 14px;
 	font-weight: 500;
@@ -1428,6 +1403,13 @@ $cal-page-gap: 12px;
 			padding-right: 0;
 		}
 	}
+}
+
+// The column's grip held: the calendar card it resizes wears the 2 px
+// active ring, not the column (Frank, 2026-11-30, FE#1134).
+.calendarPage:has(> .calendarSide__frame > #{$resize-handle-held})
+	> .calendarStage {
+	@include resize-ring($host-border: 1.5px, $radius: 30.5px);
 }
 
 // Rail: who and when per appointment, the display filter on top, a small
@@ -1838,7 +1820,7 @@ $cal-page-gap: 12px;
 	border: none;
 	border-radius: 16px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-size: 13px;
 	font-weight: 500;
@@ -1960,7 +1942,7 @@ $cal-page-gap: 12px;
 	border: 0;
 	border-radius: 6px;
 	background: none;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -2107,7 +2089,7 @@ $cal-page-gap: 12px;
 	padding: 0;
 	border: 0;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
@@ -2135,13 +2117,16 @@ $cal-page-gap: 12px;
 	line-height: 18px;
 	cursor: pointer;
 
-	svg {
+	// #2597: only the chip's own icon. The person's avatar inside a chip
+	// keeps its own colours (it was painted in the text colour, a dark
+	// animal on a dark circle) and its size.
+	> svg {
 		width: 16px;
 		height: 16px;
 		color: var(--cal-kind);
 	}
 
-	path {
+	> svg path {
 		fill: currentColor;
 	}
 
@@ -2160,6 +2145,60 @@ $cal-page-gap: 12px;
 
 	&:hover {
 		background: var(--m3-hover-layer, #f9eff0);
+	}
+}
+
+// #2597: the person picked under "Mit wem?" stays visible in the field,
+// with their avatar and a way to remove them.
+.calendarQuick__chosen {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	max-width: 60%;
+	margin-right: 6px;
+	padding: 2px 2px 2px 2px;
+	border-radius: 999px;
+	// The accent of one's own appointments, not light blue (Frank,
+	// 2026-11-30): `primary-fixed` with its own ink, in every scheme.
+	background: var(--m3-primary-fixed, #ffdad5);
+	color: var(--m3-on-primary-fixed, #410001);
+	font-size: 12.5px;
+	line-height: 18px;
+}
+
+.calendarQuick__chosenName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.calendarQuick__chosenRemove {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	// The dark hover layer is near the chip's dark ink; stay in the
+	// pink `-fixed` palette, like the appointment rows.
+	&:hover {
+		background: var(--m3-primary-fixed-dim, #ffb4aa);
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(0);
 	}
 }
 
@@ -2245,16 +2284,13 @@ $cal-page-gap: 12px;
 	align-items: center;
 	gap: 6px;
 	padding: 4px 11px;
-	border: 1px solid var(--m3-secondary, #4c555f);
+	// #2597 (Frank, 2026-11-30): the accent of one's own appointments
+	// instead of light blue. The `-fixed` pair keeps its contrast in every
+	// scheme, so dark needs no override. No line: quiet, as Frank asked.
+	border: 1px solid transparent;
 	border-radius: 999px;
-	background: var(--m3-secondary-fixed, #dae3f0);
-	color: var(--m3-secondary, #4c555f);
-
-	// Dark: `secondary` turns pale while the `-fixed` fill stays pale.
-	html[data-oriso-personal-scheme='dark'] & {
-		border-color: var(--m3-on-secondary-fixed-variant, #3f4852);
-		color: var(--m3-on-secondary-fixed-variant, #3f4852);
-	}
+	background: var(--m3-primary-fixed, #ffdad5);
+	color: var(--m3-on-primary-fixed-variant, #930006);
 	font: inherit;
 	font-size: 12.5px;
 	font-weight: 500;
@@ -2272,7 +2308,7 @@ $cal-page-gap: 12px;
 	}
 
 	&:hover {
-		background: var(--m3-secondary-fixed-dim, #bec7d4);
+		background: var(--m3-primary-fixed-dim, #ffb4aa);
 	}
 
 	&:focus-visible {
@@ -2337,7 +2373,7 @@ $cal-page-gap: 12px;
 .calendarQuick__more {
 	padding: 9px 12px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 
 	&:hover {
 		background: var(--m3-hover-layer, #f9eff0);
@@ -2373,6 +2409,8 @@ $cal-new-pill: #5f6365;
 $cal-new-pill-hover: #4b4f51;
 
 .calendarStage {
+	// Anchors the grip's ring overlay (`resize-ring`).
+	position: relative;
 	display: flex;
 	flex: 1;
 	flex-direction: column;
@@ -2396,6 +2434,23 @@ $cal-new-pill-hover: #4b4f51;
 	.calendarPage--sheet & {
 		padding-bottom: 80px;
 	}
+}
+
+// FE#2597 *34: the stage's parts in one box that adds no layout of its
+// own, so an open Termin-Info can make them inert together.
+.calendarStage__under {
+	display: contents;
+}
+
+// The Termin-Info covers the stage like the Chat-Info covers the chat:
+// same card, same corners.
+.calendarStage__info {
+	position: absolute;
+	z-index: 3;
+	inset: 0;
+	overflow: hidden;
+	border-radius: inherit;
+	background: var(--m3-surface-container-lowest, #ffffff);
 }
 
 // "+ Neu", who is shown with the title, then the view and the round
@@ -2542,7 +2597,7 @@ $cal-new-pill-hover: #4b4f51;
 	&[aria-pressed='true'],
 	&[aria-expanded='true'] {
 		background: var(--m3-selected-layer, #f5e6e7);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -3064,7 +3119,7 @@ $cal-new-pill-hover: #4b4f51;
 
 	&--more {
 		padding: 0 12px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-weight: 600;
 	}
 }
@@ -3168,6 +3223,33 @@ $cal-new-pill-hover: #4b4f51;
 	min-height: 0;
 }
 
+// #2597 (Frank, 2026-11-30): "Wenn hier nichts drin ist, sollte auch nicht
+// das Feld so riesig sein." The list is only as tall as its days and
+// scrolls once they fill the box; "Links ohne Termin" takes the rest.
+.calendarView--list {
+	height: auto;
+	max-height: 100%;
+	overflow-y: auto;
+
+	> .fc,
+	> div:first-child {
+		flex: none;
+	}
+}
+
+.calendarPager:has(> .calendarView--list),
+.calendarPager:has(> * > .calendarView--list),
+// FE#2597 *34: in the list the view sits in the columns wrapper.
+.calendarPager:has(> .calendarColumns > .calendarColumn--own > .calendarView--list) {
+	flex: 0 1 auto;
+}
+
+.calendarStage__grid:has(.calendarView--list) .calendarPage__links {
+	flex: 1 1 auto;
+	max-height: none;
+	min-height: 160px;
+}
+
 // --- Side by side ---
 
 .calendarSplit {
@@ -3247,7 +3329,7 @@ $cal-new-pill-hover: #4b4f51;
 	line-height: 20px;
 
 	.calendarSplit__group--today & {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }
 
@@ -3726,7 +3808,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 1px solid var(--m3-outline, #747878);
 	border-radius: 20px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
@@ -3895,7 +3977,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 0;
 	border-radius: 6px;
 	background: none;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -4332,7 +4414,7 @@ $cal-new-pill-hover: #4b4f51;
 		flex: none;
 		width: 24px;
 		height: 24px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 
 	&__title {
@@ -4526,7 +4608,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: 0;
 	border-radius: 20px;
 	background: transparent;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
@@ -4566,4 +4648,265 @@ $cal-new-pill-hover: #4b4f51;
 	> :first-child {
 		margin-top: 4px;
 	}
+}
+
+// FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
+// accent bar in the entry's colour, instead of the pink block: time, kind,
+// person, and "Zum Chat" as its own button. The row opens the entry.
+// The list card both lists share (own rows and a colleague's column): a
+// white card with a thin accent bar, the same surface and hover. The own
+// rows have to beat the pink entry rules, hence `$important`.
+@mixin calendar-list-card($bar, $important: false) {
+	$flag: if($important, !important, null);
+
+	position: relative;
+	margin: 4px 8px;
+	border-radius: 12px $flag;
+	background: var(--m3-surface-container-lowest, #ffffff) $flag;
+	color: var(--m3-on-surface, #1b1b1c) $flag;
+
+	&::before {
+		position: absolute;
+		top: 8px;
+		bottom: 8px;
+		left: 0;
+		width: 4px;
+		border-radius: 2px;
+		background: $bar;
+		content: '';
+	}
+
+	&:hover {
+		background: var(--m3-hover-layer, #f9eff0) $flag;
+	}
+}
+
+.calEntry.calEntry--listRow {
+	@include calendar-list-card(var(--m3-primary, #a5000a), true);
+
+	// A colleague's row and a blocker keep a quiet bar.
+	&.calEntry--colleague::before,
+	&.calEntry--blocker::before {
+		background: var(--m3-outline-variant, #d8c2bf);
+	}
+}
+
+.calEntry .calEntry__inner.calEntry__inner--listRow {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	text-align: start;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+	padding: 6px 8px 6px 16px;
+}
+
+// The row's own control spans time and person; it looks like plain text.
+.calEntry__listOpen {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	text-align: start;
+
+	&:focus-visible {
+		@include control-focus-ring(1px);
+	}
+}
+
+.calEntry__listTime {
+	flex: none;
+	min-width: 104px;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.calEntry__listBody {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.calEntry__chatButton {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px;
+	border: 1px solid var(--m3-outline-variant, #d8c2bf);
+	border-radius: 16px;
+	background: transparent;
+	color: var(--m3-primary, #a5000a);
+	cursor: pointer;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover {
+		background: var(--m3-hover-layer, #f9eff0);
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(1px);
+	}
+}
+
+// FE#2597 *34 part 3 (Frank, 30 Nov: "Eigene Spalte daneben"): in the list,
+// one's own column and one per colleague shown, side by side. Without
+// colleagues the wrappers step aside and the list fills the stage as before.
+.calendarColumns {
+	display: flex;
+	flex: 1;
+	gap: 8px;
+	min-height: 0;
+	overflow-x: auto;
+
+	// No overflow either: FullCalendar takes a scrolling ancestor for the
+	// edge its hits are clipped to, and a box-less one clips everything.
+	&.calendarColumns--single,
+	&.calendarColumns--single > .calendarColumn {
+		display: contents;
+		overflow: visible;
+	}
+}
+
+.calendarColumn {
+	display: flex;
+	flex: 0 1 220px;
+	flex-direction: column;
+	min-width: 200px;
+	min-height: 0;
+	border-radius: 12px;
+	background: var(--m3-surface-container-low, #f6f3f3);
+
+	// One's own list takes the room the colleagues leave.
+	&.calendarColumn--own {
+		flex: 1 1 auto;
+		min-width: 360px;
+	}
+}
+
+.calendarColumn__head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	padding: 10px 12px;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.calendarColumn__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.calendarColumn__body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding-bottom: 8px;
+}
+
+.calendarColumn__note {
+	display: block;
+	margin: 8px 12px;
+	color: var(--m3-on-surface-variant, #534341);
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.calendarColumn__dayHead {
+	margin: 0;
+	padding: 8px 12px 4px;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.calendarColumn__rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+// The same white card with a quiet bar as a colleague's row in one's own
+// list before part 3.
+.calendarColumn__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 8px;
+	@include calendar-list-card(var(--m3-outline-variant, #d8c2bf));
+
+	width: calc(100% - 16px);
+	min-height: 44px;
+	padding: 6px 8px 6px 16px;
+	border: 0;
+	cursor: pointer;
+	font: inherit;
+	text-align: start;
+
+	&:focus-visible {
+		@include control-focus-ring(1px);
+	}
+
+	// A narrow column: the time on its own line, kind and name under it.
+	.calEntry__listTime {
+		flex-basis: 100%;
+		min-width: 0;
+	}
+}
+
+.calendarColumn__glyph {
+	display: inline-flex;
+	flex: none;
+	color: var(--m3-on-surface-variant, #534341);
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+}
+
+.calendarColumn__label {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// The Termin-Info's hero avatar without a picture (a colleague, or a
+// person without avatar data): round initials, like everywhere else.
+.calendarEntryInfo__avatar:not(.calAvatar--user) {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font-weight: 600;
 }

@@ -19,11 +19,11 @@ import { callManager, CallData } from '../../services/CallManager';
 import { CallShareForCall } from './share/CallShareForCall';
 import { apiCreateCallShareLink } from '../../api/apiCallShareLink';
 import {
-	callStartFor,
 	deliverJoinMedia,
 	devicesForCall,
 	type JoinMedia
 } from './prejoin/callPrejoin';
+import { useCallStartForCall } from './prejoin/useCallStartForCall';
 import { useJoinMediaForCall } from './prejoin/useJoinMediaForCall';
 import {
 	groupConversationRoomOf,
@@ -303,15 +303,15 @@ export const GroupCallWidget: React.FC = () => {
 	 */
 	const joinMediaRoom = callData?.signalRoomId ?? callData?.roomId;
 	const joinMediaIsVideo = !!callData?.isVideo;
-	const joinMedia = useJoinMediaForCall(
-		joinMediaRoom,
+	const joinMediaCallKey =
 		shouldPrepareWidget && callData
 			? `${callData.callId ?? ''}|${callRoomId ?? ''}`
-			: null
-	);
-	const callStart = useMemo(
-		() => callStartFor(joinMediaIsVideo, joinMedia),
-		[joinMediaIsVideo, joinMedia]
+			: null;
+	const joinMedia = useJoinMediaForCall(joinMediaRoom, joinMediaCallKey);
+	const callStart = useCallStartForCall(
+		joinMediaIsVideo,
+		joinMedia,
+		joinMediaCallKey
 	);
 
 	const [isMobileView, setIsMobileView] = useState(false);
@@ -452,7 +452,7 @@ export const GroupCallWidget: React.FC = () => {
 	 *
 	 * The iframe cannot work this out: the animal is a stored choice from the
 	 * userservice, an advice seeker's colours come from the anonymous-name
-	 * engine, and a counsellor's from the tenant's brand pair. None of that is
+	 * engine, and a counsellor's the Träger's raw brand pair. None of that is
 	 * visible inside the widget, and deriving a substitute there is the one
 	 * thing the design forbids. So each client publishes its own identity into
 	 * the call room and the fork reads what it is given.

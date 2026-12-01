@@ -261,3 +261,26 @@ describe.each([
 		}
 	);
 });
+
+describe('brand text in the call stays legible for a light Träger colour (FE#1134)', () => {
+	const firstValue = (css: string, scheme: string, role: string) => {
+		const block = css.split(`.${scheme}.${scheme} {`)[1].split('}')[0];
+		return new RegExp(`${role}:\\s*(#[0-9a-f]{6})`, 'i').exec(block)?.[1];
+	};
+
+	it.each([
+		'--cpd-color-text-action-accent',
+		'--cpd-color-text-link-external',
+		'--cpd-color-border-focused'
+	])(
+		'%s reads on the light canvas for yellow at standard contrast',
+		(role) => {
+			const css = buildCallThemeCss('#f9a825');
+			const surface = computeOrisoPalette({ primary: '#f9a825' }, 'light')
+				.tokens['--m3-surface'];
+			const ink = firstValue(css, 'cpd-theme-light', role)!;
+			const minimum = role.includes('border') ? 3 : 4.5;
+			expect(wcagContrast(ink, surface)).toBeGreaterThanOrEqual(minimum);
+		}
+	);
+});

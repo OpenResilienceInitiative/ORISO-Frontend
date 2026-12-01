@@ -244,10 +244,6 @@ html[data-oriso-personal-scheme='dark'] {
 		background: var(--m3-surface, Canvas);
 		color: var(--m3-on-surface, CanvasText);
 	}
-
-	.personalDisplayDialog .m3Dialog__backdrop {
-		background: color-mix(in srgb, var(--m3-scrim, #000) 74%, transparent);
-	}
 }
 
 .personalDisplayDialog .m3Dialog__title {
@@ -265,7 +261,7 @@ html[data-oriso-personal-scheme='dark'] {
 	font-variant-numeric: tabular-nums;
 
 	.personalDisplaySize__slider {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 
 		.MuiSlider-mark {
 			inline-size: 4px;
@@ -334,6 +330,6 @@ html[data-oriso-personal-scheme='dark'] {
 
 	svg {
 		flex: none;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }

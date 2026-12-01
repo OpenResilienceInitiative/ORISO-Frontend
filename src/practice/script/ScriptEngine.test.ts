@@ -5,7 +5,7 @@ import {
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID
 } from '../practiceIds';
-import { practiceAcceptTour, practiceSupervisionTour } from '../practiceTours';
+import { practiceIntroTour, practiceSupervisionTour } from '../practiceTours';
 import {
 	createScriptEngine,
 	PRACTICE_SCRIPT_VERSION,
@@ -63,6 +63,18 @@ describe('ScriptEngine', () => {
 		expect(
 			script.reactionFor({ type: 'counsellor-supervision-message' })
 		).toEqual(script.reactionFor(supervisorAdded));
+	});
+
+	it("lets the colleague answer the counsellor's first team message with the approved team line (Teamberatung)", () => {
+		const script = createTestScript('de');
+
+		expect(script.reactionFor({ type: 'counsellor-team-message' })).toEqual(
+			{
+				roomId: PRACTICE_TEAM_ROOM_ID,
+				sender: PRACTICE_CAST.colleague.matrixUserId,
+				body: SPEC_DE.teamColleagueMessage
+			}
+		);
 	});
 
 	it('casts a second practice supervisor to swap to (FE#2545)', () => {
@@ -201,10 +213,10 @@ describe('ScriptEngine', () => {
 			PRACTICE_SCRIPT_VERSION
 		);
 		// A script change bumps the tour versions: move them together.
-		expect(practiceAcceptTour.version).toBe(PRACTICE_SCRIPT_VERSION);
-		// FE#2545: Supervision went to version 2 on its own (PO, 25 Nov), so
-		// it shows as new to who completed the old card; the script did not
-		// change.
+		// FE#2545: the Einführung (which absorbed F1) and Supervision went to
+		// version 2 on their own (PO: reworked tours show as new); the script
+		// did not change.
+		expect(practiceIntroTour.version).toBe(PRACTICE_SCRIPT_VERSION + 1);
 		expect(practiceSupervisionTour.version).toBe(
 			PRACTICE_SCRIPT_VERSION + 1
 		);

@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Anzeige",
+		"viaSidebar": {
+			"title": "Menüleiste",
+			"label": "Anzeige in der Menüleiste",
+			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet finden Sie diese Einstellungen weiterhin hier in Ihrem Profil."
+		},
 		"accessibility": "Zugänglichkeit",
 		"textSize": "Textgröße",
 		"currentSize": "Gewählte Textgröße",
@@ -85,8 +90,10 @@
 		"description": "Wie die Liste anstehende Termine zeigt. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"legend": "Blättern",
-			"panes": "Zwei Bereiche: oben die Zukunft, unten die Vergangenheit",
-			"single": "Eine Zeitleiste: die Zukunft öffnet sich erst, wenn man über „Jetzt“ hinaus weiterzieht"
+			"panes": "Zwei Bereiche",
+			"single": "Eine Zeitleiste",
+			"panesHint": "Oben die anstehenden Termine, unten die vergangenen Gespräche.",
+			"singleHint": "Eine durchgehende Liste: die Zukunft öffnet sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
 		},
 		"reveal": {
 			"legend": "Bei anstehenden Terminen zeigen",
@@ -1303,7 +1310,7 @@
 			},
 			"chatClosedOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde bereits beendet."
 			},
 			"content": {
@@ -1330,7 +1337,7 @@
 			},
 			"successOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde erfolgreich verlassen."
 			}
 		},
@@ -1367,14 +1374,14 @@
 			},
 			"successOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde erfolgreich beendet."
 			}
 		},
 		"stopped": {
 			"overlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde beendet."
 			}
 		},
@@ -2919,7 +2926,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Sie haben den Empfang von Benachrichtigungen für diesen Browser abgelehnt. Um Push-Benachrichtigungen zu aktivieren, müssen Sie diese zuerst in Ihren Browsereinstellungen zulassen."
+				"message": "Sie haben den Empfang von Benachrichtigungen für diesen Browser abgelehnt. Um Push-Benachrichtigungen zu aktivieren, müssen Sie diese zuerst in Ihren Browsereinstellungen zulassen.",
+				"title": "In diesem Browser blockiert",
+				"intro": "Ihr Browser lässt für diese Seite keine Benachrichtigungen zu. Das können nur Sie im Browser ändern:",
+				"step1": "Klicken Sie links in der Adresszeile auf das Schloss- oder Regler-Symbol.",
+				"step2": "Stellen Sie „Benachrichtigungen“ auf „Zulassen“.",
+				"step3": "Kommen Sie hierher zurück und tippen Sie auf „Erneut prüfen“.",
+				"recheck": "Erneut prüfen"
 			},
 			"description": "Wenn Sie online sind, informieren wir Sie in diesem Browser, wenn Sie eine neue Nachricht erhalten haben.",
 			"initialEnquiry": {
@@ -2978,7 +2991,11 @@
 				"button": {
 					"cancel": "Abbrechen",
 					"edit": "Bearbeiten",
-					"save": "Speichern"
+					"save": "Speichern",
+					"change": "Ändern",
+					"set": "Festlegen",
+					"changeField": "{{field}} ändern",
+					"setField": "{{field}} festlegen"
 				}
 			},
 			"email": "E-Mail-Adresse",
@@ -3015,7 +3032,8 @@
 					"empty": "Es ist noch kein öffentlicher Link-Name aktiv. Der UUID-Link wird weiterhin verwendet.",
 					"pending": "Wartet auf Freigabe durch eine Administration: {{slug}}",
 					"rejected": "Der zuletzt angefragte Link-Name wurde abgelehnt."
-				}
+				},
+				"emptyValue": "Noch kein eigener Name aktiv"
 			},
 			"profileIcon": "Profilbild",
 			"register": {
@@ -3432,8 +3450,10 @@
 				},
 				"title": "Einstellungen",
 				"keyboardShortcuts": "Tastaturkürzel",
-				"myLinks": "Meine Links"
-			}
+				"myLinks": "Meine Links",
+				"callDevices": "Kamera & Ton"
+			},
+			"favourites": "Meine Standards"
 		},
 		"spokenLanguages": {
 			"info": "Wählen Sie die Sprache(n) aus, in der Sie die Ratsuchenden beraten können. Deutsch ist als Standardsprache vorausgewählt und kann nicht entfernt werden.",
@@ -3599,7 +3619,38 @@
 			"conversation": "Beratung",
 			"usernameShown": "Kein Anzeigename – sichtbar ist Ihr Benutzername",
 			"edit": "Anzeigenamen für {{name}} ändern",
+			"set": "Anzeigenamen für {{name}} festlegen",
 			"inputLabel": "Anzeigename für {{name}}"
+		},
+		"favourites": {
+			"title": "Meine Standards",
+			"description": "Damit öffnen Kalender, Gesprächsliste und neue Gesprächskreise. Sie können jederzeit wechseln.",
+			"calendarView": "Kalender öffnet mit",
+			"circleFormat": "Neuer Gesprächskreis im Format",
+			"circleFormatLast": "Wie zuletzt verwendet",
+			"listFilter": "Meine Gespräche öffnet mit",
+			"listFilterAll": "Allen Gesprächen",
+			"none": "Wie bisher (Liste)",
+			"everywhere": "Gilt für Ihr Konto, auch in anderen Browsern.",
+			"saveError": "Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
+		},
+		"notificationsCard": {
+			"title": "Benachrichtigungen",
+			"description": "Wie und wo wir Sie auf Neues hinweisen.",
+			"email": {
+				"title": "Per E-Mail",
+				"description": "Wenn Sie nicht angemeldet sind."
+			},
+			"browser": {
+				"title": "In diesem Browser",
+				"description": "Pop-ups, solange ORISO in diesem Browser geöffnet ist."
+			},
+			"lists": {
+				"title": "Ton, Ansicht und Filter je Liste",
+				"description": "Stellen Sie direkt in der Liste ein, was Sie hören und sehen.",
+				"enquiries": "Anfragen einstellen",
+				"sessions": "Gespräche einstellen"
+			}
 		}
 	},
 	"qrCode": {
@@ -4999,11 +5050,19 @@
 				"menu": "Terminmenü"
 			}
 		},
+		"draft": {
+			"tag": "Entwurf"
+		},
+		"fallback": {
+			"topic": "Anfrage",
+			"preview": "Wartet auf eine Beratung"
+		},
 		"deletedAsker": {
 			"title": "Gelöschte:r Ratsuchende:r",
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",
 			"preview": "Chat wurde gelöscht",
-			"previewArchived": "Gelöscht · im Archiv"
+			"previewArchived": "Gelöscht · im Archiv",
+			"topicUnknown": "gelöscht"
 		}
 	},
 	"statusOverlay": {
@@ -5555,6 +5614,7 @@
 			"none": "Für dieses Gespräch ist noch kein Termin vereinbart.",
 			"requestHint": "Schreiben Sie Ihrer Beratungsperson im Chat, wann es Ihnen passt.",
 			"requestHintBooking": "Wählen Sie eine freie Zeit Ihrer Beratungsperson und buchen Sie den Termin direkt.",
+			"awaitingCounsellor": "Termine können Sie buchen, sobald eine Beratungsperson Ihre Anfrage angenommen hat.",
 			"request": "Termin anfragen",
 			"loading": "Der Termin wird geladen …",
 			"error": "Der Termin konnte gerade nicht geladen werden. Bitte versuchen Sie es später noch einmal.",
@@ -5686,6 +5746,7 @@
 			},
 			"6": {
 				"intro": "Im Profilbereich können Sie persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Ihres Urlaubs aktivieren, Ihr Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen.",
+				"introWithPractice": "Im Profilbereich können Sie persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Ihres Urlaubs aktivieren, Ihr Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen. <br /><br /> Am Computer können Sie das unter Hilfe → Rundgänge auch üben.",
 				"title": "Profil"
 			},
 			"done": "Fertig",
@@ -5723,6 +5784,46 @@
 				"off": "Aus: Der Knopf „?“ ist ausgeblendet. Ihre Rundgänge finden Sie weiterhin hier."
 			},
 			"autoHide": "Der Knopf „?“ blendet sich von selbst aus, solange ein Gespräch offen ist, ein Rundgang läuft oder die Anrufleiste zu sehen ist."
+		},
+		"practice": {
+			"step": {
+				"intro": {
+					"title": "Einführung",
+					"intro": "Willkommen! In dieser Übung lernen Sie Ihren Arbeitsbereich an einer erfundenen Anfrage kennen, nichts wird gesendet oder gespeichert."
+				},
+				"enquiries": {
+					"title": "Anfragen",
+					"intro": "Hier stehen alle offenen Anfragen, die noch niemand angenommen hat, und Ihr ganzes Team sieht diese Liste. Die ältesten stehen oben, damit die zuerst eingegangenen nicht warten."
+				},
+				"openEnquiry": {
+					"title": "Anfrage öffnen",
+					"intro": "In der Liste wartet eine Übungsanfrage. Klicken Sie darauf und lesen Sie, worum es geht."
+				},
+				"accept": {
+					"title": "Anfrage annehmen",
+					"intro": "Klicken Sie auf „Anfrage annehmen“: Die Anfrage wandert in „Meine Beratungen“ und Ihr Team sieht sie nicht mehr in der Liste."
+				},
+				"reply": {
+					"title": "Erste Antwort schreiben",
+					"intro": "Die Anfrage gehört jetzt Ihnen: Oben sehen Sie die automatische Erstantwort und die erste Nachricht. Schreiben Sie eine kurze Antwort und senden Sie sie ab."
+				},
+				"answered": {
+					"title": "Die Antwort ist da",
+					"intro": "Die ratsuchende Person hat Ihnen geantwortet. So geht die Beratung im Chat weiter."
+				},
+				"mySessions": {
+					"title": "Meine Beratungen",
+					"intro": "Hier finden Sie alle Anfragen, die Sie angenommen haben, jetzt auch die Übungsanfrage. Der zuletzt bearbeitete Verlauf steht oben."
+				},
+				"archive": {
+					"title": "Archiv",
+					"intro": "Ruhende Unterhaltungen können Sie archivieren: Sie werden nicht gelöscht, sondern stehen unter „Archiv“. Schreibt jemand wieder, kommt die Unterhaltung zurück in Ihre Liste."
+				},
+				"done": {
+					"title": "Geschafft!",
+					"intro": "Sie haben eine Anfrage angenommen und beantwortet. Weitere Rundgänge finden Sie im Profil unter „Hilfe“, mit der Schaltfläche unten beenden Sie die Übung."
+				}
+			}
 		}
 	},
 	"banner": {
@@ -6513,44 +6614,6 @@
 				}
 			}
 		},
-		"practiceAccept": {
-			"title": "Übung: Anfrage annehmen",
-			"summary": "Üben Sie im geschützten Übungsbereich, eine Anfrage anzunehmen und die erste Antwort zu schreiben. Alle Personen und Inhalte sind erfunden.",
-			"step": {
-				"navEnquiries": {
-					"title": "Anfragen öffnen",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Neue Anfragen finden Sie hier unter „Anfragen“."
-				},
-				"openEnquiry": {
-					"title": "Anfrage öffnen",
-					"intro": "In der Liste wartet eine Übungsanfrage. Klicken Sie darauf, um sie zu öffnen."
-				},
-				"openTeam": {
-					"title": "Team-Chat öffnen",
-					"intro": "Bei Ihnen ist der Team-Chat aktiviert: Damit stimmen Sie sich mit Ihrem Team ab, bevor Sie annehmen. Klicken Sie auf „Team-Chat öffnen“."
-				},
-				"teamReply": {
-					"title": "Im Team antworten",
-					"intro": "Lesen Sie die Nachricht aus dem Team und schreiben Sie eine Antwort. Wenn Sie die Anfrage annehmen, wird der Team-Chat geschlossen."
-				},
-				"accept": {
-					"title": "Anfrage annehmen",
-					"intro": "Klicken Sie auf „Anfrage annehmen“: Die Anfrage wandert in „Meine Beratungen“ und ist für Ihr Team nicht mehr in der Liste."
-				},
-				"firstAnswer": {
-					"title": "Erstantwort und erste Nachricht",
-					"intro": "Die Anfrage gehört jetzt Ihnen. Im Chat sehen Sie die automatische Erstantwort und die erste Nachricht der ratsuchenden Person."
-				},
-				"reply": {
-					"title": "Erste Antwort schreiben",
-					"intro": "Schreiben Sie der ratsuchenden Person eine kurze Antwort und senden Sie sie ab. Sie bleibt in der Übung und wird nirgends gespeichert."
-				},
-				"done": {
-					"title": "Geschafft!",
-					"intro": "Gut gemacht: Sie haben eine Anfrage angenommen und beantwortet. Mit der Schaltfläche unten beenden Sie die Übung."
-				}
-			}
-		},
 		"launcher": {
 			"eyebrow": "Hilfe",
 			"title": "Rundgänge",
@@ -6636,7 +6699,7 @@
 				},
 				"calls": {
 					"title": "Anrufe in der Supervision",
-					"intro": "Ihr Träger kann im Supervisions-Chat Audio- und Videoanrufe erlauben, auch wenn sie mit Ratsuchenden ausgeschaltet sind. Das legt die Administration fest; in der Übung wird nicht angerufen."
+					"intro": "Hier starten Sie einen Video- oder Audioanruf mit Ihrer Supervision, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
 				},
 				"appointment": {
 					"title": "Termin mit der Supervision",
@@ -6645,6 +6708,56 @@
 				"done": {
 					"title": "Geschafft!",
 					"intro": "Sie kennen jetzt die wichtigsten Wege der Supervision. Mit der Schaltfläche unten beenden Sie die Übung."
+				}
+			}
+		},
+		"teamDiscussion": {
+			"title": "Teamberatung",
+			"summary": "Wie Sie bei einer offenen Anfrage den Team-Chat einschalten, Ihr Team fragen und den Chat wieder ausschalten.",
+			"step": {
+				"intro": {
+					"title": "Teamberatung: das Team fragen",
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprechen Sie eine offene Anfrage im Team-Chat – die ratsuchende Person sieht ihn nicht."
+				},
+				"openEnquiry": {
+					"title": "Anfrage öffnen",
+					"intro": "In der Liste wartet eine Übungsanfrage. Klicken Sie darauf, um sie zu öffnen; annehmen müssen Sie sie nicht."
+				},
+				"switchOn": {
+					"title": "Team-Chat einschalten",
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Team-Chat einschalten“. Der Team-Chat gehört nur zu dieser Anfrage."
+				},
+				"panel": {
+					"title": "Nur fürs Team",
+					"intro": "Rechts ist jetzt der Team-Chat zu dieser Anfrage offen. Der Hinweis „Nur fürs Team“ zeigt: Die ratsuchende Person ist hier nicht dabei."
+				},
+				"write": {
+					"title": "Das Team fragen",
+					"intro": "Tippen Sie @, wählen Sie Alex (Übung) und fragen Sie kurz, wer die Anfrage übernehmen kann. Senden Sie die Nachricht dann ab."
+				},
+				"reply": {
+					"title": "Antwort aus dem Team",
+					"intro": "Alex (Übung) hat geantwortet. Sobald jemand die Anfrage annimmt, wird der Team-Chat geschlossen und ist nur noch lesbar."
+				},
+				"participants": {
+					"title": "Wer dabei ist",
+					"intro": "Die Bilder oben zeigen, wer im Team-Chat dabei ist; der Name daneben nennt nur die Anfrage. Die ratsuchende Person ist nicht dabei, mitmachen können alle Kolleg:innen, die diese Anfrage sehen."
+				},
+				"calls": {
+					"title": "Anrufe im Team",
+					"intro": "Hier starten Sie einen Video- oder Audioanruf mit dem Team, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
+				},
+				"notify": {
+					"title": "Benachrichtigungen",
+					"intro": "Erwähnen Sie jemanden mit @, bekommt die Person die Benachrichtigung „Erwähnung im Team-Chat“. Darin führt „Team-Chat öffnen“ direkt hierher."
+				},
+				"switchOff": {
+					"title": "Team-Chat ausschalten",
+					"intro": "Klicken Sie wieder auf ⋮, dann auf „Team-Chat ausschalten“ und bestätigen Sie mit „Ausschalten“. Der Verlauf bleibt lesbar, und Sie können den Chat wieder einschalten, solange die Anfrage offen ist."
+				},
+				"done": {
+					"title": "Geschafft!",
+					"intro": "Mit „Team-Chat wieder einschalten“ schreiben Sie hier weiter, solange die Anfrage offen ist. Mit „Fertig“ beenden Sie die Übung."
 				}
 			}
 		},
@@ -6677,17 +6790,17 @@
 					"intro": "Ihre Gesprächskreise erscheinen in Ihrer Beratungsliste. Dort öffnen Sie sie, bearbeiten die Einstellungen und teilen den Link erneut."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen einen Übungs-Gesprächskreis an und starten ihn."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen einen Übungs-Gesprächskreis an, bereiten ihn vor, starten und beenden ihn."
 				},
 				"practiceCreate": {
-					"intro": "Klicken Sie in Ihrer Beratungsliste auf „Erstellen“, um eine neue Unterhaltung anzulegen."
+					"intro": "Klicken Sie oben in Ihrer Beratungsliste auf das Plus („Erstellen“). Dort legen Sie den Gesprächskreis an."
 				},
 				"practiceTopic": {
-					"intro": "Wählen Sie unter „Thema / Fachbereich“ das Übungsthema und klicken Sie dann auf den Themen-Button. Danach öffnen sich die Einstellungen."
+					"intro": "Klicken Sie auf „Thema / Fachbereich“ und wählen Sie „Übung“. Klicken Sie dann auf „Übung“, um die Einstellungen zu öffnen."
 				},
 				"practiceSettings": {
 					"title": "Gesprächskreis erstellen",
-					"intro": "Klicken Sie auf „Erstellen“. In der Übung trifft sich der Kreis per Video."
+					"intro": "Klicken Sie auf „Erstellen“. Der Gesprächskreis erscheint dann in Ihrer Liste."
 				},
 				"practiceOpen": {
 					"title": "Gesprächskreis öffnen",
@@ -6695,28 +6808,80 @@
 				},
 				"practiceStart": {
 					"title": "Gesprächskreis starten",
-					"intro": "Teilnehmende warten hier, bis Sie beginnen. Klicken Sie auf „Video-Call starten“."
+					"intro": "Teilnehmende warten hier, bis Sie beginnen. Klicken Sie auf „Video-Call starten“: Der Kreis startet und der Übungs-Call öffnet sich."
 				},
-				"practiceCall": {
-					"title": "Video-Call",
-					"intro": "Im echten Gesprächskreis starten Sie hier den Video-Call. Klicken Sie darauf: In der Übung sehen Sie nur, was passiert, ohne Kamera und Mikrofon."
+				"practiceStage": {
+					"title": "Ihr Video-Call",
+					"intro": "Links sehen Sie sich selbst, rechts spricht Carimat, der Übungsroboter; der Ring zeigt, wer gerade spricht. Niemand sonst sieht oder hört Sie."
+				},
+				"practiceMute": {
+					"title": "Stummschalten",
+					"intro": "Klicken Sie auf das Mikrofon, um sich stummzuschalten. Ein zweiter Klick schaltet es wieder ein."
+				},
+				"practiceCamera": {
+					"title": "Kamera",
+					"intro": "Klicken Sie auf die Kamera, um Ihr Bild auszuschalten. Dann sehen die anderen Ihre Initialen."
+				},
+				"practiceMinimise": {
+					"title": "Verkleinern",
+					"intro": "Klicken Sie hier, um den Call zu verkleinern. So arbeiten Sie im Chat weiter, während der Call läuft."
+				},
+				"practiceExpand": {
+					"title": "Zurück zur großen Ansicht",
+					"intro": "Der Call läuft unten rechts weiter. Klicken Sie hier, um ihn wieder groß zu öffnen."
+				},
+				"practiceLeave": {
+					"title": "Call verlassen",
+					"intro": "Klicken Sie auf den roten Knopf, um den Call zu verlassen. Sie sind dann wieder im Gesprächskreis."
 				},
 				"practiceDone": {
-					"intro": "Geschafft: Sie haben einen Gesprächskreis angelegt und gestartet. Im echten Kreis teilen Sie vorher den Einladungs-Link, damit Teilnehmende kommen."
+					"title": "Geschafft!",
+					"intro": "Sie haben einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Mit „Fertig“ beenden Sie die Übung."
 				},
 				"practiceConfigure": {
-					"title": "Beratungsstelle und Termin",
-					"intro": "Wählen Sie die Beratungsstelle, für die der Kreis stattfindet, und, falls noch keines gesetzt ist, das Thema. Prüfen Sie Datum, Uhrzeit und Dauer. Für die Übung können Sie den Rest so lassen. Dann „Weiter“."
+					"title": "Termin prüfen",
+					"intro": "Prüfen Sie Datum, Uhrzeit und Dauer; wählen Sie die Beratungsstelle, falls danach gefragt wird. Den Rest können Sie so lassen und auf „Weiter“ klicken."
+				},
+				"practiceInfo": {
+					"title": "Informationen & Einstellungen",
+					"intro": "Bevor der Kreis beginnt, prüfen Sie ihn in der Chat-Info. Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Informationen & Einstellungen“."
+				},
+				"practiceParticipants": {
+					"title": "Teilnehmende und Rollen",
+					"intro": "Sobald der Kreis läuft, sehen Sie unter „Teilnehmende“, wer da ist, mit Rollen wie „Berater:in“ oder „Ratsuchende:r“. Über ⋮ neben einer ratsuchenden Person entfernen Sie sie mit „Bannen“ aus dem Kreis."
+				},
+				"practiceInvite": {
+					"title": "Einladen",
+					"intro": "Mit „QR-Code anzeigen“ und „Einladungs-Link kopieren“ laden Sie Teilnehmende ein. Der Übungskreis hat keinen echten Link, darum sind beide Knöpfe hier ausgegraut."
+				},
+				"practiceEditOpen": {
+					"title": "Einstellungen ändern",
+					"intro": "Solange der Kreis nicht läuft, können Sie Termin, Dauer und Begrüßungstext ändern. Klicken Sie bei „Chatraum Einstellungen“ auf „Bearbeiten“."
+				},
+				"practiceEdit": {
+					"title": "Termin anpassen",
+					"intro": "Ändern Sie zum Beispiel die Uhrzeit oder die Dauer. Klicken Sie dann auf „Weiter“."
+				},
+				"practiceEditSave": {
+					"title": "Änderung speichern",
+					"intro": "Klicken Sie auf „Speichern“. Danach steht Ihr Kreis wieder in Ihrer Beratungsliste."
+				},
+				"practiceReopen": {
+					"intro": "Gespeichert: Ihr Kreis steht wieder in Ihrer Beratungsliste. Klicken Sie darauf, um ihn wieder zu öffnen."
+				},
+				"practiceStop": {
+					"title": "Gesprächskreis beenden",
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Klicken Sie danach im Fenster auf „Zur Übersicht“, nicht auf „Abmelden“."
 				}
 			}
 		},
 		"profile": {
 			"title": "Ihr Profil",
-			"summary": "Wo Profil, Abwesenheit, Benachrichtigungen, Sicherheit und Anzeige jetzt liegen.",
+			"summary": "Ihre Einstellungen Schritt für Schritt: Abwesenheit, Benachrichtigungen, Töne, Sicherheit, Anzeige und Tastatur.",
 			"step": {
 				"overview": {
 					"title": "Ihr Profil",
-					"intro": "Im Profil liegen Ihre Daten und Einstellungen, verteilt auf die Bereiche Allgemeines, Meine Aktivitäten, Einstellungen und Hilfe. Der Rundgang zeigt die wichtigsten Karten."
+					"intro": "Im Profil stellen Sie ein, wie ORISO für Sie arbeitet. Der Rundgang zeigt jede wichtige Einstellung der Reihe nach."
 				},
 				"public": {
 					"title": "Öffentliche Daten",
@@ -6724,19 +6889,19 @@
 				},
 				"absence": {
 					"title": "Meine Abwesenheit",
-					"intro": "Hier tragen Sie Ihre Abwesenheit ein. Ratsuchende sehen dann Ihre Abwesenheitsnachricht."
+					"intro": "Hier hinterlegen Sie eine Abwesenheitsnachricht, auf Wunsch mit Von- und Bis-Datum. Mit „Ratsuchende über meine Abwesenheit informieren“ sehen Ratsuchende sie, solange Sie abwesend sind."
 				},
 				"notifications": {
 					"title": "Benachrichtigungen",
-					"intro": "Hier legen Sie fest, worüber Sie per E-Mail und im Browser informiert werden."
+					"intro": "Hier legen Sie fest, wie Sie von Neuem erfahren: per E-Mail, im Browser und mit Ton."
 				},
 				"security": {
 					"title": "Sicherheit",
-					"intro": "Unter „Anmeldung & Konto“ ändern Sie Ihr Passwort und verwalten die Zwei-Faktor-Authentifizierung. Neu: die Wiederherstellung alter Nachrichten – richten Sie sie ein, damit Sie verschlüsselte Nachrichten auch auf einem neuen Gerät lesen können."
+					"intro": "Unter „Anmeldung & Konto“ ändern Sie Ihr Passwort und verwalten die Zwei-Faktor-Authentifizierung."
 				},
 				"display": {
 					"title": "Anzeige",
-					"intro": "Unter „Anzeige“ stellen Sie Effekte, den Zeitstrahl und die Sprache der Oberfläche ein."
+					"intro": "Unter „Anzeige“ stellen Sie Textgröße, Farbschema und Kontrast ein, dazu Effekte und das Aussehen Ihrer Listen."
 				},
 				"shortcuts": {
 					"title": "Tastaturkürzel",
@@ -6745,6 +6910,50 @@
 				"helpTours": {
 					"title": "Rundgänge",
 					"intro": "Hier starten Sie jeden Rundgang erneut. Mit „Rundgang-Knopf anzeigen“ blenden Sie den Knopf „?“ unten rechts ein oder aus."
+				},
+				"email": {
+					"title": "E-Mail",
+					"intro": "Mit „E-Mail-Benachrichtigungen zulassen“ bekommen Sie eine E-Mail, wenn Sie nicht innerhalb von fünf Minuten reagieren. Darunter wählen Sie, wofür."
+				},
+				"areas": {
+					"title": "Töne je Bereich",
+					"intro": "Für Anfrage, Gespräch und Zeitkritisch stellen Sie Ton und Banner getrennt ein. Mit ▶ hören Sie einen Ton vorab."
+				},
+				"dnd": {
+					"title": "Nicht stören",
+					"intro": "„Nicht stören“ pausiert Töne und Pop-ups für eine gewählte Zeit, zum Beispiel während eines Termins. Danach ist alles wieder an."
+				},
+				"browser": {
+					"title": "Pop-ups im Browser",
+					"intro": "„Browser-Benachrichtigungen“ zeigen ein Pop-up, auch wenn ORISO im Hintergrund liegt. Der Browser fragt dafür einmal nach Ihrer Erlaubnis."
+				},
+				"mute": {
+					"title": "Alles stumm",
+					"intro": "„Alle Benachrichtigungen stummschalten“ schaltet alles ab, bis Sie es wieder ausschalten. Für kurze Pausen ist „Nicht stören“ besser."
+				},
+				"tone": {
+					"title": "Ton für Systemmeldungen",
+					"intro": "Hier wählen Sie den Ton für Systemmeldungen und seine Lautstärke. Drücken Sie ▶, um ihn zu hören."
+				},
+				"recovery": {
+					"title": "Alte Nachrichten sichern",
+					"intro": "Wichtig: Ohne die „Wiederherstellung alter Nachrichten“ können Sie verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen. Richten Sie sie hier ein, gern gleich nach dem Rundgang."
+				},
+				"timeline": {
+					"title": "Termine in der Liste",
+					"intro": "Wählen Sie, wie die Gesprächsliste anstehende Termine zeigt: oben getrennt oder in einer durchgehenden Zeitleiste."
+				},
+				"language": {
+					"title": "Sprache",
+					"intro": "Unter „Sprache“ wählen Sie die Sprache der Oberfläche. Ratsuchende sehen davon nichts."
+				},
+				"sendKey": {
+					"title": "Nachricht senden",
+					"intro": "Bei „Nachricht senden“ legen Sie fest, mit welcher Taste eine Nachricht abgeschickt wird."
+				},
+				"liveChat": {
+					"title": "Live-Chat",
+					"intro": "Mit „Bin verfügbar“ sehen Sie wartende anonyme Ratsuchende unter „Live-Chat Anfragen“. Schalten Sie es nur ein, wenn Sie gleich antworten können."
 				}
 			}
 		},
@@ -6770,7 +6979,7 @@
 				},
 				"workingHours": {
 					"title": "Arbeitszeit",
-					"intro": "Ihre Arbeitszeit bestimmt, wann Ratsuchende Termine buchen können. Mit „Ändern“ passen Sie sie an."
+					"intro": "Ihre Arbeitszeit ist im Kalender hell, alles andere schattiert. Termine bleiben auch außerhalb möglich; mit „Ändern“ passen Sie sie an."
 				},
 				"settings": {
 					"title": "Kalender-Einstellungen",
@@ -6782,31 +6991,51 @@
 				},
 				"practiceIntro": {
 					"title": "Kalender üben",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie tragen Termine, einen Terminlink und eine Sperrzeit ein und schalten die automatische Bestätigung ein."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen Termine und eine Direkteinladung an, sagen einen Termin ab, tragen Sperrzeit, Pause und Abwesenheit ein und schalten die automatische Bestätigung ein."
+				},
+				"practiceOverview": {
+					"title": "Ihr Terminbereich",
+					"intro": "Links stehen „Als Nächstes“ und Ihre Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legen Sie mit „Neu“ etwas an, wechseln die Ansicht und finden unter ⋮ die Einstellungen."
 				},
 				"practiceAppointment": {
 					"title": "Termin eintragen",
 					"intro": "Klicken Sie auf „Neu“, wählen Sie unter „Beratung“ die erfundene ratsuchende Person und klicken Sie auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
 				},
+				"practiceCall": {
+					"title": "Der Anruf zum Termin",
+					"intro": "Zur Terminzeit starten Sie den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
+				},
 				"practiceInvitation": {
-					"title": "Terminlink anlegen",
-					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“. Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
+					"title": "Direkteinladung anlegen",
+					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
 				},
 				"practiceCancel": {
 					"title": "Termin absagen",
-					"intro": "Unter „Als Nächstes“ stehen Ihre neuen Termine. Klicken Sie einen an, wählen Sie „Absagen“ und bestätigen Sie."
+					"intro": "Schließen Sie die Einladung mit „Fertig“, falls sie noch offen ist. Klicken Sie dann unter „Als Nächstes“ einen neuen Termin an, wählen Sie „Absagen“ und bestätigen Sie."
 				},
 				"practiceBlocker": {
 					"title": "Sperrzeit eintragen",
-					"intro": "In einer Sperrzeit kann niemand bei Ihnen buchen. Öffnen Sie „Neu“, wechseln Sie zum Reiter „Sperrzeit“ und klicken Sie auf „Eintragen“."
+					"intro": "In einer Sperrzeit kann niemand bei Ihnen buchen. Öffnen Sie „Neu“, wechseln Sie zum Reiter „Sperrzeit“ und klicken Sie auf „Eintragen“ (bei Überschneidung „Trotzdem anlegen“)."
+				},
+				"practicePause": {
+					"title": "Mittagspause einstellen",
+					"intro": "Öffnen Sie ⋮ und dort „Arbeitszeit festlegen“, haken Sie bei einem Tag „Pause“ an und klicken Sie auf „Speichern“. Die Pause ist im Kalender schattiert; buchen können Ratsuchende nur in Ihren Sprechstunden."
+				},
+				"practiceAbsence": {
+					"title": "Abwesenheit eintragen",
+					"intro": "Öffnen Sie „Neu“, wechseln Sie zum Reiter „Abwesenheit“, wählen Sie die Tage und klicken Sie auf „Abwesenheit eintragen“ (bei Überschneidung „Trotzdem anlegen“). Ratsuchende sehen dann, dass Sie nicht da sind; in der Übung bleibt Ihr echtes Profil unverändert."
+				},
+				"practiceWeek": {
+					"title": "Wochenansicht",
+					"intro": "Öffnen Sie oben die Ansicht („Liste“) und wählen Sie „Woche“. Dort sehen Sie Termine, Sperrzeit, Pause und Abwesenheit auf einen Blick."
 				},
 				"practiceAutoAccept": {
 					"title": "Automatisch bestätigen",
-					"intro": "Öffnen Sie ⋮ und dort „Sprechstunden“, schalten Sie „Buchungen automatisch bestätigen“ ein und klicken Sie auf „Sprechstunden speichern“. Dann sind Buchungen in Ihren Sprechstunden sofort fest."
+					"intro": "Öffnen Sie ⋮ und dort „Sprechstunden“, schalten Sie „Buchungen automatisch bestätigen“ ein und klicken Sie auf „Sprechstunden speichern“. Dann ist eine Buchung in Ihren Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben Termine und einen Terminlink angelegt, einen Termin abgesagt, eine Sperrzeit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Sie haben Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
@@ -6831,8 +7060,8 @@
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Ihre Kolleginnen und Kollegen sehen dieselbe Liste."
 				},
 				"accept": {
-					"title": "Chat starten",
-					"intro": "Mit „Chat starten“ übernehmen Sie den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
+					"title": "Anfrage annehmen",
+					"intro": "Mit „Anfrage annehmen“ übernehmen Sie den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
 				},
 				"done": {
 					"title": "Chat beenden",
@@ -6847,11 +7076,18 @@
 				},
 				"reply": {
 					"title": "Antworten",
-					"intro": "Der Chat läuft. Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Sie bleibt in der Übung und wird nirgends gespeichert."
+					"intro": "Der Chat läuft: Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
 				"practiceAvailability": {
 					"title": "Verfügbar schalten",
 					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalten Sie „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt Ihr echter Status unverändert."
+				},
+				"practiceEnd": {
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Schließen Sie danach das Fenster mit „Zurück zu den Chats“."
+				},
+				"practiceDone": {
+					"title": "Geschafft",
+					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet. Ihr echter Status bleibt unverändert."
 				}
 			}
 		},
@@ -7382,27 +7618,125 @@
 			"moveHandle": "Hinweis verschieben (Pfeiltasten)"
 		},
 		"cards": {
-			"summary": {
-				"accept": "Eine Anfrage annehmen und eine erste Antwort schreiben."
-			},
-			"title": "Übungsbereich",
-			"subtitle": "Üben Sie Abläufe an einem erfundenen Fall. Es werden keine echten Daten verwendet, und was Sie hier eingeben, wird nicht gespeichert.",
-			"empty": "Aktuell sind keine Übungen für Sie verfügbar.",
-			"badge": "Übung",
 			"phoneHint": "Bitte üben Sie am Computer.",
-			"windowHint": "Bitte vergrößern Sie das Browserfenster für diese Übung.",
-			"action": {
-				"start": "Übung starten",
-				"restart": "Noch einmal üben"
-			}
+			"windowHint": "Bitte vergrößern Sie das Browserfenster für diese Übung."
 		},
 		"error": {
 			"start": "Die Übung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
 		},
+		"callStage": {
+			"title": "Gesprächskreis (Übung)",
+			"label": "Übungs-Video-Call",
+			"notice": "Übung: Niemand sonst sieht oder hört Sie. Kamera und Mikrofon bleiben auf diesem Gerät.",
+			"noMedia": "Kamera oder Mikrofon sind nicht verfügbar. Die Übung geht trotzdem weiter.",
+			"you": "Sie",
+			"robotName": "{{name}} (Übung)",
+			"line1": "Hallo, ich bin {{name}}, der Übungsroboter.",
+			"line2": "Niemand sonst hört Sie. Probieren Sie die Knöpfe unten aus."
+		},
 		"callStart": {
 			"title": "Video-Call (Übung)",
 			"description": "Hier startet jetzt der Video-Call für Ihren Gesprächskreis. In der Übung ohne Kamera und Mikrofon.",
-			"close": "Verstanden"
+			"close": "Verstanden",
+			"kind": {
+				"video": {
+					"title": "Videoanruf (Übung)",
+					"description": "Hier startet der Videoanruf mit Ihrer Supervision. In der Übung wird niemand angerufen, Kamera und Mikrofon bleiben aus."
+				},
+				"audio": {
+					"title": "Anruf (Übung)",
+					"description": "Hier startet der Audioanruf mit Ihrer Supervision. In der Übung wird niemand angerufen, das Mikrofon bleibt aus."
+				},
+				"voice": {
+					"title": "Sprachnachricht (Übung)",
+					"description": "Hier nehmen Sie eine Sprachnachricht auf. In der Übung wird nichts aufgenommen und nichts gesendet."
+				}
+			}
+		},
+		"preview": {
+			"close": "Schließen",
+			"demo": "Demo",
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "Meine Beratung"
+			},
+			"line": {
+				"supervision": "Supervision zu {{asker}}",
+				"asker": "Ihre Beratung mit {{counsellor}}"
+			},
+			"step": {
+				"idle": "Das Handy liegt bereit, die App ist offen.",
+				"ringing": "Ihr Anruf kommt an, mit Ihrem Namen.",
+				"connected": "Das Gespräch läuft.",
+				"ended": "Der Anruf ist beendet.",
+				"notified": "Eine Benachrichtigung zeigt Ihre Sprachnachricht.",
+				"opened": "Die Sprachnachricht steht im Chat."
+			},
+			"try": {
+				"answer": "Zum Ausprobieren: auf „Annehmen“ tippen",
+				"hangUp": "Zum Ausprobieren: auflegen",
+				"notice": "Zum Ausprobieren: die Benachrichtigung antippen",
+				"play": "Zum Ausprobieren: die Sprachnachricht abspielen"
+			},
+			"hangUp": "Auflegen",
+			"callEnded": "Anruf beendet",
+			"voiceNotice": "Neue Sprachnachricht",
+			"justNow": "gerade eben",
+			"pause": "Anhalten",
+			"play": "Abspielen",
+			"replay": "Nochmal",
+			"speed": "Doppelte Geschwindigkeit",
+			"phoneOf": {
+				"supervisor": "Handy der Supervisor:in",
+				"asker": "Handy der ratsuchenden Person"
+			},
+			"sampleData": "Beispieldaten. Hier wird nichts gesendet und niemand angerufen.",
+			"you": "Sie",
+			"heading": {
+				"supervisor": "Perspektive: Supervisor:in",
+				"asker": "Perspektive: ratsuchende Person"
+			},
+			"scenes": "Was soll das Handy zeigen?",
+			"scene": {
+				"supervisor-video-call": "Videoanruf",
+				"supervisor-audio-call": "Audioanruf",
+				"supervisor-voice-message": "Sprachnachricht",
+				"asker-video-call": "Videoanruf",
+				"asker-appointment-video": "Termin & Anruf",
+				"asker-appointment-join": "Beitreten",
+				"asker-appointment-changes": "Änderungen"
+			},
+			"cast": {
+				"asker": "Sam Muster",
+				"supervisor": "Robin Beispiel"
+			},
+			"appointment": {
+				"callButton": "Anrufen",
+				"nextAt": "Nächster Termin: {{date}}",
+				"step": {
+					"list": "Ihre Beratung trägt einen Termin mit Videoanruf ein. In der Liste steht er sofort an Ihrer Beratung.",
+					"notice": "Im Chat: „Termin vereinbart“, mit Tag und Uhrzeit. Oben steht der nächste Termin.",
+					"callInfo": "Der Anruf-Knopf erklärt: Ihre Beratungsperson ruft Sie zum Termin an.",
+					"day": "Am Tag des Termins, kurz vor 10 Uhr: Die App ist offen.",
+					"ringing": "Zur Uhrzeit klingelt es: Videoanruf von Ihrer Beratung.",
+					"connected": "Das Gespräch läuft.",
+					"ended": "Im Chat steht der beendete Anruf mit seiner Dauer.",
+					"running": "Sie haben das Klingeln verpasst? Im Chat steht „Videoanruf läuft“ mit „Beitreten“.",
+					"check": "Vor dem Beitreten: Kamera und Mikrofon prüfen. Niemand sieht oder hört Sie vorher.",
+					"moved": "Die Beratung verschiebt den Termin: alter Termin durchgestrichen, neuer darunter.",
+					"menu": "Am Termin oben: ein Menü mit „Erinnerung“ (kommt bald) und „1:1 absagen“.",
+					"cancelled": "Ist der Termin abgesagt, steht er durchgestrichen im Chat.",
+					"missed": "Nicht rangegangen? Im Chat steht „Verpasster Videoanruf“."
+				},
+				"try": {
+					"list": "Zum Ausprobieren: die Beratung antippen",
+					"notice": "Zum Ausprobieren: oben auf den Anruf-Knopf tippen",
+					"callInfo": "Zum Ausprobieren: den Hinweis schließen",
+					"running": "Zum Ausprobieren: auf „Beitreten“ tippen",
+					"check": "Zum Ausprobieren: „Jetzt beitreten“",
+					"menu": "Zum Ausprobieren: das Menü am Termin öffnen"
+				}
+			}
 		}
 	},
 	"counselling": {
@@ -7594,7 +7928,10 @@
 			"title": "Meine Direkteinladungen",
 			"qr": "QR-Code zeigen",
 			"active": "{{name}} aktiv",
-			"edit": "{{name}} bearbeiten"
+			"edit": "{{name}} bearbeiten",
+			"delete": "{{name}} löschen",
+			"pastShow": "Abgelaufene anzeigen ({{count}})",
+			"pastHide": "Abgelaufene ausblenden"
 		},
 		"entry": {
 			"inactive": "Dieser Link ist nicht mehr aktiv.",
@@ -7665,6 +8002,14 @@
 			"cancel": "Abbrechen",
 			"retry": "Erneut versuchen",
 			"openOwnSessions": "Zu meinen Beratungen"
+		},
+		"delete": {
+			"action": "Löschen",
+			"title": "Direkteinladung löschen?",
+			"text": "„{{name}}“ wird gelöscht. Der Link funktioniert danach nicht mehr. Gespräche, die über ihn entstanden sind, bleiben.",
+			"confirm": "Löschen",
+			"cancel": "Abbrechen",
+			"failed": "Die Direkteinladung konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
 		}
 	},
 	"dashboard": {
@@ -8151,6 +8496,7 @@
 			"time": "Beginn",
 			"title": "Schnell eintragen",
 			"who": "Mit wem",
+			"removePerson": "{{name}} entfernen",
 			"freeNext": "Nächste freie",
 			"lengthHours": "{{hours}} Std",
 			"lengthMinutes": "{{minutes}} Min",
@@ -8497,6 +8843,25 @@
 				"video": "Video",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Ganztägig",
+			"chatFor": "Zum Chat mit {{name}}",
+			"columnOf": "Termine von {{name}}",
+			"empty": "Keine Termine in diesem Zeitraum"
+		},
+		"info": {
+			"title": "Termin-Info",
+			"back": "Zurück zur Liste",
+			"facts": "Termin",
+			"topic": "Thema",
+			"date": "Datum",
+			"time": "Uhrzeit",
+			"duration": "Dauer",
+			"with": "Mit",
+			"link": "Einladungs-Link",
+			"copied": "Link kopiert",
+			"actions": "Aktionen"
 		}
 	},
 	"guestAccountMode": {
@@ -8539,7 +8904,8 @@
 				"conflict": "Ihr Konto wird gerade gelöscht oder ist bereits dauerhaft.",
 				"generic": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
 			}
-		}
+		},
+		"setByTraeger": "Legt Ihr Träger fest."
 	},
 	"managePeople": {
 		"self": "(Sie)",
@@ -8667,5 +9033,23 @@
 			"skip": "Überspringen",
 			"done": "Fertig – mit „Weiter“ geht es zum nächsten Schritt."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, Mikrofon & Lautsprecher",
+		"intro": "Mit dieser Auswahl starten Ihre Anrufe. Sie gilt nur für diesen Browser auf diesem Gerät.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Lautsprecher",
+		"browserDefault": "Standard des Browsers",
+		"start": "Geräte testen",
+		"startHint": "Ihr Browser fragt dann nach Kamera und Mikrofon. Erst danach können Sie Ihre Geräte auswählen.",
+		"asking": "Ihr Browser fragt nach Kamera und Mikrofon …",
+		"stop": "Test beenden",
+		"retry": "Erneut prüfen",
+		"speakerNotChoosable": "Ihr Browser wählt den Lautsprecher selbst. Sie stellen ihn in den Ton-Einstellungen Ihres Geräts ein.",
+		"savedMissing": "„{{label}}“ ist gerade nicht angeschlossen. Bis dahin nutzt der Anruf das Standardgerät.",
+		"blur": "Hintergrund weichzeichnen",
+		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
+		"reset": "Auswahl zurücksetzen"
 	}
 }

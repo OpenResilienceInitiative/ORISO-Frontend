@@ -499,3 +499,55 @@ describe('QuickEntry — each line is read fresh (test finding C3)', () => {
 		]);
 	});
 });
+
+describe('QuickEntry — the picked person stays visible (#2597, Step 1)', () => {
+	const chosen = () =>
+		document.querySelector('[data-cy="calendar-quick-chosen"]');
+
+	it('shows the picked person in the field, with their avatar', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-quick-kind-video"]'
+			) as HTMLElement
+		);
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		expect(chosen()?.textContent).toContain('ruhiges_yak');
+		expect(
+			chosen()?.querySelector('.calendarQuick__personAvatar')
+		).not.toBeNull();
+	});
+
+	it('removes the pick with the cross, and offers the people again', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), { target: { value: 'morgen 14 Uhr Video' } });
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'calendar.quick.removePerson' })
+		);
+		expect(chosen()).toBeNull();
+		expect(
+			document.querySelector('[data-cy="calendar-quick-person-4401"]')
+		).not.toBeNull();
+	});
+
+	it('adds no second mention for a person the line already names', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video mutige' }
+		});
+		expect(chosen()).toBeNull();
+	});
+
+	it('drops the chip mention once the line names the same person', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), { target: { value: 'morgen 14 Uhr Video' } });
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		expect(chosen()).not.toBeNull();
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video ruhiges' }
+		});
+		// The name is in the line now: no second, removable mention.
+		expect(chosen()).toBeNull();
+	});
+});

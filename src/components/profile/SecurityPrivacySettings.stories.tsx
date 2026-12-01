@@ -107,25 +107,33 @@ export const ConsultantHealthy: Story = {
 		});
 		const [passwordCard, twoFactorCard] =
 			account.querySelectorAll('.profile__card');
-		await expect(twoFactorCard.getBoundingClientRect().height).toBeLessThan(
-			passwordCard.getBoundingClientRect().height
-		);
+		// #2558: the password card is a calm row too, no open form.
+		await expect(
+			within(passwordCard as HTMLElement).getByTestId('password-row')
+		).toBeVisible();
+		await expect(
+			within(passwordCard as HTMLElement).queryByLabelText(/Passwort/i, {
+				selector: 'input'
+			})
+		).toBeNull();
+		await expect(
+			twoFactorCard.getBoundingClientRect().height
+		).toBeLessThanOrEqual(passwordCard.getBoundingClientRect().height + 1);
 		const twoFactorHeading = within(account).getByRole('heading', {
 			name: 'Zwei-Faktor-Authentifizierung'
 		});
+		// #2558 B3: "Ändern" sits in the factor row below the heading.
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: 'Bearbeiten'
+			name: /(ändern|festlegen)$/
 		});
-		const headingText = document.createRange();
-		headingText.selectNodeContents(twoFactorHeading);
-		await expect(edit.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-			headingText.getBoundingClientRect().right
+		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			twoFactorHeading.getBoundingClientRect().bottom
 		);
 		const privacy = context.canvas.getByRole('region', {
 			name: 'Privatsphäre'
 		});
 		await userEvent.click(
-			within(privacy).getByRole('button', { name: 'Bearbeiten' })
+			within(privacy).getByRole('button', { name: 'Anzeigename ändern' })
 		);
 		await expect(within(privacy).getByRole('textbox')).toBeEnabled();
 		await userEvent.click(
@@ -193,12 +201,10 @@ export const English: Story = {
 			{ name: 'Two-factor authentication' }
 		);
 		const edit = within(twoFactorCard as HTMLElement).getByRole('button', {
-			name: 'edit'
+			name: /^(Change|Set) /
 		});
-		const headingText = document.createRange();
-		headingText.selectNodeContents(heading);
-		await expect(edit.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-			headingText.getBoundingClientRect().right
+		await expect(edit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			heading.getBoundingClientRect().bottom
 		);
 		await expect(
 			context.canvas.findByText(

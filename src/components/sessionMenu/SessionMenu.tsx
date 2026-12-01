@@ -36,7 +36,10 @@ import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterf
 import { startRoomCall } from '../call/startRoomCall';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
-import { canAskerSeeCallInfo } from '../call/askerCallInfo/askerCallInfo';
+import {
+	canAskerSeeCallInfo,
+	hasAssignedCounsellor
+} from '../call/askerCallInfo/askerCallInfo';
 import { AskerCallInfo } from '../call/askerCallInfo/AskerCallInfoDialog';
 import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
 import { mediumOfCall } from '../call/askerCallInfo/askerSelfBooking';
@@ -148,6 +151,8 @@ import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -604,6 +609,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// The practice circle tour's last step waits until this dialog
+			// is left, so it never opens behind it (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
 			// A left group must not linger in the list until the next reload (#1923).
 			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
 				sessionsDispatch({
@@ -901,6 +911,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					sessionId={activeSession.item.id}
 					open={askerCallInfoOpen}
 					medium={askerCallMedium}
+					/* B1: no free times before a counsellor took the enquiry. */
+					counsellorAssigned={hasAssignedCounsellor(
+						activeSession.consultant
+					)}
 					onClose={() => setAskerCallInfoOpen(false)}
 					onBooked={(appointment) => {
 						notifyAppointmentsChanged();
@@ -976,7 +990,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				<>
 					<button
 						type="button"
+						// The practice tours point at ⋮ (its flyout cannot be
+						// pointed at). Desktop trigger only: practice runs from
+						// the large layout, where the mobile one is hidden.
 						id="iconH"
+						data-tour-target="session-menu-button"
 						onClick={(event) => {
 							menuTriggerRef.current = event.currentTarget;
 							setFlyoutOpen(!flyoutOpen);

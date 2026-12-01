@@ -44,7 +44,6 @@ const profileRoutes = (
 	tenant: TenantDataInterface,
 	selectableLocales: string[],
 	isFirstVisit: boolean,
-	directLinksAllowed = true,
 	personalDisplayAvailable = false
 ): TabsType =>
 	[
@@ -237,7 +236,6 @@ const profileRoutes = (
 			elements: profileRoutesSettings(
 				selectableLocales,
 				settings,
-				directLinksAllowed,
 				tenant?.settings,
 				personalDisplayAvailable
 			)

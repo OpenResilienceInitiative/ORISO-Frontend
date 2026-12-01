@@ -1,9 +1,5 @@
-import {
-	MY_LINKS_SETTINGS_PATH,
-	SETTINGS_OVERVIEW_PATH,
-	useDirectLinksAllowed,
-	useDirectLinksRedirect
-} from '../directLinks/useDirectLinksAllowed';
+import { MY_LINKS_SETTINGS_PATH } from '../directLinks/useDirectLinksAllowed';
+
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import * as React from 'react';
 import { useState, useRef, useContext, useEffect } from 'react';
@@ -31,6 +27,7 @@ import {
 	Route,
 	Routes,
 	useLocation,
+	useNavigate,
 	generatePath
 } from 'react-router-dom';
 import { Box } from '../box/Box';
@@ -67,6 +64,9 @@ import {
 	getPlatformVersion
 } from '../../resources/scripts/runtimeConfig';
 
+/** "Meine Termine", where the direct links are listed. */
+const MY_DATES_PATH = '/booking/events';
+
 export const Profile = () => {
 	const settings = useAppConfig();
 	const tenant = useTenant();
@@ -84,18 +84,13 @@ export const Profile = () => {
 	// the chat, which is derived from the Matrix user id when the client is up.
 	const ownAvatarUserId = useOwnAvatarUserId();
 	const { consultingTypes } = useContext(ConsultingTypesContext);
-	// #1894: Settings → "Meine Links" only while a medium is allowed.
-	const isCounsellor = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	);
-	const directLinksAllowed = useDirectLinksAllowed(isCounsellor);
-	// A bookmarked "Meine Links" goes to the Settings overview instead.
-	useDirectLinksRedirect(
-		isCounsellor,
-		(pathname) => pathname.startsWith(MY_LINKS_SETTINGS_PATH),
-		SETTINGS_OVERVIEW_PATH
-	);
+	// #2597 *4 (Frank, 2026-11-30): "Meine Direkteinladungen" left the
+	// profile; a bookmark of the old tab lands in "Meine Termine".
+	const navigate = useNavigate();
+	const oldLinksTab = location.pathname.startsWith(MY_LINKS_SETTINGS_PATH);
+	useEffect(() => {
+		if (oldLinksTab) navigate(MY_DATES_PATH, { replace: true });
+	}, [oldLinksTab, navigate]);
 
 	const visibleElements = (
 		elements: (TabGroups | SingleComponentType | null)[] = []
@@ -149,7 +144,6 @@ export const Profile = () => {
 				tenant,
 				selectableLocales,
 				isFirstVisit,
-				directLinksAllowed,
 				personalDisplayAvailable
 			)
 				.filter((tab) =>
@@ -203,7 +197,6 @@ export const Profile = () => {
 		selectableLocales,
 		tenant,
 		isFirstVisit,
-		directLinksAllowed,
 		personalDisplayAvailable
 	]);
 
@@ -344,7 +337,6 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed,
 									personalDisplayAvailable
 								)
 									.filter((tab) =>
@@ -384,7 +376,7 @@ export const Profile = () => {
 										</div>
 									))
 							: subpage && (
-									<div className="title text--nowrap text--bold text--center flex__col--50p">
+									<div className="title profile__subpageTitle text--bold text--center flex__col--50p">
 										{subpage?.title}
 									</div>
 								)}
@@ -418,7 +410,6 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed,
 									personalDisplayAvailable
 								)
 									.filter((tab) =>
@@ -478,7 +469,6 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed,
 									personalDisplayAvailable
 								)
 									.filter((tab) =>
@@ -509,7 +499,6 @@ export const Profile = () => {
 								tenant,
 								selectableLocales,
 								isFirstVisit,
-								directLinksAllowed,
 								personalDisplayAvailable
 							)
 								.filter((tab) =>
@@ -581,7 +570,6 @@ export const Profile = () => {
 											tenant,
 											selectableLocales,
 											isFirstVisit,
-											directLinksAllowed,
 											personalDisplayAvailable
 										)[0].url
 									}`}

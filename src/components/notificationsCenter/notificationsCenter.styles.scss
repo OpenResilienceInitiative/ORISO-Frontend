@@ -16,6 +16,20 @@
 	// only the empty page draws its white divider (Frank, 2026-11-16).
 	background: var(--m3-surface-container-high, #eae7e8);
 
+	// The rail's 48 px items end 16 px before its edge (12 px for the
+	// expanded cards): the detail card moves 4 px closer and the grip
+	// (`sessionsList.styles.scss`) stays in the middle (FE#1134).
+	&:has(> .notificationsCenter__listColumn--rail) {
+		--pane-gap: 24px;
+		--pane-inner-gutter: #{$pane-rail-inner-gutter};
+	}
+
+	// The list's grip held: the detail card it resizes wears the ring.
+	&:has(> .notificationsCenter__listColumn > #{$resize-handle-held})
+		.notificationsCenter__detailCard {
+		@include resize-ring($host-border: 1.5px, $radius: 30.5px);
+	}
+
 	&--empty {
 		flex: 1;
 		min-width: 0;
@@ -203,7 +217,10 @@
 		gap: 12px;
 		text-align: left;
 		padding: 16px 20px;
-		border: 1px solid var(--white, #ffffff);
+
+		// Same divider as the conversation list: white in light, a quiet
+		// neutral in dark instead of a bright line (FE#1134).
+		border: 1px solid var(--oriso-card-divider, #ffffff);
 		border-radius: 0;
 		background: var(--m3-surface-container-high, #eae7e8);
 		cursor: pointer;
@@ -540,14 +557,18 @@
 		min-width: 0;
 		min-height: 0;
 
-		// As in "Gespräche": 24 px around the card, 12 px towards the grip.
-		padding: 24px 24px 24px 12px;
+		// As in "Gespräche": 24 px around the card, 12 px towards the grip
+		// (the gap minus the column's inner gutter; 8 px beside the rail).
+		padding: 24px 24px 24px
+			calc(var(--pane-gap, 24px) - var(--pane-inner-gutter, 12px));
 		display: flex;
 		background-color: var(--m3-surface-container-high, #eae7e8);
 	}
 
 	// Figma: white card, red border, radius 24.
 	&__detailCard {
+		// Anchors the grip's ring overlay (`resize-ring`).
+		position: relative;
 		flex: 1;
 		min-width: 0;
 		display: flex;
@@ -726,14 +747,14 @@
 
 		&:hover {
 			background: var(--m3-hover-layer, #f9eff0);
-			color: var(--m3-primary, #a5000a);
+			color: var(--oriso-primary-text, #a5000a);
 		}
 	}
 
 	&__nextButton {
 		min-height: 56px;
 		padding: 0 24px;
-		border: 1px solid #c4c7c7;
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		color: var(--m3-secondary, #4c555f);
@@ -765,7 +786,7 @@
 	&__consentButton {
 		min-height: 44px;
 		padding: 0 20px;
-		border: 1px solid #c4c7c7;
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		color: var(--m3-secondary, #4c555f);

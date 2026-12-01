@@ -6,7 +6,8 @@ import {
 	fireEvent,
 	render,
 	screen,
-	waitFor
+	waitFor,
+	within
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -381,7 +382,9 @@ describe('authenticated shell sign-out', () => {
 		const user = userEvent.setup();
 		const confirmation =
 			'profile.functions.password.reset.overlay.headline';
-		const oldPasswordLabel = 'profile.functions.password.reset.old.label';
+		// #2558: the profile shows the password as a row; "Ändern" opens the form.
+		const oldPasswordLabel =
+			'profile.functions.password.reset.old.dialogLabel';
 		let updateSnapshot: (data: UserDataInterface) => void;
 		const CaptureSnapshotSetter = () => {
 			updateSnapshot = React.useContext(UserDataContext).setUserData;
@@ -403,7 +406,13 @@ describe('authenticated shell sign-out', () => {
 		);
 
 		const newPassword = 'Synthetic!Password42';
-		fireEvent.change(await screen.findByLabelText(oldPasswordLabel), {
+		await user.click(
+			within(await screen.findByTestId('password-row')).getByRole(
+				'button',
+				{ name: 'profile.data.edit.button.changeField' }
+			)
+		);
+		fireEvent.change(screen.getByLabelText(oldPasswordLabel), {
 			target: { value: 'old-synthetic' }
 		});
 		fireEvent.change(
@@ -414,7 +423,7 @@ describe('authenticated shell sign-out', () => {
 		);
 		fireEvent.change(
 			screen.getByLabelText(
-				'profile.functions.password.reset.confirm.label'
+				'profile.functions.password.reset.confirm.dialogLabel'
 			),
 			{
 				target: { value: newPassword }
@@ -422,7 +431,7 @@ describe('authenticated shell sign-out', () => {
 		);
 		await user.click(
 			screen.getByRole('button', {
-				name: 'profile.functions.security.button'
+				name: 'profile.functions.password.reset.submitAndContinue'
 			})
 		);
 		await waitFor(() =>

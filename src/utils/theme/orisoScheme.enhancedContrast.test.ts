@@ -52,7 +52,11 @@ describe('enhanced contrast scheme', () => {
 						Object.entries(implicit.tokens)
 							.filter(
 								([role]) =>
-									!role.startsWith('--oriso-stage-brand')
+									!role.startsWith('--oriso-stage-brand') &&
+									// New legible brand ink, guarded in brandInkContrast.test.ts.
+									role !== '--oriso-primary-container-text' &&
+									// Overlay scrim, guarded in orisoScheme.scrim.test.ts.
+									!role.startsWith('--oriso-scrim')
 							)
 							.map(([role, value]) => [
 								role,
@@ -75,12 +79,15 @@ describe('enhanced contrast scheme', () => {
 		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*,
 		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
 		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
+		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
+		// its on-ink, --oriso-call-audio-* a surface container with the brand ink.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
-		// follow the resting outline.
+		// follow the resting outline. --oriso-drag-handle is the neutral
+		// --m3-outline in light and inverted too (Frank, 2026-11-30).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'f4c617bafb43b600694db6b695cea3c3a8f8b9e3e2ce146da2e8be7a0b6d94cd'
+			'a58f851609d8db44e1d0d3377f12fb147f11162acc9ff7ef1fe8b0cc351847b7'
 		);
 	});
 

@@ -183,6 +183,16 @@ describe('SessionMenu — Team-Chat switch (FE#2491)', () => {
 		expect(switchOn).toHaveBeenCalledTimes(1);
 	});
 
+	it('anchors the Teamberatung tour on the desktop ⋮ only', () => {
+		render(<Menu onSwitchTeamChatOn={vi.fn()} />);
+		const anchored = document.querySelectorAll(
+			'[data-tour-target="session-menu-button"]'
+		);
+		expect(anchored).toHaveLength(1);
+		expect(anchored[0].id).toBe('iconH');
+		expect(anchored[0].getAttribute('aria-controls')).toBe('flyout');
+	});
+
 	it('disables the switch-on row while the switch is in flight', () => {
 		render(<Menu onSwitchTeamChatOn={vi.fn()} teamChatToggling="on" />);
 		expect(row('session-menu-team-chat-on')!.disabled).toBe(true);

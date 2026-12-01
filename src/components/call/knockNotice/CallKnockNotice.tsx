@@ -69,9 +69,14 @@ const knockColors = {
 	onSurface: 'var(--m3-on-surface, #1b1b1c)',
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
+	/* A fill keeps the exact brand colour with its own label … */
 	action: 'var(--m3-primary, #a5000a)',
 	onAction: 'var(--m3-on-primary, #ffffff)',
-	hover: 'rgba(165, 0, 10, 0.08)'
+	/* … text and rings take the legible brand ink (FE#1134): text buttons
+	   ("Ablehnen", "Alle einlassen") are text, not a fill, and a yellow
+	   Träger read 1.97:1 as the fill on the light card. */
+	actionText: 'var(--oriso-primary-text, #a5000a)',
+	hover: 'color-mix(in srgb, var(--oriso-primary-text, #a5000a) 8%, transparent)'
 } as const;
 
 /* M3 elevation level 3: the card floats over the call video. */
@@ -84,7 +89,7 @@ const focusRing = (color: string) => ({
 });
 
 const textAction: SxProps<Theme> = {
-	'color': knockColors.action,
+	'color': knockColors.actionText,
 	'textTransform': 'none',
 	'fontSize': 14,
 	'fontWeight': 500,
@@ -96,7 +101,7 @@ const textAction: SxProps<Theme> = {
 	'borderRadius': '20px',
 	'whiteSpace': 'nowrap',
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action),
+	'&:focus-visible': focusRing(knockColors.actionText),
 	'&[aria-disabled="true"]': { opacity: 0.38, cursor: 'default' }
 };
 
@@ -110,7 +115,7 @@ const filledAction: SxProps<Theme> = {
 		backgroundColor: knockColors.action,
 		boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
 	},
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const pagerButton: SxProps<Theme> = {
@@ -118,7 +123,7 @@ const pagerButton: SxProps<Theme> = {
 	'width': 40,
 	'height': 40,
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
