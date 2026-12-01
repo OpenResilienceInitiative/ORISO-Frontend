@@ -65,8 +65,12 @@ import { teardownLocalSession } from '../components/logout/logout';
 import { MatrixClientService } from '../services/matrixClientService';
 import { PracticeLayer } from './PracticeLayer';
 import { PracticeSurface } from './PracticeSurface';
-import { PracticeOverviewSection } from './PracticeOverviewSection';
-import { practiceCalendarTour, practiceTours } from './practiceTours';
+import { TourOverviewSection } from '../components/productTour/TourOverviewSection';
+import {
+	consultantWalkthroughTour,
+	frontendTours
+} from '../components/productTour/tourDefinitions';
+import { practiceCalendarTour, practiceHostedTours } from './practiceTours';
 import { COMPACT_MAX_WIDTH } from '../components/calendar/calendarViews';
 import { practiceCounsellorFixture } from './fixtures/practiceCounsellorFixture';
 import { getPracticeNetworkGuard, getPracticeSnapshot } from './practiceMode';
@@ -80,6 +84,13 @@ import {
 } from './script/scriptTestSupport';
 import { PRACTICE_ENQUIRIES_ROUTE } from './practiceRoutes';
 import { isPracticeId } from './practiceIds';
+import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
+import {
+	CHROME_LIKE_VOICES,
+	installFakeMedia,
+	installFakeSpeech
+} from './practiceCallMedia.testkit';
+import { callManager } from '../services/CallManager';
 import {
 	LIVE_CHAT_AVAILABILITY_ACK_STORAGE_KEY,
 	LIVE_CHAT_AVAILABILITY_LOSS_STORAGE_KEY,
@@ -138,7 +149,8 @@ vi.mock('react-joyride', async () => {
 	};
 });
 
-const ACCEPT = 'consultant-practice-accept';
+/** The Einführung: practice where it can run, watch-only elsewhere (FE#2545). */
+const INTRO = 'consultant-walkthrough';
 const SUPERVISION = 'consultant-practice-supervision';
 const LIVE_CHAT = 'consultant-live-chat';
 const GROUP_CIRCLE = 'consultant-group-circle';
@@ -167,6 +179,8 @@ interface NetworkCall {
 	url: string;
 	/** The tutorial progress status a PUT writes. */
 	status?: string;
+	/** Sent while practice mode was on (the guard and the fake were in place). */
+	practising?: boolean;
 }
 const network: NetworkCall[] = [];
 /** The Beratungsstelle's own settings in its real read; none by default. */
@@ -181,7 +195,12 @@ const networkFetch = vi.fn(
 			typeof body === 'string' && body
 				? JSON.parse(body).status
 				: undefined;
-		network.push({ method, url, status });
+		network.push({
+			method,
+			url,
+			status,
+			practising: getPracticeSnapshot().status !== 'inactive'
+		});
 		// A real read the create entry needs: the Beratungsstelle's own
 		// settings, without policies, so the Träger's flags decide.
 		const agencyIds =
@@ -278,7 +297,9 @@ const renderApp = ({
 	twoAgencies = false,
 	liveChatViaSidebar = false,
 	/** More tenant flags, e.g. calls switched off. */
-	tenantFlags = {} as Record<string, boolean>
+	tenantFlags = {} as Record<string, boolean>,
+	/** The counsellor's own auto-start switch for the Einführung. */
+	walkThroughEnabled = false
 } = {}) => {
 	const settings = {
 		...appConfig,
@@ -299,11 +320,15 @@ const renderApp = ({
 		}),
 		...tenantFlags
 	};
+	const baseUser = {
+		...counsellor,
+		isWalkThroughEnabled: walkThroughEnabled
+	};
 	const userData = groupCircle
 		? {
-				...counsellor,
+				...baseUser,
 				grantedAuthorities: [
-					...counsellor.grantedAuthorities,
+					...baseUser.grantedAuthorities,
 					'AUTHORIZATION_CREATE_NEW_CHAT'
 				],
 				agencies: twoAgencies
@@ -313,7 +338,7 @@ const renderApp = ({
 						]
 					: counsellor.agencies
 			}
-		: counsellor;
+		: baseUser;
 	// Replace, not merge: one test's flags must not leak into the next.
 	replaceTenantSettings(flags as any);
 	const store = createStore();
@@ -419,7 +444,7 @@ const renderApp = ({
 										path="*"
 										element={
 											<div data-testid="help-page">
-												<PracticeOverviewSection />
+												<TourOverviewSection />
 											</div>
 										}
 									/>
@@ -435,9 +460,9 @@ const renderApp = ({
 		wrapper: strictMode ? React.StrictMode : undefined
 	});
 	const resize = (viewportWidth: number) => view.rerender(app(viewportWidth));
-	/** Starts a flow from its real card on the Help page. */
+	/** Starts a tour from its real card in Help → Rundgänge. */
 	const start = async (tourId: string) => {
-		const title = practiceTours.find(
+		const title = [...frontendTours, ...practiceHostedTours].find(
 			(tour) => tour.id === tourId
 		)!.titleKey;
 		const card = (
@@ -445,7 +470,7 @@ const renderApp = ({
 		).closest('li')!;
 		fireEvent.click(
 			within(card).getByRole('button', {
-				name: 'practice.cards.action.start'
+				name: 'walkthrough.overview.action.start'
 			})
 		);
 	};
@@ -690,21 +715,33 @@ const expectRealAvailabilityUntouched = (before: unknown) => {
 	expect(liveChatStorage()).toEqual(before);
 };
 
-/** The enquiry steps of F1 up to the open enquiry: 1 and 2 in both variants. */
+/**
+ * The Einführung (FE#2545) up to the open practice enquiry: the intro, the
+ * Anfragen list, then a click on the practice enquiry.
+ */
 const openThePracticeEnquiry = async () => {
-	// 1: the Anfragen icon in the real navigation bar; Next.
+	// 1: welcome, in practice; Next.
 	await expectStep(0);
 	expect(getPracticeSnapshot().status).toBe('active');
 	expect(uiVersionSwitch()).toBeNull();
 	pressNext(0);
 
-	// 2: the practice enquiry, the only row of the real list; click it.
+	// 2: the real Anfragen list holds the practice enquiry only; Next.
 	await expectStep(1);
 	expect(route()).toBe(PRACTICE_ENQUIRIES_ROUTE);
-	expect(
-		document.querySelectorAll('[data-cy="session-list-item"]')
-	).toHaveLength(1);
-	const listItemSelector = joyride!.steps[1].target;
+	await waitFor(
+		() =>
+			expect(
+				document.querySelectorAll('[data-cy="session-list-item"]')
+			).toHaveLength(1),
+		SLOW
+	);
+	pressNext(1);
+
+	// 3: the practice enquiry, the only row of the real list; click it.
+	await expectStep(2);
+	expect(route()).toBe(PRACTICE_ENQUIRIES_ROUTE);
+	const listItemSelector = joyride!.steps[2].target;
 	// Restart remounts the sandbox list. A row captured before that swap is
 	// detached, and fireEvent on it never reaches the tour's document listener.
 	await waitFor(() => {
@@ -718,10 +755,10 @@ const openThePracticeEnquiry = async () => {
 	});
 };
 
-/** F1 from the accept step on; `at` is the accept step's index. */
-const acceptAndAnswer = async (at: number) => {
-	// The real accept button; click it.
-	const accept = await expectStep(at);
+/** The Einführung from the accept (step 4) to the archive (step 8). */
+const acceptAnswerAndLookAround = async () => {
+	// 4: the real accept button; click it.
+	const accept = await expectStep(3);
 	await afterWorldEvent(PRACTICE_TOUR_EVENTS.enquiryAccepted, async () => {
 		fireEvent.click(accept!);
 	});
@@ -730,8 +767,9 @@ const acceptAndAnswer = async (at: number) => {
 		SLOW
 	);
 
-	// The Erstantwort and the asker's message; Next.
-	await expectStep(at + 1);
+	// 5: the Erstantwort and the asker's message above the composer; the
+	// reply is answered by the script.
+	await expectStep(4);
 	await waitFor(
 		() =>
 			expect(textOf('.chatStage__mainPane')).toContain(
@@ -739,16 +777,15 @@ const acceptAndAnswer = async (at: number) => {
 			),
 		SLOW
 	);
-	pressNext(at + 1);
-
-	// The composer; the reply is answered by the script.
-	await expectStep(at + 2);
 	// No attachments while practising, not even by drag and drop.
 	expect(document.querySelector('.dragAndDropArea')).toBeNull();
 	const reply = 'Hallo Sam, schön, dass Sie sich melden.';
 	await afterWorldEvent(PRACTICE_TOUR_EVENTS.messageSent, () =>
 		typeAndSend(() => document.querySelector('.chatStage__mainPane'), reply)
 	);
+
+	// 6: the answer is there, in the conversation; Next.
+	await expectStep(5);
 	await waitFor(
 		() =>
 			expect(textOf('.chatStage__mainPane')).toContain(
@@ -756,6 +793,26 @@ const acceptAndAnswer = async (at: number) => {
 			),
 		SLOW
 	);
+	pressNext(5);
+
+	// 7: "Meine Beratungen" now holds the accepted practice case; Next.
+	const sessions = await expectStep(6);
+	expect(route()).toBe('/sessions/consultant/sessionView');
+	await waitFor(
+		() =>
+			expect(sessions!.textContent).toContain(
+				SCRIPT.cast.asker.displayName
+			),
+		SLOW
+	);
+	pressNext(6);
+
+	// 8: the real "Archiv" chip, on the practice archive (empty); Next.
+	await expectStep(7);
+	expect(route()).toBe(
+		'/sessions/consultant/sessionView?sessionListTab=archive'
+	);
+	pressNext(7);
 };
 
 /** The last step: completion is written, practice ends, back to Help. */
@@ -799,12 +856,26 @@ const closeTour = () =>
 
 /**
  * The Gesprächskreis flow from the settings on (FE#2545): "Erstellen" makes
- * the circle in memory, the list opens it, the waiting room starts it, the
- * call button shows the simulated start (D3), and the tour completes.
+ * the circle in memory, the list opens it, the waiting room's start opens the
+ * practice call (D3, revised), the counsellor mutes, turns the camera off,
+ * minimises into the dock, expands and leaves, and the tour completes.
+ * `cameraAllowed: false` refuses camera and microphone like a browser and
+ * offers only network speech voices, so Carimat murmurs instead of speaking;
+ * `endInCall` closes the tour (its X) while the call is on screen.
  */
 const createOpenStartAndCall = async (
 	configureIndex: number,
-	{ agency, topic }: { agency?: string; topic?: boolean } = {}
+	{
+		agency,
+		topic,
+		cameraAllowed = true,
+		endInCall = false
+	}: {
+		agency?: string;
+		topic?: boolean;
+		cameraAllowed?: boolean;
+		endInCall?: boolean;
+	} = {}
 ) => {
 	// The settings card: what "Erstellen" needs is filled in there, inside
 	// the spotlight; then Next.
@@ -882,7 +953,41 @@ const createOpenStartAndCall = async (
 		SLOW
 	);
 
-	// The waiting room's real "Video-Call starten"; it starts the circle.
+	// The real call path is watched: the manager, the socket, the media.
+	const media = installFakeMedia({ granted: cameraAllowed });
+	// Chrome lists network voices too; only a local one may ever speak.
+	const speech = installFakeSpeech({
+		voices: cameraAllowed
+			? CHROME_LIKE_VOICES
+			: CHROME_LIKE_VOICES.filter((voice) => !voice.localService)
+	});
+	const expectOnlyLocalSpeech = () => {
+		expect(
+			speech.spoken.filter((u) => u.voice?.localService !== true)
+		).toEqual([]);
+	};
+	const startCall = vi.spyOn(callManager, 'startCall');
+	const sockets = vi.fn();
+	vi.stubGlobal(
+		'WebSocket',
+		class {
+			constructor(url: string) {
+				sockets(url);
+			}
+		}
+	);
+	const confirm = vi.spyOn(window, 'confirm');
+	const alert = vi.spyOn(window, 'alert');
+	const callAnchor = (name: string) =>
+		document.querySelector<HTMLElement>(`[data-tour-target="${name}"]`);
+	const clickAndWait = (element: HTMLElement) =>
+		act(async () => {
+			fireEvent.click(element);
+			await new Promise<void>((resolve) => setTimeout(resolve, 0));
+		});
+
+	// The waiting room's real "Video-Call starten": it starts the circle in
+	// memory and opens the practice call at once, no second click.
 	const start = await expectStep(open + 1);
 	const startButton = within(start!).getByRole('button', {
 		name: 'videoCall.button.startVideoCall'
@@ -892,35 +997,116 @@ const createOpenStartAndCall = async (
 			fireEvent.click(startButton);
 		});
 	});
+	// The audio started inside that click.
+	expect(media.contexts).toHaveLength(1);
 
-	// The call button of the started circle, used: practice shows a
-	// simulated start (D3) and reaches neither the media nor a prompt.
-	const call = await expectStep(open + 2);
+	// The stage: the own tile and Carimat; Next.
+	const stage = await expectStep(open + 2);
+	expect(stage!.dataset.tourTarget).toBe(PRACTICE_CALL_TARGETS.stage);
 	expect(route()).toMatch(/sessionView\/!practice-4/);
-	const getUserMedia = vi.fn();
-	Object.defineProperty(navigator, 'mediaDevices', {
-		configurable: true,
-		value: { getUserMedia }
-	});
-	const confirm = vi.spyOn(window, 'confirm');
-	const alert = vi.spyOn(window, 'alert');
-	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleCallStarted, async () => {
-		await act(async () => {
-			fireEvent.click(call!.querySelector('.button__item, button')!);
-		});
-	});
-	expect(getUserMedia).not.toHaveBeenCalled();
+	await waitFor(() => expect(media.getUserMedia).toHaveBeenCalledTimes(1));
+	if (cameraAllowed) {
+		await waitFor(() =>
+			expect(
+				within(stage!).getByTestId('practice-call-own-video')
+			).toBeTruthy()
+		);
+	} else {
+		await waitFor(() =>
+			expect(
+				within(stage!).getByTestId('practice-call-no-media')
+			).toBeTruthy()
+		);
+		expect(
+			within(stage!).queryByTestId('practice-call-own-video')
+		).toBeNull();
+	}
+	expect(
+		within(stage!).getByTestId('practice-call-robot-tile').textContent
+	).toContain('practice.callStage.robotName');
+	// Carimat speaks with the local voice, or murmurs without one.
+	if (cameraAllowed) {
+		await waitFor(() => expect(speech.speak).toHaveBeenCalled(), SLOW);
+		expect(stage!.dataset.voice).toBe('speech');
+	} else {
+		await waitFor(() => expect(stage!.dataset.voice).toBe('murmur'), SLOW);
+		expect(speech.speak).not.toHaveBeenCalled();
+	}
+	expectOnlyLocalSpeech();
+	if (endInCall) {
+		closeTour();
+		await waitFor(
+			() => expect(getPracticeSnapshot().status).toBe('inactive'),
+			SLOW
+		);
+		expect(callAnchor(PRACTICE_CALL_TARGETS.stage)).toBeNull();
+		expect(media.allTracksEnded()).toBe(true);
+		expect(media.allAudioClosed()).toBe(true);
+		if (cameraAllowed) expect(speech.cancel).toHaveBeenCalled();
+		expect(startCall).not.toHaveBeenCalled();
+		expect(sockets).not.toHaveBeenCalled();
+		expect(progressWrites()).not.toContain('completed');
+		expectNothingLeftThePracticeWorld();
+		return;
+	}
+	pressNext(open + 2);
+
+	// Mute, camera, minimise: each a click on the real control.
+	const mute = await expectStep(open + 3);
+	await clickAndWait(mute!);
+	expect(mute!.getAttribute('aria-pressed')).toBe('true');
+	const camera = await expectStep(open + 4);
+	await clickAndWait(camera!);
+	expect(camera!.getAttribute('aria-pressed')).toBe('true');
+	if (cameraAllowed) {
+		const [mic, video] = media.tracks;
+		expect([mic.enabled, video.enabled]).toEqual([false, false]);
+	}
+	const minimise = await expectStep(open + 5);
+	await clickAndWait(minimise!);
+
+	// The real dock with Carimat; its way back.
+	const expand = await expectStep(open + 6);
+	expect(callAnchor(PRACTICE_CALL_TARGETS.stage)).toBeNull();
+	expect(
+		callAnchor(PRACTICE_CALL_TARGETS.dock)!.classList.contains(
+			'minimized-call-dock'
+		)
+	).toBe(true);
+	await clickAndWait(expand!);
+
+	// Leave: back in the circle, every track stopped, the audio closed.
+	const leave = await expectStep(open + 7);
+	expect(callAnchor(PRACTICE_CALL_TARGETS.dock)).toBeNull();
+	await clickAndWait(leave!);
+	await expectStep(open + 8);
+	expect(callAnchor(PRACTICE_CALL_TARGETS.stage)).toBeNull();
+	expect(route()).toMatch(/sessionView\/!practice-4/);
+	expect(media.tracks).toHaveLength(cameraAllowed ? 2 : 0);
+	expect(media.allTracksEnded()).toBe(true);
+	expect(media.allAudioClosed()).toBe(true);
+	if (cameraAllowed) expect(speech.cancel).toHaveBeenCalled();
+	expectOnlyLocalSpeech();
+
+	// Nothing of the real call path was touched.
+	expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+	expect(startCall).not.toHaveBeenCalled();
+	expect(callManager.hasActiveCall()).toBe(false);
+	expect(document.querySelector('.element-call-iframe')).toBeNull();
+	expect(sockets).not.toHaveBeenCalled();
 	expect(confirm).not.toHaveBeenCalled();
 	expect(alert).not.toHaveBeenCalled();
-	expect(screen.getByText('practice.callStart.description')).toBeTruthy();
-	fireEvent.click(screen.getByTestId('practice-call-start-close'));
-	await waitFor(() =>
-		expect(screen.queryByText('practice.callStart.description')).toBeNull()
-	);
+	expect(
+		network.filter(
+			({ url }) =>
+				url.includes('/_matrix') ||
+				url.includes('/service/matrix/calls')
+		)
+	).toEqual([]);
 
 	// Done: completion is written for the circle tour itself, and the
 	// circle never left the page.
-	await finish(open + 3);
+	await finish(open + 8);
 	expect(
 		network.filter(({ url }) => url.includes('/service/users/chat'))
 	).toEqual([]);
@@ -1248,26 +1434,158 @@ describe('practice flows on the real app shell', () => {
 	});
 
 	it.each([true, false])(
-		'F1 (team chat %s): six steps, no team button anchor, the same real actions (FE#2491)',
+		'Einführung (FE#2545, team chat %s): from its Help card, the lists, the practice enquiry opened, accepted and answered, the answer, Meine Beratungen and Archiv, then only the completion was written',
 		async (teamDiscussion) => {
 			const app = renderApp({ teamDiscussion });
-			await app.start(ACCEPT);
+			await app.start(INTRO);
 			await openThePracticeEnquiry();
-			expect(joyride!.steps).toHaveLength(6);
-
-			// 3-5: accept straight away, Erstantwort, reply. The team chat
-			// lives in "Weitere Funktionen" now; no button beside "Annehmen".
-			await expectStep(2);
+			expect(joyride!.steps).toHaveLength(9);
+			expect(getPracticeSnapshot().session?.tourId).toBe(INTRO);
+			// The team chat lives in "Weitere Funktionen" (FE#2491): no team
+			// button beside "Annehmen".
+			await expectStep(3);
 			expect(
 				document.querySelector('[data-cy="enquiry-open-team"]')
 			).toBeNull();
-			await acceptAndAnswer(2);
+			await acceptAnswerAndLookAround();
 
-			// 6: done.
-			await finish(5);
+			// 9: done; the completion is the one write.
+			await finish(8);
+			expect(
+				network
+					.filter(({ method }) => method === 'PUT')
+					.every(({ url }) => url.includes(TUTORIAL_PROGRESS))
+			).toBe(true);
+			// No real list read reached the network while practising.
+			expect(
+				network.filter(
+					({ url, practising }) =>
+						practising &&
+						/\/users\/sessions\/consultants|\/conversations\/consultants\/(enquiries|mymessages)\//.test(
+							url
+						)
+				)
+			).toEqual([]);
 		},
 		120000
 	);
+
+	it.each([
+		{ name: 'without the practice area', practiceArea: false, width: 1440 },
+		{ name: 'in a narrow window (899px)', practiceArea: true, width: 899 },
+		{ name: 'on a phone (390px)', practiceArea: true, width: 390 }
+	])(
+		'Einführung $name: the watch-only Einführung runs on the real page instead, never practice',
+		async ({ practiceArea, width }) => {
+			const app = renderApp({ practiceArea, width });
+			await app.request(INTRO);
+			await expectStep(0);
+			expect(joyride!.steps).toHaveLength(
+				consultantWalkthroughTour.steps.length
+			);
+			expect(joyride!.steps.map(({ target }) => target)).not.toContain(
+				'[data-tour-target="enquiry-accept-button"]'
+			);
+			expect(getPracticeSnapshot().status).toBe('inactive');
+			expect(getPracticeNetworkGuard()).toBeFalsy();
+			expect(
+				document.querySelector('[data-practice-controls]')
+			).toBeNull();
+			// The request is kept: it is a run, not a cleared practice launch.
+			expect(app.store.get(tourLaunchRequestAtom)?.tourId).toBe(INTRO);
+
+			// Its second step shows the real Anfragen list.
+			pressNext(0);
+			await expectStep(1);
+			expect(route()).toBe('/sessions/consultant/sessionPreview');
+			expect(getPracticeSnapshot().status).toBe('inactive');
+
+			// Widening the window does not swap in the practice mid-run.
+			app.resize(1440);
+			await act(
+				() => new Promise<void>((resolve) => setTimeout(resolve, 0))
+			);
+			await expectStep(1);
+			expect(getPracticeSnapshot().status).toBe('inactive');
+			expect(progressWrites()).not.toContain('completed');
+		},
+		120000
+	);
+
+	it('Einführung at 1199px (below the Supervision width) still runs as practice: its controls need fromL only', async () => {
+		const app = renderApp({ width: 1199 });
+		await app.start(INTRO);
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+		expect(joyride!.steps).toHaveLength(9);
+		closeTour();
+		await waitFor(
+			() => expect(getPracticeSnapshot().status).toBe('inactive'),
+			SLOW
+		);
+	});
+
+	it.each([
+		{ width: 1440, device: 'desktop' },
+		{ width: 390, device: 'phone' }
+	])(
+		'auto-start after login ($device): the watch-only Einführung, never practice mode, also where practice could run',
+		async ({ width }) => {
+			renderApp({ width, walkThroughEnabled: true });
+			await expectStep(0);
+			expect(joyride!.steps).toHaveLength(
+				consultantWalkthroughTour.steps.length
+			);
+			expect(getPracticeSnapshot().status).toBe('inactive');
+			expect(getPracticeNetworkGuard()).toBeFalsy();
+			expect(
+				document.querySelector('[data-practice-controls]')
+			).toBeNull();
+		}
+	);
+
+	it('no auto-start with the switch off; Help starts the practice Einführung by hand', async () => {
+		const app = renderApp({ walkThroughEnabled: false });
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		expect(joyride).toBeNull();
+		await app.start(INTRO);
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+		closeTour();
+		await waitFor(
+			() => expect(getPracticeSnapshot().status).toBe('inactive'),
+			SLOW
+		);
+	});
+
+	it('Einführung: narrowing the window below fromL ends the practice run, and widening does not restart it', async () => {
+		const app = renderApp({ width: 1440 });
+		await app.start(INTRO);
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+
+		app.resize(899);
+		await waitFor(
+			() => expect(getPracticeSnapshot().status).toBe('inactive'),
+			SLOW
+		);
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		app.resize(1440);
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(document.querySelector('[data-practice-controls]')).toBeNull();
+		expect(progressWrites()).not.toContain('completed');
+	}, 120000);
+
+	it('a stale launch of the retired card "Übung: Anfrage annehmen" reaches nothing', async () => {
+		const app = renderApp();
+		await app.request('consultant-practice-accept');
+		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		expect(joyride).toBeNull();
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
+		expectNothingLeftThePracticeWorld();
+	});
 
 	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button and answered', async () => {
 		const app = renderApp();
@@ -1422,13 +1740,13 @@ describe('practice flows on the real app shell', () => {
 	});
 
 	it.each([
-		{ twoAgencies: false, agency: undefined },
+		{ twoAgencies: false, agency: undefined, cameraAllowed: true },
 		// Dev: a counsellor of several Beratungsstellen gets none preselected,
 		// and "Erstellen" waits for her choice in the settings card.
-		{ twoAgencies: true, agency: SECOND_AGENCY.name }
+		{ twoAgencies: true, agency: SECOND_AGENCY.name, cameraAllowed: false }
 	])(
-		'Gesprächskreis (FE#2545, two agencies: $twoAgencies): the real create flow makes a practice circle, which is opened, started and its call start simulated',
-		async ({ twoAgencies, agency }) => {
+		'Gesprächskreis (FE#2545, two agencies: $twoAgencies, camera allowed: $cameraAllowed): the real create flow makes a practice circle, which is opened and started into the practice call',
+		async ({ twoAgencies, agency, cameraAllowed }) => {
 			const app = renderApp({ groupCircle: true, twoAgencies });
 			// The Help list starts topic tours by request; there is no card.
 			await app.request(GROUP_CIRCLE);
@@ -1480,7 +1798,7 @@ describe('practice flows on the real app shell', () => {
 						.hasAttribute('disabled')
 				).toBe(true);
 			}
-			await createOpenStartAndCall(create + 3, { agency });
+			await createOpenStartAndCall(create + 3, { agency, cameraAllowed });
 		},
 		120000
 	);
@@ -1513,6 +1831,23 @@ describe('practice flows on the real app shell', () => {
 		).toBe(true);
 
 		await createOpenStartAndCall(create + 3, { topic: true });
+	}, 120000);
+
+	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
+		const app = renderApp({ groupCircle: true, circleOnly: true });
+		await app.request(GROUP_CIRCLE);
+		await expectStep(0);
+		pressNext(0);
+		const create = stepIndexOf('groupchat-create-button');
+		const createButton = await expectStep(create);
+		await act(async () => {
+			fireEvent.click(createButton!);
+			await new Promise<void>((resolve) => setTimeout(resolve, 0));
+		});
+		await createOpenStartAndCall(create + 3, {
+			topic: true,
+			endInCall: true
+		});
 	}, 120000);
 
 	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
@@ -1832,9 +2167,9 @@ describe('practice flows on the real app shell', () => {
 
 	it('tour X mid-flow: the real page comes back where practice started, and the run is not marked done', async () => {
 		const app = renderApp();
-		await app.start(ACCEPT);
+		await app.start(INTRO);
 		await openThePracticeEnquiry();
-		await expectStep(2);
+		await expectStep(3);
 
 		closeTour();
 
@@ -1851,19 +2186,16 @@ describe('practice flows on the real app shell', () => {
 		expect(window.fetch).toBe(networkFetch);
 		expectNothingLeftThePracticeWorld();
 	}, 120000);
-	it('release flag off: no card, no registry lookup, no sandbox, and a stray launch request reaches nothing', async () => {
-		const lookup = vi.spyOn(practiceTours, 'find');
+	it('release flag off: no practice registry lookup, no sandbox; the Einführung started from Help runs watch-only', async () => {
+		const lookup = vi.spyOn(practiceHostedTours, 'find');
 		const app = renderApp({ practiceArea: false });
-		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
-		expect(
-			screen.queryByRole('list', { name: 'practice.cards.title' })
-		).toBeNull();
-
-		app.request(ACCEPT);
-		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		await app.start(INTRO);
+		await expectStep(0);
 
 		expect(lookup).not.toHaveBeenCalled();
-		expect(joyride).toBeNull();
+		expect(joyride!.steps).toHaveLength(
+			consultantWalkthroughTour.steps.length
+		);
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(getPracticeNetworkGuard()).toBeNull();
 		expect(window.fetch).toBe(networkFetch);

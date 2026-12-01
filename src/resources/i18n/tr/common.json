@@ -3426,7 +3426,8 @@
 				},
 				"title": "Ayarlar",
 				"keyboardShortcuts": "Klavye Kısayolları",
-				"myLinks": "Bağlantılarım"
+				"myLinks": "Bağlantılarım",
+				"callDevices": "Kamera ve ses"
 			}
 		},
 		"spokenLanguages": {
@@ -5695,6 +5696,7 @@
 			},
 			"6": {
 				"intro": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz.",
+				"introWithPractice": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz. <br /><br /> Bilgisayarda bunu Yardım → Turlar altında da deneyebilirsiniz.",
 				"title": "Profil"
 			},
 			"done": "Bitti",
@@ -5732,6 +5734,46 @@
 				"off": "Kapalı: „?“ düğmesi gizli. Turlarınızı yine burada bulabilirsiniz."
 			},
 			"autoHide": "„?“ düğmesi bir görüşme açıkken, bir tur sürerken veya arama çubuğu görünürken kendiliğinden gizlenir."
+		},
+		"practice": {
+			"step": {
+				"intro": {
+					"title": "Tanıtım",
+					"intro": "Hoş geldiniz! Bu alıştırmada çalışma alanınızı uydurma bir talep üzerinde tanıyorsunuz; hiçbir şey gönderilmez veya kaydedilmez."
+				},
+				"enquiries": {
+					"title": "Talepler",
+					"intro": "Burada henüz kimsenin kabul etmediği tüm açık talepler bulunur ve bu listeyi tüm ekibiniz görür. İlk gelenler beklemesin diye en eskiler en üsttedir."
+				},
+				"openEnquiry": {
+					"title": "Talebi aç",
+					"intro": "Listede bir alıştırma talebi bekliyor. Üzerine tıklayın ve ne hakkında olduğunu okuyun."
+				},
+				"accept": {
+					"title": "Talebi kabul et",
+					"intro": "“Talebi kabul et” düğmesine tıklayın: Talep “Danışmanlıklarım” bölümüne geçer ve ekibiniz onu artık listede görmez."
+				},
+				"reply": {
+					"title": "İlk yanıtı yaz",
+					"intro": "Talep artık sizin: Üstte otomatik ilk yanıtı ve ilk mesajı görürsünüz. Kısa bir yanıt yazıp gönderin."
+				},
+				"answered": {
+					"title": "Yanıt geldi",
+					"intro": "Danışan kişi size yanıt verdi. Danışmanlık sohbette böyle devam eder."
+				},
+				"mySessions": {
+					"title": "Danışmanlıklarım",
+					"intro": "Burada kabul ettiğiniz tüm talepler, artık alıştırma talebi de bulunur. En son üzerinde çalışılan görüşme en üsttedir."
+				},
+				"archive": {
+					"title": "Arşiv",
+					"intro": "Sessiz görüşmeleri arşivleyebilirsiniz: Silinmezler, “Arşiv” altında durur. Biri yeniden yazarsa görüşme listenize geri döner."
+				},
+				"done": {
+					"title": "Başardınız!",
+					"intro": "Bir talebi kabul edip yanıtladınız. Diğer turları profilinizde “Yardım” altında bulabilirsiniz; aşağıdaki düğme alıştırmayı bitirir."
+				}
+			}
 		}
 	},
 	"consultingTypes": {
@@ -6549,44 +6591,6 @@
 				}
 			}
 		},
-		"practiceAccept": {
-			"title": "Alıştırma: Talebi kabul etme",
-			"summary": "Korumalı alıştırma alanında bir talebi kabul etmeyi ve ilk yanıtı yazmayı deneyin. Tüm kişiler ve içerikler kurgusaldır.",
-			"step": {
-				"navEnquiries": {
-					"title": "Talepleri açın",
-					"intro": "Bu bir alıştırmadır: tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Yeni talepleri burada, “Talepler” altında bulursunuz."
-				},
-				"openEnquiry": {
-					"title": "Talebi açın",
-					"intro": "Listede sizi bir alıştırma talebi bekliyor. Açmak için üzerine tıklayın."
-				},
-				"openTeam": {
-					"title": "Ekip sohbetini açın",
-					"intro": "Ekip sohbeti sizde etkin: kabul etmeden önce ekibinizle konuşmanızı sağlar. “Ekip sohbetini aç” düğmesine tıklayın."
-				},
-				"teamReply": {
-					"title": "Ekibe yanıt verin",
-					"intro": "Ekipten gelen mesajı okuyun ve bir yanıt yazın. Talebi kabul ettiğinizde ekip sohbeti kapanır."
-				},
-				"accept": {
-					"title": "Talebi kabul edin",
-					"intro": "“Sorguyu kabul et” düğmesine tıklayın: talep danışmanlıklarınıza geçer ve ekibinizin listesinden kalkar."
-				},
-				"firstAnswer": {
-					"title": "İlk yanıt ve ilk mesaj",
-					"intro": "Talep artık sizin. Sohbette otomatik ilk yanıtı ve danışanın ilk mesajını görürsünüz."
-				},
-				"reply": {
-					"title": "İlk yanıtınızı yazın",
-					"intro": "Danışana kısa bir yanıt yazıp gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
-				},
-				"done": {
-					"title": "Tebrikler!",
-					"intro": "Güzel iş: bir talebi kabul ettiniz ve yanıtladınız. Alıştırmayı bitirmek için aşağıdaki düğmeyi kullanın."
-				}
-			}
-		},
 		"launcher": {
 			"eyebrow": "Yardım",
 			"title": "Turlar",
@@ -6731,14 +6735,34 @@
 				},
 				"practiceStart": {
 					"title": "Çemberi başlat",
-					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın."
+					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın: Çember başlar ve alıştırma araması açılır."
 				},
-				"practiceCall": {
-					"title": "Görüntülü arama",
-					"intro": "Gerçek bir çemberde görüntülü aramayı burada başlatırsınız. Tıklayın: alıştırmada yalnızca ne olduğunu görürsünüz, kamera ve mikrofon olmadan."
+				"practiceStage": {
+					"title": "Görüntülü aramanız",
+					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur. Halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
+				},
+				"practiceMute": {
+					"title": "Sesi kapat",
+					"intro": "Sesinizi kapatmak için mikrofona tıklayın. İkinci tıklama tekrar açar."
+				},
+				"practiceCamera": {
+					"title": "Kamera",
+					"intro": "Görüntünüzü kapatmak için kameraya tıklayın. Diğerleri o zaman baş harflerinizi görür."
+				},
+				"practiceMinimise": {
+					"title": "Küçült",
+					"intro": "Aramayı küçültmek için buraya tıklayın. Arama sürerken sohbette çalışmaya devam edersiniz."
+				},
+				"practiceExpand": {
+					"title": "Büyük görünüme dön",
+					"intro": "Arama sağ altta devam ediyor. Tekrar büyütmek için buraya tıklayın."
+				},
+				"practiceLeave": {
+					"title": "Aramadan ayrıl",
+					"intro": "Aramadan ayrılmak için kırmızı düğmeye tıklayın. Sonra tekrar çemberdesiniz."
 				},
 				"practiceDone": {
-					"intro": "Tamamlandı: Bir sohbet çemberi oluşturup başlattınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
+					"intro": "Tamamlandı: Bir sohbet çemberi oluşturdunuz, görüntülü aramasını başlattınız ve ayrıldınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
 				},
 				"practiceConfigure": {
 					"title": "Danışma merkezi ve tarih",
@@ -7418,22 +7442,21 @@
 			"moveHandle": "Bildirimi taşı (ok tuşları)"
 		},
 		"cards": {
-			"summary": {
-				"accept": "Bir sorguyu kabul edin ve ilk yanıtı yazın."
-			},
-			"title": "Alıştırma alanı",
-			"subtitle": "İş akışlarını kurgusal bir vaka üzerinde deneyin. Gerçek veri kullanılmaz ve burada yazdıklarınız kaydedilmez.",
-			"empty": "Şu anda sizin için alıştırma yok.",
-			"badge": "Alıştırma",
 			"phoneHint": "Lütfen bilgisayarda alıştırma yapın.",
-			"windowHint": "Bu alıştırma için lütfen tarayıcı pencerenizi genişletin.",
-			"action": {
-				"start": "Alıştırmayı başlat",
-				"restart": "Yeniden alıştırma yap"
-			}
+			"windowHint": "Bu alıştırma için lütfen tarayıcı pencerenizi genişletin."
 		},
 		"error": {
 			"start": "Alıştırma başlatılamadı. Lütfen tekrar deneyin."
+		},
+		"callStage": {
+			"title": "Sohbet çemberi (alıştırma)",
+			"label": "Alıştırma görüntülü araması",
+			"notice": "Alıştırma: Sizi başka kimse görmez veya duymaz. Kamera ve mikrofon bu cihazda kalır.",
+			"noMedia": "Kamera veya mikrofon kullanılamıyor. Alıştırma yine de devam ediyor.",
+			"you": "Siz",
+			"robotName": "{{name}} (alıştırma)",
+			"line1": "Merhaba, ben {{name}}, alıştırma robotu.",
+			"line2": "Sizi başka kimse duymuyor. Aşağıdaki düğmeleri deneyin."
 		},
 		"callStart": {
 			"title": "Görüntülü arama (alıştırma)",
@@ -8781,5 +8804,23 @@
 			"skip": "Atla",
 			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, mikrofon ve hoparlör",
+		"intro": "Aramalarınız bu seçimle başlar. Yalnızca bu cihazdaki bu tarayıcı için geçerlidir.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Hoparlör",
+		"browserDefault": "Tarayıcı varsayılanı",
+		"start": "Cihazları test et",
+		"startHint": "Tarayıcınız kamera ve mikrofon için izin isteyecek. Ancak bundan sonra cihazlarınızı seçebilirsiniz.",
+		"asking": "Tarayıcınız kamera ve mikrofon için izin istiyor …",
+		"stop": "Testi bitir",
+		"retry": "Tekrar kontrol et",
+		"speakerNotChoosable": "Tarayıcınız hoparlörü kendisi seçer. Cihazınızın ses ayarlarından ayarlayabilirsiniz.",
+		"savedMissing": "„{{label}}“ şu anda bağlı değil. O zamana kadar arama varsayılan cihazı kullanır.",
+		"blur": "Arka planı bulanıklaştır",
+		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
+		"reset": "Seçimi sıfırla"
 	}
 }
