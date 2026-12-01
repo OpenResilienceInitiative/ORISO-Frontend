@@ -530,6 +530,7 @@ export const JoinGroupChatView = ({
 				<GroupWaitingRoom
 					embedded
 					audience={canStartChat ? 'moderator' : 'participant'}
+					callKind={moderatorCallKind}
 					primaryLabel={isAsker ? undefined : buttonItem.label}
 					primaryTourTarget={
 						canStartChat ? 'groupchat-start-button' : undefined
@@ -623,6 +624,7 @@ export const JoinGroupChatView = ({
 							audience={
 								canStartChat ? 'moderator' : 'participant'
 							}
+							callKind={moderatorCallKind}
 							hideMotionToggle
 							clockSize="fit"
 							fitHeight={clockHeight}
