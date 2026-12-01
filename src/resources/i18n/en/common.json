@@ -90,8 +90,10 @@
 		"description": "How the list shows upcoming appointments. Applies on all devices.",
 		"scrollModel": {
 			"legend": "Scrolling",
-			"panes": "Two areas: the future above, the past below",
-			"single": "One timeline: the future opens only when you keep pulling past “Now”"
+			"panes": "Two areas",
+			"single": "One timeline",
+			"panesHint": "Upcoming appointments on top, past conversations below.",
+			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
 		},
 		"reveal": {
 			"legend": "When appointments are coming up, show",
@@ -2900,7 +2902,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings."
+				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings.",
+				"title": "Blocked in this browser",
+				"intro": "Your browser does not allow notifications for this site. Only you can change that in the browser:",
+				"step1": "Click the lock or settings icon on the left of the address bar.",
+				"step2": "Set \"Notifications\" to \"Allow\".",
+				"step3": "Come back here and tap \"Check again\".",
+				"recheck": "Check again"
 			},
 			"description": "If you're online, we'll notify you in this browser when you've got a new message.",
 			"initialEnquiry": {
@@ -2959,7 +2967,11 @@
 				"button": {
 					"cancel": "Cancel",
 					"edit": "edit",
-					"save": "Save"
+					"save": "Save",
+					"change": "Change",
+					"set": "Set",
+					"changeField": "Change {{field}}",
+					"setField": "Set {{field}}"
 				}
 			},
 			"email": "E-mail address",
@@ -2995,7 +3007,8 @@
 					"empty": "No public link name is active yet. The UUID link is still used.",
 					"pending": "Waiting for admin approval: {{slug}}",
 					"rejected": "The last requested link name was rejected."
-				}
+				},
+				"emptyValue": "No custom name active yet"
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3399,7 +3412,8 @@
 				},
 				"title": "Settings",
 				"keyboardShortcuts": "Keyboard Shortcuts",
-				"myLinks": "My links"
+				"myLinks": "My links",
+				"callDevices": "Camera & sound"
 			}
 		},
 		"spokenLanguages": {
@@ -3566,7 +3580,26 @@
 			"conversation": "Counselling",
 			"usernameShown": "No display name – your username is shown",
 			"edit": "Change display name for {{name}}",
+			"set": "Set display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
+		},
+		"notificationsCard": {
+			"title": "Notifications",
+			"description": "How and where we tell you about something new.",
+			"email": {
+				"title": "By e-mail",
+				"description": "While you are not signed in."
+			},
+			"browser": {
+				"title": "In this browser",
+				"description": "Pop-ups while ORISO is open in this browser."
+			},
+			"lists": {
+				"title": "Sound, view and filter per list",
+				"description": "Set what you hear and see right in the list.",
+				"enquiries": "Set up Enquiries",
+				"sessions": "Set up Conversations"
+			}
 		}
 	},
 	"qrCode": {
@@ -4949,7 +4982,8 @@
 			"title": "Deleted advice seeker",
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
-			"previewArchived": "Deleted · in archive"
+			"previewArchived": "Deleted · in archive",
+			"topicUnknown": "deleted"
 		}
 	},
 	"statusOverlay": {
@@ -7513,7 +7547,8 @@
 			"title": "My direct invitations",
 			"qr": "Show QR code",
 			"active": "{{name}} active",
-			"edit": "Edit {{name}}"
+			"edit": "Edit {{name}}",
+			"delete": "Delete {{name}}"
 		},
 		"entry": {
 			"inactive": "This link is no longer active.",
@@ -7584,6 +7619,14 @@
 			"cancel": "Cancel",
 			"retry": "Try again",
 			"openOwnSessions": "Go to my conversations"
+		},
+		"delete": {
+			"action": "Delete",
+			"title": "Delete direct invitation?",
+			"text": "\"{{name}}\" will be deleted. The link will stop working. Conversations started through it stay.",
+			"confirm": "Delete",
+			"cancel": "Cancel",
+			"failed": "The direct invitation could not be deleted. Please try again."
 		}
 	},
 	"dashboard": {
@@ -8416,6 +8459,23 @@
 				"video": "Video",
 				"phone": "Phone"
 			}
+		},
+		"list": {
+			"allDay": "All day",
+			"chatFor": "Go to the chat with {{name}}"
+		},
+		"info": {
+			"title": "Appointment info",
+			"back": "Back to the list",
+			"facts": "Appointment",
+			"topic": "Topic",
+			"date": "Date",
+			"time": "Time",
+			"duration": "Duration",
+			"with": "With",
+			"link": "Invitation link",
+			"copied": "Link copied",
+			"actions": "Actions"
 		}
 	},
 	"guestAccountMode": {
@@ -8586,5 +8646,23 @@
 			"skip": "Skip",
 			"done": "Done – “Next” takes you to the next step."
 		}
+	},
+	"callDevices": {
+		"title": "Camera, microphone & speaker",
+		"intro": "Your calls start with this choice. It applies only to this browser on this device.",
+		"camera": "Camera",
+		"microphone": "Microphone",
+		"speaker": "Speaker",
+		"browserDefault": "Browser default",
+		"start": "Test devices",
+		"startHint": "Your browser will then ask for camera and microphone access. Only then can you choose your devices.",
+		"asking": "Your browser is asking for camera and microphone access …",
+		"stop": "End test",
+		"retry": "Check again",
+		"speakerNotChoosable": "Your browser chooses the speaker itself. You can set it in your device's sound settings.",
+		"savedMissing": "“{{label}}” is not connected right now. Until it is, calls use the default device.",
+		"blur": "Blur background",
+		"blurNote": "Applies in video calls. Not available in every browser.",
+		"reset": "Reset choice"
 	}
 }

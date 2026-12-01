@@ -281,6 +281,66 @@ describe('callStartFor: the choice on the widget URL (ElementCall#116)', () => {
 	});
 });
 
+describe('callStartFor: the devices saved in the profile (#2558 D2)', () => {
+	const saved = {
+		microphoneLabel: 'MacBook Pro-Mikrofon',
+		cameraLabel: 'FaceTime HD-Kamera',
+		speakerLabel: 'Jabra Evolve2 Headset',
+		backgroundBlur: true
+	};
+
+	it('starts a call without a check on the saved devices and blur', () => {
+		expect(callStartFor(true, null, saved)).toEqual({
+			audioInput: 'MacBook Pro-Mikrofon',
+			videoInput: 'FaceTime HD-Kamera',
+			audioOutput: 'Jabra Evolve2 Headset',
+			backgroundBlur: true
+		});
+	});
+
+	it('lets the check name the microphone and camera', () => {
+		expect(
+			callStartFor(
+				true,
+				{
+					audio_enabled: true,
+					video_enabled: true,
+					microphoneLabel: 'Jabra Evolve2 Headset',
+					cameraLabel: 'Logitech C920'
+				},
+				saved
+			)
+		).toEqual({
+			audioEnabled: true,
+			videoEnabled: true,
+			audioInput: 'Jabra Evolve2 Headset',
+			videoInput: 'Logitech C920',
+			audioOutput: 'Jabra Evolve2 Headset',
+			backgroundBlur: true
+		});
+	});
+
+	it('tells a phone call neither the camera nor the blur', () => {
+		expect(callStartFor(false, null, saved)).toEqual({
+			audioInput: 'MacBook Pro-Mikrofon',
+			audioOutput: 'Jabra Evolve2 Headset'
+		});
+	});
+
+	it('sends blur switched off, but no blur that was never set', () => {
+		expect(callStartFor(true, null, { backgroundBlur: false })).toEqual({
+			backgroundBlur: false
+		});
+		expect(
+			callStartFor(true, null, { speakerLabel: 'Lautsprecher' })
+		).toEqual({ audioOutput: 'Lautsprecher' });
+	});
+
+	it('passes nothing when nothing is saved and there was no check', () => {
+		expect(callStartFor(true, null, {})).toBe(null);
+	});
+});
+
 describe('joinMediaFrom when the check could not run (#2016)', () => {
 	const outcome = {
 		modality: 'video' as const,

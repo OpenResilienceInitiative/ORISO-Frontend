@@ -5,6 +5,7 @@ import {
 	HoverScrollArrows,
 	ScrollDirection
 } from '../hoverScrollArrows/HoverScrollArrows';
+import { useDragToScroll } from '../hoverScrollArrows/useDragToScroll';
 import { findActiveChips, revealChip } from './chipRowReveal';
 import './displayFilter.styles.scss';
 
@@ -92,6 +93,8 @@ export const FilterChipRow = ({
 	scrollDataCy
 }: FilterChipRowProps) => {
 	const scrollRef = useRef<HTMLDivElement>(null);
+	// The mouse can drag the row too, next to the arrows and the wheel.
+	useDragToScroll(scrollRef);
 
 	// A chip that becomes active scrolls itself into view (Frank 2026-09-21):
 	// otherwise a half-hidden chip expands off-screen and the click looks dead.
@@ -187,6 +190,8 @@ export const FilterChipRow = ({
 				targets={chipTargets}
 				onStep={(direction) => pageChips(scrollRef.current, direction)}
 				className="filterChipRow__arrows"
+				// Round buttons only, no strip (Frank 2026-11-30).
+				bare
 				data-cy="filter-chip-row-arrows"
 			>
 				<div

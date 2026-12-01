@@ -90,8 +90,10 @@
 		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
 			"legend": "Kaydırma",
-			"panes": "İki alan: üstte gelecek, altta geçmiş",
-			"single": "Tek zaman çizelgesi: gelecek ancak „Şimdi“nin ötesine çekmeye devam edince açılır"
+			"panes": "İki alan",
+			"single": "Tek zaman çizelgesi",
+			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
+			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
 		},
 		"reveal": {
 			"legend": "Randevular yaklaşırken göster",
@@ -2900,7 +2902,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir."
+				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir.",
+				"title": "Bu tarayıcıda engellendi",
+				"intro": "Tarayıcınız bu site için bildirimlere izin vermiyor. Bunu yalnızca siz tarayıcıda değiştirebilirsiniz:",
+				"step1": "Adres çubuğunun solundaki kilit veya ayar simgesine tıklayın.",
+				"step2": "„Bildirimler“ seçeneğini „İzin ver“ olarak ayarlayın.",
+				"step3": "Buraya geri dönün ve „Tekrar kontrol et“e dokunun.",
+				"recheck": "Tekrar kontrol et"
 			},
 			"description": "Çevrimiçi iseniz, yeni bir mesaj aldığınızda sizi bu tarayıcıda bilgilendireceğiz.",
 			"initialEnquiry": {
@@ -2959,7 +2967,11 @@
 				"button": {
 					"cancel": "İptal",
 					"edit": "Düzenle",
-					"save": "Kaydet"
+					"save": "Kaydet",
+					"change": "Değiştir",
+					"set": "Belirle",
+					"changeField": "{{field}} değiştir",
+					"setField": "{{field}} belirle"
 				}
 			},
 			"email": "E-posta adresi",
@@ -2996,7 +3008,8 @@
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
 					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
-				}
+				},
+				"emptyValue": "Henüz etkin bir özel ad yok"
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3413,7 +3426,8 @@
 				},
 				"title": "Ayarlar",
 				"keyboardShortcuts": "Klavye Kısayolları",
-				"myLinks": "Bağlantılarım"
+				"myLinks": "Bağlantılarım",
+				"callDevices": "Kamera ve ses"
 			}
 		},
 		"spokenLanguages": {
@@ -3580,7 +3594,26 @@
 			"conversation": "Danışmanlık",
 			"usernameShown": "Görünen ad yok – kullanıcı adınız görünür",
 			"edit": "{{name}} için görünen adı değiştir",
+			"set": "{{name}} için görünen adı belirle",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"notificationsCard": {
+			"title": "Bildirimler",
+			"description": "Sizi yeniliklerden nasıl ve nerede haberdar ettiğimiz.",
+			"email": {
+				"title": "E-posta ile",
+				"description": "Oturum açık değilken."
+			},
+			"browser": {
+				"title": "Bu tarayıcıda",
+				"description": "ORISO bu tarayıcıda açık olduğu sürece açılır pencereler."
+			},
+			"lists": {
+				"title": "Liste başına ses, görünüm ve filtre",
+				"description": "Ne duyacağınızı ve göreceğinizi doğrudan listede ayarlayın.",
+				"enquiries": "Talepleri ayarla",
+				"sessions": "Görüşmeleri ayarla"
+			}
 		}
 	},
 	"qrCode": {
@@ -4980,7 +5013,8 @@
 			"title": "Silinmiş danışan",
 			"hint": "Bu sohbet silindi. Kişisel veriler ve mesajlar artık mevcut değil.",
 			"preview": "Sohbet silindi",
-			"previewArchived": "Silindi · arşivde"
+			"previewArchived": "Silindi · arşivde",
+			"topicUnknown": "silindi"
 		}
 	},
 	"statusOverlay": {
@@ -7598,7 +7632,8 @@
 			"title": "Doğrudan davetlerim",
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
-			"edit": "{{name}} düzenle"
+			"edit": "{{name}} düzenle",
+			"delete": "{{name}} sil"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",
@@ -7669,6 +7704,14 @@
 			"cancel": "İptal",
 			"retry": "Tekrar dene",
 			"openOwnSessions": "Görüşmelerime git"
+		},
+		"delete": {
+			"action": "Sil",
+			"title": "Doğrudan davet silinsin mi?",
+			"text": "\"{{name}}\" silinecek. Bağlantı artık çalışmayacak. Bu bağlantıyla başlayan görüşmeler kalır.",
+			"confirm": "Sil",
+			"cancel": "İptal",
+			"failed": "Doğrudan davet silinemedi. Lütfen tekrar deneyin."
 		}
 	},
 	"dashboard": {
@@ -8501,6 +8544,23 @@
 				"video": "Görüntülü",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Tüm gün",
+			"chatFor": "{{name}} ile sohbete git"
+		},
+		"info": {
+			"title": "Randevu bilgisi",
+			"back": "Listeye dön",
+			"facts": "Randevu",
+			"topic": "Konu",
+			"date": "Tarih",
+			"time": "Saat",
+			"duration": "Süre",
+			"with": "Kiminle",
+			"link": "Davet bağlantısı",
+			"copied": "Bağlantı kopyalandı",
+			"actions": "İşlemler"
 		}
 	},
 	"guestAccountMode": {
@@ -8671,5 +8731,23 @@
 			"skip": "Atla",
 			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, mikrofon ve hoparlör",
+		"intro": "Aramalarınız bu seçimle başlar. Yalnızca bu cihazdaki bu tarayıcı için geçerlidir.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Hoparlör",
+		"browserDefault": "Tarayıcı varsayılanı",
+		"start": "Cihazları test et",
+		"startHint": "Tarayıcınız kamera ve mikrofon için izin isteyecek. Ancak bundan sonra cihazlarınızı seçebilirsiniz.",
+		"asking": "Tarayıcınız kamera ve mikrofon için izin istiyor …",
+		"stop": "Testi bitir",
+		"retry": "Tekrar kontrol et",
+		"speakerNotChoosable": "Tarayıcınız hoparlörü kendisi seçer. Cihazınızın ses ayarlarından ayarlayabilirsiniz.",
+		"savedMissing": "„{{label}}“ şu anda bağlı değil. O zamana kadar arama varsayılan cihazı kullanır.",
+		"blur": "Arka planı bulanıklaştır",
+		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
+		"reset": "Seçimi sıfırla"
 	}
 }

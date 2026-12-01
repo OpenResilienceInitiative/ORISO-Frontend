@@ -69,12 +69,16 @@ const knockColors = {
 	onSurface: 'var(--m3-on-surface, #1b1b1c)',
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
+	/* A fill keeps the exact brand colour with its own label … */
 	action: 'var(--m3-primary, #a5000a)',
 	/* Text buttons ("Ablehnen", "Alle einlassen") are text, not a fill: the
 	   legible brand ink (a yellow Träger read 1.97:1 as the fill). */
 	actionText: 'var(--oriso-primary-text, #a5000a)',
 	onAction: 'var(--m3-on-primary, #ffffff)',
-	hover: 'rgba(165, 0, 10, 0.08)'
+	/* … text and rings take the legible brand ink (FE#1134): a light
+	   Träger colour as text would be lost on the light card. */
+	actionText: 'var(--oriso-primary-text, #a5000a)',
+	hover: 'color-mix(in srgb, var(--oriso-primary-text, #a5000a) 8%, transparent)'
 } as const;
 
 /* M3 elevation level 3: the card floats over the call video. */
