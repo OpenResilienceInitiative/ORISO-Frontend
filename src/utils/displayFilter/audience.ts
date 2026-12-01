@@ -36,8 +36,18 @@ const KNOWN_RECIPIENT_TYPES: ReadonlySet<string> = new Set(
 	EVENT_CASES.map((eventCase) => eventCase.eventType)
 );
 
+/**
+ * Timeline cards every user gets whatever `EVENT_CASES` says: the own unsent
+ * drafts are client-side cards (`useTimelineDrafts`, no role gate), and an
+ * advice seeker has drafts too. `EVENT_CASES` lists `draft.created` for
+ * counsellors only because drafts never notify on any channel.
+ */
+const OWN_TIMELINE_CARDS: ReadonlySet<string> = new Set(['draft.created']);
+
 export const isSessionKindForAsker = (kind: SessionKindId): boolean =>
 	!COUNSELLOR_ONLY_SESSION_KINDS.has(kind);
 
 export const isEventTypeForAsker = (type: string): boolean =>
-	!KNOWN_RECIPIENT_TYPES.has(type) || ASKER_EVENT_TYPES.has(type);
+	OWN_TIMELINE_CARDS.has(type) ||
+	!KNOWN_RECIPIENT_TYPES.has(type) ||
+	ASKER_EVENT_TYPES.has(type);

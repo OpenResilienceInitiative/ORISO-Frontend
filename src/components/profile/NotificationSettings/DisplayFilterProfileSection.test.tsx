@@ -366,6 +366,10 @@ describe('DisplayFilterProfileSection', () => {
 			expect(
 				checkbox('display-filter-event-type-message.new')
 			).toBeTruthy();
+			// Review on #2649: the own drafts are timeline cards for askers too.
+			expect(
+				checkbox('display-filter-event-type-draft.created')
+			).toBeTruthy();
 			// The swap of the supervisor is told to the advice seeker.
 			expect(
 				checkbox('display-filter-event-type-supervisor.replaced')
