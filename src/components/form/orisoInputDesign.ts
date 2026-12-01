@@ -210,12 +210,6 @@ export const orisoSelectSx = {
 	'& .MuiSelect-icon': {
 		color: orisoInputColors.onSurfaceVariant
 	},
-	'& .MuiCheckbox-root': {
-		color: orisoInputColors.onSurfaceVariant
-	},
-	'& .MuiCheckbox-root.Mui-checked': {
-		color: orisoInputColors.primaryText
-	},
 	'& .orisoMultiSelectValue': {
 		display: 'flex',
 		flexWrap: 'wrap',
@@ -267,6 +261,10 @@ export const orisoSelectMenuProps = {
 			'& .MuiMenuItem-root.Mui-selected': {
 				backgroundColor: orisoInputColors.selectedLayer,
 				color: orisoInputColors.primaryText
+			},
+			// MUI adds a stronger tint to the keyboard-focused selection.
+			'& .MuiMenuItem-root.Mui-selected.Mui-focusVisible': {
+				color: orisoInputColors.onSurface
 			},
 			'& .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root:hover':
 				{

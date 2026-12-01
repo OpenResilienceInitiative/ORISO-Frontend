@@ -77,11 +77,10 @@ $userIconSize: 62px;
 		height: $userIconSize;
 		margin: $grid-base auto 0;
 
-		/* Tinted from the card's ink instead of a fixed grey, so the badge
-		   keeps its pairing on the dark notification surface. */
+		/* The notification surface stays dark in every theme. */
 		background-color: color-mix(in srgb, currentColor 18%, transparent);
 		border: 3px solid color-mix(in srgb, currentColor 50%, transparent);
-		color: inherit;
+		color: $white;
 		border-radius: 100%;
 		animation: calling 1.3s ease-out infinite;
 	}

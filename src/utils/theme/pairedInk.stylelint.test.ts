@@ -17,6 +17,7 @@ describe('every fill carries its own ink (FE#1134)', () => {
 	it.each([
 		// "Gast wählt": the tonal split button on the grey secondary fill.
 		'$sb-secondary: var(--m3-secondary, #4c555f); $sb-on-primary: var(--m3-on-primary, #fff); .a { background: $sb-secondary; color: $sb-on-primary; }',
+		'$ink: var(--m3-on-primary); .a { background: var(--m3-secondary); color: $ink; } .b { $ink: var(--m3-on-secondary); }',
 		// "Auflegen": the magenta hang-up on the error container.
 		'.a { background: var(--m3-error-container, #de0077); color: var(--m3-on-primary, #fff); }',
 		'.a { background-color: var(--m3-primary); color: var(--m3-on-primary-container); }',

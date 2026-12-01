@@ -40,8 +40,9 @@ const pairs = (fill, ink) => {
 /** Top-level `$name: value` declarations, so `color: $sb-on-primary` resolves. */
 const scssVariables = (root) => {
 	const map = new Map();
-	root.walkDecls((decl) => {
-		if (decl.prop.startsWith('$')) map.set(decl.prop, decl.value);
+	root.each((node) => {
+		if (node.type === 'decl' && node.prop.startsWith('$'))
+			map.set(node.prop, node.value);
 	});
 	return map;
 };

@@ -23,29 +23,35 @@ const parse = (value: string): Rgba | null => {
 };
 
 const over = (top: Rgba, under: Rgba): Rgba => {
-	const a = top[3];
+	const topAlpha = top[3];
+	const underAlpha = under[3] * (1 - topAlpha);
+	const alpha = topAlpha + underAlpha;
+	if (!alpha) return [0, 0, 0, 0];
 	return [
-		top[0] * a + under[0] * (1 - a),
-		top[1] * a + under[1] * (1 - a),
-		top[2] * a + under[2] * (1 - a),
-		1
+		(top[0] * topAlpha + under[0] * underAlpha) / alpha,
+		(top[1] * topAlpha + under[1] * underAlpha) / alpha,
+		(top[2] * topAlpha + under[2] * underAlpha) / alpha,
+		alpha
 	];
 };
 
-/** The page colour behind an element: its background layers, composited. */
-const backdrop = (element: Element): Rgba => {
-	const layers: Rgba[] = [];
+/** Composite both pixels through each ancestor's background and opacity group. */
+const renderedContrast = (element: Element, ink: Rgba): number => {
+	let foreground = ink;
+	let background: Rgba = [0, 0, 0, 0];
 	for (let node: Element | null = element; node; node = node.parentElement) {
-		const fill = parse(getComputedStyle(node).backgroundColor);
-		if (fill && fill[3] > 0) {
-			layers.push(fill);
-			if (fill[3] >= 1) break;
+		const style = getComputedStyle(node);
+		const fill = parse(style.backgroundColor);
+		if (fill?.[3]) {
+			foreground = over(foreground, fill);
+			background = over(background, fill);
 		}
+		const opacity = Number(style.opacity || '1');
+		foreground[3] *= opacity;
+		background[3] *= opacity;
 	}
-	return layers.reduceRight<Rgba>(
-		(under, layer) => over(layer, under),
-		[255, 255, 255, 1]
-	);
+	const page: Rgba = [255, 255, 255, 1];
+	return contrast(over(foreground, page), over(background, page));
 };
 
 const luminance = ([r, g, b]: Rgba) => {
@@ -65,12 +71,13 @@ export const contrast = (a: Rgba, b: Rgba) => {
 export const drawnOpacity = (element: Element) => {
 	let opacity = 1;
 	for (let node: Element | null = element; node; node = node.parentElement)
-		opacity *= +getComputedStyle(node).opacity;
+		opacity *= Number(getComputedStyle(node).opacity || '1');
 	return opacity;
 };
 
-/** Faded on purpose (disabled controls, decoration); WCAG exempts them. */
-const faded = (element: Element) => drawnOpacity(element) < 0.6;
+const isExempt = (element: Element) =>
+	element.closest(':disabled, [aria-disabled="true"], [data-decorative]') ||
+	drawnOpacity(element) === 0;
 
 export interface IllegibleLabel {
 	text: string;
@@ -93,13 +100,12 @@ export const illegibleLabels = (root: Element): IllegibleLabel[] => {
 		const style = getComputedStyle(element);
 		if (!rect.width || !rect.height || style.visibility === 'hidden')
 			continue;
-		if (faded(element)) continue;
+		if (isExempt(element)) continue;
 		const ink = parse(style.color);
 		// An unknown colour format must not pass silently.
 		if (!ink)
 			throw new Error(`legibleText: cannot read colour "${style.color}"`);
-		const back = backdrop(element);
-		const ratio = contrast(over(ink, back), back);
+		const ratio = renderedContrast(element, ink);
 		const size = parseFloat(style.fontSize);
 		const large = size >= 24 || (size >= 18.66 && +style.fontWeight >= 700);
 		if (ratio < (large ? 3 : 4.5))
@@ -127,16 +133,11 @@ export const illegibleIcons = (root: Element): IllegibleLabel[] => {
 		const style = getComputedStyle(icon);
 		if (!rect.width || !rect.height || style.visibility === 'hidden')
 			continue;
-		if (faded(icon)) continue;
-		// A backdrop silhouette (the camera placeholder figure) is decoration,
-		// not an icon anyone has to read: WCAG 1.4.11 exempts it. Such
-		// graphics opt out with `data-decorative`.
-		if (icon.closest('[data-decorative]')) continue;
+		if (isExempt(icon)) continue;
 		const ink = parse(style.fill) ?? parse(style.color);
 		if (!ink)
 			throw new Error(`legibleText: cannot read colour "${style.color}"`);
-		const back = backdrop(icon);
-		const ratio = contrast(over(ink, back), back);
+		const ratio = renderedContrast(icon, ink);
 		if (ratio < 3)
 			found.push({
 				text:
