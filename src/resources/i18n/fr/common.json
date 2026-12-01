@@ -953,6 +953,11 @@
 			"PARTICIPANT": "Personne participante",
 			"headline": "Rôles dans l'équipe de consultation",
 			"remove": "Retirer du groupe",
+			"removeConfirm": {
+				"title": "Retirer {{name}} du groupe ?",
+				"description": "Cette personne ne verra plus ce groupe dans sa liste.",
+				"submit": "Retirer"
+			},
 			"removeError": "La personne n'a pas pu être retirée du groupe. Veuillez réessayer.",
 			"roleLabel": "Rôle de {{name}}",
 			"transfer": "Transférer la propriété principale",
@@ -4936,6 +4941,11 @@
 			"tag": "Anonyme"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Mon groupe",
+				"createdBy": "par {{name}}",
+				"me": "Moi"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Cercle",

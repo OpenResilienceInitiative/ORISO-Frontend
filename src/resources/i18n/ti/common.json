@@ -927,6 +927,11 @@
 			"PARTICIPANT": "ተሳታፊ",
 			"headline": "ተራታት ኣብ ጉጅለ ምኽሪ",
 			"remove": "ካብቲ ጉጅለ ኣውጽእ",
+			"removeConfirm": {
+				"title": "{{name}} ካብ ጉጅለ ይውጻእ ዶ?",
+				"description": "እዚ ሰብ ነዚ ጉጅለ ድሕሪ ሕጂ ኣብ ዝርዝሩ ኣይርእዮን እዩ።",
+				"submit": "ኣውጽእ"
+			},
 			"removeError": "እቲ ሰብ ካብቲ ጉጅለ ክወጽእ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
 			"roleLabel": "ተራ ናይ {{name}}",
 			"transfer": "ቀንዲ ውንነት ኣመሓላልፍ",
@@ -4910,6 +4915,11 @@
 			"tag": "ስውር"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "ናተይ ጉጅለ",
+				"createdBy": "ብ {{name}}",
+				"me": "ኣነ"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "ክቢ",
