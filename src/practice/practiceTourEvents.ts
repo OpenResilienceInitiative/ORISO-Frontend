@@ -11,6 +11,8 @@ export const PRACTICE_TOUR_EVENTS = {
 	supervisorAdded: 'practice:supervisor-added',
 	/** "Bin verfügbar" switched on in practice (FE#2545); never the real state. */
 	liveChatAvailable: 'practice:live-chat-available',
+	/** "Chat beenden" of the practice live chat was confirmed (in memory). */
+	liveChatEnded: 'practice:live-chat-ended',
 	/** Emitted on the accept; no step waits for it yet (the accept step
 	 * advances on its click). Kept as the contract for one that will. */
 	enquiryAccepted: 'practice:enquiry-accepted',
@@ -20,6 +22,10 @@ export const PRACTICE_TOUR_EVENTS = {
 	circleStarted: 'practice:circle-started',
 	/** A call button was used in practice: a simulated start, no call (D3). */
 	circleCallStarted: 'practice:circle-call-started',
+	/** "Speichern" in the practice circle's "Chat-Einstellungen" (in memory). */
+	circleUpdated: 'practice:circle-updated',
+	/** "Chat beenden" of the running practice circle was confirmed. */
+	circleStopped: 'practice:circle-stopped',
 	/** The practice calendar (FE#2545): an appointment with the practice
 	 * advice seeker was entered. */
 	calendarAppointmentCreated: 'practice:calendar-appointment-created',

@@ -168,6 +168,28 @@ const anchorContract: Array<{
 		sourceFile: 'groupChat/JoinGroupChatView.tsx',
 		expected: /canStartChat\s*\?\s*'groupchat-start-button'/
 	},
+	{
+		// The desktop "Weitere Funktionen" trigger only: the practice flows
+		// name the flyout rows in their text (FE#2545).
+		anchor: 'session-menu-button',
+		sourceFile: 'sessionMenu/SessionMenu.tsx',
+		expected: /id="iconH"\s*data-tour-target="session-menu-button"/
+	},
+	{
+		// Chat-Info: who is in the circle, with role badges.
+		anchor: 'groupchat-info-participants',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "QR-Code anzeigen" and "Einladungs-Link kopieren".
+		anchor: 'groupchat-info-invite',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "Bearbeiten" of the room settings.
+		anchor: 'groupchat-info-edit',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
 	// Profile section cards: `tourTarget` in the route files.
 	{
 		anchor: 'profile-public',

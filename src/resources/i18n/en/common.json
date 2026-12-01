@@ -6628,7 +6628,7 @@
 					"intro": "Your conversation circles appear in your consultation list. Open them there to edit the settings or share the link again."
 				},
 				"practiceIntro": {
-					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You create a practice conversation circle and start it."
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You create a practice conversation circle, prepare it, start it and end it."
 				},
 				"practiceCreate": {
 					"intro": "Click \"Create\" in your consultation list to start a new conversation."
@@ -6653,11 +6653,38 @@
 					"intro": "In a real circle you start the video call here. Click it: in the exercise you only see what happens, without camera or microphone."
 				},
 				"practiceDone": {
-					"intro": "Done: you created and started a conversation circle. In a real circle you share the invitation link beforehand so participants can join."
+					"intro": "Done: you created, prepared, started and ended a conversation circle. In a real circle you share the invitation link beforehand so participants can join."
 				},
 				"practiceConfigure": {
 					"title": "Counselling centre and date",
 					"intro": "Choose the counselling centre the circle is held for and, if none is set yet, the topic. Check the date, time and duration. For the exercise you can leave the rest as it is. Then \"Next\"."
+				},
+				"practiceInfo": {
+					"title": "Information & settings",
+					"intro": "Before the circle begins, check it in the chat info. Click \"More settings\" and then \"Information & settings\"."
+				},
+				"practiceParticipants": {
+					"title": "Participants and roles",
+					"intro": "Once the circle runs, \"Participants\" shows who is there, with roles such as \"Counsellor\" or \"Advice seeker\". Use ⋮ next to an advice seeker and \"Banish\" to remove them from the circle."
+				},
+				"practiceInvite": {
+					"title": "Invite",
+					"intro": "\"Show QR code\" and \"Copy invitation link\" invite participants. The practice circle has no real link, so both buttons are off here."
+				},
+				"practiceEditOpen": {
+					"title": "Change the settings",
+					"intro": "You can change the date, duration or welcome text while the circle is not running. Click \"Edit\"."
+				},
+				"practiceEdit": {
+					"title": "Save the change",
+					"intro": "Change the time or the duration, for example. Then click \"Save\"."
+				},
+				"practiceReopen": {
+					"intro": "Saved: your circle is back in your consultation list. Click it to start it."
+				},
+				"practiceStop": {
+					"title": "End the circle",
+					"intro": "Click \"More settings\" and \"End chat\", then \"End chat\" once more. \"To the overview\" then takes you to the list."
 				}
 			}
 		},
@@ -6867,6 +6894,13 @@
 				"practiceAvailability": {
 					"title": "Become available",
 					"intro": "Only available counsellors are offered live chats. Switch “I'm available” on here or in the menu bar – in practice, your real status stays unchanged."
+				},
+				"practiceEnd": {
+					"intro": "Click “More settings” and “End chat”, then “End chat” once more. “Back to sessions” then takes you to the list."
+				},
+				"practiceDone": {
+					"title": "Done",
+					"intro": "You took over, answered and ended a live chat. Nothing was sent in practice, and your real status is unchanged."
 				}
 			}
 		},

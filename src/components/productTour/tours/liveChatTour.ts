@@ -3,9 +3,10 @@ import type { TourDefinition } from '../types';
 /**
  * Version 2 (FE#2545): where the practice area is open the tour runs as a
  * practice flow (`practiceLiveChatTour`) under this id and version, so the
- * Help list shows one status for both renderings.
+ * Help list shows one status for both renderings. Version 3: the practice
+ * flow also ends the chat with "Chat beenden", so it is offered again.
  */
-export const LIVE_CHAT_TOUR_VERSION = 2;
+export const LIVE_CHAT_TOUR_VERSION = 3;
 
 /**
  * TOUR-12 / FE#2342: Live chat for counsellors. Difference-first: live chat

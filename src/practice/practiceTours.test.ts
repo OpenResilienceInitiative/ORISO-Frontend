@@ -465,7 +465,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(tour.requiredTargetPolicy).toBe('stop');
 	});
 
-	it('creates, opens and starts a circle, then shows the call button', () => {
+	it('creates and opens a circle, prepares it in the Chat-Info, starts it, shows the call button and ends it', () => {
 		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
 			['intro', ''],
 			['create', 'groupchat-create-button'],
@@ -474,13 +474,86 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			['configure', 'groupchat-circle-settings'],
 			['settings', 'groupchat-circle-create'],
 			['open-circle', 'groupchat-list-item'],
+			['info', 'session-menu-button'],
+			['participants', 'groupchat-info-participants'],
+			['invite', 'groupchat-info-invite'],
+			['edit-open', 'groupchat-info-edit'],
+			['edit', 'groupchat-circle-settings'],
+			['reopen', 'groupchat-list-item'],
 			['start', 'groupchat-start-button'],
 			['call', 'groupchat-call-button'],
+			['stop', 'session-menu-button'],
 			['done', '']
 		]);
 	});
 
-	it('advances on the learner action: click, event, event, click, event, event', () => {
+	it('opens the Chat-Info and "Chat-Einstellungen" by their routes, whichever control the counsellor used', () => {
+		expect(step('info').advanceOn).toEqual({
+			type: 'route',
+			path: '/sessions/consultant/sessionView/:groupId/:sessionId/groupChatInfo'
+		});
+		expect(step('edit-open').advanceOn).toEqual({
+			type: 'route',
+			path: '/sessions/consultant/sessionView/:groupId/:sessionId/editGroupChat'
+		});
+	});
+
+	it('explains participants and the invite actions without an action, the invite only where the Chat-Info offers it', () => {
+		['participants', 'invite'].forEach((id) =>
+			expect(step(id).advanceOn).toBeUndefined()
+		);
+		expect(step('invite').optional).toBe(true);
+		expect(step('participants').optional).toBeFalsy();
+	});
+
+	it('lets the counsellor change the settings card and waits for "Speichern", which is not held like "Erstellen"', () => {
+		const edit = step('edit');
+		expect(edit.id).not.toBe('configure');
+		expect(edit.interactive).toBe(true);
+		expect(edit.advanceOn).toEqual({
+			type: 'event',
+			name: PRACTICE_TOUR_EVENTS.circleUpdated
+		});
+		expect(step('reopen').route).toBe('/sessions/consultant/sessionView');
+	});
+
+	it('edits before the start: "Bearbeiten" exists only while the circle is not running', () => {
+		const ids = tour.steps.map((s) => s.id);
+		expect(ids.indexOf('edit')).toBeLessThan(ids.indexOf('start'));
+		expect(ids.indexOf('stop')).toBe(ids.length - 2);
+	});
+
+	it('ends the circle with the real "Chat beenden" and waits for the confirmed stop', () => {
+		expect(step('stop').advanceOn).toEqual({
+			type: 'event',
+			name: PRACTICE_TOUR_EVENTS.circleStopped
+		});
+	});
+
+	it('names every click of the flyout and the confirmation in the stop step', () => {
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		const text = de(step('stop').contentKey);
+		[
+			'app.menu',
+			'chatFlyout.stopGroupChat',
+			'groupChat.stopChat.securityOverlay.button1Label',
+			'groupChat.stopChat.successOverlay.button1Label'
+		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+		const info = de(step('info').contentKey);
+		expect(info).toContain(`„${de('app.menu')}“`);
+		expect(info).toContain(`„${de('chatFlyout.groupChatInfo')}“`);
+		expect(de(step('edit-open').contentKey)).toContain(
+			`„${de('groupChat.info.settings.edit')}“`
+		);
+		expect(de(step('edit').contentKey)).toContain(
+			`„${de('groupChat.circle.saveLabel')}“`
+		);
+		const invite = de(step('invite').contentKey);
+		expect(invite).toContain(`„${de('qrCode.link.text')}“`);
+		expect(invite).toContain(`„${de('groupChat.copy.link.text')}“`);
+	});
+
+	it('advances on the learner action: click, event, event, click, route, route, event, click, event, event, event', () => {
 		expect(
 			tour.steps
 				.filter((s) => s.advanceOn)
@@ -494,12 +567,35 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			],
 			['open-circle', { type: 'click' }],
 			[
+				'info',
+				{
+					type: 'route',
+					path: '/sessions/consultant/sessionView/:groupId/:sessionId/groupChatInfo'
+				}
+			],
+			[
+				'edit-open',
+				{
+					type: 'route',
+					path: '/sessions/consultant/sessionView/:groupId/:sessionId/editGroupChat'
+				}
+			],
+			[
+				'edit',
+				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleUpdated }
+			],
+			['reopen', { type: 'click' }],
+			[
 				'start',
 				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleStarted }
 			],
 			[
 				'call',
 				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleCallStarted }
+			],
+			[
+				'stop',
+				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleStopped }
 			]
 		]);
 	});
@@ -527,14 +623,18 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 	it('keeps the format card and topic picker optional, like the explanation tour', () => {
 		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
 			'format',
-			'topic'
+			'topic',
+			'invite'
 		]);
 	});
 
 	it('offers no Back after an action that cannot be undone', () => {
 		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
 			'open-circle',
-			'call'
+			'reopen',
+			'call',
+			'stop',
+			'done'
 		]);
 	});
 
@@ -549,7 +649,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 				flags: { [flag]: false }
 			}).map((s) => s.id);
 			expect(ids).not.toContain('call');
-			expect(ids.slice(-2)).toEqual(['start', 'done']);
+			expect(ids.slice(-3)).toEqual(['start', 'stop', 'done']);
 		}
 	);
 
@@ -580,6 +680,40 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(de(tour.steps[0].contentKey)).toMatch(
 			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
 		);
+	});
+
+	it('keeps the new Chat-Info, edit and stop copy short and translated in every full locale', () => {
+		const added = [
+			'info',
+			'participants',
+			'invite',
+			'edit-open',
+			'edit',
+			'reopen',
+			'stop',
+			'done'
+		].map(step);
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				added.forEach((s) => {
+					const text = resolveKey(bundle, s.contentKey) as string;
+					expect(
+						text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+						`${locale} ${s.contentKey}`
+					).toBeLessThanOrEqual(2);
+					if (locale === 'en') return;
+					[s.titleKey, s.contentKey].forEach((key) =>
+						expect(
+							resolveKey(bundle, key),
+							`${locale} ${key} equals English`
+						).not.toBe(resolveKey(enTranslations, key))
+					);
+				});
+			});
+		expect(
+			resolveKey(enTranslations, step('participants').contentKey)
+		).toMatch(/advice seeker/i);
 	});
 
 	it('ships its copy in every full locale and a sparse du-form overlay', () => {
@@ -829,8 +963,69 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 			'open-request',
 			'accept',
 			'reply',
+			'end',
 			'done'
 		]);
+	});
+
+	it('ends the chat with the real "Chat beenden" through the menu button, and offers no Back after it', () => {
+		const end = step('end');
+		expect(end.target).toBe('session-menu-button');
+		expect(end.advanceOn).toEqual({
+			type: 'event',
+			name: PRACTICE_TOUR_EVENTS.liveChatEnded
+		});
+		expect(step('done').hideBack).toBe(true);
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		const text = de(end.contentKey);
+		[
+			'app.menu',
+			'sessionHeader.anonymous.endChat.label',
+			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm',
+			'sessionHeader.anonymous.endChat.consultant.success.buttonClose'
+		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+	});
+
+	it('ships the end and done copy in every full locale, two sentences at most, du-form in the overlay', () => {
+		const keys = [
+			step('end').titleKey,
+			step('end').contentKey,
+			step('done').titleKey,
+			step('done').contentKey
+		];
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				keys.forEach((key) =>
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string')
+				);
+				[step('end').contentKey, step('done').contentKey].forEach(
+					(key) =>
+						expect(
+							(resolveKey(bundle, key) as string)
+								.split(/(?<=[.!?。።])\s+/)
+								.filter(Boolean).length,
+							`${locale} ${key}`
+						).toBeLessThanOrEqual(2)
+				);
+				if (locale !== 'en') {
+					keys.forEach((key) =>
+						expect(
+							resolveKey(bundle, key),
+							`${locale} ${key} equals English`
+						).not.toBe(resolveKey(enTranslations, key))
+					);
+				}
+			});
+		[step('end').contentKey, step('done').contentKey].forEach((key) => {
+			expect(resolveKey(deTranslations, key)).toMatch(/\b(Sie|Ihr)\b/);
+			expect(typeof resolveKey(deInformalTranslations, key)).toBe(
+				'string'
+			);
+		});
 	});
 
 	it('points at the control the counsellor uses, on the settings page, and waits for the practice switch-on', () => {

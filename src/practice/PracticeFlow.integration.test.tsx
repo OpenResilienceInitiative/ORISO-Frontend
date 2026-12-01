@@ -55,6 +55,7 @@ import { LocaleContext } from '../globalState/context/LocaleContext';
 import { LanguagesContext } from '../globalState/provider/LanguagesProvider';
 import { MatrixClientContext } from '../globalState/context/MatrixClientContext';
 import { SessionsDataContext } from '../globalState/provider/SessionsDataProvider';
+import { ModalProvider } from '../globalState/provider/ModalProvider';
 import {
 	getMatrixClientService,
 	setMatrixClientServiceRef
@@ -112,6 +113,11 @@ vi.mock('lottie-web', () => ({
 	}
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
+// The legacy overlays ("Chat beenden") trap the focus; jsdom has no layout
+// for focus-trap's tabbable check.
+vi.mock('focus-trap-react', () => ({
+	default: ({ children }: { children: React.ReactNode }) => <>{children}</>
+}));
 
 /** Joyride draws the overlay only; the adapter drives it through these props. */
 let joyride: {
@@ -389,43 +395,48 @@ const renderApp = ({
 							</Context.Provider>
 						),
 						// The shell as `Routing` wires it, below `PracticeLayer`.
-						<PracticeLayer>
-							<Walkthrough />
-							<NavigationBar
-								routerConfig={routerConfig}
-								onLogout={() => undefined}
-							/>
-							<Header />
-							<RouteProbe />
-							<PracticeSurface>
-								<Routes>
-									<Route
-										path="sessions/*"
-										element={
-											<SessionsZone
-												routerConfig={routerConfig}
-											/>
-										}
-									/>
-									<Route
-										path={CALENDAR_ROUTE.slice(1)}
-										element={<CalendarPageWired />}
-									/>
-									<Route
-										path={SETTINGS_ROUTE.slice(1)}
-										element={<LiveChatAvailability />}
-									/>
-									<Route
-										path="*"
-										element={
-											<div data-testid="help-page">
-												<PracticeOverviewSection />
-											</div>
-										}
-									/>
-								</Routes>
-							</PracticeSurface>
-						</PracticeLayer>
+						// The app's modal stack (`ModalProvider` in the global
+						// state) carries the legacy confirmations, e.g. "Chat
+						// beenden".
+						<ModalProvider>
+							<PracticeLayer>
+								<Walkthrough />
+								<NavigationBar
+									routerConfig={routerConfig}
+									onLogout={() => undefined}
+								/>
+								<Header />
+								<RouteProbe />
+								<PracticeSurface>
+									<Routes>
+										<Route
+											path="sessions/*"
+											element={
+												<SessionsZone
+													routerConfig={routerConfig}
+												/>
+											}
+										/>
+										<Route
+											path={CALENDAR_ROUTE.slice(1)}
+											element={<CalendarPageWired />}
+										/>
+										<Route
+											path={SETTINGS_ROUTE.slice(1)}
+											element={<LiveChatAvailability />}
+										/>
+										<Route
+											path="*"
+											element={
+												<div data-testid="help-page">
+													<PracticeOverviewSection />
+												</div>
+											}
+										/>
+									</Routes>
+								</PracticeSurface>
+							</PracticeLayer>
+						</ModalProvider>
 					)}
 				</MemoryRouter>
 			</JotaiProvider>
@@ -483,6 +494,12 @@ beforeEach(async () => {
 	});
 	localStorage.clear();
 	sessionStorage.clear();
+	// The portal root of the legacy overlays, as in `public/index.html`.
+	if (!document.getElementById('overlay')) {
+		const overlayRoot = document.createElement('div');
+		overlayRoot.id = 'overlay';
+		document.body.appendChild(overlayRoot);
+	}
 	Object.defineProperty(window, 'matchMedia', {
 		configurable: true,
 		value: (query: string) => ({
@@ -882,8 +899,77 @@ const createOpenStartAndCall = async (
 		SLOW
 	);
 
+	// Before the start: "Weitere Funktionen" → "Informationen & Einstellungen",
+	// the Chat-Info dialog route.
+	const info = await expectStep(open + 1);
+	expect(info!.getAttribute('aria-label')).toBe('app.menu');
+	await act(async () => {
+		fireEvent.click(info!);
+	});
+	await act(async () => {
+		fireEvent.click(await screen.findByText('chatFlyout.groupChatInfo'));
+	});
+	await waitFor(() => expect(route()).toMatch(/\/groupChatInfo$/), SLOW);
+
+	// Participants and roles: an explanation; Next.
+	await expectStep(open + 2);
+	pressNext(open + 2);
+
+	// The invite actions are there and off: the practice circle has no
+	// invite token, so no link leads to the real login.
+	const invite = await expectStep(open + 3);
+	const inviteButtons = within(invite!).getAllByRole('button');
+	expect(inviteButtons.map((button) => button.textContent)).toEqual([
+		'qrCode.link.text',
+		'groupChat.copy.link.text'
+	]);
+	inviteButtons.forEach((button) =>
+		expect(button.hasAttribute('disabled')).toBe(true)
+	);
+	expect(within(invite!).getByText('groupChat.copy.link.unavailable'));
+	pressNext(open + 3);
+
+	// "Bearbeiten" opens "Chat-Einstellungen"; "Speichern" is answered in
+	// memory and leads back to the list.
+	const editOpen = await expectStep(open + 4);
+	await act(async () => {
+		fireEvent.click(editOpen!);
+	});
+	await waitFor(() => expect(route()).toMatch(/\/editGroupChat$/), SLOW);
+	await expectStep(open + 5);
+	const save = document.querySelector<HTMLButtonElement>(
+		'[data-tour-target="groupchat-circle-create"]'
+	)!;
+	expect(save.textContent).toContain('groupChat.circle.saveLabel');
+	await waitFor(() => expect(save.disabled).toBe(false), SLOW);
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleUpdated, async () => {
+		await act(async () => {
+			fireEvent.click(save);
+		});
+	});
+
+	// Saved: back in the list; the circle is opened again.
+	const reopen = open + 6;
+	await expectStep(reopen);
+	await waitFor(
+		() => expect(route()).toBe('/sessions/consultant/sessionView'),
+		SLOW
+	);
+	await waitFor(() => {
+		const row = document.querySelector<HTMLElement>(rowSelector);
+		expect(row?.isConnected).toBe(true);
+	}, SLOW);
+	await act(async () => {
+		fireEvent.click(document.querySelector<HTMLElement>(rowSelector)!);
+		await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	});
+	await waitFor(
+		() => expect(route()).toMatch(/sessionView\/!practice-4[^/]*\/-2/),
+		SLOW
+	);
+
 	// The waiting room's real "Video-Call starten"; it starts the circle.
-	const start = await expectStep(open + 1);
+	const start = await expectStep(reopen + 1);
 	const startButton = within(start!).getByRole('button', {
 		name: 'videoCall.button.startVideoCall'
 	});
@@ -895,7 +981,7 @@ const createOpenStartAndCall = async (
 
 	// The call button of the started circle, used: practice shows a
 	// simulated start (D3) and reaches neither the media nor a prompt.
-	const call = await expectStep(open + 2);
+	const call = await expectStep(reopen + 2);
 	expect(route()).toMatch(/sessionView\/!practice-4/);
 	const getUserMedia = vi.fn();
 	Object.defineProperty(navigator, 'mediaDevices', {
@@ -918,9 +1004,40 @@ const createOpenStartAndCall = async (
 		expect(screen.queryByText('practice.callStart.description')).toBeNull()
 	);
 
+	// The real "Chat beenden": "Weitere Funktionen", the moderator row, the
+	// confirmation; the stop is answered in memory.
+	const stop = await expectStep(reopen + 3);
+	expect(stop!.getAttribute('aria-label')).toBe('app.menu');
+	await act(async () => {
+		fireEvent.click(stop!);
+	});
+	await act(async () => {
+		fireEvent.click(await screen.findByText('chatFlyout.stopGroupChat'));
+	});
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleStopped, async () => {
+		await act(async () => {
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'groupChat.stopChat.securityOverlay.button1Label'
+				})
+			);
+		});
+	});
+	await act(async () => {
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'groupChat.stopChat.successOverlay.button1Label'
+			})
+		);
+	});
+	await waitFor(
+		() => expect(route()).toBe('/sessions/consultant/sessionView'),
+		SLOW
+	);
+
 	// Done: completion is written for the circle tour itself, and the
 	// circle never left the page.
-	await finish(open + 3);
+	await finish(reopen + 4);
 	expect(
 		network.filter(({ url }) => url.includes('/service/users/chat'))
 	).toEqual([]);
@@ -1269,7 +1386,7 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button and answered', async () => {
+	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
 		const app = renderApp();
 		const storageBefore = liveChatStorage();
 		// The Help list starts topic tours by request; there is no card.
@@ -1347,8 +1464,44 @@ describe('practice flows on the real app shell', () => {
 			SLOW
 		);
 
+		// The real "Chat beenden": "Weitere Funktionen", the flyout row,
+		// the confirmation; the end is answered in memory.
+		const end = await expectStep(open + 3);
+		expect(end!.getAttribute('aria-label')).toBe('app.menu');
+		await act(async () => {
+			fireEvent.click(end!);
+		});
+		const endRow = await waitFor(() => {
+			const row = document.querySelector<HTMLElement>(
+				'[data-cy="session-menu-end-anonymous-chat"]'
+			);
+			expect(row).toBeTruthy();
+			return row!;
+		}, SLOW);
+		await act(async () => {
+			fireEvent.click(endRow);
+		});
+		await afterWorldEvent(PRACTICE_TOUR_EVENTS.liveChatEnded, async () => {
+			await act(async () => {
+				fireEvent.click(
+					await screen.findByRole('button', {
+						name: 'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm'
+					})
+				);
+			});
+		});
+		await act(async () => {
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'sessionHeader.anonymous.endChat.consultant.success.buttonClose'
+				})
+			);
+		});
+		await waitFor(() => expect(route()).not.toMatch(/!practice-1/), SLOW);
+		expect(network.some(({ url }) => url.includes('/finish'))).toBe(false);
+
 		// Done: completion is written for the live-chat tour itself.
-		await finish(open + 3);
+		await finish(open + 4);
 		expectRealAvailabilityUntouched(storageBefore);
 	}, 120000);
 
@@ -1427,7 +1580,7 @@ describe('practice flows on the real app shell', () => {
 		// and "Erstellen" waits for her choice in the settings card.
 		{ twoAgencies: true, agency: SECOND_AGENCY.name }
 	])(
-		'Gesprächskreis (FE#2545, two agencies: $twoAgencies): the real create flow makes a practice circle, which is opened, started and its call start simulated',
+		'Gesprächskreis (FE#2545, two agencies: $twoAgencies): the real create flow makes a practice circle, which is opened, prepared in the Chat-Info, edited, started, its call start simulated, and ended',
 		async ({ twoAgencies, agency }) => {
 			const app = renderApp({ groupCircle: true, twoAgencies });
 			// The Help list starts topic tours by request; there is no card.

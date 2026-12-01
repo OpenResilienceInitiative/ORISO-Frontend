@@ -977,6 +977,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					<button
 						type="button"
 						id="iconH"
+						data-tour-target="session-menu-button"
 						onClick={(event) => {
 							menuTriggerRef.current = event.currentTarget;
 							setFlyoutOpen(!flyoutOpen);

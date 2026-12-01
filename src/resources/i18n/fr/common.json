@@ -6713,7 +6713,7 @@
 					"intro": "Vos cercles de parole apparaissent dans votre liste de consultations. Ouvrez-les pour modifier les réglages ou repartager le lien."
 				},
 				"practiceIntro": {
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n'est envoyé ni enregistré. Vous créez un cercle de parole d'exercice et le démarrez."
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n'est envoyé ni enregistré. Vous créez un cercle de parole d'exercice, le préparez, le démarrez et le terminez."
 				},
 				"practiceCreate": {
 					"intro": "Cliquez sur « Créer » dans votre liste de consultations pour lancer une nouvelle conversation."
@@ -6738,11 +6738,38 @@
 					"intro": "Dans un vrai cercle, vous démarrez ici l'appel vidéo. Cliquez dessus : dans l'exercice, vous voyez seulement ce qui se passe, sans caméra ni micro."
 				},
 				"practiceDone": {
-					"intro": "C'est fait : vous avez créé et démarré un cercle de parole. Dans un vrai cercle, vous partagez d'abord le lien d'invitation pour que les participant·es puissent venir."
+					"intro": "C'est fait : vous avez créé, préparé, démarré et terminé un cercle de parole. Dans un vrai cercle, vous partagez d'abord le lien d'invitation pour que les participant·es puissent venir."
 				},
 				"practiceConfigure": {
 					"title": "Centre de conseil et date",
 					"intro": "Choisissez le centre de conseil pour lequel le cercle a lieu et, s'il n'y en a pas encore, le thème. Vérifiez la date, l'heure et la durée. Pour l'exercice, vous pouvez laisser le reste tel quel. Puis « Continuer »."
+				},
+				"practiceInfo": {
+					"title": "Informations et paramètres",
+					"intro": "Avant que le cercle commence, vérifiez-le dans les infos sur le chat. Cliquez sur « Autres fonctions », puis sur « Informations et paramètres »."
+				},
+				"practiceParticipants": {
+					"title": "Participant·es et rôles",
+					"intro": "Dès que le cercle a lieu, « Personnes participantes » montre qui est là, avec des rôles comme « Conseiller·ère » ou « Personne en quête de conseil ». Avec ⋮ à côté d'une personne en quête de conseil, « Bannen » la retire du cercle."
+				},
+				"practiceInvite": {
+					"title": "Inviter",
+					"intro": "« Afficher le code QR » et « Copier le lien d'invitation » servent à inviter les participant·es. Le cercle d'exercice n'a pas de vrai lien, les deux boutons sont donc désactivés ici."
+				},
+				"practiceEditOpen": {
+					"title": "Modifier les paramètres",
+					"intro": "Vous modifiez la date, la durée ou le texte d'accueil tant que le cercle n'a pas commencé. Cliquez sur « Modifier »."
+				},
+				"practiceEdit": {
+					"title": "Enregistrer la modification",
+					"intro": "Modifiez par exemple l'heure ou la durée. Puis cliquez sur « Enregistrer »."
+				},
+				"practiceReopen": {
+					"intro": "Enregistré : votre cercle figure de nouveau dans votre liste de consultations. Cliquez dessus pour le démarrer."
+				},
+				"practiceStop": {
+					"title": "Terminer le cercle",
+					"intro": "Cliquez sur « Autres fonctions » et « Quitter le chat », puis encore sur « Quitter le chat ». « Vers l'aperçu » vous ramène ensuite à la liste."
 				}
 			}
 		},
@@ -6952,6 +6979,13 @@
 				"practiceAvailability": {
 					"title": "Se rendre disponible",
 					"intro": "Seules les personnes disponibles reçoivent des chats en direct. Activez « Je suis disponible » ici ou dans la barre de menu ; pendant l'exercice, votre statut réel ne change pas."
+				},
+				"practiceEnd": {
+					"intro": "Cliquez sur « Autres fonctions » et « Terminer le chat », puis encore sur « Terminer le chat ». « Retour aux chats » vous ramène ensuite à la liste."
+				},
+				"practiceDone": {
+					"title": "C'est fait",
+					"intro": "Vous avez pris en charge, répondu et terminé un chat en direct. Rien n'a été envoyé pendant l'exercice, votre statut réel n'a pas changé."
 				}
 			}
 		},

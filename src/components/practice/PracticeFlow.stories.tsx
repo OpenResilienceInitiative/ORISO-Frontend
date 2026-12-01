@@ -29,6 +29,7 @@ import {
 	UserDataContext
 } from '../../globalState';
 import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
+import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { config } from '../../resources/scripts/config';
 import { replaceTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -167,7 +168,12 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 				<LanguagesContext.Provider
 					value={{ fixed: ['de'], spoken: [] } as never}
 				>
-					{children}
+					{/* The legacy confirmations ("Chat beenden") and their
+					    portal root, as the app shell has them. */}
+					<ModalProvider>
+						{children}
+						<div id="overlay" />
+					</ModalProvider>
 				</LanguagesContext.Provider>
 			</TopicsContext.Provider>
 		</ServerSettingsContext.Provider>
@@ -964,7 +970,7 @@ const practiseLiveChat =
 		availabilityControl: () => Promise<HTMLElement>
 	): NonNullable<Story['play']> =>
 	async ({ canvas, step }) => {
-		const of = 7;
+		const of = 8;
 		const storageBefore = storageSnapshot();
 		const liveChatBefore = liveChatStorage();
 		await step('Start the Live-Chat tour from its Help card', async () => {
@@ -1032,6 +1038,43 @@ const practiseLiveChat =
 			);
 		});
 		await step(
+			'7: End the chat: "Weitere Funktionen", "Chat beenden", confirm',
+			async () => {
+				await expectStep(7, of);
+				await userEvent.click(await target('session-menu-button'));
+				await userEvent.click(
+					await waitFor(() => {
+						const row = document.querySelector<HTMLElement>(
+							'[data-cy="session-menu-end-anonymous-chat"]'
+						);
+						expect(row).not.toBeNull();
+						return row!;
+					}, SLOW)
+				);
+				const overlay = () =>
+					waitFor(() => {
+						const element =
+							document.querySelector<HTMLElement>(
+								'#overlay .overlay'
+							);
+						expect(element).not.toBeNull();
+						return element!;
+					}, SLOW);
+				await userEvent.click(
+					within(await overlay()).getByRole('button', {
+						name: 'Chat beenden'
+					})
+				);
+				await userEvent.click(
+					await within(await overlay()).findByRole(
+						'button',
+						{ name: 'Zurück zu den Chats' },
+						SLOW
+					)
+				);
+			}
+		);
+		await step(
 			`${of}: Finish and return to Help without outbound writes`,
 			async () => {
 				await expectStep(of, of);
@@ -1059,7 +1102,7 @@ export const LiveChatWithProfileSwitch: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten" and answered by the scripted asker. Completion is written; the real availability, its heartbeat and the `oriso_liveChat*` storage stay untouched.'
+				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten", answered by the scripted asker and ended with the real "Chat beenden" (answered in memory). Completion is written; the real availability, its heartbeat and the `oriso_liveChat*` storage stay untouched.'
 			}
 		}
 	},

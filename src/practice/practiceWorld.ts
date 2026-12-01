@@ -214,6 +214,12 @@ export const createPracticeWorld = ({
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.circleCreated),
 			onCircleStarted: () =>
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.circleStarted),
+			onCircleUpdated: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.circleUpdated),
+			onCircleStopped: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.circleStopped),
+			onLiveChatEnded: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.liveChatEnded),
 			onAppointmentCreated: () =>
 				emitPracticeEvent(
 					PRACTICE_TOUR_EVENTS.calendarAppointmentCreated

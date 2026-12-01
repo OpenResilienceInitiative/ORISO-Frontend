@@ -2,6 +2,7 @@ import type { UserDataInterface } from '../../globalState/interfaces';
 import {
 	STATUS_ACTIVE,
 	STATUS_ENQUIRY,
+	STATUS_FINISHED,
 	type GroupChatItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -72,6 +73,12 @@ export interface FakeRestHooks {
 	onCircleCreated?: (chatId: number) => void;
 	/** Its moderator started it (FE#2545). */
 	onCircleStarted?: (chatId: number) => void;
+	/** "Chat-Einstellungen" of the circle were saved. */
+	onCircleUpdated?: (chatId: number) => void;
+	/** Its moderator ended the running circle with "Chat beenden". */
+	onCircleStopped?: (chatId: number) => void;
+	/** "Chat beenden" of the practice live chat was confirmed. */
+	onLiveChatEnded?: (sessionId: number) => void;
 	/** The practice calendar (FE#2545): an appointment was entered. */
 	onAppointmentCreated?: (appointmentId: string) => void;
 	/** A Terminlink was made for an appointment. */
@@ -404,6 +411,34 @@ export const createFakeRestBackend = ({
 			]
 		} as GroupChatItemInterface;
 		hooks.onCircleCreated?.(circle.id);
+		return ok({ matrixRoomId: circle.matrixRoomId });
+	};
+
+	/**
+	 * "Speichern" in "Chat-Einstellungen": the edit form sends the whole
+	 * series again. The circle keeps its id, room, state and medium.
+	 */
+	const updateCircle = (settings: Partial<groupChatSettings> | null) => {
+		circle = {
+			...circle!,
+			...(settings?.topic && { topic: settings.topic }),
+			...(settings?.startDate && { startDate: settings.startDate }),
+			...(settings?.startTime && { startTime: settings.startTime }),
+			...(settings?.duration != null && { duration: settings.duration }),
+			...(settings?.repetitive != null && {
+				repetitive: settings.repetitive
+			}),
+			...(settings?.repeatCount != null && {
+				repeatCount: settings.repeatCount
+			}),
+			...(settings?.chatInterval && {
+				chatInterval: settings.chatInterval
+			}),
+			...(settings?.hintMessage != null && {
+				hintMessage: settings.hintMessage
+			})
+		};
+		hooks.onCircleUpdated?.(circle.id);
 		return ok({ matrixRoomId: circle.matrixRoomId });
 	};
 
@@ -1168,6 +1203,39 @@ export const createFakeRestBackend = ({
 			}
 		},
 		{
+			// "Speichern" in the circle's "Chat-Einstellungen": the circle
+			// takes what was set, in memory. The medium stays video, as at
+			// the create.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.UPDATE)}`
+			),
+			handle: async ({ body }, [, id]) =>
+				isCircle(id) ? updateCircle(await body()) : null
+		},
+		{
+			// "Chat beenden": the meeting ends and its members leave the
+			// room. A series stays in the list for its next date; nobody
+			// real is removed or notified.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.STOP)}`
+			),
+			handle: (_request, [, id]) => {
+				if (!isCircle(id)) return null;
+				if (circle!.active) {
+					const stopped = circle!.id;
+					circle = circle!.repetitive
+						? { ...circle!, active: false, subscribed: false }
+						: null;
+					hooks.onCircleStopped?.(stopped);
+				}
+				return noContent();
+			}
+		},
+		{
 			method: 'PUT',
 			path: at(endpoints.sessionBase, `/new/${PRACTICE_ID_SEGMENT}`),
 			handle: (_request, [, id]) => accept(id)
@@ -1177,6 +1245,26 @@ export const createFakeRestBackend = ({
 			method: 'PUT',
 			path: atSession(endpoints.acceptAnonymousEnquiry),
 			handle: (_request, [, id]) => accept(id)
+		},
+		{
+			// "Chat beenden" of the running practice live chat: it is done
+			// and leaves the list, as on the server (status DONE).
+			method: 'PUT',
+			path: atSession(endpoints.finishAnonymousConversation),
+			handle: (_request, [, id]) => {
+				if (!isCase(id) || !isLiveChat()) return null;
+				if (practiceCase.session.status === STATUS_ACTIVE) {
+					practiceCase = {
+						...practiceCase,
+						session: {
+							...practiceCase.session,
+							status: STATUS_FINISHED
+						}
+					};
+					hooks.onLiveChatEnded?.(practiceCase.session.id);
+				}
+				return noContent();
+			}
 		},
 		{
 			// The queue position poll of a waiting live chat.

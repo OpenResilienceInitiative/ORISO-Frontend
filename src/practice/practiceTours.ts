@@ -107,6 +107,12 @@ export const practiceAcceptTour: TourDefinition = {
 /** The counsellor's own conversations: "Erstellen", circles, the chips. */
 const MY_SESSIONS_ROUTE = '/sessions/consultant/sessionView';
 
+/** A circle's Chat-Info ("Informationen & Einstellungen"), a dialog route. */
+const GROUP_CIRCLE_INFO_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/groupChatInfo`;
+
+/** A circle's "Chat-Einstellungen" (the settings form in edit mode). */
+const GROUP_CIRCLE_EDIT_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/editGroupChat`;
+
 /** Practice step copy of the Supervision topic tour. */
 /**
  * "Perspektive: Supervisor:in" (P0 Übungen): the supervisor's phone for a
@@ -272,7 +278,8 @@ export const practiceTours: TourDefinition[] = [practiceAcceptTour];
  * FE#2545: the Live-Chat topic tour as a practice flow. A practice live chat
  * from an anonymous practice asker waits in the queue. The counsellor
  * switches "Bin verfügbar" on (in practice only), opens the chat, starts it
- * with the real button and writes the first reply, which the script answers.
+ * with the real button, writes the first reply, which the script answers,
+ * and ends the chat with the real "Chat beenden" (answered in memory).
  * Same id and version as the explanation tour it replaces where practice is
  * open, so Help shows one status; no card of its own.
  */
@@ -354,11 +361,28 @@ export const practiceLiveChatTour: TourDefinition = {
 			contentKey: 'tour.liveChat.step.reply.intro'
 		},
 		{
+			// The real "Chat beenden" sits in the "Weitere Funktionen"
+			// flyout, which a step cannot point at reliably: the step points
+			// at the menu button, names every click and waits for the
+			// confirmed end (answered in memory).
+			id: 'end',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.liveChatEnded
+			},
+			titleKey: 'tour.liveChat.step.done.title',
+			contentKey: 'tour.liveChat.step.practiceEnd.intro'
+		},
+		{
+			// The chat is ended; Back would wait for an end again.
 			id: 'done',
+			hideBack: true,
 			target: '',
 			placement: 'center',
-			titleKey: 'tour.liveChat.step.done.title',
-			contentKey: 'tour.liveChat.step.done.intro'
+			titleKey: 'tour.liveChat.step.practiceDone.title',
+			contentKey: 'tour.liveChat.step.practiceDone.intro'
 		}
 	]
 };
@@ -366,10 +390,13 @@ export const practiceLiveChatTour: TourDefinition = {
 /**
  * FE#2545: the Gesprächskreis topic tour as a practice flow. The counsellor
  * creates a circle with the real create flow (topics, co-moderators and the
- * create itself are answered in memory), opens it from the list and starts
- * it with the real "Video-Call starten". The call is simulated (D3): the last
- * step shows the call button and blocks it. Same id and version as the
- * explanation tour it replaces where practice is open; no card of its own.
+ * create itself are answered in memory) and opens it from the list. Before
+ * it runs, the Chat-Info shows its participants and the invite actions, and
+ * "Bearbeiten" saves new settings in memory. Then the counsellor starts it
+ * with the real "Video-Call starten", uses the call button (simulated, D3)
+ * and ends it with the real "Chat beenden" (in memory). Same id and version
+ * as the explanation tour it replaces where practice is open; no card of its
+ * own.
  */
 export const practiceGroupCircleTour: TourDefinition = {
 	id: PRACTICE_GROUP_CIRCLE_TOUR_ID,
@@ -457,6 +484,71 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceOpen.intro'
 		},
 		{
+			// The circle is not running yet: the moment to share it and to
+			// adjust its settings. The Chat-Info is a dialog route of the
+			// session; the step waits for it, whichever way it opened.
+			id: 'info',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: { type: 'route', path: GROUP_CIRCLE_INFO_ROUTE },
+			titleKey: 'tour.groupCircle.step.practiceInfo.title',
+			contentKey: 'tour.groupCircle.step.practiceInfo.intro'
+		},
+		{
+			// Members and their role badges; the list fills once it runs.
+			id: 'participants',
+			target: 'groupchat-info-participants',
+			placement: 'auto',
+			titleKey: 'tour.groupCircle.step.practiceParticipants.title',
+			contentKey: 'tour.groupCircle.step.practiceParticipants.intro'
+		},
+		{
+			// "QR-Code anzeigen" and "Einladungs-Link kopieren", read only:
+			// the practice circle has no invite token, so both stay off
+			// (a link would lead to the real login with a practice id).
+			// Only where the circle is a V2 group of a V2 tenant.
+			id: 'invite',
+			target: 'groupchat-info-invite',
+			placement: 'auto',
+			optional: true,
+			titleKey: 'tour.groupCircle.step.practiceInvite.title',
+			contentKey: 'tour.groupCircle.step.practiceInvite.intro'
+		},
+		{
+			// "Bearbeiten" only while the circle is not running.
+			id: 'edit-open',
+			target: 'groupchat-info-edit',
+			placement: 'auto',
+			advanceOn: { type: 'route', path: GROUP_CIRCLE_EDIT_ROUTE },
+			titleKey: 'tour.groupCircle.step.practiceEditOpen.title',
+			contentKey: 'tour.groupCircle.step.practiceEditOpen.intro'
+		},
+		{
+			// The settings card again, now with "Speichern": its fields and
+			// the save are usable; the save is answered in memory.
+			id: 'edit',
+			target: 'groupchat-circle-settings',
+			placement: 'right',
+			interactive: true,
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.circleUpdated
+			},
+			titleKey: 'tour.groupCircle.step.practiceEdit.title',
+			contentKey: 'tour.groupCircle.step.practiceEdit.intro'
+		},
+		{
+			// Saved: the app is back in the list, the edit form is gone.
+			id: 'reopen',
+			hideBack: true,
+			route: MY_SESSIONS_ROUTE,
+			target: 'groupchat-list-item',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceOpen.title',
+			contentKey: 'tour.groupCircle.step.practiceReopen.intro'
+		},
+		{
 			id: 'start',
 			target: 'groupchat-start-button',
 			placement: 'top',
@@ -491,7 +583,25 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceCall.intro'
 		},
 		{
+			// "Chat beenden" is a moderator row of the flyout; the step
+			// points at the menu button and waits for the confirmed stop.
+			// The circle started cannot be unstarted: no Back (the call step
+			// before is dropped without video in group chats).
+			id: 'stop',
+			hideBack: true,
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.circleStopped
+			},
+			titleKey: 'tour.groupCircle.step.practiceStop.title',
+			contentKey: 'tour.groupCircle.step.practiceStop.intro'
+		},
+		{
+			// The circle is ended; Back would wait for a stop again.
 			id: 'done',
+			hideBack: true,
 			target: '',
 			placement: 'center',
 			titleKey: 'tour.groupCircle.step.done.title',
