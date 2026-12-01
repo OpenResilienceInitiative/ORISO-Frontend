@@ -38,7 +38,11 @@ const state = vi.hoisted(() => ({
 		userName: 'asker',
 		grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
 	} as Record<string, unknown>,
-	item: { id: 15, active: true, consultingType: 1 } as Record<string, unknown>
+	item: { id: 15, active: true, consultingType: 1 } as Record<
+		string,
+		unknown
+	>,
+	tenantSettings: {} as Record<string, unknown>
 }));
 
 vi.mock('../../globalState', async () => {
@@ -51,6 +55,7 @@ vi.mock('../../globalState', async () => {
 		hasUserAuthority: (authority: string, userData: any) =>
 			userData?.grantedAuthorities?.includes(authority),
 		useConsultingType: () => undefined,
+		useTenant: () => ({ settings: state.tenantSettings }),
 		SessionTypeContext: React.createContext({ path: '/sessions' }),
 		UserDataContext: React.createContext({ userData: state.userData }),
 		NotificationsContext: React.createContext(null),
@@ -195,6 +200,10 @@ const { GroupCallStartRequest } = await import(
 	'../sessionHeader/GroupChatHeader/GroupCallStartRequest'
 );
 const { apiPutGroupChat } = await import('../../api');
+const { enterPracticeMode, exitPracticeMode } = await import('../../practice');
+const { getPracticeCallState, leavePracticeCall } = await import(
+	'../../practice/practiceCallStore'
+);
 const { apiGetChatOccurrences } = await import(
 	'../../api/apiGetChatOccurrences'
 );
@@ -411,6 +420,48 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 				expect(call.start).toHaveBeenCalledTimes(1);
 			}
 		);
+
+		/* Practice (FE#2545 D3): the start opens the practice call stage
+		   only where the tour shows its call steps; a tenant without group
+		   video calls finishes the circle tour without a call. */
+		describe('in practice', () => {
+			afterEach(() => {
+				leavePracticeCall();
+				exitPracticeMode();
+				state.tenantSettings = {};
+			});
+
+			it('opens the practice call stage when the tenant allows group video calls', async () => {
+				enterPracticeMode({ tourId: 'consultant-group-circle' });
+				render(<Handoff modality="VIDEO" />);
+				await pressStart();
+				expect(getPracticeCallState().status).toBe('open');
+				expect(call.start).not.toHaveBeenCalled();
+			});
+
+			it.each([
+				'featureCallsEnabled',
+				'featureVideoCallsEnabled',
+				'featureVideoCallsGroupChatsEnabled'
+			])(
+				'opens no call stage and asks for no media when %s is off',
+				async (flag) => {
+					state.tenantSettings = { [flag]: false };
+					const getUserMedia = vi.fn();
+					Object.defineProperty(navigator, 'mediaDevices', {
+						configurable: true,
+						value: { getUserMedia }
+					});
+					enterPracticeMode({ tourId: 'consultant-group-circle' });
+					render(<Handoff modality="VIDEO" />);
+					await pressStart();
+					expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/start');
+					expect(getPracticeCallState().status).toBe('closed');
+					expect(getUserMedia).not.toHaveBeenCalled();
+					expect(call.start).not.toHaveBeenCalled();
+				}
+			);
+		});
 
 		it('points at the call button when the click no longer counts as a gesture', async () => {
 			setGesture(false);
