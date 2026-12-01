@@ -4885,7 +4885,8 @@
 			"blurred": "Nachricht mit geschwärzter Stelle"
 		},
 		"reloadButton": {
-			"label": "Erneut laden"
+			"label": "Erneut laden",
+			"autoRetry": "Die Gespräche laden gerade nicht. Wir versuchen es automatisch weiter."
 		},
 		"time": {
 			"label": {

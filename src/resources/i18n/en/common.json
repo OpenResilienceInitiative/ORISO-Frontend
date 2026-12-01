@@ -4834,7 +4834,8 @@
 			"blurred": "Message with a blurred passage"
 		},
 		"reloadButton": {
-			"label": "Reload"
+			"label": "Reload",
+			"autoRetry": "Conversations are not loading right now. We keep trying automatically."
 		},
 		"time": {
 			"label": {

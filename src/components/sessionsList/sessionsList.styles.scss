@@ -687,6 +687,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&__reloadWrapper {
 		margin: $grid-base-three auto;
 
+		.sessionsList__reloadNotice {
+			margin: 0 0 $grid-base;
+			text-align: center;
+		}
+
 		.button__item {
 			margin: 0 auto;
 			width: 100%;

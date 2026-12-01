@@ -4846,7 +4846,8 @@
 			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj"
 		},
 		"reloadButton": {
-			"label": "Yeniden Yükle"
+			"label": "Yeniden Yükle",
+			"autoRetry": "Görüşmeler şu anda yüklenmiyor. Otomatik olarak yeniden deniyoruz."
 		},
 		"time": {
 			"label": {
