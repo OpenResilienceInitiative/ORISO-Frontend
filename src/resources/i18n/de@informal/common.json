@@ -771,12 +771,10 @@
 				"text": "Ein geplanter Termin wurde abgesagt."
 			},
 			"appointmentCancelledAbsence": {
-				"title": "Termin abgesagt",
 				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin kannst du im Gespräch vereinbaren."
 			},
 			"absenceAppointmentsCancelled": {
-				"title": "Termine während deiner Abwesenheit abgesagt",
-				"text": "Abgesagte Termine und Gesprächskreis-Termine: {{cancelled}}. Ratsuchende und Teilnehmende wurden benachrichtigt."
+				"title": "Termine während deiner Abwesenheit abgesagt"
 			},
 			"appointmentBriefing": {
 				"title": "Termin-Briefing",
@@ -3451,7 +3449,6 @@
 				"weeklyHint": "Bis {{date}}, danach jeden Montag eine weitere Woche, bis du sie beendest."
 			},
 			"warning": {
-				"circles": "Gesprächskreis-Termine ohne weitere Moderation werden abgesagt.",
 				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis du sie beendest."
 			}
 		},
