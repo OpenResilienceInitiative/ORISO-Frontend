@@ -4874,7 +4874,8 @@
 			"blurred": "Message avec un passage masqué"
 		},
 		"reloadButton": {
-			"label": "Charger à nouveau"
+			"label": "Charger à nouveau",
+			"autoRetry": "Les conversations ne se chargent pas pour le moment. Nous réessayons automatiquement."
 		},
 		"time": {
 			"label": {
