@@ -76,27 +76,14 @@ describe('dark accent token logic (FE#1134)', () => {
 	// 25 % of the brand fill on the lowest surface, so every Träger gets a calm,
 	// clearly branded selection, and the topic pill stays visible on it.
 	it.each(['#a5000a', '#1d4f91', '#2e7d32'])(
-		'gives the selected card the supervision header tone (%s)',
+		'keeps the selected card darker than the resting cards (%s)',
 		(primary) => {
 			const t = computeOrisoPalette({ primary }, 'dark').tokens;
-			const mix = (a: string, b: string, share: number) =>
-				'#' +
-				[1, 3, 5]
-					.map((i) =>
-						Math.round(
-							parseInt(a.slice(i, i + 2), 16) * share +
-								parseInt(b.slice(i, i + 2), 16) * (1 - share)
-						)
-							.toString(16)
-							.padStart(2, '0')
-					)
-					.join('');
+			// Frank, 1 Dec (*5, revised): the selected card goes darker than
+			// the resting cards, the lowest surface; the brand stays on the
+			// ring and the topic pill.
 			expect(t['--oriso-selected-surface']).toBe(
-				mix(
-					t['--m3-primary-fixed'],
-					t['--m3-surface-container-lowest'],
-					0.25
-				)
+				t['--m3-surface-container-lowest']
 			);
 			expect(t['--oriso-selected-surface']).not.toBe(
 				t['--oriso-topic-tag-bg']
