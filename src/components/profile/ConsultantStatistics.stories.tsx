@@ -204,9 +204,10 @@ const WithLongLabels = (Story: React.ComponentType) => {
 		});
 		return () => {
 			active = false;
-			previous.forEach(({ language, path, before }) =>
-				i18next.addResource(language, 'common', path, before)
-			);
+			previous.forEach(({ language, path, before }) => {
+				if (typeof before === 'string')
+					i18next.addResource(language, 'common', path, before);
+			});
 		};
 	}, []);
 	return ready ? <Story /> : null;
