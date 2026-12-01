@@ -280,3 +280,12 @@ html[data-oriso-personal-scheme='dark'] {
 body.productTour--running .MuiSnackbar-root {
 	z-index: 52;
 }
+
+// Practice (P0 Übungen): the step card carries the only way out of the
+// exercise. While a practice dialog is open it stays above the dialog and
+// its backdrop (as the removed banner did, theme.zIndex.tooltip), so its X
+// stays visible and clickable.
+body:has(.MuiDialog-root)
+	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
+	z-index: 1500 !important;
+}
