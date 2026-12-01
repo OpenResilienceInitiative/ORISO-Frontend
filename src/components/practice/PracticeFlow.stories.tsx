@@ -88,6 +88,16 @@ const realMatrixWrites: string[] = [];
  */
 let realReadsAnswerEmpty = false;
 
+/** Empty calendar reads, by path ending, in the service's own shape. */
+const CALENDAR_EMPTY: [string, string][] = [
+	['/calendar/entries', '[]'],
+	['/calendar/consultation-hours/once', '[]'],
+	[
+		'/calendar/colleagues',
+		'{"visibilityScope":"AGENCY","showAskerUsernames":false,"colleagues":[]}'
+	]
+];
+
 const realMatrixStandIn = new Proxy(
 	{},
 	{
@@ -153,7 +163,17 @@ const RecordedNetwork = ({ children }: { children: React.ReactNode }) => {
 					: new Response(null, { status: 204 });
 			}
 			if (realReadsAnswerEmpty && request.method === 'GET') {
-				return new Response(null, { status: 204 });
+				// The Einführung passes the calendar page (FE#2703): its lists
+				// answer empty, in the shape the real service sends.
+				const calendarBody = CALENDAR_EMPTY.find(([path]) =>
+					new URL(request.url).pathname.endsWith(path)
+				)?.[1];
+				return calendarBody
+					? new Response(calendarBody, {
+							status: 200,
+							headers: { 'content-type': 'application/json' }
+						})
+					: new Response(null, { status: 204 });
 			}
 			throw new TypeError('Failed to fetch');
 		}) as typeof window.fetch;
@@ -739,17 +759,28 @@ export const IntroductionOnPhone: Story = {
 		// FE#2545 (PO): the last step points to the practice on a computer,
 		// because the practice area is open here. Optional steps whose
 		// target a phone does not show (Meine Termine) are skipped, so the
-		// count can shrink on the way: walk until "n of n".
-		const atLastStep = () => {
-			const [, at, of] = progressText().match(/(\d+)\D+(\d+)/) ?? [];
-			return Boolean(at) && at === of;
+		// count shrinks on the way (7 of 9 -> 8 of 8): walk until "Fertig".
+		const finish = () => {
+			const tip = document.querySelector<HTMLElement>(
+				'.productTourTooltip'
+			);
+			return tip
+				? within(tip).queryByRole('button', { name: 'Fertig' })
+				: null;
 		};
-		for (let guard = 1; guard < total && !atLastStep(); guard += 1) {
+		for (let guard = 1; guard < total && !finish(); guard += 1) {
 			const before = progressText();
 			await nextWhereVisible();
-			await waitFor(() => expect(progressText()).not.toBe(before), SLOW);
+			// While the tour waits for the next target (and skips one a phone
+			// lacks) no tooltip shows: wait for the next one to appear.
+			await waitFor(() => {
+				const now = progressText();
+				expect(now).not.toBe('');
+				expect(now).not.toBe(before);
+			}, SLOW);
 		}
-		await expect(atLastStep(), progressText()).toBe(true);
+		const [, at, of] = progressText().match(/(\d+)\D+(\d+)/) ?? [];
+		await expect(at && at === of, progressText()).toBe(true);
 		const pointer = within(await tooltip()).getByText(
 			/Am Computer können Sie das unter Hilfe → Rundgänge auch üben\./
 		);
