@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { MatrixEvent, Room } from 'matrix-js-sdk';
 import { chatTransportService } from '../services/chatTransportService';
 import { getLatestDecryptedMatrixMessage } from '../utils/matrixSessionPreview';
 
@@ -19,12 +20,14 @@ const PREVIEW_WINDOW = 50;
  * follows, so the card stayed empty. The room handed over with the event
  * already holds everything received so far.
  */
-const timelineOf = (room: unknown, roomId: string): any[] | null => {
-	const candidate = room as { roomId?: string; timeline?: unknown } | null;
-	if (candidate?.roomId !== roomId || !Array.isArray(candidate.timeline)) {
+const timelineOf = (
+	room: Room | undefined,
+	roomId: string
+): MatrixEvent[] | null => {
+	if (room?.roomId !== roomId || !Array.isArray(room.timeline)) {
 		return null;
 	}
-	return candidate.timeline.slice(-PREVIEW_WINDOW);
+	return room.timeline.slice(-PREVIEW_WINDOW);
 };
 
 /**
@@ -44,7 +47,7 @@ export const useMatrixSessionEvents = (
 			return;
 		}
 
-		const update = (_event?: unknown, room?: unknown) => {
+		const update = (_event?: MatrixEvent, room?: Room) => {
 			setState({
 				roomId,
 				events:
