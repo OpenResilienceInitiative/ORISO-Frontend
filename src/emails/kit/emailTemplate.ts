@@ -7,7 +7,7 @@
  * pairs always do.
  */
 
-import { EmailDataRow } from './emailAtoms';
+import { EmailDataRow, emailListRowMarkup } from './emailAtoms';
 import { emailDocument } from './emailDocument';
 import {
 	EmailFooterContent,
@@ -64,6 +64,14 @@ interface EmailContentBase {
 	actionSlot?: string;
 	/** Optional tinted label/value panel between the copy and the button. */
 	panel?: EmailDataRow[];
+	/**
+	 * A two-column list whose rows the sender supplies (#2500), on the same
+	 * tinted panel. `header` is fixed copy; `html` and `text` are
+	 * placeholders the sender expands into rows built from the exported
+	 * `absence-row` fragment. Plain dialect only: the engine dialects would
+	 * escape the rows.
+	 */
+	listSlot?: { header: [string, string]; html: string; text: string };
 	/**
 	 * A one-time code, shown large on its own panel. Mutually exclusive with
 	 * `panel` in practice — a mail that carries a code carries nothing else.
@@ -125,6 +133,14 @@ export const renderEmailHtml = (
 		(content.authoredBody
 			? emailAuthoredProse(content.authoredBody.html)
 			: emailProse(content.paragraphs, content.wrapLongTokens)) +
+		(content.listSlot
+			? emailDataPanel(
+					[],
+					emailListRowMarkup(content.listSlot.header, {
+						header: true
+					}) + content.listSlot.html
+				)
+			: '') +
 		(content.panel ? emailDataPanel(content.panel) : '') +
 		(content.code ? emailCodePanel(content.code) : '') +
 		(content.cta ? emailCallToAction(content.cta, brand) : '') +
@@ -177,6 +193,14 @@ export const renderEmailText = (
 			? [content.authoredBody.text, '']
 			: content.paragraphs.flatMap((p) => [p, '']))
 	];
+
+	if (content.listSlot) {
+		lines.push(
+			content.listSlot.header.join(' – '),
+			content.listSlot.text,
+			''
+		);
+	}
 
 	if (content.panel) {
 		content.panel.forEach((row) =>

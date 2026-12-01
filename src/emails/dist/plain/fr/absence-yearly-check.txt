@@ -1,0 +1,28 @@
+Absences sans date de fin
+=========================
+
+Une fois par an, nous listons les professionnels de votre centre de conseil dont l’absence n’a pas de date de fin. Veuillez vérifier si leur compte doit être désactivé ou supprimé.
+
+Professionnel – Absent depuis
+{{absentCounsellorRowsText}}
+
+Ouvrir les professionnels dans l’Admin:
+{{adminUrl}}
+
+Une absence sans dates se prolonge d’une semaine chaque lundi jusqu’à ce qu’elle soit terminée.
+
+----------------------------------------------------------------
+Le contenu des consultations n’apparaît jamais dans un e-mail. Vous ne le voyez que chiffré, après connexion.
+
+{{orgName}}
+{{orgAddress}}
+{{contactLine}}
+
+{{platformName}} est un service proposé par {{orgName}}.
+
+Paramètres: {{settingsUrl}}
+Protection des données: {{privacyUrl}}
+Mentions légales: {{imprintUrl}}
+Se désabonner des notifications: {{unsubscribeUrl}}
+
+Cet e-mail a été envoyé automatiquement. Merci de ne pas y répondre.
