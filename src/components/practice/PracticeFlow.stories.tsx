@@ -41,6 +41,7 @@ import {
 	getPracticeNetworkGuard,
 	getPracticeSnapshot
 } from '../../practice/practiceMode';
+import { consultantWalkthroughTour } from '../productTour/tourDefinitions';
 
 const TUTORIAL_PROGRESS = '/service/users/tutorials/progress';
 const HELP_ROUTE = '/profile/hilfe/rundgaenge';
@@ -729,17 +730,26 @@ export const IntroductionOnPhone: Story = {
 		const start = within(card).getByRole('button', { name: 'Starten' });
 		await expect(start).toBeEnabled();
 		await clickWhereVisible(start, 'Einführung · Starten');
-		await expectStep(1, 5);
+		const total = consultantWalkthroughTour.steps.length;
+		await expectStep(1, total);
 		await expect(getPracticeSnapshot().status).toBe('inactive');
 		await expect(
 			screen.queryByRole('status', { name: 'Übungsmodus' })
 		).toBeNull();
 		// FE#2545 (PO): the last step points to the practice on a computer,
-		// because the practice area is open here.
-		for (const at of [2, 3, 4, 5]) {
+		// because the practice area is open here. Optional steps whose
+		// target a phone does not show (Meine Termine) are skipped, so the
+		// count can shrink on the way: walk until "n of n".
+		const atLastStep = () => {
+			const [, at, of] = progressText().match(/(\d+)\D+(\d+)/) ?? [];
+			return Boolean(at) && at === of;
+		};
+		for (let guard = 1; guard < total && !atLastStep(); guard += 1) {
+			const before = progressText();
 			await nextWhereVisible();
-			await expectStep(at, 5);
+			await waitFor(() => expect(progressText()).not.toBe(before), SLOW);
 		}
+		await expect(atLastStep(), progressText()).toBe(true);
 		const pointer = within(await tooltip()).getByText(
 			/Am Computer können Sie das unter Hilfe → Rundgänge auch üben\./
 		);
