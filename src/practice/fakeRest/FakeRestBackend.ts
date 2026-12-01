@@ -63,12 +63,22 @@ import type {
 	SessionDirectInvitationBody
 } from '../../api/apiDirectLinks';
 import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
+// The roster as the app reads it: `matrixUserId` is not in the generated DTO.
+import type { Consultant } from '../../api/apiGetAgencyConsultantList';
 
 export interface FakeRestHooks {
 	onEnquiryAccepted?: (sessionId: number) => void;
 	onSupervisorAdded?: (
 		supervisor: UserService.Schemas.SessionSupervisorResponseDTO
 	) => void;
+	/**
+	 * The Teamberatung tour: "Team-Chat einschalten" created the team chat
+	 * of the open enquiry or reopened a switched-off one. Not for the POST
+	 * that only joins an open one.
+	 */
+	onTeamChatSwitchedOn?: (discussion: TeamDiscussion) => void;
+	/** "Team-Chat ausschalten": the open team chat is now CLOSED. */
+	onTeamChatSwitchedOff?: (discussion: TeamDiscussion) => void;
 	/** The practice Gesprächskreis was created (FE#2545). */
 	onCircleCreated?: (chatId: number) => void;
 	/** Its moderator started it (FE#2545). */
@@ -1297,18 +1307,47 @@ export const createFakeRestBackend = ({
 		{
 			method: 'POST',
 			path: atSession(endpoints.teamDiscussion),
+			// Switches the team chat on (creates it, or reopens a CLOSED one
+			// of the open enquiry, FE#2491) and joins an OPEN one.
 			handle: (_request, [, id]) => {
 				if (!isCase(id)) return null;
-				const teamDiscussion: TeamDiscussion =
-					practiceCase.teamDiscussion ?? {
-						matrixRoomId: PRACTICE_TEAM_ROOM_ID,
-						status:
-							practiceCase.session.status === STATUS_ENQUIRY
-								? 'OPEN'
-								: 'ARCHIVED'
-					};
+				const enquiry = practiceCase.session.status === STATUS_ENQUIRY;
+				const previous = practiceCase.teamDiscussion;
+				const switchesOn =
+					enquiry && (!previous || previous.status === 'CLOSED');
+				const teamDiscussion: TeamDiscussion = switchesOn
+					? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'OPEN'
+						}
+					: (previous ?? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'ARCHIVED'
+						});
 				practiceCase = { ...practiceCase, teamDiscussion };
+				if (switchesOn) hooks.onTeamChatSwitchedOn?.(teamDiscussion);
 				return ok(teamDiscussion);
+			}
+		},
+		{
+			// FE#2491 "Team-Chat ausschalten": the room stays, read-only for
+			// everyone. Answers are 2xx only, so an archived or missing
+			// discussion is left as it is instead of the real 409.
+			method: 'DELETE',
+			path: atSession(endpoints.teamDiscussion),
+			handle: (_request, [, id]) => {
+				if (!isCase(id)) return null;
+				const current = practiceCase.teamDiscussion;
+				if (current?.status === 'OPEN') {
+					const teamDiscussion: TeamDiscussion = {
+						...current,
+						status: 'CLOSED',
+						closedDate: new Date(now()).toISOString()
+					};
+					practiceCase = { ...practiceCase, teamDiscussion };
+					hooks.onTeamChatSwitchedOff?.(teamDiscussion);
+				}
+				return noContent();
 			}
 		},
 		{
@@ -1395,8 +1434,13 @@ export const createFakeRestBackend = ({
 								lastName: person.lastName,
 								displayName: person.displayName,
 								username: person.username,
+								// The colleague is in the practice team room:
+								// with the id the @-mention list reaches her.
+								...(person.id === script.cast.colleague.id && {
+									matrixUserId: person.matrixUserId
+								}),
 								isSupervisor: !!supervisorPerson(person.id)
-							})) satisfies UserService.Schemas.ConsultantResponseDTO[]
+							})) satisfies Consultant[]
 						)
 					: null
 		},

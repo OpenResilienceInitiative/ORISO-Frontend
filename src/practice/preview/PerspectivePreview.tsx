@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -158,6 +158,10 @@ export const PerspectivePreview = ({
 	const [active, setActive] = useState<PerspectiveSceneId>(
 		initialScene && scenes.includes(initialScene) ? initialScene : scenes[0]
 	);
+	// A switch remounts the player and with it these buttons (the key resets
+	// the scene); the chosen button takes the focus back on mount, so a
+	// keyboard user stays where they were.
+	const focusScene = useRef<PerspectiveSceneId | null>(null);
 	// SAFETY: every entry is a scene over its own step ids; the player
 	// reads ids only to compare them, so the widened form is safe.
 	const definition = PERSPECTIVE_SCENES[active] as PerspectiveScene;
@@ -173,7 +177,16 @@ export const PerspectivePreview = ({
 						type="button"
 						className="perspectivePreview__scene"
 						aria-pressed={id === active}
-						onClick={() => setActive(id)}
+						ref={(button) => {
+							if (button && focusScene.current === id) {
+								focusScene.current = null;
+								button.focus();
+							}
+						}}
+						onClick={() => {
+							focusScene.current = id;
+							setActive(id);
+						}}
 						data-testid={`practice-preview-scene-${id}`}
 					>
 						{t(`practice.preview.scene.${id}`)}

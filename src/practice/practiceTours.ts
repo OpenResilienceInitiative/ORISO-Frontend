@@ -12,10 +12,15 @@ import {
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
-	PRACTICE_SUPERVISION_TOUR_ID
+	PRACTICE_SUPERVISION_TOUR_ID,
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 } from './practiceTourIds';
 import { LIVE_CHAT_TOUR_VERSION } from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
+import {
+	TEAM_DISCUSSION_ON,
+	TEAM_DISCUSSION_TOUR_VERSION
+} from '../components/productTour/tours/teamDiscussionTour';
 import {
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
@@ -777,6 +782,132 @@ export const practiceCalendarTour: TourDefinition = {
 	]
 };
 
+const team = (key: string) => ({
+	titleKey: `tour.teamDiscussion.step.${key}.title`,
+	contentKey: `tour.teamDiscussion.step.${key}.intro`
+});
+
+/**
+ * The Teamberatung topic tour as a practice flow: a counsellor pulls the
+ * team into an open enquiry before anyone accepts it (ADR-016, FE#2491). The
+ * counsellor opens the practice enquiry, switches its team chat on in
+ * "Weitere Funktionen", asks Alex (Übung) with an @-mention, reads the
+ * scripted answer, tries the team call buttons (simulated) and switches the
+ * team chat off again. Every write is answered in memory; nobody real is
+ * notified. The enquiry is never accepted: accepting closes the team chat.
+ *
+ * Practice only, like Supervision: no card and no explanation rendering; it
+ * runs from Help → Rundgänge where the practice area is open.
+ */
+export const practiceTeamDiscussionTour: TourDefinition = {
+	id: PRACTICE_TEAM_DISCUSSION_TOUR_ID,
+	version: TEAM_DISCUSSION_TOUR_VERSION,
+	surface: 'frontend',
+	audiences: ['consultant'],
+	titleKey: 'tour.teamDiscussion.title',
+	summaryKey: 'tour.teamDiscussion.summary',
+	dismissible: false,
+	requiredTargetPolicy: 'stop',
+	when: TEAM_DISCUSSION_ON,
+	steps: [
+		{ id: 'intro', target: '', placement: 'center', ...team('intro') },
+		{
+			id: 'open-enquiry',
+			route: PRACTICE_ENQUIRIES_ROUTE,
+			target: 'enquiry-list-item',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			...team('openEnquiry')
+		},
+		{
+			// The switch sits in the ⋮ flyout, which cannot be pointed at
+			// reliably (see `practiceAcceptTour`): the step points at ⋮,
+			// names both clicks and waits for the in-memory switch-on.
+			id: 'switch-on',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			},
+			...team('switchOn')
+		},
+		{
+			id: 'panel',
+			// Switched on; Back would wait for the switch-on again.
+			hideBack: true,
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('panel')
+		},
+		{
+			id: 'write',
+			target: 'team-discussion-panel',
+			placement: 'left',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamMessageSent
+			},
+			...team('write')
+		},
+		{
+			id: 'reply',
+			// The message is sent; Back would wait for it again.
+			hideBack: true,
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('reply')
+		},
+		{
+			// The avatar stack shows only while the room lists members;
+			// skipped, not stopped, where it is missing.
+			id: 'participants',
+			target: 'team-panel-participants',
+			placement: 'bottom',
+			optional: true,
+			...team('participants')
+		},
+		{
+			// P0 Übungen: the call buttons show in practice whatever the
+			// tenant allows; a click opens the practice dialog, nobody is
+			// called.
+			id: 'calls',
+			target: 'team-panel-calls',
+			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
+			...team('calls')
+		},
+		{
+			id: 'notify',
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('notify')
+		},
+		{
+			// The switch-off asks for confirmation in a dialog above the
+			// tour layer: the step names every click and waits for the
+			// in-memory switch-off.
+			id: 'switch-off',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamChatSwitchedOff
+			},
+			...team('switchOff')
+		},
+		{
+			id: 'done',
+			// Switched off; Back would wait for the switch-off again.
+			hideBack: true,
+			target: '',
+			placement: 'center',
+			...team('done')
+		}
+	]
+};
+
 /**
  * Every tour the practice world can host: the card flows and the topic tours
  * that run as practice where it is open. The tour host, the banner and the
@@ -787,7 +918,8 @@ export const practiceHostedTours: TourDefinition[] = [
 	practiceSupervisionTour,
 	practiceLiveChatTour,
 	practiceGroupCircleTour,
-	practiceCalendarTour
+	practiceCalendarTour,
+	practiceTeamDiscussionTour
 ];
 
 /**

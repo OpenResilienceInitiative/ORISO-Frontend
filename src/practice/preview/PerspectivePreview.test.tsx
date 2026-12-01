@@ -240,6 +240,27 @@ describe('PerspectivePreview with several scenes', () => {
 		expect(screen.getByText('practice.preview.step.notified')).toBeTruthy();
 	});
 
+	it('keeps the keyboard focus on the chosen scene button', () => {
+		render(
+			<PerspectivePreview
+				scene={['supervisor-video-call', 'supervisor-audio-call']}
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		const audio = screen.getByTestId(
+			'practice-preview-scene-supervisor-audio-call'
+		);
+		audio.focus();
+		fireEvent.click(audio);
+
+		const chosen = screen.getByTestId(
+			'practice-preview-scene-supervisor-audio-call'
+		);
+		expect(chosen.getAttribute('aria-pressed')).toBe('true');
+		expect(document.activeElement).toBe(chosen);
+	});
+
 	it('shows no switch for a single scene', () => {
 		render(
 			<PerspectivePreview
@@ -283,6 +304,26 @@ describe('Perspektive: ratsuchende Person, Termin mit Videocall', () => {
 		// The call note opens on the phone, not over the app.
 		const phone = screen.getByTestId('practice-phone');
 		expect(phone.querySelector('.m3Dialog')).toBeTruthy();
+	});
+
+	it('opens the appointment menu on the phone, not over the app', () => {
+		render(
+			<PerspectivePreview
+				scene={SCENES}
+				initialScene="asker-appointment-changes"
+				names={NAMES}
+				autoplay={false}
+			/>
+		);
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="room-appointment-pennant"]'
+			) as HTMLElement
+		);
+		const phone = screen.getByTestId('practice-phone');
+		expect(
+			phone.querySelector('[data-cy="timeline-entry-menu"]')
+		).toBeTruthy();
 	});
 
 	it('joins from the chat card through the device check', () => {

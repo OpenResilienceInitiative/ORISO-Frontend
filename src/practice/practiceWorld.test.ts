@@ -28,7 +28,11 @@ const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 const worldIn = (
 	locale: PracticeScriptLocale = 'de',
-	start: 'enquiry' | 'acceptedCase' | 'supervision' = 'enquiry'
+	start:
+		| 'enquiry'
+		| 'acceptedCase'
+		| 'supervision'
+		| 'teamDiscussion' = 'enquiry'
 ) =>
 	createPracticeWorld({
 		counsellor: practiceCounsellorFixture(),
@@ -642,6 +646,67 @@ describe('practice world: the Supervision tour (FE#2545)', () => {
 		expect(counts[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]).toBe(
 			1
 		);
+	});
+});
+
+describe('practice world: the Teamberatung tour', () => {
+	const teamUrl = endpoints.teamDiscussion(PRACTICE_ENQUIRY_SESSION_ID);
+	const alexIn = (world: PracticeWorld) =>
+		bodiesFrom(
+			world,
+			PRACTICE_TEAM_ROOM_ID,
+			world.script.cast.colleague.matrixUserId
+		);
+
+	it('starts with an empty team room and lets Alex answer the first message, once, in the team room only', async () => {
+		const world = worldIn('de', 'teamDiscussion');
+		const counts = watch();
+		expect(world.matrix.getRoomMessages(PRACTICE_TEAM_ROOM_ID)).toEqual([]);
+
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, '@Alex, wer?');
+		await flush();
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, 'Danke');
+		await flush();
+
+		expect(counts[PRACTICE_TOUR_EVENTS.teamMessageSent]).toBe(2);
+		expect(alexIn(world)).toEqual([
+			world.script.texts.teamColleagueMessage
+		]);
+		expect(
+			bodiesFrom(
+				world,
+				PRACTICE_MAIN_ROOM_ID,
+				world.script.cast.colleague.matrixUserId
+			)
+		).toEqual([]);
+		// The enquiry stays open: the team chat is for before the accept.
+		expect(world.rest.getCase().session.status).toBe(1);
+	});
+
+	it('keeps the other flows as they were: the colleague message waits in the room, no reply', async () => {
+		const world = worldIn('de', 'enquiry');
+
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, 'Ich übernehme');
+		await flush();
+
+		expect(alexIn(world)).toEqual([
+			world.script.texts.teamColleagueMessage
+		]);
+	});
+
+	it('emits team-chat-switched-on and -off once per real switch, not for a join', async () => {
+		const world = worldIn('de', 'teamDiscussion');
+		const counts = watch();
+
+		await world.rest.handle(send(teamUrl, 'POST'));
+		await world.rest.handle(send(teamUrl, 'POST'));
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]).toBe(1);
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]).toBe(0);
+
+		await world.rest.handle(send(teamUrl, 'DELETE'));
+		await world.rest.handle(send(teamUrl, 'DELETE'));
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]).toBe(1);
+		expect(world.rest.getCase().teamDiscussion?.status).toBe('CLOSED');
 	});
 });
 

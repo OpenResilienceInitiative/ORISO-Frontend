@@ -2837,6 +2837,38 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"summary": "Wie du bei einer offenen Anfrage den Team-Chat einschaltest, dein Team fragst und den Chat wieder ausschaltest.",
+			"step": {
+				"intro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprichst du eine offene Anfrage mit deinem Team, bevor jemand sie annimmt; die ratsuchende Person sieht davon nichts."
+				},
+				"openEnquiry": {
+					"intro": "In der Liste wartet eine Übungsanfrage. Klicke darauf, um sie zu öffnen; annehmen musst du sie nicht."
+				},
+				"switchOn": {
+					"intro": "Klicke oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Team-Chat einschalten“. Der Team-Chat gehört nur zu dieser Anfrage."
+				},
+				"write": {
+					"intro": "Tippe @, wähle Alex (Übung) und frag kurz, wer die Anfrage übernehmen kann. Sende die Nachricht dann ab."
+				},
+				"participants": {
+					"intro": "Oben siehst du, wer im Team-Chat dabei ist. Mitmachen können alle Kolleg:innen, die diese Anfrage sehen."
+				},
+				"calls": {
+					"intro": "Hier startest du einen Video- oder Audioanruf mit dem Team, wenn dein Träger das erlaubt. Probier es aus: In der Übung wird niemand angerufen."
+				},
+				"notify": {
+					"intro": "Wen du mit @ erwähnst, bekommt die Benachrichtigung „Erwähnung im Team-Chat“. Mit „Team-Chat öffnen“ kommt die Person direkt hierher."
+				},
+				"switchOff": {
+					"intro": "Klicke wieder auf ⋮, dann auf „Team-Chat ausschalten“ und bestätige mit „Ausschalten“. Der Verlauf bleibt lesbar, und du kannst den Chat wieder einschalten, solange die Anfrage offen ist."
+				},
+				"done": {
+					"intro": "Du weißt jetzt, wie du dein Team zu einer Anfrage dazuholst. Mit der Schaltfläche unten beendest du die Übung."
+				}
+			}
+		},
 		"groupCircle": {
 			"step": {
 				"intro": {

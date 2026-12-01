@@ -349,6 +349,25 @@ const anchorContract: Array<{
 	{
 		anchor: 'supervision-appointment-dialog',
 		sourceFile: 'supervisionPanel/SupervisorAppointmentDialog.tsx'
+	},
+	// The Teamberatung practice tour.
+	{
+		// The desktop ⋮ ("Weitere Funktionen") only: practice runs from the
+		// large layout, where the mobile trigger is hidden.
+		anchor: 'session-menu-button',
+		sourceFile: 'sessionMenu/SessionMenu.tsx',
+		expected:
+			/sessionMenu__icon--desktop"[\s\S]{0,400}data-tour-target="session-menu-button"/
+	},
+	{
+		anchor: 'team-panel-participants',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /participantsTourTarget="team-panel-participants"/
+	},
+	{
+		anchor: 'team-panel-calls',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /callsTourTarget="team-panel-calls"/
 	}
 ];
 
@@ -415,6 +434,15 @@ const passThroughContract: Array<{ sourceFile: string; expected: RegExp }> = [
 	{
 		sourceFile: 'groupChat/entryRoom/GroupWaitingRoom.tsx',
 		expected: /tourTarget: primaryTourTarget/
+	},
+	{
+		// The side panel's avatar stack (the Teamberatung tour).
+		sourceFile: 'chatStage/PanelHeader.tsx',
+		expected: /tourTarget=\{participantsTourTarget\}/
+	},
+	{
+		sourceFile: 'message/ParticipantAvatarStack.tsx',
+		expected: /data-tour-target=\{tourTarget\}/
 	}
 ];
 

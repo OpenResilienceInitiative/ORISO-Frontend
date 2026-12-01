@@ -6684,6 +6684,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Ekip danışmanlığı",
+			"summary": "Açık bir talep için ekip sohbetini nasıl etkinleştireceğiniz, ekibinize nasıl soracağınız ve sohbeti nasıl yeniden kapatacağınız.",
+			"step": {
+				"intro": {
+					"title": "Ekip danışmanlığı: ekibe sorun",
+					"intro": "Bu bir alıştırmadır: Tüm kişiler uydurmadır, hiçbir şey gönderilmez veya kaydedilmez. Ekip danışmanlığında açık bir talebi, biri onu kabul etmeden önce ekibinizle konuşursunuz; danışan kişi bundan hiçbir şey görmez."
+				},
+				"openEnquiry": {
+					"title": "Talebi açın",
+					"intro": "Listede bir alıştırma talebi bekliyor. Açmak için üzerine tıklayın; kabul etmeniz gerekmez."
+				},
+				"switchOn": {
+					"title": "Ekip sohbetini etkinleştirin",
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Ekip sohbetini etkinleştir” seçeneğine tıklayın. Ekip sohbeti yalnızca bu talebe aittir."
+				},
+				"panel": {
+					"title": "Yalnızca ekip için",
+					"intro": "Bu talebin ekip sohbeti şimdi sağda açık. “Yalnızca ekip için” etiketi, danışan kişinin burada olmadığını gösterir."
+				},
+				"write": {
+					"title": "Ekibe sorun",
+					"intro": "@ yazın, Alex (alıştırma) kişisini seçin ve talebi kimin üstlenebileceğini kısaca sorun. Ardından mesajı gönderin."
+				},
+				"reply": {
+					"title": "Ekipten yanıt",
+					"intro": "Alex (alıştırma) yanıt verdi. Biri talebi kabul ettiği anda ekip sohbeti kapanır ve yalnızca okunabilir kalır."
+				},
+				"participants": {
+					"title": "Kimler katılıyor",
+					"intro": "Yukarıda ekip sohbetinde kimlerin olduğunu görürsünüz. Bu talebi görebilen tüm meslektaşlar katılabilir."
+				},
+				"calls": {
+					"title": "Ekiple aramalar",
+					"intro": "Kurumunuz izin veriyorsa buradan ekiple görüntülü veya sesli arama başlatırsınız. Deneyin: Alıştırmada kimse aranmaz."
+				},
+				"notify": {
+					"title": "Bildirimler",
+					"intro": "@ ile andığınız kişi “Ekip sohbetinde anıldınız” bildirimini alır. “Ekip sohbetini aç” ile doğrudan buraya gelir."
+				},
+				"switchOff": {
+					"title": "Ekip sohbetini kapatın",
+					"intro": "Yeniden ⋮ simgesine, ardından “Ekip sohbetini kapat” seçeneğine tıklayın ve “Kapat” ile onaylayın. Geçmiş okunabilir kalır; talep açık olduğu sürece sohbeti yeniden etkinleştirebilirsiniz."
+				},
+				"done": {
+					"title": "Tebrikler!",
+					"intro": "Artık ekibinizi bir talebe nasıl dahil edeceğinizi biliyorsunuz. Alıştırmayı alttaki düğmeyle bitirirsiniz."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Sohbet çemberi oluşturmak",
 			"summary": "Moderasyonlu bir sohbet çemberi oluşturun, paylaşın ve başlatın.",

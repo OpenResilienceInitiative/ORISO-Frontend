@@ -157,6 +157,117 @@ describe('FakeRestBackend', () => {
 		});
 	});
 
+	it('switches the team chat of the enquiry on and off in memory, and reports only real switches (Teamberatung tour)', async () => {
+		const onTeamChatSwitchedOn = vi.fn();
+		const onTeamChatSwitchedOff = vi.fn();
+		const backend = backendFor({
+			start: 'teamDiscussion',
+			hooks: { onTeamChatSwitchedOn, onTeamChatSwitchedOff },
+			now: () => Date.parse('2026-12-01T09:00:00Z')
+		});
+		const teamUrl = endpoints.teamDiscussion(ID);
+
+		expect((await backend.handle(new Request(teamUrl)))?.status).toBe(204);
+		// "Team-Chat einschalten" creates it…
+		const opened = await json(await backend.handle(send(teamUrl, 'POST')));
+		expect(opened).toEqual({
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'OPEN'
+		});
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledWith(opened);
+		// …while opening the panel again only joins it.
+		await json(await backend.handle(send(teamUrl, 'POST')));
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+
+		// "Team-Chat ausschalten": read-only for everyone, the room stays.
+		const off = await backend.handle(send(teamUrl, 'DELETE'));
+		expect(off?.status).toBe(204);
+		const closed = {
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'CLOSED',
+			closedDate: '2026-12-01T09:00:00.000Z'
+		};
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledTimes(1);
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledWith(closed);
+		expect(await json(await backend.handle(new Request(teamUrl)))).toEqual(
+			closed
+		);
+		// The read-only join reads it without reopening.
+		expect(
+			await json(await backend.handle(send(`${teamUrl}/join`, 'POST')))
+		).toEqual(closed);
+		// A second switch-off changes nothing.
+		expect((await backend.handle(send(teamUrl, 'DELETE')))?.status).toBe(
+			204
+		);
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledTimes(1);
+
+		// Switching on again reopens it (FE#2491).
+		expect(await json(await backend.handle(send(teamUrl, 'POST')))).toEqual(
+			{ matrixRoomId: PRACTICE_TEAM_ROOM_ID, status: 'OPEN' }
+		);
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(2);
+		expect(backend.served.map(({ method }) => method)).toEqual([
+			'GET',
+			'POST',
+			'POST',
+			'DELETE',
+			'GET',
+			'POST',
+			'DELETE',
+			'POST'
+		]);
+	});
+
+	it('leaves an archived team chat archived and answers only practice ids on switch-off', async () => {
+		const onTeamChatSwitchedOff = vi.fn();
+		const onTeamChatSwitchedOn = vi.fn();
+		const backend = backendFor({
+			hooks: { onTeamChatSwitchedOff, onTeamChatSwitchedOn }
+		});
+		const teamUrl = endpoints.teamDiscussion(ID);
+		await backend.handle(send(teamUrl, 'POST'));
+		await backend.handle(send(`${endpoints.sessionBase}/new/${ID}`, 'PUT'));
+
+		expect((await backend.handle(send(teamUrl, 'DELETE')))?.status).toBe(
+			204
+		);
+		expect(await json(await backend.handle(new Request(teamUrl)))).toEqual({
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'ARCHIVED'
+		});
+		// An accepted case never switches back on.
+		await backend.handle(send(teamUrl, 'POST'));
+		expect(onTeamChatSwitchedOff).not.toHaveBeenCalled();
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+		expect(
+			await backend.handle(send(endpoints.teamDiscussion(4711), 'DELETE'))
+		).toBeNull();
+	});
+
+	it('gives the colleague a Matrix id in the roster, so the @-mention list reaches her', async () => {
+		const backend = backendFor({ start: 'teamDiscussion' });
+		const roster = await json(
+			await backend.handle(
+				new Request(
+					`${endpoints.agencyConsultants}?agencyId=${PRACTICE_AGENCY_ID}`
+				)
+			)
+		);
+		expect(roster[0]).toMatchObject({
+			consultantId: script.cast.colleague.id,
+			displayName: script.cast.colleague.displayName,
+			matrixUserId: script.cast.colleague.matrixUserId,
+			isSupervisor: false
+		});
+		expect(
+			roster
+				.filter((consultant: any) => consultant.isSupervisor)
+				.every((consultant: any) => !('matrixUserId' in consultant))
+		).toBe(true);
+	});
+
 	it('lists the practice supervisor in the picker and adds it with the supervision side room', async () => {
 		const onSupervisorAdded = vi.fn();
 		const backend = backendFor({

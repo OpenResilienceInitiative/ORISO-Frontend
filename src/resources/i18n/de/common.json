@@ -6674,6 +6674,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Teamberatung",
+			"summary": "Wie Sie bei einer offenen Anfrage den Team-Chat einschalten, Ihr Team fragen und den Chat wieder ausschalten.",
+			"step": {
+				"intro": {
+					"title": "Teamberatung: das Team fragen",
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. In der Teamberatung besprechen Sie eine offene Anfrage mit Ihrem Team, bevor jemand sie annimmt; die ratsuchende Person sieht davon nichts."
+				},
+				"openEnquiry": {
+					"title": "Anfrage öffnen",
+					"intro": "In der Liste wartet eine Übungsanfrage. Klicken Sie darauf, um sie zu öffnen; annehmen müssen Sie sie nicht."
+				},
+				"switchOn": {
+					"title": "Team-Chat einschalten",
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Team-Chat einschalten“. Der Team-Chat gehört nur zu dieser Anfrage."
+				},
+				"panel": {
+					"title": "Nur fürs Team",
+					"intro": "Rechts ist jetzt der Team-Chat zu dieser Anfrage offen. Der Hinweis „Nur fürs Team“ zeigt: Die ratsuchende Person ist hier nicht dabei."
+				},
+				"write": {
+					"title": "Das Team fragen",
+					"intro": "Tippen Sie @, wählen Sie Alex (Übung) und fragen Sie kurz, wer die Anfrage übernehmen kann. Senden Sie die Nachricht dann ab."
+				},
+				"reply": {
+					"title": "Antwort aus dem Team",
+					"intro": "Alex (Übung) hat geantwortet. Sobald jemand die Anfrage annimmt, wird der Team-Chat geschlossen und ist nur noch lesbar."
+				},
+				"participants": {
+					"title": "Wer dabei ist",
+					"intro": "Oben sehen Sie, wer im Team-Chat dabei ist. Mitmachen können alle Kolleg:innen, die diese Anfrage sehen."
+				},
+				"calls": {
+					"title": "Anrufe im Team",
+					"intro": "Hier starten Sie einen Video- oder Audioanruf mit dem Team, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
+				},
+				"notify": {
+					"title": "Benachrichtigungen",
+					"intro": "Wen Sie mit @ erwähnen, bekommt die Benachrichtigung „Erwähnung im Team-Chat“. Mit „Team-Chat öffnen“ kommt die Person direkt hierher."
+				},
+				"switchOff": {
+					"title": "Team-Chat ausschalten",
+					"intro": "Klicken Sie wieder auf ⋮, dann auf „Team-Chat ausschalten“ und bestätigen Sie mit „Ausschalten“. Der Verlauf bleibt lesbar, und Sie können den Chat wieder einschalten, solange die Anfrage offen ist."
+				},
+				"done": {
+					"title": "Geschafft!",
+					"intro": "Sie wissen jetzt, wie Sie Ihr Team zu einer Anfrage dazuholen. Mit der Schaltfläche unten beenden Sie die Übung."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Gesprächskreis anlegen",
 			"summary": "Einen moderierten Gesprächskreis anlegen, teilen und starten.",
