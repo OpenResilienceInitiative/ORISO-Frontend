@@ -19,6 +19,7 @@ import {
 	formatOverflowCount,
 	resolveParticipantStack,
 	STACK_MAX_VISIBLE,
+	HEADER_STACK_MAX_VISIBLE,
 	STACK_AVATAR_SIZE,
 	STACK_OVERLAP,
 	HEADER_STACK_AVATAR_SIZE,
@@ -60,10 +61,15 @@ export const STACK_STEP = STACK_AVATAR_SIZE - STACK_OVERLAP;
 export const stackStepFor = (size: number, overlap = STACK_OVERLAP) =>
 	Math.max(0, size - overlap);
 
-/** Current header geometry; never apply this preset to list cards. */
+/**
+ * Current header geometry; never apply this preset to list cards. Every room
+ * header folds like the session-list card: three faces + a "+N" badge.
+ */
 export const HEADER_STACK_PROPS = {
 	size: HEADER_STACK_AVATAR_SIZE,
-	overlap: HEADER_STACK_OVERLAP
+	overlap: HEADER_STACK_OVERLAP,
+	maxVisible: HEADER_STACK_MAX_VISIBLE,
+	overflowStyle: 'badge'
 } as const;
 
 const OVERFLOW_PANEL_WIDTH = 240;
@@ -377,6 +383,9 @@ const OverflowList = ({
 	};
 	const toggle = (event: React.MouseEvent) => {
 		event.stopPropagation();
+		// Inside a link (the group header's member view) the badge opens
+		// its own list and must not follow the link.
+		event.preventDefault();
 		setAnchor(buttonRef.current?.getBoundingClientRect() ?? null);
 		setOpen((value) => !value);
 	};
