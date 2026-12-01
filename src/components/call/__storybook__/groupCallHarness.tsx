@@ -14,7 +14,7 @@ import {
 	PersonalDisplayContext,
 	type PersonalDisplay
 } from '../../../features/personal-display/PersonalDisplayProvider';
-import type { ContrastLevel } from '../../../features/personal-display/preferences';
+import type { ContrastLevel } from '../../../utils/theme/orisoScheme';
 
 export const FAKE_ELEMENT_CALL_ROOM_ID =
 	'!sb-element-call:matrix.storybook.test';
