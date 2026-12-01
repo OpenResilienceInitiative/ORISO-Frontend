@@ -199,7 +199,10 @@ export const SpeakerTest = ({
 				{/* In the voice check the step's own badge already says it. */}
 				{compact && (
 					<CheckCircleRoundedIcon
-						sx={{ fontSize: 20, color: registrationMd3.primary }}
+						sx={{
+							fontSize: 20,
+							color: registrationMd3.primaryText
+						}}
 					/>
 				)}
 				{/* Focusable by script only: the keyboard rests on the answer

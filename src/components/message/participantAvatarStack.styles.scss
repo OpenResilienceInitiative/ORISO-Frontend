@@ -166,12 +166,13 @@
 			padding: 0 6px;
 			border-radius: 12px;
 			background: var(--m3-primary-container, #cc1e1c);
-			color: var(--m3-on-primary, #fff);
+			color: var(--m3-on-primary-container, #fff);
 			font-size: 12px;
 			transition: background-color 120ms ease;
 
 			&:hover {
 				background: var(--m3-primary, #a5000a);
+				color: var(--m3-on-primary, #fff);
 			}
 		}
 	}
@@ -231,7 +232,7 @@
 
 	&__listTitle {
 		margin: 0 0 8px;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-size: 13px;
 		font-weight: 600;
 		line-height: 18px;

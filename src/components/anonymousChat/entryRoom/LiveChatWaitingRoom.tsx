@@ -231,7 +231,9 @@ export const LiveChatWaitingRoom = ({
 									'borderRadius': '999px',
 									'bgcolor': registrationMd3.surfaceContainer,
 									'fontSize': 14,
-									'& svg': { color: registrationMd3.primary }
+									'& svg': {
+										color: registrationMd3.primaryText
+									}
 								}}
 							>
 								<SentimentSatisfiedAltOutlinedIcon />

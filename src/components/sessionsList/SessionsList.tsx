@@ -389,6 +389,12 @@ export const SessionsList = ({
 			return;
 		}
 		if (type !== SESSION_LIST_TYPES.MY_SESSION) {
+			// Arriving at Anfragen from Meine Gespräche: the reused list must
+			// not keep the favourite (e.g. "unread", which Anfragen has no chip
+			// for), so enquiries open with their own default (#2558).
+			if (arrived && sessionToolbarChip !== 'nearby') {
+				setSessionToolbarChip('nearby');
+			}
 			return;
 		}
 		if (arrived) {

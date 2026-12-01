@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import {
@@ -25,9 +25,12 @@ import {
 import { GroupChatSeriesFieldsValue } from '../../groupChat/GroupChatSeriesFields';
 import { SplitButton } from '../../splitButton/SplitButton';
 import { RowMenu, RowMenuOption } from '../RowMenu';
+import { modalRootOf } from '../anchoredMenu';
 import { RepeatCountField } from './RepeatCountField';
 import { formatScheduleDate } from './scheduleDate';
 import { normalizeTimelineLocale } from '../../sessionsList/futureTimelineTime';
+/* FE#2597 *1: the rows also live in the Direkteinladung dialog. */
+import '../conversationCreate.styles.scss';
 
 /**
  * Schedule rows of the Gesprächskreis settings screen (Figma 8482-30552,
@@ -48,7 +51,13 @@ const TIME_STEP_MINUTES = 15;
 
 type OpenRow = 'date' | 'duration' | 'repeat' | 'medium' | 'language' | null;
 
-type RowKey = 'date' | 'time' | 'duration' | 'repeat' | 'medium' | 'language';
+export type RowKey =
+	| 'date'
+	| 'time'
+	| 'duration'
+	| 'repeat'
+	| 'medium'
+	| 'language';
 
 const ROW_KEYS: RowKey[] = [
 	'date',
@@ -63,9 +72,16 @@ interface ScheduleRowsProps {
 	value: GroupChatSeriesFieldsValue;
 	onChange: (value: GroupChatSeriesFieldsValue) => void;
 	/** Primary language of the circle — the last row in the design. */
-	language: string;
-	onLanguageChange: (language: string) => void;
-	languageOptions: RowMenuOption[];
+	language?: string;
+	onLanguageChange?: (language: string) => void;
+	languageOptions?: RowMenuOption[];
+	/**
+	 * FE#2597 *1: the rows to show, in their fixed order. The Direkteinladung
+	 * uses date, time, duration and medium; default is all six.
+	 */
+	rows?: readonly RowKey[];
+	/** The media to offer; default all three. */
+	modalities?: readonly GroupChatModality[];
 	/**
 	 * Edit mode hands over values the author chose earlier, so every row starts
 	 * in its chosen state. A fresh create starts pristine: the rows carry
@@ -80,15 +96,25 @@ export const ScheduleRows = ({
 	onChange,
 	language,
 	onLanguageChange,
-	languageOptions,
-	valuesAreChosen = false
+	languageOptions = [],
+	valuesAreChosen = false,
+	rows = ROW_KEYS,
+	modalities = MODALITIES
 }: ScheduleRowsProps) => {
+	const show = (row: RowKey) => rows.includes(row);
 	const { t: translate, i18n } = useTranslation();
 	const dateLocale = normalizeTimelineLocale(
 		i18n.resolvedLanguage,
 		i18n.language
 	);
 	const [openRow, setOpenRow] = useState<OpenRow>(null);
+	const rootRef = useRef<HTMLDivElement | null>(null);
+	/* In a dialog the menus open inside it, not under its backdrop and
+	   outside its focus trap; elsewhere in the body (null). */
+	const [menuRoot, setMenuRoot] = useState<Element | null>(null);
+	useLayoutEffect(() => {
+		setMenuRoot(modalRootOf(rootRef.current));
+	}, []);
 	const dateRef = useRef<HTMLDivElement | null>(null);
 	const durationRef = useRef<HTMLDivElement | null>(null);
 	const mediumRef = useRef<HTMLDivElement | null>(null);
@@ -176,221 +202,279 @@ export const ScheduleRows = ({
 	const timeLabel = translate('groupChat.circle.rows.timeLabel');
 
 	return (
-		<div className="scheduleRows">
-			<SplitButton
-				ref={dateRef}
-				fullWidth
-				icon={<Date400Icon />}
-				label={
-					isChosen('date') && value.startDate
-						? formatScheduleDate(value.startDate, dateLocale)
-						: translate('groupChat.circle.rows.dateLabel')
-				}
-				variant={variantFor('date', isChosen('date'))}
-				open={openRow === 'date'}
-				onClick={() => toggle('date')}
-				onToggleMenu={() => toggle('date')}
-				menuLabel={translate('groupChat.circle.rows.openList', {
-					field: translate('groupChat.circle.rows.dateLabel')
-				})}
-			/>
-			{openRow === 'date' && (
-				<RowMenu
-					options={[]}
-					value={value.startDate}
-					onSelect={() => undefined}
-					anchorRef={dateRef}
-					onClose={() => setOpenRow(null)}
-					label={translate('groupChat.circle.rows.dateLabel')}
-					preferredHeight={420}
-				>
-					<OrisoCalendar
-						disableContainer
-						value={value.startDate ? dayjs(value.startDate) : null}
-						minDate={dayjs().startOf('day')}
-						onChange={(next) => {
-							update('startDate', next.format('YYYY-MM-DD'));
-							markTouched('date');
-							setOpenRow(null);
-						}}
-					/>
-				</RowMenu>
-			)}
-
-			<OrisoTimePicker
-				label={timeLabel}
-				ampm={false}
-				value={dayjs(`2000-01-01T${value.startTime || '12:00'}`)}
-				onChange={(next) => {
-					if (!next) {
-						return;
-					}
-					update('startTime', next.format('HH:mm'));
-					markTouched('time');
-				}}
-				renderTrigger={(openDialog) => (
+		<div className="scheduleRows" ref={rootRef}>
+			{show('date') && (
+				<>
 					<SplitButton
+						ref={dateRef}
 						fullWidth
-						icon={<StartTime400Icon />}
+						icon={<Date400Icon />}
 						label={
-							isChosen('time') && value.startTime
-								? value.startTime
-								: timeLabel
+							isChosen('date') && value.startDate
+								? formatScheduleDate(
+										value.startDate,
+										dateLocale
+									)
+								: translate('groupChat.circle.rows.dateLabel')
 						}
-						variant={isChosen('time') ? 'tonal' : 'outlined'}
-						onClick={openDialog}
-						mainOpensMenu={false}
-						onDecrement={() => {
+						variant={variantFor('date', isChosen('date'))}
+						open={openRow === 'date'}
+						onClick={() => toggle('date')}
+						onToggleMenu={() => toggle('date')}
+						menuLabel={translate('groupChat.circle.rows.openList', {
+							field: translate('groupChat.circle.rows.dateLabel')
+						})}
+					/>
+					{openRow === 'date' && (
+						<RowMenu
+							options={[]}
+							value={value.startDate}
+							onSelect={() => undefined}
+							anchorRef={dateRef}
+							container={menuRoot}
+							onClose={() => setOpenRow(null)}
+							label={translate('groupChat.circle.rows.dateLabel')}
+							preferredHeight={420}
+						>
+							<OrisoCalendar
+								disableContainer
+								value={
+									value.startDate
+										? dayjs(value.startDate)
+										: null
+								}
+								minDate={dayjs().startOf('day')}
+								onChange={(next) => {
+									update(
+										'startDate',
+										next.format('YYYY-MM-DD')
+									);
+									markTouched('date');
+									setOpenRow(null);
+								}}
+							/>
+						</RowMenu>
+					)}
+				</>
+			)}
+			{show('time') && (
+				<>
+					<OrisoTimePicker
+						label={timeLabel}
+						ampm={false}
+						value={dayjs(
+							`2000-01-01T${value.startTime || '12:00'}`
+						)}
+						onChange={(next) => {
+							if (!next) {
+								return;
+							}
+							update('startTime', next.format('HH:mm'));
 							markTouched('time');
-							shiftTime(-TIME_STEP_MINUTES);
+						}}
+						renderTrigger={(openDialog) => (
+							<SplitButton
+								fullWidth
+								icon={<StartTime400Icon />}
+								label={
+									isChosen('time') && value.startTime
+										? value.startTime
+										: timeLabel
+								}
+								variant={
+									isChosen('time') ? 'tonal' : 'outlined'
+								}
+								onClick={openDialog}
+								mainOpensMenu={false}
+								onDecrement={() => {
+									markTouched('time');
+									shiftTime(-TIME_STEP_MINUTES);
+								}}
+								onIncrement={() => {
+									markTouched('time');
+									shiftTime(TIME_STEP_MINUTES);
+								}}
+								decrementLabel={translate(
+									'groupChat.circle.rows.decrease',
+									{ field: timeLabel }
+								)}
+								incrementLabel={translate(
+									'groupChat.circle.rows.increase',
+									{ field: timeLabel }
+								)}
+							/>
+						)}
+					/>
+				</>
+			)}
+			{show('duration') && (
+				<>
+					<SplitButton
+						ref={durationRef}
+						fullWidth
+						icon={<Duration400Icon />}
+						label={
+							isChosen('duration') && value.duration
+								? translate(
+										'groupChat.circle.rows.durationValue',
+										{
+											count: value.duration / 60
+										}
+									)
+								: durationLabel
+						}
+						variant={variantFor('duration', isChosen('duration'))}
+						open={openRow === 'duration'}
+						onClick={() => toggle('duration')}
+						onDecrement={() => {
+							markTouched('duration');
+							shiftDuration(-1);
 						}}
 						onIncrement={() => {
-							markTouched('time');
-							shiftTime(TIME_STEP_MINUTES);
+							markTouched('duration');
+							shiftDuration(1);
 						}}
 						decrementLabel={translate(
 							'groupChat.circle.rows.decrease',
-							{ field: timeLabel }
+							{
+								field: durationLabel
+							}
 						)}
 						incrementLabel={translate(
 							'groupChat.circle.rows.increase',
-							{ field: timeLabel }
+							{
+								field: durationLabel
+							}
 						)}
 					/>
-				)}
-			/>
-
-			<SplitButton
-				ref={durationRef}
-				fullWidth
-				icon={<Duration400Icon />}
-				label={
-					isChosen('duration') && value.duration
-						? translate('groupChat.circle.rows.durationValue', {
-								count: value.duration / 60
-							})
-						: durationLabel
-				}
-				variant={variantFor('duration', isChosen('duration'))}
-				open={openRow === 'duration'}
-				onClick={() => toggle('duration')}
-				onDecrement={() => {
-					markTouched('duration');
-					shiftDuration(-1);
-				}}
-				onIncrement={() => {
-					markTouched('duration');
-					shiftDuration(1);
-				}}
-				decrementLabel={translate('groupChat.circle.rows.decrease', {
-					field: durationLabel
-				})}
-				incrementLabel={translate('groupChat.circle.rows.increase', {
-					field: durationLabel
-				})}
-			/>
-			{openRow === 'duration' && (
-				<RowMenu
-					options={durationOptions}
-					value={String(value.duration)}
-					onSelect={(next) => {
-						update('duration', Number(next));
-						markTouched('duration');
-						setOpenRow(null);
-					}}
-					anchorRef={durationRef}
-					onClose={() => setOpenRow(null)}
-					label={durationLabel}
-				/>
+					{openRow === 'duration' && (
+						<RowMenu
+							options={durationOptions}
+							value={String(value.duration)}
+							onSelect={(next) => {
+								update('duration', Number(next));
+								markTouched('duration');
+								setOpenRow(null);
+							}}
+							anchorRef={durationRef}
+							container={menuRoot}
+							onClose={() => setOpenRow(null)}
+							label={durationLabel}
+						/>
+					)}
+				</>
 			)}
-
-			<RepeatCountField
-				repeatCount={value.repeatCount}
-				interval={value.interval}
-				onChange={(next) => onChange({ ...value, ...next })}
-				chosen={isChosen('repeat')}
-				onTouched={() => markTouched('repeat')}
-				open={openRow === 'repeat'}
-				onOpenChange={(open) =>
-					setOpenRow((current) =>
-						open ? 'repeat' : current === 'repeat' ? null : current
-					)
-				}
-			/>
-
-			<SplitButton
-				ref={mediumRef}
-				fullWidth
-				icon={<MediumRowIcon />}
-				label={
-					isChosen('medium') && value.modality
-						? translate(
-								`groupChat.create.modality.options.${value.modality.toLowerCase()}`,
-								value.modality
+			{show('repeat') && (
+				<>
+					<RepeatCountField
+						repeatCount={value.repeatCount}
+						interval={value.interval}
+						onChange={(next) => onChange({ ...value, ...next })}
+						chosen={isChosen('repeat')}
+						onTouched={() => markTouched('repeat')}
+						open={openRow === 'repeat'}
+						onOpenChange={(open) =>
+							setOpenRow((current) =>
+								open
+									? 'repeat'
+									: current === 'repeat'
+										? null
+										: current
 							)
-						: translate('groupChat.circle.rows.mediumLabel')
-				}
-				variant={variantFor('medium', isChosen('medium'))}
-				open={openRow === 'medium'}
-				onClick={() => toggle('medium')}
-				onToggleMenu={() => toggle('medium')}
-				menuLabel={translate('groupChat.circle.rows.openList', {
-					field: translate('groupChat.circle.rows.mediumLabel')
-				})}
-			/>
-			{openRow === 'medium' && (
-				<RowMenu
-					options={MODALITIES.map((modality) => ({
-						value: modality,
-						label: translate(
-							`groupChat.create.modality.options.${modality.toLowerCase()}`,
-							modality
-						)
-					}))}
-					value={value.modality}
-					onSelect={(next) => {
-						update('modality', next as GroupChatModality);
-						markTouched('medium');
-						setOpenRow(null);
-					}}
-					anchorRef={mediumRef}
-					onClose={() => setOpenRow(null)}
-					label={translate('groupChat.circle.rows.mediumLabel')}
-				/>
+						}
+					/>
+				</>
 			)}
-
-			<SplitButton
-				ref={languageRef}
-				fullWidth
-				icon={<Language400Icon />}
-				label={
-					(isChosen('language') &&
-						languageOptions.find(
-							(option) => option.value === language
-						)?.label) ||
-					translate('groupChat.circle.rows.languageLabel')
-				}
-				variant={variantFor('language', isChosen('language'))}
-				open={openRow === 'language'}
-				onClick={() => toggle('language')}
-				onToggleMenu={() => toggle('language')}
-				menuLabel={translate('groupChat.circle.rows.openList', {
-					field: translate('groupChat.circle.rows.languageLabel')
-				})}
-			/>
-			{openRow === 'language' && (
-				<RowMenu
-					options={languageOptions}
-					value={language}
-					onSelect={(next) => {
-						markTouched('language');
-						onLanguageChange(next);
-						setOpenRow(null);
-					}}
-					anchorRef={languageRef}
-					onClose={() => setOpenRow(null)}
-					label={translate('groupChat.circle.rows.languageLabel')}
-				/>
+			{show('medium') && (
+				<>
+					<SplitButton
+						ref={mediumRef}
+						fullWidth
+						icon={<MediumRowIcon />}
+						label={
+							isChosen('medium') && value.modality
+								? translate(
+										`groupChat.create.modality.options.${value.modality.toLowerCase()}`,
+										value.modality
+									)
+								: translate('groupChat.circle.rows.mediumLabel')
+						}
+						variant={variantFor('medium', isChosen('medium'))}
+						open={openRow === 'medium'}
+						onClick={() => toggle('medium')}
+						onToggleMenu={() => toggle('medium')}
+						menuLabel={translate('groupChat.circle.rows.openList', {
+							field: translate(
+								'groupChat.circle.rows.mediumLabel'
+							)
+						})}
+					/>
+					{openRow === 'medium' && (
+						<RowMenu
+							options={modalities.map((modality) => ({
+								value: modality,
+								label: translate(
+									`groupChat.create.modality.options.${modality.toLowerCase()}`,
+									modality
+								)
+							}))}
+							value={value.modality}
+							onSelect={(next) => {
+								update('modality', next as GroupChatModality);
+								markTouched('medium');
+								setOpenRow(null);
+							}}
+							anchorRef={mediumRef}
+							container={menuRoot}
+							onClose={() => setOpenRow(null)}
+							label={translate(
+								'groupChat.circle.rows.mediumLabel'
+							)}
+						/>
+					)}
+				</>
+			)}
+			{show('language') && (
+				<>
+					<SplitButton
+						ref={languageRef}
+						fullWidth
+						icon={<Language400Icon />}
+						label={
+							(isChosen('language') &&
+								languageOptions.find(
+									(option) => option.value === language
+								)?.label) ||
+							translate('groupChat.circle.rows.languageLabel')
+						}
+						variant={variantFor('language', isChosen('language'))}
+						open={openRow === 'language'}
+						onClick={() => toggle('language')}
+						onToggleMenu={() => toggle('language')}
+						menuLabel={translate('groupChat.circle.rows.openList', {
+							field: translate(
+								'groupChat.circle.rows.languageLabel'
+							)
+						})}
+					/>
+					{openRow === 'language' && (
+						<RowMenu
+							options={languageOptions}
+							value={language}
+							onSelect={(next) => {
+								markTouched('language');
+								onLanguageChange?.(next);
+								setOpenRow(null);
+							}}
+							anchorRef={languageRef}
+							container={menuRoot}
+							onClose={() => setOpenRow(null)}
+							label={translate(
+								'groupChat.circle.rows.languageLabel'
+							)}
+						/>
+					)}
+				</>
 			)}
 		</div>
 	);

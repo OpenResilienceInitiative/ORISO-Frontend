@@ -222,8 +222,17 @@
 		width: 88px;
 		height: 88px;
 		border-radius: 50%;
-		background: var(--m3-surface-container-high, #eae7e8);
-		border: 4px solid #fff;
+
+		/* The ring is the lowest surface showing through a transparent
+		   border, so it follows the scheme (it was a fixed white). */
+		border: 4px solid transparent;
+		background:
+			linear-gradient(
+					var(--m3-surface-container-high, #eae7e8),
+					var(--m3-surface-container-high, #eae7e8)
+				)
+				padding-box,
+			var(--m3-surface-container-lowest, #ffffff) border-box;
 		box-sizing: border-box;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 		display: grid;
@@ -253,7 +262,7 @@
 		gap: 6px;
 		font-size: 13px;
 		line-height: 18px;
-		color: var(--m3-on-surface-variant, #666469);
+		color: var(--m3-on-surface-variant, #444748);
 
 		svg {
 			width: 16px;
@@ -440,7 +449,7 @@
 	}
 
 	&[data-speaking='true'] &__meta {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-weight: 500;
 	}
 
@@ -455,9 +464,16 @@
 		line-height: 20px;
 		font-weight: 500;
 		color: var(--m3-on-surface, #1a1c1e);
-		white-space: nowrap;
+
+		/* Names wrap to a second line instead of losing their end ("ruhiger
+		   Fu…"); only a very long name is clamped, and the full name stays
+		   in the title. */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		overflow: hidden;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
 	}
 
 	&__meta {
@@ -466,7 +482,7 @@
 		gap: 4px;
 		font-size: 12px;
 		line-height: 16px;
-		color: var(--m3-on-surface-variant, #666469);
+		color: var(--m3-on-surface-variant, #444748);
 		font-variant-numeric: tabular-nums;
 
 		> svg {

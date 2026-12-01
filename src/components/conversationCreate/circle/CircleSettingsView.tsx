@@ -18,8 +18,6 @@ import {
 } from '../../groupChat/groupChatAuthorContent';
 import {
 	buildGroupChatSeriesRequest,
-	getValidDateFormatForSelectedDate,
-	getValidTimeFormatForSelectedTime,
 	isGroupChatTopicLengthValid
 } from '../../groupChat/createChatHelpers';
 import { FormatCard } from '../FormatCard';
@@ -40,6 +38,7 @@ import { PersonOption, PersonSelectMenu } from '../internal/PersonSelectMenu';
 import { useCreateChatSubmit } from '../useCreateChatSubmit';
 import {
 	buildInitialAuthorContent,
+	buildSeriesDefaults,
 	loadCircleDefaults,
 	saveCircleDefaults
 } from './circleDefaults';
@@ -108,26 +107,6 @@ interface CircleSettingsViewProps {
 	/** Extra class on the root, e.g. the step's enter animation. */
 	className?: string;
 }
-
-const buildSeriesDefaults = (
-	prefill?: CircleSettingsPrefill,
-	stored?: ReturnType<typeof loadCircleDefaults>,
-	/** #2558 E3: the counsellor's favourite format beats "as last time". */
-	favouriteFormat?: GroupChatSeriesFieldsValue['modality'] | null
-): GroupChatSeriesFieldsValue => ({
-	startDate:
-		prefill?.startDate || getValidDateFormatForSelectedDate(new Date()),
-	startTime:
-		prefill?.startTime || getValidTimeFormatForSelectedTime(new Date()),
-	duration: prefill?.duration ?? stored?.series.duration ?? 60,
-	repeatCount: prefill?.repeatCount ?? stored?.series.repeatCount ?? 1,
-	interval: prefill?.interval ?? stored?.series.interval ?? 'WEEKLY',
-	modality:
-		prefill?.modality ??
-		favouriteFormat ??
-		stored?.series.modality ??
-		'TEXT'
-});
 
 export const CircleSettingsView = ({
 	agencyOptions,
