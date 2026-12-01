@@ -109,6 +109,8 @@ export const createPracticeWorld = ({
 	let supervisorAnswered = false;
 	/** The Supervision tour: Robin answers the counsellor's first message. */
 	let supervisionAnswered = false;
+	/** The Teamberatung tour: Alex answers the counsellor's first message. */
+	let teamAnswered = start !== 'teamDiscussion';
 
 	const play = (reaction: ScriptReaction | null) => {
 		if (reaction) {
@@ -133,6 +135,13 @@ export const createPracticeWorld = ({
 			}
 			if (roomId === PRACTICE_TEAM_ROOM_ID) {
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.teamMessageSent);
+				if (teamAnswered) return;
+				teamAnswered = true;
+				const reaction = script.reactionFor({
+					type: 'counsellor-team-message'
+				});
+				// After the counsellor's own event has been announced.
+				queueMicrotask(() => play(reaction));
 				return;
 			}
 			if (roomId === PRACTICE_SUPERVISION_ROOM_ID) {
@@ -210,6 +219,10 @@ export const createPracticeWorld = ({
 				}
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.supervisorAdded);
 			},
+			onTeamChatSwitchedOn: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.teamChatSwitchedOn),
+			onTeamChatSwitchedOff: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.teamChatSwitchedOff),
 			onCircleCreated: () =>
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.circleCreated),
 			onCircleStarted: () =>

@@ -29,7 +29,9 @@ describe('practice tour events', () => {
 			supervisionMessageSent: 'practice:supervision-message-sent',
 			supervisorReplaced: 'practice:supervisor-replaced',
 			supervisorAppointmentBooked:
-				'practice:supervisor-appointment-booked'
+				'practice:supervisor-appointment-booked',
+			teamChatSwitchedOn: 'practice:team-chat-switched-on',
+			teamChatSwitchedOff: 'practice:team-chat-switched-off'
 		});
 	});
 

@@ -42,7 +42,12 @@ export const PRACTICE_TOUR_EVENTS = {
 	 * took over. */
 	supervisorReplaced: 'practice:supervisor-replaced',
 	/** "Termin mit Supervisor:in vereinbaren" was saved in memory. */
-	supervisorAppointmentBooked: 'practice:supervisor-appointment-booked'
+	supervisorAppointmentBooked: 'practice:supervisor-appointment-booked',
+	/** The Teamberatung tour: "Team-Chat einschalten" was answered in
+	 * memory (created or reopened); never for joining an open one. */
+	teamChatSwitchedOn: 'practice:team-chat-switched-on',
+	/** "Team-Chat ausschalten" was confirmed and answered in memory. */
+	teamChatSwitchedOff: 'practice:team-chat-switched-off'
 } as const;
 
 export type PracticeTourEventName =
