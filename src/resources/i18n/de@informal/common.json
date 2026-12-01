@@ -1653,8 +1653,7 @@
 			"audio": "Audionachricht",
 			"image": "Bild",
 			"video": "Video",
-			"file": "Datei",
-			"loading": "Letzte Nachricht wird geladen …"
+			"file": "Datei"
 		},
 		"item": {
 			"sessionType": {
