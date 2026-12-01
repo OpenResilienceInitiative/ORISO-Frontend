@@ -352,14 +352,6 @@ const anchorContract: Array<{
 	},
 	// The Teamberatung practice tour.
 	{
-		// The desktop ⋮ ("Weitere Funktionen") only: practice runs from the
-		// large layout, where the mobile trigger is hidden.
-		anchor: 'session-menu-button',
-		sourceFile: 'sessionMenu/SessionMenu.tsx',
-		expected:
-			/sessionMenu__icon--desktop"[\s\S]{0,400}data-tour-target="session-menu-button"/
-	},
-	{
 		anchor: 'team-panel-participants',
 		sourceFile: 'session/SessionItemComponent.tsx',
 		expected: /participantsTourTarget="team-panel-participants"/

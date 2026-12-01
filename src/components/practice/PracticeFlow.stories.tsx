@@ -30,7 +30,6 @@ import {
 	UserDataContext
 } from '../../globalState';
 import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
-import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { config } from '../../resources/scripts/config';
 import { replaceTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -169,12 +168,7 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 				<LanguagesContext.Provider
 					value={{ fixed: ['de'], spoken: [] } as never}
 				>
-					{/* The legacy confirmations ("Chat beenden") and their
-					    portal root, as the app shell has them. */}
-					<ModalProvider>
-						{children}
-						<div id="overlay" />
-					</ModalProvider>
+					{children}
 				</LanguagesContext.Provider>
 			</TopicsContext.Provider>
 		</ServerSettingsContext.Provider>
@@ -222,7 +216,8 @@ const PracticeFlowStage = ({
 
 	return (
 		<RecordedNetwork>
-			{/* The app shell's overlay host, e.g. "Team-Chat ausschalten?". */}
+			{/* The app shell's overlay host for the legacy confirmations,
+			    e.g. "Team-Chat ausschalten?" and "Chat beenden". */}
 			<ModalProvider>
 				<JotaiProvider store={store}>
 					<AppConfigContext.Provider value={settings}>
