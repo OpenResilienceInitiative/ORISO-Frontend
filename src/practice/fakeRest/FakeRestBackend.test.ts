@@ -177,6 +177,117 @@ describe('FakeRestBackend', () => {
 		});
 	});
 
+	it('switches the team chat of the enquiry on and off in memory, and reports only real switches (Teamberatung tour)', async () => {
+		const onTeamChatSwitchedOn = vi.fn();
+		const onTeamChatSwitchedOff = vi.fn();
+		const backend = backendFor({
+			start: 'teamDiscussion',
+			hooks: { onTeamChatSwitchedOn, onTeamChatSwitchedOff },
+			now: () => Date.parse('2026-12-01T09:00:00Z')
+		});
+		const teamUrl = endpoints.teamDiscussion(ID);
+
+		expect((await backend.handle(new Request(teamUrl)))?.status).toBe(204);
+		// "Team-Chat einschalten" creates it…
+		const opened = await json(await backend.handle(send(teamUrl, 'POST')));
+		expect(opened).toEqual({
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'OPEN'
+		});
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledWith(opened);
+		// …while opening the panel again only joins it.
+		await json(await backend.handle(send(teamUrl, 'POST')));
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+
+		// "Team-Chat ausschalten": read-only for everyone, the room stays.
+		const off = await backend.handle(send(teamUrl, 'DELETE'));
+		expect(off?.status).toBe(204);
+		const closed = {
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'CLOSED',
+			closedDate: '2026-12-01T09:00:00.000Z'
+		};
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledTimes(1);
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledWith(closed);
+		expect(await json(await backend.handle(new Request(teamUrl)))).toEqual(
+			closed
+		);
+		// The read-only join reads it without reopening.
+		expect(
+			await json(await backend.handle(send(`${teamUrl}/join`, 'POST')))
+		).toEqual(closed);
+		// A second switch-off changes nothing.
+		expect((await backend.handle(send(teamUrl, 'DELETE')))?.status).toBe(
+			204
+		);
+		expect(onTeamChatSwitchedOff).toHaveBeenCalledTimes(1);
+
+		// Switching on again reopens it (FE#2491).
+		expect(await json(await backend.handle(send(teamUrl, 'POST')))).toEqual(
+			{ matrixRoomId: PRACTICE_TEAM_ROOM_ID, status: 'OPEN' }
+		);
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(2);
+		expect(backend.served.map(({ method }) => method)).toEqual([
+			'GET',
+			'POST',
+			'POST',
+			'DELETE',
+			'GET',
+			'POST',
+			'DELETE',
+			'POST'
+		]);
+	});
+
+	it('leaves an archived team chat archived and answers only practice ids on switch-off', async () => {
+		const onTeamChatSwitchedOff = vi.fn();
+		const onTeamChatSwitchedOn = vi.fn();
+		const backend = backendFor({
+			hooks: { onTeamChatSwitchedOff, onTeamChatSwitchedOn }
+		});
+		const teamUrl = endpoints.teamDiscussion(ID);
+		await backend.handle(send(teamUrl, 'POST'));
+		await backend.handle(send(`${endpoints.sessionBase}/new/${ID}`, 'PUT'));
+
+		expect((await backend.handle(send(teamUrl, 'DELETE')))?.status).toBe(
+			204
+		);
+		expect(await json(await backend.handle(new Request(teamUrl)))).toEqual({
+			matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+			status: 'ARCHIVED'
+		});
+		// An accepted case never switches back on.
+		await backend.handle(send(teamUrl, 'POST'));
+		expect(onTeamChatSwitchedOff).not.toHaveBeenCalled();
+		expect(onTeamChatSwitchedOn).toHaveBeenCalledTimes(1);
+		expect(
+			await backend.handle(send(endpoints.teamDiscussion(4711), 'DELETE'))
+		).toBeNull();
+	});
+
+	it('gives the colleague a Matrix id in the roster, so the @-mention list reaches her', async () => {
+		const backend = backendFor({ start: 'teamDiscussion' });
+		const roster = await json(
+			await backend.handle(
+				new Request(
+					`${endpoints.agencyConsultants}?agencyId=${PRACTICE_AGENCY_ID}`
+				)
+			)
+		);
+		expect(roster[0]).toMatchObject({
+			consultantId: script.cast.colleague.id,
+			displayName: script.cast.colleague.displayName,
+			matrixUserId: script.cast.colleague.matrixUserId,
+			isSupervisor: false
+		});
+		expect(
+			roster
+				.filter((consultant: any) => consultant.isSupervisor)
+				.every((consultant: any) => !('matrixUserId' in consultant))
+		).toBe(true);
+	});
+
 	it('lists the practice supervisor in the picker and adds it with the supervision side room', async () => {
 		const onSupervisorAdded = vi.fn();
 		const backend = backendFor({
@@ -325,6 +436,51 @@ describe('FakeRestBackend', () => {
 
 		expect(backend.getCase().session.status).toBe(1);
 		expect(backend.served).toHaveLength(0);
+	});
+});
+
+describe('FakeRestBackend: the practice live chat (FE#2545)', () => {
+	const finish = (backend: ReturnType<typeof backendFor>, id = ID) =>
+		backend.handle(send(endpoints.finishAnonymousConversation(id), 'PUT'));
+	const acceptLiveChat = (backend: ReturnType<typeof backendFor>) =>
+		backend.handle(send(endpoints.acceptAnonymousEnquiry(ID), 'PUT'));
+
+	it('ends the started live chat in memory: it leaves the counsellor sessions, and the run hears it once', async () => {
+		const onLiveChatEnded = vi.fn();
+		const backend = backendFor({
+			start: 'liveChat',
+			hooks: { onLiveChatEnded }
+		});
+		await acceptLiveChat(backend);
+		expect(backend.getCase().session.status).toBe(2);
+
+		expect((await finish(backend))?.status).toBe(204);
+		expect((await finish(backend))?.status).toBe(204);
+
+		expect(onLiveChatEnded).toHaveBeenCalledTimes(1);
+		expect(onLiveChatEnded).toHaveBeenCalledWith(ID);
+		expect(backend.getCase().session.status).toBe(3);
+		expect((await backend.handle(new Request(mySessions)))?.status).toBe(
+			204
+		);
+	});
+
+	it('ends nothing while the live chat still waits in the queue', async () => {
+		const onLiveChatEnded = vi.fn();
+		const backend = backendFor({
+			start: 'liveChat',
+			hooks: { onLiveChatEnded }
+		});
+		expect((await finish(backend))?.status).toBe(204);
+		expect(onLiveChatEnded).not.toHaveBeenCalled();
+		expect(backend.getCase().session.status).toBe(1);
+	});
+
+	it('passes a real live chat, and the finish of a registered practice case, on', async () => {
+		const live = backendFor({ start: 'liveChat' });
+		expect(await finish(live, 4711)).toBeNull();
+		const registered = backendFor({ start: 'acceptedCase' });
+		expect(await finish(registered)).toBeNull();
 	});
 });
 
@@ -536,6 +692,121 @@ describe('FakeRestBackend: the practice Gesprächskreis (FE#2545)', () => {
 			active: true,
 			subscribed: true
 		});
+	});
+
+	it('saves "Chat-Einstellungen" in memory: the circle keeps id, room, state and medium, and the run hears it', async () => {
+		const onCircleUpdated = vi.fn();
+		const backend = backendFor({
+			start: 'groupCircle',
+			hooks: { onCircleUpdated }
+		});
+		await create(backend);
+
+		const saved = await backend.handle(
+			send(
+				`${endpoints.groupChatBase}${PRACTICE_CIRCLE_CHAT_ID}/update`,
+				'PUT',
+				{
+					...circlePayload,
+					startTime: '11:30',
+					duration: 90,
+					repetitive: false
+				}
+			)
+		);
+
+		expect(await json(saved)).toEqual({
+			matrixRoomId: PRACTICE_CIRCLE_ROOM_ID
+		});
+		expect(onCircleUpdated).toHaveBeenCalledWith(PRACTICE_CIRCLE_CHAT_ID);
+		const byRoom = await json(
+			await backend.handle(new Request(roomsOf(PRACTICE_CIRCLE_ROOM_ID)))
+		);
+		expect(byRoom.sessions[0].chat).toMatchObject({
+			id: PRACTICE_CIRCLE_CHAT_ID,
+			matrixRoomId: PRACTICE_CIRCLE_ROOM_ID,
+			startTime: '11:30',
+			duration: 90,
+			repetitive: false,
+			modality: 'VIDEO',
+			active: false
+		});
+	});
+
+	it('ends the running circle in memory: a series stays listed, inactive, a single meeting leaves the list', async () => {
+		const onCircleStopped = vi.fn();
+		const backend = backendFor({
+			start: 'groupCircle',
+			hooks: { onCircleStopped }
+		});
+		const stop = () =>
+			backend.handle(
+				send(
+					`${endpoints.groupChatBase}${PRACTICE_CIRCLE_CHAT_ID}/stop`,
+					'PUT'
+				)
+			);
+		const start = () =>
+			backend.handle(
+				send(
+					`${endpoints.groupChatBase}${PRACTICE_CIRCLE_CHAT_ID}/start`,
+					'PUT'
+				)
+			);
+		await create(backend);
+		// Not running yet: nothing to end.
+		expect((await stop())?.status).toBe(204);
+		expect(onCircleStopped).not.toHaveBeenCalled();
+
+		await start();
+		expect((await stop())?.status).toBe(204);
+		expect(onCircleStopped).toHaveBeenCalledTimes(1);
+		expect(onCircleStopped).toHaveBeenCalledWith(PRACTICE_CIRCLE_CHAT_ID);
+		const byRoom = await json(
+			await backend.handle(new Request(roomsOf(PRACTICE_CIRCLE_ROOM_ID)))
+		);
+		expect(byRoom.sessions[0].chat).toMatchObject({
+			active: false,
+			subscribed: false
+		});
+
+		backend.reset();
+		await create(backend);
+		await backend.handle(
+			send(
+				`${endpoints.groupChatBase}${PRACTICE_CIRCLE_CHAT_ID}/update`,
+				'PUT',
+				{ ...circlePayload, repetitive: false }
+			)
+		);
+		await start();
+		await stop();
+		expect(
+			(
+				await backend.handle(
+					new Request(roomsOf(PRACTICE_CIRCLE_ROOM_ID))
+				)
+			)?.status
+		).toBe(204);
+	});
+
+	it('passes the update and stop of a real group chat on', async () => {
+		const backend = backendFor({ start: 'groupCircle' });
+		await create(backend);
+		expect(
+			await backend.handle(
+				send(
+					`${endpoints.groupChatBase}4711/update`,
+					'PUT',
+					circlePayload
+				)
+			)
+		).toBeNull();
+		expect(
+			await backend.handle(
+				send(`${endpoints.groupChatBase}4711/stop`, 'PUT')
+			)
+		).toBeNull();
 	});
 
 	it('knows no circle before it was created, and none after a reset', async () => {

@@ -70,6 +70,8 @@ import {
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { LIVE_CHAT_END_DIALOG_LEFT } from '../productTour/tours/liveChatTour';
 import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
@@ -934,6 +936,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			setIsEndChatOverlayActive(false);
 			setEndChatOverlayItem(null);
+			// The practice live-chat tour's last step waits until the
+			// "Chat beendet" dialog is left, so it never opens behind it.
+			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			if (isConsultantUser && isAnonymousChat) {
 				navigate(listPath + getSessionListTab());
 			} else {
@@ -1488,6 +1493,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					handleOverlay={handleEndChatOverlayAction}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
+							if (isChatFinished) {
+								emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
+							}
 							setIsEndChatOverlayActive(false);
 							setEndChatOverlayItem(null);
 						}

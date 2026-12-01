@@ -31,9 +31,12 @@ import { useTranslation } from 'react-i18next';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoDatePicker } from '../form/OrisoDatePicker';
 import { OrisoSelect } from '../form/OrisoSelect';
+import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import type { AvatarChoice } from '../../utils/avatarChoice';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { M3Dialog, type M3DialogAction } from '../m3Dialog/M3Dialog';
@@ -141,7 +144,17 @@ export interface InvitationDialogInitial {
 
 /** Door C (calendar): the conversation is not known yet. */
 export interface InvitationConversationChoice {
-	options: { sessionId: number; label: string }[];
+	options: {
+		sessionId: number;
+		label: string;
+		/** Second line in the picker, e.g. topic and postcode. */
+		detail?: string;
+		avatar?: {
+			userId?: string;
+			username?: string;
+			choice?: AvatarChoice | null;
+		};
+	}[];
 	initial?: number;
 	/**
 	 * Offers "Neue Person per Direkteinladung …": hands the time and Art to
@@ -698,28 +711,31 @@ export const useInvitationForm = ({
 			)}
 			{conversations && !openLink && (
 				<section data-section="conversation">
-					<OrisoSelect
+					<OrisoPersonSelect
 						label={t('calendar.dialog.conversation')}
 						value={conversation}
 						options={[
 							...conversations.options.map((option) => ({
-								value: String(option.sessionId),
-								label: option.label
+								id: String(option.sessionId),
+								name: option.label,
+								secondary: option.detail,
+								avatar: option.avatar
 							})),
 							...(conversations.onInviteNewPerson
 								? [
 										{
-											value: NEW_PERSON,
-											label: t(`${KEYS}.newPerson.option`)
+											id: NEW_PERSON,
+											name: t(`${KEYS}.newPerson.option`),
+											leading: (
+												<PersonAddAlt1OutlinedIcon fontSize="small" />
+											)
 										}
 									]
 								: [])
 						]}
-						onChange={(event) =>
-							setConversation(String(event.target.value))
-						}
+						onChange={setConversation}
 						error={formError?.field === 'conversation'}
-						fullWidth
+						data-testid="invitation-conversation"
 					/>
 					{newPerson && (
 						<p className="invitationDialog__hint" role="status">

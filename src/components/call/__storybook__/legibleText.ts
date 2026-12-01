@@ -150,3 +150,51 @@ export const illegibleIcons = (root: Element): IllegibleLabel[] => {
 	}
 	return found;
 };
+
+export interface FaintIcon {
+	label: string;
+	ratio: number;
+	ink: string;
+}
+
+/**
+ * Icons under `root` below 3:1 against what is behind them (WCAG 1.4.11).
+ * An icon is drawn in its `currentColor`: the computed `color` of the `svg`
+ * (or of a masked glyph span), measured like a label.
+ */
+export const faintIcons = (root: Element): FaintIcon[] => {
+	const found: FaintIcon[] = [];
+	const glyphs = root.querySelectorAll<Element>(
+		'svg, [class*="Icon"][style*="mask"], [class*="__icon"]'
+	);
+	for (const glyph of glyphs) {
+		const rect = glyph.getBoundingClientRect();
+		const style = getComputedStyle(glyph);
+		if (!rect.width || !rect.height || style.visibility === 'hidden')
+			continue;
+		if (isExempt(glyph) || glyph.closest('[aria-hidden="true"] svg svg'))
+			continue;
+		// A glyph that paints its own colours (an avatar, a flag) is no ink.
+		const paint =
+			glyph instanceof SVGElement
+				? glyph.querySelector(
+						'[fill]:not([fill="none"]):not([fill="currentColor"])'
+					)
+				: null;
+		if (paint) continue;
+		const ink = parse(style.color);
+		if (!ink)
+			throw new Error(`legibleText: cannot read colour "${style.color}"`);
+		const ratio = renderedContrast(glyph, ink);
+		if (ratio < 3)
+			found.push({
+				label:
+					glyph.closest('[aria-label]')?.getAttribute('aria-label') ??
+					glyph.getAttribute('class') ??
+					glyph.tagName,
+				ratio: Math.round(ratio * 100) / 100,
+				ink: style.color
+			});
+	}
+	return found;
+};

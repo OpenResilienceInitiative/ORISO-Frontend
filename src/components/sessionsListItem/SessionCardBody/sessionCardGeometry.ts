@@ -14,6 +14,8 @@ export interface SessionCardGeometry {
 	mark: number;
 	/** Text keeps this far clear of the marks from the second line on. */
 	trailingClearance: number;
+	/** The name ends this far from the inset: the ⋮ menu column (48 px pill + 12 px gap). */
+	nameClearance: number;
 }
 
 export const SESSION_CARD_GEOMETRY: SessionCardGeometry = {
@@ -25,7 +27,8 @@ export const SESSION_CARD_GEOMETRY: SessionCardGeometry = {
 	ink: 3,
 	inset: 16,
 	mark: 24,
-	trailingClearance: 24
+	trailingClearance: 24,
+	nameClearance: 60
 };
 
 /**

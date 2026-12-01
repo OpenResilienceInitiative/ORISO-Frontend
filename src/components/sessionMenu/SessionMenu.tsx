@@ -67,7 +67,6 @@ import {
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
 	leaveGroupChatSuccessOverlayItem,
-	stopGroupChatSecurityOverlayItem,
 	stopGroupChatSuccessOverlayItem,
 	SWITCH_OFF_TEAM_CHAT,
 	teamChatSwitchOffConfirmOverlayItem
@@ -82,9 +81,12 @@ import { logout } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
 	canEditGroupChatSettings,
-	canModerateGroupChat,
-	getStoppedGroupChatRemovalIds
+	canModerateGroupChat
 } from '../groupChat/groupChatHelpers';
+import {
+	stopGroupChat,
+	stopGroupChatConfirmation
+} from '../groupChat/groupChatStop';
 import { ReactComponent as LeaveChatIcon } from '../../resources/img/icons/out.svg';
 import { ReactComponent as GroupChatInfoIcon } from '../../resources/img/icons/i.svg';
 import { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
@@ -151,6 +153,8 @@ import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -465,11 +469,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const handleStopGroupChat = () => {
 		closeMenu();
 		menuTriggerRef.current?.focus();
-		stopGroupChatSecurityOverlayItem.copy =
-			getModality(activeSession) === Modality.SELF_HELP
-				? translate('groupChat.stopChat.securityOverlay.copyRepeat')
-				: translate('groupChat.stopChat.securityOverlay.copySingle');
-		setOverlayItem(stopGroupChatSecurityOverlayItem);
+		setOverlayItem(stopGroupChatConfirmation(activeSession, translate));
 		setOverlayActive(true);
 	};
 
@@ -571,11 +571,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			// events.
 			props.hasUserInitiatedStopOrLeaveRequest.current = true;
 
-			apiPutGroupChat(activeSession.item.id, GROUP_CHAT_API.STOP)
-				.then(() => {
-					const removedIds = getStoppedGroupChatRemovalIds(
-						activeSession.item
-					);
+			stopGroupChat(activeSession.item)
+				.then((removedIds) => {
 					if (removedIds) {
 						sessionsDispatch({
 							type: REMOVE_SESSIONS,
@@ -607,6 +604,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// The practice circle tour's last step waits until this dialog
+			// is left, so it never opens behind it (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
 			// A left group must not linger in the list until the next reload (#1923).
 			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
 				sessionsDispatch({
@@ -983,7 +985,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				<>
 					<button
 						type="button"
+						// The practice tours point at ⋮ (its flyout cannot be
+						// pointed at). Desktop trigger only: practice runs from
+						// the large layout, where the mobile one is hidden.
 						id="iconH"
+						data-tour-target="session-menu-button"
 						onClick={(event) => {
 							menuTriggerRef.current = event.currentTarget;
 							setFlyoutOpen(!flyoutOpen);

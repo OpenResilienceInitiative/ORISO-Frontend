@@ -117,7 +117,9 @@ export const useCalendarInvitationForm = ({
 		conversations: {
 			options: conversations.map((c) => ({
 				sessionId: c.sessionId,
-				label: c.username
+				label: c.username,
+				detail: c.detail,
+				avatar: c.avatar
 			})),
 			initial: initialSessionId,
 			onInviteNewPerson
