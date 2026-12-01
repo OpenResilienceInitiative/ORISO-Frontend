@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Affichage",
+		"viaSidebar": {
+			"title": "Barre de menu",
+			"label": "Affichage dans la barre de menu",
+			"description": "Affiche « Affichage » (taille du texte, jeu de couleurs, contraste) comme élément propre dans la barre de menu. Désactivé, vous retrouvez ces réglages ici, dans votre profil."
+		},
 		"accessibility": "Accessibilité",
 		"textSize": "Taille du texte",
 		"currentSize": "Taille du texte sélectionnée",
@@ -85,8 +90,10 @@
 		"description": "Comment la liste affiche les rendez-vous à venir. S’applique sur tous les appareils.",
 		"scrollModel": {
 			"legend": "Défilement",
-			"panes": "Deux zones : l’avenir en haut, le passé en bas",
-			"single": "Une seule chronologie : l’avenir s’ouvre seulement si vous continuez à tirer au-delà de « Maintenant »"
+			"panes": "Deux zones",
+			"single": "Une chronologie",
+			"panesHint": "En haut les rendez-vous à venir, en bas les conversations passées.",
+			"singleHint": "Une liste continue : le futur s’ouvre quand vous tirez au-delà de « Maintenant »."
 		},
 		"reveal": {
 			"legend": "Quand des rendez-vous approchent, afficher",
@@ -2895,7 +2902,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Vous avez refusé de recevoir des notifications pour ce navigateur. Pour activer les notifications push, vous devez d'abord les autoriser dans les paramètres de votre navigateur."
+				"message": "Vous avez refusé de recevoir des notifications pour ce navigateur. Pour activer les notifications push, vous devez d'abord les autoriser dans les paramètres de votre navigateur.",
+				"title": "Bloqué dans ce navigateur",
+				"intro": "Votre navigateur n’autorise pas les notifications pour ce site. Vous seul pouvez le modifier dans le navigateur :",
+				"step1": "Cliquez sur l’icône de cadenas ou de réglages à gauche de la barre d’adresse.",
+				"step2": "Réglez « Notifications » sur « Autoriser ».",
+				"step3": "Revenez ici et appuyez sur « Vérifier à nouveau ».",
+				"recheck": "Vérifier à nouveau"
 			},
 			"description": "Si vous êtes en ligne, nous vous informons dans ce navigateur lorsque vous avez reçu un nouveau message.",
 			"initialEnquiry": {
@@ -2954,7 +2967,11 @@
 				"button": {
 					"cancel": "Annuler",
 					"edit": "Modifier",
-					"save": "Enregistrer"
+					"save": "Enregistrer",
+					"change": "Modifier",
+					"set": "Définir",
+					"changeField": "Modifier {{field}}",
+					"setField": "Définir {{field}}"
 				}
 			},
 			"email": "Adresse électronique",
@@ -2991,7 +3008,8 @@
 					"empty": "Aucun nom de lien public n'est encore actif. Le lien UUID reste utilisé.",
 					"pending": "En attente de validation par une administration : {{slug}}",
 					"rejected": "Le dernier nom de lien demandé a été refusé."
-				}
+				},
+				"emptyValue": "Pas encore de nom personnalisé actif"
 			},
 			"profileIcon": "Photo de profil",
 			"register": {
@@ -3575,7 +3593,26 @@
 			"conversation": "Conseil",
 			"usernameShown": "Pas de nom d'affichage – votre nom d'utilisateur est visible",
 			"edit": "Modifier le nom d'affichage pour {{name}}",
+			"set": "Définir le nom d'affichage pour {{name}}",
 			"inputLabel": "Nom d'affichage pour {{name}}"
+		},
+		"notificationsCard": {
+			"title": "Vos notifications",
+			"description": "Comment et où nous vous signalons les nouveautés.",
+			"email": {
+				"title": "Par e-mail",
+				"description": "Lorsque vous n’êtes pas connecté."
+			},
+			"browser": {
+				"title": "Dans ce navigateur",
+				"description": "Des pop-ups tant qu’ORISO est ouvert dans ce navigateur."
+			},
+			"lists": {
+				"title": "Son, affichage et filtre par liste",
+				"description": "Réglez directement dans la liste ce que vous entendez et voyez.",
+				"enquiries": "Régler les demandes",
+				"sessions": "Régler les conversations"
+			}
 		}
 	},
 	"qrCode": {
@@ -7613,7 +7650,8 @@
 			"title": "Mes invitations directes",
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
-			"edit": "Modifier {{name}}"
+			"edit": "Modifier {{name}}",
+			"delete": "Supprimer {{name}}"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",
@@ -7684,6 +7722,14 @@
 			"cancel": "Annuler",
 			"retry": "Réessayer",
 			"openOwnSessions": "Vers mes conversations"
+		},
+		"delete": {
+			"action": "Supprimer",
+			"title": "Supprimer l’invitation directe ?",
+			"text": "« {{name}} » sera supprimée. Le lien ne fonctionnera plus. Les conversations ouvertes par ce lien sont conservées.",
+			"confirm": "Supprimer",
+			"cancel": "Annuler",
+			"failed": "L’invitation directe n’a pas pu être supprimée. Veuillez réessayer."
 		}
 	},
 	"dashboard": {
