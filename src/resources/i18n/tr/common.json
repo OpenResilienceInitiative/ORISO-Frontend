@@ -6781,11 +6781,19 @@
 				},
 				"practiceIntro": {
 					"title": "Takvim alıştırması",
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular, bir randevu bağlantısı ve engellenmiş zaman girecek, otomatik onayı açacaksınız."
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir randevu oluşturacak, aramayı danışan kişinin gözünden görecek ve engellenmiş zaman, öğle molası ve yokluk gireceksiniz."
+				},
+				"practiceOverview": {
+					"title": "Randevularınız",
+					"intro": "Solda „Sıradaki“ ve çalışma saatleriniz, sağda tüm girişlerle takvim var. Üstte „Yeni“ ile giriş eklersiniz, görünümü değiştirirsiniz ve ⋮ altında ayarları bulursunuz."
 				},
 				"practiceAppointment": {
 					"title": "Randevu gir",
 					"intro": "„Yeni“ye tıklayın, „Danışmanlık“ altında kurgusal kişiyi seçin ve „Oluştur“a tıklayın. „Bağlantıyla başka kişileri davet et“ bu sefer kapalı kalsın."
+				},
+				"practiceCall": {
+					"title": "Randevu araması",
+					"intro": "Randevu saatinde görüntülü aramayı sohbette başlatırsınız ve kişinin telefonu çalar. „Perspektif“ düğmesi bunun onda nasıl göründüğünü gösterir."
 				},
 				"practiceInvitation": {
 					"title": "Randevu bağlantısı oluştur",
@@ -6799,13 +6807,25 @@
 					"title": "Engellenmiş zaman gir",
 					"intro": "Engellenmiş zamanda kimse sizden randevu alamaz. „Yeni“yi açın, „Engellenmiş zaman“ sekmesine geçin ve „Ekle“ye tıklayın."
 				},
+				"practicePause": {
+					"title": "Öğle molası ayarla",
+					"intro": "⋮ menüsünü açın, „Çalışma saatlerini belirle“yi seçin, bir gün için „Mola“yı işaretleyin ve „Kaydet“e tıklayın. Molada kimse sizden randevu alamaz."
+				},
+				"practiceAbsence": {
+					"title": "Yokluk gir",
+					"intro": "„Yeni“yi açın, „Yokluk“ sekmesine geçin, günleri seçin ve „Yokluğu kaydet“e tıklayın. Danışanlar sizin burada olmadığınızı görür."
+				},
+				"practiceWeek": {
+					"title": "Hafta görünümü",
+					"intro": "Üstte „Hafta“ görünümünü seçin. Orada randevular, engellenmiş zaman, öğle molası ve yokluk bir bakışta görünür."
+				},
 				"practiceAutoAccept": {
 					"title": "Otomatik onayla",
 					"intro": "⋮ menüsünü, ardından „Görüşme saatleri“ni açın, „Rezervasyonları otomatik onayla“yı açın ve „Görüşme saatlerini kaydet“e tıklayın. Böylece görüşme saatlerinizdeki rezervasyonlar hemen kesinleşir."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Randevular ve bir randevu bağlantısı oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman girdiniz ve rezervasyonları otomatik onayladınız. Gerçek takvimde kişi her randevuyu sohbette öğrenir."
+					"intro": "Randevular ve bir randevu bağlantısı oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman, öğle molası ve yokluk girdiniz ve rezervasyonları otomatik onayladınız. Gerçek takvimde kişi her randevuyu sohbette öğrenir."
 				}
 			}
 		},

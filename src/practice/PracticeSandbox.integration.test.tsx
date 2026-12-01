@@ -178,6 +178,8 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.calendarAppointmentCancelled]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarBlockerCreated]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarPauseSaved]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarAbsenceSaved]: 0,
 		[PRACTICE_TOUR_EVENTS.supervisionMessageSent]: 0,
 		[PRACTICE_TOUR_EVENTS.supervisorReplaced]: 0,
 		[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]: 0,

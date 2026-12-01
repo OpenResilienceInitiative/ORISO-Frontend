@@ -230,6 +230,10 @@ export const createPracticeWorld = ({
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.calendarBlockerCreated),
 			onAutoAcceptOn: () =>
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn),
+			onWorkingHoursPauseSaved: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.calendarPauseSaved),
+			onAbsenceSaved: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.calendarAbsenceSaved),
 			onSupervisorReplaced: (from, to) => {
 				const supervisors = [
 					script.cast.supervisor,

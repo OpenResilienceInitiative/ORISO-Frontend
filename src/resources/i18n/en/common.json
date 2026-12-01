@@ -6696,11 +6696,19 @@
 				},
 				"practiceIntro": {
 					"title": "Practise the calendar",
-					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You add appointments, an appointment link and blocked time, and switch automatic confirmation on."
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You add an appointment, see the call from the help seeker's side and add blocked time, a lunch break and an absence."
+				},
+				"practiceOverview": {
+					"title": "Your appointments",
+					"intro": "On the left are \"Up next\" and your working hours, on the right the calendar with every entry. At the top you add entries with \"New\", switch the view and find the settings under ⋮."
 				},
 				"practiceAppointment": {
 					"title": "Add an appointment",
 					"intro": "Click \"New\", choose the fictional help seeker under \"Conversation\" and click \"Add\". Leave \"Invite more people by link\" off this time."
+				},
+				"practiceCall": {
+					"title": "The call for the appointment",
+					"intro": "At the appointment time you start the video call in the chat, and the help seeker's phone rings. \"Perspective: advice seeker\" shows what that looks like for them."
 				},
 				"practiceInvitation": {
 					"title": "Create an appointment link",
@@ -6714,13 +6722,25 @@
 					"title": "Add blocked time",
 					"intro": "Nobody can book you during blocked time. Open \"New\", switch to the \"Blocked time\" tab and click \"Block\"."
 				},
+				"practicePause": {
+					"title": "Set a lunch break",
+					"intro": "Open ⋮ and then \"Set working hours\", tick \"Break\" for a day and click \"Save\". Nobody can book you during the break."
+				},
+				"practiceAbsence": {
+					"title": "Add an absence",
+					"intro": "Open \"New\", switch to the \"Absence\" tab, pick the days and click \"Add absence\". Help seekers then see that you are away."
+				},
+				"practiceWeek": {
+					"title": "Week view",
+					"intro": "Choose the \"Week\" view at the top. It shows appointments, blocked time, lunch break and absence at a glance."
+				},
 				"practiceAutoAccept": {
 					"title": "Confirm automatically",
 					"intro": "Open ⋮, then \"Consultation hours\", switch \"Confirm bookings automatically\" on and click \"Save consultation hours\". Bookings in your consultation hours are then fixed at once."
 				},
 				"practiceDone": {
 					"title": "Done",
-					"intro": "You added appointments and an appointment link, cancelled one, added blocked time and confirmed bookings automatically. In the real calendar the help seeker learns about every appointment in the chat."
+					"intro": "You added appointments and an appointment link, cancelled one, added blocked time, a lunch break and an absence and confirmed bookings automatically. In the real calendar the help seeker learns about every appointment in the chat."
 				}
 			}
 		},

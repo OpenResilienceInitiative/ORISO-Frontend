@@ -80,6 +80,10 @@ export interface FakeRestHooks {
 	onBlockerCreated?: (blockerId: string) => void;
 	/** The Sprechstunden were saved with automatic confirmation on. */
 	onAutoAcceptOn?: () => void;
+	/** "Arbeitszeit festlegen" was saved with a pause on at least one day. */
+	onWorkingHoursPauseSaved?: () => void;
+	/** "Neuer Eintrag" → "Abwesenheit" was saved. */
+	onAbsenceSaved?: () => void;
 	/**
 	 * The Supervision tour (FE#2545): the accept attached the practice
 	 * standing supervisor, as the real accept does (#2386).
@@ -173,6 +177,12 @@ const ok = (body: unknown) =>
 	});
 const noContent = () => new Response(null, { status: 204 });
 
+/** `YYYY-MM-DD` as local midnight, `days` later (DST-safe). */
+const localMidnight = (day: string, days = 0) => {
+	const [year, month, date] = day.split('-').map(Number);
+	return new Date(year, month - 1, date + days);
+};
+
 /** Practice ids are negative; a positive id is never answered from memory. */
 const PRACTICE_ID_SEGMENT = `(${PRACTICE_NUMERIC_ID_PATTERN})`;
 
@@ -248,6 +258,8 @@ export const createFakeRestBackend = ({
 	/** The practice calendar (FE#2545): own appointments and Sperrzeiten. */
 	let calendar: CalendarEntryDTO[];
 	let consultationHours: Required<CalendarConsultationHoursDTO>;
+	/** Monday to Friday, nine to five, no pause: the flow adds one. */
+	let workingHours: CalendarWorkingHoursDTO;
 	let calendarSeq: number;
 	/** The colleagues picked as its co-moderators: practice cast only. */
 	let coModerators: PracticePerson[];
@@ -271,6 +283,15 @@ export const createFakeRestBackend = ({
 			autoAccept: false,
 			noticeDays: 1,
 			slotMinutes: 60
+		};
+		workingHours = {
+			windows: [1, 2, 3, 4, 5].map((weekday) => ({
+				weekday,
+				start: '09:00',
+				end: '17:00'
+			})),
+			holidayRegion: null,
+			exceptions: []
 		};
 		calendarSeq = 0;
 		coModerators = [];
@@ -549,8 +570,9 @@ export const createFakeRestBackend = ({
 
 	/* ---------------- The practice calendar (FE#2545) ---------------- */
 
-	const calendarId = (kind: 'appointment' | 'blocker' | 'invitation') =>
-		practiceStringId(kind, ++calendarSeq);
+	const calendarId = (
+		kind: 'appointment' | 'blocker' | 'invitation' | 'absence'
+	) => practiceStringId(kind, ++calendarSeq);
 
 	const isCalendarEntry = (id: string, type: CalendarEntryDTO['type']) =>
 		isPracticeId(id) &&
@@ -794,20 +816,68 @@ export const createFakeRestBackend = ({
 			handle: () => ok([] satisfies CalendarConsultationOnceDTO[])
 		},
 		{
-			// Monday to Friday, nine to five.
 			method: 'GET',
 			path: calendarPath('/working-hours'),
 			viewWide: true,
-			handle: () =>
-				ok({
-					windows: [1, 2, 3, 4, 5].map((weekday) => ({
-						weekday,
-						start: '09:00',
-						end: '17:00'
-					})),
-					holidayRegion: null,
-					exceptions: []
-				} satisfies CalendarWorkingHoursDTO)
+			handle: () => ok(workingHours)
+		},
+		{
+			method: 'PUT',
+			path: calendarPath('/working-hours'),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				// SAFETY: the practice working-hours dialog sends this DTO;
+				// the windows check below rejects anything else.
+				const next = (await body()) as CalendarWorkingHoursDTO | null;
+				if (!next || !Array.isArray(next.windows)) return noContent();
+				workingHours = {
+					windows: next.windows,
+					holidayRegion: next.holidayRegion ?? null,
+					exceptions: workingHours.exceptions
+				};
+				// A pause is the gap between a day's two windows.
+				const perDay = new Map<number, number>();
+				next.windows.forEach(({ weekday }) =>
+					perDay.set(weekday, (perDay.get(weekday) ?? 0) + 1)
+				);
+				if ([...perDay.values()].some((count) => count > 1)) {
+					hooks.onWorkingHoursPauseSaved?.();
+				}
+				return ok(workingHours);
+			}
+		},
+		{
+			// "Abwesenheit" (FE#2303): kept in memory and shown as an entry;
+			// the real profile is never switched to absent.
+			method: 'PUT',
+			path: at(endpoints.setAbsence),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				const next = (await body()) as {
+					absent?: boolean;
+					start?: string;
+					end?: string;
+				} | null;
+				calendar = calendar.filter((entry) => entry.type !== 'ABSENCE');
+				if (next?.absent && next.start && next.end) {
+					calendar = [
+						...calendar,
+						{
+							id: calendarId('absence'),
+							type: 'ABSENCE',
+							start: localMidnight(next.start).toISOString(),
+							end: localMidnight(next.end, 1).toISOString(),
+							ownerId: counsellor.userId,
+							allDay: true,
+							movable: false
+						}
+					];
+					hooks.onAbsenceSaved?.();
+				}
+				return noContent();
+			}
 		},
 		{
 			method: 'GET',

@@ -24,6 +24,8 @@ describe('practice tour events', () => {
 				'practice:calendar-appointment-cancelled',
 			calendarBlockerCreated: 'practice:calendar-blocker-created',
 			calendarAutoAcceptOn: 'practice:calendar-auto-accept-on',
+			calendarPauseSaved: 'practice:calendar-pause-saved',
+			calendarAbsenceSaved: 'practice:calendar-absence-saved',
 			supervisionMessageSent: 'practice:supervision-message-sent',
 			supervisorReplaced: 'practice:supervisor-replaced',
 			supervisorAppointmentBooked:

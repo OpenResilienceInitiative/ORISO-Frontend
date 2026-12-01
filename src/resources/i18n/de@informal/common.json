@@ -2929,10 +2929,17 @@
 					"intro": "Deine Direktlinks liegen jetzt hier in der Liste: kopieren, als QR-Code teilen oder bearbeiten."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du trägst Termine, einen Terminlink und eine Sperrzeit ein und schaltest die automatische Bestätigung ein."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst einen Termin an, siehst den Anruf aus Sicht der ratsuchenden Person und trägst Sperrzeit, Mittagspause und Abwesenheit ein."
+				},
+				"practiceOverview": {
+					"title": "Dein Terminbereich",
+					"intro": "Links stehen „Als Nächstes“ und deine Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legst du mit „Neu“ etwas an, wechselst die Ansicht und findest unter ⋮ die Einstellungen."
 				},
 				"practiceAppointment": {
 					"intro": "Klicke auf „Neu“, wähle unter „Beratung“ die erfundene ratsuchende Person und klicke auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
+				},
+				"practiceCall": {
+					"intro": "Zur Terminzeit startest du den Videoanruf im Chat, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
 				},
 				"practiceInvitation": {
 					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“. Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
@@ -2943,11 +2950,20 @@
 				"practiceBlocker": {
 					"intro": "In einer Sperrzeit kann niemand bei dir buchen. Öffne „Neu“, wechsle zum Reiter „Sperrzeit“ und klicke auf „Eintragen“."
 				},
+				"practicePause": {
+					"intro": "Öffne ⋮ und dort „Arbeitszeit festlegen“, hake bei einem Tag „Pause“ an und klicke auf „Speichern“. In der Pause kann niemand bei dir buchen."
+				},
+				"practiceAbsence": {
+					"intro": "Öffne „Neu“, wechsle zum Reiter „Abwesenheit“, wähle die Tage und klicke auf „Abwesenheit eintragen“. Ratsuchende sehen dann, dass du nicht da bist."
+				},
+				"practiceWeek": {
+					"intro": "Wähle oben die Ansicht „Woche“. Dort siehst du Termine, Sperrzeit, Mittagspause und Abwesenheit auf einen Blick."
+				},
 				"practiceAutoAccept": {
 					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann sind Buchungen in deinen Sprechstunden sofort fest."
 				},
 				"practiceDone": {
-					"intro": "Du hast Termine und einen Terminlink angelegt, einen Termin abgesagt, eine Sperrzeit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Du hast Termine und einen Terminlink angelegt, einen Termin abgesagt, Sperrzeit, Mittagspause und Abwesenheit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},

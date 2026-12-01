@@ -868,6 +868,85 @@ describe('FakeRestBackend: the practice calendar (FE#2545)', () => {
 		).toMatchObject({ autoAccept: true });
 	});
 
+	it('keeps a lunch break in the working hours and tells the run only when a day has one', async () => {
+		const onWorkingHoursPauseSaved = vi.fn();
+		const backend = accepted({ onWorkingHoursPauseSaved });
+		const day = (weekday: number) => ({
+			weekday,
+			start: '09:00',
+			end: '17:00'
+		});
+
+		await backend.handle(
+			send(`${calendar}/working-hours`, 'PUT', {
+				windows: [day(1), day(2)],
+				holidayRegion: null
+			})
+		);
+		expect(onWorkingHoursPauseSaved).not.toHaveBeenCalled();
+		const saved = await json(
+			await backend.handle(
+				send(`${calendar}/working-hours`, 'PUT', {
+					windows: [
+						{ weekday: 1, start: '09:00', end: '12:00' },
+						{ weekday: 1, start: '13:00', end: '17:00' },
+						day(2)
+					],
+					holidayRegion: null
+				})
+			)
+		);
+		expect(saved.windows).toHaveLength(3);
+		expect(onWorkingHoursPauseSaved).toHaveBeenCalledTimes(1);
+		expect(
+			(
+				await json(
+					await backend.handle(
+						new Request(`${calendar}/working-hours`)
+					)
+				)
+			).windows
+		).toHaveLength(3);
+	});
+
+	it('keeps an absence in memory as a whole-day calendar entry and tells the run', async () => {
+		const onAbsenceSaved = vi.fn();
+		const backend = accepted({ onAbsenceSaved });
+
+		const response = await backend.handle(
+			send(endpoints.setAbsence, 'PUT', {
+				absent: true,
+				message: 'Urlaub',
+				start: '2026-11-25',
+				end: '2026-11-26'
+			})
+		);
+		expect(response?.status).toBe(204);
+		expect(onAbsenceSaved).toHaveBeenCalledTimes(1);
+		const entries = await json(
+			await backend.handle(new Request(`${calendar}/entries?${week}`))
+		);
+		expect(entries).toHaveLength(1);
+		expect(entries[0]).toMatchObject({ type: 'ABSENCE', allDay: true });
+		expect(new Date(entries[0].start)).toEqual(new Date(2026, 10, 25));
+		expect(new Date(entries[0].end)).toEqual(new Date(2026, 10, 27));
+	});
+
+	it('blocks the absence and working-hours saves while practice drains instead of passing them on', async () => {
+		const backend = accepted();
+		for (const request of [
+			send(endpoints.setAbsence, 'PUT', { absent: true, message: '' }),
+			send(`${calendar}/working-hours`, 'PUT', { windows: [] })
+		]) {
+			await expect(
+				backend.handle(request, undefined, {
+					practiceAddressedOnly: true
+				})
+			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		}
+		expect(backend.served).toHaveLength(0);
+	});
+
 	it('passes real ids on: a real conversation, blocker or appointment is never answered', async () => {
 		const backend = accepted();
 		for (const request of [

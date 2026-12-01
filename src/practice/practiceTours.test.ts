@@ -624,16 +624,30 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		expect(tour.requiredTargetPolicy).toBe('stop');
 	});
 
-	it('enters an appointment and a Terminlink, cancels one, enters a Sperrzeit and switches automatic confirmation on', () => {
+	it('runs the whole counsellor flow: panel, appointment, its call, Terminlink, cancellation, Sperrzeit, lunch break, absence, week view, automatic confirmation', () => {
 		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
 			['intro', ''],
+			['overview', 'calendar-create'],
 			['appointment', 'calendar-create'],
+			['call', 'calendar-upcoming'],
 			['invitation', 'calendar-create'],
 			['cancel', 'calendar-upcoming'],
 			['blocker', 'calendar-create'],
+			['pause', 'calendar-settings'],
+			['absence', 'calendar-create'],
+			['week', 'calendar-view-switch'],
 			['auto-accept', 'calendar-settings'],
 			['done', '']
 		]);
+	});
+
+	it("shows the call on the advice seeker's phone from the call step", () => {
+		expect(step('call').perspective).toEqual([
+			'asker-appointment-video',
+			'asker-appointment-join',
+			'asker-appointment-changes'
+		]);
+		expect(step('call').advanceOn).toBeUndefined();
 	});
 
 	it('waits for each saved result in the practice world, never for a click on the button', () => {
@@ -671,6 +685,20 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 				}
 			],
 			[
+				'pause',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarPauseSaved
+				}
+			],
+			[
+				'absence',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarAbsenceSaved
+				}
+			],
+			[
 				'auto-accept',
 				{
 					type: 'event',
@@ -698,9 +726,14 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		expect(ids({})).toContain('invitation');
 		expect(ids({ featureDirectInviteVideoEnabled: false })).toEqual([
 			'intro',
+			'overview',
 			'appointment',
+			'call',
 			'cancel',
 			'blocker',
+			'pause',
+			'absence',
+			'week',
 			'auto-accept',
 			'done'
 		]);
@@ -724,6 +757,24 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		);
 		expect(de(step('auto-accept').contentKey)).toContain(
 			resolveKey(deTranslations, 'calendar.consultationHours.autoAccept')
+		);
+		expect(de(step('pause').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.workingHours.title')
+		);
+		expect(de(step('pause').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.workingHours.break')
+		);
+		expect(de(step('absence').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.dialog.tabs.absence')
+		);
+		expect(de(step('absence').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.absence.save')
+		);
+		expect(de(step('week').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.views.week')
+		);
+		expect(de(step('call').contentKey)).toContain(
+			resolveKey(deTranslations, 'practice.preview.heading.asker')
 		);
 	});
 

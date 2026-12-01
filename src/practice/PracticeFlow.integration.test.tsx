@@ -977,7 +977,7 @@ const expectCalendarStayedInPractice = (from: number) =>
 		network
 			.slice(from)
 			.filter(({ url }) =>
-				/\/calendar\b|\/appointments\b|direct-invitations|directlinks/.test(
+				/\/calendar\b|\/appointments\b|\/absences\b|direct-invitations|directlinks/.test(
 					url
 				)
 			)
@@ -1531,7 +1531,9 @@ describe('practice flows on the real app shell', () => {
 		expect(joyride).toBeNull();
 	});
 
-	it('Kalender (FE#2545): a practice appointment, a Terminlink, a cancel, a Sperrzeit and automatic confirmation, all through the real calendar', async () => {
+	it('Kalender (FE#2545): the panel, a practice appointment and its call, a Terminlink, a cancel, a Sperrzeit, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
+		const at = (id: string) =>
+			practiceCalendarTour.steps.findIndex((s) => s.id === id);
 		const app = renderApp();
 		// The Help list starts topic tours by request; there is no card.
 		await app.request(CALENDAR);
@@ -1542,8 +1544,12 @@ describe('practice flows on the real app shell', () => {
 		const practiceStart = network.length;
 		pressNext(0);
 
-		// 2: "Neuer Eintrag": an appointment with the practice advice seeker.
-		const appointment = stepIndexOf('calendar-create');
+		// 2: the panel; Next.
+		await expectStep(at('overview'));
+		pressNext(at('overview'));
+
+		// 3: "Neuer Eintrag": an appointment with the practice advice seeker.
+		const appointment = at('appointment');
 		const create = await expectStep(appointment);
 		expect(route()).toBe(CALENDAR_ROUTE);
 		await afterWorldEvent(
@@ -1551,9 +1557,13 @@ describe('practice flows on the real app shell', () => {
 			() => createPracticeAppointment(create!)
 		);
 
-		// 3: again, now with "Weitere Personen per Link einladen": the
+		// 4: its call, shown from the advice seeker's side; Next.
+		await expectStep(at('call'));
+		pressNext(at('call'));
+
+		// 5: again, now with "Weitere Personen per Link einladen": the
 		// Terminlink is made in memory and its share dialog opens.
-		const invitation = await expectStep(appointment + 1);
+		const invitation = await expectStep(at('invitation'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarInvitationCreated,
 			() => createPracticeAppointment(invitation!, { inviteOthers: true })
@@ -1568,7 +1578,7 @@ describe('practice flows on the real app shell', () => {
 		);
 
 		// 4: "Als Nächstes" lists both; one is cancelled from its menu.
-		const cancel = stepIndexOf('calendar-upcoming');
+		const cancel = at('cancel');
 		const upcoming = await expectStep(cancel);
 		const row = await waitFor(() => {
 			const found = upcoming!.querySelector<HTMLElement>(
@@ -1600,7 +1610,7 @@ describe('practice flows on the real app shell', () => {
 		);
 
 		// 5: "Neuer Eintrag" again, tab "Sperrzeit".
-		const blocker = await expectStep(cancel + 1);
+		const blocker = await expectStep(at('blocker'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarBlockerCreated,
 			async () => {
@@ -1621,8 +1631,61 @@ describe('practice flows on the real app shell', () => {
 			}
 		);
 
-		// 6: ⋮ → Sprechstunden: "Buchungen automatisch bestätigen" on, saved.
-		const settings = await expectStep(stepIndexOf('calendar-settings'));
+		// ⋮ → "Arbeitszeit festlegen": Monday gets a pause, saved.
+		const hours = await expectStep(at('pause'));
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarPauseSaved,
+			async () => {
+				fireEvent.click(hours!);
+				fireEvent.click(
+					await screen.findByText('calendar.workingHours.title')
+				);
+				const dialog = await calendarDialog(
+					'calendar-working-hours-dialog'
+				);
+				fireEvent.click(
+					dialog.querySelector<HTMLElement>(
+						'[data-cy="calendar-hours-pause-1"] input'
+					)!
+				);
+				await act(async () => {
+					fireEvent.click(
+						within(dialog).getByTestId(
+							'calendar-working-hours-save'
+						)
+					);
+				});
+			}
+		);
+
+		// "Neuer Eintrag", tab "Abwesenheit": kept in memory only.
+		const absence = await expectStep(at('absence'));
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarAbsenceSaved,
+			async () => {
+				await act(async () => {
+					fireEvent.click(absence!);
+				});
+				fireEvent.click(
+					await screen.findByRole('tab', {
+						name: 'calendar.dialog.tabs.absence'
+					})
+				);
+				const dialog = await calendarDialog('calendar-absence-dialog');
+				await act(async () => {
+					fireEvent.click(
+						within(dialog).getByTestId('calendar-absence-save')
+					);
+				});
+			}
+		);
+
+		// The week view: everything at a glance; Next.
+		await expectStep(at('week'));
+		pressNext(at('week'));
+
+		// ⋮ → Sprechstunden: "Buchungen automatisch bestätigen" on, saved.
+		const settings = await expectStep(at('auto-accept'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn,
 			async () => {
@@ -1649,7 +1712,7 @@ describe('practice flows on the real app shell', () => {
 
 		// Done: completion is written for the calendar tour itself, and
 		// nothing of the exercise reached the real calendar.
-		await finish(stepIndexOf('calendar-settings') + 1);
+		await finish(at('done'));
 		expectCalendarStayedInPractice(practiceStart);
 	}, 120000);
 
@@ -1661,10 +1724,15 @@ describe('practice flows on the real app shell', () => {
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('active');
 
-		const appointment = stepIndexOf('calendar-create');
+		const call = practiceCalendarTour.steps.findIndex(
+			(s) => s.id === 'call'
+		);
+		expect(joyride!.steps[call].target).toBe(
+			'[data-tour-target="calendar-upcoming"]'
+		);
 		expect(
-			joyride!.steps[appointment + 1].target,
-			'no invitation step after the appointment'
+			joyride!.steps[call + 1].target,
+			'no invitation step after the call'
 		).toBe('[data-tour-target="calendar-upcoming"]');
 		expect(joyride!.steps).toHaveLength(
 			practiceCalendarTour.steps.length - 1

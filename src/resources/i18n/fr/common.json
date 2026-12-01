@@ -6781,11 +6781,19 @@
 				},
 				"practiceIntro": {
 					"title": "S’exercer au calendrier",
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous ajoutez des rendez-vous, un lien de rendez-vous et une plage bloquée, puis activez la confirmation automatique."
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous créez un rendez-vous, voyez l’appel du côté de la personne et ajoutez une plage bloquée, une pause déjeuner et une absence."
+				},
+				"practiceOverview": {
+					"title": "Vos rendez-vous",
+					"intro": "À gauche « À venir » et vos horaires de travail, à droite le calendrier avec toutes les entrées. En haut, « Nouveau » crée une entrée, la vue se change et ⋮ ouvre les réglages."
 				},
 				"practiceAppointment": {
 					"title": "Ajouter un rendez-vous",
 					"intro": "Cliquez sur « Nouveau », choisissez la personne fictive sous « Consultation » et cliquez sur « Créer ». Laissez « Inviter d’autres personnes par lien » désactivé cette fois."
+				},
+				"practiceCall": {
+					"title": "L’appel du rendez-vous",
+					"intro": "À l’heure du rendez-vous, vous lancez l’appel vidéo dans le chat et le téléphone de la personne sonne. Le bouton « Perspective » montre ce qu’elle voit."
 				},
 				"practiceInvitation": {
 					"title": "Créer un lien de rendez-vous",
@@ -6799,13 +6807,25 @@
 					"title": "Ajouter une plage bloquée",
 					"intro": "Pendant une plage bloquée, personne ne peut réserver chez vous. Ouvrez « Nouveau », passez à l’onglet « Plage bloquée » et cliquez sur « Bloquer »."
 				},
+				"practicePause": {
+					"title": "Régler la pause déjeuner",
+					"intro": "Ouvrez ⋮ puis « Définir les horaires de travail », cochez « Pause » pour un jour et cliquez sur « Enregistrer ». Pendant la pause, personne ne peut réserver chez vous."
+				},
+				"practiceAbsence": {
+					"title": "Ajouter une absence",
+					"intro": "Ouvrez « Nouveau », passez à l’onglet « Absence prévue », choisissez les jours et cliquez sur « Enregistrer l'absence ». Les personnes voient alors que vous êtes absent·e."
+				},
+				"practiceWeek": {
+					"title": "Vue semaine",
+					"intro": "Choisissez la vue « Semaine » en haut. Elle montre rendez-vous, plage bloquée, pause déjeuner et absence d’un coup d’œil."
+				},
 				"practiceAutoAccept": {
 					"title": "Confirmer automatiquement",
 					"intro": "Ouvrez ⋮, puis « Heures de consultation », activez « Confirmer les réservations automatiquement » et cliquez sur « Enregistrer les heures de consultation ». Les réservations dans vos heures de consultation sont alors fermes tout de suite."
 				},
 				"practiceDone": {
 					"title": "Terminé",
-					"intro": "Vous avez ajouté des rendez-vous et un lien de rendez-vous, annulé un rendez-vous, ajouté une plage bloquée et confirmé les réservations automatiquement. Dans le vrai calendrier, la personne est informée de chaque rendez-vous dans le chat."
+					"intro": "Vous avez ajouté des rendez-vous et un lien de rendez-vous, annulé un rendez-vous, ajouté une plage bloquée, une pause déjeuner et une absence, et confirmé les réservations automatiquement. Dans le vrai calendrier, la personne est informée de chaque rendez-vous dans le chat."
 				}
 			}
 		},
