@@ -73,6 +73,21 @@ export const forceState = (
 };
 
 const toHex = (rgb: string): string | null => {
+	// color-mix() computes to `color(srgb r g b [/ a])` with 0..1 channels.
+	const srgb =
+		/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?/.exec(
+			rgb
+		);
+	if (srgb) {
+		if (srgb[4] !== undefined && parseFloat(srgb[4]) < 0.5) return null;
+		return `#${[srgb[1], srgb[2], srgb[3]]
+			.map((c) =>
+				Math.round(Number(c) * 255)
+					.toString(16)
+					.padStart(2, '0')
+			)
+			.join('')}`;
+	}
 	const m =
 		/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?/.exec(
 			rgb
