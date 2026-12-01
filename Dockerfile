@@ -44,15 +44,16 @@ ARG PORT=80
 # CVE-2026-85091: zlib heap buffer overflow in gz_vacate(). Same situation:
 # the pinned base carries 1.3.2-r0, Alpine 3.24 ships the fix in 1.3.2-r1.
 # CVE-2026-107891: Alpine 3.24 fixes musl and musl-utils in 1.2.6-r3.
-# CVE-2026-124709: OpenSSL leaks memory while handling QUIC streams. Pin the
-# patched Alpine revision so Docker cannot reuse an older cached upgrade layer
-# and the build fails closed if the security repository is unavailable.
-RUN apk upgrade --no-cache \
-	'libssl3>=3.5.9-r2' \
-	'libcrypto3>=3.5.9-r2' \
-	zlib \
-	musl \
-	musl-utils
+# CVE-2026-124709: OpenSSL leaks memory while handling QUIC streams. Alpine's
+# stable v3.24 x86_64 index has not published the fixed 3.5.9-r2 packages yet,
+# while edge/main has them for every image architecture we build. Install only
+# these two ABI-compatible libraries from edge at the exact patched revision;
+# keep the other security upgrades on the stable repository.
+RUN apk upgrade --no-cache zlib musl musl-utils \
+	&& apk add --no-cache --upgrade \
+		--repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
+		'libssl3=3.5.9-r2' \
+		'libcrypto3=3.5.9-r2'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
