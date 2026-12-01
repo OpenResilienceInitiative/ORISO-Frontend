@@ -5,7 +5,11 @@ import { NotificationSettingsPanel } from './NotificationSettings';
 import { EmailNotification } from './EmailNotifications';
 import { NotificationsCard } from './NotificationsCard';
 import type { AppConfigInterface } from '../../globalState/interfaces';
-import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
+import {
+	isTabGroup,
+	SingleComponentType,
+	solveCondition
+} from '../../utils/tabsHelper';
 
 vi.mock('./SecurityPrivacySettings', () => ({
 	SecurityPrivacySettings: () => null
@@ -45,6 +49,7 @@ vi.mock('../../utils/notificationHelpers', async (importOriginal) => ({
 vi.mock('./BrowserNotifications', () => ({
 	BrowserNotification: () => null
 }));
+vi.mock('./CallDeviceSettings', () => ({ CallDeviceSettings: () => null }));
 vi.mock('./DeleteAccount', () => ({ DeleteAccount: () => null }));
 vi.mock('./Locale', () => ({ Locale: () => null }));
 vi.mock(
@@ -148,6 +153,31 @@ describe('Settings for a temporary account (UserService#1662)', () => {
 			);
 		}
 	);
+});
+
+describe('Profile settings: camera, microphone and speaker (#2558 D1)', () => {
+	const settings = {} as AppConfigInterface;
+	const groups = profileRoutesSettings([], settings).filter(isTabGroup);
+	const urls = groups.map((group) => group.url);
+
+	it('is its own group after "Anzeige" and before the shortcuts', () => {
+		const at = urls.indexOf('/geraete');
+		expect(at).toBeGreaterThan(urls.indexOf('/anzeige'));
+		expect(at).toBeLessThan(urls.indexOf('/tastatur'));
+	});
+
+	it('sorts after the display cards and before the shortcuts', () => {
+		const order = (url: string) =>
+			groups
+				.find((group) => group.url === url)!
+				.elements.map(
+					(element) =>
+						(element as SingleComponentType | null)?.order ?? 99
+				);
+		const own = order('/geraete')[0];
+		expect(own).toBeGreaterThan(Math.max(...order('/anzeige')));
+		expect(own).toBeLessThan(Math.min(...order('/tastatur')));
+	});
 });
 
 describe('Settings → Anzeige (FE#1134)', () => {

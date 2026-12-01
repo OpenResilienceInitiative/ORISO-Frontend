@@ -19,7 +19,11 @@ import {
 	phone390Globals,
 	tablet820Globals
 } from '../message/messageStoryShell';
-import { CalendarPage, type CalendarLoadState } from './CalendarPage';
+import {
+	CalendarPage,
+	type CalendarLoadState,
+	type CalendarPageProps
+} from './CalendarPage';
 import { BlockerDialog } from './BlockerDialog';
 import { WorkingHoursDialog } from './WorkingHoursDialog';
 import {
@@ -76,6 +80,8 @@ import {
 
 interface HarnessProps {
 	role?: CalendarRole;
+	/** FE#2597 *34: the Direkteinladung an appointment came from. */
+	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
 	showUsernames?: boolean;
 	state?: CalendarLoadState;
@@ -187,7 +193,8 @@ const Scenario = ({
 	initialSheet,
 	splitDays,
 	shell = true,
-	freeTimes = false
+	freeTimes = false,
+	invitationOf
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
 	// the desktop layout squeezed into a narrow Storybook canvas broke).
@@ -459,6 +466,7 @@ const Scenario = ({
 			onJoin={withProposals ? fn() : undefined}
 			onStart={fn()}
 			onOpenChat={fn()}
+			invitationOf={invitationOf}
 			onResetFeed={() => setFeedToken((n) => n + 1)}
 			onSaveImport={(url) =>
 				setBusyImport({
@@ -3034,5 +3042,180 @@ export const RepeatingBlocker: StoryObj = {
 				/[2-9] Sperrzeiten/
 			)
 		);
+	}
+};
+
+/**
+ * FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
+ * accent bar instead of the pink block. It names the time and carries
+ * "Zum Chat" as its own button; the row itself still opens the entry.
+ */
+export const ListRowsTimeAndChat: Story = {
+	name: 'List — white rows with time and "Zum Chat" (#2597 *34)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group)'
+			);
+			if (!found) throw new Error('no appointment row yet');
+			return found;
+		});
+		await expect(getComputedStyle(row).backgroundColor).toBe(
+			'rgb(255, 255, 255)'
+		);
+		const inRow = within(row);
+		await expect(
+			inRow.getByText(/^\d{2}:\d{2}–\d{2}:\d{2}$/)
+		).toBeVisible();
+		const chat = inRow.getByRole('button', { name: /^Zum Chat mit / });
+		await userEvent.click(chat);
+		/* The button opens the chat, not the entry menu. */
+		await expect(within(document.body).queryByRole('menu')).toBeNull();
+		/* The rest of the row opens the Termin-Info, by pointer or Enter. */
+		const open = row.querySelector<HTMLElement>('.calEntry__listOpen')!;
+		open.focus();
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() =>
+			expect(
+				within(canvasElement).getByRole('heading', {
+					name: 'Termin-Info'
+				})
+			).toBeVisible()
+		);
+	}
+};
+
+/**
+ * FE#2597 *34 (Frank, 30 Nov): a click on a list row opens the Termin-Info,
+ * which looks like the chat settings: back arrow, who and when, the facts
+ * as icon rows, "Link kopieren" for a Direkteinladung, then the actions.
+ * "Zurück" returns to the row.
+ */
+export const ListRowOpensInfo: Story = {
+	name: 'List — a row opens the Termin-Info (#2597 *34)',
+	args: {
+		initialView: 'list',
+		invitationOf: (entry) =>
+			entry.type === 'appointment' && entry.kind === 'video'
+				? {
+						url: 'https://app.oriso.org/einladung/3f9a2c',
+						topic: 'Schulden und Finanzen'
+					}
+				: undefined
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		const open = row.querySelector<HTMLElement>('.calEntry__listOpen')!;
+		await userEvent.click(open);
+		const title = await canvas.findByRole('heading', {
+			name: 'Termin-Info'
+		});
+		await waitFor(() => expect(title).toHaveFocus());
+		const info = within(
+			canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-entry-info"]'
+			)!
+		);
+		await expect(info.getByText('Schulden und Finanzen')).toBeVisible();
+		await expect(info.getByText('Dauer')).toBeVisible();
+		await expect(
+			info.getByRole('button', { name: 'Zum Chat' })
+		).toBeVisible();
+		await userEvent.click(
+			info.getByRole('button', { name: 'Link kopieren' })
+		);
+		await expect(
+			info.getByRole('button', { name: 'Link kopiert' })
+		).toBeVisible();
+		/* The list underneath is out of reach while the info is open. */
+		await expect(
+			canvasElement.querySelector('.calendarStage__under')
+		).toHaveAttribute('inert');
+		await userEvent.click(
+			info.getByRole('button', { name: 'Zurück zur Liste' })
+		);
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+			).toBeNull()
+		);
+		await waitFor(() => expect(open).toHaveFocus());
+	}
+};
+
+/** Review on #2624: in fullscreen, Escape closes the Termin-Info first. */
+export const InfoEscapeKeepsFullscreen: Story = {
+	name: 'List — Escape closes the Termin-Info, then fullscreen (#2597 *34)',
+	args: { initialView: 'list', fullscreen: true },
+	play: async ({ canvasElement }) => {
+		const page = () =>
+			canvasElement.querySelector('.calendarPage--fullscreen');
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow .calEntry__listOpen'
+			);
+			if (!found) throw new Error('no list row yet');
+			return found;
+		});
+		await expect(page()).not.toBeNull();
+		await userEvent.click(row);
+		await findCy('calendar-entry-info');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+			).toBeNull()
+		);
+		await expect(page()).not.toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page()).toBeNull());
+	}
+};
+
+/**
+ * FE#2597 *34 part 3 (Frank, 30 Nov: "Eigene Spalte daneben"): with
+ * colleagues shown, the list keeps one's own dates in its own column and
+ * gives each colleague a column of their own beside it, the same days with
+ * times. A colleague's row opens the Termin-Info as well.
+ */
+export const ListColleagueColumns: Story = {
+	name: 'List — a column per colleague shown (#2597 *34)',
+	args: { initialView: 'list', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const kaya = within(
+			await canvas.findByRole('region', { name: 'Termine von A. Kaya' })
+		);
+		await canvas.findByRole('region', { name: 'Termine von Ich' });
+		await canvas.findByRole('region', { name: /^Termine von E\. Demir/ });
+		/* Kaya's dates are in her column only, not mixed into one's own. */
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-list-column-entry-k1"]'
+			);
+			if (!found) throw new Error('no colleague row yet');
+			return found;
+		});
+		await expect(kaya.getByText('11:00–12:00')).toBeVisible();
+		await expect(
+			canvasElement.querySelector('.calEntry[data-entry-id="k1"]')
+		).toBeNull();
+		await userEvent.click(row);
+		const info = await canvas.findByRole('heading', {
+			name: 'Termin-Info'
+		});
+		await waitFor(() => expect(info).toHaveFocus());
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zurück zur Liste' })
+		);
+		await waitFor(() => expect(row).toHaveFocus());
 	}
 };

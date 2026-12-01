@@ -3426,8 +3426,10 @@
 				},
 				"title": "Ayarlar",
 				"keyboardShortcuts": "Klavye Kısayolları",
-				"myLinks": "Bağlantılarım"
-			}
+				"myLinks": "Bağlantılarım",
+				"callDevices": "Kamera ve ses"
+			},
+			"favourites": "Varsayılanlarım"
 		},
 		"spokenLanguages": {
 			"info": "Tavsiye isteyenlere tavsiyede bulunabileceğiniz dil(ler)i seçin. Almanca varsayılan dil olarak önceden seçilidir ve kaldırılamaz.",
@@ -3595,6 +3597,18 @@
 			"edit": "{{name}} için görünen adı değiştir",
 			"set": "{{name}} için görünen adı belirle",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"favourites": {
+			"title": "Varsayılanlarım",
+			"description": "Takvim, görüşme listesi ve yeni görüşme grupları bunlarla açılır. İstediğiniz zaman değiştirebilirsiniz.",
+			"calendarView": "Takvim şu görünümle açılır",
+			"circleFormat": "Yeni görüşme grubu biçimi",
+			"circleFormatLast": "En son kullanıldığı gibi",
+			"listFilter": "Görüşmelerim şununla açılır",
+			"listFilterAll": "Tüm görüşmeler",
+			"none": "Önceki gibi (liste)",
+			"everywhere": "Hesabınız için geçerlidir, diğer tarayıcılarda da.",
+			"saveError": "Seçiminiz kaydedilemedi. Lütfen tekrar deneyin."
 		},
 		"notificationsCard": {
 			"title": "Bildirimler",
@@ -5012,7 +5026,15 @@
 			"title": "Silinmiş danışan",
 			"hint": "Bu sohbet silindi. Kişisel veriler ve mesajlar artık mevcut değil.",
 			"preview": "Sohbet silindi",
-			"previewArchived": "Silindi · arşivde"
+			"previewArchived": "Silindi · arşivde",
+			"topicUnknown": "silindi"
+		},
+		"draft": {
+			"tag": "Taslak"
+		},
+		"fallback": {
+			"topic": "Talep",
+			"preview": "Danışmanlık bekliyor"
 		}
 	},
 	"statusOverlay": {
@@ -8542,6 +8564,25 @@
 				"video": "Görüntülü",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Tüm gün",
+			"chatFor": "{{name}} ile sohbete git",
+			"columnOf": "{{name}} randevuları",
+			"empty": "Bu dönemde randevu yok"
+		},
+		"info": {
+			"title": "Randevu bilgisi",
+			"back": "Listeye dön",
+			"facts": "Randevu",
+			"topic": "Konu",
+			"date": "Tarih",
+			"time": "Saat",
+			"duration": "Süre",
+			"with": "Kiminle",
+			"link": "Davet bağlantısı",
+			"copied": "Bağlantı kopyalandı",
+			"actions": "İşlemler"
 		}
 	},
 	"guestAccountMode": {
@@ -8558,6 +8599,7 @@
 			"PERMANENT": "Yeni misafirler kendi hesabını oluşturur."
 		},
 		"newGuestsOnly": "Yalnızca bağlantıyı bundan sonra açan kişiler için geçerlidir.",
+		"setByTraeger": "Kurumunuz belirler.",
 		"entry": {
 			"withoutAccount": "Hesapsız katıl",
 			"withAccount": "Hesap oluştur",
@@ -8712,5 +8754,23 @@
 			"skip": "Atla",
 			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, mikrofon ve hoparlör",
+		"intro": "Aramalarınız bu seçimle başlar. Yalnızca bu cihazdaki bu tarayıcı için geçerlidir.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Hoparlör",
+		"browserDefault": "Tarayıcı varsayılanı",
+		"start": "Cihazları test et",
+		"startHint": "Tarayıcınız kamera ve mikrofon için izin isteyecek. Ancak bundan sonra cihazlarınızı seçebilirsiniz.",
+		"asking": "Tarayıcınız kamera ve mikrofon için izin istiyor …",
+		"stop": "Testi bitir",
+		"retry": "Tekrar kontrol et",
+		"speakerNotChoosable": "Tarayıcınız hoparlörü kendisi seçer. Cihazınızın ses ayarlarından ayarlayabilirsiniz.",
+		"savedMissing": "„{{label}}“ şu anda bağlı değil. O zamana kadar arama varsayılan cihazı kullanır.",
+		"blur": "Arka planı bulanıklaştır",
+		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
+		"reset": "Seçimi sıfırla"
 	}
 }

@@ -46,6 +46,7 @@ import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { useMyDirectLinks } from './useMyDirectLinks';
 import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { FETCH_ERRORS } from '../../api/fetchData';
+import { useGuestAccountModes } from '../guestAccountMode/useGuestAccountModes';
 
 export { CREATE_CHAT_PATH };
 
@@ -173,6 +174,7 @@ export const MyDirectLinksPanel = ({
 		);
 	}, [overview, t, toggleFailed]);
 	/* #2252: an invitation with a date is edited in the shared dialog. */
+	const guestAccountModesFor = useGuestAccountModes();
 	const [editingInvitation, setEditingInvitation] =
 		useState<DirectLink | null>(null);
 	const [invitationError, setInvitationError] = useState<string>();
@@ -347,6 +349,8 @@ export const MyDirectLinksPanel = ({
 				<InvitationDialog
 					variant="invitation"
 					mode="edit"
+					linkMedium={editingInvitation.medium}
+					guestAccountModesFor={guestAccountModesFor}
 					initial={{
 						...(editingInvitation.appointment
 							? {

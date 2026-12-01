@@ -41,6 +41,36 @@ describe('GuestAccountModeSelect', () => {
 		expect(screen.queryByRole('listbox')).toBeNull();
 	});
 
+	it('with one allowed mode shows it as a line, without a choice (ORISO-Admin#1560)', () => {
+		render(
+			<GuestAccountModeSelect
+				value="PERMANENT"
+				onChange={vi.fn()}
+				allowed={['TEMPORARY']}
+			/>
+		);
+		expect(screen.queryByRole('button')).toBeNull();
+		const fixed = screen.getByTestId('guest-account-mode-fixed');
+		expect(fixed.textContent).toContain(
+			'guestAccountMode.option.TEMPORARY'
+		);
+		expect(fixed.textContent).toContain('guestAccountMode.setByTraeger');
+	});
+
+	it('without the hint still says the Träger set the one mode', () => {
+		render(
+			<GuestAccountModeSelect
+				value="PERMANENT"
+				onChange={vi.fn()}
+				allowed={['TEMPORARY']}
+				showHint={false}
+			/>
+		);
+		const fixed = screen.getByTestId('guest-account-mode-fixed');
+		expect(fixed.textContent).not.toContain('guestAccountMode.hint.');
+		expect(fixed.textContent).toContain('guestAccountMode.setByTraeger');
+	});
+
 	it('offers only the modes the server allows', () => {
 		render(
 			<GuestAccountModeSelect
