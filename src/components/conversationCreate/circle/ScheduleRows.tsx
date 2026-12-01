@@ -27,6 +27,8 @@ import { SplitButton } from '../../splitButton/SplitButton';
 import { RowMenu, RowMenuOption } from '../RowMenu';
 import { modalRootOf } from '../anchoredMenu';
 import { RepeatCountField } from './RepeatCountField';
+import { formatScheduleDate } from './scheduleDate';
+import { normalizeTimelineLocale } from '../../sessionsList/futureTimelineTime';
 /* FE#2597 *1: the rows also live in the Direkteinladung dialog. */
 import '../conversationCreate.styles.scss';
 
@@ -100,7 +102,11 @@ export const ScheduleRows = ({
 	modalities = MODALITIES
 }: ScheduleRowsProps) => {
 	const show = (row: RowKey) => rows.includes(row);
-	const { t: translate } = useTranslation();
+	const { t: translate, i18n } = useTranslation();
+	const dateLocale = normalizeTimelineLocale(
+		i18n.resolvedLanguage,
+		i18n.language
+	);
 	const [openRow, setOpenRow] = useState<OpenRow>(null);
 	const rootRef = useRef<HTMLDivElement | null>(null);
 	/* In a dialog the menus open inside it, not under its backdrop and
@@ -205,7 +211,10 @@ export const ScheduleRows = ({
 						icon={<Date400Icon />}
 						label={
 							isChosen('date') && value.startDate
-								? dayjs(value.startDate).format('D. MMMM YYYY')
+								? formatScheduleDate(
+										value.startDate,
+										dateLocale
+									)
 								: translate('groupChat.circle.rows.dateLabel')
 						}
 						variant={variantFor('date', isChosen('date'))}

@@ -321,7 +321,7 @@ export const Walkthrough = () => {
 		return () => setActiveTourId(null);
 	}, [shownTourId, setActiveTourId]);
 
-	// Feeds the practice banner's "Step i of N"; inert for the ordinary tours.
+	// Feeds the practice step progress; inert for the ordinary tours.
 	const reportPracticeProgress = usePracticeTourProgressReporter(
 		isPracticeRun ? runTour : undefined
 	);

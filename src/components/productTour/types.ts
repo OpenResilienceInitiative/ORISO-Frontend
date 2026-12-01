@@ -135,6 +135,14 @@ export interface TourDefinition {
 	dismissible?: boolean;
 	/** Guided actions cannot be skipped when their required control is absent. */
 	requiredTargetPolicy?: 'skip' | 'stop';
+	/**
+	 * Decide optional steps without a route once, when the tour starts: a
+	 * step whose target is absent then is passed over for the whole run.
+	 * Keeps "Step n of m" stable instead of shrinking mid-tour. Only for
+	 * tours whose route-less optional targets live in the app shell (nav
+	 * rail) or on the start page.
+	 */
+	resolveOptionalAtStart?: boolean;
 }
 
 export interface TourProgress {

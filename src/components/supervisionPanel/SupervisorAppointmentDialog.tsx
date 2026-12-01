@@ -119,7 +119,7 @@ export const SupervisorAppointmentDialog = ({
 		onSave,
 		onClose
 	});
-	// The practice banner stays usable over the dialog (FE#2545), as over
+	// The practice tour step (its X ends practice) stays usable over the dialog, as over
 	// "Supervisor verwalten"; outside practice there is no such element.
 	const practiceControls = document.querySelector<HTMLElement>(
 		'[data-practice-controls]'
