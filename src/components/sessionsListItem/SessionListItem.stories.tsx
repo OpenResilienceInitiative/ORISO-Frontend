@@ -1998,10 +1998,23 @@ export const GroupChatRow: Story = {
 		await expect(
 			part(row, '.sessionsListItem__consultingTypeIcon--team')
 		).toBeTruthy();
-		// The team icon does not make this row a scheduled circle.
+		// The team icon does not make this row a scheduled circle: the menu
+		// (Interna P0, 1 Dec 2026: every counsellor group card has one) offers
+		// group info, never the circle settings.
+		await userEvent.click(part(row, '.sessionsListItem__menuIcon'));
+		await waitFor(() =>
+			expect(
+				document.querySelector(
+					'[data-cy="session-list-menu-group-info"]'
+				)
+			).not.toBeNull()
+		);
 		await expect(
-			row.querySelector('.sessionsListItem__menuIcon')
+			document.querySelector(
+				'[data-cy="session-list-menu-chat-settings"]'
+			)
 		).toBeNull();
+		await userEvent.keyboard('{Escape}');
 	}
 };
 
