@@ -99,12 +99,6 @@ const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
 
-/** The same colour at `tone` at most: hue and chroma kept. */
-const darkened = (colour: string, tone: number): string => {
-	const h = Hct.fromInt(argbFromHex(colour));
-	return hex(Hct.from(h.hue, h.chroma, Math.min(h.tone, tone)).toInt());
-};
-
 interface BrandFamily {
 	role: string;
 	onRole: string;
@@ -763,19 +757,13 @@ export const computeOrisoPalette = (
 		scheme === 'dark'
 			? tokens['--m3-on-primary']
 			: tokens['--m3-on-primary-fixed'];
-	const fixedFill = tokens['--m3-primary-fixed'];
+	// Frank, 1 Dec (*5, revised): the selected card is the darkest surface,
+	// darker than the resting cards. The brand stays on the selection ring
+	// and the topic pill, so the card itself stays calm in every Träger colour.
 	const selectedSurface =
-		scheme !== 'dark'
-			? tokens['--m3-surface-container-low']
-			: Math.min(
-						wcagContrast(tokens['--m3-on-surface'], fixedFill),
-						wcagContrast(
-							tokens['--m3-on-surface-variant'],
-							fixedFill
-						)
-				  ) >= threshold
-				? fixedFill
-				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
+		scheme === 'dark'
+			? tokens['--m3-surface-container-lowest']
+			: tokens['--m3-surface-container-low'];
 	// The brand container drawn as text or icon (active navigation, composer
 	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
 	// legible brand ink where it does not (a light Träger colour, or the deep
@@ -845,10 +833,8 @@ export const computeOrisoPalette = (
 			scheme === 'dark'
 				? hex(primaryPalette.tone(90))
 				: tokens['--m3-surface'],
-		// The selected card carries the accent (FE#1134): in light the quiet
-		// surface it always had, in dark the dark brand fill.
-		// A light Träger override would wash out the card's own text, so the
-		// card then takes the same colour darkened.
+		// The selected card (FE#1134): in light the quiet surface it always
+		// had, in dark the lowest surface (Frank, 1 Dec, *5 revised).
 		'--oriso-selected-surface': selectedSurface,
 		'--oriso-selected-surface-focus':
 			scheme === 'dark'
