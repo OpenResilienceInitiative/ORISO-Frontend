@@ -285,8 +285,17 @@ body.productTour--running .MuiSnackbar-root {
 // exercise. While a practice dialog is open the card leaves its target and
 // sits at the bottom left, above the dialog and its backdrop (z-index 1500,
 // MUI's tooltip layer, as the removed banner used), so its text and X stay
-// usable. Practice dialogs are up to 680 px wide (supervisor appointment;
-// call start 560 px, manage supervisors 600 px).
+// usable.
+
+// The widest dialog that can open during practice: the perspective preview
+// (880 px; supervisor appointment 680 px, call start 560 px, manage
+// supervisors 600 px). Raise it when a wider one joins, so the card never
+// sits beside a dialog it overlaps.
+$practice-dialog-max-width: 880px;
+
+// Room for a 260 px card beside it, with 16 px margin and 16 px gap.
+$practice-card-beside-from: $practice-dialog-max-width + 2 * (260px + 32px);
+
 body:has(.MuiDialog-root)
 	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
 	position: fixed !important;
@@ -299,11 +308,13 @@ body:has(.MuiDialog-root)
 		display: none !important;
 	}
 
-	// Wide screens: beside the widest practice dialog, with 16 px margin and
-	// 16 px gap. 260 px of room needs 680 + 2 * (260 + 32) = 1264 px.
-	@media (width >= 1264px) {
+	// Wide screens: beside the widest practice dialog.
+	@media (width >= $practice-card-beside-from) {
 		.productTourTooltip {
-			width: min(400px, calc((100vw - 680px) / 2 - 32px));
+			width: min(
+				400px,
+				calc((100vw - #{$practice-dialog-max-width}) / 2 - 32px)
+			);
 		}
 	}
 }
@@ -314,7 +325,7 @@ body:has(.MuiDialog-root)
 // ProductTourTooltip). Where card and dialog together are taller than the
 // screen, the container scrolls: the dialog's X and action row are never
 // under the card, at worst one scroll away.
-@media (width < 1264px) {
+@media (width < $practice-card-beside-from) {
 	body:has(
 			.react-joyride__floater .productTourTooltip[data-practice-controls]
 		)
