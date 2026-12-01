@@ -38,7 +38,12 @@ export const buildPersonalRegistrationLink = (
  * counsellor already uses; everything else (403, 5xx, network) says nothing
  * about the name, so the counsellor is asked to reload and try again.
  */
-export const publicSlugSaveErrorKey = (error: unknown): string => {
+/** What `fetchData` rejects with: the raw response for a 409, an Error otherwise. */
+export type PublicSlugSaveFailure = Error | Response;
+
+export const publicSlugSaveErrorKey = (
+	error: PublicSlugSaveFailure
+): string => {
 	if (error instanceof Response && error.status === 409) {
 		return 'profile.data.publicSlug.notification.errorTaken';
 	}
