@@ -26,6 +26,8 @@ import { GroupChatSeriesFieldsValue } from '../../groupChat/GroupChatSeriesField
 import { SplitButton } from '../../splitButton/SplitButton';
 import { RowMenu, RowMenuOption } from '../RowMenu';
 import { RepeatCountField } from './RepeatCountField';
+import { formatScheduleDate } from './scheduleDate';
+import { normalizeTimelineLocale } from '../../sessionsList/futureTimelineTime';
 
 /**
  * Schedule rows of the Gesprächskreis settings screen (Figma 8482-30552,
@@ -81,7 +83,11 @@ export const ScheduleRows = ({
 	languageOptions,
 	valuesAreChosen = false
 }: ScheduleRowsProps) => {
-	const { t: translate } = useTranslation();
+	const { t: translate, i18n } = useTranslation();
+	const dateLocale = normalizeTimelineLocale(
+		i18n.resolvedLanguage,
+		i18n.language
+	);
 	const [openRow, setOpenRow] = useState<OpenRow>(null);
 	const dateRef = useRef<HTMLDivElement | null>(null);
 	const durationRef = useRef<HTMLDivElement | null>(null);
@@ -177,7 +183,7 @@ export const ScheduleRows = ({
 				icon={<Date400Icon />}
 				label={
 					isChosen('date') && value.startDate
-						? dayjs(value.startDate).format('D. MMMM YYYY')
+						? formatScheduleDate(value.startDate, dateLocale)
 						: translate('groupChat.circle.rows.dateLabel')
 				}
 				variant={variantFor('date', isChosen('date'))}
