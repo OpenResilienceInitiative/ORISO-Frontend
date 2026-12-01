@@ -318,10 +318,16 @@ const target = (page: Page, name: string): Locator =>
 
 const tooltip = (page: Page) => page.locator('.productTourTooltip');
 
-export const banner = (page: Page): Locator =>
-	page.getByTestId('practice-banner');
+/**
+ * The practice controls: since the banner went, the tour card carries the
+ * exit (X) while practising (`data-practice-controls`, ProductTourTooltip).
+ * Visible from the first step until the practice closes.
+ */
+export const practiceControls = (page: Page): Locator =>
+	page.locator('[data-practice-controls]');
 
-const bannerCovers = (page: Page, name: string): Promise<boolean> =>
+/** The practice card must never cover the anchor it points at. */
+const controlsCover = (page: Page, name: string): Promise<boolean> =>
 	page.evaluate((anchorName) => {
 		const element = document.querySelector(
 			`[data-tour-target="${anchorName}"]`
@@ -333,19 +339,19 @@ const bannerCovers = (page: Page, name: string): Promise<boolean> =>
 					box.y + box.height / 2
 				)
 			: null;
-		return !!top?.closest('[data-testid="practice-banner"]');
+		return !!top?.closest('[data-practice-controls]');
 	}, name);
 
 /**
- * Clicks a tour anchor as a counsellor would. The practice banner rests at the
- * bottom left of the list column and must never cover an anchor; if it does,
- * the run fails instead of working around it.
+ * Clicks a tour anchor as a counsellor would. The practice card sits beside
+ * the anchor and must never cover it; if it does, the run fails instead of
+ * working around it.
  */
 const clickTarget = async (page: Page, name: string) => {
 	await expect(target(page, name)).toBeVisible();
 	expect(
-		await bannerCovers(page, name),
-		`the practice banner covers the "${name}" anchor at ${page.viewportSize()?.width}px width`
+		await controlsCover(page, name),
+		`the practice card covers the "${name}" anchor at ${page.viewportSize()?.width}px width`
 	).toBe(false);
 	await target(page, name).click();
 };
@@ -451,10 +457,10 @@ export const openThePracticeEnquiry = async (page: Page): Promise<number> => {
 	return total;
 };
 
-/** "End practice" in the banner. */
-export const endFromBanner = (page: Page) =>
-	banner(page)
-		.getByRole('button', { name: exactText('practice.banner.end') })
+/** The practice card's X: it ends the tour and with it the practice. */
+export const endFromControls = (page: Page) =>
+	practiceControls(page)
+		.getByRole('button', { name: exactText('walkthrough.close') })
 		.click();
 
 /**

@@ -1,7 +1,7 @@
 // @vitest-environment oriso-jsdom
 /**
  * The REAL practice tours walk through the REAL app shell pieces
- * (tour host, banner, navigation bar, practice surface + sandbox, session
+ * (tour host, navigation bar, practice surface + sandbox, session
  * containers) exactly as `Routing` wires them. Only Joyride's overlay is
  * captured (as in `ProductTourAdapter.component.test.tsx`) and browser gaps
  * are filled; anchors, routes, advance conditions and events are real.
@@ -29,7 +29,6 @@ import { Context as ResponsiveContext } from 'react-responsive';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
 import { createStore, Provider as JotaiProvider } from 'jotai';
-import userEvent from '@testing-library/user-event';
 // Preload the lazy composer and session view during collection.
 import '../components/messageSubmitInterface/messageSubmitInterfaceComponent';
 import '../components/session/SessionView';
@@ -65,7 +64,6 @@ import { config } from '../resources/scripts/config';
 import { teardownLocalSession } from '../components/logout/logout';
 import { MatrixClientService } from '../services/matrixClientService';
 import { PracticeLayer } from './PracticeLayer';
-import { PracticeBanner } from './PracticeBanner';
 import { PracticeSurface } from './PracticeSurface';
 import { PracticeOverviewSection } from './PracticeOverviewSection';
 import { practiceCalendarTour, practiceTours } from './practiceTours';
@@ -400,7 +398,6 @@ const renderApp = ({
 						// The shell as `Routing` wires it, below `PracticeLayer`.
 						<PracticeLayer>
 							<Walkthrough />
-							<PracticeBanner />
 							<NavigationBar
 								routerConfig={routerConfig}
 								onLogout={() => undefined}
@@ -792,8 +789,16 @@ const progressWrites = () =>
 		)
 		.map(({ status }) => status);
 
-const banner = () =>
-	within(screen.getByRole('status', { name: 'practice.banner.title' }));
+/** The tour step's X: the only exit from practice (P0 Übungen). */
+const closeTour = () =>
+	act(() => {
+		joyride!.onEvent({
+			action: 'close',
+			index: joyride!.stepIndex,
+			status: 'running',
+			type: 'step:after'
+		});
+	});
 
 /**
  * The Gesprächskreis flow from the settings on (FE#2545): "Erstellen" makes
@@ -802,7 +807,7 @@ const banner = () =>
  * minimises into the dock, expands and leaves, and the tour completes.
  * `cameraAllowed: false` refuses camera and microphone like a browser and
  * offers only network speech voices, so Carimat murmurs instead of speaking;
- * `endInCall` presses the banner's End while the call is on screen.
+ * `endInCall` closes the tour (its X) while the call is on screen.
  */
 const createOpenStartAndCall = async (
 	configureIndex: number,
@@ -975,9 +980,7 @@ const createOpenStartAndCall = async (
 	}
 	expectOnlyLocalSpeech();
 	if (endInCall) {
-		fireEvent.click(
-			banner().getByRole('button', { name: 'practice.banner.end' })
-		);
+		closeTour();
 		await waitFor(
 			() => expect(getPracticeSnapshot().status).toBe('inactive'),
 			SLOW
@@ -1329,7 +1332,8 @@ const walkTheSupervisionTour = async ({
 		within(panel!).getByText('message.supervisionChangedTitle');
 	}, SLOW);
 
-	// 10: calls in the supervision chat, explained; Next (no Back).
+	// 10: the call buttons in the supervision chat (shown in practice
+	// whatever the tenant allows); Next (no Back).
 	await expectStep(9);
 	pressNext(9);
 
@@ -1494,9 +1498,7 @@ describe('practice flows on the real app shell', () => {
 		// The queue step follows on the enquiries list.
 		await expectStep(stepIndexOf('livechat-queue'));
 
-		fireEvent.click(
-			banner().getByRole('button', { name: 'practice.banner.end' })
-		);
+		closeTour();
 		await waitFor(
 			() => expect(getPracticeSnapshot().status).toBe('inactive'),
 			SLOW
@@ -1525,7 +1527,6 @@ describe('practice flows on the real app shell', () => {
 		app.resize(1440);
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(getPracticeSnapshot().status).toBe('inactive');
-		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		expect(progressWrites()).not.toContain('completed');
 	}, 120000);
 
@@ -1539,7 +1540,6 @@ describe('practice flows on the real app shell', () => {
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(getPracticeNetworkGuard()).toBeFalsy();
-		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		// Still the explanation tour, on its first step.
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('inactive');
@@ -1647,7 +1647,7 @@ describe('practice flows on the real app shell', () => {
 		await createOpenStartAndCall(create + 3, { topic: true });
 	}, 120000);
 
-	it('Gesprächskreis: banner End during the practice call stops every track and closes the audio', async () => {
+	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -1851,10 +1851,10 @@ describe('practice flows on the real app shell', () => {
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
-	it('Supervision where the supervision chat allows no call: no appointment step, still done', async () => {
+	it('Supervision where the tenant allows no call (P0 Übungen): practice still shows the calls and the appointment step', async () => {
 		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
 		await app.request(SUPERVISION);
-		await walkTheSupervisionTour({ appointment: false });
+		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
 	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {
@@ -1872,7 +1872,6 @@ describe('practice flows on the real app shell', () => {
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(joyride).toBeNull();
 		expect(getPracticeSnapshot().status).toBe('inactive');
-		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		expect(progressWrites()).toEqual([]);
 	});
 
@@ -1912,7 +1911,6 @@ describe('practice flows on the real app shell', () => {
 		app.resize(1200);
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(getPracticeSnapshot().status).toBe('inactive');
-		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		expect(progressWrites()).not.toContain('completed');
 	}, 120000);
 
@@ -1959,29 +1957,17 @@ describe('practice flows on the real app shell', () => {
 		}
 	}, 120000);
 
-	it('banner End remains keyboard-accessible while "Supervisor verwalten" is open', async () => {
+	it('the tour X ends practice while "Supervisor verwalten" is open', async () => {
 		const app = renderApp();
 		await app.request(SUPERVISION);
 		await toTheAcceptedSupervisionCase();
 		await findAndWriteToTheSupervisor();
-		// The real focus trap stays active; jsdom supplies no visible
-		// geometry. Only from here: the walk itself needs the real layout.
-		vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
-			() => [{ width: 100, height: 40 }] as unknown as DOMRectList
-		);
 		await openManageSupervisors();
 		const dialog = screen.getByRole('dialog', {
 			name: 'managePeople.supervision.title'
 		});
-		const end = banner().getByRole('button', {
-			name: 'practice.banner.end'
-		});
-		const close = within(dialog).getByRole('button', { name: 'app.close' });
-		await waitFor(() => expect(document.activeElement).toBe(close));
-		await userEvent.tab({ shift: true });
-		expect(document.activeElement).toBe(end);
-		expect(end.closest('[aria-hidden="true"]')).toBeNull();
-		await userEvent.keyboard('{Enter}');
+
+		closeTour();
 
 		await waitFor(
 			() => expect(getPracticeSnapshot().status).toBe('inactive'),
@@ -1993,51 +1979,13 @@ describe('practice flows on the real app shell', () => {
 		expectNothingLeftThePracticeWorld();
 	}, 120000);
 
-	it('banner Restart mid-flow: same guard, fresh case with the accept available again, tour back at step 1', async () => {
-		const app = renderApp({ teamDiscussion: false });
-		await app.start(ACCEPT);
-		await openThePracticeEnquiry();
-		const accept = await expectStep(2);
-		await afterWorldEvent(
-			PRACTICE_TOUR_EVENTS.enquiryAccepted,
-			async () => {
-				fireEvent.click(accept!);
-			}
-		);
-		await expectStep(3);
-		const guard = getPracticeNetworkGuard();
-
-		fireEvent.click(
-			banner().getByRole('button', { name: 'practice.banner.restart' })
-		);
-
-		await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('active');
-		expect(getPracticeNetworkGuard()).toBe(guard);
-		// The accepted case is an open enquiry again.
-		await openThePracticeEnquiry();
-		await expectStep(2);
-
-		fireEvent.click(
-			banner().getByRole('button', { name: 'practice.banner.end' })
-		);
-		await waitFor(
-			() => expect(getPracticeSnapshot().status).toBe('inactive'),
-			SLOW
-		);
-		expect(route()).toBe(HELP_ROUTE);
-		expectNothingLeftThePracticeWorld();
-	}, 120000);
-
-	it('banner End mid-flow: the real page comes back where practice started, and the run is not marked done', async () => {
+	it('tour X mid-flow: the real page comes back where practice started, and the run is not marked done', async () => {
 		const app = renderApp();
 		await app.start(ACCEPT);
 		await openThePracticeEnquiry();
 		await expectStep(2);
 
-		fireEvent.click(
-			banner().getByRole('button', { name: 'practice.banner.end' })
-		);
+		closeTour();
 
 		await waitFor(
 			() => expect(getPracticeSnapshot().status).toBe('inactive'),
@@ -2046,12 +1994,9 @@ describe('practice flows on the real app shell', () => {
 		expect(route()).toBe(HELP_ROUTE);
 		expect(screen.getByTestId('help-page')).toBeTruthy();
 		expect(joyride).toBeNull();
-		expect(
-			screen.queryByRole('status', { name: 'practice.banner.title' })
-		).toBeNull();
 		expect(progressWrites()).not.toContain('completed');
-		expect(progressWrites()).not.toContain('skipped');
-		expect(progressWrites().at(-1)).toBe('not_started');
+		// Closing a tour with its X marks it skipped, as for every tour.
+		expect(progressWrites().at(-1)).toBe('skipped');
 		expect(window.fetch).toBe(networkFetch);
 		expectNothingLeftThePracticeWorld();
 	}, 120000);
@@ -2072,9 +2017,6 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeNetworkGuard()).toBeNull();
 		expect(window.fetch).toBe(networkFetch);
 		expect(getMatrixClientService()).toBe(realMatrixService);
-		expect(
-			screen.queryByRole('status', { name: 'practice.banner.title' })
-		).toBeNull();
 		expect(route()).toBe(HELP_ROUTE);
 		expectNothingLeftThePracticeWorld();
 	});

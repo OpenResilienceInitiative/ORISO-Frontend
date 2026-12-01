@@ -18,4 +18,7 @@ export {
 } from './practiceMode';
 export { PracticeBlockedRequestError } from './networkGuard';
 export { leavePracticeCall, openPracticeCallStage } from './practiceCallStore';
+// The Supervision call buttons and the composer's microphone (P0 Übungen);
+// the Gesprächskreis call opens the practice call stage instead.
+export { simulatePracticeCallStart } from './practiceCallStart';
 export { PRACTICE_SUPERVISION_TOUR_ID } from './practiceTourIds';

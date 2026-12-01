@@ -32,7 +32,6 @@ import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { config } from '../../resources/scripts/config';
 import { replaceTenantSettings } from '../../utils/tenantSettingsHelper';
-import { PracticeBanner } from '../../practice/PracticeBanner';
 import { PracticeLayer } from '../../practice/PracticeLayer';
 import { PracticeSurface } from '../../practice/PracticeSurface';
 import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
@@ -177,7 +176,7 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 
 /**
  * The authenticated shell as `Routing.tsx` builds it, below `PracticeLayer`:
- * tour host, practice banner, navigation, header, and the routed content in
+ * tour host, navigation, header, and the routed content in
  * `PracticeSurface`. Profile and sessions are the real pages.
  */
 const PracticeFlowStage = ({
@@ -263,7 +262,6 @@ const PracticeFlowStage = ({
 										<SessionSupport>
 											<PracticeLayer>
 												<Walkthrough />
-												<PracticeBanner />
 												<div
 													className="app__wrapper"
 													style={{ height: '100vh' }}
@@ -586,7 +584,7 @@ export const AcceptAnEnquiryWithTeamDiscussion: Story = {
 };
 
 export const CancelAnExercise: Story = {
-	name: 'End resets an interrupted exercise · desktop',
+	name: 'The step X ends an interrupted exercise · desktop',
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		const card = (
@@ -602,19 +600,18 @@ export const CancelAnExercise: Story = {
 		await expectStep(1, 6);
 		await next();
 		await expectStep(2, 6);
+		// P0 Übungen: the floating card is gone; the step's X ends practice.
 		await userEvent.click(
-			screen.getByRole('button', { name: 'Übung beenden' })
+			screen.getByRole('button', { name: 'Rundgang schließen' })
 		);
-		await expectExited(canvas, storageBefore, 'not_started');
+		await expectExited(canvas, storageBefore, 'skipped');
 		const restored = canvas
 			.getByRole('heading', { name: 'Übung: Anfrage annehmen' })
 			.closest('li')!;
-		await expect(
-			within(restored).getByText('Nicht gestartet')
-		).toBeVisible();
+		await expect(within(restored).getByText('Übersprungen')).toBeVisible();
 		await expect(
 			requestLog.filter(({ method }) => method === 'PUT').at(-1)?.status
-		).toBe('not_started');
+		).toBe('skipped');
 	}
 };
 
@@ -882,11 +879,11 @@ const tabTo = async (control: HTMLElement) => {
 };
 
 export const ManageSupervisorsWithKeyboard: Story = {
-	name: 'Supervisor verwalten and End with keyboard · desktop',
+	name: 'Supervisor verwalten and the step X with keyboard · desktop',
 	parameters: {
 		docs: {
 			description: {
-				story: 'The Supervision tour up to "Supervisor verwalten"; from there only Tab, Enter and typing: "Wechseln" at Robin, Kim, the reason, then the permanent banner\'s End while the dialog stays open. No practice data leaves the page and the run is not marked done.'
+				story: 'The Supervision tour up to "Supervisor verwalten"; from there only Tab, Enter and typing: "Wechseln" at Robin, Kim, the reason, then the tour step\'s X while the dialog stays open. No practice data leaves the page and the run is not marked done.'
 			}
 		}
 	},
@@ -923,25 +920,21 @@ export const ManageSupervisorsWithKeyboard: Story = {
 			}
 		);
 		await step(
-			'Reach the permanent banner and end while the dialog remains open',
+			"Reach the tour step's X and end while the dialog remains open",
 			async () => {
-				const banner = screen.getByRole('status', {
-					name: 'Übungsmodus'
+				const close = screen.getByRole('button', {
+					name: 'Rundgang schließen'
 				});
-				await expect(banner.closest('[aria-hidden="true"]')).toBeNull();
+				await expect(close.closest('[aria-hidden="true"]')).toBeNull();
 				await expect(screen.getByRole('dialog')).toBeVisible();
-				await tabTo(
-					within(banner).getByRole('button', {
-						name: 'Übung beenden'
-					})
-				);
+				await tabTo(close);
 				await userEvent.keyboard('{Enter}');
 				await waitFor(
 					() => expect(getPracticeSnapshot().status).toBe('inactive'),
 					SLOW
 				);
 				await expect(screen.queryByRole('dialog')).toBeNull();
-				await expectIsolated(storageBefore, 'not_started');
+				await expectIsolated(storageBefore, 'skipped');
 				await expect(
 					requestLog.some(({ status }) => status === 'completed')
 				).toBe(false);

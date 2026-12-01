@@ -184,7 +184,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe('composer media controls and practice mode (no voice, no attachments)', () => {
+describe('composer media controls and practice mode (simulated voice, no attachments)', () => {
 	it('offers voice recording, attachments and the file input outside practice', () => {
 		const { container } = render(<Composer />);
 
@@ -193,23 +193,30 @@ describe('composer media controls and practice mode (no voice, no attachments)',
 		expect(container.querySelector('input[type="file"]')).not.toBeNull();
 	});
 
-	it('offers none of them while practising', () => {
+	it('while practising shows the microphone (P0 Übungen) but no attachments; the microphone records nothing', () => {
 		enterPracticeMode({ tourId: 'consultant-practice-accept' });
+		const getUserMedia = vi.fn();
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getUserMedia }
+		});
 
 		const { container } = render(<Composer />);
 
-		expect(screen.queryByRole('button', VOICE)).toBeNull();
 		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
 		expect(container.querySelector('input[type="file"]')).toBeNull();
+		fireEvent.click(screen.getByRole('button', VOICE));
+		expect(getUserMedia).not.toHaveBeenCalled();
 	});
 
-	it('drops them when practice starts under an already mounted composer', () => {
+	it('drops the attachments when practice starts under an already mounted composer', () => {
 		const { container } = render(<Composer />);
 		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 
 		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
 
-		expect(screen.queryByRole('button', VOICE)).toBeNull();
+		expect(screen.getByRole('button', VOICE)).toBeTruthy();
+		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
 		expect(container.querySelector('input[type="file"]')).toBeNull();
 	});
 });
