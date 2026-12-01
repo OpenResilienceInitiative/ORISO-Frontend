@@ -8615,7 +8615,8 @@
 				"conflict": "Ihr Konto wird gerade gelöscht oder ist bereits dauerhaft.",
 				"generic": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
 			}
-		}
+		},
+		"setByTraeger": "Legt Ihr Träger fest."
 	},
 	"managePeople": {
 		"self": "(Sie)",

@@ -8599,6 +8599,7 @@
 			"PERMANENT": "Les nouveaux invités créent leur propre compte."
 		},
 		"newGuestsOnly": "Ne s’applique qu’aux personnes qui ouvrent le lien désormais.",
+		"setByTraeger": "Défini par votre organisme.",
 		"entry": {
 			"withoutAccount": "Rejoindre sans compte",
 			"withAccount": "Créer un compte",

@@ -11,6 +11,23 @@
 		line-height: 20px;
 	}
 
+	/* #1560: one allowed mode — the Träger decides, no choice to make. */
+	&__fixedValue {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 20px;
+
+		svg {
+			width: 20px;
+			height: 20px;
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
 	&__hint {
 		color: var(--m3-on-surface-variant, #444748);
 		font-size: 12px;
