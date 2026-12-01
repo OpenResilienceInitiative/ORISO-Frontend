@@ -36,15 +36,13 @@ FROM node:$NODE_VERSION
 
 ARG PORT=80
 
-# CVE-2026-14456: OpenSSL DoS via unbounded memory growth in the QUIC server.
-# Alpine 3.24 ships the fix in 3.5.8-r0, but the pinned node:22-alpine still
-# carries 3.5.7-r0 and upstream has not rebuilt, so bumping the base digest
-# does not help. Take the patched packages straight from the Alpine repo.
+# OpenSSL 3.5.9-r2 from Alpine fixes CVE-2026-124709 in both shared libraries.
 #
 # CVE-2026-85091: zlib heap buffer overflow in gz_vacate(). Same situation:
 # the pinned base carries 1.3.2-r0, Alpine 3.24 ships the fix in 1.3.2-r1.
 # CVE-2026-107891: Alpine 3.24 fixes musl and musl-utils in 1.2.6-r3.
-RUN apk upgrade --no-cache libssl3 libcrypto3 zlib musl musl-utils
+RUN apk upgrade --no-cache zlib musl musl-utils \
+	&& apk add --no-cache 'libssl3>=3.5.9-r2' 'libcrypto3>=3.5.9-r2'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
