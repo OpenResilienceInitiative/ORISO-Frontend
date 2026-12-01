@@ -3396,3 +3396,102 @@ export const GroupRailAvatarCustomTheme: Story = {
 		expect(getComputedStyle(animal).boxShadow).toBe('none');
 	}
 };
+
+/** A Träger's dark tokens on a wrapper, so several brands sit side by side. */
+function DarkBrandColumn({ primary }: { primary: string }) {
+	const { tokens } = computeOrisoPalette({ primary }, 'dark');
+	return (
+		<div
+			data-brand={primary}
+			style={{
+				...(tokens as React.CSSProperties),
+				backgroundColor: tokens['--m3-surface'],
+				padding: 8
+			}}
+		>
+			<div style={{ ...listShell, maxWidth: 400 }} role="list">
+				<RuntimeCard
+					index={0}
+					isBeforeActive
+					item={runtimeSessionItem({
+						sessionOverrides: {
+							id: 4402,
+							matrixRoomId: '!dark-before:matrix.example.org'
+						} as any
+					})}
+				/>
+				<RuntimeCard index={1} item={runtimeSessionItem()} />
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Frank, 1 Dec (*5): in dark the selected card takes the supervision header
+ * tone (25 % brand fill on the lowest surface) instead of the full brand
+ * fill, for every Träger colour. Topic and postcode read as one pill with
+ * one even 1 px outline in the container tone.
+ */
+export const DarkSelectedCardAcrossBrands: Story = {
+	name: 'Dunkel — ausgewählte Karte im Supervision-Ton (drei Träger)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<div
+				style={{
+					display: 'grid',
+					gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+					gap: 12
+				}}
+			>
+				{['#a5000a', '#1d4f91', '#2e7d32'].map((primary) => (
+					<DarkBrandColumn key={primary} primary={primary} />
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.sessionsListItem--active')
+			).toHaveLength(3)
+		);
+		for (const column of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-brand]'
+		)) {
+			const row = column.querySelector<HTMLElement>(
+				'.sessionsListItem--active'
+			)!;
+			const brand = computeOrisoPalette(
+				{ primary: column.dataset.brand! },
+				'dark'
+			).tokens;
+			const rgb = (hex: string) =>
+				`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+			const card = getComputedStyle(
+				part(row, '.sessionsListItem__content')
+			);
+			await waitFor(() =>
+				expect(card.backgroundColor).toBe(
+					rgb(brand['--oriso-selected-surface'])
+				)
+			);
+			// Calmer than the topic pill's own fill, so the pill stays visible.
+			await expect(card.backgroundColor).not.toBe(
+				rgb(brand['--oriso-topic-tag-active-bg'])
+			);
+			const topic = getComputedStyle(
+				part(row, '.sessionsListItem__topic')
+			);
+			const postcode = getComputedStyle(
+				part(row, '.sessionsListItem__postcode')
+			);
+			// One even outline around the whole pill.
+			await expect(topic.borderTopWidth).toBe('1px');
+			await expect(postcode.borderTopWidth).toBe('1px');
+			await expect(topic.borderTopColor).toBe(postcode.borderTopColor);
+			await expect(postcode.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		}
+	}
+};

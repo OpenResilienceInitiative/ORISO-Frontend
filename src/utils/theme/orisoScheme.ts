@@ -97,6 +97,23 @@ export const normalizeHex = (value: string, label: string): string => {
 
 const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
+/** Share of the brand fill in the dark selected card (supervision header tone). */
+const SELECTED_SURFACE_BRAND_SHARE = 0.25;
+
+/** CSS `color-mix(in srgb, a share, b)` as a hex value. */
+const mixSrgb = (a: string, b: string, share: number): string =>
+	'#' +
+	[1, 3, 5]
+		.map((i) =>
+			Math.round(
+				parseInt(a.slice(i, i + 2), 16) * share +
+					parseInt(b.slice(i, i + 2), 16) * (1 - share)
+			)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('');
+
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
 
 /** The same colour at `tone` at most: hue and chroma kept. */
@@ -737,7 +754,7 @@ export const computeOrisoPalette = (
 			? tokens['--m3-on-primary']
 			: tokens['--m3-on-primary-fixed'];
 	const fixedFill = tokens['--m3-primary-fixed'];
-	const selectedSurface =
+	const darkSelectedBase =
 		scheme !== 'dark'
 			? tokens['--m3-surface-container-low']
 			: Math.min(
@@ -749,6 +766,18 @@ export const computeOrisoPalette = (
 				  ) >= threshold
 				? fixedFill
 				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
+	// Frank, 1 Dec (*5): in dark the selected card takes the supervision
+	// header's tone, 25 % of the brand fill on the lowest surface, instead of
+	// the full brand fill. Calm, still branded, and the topic pill keeps its
+	// own fill on it. Same mix as `.panelHeader--supervision`.
+	const selectedSurface =
+		scheme !== 'dark'
+			? darkSelectedBase
+			: mixSrgb(
+					darkSelectedBase,
+					tokens['--m3-surface-container-lowest'],
+					SELECTED_SURFACE_BRAND_SHARE
+				);
 	// The brand container drawn as text or icon (active navigation, composer
 	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
 	// legible brand ink where it does not (a light Träger colour, or the deep

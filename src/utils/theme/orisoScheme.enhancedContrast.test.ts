@@ -74,7 +74,8 @@ describe('enhanced contrast scheme', () => {
 		// instead of 4–6) and the new --oriso-card-divider, --oriso-outline-rest
 		// --oriso-rail-badge-surface, --oriso-(on-)live-surface and
 		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink,
-		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*,
+		// --oriso-(on-)selected-surface(-focus) (dark: the supervision header tone,
+		// 25 % brand fill on the lowest surface, Frank *5), --oriso-drag-handle, --oriso-call-*,
 		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
 		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
 		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
@@ -85,7 +86,7 @@ describe('enhanced contrast scheme', () => {
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'a58f851609d8db44e1d0d3377f12fb147f11162acc9ff7ef1fe8b0cc351847b7'
+			'213db4ded8488a897c33bd1766998f048570c9bb3b8d8478c6fee979a084b2c7'
 		);
 	});
 

@@ -892,6 +892,23 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		color: $session-active-border;
 	}
 
+	// Frank, 1 Dec (*5): on the calm dark selected card the topic and postcode
+	// read as one pill with one even outline in the container tone: light
+	// label on the container fill, light postcode on the card's own fill.
+	html[data-oriso-personal-scheme='dark'] &--active {
+		.sessionsListItem__topicPostcodeGroup .sessionsListItem__topic {
+			border: 1px solid $topic-tag-active-bg;
+			border-right: none;
+			padding: 2px 4px 2px 12px;
+		}
+
+		.sessionsListItem__postcode {
+			background-color: transparent;
+			border-color: $topic-tag-active-bg;
+			color: var(--oriso-deep-brand-ink, #ffdad5);
+		}
+	}
+
 	&__icon {
 		> .chatAvatarOutline {
 			@include chat-avatar-small-halo(
