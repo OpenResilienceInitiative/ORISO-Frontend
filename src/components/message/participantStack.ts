@@ -17,10 +17,15 @@ export interface StackParticipant {
 	firstName?: string;
 	lastName?: string;
 	/**
-	 * Advice seeker → the deterministic animal avatar. A counsellor renders
-	 * their CHOSEN avatar when they made one (#1047), otherwise the same animal.
+	 * Advice seeker → the deterministic animal avatar (or their picked animal).
 	 */
 	isAsker?: boolean;
+	/**
+	 * Known staff (counsellor, moderator, supervisor): their chosen motif, or
+	 * their initials when they never chose (Frank, 2026-12-01). Absent = role
+	 * unknown, the avatar keeps the stored choice or the derived animal.
+	 */
+	isCounsellor?: boolean;
 	/** The counsellor's chosen avatar (#1046/#1047); absent = no choice made. */
 	avatarKind?: string | null;
 	avatarId?: string | null;
@@ -53,8 +58,13 @@ export const STACK_OVERLAP = 12;
 export const HEADER_STACK_AVATAR_SIZE = 48;
 export const HEADER_STACK_OVERLAP = 24;
 
-/** Figma #430: a room header shows at most four avatars before "+N". */
+/** Figma #430: four avatars before "+N" (legacy default, previews). */
 export const STACK_MAX_VISIBLE = 4;
+/**
+ * Room headers (Frank, 1 Dec 2026): the session-list card's stack — three
+ * faces, then a "+N" badge on the last face, for every conversation type.
+ */
+export const HEADER_STACK_MAX_VISIBLE = 3;
 /**
  * Phone (< 900 px): back button, type pill and the inline call buttons
  * already take two thirds of a 390 px row, so the header shows one avatar +

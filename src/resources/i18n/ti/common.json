@@ -1155,6 +1155,8 @@
 					"moderatorHeadline": "ናይ ጉጅለ ርክብ {{eta}} ክጅምር እዩ።",
 					"moderatorOverdueHeadline": "ጉጅለ ይጽበ ኣሎ።",
 					"moderatorSubtitle": "ድሉዋት ምስ ኮንኩም ነቲ ቻት ክትጅምርዎ ትኽእሉ ኢኹም።",
+					"moderatorSubtitleAudio": "ድሉዋት ምስ ኮንኩም ነቲ ናይ ድምጺ ጻውዒት ክትጅምርዎ ትኽእሉ ኢኹም።",
+					"moderatorSubtitleVideo": "ድሉዋት ምስ ኮንኩም ነቲ ቪድዮ ጻውዒት ክትጅምርዎ ትኽእሉ ኢኹም።",
 					"netiquetteLabel": "ሕጊ ዝርርብ · ሕጊ {{no}}",
 					"netiquetteTitle": "ሕግታት ዝርርብ",
 					"overdueCaption": "እቲ ምጽባይ ቁሩብ ዘሕፍር ይኸውን ኣሎ …",

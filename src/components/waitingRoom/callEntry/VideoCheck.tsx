@@ -16,6 +16,11 @@ export interface VideoCheckProps {
 	name: string;
 	/** The person's animal: the picture whenever the camera is off. */
 	avatar: Avatar;
+	/**
+	 * Draws the person instead of `avatar`'s animal, e.g. a counsellor's
+	 * initials (Frank, 2026-12-01); `avatar` then only gives the colours.
+	 */
+	face?: (size: number) => React.ReactNode;
 	/** The live camera; without one the tile shows a neutral stand-in. */
 	stream?: MediaStream | null;
 	cameraOn: boolean;
@@ -41,6 +46,7 @@ export interface VideoCheckProps {
 export const VideoCheck = ({
 	name,
 	avatar,
+	face,
 	stream,
 	cameraOn,
 	cameraAvailable = true,
@@ -128,11 +134,15 @@ export const VideoCheck = ({
 						}}
 					>
 						<Box aria-hidden data-testid="video-avatar">
-							<AnimalAvatar
-								avatar={avatar}
-								size={phone ? 64 : 88}
-								outline={false}
-							/>
+							{face ? (
+								face(phone ? 64 : 88)
+							) : (
+								<AnimalAvatar
+									avatar={avatar}
+									size={phone ? 64 : 88}
+									outline={false}
+								/>
+							)}
 						</Box>
 						<Typography
 							sx={{
@@ -164,7 +174,15 @@ export const VideoCheck = ({
 						color: '#fff'
 					}}
 				>
-					<AnimalAvatar avatar={avatar} size={22} outline={false} />
+					{face ? (
+						face(22)
+					) : (
+						<AnimalAvatar
+							avatar={avatar}
+							size={22}
+							outline={false}
+						/>
+					)}
 					{micOn ? (
 						<MicLevelMeter
 							level={micLevel}

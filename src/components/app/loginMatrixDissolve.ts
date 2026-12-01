@@ -11,6 +11,10 @@
 // technology reads the page unchanged. CSS runs the timeline (opacity and
 // transform only); one frame loop swaps signs.
 
+import { LOGIN_MATRIX_TIMING } from './loginMatrixTiming';
+
+export { LOGIN_MATRIX_TIMING };
+
 const segmenter =
 	typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
 const graphemes = (value: string) =>
@@ -55,26 +59,6 @@ export function warmSigns() {
 	probe.getBoundingClientRect();
 	requestAnimationFrame(() => requestAnimationFrame(() => probe.remove()));
 }
-
-/** Milliseconds on one timeline, before `--login-matrix-pace` stretches it. */
-export const LOGIN_MATRIX_TIMING = {
-	// The button answers the press first, then the heading names the step;
-	// only then does the form start to encrypt, a little at a time.
-	values: 700,
-	lead: 1000,
-	drift: 70,
-	scatter: 1400,
-	letters: 500,
-	field: 200,
-	outline: 900,
-	turn: 520,
-	settle: 700,
-	/** How often a turning sign changes: slow enough to read as calm. */
-	rattle: 150,
-	wave: 1800,
-	/** The fade back into the page once the answer is there. */
-	out: 320
-};
 
 /** A scene still fading out; a new attempt finishes it at once. */
 let leaving: (() => void) | null = null;
@@ -202,7 +186,12 @@ function build(
 	return svg;
 }
 
-export function startLoginMatrix(form: HTMLElement) {
+/**
+ * `startedAt` is the press (`performance.now()` time). The scene is built
+ * only shortly before anything shows (`LOGIN_MATRIX_BUILD_AFTER_MS`), yet its
+ * timeline still counts from the press.
+ */
+export function startLoginMatrix(form: HTMLElement, startedAt?: number) {
 	const T = LOGIN_MATRIX_TIMING;
 	const style = getComputedStyle(form);
 	const pace = parseFloat(style.getPropertyValue('--login-matrix-pace')) || 1;
@@ -219,7 +208,7 @@ export function startLoginMatrix(form: HTMLElement) {
 		(field) =>
 			!field.closest('.loginForm__otp:not(.loginForm__otp--active)')
 	);
-	const started = performance.now();
+	const started = Math.min(startedAt ?? Infinity, performance.now());
 	// Pieces built a frame late still land on the same timeline.
 	const offset = () => (performance.now() - started) / pace;
 	let line = 0;
@@ -305,14 +294,15 @@ export function startLoginMatrix(form: HTMLElement) {
 			rain.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--fall:${Math.round(height * 0.55)}px`;
 		};
 		place(area);
-		const count = Math.ceil(area.width / 32);
+		// Few, short strands: a hint of the curtain, not a wall (#2688).
+		const count = Math.ceil(area.width / 64);
 		for (const side of ['top', 'bottom']) {
 			const half = document.createElement('div');
 			half.dataset.side = side;
 			for (let i = 0; i < count; i++) {
 				const strand = document.createElement('span');
 				const text = document.createTextNode(
-					signs(8 + Math.floor(Math.random() * 12))
+					signs(6 + Math.floor(Math.random() * 6))
 				);
 				strand.style.cssText = `--at:${Math.round(T.lead + T.scatter * 2 * Math.random() - shift)};--speed:${(6 + Math.random() * 6).toFixed(2)};--run:${Math.random().toFixed(2)}`;
 				strand.append(text);

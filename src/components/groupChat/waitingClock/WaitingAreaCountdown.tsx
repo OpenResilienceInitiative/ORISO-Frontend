@@ -9,6 +9,10 @@ import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion'
 import { ClockDigits, ClockDigitsPop } from './ClockDigits';
 import { FACE_MAX, faceDigitCount, faceDigits } from './waitingClockDigits';
 import './waitingAreaCountdown.styles';
+import {
+	type ModeratorCallKind,
+	moderatorSubtitleKey
+} from './moderatorSubtitle';
 
 /** ORISO design palette for the waiting box, resolved through the M3 tokens. */
 const RED = 'var(--m3-primary-container, #cc1e1c)';
@@ -339,6 +343,8 @@ export interface WaitingAreaCountdownProps {
 	 * with you in a moment" (#1499). Default `participant`.
 	 */
 	audience?: 'participant' | 'moderator';
+	/** An audio or video circle's moderator starts the call, not the chat. */
+	callKind?: ModeratorCallKind;
 	onAnimationOffChange?: (off: boolean) => void;
 	/**
 	 * Vertical gap between headline, clock and the rest, in px. Default 26.
@@ -386,6 +392,7 @@ export const WaitingAreaCountdown = ({
 	hideMotionToggle = false,
 	animationOff: animationOffProp,
 	audience = 'participant',
+	callKind,
 	onAnimationOffChange,
 	gap = 26,
 	nowMs,
@@ -625,7 +632,7 @@ export const WaitingAreaCountdown = ({
 	// kannst auch ein Komma machen" — and nobody clicks "a number" any more,
 	// there is one card now. Short enough to hold one line at 375 px.
 	const subtitle = moderator
-		? tr('moderatorSubtitle')
+		? tr(moderatorSubtitleKey(callKind))
 		: isOverdue
 			? tr('overdueSubtitle')
 			: canFlip

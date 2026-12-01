@@ -248,14 +248,6 @@
 				align-items: center;
 				padding-inline: 12px;
 				overflow: hidden;
-				font: 500 12px monospace;
-				letter-spacing: 0.1em;
-			}
-			[data-login-curtain-shape='field']::before {
-				content: '0 1 0 0 1 1 0 1';
-			}
-			[data-login-curtain-shape='field']:nth-of-type(even)::before {
-				content: '1 0 1 0 0 1 0 1';
 			}
 			[data-login-curtain-shape='button'] {
 				display: grid;
@@ -266,38 +258,9 @@
 				background: var(--stage-color);
 				color: var(--stage-ink);
 				opacity: 1;
-				font: 500 14px monospace;
-			}
-			[data-login-curtain-shape='button']::before,
-			[data-login-curtain-shape='button']::after {
-				grid-area: 1 / 1;
-				animation: loginCurtainDigits 3600ms steps(1) infinite;
-			}
-			[data-login-curtain-shape='button']::before {
-				content: '1 0 1 1 0 0 1 0';
-			}
-			[data-login-curtain-shape='button']::after {
-				content: '1 0 1 0 0 0 1 0';
-				opacity: 0;
-				animation-delay: -1800ms;
-			}
-			@keyframes loginCurtainDigits {
-				0%,
-				100% {
-					opacity: 1;
-				}
-				50% {
-					opacity: 0;
-				}
 			}
 			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
 				pointer-events: none;
-			}
-			[data-phase='revealing']
-				[data-login-curtain-shape='button']::before,
-			[data-phase='revealing']
-				[data-login-curtain-shape='button']::after {
-				animation-play-state: paused;
 			}
 			[data-login-curtain='horizontal'][data-phase='revealing']
 				[data-login-curtain-panel='stage'] {
@@ -318,10 +281,6 @@
 			@media (prefers-reduced-motion: reduce) {
 				[data-login-curtain-panel] {
 					transition: none;
-				}
-				[data-login-curtain-shape='button']::before,
-				[data-login-curtain-shape='button']::after {
-					animation: none;
 				}
 			}
 		</style>
