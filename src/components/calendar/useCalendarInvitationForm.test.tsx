@@ -15,6 +15,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { NewEntryDialog } from './NewEntryDialog';
 import { draftFromInvitation } from './useCalendarInvitationForm';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -139,11 +140,9 @@ describe('calendar "Termin" — the shared invitation form', () => {
 			onInviteNewPerson,
 			onSaveAppointment
 		});
-		fireEvent.change(
-			screen.getByLabelText('calendar.dialog.conversation'),
-			{
-				target: { value: 'new-person' }
-			}
+		choosePerson(
+			'calendar.dialog.conversation',
+			'directInvitation.dialog.newPerson.option'
 		);
 		await save();
 		expect(onInviteNewPerson).toHaveBeenCalledWith({

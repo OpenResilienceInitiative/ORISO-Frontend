@@ -403,6 +403,11 @@ export interface CalendarConversation {
 	bookable?: boolean;
 	/** FE#2325: the person's real avatar; see `CalendarEntry.avatar`. */
 	avatar?: CalendarPersonAvatar;
+	/**
+	 * Second line in the person picker, e.g. "Schulden · 10965": tells two
+	 * conversations with the same person apart.
+	 */
+	detail?: string;
 }
 
 export interface AppointmentDraft {

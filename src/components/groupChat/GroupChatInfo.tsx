@@ -52,6 +52,7 @@ import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { BanUserOverlay } from '../banUser/BanUser';
 import { BanUserConfirmDialog } from '../banUser/BanUserConfirmDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { usePracticeControlsElement } from '../../practice';
 import { LoadingIndicator } from '../loadingIndicator/LoadingIndicator';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useSession } from '../../hooks/useSession';
@@ -74,6 +75,8 @@ import { GroupChatCalendarMenu } from './GroupChatCalendarMenu';
 import { GroupChatRoleManager } from './GroupChatRoleManager';
 import { getGroupChatPlannedStart } from './groupChatDate';
 import { getGroupChatRepeatLabel } from './groupChatRepeatLabel';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import {
 	participantRole,
 	useGroupChatMemberRoles
@@ -219,6 +222,11 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// As in the session menu: the practice circle tour's last step
+			// waits until the success dialog is left (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
 			logout();
@@ -553,6 +561,9 @@ const GroupChatInfoFrame = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const { fromL } = useResponsive();
+	// Practice keeps the tour step (its X ends practice, its Next goes on)
+	// reachable while the Chat-Info dialog is open.
+	const practiceControls = usePracticeControlsElement(dialog && !hidden);
 	if (!dialog) {
 		return (
 			<div className="session groupChatInfo__card">
@@ -573,6 +584,7 @@ const GroupChatInfoFrame = ({
 				onClose={onClose}
 				width={760}
 				fullScreen={!fromL}
+				reachableOutside={practiceControls}
 				data-testid="group-chat-info-dialog"
 			>
 				{children}

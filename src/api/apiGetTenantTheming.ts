@@ -3,6 +3,10 @@ import { endpoints } from '../resources/scripts/endpoints';
 import { TenantDataInterface } from '../globalState/interfaces';
 import { getAuthenticatedTenantId } from '../utils/authenticatedTenant';
 import { apiGetAgencyById } from './apiGetAgencyId';
+import {
+	readTenantSeeds,
+	type TenantThemingSeedFields
+} from '../utils/theme/applyTenantTheme';
 
 /** Test seam: forget the agencies already asked for. */
 export const resetLinkTenantCache = () => linkTenants.clear();
@@ -15,10 +19,56 @@ const fetchTenant = (url: string): Promise<TenantDataInterface> =>
 		responseHandling: [FETCH_ERRORS.CATCH_ALL]
 	});
 
+/** The colour fields a Träger can change; everything else stays its own. */
+const COLOUR_FIELDS = [
+	'primaryColor',
+	'accent',
+	'signal',
+	'darkModeMainColor',
+	'darkModeAccentColor'
+] as const satisfies readonly (keyof TenantThemingSeedFields)[];
+
+/* The platform admin's colours (TenantService#416, tenant 0 with gaps filled
+   from the main Träger). An installation without that endpoint or without a
+   platform colour falls back to the main tenant. */
+const fetchPlatformColours =
+	async (): Promise<TenantThemingSeedFields | null> => {
+		for (const path of ['public/platform', 'public/']) {
+			const theming: TenantThemingSeedFields | undefined =
+				await fetchTenant(`${endpoints.tenantServiceBase}/${path}`)
+					.then((tenant) => tenant?.theming)
+					.catch(() => undefined);
+			if (readTenantSeeds(theming)) return theming;
+		}
+		return null;
+	};
+
+/* Frank, 1 Dec 2026 (W2/W8): what the platform admin sets applies. A Träger
+   that changed its colours keeps them; one without a colour of its own shows
+   the platform admin's instead of the compiled default, before sign-in and
+   after. A payload without theming is no branding answer and stays as is. */
+const withPlatformColours = async (
+	tenant: TenantDataInterface
+): Promise<TenantDataInterface> => {
+	if (!tenant?.theming || readTenantSeeds(tenant.theming)) return tenant;
+	const platform = await fetchPlatformColours();
+	if (!platform) return tenant;
+	const colours: TenantThemingSeedFields = {};
+	for (const field of COLOUR_FIELDS) {
+		if (field in platform) colours[field] = platform[field];
+	}
+	return { ...tenant, theming: { ...tenant.theming, ...colours } };
+};
+
+const fetchTenantWithPlatformColours = (url: string) =>
+	fetchTenant(url).then(withPlatformColours);
+
 export const apiGetPublicTenantById = (
 	tenantId: number
 ): Promise<TenantDataInterface> =>
-	fetchTenant(`${endpoints.tenantServiceBase}/public/id/${tenantId}`);
+	fetchTenantWithPlatformColours(
+		`${endpoints.tenantServiceBase}/public/id/${tenantId}`
+	);
 
 /* Both theming hooks resolve on load. They share the whole link
    resolution — agency, tenant and the fallback to the subdomain tenant — so
@@ -39,7 +89,9 @@ const getLinkTenant = (agencyId: number) => {
 			.then((tenant) => {
 				if (tenant) return tenant;
 				missed = true;
-				return fetchTenant(`${endpoints.tenantServiceBase}/public/`);
+				return fetchTenantWithPlatformColours(
+					`${endpoints.tenantServiceBase}/public/`
+				);
 			})
 			.finally(() => {
 				if (missed) linkTenants.delete(agencyId);
@@ -66,5 +118,7 @@ export const apiGetTenantTheming = async (
 	   resolves to nothing keeps the old answer. */
 	return linkAgencyId
 		? getLinkTenant(linkAgencyId)
-		: fetchTenant(`${endpoints.tenantServiceBase}/public/`);
+		: fetchTenantWithPlatformColours(
+				`${endpoints.tenantServiceBase}/public/`
+			);
 };

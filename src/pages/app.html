@@ -43,7 +43,9 @@
 		</style>
 		<script>
 			if (
-				location.pathname.replace(/\/+$/, '').toLowerCase() === '/login'
+				/^\/(login|themen|impressum|datenschutz|password-reset(\/confirm)?|registration(\/[^/]+)?|[^/]+\/registration(\/[^/]+)?|invite\/[^/]+(\/[^/]+)?|account-invite\/[^/]+|dpa-sign\/[^/]+)$/.test(
+					location.pathname.replace(/\/+$/, '').toLowerCase()
+				)
 			) {
 				document.documentElement.setAttribute(
 					'data-oriso-system-login',

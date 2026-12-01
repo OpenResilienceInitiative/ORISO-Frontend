@@ -175,7 +175,10 @@ describe('EncryptionSettingsPanel', () => {
 			/>
 		);
 		expect(await screen.findByText(UNAVAILABLE_TEXT)).toBeTruthy();
-		expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true);
+		// The panel reports attention from an effect after the text renders.
+		await waitFor(() =>
+			expect(onNeedsAttentionChange).toHaveBeenLastCalledWith(true)
+		);
 	});
 
 	it('stays quiet when this device has no encryption client (#2558)', async () => {
