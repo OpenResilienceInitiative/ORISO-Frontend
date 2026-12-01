@@ -2812,7 +2812,7 @@ const rgb = (hex: string) => {
 	return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
 };
 
-/** Selected card and topic chip follow the tenant's palette; Mail stays grey (Figma 316-16775). */
+/** Selected card and its topic chip follow the tenant's palette, a resting chip its accent; Mail stays grey (Figma 316-16775). */
 export const TenantPrimaryColour: Story = {
 	name: 'Träger-Farbe — Auswahl und Themen-Chip folgen ihr',
 	render: () => {
@@ -2859,17 +2859,20 @@ export const TenantPrimaryColour: Story = {
 		await expect(selectedChip.color).toBe(
 			tenant('--oriso-topic-tag-active-fg')
 		);
+		// A resting card's pill wears the accent colour (Frank, 1 Dec, *5).
 		const restingChip = style(resting, '.sessionsListItem__topic');
 		await expect(restingChip.backgroundColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
-		await expect(restingChip.color).toBe(tenant('--oriso-topic-tag-fg'));
+		await expect(restingChip.color).toBe(
+			tenant('--m3-on-secondary-fixed-variant')
+		);
 		const restingPostcode = style(resting, '.sessionsListItem__postcode');
 		await expect(restingPostcode.borderTopColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
 		await expect(restingPostcode.color).toBe(
-			tenant('--m3-primary-container')
+			tenant('--m3-on-secondary-fixed-variant')
 		);
 
 		for (const row of [selected, resting]) {
@@ -3797,13 +3800,13 @@ function DarkBrandColumn({ primary }: { primary: string }) {
 }
 
 /**
- * Frank, 1 Dec (*5): in dark the selected card takes the supervision header
- * tone (25 % brand fill on the lowest surface) instead of the full brand
- * fill, for every Träger colour. Topic and postcode read as one pill with
- * one even 1 px outline in the container tone.
+ * Frank, 1 Dec (*5, revised): in dark the selected card is the lowest
+ * surface, darker than the resting cards, for every Träger colour. A resting
+ * card's topic pill wears the accent colour; the selected card's pill steps
+ * up to the brand colour, with one even 1 px outline around topic and postcode.
  */
 export const DarkSelectedCardAcrossBrands: Story = {
-	name: 'Dunkel — ausgewählte Karte im Supervision-Ton (drei Träger)',
+	name: 'Dunkel — ausgewählte Karte dunkel, Pill in Markenfarbe (drei Träger)',
 	globals: { scheme: 'dark' },
 	render: () => {
 		seedMatrixRoom(2);
@@ -3847,15 +3850,31 @@ export const DarkSelectedCardAcrossBrands: Story = {
 					rgb(brand['--oriso-selected-surface'])
 				)
 			);
-			// Calmer than the topic pill's own fill, so the pill stays visible.
-			await expect(card.backgroundColor).not.toBe(
-				rgb(brand['--oriso-topic-tag-active-bg'])
+			// Darker than a resting card.
+			await expect(brand['--oriso-selected-surface']).toBe(
+				brand['--m3-surface-container-lowest']
+			);
+			const restRow = column.querySelector<HTMLElement>(
+				'.sessionsListItem:not(.sessionsListItem--active)'
+			)!;
+			const restTopic = getComputedStyle(
+				part(restRow, '.sessionsListItem__topic')
+			);
+			// Resting pill: accent colour. Selected pill: brand colour.
+			await expect(restTopic.backgroundColor).toBe(
+				rgb(brand['--m3-secondary-fixed'])
+			);
+			await expect(restTopic.color).toBe(
+				rgb(brand['--m3-on-secondary-fixed-variant'])
 			);
 			const topic = getComputedStyle(
 				part(row, '.sessionsListItem__topic')
 			);
 			const postcode = getComputedStyle(
 				part(row, '.sessionsListItem__postcode')
+			);
+			await expect(topic.backgroundColor).not.toBe(
+				restTopic.backgroundColor
 			);
 			// One even outline around the whole pill.
 			await expect(topic.borderTopWidth).toBe('1px');
