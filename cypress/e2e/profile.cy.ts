@@ -86,7 +86,8 @@ describe('profile', () => {
 		it('deactivate and activate email notification consultant', () => {
 			cy.contains('Profil').should('exist').click();
 			cy.contains('Einstellungen').should('exist').click();
-			cy.contains('E-Mail-Benachrichtigungen');
+			// #2558: e-mail is the first part of the one notifications card.
+			cy.contains('[data-testid=notifications-card] h3', 'Per E-Mail');
 			cy.get('.notifications__content .mr--1 input').should('be.checked');
 
 			cy.get('.notifications__content .mr--1').click();

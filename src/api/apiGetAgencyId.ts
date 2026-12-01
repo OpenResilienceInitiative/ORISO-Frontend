@@ -3,9 +3,15 @@ import { fetchData, FETCH_METHODS, FETCH_ERRORS } from './fetchData';
 import { AgencyDataInterface } from '../globalState/interfaces';
 import { apiGetConsultingType } from './apiGetConsultingType';
 
+/**
+ * Answers null when the centre is not there. A failed lookup (network, 5xx)
+ * answers null as well, unless `rejectOnFailure` is set: a registration draft
+ * must not take a short outage for a centre that is gone (#2588).
+ */
 export const apiGetAgencyById = async (
 	agencyId: number,
-	fetchConsultingTypeDetails?: boolean
+	fetchConsultingTypeDetails?: boolean,
+	rejectOnFailure = false
 ): Promise<AgencyDataInterface> => {
 	const url = endpoints.agencyServiceBase + '/' + agencyId;
 
@@ -31,7 +37,13 @@ export const apiGetAgencyById = async (
 				consultingTypeId: agency?.consultingType
 			})
 		};
-	} catch {
+	} catch (error) {
+		// A centre that is gone answers 204 or 404; anything else is a failed lookup.
+		const gone =
+			error instanceof Error &&
+			(error.message === FETCH_ERRORS.EMPTY ||
+				error.message === FETCH_ERRORS.NO_MATCH);
+		if (rejectOnFailure && !gone) throw error;
 		// Agency logo/metadata is non-critical — must not redirect anonymous chats to error.500.
 		return null;
 	}

@@ -4,7 +4,7 @@ import { UserDataContext } from '../../globalState';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
-import { ReactComponent as PenIcon } from '../../resources/img/icons/pen.svg';
+import { ProfileValueRow } from './ProfileValueRow';
 import { EditableData } from '../editableData/EditableData';
 import {
 	apiDeleteTwoFactorAuth,
@@ -162,24 +162,6 @@ export const ConsultantPrivateData = () => {
 						text={translate('profile.data.title.private')}
 						semanticLevel="5"
 					/>
-					{isEditDisabled && (
-						<span
-							role="button"
-							className="tertiary"
-							onClick={() => {
-								setIsEditDisabled(false);
-							}}
-						>
-							<PenIcon
-								title={translate(
-									'profile.data.edit.button.edit'
-								)}
-								aria-label={translate(
-									'profile.data.edit.button.edit'
-								)}
-							/>
-						</span>
-					)}
 				</div>
 				<Text
 					text={translate('profile.data.info.private')}
@@ -187,24 +169,35 @@ export const ConsultantPrivateData = () => {
 					className="tertiary"
 				/>
 			</div>
-			<div className="profile__data__item">
-				<p className="profile__data__label">
-					{translate('profile.data.userName')}
-				</p>
-				<p className="profile__data__content">{userData.userName}</p>
-			</div>
-			<EditableData
-				label={emailLabel}
-				type="email"
-				initialValue={userData.email}
-				isDisabled={isEditDisabled}
-				onValueIsValid={handleEmailChange}
-				isEmailAlreadyInUse={isEmailNotAvailable}
-				onBeforeRemoveButtonClick={() =>
-					isEmail2faActive && setOverlayActive(true)
-				}
-				onSingleFocus={() => isEmail2faActive && setOverlayActive(true)}
+			{/* #2558 B3: value rows with "Ändern" instead of the corner pencil. */}
+			<ProfileValueRow
+				label={translate('profile.data.userName')}
+				value={userData.userName}
+				testId="private-username-row"
 			/>
+			{isEditDisabled ? (
+				<ProfileValueRow
+					label={translate('profile.data.email')}
+					value={userData.email}
+					onEdit={() => setIsEditDisabled(false)}
+					testId="private-email-row"
+				/>
+			) : (
+				<EditableData
+					label={emailLabel}
+					type="email"
+					initialValue={userData.email}
+					isDisabled={false}
+					onValueIsValid={handleEmailChange}
+					isEmailAlreadyInUse={isEmailNotAvailable}
+					onBeforeRemoveButtonClick={() =>
+						isEmail2faActive && setOverlayActive(true)
+					}
+					onSingleFocus={() =>
+						isEmail2faActive && setOverlayActive(true)
+					}
+				/>
+			)}
 			{!isEditDisabled && (
 				<div className="editableData__buttonSet editableData__buttonSet--edit">
 					<Button
