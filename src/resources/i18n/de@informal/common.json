@@ -3450,7 +3450,7 @@
 		},
 		"staffJoin": {
 			"offer": {
-				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat dieses Termins siehst du dabei nicht.",
+				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat der Beratung siehst du dabei nicht.",
 				"status": "Du bist als Berater:in angemeldet"
 			},
 			"waiting": {
