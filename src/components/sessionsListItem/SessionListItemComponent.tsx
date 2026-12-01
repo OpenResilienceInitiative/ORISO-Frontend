@@ -109,7 +109,11 @@ import {
 	withTeamDiscussionParam
 } from './chatroomSettingsMenu';
 import { SessionListItemMenu } from './SessionListItemMenu';
-import { canEditGroupChatSettings } from '../groupChat/groupChatHelpers';
+import {
+	canEditGroupChatSettings,
+	canModerateGroupChat,
+	getStoppedGroupChatRemovalIds
+} from '../groupChat/groupChatHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
@@ -125,8 +129,11 @@ import {
 	archiveSessionSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
-	leaveGroupChatSuccessOverlayItem
+	leaveGroupChatSuccessOverlayItem,
+	stopGroupChatSecurityOverlayItem,
+	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
+import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { logout } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
@@ -613,7 +620,11 @@ export const SessionListItemComponent = ({
 			canEditGroupChatSettings(activeSession, userData),
 		isGroupChatActive: !!activeSession?.item?.active,
 		hasMatrixRoom: !!activeSession?.item?.matrixRoomId,
-		isGroupChatSubscribed: !!activeSession?.item?.subscribed
+		isGroupChatSubscribed: !!activeSession?.item?.subscribed,
+		canModerateGroupChat:
+			!!activeSession?.isGroup &&
+			canModerateGroupChat(activeSession, userData),
+		groupModeratorCount: activeSession?.item?.moderators?.length ?? 0
 	});
 	// Every flag below requires `!isAsker`, so this stays false for askers —
 	// their menu is gated separately on the legal-links branch.
@@ -621,7 +632,9 @@ export const SessionListItemComponent = ({
 		chatroomSettingsMenu.showArchive ||
 		chatroomSettingsMenu.showDearchive ||
 		chatroomSettingsMenu.showRequestHelp ||
-		chatroomSettingsMenu.showChatSettings;
+		chatroomSettingsMenu.showChatSettings ||
+		chatroomSettingsMenu.showGroupInfo ||
+		chatroomSettingsMenu.showStopGroup;
 
 	// Only an accepted session needs the lookup — an open enquiry always allows
 	// starting a discussion, so its availability is already decided above.
@@ -989,6 +1002,32 @@ export const SessionListItemComponent = ({
 		setOverlayActive(true);
 	};
 
+	// Interna P0: the same "Informationen & Einstellungen" route as the header.
+	const handleGroupInfo = () => {
+		setFlyoutOpen(false);
+		navigate(
+			getGroupChatInfoLink(
+				listPath,
+				activeSession.item.matrixRoomId,
+				activeSession.item.id,
+				getSessionListTab()
+			)
+		);
+	};
+
+	// Interna P0: "Chat beenden" from the card, with the header's confirmation.
+	const handleStopGroup = () => {
+		setFlyoutOpen(false);
+		setOverlayItem({
+			...stopGroupChatSecurityOverlayItem,
+			copy:
+				getModality(activeSession) === Modality.SELF_HELP
+					? translate('groupChat.stopChat.securityOverlay.copyRepeat')
+					: translate('groupChat.stopChat.securityOverlay.copySingle')
+		});
+		setOverlayActive(true);
+	};
+
 	// FE#781 / ADR-016: reuses SessionStream's `teamDiscussion=1` contract so
 	// the list menu opens the very same Team-Besprechung panel, expanded.
 	const handleRequestHelp = () => {
@@ -1045,17 +1084,36 @@ export const SessionListItemComponent = ({
 					setOverlayItem(groupChatErrorOverlayItem);
 				})
 				.finally(() => setIsRequestInProgress(false));
+		} else if (buttonFunction === OVERLAY_FUNCTIONS.STOP_GROUP_CHAT) {
+			// The stopper needs no "this group was stopped" notice from Matrix.
+			const roomId = activeSession.item.matrixRoomId;
+			if (roomId) markSelfLeave(roomId);
+			apiPutGroupChat(activeSession.item.id, GROUP_CHAT_API.STOP)
+				.then(() => setOverlayItem(stopGroupChatSuccessOverlayItem))
+				.catch(() => {
+					if (roomId) clearSelfLeave(roomId);
+					setOverlayItem(groupChatErrorOverlayItem);
+				})
+				.finally(() => setIsRequestInProgress(false));
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// A repeating group survives being stopped; everything else leaves
+			// the list (same rule as the header, getStoppedGroupChatRemovalIds).
+			const removalIds =
+				overlayItem === stopGroupChatSuccessOverlayItem
+					? getStoppedGroupChatRemovalIds(activeSession.item)
+					: activeSession.item.matrixRoomId
+						? [activeSession.item.matrixRoomId]
+						: [activeSession.item.id];
 			// Removing the card unmounts this overlay, so it is the last step.
 			setOverlayActive(false);
 			setOverlayItem(null);
 			setIsRequestInProgress(false);
-			sessionsDispatch({
-				type: REMOVE_SESSIONS,
-				ids: activeSession.item.matrixRoomId
-					? [activeSession.item.matrixRoomId]
-					: [activeSession.item.id]
-			});
+			if (removalIds) {
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					ids: removalIds
+				});
+			}
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
@@ -1511,6 +1569,8 @@ export const SessionListItemComponent = ({
 										onDearchive={handleDearchiveSession}
 										onRequestHelp={handleRequestHelp}
 										onLeaveGroup={handleLeaveGroup}
+										onGroupInfo={handleGroupInfo}
+										onStopGroup={handleStopGroup}
 										legalLinks={legalLinks}
 										agencyId={activeSession?.agency?.id}
 										onLegalLinkClick={(title, url) => {

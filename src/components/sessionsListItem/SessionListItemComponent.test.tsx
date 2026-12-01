@@ -35,9 +35,11 @@ const {
 	roomUnreadCountMock,
 	groupMembersMock,
 	localeState,
-	apiPutArchiveMock
+	apiPutArchiveMock,
+	apiPutGroupChatMock
 } = vi.hoisted(() => ({
 	apiPutArchiveMock: vi.fn(),
+	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
 		status: 'ready',
 		members: [] as any[]
@@ -56,6 +58,7 @@ afterEach(() => {
 	roomUnreadCountMock.mockReset();
 	roomUnreadCountMock.mockReturnValue(0);
 	apiPutArchiveMock.mockReset();
+	apiPutGroupChatMock.mockReset();
 	sessionsDispatch.mockClear();
 });
 
@@ -117,6 +120,7 @@ vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: () => Promise.resolve(null),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
+	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
 	apiPutDearchive: () => Promise.resolve()
 }));
 
@@ -325,7 +329,8 @@ const makeGroupSession = ({
 	active = false,
 	matrixRoomId = '!abc:matrix.example.org',
 	topic = 'Test group chat',
-	repetitive = false
+	repetitive = false,
+	moderators = [] as string[]
 } = {}) => ({
 	item: {
 		id: 101,
@@ -334,7 +339,7 @@ const makeGroupSession = ({
 		messageDate: 1700000000,
 		createDate: '2023-11-14T12:00:00Z',
 		topic,
-		moderators: [],
+		moderators,
 		consultingType: 1,
 		subscribed: true,
 		repetitive,
@@ -526,37 +531,99 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		expect(expectedPath).toContain('%3A');
 	});
 
-	it('test 3: non-owner consultant sees NO three-dot trigger', () => {
+	// Interna P0 (1 Dec 2026): every counsellor group card has a ⋮ menu that
+	// mirrors the header; the circle settings entry stays owner-only.
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const entry = (cy: string) =>
+		document.querySelector(`[data-cy="${cy}"]`) as HTMLElement | null;
+
+	it('test 3: a non-owner consultant gets the menu with group info, without chat settings', () => {
 		const session = makeGroupSession({
 			consultantId: 'other-consultant-99',
 			repetitive: true
 		});
 		renderItem(session, makeUserData(OWNER_USER_ID));
 
-		const trigger = screen.queryByRole('button', {
-			name: 'groupChat.info.settings.headline'
-		});
-		expect(trigger).toBeNull();
+		openMenu();
+
+		expect(entry('session-list-menu-group-info')).not.toBeNull();
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
 	});
 
-	it('test 4: owner of a RUNNING group chat sees NO three-dot trigger', () => {
+	it('test 4: the owner of a RUNNING group chat gets no chat settings entry', () => {
 		const session = makeGroupSession({ active: true, repetitive: true });
 		renderItem(session);
 
-		const trigger = screen.queryByRole('button', {
-			name: 'groupChat.info.settings.headline'
-		});
-		expect(trigger).toBeNull();
+		openMenu();
+
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
 	});
 
-	it('hides the circle settings entry for an internal group owner', () => {
+	it('hides the circle settings entry for an internal group owner, keeps the menu', () => {
 		renderItem(makeGroupSession());
 
-		expect(
-			screen.queryByRole('button', {
-				name: 'groupChat.info.settings.headline'
+		openMenu();
+
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
+		expect(entry('session-list-menu-group-info')).not.toBeNull();
+	});
+
+	it('opens "Informationen & Einstellungen" from the card', () => {
+		const matrixRoomId = '!abc:matrix.example.org';
+		renderItem(makeGroupSession({ matrixRoomId }));
+
+		openMenu();
+		fireEvent.click(entry('session-list-menu-group-info')!);
+
+		expect(mockNavigate).toHaveBeenCalledWith(
+			expect.stringContaining('groupChatInfo')
+		);
+	});
+
+	it('lets a moderator end a running internal group after confirming', async () => {
+		apiPutGroupChatMock.mockResolvedValue(undefined);
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
 			})
-		).toBeNull();
+		);
+
+		openMenu();
+		fireEvent.click(entry('session-list-menu-stop-group')!);
+		fireEvent.click(
+			await screen.findByText(
+				'groupChat.stopChat.securityOverlay.button1Label',
+				{ exact: false }
+			)
+		);
+
+		await waitFor(() =>
+			expect(apiPutGroupChatMock).toHaveBeenCalledWith(101, '/stop')
+		);
+	});
+
+	it('offers leaving only while another moderator stays', () => {
+		const { unmount } = renderItem(
+			makeGroupSession({ active: true, moderators: [OWNER_USER_ID] })
+		);
+		openMenu();
+		expect(entry('session-list-menu-leave-group')).toBeNull();
+		unmount();
+
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
+			})
+		);
+		openMenu();
+		expect(entry('session-list-menu-leave-group')).not.toBeNull();
 	});
 });
 

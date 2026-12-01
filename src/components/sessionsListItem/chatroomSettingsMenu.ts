@@ -38,6 +38,10 @@ export interface ChatroomSettingsMenuInput {
 	hasMatrixRoom: boolean;
 	/** The caller has joined the group (`session.item.subscribed`). */
 	isGroupChatSubscribed: boolean;
+	/** Owner or moderator of the group (`canModerateGroupChat`). */
+	canModerateGroupChat: boolean;
+	/** `session.item.moderators.length`; a sole moderator must not leave. */
+	groupModeratorCount: number;
 }
 
 export interface ChatroomSettingsMenuVisibility {
@@ -46,6 +50,10 @@ export interface ChatroomSettingsMenuVisibility {
 	showRequestHelp: boolean;
 	showChatSettings: boolean;
 	showLeaveGroup: boolean;
+	/** Counsellor group cards: "Informationen & Einstellungen" (members). */
+	showGroupInfo: boolean;
+	/** Counsellor group cards: "Chat beenden", moderators only. */
+	showStopGroup: boolean;
 }
 
 export const getChatroomSettingsMenuVisibility = ({
@@ -63,7 +71,9 @@ export const getChatroomSettingsMenuVisibility = ({
 	canEditGroupChatSettings,
 	isGroupChatActive,
 	hasMatrixRoom,
-	isGroupChatSubscribed
+	isGroupChatSubscribed,
+	canModerateGroupChat,
+	groupModeratorCount
 }: ChatroomSettingsMenuInput): ChatroomSettingsMenuVisibility => {
 	// Mirrors the header menu's gates in SessionMenu.tsx so both entry points
 	// stay in lockstep. A supervisor only observes a colleague's session, so it
@@ -96,17 +106,30 @@ export const getChatroomSettingsMenuVisibility = ({
 	const showChatSettings =
 		!isAsker && isGroup && canEditGroupChatSettings && hasMatrixRoom;
 
-	// #1923: counsellors keep leaving from the chat header, where the
-	// moderator count is known and a sole moderator cannot leave.
+	// The group entries below mirror the room header (SessionMenuFlyoutGroup
+	// in SessionMenu.tsx), so a counsellor's group card — Interna above all —
+	// never stands without a menu (P0, 1 Dec 2026).
+	const isCounsellorGroup = !isAsker && isConsultant && isGroup;
+	const isJoinedRunningGroup =
+		isGroup && isGroupChatActive && isGroupChatSubscribed;
+
+	// #1923: askers may always leave; a sole moderator must not orphan the
+	// group, so a counsellor leaves only while another moderator stays.
 	const showLeaveGroup =
-		isAsker && isGroup && isGroupChatActive && isGroupChatSubscribed;
+		isJoinedRunningGroup && (isAsker || groupModeratorCount > 1);
+
+	const showGroupInfo = isCounsellorGroup;
+	const showStopGroup =
+		isCounsellorGroup && isJoinedRunningGroup && canModerateGroupChat;
 
 	return {
 		showArchive: isOwnEditableSession && !isArchiveTab,
 		showDearchive: isOwnEditableSession && isArchiveTab,
 		showRequestHelp,
 		showChatSettings,
-		showLeaveGroup
+		showLeaveGroup,
+		showGroupInfo,
+		showStopGroup
 	};
 };
 
