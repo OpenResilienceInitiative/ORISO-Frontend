@@ -66,6 +66,26 @@ describe('invitationFor (FE#2597 *34)', () => {
 		).toEqual({ url: 'https://a/live', topic: undefined });
 	});
 
+	it('never falls back to a link made for another appointment (review on #2619)', () => {
+		expect(
+			invitationFor(
+				[
+					link({
+						url: 'https://a/other-date',
+						sessionId: 42,
+						appointment: {
+							id: 'apt-2',
+							start: '2026-12-10T10:00:00Z',
+							end: '2026-12-10T11:00:00Z'
+						}
+					}),
+					link({ url: 'https://a/plain', sessionId: 42 })
+				],
+				entry()
+			)
+		).toEqual({ url: 'https://a/plain', topic: 'Schulden' });
+	});
+
 	it('has none for blockers or without a matching link', () => {
 		expect(
 			invitationFor([link({ sessionId: 7 })], entry())
