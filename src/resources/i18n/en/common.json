@@ -4266,6 +4266,20 @@
 				"DENIED": "The handover was denied.",
 				"CLIENT_CONSENT_DECLINED": "The client declined the handover.",
 				"WITHDRAWN": "The offer was withdrawn."
+			},
+			"pennant": {
+				"pending": "Handover offered",
+				"awaitingClient": "Handover: consent pending",
+				"declined": "Handover declined",
+				"pendingFor": "You offered this consultation to {{name}}. Waiting for their answer.",
+				"pendingNoName": "You offered this consultation to a colleague. Waiting for their answer.",
+				"awaitingClientFor": "{{name}} accepted the handover. Waiting for the client's consent.",
+				"awaitingClientNoName": "The colleague accepted the handover. Waiting for the client's consent.",
+				"declinedBy": "{{name}} declined the handover.",
+				"declinedNoName": "The colleague declined the handover.",
+				"pendingHint": "Click to see the status or withdraw the offer.",
+				"declinedHint": "Click to offer the consultation again.",
+				"staffOnly": "Visible to counsellors only."
 			}
 		},
 		"copy": "This case is visible as metadata only. Select a handover reason and explain why you need access.",

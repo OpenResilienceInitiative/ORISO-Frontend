@@ -4320,6 +4320,20 @@
 				"DENIED": "Die Übergabe wurde abgelehnt.",
 				"CLIENT_CONSENT_DECLINED": "Die ratsuchende Person hat die Übergabe abgelehnt.",
 				"WITHDRAWN": "Das Angebot wurde zurückgezogen."
+			},
+			"pennant": {
+				"pending": "Übergabe angeboten",
+				"awaitingClient": "Übergabe: Zustimmung offen",
+				"declined": "Übergabe abgelehnt",
+				"pendingFor": "Sie haben {{name}} diese Beratung zur Übergabe angeboten. Warten auf die Antwort.",
+				"pendingNoName": "Sie haben diese Beratung einer Kolleg:in zur Übergabe angeboten. Warten auf die Antwort.",
+				"awaitingClientFor": "{{name}} hat die Übergabe angenommen. Warten auf die Zustimmung der ratsuchenden Person.",
+				"awaitingClientNoName": "Die Kolleg:in hat die Übergabe angenommen. Warten auf die Zustimmung der ratsuchenden Person.",
+				"declinedBy": "{{name}} hat die Übergabe abgelehnt.",
+				"declinedNoName": "Die Kolleg:in hat die Übergabe abgelehnt.",
+				"pendingHint": "Klicken, um den Stand zu sehen oder das Angebot zurückzuziehen.",
+				"declinedHint": "Klicken, um die Beratung erneut anzubieten.",
+				"staffOnly": "Nur für Berater:innen sichtbar."
 			}
 		},
 		"copy": "Dieser Fall ist nur als Metadaten sichtbar. Wählen Sie einen Übergabegrund und erklären Sie, warum Sie Zugriff benötigen.",
