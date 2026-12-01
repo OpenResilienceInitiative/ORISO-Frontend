@@ -267,7 +267,7 @@ describe('GroupChatRoleManager', () => {
 			})
 		);
 		expect(
-			screen.getByText('groupChat.roles.removeConfirm.title Bob')
+			screen.getByText('groupChat.roles.removeConfirm.question')
 		).toBeTruthy();
 		fireEvent.click(screen.getByTestId('group-remove-confirm-cancel'));
 
@@ -275,4 +275,49 @@ describe('GroupChatRoleManager', () => {
 		expect(screen.queryByTestId('group-remove-confirm-dialog')).toBeNull();
 		expect(screen.getByText('Bob')).toBeTruthy();
 	});
+
+	// Frank (1 Dec 2026): the confirmation shows the person large — the avatar
+	// they have everywhere, their name, and their role in this group.
+	it.each([
+		[false, 'PARTICIPANT', 'groupChat.info.subscribers.role.consultant'],
+		[true, 'PARTICIPANT', 'groupChat.info.subscribers.role.colleague'],
+		[true, 'CO_MODERATOR', 'groupChat.roles.CO_MODERATOR']
+	] as const)(
+		'shows avatar, name and role in the remove confirmation (internal=%s, %s)',
+		(isInternalGroup, role, roleLabel) => {
+			render(
+				<GroupChatRoleManager
+					seriesId={42}
+					currentUserId="owner"
+					isInternalGroup={isInternalGroup}
+					participants={[
+						participants[0],
+						{
+							consultantId: 'marge',
+							displayName: 'Marge Simpson',
+							role,
+							avatarKind: 'INITIALS'
+						}
+					]}
+				/>
+			);
+
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.roles.remove Marge Simpson'
+				})
+			);
+
+			const dialog = screen.getByTestId('group-remove-confirm-dialog');
+			const hero = dialog.querySelector('.m3Dialog__hero') as HTMLElement;
+			expect(within(hero).getByTestId('user-avatar')).toBeTruthy();
+			expect(within(hero).getByText('Marge Simpson')).toBeTruthy();
+			expect(within(hero).getByText(roleLabel)).toBeTruthy();
+			expect(
+				within(dialog).getByText(
+					'groupChat.roles.removeConfirm.description'
+				)
+			).toBeTruthy();
+		}
+	);
 });

@@ -954,7 +954,7 @@
 			"headline": "Danışmanlık ekibindeki roller",
 			"remove": "Gruptan çıkar",
 			"removeConfirm": {
-				"title": "{{name}} gruptan çıkarılsın mı?",
+				"question": "Gruptan çıkarılsın mı?",
 				"description": "Bu kişi bu grubu artık listesinde görmeyecek.",
 				"submit": "Çıkar"
 			},
@@ -1127,6 +1127,7 @@
 				"role": {
 					"asker": "Danışan",
 					"consultant": "Danışman",
+					"colleague": "Meslektaş",
 					"supervisor": "Süpervizör"
 				}
 			},

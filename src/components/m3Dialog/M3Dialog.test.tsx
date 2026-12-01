@@ -94,6 +94,37 @@ describe('M3Dialog', () => {
 		expect(screen.getByText('Platzhaltertext.')).toBeTruthy();
 	});
 
+	// Frank (1 Dec 2026): a dialog about one person shows that person large
+	// above the question — avatar, name, role — and names the dialog by them.
+	it('shows a person hero above the title and names the dialog by it', () => {
+		render(
+			<M3Dialog
+				title="Aus der Gruppe entfernen?"
+				description="Die Person sieht diese Gruppe danach nicht mehr."
+				hero={{
+					media: <span data-testid="hero-avatar" />,
+					label: 'Marge Simpson',
+					detail: 'Kolleg:in'
+				}}
+				onClose={() => undefined}
+			/>
+		);
+
+		const dialog = screen.getByRole('dialog', {
+			name: 'Marge Simpson Aus der Gruppe entfernen?'
+		});
+		const hero = dialog.querySelector('.m3Dialog__hero')!;
+		expect(hero.contains(screen.getByTestId('hero-avatar'))).toBe(true);
+		expect(hero.textContent).toBe('Marge SimpsonKolleg:in');
+		expect(
+			hero.compareDocumentPosition(
+				screen.getByRole('heading', {
+					name: 'Aus der Gruppe entfernen?'
+				})
+			) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+	});
+
 	/**
 	 * The reason this component exists rather than a variant of `OrisoDialog`:
 	 * a published legal text is longer than the sheet is tall, and only the

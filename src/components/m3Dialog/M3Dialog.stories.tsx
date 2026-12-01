@@ -154,3 +154,43 @@ export const Bare: Story = {
 		actions: [{ label: 'OK', onClick: () => undefined, primary: true }]
 	}
 };
+
+/**
+ * A dialog about one person (Frank, 1 Dec 2026): avatar, name and role large
+ * above the question. The name joins the title in the dialog's name.
+ */
+export const PersonHero: Story = {
+	name: 'Person hero — remove from group',
+	args: {
+		title: 'Aus der Gruppe entfernen?',
+		description:
+			'Die Person sieht diese Gruppe danach nicht mehr in ihrer Liste.',
+		severity: 'error',
+		width: 420,
+		hero: {
+			media: (
+				<span
+					style={{
+						display: 'inline-flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						width: 64,
+						height: 64,
+						borderRadius: '50%',
+						background: 'var(--m3-primary)',
+						color: 'var(--m3-on-primary)',
+						fontSize: 24
+					}}
+				>
+					MS
+				</span>
+			),
+			label: 'Marge Simpson',
+			detail: 'Kolleg:in'
+		},
+		actions: [
+			{ label: 'Abbrechen', onClick: () => undefined },
+			{ label: 'Entfernen', onClick: () => undefined, primary: true }
+		]
+	}
+};

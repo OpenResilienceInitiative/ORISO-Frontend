@@ -954,7 +954,7 @@
 			"headline": "Rôles dans l'équipe de consultation",
 			"remove": "Retirer du groupe",
 			"removeConfirm": {
-				"title": "Retirer {{name}} du groupe ?",
+				"question": "Retirer du groupe ?",
 				"description": "Cette personne ne verra plus ce groupe dans sa liste.",
 				"submit": "Retirer"
 			},
@@ -1127,6 +1127,7 @@
 				"role": {
 					"asker": "Personne en quête de conseil",
 					"consultant": "Conseiller·ère",
+					"colleague": "Collègue",
 					"supervisor": "Superviseur·e"
 				}
 			},

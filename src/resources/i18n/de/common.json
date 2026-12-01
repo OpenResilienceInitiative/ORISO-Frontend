@@ -949,7 +949,7 @@
 			"headline": "Rollen im Beratungsteam",
 			"remove": "Aus der Gruppe entfernen",
 			"removeConfirm": {
-				"title": "{{name}} aus der Gruppe entfernen?",
+				"question": "Aus der Gruppe entfernen?",
 				"description": "Die Person sieht diese Gruppe danach nicht mehr in ihrer Liste.",
 				"submit": "Entfernen"
 			},
@@ -1227,6 +1227,7 @@
 				"role": {
 					"asker": "Ratsuchende:r",
 					"consultant": "Berater:in",
+					"colleague": "Kolleg:in",
 					"supervisor": "Supervisor:in"
 				}
 			},

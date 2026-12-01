@@ -141,6 +141,36 @@
 		}
 	}
 
+	/* A dialog about one person: avatar, name and role above the question
+	   (Frank, 1 Dec 2026). The 16px to the title matches the hero icon's. */
+	&__hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		margin-bottom: 8px;
+		text-align: center;
+	}
+
+	&__heroMedia {
+		display: inline-flex;
+		margin-bottom: 8px;
+	}
+
+	&__heroLabel {
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 24px;
+		overflow-wrap: anywhere;
+	}
+
+	&__heroDetail {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
 	&__title {
 		margin: 0;
 		color: var(--m3-on-surface, #1b1b1c);

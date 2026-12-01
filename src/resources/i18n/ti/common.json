@@ -928,7 +928,7 @@
 			"headline": "ተራታት ኣብ ጉጅለ ምኽሪ",
 			"remove": "ካብቲ ጉጅለ ኣውጽእ",
 			"removeConfirm": {
-				"title": "{{name}} ካብ ጉጅለ ይውጻእ ዶ?",
+				"question": "ካብ ጉጅለ ይወገድ?",
 				"description": "እዚ ሰብ ነዚ ጉጅለ ድሕሪ ሕጂ ኣብ ዝርዝሩ ኣይርእዮን እዩ።",
 				"submit": "ኣውጽእ"
 			},
@@ -1101,6 +1101,7 @@
 				"role": {
 					"asker": "ምኽሪ ዝደሊ",
 					"consultant": "ኣማኻሪ",
+					"colleague": "መሳርሕቲ",
 					"supervisor": "ተቖጻጻሪ"
 				}
 			},

@@ -937,7 +937,7 @@
 			"headline": "Counsellor roles",
 			"remove": "Remove from group",
 			"removeConfirm": {
-				"title": "Remove {{name}} from the group?",
+				"question": "Remove from the group?",
 				"description": "They will no longer see this group in their list.",
 				"submit": "Remove"
 			},
@@ -1213,6 +1213,7 @@
 				"role": {
 					"asker": "Advice seeker",
 					"consultant": "Counsellor",
+					"colleague": "Colleague",
 					"supervisor": "Supervisor"
 				}
 			},
