@@ -220,6 +220,8 @@ export const practiceSupervisionTour: TourDefinition = {
 			hideBack: true,
 			target: 'supervision-panel-calls',
 			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
 			...sup('calls')
 		},
 		{

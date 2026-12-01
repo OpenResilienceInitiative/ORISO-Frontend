@@ -7438,7 +7438,21 @@
 		"callStart": {
 			"title": "Appel vidéo (exercice)",
 			"description": "C'est ici que démarre l'appel vidéo de votre cercle. Dans l'exercice, sans caméra ni micro.",
-			"close": "Compris"
+			"close": "Compris",
+			"kind": {
+				"video": {
+					"title": "Appel vidéo (exercice)",
+					"description": "C'est ici que démarre l'appel vidéo avec votre supervision. Dans l'exercice, personne n'est appelé, la caméra et le micro restent coupés."
+				},
+				"audio": {
+					"title": "Appel (exercice)",
+					"description": "C'est ici que démarre l'appel audio avec votre supervision. Dans l'exercice, personne n'est appelé et le micro reste coupé."
+				},
+				"voice": {
+					"title": "Message vocal (exercice)",
+					"description": "C'est ici que vous enregistrez un message vocal. Dans l'exercice, rien n'est enregistré ni envoyé."
+				}
+			}
 		}
 	},
 	"counselling": {
