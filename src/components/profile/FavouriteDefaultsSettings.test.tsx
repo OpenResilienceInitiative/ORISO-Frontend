@@ -96,4 +96,54 @@ describe('Meine Standards (#2558 E1)', () => {
 			).toContain('sessionList.toolbar.chips.unread')
 		);
 	});
+
+	it('keeps the stored value and shows no error when only the re-read fails', async () => {
+		const save = vi.fn().mockResolvedValue(undefined);
+		reload.mockRejectedValueOnce(new Error('GET failed'));
+		mount(save, { listFilter: 'unread' });
+		choose(
+			'profile.favourites.listFilter',
+			'sessionList.toolbar.chips.liveChat'
+		);
+		await waitFor(() => expect(reload).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(
+				screen.getByRole('combobox', {
+					name: 'profile.favourites.listFilter'
+				}).textContent
+			).toContain('sessionList.toolbar.chips.liveChat')
+		);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('keeps a field locked until its own save settles', async () => {
+		let finishCalendar: () => void = () => undefined;
+		const save = vi.fn((key: string) =>
+			key === 'calendarView'
+				? new Promise<void>((resolve) => {
+						finishCalendar = resolve;
+					})
+				: Promise.resolve()
+		);
+		mount(save);
+		choose('profile.favourites.calendarView', 'calendar.views.month');
+		choose(
+			'profile.favourites.circleFormat',
+			'groupChat.create.modality.options.video'
+		);
+		await waitFor(() =>
+			expect(save).toHaveBeenCalledWith('circleFormat', 'VIDEO')
+		);
+		const calendar = () =>
+			screen.getByRole('combobox', {
+				name: 'profile.favourites.calendarView'
+			});
+		await waitFor(() =>
+			expect(calendar().getAttribute('aria-disabled')).toBe('true')
+		);
+		finishCalendar();
+		await waitFor(() =>
+			expect(calendar().getAttribute('aria-disabled')).toBeNull()
+		);
+	});
 });

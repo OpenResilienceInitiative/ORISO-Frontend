@@ -428,21 +428,37 @@ export const SessionsList = ({
 	 * when the sidebar livechat toggle deep-links to the enquiry tab while
 	 * we're already on it.
 	 */
+	/* #2558 E3: arriving at "Meine Gespräche" (first mount or switching from
+	   Anfragen) opens with the favourite filter; only removing `?chip=` from
+	   the URL clears the chip afterwards. Toolbar chips live in the URL. */
+	const chipSyncTypeRef = useRef<string | null>(null);
+	const chipSyncUrlChipRef = useRef<SessionToolbarChipFilter | null>(null);
 	useEffect(() => {
+		const arrived = chipSyncTypeRef.current !== type;
+		const urlChipBefore = chipSyncUrlChipRef.current;
+		const fromUrl = readChipFromUrl();
+		chipSyncTypeRef.current = type;
+		chipSyncUrlChipRef.current = fromUrl;
 		if (
 			type !== SESSION_LIST_TYPES.ENQUIRY &&
 			type !== SESSION_LIST_TYPES.MY_SESSION
 		) {
 			return;
 		}
-		const fromUrl = readChipFromUrl();
-		if (fromUrl && fromUrl !== sessionToolbarChip) {
-			setSessionToolbarChip(fromUrl);
-		} else if (
-			type === SESSION_LIST_TYPES.MY_SESSION &&
-			!fromUrl &&
-			sessionToolbarChip
-		) {
+		if (fromUrl) {
+			if (fromUrl !== sessionToolbarChip) {
+				setSessionToolbarChip(fromUrl);
+			}
+			return;
+		}
+		if (type !== SESSION_LIST_TYPES.MY_SESSION) {
+			return;
+		}
+		if (arrived) {
+			setSessionToolbarChip(
+				readUiPreferences(userData?.uiPreferences).listFilter
+			);
+		} else if (urlChipBefore && sessionToolbarChip) {
 			setSessionToolbarChip(null);
 		}
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */

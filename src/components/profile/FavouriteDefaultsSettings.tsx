@@ -43,7 +43,10 @@ export const FavouriteDefaultsSettings = ({
 	const { addNotification } = useContext(NotificationsContext);
 	const stored = readUiPreferences(userData?.uiPreferences);
 	const [pending, setPending] = useState<UiPreferences>({});
-	const [saving, setSaving] = useState<keyof UiPreferences | null>(null);
+	/* One flag per field: a save in one select never re-enables another. */
+	const [saving, setSaving] = useState<
+		Partial<Record<keyof UiPreferences, boolean>>
+	>({});
 	const current: UiPreferences = { ...stored, ...pending };
 
 	const change =
@@ -52,24 +55,30 @@ export const FavouriteDefaultsSettings = ({
 			// Unknown values (and "none") read as null: no favourite.
 			const next = readUiPreferences({ [key]: event.target.value })[key];
 			setPending((before) => ({ ...before, [key]: next }));
-			setSaving(key);
+			setSaving((before) => ({ ...before, [key]: true }));
 			save(key, next)
-				.then(() => reloadUserData?.())
-				.catch(() => {
-					setPending((before) => {
-						const rest = { ...before };
-						delete rest[key];
-						return rest;
-					});
-					addNotification({
-						notificationType: NOTIFICATION_TYPE_ERROR,
-						title: t('profile.notifications.error.title'),
-						text: t('profile.favourites.saveError'),
-						closeable: true,
-						timeout: 60000
-					});
-				})
-				.finally(() => setSaving(null));
+				.then(
+					// Stored on the server: a failed re-read keeps the new
+					// value shown and is not a save error.
+					() => reloadUserData?.()?.catch(() => undefined),
+					() => {
+						setPending((before) => {
+							const rest = { ...before };
+							delete rest[key];
+							return rest;
+						});
+						addNotification({
+							notificationType: NOTIFICATION_TYPE_ERROR,
+							title: t('profile.notifications.error.title'),
+							text: t('profile.favourites.saveError'),
+							closeable: true,
+							timeout: 60000
+						});
+					}
+				)
+				.finally(() =>
+					setSaving((before) => ({ ...before, [key]: false }))
+				);
 		};
 
 	const none = { value: NONE, label: t('profile.favourites.none') };
@@ -99,7 +108,7 @@ export const FavouriteDefaultsSettings = ({
 						}))
 					]}
 					value={current.calendarView ?? NONE}
-					disabled={saving === 'calendarView'}
+					disabled={!!saving.calendarView}
 					onChange={change('calendarView')}
 				/>
 				<OrisoSelect
@@ -118,7 +127,7 @@ export const FavouriteDefaultsSettings = ({
 						}))
 					]}
 					value={current.circleFormat ?? NONE}
-					disabled={saving === 'circleFormat'}
+					disabled={!!saving.circleFormat}
 					onChange={change('circleFormat')}
 				/>
 				<OrisoSelect
@@ -135,7 +144,7 @@ export const FavouriteDefaultsSettings = ({
 						}))
 					]}
 					value={current.listFilter ?? NONE}
-					disabled={saving === 'listFilter'}
+					disabled={!!saving.listFilter}
 					onChange={change('listFilter')}
 				/>
 			</div>
