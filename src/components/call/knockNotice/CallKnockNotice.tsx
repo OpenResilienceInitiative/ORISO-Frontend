@@ -71,12 +71,10 @@ const knockColors = {
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
 	/* A fill keeps the exact brand colour with its own label … */
 	action: 'var(--m3-primary, #a5000a)',
-	/* Text buttons ("Ablehnen", "Alle einlassen") are text, not a fill: the
-	   legible brand ink (a yellow Träger read 1.97:1 as the fill). */
-	actionText: 'var(--oriso-primary-text, #a5000a)',
 	onAction: 'var(--m3-on-primary, #ffffff)',
-	/* … text and rings take the legible brand ink (FE#1134): a light
-	   Träger colour as text would be lost on the light card. */
+	/* … text and rings take the legible brand ink (FE#1134): text buttons
+	   ("Ablehnen", "Alle einlassen") are text, not a fill, and a yellow
+	   Träger read 1.97:1 as the fill on the light card. */
 	actionText: 'var(--oriso-primary-text, #a5000a)',
 	hover: 'color-mix(in srgb, var(--oriso-primary-text, #a5000a) 8%, transparent)'
 } as const;
