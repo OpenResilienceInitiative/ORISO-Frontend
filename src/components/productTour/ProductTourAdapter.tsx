@@ -139,6 +139,12 @@ export const ProductTourAdapter = ({
 	const mountedRef = useRef(false);
 	const actionFocusCleanupRef = useRef<(() => void) | undefined>(undefined);
 	const startedPreparingRef = useRef(false);
+	// Steps skipped because their target was missing, and the page each shown
+	// step was shown on. The counter counts only presentable steps, and Back
+	// returns to the step shown before on its own page instead of walking
+	// through (and waiting on) skipped ones.
+	const skippedRef = useRef<Set<number>>(new Set());
+	const shownRoutesRef = useRef<Map<number, string>>(new Map());
 	const locationRef = useRef(location);
 	locationRef.current = location;
 	const onBeforeStartRef = useRef(onBeforeStart);
@@ -261,12 +267,13 @@ export const ProductTourAdapter = ({
 			for (let i = index; i >= 0 && i < steps.length; i += direction) {
 				const step = steps[i];
 				let navigated = false;
-				if (step.route) {
+				const route = step.route ?? shownRoutesRef.current.get(i);
+				if (route) {
 					const current =
 						locationRef.current.pathname +
 						locationRef.current.search;
-					if (current !== step.route) {
-						navigate(step.route);
+					if (current !== route) {
+						navigate(route);
 						navigated = true;
 					}
 				}
@@ -304,6 +311,7 @@ export const ProductTourAdapter = ({
 							}
 						}
 						lastSkipped = step;
+						skippedRef.current.add(i);
 						continue;
 					}
 					const targetElement = document.querySelector(
@@ -327,6 +335,13 @@ export const ProductTourAdapter = ({
 							: { ...prev, [i]: placement }
 					);
 				}
+				skippedRef.current.delete(i);
+				shownRoutesRef.current.set(
+					i,
+					route ??
+						locationRef.current.pathname +
+							locationRef.current.search
+				);
 				setReadyIndex(i);
 				applyRunState({ ...runStateRef.current, stepIndex: i });
 				return true;
@@ -462,9 +477,18 @@ export const ProductTourAdapter = ({
 				// Advance asynchronously once route + target are ready; keep
 				// showing the previous step until prepared.
 				applyRunState({ ...state, stepIndex: prev.stepIndex });
+				const backwards = state.stepIndex < prev.stepIndex;
+				const shownBefore = backwards
+					? Math.max(
+							-1,
+							...Array.from(shownRoutesRef.current.keys()).filter(
+								(i) => i < prev.stepIndex
+							)
+						)
+					: -1;
 				prepareStep(
-					state.stepIndex,
-					state.stepIndex < prev.stepIndex ? -1 : 1
+					shownBefore >= 0 ? shownBefore : state.stepIndex,
+					backwards ? -1 : 1
 				);
 				return;
 			}
@@ -581,6 +605,27 @@ export const ProductTourAdapter = ({
 		}
 	}, [advanceFrom, currentAdvanceOn, listening, location, readyIndex]);
 
+	// Joyride hands the tooltip the raw index and the defined step count;
+	// skipped steps would make the counter jump ("3 of 7" -> "6 of 7").
+	const displayedTooltip = useMemo(() => {
+		if (!tooltipComponent) return undefined;
+		const Tooltip = tooltipComponent;
+		const Displayed = (props: { index: number; size: number }) => {
+			const skipped = skippedRef.current;
+			const before = Array.from(skipped).filter(
+				(i) => i < props.index
+			).length;
+			return (
+				<Tooltip
+					{...props}
+					index={props.index - before}
+					size={Math.max(1, props.size - skipped.size)}
+				/>
+			);
+		};
+		return Displayed;
+	}, [tooltipComponent]);
+
 	if (!active || !steps.length) {
 		return null;
 	}
@@ -592,7 +637,7 @@ export const ProductTourAdapter = ({
 			stepIndex={readyIndex}
 			continuous
 			onEvent={handleCallback}
-			tooltipComponent={tooltipComponent}
+			tooltipComponent={displayedTooltip}
 			locale={{
 				back: translate('walkthrough.step.prev'),
 				next: translate('walkthrough.step.next'),

@@ -253,6 +253,128 @@ describe('ProductTourAdapter', () => {
 		);
 	});
 
+	describe('skipped steps (FE asker first steps)', () => {
+		const gapTour: TourDefinition = {
+			...tour,
+			id: 'gap-tour',
+			steps: [
+				{
+					id: 'intro',
+					target: '',
+					placement: 'center',
+					titleKey: 't0',
+					contentKey: 'c0'
+				},
+				{
+					id: 'list',
+					route: '/list',
+					target: 'list-target',
+					titleKey: 't1',
+					contentKey: 'c1'
+				},
+				{
+					// No route of its own: it lives on whatever page the
+					// previous step opened.
+					id: 'composer',
+					target: 'composer-target',
+					optional: true,
+					titleKey: 't2',
+					contentKey: 'c2'
+				},
+				{
+					id: 'missing',
+					target: 'never-there',
+					optional: true,
+					titleKey: 't3',
+					contentKey: 'c3'
+				},
+				{
+					id: 'profile',
+					route: '/profile',
+					target: 'profile-target',
+					titleKey: 't4',
+					contentKey: 'c4'
+				}
+			]
+		};
+		const addTarget = (name: string) => {
+			const el = document.createElement('div');
+			el.setAttribute('data-tour-target', name);
+			document.body.appendChild(el);
+		};
+		const next = (index: number) =>
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'next',
+					index,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+
+		it('counts only the steps that were shown, so the counter never jumps', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const seen: Array<{ index: number; size: number }> = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				seen.push({ index: props.index, size: props.size });
+				return null;
+			};
+			renderAdapter({ tour: gapTour, tooltipComponent: Tooltip });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 3000
+			});
+
+			seen.length = 0;
+			render(
+				React.createElement(joyrideProps!.tooltipComponent, {
+					index: 4,
+					size: 5
+				})
+			);
+			// Step 4 of 4: the skipped optional step is not counted.
+			expect(seen[0]).toEqual({ index: 3, size: 4 });
+		});
+
+		it('goes Back to the step shown before, on the page it was shown on', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const { paths } = renderAdapter({ tour: gapTour });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 3000
+			});
+			expect(paths[paths.length - 1]).toBe('/profile');
+
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'prev',
+					index: 4,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+
+			await waitFor(() => {
+				expect(joyrideProps!.stepIndex).toBe(2);
+				expect(paths[paths.length - 1]).toBe('/list');
+			});
+		});
+	});
+
 	it('persists completed through the terminal callback', async () => {
 		const { onTerminal } = renderAdapter();
 		await waitFor(() => expect(joyrideProps).not.toBeNull());

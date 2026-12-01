@@ -5690,7 +5690,7 @@
 			},
 			"done": "Ready",
 			"next": "Next",
-			"of": "from",
+			"of": "of",
 			"prev": "Back",
 			"step": "Step"
 		},
