@@ -742,4 +742,34 @@ describe('downloadFile (MSC4039)', () => {
 			/not implemented/
 		);
 	});
+	describe('a token refresh replaces the client underneath', () => {
+		let driver: OrisoWidgetDriver;
+		beforeEach(() => {
+			driver = new OrisoWidgetDriver(createClient(), CALL_ROOM);
+		});
+
+		it('sends through the refreshed client of the same account and device', async () => {
+			const refreshed = createClient({
+				_unstable_updateDelayedEvent: vi.fn().mockResolvedValue({})
+			} as Partial<MatrixClient>);
+			expect(driver.setClient(refreshed)).toBe(true);
+			await driver.updateDelayedEvent(
+				'delay-1',
+				'restart' as Parameters<
+					OrisoWidgetDriver['updateDelayedEvent']
+				>[1]
+			);
+			expect(refreshed._unstable_updateDelayedEvent).toHaveBeenCalledWith(
+				'delay-1',
+				'restart'
+			);
+		});
+
+		it('refuses a client of another device: the membership names this one', () => {
+			const other = createClient({
+				getDeviceId: vi.fn().mockReturnValue('OTHER_DEVICE')
+			} as Partial<MatrixClient>);
+			expect(driver.setClient(other)).toBe(false);
+		});
+	});
 });
