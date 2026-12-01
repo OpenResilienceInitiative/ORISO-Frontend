@@ -57,14 +57,14 @@ describe('MemberAvatarStack (#1193 Job 2)', () => {
 	});
 
 	it('deduplicates members before counting overflow', () => {
-		render(<MemberAvatarStack members={[...members(4), ...members(4)]} />);
-		expect(screen.getAllByTestId('user-avatar')).toHaveLength(4);
+		render(<MemberAvatarStack members={[...members(3), ...members(3)]} />);
+		expect(screen.getAllByTestId('user-avatar')).toHaveLength(3);
 		expect(
 			document.querySelector('[data-cy="participant-overflow"]')
 		).toBeNull();
 	});
 
-	it.each([0, 1, 2, 4])(
+	it.each([0, 1, 2, 3])(
 		'renders %i eligible members without inventing overflow',
 		(count) => {
 			render(<MemberAvatarStack members={members(count)} />);
@@ -75,7 +75,7 @@ describe('MemberAvatarStack (#1193 Job 2)', () => {
 		}
 	);
 
-	it('renders every member when there are at most four', () => {
+	it('renders every member when there are at most three', () => {
 		render(<MemberAvatarStack members={members(3)} />);
 		expect(screen.getAllByTestId('user-avatar')).toHaveLength(3);
 		expect(
@@ -83,14 +83,14 @@ describe('MemberAvatarStack (#1193 Job 2)', () => {
 		).toBeNull();
 	});
 
-	it('shows four avatars and "+23" for 27 members (report example)', () => {
+	it('shows three faces and a "+24" badge for 27 members (report example)', () => {
 		render(<MemberAvatarStack members={members(27)} />);
-		expect(screen.getAllByTestId('user-avatar')).toHaveLength(4);
+		expect(screen.getAllByTestId('user-avatar')).toHaveLength(3);
 		const chip = document.querySelector(
 			'[data-cy="participant-overflow"]'
 		)!;
-		expect(within(chip).getByText('+23')).toBeTruthy();
-		expect(chip.getAttribute('aria-label')).toContain('23');
+		expect(within(chip).getByText('+24')).toBeTruthy();
+		expect(chip.getAttribute('aria-label')).toContain('24');
 	});
 
 	it('keeps the caller order: the first member is rendered first', () => {
@@ -98,7 +98,7 @@ describe('MemberAvatarStack (#1193 Job 2)', () => {
 		const ids = screen
 			.getAllByTestId('user-avatar')
 			.map((el) => el.getAttribute('data-user-id'));
-		expect(ids).toEqual(['@m0:x', '@m1:x', '@m2:x', '@m3:x']);
+		expect(ids).toEqual(['@m0:x', '@m1:x', '@m2:x']);
 	});
 
 	describe('with a measured container', () => {
@@ -136,11 +136,11 @@ describe('MemberAvatarStack (#1193 Job 2)', () => {
 			);
 		};
 
-		it('collapses everything into the chip when only the chip fits', () => {
+		it('keeps one face under the badge when nothing else fits', () => {
 			renderMeasured(AVATAR_STACK_METRICS.chipWidth);
-			expect(screen.queryAllByTestId('user-avatar')).toHaveLength(0);
-			expect(screen.getByText('+27')).toBeTruthy();
-			expect(screen.getByLabelText('27 weitere Teilnehmende')).toBe(
+			expect(screen.queryAllByTestId('user-avatar')).toHaveLength(1);
+			expect(screen.getByText('+26')).toBeTruthy();
+			expect(screen.getByLabelText('26 weitere Teilnehmende')).toBe(
 				document.querySelector('[data-cy="participant-overflow"]')!
 			);
 		});

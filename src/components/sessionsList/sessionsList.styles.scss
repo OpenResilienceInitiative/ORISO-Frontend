@@ -1752,3 +1752,16 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		outline-offset: -2px;
 	}
 }
+
+// Frank, 01.12.2026 *2: the session list left a 32 px band between the
+// filter chips and "Jetzt" (24 px under the chips + 8 px above the future
+// zone), and the same band above the first card without it. In this list the
+// chips sit one grid step above what follows; the calendar and the
+// notifications centre keep their own spacing.
+.sessionsList__innerWrapper .sessionsListToolbar__chipsScroll {
+	margin-bottom: $grid-base;
+
+	@include breakpoint($fromLarge) {
+		margin-bottom: $grid-base;
+	}
+}

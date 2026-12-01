@@ -2,7 +2,7 @@ import { isTechnicalMatrixUser } from '../../../utils/systemMatrixUsers';
 import {
 	HEADER_STACK_AVATAR_SIZE,
 	HEADER_STACK_OVERLAP,
-	STACK_MAX_VISIBLE
+	HEADER_STACK_MAX_VISIBLE
 } from '../../message/participantStack';
 /**
  * Pure helpers for the conversation header participant stack (#1193).
@@ -83,17 +83,19 @@ export interface AvatarStackMetrics {
 	avatarSize: number;
 	/** How far each following avatar overlaps the previous one, in px. */
 	overlap: number;
-	/** Width reserved for the "+N" chip, in px. */
+	/** Width the "+N" costs beyond the avatars, in px (the badge overhang). */
 	chipWidth: number;
-	/** Figma #430: never show more than this many avatars, even with room. */
+	/** Never show more than this many avatars, even with room. */
 	maxVisible: number;
 }
 
 export const AVATAR_STACK_METRICS: AvatarStackMetrics = {
 	avatarSize: HEADER_STACK_AVATAR_SIZE,
 	overlap: HEADER_STACK_OVERLAP,
-	chipWidth: 64,
-	maxVisible: STACK_MAX_VISIBLE
+	// The "+N" badge sits on the last face and overhangs it by 8 px
+	// (`participantStack--badge`), so it costs no chip of its own.
+	chipWidth: 8,
+	maxVisible: HEADER_STACK_MAX_VISIBLE
 };
 
 const stackWidth = (

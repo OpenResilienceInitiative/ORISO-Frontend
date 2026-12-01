@@ -1477,6 +1477,72 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
+	// Narrow list (Frank, 1 Dec 2026): the topic beside a postcode shrinks to
+	// a dot in its colour (the name stays as the tag's tooltip and for screen
+	// readers), the postcode drops its pill. The row never clips the tag.
+	@container session-list-card (max-width: 300px) {
+		&__row {
+			flex-wrap: nowrap;
+			gap: 8px;
+		}
+
+		&__rowLeft {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+
+		&__rowRight {
+			flex: none;
+		}
+
+		&__topicPostcodeGroup {
+			flex: none;
+			align-items: center;
+			gap: 6px;
+			overflow: visible;
+		}
+
+		&__topicPostcodeGroup .sessionsListItem__topic,
+		html[data-oriso-personal-scheme='dark']
+			&--active
+			&__topicPostcodeGroup
+			.sessionsListItem__topic {
+			flex: none;
+			align-self: center;
+			box-sizing: border-box;
+			width: 12px;
+			height: 12px;
+			padding: 0;
+			border: 0;
+			border-radius: 50%;
+			font-size: 0;
+			line-height: 0;
+		}
+
+		&__topicPostcodeGroup .sessionsListItem__postcode {
+			padding: 0;
+			border: 0;
+			background: none;
+		}
+	}
+
+	// Date and ⋮ need the whole row: the tag moves to a line of its own below.
+	@container session-list-card (max-width: 250px) {
+		&__row {
+			flex-wrap: wrap;
+			row-gap: 4px;
+		}
+
+		&__rowLeft {
+			order: 2;
+			flex-basis: 100%;
+		}
+
+		&__rowRight {
+			margin-left: auto;
+		}
+	}
+
 	// Too narrow for icon and word: the word would squeeze the preview down to
 	// single letters. It stays for screen readers.
 	@container session-list-card (max-width: 240px) {
