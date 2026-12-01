@@ -283,9 +283,9 @@ body.productTour--running .MuiSnackbar-root {
 
 // Practice (P0 Übungen): the step card carries the only way out of the
 // exercise. While a practice dialog is open the card moves to the bottom
-// left, above the dialog and its backdrop (theme.zIndex.tooltip, as the
-// removed banner did): its text and X stay usable, and it stays beside the
-// dialog instead of covering the dialog's own title and buttons.
+// left, above the dialog and its backdrop (z-index 1500, MUI's tooltip layer,
+// as the removed banner used): its text and X stay usable, and it stays beside
+// the dialog instead of covering the dialog's own title and buttons.
 body:has(.MuiDialog-root)
 	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
 	position: fixed !important;
@@ -299,7 +299,20 @@ body:has(.MuiDialog-root)
 	}
 
 	.productTourTooltip {
-		// The room left of a centred 680 px dialog, at least 260 px.
-		width: min(400px, max(260px, calc((100vw - 720px) / 2)));
+		// The room left of the centred practice dialog (M3Dialog's default
+		// 560 px), minus 16 px margin and 16 px gap, at least 260 px.
+		width: min(400px, max(260px, calc((100vw - 560px) / 2 - 32px)));
+	}
+
+	// Too narrow for the card beside the dialog (260 px of room needs
+	// 560 + 2 * (260 + 32) = 1144 px): the card goes to the top edge, away
+	// from the dialog's right-aligned action row at its bottom.
+	@media (width < 1144px) {
+		inset: 16px 16px auto 16px !important;
+
+		.productTourTooltip {
+			width: auto;
+			max-width: 400px;
+		}
 	}
 }
