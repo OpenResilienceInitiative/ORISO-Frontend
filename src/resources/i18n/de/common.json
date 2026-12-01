@@ -3452,7 +3452,8 @@
 				"keyboardShortcuts": "Tastaturkürzel",
 				"myLinks": "Meine Links",
 				"callDevices": "Kamera & Ton"
-			}
+			},
+			"favourites": "Meine Standards"
 		},
 		"spokenLanguages": {
 			"info": "Wählen Sie die Sprache(n) aus, in der Sie die Ratsuchenden beraten können. Deutsch ist als Standardsprache vorausgewählt und kann nicht entfernt werden.",
@@ -3620,6 +3621,18 @@
 			"edit": "Anzeigenamen für {{name}} ändern",
 			"set": "Anzeigenamen für {{name}} festlegen",
 			"inputLabel": "Anzeigename für {{name}}"
+		},
+		"favourites": {
+			"title": "Meine Standards",
+			"description": "Damit öffnen Kalender, Gesprächsliste und neue Gesprächskreise. Sie können jederzeit wechseln.",
+			"calendarView": "Kalender öffnet mit",
+			"circleFormat": "Neuer Gesprächskreis im Format",
+			"circleFormatLast": "Wie zuletzt verwendet",
+			"listFilter": "Meine Gespräche öffnet mit",
+			"listFilterAll": "Allen Gesprächen",
+			"none": "Wie bisher (Liste)",
+			"everywhere": "Gilt für Ihr Konto, auch in anderen Browsern.",
+			"saveError": "Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 		},
 		"notificationsCard": {
 			"title": "Benachrichtigungen",

@@ -3414,7 +3414,8 @@
 				"keyboardShortcuts": "Keyboard Shortcuts",
 				"myLinks": "My links",
 				"callDevices": "Camera & sound"
-			}
+			},
+			"favourites": "My defaults"
 		},
 		"spokenLanguages": {
 			"info": "Select the language(s) in which you can advise those seeking advice. German is preselected as the default language and cannot be removed.",
@@ -3582,6 +3583,18 @@
 			"edit": "Change display name for {{name}}",
 			"set": "Set display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
+		},
+		"favourites": {
+			"title": "My defaults",
+			"description": "Calendar, conversation list and new circles open with these. You can switch at any time.",
+			"calendarView": "Calendar opens with",
+			"circleFormat": "New circle in the format",
+			"circleFormatLast": "As last used",
+			"listFilter": "My conversations opens with",
+			"listFilterAll": "All conversations",
+			"none": "As before (list)",
+			"everywhere": "Applies to your account, also in other browsers.",
+			"saveError": "Your choice could not be saved. Please try again."
 		},
 		"notificationsCard": {
 			"title": "Notifications",
