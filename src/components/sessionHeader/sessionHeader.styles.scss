@@ -752,11 +752,26 @@ $room-header-back-gap: 8px;
 		cursor: progress;
 	}
 
+	// The enabled "+" is a light circle with a dark plus in every scheme.
+	// Before, a white plus sat on the `secondary` circle: in dark that role
+	// is light and the "+" read as disabled (Frank, 2026-11-30), and in
+	// light the circle was only 1.4:1 against the pill. Light takes the
+	// `secondary-fixed` pair, dark the `secondary` pair (calm dark keeps its
+	// fixed roles dark). Plus on circle ≥ 4.5:1, circle on pill ≥ 3:1
+	// (stories "Aktive Beratung", light and dark).
+	--chatroom-add-fill: var(--m3-secondary-fixed, #dae3f0);
+	--chatroom-add-ink: var(--m3-on-secondary-fixed, #141c25);
+
+	html[data-oriso-personal-scheme='dark'] & {
+		--chatroom-add-fill: var(--m3-secondary, #bec7d4);
+		--chatroom-add-ink: var(--m3-on-secondary, #28313b);
+	}
+
 	&__addContent {
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
-		background: var(--m3-secondary, #4c555f);
+		background: var(--chatroom-add-fill);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -766,13 +781,26 @@ $room-header-back-gap: 8px;
 	}
 
 	&__add--interactive:hover &__addContent {
-		background: #404852;
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 88%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	&__addImage {
 		width: 20px;
 		height: 20px;
 		display: block;
+		background: var(--chatroom-add-ink);
+		mask-image: var(--chatroom-add-icon-url);
+		mask-size: contain;
+		mask-position: center;
+		mask-repeat: no-repeat;
+		-webkit-mask-image: var(--chatroom-add-icon-url);
+		-webkit-mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
 	}
 
 	&__type {

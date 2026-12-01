@@ -3452,7 +3452,8 @@
 				"keyboardShortcuts": "Tastaturkürzel",
 				"myLinks": "Meine Links",
 				"callDevices": "Kamera & Ton"
-			}
+			},
+			"favourites": "Meine Standards"
 		},
 		"spokenLanguages": {
 			"info": "Wählen Sie die Sprache(n) aus, in der Sie die Ratsuchenden beraten können. Deutsch ist als Standardsprache vorausgewählt und kann nicht entfernt werden.",
@@ -3620,6 +3621,18 @@
 			"edit": "Anzeigenamen für {{name}} ändern",
 			"set": "Anzeigenamen für {{name}} festlegen",
 			"inputLabel": "Anzeigename für {{name}}"
+		},
+		"favourites": {
+			"title": "Meine Standards",
+			"description": "Damit öffnen Kalender, Gesprächsliste und neue Gesprächskreise. Sie können jederzeit wechseln.",
+			"calendarView": "Kalender öffnet mit",
+			"circleFormat": "Neuer Gesprächskreis im Format",
+			"circleFormatLast": "Wie zuletzt verwendet",
+			"listFilter": "Meine Gespräche öffnet mit",
+			"listFilterAll": "Allen Gesprächen",
+			"none": "Wie bisher (Liste)",
+			"everywhere": "Gilt für Ihr Konto, auch in anderen Browsern.",
+			"saveError": "Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 		},
 		"notificationsCard": {
 			"title": "Benachrichtigungen",
@@ -5029,11 +5042,19 @@
 				"menu": "Terminmenü"
 			}
 		},
+		"draft": {
+			"tag": "Entwurf"
+		},
+		"fallback": {
+			"topic": "Anfrage",
+			"preview": "Wartet auf eine Beratung"
+		},
 		"deletedAsker": {
 			"title": "Gelöschte:r Ratsuchende:r",
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",
 			"preview": "Chat wurde gelöscht",
-			"previewArchived": "Gelöscht · im Archiv"
+			"previewArchived": "Gelöscht · im Archiv",
+			"topicUnknown": "gelöscht"
 		}
 	},
 	"statusOverlay": {
@@ -7896,7 +7917,9 @@
 			"qr": "QR-Code zeigen",
 			"active": "{{name}} aktiv",
 			"edit": "{{name}} bearbeiten",
-			"delete": "{{name}} löschen"
+			"delete": "{{name}} löschen",
+			"pastShow": "Abgelaufene anzeigen ({{count}})",
+			"pastHide": "Abgelaufene ausblenden"
 		},
 		"entry": {
 			"inactive": "Dieser Link ist nicht mehr aktiv.",
@@ -8461,6 +8484,7 @@
 			"time": "Beginn",
 			"title": "Schnell eintragen",
 			"who": "Mit wem",
+			"removePerson": "{{name}} entfernen",
 			"freeNext": "Nächste freie",
 			"lengthHours": "{{hours}} Std",
 			"lengthMinutes": "{{minutes}} Min",
@@ -8807,6 +8831,25 @@
 				"video": "Video",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Ganztägig",
+			"chatFor": "Zum Chat mit {{name}}",
+			"columnOf": "Termine von {{name}}",
+			"empty": "Keine Termine in diesem Zeitraum"
+		},
+		"info": {
+			"title": "Termin-Info",
+			"back": "Zurück zur Liste",
+			"facts": "Termin",
+			"topic": "Thema",
+			"date": "Datum",
+			"time": "Uhrzeit",
+			"duration": "Dauer",
+			"with": "Mit",
+			"link": "Einladungs-Link",
+			"copied": "Link kopiert",
+			"actions": "Aktionen"
 		}
 	},
 	"guestAccountMode": {
@@ -8849,7 +8892,8 @@
 				"conflict": "Ihr Konto wird gerade gelöscht oder ist bereits dauerhaft.",
 				"generic": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
 			}
-		}
+		},
+		"setByTraeger": "Legt Ihr Träger fest."
 	},
 	"managePeople": {
 		"self": "(Sie)",

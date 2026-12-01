@@ -838,12 +838,11 @@ export const computeOrisoPalette = (
 				? selectedSurface
 				: tokens['--m3-surface-container-lowest'],
 		'--oriso-on-selected-surface': tokens['--m3-on-surface'],
-		// Grab handles are tools, not states: brand rose in light, neutral in
-		// dark so they never read as an active accent.
-		'--oriso-drag-handle':
-			scheme === 'dark'
-				? tokens['--m3-outline']
-				: tokens['--m3-primary-fixed-dim'],
+		// Grab handles are tools, not states: neutral grey in every scheme
+		// and contrast level, so a resting pill never reads as an accent
+		// (Frank, 2026-11-30: the rose pill went dark red in medium/high,
+		// "zu präsent"). Only a held handle takes the active colour.
+		'--oriso-drag-handle': tokens['--m3-outline'],
 		// Call buttons in the room header (FE#1134): one tonal pair each, from
 		// the brand. Video is the strong action, the phone the quiet one.
 		// Light keeps the soft 60 % look the header always had (laid over the

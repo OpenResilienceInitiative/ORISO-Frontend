@@ -15,6 +15,7 @@ export function NavigationStoryShell({
 	role,
 	liveChatViaSidebar = true,
 	displayViaSidebar,
+	hasAssignedConsultant = false,
 	tenantSettings,
 	appointmentFeatureEnabled,
 	languageOptions,
@@ -28,6 +29,8 @@ export function NavigationStoryShell({
 	liveChatViaSidebar?: boolean;
 	/** "Anzeige in der Menüleiste"; left out = field absent = pinned. */
 	displayViaSidebar?: boolean | null;
+	/** Show the advice seeker's calendar once a counsellor is assigned. */
+	hasAssignedConsultant?: boolean;
 	/** Träger settings for the story tenant. */
 	tenantSettings?: Record<string, unknown>;
 	/** Shows the "Meine Termine" rail entry. */
@@ -40,8 +43,8 @@ export function NavigationStoryShell({
 		const settings = { ...config, ...storybookSettings };
 		return role === 'consultant'
 			? RouterConfigConsultant(settings)
-			: RouterConfigUser(settings, false);
-	}, [role]);
+			: RouterConfigUser(settings, hasAssignedConsultant);
+	}, [role, hasAssignedConsultant]);
 
 	return (
 		<NavigationStoryProviders

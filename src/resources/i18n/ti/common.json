@@ -3402,7 +3402,8 @@
 				"keyboardShortcuts": "ናይ ኪቦርድ መሕጸሪታት",
 				"myLinks": "መላግቦታተይ",
 				"callDevices": "ካሜራን ድምጽን"
-			}
+			},
+			"favourites": "ናተይ ልሙዳት ምርጫታት"
 		},
 		"spokenLanguages": {
 			"info": "ነቶም ምኽሪ ዝደልዩ ክትመኽሮም እትኽእል ቋንቋ (ቋንቋታት) ምረጽ። ጀርመንኛ ከም ነባሪ ቋንቋ ኣቐዲሙ ተመሪጹ ስለዘሎ ክእለ ኣይክእልን።",
@@ -3570,6 +3571,18 @@
 			"edit": "ን{{name}} ዝርአ ስም ቀይር",
 			"set": "ን{{name}} ዝርአ ስም ወስን",
 			"inputLabel": "ን{{name}} ዝርአ ስም"
+		},
+		"favourites": {
+			"title": "ናተይ ልሙዳት ምርጫታት",
+			"description": "ካላንደር፡ ዝርዝር ዝርርባትን ሓደስቲ ጉጅለታት ዝርርብን ብእዚኦም ይኽፈቱ። ኣብ ዝኾነ ግዜ ክትቅይሩ ትኽእሉ ኢኹም።",
+			"calendarView": "ካላንደር ብዚ ይኽፈት",
+			"circleFormat": "ሓድሽ ጉጅለ ዝርርብ ብዚ ቅርጺ",
+			"circleFormatLast": "ከም ናይ መወዳእታ ግዜ",
+			"listFilter": "ዝርርባተይ ብዚ ይኽፈት",
+			"listFilterAll": "ኩሎም ዝርርባት",
+			"none": "ከም ቀደም (ዝርዝር)",
+			"everywhere": "ንሕሳብኩም ይምልከት፡ ኣብ ካልኦት ብራውዘራት እውን።",
+			"saveError": "ምርጫኹም ክዕቀብ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።"
 		},
 		"notificationsCard": {
 			"title": "መፍለጢታት",
@@ -4987,7 +5000,15 @@
 			"title": "ዝተሰረዘ ደላዪ ምኽሪ",
 			"hint": "እዚ ቻት ተሰሪዙ። ውልቃዊ ሓበሬታን መልእኽትታትን ድሕሪ ሕጂ ኣይርከቡን።",
 			"preview": "ቻት ተሰሪዙ",
-			"previewArchived": "ተሰሪዙ · ኣብ መዝገብ"
+			"previewArchived": "ተሰሪዙ · ኣብ መዝገብ",
+			"topicUnknown": "ተሰሪዙ"
+		},
+		"draft": {
+			"tag": "ረቂቕ"
+		},
+		"fallback": {
+			"topic": "ሕቶ",
+			"preview": "ምኽሪ ይጽበ ኣሎ"
 		}
 	},
 	"statusOverlay": {
@@ -7873,7 +7894,9 @@
 			"qr": "QR ኮድ ኣርኢ",
 			"active": "{{name}} ንጡፍ",
 			"edit": "{{name}} ኣመዓራሪ",
-			"delete": "{{name}} ደምስስ"
+			"delete": "{{name}} ደምስስ",
+			"pastShow": "ዝሓለፉ ኣርኢ ({{count}})",
+			"pastHide": "ዝሓለፉ ሕባእ"
 		},
 		"entry": {
 			"inactive": "እዚ ሊንክ ደጊም ንጡፍ ኣይኮነን።",
@@ -8438,6 +8461,7 @@
 			"time": "መጀመርታ",
 			"title": "ቅልጡፍ ምዝገባ",
 			"who": "ምስ መን",
+			"removePerson": "{{name}} ኣውጽእ",
 			"freeNext": "ዝቕጽል ናጻ",
 			"lengthHours": "{{hours}} ሰዓት",
 			"lengthMinutes": "{{minutes}} ደቒቕ",
@@ -8784,6 +8808,25 @@
 				"video": "ቪድዮ",
 				"phone": "ተሌፎን"
 			}
+		},
+		"list": {
+			"allDay": "ምሉእ መዓልቲ",
+			"chatFor": "ናብ ቻት ምስ {{name}}",
+			"columnOf": "ቆጸራታት {{name}}",
+			"empty": "ኣብዚ ግዜ ቆጸራ የለን"
+		},
+		"info": {
+			"title": "ሓበሬታ ቆጸራ",
+			"back": "ናብ ዝርዝር ተመለስ",
+			"facts": "ቆጸራ",
+			"topic": "ኣርእስቲ",
+			"date": "ዕለት",
+			"time": "ሰዓት",
+			"duration": "ንውሓት",
+			"with": "ምስ",
+			"link": "መዕደሚ ሊንክ",
+			"copied": "ሊንክ ተቐዲሑ",
+			"actions": "ተግባራት"
 		}
 	},
 	"guestAccountMode": {
@@ -8800,6 +8843,7 @@
 			"PERMANENT": "ሓደስቲ ጋሻታት ናይ ገዛእ ርእሶም ሕሳብ ይኸፍቱ።"
 		},
 		"newGuestsOnly": "ነቲ መላግቦ ካብ ሕጂ ንደሓር ዝኸፍቱ ሰባት ጥራይ ይምልከት።",
+		"setByTraeger": "ትካልኩም እዩ ዝውስኖ።",
 		"entry": {
 			"withoutAccount": "ብዘይ ሕሳብ ተጸንበር",
 			"withAccount": "ሕሳብ ክፈት",

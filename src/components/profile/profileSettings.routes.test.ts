@@ -88,7 +88,7 @@ describe('Profile settings notification access', () => {
 	);
 });
 
-it('retains the security route with one full-width stable composer', () => {
+it('retains the security route as one masonry tile (#2558)', () => {
 	const groups = profileRoutesSettings(['de'], {} as AppConfigInterface);
 	const security = groups.find(
 		(group) => isTabGroup(group) && group.url === '/sicherheit'
@@ -97,7 +97,6 @@ it('retains the security route with one full-width stable composer', () => {
 		{
 			component: SecurityPrivacySettings,
 			boxed: false,
-			fullWidth: true,
 			order: 1,
 			// The profile tour points here (FE#2341).
 			tourTarget: 'profile-security'

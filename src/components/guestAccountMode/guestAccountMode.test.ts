@@ -3,9 +3,11 @@ import {
 	defaultGuestAccountMode,
 	entryGuestAccountMode,
 	GUEST_ACCOUNT_MODES,
+	guestAccountModeWithin,
 	offeredGuestAccountModes,
 	offersTemporaryAccount,
 	readGuestAccountMode,
+	tenantGuestAccountModes,
 	withChosenAccount
 } from './guestAccountMode';
 
@@ -100,5 +102,55 @@ describe('guest account mode (UserService#1662)', () => {
 				).temporaryAccount
 			).toBe(true);
 		});
+	});
+});
+
+describe('guest account modes the Träger allows (ORISO-Admin#1560)', () => {
+	it('reads the one type Funktionszugriff set for each medium', () => {
+		const tenant = {
+			settings: {
+				featureGuestAccountTemporaryChatEnabled: true,
+				featureGuestAccountGuestChoosesChatEnabled: false,
+				featureGuestAccountPermanentChatEnabled: false,
+				featureGuestAccountTemporaryVideoEnabled: false,
+				featureGuestAccountGuestChoosesVideoEnabled: false,
+				featureGuestAccountPermanentVideoEnabled: true
+			}
+		};
+		expect(tenantGuestAccountModes(tenant, 'CHAT')).toEqual(['TEMPORARY']);
+		expect(tenantGuestAccountModes(tenant, 'VIDEO')).toEqual(['PERMANENT']);
+		// Unset reads as allowed, as TenantService defaults it.
+		expect(tenantGuestAccountModes(tenant, 'AUDIO')).toEqual(
+			GUEST_ACCOUNT_MODES
+		);
+		expect(tenantGuestAccountModes(null, 'AUDIO')).toEqual(
+			GUEST_ACCOUNT_MODES
+		);
+	});
+
+	it('falls back to a permanent account when none is allowed, like the UserService', () => {
+		const tenant = {
+			settings: {
+				featureGuestAccountTemporaryChatEnabled: false,
+				featureGuestAccountGuestChoosesChatEnabled: false,
+				featureGuestAccountPermanentChatEnabled: false
+			}
+		};
+		expect(tenantGuestAccountModes(tenant, 'CHAT')).toEqual(['PERMANENT']);
+	});
+
+	it('bends a wanted mode to the allowed ones', () => {
+		expect(guestAccountModeWithin('PERMANENT', ['TEMPORARY'])).toBe(
+			'TEMPORARY'
+		);
+		expect(
+			guestAccountModeWithin('TEMPORARY', ['GUEST_CHOOSES', 'PERMANENT'])
+		).toBe('GUEST_CHOOSES');
+		expect(
+			guestAccountModeWithin('TEMPORARY', ['TEMPORARY', 'PERMANENT'])
+		).toBe('TEMPORARY');
+		expect(guestAccountModeWithin('PERMANENT', undefined)).toBe(
+			'PERMANENT'
+		);
 	});
 });

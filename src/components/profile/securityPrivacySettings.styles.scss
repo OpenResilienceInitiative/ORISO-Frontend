@@ -1,5 +1,6 @@
-// #2558 (Frank): groups sit side by side as tiles, never one card
-// stretched over both columns. Each group stacks its own cards.
+// #2558 (Frank, 2026-12-01): one tile in the masonry columns of the
+// settings page (CSS columns, like Pinterest). Its groups stack, so the
+// next cards fill the space beside it instead of leaving a gap.
 .securityPrivacySettings {
 	min-width: 0;
 
@@ -7,10 +8,6 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: $grid-base-three;
 	align-items: start;
-
-	@include breakpoint($fromLarge) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
 
 	> section {
 		min-width: 0;
