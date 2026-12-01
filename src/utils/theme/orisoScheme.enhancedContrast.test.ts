@@ -54,7 +54,9 @@ describe('enhanced contrast scheme', () => {
 								([role]) =>
 									!role.startsWith('--oriso-stage-brand') &&
 									// New legible brand ink, guarded in brandInkContrast.test.ts.
-									role !== '--oriso-primary-container-text'
+									role !== '--oriso-primary-container-text' &&
+									// Overlay scrim, guarded in orisoScheme.scrim.test.ts.
+									!role.startsWith('--oriso-scrim')
 							)
 							.map(([role, value]) => [
 								role,
