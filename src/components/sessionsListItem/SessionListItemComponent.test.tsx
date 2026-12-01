@@ -330,7 +330,8 @@ const makeGroupSession = ({
 	matrixRoomId = '!abc:matrix.example.org',
 	topic = 'Test group chat',
 	repetitive = false,
-	moderators = [] as string[]
+	moderators = [] as string[],
+	assignedAgencies = [] as { name: string }[]
 } = {}) => ({
 	item: {
 		id: 101,
@@ -347,7 +348,7 @@ const makeGroupSession = ({
 		startTime: '12:00',
 		createdAt: '2023-11-14T12:00:00Z',
 		messagesRead: true,
-		assignedAgencies: [],
+		assignedAgencies,
 		duration: 0,
 		hintMessage: '',
 		lastMessage: '',
@@ -606,6 +607,30 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		await waitFor(() =>
 			expect(apiPutGroupChatMock).toHaveBeenCalledWith(101, '/stop')
 		);
+	});
+
+	it('tags an Interna card with its Beratungsstelle', () => {
+		const { container } = renderItem(
+			makeGroupSession({
+				assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+			})
+		);
+
+		expect(
+			container.querySelector('.sessionsListItem__topic')?.textContent
+		).toBe('Ankerpunkt Moabit');
+		expect(container.querySelector('.sessionsListItem__date')).not.toBeNull();
+	});
+
+	it('keeps the circle card without the Interna tag', () => {
+		const { container } = renderItem(
+			makeGroupSession({
+				repetitive: true,
+				assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+			})
+		);
+
+		expect(container.textContent).not.toContain('Ankerpunkt Moabit');
 	});
 
 	it('offers leaving only while another moderator stays', () => {
@@ -1134,10 +1159,14 @@ describe('SessionListItemComponent — real group participants (#1806)', () => {
 			]
 		});
 		const { container } = renderItem(makeGroupSession());
-		// Five people: the count circle, not the technical owner as a sixth.
+		// Five people: three faces and "+2", not the technical owner as a sixth.
 		expect(
-			container.querySelector('[data-cy="group-card-crowd"]')?.textContent
-		).toBe('5');
+			container.querySelectorAll('[data-cy="participant-avatar"]')
+		).toHaveLength(3);
+		expect(
+			container.querySelector('[data-cy="participant-overflow"]')
+				?.textContent
+		).toBe('+2');
 		expect(
 			container.querySelector('[data-user-id^="placeholder-"]')
 		).toBeNull();

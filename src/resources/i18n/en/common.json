@@ -4790,6 +4790,11 @@
 			"welcome": "Welcome back!"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "My group",
+				"createdBy": "by {{name}}",
+				"me": "Me"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Circle",

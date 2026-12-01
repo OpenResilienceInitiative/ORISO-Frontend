@@ -179,7 +179,9 @@ const runtimeGroupChat = ({
 	lastMessage = '',
 	repetitive = false,
 	conversationType,
-	active = false
+	active = false,
+	agencyNames = [],
+	moderators = []
 }: {
 	id: number;
 	name: string;
@@ -187,6 +189,8 @@ const runtimeGroupChat = ({
 	repetitive?: boolean;
 	conversationType?: GroupChatItemInterface['conversationType'];
 	active?: boolean;
+	agencyNames?: string[];
+	moderators?: string[];
 }): ListItemInterface => ({
 	consultant: runtimeSession.consultant,
 	chat: {
@@ -200,8 +204,11 @@ const runtimeGroupChat = ({
 		lastMessage,
 		messageDate: 1773736500,
 		messagesRead: true,
-		moderators: [],
-		assignedAgencies: [],
+		moderators,
+		assignedAgencies: agencyNames.map((agencyName, index) => ({
+			id: index + 1,
+			name: agencyName
+		})) as GroupChatItemInterface['assignedAgencies'],
 		attachment: null,
 		duration: 60,
 		hintMessage: '',
@@ -1391,15 +1398,15 @@ const expectGroupRow = async (
 			chip
 		);
 	}
-	// Up to four faces; above that one field with the count (Figma 316-16775).
+	// Frank, 1 Dec 2026: up to three faces, then a "+N" badge on the last one.
 	await waitFor(() =>
 		expect(
 			row.querySelectorAll('[data-cy="participant-avatar"]')
-		).toHaveLength(count > 3 ? 0 : count)
+		).toHaveLength(Math.min(count, 3))
 	);
-	const crowd = row.querySelector('[data-cy="group-card-crowd"]');
-	if (count > 3) await expect(crowd?.textContent).toBe(`${count}`);
-	else await expect(crowd).toBeNull();
+	const badge = row.querySelector('[data-cy="participant-overflow"]');
+	if (count > 3) await expect(badge?.textContent).toBe(`+${count - 3}`);
+	else await expect(badge).toBeNull();
 	await expect(
 		row.querySelector('[data-user-id^="placeholder-"]')
 	).toBeNull();
@@ -2150,6 +2157,48 @@ export const InternalCounsellorChat: Story = {
 		await expect(
 			part(row, '.sessionsListItem__consultingTypeIcon--kindIcon')
 		).toBeTruthy();
+	}
+};
+
+/**
+ * Interna P0 (Frank, 1 Dec 2026): five colleagues as three faces and "+2",
+ * the Beratungsstelle as the tag (internalGroupTag.ts), the date, and the ⋮
+ * menu that mirrors the room header.
+ */
+export const InternalGroupWithTagStackAndMenu: Story = {
+	name: 'Gruppe — Interna: Beratungsstelle, drei Gesichter +2, Menü',
+	render: () => {
+		seedMatrixRoom(0, 5);
+		return (
+			<div style={listShell} role="list" aria-label="Conversations">
+				<RuntimeCard
+					item={runtimeGroupChat({
+						id: 5504,
+						name: 'Fallbesprechung Schulden',
+						active: true,
+						agencyNames: ['Ankerpunkt Moabit'],
+						moderators: ['consultant-storybook', 'colleague-2']
+					})}
+				/>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		await expectGroupRow(
+			row,
+			'Fallbesprechung Schulden',
+			5,
+			'Ankerpunkt Moabit'
+		);
+		await expect(part(row, '.sessionsListItem__date')).toBeTruthy();
+		await userEvent.click(part(row, '.sessionsListItem__menuIcon'));
+		const menu = within(document.body);
+		await expect(
+			await menu.findByText('Informationen & Einstellungen')
+		).toBeTruthy();
+		await expect(menu.getByText('Chat verlassen')).toBeTruthy();
+		await expect(menu.getByText('Chat beenden')).toBeTruthy();
 	}
 };
 

@@ -134,6 +134,7 @@ import {
 	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
+import { internalGroupTag } from './internalGroupTag';
 import { logout } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
@@ -1428,6 +1429,24 @@ export const SessionListItemComponent = ({
 			? translate('groupChat.listItem.subjectEmpty.self')
 			: translate('groupChat.listItem.subjectEmpty.other');
 		const groupModality = getModality(activeSession);
+		// Interna: the tag source lives in internalGroupTag.ts (Frank, 1 Dec 2026).
+		const interna =
+			groupModality === Modality.INTERNAL_GROUP
+				? internalGroupTag(
+						{
+							agencyNames: (
+								activeSession.item.assignedAgencies || []
+							).map((agency) => agency?.name || ''),
+							creatorName:
+								activeSession.consultant?.displayName ||
+								activeSession.consultant?.firstName ||
+								activeSession.consultant?.username ||
+								'',
+							isMine: Boolean(isMyChat())
+						},
+						translate
+					)
+				: null;
 		// A group stores only `topic`; for a Gesprächskreis it is the chosen topic.
 		const groupName =
 			typeof activeSession.item.topic === 'string'
@@ -1524,6 +1543,27 @@ export const SessionListItemComponent = ({
 					>
 						<div className="sessionsListItem__row">
 							<div className="sessionsListItem__rowLeft">
+								{interna &&
+									(interna.detail ? (
+										<div className="sessionsListItem__topicPostcodeGroup">
+											<TopicTag
+												className="sessionsListItem__topic"
+												title={interna.label}
+											>
+												{interna.label}
+											</TopicTag>
+											<div className="sessionsListItem__postcode">
+												{interna.detail}
+											</div>
+										</div>
+									) : (
+										<TopicTag
+											className="sessionsListItem__topic"
+											title={interna.label}
+										>
+											{interna.label}
+										</TopicTag>
+									))}
 								{groupModality !== Modality.INTERNAL_GROUP && (
 									<TopicTag className="sessionsListItem__topic">
 										{(groupModality ===
@@ -1536,6 +1576,14 @@ export const SessionListItemComponent = ({
 								)}
 							</div>
 							<div className="sessionsListItem__rowRight">
+								{groupModality === Modality.INTERNAL_GROUP && (
+									<div className="sessionsListItem__date">
+										{prettyPrintDate(
+											activeSession.item.messageDate,
+											activeSession.item.createdAt
+										)}
+									</div>
+								)}
 								{/*
 								 * Only `showChatSettings` can be true here: the other
 								 * flags need `isSession`, which `buildExtendedSession`

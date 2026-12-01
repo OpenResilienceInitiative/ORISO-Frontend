@@ -1656,6 +1656,11 @@
 			"file": "Datei"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Meine Gruppe",
+				"createdBy": "von {{name}}",
+				"me": "Ich"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Gesprächskreis"
