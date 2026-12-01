@@ -7509,6 +7509,13 @@
 		},
 		"select": {
 			"search": "Поиск"
+		},
+		"personSelect": {
+			"placeholder": "Введите имя, имя пользователя или e-mail",
+			"noMatches": "Подходящий человек не найден",
+			"clear": "Очистить выбор",
+			"open": "Открыть список",
+			"close": "Закрыть список"
 		}
 	},
 	"passwordChange": {

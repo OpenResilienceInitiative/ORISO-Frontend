@@ -252,7 +252,12 @@ const toConversations = (
 					? 'anonymous'
 					: 'oneOnOne',
 			// FE#2325: the person's real avatar, as in the conversation list.
-			avatar: personAvatarOfSession(item, !!ownUserId)
+			avatar: personAvatarOfSession(item, !!ownUserId),
+			// The picker's second line: topic and postcode, as on the card.
+			detail:
+				[item.session.topic?.name, item.session.postcode]
+					.filter(Boolean)
+					.join(' · ') || undefined
 		}));
 
 /**

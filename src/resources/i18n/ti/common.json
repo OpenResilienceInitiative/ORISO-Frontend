@@ -7466,6 +7466,13 @@
 		},
 		"select": {
 			"search": "ደሊ"
+		},
+		"personSelect": {
+			"placeholder": "ስም፡ ስም ተጠቃሚ ወይ ኢመይል ጽሓፉ",
+			"noMatches": "ዝሰማማዕ ሰብ ኣይተረኽበን",
+			"clear": "ምርጫ ኣጽርዩ",
+			"open": "ዝርዝር ክፈቱ",
+			"close": "ዝርዝር ዕጸዉ"
 		}
 	},
 	"passwordChange": {

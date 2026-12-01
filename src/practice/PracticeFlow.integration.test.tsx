@@ -1140,7 +1140,8 @@ const createPracticeAppointment = async (
 	fireEvent.mouseDown(within(dialog).getByRole('combobox'));
 	fireEvent.click(
 		await screen.findByRole('option', {
-			name: SCRIPT.cast.asker.username
+			// The row also carries its second line (topic · postcode).
+			name: new RegExp(`^${SCRIPT.cast.asker.username}`)
 		})
 	);
 	if (inviteOthers) {

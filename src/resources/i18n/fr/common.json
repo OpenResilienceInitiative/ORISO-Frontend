@@ -7492,6 +7492,13 @@
 		},
 		"select": {
 			"search": "Rechercher"
+		},
+		"personSelect": {
+			"placeholder": "Saisir un nom, un nom d’utilisateur ou un e-mail",
+			"noMatches": "Aucune personne trouvée",
+			"clear": "Effacer la sélection",
+			"open": "Ouvrir la liste",
+			"close": "Fermer la liste"
 		}
 	},
 	"passwordChange": {

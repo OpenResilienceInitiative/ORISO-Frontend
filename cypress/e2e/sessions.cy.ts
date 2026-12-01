@@ -94,10 +94,12 @@ describe('Sessions', () => {
 				'be.visible'
 			);
 
-			cy.get('[data-testid=supervisor-dialog-person]').click();
+			cy.get('[data-testid=supervisor-dialog-person] input').type('kim');
 			cy.contains('[role=option]', 'Kim Kollegin').click();
-			cy.get('[data-testid=supervisor-dialog-reason]').click();
-			cy.contains('[role=option]', 'Geplant abwesend').click();
+			cy.contains(
+				'[data-testid=supervisor-dialog-reason] button',
+				'Geplant abwesend'
+			).click();
 			cy.get('[data-testid=supervisor-dialog-confirm]').click();
 
 			cy.wait('@handoverOffer').its('request.body').should('include', {
