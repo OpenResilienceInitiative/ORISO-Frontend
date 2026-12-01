@@ -24,6 +24,7 @@ import {
 	type CaseHandoverStatus
 } from '../../api/apiCaseHandover';
 import { CaseHandoverCurtain } from './CaseHandoverCurtain';
+import { messageEventEmitter } from '../../services/messageEventEmitter';
 import {
 	getCaseHandoverOperation,
 	resetCaseHandoverOperationStoreForTests
@@ -87,11 +88,6 @@ const completeAndSubmitRequest = async (
 		})
 	);
 	fireEvent.click(await screen.findByRole('radio'));
-	fireEvent.click(
-		screen.getByRole('button', {
-			name: 'caseHandover.curtain.next'
-		})
-	);
 	fireEvent.change(screen.getByRole('textbox'), {
 		target: { value: explanation }
 	});
@@ -110,7 +106,8 @@ describe('CaseHandoverCurtain request lifecycle', () => {
 			{
 				code: 'SUPERVISION',
 				label: 'Supervision',
-				clientConsentRequired: false
+				clientConsentRequired: false,
+				explanationLevel: 'REQUIRED'
 			}
 		]);
 	});
@@ -382,6 +379,47 @@ describe('CaseHandoverCurtain request lifecycle', () => {
 			).disabled
 		).toBe(false);
 	});
+
+	it.each([
+		['consultant-1', true],
+		['consultant-2', false]
+	])(
+		'notifies the affected case after navigation to %s',
+		async (nextActor, sameActor) => {
+			const resolution = deferred<CaseHandoverStatus>();
+			vi.mocked(apiRequestCaseHandoverAccess).mockReturnValueOnce(
+				resolution.promise
+			);
+			const onListChange = vi.fn();
+			messageEventEmitter.on(onListChange);
+			try {
+				const { rerender } = render(
+					<CaseHandoverCurtain
+						actorId="consultant-1"
+						sessionId={1}
+						status={idleStatus(1)}
+						onStatusChange={vi.fn()}
+					/>
+				);
+				await completeAndSubmitRequest();
+				expect(onListChange).not.toHaveBeenCalled();
+				rerender(
+					<CaseHandoverCurtain
+						actorId={nextActor}
+						sessionId={2}
+						status={idleStatus(2)}
+						onStatusChange={vi.fn()}
+					/>
+				);
+				await act(async () => resolution.resolve(statusFor(1)));
+				expect(onListChange.mock.calls).toEqual(
+					sameActor ? [[{ changedSessionId: 1 }]] : []
+				);
+			} finally {
+				messageEventEmitter.off(onListChange);
+			}
+		}
+	);
 
 	it('replays the frozen PULL operation after remount despite a newer revision', async () => {
 		vi.mocked(apiRequestCaseHandoverAccess)

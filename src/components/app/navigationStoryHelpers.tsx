@@ -91,32 +91,45 @@ export const storybookSettings = {
 export function NavigationStoryProviders({
 	role,
 	liveChatViaSidebar = true,
+	displayViaSidebar,
 	tenantSettings,
 	appointmentFeatureEnabled = false,
+	languageOptions = ['de', 'en'],
 	children
 }: {
 	role: 'consultant' | 'asker';
 	/** Shows the "Meine Termine" rail entry (calendar, FE#1050). */
 	appointmentFeatureEnabled?: boolean;
+	languageOptions?: string[];
 	/**
 	 * The consultant's profile preference "Live Chat über Menü Leiste
 	 * aktivieren" (UserService `liveChatViaSidebar`). Defaults to on so the
 	 * rail stories keep showing the Live Chat toggle.
 	 */
 	liveChatViaSidebar?: boolean;
+	/**
+	 * Profile preference "Anzeige in der Menüleiste" (UserService
+	 * `displayViaSidebar`, FE#1134). Left out, the field is absent — like a
+	 * UserService that does not send it yet — which counts as pinned.
+	 */
+	displayViaSidebar?: boolean | null;
 	/** Extra Träger settings, e.g. "Direkteinladung erlauben" (#1894). */
 	tenantSettings?: Record<string, unknown>;
 	children: React.ReactNode;
 }) {
-	const [userData, setUserData] = useState(() =>
-		role === 'consultant'
-			? {
-					...consultantUserData,
-					liveChatViaSidebar,
-					appointmentFeatureEnabled
-				}
-			: { ...askerUserData, appointmentFeatureEnabled }
-	);
+	const [userData, setUserData] = useState(() => {
+		const base =
+			role === 'consultant'
+				? {
+						...consultantUserData,
+						liveChatViaSidebar,
+						appointmentFeatureEnabled
+					}
+				: { ...askerUserData, appointmentFeatureEnabled };
+		return displayViaSidebar === undefined
+			? base
+			: { ...base, displayViaSidebar };
+	});
 
 	/*
 	 * Cleared before first child paint: the preference lives in the profile
@@ -214,8 +227,8 @@ export function NavigationStoryProviders({
 						<LocaleContext.Provider
 							value={{
 								locale: 'de',
-								locales: ['de', 'en'],
-								selectableLocales: ['de', 'en'],
+								locales: languageOptions,
+								selectableLocales: languageOptions,
 								setLocale: () => {},
 								initLocale: 'de'
 							}}

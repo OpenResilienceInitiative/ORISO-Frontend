@@ -9,6 +9,17 @@ import {
 	minutesAgo,
 	withTimelineData
 } from '../../../.storybook/notificationTimelineFixture';
+import {
+	collapseWithGrip,
+	expectNoResizeRing,
+	expectPillCentred,
+	expectRailSpacing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip,
+	leftOf,
+	rightmost
+} from '../../../.storybook/resizeGripAssertions';
 
 /*
  * Frank, 2026-11-16: on a ~1000 px wide desktop window Activity was one
@@ -153,6 +164,68 @@ export const GuttersMatchConversations: Story = {
 	}
 };
 
+/**
+ * FE#1134 (Frank, 2026-11-30): one logic for every grip. Resting grey; held,
+ * the detail card wears the 2 px active ring and the list none; the pill in
+ * the middle of the visible gap, expanded and as a rail (where the 48 px
+ * items end 16 px before the edge); rail items at most 12 px apart.
+ */
+export const GripRingsTheDetailCard: Story = {
+	globals: { viewport: { value: 'desktop1440' } },
+	play: async ({ canvasElement }) => {
+		const handle = await waitFor(() => {
+			const element = canvasElement.querySelector<HTMLElement>(
+				'.notificationsCenter__listColumn > .sessionsList__resizeHandle'
+			);
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		const card = canvasElement.querySelector<HTMLElement>(
+			'.notificationsCenter__detailCard'
+		)!;
+		const column = canvasElement.querySelector<HTMLElement>(
+			'.notificationsCenter__listColumn'
+		)!;
+		const items = rightmost(
+			canvasElement,
+			'.notificationsCenter__card, .sessionRailPill'
+		);
+		const cardLeft = leftOf(
+			canvasElement,
+			'.notificationsCenter__detailCard'
+		);
+		await expectRestingPillNeutral(handle);
+		await expectPillCentred(handle, items, cardLeft);
+
+		const before = card.getBoundingClientRect().toJSON();
+		const release = await holdGrip(handle);
+		await expectResizeRing(card);
+		await expectNoResizeRing(column);
+		await expect(card.getBoundingClientRect().toJSON()).toEqual(before);
+		await release();
+
+		await collapseWithGrip(handle);
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'.notificationsCenter__listColumn--rail'
+				)
+			).not.toBeNull()
+		);
+		await expectPillCentred(handle, items, cardLeft);
+		await expectRailSpacing(
+			Array.from(
+				canvasElement.querySelectorAll(
+					'.sessionRailList .sessionRailPill'
+				)
+			)
+		);
+		const railRelease = await holdGrip(handle);
+		await expectResizeRing(card);
+		await railRelease();
+	}
+};
+
 export const PreviewFocusTonesCardDown: Story = {
 	play: async ({ canvasElement }) => {
 		const card = await waitFor(() => {
@@ -219,8 +292,25 @@ export const EmptyPageShowsBothPanes: Story = {
 		await expect(
 			within(page).getByText(/Kurz durchatmen/)
 		).toBeInTheDocument();
-		const handle = page.querySelector('.sessionsList__resizeHandle--end')!;
-		expect(getComputedStyle(handle, '::before').content).not.toBe('none');
+		const handle = page.querySelector<HTMLElement>(
+			'.sessionsList__resizeHandle--end'
+		)!;
+		const expectDivider = () => {
+			const line = getComputedStyle(handle, '::before');
+			expect(line.width).toBe('1px');
+			expect(line.backgroundColor).toBe('rgb(255, 255, 255)');
+		};
+		expectDivider();
+		handle.focus();
+		await userEvent.keyboard('{Home}');
+		await waitFor(() =>
+			expect(
+				page
+					.querySelector('.notificationsCenter__listColumn')!
+					.getBoundingClientRect().width
+			).toBe(80)
+		);
+		expectDivider();
 	}
 };
 

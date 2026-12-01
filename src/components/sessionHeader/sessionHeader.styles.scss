@@ -25,6 +25,8 @@ $room-header-gap: 6px;
 // `sidePanel.styles.scss` (PanelHeader) mirrors it so both hairlines still
 // end on the same y (T3).
 $room-header-gap-top: 2px;
+$room-header-back-size: 28px;
+$room-header-back-gap: 8px;
 
 .sessionInfo {
 	display: flex;
@@ -33,42 +35,6 @@ $room-header-gap-top: 2px;
 	padding: $room-header-inset $room-header-inset 0;
 	background-color: var(--m3-surface-container-lowest, #fff);
 	box-sizing: border-box;
-
-	&__contactSheetRequest {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 8px;
-		padding: 6px 0 6px 38px;
-		font-size: 12px;
-
-		@media screen and (width < 900px) {
-			padding-left: 0;
-		}
-
-		button {
-			border: 0;
-			border-radius: 12px;
-			padding: 5px 10px;
-			background: var(--m3-secondary-container, #e2e8f0);
-			color: var(--m3-on-secondary-container, #1d2733);
-			cursor: pointer;
-
-			&:disabled {
-				cursor: default;
-				opacity: 0.55;
-			}
-		}
-
-		small {
-			overflow-wrap: anywhere;
-		}
-
-		p {
-			flex-basis: 100%;
-			margin: 0;
-		}
-	}
 
 	@include breakpoint($fromLarge) {
 		align-items: stretch;
@@ -85,7 +51,11 @@ $room-header-gap-top: 2px;
 		box-sizing: content-box;
 		margin-left: 0;
 		padding: $room-header-gap-top 0 $room-header-gap;
-		border-bottom: 1px solid var(--m3-primary-fixed, #ffdad5);
+
+		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
+		// so it takes their colour in every scheme (light: the same pale
+		// fill as before; dark: the deep pennant instead of a grey break).
+		border-bottom: 1px solid $topic-tag-bg;
 
 		// The action group (calls, menu) never shrinks; the title does.
 		> .sessionMenu__wrapper {
@@ -137,14 +107,18 @@ $room-header-gap-top: 2px;
 		cursor: pointer;
 		position: relative;
 		z-index: 10;
-		width: 28px;
-		height: 28px;
+		width: $room-header-back-size;
+		height: $room-header-back-size;
 		border-radius: 50%;
-		background: rgba(255, 209, 209, 0.6);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 60%,
+			transparent
+		);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		margin-right: 8px;
+		margin-right: $room-header-back-gap;
 
 		@include breakpoint($fromLarge) {
 			display: none;
@@ -178,8 +152,8 @@ $room-header-gap-top: 2px;
 	&__feedbackBackButton,
 	&__backButton {
 		@media screen and (width < 900px) {
-			width: 28px;
-			height: 28px;
+			width: $room-header-back-size;
+			height: $room-header-back-size;
 			background-image: url('../../resources/img/illustrations/default-back.svg');
 			background-size: contain;
 			background-repeat: no-repeat;
@@ -232,6 +206,13 @@ $room-header-gap-top: 2px;
 			margin-left: 0;
 		}
 
+		// Keep the title visibly separate from inline call controls. Only
+		// where they sit beside it: on a narrow pane the calls live in the
+		// kebab menu, and the title needs every pixel of the row (#2367).
+		&.sessionInfo__username:has(~ .sessionInfo__videoCallButtons) {
+			margin-inline-end: 8px;
+		}
+
 		&--deactivate {
 			cursor: unset;
 		}
@@ -248,7 +229,7 @@ $room-header-gap-top: 2px;
 		}
 
 		h3 {
-			color: rgba(0, 0, 0, 0.9);
+			color: var(--m3-on-surface, #1b1b1c);
 			margin: 0;
 			font-size: 22px;
 			font-weight: 500;
@@ -306,7 +287,7 @@ $room-header-gap-top: 2px;
 		}
 
 		h3 {
-			color: rgba(0, 0, 0, 0.9);
+			color: var(--m3-on-surface, #1b1b1c);
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -502,7 +483,7 @@ $room-header-gap-top: 2px;
 				padding: 0;
 				margin: 0;
 				list-style: none;
-				background-color: $white;
+				background-color: var(--m3-surface-container-lowest, #ffffff);
 				border-radius: 4px;
 				overflow-y: auto;
 			}
@@ -572,9 +553,13 @@ $room-header-gap-top: 2px;
 	}
 
 	&__supervisionButton {
-		border: 1px solid #ffd1d1;
-		background: rgba(255, 209, 209, 0.3);
-		color: #1c1b1f;
+		border: 1px solid var(--m3-primary-fixed, #ffd1d1);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 30%,
+			transparent
+		);
+		color: var(--m3-on-surface, #1c1b1f);
 		border-radius: 12px;
 		padding: 4px 12px;
 		font-size: 14px;
@@ -720,6 +705,12 @@ $room-header-gap-top: 2px;
 		min-width: 76px;
 		padding: 0 12px 0 4px;
 		background: var(--m3-secondary-container, #646d78);
+
+		// Dark: the container turns dark, so the type icon and the clock
+		// take its `on-` ink instead of the white surface.
+		html[data-oriso-personal-scheme='dark'] & {
+			--chatroom-main-icon-ink: var(--m3-on-secondary-container, #dae3f0);
+		}
 	}
 
 	&__add {
@@ -761,11 +752,26 @@ $room-header-gap-top: 2px;
 		cursor: progress;
 	}
 
+	// The enabled "+" is a light circle with a dark plus in every scheme.
+	// Before, a white plus sat on the `secondary` circle: in dark that role
+	// is light and the "+" read as disabled (Frank, 2026-11-30), and in
+	// light the circle was only 1.4:1 against the pill. Light takes the
+	// `secondary-fixed` pair, dark the `secondary` pair (calm dark keeps its
+	// fixed roles dark). Plus on circle ≥ 4.5:1, circle on pill ≥ 3:1
+	// (stories "Aktive Beratung", light and dark).
+	--chatroom-add-fill: var(--m3-secondary-fixed, #dae3f0);
+	--chatroom-add-ink: var(--m3-on-secondary-fixed, #141c25);
+
+	html[data-oriso-personal-scheme='dark'] & {
+		--chatroom-add-fill: var(--m3-secondary, #bec7d4);
+		--chatroom-add-ink: var(--m3-on-secondary, #28313b);
+	}
+
 	&__addContent {
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
-		background: var(--m3-secondary, #4c555f);
+		background: var(--chatroom-add-fill);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -775,13 +781,26 @@ $room-header-gap-top: 2px;
 	}
 
 	&__add--interactive:hover &__addContent {
-		background: #404852;
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 88%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	&__addImage {
 		width: 20px;
 		height: 20px;
 		display: block;
+		background: var(--chatroom-add-ink);
+		mask-image: var(--chatroom-add-icon-url);
+		mask-size: contain;
+		mask-position: center;
+		mask-repeat: no-repeat;
+		-webkit-mask-image: var(--chatroom-add-icon-url);
+		-webkit-mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
 	}
 
 	&__type {
@@ -798,7 +817,10 @@ $room-header-gap-top: 2px;
 		width: 24px;
 		height: 24px;
 		display: block;
-		background: #fff;
+		background: var(
+			--chatroom-main-icon-ink,
+			var(--m3-surface-container-lowest, #ffffff)
+		);
 		mask-image: var(--chatroom-main-icon-url);
 		mask-size: contain;
 		mask-position: center;
@@ -829,7 +851,10 @@ $room-header-gap-top: 2px;
 			top: 4px;
 			width: 2px;
 			border-radius: 2px;
-			background: #fff;
+			background: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 			transform-origin: bottom center;
 		}
 
@@ -855,5 +880,131 @@ $room-header-gap-top: 2px;
 			// to fade in the open rather than on the capsule's edge.
 			--csl-reach: calc(var(--csl-size) * 1.75);
 		}
+	}
+}
+
+// The measured pane can be as narrow as a phone while the viewport is wide.
+.sessionInfo--conversation {
+	container: conversation-header / inline-size;
+
+	--conversation-header-title-size: 1.375rem;
+
+	@media screen and (width < 900px) {
+		--conversation-header-title-size: 1.125rem;
+	}
+
+	.sessionInfo__username > .sessionInfo__memberStack--single {
+		order: -1;
+	}
+
+	.sessionInfo__username h3 {
+		font-size: calc(
+			var(--conversation-header-title-size, 1.125rem) *
+				var(--oriso-personal-text-scale, 1)
+		);
+	}
+
+	&:not(:has(.sessionInfo__username--groupChat)) .sessionInfo__headerWrapper {
+		height: max(
+			#{$room-header-row},
+			calc(
+				var(--conversation-header-title-size, 1.125rem) *
+					var(--oriso-personal-text-scale, 1) * 1.2
+			)
+		);
+	}
+
+	.sessionInfo__metaInfo {
+		box-sizing: border-box;
+		min-inline-size: 0;
+		align-items: flex-start;
+	}
+
+	.sessionInfo__metaInfo__content {
+		display: block;
+		box-sizing: border-box;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		font-size: calc(0.75rem * var(--oriso-personal-text-scale, 1));
+		line-height: 1.333;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&:has(.sessionInfo__username--groupChat) {
+		.sessionInfo__metaInfo {
+			flex-wrap: wrap;
+		}
+
+		.sessionInfo__metaInfo__content {
+			white-space: normal;
+			overflow-wrap: anywhere;
+			overflow: visible;
+			text-overflow: clip;
+		}
+	}
+}
+
+@mixin wrap-conversation-heading {
+	.sessionInfo__headerWrapper {
+		height: auto;
+		min-block-size: $room-header-row;
+
+		.sessionInfo__username h3 {
+			max-inline-size: none;
+			overflow: visible;
+			white-space: normal;
+			overflow-wrap: anywhere;
+			text-overflow: clip;
+		}
+	}
+}
+
+@mixin reflow-conversation-header {
+	@include wrap-conversation-heading;
+
+	.sessionInfo__headerWrapper {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		row-gap: $room-header-gap;
+
+		> .sessionInfo__username {
+			flex: 1 0
+				calc(100% - $room-header-back-size - $room-header-back-gap);
+			top: 0;
+		}
+
+		.sessionInfo__titleRow {
+			flex-wrap: wrap;
+
+			h3 {
+				flex-basis: 100%;
+			}
+		}
+	}
+}
+
+@container conversation-header (max-width: 22rem) {
+	.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+		@include reflow-conversation-header;
+	}
+}
+
+[data-oriso-personal-text-size]:not(
+		[data-oriso-personal-text-size='90'],
+		[data-oriso-personal-text-size='100']
+	)
+	.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+	@include wrap-conversation-heading;
+}
+
+@container conversation-header (max-width: 30rem) {
+	[data-oriso-personal-text-size]:not(
+			[data-oriso-personal-text-size='90'],
+			[data-oriso-personal-text-size='100']
+		)
+		.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+		@include reflow-conversation-header;
 	}
 }

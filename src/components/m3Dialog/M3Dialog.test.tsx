@@ -8,7 +8,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { M3Dialog } from './M3Dialog';
+import { M3Dialog, M3DialogContainerContext } from './M3Dialog';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 
 describe('M3Dialog', () => {
@@ -314,5 +314,107 @@ describe('M3Dialog', () => {
 		expect(surface).not.toBeNull();
 		expect(surface?.className).toContain('m3Dialog__surface');
 		expect(document.querySelector('.m3Dialog--fullScreen')).not.toBeNull();
+	});
+
+	it('keeps outside controls reachable when asked to, and hides the page otherwise', async () => {
+		const withOutside = (reachable: boolean) => (
+			<>
+				<div id="page">
+					<div data-testid="outside">
+						<button type="button">End</button>
+					</div>
+				</div>
+				<M3Dialog
+					title="People"
+					onClose={() => undefined}
+					reachableOutside={
+						reachable
+							? document.getElementById('outside-host')
+							: null
+					}
+				/>
+			</>
+		);
+		const host = document.createElement('div');
+		host.id = 'outside-host';
+		document.body.appendChild(host);
+		const { unmount } = render(withOutside(true), { container: host });
+		await waitFor(() =>
+			expect(screen.getByRole('dialog', { name: 'People' })).toBeTruthy()
+		);
+		// The host is the outside control; it stays visible to assistive technology.
+		await waitFor(() =>
+			expect(host.getAttribute('aria-hidden')).toBeNull()
+		);
+		unmount();
+		host.remove();
+
+		const plainHost = document.createElement('div');
+		document.body.appendChild(plainHost);
+		render(withOutside(false), { container: plainHost });
+		await waitFor(() =>
+			expect(plainHost.getAttribute('aria-hidden')).toBe('true')
+		);
+		plainHost.remove();
+	});
+	it('lets the focus leave a dialog opened inside a host such as the practice phone', async () => {
+		const PhoneWithDialog = () => {
+			const [phone, setPhone] = React.useState<HTMLElement | null>(null);
+			return (
+				<>
+					<button type="button">Pause preview</button>
+					<div ref={setPhone} data-testid="phone">
+						<M3DialogContainerContext.Provider value={phone}>
+							{phone && (
+								<M3Dialog
+									title="Call info"
+									onClose={() => undefined}
+								/>
+							)}
+						</M3DialogContainerContext.Provider>
+					</div>
+				</>
+			);
+		};
+		render(<PhoneWithDialog />);
+		const dialog = await screen.findByRole('dialog', { name: 'Call info' });
+		expect(screen.getByTestId('phone').contains(dialog)).toBe(true);
+
+		const pause = screen.getByRole('button', { name: 'Pause preview' });
+		pause.focus();
+		fireEvent.focusIn(pause);
+		// The preview around the phone owns the focus scope, not the demo dialog.
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(document.activeElement).toBe(pause);
+	});
+
+	it('releases keyboard focus once a kept-mounted dialog with outside controls closes', async () => {
+		const host = document.createElement('div');
+		host.id = 'trap-host';
+		document.body.appendChild(host);
+		const page = document.createElement('button');
+		page.textContent = 'Page action';
+		document.body.appendChild(page);
+		const view = (open: boolean) => (
+			<M3Dialog
+				title="People"
+				open={open}
+				keepMounted
+				onClose={() => undefined}
+				reachableOutside={host}
+			/>
+		);
+		const { rerender } = render(view(true));
+		await waitFor(() =>
+			expect(screen.getByRole('dialog', { name: 'People' })).toBeTruthy()
+		);
+
+		rerender(view(false));
+		await waitFor(() => {
+			page.focus();
+			expect(document.activeElement).toBe(page);
+		});
+		page.remove();
+		host.remove();
 	});
 });

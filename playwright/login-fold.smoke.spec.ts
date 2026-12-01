@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import settings from '../cypress/fixtures/service.settings.json';
+import topics from '../cypress/fixtures/service.topics.json';
 
 /**
  * Fold contract for the asker login screen on phones.
@@ -14,17 +16,113 @@ import { expect, Page, test } from '@playwright/test';
  * content clips the overflow at BOTH ends — the top part above the
  * scrollport is unreachable by scrolling. On short viewports the whole card
  * must stay reachable.
+ *
+ * Measured at rest (FE#2620): the card enters with `fadeIn`, a 20 px slide
+ * over 0.5 s. `toBeVisible()` passes on the first frame of that slide, so a
+ * box read right after it can sit up to 20 px too low — CI's fonts leave
+ * under 1 px to the 664 px fold, and the read crossed it (664.09, locally
+ * 665.59). Every measurement waits for the card's animations to finish.
  */
 
 const FORGOT_PASSWORD = '.loginForm .button-as-link:not(.consulting-topics)';
 const TOPICS_LINK = '.loginForm .consulting-topics';
 const REGISTER_BLOCK = '.loginForm__register';
+const CARD = '.loginForm';
+
+// The first page the dev server sends after it started takes about as long
+// as a test's whole wait in CI (9–12 s, later pages 2–3 s). Pay it once here
+// instead of inside whichever test happens to run first.
+const COLD_START_MS = 120_000;
+
+// A failure on the first attempt left no trace before (trace only on retry).
+test.use({ trace: 'retain-on-failure' });
+
+// The login screen boots from the settings and topic services. Serve them from
+// the shared synthetic fixtures so the fold contract runs without a reachable
+// backend (CI runners cannot reach the dev cluster).
+async function serveSyntheticShell(page: Page) {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'de');
+		localStorage.setItem('showDevTools', '0');
+		const base = window.location.origin;
+		Object.assign(window, {
+			__ORISO_RUNTIME_CONFIG__: {
+				REACT_APP_API_URL: base,
+				REACT_APP_KEYCLOAK_ORIGIN: base,
+				REACT_APP_KEYCLOAK_REALM: 'local',
+				REACT_APP_MATRIX_HOMESERVER_URL: base,
+				REACT_APP_ELEMENT_CALL_BASE_URL: base,
+				REACT_APP_LIVEKIT_WS_URL: base.replace('http', 'ws')
+			}
+		});
+	});
+	// Taken from the configured base URL: before the first navigation
+	// commits, page.url() is about:blank and has no usable origin.
+	const appOrigin = new URL(
+		test.info().project.use.baseURL || 'http://localhost:9001'
+	).origin;
+	await page.route('**/*', async (route) => {
+		const url = new URL(route.request().url());
+		if (url.origin !== appOrigin) return route.abort();
+		const path = url.pathname;
+		if (path === '/service/topic/public')
+			return route.fulfill({ json: topics });
+		if (path === '/service/settings')
+			return route.fulfill({ json: settings });
+		if (path === '/service/consultingtypes/basic')
+			return route.fulfill({ json: [] });
+		if (path === '/p/api/settings' || path.startsWith('/service/'))
+			return route.fulfill({ json: {} });
+		return route.continue();
+	});
+}
+
+/** Resolves once the card and everything in it stopped moving. */
+async function cardAtRest(page: Page) {
+	await page.locator(CARD).evaluate(async (card) => {
+		await document.fonts.ready;
+		await Promise.all(
+			card
+				.getAnimations({ subtree: true })
+				.map((animation) => animation.finished.catch(() => undefined))
+		);
+	});
+	// The regression guard: nothing may still move when we measure.
+	const moving = await page
+		.locator(CARD)
+		.evaluate(
+			(card) =>
+				card
+					.getAnimations({ subtree: true })
+					.filter((animation) => animation.playState === 'running')
+					.length
+		);
+	expect(moving, 'login card still animating while measured').toBe(0);
+}
 
 async function openLogin(page: Page) {
+	await serveSyntheticShell(page);
 	await page.goto('/login');
 	await expect(page.locator('input[type="password"]')).toBeVisible();
 	await expect(page.locator(REGISTER_BLOCK)).toBeVisible();
+	await cardAtRest(page);
 }
+
+test.beforeAll(async ({ browser }) => {
+	test.setTimeout(COLD_START_MS + 30_000);
+	const page = await browser.newPage({
+		baseURL: test.info().project.use.baseURL
+	});
+	try {
+		await serveSyntheticShell(page);
+		await page.goto('/login', { timeout: COLD_START_MS });
+		await expect(page.locator('input[type="password"]')).toBeVisible({
+			timeout: COLD_START_MS
+		});
+	} finally {
+		await page.close();
+	}
+});
 
 for (const viewport of [
 	{ width: 390, height: 664 },

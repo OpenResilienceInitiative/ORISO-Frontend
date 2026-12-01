@@ -1,16 +1,14 @@
-// ADR-021: one radio group per timeline setting in "Anzeige".
+// ADR-021 / #2558: one pill row per timeline setting in "Anzeige", in the
+// profile's card look (M3 filter chips) instead of radio lists.
 .timelineSettings__group {
-	margin: 8px 0 0;
+	margin: 12px 0 0;
 	padding: 0;
 	border: 0;
-
-	&:disabled {
-		opacity: 0.6;
-	}
+	min-width: 0;
 }
 
 .timelineSettings__legend {
-	margin-bottom: 4px;
+	margin-bottom: 8px;
 	padding: 0;
 	color: var(--m3-on-surface, #1e1e1e);
 	font-size: 14px;
@@ -18,11 +16,73 @@
 	line-height: 20px;
 }
 
-// A settings list, not a form step: the radio rows sit close together.
-.timelineSettings__group .radioButton {
-	min-height: 32px;
+.timelineSettings__pills.MuiToggleButtonGroup-root {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
 
-	& + .radioButton {
-		margin: 4px 0 0 !important;
+// Separate pills (M3 filter chips), not one joined segmented bar.
+.timelineSettings__group
+	.timelineSettings__pills
+	.timelineSettings__pill.MuiToggleButton-root {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 16px;
+	border: 1px solid var(--m3-outline, #747878);
+	border-radius: 20px;
+	background: var(--m3-surface-container-lowest, #ffffff);
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+	letter-spacing: normal;
+	text-transform: none;
+	box-sizing: border-box;
+
+	&:hover {
+		background: var(--m3-surface-container, #efeded);
 	}
+
+	&.Mui-focusVisible {
+		outline: 2px solid var(--m3-primary, #a5000a);
+		outline-offset: 2px;
+	}
+
+	&.Mui-selected,
+	&.Mui-selected:hover {
+		padding-left: 10px;
+		border-color: transparent;
+		// #2558 (Frank, 2026-12-01: "verdammt blass"): the tenant maps
+		// secondary-container to slate grey with pale ink, which read as
+		// disabled. The chosen pill carries the brand colour instead.
+		background: var(--m3-primary, #a5000a);
+		color: var(--m3-on-primary, #ffffff);
+	}
+
+	// Locked only for the ~2 s until the chat connection has synced
+	// (#2558): keep the colours, so the card never flashes pale.
+	&.Mui-disabled {
+		opacity: 1;
+		color: var(--m3-on-surface, #1b1b1c);
+		cursor: progress;
+	}
+
+	&.Mui-selected.Mui-disabled {
+		color: var(--m3-on-primary, #ffffff);
+	}
+}
+
+.timelineSettings__pillCheck.MuiSvgIcon-root {
+	font-size: 18px;
+}
+
+.timelineSettings__hint {
+	margin: 8px 0 0;
+	color: var(--m3-on-surface-variant, #444748);
+	font-size: 13px;
+	line-height: 18px;
 }

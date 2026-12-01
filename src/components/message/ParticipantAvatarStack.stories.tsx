@@ -13,6 +13,10 @@ import {
 	stackStepFor
 } from './ParticipantAvatarStack';
 import type { StackParticipant } from './participantStack';
+import {
+	effectiveBackground,
+	wcagContrast
+} from '../../utils/theme/wcagContrast';
 
 const ROOM_HEADER_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=1320-38281';
@@ -76,6 +80,15 @@ export const ThreeParticipants: Story = {
 			'[data-cy="participant-avatar"]'
 		);
 		await expect(avatars).toHaveLength(3);
+		for (const avatar of avatars) {
+			const frame = avatar.querySelector<HTMLElement>(
+				'[data-testid="user-avatar"]'
+			)!;
+			await expect(getComputedStyle(frame, '::after').content).toBe(
+				'none'
+			);
+			await expect(getComputedStyle(avatar).boxShadow).toContain('2px');
+		}
 		// Latest activity first: the client wrote last.
 		await expect(avatars[0].getAttribute('data-user-id')).toBe(
 			client.userId
@@ -341,7 +354,7 @@ export const OverflowBadgeOpensList: Story = {
 		// Tab closes it and continues from the badge, not from the portal:
 		// Shift+Tab lands on the avatar right before the badge. Real browser
 		// keys: the simulated Tab cannot follow focus out of a removed node.
-		const browser = await import('@vitest/browser/context');
+		const browser = await import('vitest/browser');
 		await browser.userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 		await waitFor(() =>
 			expect(
@@ -379,6 +392,25 @@ export const OverflowBadgeOpensList: Story = {
 			).toBeNull()
 		);
 		await expect(document.activeElement).toBe(chip);
+	}
+};
+
+export const OverflowBadgeHoverDark: Story = {
+	...OverflowBadgeOpensList,
+	name: 'Overflow badge hovered in dark mode',
+	globals: { scheme: 'dark' },
+	play: async ({ canvas, userEvent }) => {
+		const badge = await canvas.findByText('+4');
+		await userEvent.hover(badge);
+		await Promise.all(
+			badge.getAnimations().map(({ finished }) => finished)
+		);
+		await expect(
+			wcagContrast(
+				getComputedStyle(badge).color,
+				effectiveBackground(badge)
+			)
+		).toBeGreaterThanOrEqual(4.5);
 	}
 };
 

@@ -147,7 +147,7 @@ const pillSx = {
 	'fontWeight': 600,
 	'color': registrationMd3.onSurface,
 	'borderColor': registrationMd3.outline,
-	'& .MuiButton-startIcon': { color: registrationMd3.primary, mr: 1 },
+	'& .MuiButton-startIcon': { color: registrationMd3.primaryText, mr: 1 },
 	'& .MuiButton-endIcon': { ml: 0.75 },
 	'&:hover .MuiButton-startIcon': { color: 'inherit' }
 } as const;

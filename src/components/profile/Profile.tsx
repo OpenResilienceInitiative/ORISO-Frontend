@@ -1,9 +1,5 @@
-import {
-	MY_LINKS_SETTINGS_PATH,
-	SETTINGS_OVERVIEW_PATH,
-	useDirectLinksAllowed,
-	useDirectLinksRedirect
-} from '../directLinks/useDirectLinksAllowed';
+import { MY_LINKS_SETTINGS_PATH } from '../directLinks/useDirectLinksAllowed';
+
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import * as React from 'react';
 import { useState, useRef, useContext, useEffect } from 'react';
@@ -31,10 +27,12 @@ import {
 	Route,
 	Routes,
 	useLocation,
+	useNavigate,
 	generatePath
 } from 'react-router-dom';
 import { Box } from '../box/Box';
 import { ProfileCardList } from './ProfileCardList';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import {
 	isLinkMenuComponent,
@@ -66,6 +64,9 @@ import {
 	getPlatformVersion
 } from '../../resources/scripts/runtimeConfig';
 
+/** "Meine Termine", where the direct links are listed. */
+const MY_DATES_PATH = '/booking/events';
+
 export const Profile = () => {
 	const settings = useAppConfig();
 	const tenant = useTenant();
@@ -78,22 +79,18 @@ export const Profile = () => {
 
 	const legalLinks = useContext(LegalLinksContext);
 	const { userData } = useContext(UserDataContext);
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	// #1193 Job 4: the profile shows the same animal other participants see in
 	// the chat, which is derived from the Matrix user id when the client is up.
 	const ownAvatarUserId = useOwnAvatarUserId();
 	const { consultingTypes } = useContext(ConsultingTypesContext);
-	// #1894: Settings → "Meine Links" only while a medium is allowed.
-	const isCounsellor = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	);
-	const directLinksAllowed = useDirectLinksAllowed(isCounsellor);
-	// A bookmarked "Meine Links" goes to the Settings overview instead.
-	useDirectLinksRedirect(
-		isCounsellor,
-		(pathname) => pathname.startsWith(MY_LINKS_SETTINGS_PATH),
-		SETTINGS_OVERVIEW_PATH
-	);
+	// #2597 *4 (Frank, 2026-11-30): "Meine Direkteinladungen" left the
+	// profile; a bookmark of the old tab lands in "Meine Termine".
+	const navigate = useNavigate();
+	const oldLinksTab = location.pathname.startsWith(MY_LINKS_SETTINGS_PATH);
+	useEffect(() => {
+		if (oldLinksTab) navigate(MY_DATES_PATH, { replace: true });
+	}, [oldLinksTab, navigate]);
 
 	const visibleElements = (
 		elements: (TabGroups | SingleComponentType | null)[] = []
@@ -134,7 +131,10 @@ export const Profile = () => {
 	}, []);
 
 	useEffect(() => {
-		scrollContainer.current.scrollTo(0, 0);
+		const container = scrollContainer.current;
+		container?.scrollTo(0, 0);
+		// On desktop the first child is the scrolling region.
+		container?.firstElementChild?.scrollTo(0, 0);
 	}, [location]);
 
 	useEffect(() => {
@@ -144,7 +144,7 @@ export const Profile = () => {
 				tenant,
 				selectableLocales,
 				isFirstVisit,
-				directLinksAllowed
+				personalDisplayAvailable
 			)
 				.filter((tab) =>
 					solveTabConditions(tab, userData, consultingTypes ?? [])
@@ -180,7 +180,10 @@ export const Profile = () => {
 											externalLink: element.externalLink
 										}
 									: {
-											component: <element.component />
+											component: <element.component />,
+											// Position in the unfiltered tab keeps the key stable
+											// when conditions hide other entries (#2518).
+											key: `${tab.url}-${tab.elements.indexOf(element)}`
 										}
 							)
 					})
@@ -194,7 +197,7 @@ export const Profile = () => {
 		selectableLocales,
 		tenant,
 		isFirstVisit,
-		directLinksAllowed
+		personalDisplayAvailable
 	]);
 
 	const [subpage, setSubpage] = useState(undefined);
@@ -278,11 +281,7 @@ export const Profile = () => {
 	};
 
 	return (
-		<div
-			className="profile__wrapper"
-			data-tour-target="profile-overview"
-			ref={scrollContainer}
-		>
+		<div className="profile__wrapper" data-tour-target="profile-overview">
 			<div className="profile__header">
 				<div className="profile__header__wrapper flex flex--jc-sb flex-l--fd-column flex-xl--fd-row">
 					<div
@@ -304,12 +303,7 @@ export const Profile = () => {
 										avatarDisplayName={
 											userData.displayName ||
 											(isConsultant
-												? [
-														userData.firstName,
-														userData.lastName
-													]
-														.filter(Boolean)
-														.join(' ')
+												? ''
 												: userData.userName)
 										}
 										userId={ownAvatarUserId}
@@ -343,7 +337,7 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -382,7 +376,7 @@ export const Profile = () => {
 										</div>
 									))
 							: subpage && (
-									<div className="title text--nowrap text--bold text--center flex__col--50p">
+									<div className="title profile__subpageTitle text--bold text--center flex__col--50p">
 										{subpage?.title}
 									</div>
 								)}
@@ -406,7 +400,7 @@ export const Profile = () => {
 					</div>
 				</div>
 			</div>
-			<div className="profile__innerWrapper">
+			<div className="profile__innerWrapper" ref={scrollContainer}>
 				<div>
 					<Routes>
 						{fromL
@@ -416,7 +410,7 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -475,7 +469,7 @@ export const Profile = () => {
 									tenant,
 									selectableLocales,
 									isFirstVisit,
-									directLinksAllowed
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -505,7 +499,7 @@ export const Profile = () => {
 								tenant,
 								selectableLocales,
 								isFirstVisit,
-								directLinksAllowed
+								personalDisplayAvailable
 							)
 								.filter((tab) =>
 									solveTabConditions(
@@ -576,7 +570,7 @@ export const Profile = () => {
 											tenant,
 											selectableLocales,
 											isFirstVisit,
-											directLinksAllowed
+											personalDisplayAvailable
 										)[0].url
 									}`}
 									replace

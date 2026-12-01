@@ -1,5 +1,8 @@
 import { endpoints } from '../resources/scripts/endpoints';
-import { ListItemsResponseInterface } from '../globalState/interfaces';
+import {
+	ListItemInterface,
+	ListItemsResponseInterface
+} from '../globalState/interfaces';
 import {
 	fetchData,
 	FETCH_ERRORS,
@@ -47,14 +50,35 @@ export const isPendingCaseHandoverStatus = (status: CaseHandoverStatusValue) =>
 
 export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
 
+/** Whether the counsellor writes an explanation for a reason (FE#2040). Absent reads as OFF. */
+export type CaseHandoverExplanationLevel = 'OFF' | 'OPTIONAL' | 'REQUIRED';
+
 export interface CaseHandoverReason {
 	code: string;
 	label: string;
+	explanationLevel?: CaseHandoverExplanationLevel;
 	clientConsent?: CaseHandoverConsentValue;
 	clientConsentRequired: boolean;
 	accessAllowed?: boolean;
 	policyAuthority?: string;
 }
+
+export interface CaseHandoverRowStatus {
+	status: CaseHandoverStatusValue;
+	canViewContent: boolean;
+	hasRequest: boolean;
+}
+
+export interface CaseHandoverCandidate extends ListItemInterface {
+	caseHandoverStatus?: CaseHandoverRowStatus | null;
+}
+
+type CaseHandoverCandidatesResponse = Omit<
+	ListItemsResponseInterface,
+	'sessions'
+> & {
+	sessions: CaseHandoverCandidate[];
+};
 
 export interface CaseHandoverStatus {
 	requestId?: number;
@@ -133,7 +157,7 @@ export const apiGetCaseHandoverCandidates = async ({
 	count?: number;
 	archived?: boolean;
 	signal?: AbortSignal;
-}): Promise<ListItemsResponseInterface> => {
+}): Promise<CaseHandoverCandidatesResponse> => {
 	const params = new URLSearchParams({
 		query,
 		offset: String(offset),

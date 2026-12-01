@@ -304,7 +304,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 					&--logout.navigation__icon-slot--active
 						.navigation__icon__single {
-						color: var(--m3-primary-container, #cc1e1c);
+						color: var(--oriso-primary-container-text, #cc1e1c);
 					}
 
 					&__inner {
@@ -360,19 +360,19 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 				.navigation__icon-slot--row.navigation__icon-slot--active
 					.navigation__globe-svg {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__item--active.navigation__item--nav-row
 					.navigation__icon__single,
 				.navigation__icon-slot--row.navigation__icon-slot--active
 					.navigation__icon__single {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__item--active.navigation__item--nav-tile
 					.navigation__icon__single {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__icon-slot--row .navigation__icon__outline {
@@ -395,7 +395,13 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 					.navigation__icon-slot--row
 					.navigation__icon__filled {
 					display: block;
-					color: var(--m3-primary-outline, #930008);
+
+					// FE#1134: the ink checked against the active fixed fill
+					// (dark: the darkened brand fill), as the rail uses.
+					color: var(
+						--oriso-on-primary-fixed-variant,
+						var(--m3-primary-outline, #930008)
+					);
 					fill: currentColor;
 				}
 
@@ -413,7 +419,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 				/* Badge: corner dot, half-in/half-out; position:absolute doesn’t affect flex centering */
 				.navigation__icon-slot .navigation__item__count--figma {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 					background-color: #fff;
 					outline: none;
 					border: 2px solid var(--m3-primary-container, #cc1e1c);
@@ -789,8 +795,14 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 		#930008
 	);
 	--oriso-nav-foreground: var(--m3-secondary, #4c555f);
-	--oriso-nav-on-dark: var(--m3-surface, #fcf9f9);
-	--oriso-nav-live-background: var(--oriso-on-primary-fixed, #410001);
+	--oriso-nav-on-dark: var(
+		--oriso-on-live-surface,
+		var(--m3-surface, #fcf9f9)
+	);
+	--oriso-nav-live-background: var(
+		--oriso-live-surface,
+		var(--oriso-on-primary-fixed, #410001)
+	);
 
 	/* M3 nav bar tokens (mobile bottom bar only) */
 	--oriso-nav-bar-background: var(--m3-surface-container, #f0edee);
@@ -1115,7 +1127,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 	}
 
 	.navigation__item--active .navigation__title--figma {
-		color: var(--oriso-nav-active-border);
+		color: var(--oriso-nav-bar-pill);
 		font-weight: 600;
 
 		@include breakpoint($fromLarge) {
@@ -1323,7 +1335,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 			height: 18px;
 			padding: 0;
 			border: 2px solid var(--oriso-nav-active-border);
-			background-color: #fff;
+			background-color: var(--oriso-rail-badge-surface, #fff);
 			color: var(--oriso-nav-active-border);
 			font-weight: 700;
 		}

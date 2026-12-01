@@ -99,6 +99,7 @@ interface Setup {
 	isSupervisor?: boolean;
 	agencyFeaturePolicy?: AgencyConversationPolicy;
 	sessionId?: number;
+	isGroup?: boolean;
 }
 
 const Conversation = ({
@@ -108,7 +109,8 @@ const Conversation = ({
 	isVideoCallAllowed = true,
 	isSupervisor = false,
 	agencyFeaturePolicy = ready(),
-	sessionId = SESSION
+	sessionId = SESSION,
+	isGroup = false
 }: Setup) => (
 	<SessionTypeContext.Provider
 		value={
@@ -124,8 +126,8 @@ const Conversation = ({
 					value={
 						{
 							activeSession: {
-								isSession: true,
-								isGroup: false,
+								isSession: !isGroup,
+								isGroup,
 								isEnquiry: false,
 								rid: ROOM,
 								consultant: { id: 'counsellor' },
@@ -303,6 +305,17 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 		expect(location?.state).toEqual(startCallState(SESSION, 'video'));
 	});
 
+	/* FE#2482: in a group chat the group header owns the call buttons and
+	   takes the request (GroupCallStartRequest). The menu must neither start
+	   nor refuse it, and must leave it in the history entry for the header. */
+	it("leaves a group chat's request to the group header", () => {
+		openConversation({ isGroup: true });
+
+		expect(startedCalls()).toHaveLength(0);
+		expect(addNotification).not.toHaveBeenCalled();
+		expect(location?.state).toEqual(startCallState(SESSION, 'video'));
+	});
+
 	describe('starts nothing when a check refuses, says so and keeps the conversation open', () => {
 		it.each<[string, Setup | 'practice', boolean]>([
 			[
@@ -342,7 +355,7 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 			['practice mode is on', 'practice', false]
 		])('%s', (_gate, setup, callsDisabled) => {
 			if (setup === 'practice')
-				enterPracticeMode({ tourId: 'consultant-practice-accept' });
+				enterPracticeMode({ tourId: 'consultant-walkthrough' });
 
 			openConversation(setup === 'practice' ? {} : setup);
 
@@ -506,7 +519,7 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 				['practice mode is on', 'practice']
 			])('%s', (_gate, setup) => {
 				if (setup === 'practice')
-					enterPracticeMode({ tourId: 'consultant-practice-accept' });
+					enterPracticeMode({ tourId: 'consultant-walkthrough' });
 
 				openConversation(
 					setup === 'practice' ? {} : setup,

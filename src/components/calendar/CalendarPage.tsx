@@ -37,6 +37,7 @@ import {
 	DEFAULT_VISIBILITY,
 	draftConflicts,
 	moveProblem,
+	repeatedColleagueNames,
 	soonEntry,
 	type AppointmentDraft,
 	type AppointmentKind,
@@ -97,6 +98,10 @@ import { dateKeyOf, type HolidayRegion } from './calendarHolidays';
 import type { EdgeChange } from './CalendarWorkGrip';
 import { CalendarSheet, type SheetStop } from './CalendarSheet';
 import {
+	CalendarEntryInfo,
+	type CalendarEntryInvitation
+} from './CalendarEntryInfo';
+import {
 	readEdgeChoice,
 	writeEdgeChoice,
 	type EdgeChoice,
@@ -130,6 +135,12 @@ import {
 	SPLIT_DAY_CHOICES,
 	type SplitDays
 } from './CalendarSplitView';
+import {
+	COLLEAGUE_LIST_COLUMN_MIN_PX,
+	CalendarColleagueList,
+	CalendarColumnHead,
+	OWN_LIST_COLUMN_MIN_PX
+} from './CalendarColleagueList';
 import { CalendarPager } from './CalendarPager';
 import {
 	GRID_SLOT_PX,
@@ -174,7 +185,10 @@ import { initialsOf } from './CalendarEntryPeek';
 import { avatarToneClass } from './calendarAvatar';
 import { useCreatedFlash } from './useCreatedFlash';
 import { HoverScrollArrows } from '../hoverScrollArrows/HoverScrollArrows';
-import type { InvitationPreset } from '../directInvitation/invitationModel';
+import type {
+	InvitationPreset,
+	OpenLinkPreset
+} from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
 import { NewEntryDialog } from './NewEntryDialog';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
@@ -186,7 +200,12 @@ import {
 	useWorkingHoursSummary
 } from './WorkingHoursDialog';
 import { ConsultationHoursDialog } from './ConsultationHoursDialog';
-import type { ConsultationHours } from './calendarConsultationHours';
+import {
+	isConsultationOnceOverBlocker,
+	oneOffRefusalKey,
+	type ConsultationHours,
+	type OneOffConsultation
+} from './calendarConsultationHours';
 import {
 	CalendarSyncDialog,
 	type CalendarFeed,
@@ -291,6 +310,20 @@ export interface CalendarPageProps {
 	 * the real links panel, stories a sample.
 	 */
 	linksPanel?: React.ReactNode;
+	/**
+	 * Beside the stage, the same size: the advice seeker's "Freie
+	 * Sprechzeiten" (FE#2494 *2c). On the phone it comes under the stage.
+	 */
+	besidePanel?: React.ReactNode;
+	/**
+	 * Releases a free stretch once for advice seekers (FE#2494 *2b);
+	 * without it "Sprechzeit" offers only the weekly hours.
+	 */
+	onSaveOneOffConsultation?: (oneOff: OneOffConsultation) => ChangeResult;
+	/** Withdraws a released one-off Sprechzeit (FE#2494 review). */
+	onWithdrawOneOffConsultation?: (oneOff: OneOffConsultation) => ChangeResult;
+	/** One's own one-off Sprechzeiten, banded in the time grid. */
+	oneOffConsultations?: OneOffConsultation[];
 	/** Storybook: colleagues shown from the start. */
 	initialShownColleagues?: string[];
 	initialFullscreen?: boolean;
@@ -322,6 +355,11 @@ export interface CalendarPageProps {
 	 * conversation yet; the page hands the slot to "Chat erstellen".
 	 */
 	onInviteNewPerson?: (preset: InvitationPreset) => void;
+	/**
+	 * FE#2510 *2: "Termin" with "Mit Termin" off — the open invitation link
+	 * without a date; the page hands the Art to "Chat erstellen".
+	 */
+	onCreateOpenLink?: (preset: OpenLinkPreset) => void;
 	/**
 	 * The snackbar offers to undo by moving it back. `false`, or a promise
 	 * that rejects or resolves to `false`, refuses the move and puts the
@@ -398,6 +436,13 @@ export interface CalendarPageProps {
 	onStart?: (entry: CalendarEntry) => void | Promise<unknown>;
 	/** "Zum Chat": open the conversation an appointment belongs to. */
 	onOpenChat?: (entry: CalendarEntry) => void | Promise<unknown>;
+	/**
+	 * FE#2597 *34: the direct invitation an appointment came from, for
+	 * "Thema" and "Link kopieren" in the Termin-Info.
+	 */
+	invitationOf?: (
+		entry: CalendarEntry
+	) => CalendarEntryInvitation | undefined;
 	onCopyFeed?: (url: string) => void;
 	/** Sync actions; a rejected promise keeps the dialog's input and says so. */
 	onResetFeed?: () => void | Promise<unknown>;
@@ -451,6 +496,8 @@ type Dialog =
 	  }
 	| { type: 'workingHours' }
 	| { type: 'consultationHours' }
+	/** "Sprechzeit" from the grid: released once (FE#2494 *2b). */
+	| { type: 'consultation'; slot?: { start: Date; end: Date } }
 	| { type: 'sync' }
 	| { type: 'autoAccept' }
 	| null;
@@ -589,6 +636,10 @@ export const CalendarPage = ({
 	initialView,
 	initialDate,
 	linksPanel,
+	besidePanel,
+	onSaveOneOffConsultation,
+	oneOffConsultations,
+	onWithdrawOneOffConsultation,
 	initialShownColleagues = [],
 	initialFullscreen = false,
 	initialSwitcherStyle = 'menu',
@@ -600,6 +651,7 @@ export const CalendarPage = ({
 	allowGuestInvite,
 	inviteMedia,
 	onInviteNewPerson,
+	onCreateOpenLink,
 	onMove,
 	onCancelAppointment,
 	onAnswerMeeting,
@@ -633,7 +685,8 @@ export const CalendarPage = ({
 	onRetryFreeHours,
 	onRetryConversations,
 	onRangeChange,
-	onShownColleaguesChange
+	onShownColleaguesChange,
+	invitationOf
 }: CalendarPageProps) => {
 	const { t, i18n } = useTranslation();
 	const label = useEntryLabel();
@@ -744,6 +797,14 @@ export const CalendarPage = ({
 	/** A new entry onto other entries, made outside a dialog, waits too. */
 	/** "Absagen" asks first: the advice seeker is told at once (test C10). */
 	const [cancelAsk, setCancelAsk] = useState<CalendarEntry | null>(null);
+	/** FE#2597 *34: the list row whose Termin-Info is open. */
+	const [info, setInfo] = useState<CalendarEntry | null>(null);
+	/** Where focus goes back to when the Termin-Info closes. */
+	const infoReturn = useRef<HTMLElement | null>(null);
+	/** A released one-off asked to be withdrawn (FE#2494 review). */
+	const [withdrawAsk, setWithdrawAsk] = useState<OneOffConsultation | null>(
+		null
+	);
 	const [createAsk, setCreateAsk] = useState<{
 		conflicts: CalendarEntry[];
 		blocker: boolean;
@@ -798,6 +859,11 @@ export const CalendarPage = ({
 		// facetVisible reads the two facet lists
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[entries, ownerId, shownColleagues, onlyFacets, hiddenFacets]
+	);
+	/** One's own column of the list, when colleagues have theirs. */
+	const ownVisible = useMemo(
+		() => visible.filter((e) => e.ownerId === ownerId),
+		[visible, ownerId]
 	);
 	const pending = useMemo(
 		() =>
@@ -869,6 +935,14 @@ export const CalendarPage = ({
 			),
 		[busyEntries, bandPeopleKey]
 	);
+	// The open Termin-Info follows its entry; gone (cancelled, moved out of
+	// reach) closes it.
+	const liveInfo = info
+		? entries.find((e) => e.id === info.id && e.ownerId === info.ownerId)
+		: undefined;
+	useEffect(() => {
+		if (info && !liveInfo) setInfo(null);
+	}, [info, liveInfo]);
 	const liveSideBand = sideBand
 		? currentBand(bandKey(sideBand), screenBands)
 		: null;
@@ -999,6 +1073,7 @@ export const CalendarPage = ({
 	const split = view === 'split';
 	const changeView = (next: CalendarViewName) => {
 		setMenu(null);
+		setInfo(null);
 		if (next === view) return;
 		// Bands are only in the time grid; the split view starts at 08:00
 		// unless a band asked for its time.
@@ -1114,9 +1189,20 @@ export const CalendarPage = ({
 	}, [split, anchorDate, splitDays]);
 
 	const shownStart = useRef<number | null>(null);
+	/** The range the list shows: the colleague columns show the same. */
+	const [shownRange, setShownRange] = useState<{
+		start: Date;
+		end: Date;
+	} | null>(null);
 	const datesSet = useCallback(
 		(nextTitle: string, start: Date, end: Date) => {
 			setTitle(nextTitle);
+			setShownRange((range) =>
+				range?.start.getTime() === start.getTime() &&
+				range.end.getTime() === end.getTime()
+					? range
+					: { start, end }
+			);
 			// Another week or day: a band card of the old one closes
 			// (review 4601827596).
 			if (shownStart.current !== start.getTime()) {
@@ -1143,16 +1229,18 @@ export const CalendarPage = ({
 				locale
 			);
 
-	// --- Fullscreen: Escape leaves it, unless a menu or dialog takes it ---
+	// --- Fullscreen: Escape leaves it, unless a menu, a dialog or the
+	// Termin-Info takes it first (a second Escape then leaves fullscreen) ---
+	const infoShown = Boolean(liveInfo);
 	useEffect(() => {
 		if (!fullscreen) return undefined;
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape' && !menu && !dialog)
+			if (event.key === 'Escape' && !menu && !dialog && !infoShown)
 				setFullscreen(false);
 		};
 		document.addEventListener('keydown', onKey);
 		return () => document.removeEventListener('keydown', onKey);
-	}, [fullscreen, menu, dialog]);
+	}, [fullscreen, menu, dialog, infoShown]);
 
 	// --- Creating ---
 	const createNotice = (drafts: AppointmentDraft[]) => (created: unknown) => {
@@ -1592,6 +1680,64 @@ export const CalendarPage = ({
 
 	// --- Working-hours grips (own calendar) ---
 	const editHours = workingHoursLoaded && !!onSaveWorkingHours;
+	/* Open until the save settles: reopened meanwhile, the dialog (or the
+	   tab "Sprechzeit" of "Neuer Eintrag", FE#2494 *2b) would show the old
+	   set and save it back over this one. A failed save keeps the draft
+	   for a retry. */
+	/* Closes only the dialog that saved: another opened meanwhile keeps
+	   its draft. */
+	const settleConsultationSave = (saved: boolean | Promise<boolean>) => {
+		const origin = dialog;
+		const close = () =>
+			setDialog((current) => (current === origin ? null : current));
+		if (typeof saved === 'boolean') {
+			if (saved) close();
+			return;
+		}
+		setSavingConsultationHours(true);
+		void saved.then((ok) => {
+			setSavingConsultationHours(false);
+			if (ok) close();
+		});
+	};
+	const saveConsultationHours = (hours: ConsultationHours) =>
+		settleConsultationSave(
+			run(onSaveConsultationHours?.(hours), {
+				message: t('calendar.consultationHours.saved')
+			})
+		);
+	/* A Sperrzeit the loaded entries do not show refuses the release: the
+	   form says so, and saving again releases over it. */
+	const [oneOffBlockerConflict, setOneOffBlockerConflict] = useState<{
+		start: Date;
+		end: Date;
+	}>();
+	useEffect(() => {
+		if (!dialog) setOneOffBlockerConflict(undefined);
+	}, [dialog]);
+	const saveOneOffConsultation = (oneOff: OneOffConsultation) =>
+		settleConsultationSave(
+			run(
+				onSaveOneOffConsultation?.(oneOff),
+				{ message: t('calendar.consultationHours.onceSaved') },
+				(error) => {
+					const refusal = oneOffRefusalKey(error);
+					if (refusal) return { message: t(refusal, { count: 50 }) };
+					if (!isConsultationOnceOverBlocker(error))
+						return { message: t('calendar.saveFailed') };
+					setOneOffBlockerConflict({
+						start: oneOff.start,
+						end: oneOff.end
+					});
+					return {
+						message: t(
+							'calendar.consultationHours.overBlockerConflict'
+						)
+					};
+				}
+			)
+		);
+
 	const editConsultationHours =
 		consultant && !!consultationHours && !!onSaveConsultationHours;
 	const retryConsultationHours =
@@ -1940,22 +2086,62 @@ export const CalendarPage = ({
 		decline: !!onAnswerMeeting
 	};
 
+	// Co-access: the colleague's appointment is in one's own calendar
+	// too, with the same id. UserService lets a co-access holder move
+	// it directly and refuses a proposal (400), so its own actions
+	// apply.
+	const ownEntryOf = (shown: CalendarEntry) =>
+		shown.ownerId !== ownerId && shown.type === 'appointment'
+			? (entries.find(
+					(e) => e.id === shown.id && e.ownerId === ownerId
+				) ?? shown)
+			: shown;
+	/**
+	 * FE#2597 *34 (Frank, 30 Nov): a click on a list row opens the
+	 * Termin-Info, which looks like the chat settings. A request still
+	 * opens its answer menu.
+	 */
+	const openInfo = (shown: CalendarEntry, anchor: MenuAnchor) => {
+		const entry = ownEntryOf(shown);
+		if (entry.requested && entry.ownerId === ownerId) {
+			openEntry(shown, anchor);
+			return;
+		}
+		setMenu(null);
+		infoReturn.current =
+			anchor instanceof HTMLElement
+				? (anchor.querySelector<HTMLElement>('.calEntry__listOpen') ??
+					anchor)
+				: null;
+		setInfo(entry);
+	};
+	const closeInfo = () => {
+		setInfo(null);
+		const back = infoReturn.current;
+		infoReturn.current = null;
+		if (back?.isConnected) window.setTimeout(() => back.focus(), 0);
+	};
+	const closeInfoRef = useRef(closeInfo);
+	closeInfoRef.current = closeInfo;
+	const infoOpen = Boolean(liveInfo);
+	const menuOpen = Boolean(menu);
+	// Escape leaves the Termin-Info, unless a menu on top of it takes it first.
+	useEffect(() => {
+		if (!infoOpen || menuOpen) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') closeInfoRef.current();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [infoOpen, menuOpen]);
+
 	const openEntry = (
 		shown: CalendarEntry,
 		anchor: MenuAnchor,
 		mode: 'list' | 'move' = 'list',
 		outside = false
 	) => {
-		// Co-access: the colleague's appointment is in one's own calendar
-		// too, with the same id. UserService lets a co-access holder move
-		// it directly and refuses a proposal (400), so its own actions
-		// apply.
-		const entry =
-			shown.ownerId !== ownerId && shown.type === 'appointment'
-				? (entries.find(
-						(e) => e.id === shown.id && e.ownerId === ownerId
-					) ?? shown)
-				: shown;
+		const entry = ownEntryOf(shown);
 		// FE#2287: one's own request is answered, like a proposal.
 		if (entry.requested && entry.ownerId === ownerId) {
 			setMenu({ type: 'appointmentRequest', entry, anchor });
@@ -2160,6 +2346,17 @@ export const CalendarPage = ({
 				conversations={bookable}
 				onPick={pickSlotPerson}
 				onMore={moreSlotDetails}
+				onConsultation={
+					editConsultationHours && onSaveOneOffConsultation
+						? () => {
+								setMenu(null);
+								setDialog({
+									type: 'consultation',
+									slot: menu.range
+								});
+							}
+						: undefined
+				}
 			/>
 		);
 	} else if (menu?.type === 'month') {
@@ -2464,6 +2661,7 @@ export const CalendarPage = ({
 		switcherStyle === 'digits' && !compact ? (
 			<div
 				className="calendarStage__digits"
+				data-tour-target="calendar-view-switch"
 				role="radiogroup"
 				aria-label={t('calendar.viewSwitch')}
 			>
@@ -2496,6 +2694,7 @@ export const CalendarPage = ({
 				})}
 				onClick={openAt('view')}
 				data-cy="calendar-view-menu"
+				data-tour-target="calendar-view-switch"
 			>
 				<span className="calendarStage__viewIcon" aria-hidden="true">
 					{VIEW_ICON[view]}
@@ -2524,6 +2723,7 @@ export const CalendarPage = ({
 						aria-label={t('calendar.header.newEntry')}
 						onClick={() => setDialog({ type: 'appointment' })}
 						data-cy="calendar-create"
+						data-tour-target="calendar-create"
 					>
 						<AddIcon aria-hidden />
 						<span
@@ -2612,6 +2812,7 @@ export const CalendarPage = ({
 							aria-expanded={menu?.type === 'settings'}
 							onClick={openAt('settings')}
 							data-cy="calendar-settings"
+							data-tour-target="calendar-settings"
 						>
 							<MoreVertIcon />
 						</button>
@@ -2759,11 +2960,7 @@ export const CalendarPage = ({
 	// (prototype v17).
 	// Names that repeat get their Beratungsstelle on the chip, so two
 	// "Bart Simpson" can be told apart (test finding C12).
-	const twinNames = new Set(
-		colleagues
-			.map((c) => c.displayName)
-			.filter((name, i, all) => all.indexOf(name) !== i)
-	);
+	const twinNames = repeatedColleagueNames(colleagues);
 	// The second hint under a chip: the centre's code always; for a name
 	// that repeats, the username (UserService#1663), else the centre.
 	const chipHint = (colleague: Colleague) =>
@@ -2883,6 +3080,14 @@ export const CalendarPage = ({
 		split &&
 		splitDays * (AXIS_PX + (shown.length + 1) * SPLIT_COLUMN_MIN_PX) >
 			stageWidth;
+	// FE#2597 *34 part 3: in the list, each colleague shown gets a column
+	// of their own next to one's own list (Frank, 30 Nov).
+	const listColumns =
+		view === 'list' && consultant && !compact && shown.length > 0;
+	const listOverflows =
+		listColumns &&
+		OWN_LIST_COLUMN_MIN_PX + shown.length * COLLEAGUE_LIST_COLUMN_MIN_PX >
+			stageWidth;
 
 	// While loading, the grid stays mounted under a spinner: it is what
 	// reports the first visible range, and with it starts the loading
@@ -2969,7 +3174,7 @@ export const CalendarPage = ({
 				)}
 				<CalendarPager
 					onPage={page}
-					enabled={!compact && !splitOverflows}
+					enabled={!compact && !splitOverflows && !listOverflows}
 					dragging={dragging}
 				>
 					{split ? (
@@ -3012,44 +3217,121 @@ export const CalendarPage = ({
 							markedOwner={bandSplit?.owner}
 						/>
 					) : (
-						<CalendarView
-							controller={controller}
-							view={view}
-							role={role}
-							ownerId={ownerId}
-							entries={visible}
-							busyEntries={busyEntries}
-							soonId={soonId ?? null}
-							colleagues={colleagueById}
-							bandPeople={shown.filter(
-								(c) => !unknownIds.has(c.id)
-							)}
-							unavailable={unloaded}
-							loading={stillLoading}
-							compact={compact}
-							now={fixedNow}
-							initialDate={anchorDate}
-							workingPlan={workingPlan}
-							onEdgeChange={gripsOn ? onEdgeChange : undefined}
-							slotPx={slotPx}
-							proposals={gridProposals}
-							highlight={highlight}
-							muted={muted}
-							flashIds={flashIds}
-							onSelectRange={(range, anchor) =>
-								setMenu({ type: 'slot', range, anchor })
+						<div
+							className={
+								listColumns
+									? 'calendarColumns'
+									: 'calendarColumns calendarColumns--single'
 							}
-							onSelectDays={(start, days, anchor) =>
-								setMenu({ type: 'month', start, days, anchor })
+							data-cy={
+								listColumns
+									? 'calendar-list-columns'
+									: undefined
 							}
-							onEntryOpen={openEntry}
-							onProposalOpen={openProposal}
-							onBandOpen={openBand}
-							selectedBand={liveSideBand ?? liveMenuBand}
-							onEntryMove={move}
-							onDatesSet={datesSet}
-							onDragChange={setDragging}
-						/>
+						>
+							<div
+								className="calendarColumn calendarColumn--own"
+								role={listColumns ? 'region' : undefined}
+								aria-label={
+									listColumns
+										? t('calendar.list.columnOf', {
+												name: t('calendar.people.me')
+											})
+										: undefined
+								}
+							>
+								{listColumns && <CalendarColumnHead />}
+								<CalendarView
+									controller={controller}
+									chatOf={(entry) =>
+										entryActions(entry, {
+											ownerId,
+											role,
+											can
+										}).includes('chat')
+											? () => openRoom(onOpenChat, entry)
+											: undefined
+									}
+									view={view}
+									role={role}
+									ownerId={ownerId}
+									entries={listColumns ? ownVisible : visible}
+									busyEntries={busyEntries}
+									soonId={soonId ?? null}
+									colleagues={colleagueById}
+									bandPeople={shown.filter(
+										(c) => !unknownIds.has(c.id)
+									)}
+									unavailable={unloaded}
+									loading={stillLoading}
+									compact={compact}
+									now={fixedNow}
+									initialDate={anchorDate}
+									workingPlan={workingPlan}
+									consultationWindows={
+										consultant
+											? consultationHours?.windows
+											: undefined
+									}
+									consultationOnce={
+										consultant
+											? oneOffConsultations
+											: undefined
+									}
+									onEdgeChange={
+										gripsOn ? onEdgeChange : undefined
+									}
+									slotPx={slotPx}
+									proposals={gridProposals}
+									highlight={highlight}
+									muted={muted}
+									flashIds={flashIds}
+									onSelectRange={(range, anchor) =>
+										setMenu({ type: 'slot', range, anchor })
+									}
+									onSelectDays={(start, days, anchor) =>
+										setMenu({
+											type: 'month',
+											start,
+											days,
+											anchor
+										})
+									}
+									onEntryOpen={(entry, anchor, mode) =>
+										view === 'list' && mode === 'list'
+											? openInfo(entry, anchor)
+											: openEntry(entry, anchor, mode)
+									}
+									onProposalOpen={openProposal}
+									onBandOpen={openBand}
+									selectedBand={liveSideBand ?? liveMenuBand}
+									onEntryMove={move}
+									onDatesSet={datesSet}
+									onDragChange={setDragging}
+								/>
+							</div>
+							{listColumns &&
+								shownRange &&
+								shown.map((c) => (
+									<CalendarColleagueList
+										key={c.id}
+										colleague={c}
+										entries={visible}
+										start={shownRange.start}
+										end={shownRange.end}
+										state={
+											failedIds.has(c.id)
+												? 'failed'
+												: loadingIds.has(c.id)
+													? 'loading'
+													: undefined
+										}
+										onEntryOpen={(entry, el) =>
+											openInfo(entry, el)
+										}
+									/>
+								))}
+						</div>
 					)}
 				</CalendarPager>
 				{view === 'list' && linksPanel}
@@ -3143,7 +3425,8 @@ export const CalendarPage = ({
 				'calendarPage',
 				compact && 'calendarPage--compact',
 				sheetShown && 'calendarPage--sheet',
-				fullscreen && 'calendarPage--fullscreen'
+				fullscreen && 'calendarPage--fullscreen',
+				besidePanel && !fullscreen && 'calendarPage--beside'
 			]
 				.filter(Boolean)
 				.join(' ')}
@@ -3209,7 +3492,11 @@ export const CalendarPage = ({
 				inert={sheetCovers || undefined}
 			>
 				{compact && (
-					<div className="calendarStage__search">
+					// The floating search would sit over the Termin-Info's back arrow.
+					<div
+						className="calendarStage__search"
+						hidden={liveInfo ? true : undefined}
+					>
 						<CalendarSearch
 							ownerId={ownerId}
 							entries={entries}
@@ -3229,12 +3516,54 @@ export const CalendarPage = ({
 						/>
 					</div>
 				)}
-				{header}
-				{compact && phoneKinds}
-				{toolbar}
-				{peopleBar}
-				<div className="calendarStage__grid">{body}</div>
+				{/* Under an open Termin-Info: out of reach until it closes. */}
+				<div
+					className="calendarStage__under"
+					inert={liveInfo ? true : undefined}
+				>
+					{header}
+					{compact && phoneKinds}
+					{toolbar}
+					{peopleBar}
+					<div className="calendarStage__grid">{body}</div>
+				</div>
+				{liveInfo && (
+					<div className="calendarStage__info">
+						<CalendarEntryInfo
+							entry={liveInfo}
+							colleague={
+								liveInfo.ownerId !== ownerId
+									? colleagueById[liveInfo.ownerId]
+									: undefined
+							}
+							actions={entryActions(liveInfo, {
+								ownerId,
+								role,
+								can
+							})}
+							invitation={invitationOf?.(liveInfo)}
+							onBack={closeInfo}
+							onChat={
+								entryActions(liveInfo, {
+									ownerId,
+									role,
+									can
+								}).includes('chat')
+									? () => openRoom(onOpenChat, liveInfo)
+									: undefined
+							}
+							onAction={(action, el) => {
+								if (action === 'move' || action === 'propose')
+									openEntry(liveInfo, el, 'move');
+								else entryAction(liveInfo, action);
+							}}
+						/>
+					</div>
+				)}
 			</section>
+			{besidePanel && !fullscreen && (
+				<div className="calendarPage__beside">{besidePanel}</div>
+			)}
 			{sheetCovers && (
 				// A tap above the sheet lowers it (Escape does, too).
 				<div
@@ -3319,7 +3648,9 @@ export const CalendarPage = ({
 					fullScreen={compact}
 				/>
 			)}
-			{(dialog?.type === 'appointment' || dialog?.type === 'blocker') && (
+			{(dialog?.type === 'appointment' ||
+				dialog?.type === 'blocker' ||
+				dialog?.type === 'consultation') && (
 				<NewEntryDialog
 					open
 					initialTab={dialog.type}
@@ -3360,6 +3691,13 @@ export const CalendarPage = ({
 							onInviteNewPerson(preset);
 						})
 					}
+					onCreateOpenLink={
+						onCreateOpenLink &&
+						((preset) => {
+							setDialog(null);
+							onCreateOpenLink(preset);
+						})
+					}
 					onSaveBlocker={(drafts) =>
 						dialog.type === 'blocker' && dialog.replaces
 							? replaceBlocker(dialog.replaces, drafts)
@@ -3372,7 +3710,30 @@ export const CalendarPage = ({
 					}
 					onSaveAbsence={onSaveAbsence ? saveAbsence : undefined}
 					initialAbsence={absence}
-					onClose={() => setDialog(null)}
+					consultationHours={
+						editConsultationHours ? consultationHours : undefined
+					}
+					onSaveConsultationHours={
+						editConsultationHours
+							? saveConsultationHours
+							: undefined
+					}
+					savingConsultationHours={savingConsultationHours}
+					oneOffBlockerConflict={oneOffBlockerConflict}
+					oneOffConsultations={oneOffConsultations}
+					onWithdrawOneOffConsultation={
+						onWithdrawOneOffConsultation
+							? setWithdrawAsk
+							: undefined
+					}
+					onSaveOneOffConsultation={
+						editConsultationHours && onSaveOneOffConsultation
+							? saveOneOffConsultation
+							: undefined
+					}
+					onClose={() => {
+						if (!savingConsultationHours) setDialog(null);
+					}}
 				/>
 			)}
 			{dialog?.type === 'autoAccept' && onSaveAutoAccept && (
@@ -3421,28 +3782,7 @@ export const CalendarPage = ({
 						hours={consultationHours}
 						fullScreen={compact}
 						saving={savingConsultationHours}
-						onSave={(hours) => {
-							/* Open until the save settles: reopened meanwhile, the
-							   dialog would show the old set and save it back over
-							   this one. A failed save keeps the draft for a retry. */
-							const saved = run(
-								onSaveConsultationHours?.(hours),
-								{
-									message: t(
-										'calendar.consultationHours.saved'
-									)
-								}
-							);
-							if (typeof saved === 'boolean') {
-								if (saved) setDialog(null);
-								return;
-							}
-							setSavingConsultationHours(true);
-							void saved.then((ok) => {
-								setSavingConsultationHours(false);
-								if (ok) setDialog(null);
-							});
-						}}
+						onSave={saveConsultationHours}
 						onClose={() => {
 							if (!savingConsultationHours) setDialog(null);
 						}}
@@ -3459,6 +3799,47 @@ export const CalendarPage = ({
 					onSaveImport={(url) => onSaveImport?.(url)}
 					onRemoveImport={() => onRemoveImport?.()}
 					onClose={() => setDialog(null)}
+				/>
+			)}
+			{withdrawAsk && (
+				<M3Dialog
+					open
+					data-testid="calendar-once-withdraw-dialog"
+					title={t(
+						'calendar.consultationHours.onceWithdrawAsk.title'
+					)}
+					description={t(
+						'calendar.consultationHours.onceWithdrawAsk.description',
+						{ time: format(withdrawAsk.start, withdrawAsk.end) }
+					)}
+					severity="error"
+					fullScreen={false}
+					onClose={() => setWithdrawAsk(null)}
+					closeLabel={t('app.close')}
+					actions={[
+						{
+							label: t(
+								'calendar.consultationHours.onceWithdrawAsk.keep'
+							),
+							onClick: () => setWithdrawAsk(null)
+						},
+						{
+							label: t(
+								'calendar.consultationHours.onceWithdrawAsk.confirm'
+							),
+							primary: true,
+							onClick: () => {
+								const oneOff = withdrawAsk;
+								setWithdrawAsk(null);
+								run(onWithdrawOneOffConsultation?.(oneOff), {
+									message: t(
+										'calendar.consultationHours.onceWithdrawn'
+									)
+								});
+							},
+							testId: 'calendar-once-withdraw-confirm'
+						}
+					]}
 				/>
 			)}
 			{cancelAsk && (

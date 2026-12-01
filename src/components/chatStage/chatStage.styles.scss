@@ -23,6 +23,16 @@
 	--pane-gap: var(--session-card-margin, 24px);
 	--pane-inner-gutter: 12px;
 
+	// The list's grip held: the card it resizes wears the ring (FE#1134).
+	&:has(> .chatStage__list #{$resize-handle-held})
+		> .chatStage__detail
+		> .session:not(.sidePanel) {
+		@include resize-ring(
+			$host-border: 1px,
+			$radius: calc(var(--session-card-radius, 28px) - 1px)
+		);
+	}
+
 	&__list {
 		flex: 0 0 auto;
 		position: relative;
@@ -109,6 +119,7 @@
 		flex: 1 1 0;
 		display: flex;
 		flex-direction: column;
+
 		min-width: 0;
 		min-height: 0;
 
@@ -125,11 +136,41 @@
 			min-height: 0;
 		}
 	}
+
+	// FE#2494: a narrow split squeezed names into one letter per line; the
+	// chat keeps a readable width and the side room gives way first. Only in
+	// the split (after the base rule, same specificity): a lone card on a
+	// phone may be narrower.
+	&--split > .chatStage__mainPane {
+		min-width: 320px;
+	}
 }
 
 .chatStage__panel {
 	position: relative;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
+	min-width: 280px;
+
+	// The panel's grip held: the panel wears the ring, the chat card keeps
+	// its resting 1 px line (`session.styles.scss`, #597). The overlay sits
+	// flush against the card's line and follows its inner curve (radius − 1),
+	// so the card's clip leaves it a clean 2 px in the corners, with no gap
+	// that reads as a double line; above the docked composer (FE#1134).
+	&:has(> #{$resize-handle-held}) > .sidePanel {
+		@include resize-ring(
+			$host-border: 0,
+			$radius: 0 calc(var(--session-card-radius, 28px) - 1px)
+				calc(var(--session-card-radius, 28px) - 1px) 0,
+			$inset: 0
+		);
+	}
+
+	// A panel that is a card of its own: rounded on every corner.
+	&:has(> #{$resize-handle-held}) > .sidePanel.session {
+		&::after {
+			border-radius: calc(var(--session-card-radius, 28px) - 1px);
+		}
+	}
 
 	// Second-card variant: the panel is a `.session` card of its own;
 	// keep the stage inset but close the gap to the chat card.

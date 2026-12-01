@@ -16,6 +16,10 @@ import {
 	peekJoinMedia,
 	rememberJoinMedia
 } from './callPrejoin';
+import {
+	readCallDevicePreferences,
+	savePickedDeviceLabels
+} from '../devicePreferences';
 import type {
 	CallJoinHooks,
 	CallJoinResult
@@ -172,7 +176,13 @@ export const CallPrejoinDialog = ({
 			peekDeviceSelection(roomRef)
 		)
 	);
-	const device = useCallDeviceCheck(modality, { initial, mediaDevices });
+	// #2558: the devices saved in the profile, read once per check.
+	const [preferred] = useState(readCallDevicePreferences);
+	const device = useCallDeviceCheck(modality, {
+		initial,
+		mediaDevices,
+		preferred
+	});
 	const [busy, setBusy] = useState(false);
 	const [knock, setKnock] = useState<PendingKnock | null>(null);
 	const [knockState, setKnockState] = useState<DirectLinkKnockState | null>(
@@ -183,11 +193,14 @@ export const CallPrejoinDialog = ({
 	);
 
 	// The switches are the one source of truth, up to the moment of joining.
-	const keepChoice = () =>
+	const keepChoice = () => {
 		keepDeviceChoice(roomRef, modality, {
 			...device,
 			devices: device.check.devices
 		});
+		// #2558: a device picked here becomes this browser's default too.
+		savePickedDeviceLabels(device.controls.selection, device.check.devices);
+	};
 	const keepChoiceRef = useRef(keepChoice);
 	keepChoiceRef.current = keepChoice;
 	const onCloseRef = useRef(onClose);

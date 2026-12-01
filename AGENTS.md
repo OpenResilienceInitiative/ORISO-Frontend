@@ -28,6 +28,7 @@
 - Reuse existing design tokens, Sass mixins, and component patterns. Avoid one-off hardcoded CSS for controls, active list states, focus rings, and responsive layout.
 - Preserve Matrix/chat/draft privacy boundaries. Do not move plaintext previews or draft contents into server-visible state.
 - UI changes need accessible focus/keyboard behavior and should not rely on color alone.
+- Outlines and selection rings follow one contract: selected at rest = 1 px quiet ring (`list-group-active`), selected + focused = 2 px in `--m3-primary` (`list-group-active-focused`), same box size; a control in a bordered box's corner stays inside the line with a matching inner corner. When a story shows a ring or a control inside an outline, assert it with `.storybook/outlineAssertions.ts` (`expectSelectionRing`, `expectInsideOutline`); `src/resources/styles/outlineSelectionContract.test.ts` guards the mixins and ratchets literal ring colours and ringless `:focus-visible` (its baseline only shrinks).
 
 ## Waiting rooms: one frame, one bar, one gate
 
@@ -54,6 +55,34 @@ three parts. Do not write a fourth.
 - **After "Registrieren"** the person sees one screen on both sides of the
   document load (#1219). Keep the load — it is how browsers offer to save the
   password (#1208) — and keep both sides identical instead.
+
+## Notices in a chat: one info card, nothing new
+
+A fact the platform reports inside a conversation — a call started or ended,
+an appointment set or moved, a redaction removed, an asker deleted — is one
+component. Do not design a fifth notice.
+
+- **Platform notice:** `ChatSystemMessageCard` (`src/components/message/`):
+  the ordinary incoming-message anatomy with the round info icon. Title =
+  what happened, subtitle "von <Name>", one short sentence in the bubble.
+  Examples: `AppointmentNoticeMessage`, `CallTimelineSystemMessage`,
+  `DeletedAskerNotice`.
+- **Carimat** (`CarimatMessageFrame`, `ErstantwortSequence`) is the chatbot:
+  guides, onboarding, step by step. Never for a platform fact.
+- **`SystemMessage`** is the skeleton and icon source behind the card, not a
+  design for new notices. No reply quotes, custom cards or banners as notices.
+- **Before building:** Storybook "Chat/System messages/Inventory". Product
+  owner's decision, 24 Nov 2026 (#2494 \*9).
+
+## UI baselines set by the product owner
+
+- **Waiting-room step cards are a carousel with arrows and dots** (registration,
+  live chat, self-help group information; `HandoverCarousel`). Do not convert
+  them to a static grid or size them so all cards fit side by side without the
+  product owner. Baseline and rules: Storybook "Design principles/Card
+  carousel" (`src/designPrinciples/CardCarousel.mdx`): 1.5 cards at 1440,
+  same size on screen at any zoom (`vw`), width fixed and height adapts
+  (picture cropped, never text), no dead white above the bar.
 
 ## Validation
 
@@ -178,3 +207,17 @@ Reuse existing labels; leave unmapped roles unchanged. See `docs/agents/triage-l
 ### Domain docs
 
 Single-context; shared knowledge stays in the project Core. See `docs/agents/domain.md`.
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. Each step has a Storybook skill. First invoke the skills of all the steps, before you edit any file. Then follow each skill at its step.
+
+1. `component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file. Also when the user asks about a component's props, API, or usage.
+2. `write-stories`: every component you create or change gets stories.
+3. `test-stories`: run the story tests after every change, the way this skill says, never with a `package.json` test script, and fix what fails. Also when the user asks to run or fix story tests.
+4. `ui-review`: publish a review that shows the user what changed, as your last step. Also when the user asks to see components or stories.
+
+<!-- END:storybook-skills -->

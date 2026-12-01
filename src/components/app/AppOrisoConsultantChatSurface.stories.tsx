@@ -65,6 +65,17 @@ import '../chatStage/chatStage.styles.scss';
 import '../sessionMenu/sessionMenu.styles.scss';
 import '../chatMenuDropdown/chatMenuDropdown.styles.scss';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
+import {
+	collapseWithGrip,
+	expectNoResizeRing,
+	expectPillCentred,
+	expectRailSpacing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip,
+	leftOf,
+	rightmost
+} from '../../../.storybook/resizeGripAssertions';
 
 const APP_ORISO_CHAT_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=1320-38278&m=dev';
@@ -448,8 +459,8 @@ const findRuntimeSession = (id: number) =>
  * counsellor has one 1:1 booking. Off for every other story.
  */
 let runtimeTimelineFixtures = false;
-/** No open enquiries: the "Anfragen" list is empty. Off for every other story. */
-let runtimeNoEnquiries = false;
+/** Both sessions and enquiries are empty in the collapsed-list story. */
+let runtimeEmptyLists = false;
 const inDays = (days: number, hour: number) => {
 	const date = new Date();
 	date.setDate(date.getDate() + days);
@@ -457,16 +468,18 @@ const inDays = (days: number, hour: number) => {
 	return date.toISOString();
 };
 const runtimeListSessions = () =>
-	runtimeTimelineFixtures
-		? runtimeSessions.map((session) =>
-				session.chat
-					? {
-							...session,
-							chat: { ...session.chat, repeatCount: 8 }
-						}
-					: session
-			)
-		: runtimeSessions;
+	runtimeEmptyLists
+		? []
+		: runtimeTimelineFixtures
+			? runtimeSessions.map((session) =>
+					session.chat
+						? {
+								...session,
+								chat: { ...session.chat, repeatCount: 8 }
+							}
+						: session
+				)
+			: runtimeSessions;
 
 let appOrisoRoutingFetchMockDepth = 0;
 let appOrisoRoutingOriginalFetch: typeof globalThis.fetch | null = null;
@@ -509,6 +522,10 @@ const installAppOrisoRoutingFetchMocks = () => {
 		const parsed = new URL(url);
 		const { pathname } = parsed;
 
+		if (runtimeEmptyLists && pathname === '/service/users/directlinks') {
+			return storybookJsonResponse([]);
+		}
+
 		// The Anfragen list also asks for anonymous live-chat enquiries; none
 		// here, answered like the backend answers an empty feed (204). Unanswered
 		// it logged a console error, which fails the Storybook verification.
@@ -520,21 +537,13 @@ const installAppOrisoRoutingFetchMocks = () => {
 		}
 
 		if (
-			runtimeNoEnquiries &&
-			pathname ===
-				'/service/conversations/consultants/enquiries/registered'
-		) {
-			return storybookJsonResponse({ sessions: [], total: 0 });
-		}
-
-		if (
 			pathname === '/service/users/sessions/consultants' ||
 			pathname ===
 				'/service/conversations/consultants/enquiries/registered'
 		) {
 			return storybookJsonResponse({
 				sessions: runtimeListSessions(),
-				total: runtimeSessions.length
+				total: runtimeListSessions().length
 			});
 		}
 
@@ -652,7 +661,7 @@ function RuntimeSessionsDataProvider({
 }) {
 	const [state, setState] = useState({
 		ready: true,
-		sessions: runtimeSessions
+		sessions: runtimeListSessions()
 	});
 
 	const dispatch = React.useCallback((action: any) => {
@@ -834,7 +843,16 @@ function AppOrisoRoutingRuntimeProviders({
 	);
 }
 
-function AppOrisoRoutingRuntimeShell() {
+function AppOrisoRoutingRuntimeShell({
+	naturalListColumn = false
+}: {
+	/**
+	 * Let the list column follow its own width (the production layout)
+	 * instead of the story's fixed 397 px column — the grip stories measure
+	 * the real gap (FE#1134).
+	 */
+	naturalListColumn?: boolean;
+} = {}) {
 	useEffect(() => {
 		let previousListWidth: string | null = null;
 		let previousLiveChatAvailability: string | null = null;
@@ -898,10 +916,14 @@ function AppOrisoRoutingRuntimeShell() {
 						min-width: 0;
 					}
 
-					.appOrisoRoutingRuntime .contentWrapper__list {
+					${
+						naturalListColumn
+							? ''
+							: `.appOrisoRoutingRuntime .contentWrapper__list {
 						flex: 0 0 397px;
 						width: 397px;
 						max-width: 397px;
+					}`
 					}
 
 					.appOrisoRoutingRuntime .contentWrapper__detail {
@@ -1319,7 +1341,7 @@ function ChatPanel() {
 						placeholder={
 							surfaceRole === 'asker'
 								? 'Nachricht schreiben'
-								: 'Nachricht an Klient:in schreiben'
+								: 'Nachricht an ratsuchende Person'
 						}
 						onSendButton={noop}
 						isTyping={noop}
@@ -1454,7 +1476,8 @@ const surfaceStory = (
 });
 
 /** The split button below the header, once the appointments are read. */
-const SPLIT_BUTTON = '[data-cy="room-next-appointment"] .splitButton__main';
+const SPLIT_BUTTON =
+	'[data-cy="room-next-appointment"] [data-cy="room-appointment-pennant"]';
 const splitButtonShown = (canvasElement: HTMLElement) => () => {
 	const found = canvasElement.querySelector<HTMLElement>(SPLIT_BUTTON);
 	if (!found) throw new Error('appointment not shown yet');
@@ -1567,7 +1590,10 @@ export const ConsultantChat: Story = {
 			'.sessionInfo__metaInfo__content'
 		);
 		await expect(topicTags).toHaveLength(1);
-		await expect(topicTags[0]).toHaveTextContent(/^Suchtprobleme$/);
+		await expect(topicTags[0]).toHaveAttribute('title', 'Suchtprobleme');
+		await expect(
+			topicTags[0].querySelector('[aria-hidden]')
+		).toHaveTextContent(/^Sucht$/);
 		const topicBounds = topicTags[0].getBoundingClientRect();
 		const headerBounds = header.getBoundingClientRect();
 		await expect(topicBounds.left).toBeGreaterThanOrEqual(
@@ -1597,6 +1623,10 @@ export const ConsultantChat: Story = {
 		const titleStyle = getComputedStyle(headerTitle!);
 		await expect(titleStyle.whiteSpace).toBe('nowrap');
 		await expect(titleStyle.textOverflow).toBe('ellipsis');
+		await expect(headerTitle!).toHaveAttribute(
+			'title',
+			'Sanftes Alpaka Kala'
+		);
 		await expect(
 			headerTitle!.getBoundingClientRect().height
 		).toBeLessThanOrEqual(Number.parseFloat(titleStyle.lineHeight) + 1);
@@ -1849,9 +1879,9 @@ export const RailKeepsTheSearch: Story = {
 		)
 	],
 	beforeEach: () => {
-		runtimeNoEnquiries = true;
+		runtimeEmptyLists = true;
 		return () => {
-			runtimeNoEnquiries = false;
+			runtimeEmptyLists = false;
 		};
 	},
 	render: () => <AppOrisoRoutingRuntimeShell />,
@@ -1865,6 +1895,18 @@ export const RailKeepsTheSearch: Story = {
 			if (!found) throw new Error('list not mounted yet');
 			return found;
 		});
+		const expectDivider = async () => {
+			await waitFor(() => {
+				const endHandle = wrapper()?.querySelector(
+					'.sessionsList__resizeHandle--end'
+				);
+				expect(endHandle).not.toBeNull();
+				const line = getComputedStyle(endHandle!, '::before');
+				expect(line.width).toBe('1px');
+				expect(line.backgroundColor).toBe('rgb(255, 255, 255)');
+			});
+		};
+		await expectDivider();
 		handle.focus();
 		handle.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'Home', bubbles: true })
@@ -1872,6 +1914,7 @@ export const RailKeepsTheSearch: Story = {
 		await waitFor(() =>
 			expect(wrapper()!.getBoundingClientRect().width).toBe(80)
 		);
+		await expectDivider();
 		// Gespräche: the rail starts with the search button.
 		await waitFor(() =>
 			expect(
@@ -1901,7 +1944,7 @@ export const RailKeepsTheSearch: Story = {
 				)
 			).not.toBeNull()
 		);
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await expectDivider();
 		await expect(
 			canvasElement.querySelector('.sessionsList__emptyState')
 		).toBeNull();
@@ -1917,6 +1960,93 @@ export const RailKeepsTheSearch: Story = {
 				),
 			{ timeout: 3000 }
 		);
+	}
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): one logic for every grip, in the production
+ * routing shell ("Gespräche", 1440 px). The resting pill is grey; held, the
+ * chat card to its right wears the 2 px active ring and the list none; the
+ * pill sits in the middle of the visible gap, expanded and as a rail; the
+ * rail keeps its conversations at most 12 px apart.
+ */
+export const RuntimeRoutingShellGrip: Story = {
+	name: 'Runtime Routing Shell — grip: ring on the card, pill centred',
+	globals: { viewport: { value: 'desktop1440', isRotated: false } },
+	decorators: [
+		(Story) => (
+			<AppOrisoRoutingFetchMockDecorator>
+				<Story />
+			</AppOrisoRoutingFetchMockDecorator>
+		)
+	],
+	render: () => <AppOrisoRoutingRuntimeShell naturalListColumn />,
+	play: async ({ canvasElement }) => {
+		const handle = await waitFor(
+			() => {
+				const found = canvasElement.querySelector<HTMLElement>(
+					'.contentWrapper__list .sessionsList__resizeHandle--end'
+				);
+				if (!found) throw new Error('list not mounted yet');
+				return found;
+			},
+			{ timeout: 10000 }
+		);
+		const card = await waitFor(
+			() => {
+				const found = canvasElement.querySelector<HTMLElement>(
+					'.contentWrapper__detail .session.chatStage__card'
+				);
+				if (!found) throw new Error('chat card not mounted yet');
+				return found;
+			},
+			{ timeout: 10000 }
+		);
+		const list = canvasElement.querySelector<HTMLElement>(
+			'.contentWrapper__list .sessionsList__wrapper'
+		)!;
+		const listCards = rightmost(
+			canvasElement,
+			'.contentWrapper__list .sessionsListItem'
+		);
+		const cardLeft = leftOf(
+			canvasElement,
+			'.contentWrapper__detail .session.chatStage__card'
+		);
+
+		await expectRestingPillNeutral(handle);
+		await expectPillCentred(handle, listCards, cardLeft);
+
+		// Held: the card wears the ring, the list does not, nothing moves.
+		const before = card.getBoundingClientRect();
+		const release = await holdGrip(handle);
+		await expectResizeRing(card);
+		await expectNoResizeRing(list);
+		await expect(card.getBoundingClientRect().toJSON()).toEqual(
+			before.toJSON()
+		);
+		await release();
+		await waitFor(() =>
+			expect(getComputedStyle(card, '::after').content).toBe('none')
+		);
+
+		// The rail: pill still centred, conversations close together.
+		await collapseWithGrip(handle);
+		await waitFor(() =>
+			expect(list.getBoundingClientRect().width).toBe(80)
+		);
+		await expectPillCentred(handle, listCards, cardLeft);
+		await expectRailSpacing(
+			Array.from(
+				canvasElement.querySelectorAll(
+					'.sessionRailList .sessionRailPill'
+				)
+			)
+		);
+		const railRelease = await holdGrip(handle);
+		await expectResizeRing(card);
+		await expectNoResizeRing(list);
+		await railRelease();
 	}
 };
 

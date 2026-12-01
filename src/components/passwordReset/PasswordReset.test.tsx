@@ -152,21 +152,42 @@ beforeEach(() => {
 	};
 });
 afterEach(cleanup);
+/* #2558: the profile card shows a "Passwort" row; "Ändern" opens the form. */
+const openPasswordEditor = () =>
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'profile.data.edit.button.changeField'
+		})
+	);
 const submit = () => {
 	render(
 		<MemoryRouter>
 			<PasswordReset />
 		</MemoryRouter>
 	);
-	fireEvent.change(screen.getByLabelText('passwordResetOld'), {
-		target: { value: 'old-synthetic' }
-	});
-	fireEvent.change(screen.getByLabelText('passwordResetNew'), {
-		target: { value: 'new-synthetic' }
-	});
-	fireEvent.change(screen.getByLabelText('passwordResetConfirm'), {
-		target: { value: 'new-synthetic' }
-	});
+	openPasswordEditor();
+	fireEvent.change(
+		screen.getByLabelText(
+			'profile.functions.password.reset.old.dialogLabel'
+		),
+		{
+			target: { value: 'old-synthetic' }
+		}
+	);
+	fireEvent.change(
+		screen.getByLabelText('profile.functions.password.reset.new.label'),
+		{
+			target: { value: 'new-synthetic' }
+		}
+	);
+	fireEvent.change(
+		screen.getByLabelText(
+			'profile.functions.password.reset.confirm.dialogLabel'
+		),
+		{
+			target: { value: 'new-synthetic' }
+		}
+	);
 	fireEvent.click(screen.getByText('save-password'));
 };
 it('updates password through staged recovery and logs out only after it resolves', async () => {
@@ -588,15 +609,29 @@ describe('when the new password is the current one', () => {
 				<PasswordReset />
 			</MemoryRouter>
 		);
-		fireEvent.change(screen.getByLabelText('passwordResetOld'), {
-			target: { value: oldValue }
-		});
-		fireEvent.change(screen.getByLabelText('passwordResetNew'), {
-			target: { value: newValue }
-		});
-		fireEvent.change(screen.getByLabelText('passwordResetConfirm'), {
-			target: { value: newValue }
-		});
+		openPasswordEditor();
+		fireEvent.change(
+			screen.getByLabelText(
+				'profile.functions.password.reset.old.dialogLabel'
+			),
+			{
+				target: { value: oldValue }
+			}
+		);
+		fireEvent.change(
+			screen.getByLabelText('profile.functions.password.reset.new.label'),
+			{
+				target: { value: newValue }
+			}
+		);
+		fireEvent.change(
+			screen.getByLabelText(
+				'profile.functions.password.reset.confirm.dialogLabel'
+			),
+			{
+				target: { value: newValue }
+			}
+		);
 	};
 
 	it('says so, keeps the button disabled and never calls the password API', () => {
@@ -619,15 +654,29 @@ describe('when the new password is the current one', () => {
 				<PasswordReset />
 			</MemoryRouter>
 		);
-		fireEvent.change(screen.getByLabelText('passwordResetNew'), {
-			target: { value: 'same-synthetic' }
-		});
-		fireEvent.change(screen.getByLabelText('passwordResetConfirm'), {
-			target: { value: 'same-synthetic' }
-		});
-		fireEvent.change(screen.getByLabelText('passwordResetOld'), {
-			target: { value: 'same-synthetic' }
-		});
+		openPasswordEditor();
+		fireEvent.change(
+			screen.getByLabelText('profile.functions.password.reset.new.label'),
+			{
+				target: { value: 'same-synthetic' }
+			}
+		);
+		fireEvent.change(
+			screen.getByLabelText(
+				'profile.functions.password.reset.confirm.dialogLabel'
+			),
+			{
+				target: { value: 'same-synthetic' }
+			}
+		);
+		fireEvent.change(
+			screen.getByLabelText(
+				'profile.functions.password.reset.old.dialogLabel'
+			),
+			{
+				target: { value: 'same-synthetic' }
+			}
+		);
 
 		expect(
 			(screen.getByText('save-password') as HTMLButtonElement).disabled
@@ -727,5 +776,106 @@ describe('inside the account-setup dialog', () => {
 			(screen.getByText('save-password') as HTMLButtonElement).disabled
 		).toBe(true);
 		expect(state.update).not.toHaveBeenCalled();
+	});
+});
+
+describe('in the profile card (#2558)', () => {
+	it('shows a calm password row until "Ändern" opens the form', () => {
+		render(
+			<MemoryRouter>
+				<PasswordReset />
+			</MemoryRouter>
+		);
+		expect(screen.getByTestId('password-row')).toBeTruthy();
+		expect(
+			screen.queryByLabelText(
+				'profile.functions.password.reset.new.label'
+			)
+		).toBeNull();
+
+		openPasswordEditor();
+		expect(
+			screen.getByLabelText('profile.functions.password.reset.new.label')
+		).toBeTruthy();
+		expect(
+			screen.getByText('profile.functions.password.reset.criteria.title')
+		).toBeTruthy();
+	});
+
+	it('closes the form and forgets the typing on "Abbrechen"', () => {
+		render(
+			<MemoryRouter>
+				<PasswordReset />
+			</MemoryRouter>
+		);
+		openPasswordEditor();
+		fireEvent.change(
+			screen.getByLabelText('profile.functions.password.reset.new.label'),
+			{ target: { value: 'typed-synthetic' } }
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.cancel'
+			})
+		);
+		expect(screen.getByTestId('password-row')).toBeTruthy();
+		openPasswordEditor();
+		expect(
+			(
+				screen.getByLabelText(
+					'profile.functions.password.reset.new.label'
+				) as HTMLInputElement
+			).value
+		).toBe('');
+	});
+
+	it('reopens with an unvalidated form after "Abbrechen"', () => {
+		render(
+			<MemoryRouter>
+				<PasswordReset />
+			</MemoryRouter>
+		);
+		openPasswordEditor();
+		for (const [label, value] of [
+			[
+				'profile.functions.password.reset.old.dialogLabel',
+				'old-synthetic'
+			],
+			['profile.functions.password.reset.new.label', 'new-synthetic'],
+			[
+				'profile.functions.password.reset.confirm.dialogLabel',
+				'new-synthetic'
+			]
+		]) {
+			fireEvent.change(screen.getByLabelText(label), {
+				target: { value }
+			});
+		}
+		expect(
+			(screen.getByText('save-password') as HTMLButtonElement).disabled
+		).toBe(false);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.cancel'
+			})
+		);
+		openPasswordEditor();
+		expect(
+			(screen.getByText('save-password') as HTMLButtonElement).disabled
+		).toBe(true);
+	});
+
+	it('cannot be cancelled while the change is being sent', async () => {
+		state.change.mockReturnValueOnce(new Promise(() => undefined));
+		submit();
+		await waitFor(() =>
+			expect(
+				(
+					screen.getByRole('button', {
+						name: 'profile.data.edit.button.cancel'
+					}) as HTMLButtonElement
+				).disabled
+			).toBe(true)
+		);
 	});
 });

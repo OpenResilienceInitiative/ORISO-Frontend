@@ -1,7 +1,25 @@
 module.exports = {
-	plugins: ['stylelint-scss', 'stylelint-no-unsupported-browser-features'],
+	plugins: [
+		'stylelint-scss',
+		'stylelint-no-unsupported-browser-features',
+		'./scripts/stylelint/chat-avatar-frame.cjs',
+		'./scripts/stylelint/brand-text-contrast.cjs',
+		'./scripts/stylelint/paired-ink.cjs'
+	],
 	extends: ['stylelint-config-standard', 'stylelint-config-standard-scss'],
 	rules: {
+		'oriso/chat-avatar-frame': true,
+		// Träger colours as text need the legible brand ink (ORISO-UserService#1809 follow-up).
+		// The sign-in animation is owned by another workstream and is migrated there.
+		'oriso/brand-text-contrast': [
+			true,
+			{ ignoreFiles: ['src/components/login/', 'loginMatrix'] }
+		],
+		// Each Material fill carries its own on-ink ("Gast wählt" / "Auflegen", FE#1134).
+		'oriso/paired-ink': [
+			true,
+			{ ignoreFiles: ['src/components/login/', 'loginMatrix'] }
+		],
 		'selector-max-id': 0,
 		'scss/dollar-variable-colon-space-after': 'always-single-line',
 		'scss/dollar-variable-colon-space-before': 'never',

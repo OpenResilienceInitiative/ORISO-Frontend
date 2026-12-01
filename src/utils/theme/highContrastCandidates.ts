@@ -234,8 +234,8 @@ export const computeHighContrastTokens = (
 	const fill = fillOk(seedHex)
 		? seedHex
 		: lightestTone(brand, seedTone, fillOk);
-	// --m3-primary-container is the fill of the selected topic tag (white text
-	// on it) AND the text colour of a mention on the own-bubble tint, so it
+	// The selected topic tag fill and the mention ink on the own-bubble tint
+	// share the same colour here, so it
 	// has to reach the target against both. For a dark seed on a light tint
 	// that is a step darker than the button fill, which keeps the seed.
 	const containerFill = reaches(fill, [own], target)
@@ -270,12 +270,24 @@ export const computeHighContrastTokens = (
 	mirror(tokens, ['--m3-primary-fixed', '--oriso-primary-fixed'], own);
 	mirror(
 		tokens,
-		['--m3-primary-fixed-dim', '--oriso-primary-fixed-dim'],
+		[
+			'--m3-primary-fixed-dim',
+			'--oriso-primary-fixed-dim',
+			'--oriso-outline-rest',
+			'--oriso-lottie-accent-color',
+			'--oriso-highlight-fill',
+			'--oriso-own-highlight-fill'
+		],
 		ownDim
 	);
 	mirror(
 		tokens,
-		['--m3-on-primary-fixed', '--oriso-on-primary-fixed'],
+		[
+			'--m3-on-primary-fixed',
+			'--oriso-on-primary-fixed',
+			'--oriso-highlight-ink',
+			'--oriso-own-highlight-ink'
+		],
 		onSurface
 	);
 	mirror(
@@ -295,7 +307,11 @@ export const computeHighContrastTokens = (
 		],
 		fill
 	);
-	tokens['--m3-primary-container'] = containerFill;
+	mirror(
+		tokens,
+		['--m3-primary-container', '--oriso-fixed-accent-ink'],
+		containerFill
+	);
 	mirror(tokens, ['--m3-on-primary', '--m3-on-primary-container'], WHITE);
 	mirror(
 		tokens,
@@ -398,9 +414,6 @@ const over = (
 const ROW_NAME_INK = '#4f5864';
 const ROW_PREVIEW_INK = '#1e1e1e';
 
-/** settings.scss `$focus-blue`, which Button's `$focus-outline` draws on `:focus`. */
-const BUTTON_FOCUS_BLUE = '#199fff';
-
 /**
  * The foreground/background pairs that meet on screen in the surfaces the
  * comparison page shows. The token on each side is the one the component's
@@ -477,10 +490,10 @@ export const evaluateContrastPairs = (
 			group: 'Chat',
 			label: 'Mention (@name) in a message',
 			kind: 'text',
-			foreground: token('--m3-primary-container'),
+			foreground: token('--oriso-fixed-accent-ink'),
 			background: own,
 			enforced: true,
-			note: 'message.styles.scss: .messageItem__mention is --m3-primary-container text on a --m3-primary-fixed chip.'
+			note: 'message.styles.scss: .messageItem__mention is --oriso-fixed-accent-ink text on a --m3-primary-fixed chip.'
 		},
 		{
 			id: 'status-delivery',
@@ -558,21 +571,21 @@ export const evaluateContrastPairs = (
 		{
 			id: 'focus-ring',
 			group: 'Focus',
-			label: 'Focus ring (--m3-primary-outline)',
+			label: 'Focus ring (--m3-primary)',
 			kind: 'ui',
-			foreground: token('--m3-primary-outline'),
+			foreground: token('--m3-primary'),
 			background: surface,
 			enforced: true
 		},
 		{
 			id: 'focus-ring-button',
 			group: 'Focus',
-			label: 'Button focus ring (hard-coded)',
+			label: 'Button focus ring ($focus-outline)',
 			kind: 'ui',
-			foreground: BUTTON_FOCUS_BLUE,
+			foreground: token('--m3-primary'),
 			background: surface,
-			enforced: false,
-			note: 'button.styles.scss draws .button__item:focus with $focus-outline (settings.scss, $focus-blue #199fff), not a token. Same in every column until Button is wired to --m3-primary-outline.'
+			enforced: true,
+			note: 'button.styles.scss draws .button__item:focus with $focus-outline, which reads --m3-primary (focus ring contract, Frontend#1134). It was the hard-coded $focus-blue #199fff (2.82:1 on white) before.'
 		},
 		{
 			id: 'row-name',

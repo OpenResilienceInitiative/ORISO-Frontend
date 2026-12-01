@@ -10,6 +10,7 @@
  * "Verschieben".
  */
 import * as React from 'react';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,7 @@ import interactionPlugin from '@fullcalendar/react/interaction';
 import deLocale from '@fullcalendar/react/locales/de';
 import { Popper } from '@mui/material';
 import FreeBreakfastOutlinedIcon from '@mui/icons-material/FreeBreakfastOutlined';
+import { ReactComponent as ClockIcon } from '../../resources/img/icons/clock.svg';
 import enGbLocale from '@fullcalendar/react/locales/en-gb';
 import frLocale from '@fullcalendar/react/locales/fr';
 import ruLocale from '@fullcalendar/react/locales/ru';
@@ -55,6 +57,8 @@ import {
 	effectiveDay,
 	minutesOf,
 	offRangesOf,
+	windowsOn,
+	type WorkingHours,
 	type WorkingPlan
 } from './calendarWorkingHours';
 import {
@@ -157,6 +161,14 @@ export interface CalendarViewProps {
 	/** Weekly hours, day exceptions and the holiday region. */
 	workingPlan?: WorkingPlan;
 	/**
+	 * One's own Sprechstunden: a background band in the time grid
+	 * (FE#2494 *3). Entries still go over them; UserService then takes
+	 * that time out of the advice seekers' free times.
+	 */
+	consultationWindows?: WorkingHours;
+	/** One-off Sprechzeiten released from the calendar (FE#2494 *2b). */
+	consultationOnce?: { start: Date; end: Date }[];
+	/**
 	 * A grip on the edge of one's own working day was moved; without it the
 	 * grips are not drawn.
 	 */
@@ -192,6 +204,11 @@ export interface CalendarViewProps {
 	) => void;
 	onProposalOpen?: (proposal: MoveProposal, anchor: MenuAnchor) => void;
 	/**
+	 * FE#2597 *34 (Frank, 30 Nov): a list row carries "Zum Chat" as its own
+	 * button; the page says per entry whether it has a chat to open.
+	 */
+	chatOf?: (entry: CalendarEntry) => (() => void) | undefined;
+	/**
 	 * A colleague band was clicked or tapped: the page opens who is busy
 	 * with what (Frank *16.2). Without it the click explains the band in
 	 * the tooltip, as hovering does.
@@ -219,6 +236,8 @@ interface EventProps {
 	holiday?: PublicHoliday;
 	/** Background: colleagues busy in this stretch. */
 	band?: ColleagueBand;
+	/** Background: one's own Sprechstunde (FE#2494 *3). */
+	consultation?: 'weekly' | 'once';
 }
 
 /** The usual working day the time grid shows, before any widening. */
@@ -230,10 +249,11 @@ const DAY_TO = 21 * 60;
  * the grid widens to them, so a grip always sits at its own time and
  * never at a cut-off edge of the grid (review 4574981882).
  */
-const planBounds = (plan?: WorkingPlan) => {
+const planBounds = (plan?: WorkingPlan, consultation: WorkingHours = []) => {
 	const windows = [
 		...(plan?.hours ?? []),
-		...Object.values(plan?.exceptions ?? {}).flat()
+		...Object.values(plan?.exceptions ?? {}).flat(),
+		...consultation
 	];
 	return windows.reduce(
 		(bounds, w) => ({
@@ -258,12 +278,21 @@ const slotMinutes = (slot: string) => minutesOf(slot.slice(0, 5));
 const gridHours = (
 	entries: Pick<CalendarEntry, 'start' | 'end' | 'allDay'>[],
 	plan?: WorkingPlan,
-	proposals: { proposal: Pick<MoveProposal, 'start' | 'end'> }[] = []
+	proposals: { proposal: Pick<MoveProposal, 'start' | 'end'> }[] = [],
+	/* One's own Sprechstunden (FE#2494 *3): their band must be visible too. */
+	consultation: {
+		windows?: WorkingHours;
+		once?: { start: Date; end: Date }[];
+	} = {}
 ) => {
-	const bounds = planBounds(plan);
+	const bounds = planBounds(plan, consultation.windows);
 	return visibleHours(
 		[
 			...entries,
+			...(consultation.once ?? []).map((once) => ({
+				start: once.start.toISOString(),
+				end: once.end.toISOString()
+			})),
 			...proposals.map(({ proposal }) => ({
 				start: proposal.start,
 				end: proposal.end
@@ -275,12 +304,8 @@ const gridHours = (
 };
 
 /** {@link gridHours} as minutes since midnight. */
-export const gridMinutes = (
-	entries: Pick<CalendarEntry, 'start' | 'end' | 'allDay'>[],
-	plan?: WorkingPlan,
-	proposals: { proposal: Pick<MoveProposal, 'start' | 'end'> }[] = []
-) => {
-	const hours = gridHours(entries, plan, proposals);
+export const gridMinutes = (...args: Parameters<typeof gridHours>) => {
+	const hours = gridHours(...args);
 	return {
 		firstMinute: slotMinutes(hours.min),
 		lastMinute: slotMinutes(hours.max)
@@ -461,6 +486,8 @@ export const CalendarView = ({
 	now,
 	initialDate,
 	workingPlan,
+	consultationWindows,
+	consultationOnce,
 	onEdgeChange,
 	proposals = [],
 	highlight,
@@ -470,6 +497,7 @@ export const CalendarView = ({
 	onSelectDays,
 	onEntryOpen,
 	onProposalOpen,
+	chatOf,
 	onBandOpen,
 	selectedBand,
 	onEntryMove,
@@ -583,6 +611,55 @@ export const CalendarView = ({
 		return out;
 	}, [workingPlan, shownRange, timeGrid]);
 
+	const consultationEvents = useMemo<EventInput[]>(() => {
+		if (
+			!timeGrid ||
+			!shownRange ||
+			(!consultationWindows?.length && !consultationOnce?.length)
+		)
+			return [];
+		const out: EventInput[] = [];
+		for (
+			let day = startOfDay(shownRange.start);
+			day < shownRange.end;
+			day = nextDay(day)
+		) {
+			/* No weekly Sprechstunde on a day off or public holiday: UserService
+			   offers none there either. */
+			const effective = workingPlan && effectiveDay(day, workingPlan);
+			if (
+				effective &&
+				(effective.source === 'holiday' ||
+					(effective.source === 'exception' &&
+						effective.windows.length === 0))
+			)
+				continue;
+			for (const w of windowsOn(consultationWindows ?? [], day.getDay()))
+				out.push({
+					id: `consultation-${day.getTime()}-${w.start}`,
+					start: atMinutes(day, minutesOf(w.start)),
+					end: atMinutes(day, minutesOf(w.end)),
+					display: 'background',
+					extendedProps: { consultation: 'weekly' }
+				});
+		}
+		for (const once of consultationOnce ?? [])
+			out.push({
+				id: `consultation-once-${once.start.getTime()}`,
+				start: once.start,
+				end: once.end,
+				display: 'background',
+				extendedProps: { consultation: 'once' }
+			});
+		return out;
+	}, [
+		consultationWindows,
+		consultationOnce,
+		shownRange,
+		timeGrid,
+		workingPlan
+	]);
+
 	// The grips go into FullCalendar's day columns themselves: inside a
 	// background event they would sit in a layer FullCalendar hides from
 	// assistive technology (aria-hidden), where nothing may take focus.
@@ -629,8 +706,12 @@ export const CalendarView = ({
 	// The usual working day, widened so no entry, no proposal and no grip
 	// falls outside the grid.
 	const hours = useMemo(
-		() => gridHours(entries, workingPlan, proposals),
-		[entries, workingPlan, proposals]
+		() =>
+			gridHours(entries, workingPlan, proposals, {
+				windows: consultationWindows,
+				once: consultationOnce
+			}),
+		[entries, workingPlan, proposals, consultationWindows, consultationOnce]
 	);
 	const firstMinute = slotMinutes(hours.min);
 	const lastMinute = slotMinutes(hours.max);
@@ -668,6 +749,7 @@ export const CalendarView = ({
 				extendedProps: { entry, proposal }
 			})),
 			...offEvents,
+			...consultationEvents,
 			...bands.map((band) => ({
 				id: `band-${bandKey(band)}`,
 				start: band.start,
@@ -676,7 +758,17 @@ export const CalendarView = ({
 				extendedProps: { band }
 			}))
 		],
-		[gridEntries, proposals, ownerId, role, label, t, offEvents, bands]
+		[
+			gridEntries,
+			proposals,
+			ownerId,
+			role,
+			label,
+			t,
+			offEvents,
+			consultationEvents,
+			bands
+		]
 	);
 
 	// "Beginnt gleich" in words and a clock, not by colour alone, on the
@@ -789,6 +881,9 @@ export const CalendarView = ({
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
 			!viewType.startsWith('list');
+		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
+		const listRow = viewType.startsWith('list');
+		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
 		const body = (
 			<>
 				<span className="calEntry__line">
@@ -826,6 +921,43 @@ export const CalendarView = ({
 				)}
 			</>
 		);
+		if (listRow)
+			return (
+				<span className="calEntry__inner calEntry__inner--listRow">
+					{/* The row's control: its click reaches the row, which
+					    opens the entry; Enter does the same. */}
+					<button
+						type="button"
+						className="calEntry__listOpen"
+						aria-label={ariaLabelOf(entry, proposal)}
+					>
+						<span className="calEntry__listTime">
+							{info.event.allDay || !start || !end
+								? t('calendar.list.allDay')
+								: timeRange(start, end)}
+						</span>
+						<span className="calEntry__listBody">{body}</span>
+					</button>
+					{openChat && (
+						<button
+							type="button"
+							className="calEntry__chatButton"
+							data-cy="calendar-entry-chat"
+							aria-label={t('calendar.list.chatFor', {
+								name: info.event.title
+							})}
+							onClick={(event) => {
+								/* The row itself opens the entry. */
+								event.stopPropagation();
+								openChat();
+							}}
+						>
+							<ChatBubbleOutlineIcon aria-hidden />
+							{t('calendar.entryMenu.chat')}
+						</button>
+					)}
+				</span>
+			);
 		return lead ? (
 			<span className="calEntry__inner calEntry__inner--lead">
 				{avatar}
@@ -837,7 +969,11 @@ export const CalendarView = ({
 	};
 
 	const backgroundClass = (info: EventDisplayInfo) => {
-		const { off, band } = propsOf(info);
+		const { off, band, consultation } = propsOf(info);
+		if (consultation)
+			return consultation === 'once'
+				? 'calendarView__consultation calendarView__consultation--once'
+				: 'calendarView__consultation';
 		if (band)
 			return allBusy(band)
 				? 'calendarView__band calendarView__band--all'
@@ -850,7 +986,23 @@ export const CalendarView = ({
 	};
 
 	const backgroundContent = (info: EventDisplayInfo) => {
-		const { off, band } = propsOf(info);
+		const { off, band, consultation } = propsOf(info);
+		if (consultation)
+			return (
+				<span
+					className="calendarView__consultationLabel"
+					data-cy="calendar-consultation-band"
+				>
+					<span className="calendarView__consultationPill">
+						<ClockIcon aria-hidden focusable="false" />
+						{t(
+							consultation === 'once'
+								? 'calendar.consultationHours.bandOnce'
+								: 'calendar.consultationHours.band'
+						)}
+					</span>
+				</span>
+			);
 		if (band) {
 			const busy = band.busy
 				.map((id) => bandPeopleById.get(id))
@@ -937,6 +1089,7 @@ export const CalendarView = ({
 	const eventDidMount = (info: {
 		el: HTMLElement;
 		event: { extendedProps: unknown };
+		view?: { type: string };
 	}) => {
 		const { entry, proposal } = propsOf(info);
 		if (!entry) return;
@@ -944,6 +1097,15 @@ export const CalendarView = ({
 		info.el.dataset.owner = entry.ownerId;
 		info.el.dataset.facet = facetOf(entry);
 		if (proposal) info.el.dataset.proposalId = proposal.id;
+		/* FE#2597 *34: a list row holds two buttons (open, "Zum Chat"), so
+		   the row itself is no control: no nested buttons. */
+		if (info.view?.type.startsWith('list')) {
+			info.el.dataset.listRow = 'true';
+			info.el.removeAttribute('role');
+			info.el.removeAttribute('tabindex');
+			info.el.removeAttribute('aria-label');
+			return;
+		}
 		if (!info.el.hasAttribute('tabindex')) info.el.tabIndex = 0;
 		info.el.setAttribute('aria-label', ariaLabelOf(entry, proposal));
 	};
@@ -965,7 +1127,7 @@ export const CalendarView = ({
 				const entry = proposalId
 					? found?.entry
 					: byId.get(`${el.dataset.owner}/${el.dataset.entryId}`);
-				if (!entry) return;
+				if (!entry || el.dataset.listRow) return;
 				const name = ariaLabelOf(entry, found?.proposal);
 				if (el.getAttribute('aria-label') !== name)
 					el.setAttribute('aria-label', name);
@@ -1172,7 +1334,7 @@ export const CalendarView = ({
 	return (
 		<div
 			ref={gridRef}
-			className={`calendarView${compact ? ' calendarView--compact' : ''}`}
+			className={`calendarView${compact ? ' calendarView--compact' : ''}${view === 'list' ? ' calendarView--list' : ''}`}
 			data-testid="calendar-view"
 			onMouseOver={showPeek}
 			onMouseLeave={() => setPeek(null)}
@@ -1219,7 +1381,8 @@ export const CalendarView = ({
 					initialDate={initialDate ?? now}
 					now={now}
 					headerToolbar={false}
-					height="100%"
+					// #2597: the list is as tall as its days, not the box.
+					height={view === 'list' ? 'auto' : '100%'}
 					firstDay={1}
 					nowIndicator
 					allDaySlot

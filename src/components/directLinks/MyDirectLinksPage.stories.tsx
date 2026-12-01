@@ -8,6 +8,7 @@ import { MyDirectLinksPage } from './MyDirectLinksPanel';
 import { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { DirectLinkEditDialog } from './DirectLinkEditDialog';
+import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { MyDirectLinksView } from './MyDirectLinksView';
 import { DirectLinksLoadState } from './useMyDirectLinks';
 import { SAMPLE_DIRECT_LINKS } from './directLinkSamples';
@@ -23,15 +24,19 @@ const TOPICS = [
 const PageStory = ({
 	initial,
 	state = 'ready',
-	fullScreen = false
+	fullScreen = false,
+	variant
 }: {
 	initial: DirectLink[];
 	state?: DirectLinksLoadState;
 	fullScreen?: boolean;
+	/** `rows`: as "Links ohne Termin" in Meine Termine. */
+	variant?: 'tiles' | 'rows';
 }) => {
 	const [links, setLinks] = useState(initial);
 	const [qr, setQr] = useState<DirectLink | null>(null);
 	const [editing, setEditing] = useState<DirectLink | null>(null);
+	const [deleting, setDeleting] = useState<DirectLink | null>(null);
 	return (
 		<div className="myDirectLinksPage" style={{ minHeight: 640 }}>
 			<MyDirectLinksView
@@ -46,6 +51,8 @@ const PageStory = ({
 				}
 				onShowQr={setQr}
 				onEdit={setEditing}
+				onDelete={setDeleting}
+				variant={variant}
 				onCreate={() => undefined}
 				onRetry={() => undefined}
 				onCopy={() => undefined}
@@ -59,6 +66,16 @@ const PageStory = ({
 					onCopy={() => undefined}
 				/>
 			)}
+			<DirectLinkDeleteDialog
+				link={deleting}
+				onCancel={() => setDeleting(null)}
+				onConfirm={() => {
+					setLinks((all) =>
+						all.filter((item) => item.id !== deleting?.id)
+					);
+					setDeleting(null);
+				}}
+			/>
 			<DirectLinkEditDialog
 				link={editing}
 				topics={TOPICS}
@@ -176,6 +193,48 @@ export const EditLink: Story = {
 	}
 };
 
+/**
+ * #2597 *3 (Frank, 2026-11-30): "Termine muss man auch löschen können."
+ * The rows as in Meine Termine → "Links ohne Termin": a bin next to edit
+ * asks first, then the link is gone.
+ */
+export const DeleteLinkAsks: Story = {
+	name: 'Delete a link — asks first (#2597 *3)',
+	args: { initial: SAMPLE_LINKS, variant: 'rows' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = (await canvas.findByText('Flyer Schule')).closest('li')!;
+		await userEvent.click(
+			within(row).getByRole('button', { name: /Flyer Schule löschen/ })
+		);
+		const dialog = await within(document.body).findByTestId(
+			'direct-link-delete-dialog'
+		);
+		await expect(dialog).toHaveTextContent('Direkteinladung löschen?');
+		await expect(dialog).toHaveTextContent('„Flyer Schule“');
+	}
+};
+
+export const DeleteLinkDone: Story = {
+	name: 'Delete a link — gone after confirming (#2597 *3)',
+	args: { initial: SAMPLE_LINKS, variant: 'rows' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = (await canvas.findByText('Flyer Schule')).closest('li')!;
+		await userEvent.click(
+			within(row).getByRole('button', { name: /Flyer Schule löschen/ })
+		);
+		await userEvent.click(
+			await within(document.body).findByTestId(
+				'direct-link-delete-confirm'
+			)
+		);
+		await expect(canvas.queryByText('Flyer Schule')).toBeNull();
+		// "Plakat Rathaus" is past and folded away in rows (#2597 *2).
+		await expect(canvas.getByText('Telefonsprechstunde')).toBeTruthy();
+	}
+};
+
 export const Loading: Story = {
 	args: { initial: [], state: 'loading' }
 };
@@ -188,7 +247,7 @@ export const LoadFailed: Story = {
 export const Phone: Story = {
 	name: 'Links (phone 390)',
 	args: { initial: SAMPLE_LINKS, fullScreen: true },
-	parameters: { viewport: { defaultViewport: 'mobile1' } },
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	decorators: [
 		(StoryComponent) => (
 			<div style={{ maxWidth: 390 }}>
@@ -249,5 +308,66 @@ export const DirectInvitationOff: Story = {
 			await canvas.findByText('Startseite: Erstanfragen')
 		).toBeTruthy();
 		await expect(canvas.queryByTestId('my-direct-links-page')).toBeNull();
+	}
+};
+
+/** A morning in the calendar list, so "past" does not move with the clock. */
+const PAST_NOW = new Date('2026-11-30T10:00:00');
+const PAST_LINKS: DirectLink[] = [
+	...SAMPLE_LINKS,
+	{
+		...SAMPLE_LINKS[0],
+		id: '4',
+		name: 'Elternabend',
+		scheduledAt: new Date('2026-11-19T18:00').toISOString()
+	},
+	{
+		...SAMPLE_LINKS[2],
+		id: '5',
+		name: 'Sprechstunde heute',
+		active: true,
+		scheduledAt: new Date('2026-11-30T08:00').toISOString()
+	}
+];
+
+/**
+ * FE#2597 *2 (Frank, 30 Nov: "ausgeblendet, aufklappbar"): in the calendar's
+ * rows, links noted for an earlier day are hidden. "Abgelaufene anzeigen (2)"
+ * at the end folds them out; a time earlier today still shows.
+ */
+export const PastLinksFolded: Story = {
+	name: 'Rows: past links hidden, expandable (#2597 *2)',
+	render: () => (
+		<div className="myDirectLinksPage" style={{ maxWidth: 960 }}>
+			<MyDirectLinksView
+				state="ready"
+				links={PAST_LINKS}
+				onToggle={() => undefined}
+				onShowQr={() => undefined}
+				onEdit={() => undefined}
+				onRetry={() => undefined}
+				onCopy={() => undefined}
+				variant="rows"
+				now={PAST_NOW}
+				title="Links ohne Termin"
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.queryByText('Plakat Rathaus')).toBeNull();
+		await expect(canvas.queryByText('Elternabend')).toBeNull();
+		await expect(canvas.getByText('Sprechstunde heute')).toBeVisible();
+		await expect(canvas.getByText('Flyer Schule')).toBeVisible();
+		const toggle = canvas.getByRole('button', {
+			name: 'Abgelaufene anzeigen (2)'
+		});
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await userEvent.click(toggle);
+		await expect(
+			canvas.getByRole('button', { name: 'Abgelaufene ausblenden' })
+		).toHaveAttribute('aria-expanded', 'true');
+		await expect(canvas.getByText('Plakat Rathaus')).toBeVisible();
+		await expect(canvas.getByText('Elternabend')).toBeVisible();
 	}
 };

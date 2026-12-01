@@ -11,12 +11,14 @@ import {
 	ConsultingTypesContext,
 	E2EEProvider
 } from '../../globalState';
+import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDisplayEntry';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import { NavigationBar } from './NavigationBar';
+import { SectionFavicon } from './sectionFavicon/SectionFavicon';
 import { Header } from '../header/Header';
 import { ReleaseNote } from '../releaseNote/ReleaseNote';
 import { Walkthrough } from '../walkthrough/Walkthrough';
 import { TourLauncherFab } from '../productTour/launcher/TourLauncherFab';
-import { PracticeBanner } from '../../practice/PracticeBanner';
 import { PracticeSurface } from '../../practice/PracticeSurface';
 import { TwoFactorNag } from '../twoFactorAuth/TwoFactorNag';
 import { useAppConfig } from '../../hooks/useAppConfig';
@@ -38,6 +40,7 @@ interface RoutingProps {
 }
 
 export const Routing = (props: RoutingProps) => {
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	const location = useLocation();
 	const settings = useAppConfig();
 	const { userData } = useContext(UserDataContext);
@@ -111,7 +114,6 @@ export const Routing = (props: RoutingProps) => {
 				element={
 					<>
 						<Walkthrough />
-						<PracticeBanner />
 						<TourLauncherFab />
 						<E2EEProvider>
 							<div
@@ -124,6 +126,15 @@ export const Routing = (props: RoutingProps) => {
 								<NavigationBar
 									routerConfig={routerConfig}
 									onLogout={logout}
+									displayEntry={
+										personalDisplayAvailable &&
+										!useEmbeddedNotificationsLayout ? (
+											<PersonalDisplayEntry />
+										) : undefined
+									}
+								/>
+								<SectionFavicon
+									navigation={routerConfig.navigation}
 								/>
 								<section className="contentWrapper">
 									<Header />

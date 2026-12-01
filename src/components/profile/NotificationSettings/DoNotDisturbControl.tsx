@@ -24,7 +24,11 @@ export const DoNotDisturbControlView = ({
 	const active = !!dndUntil && new Date(dndUntil).getTime() > Date.now();
 
 	return (
-		<div className="notificationSettings__dnd" data-cy="dnd-control">
+		<div
+			className="notificationSettings__dnd"
+			data-cy="dnd-control"
+			data-tour-target="settings-dnd"
+		>
 			<Headline
 				text={t('profile.notifications.dnd.title')}
 				semanticLevel="5"

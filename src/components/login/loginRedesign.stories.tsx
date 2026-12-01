@@ -76,7 +76,7 @@ export const MobileHero: StoryObj = {
 				overflow: 'hidden'
 			}}
 		>
-			<StageMobileHero action={<LocaleGlobe />} />
+			<StageMobileHero variant="branding" action={<LocaleGlobe />} />
 			<Box
 				sx={{
 					position: 'relative',
@@ -176,9 +176,9 @@ const STORY_TENANT = {
  * no links to click and the header CTA (which only appears for a tenant) would
  * be missing.
  */
-const LoginScreen = () => (
+const LoginScreen = ({ tenant = STORY_TENANT } = {}) => (
 	<TenantContext.Provider
-		value={{ tenant: STORY_TENANT, setTenant: () => undefined } as any}
+		value={{ tenant, setTenant: () => undefined } as any}
 	>
 		<LegalLinksProvider
 			legalLinks={[
@@ -211,6 +211,30 @@ export const FullScreen: StoryObj = {
 		}
 	},
 	render: () => <LoginScreen />
+};
+
+export const ConfiguredClaim: StoryObj = {
+	name: 'Mandantenspezifischer Claim',
+	parameters: { layout: 'fullscreen' },
+	render: () => (
+		<LoginScreen
+			tenant={{
+				...STORY_TENANT,
+				content: {
+					...STORY_TENANT.content,
+					claim: 'Wir hören Ihnen zu.'
+				}
+			}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const claims = canvasElement.querySelectorAll(
+			'.stage__claim, .stageMobileHero__claim'
+		);
+		await expect(claims).toHaveLength(2);
+		for (const claim of claims)
+			await expect(claim).toHaveTextContent('Wir hören Ihnen zu.');
+	}
 };
 
 /**
@@ -365,11 +389,13 @@ export const EmailCodeCountdown = emailCodeStory(
 		const link = resendLink(canvas);
 		await expect(link).toHaveAttribute('aria-disabled', 'true');
 		await expect(link.textContent).toMatch(/\(0:(30|29|28)\)/);
-		await expect(
-			canvas.getByText(
-				/Nur der zuletzt gesendete Code gilt|Only the most recently sent code is valid/
-			)
-		).toBeVisible();
+		await waitFor(() =>
+			expect(
+				canvas.getByText(
+					/Nur der zuletzt gesendete Code gilt|Only the most recently sent code is valid/
+				)
+			).toBeVisible()
+		);
 	}
 );
 
@@ -508,3 +534,302 @@ export const SetupIncomplete: StoryObj = {
 		);
 	}
 };
+
+/**
+ * Sign-in feedback (#2446): the heading names the real step of the sign-in
+ * ("Verbindung sichern", "Zugang prüfen", …), the button counts the steps, and
+ * the rest of the form re-encodes calmly into signs. The
+ * stub holds the token request for `holdMs` and then rejects it, so the
+ * sequence plays on the real form and the form comes back untouched.
+ * `pace` stretches the whole timeline (4 = four times slower).
+ */
+const HeldSignIn = ({
+	holdMs,
+	pace = 1,
+	reduceMotion = false,
+	children
+}: {
+	holdMs: number;
+	pace?: number;
+	reduceMotion?: boolean;
+	children: React.ReactNode;
+}) => {
+	const [isReady, setIsReady] = React.useState(false);
+	React.useLayoutEffect(() => {
+		const realFetch = window.fetch;
+		const realMatchMedia = window.matchMedia;
+		const root = document.documentElement;
+		root.style.setProperty('--login-matrix-pace', String(pace));
+		window.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit
+		) => {
+			const url = String(
+				typeof input === 'string' || input instanceof URL
+					? input
+					: input.url
+			);
+			if (!url.includes('/protocol/openid-connect/token'))
+				return realFetch(input as RequestInfo, init);
+			await new Promise((done) => window.setTimeout(done, holdMs));
+			return jsonResponse(401, {
+				error: 'invalid_grant',
+				error_description: 'Invalid user credentials'
+			});
+		}) as typeof window.fetch;
+		if (reduceMotion)
+			window.matchMedia = ((query: string) =>
+				query.includes('prefers-reduced-motion')
+					? ({
+							matches: true,
+							media: query,
+							addEventListener: () => undefined,
+							removeEventListener: () => undefined,
+							addListener: () => undefined,
+							removeListener: () => undefined
+						} as unknown as MediaQueryList)
+					: realMatchMedia(query)) as typeof window.matchMedia;
+		setIsReady(true);
+		return () => {
+			window.fetch = realFetch;
+			window.matchMedia = realMatchMedia;
+			root.style.removeProperty('--login-matrix-pace');
+		};
+	}, [holdMs, pace, reduceMotion]);
+	return isReady ? <>{children}</> : null;
+};
+
+type ReencodeArgs = {
+	holdMs: number;
+	pace: number;
+	reduceMotion: boolean;
+};
+
+const fillIn = async (canvasElement: HTMLElement) => {
+	await userEvent.type(
+		canvasElement.querySelector('#username') as HTMLInputElement,
+		'berater@example.org'
+	);
+	await userEvent.type(
+		canvasElement.querySelector('#passwordInput') as HTMLInputElement,
+		'story-only'
+	);
+};
+
+/** Lets the page's own entrance finish, so only the sign-in feedback moves. */
+const settle = () =>
+	Promise.all(
+		document
+			.getAnimations()
+			.filter(
+				(animation) =>
+					animation.effect?.getComputedTiming().iterations !==
+					Infinity
+			)
+			.map((animation) => animation.finished.catch(() => undefined))
+	);
+
+/** Every line the sequence touches, with its place inside the form. */
+const readLines = (form: HTMLElement) => {
+	const origin = form.getBoundingClientRect();
+	return Array.from(
+		form.querySelectorAll<HTMLElement>(
+			'h2, label, p, .loginForm__actions, .loginForm__register__separator > span, button:not(.loginForm__actions button)'
+		),
+		(node) => {
+			const { x, y, width, height } = node.getBoundingClientRect();
+			return {
+				text: node.innerText,
+				box: [x - origin.x, y - origin.y, width, height]
+			};
+		}
+	).filter(({ text }) => text.trim());
+};
+
+const reencodeStory = (
+	name: string,
+	story: string,
+	args: Partial<ReencodeArgs>,
+	extra: Partial<StoryObj<ReencodeArgs>> = {}
+): StoryObj<ReencodeArgs> => ({
+	name,
+	args: {
+		holdMs: 6000,
+		pace: 1,
+		reduceMotion: false,
+		...args
+	},
+	argTypes: {
+		holdMs: {
+			name: 'Anmeldung antwortet nach (ms)',
+			control: { type: 'range', min: 500, max: 20000, step: 500 }
+		},
+		pace: {
+			name: 'Zeitlupe (1 = normal)',
+			control: { type: 'range', min: 1, max: 8, step: 1 }
+		},
+		reduceMotion: { name: 'Reduzierte Bewegung' }
+	},
+	parameters: {
+		layout: 'fullscreen',
+		docs: { description: { story } }
+	},
+	render: ({ holdMs, pace, reduceMotion }) => (
+		<HeldSignIn
+			key={`${holdMs}-${pace}-${reduceMotion}`}
+			holdMs={holdMs}
+			pace={pace}
+			reduceMotion={reduceMotion}
+		>
+			<LoginScreen />
+		</HeldSignIn>
+	),
+	...extra
+});
+
+export const ReencodeSignIn = reencodeStory(
+	'Anmelden — Schritt-Wörter und Zeichen',
+	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Die Überschrift nennt sofort den echten Schritt („Verbindung sichern“, dann „Zugang prüfen“, solange der Server Name und Passwort prüft), der Button zählt mit („Schritt 1 von 5“). Name und Passwort werden zu Zeichen, danach die übrigen Wörter an zufälligen Stellen, ruhig und langsam. Icons werden zu kleinen Zeichenrastern, Feldränder zu Strichen und Zeichen, und über die helle Fläche ziehen wenige, feine Zeichensträhnen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab: alles blendet sanft aus, und das Formular steht wieder genau so da wie vorher, nur mit der Fehlermeldung.',
+	{ holdMs: 2500 },
+	{
+		play: async ({ canvasElement }) => {
+			const form =
+				canvasElement.querySelector<HTMLElement>('.loginForm')!;
+			const canvas = within(canvasElement);
+			const buttonName = canvas.getByRole('button', {
+				name: /^(Anmelden|Login|Log in|Sign in)$/i
+			});
+			const name = buttonName.textContent;
+			await fillIn(canvasElement);
+			await settle();
+			const before = readLines(form);
+			const visibleBefore = Array.from(
+				form.querySelectorAll('h2, label, button, p'),
+				(node) => [node, node.checkVisibility()] as const
+			);
+			await userEvent.keyboard('{Enter}');
+			// The heading names the first real step at once, the button counts.
+			const word = () =>
+				form.querySelector('h2 [data-cy="login-step-word"]')
+					?.textContent ?? '';
+			await waitFor(() => expect(word()).not.toBe(''));
+			const first = word();
+			await expect(
+				buttonName.querySelector('[data-cy="login-step-word"]')
+			).toHaveTextContent(/1\D+5/);
+			// Heading and button are not turned into signs; the rest is, on
+			// the real nodes …
+			await waitFor(() =>
+				expect(
+					form.querySelector('label .loginMatrixGlyph')
+				).not.toBeNull()
+			);
+			await expect(form.querySelector('h2 .loginMatrixGlyph')).toBeNull();
+			await expect(
+				buttonName.querySelector('.loginMatrixGlyph')
+			).toBeNull();
+			// … and while the server checks, the next real step follows.
+			await waitFor(() => expect(word()).not.toBe(first), {
+				timeout: 2000
+			});
+			await expect(
+				buttonName.querySelector('[data-cy="login-step-word"]')
+			).toHaveTextContent(/2\D+5/);
+			// … with no overlay, no canvas and no layout jump.
+			const panel = form.closest('.stageLayout__contentWrapper') ?? form;
+			await expect(panel.querySelector('canvas')).toBeNull();
+			const during = readLines(form);
+			// Under one pixel: splitting a word into letters drops its kerning
+			// pairs, which can widen a line by a fraction of a pixel.
+			for (const [index, line] of before.entries())
+				for (const [side, value] of line.box.entries())
+					await expect(
+						Math.abs((during[index]?.box[side] ?? NaN) - value)
+					).toBeLessThan(1);
+			// The accessible name never changes: digits are decoration.
+			await expect(buttonName).toHaveAccessibleName(name!);
+			// When the request ends, the page is the static page again.
+			await waitFor(
+				() =>
+					expect(form.querySelector('.loginMatrixGlyph')).toBeNull(),
+				{ timeout: 6000 }
+			);
+			await expect(
+				form.querySelector('[data-cy="login-step-word"]')
+			).toBeNull();
+			await expect(form.querySelector('.loginMatrixRain')).toBeNull();
+			await expect(form.dataset.matrixLeaving).toBeUndefined();
+			const after = readLines(form).filter(({ text }) =>
+				before.some((line) => line.text === text)
+			);
+			await expect(after.map(({ text }) => text)).toEqual(
+				before.map(({ text }) => text)
+			);
+			// The new error message may add a line; every earlier one is back as it was.
+			for (const [node, visible] of visibleBefore)
+				await expect(node.checkVisibility()).toBe(visible);
+			await expect(buttonName).toHaveTextContent(name!);
+		}
+	}
+);
+
+export const ReencodeDark = reencodeStory(
+	'Anmelden — Schritt-Wörter, dunkles Theme',
+	'Dieselbe Folge im dunklen Theme. Zeichen übernehmen die Textfarbe des Elements; Feldinhalte, Vorhang und die kurzen Zeichen über den Schritt-Wörtern die Primärfarbe des Trägers.',
+	{},
+	{ globals: { scheme: 'dark' } }
+);
+
+export const ReencodeEnglish = reencodeStory(
+	'Anmelden — Schritt-Wörter, Englisch',
+	'Dieselbe Folge auf Englisch („Securing connection“, „Checking access“, …). Die Zeichen lesen den sichtbaren Text und funktionieren in jeder Sprache; die Schritt-Wörter kommen aus den Übersetzungen.',
+	{},
+	{ globals: { locale: 'en' } }
+);
+
+export const ReencodePhone = reencodeStory(
+	'Anmelden — Schritt-Wörter, Handy',
+	'Dieselbe Folge auf dem Handy (390 px), mit „Neu hier?“ und „Zu den Beratungsthemen“. Das längste Schritt-Wort passt in eine Zeile, jede Zeile bleibt an ihrem Platz.',
+	{ holdMs: 2500 },
+	{
+		globals: { viewport: { value: 'phone390', isRotated: false } },
+		play: (context) => ReencodeSignIn.play!(context)
+	}
+);
+
+export const ReencodeSlowMotion = reencodeStory(
+	'Anmelden — Zeichen in Zeitlupe',
+	'Die Zeichen viermal langsamer: Name und Passwort zuerst, dann die übrigen Wörter an zufälligen Stellen, zuletzt Icons, Feldränder und der Zeichenvorhang. Die Schritt-Wörter laufen in echter Zeit.',
+	{ holdMs: 15000, pace: 4 }
+);
+
+export const ReencodeLongWait = reencodeStory(
+	'Anmelden — lange Ladezeit',
+	'Die Anmeldung antwortet erst nach 20 Sekunden. Die Überschrift bleibt bei „Zugang prüfen“, weil der Server noch prüft. Ab und zu dreht eine ruhige Welle einige Zeichen, und die wenigen Strähnen ziehen weiter, bis die Antwort kommt.',
+	{ holdMs: 20000 }
+);
+
+export const ReencodeReducedMotion = reencodeStory(
+	'Anmelden — reduzierte Bewegung',
+	'Mit „Bewegung reduzieren“ bleiben Text und Feldinhalte stehen, ohne Zeichen und ohne Vorhang. Nur die Schritt-Wörter in Überschrift und Button wechseln, ohne Animation.',
+	{ reduceMotion: true },
+	{
+		play: async ({ canvasElement }) => {
+			await fillIn(canvasElement);
+			await userEvent.keyboard('{Enter}');
+			const status = await within(canvasElement).findByRole('status');
+			const word = canvasElement.querySelector(
+				'h2 [data-cy="login-step-word"]'
+			);
+			await expect(word).not.toBeNull();
+			// Screen readers hear the same step the heading shows.
+			await expect(status).toHaveTextContent(word!.textContent!);
+			await expect(
+				canvasElement.querySelector('.loginMatrixGlyph')
+			).toBeNull();
+			await expect(
+				canvasElement.querySelector('.loginMatrixRain')
+			).toBeNull();
+		}
+	}
+);

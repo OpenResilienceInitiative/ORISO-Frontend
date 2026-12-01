@@ -4,10 +4,18 @@
  * that has a next appointment and below the room header.
  */
 import * as React from 'react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+	useContext,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import './appointmentSplitButton.styles.scss';
+import { M3DialogContainerContext } from '../../m3Dialog/M3Dialog';
 import { SplitButton } from '../../splitButton/SplitButton';
 import { normalizeTimelineLocale } from '../futureTimelineTime';
 import {
@@ -15,6 +23,7 @@ import {
 	ChatMenuDropdownItem
 } from '../../chatMenuDropdown/ChatMenuDropdown';
 import { ReactComponent as EventBusyIcon } from '../../../resources/img/icons/timeline-event-busy.svg';
+import { ReactComponent as CalendarOutlineIcon } from '../../../resources/img/icons/calendar_outline.svg';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
@@ -23,8 +32,10 @@ import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { MODALITY_ICON } from './AppointmentKindGlyph';
+import { AppointmentPennant } from './AppointmentPennant';
 import {
 	entryMenu,
+	type EntryMenuItem,
 	formatEntrySlot,
 	type FutureEntry,
 	type TimelineRole
@@ -39,7 +50,9 @@ const MENU_ICON: Record<string, React.ElementType> = {
 	decline: CloseIcon,
 	duplicate: ContentCopyOutlinedIcon,
 	configure: SettingsOutlinedIcon,
-	reminder: NotificationsOutlinedIcon
+	reminder: NotificationsOutlinedIcon,
+	// FE#2494: an appointment with a colleague opens in the calendar.
+	calendar: CalendarOutlineIcon
 };
 
 export type MenuAnchor = Pick<DOMRect, 'top' | 'bottom' | 'right'>;
@@ -83,6 +96,39 @@ export const entryMenuPosition = (
 	};
 };
 
+/**
+ * The menu's frame when it opens inside a host other than the window (the
+ * practice preview's demo phone, P0 Übungen): the host is the containing
+ * block of `position: fixed` and may be scaled, so the anchor is moved into
+ * the host's own, unscaled pixels.
+ */
+export interface EntryMenuFrame {
+	anchor: MenuAnchor;
+	viewport: { width: number; height: number };
+}
+
+export const entryMenuFrame = (
+	anchor: MenuAnchor,
+	host: HTMLElement | null
+): EntryMenuFrame => {
+	if (!host) {
+		return {
+			anchor,
+			viewport: { width: window.innerWidth, height: window.innerHeight }
+		};
+	}
+	const box = host.getBoundingClientRect();
+	const scale = host.clientWidth > 0 ? box.width / host.clientWidth : 1;
+	return {
+		anchor: {
+			top: (anchor.top - box.top) / scale,
+			bottom: (anchor.bottom - box.top) / scale,
+			right: (anchor.right - box.left) / scale
+		},
+		viewport: { width: host.clientWidth, height: host.clientHeight }
+	};
+};
+
 export const EntryMenu = ({
 	entry,
 	role,
@@ -90,11 +136,14 @@ export const EntryMenu = ({
 	opener,
 	onClose,
 	onAction,
-	id
+	id,
+	items: ownItems
 }: {
 	entry: FutureEntry;
 	role: TimelineRole;
 	anchor: MenuAnchor;
+	/** A menu of its own (an appointment with a colleague, FE#2494). */
+	items?: EntryMenuItem[];
 	/** The id the opener's `aria-controls` names. */
 	id?: string;
 	/** The control that toggles the menu: a press on it is not "outside". */
@@ -102,8 +151,12 @@ export const EntryMenu = ({
 	onClose: () => void;
 	onAction?: AppointmentAction;
 }) => {
-	const items = entryMenu(entry, role);
+	const items = ownItems ?? entryMenu(entry, role);
 	const ref = useRef<HTMLDivElement>(null);
+	// Where dialogs open (the demo phone in the practice preview); unset in
+	// the app, where the menu opens over the window as before.
+	const host = useContext(M3DialogContainerContext);
+	const frame = entryMenuFrame(anchor, host);
 	const [menuHeight, setMenuHeight] = useState(0);
 	useLayoutEffect(() => {
 		setMenuHeight(ref.current?.getBoundingClientRect().height ?? 0);
@@ -128,10 +181,7 @@ export const EntryMenu = ({
 			style={{
 				position: 'fixed',
 				zIndex: 1400,
-				...entryMenuPosition(anchor, menuHeight, {
-					width: window.innerWidth,
-					height: window.innerHeight
-				})
+				...entryMenuPosition(frame.anchor, menuHeight, frame.viewport)
 			}}
 		>
 			<ChatMenuDropdown
@@ -140,7 +190,13 @@ export const EntryMenu = ({
 				role="menu"
 				ariaLabel="Termin"
 				data-cy="timeline-entry-menu"
-				style={{ width: MENU_WIDTH }}
+				// The demo phone is only 320 px wide: the menu keeps its inset.
+				style={{
+					width: Math.min(
+						MENU_WIDTH,
+						frame.viewport.width - 2 * VIEWPORT_INSET
+					)
+				}}
 			>
 				{items.map((item) => {
 					const ItemIcon = MENU_ICON[item.key];
@@ -161,7 +217,7 @@ export const EntryMenu = ({
 				})}
 			</ChatMenuDropdown>
 		</div>,
-		document.body
+		host ?? document.body
 	);
 };
 
@@ -255,32 +311,57 @@ export const AppointmentSplitButton = ({
 };
 
 /**
- * The room's next appointment, directly below the header divider (ADR-021),
- * on phone and desktop. Group rooms show it after `sessionInfo__headerWrapper`
- * in `GroupChatHeader`, 1:1 rooms after `sessionInfo__metaInfo` in
- * `SessionHeaderComponent`. `action` sits beside it, also with no appointment.
+ * The room's appointments as pennants hanging from the header divider
+ * (FE#2494, replacing the split button of ADR-021). 1:1 rooms show them in
+ * the topic's row (`sessionInfo__metaInfo`), group rooms right below the
+ * header line. `extra` adds pennants of other kinds, e.g. the appointment
+ * with the supervisor. `action` sits beside them, also with none.
  */
 export const RoomNextAppointment = ({
 	entry,
 	role,
 	onAction,
-	action
+	action,
+	extra = []
 }: {
 	entry?: FutureEntry;
 	role: TimelineRole;
 	onAction?: AppointmentAction;
 	action?: React.ReactNode;
+	extra?: {
+		entry: FutureEntry;
+		withLabel: string;
+		withKind?: 'asker' | 'supervisor';
+		/** Its own menu and actions (FE#2494: with the supervisor). */
+		menuItems?: EntryMenuItem[];
+		onAction?: AppointmentAction;
+	}[];
 }) =>
-	entry || action ? (
-		<div className="roomNextAppointment" data-cy="room-next-appointment">
+	entry || extra.length > 0 || action ? (
+		<div
+			className="roomNextAppointment roomAppointmentPennants"
+			data-cy="room-next-appointment"
+		>
 			{entry && (
-				<AppointmentSplitButton
+				<AppointmentPennant
 					entry={entry}
 					role={role}
-					size="compact"
+					// Beside another kind, the phone tells them apart by icon.
+					withKind={extra.length > 0 ? 'asker' : undefined}
 					onAction={onAction}
 				/>
 			)}
+			{extra.map((item) => (
+				<AppointmentPennant
+					key={item.entry.key}
+					entry={item.entry}
+					withLabel={item.withLabel}
+					withKind={item.withKind}
+					role={role}
+					menuItems={item.menuItems}
+					onAction={item.onAction ?? onAction}
+				/>
+			))}
 			{action}
 		</div>
 	) : null;

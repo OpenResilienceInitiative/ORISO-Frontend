@@ -11,8 +11,9 @@
  * The fork cannot work this out for itself. The animal is a stored choice
  * (`avatarKind` / `avatarId`, from the userservice), the colours for an
  * advice seeker come from the user id through the anonymous-name engine, and
- * a counsellor's come from the tenant's brand pair. None of that is visible
- * from inside the iframe.
+ * a counsellor's are the Träger's configured brand, taken raw and the same
+ * in every mode (`utils/avatarColours.ts`). None of that is visible from
+ * inside the iframe.
  *
  * So ORISO publishes it. One small ENCRYPTED TIMELINE EVENT per person per
  * room, sent by that person's own client and read by everybody, keyed on the
@@ -36,7 +37,12 @@ import {
 } from '../../utils/avatarChoice';
 import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
 import { counsellorInitials } from '../../utils/counsellorAvatar';
+import {
+	type CounsellorAvatarColours,
+	DEFAULT_COUNSELLOR_AVATAR_COLOURS
+} from '../../utils/avatarColours';
 import { LANGUAGE_DATA } from '../../utils/anonName/data';
+import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
 
 /** The timeline event that carries it. Mirrored in the fork. */
 export const CALL_IDENTITY_EVENT_TYPE = 'org.oriso.call.identity';
@@ -94,13 +100,6 @@ export type CallIdentityRole = 'counsellor' | 'asker';
 /** What a counsellor without a public display name is called in the call. */
 export const DEFAULT_COUNSELLOR_ROLE_NAME = 'Beratung';
 
-export interface BrandPair {
-	/** Resolved `--m3-primary`. */
-	primary: string;
-	/** Resolved `--m3-on-primary`. */
-	onPrimary: string;
-}
-
 export interface IdentitySource {
 	/** The id the palette is derived from — the Matrix user id in practice. */
 	userId: string;
@@ -112,24 +111,29 @@ export interface IdentitySource {
 		userName?: string;
 	};
 	isConsultant: boolean;
-	brand: BrandPair;
+	/**
+	 * A counsellor's avatar pair: the Träger's raw brand as the app paints it
+	 * (`counsellorAvatarColoursFrom`), never the per-mode `--m3-primary`.
+	 * Defaults to ORISO's compiled pair.
+	 */
+	counsellorColours?: CounsellorAvatarColours;
 	/** The role name for a counsellor without a public name; defaults to "Beratung". */
 	counsellorRoleName?: string;
 }
 
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-
 /**
  * A value that is an account handle rather than a name: a Matrix id, an
  * e-mail address, its `_at_` Matrix spelling, an encoded anonymous name or
- * a historical `Anonymous-` / `anon_` login. None of these may reach a tile.
+ * a historical guest login. None of these may reach a tile. Label filter
+ * only — it never decides who is a guest (ORISO-Frontend#2347).
  */
-const LOGIN_LIKE = /@|_at_|^enc\.|^Anonymous-|^anon_/i;
+const LOGIN_LIKE = /@|_at_|^enc\./i;
 
 /** The public display name, or '' when there is none worth showing. */
 export const cleanCallDisplayName = (raw?: string | null): string => {
 	const value = (raw ?? '').replace(/\s+/g, ' ').trim();
-	if (!value || LOGIN_LIKE.test(value)) return '';
+	if (!value || LOGIN_LIKE.test(value) || isLegacyGuestLoginLabel(value))
+		return '';
 	return value;
 };
 
@@ -148,22 +152,22 @@ export const animalNameOf = (file: string | undefined): string =>
  * One person's identity, composed exactly as the chat composes it.
  *
  * The three branches mirror `UserAvatar` and `CounsellorAvatar`: a
- * counsellor's pick becomes a motif on the tenant's brand pair, a counsellor
+ * counsellor's pick becomes a motif on the raw brand pair, a counsellor
  * without a pick becomes initials on the same pair, and an advice seeker gets
  * their animal on the palette colour their user id derives. A seeker who
  * picked an animal keeps the derived colours and only swaps the file —
  * `UserAvatar` does the same, and it matters: the colour is what makes the
  * same person recognisable across screens.
  *
- * Pure. The brand pair is passed in rather than read off the document,
- * because a function that reaches for `getComputedStyle` cannot be tested
- * and cannot be reasoned about from its arguments.
+ * Pure. The counsellor pair is passed in, already raw: the per-mode
+ * `--m3-primary` depends on the sender's scheme and contrast, and an avatar
+ * must look the same to everybody in the call (Frank, 2026-12-01).
  */
 export function ownCallIdentity({
 	userId,
 	userData,
 	isConsultant,
-	brand,
+	counsellorColours = DEFAULT_COUNSELLOR_AVATAR_COLOURS,
 	counsellorRoleName
 }: IdentitySource): CallIdentity {
 	const stored = chosenAvatarOf(userData);
@@ -203,33 +207,21 @@ export function ownCallIdentity({
 		isConsultant ? counsellorName() : askerName(file);
 
 	const derived = generateAvatarForUser(userId);
-	// A brand pair that did not resolve — no theme applied yet, or a
-	// stylesheet that has not loaded — would travel as the empty string and
-	// be rejected at the other end. Falling back to the derived palette keeps
-	// the person visible in their own colour instead of invisible in none.
-	const branded: BrandPair = {
-		primary: HEX.test(brand.primary.trim())
-			? brand.primary.trim()
-			: derived.bg,
-		onPrimary: HEX.test(brand.onPrimary.trim())
-			? brand.onPrimary.trim()
-			: derived.iconColor
-	};
 
 	if (choice?.kind === 'motif')
 		return {
 			kind: 'motif',
 			file: choice.file,
-			bg: branded.primary,
-			ink: branded.onPrimary,
+			bg: counsellorColours.bg,
+			ink: counsellorColours.ink,
 			...nameFor(choice.file)
 		};
 
 	if (choice?.kind === 'initials')
 		return {
 			kind: 'initials',
-			bg: branded.primary,
-			ink: branded.onPrimary,
+			bg: counsellorColours.bg,
+			ink: counsellorColours.ink,
 			initials: counsellorInitials({
 				displayName: userData.displayName,
 				firstName: userData.firstName,

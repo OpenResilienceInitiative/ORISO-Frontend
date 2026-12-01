@@ -26,8 +26,11 @@ import {
 	CONTRAST_AA,
 	HOVER_TONE_SHIFT,
 	DARK_BRAND_TONES,
+	DARK_CALM_ACCENT,
+	DARK_DEEP_NEUTRAL_TONES,
 	DARK_NEUTRAL_TONES,
 	DEFAULT_SIGNAL,
+	HIGH_CONTRAST_INK_TONES,
 	INVERTED_NEUTRAL_TONES,
 	LIGHT_NEUTRAL_TONES,
 	NEUTRAL,
@@ -40,8 +43,10 @@ import {
 	TOO_PALE_CHROMA
 } from './orisoTuning';
 import { wcagContrast } from './wcagContrast';
+import { enhanceOrisoContrast } from './enhanceOrisoContrast';
 
 export type OrisoSchemeName = 'light' | 'dark' | 'inverted';
+export type ContrastLevel = 'standard' | 'medium' | 'high';
 
 export interface OrisoSeeds {
 	/** Required Träger brand colour; drives the whole palette. */
@@ -50,6 +55,18 @@ export interface OrisoSeeds {
 	accent?: string;
 	/** Optional signal/error colour; Oriso default tones when unset. */
 	signal?: string;
+	/**
+	 * Optional Träger override for the dark accent fill (FE#1134). Unset, the
+	 * engine darkens `primary`. An override that cannot carry readable ink at
+	 * the chosen contrast level falls back to the darkened brand colour.
+	 */
+	primaryDark?: string;
+	/**
+	 * Optional Träger override for the dark accent colour (FE#1134), the same
+	 * pattern as `primaryDark`: unset, the engine darkens the accent (or the
+	 * default slate); an override without readable ink falls back to that.
+	 */
+	accentDark?: string;
 }
 
 export interface OrisoPaletteResult {
@@ -81,6 +98,12 @@ export const normalizeHex = (value: string, label: string): string => {
 const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
+
+/** The same colour at `tone` at most: hue and chroma kept. */
+const darkened = (colour: string, tone: number): string => {
+	const h = Hct.fromInt(argbFromHex(colour));
+	return hex(Hct.from(h.hue, h.chroma, Math.min(h.tone, tone)).toInt());
+};
 
 interface BrandFamily {
 	role: string;
@@ -114,14 +137,18 @@ const MAX_LEGIBLE_TEXT_TONE = Math.floor(
  * just above it. Contrast of the on-colours is guaranteed by
  * construction (white only when it reaches AA, dark text otherwise).
  */
-const lightBrandFamily = (seedHex: string): BrandFamily => {
-	const argb = argbFromHex(seedHex);
-	const hct = Hct.fromInt(argb);
-	const palette = TonalPalette.fromInt(argb);
-	const boosted = TonalPalette.fromHueAndChroma(
-		hct.hue,
-		hct.chroma * CONTAINER_CHROMA_FACTOR
+const containerPalette = (palette: TonalPalette): TonalPalette =>
+	TonalPalette.fromHueAndChroma(
+		palette.hue,
+		palette.chroma * CONTAINER_CHROMA_FACTOR
 	);
+
+const lightBrandFamily = (
+	seedHex: string,
+	palette: TonalPalette,
+	boosted: TonalPalette
+): BrandFamily => {
+	const hct = Hct.fromInt(argbFromHex(seedHex));
 
 	const onRole =
 		Contrast.ratioOfTones(100, hct.tone) >= CONTRAST_AA
@@ -209,9 +236,7 @@ const topicTagTokens = (brand: BrandFamily): Record<string, string> => {
 	};
 };
 
-const darkBrandFamily = (seedHex: string): BrandFamily => {
-	const argb = argbFromHex(seedHex);
-	const palette = TonalPalette.fromInt(argb);
+const darkBrandFamily = (palette: TonalPalette): BrandFamily => {
 	return {
 		role: hex(palette.tone(DARK_BRAND_TONES.role)),
 		onRole: hex(palette.tone(DARK_BRAND_TONES.onRole)),
@@ -231,6 +256,132 @@ const darkBrandFamily = (seedHex: string): BrandFamily => {
 		onFixed: hex(palette.tone(10)),
 		onFixedVariant: hex(palette.tone(30))
 	};
+};
+
+/** Light or dark ink for a fill, whichever reads better (brand hue). */
+const inkOnFill = (
+	palette: TonalPalette,
+	fill: string,
+	threshold: number
+): string => {
+	const best = (a: string, b: string) =>
+		wcagContrast(a, fill) >= wcagContrast(b, fill) ? a : b;
+	const tinted = best(
+		hex(palette.tone(DARK_CALM_ACCENT.ink)),
+		hex(palette.tone(10))
+	);
+	// Mid-tone brands (e.g. a medium blue) need plain white or black.
+	return wcagContrast(tinted, fill) >= threshold
+		? tinted
+		: best('#ffffff', '#000000');
+};
+
+/**
+ * The dark accent fill as token logic (FE#1134): the brand colour made darker
+ * (`DARK_CALM_ACCENT.fill.tone`, hue and chroma kept as far as the gamut
+ * allows), or the Träger's `primaryDark` override. An override whose best ink
+ * misses the contrast level's threshold (4.5, 5.5 or 7) falls back to the
+ * darkened brand colour, so no override can make text unreadable.
+ */
+export const darkAccentFill = (
+	primarySeed: string,
+	override?: string,
+	threshold: number = CONTRAST_AA
+): string => {
+	const seed = Hct.fromInt(argbFromHex(primarySeed));
+	const palette = TonalPalette.fromInt(argbFromHex(primarySeed));
+	const computed = hex(
+		Hct.from(
+			seed.hue,
+			seed.chroma,
+			Math.min(seed.tone, DARK_CALM_ACCENT.fill.tone)
+		).toInt()
+	);
+	if (!override) return computed;
+	const fill = override.toLowerCase();
+	return wcagContrast(inkOnFill(palette, fill, threshold), fill) >= threshold
+		? fill
+		: computed;
+};
+
+/**
+ * The dark scheme's brand family around one accent fill (FE#1134): the soft
+ * fills take that fill instead of the pale rose, the ink follows the fill,
+ * and `fixed-dim` is one step away from the ink so text on it stays legible.
+ * Outlines get their own muted rose (`--oriso-outline-rest`).
+ */
+const calmDarkBrandFamily = (
+	palette: TonalPalette,
+	fill: string,
+	threshold: number
+): BrandFamily => {
+	const ink = inkOnFill(palette, fill, threshold);
+	const fillHct = Hct.fromInt(argbFromHex(fill));
+	const awayFromInk =
+		wcagContrast(ink, '#000000') > wcagContrast(ink, '#ffffff') ? -1 : 1;
+	return {
+		...darkBrandFamily(palette),
+		fixed: fill,
+		fixedDim: hex(
+			Hct.from(
+				fillHct.hue,
+				fillHct.chroma,
+				Math.min(
+					96,
+					Math.max(
+						4,
+						fillHct.tone + awayFromInk * DARK_CALM_ACCENT.dimStep
+					)
+				)
+			).toInt()
+		),
+		onFixed: ink,
+		onFixedVariant: ink
+	};
+};
+
+/**
+ * The veil behind dialogs, menus and sheets (Frank, 2026-12-01). Light keeps
+ * its soft white veil; dark takes M3's dark scrim, since a white veil over a
+ * dark app glares. Higher contrast covers more and drops the blur, which only
+ * costs legibility there. Opacity is part of the colour (`#rrggbbaa`).
+ */
+const SCRIM_ALPHA: Record<'light' | 'dark', Record<ContrastLevel, number>> = {
+	light: { standard: 0.8, medium: 0.88, high: 0.92 },
+	dark: { standard: 0.6, medium: 0.74, high: 0.85 }
+};
+
+const overlayScrim = (
+	scheme: OrisoSchemeName,
+	contrast: ContrastLevel
+) => {
+	const tone = scheme === 'light' ? 'light' : 'dark';
+	// Inverted ignores the contrast level, like every other role.
+	const level = scheme === 'inverted' ? 'standard' : contrast;
+	const alpha = Math.round(SCRIM_ALPHA[tone][level] * 255)
+		.toString(16)
+		.padStart(2, '0');
+	return {
+		fill: `${tone === 'light' ? '#ffffff' : '#000000'}${alpha}`,
+		blur: tone === 'light' && level === 'standard' ? '2px' : '0px'
+	};
+};
+
+/** Stage gradient around a dark fill: lighter top, darker edge. */
+const calmStage = (fill: string, ink: string, threshold: number) => {
+	const h = Hct.fromInt(argbFromHex(fill));
+	const at = (tone: number) =>
+		hex(Hct.from(h.hue, h.chroma, Math.min(96, Math.max(4, tone))).toInt());
+	// The stage text sits on every part of the gradient: step back toward the
+	// fill until the ink still meets the selected contrast level on that stop.
+	const stop = (direction: 1 | -1) => {
+		for (let step = DARK_CALM_ACCENT.stageStep; step > 0; step -= 1) {
+			const colour = at(h.tone + direction * step);
+			if (wcagContrast(ink, colour) >= threshold) return colour;
+		}
+		return fill;
+	};
+	return { role: fill, onRole: ink, container: stop(1), edge: stop(-1) };
 };
 
 interface AccentFamily {
@@ -272,7 +423,9 @@ const accentFamilyFromPalette = (
  */
 const signalFamily = (
 	scheme: OrisoSchemeName,
-	signalSeed?: string
+	signalSeed: string | undefined,
+	palette: TonalPalette,
+	container: TonalPalette
 ): {
 	error: string;
 	onError: string;
@@ -282,8 +435,8 @@ const signalFamily = (
 	if (signalSeed) {
 		const family =
 			scheme === 'light'
-				? lightBrandFamily(signalSeed)
-				: darkBrandFamily(signalSeed);
+				? lightBrandFamily(signalSeed, palette, container)
+				: darkBrandFamily(palette);
 		return {
 			error: family.role,
 			onError: family.onRole,
@@ -294,9 +447,6 @@ const signalFamily = (
 	if (scheme === 'light') {
 		return DEFAULT_SIGNAL.light;
 	}
-	const palette = TonalPalette.fromInt(
-		argbFromHex(DEFAULT_SIGNAL.anchorSeed)
-	);
 	return {
 		error: hex(palette.tone(DARK_BRAND_TONES.role)),
 		onError: hex(palette.tone(DARK_BRAND_TONES.onRole)),
@@ -332,13 +482,22 @@ const harmonizedAccentPalette = (
  */
 export const computeOrisoPalette = (
 	seeds: OrisoSeeds,
-	scheme: OrisoSchemeName
+	scheme: OrisoSchemeName,
+	contrast: ContrastLevel = 'standard'
 ): OrisoPaletteResult => {
 	const primarySeed = normalizeHex(seeds.primary, 'primary');
+	const primaryDarkSeed =
+		seeds.primaryDark === undefined
+			? undefined
+			: normalizeHex(seeds.primaryDark, 'primaryDark');
 	const accentSeed =
 		seeds.accent === undefined
 			? undefined
 			: normalizeHex(seeds.accent, 'accent');
+	const accentDarkSeed =
+		seeds.accentDark === undefined
+			? undefined
+			: normalizeHex(seeds.accentDark, 'accentDark');
 	const signalSeed =
 		seeds.signal === undefined
 			? undefined
@@ -351,10 +510,34 @@ export const computeOrisoPalette = (
 	);
 	const slate = TonalPalette.fromHueAndChroma(SLATE.hue, SLATE.chroma);
 
+	const primaryPalette = TonalPalette.fromInt(argbFromHex(primarySeed));
+	const brandContainer = containerPalette(primaryPalette);
+	const stageBrand = lightBrandFamily(
+		primarySeed,
+		primaryPalette,
+		brandContainer
+	);
+	const threshold =
+		contrast === 'high' ? 7 : contrast === 'medium' ? 5.5 : CONTRAST_AA;
+	const darkFill = darkAccentFill(primarySeed, primaryDarkSeed, threshold);
 	const brand =
 		scheme === 'light'
-			? lightBrandFamily(primarySeed)
-			: darkBrandFamily(primarySeed);
+			? stageBrand
+			: scheme === 'dark'
+				? calmDarkBrandFamily(primaryPalette, darkFill, threshold)
+				: darkBrandFamily(primaryPalette);
+	// The sign-in and entry stages follow the dark accent too (FE#1134): a
+	// gradient around the dark fill, so the logic is the same everywhere.
+	const stage =
+		scheme === 'dark'
+			? calmStage(darkFill, brand.onFixed, threshold)
+			: {
+					role: stageBrand.role,
+					onRole: stageBrand.onRole,
+					container: stageBrand.container,
+					edge: stageBrand.hover
+				};
+	const calmDarkHero = scheme === 'dark';
 
 	const secondaryPalette = accentSeed
 		? harmonizedAccentPalette(accentSeed, primarySeed)
@@ -365,14 +548,56 @@ export const computeOrisoPalette = (
 		scheme
 	);
 	const tertiary = accentFamilyFromPalette(slate, TERTIARY_TONES, scheme);
-	const signal = signalFamily(scheme, signalSeed);
+	// The dark accent colour follows the primary's logic (FE#1134): the accent
+	// made darker (or the Träger's `accentDark`) instead of the pale tone 90.
+	const accentDarkFamily =
+		scheme === 'dark'
+			? calmDarkBrandFamily(
+					secondaryPalette,
+					darkAccentFill(
+						hex(
+							secondaryPalette.tone(
+								accentSeed
+									? Hct.fromInt(argbFromHex(accentSeed)).tone
+									: SECONDARY_TONES.role
+							)
+						),
+						accentDarkSeed,
+						threshold
+					),
+					threshold
+				)
+			: undefined;
+	const signalPalette = TonalPalette.fromInt(
+		argbFromHex(signalSeed ?? DEFAULT_SIGNAL.anchorSeed)
+	);
+	const signalContainer =
+		scheme !== 'light'
+			? signalPalette
+			: signalSeed
+				? containerPalette(signalPalette)
+				: TonalPalette.fromInt(
+						argbFromHex(DEFAULT_SIGNAL.light.errorContainer)
+					);
+	const signal = signalFamily(
+		scheme,
+		signalSeed,
+		signalPalette,
+		signalContainer
+	);
 
-	const neutralTones =
+	const schemeTones =
 		scheme === 'light'
 			? LIGHT_NEUTRAL_TONES
 			: scheme === 'dark'
-				? DARK_NEUTRAL_TONES
+				? contrast === 'high'
+					? DARK_DEEP_NEUTRAL_TONES
+					: DARK_NEUTRAL_TONES
 				: INVERTED_NEUTRAL_TONES;
+	const neutralTones =
+		contrast === 'high' && scheme !== 'inverted'
+			? { ...schemeTones, ...HIGH_CONTRAST_INK_TONES[scheme] }
+			: schemeTones;
 
 	const tokens: Record<string, string> = {
 		'--m3-primary': brand.role,
@@ -380,6 +605,17 @@ export const computeOrisoPalette = (
 		'--m3-primary-container': brand.container,
 		'--m3-on-primary-container': brand.onContainer,
 		'--m3-primary-hover': brand.hover,
+		// The entry artwork keeps the tenant's brand across display modes.
+		'--oriso-stage-brand': stage.role,
+		'--oriso-stage-brand-on': stage.onRole,
+		'--oriso-stage-brand-container': stage.container,
+		'--oriso-stage-brand-edge': stage.edge,
+		// The phone sign-in head: the brand container, or in calm dark the
+		// counterpart fill with its ink (FE#1134).
+		'--oriso-stage-hero': calmDarkHero ? darkFill : brand.container,
+		'--oriso-stage-hero-on': calmDarkHero
+			? brand.onFixed
+			: brand.onContainer,
 		'--oriso-primary-text': brand.text,
 		'--oriso-primary-text-hover': brand.textHover,
 		'--oriso-primary-text-on-fixed': textOnFixed(brand),
@@ -388,7 +624,11 @@ export const computeOrisoPalette = (
 		'--m3-primary-fixed': brand.fixed,
 		// Dedicated focus/outline accent: keep it dark enough to stay visible
 		// on the light brand surfaces that use it for keyboard focus.
-		'--m3-primary-outline': brand.onFixedVariant,
+		// Dark keeps its own deep tone here: the calm family's ink is light.
+		'--m3-primary-outline':
+			scheme === 'dark'
+				? hex(primaryPalette.tone(30))
+				: brand.onFixedVariant,
 		'--m3-primary-fixed-dim': brand.fixedDim,
 		'--m3-on-primary-fixed': brand.onFixed,
 		'--m3-on-primary-fixed-variant': brand.onFixedVariant,
@@ -409,10 +649,15 @@ export const computeOrisoPalette = (
 		'--m3-on-secondary-container': secondary.onContainer,
 		// Fixed roles keep the same tones in every scheme (M3 spec) — the
 		// secondary pair is the menu organism's hover/selected surface (T27).
-		'--m3-secondary-fixed': hex(secondaryPalette.tone(90)),
-		'--m3-secondary-fixed-dim': hex(secondaryPalette.tone(80)),
-		'--m3-on-secondary-fixed': hex(secondaryPalette.tone(10)),
-		'--m3-on-secondary-fixed-variant': hex(secondaryPalette.tone(30)),
+		// In dark the accent pair is the darkened accent fill (FE#1134).
+		'--m3-secondary-fixed':
+			accentDarkFamily?.fixed ?? hex(secondaryPalette.tone(90)),
+		'--m3-secondary-fixed-dim':
+			accentDarkFamily?.fixedDim ?? hex(secondaryPalette.tone(80)),
+		'--m3-on-secondary-fixed':
+			accentDarkFamily?.onFixed ?? hex(secondaryPalette.tone(10)),
+		'--m3-on-secondary-fixed-variant':
+			accentDarkFamily?.onFixedVariant ?? hex(secondaryPalette.tone(30)),
 
 		'--m3-tertiary': tertiary.role,
 		'--m3-on-tertiary': tertiary.onRole,
@@ -460,27 +705,193 @@ export const computeOrisoPalette = (
 		'--m3-outline-variant': hex(variant.tone(neutralTones.outlineVariant)),
 
 		'--m3-shadow': '#000000',
-		'--m3-scrim': '#000000',
-
-		'--oriso-primary-fixed': brand.fixed,
-		'--oriso-primary-fixed-dim': brand.fixedDim,
-		'--oriso-on-primary-fixed': brand.onFixed,
-		'--oriso-on-primary-fixed-variant': brand.onFixedVariant,
-		...topicTagTokens(brand),
-		'--oriso-app-action': brand.role,
-		'--oriso-lottie-accent-color': brand.fixedDim,
-		'--oriso-lottie-secondary-color': secondary.container,
-
-		'--primary': brand.role,
-		'--primary-3': brand.hover,
-		'--hover-primary': brand.hover,
-		'--skin-color-primary': brand.role,
-		'--skin-color-primary-hover': brand.hover,
-		'--skin-color-primary-contrast-safe': brand.text,
-		'--skin-color-secondary': secondary.role,
-		'--skin-color-secondary-contrast-safe': secondary.role,
-		'--skin-color-default': secondary.role
+		'--m3-scrim': '#000000'
 	};
+
+	const enhanced = contrast !== 'standard' && scheme !== 'inverted';
+	if (enhanced) {
+		enhanceOrisoContrast(
+			tokens,
+			{
+				neutral,
+				variant,
+				primary: primaryPalette,
+				primaryContainer:
+					scheme === 'light' ? brandContainer : primaryPalette,
+				secondary: secondaryPalette,
+				tertiary: slate,
+				error: signalPalette,
+				errorContainer: signalContainer
+			},
+			contrast === 'high' ? 7 : 5.5
+		);
+	}
+
+	// Resting outlines stay muted in dark and retain their light palette.
+	const outlineRest =
+		scheme === 'dark'
+			? hex(
+					Hct.from(
+						primaryPalette.hue,
+						Math.min(
+							DARK_CALM_ACCENT.mid.chroma,
+							primaryPalette.chroma
+						),
+						DARK_CALM_ACCENT.mid.tone
+					).toInt()
+				)
+			: tokens['--m3-primary-fixed-dim'];
+	// The accent's resting outline (team composer), same recipe (FE#1134).
+	const accentOutlineRest =
+		scheme === 'dark'
+			? hex(
+					Hct.from(
+						secondaryPalette.hue,
+						Math.min(
+							DARK_CALM_ACCENT.mid.chroma,
+							secondaryPalette.chroma
+						),
+						DARK_CALM_ACCENT.mid.tone
+					).toInt()
+				)
+			: tokens['--m3-secondary-fixed-dim'];
+	const highlightFill =
+		scheme === 'dark'
+			? tokens['--m3-primary']
+			: tokens['--m3-primary-fixed-dim'];
+	const highlightInk =
+		scheme === 'dark'
+			? tokens['--m3-on-primary']
+			: tokens['--m3-on-primary-fixed'];
+	const fixedFill = tokens['--m3-primary-fixed'];
+	const selectedSurface =
+		scheme !== 'dark'
+			? tokens['--m3-surface-container-low']
+			: Math.min(
+						wcagContrast(tokens['--m3-on-surface'], fixedFill),
+						wcagContrast(
+							tokens['--m3-on-surface-variant'],
+							fixedFill
+						)
+				  ) >= threshold
+				? fixedFill
+				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
+	// The brand container drawn as text or icon (active navigation, composer
+	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
+	// legible brand ink where it does not (a light Träger colour, or the deep
+	// container on a dark surface). Fills keep using --m3-primary-container.
+	tokens['--oriso-primary-container-text'] =
+		wcagContrast(brand.container, tokens['--m3-surface']) >= CONTRAST_AA
+			? brand.container
+			: brand.text;
+	Object.assign(tokens, {
+		// Outgoing dark bubbles can be deep or bright. Invert their own fill
+		// and ink so the selected passage is visible on either kind of bubble.
+		'--oriso-highlight-fill': highlightFill,
+		'--oriso-highlight-ink': highlightInk,
+		'--oriso-own-highlight-fill':
+			scheme === 'dark' ? tokens['--m3-on-primary-fixed'] : highlightFill,
+		'--oriso-own-highlight-ink':
+			scheme === 'dark' ? tokens['--m3-primary-fixed'] : highlightInk,
+		// Text on the fixed fill (FE#1134). Light keeps the current inks; in
+		// dark the fill turned deep, so both take the fill's own ink.
+		'--oriso-fixed-accent-ink':
+			scheme === 'dark'
+				? tokens['--m3-on-primary-fixed-variant']
+				: tokens['--m3-primary-container'],
+		'--oriso-fixed-quiet-ink':
+			scheme === 'dark'
+				? tokens['--m3-on-primary-fixed-variant']
+				: tokens['--m3-on-secondary-fixed-variant'],
+		'--oriso-primary-fixed': tokens['--m3-primary-fixed'],
+		'--oriso-primary-fixed-dim': tokens['--m3-primary-fixed-dim'],
+		'--oriso-on-primary-fixed': tokens['--m3-on-primary-fixed'],
+		'--oriso-on-primary-fixed-variant':
+			tokens['--m3-on-primary-fixed-variant'],
+		...(enhanced
+			? {
+					'--oriso-topic-tag-bg': tokens['--m3-primary-fixed'],
+					'--oriso-topic-tag-fg':
+						tokens['--m3-on-primary-fixed-variant'],
+					'--oriso-topic-tag-active-bg':
+						tokens['--m3-primary-container'],
+					'--oriso-topic-tag-active-fg':
+						tokens['--m3-on-primary-container']
+				}
+			: topicTagTokens(brand)),
+		// Resting card dividers: white hairlines on the light grey page; in dark
+		// a quiet neutral instead of a white line (FE#1134).
+		'--oriso-card-divider':
+			scheme === 'light' ? '#ffffff' : tokens['--m3-outline-variant'],
+		'--oriso-outline-rest': outlineRest,
+		'--oriso-accent-outline-rest': accentOutlineRest,
+		// Ink on the fixed pale marker colours (#fff59d …): dark in every
+		// scheme, independent of the dark accent fill (FE#1134).
+		'--oriso-on-pale-marker': hex(secondaryPalette.tone(10)),
+		// Counter dots on the desktop rail: white with brand digits in light;
+		// in dark the calm accent fill, so the light digits stay readable.
+		'--oriso-rail-badge-surface':
+			scheme === 'dark' ? tokens['--m3-primary-fixed'] : '#ffffff',
+		// Active Live-Chat tile on the rail: a deep brand tile with light ink.
+		// In dark it must not follow on-primary-fixed, which is light ink there.
+		// Ink on the deep brand tile (Live-Chat tile, chosen calendar kind).
+		'--oriso-deep-brand-ink':
+			scheme === 'dark' ? hex(primaryPalette.tone(90)) : '#ffffff',
+		'--oriso-live-surface':
+			scheme === 'dark'
+				? hex(primaryPalette.tone(10))
+				: tokens['--m3-on-primary-fixed'],
+		'--oriso-on-live-surface':
+			scheme === 'dark'
+				? hex(primaryPalette.tone(90))
+				: tokens['--m3-surface'],
+		// The selected card carries the accent (FE#1134): in light the quiet
+		// surface it always had, in dark the dark brand fill.
+		// A light Träger override would wash out the card's own text, so the
+		// card then takes the same colour darkened.
+		'--oriso-selected-surface': selectedSurface,
+		'--oriso-selected-surface-focus':
+			scheme === 'dark'
+				? selectedSurface
+				: tokens['--m3-surface-container-lowest'],
+		'--oriso-on-selected-surface': tokens['--m3-on-surface'],
+		// Grab handles are tools, not states: neutral grey in every scheme
+		// and contrast level, so a resting pill never reads as an accent
+		// (Frank, 2026-11-30: the rose pill went dark red in medium/high,
+		// "zu präsent"). Only a held handle takes the active colour.
+		'--oriso-drag-handle': tokens['--m3-outline'],
+		// One scrim per mode for every overlay (see `overlayScrim`).
+		'--oriso-scrim': overlayScrim(scheme, contrast).fill,
+		'--oriso-scrim-blur': overlayScrim(scheme, contrast).blur,
+		// Call buttons in the room header (FE#1134): video is the primary
+		// action, the phone the secondary one. The primary carries the exact
+		// brand fill with its own on-ink; the secondary is a surface container
+		// with the legible brand ink, so a light Träger colour (yellow) stays
+		// readable and dark mode goes dark.
+		'--oriso-call-video-surface': tokens['--m3-primary'],
+		'--oriso-call-video-ink': tokens['--m3-on-primary'],
+		'--oriso-call-audio-surface':
+			scheme === 'dark'
+				? tokens['--m3-surface-container-highest']
+				: tokens['--m3-surface-container-high'],
+		'--oriso-call-audio-ink': brand.text,
+		'--oriso-app-action': tokens['--m3-primary'],
+		'--oriso-lottie-accent-color': outlineRest,
+		'--oriso-lottie-secondary-color':
+			tokens[
+				scheme === 'dark' ? '--m3-outline' : '--m3-secondary-container'
+			],
+
+		'--primary': tokens['--m3-primary'],
+		'--primary-3': tokens['--m3-primary-hover'],
+		'--hover-primary': tokens['--m3-primary-hover'],
+		'--skin-color-primary': tokens['--m3-primary'],
+		'--skin-color-primary-hover': tokens['--m3-primary-hover'],
+		'--skin-color-primary-contrast-safe': tokens['--oriso-primary-text'],
+		'--skin-color-secondary': tokens['--m3-secondary'],
+		'--skin-color-secondary-contrast-safe': tokens['--m3-secondary'],
+		'--skin-color-default': tokens['--m3-secondary']
+	});
 
 	const tooPale =
 		Hct.fromInt(argbFromHex(primarySeed)).chroma < TOO_PALE_CHROMA;

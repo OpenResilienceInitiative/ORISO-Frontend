@@ -42,9 +42,11 @@ import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLi
 import { useResponsive } from '../../hooks/useResponsive';
 import { DirectLinkEditDialog } from './DirectLinkEditDialog';
 import { MyDirectLinksView } from './MyDirectLinksView';
+import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { useMyDirectLinks } from './useMyDirectLinks';
 import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { FETCH_ERRORS } from '../../api/fetchData';
+import { useGuestAccountModes } from '../guestAccountMode/useGuestAccountModes';
 
 export { CREATE_CHAT_PATH };
 
@@ -96,19 +98,55 @@ const useUpcomingAppointments = (enabled: boolean) => {
 export const MyDirectLinksPanel = ({
 	overview = false,
 	title,
-	description
+	description,
+	compact = false
 }: {
 	overview?: boolean;
 	/** *19: the calendar shows the list as "Links ohne Termin". */
 	title?: string;
 	description?: string;
+	/**
+	 * FE#2494 *2a/*2b: the calendar lists links as compact rows and has no
+	 * create button of its own (product decision); see CalendarLinksSection
+	 * for where new links come from.
+	 */
+	compact?: boolean;
 } = {}) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { fromL } = useResponsive();
 	const { userData } = useContext(UserDataContext);
-	const { links, state, toggleFailed, pendingIds, reload, toggle, update } =
-		useMyDirectLinks();
+	const {
+		links,
+		state,
+		toggleFailed,
+		pendingIds,
+		reload,
+		toggle,
+		update,
+		remove
+	} = useMyDirectLinks();
+	/* #2597 *3: the link to delete, once the counsellor confirms. */
+	const [deleting, setDeleting] = useState<DirectLink | null>(null);
+	const [deleteBusy, setDeleteBusy] = useState(false);
+	const [deleteFailed, setDeleteFailed] = useState(false);
+	const askDelete = (link: DirectLink | null) => {
+		setDeleting(link);
+		setDeleteFailed(false);
+	};
+	const confirmDelete = async () => {
+		if (!deleting) return;
+		setDeleteBusy(true);
+		setDeleteFailed(false);
+		try {
+			await remove(deleting.id);
+			setDeleting(null);
+		} catch {
+			setDeleteFailed(true);
+		} finally {
+			setDeleteBusy(false);
+		}
+	};
 	const [qrLink, setQrLink] = useState<DirectLink | null>(null);
 	const [editing, setEditing] = useState<DirectLink | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -136,6 +174,7 @@ export const MyDirectLinksPanel = ({
 		);
 	}, [overview, t, toggleFailed]);
 	/* #2252: an invitation with a date is edited in the shared dialog. */
+	const guestAccountModesFor = useGuestAccountModes();
 	const [editingInvitation, setEditingInvitation] =
 		useState<DirectLink | null>(null);
 	const [invitationError, setInvitationError] = useState<string>();
@@ -296,16 +335,22 @@ export const MyDirectLinksPanel = ({
 					pendingIds={pendingIds}
 					onShowQr={setQrLink}
 					onEdit={setEditing}
-					onCreate={() => navigate(CREATE_CHAT_PATH)}
+					onDelete={askDelete}
+					onCreate={
+						compact ? undefined : () => navigate(CREATE_CHAT_PATH)
+					}
 					onRetry={reload}
 					title={title}
 					description={description}
+					variant={compact ? 'rows' : 'tiles'}
 				/>
 			)}
 			{editingInvitation && (
 				<InvitationDialog
 					variant="invitation"
 					mode="edit"
+					linkMedium={editingInvitation.medium}
+					guestAccountModesFor={guestAccountModesFor}
 					initial={{
 						...(editingInvitation.appointment
 							? {
@@ -329,6 +374,13 @@ export const MyDirectLinksPanel = ({
 					onClose={() => openInvitationEditor(null)}
 				/>
 			)}
+			<DirectLinkDeleteDialog
+				link={deleting}
+				busy={deleteBusy}
+				failed={deleteFailed}
+				onCancel={() => askDelete(null)}
+				onConfirm={() => void confirmDelete()}
+			/>
 			{qrLink && (
 				<DirectLinkShareDialog
 					open
@@ -367,10 +419,3 @@ export const MyDirectLinksPage = () => {
 		</div>
 	);
 };
-
-/** Settings → "Meine Links": the same list. */
-export const MyLinksSettings = () => (
-	<div className="myDirectLinksPage myDirectLinksPage--settings">
-		<MyDirectLinksPanel />
-	</div>
-);

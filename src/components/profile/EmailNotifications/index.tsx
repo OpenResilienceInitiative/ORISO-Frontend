@@ -70,6 +70,7 @@ export const EmailNotification = () => {
 			ref={rootRef}
 			id="email-notifications"
 			className="notifications__content notifications__content--enhanced"
+			data-tour-target="settings-notifications"
 		>
 			<div className="profile__content__title notifications__hero">
 				<Headline
@@ -95,7 +96,10 @@ export const EmailNotification = () => {
 
 			{userData.email && (
 				<>
-					<div className="notifications__panel">
+					<div
+						className="notifications__panel"
+						data-tour-target="settings-email-main"
+					>
 						<EmailToggle
 							name="emailNotificationsEnabled"
 							titleKey="profile.notifications.mainEmail.title"
