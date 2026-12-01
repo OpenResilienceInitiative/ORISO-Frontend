@@ -3007,7 +3007,9 @@
 				"notification": {
 					"error": "İletişim bağlantısının adı kaydedilemedi. Lütfen biçimi kontrol edin veya başka bir ad seçin.",
 					"text": "İletişim bağlantısının adı onaya gönderildi.",
-					"title": "Talep kaydedildi"
+					"title": "Talep kaydedildi",
+					"errorTaken": "Bu adı başka bir danışman zaten kullanıyor. Lütfen başka bir ad seçin.",
+					"errorRetry": "İletişim bağlantısının adı şu anda kaydedilemedi. Lütfen sayfayı yeniden yükleyip tekrar deneyin."
 				},
 				"status": {
 					"active": "Etkin bağlantı adı: {{slug}}",

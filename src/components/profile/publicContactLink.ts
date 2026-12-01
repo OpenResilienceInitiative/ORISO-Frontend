@@ -1,4 +1,3 @@
-import { FETCH_ERRORS } from '../../api/fetchData';
 /**
  * A counsellor's public contact-link name (ORISO-UserService#1534): lowercase
  * letters and digits in segments joined by single hyphens, e.g.
@@ -33,21 +32,27 @@ export const buildPersonalRegistrationLink = (
 	`${registrationUrl}?cid=${encodeURIComponent(consultantIdentifier)}`;
 
 /**
+ * `FETCH_ERRORS.BAD_REQUEST`, spelled out because importing `fetchData` pulls in
+ * browser-only modules and breaks this pure helper's node tests.
+ */
+const BAD_REQUEST = 'BAD_REQUEST';
+
+/** What `fetchData` rejects with: the raw response for a 409, an Error otherwise. */
+export type PublicSlugSaveFailure = Error | Response;
+
+/**
  * Which message a failed link-name save gets. The UserService answers 400 for
  * a name it does not accept (format, reserved) and 409 for a name another
  * counsellor already uses; everything else (403, 5xx, network) says nothing
  * about the name, so the counsellor is asked to reload and try again.
  */
-/** What `fetchData` rejects with: the raw response for a 409, an Error otherwise. */
-export type PublicSlugSaveFailure = Error | Response;
-
 export const publicSlugSaveErrorKey = (
 	error: PublicSlugSaveFailure
 ): string => {
 	if (error instanceof Response && error.status === 409) {
 		return 'profile.data.publicSlug.notification.errorTaken';
 	}
-	if (error instanceof Error && error.message === FETCH_ERRORS.BAD_REQUEST) {
+	if (error instanceof Error && error.message === BAD_REQUEST) {
 		return 'profile.data.publicSlug.notification.error';
 	}
 	return 'profile.data.publicSlug.notification.errorRetry';
