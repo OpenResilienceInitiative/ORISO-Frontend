@@ -343,7 +343,8 @@ describe('DisplayFilterProfileSection', () => {
 				'case.handover.offer.sent',
 				'handover.requested',
 				'request.new',
-				'team.discussion.new'
+				'team.discussion.new',
+				'direct_invitation.renewal_requested'
 			]) {
 				expect(
 					document.querySelector(

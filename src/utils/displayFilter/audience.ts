@@ -36,6 +36,7 @@ export const COUNSELLOR_ONLY_EVENT_TYPES: ReadonlySet<string> = new Set([
 	'case.handover.offer.declined',
 	'case.handover.offer.withdrawn',
 	'call.knock.requested',
+	'direct_invitation.renewal_requested',
 	'service.notice.planned',
 	'session.asker_deleted'
 ]);
