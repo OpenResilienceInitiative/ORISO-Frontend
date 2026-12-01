@@ -611,7 +611,7 @@ export const ConsultantSettingsTiles1440: Story = {
 	globals: desktop1440,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await canvas.findAllByText('Passwort ändern');
+		await canvas.findByTestId('password-row');
 		await expect(
 			canvas.queryByRole('heading', { name: /Wiederherstellung/ })
 		).toBeNull();
@@ -624,9 +624,19 @@ export const ConsultantSettingsTiles1440: Story = {
 			);
 			await expect(getComputedStyle(card).columnSpan).not.toBe('all');
 		}
+		const notifications = await canvas.findByTestId('notifications-card');
+		await expect(notifications).toBeVisible();
+		// Masonry (Frank, 2026-12-01): the security groups are one tile in
+		// the left column; the next cards start beside it, not below it.
+		const security = canvasElement.querySelector<HTMLElement>(
+			'.securityPrivacySettings'
+		)!;
 		await expect(
-			await canvas.findByTestId('notifications-card')
-		).toBeVisible();
+			getComputedStyle(security.parentElement!).columnSpan
+		).not.toBe('all');
+		await expect(
+			notifications.getBoundingClientRect().left
+		).toBeGreaterThan(security.getBoundingClientRect().right);
 	}
 };
 
@@ -658,4 +668,32 @@ export const ConsultantNotifications390Dark: Story = {
 	decorators: [withStage(consultant)],
 	globals: { ...phone390, ...dark },
 	parameters: { router: { initialPath: '/profile/einstellungen/email' } }
+};
+
+/* ---- ORISO-Frontend#2558 E1: "Meine Standards" in Einstellungen ---- */
+
+export const ConsultantFavourites1440: Story = {
+	name: 'Counsellor · Meine Standards · 1440 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: desktop1440,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } },
+	play: async ({ canvasElement }) => {
+		await expect(
+			await within(canvasElement).findByTestId('favourite-defaults')
+		).toBeVisible();
+	}
+};
+
+export const ConsultantFavourites390: Story = {
+	name: 'Counsellor · Meine Standards · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
+};
+
+export const ConsultantFavourites390Dark: Story = {
+	name: 'Counsellor · Meine Standards · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, scheme: 'dark' },
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
 };

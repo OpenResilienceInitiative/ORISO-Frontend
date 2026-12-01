@@ -5,10 +5,6 @@
 	padding: 0;
 	border: 0;
 	min-width: 0;
-
-	&:disabled {
-		opacity: 0.6;
-	}
 }
 
 .timelineSettings__legend {
@@ -36,10 +32,10 @@
 	min-height: 40px;
 	margin: 0;
 	padding: 0 16px;
-	border: 1px solid var(--m3-outline-variant, #c4c7c8);
+	border: 1px solid var(--m3-outline, #747878);
 	border-radius: 20px;
 	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface-variant, #444748);
+	color: var(--m3-on-surface, #1b1b1c);
 	font-size: 14px;
 	font-weight: 500;
 	line-height: 20px;
@@ -60,12 +56,23 @@
 	&.Mui-selected:hover {
 		padding-left: 10px;
 		border-color: transparent;
-		background: var(--m3-secondary-container, #dde3ea);
-		color: var(--m3-on-secondary-container, #161c22);
+		// #2558 (Frank, 2026-12-01: "verdammt blass"): the tenant maps
+		// secondary-container to slate grey with pale ink, which read as
+		// disabled. The chosen pill carries the brand colour instead.
+		background: var(--m3-primary, #a5000a);
+		color: var(--m3-on-primary, #ffffff);
 	}
 
+	// Locked only for the ~2 s until the chat connection has synced
+	// (#2558): keep the colours, so the card never flashes pale.
 	&.Mui-disabled {
-		opacity: 0.6;
+		opacity: 1;
+		color: var(--m3-on-surface, #1b1b1c);
+		cursor: progress;
+	}
+
+	&.Mui-selected.Mui-disabled {
+		color: var(--m3-on-primary, #ffffff);
 	}
 }
 

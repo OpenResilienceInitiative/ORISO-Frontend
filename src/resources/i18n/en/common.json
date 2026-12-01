@@ -3412,8 +3412,10 @@
 				},
 				"title": "Settings",
 				"keyboardShortcuts": "Keyboard Shortcuts",
-				"myLinks": "My links"
-			}
+				"myLinks": "My links",
+				"callDevices": "Camera & sound"
+			},
+			"favourites": "My defaults"
 		},
 		"spokenLanguages": {
 			"info": "Select the language(s) in which you can advise those seeking advice. German is preselected as the default language and cannot be removed.",
@@ -3581,6 +3583,18 @@
 			"edit": "Change display name for {{name}}",
 			"set": "Set display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
+		},
+		"favourites": {
+			"title": "My defaults",
+			"description": "Calendar, conversation list and new circles open with these. You can switch at any time.",
+			"calendarView": "Calendar opens with",
+			"circleFormat": "New circle in the format",
+			"circleFormatLast": "As last used",
+			"listFilter": "My conversations opens with",
+			"listFilterAll": "All conversations",
+			"none": "As before (list)",
+			"everywhere": "Applies to your account, also in other browsers.",
+			"saveError": "Your choice could not be saved. Please try again."
 		},
 		"notificationsCard": {
 			"title": "Notifications",
@@ -4977,11 +4991,19 @@
 				"menu": "Appointment menu"
 			}
 		},
+		"draft": {
+			"tag": "Draft"
+		},
+		"fallback": {
+			"topic": "Enquiry",
+			"preview": "Waiting for a counsellor"
+		},
 		"deletedAsker": {
 			"title": "Deleted advice seeker",
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
-			"previewArchived": "Deleted · in archive"
+			"previewArchived": "Deleted · in archive",
+			"topicUnknown": "deleted"
 		}
 	},
 	"statusOverlay": {
@@ -7552,7 +7574,9 @@
 			"qr": "Show QR code",
 			"active": "{{name}} active",
 			"edit": "Edit {{name}}",
-			"delete": "Delete {{name}}"
+			"delete": "Delete {{name}}",
+			"pastShow": "Show expired ({{count}})",
+			"pastHide": "Hide expired"
 		},
 		"entry": {
 			"inactive": "This link is no longer active.",
@@ -8117,6 +8141,7 @@
 			"time": "Start",
 			"title": "Quick entry",
 			"who": "With whom",
+			"removePerson": "Remove {{name}}",
 			"freeNext": "Next free",
 			"lengthHours": "{{hours}} h",
 			"lengthMinutes": "{{minutes}} min",
@@ -8463,6 +8488,25 @@
 				"video": "Video",
 				"phone": "Phone"
 			}
+		},
+		"list": {
+			"allDay": "All day",
+			"chatFor": "Go to the chat with {{name}}",
+			"columnOf": "Appointments of {{name}}",
+			"empty": "No appointments in this period"
+		},
+		"info": {
+			"title": "Appointment info",
+			"back": "Back to the list",
+			"facts": "Appointment",
+			"topic": "Topic",
+			"date": "Date",
+			"time": "Time",
+			"duration": "Duration",
+			"with": "With",
+			"link": "Invitation link",
+			"copied": "Link copied",
+			"actions": "Actions"
 		}
 	},
 	"guestAccountMode": {
@@ -8505,7 +8549,8 @@
 				"conflict": "Your account is being deleted or is already permanent.",
 				"generic": "That did not work. Please try again."
 			}
-		}
+		},
+		"setByTraeger": "Set by your organisation."
 	},
 	"managePeople": {
 		"self": "(you)",
@@ -8633,5 +8678,23 @@
 			"skip": "Skip",
 			"done": "Done – “Next” takes you to the next step."
 		}
+	},
+	"callDevices": {
+		"title": "Camera, microphone & speaker",
+		"intro": "Your calls start with this choice. It applies only to this browser on this device.",
+		"camera": "Camera",
+		"microphone": "Microphone",
+		"speaker": "Speaker",
+		"browserDefault": "Browser default",
+		"start": "Test devices",
+		"startHint": "Your browser will then ask for camera and microphone access. Only then can you choose your devices.",
+		"asking": "Your browser is asking for camera and microphone access …",
+		"stop": "End test",
+		"retry": "Check again",
+		"speakerNotChoosable": "Your browser chooses the speaker itself. You can set it in your device's sound settings.",
+		"savedMissing": "“{{label}}” is not connected right now. Until it is, calls use the default device.",
+		"blur": "Blur background",
+		"blurNote": "Applies in video calls. Not available in every browser.",
+		"reset": "Reset choice"
 	}
 }

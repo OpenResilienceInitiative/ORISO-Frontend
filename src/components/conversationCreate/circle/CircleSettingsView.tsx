@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	getBuildCommit,
@@ -52,6 +52,8 @@ import {
 	PRACTICE_GROUP_CIRCLE_TOUR_ID
 } from '../../../practice/practiceTourIds';
 import type { GuestAccountMode } from '../../guestAccountMode/guestAccountMode';
+import { UserDataContext } from '../../../globalState/context/UserDataContext';
+import { readUiPreferences } from '../../../utils/uiPreferences';
 import '../../groupChat/createChat.styles.scss';
 
 /**
@@ -109,7 +111,9 @@ interface CircleSettingsViewProps {
 
 const buildSeriesDefaults = (
 	prefill?: CircleSettingsPrefill,
-	stored?: ReturnType<typeof loadCircleDefaults>
+	stored?: ReturnType<typeof loadCircleDefaults>,
+	/** #2558 E3: the counsellor's favourite format beats "as last time". */
+	favouriteFormat?: GroupChatSeriesFieldsValue['modality'] | null
 ): GroupChatSeriesFieldsValue => ({
 	startDate:
 		prefill?.startDate || getValidDateFormatForSelectedDate(new Date()),
@@ -118,7 +122,11 @@ const buildSeriesDefaults = (
 	duration: prefill?.duration ?? stored?.series.duration ?? 60,
 	repeatCount: prefill?.repeatCount ?? stored?.series.repeatCount ?? 1,
 	interval: prefill?.interval ?? stored?.series.interval ?? 'WEEKLY',
-	modality: prefill?.modality ?? stored?.series.modality ?? 'TEXT'
+	modality:
+		prefill?.modality ??
+		favouriteFormat ??
+		stored?.series.modality ??
+		'TEXT'
 });
 
 export const CircleSettingsView = ({
@@ -149,6 +157,10 @@ export const CircleSettingsView = ({
 	const isEditMode = editChatId != null;
 	const showBuildIdentity =
 		isEditMode && Boolean(getPlatformVersion() || getBuildCommit());
+	const { userData } = useContext(UserDataContext) ?? {};
+	const favouriteFormat = readUiPreferences(
+		userData?.uiPreferences
+	).circleFormat;
 	const storedDefaults = useMemo(
 		() => loadCircleDefaults(selectedAgency),
 		[selectedAgency]
@@ -157,7 +169,7 @@ export const CircleSettingsView = ({
 	const [topic, setTopic] = useState(prefill?.topic || '');
 	const [seriesFields, setSeriesFields] =
 		useState<GroupChatSeriesFieldsValue>(() =>
-			buildSeriesDefaults(prefill, storedDefaults)
+			buildSeriesDefaults(prefill, storedDefaults, favouriteFormat)
 		);
 	const [authorContent, setAuthorContent] =
 		useState<GroupChatAuthorContentDraft>(
@@ -241,12 +253,21 @@ export const CircleSettingsView = ({
 			return;
 		}
 		prevAgencyRef.current = selectedAgency;
-		setSeriesFields(buildSeriesDefaults(prefill, storedDefaults));
+		setSeriesFields(
+			buildSeriesDefaults(prefill, storedDefaults, favouriteFormat)
+		);
 		setAuthorContent(
 			storedDefaults?.authorContent ||
 				buildInitialAuthorContent(activeLanguages)
 		);
-	}, [isEditMode, selectedAgency, storedDefaults, prefill, activeLanguages]);
+	}, [
+		isEditMode,
+		selectedAgency,
+		storedDefaults,
+		prefill,
+		activeLanguages,
+		favouriteFormat
+	]);
 
 	// An edit keeps the group's zone; otherwise its wall-clock time would be
 	// re-read in the editor's zone and the group would move.

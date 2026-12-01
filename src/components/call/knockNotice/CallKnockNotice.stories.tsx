@@ -327,3 +327,9 @@ export const DecideFromTheKeyboard: Story = {
 		).toEqual([9]);
 	}
 };
+
+/* FE#1134: a light Träger colour; "Ablehnen" is text, "Einlassen" a fill. */
+export const OnePersonKnockingYellowTraeger: Story = {
+	...OnePersonKnocking,
+	parameters: { ...OnePersonKnocking.parameters, orisoSeed: '#f9a825' }
+};

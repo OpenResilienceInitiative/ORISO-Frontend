@@ -9,6 +9,10 @@ import type {
 	CallEntryBlocker,
 	CallModality
 } from '../../waitingRoom/callEntry/callEntryTypes';
+import {
+	type CallDevicePreferences,
+	readCallDevicePreferences
+} from '../devicePreferences';
 
 /**
  * The small decisions behind the pre-join device check for signed-in people
@@ -258,20 +262,28 @@ export const devicesForCall = (
  * The choice as the call reads it at start (ElementCall#116): before any
  * track exists, so a camera switched off here is never captured, not even
  * for a moment. A phone call is only told about the microphone.
+ *
+ * The devices saved in the profile (#2558, this browser only) fill in what
+ * the check did not name, and add the speaker and the background blur
+ * (ElementCall#198). Blur only for a video call and only once the person
+ * has set it; absent, Element Call keeps its own setting.
  */
 export const callStartFor = (
 	callIsVideo: boolean,
-	media: JoinMedia | null
+	media: JoinMedia | null,
+	saved: CallDevicePreferences = readCallDevicePreferences()
 ): ElementCallStart | null => {
-	if (!media) return null;
-	return {
-		audioEnabled: media.audio_enabled,
-		...(callIsVideo ? { videoEnabled: media.video_enabled } : {}),
-		...(media.microphoneLabel ? { audioInput: media.microphoneLabel } : {}),
-		...(callIsVideo && media.cameraLabel
-			? { videoInput: media.cameraLabel }
-			: {})
-	};
+	const start: ElementCallStart = {};
+	if (media) start.audioEnabled = media.audio_enabled;
+	if (media && callIsVideo) start.videoEnabled = media.video_enabled;
+	const microphone = media?.microphoneLabel ?? saved.microphoneLabel;
+	if (microphone) start.audioInput = microphone;
+	const camera = media?.cameraLabel ?? saved.cameraLabel;
+	if (callIsVideo && camera) start.videoInput = camera;
+	if (saved.speakerLabel) start.audioOutput = saved.speakerLabel;
+	if (callIsVideo && saved.backgroundBlur !== undefined)
+		start.backgroundBlur = saved.backgroundBlur;
+	return Object.keys(start).length > 0 ? start : null;
 };
 
 const confirms = (
