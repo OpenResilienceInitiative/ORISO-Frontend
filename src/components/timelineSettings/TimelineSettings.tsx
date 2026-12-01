@@ -1,8 +1,13 @@
 import React from 'react';
-import { Stack, Typography } from '@mui/material';
+import {
+	Stack,
+	ToggleButton,
+	ToggleButtonGroup,
+	Typography
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import CheckIcon from '@mui/icons-material/Check';
 import { Headline } from '../headline/Headline';
-import { RadioButton } from '../radioButton/RadioButton';
 import { useTimelineSettings } from '../../hooks/useTimelineSettings';
 import {
 	TIMELINE_SETTING_OPTIONS,
@@ -34,34 +39,66 @@ export const TimelineSettings = () => {
 			<Typography variant="body2" color="text.secondary">
 				{t('timelineSettings.description')}
 			</Typography>
-			{GROUPS.map((key) => (
-				<fieldset
-					key={key}
-					className="timelineSettings__group"
-					disabled={!canWrite}
-				>
-					<legend className="timelineSettings__legend">
-						{t(`timelineSettings.${key}.legend`)}
-					</legend>
-					{TIMELINE_SETTING_OPTIONS[key].map((value) => (
-						<RadioButton
-							key={value}
-							type="smaller"
-							name={`timelineSettings-${key}`}
-							inputId={`timelineSettings-${key}-${value}`}
-							value={value}
-							checked={settings[key] === value}
-							handleRadioButton={() =>
-								update({
-									[key]: value
-								} as Partial<TimelineSettingsValue>)
-							}
+			{/* #2558 (Frank): pills like the rest of the profile, not radio
+			    lists. MUI toggle buttons (aria-pressed), one choice per row,
+			    and a check on the chosen pill (not colour alone). */}
+			{GROUPS.map((key) => {
+				const options = TIMELINE_SETTING_OPTIONS[key];
+				const choose = (value: string) =>
+					update({ [key]: value } as Partial<TimelineSettingsValue>);
+				return (
+					<fieldset
+						key={key}
+						className="timelineSettings__group"
+						disabled={!canWrite}
+					>
+						<legend
+							className="timelineSettings__legend"
+							id={`timelineSettings-${key}-legend`}
 						>
-							{t(`timelineSettings.${key}.${value}`)}
-						</RadioButton>
-					))}
-				</fieldset>
-			))}
+							{t(`timelineSettings.${key}.legend`)}
+						</legend>
+						<ToggleButtonGroup
+							exclusive
+							aria-labelledby={`timelineSettings-${key}-legend`}
+							className="timelineSettings__pills"
+							value={settings[key]}
+							disabled={!canWrite}
+							onChange={(_, value: string | null) => {
+								if (value) choose(value);
+							}}
+						>
+							{options.map((value) => {
+								const checked = settings[key] === value;
+								return (
+									<ToggleButton
+										key={value}
+										value={value}
+										disableRipple
+										className="timelineSettings__pill"
+										data-cy={`timelineSettings-${key}-${value}`}
+									>
+										{checked && (
+											<CheckIcon
+												className="timelineSettings__pillCheck"
+												aria-hidden="true"
+											/>
+										)}
+										{t(`timelineSettings.${key}.${value}`)}
+									</ToggleButton>
+								);
+							})}
+						</ToggleButtonGroup>
+						{key === 'scrollModel' && (
+							<p className="timelineSettings__hint">
+								{t(
+									`timelineSettings.${key}.${settings[key]}Hint`
+								)}
+							</p>
+						)}
+					</fieldset>
+				);
+			})}
 			{writeFailed && (
 				<Typography variant="body2" color="error" role="alert">
 					{t('timelineSettings.writeFailed')}

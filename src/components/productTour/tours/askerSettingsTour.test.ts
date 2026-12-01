@@ -27,7 +27,7 @@ describe('asker-settings', () => {
 			askerSettingsTour.steps
 				.filter((step) => step.optional)
 				.map((step) => step.id)
-		).toEqual(['password', 'two-factor', 'notifications']);
+		).toEqual(['password', 'two-factor', 'recovery', 'notifications']);
 	});
 
 	it('starts on the settings tab and places card steps automatically', () => {

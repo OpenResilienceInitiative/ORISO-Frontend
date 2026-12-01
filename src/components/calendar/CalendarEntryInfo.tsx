@@ -119,12 +119,20 @@ export const CalendarEntryInfo = ({
 	const locale = calendarLocale(i18n.language);
 	const start = new Date(entry.start);
 	const end = new Date(entry.end);
-	const date = start.toLocaleDateString(locale, {
-		weekday: 'short',
-		day: '2-digit',
-		month: '2-digit',
-		year: '2-digit'
-	});
+	const dayOf = (d: Date) =>
+		d.toLocaleDateString(locale, {
+			weekday: 'short',
+			day: '2-digit',
+			month: '2-digit',
+			year: '2-digit'
+		});
+	// An entry that runs into another day names both days; an end at
+	// midnight still closes the day before.
+	const lastMoment = new Date(Math.max(start.getTime(), end.getTime() - 1));
+	const date =
+		start.toDateString() === lastMoment.toDateString()
+			? dayOf(start)
+			: `${dayOf(start)} – ${dayOf(lastMoment)}`;
 	const time = (d: Date) =>
 		d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 	const minutes = Math.round((end.getTime() - start.getTime()) / 60000);

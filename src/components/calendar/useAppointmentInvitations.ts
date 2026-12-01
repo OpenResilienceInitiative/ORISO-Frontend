@@ -24,6 +24,9 @@ export const invitationFor = (
 			: links.find(
 					(l) =>
 						l.sessionId === entry.sessionId &&
+						// A link made for another appointment opens at that
+						// appointment's time: never offer it here.
+						!l.appointment &&
 						l.active &&
 						!l.expired
 				));
@@ -36,10 +39,14 @@ export const useAppointmentInvitations = (enabled: boolean) => {
 	useEffect(() => {
 		if (!enabled) return undefined;
 		let live = true;
+		// Only the latest request may land: an older reply arriving late
+		// must not overwrite a newer one.
+		let latest = 0;
 		const load = () => {
+			const request = ++latest;
 			apiGetOwnDirectLinks()
 				.then((result) => {
-					if (live) setLinks(result);
+					if (live && request === latest) setLinks(result);
 				})
 				// Without links the Termin-Info simply has no link card.
 				.catch(() => undefined);
