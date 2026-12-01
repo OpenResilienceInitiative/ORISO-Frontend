@@ -47,12 +47,13 @@ import { OrisoTextField } from '../../form/OrisoTextField';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { IdentitySuggestButton } from './IdentitySuggestButton';
 import {
-	generateAvatar,
 	generatePassword,
 	generatePseudonym,
+	recolourAvatar,
 	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
+import { withAnimalOfName } from '../../../utils/askerName';
 import { PasswordRuleChips } from './PasswordRuleChips';
 import { getAccountDataDraft, setAccountDataDraft } from './accountDataDraft';
 import {
@@ -452,15 +453,19 @@ export const AccountData: FC<{
 		}
 	} as const;
 
+	/*
+	 * One name (ADR "One name for the advice seeker", Frank 1 Dec 2026): the
+	 * User-ID is the advice seeker's only name and the animal is read from
+	 * it. A new User-ID brings the animal it names; "Avatar" changes only the
+	 * colours. It used to roll a second, unrelated animal (FE#1025), which is
+	 * how `wolf_…` ended up as a Yak.
+	 */
 	const suggestUsername = () =>
-		applyGeneratedUsername({
-			...regeneratePseudonym(identity, locale),
-			avatar: identity.avatar
-		});
+		applyGeneratedUsername(regeneratePseudonym(identity, locale));
 	const suggestAvatar = () =>
 		setIdentity((currentIdentity) => ({
 			...currentIdentity,
-			avatar: generateAvatar(locale)
+			avatar: recolourAvatar(currentIdentity.avatar)
 		}));
 	const suggestPassword = () => {
 		const generatedPassword = generatePassword();
@@ -713,6 +718,9 @@ export const AccountData: FC<{
 					if (normalizedVal === currentUsername.current) return;
 					currentUsername.current = normalizedVal;
 					setUsername(normalizedVal);
+					setIdentity((current) =>
+						withAnimalOfName(current, normalizedVal)
+					);
 				}}
 				onBlur={() => setUsernameWasBlurred(true)}
 				placeholder={t('registration.account.username.label')}

@@ -38,6 +38,7 @@ import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
 import { counsellorInitials } from '../../utils/counsellorAvatar';
 import { LANGUAGE_DATA } from '../../utils/anonName/data';
 import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
+import { animalFileOfAskerName, askerNameOf } from '../../utils/askerName';
 
 /** The timeline event that carries it. Mirrored in the fork. */
 export const CALL_IDENTITY_EVENT_TYPE = 'org.oriso.call.identity';
@@ -74,10 +75,15 @@ export interface CallIdentity {
 	 * ADR-002 §2 and `resolveIncomingConsultantNameForAsker`: a counsellor's
 	 * real name is staff data, and the advice seeker is in this call.
 	 *
-	 * Never the login name (call design S1): a person without a public
-	 * display name is called by their role (counsellor) or by their animal
-	 * (advice seeker). Element Call otherwise falls back to the local part of
-	 * the Matrix id, which on dev read `krusty.clown_at_openresilience.cc`.
+	 * A counsellor without a public display name is called by their role,
+	 * never by their login name (call design S1): Element Call otherwise
+	 * falls back to the local part of the Matrix id, which on dev read
+	 * `krusty.clown_at_openresilience.cc`.
+	 *
+	 * An advice seeker is called by their ONE name, the generated username
+	 * the chat shows (`wolf_sandy_6095`), never by the animal on its own
+	 * (Frank, 1 Dec 2026, ADR "One name for the advice seeker"). The animal
+	 * label remains only for a legacy account with no usable username.
 	 */
 	name?: string;
 	/**
@@ -182,9 +188,13 @@ export function ownCallIdentity({
 	 * Call design S1: the login name is no longer a fallback. It used to be
 	 * the second argument here, and a counsellor without a public name went
 	 * into the call as `krusty.clown_at_openresilience.cc`. Now the public
-	 * name is the only name taken from the profile; without one a
-	 * counsellor is called by their role and an advice seeker by their
-	 * animal, decided below once the animal is known.
+	 * name is the only name taken from a counsellor's profile; without one
+	 * a counsellor is called by their role.
+	 *
+	 * An advice seeker's username is not a login name in that sense: it is
+	 * the generated pseudonym, and it is the name the chat shows. So the
+	 * asker is called exactly that (Frank, 1 Dec 2026). Mail-like and
+	 * Matrix-id values are still refused by `askerNameOf`.
 	 */
 	const publicName = cleanCallDisplayName(userData.displayName);
 	const role: CallIdentityRole = isConsultant ? 'counsellor' : 'asker';
@@ -198,7 +208,10 @@ export function ownCallIdentity({
 	const askerName = (
 		file: string | undefined
 	): { name?: string; role: CallIdentityRole } => {
-		const name = publicName || animalNameOf(file);
+		const name =
+			publicName ||
+			cleanCallDisplayName(askerNameOf(userData.userName)) ||
+			animalNameOf(file);
 		return name ? { name, role } : { role };
 	};
 
@@ -242,7 +255,12 @@ export function ownCallIdentity({
 			...nameFor(undefined)
 		};
 
-	const file = choice?.kind === 'animal' ? choice.file : derived.file;
+	// The animal the username names; the hash-derived one only for a legacy
+	// name that names none (ADR "One name for the advice seeker").
+	const file =
+		choice?.kind === 'animal'
+			? choice.file
+			: (animalFileOfAskerName(userData.userName) ?? derived.file);
 	return {
 		kind: 'animal',
 		file,

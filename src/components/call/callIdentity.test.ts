@@ -40,6 +40,41 @@ describe('what the call is told', () => {
 		});
 	});
 
+	/*
+	 * One name (Frank, 1 Dec 2026): the counsellor saw `wolf_sandy_6095` in
+	 * the chat and "Yak" on the call tile. The tile now carries the username
+	 * itself, and the animal is the one that name starts with.
+	 */
+	it('calls an advice seeker by their username, with the animal it names', () => {
+		const derived = generateAvatarForUser(SEEKER);
+		expect(
+			ownCallIdentity({
+				userId: SEEKER,
+				userData: { userName: 'wolf_sandy_6095' },
+				isConsultant: false,
+				brand: BRAND
+			})
+		).toEqual({
+			kind: 'animal',
+			file: 'wolf.svg',
+			bg: derived.bg,
+			ink: derived.iconColor,
+			name: 'wolf_sandy_6095',
+			role: 'asker'
+		});
+	});
+
+	it('keeps the username as the name when the seeker picked another animal', () => {
+		const identity = ownCallIdentity({
+			userId: SEEKER,
+			userData: { userName: 'wolf_sandy_6095', avatarId: 'magpie' },
+			isConsultant: false,
+			brand: BRAND
+		});
+		expect(identity.file).toBe('magpie.svg');
+		expect(identity.name).toBe('wolf_sandy_6095');
+	});
+
 	it('keeps a seeker on their derived colours when they picked an animal', () => {
 		const derived = generateAvatarForUser(SEEKER);
 		const identity = ownCallIdentity({

@@ -4,7 +4,7 @@ import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
 import { UserAvatar } from '../message/UserAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import {
 	AvatarIdentity,
 	chosenAvatarOf,
@@ -217,7 +217,10 @@ const PersonAvatar = ({ person }: { person: SessionSearchPersonOption }) => (
 			/>
 		) : (
 			<AnimalAvatar
-				avatar={generateAvatarForUser(person.avatarSeed || person.id)}
+				avatar={askerAvatarOf({
+					seed: person.avatarSeed || person.id,
+					username: person.name
+				})}
 				size={40}
 			/>
 		)}

@@ -1,8 +1,5 @@
-import {
-	ALL_ANIMAL_FILES,
-	type Avatar,
-	generateAvatarForUser
-} from './pseudonymGenerator';
+import { ALL_ANIMAL_FILES, type Avatar } from './pseudonymGenerator';
+import { askerAvatarOf } from './askerName';
 
 /** The id the backend and Admin store: the lower-case file stem, e.g. `magpie`. */
 export const avatarIdOfFile = (file: string): string =>
@@ -61,17 +58,15 @@ export const counsellorChoiceOf = (
 
 /**
  * An advice seeker's own animal: the stored pick, on the palette derived from
- * `seed` as everywhere else. Without a usable pick, the derived animal.
+ * `seed` as everywhere else. Without a usable pick, the animal the username
+ * names (ADR "One name for the advice seeker"), and only for a legacy name
+ * without one, the animal derived from the id.
  * FE#2209: a surface that derives the animal from the id alone shows a
  * different animal than the one the person chose.
  */
 export const ownAskerAvatar = (
 	seed: string,
-	identity?: AvatarIdentity | null
-): Avatar => {
-	const derived = generateAvatarForUser(seed);
-	const choice = chosenAvatarOf(identity);
-	return choice?.kind === 'animal'
-		? { ...derived, file: choice.file }
-		: derived;
-};
+	identity?: AvatarIdentity | null,
+	username?: string | null
+): Avatar =>
+	askerAvatarOf({ seed, username, choice: chosenAvatarOf(identity) });
