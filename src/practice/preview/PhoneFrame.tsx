@@ -57,7 +57,6 @@ export const PhoneFrame = ({ label, hint, children }: PhoneFrameProps) => {
 	return (
 		<figure
 			className="practicePhone"
-			role="group"
 			aria-label={label}
 			data-testid="practice-phone"
 		>

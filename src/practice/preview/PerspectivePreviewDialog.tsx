@@ -8,7 +8,8 @@ import { PerspectivePreview } from './PerspectivePreview';
 import {
 	PERSPECTIVE_SCENES,
 	type PerspectiveSceneId,
-	type SceneNames
+	type SceneNames,
+	sceneList
 } from './perspectiveScenes';
 
 export interface PerspectivePreviewDialogProps {
@@ -57,7 +58,7 @@ export const PerspectivePreviewDialog = ({
 	const { t } = useTranslation();
 	const resolved = usePracticeSceneNames(names);
 	// The title names the role, not a person: what matters is whose view it is.
-	const first = typeof scene === 'string' ? scene : scene[0];
+	const first = sceneList(scene)[0];
 	const perspective = PERSPECTIVE_SCENES[first].perspective;
 	return (
 		<M3Dialog

@@ -9,7 +9,8 @@ import { usePracticeActive } from '../../practice/usePracticeActive';
 import { PerspectivePreviewDialog } from '../../practice/preview/PerspectivePreviewDialog';
 import {
 	PERSPECTIVE_SCENES,
-	type PerspectiveSceneId
+	type PerspectiveSceneId,
+	sceneList
 } from '../../practice/preview/perspectiveScenes';
 import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined';
 
@@ -39,12 +40,13 @@ export const ProductTourTooltip = ({
 	const showBack = index > 0 && !step.data?.hideBack;
 
 	// Optional: how the other side sees this step (P0 Übungen).
+	// SAFETY: `data` is the tour step's own `TourStep['data']`; its
+	// `perspective` field is typed there, joyride only passes it through.
 	const perspective = step.data?.perspective as
 		| PerspectiveSceneId
 		| readonly PerspectiveSceneId[]
 		| undefined;
-	const firstScene =
-		typeof perspective === 'string' ? perspective : perspective?.[0];
+	const firstScene = perspective ? sceneList(perspective)[0] : undefined;
 	const [showPerspective, setShowPerspective] = React.useState(false);
 
 	const nextLabel = isLastStep

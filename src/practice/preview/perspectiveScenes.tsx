@@ -79,9 +79,14 @@ const ChatRow = ({ name, line }: { name: string; line: string }) => (
 
 const useElapsed = (running: boolean) => {
 	const [seconds, setSeconds] = useState(0);
+	// Each new call counts from zero.
+	const [wasRunning, setWasRunning] = useState(running);
+	if (wasRunning !== running) {
+		setWasRunning(running);
+		if (running) setSeconds(0);
+	}
 	useEffect(() => {
 		if (!running) return undefined;
-		setSeconds(0);
 		const timer = window.setInterval(
 			() => setSeconds((value) => value + 1),
 			1000
@@ -166,9 +171,9 @@ const callScreen = ({
 					</div>
 				)}
 				{step === 'ended' && (
-					<p className="practicePreview__toast" role="status">
+					<output className="practicePreview__toast">
 						{t('practice.preview.callEnded')}
-					</p>
+					</output>
 				)}
 			</div>
 		);
@@ -202,7 +207,6 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 }) => {
 	const { t } = useTranslation();
 	const step = player.step.id;
-	const demoVoiceSource = useDemoVoiceSource(step === 'opened');
 	return (
 		<>
 			<AppBar
@@ -232,7 +236,7 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 				<div className="practicePreview__thread">
 					<VoicePlayer
 						bubble="incoming"
-						src={demoVoiceSource}
+						src={demoVoiceSource()}
 						durationSec={DEMO_VOICE_SECONDS}
 						sender={names.counsellor}
 						sentAt={t('practice.preview.justNow')}
@@ -248,13 +252,14 @@ const DEMO_VOICE_SECONDS = 12;
 
 /**
  * A local, silent recording of the demo's length, so Play in the preview
- * really plays and its bar moves. Made in memory: no request, no file.
+ * really plays and its bar moves. Made in memory as a data URL: no request,
+ * no file, nothing to release. Built once, on first use.
  */
-const silentWav = (seconds: number): Blob => {
+const silentWavUrl = (seconds: number): string => {
 	const rate = 8000;
 	const samples = rate * seconds;
-	const buffer = new ArrayBuffer(44 + samples);
-	const view = new DataView(buffer);
+	const bytes = new Uint8Array(44 + samples);
+	const view = new DataView(bytes.buffer);
 	const text = (offset: number, value: string) =>
 		[...value].forEach((char, i) =>
 			view.setUint8(offset + i, char.charCodeAt(0))
@@ -272,24 +277,22 @@ const silentWav = (seconds: number): Blob => {
 	view.setUint16(34, 8, true);
 	text(36, 'data');
 	view.setUint32(40, samples, true);
-	new Uint8Array(buffer, 44).fill(128); // 8-bit silence
-	return new Blob([buffer], { type: 'audio/wav' });
+	bytes.fill(128, 44); // 8-bit silence
+	let binary = '';
+	for (let i = 0; i < bytes.length; i += 0x8000) {
+		binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	}
+	return `data:audio/wav;base64,${btoa(binary)}`;
 };
 
-/** The silent recording's object URL while `active`; released afterwards. */
-const useDemoVoiceSource = (active: boolean): string | undefined => {
-	const [url, setUrl] = React.useState<string>();
-	React.useEffect(() => {
-		if (!active || typeof URL.createObjectURL !== 'function') return;
-		const next = URL.createObjectURL(silentWav(DEMO_VOICE_SECONDS));
-		setUrl(next);
-		return () => {
-			URL.revokeObjectURL(next);
-			setUrl(undefined);
-		};
-	}, [active]);
-	return url;
-};
+/** One scene or several, as a list. */
+export const sceneList = (
+	scene: PerspectiveSceneId | readonly PerspectiveSceneId[]
+): readonly PerspectiveSceneId[] => [scene].flat();
+
+let demoVoiceUrl: string | undefined;
+const demoVoiceSource = (): string =>
+	(demoVoiceUrl ??= silentWavUrl(DEMO_VOICE_SECONDS));
 
 const supervisorCall = (isVideo: boolean): PerspectiveScene<CallStepId> => ({
 	perspective: 'supervisor',

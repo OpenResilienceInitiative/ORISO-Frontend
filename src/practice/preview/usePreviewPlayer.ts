@@ -46,20 +46,18 @@ export const usePreviewPlayer = <Id extends string>(
 			shownIndex.current = index;
 			elapsed.current = 0;
 		}
-		if (!playing || isLast) {
-			if (isLast) setPlaying(false);
-			return undefined;
-		}
+		if (!playing || isLast) return undefined;
 		const remaining = Math.max(
 			0,
 			steps[index].durationMs - elapsed.current
 		);
 		const started = Date.now();
-		const timer = window.setTimeout(
-			() =>
-				setIndex((current) => Math.min(current + 1, steps.length - 1)),
-			remaining / speed
-		);
+		const timer = window.setTimeout(() => {
+			const next = Math.min(index + 1, steps.length - 1);
+			setIndex(next);
+			// The last step holds: the player stops there.
+			if (next >= steps.length - 1) setPlaying(false);
+		}, remaining / speed);
 		return () => {
 			window.clearTimeout(timer);
 			elapsed.current += (Date.now() - started) * speed;
@@ -86,7 +84,8 @@ export const usePreviewPlayer = <Id extends string>(
 		index,
 		step: steps[index],
 		steps,
-		playing,
+		// A jump to the last step stops the player too.
+		playing: playing && !isLast,
 		speed,
 		isLast,
 		play: () => (isLast ? restart() : setPlaying(true)),

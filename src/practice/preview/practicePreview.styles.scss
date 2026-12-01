@@ -158,6 +158,7 @@
 	}
 
 	&__toast {
+		display: block;
 		position: absolute;
 		right: 16px;
 		bottom: 16px;
@@ -292,6 +293,9 @@
 	&__scenes {
 		display: inline-flex;
 		align-self: flex-start;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
 		overflow: hidden;
 		border: 1px solid var(--m3-outline, #857371);
 		border-radius: 999px;

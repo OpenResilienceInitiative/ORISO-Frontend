@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MicIcon from '@mui/icons-material/Mic';
@@ -127,9 +127,11 @@ export const PracticeCallStartCard = ({
 	const [showPreview, setShowPreview] = useState(false);
 	// The card also closes without `close()` (a restart ends the run): a
 	// preview left open must not come back with the next card.
-	useEffect(() => {
+	const [wasOpen, setWasOpen] = useState(open);
+	if (wasOpen !== open) {
+		setWasOpen(open);
 		if (!open) setShowPreview(false);
-	}, [open]);
+	}
 	const scene = withPreview ? KIND_SCENE[kind] : null;
 	const close = () => {
 		setShowPreview(false);
