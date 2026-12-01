@@ -118,7 +118,8 @@ export const getChatroomSettingsMenuVisibility = ({
 	const showLeaveGroup =
 		isJoinedRunningGroup && (isAsker || groupModeratorCount > 1);
 
-	const showGroupInfo = isCounsellorGroup;
+	// The info route is keyed by the Matrix room id.
+	const showGroupInfo = isCounsellorGroup && hasMatrixRoom;
 	const showStopGroup =
 		isCounsellorGroup && isJoinedRunningGroup && canModerateGroupChat;
 

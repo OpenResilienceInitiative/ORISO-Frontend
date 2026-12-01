@@ -455,6 +455,15 @@ describe('getChatroomSettingsMenuVisibility group entries for counsellors', () =
 		).toBe(true);
 	});
 
+	// Review (CodeRabbit, PR #2644): the info route needs the room id.
+	it('withholds group info while the group has no Matrix room', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ hasMatrixRoom: false })
+			).showGroupInfo
+		).toBe(false);
+	});
+
 	it('withholds group info on a one-to-one session', () => {
 		expect(
 			getChatroomSettingsMenuVisibility(consultantSession()).showGroupInfo

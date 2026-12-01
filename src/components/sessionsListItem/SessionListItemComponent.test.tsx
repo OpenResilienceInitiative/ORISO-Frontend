@@ -416,7 +416,15 @@ const sessionsDispatch = vi.fn();
 const renderItem = (
 	activeSession: any,
 	userData = makeUserData(),
-	{ rail = false, index = 0 }: { rail?: boolean; index?: number } = {}
+	{
+		rail = false,
+		index = 0,
+		datePlacement
+	}: {
+		rail?: boolean;
+		index?: number;
+		datePlacement?: 'corner' | 'line' | 'off';
+	} = {}
 ) => {
 	const sessionTypeValue = {
 		type: SESSION_LIST_TYPES.MY_SESSION,
@@ -454,6 +462,7 @@ const renderItem = (
 										<SessionListItemComponent
 											defaultLanguage="de"
 											index={index}
+											datePlacement={datePlacement}
 										/>
 									</SessionListRailProvider>
 								</LegalLinksContext.Provider>
@@ -619,8 +628,37 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		expect(
 			container.querySelector('.sessionsListItem__topic')?.textContent
 		).toBe('Ankerpunkt Moabit');
-		expect(container.querySelector('.sessionsListItem__date')).not.toBeNull();
+		expect(
+			container.querySelector('.sessionsListItem__date')
+		).not.toBeNull();
 	});
+
+	// Review (CodeRabbit, PR #2644): the Interna date follows datePlacement.
+	it.each([
+		['corner', true, false],
+		['line', false, true],
+		['off', false, false]
+	] as const)(
+		'puts the Interna date where datePlacement=%s says',
+		(datePlacement, corner, line) => {
+			const { container } = renderItem(
+				makeGroupSession({
+					assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+				}),
+				undefined,
+				{ datePlacement }
+			);
+
+			expect(
+				container.querySelector('.sessionsListItem__date') !== null
+			).toBe(corner);
+			expect(
+				container.querySelector(
+					'[data-cy="session-card-date-line"]'
+				) !== null
+			).toBe(line);
+		}
+	);
 
 	it('keeps the circle card without the Interna tag', () => {
 		const { container } = renderItem(

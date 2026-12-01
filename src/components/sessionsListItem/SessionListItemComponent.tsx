@@ -130,9 +130,12 @@ import {
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
 	leaveGroupChatSuccessOverlayItem,
-	stopGroupChatSecurityOverlayItem,
 	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
+import {
+	stopGroupChat,
+	stopGroupChatConfirmation
+} from '../groupChat/groupChatStop';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
 import { logout } from '../logout/logout';
@@ -1019,13 +1022,7 @@ export const SessionListItemComponent = ({
 	// Interna P0: "Chat beenden" from the card, with the header's confirmation.
 	const handleStopGroup = () => {
 		setFlyoutOpen(false);
-		setOverlayItem({
-			...stopGroupChatSecurityOverlayItem,
-			copy:
-				getModality(activeSession) === Modality.SELF_HELP
-					? translate('groupChat.stopChat.securityOverlay.copyRepeat')
-					: translate('groupChat.stopChat.securityOverlay.copySingle')
-		});
+		setOverlayItem(stopGroupChatConfirmation(activeSession, translate));
 		setOverlayActive(true);
 	};
 
@@ -1086,15 +1083,12 @@ export const SessionListItemComponent = ({
 				})
 				.finally(() => setIsRequestInProgress(false));
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.STOP_GROUP_CHAT) {
+			// Same transition as the chat header (groupChatStop.ts). The card's
+			// overlay unmounts with the card, so the list update waits for REDIRECT.
 			// The stopper needs no "this group was stopped" notice from Matrix.
-			const roomId = activeSession.item.matrixRoomId;
-			if (roomId) markSelfLeave(roomId);
-			apiPutGroupChat(activeSession.item.id, GROUP_CHAT_API.STOP)
+			stopGroupChat(activeSession.item, { guardSelfLeave: true })
 				.then(() => setOverlayItem(stopGroupChatSuccessOverlayItem))
-				.catch(() => {
-					if (roomId) clearSelfLeave(roomId);
-					setOverlayItem(groupChatErrorOverlayItem);
-				})
+				.catch(() => setOverlayItem(groupChatErrorOverlayItem))
 				.finally(() => setIsRequestInProgress(false));
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			// A repeating group survives being stopped; everything else leaves
@@ -1429,6 +1423,10 @@ export const SessionListItemComponent = ({
 			? translate('groupChat.listItem.subjectEmpty.self')
 			: translate('groupChat.listItem.subjectEmpty.other');
 		const groupModality = getModality(activeSession);
+		const groupCardDate = prettyPrintDate(
+			activeSession.item.messageDate,
+			activeSession.item.createdAt
+		);
 		// Interna: the tag source lives in internalGroupTag.ts (Frank, 1 Dec 2026).
 		const interna =
 			groupModality === Modality.INTERNAL_GROUP
@@ -1576,14 +1574,12 @@ export const SessionListItemComponent = ({
 								)}
 							</div>
 							<div className="sessionsListItem__rowRight">
-								{groupModality === Modality.INTERNAL_GROUP && (
-									<div className="sessionsListItem__date">
-										{prettyPrintDate(
-											activeSession.item.messageDate,
-											activeSession.item.createdAt
-										)}
-									</div>
-								)}
+								{groupModality === Modality.INTERNAL_GROUP &&
+									datePlacement === 'corner' && (
+										<div className="sessionsListItem__date">
+											{groupCardDate}
+										</div>
+									)}
 								{/*
 								 * Only `showChatSettings` can be true here: the other
 								 * flags need `isSession`, which `buildExtendedSession`
@@ -1629,6 +1625,15 @@ export const SessionListItemComponent = ({
 								)}
 							</div>
 						</div>
+						{groupModality === Modality.INTERNAL_GROUP &&
+							datePlacement === 'line' && (
+								<div
+									className="sessionsListItem__dateLine"
+									data-cy="session-card-date-line"
+								>
+									{groupCardDate}
+								</div>
+							)}
 						<SessionCardBody
 							geometry={{
 								...SESSION_CARD_GEOMETRY,
