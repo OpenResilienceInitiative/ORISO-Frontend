@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Rendez-vous dans la liste des conversations",
-		"description": "Comment la liste affiche les rendez-vous à venir. S’applique sur tous les appareils.",
+		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. Le petit aperçu montre votre choix. S’applique sur tous les appareils.",
 		"scrollModel": {
-			"legend": "Défilement",
-			"panes": "Deux zones",
-			"single": "Une chronologie",
-			"panesHint": "En haut les rendez-vous à venir, en bas les conversations passées.",
-			"singleHint": "Une liste continue : le futur s’ouvre quand vous tirez au-delà de « Maintenant »."
+			"legend": "Disposition de la liste",
+			"panes": "Rendez-vous en haut, conversations en bas",
+			"single": "Tout dans une chronologie",
+			"panesHint": "Les rendez-vous à venir ont leur propre zone en haut. Vos conversations suivent en dessous. Chaque zone défile séparément.",
+			"singleHint": "Rendez-vous et conversations forment une seule liste continue, séparée par la ligne « Maintenant ». Les rendez-vous à venir s’ouvrent quand vous tirez au-delà de « Maintenant »."
 		},
 		"reveal": {
-			"legend": "Quand des rendez-vous approchent, afficher",
+			"legend": "Quand des rendez-vous approchent, afficher tout de suite",
 			"none": "Rien",
 			"next": "Le prochain rendez-vous",
 			"half": "La moitié de la liste",
-			"most": "Presque tout"
+			"most": "Presque tout",
+			"noneHint": "La zone des rendez-vous reste fermée. Vous l’ouvrez vous-même au besoin.",
+			"nextHint": "Votre prochain rendez-vous est visible tout de suite. Vos conversations commencent juste en dessous.",
+			"halfHint": "Les rendez-vous occupent la moitié haute de la liste, les conversations la moitié basse.",
+			"mostHint": "Les rendez-vous occupent presque toute la liste. Vos conversations restent accessibles plus bas."
 		},
 		"pastDate": {
 			"legend": "Date des conversations passées",
 			"corner": "Dans le coin de la carte",
 			"line": "Sur une ligne à part",
-			"off": "Ne pas afficher"
+			"off": "Ne pas afficher",
+			"cornerHint": "La date s’affiche en petit dans le coin de chaque carte. Les cartes restent compactes.",
+			"lineHint": "La date a sa propre ligne. Facile à lire ; les cartes sont un peu plus hautes.",
+			"offHint": "Les cartes n’affichent pas de date. L’ordre de la liste ne change pas."
 		},
 		"writeFailed": "Le réglage n’a pas pu être enregistré. Veuillez réessayer."
 	},
@@ -1181,6 +1188,8 @@
 					"moderatorHeadline": "Le groupe de parole commence {{eta}}.",
 					"moderatorOverdueHeadline": "Le groupe vous attend.",
 					"moderatorSubtitle": "Vous pouvez lancer le chat dès que vous êtes prêt·e.",
+					"moderatorSubtitleAudio": "Vous pouvez démarrer l’appel audio dès que vous êtes prêt·e.",
+					"moderatorSubtitleVideo": "Vous pouvez démarrer l’appel vidéo dès que vous êtes prêt·e.",
 					"netiquetteLabel": "Nétiquette · règle {{no}}",
 					"netiquetteTitle": "Nétiquette",
 					"overdueCaption": "L'attente devient un peu gênante …",
@@ -1898,8 +1907,7 @@
 			},
 			"platform": {
 				"impressum": "Vous n'êtes encore inscrit auprès d'aucun service de consultation — cette information concerne la plateforme elle-même.\n\nTexte provisoire : ce ne sont pas encore les mentions légales publiées. Ce texte reste affiché jusqu'à ce que l'exploitant de la plateforme ait saisi ses données.\n\nExploitant de la plateforme : [nom et forme juridique]. Siège : [adresse]. Représenté par : [personnes habilitées à représenter]. Inscription au registre : [tribunal et numéro d'immatriculation]. Numéro de TVA intracommunautaire : [n° de TVA]. Contact : [adresse e-mail], [numéro de téléphone].\n\nL'exploitant de la plateforme n'assure pas la consultation. La plateforme réunit plusieurs offres de consultation et domaines spécialisés ; ils sont portés par des organismes indépendants et leurs services de consultation. Ceux-ci sont responsables de la consultation elle-même et disposent de leurs propres mentions légales. L'exploitant de la plateforme fournit la technique, l'exploite et transmet votre demande au service de consultation compétent.\n\nVous verrez les mentions légales de votre service de consultation dès que vous en aurez choisi un.",
-				"dataprotection": "Vous n'êtes encore inscrit auprès d'aucun service de consultation — cette information concerne la plateforme elle-même.\n\nTexte provisoire : ce n'est pas encore la déclaration de confidentialité publiée. Ce texte reste affiché jusqu'à ce que l'exploitant de la plateforme ait saisi ses données.\n\nResponsable du traitement pour la plateforme : [nom, forme juridique, adresse]. Délégué à la protection des données : [nom, contact]. Autorité de contrôle compétente : [nom et adresse].\n\nPour la connexion, nous ne traitons que ce qui est nécessaire à celle-ci. Vos messages sont chiffrés de bout en bout : ils ne deviennent lisibles que sur votre appareil et auprès de votre service de consultation. Techniquement, l'exploitant de la plateforme ne peut pas consulter le contenu des consultations.\n\nLa plateforme réunit plusieurs offres de consultation et domaines spécialisés. La consultation est assurée par des organismes indépendants et leurs services de consultation ; ce sont eux qui traitent, pour l'essentiel et sous leur propre responsabilité, les données de votre consultation. L'exploitant de la plateforme fournit la technique, l'exploite et assure la transmission, c'est-à-dire la mise en relation, de votre demande. Lorsque les deux décident ensemble des finalités et des moyens, ils le font en responsabilité conjointe ; la répartition des obligations est réglée par l'accord entre l'exploitant de la plateforme et l'organisme.\n\nLes données que votre service de consultation traite au-delà figurent dans sa propre déclaration de confidentialité. Vous la verrez avant d'écrire votre premier message.\n\nVos droits : accès, rectification, effacement, limitation du traitement, portabilité des données, opposition et réclamation auprès de l'autorité de contrôle. Adressez-vous pour cela à [voie de contact pour les demandes des personnes concernées].",
-				"fullText": "Ouvrir le texte complet"
+				"dataprotection": "Vous n'êtes encore inscrit auprès d'aucun service de consultation — cette information concerne la plateforme elle-même.\n\nTexte provisoire : ce n'est pas encore la déclaration de confidentialité publiée. Ce texte reste affiché jusqu'à ce que l'exploitant de la plateforme ait saisi ses données.\n\nResponsable du traitement pour la plateforme : [nom, forme juridique, adresse]. Délégué à la protection des données : [nom, contact]. Autorité de contrôle compétente : [nom et adresse].\n\nPour la connexion, nous ne traitons que ce qui est nécessaire à celle-ci. Vos messages sont chiffrés de bout en bout : ils ne deviennent lisibles que sur votre appareil et auprès de votre service de consultation. Techniquement, l'exploitant de la plateforme ne peut pas consulter le contenu des consultations.\n\nLa plateforme réunit plusieurs offres de consultation et domaines spécialisés. La consultation est assurée par des organismes indépendants et leurs services de consultation ; ce sont eux qui traitent, pour l'essentiel et sous leur propre responsabilité, les données de votre consultation. L'exploitant de la plateforme fournit la technique, l'exploite et assure la transmission, c'est-à-dire la mise en relation, de votre demande. Lorsque les deux décident ensemble des finalités et des moyens, ils le font en responsabilité conjointe ; la répartition des obligations est réglée par l'accord entre l'exploitant de la plateforme et l'organisme.\n\nLes données que votre service de consultation traite au-delà figurent dans sa propre déclaration de confidentialité. Vous la verrez avant d'écrire votre premier message.\n\nVos droits : accès, rectification, effacement, limitation du traitement, portabilité des données, opposition et réclamation auprès de l'autorité de contrôle. Adressez-vous pour cela à [voie de contact pour les demandes des personnes concernées]."
 			}
 		},
 		"password": {

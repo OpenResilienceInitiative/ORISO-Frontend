@@ -9,10 +9,7 @@ import { GdprIcon, ImprintIcon } from '../../resources/img/icons';
 import { LegalTextReader } from '../legalContent/LegalTextReader';
 import { useDepartmentLegal } from '../../api/useDepartmentLegal';
 import { useLegalLinkContent } from './useLegalLinkContent';
-import {
-	PLATFORM_LEGAL_FULL_TEXT_KEY,
-	platformLegalNoteKey
-} from './platformLegalNote';
+import { platformLegalNoteKey } from './platformLegalNote';
 import './legalLinkModal.styles';
 
 type LegalLinkModalProps = {
@@ -22,7 +19,7 @@ type LegalLinkModalProps = {
 	url: string;
 	onClose: () => void;
 	/**
-	 * `'platform'` shows the short platform note plus a link to the full text,
+	 * `'platform'` shows the short platform note on its own,
 	 * for public pages where no Beratungsstelle has been chosen yet.
 	 * `'agency'` loads the department's published Impressum/DPP for the given
 	 * `agencyId`/`topicId` (registration once a Beratungsstelle is chosen).
@@ -133,21 +130,11 @@ export const LegalLinkModal = ({
 					className="legalLinkModal__platformNote"
 					data-testid="legal-platform"
 				>
+					{/* The note is the whole answer on a public page: no "open full
+					   text" link under it (Frank, 2026-12-01). */}
 					{platformNote?.split('\n\n').map((paragraph) => (
 						<p key={paragraph}>{paragraph}</p>
 					))}
-					{url && (
-						<p>
-							<LegalFullTextLink
-								url={url}
-								label={translate(
-									PLATFORM_LEGAL_FULL_TEXT_KEY,
-									'Vollständigen Text öffnen'
-								)}
-								onNavigate={onClose}
-							/>
-						</p>
-					)}
 				</div>
 			) : isAgency && agencyLoading ? (
 				<CircularProgress
