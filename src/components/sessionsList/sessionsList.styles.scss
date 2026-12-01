@@ -901,7 +901,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&__search {
 		width: 100%;
 		max-width: 720px;
-		margin: 0 auto $grid-base-two;
+
+		// The filter icons sit close under the field: 4 px here plus the
+		// row's 4 px top padding, down from 16 + 4 (Frank 2026-11-30:
+		// "mindestens 50 Prozent" less).
+		margin: 0 auto 4px;
 		position: relative;
 		z-index: 20;
 	}
@@ -1063,6 +1067,14 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 
 	&__chipsScroll {
+		// A mouse drag moves the row (`useDragToScroll`): no smooth easing
+		// behind the pointer, and the grabbing hand while it is held.
+		&[data-dragging] {
+			cursor: grabbing;
+			scroll-behavior: auto;
+			user-select: none;
+		}
+
 		width: 100%;
 		overflow-x: auto;
 		overflow-y: hidden;
