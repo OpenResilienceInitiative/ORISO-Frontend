@@ -1180,6 +1180,8 @@
 					"moderatorHeadline": "Групповая встреча начнётся {{eta}}.",
 					"moderatorOverdueHeadline": "Группа ждёт.",
 					"moderatorSubtitle": "Вы можете начать чат, как только будете готовы.",
+					"moderatorSubtitleAudio": "Вы можете начать аудиовызов, как только будете готовы.",
+					"moderatorSubtitleVideo": "Вы можете начать видеозвонок, как только будете готовы.",
 					"netiquetteLabel": "Нетикет · правило {{no}}",
 					"netiquetteTitle": "Нетикет",
 					"overdueCaption": "Ожидание становится немного неловким …",

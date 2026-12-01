@@ -1275,6 +1275,8 @@
 					"moderatorHeadline": "Der Gesprächskreis beginnt {{eta}}.",
 					"moderatorOverdueHeadline": "Die Gruppe wartet.",
 					"moderatorSubtitle": "Sie können den Chat starten, sobald Sie bereit sind.",
+					"moderatorSubtitleAudio": "Sie können den Audio-Call starten, sobald Sie bereit sind.",
+					"moderatorSubtitleVideo": "Sie können den Video-Call starten, sobald Sie bereit sind.",
 					"netiquetteLabel": "Netiquette · Regel {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "Das Warten wird langsam etwas unangenehm …",

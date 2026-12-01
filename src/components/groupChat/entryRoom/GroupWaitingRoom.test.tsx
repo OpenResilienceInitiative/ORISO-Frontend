@@ -810,6 +810,37 @@ describe('GroupWaitingRoom – running group and rules', () => {
 		).toBeNull();
 	});
 
+	/* An audio or video circle's moderator starts the call from here; the
+	   chat-start button is gone, so her line must not offer the chat. */
+	it.each([
+		['video', 'moderatorSubtitleVideo'],
+		['audio', 'moderatorSubtitleAudio'],
+		[undefined, 'moderatorSubtitle']
+	] as const)(
+		'gives the moderator of a %s circle the matching line',
+		(callKind, key) => {
+			render(
+				<GroupWaitingRoom
+					plannedStart={null}
+					durationMinutes={90}
+					eventId={15}
+					rules={[]}
+					active={false}
+					audience="moderator"
+					callKind={callKind}
+					askConsent={false}
+					onJoin={vi.fn()}
+					nowMs={NOW}
+				/>
+			);
+			expect(
+				screen.getByRole('heading', {
+					name: `groupChat.join.waitingArea.countdown.${key}`
+				})
+			).toBeTruthy();
+		}
+	);
+
 	/* CodeRabbit on #1782: staff in a running group are the moderation,
 	   not participants waiting for it. */
 	it('gives staff in a running group the moderator status', () => {
