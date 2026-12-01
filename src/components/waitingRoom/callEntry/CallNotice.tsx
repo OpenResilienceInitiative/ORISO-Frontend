@@ -56,7 +56,7 @@ export const CallNotice = ({
 					'height': 72,
 					'borderRadius': '50%',
 					'bgcolor': registrationMd3.surfaceContainer,
-					'color': registrationMd3.primary,
+					'color': registrationMd3.primaryText,
 					'display': 'flex',
 					'alignItems': 'center',
 					'justifyContent': 'center',

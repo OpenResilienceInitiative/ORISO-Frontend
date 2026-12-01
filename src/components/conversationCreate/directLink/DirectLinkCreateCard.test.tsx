@@ -112,6 +112,32 @@ describe('DirectLinkCreateCard', () => {
 		);
 	});
 
+	/* FE#2597 *1: the dialog's Medium row wins over the card's choice. */
+	it('creates the link with the medium chosen in the dialog', async () => {
+		create.mockResolvedValue({ id: '1' });
+		dialog.value = {
+			appointment: null,
+			link: { validityMinutes: null, access: 'both', knock: true },
+			medium: 'CHAT'
+		};
+		renderCard();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'directLink.medium.audio' })
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: /directLink.card.create/ })
+		);
+		expect(dialog.props.initial).toEqual(
+			expect.objectContaining({ medium: 'AUDIO' })
+		);
+		fireEvent.click(screen.getByText('submit-invitation'));
+		await waitFor(() =>
+			expect(create).toHaveBeenCalledWith(
+				expect.objectContaining({ medium: 'CHAT' })
+			)
+		);
+	});
+
 	it('keeps the dialog open and says so when creating fails', async () => {
 		create.mockRejectedValue(new Error('x'));
 		dialog.value = {
@@ -185,7 +211,9 @@ describe('DirectLinkCreateCard', () => {
 		expect(dialog.props.initial).toEqual({
 			start,
 			end,
-			withAppointment: true
+			withAppointment: true,
+			/* FE#2597 *1: the card's medium preselects the Medium row. */
+			medium: 'AUDIO'
 		});
 	});
 
@@ -248,7 +276,9 @@ describe('useDirectInvitationSetup — calendar popup', () => {
 		expect(dialog.props.initial).toEqual({
 			start,
 			end,
-			withAppointment: true
+			withAppointment: true,
+			/* FE#2597 *1: the card's medium preselects the Medium row. */
+			medium: 'VIDEO'
 		});
 		dialog.value = {
 			appointment: null,
