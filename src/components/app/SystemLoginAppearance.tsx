@@ -6,13 +6,14 @@ import {
 	THEME_APPLIED_EVENT
 } from '../../utils/theme/applyTenantTheme';
 import { computeOrisoPalette } from '../../utils/theme/orisoScheme';
+import { isPreSignInPath } from './preSignInRoute';
 
 const routeMarker = 'data-oriso-system-login';
 const darkMarker = 'data-oriso-login-dark';
 
 export function SystemLoginAppearance() {
 	const { pathname } = useLocation();
-	const onLogin = pathname.replace(/\/+$/, '').toLowerCase() === '/login';
+	const onLogin = isPreSignInPath(pathname);
 	const theming = useTenant()?.theming;
 
 	useLayoutEffect(() => {
