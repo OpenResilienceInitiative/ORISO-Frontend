@@ -16,6 +16,8 @@ export interface MyDirectLinksViewProps {
 	pendingIds?: ReadonlySet<string>;
 	onShowQr: (link: DirectLink) => void;
 	onEdit: (link: DirectLink) => void;
+	/** #2597 *3 */
+	onDelete?: (link: DirectLink) => void;
 	/** The round create button; without it the list has none (*2b). */
 	onCreate?: () => void;
 	onRetry: () => void;
@@ -80,6 +82,7 @@ export const MyDirectLinksView = ({
 	pendingIds,
 	onShowQr,
 	onEdit,
+	onDelete,
 	onCreate,
 	onRetry,
 	onCopy,
@@ -124,6 +127,7 @@ export const MyDirectLinksView = ({
 				pendingIds={pendingIds}
 				onShowQr={onShowQr}
 				onEdit={onEdit}
+				onDelete={onDelete}
 				onCopy={onCopy}
 				headerAction={onCreate && <CreateButton onCreate={onCreate} />}
 				variant={variant}

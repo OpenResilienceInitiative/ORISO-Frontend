@@ -45,9 +45,17 @@ vi.mock('../temporaryAccount/KeepAccountEntry', () => ({
 		temporaryAccountKeepAllowed?: boolean;
 	}) => Boolean(user?.temporaryAccount && user.temporaryAccountKeepAllowed)
 }));
+const recoveryState = vi.hoisted(() => ({ needsAttention: false }));
 vi.mock('./EncryptionSettings', () => ({
-	EncryptionSettingsPanel: () => {
+	EncryptionSettingsPanel: ({
+		onNeedsAttentionChange
+	}: {
+		onNeedsAttentionChange?: (needs: boolean) => void;
+	}) => {
 		const [step, setStep] = useState(0);
+		React.useEffect(() => {
+			onNeedsAttentionChange?.(recoveryState.needsAttention);
+		}, [onNeedsAttentionChange]);
 		return (
 			<button onClick={() => setStep(step + 1)}>
 				Recovery step {step}
@@ -61,7 +69,8 @@ const view = (
 	role: string,
 	twoFactorEnabled = true,
 	temporaryAccount?: boolean,
-	temporaryAccountKeepAllowed = temporaryAccount
+	temporaryAccountKeepAllowed = temporaryAccount,
+	chatRecoveryMode?: string
 ) => (
 	<UserDataContext.Provider
 		value={
@@ -70,7 +79,8 @@ const view = (
 					grantedAuthorities: [role],
 					twoFactorAuth: { isEnabled: twoFactorEnabled },
 					temporaryAccount,
-					temporaryAccountKeepAllowed
+					temporaryAccountKeepAllowed,
+					chatRecoveryMode
 				}
 			} as never
 		}
@@ -225,6 +235,45 @@ describe('Security and privacy groups', () => {
 		rerender(view('asker'));
 		expect(
 			screen.getByRole('button', { name: 'Recovery step 1' })
+		).toBeTruthy();
+	});
+});
+
+// #2558 (Frank): with the history sealed under the sign-in password the
+// recovery card only shows when something needs doing.
+describe('recovery with the password seal', () => {
+	afterEach(() => {
+		recoveryState.needsAttention = false;
+	});
+
+	it('leaves the recovery card out while nothing needs doing', () => {
+		render(view('consultant', true, false, false, 'LOGIN_PASSWORD'));
+		expect(
+			screen.queryByRole('region', {
+				name: 'profile.securityPrivacy.recovery.title'
+			})
+		).toBeNull();
+		expect(
+			document.querySelector('[data-tour-target="settings-recovery"]')
+		).toBeNull();
+	});
+
+	it('shows it when the panel needs the person (enrol, repair, sign in)', () => {
+		recoveryState.needsAttention = true;
+		render(view('consultant', true, false, false, 'LOGIN_PASSWORD'));
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.securityPrivacy.recovery.title'
+			})
+		).toBeTruthy();
+	});
+
+	it('always shows it without the password seal', () => {
+		render(view('consultant'));
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.securityPrivacy.recovery.title'
+			})
 		).toBeTruthy();
 	});
 });

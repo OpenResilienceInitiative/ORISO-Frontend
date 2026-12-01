@@ -5,6 +5,7 @@ import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { ReactComponent as ClockIcon } from '../../../resources/img/icons/clock.svg';
 import { FORMAT_ARTWORK } from '../../../resources/img/formats';
 import { copyTextToClipboard } from '../../../utils/clipboardHelpers';
@@ -29,6 +30,8 @@ interface MyDirectLinksProps {
 	onCopy?: (url: string) => void | Promise<void>;
 	/** #1894: edit name, topic and the temporary switch. */
 	onEdit?: (link: DirectLink) => void;
+	/** #2597 *3: asks before the link is deleted. */
+	onDelete?: (link: DirectLink) => void;
 	/** #1894: e.g. the round "Create chat" button, right of the title. */
 	headerAction?: React.ReactNode;
 	/** #1894: shown instead of the grid while there are no links. */
@@ -63,6 +66,7 @@ export const MyDirectLinks = ({
 	onShowQr,
 	onCopy = (url) => copyTextToClipboard(url),
 	onEdit,
+	onDelete,
 	headerAction,
 	emptyState,
 	title,
@@ -107,7 +111,7 @@ export const MyDirectLinks = ({
 		}
 	};
 
-	/* Copy, QR, edit and the on/off switch: the same in a tile and a row. */
+	/* Copy, QR, edit, delete and the on/off switch: the same in a tile and a row. */
 	const actionsOf = (link: DirectLink) => (
 		<>
 			<button
@@ -145,6 +149,20 @@ export const MyDirectLinks = ({
 					onClick={() => onEdit(link)}
 				>
 					<EditOutlinedIcon aria-hidden />
+				</button>
+			)}
+			{onDelete && (
+				<button
+					type="button"
+					className="myDirectLinks__iconButton"
+					aria-label={t('directLink.list.delete', {
+						name: link.name
+					})}
+					title={t('directLink.delete.action')}
+					onClick={() => onDelete(link)}
+					data-testid="direct-link-delete"
+				>
+					<DeleteOutlineIcon aria-hidden />
 				</button>
 			)}
 			<Switch

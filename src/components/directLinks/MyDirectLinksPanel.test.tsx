@@ -19,6 +19,7 @@ import {
 } from 'vite-plus/test';
 import { UserDataContext } from '../../globalState';
 import {
+	apiDeleteDirectLink,
 	apiGetOwnDirectLinks,
 	apiRenewDirectInvitation,
 	apiUpdateDirectLink,
@@ -29,7 +30,11 @@ import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { apiGetTenantAgenciesTopics } from '../../api/apiGetTenantAgenciesTopics';
 import { apiGetUpcomingAppointments } from '../../api/apiSessionAppointments';
 import { DirectLink } from '../conversationCreate/directLink/directLink';
-import { CREATE_CHAT_PATH, MyDirectLinksPage } from './MyDirectLinksPanel';
+import {
+	CREATE_CHAT_PATH,
+	MyDirectLinksPage,
+	MyDirectLinksPanel
+} from './MyDirectLinksPanel';
 
 const navigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
@@ -51,6 +56,7 @@ vi.mock('../../api/apiDirectLinks', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api/apiDirectLinks')>()),
 	apiGetOwnDirectLinks: vi.fn(),
 	apiUpdateDirectLink: vi.fn(),
+	apiDeleteDirectLink: vi.fn(),
 	apiRenewDirectInvitation: vi.fn()
 }));
 /* The dial and calendar have their own tests: here they only show a value. */
@@ -968,5 +974,59 @@ describe('My direct links when direct invitation is off (#1894)', () => {
 			)
 		);
 		expect(screen.queryByTestId('my-direct-links-page')).toBeNull();
+	});
+});
+
+describe('Deleting a link in Meine Termine (#2597 *3)', () => {
+	const renderCalendarList = () =>
+		render(
+			<UserDataContext.Provider
+				value={
+					{ userData: { agencies: [] }, setUserData: vi.fn() } as any
+				}
+			>
+				<MyDirectLinksPanel compact title="Links ohne Termin" />
+			</UserDataContext.Provider>
+		);
+
+	it('asks first, then deletes the link and drops it from the list', async () => {
+		vi.mocked(apiDeleteDirectLink).mockResolvedValue(undefined);
+		renderCalendarList();
+		fireEvent.click(await screen.findByTestId('direct-link-delete'));
+
+		const dialog = await screen.findByTestId('direct-link-delete-dialog');
+		expect(dialog.textContent).toContain('directLink.delete.title');
+		expect(apiDeleteDirectLink).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByTestId('direct-link-delete-confirm'));
+		await waitFor(() =>
+			expect(apiDeleteDirectLink).toHaveBeenCalledWith('7')
+		);
+		await waitFor(() =>
+			expect(screen.queryByText('Flyer Schule')).toBeNull()
+		);
+		expect(screen.queryByTestId('direct-link-delete-dialog')).toBeNull();
+	});
+
+	it('keeps the link and says so when deleting fails', async () => {
+		vi.mocked(apiDeleteDirectLink).mockRejectedValue(new Error('500'));
+		renderCalendarList();
+		fireEvent.click(await screen.findByTestId('direct-link-delete'));
+		fireEvent.click(
+			await screen.findByTestId('direct-link-delete-confirm')
+		);
+
+		expect(
+			await screen.findByText('directLink.delete.failed')
+		).toBeTruthy();
+		expect(screen.getByText('Flyer Schule')).toBeTruthy();
+	});
+
+	it('cancels without deleting', async () => {
+		renderCalendarList();
+		fireEvent.click(await screen.findByTestId('direct-link-delete'));
+		fireEvent.click(await screen.findByText('directLink.delete.cancel'));
+		expect(apiDeleteDirectLink).not.toHaveBeenCalled();
+		expect(screen.getByText('Flyer Schule')).toBeTruthy();
 	});
 });

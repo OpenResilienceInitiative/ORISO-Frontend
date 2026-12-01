@@ -8,6 +8,7 @@ import { MyDirectLinksPage } from './MyDirectLinksPanel';
 import { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { DirectLinkEditDialog } from './DirectLinkEditDialog';
+import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { MyDirectLinksView } from './MyDirectLinksView';
 import { DirectLinksLoadState } from './useMyDirectLinks';
 import { SAMPLE_DIRECT_LINKS } from './directLinkSamples';
@@ -23,15 +24,19 @@ const TOPICS = [
 const PageStory = ({
 	initial,
 	state = 'ready',
-	fullScreen = false
+	fullScreen = false,
+	variant
 }: {
 	initial: DirectLink[];
 	state?: DirectLinksLoadState;
 	fullScreen?: boolean;
+	/** `rows`: as "Links ohne Termin" in Meine Termine. */
+	variant?: 'tiles' | 'rows';
 }) => {
 	const [links, setLinks] = useState(initial);
 	const [qr, setQr] = useState<DirectLink | null>(null);
 	const [editing, setEditing] = useState<DirectLink | null>(null);
+	const [deleting, setDeleting] = useState<DirectLink | null>(null);
 	return (
 		<div className="myDirectLinksPage" style={{ minHeight: 640 }}>
 			<MyDirectLinksView
@@ -46,6 +51,8 @@ const PageStory = ({
 				}
 				onShowQr={setQr}
 				onEdit={setEditing}
+				onDelete={setDeleting}
+				variant={variant}
 				onCreate={() => undefined}
 				onRetry={() => undefined}
 				onCopy={() => undefined}
@@ -59,6 +66,16 @@ const PageStory = ({
 					onCopy={() => undefined}
 				/>
 			)}
+			<DirectLinkDeleteDialog
+				link={deleting}
+				onCancel={() => setDeleting(null)}
+				onConfirm={() => {
+					setLinks((all) =>
+						all.filter((item) => item.id !== deleting?.id)
+					);
+					setDeleting(null);
+				}}
+			/>
 			<DirectLinkEditDialog
 				link={editing}
 				topics={TOPICS}
@@ -173,6 +190,47 @@ export const EditLink: Story = {
 		await expect(
 			within(document.body).queryByTestId('direct-link-edit-dialog')
 		).toBeNull();
+	}
+};
+
+/**
+ * #2597 *3 (Frank, 2026-11-30): "Termine muss man auch löschen können."
+ * The rows as in Meine Termine → "Links ohne Termin": a bin next to edit
+ * asks first, then the link is gone.
+ */
+export const DeleteLinkAsks: Story = {
+	name: 'Delete a link — asks first (#2597 *3)',
+	args: { initial: SAMPLE_LINKS, variant: 'rows' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = (await canvas.findByText('Flyer Schule')).closest('li')!;
+		await userEvent.click(
+			within(row).getByRole('button', { name: /Flyer Schule löschen/ })
+		);
+		const dialog = await within(document.body).findByTestId(
+			'direct-link-delete-dialog'
+		);
+		await expect(dialog).toHaveTextContent('Direkteinladung löschen?');
+		await expect(dialog).toHaveTextContent('„Flyer Schule“');
+	}
+};
+
+export const DeleteLinkDone: Story = {
+	name: 'Delete a link — gone after confirming (#2597 *3)',
+	args: { initial: SAMPLE_LINKS, variant: 'rows' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = (await canvas.findByText('Flyer Schule')).closest('li')!;
+		await userEvent.click(
+			within(row).getByRole('button', { name: /Flyer Schule löschen/ })
+		);
+		await userEvent.click(
+			await within(document.body).findByTestId(
+				'direct-link-delete-confirm'
+			)
+		);
+		await expect(canvas.queryByText('Flyer Schule')).toBeNull();
+		await expect(canvas.getByText('Plakat Rathaus')).toBeTruthy();
 	}
 };
 
