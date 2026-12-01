@@ -56,7 +56,7 @@ import {
 import {
 	applyTimelineFilter,
 	isTimelineKindPartiallyHidden,
-	timelineUnreadByKind
+	timelineChipUnreadByKind
 } from '../../utils/displayFilter/timeline';
 import {
 	TIMELINE_KIND_ICONS,
@@ -414,10 +414,14 @@ export const NotificationsCenter = () => {
 		[notificationFeed]
 	);
 	// The dialog rows: every kind, "Termine" only once such an event exists
-	// (§5.1), with the visible unread count per kind for the pill badges and
-	// the profile's partial hiding for the mixed checkbox.
+	// (§5.1), with the unread count per kind for the pill badges and the
+	// profile's partial hiding for the mixed checkbox. A badge counts the rows
+	// its chip opens — the kind's raw rows (#594) — not the "Alle" view.
 	const timelineKinds = useMemo<DisplayFilterKindOption[]>(() => {
-		const unread = timelineUnreadByKind(visibleFeed);
+		const unread = timelineChipUnreadByKind(
+			notificationFeed,
+			timelineFilter
+		);
 		const presentKinds = new Set(getFamiliesInFeed(notificationFeed));
 		return TIMELINE_KIND_ORDER.filter(
 			(kind) => kind !== 'appointments' || presentKinds.has(kind)
@@ -432,7 +436,7 @@ export const NotificationsCenter = () => {
 			unreadCount: unread[kind] ?? 0,
 			partial: isTimelineKindPartiallyHidden(timelineFilter, kind)
 		}));
-	}, [notificationFeed, timelineFilter, translate, visibleFeed]);
+	}, [notificationFeed, timelineFilter, translate]);
 	const chipPresentation = resolveChipPresentation(timelineFilter);
 	const pillKinds = useMemo(
 		() =>
