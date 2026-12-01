@@ -1289,7 +1289,11 @@ export const NotificationsCenter = () => {
 										onClick={() => openNotification(item)}
 									>
 										<span className="notificationsCenter__cardIconColumn">
-											<span className="notificationsCenter__cardIcon">
+											{/* ADR-023: the row is the button; its icon is decoration. */}
+											<span
+												className="notificationsCenter__cardIcon"
+												aria-hidden="true"
+											>
 												<Icon />
 											</span>
 											<span className="notificationsCenter__cardConnector" />

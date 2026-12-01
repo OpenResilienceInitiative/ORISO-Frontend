@@ -811,6 +811,10 @@ $room-header-back-gap: 8px;
 		justify-content: center;
 		flex: 0 0 auto;
 		position: relative;
+
+		/* ADR-023: the conversation-type capsule is decoration; it must not
+		   take the title's pointer. */
+		cursor: default;
 	}
 
 	&__typeMask {

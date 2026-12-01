@@ -42,6 +42,7 @@ import { SessionListRailProvider } from '../sessionsList/SessionListRailContext'
 import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 import { seedMatrixRoom } from './__storybook__/runtimeSessionCard';
 import './sessionsListItem.styles.scss';
+import { expectMarkRule } from '../../../.storybook/markRuleAssertions';
 
 const APP_ORISO_CHAT_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=316-17725&t=XHH5HQNmA8DUWl2U-0';
@@ -1641,6 +1642,14 @@ export const CrowdedTrailingMarks: Story = {
 			await expect(
 				!!row.querySelector('[data-testid="direct-link-channel"]')
 			).toBe(!!spec.medium);
+
+			// ADR-023: Supervision is a button, the channel an info mark,
+			// the kind icon decoration next to its word.
+			await expectMarkRule(trailing);
+			await expect(
+				part(row, '.sessionCard__trailing').querySelectorAll('button')
+					.length
+			).toBe(spec.supervised ? 1 : 0);
 
 			// At most three preview lines, and none runs under the marks.
 			const lines = previewLineRects(row);
