@@ -737,7 +737,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				})
 			);
 		};
@@ -781,7 +783,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
-		isRegisteredAskerSession
+		isRegisteredAskerSession,
+		activeSession.isGroup,
+		activeSession.item?.moderators
 	]);
 
 	// ADR-002 silent membership: the room lists every counsellor of the
@@ -893,6 +897,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							displayName:
 								headerAvatarDisplayName || headerFallbackLabel,
 							isAsker: !isAskerUser,
+							isCounsellor: isAskerUser,
 							// For an advice seeker the contact IS the counsellor,
 							// so their chosen avatar belongs on the header too.
 							avatarKind: isAskerUser

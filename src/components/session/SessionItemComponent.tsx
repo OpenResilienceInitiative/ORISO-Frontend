@@ -3058,7 +3058,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				}
 			);
 			return filterVisibleParticipants(
@@ -3095,6 +3097,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			activeSession.user?.username,
 			activeSession.consultant,
 			activeSession.isGroup,
+			activeSession.item?.moderators,
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,

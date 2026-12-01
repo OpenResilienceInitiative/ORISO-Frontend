@@ -17,10 +17,15 @@ export interface StackParticipant {
 	firstName?: string;
 	lastName?: string;
 	/**
-	 * Advice seeker → the deterministic animal avatar. A counsellor renders
-	 * their CHOSEN avatar when they made one (#1047), otherwise the same animal.
+	 * Advice seeker → the deterministic animal avatar (or their picked animal).
 	 */
 	isAsker?: boolean;
+	/**
+	 * Known staff (counsellor, moderator, supervisor): their chosen motif, or
+	 * their initials when they never chose (Frank, 2026-12-01). Absent = role
+	 * unknown, the avatar keeps the stored choice or the derived animal.
+	 */
+	isCounsellor?: boolean;
 	/** The counsellor's chosen avatar (#1046/#1047); absent = no choice made. */
 	avatarKind?: string | null;
 	avatarId?: string | null;
