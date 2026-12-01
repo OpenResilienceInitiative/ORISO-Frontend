@@ -42,8 +42,16 @@ export interface TourCondition {
 	equals?: boolean;
 }
 
-/** One condition, or a list that must all hold. */
-export type TourWhen = TourCondition | TourCondition[];
+/**
+ * Any one of several AND lists (FE#2545: "a supervision chat allows audio
+ * or video"). Still data only, so ORISO-Admin can read it.
+ */
+export interface TourAnyOf {
+	anyOf: TourCondition[][];
+}
+
+/** One condition, a list that must all hold, or any one of several lists. */
+export type TourWhen = TourCondition | TourCondition[] | TourAnyOf;
 
 /** Values a tour's conditions are resolved against, once when it starts. */
 export interface TourResolveContext {
@@ -96,6 +104,12 @@ export interface TourStep {
 	 * no longer matches the app.
 	 */
 	hideBack?: boolean;
+	/**
+	 * The learner works inside the highlighted area before pressing Next
+	 * (fields, selects whose menus open in a portal), so the tooltip does
+	 * not trap the focus.
+	 */
+	interactive?: boolean;
 	/**
 	 * Variant condition. The step is dropped from the tour when it fails,
 	 * resolved once at start (`resolveTourSteps`).

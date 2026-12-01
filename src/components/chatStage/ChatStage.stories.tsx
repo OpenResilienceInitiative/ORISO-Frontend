@@ -1983,6 +1983,55 @@ export const PhoneMainChatWithFab: Story = {
 	}
 };
 
+/**
+ * Frank 2026-11-30 (*10): a chat without a composer (read-only, archived)
+ * kept the FAB at the composer's fallback height, floating mid-right. It
+ * docks to the pane's bottom-right corner instead.
+ */
+const expectFabInPaneCorner = async (canvasElement: HTMLElement) => {
+	const fab = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="channel-switcher-fab"]'
+	)!;
+	const pane = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="stage-main"]'
+	)!;
+	await expect(
+		pane.querySelector('.textarea__wrapper-send-message')
+	).toBeNull();
+	await waitFor(() => {
+		const gap =
+			pane.getBoundingClientRect().bottom -
+			fab.getBoundingClientRect().bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(24);
+	});
+};
+
+export const FabWithoutComposerDesktop: Story = {
+	name: '(d6) Desktop — chat without composer: the FAB sits in the corner',
+	globals: desktop1280Globals,
+	args: {
+		panel: null,
+		panelVariant: 'inside',
+		openThreads: 2,
+		supervisionUnread: 1,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
+};
+
+export const FabWithoutComposerPhone: Story = {
+	name: '(e2) Phone — chat without composer: the FAB sits in the corner',
+	globals: phone390Globals,
+	args: {
+		panel: 'supervision',
+		phone: 'main',
+		supervisionUnread: 3,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
+};
+
 /** (g) Phone: the composer is one line and grows while typing (T10). */
 export const PhoneComposerGrowsWhileTyping: Story = {
 	name: '(g) Phone — composer one line, grows while typing',
@@ -2130,16 +2179,21 @@ export const PhoneComposerGrowsWhileTyping: Story = {
 			canvasElement.querySelector('[data-cy="channel-switcher"]')
 		).toBeNull();
 		// Clear through the TipTap handle on the DOM node (synthetic Backspace
-		// does not reach ProseMirror) → back to one line.
+		// does not reach ProseMirror). Focus still holds the composer open:
+		// an empty phone composer grows when it is clicked and stays open
+		// until the person leaves it.
 		(editor as any).editor?.commands.clearContent(true);
 		await waitFor(() =>
-			expect(shell.getBoundingClientRect().height).toBeLessThanOrEqual(
+			expect(shell.getBoundingClientRect().height).toBeGreaterThan(
 				oneLine + 8
 			)
 		);
-		// Blur → collapsed again: FAB back.
+		// Blur → one line again, and the FAB comes back.
 		(document.activeElement as HTMLElement | null)?.blur();
 		await waitFor(() => {
+			expect(shell.getBoundingClientRect().height).toBeLessThanOrEqual(
+				110
+			);
 			expect(
 				canvasElement.querySelector('[data-cy="channel-switcher"]')
 			).not.toBeNull();

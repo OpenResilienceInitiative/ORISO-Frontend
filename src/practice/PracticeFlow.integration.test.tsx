@@ -38,6 +38,7 @@ import { NavigationBar } from '../components/app/NavigationBar';
 import { LiveChatAvailability } from '../components/profile/LiveChatAvailability';
 import { Header } from '../components/header/Header';
 import { RouterConfigConsultant } from '../components/app/RouterConfig';
+import { CalendarPageWired } from '../components/calendar/CalendarPageWired';
 import { Walkthrough } from '../components/walkthrough/Walkthrough';
 import { tourLaunchRequestAtom } from '../components/productTour/tourLaunchState';
 import { subscribeToTourEvent } from '../components/productTour/tourEvents';
@@ -59,7 +60,7 @@ import {
 	getMatrixClientService,
 	setMatrixClientServiceRef
 } from '../services/matrixClientRegistry';
-import { setTenantSettings } from '../utils/tenantSettingsHelper';
+import { replaceTenantSettings } from '../utils/tenantSettingsHelper';
 import { config } from '../resources/scripts/config';
 import { teardownLocalSession } from '../components/logout/logout';
 import { MatrixClientService } from '../services/matrixClientService';
@@ -67,7 +68,8 @@ import { PracticeLayer } from './PracticeLayer';
 import { PracticeBanner } from './PracticeBanner';
 import { PracticeSurface } from './PracticeSurface';
 import { PracticeOverviewSection } from './PracticeOverviewSection';
-import { practiceTours } from './practiceTours';
+import { practiceCalendarTour, practiceTours } from './practiceTours';
+import { COMPACT_MAX_WIDTH } from '../components/calendar/calendarViews';
 import { practiceCounsellorFixture } from './fixtures/practiceCounsellorFixture';
 import { getPracticeNetworkGuard, getPracticeSnapshot } from './practiceMode';
 import {
@@ -141,6 +143,13 @@ vi.mock('react-joyride', async () => {
 const ACCEPT = 'consultant-practice-accept';
 const SUPERVISION = 'consultant-practice-supervision';
 const LIVE_CHAT = 'consultant-live-chat';
+const GROUP_CIRCLE = 'consultant-group-circle';
+const CALENDAR = 'consultant-calendar';
+const CALENDAR_ROUTE = '/booking/events';
+/** The counsellor's real Beratungsstelle (the fixture's), read by the shell. */
+/** The counsellor's own Beratungsstellen, as the create entry reads them. */
+const REAL_AGENCIES_URL = /^\/service\/agencies\/(\d+(?:,\d+)*)$/;
+const SECOND_AGENCY = { id: 4712, name: 'Zweite echte Beratungsstelle' };
 const HELP_ROUTE = '/profile/hilfe/rundgaenge';
 /** The texts the page's German script shows; the catalogue is the source. */
 const SCRIPT = createTestScript('de');
@@ -162,6 +171,8 @@ interface NetworkCall {
 	status?: string;
 }
 const network: NetworkCall[] = [];
+/** The Beratungsstelle's own settings in its real read; none by default. */
+let realAgencySettings: Record<string, unknown> | undefined;
 const networkFetch = vi.fn(
 	async (input: RequestInfo | URL, init?: RequestInit) => {
 		const request = input instanceof Request ? input : null;
@@ -173,6 +184,27 @@ const networkFetch = vi.fn(
 				? JSON.parse(body).status
 				: undefined;
 		network.push({ method, url, status });
+		// A real read the create entry needs: the Beratungsstelle's own
+		// settings, without policies, so the Träger's flags decide.
+		const agencyIds =
+			method === 'GET' && REAL_AGENCIES_URL.exec(new URL(url).pathname);
+		if (agencyIds) {
+			const ids = agencyIds[1].split(',').map(Number);
+			return new Response(
+				JSON.stringify(
+					ids.map((id) => ({
+						id,
+						...(realAgencySettings && {
+							settings: realAgencySettings
+						})
+					}))
+				),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			);
+		}
 		if (url.includes(TUTORIAL_PROGRESS)) {
 			return method === 'GET'
 				? new Response('[]', {
@@ -240,7 +272,15 @@ const renderApp = ({
 	practiceArea = true,
 	width = 1440,
 	strictMode = false,
-	liveChatViaSidebar = false
+	/** Gesprächskreise on, and the counsellor may create and start one. */
+	groupCircle = false,
+	/** Only the circle format: the create flow skips its format picker. */
+	circleOnly = false,
+	/** A second Beratungsstelle: the circle settings preselect none. */
+	twoAgencies = false,
+	liveChatViaSidebar = false,
+	/** More tenant flags, e.g. calls switched off. */
+	tenantFlags = {} as Record<string, boolean>
 } = {}) => {
 	const settings = {
 		...appConfig,
@@ -251,9 +291,33 @@ const renderApp = ({
 	};
 	const flags = {
 		featureTeamDiscussionEnabled: teamDiscussion,
-		featureSupervisionEnabled: true
+		featureSupervisionEnabled: true,
+		...(groupCircle && { featureGroupChatV2Enabled: true }),
+		...(circleOnly && {
+			featureInternalGroupChatEnabled: false,
+			featureDirectInviteChatEnabled: false,
+			featureDirectInviteAudioEnabled: false,
+			featureDirectInviteVideoEnabled: false
+		}),
+		...tenantFlags
 	};
-	setTenantSettings(flags as any);
+	const userData = groupCircle
+		? {
+				...counsellor,
+				grantedAuthorities: [
+					...counsellor.grantedAuthorities,
+					'AUTHORIZATION_CREATE_NEW_CHAT'
+				],
+				agencies: twoAgencies
+					? [
+							...counsellor.agencies,
+							{ ...counsellor.agencies[0], ...SECOND_AGENCY }
+						]
+					: counsellor.agencies
+			}
+		: counsellor;
+	// Replace, not merge: one test's flags must not leak into the next.
+	replaceTenantSettings(flags as any);
 	const store = createStore();
 	const routerConfig = RouterConfigConsultant(settings);
 	const providers: [React.Context<any>, any][] = [
@@ -262,7 +326,7 @@ const renderApp = ({
 		[
 			UserDataContext,
 			{
-				userData: { ...counsellor, liveChatViaSidebar },
+				userData: { ...userData, liveChatViaSidebar },
 				setUserData: vi.fn()
 			}
 		],
@@ -276,7 +340,15 @@ const renderApp = ({
 		[
 			ConsultingTypesContext,
 			{
-				consultingTypes: [{ id: 0, isVideoCallAllowed: false }],
+				consultingTypes: [
+					{
+						id: 0,
+						isVideoCallAllowed: false,
+						// Every real consulting type carries it; the circle's
+						// waiting room reads it.
+						groupChat: { isGroupChat: false }
+					}
+				],
 				setConsultingTypes: vi.fn()
 			}
 		],
@@ -339,6 +411,10 @@ const renderApp = ({
 										}
 									/>
 									<Route
+										path={CALENDAR_ROUTE.slice(1)}
+										element={<CalendarPageWired />}
+									/>
+									<Route
 										path={SETTINGS_ROUTE.slice(1)}
 										element={<LiveChatAvailability />}
 									/>
@@ -391,6 +467,7 @@ const renderApp = ({
 beforeEach(async () => {
 	joyride = null;
 	network.length = 0;
+	realAgencySettings = undefined;
 	realMatrixWrites.length = 0;
 	storageWrites.length = 0;
 	networkFetch.mockClear();
@@ -711,10 +788,443 @@ const progressWrites = () =>
 const banner = () =>
 	within(screen.getByRole('status', { name: 'practice.banner.title' }));
 
+/**
+ * The Gesprächskreis flow from the settings on (FE#2545): "Erstellen" makes
+ * the circle in memory, the list opens it, the waiting room starts it, the
+ * call button shows the simulated start (D3), and the tour completes.
+ */
+const createOpenStartAndCall = async (
+	configureIndex: number,
+	{ agency, topic }: { agency?: string; topic?: boolean } = {}
+) => {
+	// The settings card: what "Erstellen" needs is filled in there, inside
+	// the spotlight; then Next.
+	const card = await expectStep(configureIndex);
+	// What Joyride reports when it shows the tooltip (the mock does not):
+	// the run's progress then names this step.
+	act(() => {
+		joyride!.onEvent({
+			action: 'update',
+			index: configureIndex,
+			lifecycle: 'tooltip',
+			status: 'running',
+			type: 'tooltip'
+		});
+	});
+	expect(joyride!.steps[configureIndex]).toMatchObject({
+		disableFocusTrap: true
+	});
+	expect(joyride!.steps[configureIndex]).not.toHaveProperty(
+		'blockTargetInteraction'
+	);
+	if (topic) {
+		fireEvent.click(
+			within(card!).getByRole('button', {
+				name: 'groupChat.circle.topicLabel'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('option', { name: SCRIPT.names.topic })
+		);
+	}
+	if (agency) {
+		fireEvent.mouseDown(within(card!).getByRole('combobox'));
+		fireEvent.click(await screen.findByRole('option', { name: agency }));
+	}
+	// "Erstellen" sits in the card, but waits for its own step: a create
+	// here would leave the settings and stop the run at the next step.
+	const createInCard = document.querySelector<HTMLButtonElement>(
+		'[data-tour-target="groupchat-circle-create"]'
+	)!;
+	await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+	expect(createInCard.disabled).toBe(true);
+	fireEvent.click(createInCard);
+	await expectStep(configureIndex);
+	pressNext(configureIndex);
+
+	// The real "Erstellen" of the settings; the circle is made in memory.
+	const settingsIndex = configureIndex + 1;
+	const settings = await expectStep(settingsIndex);
+	await waitFor(() => expect(settings!.hasAttribute('disabled')).toBe(false));
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleCreated, async () => {
+		fireEvent.click(settings!);
+	});
+
+	// Back in the list (no share dialog): the new circle; click it.
+	const open = settingsIndex + 1;
+	await expectStep(open);
+	await waitFor(
+		() => expect(route()).toBe('/sessions/consultant/sessionView'),
+		SLOW
+	);
+	expect(screen.queryByRole('dialog')).toBeNull();
+	const rowSelector = joyride!.steps[open].target;
+	await waitFor(() => {
+		const row = document.querySelector<HTMLElement>(rowSelector);
+		expect(row?.isConnected).toBe(true);
+		expect(row?.textContent).toContain(SCRIPT.names.topic);
+	}, SLOW);
+	await act(async () => {
+		fireEvent.click(document.querySelector<HTMLElement>(rowSelector)!);
+		await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	});
+	await waitFor(
+		() => expect(route()).toMatch(/sessionView\/!practice-4[^/]*\/-2/),
+		SLOW
+	);
+
+	// The waiting room's real "Video-Call starten"; it starts the circle.
+	const start = await expectStep(open + 1);
+	const startButton = within(start!).getByRole('button', {
+		name: 'videoCall.button.startVideoCall'
+	});
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleStarted, async () => {
+		await act(async () => {
+			fireEvent.click(startButton);
+		});
+	});
+
+	// The call button of the started circle, used: practice shows a
+	// simulated start (D3) and reaches neither the media nor a prompt.
+	const call = await expectStep(open + 2);
+	expect(route()).toMatch(/sessionView\/!practice-4/);
+	const getUserMedia = vi.fn();
+	Object.defineProperty(navigator, 'mediaDevices', {
+		configurable: true,
+		value: { getUserMedia }
+	});
+	const confirm = vi.spyOn(window, 'confirm');
+	const alert = vi.spyOn(window, 'alert');
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleCallStarted, async () => {
+		await act(async () => {
+			fireEvent.click(call!.querySelector('.button__item, button')!);
+		});
+	});
+	expect(getUserMedia).not.toHaveBeenCalled();
+	expect(confirm).not.toHaveBeenCalled();
+	expect(alert).not.toHaveBeenCalled();
+	expect(screen.getByText('practice.callStart.description')).toBeTruthy();
+	fireEvent.click(screen.getByTestId('practice-call-start-close'));
+	await waitFor(() =>
+		expect(screen.queryByText('practice.callStart.description')).toBeNull()
+	);
+
+	// Done: completion is written for the circle tour itself, and the
+	// circle never left the page.
+	await finish(open + 3);
+	expect(
+		network.filter(({ url }) => url.includes('/service/users/chat'))
+	).toEqual([]);
+};
+
+/** The open "Neuer Eintrag" dialog (or another calendar dialog) by test id. */
+const calendarDialog = async (testId: string): Promise<HTMLElement> => {
+	let dialog: HTMLElement | null = null;
+	await waitFor(() => {
+		dialog = document.querySelector<HTMLElement>(
+			`[data-testid="${testId}"]`
+		);
+		expect(dialog, testId).not.toBeNull();
+	}, SLOW);
+	return dialog!;
+};
+
+/**
+ * "Neuer Eintrag" on the real calendar: the practice advice seeker is the
+ * one conversation to choose; optionally with "Weitere Personen per Link
+ * einladen" on. Saved with the dialog's own button.
+ */
+const createPracticeAppointment = async (
+	createButton: HTMLElement,
+	{ inviteOthers = false } = {}
+) => {
+	await act(async () => {
+		fireEvent.click(createButton);
+	});
+	const dialog = await calendarDialog('calendar-appointment-dialog');
+	fireEvent.mouseDown(within(dialog).getByRole('combobox'));
+	fireEvent.click(
+		await screen.findByRole('option', {
+			name: SCRIPT.cast.asker.username
+		})
+	);
+	if (inviteOthers) {
+		fireEvent.click(
+			within(dialog).getByRole('switch', {
+				name: 'directInvitation.dialog.inviteOthers'
+			})
+		);
+	}
+	await act(async () => {
+		fireEvent.click(
+			within(dialog).getByTestId('calendar-appointment-save')
+		);
+	});
+};
+
+/**
+ * Nothing of the calendar exercise reached the real calendar or links, from
+ * the practice start (`from`, an index into `network`) on. The navigation's
+ * own real proposal count before the start is not practice.
+ */
+const expectCalendarStayedInPractice = (from: number) =>
+	expect(
+		network
+			.slice(from)
+			.filter(({ url }) =>
+				/\/calendar\b|\/appointments\b|direct-invitations|directlinks/.test(
+					url
+				)
+			)
+	).toEqual([]);
+
+/** Supervision (FE#2545) up to the accepted case: steps 1 to 3. */
+const toTheAcceptedSupervisionCase = async () => {
+	// 1: what the administration sets up beforehand; Next.
+	await expectStep(0);
+	expect(getPracticeSnapshot().status).toBe('active');
+	pressNext(0);
+
+	// 2: the practice enquiry, the only row of the real list; click it.
+	await expectStep(1);
+	expect(route()).toBe(PRACTICE_ENQUIRIES_ROUTE);
+	const rowSelector = joyride!.steps[1].target;
+	await waitFor(() => {
+		const row = document.querySelector<HTMLElement>(rowSelector);
+		expect(row?.isConnected).toBe(true);
+		expect(row?.textContent).toContain(SCRIPT.cast.asker.displayName);
+	}, SLOW);
+	await act(async () => {
+		fireEvent.click(document.querySelector<HTMLElement>(rowSelector)!);
+		await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	});
+
+	// 3: the real accept button; the standing supervisor comes with it.
+	const accept = await expectStep(2);
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.enquiryAccepted, async () => {
+		fireEvent.click(accept!);
+	});
+	await waitFor(
+		() =>
+			expect(route(), `route ${route()}`).toMatch(
+				/sessionView\/!practice-1/
+			),
+		SLOW
+	);
+};
+
+const supervisionPanelText = () =>
+	textOf('[data-tour-target="supervision-panel"]');
+
+/** Steps 4 to 8: assigned, chip, row icon, write, same access. */
+const findAndWriteToTheSupervisor = async () => {
+	// 4: assigned automatically, explained; Next (no Back).
+	await expectStep(3);
+	pressNext(3);
+
+	// 5: the real "Supervision" chip of the conversations list; Next.
+	const chip = await expectStep(4);
+	expect(chip!.getAttribute('data-cy')).toBe(
+		'sessions-list-chip-supervision'
+	);
+	pressNext(4);
+
+	// 6: the round icon in the row opens the Supervision panel; click it.
+	const icon = await expectStep(5);
+	expect(icon!.getAttribute('data-testid')).toBe('supervision-indicator');
+	await act(async () => {
+		fireEvent.click(icon!);
+	});
+
+	// 7: write in the Supervision chat; Robin answers from the script.
+	await expectStep(6);
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.supervisionMessageSent, () =>
+		typeAndSend(
+			() =>
+				document.querySelector<HTMLElement>(
+					'[data-tour-target="supervision-panel"]'
+				),
+			'Kurze Frage zum Vorgehen.'
+		)
+	);
+	await waitFor(
+		() =>
+			expect(supervisionPanelText()).toContain(
+				SCRIPT.texts.supervisorReply
+			),
+		SLOW
+	);
+	expect(textOf('.chatStage__mainPane')).not.toContain(
+		SCRIPT.texts.supervisorReply
+	);
+
+	// 8: the same view through the supervised cases; Next.
+	await expectStep(7);
+	pressNext(7);
+};
+
+/** Step 9 up to the open dialog: "+" ("Supervisor verwalten"). */
+const openManageSupervisors = async () => {
+	const add = await expectStep(8);
+	expect(add!.getAttribute('aria-label')).toBe(
+		'sessionHeader.supervisor.modal.title'
+	);
+	fireEvent.click(add!);
+	return screen.findByRole(
+		'button',
+		{ name: 'managePeople.replace.labelFor' },
+		SLOW
+	);
+};
+
+/** Step 9: "Wechseln" at Robin, Kim, a reason, confirm. */
+const replaceRobinWithKim = async () => {
+	const replace = await openManageSupervisors();
+	await afterWorldEvent(PRACTICE_TOUR_EVENTS.supervisorReplaced, async () => {
+		fireEvent.click(replace);
+		fireEvent.click(
+			await screen.findByRole(
+				'button',
+				{ name: 'managePeople.replace.pickLabelFor' },
+				SLOW
+			)
+		);
+		fireEvent.change(
+			await screen.findByPlaceholderText(
+				'managePeople.supervision.reasonPlaceholder'
+			),
+			{ target: { value: 'Robin ist im Urlaub.' } }
+		);
+		await act(async () => {
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'managePeople.replace.confirm'
+				})
+			);
+		});
+	});
+	// The dialog closes in practice, so the next steps can be seen.
+	await waitFor(
+		() =>
+			expect(
+				screen.queryByRole('dialog', {
+					name: 'managePeople.supervision.title'
+				})
+			).toBeNull(),
+		SLOW
+	);
+};
+
+/** Step 11: ⋮ → "Termin mit Supervisor:in vereinbaren", Telefon, save. */
+const bookAPhoneAppointmentWithTheSupervisor = async (at: number) => {
+	const menu = await expectStep(at);
+	expect(menu!.getAttribute('data-cy')).toBe('panel-call-menu-trigger');
+	fireEvent.click(menu!);
+	const book = await waitFor(() => {
+		const item = document.querySelector<HTMLElement>(
+			'[data-tour-target="supervision-book-appointment"]'
+		);
+		expect(item?.getAttribute('data-cy')).toBe(
+			'panel-menu-book-appointment'
+		);
+		return item!;
+	}, SLOW);
+	fireEvent.click(book);
+	const dialog = await screen.findByTestId(
+		'supervision-appointment-dialog',
+		{},
+		SLOW
+	);
+	expect(dialog.getAttribute('data-tour-target')).toBe(
+		'supervision-appointment-dialog'
+	);
+	// Kim is the case's supervisor now, and inside the practice reach.
+	expect(
+		within(dialog).queryByTestId('supervision-appointment-unreachable')
+	).toBeNull();
+	fireEvent.click(
+		dialog.querySelector<HTMLElement>(
+			'[data-cy="calendar-dialog-kind-phone"]'
+		)!
+	);
+	await afterWorldEvent(
+		PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked,
+		async () => {
+			const save = await waitFor(() => {
+				const button = within(dialog).getByTestId<HTMLButtonElement>(
+					'calendar-appointment-save'
+				);
+				expect(button.disabled).toBe(false);
+				return button;
+			}, SLOW);
+			await act(async () => {
+				fireEvent.click(save);
+			});
+		}
+	);
+	await waitFor(
+		() =>
+			expect(
+				screen.queryByTestId('supervision-appointment-dialog')
+			).toBeNull(),
+		SLOW
+	);
+};
+
+/** The whole Supervision topic tour (FE#2545) with the real controls. */
+const walkTheSupervisionTour = async ({
+	appointment
+}: {
+	appointment: boolean;
+}) => {
+	await expectStep(0);
+	expect(joyride!.steps).toHaveLength(appointment ? 12 : 11);
+	await toTheAcceptedSupervisionCase();
+	await findAndWriteToTheSupervisor();
+	await replaceRobinWithKim();
+	// The server's swap notice, drawn by the real message chrome (#2494 *6).
+	await waitFor(() => {
+		const panel = document.querySelector<HTMLElement>(
+			'[data-tour-target="supervision-panel"]'
+		);
+		expect(panel).not.toBeNull();
+		within(panel!).getByText('message.supervisionChangedTitle');
+	}, SLOW);
+
+	// 10: calls in the supervision chat, explained; Next (no Back).
+	await expectStep(9);
+	pressNext(9);
+
+	if (appointment) {
+		expect(stepIndexOf('supervision-panel-menu')).toBe(10);
+		await bookAPhoneAppointmentWithTheSupervisor(10);
+	} else {
+		expect(
+			joyride!.steps.some(
+				({ target }) =>
+					target === '[data-tour-target="supervision-panel-menu"]'
+			)
+		).toBe(false);
+	}
+
+	// Done: only the completion is written.
+	await finish(appointment ? 11 : 10);
+	expect(
+		network.filter(({ method }) => method !== 'GET').map(({ url }) => url)
+	).toEqual(
+		expect.arrayContaining([expect.stringContaining(TUTORIAL_PROGRESS)])
+	);
+	expect(
+		network
+			.filter(({ method }) => method !== 'GET')
+			.every(({ url }) => url.includes(TUTORIAL_PROGRESS))
+	).toBe(true);
+};
+
 describe('practice flows on the real app shell', () => {
 	it('keeps the real practice sandbox active during StrictMode replay and restores the real service after unmount', async () => {
 		const app = renderApp({ strictMode: true });
-		await app.start(SUPERVISION);
+		await app.request(SUPERVISION);
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('active');
 		expect(getPracticeNetworkGuard()?.isInstalled).toBe(true);
@@ -905,109 +1415,350 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeNetworkGuard()).toBeFalsy();
 	});
 
-	it('F2: the accepted case opens, the real picker adds the supervisor, and the reply shows in the side thread', async () => {
-		const app = renderApp();
-		await app.start(SUPERVISION);
+	it.each([
+		{ twoAgencies: false, agency: undefined },
+		// Dev: a counsellor of several Beratungsstellen gets none preselected,
+		// and "Erstellen" waits for her choice in the settings card.
+		{ twoAgencies: true, agency: SECOND_AGENCY.name }
+	])(
+		'Gesprächskreis (FE#2545, two agencies: $twoAgencies): the real create flow makes a practice circle, which is opened, started and its call start simulated',
+		async ({ twoAgencies, agency }) => {
+			const app = renderApp({ groupCircle: true, twoAgencies });
+			// The Help list starts topic tours by request; there is no card.
+			await app.request(GROUP_CIRCLE);
 
-		// 1: the add-supervisor button of the accepted case; click, pick, confirm.
-		const add = await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('active');
-		expect(route()).toMatch(/sessionView\//);
-		expect(textOf('.chatStage__mainPane')).toContain(
-			SCRIPT.texts.acceptedCaseCounsellorMessage
-		);
-		await afterWorldEvent(
-			PRACTICE_TOUR_EVENTS.supervisorAdded,
-			async () => {
-				fireEvent.click(add!);
+			// 1: an exercise, nothing is real; Next.
+			await expectStep(0);
+			expect(getPracticeSnapshot().status).toBe('active');
+			pressNext(0);
+
+			// 2: the real "Erstellen" of the counsellor's own list; click it.
+			const create = stepIndexOf('groupchat-create-button');
+			const createButton = await expectStep(create);
+			expect(route()).toBe('/sessions/consultant/sessionView');
+			await act(async () => {
+				fireEvent.click(createButton!);
+				await new Promise<void>((resolve) => setTimeout(resolve, 0));
+			});
+
+			// 3: the circle card among the formats; Next.
+			const format = await expectStep(create + 1);
+			expect(format!.dataset.tourTarget).toBe('groupchat-format-circle');
+			pressNext(create + 1);
+
+			// 4: the topic: open the list, pick the practice topic, continue.
+			const picker = await expectStep(create + 2);
+			fireEvent.click(
+				within(picker!).getByRole('button', {
+					name: 'groupChat.circle.topicLabel'
+				})
+			);
+			fireEvent.click(
+				await screen.findByRole('option', { name: SCRIPT.names.topic })
+			);
+			await act(async () => {
 				fireEvent.click(
-					await screen.findByRole(
-						'button',
-						{ name: 'managePeople.add.labelFor' },
-						SLOW
-					)
+					within(picker!).getByRole('button', {
+						name: SCRIPT.names.topic
+					})
 				);
-				fireEvent.change(
-					await screen.findByPlaceholderText(
-						'managePeople.supervision.reasonPlaceholder'
-					),
-					{
-						target: {
-							value: 'Ich möchte mich zum Vorgehen absichern.'
-						}
-					}
+			});
+
+			if (twoAgencies) {
+				await expectStep(create + 3);
+				expect(
+					document
+						.querySelector(
+							'[data-tour-target="groupchat-circle-create"]'
+						)!
+						.hasAttribute('disabled')
+				).toBe(true);
+			}
+			await createOpenStartAndCall(create + 3, { agency });
+		},
+		120000
+	);
+
+	it('Gesprächskreis with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
+		const app = renderApp({ groupCircle: true, circleOnly: true });
+		await app.request(GROUP_CIRCLE);
+		await expectStep(0);
+		pressNext(0);
+
+		const create = stepIndexOf('groupchat-create-button');
+		const createButton = await expectStep(create);
+		await act(async () => {
+			fireEvent.click(createButton!);
+			await new Promise<void>((resolve) => setTimeout(resolve, 0));
+		});
+
+		// No format picker, no topic card: the settings open directly, and
+		// the tour goes on at their card. The topic is picked there.
+		await expectStep(create + 3);
+		expect(
+			document.querySelector(
+				'[data-tour-target="groupchat-format-circle"]'
+			)
+		).toBeNull();
+		expect(
+			document
+				.querySelector('[data-tour-target="groupchat-circle-create"]')!
+				.hasAttribute('disabled')
+		).toBe(true);
+
+		await createOpenStartAndCall(create + 3, { topic: true });
+	}, 120000);
+
+	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
+		const app = renderApp({ practiceArea: false, groupCircle: true });
+		await app.request(GROUP_CIRCLE);
+		await expectStep(0);
+		expect(joyride!.steps).toHaveLength(6);
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
+	});
+
+	it('does not start a stale circle request when the fetched agency disables circles', async () => {
+		realAgencySettings = { featureSelfHelpGroupsEnabled: false };
+		const app = renderApp({ groupCircle: true });
+		await app.request(GROUP_CIRCLE);
+		await waitFor(() =>
+			expect(app.store.get(tourLaunchRequestAtom)).toBeNull()
+		);
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(joyride).toBeNull();
+	});
+
+	it('Kalender (FE#2545): a practice appointment, a Terminlink, a cancel, a Sperrzeit and automatic confirmation, all through the real calendar', async () => {
+		const app = renderApp();
+		// The Help list starts topic tours by request; there is no card.
+		await app.request(CALENDAR);
+
+		// 1: an exercise, nothing is real; Next.
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+		const practiceStart = network.length;
+		pressNext(0);
+
+		// 2: "Neuer Eintrag": an appointment with the practice advice seeker.
+		const appointment = stepIndexOf('calendar-create');
+		const create = await expectStep(appointment);
+		expect(route()).toBe(CALENDAR_ROUTE);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarAppointmentCreated,
+			() => createPracticeAppointment(create!)
+		);
+
+		// 3: again, now with "Weitere Personen per Link einladen": the
+		// Terminlink is made in memory and its share dialog opens.
+		const invitation = await expectStep(appointment + 1);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarInvitationCreated,
+			() => createPracticeAppointment(invitation!, { inviteOthers: true })
+		);
+		const share = await calendarDialog('direct-link-share-dialog');
+		// The practice link points at a reserved host: it leads nowhere.
+		expect(
+			within(share).getByDisplayValue(/^https:\/\/practice\.invalid\//)
+		).toBeTruthy();
+		fireEvent.click(
+			within(share).getByRole('button', { name: 'app.close' })
+		);
+
+		// 4: "Als Nächstes" lists both; one is cancelled from its menu.
+		const cancel = stepIndexOf('calendar-upcoming');
+		const upcoming = await expectStep(cancel);
+		const row = await waitFor(() => {
+			const found = upcoming!.querySelector<HTMLElement>(
+				'[data-cy^="calendar-upcoming-practice-appointment-"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		}, SLOW);
+		expect(row.textContent).toContain(SCRIPT.cast.asker.username);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarAppointmentCancelled,
+			async () => {
+				fireEvent.click(row);
+				fireEvent.click(
+					await waitFor(() => {
+						const item = document.querySelector<HTMLElement>(
+							'[data-cy="calendar-entry-cancel"]'
+						);
+						expect(item).not.toBeNull();
+						return item!;
+					})
 				);
 				await act(async () => {
 					fireEvent.click(
-						screen.getByRole('button', {
-							name: 'managePeople.add.confirm'
-						})
+						await screen.findByTestId('calendar-cancel-confirm')
 					);
 				});
 			}
 		);
 
-		// 2: the side thread with the supervisor's reply; Next.
-		const panel = await expectStep(1);
+		// 5: "Neuer Eintrag" again, tab "Sperrzeit".
+		const blocker = await expectStep(cancel + 1);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarBlockerCreated,
+			async () => {
+				await act(async () => {
+					fireEvent.click(blocker!);
+				});
+				fireEvent.click(
+					await screen.findByRole('tab', {
+						name: 'calendar.dialog.tabs.blocker'
+					})
+				);
+				const dialog = await calendarDialog('calendar-blocker-dialog');
+				await act(async () => {
+					fireEvent.click(
+						within(dialog).getByTestId('calendar-blocker-save')
+					);
+				});
+			}
+		);
+
+		// 6: ⋮ → Sprechstunden: "Buchungen automatisch bestätigen" on, saved.
+		const settings = await expectStep(stepIndexOf('calendar-settings'));
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn,
+			async () => {
+				fireEvent.click(settings!);
+				fireEvent.click(
+					await screen.findByText('calendar.consultationHours.title')
+				);
+				const dialog = await calendarDialog(
+					'calendar-consultation-hours-dialog'
+				);
+				const autoAccept = within(dialog).getByTestId(
+					'consultation-hours-auto-accept'
+				);
+				fireEvent.click(
+					autoAccept.querySelector('input') ?? autoAccept
+				);
+				await act(async () => {
+					fireEvent.click(
+						within(dialog).getByTestId('consultation-hours-save')
+					);
+				});
+			}
+		);
+
+		// Done: completion is written for the calendar tour itself, and
+		// nothing of the exercise reached the real calendar.
+		await finish(stepIndexOf('calendar-settings') + 1);
+		expectCalendarStayedInPractice(practiceStart);
+	}, 120000);
+
+	it('Kalender where the Beratungsstelle allows no video invitation: the Terminlink step is left out, as the calendar offers none', async () => {
+		// The Träger allows it (unset); the agency's own setting does not.
+		realAgencySettings = { featureDirectInviteVideoEnabled: false };
+		const app = renderApp();
+		await app.request(CALENDAR);
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+
+		const appointment = stepIndexOf('calendar-create');
+		expect(
+			joyride!.steps[appointment + 1].target,
+			'no invitation step after the appointment'
+		).toBe('[data-tour-target="calendar-upcoming"]');
+		expect(joyride!.steps).toHaveLength(
+			practiceCalendarTour.steps.length - 1
+		);
+	});
+
+	it.each([900, COMPACT_MAX_WIDTH])(
+		'Kalender at %i px, where the calendar is compact and has no "Als Nächstes": the explanation tour runs instead',
+		async (width) => {
+			const app = renderApp({ width });
+			await app.request(CALENDAR);
+			await expectStep(0);
+			expect(getPracticeSnapshot().status).toBe('inactive');
+			expect(getPracticeNetworkGuard()).toBeFalsy();
+		}
+	);
+
+	it('Kalender without the practice area: the explanation tour runs on the real page', async () => {
+		const app = renderApp({ practiceArea: false });
+		await app.request(CALENDAR);
+		await expectStep(0);
+		expect(joyride!.steps).toHaveLength(7);
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
+	});
+
+	it('Supervision (FE#2545): accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
+		const app = renderApp();
+		// A topic tour in Help → Rundgänge: started by request, no card.
+		await app.request(SUPERVISION);
+		await walkTheSupervisionTour({ appointment: true });
+	}, 120000);
+
+	it('Supervision where the supervision chat allows no call: no appointment step, still done', async () => {
+		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
+		await app.request(SUPERVISION);
+		await walkTheSupervisionTour({ appointment: false });
+	}, 120000);
+
+	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {
+		const app = renderApp({ width: 1199 });
+		await app.request(SUPERVISION);
 		await waitFor(
-			() =>
-				expect(panel!.textContent).toContain(
-					SCRIPT.texts.supervisorReply
-				),
+			() => expect(app.store.get(tourLaunchRequestAtom)).toBeNull(),
 			SLOW
 		);
-		expect(textOf('.chatStage__mainPane')).not.toContain(
-			SCRIPT.texts.supervisorReply
-		);
-		pressNext(1);
+		expect(joyride).toBeNull();
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
 
-		// 3: the standing assignment, explained; Next.
-		await expectStep(2);
-		pressNext(2);
-
-		// 4: done.
-		await finish(3);
-	}, 120000);
-	it('cannot launch F2 through a stale request below its picker breakpoint', async () => {
-		const app = renderApp({ width: 1199 });
-		app.request(SUPERVISION);
+		app.resize(1200);
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+		expect(joyride).toBeNull();
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		expect(progressWrites()).toEqual([]);
-		app.resize(1200);
-		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
-		expect(getPracticeSnapshot().status).toBe('inactive');
-		expect(screen.queryByTestId('practice-banner')).toBeNull();
 	});
 
-	it('can launch F2 at the real picker breakpoint', async () => {
+	it('Supervision without one-on-one supervision: no tour runs, never an empty practice', async () => {
+		const app = renderApp({
+			tenantFlags: { featureSupervisionOneOnOneChatsEnabled: false }
+		});
+		await app.request(SUPERVISION);
+		await waitFor(
+			() => expect(app.store.get(tourLaunchRequestAtom)).toBeNull(),
+			SLOW
+		);
+		expect(joyride).toBeNull();
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
+		expect(progressWrites()).toEqual([]);
+	});
+
+	it('Supervision launches as practice at its real breakpoint (1200px)', async () => {
 		const app = renderApp({ width: 1200 });
-		await app.start(SUPERVISION);
+		await app.request(SUPERVISION);
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('active');
 	}, 120000);
 
-	it('does not restart F2 automatically after resizing below and back above its picker breakpoint', async () => {
+	it('Supervision: narrowing below 1200px ends the practice run, and widening does not restart it', async () => {
 		const app = renderApp({ width: 1200 });
-		await app.start(SUPERVISION);
+		await app.request(SUPERVISION);
 		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
 
 		app.resize(1199);
 		await waitFor(
 			() => expect(getPracticeSnapshot().status).toBe('inactive'),
 			SLOW
 		);
-		expect(route()).toBe(HELP_ROUTE);
 		app.resize(1200);
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(screen.queryByTestId('practice-banner')).toBeNull();
 		expect(progressWrites()).not.toContain('completed');
-
-		await app.start(SUPERVISION);
-		await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('active');
 	}, 120000);
 
 	it('keeps an unsent real composer draft and its shared index off the network during immediate auth teardown', async () => {
@@ -1015,8 +1766,9 @@ describe('practice flows on the real app shell', () => {
 		setMatrixClientServiceRef(service);
 		const app = renderApp();
 		try {
-			await app.start(SUPERVISION);
-			await expectStep(0);
+			await app.request(SUPERVISION);
+			await toTheAcceptedSupervisionCase();
+			await expectStep(3);
 			const scope = () =>
 				document.querySelector<HTMLElement>('.chatStage__mainPane');
 			await waitFor(() => expect(liveEditor(scope)).toBeTruthy(), SLOW);
@@ -1052,20 +1804,17 @@ describe('practice flows on the real app shell', () => {
 		}
 	}, 120000);
 
-	it('banner End remains keyboard-accessible while the F2 picker is open', async () => {
-		// The real focus trap stays active; jsdom supplies no visible geometry.
+	it('banner End remains keyboard-accessible while "Supervisor verwalten" is open', async () => {
+		const app = renderApp();
+		await app.request(SUPERVISION);
+		await toTheAcceptedSupervisionCase();
+		await findAndWriteToTheSupervisor();
+		// The real focus trap stays active; jsdom supplies no visible
+		// geometry. Only from here: the walk itself needs the real layout.
 		vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
 			() => [{ width: 100, height: 40 }] as unknown as DOMRectList
 		);
-		const app = renderApp();
-		await app.start(SUPERVISION);
-		const add = await expectStep(0);
-		fireEvent.click(add!);
-		await screen.findByRole(
-			'button',
-			{ name: 'managePeople.add.labelFor' },
-			SLOW
-		);
+		await openManageSupervisors();
 		const dialog = screen.getByRole('dialog', {
 			name: 'managePeople.supervision.title'
 		});

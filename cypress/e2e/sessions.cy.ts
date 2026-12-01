@@ -48,6 +48,10 @@ describe('Sessions', () => {
 					clientConsentRequired: false
 				}
 			]).as('handoverReasons');
+			// Spy only: the status reply comes from mockApi.
+			cy.intercept('GET', '**/service/users/sessions/*/case-handover').as(
+				'handoverStatus'
+			);
 			cy.intercept('POST', '**/case-handover/offers', (req) =>
 				req.reply({
 					requestId: 1,
@@ -79,7 +83,13 @@ describe('Sessions', () => {
 			cy.get('#flyout').should('be.visible');
 			cy.get('[data-cy=session-menu-group-handover]').click();
 			cy.get('[data-cy=session-menu-case-handover]').click();
-			cy.wait(['@handoverRecipients', '@handoverReasons']);
+			// The form needs all three answers before it can be filled in.
+			cy.wait([
+				'@handoverStatus',
+				'@handoverRecipients',
+				'@handoverReasons'
+			]);
+			cy.contains('Übergabeformular wird geladen').should('not.exist');
 			cy.get('[data-testid=supervisor-dialog-person]').should(
 				'be.visible'
 			);

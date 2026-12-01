@@ -14,6 +14,7 @@ import './authenticatedApp.styles.scss';
 export function NavigationStoryShell({
 	role,
 	liveChatViaSidebar = true,
+	displayViaSidebar,
 	hasAssignedConsultant = false,
 	tenantSettings,
 	appointmentFeatureEnabled,
@@ -26,6 +27,8 @@ export function NavigationStoryShell({
 }: Omit<React.HTMLAttributes<HTMLDivElement>, 'role'> & {
 	role: 'consultant' | 'asker';
 	liveChatViaSidebar?: boolean;
+	/** "Anzeige in der Menüleiste"; left out = field absent = pinned. */
+	displayViaSidebar?: boolean | null;
 	/** Show the advice seeker's calendar once a counsellor is assigned. */
 	hasAssignedConsultant?: boolean;
 	/** Träger settings for the story tenant. */
@@ -47,6 +50,7 @@ export function NavigationStoryShell({
 		<NavigationStoryProviders
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
+			displayViaSidebar={displayViaSidebar}
 			tenantSettings={tenantSettings}
 			appointmentFeatureEnabled={appointmentFeatureEnabled}
 			languageOptions={languageOptions}

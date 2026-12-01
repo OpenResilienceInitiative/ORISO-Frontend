@@ -18,6 +18,9 @@ $focus-ring-on-fill-color: var(--m3-on-primary, #ffffff);
 // WP-06 Activity Timeline — shared list-item selection tokens + mixins (Slice 0b)
 @import './listItemSelection';
 
+// FE#1134: what the user is moving wears the active colour (handles)
+@import './handles';
+
 // Pill entry of the appointment lists (Activity Timeline, counsellor calendar)
 @import './listEntryPill';
 @import './recipientRadio';
