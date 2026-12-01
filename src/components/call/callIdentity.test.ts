@@ -49,8 +49,7 @@ describe('what the call is told', () => {
 			ownCallIdentity({
 				userId: SEEKER,
 				userData: { userName: 'wolf_sandy_6095' },
-				isConsultant: false,
-				brand: BRAND
+				isConsultant: false
 			})
 		).toEqual({
 			kind: 'animal',
@@ -66,8 +65,7 @@ describe('what the call is told', () => {
 		const identity = ownCallIdentity({
 			userId: SEEKER,
 			userData: { userName: 'wolf_sandy_6095', avatarId: 'magpie' },
-			isConsultant: false,
-			brand: BRAND
+			isConsultant: false
 		});
 		expect(identity.file).toBe('magpie.svg');
 		expect(identity.name).toBe('wolf_sandy_6095');
