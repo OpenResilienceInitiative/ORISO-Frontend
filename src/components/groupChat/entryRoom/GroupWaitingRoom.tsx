@@ -27,6 +27,7 @@ import { JoinRefusalNotice } from './JoinRefusalNotice';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import {
 	type ModeratorCallKind,
+	moderatorSubtitleFallback,
 	moderatorSubtitleKey
 } from '../waitingClock/moderatorSubtitle';
 import { useGroupConsent } from '../consent/useGroupConsent';
@@ -459,8 +460,10 @@ export const GroupWaitingRoom = ({
 								}}
 							>
 								{moderator
-									? t(
-											`groupChat.join.waitingArea.countdown.${moderatorSubtitleKey(callKind)}`
+									? translateWithFallback(
+											t,
+											`groupChat.join.waitingArea.countdown.${moderatorSubtitleKey(callKind)}`,
+											moderatorSubtitleFallback(callKind)
 										)
 									: tr(
 											'noTimeHeadline',

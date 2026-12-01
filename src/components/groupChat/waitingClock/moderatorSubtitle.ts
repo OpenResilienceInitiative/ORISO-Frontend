@@ -16,3 +16,21 @@ export const moderatorSubtitleKey = (
 		: callKind === 'audio'
 			? 'moderatorSubtitleAudio'
 			: 'moderatorSubtitle';
+
+const MODERATOR_SUBTITLE_FALLBACK: Record<
+	ReturnType<typeof moderatorSubtitleKey>,
+	string
+> = {
+	moderatorSubtitle: 'Sie können den Chat starten, sobald Sie bereit sind.',
+	moderatorSubtitleVideo:
+		'Sie können den Video-Call starten, sobald Sie bereit sind.',
+	moderatorSubtitleAudio:
+		'Sie können den Audio-Call starten, sobald Sie bereit sind.'
+};
+
+/**
+ * The German line for `moderatorSubtitleKey`, for a cached catalogue that
+ * does not have the key yet, so the room never shows the raw key.
+ */
+export const moderatorSubtitleFallback = (callKind?: ModeratorCallKind) =>
+	MODERATOR_SUBTITLE_FALLBACK[moderatorSubtitleKey(callKind)];

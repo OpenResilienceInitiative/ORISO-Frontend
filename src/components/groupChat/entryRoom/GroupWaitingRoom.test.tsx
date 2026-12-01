@@ -813,12 +813,14 @@ describe('GroupWaitingRoom – running group and rules', () => {
 	/* An audio or video circle's moderator starts the call from here; the
 	   chat-start button is gone, so her line must not offer the chat. */
 	it.each([
-		['video', 'moderatorSubtitleVideo'],
-		['audio', 'moderatorSubtitleAudio'],
-		[undefined, 'moderatorSubtitle']
+		['video', 'Sie können den Video-Call starten, sobald Sie bereit sind.'],
+		['audio', 'Sie können den Audio-Call starten, sobald Sie bereit sind.'],
+		[undefined, 'Sie können den Chat starten, sobald Sie bereit sind.']
 	] as const)(
+		// The mock catalogue knows no key, so this is also the line a cached
+		// catalogue without the new keys shows instead of the raw key.
 		'gives the moderator of a %s circle the matching line',
-		(callKind, key) => {
+		(callKind, line) => {
 			render(
 				<GroupWaitingRoom
 					plannedStart={null}
@@ -835,7 +837,7 @@ describe('GroupWaitingRoom – running group and rules', () => {
 			);
 			expect(
 				screen.getByRole('heading', {
-					name: `groupChat.join.waitingArea.countdown.${key}`
+					name: line
 				})
 			).toBeTruthy();
 		}

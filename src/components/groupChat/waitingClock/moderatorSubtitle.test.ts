@@ -6,7 +6,10 @@ import fr from '../../../resources/i18n/fr/common.json';
 import ru from '../../../resources/i18n/ru/common.json';
 import ti from '../../../resources/i18n/ti/common.json';
 import tr from '../../../resources/i18n/tr/common.json';
-import { moderatorSubtitleKey } from './moderatorSubtitle';
+import {
+	moderatorSubtitleFallback,
+	moderatorSubtitleKey
+} from './moderatorSubtitle';
 
 type Catalogue = {
 	groupChat?: {
@@ -56,4 +59,14 @@ describe('moderator line in the waiting room', () => {
 			'Sie können den Audio-Call starten, sobald Sie bereit sind.'
 		);
 	});
+
+	// A cached catalogue without the new keys must not show the raw key.
+	it.each([['video'], ['audio'], [undefined]] as const)(
+		'falls back to the German line for %s',
+		(kind) => {
+			expect(moderatorSubtitleFallback(kind)).toBe(
+				countdownOf(de)[moderatorSubtitleKey(kind)]
+			);
+		}
+	);
 });
