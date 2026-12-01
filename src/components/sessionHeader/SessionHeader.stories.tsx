@@ -1251,19 +1251,34 @@ export const ActiveConversationManyParticipants: Story = {
  * buttons move into the kebab on the phone is Frank's call (stage v3 review).
  */
 export const ActiveConversationManyParticipantsPhone: Story = {
-	name: 'Active conversation — six participants on the phone (1 + "+5")',
+	name: 'Active conversation — six participants on the phone (faces that fit + "+N")',
 	globals: phone390Globals,
 	render: () => renderSessionHeader(mockActiveConversationManyParticipants()),
 	play: async ({ canvasElement }) => {
+		// Frank, 1 Dec 2026: at least one face, the "+N" badge right next to
+		// it, and more faces wherever the name can spare the room.
 		await waitFor(() => {
-			expect(
-				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(1);
+			const faces = canvasElement.querySelectorAll(
+				'[data-cy="participant-avatar"]'
+			).length;
+			expect(faces).toBeGreaterThanOrEqual(1);
+			expect(faces).toBeLessThanOrEqual(3);
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toBe('+5');
+			).toBe(`+${6 - faces}`);
 		});
+		const lastFace = [
+			...canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
+		]
+			.at(-1)!
+			.getBoundingClientRect();
+		const badge = canvasElement
+			.querySelector('[data-cy="participant-overflow"]')!
+			.getBoundingClientRect();
+		// The badge sits on the last face, not somewhere else in the row.
+		await expect(badge.left).toBeLessThan(lastFace.right);
+		await expect(badge.right).toBeGreaterThan(lastFace.right);
 		const { titleRect } = await expectTitleClearOfActions(canvasElement);
 		const stackElement = canvasElement.querySelector(
 			'[data-cy="session-header-participants"]'

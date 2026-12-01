@@ -128,7 +128,10 @@ import {
 	buildSupervisorSystemMessagePayload,
 	type SupervisorSystemMessageKind
 } from './supervisorSystemMessage';
-import { resolveRoomHeaderDensity } from './roomHeaderDensity';
+import {
+	fittingStackFaces,
+	resolveRoomHeaderDensity
+} from './roomHeaderDensity';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
 import { canRecommendFurtherCounselling } from '../furtherCounselling/furtherCounsellingRules';
 import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
@@ -187,6 +190,12 @@ type SupervisorSnapshot = {
 
 const EMPTY_SUPERVISORS: SessionSupervisor[] = [];
 
+/**
+ * The type pill (76 px with its "+") less the stack's 8 px overlap, plus the
+ * 6 px inset before the name: what the name row spends besides stack + name.
+ */
+const TYPE_PILL_CHROME_WIDTH = 76 - 8 + 6;
+
 export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const { t: translate } = useTranslation([
 		'common',
@@ -219,6 +228,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		phone: untilM
 	});
 	const callsInMenu = props.callsInMenu || density.callsInMenu;
+	// The row the stack shares with the name: on a narrow header it shows as
+	// many faces next to the "+N" badge as the name can spare (Frank, 1 Dec).
+	const [usernameRef, usernameBounds] = useMeasure({
+		polyfill: ResizeObserver
+	});
 	const {
 		featureSupervisionEnabled = true,
 		featureSupervisionAnonymousChatsEnabled = true,
@@ -1136,6 +1150,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					</Link>
 				)}
 				<div
+					ref={usernameRef}
 					className={clsx('sessionInfo__username', {
 						'sessionInfo__username--deactivate': !showAskerProfile
 					})}
@@ -1283,7 +1298,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										/* Phone (< 900 px): one avatar + a
 										   compact "+N" — the title keeps the
 										   width it shares with the stack. */
-										maxVisible={density.stackMaxVisible}
+										maxVisible={fittingStackFaces({
+											total: new Set(
+												headerParticipants.map(
+													(p) => p.userId
+												)
+											).size,
+											rowWidth: usernameBounds.width,
+											chromeWidth: TYPE_PILL_CHROME_WIDTH,
+											floor: density.stackMaxVisible
+										})}
 										className="sessionInfo__participants"
 										data-cy="session-header-participants"
 									/>
