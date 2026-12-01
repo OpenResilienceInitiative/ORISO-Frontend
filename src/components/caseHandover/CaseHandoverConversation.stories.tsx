@@ -8,7 +8,7 @@ import {
 	phone390Globals,
 	desktop1440Globals
 } from '../message/messageStoryShell';
-import { UserDataContext, TenantContext } from '../../globalState';
+import { AUTHORITIES, UserDataContext, TenantContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import type { TenantDataInterface } from '../../globalState/interfaces';
 import {
@@ -56,7 +56,12 @@ function Journey({
 }) {
 	const futurePreference = React.useRef(false);
 	const saved = React.useRef(
-		mockUserData({ userId: MOCK_ASKER_MATRIX_ID, email: undefined })
+		mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			email: undefined,
+			/* The advice seeker's journey: the first reply is theirs (C-W3). */
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		} as any)
 	);
 	const [userData, setUserData] = React.useState(saved.current);
 	const [reloadKey, setReloadKey] = React.useState(0);

@@ -6,6 +6,13 @@ import { Button, BUTTON_TYPES } from '../button/Button';
 import './productTour.styles.scss';
 import { ReactComponent as CloseIcon } from '../../resources/img/icons/x.svg';
 import { usePracticeActive } from '../../practice/usePracticeActive';
+import { PerspectivePreviewDialog } from '../../practice/preview/PerspectivePreviewDialog';
+import {
+	PERSPECTIVE_SCENES,
+	type PerspectiveSceneId,
+	sceneList
+} from '../../practice/preview/perspectiveScenes';
+import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined';
 import { observePracticeCardBlockSize } from '../../practice/practiceCardBlockSize';
 
 /**
@@ -41,6 +48,16 @@ export const ProductTourTooltip = ({
 	// that cannot be undone.
 	const showNext = !step.data?.advanceOn;
 	const showBack = index > 0 && !step.data?.hideBack;
+
+	// Optional: how the other side sees this step (P0 Übungen).
+	// SAFETY: `data` is the tour step's own `TourStep['data']`; its
+	// `perspective` field is typed there, joyride only passes it through.
+	const perspective = step.data?.perspective as
+		| PerspectiveSceneId
+		| readonly PerspectiveSceneId[]
+		| undefined;
+	const firstScene = perspective ? sceneList(perspective)[0] : undefined;
+	const [showPerspective, setShowPerspective] = React.useState(false);
 
 	const nextLabel = isLastStep
 		? translate('walkthrough.step.done')
@@ -80,6 +97,38 @@ export const ProductTourTooltip = ({
 					})
 				}}
 			/>
+			{perspective && firstScene && PERSPECTIVE_SCENES[firstScene] && (
+				<>
+					<button
+						type="button"
+						className="productTourTooltip__perspective"
+						onClick={() => setShowPerspective(true)}
+						data-testid="tour-perspective-open"
+					>
+						<PhoneIphoneOutlinedIcon
+							fontSize="small"
+							aria-hidden="true"
+						/>
+						{translate(
+							`practice.preview.heading.${PERSPECTIVE_SCENES[firstScene].perspective}`
+						)}
+					</button>
+					<PerspectivePreviewDialog
+						open={showPerspective}
+						scene={perspective}
+						onClose={() => setShowPerspective(false)}
+						// Practice: the step's X (the way out) stays
+						// reachable by keyboard while the preview is open.
+						reachableOutside={
+							showPerspective
+								? document.querySelector<HTMLElement>(
+										'[data-practice-controls]'
+									)
+								: null
+						}
+					/>
+				</>
+			)}
 			{(showBack || showNext) && (
 				<div className="productTourTooltip__actions">
 					{showBack && (

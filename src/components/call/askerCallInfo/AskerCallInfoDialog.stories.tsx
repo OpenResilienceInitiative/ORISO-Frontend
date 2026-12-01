@@ -71,6 +71,26 @@ export const WithoutAppointment: Story = {
 	}
 };
 
+export const WaitingForCounsellor: Story = {
+	name: 'Without counsellor yet (enquiry not taken)',
+	args: {
+		state: { status: 'none' },
+		selfBooking: true,
+		counsellorAssigned: false
+	},
+	play: async () => {
+		const view = within(document.body);
+		await expect(
+			await view.findByText(
+				/sobald eine Beratungsperson|as soon as a counsellor/
+			)
+		).toBeInTheDocument();
+		await expect(
+			view.queryByTestId('asker-call-info-request')
+		).not.toBeInTheDocument();
+	}
+};
+
 export const Loading: Story = {
 	args: { state: { status: 'loading' } }
 };

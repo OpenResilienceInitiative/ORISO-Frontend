@@ -22,6 +22,13 @@ import {
 	registerDeviceSigningPassword
 } from './matrixInteractiveAuth';
 
+const releaseToggles: Record<string, boolean> = {};
+vi.mock('../utils/appConfig', () => ({
+	get appConfig() {
+		return { releaseToggles };
+	}
+}));
+
 vi.mock('./draftAuthSession', () => ({
 	getDraftAuthSessionIdentity: () => 'synthetic-authenticated-session'
 }));
@@ -331,6 +338,42 @@ describe('matrixKeyBackupService (#437)', () => {
 			).resolves.toBeNull();
 		});
 
+		it('parks the first dehydrated device inside the setup scope on a first login (FE#2637)', async () => {
+			releaseToggles.enableDeviceDehydration = true;
+			let client: any;
+			const startDehydration = vi.fn(async () => {
+				const key = await secretStorageKeyCallback(
+					client,
+					{
+						keys: {
+							'key-id-1': {
+								mac: 'test-mac',
+								algorithm: 'm.secret_storage.v1.aes-hmac-sha2'
+							}
+						}
+					} as any,
+					'org.matrix.msc3814'
+				);
+				if (!key) throw new Error('dehydration key unavailable');
+			});
+			const crypto = buildCrypto({
+				isDehydrationSupported: vi.fn().mockResolvedValue(true),
+				startDehydration
+			});
+			client = buildClient(crypto);
+
+			await setUpRecovery(client);
+
+			expect(startDehydration).toHaveBeenCalledWith({ rehydrate: true });
+			await expect(startDehydration.mock.results[0].value).resolves.toBe(
+				undefined
+			);
+			expect(
+				crypto.checkKeyBackupAndEnable.mock.invocationCallOrder[0]
+			).toBeLessThan(startDehydration.mock.invocationCallOrder[0]);
+			delete releaseToggles.enableDeviceDehydration;
+		});
+
 		it('classifies the failing phase without exposing SDK details and clears the cached key', async () => {
 			const crypto = buildCrypto({
 				bootstrapSecretStorage: vi
@@ -399,6 +442,75 @@ describe('matrixKeyBackupService (#437)', () => {
 			expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled();
 			expect(crypto.importSecretsBundle).toHaveBeenCalled();
 			expect(crypto.crossSignDevice).toHaveBeenCalled();
+		});
+
+		/* FE#2637 (B3): keys sent while a counsellor had no running device
+		   reach only the parked (dehydrated) device. A fresh login can read
+		   them only if it rehydrates while the secret-storage key is still in
+		   the recovery scope; outside it the callback answers null. */
+		const dehydrationKeyProbe = (getClient: () => any) =>
+			vi.fn(async () => {
+				const key = await secretStorageKeyCallback(
+					getClient(),
+					{
+						keys: {
+							'key-id-1': {
+								mac: 'test-mac',
+								algorithm: 'm.secret_storage.v1.aes-hmac-sha2'
+							}
+						}
+					} as any,
+					'org.matrix.msc3814'
+				);
+				if (!key) throw new Error('dehydration key unavailable');
+			});
+
+		it('rehydrates the parked device while the recovered key is still in scope (FE#2637)', async () => {
+			releaseToggles.enableDeviceDehydration = true;
+			let client: any;
+			const startDehydration = dehydrationKeyProbe(() => client);
+			const crypto = buildCrypto({
+				isDehydrationSupported: vi.fn().mockResolvedValue(true),
+				startDehydration
+			});
+			client = buildClient(crypto);
+
+			await recoverWithKey(client, VALID_ENCODED_KEY);
+
+			expect(startDehydration).toHaveBeenCalledWith({ rehydrate: true });
+			await expect(startDehydration.mock.results[0].value).resolves.toBe(
+				undefined
+			);
+			// Rehydrate only once this device carries the recovered identity.
+			expect(
+				crypto.crossSignDevice.mock.invocationCallOrder[0]
+			).toBeLessThan(startDehydration.mock.invocationCallOrder[0]);
+			delete releaseToggles.enableDeviceDehydration;
+		});
+
+		it('keeps recovery successful when dehydration fails (FE#2637)', async () => {
+			releaseToggles.enableDeviceDehydration = true;
+			const crypto = buildCrypto({
+				isDehydrationSupported: vi.fn().mockResolvedValue(true),
+				startDehydration: vi.fn().mockRejectedValue(new Error('boom'))
+			});
+
+			await expect(
+				recoverWithKey(buildClient(crypto), VALID_ENCODED_KEY)
+			).resolves.toEqual({ imported: 12, total: 12 });
+			delete releaseToggles.enableDeviceDehydration;
+		});
+
+		it('does not dehydrate when the release toggle is off (FE#2637)', async () => {
+			const startDehydration = vi.fn();
+			const crypto = buildCrypto({
+				isDehydrationSupported: vi.fn().mockResolvedValue(true),
+				startDehydration
+			});
+
+			await recoverWithKey(buildClient(crypto), VALID_ENCODED_KEY);
+
+			expect(startDehydration).not.toHaveBeenCalled();
 		});
 
 		it('clears the cached key after recovery, success or failure', async () => {

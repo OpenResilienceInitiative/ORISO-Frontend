@@ -5616,6 +5616,7 @@
 			"none": "Für dieses Gespräch ist noch kein Termin vereinbart.",
 			"requestHint": "Schreiben Sie Ihrer Beratungsperson im Chat, wann es Ihnen passt.",
 			"requestHintBooking": "Wählen Sie eine freie Zeit Ihrer Beratungsperson und buchen Sie den Termin direkt.",
+			"awaitingCounsellor": "Termine können Sie buchen, sobald eine Beratungsperson Ihre Anfrage angenommen hat.",
 			"request": "Termin anfragen",
 			"loading": "Der Termin wird geladen …",
 			"error": "Der Termin konnte gerade nicht geladen werden. Bitte versuchen Sie es später noch einmal.",
@@ -7496,6 +7497,61 @@
 					"title": "Sprachnachricht (Übung)",
 					"description": "Hier nehmen Sie eine Sprachnachricht auf. In der Übung wird nichts aufgenommen und nichts gesendet."
 				}
+			}
+		},
+		"preview": {
+			"close": "Schließen",
+			"demo": "Demo",
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "Meine Beratung"
+			},
+			"line": {
+				"supervision": "Supervision zu {{asker}}",
+				"asker": "Ihre Beratung mit {{counsellor}}"
+			},
+			"step": {
+				"idle": "Das Handy liegt bereit, die App ist offen.",
+				"ringing": "Ihr Anruf kommt an, mit Ihrem Namen.",
+				"connected": "Das Gespräch läuft.",
+				"ended": "Der Anruf ist beendet.",
+				"notified": "Eine Benachrichtigung zeigt Ihre Sprachnachricht.",
+				"opened": "Die Sprachnachricht steht im Chat."
+			},
+			"try": {
+				"answer": "Zum Ausprobieren: auf „Annehmen“ tippen",
+				"hangUp": "Zum Ausprobieren: auflegen",
+				"notice": "Zum Ausprobieren: die Benachrichtigung antippen",
+				"play": "Zum Ausprobieren: die Sprachnachricht abspielen"
+			},
+			"hangUp": "Auflegen",
+			"callEnded": "Anruf beendet",
+			"voiceNotice": "Neue Sprachnachricht",
+			"justNow": "gerade eben",
+			"pause": "Anhalten",
+			"play": "Abspielen",
+			"replay": "Nochmal",
+			"speed": "Doppelte Geschwindigkeit",
+			"phoneOf": {
+				"supervisor": "Handy der Supervisor:in",
+				"asker": "Handy der ratsuchenden Person"
+			},
+			"sampleData": "Beispieldaten. Hier wird nichts gesendet und niemand angerufen.",
+			"you": "Sie",
+			"heading": {
+				"supervisor": "Perspektive: Supervisor:in",
+				"asker": "Perspektive: ratsuchende Person"
+			},
+			"scenes": "Was soll das Handy zeigen?",
+			"scene": {
+				"supervisor-video-call": "Videoanruf",
+				"supervisor-audio-call": "Audioanruf",
+				"supervisor-voice-message": "Sprachnachricht",
+				"asker-video-call": "Videoanruf"
+			},
+			"cast": {
+				"asker": "Sam Muster",
+				"supervisor": "Robin Beispiel"
 			}
 		}
 	},
