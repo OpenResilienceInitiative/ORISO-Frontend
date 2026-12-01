@@ -112,6 +112,7 @@ export const NotificationSettingsPanel = () => {
 			/>
 
 			<Switch
+				tourTarget="settings-mute"
 				titleKey="profile.notificationSettings.globalMute"
 				checked={settings.globalMute}
 				onChange={(checked) => updateSettings({ globalMute: checked })}
@@ -144,6 +145,7 @@ export const NotificationSettingsPanel = () => {
 						/>
 					) : (
 						<Switch
+							tourTarget="settings-browser"
 							titleKey="profile.notificationSettings.browser.title"
 							descriptionKey="profile.notificationSettings.browser.description"
 							checked={effectiveBrowserNotificationsEnabled(
@@ -218,7 +220,11 @@ export const NotificationSettingsPanel = () => {
 					updateSettings({ families: { system: checked } })
 				}
 			/>
-			<div className="notifConfig__row" data-cy="notif-system-tone">
+			<div
+				className="notifConfig__row"
+				data-cy="notif-system-tone"
+				data-tour-target="settings-system-tone"
+			>
 				<span className="notifConfig__label" aria-hidden="true">
 					{t('profile.notifications.config.systemTone')}
 				</span>

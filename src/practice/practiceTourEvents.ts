@@ -33,6 +33,10 @@ export const PRACTICE_TOUR_EVENTS = {
 	calendarBlockerCreated: 'practice:calendar-blocker-created',
 	/** The Sprechstunden were saved with automatic confirmation on. */
 	calendarAutoAcceptOn: 'practice:calendar-auto-accept-on',
+	/** "Arbeitszeit festlegen" was saved with a lunch break. */
+	calendarPauseSaved: 'practice:calendar-pause-saved',
+	/** "Abwesenheit" was saved (in memory). */
+	calendarAbsenceSaved: 'practice:calendar-absence-saved',
 	/** The Supervision tour (FE#2545): the counsellor wrote in the
 	 * supervision chat (not a system notice). */
 	supervisionMessageSent: 'practice:supervision-message-sent',

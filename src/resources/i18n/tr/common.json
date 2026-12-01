@@ -6794,11 +6794,11 @@
 		},
 		"profile": {
 			"title": "Profiliniz",
-			"summary": "Profil, yokluk, bildirimler, güvenlik ve ekran ayarları artık nerede.",
+			"summary": "Ayarlarınız adım adım: yokluk, bildirimler, sesler, güvenlik, ekran ve klavye.",
 			"step": {
 				"overview": {
 					"title": "Profiliniz",
-					"intro": "Profilinizde verileriniz ve ayarlarınız Genel, Etkinliklerim, Ayarlar ve Yardım bölümlerinde yer alır. Bu tur en önemli kartları gösterir."
+					"intro": "Profilde ORISO'nun sizin için nasıl çalışacağını ayarlarsınız. Tur her önemli ayarı sırayla gösterir."
 				},
 				"public": {
 					"title": "Kamu verileri",
@@ -6806,19 +6806,19 @@
 				},
 				"absence": {
 					"title": "Yokluğum",
-					"intro": "Yokluğunuzu buraya girin. Danışanlar o zaman yokluk mesajınızı görür."
+					"intro": "Burada bir yokluk mesajı bırakırsınız, isterseniz başlangıç ve bitiş tarihiyle. \"Tavsiye isteyen kişileri yokluğum hakkında bilgilendirmek\" açıkken danışanlar siz yokken bu mesajı görür."
 				},
 				"notifications": {
 					"title": "Bildirimler",
-					"intro": "E-posta ve tarayıcıda neler hakkında bilgilendirileceğinizi burada seçersiniz."
+					"intro": "Yeni şeylerden nasıl haberdar olacağınızı burada belirlersiniz: e-postayla, tarayıcıda ve sesle."
 				},
 				"security": {
 					"title": "Güvenlik",
-					"intro": "„Giriş ve hesap“ altında şifrenizi değiştirir ve iki faktörlü doğrulamayı yönetirsiniz. Yeni: eski mesajları kurtarma – şifreli mesajları yeni bir cihazda da okuyabilmek için bunu kurun."
+					"intro": "\"Giriş ve hesap\" altında şifrenizi değiştirir ve iki faktörlü doğrulamayı yönetirsiniz."
 				},
 				"display": {
 					"title": "Ekran",
-					"intro": "Burada efektleri, zaman çizelgesini ve arayüz dilini ayarlarsınız."
+					"intro": "\"Ekran\" bölümünde metin boyutunu, renk düzenini ve kontrastı, ayrıca efektleri ve listelerinizin görünümünü ayarlarsınız."
 				},
 				"shortcuts": {
 					"title": "Klavye kısayolları",
@@ -6827,6 +6827,50 @@
 				"helpTours": {
 					"title": "Turlar",
 					"intro": "Herhangi bir turu buradan yeniden başlatın. „Tur düğmesini göster“ sağ alttaki „?“ düğmesini gösterir veya gizler."
+				},
+				"email": {
+					"title": "E-posta",
+					"intro": "\"E-posta bildirimlerine izin ver\" ile beş dakika içinde yanıt vermezseniz bir e-posta alırsınız. Altında bunun hangi durumlar için olacağını seçersiniz."
+				},
+				"areas": {
+					"title": "Alana göre sesler",
+					"intro": "Talep, Görüşme ve Zamana duyarlı için sesi ve banner'ı ayrı ayrı ayarlarsınız. ▶ ile bir sesi önceden dinlersiniz."
+				},
+				"dnd": {
+					"title": "Rahatsız etmeyin",
+					"intro": "\"Rahatsız etmeyin\", sesleri ve açılır pencereleri seçtiğiniz bir süre için durdurur, örneğin bir randevu sırasında. Sonra her şey yeniden açılır."
+				},
+				"browser": {
+					"title": "Tarayıcıda açılır pencereler",
+					"intro": "\"Tarayıcı bildirimleri\", ORISO arka plandayken bile bir açılır pencere gösterir. Tarayıcı bunun için bir kez izninizi ister."
+				},
+				"mute": {
+					"title": "Her şey sessiz",
+					"intro": "\"Tüm bildirimleri sessize al\" siz yeniden kapatana kadar her şeyi kapatır. Kısa molalar için \"Rahatsız etmeyin\" daha iyidir."
+				},
+				"tone": {
+					"title": "Sistem bildirimleri sesi",
+					"intro": "Burada sistem bildirimlerinin sesini ve ses düzeyini seçersiniz. Dinlemek için ▶ düğmesine basın."
+				},
+				"recovery": {
+					"title": "Eski mesajları koruyun",
+					"intro": "Önemli: \"Eski mesajları kurtarma\" olmadan şifreli mesajları yeni bir cihazda okuyamazsınız. Bunu burada kurun, tercihen turdan hemen sonra."
+				},
+				"timeline": {
+					"title": "Listede randevular",
+					"intro": "Görüşme listesinin yaklaşan randevuları nasıl göstereceğini seçin: üstte ayrı ya da tek bir kesintisiz zaman çizelgesinde."
+				},
+				"language": {
+					"title": "Dil",
+					"intro": "\"Dil\" bölümünde arayüzün dilini seçersiniz. Danışanlar bunu görmez."
+				},
+				"sendKey": {
+					"title": "Mesaj gönder",
+					"intro": "\"Mesaj Gönder\" bölümünde bir mesajın hangi tuşla gönderileceğini belirlersiniz."
+				},
+				"liveChat": {
+					"title": "Canlı sohbet",
+					"intro": "\"Uygunum\" açıkken bekleyen anonim danışanları \"Live-Chat istekleri\" altında görürsünüz. Bunu yalnızca hemen yanıt verebilecekseniz açın."
 				}
 			}
 		},
@@ -6852,7 +6896,7 @@
 				},
 				"workingHours": {
 					"title": "Çalışma saatleri",
-					"intro": "Çalışma saatleriniz danışanların ne zaman randevu alabileceğini belirler. „Değiştir“ ile ayarlayın."
+					"intro": "Çalışma saatleriniz takvimde açık renkte, geri kalan her şey gölgeli görünür. Bu saatlerin dışında da randevu verilebilir; saatleri \"Değiştir\" ile ayarlarsınız."
 				},
 				"settings": {
 					"title": "Takvim ayarları",
@@ -6864,31 +6908,51 @@
 				},
 				"practiceIntro": {
 					"title": "Takvim alıştırması",
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular, bir randevu bağlantısı ve engellenmiş zaman girecek, otomatik onayı açacaksınız."
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular ve bir doğrudan davet oluşturacak, bir randevuyu iptal edecek, engellenmiş zaman, mola ve yokluk girecek ve otomatik onayı açacaksınız."
+				},
+				"practiceOverview": {
+					"title": "Randevularınız",
+					"intro": "Solda „Sıradaki“ ve çalışma saatleriniz, sağda tüm girişlerle takvim var. Üstte „Yeni“ ile giriş eklersiniz, görünümü değiştirirsiniz ve ⋮ altında ayarları bulursunuz."
 				},
 				"practiceAppointment": {
 					"title": "Randevu gir",
-					"intro": "„Yeni“ye tıklayın, „Danışmanlık“ altında kurgusal kişiyi seçin ve „Oluştur“a tıklayın. „Bağlantıyla başka kişileri davet et“ bu sefer kapalı kalsın."
+					"intro": "\"Yeni\"ye tıklayın, \"Danışmanlık\" altında kurgusal danışan kişiyi seçin ve \"Oluştur\"a tıklayın. \"Bağlantıyla başka kişileri davet et\" bu sefer kapalı kalsın."
+				},
+				"practiceCall": {
+					"title": "Randevu araması",
+					"intro": "Randevu saatinde görüntülü aramayı sohbette ya da randevuda \"Görüntülü aramayı başlat\" ile başlatırsınız ve danışan kişinin telefonu çalar. Bunun onda nasıl göründüğünü \"Perspektif: danışan kişi\" gösterir."
 				},
 				"practiceInvitation": {
-					"title": "Randevu bağlantısı oluştur",
-					"intro": "„Yeni“yi tekrar açın, aynı kişiyi seçin, „Bağlantıyla başka kişileri davet et“i açın ve „Oluştur“a tıklayın. Ardından gördüğünüz bağlantı bir alıştırma bağlantısıdır ve hiçbir yere gitmez."
+					"title": "Doğrudan davet oluşturma",
+					"intro": "\"Yeni\"yi tekrar açın, aynı kişiyi seçin, \"Bağlantıyla başka kişileri davet et\"i açın ve \"Oluştur\"a tıklayın (çakışma varsa \"Yine de oluştur\"). Ardından gördüğünüz bağlantı bir alıştırma bağlantısıdır ve hiçbir yere gitmez."
 				},
 				"practiceCancel": {
 					"title": "Randevuyu iptal et",
-					"intro": "Yeni randevularınız „Sıradaki“ altında listelenir. Birine tıklayın, „Randevuyu iptal et“i seçin ve onaylayın."
+					"intro": "Davet hâlâ açıksa \"Tamam\" ile kapatın. Ardından \"Sıradaki\" altında yeni bir randevuya tıklayın, \"Randevuyu iptal et\"i seçin ve onaylayın."
 				},
 				"practiceBlocker": {
 					"title": "Engellenmiş zaman gir",
-					"intro": "Engellenmiş zamanda kimse sizden randevu alamaz. „Yeni“yi açın, „Engellenmiş zaman“ sekmesine geçin ve „Ekle“ye tıklayın."
+					"intro": "Engellenmiş zamanda kimse sizden randevu alamaz. \"Yeni\"yi açın, \"Engellenmiş zaman\" sekmesine geçin ve \"Ekle\"ye tıklayın (çakışma varsa \"Yine de oluştur\")."
+				},
+				"practicePause": {
+					"title": "Öğle molası ayarla",
+					"intro": "⋮ menüsünü açın, \"Çalışma saatlerini belirle\"yi seçin, bir gün için \"Mola\"yı işaretleyin ve \"Kaydet\"e tıklayın. Mola takvimde gölgeli görünür; danışanlar yalnızca görüşme saatlerinizde randevu alabilir."
+				},
+				"practiceAbsence": {
+					"title": "Yokluk gir",
+					"intro": "\"Yeni\"yi açın, \"Yokluk\" sekmesine geçin, günleri seçin ve \"Yokluğu kaydet\"e tıklayın (çakışma varsa \"Yine de oluştur\"). Danışanlar o zaman burada olmadığınızı görür; alıştırmada gerçek profiliniz değişmez."
+				},
+				"practiceWeek": {
+					"title": "Hafta görünümü",
+					"intro": "Üstte görünümü (\"Liste\") açın ve \"Hafta\"yı seçin. Orada randevuları, engellenmiş zamanı, molayı ve yokluğu bir bakışta görürsünüz."
 				},
 				"practiceAutoAccept": {
 					"title": "Otomatik onayla",
-					"intro": "⋮ menüsünü, ardından „Görüşme saatleri“ni açın, „Rezervasyonları otomatik onayla“yı açın ve „Görüşme saatlerini kaydet“e tıklayın. Böylece görüşme saatlerinizdeki rezervasyonlar hemen kesinleşir."
+					"intro": "⋮ menüsünü, ardından \"Görüşme saatleri\"ni açın, \"Rezervasyonları otomatik onayla\"yı açın ve \"Görüşme saatlerini kaydet\"e tıklayın. Görüşme saatlerinizdeki bir rezervasyon \"Ön bildirim süresi\"nden önce gelirse hemen kesinleşir; kısa süre kala gelenler talep olarak kalır."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Randevular ve bir randevu bağlantısı oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman girdiniz ve rezervasyonları otomatik onayladınız. Gerçek takvimde kişi her randevuyu sohbette öğrenir."
+					"intro": "Randevular ve bir doğrudan davet oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman, mola ve yokluk girdiniz ve otomatik onayı açtınız. Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
 				}
 			}
 		},
@@ -7547,11 +7611,41 @@
 				"supervisor-video-call": "Görüntülü arama",
 				"supervisor-audio-call": "Sesli arama",
 				"supervisor-voice-message": "Sesli mesaj",
-				"asker-video-call": "Görüntülü arama"
+				"asker-video-call": "Görüntülü arama",
+				"asker-appointment-video": "Randevu & arama",
+				"asker-appointment-join": "Katıl",
+				"asker-appointment-changes": "Değişiklikler"
 			},
 			"cast": {
 				"asker": "Sam Örnek",
 				"supervisor": "Robin Deneme"
+			},
+			"appointment": {
+				"callButton": "Ara",
+				"nextAt": "Sonraki randevu: {{date}}",
+				"step": {
+					"list": "Danışmanınız görüntülü aramalı bir randevu ekler. Randevu listede hemen danışmanlığınızın yanında görünür.",
+					"notice": "Sohbette: gün ve saatle birlikte „Randevu belirlendi“. Üstte sonraki randevu yazar.",
+					"callInfo": "Arama düğmesi açıklar: danışmanınız sizi randevu saatinde arar.",
+					"day": "Randevu günü, saat 10'dan kısa süre önce: uygulama açık.",
+					"ringing": "Saati gelince telefon çalar: danışmanınızdan görüntülü arama.",
+					"connected": "Görüşme sürüyor.",
+					"ended": "Sohbette sona eren arama ve süresi görünür.",
+					"running": "Zil sesini mi kaçırdınız? Sohbette „Katıl“ ile birlikte „Görüntülü arama sürüyor“ yazar.",
+					"check": "Katılmadan önce: kamerayı ve mikrofonu kontrol edin. Öncesinde kimse sizi görmez veya duymaz.",
+					"moved": "Danışman randevuyu erteler: eski randevunun üstü çizilir, yenisi altında görünür.",
+					"menu": "Üstteki randevuda: „Hatırlatma“ (yakında) ve „1:1 iptal et“ seçenekli bir menü.",
+					"cancelled": "Randevu iptal edilirse sohbette üstü çizili görünür.",
+					"missed": "Yanıt vermediniz mi? Sohbette „Cevapsız görüntülü arama“ yazar."
+				},
+				"try": {
+					"list": "Deneyin: danışmanlığa dokunun",
+					"notice": "Deneyin: üstteki arama düğmesine dokunun",
+					"callInfo": "Deneyin: notu kapatın",
+					"running": "Deneyin: „Katıl“a dokunun",
+					"check": "Deneyin: „Şimdi katıl“",
+					"menu": "Deneyin: randevudaki menüyü açın"
+				}
 			}
 		}
 	},

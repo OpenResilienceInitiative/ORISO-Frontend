@@ -108,6 +108,42 @@ export const AskerVideoCall: Story = {
 	args: { scene: 'asker-video-call' }
 };
 
+export const AskerAppointmentVideo: Story = {
+	name: 'Advice seeker · appointment with a video call (3 scenes)',
+	args: {
+		scene: [
+			'asker-appointment-video',
+			'asker-appointment-join',
+			'asker-appointment-changes'
+		],
+		autoplay: false
+	},
+	play: async () => {
+		const page = within(document.body);
+		await userEvent.click(
+			await page.findByRole('button', { name: /Bea Beraterin/ })
+		);
+		await expect(await page.findByText('Termin vereinbart')).toBeTruthy();
+		await userEvent.click(
+			await page.findByTestId(
+				'practice-preview-scene-asker-appointment-join'
+			)
+		);
+		// The chat's call card; the pennant above has a join button too.
+		const thread = await waitFor(() => {
+			const element = document.querySelector('.practicePreview__thread');
+			if (!element) throw new Error('no thread yet');
+			return element as HTMLElement;
+		});
+		await userEvent.click(
+			await within(thread).findByRole('button', { name: 'Beitreten' })
+		);
+		await expect(
+			await page.findByText('Kamera und Mikrofon prüfen')
+		).toBeTruthy();
+	}
+};
+
 export const StepByHand: Story = {
 	name: 'Paused: step through by hand',
 	args: { autoplay: false },
