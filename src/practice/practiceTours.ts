@@ -246,6 +246,8 @@ export const practiceSupervisionTour: TourDefinition = {
 			target: 'supervision-panel-calls',
 			perspective: SUPERVISOR_PERSPECTIVE,
 			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
 			...sup('calls')
 		},
 		{

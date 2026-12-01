@@ -285,6 +285,8 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 		expect(step('assigned').hideBack).toBe(true);
 		expect(step('same-access').hideBack).toBe(true);
 		expect(step('calls').hideBack).toBe(true);
+		// Keyboard users can reach the call buttons.
+		expect(step('calls').interactive).toBe(true);
 	});
 
 	it('shows the chip step only where the chip is (optional), everything else is required', () => {

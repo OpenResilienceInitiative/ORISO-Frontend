@@ -782,14 +782,18 @@ const progressWrites = () =>
 		)
 		.map(({ status }) => status);
 
-/** The tour step's X: the only exit from practice (P0 Übungen). */
+/**
+ * The tour step's X: the only exit from practice (P0 Übungen). The X calls
+ * `controls.skip('button_close')`, which Joyride reports as a skipped tour
+ * end; this sends that same event shape.
+ */
 const closeTour = () =>
 	act(() => {
 		joyride!.onEvent({
-			action: 'close',
+			action: 'skip',
 			index: joyride!.stepIndex,
-			status: 'running',
-			type: 'step:after'
+			status: 'skipped',
+			type: 'tour:end'
 		});
 	});
 

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MicIcon from '@mui/icons-material/Mic';
@@ -30,6 +30,8 @@ export type PracticeCallStartKind = 'circle' | 'video' | 'audio' | 'voice';
 
 let openRunId: number | null = null;
 let openKind: PracticeCallStartKind = 'circle';
+/** Whether the card offers the supervisor's phone (see `simulatePracticeCallStart`). */
+let openWithPreview = true;
 const listeners = new Set<() => void>();
 
 const currentRunId = (): number | null => {
@@ -41,12 +43,18 @@ const notify = () => listeners.forEach((listener) => listener());
 
 /** The simulated call start; does nothing outside practice. */
 export const simulatePracticeCallStart = (
-	kind: PracticeCallStartKind = 'circle'
+	kind: PracticeCallStartKind = 'circle',
+	/**
+	 * The supervisor's phone fits only what goes to the supervisor: a voice
+	 * message recorded in the advice seeker's conversation goes to them.
+	 */
+	{ toSupervisor = true }: { toSupervisor?: boolean } = {}
 ): void => {
 	const runId = currentRunId();
 	if (runId === null) return;
 	openRunId = runId;
 	openKind = kind;
+	openWithPreview = toSupervisor;
 	notify();
 	if (kind !== 'circle') return;
 	// A macrotask later, like the click advance: the dialog is on screen
@@ -104,17 +112,25 @@ export const PracticeCallStartCard = ({
 	open,
 	onClose,
 	reachableOutside,
+	withPreview = true,
 	autoplay = true
 }: {
 	kind: PracticeCallStartKind;
 	open: boolean;
 	onClose: () => void;
 	reachableOutside?: HTMLElement | null;
+	/** Off where the action does not reach the supervisor. */
+	withPreview?: boolean;
 	autoplay?: boolean;
 }) => {
 	const { t: translate } = useTranslation();
 	const [showPreview, setShowPreview] = useState(false);
-	const scene = KIND_SCENE[kind];
+	// The card also closes without `close()` (a restart ends the run): a
+	// preview left open must not come back with the next card.
+	useEffect(() => {
+		if (!open) setShowPreview(false);
+	}, [open]);
+	const scene = withPreview ? KIND_SCENE[kind] : null;
 	const close = () => {
 		setShowPreview(false);
 		onClose();
@@ -182,6 +198,7 @@ export const PracticeCallStartDialog = () => {
 		<PracticeCallStartCard
 			kind={openKind}
 			open={open}
+			withPreview={openWithPreview}
 			onClose={closePracticeCallStart}
 			reachableOutside={practiceControls}
 		/>
