@@ -879,6 +879,13 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 .profile__avatarChoice {
 	max-width: 560px;
 	min-width: 0;
+
+	// In the Kontaktdaten card the whole set fits; the picker's own 260px
+	// scroll box cut the first and last rows (and the selected ring) in half.
+	.avatarPicker {
+		max-height: none;
+		overflow: visible;
+	}
 }
 
 // Inside cards, option labels read as body text, not as brand-red links.

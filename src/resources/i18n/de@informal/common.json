@@ -859,7 +859,9 @@
 			"publicSlug": {
 				"info": "Verwende nur Kleinbuchstaben und Ziffern, getrennt durch einzelne Bindestriche (z. B. team-2), höchstens {{max}} Zeichen. Neue Namen werden erst nach Freigabe durch eine Administration aktiv.",
 				"notification": {
-					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen."
+					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen.",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wähle einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte lade die Seite neu und versuche es noch einmal."
 				}
 			},
 			"register": {
