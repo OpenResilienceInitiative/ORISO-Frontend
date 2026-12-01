@@ -15,7 +15,8 @@ import { ProductTourAdapter } from '../productTour/ProductTourAdapter';
 import { ProductTourTooltip } from '../productTour/ProductTourTooltip';
 import {
 	consultantWalkthroughTour,
-	frontendTours
+	frontendTours,
+	INTRO_PRACTICE_POINTER_CONTENT_KEY
 } from '../productTour/tourDefinitions';
 import {
 	activeTourIdAtom,
@@ -34,7 +35,6 @@ import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
 import { canUsePractice } from '../../practice/practiceAccess';
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 import {
-	isPracticeCardTourId,
 	isPracticeTourId,
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID
@@ -59,6 +59,25 @@ const isCurrentVersionFinished = (
 			item.tourVersion === tour.version &&
 			(item.status === 'completed' || item.status === 'skipped')
 	);
+
+/**
+ * FE#2545: the watch-only Einführung ends with a pointer to its practice
+ * where the practice area is open to this counsellor, also on a phone ("on a
+ * computer, …"). Only the last step's text changes; the step count stays.
+ */
+const withPracticePointer = (
+	steps: TourStep[],
+	pointToPractice: boolean
+): TourStep[] =>
+	pointToPractice && steps.length
+		? [
+				...steps.slice(0, -1),
+				{
+					...steps[steps.length - 1],
+					contentKey: INTRO_PRACTICE_POINTER_CONTENT_KEY
+				}
+			]
+		: steps;
 
 /**
  * Frontend tour host. Renders whichever tour the Help → Tours list requested;
@@ -86,11 +105,13 @@ export const Walkthrough = () => {
 		!!launchRequest && renderingChoice?.request === launchRequest;
 
 	const tenantSettings = useTenant()?.settings;
-	// A practice tour is hosted only by deliberate request, and only where
-	// the practice area is open to this counsellor; the auto-run
-	// below stays hard-wired to the intro tour. A topic tour with a practice
-	// rendering runs it there; one that exists only as practice (Supervision,
-	// FE#2545) runs nothing elsewhere.
+	// A practice rendering is hosted only by deliberate request, and only
+	// where the practice area is open to this counsellor and the window fits;
+	// the auto-run below stays hard-wired to the watch-only Einführung, so
+	// practice mode never starts on its own (first-login dialogs keep their
+	// writes). A tour with a practice rendering (the Einführung and topic
+	// tours, FE#2545) runs its watch-only rendering elsewhere; one that exists
+	// only as practice (Supervision) runs nothing elsewhere.
 	const practiceOpenFor = (tourId: string) =>
 		canUsePractice(settings, userData) &&
 		canStartPracticeTourInViewport(tourId, viewport);
@@ -183,8 +204,8 @@ export const Walkthrough = () => {
 			? (practiceTour ??
 				frontendTours.find((tour) => tour.id === launchRequest.tourId))
 			: undefined;
-	// A tour that exists only as practice (the cards, and Supervision since
-	// FE#2545 dropped its explanation) has nothing to run outside it.
+	// A tour that exists only as practice (Supervision since FE#2545 dropped
+	// its explanation) has nothing to run outside it.
 	const practiceOnlyRequest =
 		!!launchRequest &&
 		isPracticeTourId(launchRequest.tourId) &&
@@ -192,10 +213,7 @@ export const Walkthrough = () => {
 	const unavailablePracticeRequest =
 		lostPracticeRun ||
 		circlePracticeDenied ||
-		(practiceOnlyRequest && !practiceCandidate) ||
-		(!!launchRequest &&
-			isPracticeCardTourId(launchRequest.tourId) &&
-			!practiceOpenFor(launchRequest.tourId));
+		(practiceOnlyRequest && !practiceCandidate);
 	useEffect(() => {
 		if (unavailablePracticeRequest) {
 			// Resizing may end an active practice run. Widening the window
@@ -273,13 +291,19 @@ export const Walkthrough = () => {
 					isPracticeRun &&
 					!isPracticeTourOffered(activeTour, { ...tenantSettings })
 						? []
-						: resolveTourSteps(activeTour, {
-								flags: {
-									...tenantSettings,
-									...(resolvesInviteMedia &&
-										directInviteFlagsFor(inviteMedia.media))
-								}
-							})
+						: withPracticePointer(
+								resolveTourSteps(activeTour, {
+									flags: {
+										...tenantSettings,
+										...(resolvesInviteMedia &&
+											directInviteFlagsFor(
+												inviteMedia.media
+											))
+									}
+								}),
+								activeTour === consultantWalkthroughTour &&
+									canUsePractice(settings, userData)
+							)
 			}
 		};
 	}

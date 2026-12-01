@@ -177,6 +177,16 @@ export interface ElementCallStart {
 	audioInput?: string;
 	/** `videoInput`: the camera, by label. Two alike: the first. */
 	videoInput?: string;
+	/**
+	 * `audioOutput`: the speaker, by label (ORISO-ElementCall#198). Absent:
+	 * the browser's default output.
+	 */
+	audioOutput?: string;
+	/**
+	 * `backgroundBlur`: blur the camera background on or off
+	 * (ORISO-ElementCall#198). Absent: Element Call keeps its own setting.
+	 */
+	backgroundBlur?: boolean;
 }
 
 /** The start parameters as URL entries, in a stable order. */
@@ -188,6 +198,9 @@ const callStartParams = (start: ElementCallStart | null | undefined) => {
 		params.videoEnabled = String(start.videoEnabled);
 	if (start?.audioInput) params.audioInput = start.audioInput;
 	if (start?.videoInput) params.videoInput = start.videoInput;
+	if (start?.audioOutput) params.audioOutput = start.audioOutput;
+	if (start?.backgroundBlur !== undefined)
+		params.backgroundBlur = String(start.backgroundBlur);
 	return params;
 };
 
