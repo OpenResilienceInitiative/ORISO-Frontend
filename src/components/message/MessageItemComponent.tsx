@@ -1313,7 +1313,13 @@ export const MessageItemComponent = ({
 	   Decision lives in erstantwortRoomGate.ts. */
 	const erstantwortRenderMode = getErstantwortRenderModeForSession(
 		isErstantwortEvent,
-		activeSession
+		activeSession,
+		{
+			viewerIsCounsellor: hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			)
+		}
 	);
 	const isUserLeftChatEvent =
 		parsedMessage.systemNotificationType ===
@@ -3165,6 +3171,11 @@ export const MessageItemComponent = ({
 	   as its own staged Carimat sequence, and the surrounding message frame
 	   (avatar, meta line, reactions, delivery ticks) would duplicate what the
 	   sequence already draws. */
+	/* C-W3: the welcome is the advice seeker's; a counsellor sees none of it. */
+	if (erstantwortRenderMode === 'hidden') {
+		return null;
+	}
+
 	if (erstantwortRenderMode === 'sequence') {
 		return (
 			<div

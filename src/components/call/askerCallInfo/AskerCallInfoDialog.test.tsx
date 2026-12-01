@@ -71,6 +71,27 @@ describe('AskerCallInfoDialog', () => {
 		expect(onRequestTime).toHaveBeenCalledTimes(1);
 	});
 
+	it('offers no booking while no counsellor has taken the enquiry', () => {
+		const onRequestTime = vi.fn();
+		render(
+			<AskerCallInfoDialog
+				open
+				onClose={vi.fn()}
+				state={{ status: 'none' }}
+				onRequestTime={onRequestTime}
+				selfBooking
+				counsellorAssigned={false}
+			/>
+		);
+		expect(screen.queryByTestId('asker-call-info-request')).toBeNull();
+		expect(
+			screen.getByText('videoCall.askerInfo.awaitingCounsellor')
+		).toBeTruthy();
+		expect(
+			screen.queryByText('videoCall.askerInfo.requestHintBooking')
+		).toBeNull();
+	});
+
 	it('names loading and a failed read instead of claiming no appointment', () => {
 		const { rerender } = render(
 			<AskerCallInfoDialog

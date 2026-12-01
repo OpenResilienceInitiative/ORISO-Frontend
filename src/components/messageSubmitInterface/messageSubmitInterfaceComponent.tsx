@@ -3628,7 +3628,9 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const toggleVoiceRecording = useCallback(() => {
 		if (isPracticing) {
-			simulatePracticeCallStart('voice');
+			simulatePracticeCallStart('voice', {
+				toSupervisor: accent === 'supervision'
+			});
 			return;
 		}
 		if (isVoiceRecording) {
@@ -3638,6 +3640,7 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 	}, [
 		isPracticing,
+		accent,
 		isVoiceRecording,
 		startVoiceRecording,
 		stopVoiceRecording

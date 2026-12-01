@@ -5560,6 +5560,7 @@
 			"none": "ንዚ ዝርርብ ክሳዕ ሕጂ ቆጸራ ኣይተገብረን።",
 			"requestHint": "መዓስ ከም ዝምችኣኩም ንኣማኻሪኹም ኣብ ቻት ጽሓፉ።",
 			"requestHintBooking": "ናይ ኣማኻሪኻ ነጻ ግዜ ምረጽ እሞ ቈጸራ ብቐጥታ ሓዝ።",
+			"awaitingCounsellor": "ሓደ ኣማኻሪ ሕቶኻ ምስ ተቐበለ ቈጸራ ክትሕዝ ትኽእል ኢኻ።",
 			"request": "ቆጸራ ሕተቱ",
 			"loading": "ቆጸራ ይጽዓን ኣሎ …",
 			"error": "ቆጸራ ሕጂ ክጽዓን ኣይከኣለን። በጃኹም ጸኒሕኩም ፈትኑ።",
@@ -7470,6 +7471,61 @@
 					"title": "ናይ ድምጺ መልእኽቲ (ልምምድ)",
 					"description": "ኣብዚ ናይ ድምጺ መልእኽቲ ትቐድሑ። ኣብ ልምምድ ዝኾነ ነገር ኣይቅዳሕን ኣይለኣኽን።"
 				}
+			}
+		},
+		"preview": {
+			"close": "ዕጸው",
+			"demo": "ደሞ",
+			"appTitle": {
+				"supervision": "ሱፐርቪዥን",
+				"asker": "ምኽረይ"
+			},
+			"line": {
+				"supervision": "ሱፐርቪዥን ን{{asker}}",
+				"asker": "ምስ {{counsellor}} ዘሎኩም ምኽሪ"
+			},
+			"step": {
+				"idle": "እቲ ሞባይል ድሉው እዩ፣ እቲ ኣፕ ክፉት እዩ።",
+				"ringing": "ጻውዒትኩም ምስ ስምኩም ይበጽሕ።",
+				"connected": "እቲ ዝርርብ ይካየድ ኣሎ።",
+				"ended": "እቲ ጻውዒት ተወዲኡ።",
+				"notified": "መፍለጢ ናይ ድምጺ መልእኽትኹም የርኢ።",
+				"opened": "እቲ ናይ ድምጺ መልእኽቲ ኣብ ቻት ኣሎ።"
+			},
+			"try": {
+				"answer": "ፈትኑ፦ „ተቐበል“ ጠውቑ",
+				"hangUp": "ፈትኑ፦ ጻውዒት ኣቋርጹ",
+				"notice": "ፈትኑ፦ ነቲ መፍለጢ ጠውቑ",
+				"play": "ፈትኑ፦ ነቲ ናይ ድምጺ መልእኽቲ ኣጻውቱ"
+			},
+			"hangUp": "ጻውዒት ኣቋርጽ",
+			"callEnded": "ጻውዒት ተወዲኡ",
+			"voiceNotice": "ሓድሽ ናይ ድምጺ መልእኽቲ",
+			"justNow": "ሕጂ",
+			"pause": "ኣቋርጽ",
+			"play": "ኣጻውት",
+			"replay": "ዳግማይ",
+			"speed": "ክልተ ዕጽፊ ቅልጣፈ",
+			"phoneOf": {
+				"supervisor": "ሞባይል ናይ ተቖጻጻሪ",
+				"asker": "ሞባይል ናይቲ ምኽሪ ዝደሊ ሰብ"
+			},
+			"sampleData": "ናይ ኣብነት ዳታ። ኣብዚ ዝኾነ ነገር ኣይለኣኽን ንማንም ድማ ኣይድወልን።",
+			"you": "ንስኹም",
+			"heading": {
+				"supervisor": "ርኢቶ፦ ተቖጻጻሪ",
+				"asker": "ርኢቶ፦ ምኽሪ ዝደሊ ሰብ"
+			},
+			"scenes": "እቲ ሞባይል እንታይ የርኢ?",
+			"scene": {
+				"supervisor-video-call": "ቪድዮ ጻውዒት",
+				"supervisor-audio-call": "ናይ ድምጺ ጻውዒት",
+				"supervisor-voice-message": "ናይ ድምጺ መልእኽቲ",
+				"asker-video-call": "ቪድዮ ጻውዒት"
+			},
+			"cast": {
+				"asker": "ሳም ኣብነት",
+				"supervisor": "ሮቢን ምሳሌ"
 			}
 		}
 	},

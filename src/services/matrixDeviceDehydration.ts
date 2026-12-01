@@ -1,4 +1,5 @@
 import type { MatrixClient } from 'matrix-js-sdk';
+import { appConfig } from '../utils/appConfig';
 
 export type DeviceDehydrationResult =
 	| 'started'
@@ -60,3 +61,19 @@ export const startDeviceDehydration = async (
 		return 'error';
 	}
 };
+
+/**
+ * FE#2637 (B3): the dehydration key lives in secret storage, and this app
+ * serves the secret-storage key only inside a recovery scope
+ * (`withSecretStorageKeys`). A fresh login gets a new device with an empty
+ * crypto store, so it must rehydrate while that scope is open: right after
+ * recovery (password or recovery key) or the first setup. Outside a scope
+ * this only succeeds once the SDK has cached the key on this device.
+ */
+export const startConfiguredDeviceDehydration = (
+	client: MatrixClient
+): Promise<DeviceDehydrationResult> =>
+	startDeviceDehydration(
+		client,
+		appConfig?.releaseToggles?.enableDeviceDehydration === true
+	);

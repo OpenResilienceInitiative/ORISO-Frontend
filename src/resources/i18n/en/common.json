@@ -5554,6 +5554,7 @@
 			"none": "No appointment has been set up for this conversation yet.",
 			"requestHint": "Write to your counsellor in the chat when it suits you.",
 			"requestHintBooking": "Choose a free time of your counsellor and book the appointment directly.",
+			"awaitingCounsellor": "You can book appointments as soon as a counsellor has accepted your enquiry.",
 			"request": "Request an appointment",
 			"loading": "Loading the appointment …",
 			"error": "The appointment could not be loaded right now. Please try again later.",
@@ -7411,6 +7412,61 @@
 					"title": "Voice message (practice)",
 					"description": "This records a voice message. In the exercise nothing is recorded or sent."
 				}
+			}
+		},
+		"preview": {
+			"close": "Close",
+			"demo": "Demo",
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "My counselling"
+			},
+			"line": {
+				"supervision": "Supervision for {{asker}}",
+				"asker": "Your counselling with {{counsellor}}"
+			},
+			"step": {
+				"idle": "The phone is ready, the app is open.",
+				"ringing": "Your call arrives, with your name.",
+				"connected": "The call is running.",
+				"ended": "The call has ended.",
+				"notified": "A notification shows your voice message.",
+				"opened": "The voice message is in the chat."
+			},
+			"try": {
+				"answer": "Try it: tap “Answer”",
+				"hangUp": "Try it: hang up",
+				"notice": "Try it: tap the notification",
+				"play": "Try it: play the voice message"
+			},
+			"hangUp": "Hang up",
+			"callEnded": "Call ended",
+			"voiceNotice": "New voice message",
+			"justNow": "just now",
+			"pause": "Pause",
+			"play": "Play",
+			"replay": "Again",
+			"speed": "Double speed",
+			"phoneOf": {
+				"supervisor": "The supervisor's phone",
+				"asker": "The advice seeker's phone"
+			},
+			"sampleData": "Sample data. Nothing is sent here and nobody is called.",
+			"you": "You",
+			"heading": {
+				"supervisor": "Perspective: supervisor",
+				"asker": "Perspective: advice seeker"
+			},
+			"scenes": "What should the phone show?",
+			"scene": {
+				"supervisor-video-call": "Video call",
+				"supervisor-audio-call": "Audio call",
+				"supervisor-voice-message": "Voice message",
+				"asker-video-call": "Video call"
+			},
+			"cast": {
+				"asker": "Sam Sample",
+				"supervisor": "Robin Example"
 			}
 		}
 	},

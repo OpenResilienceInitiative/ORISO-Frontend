@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { SessionAppointment } from '../../../api/apiSessionAppointments';
-import { askerCallInfoState, canAskerSeeCallInfo } from './askerCallInfo';
+import {
+	askerCallInfoState,
+	canAskerSeeCallInfo,
+	hasAssignedCounsellor
+} from './askerCallInfo';
 
 const now = new Date('2026-11-17T10:00:00Z');
 const appointment = (
@@ -143,5 +147,18 @@ describe('canAskerSeeCallInfo', () => {
 		['no session yet', { isSession: false }]
 	])('stays closed for %s', (_label, over) => {
 		expect(canAskerSeeCallInfo({ ...base, ...over })).toBe(false);
+	});
+});
+
+describe('hasAssignedCounsellor', () => {
+	it('is false while the enquiry waits for a counsellor', () => {
+		expect(hasAssignedCounsellor(undefined)).toBe(false);
+		expect(hasAssignedCounsellor(null)).toBe(false);
+		expect(hasAssignedCounsellor({})).toBe(false);
+	});
+
+	it('is true once a counsellor has taken the enquiry', () => {
+		expect(hasAssignedCounsellor({ consultantId: 'c-1' })).toBe(true);
+		expect(hasAssignedCounsellor({ id: 'c-1' })).toBe(true);
 	});
 });
