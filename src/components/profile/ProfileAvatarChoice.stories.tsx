@@ -144,15 +144,27 @@ const phone390 = { viewport: { value: 'phone390' } };
 const profileHeaderAvatar =
 	'.profile__icon--avatar [data-testid="counsellor-avatar"]';
 
-const pickAndKeep = async (canvasElement: HTMLElement, name: string) => {
+/**
+ * Starts on the person's default tile — `Standard` (derived animal) for an
+ * advice seeker, `Initialen` for a counsellor who never chose (Frank,
+ * 2026-12-01) — then picks `name` and checks it stays picked.
+ */
+const pickAndKeep = async (
+	canvasElement: HTMLElement,
+	name: string,
+	start = 'Standard'
+) => {
 	const canvas = within(canvasElement);
 	const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
 	await expect(row.closest('[data-testid="profile-card"]')).not.toBeNull();
 	await expect(canvasElement.querySelector('.avatarPicker--row')).toBeNull();
+	await expect(within(row).getAllByRole('radio')[0]).toHaveAccessibleName(
+		start
+	);
 	await expect(
-		within(row).getByRole('radio', { name: 'Standard' })
+		within(row).getByRole('radio', { name: start })
 	).toHaveAttribute('aria-checked', 'true');
-	within(row).getByRole('radio', { name: 'Standard' }).focus();
+	within(row).getByRole('radio', { name: start }).focus();
 	await userEvent.keyboard('{ArrowRight}');
 	await expect(document.activeElement).toBe(
 		within(row).getAllByRole('radio')[1]
@@ -173,18 +185,34 @@ export const AdviceSeeker1440: Story = {
 	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'fox')
 };
 
+/**
+ * Never chose (Frank, 2026-12-01): initials in the header and as the
+ * selected first tile; no derived-animal "Standard" tile for counsellors.
+ */
 export const Counsellor1440: Story = {
 	decorators: [withStage({ ...consultant, firstName: 'Kim Maria' })],
 	globals: desktop1440,
 	play: async ({ canvasElement }) => {
-		await pickAndKeep(canvasElement, 'Initialen');
+		const canvas = within(canvasElement);
+		await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
 		await expect(
 			canvasElement.querySelector(profileHeaderAvatar)?.textContent
 		).toBe('KB');
+		await expect(
+			canvas.queryByRole('radio', { name: 'Standard' })
+		).toBeNull();
+		await pickAndKeep(canvasElement, 'owl', 'Initialen');
+		await waitFor(() =>
+			expect(
+				canvasElement
+					.querySelector(profileHeaderAvatar)
+					?.getAttribute('data-avatar-kind')
+			).toBe('ICON')
+		);
 	}
 };
 
-/** A stored motif is preselected; the default tile clears it again. */
+/** A stored motif is preselected and unchanged; initials replace it again. */
 export const CounsellorWithMotif1440: Story = {
 	decorators: [
 		withStage({ ...consultant, avatarKind: 'ICON', avatarId: 'owl' })
@@ -196,14 +224,21 @@ export const CounsellorWithMotif1440: Story = {
 		await expect(
 			within(row).getByRole('radio', { name: 'owl' })
 		).toHaveAttribute('aria-checked', 'true');
+		await expect(
+			canvasElement
+				.querySelector(profileHeaderAvatar)
+				?.getAttribute('data-avatar-id')
+		).toBe('owl');
 		await userEvent.click(
-			within(row).getByRole('radio', { name: 'Standard' })
+			within(row).getByRole('radio', { name: 'Initialen' })
 		);
 		await waitFor(() => {
 			expect(
-				within(row).getByRole('radio', { name: 'Standard' })
+				within(row).getByRole('radio', { name: 'Initialen' })
 			).toHaveAttribute('aria-checked', 'true');
-			expect(canvasElement.querySelector(profileHeaderAvatar)).toBeNull();
+			expect(
+				canvasElement.querySelector(profileHeaderAvatar)?.textContent
+			).toBe('KB');
 		});
 	}
 };
@@ -263,7 +298,7 @@ export const AdviceSeeker390: Story = {
 	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'fox')
 };
 
-/** Admin initials stay explicit until Standard is chosen and read back. */
+/** Stored initials look the same as never choosing: one selected tile. */
 export const CounsellorWithInitials1440: Story = {
 	decorators: [
 		withStage({ ...consultant, avatarKind: 'INITIALS', avatarId: null })
@@ -272,19 +307,15 @@ export const CounsellorWithInitials1440: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
-		const standard = within(row).getByRole('radio', { name: 'Standard' });
-		await expect(standard).toHaveAttribute('aria-checked', 'false');
+		await expect(
+			within(row).queryByRole('radio', { name: 'Standard' })
+		).toBeNull();
 		const initials = within(row).getByRole('radio', { name: 'Initialen' });
 		await expect(initials).toHaveAttribute('aria-checked', 'true');
 		await expect(initials).toHaveAttribute('tabindex', '0');
 		await expect(
 			canvasElement.querySelector(profileHeaderAvatar)?.textContent
 		).toBe('KB');
-		await userEvent.click(standard);
-		await waitFor(() => {
-			expect(standard).toHaveAttribute('aria-checked', 'true');
-			expect(canvasElement.querySelector(profileHeaderAvatar)).toBeNull();
-		});
 	}
 };
 
@@ -299,14 +330,14 @@ export const Counsellor390: Story = {
 	decorators: [withStage(consultant)],
 	globals: phone390,
 	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } },
-	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'Initialen')
+	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'owl', 'Initialen')
 };
 
 export const Counsellor834: Story = {
 	decorators: [withStage(consultant)],
 	globals: { viewport: { value: 'tablet834' } },
 	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } },
-	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'Initialen')
+	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'owl', 'Initialen')
 };
 
 export const CounsellorEnglishStress: Story = {

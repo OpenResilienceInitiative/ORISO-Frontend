@@ -72,7 +72,8 @@ import {
  * supervision. It books the appointment only where the supervision chat
  * allows a call (12 steps, else 11).
  *
- * The Gesprächskreis flow (FE#2545) starts from its topic tour card and runs
+ * The Gesprächskreis flow (FE#2545) starts from its topic tour card, walks
+ * the Chat-Info, "Bearbeiten", the practice call and "Chat beenden", and runs
  * with Chromium's fake camera and microphone. On top of the claims above it
  * proves the practice call stays local: no `.element-call-iframe`, no LiveKit
  * or Element Call socket, no `/service/matrix/calls` or Matrix RTC request,
@@ -357,10 +358,12 @@ test.describe('practice network guard (T2)', () => {
 			const sockets = recordSockets(page);
 			const traffic = recordTraffic(page);
 			let from = traffic.mark();
+			let call = true;
 
 			await provePracticeRun(page, CIRCLE_FLOW, async (run) => {
 				from = traffic.mark();
 				const walked = await CIRCLE_FLOW.drive(page, run);
+				call = walked.call !== false;
 				await finishButton(page).click();
 				return { ...walked, finished: true };
 			});
@@ -395,7 +398,9 @@ test.describe('practice network guard (T2)', () => {
 			).toEqual([]);
 			await expect(page.locator('.element-call-iframe')).toHaveCount(0);
 			const probe = await readCallProbe(page);
-			expect(probe.getUserMedia, 'getUserMedia calls').toBe(1);
+			// One camera/microphone request for the practice stage; none
+			// where the tenant has calls off and the stage never opens.
+			expect(probe.getUserMedia, 'getUserMedia calls').toBe(call ? 1 : 0);
 			expect(probe.notifications, 'notifications').toBe(0);
 			expect(
 				probe.spoken.filter((voice) => voice.localService !== true),

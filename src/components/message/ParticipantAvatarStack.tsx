@@ -13,7 +13,7 @@ import * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { shownAvatarChoiceOf } from '../../utils/avatarChoice';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { MessageAvatar } from './MessageAvatar';
 import {
 	formatOverflowCount,
@@ -47,6 +47,8 @@ export interface ParticipantAvatarStackProps {
 	'leading'?: React.ReactNode;
 	'className'?: string;
 	'data-cy'?: string;
+	/** Product-tour anchor on the list (the Teamberatung tour). */
+	'tourTarget'?: string;
 }
 
 /** Legacy 40px geometry remains the default; headers opt into HEADER_STACK_PROPS. */
@@ -105,7 +107,8 @@ export const ParticipantAvatarStack = ({
 	overflowStyle = 'pill',
 	leading,
 	className,
-	'data-cy': dataCy = 'participant-stack'
+	'data-cy': dataCy = 'participant-stack',
+	tourTarget
 }: ParticipantAvatarStackProps) => {
 	const { t: translate } = useTranslation();
 	const tipIdBase = useId();
@@ -167,6 +170,7 @@ export const ParticipantAvatarStack = ({
 				defaultValue: 'Teilnehmende: {{names}}'
 			})}
 			data-cy={dataCy}
+			data-tour-target={tourTarget}
 		>
 			{leading && (
 				<li
@@ -230,9 +234,9 @@ export const ParticipantAvatarStack = ({
 								displayName={participant.displayName}
 								firstName={participant.firstName}
 								lastName={participant.lastName}
-								choice={shownAvatarChoiceOf(
+								choice={personAvatarChoiceOf(
 									participant,
-									!participant.isAsker
+									Boolean(participant.isCounsellor)
 								)}
 								size={size}
 							/>
@@ -437,9 +441,9 @@ const OverflowList = ({
 										displayName={participant.displayName}
 										firstName={participant.firstName}
 										lastName={participant.lastName}
-										choice={shownAvatarChoiceOf(
+										choice={personAvatarChoiceOf(
 											participant,
-											!participant.isAsker
+											Boolean(participant.isCounsellor)
 										)}
 										size={32}
 									/>

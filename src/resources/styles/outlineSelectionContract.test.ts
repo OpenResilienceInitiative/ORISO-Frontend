@@ -149,7 +149,6 @@ const BASELINE = {
 		'src/components/message/message.styles.scss | .messageItem » &__visibilityMenuPill--active | border-color',
 		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected | border-color',
 		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected:hover | border-color',
-		'src/components/sessionHeader/sessionHeader.styles.scss | .chatroomMainInteractionIcon » &__add--interactive, &__add--pending » &:focus-visible » .chatroomMainInteractionIcon__addContent | box-shadow',
 		'src/components/sessionsList/sessionsList.styles.scss | .sessionsListToolbar » &__chip » &:focus-visible | outline',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &--active » .sessionsListItem__content | box-shadow',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &--caseHandoverLocked:not(.sessionsListItem--active) .sessionsListItem__content | border-color',

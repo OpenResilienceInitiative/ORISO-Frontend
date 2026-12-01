@@ -40,6 +40,10 @@ import {
 	isTimelineKindPartiallyHidden
 } from '../../../utils/displayFilter/timeline';
 import {
+	isEventTypeForAsker,
+	isSessionKindForAsker
+} from '../../../utils/displayFilter/audience';
+import {
 	KNOWN_EVENT_TYPES,
 	getEventDescriptor
 } from '../../notificationsCenter/eventDescriptors';
@@ -61,6 +65,11 @@ export const DisplayFilterProfileSection = () => {
 		!!userData &&
 		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	// W12: an advice seeker gets only the kinds advice seekers have.
+	const isAsker =
+		!!userData &&
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
 	// The circle and internal-chat kinds follow the same answer as the
 	// create entry: the Träger AND at least one of the counsellor's
 	// Beratungsstellen must allow the format (#1440).
@@ -94,6 +103,7 @@ export const DisplayFilterProfileSection = () => {
 	const sessionKinds = useMemo<DisplayFilterKindOption[]>(
 		() =>
 			SESSION_KIND_ORDER.filter((kind) => {
+				if (isAsker && !isSessionKindForAsker(kind)) return false;
 				switch (kind) {
 					case 'create':
 						return showGroups || showInternalGroups;
@@ -114,7 +124,7 @@ export const DisplayFilterProfileSection = () => {
 				pillOnly: PILL_ONLY_SESSION_KINDS.includes(kind),
 				placeholder: kind === 'appointments'
 			})),
-		[canSupervise, showGroups, showInternalGroups, t]
+		[canSupervise, isAsker, showGroups, showInternalGroups, t]
 	);
 	const requestKinds = useMemo<DisplayFilterKindOption[]>(
 		() =>
@@ -130,13 +140,14 @@ export const DisplayFilterProfileSection = () => {
 	const eventTypesByFamily = useMemo(() => {
 		const groups = new Map<string, string[]>();
 		KNOWN_EVENT_TYPES.forEach((type) => {
+			if (isAsker && !isEventTypeForAsker(type)) return;
 			const family = getEventDescriptor(type).family;
 			groups.set(family, [...(groups.get(family) ?? []), type]);
 		});
 		return TIMELINE_KIND_ORDER.filter((kind) => groups.has(kind)).map(
 			(kind) => ({ kind, types: groups.get(kind) ?? [] })
 		);
-	}, []);
+	}, [isAsker]);
 
 	const writeGlobal = (
 		section: DisplayFilterSection,
@@ -328,13 +339,15 @@ export const DisplayFilterProfileSection = () => {
 					sessionsLabels,
 					true
 				)}
-				{renderSection(
-					'requests',
-					requestKinds,
-					requests,
-					requestsLabels,
-					false
-				)}
+				{/* Advice seekers have no Anfragen list (W12). */}
+				{!isAsker &&
+					renderSection(
+						'requests',
+						requestKinds,
+						requests,
+						requestsLabels,
+						false
+					)}
 			</div>
 
 			<details

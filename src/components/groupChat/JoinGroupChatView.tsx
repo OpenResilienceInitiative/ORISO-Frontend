@@ -7,7 +7,8 @@ import {
 	useConsultingType,
 	UserDataContext,
 	NotificationsContext,
-	ActiveSessionContext
+	ActiveSessionContext,
+	useTenant
 } from '../../globalState';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
 import { useGroupCallerBan } from './useGroupCallerBan';
@@ -57,7 +58,8 @@ import { askCallDevicesWhileWaiting } from './waitingAdmission/askCallDevices';
 import {
 	isPracticeMode,
 	leavePracticeCall,
-	openPracticeCallStage
+	openPracticeCallStage,
+	practiceCircleCallAllowed
 } from '../../practice';
 
 interface JoinGroupChatViewProps {
@@ -151,6 +153,7 @@ export const JoinGroupChatView = ({
 	   on the way (`START`), then the conversation's own call button takes the
 	   request (`startCallIntent`) with all its checks. The knock and admit of
 	   the people waiting stay as they are. */
+	const tenantSettings = useTenant()?.settings;
 	const moderatorCallKind: CallKind | undefined =
 		activeSession.item.modality === 'VIDEO'
 			? 'video'
@@ -323,10 +326,13 @@ export const JoinGroupChatView = ({
 		// Practice (FE#2545 D3): the moderator's start opens the practice
 		// call at once, inside the click (its audio needs the gesture),
 		// while the circle starts in memory. No call is handed over.
+		// Only where the circle tour shows its call steps: a tenant without
+		// group video calls ends the tour with no stage and no media.
 		const practiceCall =
 			groupChatApiCall === GROUP_CHAT_API.START &&
 			Boolean(moderatorCallKind) &&
-			isPracticeMode();
+			isPracticeMode() &&
+			practiceCircleCallAllowed({ ...tenantSettings });
 		if (practiceCall) openPracticeCallStage();
 		return apiPutGroupChat(activeSession.item.id, groupChatApiCall)
 			.then(() => {
@@ -524,6 +530,7 @@ export const JoinGroupChatView = ({
 				<GroupWaitingRoom
 					embedded
 					audience={canStartChat ? 'moderator' : 'participant'}
+					callKind={moderatorCallKind}
 					primaryLabel={isAsker ? undefined : buttonItem.label}
 					primaryTourTarget={
 						canStartChat ? 'groupchat-start-button' : undefined
@@ -617,6 +624,7 @@ export const JoinGroupChatView = ({
 							audience={
 								canStartChat ? 'moderator' : 'participant'
 							}
+							callKind={moderatorCallKind}
 							hideMotionToggle
 							clockSize="fit"
 							fitHeight={clockHeight}

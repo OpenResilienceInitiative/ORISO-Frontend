@@ -2,6 +2,7 @@ import type { UserDataInterface } from '../../globalState/interfaces';
 import {
 	STATUS_ACTIVE,
 	STATUS_ENQUIRY,
+	STATUS_FINISHED,
 	type GroupChatItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -62,16 +63,32 @@ import type {
 	SessionDirectInvitationBody
 } from '../../api/apiDirectLinks';
 import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
+// The roster as the app reads it: `matrixUserId` is not in the generated DTO.
+import type { Consultant } from '../../api/apiGetAgencyConsultantList';
 
 export interface FakeRestHooks {
 	onEnquiryAccepted?: (sessionId: number) => void;
 	onSupervisorAdded?: (
 		supervisor: UserService.Schemas.SessionSupervisorResponseDTO
 	) => void;
+	/**
+	 * The Teamberatung tour: "Team-Chat einschalten" created the team chat
+	 * of the open enquiry or reopened a switched-off one. Not for the POST
+	 * that only joins an open one.
+	 */
+	onTeamChatSwitchedOn?: (discussion: TeamDiscussion) => void;
+	/** "Team-Chat ausschalten": the open team chat is now CLOSED. */
+	onTeamChatSwitchedOff?: (discussion: TeamDiscussion) => void;
 	/** The practice Gesprächskreis was created (FE#2545). */
 	onCircleCreated?: (chatId: number) => void;
 	/** Its moderator started it (FE#2545). */
 	onCircleStarted?: (chatId: number) => void;
+	/** "Chat-Einstellungen" of the circle were saved. */
+	onCircleUpdated?: (chatId: number) => void;
+	/** Its moderator ended the running circle with "Chat beenden". */
+	onCircleStopped?: (chatId: number) => void;
+	/** "Chat beenden" of the practice live chat was confirmed. */
+	onLiveChatEnded?: (sessionId: number) => void;
 	/** The practice calendar (FE#2545): an appointment was entered. */
 	onAppointmentCreated?: (appointmentId: string) => void;
 	/** A Terminlink was made for an appointment. */
@@ -80,6 +97,10 @@ export interface FakeRestHooks {
 	onBlockerCreated?: (blockerId: string) => void;
 	/** The Sprechstunden were saved with automatic confirmation on. */
 	onAutoAcceptOn?: () => void;
+	/** "Arbeitszeit festlegen" was saved with a pause on at least one day. */
+	onWorkingHoursPauseSaved?: () => void;
+	/** "Neuer Eintrag" → "Abwesenheit" was saved. */
+	onAbsenceSaved?: () => void;
 	/**
 	 * The Supervision tour (FE#2545): the accept attached the practice
 	 * standing supervisor, as the real accept does (#2386).
@@ -173,6 +194,12 @@ const ok = (body: unknown) =>
 	});
 const noContent = () => new Response(null, { status: 204 });
 
+/** `YYYY-MM-DD` as local midnight, `days` later (DST-safe). */
+const localMidnight = (day: string, days = 0) => {
+	const [year, month, date] = day.split('-').map(Number);
+	return new Date(year, month - 1, date + days);
+};
+
 /** Practice ids are negative; a positive id is never answered from memory. */
 const PRACTICE_ID_SEGMENT = `(${PRACTICE_NUMERIC_ID_PATTERN})`;
 
@@ -248,6 +275,8 @@ export const createFakeRestBackend = ({
 	/** The practice calendar (FE#2545): own appointments and Sperrzeiten. */
 	let calendar: CalendarEntryDTO[];
 	let consultationHours: Required<CalendarConsultationHoursDTO>;
+	/** Monday to Friday, nine to five, no pause: the flow adds one. */
+	let workingHours: CalendarWorkingHoursDTO;
 	let calendarSeq: number;
 	/** The colleagues picked as its co-moderators: practice cast only. */
 	let coModerators: PracticePerson[];
@@ -271,6 +300,15 @@ export const createFakeRestBackend = ({
 			autoAccept: false,
 			noticeDays: 1,
 			slotMinutes: 60
+		};
+		workingHours = {
+			windows: [1, 2, 3, 4, 5].map((weekday) => ({
+				weekday,
+				start: '09:00',
+				end: '17:00'
+			})),
+			holidayRegion: null,
+			exceptions: []
 		};
 		calendarSeq = 0;
 		coModerators = [];
@@ -383,6 +421,34 @@ export const createFakeRestBackend = ({
 			]
 		} as GroupChatItemInterface;
 		hooks.onCircleCreated?.(circle.id);
+		return ok({ matrixRoomId: circle.matrixRoomId });
+	};
+
+	/**
+	 * "Speichern" in "Chat-Einstellungen": the edit form sends the whole
+	 * series again. The circle keeps its id, room, state and medium.
+	 */
+	const updateCircle = (settings: Partial<groupChatSettings> | null) => {
+		circle = {
+			...circle!,
+			...(settings?.topic && { topic: settings.topic }),
+			...(settings?.startDate && { startDate: settings.startDate }),
+			...(settings?.startTime && { startTime: settings.startTime }),
+			...(settings?.duration != null && { duration: settings.duration }),
+			...(settings?.repetitive != null && {
+				repetitive: settings.repetitive
+			}),
+			...(settings?.repeatCount != null && {
+				repeatCount: settings.repeatCount
+			}),
+			...(settings?.chatInterval && {
+				chatInterval: settings.chatInterval
+			}),
+			...(settings?.hintMessage != null && {
+				hintMessage: settings.hintMessage
+			})
+		};
+		hooks.onCircleUpdated?.(circle.id);
 		return ok({ matrixRoomId: circle.matrixRoomId });
 	};
 
@@ -549,8 +615,9 @@ export const createFakeRestBackend = ({
 
 	/* ---------------- The practice calendar (FE#2545) ---------------- */
 
-	const calendarId = (kind: 'appointment' | 'blocker' | 'invitation') =>
-		practiceStringId(kind, ++calendarSeq);
+	const calendarId = (
+		kind: 'appointment' | 'blocker' | 'invitation' | 'absence'
+	) => practiceStringId(kind, ++calendarSeq);
 
 	const isCalendarEntry = (id: string, type: CalendarEntryDTO['type']) =>
 		isPracticeId(id) &&
@@ -794,20 +861,70 @@ export const createFakeRestBackend = ({
 			handle: () => ok([] satisfies CalendarConsultationOnceDTO[])
 		},
 		{
-			// Monday to Friday, nine to five.
 			method: 'GET',
 			path: calendarPath('/working-hours'),
 			viewWide: true,
-			handle: () =>
-				ok({
-					windows: [1, 2, 3, 4, 5].map((weekday) => ({
-						weekday,
-						start: '09:00',
-						end: '17:00'
-					})),
-					holidayRegion: null,
-					exceptions: []
-				} satisfies CalendarWorkingHoursDTO)
+			handle: () => ok(workingHours)
+		},
+		{
+			method: 'PUT',
+			path: calendarPath('/working-hours'),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				// SAFETY: the practice working-hours dialog sends this DTO;
+				// the windows check below rejects anything else.
+				const next = (await body()) as CalendarWorkingHoursDTO | null;
+				if (!next || !Array.isArray(next.windows)) return noContent();
+				workingHours = {
+					windows: next.windows,
+					holidayRegion: next.holidayRegion ?? null,
+					exceptions: workingHours.exceptions
+				};
+				// A pause is the gap between a day's two windows.
+				const perDay = new Map<number, number>();
+				next.windows.forEach(({ weekday }) =>
+					perDay.set(weekday, (perDay.get(weekday) ?? 0) + 1)
+				);
+				if ([...perDay.values()].some((count) => count > 1)) {
+					hooks.onWorkingHoursPauseSaved?.();
+				}
+				return ok(workingHours);
+			}
+		},
+		{
+			// "Abwesenheit" (FE#2303): kept in memory and shown as an entry;
+			// the real profile is never switched to absent.
+			method: 'PUT',
+			path: at(endpoints.setAbsence),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				// SAFETY: only the practice absence form sends here; every
+				// field is optional and read with a fallback below.
+				const next = (await body()) as {
+					absent?: boolean;
+					start?: string;
+					end?: string;
+				} | null;
+				calendar = calendar.filter((entry) => entry.type !== 'ABSENCE');
+				if (next?.absent && next.start && next.end) {
+					calendar = [
+						...calendar,
+						{
+							id: calendarId('absence'),
+							type: 'ABSENCE',
+							start: localMidnight(next.start).toISOString(),
+							end: localMidnight(next.end, 1).toISOString(),
+							ownerId: counsellor.userId,
+							allDay: true,
+							movable: false
+						}
+					];
+					hooks.onAbsenceSaved?.();
+				}
+				return noContent();
+			}
 		},
 		{
 			method: 'GET',
@@ -1105,6 +1222,39 @@ export const createFakeRestBackend = ({
 			}
 		},
 		{
+			// "Speichern" in the circle's "Chat-Einstellungen": the circle
+			// takes what was set, in memory. The medium stays video, as at
+			// the create.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.UPDATE)}`
+			),
+			handle: async ({ body }, [, id]) =>
+				isCircle(id) ? updateCircle(await body()) : null
+		},
+		{
+			// "Chat beenden": the meeting ends and its members leave the
+			// room. A series stays in the list for its next date; nobody
+			// real is removed or notified.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.STOP)}`
+			),
+			handle: (_request, [, id]) => {
+				if (!isCircle(id)) return null;
+				if (circle!.active) {
+					const stopped = circle!.id;
+					circle = circle!.repetitive
+						? { ...circle!, active: false, subscribed: false }
+						: null;
+					hooks.onCircleStopped?.(stopped);
+				}
+				return noContent();
+			}
+		},
+		{
 			method: 'PUT',
 			path: at(endpoints.sessionBase, `/new/${PRACTICE_ID_SEGMENT}`),
 			handle: (_request, [, id]) => accept(id)
@@ -1114,6 +1264,26 @@ export const createFakeRestBackend = ({
 			method: 'PUT',
 			path: atSession(endpoints.acceptAnonymousEnquiry),
 			handle: (_request, [, id]) => accept(id)
+		},
+		{
+			// "Chat beenden" of the running practice live chat: it is done
+			// and leaves the list, as on the server (status DONE).
+			method: 'PUT',
+			path: atSession(endpoints.finishAnonymousConversation),
+			handle: (_request, [, id]) => {
+				if (!isCase(id) || !isLiveChat()) return null;
+				if (practiceCase.session.status === STATUS_ACTIVE) {
+					practiceCase = {
+						...practiceCase,
+						session: {
+							...practiceCase.session,
+							status: STATUS_FINISHED
+						}
+					};
+					hooks.onLiveChatEnded?.(practiceCase.session.id);
+				}
+				return noContent();
+			}
 		},
 		{
 			// The queue position poll of a waiting live chat.
@@ -1146,18 +1316,47 @@ export const createFakeRestBackend = ({
 		{
 			method: 'POST',
 			path: atSession(endpoints.teamDiscussion),
+			// Switches the team chat on (creates it, or reopens a CLOSED one
+			// of the open enquiry, FE#2491) and joins an OPEN one.
 			handle: (_request, [, id]) => {
 				if (!isCase(id)) return null;
-				const teamDiscussion: TeamDiscussion =
-					practiceCase.teamDiscussion ?? {
-						matrixRoomId: PRACTICE_TEAM_ROOM_ID,
-						status:
-							practiceCase.session.status === STATUS_ENQUIRY
-								? 'OPEN'
-								: 'ARCHIVED'
-					};
+				const enquiry = practiceCase.session.status === STATUS_ENQUIRY;
+				const previous = practiceCase.teamDiscussion;
+				const switchesOn =
+					enquiry && (!previous || previous.status === 'CLOSED');
+				const teamDiscussion: TeamDiscussion = switchesOn
+					? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'OPEN'
+						}
+					: (previous ?? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'ARCHIVED'
+						});
 				practiceCase = { ...practiceCase, teamDiscussion };
+				if (switchesOn) hooks.onTeamChatSwitchedOn?.(teamDiscussion);
 				return ok(teamDiscussion);
+			}
+		},
+		{
+			// FE#2491 "Team-Chat ausschalten": the room stays, read-only for
+			// everyone. Answers are 2xx only, so an archived or missing
+			// discussion is left as it is instead of the real 409.
+			method: 'DELETE',
+			path: atSession(endpoints.teamDiscussion),
+			handle: (_request, [, id]) => {
+				if (!isCase(id)) return null;
+				const current = practiceCase.teamDiscussion;
+				if (current?.status === 'OPEN') {
+					const teamDiscussion: TeamDiscussion = {
+						...current,
+						status: 'CLOSED',
+						closedDate: new Date(now()).toISOString()
+					};
+					practiceCase = { ...practiceCase, teamDiscussion };
+					hooks.onTeamChatSwitchedOff?.(teamDiscussion);
+				}
+				return noContent();
 			}
 		},
 		{
@@ -1244,8 +1443,13 @@ export const createFakeRestBackend = ({
 								lastName: person.lastName,
 								displayName: person.displayName,
 								username: person.username,
+								// The colleague is in the practice team room:
+								// with the id the @-mention list reaches her.
+								...(person.id === script.cast.colleague.id && {
+									matrixUserId: person.matrixUserId
+								}),
 								isSupervisor: !!supervisorPerson(person.id)
-							})) satisfies UserService.Schemas.ConsultantResponseDTO[]
+							})) satisfies Consultant[]
 						)
 					: null
 		},

@@ -32,8 +32,9 @@ interface ProfileAvatarChoiceProps {
 
 /**
  * The existing avatar grid inside General's role-specific data card (#1540, US#1240). Counsellors
- * pick initials or an Admin motif, advice seekers an animal; the first tile brings
- * back the default derived from the user id. Saves straight away.
+ * pick initials (their default) or an Admin motif; advice seekers an animal,
+ * where the first tile brings back the default derived from the user id.
+ * Saves straight away.
  */
 export const ProfileAvatarChoice = ({
 	avatarUserId
@@ -54,16 +55,17 @@ export const ProfileAvatarChoice = ({
 	);
 	const choice = chosenAvatarOf(userData);
 	// ORISO-Admin#1527: counsellors pick from the set the admin chose; a stored
-	// motif outside it shows as initials until they pick again.
+	// motif outside it shows as initials until they pick again. A counsellor
+	// who never chose already shows initials everywhere (Frank, 2026-12-01),
+	// so the initials tile is their default and no derived animal is offered.
 	const counsellorSet = activeCounsellorAvatarSet();
-	const counsellorChoice = choice
-		? counsellorChoiceOf(choice, counsellorSet)
-		: null;
 	let saved: string | null = null;
 	if (isConsultant) {
-		if (counsellorChoice?.kind === 'initials') saved = INITIALS_TILE;
-		else if (counsellorChoice?.kind === 'motif')
-			saved = counsellorChoice.file;
+		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
+		saved =
+			counsellorChoice.kind === 'motif'
+				? counsellorChoice.file
+				: INITIALS_TILE;
 	} else if (choice && choice.kind !== 'initials') {
 		saved = choice.file;
 	}
@@ -115,14 +117,18 @@ export const ProfileAvatarChoice = ({
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
-				defaultTile={{
-					avatar: derived,
-					label: translate('profile.avatar.default'),
-					selected:
-						pending !== undefined
-							? pending === null
-							: choice === null
-				}}
+				defaultTile={
+					isConsultant
+						? undefined
+						: {
+								avatar: derived,
+								label: translate('profile.avatar.default'),
+								selected:
+									pending !== undefined
+										? pending === null
+										: choice === null
+							}
+				}
 				initialsTile={
 					isConsultant
 						? {

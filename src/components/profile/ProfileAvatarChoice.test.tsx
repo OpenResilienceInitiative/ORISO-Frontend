@@ -128,7 +128,7 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 		);
 	});
 
-	it('lets a counsellor pick an Admin motif and go back to the default', async () => {
+	it('lets a counsellor pick an Admin motif and go back to initials', async () => {
 		renderChoice({
 			grantedAuthorities: COUNSELLOR,
 			avatarKind: 'ICON',
@@ -146,9 +146,10 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 			})
 		);
 
-		fireEvent.click(tile('Standard'));
+		fireEvent.click(tile('Initialen'));
 		await waitFor(() =>
 			expect(apiPatchUserData).toHaveBeenLastCalledWith({
+				avatarKind: 'INITIALS',
 				avatarId: ''
 			})
 		);
@@ -196,31 +197,36 @@ it('lets a supervisor replace a motif with their initials', async () => {
 	});
 });
 
-it('selects stored initials and can switch back to Standard', async () => {
-	renderChoice({
-		userId: 'consultant',
-		userName: 'consultant',
-		grantedAuthorities: COUNSELLOR,
-		avatarKind: 'INITIALS',
-		avatarId: null
-	});
+it.each([
+	['never chose', { avatarKind: null, avatarId: null }],
+	['stored initials', { avatarKind: 'INITIALS', avatarId: null }]
+])(
+	'a counsellor who %s starts on their initials, with no derived animal tile (Frank, 2026-12-01)',
+	(_, stored) => {
+		renderChoice({
+			userId: 'bart',
+			userName: 'bart.simpson',
+			displayName: 'Bart Simpson',
+			grantedAuthorities: COUNSELLOR,
+			...stored
+		});
 
-	const standard = tile('Standard');
-	const initials = tile('Initialen');
-	expect(standard.getAttribute('aria-checked')).toBe('false');
-	expect(initials.getAttribute('aria-checked')).toBe('true');
-	expect(
-		screen.getAllByRole('radio').filter((radio) => radio.tabIndex === 0)
-	).toEqual([initials]);
+		const initials = tile('Initialen');
+		expect(initials.textContent).toBe('BS');
+		expect(initials.getAttribute('aria-checked')).toBe('true');
+		expect(screen.queryByRole('radio', { name: 'Standard' })).toBeNull();
+		expect(screen.getAllByRole('radio')[0]).toBe(initials);
+		expect(
+			screen.getAllByRole('radio').filter((radio) => radio.tabIndex === 0)
+		).toEqual([initials]);
+	}
+);
 
-	initials.focus();
-	fireEvent.keyDown(initials, { key: 'ArrowLeft' });
-	expect(document.activeElement).toBe(standard);
-	fireEvent.click(standard);
-	expect(standard.getAttribute('aria-checked')).toBe('true');
-	await waitFor(() =>
-		expect(apiPatchUserData).toHaveBeenLastCalledWith({ avatarId: '' })
-	);
+it('an advice seeker who never chose keeps the derived animal as Standard', () => {
+	renderChoice({ userId: 'asker', grantedAuthorities: [] });
+
+	expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+	expect(screen.queryByRole('radio', { name: 'Initialen' })).toBeNull();
 });
 
 describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#1527)', () => {

@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { ReactNode, useEffect, useId, useState } from 'react';
+import {
+	createContext,
+	ReactNode,
+	useContext,
+	useEffect,
+	useId,
+	useState
+} from 'react';
 import clsx from 'clsx';
 import { CircularProgress, Dialog, useMediaQuery } from '@mui/material';
 import FocusTrap from 'focus-trap-react';
@@ -22,6 +29,14 @@ export interface M3DialogAction {
 	testId?: string;
 }
 
+export interface M3DialogHero {
+	/** The person's avatar, at the size the caller wants (64px reads well). */
+	media: ReactNode;
+	/** Already translated, like the title. */
+	label: ReactNode;
+	detail?: ReactNode;
+}
+
 export interface M3DialogProps {
 	'open'?: boolean;
 	/** Centred headline. Already translated — this component never calls `t`. */
@@ -35,6 +50,12 @@ export interface M3DialogProps {
 	'description'?: ReactNode;
 	/** 32px hero icon above the title. */
 	'icon'?: ReactNode;
+	/**
+	 * A dialog about one person (Frank, 1 Dec 2026): their avatar, name and an
+	 * optional detail such as their role, shown large above the title. The name
+	 * joins the title in the dialog's accessible name. Use instead of `icon`.
+	 */
+	'hero'?: M3DialogHero;
 	'children'?: ReactNode;
 	/** Up to two actions, rendered right-aligned as M3 text buttons. */
 	'actions'?: M3DialogAction[];
@@ -107,11 +128,20 @@ export interface M3DialogProps {
  * because WCAG 2.1.1 requires a keyboard-only user to be able to scroll it —
  * without the tab stop the rest of a legal text is unreachable without a mouse.
  */
+/**
+ * Where dialogs open. Absent: the page (MUI's default). The practice demo
+ * phone (P0 Übungen) sets its screen, so a real dialog such as the device
+ * check opens inside the phone instead of over the app. Such a dialog traps
+ * no focus: the preview around the phone keeps its own controls reachable.
+ */
+export const M3DialogContainerContext = createContext<HTMLElement | null>(null);
+
 export const M3Dialog = ({
 	open = true,
 	title,
 	description,
 	icon,
+	hero,
 	children,
 	actions = [],
 	footerContent,
@@ -131,9 +161,11 @@ export const M3Dialog = ({
 	'data-testid': testId,
 	'data-tour-target': tourTarget
 }: M3DialogProps) => {
+	const container = useContext(M3DialogContainerContext);
 	const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const bottomSheet = motion === 'bottom-sheet';
 	const titleId = useId();
+	const heroLabelId = useId();
 	const descriptionId = useId();
 	// A standing notice would sit above the dialog and swallow clicks on its buttons.
 	useFloatingSnackbarPresence(open);
@@ -166,9 +198,15 @@ export const M3Dialog = ({
 	return (
 		<Dialog
 			open={open}
-			disableEnforceFocus={Boolean(reachableOutside)}
+			container={container ?? undefined}
+			disableScrollLock={Boolean(container)}
+			// Inside a host (the practice phone) the surrounding preview owns
+			// the focus scope: its pause, scene and close controls stay usable.
+			disableEnforceFocus={
+				Boolean(reachableOutside) || Boolean(container)
+			}
 			onClose={onClose}
-			aria-labelledby={titleId}
+			aria-labelledby={hero ? `${heroLabelId} ${titleId}` : titleId}
 			aria-describedby={description ? descriptionId : undefined}
 			maxWidth={false}
 			fullScreen={fullScreen}
@@ -228,6 +266,21 @@ export const M3Dialog = ({
 			)}
 
 			<div className="m3Dialog__titleBlock">
+				{hero && (
+					<div className="m3Dialog__hero">
+						<span className="m3Dialog__heroMedia">
+							{hero.media}
+						</span>
+						<span className="m3Dialog__heroLabel" id={heroLabelId}>
+							{hero.label}
+						</span>
+						{hero.detail && (
+							<span className="m3Dialog__heroDetail">
+								{hero.detail}
+							</span>
+						)}
+					</div>
+				)}
 				{icon && (
 					<span className="m3Dialog__heroIcon" aria-hidden="true">
 						{icon}
