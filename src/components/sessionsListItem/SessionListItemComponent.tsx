@@ -261,7 +261,7 @@ const MENU_ENTRY_SELECTOR =
  */
 const nextMenuEntry = (
 	menu: HTMLElement | null,
-	current: Element | null,
+	current: Node | null,
 	key: string,
 	shiftKey: boolean
 ): HTMLElement | null => {
@@ -269,7 +269,7 @@ const nextMenuEntry = (
 		menu?.querySelectorAll<HTMLElement>(MENU_ENTRY_SELECTOR) ?? []
 	);
 	if (entries.length === 0) return null;
-	const index = entries.indexOf(current as HTMLElement);
+	const index = entries.findIndex((entry) => entry === current);
 	const back = key === 'ArrowUp' || (key === 'Tab' && shiftKey);
 	if (index === -1) return back ? entries[entries.length - 1] : entries[0];
 	const target = index + (back ? -1 : 1);
@@ -795,7 +795,7 @@ export const SessionListItemComponent = ({
 				e.preventDefault();
 				const next = nextMenuEntry(
 					dropdownRef.current,
-					e.target as Element,
+					e.target,
 					e.key,
 					e.shiftKey
 				);
@@ -1049,8 +1049,10 @@ export const SessionListItemComponent = ({
 	};
 
 	// #1923: the asker confirms first; the overlay offers Leave and Cancel.
+	// The confirmations open with focus back on the ⋮ trigger: the menu entry
+	// unmounts, so the overlay's focus trap restores focus there on cancel.
 	const handleLeaveGroup = () => {
-		setFlyoutOpen(false);
+		closeFlyoutAndReturnFocus();
 		setOverlayItem(leaveGroupChatSecurityOverlayItem);
 		setOverlayActive(true);
 	};
@@ -1070,7 +1072,7 @@ export const SessionListItemComponent = ({
 
 	// Interna P0: "Chat beenden" from the card, with the header's confirmation.
 	const handleStopGroup = () => {
-		setFlyoutOpen(false);
+		closeFlyoutAndReturnFocus();
 		setOverlayItem(stopGroupChatConfirmation(activeSession, translate));
 		setOverlayActive(true);
 	};

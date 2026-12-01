@@ -714,6 +714,42 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		);
 	});
 
+	// Review (Codex P1, PR #2644): the confirmation opens with focus back on
+	// the ⋮ trigger, so cancelling it does not drop keyboard focus.
+	it.each([
+		[
+			'session-list-menu-stop-group',
+			'groupChat.stopChat.securityOverlay.button2Label'
+		],
+		[
+			'session-list-menu-leave-group',
+			'groupChat.leaveChat.securityOverlay.button2Label'
+		]
+	])(
+		'%s returns focus to the menu trigger before and after the confirmation',
+		async (cy, cancelLabel) => {
+			renderItem(
+				makeGroupSession({
+					active: true,
+					moderators: [OWNER_USER_ID, 'colleague-2']
+				})
+			);
+			const trigger = screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			});
+			openMenu();
+			const option = entry(cy)!;
+			option.focus();
+			fireEvent.click(option);
+
+			expect(document.activeElement).toBe(trigger);
+			fireEvent.click(
+				await screen.findByText(cancelLabel, { exact: false })
+			);
+			await waitFor(() => expect(document.activeElement).toBe(trigger));
+		}
+	);
+
 	it('offers leaving only while another moderator stays', () => {
 		const { unmount } = renderItem(
 			makeGroupSession({ active: true, moderators: [OWNER_USER_ID] })
