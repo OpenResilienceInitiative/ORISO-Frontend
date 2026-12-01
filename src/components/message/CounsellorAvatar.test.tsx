@@ -4,6 +4,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { UserAvatar } from './UserAvatar';
 import { chosenAvatarOf } from '../../utils/avatarChoice';
+import {
+	COUNSELLOR_AVATAR_FILL,
+	COUNSELLOR_AVATAR_INK
+} from '../../utils/avatarColours';
 
 vi.mock('../../utils/pseudonymGenerator', async (importOriginal) => {
 	const actual =
@@ -38,7 +42,7 @@ describe('counsellor avatar (#1047)', () => {
 		expect(avatar.querySelector('svg')).not.toBeNull();
 	});
 
-	it('renders the initials on the tenant primary pair', () => {
+	it('renders the initials on the raw brand pair, never a per-mode token', () => {
 		render(
 			<UserAvatar
 				username="lena"
@@ -50,9 +54,11 @@ describe('counsellor avatar (#1047)', () => {
 
 		const avatar = screen.getByTestId('counsellor-avatar');
 		expect(avatar.textContent).toBe('LB');
-		// CI-conform by construction: never a hashed colour.
-		expect(avatar.style.background).toContain('--m3-primary');
-		expect(avatar.style.color).toContain('--m3-on-primary');
+		// Frank, 2026-12-01: the Träger's raw brand, never the per-mode
+		// `--m3-primary`, so dark mode and contrast cannot change it.
+		expect(avatar.style.background).toBe(COUNSELLOR_AVATAR_FILL);
+		expect(avatar.style.color).toBe(COUNSELLOR_AVATAR_INK);
+		expect(avatar.getAttribute('style')).not.toContain('--m3-');
 	});
 
 	it('reads the initials from the avatar name when the label is something else', () => {

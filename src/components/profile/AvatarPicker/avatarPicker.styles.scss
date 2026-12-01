@@ -7,8 +7,10 @@
 	overflow-y: auto;
 	padding: 8px 4px;
 
+	// The counsellor avatar ink, raw and the same in every mode
+	// (utils/avatarColours.ts), never --m3-on-primary.
 	&--consultant {
-		color: var(--m3-on-primary, #ffffff);
+		color: var(--oriso-avatar-counsellor-ink, #ffffff);
 	}
 
 	// Profile header (#878): one line that scrolls sideways instead of a grid.
@@ -48,11 +50,6 @@
 
 		&[aria-disabled='true'] {
 			cursor: progress;
-		}
-
-		// The default tile shows the user's own colours, not the counsellor tone.
-		&--default {
-			color: initial;
 		}
 
 		// Selection-ring contract (FE#1134): 1 px quiet ring at rest, 2 px
