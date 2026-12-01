@@ -2209,8 +2209,10 @@ $cal-page-gap: 12px;
 		height: 16px;
 	}
 
+	// The dark hover layer is near the chip's dark ink; stay in the
+	// pink `-fixed` palette, like the appointment rows.
 	&:hover {
-		background: var(--m3-hover-layer, rgba(0, 0, 0, 0.08));
+		background: var(--m3-primary-fixed-dim, #ffb4aa);
 	}
 
 	&:focus-visible {
