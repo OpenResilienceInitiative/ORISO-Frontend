@@ -289,10 +289,11 @@ body.productTour--running .MuiSnackbar-root {
 }
 
 // Practice (P0 Übungen): the step card carries the only way out of the
-// exercise. While a practice dialog is open the card moves to the bottom
-// left, above the dialog and its backdrop (z-index 1500, MUI's tooltip layer,
-// as the removed banner used): its text and X stay usable, and it stays beside
-// the dialog instead of covering the dialog's own title and buttons.
+// exercise. While a practice dialog is open the card leaves its target and
+// sits at the bottom left, above the dialog and its backdrop (z-index 1500,
+// MUI's tooltip layer, as the removed banner used), so its text and X stay
+// usable. Practice dialogs are up to 680 px wide (supervisor appointment;
+// call start 560 px, manage supervisors 600 px).
 body:has(.MuiDialog-root)
 	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
 	position: fixed !important;
@@ -305,21 +306,41 @@ body:has(.MuiDialog-root)
 		display: none !important;
 	}
 
-	.productTourTooltip {
-		// The room left of the centred practice dialog (M3Dialog's default
-		// 560 px), minus 16 px margin and 16 px gap, at least 260 px.
-		width: min(400px, max(260px, calc((100vw - 560px) / 2 - 32px)));
-	}
-
-	// Too narrow for the card beside the dialog (260 px of room needs
-	// 560 + 2 * (260 + 32) = 1144 px): the card goes to the top edge, away
-	// from the dialog's right-aligned action row at its bottom.
-	@media (width < 1144px) {
-		inset: 16px 16px auto 16px !important;
-
+	// Wide screens: beside the widest practice dialog, with 16 px margin and
+	// 16 px gap. 260 px of room needs 680 + 2 * (260 + 32) = 1264 px.
+	@media (width >= 1264px) {
 		.productTourTooltip {
-			width: auto;
-			max-width: 400px;
+			width: min(400px, calc((100vw - 680px) / 2 - 32px));
+		}
+	}
+}
+
+// Narrower screens (tablets, phones, browser zoom): the card keeps its normal
+// width at the bottom edge, and the dialog keeps clear of it. Its container
+// leaves the card's measured height free (--practice-card-block-size, set by
+// ProductTourTooltip). Where card and dialog together are taller than the
+// screen, the container scrolls: the dialog's X and action row are never
+// under the card, at worst one scroll away.
+@media (width < 1264px) {
+	body:has(
+			.react-joyride__floater .productTourTooltip[data-practice-controls]
+		)
+		.MuiDialog-container {
+		box-sizing: border-box;
+		align-items: flex-start;
+		overflow-y: auto;
+		padding-bottom: calc(var(--practice-card-block-size, 0px) + 32px);
+
+		// Keyboard focus and scrollIntoView stop above the card as well.
+		scroll-padding-bottom: calc(
+			var(--practice-card-block-size, 0px) + 32px
+		);
+
+		.MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+			// Auto margins centre the dialog while it fits and fall back to
+			// the top edge when it does not, so its top stays reachable.
+			margin-block: auto;
+			max-height: none;
 		}
 	}
 }
