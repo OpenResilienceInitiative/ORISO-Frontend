@@ -535,6 +535,33 @@ describe('InvitationDialog (#2252)', () => {
 			});
 		});
 
+		it('keeps the Medium row for a slot from the calendar (review on #2612)', async () => {
+			open({
+				media: ['CHAT', 'VIDEO'],
+				known: { slot: true },
+				initial: {
+					start: new Date('2099-12-03T10:00'),
+					end: new Date('2099-12-03T11:00'),
+					withAppointment: true,
+					medium: 'VIDEO'
+				}
+			});
+			expect(screen.getByTestId('rows').dataset.rows).toBe('medium');
+			fireEvent.change(screen.getByLabelText('medium'), {
+				target: { value: 'TEXT' }
+			});
+			await click(`${KEYS}.createAction`);
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					medium: 'CHAT',
+					appointment: {
+						start: new Date('2099-12-03T10:00'),
+						end: new Date('2099-12-03T11:00')
+					}
+				})
+			);
+		});
+
 		it('follows the medium chosen in the Medium row (FE#2597 *1)', async () => {
 			const modes = vi.fn((medium: string) =>
 				medium === 'VIDEO'

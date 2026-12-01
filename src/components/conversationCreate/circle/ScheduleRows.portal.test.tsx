@@ -83,3 +83,45 @@ describe('ScheduleRows menus in a real dialog', () => {
 		expect(menu.contains(document.activeElement)).toBe(true);
 	});
 });
+
+/*
+ * Review on #2612: the Tag menu holds a calendar, not options, and focus
+ * stayed on its trigger; Escape there closed the whole invitation dialog.
+ * Focus now moves to the chosen day, and Escape closes only the menu.
+ */
+describe('ScheduleRows date menu', () => {
+	it('takes focus on the chosen day and gives it back on Escape', async () => {
+		const outerEscape = vi.fn();
+		render(
+			<div
+				className="MuiDialog-root"
+				onKeyDown={(event) => {
+					if (event.key === 'Escape') outerEscape();
+				}}
+			>
+				<ScheduleRows
+					rows={['date']}
+					value={{ ...value, startDate: '2099-12-03' }}
+					onChange={vi.fn()}
+					valuesAreChosen
+				/>
+			</div>
+		);
+		const trigger = screen
+			.getAllByRole('button')
+			.find((button) => /2099/.test(button.textContent ?? ''))!;
+		fireEvent.click(trigger);
+		const menu = await screen.findByRole('dialog');
+		await vi.waitFor(() =>
+			expect(menu.contains(document.activeElement)).toBe(true)
+		);
+		expect(document.activeElement?.getAttribute('aria-selected')).toBe(
+			'true'
+		);
+
+		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(outerEscape).not.toHaveBeenCalled();
+		expect(trigger.contains(document.activeElement)).toBe(true);
+	});
+});

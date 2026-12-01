@@ -252,9 +252,10 @@ const MEDIUM_OF: Record<GroupChatModality, DirectLinkMedium> = {
 	VIDEO: 'VIDEO'
 };
 
-const DAY_MINUTES = 24 * 60;
-
-/** Elapsed minutes from start to end; an end not after the start is the next day. */
+/**
+ * Elapsed minutes from start to end, also beyond one day (an edited link
+ * keeps its stored range); an end not after the start is the next day.
+ */
 export const durationMinutes = (
 	start: Dayjs | null,
 	end: Dayjs | null
@@ -263,7 +264,7 @@ export const durationMinutes = (
 	// Elapsed minutes between the instants, not clock fields: across a
 	// change to or from summer time an hour stays an hour (review on #2612).
 	const direct = end.diff(start, 'minute');
-	if (direct > 0 && direct <= DAY_MINUTES) return direct;
+	if (direct > 0) return direct;
 	// Otherwise the end is a clock time on the start's day, or the next day
 	// when it is not later.
 	const sameDay = start.hour(end.hour()).minute(end.minute());
@@ -741,7 +742,7 @@ export const useInvitationForm = ({
 				)}
 			{isInvitation &&
 				!month &&
-				(withAppointment ? !slotKnown : mediumRow) && (
+				((withAppointment && !slotKnown) || mediumRow) && (
 					<section
 						className="invitationDialog__slot invitationDialog__slot--rows"
 						data-section="slot"

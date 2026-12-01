@@ -47,4 +47,18 @@ describe('durationMinutes (Europe/Berlin)', () => {
 			)
 		).toBe(120);
 	});
+	it('keeps a stored range longer than one day (review on #2612)', () => {
+		expect(
+			durationMinutes(
+				dayjs('2026-12-03T23:00'),
+				dayjs('2026-12-05T01:00')
+			)
+		).toBe(26 * 60);
+		expect(
+			durationMinutes(
+				dayjs('2026-12-03T10:00'),
+				dayjs('2026-12-05T10:00')
+			)
+		).toBe(48 * 60);
+	});
 });
