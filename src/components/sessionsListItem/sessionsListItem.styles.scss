@@ -481,8 +481,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&__rowLeft {
 		display: flex;
 
-		// The tag sits level with the menu pill at the top of the row, not centred on it.
-		align-items: flex-start;
+		// The tag is centred on the menu pill's height (Frank 2026-11-30, *7:
+		// at the top it floated above the pill's centre). Replaces the
+		// top-aligned tag of the 17 Sep plate.
+		align-items: center;
 		gap: 8px;
 		flex: 1;
 		min-width: 0;
@@ -861,7 +863,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	// this only places it in the card.
 	&__topic {
 		text-align: left;
-		align-self: flex-start;
+		align-self: center;
 		flex: 0 1 auto;
 
 		@include topic-tag-colors;

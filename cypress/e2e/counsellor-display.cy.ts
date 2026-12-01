@@ -177,7 +177,7 @@ describe('Personal display in the counsellor profile', () => {
 					'.menuEffectsSettings .headline',
 					'.menuEffectsSettings .text__standard',
 					'[data-cy="timeline-settings"] .headline',
-					'[data-cy="timeline-settings"] .radioButton__label'
+					'[data-cy="timeline-settings"] .timelineSettings__pill'
 				].map((selector) => {
 					const node = profileCards.querySelector(selector);
 					expect(node, selector).not.to.be.null;
