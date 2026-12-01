@@ -142,7 +142,8 @@
 	width: 16px;
 	height: 3px;
 	border-radius: 2px;
-	background: var(--m3-on-primary-container, #410001);
+	color: var(--m3-on-primary-container, #410001);
+	background: currentcolor;
 	opacity: 0.5;
 }
 
@@ -166,9 +167,11 @@
 .timelineSettingsPreview__row--upcoming {
 	background: var(--m3-primary, #a5000a);
 
+	// Ink on the primary fill: the role is a colour, drawn via currentColor.
 	.timelineSettingsPreview__avatar,
 	.timelineSettingsPreview__text {
-		background: var(--m3-on-primary, #ffffff);
+		color: var(--m3-on-primary, #ffffff);
+		background: currentcolor;
 	}
 }
 
