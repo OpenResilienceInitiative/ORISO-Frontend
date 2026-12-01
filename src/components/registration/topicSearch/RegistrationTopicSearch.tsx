@@ -114,6 +114,10 @@ export const RegistrationTopicSearch = ({
 								'border':
 									'1px solid var(--m3-outline-variant, #c4c7c8)',
 								'backgroundColor': 'rgba(255, 255, 255, 0.92)',
+								'body[data-oriso-login-dark] &': {
+									backgroundColor:
+										'var(--m3-surface-container-lowest, #0e0e0e)'
+								},
 								'&:hover': {
 									color: 'var(--m3-on-secondary, #fff)',
 									borderColor: 'var(--m3-secondary, #4c555f)',

@@ -188,3 +188,17 @@ export const filterRegistrationStepsForDirectLink = (
 		});
 	});
 };
+
+/**
+ * Where "Zurück" leads: the step before, and from the first step back to the
+ * login the person came from (Frank, 1 Dec 2026).
+ */
+export const getPreviousStepUrl = (
+	steps: readonly { name: string }[],
+	currentIndex: number,
+	makeStepUrl: (name: string) => string,
+	loginUrl: string
+): string =>
+	currentIndex <= 0
+		? loginUrl
+		: makeStepUrl(steps[currentIndex - 1]?.name || 'topic-selection');
