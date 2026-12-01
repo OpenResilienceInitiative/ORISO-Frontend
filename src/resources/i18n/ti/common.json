@@ -8511,6 +8511,23 @@
 				"video": "ቪድዮ",
 				"phone": "ተሌፎን"
 			}
+		},
+		"list": {
+			"allDay": "ምሉእ መዓልቲ",
+			"chatFor": "ናብ ቻት ምስ {{name}}"
+		},
+		"info": {
+			"title": "ሓበሬታ ቆጸራ",
+			"back": "ናብ ዝርዝር ተመለስ",
+			"facts": "ቆጸራ",
+			"topic": "ኣርእስቲ",
+			"date": "ዕለት",
+			"time": "ሰዓት",
+			"duration": "ንውሓት",
+			"with": "ምስ",
+			"link": "መዕደሚ ሊንክ",
+			"copied": "ሊንክ ተቐዲሑ",
+			"actions": "ተግባራት"
 		}
 	},
 	"guestAccountMode": {

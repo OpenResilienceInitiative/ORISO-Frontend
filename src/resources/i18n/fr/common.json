@@ -8544,6 +8544,23 @@
 				"video": "Vidéo",
 				"phone": "Téléphone"
 			}
+		},
+		"list": {
+			"allDay": "Toute la journée",
+			"chatFor": "Aller au chat avec {{name}}"
+		},
+		"info": {
+			"title": "Infos du rendez-vous",
+			"back": "Retour à la liste",
+			"facts": "Rendez-vous",
+			"topic": "Thème",
+			"date": "Jour",
+			"time": "Heure",
+			"duration": "Durée",
+			"with": "Avec",
+			"link": "Lien d’invitation",
+			"copied": "Lien copié",
+			"actions": "Que faire ?"
 		}
 	},
 	"guestAccountMode": {

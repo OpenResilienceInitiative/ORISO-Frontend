@@ -8459,6 +8459,23 @@
 				"video": "Video",
 				"phone": "Phone"
 			}
+		},
+		"list": {
+			"allDay": "All day",
+			"chatFor": "Go to the chat with {{name}}"
+		},
+		"info": {
+			"title": "Appointment info",
+			"back": "Back to the list",
+			"facts": "Appointment",
+			"topic": "Topic",
+			"date": "Date",
+			"time": "Time",
+			"duration": "Duration",
+			"with": "With",
+			"link": "Invitation link",
+			"copied": "Link copied",
+			"actions": "Actions"
 		}
 	},
 	"guestAccountMode": {

@@ -8544,6 +8544,23 @@
 				"video": "Görüntülü",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Tüm gün",
+			"chatFor": "{{name}} ile sohbete git"
+		},
+		"info": {
+			"title": "Randevu bilgisi",
+			"back": "Listeye dön",
+			"facts": "Randevu",
+			"topic": "Konu",
+			"date": "Tarih",
+			"time": "Saat",
+			"duration": "Süre",
+			"with": "Kiminle",
+			"link": "Davet bağlantısı",
+			"copied": "Bağlantı kopyalandı",
+			"actions": "İşlemler"
 		}
 	},
 	"guestAccountMode": {
