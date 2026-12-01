@@ -3412,7 +3412,8 @@
 				},
 				"title": "Settings",
 				"keyboardShortcuts": "Keyboard Shortcuts",
-				"myLinks": "My links"
+				"myLinks": "My links",
+				"callDevices": "Camera & sound"
 			}
 		},
 		"spokenLanguages": {
@@ -4981,7 +4982,8 @@
 			"title": "Deleted advice seeker",
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
-			"previewArchived": "Deleted · in archive"
+			"previewArchived": "Deleted · in archive",
+			"topicUnknown": "deleted"
 		}
 	},
 	"statusOverlay": {
@@ -8457,6 +8459,23 @@
 				"video": "Video",
 				"phone": "Phone"
 			}
+		},
+		"list": {
+			"allDay": "All day",
+			"chatFor": "Go to the chat with {{name}}"
+		},
+		"info": {
+			"title": "Appointment info",
+			"back": "Back to the list",
+			"facts": "Appointment",
+			"topic": "Topic",
+			"date": "Date",
+			"time": "Time",
+			"duration": "Duration",
+			"with": "With",
+			"link": "Invitation link",
+			"copied": "Link copied",
+			"actions": "Actions"
 		}
 	},
 	"guestAccountMode": {
@@ -8627,5 +8646,23 @@
 			"skip": "Skip",
 			"done": "Done – “Next” takes you to the next step."
 		}
+	},
+	"callDevices": {
+		"title": "Camera, microphone & speaker",
+		"intro": "Your calls start with this choice. It applies only to this browser on this device.",
+		"camera": "Camera",
+		"microphone": "Microphone",
+		"speaker": "Speaker",
+		"browserDefault": "Browser default",
+		"start": "Test devices",
+		"startHint": "Your browser will then ask for camera and microphone access. Only then can you choose your devices.",
+		"asking": "Your browser is asking for camera and microphone access …",
+		"stop": "End test",
+		"retry": "Check again",
+		"speakerNotChoosable": "Your browser chooses the speaker itself. You can set it in your device's sound settings.",
+		"savedMissing": "“{{label}}” is not connected right now. Until it is, calls use the default device.",
+		"blur": "Blur background",
+		"blurNote": "Applies in video calls. Not available in every browser.",
+		"reset": "Reset choice"
 	}
 }

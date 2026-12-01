@@ -338,3 +338,9 @@ export const PhoneSheet320TemporaryAccountNotAllowed: Story = {
 		await expectNoTemporaryToggle(context);
 	}
 };
+
+/* FE#1134: a light Träger colour on the share surface. */
+export const PopoverDefaultYellowTraeger: Story = {
+	...PopoverDefault,
+	parameters: { ...PopoverDefault.parameters, orisoSeed: '#f9a825' }
+};

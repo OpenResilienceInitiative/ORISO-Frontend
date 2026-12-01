@@ -692,7 +692,7 @@ describe('CalendarPage — bands count what the kind filter hides (review 457642
 describe('CalendarPage — a call whose conversation cannot be found (review 4577642137)', () => {
 	it('says so instead of doing nothing', async () => {
 		const onStart = vi.fn(() => Promise.reject(new Error('no room')));
-		page({ onStart });
+		page({ initialView: 'week', onStart });
 		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
 		fireEvent.click(
 			document.querySelector(
@@ -709,7 +709,7 @@ describe('CalendarPage — a call whose conversation cannot be found (review 457
 describe('CalendarPage — "Absagen" asks first (test C10)', () => {
 	it('cancels only after the confirmation', async () => {
 		const onCancelAppointment = vi.fn(() => Promise.resolve());
-		page({ onCancelAppointment });
+		page({ initialView: 'week', onCancelAppointment });
 		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
 		fireEvent.click(
 			document.querySelector(
@@ -736,7 +736,7 @@ describe('CalendarPage — "Zum Chat" whose conversation cannot be found (review
 	it('says so from the menu, also when "Als Nächstes" opened it', async () => {
 		const onOpenChat = vi.fn(() => Promise.reject(new Error('no room')));
 		const withChat = { ...ENTRY, sessionId: 7 };
-		page({ onOpenChat, entries: [withChat] });
+		page({ initialView: 'week', onOpenChat, entries: [withChat] });
 		// No extra chat button beside the row (Frank *4).
 		expect(
 			document.querySelector(
@@ -1080,5 +1080,46 @@ describe('CalendarPage — "Sperrzeit mit Wiederholung" in ⋮ (prototype v17, #
 		expect(screen.getByTestId('appointment-dialog')).toBeTruthy();
 		expect(dialog.props?.initialTab).toBe('blocker');
 		expect(dialog.props?.slot).toBeUndefined();
+	});
+});
+
+describe('CalendarPage — a list row opens the Termin-Info (FE#2597 *34)', () => {
+	it('shows the facts and the invitation link, and goes back to the list', () => {
+		const onCancelAppointment = vi.fn(() => Promise.resolve());
+		page({
+			onCancelAppointment,
+			invitationOf: () => ({
+				url: 'https://app.example/einladung/x',
+				topic: 'Schulden'
+			})
+		});
+		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
+		const info = document.querySelector(
+			'[data-cy="calendar-entry-info"]'
+		) as HTMLElement;
+		expect(info).not.toBeNull();
+		/* No menu: the info replaces it. */
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(screen.getByText('Schulden')).toBeTruthy();
+		expect(
+			screen.getByText('https://app.example/einladung/x')
+		).toBeTruthy();
+		/* Its actions are the menu's: "Absagen" still asks first. */
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-entry-info-cancel"]'
+			) as HTMLElement
+		);
+		expect(screen.getByText('calendar.cancelAsk.title')).toBeTruthy();
+		expect(onCancelAppointment).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByText('calendar.cancelAsk.keep'));
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-entry-info-back"]'
+			) as HTMLElement
+		);
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
 	});
 });
