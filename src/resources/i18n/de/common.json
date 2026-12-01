@@ -87,28 +87,35 @@
 	},
 	"timelineSettings": {
 		"title": "Termine in der Gesprächsliste",
-		"description": "Wie die Liste anstehende Termine zeigt. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Die kleine Vorschau zeigt Ihre Auswahl. Gilt auf allen Geräten.",
 		"scrollModel": {
-			"legend": "Blättern",
-			"panes": "Zwei Bereiche",
-			"single": "Eine Zeitleiste",
-			"panesHint": "Oben die anstehenden Termine, unten die vergangenen Gespräche.",
-			"singleHint": "Eine durchgehende Liste: die Zukunft öffnet sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
+			"legend": "Aufbau der Liste",
+			"panes": "Termine oben, Gespräche unten",
+			"single": "Alles in einer Zeitleiste",
+			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen Ihre Gespräche. Beide Bereiche blättern Sie getrennt.",
+			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
 		},
 		"reveal": {
-			"legend": "Bei anstehenden Terminen zeigen",
+			"legend": "Wenn Termine anstehen, sofort zeigen",
 			"none": "Nichts",
 			"next": "Den nächsten Termin",
 			"half": "Die halbe Liste",
-			"most": "Fast alles"
+			"most": "Fast alles",
+			"noneHint": "Der Terminbereich bleibt zu. Sie öffnen ihn selbst, wenn Sie ihn brauchen.",
+			"nextHint": "Ihr nächster Termin ist sofort zu sehen. Direkt darunter beginnen Ihre Gespräche.",
+			"halfHint": "Termine füllen die obere Hälfte der Liste, Gespräche die untere.",
+			"mostHint": "Termine füllen fast die ganze Liste. Ihre Gespräche erreichen Sie weiter unten."
 		},
 		"pastDate": {
 			"legend": "Datum bei vergangenen Gesprächen",
 			"corner": "In der Kartenecke",
 			"line": "In einer eigenen Zeile",
-			"off": "Nicht anzeigen"
+			"off": "Nicht anzeigen",
+			"cornerHint": "Das Datum steht klein in der Ecke jeder Karte. Die Karten bleiben kompakt.",
+			"lineHint": "Das Datum steht in einer eigenen Zeile. Gut lesbar, die Karten werden etwas höher.",
+			"offHint": "Die Karten zeigen kein Datum. Die Reihenfolge der Liste bleibt gleich."
 		},
-		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 	},
 	"menuEffects": {
 		"title": "Menüdarstellung",

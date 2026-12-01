@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Appointments in the conversation list",
-		"description": "How the list shows upcoming appointments. Applies on all devices.",
+		"description": "How the conversation list shows your upcoming appointments. The small preview shows your choice. Applies on all devices.",
 		"scrollModel": {
-			"legend": "Scrolling",
-			"panes": "Two areas",
-			"single": "One timeline",
-			"panesHint": "Upcoming appointments on top, past conversations below.",
-			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
+			"legend": "List layout",
+			"panes": "Appointments on top, conversations below",
+			"single": "Everything in one timeline",
+			"panesHint": "Upcoming appointments get their own area at the top. Your conversations follow below. You scroll each area on its own.",
+			"singleHint": "Appointments and conversations share one continuous list, divided by the \"Now\" line. Upcoming appointments open when you pull past \"Now\"."
 		},
 		"reveal": {
-			"legend": "When appointments are coming up, show",
+			"legend": "When appointments are coming up, show right away",
 			"none": "Nothing",
 			"next": "The next appointment",
 			"half": "Half the list",
-			"most": "Almost everything"
+			"most": "Almost everything",
+			"noneHint": "The appointment area stays closed. You open it yourself when you need it.",
+			"nextHint": "Your next appointment is visible right away. Your conversations start directly below.",
+			"halfHint": "Appointments fill the top half of the list, conversations the bottom half.",
+			"mostHint": "Appointments fill almost the whole list. Your conversations are further down."
 		},
 		"pastDate": {
 			"legend": "Date on past conversations",
 			"corner": "In the corner of the card",
 			"line": "In its own line",
-			"off": "Do not show"
+			"off": "Do not show",
+			"cornerHint": "The date sits small in the corner of each card. Cards stay compact.",
+			"lineHint": "The date gets its own line. Easy to read; cards get a little taller.",
+			"offHint": "Cards show no date. The order of the list stays the same."
 		},
 		"writeFailed": "The setting could not be saved. Please try again."
 	},
