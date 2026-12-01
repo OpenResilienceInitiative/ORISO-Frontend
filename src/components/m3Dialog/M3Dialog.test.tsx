@@ -8,7 +8,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { M3Dialog } from './M3Dialog';
+import { M3Dialog, M3DialogContainerContext } from './M3Dialog';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 
 describe('M3Dialog', () => {
@@ -388,6 +388,37 @@ describe('M3Dialog', () => {
 		);
 		plainHost.remove();
 	});
+	it('lets the focus leave a dialog opened inside a host such as the practice phone', async () => {
+		const PhoneWithDialog = () => {
+			const [phone, setPhone] = React.useState<HTMLElement | null>(null);
+			return (
+				<>
+					<button type="button">Pause preview</button>
+					<div ref={setPhone} data-testid="phone">
+						<M3DialogContainerContext.Provider value={phone}>
+							{phone && (
+								<M3Dialog
+									title="Call info"
+									onClose={() => undefined}
+								/>
+							)}
+						</M3DialogContainerContext.Provider>
+					</div>
+				</>
+			);
+		};
+		render(<PhoneWithDialog />);
+		const dialog = await screen.findByRole('dialog', { name: 'Call info' });
+		expect(screen.getByTestId('phone').contains(dialog)).toBe(true);
+
+		const pause = screen.getByRole('button', { name: 'Pause preview' });
+		pause.focus();
+		fireEvent.focusIn(pause);
+		// The preview around the phone owns the focus scope, not the demo dialog.
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(document.activeElement).toBe(pause);
+	});
+
 	it('releases keyboard focus once a kept-mounted dialog with outside controls closes', async () => {
 		const host = document.createElement('div');
 		host.id = 'trap-host';

@@ -148,6 +148,16 @@ const SUPERVISOR_PERSPECTIVE = [
 	'supervisor-voice-message'
 ] as const;
 
+/**
+ * "Perspektive: ratsuchende Person" for an appointment with a video call:
+ * booked and called, joined from the chat, moved or cancelled.
+ */
+const ASKER_APPOINTMENT_PERSPECTIVE = [
+	'asker-appointment-video',
+	'asker-appointment-join',
+	'asker-appointment-changes'
+] as const;
+
 const sup = (key: string) => ({
 	titleKey: `tour.supervision.step.${key}.title`,
 	contentKey: `tour.supervision.step.${key}.intro`
@@ -568,9 +578,10 @@ const CALENDAR_ROUTE = '/booking/events';
 
 /**
  * FE#2545: the Kalender topic tour as a practice flow, on the real calendar
- * with the practice advice seeker's conversation. The counsellor enters an
- * appointment, a second one with a Terminlink, cancels one, enters a
- * Sperrzeit and switches automatic confirmation on in the Sprechstunden.
+ * with the practice advice seeker's conversation. The whole counsellor run
+ * (Frank, 2026-12-01): the panel, an appointment, its call from the advice
+ * seeker's side, a Terminlink, a cancellation, a Sperrzeit, a lunch break,
+ * an absence, the week view and automatic confirmation.
  * Every write is answered in memory. The dialogs sit above the tour layer,
  * so each step points at the button that opens one, says what to do in it
  * and waits for the saved result. Same id and version as the explanation
@@ -594,6 +605,15 @@ export const practiceCalendarTour: TourDefinition = {
 			contentKey: 'tour.calendar.step.practiceIntro.intro'
 		},
 		{
+			// The panel as it is: "Als Nächstes", hours, the calendar.
+			id: 'overview',
+			route: CALENDAR_ROUTE,
+			target: 'calendar-create',
+			placement: 'bottom',
+			titleKey: 'tour.calendar.step.practiceOverview.title',
+			contentKey: 'tour.calendar.step.practiceOverview.intro'
+		},
+		{
 			id: 'appointment',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
@@ -604,6 +624,18 @@ export const practiceCalendarTour: TourDefinition = {
 			},
 			titleKey: 'tour.calendar.step.practiceAppointment.title',
 			contentKey: 'tour.calendar.step.practiceAppointment.intro'
+		},
+		{
+			// The call happens in the chat; "Perspektive: ratsuchende Person"
+			// plays the appointment and its video call on the advice
+			// seeker's phone.
+			id: 'call',
+			route: CALENDAR_ROUTE,
+			target: 'calendar-upcoming',
+			placement: 'auto',
+			perspective: ASKER_APPOINTMENT_PERSPECTIVE,
+			titleKey: 'tour.calendar.step.practiceCall.title',
+			contentKey: 'tour.calendar.step.practiceCall.intro'
 		},
 		{
 			// "Weitere Personen per Link einladen" takes the Art's medium;
@@ -646,6 +678,45 @@ export const practiceCalendarTour: TourDefinition = {
 			},
 			titleKey: 'tour.calendar.step.practiceBlocker.title',
 			contentKey: 'tour.calendar.step.practiceBlocker.intro'
+		},
+		{
+			// ⋮ → "Arbeitszeit festlegen": a pause is the gap between a
+			// day's two windows; the practice hours start without one.
+			id: 'pause',
+			route: CALENDAR_ROUTE,
+			target: 'calendar-settings',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.calendarPauseSaved
+			},
+			titleKey: 'tour.calendar.step.practicePause.title',
+			contentKey: 'tour.calendar.step.practicePause.intro'
+		},
+		{
+			// "Neu" → "Abwesenheit"; kept in memory, shown in the calendar,
+			// the real profile is never switched to absent.
+			id: 'absence',
+			route: CALENDAR_ROUTE,
+			target: 'calendar-create',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.calendarAbsenceSaved
+			},
+			titleKey: 'tour.calendar.step.practiceAbsence.title',
+			contentKey: 'tour.calendar.step.practiceAbsence.intro'
+		},
+		{
+			// Everything entered so far, side by side.
+			id: 'week',
+			route: CALENDAR_ROUTE,
+			target: 'calendar-view-switch',
+			placement: 'bottom',
+			// The user opens the switch and picks "Woche"; Next stays.
+			interactive: true,
+			titleKey: 'tour.calendar.step.practiceWeek.title',
+			contentKey: 'tour.calendar.step.practiceWeek.intro'
 		},
 		{
 			// ⋮ → Sprechstunden; colleagues' automatic confirmation needs

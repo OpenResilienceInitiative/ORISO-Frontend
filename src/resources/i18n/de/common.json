@@ -6796,11 +6796,11 @@
 		},
 		"profile": {
 			"title": "Ihr Profil",
-			"summary": "Wo Profil, Abwesenheit, Benachrichtigungen, Sicherheit und Anzeige jetzt liegen.",
+			"summary": "Ihre Einstellungen Schritt für Schritt: Abwesenheit, Benachrichtigungen, Töne, Sicherheit, Anzeige und Tastatur.",
 			"step": {
 				"overview": {
 					"title": "Ihr Profil",
-					"intro": "Im Profil liegen Ihre Daten und Einstellungen, verteilt auf die Bereiche Allgemeines, Meine Aktivitäten, Einstellungen und Hilfe. Der Rundgang zeigt die wichtigsten Karten."
+					"intro": "Im Profil stellen Sie ein, wie ORISO für Sie arbeitet. Der Rundgang zeigt jede wichtige Einstellung der Reihe nach."
 				},
 				"public": {
 					"title": "Öffentliche Daten",
@@ -6808,19 +6808,19 @@
 				},
 				"absence": {
 					"title": "Meine Abwesenheit",
-					"intro": "Hier tragen Sie Ihre Abwesenheit ein. Ratsuchende sehen dann Ihre Abwesenheitsnachricht."
+					"intro": "Hier hinterlegen Sie eine Abwesenheitsnachricht, auf Wunsch mit Von- und Bis-Datum. Mit „Ratsuchende über meine Abwesenheit informieren“ sehen Ratsuchende sie, solange Sie abwesend sind."
 				},
 				"notifications": {
 					"title": "Benachrichtigungen",
-					"intro": "Hier legen Sie fest, worüber Sie per E-Mail und im Browser informiert werden."
+					"intro": "Hier legen Sie fest, wie Sie von Neuem erfahren: per E-Mail, im Browser und mit Ton."
 				},
 				"security": {
 					"title": "Sicherheit",
-					"intro": "Unter „Anmeldung & Konto“ ändern Sie Ihr Passwort und verwalten die Zwei-Faktor-Authentifizierung. Neu: die Wiederherstellung alter Nachrichten – richten Sie sie ein, damit Sie verschlüsselte Nachrichten auch auf einem neuen Gerät lesen können."
+					"intro": "Unter „Anmeldung & Konto“ ändern Sie Ihr Passwort und verwalten die Zwei-Faktor-Authentifizierung."
 				},
 				"display": {
 					"title": "Anzeige",
-					"intro": "Unter „Anzeige“ stellen Sie Effekte, den Zeitstrahl und die Sprache der Oberfläche ein."
+					"intro": "Unter „Anzeige“ stellen Sie Textgröße, Farbschema und Kontrast ein, dazu Effekte und das Aussehen Ihrer Listen."
 				},
 				"shortcuts": {
 					"title": "Tastaturkürzel",
@@ -6829,6 +6829,50 @@
 				"helpTours": {
 					"title": "Rundgänge",
 					"intro": "Hier starten Sie jeden Rundgang erneut. Mit „Rundgang-Knopf anzeigen“ blenden Sie den Knopf „?“ unten rechts ein oder aus."
+				},
+				"email": {
+					"title": "E-Mail",
+					"intro": "Mit „E-Mail-Benachrichtigungen zulassen“ bekommen Sie eine E-Mail, wenn Sie nicht innerhalb von fünf Minuten reagieren. Darunter wählen Sie, wofür."
+				},
+				"areas": {
+					"title": "Töne je Bereich",
+					"intro": "Für Anfrage, Gespräch und Zeitkritisch stellen Sie Ton und Banner getrennt ein. Mit ▶ hören Sie einen Ton vorab."
+				},
+				"dnd": {
+					"title": "Nicht stören",
+					"intro": "„Nicht stören“ pausiert Töne und Pop-ups für eine gewählte Zeit, zum Beispiel während eines Termins. Danach ist alles wieder an."
+				},
+				"browser": {
+					"title": "Pop-ups im Browser",
+					"intro": "„Browser-Benachrichtigungen“ zeigen ein Pop-up, auch wenn ORISO im Hintergrund liegt. Der Browser fragt dafür einmal nach Ihrer Erlaubnis."
+				},
+				"mute": {
+					"title": "Alles stumm",
+					"intro": "„Alle Benachrichtigungen stummschalten“ schaltet alles ab, bis Sie es wieder ausschalten. Für kurze Pausen ist „Nicht stören“ besser."
+				},
+				"tone": {
+					"title": "Ton für Systemmeldungen",
+					"intro": "Hier wählen Sie den Ton für Systemmeldungen und seine Lautstärke. Drücken Sie ▶, um ihn zu hören."
+				},
+				"recovery": {
+					"title": "Alte Nachrichten sichern",
+					"intro": "Wichtig: Ohne die „Wiederherstellung alter Nachrichten“ können Sie verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen. Richten Sie sie hier ein, gern gleich nach dem Rundgang."
+				},
+				"timeline": {
+					"title": "Termine in der Liste",
+					"intro": "Wählen Sie, wie die Gesprächsliste anstehende Termine zeigt: oben getrennt oder in einer durchgehenden Zeitleiste."
+				},
+				"language": {
+					"title": "Sprache",
+					"intro": "Unter „Sprache“ wählen Sie die Sprache der Oberfläche. Ratsuchende sehen davon nichts."
+				},
+				"sendKey": {
+					"title": "Nachricht senden",
+					"intro": "Bei „Nachricht senden“ legen Sie fest, mit welcher Taste eine Nachricht abgeschickt wird."
+				},
+				"liveChat": {
+					"title": "Live-Chat",
+					"intro": "Mit „Bin verfügbar“ sehen Sie wartende anonyme Ratsuchende unter „Live-Chat Anfragen“. Schalten Sie es nur ein, wenn Sie gleich antworten können."
 				}
 			}
 		},
@@ -6854,7 +6898,7 @@
 				},
 				"workingHours": {
 					"title": "Arbeitszeit",
-					"intro": "Ihre Arbeitszeit bestimmt, wann Ratsuchende Termine buchen können. Mit „Ändern“ passen Sie sie an."
+					"intro": "Ihre Arbeitszeit ist im Kalender hell, alles andere schattiert. Termine bleiben auch außerhalb möglich; mit „Ändern“ passen Sie sie an."
 				},
 				"settings": {
 					"title": "Kalender-Einstellungen",
@@ -6866,31 +6910,51 @@
 				},
 				"practiceIntro": {
 					"title": "Kalender üben",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie tragen Termine, einen Terminlink und eine Sperrzeit ein und schalten die automatische Bestätigung ein."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen Termine und eine Direkteinladung an, sagen einen Termin ab, tragen Sperrzeit, Pause und Abwesenheit ein und schalten die automatische Bestätigung ein."
+				},
+				"practiceOverview": {
+					"title": "Ihr Terminbereich",
+					"intro": "Links stehen „Als Nächstes“ und Ihre Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legen Sie mit „Neu“ etwas an, wechseln die Ansicht und finden unter ⋮ die Einstellungen."
 				},
 				"practiceAppointment": {
 					"title": "Termin eintragen",
 					"intro": "Klicken Sie auf „Neu“, wählen Sie unter „Beratung“ die erfundene ratsuchende Person und klicken Sie auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
 				},
+				"practiceCall": {
+					"title": "Der Anruf zum Termin",
+					"intro": "Zur Terminzeit starten Sie den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
+				},
 				"practiceInvitation": {
-					"title": "Terminlink anlegen",
-					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“. Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
+					"title": "Direkteinladung anlegen",
+					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
 				},
 				"practiceCancel": {
 					"title": "Termin absagen",
-					"intro": "Unter „Als Nächstes“ stehen Ihre neuen Termine. Klicken Sie einen an, wählen Sie „Absagen“ und bestätigen Sie."
+					"intro": "Schließen Sie die Einladung mit „Fertig“, falls sie noch offen ist. Klicken Sie dann unter „Als Nächstes“ einen neuen Termin an, wählen Sie „Absagen“ und bestätigen Sie."
 				},
 				"practiceBlocker": {
 					"title": "Sperrzeit eintragen",
-					"intro": "In einer Sperrzeit kann niemand bei Ihnen buchen. Öffnen Sie „Neu“, wechseln Sie zum Reiter „Sperrzeit“ und klicken Sie auf „Eintragen“."
+					"intro": "In einer Sperrzeit kann niemand bei Ihnen buchen. Öffnen Sie „Neu“, wechseln Sie zum Reiter „Sperrzeit“ und klicken Sie auf „Eintragen“ (bei Überschneidung „Trotzdem anlegen“)."
+				},
+				"practicePause": {
+					"title": "Mittagspause einstellen",
+					"intro": "Öffnen Sie ⋮ und dort „Arbeitszeit festlegen“, haken Sie bei einem Tag „Pause“ an und klicken Sie auf „Speichern“. Die Pause ist im Kalender schattiert; buchen können Ratsuchende nur in Ihren Sprechstunden."
+				},
+				"practiceAbsence": {
+					"title": "Abwesenheit eintragen",
+					"intro": "Öffnen Sie „Neu“, wechseln Sie zum Reiter „Abwesenheit“, wählen Sie die Tage und klicken Sie auf „Abwesenheit eintragen“ (bei Überschneidung „Trotzdem anlegen“). Ratsuchende sehen dann, dass Sie nicht da sind; in der Übung bleibt Ihr echtes Profil unverändert."
+				},
+				"practiceWeek": {
+					"title": "Wochenansicht",
+					"intro": "Öffnen Sie oben die Ansicht („Liste“) und wählen Sie „Woche“. Dort sehen Sie Termine, Sperrzeit, Pause und Abwesenheit auf einen Blick."
 				},
 				"practiceAutoAccept": {
 					"title": "Automatisch bestätigen",
-					"intro": "Öffnen Sie ⋮ und dort „Sprechstunden“, schalten Sie „Buchungen automatisch bestätigen“ ein und klicken Sie auf „Sprechstunden speichern“. Dann sind Buchungen in Ihren Sprechstunden sofort fest."
+					"intro": "Öffnen Sie ⋮ und dort „Sprechstunden“, schalten Sie „Buchungen automatisch bestätigen“ ein und klicken Sie auf „Sprechstunden speichern“. Dann ist eine Buchung in Ihren Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben Termine und einen Terminlink angelegt, einen Termin abgesagt, eine Sperrzeit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Sie haben Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
@@ -7549,11 +7613,41 @@
 				"supervisor-video-call": "Videoanruf",
 				"supervisor-audio-call": "Audioanruf",
 				"supervisor-voice-message": "Sprachnachricht",
-				"asker-video-call": "Videoanruf"
+				"asker-video-call": "Videoanruf",
+				"asker-appointment-video": "Termin & Anruf",
+				"asker-appointment-join": "Beitreten",
+				"asker-appointment-changes": "Änderungen"
 			},
 			"cast": {
 				"asker": "Sam Muster",
 				"supervisor": "Robin Beispiel"
+			},
+			"appointment": {
+				"callButton": "Anrufen",
+				"nextAt": "Nächster Termin: {{date}}",
+				"step": {
+					"list": "Ihre Beratung trägt einen Termin mit Videoanruf ein. In der Liste steht er sofort an Ihrer Beratung.",
+					"notice": "Im Chat: „Termin vereinbart“, mit Tag und Uhrzeit. Oben steht der nächste Termin.",
+					"callInfo": "Der Anruf-Knopf erklärt: Ihre Beratungsperson ruft Sie zum Termin an.",
+					"day": "Am Tag des Termins, kurz vor 10 Uhr: Die App ist offen.",
+					"ringing": "Zur Uhrzeit klingelt es: Videoanruf von Ihrer Beratung.",
+					"connected": "Das Gespräch läuft.",
+					"ended": "Im Chat steht der beendete Anruf mit seiner Dauer.",
+					"running": "Sie haben das Klingeln verpasst? Im Chat steht „Videoanruf läuft“ mit „Beitreten“.",
+					"check": "Vor dem Beitreten: Kamera und Mikrofon prüfen. Niemand sieht oder hört Sie vorher.",
+					"moved": "Die Beratung verschiebt den Termin: alter Termin durchgestrichen, neuer darunter.",
+					"menu": "Am Termin oben: ein Menü mit „Erinnerung“ (kommt bald) und „1:1 absagen“.",
+					"cancelled": "Ist der Termin abgesagt, steht er durchgestrichen im Chat.",
+					"missed": "Nicht rangegangen? Im Chat steht „Verpasster Videoanruf“."
+				},
+				"try": {
+					"list": "Zum Ausprobieren: die Beratung antippen",
+					"notice": "Zum Ausprobieren: oben auf den Anruf-Knopf tippen",
+					"callInfo": "Zum Ausprobieren: den Hinweis schließen",
+					"running": "Zum Ausprobieren: auf „Beitreten“ tippen",
+					"check": "Zum Ausprobieren: „Jetzt beitreten“",
+					"menu": "Zum Ausprobieren: das Menü am Termin öffnen"
+				}
 			}
 		}
 	},

@@ -1232,12 +1232,12 @@ export const Calendar: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'Starts the Kalender tour from Help with the practice area open (FE#2545). On the real "Meine Termine" the counsellor enters an appointment with the practice advice seeker, a second one with a Terminlink (a practice link to a reserved host), cancels one from "Als Nächstes", enters a Sperrzeit and switches "Buchungen automatisch bestätigen" on in the Sprechstunden. Every calendar request is answered in memory; only the completed progress is written.'
+				story: 'Starts the Kalender tour from Help with the practice area open (FE#2545). On the real "Meine Termine" the counsellor sees the panel, enters an appointment with the practice advice seeker, watches its video call on the advice seeker\'s phone ("Perspektive: ratsuchende Person"), enters a second one with a Terminlink (a practice link to a reserved host), cancels one from "Als Nächstes", enters a Sperrzeit, a lunch break and an absence, switches to the week view and switches "Buchungen automatisch bestätigen" on in the Sprechstunden. Every calendar request is answered in memory; only the completed progress is written.'
 			}
 		}
 	},
 	play: async ({ canvas, step }) => {
-		const of = 7;
+		const of = 12;
 		const storageBefore = storageSnapshot();
 		// The navigation's own real reads before the start are not practice.
 		let practiceStart = 0;
@@ -1257,12 +1257,49 @@ export const Calendar: Story = {
 			await expect(getPracticeSnapshot().status).toBe('active');
 			await next();
 		});
-		await step('2: Enter an appointment', async () => {
+		await step('2: See the panel', async () => {
 			await expectStep(2, of);
+			await target('calendar-create');
+			await next();
+		});
+		await step('3: Enter an appointment', async () => {
+			await expectStep(3, of);
 			await enterPracticeAppointment();
 		});
-		await step('3: Enter one with a Terminlink', async () => {
-			await expectStep(3, of);
+		await step(
+			"4: Watch the call on the advice seeker's phone",
+			async () => {
+				await expectStep(4, of);
+				await userEvent.click(
+					await screen.findByTestId('tour-perspective-open', {}, SLOW)
+				);
+				const dialog = await screen.findByRole(
+					'dialog',
+					{ name: 'Perspektive: ratsuchende Person' },
+					SLOW
+				);
+				await within(dialog).findByText(
+					'Handy der ratsuchenden Person'
+				);
+				await userEvent.click(
+					within(dialog).getAllByRole('button', {
+						name: 'Schließen'
+					})[0]
+				);
+				await waitFor(
+					() =>
+						expect(
+							screen.queryByRole('dialog', {
+								name: 'Perspektive: ratsuchende Person'
+							})
+						).toBeNull(),
+					SLOW
+				);
+				await next();
+			}
+		);
+		await step('5: Enter one with a Terminlink', async () => {
+			await expectStep(5, of);
 			await enterPracticeAppointment(true);
 			const share = await calendarDialog('direct-link-share-dialog');
 			// The dialog fades in: the field exists before it shows. Wait
@@ -1275,8 +1312,8 @@ export const Calendar: Story = {
 				within(share).getByRole('button', { name: 'Schließen' })
 			);
 		});
-		await step('4: Cancel one from "Als Nächstes"', async () => {
-			await expectStep(4, of);
+		await step('6: Cancel one from "Als Nächstes"', async () => {
+			await expectStep(6, of);
 			await target('calendar-upcoming');
 			const row = await waitFor(() => {
 				const found = document.querySelector<HTMLElement>(
@@ -1299,8 +1336,8 @@ export const Calendar: Story = {
 				await screen.findByTestId('calendar-cancel-confirm', {}, SLOW)
 			);
 		});
-		await step('5: Enter a Sperrzeit', async () => {
-			await expectStep(5, of);
+		await step('7: Enter a Sperrzeit', async () => {
+			await expectStep(7, of);
 			await userEvent.click(await target('calendar-create'));
 			await userEvent.click(
 				await screen.findByRole('tab', { name: 'Sperrzeit' }, SLOW)
@@ -1310,10 +1347,63 @@ export const Calendar: Story = {
 				within(dialog).getByTestId('calendar-blocker-save')
 			);
 		});
+		await step('8: Set a lunch break', async () => {
+			await expectStep(8, of);
+			await userEvent.click(await target('calendar-settings'));
+			await userEvent.click(
+				await screen.findByText('Arbeitszeit festlegen', {}, SLOW)
+			);
+			const dialog = await calendarDialog(
+				'calendar-working-hours-dialog'
+			);
+			const monday = dialog.querySelector<HTMLElement>(
+				'[data-cy="calendar-hours-pause-1"] input'
+			)!;
+			await userEvent.click(monday);
+			await userEvent.click(
+				within(dialog).getByTestId('calendar-working-hours-save')
+			);
+		});
+		await step('9: Enter an absence', async () => {
+			await expectStep(9, of);
+			await userEvent.click(await target('calendar-create'));
+			await userEvent.click(
+				await screen.findByRole('tab', { name: 'Abwesenheit' }, SLOW)
+			);
+			const dialog = await calendarDialog('calendar-absence-dialog');
+			await userEvent.click(
+				within(dialog).getByTestId('calendar-absence-save')
+			);
+		});
+		await step('10: Switch to the week view', async () => {
+			await expectStep(10, of);
+			await target('calendar-view-switch');
+			const viewSwitch = document.querySelector<HTMLElement>(
+				'[data-tour-target="calendar-view-switch"]'
+			)!;
+			const digits = viewSwitch.getAttribute('role') === 'radiogroup';
+			if (digits) {
+				await userEvent.click(
+					within(viewSwitch).getByRole('radio', { name: 'Woche' })
+				);
+			} else {
+				await userEvent.click(viewSwitch);
+				await userEvent.click(
+					await waitFor(() => {
+						const item = document.querySelector<HTMLElement>(
+							'[data-cy="calendar-view-week"]'
+						);
+						expect(item).not.toBeNull();
+						return item!;
+					}, SLOW)
+				);
+			}
+			await next();
+		});
 		await step(
-			'6: Switch automatic confirmation on in the Sprechstunden',
+			'11: Switch automatic confirmation on in the Sprechstunden',
 			async () => {
-				await expectStep(6, of);
+				await expectStep(11, of);
 				await userEvent.click(await target('calendar-settings'));
 				await userEvent.click(
 					await screen.findByText('Sprechstunden', {}, SLOW)
@@ -1346,7 +1436,7 @@ export const Calendar: Story = {
 					requestLog
 						.slice(practiceStart)
 						.filter(({ url }) =>
-							/\/calendar\/|appointments|direct-invitations|directlinks/.test(
+							/\/calendar\/|appointments|absences|direct-invitations|directlinks/.test(
 								url
 							)
 						)

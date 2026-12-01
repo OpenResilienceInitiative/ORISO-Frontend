@@ -2908,28 +2908,58 @@
 			"step": {
 				"overview": {
 					"title": "Dein Profil",
-					"intro": "Im Profil liegen deine Daten und Einstellungen, verteilt auf die Bereiche Allgemeines, Meine Aktivitäten, Einstellungen und Hilfe. Der Rundgang zeigt die wichtigsten Karten."
+					"intro": "Im Profil stellst du ein, wie ORISO für dich arbeitet. Der Rundgang zeigt jede wichtige Einstellung der Reihe nach."
 				},
 				"public": {
 					"intro": "Diese Angaben sehen Ratsuchende: dein Name, deine Sprachen und deine Beratungsstellen. Halte sie aktuell."
 				},
 				"absence": {
-					"intro": "Hier trägst du deine Abwesenheit ein. Ratsuchende sehen dann deine Abwesenheitsnachricht."
+					"intro": "Hier hinterlegst du eine Abwesenheitsnachricht, auf Wunsch mit Von- und Bis-Datum. Mit „Ratsuchende über meine Abwesenheit informieren“ sehen Ratsuchende sie, solange du abwesend bist."
 				},
 				"notifications": {
-					"intro": "Hier legst du fest, worüber du per E-Mail und im Browser informiert wirst."
+					"intro": "Hier legst du fest, wie du von Neuem erfährst: per E-Mail, im Browser und mit Ton."
 				},
 				"security": {
-					"intro": "Unter „Anmeldung & Konto“ änderst du dein Passwort und verwaltest die Zwei-Faktor-Authentifizierung. Neu: die Wiederherstellung alter Nachrichten – richte sie ein, damit du verschlüsselte Nachrichten auch auf einem neuen Gerät lesen kannst."
+					"intro": "Unter „Anmeldung & Konto“ änderst du dein Passwort und verwaltest die Zwei-Faktor-Authentifizierung."
 				},
 				"display": {
-					"intro": "Unter „Anzeige“ stellst du Effekte, den Zeitstrahl und die Sprache der Oberfläche ein."
+					"intro": "Unter „Anzeige“ stellst du Textgröße, Farbschema und Kontrast ein, dazu Effekte und das Aussehen deiner Listen."
 				},
 				"shortcuts": {
 					"intro": "Neu: Viele Aktionen erreichst du per Tastatur. Hier findest du alle Kürzel."
 				},
 				"helpTours": {
 					"intro": "Hier startest du jeden Rundgang erneut. Mit „Rundgang-Knopf anzeigen“ blendest du den Knopf „?“ unten rechts ein oder aus."
+				},
+				"email": {
+					"intro": "Mit „E-Mail-Benachrichtigungen zulassen“ bekommst du eine E-Mail, wenn du nicht innerhalb von fünf Minuten reagierst. Darunter wählst du, wofür."
+				},
+				"areas": {
+					"intro": "Für Anfrage, Gespräch und Zeitkritisch stellst du Ton und Banner getrennt ein. Mit ▶ hörst du einen Ton vorab."
+				},
+				"browser": {
+					"intro": "„Browser-Benachrichtigungen“ zeigen ein Pop-up, auch wenn ORISO im Hintergrund liegt. Der Browser fragt dafür einmal nach deiner Erlaubnis."
+				},
+				"mute": {
+					"intro": "„Alle Benachrichtigungen stummschalten“ schaltet alles ab, bis du es wieder ausschaltest. Für kurze Pausen ist „Nicht stören“ besser."
+				},
+				"tone": {
+					"intro": "Hier wählst du den Ton für Systemmeldungen und seine Lautstärke. Drück ▶, um ihn zu hören."
+				},
+				"recovery": {
+					"intro": "Wichtig: Ohne die „Wiederherstellung alter Nachrichten“ kannst du verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen. Richte sie hier ein, gern gleich nach dem Rundgang."
+				},
+				"timeline": {
+					"intro": "Wähle, wie die Gesprächsliste anstehende Termine zeigt: oben getrennt oder in einer durchgehenden Zeitleiste."
+				},
+				"language": {
+					"intro": "Unter „Sprache“ wählst du die Sprache der Oberfläche. Ratsuchende sehen davon nichts."
+				},
+				"sendKey": {
+					"intro": "Bei „Nachricht senden“ legst du fest, mit welcher Taste eine Nachricht abgeschickt wird."
+				},
+				"liveChat": {
+					"intro": "Mit „Bin verfügbar“ siehst du wartende anonyme Ratsuchende unter „Live-Chat Anfragen“. Schalte es nur ein, wenn du gleich antworten kannst."
 				}
 			}
 		},
@@ -2945,7 +2975,7 @@
 					"intro": "Wechsle zwischen Tag, Woche, Monat und Liste. Die Liste zeigt außerdem deine Links ohne Termin."
 				},
 				"workingHours": {
-					"intro": "Deine Arbeitszeit bestimmt, wann Ratsuchende Termine buchen können. Mit „Ändern“ passt du sie an."
+					"intro": "Deine Arbeitszeit ist im Kalender hell, alles andere schattiert. Termine bleiben auch außerhalb möglich; mit „Ändern“ passt du sie an."
 				},
 				"settings": {
 					"intro": "Unter ⋮ legst du Arbeitszeit und Sprechstunden fest, trägst Sperrzeiten mit Wiederholung und freie Tage ein und verbindest Outlook oder Google."
@@ -2954,25 +2984,41 @@
 					"intro": "Deine Direktlinks liegen jetzt hier in der Liste: kopieren, als QR-Code teilen oder bearbeiten."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du trägst Termine, einen Terminlink und eine Sperrzeit ein und schaltest die automatische Bestätigung ein."
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst Termine und eine Direkteinladung an, sagst einen Termin ab, trägst Sperrzeit, Pause und Abwesenheit ein und schaltest die automatische Bestätigung ein."
+				},
+				"practiceOverview": {
+					"title": "Dein Terminbereich",
+					"intro": "Links stehen „Als Nächstes“ und deine Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legst du mit „Neu“ etwas an, wechselst die Ansicht und findest unter ⋮ die Einstellungen."
 				},
 				"practiceAppointment": {
 					"intro": "Klicke auf „Neu“, wähle unter „Beratung“ die erfundene ratsuchende Person und klicke auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
 				},
+				"practiceCall": {
+					"intro": "Zur Terminzeit startest du den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
+				},
 				"practiceInvitation": {
-					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“. Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
+					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
 				},
 				"practiceCancel": {
-					"intro": "Unter „Als Nächstes“ stehen deine neuen Termine. Klicke einen an, wähle „Absagen“ und bestätige."
+					"intro": "Schließe die Einladung mit „Fertig“, falls sie noch offen ist. Klicke dann unter „Als Nächstes“ einen neuen Termin an, wähle „Absagen“ und bestätige."
 				},
 				"practiceBlocker": {
-					"intro": "In einer Sperrzeit kann niemand bei dir buchen. Öffne „Neu“, wechsle zum Reiter „Sperrzeit“ und klicke auf „Eintragen“."
+					"intro": "In einer Sperrzeit kann niemand bei dir buchen. Öffne „Neu“, wechsle zum Reiter „Sperrzeit“ und klicke auf „Eintragen“ (bei Überschneidung „Trotzdem anlegen“)."
+				},
+				"practicePause": {
+					"intro": "Öffne ⋮ und dort „Arbeitszeit festlegen“, hake bei einem Tag „Pause“ an und klicke auf „Speichern“. Die Pause ist im Kalender schattiert; buchen können Ratsuchende nur in deinen Sprechstunden."
+				},
+				"practiceAbsence": {
+					"intro": "Öffne „Neu“, wechsle zum Reiter „Abwesenheit“, wähle die Tage und klicke auf „Abwesenheit eintragen“ (bei Überschneidung „Trotzdem anlegen“). Ratsuchende sehen dann, dass du nicht da bist; in der Übung bleibt dein echtes Profil unverändert."
+				},
+				"practiceWeek": {
+					"intro": "Öffne oben die Ansicht („Liste“) und wähle „Woche“. Dort siehst du Termine, Sperrzeit, Pause und Abwesenheit auf einen Blick."
 				},
 				"practiceAutoAccept": {
-					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann sind Buchungen in deinen Sprechstunden sofort fest."
+					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann ist eine Buchung in deinen Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
 				},
 				"practiceDone": {
-					"intro": "Du hast Termine und einen Terminlink angelegt, einen Termin abgesagt, eine Sperrzeit eingetragen und Buchungen automatisch bestätigt. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Du hast Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
