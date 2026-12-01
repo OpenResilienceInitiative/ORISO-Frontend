@@ -33,29 +33,26 @@ describe('GroupCardParticipants — production shared stack (#1806)', () => {
 		[4, 3, '+1'],
 		[5, 3, '+2'],
 		[27, 3, '+24']
-	])(
-		'%i members: %i faces and overflow %s',
-		(count, faces, overflow) => {
-			vi.mocked(useGroupCardMembers).mockReturnValue({
-				status: 'ready',
-				members: members(count) as never
-			});
-			const { container } = render(
-				<GroupCardParticipants roomId="!group:example.org" enabled />
-			);
-			expect(
-				container.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(faces);
-			expect(
-				container.querySelector('[data-cy="group-card-crowd"]')
-			).toBeNull();
-			const badge = container.querySelector(
-				'[data-cy="participant-overflow"]'
-			);
-			if (overflow) expect(badge?.textContent).toBe(overflow);
-			else expect(badge).toBeNull();
-		}
-	);
+	])('%i members: %i faces and overflow %s', (count, faces, overflow) => {
+		vi.mocked(useGroupCardMembers).mockReturnValue({
+			status: 'ready',
+			members: members(count) as never
+		});
+		const { container } = render(
+			<GroupCardParticipants roomId="!group:example.org" enabled />
+		);
+		expect(
+			container.querySelectorAll('[data-cy="participant-avatar"]')
+		).toHaveLength(faces);
+		expect(
+			container.querySelector('[data-cy="group-card-crowd"]')
+		).toBeNull();
+		const badge = container.querySelector(
+			'[data-cy="participant-overflow"]'
+		);
+		if (overflow) expect(badge?.textContent).toBe(overflow);
+		else expect(badge).toBeNull();
+	});
 
 	it.each([
 		[1, 48],

@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Rendez-vous dans la liste des conversations",
-		"description": "Comment la liste affiche les rendez-vous à venir. S’applique sur tous les appareils.",
+		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. Le petit aperçu montre votre choix. S’applique sur tous les appareils.",
 		"scrollModel": {
-			"legend": "Défilement",
-			"panes": "Deux zones",
-			"single": "Une chronologie",
-			"panesHint": "En haut les rendez-vous à venir, en bas les conversations passées.",
-			"singleHint": "Une liste continue : le futur s’ouvre quand vous tirez au-delà de « Maintenant »."
+			"legend": "Disposition de la liste",
+			"panes": "Rendez-vous en haut, conversations en bas",
+			"single": "Tout dans une chronologie",
+			"panesHint": "Les rendez-vous à venir ont leur propre zone en haut. Vos conversations suivent en dessous. Chaque zone défile séparément.",
+			"singleHint": "Rendez-vous et conversations forment une seule liste continue, séparée par la ligne « Maintenant ». Les rendez-vous à venir s’ouvrent quand vous tirez au-delà de « Maintenant »."
 		},
 		"reveal": {
-			"legend": "Quand des rendez-vous approchent, afficher",
+			"legend": "Quand des rendez-vous approchent, afficher tout de suite",
 			"none": "Rien",
 			"next": "Le prochain rendez-vous",
 			"half": "La moitié de la liste",
-			"most": "Presque tout"
+			"most": "Presque tout",
+			"noneHint": "La zone des rendez-vous reste fermée. Vous l’ouvrez vous-même au besoin.",
+			"nextHint": "Votre prochain rendez-vous est visible tout de suite. Vos conversations commencent juste en dessous.",
+			"halfHint": "Les rendez-vous occupent la moitié haute de la liste, les conversations la moitié basse.",
+			"mostHint": "Les rendez-vous occupent presque toute la liste. Vos conversations restent accessibles plus bas."
 		},
 		"pastDate": {
 			"legend": "Date des conversations passées",
 			"corner": "Dans le coin de la carte",
 			"line": "Sur une ligne à part",
-			"off": "Ne pas afficher"
+			"off": "Ne pas afficher",
+			"cornerHint": "La date s’affiche en petit dans le coin de chaque carte. Les cartes restent compactes.",
+			"lineHint": "La date a sa propre ligne. Facile à lire ; les cartes sont un peu plus hautes.",
+			"offHint": "Les cartes n’affichent pas de date. L’ordre de la liste ne change pas."
 		},
 		"writeFailed": "Le réglage n’a pas pu être enregistré. Veuillez réessayer."
 	},

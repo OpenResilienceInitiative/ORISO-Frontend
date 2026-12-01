@@ -8,6 +8,8 @@ import { ConsultingTypesContext } from '../../globalState/provider/ConsultingTyp
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { SessionsDataContext } from '../../globalState/provider/SessionsDataProvider';
 import { Profile } from './Profile';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
+import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 
 /**
  * #1540 / US#1240: the bounded avatar grid in General's existing data card, on the real
@@ -238,6 +240,54 @@ export const CounsellorWithMotif1440: Story = {
 				canvasElement.querySelector(profileHeaderAvatar)?.textContent
 			).toBe('KB');
 		});
+	}
+};
+
+/**
+ * Sets the admin-chosen counsellor set for one story and resets it on
+ * unmount, so an aborted play cannot leak the set into the next story.
+ */
+const WithCounsellorSet = ({
+	set,
+	children
+}: {
+	set: 'geometry' | 'persons' | 'initials';
+	children: React.ReactNode;
+}) => {
+	setActiveAvatarSets({ avatarSetCounsellors: set });
+	useEffect(() => () => setActiveAvatarSets(undefined), []);
+	return <>{children}</>;
+};
+
+/**
+ * ORISO-Admin#1527: the admin chose Geometrie for counsellors. The picker
+ * offers only geometry; the stored owl is outside the set, so the counsellor
+ * shows initials until they pick again.
+ */
+export const CounsellorGeometrySet1440: Story = {
+	decorators: [
+		withStage({ ...consultant, avatarKind: 'ICON', avatarId: 'owl' }),
+		(Story) => (
+			<WithCounsellorSet set="geometry">
+				<Story />
+			</WithCounsellorSet>
+		)
+	],
+	globals: desktop1440,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
+		await expect(
+			within(row).queryByRole('radio', { name: 'owl' })
+		).toBeNull();
+		const initials = within(row).getByRole('radio', { name: 'Initialen' });
+		await expect(initials).toHaveAttribute('aria-checked', 'true');
+		await expect(
+			within(row).getByRole('radio', { name: 'geometry-circle-1' })
+		).toBeVisible();
+		await waitFor(() => expectSelectionRing(initials, 'rest'));
+		initials.focus();
+		await waitFor(() => expectSelectionRing(initials, 'focused'));
 	}
 };
 
