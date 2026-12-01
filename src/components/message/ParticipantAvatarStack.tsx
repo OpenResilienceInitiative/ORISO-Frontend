@@ -47,6 +47,8 @@ export interface ParticipantAvatarStackProps {
 	'leading'?: React.ReactNode;
 	'className'?: string;
 	'data-cy'?: string;
+	/** Product-tour anchor on the list (the Teamberatung tour). */
+	'tourTarget'?: string;
 }
 
 /** Legacy 40px geometry remains the default; headers opt into HEADER_STACK_PROPS. */
@@ -105,7 +107,8 @@ export const ParticipantAvatarStack = ({
 	overflowStyle = 'pill',
 	leading,
 	className,
-	'data-cy': dataCy = 'participant-stack'
+	'data-cy': dataCy = 'participant-stack',
+	tourTarget
 }: ParticipantAvatarStackProps) => {
 	const { t: translate } = useTranslation();
 	const tipIdBase = useId();
@@ -167,6 +170,7 @@ export const ParticipantAvatarStack = ({
 				defaultValue: 'Teilnehmende: {{names}}'
 			})}
 			data-cy={dataCy}
+			data-tour-target={tourTarget}
 		>
 			{leading && (
 				<li

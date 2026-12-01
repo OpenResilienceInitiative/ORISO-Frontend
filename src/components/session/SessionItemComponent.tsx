@@ -3280,10 +3280,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// Teamberatung also runs on open enquiries (the team is consulted
 	// before someone takes the case), so it does not share supervision's
 	// enquiry exclusion; OPEN, rejected and the tenant flags are checked
-	// where the buttons render. Practice: nobody real to call.
-	const mayCallInTeamRoom = isConsultantUser && !isPracticing;
+	// where the buttons render. Practice (the Teamberatung tour): the
+	// buttons show as in Supervision, and a click opens the practice dialog
+	// instead of a call: nobody real to call, no camera, no microphone.
+	const mayCallInTeamRoom = isConsultantUser;
 	const startTeamCall = useCallback(
 		(isVideo: boolean) => {
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			if (!teamRoomId) {
 				return;
 			}
@@ -3295,7 +3301,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: stackParticipantsOf(teamRoomId, 'team').length > 2
 			});
 		},
-		[teamRoomId, stackParticipantsOf]
+		[teamRoomId, stackParticipantsOf, isPracticing]
 	);
 
 	// "Nicht mehr einblenden": a counsellor who dismissed a side chat's
@@ -5360,12 +5366,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						// this is it.
 						chip={teamText('chatStage.panel.team.onlyMarker')}
 						participants={teamParticipants}
+						participantsTourTarget="team-panel-participants"
 						unreadCount={teamUnreadCount}
 						actions={
 							mayCallInTeamRoom &&
 							props.teamDiscussionStatus === 'OPEN' &&
 							!isRejectedSession ? (
 								<PanelCallActions
+									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
 									audioEnabled={supervisionCallGates.audio}
 									videoEnabled={supervisionCallGates.video}

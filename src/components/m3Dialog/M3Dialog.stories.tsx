@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import { M3Dialog } from './M3Dialog';
 import { GdprIcon, ImprintIcon } from '../../resources/img/icons';
 import { phone390Globals } from '../message/messageStoryShell';
@@ -153,4 +154,92 @@ export const Bare: Story = {
 		children: <p style={{ margin: 0 }}>Nichts weiter zu tun.</p>,
 		actions: [{ label: 'OK', onClick: () => undefined, primary: true }]
 	}
+};
+
+/**
+ * The veil behind the dialog in each mode (Frank, 2026-12-01). Light keeps a
+ * soft white veil; dark takes a dark scrim with no blur, so a dialog over a
+ * dark app no longer turns everything milky. Higher contrast covers more.
+ * Every overlay (menus, old confirmations, call and shortcut dialogs) reads
+ * the same `--oriso-scrim` role.
+ */
+const ScrimBehind = (Story: React.ComponentType) => (
+	<div
+		style={{
+			minHeight: '100vh',
+			padding: 24,
+			background: 'var(--m3-surface)',
+			color: 'var(--m3-on-surface)'
+		}}
+	>
+		{Array.from({ length: 6 }, (_, index) => (
+			<p key={index} style={{ margin: '0 0 16px', fontSize: 18 }}>
+				Gesprächsliste {index + 1}: Hugo Simpson, Nachricht
+				verschlüsselt
+			</p>
+		))}
+		<Story />
+	</div>
+);
+
+const expectScrim =
+	(rgb: [number, number, number], alpha: number, blur: string) =>
+	async () => {
+		await waitFor(() =>
+			expect(document.querySelector('.m3Dialog__backdrop')).not.toBeNull()
+		);
+		const backdrop = document.querySelector(
+			'.m3Dialog__backdrop'
+		) as HTMLElement;
+		// The MUI fade starts the backdrop at opacity 0; the colour is set at once.
+		const [r, g, b, a = 1] = getComputedStyle(backdrop)
+			.backgroundColor.match(/[\d.]+/g)!
+			.map(Number);
+		await expect([r, g, b]).toEqual(rgb);
+		await expect(a).toBeCloseTo(alpha, 2);
+		await expect(getComputedStyle(backdrop).backdropFilter).toBe(
+			`blur(${blur})`
+		);
+	};
+
+const scrimArgs = TwoActions.args;
+
+export const ScrimLight: Story = {
+	name: 'Scrim — light',
+	decorators: [ScrimBehind],
+	args: scrimArgs,
+	globals: { scheme: 'light', contrast: 'standard' },
+	play: expectScrim([255, 255, 255], 0.8, '2px')
+};
+
+export const ScrimDark: Story = {
+	name: 'Scrim — dark',
+	decorators: [ScrimBehind],
+	args: scrimArgs,
+	globals: {
+		scheme: 'dark',
+		contrast: 'standard',
+		backgrounds: { value: 'dark' }
+	},
+	play: expectScrim([0, 0, 0], 0.6, '0px')
+};
+
+export const ScrimHighContrast: Story = {
+	name: 'Scrim — light, high contrast',
+	decorators: [ScrimBehind],
+	args: scrimArgs,
+	globals: { scheme: 'light', contrast: 'high' },
+	play: expectScrim([255, 255, 255], 0.92, '0px')
+};
+
+export const ScrimHighContrastDark: Story = {
+	name: 'Scrim — dark, high contrast',
+	decorators: [ScrimBehind],
+	args: scrimArgs,
+	globals: {
+		scheme: 'dark',
+		contrast: 'high',
+		backgrounds: { value: 'dark' }
+	},
+	play: expectScrim([0, 0, 0], 0.85, '0px')
 };
