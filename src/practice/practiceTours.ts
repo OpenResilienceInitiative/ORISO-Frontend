@@ -1,11 +1,12 @@
 import { isTourAvailable } from '../components/productTour/tourEngine';
-import type { TourDefinition } from '../components/productTour/types';
+import type { TourDefinition, TourStep } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,
 	PRACTICE_LIVE_CHAT_QUEUE_ROUTE,
 	PRACTICE_LIVE_CHAT_SETTINGS_ROUTE
 } from './practiceRoutes';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
+import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
@@ -21,7 +22,6 @@ import {
 import { LIVE_CHAT_TOUR_VERSION } from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
 import {
-	SUPERVISION_CALLS_ALLOWED,
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
 } from '../components/productTour/tours/supervisionTour';
@@ -243,15 +243,19 @@ export const practiceSupervisionTour: TourDefinition = {
 		},
 		{
 			id: 'calls',
-			// The swap cannot be undone in the tour.
+			// The swap cannot be undone in the tour. P0 Übungen: the call
+			// buttons show in practice whatever the tenant allows; a click
+			// opens the practice dialog, nobody is called.
 			hideBack: true,
-			target: '',
-			placement: 'center',
+			target: 'supervision-panel-calls',
+			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
 			...sup('calls')
 		},
 		{
 			id: 'appointment',
-			when: SUPERVISION_CALLS_ALLOWED,
+			// Practice shows video and phone whatever the tenant allows.
 			target: 'supervision-panel-menu',
 			placement: 'left',
 			advanceOn: {
@@ -363,10 +367,20 @@ export const practiceLiveChatTour: TourDefinition = {
  * FE#2545: the Gesprächskreis topic tour as a practice flow. The counsellor
  * creates a circle with the real create flow (topics, co-moderators and the
  * create itself are answered in memory), opens it from the list and starts
- * it with the real "Video-Call starten". The call is simulated (D3): the last
- * step shows the call button and blocks it. Same id and version as the
- * explanation tour it replaces where practice is open; no card of its own.
+ * it with the real "Video-Call starten". That opens the practice call (D3,
+ * revised): her own camera as a local preview and Carimat, the platform's
+ * robot, speaking with a local voice; no call is placed. She mutes, turns the camera off, puts the
+ * call into the real dock, brings it back and leaves. Same id and version as
+ * the explanation tour it replaces where practice is open; no card of its
+ * own.
  */
+/** The practice call needs calls and group video calls switched on. */
+const CIRCLE_CALL_WHEN: TourStep['when'] = [
+	{ flag: 'featureCallsEnabled' },
+	{ flag: 'featureVideoCallsEnabled' },
+	{ flag: 'featureVideoCallsGroupChatsEnabled' }
+];
+
 export const practiceGroupCircleTour: TourDefinition = {
 	id: PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	version: GROUP_CIRCLE_TOUR_VERSION,
@@ -453,6 +467,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceOpen.intro'
 		},
 		{
+			// Starts the circle in memory and opens the practice call.
 			id: 'start',
 			target: 'groupchat-start-button',
 			placement: 'top',
@@ -464,30 +479,72 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceStart.intro'
 		},
 		{
-			// D3: the button is used, and practice shows a simulated start
-			// instead of a call: no camera, no microphone, no request.
-			// The practice circle meets by video, and its agency has no
-			// settings of its own: the header shows the video button exactly
-			// when these tenant flags are not off (`GroupChatHeader`). Without
-			// it the step is dropped instead of stopping the run.
-			id: 'call',
+			// The circle is running: no way back to the waiting room.
+			// The practice circle meets by video and its agency has no
+			// settings of its own, so the start opens the stage exactly when
+			// these tenant flags are not off (`GroupChatHeader`,
+			// `JoinGroupChatView`). Without them the stage steps are dropped
+			// and the tour ends at `done` instead of stopping the run.
+			id: 'stage',
 			hideBack: true,
-			when: [
-				{ flag: 'featureCallsEnabled' },
-				{ flag: 'featureVideoCallsEnabled' },
-				{ flag: 'featureVideoCallsGroupChatsEnabled' }
-			],
-			target: 'groupchat-call-button',
-			placement: 'bottom',
-			advanceOn: {
-				type: 'event',
-				name: PRACTICE_TOUR_EVENTS.circleCallStarted
-			},
-			titleKey: 'tour.groupCircle.step.practiceCall.title',
-			contentKey: 'tour.groupCircle.step.practiceCall.intro'
+			when: CIRCLE_CALL_WHEN,
+			target: PRACTICE_CALL_TARGETS.stage,
+			placement: 'center',
+			titleKey: 'tour.groupCircle.step.practiceStage.title',
+			contentKey: 'tour.groupCircle.step.practiceStage.intro'
 		},
 		{
+			id: 'mute',
+			when: CIRCLE_CALL_WHEN,
+			target: PRACTICE_CALL_TARGETS.mute,
+			placement: 'top',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceMute.title',
+			contentKey: 'tour.groupCircle.step.practiceMute.intro'
+		},
+		{
+			id: 'camera',
+			when: CIRCLE_CALL_WHEN,
+			target: PRACTICE_CALL_TARGETS.camera,
+			placement: 'top',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceCamera.title',
+			contentKey: 'tour.groupCircle.step.practiceCamera.intro'
+		},
+		{
+			id: 'minimise',
+			when: CIRCLE_CALL_WHEN,
+			target: PRACTICE_CALL_TARGETS.minimise,
+			placement: 'top',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceMinimise.title',
+			contentKey: 'tour.groupCircle.step.practiceMinimise.intro'
+		},
+		{
+			// Back would point at the stage, which the dock replaced.
+			id: 'expand',
+			when: CIRCLE_CALL_WHEN,
+			hideBack: true,
+			target: PRACTICE_CALL_TARGETS.expand,
+			placement: 'top',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceExpand.title',
+			contentKey: 'tour.groupCircle.step.practiceExpand.intro'
+		},
+		{
+			id: 'leave',
+			when: CIRCLE_CALL_WHEN,
+			hideBack: true,
+			target: PRACTICE_CALL_TARGETS.leave,
+			placement: 'top',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceLeave.title',
+			contentKey: 'tour.groupCircle.step.practiceLeave.intro'
+		},
+		{
+			// The call was left: nothing to go back to.
 			id: 'done',
+			hideBack: true,
 			target: '',
 			placement: 'center',
 			titleKey: 'tour.groupCircle.step.done.title',
