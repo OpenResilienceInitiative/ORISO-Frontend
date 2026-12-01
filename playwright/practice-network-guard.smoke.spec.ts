@@ -3,11 +3,11 @@ import { PRACTICE_TOUR_IDS } from '../src/practice/practiceTourIds';
 import type { RequestPolicyConfig } from '../src/practice/requestPolicy';
 import {
 	assertRunLeftNothing,
-	banner,
+	practiceControls,
 	diffStorage,
 	driveAcceptFlow,
 	driveSupervisionFlow,
-	endFromBanner,
+	endFromControls,
 	exactText,
 	expectRealEnquiriesFree,
 	finishButton,
@@ -161,7 +161,7 @@ const expectBackOnHelp = (page: Page) =>
 		page.getByRole('heading', { name: exactText('practice.cards.title') })
 	).toBeVisible({ timeout: 30_000 });
 
-/** The guard comes off a moment after the banner goes; real traffic follows. */
+/** The guard comes off a moment after the practice card goes; real traffic follows. */
 const settle = (page: Page) => page.waitForTimeout(2000);
 
 interface Walked extends FlowRun {
@@ -204,11 +204,11 @@ const provePracticeRun = async (
 	// is ordinary real-mode traffic.
 	const from = traffic.mark();
 	await (flow.topic ? topicStartButton(card) : startButton(card)).click();
-	await expect(banner(page)).toBeVisible({ timeout: 30_000 });
+	await expect(practiceControls(page)).toBeVisible({ timeout: 30_000 });
 	const walked = await walk(run);
-	// The banner goes when the practice starts to close, while the guard is
-	// still on: this is the last moment that belongs to the run.
-	await expect(banner(page)).toBeHidden({ timeout: 30_000 });
+	// The practice card goes when the practice starts to close, while the
+	// guard is still on: this is the last moment that belongs to the run.
+	await expect(practiceControls(page)).toBeHidden({ timeout: 30_000 });
 	const to = traffic.mark();
 	if (walked.withTeam !== undefined) {
 		test.info().annotations.push({
@@ -267,15 +267,15 @@ test.describe('practice network guard (T2)', () => {
 		});
 	}
 
-	test(`${ACCEPT_FLOW.name}: ended from the banner half way, nothing leaves the page and nothing stays behind`, async ({
+	test(`${ACCEPT_FLOW.name}: ended from the practice card half way, nothing leaves the page and nothing stays behind`, async ({
 		page
 	}) => {
 		test.setTimeout(300_000);
 
 		await provePracticeRun(page, ACCEPT_FLOW, async () => {
-			// Up to the open practice enquiry, then "End practice" in the banner.
+			// Up to the open practice enquiry, then the X on the practice card.
 			await openThePracticeEnquiry(page);
-			await endFromBanner(page);
+			await endFromControls(page);
 			return { typed: [], finished: false };
 		});
 	});
