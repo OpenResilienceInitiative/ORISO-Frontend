@@ -1023,6 +1023,10 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		expect(de(step('week').contentKey)).toContain(
 			resolveKey(deTranslations, 'calendar.views.week')
 		);
+		// The step asks for the view switch: keyboard users must reach it
+		// past the tour card, and Next stays.
+		expect(step('week').interactive).toBe(true);
+		expect(step('week').advanceOn).toBeUndefined();
 		expect(de(step('call').contentKey)).toContain(
 			resolveKey(deTranslations, 'practice.preview.heading.asker')
 		);

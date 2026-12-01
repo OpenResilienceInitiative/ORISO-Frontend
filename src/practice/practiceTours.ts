@@ -1,5 +1,5 @@
 import { isTourAvailable } from '../components/productTour/tourEngine';
-import type { TourDefinition, TourStep } from '../components/productTour/types';
+import type { TourDefinition } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,
 	PRACTICE_LIVE_CHAT_QUEUE_ROUTE,
@@ -7,6 +7,7 @@ import {
 } from './practiceRoutes';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
 import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
+import { CIRCLE_CALL_WHEN } from './practiceCircleCall';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
@@ -436,13 +437,6 @@ export const practiceLiveChatTour: TourDefinition = {
  * explanation tour it replaces where practice is open; no card of its
  * own.
  */
-/** The practice call needs calls and group video calls switched on. */
-const CIRCLE_CALL_WHEN: TourStep['when'] = [
-	{ flag: 'featureCallsEnabled' },
-	{ flag: 'featureVideoCallsEnabled' },
-	{ flag: 'featureVideoCallsGroupChatsEnabled' }
-];
-
 export const practiceGroupCircleTour: TourDefinition = {
 	id: PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	version: GROUP_CIRCLE_TOUR_VERSION,
@@ -847,6 +841,8 @@ export const practiceCalendarTour: TourDefinition = {
 			route: CALENDAR_ROUTE,
 			target: 'calendar-view-switch',
 			placement: 'bottom',
+			// The user opens the switch and picks "Woche"; Next stays.
+			interactive: true,
 			titleKey: 'tour.calendar.step.practiceWeek.title',
 			contentKey: 'tour.calendar.step.practiceWeek.intro'
 		},

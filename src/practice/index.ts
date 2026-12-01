@@ -23,3 +23,4 @@ export { leavePracticeCall, openPracticeCallStage } from './practiceCallStore';
 // the Gesprächskreis call opens the practice call stage instead.
 export { simulatePracticeCallStart } from './practiceCallStart';
 export { PRACTICE_SUPERVISION_TOUR_ID } from './practiceTourIds';
+export { practiceCircleCallAllowed } from './practiceCircleCall';
