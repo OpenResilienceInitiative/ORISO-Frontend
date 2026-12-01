@@ -3150,3 +3150,72 @@ export const ListRowOpensInfo: Story = {
 		await waitFor(() => expect(open).toHaveFocus());
 	}
 };
+
+/** Review on #2624: in fullscreen, Escape closes the Termin-Info first. */
+export const InfoEscapeKeepsFullscreen: Story = {
+	name: 'List — Escape closes the Termin-Info, then fullscreen (#2597 *34)',
+	args: { initialView: 'list', fullscreen: true },
+	play: async ({ canvasElement }) => {
+		const page = () =>
+			canvasElement.querySelector('.calendarPage--fullscreen');
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow .calEntry__listOpen'
+			);
+			if (!found) throw new Error('no list row yet');
+			return found;
+		});
+		await expect(page()).not.toBeNull();
+		await userEvent.click(row);
+		await findCy('calendar-entry-info');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+			).toBeNull()
+		);
+		await expect(page()).not.toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page()).toBeNull());
+	}
+};
+
+/**
+ * FE#2597 *34 part 3 (Frank, 30 Nov: "Eigene Spalte daneben"): with
+ * colleagues shown, the list keeps one's own dates in its own column and
+ * gives each colleague a column of their own beside it, the same days with
+ * times. A colleague's row opens the Termin-Info as well.
+ */
+export const ListColleagueColumns: Story = {
+	name: 'List — a column per colleague shown (#2597 *34)',
+	args: { initialView: 'list', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const kaya = within(
+			await canvas.findByRole('region', { name: 'Termine von A. Kaya' })
+		);
+		await canvas.findByRole('region', { name: 'Termine von Ich' });
+		await canvas.findByRole('region', { name: /^Termine von E\. Demir/ });
+		/* Kaya's dates are in her column only, not mixed into one's own. */
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-list-column-entry-k1"]'
+			);
+			if (!found) throw new Error('no colleague row yet');
+			return found;
+		});
+		await expect(kaya.getByText('11:00–12:00')).toBeVisible();
+		await expect(
+			canvasElement.querySelector('.calEntry[data-entry-id="k1"]')
+		).toBeNull();
+		await userEvent.click(row);
+		const info = await canvas.findByRole('heading', {
+			name: 'Termin-Info'
+		});
+		await waitFor(() => expect(info).toHaveFocus());
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zurück zur Liste' })
+		);
+		await waitFor(() => expect(row).toHaveFocus());
+	}
+};

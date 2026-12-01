@@ -8547,7 +8547,9 @@
 		},
 		"list": {
 			"allDay": "Toute la journée",
-			"chatFor": "Aller au chat avec {{name}}"
+			"chatFor": "Aller au chat avec {{name}}",
+			"columnOf": "Rendez-vous de {{name}}",
+			"empty": "Aucun rendez-vous sur cette période"
 		},
 		"info": {
 			"title": "Infos du rendez-vous",

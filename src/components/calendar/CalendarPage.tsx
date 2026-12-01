@@ -135,6 +135,12 @@ import {
 	SPLIT_DAY_CHOICES,
 	type SplitDays
 } from './CalendarSplitView';
+import {
+	COLLEAGUE_LIST_COLUMN_MIN_PX,
+	CalendarColleagueList,
+	CalendarColumnHead,
+	OWN_LIST_COLUMN_MIN_PX
+} from './CalendarColleagueList';
 import { CalendarPager } from './CalendarPager';
 import {
 	GRID_SLOT_PX,
@@ -854,6 +860,11 @@ export const CalendarPage = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[entries, ownerId, shownColleagues, onlyFacets, hiddenFacets]
 	);
+	/** One's own column of the list, when colleagues have theirs. */
+	const ownVisible = useMemo(
+		() => visible.filter((e) => e.ownerId === ownerId),
+		[visible, ownerId]
+	);
 	const pending = useMemo(
 		() =>
 			onProposeMove
@@ -1178,9 +1189,20 @@ export const CalendarPage = ({
 	}, [split, anchorDate, splitDays]);
 
 	const shownStart = useRef<number | null>(null);
+	/** The range the list shows: the colleague columns show the same. */
+	const [shownRange, setShownRange] = useState<{
+		start: Date;
+		end: Date;
+	} | null>(null);
 	const datesSet = useCallback(
 		(nextTitle: string, start: Date, end: Date) => {
 			setTitle(nextTitle);
+			setShownRange((range) =>
+				range?.start.getTime() === start.getTime() &&
+				range.end.getTime() === end.getTime()
+					? range
+					: { start, end }
+			);
 			// Another week or day: a band card of the old one closes
 			// (review 4601827596).
 			if (shownStart.current !== start.getTime()) {
@@ -1207,16 +1229,18 @@ export const CalendarPage = ({
 				locale
 			);
 
-	// --- Fullscreen: Escape leaves it, unless a menu or dialog takes it ---
+	// --- Fullscreen: Escape leaves it, unless a menu, a dialog or the
+	// Termin-Info takes it first (a second Escape then leaves fullscreen) ---
+	const infoShown = Boolean(liveInfo);
 	useEffect(() => {
 		if (!fullscreen) return undefined;
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape' && !menu && !dialog)
+			if (event.key === 'Escape' && !menu && !dialog && !infoShown)
 				setFullscreen(false);
 		};
 		document.addEventListener('keydown', onKey);
 		return () => document.removeEventListener('keydown', onKey);
-	}, [fullscreen, menu, dialog]);
+	}, [fullscreen, menu, dialog, infoShown]);
 
 	// --- Creating ---
 	const createNotice = (drafts: AppointmentDraft[]) => (created: unknown) => {
@@ -3056,6 +3080,14 @@ export const CalendarPage = ({
 		split &&
 		splitDays * (AXIS_PX + (shown.length + 1) * SPLIT_COLUMN_MIN_PX) >
 			stageWidth;
+	// FE#2597 *34 part 3: in the list, each colleague shown gets a column
+	// of their own next to one's own list (Frank, 30 Nov).
+	const listColumns =
+		view === 'list' && consultant && !compact && shown.length > 0;
+	const listOverflows =
+		listColumns &&
+		OWN_LIST_COLUMN_MIN_PX + shown.length * COLLEAGUE_LIST_COLUMN_MIN_PX >
+			stageWidth;
 
 	// While loading, the grid stays mounted under a spinner: it is what
 	// reports the first visible range, and with it starts the loading
@@ -3142,7 +3174,7 @@ export const CalendarPage = ({
 				)}
 				<CalendarPager
 					onPage={page}
-					enabled={!compact && !splitOverflows}
+					enabled={!compact && !splitOverflows && !listOverflows}
 					dragging={dragging}
 				>
 					{split ? (
@@ -3185,65 +3217,121 @@ export const CalendarPage = ({
 							markedOwner={bandSplit?.owner}
 						/>
 					) : (
-						<CalendarView
-							controller={controller}
-							chatOf={(entry) =>
-								entryActions(entry, {
-									ownerId,
-									role,
-									can
-								}).includes('chat')
-									? () => openRoom(onOpenChat, entry)
+						<div
+							className={
+								listColumns
+									? 'calendarColumns'
+									: 'calendarColumns calendarColumns--single'
+							}
+							data-cy={
+								listColumns
+									? 'calendar-list-columns'
 									: undefined
 							}
-							view={view}
-							role={role}
-							ownerId={ownerId}
-							entries={visible}
-							busyEntries={busyEntries}
-							soonId={soonId ?? null}
-							colleagues={colleagueById}
-							bandPeople={shown.filter(
-								(c) => !unknownIds.has(c.id)
-							)}
-							unavailable={unloaded}
-							loading={stillLoading}
-							compact={compact}
-							now={fixedNow}
-							initialDate={anchorDate}
-							workingPlan={workingPlan}
-							consultationWindows={
-								consultant
-									? consultationHours?.windows
-									: undefined
-							}
-							consultationOnce={
-								consultant ? oneOffConsultations : undefined
-							}
-							onEdgeChange={gripsOn ? onEdgeChange : undefined}
-							slotPx={slotPx}
-							proposals={gridProposals}
-							highlight={highlight}
-							muted={muted}
-							flashIds={flashIds}
-							onSelectRange={(range, anchor) =>
-								setMenu({ type: 'slot', range, anchor })
-							}
-							onSelectDays={(start, days, anchor) =>
-								setMenu({ type: 'month', start, days, anchor })
-							}
-							onEntryOpen={(entry, anchor, mode) =>
-								view === 'list' && mode === 'list'
-									? openInfo(entry, anchor)
-									: openEntry(entry, anchor, mode)
-							}
-							onProposalOpen={openProposal}
-							onBandOpen={openBand}
-							selectedBand={liveSideBand ?? liveMenuBand}
-							onEntryMove={move}
-							onDatesSet={datesSet}
-							onDragChange={setDragging}
-						/>
+						>
+							<div
+								className="calendarColumn calendarColumn--own"
+								role={listColumns ? 'region' : undefined}
+								aria-label={
+									listColumns
+										? t('calendar.list.columnOf', {
+												name: t('calendar.people.me')
+											})
+										: undefined
+								}
+							>
+								{listColumns && <CalendarColumnHead />}
+								<CalendarView
+									controller={controller}
+									chatOf={(entry) =>
+										entryActions(entry, {
+											ownerId,
+											role,
+											can
+										}).includes('chat')
+											? () => openRoom(onOpenChat, entry)
+											: undefined
+									}
+									view={view}
+									role={role}
+									ownerId={ownerId}
+									entries={listColumns ? ownVisible : visible}
+									busyEntries={busyEntries}
+									soonId={soonId ?? null}
+									colleagues={colleagueById}
+									bandPeople={shown.filter(
+										(c) => !unknownIds.has(c.id)
+									)}
+									unavailable={unloaded}
+									loading={stillLoading}
+									compact={compact}
+									now={fixedNow}
+									initialDate={anchorDate}
+									workingPlan={workingPlan}
+									consultationWindows={
+										consultant
+											? consultationHours?.windows
+											: undefined
+									}
+									consultationOnce={
+										consultant
+											? oneOffConsultations
+											: undefined
+									}
+									onEdgeChange={
+										gripsOn ? onEdgeChange : undefined
+									}
+									slotPx={slotPx}
+									proposals={gridProposals}
+									highlight={highlight}
+									muted={muted}
+									flashIds={flashIds}
+									onSelectRange={(range, anchor) =>
+										setMenu({ type: 'slot', range, anchor })
+									}
+									onSelectDays={(start, days, anchor) =>
+										setMenu({
+											type: 'month',
+											start,
+											days,
+											anchor
+										})
+									}
+									onEntryOpen={(entry, anchor, mode) =>
+										view === 'list' && mode === 'list'
+											? openInfo(entry, anchor)
+											: openEntry(entry, anchor, mode)
+									}
+									onProposalOpen={openProposal}
+									onBandOpen={openBand}
+									selectedBand={liveSideBand ?? liveMenuBand}
+									onEntryMove={move}
+									onDatesSet={datesSet}
+									onDragChange={setDragging}
+								/>
+							</div>
+							{listColumns &&
+								shownRange &&
+								shown.map((c) => (
+									<CalendarColleagueList
+										key={c.id}
+										colleague={c}
+										entries={visible}
+										start={shownRange.start}
+										end={shownRange.end}
+										state={
+											failedIds.has(c.id)
+												? 'failed'
+												: loadingIds.has(c.id)
+													? 'loading'
+													: undefined
+										}
+										onEntryOpen={(entry, el) =>
+											openInfo(entry, el)
+										}
+									/>
+								))}
+						</div>
 					)}
 				</CalendarPager>
 				{view === 'list' && linksPanel}
