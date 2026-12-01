@@ -54,7 +54,9 @@ vi.mock('../../globalState', async () => {
 	return {
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
 		hasUserAuthority: () => user.consultant,
-		UserDataContext: React.createContext({ userData: { userId: 'me' } })
+		UserDataContext: React.createContext({ userData: { userId: 'me' } }),
+		// ORISO-Admin#1560: the guest account type comes from the tenant settings.
+		useTenant: () => null
 	};
 });
 vi.mock('../../api/apiCalendar', () => ({

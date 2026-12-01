@@ -23,6 +23,10 @@
  *   answer goes to "Meine Termine" in the navigation.
  */
 import * as React from 'react';
+import {
+	favouriteCalendarView,
+	readUiPreferences
+} from '../../utils/uiPreferences';
 import { CalendarLinksSection } from './CalendarLinksSection';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -1417,6 +1421,11 @@ export const CalendarPageWired = () => {
 				role={consultant ? 'consultant' : 'asker'}
 				ownerId={ownerId}
 				initialDate={openOnDay}
+				// #2558 E3: the counsellor's favourite view, if one is set.
+				initialView={favouriteCalendarView(
+					readUiPreferences(userData?.uiPreferences),
+					compact
+				)}
 				state={state}
 				entries={entries}
 				colleagues={colleagues}

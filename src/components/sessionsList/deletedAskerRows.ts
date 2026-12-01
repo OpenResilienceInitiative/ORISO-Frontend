@@ -99,65 +99,6 @@ export const placeDeletedAskerRows = (
 	return { before, trailing: hasMorePages ? [] : rows.slice(next) };
 };
 
-/** Where a card sits in the grouped list: flush with its neighbours. */
-export interface ListGroupEdges {
-	isGroupStart: boolean;
-	isGroupEnd: boolean;
-	isBeforeActive: boolean;
-	isAfterActive: boolean;
-}
-
-/** Group edges for every conversation, and for each deleted card by key. */
-export interface ListGroupEdgeMap {
-	sessions: ListGroupEdges[];
-	rows: Map<string, ListGroupEdges>;
-}
-
-/**
- * The grouped list is one outline, broken only around the active card
- * (Frank, 2026-11-25: "der Scroller ordentlich, nicht zerhackt"). Deleted
- * cards stand between the conversations, so the group edges are worked out
- * over both kinds in the order they are drawn: a conversation right below a
- * deleted card is no longer the start of a group, and the last conversation
- * is not the end while deleted cards follow it.
- */
-export const listGroupEdges = (
-	placement: DeletedAskerPlacement,
-	sessionActive: boolean[],
-	isRowActive: (row: DeletedAskerRow) => boolean
-): ListGroupEdgeMap => {
-	const slots: { key: string; active: boolean; session?: number }[] = [];
-	sessionActive.forEach((active, index) => {
-		(placement.before[index] ?? []).forEach((row) =>
-			slots.push({ key: row.key, active: isRowActive(row) })
-		);
-		slots.push({ key: `session:${index}`, active, session: index });
-	});
-	placement.trailing.forEach((row) =>
-		slots.push({ key: row.key, active: isRowActive(row) })
-	);
-	const sessions: ListGroupEdges[] = sessionActive.map(() => ({
-		isGroupStart: true,
-		isGroupEnd: true,
-		isBeforeActive: false,
-		isAfterActive: false
-	}));
-	const rows = new Map<string, ListGroupEdges>();
-	slots.forEach((slot, index) => {
-		const previous = slots[index - 1];
-		const next = slots[index + 1];
-		const edges: ListGroupEdges = {
-			isGroupStart: !previous || previous.active,
-			isGroupEnd: !next || next.active,
-			isBeforeActive: !!next?.active,
-			isAfterActive: !!previous?.active
-		};
-		if (slot.session === undefined) rows.set(slot.key, edges);
-		else sessions[slot.session] = edges;
-	});
-	return { sessions, rows };
-};
-
 /**
  * The topic name of a chat whose advice seeker is marked for deletion: the
  * name the session carries, else the one from the topic list. Undefined when

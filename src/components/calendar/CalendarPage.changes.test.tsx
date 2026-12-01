@@ -657,7 +657,10 @@ describe('CalendarPage — bands count what the kind filter hides (review 457642
 				{ id: 'kaya', displayName: 'A. Kaya' },
 				{ id: 'berg', displayName: 'C. Berg' }
 			],
-			initialShownColleagues: ['kaya', 'berg']
+			initialShownColleagues: ['kaya', 'berg'],
+			// Bands live in the time grid; the list gives colleagues
+			// columns of their own (#2597 *34 part 3).
+			initialView: 'week'
 		});
 		const byCy = (name: string) =>
 			document.querySelector(`[data-cy="${name}"]`) as HTMLElement | null;

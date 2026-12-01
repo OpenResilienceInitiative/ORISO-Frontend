@@ -3428,7 +3428,8 @@
 				"keyboardShortcuts": "Klavye Kısayolları",
 				"myLinks": "Bağlantılarım",
 				"callDevices": "Kamera ve ses"
-			}
+			},
+			"favourites": "Varsayılanlarım"
 		},
 		"spokenLanguages": {
 			"info": "Tavsiye isteyenlere tavsiyede bulunabileceğiniz dil(ler)i seçin. Almanca varsayılan dil olarak önceden seçilidir ve kaldırılamaz.",
@@ -3596,6 +3597,18 @@
 			"edit": "{{name}} için görünen adı değiştir",
 			"set": "{{name}} için görünen adı belirle",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"favourites": {
+			"title": "Varsayılanlarım",
+			"description": "Takvim, görüşme listesi ve yeni görüşme grupları bunlarla açılır. İstediğiniz zaman değiştirebilirsiniz.",
+			"calendarView": "Takvim şu görünümle açılır",
+			"circleFormat": "Yeni görüşme grubu biçimi",
+			"circleFormatLast": "En son kullanıldığı gibi",
+			"listFilter": "Görüşmelerim şununla açılır",
+			"listFilterAll": "Tüm görüşmeler",
+			"none": "Önceki gibi (liste)",
+			"everywhere": "Hesabınız için geçerlidir, diğer tarayıcılarda da.",
+			"saveError": "Seçiminiz kaydedilemedi. Lütfen tekrar deneyin."
 		},
 		"notificationsCard": {
 			"title": "Bildirimler",
@@ -5015,6 +5028,13 @@
 			"preview": "Sohbet silindi",
 			"previewArchived": "Silindi · arşivde",
 			"topicUnknown": "silindi"
+		},
+		"draft": {
+			"tag": "Taslak"
+		},
+		"fallback": {
+			"topic": "Talep",
+			"preview": "Danışmanlık bekliyor"
 		}
 	},
 	"statusOverlay": {
@@ -5697,6 +5717,7 @@
 			},
 			"6": {
 				"intro": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz.",
+				"introWithPractice": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz. <br /><br /> Bilgisayarda bunu Yardım → Turlar altında da deneyebilirsiniz.",
 				"title": "Profil"
 			},
 			"done": "Bitti",
@@ -5734,6 +5755,46 @@
 				"off": "Kapalı: „?“ düğmesi gizli. Turlarınızı yine burada bulabilirsiniz."
 			},
 			"autoHide": "„?“ düğmesi bir görüşme açıkken, bir tur sürerken veya arama çubuğu görünürken kendiliğinden gizlenir."
+		},
+		"practice": {
+			"step": {
+				"intro": {
+					"title": "Tanıtım",
+					"intro": "Hoş geldiniz! Bu alıştırmada çalışma alanınızı uydurma bir talep üzerinde tanıyorsunuz; hiçbir şey gönderilmez veya kaydedilmez."
+				},
+				"enquiries": {
+					"title": "Talepler",
+					"intro": "Burada henüz kimsenin kabul etmediği tüm açık talepler bulunur ve bu listeyi tüm ekibiniz görür. İlk gelenler beklemesin diye en eskiler en üsttedir."
+				},
+				"openEnquiry": {
+					"title": "Talebi aç",
+					"intro": "Listede bir alıştırma talebi bekliyor. Üzerine tıklayın ve ne hakkında olduğunu okuyun."
+				},
+				"accept": {
+					"title": "Talebi kabul et",
+					"intro": "“Talebi kabul et” düğmesine tıklayın: Talep “Danışmanlıklarım” bölümüne geçer ve ekibiniz onu artık listede görmez."
+				},
+				"reply": {
+					"title": "İlk yanıtı yaz",
+					"intro": "Talep artık sizin: Üstte otomatik ilk yanıtı ve ilk mesajı görürsünüz. Kısa bir yanıt yazıp gönderin."
+				},
+				"answered": {
+					"title": "Yanıt geldi",
+					"intro": "Danışan kişi size yanıt verdi. Danışmanlık sohbette böyle devam eder."
+				},
+				"mySessions": {
+					"title": "Danışmanlıklarım",
+					"intro": "Burada kabul ettiğiniz tüm talepler, artık alıştırma talebi de bulunur. En son üzerinde çalışılan görüşme en üsttedir."
+				},
+				"archive": {
+					"title": "Arşiv",
+					"intro": "Sessiz görüşmeleri arşivleyebilirsiniz: Silinmezler, “Arşiv” altında durur. Biri yeniden yazarsa görüşme listenize geri döner."
+				},
+				"done": {
+					"title": "Başardınız!",
+					"intro": "Bir talebi kabul edip yanıtladınız. Diğer turları profilinizde “Yardım” altında bulabilirsiniz; aşağıdaki düğme alıştırmayı bitirir."
+				}
+			}
 		}
 	},
 	"consultingTypes": {
@@ -6548,44 +6609,6 @@
 				"archive": {
 					"title": "Arşiv",
 					"intro": "Tamamlanan danışmanlıklar eskisi gibi arşive taşınır — arşiv artık bu sekmede."
-				}
-			}
-		},
-		"practiceAccept": {
-			"title": "Alıştırma: Talebi kabul etme",
-			"summary": "Korumalı alıştırma alanında bir talebi kabul etmeyi ve ilk yanıtı yazmayı deneyin. Tüm kişiler ve içerikler kurgusaldır.",
-			"step": {
-				"navEnquiries": {
-					"title": "Talepleri açın",
-					"intro": "Bu bir alıştırmadır: tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Yeni talepleri burada, “Talepler” altında bulursunuz."
-				},
-				"openEnquiry": {
-					"title": "Talebi açın",
-					"intro": "Listede sizi bir alıştırma talebi bekliyor. Açmak için üzerine tıklayın."
-				},
-				"openTeam": {
-					"title": "Ekip sohbetini açın",
-					"intro": "Ekip sohbeti sizde etkin: kabul etmeden önce ekibinizle konuşmanızı sağlar. “Ekip sohbetini aç” düğmesine tıklayın."
-				},
-				"teamReply": {
-					"title": "Ekibe yanıt verin",
-					"intro": "Ekipten gelen mesajı okuyun ve bir yanıt yazın. Talebi kabul ettiğinizde ekip sohbeti kapanır."
-				},
-				"accept": {
-					"title": "Talebi kabul edin",
-					"intro": "“Sorguyu kabul et” düğmesine tıklayın: talep danışmanlıklarınıza geçer ve ekibinizin listesinden kalkar."
-				},
-				"firstAnswer": {
-					"title": "İlk yanıt ve ilk mesaj",
-					"intro": "Talep artık sizin. Sohbette otomatik ilk yanıtı ve danışanın ilk mesajını görürsünüz."
-				},
-				"reply": {
-					"title": "İlk yanıtınızı yazın",
-					"intro": "Danışana kısa bir yanıt yazıp gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
-				},
-				"done": {
-					"title": "Tebrikler!",
-					"intro": "Güzel iş: bir talebi kabul ettiniz ve yanıtladınız. Alıştırmayı bitirmek için aşağıdaki düğmeyi kullanın."
 				}
 			}
 		},
@@ -7420,19 +7443,8 @@
 			"moveHandle": "Bildirimi taşı (ok tuşları)"
 		},
 		"cards": {
-			"summary": {
-				"accept": "Bir sorguyu kabul edin ve ilk yanıtı yazın."
-			},
-			"title": "Alıştırma alanı",
-			"subtitle": "İş akışlarını kurgusal bir vaka üzerinde deneyin. Gerçek veri kullanılmaz ve burada yazdıklarınız kaydedilmez.",
-			"empty": "Şu anda sizin için alıştırma yok.",
-			"badge": "Alıştırma",
 			"phoneHint": "Lütfen bilgisayarda alıştırma yapın.",
-			"windowHint": "Bu alıştırma için lütfen tarayıcı pencerenizi genişletin.",
-			"action": {
-				"start": "Alıştırmayı başlat",
-				"restart": "Yeniden alıştırma yap"
-			}
+			"windowHint": "Bu alıştırma için lütfen tarayıcı pencerenizi genişletin."
 		},
 		"error": {
 			"start": "Alıştırma başlatılamadı. Lütfen tekrar deneyin."
@@ -7633,7 +7645,9 @@
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
 			"edit": "{{name}} düzenle",
-			"delete": "{{name}} sil"
+			"delete": "{{name}} sil",
+			"pastShow": "Süresi dolanları göster ({{count}})",
+			"pastHide": "Süresi dolanları gizle"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",
@@ -8198,6 +8212,7 @@
 			"time": "Başlangıç",
 			"title": "Hızlı kayıt",
 			"who": "Kiminle",
+			"removePerson": "{{name}} kaldır",
 			"freeNext": "Sonraki boş",
 			"lengthHours": "{{hours}} sa",
 			"lengthMinutes": "{{minutes}} dk",
@@ -8547,7 +8562,9 @@
 		},
 		"list": {
 			"allDay": "Tüm gün",
-			"chatFor": "{{name}} ile sohbete git"
+			"chatFor": "{{name}} ile sohbete git",
+			"columnOf": "{{name}} randevuları",
+			"empty": "Bu dönemde randevu yok"
 		},
 		"info": {
 			"title": "Randevu bilgisi",
@@ -8577,6 +8594,7 @@
 			"PERMANENT": "Yeni misafirler kendi hesabını oluşturur."
 		},
 		"newGuestsOnly": "Yalnızca bağlantıyı bundan sonra açan kişiler için geçerlidir.",
+		"setByTraeger": "Kurumunuz belirler.",
 		"entry": {
 			"withoutAccount": "Hesapsız katıl",
 			"withAccount": "Hesap oluştur",

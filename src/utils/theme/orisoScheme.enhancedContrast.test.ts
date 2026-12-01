@@ -80,11 +80,12 @@ describe('enhanced contrast scheme', () => {
 		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
 		// its on-ink, --oriso-call-audio-* a surface container with the brand ink.
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
-		// follow the resting outline.
+		// follow the resting outline. --oriso-drag-handle is the neutral
+		// --m3-outline in light and inverted too (Frank, 2026-11-30).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'6a2db8995409e48187ebcb0dffb12f512c91e9e0d04000698f0e6ab0ee4cd0e2'
+			'a58f851609d8db44e1d0d3377f12fb147f11162acc9ff7ef1fe8b0cc351847b7'
 		);
 	});
 

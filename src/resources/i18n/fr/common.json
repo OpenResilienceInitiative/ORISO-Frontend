@@ -3428,7 +3428,8 @@
 				"keyboardShortcuts": "Raccourcis clavier",
 				"myLinks": "Mes liens",
 				"callDevices": "Caméra et son"
-			}
+			},
+			"favourites": "Mes préférences"
 		},
 		"spokenLanguages": {
 			"info": "Sélectionnez la ou les langues dans lesquelles vous pouvez conseiller les personnes en quête de conseils. L'allemand est présélectionné comme langue par défaut et ne peut pas être supprimé.",
@@ -3596,6 +3597,18 @@
 			"edit": "Modifier le nom d'affichage pour {{name}}",
 			"set": "Définir le nom d'affichage pour {{name}}",
 			"inputLabel": "Nom d'affichage pour {{name}}"
+		},
+		"favourites": {
+			"title": "Mes préférences",
+			"description": "Le calendrier, la liste des conversations et les nouveaux cercles de discussion s’ouvrent ainsi. Vous pouvez changer à tout moment.",
+			"calendarView": "Le calendrier s’ouvre en",
+			"circleFormat": "Nouveau cercle de discussion au format",
+			"circleFormatLast": "Comme la dernière fois",
+			"listFilter": "Mes conversations s’ouvre avec",
+			"listFilterAll": "Toutes les conversations",
+			"none": "Comme avant (liste)",
+			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
+			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		},
 		"notificationsCard": {
 			"title": "Vos notifications",
@@ -5015,6 +5028,13 @@
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
 			"topicUnknown": "supprimé"
+		},
+		"draft": {
+			"tag": "Brouillon"
+		},
+		"fallback": {
+			"topic": "Demande",
+			"preview": "En attente d'une consultation"
 		}
 	},
 	"statusOverlay": {
@@ -5697,6 +5717,7 @@
 			},
 			"6": {
 				"intro": "Dans la zone de profil, vous pouvez gérer les informations personnelles et publiques, activer le message d'absence pendant vos vacances, modifier votre mot de passe et utiliser de nombreuses autres fonctions (comme la configuration de l'authentification à deux facteurs).",
+				"introWithPractice": "Dans la zone de profil, vous pouvez gérer les informations personnelles et publiques, activer le message d'absence pendant vos vacances, modifier votre mot de passe et utiliser de nombreuses autres fonctions (comme la configuration de l'authentification à deux facteurs). <br /><br /> Sur un ordinateur, vous pouvez aussi vous exercer sous Aide → Visites guidées.",
 				"title": "Profil"
 			},
 			"done": "Prêt",
@@ -5734,6 +5755,46 @@
 				"off": "Désactivé : le bouton « ? » est masqué. Vous retrouvez toujours vos visites guidées ici."
 			},
 			"autoHide": "Le bouton « ? » se masque tout seul tant qu’une conversation est ouverte, qu’une visite guidée est en cours ou que la barre d’appel est affichée."
+		},
+		"practice": {
+			"step": {
+				"intro": {
+					"title": "Visite d’introduction",
+					"intro": "Bienvenue ! Dans cet exercice, vous découvrez votre espace de travail avec une demande inventée ; rien n’est envoyé ni enregistré."
+				},
+				"enquiries": {
+					"title": "Demandes",
+					"intro": "Vous trouvez ici toutes les demandes ouvertes que personne n’a encore acceptées, et toute votre équipe voit cette liste. Les plus anciennes sont en haut, pour que les premières arrivées n’attendent pas."
+				},
+				"openEnquiry": {
+					"title": "Ouvrir la demande",
+					"intro": "Une demande d’exercice attend dans la liste. Cliquez dessus et lisez de quoi il s’agit."
+				},
+				"accept": {
+					"title": "Accepter la demande",
+					"intro": "Cliquez sur « Accepter la demande » : la demande passe dans « Mes consultations » et votre équipe ne la voit plus dans la liste."
+				},
+				"reply": {
+					"title": "Écrire la première réponse",
+					"intro": "La demande est à vous maintenant : en haut, vous voyez la première réponse automatique et le premier message. Écrivez une courte réponse et envoyez-la."
+				},
+				"answered": {
+					"title": "La réponse est arrivée",
+					"intro": "La personne qui demande conseil vous a répondu. C’est ainsi que la consultation se poursuit dans le chat."
+				},
+				"mySessions": {
+					"title": "Mes consultations",
+					"intro": "Vous trouvez ici toutes les demandes que vous avez acceptées, désormais aussi la demande d’exercice. La conversation traitée en dernier est en haut."
+				},
+				"archive": {
+					"title": "Archives",
+					"intro": "Vous pouvez archiver les conversations inactives : elles ne sont pas supprimées, mais rangées dans « Archives ». Si quelqu’un écrit à nouveau, la conversation revient dans votre liste."
+				},
+				"done": {
+					"title": "Bravo !",
+					"intro": "Vous avez accepté une demande et y avez répondu. D’autres visites se trouvent dans votre profil sous « Aide » ; le bouton ci-dessous termine l’exercice."
+				}
+			}
 		}
 	},
 	"consultingTypes": {
@@ -6548,44 +6609,6 @@
 				"archive": {
 					"title": "Archives",
 					"intro": "Les consultations terminées sont déplacées vers les archives comme avant — elles se trouvent désormais dans cet onglet."
-				}
-			}
-		},
-		"practiceAccept": {
-			"title": "Exercice : accepter une demande",
-			"summary": "Entraînez-vous, dans un espace d’exercice protégé, à accepter une demande et à écrire la première réponse. Toutes les personnes et tous les contenus sont fictifs.",
-			"step": {
-				"navEnquiries": {
-					"title": "Ouvrir les demandes",
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous trouverez ici, sous « Demandes », les nouvelles demandes."
-				},
-				"openEnquiry": {
-					"title": "Ouvrir la demande",
-					"intro": "Une demande d’exercice vous attend dans la liste. Cliquez dessus pour l’ouvrir."
-				},
-				"openTeam": {
-					"title": "Ouvrir le chat d’équipe",
-					"intro": "Le chat d’équipe est activé chez vous : il permet de vous concerter avec votre équipe avant d’accepter. Cliquez sur « Ouvrir le chat d’équipe »."
-				},
-				"teamReply": {
-					"title": "Répondre à l’équipe",
-					"intro": "Lisez le message de l’équipe et écrivez une réponse. Quand vous acceptez la demande, le chat d’équipe se ferme."
-				},
-				"accept": {
-					"title": "Accepter la demande",
-					"intro": "Cliquez sur « Accepter la demande » : elle passe dans « Mes consultations » et disparaît de la liste de votre équipe."
-				},
-				"firstAnswer": {
-					"title": "Première réponse et premier message",
-					"intro": "La demande est maintenant la vôtre. Dans le chat, vous voyez la première réponse automatique et le premier message de la personne qui cherche conseil."
-				},
-				"reply": {
-					"title": "Écrire votre première réponse",
-					"intro": "Écrivez une courte réponse à cette personne et envoyez-la. Elle reste dans l’exercice et n’est enregistrée nulle part."
-				},
-				"done": {
-					"title": "Bravo !",
-					"intro": "Bien joué : vous avez accepté une demande et y avez répondu. Terminez l’exercice avec le bouton ci-dessous."
 				}
 			}
 		},
@@ -7420,19 +7443,8 @@
 			"moveHandle": "Déplacer le bandeau (flèches du clavier)"
 		},
 		"cards": {
-			"summary": {
-				"accept": "Accepter une demande et rédiger une première réponse."
-			},
-			"title": "Espace d'exercice",
-			"subtitle": "Entraînez-vous à des procédures sur un cas fictif. Aucune donnée réelle n'est utilisée et rien de ce que vous saisissez ici n'est enregistré.",
-			"empty": "Aucun exercice n'est disponible pour vous pour le moment.",
-			"badge": "Exercice",
 			"phoneHint": "Merci de vous exercer sur un ordinateur.",
-			"windowHint": "Veuillez agrandir la fenêtre de votre navigateur pour cet exercice.",
-			"action": {
-				"start": "Commencer l'exercice",
-				"restart": "S'exercer à nouveau"
-			}
+			"windowHint": "Veuillez agrandir la fenêtre de votre navigateur pour cet exercice."
 		},
 		"error": {
 			"start": "L'exercice n'a pas pu démarrer. Veuillez réessayer."
@@ -7633,7 +7645,9 @@
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
 			"edit": "Modifier {{name}}",
-			"delete": "Supprimer {{name}}"
+			"delete": "Supprimer {{name}}",
+			"pastShow": "Afficher les expirés ({{count}})",
+			"pastHide": "Masquer les expirés"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",
@@ -8198,6 +8212,7 @@
 			"time": "Début",
 			"title": "Saisie rapide",
 			"who": "Avec qui",
+			"removePerson": "Retirer {{name}}",
 			"freeNext": "Prochains créneaux libres",
 			"lengthHours": "{{hours}} heures",
 			"lengthMinutes": "{{minutes}} minutes",
@@ -8547,7 +8562,9 @@
 		},
 		"list": {
 			"allDay": "Toute la journée",
-			"chatFor": "Aller au chat avec {{name}}"
+			"chatFor": "Aller au chat avec {{name}}",
+			"columnOf": "Rendez-vous de {{name}}",
+			"empty": "Aucun rendez-vous sur cette période"
 		},
 		"info": {
 			"title": "Infos du rendez-vous",
@@ -8577,6 +8594,7 @@
 			"PERMANENT": "Les nouveaux invités créent leur propre compte."
 		},
 		"newGuestsOnly": "Ne s’applique qu’aux personnes qui ouvrent le lien désormais.",
+		"setByTraeger": "Défini par votre organisme.",
 		"entry": {
 			"withoutAccount": "Rejoindre sans compte",
 			"withAccount": "Créer un compte",

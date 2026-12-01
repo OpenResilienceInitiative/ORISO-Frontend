@@ -1,4 +1,5 @@
 import type { TraegerDpo } from '../../utils/traegerDpo';
+import type { GuestAccountSettings } from '../../components/guestAccountMode/guestAccountMode';
 
 export interface TenantDataInterface {
 	id: number | null;
@@ -64,7 +65,7 @@ export interface TenantDataInterface {
 	dataProtectionOfficer?: TraegerDpo | null;
 }
 
-export interface TenantDataSettingsInterface {
+export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	activeLanguages: string[];
 	featureAppointmentsEnabled: boolean;
 	featureDemographicsEnabled: boolean;

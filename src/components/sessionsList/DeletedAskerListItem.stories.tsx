@@ -4,11 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
-import {
-	listGroupEdges,
-	type DeletedAskerPlacement,
-	type DeletedAskerRow
+import type {
+	DeletedAskerPlacement,
+	DeletedAskerRow
 } from './deletedAskerRows';
+import { buildListRows } from './listRows';
+import { DraftMetadataListItem } from './DraftMetadataListItem';
+import type { IUserDraftItem } from '../../api/apiUserDrafts';
+import type { ListItemInterface } from '../../globalState/interfaces';
 import {
 	RuntimeSessionCard,
 	RuntimeSessionProviders,
@@ -74,29 +77,61 @@ type ListEntry =
 			row: DeletedAskerRow;
 			active?: boolean;
 	  }
-	| { kind: 'session' };
+	| { kind: 'session' }
+	/** A session without a consulting type: the simplified fallback card. */
+	| { kind: 'fallback' }
+	/** Drafts follow every other row, as in the "Entwürfe" filter. */
+	| { kind: 'draft'; draft: IUserDraftItem };
+
+/** Same chat, but its consulting type is unknown to the list. */
+const fallbackSession: ListItemInterface = {
+	...runtimeSession,
+	user: {
+		username: 'stilles-reh-lou@example.invalid',
+		displayName: 'stilles Reh Lou',
+		sessionData: {}
+	},
+	session: {
+		...runtimeSession.session,
+		id: 4402,
+		askerMatrixUserId: 'asker-4402',
+		matrixRoomId: 'storybook-runtime-room-4402',
+		consultingType: null,
+		messageDate: 1773909300
+	}
+};
 
 const GroupedList = ({ entries }: { entries: ListEntry[] }) => {
 	const { t, i18n } = useTranslation();
 	const before: DeletedAskerRow[][] = [];
+	const sessions: ListItemInterface[] = [];
+	const drafts: IUserDraftItem[] = [];
 	let pending: DeletedAskerRow[] = [];
 	const activeRows = new Set<string>();
 	entries.forEach((entry) => {
-		if (entry.kind === 'session') {
+		if (entry.kind === 'session' || entry.kind === 'fallback') {
 			before.push(pending);
 			pending = [];
+			sessions.push(
+				entry.kind === 'fallback' ? fallbackSession : runtimeSession
+			);
+		} else if (entry.kind === 'draft') {
+			drafts.push(entry.draft);
 		} else {
 			pending.push(entry.row);
 			if (entry.active) activeRows.add(entry.row.key);
 		}
 	});
 	const placement: DeletedAskerPlacement = { before, trailing: pending };
-	const edges = listGroupEdges(
+	const rows = buildListRows({
+		sessions,
+		sessionKey: (_, index) => `session-${index}`,
+		isSessionActive: () => false,
 		placement,
-		before.map(() => false),
-		(row) => activeRows.has(row.key)
-	);
-	let sessionIndex = 0;
+		isDeletedActive: (row) => activeRows.has(row.key),
+		drafts,
+		draftKey: (draft) => draft.scopeKey
+	});
 	return (
 		<RuntimeSessionProviders sessions={[runtimeSession]}>
 			<div
@@ -109,29 +144,40 @@ const GroupedList = ({ entries }: { entries: ListEntry[] }) => {
 						role="list"
 						aria-label="Conversations"
 					>
-						{entries.map((entry, index) => {
-							const cardEdges =
-								entry.kind === 'deleted'
-									? edges.rows.get(entry.row.key)!
-									: edges.sessions[sessionIndex++];
-							return entry.kind === 'deleted' ? (
-								<DeletedAskerListItem
-									key={entry.row.key}
-									row={entry.row}
-									locale={i18n.language || 'de'}
-									translate={t}
-									isActive={entry.active}
-									grouped
-									edges={cardEdges}
-									onOpen={() => undefined}
-								/>
-							) : (
+						{rows.map((listRow) => {
+							if (listRow.kind === 'deletedAsker') {
+								return (
+									<DeletedAskerListItem
+										key={listRow.key}
+										row={listRow.row}
+										locale={i18n.language || 'de'}
+										translate={t}
+										isActive={listRow.active}
+										grouped
+										edges={listRow.edges}
+										onOpen={() => undefined}
+									/>
+								);
+							}
+							if (listRow.kind === 'draft') {
+								return (
+									<DraftMetadataListItem
+										key={listRow.key}
+										draft={listRow.draft}
+										onOpen={() => undefined}
+										translate={t}
+										grouped
+										edges={listRow.edges}
+									/>
+								);
+							}
+							return (
 								<RuntimeSessionCard
-									key={`session-${index}`}
-									session={runtimeSession}
-									index={index}
+									key={listRow.key}
+									session={listRow.session}
+									index={listRow.index}
 									grouped
-									{...cardEdges}
+									{...listRow.edges}
 								/>
 							);
 						})}
@@ -152,14 +198,33 @@ const expectOneOutline = async (canvasElement: HTMLElement) => {
 		const below = cards[i].getBoundingClientRect();
 		await expect(Math.round(below.top - above.bottom)).toBe(0);
 	}
-	const radius = (card: HTMLElement) =>
-		getComputedStyle(
+	// Every corner of every card: only the outline's two outer ends are
+	// round; both sides of every inner seam are square (CodeRabbit on #2616).
+	const corners = (card: HTMLElement) => {
+		const style = getComputedStyle(
 			card.querySelector('.sessionsListItem__content') as Element
 		);
-	await expect(radius(cards[0]).borderBottomLeftRadius).toBe('0px');
-	await expect(radius(cards[cards.length - 1]).borderTopLeftRadius).toBe(
-		'0px'
-	);
+		return {
+			top: [style.borderTopLeftRadius, style.borderTopRightRadius],
+			bottom: [
+				style.borderBottomLeftRadius,
+				style.borderBottomRightRadius
+			]
+		};
+	};
+	const last = cards.length - 1;
+	for (const [i, card] of cards.entries()) {
+		const { top, bottom } = corners(card);
+		for (const value of top) {
+			if (i === 0) await expect(value, `card ${i} top`).not.toBe('0px');
+			else await expect(value, `card ${i} top`).toBe('0px');
+		}
+		for (const value of bottom) {
+			if (i === last)
+				await expect(value, `card ${i} bottom`).not.toBe('0px');
+			else await expect(value, `card ${i} bottom`).toBe('0px');
+		}
+	}
 };
 
 /** The conversation list: two deleted chats between real conversations. */
@@ -302,6 +367,76 @@ export const TopicKnownAndUnknown: Story = {
 		);
 		await expect(chips).toHaveLength(2);
 		await expect(chips[0]).toHaveTextContent('Allgemeine Sozialberatung');
+		await expectOneOutline(canvasElement);
+	}
+};
+
+/**
+ * FE#2598 (*6): every kind of row joins the one outline — deleted chats, a
+ * chat without a consulting type (fallback card) and a draft. Before, the
+ * fallback card and the draft stood apart with their own gap and border.
+ */
+export const EveryRowKindJoinsTheOutline: Story = {
+	args: { row: row(77, '2026-11-16'), locale: 'de', translate: (k) => k },
+	render: () => (
+		<GroupedList
+			entries={[
+				{ kind: 'deleted', row: row(77, '2026-11-16') },
+				{ kind: 'session' },
+				{ kind: 'fallback' },
+				{ kind: 'deleted', row: row(78, '2026-11-12') },
+				{
+					kind: 'draft',
+					draft: {
+						scopeKey: 'draft:story',
+						text: '',
+						title: 'Rückfrage zur Wohnungssuche',
+						actionPath: '/sessions/consultant/sessionView/4403',
+						updatedAt: '2026-11-30T08:00:00Z'
+					}
+				}
+			]}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const fallback = canvasElement.querySelector(
+			'[data-cy="session-list-item-fallback"]'
+		) as HTMLElement;
+		// The reduced card reads like every other card: avatar, name, German
+		// line, no raw ids or English status (Frank, 2026-11-30).
+		await expect(fallback.querySelector('.sessionCard')).not.toBeNull();
+		const circle = fallback.querySelector(
+			'[data-testid="session-fallback-avatar"]'
+		) as HTMLElement;
+		await expect(circle.querySelector('svg')).not.toBeNull();
+		await expect(getComputedStyle(circle).borderRadius).toBe('50%');
+		await expect(circle.getBoundingClientRect().width).toBe(48);
+		await expect(fallback).not.toHaveTextContent(/Session ID|Status: NEW/);
+		// The draft is a card too: chip in the topic colours, the same 48px
+		// circle (draft icon), the same height as its neighbours.
+		const draft = canvasElement.querySelector(
+			'[data-cy="sessions-list-draft-item"]'
+		) as HTMLElement;
+		await expect(draft.querySelector('.sessionCard')).not.toBeNull();
+		await expect(draft.querySelector('.topicTag')).toHaveTextContent(
+			/Entwurf|Draft|sessionList\.draft\.tag/
+		);
+		const draftCircle = draft.querySelector(
+			'[data-testid="draft-avatar"]'
+		) as HTMLElement;
+		await expect(draftCircle.querySelector('svg')).not.toBeNull();
+		await expect(getComputedStyle(draftCircle).borderRadius).toBe('50%');
+		await expect(draftCircle.getBoundingClientRect().width).toBe(48);
+		const contentOf = (node: HTMLElement) =>
+			(node.closest('.sessionsListItem') as HTMLElement).querySelector(
+				'.sessionsListItem__content'
+			) as HTMLElement;
+		await expect(draft.getBoundingClientRect().height).toBe(
+			contentOf(fallback).getBoundingClientRect().height
+		);
+		await expect(
+			canvasElement.querySelectorAll('.sessionsListItem')
+		).toHaveLength(5);
 		await expectOneOutline(canvasElement);
 	}
 };

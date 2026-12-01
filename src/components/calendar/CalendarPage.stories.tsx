@@ -71,12 +71,24 @@ import {
 import { publishReceivedProposalCount } from './calendarProposalCount';
 import { withPersonAvatars } from './calendarAvatar';
 import { STAGE_LAYOUT } from '../chatStage/stageLayout';
+import {
+	collapseWithGrip,
+	expectNoResizeRing,
+	expectPillCentred,
+	expectRailSpacing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip,
+	leftOf,
+	rightmost
+} from '../../../.storybook/resizeGripAssertions';
 import { AskerFreeTimesPanel } from './AskerFreeTimesPanel';
 import { storyBookSlot, storyFreeSlots } from './calendarStoryFreeSlots';
 import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -668,6 +680,56 @@ export const WorkWeek: Story = {
 		await expectGripAsInGespraeche(
 			canvasElement,
 			sideContentRight(canvasElement)
+		);
+	}
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): one logic for every grip, at 1440 px. The
+ * resting pill is grey; held, the calendar card wears the 2 px active ring
+ * and the column none; the pill in the middle of the visible gap, full and
+ * as a rail; rail rows at most 12 px apart.
+ */
+export const GripRingsTheCalendar: Story = {
+	name: 'Counsellor — grip rings the calendar card',
+	globals: { viewport: { value: 'desktop1440' } },
+	play: async ({ canvasElement }) => {
+		const canvas = canvasOf(canvasElement);
+		await expect(await canvas.findByTestId('calendar-view')).toBeTruthy();
+		const handle = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-side-resize"]'
+		)!;
+		const stage =
+			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
+		const column = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-side-frame"]'
+		)!;
+		const stageLeft = leftOf(canvasElement, '.calendarStage');
+		await expectRestingPillNeutral(handle);
+		await expectPillCentred(
+			handle,
+			sideContentRight(canvasElement),
+			stageLeft
+		);
+
+		const before = stage.getBoundingClientRect().toJSON();
+		const release = await holdGrip(handle);
+		await expectResizeRing(stage);
+		await expectNoResizeRing(column);
+		await expect(stage.getBoundingClientRect().toJSON()).toEqual(before);
+		await release();
+
+		await collapseWithGrip(handle);
+		await waitFor(() =>
+			expect(column).toHaveClass('calendarSide__frame--rail')
+		);
+		await expectPillCentred(
+			handle,
+			rightmost(canvasElement, '.calendarSide__row, .calendarSide__now'),
+			stageLeft
+		);
+		await expectRailSpacing(
+			Array.from(canvasElement.querySelectorAll('.calendarSide__row'))
 		);
 	}
 };
@@ -2064,6 +2126,69 @@ export const QuickEntry: Story = {
 	}
 };
 
+/** sRGB relative luminance of a computed `rgb(…)` colour. */
+const luminanceOf = (rgb: string) => {
+	const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+		const c = Number(v) / 255;
+		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrastOf = (a: string, b: string) => {
+	const [hi, lo] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+};
+
+/**
+ * #2597, Step 1 (Frank, 2026-11-30): the people under "Mit wem?" keep
+ * their avatar's own colours (the chip's icon rule painted every animal
+ * in the dark text colour), and the person picked stays in the field
+ * with their avatar and a cross to remove them.
+ */
+export const QuickEntryPickedPerson: Story = {
+	name: 'Quick entry — "Mit wem?" avatars readable, picked person shown',
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await findCy('calendar-quick-kind-video'));
+		await findCy('calendar-quick-person-4402');
+		const personSelector = '[data-cy="calendar-quick-person-4402"]';
+		const plate = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				`${personSelector} [data-testid="user-avatar"] > div`
+			);
+			expect(el?.querySelector('svg path')).toBeTruthy();
+			return el!;
+		});
+		const art = plate.querySelector('svg')!;
+		// The animal fills its 28 px circle, not a 16 px icon box.
+		await expect(art.getBoundingClientRect().width).toBeGreaterThan(16);
+		const fill = getComputedStyle(plate.querySelector('svg path')!).fill;
+		await expect(
+			contrastOf(fill, getComputedStyle(plate).backgroundColor)
+		).toBeGreaterThanOrEqual(3);
+		await userEvent.click(canvasElement.querySelector(personSelector)!);
+		await findCy('calendar-quick-chosen');
+		const picked = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-quick-chosen"]'
+		)!;
+		await expect(picked.textContent).toContain('mutige_eule');
+		await expect(
+			picked.querySelector('[data-testid="user-avatar"]')
+		).toBeTruthy();
+		// The cross sits inside the field's outline (AGENTS.md contract).
+		const outline = canvasElement.querySelector<HTMLElement>(
+			'.calendarQuick__input .MuiOutlinedInput-notchedOutline'
+		)!;
+		await expectInsideOutline(
+			outline,
+			canvasElement.querySelector(
+				'[data-cy="calendar-quick-chosen-remove"]'
+			)!
+		);
+		await expectInsideOutline(outline, picked);
+		await expect(canvasElement.querySelector(personSelector)).toBeNull();
+	}
+};
+
 /**
  * #2597 (Frank, 2026-11-30): "Wenn hier nichts drin ist, sollte auch nicht
  * das Feld so riesig sein." A period without dates is a short line; the
@@ -3148,5 +3273,74 @@ export const ListRowOpensInfo: Story = {
 			).toBeNull()
 		);
 		await waitFor(() => expect(open).toHaveFocus());
+	}
+};
+
+/** Review on #2624: in fullscreen, Escape closes the Termin-Info first. */
+export const InfoEscapeKeepsFullscreen: Story = {
+	name: 'List — Escape closes the Termin-Info, then fullscreen (#2597 *34)',
+	args: { initialView: 'list', fullscreen: true },
+	play: async ({ canvasElement }) => {
+		const page = () =>
+			canvasElement.querySelector('.calendarPage--fullscreen');
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow .calEntry__listOpen'
+			);
+			if (!found) throw new Error('no list row yet');
+			return found;
+		});
+		await expect(page()).not.toBeNull();
+		await userEvent.click(row);
+		await findCy('calendar-entry-info');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+			).toBeNull()
+		);
+		await expect(page()).not.toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page()).toBeNull());
+	}
+};
+
+/**
+ * FE#2597 *34 part 3 (Frank, 30 Nov: "Eigene Spalte daneben"): with
+ * colleagues shown, the list keeps one's own dates in its own column and
+ * gives each colleague a column of their own beside it, the same days with
+ * times. A colleague's row opens the Termin-Info as well.
+ */
+export const ListColleagueColumns: Story = {
+	name: 'List — a column per colleague shown (#2597 *34)',
+	args: { initialView: 'list', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const kaya = within(
+			await canvas.findByRole('region', { name: 'Termine von A. Kaya' })
+		);
+		await canvas.findByRole('region', { name: 'Termine von Ich' });
+		await canvas.findByRole('region', { name: /^Termine von E\. Demir/ });
+		/* Kaya's dates are in her column only, not mixed into one's own. */
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-list-column-entry-k1"]'
+			);
+			if (!found) throw new Error('no colleague row yet');
+			return found;
+		});
+		await expect(kaya.getByText('11:00–12:00')).toBeVisible();
+		await expect(
+			canvasElement.querySelector('.calEntry[data-entry-id="k1"]')
+		).toBeNull();
+		await userEvent.click(row);
+		const info = await canvas.findByRole('heading', {
+			name: 'Termin-Info'
+		});
+		await waitFor(() => expect(info).toHaveFocus());
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zurück zur Liste' })
+		);
+		await waitFor(() => expect(row).toHaveFocus());
 	}
 };
