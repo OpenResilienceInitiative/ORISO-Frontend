@@ -3500,7 +3500,9 @@ export const SessionsList = ({
 								role="status"
 								data-testid="sessions-list-reload-notice"
 							>
-								{translate('sessionList.reloadButton.autoRetry')}
+								{translate(
+									'sessionList.reloadButton.autoRetry'
+								)}
 							</p>
 							<Button
 								item={{

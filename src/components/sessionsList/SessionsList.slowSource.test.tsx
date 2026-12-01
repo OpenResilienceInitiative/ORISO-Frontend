@@ -53,10 +53,7 @@ vi.mock('../displayFilter', async (importOriginal) => ({
 }));
 afterEach(() => cleanup());
 
-function renderList(
-	dispatch = vi.fn(),
-	type = SESSION_LIST_TYPES.ENQUIRY
-) {
+function renderList(dispatch = vi.fn(), type = SESSION_LIST_TYPES.ENQUIRY) {
 	return render(
 		<MemoryRouter initialEntries={['/sessions/consultant/sessionPreview']}>
 			<UserDataContext.Provider
