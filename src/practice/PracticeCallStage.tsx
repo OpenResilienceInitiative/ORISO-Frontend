@@ -47,10 +47,23 @@ const DOCK_TAKES_FOCUS = { autoFocus: true } as const;
  * tour card, both outside the stage's portal. */
 const OUTSIDE_CONTROLS = '[data-practice-controls], .react-joyride__floater';
 
-const outsideControls = (): HTMLElement[] =>
-	typeof document === 'undefined'
-		? []
-		: Array.from(document.querySelectorAll<HTMLElement>(OUTSIDE_CONTROLS));
+/**
+ * The outside controls, each once: the tour card sits inside the Joyride
+ * floater and both match, but focus-trap needs disjoint containers, or Tab
+ * from the card's last button loops back to its first.
+ */
+export const outsideControls = (): HTMLElement[] => {
+	if (typeof document === 'undefined') return [];
+	const matches = Array.from(
+		document.querySelectorAll<HTMLElement>(OUTSIDE_CONTROLS)
+	);
+	return matches.filter(
+		(element) =>
+			!matches.some(
+				(other) => other !== element && other.contains(element)
+			)
+	);
+};
 
 const sameElements = (a: HTMLElement[], b: HTMLElement[]) =>
 	a.length === b.length && a.every((element, index) => element === b[index]);

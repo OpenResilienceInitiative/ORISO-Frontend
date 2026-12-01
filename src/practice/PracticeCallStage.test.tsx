@@ -23,7 +23,7 @@ import {
 	exitPracticeMode,
 	restartPracticeMode
 } from './practiceMode';
-import { PracticeCallLayer } from './PracticeCallStage';
+import { PracticeCallLayer, outsideControls } from './PracticeCallStage';
 import {
 	getPracticeCallLevel,
 	getPracticeCallState,
@@ -517,5 +517,20 @@ describe('the practice call stage (FE#2545 D3, revised)', () => {
 			);
 			expect(speech.speak.mock.calls.length).toBe(said);
 		});
+	});
+});
+
+describe('outsideControls (the stage focus trap)', () => {
+	it('lists the tour card once, not the floater and its card both', () => {
+		document.body.innerHTML = `
+			<div class="react-joyride__floater" id="floater">
+				<div class="productTourTooltip" data-practice-controls><button>X</button></div>
+			</div>
+			<div data-practice-controls id="banner"><button>End</button></div>`;
+		expect(outsideControls().map((element) => element.id)).toEqual([
+			'floater',
+			'banner'
+		]);
+		document.body.innerHTML = '';
 	});
 });
