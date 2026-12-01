@@ -1408,9 +1408,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		gap: 8px;
 		padding: 8px 16px 16px;
 
-		.splitButton--primary .splitButton__segment {
-			color: #ffe2de;
-		}
+		// Frank, 01.12.2026 (C, 9.webp): the button keeps its own fill/ink pair
+		// (`--m3-primary` / `--m3-on-primary`, splitButton.styles.scss). A fixed
+		// light ink here put pale text on the pale pink fill of the selected
+		// card's button in dark mode.
 	}
 
 	&__appointmentButton {

@@ -99,3 +99,15 @@ describe('pinned "Jetzt" (Frank, 01.12.2026, A)', () => {
 		expect(sessionsListSource).not.toContain('tlp__pill');
 	});
 });
+
+describe('appointment button on a card (Frank, 01.12.2026, C)', () => {
+	const card = read(
+		'src/components/sessionsListItem/sessionsListItem.styles.scss'
+	);
+
+	it("keeps the split button's own fill/ink pair, no fixed ink", () => {
+		const row = block(card, '&__appointment {');
+		expect(row).not.toMatch(/splitButton__segment/);
+		expect(row).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+	});
+});
