@@ -21,7 +21,7 @@ import type { AvatarChoice } from './avatarChoice';
 /* German spells its umlauts out when it cannot draw the dots: Löwe becomes
    loewe, not lowe (Frank, 2026-09-10). This map runs BEFORE the diacritic
    strip, which then only catches the rest (é, ñ, å). */
-const UMLAUTS: Record<string, string> = {
+const UMLAUTS = {
 	ä: 'ae',
 	ö: 'oe',
 	ü: 'ue',
@@ -29,12 +29,13 @@ const UMLAUTS: Record<string, string> = {
 	Ö: 'oe',
 	Ü: 'ue',
 	ß: 'ss'
-};
+} as const satisfies Record<string, string>;
+const UMLAUT_SPELLING = new Map<string, string>(Object.entries(UMLAUTS));
 
 /** Slugify a name fragment the way the username generator writes it. */
 export const slugifyNameFragment = (value: string): string =>
 	value
-		.replace(/[äöüÄÖÜß]/g, (char) => UMLAUTS[char])
+		.replace(/[äöüÄÖÜß]/g, (char) => UMLAUT_SPELLING.get(char) ?? char)
 		.normalize('NFD')
 		.replace(/[̀-ͯ]/g, '')
 		.toLowerCase()
