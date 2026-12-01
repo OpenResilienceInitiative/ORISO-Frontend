@@ -3,7 +3,7 @@ import {
 	type Avatar,
 	generateAvatarForUser
 } from './pseudonymGenerator';
-import { ALL_AVATAR_FILES } from './avatarSets';
+import { allAvatarFiles } from './avatarSets';
 
 /** The id the backend and Admin store: the lower-case file stem, e.g. `magpie`. */
 export const avatarIdOfFile = (file: string): string =>
@@ -16,7 +16,7 @@ export const avatarIdOfFile = (file: string): string =>
  */
 export const avatarFileOfId = (id?: string | null): string | null =>
 	(id &&
-		ALL_AVATAR_FILES.find(
+		allAvatarFiles().find(
 			(file) => avatarIdOfFile(file) === id.toLowerCase()
 		)) ||
 	null;
