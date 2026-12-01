@@ -70,7 +70,14 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 				}
 			);
 
-			public constructor() {
+			public readonly driver: unknown;
+
+			public constructor(
+				_widget: unknown,
+				_iframe: unknown,
+				driver: unknown
+			) {
+				this.driver = driver;
 				widgetApiMocks.apiInstances.push(this);
 			}
 
@@ -1663,6 +1670,57 @@ describe('useElementCallWidget', () => {
 		await waitFor(() => expect(result.current.url).toBe(source));
 		act(() => result.current.attachIframe(iframe));
 		expect(iframe.src).toBe(source);
+	});
+
+	it('keeps the negotiated widget channel through a token refresh (Verbindung verloren)', async () => {
+		/*
+		 * Frank on Dev, 1 Dec: an audio call ended after about a minute and a
+		 * half with "Verbindung verloren", alone in the call, media fine.
+		 *
+		 * A token refresh hands this hook a new client. The ref callback's
+		 * identity changes, React re-attaches the SAME iframe, and the hook
+		 * used to stop the channel and open a new ClientWidgetApi on it. The
+		 * widget negotiated its capabilities once, after content_loaded, and
+		 * never does it again for a document that is already running, so the
+		 * new channel had none. Element Call's next keepalive of its delayed
+		 * leave event got "Missing capability" and MatrixRTC ended the call.
+		 */
+		const before = createClient();
+		const { result, rerender } = renderHook(
+			({ c }: { c: ReturnType<typeof createClient> }) =>
+				useElementCallWidget(c, { roomId: CALL_ROOM, isVideo: true }),
+			{ initialProps: { c: before } }
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances.at(-1)!;
+		act(() => api.emit('ready', new CustomEvent('ready')));
+		expect(result.current.ready).toBe(true);
+
+		const after = createClient();
+		(after as any)._unstable_updateDelayedEvent = vi
+			.fn()
+			.mockResolvedValue({});
+		const detach = result.current.attachIframe;
+		rerender({ c: after });
+		act(() => detach(null));
+		act(() => result.current.attachIframe(iframe));
+		await waitFor(() => expect(result.current.url).toBe(iframe.src));
+		act(() => result.current.attachIframe(iframe));
+		await act(async () => {});
+
+		// One channel for the life of the iframe, still ready.
+		expect(widgetApiMocks.apiInstances).toHaveLength(1);
+		expect(api.stop).not.toHaveBeenCalled();
+		expect(result.current.ready).toBe(true);
+
+		// And it now speaks through the refreshed client.
+		await api.driver.updateDelayedEvent('delay-1', 'restart');
+		expect(
+			(after as any)._unstable_updateDelayedEvent
+		).toHaveBeenCalledWith('delay-1', 'restart');
 	});
 
 	it('keeps a live call running when the same iframe is re-attached', async () => {
