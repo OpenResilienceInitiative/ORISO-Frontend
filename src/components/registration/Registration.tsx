@@ -87,6 +87,7 @@ import { HandoverGateButton } from '../app/registrationLoader/HandoverGateButton
 import {
 	getRegistrationTopicDisplay,
 	getRegistrationTopicIconForGroup,
+	registrationDisabledButtonSx,
 	registrationMd3
 } from './registrationDesign/registrationDesign';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
@@ -1711,7 +1712,8 @@ const RegistrationFooterPrimaryButton = ({
 		'boxShadow': disabled ? 'none' : '0 6px 18px rgba(164, 38, 46, 0.30)',
 		'&:hover': {
 			boxShadow: disabled ? 'none' : '0 8px 22px rgba(164, 38, 46, 0.40)'
-		}
+		},
+		...registrationDisabledButtonSx
 	};
 
 	return nextStepUrl ? (

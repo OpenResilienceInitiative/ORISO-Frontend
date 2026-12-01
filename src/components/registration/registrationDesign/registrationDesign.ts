@@ -50,6 +50,19 @@ export const registrationMd3 = {
 
 export const registrationMd3TextFieldSx = orisoTextFieldSx;
 
+/**
+ * M3 disabled state from the scheme tokens: on-surface at 12 % for the fill,
+ * 38 % for the ink. The MUI theme's literals (black 12 % / 26 %) are light-only
+ * and vanish on the dark pre-sign-in pages (W2/W8).
+ */
+export const registrationDisabledButtonSx = {
+	'&.Mui-disabled': {
+		backgroundColor:
+			'color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 12%, transparent)',
+		color: 'color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 38%, transparent)'
+	}
+} as const;
+
 export const registrationMotion = {
 	easeOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
 	softSpring: 'cubic-bezier(0.34, 1.24, 0.44, 1)',
