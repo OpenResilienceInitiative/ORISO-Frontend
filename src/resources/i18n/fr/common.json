@@ -8411,7 +8411,7 @@
 			"warning": {
 				"title": "À l'enregistrement :",
 				"cancel": "Tous les rendez-vous de cette période sont annulés.",
-				"circles": "Vous êtes retiré(e) des cercles de discussion.",
+				"circles": "Les séances de cercles de discussion sans autre animateur ou animatrice sont annulées.",
 				"notify": "Les personnes qui demandent conseil sont informées.",
 				"weekly": "L'absence se prolonge d'une semaine chaque lundi, jusqu'à ce que vous y mettiez fin."
 			},

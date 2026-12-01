@@ -8401,7 +8401,7 @@
 			"warning": {
 				"title": "Beim Speichern:",
 				"cancel": "Alle Termine in diesem Zeitraum werden abgesagt.",
-				"circles": "Aus Gesprächskreisen werden Sie ausgetragen.",
+				"circles": "Gesprächskreis-Termine ohne weitere Moderation werden abgesagt.",
 				"notify": "Ratsuchende werden benachrichtigt.",
 				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis Sie sie beenden."
 			},

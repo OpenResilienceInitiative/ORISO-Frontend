@@ -8326,7 +8326,7 @@
 			"warning": {
 				"title": "When you save:",
 				"cancel": "All appointments in this period are cancelled.",
-				"circles": "You are taken off conversation circles.",
+				"circles": "Conversation circle dates without another moderator are cancelled.",
 				"notify": "Advice seekers are notified.",
 				"weekly": "The absence extends every Monday by one week until you end it."
 			},

@@ -8411,7 +8411,7 @@
 			"warning": {
 				"title": "Kaydettiğinizde:",
 				"cancel": "Bu süredeki tüm randevular iptal edilir.",
-				"circles": "Sohbet çemberlerinden çıkarılırsınız.",
+				"circles": "Başka moderatörü olmayan sohbet çemberi tarihleri iptal edilir.",
 				"notify": "Danışanlar bilgilendirilir.",
 				"weekly": "Yokluk, siz bitirene kadar her pazartesi bir hafta uzar."
 			},

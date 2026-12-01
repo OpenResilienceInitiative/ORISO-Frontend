@@ -3451,7 +3451,7 @@
 				"weeklyHint": "Bis {{date}}, danach jeden Montag eine weitere Woche, bis du sie beendest."
 			},
 			"warning": {
-				"circles": "Aus Gesprächskreisen wirst du ausgetragen.",
+				"circles": "Gesprächskreis-Termine ohne weitere Moderation werden abgesagt.",
 				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis du sie beendest."
 			}
 		},
