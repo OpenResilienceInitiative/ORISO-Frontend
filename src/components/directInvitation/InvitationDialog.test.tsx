@@ -535,6 +535,38 @@ describe('InvitationDialog (#2252)', () => {
 			});
 		});
 
+		it('follows the medium chosen in the Medium row (FE#2597 *1)', async () => {
+			const modes = vi.fn((medium: string) =>
+				medium === 'VIDEO'
+					? ['TEMPORARY' as const]
+					: ['PERMANENT' as const]
+			);
+			open({
+				media: ['CHAT', 'VIDEO'],
+				initial: { medium: 'VIDEO' },
+				linkMedium: 'VIDEO',
+				guestAccountModesFor: modes
+			});
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.TEMPORARY');
+
+			fireEvent.change(screen.getByLabelText('medium'), {
+				target: { value: 'TEXT' }
+			});
+			expect(modes).toHaveBeenCalledWith('CHAT');
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.PERMANENT');
+			await click(`${KEYS}.createAction`);
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					medium: 'CHAT',
+					link: expect.objectContaining({ access: 'accounts' })
+				})
+			);
+		});
+
 		it('follows the Art: each medium has its own allowed type', async () => {
 			const modes = vi.fn((medium: string) =>
 				medium === 'VIDEO'

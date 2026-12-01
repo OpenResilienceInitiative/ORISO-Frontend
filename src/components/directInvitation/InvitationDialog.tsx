@@ -431,7 +431,13 @@ export const useInvitationForm = ({
 	/* #1560: the access the Träger allows for this link's medium. A stored
 	   or default value it no longer allows is shown and sent as the one the
 	   server would use, never as a choice the server refuses. */
-	const accessMedium = withKind ? MEDIUM_FOR_KIND[kind] : linkMedium;
+	/* FE#2597 *1: with a Medium row the link gets the medium chosen there,
+	   so its allowed types follow that choice, not the card's medium. */
+	const accessMedium = withKind
+		? MEDIUM_FOR_KIND[kind]
+		: media && medium
+			? medium
+			: linkMedium;
 	const allowedAccess =
 		accessMedium && guestAccountModesFor
 			? INVITATION_ACCESS.filter((value) =>
