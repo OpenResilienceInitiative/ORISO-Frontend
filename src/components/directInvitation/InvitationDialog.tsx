@@ -234,17 +234,19 @@ const MEDIUM_OF: Record<GroupChatModality, DirectLinkMedium> = {
 	AUDIO: 'AUDIO',
 	VIDEO: 'VIDEO'
 };
-const MINUTES_PER_DAY = 24 * 60;
 
-/** Minutes from start to end on the clock; an end before the start is the next day. */
+/** Elapsed minutes from start to end; an end not after the start is the next day. */
 export const durationMinutes = (
 	start: Dayjs | null,
 	end: Dayjs | null
 ): number => {
 	if (!start || !end) return DEFAULT_MINUTES;
-	const minutes =
-		end.hour() * 60 + end.minute() - (start.hour() * 60 + start.minute());
-	return minutes > 0 ? minutes : minutes + MINUTES_PER_DAY;
+	// The end is a clock time on the start's day, or the next day when it
+	// is not later. Elapsed minutes, not clock fields: across a change to or
+	// from summer time 01:30–03:30 is one hour (review on #2612).
+	const sameDay = start.hour(end.hour()).minute(end.minute());
+	const endAt = sameDay.isAfter(start) ? sameDay : sameDay.add(1, 'day');
+	return endAt.diff(start, 'minute');
 };
 
 export interface InvitationDialogProps extends InvitationFormProps {
