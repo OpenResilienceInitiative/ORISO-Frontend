@@ -7453,6 +7453,61 @@
 					"description": "Burada sesli mesaj kaydedersiniz. Alıştırmada hiçbir şey kaydedilmez ve gönderilmez."
 				}
 			}
+		},
+		"preview": {
+			"close": "Kapat",
+			"demo": "Demo",
+			"appTitle": {
+				"supervision": "Süpervizyon",
+				"asker": "Danışmanlığım"
+			},
+			"line": {
+				"supervision": "{{asker}} için süpervizyon",
+				"asker": "{{counsellor}} ile danışmanlığınız"
+			},
+			"step": {
+				"idle": "Telefon hazır, uygulama açık.",
+				"ringing": "Aramanız adınızla birlikte gelir.",
+				"connected": "Görüşme sürüyor.",
+				"ended": "Arama sona erdi.",
+				"notified": "Bir bildirim sesli mesajınızı gösterir.",
+				"opened": "Sesli mesaj sohbette görünür."
+			},
+			"try": {
+				"answer": "Deneyin: „Yanıtla“ya dokunun",
+				"hangUp": "Deneyin: aramayı bitirin",
+				"notice": "Deneyin: bildirime dokunun",
+				"play": "Deneyin: sesli mesajı oynatın"
+			},
+			"hangUp": "Aramayı bitir",
+			"callEnded": "Arama sona erdi",
+			"voiceNotice": "Yeni sesli mesaj",
+			"justNow": "az önce",
+			"pause": "Duraklat",
+			"play": "Oynat",
+			"replay": "Tekrar",
+			"speed": "İki kat hız",
+			"phoneOf": {
+				"supervisor": "Süpervizörün telefonu",
+				"asker": "Danışan kişinin telefonu"
+			},
+			"sampleData": "Örnek veriler. Burada hiçbir şey gönderilmez ve kimse aranmaz.",
+			"you": "Siz",
+			"heading": {
+				"supervisor": "Perspektif: süpervizör",
+				"asker": "Perspektif: danışan kişi"
+			},
+			"scenes": "Telefon ne göstersin?",
+			"scene": {
+				"supervisor-video-call": "Görüntülü arama",
+				"supervisor-audio-call": "Sesli arama",
+				"supervisor-voice-message": "Sesli mesaj",
+				"asker-video-call": "Görüntülü arama"
+			},
+			"cast": {
+				"asker": "Sam Örnek",
+				"supervisor": "Robin Deneme"
+			}
 		}
 	},
 	"counselling": {

@@ -7453,6 +7453,61 @@
 					"description": "C'est ici que vous enregistrez un message vocal. Dans l'exercice, rien n'est enregistré ni envoyé."
 				}
 			}
+		},
+		"preview": {
+			"close": "Fermer",
+			"demo": "Démo",
+			"appTitle": {
+				"supervision": "Supervision",
+				"asker": "Ma consultation"
+			},
+			"line": {
+				"supervision": "Supervision pour {{asker}}",
+				"asker": "Votre consultation avec {{counsellor}}"
+			},
+			"step": {
+				"idle": "Le téléphone est prêt, l'application est ouverte.",
+				"ringing": "Votre appel arrive, avec votre nom.",
+				"connected": "La conversation est en cours.",
+				"ended": "L'appel est terminé.",
+				"notified": "Une notification affiche votre message vocal.",
+				"opened": "Le message vocal apparaît dans le chat."
+			},
+			"try": {
+				"answer": "Essayez : touchez « Répondre »",
+				"hangUp": "Essayez : raccrochez",
+				"notice": "Essayez : touchez la notification",
+				"play": "Essayez : écoutez le message vocal"
+			},
+			"hangUp": "Raccrocher",
+			"callEnded": "Appel terminé",
+			"voiceNotice": "Nouveau message vocal",
+			"justNow": "à l’instant",
+			"pause": "Mettre en pause",
+			"play": "Lire",
+			"replay": "Rejouer",
+			"speed": "Vitesse double",
+			"phoneOf": {
+				"supervisor": "Téléphone de la supervision",
+				"asker": "Téléphone de la personne qui demande conseil"
+			},
+			"sampleData": "Données d'exemple. Ici, rien n'est envoyé et personne n'est appelé.",
+			"you": "Vous",
+			"heading": {
+				"supervisor": "Perspective : superviseur·e",
+				"asker": "Perspective : personne qui demande conseil"
+			},
+			"scenes": "Que doit afficher le téléphone ?",
+			"scene": {
+				"supervisor-video-call": "Appel vidéo",
+				"supervisor-audio-call": "Appel audio",
+				"supervisor-voice-message": "Message vocal",
+				"asker-video-call": "Appel vidéo"
+			},
+			"cast": {
+				"asker": "Sam Exemple",
+				"supervisor": "Robin Modèle"
+			}
 		}
 	},
 	"counselling": {
