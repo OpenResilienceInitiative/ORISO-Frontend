@@ -107,9 +107,18 @@ export const ConsultantHealthy: Story = {
 		});
 		const [passwordCard, twoFactorCard] =
 			account.querySelectorAll('.profile__card');
-		await expect(twoFactorCard.getBoundingClientRect().height).toBeLessThan(
-			passwordCard.getBoundingClientRect().height
-		);
+		// #2558: the password card is a calm row too, no open form.
+		await expect(
+			within(passwordCard as HTMLElement).getByTestId('password-row')
+		).toBeVisible();
+		await expect(
+			within(passwordCard as HTMLElement).queryByLabelText(/Passwort/i, {
+				selector: 'input'
+			})
+		).toBeNull();
+		await expect(
+			twoFactorCard.getBoundingClientRect().height
+		).toBeLessThanOrEqual(passwordCard.getBoundingClientRect().height + 1);
 		const twoFactorHeading = within(account).getByRole('heading', {
 			name: 'Zwei-Faktor-Authentifizierung'
 		});

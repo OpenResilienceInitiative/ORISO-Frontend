@@ -482,3 +482,19 @@ export const MinimizedWhileOtherSpeaksPhone320: Story = {
 	...MinimizedWhileOtherSpeaks,
 	globals: PHONE_320
 };
+
+/*
+ * FE#1134: a light Träger colour (yellow). Fills keep the exact colour with
+ * their own label; text and rings take the legible brand ink.
+ */
+const YELLOW_TRAEGER = '#f9a825';
+
+export const IncomingVideoCallYellowTraeger: Story = {
+	...IncomingVideoCall,
+	parameters: { ...IncomingVideoCall.parameters, orisoSeed: YELLOW_TRAEGER }
+};
+
+export const MinimizedMenuOpenYellowTraeger: Story = {
+	...MinimizedMenuOpen,
+	parameters: { ...MinimizedMenuOpen.parameters, orisoSeed: YELLOW_TRAEGER }
+};

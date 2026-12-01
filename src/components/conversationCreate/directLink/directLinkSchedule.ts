@@ -45,3 +45,30 @@ export const formatScheduledAt = (
 		return date.toLocaleString();
 	}
 };
+
+/**
+ * FE#2597 *2 (Frank, 30 Nov: "ausgeblendet, aufklappbar"): a link whose date
+ * is over. Expired by UserService, past its validity or appointment end, or
+ * noted for a day before today. A time earlier today still counts as today.
+ */
+export const isPastLink = (
+	link: {
+		expired?: boolean;
+		expiresAt?: string;
+		appointment?: { end: string };
+		scheduledAt?: string;
+	},
+	now: Date = new Date()
+): boolean => {
+	const before = (iso: string | undefined, limit: Date) => {
+		if (!iso) return false;
+		const time = new Date(iso).getTime();
+		return !Number.isNaN(time) && time < limit.getTime();
+	};
+	if (link.expired) return true;
+	if (before(link.expiresAt, now)) return true;
+	if (link.appointment) return before(link.appointment.end, now);
+	const today = new Date(now);
+	today.setHours(0, 0, 0, 0);
+	return before(link.scheduledAt, today);
+};

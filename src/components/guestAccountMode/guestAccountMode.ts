@@ -59,6 +59,78 @@ export const offeredGuestAccountModes = (
 		? GUEST_ACCOUNT_MODES.filter((mode) => allowed.includes(mode))
 		: GUEST_ACCOUNT_MODES;
 
+type GuestAccountMedium = 'CHAT' | 'AUDIO' | 'VIDEO';
+
+/** The nine TenantService settings behind "Gastkonten erlauben". */
+export interface GuestAccountSettings {
+	featureGuestAccountTemporaryChatEnabled?: boolean;
+	featureGuestAccountTemporaryAudioEnabled?: boolean;
+	featureGuestAccountTemporaryVideoEnabled?: boolean;
+	featureGuestAccountGuestChoosesChatEnabled?: boolean;
+	featureGuestAccountGuestChoosesAudioEnabled?: boolean;
+	featureGuestAccountGuestChoosesVideoEnabled?: boolean;
+	featureGuestAccountPermanentChatEnabled?: boolean;
+	featureGuestAccountPermanentAudioEnabled?: boolean;
+	featureGuestAccountPermanentVideoEnabled?: boolean;
+}
+
+const SETTING_KEYS: Record<
+	GuestAccountMode,
+	Record<GuestAccountMedium, keyof GuestAccountSettings>
+> = {
+	TEMPORARY: {
+		CHAT: 'featureGuestAccountTemporaryChatEnabled',
+		AUDIO: 'featureGuestAccountTemporaryAudioEnabled',
+		VIDEO: 'featureGuestAccountTemporaryVideoEnabled'
+	},
+	GUEST_CHOOSES: {
+		CHAT: 'featureGuestAccountGuestChoosesChatEnabled',
+		AUDIO: 'featureGuestAccountGuestChoosesAudioEnabled',
+		VIDEO: 'featureGuestAccountGuestChoosesVideoEnabled'
+	},
+	PERMANENT: {
+		CHAT: 'featureGuestAccountPermanentChatEnabled',
+		AUDIO: 'featureGuestAccountPermanentAudioEnabled',
+		VIDEO: 'featureGuestAccountPermanentVideoEnabled'
+	}
+};
+
+/** The TenantService key that allows a mode for a medium. */
+export const guestAccountModeSettingKey = (
+	mode: GuestAccountMode,
+	medium: GuestAccountMedium
+): keyof GuestAccountSettings => SETTING_KEYS[mode][medium];
+
+/**
+ * ORISO-Admin#1560 ("Gastkonten erlauben", Frank 2026-11-30): the modes the
+ * Träger's effective settings allow for a medium. Funktionszugriff sets exactly
+ * one per medium, and the counsellor no longer chooses. Unset reads as allowed
+ * (TenantService default); none allowed means PERMANENT, as the UserService
+ * falls back. The server checks again on every create.
+ */
+export const tenantGuestAccountModes = (
+	tenant: { settings?: GuestAccountSettings | null } | null | undefined,
+	medium: GuestAccountMedium
+): GuestAccountMode[] => {
+	const settings = tenant?.settings;
+	const allowed = GUEST_ACCOUNT_MODES.filter(
+		(mode) => settings?.[guestAccountModeSettingKey(mode, medium)] !== false
+	);
+	return allowed.length > 0 ? allowed : ['PERMANENT'];
+};
+
+/**
+ * A mode the server accepts: the wanted one if allowed, else "Gast wählt" if
+ * allowed (several modes stored before #1560), else the first allowed one.
+ */
+export const guestAccountModeWithin = (
+	mode: GuestAccountMode,
+	allowed: readonly GuestAccountMode[] | null | undefined
+): GuestAccountMode => {
+	if (!allowed || allowed.length === 0 || allowed.includes(mode)) return mode;
+	return allowed.includes('GUEST_CHOOSES') ? 'GUEST_CHOOSES' : allowed[0];
+};
+
 /** i18n key of a mode's short label ("Nach der Sitzung löschen" …). */
 export const guestAccountModeLabelKey = (mode: GuestAccountMode) =>
 	`guestAccountMode.option.${mode}`;

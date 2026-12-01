@@ -3428,7 +3428,8 @@
 				"keyboardShortcuts": "Raccourcis clavier",
 				"myLinks": "Mes liens",
 				"callDevices": "Caméra et son"
-			}
+			},
+			"favourites": "Mes préférences"
 		},
 		"spokenLanguages": {
 			"info": "Sélectionnez la ou les langues dans lesquelles vous pouvez conseiller les personnes en quête de conseils. L'allemand est présélectionné comme langue par défaut et ne peut pas être supprimé.",
@@ -3596,6 +3597,18 @@
 			"edit": "Modifier le nom d'affichage pour {{name}}",
 			"set": "Définir le nom d'affichage pour {{name}}",
 			"inputLabel": "Nom d'affichage pour {{name}}"
+		},
+		"favourites": {
+			"title": "Mes préférences",
+			"description": "Le calendrier, la liste des conversations et les nouveaux cercles de discussion s’ouvrent ainsi. Vous pouvez changer à tout moment.",
+			"calendarView": "Le calendrier s’ouvre en",
+			"circleFormat": "Nouveau cercle de discussion au format",
+			"circleFormatLast": "Comme la dernière fois",
+			"listFilter": "Mes conversations s’ouvre avec",
+			"listFilterAll": "Toutes les conversations",
+			"none": "Comme avant (liste)",
+			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
+			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		},
 		"notificationsCard": {
 			"title": "Vos notifications",
@@ -5013,7 +5026,15 @@
 			"title": "Personne en quête de conseil supprimée",
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
-			"previewArchived": "Supprimé · aux archives"
+			"previewArchived": "Supprimé · aux archives",
+			"topicUnknown": "supprimé"
+		},
+		"draft": {
+			"tag": "Brouillon"
+		},
+		"fallback": {
+			"topic": "Demande",
+			"preview": "En attente d'une consultation"
 		}
 	},
 	"statusOverlay": {
@@ -7668,7 +7689,9 @@
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
 			"edit": "Modifier {{name}}",
-			"delete": "Supprimer {{name}}"
+			"delete": "Supprimer {{name}}",
+			"pastShow": "Afficher les expirés ({{count}})",
+			"pastHide": "Masquer les expirés"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",
@@ -8233,6 +8256,7 @@
 			"time": "Début",
 			"title": "Saisie rapide",
 			"who": "Avec qui",
+			"removePerson": "Retirer {{name}}",
 			"freeNext": "Prochains créneaux libres",
 			"lengthHours": "{{hours}} heures",
 			"lengthMinutes": "{{minutes}} minutes",
@@ -8579,6 +8603,25 @@
 				"video": "Vidéo",
 				"phone": "Téléphone"
 			}
+		},
+		"list": {
+			"allDay": "Toute la journée",
+			"chatFor": "Aller au chat avec {{name}}",
+			"columnOf": "Rendez-vous de {{name}}",
+			"empty": "Aucun rendez-vous sur cette période"
+		},
+		"info": {
+			"title": "Infos du rendez-vous",
+			"back": "Retour à la liste",
+			"facts": "Rendez-vous",
+			"topic": "Thème",
+			"date": "Jour",
+			"time": "Heure",
+			"duration": "Durée",
+			"with": "Avec",
+			"link": "Lien d’invitation",
+			"copied": "Lien copié",
+			"actions": "Que faire ?"
 		}
 	},
 	"guestAccountMode": {
@@ -8595,6 +8638,7 @@
 			"PERMANENT": "Les nouveaux invités créent leur propre compte."
 		},
 		"newGuestsOnly": "Ne s’applique qu’aux personnes qui ouvrent le lien désormais.",
+		"setByTraeger": "Défini par votre organisme.",
 		"entry": {
 			"withoutAccount": "Rejoindre sans compte",
 			"withAccount": "Créer un compte",
