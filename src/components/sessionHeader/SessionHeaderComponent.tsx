@@ -132,6 +132,8 @@ import { canRecommendFurtherCounselling } from '../furtherCounselling/furtherCou
 import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
+import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { AddonSessionActions } from '../../addons/AddonSessionActions';
@@ -607,6 +609,27 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const showMetaDetails =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
+	// topic, so "Übergabe anbieten" visibly did something. Only the owner
+	// reads it — the server returns the open offer on the owner's status
+	// alone — and never in a practice room.
+	const showsHandoverOffer =
+		isConsultantUser &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		Boolean(activeSession.consultant?.id) &&
+		String(activeSession.consultant?.id) === String(userData?.userId) &&
+		!isPracticeId(activeSession.item.id) &&
+		!isPracticeRoomId(activeSession.item.matrixRoomId) &&
+		offersCaseHandoverIn(activeSession, userData?.agencies);
+	const handoverOffer = useCaseHandoverOfferIndicator({
+		sessionId: activeSession.item.id,
+		actorId: userData?.userId,
+		enabled: showsHandoverOffer,
+		dialogOpen: caseHandover.open,
+		dialogOfferStatus: caseHandover.offerStatus
+	});
 	// FE#2494: the appointment pennant also for anonymous advice seekers.
 	const showAppointmentSlot =
 		activeSession.isSession && (isAskerUser || isConsultantUser);
@@ -1425,6 +1448,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						<SessionTopic
 							name={topic.name}
 							shortName={topic.titles?.short}
+						/>
+					)}
+					{showMetaDetails && handoverOffer.indicator && (
+						<CaseHandoverOfferPennant
+							indicator={handoverOffer.indicator}
+							onOpen={() => {
+								// A declined offer is answered: the pennant goes,
+								// the dialog offers the case anew.
+								if (
+									handoverOffer.indicator?.kind === 'declined'
+								)
+									handoverOffer.dismiss();
+								caseHandover.handleOpen();
+							}}
 						/>
 					)}
 					{/* FE#2494: the team chat hangs beside the topic as a
