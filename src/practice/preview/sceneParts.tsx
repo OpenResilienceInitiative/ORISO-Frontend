@@ -31,9 +31,14 @@ export const ChatRow = ({ name, line }: { name: string; line: string }) => (
 
 export const useElapsed = (running: boolean) => {
 	const [seconds, setSeconds] = useState(0);
+	// Each new call counts from zero.
+	const [wasRunning, setWasRunning] = useState(running);
+	if (wasRunning !== running) {
+		setWasRunning(running);
+		if (running) setSeconds(0);
+	}
 	useEffect(() => {
 		if (!running) return undefined;
-		setSeconds(0);
 		const timer = window.setInterval(
 			() => setSeconds((value) => value + 1),
 			1000

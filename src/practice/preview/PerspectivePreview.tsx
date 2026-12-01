@@ -10,7 +10,8 @@ import {
 	PERSPECTIVE_SCENES,
 	type PerspectiveScene,
 	type PerspectiveSceneId,
-	type SceneNames
+	type SceneNames,
+	sceneList
 } from './perspectiveScenes';
 import { usePreviewPlayer } from './usePreviewPlayer';
 import './practicePreview.styles.scss';
@@ -89,10 +90,10 @@ const ScenePlayer = <Id extends string>({
 				</ol>
 
 				{current.tryKey && (
-					<p className="perspectivePreview__try" role="status">
+					<output className="perspectivePreview__try">
 						<TouchAppOutlinedIcon aria-hidden="true" />
 						{t(current.tryKey)}
-					</p>
+					</output>
 				)}
 
 				<div className="perspectivePreview__controls">
@@ -153,17 +154,17 @@ export const PerspectivePreview = ({
 	autoplay = true
 }: PerspectivePreviewProps) => {
 	const { t } = useTranslation();
-	const scenes: readonly PerspectiveSceneId[] =
-		typeof scene === 'string' ? [scene] : scene;
+	const scenes = sceneList(scene);
 	const [active, setActive] = useState<PerspectiveSceneId>(
 		initialScene && scenes.includes(initialScene) ? initialScene : scenes[0]
 	);
+	// SAFETY: every entry is a scene over its own step ids; the player
+	// reads ids only to compare them, so the widened form is safe.
 	const definition = PERSPECTIVE_SCENES[active] as PerspectiveScene;
 	const switcher =
 		scenes.length > 1 ? (
-			<div
+			<fieldset
 				className="perspectivePreview__scenes"
-				role="group"
 				aria-label={t('practice.preview.scenes')}
 			>
 				{scenes.map((id) => (
@@ -178,7 +179,7 @@ export const PerspectivePreview = ({
 						{t(`practice.preview.scene.${id}`)}
 					</button>
 				))}
-			</div>
+			</fieldset>
 		) : null;
 	return (
 		<ScenePlayer
