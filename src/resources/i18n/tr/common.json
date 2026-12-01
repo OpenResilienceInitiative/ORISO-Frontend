@@ -8220,6 +8220,7 @@
 			"time": "Başlangıç",
 			"title": "Hızlı kayıt",
 			"who": "Kiminle",
+			"removePerson": "{{name}} kaldır",
 			"freeNext": "Sonraki boş",
 			"lengthHours": "{{hours}} sa",
 			"lengthMinutes": "{{minutes}} dk",

@@ -8249,6 +8249,7 @@
 			"time": "Начало",
 			"title": "Быстрая запись",
 			"who": "С кем",
+			"removePerson": "Убрать {{name}}",
 			"freeNext": "Ближайшее свободное",
 			"lengthHours": "{{hours}} ч",
 			"lengthMinutes": "{{minutes}} мин",

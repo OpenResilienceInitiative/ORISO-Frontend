@@ -8210,6 +8210,7 @@
 			"time": "Beginn",
 			"title": "Schnell eintragen",
 			"who": "Mit wem",
+			"removePerson": "{{name}} entfernen",
 			"freeNext": "Nächste freie",
 			"lengthHours": "{{hours}} Std",
 			"lengthMinutes": "{{minutes}} Min",

@@ -77,6 +77,7 @@ import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -2061,6 +2062,69 @@ export const QuickEntry: Story = {
 			await body().findByText(/Sperrzeit eingetragen/)
 		).toBeTruthy();
 		await expect(canvas.getByTestId('calendar-view')).toBeTruthy();
+	}
+};
+
+/** sRGB relative luminance of a computed `rgb(…)` colour. */
+const luminanceOf = (rgb: string) => {
+	const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+		const c = Number(v) / 255;
+		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrastOf = (a: string, b: string) => {
+	const [hi, lo] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+};
+
+/**
+ * #2597, Step 1 (Frank, 2026-11-30): the people under "Mit wem?" keep
+ * their avatar's own colours (the chip's icon rule painted every animal
+ * in the dark text colour), and the person picked stays in the field
+ * with their avatar and a cross to remove them.
+ */
+export const QuickEntryPickedPerson: Story = {
+	name: 'Quick entry — "Mit wem?" avatars readable, picked person shown',
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await findCy('calendar-quick-kind-video'));
+		await findCy('calendar-quick-person-4402');
+		const personSelector = '[data-cy="calendar-quick-person-4402"]';
+		const plate = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				`${personSelector} [data-testid="user-avatar"] > div`
+			);
+			expect(el?.querySelector('svg path')).toBeTruthy();
+			return el!;
+		});
+		const art = plate.querySelector('svg')!;
+		// The animal fills its 28 px circle, not a 16 px icon box.
+		await expect(art.getBoundingClientRect().width).toBeGreaterThan(16);
+		const fill = getComputedStyle(plate.querySelector('svg path')!).fill;
+		await expect(
+			contrastOf(fill, getComputedStyle(plate).backgroundColor)
+		).toBeGreaterThanOrEqual(3);
+		await userEvent.click(canvasElement.querySelector(personSelector)!);
+		await findCy('calendar-quick-chosen');
+		const picked = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="calendar-quick-chosen"]'
+		)!;
+		await expect(picked.textContent).toContain('mutige_eule');
+		await expect(
+			picked.querySelector('[data-testid="user-avatar"]')
+		).toBeTruthy();
+		// The cross sits inside the field's outline (AGENTS.md contract).
+		const outline = canvasElement.querySelector<HTMLElement>(
+			'.calendarQuick__input .MuiOutlinedInput-notchedOutline'
+		)!;
+		await expectInsideOutline(
+			outline,
+			canvasElement.querySelector(
+				'[data-cy="calendar-quick-chosen-remove"]'
+			)!
+		);
+		await expectInsideOutline(outline, picked);
+		await expect(canvasElement.querySelector(personSelector)).toBeNull();
 	}
 };
 
