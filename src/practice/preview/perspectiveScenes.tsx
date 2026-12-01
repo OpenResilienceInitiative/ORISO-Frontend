@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusHandOff } from './useFocusHandOff';
 import { IncomingCallCard } from '../../components/call/states/IncomingCallCard';
 import type { CallParty } from '../../components/call/callParty';
 import { UserAvatar } from '../../components/message/UserAvatar';
@@ -138,6 +139,7 @@ const callScreen = ({
 		const elapsed = useElapsed(step === 'connected');
 		const callerName = caller(names);
 		const party = partyOf(callerName);
+		const { handOff, landing } = useFocusHandOff();
 		return (
 			// The call surfaces' tokens and button styles live on this class.
 			<div className="call-surface-layer practicePreview__layer">
@@ -148,7 +150,10 @@ const callScreen = ({
 						inline
 						caller={party}
 						isVideo={isVideo}
-						onAnswer={() => player.goTo('connected')}
+						onAnswer={() => {
+							handOff();
+							player.goTo('connected');
+						}}
 						onDecline={() => player.goTo('ended')}
 					/>
 				)}
@@ -161,6 +166,7 @@ const callScreen = ({
 						<strong>{callerName}</strong>
 						<span>{elapsed}</span>
 						<button
+							ref={landing}
 							type="button"
 							className="call-fab call-fab--hangup"
 							aria-label={t('practice.preview.hangUp')}
@@ -207,6 +213,7 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 }) => {
 	const { t } = useTranslation();
 	const step = player.step.id;
+	const { handOff, landing } = useFocusHandOff();
 	return (
 		<>
 			<AppBar
@@ -226,14 +233,17 @@ const VoiceScreen: PerspectiveScene<VoiceStepId>['Screen'] = ({
 				<button
 					type="button"
 					className="practicePreview__notice"
-					onClick={() => player.goTo('opened')}
+					onClick={() => {
+						handOff();
+						player.goTo('opened');
+					}}
 				>
 					<strong>{names.counsellor}</strong>
 					<span>{t('practice.preview.voiceNotice')}</span>
 				</button>
 			)}
 			{step === 'opened' && (
-				<div className="practicePreview__thread">
+				<div className="practicePreview__thread" ref={landing}>
 					<VoicePlayer
 						bubble="incoming"
 						src={demoVoiceSource()}
