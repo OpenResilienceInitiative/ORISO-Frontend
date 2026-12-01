@@ -7522,11 +7522,41 @@
 				"supervisor-video-call": "Appel vidéo",
 				"supervisor-audio-call": "Appel audio",
 				"supervisor-voice-message": "Message vocal",
-				"asker-video-call": "Appel vidéo"
+				"asker-video-call": "Appel vidéo",
+				"asker-appointment-video": "Rendez-vous & appel",
+				"asker-appointment-join": "Rejoindre",
+				"asker-appointment-changes": "Modifications"
 			},
 			"cast": {
 				"asker": "Sam Exemple",
 				"supervisor": "Robin Modèle"
+			},
+			"appointment": {
+				"callButton": "Appeler",
+				"nextAt": "Prochain rendez-vous : {{date}}",
+				"step": {
+					"list": "Votre conseiller ou conseillère ajoute un rendez-vous avec appel vidéo. Il apparaît aussitôt sur votre consultation dans la liste.",
+					"notice": "Dans le chat : « Rendez-vous fixé », avec le jour et l'heure. Le prochain rendez-vous figure en haut.",
+					"callInfo": "Le bouton d'appel explique : votre conseiller ou conseillère vous appelle au rendez-vous.",
+					"day": "Le jour du rendez-vous, peu avant 10 h : l'application est ouverte.",
+					"ringing": "À l'heure prévue, ça sonne : appel vidéo de votre conseiller ou conseillère.",
+					"connected": "La conversation est en cours.",
+					"ended": "Le chat affiche l'appel terminé et sa durée.",
+					"running": "Vous avez manqué la sonnerie ? Le chat affiche « Appel vidéo en cours » avec « Rejoindre ».",
+					"check": "Avant de rejoindre : vérifiez la caméra et le micro. Personne ne vous voit ni ne vous entend avant.",
+					"moved": "Votre conseiller ou conseillère déplace le rendez-vous : l'ancien est barré, le nouveau apparaît en dessous.",
+					"menu": "Sur le rendez-vous, en haut : un menu avec « Rappel » (bientôt disponible) et « Annuler le 1:1 ».",
+					"cancelled": "Si le rendez-vous est annulé, il apparaît barré dans le chat.",
+					"missed": "Vous n'avez pas répondu ? Le chat affiche « Appel vidéo manqué »."
+				},
+				"try": {
+					"list": "Essayez : touchez la consultation",
+					"notice": "Essayez : touchez le bouton d'appel en haut",
+					"callInfo": "Essayez : fermez la note",
+					"running": "Essayez : touchez « Rejoindre »",
+					"check": "Essayez : « Rejoindre maintenant »",
+					"menu": "Essayez : ouvrez le menu du rendez-vous"
+				}
 			}
 		}
 	},

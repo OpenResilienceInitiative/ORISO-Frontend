@@ -7522,11 +7522,41 @@
 				"supervisor-video-call": "Görüntülü arama",
 				"supervisor-audio-call": "Sesli arama",
 				"supervisor-voice-message": "Sesli mesaj",
-				"asker-video-call": "Görüntülü arama"
+				"asker-video-call": "Görüntülü arama",
+				"asker-appointment-video": "Randevu & arama",
+				"asker-appointment-join": "Katıl",
+				"asker-appointment-changes": "Değişiklikler"
 			},
 			"cast": {
 				"asker": "Sam Örnek",
 				"supervisor": "Robin Deneme"
+			},
+			"appointment": {
+				"callButton": "Ara",
+				"nextAt": "Sonraki randevu: {{date}}",
+				"step": {
+					"list": "Danışmanınız görüntülü aramalı bir randevu ekler. Randevu listede hemen danışmanlığınızın yanında görünür.",
+					"notice": "Sohbette: gün ve saatle birlikte „Randevu belirlendi“. Üstte sonraki randevu yazar.",
+					"callInfo": "Arama düğmesi açıklar: danışmanınız sizi randevu saatinde arar.",
+					"day": "Randevu günü, saat 10'dan kısa süre önce: uygulama açık.",
+					"ringing": "Saati gelince telefon çalar: danışmanınızdan görüntülü arama.",
+					"connected": "Görüşme sürüyor.",
+					"ended": "Sohbette sona eren arama ve süresi görünür.",
+					"running": "Zil sesini mi kaçırdınız? Sohbette „Katıl“ ile birlikte „Görüntülü arama sürüyor“ yazar.",
+					"check": "Katılmadan önce: kamerayı ve mikrofonu kontrol edin. Öncesinde kimse sizi görmez veya duymaz.",
+					"moved": "Danışman randevuyu erteler: eski randevunun üstü çizilir, yenisi altında görünür.",
+					"menu": "Üstteki randevuda: „Hatırlatma“ (yakında) ve „1:1 iptal et“ seçenekli bir menü.",
+					"cancelled": "Randevu iptal edilirse sohbette üstü çizili görünür.",
+					"missed": "Yanıt vermediniz mi? Sohbette „Cevapsız görüntülü arama“ yazar."
+				},
+				"try": {
+					"list": "Deneyin: danışmanlığa dokunun",
+					"notice": "Deneyin: üstteki arama düğmesine dokunun",
+					"callInfo": "Deneyin: notu kapatın",
+					"running": "Deneyin: „Katıl“a dokunun",
+					"check": "Deneyin: „Şimdi katıl“",
+					"menu": "Deneyin: randevudaki menüyü açın"
+				}
 			}
 		}
 	},
