@@ -5054,6 +5054,7 @@
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",
 			"preview": "Chat wurde gelöscht",
 			"previewArchived": "Gelöscht · im Archiv",
+			"archiveDescription": "Die Karte verschwindet aus Ihrer Liste und steht danach unter „Archiviert“.",
 			"topicUnknown": "gelöscht"
 		}
 	},

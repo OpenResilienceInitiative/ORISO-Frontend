@@ -193,10 +193,12 @@ import {
 	type DeletedAskerSession
 } from '../../api/apiGetDeletedAskerSessions';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
+import { archiveDeletedAsker } from './archiveDeletedAsker';
 import { buildListRows } from './listRows';
 import { DraftMetadataListItem } from './DraftMetadataListItem';
 import {
 	buildDeletedAskerRows,
+	deletedAskerRowCount,
 	type DeletedAskerRow,
 	deletedAskerTopicName,
 	placeDeletedAskerRows
@@ -2178,6 +2180,19 @@ export const SessionsList = ({
 			navigate(deletedAskerPath(row.formerSessionId)),
 		[navigate]
 	);
+	// Frank, 2026-12-01: archive straight from the card's menu. The list
+	// reloads on the archive event; an open notice of that chat closes.
+	const archiveDeletedAskerRow = useCallback(
+		(row: DeletedAskerRow) =>
+			archiveDeletedAsker(row.formerSessionId).then(() => {
+				if (
+					location.pathname === deletedAskerPath(row.formerSessionId)
+				) {
+					navigate('/sessions/consultant/sessionView');
+				}
+			}),
+		[location.pathname, navigate]
+	);
 	const toolbarNarrowsList =
 		!!sessionToolbarChip ||
 		!!listSearchQuery ||
@@ -2981,7 +2996,9 @@ export const SessionsList = ({
 		!isLoading &&
 		!isCreateChatActive &&
 		!isReloadButtonVisible &&
-		visibleListItemCount === 0;
+		visibleListItemCount === 0 &&
+		// Archived deleted chats alone still fill the "Archiviert" tab.
+		deletedAskerRowCount(deletedAskerPlacement) === 0;
 
 	return (
 		<div
@@ -3289,6 +3306,7 @@ export const SessionsList = ({
 									translate={translate}
 									isActive={row.active}
 									onOpen={openDeletedAsker}
+									onArchive={archiveDeletedAskerRow}
 									grouped={!isRail}
 									edges={row.edges}
 								/>

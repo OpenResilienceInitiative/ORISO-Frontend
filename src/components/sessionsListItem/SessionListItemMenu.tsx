@@ -7,7 +7,6 @@ import { useChatMenuPosition } from '../chatMenuDropdown/useChatMenuPosition';
 import * as React from 'react';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
-import type { TFunction } from 'i18next';
 import { MenuVerticalIcon } from '../../resources/img/icons';
 import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox.svg';
 import { ReactComponent as HelpIcon } from '../../resources/img/icons/i.svg';
@@ -26,7 +25,7 @@ export interface SessionListItemMenuProps {
 	dropdownRef: React.RefObject<HTMLDivElement>;
 	dropdownId: string;
 	dropdownLabel: string;
-	translate: TFunction<['common'], undefined>;
+	translate: (key: string) => string;
 	onClose: () => void;
 	onMenuClick: (e: React.MouseEvent) => void;
 	onMenuKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -35,6 +34,8 @@ export interface SessionListItemMenuProps {
 	visibility: ChatroomSettingsMenuVisibility;
 	onChatSettings: () => void;
 	onArchive: () => void;
+	/** The line under "Archivieren"; a deleted chat's card says its own. */
+	archiveDescriptionKey?: string;
 	onDearchive: () => void;
 	onRequestHelp: () => void;
 	onLeaveGroup?: () => void;
@@ -64,6 +65,7 @@ export const SessionListItemMenu = ({
 	visibility,
 	onChatSettings,
 	onArchive,
+	archiveDescriptionKey = 'chatFlyout.archiveDescription',
 	onDearchive,
 	onRequestHelp,
 	onLeaveGroup,
@@ -284,7 +286,7 @@ export const SessionListItemMenu = ({
 												</div>
 												<p className="sessionsListItem__dropdownOptionDescription">
 													{translate(
-														'chatFlyout.archiveDescription'
+														archiveDescriptionKey
 													)}
 												</p>
 											</div>

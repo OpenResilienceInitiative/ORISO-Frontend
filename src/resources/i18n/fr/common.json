@@ -5027,6 +5027,7 @@
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
+			"archiveDescription": "La carte quitte votre liste et apparaît ensuite dans les archives.",
 			"topicUnknown": "supprimé"
 		},
 		"draft": {
