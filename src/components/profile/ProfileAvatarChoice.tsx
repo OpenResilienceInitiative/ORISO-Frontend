@@ -6,7 +6,8 @@ import {
 	hasUserAuthority,
 	NotificationsContext,
 	NOTIFICATION_TYPE_ERROR,
-	UserDataContext
+	UserDataContext,
+	useTenant
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
@@ -58,6 +59,9 @@ export const ProfileAvatarChoice = ({
 	// motif outside it shows as initials until they pick again. A counsellor
 	// who never chose already shows initials everywhere (Frank, 2026-12-01),
 	// so the initials tile is their default and no derived animal is offered.
+	// The set lives in a mirror outside React; subscribing to the tenant
+	// re-renders the picker once the tenant resolves and the mirror holds its set.
+	useTenant();
 	const counsellorSet = activeCounsellorAvatarSet();
 	let saved: string | null = null;
 	if (isConsultant) {

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -40,9 +41,16 @@ vi.mock('../../globalState', () => {
 		NOTIFICATION_TYPE_ERROR: 'error',
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'AUTHORIZATION_CONSULTANT_DEFAULT' },
 		hasUserAuthority: (authority: string, userData: any) =>
-			!!userData?.grantedAuthorities?.includes(authority)
+			!!userData?.grantedAuthorities?.includes(authority),
+		useTenant: () => react.useContext(TestTenantContext)
 	};
 });
+
+// Stands in for TenantContext: a new value re-renders its subscribers.
+const TestTenantContext = vi.hoisted(() =>
+	// eslint-disable-next-line @typescript-eslint/no-var-requires
+	require('react').createContext(null)
+);
 
 vi.mock('../../api', () => ({ apiPutEmail: vi.fn() }));
 vi.mock('../../api/apiPatchUserData', () => ({
@@ -260,5 +268,49 @@ describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#
 		renderChoice({ avatarId: 'fox' });
 
 		expect(tile('fox').getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('switches to the chosen set once the tenant resolves after the first render', () => {
+		const userData = {
+			grantedAuthorities: COUNSELLOR,
+			avatarKind: 'ICON',
+			avatarId: 'geometry-circle-1'
+		};
+		// Only the tenant context changes: the picker re-renders only if it
+		// subscribes to the tenant.
+		let resolveTenant: (tenant: unknown) => void = () => {};
+		const TenantHost = ({ children }: { children: React.ReactNode }) => {
+			const [tenant, setTenant] = React.useState<unknown>(null);
+			resolveTenant = setTenant;
+			return (
+				<TestTenantContext.Provider value={tenant}>
+					{children}
+				</TestTenantContext.Provider>
+			);
+		};
+		render(
+			<TenantHost>
+				<UserDataContext.Provider
+					value={{
+						userData: userData as any,
+						setUserData: vi.fn(),
+						reloadUserData: vi.fn() as any
+					}}
+				>
+					<ProfileAvatarChoice avatarUserId="@me:oriso.example" />
+				</UserDataContext.Provider>
+			</TenantHost>
+		);
+		// Before the tenant answers: the animals, so the stored motif reads as initials.
+		expect(tile('Initialen').getAttribute('aria-checked')).toBe('true');
+
+		// TenantProvider writes the mirror, then sets the tenant.
+		const theming = { avatarSetCounsellors: 'geometry' };
+		setActiveAvatarSets(theming as any);
+		act(() => resolveTenant({ theming }));
+
+		expect(tile('geometry-circle-1').getAttribute('aria-checked')).toBe(
+			'true'
+		);
 	});
 });
