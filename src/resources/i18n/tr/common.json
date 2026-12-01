@@ -4955,6 +4955,7 @@
 				"directLinkAudio": "Sesli",
 				"directLinkChat": "Sohbet",
 				"directInvitationVia": "Doğrudan davet · {{medium}}",
+				"directInvitationSince": "Doğrudan davet · {{medium}} · {{date}} tarihinden beri",
 				"agencyLink": "danışma merkezi bağlantısıyla"
 			},
 			"waiting": {

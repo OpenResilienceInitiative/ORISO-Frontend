@@ -4962,6 +4962,7 @@
 				"directLinkAudio": "Аудио",
 				"directLinkChat": "Чат",
 				"directInvitationVia": "Прямое приглашение · {{medium}}",
+				"directInvitationSince": "Прямое приглашение · {{medium}} · с {{date}}",
 				"agencyLink": "по ссылке консультационного центра"
 			},
 			"waiting": {

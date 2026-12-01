@@ -4955,6 +4955,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Invitation directe · {{medium}}",
+				"directInvitationSince": "Invitation directe · {{medium}} · depuis le {{date}}",
 				"agencyLink": "via le lien du centre de conseil"
 			},
 			"waiting": {

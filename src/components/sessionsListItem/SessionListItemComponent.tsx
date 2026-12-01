@@ -138,6 +138,7 @@ import {
 } from '../groupChat/groupChatStop';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
+import { directInvitationTooltip } from './directInvitationMark';
 import { logout } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
@@ -2241,6 +2242,39 @@ export const SessionListItemComponent = ({
 									}
 								/>
 							)}
+							{/* Frank (1 Dec 2026): nothing sits right of the kind
+							    (Mail / Interna); the channel of a Direkteinladung
+							    is a round icon before it, its hover says since when. */}
+							{directLinkMedium && (
+								<span
+									className="teamDiscussionBadge teamDiscussionBadge--channel"
+									role="img"
+									data-testid="direct-link-channel"
+									data-medium={directLinkMedium}
+									title={directInvitationTooltip(
+										directLinkMedium,
+										activeSession.item.createDate,
+										translate
+									)}
+									aria-label={directInvitationTooltip(
+										directLinkMedium,
+										activeSession.item.createDate,
+										translate
+									)}
+								>
+									<DirectLinkGlyph
+										medium={directLinkMedium}
+									/>
+								</span>
+							)}
+							{agencyLinkLabel && (
+								<span
+									className="sessionsListItem__agencyLinkLabel"
+									data-testid="agency-link-label"
+								>
+									{translate(AGENCY_LINK_LABEL_KEY)}
+								</span>
+							)}
 							{/* Consulting-type modality icon (Mail / Live Chat / Interna
 						    / Gesprächskreis) — always shown, including alongside the
 						    case-handover action button (Figma node 115). */}
@@ -2316,44 +2350,7 @@ export const SessionListItemComponent = ({
 													'sessionList.toolbar.chips.nearby'
 												)}
 											</span>
-											{directLinkMedium && (
-												<span
-													className="sessionsListItem__channelTag"
-													role="img"
-													data-medium={
-														directLinkMedium
-													}
-													title={directInvitationVia(
-														directLinkMedium
-													)}
-													aria-label={directInvitationVia(
-														directLinkMedium
-													)}
-												>
-													<DirectLinkGlyph
-														medium={
-															directLinkMedium
-														}
-														className="sessionsListItem__channelTagIcon"
-													/>
-													<span aria-hidden="true">
-														{translate(
-															directLinkLabelKey(
-																directLinkMedium
-															)
-														)}
-													</span>
-												</span>
-											)}
 										</div>
-									)}
-									{agencyLinkLabel && (
-										<span
-											className="sessionsListItem__agencyLinkLabel"
-											data-testid="agency-link-label"
-										>
-											{translate(AGENCY_LINK_LABEL_KEY)}
-										</span>
 									)}
 									{modality === Modality.INTERNAL_GROUP && (
 										<div

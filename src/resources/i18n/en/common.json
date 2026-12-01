@@ -4809,6 +4809,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Direct invitation · {{medium}}",
+				"directInvitationSince": "Direct invitation · {{medium}} · since {{date}}",
 				"agencyLink": "via counselling centre link"
 			},
 			"waiting": {

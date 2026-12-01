@@ -1110,33 +1110,32 @@ describe('SessionListItemComponent — collapsed rail row', () => {
 	);
 
 	// FE#2546 (Frank, 2026-11-25): a direct-invitation case is Mail-Beratung.
-	// The card says "Mail" like every other case and adds the channel.
-	it.each([
-		['VIDEO', 'sessionList.item.sessionType.directLinkVideo'],
-		['AUDIO', 'sessionList.item.sessionType.directLinkAudio'],
-		['CHAT', 'sessionList.item.sessionType.directLinkChat']
-	] as const)(
-		'keeps "Mail" on a %s direct-invitation card and adds a channel tag',
-		(directLinkMedium, label) => {
+	// Frank (1 Dec 2026): nothing sits right of "Mail"; the channel is a round
+	// icon left of it, next to the supervision mark, and its hover names the
+	// channel and since when the conversation runs.
+	it.each([['VIDEO'], ['AUDIO'], ['CHAT']] as const)(
+		'puts the %s channel as an icon left of "Mail"',
+		(directLinkMedium) => {
 			renderItem(makeSession({ directLinkMedium }));
-			expect(
-				document.querySelector(
-					'.sessionsListItem__consultingTypeIcon--nearbyLabel'
-				)?.textContent
-			).toBe('sessionList.toolbar.chips.nearby');
-			const tag = document.querySelector(
-				'.sessionsListItem__channelTag'
-			) as HTMLElement | null;
-			expect(tag?.dataset.medium).toBe(directLinkMedium);
-			expect(tag?.textContent).toBe(label);
-			expect(tag?.getAttribute('title')).toBe(
-				'sessionList.item.sessionType.directInvitationVia'
+			const trailing = document.querySelector('.sessionCard__trailing')!;
+			const channel = trailing.querySelector<HTMLElement>(
+				'[data-testid="direct-link-channel"]'
+			);
+			const mail = trailing.querySelector(
+				'.sessionsListItem__consultingTypeIcon--nearby'
+			)!;
+
+			expect(channel?.dataset.medium).toBe(directLinkMedium);
+			expect(channel?.textContent).toBe('');
+			expect(channel?.getAttribute('title')).toBe(
+				'sessionList.item.sessionType.directInvitationSince'
 			);
 			expect(
-				document.querySelector(
-					'.sessionsListItem__consultingTypeIcon--directLink'
-				)
-			).toBeNull();
+				channel!.compareDocumentPosition(mail) &
+					Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+			expect(mail.querySelector('[data-medium]')).toBeNull();
+			expect(trailing.lastElementChild).toBe(mail);
 		}
 	);
 
@@ -1148,7 +1147,7 @@ describe('SessionListItemComponent — collapsed rail row', () => {
 			)?.textContent
 		).toBe('sessionList.toolbar.chips.nearby');
 		expect(
-			document.querySelector('.sessionsListItem__channelTag')
+			document.querySelector('[data-testid="direct-link-channel"]')
 		).toBeNull();
 	});
 

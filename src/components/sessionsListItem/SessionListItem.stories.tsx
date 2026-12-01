@@ -1466,23 +1466,27 @@ export const DirectLinkConversations: Story = {
 				part(row, '.sessionsListItem__consultingTypeIcon--nearbyLabel')
 					.textContent
 			).toBe('Mail');
-			const tag = row.querySelector<HTMLElement>(
-				'.sessionsListItem__channelTag'
+			// Frank (1 Dec 2026): the channel is an icon left of "Mail",
+			// nothing follows the kind.
+			const channel = row.querySelector<HTMLElement>(
+				'[data-testid="direct-link-channel"]'
 			);
 			const medium = DIRECT_LINK_ROWS[index].medium;
 			if (medium) {
-				await expect(tag?.dataset.medium).toBe(medium);
+				await expect(channel?.dataset.medium).toBe(medium);
 			} else {
-				await expect(tag).toBeNull();
+				await expect(channel).toBeNull();
 			}
+			await expect(
+				part(row, '.sessionCard__trailing').lastElementChild
+			).toBe(part(row, '.sessionsListItem__consultingTypeIcon--nearby'));
 		}
 	}
 };
 
 /**
- * FE#2546: the selected video direct-invitation card. The channel tag's glyph
- * keeps the tag's colour; the active card's black-to-red filter must not
- * repaint it.
+ * FE#2546: the selected video direct-invitation card. The channel icon keeps
+ * its colour; the active card's black-to-red filter must not repaint it.
  */
 export const DirectLinkConversationSelected: Story = {
 	name: 'Direct-invitation case — selected (FE#2546)',
@@ -1505,12 +1509,168 @@ export const DirectLinkConversationSelected: Story = {
 		await expect(row.classList.contains('sessionsListItem--active')).toBe(
 			true
 		);
-		const glyph = part(row, 'svg.sessionsListItem__channelTagIcon');
+		const channel = part(row, '[data-testid="direct-link-channel"]');
+		const glyph = part(channel, 'svg');
 		await expect(getComputedStyle(glyph).filter).toBe('none');
-		const tag = part(row, '.sessionsListItem__channelTag');
 		await expect(getComputedStyle(glyph).color).toBe(
-			getComputedStyle(tag).color
+			getComputedStyle(channel).color
 		);
+	}
+};
+
+/**
+ * Frank (1 Dec 2026), extreme case: supervision, Direkteinladung channel and
+ * "Mail" side by side under a three-line preview and a long name. The preview
+ * flows diagonally around the avatar, so each line must end before the marks
+ * on its own height, and the name before the ⋮ column. 390 px phone.
+ */
+const CROWDED_MESSAGE =
+	'Guten Morgen, ich wollte mich nochmal melden, weil der Termin beim Amt verschoben wurde und ich jetzt nicht weiß, ob die Unterlagen bis Freitag reichen oder ob ich noch etwas nachreichen muss.';
+
+const CROWDED_ROWS = [
+	{
+		id: 4701,
+		medium: 'VIDEO',
+		supervised: true,
+		user: 'QA1772 Springfield 1185902 Langname'
+	},
+	{
+		id: 4702,
+		medium: 'CHAT',
+		supervised: false,
+		user: 'antelope_devon_3954_mit_langem_namen'
+	},
+	{
+		id: 4703,
+		medium: undefined,
+		supervised: true,
+		user: 'laddiedog_at_orisoorg'
+	}
+] as const;
+
+/**
+ * The preview's visible line boxes, read from the text itself (the flow is
+ * diagonal). Line-clamped lines stay in layout below the clip box, so only
+ * boxes inside the flow's visible area count.
+ */
+const previewLineRects = (row: HTMLElement) => {
+	const clip = part(row, '.sessionCard__flow').getBoundingClientRect();
+	const range = document.createRange();
+	range.selectNodeContents(part(row, '.sessionCard__preview'));
+	return Array.from(range.getClientRects()).filter(
+		// Text lines only: the preview's own block box spans all of them.
+		(rect) =>
+			rect.width > 1 && rect.height < 24 && rect.top < clip.bottom - 1
+	);
+};
+
+export const CrowdedTrailingMarks: Story = {
+	name: 'Mail — Supervision + Kanal + 3 Zeilen (Extremfall)',
+	globals: { viewport: { value: 'phone390' } },
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView' }
+	},
+	render: () => {
+		const matrix = seedMatrixRoom(0);
+		for (const row of CROWDED_ROWS) {
+			matrix.setMessage(
+				`!crowded-${row.id}:matrix.example.org`,
+				CROWDED_MESSAGE
+			);
+		}
+		return (
+			<div style={listShell} role="list" aria-label="Conversations">
+				{CROWDED_ROWS.map((row, index) => (
+					<RuntimeCard
+						key={row.id}
+						index={index}
+						grouped
+						isGroupStart={index === 0}
+						isGroupEnd={index === CROWDED_ROWS.length - 1}
+						item={runtimeSessionItem({
+							sessionOverrides: {
+								id: row.id,
+								matrixRoomId: `!crowded-${row.id}:matrix.example.org`,
+								lastMessage: CROWDED_MESSAGE,
+								...(row.medium
+									? ({
+											directLinkMedium: row.medium
+										} as object)
+									: {}),
+								...(row.supervised
+									? {
+											supervision: {
+												supervisedByMe: false,
+												supervisorConsultantIds: [
+													SUPERVISOR_ID
+												],
+												supervisorDisplayNames: [
+													'Sabine Supervisor'
+												]
+											}
+										}
+									: {})
+							},
+							userOverrides: {
+								username: row.user,
+								displayName: row.user
+							}
+						})}
+					/>
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const rows = await settledRows(canvasElement, CROWDED_ROWS.length);
+		for (const [index, row] of rows.entries()) {
+			const spec = CROWDED_ROWS[index];
+			await waitFor(() =>
+				expect(
+					part(row, '.sessionCard__preview').textContent
+				).toContain('Guten Morgen')
+			);
+			const trailing = part(row, '.sessionCard__trailing');
+			// Supervision and channel sit left of "Mail"; nothing follows it.
+			await expect(trailing.lastElementChild).toBe(
+				part(row, '.sessionsListItem__consultingTypeIcon--nearby')
+			);
+			await expect(
+				!!row.querySelector('[data-testid="supervision-indicator"]')
+			).toBe(spec.supervised);
+			await expect(
+				!!row.querySelector('[data-testid="direct-link-channel"]')
+			).toBe(!!spec.medium);
+
+			// At most three preview lines, and none runs under the marks.
+			const lines = previewLineRects(row);
+			const tops = new Set(lines.map((rect) => Math.round(rect.top / 4)));
+			await expect(tops.size).toBeLessThanOrEqual(3);
+			const marks = trailing.getBoundingClientRect();
+			for (const rect of lines) {
+				const sharesHeight =
+					rect.bottom > marks.top + 1 && rect.top < marks.bottom - 1;
+				if (sharesHeight) {
+					await expect(rect.right).toBeLessThanOrEqual(
+						marks.left + 1
+					);
+				}
+			}
+
+			// The long name ends before the ⋮ menu column.
+			await expect(
+				part(row, '.sessionsListItem__username').textContent
+			).toBe(spec.user);
+			const name = part(
+				row,
+				'.sessionCard__name'
+			).getBoundingClientRect();
+			const menu = part(
+				row,
+				'.sessionsListItem__menuIcon'
+			).getBoundingClientRect();
+			await expect(name.right).toBeLessThanOrEqual(menu.left + 1);
+		}
 	}
 };
 

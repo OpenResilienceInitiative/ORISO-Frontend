@@ -4929,6 +4929,7 @@
 				"directLinkAudio": "ድምጺ",
 				"directLinkChat": "ቻት",
 				"directInvitationVia": "ቀጥታዊ ሊንክ · {{medium}}",
+				"directInvitationSince": "ቀጥታዊ ሊንክ · {{medium}} · ካብ {{date}}",
 				"agencyLink": "ብሊንክ ማእከል ምኽሪ"
 			},
 			"waiting": {

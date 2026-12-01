@@ -4863,6 +4863,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Direkteinladung · {{medium}}",
+				"directInvitationSince": "Direkteinladung · {{medium}} · seit {{date}}",
 				"agencyLink": "über Beratungsstellen-Link"
 			},
 			"waiting": {
