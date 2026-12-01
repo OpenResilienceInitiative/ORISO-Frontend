@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import {
@@ -25,6 +25,7 @@ import {
 import { GroupChatSeriesFieldsValue } from '../../groupChat/GroupChatSeriesFields';
 import { SplitButton } from '../../splitButton/SplitButton';
 import { RowMenu, RowMenuOption } from '../RowMenu';
+import { modalRootOf } from '../anchoredMenu';
 import { RepeatCountField } from './RepeatCountField';
 /* FE#2597 *1: the rows also live in the Direkteinladung dialog. */
 import '../conversationCreate.styles.scss';
@@ -101,6 +102,13 @@ export const ScheduleRows = ({
 	const show = (row: RowKey) => rows.includes(row);
 	const { t: translate } = useTranslation();
 	const [openRow, setOpenRow] = useState<OpenRow>(null);
+	const rootRef = useRef<HTMLDivElement | null>(null);
+	/* In a dialog the menus open inside it, not under its backdrop and
+	   outside its focus trap; elsewhere in the body (null). */
+	const [menuRoot, setMenuRoot] = useState<Element | null>(null);
+	useLayoutEffect(() => {
+		setMenuRoot(modalRootOf(rootRef.current));
+	}, []);
 	const dateRef = useRef<HTMLDivElement | null>(null);
 	const durationRef = useRef<HTMLDivElement | null>(null);
 	const mediumRef = useRef<HTMLDivElement | null>(null);
@@ -188,7 +196,7 @@ export const ScheduleRows = ({
 	const timeLabel = translate('groupChat.circle.rows.timeLabel');
 
 	return (
-		<div className="scheduleRows">
+		<div className="scheduleRows" ref={rootRef}>
 			{show('date') && (
 				<>
 					<SplitButton
@@ -214,6 +222,7 @@ export const ScheduleRows = ({
 							value={value.startDate}
 							onSelect={() => undefined}
 							anchorRef={dateRef}
+							container={menuRoot}
 							onClose={() => setOpenRow(null)}
 							label={translate('groupChat.circle.rows.dateLabel')}
 							preferredHeight={420}
@@ -339,6 +348,7 @@ export const ScheduleRows = ({
 								setOpenRow(null);
 							}}
 							anchorRef={durationRef}
+							container={menuRoot}
 							onClose={() => setOpenRow(null)}
 							label={durationLabel}
 						/>
@@ -406,6 +416,7 @@ export const ScheduleRows = ({
 								setOpenRow(null);
 							}}
 							anchorRef={mediumRef}
+							container={menuRoot}
 							onClose={() => setOpenRow(null)}
 							label={translate(
 								'groupChat.circle.rows.mediumLabel'
@@ -447,6 +458,7 @@ export const ScheduleRows = ({
 								setOpenRow(null);
 							}}
 							anchorRef={languageRef}
+							container={menuRoot}
 							onClose={() => setOpenRow(null)}
 							label={translate(
 								'groupChat.circle.rows.languageLabel'

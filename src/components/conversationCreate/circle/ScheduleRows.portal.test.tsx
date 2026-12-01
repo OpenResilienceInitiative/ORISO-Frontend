@@ -1,0 +1,65 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { ScheduleRows } from './ScheduleRows';
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({ t: (key: string) => key })
+}));
+
+afterEach(cleanup);
+
+const value = {
+	startDate: '2026-12-03',
+	startTime: '10:00',
+	duration: 60,
+	repeatCount: 1,
+	interval: 'WEEKLY' as const,
+	modality: 'VIDEO' as const
+};
+
+const openMenuOf = (rowLabel: RegExp) => {
+	const row = screen
+		.getAllByRole('button')
+		.find((button) => rowLabel.test(button.textContent ?? ''));
+	expect(row).toBeTruthy();
+	fireEvent.click(row!);
+	return screen.getByRole('listbox');
+};
+
+/*
+ * Review on #2612: in the invitation dialog the Dauer and Medium menus were
+ * portalled to the body, under the dialog's backdrop and outside its focus
+ * trap. Inside a modal they now open in the modal's own root.
+ */
+describe('ScheduleRows menus', () => {
+	it('open inside the dialog that holds the rows', () => {
+		render(
+			<div className="MuiDialog-root" data-testid="dialog">
+				<ScheduleRows
+					rows={['duration', 'medium']}
+					value={value}
+					onChange={vi.fn()}
+					valuesAreChosen
+				/>
+			</div>
+		);
+		const dialog = screen.getByTestId('dialog');
+		expect(dialog.contains(openMenuOf(/duration/i))).toBe(true);
+	});
+
+	it('still open in the body outside a dialog', () => {
+		const { container } = render(
+			<ScheduleRows
+				rows={['duration', 'medium']}
+				value={value}
+				onChange={vi.fn()}
+				valuesAreChosen
+			/>
+		);
+		const menu = openMenuOf(/duration/i);
+		expect(container.contains(menu)).toBe(false);
+		expect(document.body.contains(menu)).toBe(true);
+	});
+});

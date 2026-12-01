@@ -85,6 +85,14 @@ export const useAnchoredMenuLayout = (
 	return layout;
 };
 
+/*
+ * In a dialog, popover or bottom sheet the menu goes into the modal's own
+ * root: a menu in the body would sit under the modal's backdrop and outside
+ * its focus trap. Outside a modal this is null, i.e. the body.
+ */
+export const modalRootOf = (element: Element | null) =>
+	element?.closest('.MuiModal-root, .MuiDialog-root') ?? null;
+
 export const MenuPortal = ({
 	children,
 	container
