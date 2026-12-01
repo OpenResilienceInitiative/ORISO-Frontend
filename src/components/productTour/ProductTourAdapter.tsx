@@ -145,6 +145,8 @@ export const ProductTourAdapter = ({
 	// through (and waiting on) skipped ones.
 	const skippedRef = useRef<Set<number>>(new Set());
 	const shownRoutesRef = useRef<Map<number, string>>(new Map());
+	// Optional steps found absent at start (`resolveOptionalAtStart`).
+	const unavailableRef = useRef<Set<number>>(new Set());
 	const locationRef = useRef(location);
 	locationRef.current = location;
 	const onBeforeStartRef = useRef(onBeforeStart);
@@ -266,6 +268,10 @@ export const ProductTourAdapter = ({
 			/* eslint-disable no-await-in-loop, no-continue -- steps are prepared strictly sequentially; a skipped target falls through to the neighboring step */
 			for (let i = index; i >= 0 && i < steps.length; i += direction) {
 				const step = steps[i];
+				if (unavailableRef.current.has(i)) {
+					lastSkipped = step;
+					continue;
+				}
 				let navigated = false;
 				const route = step.route ?? shownRoutesRef.current.get(i);
 				if (route) {
@@ -385,6 +391,20 @@ export const ProductTourAdapter = ({
 		startedPreparingRef.current = true;
 		const start = () => {
 			if (!mountedRef.current || hostRef.current.ended) return;
+			if (tour.resolveOptionalAtStart) {
+				steps.forEach((step, i) => {
+					if (
+						step.optional &&
+						!step.route &&
+						step.target &&
+						!document.querySelector(tourTargetSelector(step.target))
+					) {
+						unavailableRef.current.add(i);
+						skippedRef.current.add(i);
+						emit('optional_step_skipped', step);
+					}
+				});
+			}
 			const preparation = prepareStep(0);
 			const token = prepareTokenRef.current;
 			preparation.then((prepared) => {
@@ -431,7 +451,15 @@ export const ProductTourAdapter = ({
 				endTour
 			);
 		});
-	}, [active, applyRunState, endTour, prepareStep, steps.length]);
+	}, [
+		active,
+		applyRunState,
+		emit,
+		endTour,
+		prepareStep,
+		steps,
+		tour.resolveOptionalAtStart
+	]);
 
 	const handleCallback = useCallback(
 		(data: TourCallbackInput) => {

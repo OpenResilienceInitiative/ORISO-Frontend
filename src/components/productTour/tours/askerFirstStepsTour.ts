@@ -15,6 +15,9 @@ export const askerFirstStepsTour: TourDefinition = {
 	audiences: ['asker'],
 	titleKey: 'tour.askerFirstSteps.title',
 	summaryKey: 'tour.askerFirstSteps.summary',
+	// Composer, appointments and tools are decided once at start, so the
+	// counter keeps one total for the whole tour (Frank's Dev run, B2).
+	resolveOptionalAtStart: true,
 	steps: [
 		{
 			id: 'welcome',

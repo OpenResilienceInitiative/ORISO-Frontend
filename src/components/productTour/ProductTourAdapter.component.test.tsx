@@ -343,6 +343,43 @@ describe('ProductTourAdapter', () => {
 			expect(seen[0]).toEqual({ index: 3, size: 4 });
 		});
 
+		it('keeps the total stable when optional steps are resolved at start', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const sizes: number[] = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				sizes.push(props.size);
+				return null;
+			};
+			renderAdapter({
+				tour: { ...gapTour, resolveOptionalAtStart: true },
+				tooltipComponent: Tooltip
+			});
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			const show = (index: number) =>
+				render(
+					React.createElement(joyrideProps!.tooltipComponent, {
+						index,
+						size: 5
+					})
+				);
+			// Already on the first step: 'missing' is known to be absent.
+			show(0);
+			expect(sizes).toEqual([4]);
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			// The absent step is passed over without waiting for its target.
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 200
+			});
+			show(4);
+			expect(sizes).toEqual([4, 4]);
+		});
+
 		it('goes Back to the step shown before, on the page it was shown on', async () => {
 			['list-target', 'composer-target', 'profile-target'].forEach(
 				addTarget
