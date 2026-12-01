@@ -6,6 +6,11 @@ import type { AvatarChoice } from '../../utils/avatarChoice';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
+// The reason chips are FilterChips. Their look ships with the list styles,
+// which sit in another lazy chunk; load them here so the dialog never shows
+// bare buttons (seen in Storybook, 1 Dec 2026).
+import '../sessionsList/sessionsList.styles.scss';
+import '../displayFilter/displayFilter.styles.scss';
 import './supervisorDialog.styles.scss';
 
 export type SupervisorDialogMode = 'add' | 'change' | 'handover';
@@ -185,7 +190,6 @@ export const SupervisorDialog = ({
 						avatar: person.avatar
 					}))}
 					onChange={onSelect}
-					placeholder={copy.emptyOption}
 					data-testid={`${testId}-person`}
 				/>
 			</section>

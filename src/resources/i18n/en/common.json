@@ -7409,7 +7409,7 @@
 			"search": "Search"
 		},
 		"personSelect": {
-			"placeholder": "Type a name, username or e-mail",
+			"placeholder": "Name or username …",
 			"noMatches": "No matching person found",
 			"clear": "Clear selection",
 			"open": "Open list",

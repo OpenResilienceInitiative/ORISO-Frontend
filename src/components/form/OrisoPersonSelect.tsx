@@ -43,7 +43,7 @@ export interface OrisoPersonSelectProps {
 	/** The chosen option's id; `''` when nobody is chosen. */
 	'value': string;
 	'onChange': (id: string) => void;
-	/** Shown in the empty field. Defaults to "Name, Benutzername oder E-Mail". */
+	/** Shown in the empty field. Defaults to "Name oder Benutzername …"; e-mail is searched too. */
 	'placeholder'?: string;
 	/** Shown when the search matches nobody. */
 	'noOptionsText'?: string;
@@ -134,8 +134,11 @@ export const OrisoPersonSelect = ({
 	const { t } = useTranslation();
 	const fallbackId = React.useId();
 	const inputId = id || fallbackId;
-	const helperId = helperText ? `${inputId}-helper` : undefined;
 	const selected = options.find((option) => option.id === value) ?? null;
+	// Under the field, the chosen person's second line keeps saying which of
+	// two same-named people was picked; a real helper text or error wins.
+	const supportingText = helperText ?? selected?.secondary;
+	const helperId = supportingText ? `${inputId}-helper` : undefined;
 
 	return (
 		<Autocomplete<OrisoPersonOption, false, false, false>
@@ -254,7 +257,7 @@ export const OrisoPersonSelect = ({
 								t('form.personSelect.placeholder'))
 					}
 					error={error}
-					helperText={helperText}
+					helperText={supportingText}
 					FormHelperTextProps={{ id: helperId }}
 					InputProps={{
 						...params.InputProps,

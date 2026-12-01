@@ -7484,7 +7484,7 @@
 			"search": "Suchen"
 		},
 		"personSelect": {
-			"placeholder": "Name, Benutzername oder E-Mail eingeben",
+			"placeholder": "Name oder Benutzername …",
 			"noMatches": "Keine passende Person gefunden",
 			"clear": "Auswahl entfernen",
 			"open": "Liste öffnen",

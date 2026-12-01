@@ -183,8 +183,7 @@ const ManyColleaguesDialog = () => {
 					handover: 'Grund für die Übergabe'
 				},
 				confirm: { ...COPY.confirm, handover: 'Übergabe anbieten' },
-				cancel: 'Abbrechen',
-				emptyOption: 'Name, Benutzername oder E-Mail eingeben'
+				cancel: 'Abbrechen'
 			}}
 			candidates={SPRINGFIELD_COLLEAGUES.map((person) => ({
 				id: person.id,

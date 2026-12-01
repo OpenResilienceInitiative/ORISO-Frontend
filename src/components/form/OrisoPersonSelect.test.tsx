@@ -88,4 +88,16 @@ describe('OrisoPersonSelect', () => {
 		fireEvent.mouseDown(input);
 		expect(screen.getAllByRole('option')).toHaveLength(4);
 	});
+
+	it("keeps the chosen person's second line under the field", () => {
+		render(
+			<OrisoPersonSelect
+				label="Kolleg:in"
+				options={PEOPLE}
+				value="h2"
+				onChange={() => undefined}
+			/>
+		);
+		expect(screen.getByText('hugo.trail · Süd')).toBeTruthy();
+	});
 });

@@ -7494,7 +7494,7 @@
 			"search": "Rechercher"
 		},
 		"personSelect": {
-			"placeholder": "Saisir un nom, un nom d’utilisateur ou un e-mail",
+			"placeholder": "Nom ou identifiant …",
 			"noMatches": "Aucune personne trouvée",
 			"clear": "Effacer la sélection",
 			"open": "Ouvrir la liste",
