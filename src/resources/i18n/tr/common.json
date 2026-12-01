@@ -5722,7 +5722,7 @@
 			},
 			"done": "Bitti",
 			"next": "Daha ileri",
-			"of": "itibaren",
+			"of": "/",
 			"prev": "Geri",
 			"step": "Adım"
 		},
