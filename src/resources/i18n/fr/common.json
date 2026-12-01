@@ -7653,7 +7653,9 @@
 			"qr": "Afficher le code QR",
 			"active": "{{name}} actif",
 			"edit": "Modifier {{name}}",
-			"delete": "Supprimer {{name}}"
+			"delete": "Supprimer {{name}}",
+			"pastShow": "Afficher les expirés ({{count}})",
+			"pastHide": "Masquer les expirés"
 		},
 		"entry": {
 			"inactive": "Ce lien n'est plus actif.",

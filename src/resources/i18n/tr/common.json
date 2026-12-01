@@ -7653,7 +7653,9 @@
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
 			"edit": "{{name}} düzenle",
-			"delete": "{{name}} sil"
+			"delete": "{{name}} sil",
+			"pastShow": "Süresi dolanları göster ({{count}})",
+			"pastHide": "Süresi dolanları gizle"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",

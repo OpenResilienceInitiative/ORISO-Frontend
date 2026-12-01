@@ -7620,7 +7620,9 @@
 			"qr": "QR ኮድ ኣርኢ",
 			"active": "{{name}} ንጡፍ",
 			"edit": "{{name}} ኣመዓራሪ",
-			"delete": "{{name}} ደምስስ"
+			"delete": "{{name}} ደምስስ",
+			"pastShow": "ዝሓለፉ ኣርኢ ({{count}})",
+			"pastHide": "ዝሓለፉ ሕባእ"
 		},
 		"entry": {
 			"inactive": "እዚ ሊንክ ደጊም ንጡፍ ኣይኮነን።",

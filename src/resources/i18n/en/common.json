@@ -7568,7 +7568,9 @@
 			"qr": "Show QR code",
 			"active": "{{name}} active",
 			"edit": "Edit {{name}}",
-			"delete": "Delete {{name}}"
+			"delete": "Delete {{name}}",
+			"pastShow": "Show expired ({{count}})",
+			"pastHide": "Hide expired"
 		},
 		"entry": {
 			"inactive": "This link is no longer active.",
