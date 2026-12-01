@@ -2945,7 +2945,7 @@
 					"loadError": "The contact person could not be loaded right now.",
 					"chatFallbackName": "Centre contact person"
 				},
-				"label": "Beratungsstelle",
+				"label": "Counselling centre",
 				"registrationLink": {
 					"notification": {
 						"text": "Registration link to the counseling center copied to clipboard!",
