@@ -57,6 +57,20 @@ describe('GuestAccountModeSelect', () => {
 		expect(fixed.textContent).toContain('guestAccountMode.setByTraeger');
 	});
 
+	it('without the hint still says the Träger set the one mode', () => {
+		render(
+			<GuestAccountModeSelect
+				value="PERMANENT"
+				onChange={vi.fn()}
+				allowed={['TEMPORARY']}
+				showHint={false}
+			/>
+		);
+		const fixed = screen.getByTestId('guest-account-mode-fixed');
+		expect(fixed.textContent).not.toContain('guestAccountMode.hint.');
+		expect(fixed.textContent).toContain('guestAccountMode.setByTraeger');
+	});
+
 	it('offers only the modes the server allows', () => {
 		render(
 			<GuestAccountModeSelect

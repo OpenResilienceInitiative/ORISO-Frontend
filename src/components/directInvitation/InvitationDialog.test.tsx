@@ -473,8 +473,44 @@ describe('InvitationDialog (#2252)', () => {
 				guestAccountModesFor: modes
 			});
 			toggle(`${KEYS}.inviteOthers`);
-			expect(modes).toHaveBeenCalled();
-			expect(screen.getByTestId('guest-account-mode-fixed')).toBeTruthy();
+			expect(modes).toHaveBeenCalledWith('VIDEO');
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.PERMANENT');
+
+			modes.mockClear();
+			fireEvent.click(
+				screen.getByRole('button', { name: 'calendar.kinds.phone' })
+			);
+			expect(modes).toHaveBeenCalledWith('AUDIO');
+			expect(
+				screen.getByTestId('guest-account-mode-fixed').textContent
+			).toContain('guestAccountMode.option.TEMPORARY');
+			await click(`${SLOT}.createAction`);
+
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: 'phone',
+					link: expect.objectContaining({ access: 'guests' })
+				})
+			);
+		});
+
+		it('saves the shown type when the stored one is no longer allowed', async () => {
+			open({
+				mode: 'edit',
+				linkMedium: 'CHAT',
+				initial: { access: 'both' },
+				guestAccountModesFor: () => ['TEMPORARY']
+			});
+			await click(`${KEYS}.saveAction`);
+
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					link: expect.objectContaining({ access: 'guests' }),
+					changed: expect.objectContaining({ access: true })
+				})
+			);
 		});
 
 		it('offers only the allowed types while several are stored', () => {

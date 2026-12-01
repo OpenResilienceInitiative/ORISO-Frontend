@@ -45,6 +45,8 @@ export interface GuestAccountModeSelectProps {
 	/**
 	 * `false` leaves the sentence under the select out, where height is
 	 * short (the call share popover must stay above the call toolbar).
+	 * With one allowed mode the short "set by the Träger" note stays: it
+	 * says why there is no choice.
 	 */
 	showHint?: boolean;
 	className?: string;

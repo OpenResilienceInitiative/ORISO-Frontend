@@ -521,7 +521,10 @@ export const useInvitationForm = ({
 							validityMinutes:
 								appointment !== null &&
 								changedLink.validityMinutes,
-							access: changedLink.access,
+							/* #1560: a stored type the Träger no longer
+							   allows is saved as the one shown. */
+							access:
+								changedLink.access || shownAccess !== access,
 							knock: changedLink.knock
 						}
 					}
