@@ -6718,7 +6718,7 @@
 				},
 				"participants": {
 					"title": "Qui participe",
-					"intro": "En haut, vous voyez qui participe au chat d’équipe. Tous les collègues qui voient cette demande peuvent y participer."
+					"intro": "Les images en haut montrent qui participe au chat d’équipe ; le nom à côté désigne seulement la demande. La personne qui demande conseil n’en fait pas partie ; tous les collègues qui voient cette demande peuvent participer."
 				},
 				"calls": {
 					"title": "Appels avec l’équipe",
@@ -6734,7 +6734,7 @@
 				},
 				"done": {
 					"title": "Bravo !",
-					"intro": "Plus tard, vous ouvrez le chat d’équipe via ⋮ → « Ouvrir le chat d’équipe », et un chiffre sur ⋮ signale les nouveaux messages. Cliquez sur « Prêt » pour terminer l’exercice."
+					"intro": "« Réactiver le chat d’équipe » vous permet d’écrire à nouveau ici tant que la demande est ouverte. Cliquez sur « Prêt » pour terminer l’exercice."
 				}
 			}
 		},
@@ -6770,14 +6770,14 @@
 					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n'est envoyé ni enregistré. Vous créez un cercle de parole d'exercice, le préparez, le démarrez et le terminez."
 				},
 				"practiceCreate": {
-					"intro": "Cliquez sur « Créer » dans votre liste de consultations pour lancer une nouvelle conversation."
+					"intro": "Cliquez sur le plus (« Créer ») en haut de votre liste de consultations. C'est là que vous créez le cercle de parole."
 				},
 				"practiceTopic": {
-					"intro": "Choisissez le sujet d'exercice sous « Sujet / domaine spécialisé », puis cliquez sur le bouton du sujet. Les réglages s'ouvrent ensuite."
+					"intro": "Cliquez sur « Sujet / domaine spécialisé » et choisissez « Exercice ». Cliquez ensuite sur « Exercice » pour ouvrir les réglages."
 				},
 				"practiceSettings": {
 					"title": "Créer le cercle",
-					"intro": "Cliquez sur « Créer ». Dans l'exercice, le cercle se réunit en vidéo."
+					"intro": "Cliquez sur « Créer ». Le cercle de parole apparaît ensuite dans votre liste."
 				},
 				"practiceOpen": {
 					"title": "Ouvrir le cercle",
@@ -6813,11 +6813,11 @@
 				},
 				"practiceDone": {
 					"title": "Bravo !",
-					"intro": "Vous avez créé, préparé, démarré et terminé un cercle de parole. Dans la fenêtre, cliquez sur « Vers l'aperçu », pas sur « Déconnexion »."
+					"intro": "Vous avez créé, préparé, démarré et terminé un cercle de parole. Cliquez sur « Prêt » pour terminer l’exercice."
 				},
 				"practiceConfigure": {
-					"title": "Centre de conseil et date",
-					"intro": "Choisissez le centre de conseil et vérifiez la date, l'heure et la durée. Vous pouvez laisser le reste tel quel et cliquer sur « Continuer »."
+					"title": "Vérifier la date",
+					"intro": "Vérifiez la date, l'heure et la durée ; choisissez le centre de conseil si cela vous est demandé. Vous pouvez laisser le reste tel quel et cliquer sur « Continuer »."
 				},
 				"practiceInfo": {
 					"title": "Informations et paramètres",
@@ -6848,7 +6848,7 @@
 				},
 				"practiceStop": {
 					"title": "Terminer le cercle",
-					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat ». Confirmez avec « Terminer le chat »."
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Cliquez ensuite dans la fenêtre sur « Vers l'aperçu », pas sur « Déconnexion »."
 				}
 			}
 		},
@@ -7037,8 +7037,8 @@
 					"intro": "Le filtre « Chat en direct » affiche tous les chats en attente. Vos collègues voient la même liste."
 				},
 				"accept": {
-					"title": "Démarrer le chat",
-					"intro": "« Démarrer le chat » vous attribue le chat. Seul le chat en tête de la file peut être accepté."
+					"title": "Accepter la demande",
+					"intro": "« Accepter la demande » vous attribue le chat. Seul le chat en tête de la file peut être accepté."
 				},
 				"done": {
 					"title": "Terminer le chat",
@@ -7053,18 +7053,18 @@
 				},
 				"reply": {
 					"title": "Répondre",
-					"intro": "Le chat est en cours. Écrivez une courte réponse à la personne et envoyez-la. Elle reste dans l'exercice et n'est enregistrée nulle part."
+					"intro": "Le chat est en cours : écrivez une courte réponse à la personne et envoyez-la. La réponse reste dans l'exercice et n'est enregistrée nulle part."
 				},
 				"practiceAvailability": {
 					"title": "Se rendre disponible",
 					"intro": "Seules les personnes disponibles reçoivent des chats en direct. Activez « Je suis disponible » ici ou dans la barre de menu ; pendant l'exercice, votre statut réel ne change pas."
 				},
 				"practiceEnd": {
-					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat ». Confirmez avec « Terminer le chat »."
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Fermez ensuite la fenêtre avec « Retour aux chats »."
 				},
 				"practiceDone": {
 					"title": "C'est fait",
-					"intro": "Vous avez pris en charge un chat en direct, vous y avez répondu et vous l'avez terminé, sans changer votre statut réel. Dans la fenêtre, cliquez sur « Retour aux chats »."
+					"intro": "Vous avez pris en charge un chat en direct, vous y avez répondu et vous l'avez terminé. Votre statut réel reste inchangé."
 				}
 			}
 		},

@@ -6718,7 +6718,7 @@
 				},
 				"participants": {
 					"title": "Kimler katılıyor",
-					"intro": "Yukarıda ekip sohbetinde kimlerin olduğunu görürsünüz. Bu talebi görebilen tüm meslektaşlar katılabilir."
+					"intro": "Yukarıdaki resimler ekip sohbetinde kimlerin olduğunu gösterir; yanındaki ad yalnızca talebi belirtir. Danışan kişi sohbette yer almaz; bu talebi görebilen tüm meslektaşlar katılabilir."
 				},
 				"calls": {
 					"title": "Ekiple aramalar",
@@ -6734,7 +6734,7 @@
 				},
 				"done": {
 					"title": "Tebrikler!",
-					"intro": "Ekip sohbetini daha sonra ⋮ → “Ekip sohbetini aç” ile açarsınız, ⋮ üzerindeki bir sayı yeni mesajları gösterir. Alıştırmayı “Bitti” ile bitirirsiniz."
+					"intro": "“Ekip sohbetini yeniden etkinleştir” ile talep açık olduğu sürece burada yeniden yazabilirsiniz. Alıştırmayı “Bitti” ile bitirirsiniz."
 				}
 			}
 		},
@@ -6770,14 +6770,14 @@
 					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir alıştırma sohbet çemberi oluşturup hazırlayacak, başlatacak ve sonlandıracaksınız."
 				},
 				"practiceCreate": {
-					"intro": "Yeni bir sohbet başlatmak için danışmanlık listenizde “Oluştur”a tıklayın."
+					"intro": "Danışmanlık listenizin üstündeki artıya (“Oluştur”) tıklayın. Sohbet çemberini orada oluşturursunuz."
 				},
 				"practiceTopic": {
-					"intro": "“Konu / uzmanlık alanı” altında alıştırma konusunu seçin, ardından konu düğmesine tıklayın. Ardından ayarlar açılır."
+					"intro": "“Konu / uzmanlık alanı”na tıklayın ve “Alıştırma”yı seçin. Ardından ayarları açmak için “Alıştırma”ya tıklayın."
 				},
 				"practiceSettings": {
 					"title": "Çemberi oluştur",
-					"intro": "“Oluştur”a tıklayın. Alıştırmada çember görüntülü buluşur."
+					"intro": "“Oluştur”a tıklayın. Sohbet çemberi ardından listenizde görünür."
 				},
 				"practiceOpen": {
 					"title": "Çemberi aç",
@@ -6813,11 +6813,11 @@
 				},
 				"practiceDone": {
 					"title": "Başardınız!",
-					"intro": "Bir sohbet çemberi oluşturdunuz, hazırladınız, başlattınız ve sonlandırdınız. Pencerede “Oturumu Kapat”a değil, “Genel bakışa dön”e tıklayın."
+					"intro": "Bir sohbet çemberi oluşturdunuz, hazırladınız, başlattınız ve sonlandırdınız. Alıştırmayı “Bitti” ile bitirirsiniz."
 				},
 				"practiceConfigure": {
-					"title": "Danışma merkezi ve tarih",
-					"intro": "Danışma merkezini seçin ve tarihi, saati ve süreyi kontrol edin. Gerisini olduğu gibi bırakıp “Daha ileri”ye tıklayabilirsiniz."
+					"title": "Tarihi kontrol edin",
+					"intro": "Tarihi, saati ve süreyi kontrol edin; istenirse danışma merkezini seçin. Gerisini olduğu gibi bırakıp “Daha ileri”ye tıklayabilirsiniz."
 				},
 				"practiceInfo": {
 					"title": "Bilgiler ve ayarlar",
@@ -6848,7 +6848,7 @@
 				},
 				"practiceStop": {
 					"title": "Çemberi sonlandır",
-					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti sonlandır”a tıklayın. “Sohbeti sonlandır” ile onaylayın."
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti sonlandır”a tıklayın ve “Sohbeti sonlandır” ile onaylayın. Ardından pencerede “Oturumu Kapat”a değil, “Genel bakışa dön”e tıklayın."
 				}
 			}
 		},
@@ -7037,8 +7037,8 @@
 					"intro": "“Canlı sohbet” filtresi bekleyen tüm canlı sohbetleri gösterir. Meslektaşlarınız aynı listeyi görür."
 				},
 				"accept": {
-					"title": "Sohbet başlat",
-					"intro": "“Sohbet başlat” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
+					"title": "Sorguyu kabul et",
+					"intro": "“Sorguyu kabul et” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
 				},
 				"done": {
 					"title": "Sohbeti bitir",
@@ -7053,18 +7053,18 @@
 				},
 				"reply": {
 					"title": "Yanıtla",
-					"intro": "Sohbet sürüyor. Kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
+					"intro": "Sohbet sürüyor: kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
 				},
 				"practiceAvailability": {
 					"title": "Uygun ol",
 					"intro": "Canlı sohbetler yalnızca uygun olanlara sunulur. “Uygunum” ayarını burada ya da menü çubuğunda açın; alıştırmada gerçek durumunuz değişmez."
 				},
 				"practiceEnd": {
-					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti bitir” seçeneğine tıklayın. “Sohbeti bitir” ile onaylayın."
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti bitir”e tıklayın ve “Sohbeti bitir” ile onaylayın. Ardından pencereyi “Sohbetlere dön” ile kapatın."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Bir canlı sohbeti devraldınız, yanıtladınız ve bitirdiniz – gerçek durumunuz değişmedi. Pencerede “Sohbetlere dön” düğmesine tıklayın."
+					"intro": "Bir canlı sohbeti devraldınız, yanıtladınız ve bitirdiniz. Gerçek durumunuz değişmedi."
 				}
 			}
 		},

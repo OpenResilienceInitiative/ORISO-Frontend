@@ -75,6 +75,8 @@ import { GroupChatCalendarMenu } from './GroupChatCalendarMenu';
 import { GroupChatRoleManager } from './GroupChatRoleManager';
 import { getGroupChatPlannedStart } from './groupChatDate';
 import { getGroupChatRepeatLabel } from './groupChatRepeatLabel';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import {
 	participantRole,
 	useGroupChatMemberRoles
@@ -220,6 +222,11 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// As in the session menu: the practice circle tour's last step
+			// waits until the success dialog is left (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
 			logout();

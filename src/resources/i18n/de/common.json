@@ -1310,7 +1310,7 @@
 			},
 			"chatClosedOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde bereits beendet."
 			},
 			"content": {
@@ -1337,7 +1337,7 @@
 			},
 			"successOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde erfolgreich verlassen."
 			}
 		},
@@ -1374,14 +1374,14 @@
 			},
 			"successOverlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde erfolgreich beendet."
 			}
 		},
 		"stopped": {
 			"overlay": {
 				"button1Label": "Zur Übersicht",
-				"button2Label": "Logout",
+				"button2Label": "Abmelden",
 				"headline": "Der Chat wurde beendet."
 			}
 		},
@@ -6708,7 +6708,7 @@
 				},
 				"participants": {
 					"title": "Wer dabei ist",
-					"intro": "Oben sehen Sie, wer im Team-Chat dabei ist. Mitmachen können alle Kolleg:innen, die diese Anfrage sehen."
+					"intro": "Die Bilder oben zeigen, wer im Team-Chat dabei ist; der Name daneben nennt nur die Anfrage. Die ratsuchende Person ist nicht dabei, mitmachen können alle Kolleg:innen, die diese Anfrage sehen."
 				},
 				"calls": {
 					"title": "Anrufe im Team",
@@ -6716,7 +6716,7 @@
 				},
 				"notify": {
 					"title": "Benachrichtigungen",
-					"intro": "Wen Sie mit @ erwähnen, bekommt die Benachrichtigung „Erwähnung im Team-Chat“. In der Benachrichtigung führt „Team-Chat öffnen“ direkt hierher."
+					"intro": "Erwähnen Sie jemanden mit @, bekommt die Person die Benachrichtigung „Erwähnung im Team-Chat“. Darin führt „Team-Chat öffnen“ direkt hierher."
 				},
 				"switchOff": {
 					"title": "Team-Chat ausschalten",
@@ -6724,7 +6724,7 @@
 				},
 				"done": {
 					"title": "Geschafft!",
-					"intro": "Später öffnen Sie den Team-Chat über ⋮ → „Team-Chat öffnen“, und eine Zahl an ⋮ zeigt neue Beiträge. Mit „Fertig“ beenden Sie die Übung."
+					"intro": "Mit „Team-Chat wieder einschalten“ schreiben Sie hier weiter, solange die Anfrage offen ist. Mit „Fertig“ beenden Sie die Übung."
 				}
 			}
 		},
@@ -6760,14 +6760,14 @@
 					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen einen Übungs-Gesprächskreis an, bereiten ihn vor, starten und beenden ihn."
 				},
 				"practiceCreate": {
-					"intro": "Klicken Sie in Ihrer Beratungsliste auf „Erstellen“, um eine neue Unterhaltung anzulegen."
+					"intro": "Klicken Sie oben in Ihrer Beratungsliste auf das Plus („Erstellen“). Dort legen Sie den Gesprächskreis an."
 				},
 				"practiceTopic": {
-					"intro": "Wählen Sie unter „Thema / Fachbereich“ das Übungsthema und klicken Sie dann auf den Themen-Button. Danach öffnen sich die Einstellungen."
+					"intro": "Klicken Sie auf „Thema / Fachbereich“ und wählen Sie „Übung“. Klicken Sie dann auf „Übung“, um die Einstellungen zu öffnen."
 				},
 				"practiceSettings": {
 					"title": "Gesprächskreis erstellen",
-					"intro": "Klicken Sie auf „Erstellen“. In der Übung trifft sich der Kreis per Video."
+					"intro": "Klicken Sie auf „Erstellen“. Der Gesprächskreis erscheint dann in Ihrer Liste."
 				},
 				"practiceOpen": {
 					"title": "Gesprächskreis öffnen",
@@ -6803,11 +6803,11 @@
 				},
 				"practiceDone": {
 					"title": "Geschafft!",
-					"intro": "Sie haben einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Klicken Sie im Fenster auf „Zur Übersicht“, nicht auf „Logout“."
+					"intro": "Sie haben einen Gesprächskreis angelegt, vorbereitet, gestartet und beendet. Mit „Fertig“ beenden Sie die Übung."
 				},
 				"practiceConfigure": {
-					"title": "Beratungsstelle und Termin",
-					"intro": "Wählen Sie die Beratungsstelle und prüfen Sie Datum, Uhrzeit und Dauer. Den Rest können Sie so lassen und dann auf „Weiter“ klicken."
+					"title": "Termin prüfen",
+					"intro": "Prüfen Sie Datum, Uhrzeit und Dauer; wählen Sie die Beratungsstelle, falls danach gefragt wird. Den Rest können Sie so lassen und auf „Weiter“ klicken."
 				},
 				"practiceInfo": {
 					"title": "Informationen & Einstellungen",
@@ -6838,7 +6838,7 @@
 				},
 				"practiceStop": {
 					"title": "Gesprächskreis beenden",
-					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Chat beenden“. Bestätigen Sie mit „Chat beenden“."
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Klicken Sie danach im Fenster auf „Zur Übersicht“, nicht auf „Abmelden“."
 				}
 			}
 		},
@@ -7027,8 +7027,8 @@
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Ihre Kolleginnen und Kollegen sehen dieselbe Liste."
 				},
 				"accept": {
-					"title": "Chat starten",
-					"intro": "Mit „Chat starten“ übernehmen Sie den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
+					"title": "Anfrage annehmen",
+					"intro": "Mit „Anfrage annehmen“ übernehmen Sie den Chat. Angenommen werden kann nur der Chat, der vorne in der Warteschlange steht."
 				},
 				"done": {
 					"title": "Chat beenden",
@@ -7043,18 +7043,18 @@
 				},
 				"reply": {
 					"title": "Antworten",
-					"intro": "Der Chat läuft. Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Sie bleibt in der Übung und wird nirgends gespeichert."
+					"intro": "Der Chat läuft: Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
 				"practiceAvailability": {
 					"title": "Verfügbar schalten",
 					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalten Sie „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt Ihr echter Status unverändert."
 				},
 				"practiceEnd": {
-					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“) und dann auf „Chat beenden“. Bestätigen Sie mit „Chat beenden“."
+					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Schließen Sie danach das Fenster mit „Zurück zu den Chats“."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet – Ihr echter Status ist unverändert. Klicken Sie im Fenster auf „Zurück zu den Chats“."
+					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet. Ihr echter Status bleibt unverändert."
 				}
 			}
 		},

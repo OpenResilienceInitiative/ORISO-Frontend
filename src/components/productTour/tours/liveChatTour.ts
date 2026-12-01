@@ -9,6 +9,14 @@ import type { TourDefinition } from '../types';
 export const LIVE_CHAT_TOUR_VERSION = 3;
 
 /**
+ * Tour event (`emitTourEvent`) of the "Chat beendet" dialog after a live chat
+ * was ended: the counsellor left it ("Zurück zu den Chats" or its close
+ * button). The practice flow's end step waits for it, so the last step never
+ * opens behind that dialog.
+ */
+export const LIVE_CHAT_END_DIALOG_LEFT = 'live-chat:end-dialog-left';
+
+/**
  * TOUR-12 / FE#2342: Live chat for counsellors. Difference-first: live chat
  * is link-based, anonymous and topic-bound, and runs from one shared queue.
  * Watch-only — no step switches availability or accepts a chat. The rail

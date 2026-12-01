@@ -43,8 +43,10 @@ import {
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
+	GROUP_CIRCLE_STOP_DIALOG_LEFT,
 	GROUP_CIRCLE_TOUR_VERSION
 } from '../components/productTour/tours/groupCircleTour';
+import { LIVE_CHAT_END_DIALOG_LEFT } from '../components/productTour/tours/liveChatTour';
 import {
 	CALENDAR_TOUR_VERSION,
 	consultantCalendarTour
@@ -610,14 +612,14 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		);
 	});
 
-	it('ends the circle with the real "Chat beenden" and waits for the confirmed stop', () => {
+	it('ends the circle with the real "Chat beenden" and waits until its success dialog is left', () => {
 		expect(step('stop').advanceOn).toEqual({
 			type: 'event',
-			name: PRACTICE_TOUR_EVENTS.circleStopped
+			name: GROUP_CIRCLE_STOP_DIALOG_LEFT
 		});
 	});
 
-	it('names every click of the flyout and the confirmation in the stop step, the success dialog in the done step', () => {
+	it('names every click of the flyout, the confirmation and the success dialog in the stop step; the done step names none', () => {
 		const de = (key: string) => resolveKey(deTranslations, key) as string;
 		const text = de(step('stop').contentKey);
 		[
@@ -626,16 +628,17 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			'groupChat.stopChat.securityOverlay.button1Label'
 		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
 		expect(text).toContain('⋮');
-		// The stop event comes with the answer, before the success dialog:
-		// the done step names its button (and the one not to press).
+		// The stop step waits until the success dialog is left, so it names
+		// the dialog's button (and the one not to press); the done step opens
+		// after the dialog and names neither.
 		const done = de(step('done').contentKey);
 		[
 			'groupChat.stopChat.successOverlay.button1Label',
 			'groupChat.stopChat.successOverlay.button2Label'
-		].forEach((key) => expect(done).toContain(`„${de(key)}“`));
-		expect(text).not.toContain(
-			`„${de('groupChat.stopChat.successOverlay.button1Label')}“`
-		);
+		].forEach((key) => {
+			expect(text).toContain(`„${de(key)}“`);
+			expect(done).not.toContain(`„${de(key)}“`);
+		});
 		const info = de(step('info').contentKey);
 		expect(info).toContain(`⋮ („${de('app.menu')}“)`);
 		expect(info).toContain(`„${de('chatFlyout.groupChatInfo')}“`);
@@ -697,10 +700,7 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 			['minimise', { type: 'click' }],
 			['expand', { type: 'click' }],
 			['leave', { type: 'click' }],
-			[
-				'stop',
-				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleStopped }
-			]
+			['stop', { type: 'event', name: GROUP_CIRCLE_STOP_DIALOG_LEFT }]
 		]);
 	});
 
@@ -1087,7 +1087,7 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 		expect(end.target).toBe('session-menu-button');
 		expect(end.advanceOn).toEqual({
 			type: 'event',
-			name: PRACTICE_TOUR_EVENTS.liveChatEnded
+			name: LIVE_CHAT_END_DIALOG_LEFT
 		});
 		expect(step('done').hideBack).toBe(true);
 		const de = (key: string) => resolveKey(deTranslations, key) as string;
@@ -1098,11 +1098,11 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm'
 		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
 		expect(text).toContain('⋮');
-		// The end event comes with the answer, before the success dialog:
-		// the done step names its button.
+		// The end step waits until the "Chat beendet" dialog is left, so it
+		// names the dialog's button; the done step opens after the dialog.
 		const closeLabel = `„${de('sessionHeader.anonymous.endChat.consultant.success.buttonClose')}“`;
-		expect(text).not.toContain(closeLabel);
-		expect(de(step('done').contentKey)).toContain(closeLabel);
+		expect(text).toContain(closeLabel);
+		expect(de(step('done').contentKey)).not.toContain(closeLabel);
 	});
 
 	it('ships the end and done copy in every full locale, two sentences at most, du-form in the overlay', () => {
@@ -1264,7 +1264,10 @@ describe('practice tour wiring', () => {
 			const known = [
 				...Object.values(PRACTICE_TOUR_EVENTS),
 				// Emitted by the circle settings themselves (FE#2545).
-				GROUP_CIRCLE_SETTINGS_OPENED
+				GROUP_CIRCLE_SETTINGS_OPENED,
+				// Emitted when the success dialog after an end is left.
+				LIVE_CHAT_END_DIALOG_LEFT,
+				GROUP_CIRCLE_STOP_DIALOG_LEFT
 			] as string[];
 			tour.steps
 				.filter((s) => s.advanceOn?.type === 'event')

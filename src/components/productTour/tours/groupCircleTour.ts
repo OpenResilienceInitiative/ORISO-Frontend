@@ -23,6 +23,13 @@ export const GROUP_CIRCLE_TOUR_VERSION = 4;
 export const GROUP_CIRCLE_SETTINGS_OPENED = 'group-circle:settings-opened';
 
 /**
+ * Tour event (`emitTourEvent`) of the success dialog after a circle was
+ * ended: the counsellor left it with "Zur Übersicht". The practice flow's
+ * stop step waits for it, so the last step never opens behind that dialog.
+ */
+export const GROUP_CIRCLE_STOP_DIALOG_LEFT = 'group-circle:stop-dialog-left';
+
+/**
  * The tour is offered exactly when the create flow offers the circle
  * format: `featureSelfHelpGroupsEnabled ?? featureGroupChatV2Enabled ===
  * true` (unset = OFF), refined by the counsellor's agencies. Agency

@@ -21,7 +21,10 @@ import {
 	consultantWalkthroughTour,
 	INTRO_TOUR_VERSION
 } from '../components/productTour/tourDefinitions';
-import { LIVE_CHAT_TOUR_VERSION } from '../components/productTour/tours/liveChatTour';
+import {
+	LIVE_CHAT_END_DIALOG_LEFT,
+	LIVE_CHAT_TOUR_VERSION
+} from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
 import {
 	TEAM_DISCUSSION_ON,
@@ -34,6 +37,7 @@ import {
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
+	GROUP_CIRCLE_STOP_DIALOG_LEFT,
 	GROUP_CIRCLE_TOUR_VERSION
 } from '../components/productTour/tours/groupCircleTour';
 
@@ -341,7 +345,8 @@ export const practiceLiveChatTour: TourDefinition = {
 			id: 'availability',
 			route: PRACTICE_LIVE_CHAT_SETTINGS_ROUTE,
 			target: 'livechat-availability-control',
-			placement: 'auto',
+			// Below the switch: beside it, the card covered „Bin verfügbar“.
+			placement: 'bottom',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.liveChatAvailable
@@ -395,15 +400,13 @@ export const practiceLiveChatTour: TourDefinition = {
 		{
 			// The real "Chat beenden" sits in the "Weitere Funktionen"
 			// flyout, which a step cannot point at reliably: the step points
-			// at the menu button, names every click and waits for the
-			// confirmed end (answered in memory).
+			// at the menu button and names every click. The end is answered
+			// in memory; the step waits until the "Chat beendet" dialog is
+			// left, so the last step never opens behind it.
 			id: 'end',
 			target: 'session-menu-button',
 			placement: 'bottom',
-			advanceOn: {
-				type: 'event',
-				name: PRACTICE_TOUR_EVENTS.liveChatEnded
-			},
+			advanceOn: { type: 'event', name: LIVE_CHAT_END_DIALOG_LEFT },
 			titleKey: 'tour.liveChat.step.done.title',
 			contentKey: 'tour.liveChat.step.practiceEnd.intro'
 		},
@@ -473,7 +476,8 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// Skipped where only one format is offered: no picker then.
 			id: 'format',
 			target: 'groupchat-format-circle',
-			placement: 'auto',
+			// Beside the tall card: 'auto' centred the card over it.
+			placement: 'right',
 			optional: true,
 			titleKey: 'tour.groupCircle.step.format.title',
 			contentKey: 'tour.groupCircle.step.format.intro'
@@ -677,7 +681,9 @@ export const practiceGroupCircleTour: TourDefinition = {
 		},
 		{
 			// "Chat beenden" is a moderator row of the flyout; the step
-			// points at the menu button and waits for the confirmed stop.
+			// points at the menu button and waits until the success dialog
+			// after the confirmed stop is left with "Zur Übersicht", so the
+			// last step never opens behind it.
 			// The call was left and the circle started cannot be unstarted:
 			// no Back (the stage steps before are dropped without video in
 			// group chats).
@@ -685,10 +691,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			hideBack: true,
 			target: 'session-menu-button',
 			placement: 'bottom',
-			advanceOn: {
-				type: 'event',
-				name: PRACTICE_TOUR_EVENTS.circleStopped
-			},
+			advanceOn: { type: 'event', name: GROUP_CIRCLE_STOP_DIALOG_LEFT },
 			titleKey: 'tour.groupCircle.step.practiceStop.title',
 			contentKey: 'tour.groupCircle.step.practiceStop.intro'
 		},

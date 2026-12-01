@@ -1231,6 +1231,8 @@ const createOpenStartAndCall = async (
 			);
 		});
 	});
+	// The stop step waits until the success dialog is left: still shown.
+	await expectStep(reopen + 8);
 	await act(async () => {
 		fireEvent.click(
 			await screen.findByRole('button', {
@@ -1830,6 +1832,8 @@ describe('practice flows on the real app shell', () => {
 				);
 			});
 		});
+		// The end step waits until the "Chat beendet" dialog is left.
+		await expectStep(open + 3);
 		await act(async () => {
 			fireEvent.click(
 				await screen.findByRole('button', {

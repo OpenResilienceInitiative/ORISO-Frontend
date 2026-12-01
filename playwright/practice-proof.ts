@@ -1009,12 +1009,13 @@ export const driveCircleFlow = async (page: Page): Promise<FlowRun> => {
 		'groupChat.stopChat.securityOverlay.button1Label'
 	).click();
 
-	// The success dialog: "Zur Übersicht", never "Logout".
-	await expectTitle(page, `${CIRCLE_STEP}.practiceDone.title`);
+	// The success dialog: "Zur Übersicht", never "Abmelden". The stop step
+	// waits for it, so the done step never opens behind the dialog.
 	await overlayButton(
 		page,
 		'groupChat.stopChat.successOverlay.button1Label'
 	).click();
 	await expect(page.locator('.overlay__buttons')).toHaveCount(0);
+	await expectTitle(page, `${CIRCLE_STEP}.practiceDone.title`);
 	return { typed: [] };
 };
