@@ -3679,5 +3679,18 @@
 			"failed": "Das hat nicht geklappt. Deine Antworten sind noch da – versuch es bitte gleich noch einmal.",
 			"anonymous": "Deine Antworten werden ohne Bezug zu deiner Beratung gespeichert."
 		}
+	},
+	"timelineSettings": {
+		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Die kleine Vorschau zeigt deine Auswahl. Gilt auf allen Geräten.",
+		"scrollModel": {
+			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen deine Gespräche. Beide Bereiche blätterst du getrennt.",
+			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn du über „Jetzt“ hinaus weiterziehst."
+		},
+		"reveal": {
+			"noneHint": "Der Terminbereich bleibt zu. Du öffnest ihn selbst, wenn du ihn brauchst.",
+			"nextHint": "Dein nächster Termin ist sofort zu sehen. Direkt darunter beginnen deine Gespräche.",
+			"mostHint": "Termine füllen fast die ganze Liste. Deine Gespräche erreichst du weiter unten."
+		},
+		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
 	}
 }

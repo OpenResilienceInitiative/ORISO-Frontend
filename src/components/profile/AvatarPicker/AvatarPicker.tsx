@@ -23,7 +23,7 @@ interface AvatarPickerProps {
 	/** Accessible name of the grid. */
 	label: string;
 	/** Defaults to every animal the app ships. */
-	files?: string[];
+	files?: readonly string[];
 	/** Optional `row` layout: one horizontally scrolling line. */
 	layout?: 'grid' | 'row';
 	/** First tile: the avatar the app derives from the user id, which clears the choice. */

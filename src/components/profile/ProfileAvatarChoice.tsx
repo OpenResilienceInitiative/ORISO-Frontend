@@ -6,7 +6,8 @@ import {
 	hasUserAuthority,
 	NotificationsContext,
 	NOTIFICATION_TYPE_ERROR,
-	UserDataContext
+	UserDataContext,
+	useTenant
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
@@ -15,8 +16,10 @@ import { askerAvatarOf } from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
-	COUNSELLOR_MOTIF_FILES
+	counsellorChoiceOf,
+	counsellorMotifFilesOf
 } from '../../utils/avatarChoice';
+import { activeCounsellorAvatarSet } from '../../utils/avatarSets';
 import { AvatarPicker, INITIALS_TILE } from './AvatarPicker/AvatarPicker';
 import { CounsellorAvatar } from '../message/CounsellorAvatar';
 import { Text } from '../text/Text';
@@ -56,12 +59,21 @@ export const ProfileAvatarChoice = ({
 		[derived]
 	);
 	const choice = chosenAvatarOf(userData);
-	// A counsellor who never chose already shows initials everywhere (Frank,
-	// 2026-12-01), so the initials tile is their default and no derived
-	// animal is offered.
+	// ORISO-Admin#1527: counsellors pick from the set the admin chose; a stored
+	// motif outside it shows as initials until they pick again. A counsellor
+	// who never chose already shows initials everywhere (Frank, 2026-12-01),
+	// so the initials tile is their default and no derived animal is offered.
+	// The set lives in a mirror outside React; subscribing to the tenant
+	// re-renders the picker once the tenant resolves and the mirror holds its set.
+	useTenant();
+	const counsellorSet = activeCounsellorAvatarSet();
 	let saved: string | null = null;
-	if (isConsultant && (!choice || choice.kind === 'initials')) {
-		saved = INITIALS_TILE;
+	if (isConsultant) {
+		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
+		saved =
+			counsellorChoice.kind === 'motif'
+				? counsellorChoice.file
+				: INITIALS_TILE;
 	} else if (choice && choice.kind !== 'initials') {
 		saved = choice.file;
 	}
@@ -105,7 +117,11 @@ export const ProfileAvatarChoice = ({
 			<AvatarPicker
 				layout="grid"
 				role={isConsultant ? 'consultant' : 'asker'}
-				files={isConsultant ? COUNSELLOR_MOTIF_FILES : ALL_ANIMAL_FILES}
+				files={
+					isConsultant
+						? counsellorMotifFilesOf(counsellorSet)
+						: ALL_ANIMAL_FILES
+				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
