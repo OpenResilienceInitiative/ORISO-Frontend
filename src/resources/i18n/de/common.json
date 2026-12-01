@@ -6687,7 +6687,7 @@
 				},
 				"calls": {
 					"title": "Anrufe in der Supervision",
-					"intro": "Ihr Träger kann im Supervisions-Chat Audio- und Videoanrufe erlauben, auch wenn sie mit Ratsuchenden ausgeschaltet sind. Das legt die Administration fest; in der Übung wird nicht angerufen."
+					"intro": "Hier starten Sie einen Video- oder Audioanruf mit Ihrer Supervision, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
 				},
 				"appointment": {
 					"title": "Termin mit der Supervision",
@@ -7442,7 +7442,21 @@
 		"callStart": {
 			"title": "Video-Call (Übung)",
 			"description": "Hier startet jetzt der Video-Call für Ihren Gesprächskreis. In der Übung ohne Kamera und Mikrofon.",
-			"close": "Verstanden"
+			"close": "Verstanden",
+			"kind": {
+				"video": {
+					"title": "Videoanruf (Übung)",
+					"description": "Hier startet der Videoanruf mit Ihrer Supervision. In der Übung wird niemand angerufen, Kamera und Mikrofon bleiben aus."
+				},
+				"audio": {
+					"title": "Anruf (Übung)",
+					"description": "Hier startet der Audioanruf mit Ihrer Supervision. In der Übung wird niemand angerufen, das Mikrofon bleibt aus."
+				},
+				"voice": {
+					"title": "Sprachnachricht (Übung)",
+					"description": "Hier nehmen Sie eine Sprachnachricht auf. In der Übung wird nichts aufgenommen und nichts gesendet."
+				}
+			}
 		}
 	},
 	"counselling": {
