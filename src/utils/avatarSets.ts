@@ -224,7 +224,11 @@ const PERSON_FILES: readonly string[] = [
 	'person-1091235.svg'
 ];
 
-const ASKER_SETS: readonly AvatarSetId[] = ['animals', 'geometry', 'persons'];
+const ASKER_SETS: readonly AskerAvatarSetId[] = [
+	'animals',
+	'geometry',
+	'persons'
+];
 const COUNSELLOR_SETS: readonly AvatarSetId[] = [...ASKER_SETS, 'initials'];
 
 /** The drawings a set offers. `initials` offers none. */
@@ -254,10 +258,9 @@ export const avatarSetOfFile = (file: string): AskerAvatarSetId | null => {
 export const askerAvatarSetOf = (
 	theming?: AvatarSetTheming | null
 ): AskerAvatarSetId => {
+	// A narrowing find instead of a cast: only a listed set comes back.
 	const chosen = theming?.avatarSetAskers;
-	return chosen && ASKER_SETS.includes(chosen)
-		? (chosen as AskerAvatarSetId)
-		: 'animals';
+	return ASKER_SETS.find((set) => set === chosen) ?? 'animals';
 };
 
 /** The set counsellors pick their motif from. Unset or unknown: the animals, as before. */
