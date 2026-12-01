@@ -35,8 +35,16 @@ $session-focus-ring: var(
 	var(--m3-primary-fixed, #ffdad5)
 );
 $session-chip-hover-bg: var(--m3-secondary-container, #646d78);
-$session-postcode-border: $topic-tag-bg;
-$session-postcode-color: var(--m3-primary-container, #cc1e1c);
+
+// Frank, 1 Dec (*5): a resting card's topic pill wears the accent colour;
+// only the selected card's pill steps up to the brand colour.
+$session-topic-rest-bg: var(--m3-secondary-fixed, #dae3f0);
+$session-topic-rest-fg: var(--m3-on-secondary-fixed-variant, #3f4852);
+$session-postcode-border: $session-topic-rest-bg;
+
+// The postcode sits on the card surface, not on the accent fill, so it takes
+// surface ink: a custom accent (e.g. white in dark) cannot make it unreadable.
+$session-postcode-color: var(--m3-on-surface-variant, #444748);
 $case-handover-action: var(--m3-primary, $primary);
 $case-handover-action-hover: var(--m3-primary-hover, $hover-primary);
 $case-handover-action-disabled: var(--m3-surface-variant, #d8dde3);
@@ -847,10 +855,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		letter-spacing: 0.5px;
 		color: $session-postcode-color;
 		white-space: nowrap;
-
-		html[data-oriso-personal-scheme='dark'] & {
-			color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
-		}
 		flex-shrink: 0;
 	}
 
@@ -860,14 +864,14 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		padding: 2px 12px;
 	}
 
-	// Shape, type and colours come from <TopicTag> (topicTag.styles.scss);
-	// this only places it in the card.
+	// Shape and type come from <TopicTag> (topicTag.styles.scss); the card sets
+	// the accent colours at rest and places it.
 	&__topic {
 		text-align: left;
 		align-self: center;
 		flex: 0 1 auto;
-
-		@include topic-tag-colors;
+		background-color: $session-topic-rest-bg;
+		color: $session-topic-rest-fg;
 
 		// As tall and as wide inside as the chip beside a postcode, whose 1px
 		// outline makes the pair 22px high.
@@ -886,6 +890,23 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&--menuOpen .sessionsListItem__postcode {
 		border-color: $session-active-border;
 		color: $session-active-border;
+	}
+
+	// Frank, 1 Dec (*5): on the calm dark selected card the topic and postcode
+	// read as one pill with one even outline in the container tone: light
+	// label on the container fill, light postcode on the card's own fill.
+	html[data-oriso-personal-scheme='dark'] &--active {
+		.sessionsListItem__topicPostcodeGroup .sessionsListItem__topic {
+			border: 1px solid $topic-tag-active-bg;
+			border-right: none;
+			padding: 2px 4px 2px 12px;
+		}
+
+		.sessionsListItem__postcode {
+			background-color: transparent;
+			border-color: $topic-tag-active-bg;
+			color: var(--oriso-deep-brand-ink, #ffdad5);
+		}
 	}
 
 	&__icon {
@@ -1946,6 +1967,16 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		&:not(.sessionsListItem--menuOpen):focus-within {
 			@include session-card-selected;
+		}
+
+		// Dark (Frank *5): the postcode outline matches the topic's container
+		// tone at rest and with focus inside; the mixins above would paint it
+		// in the brand or outline-accent colour instead.
+		html[data-oriso-personal-scheme='dark'] & .sessionsListItem__postcode,
+		html[data-oriso-personal-scheme='dark']
+			&:not(.sessionsListItem--menuOpen):focus-within
+			.sessionsListItem__postcode {
+			border-color: $topic-tag-active-bg;
 		}
 	}
 

@@ -2668,7 +2668,7 @@ const rgb = (hex: string) => {
 	return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
 };
 
-/** Selected card and topic chip follow the tenant's palette; Mail stays grey (Figma 316-16775). */
+/** Selected card and its topic chip follow the tenant's palette, a resting chip its accent; Mail stays grey (Figma 316-16775). */
 export const TenantPrimaryColour: Story = {
 	name: 'Träger-Farbe — Auswahl und Themen-Chip folgen ihr',
 	render: () => {
@@ -2715,17 +2715,21 @@ export const TenantPrimaryColour: Story = {
 		await expect(selectedChip.color).toBe(
 			tenant('--oriso-topic-tag-active-fg')
 		);
+		// A resting card's pill wears the accent colour (Frank, 1 Dec, *5).
 		const restingChip = style(resting, '.sessionsListItem__topic');
 		await expect(restingChip.backgroundColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
-		await expect(restingChip.color).toBe(tenant('--oriso-topic-tag-fg'));
+		await expect(restingChip.color).toBe(
+			tenant('--m3-on-secondary-fixed-variant')
+		);
 		const restingPostcode = style(resting, '.sessionsListItem__postcode');
 		await expect(restingPostcode.borderTopColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
+		// The postcode sits on the card surface, so it takes surface ink.
 		await expect(restingPostcode.color).toBe(
-			tenant('--m3-primary-container')
+			tenant('--m3-on-surface-variant')
 		);
 
 		for (const row of [selected, resting]) {
@@ -3620,5 +3624,170 @@ export const GroupRailAvatarCustomTheme: Story = {
 		expect(getComputedStyle(railFrame).boxShadow).toContain('2px');
 		expect(getComputedStyle(animal).borderTopWidth).toBe('0px');
 		expect(getComputedStyle(animal).boxShadow).toBe('none');
+	}
+};
+
+/** A Träger's dark tokens on a wrapper, so several brands sit side by side. */
+function DarkBrandColumn({
+	primary,
+	grouped = false
+}: {
+	primary: string;
+	grouped?: boolean;
+}) {
+	const { tokens } = computeOrisoPalette({ primary }, 'dark');
+	return (
+		<div
+			data-brand={primary}
+			style={{
+				...(tokens as React.CSSProperties),
+				backgroundColor: tokens['--m3-surface'],
+				padding: 8
+			}}
+		>
+			<div style={{ ...listShell, maxWidth: 400 }} role="list">
+				<RuntimeCard
+					index={0}
+					isBeforeActive
+					grouped={grouped}
+					isGroupEnd={!grouped}
+					item={runtimeSessionItem({
+						sessionOverrides: {
+							id: 4402,
+							matrixRoomId: '!dark-before:matrix.example.org'
+						} as any
+					})}
+				/>
+				<RuntimeCard
+					index={1}
+					grouped={grouped}
+					isGroupStart={!grouped}
+					item={runtimeSessionItem()}
+				/>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Frank, 1 Dec (*5, revised): in dark the selected card is the lowest
+ * surface, darker than the resting cards, for every Träger colour. A resting
+ * card's topic pill wears the accent colour; the selected card's pill steps
+ * up to the brand colour, with one even 1 px outline around topic and postcode.
+ */
+export const DarkSelectedCardAcrossBrands: Story = {
+	name: 'Dunkel — ausgewählte Karte dunkel, Pill in Markenfarbe (drei Träger)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<div
+				style={{
+					display: 'grid',
+					gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+					gap: 12
+				}}
+			>
+				{['#a5000a', '#1d4f91', '#2e7d32'].map((primary) => (
+					<DarkBrandColumn key={primary} primary={primary} />
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.sessionsListItem--active')
+			).toHaveLength(3)
+		);
+		for (const column of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-brand]'
+		)) {
+			const row = column.querySelector<HTMLElement>(
+				'.sessionsListItem--active'
+			)!;
+			const brand = computeOrisoPalette(
+				{ primary: column.dataset.brand! },
+				'dark'
+			).tokens;
+			const rgb = (hex: string) =>
+				`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+			const card = getComputedStyle(
+				part(row, '.sessionsListItem__content')
+			);
+			await waitFor(() =>
+				expect(card.backgroundColor).toBe(
+					rgb(brand['--oriso-selected-surface'])
+				)
+			);
+			// Darker than a resting card.
+			await expect(brand['--oriso-selected-surface']).toBe(
+				brand['--m3-surface-container-lowest']
+			);
+			const restRow = column.querySelector<HTMLElement>(
+				'.sessionsListItem:not(.sessionsListItem--active)'
+			)!;
+			const restTopic = getComputedStyle(
+				part(restRow, '.sessionsListItem__topic')
+			);
+			// Resting pill: accent colour. Selected pill: brand colour.
+			await expect(restTopic.backgroundColor).toBe(
+				rgb(brand['--m3-secondary-fixed'])
+			);
+			await expect(restTopic.color).toBe(
+				rgb(brand['--m3-on-secondary-fixed-variant'])
+			);
+			const topic = getComputedStyle(
+				part(row, '.sessionsListItem__topic')
+			);
+			const postcode = getComputedStyle(
+				part(row, '.sessionsListItem__postcode')
+			);
+			await expect(topic.backgroundColor).not.toBe(
+				restTopic.backgroundColor
+			);
+			// One even outline around the whole pill.
+			await expect(topic.borderTopWidth).toBe('1px');
+			await expect(postcode.borderTopWidth).toBe('1px');
+			await expect(topic.borderTopColor).toBe(postcode.borderTopColor);
+			await expect(postcode.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		}
+	}
+};
+
+/**
+ * Dark, grouped list (CodeRabbit on FE#2666): the selected card's topic and
+ * postcode keep one outline colour at rest and while focus is inside the card.
+ */
+export const DarkSelectedGroupedPillOutline: Story = {
+	name: 'Dunkel — gruppiert, Pill-Umriss bleibt einheitlich (auch mit Fokus)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return <DarkBrandColumn primary="#a5000a" grouped />;
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const active = canvasElement.querySelector<HTMLElement>(
+				'.sessionsListItem--grouped.sessionsListItem--active'
+			);
+			expect(active).not.toBeNull();
+			return active!;
+		});
+		const outlines = () => [
+			getComputedStyle(part(row, '.sessionsListItem__topic'))
+				.borderTopColor,
+			getComputedStyle(part(row, '.sessionsListItem__postcode'))
+				.borderTopColor
+		];
+		const [restTopic, restPostcode] = outlines();
+		await expect(restPostcode).toBe(restTopic);
+		const focusable = row.querySelector<HTMLElement>(
+			'button, a[href], [tabindex]:not([tabindex="-1"])'
+		)!;
+		focusable.focus();
+		await waitFor(() => expect(row.matches(':focus-within')).toBe(true));
+		const [focusTopic, focusPostcode] = outlines();
+		await expect(focusPostcode).toBe(focusTopic);
 	}
 };

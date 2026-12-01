@@ -67,10 +67,32 @@ describe('dark accent token logic (FE#1134)', () => {
 	it('darkens ORISO red instead of turning it brown', () => {
 		const t = computeOrisoPalette(seeds.platform, 'dark').tokens;
 		expect(t['--m3-primary-fixed']).toBe('#7e0005');
-		expect(t['--oriso-selected-surface']).toBe('#7e0005');
 		expect(t['--oriso-stage-brand']).toBe('#7e0005');
 		expect(t['--oriso-stage-hero']).toBe('#7e0005');
 	});
+
+	// Frank, 1 Dec (*5): the selected card took the full brand fill and read as
+	// "something is happening". It now takes the supervision header's tone:
+	// 25 % of the brand fill on the lowest surface, so every Träger gets a calm,
+	// clearly branded selection, and the topic pill stays visible on it.
+	it.each(['#a5000a', '#1d4f91', '#2e7d32'])(
+		'keeps the selected card darker than the resting cards (%s)',
+		(primary) => {
+			const t = computeOrisoPalette({ primary }, 'dark').tokens;
+			// Frank, 1 Dec (*5, revised): the selected card goes darker than
+			// the resting cards, the lowest surface; the brand stays on the
+			// ring and the topic pill.
+			expect(t['--oriso-selected-surface']).toBe(
+				t['--m3-surface-container-lowest']
+			);
+			expect(t['--oriso-selected-surface']).not.toBe(
+				t['--oriso-topic-tag-bg']
+			);
+			expect(t['--oriso-selected-surface-focus']).toBe(
+				t['--oriso-selected-surface']
+			);
+		}
+	);
 
 	it('keeps a brand that is already dark as it is', () => {
 		const t = computeOrisoPalette({ primary: '#3a1f4d' }, 'dark').tokens;
