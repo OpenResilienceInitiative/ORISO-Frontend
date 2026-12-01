@@ -21,7 +21,8 @@ $overlay-illustration-height-large: 100%;
 
 	&__background {
 		position: fixed;
-		background: rgba(101, 95, 101, 0.85);
+		background: var(--oriso-scrim);
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 		z-index: -1;
 		width: 100%;
 		height: 100%;
