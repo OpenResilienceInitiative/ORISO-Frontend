@@ -251,6 +251,34 @@ const ConsultingKindIcon = ({
 
 const EMPTY_PREVIEW_EVENTS: readonly unknown[] = [];
 
+const MENU_ENTRY_SELECTOR =
+	'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keyboard walk through the card's ⋮ menu (review on PR #2644): the arrow keys
+ * cycle through the entries, Tab/Shift+Tab step through them and leave the
+ * menu past either end (null: close and return focus to the trigger).
+ */
+const nextMenuEntry = (
+	menu: HTMLElement | null,
+	current: Element | null,
+	key: string,
+	shiftKey: boolean
+): HTMLElement | null => {
+	const entries = Array.from(
+		menu?.querySelectorAll<HTMLElement>(MENU_ENTRY_SELECTOR) ?? []
+	);
+	if (entries.length === 0) return null;
+	const index = entries.indexOf(current as HTMLElement);
+	const back = key === 'ArrowUp' || (key === 'Tab' && shiftKey);
+	if (index === -1) return back ? entries[entries.length - 1] : entries[0];
+	const target = index + (back ? -1 : 1);
+	if (key === 'Tab') return entries[target] ?? null;
+	return entries[(target + entries.length) % entries.length];
+};
+
+const MENU_NAVIGATION_KEYS = ['Tab', 'ArrowDown', 'ArrowUp'];
+
 export const SessionListItemComponent = ({
 	defaultLanguage,
 	itemRef,
@@ -745,11 +773,10 @@ export const SessionListItemComponent = ({
 		}
 
 		const animationFrame = window.requestAnimationFrame(() => {
-			const firstFocusable = dropdownRef.current?.querySelector<
-				HTMLButtonElement | HTMLAnchorElement
-			>(
-				'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
-			);
+			const firstFocusable =
+				dropdownRef.current?.querySelector<HTMLElement>(
+					MENU_ENTRY_SELECTOR
+				);
 			firstFocusable?.focus();
 		});
 
@@ -760,13 +787,24 @@ export const SessionListItemComponent = ({
 			}
 
 			if (
-				e.key === 'Tab' &&
+				!e.defaultPrevented &&
+				MENU_NAVIGATION_KEYS.includes(e.key) &&
 				e.target instanceof Node &&
 				dropdownRef.current?.contains(e.target)
 			) {
 				e.preventDefault();
-				setFlyoutOpen(false);
-				menuIconRef.current?.focus();
+				const next = nextMenuEntry(
+					dropdownRef.current,
+					e.target as Element,
+					e.key,
+					e.shiftKey
+				);
+				if (next) {
+					next.focus();
+				} else {
+					setFlyoutOpen(false);
+					menuIconRef.current?.focus();
+				}
 			}
 		};
 
@@ -944,10 +982,21 @@ export const SessionListItemComponent = ({
 	};
 
 	const handleDropdownKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-		if (e.key === 'Tab') {
+		if (MENU_NAVIGATION_KEYS.includes(e.key)) {
 			e.preventDefault();
 			e.stopPropagation();
-			closeFlyoutAndReturnFocus();
+			const next = nextMenuEntry(
+				dropdownRef.current,
+				document.activeElement,
+				e.key,
+				e.shiftKey
+			);
+			if (next) {
+				next.focus();
+			} else {
+				closeFlyoutAndReturnFocus();
+			}
+			return;
 		}
 
 		if (e.key === 'Escape') {

@@ -671,6 +671,49 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		expect(container.textContent).not.toContain('Ankerpunkt Moabit');
 	});
 
+	// Review (Codex P2, PR #2644): every entry of a running group's menu is
+	// reachable by keyboard; Tab past the last entry closes the menu.
+	it('walks the running group menu with Tab and the arrow keys', () => {
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
+			})
+		);
+		openMenu();
+		const leave = entry('session-list-menu-leave-group')!;
+		const info = entry('session-list-menu-group-info')!;
+		const stop = entry('session-list-menu-stop-group')!;
+		const press = (key: string, shiftKey = false) =>
+			fireEvent.keyDown(document.activeElement as Element, {
+				key,
+				shiftKey
+			});
+
+		leave.focus();
+		press('Tab');
+		expect(document.activeElement).toBe(info);
+		press('Tab');
+		expect(document.activeElement).toBe(stop);
+		press('ArrowUp');
+		expect(document.activeElement).toBe(info);
+		press('Tab', true);
+		expect(document.activeElement).toBe(leave);
+		press('ArrowUp');
+		expect(document.activeElement).toBe(stop);
+		press('ArrowDown');
+		expect(document.activeElement).toBe(leave);
+
+		stop.focus();
+		press('Tab');
+		expect(entry('session-list-menu-stop-group')).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	});
+
 	it('offers leaving only while another moderator stays', () => {
 		const { unmount } = renderItem(
 			makeGroupSession({ active: true, moderators: [OWNER_USER_ID] })

@@ -2045,7 +2045,7 @@ export const PostcodeOnly: Story = {
 	}
 };
 
-/** 390 px: a long topic truncates, the menu closes on Escape and Tab, Enter opens the chat. */
+/** 390 px: a long topic truncates, the menu closes on Escape and on Tab past its last entry, Enter opens the chat. */
 export const InteractiveMenuAndLongContent: Story = {
 	name: 'Beratung — 390 px, langes Thema, Menü per Tastatur',
 	globals: { viewport: { value: 'phone390' } },
@@ -2106,7 +2106,7 @@ export const InteractiveMenuAndLongContent: Story = {
 			expect(document.activeElement).toBe(trigger);
 		});
 
-		// So does Tab from inside the menu.
+		// So does Tab past the last entry (Tab between entries walks the menu).
 		await openTheMenu(canvasElement);
 		await waitFor(() =>
 			expect(
@@ -2115,6 +2115,10 @@ export const InteractiveMenuAndLongContent: Story = {
 					?.contains(document.activeElement)
 			).toBe(true)
 		);
+		const menuEntries = document.querySelectorAll<HTMLElement>(
+			'.sessionsListItem__dropdown button:not(:disabled), .sessionsListItem__dropdown a[href]'
+		);
+		menuEntries[menuEntries.length - 1]?.focus();
 		await userEvent.keyboard('{Tab}');
 		await waitFor(() => {
 			expect(
