@@ -344,7 +344,12 @@ describe('DisplayFilterProfileSection', () => {
 				'handover.requested',
 				'request.new',
 				'team.discussion.new',
-				'direct_invitation.renewal_requested'
+				'direct_invitation.renewal_requested',
+				// Review on #2649: counsellor-only per EVENT_CASES.
+				'supervisor.added',
+				'supervisor.removed',
+				'supervisor.assigned',
+				'topic_duplicate.started'
 			]) {
 				expect(
 					document.querySelector(
@@ -360,6 +365,10 @@ describe('DisplayFilterProfileSection', () => {
 			).toBeTruthy();
 			expect(
 				checkbox('display-filter-event-type-message.new')
+			).toBeTruthy();
+			// The swap of the supervisor is told to the advice seeker.
+			expect(
+				checkbox('display-filter-event-type-supervisor.replaced')
 			).toBeTruthy();
 		});
 
