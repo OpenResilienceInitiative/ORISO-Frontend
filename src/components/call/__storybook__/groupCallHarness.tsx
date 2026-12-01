@@ -69,6 +69,10 @@ export const makeFakeMatrixClientService = (mode: GroupCallStoryMode) => {
 			 * make the host's refusal look like the host being broken.
 			 */
 			hasEncryptionStateEvent: () => true,
+			// The ringing card names a non-party caller from the room's member
+			// list. Nobody here set a name, so the card keeps its generic line,
+			// as a real room answers for a member it does not know.
+			getMember: () => null,
 			// Who is already here, so the re-announce for a newcomer can tell the
 			// difference between an arrival and everything else.
 			getMembersWithMembership: (which: string) =>
