@@ -99,12 +99,6 @@ const hex = (argb: number): string => hexFromArgb(argb).toLowerCase();
 
 const clampTone = (tone: number): number => Math.min(100, Math.max(0, tone));
 
-/** The same colour at `tone` at most: hue and chroma kept. */
-const darkened = (colour: string, tone: number): string => {
-	const h = Hct.fromInt(argbFromHex(colour));
-	return hex(Hct.from(h.hue, h.chroma, Math.min(h.tone, tone)).toInt());
-};
-
 interface BrandFamily {
 	role: string;
 	onRole: string;
@@ -337,6 +331,33 @@ const calmDarkBrandFamily = (
 		),
 		onFixed: ink,
 		onFixedVariant: ink
+	};
+};
+
+/**
+ * The veil behind dialogs, menus and sheets (Frank, 2026-12-01). Light keeps
+ * its soft white veil; dark takes M3's dark scrim, since a white veil over a
+ * dark app glares. Higher contrast covers more and drops the blur, which only
+ * costs legibility there. Opacity is part of the colour (`#rrggbbaa`).
+ */
+const SCRIM_ALPHA: Record<'light' | 'dark', Record<ContrastLevel, number>> = {
+	light: { standard: 0.8, medium: 0.88, high: 0.92 },
+	dark: { standard: 0.6, medium: 0.74, high: 0.85 }
+};
+
+const overlayScrim = (
+	scheme: OrisoSchemeName,
+	contrast: ContrastLevel
+) => {
+	const tone = scheme === 'light' ? 'light' : 'dark';
+	// Inverted ignores the contrast level, like every other role.
+	const level = scheme === 'inverted' ? 'standard' : contrast;
+	const alpha = Math.round(SCRIM_ALPHA[tone][level] * 255)
+		.toString(16)
+		.padStart(2, '0');
+	return {
+		fill: `${tone === 'light' ? '#ffffff' : '#000000'}${alpha}`,
+		blur: tone === 'light' && level === 'standard' ? '2px' : '0px'
 	};
 };
 
@@ -736,19 +757,13 @@ export const computeOrisoPalette = (
 		scheme === 'dark'
 			? tokens['--m3-on-primary']
 			: tokens['--m3-on-primary-fixed'];
-	const fixedFill = tokens['--m3-primary-fixed'];
+	// Frank, 1 Dec (*5, revised): the selected card is the darkest surface,
+	// darker than the resting cards. The brand stays on the selection ring
+	// and the topic pill, so the card itself stays calm in every Träger colour.
 	const selectedSurface =
-		scheme !== 'dark'
-			? tokens['--m3-surface-container-low']
-			: Math.min(
-						wcagContrast(tokens['--m3-on-surface'], fixedFill),
-						wcagContrast(
-							tokens['--m3-on-surface-variant'],
-							fixedFill
-						)
-				  ) >= threshold
-				? fixedFill
-				: darkened(fixedFill, DARK_CALM_ACCENT.fill.tone);
+		scheme === 'dark'
+			? tokens['--m3-surface-container-lowest']
+			: tokens['--m3-surface-container-low'];
 	// The brand container drawn as text or icon (active navigation, composer
 	// actions): kept where it reads (Caritas #cc1e1c on paper, 5.3:1), the
 	// legible brand ink where it does not (a light Träger colour, or the deep
@@ -818,10 +833,8 @@ export const computeOrisoPalette = (
 			scheme === 'dark'
 				? hex(primaryPalette.tone(90))
 				: tokens['--m3-surface'],
-		// The selected card carries the accent (FE#1134): in light the quiet
-		// surface it always had, in dark the dark brand fill.
-		// A light Träger override would wash out the card's own text, so the
-		// card then takes the same colour darkened.
+		// The selected card (FE#1134): in light the quiet surface it always
+		// had, in dark the lowest surface (Frank, 1 Dec, *5 revised).
 		'--oriso-selected-surface': selectedSurface,
 		'--oriso-selected-surface-focus':
 			scheme === 'dark'
@@ -833,6 +846,9 @@ export const computeOrisoPalette = (
 		// (Frank, 2026-11-30: the rose pill went dark red in medium/high,
 		// "zu präsent"). Only a held handle takes the active colour.
 		'--oriso-drag-handle': tokens['--m3-outline'],
+		// One scrim per mode for every overlay (see `overlayScrim`).
+		'--oriso-scrim': overlayScrim(scheme, contrast).fill,
+		'--oriso-scrim-blur': overlayScrim(scheme, contrast).blur,
 		// Call buttons in the room header (FE#1134): video is the primary
 		// action, the phone the secondary one. The primary carries the exact
 		// brand fill with its own on-ink; the secondary is a surface container

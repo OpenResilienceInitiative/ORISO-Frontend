@@ -28,8 +28,9 @@ interface ProfileAvatarChoiceProps {
 
 /**
  * The existing avatar grid inside General's role-specific data card (#1540, US#1240). Counsellors
- * pick initials or an Admin motif, advice seekers an animal; the first tile brings
- * back the default derived from the user id. Saves straight away.
+ * pick initials (their default) or an Admin motif; advice seekers an animal,
+ * where the first tile brings back the default derived from the user id.
+ * Saves straight away.
  */
 export const ProfileAvatarChoice = ({
 	avatarUserId
@@ -55,10 +56,13 @@ export const ProfileAvatarChoice = ({
 		[derived]
 	);
 	const choice = chosenAvatarOf(userData);
+	// A counsellor who never chose already shows initials everywhere (Frank,
+	// 2026-12-01), so the initials tile is their default and no derived
+	// animal is offered.
 	let saved: string | null = null;
-	if (choice?.kind === 'initials') {
-		if (isConsultant) saved = INITIALS_TILE;
-	} else if (choice) {
+	if (isConsultant && (!choice || choice.kind === 'initials')) {
+		saved = INITIALS_TILE;
+	} else if (choice && choice.kind !== 'initials') {
 		saved = choice.file;
 	}
 	// Shows the pick at once; the reloaded user data takes over afterwards.
@@ -105,14 +109,18 @@ export const ProfileAvatarChoice = ({
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
-				defaultTile={{
-					avatar: derived,
-					label: translate('profile.avatar.default'),
-					selected:
-						pending !== undefined
-							? pending === null
-							: choice === null
-				}}
+				defaultTile={
+					isConsultant
+						? undefined
+						: {
+								avatar: derived,
+								label: translate('profile.avatar.default'),
+								selected:
+									pending !== undefined
+										? pending === null
+										: choice === null
+							}
+				}
 				initialsTile={
 					isConsultant
 						? {

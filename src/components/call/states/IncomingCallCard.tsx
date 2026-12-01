@@ -22,6 +22,12 @@ export interface OngoingCall {
 export interface IncomingCallCardProps {
 	/** From `callPartyOf`; `null` when the caller is not a party we can name. */
 	caller: CallParty | null;
+	/**
+	 * The caller's own name from the call room (`callerNameOf`), for a caller
+	 * that is not a party of the conversation. Read only when `caller` is
+	 * `null`; without it the card says "Jemand ruft an…".
+	 */
+	callerName?: string;
 	isVideo: boolean;
 	/**
 	 * The call already running. Answering ends it, and the card says so — and
@@ -49,6 +55,7 @@ export interface IncomingCallCardProps {
  */
 export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 	caller,
+	callerName,
 	isVideo,
 	ongoingCall,
 	onAnswer,
@@ -87,7 +94,11 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 				<h2 id={titleId} className="incoming-call-card__name">
 					{caller
 						? caller.name
-						: t('calls.group.incomingDescription')}
+						: callerName
+							? t('calls.group.incomingFrom', {
+									name: callerName
+								})
+							: t('calls.group.incomingDescription')}
 				</h2>
 				<p id={metaId} className="incoming-call-card__meta">
 					<ModalityIcon aria-hidden="true" />

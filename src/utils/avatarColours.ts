@@ -22,15 +22,23 @@
  * circle and is not used.
  */
 import { pickIconColor } from './anonName/engine';
+import { DEFAULT_PRIMARY_SEED } from './theme/orisoTuning';
 
 export interface CounsellorAvatarColours {
 	bg: string;
 	ink: string;
 }
 
-/** ORISO's compiled default primary, for a Träger without a usable brand. */
+/**
+ * Without a usable configured primary: the shipped default primary token,
+ * fill and ink derived like any configured primary (Frank, 1 Dec: never a
+ * hardcoded colour).
+ */
 export const DEFAULT_COUNSELLOR_AVATAR_COLOURS: CounsellorAvatarColours =
-	Object.freeze({ bg: '#a5000a', ink: '#ffffff' });
+	Object.freeze({
+		bg: DEFAULT_PRIMARY_SEED,
+		ink: pickIconColor(DEFAULT_PRIMARY_SEED)
+	});
 
 /** The custom properties `applyTenantPalette` writes, mode-independent. */
 export const COUNSELLOR_AVATAR_VARS = Object.freeze({

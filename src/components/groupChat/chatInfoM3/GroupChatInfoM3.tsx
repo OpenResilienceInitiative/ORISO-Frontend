@@ -391,6 +391,7 @@ export const GroupChatInfoM3 = ({
 								<Box
 									component="section"
 									aria-labelledby={ids.participants}
+									data-tour-target="groupchat-info-participants"
 									sx={sectionCardSx}
 								>
 									<SectionHeading
@@ -413,6 +414,7 @@ export const GroupChatInfoM3 = ({
 									</SectionHeading>
 									{(onShowQrCode || onCopyInviteLink) && (
 										<Box
+											data-tour-target="groupchat-info-invite"
 											sx={{
 												display: 'flex',
 												flexWrap: 'wrap',
@@ -641,6 +643,7 @@ export const GroupChatInfoM3 = ({
 											variant="text"
 											startIcon={<EditOutlinedIcon />}
 											onClick={onEdit}
+											data-tour-target="groupchat-info-edit"
 											sx={{
 												...outlinedActionSx,
 												px: 1.5,

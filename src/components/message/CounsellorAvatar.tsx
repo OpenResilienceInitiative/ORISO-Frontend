@@ -25,8 +25,9 @@ export interface CounsellorAvatarProps extends CounsellorNameParts {
  * (`utils/avatarColours.ts`): never a colour hash and never the per-mode
  * `--m3-primary`, so dark mode and contrast cannot change it.
  *
- * Counsellors who never chose do not reach this component at all — `UserAvatar`
- * keeps rendering their deterministic animal, so nothing regresses.
+ * Counsellors who never chose render here too, as initials (Frank,
+ * 2026-12-01): callers pass `counsellorChoiceOf(...)` /
+ * `personAvatarChoiceOf(..., true)`. Only advice seekers get the derived animal.
  */
 export const CounsellorAvatar: React.FC<CounsellorAvatarProps> = ({
 	choice,

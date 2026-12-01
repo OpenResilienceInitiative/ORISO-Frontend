@@ -57,6 +57,19 @@ export const counsellorChoiceOf = (
 };
 
 /**
+ * The one rule for any person (Frank, 2026-12-01): a counsellor (or other
+ * staff) who never chose shows their initials; only advice seekers fall back
+ * to the animal derived from their id.
+ */
+export const personAvatarChoiceOf = (
+	identity: AvatarIdentity | null | undefined,
+	isCounsellor: boolean
+): AvatarChoice | null =>
+	isCounsellor
+		? counsellorChoiceOf(chosenAvatarOf(identity))
+		: chosenAvatarOf(identity);
+
+/**
  * An advice seeker's own animal: the stored pick, on the palette derived from
  * `seed` as everywhere else. Without a usable pick, the animal the username
  * names (ADR "One name for the advice seeker"), and only for a legacy name

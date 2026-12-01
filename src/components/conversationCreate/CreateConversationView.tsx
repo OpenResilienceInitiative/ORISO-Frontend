@@ -107,6 +107,8 @@ import {
 } from './internal/loadInternalChatColleagues';
 import { internalSubsetErrorKey } from './internal/internalSubsetMessages';
 import { peopleForInternalChatPicker } from './internal/peopleForInternalChatPicker';
+import { isPracticeMode } from '../../practice';
+import { isPracticeId } from '../../practice/practiceIds';
 import './conversationCreate.styles.scss';
 
 type PickedFormat = Exclude<CreateStep, 'picker'>;
@@ -1105,7 +1107,12 @@ export const CreateConversationView = () => {
 	}
 
 	if (sessionId !== undefined) {
-		if (!groupId || !isGroupChatId(sessionId)) {
+		// The practice circle (FE#2545) has a practice id, which is negative:
+		// its "Chat-Einstellungen" open only while practising.
+		const editableId =
+			isGroupChatId(sessionId) ||
+			(isPracticeMode() && isPracticeId(sessionId));
+		if (!groupId || !editableId) {
 			return <Navigate to={consultantConversationList} replace />;
 		}
 		return (

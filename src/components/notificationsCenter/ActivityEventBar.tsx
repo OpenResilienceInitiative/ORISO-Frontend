@@ -1,5 +1,5 @@
 import * as React from 'react';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
+import { JumpIcon } from '../../resources/img/icons';
 import './activityEventBar.styles.scss';
 
 export interface ActivityEventBarProps {
@@ -63,7 +63,7 @@ export const ActivityEventBar = ({
 				className="activityEventBar__action"
 				onClick={onAction}
 			>
-				<OpenInFullIcon aria-hidden="true" />
+				<JumpIcon aria-hidden="true" data-icon="jump" />
 				{actionLabel}
 			</button>
 		)}
