@@ -146,4 +146,35 @@ describe('Meine Standards (#2558 E1)', () => {
 			expect(calendar().getAttribute('aria-disabled')).toBeNull()
 		);
 	});
+
+	it('goes back to the last confirmed choice when a later save fails', async () => {
+		const save = vi
+			.fn()
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValueOnce(new Error('503'));
+		reload.mockRejectedValueOnce(new Error('GET failed'));
+		mount(save, { listFilter: 'unread' });
+		const filter = () =>
+			screen.getByRole('combobox', {
+				name: 'profile.favourites.listFilter'
+			});
+		choose(
+			'profile.favourites.listFilter',
+			'sessionList.toolbar.chips.liveChat'
+		);
+		await waitFor(() => expect(reload).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(filter().getAttribute('aria-disabled')).toBeNull()
+		);
+		choose(
+			'profile.favourites.listFilter',
+			'profile.favourites.listFilterAll'
+		);
+		await waitFor(() => expect(notify).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(filter().textContent).toContain(
+				'sessionList.toolbar.chips.liveChat'
+			)
+		);
+	});
 });

@@ -54,6 +54,10 @@ export const FavouriteDefaultsSettings = ({
 		(event: SelectChangeEvent<string>) => {
 			// Unknown values (and "none") read as null: no favourite.
 			const next = readUiPreferences({ [key]: event.target.value })[key];
+			// What was shown before this attempt; a failed save goes back to
+			// it, even when an earlier save is confirmed but not re-read yet.
+			const hadPending = key in pending;
+			const previous = pending[key];
 			setPending((before) => ({ ...before, [key]: next }));
 			setSaving((before) => ({ ...before, [key]: true }));
 			save(key, next)
@@ -64,7 +68,8 @@ export const FavouriteDefaultsSettings = ({
 					() => {
 						setPending((before) => {
 							const rest = { ...before };
-							delete rest[key];
+							if (hadPending) rest[key] = previous;
+							else delete rest[key];
 							return rest;
 						});
 						addNotification({
