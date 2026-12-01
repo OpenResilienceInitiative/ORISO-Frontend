@@ -174,14 +174,19 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		);
 		fireEvent.change(code, { target: { value: '654321' } });
 		fireEvent.keyUp(code, { key: 'Enter' });
-		expect(screen.getByText('app.wait')).toBeTruthy();
+		// The status names the first real step of the sign-in (#2446).
+		expect(
+			screen.getByText('login.progress.secure', {
+				selector: '[role="status"]'
+			})
+		).toBeTruthy();
 		expect(code.closest('.loginForm__pane')?.hasAttribute('inert')).toBe(
 			true
 		);
 		expect(vi.mocked(autoLogin).mock.calls[1][0].otp).toBe('654321');
 		await act(async () => rejectAttempt(new Error('keycloakLogin')));
 		await flush();
-		expect(screen.queryByText('app.wait')).toBeNull();
+		expect(screen.queryByText('login.progress.secure')).toBeNull();
 		expect(code.closest('[inert]')).toBeNull();
 		expect(code.value).toBe('654321');
 		expect(document.activeElement).toBe(code);

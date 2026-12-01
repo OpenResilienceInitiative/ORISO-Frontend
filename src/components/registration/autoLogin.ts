@@ -45,6 +45,11 @@ interface AutoLoginProps {
 	 * uses it to show its handover screen and start loading in parallel.
 	 */
 	onCredentialsAccepted?: () => void;
+	/**
+	 * The Matrix chat login is there; next the password is sealed for this
+	 * tab, so the app can unlock the message keys (the login's "decrypt" step).
+	 */
+	onChatKeysReady?: () => void;
 	isCurrentAttempt?: () => boolean;
 }
 
@@ -55,6 +60,7 @@ export const autoLogin = async ({
 	password,
 	isCurrentAttempt = () => true,
 	onCredentialsAccepted,
+	onChatKeysReady,
 	...autoLoginProps
 }: AutoLoginProps): Promise<any> => {
 	clearLoginRecoveryPassword();
@@ -144,6 +150,7 @@ export const autoLogin = async ({
 		// client (that produced a second orphan sync loop that was never torn
 		// down on logout).
 		persistMatrixLoginData(matrixLoginData);
+		onChatKeysReady?.();
 		// Awaited: the caller leaves this document right after autoLogin resolves.
 		await stageLoginRecoveryPassword(matrixLoginData.userId, password);
 	} catch (error) {

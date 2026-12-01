@@ -89,12 +89,20 @@ export type EncryptionSettingsPanelProps = {
 	clientOverride?: MatrixClient | null;
 	/** Storybook: start in a fixed phase instead of probing the client. */
 	initialStatusOverride?: EncryptionSetupStatus | null;
+	/**
+	 * #2558: with the history sealed under the sign-in password there is
+	 * nothing to do here while everything works. The panel reports whether
+	 * the person has to act (enrol, repair, sign in again, an error), so the
+	 * settings page can leave the card out otherwise.
+	 */
+	onNeedsAttentionChange?: (needsAttention: boolean) => void;
 };
 
 export const EncryptionSettingsPanel = ({
 	clientOverride,
 	initialStatusOverride,
-	showHeading = true
+	showHeading = true,
+	onNeedsAttentionChange
 }: EncryptionSettingsPanelProps = {}) => {
 	const enrollmentForm = useRef<HTMLFormElement>(null);
 	const { t } = useTranslation();
@@ -126,6 +134,9 @@ export const EncryptionSettingsPanel = ({
 	   all — then "set up" is the honest state, not "will be checked". */
 	const [passwordEnvelopeMissing, setPasswordEnvelopeMissing] =
 		useState(false);
+	/* #2558: the status check itself failed (not "no encryption here"),
+	   so a password-sealed account still shows the "unavailable" notice. */
+	const [statusProbeFailed, setStatusProbeFailed] = useState(false);
 	const passwordMismatch =
 		confirmLoginPassword.length > 0 &&
 		loginPassword !== confirmLoginPassword;
@@ -168,6 +179,21 @@ export const EncryptionSettingsPanel = ({
 		(phase === 'healthy' || phase === 'outOfSync') &&
 		!recoveryKeyToShow;
 
+	/* #2558: nothing to act on = healthy (or no encryption at all), no
+	   error, no key to save, no enrolment, repair or new sign-in. */
+	const needsAttention =
+		!!error ||
+		!!recoveryKeyToShow ||
+		offerExistingKeyEnrollment ||
+		offerStaleEnvelopeRepair ||
+		(passwordMode && canOfferPasswordRecovery) ||
+		(!!draftOwner && !draftCryptography) ||
+		statusProbeFailed ||
+		!['loading', 'healthy', 'unavailable'].includes(phase);
+	useEffect(() => {
+		onNeedsAttentionChange?.(needsAttention);
+	}, [needsAttention, onNeedsAttentionChange]);
+
 	const getReadyClient = useCallback(
 		(): Promise<MatrixClient | null> =>
 			resolveReadyEncryptionClient(
@@ -185,6 +211,7 @@ export const EncryptionSettingsPanel = ({
 	};
 
 	const refreshStatus = useCallback(async () => {
+		setStatusProbeFailed(false);
 		try {
 			const client = await getReadyClient();
 			if (!client) {
@@ -223,6 +250,7 @@ export const EncryptionSettingsPanel = ({
 					? setupError.phase
 					: 'unknown'
 			);
+			setStatusProbeFailed(true);
 			setPhase('unavailable');
 		}
 	}, [getReadyClient, passwordMode]);

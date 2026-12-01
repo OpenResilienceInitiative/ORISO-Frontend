@@ -5,7 +5,7 @@ import { LoginArgs, USER_ASKER } from '../mockApi';
  * ticks. The login page and the post-login handover (#2447) wait on
  * timers, so advance the clock in small steps until `selector` renders.
  */
-export const tickUntil = (selector: string, step = 250, attempts = 240) =>
+export const tickUntil = (selector: string, step = 250, attempts = 400) =>
 	cy.document({ log: false }).then((doc) => {
 		if (doc.querySelector(selector)) {
 			return;

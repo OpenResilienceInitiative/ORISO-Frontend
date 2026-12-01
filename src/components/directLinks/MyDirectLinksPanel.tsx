@@ -42,6 +42,7 @@ import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLi
 import { useResponsive } from '../../hooks/useResponsive';
 import { DirectLinkEditDialog } from './DirectLinkEditDialog';
 import { MyDirectLinksView } from './MyDirectLinksView';
+import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { useMyDirectLinks } from './useMyDirectLinks';
 import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -115,8 +116,37 @@ export const MyDirectLinksPanel = ({
 	const navigate = useNavigate();
 	const { fromL } = useResponsive();
 	const { userData } = useContext(UserDataContext);
-	const { links, state, toggleFailed, pendingIds, reload, toggle, update } =
-		useMyDirectLinks();
+	const {
+		links,
+		state,
+		toggleFailed,
+		pendingIds,
+		reload,
+		toggle,
+		update,
+		remove
+	} = useMyDirectLinks();
+	/* #2597 *3: the link to delete, once the counsellor confirms. */
+	const [deleting, setDeleting] = useState<DirectLink | null>(null);
+	const [deleteBusy, setDeleteBusy] = useState(false);
+	const [deleteFailed, setDeleteFailed] = useState(false);
+	const askDelete = (link: DirectLink | null) => {
+		setDeleting(link);
+		setDeleteFailed(false);
+	};
+	const confirmDelete = async () => {
+		if (!deleting) return;
+		setDeleteBusy(true);
+		setDeleteFailed(false);
+		try {
+			await remove(deleting.id);
+			setDeleting(null);
+		} catch {
+			setDeleteFailed(true);
+		} finally {
+			setDeleteBusy(false);
+		}
+	};
 	const [qrLink, setQrLink] = useState<DirectLink | null>(null);
 	const [editing, setEditing] = useState<DirectLink | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -305,6 +335,7 @@ export const MyDirectLinksPanel = ({
 					pendingIds={pendingIds}
 					onShowQr={setQrLink}
 					onEdit={setEditing}
+					onDelete={askDelete}
 					onCreate={
 						compact ? undefined : () => navigate(CREATE_CHAT_PATH)
 					}
@@ -343,6 +374,13 @@ export const MyDirectLinksPanel = ({
 					onClose={() => openInvitationEditor(null)}
 				/>
 			)}
+			<DirectLinkDeleteDialog
+				link={deleting}
+				busy={deleteBusy}
+				failed={deleteFailed}
+				onCancel={() => askDelete(null)}
+				onConfirm={() => void confirmDelete()}
+			/>
 			{qrLink && (
 				<DirectLinkShareDialog
 					open
