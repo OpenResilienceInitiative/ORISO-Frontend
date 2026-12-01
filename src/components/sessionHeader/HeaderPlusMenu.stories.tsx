@@ -4,7 +4,7 @@
  * case moves to a colleague). Desktop only, for the assigned counsellor.
  */
 import * as React from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
@@ -14,10 +14,21 @@ import './sessionHeader.styles.scss';
 const Frame = (
 	props: Omit<React.ComponentProps<typeof HeaderPlusMenu>, 'opener'>
 ) => {
-	const opener = useRef<HTMLDivElement>(null);
+	// Like the session header: the menu anchors to the "+" button itself, so
+	// the scrim's spotlight hole takes the button's round shape.
+	const frame = useRef<HTMLDivElement>(null);
+	const opener = useRef<HTMLElement | null>(null);
+	const [ready, setReady] = useState(false);
+	useLayoutEffect(() => {
+		opener.current =
+			frame.current?.querySelector<HTMLElement>(
+				'.chatroomMainInteractionIcon__add'
+			) ?? null;
+		setReady(true);
+	}, []);
 	return (
 		<div style={{ padding: 16, minHeight: 260 }}>
-			<div ref={opener}>
+			<div ref={frame}>
 				<ChatroomMainInteractionIcon
 					type="nearby"
 					showAddIcon
@@ -26,7 +37,7 @@ const Frame = (
 					onAddClick={() => undefined}
 				/>
 			</div>
-			<HeaderPlusMenu {...props} opener={opener} />
+			{ready && <HeaderPlusMenu {...props} opener={opener} />}
 		</div>
 	);
 };

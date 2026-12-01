@@ -713,9 +713,15 @@ $room-header-back-gap: 8px;
 		}
 	}
 
+	// The button is the 32 px circle itself, not a 32 × 40 box around it:
+	// the open menu's scrim cuts its spotlight hole from this element's box
+	// and radius, so a box showed a dark square behind the "+" (Frank,
+	// 2026-12-01). Focus and open state are drawn inside the circle.
 	&__add {
 		width: 32px;
-		height: 40px;
+		height: 32px;
+		border-radius: 50%;
+		align-self: center;
 		border: 0;
 		padding: 0;
 		background: transparent;
@@ -731,13 +737,33 @@ $room-header-back-gap: 8px;
 	&__add--pending {
 		cursor: pointer;
 
+		// A round ring in the pill's own ink (the mail icon's colour), so it
+		// reads against the pill in every scheme and contrast level.
 		&:focus-visible {
 			outline: none;
 
 			.chatroomMainInteractionIcon__addContent {
-				box-shadow: 0 0 0 2px #fff;
+				box-shadow: 0 0 0 2px
+					var(
+						--chatroom-main-icon-ink,
+						var(--m3-surface-container-lowest, #ffffff)
+					);
+			}
+
+			@media (forced-colors: active) {
+				outline: 2px solid CanvasText;
+				outline-offset: -2px;
 			}
 		}
+	}
+
+	// Menu open: the circle stays pressed, same shape and size.
+	&__add--interactive[aria-expanded='true'] &__addContent {
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 80%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	// FE#513: house rule "disable, don't hide" — light-grey, honest tooltip.
