@@ -536,8 +536,9 @@ export const SetupIncomplete: StoryObj = {
 };
 
 /**
- * Sign-in feedback (#2446): the form re-encodes its own text into digits — the
- * button label first, then heading, labels and hints one after another. The
+ * Sign-in feedback (#2446): the heading names the real step of the sign-in
+ * ("Verbindung sichern", "Zugang prüfen", …), the button counts the steps, and
+ * the rest of the form re-encodes calmly into signs. The
  * stub holds the token request for `holdMs` and then rejects it, so the
  * sequence plays on the real form and the form comes back untouched.
  * `pace` stretches the whole timeline (4 = four times slower).
@@ -687,8 +688,8 @@ const reencodeStory = (
 });
 
 export const ReencodeSignIn = reencodeStory(
-	'Anmelden — Text wird umkodiert',
-	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Zuerst werden Name und Passwort zu Zeichen, dann Button-Text und Überschrift, danach die übrigen Wörter an zufälligen Stellen. Jedes Zeichen rattert kurz durch Katakana und Ziffern, bevor es still auf seinem Buchstaben stehen bleibt. Icons werden zu kleinen Zeichenrastern, Feldränder erst zu Strichen, dann zu Zeichen, und über die ganze helle Fläche fallen feine Zeichensträhnen von oben und steigen von unten. Dauert die Anmeldung länger, rattern Wellen weiter durch die Zeichen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab, und das Formular steht wieder genau so da wie vorher.',
+	'Anmelden — Schritt-Wörter und Zeichen',
+	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Die Überschrift nennt sofort den echten Schritt („Verbindung sichern“, dann „Zugang prüfen“, solange der Server Name und Passwort prüft), der Button zählt mit („Schritt 1 von 5“). Name und Passwort werden zu Zeichen, danach die übrigen Wörter an zufälligen Stellen, ruhig und langsam. Icons werden zu kleinen Zeichenrastern, Feldränder zu Strichen und Zeichen, und über die helle Fläche ziehen wenige, feine Zeichensträhnen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab: alles blendet sanft aus, und das Formular steht wieder genau so da wie vorher, nur mit der Fehlermeldung.',
 	{ holdMs: 2500 },
 	{
 		play: async ({ canvasElement }) => {
@@ -707,17 +708,33 @@ export const ReencodeSignIn = reencodeStory(
 				(node) => [node, node.checkVisibility()] as const
 			);
 			await userEvent.keyboard('{Enter}');
-			// The sequence runs on the real nodes …
+			// The heading names the first real step at once, the button counts.
+			const word = () =>
+				form.querySelector('h2 [data-cy="login-step-word"]')
+					?.textContent ?? '';
+			await waitFor(() => expect(word()).not.toBe(''));
+			const first = word();
+			await expect(
+				buttonName.querySelector('[data-cy="login-step-word"]')
+			).toHaveTextContent(/1\D+5/);
+			// Heading and button are not turned into signs; the rest is, on
+			// the real nodes …
 			await waitFor(() =>
 				expect(
-					buttonName.querySelector('.loginMatrixGlyph')
+					form.querySelector('label .loginMatrixGlyph')
 				).not.toBeNull()
 			);
-			await waitFor(() =>
-				expect(
-					form.querySelector('h2 .loginMatrixGlyph')
-				).not.toBeNull()
-			);
+			await expect(form.querySelector('h2 .loginMatrixGlyph')).toBeNull();
+			await expect(
+				buttonName.querySelector('.loginMatrixGlyph')
+			).toBeNull();
+			// … and while the server checks, the next real step follows.
+			await waitFor(() => expect(word()).not.toBe(first), {
+				timeout: 2000
+			});
+			await expect(
+				buttonName.querySelector('[data-cy="login-step-word"]')
+			).toHaveTextContent(/2\D+5/);
 			// … with no overlay, no canvas and no layout jump.
 			const panel = form.closest('.stageLayout__contentWrapper') ?? form;
 			await expect(panel.querySelector('canvas')).toBeNull();
@@ -737,6 +754,11 @@ export const ReencodeSignIn = reencodeStory(
 					expect(form.querySelector('.loginMatrixGlyph')).toBeNull(),
 				{ timeout: 6000 }
 			);
+			await expect(
+				form.querySelector('[data-cy="login-step-word"]')
+			).toBeNull();
+			await expect(form.querySelector('.loginMatrixRain')).toBeNull();
+			await expect(form.dataset.matrixLeaving).toBeUndefined();
 			const after = readLines(form).filter(({ text }) =>
 				before.some((line) => line.text === text)
 			);
@@ -752,22 +774,22 @@ export const ReencodeSignIn = reencodeStory(
 );
 
 export const ReencodeDark = reencodeStory(
-	'Anmelden — umkodiert, dunkles Theme',
-	'Dieselbe Folge im dunklen Theme. Zeichen übernehmen die Textfarbe des Elements; Überschrift, Feldinhalte und Vorhang die Primärfarbe des Trägers.',
+	'Anmelden — Schritt-Wörter, dunkles Theme',
+	'Dieselbe Folge im dunklen Theme. Zeichen übernehmen die Textfarbe des Elements; Feldinhalte, Vorhang und die kurzen Zeichen über den Schritt-Wörtern die Primärfarbe des Trägers.',
 	{},
 	{ globals: { scheme: 'dark' } }
 );
 
 export const ReencodeEnglish = reencodeStory(
-	'Anmelden — umkodiert, Englisch',
-	'Dieselbe Folge auf Englisch. Die Folge liest den sichtbaren Text, sie kennt keine Übersetzungsschlüssel und funktioniert in jeder Sprache.',
+	'Anmelden — Schritt-Wörter, Englisch',
+	'Dieselbe Folge auf Englisch („Securing connection“, „Checking access“, …). Die Zeichen lesen den sichtbaren Text und funktionieren in jeder Sprache; die Schritt-Wörter kommen aus den Übersetzungen.',
 	{},
 	{ globals: { locale: 'en' } }
 );
 
 export const ReencodePhone = reencodeStory(
-	'Anmelden — umkodiert, Handy',
-	'Dieselbe Folge auf dem Handy, mit „Neu hier?“ und „Zu den Beratungsthemen“. Jede Zeile bleibt an ihrem Platz, die Wortabstände bleiben erhalten.',
+	'Anmelden — Schritt-Wörter, Handy',
+	'Dieselbe Folge auf dem Handy (390 px), mit „Neu hier?“ und „Zu den Beratungsthemen“. Das längste Schritt-Wort passt in eine Zeile, jede Zeile bleibt an ihrem Platz.',
 	{ holdMs: 2500 },
 	{
 		globals: { viewport: { value: 'phone390', isRotated: false } },
@@ -776,28 +798,37 @@ export const ReencodePhone = reencodeStory(
 );
 
 export const ReencodeSlowMotion = reencodeStory(
-	'Anmelden — umkodiert, Zeitlupe',
-	'Viermal langsamer: Name und Passwort zuerst, dann Button und Überschrift, dann die übrigen Wörter an zufälligen Stellen, zuletzt Icons, Feldränder und der Zeichenvorhang.',
+	'Anmelden — Zeichen in Zeitlupe',
+	'Die Zeichen viermal langsamer: Name und Passwort zuerst, dann die übrigen Wörter an zufälligen Stellen, zuletzt Icons, Feldränder und der Zeichenvorhang. Die Schritt-Wörter laufen in echter Zeit.',
 	{ holdMs: 15000, pace: 4 }
 );
 
 export const ReencodeLongWait = reencodeStory(
-	'Anmelden — umkodiert, lange Ladezeit',
-	'Die Anmeldung antwortet erst nach 20 Sekunden. Die Animation läuft die ganze Zeit weiter: Wellen rattern durch die stehenden Zeichen, und die Zeichensträhnen laufen über die ganze helle Fläche, bis die Antwort kommt.',
+	'Anmelden — lange Ladezeit',
+	'Die Anmeldung antwortet erst nach 20 Sekunden. Die Überschrift bleibt bei „Zugang prüfen“, weil der Server noch prüft. Ab und zu dreht eine ruhige Welle einige Zeichen, und die wenigen Strähnen ziehen weiter, bis die Antwort kommt.',
 	{ holdMs: 20000 }
 );
 
 export const ReencodeReducedMotion = reencodeStory(
 	'Anmelden — reduzierte Bewegung',
-	'Mit „Bewegung reduzieren“ bleiben Text und Feldinhalte stehen, ohne Zeichen und ohne Vorhang. Nur der Hinweis „Bitte warten“ erscheint, bis die Anmeldung antwortet.',
+	'Mit „Bewegung reduzieren“ bleiben Text und Feldinhalte stehen, ohne Zeichen und ohne Vorhang. Nur die Schritt-Wörter in Überschrift und Button wechseln, ohne Animation.',
 	{ reduceMotion: true },
 	{
 		play: async ({ canvasElement }) => {
 			await fillIn(canvasElement);
 			await userEvent.keyboard('{Enter}');
-			await within(canvasElement).findByRole('status');
+			const status = await within(canvasElement).findByRole('status');
+			const word = canvasElement.querySelector(
+				'h2 [data-cy="login-step-word"]'
+			);
+			await expect(word).not.toBeNull();
+			// Screen readers hear the same step the heading shows.
+			await expect(status).toHaveTextContent(word!.textContent!);
 			await expect(
 				canvasElement.querySelector('.loginMatrixGlyph')
+			).toBeNull();
+			await expect(
+				canvasElement.querySelector('.loginMatrixRain')
 			).toBeNull();
 		}
 	}

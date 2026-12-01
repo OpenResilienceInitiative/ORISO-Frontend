@@ -45,8 +45,20 @@ export const Idle: Story = {
 	args: { ariaLabel: 'Drag to resize composer' }
 };
 
+/** FE#1134: held, the pill wears the active colour (`$handle-grabbed-color`). */
 export const Touched: Story = {
-	args: { ariaLabel: 'Drag to resize composer', touched: true }
+	args: { ariaLabel: 'Drag to resize composer', touched: true },
+	play: async ({ canvasElement }) => {
+		const pill = canvasElement.querySelector('.dragHandle__pill')!;
+		const probe = document.createElement('span');
+		probe.style.color = 'var(--m3-primary, #a5000a)';
+		canvasElement.appendChild(probe);
+		const active = getComputedStyle(probe).color;
+		probe.remove();
+		await waitFor(() =>
+			expect(getComputedStyle(pill).backgroundColor).toBe(active)
+		);
+	}
 };
 
 /** T31: the phone placement — the pill centred on the card's top edge. */

@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Display",
+		"viaSidebar": {
+			"title": "Menu bar",
+			"label": "Display in the menu bar",
+			"description": "Shows “Display” (text size, colour scheme, contrast) as its own item in the menu bar. When it is off, you still find these settings here in your profile."
+		},
 		"accessibility": "Accessibility",
 		"textSize": "Text size",
 		"currentSize": "Selected text size",
@@ -85,8 +90,10 @@
 		"description": "How the list shows upcoming appointments. Applies on all devices.",
 		"scrollModel": {
 			"legend": "Scrolling",
-			"panes": "Two areas: the future above, the past below",
-			"single": "One timeline: the future opens only when you keep pulling past “Now”"
+			"panes": "Two areas",
+			"single": "One timeline",
+			"panesHint": "Upcoming appointments on top, past conversations below.",
+			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
 		},
 		"reveal": {
 			"legend": "When appointments are coming up, show",
@@ -1849,6 +1856,9 @@
 			"back": "Back",
 			"confirm": "Got it",
 			"loading": "Loading the legal text …",
+			"loadError": {
+				"text": "The legal text could not be loaded. Please try again later."
+			},
 			"missing": {
 				"text": "No legal text has been provided here for this service.",
 				"link": "Open the configured address"
@@ -1861,6 +1871,14 @@
 		}
 	},
 	"login": {
+		"progress": {
+			"secure": "Securing connection",
+			"verify": "Checking access",
+			"keys": "Preparing keys",
+			"decrypt": "Decrypting",
+			"session": "Opening session",
+			"counter": "Step {{current}} of {{total}}"
+		},
 		"button": {
 			"label": "Login"
 		},
@@ -2884,7 +2902,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings."
+				"message": "You have opted out of receiving notifications for this browser. To enable push notifications, you must first allow them in your browser settings.",
+				"title": "Blocked in this browser",
+				"intro": "Your browser does not allow notifications for this site. Only you can change that in the browser:",
+				"step1": "Click the lock or settings icon on the left of the address bar.",
+				"step2": "Set \"Notifications\" to \"Allow\".",
+				"step3": "Come back here and tap \"Check again\".",
+				"recheck": "Check again"
 			},
 			"description": "If you're online, we'll notify you in this browser when you've got a new message.",
 			"initialEnquiry": {
@@ -2943,7 +2967,11 @@
 				"button": {
 					"cancel": "Cancel",
 					"edit": "edit",
-					"save": "Save"
+					"save": "Save",
+					"change": "Change",
+					"set": "Set",
+					"changeField": "Change {{field}}",
+					"setField": "Set {{field}}"
 				}
 			},
 			"email": "E-mail address",
@@ -2979,7 +3007,8 @@
 					"empty": "No public link name is active yet. The UUID link is still used.",
 					"pending": "Waiting for admin approval: {{slug}}",
 					"rejected": "The last requested link name was rejected."
-				}
+				},
+				"emptyValue": "No custom name active yet"
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3383,7 +3412,8 @@
 				},
 				"title": "Settings",
 				"keyboardShortcuts": "Keyboard Shortcuts",
-				"myLinks": "My links"
+				"myLinks": "My links",
+				"callDevices": "Camera & sound"
 			}
 		},
 		"spokenLanguages": {
@@ -3550,7 +3580,26 @@
 			"conversation": "Counselling",
 			"usernameShown": "No display name – your username is shown",
 			"edit": "Change display name for {{name}}",
+			"set": "Set display name for {{name}}",
 			"inputLabel": "Display name for {{name}}"
+		},
+		"notificationsCard": {
+			"title": "Notifications",
+			"description": "How and where we tell you about something new.",
+			"email": {
+				"title": "By e-mail",
+				"description": "While you are not signed in."
+			},
+			"browser": {
+				"title": "In this browser",
+				"description": "Pop-ups while ORISO is open in this browser."
+			},
+			"lists": {
+				"title": "Sound, view and filter per list",
+				"description": "Set what you hear and see right in the list.",
+				"enquiries": "Set up Enquiries",
+				"sessions": "Set up Conversations"
+			}
 		}
 	},
 	"qrCode": {
@@ -3585,7 +3634,8 @@
 		"cast": {
 			"asker": "Sam Muster (practice)",
 			"colleague": "Alex (practice)",
-			"supervisor": "Robin (practice)"
+			"supervisor": "Robin (practice)",
+			"secondSupervisor": "Kim (practice)"
 		},
 		"asker": {
 			"firstMessage": "Hello, I have a general question about your service. How does counselling work with you, and how quickly can I expect an answer? Thank you.",
@@ -5586,12 +5636,13 @@
 				"not_started": "Not started",
 				"in_progress": "In progress",
 				"completed": "Completed",
-				"skipped": "Skipped"
+				"skipped": "Skipped",
+				"completedOn": "Completed on {{date}}"
 			},
 			"action": {
 				"start": "Start",
 				"continue": "Continue",
-				"restart": "Restart"
+				"restart": "Start again"
 			}
 		},
 		"step": {
@@ -5648,7 +5699,8 @@
 			"hint": {
 				"on": "On: the “?” button in the bottom-right corner opens your tours. It is hidden while a conversation is open.",
 				"off": "Off: the “?” button is hidden. You can still find your tours here."
-			}
+			},
+			"autoHide": "The “?” button hides itself while a conversation is open, a tour is running or the call bar is showing."
 		}
 	},
 	"anonymousChat": {
@@ -6451,34 +6503,18 @@
 				}
 			}
 		},
-		"practiceSupervision": {
-			"title": "Practice: Add a supervisor",
-			"summary": "Practise adding a supervisor to a consultation in a protected practice area. All people and content are invented.",
-			"step": {
-				"addSupervisor": {
-					"title": "Add a supervisor",
-					"intro": "This is practice: all people are invented, and nothing is sent or saved. Click the “+”, choose the supervisor, give a short reason and confirm."
-				},
-				"supervisorReply": {
-					"title": "The supervisor’s reply",
-					"intro": "Your supervisor has replied in the side chat. Only the two of you can see these messages — the advice seeker cannot."
-				},
-				"standingAssignment": {
-					"title": "Fixed assignment",
-					"intro": "If your administrator has assigned a fixed supervisor to you, they are added automatically when you accept a request. You do not need to do anything."
-				},
-				"done": {
-					"title": "Well done!",
-					"intro": "You added a supervisor and read their reply. Use the button below to end the practice."
-				}
-			}
-		},
 		"launcher": {
 			"eyebrow": "Help",
 			"title": "Tours",
 			"open": "Open tours",
 			"close": "Close tours",
-			"manage": "Manage tours"
+			"manage": "Manage tours",
+			"hide": "Hide help button",
+			"hideConfirm": "Hide?",
+			"hideWhere": "Show it again under Help → Tours",
+			"resetPosition": "Reset position",
+			"dragHint": "Drag to move",
+			"moveHint": "Drag or press Alt + arrow keys to move"
 		},
 		"caseHandover": {
 			"title": "Handing over cases",
@@ -6507,6 +6543,60 @@
 				"done": {
 					"title": "In short",
 					"intro": "Offer your own cases in the consultation via \"+\" → \"Hand over consultation\". Request colleagues' cases through the people search. Follow the status in the timeline."
+				}
+			}
+		},
+		"supervision": {
+			"title": "Supervision",
+			"summary": "Where to find your supervisor, write to them, change them and book an appointment with them.",
+			"step": {
+				"intro": {
+					"title": "Supervision: set up beforehand",
+					"intro": "This is practice: all people are invented, and nothing is sent or saved. In real use, your administrator sets up a fixed supervisor for you in the Admin area beforehand – ask them if you want to know more."
+				},
+				"openEnquiry": {
+					"title": "Open the request",
+					"intro": "A practice request is waiting in the list. Click it to open it."
+				},
+				"accept": {
+					"title": "Accept the request",
+					"intro": "Click “Accept request”. The request then becomes your consultation."
+				},
+				"assigned": {
+					"title": "Supervision added automatically",
+					"intro": "By accepting, your fixed supervisor Robin (practice) joined automatically. You do not need to do anything."
+				},
+				"find": {
+					"title": "Supervision in the list",
+					"intro": "The “Supervision” filter shows only your cases with supervision. The row of such a case shows a round supervision icon."
+				},
+				"openPanel": {
+					"title": "Open the supervision",
+					"intro": "Click the round supervision icon in the row of the practice consultation. It opens the supervision chat next to the consultation."
+				},
+				"write": {
+					"title": "Write to your supervisor",
+					"intro": "Write Robin (practice) a short message here and send it. Only the two of you see this chat, not the advice seeker."
+				},
+				"sameAccess": {
+					"title": "The same view",
+					"intro": "Robin has replied. Under their own supervised cases, your supervisor sees this case just as you do."
+				},
+				"change": {
+					"title": "Change the supervisor",
+					"intro": "Click “+” (“Manage Supervisors”) and “Replace” next to Robin (practice); choose Kim (practice), give a short reason and confirm. Nobody is notified in practice."
+				},
+				"calls": {
+					"title": "Calls in supervision",
+					"intro": "Your organisation can allow audio and video calls in the supervision chat, even where they are off with advice seekers. The administration decides this; nobody is called in practice."
+				},
+				"appointment": {
+					"title": "An appointment with your supervisor",
+					"intro": "Open ⋮ in the supervision chat and choose “Book an appointment with the supervisor”. Choose “Video” or “Phone” and save; the appointment stays in practice."
+				},
+				"done": {
+					"title": "Well done!",
+					"intro": "You now know the main paths of supervision. Use the button below to end the practice."
 				}
 			}
 		},
@@ -6661,6 +6751,34 @@
 				"links": {
 					"title": "Links without an appointment",
 					"intro": "Your direct links now live here in the list: copy them, share them as a QR code or edit them."
+				},
+				"practiceIntro": {
+					"title": "Practise the calendar",
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You add appointments, an appointment link and blocked time, and switch automatic confirmation on."
+				},
+				"practiceAppointment": {
+					"title": "Add an appointment",
+					"intro": "Click \"New\", choose the fictional help seeker under \"Conversation\" and click \"Add\". Leave \"Invite more people by link\" off this time."
+				},
+				"practiceInvitation": {
+					"title": "Create an appointment link",
+					"intro": "Open \"New\" again, choose the same person, switch \"Invite more people by link\" on and click \"Add\". The link you see afterwards is a practice link and leads nowhere."
+				},
+				"practiceCancel": {
+					"title": "Cancel an appointment",
+					"intro": "Your new appointments are listed under \"Up next\". Click one, choose \"Cancel appointment\" and confirm."
+				},
+				"practiceBlocker": {
+					"title": "Add blocked time",
+					"intro": "Nobody can book you during blocked time. Open \"New\", switch to the \"Blocked time\" tab and click \"Block\"."
+				},
+				"practiceAutoAccept": {
+					"title": "Confirm automatically",
+					"intro": "Open ⋮, then \"Consultation hours\", switch \"Confirm bookings automatically\" on and click \"Save consultation hours\". Bookings in your consultation hours are then fixed at once."
+				},
+				"practiceDone": {
+					"title": "Done",
+					"intro": "You added appointments and an appointment link, cancelled one, added blocked time and confirmed bookings automatically. In the real calendar the help seeker learns about every appointment in the chat."
 				}
 			}
 		},
@@ -7237,8 +7355,7 @@
 		},
 		"cards": {
 			"summary": {
-				"accept": "Accept an enquiry and write a first reply.",
-				"supervision": "Choose a supervisor and add them to a counselling session."
+				"accept": "Accept an enquiry and write a first reply."
 			},
 			"title": "Practice area",
 			"subtitle": "Practise workflows on an invented case. No real data is used, and nothing you type here is saved.",
@@ -7454,7 +7571,8 @@
 			"title": "My direct invitations",
 			"qr": "Show QR code",
 			"active": "{{name}} active",
-			"edit": "Edit {{name}}"
+			"edit": "Edit {{name}}",
+			"delete": "Delete {{name}}"
 		},
 		"entry": {
 			"inactive": "This link is no longer active.",
@@ -7525,6 +7643,14 @@
 			"cancel": "Cancel",
 			"retry": "Try again",
 			"openOwnSessions": "Go to my conversations"
+		},
+		"delete": {
+			"action": "Delete",
+			"title": "Delete direct invitation?",
+			"text": "\"{{name}}\" will be deleted. The link will stop working. Conversations started through it stay.",
+			"confirm": "Delete",
+			"cancel": "Cancel",
+			"failed": "The direct invitation could not be deleted. Please try again."
 		}
 	},
 	"dashboard": {
@@ -8527,5 +8653,23 @@
 			"skip": "Skip",
 			"done": "Done – “Next” takes you to the next step."
 		}
+	},
+	"callDevices": {
+		"title": "Camera, microphone & speaker",
+		"intro": "Your calls start with this choice. It applies only to this browser on this device.",
+		"camera": "Camera",
+		"microphone": "Microphone",
+		"speaker": "Speaker",
+		"browserDefault": "Browser default",
+		"start": "Test devices",
+		"startHint": "Your browser will then ask for camera and microphone access. Only then can you choose your devices.",
+		"asking": "Your browser is asking for camera and microphone access …",
+		"stop": "End test",
+		"retry": "Check again",
+		"speakerNotChoosable": "Your browser chooses the speaker itself. You can set it in your device's sound settings.",
+		"savedMissing": "“{{label}}” is not connected right now. Until it is, calls use the default device.",
+		"blur": "Blur background",
+		"blurNote": "Applies in video calls. Not available in every browser.",
+		"reset": "Reset choice"
 	}
 }

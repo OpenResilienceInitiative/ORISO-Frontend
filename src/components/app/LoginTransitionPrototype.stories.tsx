@@ -28,6 +28,8 @@ import { Stage } from '../stage/stage';
 import { StageLayout } from '../stageLayout/StageLayout';
 import { Loading } from './Loading';
 import '../login/login.styles';
+import { LOGIN_STEPS, loginStepKey, useLoginSteps } from '../login/loginSteps';
+import { LoginStepWord } from '../login/LoginStepWord';
 import './loginTransitionPrototype.scss';
 
 const DEMO_USERNAME = 'demo.beratung';
@@ -192,6 +194,16 @@ const LoginTransitionPrototype = ({
 	const formAvailable = phase === 'form';
 	const displayValues = matrix && !formAvailable;
 	const showingMatrix = displayValues && phase !== 'app';
+	// The study walks through every step of a sign-in while it waits.
+	const step = useLoginSteps(matrix && waiting, LOGIN_STEPS.length - 1);
+	const stepWord = step >= 0 ? t(loginStepKey(LOGIN_STEPS[step])) : '';
+	const stepCount =
+		step >= 0
+			? t('login.progress.counter', {
+					current: step + 1,
+					total: LOGIN_STEPS.length
+				})
+			: '';
 
 	useEffect(() => {
 		if (!waiting) return;
@@ -266,7 +278,7 @@ const LoginTransitionPrototype = ({
 				className="loginTransitionPrototype__matrixStatus"
 				role="status"
 			>
-				{waiting && t('app.wait')}
+				{waiting && (stepWord || t('app.wait'))}
 			</span>
 			{phase !== 'app' && (
 				<div
@@ -300,6 +312,12 @@ const LoginTransitionPrototype = ({
 										}}
 									>
 										<span>{t('login.headline')}</span>
+										{stepWord && (
+											<LoginStepWord
+												key={stepWord}
+												text={stepWord}
+											/>
+										)}
 									</Typography>
 									<OrisoTextField
 										label={
@@ -386,6 +404,13 @@ const LoginTransitionPrototype = ({
 											<span>
 												{t('login.button.label')}
 											</span>
+											{stepCount && (
+												<LoginStepWord
+													key={stepCount}
+													text={stepCount}
+													quiet
+												/>
+											)}
 										</Button>
 										{matrix &&
 											waiting &&

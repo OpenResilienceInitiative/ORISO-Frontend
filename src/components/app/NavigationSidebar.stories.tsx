@@ -53,13 +53,13 @@ function RuntimeNavigationRail({
 			languageOptions={languageOptions}
 			tenantSettings={tenantSettings}
 			onLogout={() => setLogoutClicked(true)}
+			// FE#1134: both roles; NavigationBar shows it while the profile
+			// pins it ("Anzeige in der Menüleiste", on by default).
 			displayEntry={
-				role === 'asker' ? (
-					<PersonalDisplayControls
-						preferences={displayPreferences}
-						onChange={setDisplayPreferences}
-					/>
-				) : undefined
+				<PersonalDisplayControls
+					preferences={displayPreferences}
+					onChange={setDisplayPreferences}
+				/>
 			}
 			className="navigationSidebarStory"
 			data-logout-clicked={logoutClicked}
@@ -152,7 +152,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and a role-specific Display entry stay in view. More opens profile, remaining routes and account actions.'
+					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and the Display entry (pinned by default for both roles, FE#1134) stay in view. More opens profile, remaining routes and account actions.'
 			}
 		}
 	}
@@ -332,9 +332,10 @@ export const RuntimeConsultantMobile: Story = {
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement);
 		const bar = root.getByRole('navigation', { name: 'Navigation' });
+		// FE#1134: pinned by default for counsellors too.
 		await expect(
-			within(bar).queryByRole('button', { name: 'Anzeige' })
-		).not.toBeInTheDocument();
+			within(bar).getByRole('button', { name: 'Anzeige' })
+		).toBeVisible();
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })
 		);

@@ -174,14 +174,19 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		);
 		fireEvent.change(code, { target: { value: '654321' } });
 		fireEvent.keyUp(code, { key: 'Enter' });
-		expect(screen.getByText('app.wait')).toBeTruthy();
+		// The status names the first real step of the sign-in (#2446).
+		expect(
+			screen.getByText('login.progress.secure', {
+				selector: '[role="status"]'
+			})
+		).toBeTruthy();
 		expect(code.closest('.loginForm__pane')?.hasAttribute('inert')).toBe(
 			true
 		);
 		expect(vi.mocked(autoLogin).mock.calls[1][0].otp).toBe('654321');
 		await act(async () => rejectAttempt(new Error('keycloakLogin')));
 		await flush();
-		expect(screen.queryByText('app.wait')).toBeNull();
+		expect(screen.queryByText('login.progress.secure')).toBeNull();
 		expect(code.closest('[inert]')).toBeNull();
 		expect(code.value).toBe('654321');
 		expect(document.activeElement).toBe(code);
@@ -333,5 +338,23 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		expect(
 			screen.getByText('twoFactorAuth.activate.email.resend.onlyLatest')
 		).toBeTruthy();
+	});
+});
+
+describe('Login one-time code stays out of the page HTML (FE#2582)', () => {
+	it('sends the typed code without a value attribute or React warnings', async () => {
+		const consoleError = vi.spyOn(console, 'error');
+		const { container } = await reachEmailCodeStep();
+		const code = container.querySelector<HTMLInputElement>('#otp')!;
+		expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+		fireEvent.change(code, { target: { value: '654321' } });
+		expect(code.value).toBe('654321');
+		expect(code.getAttribute('value') ?? '').not.toContain('654321');
+		expect(container.innerHTML).not.toContain('654321');
+		// Stays pending: this test is about the field, not the session.
+		vi.mocked(autoLogin).mockReturnValueOnce(new Promise(() => {}));
+		fireEvent.keyUp(code, { key: 'Enter' });
+		expect(vi.mocked(autoLogin).mock.calls[1][0].otp).toBe('654321');
+		expect(consoleError).not.toHaveBeenCalled();
 	});
 });

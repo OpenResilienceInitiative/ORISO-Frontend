@@ -54,7 +54,7 @@ const dayCellSx = {
 		backgroundColor: orisoDateTimeColors.hoverLayer
 	},
 	'&.orisoCalendarDay--outside': {
-		color: orisoDateTimeColors.disabledText
+		color: orisoDateTimeColors.onSurfaceVariant
 	},
 	'&.orisoCalendarDay--today': {
 		border: `1px solid ${orisoDateTimeColors.primary}`,
