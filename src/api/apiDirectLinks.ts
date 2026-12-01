@@ -370,6 +370,17 @@ export const apiCreateDirectLink = async (
 		})
 	);
 
+/**
+ * #2597 *3: deletes an own direct link (UserService `deleteDirectLink`).
+ * Conversations started through it stay.
+ */
+export const apiDeleteDirectLink = (linkId: string): Promise<void> =>
+	fetchData({
+		url: endpoints.directLink(linkId),
+		method: FETCH_METHODS.DELETE,
+		responseHandling: handled
+	}).then(() => undefined);
+
 export const apiUpdateDirectLink = async (
 	linkId: string,
 	update: DirectLinkUpdate

@@ -40,7 +40,7 @@ interface RoutingProps {
 }
 
 export const Routing = (props: RoutingProps) => {
-	const { showAskerEntry } = usePersonalDisplay();
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	const location = useLocation();
 	const settings = useAppConfig();
 	const { userData } = useContext(UserDataContext);
@@ -127,7 +127,7 @@ export const Routing = (props: RoutingProps) => {
 									routerConfig={routerConfig}
 									onLogout={logout}
 									displayEntry={
-										showAskerEntry &&
+										personalDisplayAvailable &&
 										!useEmbeddedNotificationsLayout ? (
 											<PersonalDisplayEntry />
 										) : undefined

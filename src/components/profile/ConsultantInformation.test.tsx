@@ -149,7 +149,7 @@ describe('link name validation (ORISO-UserService#1534)', () => {
 	const editTo = (value: string) => {
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		);
 		fireEvent.change(
@@ -166,6 +166,11 @@ describe('link name validation (ORISO-UserService#1534)', () => {
 	// ORISO-UserService#1543
 	it('limits the link name input to 50 characters', () => {
 		mount();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.changeField'
+			})
+		);
 
 		expect(
 			screen

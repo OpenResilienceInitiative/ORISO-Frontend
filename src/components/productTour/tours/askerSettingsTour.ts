@@ -44,10 +44,12 @@ export const askerSettingsTour: TourDefinition = {
 			contentKey: 'tour.askerSettings.step.twoFactor.intro'
 		},
 		{
+			// #2558: hidden while a password-sealed account needs nothing.
 			id: 'recovery',
 			route: '/profile/einstellungen/sicherheit',
 			target: 'settings-recovery',
 			placement: 'auto',
+			optional: true,
 			titleKey: 'tour.askerSettings.step.recovery.title',
 			contentKey: 'tour.askerSettings.step.recovery.intro'
 		},
