@@ -28,7 +28,11 @@ const meta = {
 			}
 		}
 	},
-	args: { open: true, kind: 'video', onClose: () => undefined }
+	args: {
+		open: true,
+		kind: 'video',
+		onClose: () => undefined
+	}
 } satisfies Meta<typeof PracticeCallStartCard>;
 
 export default meta;
@@ -99,5 +103,20 @@ export const InteractiveSandbox: Story = {
 			// The sheet fades out; the page behind is inert until it has gone.
 			await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
 		}
+	}
+};
+
+/** Frank 2026-11-30: the card's info button opens the other side's phone. */
+export const VideoWithPreview: Story = {
+	name: 'Video · how the supervisor sees it',
+	args: { kind: 'video' },
+	play: async () => {
+		const page = within(document.body);
+		await userEvent.click(
+			await page.findByTestId('practice-preview-toggle')
+		);
+		await expect(
+			await page.findByTestId('perspective-preview-dialog')
+		).toBeTruthy();
 	}
 };
