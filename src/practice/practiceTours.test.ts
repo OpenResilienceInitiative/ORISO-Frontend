@@ -27,8 +27,13 @@ import {
 	practiceHostedTours,
 	practiceLiveChatTour,
 	practiceSupervisionTour,
+	practiceTeamDiscussionTour,
 	practiceTours
 } from './practiceTours';
+import {
+	TEAM_DISCUSSION_TOUR_ID,
+	TEAM_DISCUSSION_TOUR_VERSION
+} from '../components/productTour/tours/teamDiscussionTour';
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
@@ -1036,4 +1041,179 @@ describe('practice tour copy', () => {
 			});
 		}
 	);
+});
+
+describe('practiceTeamDiscussionTour (Teamberatung)', () => {
+	const tour = practiceTeamDiscussionTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+	const de = (key: string) => resolveKey(deTranslations, key) as string;
+
+	it('is a practice-only consultant topic tour of its own, version 1', () => {
+		expect(tour.id).toBe('consultant-team-discussion');
+		expect(tour.id).toBe(TEAM_DISCUSSION_TOUR_ID);
+		expect(tour.version).toBe(1);
+		expect(TEAM_DISCUSSION_TOUR_VERSION).toBe(1);
+		expect(tour.audiences).toEqual(['consultant']);
+		expect(tour.surface).toBe('frontend');
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+		// The guard may store its progress (the UserService allowlist must
+		// carry it as well).
+		expect([...PRACTICE_TOUR_IDS]).toContain(tour.id);
+		expect(practiceHostedTours).toContain(tour);
+		expect(practiceTours).not.toContain(tour);
+		expect(frontendTours.map((t) => t.id)).not.toContain(tour.id);
+	});
+
+	it('pulls the team into an open enquiry and never accepts it', () => {
+		expect(
+			tour.steps.map((s) => [
+				s.id,
+				s.target,
+				s.advanceOn?.type === 'event'
+					? s.advanceOn.name
+					: (s.advanceOn?.type ?? null)
+			])
+		).toEqual([
+			['intro', '', null],
+			['open-enquiry', 'enquiry-list-item', 'click'],
+			[
+				'switch-on',
+				'session-menu-button',
+				PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			],
+			['panel', 'team-discussion-panel', null],
+			[
+				'write',
+				'team-discussion-panel',
+				PRACTICE_TOUR_EVENTS.teamMessageSent
+			],
+			['reply', 'team-discussion-panel', null],
+			['participants', 'team-panel-participants', null],
+			['calls', 'team-panel-calls', null],
+			['notify', 'team-discussion-panel', null],
+			[
+				'switch-off',
+				'session-menu-button',
+				PRACTICE_TOUR_EVENTS.teamChatSwitchedOff
+			],
+			['done', '', null]
+		]);
+		expect(step('open-enquiry').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
+		// Accepting closes the team chat (ADR-016): no step points at it.
+		expect(tour.steps.map((s) => s.target)).not.toContain(
+			'enquiry-accept-button'
+		);
+	});
+
+	it('starts and ends centered, and offers no Back after a switch or a send', () => {
+		expect(step('intro').placement).toBe('center');
+		expect(step('done').placement).toBe('center');
+		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
+			'panel',
+			'reply',
+			'done'
+		]);
+	});
+
+	it('lets the call buttons be used (simulated) and skips only the avatar stack where it is missing', () => {
+		expect(step('calls').interactive).toBe(true);
+		expect(step('calls').advanceOn).toBeUndefined();
+		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
+			'participants'
+		]);
+	});
+
+	it('is unavailable (no steps) where the Träger switched the team chat off', () => {
+		expect(tour.when).toEqual({ flag: 'featureTeamDiscussionEnabled' });
+		expect(resolveTourSteps(tour, TEAM_OFF)).toEqual([]);
+		expect(isPracticeTourAvailable(tour, {})).toBe(true);
+		expect(stepIds(resolveTourSteps(tour))).toHaveLength(11);
+	});
+
+	it('quotes the real labels, so the copy cannot drift from them', () => {
+		const label = (key: string) => `„${de(key)}“`;
+		expect(de(step('switch-on').contentKey)).toContain(label('app.menu'));
+		expect(de(step('switch-on').contentKey)).toContain(
+			label('teamDiscussion.switchOn.menu')
+		);
+		expect(de(step('switch-off').contentKey)).toContain(
+			label('teamDiscussion.switchOff.menu')
+		);
+		expect(de(step('switch-off').contentKey)).toContain(
+			label('teamDiscussion.switchOff.confirm.confirm')
+		);
+		expect(de(step('panel').contentKey)).toContain(
+			label('chatStage.panel.team.onlyMarker')
+		);
+		expect(de(step('notify').contentKey)).toContain(
+			label('notification.eventNotice.mention.title')
+		);
+		expect(de(step('notify').contentKey)).toContain(
+			label('notification.eventNotice.mention.open')
+		);
+		expect(de(step('write').contentKey)).toContain(
+			de('practiceScript.cast.colleague')
+		);
+	});
+
+	it('is named after the panel it opens, in every full locale', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				expect(resolveKey(bundle, tour.titleKey), locale).toBe(
+					resolveKey(bundle, 'chatStage.panel.team.title')
+				);
+			});
+	});
+
+	it('says up front that this practice is invented and nothing is sent', () => {
+		expect(de(step('intro').contentKey)).toMatch(
+			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
+		);
+	});
+
+	it('ships its copy in every full locale, two sentences at most, and a sparse du-form overlay', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				keysOf(tour).forEach((key) => {
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string');
+				});
+			});
+		bundledLocales.forEach(([locale, bundle]) =>
+			tour.steps.forEach((s) => {
+				const text = resolveKey(bundle, s.contentKey);
+				if (typeof text !== 'string') return;
+				expect(
+					text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+					`${locale} ${s.contentKey}`
+				).toBeLessThanOrEqual(2);
+			})
+		);
+		keysOf(tour).forEach((key) => {
+			const deText = resolveKey(deTranslations, key) as string;
+			const informal = resolveKey(deInformalTranslations, key);
+			if (informal !== undefined) {
+				expect(informal, `${key} duplicates de`).not.toBe(deText);
+			}
+			if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(deText)) {
+				expect(
+					typeof informal,
+					`${key} is formal in de but has no du-form`
+				).toBe('string');
+			}
+		});
+	});
+
+	it('says "advice seeker" in English, never "help seeker"', () => {
+		const english = keysOf(tour)
+			.map((key) => resolveKey(enTranslations, key) as string)
+			.join(' ');
+		expect(english).toMatch(/advice seeker/);
+		expect(english).not.toMatch(/help seeker/i);
+	});
 });

@@ -6684,6 +6684,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Consultation d’équipe",
+			"summary": "Comment activer le chat d’équipe pour une demande ouverte, interroger votre équipe et désactiver à nouveau le chat.",
+			"step": {
+				"intro": {
+					"title": "Consultation d’équipe : interroger l’équipe",
+					"intro": "Ceci est un exercice : toutes les personnes sont inventées, rien n’est envoyé ni enregistré. Dans la consultation d’équipe, vous discutez d’une demande ouverte avec votre équipe avant que quelqu’un ne l’accepte ; la personne qui demande conseil n’en voit rien."
+				},
+				"openEnquiry": {
+					"title": "Ouvrir la demande",
+					"intro": "Une demande d’exercice attend dans la liste. Cliquez dessus pour l’ouvrir ; vous n’avez pas besoin de l’accepter."
+				},
+				"switchOn": {
+					"title": "Activer le chat d’équipe",
+					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Activer le chat d’équipe ». Le chat d’équipe ne concerne que cette demande."
+				},
+				"panel": {
+					"title": "Réservé à l’équipe",
+					"intro": "Le chat d’équipe de cette demande est maintenant ouvert à droite. La mention « Réservé à l’équipe » indique que la personne qui demande conseil n’y participe pas."
+				},
+				"write": {
+					"title": "Interroger l’équipe",
+					"intro": "Tapez @, choisissez Alex (exercice) et demandez brièvement qui peut reprendre la demande. Envoyez ensuite le message."
+				},
+				"reply": {
+					"title": "Réponse de l’équipe",
+					"intro": "Alex (exercice) a répondu. Dès que quelqu’un accepte la demande, le chat d’équipe est fermé et reste seulement lisible."
+				},
+				"participants": {
+					"title": "Qui participe",
+					"intro": "En haut, vous voyez qui participe au chat d’équipe. Tous les collègues qui voient cette demande peuvent y participer."
+				},
+				"calls": {
+					"title": "Appels avec l’équipe",
+					"intro": "Ici, vous lancez un appel vidéo ou audio avec l’équipe si votre organisme l’autorise. Essayez : personne n’est appelé pendant l’exercice."
+				},
+				"notify": {
+					"title": "Prévenir les collègues",
+					"intro": "Toute personne que vous mentionnez avec @ reçoit la notification « Mention dans le chat d’équipe ». « Ouvrir le chat d’équipe » l’amène directement ici."
+				},
+				"switchOff": {
+					"title": "Désactiver le chat d’équipe",
+					"intro": "Cliquez à nouveau sur ⋮, puis sur « Désactiver le chat d’équipe » et confirmez avec « Désactiver ». L’historique reste lisible, et vous pouvez réactiver le chat tant que la demande est ouverte."
+				},
+				"done": {
+					"title": "Bravo !",
+					"intro": "Vous savez maintenant comment associer votre équipe à une demande. Utilisez le bouton ci-dessous pour terminer l’exercice."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Créer un cercle de parole",
 			"summary": "Créer, partager et lancer un cercle de parole modéré.",

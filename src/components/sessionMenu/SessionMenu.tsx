@@ -985,6 +985,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						aria-expanded={Boolean(flyoutOpen)}
 						aria-controls="flyout"
 						aria-label={menuLabel}
+						// The Teamberatung tour points at ⋮ (its flyout cannot
+						// be pointed at). Desktop trigger only: practice runs
+						// from the large layout, where the mobile one is hidden.
+						data-tour-target="session-menu-button"
 					>
 						<MenuVerticalIcon
 							title={translate('app.menu')}

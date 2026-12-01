@@ -6599,6 +6599,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Team consultation",
+			"summary": "How to switch on the team chat for an open request, ask your team and switch the chat off again.",
+			"step": {
+				"intro": {
+					"title": "Team consultation: ask your team",
+					"intro": "This is practice: all people are invented, and nothing is sent or saved. In a team consultation you discuss an open request with your team before anyone accepts it; the advice seeker sees none of it."
+				},
+				"openEnquiry": {
+					"title": "Open the request",
+					"intro": "A practice request is waiting in the list. Click it to open it; you do not need to accept it."
+				},
+				"switchOn": {
+					"title": "Switch on the team chat",
+					"intro": "Click ⋮ (“More settings”) at the top right, then “Switch on team chat”. The team chat belongs to this request only."
+				},
+				"panel": {
+					"title": "Team only",
+					"intro": "The team chat for this request is now open on the right. The “Team only” label shows that the advice seeker is not part of it."
+				},
+				"write": {
+					"title": "Ask your team",
+					"intro": "Type @, choose Alex (practice) and briefly ask who can take the request. Then send the message."
+				},
+				"reply": {
+					"title": "An answer from the team",
+					"intro": "Alex (practice) has replied. As soon as someone accepts the request, the team chat closes and can only be read."
+				},
+				"participants": {
+					"title": "Who is in it",
+					"intro": "At the top you see who is in the team chat. All colleagues who can see this request can take part."
+				},
+				"calls": {
+					"title": "Calls with the team",
+					"intro": "Here you start a video or audio call with the team, where your organisation allows it. Try it: in the exercise nobody is called."
+				},
+				"notify": {
+					"title": "Notifications",
+					"intro": "Anyone you mention with @ gets the notification “Mention in the team chat”. “Open team chat” takes them straight here."
+				},
+				"switchOff": {
+					"title": "Switch off the team chat",
+					"intro": "Click ⋮ again, then “Switch off team chat”, and confirm with “Switch off”. The history stays readable, and you can switch the chat on again while the request is open."
+				},
+				"done": {
+					"title": "Well done!",
+					"intro": "You now know how to bring your team into a request. Use the button below to end the practice."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Setting up a conversation circle",
 			"summary": "Create, share and start a moderated conversation circle.",
