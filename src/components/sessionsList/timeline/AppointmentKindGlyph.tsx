@@ -8,7 +8,7 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { ReactComponent as ChatIcon } from '../../../resources/img/icons/modality-chat.svg';
 import CallOutlinedIcon from '@mui/icons-material/CallOutlined';
 import { ReactComponent as VideoIcon } from '../../../resources/img/icons/modality-video.svg';
-import { ReactComponent as LocationIcon } from '../../../resources/img/icons/location.svg';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import type { EntryModality } from './timelineModel';
 
 /**
@@ -17,6 +17,19 @@ import type { EntryModality } from './timelineModel';
  */
 const PhoneIcon = ({ className }: React.SVGProps<SVGSVGElement>) => (
 	<CallOutlinedIcon
+		className={className}
+		aria-hidden="true"
+		focusable="false"
+	/>
+);
+
+/**
+ * On site: the Material place pin at the size and colour of its three
+ * siblings (Frank, 01.12.2026 *6). The old `location.svg` was a 12×14 glyph
+ * painted black, which vanished in dark mode.
+ */
+const LocationIcon = ({ className }: React.SVGProps<SVGSVGElement>) => (
+	<PlaceOutlinedIcon
 		className={className}
 		aria-hidden="true"
 		focusable="false"
