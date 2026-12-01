@@ -155,7 +155,6 @@ describe('Settings → Anzeige (FE#1134)', () => {
 		const group = profileRoutesSettings(
 			[],
 			{} as AppConfigInterface,
-			true,
 			null,
 			personalDisplayAvailable
 		).find((entry) => isTabGroup(entry) && entry.url === '/anzeige');
