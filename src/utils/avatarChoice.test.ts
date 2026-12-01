@@ -6,7 +6,8 @@ import {
 	chosenAvatarOf,
 	counsellorChoiceOf,
 	COUNSELLOR_MOTIF_FILES,
-	ownAskerAvatar
+	ownAskerAvatar,
+	personAvatarChoiceOf
 } from './avatarChoice';
 import { generateAvatarForUser } from './pseudonymGenerator';
 
@@ -103,5 +104,33 @@ describe('ownAskerAvatar (FE#2209: one animal everywhere)', () => {
 		expect(ownAskerAvatar('guest-1', { avatarId: 'unicorn' })).toEqual(
 			generateAvatarForUser('guest-1')
 		);
+	});
+
+	describe('personAvatarChoiceOf (Frank, 2026-12-01)', () => {
+		it('gives a counsellor who never chose their initials', () => {
+			expect(personAvatarChoiceOf(null, true)).toEqual({
+				kind: 'initials'
+			});
+			expect(
+				personAvatarChoiceOf({ avatarKind: null, avatarId: null }, true)
+			).toEqual({ kind: 'initials' });
+		});
+
+		it('keeps an advice seeker without a choice on the derived animal', () => {
+			expect(personAvatarChoiceOf(null, false)).toBeNull();
+			expect(personAvatarChoiceOf({ avatarId: 'fox' }, false)).toEqual({
+				kind: 'animal',
+				file: 'fox.svg'
+			});
+		});
+
+		it('keeps a counsellor chosen motif unchanged', () => {
+			expect(
+				personAvatarChoiceOf(
+					{ avatarKind: 'ICON', avatarId: 'owl' },
+					true
+				)
+			).toEqual({ kind: 'motif', file: 'owl.svg' });
+		});
 	});
 });
