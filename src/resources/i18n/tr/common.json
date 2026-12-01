@@ -3426,7 +3426,8 @@
 				},
 				"title": "Ayarlar",
 				"keyboardShortcuts": "Klavye Kısayolları",
-				"myLinks": "Bağlantılarım"
+				"myLinks": "Bağlantılarım",
+				"callDevices": "Kamera ve ses"
 			},
 			"favourites": "Varsayılanlarım"
 		},
@@ -8725,5 +8726,23 @@
 			"skip": "Atla",
 			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, mikrofon ve hoparlör",
+		"intro": "Aramalarınız bu seçimle başlar. Yalnızca bu cihazdaki bu tarayıcı için geçerlidir.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Hoparlör",
+		"browserDefault": "Tarayıcı varsayılanı",
+		"start": "Cihazları test et",
+		"startHint": "Tarayıcınız kamera ve mikrofon için izin isteyecek. Ancak bundan sonra cihazlarınızı seçebilirsiniz.",
+		"asking": "Tarayıcınız kamera ve mikrofon için izin istiyor …",
+		"stop": "Testi bitir",
+		"retry": "Tekrar kontrol et",
+		"speakerNotChoosable": "Tarayıcınız hoparlörü kendisi seçer. Cihazınızın ses ayarlarından ayarlayabilirsiniz.",
+		"savedMissing": "„{{label}}“ şu anda bağlı değil. O zamana kadar arama varsayılan cihazı kullanır.",
+		"blur": "Arka planı bulanıklaştır",
+		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
+		"reset": "Seçimi sıfırla"
 	}
 }

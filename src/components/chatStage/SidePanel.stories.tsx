@@ -742,6 +742,28 @@ export const Phone390: Story = {
 	}
 };
 
+/** #2599: on the phone the back FAB steps aside while the composer has focus. */
+export const Phone390FabHidesWhileTyping: Story = {
+	...Phone390,
+	name: 'Phone 390 — back FAB hides while typing',
+	play: async ({ canvasElement }) => {
+		const fab = () =>
+			canvasElement.querySelector('[data-cy="channel-switcher-fab"]');
+		await waitFor(() => expect(fab()).not.toBeNull());
+		const editor = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message [contenteditable="true"]'
+			);
+			expect(node).not.toBeNull();
+			return node as HTMLElement;
+		});
+		await userEvent.click(editor);
+		await waitFor(() => expect(fab()).toBeNull());
+		editor.blur();
+		await waitFor(() => expect(fab()).not.toBeNull());
+	}
+};
+
 /*
  * ---------------------------------------------------------------------------
  * The four states commit `d5700f31` dropped with the B1 stories.

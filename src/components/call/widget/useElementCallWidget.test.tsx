@@ -376,6 +376,26 @@ describe('useElementCallWidget', () => {
 			expect(fragment.get('videoInput')).toBe('Logitech C920 & Co');
 		});
 
+		it('puts the saved speaker and background blur on the widget URL (#2558)', async () => {
+			const client = createClient();
+			const { result } = renderHook(() =>
+				useElementCallWidget(client, {
+					roomId: CALL_ROOM,
+					isVideo: true,
+					callStart: {
+						audioOutput: 'Jabra Evolve2 Headset',
+						backgroundBlur: false
+					}
+				})
+			);
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+
+			const fragment = fragmentOf(result.current.url!);
+			expect(fragment.get('audioOutput')).toBe('Jabra Evolve2 Headset');
+			expect(fragment.get('backgroundBlur')).toBe('false');
+			expect(fragment.has('audioEnabled')).toBe(false);
+		});
+
 		it('leaves them off the URL without a check', async () => {
 			const client = createClient();
 			const { result } = renderHook(() =>
@@ -391,7 +411,9 @@ describe('useElementCallWidget', () => {
 				'audioEnabled',
 				'videoEnabled',
 				'audioInput',
-				'videoInput'
+				'videoInput',
+				'audioOutput',
+				'backgroundBlur'
 			])
 				expect(fragment.has(name)).toBe(false);
 		});
