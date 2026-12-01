@@ -13,8 +13,8 @@ vi.mock('../../globalState', () => ({
 vi.mock('./SecurityPrivacySettings', () => ({
 	SecurityPrivacySettings: () => null
 }));
-vi.mock('./ConsultantNotifications', () => ({
-	ConsultantNotifications: () => null
+vi.mock('./NotificationsCard', () => ({
+	NotificationsCard: () => null
 }));
 vi.mock('./EmailNotifications', () => ({ EmailNotification: () => null }));
 vi.mock('./NotificationSettings', () => ({
@@ -28,6 +28,9 @@ vi.mock('./BrowserNotifications', () => ({
 	BrowserNotification: () => null
 }));
 vi.mock('./Locale', () => ({ Locale: () => null }));
+vi.mock('../../features/personal-display/DisplayViaSidebarSetting', () => ({
+	DisplayViaSidebarSetting: () => null
+}));
 vi.mock('../timelineSettings/TimelineSettings', () => ({
 	TimelineSettings: () => null
 }));

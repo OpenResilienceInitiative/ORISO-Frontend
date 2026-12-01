@@ -1099,10 +1099,13 @@ const expectCardLayout = async (
 				.classList.contains('sessionsListItem--active')
 		).toBe(selected);
 
-		// The tag sits level with the menu pill at the top of the chip row.
+		// The tag is centred on the menu pill (Frank 2026-11-30, *7).
 		const tag = at('.sessionsListItem__topic');
 		const menu = at('.sessionsListItem__menuIcon');
-		await expect(Math.round(tag.top)).toBe(Math.round(menu.top));
+		const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+		await expect(Math.abs(middle(tag) - middle(menu))).toBeLessThanOrEqual(
+			1
+		);
 
 		// 48 px avatar straight under the chip row, with the shared chat outline.
 		const avatar = at('.sessionsListItem__icon');

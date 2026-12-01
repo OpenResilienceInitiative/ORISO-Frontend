@@ -376,7 +376,7 @@ export const Profile = () => {
 										</div>
 									))
 							: subpage && (
-									<div className="title text--nowrap text--bold text--center flex__col--50p">
+									<div className="title profile__subpageTitle text--bold text--center flex__col--50p">
 										{subpage?.title}
 									</div>
 								)}
