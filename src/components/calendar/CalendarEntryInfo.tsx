@@ -143,8 +143,13 @@ export const CalendarEntryInfo = ({
 	const summary = [date, startLine, duration].filter(Boolean).join(' · ');
 
 	const person = colleague?.displayName ?? label(entry, !!colleague);
-	const withPerson =
-		!colleague && entry.type === 'appointment' && entry.title;
+	// "Mit": one's own appointment names the person; a colleague's keeps
+	// the privacy-aware label ("Belegt" unless the Träger shows names).
+	const withValue = colleague
+		? label(entry, true)
+		: entry.type === 'appointment' && entry.title
+			? t('calendar.entryMenu.withYou', { name: entry.title })
+			: undefined;
 	const shownActions = actions.filter((action) => action !== 'chat');
 
 	const copy = async () => {
@@ -370,13 +375,11 @@ export const CalendarEntryInfo = ({
 										value={duration}
 									/>
 								)}
-								{withPerson && (
+								{withValue && (
 									<InfoFactRow
 										icon={PersonOutlineRoundedIcon}
 										label={t('calendar.info.with')}
-										value={t('calendar.entryMenu.withYou', {
-											name: entry.title
-										})}
+										value={withValue}
 									/>
 								)}
 								{entry.address && (

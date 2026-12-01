@@ -55,3 +55,37 @@ describe('CalendarEntryInfo date', () => {
 		expect(document.body.textContent).not.toContain('17.11.26');
 	});
 });
+
+/* Review on #2619: a colleague's entry keeps its privacy-aware label. */
+describe('CalendarEntryInfo for a colleague', () => {
+	const colleague = {
+		id: 'kaya',
+		displayName: 'A. Kaya',
+		agencyName: 'Beratung Nord'
+	} as never;
+	const open = (title?: string) =>
+		render(
+			<CalendarEntryInfo
+				entry={{
+					...entry('2026-11-16T10:00:00', '2026-11-16T11:00:00'),
+					ownerId: 'kaya',
+					title
+				}}
+				colleague={colleague}
+				actions={[]}
+				onBack={vi.fn()}
+				onAction={vi.fn()}
+			/>
+		);
+
+	it('names the person when the Träger shows names', () => {
+		open('ruhiges_yak');
+		expect(screen.getByText('A. Kaya')).toBeTruthy();
+		expect(screen.getByText('ruhiges_yak')).toBeTruthy();
+	});
+
+	it('says only "belegt" without a name', () => {
+		open(undefined);
+		expect(screen.getByText('calendar.types.colleague')).toBeTruthy();
+	});
+});
