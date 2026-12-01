@@ -124,7 +124,7 @@ describe('RegistrationProvider: the consulting type a registration add-on chose'
 
 		vi.mocked(apiGetAgencyById).mockReturnValueOnce(new Promise(() => {}));
 		const firstPage = renderProvider(false);
-		expect(apiGetAgencyById).toHaveBeenCalledWith(AGENCY_ID);
+		expect(apiGetAgencyById).toHaveBeenCalledWith(AGENCY_ID, false, true);
 		expect(screen.queryByTestId('consulting-type')).toBeNull();
 		expect(stored()).toEqual(draft);
 

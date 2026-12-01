@@ -38,7 +38,8 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 
 	@include breakpoint($fromLarge) {
 		margin: var(--session-card-margin, 24px);
-		border: 1px solid var(--oriso-primary-fixed-dim, #ffb4aa);
+		border: 1px solid
+			var(--oriso-outline-rest, var(--oriso-primary-fixed-dim, #ffb4aa));
 		border-radius: var(--session-card-radius, 28px);
 	}
 
@@ -49,7 +50,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 
 	// #597: active border when the session/chat chrome is focused/clicked,
 	// but not when the composer text area is selected.
-	&:focus-within:not(:has(.textarea__wrapper-send-message--selected)) {
+	&:focus-within:not(
+			:has(.textarea__wrapper-send-message--selected),
+			:has(.textarea__wrapper-send-message[data-auto-focused])
+		) {
 		@include breakpoint($fromLarge) {
 			border: 2px solid var(--m3-primary-container, #cc1e1c);
 		}

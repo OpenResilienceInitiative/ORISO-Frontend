@@ -19,12 +19,11 @@
 	justify-content: center;
 	cursor: ns-resize;
 	touch-action: none;
-	z-index: 5;
 
-	// The phone toolbar overlaps the card edge; keep the drag target above it.
-	@media screen and (width <= 899px) {
-		z-index: 21;
-	}
+	// The format toolbar (`.textarea__figmaToolbar`, z 20) overlaps the card
+	// edge on phone and desktop; keep the whole drag target above it so the
+	// pill itself can be grabbed (FE#1134). Format menus sit far higher.
+	z-index: 21;
 
 	// T31: `edge` centres the 16 px touch zone — and so the pill — on the
 	// card's top edge; `inside` (default) keeps it 4 px under the edge.
@@ -40,7 +39,12 @@
 		width: 57px;
 		height: 4px;
 		border-radius: 24px;
-		background: var(--m3-primary-fixed-dim, #ffb4aa);
+
+		// FE#1134: a tool, not a state: neutral in dark (engine token).
+		background: var(
+			--oriso-drag-handle,
+			var(--m3-primary-fixed-dim, #ffb4aa)
+		);
 		transition:
 			background-color 150ms ease,
 			transform 150ms ease;
@@ -55,6 +59,22 @@
 	// instead of staying pale on an active field. Since Frontend#1134 that
 	// border is `--m3-primary` (readable in dark too). Declared before
 	// `--touched` so a drag still darkens it further.
+	// FE#1134: at rest the pill takes the colour of the field line it sits
+	// on, so the supervision and team composers keep one colour family.
+	.textarea__wrapper-send-message--supervision &__pill {
+		background: var(
+			--oriso-outline-accent,
+			var(--m3-primary-fixed-dim, #ffb4aa)
+		);
+	}
+
+	.textarea__wrapper-send-message--team &__pill {
+		background: var(
+			--oriso-accent-outline-rest,
+			var(--m3-secondary-fixed-dim, #bec7d4)
+		);
+	}
+
 	.textarea__wrapper-send-message--selected &__pill {
 		background: var(--m3-primary, #a5000a);
 	}
@@ -70,7 +90,7 @@
 
 	&--touched &__pill,
 	&:active &__pill {
-		background: var(--m3-primary-outline, #930008);
+		background: $handle-grabbed-color;
 		transform: scaleY(1.75) scaleX(1.1);
 	}
 }

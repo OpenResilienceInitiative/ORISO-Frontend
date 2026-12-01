@@ -1,6 +1,11 @@
 {
 	"personalDisplay": {
 		"title": "Görünüm",
+		"viaSidebar": {
+			"title": "Menü çubuğu",
+			"label": "Menü çubuğunda görünüm",
+			"description": "“Görünüm” (yazı boyutu, renk şeması, kontrast) menü çubuğunda ayrı bir öğe olarak gösterilir. Kapalıyken bu ayarları yine burada, profilinizde bulursunuz."
+		},
 		"accessibility": "Erişilebilirlik",
 		"textSize": "Metin boyutu",
 		"currentSize": "Seçilen metin boyutu",
@@ -85,8 +90,10 @@
 		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
 			"legend": "Kaydırma",
-			"panes": "İki alan: üstte gelecek, altta geçmiş",
-			"single": "Tek zaman çizelgesi: gelecek ancak „Şimdi“nin ötesine çekmeye devam edince açılır"
+			"panes": "İki alan",
+			"single": "Tek zaman çizelgesi",
+			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
+			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
 		},
 		"reveal": {
 			"legend": "Randevular yaklaşırken göster",
@@ -1854,6 +1861,14 @@
 		"zu": "isiZulu"
 	},
 	"login": {
+		"progress": {
+			"secure": "Bağlantı korunuyor",
+			"verify": "Erişim kontrol ediliyor",
+			"keys": "Anahtarlar hazırlanıyor",
+			"decrypt": "Şifre çözülüyor",
+			"session": "Oturum açılıyor",
+			"counter": "Adım {{current}} / {{total}}"
+		},
 		"button": {
 			"label": "Giriş yap"
 		},
@@ -2097,7 +2112,11 @@
 			},
 			"loadError": "Sohbet giriş alanı yüklenemedi. Lütfen tekrar deneyin.",
 			"retry": "Tekrar dene",
+			"editFailedTitle": "Değişiklik kaydedilemedi",
+			"editFailedText": "Metniniz düzenleyicide duruyor. Tekrar deneyin.",
 			"toolbar": {
+				"selectionFormats": "Seçili metni biçimlendir",
+				"slashFormats": "Biçimlendirme komutları",
 				"openTools": "Tüm araçlara geri dön",
 				"closeTools": "Kompakt araçlara geç",
 				"more": "Diğer araçlar",
@@ -2798,6 +2817,7 @@
 				"notJoined": "Katılımınız onaylanana ve oda yüklenene kadar salt okunur.",
 				"supervisorNoComposer": "Süpervizör olarak burada tepki verebilirsiniz ama yazamazsınız.",
 				"teamClosed": "Ekip sohbeti kapandı.",
+				"threadsDisabled": "Burada konu içinde yanıt verilemez.",
 				"curtained": "Bu vaka şu anda sizin için görünür değil.",
 				"hiddenNotYours": "Bu görüşme sizin vakalarınızdan biri değil; bu yüzden etkinlik burada göstermiyor.",
 				"hiddenNotJoined": "Bu görüşmeye katılmadınız; bu yüzden etkinlik burada göstermiyor.",
@@ -2882,7 +2902,13 @@
 		},
 		"browserNotifications": {
 			"denied": {
-				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir."
+				"message": "Bu tarayıcı için bildirim almayı reddettiniz. Anlık bildirimleri etkinleştirmek için önce tarayıcı ayarlarınızda izin vermeniz gerekir.",
+				"title": "Bu tarayıcıda engellendi",
+				"intro": "Tarayıcınız bu site için bildirimlere izin vermiyor. Bunu yalnızca siz tarayıcıda değiştirebilirsiniz:",
+				"step1": "Adres çubuğunun solundaki kilit veya ayar simgesine tıklayın.",
+				"step2": "„Bildirimler“ seçeneğini „İzin ver“ olarak ayarlayın.",
+				"step3": "Buraya geri dönün ve „Tekrar kontrol et“e dokunun.",
+				"recheck": "Tekrar kontrol et"
 			},
 			"description": "Çevrimiçi iseniz, yeni bir mesaj aldığınızda sizi bu tarayıcıda bilgilendireceğiz.",
 			"initialEnquiry": {
@@ -2941,7 +2967,11 @@
 				"button": {
 					"cancel": "İptal",
 					"edit": "Düzenle",
-					"save": "Kaydet"
+					"save": "Kaydet",
+					"change": "Değiştir",
+					"set": "Belirle",
+					"changeField": "{{field}} değiştir",
+					"setField": "{{field}} belirle"
 				}
 			},
 			"email": "E-posta adresi",
@@ -2978,7 +3008,8 @@
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
 					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
-				}
+				},
+				"emptyValue": "Henüz etkin bir özel ad yok"
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3562,7 +3593,26 @@
 			"conversation": "Danışmanlık",
 			"usernameShown": "Görünen ad yok – kullanıcı adınız görünür",
 			"edit": "{{name}} için görünen adı değiştir",
+			"set": "{{name}} için görünen adı belirle",
 			"inputLabel": "{{name}} için görünen ad"
+		},
+		"notificationsCard": {
+			"title": "Bildirimler",
+			"description": "Sizi yeniliklerden nasıl ve nerede haberdar ettiğimiz.",
+			"email": {
+				"title": "E-posta ile",
+				"description": "Oturum açık değilken."
+			},
+			"browser": {
+				"title": "Bu tarayıcıda",
+				"description": "ORISO bu tarayıcıda açık olduğu sürece açılır pencereler."
+			},
+			"lists": {
+				"title": "Liste başına ses, görünüm ve filtre",
+				"description": "Ne duyacağınızı ve göreceğinizi doğrudan listede ayarlayın.",
+				"enquiries": "Talepleri ayarla",
+				"sessions": "Görüşmeleri ayarla"
+			}
 		}
 	},
 	"qrCode": {
@@ -4290,6 +4340,7 @@
 			"accessDenied": "Erişim reddedildi",
 			"accessGranted": "Erişim verildi",
 			"awaitingApproval": "Onay bekleniyor",
+			"awaitingApprovalShort": "İstendi",
 			"hiddenPreview": "Talep onaylanana kadar bilgiler gizli kalır",
 			"requestAccess": "Erişim talep et"
 		},
@@ -5616,12 +5667,13 @@
 				"not_started": "Başlatılmadı",
 				"in_progress": "Devam ediyor",
 				"completed": "Tamamlandı",
-				"skipped": "Atlandı"
+				"skipped": "Atlandı",
+				"completedOn": "{{date}} tarihinde tamamlandı"
 			},
 			"action": {
 				"start": "Başlat",
 				"continue": "Devam et",
-				"restart": "Yeniden başlat"
+				"restart": "Tekrar başlat"
 			}
 		},
 		"step": {
@@ -5679,7 +5731,8 @@
 			"hint": {
 				"on": "Açık: sağ alttaki „?“ düğmesi turlarınızı açar. Bir görüşme açıkken gizlenir.",
 				"off": "Kapalı: „?“ düğmesi gizli. Turlarınızı yine burada bulabilirsiniz."
-			}
+			},
+			"autoHide": "„?“ düğmesi bir görüşme açıkken, bir tur sürerken veya arama çubuğu görünürken kendiliğinden gizlenir."
 		},
 		"practice": {
 			"step": {
@@ -6359,6 +6412,9 @@
 			"back": "Geri",
 			"confirm": "Anladım",
 			"loading": "Yasal metin yükleniyor…",
+			"loadError": {
+				"text": "Yasal metin yüklenemedi. Lütfen daha sonra tekrar deneyin."
+			},
 			"missing": {
 				"text": "Bu hizmet için burada bir hukuki metin tanımlanmamış.",
 				"link": "Tanımlı adrese git"
@@ -6539,7 +6595,13 @@
 			"title": "Turlar",
 			"open": "Turları aç",
 			"close": "Turları kapat",
-			"manage": "Turları yönet"
+			"manage": "Turları yönet",
+			"hide": "Yardım düğmesini gizle",
+			"hideConfirm": "Gizlensin mi?",
+			"hideWhere": "Yardım → Turlar altında yeniden gösterebilirsiniz",
+			"resetPosition": "Konumu sıfırla",
+			"dragHint": "Taşımak için sürükleyin",
+			"moveHint": "Taşımak için sürükleyin veya Alt + ok tuşlarına basın"
 		},
 		"caseHandover": {
 			"title": "Vakaları devretmek",
@@ -7560,7 +7622,8 @@
 			"title": "Doğrudan davetlerim",
 			"qr": "QR kodunu göster",
 			"active": "{{name}} etkin",
-			"edit": "{{name}} düzenle"
+			"edit": "{{name}} düzenle",
+			"delete": "{{name}} sil"
 		},
 		"entry": {
 			"inactive": "Bu bağlantı artık etkin değil.",
@@ -7631,6 +7694,14 @@
 			"cancel": "İptal",
 			"retry": "Tekrar dene",
 			"openOwnSessions": "Görüşmelerime git"
+		},
+		"delete": {
+			"action": "Sil",
+			"title": "Doğrudan davet silinsin mi?",
+			"text": "\"{{name}}\" silinecek. Bağlantı artık çalışmayacak. Bu bağlantıyla başlayan görüşmeler kalır.",
+			"confirm": "Sil",
+			"cancel": "İptal",
+			"failed": "Doğrudan davet silinemedi. Lütfen tekrar deneyin."
 		}
 	},
 	"dashboard": {

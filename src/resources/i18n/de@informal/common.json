@@ -1,4 +1,9 @@
 {
+	"personalDisplay": {
+		"viaSidebar": {
+			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet findest du diese Einstellungen weiterhin hier in deinem Profil."
+		}
+	},
 	"consultant": {
 		"assignedLabel": "Deine Beratungsperson"
 	},
@@ -2022,7 +2027,7 @@
 			"action": {
 				"start": "Starten",
 				"continue": "Fortsetzen",
-				"restart": "Neu starten"
+				"restart": "Nochmal starten"
 			}
 		},
 		"step": {
@@ -3344,6 +3349,9 @@
 			"error": {
 				"text": "Bitte versuche es noch einmal."
 			}
+		},
+		"delete": {
+			"failed": "Die Direkteinladung konnte nicht gelöscht werden. Bitte versuche es erneut."
 		}
 	},
 	"temporaryAccount": {

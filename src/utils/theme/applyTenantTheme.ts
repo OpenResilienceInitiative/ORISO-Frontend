@@ -34,6 +34,10 @@ export interface TenantThemingSeedFields {
 	secondaryColor?: string | null;
 	accent?: string | null;
 	signal?: string | null;
+	/** "Hauptfarbe Dunkelmodus" (FE#1134): Träger override for the dark main colour; derived from `primaryColor` when unset. */
+	darkModeMainColor?: string | null;
+	/** "Akzentfarbe Dunkelmodus" (FE#1134): Träger override for the dark accent colour; derived when unset. */
+	darkModeAccentColor?: string | null;
 }
 
 /**
@@ -69,7 +73,9 @@ export const readTenantSeeds = (
 	return {
 		primary,
 		accent: absentIfBlank(theming?.accent),
-		signal: absentIfBlank(theming?.signal)
+		signal: absentIfBlank(theming?.signal),
+		primaryDark: absentIfBlank(theming?.darkModeMainColor),
+		accentDark: absentIfBlank(theming?.darkModeAccentColor)
 	};
 };
 
@@ -221,6 +227,36 @@ const resolveTenantPalette = (
 		}
 	}
 
+	if (seeds.primaryDark !== undefined) {
+		const darkResult = tryComputePalette(
+			{ primary: seeds.primary, primaryDark: seeds.primaryDark },
+			(error) => {
+				warn(
+					'Tenant theming: dark accent override is invalid, computing it.',
+					error
+				);
+			}
+		);
+		if (darkResult) {
+			resolved.primaryDark = seeds.primaryDark;
+		}
+	}
+
+	if (seeds.accentDark !== undefined) {
+		const darkResult = tryComputePalette(
+			{ primary: seeds.primary, accentDark: seeds.accentDark },
+			(error) => {
+				warn(
+					'Tenant theming: dark accent colour override is invalid, computing it.',
+					error
+				);
+			}
+		);
+		if (darkResult) {
+			resolved.accentDark = seeds.accentDark;
+		}
+	}
+
 	const { tokens } =
 		resolved.accent === undefined && resolved.signal === undefined
 			? primaryResult
@@ -235,6 +271,12 @@ const resolveTenantPalette = (
 			}),
 			...(resolved.signal !== undefined && {
 				signal: normalizeHex(resolved.signal, 'signal')
+			}),
+			...(resolved.primaryDark !== undefined && {
+				primaryDark: normalizeHex(resolved.primaryDark, 'primaryDark')
+			}),
+			...(resolved.accentDark !== undefined && {
+				accentDark: normalizeHex(resolved.accentDark, 'accentDark')
 			})
 		},
 		tokens

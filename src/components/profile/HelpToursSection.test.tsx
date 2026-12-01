@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -29,8 +30,18 @@ import {
 import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
 import { ProfileCardList } from './ProfileCardList';
 import { profileRoutesHelp } from './profileHelp.routes';
+import { apiGetAgenciesByIds } from '../../api/apiGetAgenciesByIds';
+import { resetCounsellorAgencyFormatsForTests } from '../../hooks/useCounsellorAgencyFormats';
+import { versionedTourProgressRepository } from '../productTour/versionedTourProgressRepository';
+import {
+	consultantMailCounsellingTour,
+	consultantWalkthroughTour
+} from '../productTour/tourDefinitions';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('../../api/apiGetAgenciesByIds', () => ({
+	apiGetAgenciesByIds: vi.fn()
+}));
 vi.mock('react-i18next', async () => {
 	const { makeTranslate } = await import(
 		'../../practice/practiceTestTranslate'
@@ -46,6 +57,8 @@ interface HelpScenario {
 	authorities?: string[];
 	supervision?: boolean;
 	oneOnOne?: boolean;
+	circleEnabled?: boolean;
+	agencies?: Array<{ id: number; name: string }>;
 }
 let savedPreference = false;
 
@@ -56,7 +69,9 @@ const renderHelp = ({
 	platformTours = true,
 	authorities = [AUTHORITIES.CONSULTANT_DEFAULT],
 	supervision = true,
-	oneOnOne = true
+	oneOnOne = true,
+	circleEnabled = false,
+	agencies = []
 }: HelpScenario = {}) => {
 	const store = createStore();
 	const settings = {
@@ -69,6 +84,7 @@ const renderHelp = ({
 		const userData = {
 			userId: 'help-user',
 			grantedAuthorities: authorities,
+			agencies,
 			isWalkThroughEnabled: ownSwitch
 		};
 		const elements = profileRoutesHelp(settings as never)
@@ -104,7 +120,9 @@ const renderHelp = ({
 												featureSupervisionEnabled:
 													supervision,
 												featureSupervisionOneOnOneChatsEnabled:
-													oneOnOne
+													oneOnOne,
+												featureSelfHelpGroupsEnabled:
+													circleEnabled
 											}
 										}
 									} as never
@@ -129,6 +147,8 @@ const renderHelp = ({
 
 beforeEach(() => {
 	savedPreference = false;
+	resetCounsellorAgencyFormatsForTests();
+	vi.mocked(apiGetAgenciesByIds).mockResolvedValue([]);
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (input: Request) => {
@@ -145,6 +165,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	resetCounsellorAgencyFormatsForTests();
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
@@ -262,6 +284,72 @@ describe('Help learning card', () => {
 		);
 	});
 
+	it('says next to the switch when the "?" hides itself', async () => {
+		renderHelp({ authorities: [AUTHORITIES.ASKER_DEFAULT] });
+		const preference = (
+			await screen.findByRole('switch', {
+				name: 'Rundgang-Knopf anzeigen'
+			})
+		).closest<HTMLElement>('[data-testid="tour-launcher-switch"]')!;
+		expect(
+			within(preference).getByText(
+				'Der Knopf „?“ blendet sich von selbst aus, solange ein Gespräch offen ist, ein Rundgang läuft oder die Anrufleiste zu sehen ist.'
+			)
+		).toBeTruthy();
+	});
+
+	it('marks completed tours with a check mark and the date, and offers "Nochmal starten"', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (input: Request) =>
+				String(input.url).includes('/tutorials/progress')
+					? new Response(
+							JSON.stringify([
+								{
+									tourId: consultantWalkthroughTour.id,
+									tourVersion:
+										consultantWalkthroughTour.version,
+									surface: 'frontend',
+									status: 'completed',
+									completedAt: '2026-07-07T10:00:00Z'
+								},
+								{
+									tourId: consultantMailCounsellingTour.id,
+									tourVersion:
+										consultantMailCounsellingTour.version,
+									surface: 'frontend',
+									status: 'completed'
+								}
+							]),
+							{
+								status: 200,
+								headers: { 'content-type': 'application/json' }
+							}
+						)
+					: new Response('[]', { status: 200 })
+			)
+		);
+		renderHelp({ practiceArea: false });
+		const dated = await screen.findByText('Abgeschlossen am 7. Juli 2026');
+		const datedCard = dated.closest('li')!;
+		expect(
+			within(datedCard).getByTestId('tour-completed-icon')
+		).toBeTruthy();
+		expect(
+			within(datedCard).getByRole('button', { name: 'Nochmal starten' })
+		).toBeTruthy();
+		const undatedCard = screen
+			.getByRole('heading', { name: 'Mail-Beratung' })
+			.closest('li')!;
+		expect(within(undatedCard).getByText('Abgeschlossen')).toBeTruthy();
+		expect(
+			within(undatedCard).getByTestId('tour-completed-icon')
+		).toBeTruthy();
+		expect(
+			screen.queryByRole('button', { name: 'Neu starten' })
+		).toBeNull();
+	});
+
 	it('offers only the introduction when the practice release flag is off', async () => {
 		renderHelp({ practiceArea: false });
 		await screen.findAllByRole('button', { name: 'Starten' });
@@ -293,6 +381,57 @@ describe('Help learning card', () => {
 				mode: 'start'
 			});
 		}
+	});
+
+	it('hides the circle tour until the fetched agency format permits it', async () => {
+		let finish: (value: any[]) => void = () => {};
+		vi.mocked(apiGetAgenciesByIds).mockImplementation(
+			() => new Promise((resolve) => (finish = resolve))
+		);
+		renderHelp({
+			circleEnabled: true,
+			agencies: [{ id: 1, name: 'Practice agency' }]
+		});
+		await waitFor(() =>
+			expect(apiGetAgenciesByIds).toHaveBeenCalledWith([1])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+
+		await act(async () =>
+			finish([
+				{ id: 1, settings: { featureSelfHelpGroupsEnabled: false } }
+			])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+	});
+
+	it('offers Start for an interrupted memory-only Supervision tour', async () => {
+		vi.spyOn(
+			versionedTourProgressRepository,
+			'getProgress'
+		).mockResolvedValue([
+			{
+				tourId: 'consultant-practice-supervision',
+				tourVersion: 2,
+				surface: 'frontend',
+				status: 'in_progress',
+				currentStepId: 'supervisor-swap'
+			}
+		]);
+		renderHelp();
+		const card = (
+			await screen.findByRole('heading', { name: 'Supervision' })
+		).closest('li')!;
+		await waitFor(() =>
+			expect(
+				within(card).getByRole('button', { name: 'Starten' })
+			).toBeTruthy()
+		);
+		expect(within(card).getByText('Nicht gestartet')).toBeTruthy();
 	});
 
 	it('saves the subordinate auto-start preference while manual options stay available', async () => {
