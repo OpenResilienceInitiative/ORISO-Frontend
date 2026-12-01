@@ -15,10 +15,12 @@ const Field = ({
 	label,
 	initialContent,
 	onSend,
-	editorHeight
+	editorHeight,
+	showToolbar = false
 }: {
 	label: string;
 	editorHeight?: number;
+	showToolbar?: boolean;
 	initialContent: string;
 	onSend: () => void;
 }) => {
@@ -35,7 +37,7 @@ const Field = ({
 			<TipTapComposer
 				value={value}
 				placeholder={label}
-				showToolbar={false}
+				showToolbar={showToolbar}
 				readOnly={false}
 				onChange={setValue}
 				onSubmitShortcut={onSend}
@@ -99,6 +101,33 @@ const selectionToolbar = (document: Document) =>
 	});
 const slashList = (document: Document) =>
 	within(document.body).findByRole('listbox', { name: 'Formatbefehle' });
+
+export const ActiveToolbarDark: Story = {
+	globals: { scheme: 'dark' },
+	render: ({ onSend }) => (
+		<PlatformFormatsProvider disabledFormats={[]}>
+			<Field
+				label="Nachricht"
+				initialContent=""
+				editorHeight={160}
+				onSend={onSend}
+				showToolbar
+			/>
+		</PlatformFormatsProvider>
+	),
+	play: async ({ canvas, userEvent }) => {
+		const bold = await canvas.findByRole('button', { name: 'Fett' });
+		await userEvent.click(bold);
+		await userEvent.keyboard('Heute');
+		await waitFor(() => expect(bold).toHaveClass('is-active'));
+		await expect(
+			wcagContrast(
+				getComputedStyle(bold).color,
+				effectiveBackground(bold)
+			)
+		).toBeGreaterThanOrEqual(4.5);
+	}
+};
 
 export const AfterSelection: Story = {
 	args: { initialContent: '<p>Heute ist morgen.</p><p>Und dann.</p>' },

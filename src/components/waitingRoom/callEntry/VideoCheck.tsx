@@ -99,6 +99,7 @@ export const VideoCheck = ({
 				{cameraOn && !stream && (
 					<PersonRoundedIcon
 						aria-hidden
+						data-decorative
 						sx={{
 							position: 'absolute',
 							left: '50%',

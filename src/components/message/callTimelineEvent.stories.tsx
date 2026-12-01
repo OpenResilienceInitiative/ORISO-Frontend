@@ -69,7 +69,7 @@ const Bubble = ({
 				fontSize: 11,
 				letterSpacing: '.08em',
 				textTransform: 'uppercase',
-				color: 'rgba(0,0,0,.5)',
+				color: 'var(--m3-on-surface-variant)',
 				mb: 0.75,
 				textAlign: side === 'sent' ? 'right' : 'left'
 			}}
@@ -91,7 +91,13 @@ const Bubble = ({
 );
 
 const Timeline = ({ children }: { children: React.ReactNode }) => (
-	<Box sx={{ p: 3, bgcolor: '#F7F4F4', minHeight: '100vh' }}>
+	<Box
+		sx={{
+			p: 3,
+			bgcolor: 'var(--m3-surface-container-low)',
+			minHeight: '100vh'
+		}}
+	>
 		<Box sx={{ maxWidth: 760, mx: 'auto' }}>{children}</Box>
 	</Box>
 );

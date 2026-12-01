@@ -827,7 +827,7 @@ export const TopicSelection: FC<{
 														!expanded && (
 															<CheckCircleRoundedIcon
 																sx={{
-																	color: registrationMd3.primary,
+																	color: registrationMd3.primaryText,
 																	fontSize: 20,
 																	mr: 0.5
 																}}

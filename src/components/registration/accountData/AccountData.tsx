@@ -870,7 +870,7 @@ export const AccountData: FC<{
 						FormHelperTextProps={{
 							sx: repeatPasswordMatches
 								? {
-										color: `${registrationMd3.primary} !important`
+										color: `${registrationMd3.primaryText} !important`
 									}
 								: undefined
 						}}
