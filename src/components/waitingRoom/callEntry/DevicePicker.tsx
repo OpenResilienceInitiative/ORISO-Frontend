@@ -72,7 +72,7 @@ export const DevicePicker = ({
 					},
 					'& > svg:first-of-type': {
 						fontSize: 20,
-						color: registrationMd3.primary,
+						color: registrationMd3.primaryText,
 						flexShrink: 0
 					}
 				}}

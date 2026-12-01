@@ -159,7 +159,10 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 						)}
 					</span>
 					<span className="minimized-call-dock__text">
-						<span className="minimized-call-dock__name">
+						<span
+							className="minimized-call-dock__name"
+							title={party.name}
+						>
 							{party.name}
 						</span>
 						<span className="minimized-call-dock__meta">

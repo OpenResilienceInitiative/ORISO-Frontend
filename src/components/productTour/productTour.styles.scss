@@ -276,7 +276,7 @@ html[data-oriso-personal-scheme='dark'] {
 	}
 
 	.productTour__spotlightRing {
-		stroke: var(--m3-primary, #ffb4aa);
+		stroke: var(--oriso-primary-text, #ffb4aa);
 		stroke-width: 3px;
 		filter: drop-shadow(0 0 6px var(--m3-primary, #ffb4aa));
 	}

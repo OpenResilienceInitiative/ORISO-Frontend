@@ -304,7 +304,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 					&--logout.navigation__icon-slot--active
 						.navigation__icon__single {
-						color: var(--m3-primary-container, #cc1e1c);
+						color: var(--oriso-primary-container-text, #cc1e1c);
 					}
 
 					&__inner {
@@ -360,19 +360,19 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 				.navigation__icon-slot--row.navigation__icon-slot--active
 					.navigation__globe-svg {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__item--active.navigation__item--nav-row
 					.navigation__icon__single,
 				.navigation__icon-slot--row.navigation__icon-slot--active
 					.navigation__icon__single {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__item--active.navigation__item--nav-tile
 					.navigation__icon__single {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 				}
 
 				.navigation__icon-slot--row .navigation__icon__outline {
@@ -419,7 +419,7 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 				/* Badge: corner dot, half-in/half-out; position:absolute doesn’t affect flex centering */
 				.navigation__icon-slot .navigation__item__count--figma {
-					color: var(--m3-primary-container, #cc1e1c);
+					color: var(--oriso-primary-container-text, #cc1e1c);
 					background-color: #fff;
 					outline: none;
 					border: 2px solid var(--m3-primary-container, #cc1e1c);

@@ -1424,7 +1424,7 @@ export const CalendarPageWired = () => {
 				// #2558 E3: the counsellor's favourite view, if one is set.
 				initialView={favouriteCalendarView(
 					readUiPreferences(userData?.uiPreferences),
-					compact
+					phone
 				)}
 				state={state}
 				entries={entries}

@@ -50,6 +50,21 @@ describe('favourite defaults (#2558 E)', () => {
 		expect(favouriteCalendarView({}, false)).toBeUndefined();
 	});
 
+	it('keeps a week favourite on a tablet: only a phone narrows it (#2558)', () => {
+		const matchMedia = vi.fn((query: string) => ({
+			matches: query === '(max-width: 960px)'
+		}));
+		vi.stubGlobal('window', { matchMedia });
+		try {
+			expect(favouriteCalendarView({ calendarView: 'week' })).toBe(
+				'week'
+			);
+			expect(matchMedia).toHaveBeenCalledWith('(max-width: 599px)');
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('patches one field and clears with an empty string', async () => {
 		await saveUiPreference('circleFormat', 'AUDIO');
 		expect(apiPatchUserData).toHaveBeenLastCalledWith({

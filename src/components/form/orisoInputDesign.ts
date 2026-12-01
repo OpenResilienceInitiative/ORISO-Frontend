@@ -15,7 +15,12 @@ export const orisoInputColors = {
 	surfaceContainerHigh: 'var(--m3-surface-container-high, #ebe8e8)',
 	secondary: 'var(--m3-secondary, #4c555f)',
 	onSecondary: 'var(--m3-on-secondary, #ffffff)',
+	// Fill: the exact Träger colour. Never text or icon ink on a surface —
+	// a light brand (yellow) falls far below 3:1 there.
 	primary: 'var(--m3-primary, #a5000a)',
+	// Ink: the legible brand tone for text and icons on surfaces (dark tone
+	// on light, light tone on dark), engine-derived per scheme.
+	primaryText: 'var(--oriso-primary-text, #a5000a)',
 	onPrimary: 'var(--m3-on-primary, #ffffff)',
 	primaryDark: 'var(--m3-primary-hover, #7e0008)',
 	error: 'var(--oriso-input-error, var(--oriso-error-text, var(--m3-error, #b1005e)))',
@@ -205,12 +210,6 @@ export const orisoSelectSx = {
 	'& .MuiSelect-icon': {
 		color: orisoInputColors.onSurfaceVariant
 	},
-	'& .MuiCheckbox-root': {
-		color: orisoInputColors.onSurfaceVariant
-	},
-	'& .MuiCheckbox-root.Mui-checked': {
-		color: orisoInputColors.primary
-	},
 	'& .orisoMultiSelectValue': {
 		display: 'flex',
 		flexWrap: 'wrap',
@@ -261,7 +260,11 @@ export const orisoSelectMenuProps = {
 			},
 			'& .MuiMenuItem-root.Mui-selected': {
 				backgroundColor: orisoInputColors.selectedLayer,
-				color: orisoInputColors.primary
+				color: orisoInputColors.primaryText
+			},
+			// MUI adds a stronger tint to the keyboard-focused selection.
+			'& .MuiMenuItem-root.Mui-selected.Mui-focusVisible': {
+				color: orisoInputColors.onSurface
 			},
 			'& .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root:hover':
 				{

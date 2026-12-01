@@ -409,7 +409,7 @@ body.conversationCreate--active .navigation__wrapper {
 
 		.personSelectMenu__toggle {
 			background: $cc-primary;
-			color: var(--m3-on-primary-container, #ffe2de);
+			color: var(--m3-on-primary, #ffffff);
 		}
 	}
 
@@ -761,7 +761,7 @@ body.conversationCreate--active .navigation__wrapper {
 		align-items: center;
 		background: $cc-secondary;
 		border-radius: 20px;
-		color: var(--m3-on-primary, #ffffff);
+		color: var(--m3-on-secondary, #ffffff);
 		display: flex;
 		flex-shrink: 0;
 		height: 40px;

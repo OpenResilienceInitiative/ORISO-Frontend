@@ -1,6 +1,5 @@
 import type { CalendarViewName } from '../components/calendar/calendarViews';
 import {
-	COMPACT_MAX_WIDTH,
 	COMPACT_VIEWS,
 	DESKTOP_VIEWS
 } from '../components/calendar/calendarViews';
@@ -66,18 +65,22 @@ export const saveUiPreference = async <K extends keyof UiPreferences>(
 	return apiPatchUserData({ uiPreferences: { [key]: value ?? '' } });
 };
 
+/** Below the shared $fromMedium (600 px): the calendar's phone views. */
+const PHONE_MAX_WIDTH = 599;
+
 /**
  * The calendar's first view: the favourite, or `undefined` for the
  * calendar's own default (the list). A phone has no five- or seven-day grid,
- * so there a week favourite opens as three days.
+ * so there a week favourite opens as three days. A tablet keeps both week
+ * views (CalendarPage restricts the views by `phone`, not by `compact`).
  */
 export const favouriteCalendarView = (
 	prefs: UiPreferences,
-	compact = typeof window !== 'undefined' &&
-		!!window.matchMedia?.(`(max-width: ${COMPACT_MAX_WIDTH}px)`).matches
+	phone = typeof window !== 'undefined' &&
+		!!window.matchMedia?.(`(max-width: ${PHONE_MAX_WIDTH}px)`).matches
 ): CalendarViewName | undefined => {
 	const view = prefs.calendarView;
 	if (!view) return undefined;
-	if (compact && !COMPACT_VIEWS.includes(view)) return 'threeDays';
+	if (phone && !COMPACT_VIEWS.includes(view)) return 'threeDays';
 	return view;
 };

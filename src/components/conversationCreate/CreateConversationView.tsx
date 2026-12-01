@@ -650,7 +650,8 @@ const CreateConversationFlow = ({
 		agencies: directLinkAgencies,
 		compact: !fromL,
 		onCreated: setCreatedDirectLink,
-		preset: invitationPreset
+		preset: invitationPreset,
+		media: directLinkMedia
 	});
 	const renderDirectLinkCard = () => (
 		<DirectLinkCreateCard
