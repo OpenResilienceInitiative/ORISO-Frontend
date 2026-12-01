@@ -3426,7 +3426,8 @@
 				},
 				"title": "Réglages",
 				"keyboardShortcuts": "Raccourcis clavier",
-				"myLinks": "Mes liens"
+				"myLinks": "Mes liens",
+				"callDevices": "Caméra et son"
 			}
 		},
 		"spokenLanguages": {
@@ -8712,5 +8713,23 @@
 			"skip": "Passer",
 			"done": "Terminé – « Suivant » mène à l’étape suivante."
 		}
+	},
+	"callDevices": {
+		"title": "Caméra, micro et haut-parleur",
+		"intro": "Vos appels démarrent avec ce choix. Il ne vaut que pour ce navigateur sur cet appareil.",
+		"camera": "Caméra",
+		"microphone": "Micro",
+		"speaker": "Haut-parleur",
+		"browserDefault": "Par défaut du navigateur",
+		"start": "Tester les appareils",
+		"startHint": "Votre navigateur demandera l’accès à la caméra et au micro. Ensuite seulement, vous pourrez choisir vos appareils.",
+		"asking": "Votre navigateur demande l’accès à la caméra et au micro …",
+		"stop": "Arrêter le test",
+		"retry": "Vérifier à nouveau",
+		"speakerNotChoosable": "Votre navigateur choisit lui-même le haut-parleur. Réglez-le dans les paramètres audio de votre appareil.",
+		"savedMissing": "« {{label}} » n’est pas branché pour le moment. D’ici là, l’appel utilise l’appareil par défaut.",
+		"blur": "Flouter l’arrière-plan",
+		"blurNote": "Fonctionne en appel vidéo. Pas disponible dans tous les navigateurs.",
+		"reset": "Réinitialiser le choix"
 	}
 }
