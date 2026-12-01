@@ -1285,6 +1285,150 @@ export const CardLayoutOnThePhone: Story = {
 		})
 };
 
+/**
+ * Frank (1 Dec 2026): with conversation, supervision and list open the list
+ * is about 200 px wide. Up to 340 px of card width the card stacks: name and preview no
+ * longer wrap around avatar and marks, the preview ends with an ellipsis on
+ * its last line, the marks get a row of their own (Mail rightmost), and the
+ * topic beside a postcode becomes a dot.
+ */
+const NARROW_WIDTHS = [200, 260, 340, 420] as const;
+const NARROW_ROWS = [
+	{ key: 'long', medium: 'VIDEO', supervised: true },
+	{ key: 'short', medium: 'CHAT', supervised: false },
+	{ key: 'unbroken', medium: undefined, supervised: false }
+] as const;
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
+
+export const NarrowListCards: Story = {
+	name: 'Karte — schmale Liste 200 / 260 / 340 px, 420 px wie bisher: gestapelt, nichts liegt auf dem Text',
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView' }
+	},
+	render: () => {
+		seedCardPreviews();
+		return (
+			<div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+				{NARROW_WIDTHS.map((width) => (
+					<div
+						key={width}
+						data-width={width}
+						style={{ ...listShell, width, margin: 0 }}
+					>
+						{NARROW_ROWS.map((row, index) => (
+							<RuntimeSessionListItem
+								key={row.key}
+								sessionOverrides={{
+									id: 4600 + index,
+									matrixRoomId: cardRoomId(row.key),
+									...(row.medium
+										? ({
+												directLinkMedium: row.medium
+											} as object)
+										: {}),
+									...(row.supervised
+										? {
+												supervision: {
+													supervisedByMe: false,
+													supervisorConsultantIds: [
+														SUPERVISOR_ID
+													],
+													supervisorDisplayNames: [
+														'Sabine Supervisor'
+													]
+												}
+											}
+										: {})
+								}}
+							/>
+						))}
+					</div>
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.sessionCard__preview').length
+			).toBe(NARROW_WIDTHS.length * NARROW_ROWS.length)
+		);
+		// 420 px keeps the wide layout (text flows around the marks).
+		const narrowCards = [
+			...canvasElement.querySelectorAll<HTMLElement>('[data-width]')
+		]
+			.filter((column) => Number(column.dataset.width) <= 340)
+			.flatMap((column) => [
+				...column.querySelectorAll<HTMLElement>('.sessionsListItem')
+			]);
+		for (const card of narrowCards) {
+			const name = card.querySelector<HTMLElement>('.sessionCard__name')!;
+			const preview = card.querySelector<HTMLElement>(
+				'.sessionCard__preview'
+			)!;
+			const marks = [
+				...card.querySelectorAll<HTMLElement>(
+					'.sessionCard__trailing > *'
+				)
+			];
+			const head = [
+				...card.querySelectorAll<HTMLElement>(
+					'.sessionsListItem__topicPostcodeGroup, .sessionsListItem__date, .sessionsListItem__menuIcon'
+				)
+			];
+			const cardRect = card.getBoundingClientRect();
+			// Name: one line, ends with an ellipsis instead of wrapping.
+			await expect(
+				getComputedStyle(name.firstElementChild as Element).whiteSpace
+			).toBe('nowrap');
+			// No mark lies on the name or the preview, and each is a 40 px target.
+			for (const mark of marks) {
+				const rect = mark.getBoundingClientRect();
+				await expect(overlaps(rect, name.getBoundingClientRect())).toBe(
+					false
+				);
+				await expect(
+					overlaps(rect, preview.getBoundingClientRect())
+				).toBe(false);
+				await expect(rect.width).toBeGreaterThanOrEqual(40);
+				await expect(rect.height).toBeGreaterThanOrEqual(40);
+				await expect(rect.right).toBeLessThanOrEqual(cardRect.right);
+			}
+			// Mail stays rightmost.
+			if (marks.length > 1) {
+				await expect(
+					marks[marks.length - 1].classList.contains(
+						'sessionsListItem__consultingTypeIcon'
+					)
+				).toBe(true);
+			}
+			// Tag, date and menu never overlap each other.
+			for (const [i, a] of head.entries()) {
+				for (const b of head.slice(i + 1)) {
+					await expect(
+						overlaps(
+							a.getBoundingClientRect(),
+							b.getBoundingClientRect()
+						)
+					).toBe(false);
+				}
+				await expect(
+					a.getBoundingClientRect().right
+				).toBeLessThanOrEqual(cardRect.right);
+			}
+			// A long message ends with an ellipsis on its last line.
+			await expect(
+				getComputedStyle(preview).getPropertyValue('-webkit-line-clamp')
+			).toBe('3');
+		}
+	}
+};
+
 /** FE#1115: the advice seeker's unaccepted row holds the bare magnet, and nothing clips its beam. */
 export const AskerSearchingRow: Story = {
 	name: 'Ratsuchende wartet — Magnet im Avatar-Platz (FE#1115)',
