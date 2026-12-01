@@ -209,9 +209,9 @@ export const OnAFocusedComposer: Story = {
 	}
 };
 
-/** For comparison: the same pill on a resting composer stays pale. */
+/** For comparison: the same pill on a resting composer stays neutral grey. */
 export const OnARestingComposer: Story = {
-	name: 'Resting composer — pill stays pale (T50 counter-check)',
+	name: 'Resting composer — pill stays neutral (T50 counter-check)',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -236,8 +236,11 @@ export const OnARestingComposer: Story = {
 			const n = Number.parseInt(hex.trim().replace('#', ''), 16);
 			return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 		};
-		await expect(getComputedStyle(pill).backgroundColor).toBe(
-			toRgb(root.getPropertyValue('--m3-primary-fixed-dim'))
-		);
+		// A tool, not a state: the resting pill is the neutral outline grey.
+		const resting =
+			root.getPropertyValue('--oriso-drag-handle').trim() ||
+			root.getPropertyValue('--m3-outline').trim() ||
+			'#747878';
+		await expect(getComputedStyle(pill).backgroundColor).toBe(toRgb(resting));
 	}
 };
