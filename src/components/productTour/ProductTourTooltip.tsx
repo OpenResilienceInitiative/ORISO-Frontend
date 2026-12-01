@@ -13,6 +13,7 @@ import {
 	sceneList
 } from '../../practice/preview/perspectiveScenes';
 import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined';
+import { observePracticeCardBlockSize } from '../../practice/practiceCardBlockSize';
 
 /**
  * Frontend-styled Joyride tooltip. Titles and contents arrive as i18n keys
@@ -32,6 +33,15 @@ export const ProductTourTooltip = ({
 	// In practice the tour's X is the only exit (P0 Übungen): practice
 	// dialogs keep this tooltip reachable outside their focus trap.
 	const isPracticing = usePracticeActive();
+	// While practising, a practice dialog keeps clear of this card on narrow
+	// screens; it needs the card's height for that.
+	const cardRef = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		const card = cardRef.current;
+		return isPracticing && card
+			? observePracticeCardBlockSize(card)
+			: undefined;
+	}, [isPracticing]);
 
 	// A self-advancing step finishes through the user's own action, so it has
 	// no Next; Back and close stay. `hideBack` marks the step after an action
@@ -55,6 +65,7 @@ export const ProductTourTooltip = ({
 
 	return (
 		<div
+			ref={cardRef}
 			className="productTourTooltip"
 			role="alertdialog"
 			aria-label={translate(String(step.title))}
