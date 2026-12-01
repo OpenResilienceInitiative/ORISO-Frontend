@@ -44,11 +44,13 @@ export const listDays = (
 			.filter((entry) => {
 				const s = new Date(entry.start).getTime();
 				const e = new Date(entry.end).getTime();
-				// A timed entry belongs to the day it starts on; an all-day
-				// entry to every day it covers.
+				// A timed entry belongs to every day it runs into (an end at
+				// midnight stays off the next day), like FullCalendar's list;
+				// an all-day entry to every day it covers.
 				return entry.allDay
 					? s < next.getTime() && e > day.getTime()
-					: s >= day.getTime() && s < next.getTime();
+					: s < next.getTime() &&
+							(s >= day.getTime() || e > day.getTime());
 			})
 			.sort(
 				(a, b) =>

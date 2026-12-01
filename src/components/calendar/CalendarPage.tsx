@@ -1229,16 +1229,18 @@ export const CalendarPage = ({
 				locale
 			);
 
-	// --- Fullscreen: Escape leaves it, unless a menu or dialog takes it ---
+	// --- Fullscreen: Escape leaves it, unless a menu, a dialog or the
+	// Termin-Info takes it first (a second Escape then leaves fullscreen) ---
+	const infoShown = Boolean(liveInfo);
 	useEffect(() => {
 		if (!fullscreen) return undefined;
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape' && !menu && !dialog)
+			if (event.key === 'Escape' && !menu && !dialog && !infoShown)
 				setFullscreen(false);
 		};
 		document.addEventListener('keydown', onKey);
 		return () => document.removeEventListener('keydown', onKey);
-	}, [fullscreen, menu, dialog]);
+	}, [fullscreen, menu, dialog, infoShown]);
 
 	// --- Creating ---
 	const createNotice = (drafts: AppointmentDraft[]) => (created: unknown) => {

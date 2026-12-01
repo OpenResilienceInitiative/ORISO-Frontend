@@ -65,6 +65,27 @@ describe('listDays', () => {
 		expect(days[2].entries.map((e) => e.id)).toEqual(['away']);
 	});
 
+	it('shows an entry across midnight on both days, one ending at midnight on one (review on #2624)', () => {
+		const days = listDays(
+			[
+				entry('late', 0, 23, { end: at(1, 1) }),
+				entry('midnight', 2, 23, { end: at(3, 0) })
+			],
+			START,
+			END
+		);
+		expect(
+			days.map(({ day, entries }) => [
+				day.getDate(),
+				entries.map((e) => e.id)
+			])
+		).toEqual([
+			[16, ['late']],
+			[17, ['late']],
+			[18, ['midnight']]
+		]);
+	});
+
 	it('leaves out entries outside the range', () => {
 		expect(listDays([entry('before', -1, 9)], START, END)).toEqual([]);
 	});

@@ -3176,7 +3176,9 @@ $cal-new-pill-hover: #4b4f51;
 }
 
 .calendarPager:has(> .calendarView--list),
-.calendarPager:has(> * > .calendarView--list) {
+.calendarPager:has(> * > .calendarView--list),
+// FE#2597 *34: in the list the view sits in the columns wrapper.
+.calendarPager:has(> .calendarColumns > .calendarColumn--own > .calendarView--list) {
 	flex: 0 1 auto;
 }
 
@@ -4589,12 +4591,17 @@ $cal-new-pill-hover: #4b4f51;
 // FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
 // accent bar in the entry's colour, instead of the pink block: time, kind,
 // person, and "Zum Chat" as its own button. The row opens the entry.
-.calEntry.calEntry--listRow {
-	margin: 4px 8px;
-	border-radius: 12px !important;
-	background: var(--m3-surface-container-lowest, #ffffff) !important;
-	color: var(--m3-on-surface, #1b1b1c) !important;
+// The list card both lists share (own rows and a colleague's column): a
+// white card with a thin accent bar, the same surface and hover. The own
+// rows have to beat the pink entry rules, hence `$important`.
+@mixin calendar-list-card($bar, $important: false) {
+	$flag: if($important, !important, null);
+
 	position: relative;
+	margin: 4px 8px;
+	border-radius: 12px $flag;
+	background: var(--m3-surface-container-lowest, #ffffff) $flag;
+	color: var(--m3-on-surface, #1b1b1c) $flag;
 
 	&::before {
 		position: absolute;
@@ -4603,13 +4610,17 @@ $cal-new-pill-hover: #4b4f51;
 		left: 0;
 		width: 4px;
 		border-radius: 2px;
-		background: var(--m3-primary, #a5000a);
+		background: $bar;
 		content: '';
 	}
 
 	&:hover {
-		background: var(--m3-hover-layer, #f9eff0) !important;
+		background: var(--m3-hover-layer, #f9eff0) $flag;
 	}
+}
+
+.calEntry.calEntry--listRow {
+	@include calendar-list-card(var(--m3-primary, #a5000a), true);
 
 	// A colleague's row and a blocker keep a quiet bar.
 	&.calEntry--colleague::before,
@@ -4784,37 +4795,19 @@ $cal-new-pill-hover: #4b4f51;
 // The same white card with a quiet bar as a colleague's row in one's own
 // list before part 3.
 .calendarColumn__row {
-	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 2px 8px;
+	@include calendar-list-card(var(--m3-outline-variant, #d8c2bf));
+
 	width: calc(100% - 16px);
 	min-height: 44px;
-	margin: 4px 8px;
 	padding: 6px 8px 6px 16px;
 	border: 0;
-	border-radius: 12px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface, #1b1b1c);
 	cursor: pointer;
 	font: inherit;
 	text-align: start;
-
-	&::before {
-		position: absolute;
-		top: 8px;
-		bottom: 8px;
-		left: 0;
-		width: 4px;
-		border-radius: 2px;
-		background: var(--m3-outline-variant, #d8c2bf);
-		content: '';
-	}
-
-	&:hover {
-		background: var(--m3-hover-layer, #f9eff0);
-	}
 
 	&:focus-visible {
 		@include control-focus-ring(1px);
