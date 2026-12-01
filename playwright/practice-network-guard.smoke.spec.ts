@@ -259,9 +259,10 @@ const provePracticeRun = async (
 		// The one allowed write must get through, not only everything else be blocked.
 		expect(statuses, 'the completion write').toContain('completed');
 	} else {
-		// A practice that was ended is not a finished one, and not a skipped one.
+		// Ended half way through the tour X: like every tour closed with its X,
+		// it is recorded as skipped, never as completed.
 		expect(statuses).not.toContain('completed');
-		expect(statuses).not.toContain('skipped');
+		expect(statuses, 'the skip write of the tour X').toContain('skipped');
 	}
 
 	await expectBackOnHelp(page);
