@@ -142,7 +142,7 @@ describe('UserAvatar with a profile choice (#1240)', () => {
 		).toBeNull();
 	});
 
-	it('puts a counsellor motif on primary', () => {
+	it('puts a counsellor motif on the fixed counsellor colour', () => {
 		render(
 			<UserAvatar
 				username="c"
@@ -152,7 +152,7 @@ describe('UserAvatar with a profile choice (#1240)', () => {
 			/>
 		);
 		expect(animalBackground(screen.getByTestId('user-avatar'))).toBe(
-			'var(--m3-primary)'
+			'rgb(165, 0, 10)'
 		);
 	});
 

@@ -5,7 +5,7 @@ import { chosenAvatarOf } from '../../utils/avatarChoice';
 import { UserAvatar } from './UserAvatar';
 
 /**
- * A chosen counsellor motif or explicit initials uses the tenant primary pair.
+ * A chosen counsellor motif or explicit initials uses the fixed counsellor pair (same in every theme).
  * A cleared choice uses the same derived animal as every recipient view.
  */
 const meta: Meta<typeof UserAvatar> = {
@@ -38,7 +38,7 @@ export const Motiv: Story = {
 	}
 };
 
-/** Explicit initials use the tenant primary pair. */
+/** Explicit initials use the fixed counsellor pair. */
 export const Initialen: Story = {
 	args: { choice: chosenAvatarOf({ avatarKind: 'INITIALS' }) },
 	play: async ({ canvasElement }) => {
@@ -46,7 +46,8 @@ export const Initialen: Story = {
 			'[data-testid="counsellor-avatar"]'
 		);
 		await expect(avatar?.textContent).toBe('LB');
-		await expect(avatar?.style.background).toContain('--m3-primary');
+		// Fixed in every theme and brand: never a `var(--…)` token.
+		await expect(avatar?.style.background).toBe('rgb(165, 0, 10)');
 	}
 };
 

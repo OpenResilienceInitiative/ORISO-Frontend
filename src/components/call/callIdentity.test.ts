@@ -7,15 +7,14 @@ import {
 	sameCallIdentity
 } from './callIdentity';
 import {
-	brandPairFrom,
 	forgetPublishedIdentity,
 	type IdentityClient,
 	publishCallIdentity,
 	republishCallIdentity
 } from './publishCallIdentity';
 import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { COUNSELLOR_AVATAR_COLOURS } from '../../utils/avatarColours';
 
-const BRAND = { primary: '#a5000a', onPrimary: '#ffffff' };
 const SEEKER = '@anon-abc:oriso.test';
 
 describe('what the call is told', () => {
@@ -27,8 +26,7 @@ describe('what the call is told', () => {
 			ownCallIdentity({
 				userId: SEEKER,
 				userData: {},
-				isConsultant: false,
-				brand: BRAND
+				isConsultant: false
 			})
 		).toEqual({
 			kind: 'animal',
@@ -45,20 +43,18 @@ describe('what the call is told', () => {
 		const identity = ownCallIdentity({
 			userId: SEEKER,
 			userData: { avatarId: 'magpie' },
-			isConsultant: false,
-			brand: BRAND
+			isConsultant: false
 		});
 		expect(identity.file).toBe('magpie.svg');
 		expect(identity.bg).toBe(derived.bg);
 	});
 
-	it("puts a counsellor's motif on the tenant's brand pair", () => {
+	it("puts a counsellor's motif on the fixed counsellor pair", () => {
 		expect(
 			ownCallIdentity({
 				userId: '@berater:oriso.test',
 				userData: { avatarKind: 'ICON', avatarId: 'owl' },
-				isConsultant: true,
-				brand: BRAND
+				isConsultant: true
 			})
 		).toEqual({
 			kind: 'motif',
@@ -75,8 +71,7 @@ describe('what the call is told', () => {
 			ownCallIdentity({
 				userId: '@berater:oriso.test',
 				userData: { displayName: 'Susanne Pfeiffer' },
-				isConsultant: true,
-				brand: BRAND
+				isConsultant: true
 			})
 		).toEqual({
 			kind: 'initials',
@@ -95,48 +90,39 @@ describe('what the call is told', () => {
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
 			userData: { avatarId: 'magpie' },
-			isConsultant: true,
-			brand: BRAND
+			isConsultant: true
 		});
 		expect(identity.kind).toBe('motif');
 		expect(identity.bg).toBe('#a5000a');
 	});
 
-	it('falls back to the derived palette when the brand has not resolved', () => {
-		// Before the tenant theme is applied, getPropertyValue returns "".
-		// Travelling with an empty colour would be rejected at the other end
-		// and the person would arrive with no circle at all.
-		const derived = generateAvatarForUser('@berater:oriso.test');
+	it("keeps a counsellor's colours out of the theme and the brand", () => {
+		// Frank, 2026-12-01: avatars are decorative and never change with the
+		// theme, the contrast mode or the tenant's brand. The call gets the one
+		// fixed pair the app paints with; there is no brand input to vary.
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
 			userData: { avatarKind: 'ICON', avatarId: 'owl' },
-			isConsultant: true,
-			brand: { primary: '', onPrimary: '  ' }
+			isConsultant: true
 		});
-		expect(identity.bg).toBe(derived.bg);
-		expect(identity.ink).toBe(derived.iconColor);
+		expect({ bg: identity.bg, ink: identity.ink }).toEqual({
+			bg: COUNSELLOR_AVATAR_COLOURS.bg,
+			ink: COUNSELLOR_AVATAR_COLOURS.ink
+		});
 	});
 
 	it('is stable for the same person', () => {
 		const once = ownCallIdentity({
 			userId: SEEKER,
 			userData: {},
-			isConsultant: false,
-			brand: BRAND
+			isConsultant: false
 		});
 		const twice = ownCallIdentity({
 			userId: SEEKER,
 			userData: {},
-			isConsultant: false,
-			brand: BRAND
+			isConsultant: false
 		});
 		expect(sameCallIdentity(once, twice)).toBe(true);
-	});
-});
-
-describe('reading the brand off the document', () => {
-	it('returns empty strings rather than throwing without an element', () => {
-		expect(brandPairFrom(null)).toEqual({ primary: '', onPrimary: '' });
 	});
 });
 
@@ -168,7 +154,7 @@ describe('publishing it', () => {
 		await publishCallIdentity(
 			client,
 			ROOM,
-			{ userData: {}, isConsultant: false, brand: BRAND },
+			{ userData: {}, isConsultant: false },
 			inAnEncryptedRoom
 		);
 		expect(client.sendEvent).toHaveBeenCalledTimes(1);
@@ -198,7 +184,7 @@ describe('publishing it', () => {
 			publishCallIdentity(
 				client,
 				ROOM,
-				{ userData: {}, isConsultant: false, brand: BRAND },
+				{ userData: {}, isConsultant: false },
 				{ isEncrypted: () => false }
 			)
 		).resolves.toBeNull();
@@ -222,8 +208,7 @@ describe('publishing it', () => {
 			{
 				userId: userserviceId,
 				userData: {},
-				isConsultant: false,
-				brand: BRAND
+				isConsultant: false
 			},
 			inAnEncryptedRoom
 		);
@@ -239,7 +224,7 @@ describe('publishing it', () => {
 		// A timeline event has no state key, so nothing dedupes it for us: a
 		// re-render would otherwise put another copy in the room.
 		const client = makeClient();
-		const source = { userData: {}, isConsultant: false, brand: BRAND };
+		const source = { userData: {}, isConsultant: false };
 		await publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		await publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		expect(client.sendEvent).toHaveBeenCalledTimes(1);
@@ -263,7 +248,7 @@ describe('publishing it', () => {
 					release = resolve;
 				})
 		);
-		const source = { userData: {}, isConsultant: false, brand: BRAND };
+		const source = { userData: {}, isConsultant: false };
 		const first = publishCallIdentity(
 			client,
 			ROOM,
@@ -294,7 +279,7 @@ describe('publishing it', () => {
 					release = resolve;
 				})
 		);
-		const source = { userData: {}, isConsultant: false, brand: BRAND };
+		const source = { userData: {}, isConsultant: false };
 		void publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		void republishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		expect(client.sendEvent).toHaveBeenCalledTimes(2);
@@ -306,7 +291,7 @@ describe('publishing it', () => {
 		await publishCallIdentity(
 			client,
 			ROOM,
-			{ userData: {}, isConsultant: false, brand: BRAND },
+			{ userData: {}, isConsultant: false },
 			inAnEncryptedRoom
 		);
 		await publishCallIdentity(
@@ -314,8 +299,7 @@ describe('publishing it', () => {
 			ROOM,
 			{
 				userData: { avatarId: 'magpie' },
-				isConsultant: false,
-				brand: BRAND
+				isConsultant: false
 			},
 			inAnEncryptedRoom
 		);
@@ -336,7 +320,7 @@ describe('publishing it', () => {
 		 * swallow.
 		 */
 		const client = makeClient();
-		const source = { userData: {}, isConsultant: false, brand: BRAND };
+		const source = { userData: {}, isConsultant: false };
 		await publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		await republishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		expect(client.sendEvent).toHaveBeenCalledTimes(2);
@@ -352,7 +336,7 @@ describe('publishing it', () => {
 			publishCallIdentity(
 				client,
 				ROOM,
-				{ userData: {}, isConsultant: false, brand: BRAND },
+				{ userData: {}, isConsultant: false },
 				inAnEncryptedRoom
 			)
 		).resolves.toBeNull();
@@ -361,7 +345,7 @@ describe('publishing it', () => {
 	it('tries again after a failure rather than believing it landed', async () => {
 		const client = makeClient();
 		client.sendEvent.mockRejectedValueOnce(new Error('M_FORBIDDEN'));
-		const source = { userData: {}, isConsultant: false, brand: BRAND };
+		const source = { userData: {}, isConsultant: false };
 		await publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		await publishCallIdentity(client, ROOM, source, inAnEncryptedRoom);
 		expect(client.sendEvent).toHaveBeenCalledTimes(2);
@@ -374,7 +358,7 @@ describe('publishing it', () => {
 			publishCallIdentity(
 				client,
 				ROOM,
-				{ userData: {}, isConsultant: false, brand: BRAND },
+				{ userData: {}, isConsultant: false },
 				inAnEncryptedRoom
 			)
 		).resolves.toBeNull();

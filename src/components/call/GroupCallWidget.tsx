@@ -452,7 +452,7 @@ export const GroupCallWidget: React.FC = () => {
 	 *
 	 * The iframe cannot work this out: the animal is a stored choice from the
 	 * userservice, an advice seeker's colours come from the anonymous-name
-	 * engine, and a counsellor's from the tenant's brand pair. None of that is
+	 * engine, and a counsellor's are the fixed counsellor pair. None of that is
 	 * visible inside the widget, and deriving a substitute there is the one
 	 * thing the design forbids. So each client publishes its own identity into
 	 * the call room and the fork reads what it is given.

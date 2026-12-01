@@ -8,6 +8,7 @@ import {
 	pickIconColor,
 	type Avatar
 } from '../../../utils/pseudonymGenerator';
+import { COUNSELLOR_AVATAR_COLOURS } from '../../../utils/avatarColours';
 import './avatarPicker.styles.scss';
 
 export type AvatarPickerRole = 'asker' | 'consultant';
@@ -51,8 +52,8 @@ const FOCUS_KEYS: Readonly<
 
 /**
  * Grid of the app's animal avatars (#1540). Advice seekers pick an animal on
- * a pastel ground; counsellors always appear on primary / on-primary, so
- * their motif and initials tiles share one colour.
+ * a pastel ground; counsellors always appear on the fixed counsellor pair,
+ * so their motif and initials tiles share one colour in every theme.
  */
 export const AvatarPicker = ({
 	role,
@@ -70,11 +71,11 @@ export const AvatarPicker = ({
 		() =>
 			files.map((file, i) => {
 				if (role === 'consultant') {
-					// Brand pair per US#1046; the glyph takes the tile colour.
+					// The fixed counsellor pair: no theme or brand reaches it.
 					return {
 						file,
-						bg: 'var(--m3-primary)',
-						iconColor: 'currentColor'
+						bg: COUNSELLOR_AVATAR_COLOURS.bg,
+						iconColor: COUNSELLOR_AVATAR_COLOURS.ink
 					};
 				}
 				if (askerColors) return { file, ...askerColors };

@@ -46,7 +46,7 @@ export const chosenAvatarOf = (
 };
 
 /**
- * Counsellors always render on the tenant's primary pair (Figma: counsellor
+ * Counsellors always render on the fixed counsellor pair (Figma: counsellor
  * circle is the primary colour). A pick becomes a motif, anything else initials,
  * so the derived animal palette is reserved for advice seekers.
  */

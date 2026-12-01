@@ -7,10 +7,6 @@
 	overflow-y: auto;
 	padding: 8px 4px;
 
-	&--consultant {
-		color: var(--m3-on-primary, #ffffff);
-	}
-
 	// Profile header (#878): one line that scrolls sideways instead of a grid.
 	&--row {
 		display: flex;
@@ -46,11 +42,6 @@
 
 		&[aria-disabled='true'] {
 			cursor: progress;
-		}
-
-		// The default tile shows the user's own colours, not the counsellor tone.
-		&--default {
-			color: initial;
 		}
 
 		&--selected {
