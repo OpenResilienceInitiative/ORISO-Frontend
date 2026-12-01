@@ -1723,6 +1723,43 @@ describe('useElementCallWidget', () => {
 		).toHaveBeenCalledWith('delay-1', 'restart');
 	});
 
+	it('ends the widget channel when the session signs out', async () => {
+		/*
+		 * A token refresh never hands this hook a null client: the service
+		 * swaps the old SDK for the new one before announcing it. Only a
+		 * sign-out (or a failed start) does. A call still open then must not
+		 * keep a channel that sends through the removed session.
+		 */
+		const before = createClient();
+		const { result, rerender } = renderHook(
+			({ c }: { c: ReturnType<typeof createClient> | null }) =>
+				useElementCallWidget(c as any, {
+					roomId: CALL_ROOM,
+					isVideo: true
+				}),
+			{
+				initialProps: {
+					c: before as ReturnType<typeof createClient> | null
+				}
+			}
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances.at(-1)!;
+		act(() => api.emit('ready', new CustomEvent('ready')));
+
+		const detach = result.current.attachIframe;
+		rerender({ c: null });
+		act(() => detach(null));
+		act(() => result.current.attachIframe(iframe));
+		await act(async () => {});
+
+		expect(api.stop).toHaveBeenCalled();
+		expect(result.current.ready).toBe(false);
+	});
+
 	it('keeps a live call running when the same iframe is re-attached', async () => {
 		const client = createClient();
 		const { result } = renderHook(() =>

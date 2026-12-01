@@ -714,6 +714,11 @@ export const useElementCallWidget = (
 			 * node therefore had none: the keepalive of the call's delayed leave
 			 * event went unanswered, then got "Missing capability", and MatrixRTC
 			 * ended the call — "Verbindung verloren" (Frank on Dev, 1 Dec).
+			 *
+			 * Only with a client, though. A refresh swaps the SDK before it
+			 * announces the new one and never hands this hook null; null means
+			 * the session ended (sign-out, failed start), and a channel kept then
+			 * would go on sending through the removed session.
 			 */
 			const channel = channelRef.current;
 			if (
@@ -723,7 +728,8 @@ export const useElementCallWidget = (
 				channel.iframe === iframe &&
 				channel.roomId === roomId &&
 				(url === null || channel.url === url) &&
-				(!client || driverRef.current?.setClient(client) !== false)
+				client &&
+				driverRef.current?.setClient(client) !== false
 			) {
 				attachedIframeRef.current = iframe;
 				return;
