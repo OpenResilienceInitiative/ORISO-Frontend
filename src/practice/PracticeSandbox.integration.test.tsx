@@ -583,8 +583,10 @@ describe('practice sandbox on the real session containers', () => {
 
 		const reply = await acceptAndReply(view);
 
-		// The real Erstantwort renderer reads the fake room's system event.
-		expect(textOf(view.container, '.chatStage__mainPane')).toContain(
+		// The fake room carries the Erstantwort, but it greets the advice
+		// seeker: the practising counsellor sees none of it, as in a real
+		// chat (C-W3).
+		expect(textOf(view.container, '.chatStage__mainPane')).not.toContain(
 			world!.script.texts.erstantwortGreeting
 		);
 		const [sent, answer] = bodiesIn(PRACTICE_MAIN_ROOM_ID).slice(-2);
@@ -612,7 +614,7 @@ describe('practice sandbox on the real session containers', () => {
 		const main = textOf(view.container, '.chatStage__mainPane');
 		expect(world!.script.locale).toBe('en');
 		expect(main).toContain(english.texts.askerFirstMessage);
-		expect(main).toContain(english.texts.erstantwortGreeting);
+		expect(main).not.toContain(english.texts.erstantwortGreeting);
 		expect(main).toContain(english.texts.askerReply);
 		expect(main).toContain(reply);
 		expect(world!.rest.getCase().user.displayName).toBe(
@@ -712,7 +714,7 @@ describe('practice sandbox on the real session containers', () => {
 		expectNothingLeftThePracticeWorld();
 	}, 60000);
 
-	it('supervision in practice mode: the reply shows in the side thread without reopening the case, the side room offers no call (only the practice booking) and nothing needs blocking', async () => {
+	it('supervision in practice mode: the reply shows in the side thread without reopening the case, the side room shows simulated calls next to the practice booking and nothing needs blocking', async () => {
 		// An accepted case under another practice tour (Kalender): the
 		// Supervision tour itself keeps the side room closed until the row
 		// icon opens it (FE#2545), so the auto-open is proven here.
@@ -739,17 +741,22 @@ describe('practice sandbox on the real session containers', () => {
 					'[data-tour-target="supervision-panel"]'
 				)
 			).not.toBeNull();
-			// No call: only the ⋮ with the practice booking (FE#2545).
+			// P0 Übungen: both call buttons show; a click opens the practice
+			// dialog and starts no call (no request, no media).
+			const video = view.container.querySelector<HTMLElement>(
+				'[data-cy="panel-call-video"]'
+			);
+			expect(video).not.toBeNull();
 			expect(
-				view.container
-					.querySelector('[data-cy="panel-call-actions"]')
-					?.getAttribute('data-placement')
-			).toBe('menu');
-			expect(
-				view.container.querySelector(
-					'[data-cy^="panel-call-"][data-cy$="video"], [data-cy^="panel-call-"][data-cy$="audio"]'
-				)
-			).toBeNull();
+				view.container.querySelector('[data-cy="panel-call-audio"]')
+			).not.toBeNull();
+			fireEvent.click(video!);
+			await waitFor(() =>
+				expect(
+					screen.getByText('practice.callStart.kind.video.title')
+				).toBeTruthy()
+			);
+			fireEvent.click(screen.getByTestId('practice-call-start-close'));
 			expect(
 				view.container.querySelector(
 					'[data-tour-target="supervision-panel-menu"]'

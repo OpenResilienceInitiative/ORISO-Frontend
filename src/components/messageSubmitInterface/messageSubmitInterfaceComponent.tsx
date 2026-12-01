@@ -19,7 +19,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
-import { usePracticeActive } from '../../practice';
+import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
 import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
 import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
@@ -2653,17 +2653,22 @@ export const MessageSubmitInterfaceComponent = ({
 		featureVoiceMessagesSupervisionChatsEnabled = true,
 		featureVoiceMessagesTeamDiscussionsEnabled = true
 	} = effectiveFeatures;
+	// Practice (P0 Übungen): the microphone shows whatever the tenant allows;
+	// a click opens the practice dialog, nothing is recorded or sent.
 	const isVoiceMessageAllowedForChatType =
-		featureVoiceMessagesEnabled !== false &&
-		(featureChatType === 'team'
-			? featureVoiceMessagesTeamDiscussionsEnabled !== false
-			: currentChatType === 'anonymous'
-				? featureVoiceMessagesAnonymousChatsEnabled !== false
-				: currentChatType === 'group'
-					? featureVoiceMessagesGroupChatsEnabled !== false
-					: currentChatType === 'supervision'
-						? featureVoiceMessagesSupervisionChatsEnabled !== false
-						: featureVoiceMessagesOneOnOneChatsEnabled !== false);
+		isPracticing ||
+		(featureVoiceMessagesEnabled !== false &&
+			(featureChatType === 'team'
+				? featureVoiceMessagesTeamDiscussionsEnabled !== false
+				: currentChatType === 'anonymous'
+					? featureVoiceMessagesAnonymousChatsEnabled !== false
+					: currentChatType === 'group'
+						? featureVoiceMessagesGroupChatsEnabled !== false
+						: currentChatType === 'supervision'
+							? featureVoiceMessagesSupervisionChatsEnabled !==
+								false
+							: featureVoiceMessagesOneOnOneChatsEnabled !==
+								false));
 	// A voice note is never sent as an edit (m.replace has no attachment
 	// path): the microphone stays visible but unavailable while editing.
 	const isEditingAnyMessage = Boolean(editingMessage || editingMessageId);
@@ -3622,12 +3627,24 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 
 	const toggleVoiceRecording = useCallback(() => {
+		if (isPracticing) {
+			simulatePracticeCallStart('voice', {
+				toSupervisor: accent === 'supervision'
+			});
+			return;
+		}
 		if (isVoiceRecording) {
 			stopVoiceRecording();
 		} else {
 			startVoiceRecording();
 		}
-	}, [isVoiceRecording, startVoiceRecording, stopVoiceRecording]);
+	}, [
+		isPracticing,
+		accent,
+		isVoiceRecording,
+		startVoiceRecording,
+		stopVoiceRecording
+	]);
 
 	const isVoiceAttachmentSelected =
 		!!attachmentSelected?.type?.startsWith('audio/');
@@ -5116,7 +5133,8 @@ export const MessageSubmitInterfaceComponent = ({
 															composerMenuDirection
 														}
 														showMic={
-															hasUploadFunctionality &&
+															(hasUploadFunctionality ||
+																isPracticing) &&
 															isVoiceMessageAllowedForChatType
 														}
 														micUnavailableReason={

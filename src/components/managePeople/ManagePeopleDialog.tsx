@@ -484,7 +484,7 @@ export const ManagePeopleDialog = ({
 		</>
 	);
 
-	// Practice mode keeps its banner reachable while a dialog is open.
+	// Practice keeps the tour step (its X ends practice) reachable while a dialog is open.
 	const practiceControls = open
 		? document.querySelector<HTMLElement>('[data-practice-controls]')
 		: null;

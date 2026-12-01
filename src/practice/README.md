@@ -49,7 +49,7 @@ backend and never reach the network.
 cannot cover form or link navigations, a pre-install `fetch`, or a replaced
 `window.fetch`.
 
-**One exit path: `endPractice()`.** Banner End, the tour's end hook, logout and
+**One exit path: `endPractice()`.** The tour's X (its end hook), logout and
 the provider's unmount all call it; restart is a new run on the running guard.
 
 1. It publishes `closing`. `PracticeSurface` renders nothing, so the sandbox and
@@ -95,7 +95,7 @@ Proof: `HelpToursSection.test.tsx` checks both cards at 1199, 1200 and 390;
 `PracticeFlow.integration.test.tsx` checks the Einführung at 1199 (practice),
 899 and 390 (watch-only) and the Supervision boundary at 1199/1200.
 
-**Restart.** The banner asks the tour host for a new run of the same tour. The
+**Restart.** Hilfe → Rundgänge ("Nochmal starten") asks the tour host for a new run of the same tour. The
 host ends and re-enters on the running guard; the re-enter runs the restart
 handlers, and `PracticeSandboxSlot` registered the sandbox's `restart` there:
 fresh fixtures, tour from step 1, same guard.
@@ -114,14 +114,19 @@ case views get the fake Matrix service, the practice sessions store, topics and
 notifications. Its `fetch` patch is page-wide, so the shell's requests for
 practice endpoints are answered from memory too. The shell around it stays on
 the real contexts. Proof: `PracticeFlow.integration.test.tsx` walks the Einführung (both
-variants) and the topic tours through the real navigation bar, header, banner and tour host.
+variants) and the topic tours through the real navigation bar, header and tour host.
 
-**Permanent controls.** The banner uses a page-level portal and the theme's
-tooltip layer, above the supervisor dialog's modal layer. The picker and banner
-share a focus trap, so End remains accessible by pointer, keyboard and screen
-reader while the picker is open. The dropdown stays inside the dialog's
-container, so its modal manager does not hide the banner. Proof:
-`PracticeFlow.integration.test.tsx` and local Chromium picker captures.
+**Exit control (P0 Übungen, v2.0.19).** There is no practice banner any more:
+the tour step's X ends practice. While practising, the tour tooltip carries
+`data-practice-controls`, and practice dialogs (supervisor picker, appointment,
+simulated call) pass it as `reachableOutside`, so the X stays reachable while a
+dialog is open.
+
+**Calls and voice (P0 Übungen).** In practice the Supervision header shows both
+call buttons and every composer shows the microphone, whatever the tenant
+allows. A click opens `PracticeCallStartDialog` (`simulatePracticeCallStart`
+with kind `video`, `audio` or `voice`): no `getUserMedia`, no call manager, no
+request. `startRoomCall` keeps its practice backstop.
 
 Known limits: while practising, `/service/error-reports` is answered
 by the fake, so an error report from a practice run is not sent. The real reads
@@ -153,12 +158,8 @@ The heartbeat and the loss/DPA notices keep the real state. Proof:
 **Group-call start in practice (FE#2545, D3).** The Gesprächskreis practice
 tour creates, opens and starts a circle in the fake backend, then asks the
 counsellor to use the real call button. `GroupChatHeader`'s call handler asks
-`isPracticeMode()` first and calls `simulatePracticeCallStart` instead: no
-`getUserMedia`, no `callManager`, no request. `PracticeCallStartDialog`
-(mounted by the sandbox, an `M3Dialog`) says what the real button does and
-closes with one button; the tour advances on `practice:circle-call-started`.
-Proof: `practiceCallStart.test.tsx`, `GroupChatHeader/practiceCallGuard.test.tsx`
-and the two Gesprächskreis runs in `PracticeFlow.integration.test.tsx`.
+`isPracticeMode()` first and opens the practice call stage instead (see
+"Practice call stage" below): no `callManager`, no Element Call, no request.
 
 **Kalender in practice (FE#2545).** The Kalender topic tour runs on the
 real "Meine Termine" with the accepted practice case as the counsellor's
@@ -289,3 +290,34 @@ completed (the one allowed write): use a test account.
 Limits: a pre-install `fetch`, form or link navigations and the real live-chat
 heartbeat after the exit are outside the window (see Lifecycle). Real-mode
 traffic before the card click and after the guard is off is not judged.
+
+**Practice call (FE#2545 D3, revised).** In the practice circle the waiting
+room's "Video-Call starten" starts the circle in memory and, inside the same
+click, opens the practice call stage (`PracticeCallStage.tsx`, state in
+`practiceCallStore.ts`); the circle's header call button opens the same stage.
+The stage asks `getUserMedia` for a local preview only (refused or missing:
+initials and a notice) and plays Carimat, the robot that signs the chat's
+system messages (`useAssistantIdentity`: the tenant's assistant name and
+icon, shown as "<name> (Übung)" on the tile and in the dock). Carimat speaks
+two short lines in the app language through the browser's own
+`speechSynthesis` (`practiceCallVoice.ts`), robotic (pitch 0.6, rate 0.9),
+and ONLY with a voice whose language matches and whose `localService` is
+true: network voices such as Chrome's "Google …" send the text off the device
+and are never chosen; `speakLocally` is the only `speak` call site and refuses
+anything else. An empty voice list waits for `voiceschanged` (1.5 s at most).
+Without a local voice, or when one fails or does not start within 2.5 s (a
+headless browser), the murmur speaks instead, generated by WebAudio
+(`practiceCallMurmur.ts`: a sawtooth through two vowel band-pass filters plus
+breath noise, shaped per syllable of the caption). The captions stay in every
+mode. The speaking ring follows the utterance's start, boundary and end
+events with a pulse, or the murmur's analyser RMS (a pulse while the browser
+keeps the AudioContext suspended). Mute silences Carimat. Minimised, the app's
+real `DockedCall` stands in. Leave, hang-up in the dock, a restart, the end
+of practice and the sandbox's unmount call `speechSynthesis.cancel()`, stop
+every track and close the AudioContext. Nothing reaches `callManager`,
+Element Call, LiveKit or Matrix, and the allowlist is unchanged. Proof: `PracticeCallStage.test.tsx`, the circle runs in
+`PracticeFlow.integration.test.tsx` (camera allowed and refused, End during
+the call) and the circle flow in `playwright/practice-network-guard.smoke.spec.ts`, which
+also records every utterance's voice (`localService` must be true) and fails
+on any request to a speech or TTS host. Live stories, one per state:
+`src/components/practice/PracticeCallStage.stories.tsx`.
