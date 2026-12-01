@@ -49,10 +49,11 @@ export const profileRoutesSettings = (
 		url: '/sicherheit',
 		elements: [
 			{
+				// #2558 (Frank): one tile in the masonry columns, so the
+				// cards below fill the space beside it.
 				component: SecurityPrivacySettings,
 				tourTarget: 'profile-security',
 				boxed: false,
-				fullWidth: true,
 				order: 1
 			}
 		]
