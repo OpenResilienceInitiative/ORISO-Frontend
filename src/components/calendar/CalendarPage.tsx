@@ -98,6 +98,10 @@ import { dateKeyOf, type HolidayRegion } from './calendarHolidays';
 import type { EdgeChange } from './CalendarWorkGrip';
 import { CalendarSheet, type SheetStop } from './CalendarSheet';
 import {
+	CalendarEntryInfo,
+	type CalendarEntryInvitation
+} from './CalendarEntryInfo';
+import {
 	readEdgeChoice,
 	writeEdgeChoice,
 	type EdgeChoice,
@@ -426,6 +430,13 @@ export interface CalendarPageProps {
 	onStart?: (entry: CalendarEntry) => void | Promise<unknown>;
 	/** "Zum Chat": open the conversation an appointment belongs to. */
 	onOpenChat?: (entry: CalendarEntry) => void | Promise<unknown>;
+	/**
+	 * FE#2597 *34: the direct invitation an appointment came from, for
+	 * "Thema" and "Link kopieren" in the Termin-Info.
+	 */
+	invitationOf?: (
+		entry: CalendarEntry
+	) => CalendarEntryInvitation | undefined;
 	onCopyFeed?: (url: string) => void;
 	/** Sync actions; a rejected promise keeps the dialog's input and says so. */
 	onResetFeed?: () => void | Promise<unknown>;
@@ -668,7 +679,8 @@ export const CalendarPage = ({
 	onRetryFreeHours,
 	onRetryConversations,
 	onRangeChange,
-	onShownColleaguesChange
+	onShownColleaguesChange,
+	invitationOf
 }: CalendarPageProps) => {
 	const { t, i18n } = useTranslation();
 	const label = useEntryLabel();
@@ -779,6 +791,10 @@ export const CalendarPage = ({
 	/** A new entry onto other entries, made outside a dialog, waits too. */
 	/** "Absagen" asks first: the advice seeker is told at once (test C10). */
 	const [cancelAsk, setCancelAsk] = useState<CalendarEntry | null>(null);
+	/** FE#2597 *34: the list row whose Termin-Info is open. */
+	const [info, setInfo] = useState<CalendarEntry | null>(null);
+	/** Where focus goes back to when the Termin-Info closes. */
+	const infoReturn = useRef<HTMLElement | null>(null);
 	/** A released one-off asked to be withdrawn (FE#2494 review). */
 	const [withdrawAsk, setWithdrawAsk] = useState<OneOffConsultation | null>(
 		null
@@ -908,6 +924,14 @@ export const CalendarPage = ({
 			),
 		[busyEntries, bandPeopleKey]
 	);
+	// The open Termin-Info follows its entry; gone (cancelled, moved out of
+	// reach) closes it.
+	const liveInfo = info
+		? entries.find((e) => e.id === info.id && e.ownerId === info.ownerId)
+		: undefined;
+	useEffect(() => {
+		if (info && !liveInfo) setInfo(null);
+	}, [info, liveInfo]);
 	const liveSideBand = sideBand
 		? currentBand(bandKey(sideBand), screenBands)
 		: null;
@@ -1038,6 +1062,7 @@ export const CalendarPage = ({
 	const split = view === 'split';
 	const changeView = (next: CalendarViewName) => {
 		setMenu(null);
+		setInfo(null);
 		if (next === view) return;
 		// Bands are only in the time grid; the split view starts at 08:00
 		// unless a band asked for its time.
@@ -2037,22 +2062,62 @@ export const CalendarPage = ({
 		decline: !!onAnswerMeeting
 	};
 
+	// Co-access: the colleague's appointment is in one's own calendar
+	// too, with the same id. UserService lets a co-access holder move
+	// it directly and refuses a proposal (400), so its own actions
+	// apply.
+	const ownEntryOf = (shown: CalendarEntry) =>
+		shown.ownerId !== ownerId && shown.type === 'appointment'
+			? (entries.find(
+					(e) => e.id === shown.id && e.ownerId === ownerId
+				) ?? shown)
+			: shown;
+	/**
+	 * FE#2597 *34 (Frank, 30 Nov): a click on a list row opens the
+	 * Termin-Info, which looks like the chat settings. A request still
+	 * opens its answer menu.
+	 */
+	const openInfo = (shown: CalendarEntry, anchor: MenuAnchor) => {
+		const entry = ownEntryOf(shown);
+		if (entry.requested && entry.ownerId === ownerId) {
+			openEntry(shown, anchor);
+			return;
+		}
+		setMenu(null);
+		infoReturn.current =
+			anchor instanceof HTMLElement
+				? (anchor.querySelector<HTMLElement>('.calEntry__listOpen') ??
+					anchor)
+				: null;
+		setInfo(entry);
+	};
+	const closeInfo = () => {
+		setInfo(null);
+		const back = infoReturn.current;
+		infoReturn.current = null;
+		if (back?.isConnected) window.setTimeout(() => back.focus(), 0);
+	};
+	const closeInfoRef = useRef(closeInfo);
+	closeInfoRef.current = closeInfo;
+	const infoOpen = Boolean(liveInfo);
+	const menuOpen = Boolean(menu);
+	// Escape leaves the Termin-Info, unless a menu on top of it takes it first.
+	useEffect(() => {
+		if (!infoOpen || menuOpen) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') closeInfoRef.current();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [infoOpen, menuOpen]);
+
 	const openEntry = (
 		shown: CalendarEntry,
 		anchor: MenuAnchor,
 		mode: 'list' | 'move' = 'list',
 		outside = false
 	) => {
-		// Co-access: the colleague's appointment is in one's own calendar
-		// too, with the same id. UserService lets a co-access holder move
-		// it directly and refuses a proposal (400), so its own actions
-		// apply.
-		const entry =
-			shown.ownerId !== ownerId && shown.type === 'appointment'
-				? (entries.find(
-						(e) => e.id === shown.id && e.ownerId === ownerId
-					) ?? shown)
-				: shown;
+		const entry = ownEntryOf(shown);
 		// FE#2287: one's own request is answered, like a proposal.
 		if (entry.requested && entry.ownerId === ownerId) {
 			setMenu({ type: 'appointmentRequest', entry, anchor });
@@ -3122,6 +3187,15 @@ export const CalendarPage = ({
 					) : (
 						<CalendarView
 							controller={controller}
+							chatOf={(entry) =>
+								entryActions(entry, {
+									ownerId,
+									role,
+									can
+								}).includes('chat')
+									? () => openRoom(onOpenChat, entry)
+									: undefined
+							}
 							view={view}
 							role={role}
 							ownerId={ownerId}
@@ -3158,7 +3232,11 @@ export const CalendarPage = ({
 							onSelectDays={(start, days, anchor) =>
 								setMenu({ type: 'month', start, days, anchor })
 							}
-							onEntryOpen={openEntry}
+							onEntryOpen={(entry, anchor, mode) =>
+								view === 'list' && mode === 'list'
+									? openInfo(entry, anchor)
+									: openEntry(entry, anchor, mode)
+							}
 							onProposalOpen={openProposal}
 							onBandOpen={openBand}
 							selectedBand={liveSideBand ?? liveMenuBand}
@@ -3326,7 +3404,11 @@ export const CalendarPage = ({
 				inert={sheetCovers || undefined}
 			>
 				{compact && (
-					<div className="calendarStage__search">
+					// The floating search would sit over the Termin-Info's back arrow.
+					<div
+						className="calendarStage__search"
+						hidden={liveInfo ? true : undefined}
+					>
 						<CalendarSearch
 							ownerId={ownerId}
 							entries={entries}
@@ -3346,11 +3428,50 @@ export const CalendarPage = ({
 						/>
 					</div>
 				)}
-				{header}
-				{compact && phoneKinds}
-				{toolbar}
-				{peopleBar}
-				<div className="calendarStage__grid">{body}</div>
+				{/* Under an open Termin-Info: out of reach until it closes. */}
+				<div
+					className="calendarStage__under"
+					inert={liveInfo ? true : undefined}
+				>
+					{header}
+					{compact && phoneKinds}
+					{toolbar}
+					{peopleBar}
+					<div className="calendarStage__grid">{body}</div>
+				</div>
+				{liveInfo && (
+					<div className="calendarStage__info">
+						<CalendarEntryInfo
+							entry={liveInfo}
+							colleague={
+								liveInfo.ownerId !== ownerId
+									? colleagueById[liveInfo.ownerId]
+									: undefined
+							}
+							actions={entryActions(liveInfo, {
+								ownerId,
+								role,
+								can
+							})}
+							invitation={invitationOf?.(liveInfo)}
+							onBack={closeInfo}
+							onChat={
+								entryActions(liveInfo, {
+									ownerId,
+									role,
+									can
+								}).includes('chat')
+									? () => openRoom(onOpenChat, liveInfo)
+									: undefined
+							}
+							onAction={(action, el) => {
+								if (action === 'move' || action === 'propose')
+									openEntry(liveInfo, el, 'move');
+								else entryAction(liveInfo, action);
+							}}
+						/>
+					</div>
+				)}
 			</section>
 			{besidePanel && !fullscreen && (
 				<div className="calendarPage__beside">{besidePanel}</div>

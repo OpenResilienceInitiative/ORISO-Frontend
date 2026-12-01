@@ -31,6 +31,13 @@ describe('Sessions', () => {
 		// select; the owner offers it to a colleague via "Beratung weitergeben".
 		it('should show confirmation forwarding the session', () => {
 			generateMultipleConsultantSessions(5);
+			// Keep unrelated shell polling off the missing local API proxy while
+			// the case header and its handover dialog settle.
+			cy.intercept('GET', '**/sessions/consultants/deleted-askers*', []);
+			cy.intercept('GET', '**/call-knocks*', []);
+			cy.intercept('GET', '**/appointments/upcoming*', []);
+			cy.intercept('GET', '**/sessions/*/supervisors*', []);
+			cy.intercept('GET', '**/sessions/*/appointments*', []);
 			cy.intercept('GET', '**/case-handover/recipients', [
 				{ consultantId: 'colleague-1', displayName: 'Kim Kollegin' }
 			]).as('handoverRecipients');

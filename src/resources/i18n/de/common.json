@@ -3450,7 +3450,8 @@
 				},
 				"title": "Einstellungen",
 				"keyboardShortcuts": "Tastaturkürzel",
-				"myLinks": "Meine Links"
+				"myLinks": "Meine Links",
+				"callDevices": "Kamera & Ton"
 			}
 		},
 		"spokenLanguages": {
@@ -5032,7 +5033,8 @@
 			"title": "Gelöschte:r Ratsuchende:r",
 			"hint": "Dieser Chat wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar.",
 			"preview": "Chat wurde gelöscht",
-			"previewArchived": "Gelöscht · im Archiv"
+			"previewArchived": "Gelöscht · im Archiv",
+			"topicUnknown": "gelöscht"
 		}
 	},
 	"statusOverlay": {
@@ -8532,6 +8534,23 @@
 				"video": "Video",
 				"phone": "Telefon"
 			}
+		},
+		"list": {
+			"allDay": "Ganztägig",
+			"chatFor": "Zum Chat mit {{name}}"
+		},
+		"info": {
+			"title": "Termin-Info",
+			"back": "Zurück zur Liste",
+			"facts": "Termin",
+			"topic": "Thema",
+			"date": "Datum",
+			"time": "Uhrzeit",
+			"duration": "Dauer",
+			"with": "Mit",
+			"link": "Einladungs-Link",
+			"copied": "Link kopiert",
+			"actions": "Aktionen"
 		}
 	},
 	"guestAccountMode": {
@@ -8702,5 +8721,23 @@
 			"skip": "Überspringen",
 			"done": "Fertig – mit „Weiter“ geht es zum nächsten Schritt."
 		}
+	},
+	"callDevices": {
+		"title": "Kamera, Mikrofon & Lautsprecher",
+		"intro": "Mit dieser Auswahl starten Ihre Anrufe. Sie gilt nur für diesen Browser auf diesem Gerät.",
+		"camera": "Kamera",
+		"microphone": "Mikrofon",
+		"speaker": "Lautsprecher",
+		"browserDefault": "Standard des Browsers",
+		"start": "Geräte testen",
+		"startHint": "Ihr Browser fragt dann nach Kamera und Mikrofon. Erst danach können Sie Ihre Geräte auswählen.",
+		"asking": "Ihr Browser fragt nach Kamera und Mikrofon …",
+		"stop": "Test beenden",
+		"retry": "Erneut prüfen",
+		"speakerNotChoosable": "Ihr Browser wählt den Lautsprecher selbst. Sie stellen ihn in den Ton-Einstellungen Ihres Geräts ein.",
+		"savedMissing": "„{{label}}“ ist gerade nicht angeschlossen. Bis dahin nutzt der Anruf das Standardgerät.",
+		"blur": "Hintergrund weichzeichnen",
+		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
+		"reset": "Auswahl zurücksetzen"
 	}
 }

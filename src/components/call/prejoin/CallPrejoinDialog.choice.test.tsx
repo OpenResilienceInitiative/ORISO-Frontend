@@ -14,7 +14,12 @@ import type { CallJoinHooks } from '../../directLinkEntry/callMessageKnock';
 const device = vi.hoisted(() => ({
 	controls: { micOn: true, cameraOn: true, selection: {} },
 	cameraAvailable: true,
-	initial: undefined as { selection: object } | undefined
+	initial: undefined as { selection: object } | undefined,
+	preferred: undefined as object | undefined,
+	devices: { microphone: [], camera: [] } as {
+		microphone: { id: string; label: string }[];
+		camera: { id: string; label: string }[];
+	}
 }));
 
 vi.mock('../../knockWaitDialog/KnockWaitDialog', () => ({
@@ -28,11 +33,12 @@ vi.mock('../../knockWaitDialog/KnockWaitDialog', () => ({
 vi.mock('../../waitingRoom/callEntry/useCallDeviceCheck', () => ({
 	useCallDeviceCheck: (
 		_modality: string,
-		options?: { initial?: { selection: object } }
+		options?: { initial?: { selection: object }; preferred?: object }
 	) => {
 		device.initial = options?.initial;
+		device.preferred = options?.preferred;
 		return {
-			check: { devices: { microphone: [], camera: [] } },
+			check: { devices: device.devices },
 			controls: device.controls,
 			cameraAvailable: device.cameraAvailable,
 			retry: vi.fn()
@@ -47,6 +53,10 @@ const {
 	peekJoinMedia,
 	rememberJoinMedia
 } = await import('./callPrejoin');
+
+const { readCallDevicePreferences, saveCallDevicePreferences } = await import(
+	'../devicePreferences'
+);
 
 const ROOM = '!room:oriso';
 
@@ -93,6 +103,39 @@ describe('CallPrejoinDialog and the choice it keeps', () => {
 		cleanup();
 		forgetAllJoinMedia();
 		device.controls = { micOn: true, cameraOn: true, selection: {} };
+		device.devices = { microphone: [], camera: [] };
+		localStorage.clear();
+	});
+
+	it('opens on the devices saved in the profile (#2558)', () => {
+		saveCallDevicePreferences({ microphoneLabel: 'Jabra Evolve2 Headset' });
+		render(dialog(vi.fn()));
+		expect(device.preferred).toEqual({
+			microphoneLabel: 'Jabra Evolve2 Headset'
+		});
+	});
+
+	it('saves a device picked here for the next call (#2558)', async () => {
+		device.devices = {
+			microphone: [
+				{ id: 'mic-1', label: 'MacBook Pro-Mikrofon' },
+				{ id: 'mic-2', label: 'Jabra Evolve2 Headset' }
+			],
+			camera: [{ id: 'cam-1', label: 'FaceTime HD-Kamera' }]
+		};
+		device.controls = {
+			micOn: true,
+			cameraOn: true,
+			selection: { microphone: 'mic-2' }
+		};
+		const join = lookup();
+		render(dialog(join.onJoin));
+		fireEvent.click(screen.getByText('join'));
+		join.before();
+		await join.finish('joined');
+		expect(readCallDevicePreferences()).toEqual({
+			microphoneLabel: 'Jabra Evolve2 Headset'
+		});
 	});
 
 	it('keeps the switches as they are when the join goes out', async () => {
