@@ -60,11 +60,14 @@ const withPlatformColours = async (
 	return { ...tenant, theming: { ...tenant.theming, ...colours } };
 };
 
+const fetchTenantWithPlatformColours = (url: string) =>
+	fetchTenant(url).then(withPlatformColours);
+
 export const apiGetPublicTenantById = (
 	tenantId: number
 ): Promise<TenantDataInterface> =>
-	fetchTenant(`${endpoints.tenantServiceBase}/public/id/${tenantId}`).then(
-		withPlatformColours
+	fetchTenantWithPlatformColours(
+		`${endpoints.tenantServiceBase}/public/id/${tenantId}`
 	);
 
 /* Both theming hooks resolve on load. They share the whole link
@@ -86,7 +89,9 @@ const getLinkTenant = (agencyId: number) => {
 			.then((tenant) => {
 				if (tenant) return tenant;
 				missed = true;
-				return fetchTenant(`${endpoints.tenantServiceBase}/public/`);
+				return fetchTenantWithPlatformColours(
+					`${endpoints.tenantServiceBase}/public/`
+				);
 			})
 			.finally(() => {
 				if (missed) linkTenants.delete(agencyId);
@@ -113,5 +118,7 @@ export const apiGetTenantTheming = async (
 	   resolves to nothing keeps the old answer. */
 	return linkAgencyId
 		? getLinkTenant(linkAgencyId)
-		: fetchTenant(`${endpoints.tenantServiceBase}/public/`);
+		: fetchTenantWithPlatformColours(
+				`${endpoints.tenantServiceBase}/public/`
+			);
 };

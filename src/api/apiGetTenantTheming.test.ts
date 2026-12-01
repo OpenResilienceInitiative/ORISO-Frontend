@@ -283,6 +283,36 @@ describe("apiGetTenantTheming – platform colours fill a Träger's gaps", () =>
 		expect(tenant.theming.primaryColor).toBe('#123456');
 	});
 
+	it('keeps platform colours before and after sign-in without a shared link', async () => {
+		answer({
+			'/public/': { id: 14, theming: { logo: 'own' } },
+			'/public/id/14': { id: 14, theming: { logo: 'own' } },
+			'/public/platform': platform
+		});
+
+		const anonymous = await apiGetTenantTheming();
+		setValueInCookie('keycloak', tokenForTenant(14));
+		const signedIn = await apiGetTenantTheming();
+
+		expect(anonymous.theming.primaryColor).toBe('#123456');
+		expect(signedIn.theming.primaryColor).toBe('#123456');
+	});
+
+	it('also applies platform colours after a shared agency lookup misses', async () => {
+		mocks.apiGetAgencyById.mockResolvedValue(null);
+		answer({
+			'/public/': { id: 14, theming: { logo: 'own' } },
+			'/public/platform': platform
+		});
+
+		const tenant = await apiGetTenantTheming(99);
+
+		expect(tenant.theming).toMatchObject({
+			...platform.theming,
+			logo: 'own'
+		});
+	});
+
 	it('uses the main tenant colours where no platform branding exists', async () => {
 		mocks.apiGetAgencyById.mockResolvedValue({ id: 1, tenantId: 2 });
 		mocks.fetchData.mockImplementation(({ url }: { url: string }) => {
