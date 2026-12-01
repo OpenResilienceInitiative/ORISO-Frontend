@@ -3,15 +3,20 @@ import {
 	type Avatar,
 	generateAvatarForUser
 } from './pseudonymGenerator';
+import { ALL_AVATAR_FILES } from './avatarSets';
 
 /** The id the backend and Admin store: the lower-case file stem, e.g. `magpie`. */
 export const avatarIdOfFile = (file: string): string =>
 	file.replace(/\.svg$/i, '').toLowerCase();
 
-/** The app's file for a stored id, or null when the app ships no such animal. */
+/**
+ * The app's file for a stored id, or null when the app ships no such drawing.
+ * Any set's drawing resolves (ORISO-Admin#1527): a person keeps the picture
+ * they were given even after an admin switched the set.
+ */
 export const avatarFileOfId = (id?: string | null): string | null =>
 	(id &&
-		ALL_ANIMAL_FILES.find(
+		ALL_AVATAR_FILES.find(
 			(file) => avatarIdOfFile(file) === id.toLowerCase()
 		)) ||
 	null;
