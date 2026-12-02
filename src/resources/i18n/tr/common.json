@@ -3645,6 +3645,33 @@
 			"everywhere": "Hesabınız için geçerlidir, diğer tarayıcılarda da.",
 			"saveError": "Seçiminiz kaydedilemedi. Lütfen tekrar deneyin."
 		},
+		"appointmentDelegation": {
+			"title": "Randevu yönetimini devret",
+			"description": "Gelemediğinizde randevularınızı kim iptal edebilir veya yeni bir tarih önerebilir?",
+			"modeLegend": "Bunu kim yapabilir?",
+			"mode": {
+				"agency": "Tüm danışmanlık merkezi",
+				"selected": "Seçilen meslektaşlar",
+				"agencyHint": "Merkezdeki tüm meslektaşlar – aşağıda seçimini kaldırdıklarınız hariç.",
+				"selectedHint": "Yalnızca aşağıda eklediğiniz meslektaşlar."
+			},
+			"exceptions": {
+				"legend": "İstisnalar",
+				"hint": "Randevularınızı yönetmemesi gereken kişilerin seçimini kaldırın.",
+				"search": "Meslektaş ara",
+				"noMatches": "Kimse bulunamadı.",
+				"summary": "Yetkili: {{allowed}} / {{total}}"
+			},
+			"selected": {
+				"legend": "Yetkili",
+				"picker": "Meslektaş ekle",
+				"empty": "Henüz kimse seçilmedi – o zamana kadar kimse randevularınızı yönetemez.",
+				"remove": "{{name}} kişisini kaldır"
+			},
+			"severalCentres": "Birden fazla danışmanlık merkezinde çalışıyorsunuz. Her biri için ayrı bir ayar geçerlidir.",
+			"noColleagues": "Bu merkezde henüz başka meslektaş yok.",
+			"note": "Gelecekteki randevuları iptal edebilir veya yeni bir randevu önerebilirler. Bu yetkiyle vakalarınızın içeriğini görmezler."
+		},
 		"notificationsCard": {
 			"title": "Bildirimler",
 			"description": "Sizi yeniliklerden nasıl ve nerede haberdar ettiğimiz.",
