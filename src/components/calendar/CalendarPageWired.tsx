@@ -108,6 +108,7 @@ import {
 import { useDirectInvitationSetup } from '../conversationCreate/directLink/DirectLinkCreateCard';
 import {
 	CalendarCircle,
+	CalendarCircleSettings,
 	type CalendarCircleDraft
 } from '../conversationCreate/CreateConversationView';
 import { useTenant } from '../../globalState';
@@ -1513,6 +1514,21 @@ export const CalendarPageWired = () => {
 				}
 				onCreateOpenLink={
 					consultant && allowGuestInvite ? createOpenLink : undefined
+				}
+				renderCircle={
+					consultant && canCreateCircle
+						? (slot, back, done) => (
+								<CalendarCircleSettings
+									agencies={formats.agencies}
+									draft={{ slot, names: [] }}
+									back={back}
+									close={() => {
+										done();
+										reloadEntries();
+									}}
+								/>
+							)
+						: undefined
 				}
 				onCreateCircle={
 					consultant && canCreateCircle ? createCircle : undefined

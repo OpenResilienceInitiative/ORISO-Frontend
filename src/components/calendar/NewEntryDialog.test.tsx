@@ -389,12 +389,40 @@ describe('NewEntryDialog — planned absence tab (ORISO-Frontend#2303)', () => {
 		); // Monday: the week ahead
 	});
 });
-it('continues with the selected circle slot even without colleagues', () => {
-	const onCircle = vi.fn();
-	open({ slot: SLOT, onCircle });
+
+it('keeps the same dialog and slot on Back from circle settings', () => {
+	const onClose = vi.fn();
+	const renderCircle = vi.fn((_slot, back, done) => (
+		<>
+			<button onClick={back}>Back</button>
+			<button onClick={done}>Saved</button>
+		</>
+	));
+	open({ slot: SLOT, renderCircle, onClose });
+	const dialog = screen.getByRole('dialog');
 	fireEvent.click(
 		screen.getByRole('radio', { name: 'groupChat.circle.title' })
 	);
 	fireEvent.click(screen.getByText('app.next'));
-	expect(onCircle).toHaveBeenCalledWith(SLOT);
+	expect(screen.getByRole('dialog')).toBe(dialog);
+	expect(renderCircle).toHaveBeenCalledWith(
+		SLOT,
+		expect.any(Function),
+		expect.any(Function)
+	);
+	fireEvent.click(screen.getByText('Back'));
+	expect(onClose).not.toHaveBeenCalled();
+	expect(
+		screen
+			.getByRole('radio', { name: 'groupChat.circle.title' })
+			.getAttribute('aria-checked')
+	).toBe('true');
+	fireEvent.click(screen.getByText('app.next'));
+	expect(renderCircle).toHaveBeenLastCalledWith(
+		SLOT,
+		expect.any(Function),
+		expect.any(Function)
+	);
+	fireEvent.click(screen.getByText('Saved'));
+	expect(onClose).toHaveBeenCalledOnce();
 });
