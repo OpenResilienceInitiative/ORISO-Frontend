@@ -8523,6 +8523,8 @@
 				"consultation": "Görüşme saati"
 			},
 			"withWhom": "Randevu",
+			"circleContent": "İçerik ve kurallar",
+			"circleSchedule": "Ne zaman ve nasıl",
 			"withConversation": "Danışan kişi",
 			"withColleague": "Meslektaş",
 			"colleague": "Meslektaş",

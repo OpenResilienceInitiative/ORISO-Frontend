@@ -389,3 +389,12 @@ describe('NewEntryDialog — planned absence tab (ORISO-Frontend#2303)', () => {
 		); // Monday: the week ahead
 	});
 });
+it('continues with the selected circle slot even without colleagues', () => {
+	const onCircle = vi.fn();
+	open({ slot: SLOT, onCircle });
+	fireEvent.click(
+		screen.getByRole('radio', { name: 'groupChat.circle.title' })
+	);
+	fireEvent.click(screen.getByText('app.next'));
+	expect(onCircle).toHaveBeenCalledWith(SLOT);
+});

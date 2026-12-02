@@ -8513,6 +8513,8 @@
 				"consultation": "Sprechzeit"
 			},
 			"withWhom": "Termin mit",
+			"circleContent": "Inhalt & Regeln",
+			"circleSchedule": "Wann & wie",
 			"withConversation": "Ratsuchende Person",
 			"withColleague": "Kolleg:in",
 			"colleague": "Kolleg:in",
