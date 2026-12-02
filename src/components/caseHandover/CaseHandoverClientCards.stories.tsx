@@ -4,7 +4,7 @@ import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { mockUserData } from '../message/MessageItemComponent.mocks';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 import {
 	CaseHandoverAcceptedCard,
@@ -462,13 +462,119 @@ export const ActiveClientOptOutToggle: Story = {
 		// Opt-out starts granted.
 		expect(control).toBeChecked();
 
-		// Withdrawing consent turns the switch off and keeps it off.
+		// Withdrawing consent asks first, then turns the switch off and keeps
+		// it off.
 		await userEvent.click(label);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByRole('button', { name: 'Yes, ask every time' })
+		);
 		await waitFor(() => expect(control).not.toBeChecked());
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
 
-		// Granting it again turns the switch back on.
+		// Granting it again turns the switch back on, without asking.
 		await userEvent.click(label);
 		await waitFor(() => expect(control).toBeChecked());
+		expect(page.queryByRole('dialog')).toBeNull();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: switching the opt-out off means deciding every
+ * handover oneself, which can delay the counselling when the counsellor is
+ * absent. The house `M3Dialog` asks first; "Cancel" keeps the switch on and
+ * decides nothing.
+ */
+export const ActiveClientOptOutConfirmOff: Story = {
+	name: 'Active access — client opt-out — switching off asks first',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+
+		const page = within(canvasElement.ownerDocument.body);
+		const dialog = await page.findByRole('dialog', {
+			name: /Really give your consent every time\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByText(
+					'Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.'
+				)
+			).toBeVisible()
+		);
+		// Focus moves into the dialog; the switch has not moved.
+		await waitFor(() =>
+			expect(
+				dialog
+					.closest('.MuiDialog-root')
+					?.contains(canvasElement.ownerDocument.activeElement)
+			).toBe(true)
+		);
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Cancel' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+		// Focus returns to the switch.
+		await waitFor(() => expect(control).toHaveFocus());
+	}
+};
+
+/** The confirmation left open in German, for review. */
+export const ActiveClientOptOutConfirmOffGerman: Story = {
+	name: 'Aktiver Zugriff — Opt-out — Ausschalten fragt nach (Deutsch)',
+	globals: { locale: 'de' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Zugriff für diese Anfrage erlauben'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', {
+			name: /Wirklich jedes Mal selbst zustimmen\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', {
+					name: 'Ja, jedes Mal fragen'
+				})
+			).toBeVisible()
+		);
+		expect(
+			within(dialog).getByRole('button', { name: 'Abbrechen' })
+		).toBeVisible();
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
 	}
 };
 

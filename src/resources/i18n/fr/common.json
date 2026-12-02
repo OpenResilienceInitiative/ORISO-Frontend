@@ -4504,6 +4504,11 @@
 			"extend": "Prolonger l'accès",
 			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
 		},
+		"alwaysAskConfirm": {
+			"title": "Vraiment donner votre accord à chaque fois ?",
+			"description": "Vous devrez alors accepter vous-même chaque transfert de votre dossier. Cela peut retarder votre accompagnement si votre personne consultante est absente.",
+			"confirm": "Oui, demander à chaque fois"
+		},
 		"standingPreference": {
 			"label": "Toujours demander avant un accès supplémentaire",
 			"description": "S’applique uniquement aux futures demandes dans cette conversation au sein de votre service de conseil. Les demandes en cours et les accès déjà accordés restent inchangés.",

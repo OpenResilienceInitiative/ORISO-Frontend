@@ -22,6 +22,7 @@ import {
 } from '../carimat/CarimatMessageFrame';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
+import { CaseHandoverAlwaysAskConfirmDialog } from './CaseHandoverAlwaysAskConfirmDialog';
 import '../message/message.styles.scss';
 import './caseHandoverClientCards.styles';
 
@@ -307,7 +308,7 @@ export const CaseHandoverConsentCard = ({
 		? consentGranted
 		: ownConsentGranted;
 
-	const handleConsentChange = (checked: boolean) => {
+	const applyConsentChange = (checked: boolean) => {
 		if (!isConsentControlled) {
 			setOwnConsentGranted(checked);
 		}
@@ -315,6 +316,16 @@ export const CaseHandoverConsentCard = ({
 			onApprove();
 		} else {
 			onDecline();
+		}
+	};
+	/* Switching the opt-out off asks first (product owner, 2 Dec 2026); the
+	   switch stays on until the advice seeker confirms. */
+	const [confirmingOff, setConfirmingOff] = React.useState(false);
+	const handleConsentChange = (checked: boolean) => {
+		if (checked) {
+			applyConsentChange(true);
+		} else {
+			setConfirmingOff(true);
 		}
 	};
 	const messageTitle = isInformational
@@ -449,6 +460,16 @@ export const CaseHandoverConsentCard = ({
 				{futurePreferenceInDialog}
 				{error && <p role="alert">{error}</p>}
 			</CaseHandoverInfoDialog>
+			{isOptOut && (
+				<CaseHandoverAlwaysAskConfirmDialog
+					open={confirmingOff}
+					onCancel={() => setConfirmingOff(false)}
+					onConfirm={() => {
+						setConfirmingOff(false);
+						applyConsentChange(false);
+					}}
+				/>
+			)}
 		</>
 	);
 };

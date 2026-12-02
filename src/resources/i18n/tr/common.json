@@ -4504,6 +4504,11 @@
 			"extend": "Erişimi uzat",
 			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
 		},
+		"alwaysAskConfirm": {
+			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
+			"description": "O zaman vakanızın her devrini tek tek onaylamanız gerekir. Danışmanınız devre dışı kalırsa bu, danışmanlığınızı geciktirebilir.",
+			"confirm": "Evet, her seferinde sor"
+		},
 		"standingPreference": {
 			"label": "Ek erişimden önce her zaman sor",
 			"description": "Yalnızca bu görüşmede, kendi danışmanlık merkeziniz içindeki gelecekteki talepler için geçerlidir. Mevcut talepler ve önceden verilen erişim değişmez.",

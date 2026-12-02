@@ -4473,6 +4473,11 @@
 			"extend": "Extend access",
 			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
 		},
+		"alwaysAskConfirm": {
+			"title": "Really give your consent every time?",
+			"description": "Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.",
+			"confirm": "Yes, ask every time"
+		},
 		"standingPreference": {
 			"label": "Always ask before additional access",
 			"description": "Applies only to future requests in this conversation within your counselling centre. Current requests and access already granted remain unchanged.",

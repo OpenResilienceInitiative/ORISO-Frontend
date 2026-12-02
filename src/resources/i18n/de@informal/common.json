@@ -2678,6 +2678,11 @@
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
 			}
 		},
+		"alwaysAskConfirm": {
+			"title": "Wirklich jedes Mal selbst zustimmen?",
+			"description": "Dann musst du jeder Übergabe deines Falls einzeln zustimmen. Das kann deine Beratung verzögern, wenn deine Beraterin ausfällt.",
+			"confirm": "Ja, jedes Mal fragen"
+		},
 		"standingPreference": {
 			"baselineDescription": "Ausgeschaltet gelten die Einstellungen deiner Beratungsstelle. Eine dort erforderliche Zustimmung bleibt erforderlich.",
 			"saveFailed": "Die Einstellung konnte nicht bestätigt werden. Bitte versuche es erneut.",

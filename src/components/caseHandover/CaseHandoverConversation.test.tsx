@@ -57,6 +57,14 @@ vi.mock('react-i18next', () => ({
 			typeof fallback === 'string' ? fallback : key
 	})
 }));
+/* Turning "always ask" on asks first (product owner, 2 Dec 2026). */
+const confirmAlwaysAsk = async () => {
+	const name = 'caseHandover.alwaysAskConfirm.confirm';
+	fireEvent.click(await screen.findByRole('button', { name }));
+	await waitFor(() =>
+		expect(screen.queryByRole('button', { name })).toBeNull()
+	);
+};
 const account = {
 	email: 'asker@example.org',
 	emailNotifications: {
@@ -504,6 +512,7 @@ it('shows the saved future preference beneath pending request buttons and shares
 	});
 	expect((inline as HTMLInputElement).checked).toBe(false);
 	fireEvent.click(inline);
+	await confirmAlwaysAsk();
 	await waitFor(() =>
 		expect((inline as HTMLInputElement).checked).toBe(true)
 	);
@@ -536,6 +545,7 @@ it('does not show a future-policy change as saved when the HTTP readback rejects
 		name: 'caseHandover.standingPreference.label'
 	});
 	fireEvent.click(control);
+	await confirmAlwaysAsk();
 	await screen.findByRole('alert');
 	expect((control as HTMLInputElement).checked).toBe(false);
 	expect(
@@ -592,6 +602,7 @@ it.each([
 			name: 'caseHandover.standingPreference.label'
 		});
 		fireEvent.click(control);
+		await confirmAlwaysAsk();
 		await waitFor(() =>
 			expect((control as HTMLInputElement).checked).toBe(true)
 		);
@@ -662,6 +673,7 @@ it('withdraws an unstarted channel recommendation when the confirmed future pref
 		name: 'caseHandover.standingPreference.label'
 	});
 	fireEvent.click(future);
+	await confirmAlwaysAsk();
 	await screen.findByRole('region', {
 		name: 'caseHandover.consent.info.notificationsAction'
 	});
@@ -734,6 +746,7 @@ it('serializes a pending future-preference HTTP mutation across close and reopen
 			name: 'caseHandover.standingPreference.label'
 		})
 	);
+	await confirmAlwaysAsk();
 	await waitFor(() => expect(releasePut).toBeTypeOf('function'));
 	fireEvent.click(screen.getAllByRole('button', { name: 'app.close' })[0]);
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

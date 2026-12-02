@@ -4527,6 +4527,11 @@
 			"extend": "Zugriff verlängern",
 			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten."
 		},
+		"alwaysAskConfirm": {
+			"title": "Wirklich jedes Mal selbst zustimmen?",
+			"description": "Dann müssen Sie jeder Übergabe Ihres Falls einzeln zustimmen. Das kann Ihre Beratung verzögern, wenn Ihre Beraterin ausfällt.",
+			"confirm": "Ja, jedes Mal fragen"
+		},
 		"standingPreference": {
 			"label": "Vor zusätzlichem Zugriff immer fragen",
 			"description": "Gilt nur für künftige Anfragen in diesem Gespräch innerhalb Ihrer Beratungsstelle. Aktuelle Anfragen und bereits erteilte Freigaben bleiben unverändert.",

@@ -81,6 +81,18 @@ const open = () =>
 	fireEvent.click(
 		screen.getByRole('button', { name: 'caseHandover.consent.info.title' })
 	);
+/* Turning "always ask" on asks first (product owner, 2 Dec 2026); turning it
+   off does not. */
+const toggle = async () => {
+	fireEvent.click(await screen.findByRole('switch'));
+	const name = 'caseHandover.alwaysAskConfirm.confirm';
+	const confirm = screen.queryByRole('button', { name });
+	if (!confirm) return;
+	fireEvent.click(confirm);
+	await waitFor(() =>
+		expect(screen.queryByRole('button', { name })).toBeNull()
+	);
+};
 beforeEach(() => {
 	get.mockReset().mockResolvedValue(preference());
 	put.mockReset().mockImplementation(async (_id, value) => preference(value));
@@ -121,7 +133,7 @@ it('offers the optional email setup only after a confirmed stricter preference d
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByText('Notification setup');
 	expect(put).toHaveBeenCalledWith(1, true);
 	expect(get).toHaveBeenCalledTimes(2);
@@ -134,7 +146,7 @@ it('keeps the original setting and shows failure if server readback rejects the 
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByRole('alert');
 	expect(screen.getByRole('switch').matches(':checked')).toBe(false);
 	expect(screen.queryByText('Notification setup')).toBeNull();
@@ -151,7 +163,7 @@ it('does not offer setup when email consent notifications are already active', a
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await act(async () => {});
 	expect(screen.queryByText('Notification setup')).toBeNull();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -167,7 +179,7 @@ it('does not recommend notification setup on a confirmed change back to agency b
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await act(async () => {});
 	expect(put).toHaveBeenCalledWith(1, false);
 	expect(screen.queryByText('Notification setup')).toBeNull();
@@ -192,7 +204,7 @@ it('never recommends email for a live-chat conversation whose email channel is d
 		<StandingAccessSettings sessionId={1} conversationType="LIVE_CHAT" />
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	expect(screen.queryByText('Notification setup')).toBeNull();
 });
@@ -224,7 +236,7 @@ it('keeps a failed PUT from being shown as a successful preference', async () =>
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByRole('alert');
 	expect(screen.getByRole('switch').matches(':checked')).toBe(false);
 	expect(get).toHaveBeenCalledTimes(1);
@@ -283,7 +295,7 @@ it('preserves a started channel setup after email readback becomes active so BOT
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	fireEvent.click(
 		await screen.findByRole('button', { name: 'Notification setup' })
 	);
@@ -315,7 +327,7 @@ it('keeps the e-mail suggestion in full while only another channel reaches the p
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 
 	expect(
 		await screen.findByRole('button', { name: 'Notification setup' })
@@ -342,7 +354,7 @@ it('keeps the e-mail suggestion in full while regular message e-mails are on but
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 
 	expect(
 		await screen.findByRole('button', { name: 'Notification setup' })
@@ -369,7 +381,7 @@ it('draws the e-mail suggestion as a one-line summary once the consent e-mail is
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	fireEvent.click(
 		await screen.findByRole('button', { name: 'Notification setup' })
 	);
@@ -416,7 +428,7 @@ it('suppresses an unstarted recommendation if the allowed email channel is confi
 		/>
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByText('Notification setup');
 	channels.mockReturnValue({ consentEmailActive: true, browserActive: true });
 	view.rerender(
@@ -471,7 +483,7 @@ it('ignores an old closed load after reopening and confirming a newer preference
 	fireEvent.click(screen.getAllByRole('button', { name: 'app.close' })[0]);
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	openCompact();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	expect(put).toHaveBeenCalledWith(1, true);
 	openCompact();
