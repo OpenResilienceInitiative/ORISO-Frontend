@@ -81,7 +81,7 @@ describe('Sessions', () => {
 
 			cy.get('#iconH').click();
 			cy.get('#flyout').should('be.visible');
-			cy.get('[data-cy=session-menu-group-handover]').click();
+			// Variant A (#2740): handover is a direct entry, no group to expand.
 			cy.get('[data-cy=session-menu-case-handover]').click();
 			// The form needs all three answers before it can be filled in.
 			cy.wait([
