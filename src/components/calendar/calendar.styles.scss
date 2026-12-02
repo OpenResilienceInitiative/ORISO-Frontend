@@ -5168,14 +5168,10 @@ $cal-new-pill-hover: #4b4f51;
 	}
 }
 
-.calendarStage__bar
-	.calendarStage__avatars:not(:has(> :only-child))
-	~ .calendarStage__title {
+// The people bar under the top row names who is shown; the title button
+// keeps its words.
+.calendarPage--compact .calendarStage__bar .calendarStage__avatars {
 	display: none;
-
-	@include breakpoint($fromMedium) {
-		display: block;
-	}
 }
 
 // FE#2744 *6 (Frank, 2 Dec 2026): on the phone the day and three-day grid
@@ -5323,5 +5319,95 @@ $cal-new-pill-hover: #4b4f51;
 	// The days' heads read at a glance.
 	.calendarView__dayHead {
 		font-size: 15px;
+	}
+}
+
+// FE#2744 *6 (Frank, 2 Dec 2026): a list row on phone and tablet reads as
+// a person first: a 40 px avatar on the left, the name on its own line
+// in full, the time, the kind and "Beginnt gleich" under it. Taller rows,
+// less air between the columns. An entry without a person shows its kind
+// in the avatar's place.
+.calendarView--compact .calEntry__listOpen {
+	display: grid;
+	grid-template-areas:
+		'avatar title title title'
+		'avatar time icon soon';
+	grid-template-columns: 40px auto auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 6px;
+	row-gap: 2px;
+	min-height: 52px;
+
+	.calEntry__listBody,
+	.calEntry__line {
+		display: contents;
+	}
+
+	.calEntry__avatar {
+		grid-area: avatar;
+		align-self: center;
+		width: 40px;
+		height: 40px;
+		margin-right: 6px;
+
+		> span,
+		> span > div {
+			width: 40px !important;
+			height: 40px !important;
+		}
+	}
+
+	.calEntry__title {
+		grid-area: title;
+		min-width: 0;
+		overflow: hidden;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 20px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.calEntry__listTime {
+		grid-area: time;
+		min-width: 0;
+		color: var(--m3-on-surface-variant, #534341);
+		font-size: 13px;
+		font-weight: 500;
+		line-height: 18px;
+	}
+
+	.calEntry__icon {
+		grid-area: icon;
+		color: var(--m3-on-surface-variant, #534341);
+	}
+
+	.calendarSoon {
+		grid-area: soon;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	// No person: the kind sits where the avatar would. Its plate comes
+	// from #2744 CP4 where that has landed (`calEntry__icon--plate`).
+	&:not(:has(.calEntry__avatar)) .calEntry__icon {
+		grid-area: avatar;
+	}
+
+	&:not(:has(.calEntry__avatar)) .calEntry__icon:not(.calEntry__icon--plate) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		justify-self: start;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--m3-surface-container-high, #e8e8e8);
+
+		svg {
+			width: 20px;
+			height: 20px;
+		}
 	}
 }

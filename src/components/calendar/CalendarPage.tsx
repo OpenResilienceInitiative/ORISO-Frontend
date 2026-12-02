@@ -3636,6 +3636,10 @@ export const CalendarPage = ({
 								)}
 								{settingsButton}
 							</div>
+							{/* Colleagues shown beside one's own: their chips
+							    stay while scrolling, to switch one off and on
+							    again (Frank, 2 Dec 2026). */}
+							{shown.length > 0 && peopleBar}
 							<div
 								className="calendarStage__fold"
 								inert={topFolded ? true : undefined}

@@ -168,11 +168,20 @@ describe('CalendarPage — phone and tablet', () => {
 				'.calendarStage__kinds [data-cy="calendar-kinds-button"]'
 			)
 		).not.toBeNull();
-		// No people bar and one "+ Neu" (Frank, 2 Dec 2026).
-		expect(cy('calendar-people-bar')).toBeNull();
+		// One "+ Neu" (Frank, 2 Dec 2026).
 		expect(
 			stage().querySelectorAll('[data-cy="calendar-create"]')
 		).toHaveLength(1);
+	});
+
+	it('keeps the people bar while a colleague is shown, outside what folds (Frank, 2 Dec 2026)', () => {
+		page({ phone: false });
+		const people = cy('calendar-people-bar')!;
+		expect(people.parentElement).toBe(cy('calendar-top'));
+		expect(people.closest('.calendarStage__fold')).toBeNull();
+		cleanup();
+		page({ phone: false, initialShownColleagues: [] });
+		expect(cy('calendar-people-bar')).toBeNull();
 	});
 
 	it('shows the kinds as text pills on the phone (FE#2744 *6)', () => {
