@@ -261,6 +261,15 @@ describe('i18n catalogue guard (#1101)', () => {
 		).toEqual(['missing.title']);
 	});
 
+	it('knows a plural key by its i18next plural forms', () => {
+		expect(
+			findUnknownStaticTranslationKeys(
+				{ 'a.tsx': `t('calendar.soonIn', { count })` },
+				['calendar.soonIn_one', 'calendar.soonIn_other']
+			)
+		).toEqual([]);
+	});
+
 	it('does not allow another unknown literal translation key in source', () => {
 		const sourceFiles = Object.fromEntries(
 			globSync('src/**/*.{ts,tsx}', {

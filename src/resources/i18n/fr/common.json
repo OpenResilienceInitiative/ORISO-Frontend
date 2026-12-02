@@ -2397,7 +2397,7 @@
 			"menuEdit": "Modifier le rappel",
 			"title": "Rappel",
 			"how": "Comment ?",
-			"push": "Notification",
+			"push": "Notification push",
 			"pushAsk": "Les notifications ne sont pas encore autorisées dans ce navigateur.",
 			"pushOff": "Les notifications sont désactivées dans ce navigateur. Vous pouvez les réactiver dans les paramètres.",
 			"pushAllow": "Autoriser les notifications",
@@ -2412,8 +2412,8 @@
 				"days_other": "{{count}} jours",
 				"hours_one": "{{count}} h",
 				"hours_other": "{{count}} h",
-				"minutes_one": "{{count}} min",
-				"minutes_other": "{{count}} min"
+				"minutes_one": "{{count}} minute",
+				"minutes_other": "{{count}} minutes"
 			},
 			"save": "Enregistrer",
 			"cancel": "Annuler",
