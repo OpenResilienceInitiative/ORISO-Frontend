@@ -1401,6 +1401,38 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		min-width: 0;
 	}
 
+	// Who is who on a locked case found in the search (Frank, 2 Dec 2026):
+	// one role per line, each cut with an ellipsis; the role the search was
+	// about is darker and bolder, so it does not rely on colour alone.
+	// The other lines and the hint step back to the quieter text role.
+	&__whoIsWhoLine {
+		display: block;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__whoIsWhoLine--matched {
+		color: var(
+			--session-list-subject-color,
+			var(--session-preview-color, var(--m3-on-surface, #1b1b1c))
+		);
+		font-weight: 600;
+	}
+
+	// A found case's appointment in the Mail row (ADR-024, Frank 2 Dec 2026):
+	// as wide as its date, never wider than the room left of Mail; a long
+	// date ends in an ellipsis instead of running into the marks.
+	&__previewAppointment {
+		display: flex;
+		min-width: 0;
+		max-width: 100%;
+
+		.splitButton--fullWidth {
+			width: auto;
+			min-width: 0;
+			max-width: 100%;
+		}
+	}
+
 	&__appointmentKind {
 		display: flex;
 		flex: none;
@@ -1418,8 +1450,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	// Too narrow for a readable date: the symbol, with the date as its tooltip.
+	// The handover selection row stays: it is how a case is chosen.
 	@container session-list-card (max-width: 340px) {
-		&__appointment {
+		&__appointment:not(.sessionsListItem__appointment--select) {
 			display: none;
 		}
 
@@ -1608,11 +1641,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			}
 		}
 
-		&--status .splitButton__main,
+		// A status is information, not a disabled control: full strength,
+		// no not-allowed cursor. Colours come from the split button variant.
 		&--status .splitButton__main:disabled {
-			background: var(--m3-surface-variant, #e0e2e5);
-			border-color: transparent;
-			color: var(--m3-on-surface-variant, #444748);
 			cursor: default;
 			opacity: 1;
 		}
@@ -1620,6 +1651,12 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&--denied .splitButton__main,
 		&--denied .splitButton__main:disabled {
 			color: var(--oriso-primary-text, #a5000a);
+		}
+
+		// In the card's row below the text (batch mode): the row owns the
+		// margins, as for the appointment button.
+		&--inRow {
+			margin: 0;
 		}
 
 		// FE#2040: in selection mode the "Select case" button spans the whole
@@ -1674,19 +1711,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&:focus-visible {
 			outline: 2px solid var(--m3-primary, #a5000a);
 			outline-offset: -2px;
-		}
-	}
-
-	&__handoverActionMenuItemIcon {
-		flex-shrink: 0;
-		display: inline-flex;
-		margin-top: 1px;
-		color: var(--m3-on-surface, #1b1b1c);
-
-		svg {
-			display: block;
-			width: 20px;
-			height: 20px;
 		}
 	}
 

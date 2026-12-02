@@ -25,8 +25,7 @@ import { SESSION_LIST_TYPES } from '../../session/sessionHelpers';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import {
 	SessionListItemComponent,
-	type SessionListItemProps,
-	type SessionCardDatePlacement
+	type SessionListItemProps
 } from '../SessionListItemComponent';
 import '../sessionsListItem.styles.scss';
 
@@ -221,27 +220,16 @@ export function RuntimeSessionProviders({
 export function RuntimeSessionCard({
 	session,
 	index = 0,
-	...grouping
+	...cardProps
 }: {
 	session: ListItemInterface;
 	index?: number;
-	/** The list's grouping flags (ADR-021); omit for a standalone card. */
-	grouped?: boolean;
-	isGroupStart?: boolean;
-	isGroupEnd?: boolean;
-	isBeforeActive?: boolean;
-	isAfterActive?: boolean;
-	/** ADR-021 timeline prototype: clock circle and date placement. */
-	upcomingAppointment?: string;
-	upcomingAppointmentModality?: SessionListItemProps['upcomingAppointmentModality'];
-	appointmentAction?: SessionListItemProps['appointmentAction'];
-	datePlacement?: SessionCardDatePlacement;
-	/** Case handover search (FE#2040): the row's status snapshot and selection. */
-	caseHandoverRowStatus?: SessionListItemProps['caseHandoverRowStatus'];
-	caseHandoverBatchMode?: boolean;
-	caseHandoverSelected?: boolean;
-	onCaseHandoverSelect?: SessionListItemProps['onCaseHandoverSelect'];
-}) {
+} & Partial<
+	Omit<
+		SessionListItemProps,
+		'defaultLanguage' | 'handleKeyDownLisItemContent' | 'index'
+	>
+>) {
 	const activeSession = buildExtendedSession(session, '');
 	return (
 		<ActiveSessionContext.Provider
@@ -255,7 +243,7 @@ export function RuntimeSessionCard({
 				defaultLanguage="de"
 				handleKeyDownLisItemContent={() => {}}
 				index={index}
-				{...grouping}
+				{...cardProps}
 			/>
 		</ActiveSessionContext.Provider>
 	);
