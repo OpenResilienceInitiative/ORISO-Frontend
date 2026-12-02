@@ -58,6 +58,8 @@ export const CaseHandoverReasonList = ({
 	const focusConsent = (code: string) => {
 		setFocusedCode(code);
 		setPinnedCode(null);
+		// A pointer resting on another sign must not hide the focused one.
+		setHoveredCode(null);
 		setDismissed(false);
 	};
 

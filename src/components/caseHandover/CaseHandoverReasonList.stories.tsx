@@ -310,6 +310,18 @@ export const ReadOnlyConsentMarks: Story = {
 		await userEvent.keyboard(' ');
 		await waitFor(() => expect(planned.tip).not.toBeVisible());
 
+		// The pointer resting on one sign never blocks the focused one
+		// (CodeRabbit on #2708): hover "Rat erbeten", tab to the first sign.
+		const advice = consentOf(canvasElement, ADVICE);
+		await userEvent.hover(advice.wrapper.querySelector('button')!);
+		await waitFor(() => expect(advice.tip).toBeVisible());
+		markButton.blur();
+		await userEvent.tab();
+		await expect(markButton).toHaveFocus();
+		await waitFor(() => expect(planned.tip).toBeVisible());
+		await expect(advice.tip).not.toBeVisible();
+		await userEvent.unhover(advice.wrapper.querySelector('button')!);
+
 		// A tap on the sign reveals the tip and still selects nothing.
 		await userEvent.click(markButton);
 		await expect(canvas.getByRole('radio', { name: ADVICE })).toBeChecked();
