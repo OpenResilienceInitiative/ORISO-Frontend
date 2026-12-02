@@ -63,7 +63,6 @@ import {
 	archiveSessionSuccessOverlayItem,
 	endTopicDuplicateConfirmOverlayItem,
 	endTopicDuplicateErrorOverlayItem,
-	recommendFurtherCounsellingSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
 	leaveGroupChatSuccessOverlayItem,
@@ -1789,13 +1788,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					open
 					sessionId={activeSession.item.id}
 					onClose={() => setRecommendDialogOpen(false)}
-					onSent={() => {
-						setRecommendDialogOpen(false);
-						setOverlayItem(
-							recommendFurtherCounsellingSuccessOverlayItem
-						);
-						setOverlayActive(true);
-					}}
+					// No success modal: the recommendation card appears in the
+					// chat right away and is the confirmation (Frank, 2 Dec 2026).
+					onSent={() => setRecommendDialogOpen(false)}
 				/>
 			)}
 			{showCaseHandover && (

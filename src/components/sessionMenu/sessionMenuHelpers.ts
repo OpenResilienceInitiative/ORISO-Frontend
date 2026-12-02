@@ -227,19 +227,6 @@ export const endTopicDuplicateErrorOverlayItem: OverlayItem = {
 	]
 };
 
-/** FE#1876: the recommendation was accepted and posted into the room. */
-export const recommendFurtherCounsellingSuccessOverlayItem: OverlayItem = {
-	svg: CheckIllustration,
-	headline: 'furtherCounselling.recommend.successHeadline',
-	buttonSet: [
-		{
-			label: 'furtherCounselling.recommend.successButton',
-			function: OVERLAY_FUNCTIONS.CLOSE,
-			type: BUTTON_TYPES.PRIMARY
-		}
-	]
-};
-
 /** FE#2491: action name of the team-chat switch-off confirmation. */
 export const SWITCH_OFF_TEAM_CHAT = 'SWITCH_OFF_TEAM_CHAT';
 
