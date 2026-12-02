@@ -17,6 +17,7 @@ import {
 import { useFurtherCounsellingPrefill } from './useFurtherCounsellingPrefill';
 import { useTopicName } from './useTopicName';
 import './furtherCounselling.styles.scss';
+import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow-forward.svg';
 
 export interface FurtherCounsellingNoticeBodyProps {
 	notice: FurtherCounsellingNotice;
@@ -30,17 +31,25 @@ export interface FurtherCounsellingNoticeBodyProps {
 	viewerIsAnonymous?: boolean;
 	/** The room event id; keys the "Anfrage gestellt" state. */
 	messageId?: string | null;
+	/**
+	 * The recommendation drawn as the counsellor's own message: the card
+	 * names itself ("Empfehlung: weitere Beratung"), since no notice header
+	 * sits above it.
+	 */
+	showTitle?: boolean;
 }
 
 /**
- * Bubble payload of the FE#1876 notices. `MessageItemComponent` draws the
- * Carimat header and the grey bubble around it, as for every system notice.
+ * Bubble payload of the FE#1876 notices. The two same-topic notices sit in
+ * the Carimat notice frame; the recommendation is the counsellor's own
+ * message, a building block inside their ordinary bubble (`showTitle`).
  */
 export const FurtherCounsellingNoticeBody = ({
 	notice,
 	viewerIsAsker,
 	viewerIsAnonymous = false,
-	messageId
+	messageId,
+	showTitle = false
 }: FurtherCounsellingNoticeBodyProps) => {
 	const { t: translate } = useTranslation();
 	const topic = useTopicName(notice.topicId);
@@ -69,6 +78,7 @@ export const FurtherCounsellingNoticeBody = ({
 			viewerIsAsker={viewerIsAsker}
 			viewerIsAnonymous={viewerIsAnonymous}
 			messageId={messageId}
+			showTitle={showTitle}
 		/>
 	);
 };
@@ -79,7 +89,8 @@ const RecommendationBody = ({
 	note,
 	viewerIsAsker,
 	viewerIsAnonymous,
-	messageId
+	messageId,
+	showTitle
 }: {
 	topic: string;
 	topicId: number;
@@ -87,6 +98,7 @@ const RecommendationBody = ({
 	viewerIsAsker: boolean;
 	viewerIsAnonymous: boolean;
 	messageId?: string | null;
+	showTitle: boolean;
 }) => {
 	const { t: translate } = useTranslation();
 	const [dialogOpen, setDialogOpen] = useState(false);
@@ -104,6 +116,17 @@ const RecommendationBody = ({
 			className="furtherCounsellingCard"
 			data-cy="further-counselling-card"
 		>
+			{showTitle && (
+				<p className="furtherCounsellingCard__title">
+					<span
+						className="furtherCounsellingCard__titleIcon"
+						aria-hidden="true"
+					>
+						<RecommendIcon />
+					</span>
+					{translate('furtherCounselling.card.title')}
+				</p>
+			)}
 			<p className="furtherCounsellingCard__topic">
 				{translate('furtherCounselling.card.topic', { topic })}
 			</p>
