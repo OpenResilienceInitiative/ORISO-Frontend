@@ -399,12 +399,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border-color: $session-light-border;
 	}
 
-	&--caseHandoverLocked:not(.sessionsListItem--active)
-		.sessionsListItem__content {
-		background: var(--m3-surface-container-lowest, #ffffff);
-		border-color: #ffd8d4;
-	}
-
 	&.sessionsListItem--active:not(.sessionsListItem--menuOpen)
 		.sessionsListItem__content:focus-visible {
 		// Keep selected primary border; layer keyboard halo (#596 / WP-06).
@@ -1407,11 +1401,19 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		min-width: 0;
 	}
 
-	// A found case's appointment in the message line (ADR-024). At 100% width
-	// the button cannot sit beside the avatar, drops below it and the clamped
-	// text box hides it; auto width fills the line beside the avatar instead.
-	&__previewAppointment .splitButton--fullWidth {
-		width: auto;
+	// A found case's appointment in the Mail row (ADR-024, Frank 2 Dec 2026):
+	// as wide as its date, never wider than the room left of Mail; a long
+	// date ends in an ellipsis instead of running into the marks.
+	&__previewAppointment {
+		display: flex;
+		min-width: 0;
+		max-width: 100%;
+
+		.splitButton--fullWidth {
+			width: auto;
+			min-width: 0;
+			max-width: 100%;
+		}
 	}
 
 	&__appointmentKind {

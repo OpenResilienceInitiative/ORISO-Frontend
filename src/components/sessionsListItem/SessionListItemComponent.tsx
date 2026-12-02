@@ -659,7 +659,11 @@ export const SessionListItemComponent = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[sessionItem, isSupervisedByMe, unreadVersion]
 	);
-	const showSilentMemberEye = isSupervisorView && !isSupervisedByMe;
+	// Frank (2 Dec 2026): a case found in the handover search is an ordinary
+	// card with the person's own avatar; the eye (labelled "Supervision")
+	// says nothing true about a handover candidate.
+	const showSilentMemberEye =
+		isSupervisorView && !isSupervisedByMe && !caseHandoverBatchMode;
 	const supervisorNames =
 		!isAsker &&
 		!isSupervisorView &&
@@ -1925,9 +1929,7 @@ export const SessionListItemComponent = ({
 				appointmentAction && 'sessionsListItem--withAppointment',
 				flyoutOpen && 'sessionsListItem--menuOpen',
 				isAnonymousChat && `sessionsListItem--anonymous`,
-				!isChatActive && !isItemUnread && 'sessionsListItem--read',
-				caseHandoverContentLocked &&
-					'sessionsListItem--caseHandoverLocked'
+				!isChatActive && !isItemUnread && 'sessionsListItem--read'
 			)}
 			data-group-id={activeSession.item.matrixRoomId}
 			data-cy="session-list-item"
@@ -2213,18 +2215,22 @@ export const SessionListItemComponent = ({
 											call={runningCall}
 										/>
 									)}
-								{caseHandoverInRow && appointmentAction && (
-									<CardOwnControls
-										className="sessionsListItem__previewAppointment"
-										dataCy="session-card-preview-appointment"
-									>
-										{appointmentAction({
-											openRoom: handleOnClick,
-											active: false,
-											quiet: true
-										})}
-									</CardOwnControls>
-								)}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									caseHandoverInRow &&
+									appointmentAction && (
+										// Frank (2 Dec 2026): the note keeps its first
+										// line; the appointment sits in the Mail row.
+										<div className="sessionsListItem__previewOneLine">
+											<SessionListItemLastMessage
+												lastMessage={translate(
+													'caseHandover.list.hiddenPreview'
+												)}
+												lastMessageType={null}
+												language={language}
+											/>
+										</div>
+									)}
 								{!caseHandoverActionInPreview &&
 									!runningCall &&
 									!(
@@ -2293,9 +2299,20 @@ export const SessionListItemComponent = ({
 						) : undefined
 					}
 					action={
-						canShowCaseHandoverAction && !caseHandoverBatchMode
-							? caseHandoverAction()
-							: undefined
+						canShowCaseHandoverAction && !caseHandoverBatchMode ? (
+							caseHandoverAction()
+						) : caseHandoverInRow && appointmentAction ? (
+							<CardOwnControls
+								className="sessionsListItem__previewAppointment"
+								dataCy="session-card-preview-appointment"
+							>
+								{appointmentAction({
+									openRoom: handleOnClick,
+									active: false,
+									quiet: true
+								})}
+							</CardOwnControls>
+						) : undefined
 					}
 					trailing={
 						<>

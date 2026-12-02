@@ -29,11 +29,14 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
 ## Decision
 
 1. **One card.** A search hit is the real session card. Name, avatar, kind, agency
-   and date stay as in the list. The last-message line never shows content for a
-   locked case: it shows the case's next appointment as an outlined appointment
-   split button (date and kind only for now), otherwise the existing
-   "hidden preview" text. Storybook stories use `runtimeSessionCard`, never a
-   stand-in.
+   and date stay as in the list, and so do its colours: no handover-only fill or
+   border, and the person's own avatar instead of the silent-member eye (Frank,
+   2 Dec 2026), so read, unread, active and the contrast modes look as everywhere
+   else. The last-message line never shows content for a locked case: it shows the
+   existing "hidden preview" text. With an appointment that text keeps its first
+   line (ellipsis) and the next appointment sits in the Mail row, left of Mail, as an
+   outlined appointment split button (date and kind only for now; a long date ends
+   in an ellipsis). Storybook stories use `runtimeSessionCard`, never a stand-in.
 2. **Select split button.** Every case the counsellor can take over gets one row
    below the text with the select split button, the same atom and size as the
    appointment split button: checkbox + label "Auswählen" | chevron. Outlined when
@@ -50,8 +53,8 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
    (works with this release; UserService withdraw extended to PULL by the requester).
    Granted: menu "Fall öffnen".
 5. **No appointment circle in the search.** The outlined appointment split button in
-   the message line replaces the round mark at every width, also on cards of 340 px or
-   less (it takes the free width beside the avatar). Outside the search the list keeps
+   the Mail row replaces the round mark at every width, also on cards of 340 px or
+   less (there it gets its own row above the marks). Outside the search the list keeps
    its existing narrow-card behaviour (round mark instead of the appointment row).
 6. **Help instead of an empty pane.** Until the first case is chosen, the right pane
    explains the step, worded for an agency search or a person search, with a short
@@ -78,7 +81,7 @@ be repeated, and the evidence shows things the app does not render. Rejected.
 One row per card, but two meanings in one control, the chevron already belongs to the
 appointment, and the checkbox disappeared on narrow cards. Rejected after review.
 
-### C. Real card + separate select row + appointment in the preview line (chosen)
+### C. Real card + separate select row + appointment in the Mail row (chosen)
 
 Reuses existing atoms, keeps privacy (no message text), one place per meaning.
 Costs one more row on cards with an appointment.
@@ -106,7 +109,7 @@ change, accepted because a wrong request otherwise stays open with the asker.
 
 ## Action items
 
-1. [ ] Card: preview line (appointment split button / hidden text), select row, no circle in search — tests first.
+1. [ ] Card: hidden text (one line with an appointment), appointment split button in the Mail row, select row, no circle in search — tests first.
 2. [ ] Pending/granted split button; "Anfrage zurückziehen" wired to the extended withdraw endpoint.
 3. [ ] UserService: withdraw for PULL by the requester (separate PR, merged and deployed together).
 4. [ ] Help pane with demo; Circle Select with count; remove "Mehrere auswählen".

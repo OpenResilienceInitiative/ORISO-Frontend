@@ -441,17 +441,23 @@ const waitForSelectRows = async (canvasElement: HTMLElement) => {
  * text box (`overflow: hidden`), so `toBeVisible` alone would not catch it
  * being cut off.
  */
-const expectDrawnInTextBox = async (
-	card: HTMLElement,
-	element: HTMLElement
-) => {
-	const box = card
-		.querySelector<HTMLElement>('.sessionCard__flow')!
+/**
+ * Frank (2 Dec 2026): a found case's appointment sits in the Mail row, level
+ * with Mail and left of it, below the name.
+ */
+const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
+	const box = split.getBoundingClientRect();
+	const mail = card
+		.querySelector<HTMLElement>('.sessionCard__trailing')!
 		.getBoundingClientRect();
-	const rect = element.getBoundingClientRect();
-	await expect(rect.height).toBeGreaterThan(0);
-	await expect(rect.top).toBeGreaterThanOrEqual(box.top);
-	await expect(rect.bottom).toBeLessThanOrEqual(box.bottom);
+	const name = card
+		.querySelector<HTMLElement>('.sessionCard__name')!
+		.getBoundingClientRect();
+	const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+	await expect(box.height).toBeGreaterThan(0);
+	await expect(Math.abs(middle(box) - middle(mail))).toBeLessThan(4);
+	await expect(box.right).toBeLessThanOrEqual(mail.left);
+	await expect(box.top).toBeGreaterThanOrEqual(name.bottom);
 };
 
 const openMenuOf = async (
@@ -663,11 +669,12 @@ export const GrantedOpenCase: Story = {
 };
 
 /**
- * A case with an appointment: the message line shows it as an outlined
- * split button (information, not content); its date opens the room. The
- * checkbox below only selects.
+ * A case with an appointment (Frank, 2 Dec 2026): the hidden-content note
+ * keeps its first line, the appointment sits in the Mail row as an
+ * outlined split button (information, not content); its date opens the room.
+ * The checkbox below only selects.
  */
-export const AppointmentInPreviewLine: Story = {
+export const AppointmentBesideMail: Story = {
 	play: async ({ args, canvasElement, userEvent }) => {
 		await waitForSelectRows(canvasElement);
 		const card = cardOf(canvasElement, 7002);
@@ -675,11 +682,23 @@ export const AppointmentInPreviewLine: Story = {
 			'[data-cy="session-card-preview-appointment"]'
 		)!;
 		await expect(line).toBeVisible();
-		await expect(card.textContent).not.toContain(HIDDEN_PREVIEW);
+		// In the Mail row (the card's action slot), level with Mail.
+		await expect(line.closest('.sessionCard__action')).not.toBeNull();
 		const split = line.querySelector<HTMLElement>('.splitButton')!;
 		await expect(split.classList).toContain('splitButton--outlined');
-		await expectDrawnInTextBox(card, split);
 		await expect(split.textContent).toContain('10:00');
+		await expectInMailRow(card, split);
+		const splitBox = split.getBoundingClientRect();
+		// The note stays, on one line with an ellipsis.
+		const note = card.querySelector<HTMLElement>(
+			'.sessionsListItem__previewOneLine .sessionsListItem__subject'
+		)!;
+		await expect(note.textContent).toContain(HIDDEN_PREVIEW);
+		await expect(getComputedStyle(note).textOverflow).toBe('ellipsis');
+		await expect(note.getBoundingClientRect().height).toBeLessThan(24);
+		await expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			splitBox.top
+		);
 		// No round appointment mark beside the avatar in the search.
 		await expect(
 			card.querySelector('[data-cy="session-card-appointment"]')
@@ -698,6 +717,42 @@ export const AppointmentInPreviewLine: Story = {
 		await expect(args.onOpenAppointment).toHaveBeenCalledTimes(1);
 		await expect(args.onOpenAppointment).toHaveBeenCalledWith(7002);
 		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(true);
+	}
+};
+
+/**
+ * A found case is an ordinary card (Frank, 2 Dec 2026): the person's own
+ * avatar instead of the silent-member eye, and the list's own card colours
+ * instead of a white handover override, so read/unread/active and the
+ * contrast modes look as everywhere else.
+ */
+export const OrdinaryCardLook: Story = {
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7001);
+		await expect(
+			within(card).queryByRole('img', { name: 'Supervision' })
+		).toBeNull();
+		await expect(
+			card.querySelector(
+				'.sessionsListItem__icon [data-testid="user-avatar"]'
+			)
+		).not.toBeNull();
+		await expect(
+			card.querySelector('.sessionsListItem--caseHandoverLocked')
+		).toBeNull();
+		const content = card.querySelector<HTMLElement>(
+			'.sessionsListItem__content'
+		)!;
+		const probe = document.createElement('div');
+		probe.style.backgroundColor =
+			'var(--m3-surface-container-high, #eae7e8)';
+		document.body.append(probe);
+		const readCardColour = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		await expect(getComputedStyle(content).backgroundColor).toBe(
+			readCardColour
+		);
 	}
 };
 
@@ -770,7 +825,7 @@ export const Phone390: Story = {
 			).toBeVisible();
 		}
 		const card = cardOf(canvasElement, 7002);
-		await expectDrawnInTextBox(
+		await expectInMailRow(
 			card,
 			card.querySelector<HTMLElement>(
 				'[data-cy="session-card-preview-appointment"] .splitButton'
