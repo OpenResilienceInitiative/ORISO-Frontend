@@ -15,6 +15,7 @@ import {
 	within
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { Context as ResponsiveContext } from 'react-responsive';
 import {
 	afterEach,
 	beforeEach,
@@ -228,12 +229,27 @@ const herbUserData = {
 	agencies: [SPRINGFIELD]
 };
 
+const viewportWrapper = (width?: number) =>
+	width
+		? ({ children }: { children: React.ReactNode }) => (
+				<ResponsiveContext.Provider value={{ width }}>
+					{children}
+				</ResponsiveContext.Provider>
+			)
+		: undefined;
+
 const renderList = (
 	sessions: ListItemInterface[] = ownCases,
 	{
 		userData = herbUserData,
-		path = '/sessions/consultant/sessionView'
-	}: { userData?: Record<string, unknown>; path?: string } = {}
+		path = '/sessions/consultant/sessionView',
+		viewportWidth
+	}: {
+		userData?: Record<string, unknown>;
+		path?: string;
+		/** jsdom has no layout: media queries are answered from this width. */
+		viewportWidth?: number;
+	} = {}
 ) => {
 	http.getList.mockResolvedValue({
 		sessions,
@@ -274,7 +290,8 @@ const renderList = (
 					</SessionsDataContext.Provider>
 				</SessionTypeContext.Provider>
 			</UserDataContext.Provider>
-		</MemoryRouter>
+		</MemoryRouter>,
+		{ wrapper: viewportWrapper(viewportWidth) }
 	);
 	return view;
 };
@@ -2335,5 +2352,92 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 				(caseCheckbox(view, client) as HTMLInputElement).checked
 			).toBe(true);
 		}
+	});
+});
+
+const handoverCircle = (count: number) =>
+	screen.getByRole('button', {
+		name: `caseHandover.batch.openReason:${count}`
+	});
+
+describe('case-handover selection — Circle Select opens the reason step (ADR-023 #7)', () => {
+	it('after selecting cases the search circle shows the count and opens the reason step', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		expect(
+			screen.queryByRole('button', {
+				name: /^caseHandover\.batch\.openReason/
+			})
+		).toBeNull();
+
+		await selectCases(view, ['Client eleven', 'Client twelve']);
+
+		const circle = await waitFor(() => handoverCircle(2));
+		expect(circle.textContent).toContain('2');
+		fireEvent.click(circle);
+
+		expect(document.activeElement).toBe(handoverPane());
+	});
+
+	describe('on a phone, where there is no right pane', () => {
+		const renderPhoneList = () =>
+			renderList(ownCases, { viewportWidth: 390 });
+		const reasonDialog = () =>
+			screen.queryByRole('dialog', { name: 'caseHandover.batch.title' });
+		const openReasonDialog = async () => {
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'caseHandover.batch.openReason:1'
+				})
+			);
+			return screen.findByRole('dialog', {
+				name: 'caseHandover.batch.title'
+			});
+		};
+
+		it('opens the reason step full screen from the circle and keeps the selection when closed', async () => {
+			const view = await ready(renderPhoneList());
+			await listPattysSpringfieldCases(view);
+			await selectCases(view, ['Client eleven']);
+
+			// Nothing squeezed under the list: the circle is the way in.
+			expect(queryHandoverPane()).toBeNull();
+			const dialog = await openReasonDialog();
+			expect(dialog.textContent).toContain(
+				'caseHandover.batch.selectedCount:1'
+			);
+			expect(
+				(await within(dialog).findAllByRole('radio')).length
+			).toBeGreaterThan(0);
+
+			fireEvent.click(within(dialog).getByTestId('m3-dialog-close'));
+
+			await waitFor(() => expect(reasonDialog()).toBeNull());
+			expect(
+				(caseCheckbox(view, 'Client eleven') as HTMLInputElement)
+					.checked
+			).toBe(true);
+			expect(handoverCircle(1)).toBeTruthy();
+		});
+
+		it('closes the full-screen reason step when the selection is cleared there', async () => {
+			const view = await ready(renderPhoneList());
+			await listPattysSpringfieldCases(view);
+			await selectCases(view, ['Client eleven']);
+			const dialog = await openReasonDialog();
+
+			fireEvent.click(
+				within(dialog).getByRole('button', {
+					name: 'caseHandover.batch.clearSelection'
+				})
+			);
+
+			await waitFor(() => expect(reasonDialog()).toBeNull());
+			expect(
+				screen.queryByRole('button', {
+					name: /^caseHandover\.batch\.openReason/
+				})
+			).toBeNull();
+		});
 	});
 });

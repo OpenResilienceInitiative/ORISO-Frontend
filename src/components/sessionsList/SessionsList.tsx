@@ -60,6 +60,7 @@ import { isLiveChatChipVisible } from './liveChatChipVisibility';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
+import { CaseHandoverReasonFullScreen } from './CaseHandoverReasonFullScreen';
 import {
 	caseHandoverExplanationToSend,
 	isCaseHandoverRequestComplete,
@@ -2464,11 +2465,35 @@ export const SessionsList = ({
 		showCaseHandoverBatchUi &&
 		caseHandoverBatchMode &&
 		caseHandoverSelectedIds.length > 0;
+	/**
+	 * ADR-023 #7 Circle Select: the search field's circle opens the reason
+	 * step. Where the right pane shows it, the circle moves focus there; on a
+	 * phone (no right pane beside the list) it opens full screen.
+	 */
+	const caseHandoverPaneRef = useRef<HTMLElement | null>(null);
+	const caseHandoverFullScreen = untilL;
+	const [caseHandoverFullScreenOpen, setCaseHandoverFullScreenOpen] =
+		useState(false);
+	useEffect(() => {
+		if (!caseHandoverPaneOpen) setCaseHandoverFullScreenOpen(false);
+	}, [caseHandoverPaneOpen]);
+	const openCaseHandoverReason = useCallback(() => {
+		if (caseHandoverFullScreen) {
+			setCaseHandoverFullScreenOpen(true);
+			return;
+		}
+		const pane = caseHandoverPaneRef.current;
+		if (!pane) return;
+		pane.focus({ preventScroll: true });
+		pane.scrollIntoView?.({ block: 'nearest' });
+	}, [caseHandoverFullScreen]);
 	const caseHandoverPane = caseHandoverPaneOpen ? (
 		<section
+			ref={caseHandoverPaneRef}
 			className="sessionsList__caseHandoverPane"
 			aria-label={translate('caseHandover.batch.title')}
 			data-cy="case-handover-pane"
+			tabIndex={-1}
 		>
 			<CaseHandoverCurtainView
 				step="reason"
@@ -3140,6 +3165,12 @@ export const SessionsList = ({
 					selectedPeopleDetails={caseHandoverSearch.pickedPeople}
 					onSelectedPersonIdsChange={handleSelectedPeopleChange}
 					onSearchReset={resetToolbarSearch}
+					caseHandoverSelectionCount={
+						caseHandoverPaneOpen
+							? caseHandoverSelectedIds.length
+							: 0
+					}
+					onCaseHandoverOpen={openCaseHandoverReason}
 					activeChip={isCreateChatActive ? null : sessionToolbarChip}
 					onChipToggle={handleToolbarChipToggle}
 					showConsultantActions={showConsultantToolbarActions}
@@ -3346,8 +3377,18 @@ export const SessionsList = ({
 				)}
 			{caseHandoverPaneOpen &&
 				caseHandoverPaneSlot &&
-				!untilL &&
+				!caseHandoverFullScreen &&
 				createPortal(caseHandoverPane, caseHandoverPaneSlot)}
+			{caseHandoverPaneOpen && caseHandoverFullScreen && (
+				<CaseHandoverReasonFullScreen
+					open={caseHandoverFullScreenOpen}
+					title={translate('caseHandover.batch.title')}
+					closeLabel={translate('app.close')}
+					onClose={() => setCaseHandoverFullScreenOpen(false)}
+				>
+					{caseHandoverPane}
+				</CaseHandoverReasonFullScreen>
+			)}
 			{isRail && showMySessionToolbar && widenRail && (
 				<button
 					type="button"
@@ -3534,9 +3575,11 @@ export const SessionsList = ({
 				</div>
 			</div>
 
-			{/* Small screens: under the list (desktop portals to the right pane). */}
+			{/* No right pane mounted (standalone list): under the list. Phones
+			    open it full screen from the search circle instead. */}
 			{caseHandoverPaneOpen &&
-				!(caseHandoverPaneSlot && !untilL) &&
+				!caseHandoverPaneSlot &&
+				!caseHandoverFullScreen &&
 				caseHandoverPane}
 
 			{/* Not in the rail: 80 px set the sentence one letter per line

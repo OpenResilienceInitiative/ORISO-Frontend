@@ -4292,6 +4292,8 @@
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
 			"selectCase": "Select",
 			"selectedCount": "{{count}} selected",
+			"openReason_one": "Open the case handover for 1 case",
+			"openReason": "Open the case handover for {{count}} cases",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
 			"clearSelection": "Clear selection",

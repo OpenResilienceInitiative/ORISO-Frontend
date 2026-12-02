@@ -10,7 +10,13 @@
  */
 
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionsListToolbar } from './SessionsListToolbar';
@@ -173,5 +179,123 @@ describe('SessionsListToolbar search menu — centre names (FE#1725)', () => {
 		fireEvent.click(screen.getByRole('tab', { name: /tabs\.centre/ }));
 
 		expect(screen.getByRole('radio', { name: 'Shelbyville' })).toBeTruthy();
+	});
+});
+
+describe('SessionsListToolbar — Circle Select carries the handover selection (ADR-023 #7)', () => {
+	const renderWithSelection = ({
+		count,
+		searchValue = 'patty'
+	}: {
+		count: number;
+		searchValue?: string;
+	}) => {
+		const onCaseHandoverOpen = vi.fn();
+		const onSearchConfirm = vi.fn();
+		render(
+			<MemoryRouter>
+				<SessionsListToolbar
+					translate={(key, options) =>
+						typeof options?.count === 'number'
+							? `${key}:${options.count}`
+							: key
+					}
+					searchValue={searchValue}
+					onSearchChange={vi.fn()}
+					onSearchConfirm={onSearchConfirm}
+					activeChip={null}
+					onChipToggle={vi.fn()}
+					showConsultantActions
+					showCreateGroupChatAction={false}
+					showSupervisionChip={false}
+					createGroupChatPath="/sessions/create"
+					archiveTabPath="/sessions/archive"
+					archiveTabActive={false}
+					createGroupChatActive={false}
+					searchPeopleResults={roster}
+					caseHandoverSelectionCount={count}
+					onCaseHandoverOpen={onCaseHandoverOpen}
+				/>
+			</MemoryRouter>
+		);
+		return { onCaseHandoverOpen, onSearchConfirm };
+	};
+	const handoverCircle = () =>
+		screen.queryByRole('button', {
+			name: /^caseHandover\.batch\.openReason/
+		});
+
+	it('turns the check circle into the handover button with the count once a case is chosen', () => {
+		renderWithSelection({ count: 3 });
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		const circle = handoverCircle();
+		expect(circle).toBeTruthy();
+		expect(circle!.getAttribute('aria-label')).toBe(
+			'caseHandover.batch.openReason:3'
+		);
+		expect(circle!.textContent).toContain('3');
+		expect(
+			screen.queryByRole('button', {
+				name: 'sessionList.toolbar.search.confirm'
+			})
+		).toBeNull();
+	});
+
+	it('opens the reason step and closes the search menu when pressed', async () => {
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2,
+			searchValue: ''
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+		expect(
+			screen.getByTestId('session-search-results-scroll')
+		).toBeTruthy();
+
+		fireEvent.click(handoverCircle()!);
+
+		expect(onCaseHandoverOpen).toHaveBeenCalledTimes(1);
+		expect(onSearchConfirm).not.toHaveBeenCalled();
+		// The panel keeps a short closing motion before it unmounts.
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId('session-search-results-scroll')
+			).toBeNull()
+		);
+	});
+
+	it('keeps Enter in the search field for confirming the search', () => {
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
+
+		expect(onSearchConfirm).toHaveBeenCalledTimes(1);
+		expect(onCaseHandoverOpen).not.toHaveBeenCalled();
+	});
+
+	it('stays in the field while the search menu is closed, beside the clear X', () => {
+		renderWithSelection({ count: 1 });
+
+		expect(handoverCircle()).toBeTruthy();
+		expect(
+			screen.getByRole('button', {
+				name: 'sessionList.toolbar.search.clear'
+			})
+		).toBeTruthy();
+	});
+
+	it('keeps the plain check circle while no case is chosen', () => {
+		renderWithSelection({ count: 0 });
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		expect(handoverCircle()).toBeNull();
+		expect(
+			screen.getByRole('button', {
+				name: 'sessionList.toolbar.search.confirm'
+			})
+		).toBeTruthy();
 	});
 });

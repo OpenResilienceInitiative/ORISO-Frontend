@@ -4323,6 +4323,8 @@
 			"result": "{{granted}} transféré(s), {{pending}} en attente, {{denied}} refusé(s), {{failed}} en échec.",
 			"selectCase": "Sélectionner le dossier",
 			"selectedCount": "{{count}} sélectionné(s)",
+			"openReason_one": "Ouvrir le transfert pour 1 dossier",
+			"openReason": "Ouvrir le transfert pour {{count}} dossiers",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
 			"clearSelection": "Annuler la sélection",

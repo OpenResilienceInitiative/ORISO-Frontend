@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 import { SessionsListToolbar } from './SessionsListToolbar';
 import type { SessionSearchPersonResult } from './SessionsListToolbar';
@@ -26,6 +26,10 @@ import {
 	runtimeSession
 } from '../sessionsListItem/__storybook__/runtimeSessionCard';
 import './sessionsList.styles.scss';
+import '../session/caseHandoverCurtain.styles.scss';
+import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
+import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
+import { CaseHandoverReasonFullScreen } from './CaseHandoverReasonFullScreen';
 import {
 	describeLowContrast,
 	findLowContrastText,
@@ -49,6 +53,10 @@ type ToolbarDemoProps = {
 	initialSelectedPersonIds?: string[];
 	/** Case handover: the hint why a colleague may be missing (FE#1152). */
 	showHandoverHint?: boolean;
+	/** ADR-023 #7: cases chosen for a handover; the circle shows the count. */
+	handoverCount?: number;
+	onCaseHandoverOpen?: () => void;
+	onSearchConfirm?: () => void;
 };
 
 const searchPeopleResultsBase: SessionSearchPersonResult[] = [
@@ -106,7 +114,10 @@ function SessionsListToolbarPlayground({
 	createGroupChatActive = false,
 	initialSearch = '',
 	initialSelectedPersonIds = [],
-	showHandoverHint = false
+	showHandoverHint = false,
+	handoverCount = 0,
+	onCaseHandoverOpen,
+	onSearchConfirm = () => {}
 }: ToolbarDemoProps) {
 	const { t } = useTranslation();
 	const [search, setSearch] = useState(initialSearch);
@@ -182,7 +193,9 @@ function SessionsListToolbarPlayground({
 				onSelectedTypeIdChange={setSelectedTypeId}
 				searchArchiveOnly={archiveOnly}
 				onSearchArchiveOnlyChange={setArchiveOnly}
-				onSearchConfirm={() => {}}
+				onSearchConfirm={onSearchConfirm}
+				caseHandoverSelectionCount={handoverCount}
+				onCaseHandoverOpen={onCaseHandoverOpen}
 				activeChip={activeChip}
 				onChipToggle={(chip) =>
 					setActiveChip((prev) => (prev === chip ? null : chip))
@@ -1114,5 +1127,221 @@ export const DefaultDark: Story = {
 		await expect(
 			describeLowContrast(findLowContrastText(canvasElement))
 		).toEqual([]);
+	}
+};
+
+/* ADR-023 #7 — Circle Select carries the handover selection. */
+
+const openHandoverSpy = fn();
+const confirmSearchSpy = fn();
+
+const handoverCircleOf = (canvasElement: HTMLElement) =>
+	canvasElement.querySelector<HTMLButtonElement>(
+		'[data-cy="sessions-list-search-handover"]'
+	);
+
+/**
+ * The circle sits inside the search field's line, shows the count as a
+ * number (not colour alone) and is a 40 px target.
+ */
+const expectHandoverCircle = async (
+	canvasElement: HTMLElement,
+	count: number
+) => {
+	const circle = await waitFor(() => {
+		const found = handoverCircleOf(canvasElement);
+		expect(found).toBeTruthy();
+		return found!;
+	});
+	await expect(circle.getAttribute('aria-label')).toContain(String(count));
+	const badge = circle.querySelector<HTMLElement>(
+		'.sessionsListToolbar__searchHandoverCount'
+	)!;
+	await expect(badge).toBeVisible();
+	await expect(badge.textContent).toBe(String(count));
+	const box = circle.getBoundingClientRect();
+	await expect(box.width).toBe(40);
+	await expect(box.height).toBe(40);
+	const field = canvasElement
+		.querySelector<HTMLElement>('.sessionsListToolbar__searchInner')!
+		.getBoundingClientRect();
+	await expect(box.right).toBeLessThanOrEqual(field.right + 0.5);
+	await expect(box.top).toBeGreaterThanOrEqual(field.top - 0.5);
+	await expect(box.bottom).toBeLessThanOrEqual(field.bottom + 0.5);
+	return circle;
+};
+
+const circleSelectPlay = async ({
+	canvasElement
+}: {
+	canvasElement: HTMLElement;
+}) => {
+	openHandoverSpy.mockClear();
+	confirmSearchSpy.mockClear();
+	const canvas = within(canvasElement);
+	// Closed menu: the circle stays beside the clear X, and covers no part of it.
+	const closedCircle = await expectHandoverCircle(canvasElement, 3);
+	const clear = canvasElement.querySelector<HTMLElement>(
+		'.sessionsListToolbar__searchActionButton'
+	)!;
+	await expect(clear).not.toBeNull();
+	const clearBox = clear.getBoundingClientRect();
+	await expect(clearBox.right).toBeLessThanOrEqual(
+		closedCircle.getBoundingClientRect().left + 0.5
+	);
+	await expect(
+		clear.contains(
+			document.elementFromPoint(
+				clearBox.left + clearBox.width / 2,
+				clearBox.top + clearBox.height / 2
+			)
+		)
+	).toBe(true);
+	// Open menu: the circle replaces the check; Enter still confirms.
+	const searchbox = canvas.getByRole('searchbox');
+	await userEvent.click(searchbox);
+	await expect(
+		canvasElement.querySelector('[data-cy="sessions-list-search-confirm"]')
+	).toBeNull();
+	await userEvent.keyboard('{Enter}');
+	await expect(confirmSearchSpy).toHaveBeenCalledTimes(1);
+	await expect(openHandoverSpy).not.toHaveBeenCalled();
+	await userEvent.click(searchbox);
+	const circle = await expectHandoverCircle(canvasElement, 3);
+	await userEvent.click(circle);
+	await expect(openHandoverSpy).toHaveBeenCalledTimes(1);
+};
+
+/** Desktop: after choosing cases, the circle opens the reason step in the right pane. */
+export const CircleSelectWithSelection: Story = {
+	name: 'Circle Select — 3 cases chosen, desktop 1440',
+	globals: desktop1440Globals,
+	render: () => (
+		<SessionsListToolbarPlayground
+			initialSearch="Patty"
+			handoverCount={3}
+			onCaseHandoverOpen={openHandoverSpy}
+			onSearchConfirm={confirmSearchSpy}
+		/>
+	),
+	play: circleSelectPlay
+};
+
+export const CircleSelectWithSelectionPhone390: Story = {
+	name: 'Circle Select — 3 cases chosen, phone 390',
+	globals: phone390Globals,
+	render: () => (
+		<SessionsListToolbarPlayground
+			initialSearch="Patty"
+			handoverCount={3}
+			onCaseHandoverOpen={openHandoverSpy}
+			onSearchConfirm={confirmSearchSpy}
+		/>
+	),
+	play: circleSelectPlay
+};
+
+/** Dark: icon and count stay readable on the circle. */
+export const CircleSelectDark: Story = {
+	name: 'Circle Select — dark',
+	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
+	render: () => (
+		<SessionsListToolbarPlayground
+			initialSearch="Patty"
+			handoverCount={12}
+			onCaseHandoverOpen={() => {}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const circle = await expectHandoverCircle(canvasElement, 12);
+		const badge = circle.querySelector<HTMLElement>(
+			'.sessionsListToolbar__searchHandoverCount'
+		)!;
+		await waitFor(() =>
+			expect(paintedContrast(badge)).toBeGreaterThanOrEqual(4.5)
+		);
+	}
+};
+
+/**
+ * Phone: no right pane beside the list, so the circle opens the reason step
+ * full screen — the same `CaseHandoverCurtainView` the right pane shows,
+ * wired as `SessionsList` wires it (covered there by
+ * `SessionsList.handoverSearch.test.tsx`). Closing keeps the selection.
+ */
+function CircleSelectPhoneBoard() {
+	const { t } = useTranslation();
+	const [count, setCount] = useState(2);
+	const [open, setOpen] = useState(false);
+	const [reasonCode, setReasonCode] = useState('');
+	const [explanation, setExplanation] = useState('');
+	return (
+		<>
+			<SessionsListToolbarPlayground
+				initialSearch="Patty"
+				handoverCount={count}
+				onCaseHandoverOpen={() => setOpen(true)}
+			/>
+			{count > 0 && (
+				<CaseHandoverReasonFullScreen
+					open={open}
+					title={t('caseHandover.batch.title')}
+					closeLabel={t('app.close')}
+					onClose={() => setOpen(false)}
+				>
+					<section
+						className="sessionsList__caseHandoverPane"
+						aria-label={t('caseHandover.batch.title')}
+					>
+						<CaseHandoverCurtainView
+							step="reason"
+							reasons={curtainReasons}
+							reasonCode={reasonCode}
+							explanation={explanation}
+							onStart={() => undefined}
+							onBack={() => undefined}
+							onNext={() => undefined}
+							onReasonSelect={setReasonCode}
+							onExplanationChange={setExplanation}
+							onSubmit={() => undefined}
+							selectionCount={count}
+							onClearSelection={() => setCount(0)}
+						/>
+					</section>
+				</CaseHandoverReasonFullScreen>
+			)}
+		</>
+	);
+}
+
+export const CircleSelectOpensReasonFullScreenPhone390: Story = {
+	name: 'Circle Select — phone 390, reason step full screen',
+	globals: phone390Globals,
+	render: () => <CircleSelectPhoneBoard />,
+	play: async ({ canvasElement }) => {
+		const circle = await expectHandoverCircle(canvasElement, 2);
+		await userEvent.click(circle);
+		const body = within(document.body);
+		const dialog = await body.findByTestId(
+			'case-handover-reason-full-screen'
+		);
+		await waitFor(() => expect(dialog).toBeVisible());
+		// Full screen: the sheet covers the whole phone viewport.
+		const sheet = dialog.getBoundingClientRect();
+		await expect(sheet.left).toBeLessThanOrEqual(0.5);
+		await expect(sheet.width).toBeGreaterThanOrEqual(
+			window.innerWidth - 0.5
+		);
+		await expect(
+			(await within(dialog).findAllByRole('radio')).length
+		).toBeGreaterThan(0);
+		// Closing returns to the list with the selection kept.
+		await userEvent.click(within(dialog).getByTestId('m3-dialog-close'));
+		await waitFor(() =>
+			expect(
+				body.queryByTestId('case-handover-reason-full-screen')
+			).toBeNull()
+		);
+		await expectHandoverCircle(canvasElement, 2);
 	}
 };

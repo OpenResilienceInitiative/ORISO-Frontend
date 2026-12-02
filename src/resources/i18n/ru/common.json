@@ -4330,6 +4330,8 @@
 			"result": "Передано: {{granted}}, ожидается: {{pending}}, отклонено: {{denied}}, не удалось: {{failed}}.",
 			"selectCase": "Выбрать случай",
 			"selectedCount": "Выбрано: {{count}}",
+			"openReason_one": "Открыть передачу для 1 случая",
+			"openReason": "Открыть передачу случаев: {{count}}",
 			"start": "Выбрать несколько случаев",
 			"title": "Групповой запрос доступа",
 			"clearSelection": "Снять выбор",
