@@ -231,6 +231,73 @@ export const RuntimeConsultantRail: Story = {
 	}
 };
 
+/** Extent of the painted glyph (not the svg box) in CSS px. */
+const glyphExtent = (svg: SVGSVGElement) => {
+	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+	svg.querySelectorAll('path, circle, rect, ellipse, polygon').forEach(
+		(shape) => {
+			if (shape.closest('mask, defs, clipPath')) return;
+			const r = shape.getBoundingClientRect();
+			if (!r.width && !r.height) return;
+			[x0, y0] = [Math.min(x0, r.left), Math.min(y0, r.top)];
+			[x1, y1] = [Math.max(x1, r.right), Math.max(y1, r.bottom)];
+		}
+	);
+	return { width: x1 - x0, height: y1 - y0 };
+};
+
+/**
+ * One optical size for every rail icon (Frank, 2026-12-01: "Gespräch" too
+ * big, "Mein Profil" too small). On the desktop rail square glyphs are
+ * 24 px; the profile circle needs ~1.1x a square to read equally large.
+ * Every glyph's longer side stays within 22–28 px (it was 21–32 px).
+ */
+export const RailIconOpticalSize: Story = {
+	args: {
+		role: 'consultant',
+		layout: 'desktop'
+	},
+	play: async ({ canvasElement }) => {
+		const extents = await waitFor(() => {
+			const links = Array.from(
+				canvasElement.querySelectorAll<HTMLAnchorElement>(
+					'.navigation__item__top a[href]'
+				)
+			);
+			const measured = links.flatMap((link) => {
+				const svg = link.querySelector<SVGSVGElement>(
+					'.navigation__icon__single'
+				);
+				if (!svg || link.closest('.navigation__item--nav-tile'))
+					return [];
+				return [
+					{ href: link.getAttribute('href'), ...glyphExtent(svg) }
+				];
+			});
+			expect(measured.length).toBeGreaterThanOrEqual(4);
+			return measured;
+		});
+		const off = extents.filter(({ width, height }) => {
+			const longer = Math.max(width, height);
+			return longer < 22 || longer > 28;
+		});
+		await expect(off).toEqual([]);
+		const profile = extents.find(({ href }) => href === '/profile');
+		const chat = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionView'
+		);
+		const square = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionPreview'
+		);
+		// The profile circle reads at least as large as a square icon, the
+		// chat bubble no larger than the profile circle.
+		await expect(profile!.width).toBeGreaterThan(square!.width * 1.05);
+		await expect(Math.max(chat!.width, chat!.height)).toBeLessThanOrEqual(
+			profile!.width
+		);
+	}
+};
+
 /**
  * *19 (Frank, 2026-11-17): "Meine Direktlinks" moved into the calendar
  * list, so the clock entry is gone even while a medium is allowed.

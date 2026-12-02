@@ -1264,13 +1264,42 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 		}
 	}
 
+	// One optical size for every rail icon (Frank, 2026-12-01: "Gespräch" too
+	// big, "Mein Profil" too small). The svg boxes are equal, the glyphs are
+	// not: square icons (Anfragen) fill 75 % of their box, the chat bubble's
+	// viewBox has no padding (100 %), the profile circle filled 75 % of a
+	// smaller box. Material keylines: a circle needs ~1.1x a square's extent
+	// to read equally large. Desktop glyphs: square 24, chat 24, Zeitstrahl
+	// 27 tall, profile circle 27 (were 24, 32, 32 and 21). Guarded by the
+	// NavigationSidebar story "Rail icon optical size".
 	.navigation__icon__single--profile-figma {
-		width: 24px !important;
-		height: 24px !important;
+		width: 27px !important;
+		height: 27px !important;
 
 		@include breakpoint($fromLarge) {
-			width: 28px !important;
-			height: 28px !important;
+			width: 36px !important;
+			height: 36px !important;
+			margin: -2px;
+		}
+	}
+
+	.navigation__icon__single--chat-figma {
+		width: 18px !important;
+		height: 18px !important;
+
+		@include breakpoint($fromLarge) {
+			width: 24px !important;
+			height: 24px !important;
+		}
+	}
+
+	.navigation__icon__single--activity-figma {
+		width: 20px !important;
+		height: 20px !important;
+
+		@include breakpoint($fromLarge) {
+			width: 27px !important;
+			height: 27px !important;
 		}
 	}
 

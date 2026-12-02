@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box } from '../box/Box';
 import { Headline } from '../headline/Headline';
@@ -12,6 +12,8 @@ import {
 import { DepartmentLegalSection } from '../departmentLegal/DepartmentLegalSection';
 import { buildOsmSearchUrl } from '../../utils/osmLink';
 import { formatOpeningHours } from '../../utils/openingHours';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
+import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
 
 export interface AgencyInfoCardProps {
 	item: ListItemInterface;
@@ -25,7 +27,7 @@ export interface AgencyInfoCardProps {
  * to the embedded minimal data.
  */
 export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
-	const { t: translate } = useTranslation([
+	const { t: translate, i18n } = useTranslation([
 		'common',
 		'consultingTypes',
 		'agencies'
@@ -46,6 +48,14 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 
 	const agency = fullAgency ?? item?.agency;
 	const sessionTopic = item?.session?.topic;
+	// W10: the session embeds only the raw (German) topic name; the loaded
+	// topic list knows its slug, so the card names it like the registration.
+	const topics = useContext(TopicsContext)?.topics;
+	const knownTopic = topics?.find((topic) => topic.id === sessionTopic?.id);
+	const topicName =
+		(knownTopic &&
+			getRegistrationTopicDisplay(knownTopic, i18n?.language)?.title) ||
+		sessionTopic?.name;
 	const streetLine = [agency?.street, agency?.houseNumber]
 		.filter(Boolean)
 		.join(' ');
@@ -67,9 +77,7 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 				<div className="profile__content__title">
 					<Headline
 						className="pr--3"
-						text={
-							sessionTopic?.name || translate('profile.noContent')
-						}
+						text={topicName || translate('profile.noContent')}
 						semanticLevel="5"
 					/>
 				</div>
