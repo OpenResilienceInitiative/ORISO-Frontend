@@ -3049,7 +3049,7 @@
 					"rejected": "The last requested link name was rejected."
 				},
 				"emptyValue": "No custom name active yet",
-				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2."
+				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2. It only belongs to the address, is independent of your display name and is approved by an administrator."
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3105,7 +3105,13 @@
 				"information": "Contact data",
 				"private": "Private data"
 			},
-			"userName": "User name"
+			"userName": "User name",
+			"publicProfile": {
+				"title": "Public profile",
+				"description": "This is what people seeking advice see of you.",
+				"appearanceTitle": "How people seeking advice see you",
+				"linkTitle": "How people seeking advice find you"
+			}
 		},
 		"documentation": {
 			"description": "Do you have any questions? The user manual will provide you with detailed information on the main functionalities of the online counselling platform.",

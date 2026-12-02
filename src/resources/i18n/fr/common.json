@@ -3050,7 +3050,7 @@
 					"rejected": "Le dernier nom de lien demandé a été refusé."
 				},
 				"emptyValue": "Pas encore de nom personnalisé actif",
-				"hint": "Au lieu de la suite de caractères à la fin, le lien peut porter un nom lisible, p. ex. …?cid=team-2."
+				"hint": "Au lieu de la suite de caractères à la fin, le lien peut porter un nom lisible, p. ex. …?cid=team-2. Il ne concerne que l’adresse, est indépendant de votre nom d’affichage et est validé par une administration."
 			},
 			"profileIcon": "Photo de profil",
 			"register": {
@@ -3106,7 +3106,13 @@
 				"information": "Coordonnées",
 				"private": "Données privées"
 			},
-			"userName": "Nom d'utilisateur"
+			"userName": "Nom d'utilisateur",
+			"publicProfile": {
+				"title": "Profil public",
+				"description": "Voici ce que les personnes qui cherchent conseil voient de vous.",
+				"appearanceTitle": "Comment les personnes vous voient",
+				"linkTitle": "Comment les personnes vous trouvent"
+			}
 		},
 		"documentation": {
 			"description": "Vous avez des questions ? Vous trouverez dans le manuel des informations détaillées sur les principales fonctions de la plateforme de conseil en ligne.",

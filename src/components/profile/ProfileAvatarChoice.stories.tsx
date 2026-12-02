@@ -599,3 +599,62 @@ export const CounsellorQrDialog390: Story = {
 		).toBe(true);
 	}
 };
+
+/**
+ * #2734: one "Öffentliches Profil" card — display name, picture and contact
+ * link — instead of three. A long display name wraps on a phone; editing it
+ * happens in place.
+ */
+export const CounsellorPublicProfile390Dark: Story = {
+	decorators: [
+		withStage({
+			...consultant,
+			displayName: 'Alexandra Charlotte Beispiel-Mustermann',
+			publicSlug: 'kim-beispiel',
+			publicSlugStatus: 'APPROVED'
+		})
+	],
+	globals: { ...phone390, scheme: 'dark' },
+	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const appearance = await canvas.findByRole('region', {
+			name: 'So sehen Ratsuchende Sie'
+		});
+		const card = appearance.closest<HTMLElement>(
+			'[data-testid="profile-card"]'
+		)!;
+		await expect(
+			within(card).getByRole('heading', { name: 'Öffentliches Profil' })
+		).toBeVisible();
+		await expect(
+			within(card).getByRole('region', {
+				name: 'So finden Ratsuchende Sie'
+			})
+		).toBeVisible();
+		await expect(
+			within(appearance).getByRole('radiogroup', { name: 'Ihr Bild' })
+		).toBeVisible();
+		await expect(
+			within(appearance).getByTestId('displayName-row')
+		).toHaveTextContent('Alexandra Charlotte Beispiel-Mustermann');
+		await expect(card.scrollWidth).toBeLessThanOrEqual(
+			card.clientWidth + 1
+		);
+		await userEvent.click(
+			within(appearance).getByRole('button', {
+				name: 'Anzeigename ändern'
+			})
+		);
+		await expect(within(appearance).getByRole('textbox')).toBeEnabled();
+		await userEvent.click(
+			within(appearance).getByRole('button', { name: 'Abbrechen' })
+		);
+	}
+};
+
+export const CounsellorPublicProfile1440Light: Story = {
+	...CounsellorPublicProfile390Dark,
+	globals: desktop1440,
+	parameters: {}
+};

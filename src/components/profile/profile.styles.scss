@@ -856,13 +856,34 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	min-width: 0;
 }
 
-// Kontaktdaten: the personal registration link, its name and the avatar.
-.profile__contactLink {
+// #2734 "Öffentliches Profil": everything advice seekers see, in sections.
+.profile__publicSection {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	margin-bottom: 24px;
+	min-width: 0;
 
+	& + & {
+		margin-top: 24px;
+		padding-top: 24px;
+		border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+	}
+
+	&__title {
+		margin: 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.profile__avatarChoice {
+		margin-top: 4px;
+	}
+}
+
+// The personal registration link and its name.
+.profile__contactLink {
 	&__description,
 	&__hint {
 		margin: 0;

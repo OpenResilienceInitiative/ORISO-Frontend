@@ -3074,7 +3074,7 @@
 					"rejected": "Der zuletzt angefragte Link-Name wurde abgelehnt."
 				},
 				"emptyValue": "Noch kein eigener Name aktiv",
-				"hint": "Statt der Zeichenfolge am Ende kann der Link einen lesbaren Namen tragen, z. B. …?cid=team-2."
+				"hint": "Statt der Zeichenfolge am Ende kann der Link einen lesbaren Namen tragen, z. B. …?cid=team-2. Er gehört nur zur Adresse, ist unabhängig vom Anzeigenamen und wird von einer Administration freigegeben."
 			},
 			"profileIcon": "Profilbild",
 			"register": {
@@ -3130,7 +3130,13 @@
 				"information": "Kontaktdaten",
 				"private": "Private Daten"
 			},
-			"userName": "Benutzername"
+			"userName": "Benutzername",
+			"publicProfile": {
+				"title": "Öffentliches Profil",
+				"description": "Das sehen Ratsuchende von Ihnen.",
+				"appearanceTitle": "So sehen Ratsuchende Sie",
+				"linkTitle": "So finden Ratsuchende Sie"
+			}
 		},
 		"documentation": {
 			"description": "Haben Sie Fragen? Im Handbuch finden Sie detaillierte Informationen zu den wichtigsten Funktionen der Online-Beratungsplattform.",

@@ -901,6 +901,11 @@
 						"none": "Bitte wende dich an die Plattformverwaltung."
 					}
 				}
+			},
+			"publicProfile": {
+				"description": "Das sehen Ratsuchende von dir.",
+				"appearanceTitle": "So sehen Ratsuchende dich",
+				"linkTitle": "So finden Ratsuchende dich"
 			}
 		},
 		"documentation": {

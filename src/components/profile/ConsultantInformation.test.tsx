@@ -47,6 +47,14 @@ vi.mock('../../hooks/useResponsive', () => ({
 	useResponsive: () => ({ untilL: false })
 }));
 vi.mock('./ProfileAvatarChoice', () => ({ ProfileAvatarChoice: () => null }));
+vi.mock('./DisplayNameSettings', () => ({
+	DisplayNameSettings: (props: { embedded?: boolean }) => (
+		<div
+			data-testid="display-name"
+			data-embedded={String(props.embedded)}
+		/>
+	)
+}));
 vi.mock('../editableData/EditableData', () => ({
 	EditableData: (props) => (
 		<input
@@ -146,6 +154,26 @@ describe('personal contact link (ORISO-UserService#1534)', () => {
 			)
 		);
 		await waitFor(() => expect(notify).toHaveBeenCalled());
+	});
+});
+
+describe('public profile card (#2734)', () => {
+	it('puts the display name, the picture and the contact link in one card', () => {
+		mount();
+
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.data.publicProfile.appearanceTitle'
+			})
+		).toBeTruthy();
+		expect(
+			screen.getByTestId('display-name').getAttribute('data-embedded')
+		).toBe('true');
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.data.publicProfile.linkTitle'
+			})
+		).toBeTruthy();
 	});
 });
 

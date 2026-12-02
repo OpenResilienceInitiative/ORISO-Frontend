@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useContext, useState, useEffect } from 'react';
+import { useCallback, useContext, useEffect, useId, useState } from 'react';
 import { Button as MuiButton } from '@mui/material';
 import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import {
@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
 import { ProfileValueRow } from './ProfileValueRow';
+import { DisplayNameSettings } from './DisplayNameSettings';
 import {
 	buildPersonalRegistrationLink,
 	isValidPublicSlug,
@@ -34,6 +35,7 @@ export const ConsultantInformation = () => {
 	const { t: translate } = useTranslation();
 	const { userData, reloadUserData } = useContext(UserDataContext);
 	const { addNotification } = useContext(NotificationsContext);
+	const sectionId = useId();
 	const [isSlugEditEnabled, setIsSlugEditEnabled] = useState(false);
 	const [editedPublicSlug, setEditedPublicSlug] = useState('');
 	const [isSlugSaveDisabled, setIsSlugSaveDisabled] = useState(true);
@@ -136,21 +138,59 @@ export const ConsultantInformation = () => {
 				: null;
 
 	return (
-		<div>
+		<div className="profile__publicProfile">
 			<div className="profile__content__title">
 				<div className="flex flex--fd-row flex--jc-sb">
 					<Headline
 						className="pr--3"
-						text={translate('profile.data.title.information')}
+						text={translate('profile.data.publicProfile.title')}
 						semanticLevel="5"
 					/>
 				</div>
+				<Text
+					text={translate('profile.data.publicProfile.description')}
+					type="standard"
+					className="tertiary"
+				/>
 			</div>
+			{/* #2734: everything advice seekers see in one card. The display
+			    name (displayName) is what they read in the conversation; the
+			    link name (publicSlug) is only the end of the contact link. */}
+			<section
+				className="profile__publicSection"
+				aria-labelledby={`${sectionId}-appearance`}
+				data-testid="profile-public-appearance"
+			>
+				<h3
+					id={`${sectionId}-appearance`}
+					className="profile__publicSection__title"
+				>
+					{translate('profile.data.publicProfile.appearanceTitle')}
+				</h3>
+				{isConsultant && (
+					<>
+						<DisplayNameSettings embedded />
+						<p className="profile__contactLink__hint">
+							{translate(
+								'profile.securityPrivacy.displayNameDescription'
+							)}
+						</p>
+					</>
+				)}
+				<ProfileAvatarChoice />
+			</section>
 			{isConsultant && (
 				<section
-					className="profile__contactLink"
+					className="profile__publicSection profile__contactLink"
+					aria-labelledby={`${sectionId}-link`}
 					data-testid="profile-contact-link"
 				>
+					<h3
+						id={`${sectionId}-link`}
+						className="profile__publicSection__title"
+					>
+						{translate('profile.data.publicProfile.linkTitle')}
+					</h3>
 					<PersonalRegistrationLink
 						consultantIdentifier={
 							userData.publicSlug || userData.userId
@@ -229,14 +269,6 @@ export const ConsultantInformation = () => {
 					</p>
 				</section>
 			)}
-			<div className="profile__contactAvatar">
-				<Text
-					text={translate('profile.data.info.public')}
-					type="standard"
-					className="tertiary"
-				/>
-				<ProfileAvatarChoice />
-			</div>
 		</div>
 	);
 };

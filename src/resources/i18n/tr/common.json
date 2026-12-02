@@ -3050,7 +3050,7 @@
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
 				},
 				"emptyValue": "Henüz etkin bir özel ad yok",
-				"hint": "Sondaki karakter dizisi yerine bağlantı okunabilir bir ad taşıyabilir, örn. …?cid=team-2."
+				"hint": "Sondaki karakter dizisi yerine bağlantı okunabilir bir ad taşıyabilir, örn. …?cid=team-2. Bu ad yalnızca adrese aittir, görünen adınızdan bağımsızdır ve bir yönetici tarafından onaylanır."
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3106,7 +3106,13 @@
 				"information": "İletişim bilgileri",
 				"private": "Özel veriler"
 			},
-			"userName": "Kullanıcı adı"
+			"userName": "Kullanıcı adı",
+			"publicProfile": {
+				"title": "Herkese açık profil",
+				"description": "Danışanların sizden gördükleri bunlardır.",
+				"appearanceTitle": "Danışanlar sizi nasıl görür",
+				"linkTitle": "Danışanlar sizi nasıl bulur"
+			}
 		},
 		"documentation": {
 			"description": "Herhangi bir sorunuz var mı? Kılavuzda, çevrimiçi danışmanlık platformunun en önemli işlevleri hakkında ayrıntılı bilgi bulacaksınız.",
