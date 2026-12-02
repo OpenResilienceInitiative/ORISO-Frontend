@@ -654,6 +654,15 @@ export const MessageSubmitInterfaceComponent = ({
 		reason: Extract<AttachmentFailureReason, 'tooLarge' | 'format'>;
 	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	// The send lock is released 1200 ms after a send. The composer may be
+	// gone by then (chat closed, test torn down), so the release checks this.
+	const isMountedRef = useRef(true);
+	useEffect(() => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, []);
 	// An archived chat re-opening before a send. Its own flag: unlike
 	// isRequestInProgress it must not pause draft saving, since the user
 	// can keep typing (or switch chats) meanwhile.
@@ -1595,7 +1604,11 @@ export const MessageSubmitInterfaceComponent = ({
 			void Promise.allSettled([
 				draftCleared,
 				new Promise<void>((resolve) => setTimeout(resolve, 1200))
-			]).then(() => setIsRequestInProgress(false));
+			]).then(() => {
+				if (isMountedRef.current) {
+					setIsRequestInProgress(false);
+				}
+			});
 		},
 		[
 			clearDraftMessage,
