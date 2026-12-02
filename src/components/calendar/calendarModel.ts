@@ -36,6 +36,8 @@ export type CalendarEntryType =
 	| 'absence';
 
 export interface CalendarEntry {
+	participantCount?: number;
+	participants?: import('../../api/apiCalendar').CalendarParticipant[];
 	id: string;
 	type: CalendarEntryType;
 	/** ISO date-time. */

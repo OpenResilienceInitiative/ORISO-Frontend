@@ -165,6 +165,22 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(shown('own')!.querySelector('.calEntry__time')).toBeNull();
 	});
 
+	it('counts people omitted from the calendar preview without inventing names', async () => {
+		const group: CalendarEntry = {
+			id: 'group',
+			type: 'group',
+			title: 'Circle',
+			start: at(17),
+			end: at(18),
+			ownerId: 'me',
+			participantCount: 5,
+			participants: ['A', 'B', 'C'].map((id) => ({ id, displayName: id }))
+		};
+		render(<Grid view="list" entries={[group]} />);
+		await waitFor(() =>
+			expect(shown('group')?.textContent).toContain('+2')
+		);
+	});
 	it('puts the kind on a primary plate in the list, leading where no person is (#2744)', async () => {
 		const group: CalendarEntry = {
 			id: 'group',

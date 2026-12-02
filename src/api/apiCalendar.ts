@@ -20,7 +20,15 @@ export type CalendarEntryTypeDTO =
 	| 'ABSENCE';
 export type AppointmentKindDTO = 'ONSITE' | 'VIDEO' | 'PHONE' | 'CHAT';
 
+export interface CalendarParticipant {
+	id: string;
+	displayName: string;
+	avatarKind?: string;
+	avatarId?: string;
+}
 export interface CalendarEntryDTO {
+	participantCount?: number;
+	participants?: CalendarParticipant[];
 	id: string;
 	type: CalendarEntryTypeDTO;
 	/** UTC instants. */

@@ -30,6 +30,8 @@ import './participantAvatarStack.styles.scss';
 
 export interface ParticipantAvatarStackProps {
 	'participants': StackParticipant[];
+	/** Full count when the API returns only a privacy-limited preview. */
+	'participantCount'?: number;
 	/** Avatar diameter. Existing card consumers retain their explicit size. */
 	'size'?: number;
 	/** Overlap between avatars; header and card geometry are independent. */
@@ -107,6 +109,7 @@ export const overflowPanelPosition = (
 
 export const ParticipantAvatarStack = ({
 	participants,
+	participantCount,
 	size = STACK_AVATAR_SIZE,
 	overlap = STACK_OVERLAP,
 	maxVisible = STACK_MAX_VISIBLE,
@@ -132,11 +135,13 @@ export const ParticipantAvatarStack = ({
 		document.addEventListener('keydown', dismiss);
 		return () => document.removeEventListener('keydown', dismiss);
 	}, [openIndex]);
-	const { visible, overflow, hidden } = resolveParticipantStack(
-		participants,
-		maxVisible
-	);
+	const {
+		visible,
+		overflow: folded,
+		hidden
+	} = resolveParticipantStack(participants, maxVisible);
 
+	const overflow = Math.max(folded, (participantCount ?? 0) - visible.length);
 	if (visible.length === 0 && overflow === 0) {
 		return null;
 	}
@@ -276,7 +281,7 @@ export const ParticipantAvatarStack = ({
 							overflowStyle === 'badge' ? visible.length + 2 : 0
 					}}
 				>
-					{overflowStyle === 'pill' ? (
+					{overflowStyle === 'pill' || overflow > hidden.length ? (
 						<span
 							className="participantStack__overflow"
 							role="img"

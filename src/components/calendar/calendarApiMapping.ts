@@ -64,6 +64,11 @@ export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 		start: dto.start,
 		end: dto.end,
 		ownerId: dto.ownerId,
+		...(Number.isSafeInteger(dto.participantCount) &&
+			(dto.participantCount ?? 0) > 0 && {
+				participantCount: dto.participantCount,
+				participants: dto.participants?.slice(0, 3)
+			}),
 		...(type === 'appointment' && {
 			kind: (dto.kind && KIND[dto.kind]) || DEFAULT_APPOINTMENT_KIND
 		}),

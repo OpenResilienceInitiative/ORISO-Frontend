@@ -48,6 +48,7 @@ import {
 	type Colleague,
 	type MoveResult
 } from './calendarModel';
+import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
 import { CalendarEntryGlyph, SoonBadge, facetOf } from './CalendarEntryGlyph';
 import type { MoveProposal } from './calendarActions';
 import {
@@ -917,6 +918,17 @@ export const CalendarView = ({
 		// beside it; in a list row it sits on the one line.
 		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
 		const listRow = viewType.startsWith('list');
+		const stack =
+			listRow && !proposal && (entry.participantCount ?? 0) > 0 ? (
+				<ParticipantAvatarStack
+					size={32}
+					maxVisible={3}
+					participantCount={entry.participantCount}
+					participants={(entry.participants ?? []).map(
+						({ id, ...person }) => ({ ...person, userId: id })
+					)}
+				/>
+			) : null;
 		const lead =
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
@@ -925,13 +937,13 @@ export const CalendarView = ({
 		const body = (
 			<>
 				<span className="calEntry__line">
-					{!lead && avatar}
+					{stack ?? (!lead && avatar)}
 					{/* #2744: in the list the kind sits on a primary plate;
 					    without a person it takes the avatar's place. */}
 					<span
 						className={
 							listRow
-								? `calEntry__icon calEntry__icon--plate${avatar ? '' : ' calEntry__icon--lead'}`
+								? `calEntry__icon calEntry__icon--plate${avatar || stack ? '' : ' calEntry__icon--lead'}`
 								: 'calEntry__icon'
 						}
 						data-testid="calendar-entry-icon"
