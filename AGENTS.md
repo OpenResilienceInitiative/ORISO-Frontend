@@ -173,8 +173,20 @@ delivery rules"). Summary:
 - **Translations: always add new UI text to every locale yourself** (de, en,
   fr, ru, tr, ti; `de@informal` only when it differs). Never ask whether or who
   translates; native review comes later (Frank, 2 Dec 2026).
-- **Show progress:** post screenshots of every visible change in the chat, not
-  only in the PR (Frank, 2 Dec 2026).
+- **Show progress in the chat, before you push:** every visual change goes
+  into the chat with the person as screenshots, desktop and mobile, each with
+  one or two sentences on what it shows and how it behaves (what a click does,
+  what differs between desktop and mobile). A multi-step flow gets one
+  screenshot per step (a short video where the environment allows). Push only
+  after the person has seen them. Links in a PR are not enough: cloud sessions
+  cannot embed images in GitHub text (Frank, 2 Dec 2026).
+- **Build on the newest design, never overwrite it.** Before you change a
+  screen, list the open PRs that touch the same files
+  (`gh api repos/<owner>/<repo>/pulls?state=open`, then their files). If one is
+  not merged yet, base your branch on it (merge it in) instead of on `dev`.
+  Never take an older story or component from `dev` as the template when a
+  newer one is in an open PR; on a conflict keep the newer design and add your
+  change on top. Name the PR you built on in your PR (Frank, 2 Dec 2026).
 
 ## Writing issues and pull requests
 
