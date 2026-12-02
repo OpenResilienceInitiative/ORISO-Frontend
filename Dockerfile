@@ -80,14 +80,6 @@ RUN npm install -g npm@11.18.0 \
 	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/ip-address \
 	&& mv /tmp/ip-address-patch/package /usr/local/lib/node_modules/npm/node_modules/ip-address \
 	&& rm -rf /tmp/ip-address-patch /tmp/ip-address-10.3.1.tgz \
-	# CVE-2026-73566: node-tar DoS via a crafted long path. npm@11.18.0 still
-	# bundles tar 7.5.19; patch it up to the fixed 7.5.21 the same way.
-	&& npm pack tar@7.5.21 \
-	&& mkdir -p /tmp/tar-patch \
-	&& tar -xzf tar-7.5.21.tgz -C /tmp/tar-patch \
-	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/tar \
-	&& mv /tmp/tar-patch/package /usr/local/lib/node_modules/npm/node_modules/tar \
-	&& rm -rf /tmp/tar-patch /tmp/tar-7.5.21.tgz \
 	# CVE-2026-19534: undici DoS via an unrequested WebSocket subprotocol.
 	# npm vendors 6.28.0 up to and including npm@12.1.0; 6.28.1 is the fix.
 	# CVE-2026-109869: undici DoS via an unhandled stream error; fixed in 6.29.1.
@@ -97,7 +89,25 @@ RUN npm install -g npm@11.18.0 \
 	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& mv /tmp/undici-patch/package /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& rm -rf /tmp/undici-patch /tmp/undici-6.29.1.tgz \
+	# CVE-2026-73566 (7.5.21) and CVE-2026-140234 to -140240 (PAX/ustar
+	# header parsing, fixed in 8.0.0/8.0.2): node-tar. No npm release bundles
+	# tar 8 yet (npm@12.2.3 still pins ^7.5.22), so patch npm's copy up to
+	# 8.0.5, which still ships a CommonJS build. It goes in last: the npm pack
+	# calls above still use npm's own tar, and `npm run start` never loads tar.
+	&& npm pack tar@8.0.5 \
+	&& mkdir -p /tmp/tar-patch \
+	&& tar -xzf tar-8.0.5.tgz -C /tmp/tar-patch \
+	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/tar \
+	&& mv /tmp/tar-patch/package /usr/local/lib/node_modules/npm/node_modules/tar \
+	&& rm -rf /tmp/tar-patch /tmp/tar-8.0.5.tgz \
 	&& npm cache clean --force
+
+# CVE-2026-140044: BusyBox information disclosure via the HTTP daemon document
+# root (busybox, busybox-binsh, ssl_client), fixed in 1.37.0-r32. The base
+# image carries r31; the minimum versions take the fix from Alpine 3.24 and
+# fail the build if the repo lacks it.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r32' \
+	'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 
 USER node
 WORKDIR /app
