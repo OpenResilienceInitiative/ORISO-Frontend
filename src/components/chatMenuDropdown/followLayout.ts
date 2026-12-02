@@ -36,7 +36,7 @@ export const followLayout = (
 	};
 	let last = watched.map(boxOf).join('|');
 	let frame = 0;
-	const canAnimate = typeof requestAnimationFrame === 'function';
+	const canAnimate = 'requestAnimationFrame' in window;
 	const watch = () => {
 		const now = watched.map(boxOf).join('|');
 		if (now !== last) {
