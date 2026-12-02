@@ -38,27 +38,27 @@ interface CaseHandoverAlwaysAskConfirmDialogProps {
  */
 export const CaseHandoverAlwaysAskConfirmDialog = ({
 	open,
+	...props
+}: CaseHandoverAlwaysAskConfirmDialogProps) =>
+	/* Mounted only while asking, like `BanUserConfirmDialog`: it can sit
+	   inside another dialog (the consent information), and an exit transition
+	   left running there would keep the outer dialog hidden from assistive
+	   technology. Mounting afresh also starts every question unticked. */
+	open ? <OpenAlwaysAskConfirmDialog {...props} /> : null;
+
+const OpenAlwaysAskConfirmDialog = ({
 	scope = 'alwaysAsk',
 	onCancel,
 	onConfirm,
 	offerAlwaysAsk = false
-}: CaseHandoverAlwaysAskConfirmDialogProps) => {
+}: Omit<CaseHandoverAlwaysAskConfirmDialogProps, 'open'>) => {
 	const { t: translate } = useTranslation();
 	const [alwaysAsk, setAlwaysAsk] = React.useState(false);
-	// Every new question starts unticked.
-	React.useLayoutEffect(() => {
-		if (!open) setAlwaysAsk(false);
-	}, [open]);
 	const showAlwaysAsk = offerAlwaysAsk && scope === 'thisRequest';
 	const copy =
 		scope === 'thisRequest'
 			? 'caseHandover.objectConfirm'
 			: 'caseHandover.alwaysAskConfirm';
-	/* Mounted only while asking, like `BanUserConfirmDialog`: it can sit
-	   inside another dialog (the consent information), and an exit transition
-	   left running there would keep the outer dialog hidden from assistive
-	   technology. */
-	if (!open) return null;
 	return (
 		<M3Dialog
 			open

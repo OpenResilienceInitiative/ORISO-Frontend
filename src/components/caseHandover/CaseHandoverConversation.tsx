@@ -46,12 +46,14 @@ export const CaseHandoverConversation = ({
 	const [recommendation, setRecommendation] = useState(false);
 	const [setupStarted, setSetupStarted] = useState(false);
 	const [focusRequest, setFocusRequest] = useState(0);
+	const [ruleSaveFailed, setRuleSaveFailed] = useState(false);
 	const notificationMessage = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		setNotificationsOpen(false);
 		setRecommendation(false);
 		setSetupStarted(false);
 		setFocusRequest(0);
+		setRuleSaveFailed(false);
 	}, [sessionId, tenant?.id, userData?.userId]);
 
 	useEffect(() => {
@@ -67,8 +69,6 @@ export const CaseHandoverConversation = ({
 		return () => window.clearTimeout(timer);
 	}, [focusRequest]);
 
-	const [ruleSaveFailed, setRuleSaveFailed] = useState(false);
-	useLayoutEffect(() => setRuleSaveFailed(false), [sessionId]);
 	const recommendAfterStrengthening = (alwaysAsk: boolean) => {
 		if (!alwaysAsk) setRecommendation(false);
 		if (
@@ -127,7 +127,8 @@ export const CaseHandoverConversation = ({
 			<CaseHandoverConsentCard
 				{...consent}
 				error={
-					consent.error ??
+					// '' means "no decision error" and must not hide this one.
+					consent.error ||
 					(ruleSaveFailed
 						? t('caseHandover.standingPreference.saveFailed')
 						: undefined)

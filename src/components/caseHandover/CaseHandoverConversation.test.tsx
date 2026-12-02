@@ -685,6 +685,43 @@ it('keeps the standing rule out of the opt-out notice and offers it in the objec
 	);
 });
 
+// Codex on #2727: SessionStream passes '' when there is no decision error,
+// which must not hide a failed save of the rule.
+it('reports a failed rule save even when the decision error is an empty string', async () => {
+	rejectPreferenceReadback = true;
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true,
+			error: ''
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	fireEvent.click(
+		await screen.findByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		})
+	);
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect((await screen.findByRole('alert')).textContent).toBe(
+		'caseHandover.standingPreference.saveFailed'
+	);
+});
+
 it('saves no rule when the objection is confirmed without the tick', async () => {
 	setup(
 		saved,
