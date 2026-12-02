@@ -998,3 +998,34 @@ export const ConsentExpired: Story = {
 	...resolvedConsent('EXPIRED'),
 	name: 'Consent — expired request'
 };
+
+/**
+ * The counsellor took back their own access request while consent was
+ * pending (UserService: WITHDRAWN, ACCESS_REQUEST_WITHDRAWN). The advice
+ * seeker reads that nothing changes, not the generic "request complete".
+ */
+export const ConsentRequestWithdrawn: Story = {
+	name: 'Consent — access request withdrawn',
+	globals: { locale: 'de' },
+	render: () => (
+		<Stream>
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="ACCESS_REQUEST_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		</Stream>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.'
+			)
+		);
+		expect(
+			canvas.queryByRole('button', { name: 'Zugriff erlauben' })
+		).toBeNull();
+	}
+};

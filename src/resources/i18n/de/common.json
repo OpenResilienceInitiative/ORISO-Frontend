@@ -4392,6 +4392,7 @@
 				"notificationsAction": "Benachrichtigungen einrichten",
 				"granted": "Der Zugriff wurde bestätigt.",
 				"closed": "Diese Anfrage ist abgeschlossen. Es steht keine weitere Entscheidung aus.",
+				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.",
 				"takeoverContinues": "Ihr Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in Ihrer Beratungsstelle."
 			}

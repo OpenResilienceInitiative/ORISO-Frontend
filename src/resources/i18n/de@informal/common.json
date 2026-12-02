@@ -2674,6 +2674,7 @@
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Du kannst dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert dich über die Einsichtnahme ohne vorherige Einwilligung.",
 				"notificationsCopy": "Wenn deine Zustimmung gebraucht wird, empfehlen wir E-Mail- oder Browser-Benachrichtigungen. So erfährst du rechtzeitig von einer Anfrage und kannst reagieren.",
+				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an deiner Beratung.",
 				"takeoverContinues": "Dein Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
 			}

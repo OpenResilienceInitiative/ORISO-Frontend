@@ -4338,6 +4338,7 @@
 				"notificationsAction": "Set up notifications",
 				"granted": "Access has been confirmed.",
 				"closed": "This request is complete. No further decision is pending.",
+				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
 			}

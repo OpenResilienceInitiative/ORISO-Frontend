@@ -321,6 +321,44 @@ describe('CaseHandoverConsentCard', () => {
 	});
 });
 
+/* A counsellor may now take back their own access request (PULL) while the
+   advice seeker's consent is pending (UserService: WITHDRAWN with audit
+   outcome ACCESS_REQUEST_WITHDRAWN; the advice seeker's status carries no
+   direction). The advice seeker reads a neutral line, not the generic
+   "request complete" or an offer wording. */
+describe('a withdrawn access request on the advice seeker card', () => {
+	it('says nothing changes for the advice seeker', () => {
+		render(
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="ACCESS_REQUEST_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		expect(screen.getByRole('status').textContent).toBe(
+			'caseHandover.consent.info.requestWithdrawn'
+		);
+		expect(
+			screen.queryByRole('button', { name: 'Approve access' })
+		).toBeNull();
+	});
+
+	it('keeps the generic closed line for a withdrawn offer', () => {
+		render(
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="OFFER_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		expect(screen.getByRole('status').textContent).toBe(
+			'caseHandover.consent.info.closed'
+		);
+	});
+});
+
 describe('persisted informational handover body', () => {
 	it('retains completed takeover copy and keeps future preference separate from the completed grant', async () => {
 		const setup = vi.fn();

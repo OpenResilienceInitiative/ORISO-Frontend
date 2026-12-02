@@ -6,7 +6,10 @@ import {
 	UserConsentIcon,
 	WhenUsefulIcon
 } from '../../resources/img/icons';
-import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
+import {
+	isPendingCaseHandoverStatus,
+	isWithdrawnAccessRequest
+} from '../../api/apiCaseHandover';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -369,7 +372,12 @@ export const CaseHandoverConsentCard = ({
 								? 'caseHandover.consent.info.takeoverContinues'
 								: status === 'GRANTED'
 									? 'caseHandover.consent.info.granted'
-									: 'caseHandover.consent.info.closed'
+									: isWithdrawnAccessRequest({
+												status,
+												auditOutcome
+										  })
+										? 'caseHandover.consent.info.requestWithdrawn'
+										: 'caseHandover.consent.info.closed'
 						)}
 					</p>
 				) : isInformational ? null : isOptOut ? (
