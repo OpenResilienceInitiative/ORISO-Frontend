@@ -1,191 +1,124 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import clsx from 'clsx';
-import { EmptyState } from '../emptyState/EmptyState';
-import {
-	CaseHandoverActionButton,
-	CaseHandoverMenuItem
-} from '../sessionsListItem/CaseHandoverActionButton';
-
-/** Who the handover search is about: a whole centre or picked people. */
-export type CaseHandoverSearchScope =
-	| { kind: 'agency' }
-	| {
-			kind: 'person';
-			/** Names of the picked people, in the order they were picked. */
-			names: string[];
-			/** Role of the first picked person, shown under her menu option. */
-			role: 'asker' | 'counsellor';
-	  };
+import { EmptyState, type EmptyStateVariant } from '../emptyState/EmptyState';
+import '../session/session.styles';
+import './caseHandoverSearchHelp.styles';
 
 /**
- * One step of the demo: `rest` unticked, `checked` ticked, `menu` ticked
- * with the chevron's options shown. `still` is where it ends, and the only
- * picture under reduced motion: ticked, options shown.
+ * The tips shown on later visits, in this order, each as its own view in
+ * the empty state's circle.
+ *
+ * TODO(#2718): add `{ id: 'markName', variant: 'case-handover-mark-name' }`
+ * (animation `resources/animations/caseHandover/tip_mark_name.json`, texts
+ * `caseHandover.searchHelp.tips.markName`) once marking a name on a found
+ * card is on dev. Until then the tip would describe something that does
+ * not exist yet.
  */
-export type CaseHandoverSearchHelpPhase = 'rest' | 'checked' | 'menu' | 'still';
+export const CASE_HANDOVER_HELP_TIPS = [
+	{ id: 'severalCases', variant: 'case-handover-several-cases' },
+	{ id: 'allOfPerson', variant: 'case-handover-all-of-person' },
+	{ id: 'circleCount', variant: 'case-handover-circle-count' }
+] as const satisfies readonly { id: string; variant: EmptyStateVariant }[];
 
-const LOOP: { phase: CaseHandoverSearchHelpPhase; ms: number }[] = [
-	{ phase: 'rest', ms: 1200 },
-	{ phase: 'checked', ms: 1400 },
-	{ phase: 'menu', ms: 2400 }
-];
-/** ADR-024 #6: two loops, then it stands still. */
-const LOOPS = 2;
+/** What was shown last: the main view, a tip, or nothing yet. */
+type LastView = 'none' | 'main' | number;
 
-/** Read once when the help appears; jsdom has no `matchMedia`. */
-const prefersReducedMotion = () =>
-	window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const STORED_MAIN = 'main';
 
-/** Plays the loop twice and stops on `still`; reduced motion starts there. */
-const useDemoPhase = (): CaseHandoverSearchHelpPhase => {
-	const [reduced] = useState(prefersReducedMotion);
-	const [step, setStep] = useState(0);
-	const last = LOOP.length * LOOPS;
-	useEffect(() => {
-		if (reduced || step >= last) return undefined;
-		const timer = window.setTimeout(
-			() => setStep((current) => current + 1),
-			LOOP[step % LOOP.length].ms
-		);
-		return () => window.clearTimeout(timer);
-	}, [last, reduced, step]);
-	return reduced || step >= last ? 'still' : LOOP[step % LOOP.length].phase;
+const viewStorageKey = (userId: string) =>
+	`oriso.caseHandover.searchHelpTip.${userId}`;
+
+/**
+ * The view shown last to this person. Anything unreadable — no storage, an
+ * unknown value, an index out of range — counts as nothing shown yet.
+ */
+const readLastView = (userId: string): LastView => {
+	try {
+		const stored = window.localStorage.getItem(viewStorageKey(userId));
+		if (stored === STORED_MAIN) return 'main';
+		// Plain digits only: Number('') and Number(' ') are 0, Number('1e0') is 1.
+		const index =
+			stored !== null && /^\d+$/.test(stored) ? Number(stored) : -1;
+		const known = index >= 0 && index < CASE_HANDOVER_HELP_TIPS.length;
+		return known ? index : 'none';
+	} catch {
+		return 'none';
+	}
 };
 
-const noop = () => undefined;
+/** First visit: the main view; later visits: the tips in turn. */
+const nextView = (last: LastView): 'main' | number =>
+	last === 'none'
+		? 'main'
+		: last === 'main'
+			? 0
+			: (last + 1) % CASE_HANDOVER_HELP_TIPS.length;
+
+/**
+ * One view per visit, remembered per person in this browser. Without
+ * storage (private window, blocked) every visit shows the main view.
+ */
+const useVisitView = (userId: string) => {
+	const [view] = useState(() => nextView(readLastView(userId)));
+	useEffect(() => {
+		try {
+			window.localStorage.setItem(
+				viewStorageKey(userId),
+				view === 'main' ? STORED_MAIN : String(view)
+			);
+		} catch {
+			// No storage: the next visit shows the main view again.
+		}
+	}, [view, userId]);
+	return view === 'main' ? null : CASE_HANDOVER_HELP_TIPS[view];
+};
 
 interface CaseHandoverSearchHelpProps {
-	scope: CaseHandoverSearchScope;
+	/** Whose visits rotate the views. */
+	userId: string;
 }
 
 /**
  * ADR-024 #6 (#2716): the right pane before the first case is chosen in the
- * case-handover search. It says what to do — worded for the cases of the
- * counselling centre or of the picked person — and shows the real select
- * split button doing it: tick "Fall auswählen", then the chevron's
- * "Alle Fälle von …". The demo is an illustration only: hidden from
- * assistive technology and inert, so it takes no focus and no clicks; the
- * sentence above it says the same in words.
+ * case-handover search. Built like the pane with no conversation selected
+ * (Frank, 2 Dec 2026): the empty state's circle, a title and a short text,
+ * nothing else. The first visit shows how to choose cases (zoom on
+ * "Fall auswählen", tick, on to the next case, tick); later visits show one
+ * tip each, in the same circle. Played once; reduced motion shows the last
+ * frame. Nothing in it can be clicked or focused.
  */
 export const CaseHandoverSearchHelp = ({
-	scope
+	userId
 }: CaseHandoverSearchHelpProps) => {
 	const { t: translate } = useTranslation();
-	const phase = useDemoPhase();
-	const checked = phase !== 'rest';
-	const menuShown = phase === 'menu' || phase === 'still';
-	const title =
-		scope.kind === 'person'
-			? translate('caseHandover.searchHelp.titlePerson', {
-					name: scope.names.join(', ')
-				})
-			: translate('caseHandover.searchHelp.titleAgency');
-	const menuItems: CaseHandoverMenuItem[] = [
-		scope.kind === 'person'
-			? {
-					key: 'selectAllOf',
-					title: translate('caseHandover.batch.menu.selectAllOf', {
-						name: scope.names[0]
-					}),
-					description: translate(
-						scope.role === 'counsellor'
-							? 'caseHandover.batch.menu.counsellorRole'
-							: 'caseHandover.batch.menu.askerRole'
-					),
-					onSelect: noop
-				}
-			: {
-					key: 'selectAllOf',
-					title: translate('caseHandover.searchHelp.demoAllOfPerson'),
-					onSelect: noop
-				},
-		{
-			key: 'clearSelection',
-			title: translate('caseHandover.batch.clearSelection'),
-			onSelect: noop
-		}
-	];
+	const tip = useVisitView(userId);
+	const title = tip
+		? translate(`caseHandover.searchHelp.tips.${tip.id}.title`)
+		: translate('caseHandover.searchHelp.main.title');
 
 	return (
 		<section
-			className="caseHandoverSearchHelp"
+			className="session session--empty caseHandoverSearchHelp"
 			aria-label={title}
 			data-cy="case-handover-search-help"
+			data-view={tip ? tip.id : 'main'}
 		>
 			<EmptyState
-				className="caseHandoverSearchHelp__emptyState"
+				className="session__emptyState"
 				headline={title}
-				illustration={
-					<div
-						className="caseHandoverSearchHelp__demo"
-						aria-hidden="true"
-						inert
-						data-cy="case-handover-search-help-demo"
-						data-phase={phase}
-					>
-						<CaseHandoverActionButton
-							size="xsmall"
-							batchMode
-							state="requestAccess"
-							selected={checked}
-							labels={{
-								requestAccess: translate(
-									'caseHandover.list.requestAccess'
-								),
-								awaitingApproval: translate(
-									'caseHandover.list.awaitingApproval'
-								),
-								accessGranted: translate(
-									'caseHandover.list.accessGranted'
-								),
-								accessDenied: translate(
-									'caseHandover.list.accessDenied'
-								),
-								selectCase: translate(
-									'caseHandover.batch.selectCase'
-								),
-								menuLabel: translate('caseHandover.menu.label')
-							}}
-							onToggleSelect={noop}
-							batchMenuItems={menuItems}
-						/>
-						{/* The options the chevron opens, drawn in place with
-						    the menu's own classes (the real menu is portalled
-						    and would leave the illustration). */}
-						<div
-							className={clsx(
-								'sessionsListItem__handoverActionMenu',
-								'sessionsListItem__handoverActionMenu--illustration',
-								menuShown &&
-									'sessionsListItem__handoverActionMenu--shown'
-							)}
-							data-cy="case-handover-search-help-menu"
-						>
-							{menuItems.map((item) => (
-								<div
-									key={item.key}
-									className="sessionsListItem__handoverActionMenuItem"
-								>
-									<span className="sessionsListItem__handoverActionMenuItemText">
-										<span className="sessionsListItem__handoverActionMenuItemTitle">
-											{item.title}
-										</span>
-										{item.description && (
-											<span className="sessionsListItem__handoverActionMenuItemDescription">
-												{item.description}
-											</span>
-										)}
-									</span>
-								</div>
-							))}
-						</div>
-					</div>
-				}
+				variant={tip ? tip.variant : 'case-handover'}
 			>
-				<p className="caseHandoverSearchHelp__body">
-					{translate('caseHandover.searchHelp.body')}
+				<p className="caseHandoverSearchHelp__text">
+					{tip ? (
+						translate(`caseHandover.searchHelp.tips.${tip.id}.text`)
+					) : (
+						<>
+							{translate('caseHandover.searchHelp.main.line1')}
+							<br />
+							{translate('caseHandover.searchHelp.main.line2')}
+						</>
+					)}
 				</p>
 			</EmptyState>
 		</section>

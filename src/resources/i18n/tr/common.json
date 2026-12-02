@@ -4590,10 +4590,29 @@
 			"emptyHint": "En az bir vaka seçin."
 		},
 		"searchHelp": {
-			"titleAgency": "Danışma merkezinin vakalarını seçin",
-			"titlePerson": "{{name}} adlı kişinin vakalarını seçin",
-			"body": "Devralmak istediğiniz her vakayı soldan işaretleyin. „Vaka seç“ yanındaki ok, bir kişinin tüm vakalarını tek seferde seçer. Bir vaka seçilir seçilmez gerekçeyi burada belirtirsiniz.",
-			"demoAllOfPerson": "Bir kişinin tüm vakalarını seç"
+			"main": {
+				"title": "Vakaları devral",
+				"line1": "Soldan „Vaka seç“ kutusunu işaretleyin.",
+				"line2": "Ardından gerekçeyi burada seçin."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Birden fazla vaka",
+					"text": "Devralmak istediğiniz tüm vakaları işaretlemeniz yeterli."
+				},
+				"allOfPerson": {
+					"title": "Bir kişinin tüm vakaları",
+					"text": "„Vaka seç“ yanındaki oku açın ve „… kişisinin tüm vakalarını seç“ seçeneğini seçin."
+				},
+				"markName": {
+					"title": "Aramayı daralt",
+					"text": "Aramayı daraltmak için bir karttaki adı işaretleyin."
+				},
+				"circleCount": {
+					"title": "Seçiminiz gözünüzün önünde",
+					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {

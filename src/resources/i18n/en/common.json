@@ -4559,10 +4559,29 @@
 			"emptyHint": "Select at least one case."
 		},
 		"searchHelp": {
-			"titleAgency": "Select cases of the counselling centre",
-			"titlePerson": "Select cases of {{name}}",
-			"body": "Tick each case on the left that you want to take over. The arrow next to “Select case” selects all cases of one person at once. As soon as a case is selected, you give the reason here.",
-			"demoAllOfPerson": "Select all cases of one person"
+			"main": {
+				"title": "Take over cases",
+				"line1": "Tick “Select case” on the left.",
+				"line2": "Then choose the reason here."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Several cases at once",
+					"text": "Just tick all the cases you want to take over."
+				},
+				"allOfPerson": {
+					"title": "All cases of one person",
+					"text": "Open the arrow next to “Select case” and choose “Select all cases of …”."
+				},
+				"markName": {
+					"title": "Refine the search",
+					"text": "Mark a name on a card to refine the search with it."
+				},
+				"circleCount": {
+					"title": "Keep track of your selection",
+					"text": "The circle in the search field shows how many cases you have chosen."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
