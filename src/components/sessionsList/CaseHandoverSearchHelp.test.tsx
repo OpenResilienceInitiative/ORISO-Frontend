@@ -48,7 +48,10 @@ describe('case-handover search help — one view per visit (#2716)', () => {
 	});
 
 	it('shows the main view first, then one tip per visit, and starts the tips over after the last', () => {
-		const shown = [0, 1, 2, 3, 4].map(() => visit().view);
+		const shown = Array.from(
+			{ length: ids.length + 2 },
+			() => visit().view
+		);
 		expect(shown).toEqual(['main', ...ids, ids[0]]);
 	});
 
@@ -91,8 +94,20 @@ describe('case-handover search help — one view per visit (#2716)', () => {
 		expect(visit().view).toBe('main');
 	});
 
-	it('leaves out "mark a name" until #2718 is on dev', () => {
-		expect(ids).toEqual(['severalCases', 'allOfPerson', 'circleCount']);
+	it('shows "mark a name" as the fourth tip (#2718)', () => {
+		expect(ids).toEqual([
+			'severalCases',
+			'allOfPerson',
+			'circleCount',
+			'markName'
+		]);
+		window.localStorage.setItem(STORAGE_KEY, '2');
+		expect(visit()).toEqual({
+			view: 'markName',
+			headline: 'caseHandover.searchHelp.tips.markName.title',
+			text: 'caseHandover.searchHelp.tips.markName.text',
+			variant: 'case-handover-mark-name'
+		});
 	});
 
 	it('shows the main view for a stored value it does not understand', () => {

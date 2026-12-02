@@ -7,18 +7,14 @@ import './caseHandoverSearchHelp.styles';
 
 /**
  * The tips shown on later visits, in this order, each as its own view in
- * the empty state's circle.
- *
- * TODO(#2718): add `{ id: 'markName', variant: 'case-handover-mark-name' }`
- * (animation `resources/animations/caseHandover/tip_mark_name.json`, texts
- * `caseHandover.searchHelp.tips.markName`) once marking a name on a found
- * card is on dev. Until then the tip would describe something that does
- * not exist yet.
+ * the empty state's circle. "Suche verfeinern" is marking a name on a found
+ * card (#2718).
  */
 export const CASE_HANDOVER_HELP_TIPS = [
 	{ id: 'severalCases', variant: 'case-handover-several-cases' },
 	{ id: 'allOfPerson', variant: 'case-handover-all-of-person' },
-	{ id: 'circleCount', variant: 'case-handover-circle-count' }
+	{ id: 'circleCount', variant: 'case-handover-circle-count' },
+	{ id: 'markName', variant: 'case-handover-mark-name' }
 ] as const satisfies readonly { id: string; variant: EmptyStateVariant }[];
 
 /** What was shown last: the main view, a tip, or nothing yet. */
