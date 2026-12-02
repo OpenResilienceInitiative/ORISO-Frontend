@@ -18,36 +18,52 @@ import { AgencyCounsellingIcon } from '../../../resources/img/registration-md3/r
 
 export const ZipcodeInput: FC<{
 	onChange: Dispatch<SetStateAction<Partial<RegistrationData>>>;
-}> = ({ onChange }) => {
+	/** A journey's postcode step: its own wording, and no talk of finding a centre after it. */
+	headline?: string;
+	subline?: string;
+	initialValue?: string;
+	/** The centre was chosen before: a new postcode does not undo it (ADR-040 decision 9). */
+	keepsAgency?: boolean;
+	/** Mark the postcode as the person's own (`postcodeTyped`). */
+	marksTyped?: boolean;
+}> = ({
+	onChange,
+	headline,
+	subline,
+	initialValue,
+	keepsAgency = false,
+	marksTyped = false
+}) => {
 	const { t } = useTranslation();
 	const { setDisabledNextButton, registrationData } =
 		useContext(RegistrationContext);
-	const [value, setValue] = useState<string>(registrationData.zipcode || '');
+	const [value, setValue] = useState<string>(
+		initialValue ?? (registrationData.zipcode || '')
+	);
 
 	useEffect(() => {
-		if (REGISTRATION_DATA_VALIDATION.zipcode.validation(value)) {
-			setDisabledNextButton(false);
-			/* Only invalidate a chosen agency when the zipcode actually
-			   changed — merely revisiting this step (free stepper navigation)
-			   must not erase the agency selection on commit. */
-			onChange(
-				value === registrationData.zipcode
-					? { zipcode: value }
-					: {
-							zipcode: value,
-							agencyId: undefined,
-							agency: undefined
-						}
-			);
-		} else {
-			setDisabledNextButton(true);
-			onChange({
-				zipcode: undefined,
-				agencyId: undefined,
-				agency: undefined
-			});
+		const valid = REGISTRATION_DATA_VALIDATION.zipcode.validation(value);
+		const patch: Partial<RegistrationData> = {
+			zipcode: valid ? value : undefined
+		};
+		if (marksTyped) patch.postcodeTyped = valid;
+		/* Only invalidate a chosen agency when the zipcode actually
+		   changed — merely revisiting this step (free stepper navigation)
+		   must not erase the agency selection on commit. */
+		if (!keepsAgency && !(valid && value === registrationData.zipcode)) {
+			patch.agencyId = undefined;
+			patch.agency = undefined;
 		}
-	}, [setDisabledNextButton, onChange, value, registrationData.zipcode]);
+		setDisabledNextButton(!valid);
+		onChange(patch);
+	}, [
+		setDisabledNextButton,
+		onChange,
+		value,
+		registrationData.zipcode,
+		keepsAgency,
+		marksTyped
+	]);
 
 	const remaining = ZIPCODE_LENGTH - value.length;
 
@@ -104,7 +120,7 @@ export const ZipcodeInput: FC<{
 					textWrap: 'pretty'
 				}}
 			>
-				{t('registration.zipcode.headline')}
+				{headline || t('registration.zipcode.headline')}
 			</Typography>
 			<Typography
 				sx={{
@@ -115,7 +131,7 @@ export const ZipcodeInput: FC<{
 					textWrap: 'pretty'
 				}}
 			>
-				{t('registration.zipcode.subline')}
+				{subline || t('registration.zipcode.subline')}
 			</Typography>
 
 			<Box sx={{ width: '100%', maxWidth: 340, mt: 3 }}>
@@ -148,9 +164,11 @@ export const ZipcodeInput: FC<{
 				</Typography>
 			</Box>
 
-			<Box sx={{ width: '100%', maxWidth: 400, mt: 3 }}>
-				<WhyLocalDisclosure />
-			</Box>
+			{!keepsAgency && (
+				<Box sx={{ width: '100%', maxWidth: 400, mt: 3 }}>
+					<WhyLocalDisclosure />
+				</Box>
+			)}
 		</Box>
 	);
 };

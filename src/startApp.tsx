@@ -46,6 +46,12 @@ const Registration = lazyWithReload(() =>
 	}))
 );
 
+const LinkEntry = lazyWithReload(() =>
+	import('./components/registration/process/LinkEntry').then((m) => ({
+		default: m.LinkEntry
+	}))
+);
+
 const NewRegistration = () => (
 	<UrlParamsProvider>
 		<RegistrationProvider>
@@ -80,6 +86,11 @@ if (container) {
 						// (Frontend#144): real markup, mock content, no API.
 						route: { path: '/theme-demo' },
 						component: ThemeDemo
+					},
+					{
+						// A link address of a journey (ADR-036 part E, ADR-040).
+						route: { path: '/l/:slug' },
+						component: LinkEntry
 					},
 					{
 						// v7 dropped optional params (:step?), so the wizard's

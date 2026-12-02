@@ -3918,7 +3918,10 @@
 				"loading": "Datenschutzhinweise werden geladen"
 			},
 			"search": "Suche nach einer PLZ",
-			"summary": "Ihre Beratungsstelle:"
+			"summary": "Ihre Beratungsstelle:",
+			"matching": {
+				"fallback": "Keine Beratungsstelle passt genau zu Ihren Angaben. Sie sehen deshalb alle Beratungsstellen zu Ihrem Thema."
+			}
 		},
 		"agencyPreselected": {
 			"headline": "Bitte geben Sie Ihre Postleitzahl an",
@@ -4402,6 +4405,24 @@
 		"stepScroll": {
 			"back": "Vorige Schritte",
 			"forward": "Nächste Schritte"
+		},
+		"counsellingLanguage": {
+			"headline": "In welcher Sprache möchten Sie beraten werden?",
+			"dropdown": "Sprache wählen",
+			"any": "Egal, jede Sprache ist recht",
+			"noMatch": "Bei den passenden Beratungsstellen berät gerade niemand in dieser Sprache. Sie sehen deshalb alle passenden Beratungsstellen."
+		},
+		"ageYears": {
+			"placeholder": "z. B. 25",
+			"unit": "Jahre"
+		},
+		"gender": {
+			"headline": "Welches Geschlecht haben Sie?",
+			"dropdown": "Geschlecht wählen",
+			"female": "Weiblich",
+			"male": "Männlich",
+			"diverse": "Divers",
+			"notStated": "Keine Angabe"
 		}
 	},
 	"releaseNote": {
@@ -5797,6 +5818,9 @@
 		},
 		"header": {
 			"title": "Zusätzliche Angaben zur ratsuchenden Person"
+		},
+		"registrationAnswers": {
+			"title": "Angaben aus der Registrierung"
 		}
 	},
 	"videoCall": {
