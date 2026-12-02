@@ -4947,3 +4947,195 @@ $cal-new-pill-hover: #4b4f51;
 	border-radius: 50%;
 	font-weight: 600;
 }
+
+// --- FE#2744 *6: the top block on phone and tablet ---
+// At most three rows (Frank, 2 Dec 2026): who and the title with search,
+// "+ Neu" and ⋮; pager, range and view; the kinds with the display
+// filter. Controls stay at 44 px (test finding C25); the rows themselves
+// carry no extra air. Row 2 folds away while the list scrolls down.
+.calendarStage__top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
+}
+
+.calendarStage__bar,
+.calendarStage__dateRow {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.calendarPage--compact {
+	.calendarStage__bar {
+		.calendarStage__heading {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.calendarStage__title {
+			font-size: 18px;
+			line-height: 24px;
+		}
+
+		.calendarStage__avatars .calendarStage__avatar {
+			width: 32px;
+			height: 32px;
+			font-size: 11px;
+		}
+
+		// "ich" alone says nothing new beside "Meine Termine": the
+		// avatars show only once colleagues are shown too.
+		.calendarStage__avatars:has(> :only-child) {
+			display: none;
+		}
+
+		.calendarStage__round {
+			flex: none;
+			width: 44px;
+			height: 44px;
+		}
+
+		// "+ Neu" stays the one filled button, a size smaller.
+		.calendarStage__create {
+			gap: 2px;
+			height: 44px;
+			padding: 0 12px 0 8px;
+		}
+
+		.calendarStage__createLabel {
+			display: inline;
+		}
+	}
+
+	// Search: a quiet round button; the search itself opens full screen.
+	.calendarStage__searchButton {
+		border: none;
+		background: var(--m3-surface-container-high, #e8e8e8);
+		color: var(--m3-on-surface, #1a1c1e);
+	}
+
+	.calendarStage__dateRow {
+		.calendarStage__toolbar {
+			flex: 1;
+			flex-wrap: nowrap;
+			gap: 6px;
+			min-width: 0;
+		}
+
+		.calendarStage__nav {
+			order: -1;
+			height: 44px;
+			padding: 0;
+		}
+
+		.calendarStage__range {
+			flex: 1 1 auto;
+			order: 0;
+			margin: 0;
+			font-size: 14px;
+		}
+
+		.calendarStage__zoom,
+		.calendarStage__segmented {
+			order: 2;
+			margin-left: 0;
+		}
+
+		.calendarStage__viewButton {
+			flex: none;
+			height: 44px;
+		}
+	}
+
+	// The kinds sit close together, whether as words or as icons.
+	.calendarStage__top .calendarStage__kinds {
+		.filterChipRow__scroll {
+			gap: 4px;
+		}
+	}
+}
+
+// Folds with its height: a grid row from 1fr to 0fr.
+.calendarStage__fold {
+	display: grid;
+	grid-template-rows: 1fr;
+	transition: grid-template-rows 0.2s ease;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.calendarStage__foldInner {
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.calendarStage__top--folded {
+	// The folded row leaves no gap behind.
+	gap: 0;
+
+	.calendarStage__fold {
+		grid-template-rows: 0fr;
+	}
+
+	.calendarStage__kinds {
+		margin-top: 6px;
+	}
+}
+
+// FE#2744 *6: "Zum Chat" on phone and tablet is a round button, the chat
+// bubble with an arrow; its name stays as the label. Wide screens keep the
+// words.
+.calEntry__chatArrow {
+	display: none;
+}
+
+.calendarView--compact .calEntry__chatButton {
+	justify-content: center;
+	gap: 0;
+	min-width: 44px;
+	height: 44px;
+	padding: 0 8px;
+	border-radius: 22px;
+
+	.calEntry__chatLabel {
+		display: none;
+	}
+
+	.calEntry__chatArrow {
+		display: inline-block;
+		width: 14px;
+		height: 14px;
+		margin-left: -1px;
+	}
+}
+
+// Phone width: − and + would push the range out of row 2 (the grid can
+// still be zoomed on the tablet and the desktop), and with colleagues
+// shown their avatars name the calendar instead of the title.
+// Below $fromMedium only; the tablet keeps both.
+.calendarStage__dateRow .calendarStage__zoom {
+	display: none;
+
+	@include breakpoint($fromMedium) {
+		display: inline-flex;
+	}
+}
+
+.calendarStage__bar
+	.calendarStage__avatars:not(:has(> :only-child))
+	~ .calendarStage__title {
+	display: none;
+
+	@include breakpoint($fromMedium) {
+		display: block;
+	}
+}

@@ -1,0 +1,513 @@
+// FE#2744 *6: the full-screen search of "Meine Termine" on the phone.
+// Rows as in the "+ Neu" person search (OrisoPersonSelect): 40 px avatar,
+// name, a quieter second line.
+
+.calPhoneSearch {
+	position: fixed;
+	inset: 0;
+
+	// A native <dialog open>: drop the user-agent box.
+	width: auto;
+	height: auto;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	padding: 0;
+
+	// Over the bottom navigation and the sheet, under dialogs (1300).
+	z-index: 1250;
+	display: flex;
+	flex-direction: column;
+	background: var(--m3-surface-container-lowest, #ffffff);
+	color: var(--m3-on-surface, #1a1c1e);
+	padding-top: env(safe-area-inset-top, 0);
+}
+
+.calPhoneSearch__srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.calPhoneSearch__bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 8px 12px 8px 4px;
+}
+
+.calPhoneSearch__back,
+.calPhoneSearch__clear,
+.calPhoneSearch__chipRemove,
+.calPhoneSearch__add {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	background: transparent;
+	color: var(--m3-on-surface-variant, #444748);
+	cursor: pointer;
+
+	&:hover {
+		background: var(--m3-hover-layer, rgba(0, 0, 0, 0.08));
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}
+
+.calPhoneSearch__back,
+.calPhoneSearch__add {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+}
+
+.calPhoneSearch__field {
+	display: flex;
+	overflow-x: auto;
+	scrollbar-width: none;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 6px;
+	min-height: 48px;
+	padding: 0 4px 0 14px;
+	border-radius: 999px;
+	background: var(--m3-surface-container-high, #e8e8e8);
+
+	&:focus-within {
+		outline: 2px solid var(--m3-primary, #a5050f);
+	}
+}
+
+.calPhoneSearch__fieldIcon {
+	flex: none;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.calPhoneSearch__input {
+	flex: 1;
+
+	// Picked people never squeeze out the place to type (the field
+	// scrolls sideways instead).
+	min-width: 120px;
+	height: 44px;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 16px; // no zoom-in on iOS
+	outline: none;
+
+	&::placeholder {
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&::-webkit-search-cancel-button {
+		display: none;
+	}
+}
+
+.calPhoneSearch__clear,
+.calPhoneSearch__chipRemove {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+}
+
+.calPhoneSearch__personChip {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	max-width: 160px;
+	height: 32px;
+	padding-left: 4px;
+	border-radius: 999px;
+	background: var(--m3-secondary-container, #e1e2e4);
+	color: var(--m3-on-secondary-container, #1a1c1e);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+
+	.calPhoneSearch__chipRemove {
+		width: 28px;
+		height: 28px;
+
+		svg {
+			font-size: 16px;
+		}
+	}
+}
+
+// Scope pills: text only, as the kind pills under the header.
+.calPhoneSearch__scopes {
+	display: flex;
+	gap: 8px;
+	overflow-x: auto;
+	padding: 4px 16px 8px;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+.calPhoneSearch__scope {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 14px;
+	border: none;
+	border-radius: 999px;
+	background: var(--m3-surface-container-high, #e8e8e8);
+	color: var(--m3-on-surface, #1a1c1e);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}
+
+.calPhoneSearch__scope--on {
+	background: var(--m3-inverse-surface, #2f3132);
+	color: var(--m3-inverse-on-surface, #f1f0f1);
+}
+
+.calPhoneSearch__count {
+	font-weight: 400;
+	opacity: 0.8;
+}
+
+// Tabs: an underline instead of the filled pill.
+.calPhoneSearch__scopes--tabs {
+	gap: 0;
+	padding: 0 8px;
+	border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
+
+	.calPhoneSearch__scope {
+		height: 48px;
+		border-radius: 0;
+		background: transparent;
+		color: var(--m3-on-surface-variant, #444748);
+		box-shadow: inset 0 -3px 0 transparent;
+	}
+
+	.calPhoneSearch__scope--on {
+		color: var(--oriso-primary-text, #a5000a);
+		box-shadow: inset 0 -3px 0 var(--m3-primary, #a5050f);
+	}
+}
+
+.calPhoneSearch__actions {
+	display: flex;
+	gap: 8px;
+	padding: 4px 16px 8px;
+}
+
+.calPhoneSearch__action {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px;
+	border: 1px solid var(--m3-outline, #747878);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--m3-on-surface, #1a1c1e);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}
+
+.calPhoneSearch__action--primary {
+	border-color: transparent;
+	background: var(--m3-primary, #a5050f);
+	color: var(--m3-on-primary, #ffffff);
+}
+
+.calPhoneSearch__results {
+	flex: 1;
+	overflow-y: auto;
+
+	// Room for the close button floating at the bottom.
+	padding-bottom: calc(88px + env(safe-area-inset-bottom, 0));
+	overscroll-behavior: contain;
+}
+
+.calPhoneSearch__section {
+	padding: 4px 0 8px;
+}
+
+.calPhoneSearch__heading {
+	margin: 8px 16px 4px;
+	color: var(--m3-on-surface-variant, #444748);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.1px;
+}
+
+.calPhoneSearch__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.calPhoneSearch__chatItem {
+	display: flex;
+	align-items: center;
+	padding-right: 8px;
+
+	.calPhoneSearch__row {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.calPhoneSearch__row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	min-height: 64px;
+	padding: 8px 16px;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--m3-hover-layer, rgba(0, 0, 0, 0.08));
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(-2px);
+	}
+
+	&:disabled {
+		cursor: default;
+	}
+}
+
+.calPhoneSearch__row--past {
+	.calPhoneSearch__name,
+	.calPhoneSearch__meta {
+		color: var(--m3-on-surface-variant, #444748);
+	}
+}
+
+.calPhoneSearch__avatar {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font-weight: 600;
+}
+
+.calPhoneSearch__glyph {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--m3-surface-container-high, #e8e8e8);
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.calPhoneSearch__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.calPhoneSearch__name,
+.calPhoneSearch__meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.calPhoneSearch__name {
+	font-size: 16px;
+	line-height: 24px;
+}
+
+.calPhoneSearch__meta {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--m3-on-surface-variant, #444748);
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.calPhoneSearch__kind {
+	display: inline-flex;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+.calPhoneSearch__trailing {
+	flex: none;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.calPhoneSearch__more {
+	margin: 0 16px;
+	padding: 8px 0;
+	border: none;
+	background: transparent;
+	color: var(--oriso-primary-text, #a5000a);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}
+
+.calPhoneSearch__empty {
+	margin: 24px 16px;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+// Messenger-like row of people.
+.calPhoneSearch__strip {
+	padding: 4px 0 8px;
+	border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
+}
+
+.calPhoneSearch__stripList {
+	display: flex;
+	gap: 4px;
+	margin: 0;
+	padding: 0 12px;
+	overflow-x: auto;
+	list-style: none;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+.calPhoneSearch__stripPerson {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 72px;
+	padding: 6px 2px;
+	border: none;
+	border-radius: 12px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--m3-hover-layer, rgba(0, 0, 0, 0.08));
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}
+
+.calPhoneSearch__stripName {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 12px;
+	line-height: 16px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.calPhoneSearch__chipName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.calPhoneSearch__stripHint {
+	margin: 0 16px 4px;
+	color: var(--m3-on-surface-variant, #444748);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+// Alle · Ratsuchende · Kolleg:innen under the row of people.
+.calPhoneSearch__roles {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	padding: 6px 16px 0;
+
+	.calPhoneSearch__scope {
+		height: 32px;
+		padding: 0 12px;
+		font-size: 13px;
+	}
+}
+
+// Close, within thumb's reach: frosted, the results show through.
+.calPhoneSearch__close {
+	position: absolute;
+	right: 0;
+	bottom: calc(16px + env(safe-area-inset-bottom, 0));
+	left: 0;
+	display: flex;
+	width: fit-content;
+	margin: 0 auto;
+	align-items: center;
+	gap: 8px;
+	height: 52px;
+	padding: 0 22px 0 18px;
+	border: 1px solid var(--m3-outline-variant, #c4c7c8);
+	border-radius: 999px;
+	background: color-mix(
+		in srgb,
+		var(--m3-surface-container-lowest, #ffffff) 72%,
+		transparent
+	);
+	box-shadow: 0 4px 16px rgba(26, 28, 30, 0.18);
+	color: var(--m3-on-surface, #1a1c1e);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	backdrop-filter: blur(12px);
+
+	&:focus-visible {
+		@include control-focus-ring(2px);
+	}
+}

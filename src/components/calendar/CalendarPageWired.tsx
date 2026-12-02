@@ -101,6 +101,7 @@ import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
 import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
+	toCirclePresetState,
 	toOpenLinkPresetState,
 	type InvitationPreset,
 	type OpenLinkPreset
@@ -832,6 +833,8 @@ export const CalendarPageWired = () => {
 	/* FE#2510 *2: "Neuer Eintrag" without a date — door A's open link. */
 	const createOpenLink = (preset: OpenLinkPreset) =>
 		navigate(CREATE_CHAT_PATH, { state: toOpenLinkPresetState(preset) });
+	const createCircle = (names: string[]) =>
+		navigate(CREATE_CHAT_PATH, { state: toCirclePresetState({ names }) });
 
 	const move = async (entry: CalendarEntry, start: Date, end: Date) => {
 		const slot = {
@@ -1489,6 +1492,7 @@ export const CalendarPageWired = () => {
 				onCreateOpenLink={
 					consultant && allowGuestInvite ? createOpenLink : undefined
 				}
+				onCreateCircle={consultant ? createCircle : undefined}
 				onMove={consultant ? move : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}

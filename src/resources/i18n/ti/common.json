@@ -1302,7 +1302,8 @@
 			"subtitle": "ንዓኹምን ነቶም ምኽሪ ዝደልዩን ዝተፈላለዩ ፍሉያት ቅርጽታት ዝርርብ ነቕርብ ኢና። እቲ ምረጻ ብትካላትን ብማእከል ምኽርኹምን ብናጻ ክውሰን ይኽእል።",
 			"title": "ቅርጺ ዝርርብ ምረጹ",
 			"goToCard": "ናብ ቅርጺ ዘተ {{position}} ካብ {{total}}",
-			"choose": "ምረጽ"
+			"choose": "ምረጽ",
+			"fromCalendarCircle": "ካብ ካላንደር፦ {{names}}። ድሕሪኡ ናይ ዕድመ ሊንክ ባዕልኹም ናብ ቻት ናይዞም ሰባት ስደዱ።"
 		},
 		"internal": {
 			"addPerson": "ሰብ ወስኽ",
@@ -9053,6 +9054,39 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
+		},
+		"phoneSearch": {
+			"open": "ድለ",
+			"title": "ቆጸራታት፣ ሰባትን ዝርርባትን ድለ",
+			"placeholder": "ቆጸራታት፣ ሰባት፣ ዝርርባት",
+			"placeholderPerson": "ኣብዞም ቆጸራታት ድለ",
+			"back": "ተመለስ",
+			"scopeLabel": "እንታይ ትደሊ",
+			"scopes": {
+				"all": "ኩሉ",
+				"appointments": "ቆጸራታት",
+				"people": "ሰባት",
+				"chats": "ዝርርባት"
+			},
+			"next": "ዝቕጽል",
+			"showAll": "ኩሉ {{count}} ኣርኢ",
+			"empty": "ን„{{query}}“ ዝኾነ ኣይተረኽበን።",
+			"colleague": "መሳርሕቲ",
+			"asker": "ምኽሪ ዝደሊ",
+			"chat": "ዝርርብ",
+			"noNext": "ዝተወጠነ ቆጸራ የለን",
+			"newWith": "ምስ {{name}} ቆጸራ",
+			"showCalendar": "ካሌንደር ኣርኢ",
+			"removePerson": "{{name}} ኣውጽእ",
+			"close": "ዕጸው",
+			"addMore": "ካልእ ሰብ ወስኽ",
+			"roleLabel": "ኣየኖት ሰባት",
+			"roles": {
+				"all": "ኩሉ",
+				"asker": "ምኽሪ ዝደልዩ",
+				"colleague": "መሳርሕቲ"
+			},
+			"createCircle": "ክቢ ዝርርብ ፍጠር"
 		}
 	},
 	"guestAccountMode": {
