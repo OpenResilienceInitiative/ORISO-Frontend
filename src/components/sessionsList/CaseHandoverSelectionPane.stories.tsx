@@ -1,193 +1,411 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
+import { buildExtendedSession } from '../../globalState';
+import type { ListItemInterface } from '../../globalState/interfaces';
+import type { CaseHandoverStatusValue } from '../../api/apiCaseHandover';
 import {
-	CaseHandoverActionButton,
-	CaseHandoverActionLabels,
-	CaseHandoverActionState
-} from '../sessionsListItem/CaseHandoverActionButton';
-import { SessionCardBody } from '../sessionsListItem/SessionCardBody/SessionCardBody';
-import { SESSION_CARD_GEOMETRY } from '../sessionsListItem/SessionCardBody/sessionCardGeometry';
-import { UserAvatar } from '../message/UserAvatar';
+	RuntimeSessionCard,
+	RuntimeSessionProviders,
+	runtimeSession,
+	seedMatrixRoom
+} from '../sessionsListItem/__storybook__/runtimeSessionCard';
+import type { CandidateRowStatus } from './caseHandoverRowStatuses';
+import {
+	CaseHandoverPersonKind,
+	idsOfSamePerson
+} from './caseHandoverSelectAll';
+import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
+import type { FutureEntry } from './timeline/timelineModel';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
 import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
 import {
 	CASE_HANDOVER_BULK_FIGMA_URL,
 	ORISO_M3_FIGMA_URL
 } from '../storybookDesignLinks';
-import '../sessionsListItem/sessionsListItem.styles.scss';
 import '../session/caseHandoverCurtain.styles.scss';
 import './sessionsList.styles.scss';
 
 /**
- * FE#2040: the handover search lists the cases unselected; selecting one
- * loads "Please select a reason" into the existing right pane (the same
- * `CaseHandoverCurtainView` the single case uses). Further selected cases
- * share the reason and text. No pop-up, no bottom bar.
+ * FE#2040 / ADR-024: the handover search lists the cases unselected; selecting
+ * one loads "Please select a reason" into the existing right pane (the same
+ * `CaseHandoverCurtainView` the single case uses). Every card is the real
+ * `SessionListItemComponent` in batch mode, wired the way `SessionsList` wires
+ * a search hit (Frank, 2026-09-21: no hand-drawn stand-in rows).
  */
 
-const labels: CaseHandoverActionLabels = {
-	requestAccess: 'Zugriff anfragen',
-	awaitingApproval: 'Wartet auf Freigabe',
-	accessGranted: 'Zugriff erteilt',
-	accessDenied: 'Zugriff abgelehnt',
-	selectCase: 'Auswählen',
-	menuLabel: 'Optionen für die Fallübergabe',
-	selectMultipleTitle: 'Mehrere Unterhaltungen auswählen',
-	selectMultipleDescription: ''
+const VIEWER_ID = 'consultant-storybook';
+const MARGE = { id: 'consultant-marge', name: 'Marge Simpson' };
+const HOMER = { id: 'consultant-homer', name: 'Homer Simpson' };
+
+type DemoCase = {
+	id: number;
+	asker: string;
+	counsellor: typeof MARGE;
+	status: Extract<CaseHandoverStatusValue, 'NOT_REQUESTED' | 'PENDING'>;
+	/** Granted: the card reads its current status from the server. */
+	granted?: true;
+	appointment?: FutureEntry;
 };
 
-type DemoCase = { id: number; name: string; state: CaseHandoverActionState };
+/** A booked appointment: in the search it is an outlined button in the message line. */
+const appointment: FutureEntry = {
+	key: 'booking-7002',
+	kind: 'one-to-one',
+	sessionId: 7002,
+	title: 'carlotta-bingen',
+	topic: 'Schulden',
+	start: new Date('2026-12-08T10:00:00'),
+	end: new Date('2026-12-08T11:00:00'),
+	modality: 'chat',
+	canDuplicate: false,
+	canModerate: true
+};
 
+/** Search "Carlotta": cases of two counsellors; one asker has two cases. */
 const cases: DemoCase[] = [
-	{ id: 1, name: 'carlotta-mainz-03', state: 'requestAccess' },
-	{ id: 2, name: 'carlotta-mainz-11', state: 'requestAccess' },
-	{ id: 3, name: 'carlotta-wiesbaden-07', state: 'requestAccess' },
-	{ id: 4, name: 'carlotta-mainz-19', state: 'awaitingApproval' }
+	{
+		id: 7001,
+		asker: 'carlotta-mainz',
+		counsellor: MARGE,
+		status: 'NOT_REQUESTED'
+	},
+	{
+		id: 7002,
+		asker: 'carlotta-bingen',
+		counsellor: MARGE,
+		status: 'NOT_REQUESTED',
+		appointment
+	},
+	{
+		id: 7003,
+		asker: 'carlotta-mainz',
+		counsellor: HOMER,
+		status: 'NOT_REQUESTED'
+	},
+	{
+		id: 7004,
+		asker: 'carlotta-worms',
+		counsellor: MARGE,
+		status: 'PENDING'
+	},
+	{
+		id: 7005,
+		asker: 'carlotta-alzey',
+		counsellor: MARGE,
+		status: 'NOT_REQUESTED'
+	},
+	{
+		id: 7006,
+		asker: 'carlotta-speyer',
+		counsellor: MARGE,
+		status: 'NOT_REQUESTED',
+		granted: true
+	}
 ];
+const GRANTED_ID = 7006;
+/** What `SessionsList` passes as the next appointment's label. */
+const APPOINTMENT_LABEL = 'Nächster Termin: Di 8. Dez 10:00';
 
-const Card = ({
-	name,
-	children
-}: {
-	name: string;
-	children: React.ReactNode;
-}) => (
-	<div
-		className="sessionsListItem"
-		style={{ opacity: 1, animation: 'none' }}
-		data-testid={`card-${name}`}
-	>
-		<div
-			className="sessionsListItem__content"
-			style={
-				{
-					'--card-trailing': '4px',
-					'background': '#fff',
-					'borderRadius': 24
-				} as React.CSSProperties
-			}
-		>
-			<SessionCardBody
-				avatar={
-					<UserAvatar
-						username={name}
-						displayName={name}
-						userId={name}
-						size={`${SESSION_CARD_GEOMETRY.avatar}px`}
-						ring={false}
-						outline={false}
-					/>
+/** The list DTO of a found case: a colleague's session, no message content. */
+const listItemOf = (demoCase: DemoCase): ListItemInterface => ({
+	...runtimeSession,
+	user: {
+		...runtimeSession.user,
+		username: demoCase.asker,
+		displayName: demoCase.asker
+	},
+	consultant: {
+		...runtimeSession.consultant,
+		consultantId: demoCase.counsellor.id,
+		id: demoCase.counsellor.id,
+		username: demoCase.counsellor.id,
+		displayName: demoCase.counsellor.name
+	},
+	session: {
+		...runtimeSession.session,
+		id: demoCase.id,
+		matrixRoomId: `storybook-handover-room-${demoCase.id}`,
+		askerMatrixUserId: `asker-${demoCase.id}`,
+		lastMessage: demoCase.granted ? 'Danke, bis Dienstag.' : '',
+		messagesRead: true
+	}
+});
+
+/**
+ * What the authorized search endpoint reports for a locked case
+ * (`useCaseHandoverRowStatuses`). A granted case has none: the card reads
+ * `GET …/sessions/{id}/case-handover`, answered in `beforeEach`.
+ */
+const rowStatusOf = (demoCase: DemoCase): CandidateRowStatus =>
+	demoCase.granted
+		? { invalidatedAt: 0 }
+		: {
+				invalidatedAt: 0,
+				lockedStatus: {
+					status: demoCase.status,
+					canViewContent: false,
+					hasRequest: demoCase.status === 'PENDING'
 				}
-				name={<span>{name}</span>}
-				preview={<div>Letzte Nachricht vom 24.11.</div>}
-				action={children}
-				trailing={
-					<div className="sessionsListItem__consultingTypeIcon sessionsListItem__consultingTypeIcon--nearby">
-						<span
-							className="sessionsListItem__consultingTypeIcon--kindIcon"
-							aria-hidden="true"
-						/>
-						<span className="sessionsListItem__consultingTypeIcon--nearbyLabel">
-							Mail
-						</span>
-					</div>
-				}
-			/>
-		</div>
-	</div>
+			};
+
+const listItems = cases.map(listItemOf);
+
+/** Long names, to prove every line ends in an ellipsis next to the marks. */
+const LONG_NAMES: ListItemInterface[] = listItems.map((item) => ({
+	...item,
+	user: {
+		...item.user,
+		username: `${item.user.username}-rheinland-pfalz-nord`,
+		displayName: `${item.user.username}-rheinland-pfalz-nord`
+	},
+	consultant: {
+		...item.consultant,
+		displayName: `${item.consultant?.displayName} von der Beratungsstelle Mainz-Bingen`
+	}
+}));
+const extendedSessions = listItems.map((item) =>
+	buildExtendedSession(item, '')
 );
 
+type BoardProps = {
+	initialSelected?: number[];
+	/** The role the search was about (default: the advice seeker). */
+	matchedRole?: CaseHandoverPersonKind;
+	longNames?: boolean;
+	initialReasonCode?: string;
+	listWidth?: number;
+	/** The appointment button's main part: opens the room. */
+	onOpenAppointment: (sessionId: number) => void;
+	/** "Anfrage zurückziehen" on the pending card. */
+	onWithdraw: (sessionId: number) => Promise<void>;
+};
+
 const SelectionBoard = ({
-	initialSelected = [] as number[],
-	initialReasonCode = ''
-}) => {
+	initialSelected = [],
+	initialReasonCode = '',
+	listWidth = 400,
+	matchedRole,
+	longNames = false,
+	onOpenAppointment,
+	onWithdraw
+}: BoardProps) => {
+	seedMatrixRoom(0);
 	const [selected, setSelected] = useState<number[]>(initialSelected);
 	const [reasonCode, setReasonCode] = useState(initialReasonCode);
 	const [explanation, setExplanation] = useState('');
-	const toggle = (id: number) =>
-		setSelected((ids) =>
-			ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+	// As in `SessionsList`: cards report whether they can be selected, so
+	// "Alle Fälle von …" leaves granted and pending cases out.
+	const selectableIds = useRef<Set<number>>(new Set());
+	const handleSelectable = useCallback((id: number, selectable: boolean) => {
+		if (selectable) selectableIds.current.add(id);
+		else selectableIds.current.delete(id);
+	}, []);
+	const handleSelect = useCallback(
+		(id: number) =>
+			setSelected((ids) =>
+				ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+			),
+		[]
+	);
+	const selectAllOf = (index: number, kind: CaseHandoverPersonKind) => {
+		const ids = idsOfSamePerson(
+			extendedSessions,
+			extendedSessions[index],
+			kind,
+			selectableIds.current
 		);
+		setSelected((current) => [
+			...current,
+			...ids.filter((x) => !current.includes(x))
+		]);
+	};
+	const appointmentActionOf = useMemo(
+		() => (demoCase: DemoCase) =>
+			demoCase.appointment
+				? ({
+						openRoom,
+						active,
+						quiet
+					}: {
+						openRoom: () => void;
+						active: boolean;
+						quiet?: boolean;
+					}) => (
+						<AppointmentSplitButton
+							entry={demoCase.appointment!}
+							role="counsellor"
+							active={active}
+							fullWidth
+							onOpen={() => {
+								onOpenAppointment(demoCase.id);
+								openRoom();
+							}}
+							quiet={quiet}
+						/>
+					)
+				: undefined,
+		[onOpenAppointment]
+	);
 
 	return (
-		<div
-			style={{
-				display: 'flex',
-				gap: 16,
-				height: '100vh',
-				padding: 16,
-				boxSizing: 'border-box',
-				background: '#eae7e8'
-			}}
+		<RuntimeSessionProviders
+			sessions={longNames ? LONG_NAMES : listItems}
+			viewerId={VIEWER_ID}
 		>
 			<div
 				style={{
-					width: 400,
-					flexShrink: 0,
-					display: 'grid',
-					alignContent: 'start',
-					gap: 8
-				}}
-				aria-label="Suchergebnis „Carlotta“"
-				role="list"
-			>
-				{cases.map((demoCase) => (
-					<div role="listitem" key={demoCase.id}>
-						<Card name={demoCase.name}>
-							<CaseHandoverActionButton
-								labels={labels}
-								state={demoCase.state}
-								batchMode
-								selected={selected.includes(demoCase.id)}
-								onToggleSelect={() => toggle(demoCase.id)}
-							/>
-						</Card>
-					</div>
-				))}
-			</div>
-			<div
-				style={{
-					flex: 1,
 					display: 'flex',
-					minWidth: 0,
-					borderRadius: 24,
-					background: '#f6f3f4'
+					gap: 16,
+					height: '100vh',
+					padding: 16,
+					boxSizing: 'border-box',
+					background: 'var(--m3-surface-container, #eae7e8)'
 				}}
-				data-testid="right-pane"
 			>
-				{selected.length > 0 && (
-					<section
-						className="sessionsList__caseHandoverPane"
-						aria-label="Mehrfach-Zugriffsanfrage"
+				<div
+					className="sessionsList__scrollContainer"
+					style={{
+						// The list class grows in a flex row; the board fixes its width.
+						flex: `0 0 ${listWidth}px`,
+						width: listWidth,
+						overflowY: 'auto'
+					}}
+					aria-label="Suchergebnis „Carlotta“"
+					role="list"
+				>
+					{cases.map((demoCase, index) => (
+						// The card itself is the list item.
+						<div
+							key={demoCase.id}
+							data-testid={`case-${demoCase.id}`}
+						>
+							<RuntimeSessionCard
+								session={
+									(longNames ? LONG_NAMES : listItems)[index]
+								}
+								caseHandoverMatchedRole={matchedRole}
+								index={index}
+								grouped
+								isGroupStart={index === 0}
+								isGroupEnd={index === cases.length - 1}
+								caseHandoverRowStatus={rowStatusOf(demoCase)}
+								caseHandoverBatchMode
+								caseHandoverSelected={selected.includes(
+									demoCase.id
+								)}
+								onCaseHandoverSelect={handleSelect}
+								onCaseHandoverSelectable={handleSelectable}
+								onCaseHandoverSelectAllOf={(kind) =>
+									selectAllOf(index, kind)
+								}
+								onCaseHandoverClearSelection={() =>
+									setSelected([])
+								}
+								onCaseHandoverWithdraw={onWithdraw}
+								upcomingAppointment={
+									demoCase.appointment
+										? APPOINTMENT_LABEL
+										: undefined
+								}
+								upcomingAppointmentModality={
+									demoCase.appointment?.modality
+								}
+								appointmentAction={appointmentActionOf(
+									demoCase
+								)}
+							/>
+						</div>
+					))}
+				</div>
+				{listWidth >= 400 && (
+					<div
+						style={{
+							flex: 1,
+							display: 'flex',
+							minWidth: 0,
+							borderRadius: 24,
+							background: 'var(--m3-surface, #f6f3f4)'
+						}}
+						data-testid="right-pane"
 					>
-						<CaseHandoverCurtainView
-							step="reason"
-							reasons={curtainReasons}
-							reasonCode={reasonCode}
-							explanation={explanation}
-							onStart={() => undefined}
-							onBack={() => undefined}
-							onNext={() => undefined}
-							onSubmit={() => undefined}
-							onReasonSelect={setReasonCode}
-							onExplanationChange={setExplanation}
-							selectionCount={selected.length}
-							onClearSelection={() => setSelected([])}
-						/>
-					</section>
+						{selected.length > 0 && (
+							<section
+								className="sessionsList__caseHandoverPane"
+								aria-label="Mehrfach-Zugriffsanfrage"
+							>
+								<CaseHandoverCurtainView
+									step="reason"
+									reasons={curtainReasons}
+									reasonCode={reasonCode}
+									explanation={explanation}
+									onStart={() => undefined}
+									onBack={() => undefined}
+									onNext={() => undefined}
+									onSubmit={() => undefined}
+									onReasonSelect={setReasonCode}
+									onExplanationChange={setExplanation}
+									selectionCount={selected.length}
+									onClearSelection={() => setSelected([])}
+								/>
+							</section>
+						)}
+					</div>
 				)}
 			</div>
-		</div>
+		</RuntimeSessionProviders>
 	);
 };
 
-const meta: Meta = {
+/** The granted case's current status, as UserService answers it. */
+const answerGrantedStatus = () => {
+	const previous = globalThis.fetch;
+	globalThis.fetch = async (input, init) => {
+		const url = new URL(
+			typeof input === 'string'
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url,
+			window.location.origin
+		);
+		if (
+			url.pathname ===
+			`/service/users/sessions/${GRANTED_ID}/case-handover`
+		) {
+			return new Response(
+				JSON.stringify({
+					sessionId: GRANTED_ID,
+					status: 'GRANTED',
+					canViewContent: true,
+					requestId: 901
+				}),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			);
+		}
+		return previous(input, init);
+	};
+	return () => {
+		globalThis.fetch = previous;
+	};
+};
+
+const meta = {
 	title: 'Organisms/CaseHandover/Selection in the right pane',
+	component: SelectionBoard,
 	tags: ['autodocs'],
+	args: {
+		onOpenAppointment: fn(),
+		onWithdraw: fn(async () => undefined)
+	},
+	beforeEach: answerGrantedStatus,
 	parameters: {
 		layout: 'fullscreen',
+		router: { initialPath: '/sessions/consultant/sessionView' },
 		design: [
 			{
 				type: 'figma',
@@ -203,38 +421,198 @@ const meta: Meta = {
 		docs: {
 			description: {
 				component:
-					'FE#2040: search results show every case **unselected** with a wide select button. Selecting one loads **Please select a reason** into the right pane (the same curtain view as a single case); further selected cases share the reason and text. No pop-up, no bottom bar. Pending or granted cases keep their status pill.'
+					'FE#2040 / ADR-024: every search hit is the real session card (`SessionListItemComponent`, batch mode). A case that can be handed over gets the select split button in a row below its text; the message line never shows content, only the hidden-preview text or the next appointment as an outlined split button. Selecting a case loads **Please select a reason** into the right pane. Pending and granted cases are the same split button with their own menu.'
 			}
 		}
 	}
-};
+} satisfies Meta<typeof SelectionBoard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Search "Carlotta": all cases unselected, the right pane stays empty. */
+/**
+ * Frank (2 Dec 2026): a locked found case says who is who — "Ratsuchende:r",
+ * then "Berater:in: ‹Name›", each on one line ending in an ellipsis inside the
+ * card; the searched role stands out (darker and bolder); the hint follows
+ * unless an appointment takes the Mail row.
+ */
+const expectWhoIsWho = async (
+	card: HTMLElement,
+	{
+		counsellor,
+		matched = 'asker',
+		hint
+	}: { counsellor: string; matched?: CaseHandoverPersonKind; hint: boolean }
+) => {
+	const block = card.querySelector<HTMLElement>(
+		'[data-cy="case-handover-who-is-who"]'
+	)!;
+	await expect(block).toBeVisible();
+	const asker = block.querySelector<HTMLElement>('[data-role="asker"]')!;
+	const counsellorLine = block.querySelector<HTMLElement>(
+		'[data-role="counsellor"]'
+	)!;
+	await expect(asker.textContent).toBe('Ratsuchende:r');
+	await expect(counsellorLine.textContent).toBe(`Berater:in: ${counsellor}`);
+	const [strong, quiet] =
+		matched === 'asker' ? [asker, counsellorLine] : [counsellorLine, asker];
+	await expect(strong.dataset.matched).toBe('true');
+	await expect(quiet.dataset.matched).toBeUndefined();
+	await expect(Number(getComputedStyle(strong).fontWeight)).toBeGreaterThan(
+		Number(getComputedStyle(quiet).fontWeight)
+	);
+	await expect(getComputedStyle(strong).color).not.toBe(
+		getComputedStyle(quiet).color
+	);
+	const cardBox = card
+		.querySelector<HTMLElement>('.sessionCard')!
+		.getBoundingClientRect();
+	const lines = Array.from(
+		block.querySelectorAll<HTMLElement>('.sessionsListItem__whoIsWhoLine')
+	);
+	for (const line of lines) {
+		const box = line.getBoundingClientRect();
+		await expect(box.height).toBeLessThan(24);
+		await expect(box.right).toBeLessThanOrEqual(cardBox.right);
+		await expect(getComputedStyle(line).textOverflow).toBe('ellipsis');
+	}
+	await expect(asker.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+		counsellorLine.getBoundingClientRect().top + 0.5
+	);
+	await expect(block.textContent?.includes(HIDDEN_HINT)).toBe(hint);
+};
+
+const HIDDEN_HINT =
+	'Informationen bleiben verborgen, bis die Anfrage freigegeben ist';
+
+/**
+ * Pending and granted use the split button's own tonal variant: both
+ * segments the same colour, nothing painted over the main segment.
+ */
+const expectTonalStatus = async (row: HTMLElement) => {
+	const split = row.querySelector<HTMLElement>('.splitButton')!;
+	await expect(split.classList).toContain('splitButton--tonal');
+	const [main, chevron] = Array.from(
+		split.querySelectorAll<HTMLElement>('.splitButton__segment')
+	);
+	await expect(getComputedStyle(main).backgroundColor).toBe(
+		getComputedStyle(chevron).backgroundColor
+	);
+	await expect(getComputedStyle(main).opacity).toBe('1');
+};
+const MENU_LABEL = 'Optionen zur Fallübergabe';
+
+const cardOf = (canvasElement: HTMLElement, id: number) =>
+	within(canvasElement).getByTestId(`case-${id}`);
+
+const checkboxOf = (canvasElement: HTMLElement, id: number) =>
+	within(cardOf(canvasElement, id)).queryByRole(
+		'checkbox'
+	) as HTMLInputElement | null;
+
+/**
+ * The real cards mount, read their handover status and scale in; finish the
+ * entrance so visibility and geometry are read on the settled cards.
+ */
+const waitForSelectRows = async (canvasElement: HTMLElement) => {
+	await waitFor(() =>
+		expect(
+			canvasElement.querySelectorAll(
+				'[data-cy="session-card-handover-select-row"]'
+			).length
+		).toBe(cases.length)
+	);
+	canvasElement
+		.querySelectorAll<HTMLElement>('.sessionsListItem')
+		.forEach((card) =>
+			card.getAnimations().forEach((animation) => animation.finish())
+		);
+};
+
+/**
+ * Drawn, not only in the DOM: the element lies inside the card's clamped
+ * text box (`overflow: hidden`), so `toBeVisible` alone would not catch it
+ * being cut off.
+ */
+/**
+ * Frank (2 Dec 2026): a found case's appointment sits in the Mail row, level
+ * with Mail and left of it, below the name.
+ */
+const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
+	const box = split.getBoundingClientRect();
+	const mail = card
+		.querySelector<HTMLElement>('.sessionCard__trailing')!
+		.getBoundingClientRect();
+	const name = card
+		.querySelector<HTMLElement>('.sessionCard__name')!
+		.getBoundingClientRect();
+	const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+	await expect(box.height).toBeGreaterThan(0);
+	await expect(Math.abs(middle(box) - middle(mail))).toBeLessThan(4);
+	await expect(box.right).toBeLessThanOrEqual(mail.left);
+	await expect(box.top).toBeGreaterThanOrEqual(name.bottom);
+};
+
+const openMenuOf = async (
+	canvasElement: HTMLElement,
+	id: number,
+	userEvent: { click: (element: Element) => Promise<void> }
+) => {
+	await userEvent.click(
+		within(cardOf(canvasElement, id)).getByRole('button', {
+			name: MENU_LABEL
+		})
+	);
+	return within(canvasElement.ownerDocument.body).findByRole('menu', {
+		name: MENU_LABEL
+	});
+};
+
+/**
+ * Search "Carlotta": all cases unselected, the right pane stays empty. Each
+ * card is the real one: Mail icon, avatar, name, and a message line that says
+ * the content stays hidden.
+ */
 export const SearchResultUnselected: Story = {
-	render: () => <SelectionBoard />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
+	play: async ({ canvas, canvasElement }) => {
+		await waitForSelectRows(canvasElement);
 		await expect(
 			canvas.queryByRole('region', { name: 'Mehrfach-Zugriffsanfrage' })
 		).toBeNull();
-		for (const box of canvas.getAllByRole('checkbox')) {
-			await expect((box as HTMLInputElement).checked).toBe(false);
+		const boxes = canvas.getAllByRole('checkbox') as HTMLInputElement[];
+		// Pending and granted cases have no checkbox.
+		await expect(boxes.length).toBe(4);
+		for (const box of boxes) {
+			await expect(box.checked).toBe(false);
 		}
+		const first = cardOf(canvasElement, 7001);
+		await expect(first.textContent).toContain('carlotta-mainz');
+		// Who is who, instead of "information hidden" (Frank, 2 Dec 2026).
+		await expectWhoIsWho(first, {
+			counsellor: 'Marge Simpson',
+			hint: true
+		});
+		// The Mail icon is drawn: its picture is a mask with a real image,
+		// not an empty grey/black box.
+		const icon = first.querySelector<HTMLElement>(
+			'.sessionsListItem__consultingTypeIcon--kindIcon'
+		)!;
+		await expect(icon).toBeVisible();
+		const mask = getComputedStyle(icon).getPropertyValue('mask-image');
+		await expect(mask).toMatch(/^url\("?(data:image\/svg\+xml|.+\.svg)/);
+		const src = mask.match(/^url\("([\s\S]*)"\)$/)![1];
+		const image = new Image();
+		image.src = src;
+		await image.decode();
+		await expect(image.naturalWidth).toBeGreaterThan(0);
 	}
 };
 
 /** One click on a case: the reason step appears at once on the right. */
 export const SelectOneShowsReason: Story = {
-	render: () => <SelectionBoard />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const first = within(
-			canvas.getByTestId('card-carlotta-mainz-03')
-		).getByRole('checkbox');
-		await userEvent.click(first);
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		await userEvent.click(checkboxOf(canvasElement, 7001)!);
 		const pane = await canvas.findByRole('region', {
 			name: 'Mehrfach-Zugriffsanfrage'
 		});
@@ -243,23 +621,359 @@ export const SelectOneShowsReason: Story = {
 				curtainReasons.length
 			)
 		);
-		// The select button spans the card row instead of hugging its label.
-		const action = canvas
-			.getByTestId('card-carlotta-mainz-03')
-			.querySelector<HTMLElement>('.sessionCard__action')!;
-		const split = action.querySelector<HTMLElement>('.splitButton')!;
+		await expect(checkboxOf(canvasElement, 7001)!.checked).toBe(true);
+		// The select button spans the row below the text, so "Auswählen"
+		// is never cut short beside Mail (FE#2494 follow-up).
+		const row = cardOf(canvasElement, 7001).querySelector<HTMLElement>(
+			'[data-cy="session-card-handover-select-row"]'
+		)!;
+		const split = row.querySelector<HTMLElement>('.splitButton')!;
 		await expect(split.getBoundingClientRect().width).toBeGreaterThan(
-			action.getBoundingClientRect().width * 0.9
+			row.getBoundingClientRect().width * 0.8
 		);
+		const label = row.querySelector<HTMLElement>('.m3Checkbox__label')!;
+		await expect(label.textContent).toBe('Fall auswählen');
+		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
 	}
 };
 
 /** Three cases selected, required reason chosen: one text for all three. */
 export const ThreeSelectedRequiredText: Story = {
-	render: () => (
-		<SelectionBoard
-			initialSelected={[1, 2, 3]}
-			initialReasonCode="PLANNED_ABSENCE"
-		/>
-	)
+	args: {
+		initialSelected: [7001, 7002, 7003],
+		initialReasonCode: 'PLANNED_ABSENCE'
+	},
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		for (const id of [7001, 7002, 7003]) {
+			await expect(checkboxOf(canvasElement, id)!.checked).toBe(true);
+		}
+	}
+};
+
+/**
+ * The select split button's options: "Alle Fälle von Marge Simpson" marks
+ * every loaded case of that counsellor; the pending and granted cases and
+ * Homer's case stay out. Chosen cards turn tonal grey.
+ */
+export const MenuSelectsAllCasesOfCounsellor: Story = {
+	play: async ({ canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const menu = await openMenuOf(canvasElement, 7001, userEvent);
+		const item = within(menu).getByRole('menuitem', {
+			name: /Alle Fälle von Marge Simpson auswählen/
+		});
+		// The role says who is who.
+		await expect(item.textContent).toContain('Berater:in');
+		await expect(
+			within(menu).getByRole('menuitem', {
+				name: /Alle Fälle von carlotta-mainz auswählen/
+			}).textContent
+		).toContain('Ratsuchende:r');
+		await userEvent.click(item);
+		for (const id of [7001, 7002, 7005]) {
+			await waitFor(() =>
+				expect(checkboxOf(canvasElement, id)!.checked).toBe(true)
+			);
+			await expect(
+				cardOf(canvasElement, id).querySelector(
+					'[data-cy="session-card-handover-select-row"] .splitButton'
+				)?.classList
+			).toContain('splitButton--tonal');
+		}
+		await expect(checkboxOf(canvasElement, 7003)!.checked).toBe(false);
+		await expect(
+			cardOf(canvasElement, 7003).querySelector(
+				'[data-cy="session-card-handover-select-row"] .splitButton'
+			)?.classList
+		).toContain('splitButton--outlined');
+		// Pending and granted cases stay out of the selection.
+		await expect(checkboxOf(canvasElement, 7004)).toBeNull();
+		await expect(checkboxOf(canvasElement, GRANTED_ID)).toBeNull();
+	}
+};
+
+/** "Alle Fälle von carlotta-mainz": both of the advice seeker's cases. */
+export const MenuSelectsAllCasesOfAdviceSeeker: Story = {
+	play: async ({ canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const menu = await openMenuOf(canvasElement, 7001, userEvent);
+		const item = within(menu).getByRole('menuitem', {
+			name: /Alle Fälle von carlotta-mainz auswählen/
+		});
+		await expect(item.textContent).toContain('Ratsuchende:r');
+		await userEvent.click(item);
+		await waitFor(() =>
+			expect(checkboxOf(canvasElement, 7003)!.checked).toBe(true)
+		);
+		await expect(checkboxOf(canvasElement, 7001)!.checked).toBe(true);
+		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(false);
+		await expect(checkboxOf(canvasElement, 7005)!.checked).toBe(false);
+	}
+};
+
+/**
+ * A pending request: the same split button, without a checkbox, saying it
+ * waits; its menu takes the request back.
+ */
+export const PendingWithdraw: Story = {
+	play: async ({ args, canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7004);
+		const row = card.querySelector<HTMLElement>(
+			'[data-cy="session-card-handover-select-row"]'
+		)!;
+		await expect(within(row).queryByRole('checkbox')).toBeNull();
+		await expect(row.textContent).toContain('Angefragt');
+		await expect(row.querySelector('.splitButton')).toBeVisible();
+		// Our tonal variant, no own colours (Frank, 2 Dec 2026).
+		await expectTonalStatus(row);
+		await expect(
+			row.querySelector('.sessionsListItem__handoverAction--status')
+		).not.toBeNull();
+		const menu = await openMenuOf(canvasElement, 7004, userEvent);
+		const withdraw = within(menu).getByRole('menuitem', {
+			name: 'Anfrage zurückziehen'
+		});
+		await userEvent.click(withdraw);
+		await expect(args.onWithdraw).toHaveBeenCalledTimes(1);
+		await expect(args.onWithdraw).toHaveBeenCalledWith(7004);
+	}
+};
+
+/** A granted case: the same split button; its menu opens the case. */
+export const GrantedOpenCase: Story = {
+	play: async ({ canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const row = cardOf(
+			canvasElement,
+			GRANTED_ID
+		).querySelector<HTMLElement>(
+			'[data-cy="session-card-handover-select-row"]'
+		)!;
+		await expect(within(row).queryByRole('checkbox')).toBeNull();
+		await expect(row.textContent).toContain('Zugriff freigegeben');
+		await expectTonalStatus(row);
+		const menu = await openMenuOf(canvasElement, GRANTED_ID, userEvent);
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole('menuitem', { name: 'Fall öffnen' })
+			).toBeVisible()
+		);
+		await expect(
+			within(menu).queryByRole('menuitem', {
+				name: 'Anfrage zurückziehen'
+			})
+		).toBeNull();
+	}
+};
+
+/**
+ * A case with an appointment (Frank, 2 Dec 2026): the hidden-content note
+ * keeps its first line, the appointment sits in the Mail row as an
+ * outlined split button (information, not content); its date opens the room.
+ * The checkbox below only selects.
+ */
+export const AppointmentBesideMail: Story = {
+	play: async ({ args, canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7002);
+		const line = card.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"]'
+		)!;
+		await expect(line).toBeVisible();
+		// In the Mail row (the card's action slot), level with Mail.
+		await expect(line.closest('.sessionCard__action')).not.toBeNull();
+		const split = line.querySelector<HTMLElement>('.splitButton')!;
+		await expect(split.classList).toContain('splitButton--outlined');
+		await expect(split.textContent).toContain('10:00');
+		await expectInMailRow(card, split);
+		const splitBox = split.getBoundingClientRect();
+		// Who is who above it; the appointment takes the hint's row.
+		await expectWhoIsWho(card, {
+			counsellor: 'Marge Simpson',
+			hint: false
+		});
+		const block = card.querySelector<HTMLElement>(
+			'[data-cy="case-handover-who-is-who"]'
+		)!;
+		await expect(block.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			splitBox.top + 0.5
+		);
+		// No round appointment mark beside the avatar in the search.
+		await expect(
+			card.querySelector('[data-cy="session-card-appointment"]')
+		).toBeNull();
+
+		await userEvent.click(checkboxOf(canvasElement, 7002)!);
+		await waitFor(() =>
+			expect(checkboxOf(canvasElement, 7002)!.checked).toBe(true)
+		);
+		await expect(args.onOpenAppointment).not.toHaveBeenCalled();
+
+		const date = split.querySelector<HTMLElement>(
+			'.splitButton__main'
+		) as HTMLElement;
+		await userEvent.click(date);
+		await expect(args.onOpenAppointment).toHaveBeenCalledTimes(1);
+		await expect(args.onOpenAppointment).toHaveBeenCalledWith(7002);
+		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(true);
+	}
+};
+
+/**
+ * A found case is an ordinary card (Frank, 2 Dec 2026): the person's own
+ * avatar instead of the silent-member eye, and the list's own card colours
+ * instead of a white handover override, so read/unread/active and the
+ * contrast modes look as everywhere else.
+ */
+export const OrdinaryCardLook: Story = {
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7001);
+		await expect(
+			within(card).queryByRole('img', { name: 'Supervision' })
+		).toBeNull();
+		await expect(
+			card.querySelector(
+				'.sessionsListItem__icon [data-testid="user-avatar"]'
+			)
+		).not.toBeNull();
+		await expect(
+			card.querySelector('.sessionsListItem--caseHandoverLocked')
+		).toBeNull();
+		const content = card.querySelector<HTMLElement>(
+			'.sessionsListItem__content'
+		)!;
+		const probe = document.createElement('div');
+		probe.style.backgroundColor =
+			'var(--m3-surface-container-high, #eae7e8)';
+		document.body.append(probe);
+		const readCardColour = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		await expect(getComputedStyle(content).backgroundColor).toBe(
+			readCardColour
+		);
+	}
+};
+
+/**
+ * A counsellor was searched (Frank, 2 Dec 2026): the Berater:in line stands
+ * out instead of the advice seeker's role.
+ */
+export const CounsellorSearched: Story = {
+	args: { matchedRole: 'counsellor' },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectWhoIsWho(cardOf(canvasElement, 7001), {
+			counsellor: 'Marge Simpson',
+			matched: 'counsellor',
+			hint: true
+		});
+	}
+};
+
+/**
+ * Long names beside an appointment (Frank, 2 Dec 2026): every line ends in
+ * an ellipsis inside the card; nothing runs into the date or into Mail.
+ */
+export const LongNamesBesideAppointment: Story = {
+	args: { longNames: true },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7002);
+		await expectWhoIsWho(card, {
+			counsellor: 'Marge Simpson von der Beratungsstelle Mainz-Bingen',
+			hint: false
+		});
+		const split = card.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!;
+		await expectInMailRow(card, split);
+		const counsellorLine = card.querySelector<HTMLElement>(
+			'[data-role="counsellor"]'
+		)!;
+		// Cut, not wrapped: the full name is longer than the line.
+		await expect(counsellorLine.scrollWidth).toBeGreaterThan(
+			counsellorLine.clientWidth
+		);
+	}
+};
+
+/** Search by agency, several cases picked: the chosen ones turn grey. */
+export const SeveralSelected: Story = {
+	args: { initialSelected: [7001, 7002, 7003] },
+	play: async ({ canvas, canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const checked = (
+			canvas.getAllByRole('checkbox') as HTMLInputElement[]
+		).filter((box) => box.checked);
+		await expect(checked.length).toBe(3);
+	}
+};
+
+/**
+ * Narrow card (Codex / CodeRabbit on #2708): at 320px every case keeps its
+ * select row and checkbox; the appointment stays reachable.
+ */
+export const NarrowCard320: Story = {
+	args: { listWidth: 320 },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		for (const id of [7001, 7002, 7003, 7005]) {
+			const row = cardOf(canvasElement, id).querySelector<HTMLElement>(
+				'[data-cy="session-card-handover-select-row"]'
+			)!;
+			await expect(row).toBeVisible();
+			const box = checkboxOf(canvasElement, id)!;
+			await expect(
+				box.closest('.splitButton__main--selection')
+			).toBeVisible();
+			const rect = row.getBoundingClientRect();
+			const card = cardOf(canvasElement, id).getBoundingClientRect();
+			await expect(rect.right).toBeLessThanOrEqual(card.right + 0.5);
+		}
+		// ADR-024 decision 5: at 320 px the appointment stays the outlined
+		// button in the message line, visible inside the card's text box.
+		const withAppointment = cardOf(canvasElement, 7002);
+		const appointment = withAppointment.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!;
+		await expect(appointment).toBeVisible();
+		// Below 340 px the card's text box is `display: contents` (nothing is
+		// clamped), so the button must lie inside the card itself.
+		const cardRect = withAppointment.getBoundingClientRect();
+		const rect = appointment.getBoundingClientRect();
+		await expect(rect.height).toBeGreaterThan(0);
+		await expect(rect.left).toBeGreaterThanOrEqual(cardRect.left - 0.5);
+		await expect(rect.right).toBeLessThanOrEqual(cardRect.right + 0.5);
+		await expect(rect.bottom).toBeLessThanOrEqual(cardRect.bottom + 0.5);
+	}
+};
+
+/**
+ * Phone, 390px wide (card 358px): no right pane; every case keeps its select
+ * row, the appointment stays an outlined button in the message line.
+ */
+export const Phone390: Story = {
+	args: { listWidth: 358 },
+	globals: { viewport: { value: 'phone390', isRotated: false } },
+	play: async ({ canvas, canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expect(canvas.queryByTestId('right-pane')).toBeNull();
+		for (const id of [7001, 7002, 7003, 7005]) {
+			await expect(
+				checkboxOf(canvasElement, id)!.closest(
+					'.splitButton__main--selection'
+				)
+			).toBeVisible();
+		}
+		const card = cardOf(canvasElement, 7002);
+		await expectInMailRow(
+			card,
+			card.querySelector<HTMLElement>(
+				'[data-cy="session-card-preview-appointment"] .splitButton'
+			)!
+		);
+	}
 };

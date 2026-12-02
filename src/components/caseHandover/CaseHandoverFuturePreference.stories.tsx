@@ -82,7 +82,18 @@ export const PendingOptIn: Story = {
 		});
 		await expect(future).not.toBeChecked();
 		await userEvent.click(future);
+		// Turning "always ask" on asks first (product owner, 2 Dec 2026).
+		await userEvent.click(
+			await within(document.body).findByRole('button', {
+				name: 'Yes, ask every time'
+			})
+		);
 		await waitFor(() => expect(future).toBeChecked());
+		await waitFor(() =>
+			expect(
+				within(document.body).queryByRole('dialog')
+			).not.toBeInTheDocument()
+		);
 		await userEvent.click(
 			canvas.getByRole('button', { name: 'Learn more' })
 		);

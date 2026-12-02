@@ -2546,6 +2546,13 @@ export const GrantedPreferenceSaveAndReadBack: Story = {
 		const control = await page.findByRole('switch');
 		await expect(control).not.toBeChecked();
 		await userEvent.click(control);
+		// Switching to "ask me every time" asks first (product owner,
+		// 2 Dec 2026): confirm, then the choice is saved and read back.
+		await userEvent.click(
+			await page.findByRole('button', {
+				name: /Ja, jedes Mal fragen|Yes, ask every time/
+			})
+		);
 		await waitFor(() =>
 			expect(page.queryByRole('dialog')).not.toBeInTheDocument()
 		);

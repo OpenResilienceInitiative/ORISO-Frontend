@@ -2644,7 +2644,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Bir danışmanın erişim talebi",
-				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor."
+				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor.",
+				"optOut": {
+					"title": "Danışmanlığınız devam ediyor",
+					"text": "Danışmanlığınıza bundan sonra {{requesterName}} devam edecek. İtiraz edebilirsiniz.",
+					"someone": "başka bir danışman"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Yeni danışman vakayı devraldı",
@@ -4337,9 +4342,17 @@
 			"result": "{{granted}} devredildi, {{pending}} bekliyor, {{denied}} reddedildi, {{failed}} başarısız oldu.",
 			"selectCase": "Vaka seç",
 			"selectedCount": "{{count}} tanesi seçildi",
+			"openReason_one": "{{count}} vaka için devri aç",
+			"openReason": "{{count}} vaka için devri aç",
 			"start": "Birden fazla vaka seç",
 			"title": "Toplu erişim talebi",
-			"clearSelection": "Seçimi kaldır"
+			"clearSelection": "Seçimi kaldır",
+			"menu": {
+				"selectAllOf": "{{name}} kişisinin tüm vakalarını seç",
+				"counsellorRole": "Danışman",
+				"askerRole": "Danışan"
+			},
+			"appointmentMark": "Sonraki randevu"
 		},
 		"consent": {
 			"title": "Bir danışman bu görüşmeye erişim istiyor",
@@ -4371,6 +4384,7 @@
 				"noticeTitle": "Danışmanlığınız için destek",
 				"notificationsAction": "Bildirimleri ayarla",
 				"notificationsCopy": "Onayınız gerektiğinde e-posta veya tarayıcı bildirimlerini öneriyoruz. Böylece bir talepten zamanında haberdar olur ve yanıt verebilirsiniz.",
+				"requestWithdrawn": "Talep geri çekildi. Danışmanlığınızda hiçbir şey değişmiyor.",
 				"takeoverContinues": "İtirazınız kaydedildi. Daha önce tamamlanmış olan devir geçerliliğini korur.",
 				"title": "Danışmanlığınıza erişim",
 				"description": "Danışmanlık merkezinizde uzman görüşü ve görev devri için."
@@ -4400,15 +4414,34 @@
 			"awaitingApproval": "Onay bekleniyor",
 			"awaitingApprovalShort": "İstendi",
 			"hiddenPreview": "Talep onaylanana kadar bilgiler gizli kalır",
-			"requestAccess": "Erişim talep et"
+			"requestAccess": "Erişim talep et",
+			"withdrawRequest": "Talebi geri çek",
+			"openCase": "Vakayı aç",
+			"withdrawFailed": {
+				"title": "Talep geri çekilmedi",
+				"text": "Talep bu arada sonuçlandı veya sunucuya ulaşılamadı. Lütfen tekrar deneyin."
+			}
 		},
 		"pending": {
 			"copy": "Talebiniz kayda geçirildi ve yapılandırılmış kural kararını bekliyor.",
 			"title": "Onay bekleniyor"
 		},
 		"policy": {
-			"clientConsentRequired": "Erişim etkinleştirilmeden önce danışanın onayı gereklidir.",
-			"defaultAuthority": "Vaka devirleri için platform kuralı"
+			"defaultAuthority": "Vaka devirleri için platform kuralı",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: Danışan devirden önce onay vermelidir."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
+				},
+				"NONE": {
+					"short": "Bilgilendirme",
+					"text": "Bilgilendirme: Danışan devirden haberdar edilir, ancak itiraz edemez (kullanım koşullarının parçası)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Nedenler yükleniyor"
@@ -4429,10 +4462,6 @@
 		"title": "Erişim talep et",
 		"menu": {
 			"label": "Vaka devri seçenekleri",
-			"selectMultiple": {
-				"title": "Birden fazla görüşme seç",
-				"description": "Sohbet geçmişinden birden fazla vaka seçin ve devir talebini hepsi için aynı anda gönderin."
-			},
 			"confirmSelection": {
 				"title": "Seçimi onayla",
 				"description": "Devri talep etmek için seçtiğiniz vakalarla devam edin."
@@ -4491,6 +4520,15 @@
 			"noticeUntil": "{{until}} tarihine kadar salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"extend": "Erişimi uzat",
 			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
+		},
+		"objectConfirm": {
+			"title": "Bu devre itiraz etmek istiyor musunuz?",
+			"confirm": "Evet, itiraz et"
+		},
+		"alwaysAskConfirm": {
+			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
+			"description": "O zaman vakanızın her devrini tek tek onaylamanız gerekir. Danışmanınız devre dışı kalırsa bu, danışmanlığınızı geciktirebilir.",
+			"confirm": "Evet, her seferinde sor"
 		},
 		"standingPreference": {
 			"label": "Ek erişimden önce her zaman sor",

@@ -15,6 +15,7 @@ import {
 	within
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { Context as ResponsiveContext } from 'react-responsive';
 import {
 	afterEach,
 	beforeEach,
@@ -25,6 +26,7 @@ import {
 } from 'vite-plus/test';
 import {
 	E2EEContext,
+	NotificationsContext,
 	SessionsDataContext,
 	SessionTypeContext,
 	UserDataContext
@@ -42,7 +44,8 @@ const http = vi.hoisted(() => ({
 	getAgencyConsultants: vi.fn(),
 	getHandoverStatus: vi.fn(),
 	getHandoverReasons: vi.fn(),
-	requestBatch: vi.fn()
+	requestBatch: vi.fn(),
+	withdraw: vi.fn()
 }));
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api')>()),
@@ -57,7 +60,8 @@ vi.mock('../../api/apiCaseHandover', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api/apiCaseHandover')>()),
 	apiGetCaseHandoverStatus: http.getHandoverStatus,
 	apiGetCaseHandoverReasons: http.getHandoverReasons,
-	apiRequestCaseHandoverBatchAccess: http.requestBatch
+	apiRequestCaseHandoverBatchAccess: http.requestBatch,
+	apiWithdrawCaseHandoverOffer: http.withdraw
 }));
 vi.mock('../../api/apiGetAgencyConsultantList', async (importOriginal) => ({
 	...(await importOriginal<
@@ -203,6 +207,8 @@ const serverCandidates = (query: string) =>
 			.includes(query.toLowerCase())
 	);
 
+const addNotification = vi.fn();
+
 /** Per-case access state as UserService reports it; default: never requested. */
 let handoverStatusById: Record<number, string> = {};
 const handoverStatusOf = (sessionId: number) => {
@@ -226,12 +232,27 @@ const herbUserData = {
 	agencies: [SPRINGFIELD]
 };
 
+const viewportWrapper = (width?: number) =>
+	width
+		? ({ children }: { children: React.ReactNode }) => (
+				<ResponsiveContext.Provider value={{ width }}>
+					{children}
+				</ResponsiveContext.Provider>
+			)
+		: undefined;
+
 const renderList = (
 	sessions: ListItemInterface[] = ownCases,
 	{
 		userData = herbUserData,
-		path = '/sessions/consultant/sessionView'
-	}: { userData?: Record<string, unknown>; path?: string } = {}
+		path = '/sessions/consultant/sessionView',
+		viewportWidth
+	}: {
+		userData?: Record<string, unknown>;
+		path?: string;
+		/** jsdom has no layout: media queries are answered from this width. */
+		viewportWidth?: number;
+	} = {}
 ) => {
 	http.getList.mockResolvedValue({
 		sessions,
@@ -263,16 +284,21 @@ const renderList = (
 							}}
 						>
 							<LegalLinksContext.Provider value={[]}>
-								<SessionsList
-									defaultLanguage="de"
-									sessionTypes={[] as any}
-								/>
+								<NotificationsContext.Provider
+									value={{ addNotification } as any}
+								>
+									<SessionsList
+										defaultLanguage="de"
+										sessionTypes={[] as any}
+									/>
+								</NotificationsContext.Provider>
 							</LegalLinksContext.Provider>
 						</E2EEContext.Provider>
 					</SessionsDataContext.Provider>
 				</SessionTypeContext.Provider>
 			</UserDataContext.Provider>
-		</MemoryRouter>
+		</MemoryRouter>,
+		{ wrapper: viewportWrapper(viewportWidth) }
 	);
 	return view;
 };
@@ -324,6 +350,13 @@ beforeEach(() => {
 	http.getHandoverStatus.mockImplementation(async (sessionId: number) =>
 		handoverStatusOf(sessionId)
 	);
+	http.withdraw.mockImplementation(async (sessionId: number) => {
+		handoverStatusById = {
+			...handoverStatusById,
+			[sessionId]: 'WITHDRAWN'
+		};
+		return handoverStatusOf(sessionId);
+	});
 	http.getHandoverReasons.mockResolvedValue([
 		{
 			code: 'ABSENCE',
@@ -1987,6 +2020,17 @@ const caseCheckbox = (view: ReturnType<typeof render>, client: string) =>
 		name: 'caseHandover.batch.selectCase'
 	});
 
+/**
+ * The card's chevron. The card can re-render once more after its checkbox
+ * appears (status read settles), so look it up on the settled card.
+ */
+const caseMenuToggle = (view: ReturnType<typeof render>, client: string) =>
+	waitFor(() =>
+		within(caseCard(view, client)!).getByRole('button', {
+			name: 'caseHandover.menu.label'
+		})
+	);
+
 /** The reason step in the right pane (FE#2040), named by the batch title. */
 const handoverPane = () =>
 	screen.getByRole('region', { name: 'caseHandover.batch.title' });
@@ -2234,7 +2278,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		await waitFor(() => expect(queryHandoverPane()).toBeNull());
 	});
 
-	it('names each case on its select button and offers no chevron menu while selecting', async () => {
+	it('names each case on its select button and offers its options in the chevron menu', async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
@@ -2243,10 +2287,225 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		expect(
 			caseCheckbox(view, 'Client eleven').getAttribute('aria-describedby')
 		).toBeTruthy();
+		fireEvent.click(await caseMenuToggle(view, 'Client eleven'));
+		const menu = await screen.findByRole('menu');
 		expect(
-			within(caseCard(view, 'Client eleven')!).queryByRole('button', {
-				name: 'caseHandover.menu.label'
+			within(menu)
+				.getAllByRole('menuitem')
+				.map((item) => item.textContent)
+		).toEqual([
+			'caseHandover.batch.menu.selectAllOfcaseHandover.batch.menu.counsellorRole',
+			'caseHandover.batch.menu.selectAllOfcaseHandover.batch.menu.askerRole',
+			'caseHandover.batch.clearSelection'
+		]);
+	});
+
+	it('says who is who on a found case, and the searched counsellor stands out — never its last message (ADR-024, Frank 2 Dec 2026)', async () => {
+		const view = await ready(renderList());
+		// The search picks Patty, a counsellor, as a person.
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
+		);
+		const card = caseCard(view, 'Client eleven')!;
+		const block = card.querySelector<HTMLElement>(
+			'[data-cy="case-handover-who-is-who"]'
+		)!;
+		const lineOf = (role: string) =>
+			block.querySelector<HTMLElement>(`[data-role="${role}"]`)!;
+		expect(lineOf('asker').textContent).toBe(
+			'caseHandover.batch.menu.askerRole'
+		);
+		expect(lineOf('counsellor').textContent).toBe(
+			'caseHandover.batch.menu.counsellorRole: Patty B.'
+		);
+		expect(lineOf('counsellor').dataset.matched).toBe('true');
+		expect(lineOf('asker').dataset.matched).toBeUndefined();
+		// The hint stays below, so the card does not look bare.
+		expect(block.textContent).toContain('caseHandover.list.hiddenPreview');
+		expect(card.textContent).not.toContain('Test message');
+	});
+
+	it('withdraws an own pending request from the menu and makes the case selectable again (ADR-024)', async () => {
+		handoverStatusById = { 12: 'PENDING' };
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.awaitingApproval'
+			)
+		);
+		fireEvent.click(await caseMenuToggle(view, 'Client twelve'));
+		fireEvent.click(
+			await screen.findByRole('menuitem', {
+				name: /caseHandover.list.withdrawRequest/
+			})
+		);
+		await waitFor(() =>
+			expect(http.withdraw).toHaveBeenCalledWith(12, 512)
+		);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client twelve')).toBeTruthy()
+		);
+	});
+
+	it('says so and shows the decided state when a withdrawal comes too late (ADR-024)', async () => {
+		handoverStatusById = { 12: 'PENDING' };
+		http.withdraw.mockImplementationOnce(async () => {
+			// Approved meanwhile: the server refuses with 409.
+			handoverStatusById = { ...handoverStatusById, 12: 'GRANTED' };
+			throw new Error('CONFLICT');
+		});
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.awaitingApproval'
+			)
+		);
+		fireEvent.click(await caseMenuToggle(view, 'Client twelve'));
+		fireEvent.click(
+			await screen.findByRole('menuitem', {
+				name: /caseHandover.list.withdrawRequest/
+			})
+		);
+		await waitFor(() =>
+			expect(addNotification).toHaveBeenCalledWith(
+				expect.objectContaining({ notificationType: 'error' })
+			)
+		);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.accessGranted'
+			)
+		);
+	});
+
+	it('moves keyboard focus into the select menu and back to the chevron (ADR-024)', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		fireEvent.click(await caseMenuToggle(view, 'Client eleven'));
+		const items = await screen.findAllByRole('menuitem');
+		await waitFor(() => expect(document.activeElement).toBe(items[0]));
+		fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(items[1]);
+		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+		expect(document.activeElement).toBe(
+			await caseMenuToggle(view, 'Client eleven')
+		);
+	});
+
+	it("selects every loaded case of the card's counsellor from the menu (ADR-024)", async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
+		);
+		fireEvent.click(await caseMenuToggle(view, 'Client eleven'));
+		fireEvent.click(
+			await screen.findByRole('menuitem', { name: /counsellorRole/ })
+		);
+		await waitFor(() =>
+			expect(handoverPane().textContent).toContain(
+				'caseHandover.batch.selectedCount:3'
+			)
+		);
+		for (const client of [
+			'Client eleven',
+			'Client twelve',
+			'Client thirteen'
+		]) {
+			expect(
+				(caseCheckbox(view, client) as HTMLInputElement).checked
+			).toBe(true);
+		}
+	});
+});
+
+const handoverCircle = (count: number) =>
+	screen.getByRole('button', {
+		name: `caseHandover.batch.openReason:${count}`
+	});
+
+describe('case-handover selection — Circle Select opens the reason step (ADR-024 #7)', () => {
+	it('after selecting cases the search circle shows the count and opens the reason step', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		expect(
+			screen.queryByRole('button', {
+				name: /^caseHandover\.batch\.openReason/
 			})
 		).toBeNull();
+
+		await selectCases(view, ['Client eleven', 'Client twelve']);
+
+		const circle = await waitFor(() => handoverCircle(2));
+		expect(circle.textContent).toContain('2');
+		fireEvent.click(circle);
+
+		expect(document.activeElement).toBe(handoverPane());
+	});
+
+	describe('on a phone, where there is no right pane', () => {
+		const renderPhoneList = () =>
+			renderList(ownCases, { viewportWidth: 390 });
+		const reasonDialog = () =>
+			screen.queryByRole('dialog', { name: 'caseHandover.batch.title' });
+		const openReasonDialog = async () => {
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'caseHandover.batch.openReason:1'
+				})
+			);
+			return screen.findByRole('dialog', {
+				name: 'caseHandover.batch.title'
+			});
+		};
+
+		it('opens the reason step full screen from the circle and keeps the selection when closed', async () => {
+			const view = await ready(renderPhoneList());
+			await listPattysSpringfieldCases(view);
+			await selectCases(view, ['Client eleven']);
+
+			// Nothing squeezed under the list: the circle is the way in.
+			expect(queryHandoverPane()).toBeNull();
+			const dialog = await openReasonDialog();
+			expect(dialog.textContent).toContain(
+				'caseHandover.batch.selectedCount:1'
+			);
+			expect(
+				(await within(dialog).findAllByRole('radio')).length
+			).toBeGreaterThan(0);
+
+			fireEvent.click(within(dialog).getByTestId('m3-dialog-close'));
+
+			await waitFor(() => expect(reasonDialog()).toBeNull());
+			expect(
+				(caseCheckbox(view, 'Client eleven') as HTMLInputElement)
+					.checked
+			).toBe(true);
+			expect(handoverCircle(1)).toBeTruthy();
+		});
+
+		it('closes the full-screen reason step when the selection is cleared there', async () => {
+			const view = await ready(renderPhoneList());
+			await listPattysSpringfieldCases(view);
+			await selectCases(view, ['Client eleven']);
+			const dialog = await openReasonDialog();
+
+			fireEvent.click(
+				within(dialog).getByRole('button', {
+					name: 'caseHandover.batch.clearSelection'
+				})
+			);
+
+			await waitFor(() => expect(reasonDialog()).toBeNull());
+			expect(
+				screen.queryByRole('button', {
+					name: /^caseHandover\.batch\.openReason/
+				})
+			).toBeNull();
+		});
 	});
 });

@@ -1865,6 +1865,11 @@ export const SessionStream = ({
 										activeSession
 									)}
 									key={String(activeSession.item?.id)}
+									requestId={String(
+										activityEventCaseHandoverRequestId(
+											displayedConsent
+										)
+									)}
 									status={
 										displayedConsent.id ===
 										confirmedConsent?.notification.id
