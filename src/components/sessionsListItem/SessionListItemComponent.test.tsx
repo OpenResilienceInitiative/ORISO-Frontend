@@ -790,7 +790,10 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 			.getByTestId('silent-member-eye')
 			.closest('[role="img"]') as HTMLElement;
 		expect(mark.className).toContain('sessionsListItem__silentMemberEye');
-		expect(mark.getAttribute('style') ?? '').not.toMatch(/fde8e8|c62828/i);
+		// No inline colour at all: jsdom serialises `#fde8e8` as
+		// `rgb(253, 232, 232)`, so a hex match could never catch the old red.
+		// The colour comes from the class (theme tokens) only.
+		expect(mark.hasAttribute('style')).toBe(false);
 	});
 
 	it.each([
