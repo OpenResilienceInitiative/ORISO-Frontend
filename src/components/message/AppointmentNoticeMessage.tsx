@@ -615,6 +615,7 @@ const BoundAppointmentNoticeCard = ({
 		: 'denied';
 	const [openedAt] = useState(() => Date.now());
 	const canRemind =
+		!('groupAppointment' in notice && notice.groupAppointment === true) &&
 		!readOnly &&
 		Boolean(sessionId && start && start > openedAt) &&
 		notice.kind !== 'cancelled';
