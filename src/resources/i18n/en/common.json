@@ -4297,7 +4297,7 @@
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
 			"selectCase": "Select",
 			"selectedCount": "{{count}} selected",
-			"openReason_one": "Open the case handover for 1 case",
+			"openReason_one": "Open the case handover for {{count}} case",
 			"openReason": "Open the case handover for {{count}} cases",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
@@ -4374,7 +4374,7 @@
 			"openCase": "Open case",
 			"withdrawFailed": {
 				"title": "Request not withdrawn",
-				"text": "The request was decided in the meantime or the server could not be reached. The case now shows its current state."
+				"text": "The request was decided in the meantime or the server could not be reached. Please try again."
 			}
 		},
 		"pending": {

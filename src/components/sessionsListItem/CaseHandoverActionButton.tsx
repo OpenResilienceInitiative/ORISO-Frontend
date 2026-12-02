@@ -320,7 +320,12 @@ export const CaseHandoverActionButton = ({
 						// so without this a click on the menu chrome would open
 						// the session card underneath.
 						onClick={(event) => event.stopPropagation()}
-						onKeyDown={handleMenuKeyDown}
+						onKeyDown={(event) => {
+							// Keys stay in the menu (the card moves between cards on
+							// arrows); Escape still reaches the document listener.
+							if (event.key !== 'Escape') event.stopPropagation();
+							handleMenuKeyDown(event);
+						}}
 					>
 						{menuItems.map((item) => (
 							<button

@@ -470,11 +470,12 @@ export const CaseHandoverConsentCard = ({
 			</CaseHandoverInfoDialog>
 			{isOptOut && (
 				<CaseHandoverAlwaysAskConfirmDialog
-					open={confirmingOff}
+					// A request settled meanwhile needs no decision (no false error).
+					open={confirmingOff && !isResolved}
 					onCancel={() => setConfirmingOff(false)}
 					onConfirm={() => {
 						setConfirmingOff(false);
-						applyConsentChange(false);
+						if (!isResolved) applyConsentChange(false);
 					}}
 				/>
 			)}

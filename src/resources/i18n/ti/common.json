@@ -4302,7 +4302,7 @@
 			"result": "{{granted}} ተላሊፉ፣ {{pending}} ይጽበ፣ {{denied}} ተነጺጉ፣ {{failed}} ኣይተዓወተን።",
 			"selectCase": "ጉዳይ ምረጽ",
 			"selectedCount": "{{count}} ተመሪጹ",
-			"openReason_one": "ንሓደ ጉዳይ ምትሕልላፍ ክፈት",
+			"openReason_one": "ን{{count}} ጉዳይ ምትሕልላፍ ክፈት",
 			"openReason": "ን{{count}} ጉዳያት ምትሕልላፍ ክፈት",
 			"start": "ብዙሓት ጉዳያት ምረጽ",
 			"title": "ናይ ብዙሓት ሕቶ ተበጻሕነት",

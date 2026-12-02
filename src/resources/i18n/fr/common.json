@@ -4328,7 +4328,7 @@
 			"result": "{{granted}} transféré(s), {{pending}} en attente, {{denied}} refusé(s), {{failed}} en échec.",
 			"selectCase": "Sélectionner le dossier",
 			"selectedCount": "{{count}} sélectionné(s)",
-			"openReason_one": "Ouvrir le transfert pour 1 dossier",
+			"openReason_one": "Ouvrir le transfert pour {{count}} dossier",
 			"openReason": "Ouvrir le transfert pour {{count}} dossiers",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
@@ -4405,7 +4405,7 @@
 			"openCase": "Ouvrir le cas",
 			"withdrawFailed": {
 				"title": "Demande non retirée",
-				"text": "La demande a été traitée entre-temps ou le serveur était injoignable. Le cas affiche maintenant son état actuel."
+				"text": "La demande a été traitée entre-temps ou le serveur était injoignable. Veuillez réessayer."
 			}
 		},
 		"pending": {

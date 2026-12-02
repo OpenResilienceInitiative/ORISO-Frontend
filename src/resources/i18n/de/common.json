@@ -4351,7 +4351,7 @@
 			"result": "{{granted}} übertragen, {{pending}} ausstehend, {{denied}} abgelehnt, {{failed}} fehlgeschlagen.",
 			"selectCase": "Auswählen",
 			"selectedCount": "{{count}} ausgewählt",
-			"openReason_one": "Fallübergabe für 1 Fall öffnen",
+			"openReason_one": "Fallübergabe für {{count}} Fall öffnen",
 			"openReason": "Fallübergabe für {{count}} Fälle öffnen",
 			"start": "Mehrere Fälle auswählen",
 			"title": "Mehrfach-Zugriffsanfrage",
@@ -4428,7 +4428,7 @@
 			"openCase": "Fall öffnen",
 			"withdrawFailed": {
 				"title": "Anfrage nicht zurückgezogen",
-				"text": "Die Anfrage wurde inzwischen entschieden oder der Server war nicht erreichbar. Der Fall zeigt jetzt den aktuellen Stand."
+				"text": "Die Anfrage wurde inzwischen entschieden oder der Server war nicht erreichbar. Bitte versuchen Sie es erneut."
 			}
 		},
 		"pending": {

@@ -4328,7 +4328,7 @@
 			"result": "{{granted}} devredildi, {{pending}} bekliyor, {{denied}} reddedildi, {{failed}} başarısız oldu.",
 			"selectCase": "Vaka seç",
 			"selectedCount": "{{count}} tanesi seçildi",
-			"openReason_one": "1 vaka için devri aç",
+			"openReason_one": "{{count}} vaka için devri aç",
 			"openReason": "{{count}} vaka için devri aç",
 			"start": "Birden fazla vaka seç",
 			"title": "Toplu erişim talebi",
@@ -4405,7 +4405,7 @@
 			"openCase": "Vakayı aç",
 			"withdrawFailed": {
 				"title": "Talep geri çekilmedi",
-				"text": "Talep bu arada sonuçlandı veya sunucuya ulaşılamadı. Vaka şimdi güncel durumunu gösteriyor."
+				"text": "Talep bu arada sonuçlandı veya sunucuya ulaşılamadı. Lütfen tekrar deneyin."
 			}
 		},
 		"pending": {
