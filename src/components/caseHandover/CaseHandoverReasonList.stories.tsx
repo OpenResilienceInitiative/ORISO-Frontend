@@ -7,6 +7,7 @@ import {
 	CaseHandoverReasonList,
 	type CaseHandoverReasonListProps
 } from './CaseHandoverReasonList';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
 
 // All three consent modes; ASSIGNMENT_ENDED and ADVICE_REQUESTED carry only
 // the legacy flag (false reads as NONE, true as OPT_IN).
@@ -326,5 +327,57 @@ export const ReadOnlyConsentMarks: Story = {
 		await userEvent.click(markButton);
 		await expect(canvas.getByRole('radio', { name: ADVICE })).toBeChecked();
 		await expect(args.onReasonSelect).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * Below 1200 px the reasons sit in a full-screen dialog (ADR-024 #7). Escape
+ * on an open tip closes the tip only; the dialog stays (Shazia on #2708).
+ */
+export const TipEscapeInsideDialog: Story = {
+	args: { reasonCode: '' },
+	render: function TipEscapeInsideDialogRender(args) {
+		const [open, setOpen] = useState(true);
+		return (
+			<>
+				<span data-testid="dialog-state">
+					{open ? 'open' : 'closed'}
+				</span>
+				<M3Dialog
+					open={open}
+					title="Grund der Übergabe"
+					closeLabel="Schließen"
+					onClose={() => setOpen(false)}
+				>
+					<ReasonListPlayground {...args} />
+				</M3Dialog>
+			</>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const body = canvasElement.ownerDocument.body;
+		const radio = await within(body).findByRole('radio', { name: ADVICE });
+		const row = radio.closest(
+			'.caseHandoverReasonList__option'
+		) as HTMLElement;
+		const tip = row.querySelector(
+			'[data-cy="case-handover-consent-tip"]'
+		) as HTMLElement;
+		radio.focus();
+		await waitFor(() => expect(tip).toBeVisible());
+
+		await userEvent.keyboard('{Escape}');
+
+		await waitFor(() => expect(tip).not.toBeVisible());
+		await expect(
+			within(canvasElement).getByTestId('dialog-state').textContent
+		).toBe('open');
+		// With no tip open, Escape closes the dialog as usual.
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				within(canvasElement).getByTestId('dialog-state').textContent
+			).toBe('closed')
+		);
 	}
 };

@@ -1197,16 +1197,21 @@ const circleSelectPlay = async ({
 			)
 		)
 	).toBe(true);
-	// Open menu: the circle replaces the check; Enter still confirms.
+	// Open menu with a search to confirm (Shazia on #2708): the check stands
+	// beside the circle, neither covers the other, and it confirms the search.
 	const searchbox = canvas.getByRole('searchbox');
 	await userEvent.click(searchbox);
-	await expect(
-		canvasElement.querySelector('[data-cy="sessions-list-search-confirm"]')
-	).toBeNull();
-	await userEvent.keyboard('{Enter}');
+	const confirm = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="sessions-list-search-confirm"]'
+	)!;
+	const besideCircle = await expectHandoverCircle(canvasElement, 3);
+	await expect(confirm.getBoundingClientRect().right).toBeLessThanOrEqual(
+		besideCircle.getBoundingClientRect().left + 0.5
+	);
+	await userEvent.click(confirm);
 	await expect(confirmSearchSpy).toHaveBeenCalledTimes(1);
 	await expect(openHandoverSpy).not.toHaveBeenCalled();
-	await userEvent.click(searchbox);
+	// Confirmed and closed: the circle carries the selection again.
 	const circle = await expectHandoverCircle(canvasElement, 3);
 	await userEvent.click(circle);
 	await expect(openHandoverSpy).toHaveBeenCalledTimes(1);

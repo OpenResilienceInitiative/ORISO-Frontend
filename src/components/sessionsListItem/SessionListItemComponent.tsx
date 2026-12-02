@@ -663,11 +663,14 @@ export const SessionListItemComponent = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[sessionItem, isSupervisedByMe, unreadVersion]
 	);
-	// Frank (2 Dec 2026): a case found in the handover search is an ordinary
-	// card with the person's own avatar; the eye (labelled "Supervision")
-	// says nothing true about a handover candidate.
+	// Frank (2 Dec 2026): a locked case found in the handover search is an
+	// ordinary card with the person's own avatar; the eye (labelled
+	// "Supervision") says nothing true about it. Only that card — a case the
+	// counsellor can already read keeps its eye in the same list (Shazia).
 	const showSilentMemberEye =
-		isSupervisorView && !isSupervisedByMe && !caseHandoverBatchMode;
+		isSupervisorView &&
+		!isSupervisedByMe &&
+		!(caseHandoverBatchMode && caseHandoverContentLocked);
 	const supervisorNames =
 		!isAsker &&
 		!isSupervisorView &&

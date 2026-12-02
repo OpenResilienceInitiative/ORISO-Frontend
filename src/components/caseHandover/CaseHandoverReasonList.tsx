@@ -65,8 +65,12 @@ export const CaseHandoverReasonList = ({
 
 	useEffect(() => {
 		if (openCode === null) return;
+		// Captured before anything inside the page sees it: while a tip is
+		// open, Escape closes the tip only — not the full-screen reason step
+		// or the search panel around the list (Shazia on #2708).
 		const dismiss = (event: KeyboardEvent) => {
 			if (event.key !== 'Escape') return;
+			event.stopPropagation();
 			setDismissed(true);
 			setPinnedCode(null);
 		};
@@ -78,10 +82,10 @@ export const CaseHandoverReasonList = ({
 			)
 				setPinnedCode(null);
 		};
-		document.addEventListener('keydown', dismiss);
+		document.addEventListener('keydown', dismiss, true);
 		document.addEventListener('pointerdown', unpin);
 		return () => {
-			document.removeEventListener('keydown', dismiss);
+			document.removeEventListener('keydown', dismiss, true);
 			document.removeEventListener('pointerdown', unpin);
 		};
 	}, [openCode]);

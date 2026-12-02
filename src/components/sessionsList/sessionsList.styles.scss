@@ -1658,6 +1658,12 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 			fill: var(--m3-on-primary, #ffffff);
 		}
 
+		// Beside the handover circle while the open menu has a search to
+		// confirm (Shazia on #2708): its own place in the row.
+		&--beforeHandover {
+			margin-right: 4px;
+		}
+
 		// ADR-024 #7 Circle Select: the circle carries the handover
 		// selection — handover icon plus the count of chosen cases.
 		&--handover {

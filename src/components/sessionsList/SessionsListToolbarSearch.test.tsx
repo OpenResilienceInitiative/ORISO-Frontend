@@ -226,7 +226,7 @@ describe('SessionsListToolbar — Circle Select carries the handover selection (
 		});
 
 	it('turns the check circle into the handover button with the count once a case is chosen', () => {
-		renderWithSelection({ count: 3 });
+		renderWithSelection({ count: 3, searchValue: '' });
 		fireEvent.focus(screen.getByRole('searchbox'));
 
 		const circle = handoverCircle();
@@ -235,11 +235,27 @@ describe('SessionsListToolbar — Circle Select carries the handover selection (
 			'caseHandover.batch.openReason:3'
 		);
 		expect(circle!.textContent).toContain('3');
-		expect(
-			screen.queryByRole('button', {
+	});
+
+	it('keeps the confirm check beside the circle while the open menu has a search to confirm (Shazia on #2708)', () => {
+		// Cases are chosen; the counsellor reopens the search and types a
+		// new term: a click on the round button confirms that search, it
+		// does not jump to the reason step.
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		// The circle keeps the count beside the check (Frank, ADR-024 #7).
+		expect(handoverCircle()).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', {
 				name: 'sessionList.toolbar.search.confirm'
 			})
-		).toBeNull();
+		);
+
+		expect(onSearchConfirm).toHaveBeenCalledTimes(1);
+		expect(onCaseHandoverOpen).not.toHaveBeenCalled();
 	});
 
 	it('opens the reason step and closes the search menu when pressed', async () => {

@@ -63,7 +63,9 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
 7. **Circle Select carries the selection.** As soon as one case is chosen, the check
    circle in the search field becomes an active button with the case-handover icon
    and the count; it opens the reason step. This is the path on a phone and works the
-   same on desktop. "Mehrere auswählen" in the "Zugriff anfragen" menu is removed:
+   same on desktop. While the open search menu has a search to confirm, the check stays
+   beside the circle, so a refined search is confirmed, not swallowed by the reason
+   step (Shazia's review, 2 Dec 2026). "Mehrere auswählen" in the "Zugriff anfragen" menu is removed:
    the search already starts in selection mode.
 8. **Consent mode visible per reason.** Each reason shows a small round mark with the
    Admin panel's icon (switch on = consent first, switch off = immediate with

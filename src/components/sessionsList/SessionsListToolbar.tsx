@@ -553,8 +553,14 @@ export const SessionsListToolbar = ({
 		setIsSearchViewOpen(false);
 	}, [canConfirmSearch, onSearchConfirm]);
 	const showSearchDropdown = isSearchViewOpen;
+	// ADR-024 #7: the circle carries the handover selection as soon as one
+	// case is chosen. While the open menu has a search to confirm, the check
+	// stays beside it, so a refined search is never swallowed by the reason
+	// step (Shazia on #2708).
 	const showCaseHandoverCircle =
 		caseHandoverSelectionCount > 0 && Boolean(onCaseHandoverOpen);
+	const showConfirmBesideCircle =
+		showCaseHandoverCircle && showSearchDropdown && canConfirmSearch;
 	const openCaseHandover = React.useCallback(() => {
 		setIsSearchViewOpen(false);
 		onCaseHandoverOpen?.();
@@ -858,9 +864,22 @@ export const SessionsListToolbar = ({
 							<IconClose />
 						</button>
 					)}
+					{showConfirmBesideCircle && (
+						<button
+							type="button"
+							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--beforeHandover"
+							onClick={confirmSearch}
+							aria-label={translate(
+								'sessionList.toolbar.search.confirm'
+							)}
+							data-cy="sessions-list-search-confirm"
+						>
+							<IconCheck />
+						</button>
+					)}
 					{showCaseHandoverCircle ? (
-						// ADR-024 #7: the check circle carries the selection;
-						// Enter in the field still confirms the search.
+						// ADR-024 #7: the circle carries the selection; Enter
+						// in the field and the check beside it confirm the search.
 						<button
 							type="button"
 							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--handover"
