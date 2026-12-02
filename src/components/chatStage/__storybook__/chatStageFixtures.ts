@@ -430,6 +430,17 @@ const consultant = {
 	absenceMessage: ''
 };
 
+/**
+ * The counselling centre of the open conversation. Own counsellor messages
+ * print it under the name (#895, `profileSubtitle`), so without it the
+ * stage showed a bare name where the app shows name + Beratungsstelle.
+ */
+export const STAGE_AGENCY = {
+	id: 101,
+	name: 'Beratungsstelle Mainz-Altstadt',
+	postcode: '55116'
+};
+
 const listItem = (
 	id: number,
 	displayName: string,
@@ -444,9 +455,10 @@ const listItem = (
 		user: { username, displayName, sessionData: {} },
 		consultant,
 		language: 'de',
+		agency: STAGE_AGENCY,
 		session: {
 			id,
-			agencyId: 101,
+			agencyId: STAGE_AGENCY.id,
 			askerMatrixUserId: `@${username}:oriso.invalid`,
 			attachment: null,
 			consultingType: 1,
