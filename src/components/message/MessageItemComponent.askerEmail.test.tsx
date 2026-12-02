@@ -865,8 +865,12 @@ describe('stored notice text frozen in the session language (#1844)', () => {
 		expect(screen.queryByText(/Die Anfrage wurde angenommen/)).toBeNull();
 	});
 
+	/* The takeover description is the client-safe text the admin configured for
+	   the reason (UserService resolves it in the session language, built-in
+	   default otherwise). It is what the advice seeker is meant to read, so it
+	   wins over the generic client wording. */
 	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
-		'words the takeover body in the viewer language for %s',
+		'shows the admin-configured takeover text for %s',
 		(authority) => {
 			renderErstantwortMessage(tenantWith(true), {
 				raw: takeover,
@@ -874,9 +878,35 @@ describe('stored notice text frozen in the session language (#1844)', () => {
 				account: { grantedAuthorities: [authority] }
 			});
 			expect(
+				screen.getByText(
+					'Während der Abwesenheit übernimmt Maggie deine Beratung.'
+				)
+			).toBeTruthy();
+			expect(
+				screen.queryByText('caseHandover.systemMessage.tookOverBody')
+			).toBeNull();
+		}
+	);
+
+	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
+		'words a takeover without stored text in the viewer language for %s',
+		(authority) => {
+			renderErstantwortMessage(tenantWith(true), {
+				raw: notice({
+					type: 'CASE_HANDOVER_GRANTED',
+					username: 'Maggie',
+					handover: {
+						requestId: 7,
+						clientConsent: 'NONE',
+						accessType: 'TAKEOVER'
+					}
+				}),
+				session: { id: 73, status: 2 },
+				account: { grantedAuthorities: [authority] }
+			});
+			expect(
 				screen.getByText('caseHandover.systemMessage.tookOverBody')
 			).toBeTruthy();
-			expect(screen.queryByText(/Während der Abwesenheit/)).toBeNull();
 		}
 	);
 
