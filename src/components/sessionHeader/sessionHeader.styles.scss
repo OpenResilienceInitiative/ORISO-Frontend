@@ -25,14 +25,28 @@ $room-header-gap: 6px;
 // `sidePanel.styles.scss` (PanelHeader) mirrors it so both hairlines still
 // end on the same y (T3).
 $room-header-gap-top: 2px;
+
+// Frank, 2 Dec 2026: the avatar circles (48 px with their ring) sat 2 px
+// above the hairline. The row moves 4 px up and keeps 10 px below; the
+// hairline stays on the same y (12 + 2 + 40 + 10 = 64, T3), mirrored in
+// `sidePanel.styles.scss`.
+$room-header-inset-top: 12px;
+$room-header-gap-bottom: 10px;
 $room-header-back-size: 28px;
 $room-header-back-gap: 8px;
 
 .sessionInfo {
+	// Frank, 2 Dec 2026: the pennants (topic, handover, appointments) hang
+	// below the header into the timeline's band; the timeline is a later,
+	// positioned sibling with its own background and painted over the
+	// bubble that peeks out below a pennant ("Übergabe angeboten" was cut
+	// off). The header now stacks above the timeline.
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	padding: $room-header-inset $room-header-inset 0;
+	padding: $room-header-inset-top $room-header-inset 0;
 	background-color: var(--m3-surface-container-lowest, #fff);
 	box-sizing: border-box;
 
@@ -50,7 +64,7 @@ $room-header-back-gap: 8px;
 		align-items: center;
 		box-sizing: content-box;
 		margin-left: 0;
-		padding: $room-header-gap-top 0 $room-header-gap;
+		padding: $room-header-gap-top 0 $room-header-gap-bottom;
 
 		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
 		// so it takes their colour in every scheme (light: the same pale
@@ -938,6 +952,13 @@ $room-header-back-gap: 8px;
 			#{$room-header-row},
 			calc(var(--conversation-header-title-size, 1.125rem) * 1.2)
 		);
+	}
+
+	// Name over role: the row grows with a larger personal text size
+	// instead of cutting the role line.
+	// (name 1.25rem + role 1rem; the 48 px avatar ring may overhang as before).
+	.sessionInfo__headerWrapper:has(.fittedHeaderTitle--withSubtitle) {
+		height: max(#{$room-header-row}, 2.25rem);
 	}
 
 	.sessionInfo__metaInfo {
