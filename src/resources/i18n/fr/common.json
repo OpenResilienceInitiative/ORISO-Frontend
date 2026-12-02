@@ -4325,7 +4325,13 @@
 			"selectedCount": "{{count}} sélectionné(s)",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
-			"clearSelection": "Annuler la sélection"
+			"clearSelection": "Annuler la sélection",
+			"menu": {
+				"selectAllOf": "Sélectionner tous les cas de {{name}}",
+				"counsellorRole": "Conseiller·ère",
+				"askerRole": "Personne en recherche de conseil"
+			},
+			"appointmentMark": "Prochain rendez-vous"
 		},
 		"consent": {
 			"title": "Une personne consultante demande l'accès à cette conversation",

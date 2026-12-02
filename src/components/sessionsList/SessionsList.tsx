@@ -41,11 +41,12 @@ import {
 	STATUS_EMPTY,
 	TopicSessionInterface
 } from '../../globalState/interfaces';
-import {
-	SessionCardAppointmentContext,
-	SessionListItemComponent
-} from '../sessionsListItem/SessionListItemComponent';
+import { SessionListItemComponent } from '../sessionsListItem/SessionListItemComponent';
 import { SessionsListSkeleton } from '../sessionsListItem/SessionsListItemSkeleton';
+import {
+	CaseHandoverPersonKind,
+	idsOfSamePerson
+} from './caseHandoverSelectAll';
 import { getModality, Modality } from '../session/getModality';
 import {
 	apiGetAskerSessionList,
@@ -2343,6 +2344,32 @@ export const SessionsList = ({
 		},
 		[caseHandoverBatch.submitting]
 	);
+	// Cards report whether they can be selected; the menu's "Alle Fälle von …"
+	// only marks those (granted and pending cases stay out).
+	const caseHandoverSelectableIds = useRef<Set<number>>(new Set());
+	const handleCaseHandoverSelectable = useCallback(
+		(sessionId: number, selectable: boolean) => {
+			if (selectable) caseHandoverSelectableIds.current.add(sessionId);
+			else caseHandoverSelectableIds.current.delete(sessionId);
+		},
+		[]
+	);
+	const handleCaseHandoverSelectAllOf = useCallback(
+		(session: ListItemInterface, kind: CaseHandoverPersonKind) => {
+			if (caseHandoverBatch.submitting) return;
+			const ids = idsOfSamePerson(
+				sortedSessions,
+				session,
+				kind,
+				caseHandoverSelectableIds.current
+			);
+			setCaseHandoverSelectedIds((current) => [
+				...current,
+				...ids.filter((id) => !current.includes(id))
+			]);
+		},
+		[caseHandoverBatch.submitting, sortedSessions]
+	);
 	const handleCloseCaseHandoverBatch = useCallback(() => {
 		// close() would drop the operation ids while the request still runs on
 		// the server; the outcome would be lost and a retry would not be idempotent.
@@ -2936,9 +2963,11 @@ export const SessionsList = ({
 		return next
 			? ({
 					openRoom,
-					active,
-					selection
-				}: SessionCardAppointmentContext) => (
+					active
+				}: {
+					openRoom: () => void;
+					active: boolean;
+				}) => (
 					<AppointmentSplitButton
 						entry={next}
 						role={timelineRole}
@@ -2946,7 +2975,6 @@ export const SessionsList = ({
 						fullWidth
 						onOpen={openRoom}
 						onAction={onAppointmentAction}
-						selection={selection}
 					/>
 				)
 			: undefined;
@@ -3448,6 +3476,18 @@ export const SessionsList = ({
 										)}
 										onCaseHandoverSelect={
 											handleCaseHandoverSelect
+										}
+										onCaseHandoverSelectable={
+											handleCaseHandoverSelectable
+										}
+										onCaseHandoverSelectAllOf={(kind) =>
+											handleCaseHandoverSelectAllOf(
+												activeSession,
+												kind
+											)
+										}
+										onCaseHandoverClearSelection={
+											handleCloseCaseHandoverBatch
 										}
 										onCaseHandoverBatchStart={() => {
 											setCaseHandoverBatchMode(true);

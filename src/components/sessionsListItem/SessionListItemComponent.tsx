@@ -1,4 +1,6 @@
-import type { SplitButtonSelection } from '../splitButton/SplitButton';
+import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
+import { caseHandoverPersonOf } from '../sessionsList/caseHandoverSelectAll';
+import { CardAppointmentButton } from './CardAppointmentButton';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
@@ -179,7 +181,8 @@ import {
 } from './supervisionListState';
 import {
 	CaseHandoverActionButton,
-	CaseHandoverActionState
+	CaseHandoverActionState,
+	CaseHandoverMenuItem
 } from './CaseHandoverActionButton';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
@@ -187,11 +190,6 @@ import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 export interface SessionCardAppointmentContext {
 	openRoom: () => void;
 	active: boolean;
-	/**
-	 * Handover batch mode: the case's checkbox, attached in front of the
-	 * appointment button so the card keeps a single row below its text.
-	 */
-	selection?: SplitButtonSelection;
 }
 
 export interface SessionListItemProps {
@@ -213,6 +211,12 @@ export interface SessionListItemProps {
 	caseHandoverSelected?: boolean;
 	onCaseHandoverSelect?: (sessionId: number) => void;
 	onCaseHandoverBatchStart?: () => void;
+	/** Batch mode: whether this card can be selected, for "Alle Fälle von …". */
+	onCaseHandoverSelectable?: (sessionId: number, selectable: boolean) => void;
+	/** Batch mode menu: select every loaded case of this card's person. */
+	onCaseHandoverSelectAllOf?: (kind: CaseHandoverPersonKind) => void;
+	/** Batch mode menu: "Auswahl aufheben". */
+	onCaseHandoverClearSelection?: () => void;
 	/**
 	 * Label of the room's next appointment (ADR-021). Set: a grey clock circle
 	 * joins the avatar stack. Timeline prototype only until it ships.
@@ -306,6 +310,9 @@ export const SessionListItemComponent = ({
 	caseHandoverSelected = false,
 	onCaseHandoverSelect,
 	onCaseHandoverBatchStart,
+	onCaseHandoverSelectable,
+	onCaseHandoverSelectAllOf,
+	onCaseHandoverClearSelection,
 	upcomingAppointment,
 	upcomingAppointmentModality,
 	appointmentAction,
@@ -727,6 +734,16 @@ export const SessionListItemComponent = ({
 		caseHandoverCandidate &&
 		!caseHandoverStatusLoading &&
 		(!caseHandoverStatus?.canViewContent || caseHandoverStatus?.hasRequest);
+	// Tell the list whether this case may be marked by "Alle Fälle von …".
+	const handoverSessionId = sessionItem?.id;
+	const handoverSelectable = Boolean(canBatchSelectCaseHandover);
+	useEffect(() => {
+		if (handoverSessionId === undefined || !onCaseHandoverSelectable) {
+			return undefined;
+		}
+		onCaseHandoverSelectable(handoverSessionId, handoverSelectable);
+		return () => onCaseHandoverSelectable(handoverSessionId, false);
+	}, [handoverSessionId, handoverSelectable, onCaseHandoverSelectable]);
 
 	const displayLastMessage = useMemo(() => {
 		if (!plainTextLastMessage) return plainTextLastMessage;
@@ -1452,6 +1469,40 @@ export const SessionListItemComponent = ({
 		);
 	}
 
+	// The select button's options (Frank, 2 Dec 2026): mark every loaded case
+	// of this card's counsellor or advice seeker; the role says who is who.
+	const handoverCounsellor = caseHandoverPersonOf(
+		activeSession,
+		'counsellor'
+	);
+	const handoverAsker = caseHandoverPersonOf(activeSession, 'asker');
+	const caseHandoverBatchMenuItems: CaseHandoverMenuItem[] = [];
+	if (handoverCounsellor) {
+		caseHandoverBatchMenuItems.push({
+			key: 'selectAllOfCounsellor',
+			title: translate('caseHandover.batch.menu.selectAllOf', {
+				name: handoverCounsellor.name
+			}),
+			description: translate('caseHandover.batch.menu.counsellorRole'),
+			onSelect: () => onCaseHandoverSelectAllOf?.('counsellor')
+		});
+	}
+	if (handoverAsker) {
+		caseHandoverBatchMenuItems.push({
+			key: 'selectAllOfAsker',
+			title: translate('caseHandover.batch.menu.selectAllOf', {
+				name: handoverAsker.name
+			}),
+			description: translate('caseHandover.batch.menu.askerRole'),
+			onSelect: () => onCaseHandoverSelectAllOf?.('asker')
+		});
+	}
+	caseHandoverBatchMenuItems.push({
+		key: 'clearSelection',
+		title: translate('caseHandover.batch.clearSelection'),
+		onSelect: () => onCaseHandoverClearSelection?.()
+	});
+
 	// FE#1725 batch mode: the case's own row below the text, like the
 	// appointment row. Beside Mail/Video the "Select" label was cut short.
 	const caseHandoverAction = (inRow = false) => (
@@ -1488,20 +1539,16 @@ export const SessionListItemComponent = ({
 			}
 			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
 			onSelectMultiple={onCaseHandoverBatchStart}
+			batchMenuItems={caseHandoverBatchMenuItems}
 		/>
 	);
-	const caseHandoverSelectable =
-		caseHandoverActionState !== 'accessGranted' &&
-		caseHandoverActionState !== 'awaitingApproval';
+	// Frank, 2 Dec 2026: in batch mode every card gets one row below its text,
+	// the select split button (checkbox + options) and, if the case has an
+	// appointment, a round appointment button beside it with a dark tooltip.
 	const caseHandoverInRow = Boolean(
 		caseHandoverBatchMode && canShowCaseHandoverAction
 	);
-	// With an appointment the checkbox is attached to its button (one row).
-	const caseHandoverOnAppointment =
-		caseHandoverInRow &&
-		Boolean(appointmentAction) &&
-		caseHandoverSelectable;
-	const caseHandoverRow = caseHandoverInRow && !caseHandoverOnAppointment && (
+	const caseHandoverRow = caseHandoverInRow && (
 		<div
 			className="sessionsListItem__appointment sessionsListItem__appointment--select"
 			data-cy="session-card-handover-select-row"
@@ -1509,6 +1556,13 @@ export const SessionListItemComponent = ({
 			<div className="sessionsListItem__appointmentButton">
 				{caseHandoverAction(true)}
 			</div>
+			{upcomingAppointment && (
+				<CardAppointmentButton
+					label={upcomingAppointment}
+					modality={upcomingAppointmentModality}
+					onOpen={handleOnClick}
+				/>
+			)}
 		</div>
 	);
 
@@ -1524,21 +1578,7 @@ export const SessionListItemComponent = ({
 				<div className="sessionsListItem__appointmentButton">
 					{appointmentAction({
 						openRoom: handleOnClick,
-						active: Boolean(isChatActive),
-						selection: caseHandoverOnAppointment
-							? {
-									checked: Boolean(caseHandoverSelected),
-									onChange: () =>
-										onCaseHandoverSelect?.(
-											activeSession.item.id
-										),
-									label: translate(
-										'caseHandover.batch.selectCase'
-									),
-									describedBy: caseNameId,
-									dataCy: 'case-handover-action-select'
-								}
-							: undefined
+						active: Boolean(isChatActive)
 					})}
 				</div>
 				{kind && (
@@ -2173,7 +2213,7 @@ export const SessionListItemComponent = ({
 									outline={false}
 								/>
 							)}
-							{upcomingAppointment && (
+							{upcomingAppointment && !caseHandoverInRow && (
 								<UpcomingAppointmentClock
 									label={upcomingAppointment}
 									modality={upcomingAppointmentModality}
@@ -2447,7 +2487,7 @@ export const SessionListItemComponent = ({
 					}
 				/>
 				{caseHandoverRow}
-				{appointmentRowWith()}
+				{!caseHandoverInRow && appointmentRowWith()}
 			</div>
 			{overlayActive && overlayItem && (
 				<Overlay

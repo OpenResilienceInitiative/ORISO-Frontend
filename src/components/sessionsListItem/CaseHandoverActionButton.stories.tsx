@@ -94,6 +94,8 @@ const staticStory = (
 });
 
 const PRIMARY_RGB = 'rgb(165, 0, 10)';
+/** A selected case: the grey tonal fill of a chosen split button (Frank, 2 Dec 2026). */
+const TONAL_RGB = 'rgb(77, 86, 96)';
 
 /** Main segment of the split button (checkbox host or action button). */
 const mainSegment = (root: HTMLElement) =>
@@ -138,7 +140,7 @@ export const BatchSelectUnchecked: Story = {
 	}
 };
 
-/** Selected: filled primary segment with a ticked checkbox. */
+/** Selected: grey tonal segment with a ticked checkbox, as a chosen appointment. */
 export const BatchSelectChecked: Story = {
 	...staticStory('requestAccess', { batchMode: true, selected: true }),
 	play: async ({ canvasElement }) => {
@@ -148,12 +150,13 @@ export const BatchSelectChecked: Story = {
 		).toBeChecked();
 		await expect(
 			getComputedStyle(mainSegment(canvasElement)).backgroundColor
-		).toBe(PRIMARY_RGB);
+		).toBe(TONAL_RGB);
 	}
 };
 
 /**
- * Dark, hovered: the primary hover fill is the dark-red container, so the
+ * Dark, hovered: the selected fill keeps a readable label (tonal container
+ * in dark). Before 2 Dec 2026 the fill was the primary red, so the
  * label must switch to the container's own ink (on dev it stayed deep red,
  * about 1.3:1).
  */
@@ -271,7 +274,7 @@ export const ActiveCardIsNotSelected: Story = {
 		).toBe(true);
 		await expect(
 			getComputedStyle(mainSegment(selectedCard)).backgroundColor
-		).toBe(PRIMARY_RGB);
+		).toBe(TONAL_RGB);
 	}
 };
 
@@ -463,7 +466,7 @@ export const BatchToggleInteraction: Story = {
 		await waitFor(() =>
 			expect(
 				getComputedStyle(mainSegment(canvasElement)).backgroundColor
-			).toBe(PRIMARY_RGB)
+			).toBe(TONAL_RGB)
 		);
 		// Clicking the visible label toggles too (whole segment is the target).
 		await userEvent.click(canvas.getByText(labels.selectCase));

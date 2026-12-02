@@ -4299,7 +4299,13 @@
 			"selectedCount": "{{count}} ተመሪጹ",
 			"start": "ብዙሓት ጉዳያት ምረጽ",
 			"title": "ናይ ብዙሓት ሕቶ ተበጻሕነት",
-			"clearSelection": "ምርጫ ኣልግስ"
+			"clearSelection": "ምርጫ ኣልግስ",
+			"menu": {
+				"selectAllOf": "ኩሉ ጉዳያት {{name}} ምረጽ",
+				"counsellorRole": "ኣማኻሪ",
+				"askerRole": "ምኽሪ ዝደሊ"
+			},
+			"appointmentMark": "ዝቕጽል ቆጸራ"
 		},
 		"consent": {
 			"title": "ሓደ ኣማኻሪ ናብዚ ዝርርብ ተበጻሕነት ይሓትት ኣሎ",

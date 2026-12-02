@@ -4348,7 +4348,13 @@
 			"selectedCount": "{{count}} ausgewählt",
 			"start": "Mehrere Fälle auswählen",
 			"title": "Mehrfach-Zugriffsanfrage",
-			"clearSelection": "Auswahl aufheben"
+			"clearSelection": "Auswahl aufheben",
+			"menu": {
+				"selectAllOf": "Alle Fälle von {{name}} auswählen",
+				"counsellorRole": "Berater:in",
+				"askerRole": "Ratsuchende:r"
+			},
+			"appointmentMark": "Nächster Termin"
 		},
 		"consent": {
 			"sender": "Carimat",

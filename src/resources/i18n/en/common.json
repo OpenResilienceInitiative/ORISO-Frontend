@@ -4294,7 +4294,13 @@
 			"selectedCount": "{{count}} selected",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
-			"clearSelection": "Clear selection"
+			"clearSelection": "Clear selection",
+			"menu": {
+				"selectAllOf": "Select all cases of {{name}}",
+				"counsellorRole": "Counsellor",
+				"askerRole": "Advice seeker"
+			},
+			"appointmentMark": "Next appointment"
 		},
 		"consent": {
 			"sender": "Carimat",

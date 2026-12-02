@@ -51,6 +51,14 @@ export interface CaseHandoverActionLabels {
 	selectMultipleDescription: string;
 }
 
+/** One option of the select button's menu in batch mode. */
+export interface CaseHandoverMenuItem {
+	key: string;
+	title: string;
+	description?: string;
+	onSelect: () => void;
+}
+
 interface CaseHandoverActionButtonProps {
 	labels: CaseHandoverActionLabels;
 	state: CaseHandoverActionState;
@@ -76,6 +84,11 @@ interface CaseHandoverActionButtonProps {
 	 * card's row below its text, the same row and size as an appointment.
 	 */
 	size?: 'compact' | 'xsmall';
+	/**
+	 * Batch mode (Frank, 2 Dec 2026): the select button's chevron menu, e.g.
+	 * "Alle Fälle von <Berater:in> auswählen". Without items there is no chevron.
+	 */
+	batchMenuItems?: CaseHandoverMenuItem[];
 }
 
 const IconCheckSmall = () => (
@@ -136,7 +149,8 @@ export const CaseHandoverActionButton = ({
 	tourTarget,
 	onToggleSelect,
 	onSelectMultiple,
-	size = 'compact'
+	size = 'compact',
+	batchMenuItems
 }: CaseHandoverActionButtonProps) => {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement | null>(null);
@@ -200,19 +214,29 @@ export const CaseHandoverActionButton = ({
 					? labels.accessDenied
 					: labels.requestAccess;
 	const StateIcon = STATE_ICON[state];
-	// Explicit variants: outlined = not chosen, primary = selected.
+	// Explicit variants: outlined = not chosen, tonal (grey) = selected, the
+	// same chosen state as an appointment split button (Frank, 2 Dec 2026).
 	const variant: SplitButtonVariant =
-		isSelection && selected ? 'primary' : 'outlined';
+		isSelection && selected ? 'tonal' : 'outlined';
 
-	const menuItems = [
-		{
-			key: 'selectMultiple',
-			title: labels.selectMultipleTitle,
-			description: labels.selectMultipleDescription,
-			Icon: IconCheckBoxMenu,
-			onSelect: onSelectMultiple
+	const menuItems: Array<
+		Omit<CaseHandoverMenuItem, 'onSelect'> & {
+			onSelect?: () => void;
+			Icon?: React.ComponentType;
 		}
-	];
+	> = batchMode
+		? isSelection
+			? (batchMenuItems ?? [])
+			: []
+		: [
+				{
+					key: 'selectMultiple',
+					title: labels.selectMultipleTitle,
+					description: labels.selectMultipleDescription,
+					Icon: IconCheckBoxMenu,
+					onSelect: onSelectMultiple
+				}
+			];
 
 	return (
 		<div
@@ -274,7 +298,9 @@ export const CaseHandoverActionButton = ({
 						: undefined
 				}
 				onToggleMenu={
-					batchMode ? undefined : () => setMenuOpen((open) => !open)
+					menuItems.length > 0
+						? () => setMenuOpen((open) => !open)
+						: undefined
 				}
 				open={menuOpen}
 				menuLabel={labels.menuLabel}
@@ -325,9 +351,11 @@ export const CaseHandoverActionButton = ({
 									<span className="sessionsListItem__handoverActionMenuItemTitle">
 										{item.title}
 									</span>
-									<span className="sessionsListItem__handoverActionMenuItemDescription">
-										{item.description}
-									</span>
+									{item.description && (
+										<span className="sessionsListItem__handoverActionMenuItemDescription">
+											{item.description}
+										</span>
+									)}
 								</span>
 							</button>
 						))}

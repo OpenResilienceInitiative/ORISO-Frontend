@@ -1,0 +1,58 @@
+// Batch case handover: the appointment as a round button beside the select
+// split button, with the same dark plain tooltip as the participant stack.
+.cardAppointmentButton {
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+
+	&__button {
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
+		cursor: pointer;
+
+		svg {
+			width: 20px;
+			height: 20px;
+			fill: currentcolor;
+		}
+
+		&:hover {
+			background: var(--m3-surface-container-high, #ece6e6);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+	}
+
+	&__tip {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 6px);
+		z-index: 40;
+		padding: 4px 8px;
+		border-radius: 4px;
+		background: var(--m3-inverse-surface, #313030);
+		color: var(--m3-inverse-on-surface, #f4f0ef);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		letter-spacing: 0.5px;
+		white-space: nowrap;
+		pointer-events: none;
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 120ms ease;
+	}
+
+	&[data-open] &__tip {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cardAppointmentButton__tip {
+		transition: none;
+	}
+}

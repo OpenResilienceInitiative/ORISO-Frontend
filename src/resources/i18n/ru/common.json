@@ -4332,7 +4332,13 @@
 			"selectedCount": "Выбрано: {{count}}",
 			"start": "Выбрать несколько случаев",
 			"title": "Групповой запрос доступа",
-			"clearSelection": "Снять выбор"
+			"clearSelection": "Снять выбор",
+			"menu": {
+				"selectAllOf": "Выбрать все случаи: {{name}}",
+				"counsellorRole": "Консультант",
+				"askerRole": "Обратившийся за помощью"
+			},
+			"appointmentMark": "Следующая встреча"
 		},
 		"consent": {
 			"title": "Консультант просит доступ к этой беседе",

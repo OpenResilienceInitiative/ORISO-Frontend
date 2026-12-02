@@ -4325,7 +4325,13 @@
 			"selectedCount": "{{count}} tanesi seçildi",
 			"start": "Birden fazla vaka seç",
 			"title": "Toplu erişim talebi",
-			"clearSelection": "Seçimi kaldır"
+			"clearSelection": "Seçimi kaldır",
+			"menu": {
+				"selectAllOf": "{{name}} kişisinin tüm vakalarını seç",
+				"counsellorRole": "Danışman",
+				"askerRole": "Danışan"
+			},
+			"appointmentMark": "Sonraki randevu"
 		},
 		"consent": {
 			"title": "Bir danışman bu görüşmeye erişim istiyor",

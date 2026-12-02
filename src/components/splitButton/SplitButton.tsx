@@ -75,12 +75,6 @@ export interface SplitButtonProps {
 	mainLabel?: string;
 	/** Renders the main segment as a checkbox instead of a button. */
 	selection?: SplitButtonSelection;
-	/**
-	 * A checkbox segment in front of the main button (case selection on an
-	 * appointment row): the button keeps its own action, the box only selects.
-	 * The label is the checkbox's accessible name; it is not shown.
-	 */
-	leadingSelection?: SplitButtonSelection;
 	/** Popup type the chevron advertises; `menu` for role="menu" popups. */
 	menuPopup?: 'listbox' | 'menu';
 	/** id of the open popup (`aria-controls` on the chevron). */
@@ -119,7 +113,6 @@ export const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
 			size = 'medium',
 			mainLabel,
 			selection,
-			leadingSelection,
 			menuPopup = 'listbox',
 			menuId,
 			trailingRef,
@@ -139,7 +132,6 @@ export const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
 			size === 'small' && 'splitButton--small',
 			size === 'compact' && 'splitButton--compact',
 			fullWidth && 'splitButton--fullWidth',
-			leadingSelection && 'splitButton--withLeading',
 			disabled && 'splitButton--disabled',
 			open && !disabled && 'splitButton--open',
 			className
@@ -154,26 +146,6 @@ export const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
 				id={id}
 				data-tour-target={tourTarget}
 			>
-				{leadingSelection && (
-					<div
-						className="splitButton__segment splitButton__leading"
-						data-selected={leadingSelection.checked || undefined}
-					>
-						<M3Checkbox
-							checked={leadingSelection.checked}
-							onChange={leadingSelection.onChange}
-							label={leadingSelection.label}
-							describedBy={leadingSelection.describedBy}
-							disabled={disabled}
-							dataCy={leadingSelection.dataCy}
-							tone={
-								variant === 'primary' ? 'onPrimary' : 'inherit'
-							}
-							hideLabel
-							fill
-						/>
-					</div>
-				)}
 				{selection ? (
 					<div className="splitButton__segment splitButton__main splitButton__main--selection">
 						<M3Checkbox
