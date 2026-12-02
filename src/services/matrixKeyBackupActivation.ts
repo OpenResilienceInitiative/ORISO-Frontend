@@ -18,7 +18,9 @@ import type { MatrixClient } from 'matrix-js-sdk';
  * creation stays with the silent bootstrap of ADR-019.
  *
  * Privacy: the backup stays end-to-end encrypted; this only asks the SDK to
- * use it. Nothing here reads, logs or reports key material.
+ * use it. Nothing here logs or reports key material. The SDK can only say
+ * whether this device holds the backup key by handing out a copy of it; that
+ * copy is checked for presence and wiped at once.
  */
 
 export type KeyBackupActivationDecision =
@@ -80,14 +82,19 @@ export const ensureKeyBackupActive = async (
 			crypto.getActiveSessionBackupVersion(),
 			crypto.getSessionBackupPrivateKey()
 		]);
+		const hasDecryptionKey = decryptionKey !== null;
+		decryptionKey?.fill(0);
 		const serverVersion = backupInfo?.version ?? null;
 		const decision = decideKeyBackupActivation({
 			serverVersion,
 			activeVersion,
-			hasDecryptionKey: decryptionKey !== null
+			hasDecryptionKey
 		});
 		if (decision !== 'enable') return done({ result: decision });
-		await crypto.checkKeyBackupAndEnable();
+		// The SDK resolves null instead of throwing when it could not reach the
+		// server backup (offline) or found none: the check did not complete.
+		if (!(await crypto.checkKeyBackupAndEnable()))
+			return done({ result: 'error' });
 		const enabled =
 			(await crypto.getActiveSessionBackupVersion()) === serverVersion;
 		return done({ result: enabled ? 'enabled' : 'untrusted' });

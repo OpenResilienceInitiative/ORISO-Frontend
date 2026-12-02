@@ -21,11 +21,19 @@ const buildCrypto = (
 	let active: string | null = null;
 	return {
 		getKeyBackupInfo: vi.fn().mockResolvedValue({ version: '7' }),
-		getSessionBackupPrivateKey: vi.fn().mockResolvedValue(KEY),
+		// The SDK hands out a fresh copy on every call.
+		getSessionBackupPrivateKey: vi.fn(async () => KEY.slice()),
 		getActiveSessionBackupVersion: vi.fn(async () => active),
+		// A completed check resolves with the backup and its trust.
 		checkKeyBackupAndEnable: vi.fn(async () => {
 			active = activeAfterEnable;
-			return null;
+			return {
+				backupInfo: { version: '7' },
+				trustInfo: {
+					trusted: false,
+					matchesDecryptionKey: activeAfterEnable !== null
+				}
+			};
 		}),
 		...overrides
 	};
@@ -136,6 +144,32 @@ describe('ensureKeyBackupActive', () => {
 		await expect(ensureKeyBackupActive(buildClient(crypto))).resolves.toBe(
 			'untrusted'
 		);
+	});
+
+	/* matrix-js-sdk resolves checkKeyBackupAndEnable() with null, without
+	   throwing, when its request for the server backup fails (offline). That is
+	   not a backup the SDK refuses to trust. */
+	it('reports a check that could not complete as an error, not as untrusted', async () => {
+		const crypto = buildCrypto({
+			checkKeyBackupAndEnable: vi.fn().mockResolvedValue(null)
+		});
+		const report = vi.fn();
+
+		await expect(
+			ensureKeyBackupActive(buildClient(crypto), report)
+		).resolves.toBe('error');
+		expect(report).toHaveBeenCalledWith({ result: 'error' });
+	});
+
+	it('does not keep a copy of the backup key it only checked for', async () => {
+		const copy = new Uint8Array(32).fill(5);
+		const crypto = buildCrypto({
+			getSessionBackupPrivateKey: vi.fn().mockResolvedValue(copy)
+		});
+
+		await ensureKeyBackupActive(buildClient(crypto));
+
+		expect(Array.from(copy).every((byte) => byte === 0)).toBe(true);
 	});
 
 	it('never throws, and never reports key material', async () => {
