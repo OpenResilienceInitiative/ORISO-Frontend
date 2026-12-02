@@ -32,14 +32,15 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
    and date stay as in the list, and so do its colours: no handover-only fill or
    border, and the person's own avatar instead of the silent-member eye (Frank,
    2 Dec 2026), so read, unread, active and the contrast modes look as everywhere
-   else. The last-message line never shows content for a locked case: it shows the
-   existing "hidden preview" text. With an appointment that text keeps its first
-   line (ellipsis) and the next appointment sits in the Mail row, left of Mail, as an
+   else. The last-message line never shows content for a locked case: it says who is
+   who — "Ratsuchende:r · Berater:in: ‹Name›", built from the role words the menu
+   already uses (Frank, 2 Dec 2026). With an appointment that line keeps one line
+   (ellipsis) and the next appointment sits in the Mail row, left of Mail, as an
    outlined appointment split button (date and kind only for now; a long date ends
    in an ellipsis). Storybook stories use `runtimeSessionCard`, never a stand-in.
 2. **Select split button.** Every case the counsellor can take over gets one row
    below the text with the select split button, the same atom and size as the
-   appointment split button: checkbox + label "Auswählen" | chevron. Outlined when
+   appointment split button: checkbox + label "Fall auswählen" | chevron. Outlined when
    not chosen, tonal grey when chosen. The chevron menu offers "Alle Fälle von
    ‹Berater:in› auswählen", "Alle Fälle von ‹Ratsuchende:r› auswählen" (each with
    its role underneath) and "Auswahl aufheben". "Alle Fälle von …" matches only
@@ -49,7 +50,7 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
    select row appears only on cases that can be handed over. The type filter keeps
    narrowing the list as before.
 4. **States are the same button.** "Wartet auf Freigabe" and "Zugriff erteilt" are
-   the same split button, grey, with an icon. Pending: menu "Anfrage zurückziehen"
+   the same split button in its tonal variant (no own colours), with an icon. Pending: menu "Anfrage zurückziehen"
    (works with this release; UserService withdraw extended to PULL by the requester).
    Granted: menu "Fall öffnen".
 5. **No appointment circle in the search.** The outlined appointment split button in

@@ -217,10 +217,13 @@ export const CaseHandoverActionButton = ({
 					? labels.accessDenied
 					: labels.requestAccess;
 	const StateIcon = STATE_ICON[state];
-	// Explicit variants: outlined = not chosen, tonal (grey) = selected, the
-	// same chosen state as an appointment split button (Frank, 2 Dec 2026).
+	// Explicit variants: outlined = not chosen, tonal = selected, the same
+	// chosen state as an appointment split button. Pending and granted in the
+	// search are tonal too — our variant, no own colours (Frank, 2 Dec 2026).
 	const variant: SplitButtonVariant =
-		isSelection && selected ? 'tonal' : 'outlined';
+		(isSelection && selected) || (batchMode && isLocked)
+			? 'tonal'
+			: 'outlined';
 
 	// Batch mode only (ADR-024): the select button offers "Alle Fälle von …",
 	// pending/granted offer withdraw/open. "Request access" has no chevron.

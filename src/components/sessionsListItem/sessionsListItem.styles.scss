@@ -1624,11 +1624,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			}
 		}
 
-		&--status .splitButton__main,
+		// A status is information, not a disabled control: full strength,
+		// no not-allowed cursor. Colours come from the split button variant.
 		&--status .splitButton__main:disabled {
-			background: var(--m3-surface-variant, #e0e2e5);
-			border-color: transparent;
-			color: var(--m3-on-surface-variant, #444748);
 			cursor: default;
 			opacity: 1;
 		}

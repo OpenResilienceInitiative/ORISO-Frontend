@@ -2300,14 +2300,19 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		]);
 	});
 
-	it('shows the hidden-preview line on a found case, never its last message (ADR-024)', async () => {
+	it('says who is who on a found case — advice seeker and counsellor — never its last message (ADR-024, Frank 2 Dec 2026)', async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
 			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
 		);
 		const card = caseCard(view, 'Client eleven')!;
-		expect(card.textContent).toContain('caseHandover.list.hiddenPreview');
+		expect(card.textContent).toContain(
+			'caseHandover.batch.menu.askerRole · caseHandover.batch.menu.counsellorRole: Patty B.'
+		);
+		expect(card.textContent).not.toContain(
+			'caseHandover.list.hiddenPreview'
+		);
 		expect(card.textContent).not.toContain('Test message');
 	});
 

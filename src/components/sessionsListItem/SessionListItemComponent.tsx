@@ -2223,9 +2223,12 @@ export const SessionListItemComponent = ({
 										// line; the appointment sits in the Mail row.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
-												lastMessage={translate(
-													'caseHandover.list.hiddenPreview'
-												)}
+												lastMessage={
+													handover.peopleLine ??
+													translate(
+														'caseHandover.list.hiddenPreview'
+													)
+												}
 												lastMessageType={null}
 												language={language}
 											/>
@@ -2239,9 +2242,10 @@ export const SessionListItemComponent = ({
 										<SessionListItemLastMessage
 											lastMessage={
 												caseHandoverContentLocked
-													? translate(
+													? (handover.peopleLine ??
+														translate(
 															'caseHandover.list.hiddenPreview'
-														)
+														))
 													: displayLastMessage
 											}
 											glyphs={

@@ -49,6 +49,12 @@ export interface CaseHandoverCard {
 	selectMenuItems: CaseHandoverMenuItem[];
 	/** Pending: withdraw the own request. Granted: open the case. */
 	statusMenuItems: CaseHandoverMenuItem[];
+	/**
+	 * Selection mode: who is who on a card whose messages stay hidden —
+	 * "Ratsuchende:r · Berater:in: ‹Name›" (Frank, 2 Dec 2026). Built from the
+	 * role words the menu already uses, so every language has them.
+	 */
+	peopleLine?: string;
 }
 
 /**
@@ -126,6 +132,14 @@ export const useCaseHandoverCard = ({
 		onSelect: () => onClearSelection?.()
 	});
 
+	const counsellor = caseHandoverPersonOf(session, 'counsellor');
+	const askerRole = translate('caseHandover.batch.menu.askerRole');
+	const peopleLine = !batchMode
+		? undefined
+		: counsellor
+			? `${askerRole} · ${translate('caseHandover.batch.menu.counsellorRole')}: ${counsellor.name}`
+			: askerRole;
+
 	const statusMenuItems: CaseHandoverMenuItem[] = [];
 	if (actionState === 'awaitingApproval' && sessionId !== undefined) {
 		statusMenuItems.push({
@@ -151,6 +165,7 @@ export const useCaseHandoverCard = ({
 		inRow,
 		inPreview: showsAction && !inRow,
 		selectMenuItems,
-		statusMenuItems
+		statusMenuItems,
+		peopleLine
 	};
 };

@@ -4295,7 +4295,7 @@
 			"confirm": "Request selected",
 			"required": "Select at least one case and a reason, and add an explanation where it is required.",
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
-			"selectCase": "Select",
+			"selectCase": "Select case",
 			"selectedCount": "{{count}} selected",
 			"openReason_one": "Open the case handover for {{count}} case",
 			"openReason": "Open the case handover for {{count}} cases",

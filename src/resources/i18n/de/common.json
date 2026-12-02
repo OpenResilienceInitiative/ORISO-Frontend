@@ -4349,7 +4349,7 @@
 			"confirm": "Auswahl anfragen",
 			"required": "Wählen Sie mindestens einen Fall und einen Grund; ist die Begründung Pflicht, ergänzen Sie sie.",
 			"result": "{{granted}} übertragen, {{pending}} ausstehend, {{denied}} abgelehnt, {{failed}} fehlgeschlagen.",
-			"selectCase": "Auswählen",
+			"selectCase": "Fall auswählen",
 			"selectedCount": "{{count}} ausgewählt",
 			"openReason_one": "Fallübergabe für {{count}} Fall öffnen",
 			"openReason": "Fallübergabe für {{count}} Fälle öffnen",

@@ -405,8 +405,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const HIDDEN_PREVIEW =
-	'Informationen bleiben verborgen, bis die Anfrage freigegeben ist';
+/** Frank (2 Dec 2026): who is who instead of "information hidden". */
+const ROLE_LINE = (counsellor: string) =>
+	`Ratsuchende:r · Berater:in: ${counsellor}`;
+
+/**
+ * Pending and granted use the split button's own tonal variant: both
+ * segments the same colour, nothing painted over the main segment.
+ */
+const expectTonalStatus = async (row: HTMLElement) => {
+	const split = row.querySelector<HTMLElement>('.splitButton')!;
+	await expect(split.classList).toContain('splitButton--tonal');
+	const [main, chevron] = Array.from(
+		split.querySelectorAll<HTMLElement>('.splitButton__segment')
+	);
+	await expect(getComputedStyle(main).backgroundColor).toBe(
+		getComputedStyle(chevron).backgroundColor
+	);
+	await expect(getComputedStyle(main).opacity).toBe('1');
+};
 const MENU_LABEL = 'Optionen zur Fallübergabe';
 
 const cardOf = (canvasElement: HTMLElement, id: number) =>
@@ -494,7 +511,9 @@ export const SearchResultUnselected: Story = {
 		}
 		const first = cardOf(canvasElement, 7001);
 		await expect(first.textContent).toContain('carlotta-mainz');
-		await expect(first.textContent).toContain(HIDDEN_PREVIEW);
+		// Who is who, instead of "information hidden" (Frank, 2 Dec 2026).
+		await expect(first.textContent).toContain(ROLE_LINE('Marge Simpson'));
+		await expect(first.textContent).not.toContain('Informationen bleiben');
 		// The Mail icon is drawn: its picture is a mask with a real image,
 		// not an empty grey/black box.
 		const icon = first.querySelector<HTMLElement>(
@@ -535,7 +554,7 @@ export const SelectOneShowsReason: Story = {
 			row.getBoundingClientRect().width * 0.8
 		);
 		const label = row.querySelector<HTMLElement>('.m3Checkbox__label')!;
-		await expect(label.textContent).toBe('Auswählen');
+		await expect(label.textContent).toBe('Fall auswählen');
 		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
 	}
 };
@@ -629,6 +648,8 @@ export const PendingWithdraw: Story = {
 		await expect(within(row).queryByRole('checkbox')).toBeNull();
 		await expect(row.textContent).toContain('Angefragt');
 		await expect(row.querySelector('.splitButton')).toBeVisible();
+		// Our tonal variant, no own colours (Frank, 2 Dec 2026).
+		await expectTonalStatus(row);
 		await expect(
 			row.querySelector('.sessionsListItem__handoverAction--status')
 		).not.toBeNull();
@@ -654,6 +675,7 @@ export const GrantedOpenCase: Story = {
 		)!;
 		await expect(within(row).queryByRole('checkbox')).toBeNull();
 		await expect(row.textContent).toContain('Zugriff freigegeben');
+		await expectTonalStatus(row);
 		const menu = await openMenuOf(canvasElement, GRANTED_ID, userEvent);
 		await waitFor(() =>
 			expect(
@@ -693,7 +715,7 @@ export const AppointmentBesideMail: Story = {
 		const note = card.querySelector<HTMLElement>(
 			'.sessionsListItem__previewOneLine .sessionsListItem__subject'
 		)!;
-		await expect(note.textContent).toContain(HIDDEN_PREVIEW);
+		await expect(note.textContent).toContain(ROLE_LINE('Marge Simpson'));
 		await expect(getComputedStyle(note).textOverflow).toBe('ellipsis');
 		await expect(note.getBoundingClientRect().height).toBeLessThan(24);
 		await expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(
