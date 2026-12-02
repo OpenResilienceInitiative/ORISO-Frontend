@@ -1,23 +1,21 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-	Alert,
-	Dialog,
-	DialogActions,
-	DialogContent,
-	DialogContentText,
-	DialogTitle,
-	TextField
-} from '@mui/material';
-import { SelectChangeEvent } from '@mui/material/Select';
-import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
-import { OrisoSelect, OrisoSelectOption } from '../form/OrisoSelect';
+import { Alert, TextField } from '@mui/material';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
+import './furtherCounselling.styles.scss';
 import { apiGetTopicsData } from '../../api/apiGetTopicsData';
 import { apiPostFurtherCounsellingRecommendation } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { TopicsDataInterface } from '../../globalState/interfaces';
-import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
+import {
+	getRegistrationTopicDisplay,
+	getRegistrationTopicIcon,
+	getRegistrationTopicKey
+} from '../registration/registrationDesign/registrationDesign';
+import { TopicSearchField } from '../registration/topicSearch/TopicSearchField';
+import { buildTopicSearchIndex } from '../registration/topicSearch/topicSearchEngine';
+import { buildTopicSearchDocuments } from '../registration/topicSearch/topicSearchDocuments';
 import { FURTHER_COUNSELLING_NOTE_MAX_LENGTH } from './furtherCounsellingNotices';
 
 export interface RecommendFurtherCounsellingDialogProps {
@@ -48,9 +46,10 @@ export const RecommendFurtherCounsellingDialog = ({
 	onSent
 }: RecommendFurtherCounsellingDialogProps) => {
 	const { t: translate, i18n } = useTranslation();
+	const locale = i18n?.language;
 	const [topics, setTopics] = useState<TopicsDataInterface[]>([]);
 	const [topicsFailed, setTopicsFailed] = useState(false);
-	const [topicId, setTopicId] = useState('');
+	const [topicId, setTopicId] = useState<number | null>(null);
 	const [note, setNote] = useState('');
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -70,22 +69,41 @@ export const RecommendFurtherCounsellingDialog = ({
 		};
 	}, [open]);
 
-	const topicOptions: OrisoSelectOption[] = topics
-		.map((topic) => ({
-			value: topic.id.toString(),
-			label:
-				getRegistrationTopicDisplay(topic, i18n?.language)?.title ||
-				topic.name
-		}))
-		.sort((a, b) => a.label.localeCompare(b.label));
+	// Same catalogue, icons and multilingual search terms as registration.
+	const search = useMemo(
+		() => ({
+			entries: topics.map((topic) => ({
+				topicId: topic.id,
+				title:
+					getRegistrationTopicDisplay(topic, locale)?.title ||
+					topic.name,
+				icon: getRegistrationTopicIcon(topic)
+			})),
+			index: buildTopicSearchIndex(
+				buildTopicSearchDocuments(
+					topics.map((topic) => ({
+						id: topic.id,
+						key: getRegistrationTopicKey(topic),
+						extraTitles: [
+							topic.name,
+							topic.titles?.long,
+							topic.titles?.short
+						].filter(Boolean) as string[],
+						extraDescription: topic.description
+					}))
+				)
+			)
+		}),
+		[locale, topics]
+	);
 
 	const submit = () => {
-		if (!topicId || sending) return;
+		if (topicId == null || sending) return;
 		setSending(true);
 		setError(null);
 		apiPostFurtherCounsellingRecommendation(
 			sessionId,
-			Number(topicId),
+			topicId,
 			note.trim() || undefined
 		)
 			.then(() => {
@@ -98,33 +116,31 @@ export const RecommendFurtherCounsellingDialog = ({
 			});
 	};
 
-	const submitButton: ButtonItem = {
-		label: translate('furtherCounselling.recommend.submit'),
-		type: BUTTON_TYPES.PRIMARY
-	};
-	const cancelButton: ButtonItem = {
-		label: translate('furtherCounselling.recommend.cancel'),
-		type: BUTTON_TYPES.SECONDARY
-	};
-
 	return (
-		<Dialog
+		<M3Dialog
 			open={open}
 			onClose={onClose}
-			fullWidth
-			maxWidth="sm"
-			aria-labelledby="recommend-further-counselling-title"
-			data-cy="recommend-further-counselling-dialog"
+			title={translate('furtherCounselling.recommend.title')}
+			description={translate('furtherCounselling.recommend.intro')}
+			closeLabel={translate('app.close')}
+			data-testid="recommend-further-counselling-dialog"
+			className="recommendFurtherCounsellingDialog"
+			actions={[
+				{
+					label: translate('furtherCounselling.recommend.cancel'),
+					onClick: onClose
+				},
+				{
+					label: translate('furtherCounselling.recommend.submit'),
+					onClick: submit,
+					primary: true,
+					disabled: topicId == null || sending,
+					busy: sending,
+					testId: 'recommend-further-counselling-submit'
+				}
+			]}
 		>
-			<DialogTitle id="recommend-further-counselling-title">
-				{translate('furtherCounselling.recommend.title')}
-			</DialogTitle>
-			<DialogContent
-				sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-			>
-				<DialogContentText>
-					{translate('furtherCounselling.recommend.intro')}
-				</DialogContentText>
+			<div className="recommendFurtherCounsellingDialog__fields">
 				{topicsFailed && (
 					<Alert severity="error">
 						{translate(
@@ -132,14 +148,14 @@ export const RecommendFurtherCounsellingDialog = ({
 						)}
 					</Alert>
 				)}
-				<OrisoSelect
-					id="recommendTopicSelect"
+				<TopicSearchField
+					id="recommendTopicSearch"
 					label={translate('furtherCounselling.recommend.topicLabel')}
-					options={topicOptions}
+					entries={search.entries}
+					index={search.index}
 					value={topicId}
-					onChange={(event: SelectChangeEvent<string>) =>
-						setTopicId(event.target.value)
-					}
+					onChange={setTopicId}
+					data-cy="recommend-further-counselling-topic"
 				/>
 				<TextField
 					id="recommendNote"
@@ -159,13 +175,7 @@ export const RecommendFurtherCounsellingDialog = ({
 						maxLength: FURTHER_COUNSELLING_NOTE_MAX_LENGTH
 					}}
 					helperText={
-						<span
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								gap: 8
-							}}
-						>
+						<span className="recommendFurtherCounsellingDialog__helper">
 							<span>
 								{translate(
 									'furtherCounselling.recommend.noteHint'
@@ -188,16 +198,7 @@ export const RecommendFurtherCounsellingDialog = ({
 						{translate(error)}
 					</Alert>
 				)}
-			</DialogContent>
-			<DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap' }}>
-				<Button item={cancelButton} buttonHandle={onClose} />
-				<Button
-					item={submitButton}
-					buttonHandle={submit}
-					disabled={!topicId || sending}
-					testingAttribute="recommend-further-counselling-submit"
-				/>
-			</DialogActions>
-		</Dialog>
+			</div>
+		</M3Dialog>
 	);
 };

@@ -31,19 +31,21 @@ vi.mock('../../api/apiFurtherCounselling', () => ({
 vi.mock('../../api/apiGetTopicsData', () => ({
 	apiGetTopicsData: () => apiTopics()
 }));
-vi.mock('../form/OrisoSelect', () => ({
-	OrisoSelect: ({ label, options, value, onChange }: any) => (
+// The search field itself is covered by TopicSearchField's own test; here a
+// plain select stands in so the dialog's flow stays readable.
+vi.mock('../registration/topicSearch/TopicSearchField', () => ({
+	TopicSearchField: ({ label, entries, value, onChange }: any) => (
 		<select
 			aria-label={label}
-			value={value}
+			value={value ?? ''}
 			onChange={(event) =>
-				onChange({ target: { value: event.target.value } })
+				onChange(event.target.value ? Number(event.target.value) : null)
 			}
 		>
 			<option value="" />
-			{options.map((option: any) => (
-				<option key={option.value} value={option.value}>
-					{option.label}
+			{entries.map((entry: any) => (
+				<option key={entry.topicId} value={entry.topicId}>
+					{entry.title}
 				</option>
 			))}
 		</select>
@@ -87,6 +89,10 @@ describe('RecommendFurtherCounsellingDialog', () => {
 				name: 'furtherCounselling.recommend.submit'
 			})
 		).toHaveProperty('disabled', true);
+		// ORISO dialog surface, not the MUI paper that turns grey in dark mode.
+		expect(
+			screen.getByTestId('recommend-further-counselling-dialog').className
+		).toContain('m3Dialog__surface');
 	});
 
 	it('sends topic and trimmed note, then reports success', async () => {
