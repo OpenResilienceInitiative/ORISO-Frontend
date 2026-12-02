@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { encodeUsername } from '../../utils/encryptionHelpers';
 import { caseHandoverPersonOf, idsOfSamePerson } from './caseHandoverSelectAll';
 
 const session = (id: number, counsellor?: string, asker?: string): any => ({
@@ -30,6 +31,24 @@ describe('caseHandoverPersonOf', () => {
 		expect(caseHandoverPersonOf(list[0], 'asker')).toEqual({
 			key: 'lisa',
 			name: 'lisa'
+		});
+	});
+
+	it('shows encoded names readable and keeps the stored value as key', () => {
+		const encodedAsker = encodeUsername('Sonnenblume');
+		const encodedCounsellor = encodeUsername('m.mustermann');
+		const encoded: any = {
+			item: { id: 9 },
+			consultant: { id: 'c-9', username: encodedCounsellor },
+			user: { username: encodedAsker, displayName: encodedAsker }
+		};
+		expect(caseHandoverPersonOf(encoded, 'asker')).toEqual({
+			key: encodedAsker,
+			name: 'Sonnenblume'
+		});
+		expect(caseHandoverPersonOf(encoded, 'counsellor')).toEqual({
+			key: 'c-9',
+			name: 'm.mustermann'
 		});
 	});
 

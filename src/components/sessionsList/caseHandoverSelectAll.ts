@@ -2,6 +2,7 @@ import type {
 	SessionConsultantInterface,
 	SessionUserInterface
 } from '../../globalState/interfaces';
+import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 
 /**
  * Batch case handover, the select button's menu (Frank, 2 Dec 2026): after an
@@ -18,7 +19,7 @@ export type CaseHandoverPersonKind = 'counsellor' | 'asker';
 export interface CaseHandoverPerson {
 	/** Stable identity used to match cases. */
 	key: string;
-	/** What the menu shows. */
+	/** What the menu shows: never an `enc.` value, as in the people search. */
 	name: string;
 }
 
@@ -44,11 +45,14 @@ export const caseHandoverPersonOf = (
 				.join(' ') ||
 			consultant?.username ||
 			key;
-		return { key, name };
+		return { key, name: decodeUsernameSafely(name) };
 	}
 	const key = session.user?.username;
 	if (!key) return undefined;
-	return { key, name: session.user?.displayName || key };
+	return {
+		key,
+		name: decodeUsernameSafely(session.user?.displayName || key)
+	};
 };
 
 /** Ids of the loaded, selectable cases that share the reference's person, in list order. */
