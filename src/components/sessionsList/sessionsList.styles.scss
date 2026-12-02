@@ -1681,7 +1681,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		right: -4px;
 		box-sizing: border-box;
 		border: 1.5px solid var(--m3-primary, #a5000a);
-		background: var(--m3-on-primary, #ffffff);
+		background-color: var(--m3-surface-container-lowest, #ffffff);
 		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		font-weight: 600;
 		pointer-events: none;
