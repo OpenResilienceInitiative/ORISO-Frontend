@@ -71,8 +71,10 @@ describe('conversation list chrome (Frank, 01.12.2026)', () => {
 		);
 	});
 
-	it('*4: the grip takes a colour only while it is held', () => {
-		expect(dragHandle).not.toContain(
+	// Frank, 02.12.2026, replaces *4 for the grip: a selected (typed-in)
+	// composer's pill takes the field ring's colour too.
+	it('the grip takes the active colour while selected or held', () => {
+		expect(dragHandle).toContain(
 			'.textarea__wrapper-send-message--selected &__pill'
 		);
 		expect(dragHandle).toContain(

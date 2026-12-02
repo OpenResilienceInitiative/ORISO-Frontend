@@ -1132,13 +1132,13 @@ export const PanelGripRingsThePanel: Story = {
 };
 
 /**
- * (a4) Frank, 01.12.2026 *4 (replaces T50): a focused ("selected")
- * composer puts the one focus ring on its inner field; the drag pill keeps
- * its resting colour and lights up only while it is held. Checked on the
+ * (a4) Frank, 02.12.2026 (replaces *4 of 01.12.): a focused ("selected")
+ * composer puts the focus ring on its inner field and its drag pill takes
+ * the same active colour; at rest the pill is neutral. Checked on the
  * panel's composer and on the main chat's.
  */
-export const FocusedComposerPillStaysNeutral: Story = {
-	name: '(a4) Desktop 1440 — focused composer: field ring, drag pill stays neutral (*4)',
+export const FocusedComposerPillTakesActiveColour: Story = {
+	name: '(a4) Desktop 1440 — focused composer: field ring and drag pill in the active colour',
 	globals: desktop1440Globals,
 	args: SupervisionInsideTheCard.args,
 	play: async ({ canvasElement }) => {
@@ -1173,7 +1173,11 @@ export const FocusedComposerPillStaysNeutral: Story = {
 					activeBorder
 				)
 			);
-			expect(getComputedStyle(pill).backgroundColor).toBe(resting);
+			await waitFor(() =>
+				expect(getComputedStyle(pill).backgroundColor).toBe(
+					activeBorder
+				)
+			);
 			expect(resting).not.toBe(activeBorder);
 		}
 	}
