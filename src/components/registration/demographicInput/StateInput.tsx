@@ -7,7 +7,8 @@ import { DemographicSelectInput } from './DemographicSelectInput';
 
 export const StateInput: FC<{
 	onChange: Dispatch<SetStateAction<Partial<RegistrationData>>>;
-}> = ({ onChange }) => {
+	headline?: string;
+}> = ({ onChange, headline }) => {
 	const { t } = useTranslation();
 
 	const options = useMemo(() => {
@@ -24,6 +25,7 @@ export const StateInput: FC<{
 		<DemographicSelectInput
 			field="state"
 			headlineKey="registration.state.headline"
+			headline={headline}
 			placeholderKey="registration.state.dropdown"
 			Icon={PublicRoundedIcon}
 			options={options}

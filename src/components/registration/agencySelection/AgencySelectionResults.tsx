@@ -74,13 +74,16 @@ interface AgencySelectionResultsProps {
 	nextStepUrl: string;
 	fallbackUrl: string;
 	onNextClick(): void;
+	/** "Ergebnisse für <Postleitzahl>": off where no postcode was asked. */
+	showResultHeadline?: boolean;
 }
 
 export const AgencySelectionResults = ({
 	onChange,
 	zipcode,
 	results,
-	fallbackUrl
+	fallbackUrl,
+	showResultHeadline = true
 }: AgencySelectionResultsProps) => {
 	const { t } = useTranslation();
 	const { setDisabledNextButton, registrationData } =
@@ -280,7 +283,7 @@ export const AgencySelectionResults = ({
 
 	return (
 		<>
-			{!!results && !preselectedConsultant && (
+			{!!results && !preselectedConsultant && showResultHeadline && (
 				<Typography
 					variant="body1"
 					sx={{

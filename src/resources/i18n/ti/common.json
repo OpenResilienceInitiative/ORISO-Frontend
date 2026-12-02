@@ -3887,6 +3887,9 @@
 			"type": {
 				"single": "ውልቃዊ ምኽሪ",
 				"team": "ናይ ጋንታ ምኽሪ"
+			},
+			"matching": {
+				"fallback": "ምስ መልስታትኩም ብልክዕ ዝሰማማዕ ማእከል ምኽሪ የለን። ስለዚ ኩለን ማእከላት ምኽሪ ናይ ኣርእስትኹም ትርእዩ ኣለኹም።"
 			}
 		},
 		"agencyPreselected": {
@@ -4466,6 +4469,24 @@
 					"body": "ካብ ኣማኻሪኹም ሓድሽ ሊንክ ሕተቱ።"
 				}
 			}
+		},
+		"counsellingLanguage": {
+			"headline": "ብኣየናይ ቋንቋ ምኽሪ ክትረኽቡ ትደልዩ?",
+			"dropdown": "ቋንቋ ምረጹ",
+			"any": "ዝኾነ ቋንቋ ይኸውን",
+			"noMatch": "ካብተን ዝሰማማዓ ማእከላት ምኽሪ ሕጂ ብዚ ቋንቋ ዝመኽር የለን። ስለዚ ኩለን ዝሰማማዓ ማእከላት ትርእዩ ኣለኹም።"
+		},
+		"ageYears": {
+			"placeholder": "ንኣብነት 25",
+			"unit": "ዓመት"
+		},
+		"gender": {
+			"headline": "ጾታኹም እንታይ እዩ?",
+			"dropdown": "ጾታ ምረጹ",
+			"female": "ኣንስተይቲ",
+			"male": "ተባዕታይ",
+			"diverse": "ካልእ",
+			"notStated": "ኣይተገልጸን"
 		}
 	},
 	"releaseNote": {
@@ -5868,6 +5889,9 @@
 		},
 		"header": {
 			"title": "ተወሳኺ ሓበሬታ ብዛዕባ እቲ ተማኻሪ"
+		},
+		"registrationAnswers": {
+			"title": "ካብ ምዝገባ ዝተረኽበ ሓበሬታ"
 		}
 	},
 	"videoCall": {

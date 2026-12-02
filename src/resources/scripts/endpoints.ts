@@ -32,6 +32,7 @@ export const endpoints = {
 		agencyServiceOrigin +
 		`/service/agencies/${agencyId}/topics/${topicId}/legal`,
 	agencyTopics: agencyServiceOrigin + '/service/agencies/topics',
+	agencyMatch: agencyServiceOrigin + '/service/agencies/match',
 	agenciesByTenant: agencyServiceOrigin + '/service/agencies/by-tenant',
 	additionalEnquiry: userServiceOrigin + '/service/users/askers/session/new',
 	addonRegistry: apiUrl + '/service/addons/registry',
@@ -197,6 +198,9 @@ export const endpoints = {
 		userServiceOrigin + '/service/users/event-notifications',
 	doNotDisturb:
 		userServiceOrigin + '/service/users/notifications/do-not-disturb',
+	registrationAnswers: (sessionId: number) =>
+		userServiceOrigin +
+		`/service/users/sessions/${sessionId}/registration-answers`,
 	userDataBySessionId: (sessionId: number) =>
 		userServiceOrigin + `/service/users/consultants/sessions/${sessionId}`,
 	userSessionsListView: '/sessions/user/view',

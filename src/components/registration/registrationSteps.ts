@@ -1,6 +1,7 @@
 import { ComponentType, Dispatch, SetStateAction } from 'react';
 import { ConsultingTypeInterface } from '../../globalState/interfaces';
 import { RegistrationData } from '../../globalState';
+import type { JourneyStep } from '../journey/journeyModel';
 import { AgeInput } from './demographicInput/AgeInput';
 import { StateInput } from './demographicInput/StateInput';
 export {
@@ -20,9 +21,12 @@ export type RegistrationStep = {
 		entry?: 'registration' | 'link';
 		conversationType?: 'AGENCY_COUNSELLING' | 'SELF_HELP';
 		temporary?: boolean;
+		/** The check-in step this screen shows, when a journey runs the registration (ADR-040). */
+		journeyStep?: JourneyStep;
 	}>;
 	name: string;
 	mandatoryFields?: string[];
+	journeyStep?: JourneyStep;
 	condition?: (params: {
 		agency?: unknown;
 		topic?: unknown;
