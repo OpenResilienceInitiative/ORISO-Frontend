@@ -2525,49 +2525,52 @@ describe('case-handover selection — Circle Select opens the reason step (ADR-0
 });
 
 describe('case-handover search — help in the right pane before the first case (#2716, ADR-024 #6)', () => {
+	// Each test is a first visit: the main view.
+	beforeEach(() => window.localStorage.clear());
 	const renderDesktop = () =>
 		renderList(ownCases, { viewportWidth: 1440, withPane: true });
 	const detailPane = () => screen.getByTestId('detail-pane');
+	/** The help in whichever view this visit shows. */
 	const help = () =>
-		within(detailPane()).queryByRole('region', {
-			name: 'caseHandover.searchHelp.title'
-		});
+		detailPane().querySelector<HTMLElement>(
+			'[data-cy="case-handover-search-help"]'
+		);
 
-	it('explains the step after a person is picked, like the empty pane, with a pro tip and nothing to click', async () => {
+	it('explains the step after a person is picked, like the empty pane, compact and with nothing to click', async () => {
 		const view = await ready(renderDesktop());
 		expect(help()).toBeNull();
 
 		await listPattysSpringfieldCases(view);
 
 		await waitFor(() => expect(help()).toBeTruthy());
+		// A first visit: the main view, named by its title.
+		expect(
+			within(detailPane()).getByRole('region', {
+				name: 'caseHandover.searchHelp.main.title'
+			})
+		).toBe(help());
 		// The pane with no conversation selected: its class and empty state.
 		expect(help()!.classList).toContain('session--empty');
 		expect(
 			help()!.querySelector('[data-empty-state="case-handover"]')
 		).toBeTruthy();
-		expect(help()!.textContent).toContain('caseHandover.searchHelp.title');
-		// One sentence for every search, no names (Frank, 2 Dec 2026).
-		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.sentence'
+		// Title and two short lines, the same for every search, no names.
+		expect(
+			help()!.querySelector('.emptyState__headline')!.textContent
+		).toBe('caseHandover.searchHelp.main.title');
+		expect(
+			help()!.querySelector('.caseHandoverSearchHelp__text')!.textContent
+		).toBe(
+			'caseHandover.searchHelp.main.line1caseHandover.searchHelp.main.line2'
 		);
 		expect(help()!.textContent).not.toContain('Patty');
-		// One sentence, no step list.
+		// Compact (Frank, 2 Dec 2026): one circle, no list, no tip row.
 		expect(help()!.querySelector('ol, ul')).toBeNull();
-		const tip = help()!.querySelector<HTMLElement>(
-			'[data-cy="case-handover-search-help-tip"]'
-		)!;
-		expect(tip.textContent).toContain('caseHandover.searchHelp.proTip');
-		expect(tip.textContent).toContain(
-			`caseHandover.searchHelp.tips.${tip.dataset.tip}`
-		);
-		// Both animations are pictures only.
 		const animations = help()!.querySelectorAll(
 			'[data-cy="empty-state-animation"]'
 		);
-		expect(animations).toHaveLength(2);
-		animations.forEach((animation) =>
-			expect(animation.getAttribute('aria-hidden')).toBe('true')
-		);
+		expect(animations).toHaveLength(1);
+		expect(animations[0].getAttribute('aria-hidden')).toBe('true');
 		expect(
 			help()!.querySelectorAll(
 				'button, input, a[href], select, textarea, [tabindex], [role="button"], [role="checkbox"], [role="menuitem"]'
@@ -2584,7 +2587,7 @@ describe('case-handover search — help in the right pane before the first case 
 
 		await waitFor(() => expect(help()).toBeTruthy());
 		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.sentence'
+			'caseHandover.searchHelp.main.line1'
 		);
 	});
 
@@ -2609,7 +2612,8 @@ describe('case-handover search — help in the right pane before the first case 
 				name: 'caseHandover.batch.title'
 			})
 		).toBeNull();
-		// The cases are still there to choose from: the help is back.
+		// The cases are still there to choose from: the help is back (as
+		// the next visit, so with the first tip).
 		await waitFor(() => expect(help()).toBeTruthy(), { timeout: 3000 });
 	});
 
@@ -2621,7 +2625,7 @@ describe('case-handover search — help in the right pane before the first case 
 
 		expect(
 			screen.queryByRole('region', {
-				name: 'caseHandover.searchHelp.title'
+				name: 'caseHandover.searchHelp.main.title'
 			})
 		).toBeNull();
 	});

@@ -1,40 +1,12 @@
 // ADR-024 #6 (#2716): the help before the first case is the pane with no
-// conversation selected (`.session--empty` + EmptyState); only the sentence
-// and the pro tip are its own.
+// conversation selected (`.session--empty` + EmptyState); only the short
+// text under the headline is its own.
 .caseHandoverSearchHelp {
-	&__sentence {
+	&__text {
 		max-width: var(--empty-state-headline-width);
 		margin: $grid-base 0 0;
 		color: var(--m3-on-surface-variant, #444748);
 		font-size: $font-size-primary;
 		line-height: $line-height-primary;
-	}
-
-	&__tip {
-		// The same circle as above, smaller.
-		--empty-state-animation-size: 96px;
-
-		display: flex;
-		align-items: center;
-		gap: $grid-base-two;
-		max-width: var(--empty-state-headline-width);
-		margin-top: $grid-base-four;
-		text-align: left;
-
-		.emptyState__animation {
-			flex: 0 0 auto;
-		}
-	}
-
-	&__tipText {
-		margin: 0;
-		color: var(--m3-on-surface-variant, #444748);
-		font-size: 14px;
-		line-height: 20px;
-
-		strong {
-			color: var(--m3-on-surface, #1b1b1c);
-			font-weight: $font-weight-medium;
-		}
 	}
 }

@@ -4598,14 +4598,28 @@
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
 		},
 		"searchHelp": {
-			"title": "Fälle übernehmen",
-			"sentence": "Hake links „Fall auswählen“ an – danach wählst du hier den Grund.",
-			"proTip": "Profi-Tipp:",
+			"main": {
+				"title": "Fälle übernehmen",
+				"line1": "Wähle links „Fall auswählen“ an.",
+				"line2": "Danach wählst du hier den Grund."
+			},
 			"tips": {
-				"severalCases": "Mehrere Fälle? Hake einfach alle an.",
-				"allOfPerson": "Der Pfeil wählt alle Fälle einer Person.",
-				"markName": "Markiere einen Namen, um die Suche zu verfeinern.",
-				"circleCount": "Der Kreis im Suchfeld zählt deine Auswahl."
+				"severalCases": {
+					"title": "Mehrere Fälle auf einmal",
+					"text": "Wähle einfach alle an, die du übernehmen willst."
+				},
+				"allOfPerson": {
+					"title": "Alle Fälle einer Person",
+					"text": "Öffne den Pfeil neben „Fall auswählen“ und wähle „Alle Fälle von … auswählen“."
+				},
+				"markName": {
+					"title": "Suche verfeinern",
+					"text": "Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern."
+				},
+				"circleCount": {
+					"title": "Deine Auswahl im Blick",
+					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
+				}
 			}
 		}
 	},

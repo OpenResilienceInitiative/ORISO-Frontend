@@ -4575,14 +4575,28 @@
 			"emptyHint": "En az bir vaka seçin."
 		},
 		"searchHelp": {
-			"title": "Vakaları devral",
-			"sentence": "Soldan „Vaka seç“ kutusunu işaretleyin – ardından gerekçeyi burada seçin.",
-			"proTip": "İpucu:",
+			"main": {
+				"title": "Vakaları devral",
+				"line1": "Soldan „Vaka seç“ kutusunu işaretleyin.",
+				"line2": "Ardından gerekçeyi burada seçin."
+			},
 			"tips": {
-				"severalCases": "Birden fazla vaka mı? Hepsini işaretleyin.",
-				"allOfPerson": "Ok, bir kişinin tüm vakalarını seçer.",
-				"markName": "Aramayı daraltmak için bir adı işaretleyin.",
-				"circleCount": "Arama alanındaki daire seçiminizi sayar."
+				"severalCases": {
+					"title": "Birden fazla vaka",
+					"text": "Devralmak istediğiniz tüm vakaları işaretlemeniz yeterli."
+				},
+				"allOfPerson": {
+					"title": "Bir kişinin tüm vakaları",
+					"text": "„Vaka seç“ yanındaki oku açın ve „… kişisinin tüm vakalarını seç“ seçeneğini seçin."
+				},
+				"markName": {
+					"title": "Aramayı daralt",
+					"text": "Aramayı daraltmak için bir karttaki adı işaretleyin."
+				},
+				"circleCount": {
+					"title": "Seçiminiz gözünüzün önünde",
+					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
+				}
 			}
 		}
 	},

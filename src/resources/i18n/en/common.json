@@ -4544,14 +4544,28 @@
 			"emptyHint": "Select at least one case."
 		},
 		"searchHelp": {
-			"title": "Take over cases",
-			"sentence": "Tick “Select case” on the left – then choose the reason here.",
-			"proTip": "Pro tip:",
+			"main": {
+				"title": "Take over cases",
+				"line1": "Tick “Select case” on the left.",
+				"line2": "Then choose the reason here."
+			},
 			"tips": {
-				"severalCases": "Several cases? Just tick them all.",
-				"allOfPerson": "The arrow selects all cases of one person.",
-				"markName": "Mark a name to refine the search.",
-				"circleCount": "The circle in the search field counts your selection."
+				"severalCases": {
+					"title": "Several cases at once",
+					"text": "Just tick all the cases you want to take over."
+				},
+				"allOfPerson": {
+					"title": "All cases of one person",
+					"text": "Open the arrow next to “Select case” and choose “Select all cases of …”."
+				},
+				"markName": {
+					"title": "Refine the search",
+					"text": "Mark a name on a card to refine the search with it."
+				},
+				"circleCount": {
+					"title": "Keep track of your selection",
+					"text": "The circle in the search field shows how many cases you have chosen."
+				}
 			}
 		}
 	},

@@ -4575,14 +4575,28 @@
 			"emptyHint": "Sélectionnez au moins un dossier."
 		},
 		"searchHelp": {
-			"title": "Reprendre des dossiers",
-			"sentence": "Cochez « Sélectionner le dossier » à gauche – puis choisissez ici le motif.",
-			"proTip": "Astuce :",
+			"main": {
+				"title": "Reprendre des dossiers",
+				"line1": "Cochez « Sélectionner le dossier » à gauche.",
+				"line2": "Choisissez ensuite le motif ici."
+			},
 			"tips": {
-				"severalCases": "Plusieurs dossiers ? Cochez-les tous.",
-				"allOfPerson": "La flèche sélectionne tous les dossiers d’une personne.",
-				"markName": "Marquez un nom pour affiner la recherche.",
-				"circleCount": "Le cercle dans le champ de recherche compte votre sélection."
+				"severalCases": {
+					"title": "Plusieurs dossiers à la fois",
+					"text": "Cochez simplement tous les dossiers que vous voulez reprendre."
+				},
+				"allOfPerson": {
+					"title": "Tous les dossiers d’une personne",
+					"text": "Ouvrez la flèche à côté de « Sélectionner le dossier » et choisissez « Sélectionner tous les cas de … »."
+				},
+				"markName": {
+					"title": "Affiner la recherche",
+					"text": "Marquez un nom sur une carte pour affiner la recherche."
+				},
+				"circleCount": {
+					"title": "Votre sélection en un coup d’œil",
+					"text": "Le cercle dans le champ de recherche indique combien de dossiers vous avez choisis."
+				}
 			}
 		}
 	},
