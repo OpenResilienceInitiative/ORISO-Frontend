@@ -18,15 +18,16 @@ export type TeamArchivedNoticeTranslate = (
 	options?: { date: string }
 ) => string;
 
+/**
+ * `archiveDate` is the server's archive date, never the notice's ordering
+ * time: without it the acceptance date is unknown and shown as "–".
+ */
 export const teamArchivedNoticeText = (
-	messageTime: string | number | undefined,
+	archiveDate: string | null | undefined,
 	translate: TeamArchivedNoticeTranslate,
 	language: string
 ) => {
-	const time = Number(messageTime);
-	const date = Number.isFinite(time)
-		? formatTeamArchiveDate(new Date(time).toISOString(), language)
-		: '';
+	const date = formatTeamArchiveDate(archiveDate, language);
 	return {
 		title: translate('chatStage.panel.team.archivedNotice.title'),
 		text: translate('chatStage.panel.team.archivedNotice.text', {

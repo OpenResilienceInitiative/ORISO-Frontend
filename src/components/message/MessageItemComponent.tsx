@@ -298,6 +298,11 @@ export interface MessageItem {
 		| 'blur-removed'
 		/* Frontend-rendered: archived Teamberatung (teamArchivedNotice.ts). */
 		| 'team-archived';
+	/**
+	 * `team-archived` only: the server's archive date, or null when unknown.
+	 * Kept apart from `messageTime`, which may be a synthetic ordering time.
+	 */
+	teamArchiveDate?: string | null;
 	rid: string;
 	isVideoActive?: boolean;
 	callLifecycle?: CallLifecycleMessage;
@@ -427,6 +432,7 @@ export const MessageItemComponent = ({
 	file,
 	isNotRead,
 	t,
+	teamArchiveDate,
 	rid,
 	handleDecryptionErrors,
 	handleDecryptionSuccess,
@@ -3024,7 +3030,7 @@ export const MessageItemComponent = ({
 	   the chat's info card, on the left, written by the platform. */
 	if (t === TEAM_ARCHIVED_MESSAGE_TYPE) {
 		const archived = teamArchivedNoticeText(
-			messageTime,
+			teamArchiveDate,
 			translate,
 			i18n?.language || 'de'
 		);
@@ -3034,7 +3040,7 @@ export const MessageItemComponent = ({
 				<ChatSystemMessageCard
 					title={archived.title}
 					timestamp={
-						messageTime ? formatToHHMM(messageTime) : undefined
+						teamArchiveDate ? formatToHHMM(messageTime) : undefined
 					}
 					dataCy="team-archived-notice"
 				>

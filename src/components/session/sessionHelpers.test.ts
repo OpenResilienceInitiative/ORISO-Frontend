@@ -326,6 +326,7 @@ describe('sessionHelpers', () => {
 			expect(notice.messageTime).toBe(
 				String(new Date('2026-11-24T07:49:25').getTime())
 			);
+			expect(notice.teamArchiveDate).toBe('2026-11-24T07:49:25');
 		});
 
 		it('falls back to just after the last message without a date', () => {
@@ -333,6 +334,8 @@ describe('sessionHelpers', () => {
 				roomId
 			});
 			expect(notice.messageTime).toBe('1795000000001');
+			// The ordering time is never passed off as the acceptance date.
+			expect(notice.teamArchiveDate).toBeNull();
 		});
 	});
 });

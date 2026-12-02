@@ -342,6 +342,8 @@ export const appendTeamArchivedNotice = (
 		? new Date(notice.archiveDate).getTime()
 		: Number.NaN;
 	const lastAt = Number(last?.messageTime);
+	// Ordering only: without an archive date the notice sorts after the last
+	// message, but its date stays unknown (`teamArchiveDate: null`).
 	const messageTime = Number.isFinite(archivedAt)
 		? archivedAt
 		: Number.isFinite(lastAt)
@@ -358,6 +360,9 @@ export const appendTeamArchivedNotice = (
 		messageTime: String(messageTime),
 		isNotRead: false,
 		t: TEAM_ARCHIVED_MESSAGE_TYPE,
+		teamArchiveDate: Number.isFinite(archivedAt)
+			? notice.archiveDate
+			: null,
 		message: '',
 		threadRootEventId: null,
 		replyToEventId: null
