@@ -187,12 +187,12 @@
 	background: var(--m3-secondary, #4c555f);
 	color: var(--m3-on-secondary, #e7effc);
 
-	// M3 state layer: the ink over its own fill keeps the pair readable in
+	// M3 state layer: the ink (currentColor) over its own fill keeps the pair readable in
 	// every scheme (a fixed dark hover lost the dark scheme's dark ink).
 	&:hover:not(:disabled) {
 		background: color-mix(
 			in srgb,
-			var(--m3-on-secondary, #e7effc) 8%,
+			currentColor 8%,
 			var(--m3-secondary, #4c555f)
 		);
 	}
