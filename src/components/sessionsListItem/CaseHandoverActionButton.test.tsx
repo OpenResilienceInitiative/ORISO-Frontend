@@ -17,9 +17,19 @@ const labels: CaseHandoverActionLabels = {
 	accessGranted: 'Access granted',
 	accessDenied: 'Access denied',
 	selectCase: 'Select case',
-	menuLabel: 'Case handover options',
-	selectMultipleTitle: 'Select multiple conversations',
-	selectMultipleDescription: 'Select several cases at once.'
+	menuLabel: 'Case handover options'
+};
+
+/** The select button's options; "Request access" itself has no menu (ADR-023 #7). */
+const selectMenu = {
+	batchMode: true,
+	batchMenuItems: [
+		{
+			key: 'selectAllOfCounsellor',
+			title: 'Select all cases of Patty',
+			onSelect: () => undefined
+		}
+	]
 };
 
 const anchorToggleAt = (rect: Partial<DOMRect>) =>
@@ -53,7 +63,11 @@ describe('CaseHandoverActionButton menu', () => {
 		document.body.appendChild(clippingCard);
 
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />,
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>,
 			{ container: clippingCard }
 		);
 		openMenu();
@@ -66,7 +80,11 @@ describe('CaseHandoverActionButton menu', () => {
 		window.innerWidth = 1024;
 
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 
@@ -100,6 +118,7 @@ describe('CaseHandoverActionButton menu', () => {
 				labels={labels}
 				state="requestAccess"
 				surfaceRef={{ current: card }}
+				{...selectMenu}
 			/>,
 			{ container: card }
 		);
@@ -114,7 +133,11 @@ describe('CaseHandoverActionButton menu', () => {
 
 	it('still closes on an outside click once portalled', () => {
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 		expect(screen.queryByRole('menu')).not.toBeNull();
@@ -126,7 +149,11 @@ describe('CaseHandoverActionButton menu', () => {
 
 	it('keeps the menu open when clicking inside it', () => {
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 

@@ -2336,6 +2336,10 @@ export const SessionsList = ({
 			// The outcome effect resets the selection to the submitted set; a
 			// toggle made while the request runs would be lost silently.
 			if (caseHandoverBatch.submitting) return;
+			// A chosen case is selection mode. The search turns it on before
+			// any card offers a checkbox (ADR-023 #7: no "select multiple"
+			// entry any more); this only keeps the two in step.
+			setCaseHandoverBatchMode(true);
 			setCaseHandoverSelectedIds((current) =>
 				current.includes(sessionId)
 					? current.filter((id) => id !== sessionId)
@@ -3492,10 +3496,6 @@ export const SessionsList = ({
 										onCaseHandoverClearSelection={
 											handleCloseCaseHandoverBatch
 										}
-										onCaseHandoverBatchStart={() => {
-											setCaseHandoverBatchMode(true);
-											setCaseHandoverBatchSummary('');
-										}}
 									/>
 								</div>
 							</ActiveSessionProvider>

@@ -211,7 +211,6 @@ export interface SessionListItemProps {
 	caseHandoverBatchMode?: boolean;
 	caseHandoverSelected?: boolean;
 	onCaseHandoverSelect?: (sessionId: number) => void;
-	onCaseHandoverBatchStart?: () => void;
 	/** Batch mode: whether this card can be selected, for "Alle Fälle von …". */
 	onCaseHandoverSelectable?: (sessionId: number, selectable: boolean) => void;
 	/** Batch mode menu: select every loaded case of this card's person. */
@@ -310,7 +309,6 @@ export const SessionListItemComponent = ({
 	caseHandoverBatchMode = false,
 	caseHandoverSelected = false,
 	onCaseHandoverSelect,
-	onCaseHandoverBatchStart,
 	onCaseHandoverSelectable,
 	onCaseHandoverSelectAllOf,
 	onCaseHandoverClearSelection,
@@ -1520,13 +1518,7 @@ export const SessionListItemComponent = ({
 				accessGranted: translate('caseHandover.list.accessGranted'),
 				accessDenied: translate('caseHandover.list.accessDenied'),
 				selectCase: translate('caseHandover.batch.selectCase'),
-				menuLabel: translate('caseHandover.menu.label'),
-				selectMultipleTitle: translate(
-					'caseHandover.menu.selectMultiple.title'
-				),
-				selectMultipleDescription: translate(
-					'caseHandover.menu.selectMultiple.description'
-				)
+				menuLabel: translate('caseHandover.menu.label')
 			}}
 			state={caseHandoverActionState}
 			describedBy={caseNameId}
@@ -1539,7 +1531,6 @@ export const SessionListItemComponent = ({
 				index === 0 ? 'case-handover-request-access' : undefined
 			}
 			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
-			onSelectMultiple={onCaseHandoverBatchStart}
 			batchMenuItems={caseHandoverBatchMenuItems}
 		/>
 	);

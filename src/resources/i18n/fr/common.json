@@ -4421,10 +4421,6 @@
 		"title": "Demander l'accès",
 		"menu": {
 			"label": "Options de transfert de dossier",
-			"selectMultiple": {
-				"title": "Sélectionner plusieurs entretiens",
-				"description": "Sélectionnez plusieurs dossiers dans l'historique du chat et faites la demande de transfert pour tous en même temps."
-			},
 			"confirmSelection": {
 				"title": "Confirmer la sélection",
 				"description": "Poursuivez avec les dossiers sélectionnés pour demander le transfert."

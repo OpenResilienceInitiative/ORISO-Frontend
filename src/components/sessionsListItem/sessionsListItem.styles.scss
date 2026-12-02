@@ -1690,19 +1690,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
-	&__handoverActionMenuItemIcon {
-		flex-shrink: 0;
-		display: inline-flex;
-		margin-top: 1px;
-		color: var(--m3-on-surface, #1b1b1c);
-
-		svg {
-			display: block;
-			width: 20px;
-			height: 20px;
-		}
-	}
-
 	&__handoverActionMenuItemText {
 		display: flex;
 		flex-direction: column;

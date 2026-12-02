@@ -40,9 +40,7 @@ const labels: CaseHandoverActionLabels = {
 	accessGranted: 'Zugriff erteilt',
 	accessDenied: 'Zugriff abgelehnt',
 	selectCase: 'Auswählen',
-	menuLabel: 'Optionen für die Fallübergabe',
-	selectMultipleTitle: 'Mehrere Unterhaltungen auswählen',
-	selectMultipleDescription: ''
+	menuLabel: 'Optionen für die Fallübergabe'
 };
 
 type DemoCase = {
