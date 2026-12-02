@@ -6083,11 +6083,17 @@
 			"settingsLegal": "Ayarlar ve yasal bilgiler"
 		},
 		"section": {
+			"support": "Süpervizyon ve ekip danışmanlığı",
 			"withPerson": "Kişiyle",
 			"colleagues": "Meslektaşları dahil et",
 			"thisChat": "Bu sohbet"
 		},
-		"legalFooter": "Yasal bilgiler"
+		"legalFooter": "Yasal bilgiler",
+		"closeTeamChat": "Ekip sohbetini kapat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Sizin için bir danışman arıyoruz.",

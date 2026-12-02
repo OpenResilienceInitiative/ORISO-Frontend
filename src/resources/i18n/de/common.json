@@ -6108,11 +6108,17 @@
 			"settingsLegal": "Einstellungen & Rechtliches"
 		},
 		"section": {
+			"support": "Supervision & Teamberatung",
 			"withPerson": "Mit der Person",
 			"colleagues": "Kolleg:innen einbeziehen",
 			"thisChat": "Dieser Chat"
 		},
-		"legalFooter": "Rechtliches"
+		"legalFooter": "Rechtliches",
+		"closeTeamChat": "Team-Chat schließen",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Umschalt"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Wir suchen eine Beratung für Sie.",

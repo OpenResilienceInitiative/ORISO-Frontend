@@ -11,7 +11,14 @@ import {
 	stageSession
 } from '../chatStage/__storybook__/chatStageFixtures';
 import { phone390Globals } from '../message/messageStoryShell';
-import { SupervisionPanelContext } from '../supervisionPanel/SupervisionPanelContext';
+import {
+	SupervisionPanelContext,
+	type SupervisionPanelContextValue
+} from '../supervisionPanel/SupervisionPanelContext';
+import {
+	CHAT_MENU_SHORTCUT_LETTERS,
+	RESERVED_CHAT_MENU_LETTERS
+} from '../../features/keyboard-shortcuts/chatMenu/chatMenuShortcuts';
 import { AUTHORITIES, ModalProvider, UserDataContext } from '../../globalState';
 import { counsellorUserData } from '../chatStage/__storybook__/chatStageFixtures';
 import type { UserDataInterface } from '../../globalState/interfaces';
@@ -698,8 +705,12 @@ export const VariantASections: Story = {
 			flyout.querySelectorAll<HTMLElement>('.chatMenuDropdown__item')
 		);
 		// Archivieren: title only, one line.
+		// (by title: on a desktop the row also shows its shortcut)
 		const archive = rows.find(
-			(row) => row.textContent?.trim() === 'Archivieren'
+			(row) =>
+				row
+					.querySelector('.chatMenuDropdown__itemTitle')
+					?.textContent?.trim() === 'Archivieren'
 		);
 		await expect(archive).toBeDefined();
 		await expect(
@@ -755,5 +766,194 @@ export const VariantASections: Story = {
 		await waitFor(() =>
 			expect(document.body.textContent).toContain('Impressum')
 		);
+	}
+};
+
+/* ── Frank, 2 Dec 2026: Supervision & Teamberatung first, desktop shortcuts ── */
+
+const supervisionSpies = {
+	expand: fn(),
+	collapse: fn()
+};
+
+const withSupportStage =
+	(value: Partial<SupervisionPanelContextValue>) =>
+	(Story: React.ComponentType) => (
+		<ChatStageProviders>
+			<SupervisionPanelContext.Provider
+				value={{
+					visible: true,
+					available: true,
+					isExpanded: false,
+					unreadCount: 0,
+					...supervisionSpies,
+					...value
+				}}
+			>
+				{withLegalLinks(stageFrame(Story))}
+			</SupervisionPanelContext.Provider>
+		</ChatStageProviders>
+	);
+
+const sectionLabels = (flyout: HTMLElement) =>
+	Array.from(
+		flyout.querySelectorAll<HTMLElement>(
+			'.chatMenuDropdown__labelledSection:not([hidden]) > .chatMenuDropdown__groupLabel'
+		)
+	).map((label) => label.textContent);
+
+const supportRows = (flyout: HTMLElement) =>
+	Array.from(
+		flyout.querySelectorAll<HTMLElement>(
+			'[data-cy="session-menu-section-support"] .chatMenuDropdown__itemTitle'
+		)
+	).map((title) => title.textContent);
+
+const fullCounsellorArgs = {
+	hasUserInitiatedStopOrLeaveRequest,
+	isAskerInfoAvailable: true,
+	callsInMenu: true,
+	onCreateAppointment: fn(),
+	onOpenTeamChat: fn(),
+	teamChatUnreadCount: 2
+};
+
+/**
+ * Desktop: Supervision and the Teamberatung are the first section, and every
+ * daily row shows its shortcut — ⌃⌥ + letter on a Mac, Alt + Shift + letter
+ * elsewhere. The shortcuts work without opening the menu.
+ */
+export const DesktopShortcuts: Story = {
+	name: 'Desktop — Supervision first, shortcut hints',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: { ...fullCounsellorArgs, keyboardShortcuts: true },
+	decorators: [withSupportStage({ unreadCount: 3 })],
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		await expect(sectionLabels(flyout)[0]).toMatch(
+			/Supervision & Teamberatung|Supervision & team counselling/
+		);
+		await expect(supportRows(flyout)).toHaveLength(2);
+
+		// Guard: one hint per bound row, every hint unique, no letter the
+		// browser or the operating system owns.
+		const rows = Array.from(
+			flyout.querySelectorAll<HTMLElement>('[aria-keyshortcuts]')
+		);
+		await expect(rows.length).toBeGreaterThanOrEqual(6);
+		const combos = rows.map((row) => row.getAttribute('aria-keyshortcuts'));
+		await expect(new Set(combos).size).toBe(combos.length);
+		const letters = Object.values(CHAT_MENU_SHORTCUT_LETTERS);
+		const reserved = [
+			...RESERVED_CHAT_MENU_LETTERS.mac,
+			...RESERVED_CHAT_MENU_LETTERS.other
+		];
+		for (const row of rows) {
+			const letter = row.getAttribute('aria-keyshortcuts')!.slice(-1);
+			await expect(letters).toContain(letter);
+			await expect(reserved).not.toContain(letter);
+			const hint = row.querySelector('.chatMenuDropdown__itemKeys');
+			await expect(hint).not.toBeNull();
+			await expect(hint!.textContent!.endsWith(letter)).toBe(true);
+			// The hint leaves the title room for one line (no "Supervisi|on").
+			const title = row.querySelector('.chatMenuDropdown__itemTitle')!;
+			await expect(title.getBoundingClientRect().height).toBeLessThan(30);
+		}
+	}
+};
+
+/**
+ * The shortcut opens the supervision without the menu — and from the
+ * composer too, because it carries a modifier.
+ */
+export const DesktopShortcutOpensSupervision: Story = {
+	name: 'Desktop — shortcut opens Supervision without the menu',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: { ...fullCounsellorArgs, keyboardShortcuts: true },
+	decorators: [withSupportStage({})],
+	play: async ({ canvasElement }) => {
+		supervisionSpies.expand.mockClear();
+		const mac = /mac/i.test(navigator.userAgent);
+		canvasElement.ownerDocument.body.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				key: 's',
+				code: 'KeyS',
+				altKey: true,
+				shiftKey: !mac,
+				ctrlKey: mac,
+				bubbles: true
+			})
+		);
+		await waitFor(() =>
+			expect(supervisionSpies.expand).toHaveBeenCalledTimes(1)
+		);
+		await expect(
+			document.querySelector('.sessionMenu__content--open')
+		).toBeNull();
+	}
+};
+
+/** Phone: the same first section, no shortcut hints. */
+export const PhoneNoShortcutHints: Story = {
+	name: 'Phone — Supervision first, no shortcut hints',
+	tags: ['autodocs', '!needs-data'],
+	globals: phone390Globals,
+	parameters: { router: { initialPath: stageRoute } },
+	args: fullCounsellorArgs,
+	decorators: [withSupportStage({ unreadCount: 3 })],
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		await expect(sectionLabels(flyout)[0]).toMatch(
+			/Supervision & Teamberatung|Supervision & team counselling/
+		);
+		await expect(
+			flyout.querySelector('.chatMenuDropdown__itemKeys')
+		).toBeNull();
+		await expect(flyout.querySelector('[aria-keyshortcuts]')).toBeNull();
+	}
+};
+
+/** Supervision is open beside the chat: the same row closes it. */
+export const SupervisionActive: Story = {
+	name: 'Supervision active — the row closes it',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: { ...fullCounsellorArgs, keyboardShortcuts: true },
+	decorators: [withSupportStage({ isExpanded: true, unreadCount: 0 })],
+	play: async ({ canvasElement }) => {
+		supervisionSpies.collapse.mockClear();
+		const flyout = await openTheKebab(canvasElement);
+		const row = flyout.querySelector<HTMLButtonElement>(
+			'[data-cy="session-menu-supervision-panel"]'
+		)!;
+		await expect(row).toHaveTextContent(
+			/Supervision schließen|Close supervision/
+		);
+		await userEvent.click(row);
+		await expect(supervisionSpies.collapse).toHaveBeenCalledTimes(1);
+	}
+};
+
+/** The Teamberatung is open beside the chat: the same row closes it. */
+export const TeamCounsellingActive: Story = {
+	name: 'Teamberatung active — the row closes it',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: { ...fullCounsellorArgs, keyboardShortcuts: true },
+	decorators: [withSupportStage({ teamExpanded: true })],
+	play: async ({ canvasElement, args }) => {
+		supervisionSpies.collapse.mockClear();
+		const flyout = await openTheKebab(canvasElement);
+		const row = flyout.querySelector<HTMLButtonElement>(
+			'[data-cy="session-menu-team-chat"]'
+		)!;
+		await expect(row).toHaveTextContent(
+			/Team-Chat schließen|Close team chat/
+		);
+		await userEvent.click(row);
+		await expect(supervisionSpies.collapse).toHaveBeenCalledTimes(1);
+		await expect(args.onOpenTeamChat).not.toHaveBeenCalled();
 	}
 };

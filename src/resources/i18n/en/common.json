@@ -6033,11 +6033,17 @@
 			"settingsLegal": "Settings & legal"
 		},
 		"section": {
+			"support": "Supervision & team counselling",
 			"withPerson": "With the person",
 			"colleagues": "Involve colleagues",
 			"thisChat": "This chat"
 		},
-		"legalFooter": "Legal"
+		"legalFooter": "Legal",
+		"closeTeamChat": "Close team chat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "We are looking for a counsellor for you.",

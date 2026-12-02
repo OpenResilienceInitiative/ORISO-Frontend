@@ -6057,11 +6057,17 @@
 			"settingsLegal": "ቅጥዕታትን ሕጋዊ ሓበሬታን"
 		},
 		"section": {
+			"support": "ሱፐርቪዥንን ናይ ጉጅለ ምኽርን",
 			"withPerson": "ምስቲ ሰብ",
 			"colleagues": "መሳርሕቲ ኣሳትፍ",
 			"thisChat": "እዚ ቻት"
 		},
-		"legalFooter": "ሕጋዊ ሓበሬታ"
+		"legalFooter": "ሕጋዊ ሓበሬታ",
+		"closeTeamChat": "ናይ ጉጅለ ቻት ዕጸው",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "ኣማኻሪ ንደልየልኩም ኣለና።",

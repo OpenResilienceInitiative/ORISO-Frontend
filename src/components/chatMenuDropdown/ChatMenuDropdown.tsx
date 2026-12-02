@@ -364,12 +364,19 @@ export const ChatMenuDropdownItemContent = ({
 	title,
 	description,
 	shortcut,
+	keys,
 	disabled = false
 }: {
 	icon?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
+	/** A badge at the row's end, e.g. an unread count. */
 	shortcut?: React.ReactNode;
+	/**
+	 * The row's keyboard shortcut as shown, e.g. "⌃⌥V". Visual only — give
+	 * the row `aria-keyshortcuts` for assistive technology.
+	 */
+	keys?: string;
 	disabled?: boolean;
 }) => (
 	<>
@@ -396,6 +403,14 @@ export const ChatMenuDropdownItemContent = ({
 				{shortcut && (
 					<kbd className="chatMenuDropdown__itemShortcut">
 						{shortcut}
+					</kbd>
+				)}
+				{keys && (
+					<kbd
+						className="chatMenuDropdown__itemKeys"
+						aria-hidden="true"
+					>
+						{keys}
 					</kbd>
 				)}
 			</span>

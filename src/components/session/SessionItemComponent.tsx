@@ -3506,14 +3506,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			available: hasSupervisionSideRoom,
 			isExpanded: openPanel === 'supervision',
 			unreadCount: supervisionUnreadCount,
-			expand: () => openChannel({ kind: 'supervision' }, 'header')
+			expand: () => openChannel({ kind: 'supervision' }, 'header'),
+			collapse: closeChannel,
+			teamExpanded: openPanel === 'team'
 		}),
 		[
 			isSupervisionPanelViewer,
 			hasSupervisionSideRoom,
 			openPanel,
 			supervisionUnreadCount,
-			openChannel
+			openChannel,
+			closeChannel
 		]
 	);
 

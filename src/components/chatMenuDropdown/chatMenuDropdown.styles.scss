@@ -344,6 +344,17 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		line-height: 20px;
 	}
 
+	// A keyboard shortcut hint (desktop only), e.g. "⌃⌥V" or "Alt+Shift+V".
+	&__itemKeys {
+		flex-shrink: 0;
+		font-family: inherit;
+		font-size: 12px;
+		line-height: 20px;
+		letter-spacing: 0.02em;
+		white-space: nowrap;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
 	&__itemDescription {
 		overflow-wrap: anywhere;
 		font-size: 12px;
