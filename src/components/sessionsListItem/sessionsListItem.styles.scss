@@ -399,12 +399,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border-color: $session-light-border;
 	}
 
-	&--caseHandoverLocked:not(.sessionsListItem--active)
-		.sessionsListItem__content {
-		background: var(--m3-surface-container-lowest, #ffffff);
-		border-color: #ffd8d4;
-	}
-
 	&.sessionsListItem--active:not(.sessionsListItem--menuOpen)
 		.sessionsListItem__content:focus-visible {
 		// Keep selected primary border; layer keyboard halo (#596 / WP-06).
