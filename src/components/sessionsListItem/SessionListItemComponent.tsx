@@ -1,5 +1,5 @@
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
-import { caseHandoverPersonOf } from '../sessionsList/caseHandoverSelectAll';
+import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
@@ -172,19 +172,13 @@ import { SessionFallbackAvatar } from './SessionFallbackAvatar';
 import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
 import {
 	isCaseHandoverAccessControlled,
-	isCaseHandoverCandidate,
-	isCaseHandoverDenied,
-	isCaseHandoverPending
+	isCaseHandoverCandidate
 } from '../session/caseHandoverHelpers';
 import {
 	getSupervisionListState,
 	getSupervisorDisplayNames
 } from './supervisionListState';
-import {
-	CaseHandoverActionButton,
-	CaseHandoverActionState,
-	CaseHandoverMenuItem
-} from './CaseHandoverActionButton';
+import { CaseHandoverActionButton } from './CaseHandoverActionButton';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
 /**
@@ -752,34 +746,23 @@ export const SessionListItemComponent = ({
 		};
 	}, [needsTeamDiscussionLookup, sessionItem?.id]);
 
-	const caseHandoverActionState: CaseHandoverActionState =
-		caseHandoverStatus?.canViewContent
-			? 'accessGranted'
-			: isCaseHandoverPending(caseHandoverStatus?.status)
-				? 'awaitingApproval'
-				: isCaseHandoverDenied(caseHandoverStatus?.status)
-					? 'accessDenied'
-					: 'requestAccess';
-	const canBatchSelectCaseHandover =
-		caseHandoverBatchMode &&
-		caseHandoverCandidate &&
-		!caseHandoverStatusLoading &&
-		!caseHandoverStatus?.canViewContent &&
-		!isCaseHandoverPending(caseHandoverStatus?.status);
-	const canShowCaseHandoverAction =
-		caseHandoverCandidate &&
-		!caseHandoverStatusLoading &&
-		(!caseHandoverStatus?.canViewContent || caseHandoverStatus?.hasRequest);
-	// Tell the list whether this case may be marked by "Alle Fälle von …".
-	const handoverSessionId = sessionItem?.id;
-	const handoverSelectable = Boolean(canBatchSelectCaseHandover);
-	useEffect(() => {
-		if (handoverSessionId === undefined || !onCaseHandoverSelectable) {
-			return undefined;
-		}
-		onCaseHandoverSelectable(handoverSessionId, handoverSelectable);
-		return () => onCaseHandoverSelectable(handoverSessionId, false);
-	}, [handoverSessionId, handoverSelectable, onCaseHandoverSelectable]);
+	// ADR-024: state, placement and menus of the handover control.
+	const handover = useCaseHandoverCard({
+		candidate: Boolean(caseHandoverCandidate),
+		status: caseHandoverStatus ?? null,
+		loading: caseHandoverStatusLoading,
+		batchMode: caseHandoverBatchMode,
+		session: activeSession,
+		sessionId: sessionItem?.id,
+		translate,
+		onSelectable: onCaseHandoverSelectable,
+		onSelectAllOf: onCaseHandoverSelectAllOf,
+		onClearSelection: onCaseHandoverClearSelection,
+		onWithdraw: onCaseHandoverWithdraw,
+		onOpenCase: () => handleOnClick()
+	});
+	const caseHandoverActionState = handover.actionState;
+	const canShowCaseHandoverAction = handover.showsAction;
 
 	const displayLastMessage = useMemo(() => {
 		if (!plainTextLastMessage) return plainTextLastMessage;
@@ -1505,60 +1488,6 @@ export const SessionListItemComponent = ({
 		);
 	}
 
-	// The select button's options (Frank, 2 Dec 2026): mark every loaded case
-	// of this card's counsellor or advice seeker; the role says who is who.
-	const handoverCounsellor = caseHandoverPersonOf(
-		activeSession,
-		'counsellor'
-	);
-	const handoverAsker = caseHandoverPersonOf(activeSession, 'asker');
-	const caseHandoverBatchMenuItems: CaseHandoverMenuItem[] = [];
-	if (handoverCounsellor) {
-		caseHandoverBatchMenuItems.push({
-			key: 'selectAllOfCounsellor',
-			title: translate('caseHandover.batch.menu.selectAllOf', {
-				name: handoverCounsellor.name
-			}),
-			description: translate('caseHandover.batch.menu.counsellorRole'),
-			onSelect: () => onCaseHandoverSelectAllOf?.('counsellor')
-		});
-	}
-	if (handoverAsker) {
-		caseHandoverBatchMenuItems.push({
-			key: 'selectAllOfAsker',
-			title: translate('caseHandover.batch.menu.selectAllOf', {
-				name: handoverAsker.name
-			}),
-			description: translate('caseHandover.batch.menu.askerRole'),
-			onSelect: () => onCaseHandoverSelectAllOf?.('asker')
-		});
-	}
-	caseHandoverBatchMenuItems.push({
-		key: 'clearSelection',
-		title: translate('caseHandover.batch.clearSelection'),
-		onSelect: () => onCaseHandoverClearSelection?.()
-	});
-
-	// Pending and granted are the same split button, grey (ADR-024): their
-	// menu takes a pending request back or opens a granted case.
-	const caseHandoverStatusMenuItems: CaseHandoverMenuItem[] = [];
-	if (caseHandoverActionState === 'awaitingApproval') {
-		caseHandoverStatusMenuItems.push({
-			key: 'withdrawRequest',
-			title: translate('caseHandover.list.withdrawRequest'),
-			onSelect: () => {
-				void onCaseHandoverWithdraw?.(activeSession.item.id);
-			}
-		});
-	}
-	if (caseHandoverActionState === 'accessGranted') {
-		caseHandoverStatusMenuItems.push({
-			key: 'openCase',
-			title: translate('caseHandover.list.openCase'),
-			onSelect: () => handleOnClick()
-		});
-	}
-
 	// FE#1725 batch mode: the case's own row below the text, like the
 	// appointment row. Beside Mail/Video the "Select" label was cut short.
 	const caseHandoverAction = (inRow = false) => (
@@ -1582,26 +1511,20 @@ export const SessionListItemComponent = ({
 			surfaceRef={cardRef}
 			batchMode={caseHandoverBatchMode}
 			selected={caseHandoverSelected}
-			disabled={caseHandoverBatchMode && !canBatchSelectCaseHandover}
+			disabled={caseHandoverBatchMode && !handover.selectable}
 			onRequestAccess={handleOnClick}
 			tourTarget={
 				index === 0 ? 'case-handover-request-access' : undefined
 			}
 			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
-			batchMenuItems={caseHandoverBatchMenuItems}
-			statusMenuItems={caseHandoverStatusMenuItems}
+			batchMenuItems={handover.selectMenuItems}
+			statusMenuItems={handover.statusMenuItems}
 		/>
 	);
-	// Frank, 2 Dec 2026: in batch mode every card gets one row below its text,
-	// the select split button (checkbox + options) and, if the case has an
-	// appointment, a round appointment button beside it with a dark tooltip.
-	const caseHandoverInRow = Boolean(
-		caseHandoverBatchMode && canShowCaseHandoverAction
-	);
-	// Outside batch mode the action takes the place of the last message; in
-	// batch mode it has its own row, so the line says the case is hidden.
-	const caseHandoverActionInPreview =
-		canShowCaseHandoverAction && !caseHandoverInRow;
+	// Selection mode: the select split button has its own row below the text
+	// (ADR-024); the appointment moves into the message line.
+	const caseHandoverInRow = handover.inRow;
+	const caseHandoverActionInPreview = handover.inPreview;
 	const caseHandoverRow = caseHandoverInRow && (
 		<div
 			className="sessionsListItem__appointment sessionsListItem__appointment--select"
