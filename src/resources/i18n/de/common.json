@@ -6106,7 +6106,13 @@
 			"supervision": "Supervision verwalten",
 			"askerAccount": "Ratsuchende:r & Konto",
 			"settingsLegal": "Einstellungen & Rechtliches"
-		}
+		},
+		"section": {
+			"withPerson": "Mit der Person",
+			"colleagues": "Kolleg:innen einbeziehen",
+			"thisChat": "Dieser Chat"
+		},
+		"legalFooter": "Rechtliches"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Wir suchen eine Beratung für Sie.",

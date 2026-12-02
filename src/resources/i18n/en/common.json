@@ -6031,7 +6031,13 @@
 			"supervision": "Manage supervision",
 			"askerAccount": "Advice seeker & account",
 			"settingsLegal": "Settings & legal"
-		}
+		},
+		"section": {
+			"withPerson": "With the person",
+			"colleagues": "Involve colleagues",
+			"thisChat": "This chat"
+		},
+		"legalFooter": "Legal"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "We are looking for a counsellor for you.",

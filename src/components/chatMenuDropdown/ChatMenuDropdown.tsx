@@ -103,6 +103,107 @@ export const ChatMenuDropdownGroupLabel = ({
 	</p>
 );
 
+const MENU_ROW_SELECTOR = '.chatMenuDropdown__item';
+
+/**
+ * A named section of a flat menu: a small grey label over its rows, and a
+ * divider above it when a visible section comes before it.
+ *
+ * The section watches its own rows and stays hidden — label and divider
+ * included — while none renders, so callers need not mirror every row's
+ * condition (add-on rows, for example, load later).
+ */
+export const ChatMenuDropdownLabelledSection = ({
+	label,
+	children,
+	'data-cy': dataCy
+}: {
+	'label': React.ReactNode;
+	'children': React.ReactNode;
+	'data-cy'?: string;
+}) => {
+	const ref = React.useRef<HTMLDivElement>(null);
+	const labelId = React.useId();
+	const [empty, setEmpty] = React.useState(false);
+	React.useLayoutEffect(() => {
+		const node = ref.current;
+		if (!node) return;
+		const check = () => setEmpty(!node.querySelector(MENU_ROW_SELECTOR));
+		check();
+		if (typeof MutationObserver === 'undefined') return;
+		const observer = new MutationObserver(check);
+		observer.observe(node, { childList: true, subtree: true });
+		return () => observer.disconnect();
+	}, []);
+	return (
+		<div
+			ref={ref}
+			className="chatMenuDropdown__labelledSection"
+			role="group"
+			aria-labelledby={labelId}
+			hidden={empty}
+			data-cy={dataCy}
+		>
+			<ChatMenuDropdownDivider className="chatMenuDropdown__divider--between" />
+			<p className="chatMenuDropdown__groupLabel" id={labelId}>
+				{label}
+			</p>
+			<div className="chatMenuDropdown__section">{children}</div>
+		</div>
+	);
+};
+
+/**
+ * One quiet line of small text links at the bottom of the card, e.g.
+ * "Datenschutz · Impressum". Put `ChatMenuDropdownFooterLink`s inside.
+ */
+export const ChatMenuDropdownFooter = ({
+	label,
+	children,
+	className,
+	'data-cy': dataCy
+}: {
+	'label': string;
+	'children': React.ReactNode;
+	'className'?: string;
+	'data-cy'?: string;
+}) => (
+	<div
+		className={clsx('chatMenuDropdown__footer', className)}
+		role="group"
+		aria-label={label}
+		data-cy={dataCy}
+	>
+		{children}
+	</div>
+);
+
+export const ChatMenuDropdownFooterLink = ({
+	children,
+	onClick,
+	'data-cy': dataCy
+}: {
+	'children': React.ReactNode;
+	'onClick': () => void;
+	'data-cy'?: string;
+}) => (
+	<button
+		type="button"
+		className="chatMenuDropdown__footerLink"
+		onClick={onClick}
+		data-cy={dataCy}
+	>
+		{children}
+	</button>
+);
+
+/** The dot between two footer links; hidden from screen readers. */
+export const ChatMenuDropdownFooterSeparator = () => (
+	<span className="chatMenuDropdown__footerSeparator" aria-hidden="true">
+		·
+	</span>
+);
+
 /**
  * A short explanatory line inside a menu, e.g. what a colleague can see.
  * `tone="warning"` paints it in the primary colour for a hint that needs

@@ -6055,7 +6055,13 @@
 			"supervision": "ሱፐርቪዥን ኣመሓድር",
 			"askerAccount": "ምኽሪ ደላዪ ከምኡውን ሕሳብ",
 			"settingsLegal": "ቅጥዕታትን ሕጋዊ ሓበሬታን"
-		}
+		},
+		"section": {
+			"withPerson": "ምስቲ ሰብ",
+			"colleagues": "መሳርሕቲ ኣሳትፍ",
+			"thisChat": "እዚ ቻት"
+		},
+		"legalFooter": "ሕጋዊ ሓበሬታ"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "ኣማኻሪ ንደልየልኩም ኣለና።",
