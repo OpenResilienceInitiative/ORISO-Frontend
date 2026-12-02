@@ -74,6 +74,28 @@ component. Do not design a fifth notice.
 - **Before building:** Storybook "Chat/System messages/Inventory". Product
   owner's decision, 24 Nov 2026 (#2494 \*9).
 
+## Session cards: one card, no context colours
+
+A conversation shows up as a session card wherever it is listed — the session
+list, the handover search, supervision, a picker. It is one card. A context
+changes what the card says or which button it carries, never how it looks.
+
+- **Card:** every context renders the real `SessionListItemComponent` (in
+  stories: `RuntimeSessionCard`, `src/components/sessionsListItem/__storybook__/`).
+  No hand-built copy from `SessionCardBody` and class names.
+- **No context colours:** no own fill, border, text colour or avatar for a mode.
+  The card takes the list's colour for its state (read, unread, open). A locked
+  or searched case is still an ordinary card.
+- **Buttons:** only through `SplitButton` variants (`outlined`, `tonal`,
+  `primary`). Do not repaint a segment; fade a control only when it is disabled.
+- **Text:** every line ends in an ellipsis inside the card; nothing overlaps
+  the action, the marks or a button.
+- **Proof:** every story that shows cards in a special mode runs
+  `expectOrdinarySessionCard` (`.storybook/sessionCardContract.ts`). If it
+  fails, fix the card, not the contract.
+- **Before building:** look at the card in Storybook ("Components/Session/List/
+  SessionListItem"); the mode you need is usually there already.
+
 ## UI baselines set by the product owner
 
 - **Waiting-room step cards are a carousel with arrows and dots** (registration,
@@ -146,6 +168,11 @@ delivery rules"). Summary:
 - **Never claim a job is done on evidence you did not produce.** If a job needs a
   live environment you cannot reach, say so plainly in the PR and the issue, and
   leave a runnable verification script for a human instead of a completion tick.
+- **Translations: always add new UI text to every locale yourself** (de, en,
+  fr, ru, tr, ti; `de@informal` only when it differs). Never ask whether or who
+  translates; native review comes later (Frank, 2 Dec 2026).
+- **Show progress:** post screenshots of every visible change in the chat, not
+  only in the PR (Frank, 2 Dec 2026).
 
 ## Writing issues and pull requests
 
