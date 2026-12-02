@@ -270,6 +270,19 @@ export const EVENT_CASES: ReadonlyArray<EventCase> = [
 			source: NONE
 		})
 	),
+	// #2500 (UserService #1816): what a counsellor's absence cancelled.
+	{
+		eventType: 'appointment.cancelled.absence',
+		recipients: ASKER,
+		emitted: true,
+		source: `${ES}.createAppointmentCancelledForAbsenceNotification`
+	},
+	{
+		eventType: 'absence.appointments.cancelled',
+		recipients: CONSULTANT,
+		emitted: true,
+		source: `${ES}.createAbsenceCancellationRecord`
+	},
 	...['group_chat.reminder', 'group_chat.opened', 'group_chat.cancelled'].map(
 		(eventType): EventCase => ({
 			eventType,

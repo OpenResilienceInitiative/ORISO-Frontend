@@ -115,8 +115,7 @@ export const selectFamilyFeedSource = <T>(
 	visibleFeed: ReadonlyArray<T>,
 	rawFeed: ReadonlyArray<T>,
 	family: TimelineFamilyFilter
-): ReadonlyArray<T> =>
-	family && family !== 'all' ? rawFeed : visibleFeed;
+): ReadonlyArray<T> => (family && family !== 'all' ? rawFeed : visibleFeed);
 
 /**
  * The families actually present in the feed, in canonical order. Used to render

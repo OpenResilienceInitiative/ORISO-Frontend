@@ -539,6 +539,10 @@
 				"empty": {
 					"title": "Teamberatung starten",
 					"text": "Schreiben Sie unten die erste Nachricht an Ihr Team."
+				},
+				"archivedNotice": {
+					"title": "Teamberatung archiviert",
+					"text": "Die Anfrage wurde angenommen ({{date}}). Die Teamberatung ist damit abgeschlossen; der Verlauf bleibt für das Team lesbar."
 				}
 			}
 		},
@@ -2762,6 +2766,14 @@
 				"title": "Termin abgesagt",
 				"text": "Ein geplanter Termin wurde abgesagt."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Termin abgesagt",
+				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin können Sie im Gespräch vereinbaren."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Termine während Ihrer Abwesenheit abgesagt",
+				"text": "Abgesagte Termine und Gesprächskreis-Termine: {{cancelled}}. Ratsuchende und Teilnehmende wurden benachrichtigt."
+			},
 			"appointmentBriefing": {
 				"title": "Termin-Briefing",
 				"text": "Eine Übersicht Ihrer anstehenden Termine liegt bereit."
@@ -3041,7 +3053,9 @@
 				"notification": {
 					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfen Sie das Format oder wählen Sie einen anderen Namen.",
 					"text": "Der Name des Kontakt-Links wurde zur Freigabe eingereicht.",
-					"title": "Anfrage gespeichert"
+					"title": "Anfrage gespeichert",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wählen Sie einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal."
 				},
 				"status": {
 					"active": "Aktiver Link-Name: {{slug}}",
@@ -8891,9 +8905,28 @@
 			"messageHint": "Ratsuchende sehen diese Nachricht, können Ihnen aber weiterhin schreiben.",
 			"effect": "Nach dem letzten Tag sind Sie automatisch wieder anwesend. Dieselbe Abwesenheit steht in Ihrem Profil.",
 			"save": "Abwesenheit eintragen",
-			"conflicts": "In diesem Zeitraum liegen {{count}} Termine. Sie bleiben bestehen – sagen Sie sie bei Bedarf selbst ab oder verschieben Sie sie.",
-			"conflicts_one": "In diesem Zeitraum liegt {{count}} Termin. Er bleibt bestehen – sagen Sie ihn bei Bedarf selbst ab oder verschieben Sie ihn.",
-			"saved": "Abwesenheit eingetragen. Sie steht auch in Ihrem Profil."
+			"saved": "Abwesenheit eingetragen. Sie steht auch in Ihrem Profil.",
+			"kind": {
+				"label": "Art der Abwesenheit",
+				"dated": "Mit Datum",
+				"datedHint": "Von einem ersten bis zu einem letzten Tag.",
+				"weekly": "Ohne Datum (verlängert sich wöchentlich)",
+				"weeklyHint": "Bis {{date}}, danach jeden Montag eine weitere Woche, bis Sie sie beenden."
+			},
+			"warning": {
+				"title": "Beim Speichern:",
+				"cancel": "Alle Termine in diesem Zeitraum werden abgesagt.",
+				"circles": "Gesprächskreis-Termine ohne weitere Moderation werden abgesagt.",
+				"notify": "Ratsuchende werden benachrichtigt.",
+				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis Sie sie beenden."
+			},
+			"affected": "Betroffen: {{appointments}} und {{circles}}.",
+			"affectedAppointments": "{{count}} Termine",
+			"affectedAppointments_one": "{{count}} Termin",
+			"affectedCircles": "{{count}} Gesprächskreise",
+			"affectedCircles_one": "{{count}} Gesprächskreis",
+			"noneAffected": "In diesem Zeitraum liegen keine Termine und keine Gesprächskreise.",
+			"saveAndCancel": "Speichern und Termine absagen"
 		},
 		"meeting": {
 			"accept": "Annehmen",

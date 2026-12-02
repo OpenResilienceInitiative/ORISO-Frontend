@@ -777,6 +777,12 @@
 				"title": "Termin abgesagt",
 				"text": "Ein geplanter Termin wurde abgesagt."
 			},
+			"appointmentCancelledAbsence": {
+				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin kannst du im Gespräch vereinbaren."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Termine während deiner Abwesenheit abgesagt"
+			},
 			"appointmentBriefing": {
 				"title": "Termin-Briefing",
 				"text": "Eine Übersicht deiner anstehenden Termine liegt bereit."
@@ -861,7 +867,9 @@
 			"publicSlug": {
 				"info": "Verwende nur Kleinbuchstaben und Ziffern, getrennt durch einzelne Bindestriche (z. B. team-2), höchstens {{max}} Zeichen. Neue Namen werden erst nach Freigabe durch eine Administration aktiv.",
 				"notification": {
-					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen."
+					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen.",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wähle einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte lade die Seite neu und versuche es noch einmal."
 				}
 			},
 			"register": {
@@ -3647,9 +3655,13 @@
 			"description": "Wähle die Tage, an denen du abwesend bist. Ratsuchende sehen in dieser Zeit deine Abwesenheitsnachricht.",
 			"messageHint": "Ratsuchende sehen diese Nachricht, können dir aber weiterhin schreiben.",
 			"effect": "Nach dem letzten Tag bist du automatisch wieder anwesend. Dieselbe Abwesenheit steht in deinem Profil.",
-			"conflicts": "In diesem Zeitraum liegen {{count}} Termine. Sie bleiben bestehen – sag sie bei Bedarf selbst ab oder verschiebe sie.",
-			"conflicts_one": "In diesem Zeitraum liegt {{count}} Termin. Er bleibt bestehen – sag ihn bei Bedarf selbst ab oder verschiebe ihn.",
-			"saved": "Abwesenheit eingetragen. Sie steht auch in deinem Profil."
+			"saved": "Abwesenheit eingetragen. Sie steht auch in deinem Profil.",
+			"kind": {
+				"weeklyHint": "Bis {{date}}, danach jeden Montag eine weitere Woche, bis du sie beendest."
+			},
+			"warning": {
+				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis du sie beendest."
+			}
 		},
 		"freeTimes": {
 			"description": "Hier buchst du selbst einen Termin bei {{name}}."

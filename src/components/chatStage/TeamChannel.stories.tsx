@@ -160,6 +160,14 @@ const expectTeamHeader = async (panel: HTMLElement) => {
 		'[data-cy="panel-header-kind-label"]'
 	)!;
 	await expect(label.textContent).toContain(TEAM_WORD);
+	// Frank (01.12.): unmistakable which conversation this is — the panel
+	// HEADING is "Teamberatung", the case it is about the second line.
+	await expect(
+		panel.querySelector('[data-cy="panel-header-name"]')!.textContent
+	).toBe(TEAM_WORD);
+	await expect(
+		panel.querySelector('[data-cy="panel-header-subtitle"]')!.textContent
+	).toBe(CLIENT_NAME);
 	const chip = panel.querySelector<HTMLElement>(
 		'[data-cy="panel-header-chip"]'
 	);
@@ -764,5 +772,150 @@ export const ClosingTheTeamPanel: Story = {
 			).toBeNull()
 		);
 		await expect(canvasElement.textContent).toContain(COUNSELLOR_NAME);
+	}
+};
+
+/* ------------------------------------------------------------------ *
+ * (i) Archived team room, and the three panel states in the dark scheme
+ *     (Frank, 01.12., Dev v2.0.18: no archive hint, red menu and banner)
+ * ------------------------------------------------------------------ */
+
+/** Red channel clearly above blue/green = a red surface. */
+const isReddish = (cssColor: string) => {
+	const probe = document.createElement('span');
+	probe.style.color = cssColor;
+	document.body.appendChild(probe);
+	const resolved = getComputedStyle(probe).color;
+	probe.remove();
+	const [r, g, b] = (resolved.match(/[\d.]+/g) ?? []).map(Number);
+	const scale = resolved.startsWith('color(') ? 255 : 1;
+	return r * scale - Math.max(g, b) * scale > 24;
+};
+
+const expectNeutralBanner = async (panel: HTMLElement) => {
+	const banner = await waitFor(() => {
+		const element = panel.querySelector<HTMLElement>('.infoBanner');
+		expect(element).not.toBeNull();
+		return element!;
+	});
+	await expect(isReddish(getComputedStyle(banner).backgroundColor)).toBe(
+		false
+	);
+	return banner;
+};
+
+const expectArchivedTeamRoom = async (canvasElement: HTMLElement) => {
+	const panel = await waitFor(() => {
+		const element = panelOf(canvasElement);
+		expect(element).not.toBeNull();
+		return element;
+	});
+	await expectTeamHeader(panel);
+	const status = panel.querySelector<HTMLElement>(
+		'[data-cy="panel-header-status"]'
+	);
+	await expect(status?.textContent).toBe('Archiviert');
+	// With history (Frank, 01.12.): no banner on top — the room ENDS with
+	// the platform info card that the enquiry was accepted and the
+	// Teamberatung is archived (not the Carimat chatbot).
+	await expect(panel.querySelector('.infoBanner')).toBeNull();
+	const closing = await waitFor(() => {
+		const element = panel.querySelector<HTMLElement>(
+			'[data-cy="team-archived-notice"]'
+		);
+		expect(element).not.toBeNull();
+		return element!;
+	});
+	await expect(closing.textContent).toContain('Teamberatung archiviert');
+	await expect(closing.textContent).toContain('24.11.2026');
+	const items = Array.from(
+		panel.querySelectorAll<HTMLElement>('.messageItem')
+	);
+	await expect(items[items.length - 1].contains(closing)).toBe(true);
+	// Read-only: the panel has no composer, and no call buttons.
+	await expect(
+		panel.querySelector('.textarea__wrapper-send-message')
+	).toBeNull();
+	await expectClientAbsentFromTeamRoom(panel);
+};
+
+export const TeamRoomArchived: Story = {
+	name: '(i) Archived team room — read-only after accept',
+	globals: desktop1440Globals,
+	args: { panel: 'team', withTeam: true, teamArchived: true },
+	parameters: {
+		docs: {
+			description: {
+				story: 'ADR-016: the team room is archived when the enquiry is accepted. The header says "Archiviert" beside "Nur fürs Team", the room ends with the platform info card that the enquiry was accepted (with the date) and the Teamberatung is closed, and the composer is gone. An archived room nobody wrote in is not offered at all (`enquiryTeamPanel.integration.test.tsx`).'
+			}
+		}
+	},
+	play: async ({ canvasElement }) => expectArchivedTeamRoom(canvasElement)
+};
+
+const darkDesktopGlobals = { ...desktop1440Globals, scheme: 'dark' };
+
+export const TeamChannelOpenDark: Story = {
+	...TeamChannelOpen,
+	name: '(j) Dark — Teamberatung open',
+	globals: darkDesktopGlobals
+};
+
+export const TeamRoomArchivedDark: Story = {
+	...TeamRoomArchived,
+	name: '(k) Dark — archived team room',
+	globals: darkDesktopGlobals
+};
+
+export const TeamRoomEmptyDark: Story = {
+	name: '(l) Dark — empty team room, neutral banner',
+	globals: darkDesktopGlobals,
+	args: { panel: 'team', withTeam: true, teamEmpty: true },
+	play: async ({ canvasElement }) => {
+		const panel = await waitFor(() => {
+			const element = panelOf(canvasElement);
+			expect(element).not.toBeNull();
+			return element;
+		});
+		await expectTeamHeader(panel);
+		const banner = await expectNeutralBanner(panel);
+		await expect(banner.textContent).toContain('Teamberatung starten');
+	}
+};
+
+/**
+ * Frank (01.12.): "weniger experimentieren, besser einfach ein dunkles Menü
+ * Standard". The channel card is the plain chat menu organism — same
+ * surface as every other menu, no red tint.
+ */
+export const ChannelCardDark: Story = {
+	name: '(m) Dark — channel card is the standard dark menu',
+	globals: darkDesktopGlobals,
+	args: { panel: 'team', withTeam: true, openThreads: 1 },
+	play: async ({ canvasElement }) => {
+		const panel = await waitFor(() => {
+			const element = panelOf(canvasElement);
+			expect(element).not.toBeNull();
+			return element;
+		});
+		await userEvent.click(
+			panel.querySelector<HTMLElement>(
+				'[data-cy="panel-header-channel-options"]'
+			)!
+		);
+		const card = await waitFor(() =>
+			canvasElement.querySelector<HTMLElement>('.channelMenu')
+		);
+		await expect(card).not.toBeNull();
+		const background = getComputedStyle(card!).backgroundColor;
+		await expect(isReddish(background)).toBe(false);
+		// Exactly the organism's surface token — nothing mixed in.
+		const probe = document.createElement('div');
+		probe.className = 'chatMenuDropdown';
+		probe.style.position = 'absolute';
+		card!.parentElement!.appendChild(probe);
+		const organism = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		await expect(background).toBe(organism);
 	}
 };

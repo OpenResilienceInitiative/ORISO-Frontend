@@ -300,6 +300,38 @@ export const emailDataRowMarkup = (
 };
 
 /**
+ * One row of a two-column list on the data panel (#2500): the header in label
+ * type, or an entry whose first cell may link. The cells stay side by side at
+ * 320px: a name and a date fit, and stacking them would lose which date
+ * belongs to which name. The link takes the text colour, not the brand
+ * colour, because UserService inserts these rows after it has filled the
+ * brand placeholders.
+ */
+export const emailListRowMarkup = (
+	[first, second]: [string, string],
+	{ header = false, href }: { header?: boolean; href?: string } = {}
+): string => {
+	const style = header
+		? font(emailType.label.size, emailType.label.line, {
+				tracking: emailType.label.tracking,
+				color: emailColor.onSurfaceVariant
+			})
+		: font(emailType.value.size, emailType.value.line, {
+				color: emailColor.onSurface
+			});
+	const top = header ? 0 : 12;
+	const name = href
+		? `<a href="${emailEscape(href)}" style="color:${emailColor.onSurface};text-decoration:underline;">${emailEscape(first)}</a>`
+		: emailEscape(first);
+	return (
+		'<tr>' +
+		`<td valign="top" style="padding:${top}px 16px 0 0;${style};word-break:break-word;">${name}</td>` +
+		`<td valign="top" align="right" style="padding:${top}px 0 0 0;${style};text-align:right;white-space:nowrap;">${emailEscape(second)}</td>` +
+		'</tr>'
+	);
+};
+
+/**
  * A one-time code, set to be read aloud or retyped.
  *
  * The label sits above rather than beside it: a code is not a data point in a

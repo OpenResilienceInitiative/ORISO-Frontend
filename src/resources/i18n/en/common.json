@@ -527,6 +527,10 @@
 				"empty": {
 					"title": "Start team consultation",
 					"text": "Write the first message to your team below."
+				},
+				"archivedNotice": {
+					"title": "Team consultation archived",
+					"text": "The enquiry was accepted ({{date}}). The team consultation is now closed; the team can still read its history."
 				}
 			}
 		},
@@ -2738,6 +2742,14 @@
 				"title": "Appointment cancelled",
 				"text": "A scheduled appointment has been cancelled."
 			},
+			"appointmentCancelledAbsence": {
+				"title": "Appointment cancelled",
+				"text": "Your counsellor is away at that time, so the appointment was cancelled. You can arrange a new one in the conversation."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Appointments cancelled during your absence",
+				"text": "Cancelled appointments and group dates: {{cancelled}}. Advice seekers and participants have been notified."
+			},
 			"appointmentBriefing": {
 				"title": "Appointments briefing",
 				"text": "A briefing of your upcoming appointments is ready."
@@ -3016,7 +3028,9 @@
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
-					"title": "Request saved"
+					"title": "Request saved",
+					"errorTaken": "Another counsellor already uses this name. Please choose another name.",
+					"errorRetry": "The contact link name could not be saved right now. Please reload the page and try again."
 				},
 				"status": {
 					"active": "Active link name: {{slug}}",
@@ -8816,9 +8830,28 @@
 			"messageHint": "Advice seekers see this message but can still write to you.",
 			"effect": "After the last day you are present again automatically. The same absence shows in your profile.",
 			"save": "Add absence",
-			"conflicts": "{{count}} appointments fall in this period. They stay in place – cancel or move them yourself if needed.",
-			"conflicts_one": "{{count}} appointment falls in this period. It stays in place – cancel or move it yourself if needed.",
-			"saved": "Absence added. It also shows in your profile."
+			"saved": "Absence added. It also shows in your profile.",
+			"kind": {
+				"label": "Kind of absence",
+				"dated": "With dates",
+				"datedHint": "From a first to a last day.",
+				"weekly": "Without dates (extends weekly)",
+				"weeklyHint": "Until {{date}}, then one more week every Monday until you end it."
+			},
+			"warning": {
+				"title": "When you save:",
+				"cancel": "All appointments in this period are cancelled.",
+				"circles": "Conversation circle dates without another moderator are cancelled.",
+				"notify": "Advice seekers are notified.",
+				"weekly": "The absence extends every Monday by one week until you end it."
+			},
+			"affected": "Affected: {{appointments}} and {{circles}}.",
+			"affectedAppointments": "{{count}} appointments",
+			"affectedAppointments_one": "{{count}} appointment",
+			"affectedCircles": "{{count}} conversation circles",
+			"affectedCircles_one": "{{count}} conversation circle",
+			"noneAffected": "No appointments or conversation circles fall in this period.",
+			"saveAndCancel": "Save and cancel appointments"
 		},
 		"meeting": {
 			"accept": "Accept",
