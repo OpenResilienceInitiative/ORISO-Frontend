@@ -159,6 +159,18 @@ const expectCounsellorMessage = async (
 		side === 'right'
 	);
 	await expect(canvas.getByText(NOTE)).toBeVisible();
+	// The arrow sits in the middle of its round icon, not in a corner.
+	const icon = canvasElement.querySelector<HTMLElement>(
+		'.furtherCounsellingCard__titleIcon'
+	)!;
+	const box = icon.getBoundingClientRect();
+	const arrow = icon.querySelector('svg')!.getBoundingClientRect();
+	await expect(
+		Math.abs(arrow.left + arrow.width / 2 - (box.left + box.width / 2))
+	).toBeLessThan(1);
+	await expect(
+		Math.abs(arrow.top + arrow.height / 2 - (box.top + box.height / 2))
+	).toBeLessThan(1);
 };
 
 export const CounsellorSentIt: Story = {

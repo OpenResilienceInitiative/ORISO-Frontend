@@ -11,7 +11,12 @@
 		line-height: 20px;
 	}
 
-	&__titleIcon {
+	/* `.messageItem__message span:not(…)` sets every span in a bubble to
+	   inline (0,2,1), which put the arrow in the top-left corner of its
+	   circle. The bubble selector below outranks it. Same tone as the
+	   recommend dialog's hero icon, readable in dark mode. */
+	&__title &__titleIcon,
+	.messageItem__message &__title &__titleIcon {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
@@ -19,10 +24,11 @@
 		width: 28px;
 		height: 28px;
 		border-radius: 50%;
-		background: var(--m3-secondary-container, #dce3ec);
-		color: var(--m3-on-secondary-container, #1b1b1c);
+		background: var(--m3-primary-container, #ffdad5);
+		color: var(--m3-on-primary-container, #410002);
 
 		svg {
+			display: block;
 			width: 16px;
 			height: 16px;
 			fill: currentcolor;
