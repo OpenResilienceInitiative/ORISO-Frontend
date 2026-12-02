@@ -480,6 +480,9 @@
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung dich hereinlässt, öffnen sich Chat und Anruf von selbst.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass du wartest, und lässt dich gleich herein."
+		},
+		"calendar": {
+			"privateHint": "Der Titel nennt kein Thema – so bleibt deine Beratung privat, auch wenn andere deinen Kalender sehen."
 		}
 	},
 	"help": {

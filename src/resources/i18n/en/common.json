@@ -941,7 +941,9 @@
 			"copyError": "The calendar link could not be copied. Please try again.",
 			"shareHint": "Calendar links for your website: one appointment, without an invitation link or automatic updates.",
 			"addThis": "Add this date to your calendar",
-			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates."
+			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates.",
+			"downloadApple": "Apple Calendar",
+			"privateHint": "The title names no topic, so your counselling stays private even if others can see your calendar."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-moderator",

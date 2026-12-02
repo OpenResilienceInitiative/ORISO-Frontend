@@ -270,3 +270,48 @@ export const CounsellorDark: Story = {
 		});
 	}
 };
+
+const addLabel = /Zum Kalender hinzufügen|Add to calendar/;
+
+/**
+ * #2733: "Zum Kalender hinzufügen" on a booked or moved appointment —
+ * Google and Outlook open in the browser, Apple gets an .ics file. The title
+ * is neutral ("Online-Termin"), never the topic of the counselling.
+ */
+export const AddToCalendar: Story = {
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
+	render: ({ viewer, compact, onCreateNew }) => (
+		<Conversation
+			viewer={viewer}
+			items={SEQUENCE.slice(0, 1)}
+			compact={compact}
+			onCreateNew={onCreateNew}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const add = await canvas.findByRole('button', { name: addLabel });
+		await userEvent.click(add);
+		const page = within(canvasElement.ownerDocument.body);
+		const google = await page.findByRole('link', {
+			name: /Google Kalender|Google Calendar/
+		});
+		await expect(google.getAttribute('href')).toContain(
+			'calendar.google.com'
+		);
+		await expect(google.getAttribute('href')).toContain('Online-Termin');
+		await expect(
+			page.getByRole('link', { name: /Outlook/ })
+		).toBeInTheDocument();
+		await expect(
+			page.getByText(/Apple Kalender|Apple Calendar/)
+		).toBeInTheDocument();
+	}
+};
+
+/** The same on a phone (375px). */
+export const AddToCalendarPhone: Story = {
+	...AddToCalendar,
+	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
+	globals: phone375Globals
+};
