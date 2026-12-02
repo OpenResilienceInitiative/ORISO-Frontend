@@ -15,6 +15,8 @@ export interface ChatSystemMessageCardProps {
 	timestamp?: string;
 	onOpenMenu?: () => void;
 	dataCy?: string;
+	/** `data-testid` on the card root. */
+	testId?: string;
 	/**
 	 * #2494 (Figma App.Oriso 8606:42438): a notice I triggered sits on my
 	 * side, avatar right, like every message of mine. Default: someone else
@@ -39,6 +41,7 @@ export const ChatSystemMessageCard = ({
 	timestamp,
 	onOpenMenu,
 	dataCy = 'chat-system-message',
+	testId,
 	isMyMessage = false
 }: ChatSystemMessageCardProps) => {
 	const { t: translate } = useTranslation();
@@ -117,6 +120,7 @@ export const ChatSystemMessageCard = ({
 				isMyMessage ? ' messageItem--right' : ''
 			}`}
 			data-cy={dataCy}
+			data-testid={testId}
 		>
 			<div
 				className={`messageItem__messageWrap messageItem__messageWrap--${side}`}

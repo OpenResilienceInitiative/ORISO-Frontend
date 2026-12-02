@@ -2153,23 +2153,9 @@ export const SessionListItemComponent = ({
 									title={translate(
 										'sessionList.supervision.badge'
 									)}
-									style={{
-										width: '48px',
-										height: '48px',
-										borderRadius: '50%',
-										backgroundColor: '#fde8e8',
-										display: 'flex',
-										alignItems: 'center',
-										justifyContent: 'center'
-									}}
+									className="sessionsListItem__silentMemberEye"
 								>
-									<ShowPasswordIcon
-										style={{
-											width: '24px',
-											height: '24px',
-											color: '#c62828'
-										}}
-									/>
+									<ShowPasswordIcon aria-hidden="true" />
 								</div>
 							) : isAsker && !hasConsultantData ? (
 								/* Points right, into the card's width, so the card's corner clip never cuts the beam. */

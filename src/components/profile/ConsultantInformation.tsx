@@ -25,7 +25,8 @@ import { ProfileValueRow } from './ProfileValueRow';
 import {
 	buildPersonalRegistrationLink,
 	isValidPublicSlug,
-	PUBLIC_SLUG_MAX_LENGTH
+	PUBLIC_SLUG_MAX_LENGTH,
+	publicSlugSaveErrorKey
 } from './publicContactLink';
 
 export const ConsultantInformation = () => {
@@ -77,13 +78,11 @@ export const ConsultantInformation = () => {
 				});
 				setIsSlugEditEnabled(false);
 			})
-			.catch(() => {
+			.catch((error) => {
 				addNotification({
 					notificationType: NOTIFICATION_TYPE_ERROR,
 					title: translate('profile.notifications.error.title'),
-					text: translate(
-						'profile.data.publicSlug.notification.error'
-					),
+					text: translate(publicSlugSaveErrorKey(error)),
 					closeable: true,
 					timeout: 60000
 				});

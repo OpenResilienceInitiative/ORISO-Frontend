@@ -74,6 +74,29 @@ component. Do not design a fifth notice.
 - **Before building:** Storybook "Chat/System messages/Inventory". Product
   owner's decision, 24 Nov 2026 (#2494 \*9).
 
+## Session cards: one card, no context colours
+
+A conversation shows up as a session card wherever it is listed — the session
+list, the handover search, supervision, a picker. It is one card. A context
+changes what the card says or which button it carries, never how it looks.
+
+- **Card:** every context renders the real `SessionListItemComponent` (in
+  stories: `RuntimeSessionCard`, `src/components/sessionsListItem/__storybook__/`).
+  No hand-built copy from `SessionCardBody` and class names.
+- **No context colours:** no own fill, border, text colour or avatar for a mode.
+  The card takes the list's colour for its state (read, unread, open). A locked
+  or searched case is still an ordinary card. The one exception, until #2721
+  lands: the silent-member eye (ADR-002) in the avatar slot.
+- **Buttons:** only through `SplitButton` variants (`outlined`, `tonal`,
+  `primary`). Do not repaint a segment; fade a control only when it is disabled.
+- **Text:** every line ends in an ellipsis inside the card; nothing overlaps
+  the action, the marks or a button.
+- **Proof:** every story that shows cards in a special mode runs
+  `expectOrdinarySessionCard` (`.storybook/sessionCardContract.ts`). If it
+  fails, fix the card, not the contract.
+- **Before building:** look at the card in Storybook ("Components/Session/List/
+  SessionListItem"); the mode you need is usually there already.
+
 ## UI baselines set by the product owner
 
 - **Waiting-room step cards are a carousel with arrows and dots** (registration,
@@ -139,15 +162,34 @@ delivery rules"). Summary:
   changed components have stories (no backend needed, and it is reproducible by
   the reviewer); use the running app only when the change needs live data.
   Commit the images under `docs/storybook/issue-<number>-<slug>/` following the
-  existing `NN-before-*.png` / `NN-after-*.png` convention, embed them in the PR
-  body, and post the same evidence as an issue comment. Include a **before** shot
-  whenever the change fixes something visible — an "after" alone does not show
-  that anything was wrong. Label each image with what it actually proves, and do
-  not imply a screenshot demonstrates behaviour it cannot show; say which parts
-  are covered by tests instead.
+  existing `NN-before-*.png` / `NN-after-*.png` convention, put them in the PR
+  body (embedded, or linked to the committed files where the environment cannot
+  embed images), and post the same evidence as an issue comment. Include a
+  **before** shot whenever the change fixes something visible — an "after"
+  alone does not show that anything was wrong. Label each image with what it
+  actually proves, and do not imply a screenshot demonstrates behaviour it
+  cannot show; say which parts are covered by tests instead.
 - **Never claim a job is done on evidence you did not produce.** If a job needs a
   live environment you cannot reach, say so plainly in the PR and the issue, and
   leave a runnable verification script for a human instead of a completion tick.
+- **Translations: always add new UI text to every locale yourself** (de, en,
+  fr, ru, tr, ti; `de@informal` only when it differs). Never ask whether or who
+  translates; native review comes later (Frank, 2 Dec 2026).
+- **Show progress in the chat, before you push:** every visual change goes
+  into the chat with the person as screenshots, desktop and mobile, each with
+  one or two sentences on what it shows and how it behaves (what a click does,
+  what differs between desktop and mobile). A multi-step flow gets one
+  screenshot per step (a short video where the environment allows). Push only
+  after the person has seen them. The PR and issue still get the images (rule
+  above), but a link there does not replace the chat: cloud sessions cannot
+  embed images in GitHub text (Frank, 2 Dec 2026).
+- **Build on the newest design, never overwrite it.** Before you change a
+  screen, list the open PRs that touch the same files
+  (`gh api repos/<owner>/<repo>/pulls?state=open`, then their files). If one is
+  not merged yet, base your branch on it (merge it in) instead of on `dev`.
+  Never take an older story or component from `dev` as the template when a
+  newer one is in an open PR; on a conflict keep the newer design and add your
+  change on top. Name the PR you built on in your PR (Frank, 2 Dec 2026).
 
 ## Writing issues and pull requests
 

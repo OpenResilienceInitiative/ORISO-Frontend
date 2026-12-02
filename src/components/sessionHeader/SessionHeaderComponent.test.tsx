@@ -1,6 +1,12 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionHeaderComponent } from './SessionHeaderComponent';
@@ -12,7 +18,17 @@ import {
 } from '../message/MessageItemComponent.mocks';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 
-const { matrixClient } = vi.hoisted(() => ({ matrixClient: vi.fn() }));
+const {
+	matrixClient,
+	responsive,
+	mainInteractionIconProps,
+	headerPlusMenuProps
+} = vi.hoisted(() => ({
+	matrixClient: vi.fn(),
+	responsive: { untilL: false, untilM: false },
+	mainInteractionIconProps: { current: null as Record<string, any> | null },
+	headerPlusMenuProps: { current: null as Record<string, any> | null }
+}));
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -53,14 +69,33 @@ vi.mock('../../globalState/context/MatrixClientContext', () => ({
 	useMatrixClient: () => ({ matrixClientService: matrixClient() })
 }));
 vi.mock('../../hooks/useAppConfig', () => ({ useAppConfig: () => ({}) }));
+vi.mock('../../hooks/useResponsive', () => ({
+	useResponsive: () => responsive
+}));
+vi.mock('../../addons/AddonSessionActions', () => ({
+	AddonSessionActions: () => null
+}));
 vi.mock('../sessionMenu/SessionMenu', () => ({ SessionMenu: () => null }));
 vi.mock('./ChatroomMainInteractionIcon', () => ({
-	ChatroomMainInteractionIcon: () => null
+	ChatroomMainInteractionIcon: (props: Record<string, any>) => {
+		mainInteractionIconProps.current = props;
+		return null;
+	}
+}));
+vi.mock('./HeaderPlusMenu', () => ({
+	HeaderPlusMenu: (props: Record<string, any>) => {
+		headerPlusMenuProps.current = props;
+		return null;
+	}
 }));
 
 afterEach(() => {
 	cleanup();
 	matrixClient.mockReset();
+	responsive.untilL = false;
+	responsive.untilM = false;
+	mainInteractionIconProps.current = null;
+	headerPlusMenuProps.current = null;
 });
 
 describe('SessionHeaderComponent', () => {
@@ -96,6 +131,42 @@ describe('SessionHeaderComponent', () => {
 
 		expect(screen.getByText('Debt')).toBeTruthy();
 		expect(screen.queryByText('0')).toBeNull();
+	});
+
+	it('offers a Teamberatung takeover from the header menu on phone layouts', () => {
+		responsive.untilL = true;
+		responsive.untilM = true;
+		const activeSession = mockActiveSession1on1();
+		const userData = mockUserData();
+		const onRequest = vi.fn();
+
+		render(
+			<MemoryRouter>
+				<UserDataContext.Provider value={{ userData } as any}>
+					<ActiveSessionContext.Provider
+						value={{ activeSession } as any}
+					>
+						<SessionHeaderComponent
+							bannedUsers={[]}
+							teamTakeover={{ pending: false, onRequest }}
+						/>
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+		expect(mainInteractionIconProps.current?.onAddClick).toBeTypeOf(
+			'function'
+		);
+		act(() => {
+			mainInteractionIconProps.current?.onAddClick({
+				currentTarget: document.createElement('button')
+			});
+		});
+		expect(headerPlusMenuProps.current?.teamTakeover).toEqual({
+			pending: false,
+			onRequest
+		});
 	});
 });
 

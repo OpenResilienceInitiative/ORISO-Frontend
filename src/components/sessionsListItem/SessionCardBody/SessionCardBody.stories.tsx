@@ -54,7 +54,7 @@ const Card = ({
 				'borderRadius': 24,
 				'background': '#eae7e8',
 				'border': '1px solid #fff',
-				'fontSize': 12
+				'fontSize': '0.75rem'
 			} as React.CSSProperties
 		}
 	>
@@ -197,5 +197,39 @@ export const WithAction: Story = {
 			Math.abs((box.top + box.bottom) / 2 - (mark.top + mark.bottom) / 2)
 		).toBeLessThanOrEqual(1);
 		await expect(box.right).toBeLessThanOrEqual(mark.left);
+	}
+};
+
+/**
+ * Profil → Anzeige → Textgröße 200 % (Frank, 1 Dec 2026: list cards "fangen
+ * an sich zu überschneiden"). The whole geometry is rem, so name, preview
+ * lines and card height double together (avatar and insets stay) and no line runs into the
+ * next.
+ */
+export const AllPreviewsAt200: Story = {
+	name: 'Vorschau bei 200 % Textgröße',
+	args: { avatar: null, name: null },
+	globals: { textSize: '200' },
+	render: AllPreviews.render,
+	play: async ({ canvasElement }) => {
+		const bodies = [
+			...canvasElement.querySelectorAll<HTMLElement>('.sessionCard')
+		];
+		await expect(bodies.length).toBe(PREVIEWS.length);
+		for (const body of bodies) {
+			await expect(body.getBoundingClientRect().height).toBe(168);
+			// Each line box is tall enough for its (doubled) glyphs.
+			for (const selector of [
+				'.sessionCard__name',
+				'.sessionCard__preview > *'
+			]) {
+				const text = body.querySelector<HTMLElement>(selector);
+				if (!text) continue;
+				const style = getComputedStyle(text);
+				await expect(
+					parseFloat(style.lineHeight)
+				).toBeGreaterThanOrEqual(parseFloat(style.fontSize));
+			}
+		}
 	}
 };

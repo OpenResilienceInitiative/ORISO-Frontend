@@ -532,6 +532,10 @@
 				"empty": {
 					"title": "Démarrer la consultation d’équipe",
 					"text": "Écrivez ci-dessous le premier message à votre équipe."
+				},
+				"archivedNotice": {
+					"title": "Consultation d’équipe archivée",
+					"text": "La demande a été acceptée ({{date}}). La consultation d’équipe est donc terminée ; l’équipe peut toujours en lire l’historique."
 				}
 			}
 		},
@@ -3030,7 +3034,9 @@
 				"notification": {
 					"error": "Le nom du lien de contact n'a pas pu être enregistré. Veuillez vérifier le format ou choisir un autre nom.",
 					"text": "Le nom du lien de contact a été soumis pour validation.",
-					"title": "Demande enregistrée"
+					"title": "Demande enregistrée",
+					"errorTaken": "Un·e autre conseiller·ère utilise déjà ce nom. Veuillez choisir un autre nom.",
+					"errorRetry": "Le nom du lien de contact n'a pas pu être enregistré pour le moment. Veuillez recharger la page et réessayer."
 				},
 				"status": {
 					"active": "Nom de lien actif : {{slug}}",
@@ -3639,6 +3645,38 @@
 			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
 			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		},
+		"appointmentDelegation": {
+			"title": "Faire gérer mes rendez-vous",
+			"description": "Qui peut annuler ou reproposer vos rendez-vous si vous êtes absent·e ?",
+			"modeLegend": "Qui peut le faire ?",
+			"mode": {
+				"agency": "Tout le centre",
+				"selected": "Sélection",
+				"agencyHint": "Tous les collègues du centre, sauf ceux que vous désélectionnez ci-dessous.",
+				"selectedHint": "Uniquement les collègues que vous ajoutez ci-dessous."
+			},
+			"exceptions": {
+				"hint": "Désélectionnez les personnes qui ne doivent pas gérer vos rendez-vous.",
+				"search": "Rechercher un·e collègue",
+				"noMatches": "Aucune personne trouvée.",
+				"summary": "Autorisé·e·s : {{allowed}} sur {{total}}"
+			},
+			"selected": {
+				"legend": "Autorisé·e·s",
+				"picker": "Ajouter un·e collègue",
+				"empty": "Personne n’est encore sélectionné – d’ici là, personne ne peut gérer vos rendez-vous.",
+				"remove": "Retirer {{name}}"
+			},
+			"severalCentres": "Vous travaillez dans plusieurs centres de conseil. Chacun a son propre réglage.",
+			"noColleagues": "Ce centre n’a pas encore d’autres collègues.",
+			"note": "Ces personnes peuvent annuler des rendez-vous à venir ou en proposer un nouveau. Elles ne voient pas pour autant le contenu de vos dossiers.",
+			"loading": "Chargement du réglage …",
+			"loadError": "Le réglage n'a pas pu être chargé.",
+			"saveError": "Non enregistré. Votre dernière modification a été annulée.",
+			"retry": "Réessayer",
+			"saving": "Enregistrement …",
+			"saved": "Enregistré"
+		},
 		"notificationsCard": {
 			"title": "Vos notifications",
 			"description": "Comment et où nous vous signalons les nouveautés.",
@@ -3707,7 +3745,8 @@
 			"greeting": "Votre demande nous est bien parvenue. Une conseillère ou un conseiller vous répondra prochainement."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Bonjour, merci pour votre message. Ici, l’accompagnement se fait par écrit et en toute confidentialité."
+			"acceptedCaseMessage": "Bonjour, merci pour votre message. Ici, l’accompagnement se fait par écrit et en toute confidentialité.",
+			"draft": "Je réponds volontiers à votre question sur le déroulement : vous nous écrivez, et nous répondons en général sous deux jours ouvrés."
 		},
 		"names": {
 			"agency": "Service d’exercice",
@@ -4365,6 +4404,7 @@
 			"info": {
 				"NONE": "Aucune décision n’est demandée pour cette demande. Ce message vous informe de la consultation sans consentement préalable.",
 				"OPT_IN": "Cette demande nécessite votre accord. Sans lui, le professionnel demandeur n’a pas accès. Votre décision concerne uniquement cette demande.",
+				"takeover": "Votre accord détermine qui poursuit votre accompagnement. Si vous refusez, votre conseiller ou conseillère actuel·le reste responsable ; la personne qui a fait la demande conserve son accès en lecture existant.",
 				"OPT_OUT": "La consultation commence sans consentement préalable. Vous pouvez vous opposer à cette demande. Un transfert déjà effectué n’est pas annulé pour autant.",
 				"accessCopy": "Seuls le service compétent et le professionnel expressément autorisé ont accès. Ni les personnes extérieures ni l’exploitant de la plateforme n’y ont accès.",
 				"accessTitle": "Accès protégé",
@@ -4382,6 +4422,12 @@
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
+			},
+			"takeover": {
+				"title": "Un·e nouveau·elle conseiller·ère souhaite reprendre votre dossier",
+				"copy": "Si vous acceptez, cette personne poursuit votre accompagnement. Si vous refusez, rien ne change.",
+				"approve": "Accepter",
+				"decline": "Refuser"
 			}
 		},
 		"denied": {
@@ -4513,11 +4559,14 @@
 			"notice": "Accès en lecture seule : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
-			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages.",
+			"teamTakeoverPending": "Vous avez demandé à reprendre ce dossier. Dès que la personne qui demande conseil accepte, vous y écrivez.",
+			"teamTakeoverFailed": "La reprise n'a pas pu être demandée. Veuillez réessayer."
 		},
 		"objectConfirm": {
 			"title": "Vous opposer à ce transfert ?",
-			"confirm": "Oui, m'opposer"
+			"confirm": "Oui, m'opposer",
+			"alwaysAskOption": "À l’avenir, demander avant chaque accès"
 		},
 		"alwaysAskConfirm": {
 			"title": "Vraiment donner votre accord à chaque fois ?",
@@ -4539,6 +4588,12 @@
 			"continue": "Continuer",
 			"cancel": "Annuler",
 			"emptyHint": "Sélectionnez au moins un dossier."
+		},
+		"searchHelp": {
+			"titleAgency": "Sélectionner les dossiers du centre de conseil",
+			"titlePerson": "Sélectionner les dossiers de {{name}}",
+			"body": "Cochez à gauche chaque dossier que vous souhaitez reprendre. La flèche à côté de « Sélectionner le dossier » sélectionne tous les dossiers d’une personne en une fois. Dès qu’un dossier est sélectionné, vous indiquez ici le motif.",
+			"demoAllOfPerson": "Sélectionner tous les dossiers d’une personne"
 		}
 	},
 	"supervisorDialog": {
@@ -6147,7 +6202,10 @@
 			"plusMenu": {
 				"menuLabel": "Ajouter ou transmettre",
 				"supervisionHint": "Une ou un collègue suit l’échange. Le dossier reste chez vous.",
-				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez."
+				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez.",
+				"teamTakeover": "Reprendre le dossier",
+				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
+				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
 		}
 	},
@@ -7224,6 +7282,40 @@
 				"draftsCenter": {
 					"title": "Tous les brouillons",
 					"intro": "Tous les brouillons sont ici, enregistrés par chat et par fil. Ouvrez un brouillon pour continuer à écrire, ou supprimez-le."
+				},
+				"practiceIntro": {
+					"title": "Exercice : fil d’activité et brouillons",
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous lisez de nouvelles entrées, les marquez comme lues et terminez un brouillon resté non envoyé."
+				},
+				"practiceTimeline": {
+					"intro": "À gauche, les événements de vos chats, les nouveaux avec un point ; à droite, la conversation de l’entrée choisie. Le fil a déjà ouvert l’entrée la plus récente, elle compte donc comme lue."
+				},
+				"practiceOpenEntry": {
+					"title": "Ouvrir une entrée",
+					"intro": "Cliquez sur « Demande acceptée » : à droite s’affiche la conversation à laquelle l’entrée appartient."
+				},
+				"practiceMarkAllRead": {
+					"intro": "L’entrée du chat d’équipe n’est pas encore lue. Cliquez sur « Tout marquer comme lu » : les messages de vos chats restent inchangés."
+				},
+				"practiceDraftsFilter": {
+					"title": "Filtrer les brouillons",
+					"intro": "Cliquez sur le filtre « Brouillons » : le fil n’affiche alors que vos messages non envoyés."
+				},
+				"practiceOpenDraft": {
+					"title": "Trouver le brouillon",
+					"intro": "Cliquez sur « Brouillon enregistré ». Les messages non envoyés ne se perdent pas ; ils sont conservés par chat."
+				},
+				"practiceContinue": {
+					"title": "Continuer à écrire",
+					"intro": "Cliquez sur « Ouvrir le chat » : la conversation s’ouvre, votre brouillon est déjà dans le champ de saisie."
+				},
+				"practiceSend": {
+					"title": "Envoyer le brouillon",
+					"intro": "Complétez le texte si vous le souhaitez et cliquez sur « Envoyer un message ». Dans l’exercice, le message n’atteint que la personne fictive."
+				},
+				"practiceDone": {
+					"title": "Terminé",
+					"intro": "Vous avez lu de nouvelles entrées, les avez marquées comme lues, en avez ouvert une et terminé un brouillon. Dans le vrai fil, vous voyez ainsi d’un coup d’œil ce qui est nouveau dans tous vos chats."
 				}
 			}
 		},

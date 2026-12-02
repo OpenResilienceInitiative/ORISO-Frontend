@@ -156,3 +156,33 @@ describe('CaseHandoverReadOnlyNotice in a Teamberatung centre (FE#2494)', () => 
 		expect(screen.queryByRole('button')).toBeNull();
 	});
 });
+
+describe('CaseHandoverReadOnlyNotice: Teamberatung takeover (FE#2494 *4)', () => {
+	afterEach(cleanup);
+
+	it('says that the takeover waits for the advice seeker', () => {
+		render(
+			<CaseHandoverReadOnlyNotice ownerName="Marge S." takeoverPending />
+		);
+		expect(screen.getByRole('status').textContent).toContain(
+			'caseHandover.readOnly.teamTakeoverPending'
+		);
+	});
+
+	it('says when the takeover could not be requested', () => {
+		render(
+			<CaseHandoverReadOnlyNotice ownerName="Marge S." takeoverFailed />
+		);
+		expect(screen.getByRole('status').textContent).toContain(
+			'caseHandover.readOnly.teamTakeoverFailed'
+		);
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('shows no takeover line to a co-access viewer', () => {
+		render(<CaseHandoverReadOnlyNotice takeoverPending />);
+		expect(screen.getByRole('status').textContent).not.toContain(
+			'caseHandover.readOnly.teamTakeoverPending'
+		);
+	});
+});

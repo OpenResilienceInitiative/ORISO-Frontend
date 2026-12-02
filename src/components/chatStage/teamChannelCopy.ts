@@ -38,7 +38,12 @@ export const TEAM_CHANNEL_KEYS = {
 	'chatStage.panel.team.systemNotice': 'chatStage.panel.team.systemNotice',
 	/** Empty room, before the first message. */
 	'chatStage.panel.team.empty.title': 'chatStage.panel.team.empty.title',
-	'chatStage.panel.team.empty.text': 'chatStage.panel.team.empty.text'
+	'chatStage.panel.team.empty.text': 'chatStage.panel.team.empty.text',
+	/** Closing system message of an archived room (Frank, 01.12.). */
+	'chatStage.panel.team.archivedNotice.title':
+		'chatStage.panel.team.archivedNotice.title',
+	'chatStage.panel.team.archivedNotice.text':
+		'chatStage.panel.team.archivedNotice.text'
 } as const;
 
 export type TeamChannelCopyKey = keyof typeof TEAM_CHANNEL_KEYS;

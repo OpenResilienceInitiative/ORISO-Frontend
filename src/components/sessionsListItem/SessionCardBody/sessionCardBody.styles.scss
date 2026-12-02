@@ -56,7 +56,9 @@
 		// The clip box reaches 2px further left and up (margin out, padding in,
 		// text stays put) so the 2px ring of the first stacked avatar is not cut
 		// off. The extra 2px of height keeps the bottom edge where it was.
-		height: calc(var(--card-clip) + 2px);
+		// At small text sizes the lines are shorter than the fixed px avatar;
+		// the clip never ends above the avatar's bottom edge.
+		height: calc(max(var(--card-clip), var(--card-avatar)) + 2px);
 		margin-top: -2px;
 		margin-left: -2px;
 		padding-top: calc(var(--card-name-line) + 2px);

@@ -10,6 +10,10 @@ import {
 import type { MatrixClient } from 'matrix-js-sdk';
 import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import {
+	ensureKeyBackupActive,
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+} from './matrixKeyBackupActivation';
+import {
 	SECRET_STORAGE_ALGORITHM_V1_AES,
 	type SecretStorageKeyDescription,
 	type SecretStorageKeyDescriptionAesV1,
@@ -359,6 +363,15 @@ export const recoverWithKey = async (
 		new Map([[rootId, privateKey]]),
 		async () => {
 			await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+			// #2710: the SDK does not re-check the backup after the key is
+			// cached; activate it now so missing keys are fetched on demand.
+			// Bounded like the sign-in attempt: a stalled lookup must not block
+			// the restore below.
+			await withTimeout(
+				ensureKeyBackupActive(client),
+				KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
+				'Key backup activation timed out'
+			).catch(() => undefined);
 			const result = await crypto.restoreKeyBackup();
 
 			// bootstrapCrossSigning may generate a replacement identity when secrets

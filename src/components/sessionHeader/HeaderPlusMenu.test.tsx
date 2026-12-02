@@ -68,6 +68,46 @@ describe('HeaderPlusMenu', () => {
 		);
 	});
 
+	describe('Teamberatung (FE#2494 *4, Frank 30.11.)', () => {
+		it('offers "Fall übernehmen" instead of "Beratung übergeben"', async () => {
+			const onRequest = vi.fn();
+			const { onClose } = await renderMenu({
+				onHandover: undefined,
+				teamTakeover: { pending: false, onRequest }
+			});
+			expect(
+				screen.queryByRole('menuitem', {
+					name: /caseHandover.offer.open/
+				})
+			).toBeNull();
+			const takeover = item(
+				'sessionHeader.supervisor.plusMenu.teamTakeover'
+			);
+			expect(takeover.textContent).toContain(
+				'sessionHeader.supervisor.plusMenu.teamTakeoverHint'
+			);
+			fireEvent.click(takeover);
+			expect(onClose).toHaveBeenCalledTimes(1);
+			expect(onRequest).toHaveBeenCalledTimes(1);
+		});
+
+		it('greys out a takeover that waits for consent, and does not ask again', async () => {
+			const onRequest = vi.fn();
+			await renderMenu({
+				onHandover: undefined,
+				teamTakeover: { pending: true, onRequest }
+			});
+			const takeover = item(
+				'sessionHeader.supervisor.plusMenu.teamTakeover'
+			);
+			expect(takeover.textContent).toContain(
+				'sessionHeader.supervisor.plusMenu.teamTakeoverPending'
+			);
+			fireEvent.click(takeover);
+			expect(onRequest).not.toHaveBeenCalled();
+		});
+	});
+
 	it('opens the handover and closes itself', async () => {
 		const { onHandover, onClose, onSupervision } = await renderMenu();
 		fireEvent.click(item('caseHandover.offer.open'));

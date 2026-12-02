@@ -1325,9 +1325,10 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 
 	&__chipBadge {
-		min-width: 16px;
-		height: 16px;
-		padding: 0 4px;
+		// rem: the count grows with Profil → Anzeige → Textgröße.
+		min-width: 1rem;
+		height: 1rem;
+		padding: 0 0.25rem;
 		border-radius: 999px;
 		background: var(--oriso-unread-indicator-color, #b1005e);
 		color: #ffffff;
@@ -1793,6 +1794,31 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 	&:not(:empty) ~ * {
 		display: none !important;
+	}
+}
+
+// ADR-024 #6 (#2716): the help before the first case is chosen fills the
+// right pane like its empty state.
+.caseHandoverSearchHelp {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+
+	&__emptyState {
+		--empty-state-headline-width: 400px;
+	}
+
+	&__demo {
+		width: 100%;
+		max-width: 320px;
+	}
+
+	&__body {
+		max-width: var(--empty-state-headline-width);
+		margin: $grid-base-two 0 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 16px;
+		line-height: 24px;
 	}
 }
 

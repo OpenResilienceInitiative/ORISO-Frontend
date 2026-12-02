@@ -532,6 +532,10 @@
 				"empty": {
 					"title": "Ekip danışmanlığını başlat",
 					"text": "Aşağıdan ekibinize ilk mesajı yazın."
+				},
+				"archivedNotice": {
+					"title": "Ekip danışmanlığı arşivlendi",
+					"text": "Talep kabul edildi ({{date}}). Ekip danışmanlığı böylece sona erdi; ekip geçmişi okumaya devam edebilir."
 				}
 			}
 		},
@@ -3030,7 +3034,9 @@
 				"notification": {
 					"error": "İletişim bağlantısının adı kaydedilemedi. Lütfen biçimi kontrol edin veya başka bir ad seçin.",
 					"text": "İletişim bağlantısının adı onaya gönderildi.",
-					"title": "Talep kaydedildi"
+					"title": "Talep kaydedildi",
+					"errorTaken": "Bu adı başka bir danışman zaten kullanıyor. Lütfen başka bir ad seçin.",
+					"errorRetry": "İletişim bağlantısının adı şu anda kaydedilemedi. Lütfen sayfayı yeniden yükleyip tekrar deneyin."
 				},
 				"status": {
 					"active": "Etkin bağlantı adı: {{slug}}",
@@ -3639,6 +3645,38 @@
 			"everywhere": "Hesabınız için geçerlidir, diğer tarayıcılarda da.",
 			"saveError": "Seçiminiz kaydedilemedi. Lütfen tekrar deneyin."
 		},
+		"appointmentDelegation": {
+			"title": "Randevu yönetimini devret",
+			"description": "Gelemediğinizde randevularınızı kim iptal edebilir veya yeni bir tarih önerebilir?",
+			"modeLegend": "Bunu kim yapabilir?",
+			"mode": {
+				"agency": "Tüm merkez",
+				"selected": "Seçilenler",
+				"agencyHint": "Merkezdeki tüm meslektaşlar – aşağıda seçimini kaldırdıklarınız hariç.",
+				"selectedHint": "Yalnızca aşağıda eklediğiniz meslektaşlar."
+			},
+			"exceptions": {
+				"hint": "Randevularınızı yönetmemesi gereken kişilerin seçimini kaldırın.",
+				"search": "Meslektaş ara",
+				"noMatches": "Kimse bulunamadı.",
+				"summary": "Yetkili: {{allowed}} / {{total}}"
+			},
+			"selected": {
+				"legend": "Yetkili",
+				"picker": "Meslektaş ekle",
+				"empty": "Henüz kimse seçilmedi – o zamana kadar kimse randevularınızı yönetemez.",
+				"remove": "{{name}} kişisini kaldır"
+			},
+			"severalCentres": "Birden fazla danışmanlık merkezinde çalışıyorsunuz. Her biri için ayrı bir ayar geçerlidir.",
+			"noColleagues": "Bu merkezde henüz başka meslektaş yok.",
+			"note": "Gelecekteki randevuları iptal edebilir veya yeni bir randevu önerebilirler. Bu yetkiyle vakalarınızın içeriğini görmezler.",
+			"loading": "Ayar yükleniyor …",
+			"loadError": "Ayar yüklenemedi.",
+			"saveError": "Kaydedilmedi. Son değişikliğiniz geri alındı.",
+			"retry": "Tekrar dene",
+			"saving": "Kaydediliyor …",
+			"saved": "Kaydedildi"
+		},
 		"notificationsCard": {
 			"title": "Bildirimler",
 			"description": "Sizi yeniliklerden nasıl ve nerede haberdar ettiğimiz.",
@@ -3707,7 +3745,8 @@
 			"greeting": "Talebiniz bize ulaştı. Bir danışman en kısa sürede size dönüş yapacak."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Merhaba, mesajınız için teşekkürler. Danışmanlık burada yazılı ve gizli olarak yürütülür."
+			"acceptedCaseMessage": "Merhaba, mesajınız için teşekkürler. Danışmanlık burada yazılı ve gizli olarak yürütülür.",
+			"draft": "Süreçle ilgili sorunuzu memnuniyetle yanıtlıyorum: Bize yazıyorsunuz, biz de genellikle iki iş günü içinde yanıt veriyoruz."
 		},
 		"names": {
 			"agency": "Alıştırma danışma merkezi",
@@ -4365,6 +4404,7 @@
 			"info": {
 				"NONE": "Bu talep için bir karar istenmez. Mesaj, önceden onay alınmadan yapılan inceleme hakkında sizi bilgilendirir.",
 				"OPT_IN": "Bu talep için onayınız gerekir. Onay olmadan talepte bulunan uzman erişemez. Kararınız yalnızca bu talep için geçerlidir.",
+				"takeover": "Onayınız danışmanlığı kimin sürdüreceğini belirler. Reddederseniz mevcut danışmanınız sorumlu olmaya devam eder; talepte bulunan meslektaş zaten sahip olduğu okuma erişimini korur.",
 				"OPT_OUT": "İnceleme önceden onay alınmadan başlar. Bu talebe itiraz edebilirsiniz. Ancak tamamlanmış bir devir bu şekilde geri alınmaz.",
 				"accessCopy": "Yalnızca sorumlu merkez ve özel olarak yetkilendirilmiş uzman erişebilir. Dışarıdan kişiler ve platform işletmecisi erişemez.",
 				"accessTitle": "Korumalı erişim",
@@ -4382,6 +4422,12 @@
 				"takeoverContinues": "İtirazınız kaydedildi. Daha önce tamamlanmış olan devir geçerliliğini korur.",
 				"title": "Danışmanlığınıza erişim",
 				"description": "Danışmanlık merkezinizde uzman görüşü ve görev devri için."
+			},
+			"takeover": {
+				"title": "Yeni bir danışman vakanızı devralmak istiyor",
+				"copy": "Onaylarsanız bu kişi danışmanlığınıza devam eder. Reddederseniz hiçbir şey değişmez.",
+				"approve": "Onayla",
+				"decline": "Reddet"
 			}
 		},
 		"denied": {
@@ -4513,11 +4559,14 @@
 			"notice": "Salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"noticeUntil": "{{until}} tarihine kadar salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"extend": "Erişimi uzat",
-			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
+			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar.",
+			"teamTakeoverPending": "Bu vakayı devralmak istediniz. Danışmanlık alan kişi onaylar onaylamaz bu vakada siz yazarsınız.",
+			"teamTakeoverFailed": "Devralma isteği gönderilemedi. Lütfen tekrar deneyin."
 		},
 		"objectConfirm": {
 			"title": "Bu devre itiraz etmek istiyor musunuz?",
-			"confirm": "Evet, itiraz et"
+			"confirm": "Evet, itiraz et",
+			"alwaysAskOption": "Bundan sonra her erişimden önce sor"
 		},
 		"alwaysAskConfirm": {
 			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
@@ -4539,6 +4588,12 @@
 			"continue": "Devam",
 			"cancel": "İptal",
 			"emptyHint": "En az bir vaka seçin."
+		},
+		"searchHelp": {
+			"titleAgency": "Danışma merkezinin vakalarını seçin",
+			"titlePerson": "{{name}} adlı kişinin vakalarını seçin",
+			"body": "Devralmak istediğiniz her vakayı soldan işaretleyin. „Vaka seç“ yanındaki ok, bir kişinin tüm vakalarını tek seferde seçer. Bir vaka seçilir seçilmez gerekçeyi burada belirtirsiniz.",
+			"demoAllOfPerson": "Bir kişinin tüm vakalarını seç"
 		}
 	},
 	"supervisorDialog": {
@@ -6147,7 +6202,10 @@
 			"plusMenu": {
 				"menuLabel": "Ekle veya devret",
 				"supervisionHint": "Bir meslektaşınız görüşmeyi izler. Vaka sizde kalır.",
-				"handoverHint": "Vaka tamamen bir meslektaşınıza geçer. Vakayı siz devredersiniz."
+				"handoverHint": "Vaka tamamen bir meslektaşınıza geçer. Vakayı siz devredersiniz.",
+				"teamTakeover": "Vakayı devral",
+				"teamTakeoverHint": "Danışmanlık alan kişiden onay istenir. Ardından bu vakada siz yazarsınız.",
+				"teamTakeoverPending": "İstendi. Danışmanlık alan kişinin onayı bekleniyor."
 			}
 		}
 	},
@@ -7224,6 +7282,40 @@
 				"draftsCenter": {
 					"title": "Tüm taslaklar",
 					"intro": "Tüm taslaklar burada, sohbet ve konu başına kayıtlı. Yazmaya devam etmek için bir taslağı açın ya da silin."
+				},
+				"practiceIntro": {
+					"title": "Alıştırma: zaman akışı ve taslaklar",
+					"intro": "Bu bir alıştırmadır: Tüm kişiler uydurmadır, hiçbir şey gönderilmez veya kaydedilmez. Zaman akışındaki yeni kayıtları okur, okundu olarak işaretler ve gönderilmemiş bir taslağı tamamlarsınız."
+				},
+				"practiceTimeline": {
+					"intro": "Solda sohbetlerinizden gelen olaylar, yeniler bir noktayla; sağda seçilen kaydın sohbeti. Zaman akışı en yeni kaydı zaten açtı, bu yüzden okundu sayılır."
+				},
+				"practiceOpenEntry": {
+					"title": "Bir kaydı açın",
+					"intro": "“Talep kabul edildi” kaydına tıklayın: Sağda kaydın ait olduğu sohbeti görürsünüz."
+				},
+				"practiceMarkAllRead": {
+					"intro": "Ekip sohbetinden gelen kayıt henüz okunmadı. “Tümünü okundu işaretle” düğmesine tıklayın: Sohbetlerinizdeki mesajlar değişmez."
+				},
+				"practiceDraftsFilter": {
+					"title": "Taslakları filtreleyin",
+					"intro": "“Taslaklar” filtresine tıklayın: Zaman akışı yalnızca gönderilmemiş mesajlarınızı gösterir."
+				},
+				"practiceOpenDraft": {
+					"title": "Taslağı bulun",
+					"intro": "“Taslak kaydedildi” öğesine tıklayın. Gönderilmemiş mesajlar kaybolmaz, her sohbet için saklanır."
+				},
+				"practiceContinue": {
+					"title": "Yazmaya devam edin",
+					"intro": "“Sohbeti aç” düğmesine tıklayın: Sohbet açılır ve taslağınız giriş alanında hazırdır."
+				},
+				"practiceSend": {
+					"title": "Taslağı gönderin",
+					"intro": "İsterseniz metni tamamlayın ve “Mesaj gönder” düğmesine tıklayın. Alıştırmada mesaj yalnızca uydurma kişiye ulaşır."
+				},
+				"practiceDone": {
+					"title": "Tamamlandı",
+					"intro": "Yeni kayıtları okudunuz, okundu olarak işaretlediniz, birini açtınız ve bir taslağı tamamladınız. Gerçek zaman akışında böylece tüm sohbetlerinizde neyin yeni olduğunu bir bakışta görürsünüz."
 				}
 			}
 		},

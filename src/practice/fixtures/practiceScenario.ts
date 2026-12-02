@@ -36,7 +36,9 @@ import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
  * same open enquiry as F1; its accept also attaches the practice standing
  * supervisor, as the real accept does (#2386). The Teamberatung tour starts
  * on the same open enquiry with an empty team room: the counsellor switches
- * the team chat on and writes first, and the colleague answers.
+ * the team chat on and writes first, and the colleague answers. The
+ * Zeitstrahl tour (FE#2545) starts on the accepted case as well, with
+ * practice timeline entries and one unsent draft to the asker.
  */
 export type PracticeStart =
 	| 'enquiry'
@@ -44,7 +46,12 @@ export type PracticeStart =
 	| 'liveChat'
 	| 'groupCircle'
 	| 'supervision'
-	| 'teamDiscussion';
+	| 'teamDiscussion'
+	| 'timeline';
+
+/** The starts on the already accepted case. */
+export const startsAccepted = (start: PracticeStart): boolean =>
+	start === 'acceptedCase' || start === 'timeline';
 
 export const PRACTICE_SYSTEM_MATRIX_USER_ID = practiceUserId('system');
 
@@ -146,7 +153,7 @@ export const createPracticeScenario = ({
 	start?: PracticeStart;
 	now?: number;
 }): PracticeScenario => {
-	const accepted = start === 'acceptedCase';
+	const accepted = startsAccepted(start);
 	const liveChat = start === 'liveChat';
 	const { cast, texts } = script;
 	const topic = createPracticeTopic(script.names.topic);
