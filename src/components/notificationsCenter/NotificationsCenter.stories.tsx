@@ -1045,6 +1045,44 @@ export const DeletedAdviceSeeker: Story = {
 };
 
 /**
+ * #2500: what a counsellor's absence cancelled. The advice seeker's card opens
+ * the conversation; the counsellor's record names the number and opens nothing.
+ */
+export const AbsenceCancellations: Story = {
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData([
+			feedItem({
+				id: 'absence-asker',
+				eventType: 'appointment.cancelled.absence',
+				createdAt: minutesAgo(3),
+				sourceSessionId: '101',
+				actionPath: '/sessions/user/view/room-101/101'
+			}),
+			feedItem({
+				id: 'absence-record',
+				eventType: 'absence.appointments.cancelled',
+				createdAt: minutesAgo(4),
+				params: { cancelled: 3 }
+			}),
+			...mockFeed.slice(0, 2)
+		])
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(
+				canvas.getAllByText(
+					/Termine während Ihrer Abwesenheit abgesagt|Appointments cancelled during your absence/
+				).length
+			).toBeGreaterThan(0)
+		);
+		await expect(canvasElement).toHaveTextContent(/: 3\./);
+		await expect(canvasElement).not.toHaveTextContent('{{cancelled}}');
+	}
+};
+
+/**
  * #1535: an unsent draft loaded from the server sits in the timeline next to
  * the two events that used to show as a bare "Activity" card — the asker's
  * first reply ("Ihre ersten Schritte") and the end of an anonymous chat.

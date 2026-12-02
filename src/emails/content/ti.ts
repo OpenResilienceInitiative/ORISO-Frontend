@@ -551,5 +551,26 @@ export const ti: Record<EmailId, EmailContent> = {
 		cta: { label: 'ኣብ ካላንደር ርኣዩ', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'መዕለቢ ዕለት ዘይብሉ ዘይምህላው ዘለዎም ሰራሕተኛታት',
+		preheader: 'ኣብ ማእከል ምኽርኹም መዕለቢ ዕለት ዘይብሉ ዘይምህላው: {{absentCount}}።',
+		headline: 'መዕለቢ ዕለት ዘይብሉ ዘይምህላው',
+		paragraphs: [
+			'ኣብ ዓመት ሓደ ግዜ፣ ዘይምህላዎም መዕለቢ ዕለት ዘይብሉ ሰራሕተኛታት ማእከል ምኽርኹም ንዝርዝር። ኣካውንቶም ክጠፍእ ወይ ክድምሰስ ከም ዘለዎ በጃኹም መርምሩ።'
+		],
+		listSlot: {
+			header: ['ሰራሕተኛ', 'ዘይምህላው ካብ'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'ሰራሕተኛታት ኣብ Admin ክፈቱ', href: '{{adminUrl}}' },
+		footnote: 'ዕለት ዘይብሉ ዘይምህላው ኣብ ነፍሲ ወከፍ ሰኑይ ብሓደ ሰሙን ይናዋሕ፣ ክሳብ ዝውዳእ።',
+		assurance: staffAssurance,
+		footer
 	}
 };

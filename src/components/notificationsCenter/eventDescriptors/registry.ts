@@ -225,6 +225,10 @@ const deletedAskerTarget = (params: EventActionParams): EventActionTarget =>
 		? { kind: 'request', path: params.actionPath }
 		: { kind: 'none' };
 
+// #2500: a record with nothing to open, e.g. what a counsellor's absence
+// cancelled. Named, so the exclusion set below recognises it.
+const noTarget = (): EventActionTarget => ({ kind: 'none' });
+
 // --- Descriptor factory --------------------------------------------------
 
 /**
@@ -240,7 +244,8 @@ const NO_CONVERSATION_TARGETS = new Set<EventDescriptor['resolveActionTarget']>(
 		requestDeniedTarget,
 		draftTarget,
 		statusPageTarget,
-		deletedAskerTarget
+		deletedAskerTarget,
+		noTarget
 	]
 );
 
@@ -591,6 +596,23 @@ const seeds: EventDescriptor[] = [
 		icon: 'appointmentBriefing',
 		i18nKey: 'appointmentBriefing',
 		resolveActionTarget: conversationTarget
+	}),
+	// #2500: the counsellor's absence cancelled the advice seeker's
+	// appointment; the card opens the conversation to arrange a new one.
+	descriptor('appointment.cancelled.absence', {
+		family: 'appointments',
+		category: 'system',
+		icon: 'appointmentCancelled',
+		i18nKey: 'appointmentCancelledAbsence',
+		resolveActionTarget: conversationTarget
+	}),
+	// #2500: the counsellor's own record of what their absence cancelled.
+	descriptor('absence.appointments.cancelled', {
+		family: 'appointments',
+		category: 'system',
+		icon: 'appointmentCancelled',
+		i18nKey: 'absenceAppointmentsCancelled',
+		resolveActionTarget: noTarget
 	}),
 
 	// ----- Self-help group occurrence lifecycle -----

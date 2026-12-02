@@ -156,6 +156,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "884c5e419c0e88ed"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "55ebf0b6668058d2"
 				}
 			}
 		},
@@ -314,6 +318,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "e75def79b971cd25"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "2a32b72bf4428b17"
 				}
 			}
 		},
@@ -472,6 +480,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "55ce375475130088"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "d39c09962f2073b2"
 				}
 			}
 		},
@@ -630,6 +642,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "06d9844578581e29"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "70bcb674c762c0b8"
 				}
 			}
 		},
@@ -788,6 +804,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "5be657d6afbd1402"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "2f0d8f0fb6881ff3"
 				}
 			}
 		},
@@ -946,6 +966,10 @@
 				"calendar-move-proposal": {
 					"source": "f6c21752045101f6",
 					"target": "8d361e2df7620519"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "c5429959bafc39e5"
 				}
 			}
 		}
