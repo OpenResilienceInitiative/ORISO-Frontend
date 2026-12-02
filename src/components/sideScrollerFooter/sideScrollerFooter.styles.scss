@@ -3,9 +3,10 @@ $side-scroller-button-width: $grid-base * 16;
 $side-scroller-button-height: $grid-base-twelve;
 $side-scroller-button-radius: $grid-base * 12.5;
 
-// Preserve the existing AskerInfoFooter profile paint during extraction.
-// This legacy constant is scoped to profile; wizard backgrounds use M3 surface roles.
-$footerButtonNextIdleColor: var(--m3-on-primary-container, #ffe2de);
+// Client profile footer (C-W5, 1 Dec 2026): ordinary-sized pills. The
+// 128×96 wizard pills read as huge beside the profile's form fields.
+$side-scroller-profile-button-width: $grid-base * 8;
+$side-scroller-profile-button-height: $grid-base-six;
 
 .sideScrollerFooter {
 	flex: 0 0 auto;
@@ -69,23 +70,46 @@ $footerButtonNextIdleColor: var(--m3-on-primary-container, #ffe2de);
 	}
 
 	&--profile {
+		.sideScrollerFooter__button {
+			width: $side-scroller-profile-button-width;
+			height: $side-scroller-profile-button-height;
+			border-radius: $side-scroller-profile-button-height;
+		}
+
+		/* Each arrow takes the on-role of its surface, so it stays legible
+		   in light, dark and high contrast. Before, every arrow was white,
+		   and the idle "next" sat on the pale on-primary-container pink
+		   (about 1.3:1 in dark mode). */
+		.sideScrollerFooter__button--back {
+			background-color: var(--m3-secondary-container, #646d78);
+
+			svg,
+			svg path {
+				fill: var(--m3-on-secondary-container, #e7effc);
+			}
+		}
+
 		.sideScrollerFooter__button--next {
-			background-color: $footerButtonNextIdleColor;
+			background-color: var(--m3-surface-container-highest, #e4e2e2);
+
+			svg,
+			svg path {
+				fill: var(--m3-on-surface-variant, #444748);
+			}
 		}
 
 		.sideScrollerFooter__button--primary {
 			background-color: var(--m3-primary, $primary);
+
+			svg,
+			svg path {
+				fill: var(--m3-on-primary, #{$white});
+			}
 		}
 
 		.sideScrollerFooter__button svg {
 			width: $grid-base-three;
 			height: $grid-base-three;
-		}
-
-		@media (width <= 360px) {
-			.sideScrollerFooter__button {
-				width: $grid-base-twelve;
-			}
 		}
 	}
 

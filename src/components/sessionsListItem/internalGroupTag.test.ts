@@ -51,9 +51,9 @@ describe('internalGroupTag', () => {
 	});
 
 	it('option B: shows no tag without a creator name', () => {
-		expect(
-			internalGroupTag(input({ creatorName: '' }), t, 'creator')
-		).toBe(null);
+		expect(internalGroupTag(input({ creatorName: '' }), t, 'creator')).toBe(
+			null
+		);
 	});
 
 	it('option C: Beratungsstelle with the creator as the second half', () => {

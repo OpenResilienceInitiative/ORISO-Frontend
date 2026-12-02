@@ -80,3 +80,34 @@ describe('conversation list chrome (Frank, 01.12.2026)', () => {
 		);
 	});
 });
+
+describe('pinned "Jetzt" (Frank, 01.12.2026, A)', () => {
+	const sessionsListSource = read(
+		'src/components/sessionsList/SessionsList.tsx'
+	);
+
+	it('pins the timeline under the chips, slid up by the open future', () => {
+		const rule = block(sessionsList, '\n.sessionsList__timeline {');
+		const inScroller = block(rule, '.sessionsList__scrollContainer & {');
+		expect(inScroller).toMatch(/position:\s*sticky;/);
+		expect(inScroller).toMatch(/var\(--tlp-future-shown/);
+		expect(inScroller).toMatch(/\$sessionShellSurface/);
+	});
+
+	it('drops the floating "↑ Jetzt" button from the list', () => {
+		expect(sessionsListSource).not.toContain('timeline-now-pill');
+		expect(sessionsListSource).not.toContain('tlp__pill');
+	});
+});
+
+describe('appointment button on a card (Frank, 01.12.2026, C)', () => {
+	const card = read(
+		'src/components/sessionsListItem/sessionsListItem.styles.scss'
+	);
+
+	it("keeps the split button's own fill/ink pair, no fixed ink", () => {
+		const row = block(card, '&__appointment {');
+		expect(row).not.toMatch(/splitButton__segment/);
+		expect(row).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+	});
+});

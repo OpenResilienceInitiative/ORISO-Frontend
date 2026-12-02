@@ -1931,6 +1931,17 @@ $message-avatar-overlap: -19px;
 	.messageItem__kebabButton--static {
 		cursor: default;
 		pointer-events: none;
+
+		// Frank, 01.12.2026 (B): M3 disabled content — on-surface at 38 %,
+		// from the token in light and dark, so the dots read as "off".
+		.messageItem__kebabIconDefault path,
+		.messageItem__kebabIconDefault circle {
+			fill: color-mix(
+				in srgb,
+				var(--m3-on-surface, #1b1c1c) 38%,
+				transparent
+			);
+		}
 	}
 }
 

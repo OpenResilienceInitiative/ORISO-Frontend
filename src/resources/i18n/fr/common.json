@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Rendez-vous dans la liste des conversations",
-		"description": "Comment la liste affiche les rendez-vous à venir. S’applique sur tous les appareils.",
+		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. Le petit aperçu montre votre choix. S’applique sur tous les appareils.",
 		"scrollModel": {
-			"legend": "Défilement",
-			"panes": "Deux zones",
-			"single": "Une chronologie",
-			"panesHint": "En haut les rendez-vous à venir, en bas les conversations passées.",
-			"singleHint": "Une liste continue : le futur s’ouvre quand vous tirez au-delà de « Maintenant »."
+			"legend": "Disposition de la liste",
+			"panes": "Rendez-vous en haut, conversations en bas",
+			"single": "Tout dans une chronologie",
+			"panesHint": "Les rendez-vous à venir ont leur propre zone en haut. Vos conversations suivent en dessous. Chaque zone défile séparément.",
+			"singleHint": "Rendez-vous et conversations forment une seule liste continue, séparée par la ligne « Maintenant ». Les rendez-vous à venir s’ouvrent quand vous tirez au-delà de « Maintenant »."
 		},
 		"reveal": {
-			"legend": "Quand des rendez-vous approchent, afficher",
+			"legend": "Quand des rendez-vous approchent, afficher tout de suite",
 			"none": "Rien",
 			"next": "Le prochain rendez-vous",
 			"half": "La moitié de la liste",
-			"most": "Presque tout"
+			"most": "Presque tout",
+			"noneHint": "La zone des rendez-vous reste fermée. Vous l’ouvrez vous-même au besoin.",
+			"nextHint": "Votre prochain rendez-vous est visible tout de suite. Vos conversations commencent juste en dessous.",
+			"halfHint": "Les rendez-vous occupent la moitié haute de la liste, les conversations la moitié basse.",
+			"mostHint": "Les rendez-vous occupent presque toute la liste. Vos conversations restent accessibles plus bas."
 		},
 		"pastDate": {
 			"legend": "Date des conversations passées",
 			"corner": "Dans le coin de la carte",
 			"line": "Sur une ligne à part",
-			"off": "Ne pas afficher"
+			"off": "Ne pas afficher",
+			"cornerHint": "La date s’affiche en petit dans le coin de chaque carte. Les cartes restent compactes.",
+			"lineHint": "La date a sa propre ligne. Facile à lire ; les cartes sont un peu plus hautes.",
+			"offHint": "Les cartes n’affichent pas de date. L’ordre de la liste ne change pas."
 		},
 		"writeFailed": "Le réglage n’a pas pu être enregistré. Veuillez réessayer."
 	},
@@ -834,7 +841,9 @@
 					"asker": "Ecrivez-nous ce qui vous touche.",
 					"askerAfterFirstMessage": "Vous avez oublié quelque chose ? Envoyez simplement un autre message.",
 					"consultant": "Écrire un message au client:in",
-					"groupChat": "Écrire un message"
+					"groupChat": "Écrire un message",
+					"circle": "Écrire un message au cercle",
+					"internal": "Écrire un message aux collègues"
 				},
 				"forgotSomething": {
 					"text": "Vous avez oublié quelque chose ? Envoyez simplement un autre message."
@@ -4290,6 +4299,20 @@
 				"DENIED": "Le transfert a été refusé.",
 				"CLIENT_CONSENT_DECLINED": "Le client a refusé le transfert.",
 				"WITHDRAWN": "L'offre a été retirée."
+			},
+			"pennant": {
+				"pending": "Transfert proposé",
+				"awaitingClient": "Transfert : accord en attente",
+				"declined": "Transfert refusé",
+				"pendingFor": "Vous avez proposé cette consultation à {{name}}. En attente de sa réponse.",
+				"pendingNoName": "Vous avez proposé cette consultation à un·e collègue. En attente de sa réponse.",
+				"awaitingClientFor": "{{name}} a accepté le transfert. En attente de l'accord de la personne conseillée.",
+				"awaitingClientNoName": "Le/la collègue a accepté le transfert. En attente de l'accord de la personne conseillée.",
+				"declinedBy": "{{name}} a refusé le transfert.",
+				"declinedNoName": "Le/la collègue a refusé le transfert.",
+				"pendingHint": "Cliquez pour voir l'état ou retirer la proposition.",
+				"declinedHint": "Cliquez pour proposer à nouveau la consultation.",
+				"staffOnly": "Visible uniquement par les conseiller·ères."
 			}
 		},
 		"copy": "Ce dossier n'est visible que sous forme de métadonnées. Choisissez un motif de transfert et expliquez pourquoi vous avez besoin d'y accéder.",
@@ -4853,7 +4876,8 @@
 			"blurred": "Message avec un passage masqué"
 		},
 		"reloadButton": {
-			"label": "Charger à nouveau"
+			"label": "Charger à nouveau",
+			"autoRetry": "Les conversations ne se chargent pas pour le moment. Nous réessayons automatiquement."
 		},
 		"time": {
 			"label": {
@@ -5524,7 +5548,7 @@
 			"gender": "Sexe",
 			"postcode": "Code postal",
 			"relation": "Type de personne",
-			"resort": "Champ de consultation",
+			"resort": "Thème",
 			"state": "État fédéral",
 			"title": "Données de la personne qui demande conseil"
 		},
@@ -5733,6 +5757,29 @@
 				"intro": "Dans la zone de profil, vous pouvez gérer les informations personnelles et publiques, activer le message d'absence pendant vos vacances, modifier votre mot de passe et utiliser de nombreuses autres fonctions (comme la configuration de l'authentification à deux facteurs).",
 				"introWithPractice": "Dans la zone de profil, vous pouvez gérer les informations personnelles et publiques, activer le message d'absence pendant vos vacances, modifier votre mot de passe et utiliser de nombreuses autres fonctions (comme la configuration de l'authentification à deux facteurs). <br /><br /> Sur un ordinateur, vous pouvez aussi vous exercer sous Aide → Visites guidées.",
 				"title": "Profil"
+			},
+			"enquiries": {
+				"intro": "Ici arrivent les nouvelles demandes de personnes en recherche de conseil qui ne sont encore attribuées à personne. Toute votre équipe les voit, les plus anciennes sont en haut. <br /><br /> Dès que vous cliquez sur « Accepter la demande », elle passe dans vos conversations et les autres ne la voient plus."
+			},
+			"conversations": {
+				"title": "Échanges",
+				"intro": "Vous trouverez ici toutes vos conversations : les consultations par e-mail ou chat en direct, les chats de groupe internes avec vos collègues, les groupes de parole et la supervision. <br /><br /> Les plus récemment modifiées sont en haut. Depuis une conversation ouverte, vous pouvez aussi lancer un appel audio ou vidéo."
+			},
+			"search": {
+				"title": "Recherche",
+				"intro": "La recherche vous permet de retrouver rapidement une conversation sans faire défiler la liste."
+			},
+			"view": {
+				"title": "Affichage et sons",
+				"intro": "Ce bouton vous permet de définir, pour chaque type de conversation, s'il a son propre bouton de filtre au-dessus de la liste et comment les nouveaux messages vous parviennent : en fenêtre avec son ou en silence."
+			},
+			"create": {
+				"title": "Commencer une conversation",
+				"intro": "Avec « Créer », vous commencez vous-même une conversation, de trois façons : <br /><br /> <b>Discussion interne</b> : un chat de groupe avec vos collègues, aussi en audio et vidéo. <br /> <b>Groupe de parole</b> : un groupe d'entraide anonyme que vous animez. <br /> <b>Invitation directe</b> : un lien qui mène les personnes en recherche de conseil directement à vous, par chat, appel audio ou vidéo."
+			},
+			"calendar": {
+				"title": "Mes rendez-vous",
+				"intro": "Votre calendrier montre tous les rendez-vous avec les personnes en recherche de conseil. Avec « Nouveau », vous ajoutez des rendez-vous, aussi en vidéo, ainsi que des plages bloquées et des absences. <br /><br /> La visite « Calendrier » sous Aide → Visites guidées vous en montre davantage."
 			},
 			"done": "Prêt",
 			"next": "Continuer",

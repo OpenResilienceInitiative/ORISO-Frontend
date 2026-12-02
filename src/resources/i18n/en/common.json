@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Appointments in the conversation list",
-		"description": "How the list shows upcoming appointments. Applies on all devices.",
+		"description": "How the conversation list shows your upcoming appointments. The small preview shows your choice. Applies on all devices.",
 		"scrollModel": {
-			"legend": "Scrolling",
-			"panes": "Two areas",
-			"single": "One timeline",
-			"panesHint": "Upcoming appointments on top, past conversations below.",
-			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
+			"legend": "List layout",
+			"panes": "Appointments on top, conversations below",
+			"single": "Everything in one timeline",
+			"panesHint": "Upcoming appointments get their own area at the top. Your conversations follow below. You scroll each area on its own.",
+			"singleHint": "Appointments and conversations share one continuous list, divided by the \"Now\" line. Upcoming appointments open when you pull past \"Now\"."
 		},
 		"reveal": {
-			"legend": "When appointments are coming up, show",
+			"legend": "When appointments are coming up, show right away",
 			"none": "Nothing",
 			"next": "The next appointment",
 			"half": "Half the list",
-			"most": "Almost everything"
+			"most": "Almost everything",
+			"noneHint": "The appointment area stays closed. You open it yourself when you need it.",
+			"nextHint": "Your next appointment is visible right away. Your conversations start directly below.",
+			"halfHint": "Appointments fill the top half of the list, conversations the bottom half.",
+			"mostHint": "Appointments fill almost the whole list. Your conversations are further down."
 		},
 		"pastDate": {
 			"legend": "Date on past conversations",
 			"corner": "In the corner of the card",
 			"line": "In its own line",
-			"off": "Do not show"
+			"off": "Do not show",
+			"cornerHint": "The date sits small in the corner of each card. Cards stay compact.",
+			"lineHint": "The date gets its own line. Easy to read; cards get a little taller.",
+			"offHint": "Cards show no date. The order of the list stays the same."
 		},
 		"writeFailed": "The setting could not be saved. Please try again."
 	},
@@ -817,7 +824,9 @@
 					"asker": "Write us what moves you.",
 					"askerAfterFirstMessage": "Forgot something? Just send another message?",
 					"consultant": "Write a message to client",
-					"groupChat": "Write message"
+					"groupChat": "Write message",
+					"circle": "Write a message to the circle",
+					"internal": "Write a message to your colleagues"
 				},
 				"forgotSomething": {
 					"text": "Forgot something? Just send another message?"
@@ -2952,7 +2961,7 @@
 					"loadError": "The contact person could not be loaded right now.",
 					"chatFallbackName": "Centre contact person"
 				},
-				"label": "Beratungsstelle",
+				"label": "Counselling centre",
 				"registrationLink": {
 					"notification": {
 						"text": "Registration link to the counseling center copied to clipboard!",
@@ -4259,6 +4268,20 @@
 				"DENIED": "The handover was denied.",
 				"CLIENT_CONSENT_DECLINED": "The client declined the handover.",
 				"WITHDRAWN": "The offer was withdrawn."
+			},
+			"pennant": {
+				"pending": "Handover offered",
+				"awaitingClient": "Handover: consent pending",
+				"declined": "Handover declined",
+				"pendingFor": "You offered this consultation to {{name}}. Waiting for their answer.",
+				"pendingNoName": "You offered this consultation to a colleague. Waiting for their answer.",
+				"awaitingClientFor": "{{name}} accepted the handover. Waiting for the client's consent.",
+				"awaitingClientNoName": "The colleague accepted the handover. Waiting for the client's consent.",
+				"declinedBy": "{{name}} declined the handover.",
+				"declinedNoName": "The colleague declined the handover.",
+				"pendingHint": "Click to see the status or withdraw the offer.",
+				"declinedHint": "Click to offer the consultation again.",
+				"staffOnly": "Visible to counsellors only."
 			}
 		},
 		"copy": "This case is visible as metadata only. Select a handover reason and explain why you need access.",
@@ -4847,7 +4870,8 @@
 			"blurred": "Message with a blurred passage"
 		},
 		"reloadButton": {
-			"label": "Reload"
+			"label": "Reload",
+			"autoRetry": "Conversations are not loading right now. We keep trying automatically."
 		},
 		"time": {
 			"label": {
@@ -5492,7 +5516,7 @@
 			"gender": "Gender",
 			"postcode": "Postal code",
 			"relation": "Type of user",
-			"resort": "Department",
+			"resort": "Topic",
 			"state": "State",
 			"title": "Information of the person seeking advice"
 		},
@@ -5681,6 +5705,29 @@
 			}
 		},
 		"step": {
+			"enquiries": {
+				"intro": "New requests from advice seekers that nobody has taken yet arrive here. Your whole team sees them, the oldest at the top. <br /><br /> As soon as you click \"Accept request\", the request moves to your conversations and the others no longer see it."
+			},
+			"conversations": {
+				"title": "Conversations",
+				"intro": "All the conversations you lead are here: counselling with advice seekers by mail or live chat, internal group chats with colleagues, conversation circles and supervision. <br /><br /> The one you worked on last is at the top. From an open conversation you can also start an audio or video call."
+			},
+			"search": {
+				"title": "Search",
+				"intro": "Search finds a conversation again quickly, without scrolling through the list."
+			},
+			"view": {
+				"title": "View and tones",
+				"intro": "With this button you decide for each kind of conversation whether it gets its own filter button above the list and how new messages reach you: as a pop-up with a tone or silent."
+			},
+			"create": {
+				"title": "Start a conversation",
+				"intro": "With \"Create\" you start a conversation yourself, in three ways: <br /><br /> <b>Internal discussion</b>: a group chat with colleagues, with audio and video too. <br /> <b>Conversation circle</b>: an anonymous self-help group that you moderate. <br /> <b>Direct invitation</b>: a link that brings advice seekers straight to you, in chat, an audio call or a video call."
+			},
+			"calendar": {
+				"title": "My appointments",
+				"intro": "Your calendar shows all appointments with advice seekers. With \"New\" you add appointments, also with a video call, as well as blocked times and absences. <br /><br /> The \"Calendar\" tour under Help → Tours shows you more."
+			},
 			"0": {
 				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
 				"title": "Tour"

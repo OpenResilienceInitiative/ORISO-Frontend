@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { CounsellorAvatar } from './CounsellorAvatar';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import type { AvatarChoice } from '../../utils/avatarChoice';
 import { formatMessagePersonName } from './messageNameUtils';
 
@@ -56,11 +56,17 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 	);
 	const avatarKey = userId || username || 'unknown';
 	const chosenFile = choice?.kind === 'animal' ? choice.file : undefined;
-	const avatar = useMemo(() => {
-		const derived = generateAvatarForUser(avatarKey);
-		if (!chosenFile) return derived;
-		return { ...derived, file: chosenFile };
-	}, [avatarKey, chosenFile]);
+	// The animal of the pick, else the one the username names (one name,
+	// ADR "One name for the advice seeker"), else the id-derived one.
+	const avatar = useMemo(
+		() =>
+			askerAvatarOf({
+				seed: avatarKey,
+				username,
+				choice: chosenFile ? { kind: 'animal', file: chosenFile } : null
+			}),
+		[avatarKey, chosenFile, username]
+	);
 
 	// Keep the overall footprint equal to `size` so existing fixed-size
 	// containers don't shift; the white ring is created by shrinking the inner

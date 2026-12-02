@@ -14,12 +14,14 @@ import { consultantTimelineTour } from './tours/timelineTour';
 import { consultantVideoCallTour } from './tours/videoCallTour';
 
 /**
- * FE#2545: the Einführung is version 2 (PO: a reworked tour shows as new, a
- * completion of version 1 does not count). Where practice can run, a
+ * FE#2545: the Einführung is version 3 (PO: a reworked tour shows as new, a
+ * completion of an older version does not count; version 3 added the
+ * navigation icons, search, view, create and calendar, Frank 2026-12-01).
+ * Where practice can run, a
  * deliberate start runs its practice rendering (`practiceIntroTour`) under
  * the same id and version.
  */
-export const INTRO_TOUR_VERSION = 2;
+export const INTRO_TOUR_VERSION = 3;
 
 /**
  * FE#2545 (PO): where the practice area is open, the last step of the
@@ -46,6 +48,9 @@ export const consultantWalkthroughTour: TourDefinition = {
 	audiences: ['consultant'],
 	titleKey: 'walkthrough.introduction.title',
 	summaryKey: 'walkthrough.introduction.summary',
+	// Frank, 2026-12-01: each area lights its own icon in the navigation, and
+	// the high-level points are all touched once: search, the list's view and
+	// tones, the three ways to start a conversation, appointments and calls.
 	steps: [
 		{
 			id: 'intro',
@@ -57,18 +62,44 @@ export const consultantWalkthroughTour: TourDefinition = {
 		{
 			id: 'enquiries',
 			route: '/sessions/consultant/sessionPreview',
-			target: 'consultant-enquiries-list',
+			target: 'nav-enquiries',
 			placement: 'right',
 			titleKey: 'walkthrough.step.1.title',
-			contentKey: 'walkthrough.step.1.intro'
+			contentKey: 'walkthrough.step.enquiries.intro'
 		},
 		{
 			id: 'my-sessions',
 			route: '/sessions/consultant/sessionView',
-			target: 'consultant-sessions-list',
+			target: 'nav-sessions',
 			placement: 'right',
-			titleKey: 'walkthrough.step.3.title',
-			contentKey: 'walkthrough.step.3.intro'
+			titleKey: 'walkthrough.step.conversations.title',
+			contentKey: 'walkthrough.step.conversations.intro'
+		},
+		{
+			id: 'search',
+			route: '/sessions/consultant/sessionView',
+			target: 'sessions-search',
+			placement: 'bottom',
+			titleKey: 'walkthrough.step.search.title',
+			contentKey: 'walkthrough.step.search.intro'
+		},
+		{
+			id: 'view',
+			route: '/sessions/consultant/sessionView',
+			target: 'sessions-display-filter',
+			placement: 'bottom',
+			optional: true,
+			titleKey: 'walkthrough.step.view.title',
+			contentKey: 'walkthrough.step.view.intro'
+		},
+		{
+			id: 'create',
+			route: '/sessions/consultant/sessionView',
+			target: 'groupchat-create-button',
+			placement: 'bottom',
+			optional: true,
+			titleKey: 'walkthrough.step.create.title',
+			contentKey: 'walkthrough.step.create.intro'
 		},
 		{
 			id: 'archive',
@@ -79,8 +110,18 @@ export const consultantWalkthroughTour: TourDefinition = {
 			contentKey: 'walkthrough.step.4.intro'
 		},
 		{
+			id: 'calendar',
+			route: '/booking/events',
+			target: 'nav-calendar',
+			placement: 'right',
+			optional: true,
+			titleKey: 'walkthrough.step.calendar.title',
+			contentKey: 'walkthrough.step.calendar.intro'
+		},
+		{
 			id: 'profile',
 			route: '/profile/allgemeines',
+			// The phone keeps "Mein Profil" out of its navigation bar.
 			target: 'profile-overview',
 			placement: 'center',
 			titleKey: 'walkthrough.step.6.title',
