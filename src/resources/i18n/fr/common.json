@@ -3645,13 +3645,12 @@
 			"description": "Qui peut annuler ou reproposer vos rendez-vous si vous êtes absent·e ?",
 			"modeLegend": "Qui peut le faire ?",
 			"mode": {
-				"agency": "Tout le centre de conseil",
-				"selected": "Collègues choisi·e·s",
+				"agency": "Tout le centre",
+				"selected": "Sélection",
 				"agencyHint": "Tous les collègues du centre, sauf ceux que vous désélectionnez ci-dessous.",
 				"selectedHint": "Uniquement les collègues que vous ajoutez ci-dessous."
 			},
 			"exceptions": {
-				"legend": "Personnes exclues",
 				"hint": "Désélectionnez les personnes qui ne doivent pas gérer vos rendez-vous.",
 				"search": "Rechercher un·e collègue",
 				"noMatches": "Aucune personne trouvée.",
@@ -3665,7 +3664,13 @@
 			},
 			"severalCentres": "Vous travaillez dans plusieurs centres de conseil. Chacun a son propre réglage.",
 			"noColleagues": "Ce centre n’a pas encore d’autres collègues.",
-			"note": "Ces personnes peuvent annuler des rendez-vous à venir ou en proposer un nouveau. Elles ne voient pas pour autant le contenu de vos dossiers."
+			"note": "Ces personnes peuvent annuler des rendez-vous à venir ou en proposer un nouveau. Elles ne voient pas pour autant le contenu de vos dossiers.",
+			"loading": "Chargement du réglage …",
+			"loadError": "Le réglage n'a pas pu être chargé.",
+			"saveError": "Non enregistré. Votre dernière modification a été annulée.",
+			"retry": "Réessayer",
+			"saving": "Enregistrement …",
+			"saved": "Enregistré"
 		},
 		"notificationsCard": {
 			"title": "Vos notifications",

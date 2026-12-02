@@ -3669,13 +3669,12 @@
 			"description": "Wer darf Ihre Termine absagen oder neu vorschlagen, wenn Sie ausfallen?",
 			"modeLegend": "Wer darf das?",
 			"mode": {
-				"agency": "Ganze Beratungsstelle",
-				"selected": "Ausgewählte Kolleg:innen",
+				"agency": "Ganze Stelle",
+				"selected": "Ausgewählte",
 				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die Sie unten abwählen.",
 				"selectedHint": "Nur die Kolleg:innen, die Sie unten hinzufügen."
 			},
 			"exceptions": {
-				"legend": "Ausnahmen",
 				"hint": "Wählen Sie Personen ab, die Ihre Termine nicht verwalten sollen.",
 				"search": "Kolleg:in suchen",
 				"noMatches": "Niemand gefunden.",
@@ -3689,7 +3688,13 @@
 			},
 			"severalCentres": "Sie arbeiten in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
 			"noColleagues": "In dieser Beratungsstelle gibt es noch keine weiteren Kolleg:innen.",
-			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt Ihrer Fälle sehen sie dadurch nicht."
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt Ihrer Fälle sehen sie dadurch nicht.",
+			"loading": "Einstellung wird geladen …",
+			"loadError": "Die Einstellung konnte nicht geladen werden.",
+			"saveError": "Nicht gespeichert. Ihre letzte Änderung wurde zurückgenommen.",
+			"retry": "Erneut versuchen",
+			"saving": "Wird gespeichert …",
+			"saved": "Gespeichert"
 		},
 		"notificationsCard": {
 			"title": "Benachrichtigungen",

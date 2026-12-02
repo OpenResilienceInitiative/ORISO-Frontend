@@ -3645,13 +3645,12 @@
 			"description": "Gelemediğinizde randevularınızı kim iptal edebilir veya yeni bir tarih önerebilir?",
 			"modeLegend": "Bunu kim yapabilir?",
 			"mode": {
-				"agency": "Tüm danışmanlık merkezi",
-				"selected": "Seçilen meslektaşlar",
+				"agency": "Tüm merkez",
+				"selected": "Seçilenler",
 				"agencyHint": "Merkezdeki tüm meslektaşlar – aşağıda seçimini kaldırdıklarınız hariç.",
 				"selectedHint": "Yalnızca aşağıda eklediğiniz meslektaşlar."
 			},
 			"exceptions": {
-				"legend": "İstisnalar",
 				"hint": "Randevularınızı yönetmemesi gereken kişilerin seçimini kaldırın.",
 				"search": "Meslektaş ara",
 				"noMatches": "Kimse bulunamadı.",
@@ -3665,7 +3664,13 @@
 			},
 			"severalCentres": "Birden fazla danışmanlık merkezinde çalışıyorsunuz. Her biri için ayrı bir ayar geçerlidir.",
 			"noColleagues": "Bu merkezde henüz başka meslektaş yok.",
-			"note": "Gelecekteki randevuları iptal edebilir veya yeni bir randevu önerebilirler. Bu yetkiyle vakalarınızın içeriğini görmezler."
+			"note": "Gelecekteki randevuları iptal edebilir veya yeni bir randevu önerebilirler. Bu yetkiyle vakalarınızın içeriğini görmezler.",
+			"loading": "Ayar yükleniyor …",
+			"loadError": "Ayar yüklenemedi.",
+			"saveError": "Kaydedilmedi. Son değişikliğiniz geri alındı.",
+			"retry": "Tekrar dene",
+			"saving": "Kaydediliyor …",
+			"saved": "Kaydedildi"
 		},
 		"notificationsCard": {
 			"title": "Bildirimler",

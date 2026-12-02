@@ -3631,13 +3631,12 @@
 			"description": "Who may cancel or re-propose your appointments if you are unavailable?",
 			"modeLegend": "Who may do this?",
 			"mode": {
-				"agency": "Whole counselling centre",
-				"selected": "Selected colleagues",
+				"agency": "Whole centre",
+				"selected": "Selected",
 				"agencyHint": "All colleagues of the centre, except the ones you deselect below.",
 				"selectedHint": "Only the colleagues you add below."
 			},
 			"exceptions": {
-				"legend": "Exceptions",
 				"hint": "Deselect the people who should not manage your appointments.",
 				"search": "Search colleague",
 				"noMatches": "Nobody found.",
@@ -3651,7 +3650,13 @@
 			},
 			"severalCentres": "You work in several counselling centres. Each one has its own setting.",
 			"noColleagues": "There are no other colleagues in this centre yet.",
-			"note": "They can cancel future appointments or propose a new one. This does not let them see the content of your cases."
+			"note": "They can cancel future appointments or propose a new one. This does not let them see the content of your cases.",
+			"loading": "Loading setting …",
+			"loadError": "The setting could not be loaded.",
+			"saveError": "Not saved. Your last change was undone.",
+			"retry": "Try again",
+			"saving": "Saving …",
+			"saved": "Saved"
 		},
 		"notificationsCard": {
 			"title": "Notifications",

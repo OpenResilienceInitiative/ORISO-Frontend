@@ -16,9 +16,9 @@ import '../profile.styles.scss';
 
 /**
  * #2712 (ADR-023) "Termine verwalten lassen": who may cancel or re-propose
- * the counsellor's appointments when she drops out. A design proposal for
- * the product owner: the tile only, no backend yet. The stories hold the
- * value in memory and report every change through `onChange`.
+ * the counsellor's appointments when she drops out. The presentational
+ * tile; loading and saving live in `AppointmentDelegationPanel` (its own
+ * stories). Here the value is held in memory and reported via `onChange`.
  */
 const Stateful = (
 	props: React.ComponentProps<typeof AppointmentDelegationSettings>
@@ -116,10 +116,10 @@ export const Default: Story = {
 			)
 		).toBeVisible();
 		await expect(
-			canvas.getByRole('button', { name: /Ganze Beratungsstelle/ })
+			canvas.getByRole('button', { name: /Ganze Stelle/ })
 		).toHaveAttribute('aria-pressed', 'true');
 		await expect(
-			canvas.getByRole('button', { name: /Ausgewählte Kolleg:innen/ })
+			canvas.getByRole('button', { name: /^Ausgewählte$/ })
 		).toHaveAttribute('aria-pressed', 'false');
 		// Everyone of the centre may, nobody is an exception yet.
 		for (const person of CENTRE_NORD.colleagues) {
@@ -201,7 +201,7 @@ export const SelectedPeople: Story = {
 	play: async ({ args, canvas, userEvent }) => {
 		await expect(
 			await canvas.findByRole('button', {
-				name: /Ausgewählte Kolleg:innen/
+				name: /^Ausgewählte$/
 			})
 		).toHaveAttribute('aria-pressed', 'true');
 		const lisa = canvas.getByTestId('appointment-delegation-chip-u-lisa');
@@ -280,7 +280,7 @@ export const SwitchingKeepsBothLists: Story = {
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(
 			await canvas.findByRole('button', {
-				name: /Ausgewählte Kolleg:innen/
+				name: /^Ausgewählte$/
 			})
 		);
 		await expect(
@@ -290,7 +290,7 @@ export const SwitchingKeepsBothLists: Story = {
 			canvas.getByText('Nur die Kolleg:innen, die du unten hinzufügst.')
 		).toBeVisible();
 		await userEvent.click(
-			canvas.getByRole('button', { name: /Ganze Beratungsstelle/ })
+			canvas.getByRole('button', { name: /Ganze Stelle/ })
 		);
 		await expect(
 			canvas.getByRole('button', { name: 'Bart Simpson' })
