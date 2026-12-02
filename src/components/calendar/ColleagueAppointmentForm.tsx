@@ -153,7 +153,9 @@ export const useColleagueAppointmentForm = ({
 				label: t(
 					conflicts.length
 						? 'calendar.dialog.saveAnyway'
-						: 'calendar.dialog.save'
+						: initialIds
+							? 'app.save'
+							: 'calendar.dialog.save'
 				),
 				onClick: save,
 				primary: true,

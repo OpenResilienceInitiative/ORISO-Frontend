@@ -417,7 +417,7 @@ export interface CalendarPageProps {
 	onEditMeeting?: (
 		entry: CalendarEntry,
 		draft: AppointmentDraft
-	) => ChangeResult;
+	) => void | Promise<void>;
 	onAnswerMeeting?: (
 		entry: CalendarEntry,
 		answer: 'accept' | 'decline'
