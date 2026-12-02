@@ -129,10 +129,9 @@ $room-title-inset: 6px;
 $room-actions-gap: 12px;
 
 .panelHeader {
-	// The channel tag and appointment pennants hang into the timeline's
-	// band; the header stacks above the timeline like the main one.
+	// No z-index here: a stacking context on the whole header trapped its
+	// menus under the product tour's tooltip. Only the hanging line lifts.
 	position: relative;
-	z-index: 1;
 	flex: 0 0 auto;
 	display: flex;
 	flex-direction: column;
@@ -552,7 +551,11 @@ $room-actions-gap: 12px;
 	// below it like the main chat's topic tag (T26).
 	// Frank, 2 Dec 2026: the line runs from card edge to card edge and
 	// wears the colour of the pennant hanging from it.
+	// The channel tag and appointment pennants hang into the timeline's
+	// band, so the line stacks above the timeline like the main one.
 	&__divider {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-items: flex-start;
 		min-height: 1px;
