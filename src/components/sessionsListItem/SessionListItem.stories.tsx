@@ -43,6 +43,7 @@ import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 import { seedMatrixRoom } from './__storybook__/runtimeSessionCard';
 import './sessionsListItem.styles.scss';
 import { expectMarkRule } from '../../../.storybook/markRuleAssertions';
+import { expectOrdinarySessionCards } from '../../../.storybook/sessionCardContract';
 
 const APP_ORISO_CHAT_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=316-17725&t=XHH5HQNmA8DUWl2U-0';
@@ -441,6 +442,7 @@ export const RuntimeComponent: Story = {
 		const canvas = within(canvasElement);
 		await expect(canvas.getAllByText('Mail')).toHaveLength(1);
 		await expect(canvas.queryByRole('img', { name: 'Mail' })).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -507,6 +509,7 @@ export const RuntimeComponentRead: Story = {
 					)
 			).toBe(true);
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -555,6 +558,7 @@ export const SupervisedByMe: Story = {
 				canvasElement.querySelector('[data-cy="case-handover-action"]')
 			).toBeNull();
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -639,6 +643,7 @@ export const SupervisedByOthers: Story = {
 				canvasElement.querySelector('[data-testid="supervision-badge"]')
 			).toBeNull();
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -1297,11 +1302,13 @@ export const CardLayout: Story = {
 		seedCardPreviews();
 		return <CardGallery />;
 	},
-	play: async ({ canvasElement }) =>
-		expectCardLayout(canvasElement, {
+	play: async ({ canvasElement }) => {
+		await expectCardLayout(canvasElement, {
 			checkTruncation: true,
 			selected: true
-		})
+		});
+		await expectOrdinarySessionCards(canvasElement);
+	}
 };
 
 /**
@@ -1964,6 +1971,7 @@ export const ConsultantUnselected: Story = {
 		).toBe(true);
 		await expect(subject.textContent).toBe('So geht es weiter');
 		await expect(getComputedStyle(subject).fontStyle).toBe('italic');
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -1996,6 +2004,7 @@ export const ConsultantSelected: Story = {
 				part(row, '.sessionsListItem__consultingTypeIcon--nearbyLabel')
 			).color
 		).toBe(KIND_GREY);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -2109,6 +2118,7 @@ export const StackedListWithSelection: Story = {
 		await expect(Math.round(box(after).top - box(selected).bottom)).toBe(
 			24
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -2241,6 +2251,7 @@ export const GroupedListWithSelection: Story = {
 			expect(cardStyle(after).boxShadow).toContain('inset')
 		);
 		await expect(cardBox(after).height).toBe(neighbourHeight);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -2372,6 +2383,7 @@ export const GroupChatRow: Story = {
 			)
 		).toBeNull();
 		await userEvent.keyboard('{Escape}');
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -2399,6 +2411,7 @@ export const PostcodeOnly: Story = {
 			part(row, '.sessionsListItem__consultingTypeIcon--nearbyLabel')
 				.textContent
 		).toBe('Mail');
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -2622,6 +2635,7 @@ export const LiveChat: Story = {
 			part(mark, '.sessionsListItem__consultingTypeIcon--liveChatLabel')
 				.textContent
 		).toBe('Live Chat');
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -3017,6 +3031,7 @@ export const SupervisionRowLabel: Story = {
 				)
 			).toBeNull();
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -3055,6 +3070,7 @@ export const SupervisionSideRoomUnread: Story = {
 				)
 			).not.toBeNull();
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -3131,6 +3147,7 @@ export const SupervisionRowLabelTruncates: Story = {
 				card!.getBoundingClientRect().right + 1
 			);
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -3526,6 +3543,7 @@ export const EnquiryTopicAndWaiting: Story = {
 		await expect(waiting.getBoundingClientRect().right).toBeLessThanOrEqual(
 			menu.getBoundingClientRect().left
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 

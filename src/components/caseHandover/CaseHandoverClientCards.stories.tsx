@@ -432,6 +432,21 @@ export const ActiveClientOptOut: Story = {
 		expect(getComputedStyle(target).display).toBe('flex');
 		expect(getComputedStyle(handle).display).toBe('flex');
 		expect(getComputedStyle(handle).width).toBe('24px');
+
+		// Product owner, 2 Dec 2026: a platform notice (round info icon, not
+		// the Carimat bubble) with one switch; the standing rule moved into
+		// the objection popup.
+		expect(
+			canvasElement.querySelector('[data-cy="chat-system-message"]')
+		).toBeTruthy();
+		expect(canvasElement.querySelector('.carimatMessageFrame')).toBeNull();
+		expect(canvas.getAllByRole('switch')).toHaveLength(1);
+		expect(
+			canvas.queryByRole('switch', {
+				name: 'Always ask before additional access'
+			})
+		).toBeNull();
+		expect(canvas.getByRole('button', { name: 'Learn more' })).toBeTruthy();
 	}
 };
 
@@ -526,6 +541,18 @@ export const ActiveClientOptOutConfirmOff: Story = {
 		);
 		expect(control).toBeChecked();
 		expect(args.onDecline).not.toHaveBeenCalled();
+		// The case-handover icon on top (house rule for handover popups) and
+		// the standing rule as an unticked option.
+		expect(
+			dialog
+				.closest('.MuiDialog-root')
+				?.querySelector('.m3Dialog__heroIcon svg')
+		).toBeTruthy();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		).not.toBeChecked();
 
 		await userEvent.click(
 			within(dialog).getByRole('button', { name: 'Cancel' })
@@ -573,8 +600,67 @@ export const ActiveClientOptOutConfirmOffGerman: Story = {
 		expect(
 			within(dialog).getByRole('button', { name: 'Abbrechen' })
 		).toBeVisible();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Künftig vor jedem Zugriff fragen'
+			})
+		).not.toBeChecked();
 		expect(control).toBeChecked();
 		expect(args.onDecline).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: the standing rule is offered inside the
+ * objection popup and saved only when ticked and the objection confirmed.
+ * "Learn more" then reads the saved rule back.
+ */
+export const ActiveClientOptOutObjectAndAlwaysAsk: Story = {
+	name: 'Active access — client opt-out — object and always ask from now on',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await page.findByRole('dialog', {
+			name: /Object to this handover\?/
+		});
+		await userEvent.click(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		);
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Yes, object' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(args.onDecline).toHaveBeenCalledOnce();
+		await waitFor(() => expect(control).not.toBeChecked());
+
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Learn more' })
+		);
+		const info = await page.findByRole('dialog');
+		await waitFor(() =>
+			expect(
+				within(info).getByRole('switch', {
+					name: 'Always ask before additional access'
+				})
+			).toBeChecked()
+		);
 	}
 };
 
