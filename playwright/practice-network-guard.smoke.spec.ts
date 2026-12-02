@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
+	PRACTICE_TIMELINE_TOUR_ID,
 	PRACTICE_TOUR_IDS
 } from '../src/practice/practiceTourIds';
 import type { RequestPolicyConfig } from '../src/practice/requestPolicy';
@@ -13,10 +14,12 @@ import {
 	driveCircleFlow,
 	driveIntroFlow,
 	driveSupervisionFlow,
+	driveTimelineFlow,
 	endFromControls,
 	exactText,
 	expectNoLiveMedia,
 	expectRealEnquiriesFree,
+	expectRealTimelineFree,
 	finishButton,
 	instrumentCallPath,
 	openThePracticeEnquiry,
@@ -71,6 +74,10 @@ import {
  * Supervision topic tour is skipped, with a message, when the tenant has no
  * supervision. It books the appointment only where the supervision chat
  * allows a call (12 steps, else 11).
+ *
+ * The Zeitstrahl und Entwürfe flow (FE#2545) starts from its topic tour card
+ * and afterwards also checks the real Zeitstrahl: no practice entry and not
+ * the practice draft.
  *
  * The Gesprächskreis flow (FE#2545) starts from its topic tour card, walks
  * the Chat-Info, "Bearbeiten", the practice call and "Chat beenden", and runs
@@ -179,6 +186,8 @@ interface Flow {
 	drive: (page: Page, run: string) => Promise<FlowRun>;
 	/** Offered only where the Träger switched the feature on. */
 	optional?: boolean;
+	/** One more check of the real app after the run. */
+	afterRun?: (page: Page) => Promise<void>;
 }
 
 const INTRO_FLOW: Flow = {
@@ -202,6 +211,14 @@ const CIRCLE_FLOW: Flow = {
 	titleKey: 'tour.groupCircle.title',
 	drive: driveCircleFlow,
 	optional: true
+};
+
+const TIMELINE_FLOW: Flow = {
+	name: 'Zeitstrahl und Entwürfe',
+	tourId: PRACTICE_TIMELINE_TOUR_ID,
+	titleKey: 'tour.timeline.title',
+	drive: driveTimelineFlow,
+	afterRun: expectRealTimelineFree
 };
 
 /** The page is where practice started: the Help page with its tour cards. */
@@ -274,6 +291,7 @@ const provePracticeRun = async (
 	).toEqual([]);
 
 	await expectRealEnquiriesFree(page);
+	await flow.afterRun?.(page);
 };
 
 test.describe('practice network guard (T2)', () => {
@@ -286,7 +304,7 @@ test.describe('practice network guard (T2)', () => {
 	// One account, one practice at a time.
 	test.describe.configure({ mode: 'default' });
 
-	for (const flow of [INTRO_FLOW, SUPERVISION_FLOW]) {
+	for (const flow of [INTRO_FLOW, SUPERVISION_FLOW, TIMELINE_FLOW]) {
 		test(`${flow.name}: walked to the end, nothing leaves the page and nothing stays behind`, async ({
 			page
 		}) => {

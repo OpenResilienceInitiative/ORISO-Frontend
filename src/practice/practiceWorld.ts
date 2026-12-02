@@ -10,8 +10,13 @@ import {
 } from './fakeMatrix/FakeMatrixService';
 import {
 	createPracticeScenario,
+	startsAccepted,
 	type PracticeStart
 } from './fixtures/practiceScenario';
+import {
+	createPracticeTimeline,
+	type PracticeTimeline
+} from './practiceTimeline';
 import type { ScriptEngine, ScriptReaction } from './script/ScriptEngine';
 import {
 	emitPracticeEvent as emitToTour,
@@ -66,6 +71,8 @@ export interface PracticeWorld {
 	readonly script: ScriptEngine;
 	readonly rest: FakeRestBackend;
 	readonly matrix: FakeMatrixService;
+	/** The practice Zeitstrahl entries; only the Zeitstrahl tour has them. */
+	readonly timeline: PracticeTimeline | null;
 }
 
 /**
@@ -105,7 +112,7 @@ export const createPracticeWorld = ({
 		}
 	};
 	// The accepted case (F2) already contains the asker's answer.
-	let askerAnswered = start === 'acceptedCase';
+	let askerAnswered = startsAccepted(start);
 	let supervisorAnswered = false;
 	/** The Supervision tour: Robin answers the counsellor's first message. */
 	let supervisionAnswered = false;
@@ -293,5 +300,8 @@ export const createPracticeWorld = ({
 		}
 	});
 
-	return { start, script, rest, matrix };
+	const timeline =
+		start === 'timeline' ? createPracticeTimeline({ script, now }) : null;
+
+	return { start, script, rest, matrix, timeline };
 };
