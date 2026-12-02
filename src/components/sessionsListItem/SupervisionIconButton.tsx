@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_circ_400_24px.svg';
 import '../teamDiscussion/teamDiscussion.styles.scss';
+import { InfoMark } from '../mark/InfoMark';
 
 interface SupervisionIconButtonProps {
 	/** Who supervises the case; shown on hover and read as the name. */
@@ -25,6 +26,21 @@ export const SupervisionIconButton = ({
 	const label = translate('sessionList.supervision.supervisedBy', {
 		name: supervisorNames.join(', ')
 	});
+	const glyph = <SupervisionIcon aria-hidden="true" focusable="false" />;
+	// ADR-023 rule 2: nothing to open → an info mark, not a button that
+	// still shows a pointer.
+	if (!onOpen) {
+		return (
+			<InfoMark
+				label={label}
+				tone="supervision"
+				testId="supervision-indicator"
+				data-tour-target="session-supervision-indicator"
+			>
+				{glyph}
+			</InfoMark>
+		);
+	}
 	return (
 		<button
 			type="button"
@@ -33,7 +49,6 @@ export const SupervisionIconButton = ({
 			data-tour-target="session-supervision-indicator"
 			title={label}
 			aria-label={label}
-			aria-disabled={!onOpen || undefined}
 			onKeyDown={(event) => {
 				// Enter/Space activate this button, not the enclosing list row.
 				if (event.key === 'Enter' || event.key === ' ') {
@@ -43,10 +58,10 @@ export const SupervisionIconButton = ({
 			onClick={(event) => {
 				// The list row is itself clickable: do not also open the chat.
 				event.stopPropagation();
-				onOpen?.();
+				onOpen();
 			}}
 		>
-			<SupervisionIcon aria-hidden="true" focusable="false" />
+			{glyph}
 		</button>
 	);
 };
