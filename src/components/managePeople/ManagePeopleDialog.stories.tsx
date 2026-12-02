@@ -736,25 +736,26 @@ const expectAnchoredAtBottom = async () => {
  * its content. "Beratung übergeben" sits below the supervision, because the
  * owner can hand this case over.
  */
+const sheetHandover = fn();
+
 export const PhoneSheetWithSupervisorAndHandover: Story = {
 	globals: phone390Globals,
-	args: { onHandover: fn(), onClose: fn() },
-	render: (args) => (
+	render: () => (
 		<SessionStageDialog
 			options={SUPERVISION}
 			phone
-			onHandover={args.onHandover as () => void}
-			onClose={args.onClose as () => void}
+			onHandover={sheetHandover}
 		/>
 	),
-	play: async ({ args }) => {
+	play: async () => {
+		sheetHandover.mockClear();
 		const canvas = dialogCanvas();
 		await canvas.findByText('Selma Bouvier');
 		await expectAnchoredAtBottom();
 		await userEvent.click(
 			canvas.getByRole('button', { name: /Beratung übergeben/ })
 		);
-		await expect(args.onHandover).toHaveBeenCalledTimes(1);
+		await expect(sheetHandover).toHaveBeenCalledTimes(1);
 		// The screenshot shows the sheet at rest, not the pressed row.
 		(document.activeElement as HTMLElement | null)?.blur();
 	}
@@ -790,18 +791,20 @@ export const PhoneSheetNoSupervisorDark: Story = {
 	globals: { ...phone390Globals, scheme: 'dark' }
 };
 
+const swipeClose = fn();
+
 /** Swiping the handle down closes the sheet; a short drag snaps back. */
 export const PhoneSheetSwipeDownCloses: Story = {
 	globals: phone390Globals,
-	args: { onClose: fn() },
-	render: (args) => (
+	render: () => (
 		<SessionStageDialog
 			options={SUPERVISION_EMPTY}
 			phone
-			onClose={args.onClose as () => void}
+			onClose={swipeClose}
 		/>
 	),
-	play: async ({ args }) => {
+	play: async () => {
+		swipeClose.mockClear();
 		const handle = await within(document.body).findByTestId(
 			'm3-dialog-handle'
 		);
@@ -813,20 +816,16 @@ export const PhoneSheetSwipeDownCloses: Story = {
 			fireEvent.pointerUp(handle, { ...init, clientY: from + to });
 		};
 		drag(10);
-		await expect(args.onClose).not.toHaveBeenCalled();
+		await expect(swipeClose).not.toHaveBeenCalled();
 		drag(200);
-		await expect(args.onClose).toHaveBeenCalledTimes(1);
+		await expect(swipeClose).toHaveBeenCalledTimes(1);
 	}
 };
 
 /** Desktop: the same content stays the centred dialog, with the handover entry. */
 export const DesktopDialogWithHandover: Story = {
-	args: { onHandover: fn() },
-	render: (args) => (
-		<SessionStageDialog
-			options={SUPERVISION}
-			onHandover={args.onHandover as () => void}
-		/>
+	render: () => (
+		<SessionStageDialog options={SUPERVISION} onHandover={fn()} />
 	),
 	play: async () => {
 		const canvas = dialogCanvas();
