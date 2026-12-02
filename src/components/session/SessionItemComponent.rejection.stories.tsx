@@ -21,6 +21,13 @@ import {
 	counsellorUserData
 } from '../chatStage/__storybook__/chatStageFixtures';
 import type { ListItemInterface } from '../../globalState/interfaces';
+import { AuthenticatedBuildIdentityBoundary } from '../app/BuildIdentity';
+import { KeyBackupRecoveryBoundary } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
+import {
+	clearRecoveryRuntimeState,
+	setRecoveryRuntimeStatus
+} from '../../services/recoveryReminderState';
+import '../app/authenticatedApp.styles.scss';
 
 const ROOM = '!enquiry-rejection:storybook.invalid';
 const TEAM_ROOM = '!enquiry-rejection-team:storybook.invalid';
@@ -53,6 +60,28 @@ const timeline = [
 		}
 	})
 ];
+/** Dev test 2 Dec 2026: an enquiry long enough to fill a phone screen. */
+const longHistory = [
+	'Guten Tag, ich weiß gar nicht genau, wo ich anfangen soll. Ich habe letzte Woche eine Mahnung bekommen und seitdem schlafe ich schlecht.',
+	'Entschuldigung, zu früh abgeschickt. Es geht um meinen Stromanbieter: Die wollen eine Nachzahlung von 847,30 € für das letzte Jahr.',
+	'Was ich schon versucht habe: den Brief dreimal gelesen und meine Schwester gefragt. Können Sie mir sagen, was ich als Nächstes tun soll?'
+].map(
+	(body, index) =>
+		new MatrixEvent({
+			event_id: `$history-${index}`,
+			room_id: ROOM,
+			sender: '@asker:storybook.invalid',
+			type: 'm.room.message',
+			origin_server_ts: Date.now() - (3 - index) * 60_000,
+			content: { msgtype: 'm.text', body }
+		})
+);
+const withLongHistory = () => {
+	timeline.unshift(...longHistory);
+	return () => {
+		timeline.splice(0, longHistory.length);
+	};
+};
 const room = {
 	roomId: ROOM,
 	timeline,
@@ -98,7 +127,26 @@ type Scenario =
 	| 'incomplete'
 	| 'confirmed'
 	| 'history';
-function EnquiryRejectionStory({ scenario }: { scenario: Scenario }) {
+/** The authenticated app's build identity and recovery notice, as in `AuthenticatedApp`. */
+const AppShell = ({
+	enabled,
+	children
+}: React.PropsWithChildren<{ enabled: boolean }>) =>
+	enabled ? (
+		<AuthenticatedBuildIdentityBoundary>
+			<KeyBackupRecoveryBoundary>{children}</KeyBackupRecoveryBoundary>
+		</AuthenticatedBuildIdentityBoundary>
+	) : (
+		<>{children}</>
+	);
+function EnquiryRejectionStory({
+	scenario,
+	shell = false
+}: {
+	scenario: Scenario;
+	/** The app shell's build identity and recovery notice around the chat. */
+	shell?: boolean;
+}) {
 	const { t } = useTranslation();
 	const history = scenario === 'history';
 	const [session, setSession] = React.useState(() =>
@@ -209,37 +257,42 @@ function EnquiryRejectionStory({ scenario }: { scenario: Scenario }) {
 								setMatrixClientService: () => {}
 							}}
 						>
-							<main
-								style={{
-									height: 'calc(100vh - 40px)',
-									minHeight: 400,
-									display: 'flex',
-									flexDirection: 'column',
-									padding: 12
-								}}
-							>
-								<SessionStream
-									readonly={history}
-									bannedUsers={[]}
-									checkMutedUserForThisSession={() => {}}
-								/>
-								<output hidden data-testid="team-lookup-proof">
-									{teamLookupCount}
-								</output>
-								{scenario !== 'actions' &&
-									scenario !== 'team-actions' && (
-										<output data-testid="rejection-proof">
-											{requestCount}:{pathname}
-										</output>
-									)}
-								{pathname ===
-									'/sessions/consultant/sessionPreview' &&
-									requestCount > 0 && (
-										<p role="status">
-											{t('enquiry.rejection.closed')}
-										</p>
-									)}
-							</main>
+							<AppShell enabled={shell}>
+								<main
+									style={{
+										height: 'calc(100vh - 40px)',
+										minHeight: 400,
+										display: 'flex',
+										flexDirection: 'column',
+										padding: 12
+									}}
+								>
+									<SessionStream
+										readonly={history}
+										bannedUsers={[]}
+										checkMutedUserForThisSession={() => {}}
+									/>
+									<output
+										hidden
+										data-testid="team-lookup-proof"
+									>
+										{teamLookupCount}
+									</output>
+									{scenario !== 'actions' &&
+										scenario !== 'team-actions' && (
+											<output data-testid="rejection-proof">
+												{requestCount}:{pathname}
+											</output>
+										)}
+									{pathname ===
+										'/sessions/consultant/sessionPreview' &&
+										requestCount > 0 && (
+											<p role="status">
+												{t('enquiry.rejection.closed')}
+											</p>
+										)}
+								</main>
+							</AppShell>
 						</MatrixClientContext.Provider>
 					</ActiveSessionContext.Provider>
 				</SessionTypeContext.Provider>
@@ -435,4 +488,53 @@ export const TeamActions: Story = {
 			{ timeout: 5000 }
 		);
 	}
+};
+
+const appShell = (needsSignIn: boolean) => () => {
+	const runtimeWindow: Window & {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
+	} = window;
+	const previous = runtimeWindow.__ORISO_RUNTIME_CONFIG__;
+	runtimeWindow.__ORISO_RUNTIME_CONFIG__ = {
+		...previous,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.19'
+	};
+	if (needsSignIn)
+		setRecoveryRuntimeStatus(client.getUserId(), 'needs-sign-in');
+	const restoreHistory = withLongHistory();
+	return () => {
+		restoreHistory();
+		clearRecoveryRuntimeState();
+		runtimeWindow.__ORISO_RUNTIME_CONFIG__ = previous;
+	};
+};
+
+/**
+ * Dev test 2 Dec 2026: after a reload the recovery notice ("Ihr bisheriger
+ * Verlauf öffnet sich auf diesem Gerät …") floated over "Anfrage annehmen".
+ * It rests above the decision bar, as it does above a composer.
+ */
+export const RecoveryNoticeLeavesAcceptReachable: Story = {
+	args: { scenario: 'actions', shell: true },
+	globals: { viewport: { value: 'desktop1440' } },
+	beforeEach: appShell(true),
+	play: async ({ canvas, canvasElement }) => {
+		const accept = await canvas.findByRole('button', {
+			name: /Anfrage annehmen|Accept request/
+		});
+		const notice = await within(
+			canvasElement.ownerDocument.body
+		).findByTestId('key-backup-recovery-action');
+		await waitFor(() => expect(notice).toBeVisible());
+		await waitFor(() =>
+			expect(notice.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				accept.getBoundingClientRect().top
+			)
+		);
+	}
+};
+
+export const RecoveryNoticeLeavesAcceptReachableTablet: Story = {
+	...RecoveryNoticeLeavesAcceptReachable,
+	globals: { viewport: { value: 'tablet834' } }
 };
