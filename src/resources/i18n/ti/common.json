@@ -2618,7 +2618,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "ናይ ኣማኻሪ ሕቶ ተበጻሕነት",
-				"text": "ሓደ ኣማኻሪ ናብዚ ጉዳይ ክበጽሕ ሓቲቱ። ብመሰረት እቲ መምርሒ ፍቓድኩም የድሊ።"
+				"text": "ሓደ ኣማኻሪ ናብዚ ጉዳይ ክበጽሕ ሓቲቱ። ብመሰረት እቲ መምርሒ ፍቓድኩም የድሊ።",
+				"optOut": {
+					"title": "ምኽርኹም ይቕጽል",
+					"text": "ካብ ሕጂ ንደሓር {{requesterName}} ምኽርኹም ይቕጽል። ክትቃወሙ ትኽእሉ ኢኹም።",
+					"someone": "ካልእ ኣማኻሪ"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "ሓድሽ ኣማኻሪ ነቲ ጉዳይ ተረኪብዎ",
@@ -4343,9 +4348,17 @@
 			"result": "{{granted}} ተላሊፉ፣ {{pending}} ይጽበ፣ {{denied}} ተነጺጉ፣ {{failed}} ኣይተዓወተን።",
 			"selectCase": "ጉዳይ ምረጽ",
 			"selectedCount": "{{count}} ተመሪጹ",
+			"openReason_one": "ን{{count}} ጉዳይ ምትሕልላፍ ክፈት",
+			"openReason": "ን{{count}} ጉዳያት ምትሕልላፍ ክፈት",
 			"start": "ብዙሓት ጉዳያት ምረጽ",
 			"title": "ናይ ብዙሓት ሕቶ ተበጻሕነት",
-			"clearSelection": "ምርጫ ኣልግስ"
+			"clearSelection": "ምርጫ ኣልግስ",
+			"menu": {
+				"selectAllOf": "ኩሉ ጉዳያት {{name}} ምረጽ",
+				"counsellorRole": "ኣማኻሪ",
+				"askerRole": "ምኽሪ ዝደሊ"
+			},
+			"appointmentMark": "ዝቕጽል ቆጸራ"
 		},
 		"consent": {
 			"title": "ሓደ ኣማኻሪ ናብዚ ዝርርብ ተበጻሕነት ይሓትት ኣሎ",
@@ -4377,6 +4390,7 @@
 				"noticeTitle": "ደገፍ ንምኽርኹም",
 				"notificationsAction": "ምልክታታት ኣዳልዉ",
 				"notificationsCopy": "ፍቓድኩም ክድለ ከሎ፣ ናይ ኢ-መይል ወይ ናይ መርበብ መርኣዪ ምልክታታት ክትውልዑ ንመክር። በዚ ስለ ሕቶ ኣብ ግዜኡ ትፈልጡን ምላሽ ትህቡን።",
+				"requestWithdrawn": "እቲ ሕቶ ተሰሒቡ። ኣብ ምኽርኹም ዝቕየር ነገር የለን።",
 				"takeoverContinues": "ተቓውሞኹም ተዓቂቡ። እቲ ድሮ ዝተዛዘመ ምስግጋር ይቕጽል።",
 				"title": "ናይ ምኽርኹም ምርኣይ",
 				"description": "ንሞያዊ ምምኽኻርን መተካእታን ኣብ ማእከል ምኽርኹም።"
@@ -4406,15 +4420,34 @@
 			"awaitingApproval": "ፍቓድ ይጽበ ኣሎ",
 			"awaitingApprovalShort": "ተሓቲቱ",
 			"hiddenPreview": "እቲ ሕቶ ክሳብ ዝፍቀድ እቲ ሓበሬታ ተሸፊኑ ይጸንሕ",
-			"requestAccess": "ተበጻሕነት ሕተት"
+			"requestAccess": "ተበጻሕነት ሕተት",
+			"withdrawRequest": "ሕቶ ኣግልስ",
+			"openCase": "ጉዳይ ክፈት",
+			"withdrawFailed": {
+				"title": "ሕቶ ኣይተኣልየን",
+				"text": "ሕቶ ኣብ መንጎ ተወሲኑ ወይ ሰርቨር ኣይተረኽበን። በጃኹም ደጊምኩም ፈትኑ።"
+			}
 		},
 		"pending": {
 			"copy": "ሕቶኹም ተመዝጊቡ ኣሎ እሞ ነቲ ዝተቐመጠ ናይ መምርሒ ውሳነ ይጽበ ኣሎ።",
 			"title": "ፍቓድ ይጽበ ኣሎ"
 		},
 		"policy": {
-			"clientConsentRequired": "ተበጻሕነት ቅድሚ ምንቃሑ ፍቓድ እቲ ተገልጋሊ የድሊ።",
-			"defaultAuthority": "መምርሒ መድረኽ ንናይ ጉዳይ ምትሕልላፍ"
+			"defaultAuthority": "መምርሒ መድረኽ ንናይ ጉዳይ ምትሕልላፍ",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: ዓሚል ቅድሚ ምትሕልላፍ ክሰማማዕ ኣለዎ።"
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: ምትሕልላፍ ብቕጽበት። ዓሚል ይሕበር ክቃወም ድማ ይኽእል።"
+				},
+				"NONE": {
+					"short": "ይሕበር",
+					"text": "ይሕበር: ዓሚል ብዛዕባ ምትሕልላፍ ይፈልጥ፣ ግን ክቃወም ኣይክእልን (ክፋል ውዕል ኣጠቓቕማ)።"
+				}
+			}
 		},
 		"reasons": {
 			"loading": "ምኽንያታት ይጽዕኑ ኣለዉ"
@@ -4435,10 +4468,6 @@
 		"title": "ተበጻሕነት ሕተት",
 		"menu": {
 			"label": "ኣማራጽታት ናይ ጉዳይ ምትሕልላፍ",
-			"selectMultiple": {
-				"title": "ብዙሓት ዝርርባት ምረጽ",
-				"description": "ካብ ታሪኽ ቻት ብዙሓት ጉዳያት ምረጹ እሞ ንኹሎም ብሓንሳብ ናይ ምትሕልላፍ ሕቶ ኣቕርቡ።"
-			},
 			"confirmSelection": {
 				"title": "ምረጻ ኣረጋግጽ",
 				"description": "ምትሕልላፍ ንምሕታት ምስቶም ዝመረጽኩምዎም ጉዳያት ቀጽሉ።"
@@ -4497,6 +4526,15 @@
 			"noticeUntil": "ክሳብ {{until}} ንምንባብ ጥራይ ፍቓድ፦ ነዚ ምኽሪ ክትከታተሉ ትኽእሉ ኢኹም፡ ግን መልእኽቲ ክትሰዱ ኣይትኽእሉን።",
 			"extend": "ፍቓድ ኣናውሕ",
 			"teamNotice": "ናይ ጉጅለ ምኽሪ፦ ነዚ ጉዳይ ተንብቡ ኣለኹም። ኣብዚ ጉዳይ መልእኽቲ ዝጽሕፍ {{name}} ጥራይ እዩ።"
+		},
+		"objectConfirm": {
+			"title": "ነዚ ምትሕልላፍ ክትቃወሙ ትደልዩ ዶ?",
+			"confirm": "እወ፡ ይቃወም"
+		},
+		"alwaysAskConfirm": {
+			"title": "ብሓቂ ኩሉ ግዜ ባዕልኹም ክትፈቕዱ ትደልዩ ዶ?",
+			"description": "ሽዑ ንነፍሲ ወከፍ ምትሕልላፍ ጉዳይኩም በብሓደ ክትፈቕዱ ኣለኩም። እዚ ኣማኻሪኹም እንተዘይተረኺቡ ምኽርኹም ከደናጕዮ ይኽእል።",
+			"confirm": "እወ፡ ኩሉ ግዜ ሕተቱ"
 		},
 		"standingPreference": {
 			"label": "ቅድሚ ተወሳኺ መእተዊ ምሃብ ኩሉ ግዜ ሕተቱ",

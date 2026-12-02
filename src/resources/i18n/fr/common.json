@@ -2644,7 +2644,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Demande d'accès d'une personne consultante",
-				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur."
+				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur.",
+				"optOut": {
+					"title": "Votre accompagnement se poursuit",
+					"text": "Votre accompagnement est désormais poursuivi par {{requesterName}}. Vous pouvez vous y opposer.",
+					"someone": "une autre personne consultante"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Une nouvelle personne consultante a repris le dossier",
@@ -4369,9 +4374,17 @@
 			"result": "{{granted}} transféré(s), {{pending}} en attente, {{denied}} refusé(s), {{failed}} en échec.",
 			"selectCase": "Sélectionner le dossier",
 			"selectedCount": "{{count}} sélectionné(s)",
+			"openReason_one": "Ouvrir le transfert pour {{count}} dossier",
+			"openReason": "Ouvrir le transfert pour {{count}} dossiers",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
-			"clearSelection": "Annuler la sélection"
+			"clearSelection": "Annuler la sélection",
+			"menu": {
+				"selectAllOf": "Sélectionner tous les cas de {{name}}",
+				"counsellorRole": "Conseiller·ère",
+				"askerRole": "Personne en recherche de conseil"
+			},
+			"appointmentMark": "Prochain rendez-vous"
 		},
 		"consent": {
 			"title": "Une personne consultante demande l'accès à cette conversation",
@@ -4403,6 +4416,7 @@
 				"noticeTitle": "Un soutien pour votre conseil",
 				"notificationsAction": "Configurer les notifications",
 				"notificationsCopy": "Si votre accord est nécessaire, nous recommandons les notifications par e-mail ou par navigateur. Vous serez ainsi informé à temps d’une demande et pourrez y répondre.",
+				"requestWithdrawn": "La demande a été retirée. Rien ne change pour votre accompagnement.",
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
@@ -4432,15 +4446,34 @@
 			"awaitingApproval": "En attente d'autorisation",
 			"awaitingApprovalShort": "Demandé",
 			"hiddenPreview": "Les informations restent masquées jusqu'à ce que la demande soit acceptée",
-			"requestAccess": "Demander l'accès"
+			"requestAccess": "Demander l'accès",
+			"withdrawRequest": "Retirer la demande",
+			"openCase": "Ouvrir le cas",
+			"withdrawFailed": {
+				"title": "Demande non retirée",
+				"text": "La demande a été traitée entre-temps ou le serveur était injoignable. Veuillez réessayer."
+			}
 		},
 		"pending": {
 			"copy": "Votre demande a été enregistrée et attend la décision prévue par les règles configurées.",
 			"title": "En attente d'autorisation"
 		},
 		"policy": {
-			"clientConsentRequired": "Le consentement du·de la client·e est nécessaire avant que l'accès puisse être activé.",
-			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier"
+			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in : la personne conseillée doit donner son accord avant le transfert."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out : transfert immédiat. La personne conseillée est informée et peut s’y opposer."
+				},
+				"NONE": {
+					"short": "Informée",
+					"text": "Informée : la personne conseillée est informée du transfert, mais ne peut pas s’y opposer (conditions d’utilisation)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Chargement des motifs"
@@ -4461,10 +4494,6 @@
 		"title": "Demander l'accès",
 		"menu": {
 			"label": "Options de transfert de dossier",
-			"selectMultiple": {
-				"title": "Sélectionner plusieurs entretiens",
-				"description": "Sélectionnez plusieurs dossiers dans l'historique du chat et faites la demande de transfert pour tous en même temps."
-			},
 			"confirmSelection": {
 				"title": "Confirmer la sélection",
 				"description": "Poursuivez avec les dossiers sélectionnés pour demander le transfert."
@@ -4523,6 +4552,15 @@
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
 			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+		},
+		"objectConfirm": {
+			"title": "Vous opposer à ce transfert ?",
+			"confirm": "Oui, m'opposer"
+		},
+		"alwaysAskConfirm": {
+			"title": "Vraiment donner votre accord à chaque fois ?",
+			"description": "Vous devrez alors accepter vous-même chaque transfert de votre dossier. Cela peut retarder votre accompagnement si votre personne consultante est absente.",
+			"confirm": "Oui, demander à chaque fois"
 		},
 		"standingPreference": {
 			"label": "Toujours demander avant un accès supplémentaire",

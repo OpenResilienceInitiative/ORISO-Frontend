@@ -1,3 +1,5 @@
+import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
+import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
@@ -170,19 +172,46 @@ import { SessionFallbackAvatar } from './SessionFallbackAvatar';
 import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
 import {
 	isCaseHandoverAccessControlled,
-	isCaseHandoverCandidate,
-	isCaseHandoverDenied,
-	isCaseHandoverPending
+	isCaseHandoverCandidate
 } from '../session/caseHandoverHelpers';
 import {
 	getSupervisionListState,
 	getSupervisorDisplayNames
 } from './supervisionListState';
-import {
-	CaseHandoverActionButton,
-	CaseHandoverActionState
-} from './CaseHandoverActionButton';
+import { CaseHandoverActionButton } from './CaseHandoverActionButton';
+import { CaseHandoverWhoIsWho } from './CaseHandoverWhoIsWho';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
+
+/**
+ * A control inside the card keeps its clicks and keys: the card itself opens
+ * the room, the control (an appointment button) must not do that twice.
+ */
+const CardOwnControls = ({
+	className,
+	dataCy,
+	children
+}: {
+	className: string;
+	dataCy: string;
+	children: React.ReactNode;
+}) => (
+	<div
+		className={className}
+		data-cy={dataCy}
+		onClick={(e) => e.stopPropagation()}
+		onKeyDown={(e) => e.stopPropagation()}
+	>
+		{children}
+	</div>
+);
+
+/** What a card hands its appointment row (ADR-021). */
+export interface SessionCardAppointmentContext {
+	openRoom: () => void;
+	active: boolean;
+	/** Outlined (ADR-024): a found case shows its appointment as information. */
+	quiet?: boolean;
+}
 
 export interface SessionListItemProps {
 	defaultLanguage: string;
@@ -202,7 +231,16 @@ export interface SessionListItemProps {
 	caseHandoverBatchMode?: boolean;
 	caseHandoverSelected?: boolean;
 	onCaseHandoverSelect?: (sessionId: number) => void;
-	onCaseHandoverBatchStart?: () => void;
+	/** Batch mode: whether this card can be selected, for "Alle Fälle von …". */
+	onCaseHandoverSelectable?: (sessionId: number, selectable: boolean) => void;
+	/** Batch mode menu: select every loaded case of this card's person. */
+	onCaseHandoverSelectAllOf?: (kind: CaseHandoverPersonKind) => void;
+	/** Batch mode menu: "Auswahl aufheben". */
+	onCaseHandoverClearSelection?: () => void;
+	/** Pending request menu (ADR-024): take the own request back. */
+	onCaseHandoverWithdraw?: (sessionId: number) => Promise<void>;
+	/** Selection mode: the role the search was about; it stands out. */
+	caseHandoverMatchedRole?: CaseHandoverPersonKind;
 	/**
 	 * Label of the room's next appointment (ADR-021). Set: a grey clock circle
 	 * joins the avatar stack. Timeline prototype only until it ships.
@@ -215,10 +253,9 @@ export interface SessionListItemProps {
 	 * width (ADR-021). Above it the clock circle stays hidden; a card too narrow
 	 * for the row (<= 340px) shows the circle instead.
 	 */
-	appointmentAction?: (card: {
-		openRoom: () => void;
-		active: boolean;
-	}) => React.ReactNode;
+	appointmentAction?: (
+		card: SessionCardAppointmentContext
+	) => React.ReactNode;
 	/**
 	 * Where a conversation card shows its date (ADR-021 display setting):
 	 * `corner` as on dev, `tag` as a segment of the topic tag, `line` in its
@@ -296,7 +333,11 @@ export const SessionListItemComponent = ({
 	caseHandoverBatchMode = false,
 	caseHandoverSelected = false,
 	onCaseHandoverSelect,
-	onCaseHandoverBatchStart,
+	onCaseHandoverSelectable,
+	onCaseHandoverSelectAllOf,
+	onCaseHandoverClearSelection,
+	onCaseHandoverWithdraw,
+	caseHandoverMatchedRole,
 	upcomingAppointment,
 	upcomingAppointmentModality,
 	appointmentAction,
@@ -622,7 +663,14 @@ export const SessionListItemComponent = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[sessionItem, isSupervisedByMe, unreadVersion]
 	);
-	const showSilentMemberEye = isSupervisorView && !isSupervisedByMe;
+	// Frank (2 Dec 2026): a locked case found in the handover search is an
+	// ordinary card with the person's own avatar; the eye (labelled
+	// "Supervision") says nothing true about it. Only that card — a case the
+	// counsellor can already read keeps its eye in the same list (Shazia).
+	const showSilentMemberEye =
+		isSupervisorView &&
+		!isSupervisedByMe &&
+		!(caseHandoverBatchMode && caseHandoverContentLocked);
 	const supervisorNames =
 		!isAsker &&
 		!isSupervisorView &&
@@ -709,24 +757,26 @@ export const SessionListItemComponent = ({
 		};
 	}, [needsTeamDiscussionLookup, sessionItem?.id]);
 
-	const caseHandoverActionState: CaseHandoverActionState =
-		caseHandoverStatus?.canViewContent
-			? 'accessGranted'
-			: isCaseHandoverPending(caseHandoverStatus?.status)
-				? 'awaitingApproval'
-				: isCaseHandoverDenied(caseHandoverStatus?.status)
-					? 'accessDenied'
-					: 'requestAccess';
-	const canBatchSelectCaseHandover =
-		caseHandoverBatchMode &&
-		caseHandoverCandidate &&
-		!caseHandoverStatusLoading &&
-		!caseHandoverStatus?.canViewContent &&
-		!isCaseHandoverPending(caseHandoverStatus?.status);
-	const canShowCaseHandoverAction =
-		caseHandoverCandidate &&
-		!caseHandoverStatusLoading &&
-		(!caseHandoverStatus?.canViewContent || caseHandoverStatus?.hasRequest);
+	// ADR-024: state, placement and menus of the handover control.
+	const handover = useCaseHandoverCard({
+		candidate: Boolean(caseHandoverCandidate),
+		status: caseHandoverStatus ?? null,
+		loading: caseHandoverStatusLoading,
+		batchMode: caseHandoverBatchMode,
+		session: activeSession,
+		sessionId: sessionItem?.id,
+		translate,
+		onSelectable: onCaseHandoverSelectable,
+		onSelectAllOf: onCaseHandoverSelectAllOf,
+		onClearSelection: onCaseHandoverClearSelection,
+		onWithdraw: onCaseHandoverWithdraw,
+		matchedRole: caseHandoverMatchedRole,
+		onOpenCase: () => handleOnClick()
+	});
+	const caseHandoverActionState = handover.actionState;
+	// Only a case whose messages stay hidden says who is who instead.
+	const whoIsWho = caseHandoverContentLocked ? handover.whoIsWho : undefined;
+	const canShowCaseHandoverAction = handover.showsAction;
 
 	const displayLastMessage = useMemo(() => {
 		if (!plainTextLastMessage) return plainTextLastMessage;
@@ -1452,6 +1502,54 @@ export const SessionListItemComponent = ({
 		);
 	}
 
+	// FE#1725 batch mode: the case's own row below the text, like the
+	// appointment row. Beside Mail/Video the "Select" label was cut short.
+	const caseHandoverAction = (inRow = false) => (
+		<CaseHandoverActionButton
+			size={inRow ? 'xsmall' : 'compact'}
+			labels={{
+				requestAccess: translate('caseHandover.list.requestAccess'),
+				awaitingApproval: translate(
+					'caseHandover.list.awaitingApproval'
+				),
+				awaitingApprovalShort: translate(
+					'caseHandover.list.awaitingApprovalShort'
+				),
+				accessGranted: translate('caseHandover.list.accessGranted'),
+				accessDenied: translate('caseHandover.list.accessDenied'),
+				selectCase: translate('caseHandover.batch.selectCase'),
+				menuLabel: translate('caseHandover.menu.label')
+			}}
+			state={caseHandoverActionState}
+			describedBy={caseNameId}
+			surfaceRef={cardRef}
+			batchMode={caseHandoverBatchMode}
+			selected={caseHandoverSelected}
+			disabled={caseHandoverBatchMode && !handover.selectable}
+			onRequestAccess={handleOnClick}
+			tourTarget={
+				index === 0 ? 'case-handover-request-access' : undefined
+			}
+			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
+			batchMenuItems={handover.selectMenuItems}
+			statusMenuItems={handover.statusMenuItems}
+		/>
+	);
+	// Selection mode: the select split button has its own row below the text
+	// (ADR-024); the appointment moves into the message line.
+	const caseHandoverInRow = handover.inRow;
+	const caseHandoverActionInPreview = handover.inPreview;
+	const caseHandoverRow = caseHandoverInRow && (
+		<div
+			className="sessionsListItem__appointment sessionsListItem__appointment--select"
+			data-cy="session-card-handover-select-row"
+		>
+			<div className="sessionsListItem__appointmentButton">
+				{caseHandoverAction(true)}
+			</div>
+		</div>
+	);
+
 	// Its own keys and clicks: only the main part opens the room.
 	const appointmentRowWith = (kind?: React.ReactNode) =>
 		appointmentAction && (
@@ -1841,9 +1939,7 @@ export const SessionListItemComponent = ({
 				appointmentAction && 'sessionsListItem--withAppointment',
 				flyoutOpen && 'sessionsListItem--menuOpen',
 				isAnonymousChat && `sessionsListItem--anonymous`,
-				!isChatActive && !isItemUnread && 'sessionsListItem--read',
-				caseHandoverContentLocked &&
-					'sessionsListItem--caseHandoverLocked'
+				!isChatActive && !isItemUnread && 'sessionsListItem--read'
 			)}
 			data-group-id={activeSession.item.matrixRoomId}
 			data-cy="session-list-item"
@@ -1986,6 +2082,18 @@ export const SessionListItemComponent = ({
 				)}
 				{/* Storybook: https://dev.oriso.org/storybook-frontend/?path=/story/components-session-list-sessionlistitem--card-layout */}
 				<SessionCardBody
+					// Who is who (two lines) beside an appointment: one more
+					// line, so the 32 px date sits level with Mail and below
+					// "Berater:in" instead of on it (Frank, 2 Dec 2026).
+					geometry={
+						whoIsWho && caseHandoverInRow && appointmentAction
+							? {
+									...SESSION_CARD_GEOMETRY,
+									previewLines:
+										SESSION_CARD_GEOMETRY.previewLines + 1
+								}
+							: undefined
+					}
 					name={
 						<div
 							id={caseNameId}
@@ -2107,7 +2215,7 @@ export const SessionListItemComponent = ({
 									outline={false}
 								/>
 							)}
-							{upcomingAppointment && (
+							{upcomingAppointment && !caseHandoverInRow && (
 								<UpcomingAppointmentClock
 									label={upcomingAppointment}
 									modality={upcomingAppointmentModality}
@@ -2123,43 +2231,84 @@ export const SessionListItemComponent = ({
 							    button is shown it takes the place of the last-message
 							    preview (the text sits "under" the button). Without a
 							    button the normal last message is shown. */}
-								{!canShowCaseHandoverAction && runningCall && (
-									<SessionListItemRunningCall
-										call={runningCall}
-									/>
-								)}
-								{!canShowCaseHandoverAction && !runningCall && (
-									<SessionListItemLastMessage
-										lastMessage={
-											caseHandoverContentLocked
-												? translate(
-														'caseHandover.list.hiddenPreview'
-													)
-												: displayLastMessage
-										}
-										glyphs={
-											caseHandoverContentLocked
-												? undefined
-												: matrixPreviewLine?.glyphs
-										}
-										lastMessageType={
-											caseHandoverContentLocked
-												? null
-												: getPreviewLastMessageType(
-														isMatrixBackedSession,
-														activeSession.item
-															.lastMessageType
-													)
-										}
-										language={language}
-										showLanguage={
-											language &&
-											activeSession.isEnquiry &&
-											!activeSession.isEmptyEnquiry
-										}
-										showSpan={activeSession.isEmptyEnquiry}
-									/>
-								)}
+								{!caseHandoverActionInPreview &&
+									runningCall && (
+										<SessionListItemRunningCall
+											call={runningCall}
+										/>
+									)}
+								{/* Frank (2 Dec 2026): a locked case found in the
+								    search says who is who; the hint fills the
+								    Mail row unless an appointment sits there. */}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									whoIsWho && (
+										<CaseHandoverWhoIsWho
+											lines={whoIsWho}
+											hint={
+												caseHandoverInRow &&
+												appointmentAction
+													? undefined
+													: translate(
+															'caseHandover.list.hiddenPreview'
+														)
+											}
+										/>
+									)}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									!whoIsWho &&
+									caseHandoverInRow &&
+									appointmentAction && (
+										// The appointment sits in the Mail row; the
+										// message keeps its first line.
+										<div className="sessionsListItem__previewOneLine">
+											<SessionListItemLastMessage
+												lastMessage={displayLastMessage}
+												lastMessageType={null}
+												language={language}
+											/>
+										</div>
+									)}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									!whoIsWho &&
+									!(
+										caseHandoverInRow && appointmentAction
+									) && (
+										<SessionListItemLastMessage
+											lastMessage={
+												caseHandoverContentLocked
+													? translate(
+															'caseHandover.list.hiddenPreview'
+														)
+													: displayLastMessage
+											}
+											glyphs={
+												caseHandoverContentLocked
+													? undefined
+													: matrixPreviewLine?.glyphs
+											}
+											lastMessageType={
+												caseHandoverContentLocked
+													? null
+													: getPreviewLastMessageType(
+															isMatrixBackedSession,
+															activeSession.item
+																.lastMessageType
+														)
+											}
+											language={language}
+											showLanguage={
+												language &&
+												activeSession.isEnquiry &&
+												!activeSession.isEmptyEnquiry
+											}
+											showSpan={
+												activeSession.isEmptyEnquiry
+											}
+										/>
+									)}
 								{!caseHandoverContentLocked &&
 									activeSession.item.attachment && (
 										<SessionListItemAttachment
@@ -2190,59 +2339,19 @@ export const SessionListItemComponent = ({
 						) : undefined
 					}
 					action={
-						canShowCaseHandoverAction ? (
-							<CaseHandoverActionButton
-								labels={{
-									requestAccess: translate(
-										'caseHandover.list.requestAccess'
-									),
-									awaitingApproval: translate(
-										'caseHandover.list.awaitingApproval'
-									),
-									awaitingApprovalShort: translate(
-										'caseHandover.list.awaitingApprovalShort'
-									),
-									accessGranted: translate(
-										'caseHandover.list.accessGranted'
-									),
-									accessDenied: translate(
-										'caseHandover.list.accessDenied'
-									),
-									selectCase: translate(
-										'caseHandover.batch.selectCase'
-									),
-									menuLabel: translate(
-										'caseHandover.menu.label'
-									),
-									selectMultipleTitle: translate(
-										'caseHandover.menu.selectMultiple.title'
-									),
-									selectMultipleDescription: translate(
-										'caseHandover.menu.selectMultiple.description'
-									)
-								}}
-								state={caseHandoverActionState}
-								describedBy={caseNameId}
-								surfaceRef={cardRef}
-								batchMode={caseHandoverBatchMode}
-								selected={caseHandoverSelected}
-								disabled={
-									caseHandoverBatchMode &&
-									!canBatchSelectCaseHandover
-								}
-								onRequestAccess={handleOnClick}
-								tourTarget={
-									index === 0
-										? 'case-handover-request-access'
-										: undefined
-								}
-								onToggleSelect={() =>
-									onCaseHandoverSelect?.(
-										activeSession.item.id
-									)
-								}
-								onSelectMultiple={onCaseHandoverBatchStart}
-							/>
+						canShowCaseHandoverAction && !caseHandoverBatchMode ? (
+							caseHandoverAction()
+						) : caseHandoverInRow && appointmentAction ? (
+							<CardOwnControls
+								className="sessionsListItem__previewAppointment"
+								dataCy="session-card-preview-appointment"
+							>
+								{appointmentAction({
+									openRoom: handleOnClick,
+									active: false,
+									quiet: true
+								})}
+							</CardOwnControls>
 						) : undefined
 					}
 					trailing={
@@ -2424,7 +2533,8 @@ export const SessionListItemComponent = ({
 						</>
 					}
 				/>
-				{appointmentRowWith()}
+				{caseHandoverRow}
+				{!caseHandoverInRow && appointmentRowWith()}
 			</div>
 			{overlayActive && overlayItem && (
 				<Overlay

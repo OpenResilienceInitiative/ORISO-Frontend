@@ -2644,7 +2644,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Counsellor access request",
-				"text": "A counsellor requested access to this case. Your consent is required by policy."
+				"text": "A counsellor requested access to this case. Your consent is required by policy.",
+				"optOut": {
+					"title": "Your counselling continues",
+					"text": "Your counselling will now be continued by {{requesterName}}. You can object.",
+					"someone": "another counsellor"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "New counsellor took over your case",
@@ -4336,11 +4341,19 @@
 			"confirm": "Request selected",
 			"required": "Select at least one case and a reason, and add an explanation where it is required.",
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
-			"selectCase": "Select",
+			"selectCase": "Select case",
 			"selectedCount": "{{count}} selected",
+			"openReason_one": "Open the case handover for {{count}} case",
+			"openReason": "Open the case handover for {{count}} cases",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
-			"clearSelection": "Clear selection"
+			"clearSelection": "Clear selection",
+			"menu": {
+				"selectAllOf": "Select all cases of {{name}}",
+				"counsellorRole": "Counsellor",
+				"askerRole": "Advice seeker"
+			},
+			"appointmentMark": "Next appointment"
 		},
 		"consent": {
 			"sender": "Carimat",
@@ -4373,6 +4386,7 @@
 				"notificationsAction": "Set up notifications",
 				"granted": "Access has been confirmed.",
 				"closed": "This request is complete. No further decision is pending.",
+				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
 			}
@@ -4401,15 +4415,34 @@
 			"awaitingApproval": "Awaiting approval",
 			"awaitingApprovalShort": "Requested",
 			"hiddenPreview": "Information hidden until request is approved",
-			"requestAccess": "Request access"
+			"requestAccess": "Request access",
+			"withdrawRequest": "Withdraw request",
+			"openCase": "Open case",
+			"withdrawFailed": {
+				"title": "Request not withdrawn",
+				"text": "The request was decided in the meantime or the server could not be reached. Please try again."
+			}
 		},
 		"pending": {
 			"copy": "Your request was recorded and is waiting for the configured policy decision.",
 			"title": "Awaiting approval"
 		},
 		"policy": {
-			"clientConsentRequired": "Client consent is required before access can be activated.",
-			"defaultAuthority": "Platform handover policy"
+			"defaultAuthority": "Platform handover policy",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: The client must agree before the handover."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Handover right away. The client is informed and can object."
+				},
+				"NONE": {
+					"short": "Informed",
+					"text": "Informed: The client learns about the handover but cannot object (part of the terms of use)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Loading reasons"
@@ -4430,10 +4463,6 @@
 		"title": "Request access",
 		"menu": {
 			"label": "Case handover options",
-			"selectMultiple": {
-				"title": "Select multiple conversations",
-				"description": "You can instantly select several cases from the chat history and apply a case handover at once."
-			},
 			"confirmSelection": {
 				"title": "Confirm selection",
 				"description": "Proceed with your currently selected items to request a case handover."
@@ -4492,6 +4521,15 @@
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
 			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+		},
+		"objectConfirm": {
+			"title": "Object to this handover?",
+			"confirm": "Yes, object"
+		},
+		"alwaysAskConfirm": {
+			"title": "Really give your consent every time?",
+			"description": "Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.",
+			"confirm": "Yes, ask every time"
 		},
 		"standingPreference": {
 			"label": "Always ask before additional access",

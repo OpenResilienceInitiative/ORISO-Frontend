@@ -1064,6 +1064,14 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		border-radius: 100px;
 		cursor: pointer;
 		padding: 0;
+
+		// ADR-024 #7: beside the handover circle the X takes its place in the
+		// row instead of lying under the circle at the field's end.
+		&--beforeHandover {
+			position: static;
+			flex-shrink: 0;
+			transform: none;
+		}
 	}
 
 	&__iconSvg {
@@ -1317,9 +1325,10 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 
 	&__chipBadge {
-		min-width: 16px;
-		height: 16px;
-		padding: 0 4px;
+		// rem: the count grows with Profil → Anzeige → Textgröße.
+		min-width: 1rem;
+		height: 1rem;
+		padding: 0 0.25rem;
 		border-radius: 999px;
 		background: var(--oriso-unread-indicator-color, #b1005e);
 		color: #ffffff;
@@ -1649,6 +1658,40 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		svg path {
 			fill: var(--m3-on-primary, #ffffff);
 		}
+
+		// Beside the handover circle while the open menu has a search to
+		// confirm (Shazia on #2708): its own place in the row.
+		&--beforeHandover {
+			margin-right: 4px;
+		}
+
+		// ADR-024 #7 Circle Select: the circle carries the handover
+		// selection — handover icon plus the count of chosen cases.
+		&--handover {
+			position: relative;
+			overflow: visible;
+		}
+	}
+
+	&__searchHandoverIcon {
+		width: 24px;
+		height: 24px;
+	}
+
+	// The count sits on the circle's edge; inverted colours keep it apart
+	// from the primary fill without relying on colour alone (it is a number).
+	&__searchHandoverCount {
+		@include unread-count-badge;
+
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		box-sizing: border-box;
+		border: 1.5px solid var(--m3-primary, #a5000a);
+		background-color: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+		font-weight: 600;
+		pointer-events: none;
 	}
 
 	&__searchEmpty {
@@ -1768,6 +1811,16 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		outline: 2px solid var(--m3-primary, #a5000a);
 		outline-offset: -2px;
 	}
+}
+
+// ADR-024 #7 on a phone: the reason step fills the full-screen sheet and
+// scrolls its own body, so its header and Back/Next stay on screen as in
+// the right pane (the sheet body would otherwise scroll them away).
+.caseHandoverReasonFullScreen.m3Dialog--fullScreen .m3Dialog__body {
+	display: flex;
+	flex-direction: column;
+	margin-right: 0;
+	overflow: hidden;
 }
 
 // Frank, 01.12.2026 *2: the session list left a 32 px band between the
