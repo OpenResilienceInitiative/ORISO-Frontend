@@ -1995,6 +1995,9 @@ $cal-page-gap: 12px;
 .calendarQuick__whoFilter {
 	display: inline-flex;
 	align-self: flex-start;
+	min-width: 0;
+	margin: 0;
+	border: 0;
 	padding: 2px;
 	border-radius: 999px;
 	background: var(--m3-surface-container, #f0edee);

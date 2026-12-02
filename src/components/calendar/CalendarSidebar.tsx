@@ -1733,9 +1733,8 @@ export const QuickEntry = ({
 					{status}
 				</p>
 				{showWho && (
-					<div
+					<fieldset
 						className="calendarQuick__whoFilter"
-						role="group"
 						aria-label={t('calendar.quick.whoFilter')}
 					>
 						{(['askers', 'colleagues'] as const).map((w) => (
@@ -1750,7 +1749,7 @@ export const QuickEntry = ({
 								{t(`calendar.quick.whoOptions.${w}`)}
 							</button>
 						))}
-					</div>
+					</fieldset>
 				)}
 				{suggestions.length > 0 && (
 					<div
