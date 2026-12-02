@@ -7,8 +7,7 @@
 // page around as a screenshot. Existing pairs are ratcheted below; remove an
 // entry once the pair is merged, never add one.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -16,46 +15,44 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const KNOWN_PAIRS = new Set([
-	'src/components/calendar/calendarQuickEntry.test',
-	'src/components/call/askerCallInfo/askerSelfBooking.test',
 	'src/components/Switch/Switch.stories',
 	'src/components/form/OrisoTextField.stories'
 ]);
 
-export const findTsTsxPairs = (dir, base = dir) =>
-	fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const file = path.join(dir, entry.name);
-		if (entry.isDirectory()) return findTsTsxPairs(file, base);
-		if (!entry.name.endsWith('.ts') || entry.name.endsWith('.d.ts'))
-			return [];
-		const stem = file.slice(0, -'.ts'.length);
-		return fs.existsSync(`${stem}.tsx`)
-			? [path.relative(base, stem).split(path.sep).join('/')]
-			: [];
-	});
+// Pure: takes repo-relative paths, returns the stems that exist as .ts and .tsx.
+export const findTsTsxPairs = (files) => {
+	const all = new Set(files);
+	return files
+		.filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
+		.map((f) => f.slice(0, -'.ts'.length))
+		.filter((stem) => all.has(`${stem}.tsx`))
+		.sort();
+};
+
+// Tracked files only, so stray untracked files in a checkout cannot fail or pass the gate.
+const trackedSrcFiles = () =>
+	execFileSync('git', ['ls-files', '-z', '--', 'src'], {
+		cwd: root,
+		encoding: 'utf8'
+	})
+		.split('\0')
+		.filter(Boolean);
 
 test('the scan finds a .ts/.tsx pair and ignores .d.ts', () => {
-	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pair-guard-'));
-	try {
-		fs.mkdirSync(path.join(tmp, 'src/a'), { recursive: true });
-		for (const f of [
-			'a/Foo.ts',
-			'a/Foo.tsx',
-			'a/Bar.d.ts',
-			'a/Bar.tsx',
-			'a/Baz.ts'
-		])
-			fs.writeFileSync(path.join(tmp, 'src', f), '');
-		assert.deepEqual(findTsTsxPairs(path.join(tmp, 'src'), tmp), [
-			'src/a/Foo'
-		]);
-	} finally {
-		fs.rmSync(tmp, { recursive: true, force: true });
-	}
+	assert.deepEqual(
+		findTsTsxPairs([
+			'src/a/Foo.ts',
+			'src/a/Foo.tsx',
+			'src/a/Bar.d.ts',
+			'src/a/Bar.tsx',
+			'src/a/Baz.ts'
+		]),
+		['src/a/Foo']
+	);
 });
 
 test('no new Foo.ts next to Foo.tsx under src/', () => {
-	const pairs = findTsTsxPairs(path.join(root, 'src'), root);
+	const pairs = findTsTsxPairs(trackedSrcFiles());
 	const added = pairs.filter((p) => !KNOWN_PAIRS.has(p));
 	assert.deepEqual(
 		added,
