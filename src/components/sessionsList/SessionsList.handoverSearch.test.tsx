@@ -96,17 +96,11 @@ vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({ key: null, keyID: null, encrypted: false, ready: true })
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
-// Counts are appended so a test can read "N selected"; the help pane's
-// texts also carry the name they were given (#2716).
+// Counts are appended so a test can read "N selected".
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: { count?: number; name?: string }) =>
-			typeof options?.count === 'number'
-				? `${key}:${options.count}`
-				: key.startsWith('caseHandover.searchHelp.') &&
-					  typeof options?.name === 'string'
-					? `${key}:${options.name}`
-					: key
+		t: (key: string, options?: { count?: number }) =>
+			typeof options?.count === 'number' ? `${key}:${options.count}` : key
 	})
 }));
 
@@ -2531,41 +2525,60 @@ describe('case-handover selection — Circle Select opens the reason step (ADR-0
 });
 
 describe('case-handover search — help in the right pane before the first case (#2716, ADR-024 #6)', () => {
+	// Each test is a first visit: the main view.
+	beforeEach(() => window.localStorage.clear());
 	const renderDesktop = () =>
 		renderList(ownCases, { viewportWidth: 1440, withPane: true });
 	const detailPane = () => screen.getByTestId('detail-pane');
+	/** The help in whichever view this visit shows. */
 	const help = () =>
-		within(detailPane()).queryByRole('region', {
-			name: /^caseHandover\.searchHelp\.title/
-		});
+		detailPane().querySelector<HTMLElement>(
+			'[data-cy="case-handover-search-help"]'
+		);
 
-	it('explains the step for the cases of a picked person, with a demo of the select button that cannot be used', async () => {
+	it('explains the step after a person is picked, like the empty pane, compact and with nothing to click', async () => {
 		const view = await ready(renderDesktop());
 		expect(help()).toBeNull();
 
 		await listPattysSpringfieldCases(view);
 
 		await waitFor(() => expect(help()).toBeTruthy());
-		expect(help()!.getAttribute('aria-label')).toBe(
-			'caseHandover.searchHelp.titlePerson:Patty B.'
+		// A first visit: the main view, named by its title.
+		expect(
+			within(detailPane()).getByRole('region', {
+				name: 'caseHandover.searchHelp.main.title'
+			})
+		).toBe(help());
+		// The pane with no conversation selected: its class and empty state.
+		expect(help()!.classList).toContain('session--empty');
+		expect(
+			help()!.querySelector('[data-empty-state="case-handover"]')
+		).toBeTruthy();
+		// Title and two short lines, the same for every search, no names.
+		expect(
+			help()!.querySelector('.emptyState__headline')!.textContent
+		).toBe('caseHandover.searchHelp.main.title');
+		expect(
+			help()!.querySelector('.caseHandoverSearchHelp__text')!.textContent
+		).toBe(
+			'caseHandover.searchHelp.main.line1caseHandover.searchHelp.main.line2'
 		);
-		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.titlePerson:Patty B.'
+		expect(help()!.textContent).not.toContain('Patty');
+		// Compact (Frank, 2 Dec 2026): one circle, no list, no tip row.
+		expect(help()!.querySelector('ol, ul')).toBeNull();
+		const animations = help()!.querySelectorAll(
+			'[data-cy="empty-state-animation"]'
 		);
-		expect(help()!.textContent).toContain('caseHandover.searchHelp.body');
-		const demo = help()!.querySelector<HTMLElement>(
-			'[data-cy="case-handover-search-help-demo"]'
-		)!;
-		expect(demo.getAttribute('aria-hidden')).toBe('true');
-		expect(demo.hasAttribute('inert')).toBe(true);
-		// The real select split button, not a picture of it.
-		expect(demo.querySelector('.splitButton')).toBeTruthy();
-		expect(demo.textContent).toContain('caseHandover.batch.selectCase');
-		// Nothing in the demo is reachable for a screen reader.
-		expect(within(help()!).queryAllByRole('checkbox')).toHaveLength(0);
+		expect(animations).toHaveLength(1);
+		expect(animations[0].getAttribute('aria-hidden')).toBe('true');
+		expect(
+			help()!.querySelectorAll(
+				'button, input, a[href], select, textarea, [tabindex], [role="button"], [role="checkbox"], [role="menuitem"]'
+			)
+		).toHaveLength(0);
 	});
 
-	it('words the step for the counselling centre when no person is picked', async () => {
+	it('shows the same help for a text search without a picked person', async () => {
 		const view = await ready(renderDesktop());
 		type('1000');
 		await waitFor(() =>
@@ -2573,8 +2586,8 @@ describe('case-handover search — help in the right pane before the first case 
 		);
 
 		await waitFor(() => expect(help()).toBeTruthy());
-		expect(help()!.getAttribute('aria-label')).toBe(
-			'caseHandover.searchHelp.titleAgency'
+		expect(help()!.textContent).toContain(
+			'caseHandover.searchHelp.main.line1'
 		);
 	});
 
@@ -2599,7 +2612,8 @@ describe('case-handover search — help in the right pane before the first case 
 				name: 'caseHandover.batch.title'
 			})
 		).toBeNull();
-		// The cases are still there to choose from: the help is back.
+		// The cases are still there to choose from: the help is back (as
+		// the next visit, so with the first tip).
 		await waitFor(() => expect(help()).toBeTruthy(), { timeout: 3000 });
 	});
 
@@ -2611,7 +2625,7 @@ describe('case-handover search — help in the right pane before the first case 
 
 		expect(
 			screen.queryByRole('region', {
-				name: /^caseHandover\.searchHelp\.title/
+				name: 'caseHandover.searchHelp.main.title'
 			})
 		).toBeNull();
 	});
