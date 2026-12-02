@@ -449,16 +449,17 @@ const listItem = (
 	postcode: number,
 	lastMessage: string,
 	messageDate: number,
-	extra: Record<string, unknown> = {}
+	extra: Record<string, unknown> = {},
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
 ): ListItemInterface =>
 	({
 		user: { username, displayName, sessionData: {} },
 		consultant,
 		language: 'de',
-		agency: STAGE_AGENCY,
+		agency,
 		session: {
 			id,
-			agencyId: STAGE_AGENCY.id,
+			agencyId: agency.id,
 			askerMatrixUserId: `@${username}:oriso.invalid`,
 			attachment: null,
 			consultingType: 1,
@@ -478,7 +479,9 @@ const listItem = (
 	}) as unknown as ListItemInterface;
 
 /** The open conversation (row 2 of the list). */
-export const stageListItem = (): ListItemInterface =>
+export const stageListItem = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ListItemInterface =>
 	listItem(
 		SESSION_ID,
 		CLIENT_NAME,
@@ -495,14 +498,18 @@ export const stageListItem = (): ListItemInterface =>
 				counsellorDisplayName: COUNSELLOR_NAME,
 				matrixRoomId: SUPERVISION_ROOM_ID
 			}
-		}
+		},
+		agency
 	);
 
-export const stageSession = (): ExtendedSessionInterface =>
-	buildExtendedSession(stageListItem(), '');
+export const stageSession = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ExtendedSessionInterface => buildExtendedSession(stageListItem(agency), '');
 
 /** Three rows for the list column; the middle one is the open conversation. */
-export const stageListItems = (): ListItemInterface[] => [
+export const stageListItems = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ListItemInterface[] => [
 	listItem(
 		4708,
 		'Ruhiges Yak Kim',
@@ -512,7 +519,7 @@ export const stageListItems = (): ListItemInterface[] => [
 		'Danke, bis nächste Woche dann.',
 		1788502800
 	),
-	stageListItem(),
+	stageListItem(agency),
 	listItem(
 		4702,
 		'Stiller Fuchs Ali',

@@ -920,6 +920,111 @@ export const SupervisionInsideTheCard: Story = {
  * card edge) and the header offsets (T43) hold at the wider toolbar
  * viewport too. Same play as (a).
  */
+/**
+ * Frank, 2 Dec 2026: a counselling centre with a very long name. The
+ * postcode keeps its own container, the name stays on one line and is
+ * shortened with an ellipsis; on own messages the postcode sits left of the
+ * house, so the name shortens toward the left, away from the avatar.
+ */
+const LONG_AGENCY_NAME =
+	'Katholische Beratungsstelle für Ehe-, Familien- und Lebensfragen Mainz-Altstadt';
+
+const expectShortAgencyLines = async (
+	canvasElement: HTMLElement,
+	{ withIncoming }: { withIncoming: boolean }
+) => {
+	const lines = await waitFor(() => {
+		const found = [
+			...canvasElement.querySelectorAll<HTMLElement>('.agencyLine')
+		];
+		expect(found.length).toBeGreaterThanOrEqual(1);
+		return found;
+	});
+	for (const line of lines) {
+		const postcode = line.querySelector<HTMLElement>(
+			'[data-cy="agency-postcode"]'
+		)!;
+		const name = line.querySelector<HTMLElement>(
+			'[data-cy="agency-name"]'
+		)!;
+		const icon = line.querySelector<HTMLElement>(
+			'[data-testid="agency-icon"]'
+		)!;
+		await expect(postcode.textContent).toBe('55116');
+		// One line, shortened, and the full line stays in the tooltip.
+		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+		await expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+		await expect(line.getBoundingClientRect().height).toBeLessThan(24);
+		await expect(line.title).toBe(`55116 ${LONG_AGENCY_NAME}`);
+		const p = postcode.getBoundingClientRect();
+		const n = name.getBoundingClientRect();
+		const i = icon.getBoundingClientRect();
+		if (line.classList.contains('agencyLine--own')) {
+			// name … | postcode | house (avatar side)
+			await expect(n.right).toBeLessThanOrEqual(p.left + 0.5);
+			await expect(p.right).toBeLessThanOrEqual(i.left + 0.5);
+		} else {
+			// house | postcode | name …
+			await expect(i.right).toBeLessThanOrEqual(p.left + 0.5);
+			await expect(p.right).toBeLessThanOrEqual(n.left + 0.5);
+		}
+	}
+	await expect(
+		canvasElement.querySelector('.agencyLine--own')
+	).not.toBeNull();
+	// The avatar ring still cuts the own bubble's corner (Frank, 2 Dec 2026):
+	// the taller sender block must not push the avatar below the bubble, and
+	// name and centre stay left of the ring.
+	for (const item of canvasElement.querySelectorAll<HTMLElement>(
+		'.messageItem--right:has(.agencyLine--own)'
+	)) {
+		const bubble = item
+			.querySelector('.messageItem__message')!
+			.getBoundingClientRect();
+		const avatar = item
+			.querySelector('.messageItem__avatar')!
+			.getBoundingClientRect();
+		const sender = item
+			.querySelector('.messageItem__senderInfo')!
+			.getBoundingClientRect();
+		const nameRow = item
+			.querySelector('.messageItem__senderInfoName')!
+			.getBoundingClientRect();
+		const centre = item
+			.querySelector('.agencyLine--own')!
+			.getBoundingClientRect();
+		await expect(avatar.top).toBeLessThan(bubble.bottom - 8);
+		await expect(avatar.left).toBeLessThan(bubble.right);
+		await expect(nameRow.top).toBeGreaterThanOrEqual(bubble.bottom);
+		await expect(Math.max(nameRow.right, centre.right)).toBeLessThanOrEqual(
+			avatar.left
+		);
+		await expect(sender.bottom).toBeLessThanOrEqual(avatar.bottom + 1);
+	}
+	// On the phone only the main chat is on screen: the asker's messages
+	// carry no centre, the supervisor's are in the other room.
+	if (withIncoming)
+		await expect(
+			canvasElement.querySelector('.agencyLine--incoming')
+		).not.toBeNull();
+};
+
+export const SupervisionLongAgencyName: Story = {
+	name: '(a-long) Supervision inside the card — long centre name',
+	globals: desktop1440Globals,
+	args: { ...SupervisionInsideTheCard.args, agencyName: LONG_AGENCY_NAME },
+	play: async ({ canvasElement }) =>
+		expectShortAgencyLines(canvasElement, { withIncoming: true })
+};
+
+export const SupervisionLongAgencyNamePhone: Story = {
+	name: '(a-long-390) Long centre name — Phone 390',
+	globals: phone390Globals,
+	args: { ...SupervisionInsideTheCard.args, agencyName: LONG_AGENCY_NAME },
+	play: async ({ canvasElement }) =>
+		expectShortAgencyLines(canvasElement, { withIncoming: false })
+};
+
 export const SupervisionInsideTheCard1440: Story = {
 	name: '(a-1440) Supervision inside the card — Desktop 1440',
 	globals: desktop1440Globals,
