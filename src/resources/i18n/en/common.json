@@ -4361,7 +4361,9 @@
 			"awaitingApproval": "Awaiting approval",
 			"awaitingApprovalShort": "Requested",
 			"hiddenPreview": "Information hidden until request is approved",
-			"requestAccess": "Request access"
+			"requestAccess": "Request access",
+			"withdrawRequest": "Withdraw request",
+			"openCase": "Open case"
 		},
 		"pending": {
 			"copy": "Your request was recorded and is waiting for the configured policy decision.",

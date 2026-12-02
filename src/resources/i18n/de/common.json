@@ -4415,7 +4415,9 @@
 			"awaitingApproval": "Warten auf Freigabe",
 			"awaitingApprovalShort": "Angefragt",
 			"hiddenPreview": "Informationen bleiben verborgen, bis die Anfrage freigegeben ist",
-			"requestAccess": "Zugriff anfragen"
+			"requestAccess": "Zugriff anfragen",
+			"withdrawRequest": "Anfrage zurückziehen",
+			"openCase": "Fall öffnen"
 		},
 		"pending": {
 			"copy": "Ihre Anfrage wurde protokolliert und wartet auf die konfigurierte Richtlinienentscheidung.",

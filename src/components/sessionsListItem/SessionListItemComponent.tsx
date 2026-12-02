@@ -218,6 +218,8 @@ export interface SessionListItemProps {
 	onCaseHandoverSelectAllOf?: (kind: CaseHandoverPersonKind) => void;
 	/** Batch mode menu: "Auswahl aufheben". */
 	onCaseHandoverClearSelection?: () => void;
+	/** Pending request menu (ADR-023): take the own request back. */
+	onCaseHandoverWithdraw?: (sessionId: number) => Promise<void>;
 	/**
 	 * Label of the room's next appointment (ADR-021). Set: a grey clock circle
 	 * joins the avatar stack. Timeline prototype only until it ships.
@@ -314,6 +316,7 @@ export const SessionListItemComponent = ({
 	onCaseHandoverSelectable,
 	onCaseHandoverSelectAllOf,
 	onCaseHandoverClearSelection,
+	onCaseHandoverWithdraw,
 	upcomingAppointment,
 	upcomingAppointmentModality,
 	appointmentAction,
@@ -1504,6 +1507,26 @@ export const SessionListItemComponent = ({
 		onSelect: () => onCaseHandoverClearSelection?.()
 	});
 
+	// Pending and granted are the same split button, grey (ADR-023): their
+	// menu takes a pending request back or opens a granted case.
+	const caseHandoverStatusMenuItems: CaseHandoverMenuItem[] = [];
+	if (caseHandoverActionState === 'awaitingApproval') {
+		caseHandoverStatusMenuItems.push({
+			key: 'withdrawRequest',
+			title: translate('caseHandover.list.withdrawRequest'),
+			onSelect: () => {
+				void onCaseHandoverWithdraw?.(activeSession.item.id);
+			}
+		});
+	}
+	if (caseHandoverActionState === 'accessGranted') {
+		caseHandoverStatusMenuItems.push({
+			key: 'openCase',
+			title: translate('caseHandover.list.openCase'),
+			onSelect: () => handleOnClick()
+		});
+	}
+
 	// FE#1725 batch mode: the case's own row below the text, like the
 	// appointment row. Beside Mail/Video the "Select" label was cut short.
 	const caseHandoverAction = (inRow = false) => (
@@ -1541,6 +1564,7 @@ export const SessionListItemComponent = ({
 			onToggleSelect={() => onCaseHandoverSelect?.(activeSession.item.id)}
 			onSelectMultiple={onCaseHandoverBatchStart}
 			batchMenuItems={caseHandoverBatchMenuItems}
+			statusMenuItems={caseHandoverStatusMenuItems}
 		/>
 	);
 	// Frank, 2 Dec 2026: in batch mode every card gets one row below its text,

@@ -89,6 +89,11 @@ interface CaseHandoverActionButtonProps {
 	 * "Alle Fälle von <Berater:in> auswählen". Without items there is no chevron.
 	 */
 	batchMenuItems?: CaseHandoverMenuItem[];
+	/**
+	 * Batch mode, pending or granted (ADR-023): the grey status button's menu,
+	 * e.g. "Anfrage zurückziehen" or "Fall öffnen".
+	 */
+	statusMenuItems?: CaseHandoverMenuItem[];
 }
 
 const IconCheckSmall = () => (
@@ -150,7 +155,8 @@ export const CaseHandoverActionButton = ({
 	onToggleSelect,
 	onSelectMultiple,
 	size = 'compact',
-	batchMenuItems
+	batchMenuItems,
+	statusMenuItems
 }: CaseHandoverActionButtonProps) => {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement | null>(null);
@@ -227,7 +233,7 @@ export const CaseHandoverActionButton = ({
 	> = batchMode
 		? isSelection
 			? (batchMenuItems ?? [])
-			: []
+			: (statusMenuItems ?? [])
 		: [
 				{
 					key: 'selectMultiple',

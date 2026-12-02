@@ -4392,7 +4392,9 @@
 			"awaitingApproval": "En attente d'autorisation",
 			"awaitingApprovalShort": "Demandé",
 			"hiddenPreview": "Les informations restent masquées jusqu'à ce que la demande soit acceptée",
-			"requestAccess": "Demander l'accès"
+			"requestAccess": "Demander l'accès",
+			"withdrawRequest": "Retirer la demande",
+			"openCase": "Ouvrir le cas"
 		},
 		"pending": {
 			"copy": "Votre demande a été enregistrée et attend la décision prévue par les règles configurées.",

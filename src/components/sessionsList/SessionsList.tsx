@@ -47,6 +47,7 @@ import {
 	CaseHandoverPersonKind,
 	idsOfSamePerson
 } from './caseHandoverSelectAll';
+import { withdrawOwnCaseHandoverRequest } from '../caseHandover/withdrawOwnCaseHandoverRequest';
 import { getModality, Modality } from '../session/getModality';
 import {
 	apiGetAskerSessionList,
@@ -2370,6 +2371,14 @@ export const SessionsList = ({
 		},
 		[caseHandoverBatch.submitting, sortedSessions]
 	);
+	const handleCaseHandoverWithdraw = useCallback(
+		async (sessionId: number) => {
+			await withdrawOwnCaseHandoverRequest(sessionId);
+			// The card reads its status again and offers the checkbox.
+			invalidateCaseHandoverRowStatuses([sessionId]);
+		},
+		[invalidateCaseHandoverRowStatuses]
+	);
 	const handleCloseCaseHandoverBatch = useCallback(() => {
 		// close() would drop the operation ids while the request still runs on
 		// the server; the outcome would be lost and a retry would not be idempotent.
@@ -3491,6 +3500,9 @@ export const SessionsList = ({
 										}
 										onCaseHandoverClearSelection={
 											handleCloseCaseHandoverBatch
+										}
+										onCaseHandoverWithdraw={
+											handleCaseHandoverWithdraw
 										}
 										onCaseHandoverBatchStart={() => {
 											setCaseHandoverBatchMode(true);

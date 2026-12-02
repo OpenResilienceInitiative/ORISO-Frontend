@@ -4366,7 +4366,9 @@
 			"awaitingApproval": "ፍቓድ ይጽበ ኣሎ",
 			"awaitingApprovalShort": "ተሓቲቱ",
 			"hiddenPreview": "እቲ ሕቶ ክሳብ ዝፍቀድ እቲ ሓበሬታ ተሸፊኑ ይጸንሕ",
-			"requestAccess": "ተበጻሕነት ሕተት"
+			"requestAccess": "ተበጻሕነት ሕተት",
+			"withdrawRequest": "ሕቶ ኣግልስ",
+			"openCase": "ጉዳይ ክፈት"
 		},
 		"pending": {
 			"copy": "ሕቶኹም ተመዝጊቡ ኣሎ እሞ ነቲ ዝተቐመጠ ናይ መምርሒ ውሳነ ይጽበ ኣሎ።",

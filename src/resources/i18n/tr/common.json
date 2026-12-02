@@ -4392,7 +4392,9 @@
 			"awaitingApproval": "Onay bekleniyor",
 			"awaitingApprovalShort": "İstendi",
 			"hiddenPreview": "Talep onaylanana kadar bilgiler gizli kalır",
-			"requestAccess": "Erişim talep et"
+			"requestAccess": "Erişim talep et",
+			"withdrawRequest": "Talebi geri çek",
+			"openCase": "Vakayı aç"
 		},
 		"pending": {
 			"copy": "Talebiniz kayda geçirildi ve yapılandırılmış kural kararını bekliyor.",
