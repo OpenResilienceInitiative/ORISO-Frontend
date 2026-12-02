@@ -374,4 +374,73 @@
 	&--fullScreen .m3Dialog__body {
 		overflow-y: auto;
 	}
+
+	/* M3 modal bottom sheet (phones, Frank 2 Dec 2026): anchored to the
+	   bottom edge, reachable with one thumb, as tall as its content and no
+	   taller than 90% of the screen. Declared after the phone, short-viewport
+	   and full-screen rules on purpose: same (0,2,0) selectors, so source
+	   order lets the sheet win. */
+	&--bottomSheet .MuiDialog-container {
+		align-items: flex-end;
+	}
+
+	&--bottomSheet .m3Dialog__surface {
+		width: 100%;
+
+		/* M3: a sheet wider than 640px reads as a slab; on a tablet it stays
+		   centred at that width. */
+		max-width: 640px;
+		max-height: 90vh;
+		max-height: 90dvh;
+		margin: 0;
+		padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+		border-radius: 28px 28px 0 0;
+		box-shadow: 0 -4px 16px rgba(12, 12, 13, 0.1);
+
+		/* The body scrolls, never the sheet: handle, title and ✕ stay put. */
+		overflow: hidden;
+		transition: transform 160ms cubic-bezier(0, 0, 0.2, 1);
+	}
+
+	&--bottomSheet .m3Dialog__body {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	&--bottomSheet .m3Dialog__close {
+		top: 16px;
+		right: 8px;
+	}
+
+	/* Swiping starts on the handle or the title. `touch-action: none` hands
+	   the vertical gesture to the sheet instead of the page. */
+	&--bottomSheet .m3Dialog__titleBlock {
+		touch-action: none;
+	}
+
+	&__handle {
+		display: flex;
+		height: 24px;
+		flex: 0 0 auto;
+		align-items: flex-start;
+		justify-content: center;
+		padding-top: 12px;
+		box-sizing: content-box;
+		cursor: grab;
+		touch-action: none;
+	}
+
+	/* M3 drag handle: 32 x 4, on-surface-variant at 40%. */
+	&__handleBar {
+		display: block;
+		width: 32px;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--m3-outline, #747878);
+		opacity: 0.6;
+	}
+
+	&__surface--dragging {
+		user-select: none;
+	}
 }

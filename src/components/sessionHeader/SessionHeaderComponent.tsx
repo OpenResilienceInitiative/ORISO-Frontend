@@ -357,6 +357,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return `${location.pathname}${stripChannelParams(query ? `?${query}` : '')}`;
 	};
 	const { type, path: listPath } = useContext(SessionTypeContext);
+	/* "Beratung übergeben": the owner of a 1:1 case outside Teamberatung
+	   (FE#2250, FE#2494 *4). Shared by the desktop "+" menu and, on the
+	   phone, the supervision sheet (Frank, 2 Dec 2026). */
+	const canHandOverCase =
+		offersCaseHandoverIn(activeSession, userData?.agencies) &&
+		canRecommendFurtherCounselling({
+			isRejectedCase:
+				Number(activeSession.item.status) === STATUS_REJECTED,
+			isSessionOwner:
+				Boolean(activeSession.consultant?.id) &&
+				String(activeSession.consultant.id) === String(userData.userId),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isSupervisor: Boolean(isSupervisor)
+		});
 
 	useEffect(() => {
 		if (isSubscriberFlyoutOpen) {
@@ -1226,28 +1246,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						const canHandOverHere =
 							!untilL &&
 							!isPracticeConversation &&
-							offersCaseHandoverIn(
-								activeSession,
-								userData?.agencies
-							) &&
-							canRecommendFurtherCounselling({
-								isRejectedCase:
-									Number(activeSession.item.status) ===
-									STATUS_REJECTED,
-								isSessionOwner:
-									Boolean(activeSession.consultant?.id) &&
-									String(activeSession.consultant.id) ===
-										String(userData.userId),
-								isConsultant: !!hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								),
-								isEnquiryList:
-									type === SESSION_LIST_TYPES.ENQUIRY,
-								isSession: Boolean(activeSession.isSession),
-								isGroup: Boolean(activeSession.isGroup),
-								isSupervisor: Boolean(isSupervisor)
-							});
+							canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
 						const teamTakeover = !isPracticeConversation
@@ -1555,7 +1554,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			<CaseHandoverOffer handover={caseHandover} presentation="dialog" />
 
 			{/* Supervision of this case: the shared "Personen verwalten"
-			    dialog; full screen on the phone. */}
+			    dialog; a bottom sheet on the phone. */}
 			{isSupervisionEnabledForCurrentChat && isSupervisorModalOpen && (
 				<ManagePeopleDialog
 					// A new case starts with a fresh picker.
@@ -1563,7 +1562,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					open
 					onClose={() => setIsSupervisorModalOpen(false)}
 					source={supervisionPeopleSource}
-					fullScreen={untilM}
+					bottomSheet={untilM}
+					onHandover={
+						canHandOverCase &&
+						!isPracticeId(activeSession.item.id) &&
+						!isPracticeRoomId(activeSession.item.matrixRoomId)
+							? () => {
+									setIsSupervisorModalOpen(false);
+									caseHandover.handleOpen();
+								}
+							: undefined
+					}
 				/>
 			)}
 

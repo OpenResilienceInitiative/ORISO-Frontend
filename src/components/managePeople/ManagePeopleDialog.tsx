@@ -15,6 +15,7 @@ import {
 	PersonCandidate
 } from './managedPeople';
 import { useManagedPeople } from './useManagedPeople';
+import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
 import './managePeople.styles.scss';
 
 const AVATAR_SIZE = 40;
@@ -34,6 +35,17 @@ export interface ManagePeopleDialogProps {
 	inviteContent?: ReactNode;
 	/** Phone presentation; the caller decides the breakpoint, like `M3Dialog`. */
 	fullScreen?: boolean;
+	/**
+	 * Phone presentation as an M3 bottom sheet (Frank, 2 Dec 2026); wins over
+	 * `fullScreen`. The caller decides the breakpoint.
+	 */
+	bottomSheet?: boolean;
+	/**
+	 * "Beratung übergeben" from the supervision dialog (Frank, 2 Dec 2026).
+	 * Pass it only where the case can be handed over (`offersCaseHandoverIn`
+	 * and the owner rule); omitted, the entry is not shown.
+	 */
+	onHandover?: () => void;
 }
 
 /**
@@ -46,7 +58,9 @@ export const ManagePeopleDialog = ({
 	onClose,
 	source,
 	inviteContent,
-	fullScreen = false
+	fullScreen = false,
+	bottomSheet = false,
+	onHandover
 }: ManagePeopleDialogProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const copy = (key: string, options?: Record<string, unknown>) =>
@@ -511,6 +525,7 @@ export const ManagePeopleDialog = ({
 			closeLabel={translate('app.close')}
 			reachableOutside={practiceControls}
 			fullScreen={fullScreen}
+			bottomSheet={bottomSheet}
 			width={600}
 			className="managePeople"
 			data-testid="manage-people-dialog"
@@ -555,6 +570,34 @@ export const ManagePeopleDialog = ({
 
 			{!showPicker && (
 				<div className="managePeople__section">{feedback}</div>
+			)}
+
+			{onHandover && (
+				<section className="managePeople__section managePeople__section--handover">
+					<button
+						type="button"
+						className="managePeople__entry"
+						onClick={onHandover}
+						data-testid="manage-people-handover"
+					>
+						<span
+							className="managePeople__entryIcon"
+							aria-hidden="true"
+						>
+							<HandoverIcon />
+						</span>
+						<span className="managePeople__personText">
+							<span className="managePeople__personName">
+								{translate('caseHandover.offer.open')}
+							</span>
+							<span className="managePeople__personMeta">
+								{translate(
+									'sessionHeader.supervisor.plusMenu.handoverHint'
+								)}
+							</span>
+						</span>
+					</button>
+				</section>
 			)}
 
 			{inviteContent && (

@@ -1,6 +1,13 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within
+} from 'storybook/test';
 import { TenantContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { ConsultantSessionStage } from '../chatStage/__storybook__/ConsultantSessionStage';
@@ -136,10 +143,15 @@ const useMemorySource = ({
 
 const SessionStageDialog = ({
 	options,
-	phone
+	phone,
+	onHandover,
+	onClose = () => undefined
 }: {
 	options: MemorySourceOptions;
 	phone?: boolean;
+	/** The case can be handed over: the sheet shows "Beratung übergeben". */
+	onHandover?: () => void;
+	onClose?: () => void;
 }) => {
 	const source = useMemorySource(options);
 	return (
@@ -150,9 +162,10 @@ const SessionStageDialog = ({
 			/>
 			<ManagePeopleDialog
 				open
-				fullScreen={phone}
-				onClose={() => undefined}
+				bottomSheet={phone}
+				onClose={onClose}
 				source={source}
+				onHandover={onHandover}
 			/>
 		</>
 	);
@@ -195,7 +208,7 @@ const GroupStageDialog = ({
 					/>
 					<ManagePeopleDialog
 						open
-						fullScreen={phone}
+						bottomSheet={phone}
 						onClose={() => undefined}
 						source={source}
 						inviteContent={
@@ -513,7 +526,7 @@ export const GroupChatWithInvite: Story = {
 	}
 };
 
-/** Phone: the same dialog fills the screen, nothing is desktop-only any more. */
+/** Phone: the same dialog as a bottom sheet, nothing is desktop-only any more. */
 export const PhoneSupervision: Story = {
 	globals: phone390Globals,
 	render: () => <SessionStageDialog options={SUPERVISION} phone />,
@@ -669,5 +682,141 @@ export const PhoneInternalChatRefusedEnglish: Story = {
 			await canvas.findByRole('button', { name: 'Add Lisa Simpson' })
 		);
 		await canvas.findByText(/can no longer be added here/);
+	}
+};
+
+/* ── Bottom sheet on the phone (Frank, 2 Dec 2026) ─────────────────────── */
+
+const SUPERVISION_EMPTY: MemorySourceOptions = {
+	...SUPERVISION,
+	members: [],
+	candidates: [{ id: 'jonas', name: 'Jonas Lehmann' }]
+};
+
+const sheetSurface = async () =>
+	(await within(document.body).findByTestId(
+		'manage-people-dialog'
+	)) as HTMLElement;
+
+/** The sheet sits on the bottom edge, full width, and is not taller than 90%. */
+const expectAnchoredAtBottom = async () => {
+	const surface = await sheetSurface();
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.abs(box.bottom - window.innerHeight)).toBeLessThanOrEqual(
+			1
+		);
+		expect(box.top).toBeGreaterThan(0);
+		expect(box.height).toBeLessThanOrEqual(window.innerHeight * 0.9 + 1);
+		expect(Math.round(box.width)).toBe(window.innerWidth);
+	});
+	await expect(
+		within(document.body).getByTestId('m3-dialog-handle')
+	).toBeVisible();
+};
+
+/**
+ * Phone, light: the supervision sheet slides up from the bottom, as tall as
+ * its content. "Beratung übergeben" sits below the supervision, because the
+ * owner can hand this case over.
+ */
+export const PhoneSheetWithSupervisorAndHandover: Story = {
+	globals: phone390Globals,
+	args: { onHandover: fn(), onClose: fn() },
+	render: (args) => (
+		<SessionStageDialog
+			options={SUPERVISION}
+			phone
+			onHandover={args.onHandover as () => void}
+			onClose={args.onClose as () => void}
+		/>
+	),
+	play: async ({ args }) => {
+		const canvas = dialogCanvas();
+		await canvas.findByText('Selma Bouvier');
+		await expectAnchoredAtBottom();
+		await userEvent.click(
+			canvas.getByRole('button', { name: /Beratung übergeben/ })
+		);
+		await expect(args.onHandover).toHaveBeenCalledTimes(1);
+		// The screenshot shows the sheet at rest, not the pressed row.
+		(document.activeElement as HTMLElement | null)?.blur();
+	}
+};
+
+/** Phone, dark: the same sheet on the dark surface. */
+export const PhoneSheetDark: Story = {
+	...PhoneSheetWithSupervisorAndHandover,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+
+/**
+ * Phone, the case Frank found: no supervisor yet. The sheet is short, so the
+ * one person to add is right above the thumb. No handover entry: this story
+ * stands for a case that cannot be handed over (Teamberatung, not the owner).
+ */
+export const PhoneSheetNoSupervisorNoHandover: Story = {
+	globals: phone390Globals,
+	render: () => <SessionStageDialog options={SUPERVISION_EMPTY} phone />,
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByText('Jonas Lehmann');
+		await expectAnchoredAtBottom();
+		await expect(
+			canvas.queryByRole('button', { name: /Beratung übergeben/ })
+		).toBeNull();
+	}
+};
+
+/** Phone, dark, the empty case. */
+export const PhoneSheetNoSupervisorDark: Story = {
+	...PhoneSheetNoSupervisorNoHandover,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+
+/** Swiping the handle down closes the sheet; a short drag snaps back. */
+export const PhoneSheetSwipeDownCloses: Story = {
+	globals: phone390Globals,
+	args: { onClose: fn() },
+	render: (args) => (
+		<SessionStageDialog
+			options={SUPERVISION_EMPTY}
+			phone
+			onClose={args.onClose as () => void}
+		/>
+	),
+	play: async ({ args }) => {
+		const handle = await within(document.body).findByTestId(
+			'm3-dialog-handle'
+		);
+		const drag = (to: number) => {
+			const from = handle.getBoundingClientRect().top + 4;
+			const init = { pointerId: 1, button: 0, bubbles: true };
+			fireEvent.pointerDown(handle, { ...init, clientY: from });
+			fireEvent.pointerMove(handle, { ...init, clientY: from + to });
+			fireEvent.pointerUp(handle, { ...init, clientY: from + to });
+		};
+		drag(10);
+		await expect(args.onClose).not.toHaveBeenCalled();
+		drag(200);
+		await expect(args.onClose).toHaveBeenCalledTimes(1);
+	}
+};
+
+/** Desktop: the same content stays the centred dialog, with the handover entry. */
+export const DesktopDialogWithHandover: Story = {
+	args: { onHandover: fn() },
+	render: (args) => (
+		<SessionStageDialog
+			options={SUPERVISION}
+			onHandover={args.onHandover as () => void}
+		/>
+	),
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByRole('button', { name: /Beratung übergeben/ });
+		const box = (await sheetSurface()).getBoundingClientRect();
+		await expect(window.innerHeight - box.bottom).toBeGreaterThan(32);
+		await expect(canvas.queryByTestId('m3-dialog-handle')).toBeNull();
 	}
 };
