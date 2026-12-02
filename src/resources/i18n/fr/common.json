@@ -4572,6 +4572,12 @@
 			"continue": "Continuer",
 			"cancel": "Annuler",
 			"emptyHint": "Sélectionnez au moins un dossier."
+		},
+		"searchHelp": {
+			"titleAgency": "Sélectionner les dossiers du centre de conseil",
+			"titlePerson": "Sélectionner les dossiers de {{name}}",
+			"body": "Cochez à gauche chaque dossier que vous souhaitez reprendre. La flèche à côté de « Sélectionner le dossier » sélectionne tous les dossiers d’une personne en une fois. Dès qu’un dossier est sélectionné, vous indiquez ici le motif.",
+			"demoAllOfPerson": "Sélectionner tous les dossiers d’une personne"
 		}
 	},
 	"supervisorDialog": {

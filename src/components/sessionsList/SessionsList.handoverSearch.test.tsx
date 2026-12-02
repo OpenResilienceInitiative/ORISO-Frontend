@@ -36,6 +36,10 @@ import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { SessionsList } from './SessionsList';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
+import {
+	CaseHandoverPaneSlot,
+	CaseHandoverPaneSlotProvider
+} from '../caseHandover/CaseHandoverPaneSlot';
 
 const http = vi.hoisted(() => ({
 	getList: vi.fn(),
@@ -92,11 +96,17 @@ vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({ key: null, keyID: null, encrypted: false, ready: true })
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
-// Counts are appended so a test can read "N selected".
+// Counts are appended so a test can read "N selected"; the help pane's
+// texts also carry the name they were given (#2716).
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: { count?: number }) =>
-			typeof options?.count === 'number' ? `${key}:${options.count}` : key
+		t: (key: string, options?: { count?: number; name?: string }) =>
+			typeof options?.count === 'number'
+				? `${key}:${options.count}`
+				: key.startsWith('caseHandover.searchHelp.') &&
+					  typeof options?.name === 'string'
+					? `${key}:${options.name}`
+					: key
 	})
 }));
 
@@ -246,12 +256,15 @@ const renderList = (
 	{
 		userData = herbUserData,
 		path = '/sessions/consultant/sessionView',
-		viewportWidth
+		viewportWidth,
+		withPane = false
 	}: {
 		userData?: Record<string, unknown>;
 		path?: string;
 		/** jsdom has no layout: media queries are answered from this width. */
 		viewportWidth?: number;
+		/** Mount the detail pane's slot beside the list, as `SessionsZone` does. */
+		withPane?: boolean;
 	} = {}
 ) => {
 	http.getList.mockResolvedValue({
@@ -287,10 +300,17 @@ const renderList = (
 								<NotificationsContext.Provider
 									value={{ addNotification } as any}
 								>
-									<SessionsList
-										defaultLanguage="de"
-										sessionTypes={[] as any}
-									/>
+									<CaseHandoverPaneSlotProvider>
+										<SessionsList
+											defaultLanguage="de"
+											sessionTypes={[] as any}
+										/>
+										{withPane && (
+											<div data-testid="detail-pane">
+												<CaseHandoverPaneSlot />
+											</div>
+										)}
+									</CaseHandoverPaneSlotProvider>
 								</NotificationsContext.Provider>
 							</LegalLinksContext.Provider>
 						</E2EEContext.Provider>
@@ -2507,5 +2527,105 @@ describe('case-handover selection — Circle Select opens the reason step (ADR-0
 				})
 			).toBeNull();
 		});
+	});
+});
+
+describe('case-handover search — help in the right pane before the first case (#2716, ADR-024 #6)', () => {
+	const renderDesktop = () =>
+		renderList(ownCases, { viewportWidth: 1440, withPane: true });
+	const detailPane = () => screen.getByTestId('detail-pane');
+	const help = () =>
+		within(detailPane()).queryByRole('region', {
+			name: /^caseHandover\.searchHelp\.title/
+		});
+
+	it('explains the step for the cases of a picked person, with a demo of the select button that cannot be used', async () => {
+		const view = await ready(renderDesktop());
+		expect(help()).toBeNull();
+
+		await listPattysSpringfieldCases(view);
+
+		await waitFor(() => expect(help()).toBeTruthy());
+		expect(help()!.getAttribute('aria-label')).toBe(
+			'caseHandover.searchHelp.titlePerson:Patty B.'
+		);
+		expect(help()!.textContent).toContain(
+			'caseHandover.searchHelp.titlePerson:Patty B.'
+		);
+		expect(help()!.textContent).toContain('caseHandover.searchHelp.body');
+		const demo = help()!.querySelector<HTMLElement>(
+			'[data-cy="case-handover-search-help-demo"]'
+		)!;
+		expect(demo.getAttribute('aria-hidden')).toBe('true');
+		expect(demo.hasAttribute('inert')).toBe(true);
+		// The real select split button, not a picture of it.
+		expect(demo.querySelector('.splitButton')).toBeTruthy();
+		expect(demo.textContent).toContain('caseHandover.batch.selectCase');
+		// Nothing in the demo is reachable for a screen reader.
+		expect(within(help()!).queryAllByRole('checkbox')).toHaveLength(0);
+	});
+
+	it('words the step for the counselling centre when no person is picked', async () => {
+		const view = await ready(renderDesktop());
+		type('1000');
+		await waitFor(() =>
+			expect(caseCard(view, 'Client eleven')).toBeTruthy()
+		);
+
+		await waitFor(() => expect(help()).toBeTruthy());
+		expect(help()!.getAttribute('aria-label')).toBe(
+			'caseHandover.searchHelp.titleAgency'
+		);
+	});
+
+	it('gives way to the reason step once a case is selected and comes back when the selection is cleared', async () => {
+		const view = await ready(renderDesktop());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() => expect(help()).toBeTruthy());
+
+		await selectCases(view, ['Client eleven']);
+
+		expect(help()).toBeNull();
+		fireEvent.click(
+			within(
+				within(detailPane()).getByRole('region', {
+					name: 'caseHandover.batch.title'
+				})
+			).getByRole('button', { name: 'caseHandover.batch.clearSelection' })
+		);
+
+		expect(
+			within(detailPane()).queryByRole('region', {
+				name: 'caseHandover.batch.title'
+			})
+		).toBeNull();
+		// The cases are still there to choose from: the help is back.
+		await waitFor(() => expect(help()).toBeTruthy(), { timeout: 3000 });
+	});
+
+	it('is not shown on a phone, where there is no right pane', async () => {
+		const view = await ready(
+			renderList(ownCases, { viewportWidth: 390, withPane: true })
+		);
+		await listPattysSpringfieldCases(view);
+
+		expect(
+			screen.queryByRole('region', {
+				name: /^caseHandover\.searchHelp\.title/
+			})
+		).toBeNull();
+	});
+
+	it('does not cover a conversation that is open in the right pane', async () => {
+		const view = await ready(
+			renderList(ownCases, {
+				viewportWidth: 1440,
+				withPane: true,
+				path: '/sessions/consultant/sessionView/session/1'
+			})
+		);
+		await listPattysSpringfieldCases(view);
+
+		expect(help()).toBeNull();
 	});
 });

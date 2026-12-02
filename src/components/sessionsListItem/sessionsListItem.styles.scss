@@ -1720,6 +1720,27 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border: 1px solid var(--m3-primary, #a5000a);
 		background: var(--m3-surface, #ffffff);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+		// The same options drawn in place in the search help's demo (#2716):
+		// in the flow, under the button, space kept while they are hidden.
+		&--illustration {
+			position: static;
+			margin-top: $grid-base;
+			text-align: left;
+			opacity: 0;
+			transform: translateY(-4px);
+
+			@media (prefers-reduced-motion: no-preference) {
+				transition:
+					opacity 0.2s ease-out,
+					transform 0.2s ease-out;
+			}
+
+			&.sessionsListItem__handoverActionMenu--shown {
+				opacity: 1;
+				transform: none;
+			}
+		}
 	}
 
 	&__handoverActionMenuItem {

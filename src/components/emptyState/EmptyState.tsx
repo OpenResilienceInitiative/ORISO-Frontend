@@ -22,31 +22,49 @@ const animationByVariant: Record<EmptyStateVariant, Record<string, any>> = {
 	'no-conversations': noConversationsAnimation
 };
 
-interface EmptyStateProps {
+type EmptyStateProps = {
 	headline: string;
-	variant: EmptyStateVariant;
 	className?: string;
 	/** Below the headline: an explanation or a way on. */
 	children?: React.ReactNode;
-}
+} & (
+	| { variant: EmptyStateVariant; illustration?: never }
+	| {
+			variant?: never;
+			/**
+			 * Stands in for the variant's animation, e.g. a live demo of the
+			 * control the pane explains (#2716). The caller hides it from
+			 * assistive technology when it is decorative.
+			 */
+			illustration: React.ReactNode;
+	  }
+);
 
 export const EmptyState = ({
 	headline,
 	variant,
+	illustration,
 	className = '',
 	children
-}: EmptyStateProps) => (
-	<div
-		aria-live="polite"
-		className={`emptyState emptyState--${variant} ${className}`.trim()}
-		data-cy="empty-state"
-		data-empty-state={variant}
-	>
-		<EmptyStateAnimation
-			animationData={animationByVariant[variant]}
-			variant={variant}
-		/>
-		<p className="emptyState__headline">{headline}</p>
-		{children}
-	</div>
-);
+}: EmptyStateProps) => {
+	const kind = variant ?? 'illustration';
+	return (
+		<div
+			aria-live="polite"
+			className={`emptyState emptyState--${kind} ${className}`.trim()}
+			data-cy="empty-state"
+			data-empty-state={kind}
+		>
+			{variant ? (
+				<EmptyStateAnimation
+					animationData={animationByVariant[variant]}
+					variant={variant}
+				/>
+			) : (
+				<div className="emptyState__illustration">{illustration}</div>
+			)}
+			<p className="emptyState__headline">{headline}</p>
+			{children}
+		</div>
+	);
+};
