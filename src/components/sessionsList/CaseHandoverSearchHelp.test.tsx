@@ -70,4 +70,15 @@ describe('case-handover search help — pro tip per visit (#2716)', () => {
 		);
 		expect(shownTip()).toBe(ids[0]);
 	});
+
+	it.each(['-2', '-1', String(ids.length), '99'])(
+		'shows the first tip for an index out of range (%s)',
+		(stored) => {
+			window.localStorage.setItem(
+				'oriso.caseHandover.searchHelpTip.herb-id',
+				stored
+			);
+			expect(shownTip()).toBe(ids[0]);
+		}
+	);
 });

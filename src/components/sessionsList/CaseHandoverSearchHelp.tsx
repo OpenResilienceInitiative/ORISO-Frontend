@@ -32,7 +32,11 @@ const readLastTip = (userId: string) => {
 	try {
 		const stored = window.localStorage.getItem(tipStorageKey(userId));
 		const index = stored === null ? -1 : Number(stored);
-		return Number.isInteger(index) ? index : -1;
+		const known =
+			Number.isInteger(index) &&
+			index >= 0 &&
+			index < CASE_HANDOVER_HELP_TIPS.length;
+		return known ? index : -1;
 	} catch {
 		return -1;
 	}
