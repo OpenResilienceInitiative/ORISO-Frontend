@@ -153,6 +153,7 @@ import { TopicTag } from '../topicTag/TopicTag';
 import { UpcomingAppointmentClock } from './UpcomingAppointmentClock';
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import { useMatrixSessionEvents } from '../../hooks/useMatrixSessionPreview';
+import { chatTransportService } from '../../services/chatTransportService';
 import {
 	filterVisibleMatrixPreviewEvents,
 	getLatestMatrixRoomPreview,
@@ -499,14 +500,23 @@ export const SessionListItemComponent = ({
 				? toListPreviewLine(
 						matrixSessionPreview,
 						translate as (key: string, fallback?: string) => string,
-						isConsultantViewer
+						isConsultantViewer,
+						{
+							roomLoaded:
+								matrixPreviewEvents.length > 0 ||
+								!chatTransportService.isMatrixRoomPending(
+									matrixRoomId
+								)
+						}
 					)
 				: null,
 		[
 			isMatrixBackedSession,
 			matrixSessionPreview,
 			translate,
-			isConsultantViewer
+			isConsultantViewer,
+			matrixPreviewEvents,
+			matrixRoomId
 		]
 	);
 

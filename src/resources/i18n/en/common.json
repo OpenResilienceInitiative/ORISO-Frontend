@@ -4867,7 +4867,8 @@
 			"registered": {
 				"tab": "Initial inquiries"
 			},
-			"blurred": "Message with a blurred passage"
+			"blurred": "Message with a blurred passage",
+			"loading": "Loading the latest message …"
 		},
 		"reloadButton": {
 			"label": "Reload",

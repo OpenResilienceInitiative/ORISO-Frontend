@@ -1533,6 +1533,28 @@ describe('getMyMatrixRoomMembership / onMatrixInitialSync', () => {
 		).toBeNull();
 	});
 
+	// FE#2694: only a room the first sync has not reached yet is "loading";
+	// without a client, or once the sync is through, nothing is pending.
+	it('treats a room as pending only while the first sync is still running', () => {
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({}, false)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(true);
+
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({ [ROOM_ID]: 'join' }, false)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({}, true)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+
+		setMatrixClientServiceRef(null);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+	});
+
 	it('calls back once when the first sync completes', () => {
 		const client = clientWith({}, false);
 		setMatrixClientServiceRef({ getClient: () => client } as any);
