@@ -326,6 +326,14 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		transition-property: opacity;
 	}
 
+	// A phone chat's last line: the build identity (`BuildIdentity`), in the
+	// timeline's flow instead of fixed over the messages.
+	&__buildIdentity {
+		display: flex;
+		justify-content: flex-end;
+		padding: $grid-base $grid-base-two;
+	}
+
 	/* The breathing companion lives inline in the white session content
 	   column (product decision "das Game im weißen Teil, nicht mehr als
 	   Popup") — no fixed backdrop, no modal. It replaces the robot cards

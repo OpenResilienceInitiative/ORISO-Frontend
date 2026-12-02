@@ -490,6 +490,11 @@ export const TeamActions: Story = {
 	}
 };
 
+const overlaps = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right &&
+	b.left < a.right &&
+	a.top < b.bottom &&
+	b.top < a.bottom;
 const appShell = (needsSignIn: boolean) => () => {
 	const runtimeWindow: Window & {
 		__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
@@ -537,4 +542,51 @@ export const RecoveryNoticeLeavesAcceptReachable: Story = {
 export const RecoveryNoticeLeavesAcceptReachableTablet: Story = {
 	...RecoveryNoticeLeavesAcceptReachable,
 	globals: { viewport: { value: 'tablet834' } }
+};
+
+/**
+ * Dev test 2 Dec 2026: on a phone the fixed version label ("v2.0.19 - …")
+ * lay over the conversation. In a phone chat it closes the timeline instead.
+ */
+export const BuildIdentityClearOfConversationPhone: Story = {
+	args: { scenario: 'actions', shell: true },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: appShell(false),
+	play: async ({ canvas, canvasElement }) => {
+		const accept = await canvas.findByRole('button', {
+			name: /Anfrage annehmen|Accept request/
+		});
+		await canvas.findByText(/Können Sie mir sagen/);
+		const identity = await canvas.findByTestId('build-identity');
+		await expect(identity).toHaveTextContent('v2.0.19');
+		const timeline = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		)!;
+		await expect(timeline).toContainElement(identity);
+		timeline.scrollTop = timeline.scrollHeight;
+		await waitFor(() => {
+			const label = identity.getBoundingClientRect();
+			for (const target of [
+				accept,
+				...canvasElement.querySelectorAll('.messageItem__message')
+			])
+				expect(overlaps(label, target.getBoundingClientRect())).toBe(
+					false
+				);
+		});
+	}
+};
+
+/** From 900 px the label keeps its place under the chat card. */
+export const BuildIdentityUnderTheCardDesktop: Story = {
+	args: { scenario: 'actions', shell: true },
+	globals: { viewport: { value: 'desktop1440' } },
+	beforeEach: appShell(false),
+	play: async ({ canvas, canvasElement }) => {
+		const identity = await canvas.findByTestId('build-identity');
+		await expect(
+			canvasElement.querySelector('#session-scroll-container')
+		).not.toContainElement(identity);
+		await expect(identity.closest('.app__platformVersion')).not.toBeNull();
+	}
 };
