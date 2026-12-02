@@ -999,3 +999,53 @@ export const MobileMoreSmartAction: Story = {
 		);
 	}
 };
+
+/**
+ * #2744: on a very short screen the "Mehr" card scrolls inside itself, and
+ * the call to action stays pinned at its foot.
+ */
+export const MobileMoreShortScreen: Story = {
+	...MobileMoreSmartAction,
+	name: '#2744 phone bar — "Mehr" on a short screen scrolls inside',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390Landscape', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialogElement = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', { name: 'Mehr' });
+		const dialog = within(dialogElement);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		const surface = action.closest('.m3Dialog__surface') as HTMLElement;
+		const body = action.closest('.m3Dialog__body') as HTMLElement;
+		await waitFor(() =>
+			expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
+		);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+		await expect(
+			surface.getBoundingClientRect().bottom
+		).toBeLessThanOrEqual(view.innerHeight);
+		await waitFor(() =>
+			expect(action.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				surface.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = body.scrollHeight;
+		const logout = dialog.getByRole('button', { name: /Abmelden/ });
+		await waitFor(() =>
+			expect(logout.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				body.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = 0;
+	}
+};

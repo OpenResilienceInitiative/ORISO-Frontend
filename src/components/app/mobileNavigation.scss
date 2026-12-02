@@ -385,25 +385,25 @@ $mobile-nav-top-inset: 0.375rem;
 		transform-origin: calc(100% - 3rem) calc(100% + 2.5rem);
 	}
 
-	// It grows out of the "Mehr" button instead of sliding in.
+	// It slides up out of the "Mehr" button and grows to full size.
 	@media (prefers-reduced-motion: no-preference) {
 		.m3Dialog__surface--bottom-sheet {
-			transform: scale(0.3);
+			transform: translateY(3.5rem) scale(0.82);
 			opacity: 0;
 			transition:
-				transform 160ms cubic-bezier(0.3, 0, 1, 1),
-				opacity 120ms linear;
+				transform 200ms cubic-bezier(0.3, 0, 1, 1),
+				opacity 160ms linear;
 
 			&.m3Dialog__surface--open {
 				transform: none;
 				opacity: 1;
 				transition:
-					transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1.08),
-					opacity 140ms linear;
+					transform 420ms cubic-bezier(0.2, 0.9, 0.25, 1.06),
+					opacity 180ms linear;
 
 				// stylelint-disable-next-line scss/at-rule-no-unknown -- valid CSS entry animation
 				@starting-style {
-					transform: scale(0.3);
+					transform: translateY(3.5rem) scale(0.82);
 					opacity: 0;
 				}
 			}
@@ -450,6 +450,7 @@ $mobile-nav-top-inset: 0.375rem;
 .navigationMoreDialog__display .personalDisplayEntry button {
 	display: flex !important;
 	flex-direction: row;
+	flex-wrap: nowrap !important;
 	gap: 0.875rem;
 	align-items: center;
 	justify-content: flex-start;
@@ -474,6 +475,7 @@ $mobile-nav-top-inset: 0.375rem;
 	display: grid;
 	gap: 0.0625rem;
 	min-inline-size: 0;
+	flex: 1 1 auto;
 }
 
 .navigationMoreDialog__items .navigation__title,
@@ -552,7 +554,18 @@ $mobile-nav-top-inset: 0.375rem;
 		color-mix(in srgb, var(--m3-outline-variant, #c4c7c8) 70%, transparent);
 }
 
+// On a small phone the rows scroll inside the card; the call to action
+// stays pinned at its foot.
+.navigationMoreDialog .m3Dialog__body {
+	overscroll-behavior: contain;
+}
+
 .navigationMoreDialog__cta {
+	position: sticky;
+	inset-block-end: 0;
+	z-index: 1;
+	box-shadow: 0 0.25rem 1rem
+		color-mix(in srgb, var(--m3-shadow, #000) 18%, transparent);
 	display: flex;
 	gap: 0.625rem;
 	align-items: center;
