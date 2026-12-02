@@ -2393,7 +2393,35 @@
 		},
 		"supervisionChangedTitle": "Supervision changed",
 		"supervisionChangedDescription": "{{name}} now supervises this chat in place of {{from}}.",
-		"supervisionChangedReason": "Reason: {{reason}}"
+		"supervisionChangedReason": "Reason: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Set a reminder",
+			"menuEdit": "Change reminder",
+			"title": "Reminder",
+			"how": "How?",
+			"push": "Notification",
+			"pushAsk": "Notifications are not allowed in this browser yet.",
+			"pushOff": "Notifications are turned off in this browser. You can turn them back on in the settings.",
+			"pushAllow": "Allow notifications",
+			"pushSettings": "Go to notification settings",
+			"email": "Email",
+			"when": "When?",
+			"before": "{{lead}} before",
+			"earlier": "Remind earlier",
+			"later": "Remind later",
+			"lead": {
+				"days_one": "{{count}} day",
+				"days_other": "{{count}} days",
+				"hours_one": "{{count}} hr",
+				"hours_other": "{{count}} hrs",
+				"minutes_one": "{{count}} min",
+				"minutes_other": "{{count}} min"
+			},
+			"save": "Save",
+			"cancel": "Cancel",
+			"remove": "Delete reminder",
+			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",

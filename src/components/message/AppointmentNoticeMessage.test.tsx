@@ -367,3 +367,32 @@ describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
 		expect(shareButton()).toBeNull();
 	});
 });
+
+describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
+	it('opens the reminder dialog from the ⋮ of a booked appointment', async () => {
+		renderCard(booked, { viewer: 'asker' });
+		await act(async () =>
+			screen.getByRole('button', { name: 'message.menu.open' }).click()
+		);
+		await act(async () =>
+			screen
+				.getByRole('menuitem', {
+					name: 'message.appointmentReminder.menu'
+				})
+				.click()
+		);
+		expect(screen.getByTestId('appointment-reminder-dialog')).toBeTruthy();
+	});
+
+	it('keeps the ⋮ off on a cancellation and in a preview', () => {
+		renderCard(cancelled);
+		expect(
+			screen.queryByRole('button', { name: 'message.menu.open' })
+		).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(
+			screen.queryByRole('button', { name: 'message.menu.open' })
+		).toBeNull();
+	});
+});

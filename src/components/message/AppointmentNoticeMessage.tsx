@@ -9,10 +9,20 @@
  * "Im Kalender öffnen" on its day to anyone who has "Meine Termine".
  */
 import * as React from 'react';
-import { useContext, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import {
+	Box,
+	Button,
+	ListItemIcon,
+	ListItemText,
+	Menu,
+	MenuItem,
+	Stack,
+	Typography
+} from '@mui/material';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
@@ -22,6 +32,23 @@ import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import { detectWebShare, type WebShare } from '../call/share/callShareSettings';
 import { GroupChatCalendarPopover } from '../groupChat/GroupChatCalendarMenu';
+import { useTenant } from '../../globalState/provider/TenantProvider';
+import { useResponsive } from '../../hooks/useResponsive';
+import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
+import { askerEmailNotificationsPermitted } from '../profile/EmailNotifications/emailNotificationAccess';
+import {
+	isSupported as notificationsSupported,
+	requestNotificationPermissionSafe
+} from '../../utils/notificationHelpers';
+import {
+	appointmentReminderApi,
+	appointmentReminderKey,
+	type AppointmentReminder
+} from '../../api/appointmentReminder';
+import {
+	AppointmentReminderDialog,
+	type PushState
+} from './AppointmentReminderDialog';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -159,6 +186,13 @@ export interface AppointmentNoticeMessageProps {
 	canShare?: boolean;
 	/** Omitted: the browser's own `navigator.share`, if any; `null`: none. */
 	webShare?: WebShare | null;
+	/**
+	 * #2733: the ⋮ offers "Erinnerung" on a booked or moved appointment;
+	 * the caller opens the reminder dialog. Absent: the ⋮ stays off.
+	 */
+	onRemind?: () => void;
+	/** A reminder is set: the ⋮ entry says so. */
+	hasReminder?: boolean;
 }
 
 /** Without an end the export assumes the calendar's usual hour. */
@@ -174,8 +208,11 @@ export const AppointmentNoticeMessage = ({
 	onOpenCalendar,
 	canAddToCalendar = false,
 	canShare = false,
-	webShare
+	webShare,
+	onRemind,
+	hasReminder = false
 }: AppointmentNoticeMessageProps) => {
+	const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 	const [share] = useState<WebShare | null>(() =>
 		webShare === undefined ? detectWebShare() : webShare
 	);
@@ -238,6 +275,11 @@ export const AppointmentNoticeMessage = ({
 					: undefined
 			}
 			timestamp={timestamp}
+			onOpenMenu={
+				onRemind && !cancelled && 'slot' in notice
+					? (event) => setMenuAnchor(event.currentTarget)
+					: undefined
+			}
 			dataCy={`appointment-notice-${kind}`}
 		>
 			<Stack
@@ -405,6 +447,30 @@ export const AppointmentNoticeMessage = ({
 						)}
 					</Stack>
 				)}
+				<Menu
+					anchorEl={menuAnchor}
+					open={Boolean(menuAnchor)}
+					onClose={() => setMenuAnchor(null)}
+				>
+					<MenuItem
+						data-cy="appointment-notice-remind"
+						onClick={() => {
+							setMenuAnchor(null);
+							onRemind?.();
+						}}
+					>
+						<ListItemIcon>
+							<NotificationsActiveOutlinedIcon fontSize="small" />
+						</ListItemIcon>
+						<ListItemText>
+							{t(
+								hasReminder
+									? 'message.appointmentReminder.menuEdit'
+									: 'message.appointmentReminder.menu'
+							)}
+						</ListItemText>
+					</MenuItem>
+				</Menu>
 				{shareState && (
 					<Typography
 						role={shareState === 'copied' ? 'status' : 'alert'}
@@ -463,6 +529,7 @@ export const AppointmentNoticeCard = ({
 	readOnly?: boolean;
 }) => {
 	const navigate = useNavigate();
+	const { i18n } = useTranslation();
 	const { userData } = useContext(UserDataContext);
 	const { activeSession } = useContext(ActiveSessionContext);
 	const loan = useAppointmentCreate(readOnly ? undefined : sessionId);
@@ -472,6 +539,37 @@ export const AppointmentNoticeCard = ({
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) ||
 		(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 			Boolean(activeSession?.consultant));
+	// #2733: "Erinnerung" from the ⋮ of a booked or moved appointment.
+	const tenant = useTenant();
+	const { untilS } = useResponsive();
+	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
+	const reminderKey = slotStart ? appointmentReminderKey(slotStart) : '';
+	const [reminderOpen, setReminderOpen] = useState(false);
+	const [reminder, setReminder] = useState<AppointmentReminder | null>(null);
+	useEffect(() => {
+		if (!reminderKey || readOnly) return;
+		let live = true;
+		void appointmentReminderApi
+			.get(reminderKey)
+			.then((found) => live && setReminder(found));
+		return () => {
+			live = false;
+		};
+	}, [reminderKey, readOnly]);
+	const isConsultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
+	// E-mail only with an address and where the Träger allows it (#1979).
+	const emailAvailable =
+		Boolean(userData?.email) &&
+		(isConsultant || askerEmailNotificationsPermitted(tenant?.settings));
+	const pushState: PushState = notificationsSupported()
+		? (Notification.permission as PushState)
+		: 'denied';
+	const canRemind =
+		!readOnly && Boolean(slotStart) && notice.kind !== 'cancelled';
+
 	const actions = readOnly
 		? []
 		: appointmentNoticeActions({
@@ -481,7 +579,7 @@ export const AppointmentNoticeCard = ({
 				canOpenCalendar: hasCalendar
 			});
 
-	return (
+	const card = (
 		<AppointmentNoticeMessage
 			notice={notice}
 			byName={byName}
@@ -489,6 +587,8 @@ export const AppointmentNoticeCard = ({
 			actions={actions}
 			canAddToCalendar={!readOnly}
 			canShare={!readOnly}
+			onRemind={canRemind ? () => setReminderOpen(true) : undefined}
+			hasReminder={Boolean(reminder)}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice
@@ -501,5 +601,42 @@ export const AppointmentNoticeCard = ({
 					: undefined
 			}
 		/>
+	);
+	if (!canRemind || !slotStart) return card;
+	return (
+		<>
+			{card}
+			<AppointmentReminderDialog
+				open={reminderOpen}
+				slotText={formatEntrySlot(
+					'slot' in notice ? notice.slot : { start: slotStart },
+					normalizeTimelineLocale(
+						i18n.resolvedLanguage,
+						i18n.language
+					)
+				)}
+				appointmentKey={reminderKey}
+				start={slotStart}
+				pushState={pushState}
+				onRequestPush={async () =>
+					(await requestNotificationPermissionSafe()) as PushState
+				}
+				settingsHref={NOTIFICATION_SETTINGS_PATH}
+				emailAvailable={emailAvailable}
+				initial={reminder}
+				fullScreen={untilS}
+				onClose={() => setReminderOpen(false)}
+				onSave={(next) => {
+					void appointmentReminderApi.save(next);
+					setReminder(next);
+					setReminderOpen(false);
+				}}
+				onRemove={() => {
+					void appointmentReminderApi.remove(reminderKey);
+					setReminder(null);
+					setReminderOpen(false);
+				}}
+			/>
+		</>
 	);
 };
