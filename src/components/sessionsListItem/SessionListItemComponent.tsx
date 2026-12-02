@@ -79,6 +79,7 @@ import { markdownToDraft } from 'markdown-draft-js';
 import { convertFromRaw } from 'draft-js';
 import './sessionsListItem.styles';
 import { SessionListItemVideoCall } from './SessionListItemVideoCall';
+import { InfoMark } from '../mark/InfoMark';
 import { SessionListItemRunningCall } from './SessionListItemRunningCall';
 import { useRunningCall } from './runningCall';
 import { SessionListItemAttachment } from './SessionListItemAttachment';
@@ -2026,7 +2027,15 @@ export const SessionListItemComponent = ({
 									/>
 								</div>
 							) : showSilentMemberEye ? (
+								/* ADR-023 rule 3: every mark has a name. */
 								<div
+									role="img"
+									aria-label={translate(
+										'sessionList.supervision.badge'
+									)}
+									title={translate(
+										'sessionList.supervision.badge'
+									)}
 									style={{
 										width: '48px',
 										height: '48px',
@@ -2256,26 +2265,19 @@ export const SessionListItemComponent = ({
 							    (Mail / Interna); the channel of a Direkteinladung
 							    is a round icon before it, its hover says since when. */}
 							{directLinkMedium && (
-								<span
-									className="teamDiscussionBadge teamDiscussionBadge--channel"
-									role="img"
-									data-testid="direct-link-channel"
+								<InfoMark
+									label={directInvitationTooltip(
+										directLinkMedium,
+										activeSession.item.createDate,
+										translate
+									)}
+									testId="direct-link-channel"
 									data-medium={directLinkMedium}
-									title={directInvitationTooltip(
-										directLinkMedium,
-										activeSession.item.createDate,
-										translate
-									)}
-									aria-label={directInvitationTooltip(
-										directLinkMedium,
-										activeSession.item.createDate,
-										translate
-									)}
 								>
 									<DirectLinkGlyph
 										medium={directLinkMedium}
 									/>
-								</span>
+								</InfoMark>
 							)}
 							{agencyLinkLabel && (
 								<span
