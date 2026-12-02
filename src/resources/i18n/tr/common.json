@@ -2396,7 +2396,8 @@
 			}
 		},
 		"booking": {
-			"events": "Randevularım"
+			"events": "Randevularım",
+			"eventsShort": "Randevular"
 		},
 		"consultant": {
 			"enquiries": "Talepler",

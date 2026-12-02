@@ -2398,7 +2398,8 @@
 			}
 		},
 		"booking": {
-			"events": "My dates"
+			"events": "My dates",
+			"eventsShort": "Dates"
 		},
 		"consultant": {
 			"enquiries": "Requests",

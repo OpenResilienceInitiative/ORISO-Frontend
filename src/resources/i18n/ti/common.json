@@ -2370,7 +2370,8 @@
 			}
 		},
 		"booking": {
-			"events": "ቆጸራታተይ"
+			"events": "ቆጸራታተይ",
+			"eventsShort": "ቆጸራታት"
 		},
 		"consultant": {
 			"enquiries": "ሕቶታት",

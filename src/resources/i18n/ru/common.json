@@ -2401,7 +2401,8 @@
 			}
 		},
 		"booking": {
-			"events": "Мои встречи"
+			"events": "Мои встречи",
+			"eventsShort": "Встречи"
 		},
 		"consultant": {
 			"enquiries": "Запросы",

@@ -33,6 +33,10 @@ import { mobileListView } from './navigationHandler';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
+import {
+	displayEntryInMobileBar,
+	mobileBarItems
+} from './mobileNavigationItems';
 import { ReactComponent as LogoutIconOutline } from '../../resources/img/icons/logout_outline.svg';
 import { ReactComponent as LogoutIconFilled } from '../../resources/img/icons/logout_filled.svg';
 import clsx from 'clsx';
@@ -447,11 +451,7 @@ export const NavigationBar = ({
 	const items = sessions
 		? routerConfig.navigation.filter(isVisibleNavigationItem)
 		: [];
-	const primaryItems = fromL
-		? items
-		: items
-				.filter((item) => item.to !== '/profile')
-				.slice(0, isConsultant ? 3 : 2);
+	const primaryItems = fromL ? items : mobileBarItems(items, isConsultant);
 	const moreActive = items.some(
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
@@ -515,7 +515,11 @@ export const NavigationBar = ({
 								const showUnreadNav = unreadCount > 0;
 								const label =
 									item.title ??
-									translate(item.titleKeys.large);
+									translate(
+										!fromL && item.titleKeys.mobile
+											? item.titleKeys.mobile
+											: item.titleKeys.large
+									);
 								const unreadLabel = showUnreadNav
 									? translate(
 											showsAddonBadge
@@ -740,6 +744,18 @@ export const NavigationBar = ({
 								);
 							})}
 				</NavGroup>
+				{/* #2744: counsellors find "Anzeige" under "Mehr", above the account actions. */}
+				{!fromL &&
+					!displayEntryInMobileBar(isConsultant) &&
+					displayEntry &&
+					moreTarget &&
+					createPortal(
+						<div className="navigationMoreDialog__display">
+							{displayEntry}
+						</div>,
+						moreTarget,
+						'display'
+					)}
 				<NavGroup
 					target={fromL ? undefined : moreTarget}
 					className={clsx('navigation__item__bottom', {
@@ -1065,7 +1081,9 @@ export const NavigationBar = ({
 						)}
 					</div>
 				</NavGroup>
-				{!fromL && displayEntry}
+				{!fromL &&
+					displayEntryInMobileBar(isConsultant) &&
+					displayEntry}
 				{!fromL && (
 					<button
 						type="button"

@@ -1,0 +1,40 @@
+/**
+ * #2744: which routes sit in the phone bottom bar; everything else is under
+ * "Mehr". Fewer, fixed items keep the bar compact and every label whole.
+ *
+ * - Counsellors: Anfragen, Gespräche, Termine. "Anzeige" moves into "Mehr";
+ *   they set it once there.
+ * - Advice seekers: their conversations only; "Anzeige" stays in the bar
+ *   and the timeline ("Zeitstrahl") moves into "Mehr".
+ */
+export const CONSULTANT_MOBILE_BAR_PATHS = [
+	'/sessions/consultant/sessionPreview',
+	'/sessions/consultant/sessionView',
+	'/booking/events'
+] as const;
+
+export const ASKER_MOBILE_BAR_PATHS = ['/sessions/user/view'] as const;
+
+/** Never take a free counsellor slot: the timeline and the profile. */
+const MORE_ONLY_PATHS = ['/notifications', '/profile'];
+
+export const mobileBarItems = <T extends { to: string }>(
+	items: T[],
+	isConsultant: boolean
+): T[] => {
+	const paths: readonly string[] = isConsultant
+		? CONSULTANT_MOBILE_BAR_PATHS
+		: ASKER_MOBILE_BAR_PATHS;
+	const chosen = paths
+		.map((path) => items.find((item) => item.to === path))
+		.filter((item): item is T => Boolean(item));
+	if (!isConsultant) return chosen;
+	// A Träger without appointments frees a slot, e.g. for an add-on.
+	const spare = items.filter(
+		(item) => !chosen.includes(item) && !MORE_ONLY_PATHS.includes(item.to)
+	);
+	return [...chosen, ...spare].slice(0, CONSULTANT_MOBILE_BAR_PATHS.length);
+};
+
+/** Counsellors reach "Anzeige" in "Mehr"; advice seekers keep it in the bar. */
+export const displayEntryInMobileBar = (isConsultant: boolean) => !isConsultant;

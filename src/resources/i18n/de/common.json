@@ -2420,7 +2420,8 @@
 			}
 		},
 		"booking": {
-			"events": "Meine Termine"
+			"events": "Meine Termine",
+			"eventsShort": "Termine"
 		},
 		"consultant": {
 			"enquiries": "Anfragen",
