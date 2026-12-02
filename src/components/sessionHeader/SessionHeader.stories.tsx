@@ -1043,8 +1043,8 @@ export const NameOpensAskerProfile: Story = {
 /**
  * Frank 17.11.2026: on desktop the assigned counsellor's "+" opens a menu —
  * "Supervisor verwalten" (a colleague watches along, the case stays) and
- * "Beratung übergeben" (the case moves to a colleague). The phone keeps its
- * grey "+" ("am Desktop verfügbar") and the ⋮ entry.
+ * "Beratung übergeben" (the case moves to a colleague). On the phone the "+"
+ * opens the supervisor dialog directly (see PhonePlusOpensSupervisorDialog).
  */
 export const PlusMenuSupervisionOrHandover: Story = {
 	globals: { viewport: { value: 'desktop1366', isRotated: false } },
@@ -1062,6 +1062,32 @@ export const PlusMenuSupervisionOrHandover: Story = {
 		const menu = await within(document.body).findByRole('menu');
 		await expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
 		await expect(plus).toHaveAttribute('aria-expanded', 'true');
+	}
+};
+
+/**
+ * Frank, 2 Dec 2026: the phone's ⋮ menu has no "Supervisor verwalten" row
+ * any more — the header's "+" is the one way in. On the phone it opens the
+ * supervisor dialog directly (no handover menu there).
+ */
+export const PhonePlusOpensSupervisorDialog: Story = {
+	name: 'Phone — "+" opens the supervisor dialog',
+	globals: phone390Globals,
+	render: () => renderSessionHeader(mockActiveConversation()),
+	play: async ({ canvasElement }) => {
+		const plus = await waitFor(() => {
+			const button = canvasElement.querySelector<HTMLButtonElement>(
+				'.chatroomMainInteractionIcon__add--interactive'
+			);
+			expect(button).not.toBeNull();
+			return button!;
+		});
+		await expect(plus).toBeEnabled();
+		await userEvent.click(plus);
+		const dialog = await within(document.body).findByRole('dialog');
+		await expect(dialog).toHaveTextContent(
+			/Supervision verwalten|Manage supervision/i
+		);
 	}
 };
 

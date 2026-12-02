@@ -243,24 +243,26 @@ $room-header-back-gap: 8px;
 		}
 
 		// Name + role open the Ratsuchendenprofil (Frank, 2 Dec 2026). The
-		// hover tint and the ring sit inside the box: the link clips its
-		// overflow, and the header must not move.
+		// link takes no room of its own: no padding, no margin, so the title
+		// keeps its 6 px after the avatars, and at 200 % in a narrow pane the
+		// link shrinks with the title instead of becoming an 8 px sliver next
+		// to the "+2" (WCAG 2.5.8). The hover tint and the focus ring are
+		// painted outside the box (shadow, outline offset), never moving it.
 		> a.sessionInfo__profileLink {
-			// As wide as the name, not the whole row; 4 px of air for the ring,
-			// taken from the gap so the text stays where it was.
+			// As wide as the name, not the whole row.
 			flex: 0 1 auto;
-			padding-inline: 4px;
-			margin-inline-start: -4px;
-			border-radius: 8px;
+			border-radius: 4px;
 			color: inherit;
 			text-decoration: none;
 
 			&:hover {
-				background: var(--m3-surface-container-high, #ebe7e7);
+				$tint: var(--m3-surface-container-high, #ebe7e7);
+				background: $tint;
+				box-shadow: 0 0 0 4px $tint;
 			}
 
 			&:focus-visible {
-				@include control-focus-ring(-2px);
+				@include control-focus-ring(4px);
 			}
 		}
 

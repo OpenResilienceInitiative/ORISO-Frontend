@@ -901,28 +901,21 @@ export const PhoneNoShortcutHints: Story = {
 	tags: ['autodocs', '!needs-data'],
 	globals: phone390Globals,
 	parameters: { router: { initialPath: stageRoute } },
-	args: {
-		...fullCounsellorArgs,
-		showMobileSupervisionAction: true,
-		onMobileSupervisionAction: fn()
-	},
+	args: fullCounsellorArgs,
 	decorators: [withSupportStage({ unreadCount: 3 })],
 	play: async ({ canvasElement }) => {
 		const flyout = await openTheKebab(canvasElement);
 		await expect(sectionLabels(flyout)[0]).toMatch(
 			/Supervision & Teamberatung|Supervision & team counselling/
 		);
-		// Frank, 2 Dec 2026: "Supervision verwalten" shows the supervisor
-		// icon of its dialog (#2765), not the "i".
-		const manage = flyout.querySelector(
-			'[data-cy="session-menu-manage-supervision"]'
-		);
-		await expect(manage).not.toBeNull();
+		// Frank, 2 Dec 2026: no "Supervisor verwalten" row on the phone —
+		// the header's "+" opens the supervisor dialog.
 		await expect(
-			manage!.querySelector(
-				'[data-testid="SupervisorAccountOutlinedIcon"]'
-			)
-		).not.toBeNull();
+			flyout.querySelector('[data-cy="session-menu-manage-supervision"]')
+		).toBeNull();
+		await expect(flyout).not.toHaveTextContent(
+			/Supervisor verwalten|Manage Supervisors/
+		);
 		await expect(
 			flyout.querySelector('.chatMenuDropdown__itemKeys')
 		).toBeNull();

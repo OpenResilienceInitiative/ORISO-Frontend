@@ -1461,20 +1461,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileSupervisionAction={
-						untilL &&
-						isSupervisionEnabledForCurrentChat &&
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						!activeSession.isGroup &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileSupervisionAction={() =>
-						setIsSupervisorModalOpen(true)
-					}
 					showMobileDeleteAnonymousAccountAction={
 						hasUserAuthority(
 							AUTHORITIES.CONSULTANT_DEFAULT,

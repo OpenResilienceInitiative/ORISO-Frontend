@@ -92,11 +92,11 @@ import { ReactComponent as GroupChatInfoIcon } from '../../resources/img/icons/i
 import { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
 import { ReactComponent as EditGroupChatIcon } from '../../resources/img/icons/gear.svg';
 import { ReactComponent as MenuVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
-import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox_outline.svg';
+import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox_outline_400_24px.svg';
 import { ReactComponent as AdviceRequestIcon } from '../../resources/img/icons/persons-two.svg';
 import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
 import { ReactComponent as NotificationSettingsIcon } from '../../resources/img/icons/notification_settings.svg';
-import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline.svg';
+import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline_400_24px.svg';
 import { ReactComponent as MenuVideoCallIcon } from '../../resources/img/icons/modality-video.svg';
 import { ReactComponent as MenuAudioCallIcon } from '../../resources/img/icons/timeline-add-call.svg';
 import { NotificationConfigDialog } from '../profile/NotificationSettings/NotificationConfigDialog';
@@ -147,7 +147,6 @@ import {
 	useChatMenuPlatform,
 	useChatMenuShortcutsAvailable
 } from '../../features/keyboard-shortcuts/chatMenu/useChatMenuShortcuts';
-import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
 import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow-forward.svg';
@@ -159,7 +158,7 @@ import {
 	canRecommendFurtherCounselling
 } from '../furtherCounselling/furtherCounsellingRules';
 import { RecommendFurtherCounsellingDialog } from '../furtherCounselling/RecommendFurtherCounsellingDialog';
-import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
+import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_400_24px.svg';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { useRecommendAllowedInModality } from '../furtherCounselling/useRecommendAllowedInModality';
@@ -176,8 +175,6 @@ export interface SessionMenuProps {
 	isJoinGroupChatView?: boolean;
 	bannedUsers?: string[];
 	isSupervisor?: boolean;
-	showMobileSupervisionAction?: boolean;
-	onMobileSupervisionAction?: () => void;
 	showMobileDeleteAnonymousAccountAction?: boolean;
 	onMobileDeleteAnonymousAccountAction?: () => void;
 	mobileDeleteAnonymousAccountDisabled?: boolean;
@@ -767,8 +764,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
 	const showAnonymousMobileMenu =
 		Boolean(props.showMobileEndAnonymousChatAction) ||
-		Boolean(props.showMobileDeleteAnonymousAccountAction) ||
-		Boolean(props.showMobileSupervisionAction);
+		Boolean(props.showMobileDeleteAnonymousAccountAction);
 	// FE#2491: an open enquiry gets "Weitere Funktionen" for its team chat
 	// switch, as supervision has it in a case.
 	const showTeamChatSwitch =
@@ -1178,7 +1174,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							    Impressum are a quiet footer line below the card's rows. */}
 							{/* Frank, 2 Dec 2026: Supervision and the Teamberatung come first —
 							    a counsellor jumps in and out of them all day, above all on
-							    the phone. One section, no separate "Supervision verwalten". */}
+							    the phone. One section; on the phone the header's "+" opens the
+							    supervisor dialog (Frank, 2 Dec 2026: no second row here). */}
 							<ChatMenuDropdownLabelledSection
 								label={translate('sessionMenu.section.support')}
 								data-cy="session-menu-section-support"
@@ -1224,38 +1221,6 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</button>
 								)}
 
-								{props.showMobileSupervisionAction && (
-									<div
-										role="button"
-										tabIndex={0}
-										onKeyDown={(event) => {
-											if (
-												event.key === 'Enter' ||
-												event.key === ' '
-											) {
-												event.preventDefault();
-												event.currentTarget.click();
-											}
-										}}
-										className="sessionMenu__item chatMenuDropdown__item sessionMenu__item--mobile"
-										data-cy="session-menu-manage-supervision"
-										onClick={() => {
-											closeMenu();
-											props.onMobileSupervisionAction?.();
-										}}
-									>
-										<SessionMenuItemContent
-											// Frank, 2 Dec 2026: same supervisor icon as the
-											// "Supervision verwalten" dialog (#2765), not the "i".
-											icon={
-												<SupervisorAccountOutlinedIcon />
-											}
-											title={translate(
-												'sessionHeader.supervisor.modal.title'
-											)}
-										/>
-									</div>
-								)}
 								{props.onOpenTeamChat && (
 									<button
 										type="button"
