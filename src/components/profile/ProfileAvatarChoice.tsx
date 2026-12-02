@@ -11,10 +11,8 @@ import {
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import {
-	ALL_ANIMAL_FILES,
-	generateAvatarForUser
-} from '../../utils/pseudonymGenerator';
+import { ALL_ANIMAL_FILES } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
@@ -49,7 +47,13 @@ export const ProfileAvatarChoice = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
-	const derived = useMemo(() => generateAvatarForUser(seed), [seed]);
+	// An advice seeker's default is the animal their username names (ADR
+	// "One name for the advice seeker"); a counsellor's stays id-derived.
+	const ownUsername = isConsultant ? undefined : userData?.userName;
+	const derived = useMemo(
+		() => askerAvatarOf({ seed, username: ownUsername }),
+		[seed, ownUsername]
+	);
 	const askerColors = useMemo(
 		() => ({ bg: derived.bg, iconColor: derived.iconColor }),
 		[derived]

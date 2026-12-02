@@ -507,6 +507,16 @@ export const CardTooNarrowForRow: Story = {
 	}
 };
 
+/** A token as the browser paints it, for comparing with computed colours. */
+const resolveColor = (value: string, host: Element): string => {
+	const probe = document.createElement('span');
+	probe.style.color = value;
+	host.appendChild(probe);
+	const rgb = getComputedStyle(probe).color;
+	probe.remove();
+	return rgb;
+};
+
 /** The ultra-thin list: the appointment's kind as a mark, the date is its tooltip. */
 export const RailCalendarMark: Story = {
 	name: 'Ultra-thin list — appointment kind on the pill',
@@ -523,7 +533,10 @@ export const RailCalendarMark: Story = {
 		const mark = canvasElement.querySelector<HTMLElement>(
 			'.sessionRailPill__mark--appointment'
 		)!;
-		await expect(getComputedStyle(mark).color).toBe('rgb(255, 255, 255)');
+		// Its ink is the one paired with its fill (white only where that fill is dark).
+		await expect(getComputedStyle(mark).color).toBe(
+			resolveColor('var(--m3-on-secondary-container)', mark)
+		);
 		await expect(mark.querySelector('svg')).not.toBeNull();
 		await expect(
 			canvasElement.querySelector('[data-cy="timeline-future"]')

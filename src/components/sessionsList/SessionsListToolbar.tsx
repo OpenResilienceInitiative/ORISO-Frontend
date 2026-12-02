@@ -745,7 +745,10 @@ export const SessionsListToolbar = ({
 							)}
 						</button>
 					) : (
-						<span className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter">
+						<span
+							className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter"
+							data-tour-target="sessions-display-filter"
+						>
 							<DisplayFilterButton
 								icon={displayFilter.icon}
 								label={displayFilter.label}

@@ -47,4 +47,38 @@ describe('every fill carries its own ink (FE#1134)', () => {
 		);
 		expect(text).toContain('var(--m3-on-secondary)');
 	});
+
+	// Hover regression (dev v2.0.18): "Nochmal starten" on the Rundgänge card
+	// turned light pink with a white label in dark (1.4:1).
+	it.each([
+		'.a { &:hover { background-color: var(--m3-primary-hover, #820006); color: $white; } }',
+		'.a { background: var(--m3-primary); color: #fff; }',
+		'.a { background: var(--m3-secondary); color: white; }',
+		'.a { background: var(--m3-inverse-surface); color: #ffffff; }',
+		'.a { &:hover { background: var(--m3-primary-hover); svg { fill: $white; } } }',
+		'.a { background: var(--m3-primary); color: var(--white); }',
+		'.a { &:hover { background: var(--m3-primary-hover); color: var(--m3-on-secondary); } }'
+	])('rejects a literal or wrong ink on a state fill: %s', async (code) => {
+		expect(await errors(code)).toHaveLength(1);
+	});
+
+	it('rejects a state that swaps the fill but keeps the resting ink', async () => {
+		const [text] = await errors(
+			'.a { color: var(--oriso-primary-text); &:hover { background: var(--m3-primary-container); } }'
+		);
+		expect(text).toContain('var(--m3-on-primary-container)');
+	});
+
+	it.each([
+		'.a { &:hover { background: var(--m3-primary-hover); color: var(--m3-on-primary, #fff); svg { fill: var(--m3-on-primary, #fff); } } }',
+		'.a { background: var(--m3-primary); color: var(--m3-on-primary); &:hover { background: var(--m3-primary-hover); } }',
+		'.a { background: var(--m3-inverse-surface); color: var(--m3-inverse-on-surface, #fff); }',
+		// A surface tint on hover keeps the polarity of a text button.
+		'.a { color: var(--oriso-primary-text); &:hover { background: var(--m3-surface-container-high); } }',
+		// Literal fills (call stage, fixed dark chips) are out of scope.
+		'.a { background: #3b4044; color: #fff; }',
+		'.a { &:hover { background: var(--m3-primary-hover); color: inherit; } }'
+	])('accepts a paired state ink: %s', async (code) => {
+		expect(await errors(code)).toEqual([]);
+	});
 });

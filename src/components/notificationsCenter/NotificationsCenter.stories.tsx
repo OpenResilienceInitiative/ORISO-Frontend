@@ -560,7 +560,22 @@ export const AllEventTypes: Story = {
 				})
 			)
 		)
-	]
+	],
+	// ADR-023: the row is the button; its event icon is decoration.
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.notificationsCenter__cardIcon')
+					.length
+			).toBeGreaterThan(0)
+		);
+		for (const icon of Array.from(
+			canvasElement.querySelectorAll('.notificationsCenter__cardIcon')
+		)) {
+			await expect(icon.getAttribute('aria-hidden')).toBe('true');
+			await expect(icon.closest('button')).not.toBeNull();
+		}
+	}
 };
 
 /** User-approved library choices, rendered through the real row and detail CSS. */

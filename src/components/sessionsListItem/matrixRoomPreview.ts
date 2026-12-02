@@ -111,8 +111,14 @@ export const toPreviewKindText = (
 export const toListPreviewLine = (
 	preview: MatrixRoomPreview | null,
 	translate: (key: string, fallback?: string) => string,
-	isConsultant = false
+	isConsultant = false,
+	{ roomLoaded = true }: { roomLoaded?: boolean } = {}
 ): ListPreviewLine => {
+	// Nothing read yet is not the same as unreadable: before the first sync
+	// fills the room the card says so instead of calling the message encrypted.
+	if (!preview && !roomLoaded) {
+		return { glyphs: [], text: translate('sessionList.preview.loading') };
+	}
 	if (!preview || preview.kind === 'encrypted') {
 		return {
 			glyphs: [],
