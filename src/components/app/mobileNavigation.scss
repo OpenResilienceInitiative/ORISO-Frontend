@@ -31,10 +31,14 @@ $mobile-nav-top-inset: 0.375rem;
 // something to show. Scroll areas reserve the clearance below their last row
 // (`--oriso-mobile-nav-clearance`). When a chat hides the bar
 // (`--inactive`), nothing overlays and the clearance falls back to 0.
+// It only floats over content that shares its wrapper: a wrapper holding
+// the bar alone (a rail shell) keeps it in the flow. A chat card (`.session`,
+// e.g. a waiting room with its gate button) keeps the bar in the flow below
+// it too, so nothing covers the card's own bottom bar.
 .app__wrapper:has(
-	.navigation__wrapper:not(.navigation__wrapper--inactive)
-		.navigation__mobileBar
-) {
+		.navigation__wrapper:not(.navigation__wrapper--inactive)
+			.navigation__mobileBar
+	):has(> :not(.navigation__wrapper, style)):not(:has(.session)) {
 	--oriso-mobile-nav-clearance: calc(
 		#{$mobile-nav-min-block} + #{$mobile-nav-top-inset} +
 			max(#{$mobile-nav-top-inset}, env(safe-area-inset-bottom, 0px)) +
