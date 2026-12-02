@@ -527,6 +527,10 @@
 				"empty": {
 					"title": "Start team consultation",
 					"text": "Write the first message to your team below."
+				},
+				"archivedNotice": {
+					"title": "Team consultation archived",
+					"text": "The enquiry was accepted ({{date}}). The team consultation is now closed; the team can still read its history."
 				}
 			}
 		},
@@ -3029,7 +3033,9 @@
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
-					"title": "Request saved"
+					"title": "Request saved",
+					"errorTaken": "Another counsellor already uses this name. Please choose another name.",
+					"errorRetry": "The contact link name could not be saved right now. Please reload the page and try again."
 				},
 				"status": {
 					"active": "Active link name: {{slug}}",

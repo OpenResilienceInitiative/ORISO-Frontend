@@ -480,7 +480,10 @@ describe('Personal size in the real chat', () => {
 
 			measureChat(21);
 			cy.get(editor).should('contain', draft);
-			cy.document().then((doc) => {
+			/* Retried: the send button's fill fades to the new scheme over
+			   250 ms while its ink switches at once, so one early reading
+			   pairs the old fill with the new ink. */
+			cy.document().should((doc) => {
 				const colors = measureContrast(doc, editor);
 				expect(
 					colors.sender.ratio,
@@ -505,9 +508,11 @@ describe('Personal size in the real chat', () => {
 					colors.menu.ratio,
 					'menu trigger contrast'
 				).to.be.at.least(3);
+			});
+			cy.document().then((doc) => {
 				cy.writeFile(
 					`cypress/screenshots/personal-display-chat.cy.ts/kontrast-${width}.json`,
-					colors
+					measureContrast(doc, editor)
 				);
 			});
 			cy.get('.personalDisplayEntry button:visible').should('be.focused');

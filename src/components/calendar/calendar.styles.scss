@@ -2866,7 +2866,7 @@ $cal-new-pill-hover: #4b4f51;
 	align-items: center;
 	gap: 2px;
 	box-sizing: border-box;
-	height: 40px;
+	height: 2.5rem; // grows with the text size, like the pill inside
 	padding: 3px;
 	border-radius: 999px;
 	background: var(--m3-surface-container, #f0edee);
@@ -2895,7 +2895,7 @@ $cal-new-pill-hover: #4b4f51;
 
 .calendarStage__todayPair {
 	display: inline-flex;
-	height: 34px;
+	height: 2.125rem; // the buttons inside grow with the text size
 	overflow: hidden;
 	border-radius: 999px;
 	background: var(--m3-primary-fixed-dim, #ffb4aa);

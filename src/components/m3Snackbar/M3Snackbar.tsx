@@ -412,11 +412,20 @@ export const M3Snackbar = ({
 			{actionOnOwnLine && action && (
 				<Box
 					sx={{
-						display: 'flex',
-						justifyContent: 'flex-end',
-						mt: 0.5,
-						minWidth: 0,
-						maxWidth: '100%'
+						'display': 'flex',
+						'justifyContent': 'flex-end',
+						'mt': 0.5,
+						'minWidth': 0,
+						'maxWidth': '100%',
+						/* On its own line the label may wrap between words: at a
+						   large personal text size (200 %) a two-word label is
+						   wider than the 344 px surface and would stick out. */
+						'& > .MuiButton-root': {
+							whiteSpace: 'normal',
+							flexShrink: 1,
+							maxWidth: '100%',
+							textAlign: 'end'
+						}
 					}}
 				>
 					{actionButton}

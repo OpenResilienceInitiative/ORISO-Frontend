@@ -532,6 +532,10 @@
 				"empty": {
 					"title": "Démarrer la consultation d’équipe",
 					"text": "Écrivez ci-dessous le premier message à votre équipe."
+				},
+				"archivedNotice": {
+					"title": "Consultation d’équipe archivée",
+					"text": "La demande a été acceptée ({{date}}). La consultation d’équipe est donc terminée ; l’équipe peut toujours en lire l’historique."
 				}
 			}
 		},
@@ -3030,7 +3034,9 @@
 				"notification": {
 					"error": "Le nom du lien de contact n'a pas pu être enregistré. Veuillez vérifier le format ou choisir un autre nom.",
 					"text": "Le nom du lien de contact a été soumis pour validation.",
-					"title": "Demande enregistrée"
+					"title": "Demande enregistrée",
+					"errorTaken": "Un·e autre conseiller·ère utilise déjà ce nom. Veuillez choisir un autre nom.",
+					"errorRetry": "Le nom du lien de contact n'a pas pu être enregistré pour le moment. Veuillez recharger la page et réessayer."
 				},
 				"status": {
 					"active": "Nom de lien actif : {{slug}}",

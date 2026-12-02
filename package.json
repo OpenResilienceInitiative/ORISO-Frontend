@@ -116,6 +116,7 @@
 		"source-map-loader": "^5.0.0",
 		"stacktrace-js": "^2.0.2",
 		"styled-components": "^6.4.4",
+		"stylis": "4.2.0",
 		"temporal-polyfill": "1.0.8",
 		"tone": "^15.1.22",
 		"url-loader": "4.1.1",
