@@ -50,8 +50,9 @@ ARG PORT=80
 # Actions layer cache kept serving the old 3.5.9-r0 layer. The minimum
 # versions below change the layer key and fail the build if the repo lacks
 # the fix. Raise them with the next OpenSSL CVE.
+# CVE-2026-107494: OpenSSL DoS via unbounded QUIC frames, fixed in 3.5.10-r0.
 RUN apk upgrade --no-cache libssl3 libcrypto3 zlib musl musl-utils \
-	&& apk add --no-cache 'libssl3>=3.5.9-r2' 'libcrypto3>=3.5.9-r2'
+	&& apk add --no-cache 'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
