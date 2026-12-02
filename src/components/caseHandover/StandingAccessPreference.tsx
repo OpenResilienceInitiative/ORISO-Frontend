@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '../Switch';
+import { CaseHandoverAlwaysAskConfirmDialog } from './CaseHandoverAlwaysAskConfirmDialog';
 import './caseHandoverClientCards.styles.scss';
 
 export interface StandingAccessPreferenceProps {
@@ -41,6 +42,14 @@ export const StandingAccessPreference = ({
 	useLayoutEffect(() => {
 		if (!saving.current) setConfirmed(alwaysAsk);
 	}, [conversationId, alwaysAsk]);
+	/* "Always ask" makes every handover wait for the advice seeker's own yes;
+	   turning it on asks first (product owner, 2 Dec 2026). */
+	const [confirmingAlwaysAsk, setConfirmingAlwaysAsk] = useState(false);
+	const handleChange = (value: boolean) => {
+		if (!onSave || disabled || saving.current) return;
+		if (value) setConfirmingAlwaysAsk(true);
+		else void save(false);
+	};
 	const save = async (requested: boolean) => {
 		if (!onSave || disabled || saving.current) return;
 		const current = ++operation.current;
@@ -73,7 +82,7 @@ export const StandingAccessPreference = ({
 					className="caseHandoverConsentInfo__switch"
 					aria-label={t('caseHandover.standingPreference.label')}
 					checked={confirmed}
-					onChange={(value) => void save(value)}
+					onChange={handleChange}
 					disabled={disabled || !onSave || state === 'saving'}
 				/>
 			</div>
@@ -94,6 +103,14 @@ export const StandingAccessPreference = ({
 					{t('caseHandover.standingPreference.saveFailed')}
 				</p>
 			)}
+			<CaseHandoverAlwaysAskConfirmDialog
+				open={confirmingAlwaysAsk}
+				onCancel={() => setConfirmingAlwaysAsk(false)}
+				onConfirm={() => {
+					setConfirmingAlwaysAsk(false);
+					void save(true);
+				}}
+			/>
 		</section>
 	);
 };

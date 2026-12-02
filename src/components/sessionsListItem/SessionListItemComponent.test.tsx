@@ -36,8 +36,12 @@ const {
 	groupMembersMock,
 	localeState,
 	apiPutArchiveMock,
-	apiPutGroupChatMock
+	apiPutGroupChatMock,
+	caseHandoverStatusMock
 } = vi.hoisted(() => ({
+	caseHandoverStatusMock: vi.fn<(sessionId: number) => Promise<any>>(() =>
+		Promise.resolve(null)
+	),
 	apiPutArchiveMock: vi.fn(),
 	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
@@ -118,7 +122,8 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 // ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
-	apiGetCaseHandoverStatus: () => Promise.resolve(null),
+	apiGetCaseHandoverStatus: (sessionId: number) =>
+		caseHandoverStatusMock(sessionId),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
 	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
 	apiPutDearchive: () => Promise.resolve()
@@ -419,11 +424,13 @@ const renderItem = (
 	{
 		rail = false,
 		index = 0,
-		datePlacement
+		datePlacement,
+		cardProps = {}
 	}: {
 		rail?: boolean;
 		index?: number;
 		datePlacement?: 'corner' | 'line' | 'off';
+		cardProps?: Record<string, unknown>;
 	} = {}
 ) => {
 	const sessionTypeValue = {
@@ -463,6 +470,7 @@ const renderItem = (
 											defaultLanguage="de"
 											index={index}
 											datePlacement={datePlacement}
+											{...cardProps}
 										/>
 									</SessionListRailProvider>
 								</LegalLinksContext.Provider>
@@ -794,6 +802,28 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		// `rgb(253, 232, 232)`, so a hex match could never catch the old red.
 		// The colour comes from the class (theme tokens) only.
 		expect(mark.hasAttribute('style')).toBe(false);
+	});
+
+	/* Frank (2 Dec 2026): a locked case found for handover is an ordinary card
+	   with the person's avatar. Shazia on #2708: only that card — a case the
+	   counsellor can already read keeps its eye in the same selection list. */
+	it('in selection mode a locked found case shows its avatar, not the eye', async () => {
+		renderItem(makeSession(), makeUserData(ME), {
+			cardProps: { caseHandoverBatchMode: true }
+		});
+		await nextTick();
+		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
+	});
+
+	it('in selection mode a case the counsellor can already read keeps the eye', async () => {
+		caseHandoverStatusMock.mockResolvedValueOnce({
+			status: 'NONE',
+			canViewContent: true
+		});
+		renderItem(makeSession(), makeUserData(ME), {
+			cardProps: { caseHandoverBatchMode: true }
+		});
+		expect(await screen.findByTestId('silent-member-eye')).toBeTruthy();
 	});
 
 	it.each([

@@ -11,6 +11,7 @@ import {
 	apiDecideCaseHandoverClientConsent,
 	apiGetCaseHandoverRequestStatus,
 	isPendingCaseHandoverStatus,
+	isWithdrawnAccessRequest,
 	type CaseHandoverStatus
 } from '../../api/apiCaseHandover';
 import { FETCH_ERRORS, X_REASON } from '../../api/fetchData';
@@ -219,7 +220,12 @@ export const TimelineConsentActions = ({
 			)}
 			{closed && (
 				<p className="notificationsCenter__detailText" role="status">
-					{translate('caseHandover.consent.info.closed')}
+					{translate(
+						outcome?.status &&
+							isWithdrawnAccessRequest(outcome.status)
+							? 'caseHandover.consent.info.requestWithdrawn'
+							: 'caseHandover.consent.info.closed'
+					)}
 				</p>
 			)}
 			{outcome?.failure === 'read' && (

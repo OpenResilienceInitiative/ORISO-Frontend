@@ -147,8 +147,7 @@ export const VideoCheck = ({
 						<Typography
 							sx={{
 								display: { xs: 'none', sm: 'block' },
-								fontSize:
-									'calc(0.875rem * var(--oriso-personal-text-scale, 1))',
+								fontSize: '0.875rem',
 								fontWeight: 500,
 								color: avatar.iconColor
 							}}
@@ -196,13 +195,11 @@ export const VideoCheck = ({
 					<Typography
 						title={name || undefined}
 						sx={{
-							fontSize:
-								'calc(0.8125rem * var(--oriso-personal-text-scale, 1))',
+							fontSize: '0.8125rem',
 							fontWeight: 600,
 							color: '#fff',
 							minWidth: 0,
-							maxWidth:
-								'calc(10rem * var(--oriso-personal-text-scale, 1))',
+							maxWidth: '10rem',
 							overflow: 'hidden',
 							textOverflow: 'ellipsis',
 							whiteSpace: 'nowrap'

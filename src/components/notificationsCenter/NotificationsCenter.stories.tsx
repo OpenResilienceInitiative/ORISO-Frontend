@@ -478,6 +478,45 @@ export const RevocableOptOutConsent = actionableConsentStory(
 );
 
 /**
+ * An OPT_OUT handover does not wait for the advice seeker: the entry says the
+ * counselling goes on and that they may object, never "your consent is
+ * required" (the OPT_IN wording it used to borrow).
+ */
+export const OptOutConsentNotice: Story = {
+	name: 'Opt-out notice — counselling continues, you may object',
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData(
+			[
+				{
+					...consentEvent,
+					params: {
+						requesterName: 'Kim G.',
+						clientConsent: 'OPT_OUT',
+						caseHandoverRequestId: 42
+					}
+				}
+			],
+			clientUserData
+		)
+	],
+	beforeEach: () => installConsentStatus('GRANTED_PENDING_CLIENT_OPTOUT'),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const notice =
+			'Ihre Beratung wird jetzt von Kim G. weitergeführt. Sie können widersprechen.';
+		await waitFor(() =>
+			expect(canvas.getAllByText(notice)[0]).toBeVisible()
+		);
+		await expect(
+			canvas.queryByText(
+				/Ihre Zustimmung ist laut Richtlinie erforderlich/
+			)
+		).toBeNull();
+	}
+};
+
+/**
  * #1377 slice 3: a customised display filter — drafts hidden (no card, no
  * chip), System shown without a pill (no chip although unread), the tune
  * button carries the dot, and the dialog opens from it.

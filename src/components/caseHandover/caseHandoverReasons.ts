@@ -1,5 +1,8 @@
 import { TFunction } from 'i18next';
-import { CaseHandoverReason } from '../../api/apiCaseHandover';
+import {
+	CaseHandoverConsentValue,
+	CaseHandoverReason
+} from '../../api/apiCaseHandover';
 
 /** The four neutral handover reasons (PLAN E1: no health reference). */
 export const CASE_HANDOVER_REASON_CODES = [
@@ -94,3 +97,12 @@ export const neutralLegacyReasonLabel = (
 	const successor = RETIRED_LABEL_TO_NEUTRAL[label.trim().toLowerCase()];
 	return successor ? translate(`caseHandover.reason.${successor}`) : label;
 };
+
+/**
+ * How the advice seeker is asked for a reason: the server's `clientConsent`,
+ * else the legacy flag (true reads as OPT_IN), else NONE.
+ */
+export const caseHandoverReasonConsentMode = (
+	reason: Pick<CaseHandoverReason, 'clientConsent' | 'clientConsentRequired'>
+): CaseHandoverConsentValue =>
+	reason.clientConsent ?? (reason.clientConsentRequired ? 'OPT_IN' : 'NONE');

@@ -539,6 +539,10 @@
 				"empty": {
 					"title": "Teamberatung starten",
 					"text": "Schreiben Sie unten die erste Nachricht an Ihr Team."
+				},
+				"archivedNotice": {
+					"title": "Teamberatung archiviert",
+					"text": "Die Anfrage wurde angenommen ({{date}}). Die Teamberatung ist damit abgeschlossen; der Verlauf bleibt für das Team lesbar."
 				}
 			}
 		},
@@ -2664,7 +2668,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Zugriffsanfrage einer Beratungsperson",
-				"text": "Eine Beratungsperson hat Zugriff auf diesen Fall angefragt. Ihre Zustimmung ist laut Richtlinie erforderlich."
+				"text": "Eine Beratungsperson hat Zugriff auf diesen Fall angefragt. Ihre Zustimmung ist laut Richtlinie erforderlich.",
+				"optOut": {
+					"title": "Ihre Beratung wird weitergeführt",
+					"text": "Ihre Beratung wird jetzt von {{requesterName}} weitergeführt. Sie können widersprechen.",
+					"someone": "einer anderen Beratungsperson"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Neue Beratungsperson hat den Fall übernommen",
@@ -3049,7 +3058,9 @@
 				"notification": {
 					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfen Sie das Format oder wählen Sie einen anderen Namen.",
 					"text": "Der Name des Kontakt-Links wurde zur Freigabe eingereicht.",
-					"title": "Anfrage gespeichert"
+					"title": "Anfrage gespeichert",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wählen Sie einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal."
 				},
 				"status": {
 					"active": "Aktiver Link-Name: {{slug}}",
@@ -4352,11 +4363,19 @@
 			"confirm": "Auswahl anfragen",
 			"required": "Wählen Sie mindestens einen Fall und einen Grund; ist die Begründung Pflicht, ergänzen Sie sie.",
 			"result": "{{granted}} übertragen, {{pending}} ausstehend, {{denied}} abgelehnt, {{failed}} fehlgeschlagen.",
-			"selectCase": "Auswählen",
+			"selectCase": "Fall auswählen",
 			"selectedCount": "{{count}} ausgewählt",
+			"openReason_one": "Fallübergabe für {{count}} Fall öffnen",
+			"openReason": "Fallübergabe für {{count}} Fälle öffnen",
 			"start": "Mehrere Fälle auswählen",
 			"title": "Mehrfach-Zugriffsanfrage",
-			"clearSelection": "Auswahl aufheben"
+			"clearSelection": "Auswahl aufheben",
+			"menu": {
+				"selectAllOf": "Alle Fälle von {{name}} auswählen",
+				"counsellorRole": "Berater:in",
+				"askerRole": "Ratsuchende:r"
+			},
+			"appointmentMark": "Nächster Termin"
 		},
 		"consent": {
 			"sender": "Carimat",
@@ -4389,6 +4408,7 @@
 				"notificationsAction": "Benachrichtigungen einrichten",
 				"granted": "Der Zugriff wurde bestätigt.",
 				"closed": "Diese Anfrage ist abgeschlossen. Es steht keine weitere Entscheidung aus.",
+				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.",
 				"takeoverContinues": "Ihr Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in Ihrer Beratungsstelle."
 			}
@@ -4417,15 +4437,34 @@
 			"awaitingApproval": "Warten auf Freigabe",
 			"awaitingApprovalShort": "Angefragt",
 			"hiddenPreview": "Informationen bleiben verborgen, bis die Anfrage freigegeben ist",
-			"requestAccess": "Zugriff anfragen"
+			"requestAccess": "Zugriff anfragen",
+			"withdrawRequest": "Anfrage zurückziehen",
+			"openCase": "Fall öffnen",
+			"withdrawFailed": {
+				"title": "Anfrage nicht zurückgezogen",
+				"text": "Die Anfrage wurde inzwischen entschieden oder der Server war nicht erreichbar. Bitte versuchen Sie es erneut."
+			}
 		},
 		"pending": {
 			"copy": "Ihre Anfrage wurde protokolliert und wartet auf die konfigurierte Richtlinienentscheidung.",
 			"title": "Warten auf Freigabe"
 		},
 		"policy": {
-			"clientConsentRequired": "Klient:innen-Zustimmung ist erforderlich, bevor der Zugriff aktiviert wird.",
-			"defaultAuthority": "Plattform-Richtlinie für Fallübergaben"
+			"defaultAuthority": "Plattform-Richtlinie für Fallübergaben",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: Die ratsuchende Person muss vor der Übergabe zustimmen."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
+				},
+				"NONE": {
+					"short": "Informiert",
+					"text": "Informiert: Die ratsuchende Person erfährt von der Übergabe, kann aber nicht widersprechen (Teil der Nutzungsbedingungen)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Gründe werden geladen"
@@ -4446,10 +4485,6 @@
 		"title": "Zugriff anfragen",
 		"menu": {
 			"label": "Optionen zur Fallübergabe",
-			"selectMultiple": {
-				"title": "Mehrere Gespräche auswählen",
-				"description": "Wähle mehrere Fälle aus dem Chatverlauf aus und stelle die Übergabe-Anfrage für alle gleichzeitig."
-			},
 			"confirmSelection": {
 				"title": "Auswahl bestätigen",
 				"description": "Fahre mit den ausgewählten Fällen fort, um die Übergabe anzufragen."
@@ -4508,6 +4543,15 @@
 			"noticeUntil": "Nur Lesezugriff bis {{until}}: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"extend": "Zugriff verlängern",
 			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten."
+		},
+		"objectConfirm": {
+			"title": "Dieser Übergabe widersprechen?",
+			"confirm": "Ja, widersprechen"
+		},
+		"alwaysAskConfirm": {
+			"title": "Wirklich jedes Mal selbst zustimmen?",
+			"description": "Dann müssen Sie jeder Übergabe Ihres Falls einzeln zustimmen. Das kann Ihre Beratung verzögern, wenn Ihre Beraterin ausfällt.",
+			"confirm": "Ja, jedes Mal fragen"
 		},
 		"standingPreference": {
 			"label": "Vor zusätzlichem Zugriff immer fragen",
