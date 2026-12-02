@@ -165,12 +165,9 @@ let audio: AudioContext | undefined;
 
 /** Short square-wave beeps, loud enough to notice across the room. */
 export const playBeeps = (count: number) => {
-	const Context =
-		window.AudioContext ??
-		(window as unknown as { webkitAudioContext?: typeof AudioContext })
-			.webkitAudioContext;
-	if (!Context) return;
-	audio ??= new Context();
+	// Every browser ORISO supports has the unprefixed AudioContext.
+	if (!('AudioContext' in window)) return;
+	audio ??= new window.AudioContext();
 	void audio.resume?.();
 	const at = audio.currentTime;
 	for (let i = 0; i < count; i += 1) {

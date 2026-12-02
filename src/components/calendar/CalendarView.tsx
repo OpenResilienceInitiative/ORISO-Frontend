@@ -1296,7 +1296,8 @@ export const CalendarView = ({
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
 		// A row's own buttons ("Zum Chat", the soon badge) do not open it.
-		if ((jsEvent?.target as Element | null)?.closest?.('[data-row-action]'))
+		const target = jsEvent?.target;
+		if (target instanceof Element && target.closest('[data-row-action]'))
 			return;
 		window.clearTimeout(clickTimer.current);
 		setPeek(null);

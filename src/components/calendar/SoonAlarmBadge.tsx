@@ -33,6 +33,11 @@ let output: AlarmOutput = {
 /** The page's one alarm. Tests and stories may pass their own. */
 export const pageSoonAlarm: SoonAlarm = createSoonAlarm(() => output);
 
+/** The mounted badge hands the page language to the page's alarm. */
+const updatePageOutput = (next: Partial<AlarmOutput>) => {
+	output = { ...output, ...next };
+};
+
 export interface SoonAlarmBadgeProps {
 	entryId: string;
 	start: Date | string;
@@ -57,15 +62,16 @@ export const SoonAlarmBadge = ({
 	);
 
 	// The words the alarm speaks follow the page language.
-	output = {
-		...output,
-		speak: (spoken) => speakText(spoken, i18n.language || 'de'),
-		words: {
-			minutes: (count) => t('calendar.alarm.speak', { count }),
-			start: t('calendar.alarm.speakStart')
-		},
-		...(now ? { now: () => now } : { now: () => new Date() })
-	};
+	React.useEffect(() => {
+		updatePageOutput({
+			speak: (spoken) => speakText(spoken, i18n.language || 'de'),
+			words: {
+				minutes: (count) => t('calendar.alarm.speak', { count }),
+				start: t('calendar.alarm.speakStart')
+			},
+			...(now ? { now: () => now } : { now: () => new Date() })
+		});
+	}, [i18n.language, now, t]);
 
 	const choose = (next: SoonAlarmMode | 'off') => {
 		setAnchor(null);
@@ -107,7 +113,9 @@ export const SoonAlarmBadge = ({
 			{/* The menu is portalled; its clicks must not reach the row. */}
 			<span
 				className="calendarSoonButton__menuHost"
+				role="presentation"
 				onClick={(event) => event.stopPropagation()}
+				onKeyDown={(event) => event.stopPropagation()}
 			>
 				<CalendarMenu
 					open={Boolean(anchor)}
