@@ -9,6 +9,9 @@ import '../src/resources/styles/styles.scss';
 import '../src/resources/styles/mui-variables-mapping.scss';
 import i18n from 'i18next';
 import { ThemeProvider } from '@mui/material';
+import { CacheProvider } from '@emotion/react';
+import { textSizeGlobalType, withTextSize } from './withTextSize';
+import { getTextScaleCache } from '../src/utils/theme/fontPxToRem';
 import type { Preview } from '@storybook/react-vite';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
@@ -836,26 +839,30 @@ function MuiStoryShell({
 												}
 											}}
 										>
-											<ThemeProvider theme={muiTheme}>
-												<LegalLinksProvider
-													legalLinks={[]}
-												>
-													<SessionTypeContext.Provider
-														value={{
-															type: 'MY_SESSION' as any,
-															path: '/sessions/consultant/sessionView'
-														}}
+											<CacheProvider
+												value={getTextScaleCache()}
+											>
+												<ThemeProvider theme={muiTheme}>
+													<LegalLinksProvider
+														legalLinks={[]}
 													>
-														<StoryErrorBoundary>
-															{needsLiveData ? (
-																<NeedsLiveDataPanel />
-															) : (
-																<Story />
-															)}
-														</StoryErrorBoundary>
-													</SessionTypeContext.Provider>
-												</LegalLinksProvider>
-											</ThemeProvider>
+														<SessionTypeContext.Provider
+															value={{
+																type: 'MY_SESSION' as any,
+																path: '/sessions/consultant/sessionView'
+															}}
+														>
+															<StoryErrorBoundary>
+																{needsLiveData ? (
+																	<NeedsLiveDataPanel />
+																) : (
+																	<Story />
+																)}
+															</StoryErrorBoundary>
+														</SessionTypeContext.Provider>
+													</LegalLinksProvider>
+												</ThemeProvider>
+											</CacheProvider>
 										</RegistrationContext.Provider>
 									</NotificationsContext.Provider>
 								</E2EEContext.Provider>
@@ -1063,7 +1070,11 @@ const preview: Preview = {
 			}
 		}
 	},
-	globalTypes: { ...orisoSchemeGlobalType, ...entryFormDemoGlobalTypes },
+	globalTypes: {
+		...orisoSchemeGlobalType,
+		...textSizeGlobalType,
+		...entryFormDemoGlobalTypes
+	},
 	initialGlobals: {
 		// addon-vitest sizes the rendered iframe from globals.viewport (Storybook 11
 		// no longer reads parameters.viewport.defaultViewport). Stories that set
@@ -1076,12 +1087,13 @@ const preview: Preview = {
 		},
 		scheme: 'light',
 		contrast: 'standard',
+		textSize: '100',
 		entryFormDemo: 'manual'
 	},
 	tags: ['autodocs'],
 	// The scheme decorator installs custom properties before the story
 	// components read them.
-	decorators: [withMuiTheme, withOrisoScheme, WithEntryFormDemo]
+	decorators: [withMuiTheme, withOrisoScheme, withTextSize, WithEntryFormDemo]
 };
 
 export default preview;

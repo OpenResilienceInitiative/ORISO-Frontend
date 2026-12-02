@@ -50,9 +50,7 @@
 		transition: background-color 0.1s ease-in-out;
 
 		--epr-emoji-size: 22px;
-		--emoji-picker-text-size: calc(
-			1rem * var(--oriso-personal-text-scale, 1)
-		);
+		--emoji-picker-text-size: 1rem;
 		--epr-search-input-height: calc(
 			1.5 * var(--emoji-picker-text-size) + 1rem
 		);

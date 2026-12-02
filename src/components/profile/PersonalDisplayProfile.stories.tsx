@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { PersonalDisplayProfilePanel } from '../../features/personal-display/PersonalDisplayEntry';
 import { DEFAULT_DISPLAY } from '../../features/personal-display/preferences';
 import { ProfileCard } from './ProfileCard';
+import { applyStoryTextSize } from '../../../.storybook/withTextSize';
 import './profile.styles';
 
 const meta = {
@@ -19,15 +20,13 @@ type Story = StoryObj<typeof meta>;
 
 const Interactive = () => {
 	const [preferences, setPreferences] = useState(DEFAULT_DISPLAY);
+	// Like the app: the saved size scales the root font-size.
+	useLayoutEffect(() => {
+		applyStoryTextSize(preferences.textSize);
+		return () => applyStoryTextSize(100);
+	}, [preferences.textSize]);
 	return (
-		<div
-			className="profile__cards"
-			style={
-				{
-					'--oriso-personal-text-scale': preferences.textSize / 100
-				} as React.CSSProperties
-			}
-		>
+		<div className="profile__cards">
 			<ProfileCard>
 				<PersonalDisplayProfilePanel
 					preferences={preferences}
@@ -63,15 +62,22 @@ export const Preferences: Story = {
 		await userEvent.click(canvas.getByRole('button', { name: 'Größer' }));
 		await expect(canvas.getByRole('status')).toHaveTextContent('150 %');
 		await expect(slider).toHaveAttribute('aria-valuetext', '150 %');
-		await expect(
-			canvasElement.querySelector('.profile__cards')
-		).toHaveStyle('--oriso-personal-text-scale: 1');
+		await expect(document.documentElement).not.toHaveStyle(
+			'--oriso-personal-text-scale: 1.5'
+		);
 		await userEvent.click(
 			canvas.getByRole('button', { name: 'Speichern' })
 		);
-		await expect(
-			canvasElement.querySelector('.profile__cards')
-		).toHaveStyle('--oriso-personal-text-scale: 1.5');
+		await expect(document.documentElement).toHaveStyle(
+			'--oriso-personal-text-scale: 1.5'
+		);
+		await expect(getComputedStyle(document.documentElement).fontSize).toBe(
+			'24px'
+		);
+		await userEvent.click(canvas.getByRole('button', { name: 'Kleiner' }));
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Speichern' })
+		);
 		await userEvent.click(canvas.getByRole('radio', { name: 'Hoch' }));
 		await expect(canvas.getByRole('radio', { name: 'Hoch' })).toBeChecked();
 		await expect(
