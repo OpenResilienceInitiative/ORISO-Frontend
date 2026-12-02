@@ -25,25 +25,49 @@ export interface AppointmentReminder {
 /** The server does not send reminders yet; see the file comment. */
 export const REMINDER_DELIVERY_AVAILABLE = false;
 
-const STORAGE_KEY = 'oriso.appointmentReminders';
+/** One entry per appointment: `<start ISO>|<lead minutes>|<channels>`. */
+const STORAGE_PREFIX = 'oriso.appointmentReminder.';
+const CHANNELS: readonly ReminderChannel[] = ['push', 'email'];
 
-type Store = Record<string, AppointmentReminder>;
+const serialise = (reminder: AppointmentReminder) =>
+	[reminder.start, reminder.leadMinutes, reminder.channels.join(',')].join(
+		'|'
+	);
 
-const read = (): Store => {
-	try {
-		const raw = window.localStorage.getItem(STORAGE_KEY);
-		const parsed = raw ? JSON.parse(raw) : {};
-		return parsed && typeof parsed === 'object' ? (parsed as Store) : {};
-	} catch {
-		return {};
-	}
+/** A stored entry, or null for a missing or foreign one. */
+const parseStored = (
+	appointmentKey: string,
+	stored: string | null
+): AppointmentReminder | null => {
+	const [start, lead, channelList] = (stored ?? '').split('|');
+	const leadMinutes = Number(lead);
+	if (!start || !Number.isFinite(leadMinutes) || channelList === undefined)
+		return null;
+	const picked = channelList.split(',');
+	return {
+		appointmentKey,
+		start,
+		leadMinutes,
+		channels: CHANNELS.filter((channel) => picked.includes(channel))
+	};
 };
 
-const write = (store: Store) => {
-	try {
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-	} catch {
-		// A full or blocked storage loses the choice, never the chat.
+const storage = {
+	get: (key: string) => {
+		try {
+			return window.localStorage.getItem(STORAGE_PREFIX + key);
+		} catch {
+			return null;
+		}
+	},
+	set: (key: string, value: string | null) => {
+		try {
+			if (value === null)
+				window.localStorage.removeItem(STORAGE_PREFIX + key);
+			else window.localStorage.setItem(STORAGE_PREFIX + key, value);
+		} catch {
+			// A full or blocked storage loses the choice, never the chat.
+		}
 	}
 };
 
@@ -51,12 +75,11 @@ export const appointmentReminderKey = (start: Date) => String(start.getTime());
 
 export const appointmentReminderApi = {
 	get: async (appointmentKey: string): Promise<AppointmentReminder | null> =>
-		read()[appointmentKey] ?? null,
+		parseStored(appointmentKey, storage.get(appointmentKey)),
 	save: async (reminder: AppointmentReminder): Promise<void> => {
-		write({ ...read(), [reminder.appointmentKey]: reminder });
+		storage.set(reminder.appointmentKey, serialise(reminder));
 	},
 	remove: async (appointmentKey: string): Promise<void> => {
-		const { [appointmentKey]: _removed, ...rest } = read();
-		write(rest);
+		storage.set(appointmentKey, null);
 	}
 };

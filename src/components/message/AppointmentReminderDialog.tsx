@@ -8,7 +8,7 @@
  * The lead time: quick picks (1 Tag, 1 Std, 15 Min) and − / + to adjust.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	Box,
@@ -65,7 +65,8 @@ export const useLeadLabel = () => {
 	};
 };
 
-export type PushState = 'granted' | 'default' | 'denied';
+/** The browser's notification permission: granted, default or denied. */
+export type PushState = NotificationPermission;
 
 export interface AppointmentReminderDialogProps {
 	open: boolean;
@@ -118,20 +119,39 @@ export const AppointmentReminderDialog = ({
 	const { t } = useTranslation();
 	const leadLabel = useLeadLabel();
 	const [pushState, setPushState] = useState(initialPushState);
-	useEffect(() => setPushState(initialPushState), [initialPushState]);
 	const [channels, setChannels] = useState<ReminderChannel[]>(
 		() => initial?.channels ?? ['push']
 	);
 	const [lead, setLead] = useState(initial?.leadMinutes ?? DEFAULT_LEAD);
-	useEffect(() => {
-		if (!open) return;
-		setChannels(
-			(initial?.channels ?? ['push']).filter(
-				(channel) => channel !== 'email' || emailAvailable
-			)
-		);
-		setLead(initial?.leadMinutes ?? DEFAULT_LEAD);
-	}, [open, initial, emailAvailable]);
+	// The page's push state and, on opening, the saved reminder replace the
+	// local choice. Adjusted while rendering, not in an effect, so the dialog
+	// never shows a stale choice for one frame.
+	const [seenPush, setSeenPush] = useState(initialPushState);
+	if (seenPush !== initialPushState) {
+		setSeenPush(initialPushState);
+		setPushState(initialPushState);
+	}
+	const [seenOpen, setSeenOpen] = useState<{
+		open: boolean;
+		initial: typeof initial;
+		emailAvailable: typeof emailAvailable;
+	}>({ open: false, initial, emailAvailable });
+	if (
+		seenOpen.open !== open ||
+		(open &&
+			(seenOpen.initial !== initial ||
+				seenOpen.emailAvailable !== emailAvailable))
+	) {
+		setSeenOpen({ open, initial, emailAvailable });
+		if (open) {
+			setChannels(
+				(initial?.channels ?? ['push']).filter(
+					(channel) => channel !== 'email' || emailAvailable
+				)
+			);
+			setLead(initial?.leadMinutes ?? DEFAULT_LEAD);
+		}
+	}
 
 	const toggle = (channel: ReminderChannel) =>
 		setChannels((current) =>
@@ -284,7 +304,8 @@ export const AppointmentReminderDialog = ({
 						direction="row"
 						alignItems="center"
 						spacing={1}
-						role="group"
+						component="fieldset"
+						sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
 						aria-labelledby="reminder-lead"
 					>
 						<IconButton

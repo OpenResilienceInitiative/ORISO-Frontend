@@ -566,7 +566,7 @@ export const AppointmentNoticeCard = ({
 		Boolean(userData?.email) &&
 		(isConsultant || askerEmailNotificationsPermitted(tenant?.settings));
 	const pushState: PushState = notificationsSupported()
-		? (Notification.permission as PushState)
+		? Notification.permission
 		: 'denied';
 	const canRemind =
 		!readOnly && Boolean(slotStart) && notice.kind !== 'cancelled';
@@ -619,9 +619,7 @@ export const AppointmentNoticeCard = ({
 				appointmentKey={reminderKey}
 				start={slotStart}
 				pushState={pushState}
-				onRequestPush={async () =>
-					(await requestNotificationPermissionSafe()) as PushState
-				}
+				onRequestPush={async () => requestNotificationPermissionSafe()}
 				settingsHref={NOTIFICATION_SETTINGS_PATH}
 				emailAvailable={emailAvailable}
 				initial={reminder}
