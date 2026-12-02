@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Demande d'accès d'une personne consultante",
-				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur."
+				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur.",
+				"optOut": {
+					"title": "Votre accompagnement se poursuit",
+					"text": "Votre accompagnement est désormais poursuivi par {{requesterName}}. Vous pouvez vous y opposer.",
+					"someone": "une autre personne consultante"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Une nouvelle personne consultante a repris le dossier",

@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Bir danışmanın erişim talebi",
-				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor."
+				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor.",
+				"optOut": {
+					"title": "Danışmanlığınız devam ediyor",
+					"text": "Danışmanlığınıza bundan sonra {{requesterName}} devam edecek. İtiraz edebilirsiniz.",
+					"someone": "başka bir danışman"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Yeni danışman vakayı devraldı",

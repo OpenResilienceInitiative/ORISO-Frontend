@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Counsellor access request",
-				"text": "A counsellor requested access to this case. Your consent is required by policy."
+				"text": "A counsellor requested access to this case. Your consent is required by policy.",
+				"optOut": {
+					"title": "Your counselling continues",
+					"text": "Your counselling will now be continued by {{requesterName}}. You can object.",
+					"someone": "another counsellor"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "New counsellor took over your case",

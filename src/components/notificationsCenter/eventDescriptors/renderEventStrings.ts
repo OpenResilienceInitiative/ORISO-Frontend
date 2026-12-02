@@ -64,6 +64,16 @@ const MEDIUM_WORDING: Record<string, Record<string, string>> = {
 	'call.knock.requested': { VIDEO: 'video', AUDIO: 'audio' }
 };
 
+/**
+ * The consent request is sent for OPT_IN (the case waits for the advice
+ * seeker's yes) and for OPT_OUT (the counsellor is already in and the advice
+ * seeker may object). `clientConsent` comes from the producer's params; without
+ * it the base (OPT_IN) wording stays.
+ */
+const CLIENT_CONSENT_WORDING: Record<string, Record<string, string>> = {
+	'case.handover.consent.requested': { OPT_OUT: 'optOut' }
+};
+
 const nonEmpty = (value: unknown): string | undefined =>
 	typeof value === 'string' && value.trim() ? value : undefined;
 
@@ -122,6 +132,24 @@ export const renderEventStrings = (
 			);
 			textTemplate = textTemplate.replace(/\.text$/, `.${variant}.text`);
 		}
+	}
+	const consentVariant =
+		CLIENT_CONSENT_WORDING[descriptor.eventType]?.[
+			String(interpolation.clientConsent ?? '')
+		];
+	if (consentVariant) {
+		titleTemplate = titleTemplate.replace(
+			/\.title$/,
+			`.${consentVariant}.title`
+		);
+		textTemplate = textTemplate.replace(
+			/\.text$/,
+			`.${consentVariant}.text`
+		);
+		// The variant names the counsellor; never a raw {{requesterName}}.
+		interpolation.requesterName =
+			nonEmpty(interpolation.requesterName) ??
+			translate(textTemplate.replace(/\.text$/, '.someone'));
 	}
 	const mediumVariant =
 		MEDIUM_WORDING[descriptor.eventType]?.[

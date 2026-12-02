@@ -2664,7 +2664,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Zugriffsanfrage einer Beratungsperson",
-				"text": "Eine Beratungsperson hat Zugriff auf diesen Fall angefragt. Ihre Zustimmung ist laut Richtlinie erforderlich."
+				"text": "Eine Beratungsperson hat Zugriff auf diesen Fall angefragt. Ihre Zustimmung ist laut Richtlinie erforderlich.",
+				"optOut": {
+					"title": "Ihre Beratung wird weitergeführt",
+					"text": "Ihre Beratung wird jetzt von {{requesterName}} weitergeführt. Sie können widersprechen.",
+					"someone": "einer anderen Beratungsperson"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Neue Beratungsperson hat den Fall übernommen",
