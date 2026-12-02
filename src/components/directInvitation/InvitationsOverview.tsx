@@ -18,7 +18,7 @@ import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
 import { Button, CircularProgress, IconButton } from '@mui/material';
 import { ReactComponent as WaitingIllustration } from '../../resources/img/illustrations/chat-waiting.svg';
-import { ReactComponent as OnSiteIcon } from '../../resources/img/icons/location.svg';
+import { MODALITY_ICON } from '../sessionsList/timeline/AppointmentKindGlyph';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
 import { MyDirectLinks } from '../conversationCreate/directLink/MyDirectLinks';
 import { DirectLinkMediumIcon } from '../conversationCreate/directLink/DirectLinkMediumIcon';
@@ -38,6 +38,8 @@ import {
 	type InvitationSlot
 } from './invitationModel';
 import './directInvitation.styles.scss';
+
+const OnSiteIcon = MODALITY_ICON.location;
 
 const KEYS = 'directInvitation.overview';
 const COPIED_MS = 2_000;

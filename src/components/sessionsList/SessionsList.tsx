@@ -2954,19 +2954,6 @@ export const SessionsList = ({
 	const zoneRef = useRef<FutureZoneHandle>(null);
 	const pullRef = useRef(0);
 	const nowRef = useRef<HTMLDivElement>(null);
-	// Measured on screen: "Jetzt" sits inside the positioned zone.
-	const nowTopInList = () => {
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		return el && marker
-			? marker.getBoundingClientRect().top -
-					el.getBoundingClientRect().top +
-					el.scrollTop
-			: 0;
-	};
-	const [nowOffscreen, setNowOffscreen] = useState<'above' | 'below' | null>(
-		null
-	);
 	// The clicked appointment stays marked until another room is opened.
 	const [selectedTwin, setSelectedTwin] = useState<FutureEntry | null>(null);
 	useEffect(() => {
@@ -3020,28 +3007,10 @@ export const SessionsList = ({
 			zoneRef.current?.stepOpen();
 		}
 	};
-	const handleTimelineScroll = () => {
-		handleListScroll();
-		if (!singleTimeline) return;
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		if (!el || !marker) return;
-		const markerTop = nowTopInList();
-		if (el.scrollTop > markerTop + marker.offsetHeight)
-			setNowOffscreen('above');
-		else if (el.scrollTop + el.clientHeight < markerTop)
-			setNowOffscreen('below');
-		else setNowOffscreen(null);
-	};
-	const jumpToNow = () => {
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		if (el && marker)
-			el.scrollTo({
-				top: nowTopInList() - 8,
-				behavior: 'smooth'
-			});
-	};
+	// Frank, 01.12.2026 (A): "Jetzt" is pinned under the filter chips
+	// (sessionsList.styles.scss, `.sessionsList__timeline` sticky), so the
+	// list needs no floating "↑ Jetzt" button to find it again.
+	const handleTimelineScroll = handleListScroll;
 
 	const timelineZone = showTimeline &&
 		zoneEntries.length + addonZoneRows.length > 0 && (
@@ -3518,17 +3487,6 @@ export const SessionsList = ({
 						</div>
 					)}
 				</div>
-				{singleTimeline && nowOffscreen && (
-					<button
-						type="button"
-						className={`tlp__pill tlp__pill--${nowOffscreen}`}
-						onClick={jumpToNow}
-						data-cy="timeline-now-pill"
-					>
-						{nowOffscreen === 'above' ? '↑ ' : '↓ '}
-						{translate('sessionList.timeline.now')}
-					</button>
-				)}
 			</div>
 
 			{/* Small screens: under the list (desktop portals to the right pane). */}
