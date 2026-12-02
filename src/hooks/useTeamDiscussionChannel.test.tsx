@@ -92,6 +92,31 @@ describe('useTeamDiscussionChannel', () => {
 		expect(result.current.discussion?.status).toBe('ARCHIVED');
 	});
 
+	it('keeps the archive date from the lookup when the join answer omits it', async () => {
+		vi.mocked(apiGetTeamDiscussion).mockResolvedValue({
+			matrixRoomId: '!team:example.org',
+			status: 'ARCHIVED',
+			archiveDate: '2026-11-24T07:49:25'
+		});
+		vi.mocked(apiJoinTeamDiscussion).mockResolvedValue({
+			matrixRoomId: '!team:example.org',
+			status: 'ARCHIVED'
+		});
+		const { result } = renderHook(() =>
+			useTeamDiscussionChannel({
+				sessionId: 42,
+				enabled: true,
+				allowCreate: false,
+				teamChannelRequested: true
+			})
+		);
+
+		await waitFor(() => expect(result.current.resolved).toBe(true));
+		expect(result.current.discussion?.archiveDate).toBe(
+			'2026-11-24T07:49:25'
+		);
+	});
+
 	it('does not create a discussion after acceptance when none exists', async () => {
 		const { result } = renderHook(() =>
 			useTeamDiscussionChannel({

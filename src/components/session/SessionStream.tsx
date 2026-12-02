@@ -4,6 +4,7 @@ import {
 	PASSAGE_BLUR_EVENT_TYPE,
 	withPassageBlurs
 } from '../selectionReply/passageBlurEvents';
+import { isTeamRoomKnownEmpty } from '../chatStage/teamPanelState';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
 import * as React from 'react';
@@ -113,6 +114,8 @@ const EMPTY_MESSAGES: MessageItem[] = [];
 /** Browsers fire a longer setTimeout immediately. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const TIMELINE_REFRESH_WINDOW_MS = 120;
+/** Events read from a side room's (supervision, team) cached timeline. */
+const SIDE_ROOM_EVENT_WINDOW = 100;
 
 // Practice rooms (FE#1622) have no keys to fetch; parked in the real
 // key-transfer singleton they would be retried on the real client.
@@ -194,6 +197,8 @@ export const SessionStream = ({
 		sessionId?: number;
 		roomId?: string;
 		messages: MessageItem[];
+		/** Joined member holding the whole room, and no message in it. */
+		knownEmpty?: boolean;
 	}>({ messages: [] });
 	const [overlayItem, setOverlayItem] = useState<OverlayItem>(null);
 	const [isOverlayActive, setIsOverlayActive] = useState(false);
@@ -371,6 +376,10 @@ export const SessionStream = ({
 		teamMessageState.roomId === teamRoomId
 			? teamMessageState.messages
 			: EMPTY_MESSAGES;
+	const teamRoomKnownEmpty =
+		teamMessageState.sessionId === activeSession.item?.id &&
+		teamMessageState.roomId === teamRoomId &&
+		teamMessageState.knownEmpty === true;
 	const [matrixTypingUsers, setMatrixTypingUsers] = useState<TypingUser[]>(
 		[]
 	);
@@ -505,7 +514,9 @@ export const SessionStream = ({
 					}
 					return chatTransportService.getMatrixRoomMessages(
 						roomId,
-						roomId === resolvedMatrixRoomId ? Infinity : 100
+						roomId === resolvedMatrixRoomId
+							? Infinity
+							: SIDE_ROOM_EVENT_WINDOW
 					);
 				};
 
@@ -600,12 +611,30 @@ export const SessionStream = ({
 							)
 						: []
 				);
+				const preparedTeamMessages = teamRoomId
+					? prepareRoomMessages(teamEvents, teamRoomId)
+					: [];
 				setTeamMessageState({
 					sessionId: activeSession.item?.id,
 					roomId: teamRoomId,
-					messages: teamRoomId
-						? prepareRoomMessages(teamEvents, teamRoomId)
-						: []
+					messages: preparedTeamMessages,
+					knownEmpty: teamRoomId
+						? isTeamRoomKnownEmpty({
+								membership:
+									chatTransportService.getMyMatrixRoomMembership(
+										teamRoomId
+									),
+								messageCount: preparedTeamMessages.length,
+								// A full window may hide older messages that
+								// are cached but outside it (PR #2706 review).
+								windowTruncated:
+									teamEvents.length >= SIDE_ROOM_EVENT_WINDOW,
+								hasMoreOnServer:
+									chatTransportService.getMatrixRoomHistoryState(
+										teamRoomId
+									).hasMoreOnServer
+							})
+						: false
 				});
 				setLoading(false);
 				return Promise.resolve(true);
@@ -1929,6 +1958,8 @@ export const SessionStream = ({
 					(canSwitchTeamDiscussion || !!teamDiscussion)
 				}
 				teamDiscussionStatus={teamDiscussion?.status}
+				teamDiscussionArchiveDate={teamDiscussion?.archiveDate}
+				teamDiscussionKnownEmpty={teamRoomKnownEmpty}
 				teamDiscussionResolved={teamDiscussionResolved}
 				teamDiscussionError={!!teamDiscussionError}
 				onSwitchTeamDiscussionOn={
