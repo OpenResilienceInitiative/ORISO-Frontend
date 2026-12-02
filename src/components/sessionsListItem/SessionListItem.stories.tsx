@@ -559,6 +559,50 @@ export const SupervisedByMe: Story = {
 };
 
 /**
+ * A counsellor opens a colleague's case without supervising it (silent
+ * member, ADR-002): the row shows the eye "you do not see this". It is a
+ * quiet theme grey from the M3 tokens, not the old fixed red
+ * (Frank, 2 Dec 2026), so it follows light, dark and contrast.
+ */
+export const SilentMemberEye: Story = {
+	name: 'Silent member — eye in theme grey (colleague’s case)',
+	render: () => {
+		seedMatrixRoom(0);
+		return (
+			<RuntimeSessionListItem
+				consultantId="consultant-owner"
+				viewerId="consultant-colleague"
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const mark = await waitFor(() => {
+			const element = canvasElement.querySelector<HTMLElement>(
+				'.sessionsListItem__silentMemberEye'
+			);
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		await expect(mark.getAttribute('role')).toBe('img');
+		await expect(mark.getAttribute('aria-label')).toBeTruthy();
+		await expect(
+			canvasElement.querySelector('[data-testid="supervision-badge"]')
+		).toBeNull();
+		const style = getComputedStyle(mark);
+		// The old fixed red: #fde8e8 behind a #c62828 eye.
+		await expect(style.backgroundColor).not.toBe('rgb(253, 232, 232)');
+		await expect(
+			getComputedStyle(mark.querySelector('svg')!).color
+		).not.toBe('rgb(198, 40, 40)');
+		// Grey: the background has no hue of its own (r, g and b within a few steps).
+		const [r, g, b] = (style.backgroundColor.match(/\d+(\.\d+)?/g) ?? [])
+			.slice(0, 3)
+			.map(Number);
+		await expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(16);
+	}
+};
+
+/**
  * The owning consultant's view of the same session: their own row carries a
  * small "Supervision: <name>" indicator so they know who reads along.
  */

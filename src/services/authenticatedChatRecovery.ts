@@ -14,6 +14,11 @@ import {
 	setUpRecovery
 } from './matrixKeyBackupService';
 import {
+	ensureKeyBackupActive,
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+} from './matrixKeyBackupActivation';
+import { withTimeout } from '../utils/promiseTimeout';
+import {
 	enrollPasswordRecovery,
 	hasPasswordRecoveryEvidence,
 	recoverWithLoginPassword
@@ -29,6 +34,9 @@ import {
 	setRecoveryRuntimeStatus,
 	type RecoveryRuntimeStatus
 } from './recoveryReminderState';
+
+/** How long sign-in waits for the key backup activation before it reports anyway. */
+export { KEY_BACKUP_ACTIVATION_TIMEOUT_MS };
 
 type HoldTokenRefresh = <T>(operation: () => Promise<T>) => Promise<T>;
 
@@ -88,6 +96,17 @@ export const initializeChatRecovery = async (
 				if (cancelled()) return;
 				status = await getEncryptionStatus(client);
 			}
+			if (cancelled()) return;
+			// #2710: the SDK checks the backup at start-up; a backup key that
+			// arrives later (e.g. a secret from another device) leaves it inactive,
+			// so missing keys are never fetched from it. Bounded and best-effort:
+			// it must not hold the status at pending or change what is reported.
+			if (status.serverBackupExists && !status.keyStorageOutOfSync)
+				await withTimeout(
+					ensureKeyBackupActive(client),
+					KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
+					'Key backup activation timed out'
+				).catch(() => undefined);
 			if (cancelled()) return;
 			if (policy.mode === 'LOGIN_PASSWORD') {
 				if (!password) {

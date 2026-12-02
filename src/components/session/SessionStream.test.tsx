@@ -822,11 +822,13 @@ describe('SessionStream Matrix room lifecycle', () => {
 		expect((await screen.findByRole('alert')).textContent).toBe(
 			'caseHandover.error.failed'
 		);
+		// Frank, 2 Dec 2026: the opt-out notice carries one switch only; the
+		// standing rule is offered in the objection popup instead.
 		expect(
-			await screen.findByRole('switch', {
+			screen.queryByRole('switch', {
 				name: 'caseHandover.standingPreference.label'
 			})
-		).toBeTruthy();
+		).toBeNull();
 		expect(
 			(
 				screen.getByRole('switch', {
@@ -834,6 +836,74 @@ describe('SessionStream Matrix room lifecycle', () => {
 				}) as HTMLInputElement
 			).checked
 		).toBe(true);
+	});
+
+	it('saves "always ask" from the objection popup only when ticked and confirmed', async () => {
+		const saved: boolean[] = [];
+		let alwaysAsk = false;
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+			const request =
+				input instanceof Request ? input : new Request(String(input));
+			if (
+				!request.url.endsWith(
+					'/sessions/1/case-handover/consent-preference'
+				)
+			)
+				throw new Error('Unexpected future-preference HTTP request');
+			if (request.method === 'PUT') {
+				alwaysAsk = JSON.parse(
+					await request.text()
+				).alwaysAskBeforeAdditionalAccess;
+				saved.push(alwaysAsk);
+			}
+			return new Response(
+				JSON.stringify({
+					sessionId: 1,
+					alwaysAskBeforeAdditionalAccess: alwaysAsk
+				}),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			);
+		});
+		mocks.getCaseHandoverRequestStatus.mockResolvedValue(
+			requestStatus({ status: 'PENDING_CLIENT_CONSENT' })
+		);
+		renderSessionStream({
+			isGroup: false,
+			notificationFeed: [
+				consentNotification({ params: { clientConsent: 'OPT_OUT' } })
+			]
+		});
+		const notice = await screen.findByTestId(
+			'case-handover-inline-consent'
+		);
+		// A platform notice (round info icon), not the Carimat bubble.
+		expect(notice.getAttribute('data-cy')).toBe('chat-system-message');
+		fireEvent.click(
+			within(notice).getByRole('switch', {
+				name: 'caseHandover.consent.optOut.switchLabel'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('checkbox', {
+				name: 'caseHandover.objectConfirm.alwaysAskOption'
+			})
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'caseHandover.objectConfirm.confirm'
+			})
+		);
+		await waitFor(() => {
+			expect(apiDecideCaseHandoverClientConsent).toHaveBeenCalledWith(
+				1,
+				11,
+				false
+			);
+		});
+		await waitFor(() => expect(saved).toEqual([true]));
 	});
 
 	it('hides a consent card when the exact request is unavailable on load', async () => {

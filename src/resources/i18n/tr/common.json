@@ -4559,7 +4559,8 @@
 		},
 		"objectConfirm": {
 			"title": "Bu devre itiraz etmek istiyor musunuz?",
-			"confirm": "Evet, itiraz et"
+			"confirm": "Evet, itiraz et",
+			"alwaysAskOption": "Bundan sonra her erişimden önce sor"
 		},
 		"alwaysAskConfirm": {
 			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
@@ -4581,6 +4582,12 @@
 			"continue": "Devam",
 			"cancel": "İptal",
 			"emptyHint": "En az bir vaka seçin."
+		},
+		"searchHelp": {
+			"titleAgency": "Danışma merkezinin vakalarını seçin",
+			"titlePerson": "{{name}} adlı kişinin vakalarını seçin",
+			"body": "Devralmak istediğiniz her vakayı soldan işaretleyin. „Vaka seç“ yanındaki ok, bir kişinin tüm vakalarını tek seferde seçer. Bir vaka seçilir seçilmez gerekçeyi burada belirtirsiniz.",
+			"demoAllOfPerson": "Bir kişinin tüm vakalarını seç"
 		}
 	},
 	"supervisorDialog": {

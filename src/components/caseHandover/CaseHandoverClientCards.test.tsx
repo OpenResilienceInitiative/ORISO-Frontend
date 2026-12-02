@@ -329,6 +329,143 @@ describe('CaseHandoverConsentCard', () => {
 		expect(optOutSwitch.checked).toBe(false);
 	});
 
+	/* Product owner Frank, 2 Dec 2026: the opt-out message is a platform
+	   notice (AGENTS.md "Notices in a chat"), so it is the round-info-icon
+	   `ChatSystemMessageCard`, not the Carimat bubble. It keeps one switch;
+	   the standing rule moved into the objection popup. */
+	it('renders the opt-out message as a platform notice with only the request switch', () => {
+		const { container } = render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={() => {}}
+				futurePreference={<div data-testid="standing-rule" />}
+			/>
+		);
+		const notice = screen.getByTestId('case-handover-inline-consent');
+		expect(notice.getAttribute('data-cy')).toBe('chat-system-message');
+		expect(
+			within(notice).getByTestId('chat-system-message-avatar')
+		).toBeTruthy();
+		expect(container.querySelector('.carimatMessageFrame')).toBeNull();
+		expect(
+			within(notice).getByText('Privacy notice for case handover')
+		).toBeTruthy();
+		expect(screen.getAllByRole('switch')).toHaveLength(1);
+		expect(screen.queryByTestId('standing-rule')).toBeNull();
+		// "Mehr erfahren" keeps the existing information dialog.
+		expect(
+			within(notice).getByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			})
+		).toBeTruthy();
+	});
+
+	it('keeps the standing rule beside the buttons of an opt-in request', () => {
+		render(
+			<CaseHandoverConsentCard
+				onApprove={() => {}}
+				onDecline={() => {}}
+				futurePreference={<div data-testid="standing-rule" />}
+			/>
+		);
+		expect(screen.getByTestId('standing-rule')).toBeTruthy();
+	});
+
+	it('shows the case-handover icon on top of the objection popup', () => {
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		fireEvent.click(screen.getByRole('switch'));
+		const dialog = screen.getByRole('dialog');
+		expect(
+			dialog.querySelector('.m3Dialog__heroIcon svg, .m3Dialog__heroIcon')
+		).toBeTruthy();
+		expect(
+			dialog.querySelector('.m3Dialog__heroIcon')?.childElementCount
+		).toBe(1);
+	});
+
+	it('offers "always ask" in the objection popup and saves it only when ticked and confirmed', () => {
+		const onDecline = vi.fn();
+		const onAlwaysAskInFuture = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={onDecline}
+				onAlwaysAskInFuture={onAlwaysAskInFuture}
+			/>
+		);
+		const optOutSwitch = screen.getByRole('switch');
+
+		// Ticked, then cancelled: nothing is saved, nothing declined.
+		fireEvent.click(optOutSwitch);
+		let option = within(screen.getByRole('dialog')).getByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		}) as HTMLInputElement;
+		expect(option.checked).toBe(false);
+		fireEvent.click(option);
+		expect(option.checked).toBe(true);
+		fireEvent.click(
+			within(screen.getByRole('dialog')).getByRole('button', {
+				name: 'app.cancel'
+			})
+		);
+		expect(onAlwaysAskInFuture).not.toHaveBeenCalled();
+		expect(onDecline).not.toHaveBeenCalled();
+
+		// Reopened: unticked again; confirmed without the tick saves no rule.
+		fireEvent.click(optOutSwitch);
+		option = within(screen.getByRole('dialog')).getByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		}) as HTMLInputElement;
+		expect(option.checked).toBe(false);
+		confirmObjection();
+		expect(onDecline).toHaveBeenCalledOnce();
+		expect(onAlwaysAskInFuture).not.toHaveBeenCalled();
+	});
+
+	it('saves the "always ask" rule with the objection when ticked', () => {
+		const onDecline = vi.fn();
+		const onAlwaysAskInFuture = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={onDecline}
+				onAlwaysAskInFuture={onAlwaysAskInFuture}
+			/>
+		);
+		fireEvent.click(screen.getByRole('switch'));
+		fireEvent.click(
+			within(screen.getByRole('dialog')).getByRole('checkbox', {
+				name: 'caseHandover.objectConfirm.alwaysAskOption'
+			})
+		);
+		confirmObjection();
+		expect(onDecline).toHaveBeenCalledOnce();
+		expect(onAlwaysAskInFuture).toHaveBeenCalledOnce();
+	});
+
+	it('offers no rule in the popup when there is none to save', () => {
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		fireEvent.click(screen.getByRole('switch'));
+		expect(
+			within(screen.getByRole('dialog')).queryByRole('checkbox')
+		).toBeNull();
+	});
+
 	it('never declines a newer request with a confirmation opened for an older one (Codex on #2708)', async () => {
 		const onDecline = vi.fn();
 		const { rerender } = render(

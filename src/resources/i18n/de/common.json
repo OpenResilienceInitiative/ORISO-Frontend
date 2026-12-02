@@ -4582,7 +4582,8 @@
 		},
 		"objectConfirm": {
 			"title": "Dieser Übergabe widersprechen?",
-			"confirm": "Ja, widersprechen"
+			"confirm": "Ja, widersprechen",
+			"alwaysAskOption": "Künftig vor jedem Zugriff fragen"
 		},
 		"alwaysAskConfirm": {
 			"title": "Wirklich jedes Mal selbst zustimmen?",
@@ -4604,6 +4605,12 @@
 			"continue": "Weiter",
 			"cancel": "Abbrechen",
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
+		},
+		"searchHelp": {
+			"titleAgency": "Fälle der Beratungsstelle auswählen",
+			"titlePerson": "Fälle von {{name}} auswählen",
+			"body": "Hake links jeden Fall an, den du übernehmen möchtest. Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal. Sobald ein Fall ausgewählt ist, wählst du hier den Grund.",
+			"demoAllOfPerson": "Alle Fälle einer Person auswählen"
 		}
 	},
 	"supervisorDialog": {

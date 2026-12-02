@@ -19,6 +19,10 @@ import {
 import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
 import type { FutureEntry } from './timeline/timelineModel';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
+import {
+	CaseHandoverSearchHelp,
+	CaseHandoverSearchScope
+} from './CaseHandoverSearchHelp';
 import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
 import {
 	CASE_HANDOVER_BULK_FIGMA_URL,
@@ -176,6 +180,11 @@ type BoardProps = {
 	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
+	/**
+	 * What was searched (#2716): the help before the first case is worded
+	 * for the counselling centre (default) or the picked person.
+	 */
+	scope?: CaseHandoverSearchScope;
 	/** The appointment button's main part: opens the room. */
 	onOpenAppointment: (sessionId: number) => void;
 	/** "Anfrage zurückziehen" on the pending card. */
@@ -188,6 +197,7 @@ const SelectionBoard = ({
 	listWidth = 400,
 	matchedRole,
 	longNames = false,
+	scope = { kind: 'agency' },
 	onOpenAppointment,
 	onWithdraw
 }: BoardProps) => {
@@ -330,6 +340,9 @@ const SelectionBoard = ({
 						}}
 						data-testid="right-pane"
 					>
+						{selected.length === 0 && (
+							<CaseHandoverSearchHelp scope={scope} />
+						)}
 						{selected.length > 0 && (
 							<section
 								className="sessionsList__caseHandoverPane"
@@ -569,9 +582,9 @@ const openMenuOf = async (
 };
 
 /**
- * Search "Carlotta": all cases unselected, the right pane stays empty. Each
- * card is the real one: Mail icon, avatar, name, and a message line that says
- * the content stays hidden.
+ * Search "Carlotta": all cases unselected; the right pane explains the step
+ * (#2716, see the "Help …" stories). Each card is the real one: Mail icon,
+ * avatar, name, and a message line that says the content stays hidden.
  */
 export const SearchResultUnselected: Story = {
 	play: async ({ canvas, canvasElement }) => {
@@ -975,5 +988,160 @@ export const Phone390: Story = {
 				'[data-cy="session-card-preview-appointment"] .splitButton'
 			)!
 		);
+	}
+};
+
+const HELP_DEMO = '[data-cy="case-handover-search-help-demo"]';
+const demoOf = (canvasElement: HTMLElement) =>
+	canvasElement.querySelector<HTMLElement>(HELP_DEMO)!;
+
+/**
+ * The demo is the real select split button, shown and not offered: hidden
+ * from assistive technology, inert (no focus, no click), and the sentence
+ * above it says the same in words.
+ */
+const expectInertDemo = async (canvasElement: HTMLElement) => {
+	const demo = demoOf(canvasElement);
+	await expect(demo).toBeVisible();
+	await expect(demo.getAttribute('aria-hidden')).toBe('true');
+	await expect(demo.inert).toBe(true);
+	const split = demo.querySelector<HTMLElement>('.splitButton')!;
+	await expect(split).toBeVisible();
+	await expect(demo.querySelector('.m3Checkbox__label')!.textContent).toBe(
+		'Fall auswählen'
+	);
+	// Tab never lands in the demo.
+	const checkbox = demo.querySelector<HTMLInputElement>('input')!;
+	checkbox.focus();
+	await expect(checkbox).not.toHaveFocus();
+};
+
+/**
+ * ADR-024 #6 (#2716): search by counselling centre, nothing chosen yet. The
+ * right pane says what to do and shows the select split button doing it,
+ * twice: tick "Fall auswählen", then the chevron's options. It then stands
+ * still. Choosing a case replaces it with the reason step.
+ */
+export const HelpAgencySearch: Story = {
+	name: 'Help before the first case — centre search',
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const help = canvas.getByRole('region', {
+			name: 'Fälle der Beratungsstelle auswählen'
+		});
+		await expect(help).toBeVisible();
+		await expect(
+			within(help).getByText(/Hake links jeden Fall an/)
+		).toBeVisible();
+		await expectInertDemo(canvasElement);
+		// Two loops: unticked, ticked, options shown … then still.
+		await waitFor(
+			() => expect(demoOf(canvasElement).dataset.phase).toBe('menu'),
+			{ timeout: 6000 }
+		);
+		await expect(
+			(demoOf(canvasElement).querySelector('input') as HTMLInputElement)
+				.checked
+		).toBe(true);
+		// The options fade in.
+		await waitFor(() =>
+			expect(
+				within(demoOf(canvasElement)).getByText(
+					'Alle Fälle einer Person auswählen'
+				)
+			).toBeVisible()
+		);
+		await waitFor(
+			() => expect(demoOf(canvasElement).dataset.phase).toBe('still'),
+			{ timeout: 12000 }
+		);
+
+		await userEvent.click(checkboxOf(canvasElement, 7001)!);
+		await expect(
+			await canvas.findByRole('region', {
+				name: 'Mehrfach-Zugriffsanfrage'
+			})
+		).toBeVisible();
+		await expect(
+			canvas.queryByRole('region', {
+				name: 'Fälle der Beratungsstelle auswählen'
+			})
+		).toBeNull();
+	}
+};
+
+/**
+ * A person was picked: the help names her, and the demo's option is the
+ * real one, "Alle Fälle von Marge Simpson auswählen" with her role.
+ */
+export const HelpPersonSearch: Story = {
+	name: 'Help before the first case — person search',
+	args: {
+		matchedRole: 'counsellor',
+		scope: { kind: 'person', names: [MARGE.name], role: 'counsellor' }
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expect(
+			canvas.getByRole('region', {
+				name: 'Fälle von Marge Simpson auswählen'
+			})
+		).toBeVisible();
+		await expectInertDemo(canvasElement);
+		await waitFor(
+			() => expect(demoOf(canvasElement).dataset.phase).toBe('menu'),
+			{ timeout: 6000 }
+		);
+		const menu = demoOf(canvasElement).querySelector<HTMLElement>(
+			'[data-cy="case-handover-search-help-menu"]'
+		)!;
+		await expect(menu.textContent).toContain(
+			'Alle Fälle von Marge Simpson auswählen'
+		);
+		await expect(menu.textContent).toContain('Berater:in');
+		await waitFor(() => expect(getComputedStyle(menu).opacity).toBe('1'));
+	}
+};
+
+/**
+ * Reduced motion: one still picture from the start — ticked, options shown —
+ * and it never moves.
+ */
+export const HelpReducedMotion: Story = {
+	name: 'Help before the first case — reduced motion',
+	beforeEach: () => {
+		const original = window.matchMedia;
+		window.matchMedia = ((query: string) => {
+			const list = original.call(window, query);
+			if (!query.includes('prefers-reduced-motion')) return list;
+			return {
+				...list,
+				media: query,
+				matches: query.includes('reduce'),
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined
+			} as MediaQueryList;
+		}) as typeof window.matchMedia;
+		return () => {
+			window.matchMedia = original;
+		};
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expect(
+			canvas.getByRole('region', {
+				name: 'Fälle der Beratungsstelle auswählen'
+			})
+		).toBeVisible();
+		await expectInertDemo(canvasElement);
+		await expect(demoOf(canvasElement).dataset.phase).toBe('still');
+		await expect(
+			(demoOf(canvasElement).querySelector('input') as HTMLInputElement)
+				.checked
+		).toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await expect(demoOf(canvasElement).dataset.phase).toBe('still');
 	}
 };

@@ -4528,7 +4528,8 @@
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
-			"confirm": "Yes, object"
+			"confirm": "Yes, object",
+			"alwaysAskOption": "Ask before every access from now on"
 		},
 		"alwaysAskConfirm": {
 			"title": "Really give your consent every time?",
@@ -4550,6 +4551,12 @@
 			"continue": "Continue",
 			"cancel": "Cancel",
 			"emptyHint": "Select at least one case."
+		},
+		"searchHelp": {
+			"titleAgency": "Select cases of the counselling centre",
+			"titlePerson": "Select cases of {{name}}",
+			"body": "Tick each case on the left that you want to take over. The arrow next to “Select case” selects all cases of one person at once. As soon as a case is selected, you give the reason here.",
+			"demoAllOfPerson": "Select all cases of one person"
 		}
 	},
 	"supervisorDialog": {
