@@ -8467,6 +8467,8 @@
 				"consultation": "Permanence"
 			},
 			"withWhom": "Rendez-vous avec",
+			"circleContent": "Contenu et règles",
+			"circleSchedule": "Quand et comment",
 			"withConversation": "Personne conseillée",
 			"withColleague": "Collègue",
 			"colleague": "Collègue",

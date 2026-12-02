@@ -365,7 +365,10 @@ export interface CalendarPageProps {
 	 * FE#2744 *6: two or more advice seekers picked in the phone search —
 	 * "Gesprächskreis anlegen" with their names as a hint.
 	 */
-	onCreateCircle?: (names: string[]) => void;
+	onCreateCircle?: (
+		names: string[],
+		slot?: { start: Date; end: Date }
+	) => void;
 	/**
 	 * The snackbar offers to undo by moving it back. `false`, or a promise
 	 * that rejects or resolves to `false`, refuses the move and puts the
@@ -3462,6 +3465,10 @@ export const CalendarPage = ({
 		(allPending.length > 0 || requests.length > 0);
 	const sheetCovers = sheetShown && sheet === 'full';
 	const sideProps: CalendarSidebarProps = {
+		onCircle:
+			consultant && onCreateCircle
+				? (slot) => onCreateCircle([], slot)
+				: undefined,
 		ownerId,
 		consultant,
 		now,
@@ -3881,6 +3888,7 @@ export const CalendarPage = ({
 				dialog?.type === 'blocker' ||
 				dialog?.type === 'consultation') && (
 				<NewEntryDialog
+					onCircle={sideProps.onCircle}
 					open
 					initialTab={dialog.type}
 					slot={dialog.slot}

@@ -8382,6 +8382,8 @@
 				"consultation": "Office hours"
 			},
 			"withWhom": "Appointment with",
+			"circleContent": "Content & rules",
+			"circleSchedule": "When & how",
 			"withConversation": "Advice seeker",
 			"withColleague": "Colleague",
 			"colleague": "Colleague",

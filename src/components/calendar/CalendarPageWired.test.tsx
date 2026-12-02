@@ -115,9 +115,15 @@ let consultant = true;
 vi.mock('./CalendarLinksSection', () => ({
 	CalendarLinksSection: () => null
 }));
+vi.mock('../conversationCreate/CreateConversationView', () => ({
+	CalendarCircle: ({ draft }: { draft: { names: string[] } }) => (
+		<span>{draft.names.join(', ')}</span>
+	)
+}));
 vi.mock('../../globalState', async () => {
 	const React = await import('react');
 	return {
+		useTenant: () => ({ settings: { featureSelfHelpGroupsEnabled: true } }),
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
 		hasUserAuthority: () => consultant,
 		UserDataContext: React.createContext({
@@ -454,13 +460,8 @@ describe('CalendarPageWired', () => {
 			render(<CalendarPageWired />);
 			await showWeek();
 			act(() => props.onCreateCircle?.(['mutige_eule', 'ruhiges_yak']));
-			expect(navigate).toHaveBeenCalledWith(
-				'/sessions/consultant/sessionView/createGroupChat/',
-				{
-					state: {
-						circlePreset: { names: ['mutige_eule', 'ruhiges_yak'] }
-					}
-				}
+			expect(document.body.textContent).toContain(
+				'mutige_eule, ruhiges_yak'
 			);
 		});
 

@@ -47,6 +47,7 @@ export type NewEntryTab =
 
 export interface NewEntryDialogProps {
 	open: boolean;
+	onCircle?: (slot?: { start: Date; end: Date }) => void;
 	/** The tab it opens on. */
 	initialTab: NewEntryTab;
 	/** Preset range; without a kind the appointment tab offers the kind tiles. */
@@ -113,8 +114,7 @@ const TABS: NewEntryTab[] = [
 /** The form's start while the office hours are not passed. */
 const NO_CONSULTATION_HOURS = consultationHoursFromApi(undefined);
 
-type WithWhom = 'conversation' | 'colleague';
-const WITH_WHOM: WithWhom[] = ['conversation', 'colleague'];
+type WithWhom = 'conversation' | 'colleague' | 'circle';
 
 /** Which tab a key moves to, from the index of the selected one among `count`. */
 const TAB_KEYS: Partial<Record<string, (at: number, count: number) => number>> =
@@ -127,6 +127,7 @@ const TAB_KEYS: Partial<Record<string, (at: number, count: number) => number>> =
 
 export const NewEntryDialog = ({
 	open,
+	onCircle,
 	initialTab,
 	slot,
 	initialSessionId,
@@ -251,7 +252,11 @@ export const NewEntryDialog = ({
 					: absence;
 	// "Ratsuchende Person | Kolleg:in" on the line of the tabs (Frank,
 	// 2026-11-17: "alles in eine Linie").
-	const showWithWhom = shown === 'appointment' && colleagues.length > 0;
+	const WITH_WHOM: WithWhom[] = ['conversation'];
+	if (colleagues.length) WITH_WHOM.push('colleague');
+	if (onCircle) WITH_WHOM.push('circle');
+	const showWithWhom = shown === 'appointment' && WITH_WHOM.length > 1;
+	const circle = shown === 'appointment' && withWhom === 'circle' && onCircle;
 	// A radio group: one Tab stop, the arrow keys move and select.
 	const onWithWhomKeyDown = (
 		event: React.KeyboardEvent<HTMLButtonElement>
@@ -277,10 +282,26 @@ export const NewEntryDialog = ({
 			description={form.description}
 			icon={form.icon}
 			width={680}
-			fullScreen={fullScreen}
+			fullScreen={fullScreen && !circle}
+			{...(fullScreen && circle
+				? { bottomSheet: true, motion: 'bottom-sheet' as const }
+				: {})}
 			onClose={onClose}
 			closeLabel={t('app.close')}
-			actions={form.actions}
+			actions={
+				circle
+					? [
+							{
+								label: t('app.next'),
+								primary: true,
+								onClick: () => {
+									onClose();
+									circle(slot);
+								}
+							}
+						]
+					: form.actions
+			}
 		>
 			<div className="calendarNewEntry">
 				<div className="calendarNewEntry__head">
@@ -332,7 +353,9 @@ export const NewEntryDialog = ({
 									{t(
 										value === 'colleague'
 											? 'calendar.dialog.withColleague'
-											: 'calendar.dialog.withConversation'
+											: value === 'circle'
+												? 'groupChat.circle.title'
+												: 'calendar.dialog.withConversation'
 									)}
 								</button>
 							))}
@@ -344,7 +367,7 @@ export const NewEntryDialog = ({
 					id={panelId}
 					aria-labelledby={tabId(shown)}
 				>
-					{form.content}
+					{circle ? t('groupChat.circle.subtitle') : form.content}
 				</div>
 			</div>
 		</M3Dialog>

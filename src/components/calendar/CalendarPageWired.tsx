@@ -101,12 +101,18 @@ import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
 import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
-	toCirclePresetState,
 	toOpenLinkPresetState,
 	type InvitationPreset,
 	type OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import { useDirectInvitationSetup } from '../conversationCreate/directLink/DirectLinkCreateCard';
+import {
+	CalendarCircle,
+	type CalendarCircleDraft
+} from '../conversationCreate/CreateConversationView';
+import { useTenant } from '../../globalState';
+import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
+import { getConversationFormatAvailability } from '../conversationCreate/formatAvailability';
 import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { useDirectLinkTopics } from '../conversationCreate/directLink/useDirectLinkTopics';
 import { invitationErrorEntry } from '../directInvitation/invitationErrorSnackbar';
@@ -833,8 +839,14 @@ export const CalendarPageWired = () => {
 	/* FE#2510 *2: "Neuer Eintrag" without a date — door A's open link. */
 	const createOpenLink = (preset: OpenLinkPreset) =>
 		navigate(CREATE_CHAT_PATH, { state: toOpenLinkPresetState(preset) });
-	const createCircle = (names: string[]) =>
-		navigate(CREATE_CHAT_PATH, { state: toCirclePresetState({ names }) });
+	const [circle, setCircle] = useState<CalendarCircleDraft>();
+	const formats = useCounsellorAgencyFormats();
+	const canCreateCircle = getConversationFormatAvailability(
+		useTenant(),
+		formats.agencies
+	).circle;
+	const createCircle = (names: string[], slot?: { start: Date; end: Date }) =>
+		setCircle({ names, slot });
 
 	const move = async (entry: CalendarEntry, start: Date, end: Date) => {
 		const slot = {
@@ -1432,6 +1444,16 @@ export const CalendarPageWired = () => {
 
 	return (
 		<>
+			{circle && canCreateCircle && (
+				<CalendarCircle
+					agencies={formats.agencies}
+					draft={circle}
+					close={() => {
+						setCircle(undefined);
+						reloadEntries();
+					}}
+				/>
+			)}
 			<CalendarPage
 				besidePanel={freeTimesPanel}
 				linksPanel={consultant ? <CalendarLinksSection /> : undefined}
@@ -1492,7 +1514,9 @@ export const CalendarPageWired = () => {
 				onCreateOpenLink={
 					consultant && allowGuestInvite ? createOpenLink : undefined
 				}
-				onCreateCircle={consultant ? createCircle : undefined}
+				onCreateCircle={
+					consultant && canCreateCircle ? createCircle : undefined
+				}
 				onMove={consultant ? move : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
