@@ -77,6 +77,12 @@ export interface PanelHeaderProps {
 	'participantsTourTarget'?: string;
 	/** Role chip text ("Supervision" / "Beratung"). */
 	'chip'?: string;
+	/**
+	 * Room state chip beside the role chip — "Archiviert" for a read-only
+	 * Teamberatung (ADR-016). Neutral, never red: it is a state, not an
+	 * alert. The host passes the word.
+	 */
+	'statusChip'?: string;
 	'unreadCount'?: number;
 	/**
 	 * All secondary channels of the conversation (T15/T20). The channel
@@ -134,6 +140,7 @@ export const PanelHeader = ({
 	participants = [],
 	participantsTourTarget,
 	chip,
+	statusChip,
 	unreadCount = 0,
 	channels = [],
 	activeChannelId,
@@ -330,6 +337,14 @@ export const PanelHeader = ({
 						data-cy="panel-header-chip"
 					>
 						{chip}
+					</span>
+				)}
+				{statusChip && (
+					<span
+						className="panelHeader__chip panelHeader__chip--status"
+						data-cy="panel-header-status"
+					>
+						{statusChip}
 					</span>
 				)}
 				{unreadCount > 0 && (

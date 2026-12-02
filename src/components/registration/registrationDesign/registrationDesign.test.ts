@@ -574,3 +574,22 @@ describe('topic catalogue from the API', () => {
 		expect(groups[0].name).toBe('Alter');
 	});
 });
+
+describe('registrationDisabledButtonSx', () => {
+	it('takes the disabled colours from the scheme tokens, not from light-only literals', async () => {
+		const { registrationDisabledButtonSx } = await import(
+			'./registrationDesign'
+		);
+		const disabled = registrationDisabledButtonSx['&.Mui-disabled'];
+
+		// M3 disabled: on-surface at 12 % (container) and 38 % (content), so a
+		// dark device gets light ink on a dark fill (W2/W8).
+		expect(disabled.backgroundColor).toBe(
+			'color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 12%, transparent)'
+		);
+		expect(disabled.color).toBe(
+			'color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 38%, transparent)'
+		);
+		expect(JSON.stringify(disabled)).not.toMatch(/rgba\(0, 0, 0/);
+	});
+});

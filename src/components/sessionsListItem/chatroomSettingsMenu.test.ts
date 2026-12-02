@@ -30,6 +30,8 @@ const consultantSession = (
 	isGroupChatActive: false,
 	hasMatrixRoom: true,
 	isGroupChatSubscribed: false,
+	canModerateGroupChat: false,
+	groupModeratorCount: 0,
 	...overrides
 });
 
@@ -289,8 +291,10 @@ describe('getChatroomSettingsMenuVisibility', () => {
 					'showArchive',
 					'showChatSettings',
 					'showDearchive',
+					'showGroupInfo',
 					'showLeaveGroup',
-					'showRequestHelp'
+					'showRequestHelp',
+					'showStopGroup'
 				]);
 			});
 		});
@@ -388,15 +392,28 @@ describe('getChatroomSettingsMenuVisibility leave group', () => {
 		).toBe(false);
 	});
 
-	it('is withheld from counsellors, who leave from the chat header', () => {
+	it('is withheld from a counsellor who is the sole moderator (#1923)', () => {
 		expect(
 			getChatroomSettingsMenuVisibility(
 				ownedGroupChat({
 					isGroupChatActive: true,
-					isGroupChatSubscribed: true
+					isGroupChatSubscribed: true,
+					groupModeratorCount: 1
 				})
 			).showLeaveGroup
 		).toBe(false);
+	});
+
+	it('is offered to a counsellor when another moderator stays behind', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				ownedGroupChat({
+					isGroupChatActive: true,
+					isGroupChatSubscribed: true,
+					groupModeratorCount: 4
+				})
+			).showLeaveGroup
+		).toBe(true);
 	});
 
 	it('is withheld on a one-to-one session', () => {
@@ -404,6 +421,97 @@ describe('getChatroomSettingsMenuVisibility leave group', () => {
 			getChatroomSettingsMenuVisibility(
 				askerGroup({ isGroup: false, isSession: true })
 			).showLeaveGroup
+		).toBe(false);
+	});
+});
+
+// Interna (P0, 1 Dec 2026): the card menu mirrors the room header's group
+// entries (SessionMenuFlyoutGroup), so an internal group card is never menu-less.
+describe('getChatroomSettingsMenuVisibility group entries for counsellors', () => {
+	const internalGroup = (
+		overrides: Partial<ChatroomSettingsMenuInput> = {}
+	) =>
+		consultantSession({
+			isSession: false,
+			isGroup: true,
+			isAgencyCounselling: false,
+			isGroupChatActive: true,
+			isGroupChatSubscribed: true,
+			groupModeratorCount: 4,
+			...overrides
+		});
+
+	it('always offers group info to a counsellor', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(internalGroup()).showGroupInfo
+		).toBe(true);
+	});
+
+	it('offers group info on a group that is not running', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ isGroupChatActive: false })
+			).showGroupInfo
+		).toBe(true);
+	});
+
+	// Review (CodeRabbit, PR #2644): the info route needs the room id.
+	it('withholds group info while the group has no Matrix room', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ hasMatrixRoom: false })
+			).showGroupInfo
+		).toBe(false);
+	});
+
+	it('withholds group info on a one-to-one session', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(consultantSession()).showGroupInfo
+		).toBe(false);
+	});
+
+	it('withholds group info from the asker, whose menu has its own entries', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ isAsker: true, isConsultant: false })
+			).showGroupInfo
+		).toBe(false);
+	});
+
+	it('offers ending the group to a moderator of a running, joined group', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ canModerateGroupChat: true })
+			).showStopGroup
+		).toBe(true);
+	});
+
+	it('withholds ending the group from a member who does not moderate', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(internalGroup()).showStopGroup
+		).toBe(false);
+	});
+
+	it('withholds ending a group that is not running', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({
+					canModerateGroupChat: true,
+					isGroupChatActive: false
+				})
+			).showStopGroup
+		).toBe(false);
+	});
+
+	it('withholds ending the group from the asker', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({
+					isAsker: true,
+					isConsultant: false,
+					canModerateGroupChat: true
+				})
+			).showStopGroup
 		).toBe(false);
 	});
 });

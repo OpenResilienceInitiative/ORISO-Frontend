@@ -31,6 +31,7 @@ import {
 } from './sessionSearchPeople';
 import { DisplayFilterButton } from '../displayFilter/DisplayFilterButton';
 import { ReactComponent as OtherKindIcon } from '../../resources/img/icons/display-filter-other.svg';
+import { ReactComponent as CaseHandoverIcon } from '../../resources/img/icons/case-handover/case-handover.svg';
 import { FilterChipRow } from '../displayFilter/FilterChipRow';
 import { FilterChip as MenuChip } from '../displayFilter/FilterChip';
 import { ChipView, orderChipKinds } from '../displayFilter/displayFilterTypes';
@@ -116,6 +117,14 @@ interface SessionsListToolbarProps {
 	onSearchArchiveOnlyChange?: (archiveOnly: boolean) => void;
 	/** Confirm the current search selection (checkmark button / Enter). */
 	onSearchConfirm?: () => void;
+	/**
+	 * ADR-024 #7 Circle Select: how many cases are chosen for a handover.
+	 * From one case on, the check circle becomes the handover button with
+	 * this count and stays in the field while the menu is closed.
+	 */
+	caseHandoverSelectionCount?: number;
+	/** Opens the reason step for the chosen cases (right pane or full screen). */
+	onCaseHandoverOpen?: () => void;
 	activeChip: SessionToolbarChipFilter | null;
 	onChipToggle: (chip: SessionToolbarChipFilter) => void;
 	showConsultantActions: boolean;
@@ -369,6 +378,8 @@ export const SessionsListToolbar = ({
 	searchArchiveOnly = false,
 	onSearchArchiveOnlyChange,
 	onSearchConfirm,
+	caseHandoverSelectionCount = 0,
+	onCaseHandoverOpen,
 	activeChip,
 	onChipToggle,
 	showConsultantActions,
@@ -542,6 +553,18 @@ export const SessionsListToolbar = ({
 		setIsSearchViewOpen(false);
 	}, [canConfirmSearch, onSearchConfirm]);
 	const showSearchDropdown = isSearchViewOpen;
+	// ADR-024 #7: the circle carries the handover selection as soon as one
+	// case is chosen. While the open menu has a search to confirm, the check
+	// stays beside it, so a refined search is never swallowed by the reason
+	// step (Shazia on #2708).
+	const showCaseHandoverCircle =
+		caseHandoverSelectionCount > 0 && Boolean(onCaseHandoverOpen);
+	const showConfirmBesideCircle =
+		showCaseHandoverCircle && showSearchDropdown && canConfirmSearch;
+	const openCaseHandover = React.useCallback(() => {
+		setIsSearchViewOpen(false);
+		onCaseHandoverOpen?.();
+	}, [onCaseHandoverOpen]);
 	React.useEffect(() => {
 		onSearchOpenChange?.(showSearchDropdown);
 	}, [onSearchOpenChange, showSearchDropdown]);
@@ -745,7 +768,10 @@ export const SessionsListToolbar = ({
 							)}
 						</button>
 					) : (
-						<span className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter">
+						<span
+							className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter"
+							data-tour-target="sessions-display-filter"
+						>
 							<DisplayFilterButton
 								icon={displayFilter.icon}
 								label={displayFilter.label}
@@ -826,7 +852,59 @@ export const SessionsListToolbar = ({
 							ref={searchInputRef}
 						/>
 					</div>
-					{showSearchDropdown && canConfirmSearch ? (
+					{showCaseHandoverCircle && !showSearchDropdown && (
+						<button
+							type="button"
+							className="sessionsListToolbar__searchActionButton sessionsListToolbar__searchActionButton--beforeHandover"
+							onClick={resetSearch}
+							aria-label={translate(
+								'sessionList.toolbar.search.clear'
+							)}
+						>
+							<IconClose />
+						</button>
+					)}
+					{showConfirmBesideCircle && (
+						<button
+							type="button"
+							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--beforeHandover"
+							onClick={confirmSearch}
+							aria-label={translate(
+								'sessionList.toolbar.search.confirm'
+							)}
+							data-cy="sessions-list-search-confirm"
+						>
+							<IconCheck />
+						</button>
+					)}
+					{showCaseHandoverCircle ? (
+						// ADR-024 #7: the circle carries the selection; Enter
+						// in the field and the check beside it confirm the search.
+						<button
+							type="button"
+							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--handover"
+							onClick={openCaseHandover}
+							aria-label={translate(
+								'caseHandover.batch.openReason',
+								{ count: caseHandoverSelectionCount }
+							)}
+							data-cy="sessions-list-search-handover"
+						>
+							<CaseHandoverIcon
+								className="sessionsListToolbar__searchHandoverIcon"
+								aria-hidden
+								focusable="false"
+							/>
+							<span
+								className="sessionsListToolbar__searchHandoverCount"
+								aria-hidden
+							>
+								{caseHandoverSelectionCount > 99
+									? '99+'
+									: caseHandoverSelectionCount}
+							</span>
+						</button>
+					) : showSearchDropdown && canConfirmSearch ? (
 						<button
 							type="button"
 							className="sessionsListToolbar__searchConfirmButton"

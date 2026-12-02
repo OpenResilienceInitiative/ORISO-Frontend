@@ -122,7 +122,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		border: 0;
 		border-radius: 20px;
 		background: $caseHandoverAction;
-		color: #ffffff;
+		color: var(--m3-on-primary, #ffffff);
 		font-weight: 700;
 		cursor: pointer;
 
@@ -205,7 +205,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 		.sessionsList__caseHandoverBatchSubmit {
 			background: $caseHandoverAction;
-			color: #ffffff;
+			color: var(--m3-on-primary, #ffffff);
 
 			&:disabled {
 				background: $caseHandoverActionDisabled;
@@ -687,6 +687,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&__reloadWrapper {
 		margin: $grid-base-three auto;
 
+		.sessionsList__reloadNotice {
+			margin: 0 0 $grid-base;
+			text-align: center;
+		}
+
 		.button__item {
 			margin: 0 auto;
 			width: 100%;
@@ -1059,6 +1064,14 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		border-radius: 100px;
 		cursor: pointer;
 		padding: 0;
+
+		// ADR-024 #7: beside the handover circle the X takes its place in the
+		// row instead of lying under the circle at the field's end.
+		&--beforeHandover {
+			position: static;
+			flex-shrink: 0;
+			transform: none;
+		}
 	}
 
 	&__iconSvg {
@@ -1312,9 +1325,10 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 
 	&__chipBadge {
-		min-width: 16px;
-		height: 16px;
-		padding: 0 4px;
+		// rem: the count grows with Profil → Anzeige → Textgröße.
+		min-width: 1rem;
+		height: 1rem;
+		padding: 0 0.25rem;
 		border-radius: 999px;
 		background: var(--oriso-unread-indicator-color, #b1005e);
 		color: #ffffff;
@@ -1644,6 +1658,40 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		svg path {
 			fill: var(--m3-on-primary, #ffffff);
 		}
+
+		// Beside the handover circle while the open menu has a search to
+		// confirm (Shazia on #2708): its own place in the row.
+		&--beforeHandover {
+			margin-right: 4px;
+		}
+
+		// ADR-024 #7 Circle Select: the circle carries the handover
+		// selection — handover icon plus the count of chosen cases.
+		&--handover {
+			position: relative;
+			overflow: visible;
+		}
+	}
+
+	&__searchHandoverIcon {
+		width: 24px;
+		height: 24px;
+	}
+
+	// The count sits on the circle's edge; inverted colours keep it apart
+	// from the primary fill without relying on colour alone (it is a number).
+	&__searchHandoverCount {
+		@include unread-count-badge;
+
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		box-sizing: border-box;
+		border: 1.5px solid var(--m3-primary, #a5000a);
+		background-color: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+		font-weight: 600;
+		pointer-events: none;
 	}
 
 	&__searchEmpty {
@@ -1712,8 +1760,20 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		margin: 0 12px;
 	}
 
+	// Frank, 01.12.2026 (A): in the one scrolling list "Jetzt" stays pinned
+	// right under the filter chips instead of a floating "↑ Jetzt" button.
+	// The block slides up by the open future (`--tlp-future-shown`, written
+	// by `FutureZone`) plus the boundary's 8px top margin, so only the line
+	// and its pill stay in view; cards scroll beneath it.
 	.sessionsList__scrollContainer & {
+		position: sticky;
+		top: calc(-#{$grid-base} - var(--tlp-future-shown, 0px));
+		z-index: 12;
 		margin: 0;
+
+		.tlp__now {
+			background-color: $sessionShellSurface;
+		}
 	}
 }
 
@@ -1750,5 +1810,28 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&:focus-visible {
 		outline: 2px solid var(--m3-primary, #a5000a);
 		outline-offset: -2px;
+	}
+}
+
+// ADR-024 #7 on a phone: the reason step fills the full-screen sheet and
+// scrolls its own body, so its header and Back/Next stay on screen as in
+// the right pane (the sheet body would otherwise scroll them away).
+.caseHandoverReasonFullScreen.m3Dialog--fullScreen .m3Dialog__body {
+	display: flex;
+	flex-direction: column;
+	margin-right: 0;
+	overflow: hidden;
+}
+
+// Frank, 01.12.2026 *2: the session list left a 32 px band between the
+// filter chips and "Jetzt" (24 px under the chips + 8 px above the future
+// zone), and the same band above the first card without it. In this list the
+// chips sit one grid step above what follows; the calendar and the
+// notifications centre keep their own spacing.
+.sessionsList__innerWrapper .sessionsListToolbar__chipsScroll {
+	margin-bottom: $grid-base;
+
+	@include breakpoint($fromLarge) {
+		margin-bottom: $grid-base;
 	}
 }

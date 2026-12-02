@@ -116,7 +116,7 @@ export const getGroupChatWaitingAreaVisibility = (
 	};
 };
 
-interface StoppedGroupChatItem {
+export interface StoppedGroupChatItem {
 	id?: number;
 	matrixRoomId?: string | null;
 	repetitive?: boolean;

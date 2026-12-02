@@ -16,6 +16,11 @@ export interface VideoCheckProps {
 	name: string;
 	/** The person's animal: the picture whenever the camera is off. */
 	avatar: Avatar;
+	/**
+	 * Draws the person instead of `avatar`'s animal, e.g. a counsellor's
+	 * initials (Frank, 2026-12-01); `avatar` then only gives the colours.
+	 */
+	face?: (size: number) => React.ReactNode;
 	/** The live camera; without one the tile shows a neutral stand-in. */
 	stream?: MediaStream | null;
 	cameraOn: boolean;
@@ -41,6 +46,7 @@ export interface VideoCheckProps {
 export const VideoCheck = ({
 	name,
 	avatar,
+	face,
 	stream,
 	cameraOn,
 	cameraAvailable = true,
@@ -128,17 +134,20 @@ export const VideoCheck = ({
 						}}
 					>
 						<Box aria-hidden data-testid="video-avatar">
-							<AnimalAvatar
-								avatar={avatar}
-								size={phone ? 64 : 88}
-								outline={false}
-							/>
+							{face ? (
+								face(phone ? 64 : 88)
+							) : (
+								<AnimalAvatar
+									avatar={avatar}
+									size={phone ? 64 : 88}
+									outline={false}
+								/>
+							)}
 						</Box>
 						<Typography
 							sx={{
 								display: { xs: 'none', sm: 'block' },
-								fontSize:
-									'calc(0.875rem * var(--oriso-personal-text-scale, 1))',
+								fontSize: '0.875rem',
 								fontWeight: 500,
 								color: avatar.iconColor
 							}}
@@ -165,7 +174,15 @@ export const VideoCheck = ({
 						color: '#fff'
 					}}
 				>
-					<AnimalAvatar avatar={avatar} size={22} outline={false} />
+					{face ? (
+						face(22)
+					) : (
+						<AnimalAvatar
+							avatar={avatar}
+							size={22}
+							outline={false}
+						/>
+					)}
 					{micOn ? (
 						<MicLevelMeter
 							level={micLevel}
@@ -178,13 +195,11 @@ export const VideoCheck = ({
 					<Typography
 						title={name || undefined}
 						sx={{
-							fontSize:
-								'calc(0.8125rem * var(--oriso-personal-text-scale, 1))',
+							fontSize: '0.8125rem',
 							fontWeight: 600,
 							color: '#fff',
 							minWidth: 0,
-							maxWidth:
-								'calc(10rem * var(--oriso-personal-text-scale, 1))',
+							maxWidth: '10rem',
 							overflow: 'hidden',
 							textOverflow: 'ellipsis',
 							whiteSpace: 'nowrap'

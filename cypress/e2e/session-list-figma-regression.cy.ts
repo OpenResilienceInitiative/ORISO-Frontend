@@ -171,8 +171,12 @@ describe('Session list Figma regression', () => {
 		cy.get('@menuButton').click();
 		cy.get('.sessionsListItem__dropdownOption:not(:disabled)')
 			.first()
-			.should('have.focus')
-			.trigger('keydown', { key: 'Tab' });
+			.should('have.focus');
+		// Tab walks the entries and leaves the menu past the last one.
+		cy.get('.sessionsListItem__dropdownOption:not(:disabled)')
+			.last()
+			.focus();
+		cy.focused().trigger('keydown', { key: 'Tab' });
 		cy.get('.sessionsListItem__dropdown').should('not.exist');
 		cy.get('@menuButton').should('have.focus');
 

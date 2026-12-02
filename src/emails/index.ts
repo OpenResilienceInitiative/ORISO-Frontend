@@ -6,6 +6,7 @@
  */
 
 import { deDu } from './content/de-du';
+import { emailListRowMarkup } from './kit/emailAtoms';
 import { deSie } from './content/de-sie';
 import {
 	EMAIL_LOCALE_LANG,
@@ -223,7 +224,28 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	currentTime: '10:00',
 	proposedDate: '19.11.2026',
 	proposedTime: '14:30',
-	calendarUrl: 'https://beratung.example.org/booking/events'
+	calendarUrl: 'https://beratung.example.org/booking/events',
+
+	// The yearly list of absences without an end date (#2500). UserService
+	// builds the rows from the exported absence-row fragment, one per
+	// counsellor, each linking to that counsellor in the Admin.
+	absentCount: '3',
+	adminUrl: 'https://beratung.example.org/admin/consultants',
+	absentCounsellorRowsHtml: [
+		['M. Sandmann', '12.02.2026', '101'],
+		['K. Reuter', '03.09.2026', '102'],
+		['A. Okafor', '–', '103']
+	]
+		.map(([name, since, id]) =>
+			emailListRowMarkup([name, since], {
+				href: `https://beratung.example.org/admin/consultants/${id}/edit`
+			})
+		)
+		.join(''),
+	absentCounsellorRowsText:
+		'- M. Sandmann, 12.02.2026: https://beratung.example.org/admin/consultants/101/edit\n' +
+		'- K. Reuter, 03.09.2026: https://beratung.example.org/admin/consultants/102/edit\n' +
+		'- A. Okafor, –: https://beratung.example.org/admin/consultants/103/edit'
 };
 
 /**

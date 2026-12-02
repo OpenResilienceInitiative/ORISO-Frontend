@@ -25,12 +25,14 @@ import {
 } from './anonymousConsentInvariant';
 import clsx from 'clsx';
 import {
+	appendTeamArchivedNotice,
 	buildSupervisionTimeline,
 	scrollToEnd,
 	isMyMessage,
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
 	isTimelineAtBottom,
@@ -73,6 +75,11 @@ import {
 // B2: the stage composition (chatStage/) wired 1:1 — same DOM, same classes.
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
 import { teamCopy } from '../chatStage/teamChannelCopy';
+import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
+import {
+	isTeamRoomListed,
+	resolveTeamPanelNotice
+} from '../chatStage/teamPanelState';
 import { PanelHeader } from '../chatStage/PanelHeader';
 import { useSideChatIntroDismissed } from '../chatStage/sideChatIntroPreference';
 import { resolveEnquiryTeamChatState } from '../teamDiscussion/enquiryTeamChatState';
@@ -93,6 +100,7 @@ import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
 	buildSessionChannelPath,
 	channelFromId,
@@ -354,6 +362,13 @@ interface SessionItemProps {
 	/** Existing room or an eligible enquiry where opening may create it. */
 	teamDiscussionAvailable?: boolean;
 	teamDiscussionStatus?: TeamDiscussionStatus;
+	/** When the team room was archived (ADR-016) — shown in its notice. */
+	teamDiscussionArchiveDate?: string | null;
+	/**
+	 * The viewer is a joined member and the team room holds no message
+	 * (`isTeamRoomKnownEmpty`). An ARCHIVED room like that is not listed.
+	 */
+	teamDiscussionKnownEmpty?: boolean;
 	teamDiscussionResolved?: boolean;
 	teamDiscussionError?: boolean;
 	/**
@@ -2038,16 +2053,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [isScrolledToBottom]); // eslint-disable-line
 
-	const getPlaceholder = () => {
-		if (activeSession.isGroup) {
-			return translate('enquiry.write.input.placeholder.groupChat');
-		} else if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.asker');
-		} else if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.consultant');
-		}
-		return translate('enquiry.write.input.placeholder.asker');
-	};
+	const getPlaceholder = () =>
+		translate(
+			composerPlaceholderKey({
+				activeSession,
+				isAsker: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+				isConsultant: hasUserAuthority(
+					AUTHORITIES.CONSULTANT_DEFAULT,
+					userData
+				)
+			})
+		);
 
 	/* eslint-disable */
 	const handleScroll = useDebouncedCallback((e) => {
@@ -2514,9 +2530,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// the POST and then supplies this id. Do not expose an in-stage channel item
 	// until it can resolve to a real room, except for an eligible enquiry where
 	// selecting the item is what initiates that POST.
+	// Frank (01.12.): an archived Teamberatung without any message is not
+	// offered at all — only real correspondence earns the entry.
 	const canOpenTeamSideRoom =
 		isSupervisionPanelViewer &&
-		(hasTeamSideRoom || props.teamDiscussionAvailable === true);
+		(hasTeamSideRoom || props.teamDiscussionAvailable === true) &&
+		isTeamRoomListed({
+			status: props.teamDiscussionStatus,
+			knownEmpty: props.teamDiscussionKnownEmpty === true
+		});
 	// A stale/unauthorised `?channel=team` route must not leave a panel that
 	// can fall back to another room. Consume it only after lookup settles.
 	useEffect(() => {
@@ -2539,6 +2561,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// ONE breakpoint source for the phone layout (checklist 5): the app's
 	// `fromL` (900 px) = `STAGE_LAYOUT.DESKTOP_MIN_WIDTH`.
 	const { fromL, untilXS } = useResponsive();
+	/* At a larger personal text size the floating recovery notice keeps its
+	   344 px width and grows upwards over the conversation (400 px tall at
+	   150 %), so it joins the timeline as it does in a narrow chat. */
+	const personalDisplay = usePersonalDisplay();
+	const enlargedText =
+		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
 
 	// The panel the URL asks for, resolved against what exists. A thread
@@ -3068,7 +3096,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				}
 			);
 			return filterVisibleParticipants(
@@ -3105,6 +3135,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			activeSession.user?.username,
 			activeSession.consultant,
 			activeSession.isGroup,
+			activeSession.item?.moderators,
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
@@ -3366,7 +3397,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		if (!hasTeamSideRoom) {
 			return [];
 		}
-		return buildSupervisionTimeline(teamMessages, {
+		const opened = buildSupervisionTimeline(teamMessages, {
 			roomId: teamRoomId || '',
 			title: teamChannelTitle,
 			description: teamText('chatStage.panel.team.systemNotice'),
@@ -3374,6 +3405,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			dismissKind: 'team',
 			dismissed: teamIntroDismissed
 		});
+		// Frank (01.12.): an archived room ends with a system message that
+		// the enquiry was accepted and the Teamberatung is closed.
+		return props.teamDiscussionStatus === 'ARCHIVED' &&
+			teamMessages &&
+			teamMessages.length > 0
+			? appendTeamArchivedNotice(opened, {
+					roomId: teamRoomId || '',
+					archiveDate: props.teamDiscussionArchiveDate,
+					askerMatrixUserId: activeSession.item?.askerMatrixUserId
+				})
+			: opened;
 		// teamText is rebuilt each render from `translate` (stable per locale).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
@@ -3383,6 +3425,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		teamRoomId,
 		teamChannelTitle,
 		activeSession.item?.askerMatrixUserId,
+		props.teamDiscussionStatus,
+		props.teamDiscussionArchiveDate,
 		translate
 	]);
 
@@ -4048,7 +4092,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
-					{!blocksConversation && untilXS && (
+					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
 					{(!shouldBlockAnonymousInquiryChat ||
@@ -5369,15 +5413,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<PanelHeader
 						kind="team"
 						title={teamChannelTitle}
-						// The case this room is about — the same pseudonym
-						// the chat beside it carries, so it is obvious WHICH
-						// enquiry the team is discussing. It is not a leak:
-						// everyone in this room may already see the enquiry.
-						name={clientDisplayName}
-						// … but the name alone would read as "you are writing
-						// to her". ADR-016 §6 asks for a permanent marker;
-						// this is it.
+						// Frank (01.12.): it must be unmistakable WHICH
+						// conversation this panel is. "Teamberatung" is the
+						// heading; the case it is about — the same pseudonym
+						// the chat beside it carries — is the quieter second
+						// line. Not a leak: everyone in this room may already
+						// see the enquiry.
+						name={teamChannelTitle}
+						subtitle={clientDisplayName}
+						// ADR-016 §6 asks for a permanent "team only" marker.
 						chip={teamText('chatStage.panel.team.onlyMarker')}
+						statusChip={
+							props.teamDiscussionStatus === 'ARCHIVED'
+								? translate('teamDiscussion.archivedChip')
+								: undefined
+						}
 						participants={teamParticipants}
 						participantsTourTarget="team-panel-participants"
 						unreadCount={teamUnreadCount}
@@ -5415,34 +5465,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				}
 				banner={
-					props.teamDiscussionStatus === 'CLOSED' ? (
-						<InfoBanner
-							data-cy="team-chat-closed-banner"
-							title={translate('teamDiscussion.closed.title')}
-							text={translate('teamDiscussion.closed.text')}
-						/>
-					) : !teamMessages || teamMessages.length === 0 ? (
-						<InfoBanner
-							title={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? teamText(
-											'chatStage.panel.team.empty.title'
-										)
-									: teamChannelTitle
-							}
-							text={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? teamText(
-											'chatStage.panel.team.empty.text'
-										)
-									: translate(
-											'notifications.center.preview.empty'
-										)
-							}
-						/>
-					) : undefined
+					<TeamPanelBanner
+						notice={resolveTeamPanelNotice({
+							status: props.teamDiscussionStatus,
+							hasMessages: Boolean(
+								teamMessages && teamMessages.length > 0
+							),
+							rejected: isRejectedSession
+						})}
+						archiveDate={props.teamDiscussionArchiveDate}
+					/>
 				}
 				timeline={
 					<>

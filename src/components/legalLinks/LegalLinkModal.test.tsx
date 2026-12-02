@@ -115,9 +115,10 @@ describe('LegalLinkModal', () => {
 	/**
 	 * Platform scope: the login screen has no tenant yet, so the modal must
 	 * ignore any carrier-authored text a tenant later configures and render the
-	 * translated platform note instead, with the full binding document linked.
+	 * translated platform note instead — and nothing under it: no "open full
+	 * text" link (Frank, 2026-12-01).
 	 */
-	it('renders the platform note and full-text link when scope is platform', () => {
+	it('renders only the platform note when scope is platform', () => {
 		mockedContent.mockReturnValue({
 			kind: 'privacy',
 			content: '<p>Vom Träger gepflegter Datenschutztext.</p>'
@@ -143,14 +144,7 @@ describe('LegalLinkModal', () => {
 			screen.getByText('login.legal.platform.dataprotection')
 		).toBeTruthy();
 
-		const link = screen.getByRole('link');
-		expect(link.getAttribute('href')).toBe(
-			'https://platform.example/datenschutz'
-		);
-		expect(link.getAttribute('target')).toBe('_blank');
-		const rel = link.getAttribute('rel') ?? '';
-		expect(rel).toContain('noopener');
-		expect(rel).toContain('noreferrer');
+		expect(screen.queryByRole('link')).toBeNull();
 	});
 
 	/**
@@ -159,7 +153,8 @@ describe('LegalLinkModal', () => {
 	 * Opening them with `target="_blank"` boots the whole SPA a second time in a
 	 * new tab — "something completely new gets loaded" — which is precisely what
 	 * moving the text into a dialog was meant to stop. A same-origin target must
-	 * therefore be a router navigation, not a new tab.
+	 * therefore be a router navigation, not a new tab. The way out is offered
+	 * where no text is configured.
 	 */
 	it('navigates in-app instead of opening a tab when the full text is a route of this app', () => {
 		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
@@ -170,7 +165,6 @@ describe('LegalLinkModal', () => {
 					title="Datenschutz"
 					rawLabel="privacy"
 					url={`${window.location.origin}/datenschutz`}
-					scope="platform"
 					onClose={() => undefined}
 				/>
 			</MemoryRouter>
@@ -191,7 +185,6 @@ describe('LegalLinkModal', () => {
 					title="Datenschutz"
 					rawLabel="privacy"
 					url={`${window.location.origin}/datenschutz`}
-					scope="platform"
 					onClose={onClose}
 				/>
 			</MemoryRouter>

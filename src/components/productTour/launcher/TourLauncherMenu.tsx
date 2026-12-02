@@ -118,7 +118,7 @@ const placementStyle = (
 		[position.v === 'top' ? 'bottom' : 'top']: 'auto',
 		// SAFETY: a CSS custom property name; React passes it through to
 		// `style.setProperty`, which accepts any `--` name.
-		['--tourLauncher-menu-space' as string]: `${Math.min(
+		['--tour-launcher-menu-space' as string]: `${Math.min(
 			MENU_MAX_HEIGHT,
 			menuSpace
 		)}px`

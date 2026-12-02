@@ -515,6 +515,10 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 										activeSession.item.participants
 									}
 									hideHeadline
+									isInternalGroup={
+										getModality(activeSession) ===
+										Modality.INTERNAL_GROUP
+									}
 								/>
 							) : undefined
 						}

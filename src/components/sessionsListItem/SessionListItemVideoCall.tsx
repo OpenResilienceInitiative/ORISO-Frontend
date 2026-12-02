@@ -30,7 +30,12 @@ export const SessionListItemVideoCall = (
 					{translate('videoCall.incomingCall.ignored')}
 				</>
 			)}
-			<CallOffIcon className="sessionsListItem__videoCallMessageIcon" />
+			{/* ADR-023: decoration; the sentence before it names it. */}
+			<CallOffIcon
+				className="sessionsListItem__videoCallMessageIcon"
+				aria-hidden="true"
+				focusable="false"
+			/>
 		</div>
 	);
 };

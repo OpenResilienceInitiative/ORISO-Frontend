@@ -15,7 +15,7 @@ const ICONS: Record<CallDeviceKind, React.ReactNode> = {
 	speaker: <VolumeUpRoundedIcon />
 };
 
-const deviceLabelSize = 'calc(0.875rem * var(--oriso-personal-text-scale, 1))';
+const deviceLabelSize = '0.875rem';
 
 export interface DevicePickerProps {
 	kind: CallDeviceKind;

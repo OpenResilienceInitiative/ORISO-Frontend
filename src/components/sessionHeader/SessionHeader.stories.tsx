@@ -261,13 +261,13 @@ const buildGroupSession = ({
 		''
 	);
 
-// 1. Group, ≤4 members (design shows individual member avatars).
+// 1. Group, ≤3 members (design shows individual member avatars).
 export const mockGroupSessionSmall = () => ({
 	session: buildGroupSession(),
-	members: makeMembers(4)
+	members: makeMembers(3)
 });
 
-// 2. Group, >4 members (design shows a "+N" overflow badge).
+// 2. Group, >3 members (three faces + a "+N" badge, Frank 1 Dec 2026).
 export const mockGroupSessionLarge = () => ({
 	session: buildGroupSession(),
 	members: makeMembers(27)
@@ -543,8 +543,8 @@ export const mockActiveConversationWithParticipants = () => ({
 	}
 });
 
-// 9. Six visible participants (asker, consultant, four supervisors) → four
-// avatars + "+2" (FE#1193 Job 2); the silent members never count.
+// 9. Six visible participants (asker, consultant, four supervisors) → three
+// faces + a "+3" badge (Frank, 1 Dec 2026); the silent members never count.
 export const mockActiveConversationManyParticipants = () => ({
 	session: buildSingleSession(STATUS_ACTIVE),
 	members: [
@@ -712,8 +712,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Group chat with ≤4 members.
- * Expected (Figma #430): every member avatar is shown (no cap), no overflow badge.
+ * Group chat with ≤3 members.
+ * Expected: every member avatar is shown, no "+N" badge.
  * Uses the canonical 48px stack shared with the 1:1 and side-panel headers.
  */
 export const GroupChatSmall: Story = {
@@ -722,7 +722,7 @@ export const GroupChatSmall: Story = {
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4)
+			).toHaveLength(3)
 		);
 		for (const avatar of canvasElement.querySelectorAll(
 			'[data-cy="participant-avatar"]'
@@ -749,7 +749,7 @@ export const GroupChatHover: Story = {
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4)
+			).toHaveLength(3)
 		);
 		const avatars = canvasElement.querySelectorAll<HTMLElement>(
 			'[data-cy="participant-avatar"]'
@@ -772,9 +772,10 @@ export const GroupChatHover: Story = {
 };
 
 /**
- * Group chat with >4 members (27 here).
- * Expected (#1193 Job 2, Figma #430 cap): four overlapping avatars, then a
- * "+23" chip for the participants that do not fit.
+ * Group chat with >3 members (27 here).
+ * Expected (Frank, 1 Dec 2026 — the session-list card's stack): three
+ * overlapping avatars, then a "+24" badge on the last one that opens the
+ * folded participants.
  */
 export const GroupChatLarge: Story = {
 	render: () => renderGroupHeader(mockGroupSessionLarge()),
@@ -787,12 +788,12 @@ export const GroupChatLarge: Story = {
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toContain('+23');
-			// Current 48px header avatars, the remaining 23 collapse into the chip.
+			).toContain('+24');
+			// Current 48px header avatars, the remaining 24 fold into the badge.
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
 					.length
-			).toBe(4);
+			).toBe(3);
 			for (const avatar of canvasElement.querySelectorAll(
 				'[data-cy="participant-avatar"]'
 			))
@@ -1216,21 +1217,21 @@ export const ActiveConversationParticipants: Story = {
 	}
 };
 
-/** FE#1193 Job 2: beyond four participants the tail folds into "+N". */
+/** Beyond three participants the tail folds into a "+N" badge (Frank, 1 Dec 2026). */
 export const ActiveConversationManyParticipants: Story = {
-	name: 'Active conversation — six participants, "+2"',
+	name: 'Active conversation — six participants, "+3"',
 	render: () => renderSessionHeader(mockActiveConversationManyParticipants()),
 	play: async ({ canvasElement }) => {
 		await waitFor(() => {
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4);
+			).toHaveLength(3);
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toBe('+2');
+			).toBe('+3');
 		});
-		// The "+2" chip sits in the flow, before the title — never over it.
+		// The "+3" badge overhangs the last face but never reaches the title.
 		const chip = canvasElement
 			.querySelector('[data-cy="participant-overflow"]')!
 			.getBoundingClientRect();
@@ -1250,19 +1251,34 @@ export const ActiveConversationManyParticipants: Story = {
  * buttons move into the kebab on the phone is Frank's call (stage v3 review).
  */
 export const ActiveConversationManyParticipantsPhone: Story = {
-	name: 'Active conversation — six participants on the phone (1 + "+5")',
+	name: 'Active conversation — six participants on the phone (faces that fit + "+N")',
 	globals: phone390Globals,
 	render: () => renderSessionHeader(mockActiveConversationManyParticipants()),
 	play: async ({ canvasElement }) => {
+		// Frank, 1 Dec 2026: at least one face, the "+N" badge right next to
+		// it, and more faces wherever the name can spare the room.
 		await waitFor(() => {
-			expect(
-				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(1);
+			const faces = canvasElement.querySelectorAll(
+				'[data-cy="participant-avatar"]'
+			).length;
+			expect(faces).toBeGreaterThanOrEqual(1);
+			expect(faces).toBeLessThanOrEqual(3);
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toBe('+5');
+			).toBe(`+${6 - faces}`);
 		});
+		const lastFace = [
+			...canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
+		]
+			.at(-1)!
+			.getBoundingClientRect();
+		const badge = canvasElement
+			.querySelector('[data-cy="participant-overflow"]')!
+			.getBoundingClientRect();
+		// The badge sits on the last face, not somewhere else in the row.
+		await expect(badge.left).toBeLessThan(lastFace.right);
+		await expect(badge.right).toBeGreaterThan(lastFace.right);
 		const { titleRect } = await expectTitleClearOfActions(canvasElement);
 		const stackElement = canvasElement.querySelector(
 			'[data-cy="session-header-participants"]'
@@ -2053,18 +2069,9 @@ export const OneToOneAppointmentWithSupervisor: Story = {
 	}
 };
 
+// 200 % comes from `globals.textSize` (root font-size, like the app).
 const inNarrowPaneAt200 = (header: React.ReactNode) => (
-	<div
-		data-oriso-personal-text-size="200"
-		style={
-			{
-				'maxInlineSize': 320,
-				'--oriso-personal-text-scale': 2
-			} as React.CSSProperties
-		}
-	>
-		{header}
-	</div>
+	<div style={{ maxInlineSize: 320 }}>{header}</div>
 );
 
 const expectWholeHeaderText = async (canvasElement: HTMLElement) => {
@@ -2091,7 +2098,8 @@ export const SingleRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'phone320' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () =>
 		inNarrowPaneAt200(
@@ -2132,7 +2140,8 @@ export const GroupRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'tablet820' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () => inNarrowPaneAt200(renderGroupHeader(mockGroupSessionSmall())),
 	play: async ({ canvasElement }) => expectWholeHeaderText(canvasElement)

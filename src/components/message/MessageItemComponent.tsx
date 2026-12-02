@@ -52,6 +52,10 @@ import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
+import {
+	TEAM_ARCHIVED_MESSAGE_TYPE,
+	teamArchivedNoticeText
+} from './teamArchivedNotice';
 import { recognizeLegacyAppointmentNotice } from './appointmentNotice';
 import { apiCallStateRead } from '../../api/apiCallState';
 import { callManager } from '../../services/CallManager';
@@ -291,7 +295,14 @@ export interface MessageItem {
 		| 'rm'
 		| 'room-removed-read-only'
 		| 'room-set-read-only'
-		| 'blur-removed';
+		| 'blur-removed'
+		/* Frontend-rendered: archived Teamberatung (teamArchivedNotice.ts). */
+		| 'team-archived';
+	/**
+	 * `team-archived` only: the server's archive date, or null when unknown.
+	 * Kept apart from `messageTime`, which may be a synthetic ordering time.
+	 */
+	teamArchiveDate?: string | null;
 	rid: string;
 	isVideoActive?: boolean;
 	callLifecycle?: CallLifecycleMessage;
@@ -421,6 +432,7 @@ export const MessageItemComponent = ({
 	file,
 	isNotRead,
 	t,
+	teamArchiveDate,
 	rid,
 	handleDecryptionErrors,
 	handleDecryptionSuccess,
@@ -1459,9 +1471,15 @@ export const MessageItemComponent = ({
 	const acceptedDescription = translate(
 		'notifications.events.inquiryAccepted.text'
 	);
+	/* A takeover's stored description is the client-safe text the admin
+	   configured for the reason (UserService resolves it in the session
+	   language; never the internal reason or explanation). It is what the
+	   advice seeker is meant to read, so the generic client wording only fills
+	   in when the server sent none. */
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
-		: isClientWordedTakeover(parsedMessage)
+		: isClientWordedTakeover(parsedMessage) &&
+			  !parsedMessage.systemNotificationDescription?.trim()
 			? translate('caseHandover.systemMessage.tookOverBody', {
 					advisor: parsedMessage.systemNotificationUsername
 				})
@@ -3008,9 +3026,34 @@ export const MessageItemComponent = ({
 		hideSystemMessages &&
 		(isSystemNotification ||
 			Boolean(alias?.messageType) ||
-			t === BLUR_REMOVED_MESSAGE_TYPE)
+			t === BLUR_REMOVED_MESSAGE_TYPE ||
+			t === TEAM_ARCHIVED_MESSAGE_TYPE)
 	) {
 		return null;
+	}
+
+	/* Frank (01.12.): an archived Teamberatung ends with a platform notice —
+	   the chat's info card, on the left, written by the platform. */
+	if (t === TEAM_ARCHIVED_MESSAGE_TYPE) {
+		const archived = teamArchivedNoticeText(
+			teamArchiveDate,
+			translate,
+			i18n?.language || 'de'
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={archived.title}
+					timestamp={
+						teamArchiveDate ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="team-archived-notice"
+				>
+					<p>{archived.text}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
 	}
 
 	if (callLifecycle && callLifecycle.roomRef === rid) {

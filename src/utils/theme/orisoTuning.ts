@@ -61,6 +61,14 @@ export const ACCENT_MAX_CHROMA = 24;
 export const TOO_PALE_CHROMA = 12;
 
 /**
+ * The primary seed the installation ships with: the shipped `--m3-primary`
+ * token (mui-variables-mapping.scss) is this seed's palette. Used wherever no
+ * platform, Träger or Beratungsstelle primary is configured, so their
+ * override flows through and nothing else hardcodes a brand colour.
+ */
+export const DEFAULT_PRIMARY_SEED = '#a5000a';
+
+/**
  * Oriso default signal palette (no admin signal seed): the benchmark
  * error family. The container chroma in the benchmark does not follow
  * the generic container recipe, so the defaults are anchored as data.

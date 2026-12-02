@@ -39,6 +39,10 @@ import {
 import { config } from '../../../resources/scripts/config';
 import { SidePanel, InfoBanner } from '../SidePanel';
 import { teamCopy } from '../teamChannelCopy';
+import { TeamPanelBanner } from '../TeamPanelBanner';
+import { resolveTeamPanelNotice } from '../teamPanelState';
+import { appendTeamArchivedNotice } from '../../session/sessionHelpers';
+
 import { PanelHeader } from '../PanelHeader';
 import { PanelCallActions } from '../PanelCallActions';
 import { ChannelSwitcherFab } from '../ChannelSwitcherFab';
@@ -137,6 +141,11 @@ export interface ConsultantSessionStageProps {
 	teamUnread?: number;
 	/** An existing but still empty team room — the "start it" state. */
 	teamEmpty?: boolean;
+	/**
+	 * The team room was archived when the enquiry was accepted (ADR-016):
+	 * read-only, "Archiviert" in the header and a notice with the date.
+	 */
+	teamArchived?: boolean;
 	fabDefaultOpen?: boolean;
 	/** T1: hide the FAB while a panel is open (its header offers the channels). */
 	fabHidden?: boolean;
@@ -156,6 +165,8 @@ export interface ConsultantSessionStageProps {
 	withoutComposer?: boolean;
 }
 
+/** Story archive date of the team room (ADR-016: archived on accept). */
+const TEAM_ARCHIVE_DATE = '2026-11-24T07:49:25';
 const noop = () => {};
 const handlers = {
 	handleDecryptionErrors: noop,
@@ -172,6 +183,7 @@ const clientParticipant: StackParticipant = {
 };
 const counsellorParticipant: StackParticipant = {
 	userId: COUNSELLOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'mona.s@oriso.invalid',
 	displayName: COUNSELLOR_NAME,
 	firstName: 'Mona',
@@ -179,16 +191,19 @@ const counsellorParticipant: StackParticipant = {
 };
 const teamMateAParticipant: StackParticipant = {
 	userId: TEAM_MATE_A_MATRIX_ID,
+	isCounsellor: true,
 	username: 'jonas.k',
 	displayName: TEAM_MATE_A_NAME
 };
 const teamMateBParticipant: StackParticipant = {
 	userId: TEAM_MATE_B_MATRIX_ID,
+	isCounsellor: true,
 	username: 'aylin.d',
 	displayName: TEAM_MATE_B_NAME
 };
 const supervisorParticipant: StackParticipant = {
 	userId: SUPERVISOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'bettina.b@oriso.invalid',
 	displayName: SUPERVISOR_NAME,
 	firstName: 'Bettina',
@@ -663,9 +678,10 @@ function TeamRoom({
 	focusChannelButton,
 	unread = 0,
 	empty = false,
+	archived = false,
 	compactComposer = false,
 	flushComposer = false
-}: RoomProps & { unread?: number; empty?: boolean }) {
+}: RoomProps & { unread?: number; empty?: boolean; archived?: boolean }) {
 	const { t } = useTranslation();
 	const copy = teamCopy(t);
 	const title = copy('chatStage.panel.team.title');
@@ -678,16 +694,32 @@ function TeamRoom({
 							copy('chatStage.panel.team.systemNotice')
 						)
 					]
-				: [
-						teamSystemNotice(
-							title,
-							copy('chatStage.panel.team.systemNotice')
-						),
-						...teamMessages()
-					],
+				: archived
+					? // Same helper as the app: the room ends with the
+						// platform info card (Frank, 01.12.).
+						appendTeamArchivedNotice(
+							[
+								teamSystemNotice(
+									title,
+									copy('chatStage.panel.team.systemNotice')
+								),
+								...teamMessages()
+							],
+							{
+								roomId: TEAM_ROOM_ID,
+								archiveDate: TEAM_ARCHIVE_DATE
+							}
+						)
+					: [
+							teamSystemNotice(
+								title,
+								copy('chatStage.panel.team.systemNotice')
+							),
+							...teamMessages()
+						],
 		// `copy` is rebuilt each render from `t` (stable per locale).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[t, empty, title]
+		[t, empty, archived, title]
 	);
 	return (
 		<SidePanel
@@ -699,8 +731,14 @@ function TeamRoom({
 				<PanelHeader
 					kind="team"
 					title={title}
-					name={CLIENT_NAME}
+					// Same as the app: "Teamberatung" is the heading, the
+					// case it is about the second line (Frank, 01.12.).
+					name={title}
+					subtitle={CLIENT_NAME}
 					chip={copy('chatStage.panel.team.onlyMarker')}
+					statusChip={
+						archived ? t('teamDiscussion.archivedChip') : undefined
+					}
 					// ADR-002 in reverse: these colleagues are SILENT in the
 					// session room and named here. The client is absent.
 					participants={[
@@ -719,12 +757,14 @@ function TeamRoom({
 				/>
 			}
 			banner={
-				empty ? (
-					<InfoBanner
-						title={copy('chatStage.panel.team.empty.title')}
-						text={copy('chatStage.panel.team.empty.text')}
-					/>
-				) : undefined
+				<TeamPanelBanner
+					notice={resolveTeamPanelNotice({
+						status: archived ? 'ARCHIVED' : 'OPEN',
+						// The system notice alone does not count as a message.
+						hasMessages: !empty
+					})}
+					archiveDate={archived ? TEAM_ARCHIVE_DATE : undefined}
+				/>
 			}
 			timeline={
 				<MessageTimeline
@@ -738,22 +778,25 @@ function TeamRoom({
 				/>
 			}
 			composer={
-				<MessageSubmitInterfaceComponent
-					placeholder={copy(
-						'chatStage.panel.team.composer.placeholder'
-					)}
-					targetRoomId={TEAM_ROOM_ID}
-					targetChannelKind="team"
-					teamDiscussion
-					hideSupervisorAudience
-					compactHeight={compactComposer}
-					flushCorner={flushComposer ? 'bottom-right' : undefined}
-					accent="team"
-					onSendButton={noop}
-					isTyping={noop}
-					language="de"
-					onMobileNavigateBack={onBack}
-				/>
+				// Archived: read-only like the app — no composer.
+				archived ? undefined : (
+					<MessageSubmitInterfaceComponent
+						placeholder={copy(
+							'chatStage.panel.team.composer.placeholder'
+						)}
+						targetRoomId={TEAM_ROOM_ID}
+						targetChannelKind="team"
+						teamDiscussion
+						hideSupervisorAudience
+						compactHeight={compactComposer}
+						flushCorner={flushComposer ? 'bottom-right' : undefined}
+						accent="team"
+						onSendButton={noop}
+						isTyping={noop}
+						language="de"
+						onMobileNavigateBack={onBack}
+					/>
+				)
 			}
 			switcher={switcher}
 		/>
@@ -935,6 +978,7 @@ export function ConsultantSessionStage({
 	withTeam = false,
 	teamUnread = 0,
 	teamEmpty = false,
+	teamArchived = false,
 	fabDefaultOpen = false,
 	fabHidden = true,
 	supervisionCalls = 'both',
@@ -1165,6 +1209,7 @@ export function ConsultantSessionStage({
 									variant="fullscreen"
 									unread={teamUnread}
 									empty={teamEmpty}
+									archived={teamArchived}
 									onBack={backToMain}
 									switcher={backFab}
 									channels={channels}
@@ -1253,6 +1298,7 @@ export function ConsultantSessionStage({
 				variant={panelVariant}
 				unread={teamUnread}
 				empty={teamEmpty}
+				archived={teamArchived}
 				channels={channels}
 				activeChannelId={activeChannelId}
 				onSelectChannel={selectFromHeader}

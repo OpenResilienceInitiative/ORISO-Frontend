@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Appointments in the conversation list",
-		"description": "How the list shows upcoming appointments. Applies on all devices.",
+		"description": "How the conversation list shows your upcoming appointments. The small preview shows your choice. Applies on all devices.",
 		"scrollModel": {
-			"legend": "Scrolling",
-			"panes": "Two areas",
-			"single": "One timeline",
-			"panesHint": "Upcoming appointments on top, past conversations below.",
-			"singleHint": "One continuous list: the future opens when you pull past \"Now\"."
+			"legend": "List layout",
+			"panes": "Appointments on top, conversations below",
+			"single": "Everything in one timeline",
+			"panesHint": "Upcoming appointments get their own area at the top. Your conversations follow below. You scroll each area on its own.",
+			"singleHint": "Appointments and conversations share one continuous list, divided by the \"Now\" line. Upcoming appointments open when you pull past \"Now\"."
 		},
 		"reveal": {
-			"legend": "When appointments are coming up, show",
+			"legend": "When appointments are coming up, show right away",
 			"none": "Nothing",
 			"next": "The next appointment",
 			"half": "Half the list",
-			"most": "Almost everything"
+			"most": "Almost everything",
+			"noneHint": "The appointment area stays closed. You open it yourself when you need it.",
+			"nextHint": "Your next appointment is visible right away. Your conversations start directly below.",
+			"halfHint": "Appointments fill the top half of the list, conversations the bottom half.",
+			"mostHint": "Appointments fill almost the whole list. Your conversations are further down."
 		},
 		"pastDate": {
 			"legend": "Date on past conversations",
 			"corner": "In the corner of the card",
 			"line": "In its own line",
-			"off": "Do not show"
+			"off": "Do not show",
+			"cornerHint": "The date sits small in the corner of each card. Cards stay compact.",
+			"lineHint": "The date gets its own line. Easy to read; cards get a little taller.",
+			"offHint": "Cards show no date. The order of the list stays the same."
 		},
 		"writeFailed": "The setting could not be saved. Please try again."
 	},
@@ -520,6 +527,10 @@
 				"empty": {
 					"title": "Start team consultation",
 					"text": "Write the first message to your team below."
+				},
+				"archivedNotice": {
+					"title": "Team consultation archived",
+					"text": "The enquiry was accepted ({{date}}). The team consultation is now closed; the team can still read its history."
 				}
 			}
 		},
@@ -817,7 +828,9 @@
 					"asker": "Write us what moves you.",
 					"askerAfterFirstMessage": "Forgot something? Just send another message?",
 					"consultant": "Write a message to client",
-					"groupChat": "Write message"
+					"groupChat": "Write message",
+					"circle": "Write a message to the circle",
+					"internal": "Write a message to your colleagues"
 				},
 				"forgotSomething": {
 					"text": "Forgot something? Just send another message?"
@@ -936,6 +949,11 @@
 			"PARTICIPANT": "Participant",
 			"headline": "Counsellor roles",
 			"remove": "Remove from group",
+			"removeConfirm": {
+				"question": "Remove from the group?",
+				"description": "They will no longer see this group in their list.",
+				"submit": "Remove"
+			},
 			"removeError": "The participant could not be removed. Please try again.",
 			"roleLabel": "Role for {{name}}",
 			"transfer": "Transfer primary ownership",
@@ -1208,6 +1226,7 @@
 				"role": {
 					"asker": "Advice seeker",
 					"consultant": "Counsellor",
+					"colleague": "Colleague",
 					"supervisor": "Supervisor"
 				}
 			},
@@ -1261,6 +1280,8 @@
 					"moderatorHeadline": "The group session starts {{eta}}.",
 					"moderatorOverdueHeadline": "The group is waiting.",
 					"moderatorSubtitle": "You can start the chat whenever you are ready.",
+					"moderatorSubtitleAudio": "You can start the audio call whenever you are ready.",
+					"moderatorSubtitleVideo": "You can start the video call whenever you are ready.",
 					"netiquetteLabel": "Netiquette · rule {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "The wait is getting a little awkward …",
@@ -1901,8 +1922,7 @@
 			},
 			"platform": {
 				"impressum": "You are not signed in with a counselling centre yet — this note is about the platform itself.\n\nPlaceholder: this is not the published legal notice yet. It stands here until the platform operator has entered their details.\n\nPlatform operator: [name and legal form]. Registered office: [address]. Represented by: [authorised representatives]. Register entry: [register court and number]. VAT identification number: [VAT ID]. Contact: [email address], [phone number].\n\nThe platform operator does not provide the counselling. The platform carries several counselling services and specialist areas; they are run by independent carriers and their counselling centres. Those are responsible for the counselling itself and have their own legal notice. The platform operator provides and runs the technology and passes your enquiry on to the counselling centre in charge.\n\nYou see your counselling centre's legal notice once you have chosen one.",
-				"dataprotection": "You are not signed in with a counselling centre yet — this note is about the platform itself.\n\nPlaceholder: this is not the published privacy policy yet. It stands here until the platform operator has entered their details.\n\nController for the platform: [name, legal form, address]. Data protection officer: [name, contact]. Supervisory authority: [name and address].\n\nOnly the data that signing in requires is processed: the name you choose, a password, and an email address if you provide one for recovery. Your messages are end-to-end encrypted: they become readable only on your device and at your counselling centre. The platform operator cannot technically read counselling content.\n\nThe platform carries several counselling services and specialist areas. The counselling is provided by independent carriers and their counselling centres; they process the data of your counselling largely themselves and on their own responsibility. The platform operator provides and runs the technology and forwards your enquiry to the counselling centre in charge. Where both decide on purposes and means together, they do so as joint controllers; which duty is met by whom is set out in the agreement between platform operator and carrier.\n\nWhat your counselling centre processes beyond that is set out in its own privacy policy. You see it before you write your first message.\n\nYour rights: access, rectification, erasure, restriction of processing, data portability, objection, and complaint to the supervisory authority. Please use [contact route for data subject requests].",
-				"fullText": "Open the full text"
+				"dataprotection": "You are not signed in with a counselling centre yet — this note is about the platform itself.\n\nPlaceholder: this is not the published privacy policy yet. It stands here until the platform operator has entered their details.\n\nController for the platform: [name, legal form, address]. Data protection officer: [name, contact]. Supervisory authority: [name and address].\n\nOnly the data that signing in requires is processed: the name you choose, a password, and an email address if you provide one for recovery. Your messages are end-to-end encrypted: they become readable only on your device and at your counselling centre. The platform operator cannot technically read counselling content.\n\nThe platform carries several counselling services and specialist areas. The counselling is provided by independent carriers and their counselling centres; they process the data of your counselling largely themselves and on their own responsibility. The platform operator provides and runs the technology and forwards your enquiry to the counselling centre in charge. Where both decide on purposes and means together, they do so as joint controllers; which duty is met by whom is set out in the agreement between platform operator and carrier.\n\nWhat your counselling centre processes beyond that is set out in its own privacy policy. You see it before you write your first message.\n\nYour rights: access, rectification, erasure, restriction of processing, data portability, objection, and complaint to the supervisory authority. Please use [contact route for data subject requests]."
 			}
 		},
 		"password": {
@@ -2624,7 +2644,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Counsellor access request",
-				"text": "A counsellor requested access to this case. Your consent is required by policy."
+				"text": "A counsellor requested access to this case. Your consent is required by policy.",
+				"optOut": {
+					"title": "Your counselling continues",
+					"text": "Your counselling will now be continued by {{requesterName}}. You can object.",
+					"someone": "another counsellor"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "New counsellor took over your case",
@@ -2721,6 +2746,14 @@
 			"appointmentCancelled": {
 				"title": "Appointment cancelled",
 				"text": "A scheduled appointment has been cancelled."
+			},
+			"appointmentCancelledAbsence": {
+				"title": "Appointment cancelled",
+				"text": "Your counsellor is away at that time, so the appointment was cancelled. You can arrange a new one in the conversation."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Appointments cancelled during your absence",
+				"text": "Cancelled appointments and group dates: {{cancelled}}. Advice seekers and participants have been notified."
 			},
 			"appointmentBriefing": {
 				"title": "Appointments briefing",
@@ -2945,7 +2978,7 @@
 					"loadError": "The contact person could not be loaded right now.",
 					"chatFallbackName": "Centre contact person"
 				},
-				"label": "Beratungsstelle",
+				"label": "Counselling centre",
 				"registrationLink": {
 					"notification": {
 						"text": "Registration link to the counseling center copied to clipboard!",
@@ -3000,7 +3033,9 @@
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
-					"title": "Request saved"
+					"title": "Request saved",
+					"errorTaken": "Another counsellor already uses this name. Please choose another name.",
+					"errorRetry": "The contact link name could not be saved right now. Please reload the page and try again."
 				},
 				"status": {
 					"active": "Active link name: {{slug}}",
@@ -4252,6 +4287,20 @@
 				"DENIED": "The handover was denied.",
 				"CLIENT_CONSENT_DECLINED": "The client declined the handover.",
 				"WITHDRAWN": "The offer was withdrawn."
+			},
+			"pennant": {
+				"pending": "Handover offered",
+				"awaitingClient": "Handover: consent pending",
+				"declined": "Handover declined",
+				"pendingFor": "You offered this consultation to {{name}}. Waiting for their answer.",
+				"pendingNoName": "You offered this consultation to a colleague. Waiting for their answer.",
+				"awaitingClientFor": "{{name}} accepted the handover. Waiting for the client's consent.",
+				"awaitingClientNoName": "The colleague accepted the handover. Waiting for the client's consent.",
+				"declinedBy": "{{name}} declined the handover.",
+				"declinedNoName": "The colleague declined the handover.",
+				"pendingHint": "Click to see the status or withdraw the offer.",
+				"declinedHint": "Click to offer the consultation again.",
+				"staffOnly": "Visible to counsellors only."
 			}
 		},
 		"copy": "This case is visible as metadata only. Select a handover reason and explain why you need access.",
@@ -4260,11 +4309,19 @@
 			"confirm": "Request selected",
 			"required": "Select at least one case and a reason, and add an explanation where it is required.",
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
-			"selectCase": "Select",
+			"selectCase": "Select case",
 			"selectedCount": "{{count}} selected",
+			"openReason_one": "Open the case handover for {{count}} case",
+			"openReason": "Open the case handover for {{count}} cases",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
-			"clearSelection": "Clear selection"
+			"clearSelection": "Clear selection",
+			"menu": {
+				"selectAllOf": "Select all cases of {{name}}",
+				"counsellorRole": "Counsellor",
+				"askerRole": "Advice seeker"
+			},
+			"appointmentMark": "Next appointment"
 		},
 		"consent": {
 			"sender": "Carimat",
@@ -4297,6 +4354,7 @@
 				"notificationsAction": "Set up notifications",
 				"granted": "Access has been confirmed.",
 				"closed": "This request is complete. No further decision is pending.",
+				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
 			},
@@ -4331,15 +4389,34 @@
 			"awaitingApproval": "Awaiting approval",
 			"awaitingApprovalShort": "Requested",
 			"hiddenPreview": "Information hidden until request is approved",
-			"requestAccess": "Request access"
+			"requestAccess": "Request access",
+			"withdrawRequest": "Withdraw request",
+			"openCase": "Open case",
+			"withdrawFailed": {
+				"title": "Request not withdrawn",
+				"text": "The request was decided in the meantime or the server could not be reached. Please try again."
+			}
 		},
 		"pending": {
 			"copy": "Your request was recorded and is waiting for the configured policy decision.",
 			"title": "Awaiting approval"
 		},
 		"policy": {
-			"clientConsentRequired": "Client consent is required before access can be activated.",
-			"defaultAuthority": "Platform handover policy"
+			"defaultAuthority": "Platform handover policy",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: The client must agree before the handover."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Handover right away. The client is informed and can object."
+				},
+				"NONE": {
+					"short": "Informed",
+					"text": "Informed: The client learns about the handover but cannot object (part of the terms of use)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Loading reasons"
@@ -4360,10 +4437,6 @@
 		"title": "Request access",
 		"menu": {
 			"label": "Case handover options",
-			"selectMultiple": {
-				"title": "Select multiple conversations",
-				"description": "You can instantly select several cases from the chat history and apply a case handover at once."
-			},
 			"confirmSelection": {
 				"title": "Confirm selection",
 				"description": "Proceed with your currently selected items to request a case handover."
@@ -4424,6 +4497,15 @@
 			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it.",
 			"teamTakeoverPending": "You asked to take over this case. As soon as the advice seeker agrees, you write in it.",
 			"teamTakeoverFailed": "The takeover could not be requested. Please try again."
+		},
+		"objectConfirm": {
+			"title": "Object to this handover?",
+			"confirm": "Yes, object"
+		},
+		"alwaysAskConfirm": {
+			"title": "Really give your consent every time?",
+			"description": "Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.",
+			"confirm": "Yes, ask every time"
 		},
 		"standingPreference": {
 			"label": "Always ask before additional access",
@@ -4798,6 +4880,11 @@
 			"welcome": "Welcome back!"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "My group",
+				"createdBy": "by {{name}}",
+				"me": "Me"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Circle",
@@ -4807,6 +4894,7 @@
 				"directLinkAudio": "Audio",
 				"directLinkChat": "Chat",
 				"directInvitationVia": "Direct invitation · {{medium}}",
+				"directInvitationSince": "Direct invitation · {{medium}} · since {{date}}",
 				"agencyLink": "via counselling centre link"
 			},
 			"waiting": {
@@ -4839,10 +4927,12 @@
 			"registered": {
 				"tab": "Initial inquiries"
 			},
-			"blurred": "Message with a blurred passage"
+			"blurred": "Message with a blurred passage",
+			"loading": "Loading the latest message …"
 		},
 		"reloadButton": {
-			"label": "Reload"
+			"label": "Reload",
+			"autoRetry": "Conversations are not loading right now. We keep trying automatically."
 		},
 		"time": {
 			"label": {
@@ -5487,7 +5577,7 @@
 			"gender": "Gender",
 			"postcode": "Postal code",
 			"relation": "Type of user",
-			"resort": "Department",
+			"resort": "Topic",
 			"state": "State",
 			"title": "Information of the person seeking advice"
 		},
@@ -5676,6 +5766,29 @@
 			}
 		},
 		"step": {
+			"enquiries": {
+				"intro": "New requests from advice seekers that nobody has taken yet arrive here. Your whole team sees them, the oldest at the top. <br /><br /> As soon as you click \"Accept request\", the request moves to your conversations and the others no longer see it."
+			},
+			"conversations": {
+				"title": "Conversations",
+				"intro": "All the conversations you lead are here: counselling with advice seekers by mail or live chat, internal group chats with colleagues, conversation circles and supervision. <br /><br /> The one you worked on last is at the top. From an open conversation you can also start an audio or video call."
+			},
+			"search": {
+				"title": "Search",
+				"intro": "Search finds a conversation again quickly, without scrolling through the list."
+			},
+			"view": {
+				"title": "View and tones",
+				"intro": "With this button you decide for each kind of conversation whether it gets its own filter button above the list and how new messages reach you: as a pop-up with a tone or silent."
+			},
+			"create": {
+				"title": "Start a conversation",
+				"intro": "With \"Create\" you start a conversation yourself, in three ways: <br /><br /> <b>Internal discussion</b>: a group chat with colleagues, with audio and video too. <br /> <b>Conversation circle</b>: an anonymous self-help group that you moderate. <br /> <b>Direct invitation</b>: a link that brings advice seekers straight to you, in chat, an audio call or a video call."
+			},
+			"calendar": {
+				"title": "My appointments",
+				"intro": "Your calendar shows all appointments with advice seekers. With \"New\" you add appointments, also with a video call, as well as blocked times and absences. <br /><br /> The \"Calendar\" tour under Help → Tours shows you more."
+			},
 			"0": {
 				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
 				"title": "Tour"
@@ -7507,6 +7620,13 @@
 		},
 		"select": {
 			"search": "Search"
+		},
+		"personSelect": {
+			"placeholder": "Name or username …",
+			"noMatches": "No matching person found",
+			"clear": "Clear selection",
+			"open": "Open list",
+			"close": "Close list"
 		}
 	},
 	"passwordChange": {
@@ -8732,9 +8852,28 @@
 			"messageHint": "Advice seekers see this message but can still write to you.",
 			"effect": "After the last day you are present again automatically. The same absence shows in your profile.",
 			"save": "Add absence",
-			"conflicts": "{{count}} appointments fall in this period. They stay in place – cancel or move them yourself if needed.",
-			"conflicts_one": "{{count}} appointment falls in this period. It stays in place – cancel or move it yourself if needed.",
-			"saved": "Absence added. It also shows in your profile."
+			"saved": "Absence added. It also shows in your profile.",
+			"kind": {
+				"label": "Kind of absence",
+				"dated": "With dates",
+				"datedHint": "From a first to a last day.",
+				"weekly": "Without dates (extends weekly)",
+				"weeklyHint": "Until {{date}}, then one more week every Monday until you end it."
+			},
+			"warning": {
+				"title": "When you save:",
+				"cancel": "All appointments in this period are cancelled.",
+				"circles": "Conversation circle dates without another moderator are cancelled.",
+				"notify": "Advice seekers are notified.",
+				"weekly": "The absence extends every Monday by one week until you end it."
+			},
+			"affected": "Affected: {{appointments}} and {{circles}}.",
+			"affectedAppointments": "{{count}} appointments",
+			"affectedAppointments_one": "{{count}} appointment",
+			"affectedCircles": "{{count}} conversation circles",
+			"affectedCircles_one": "{{count}} conversation circle",
+			"noneAffected": "No appointments or conversation circles fall in this period.",
+			"saveAndCancel": "Save and cancel appointments"
 		},
 		"meeting": {
 			"accept": "Accept",
