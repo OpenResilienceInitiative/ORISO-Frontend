@@ -4323,6 +4323,8 @@
 			"result": "{{granted}} transféré(s), {{pending}} en attente, {{denied}} refusé(s), {{failed}} en échec.",
 			"selectCase": "Sélectionner le dossier",
 			"selectedCount": "{{count}} sélectionné(s)",
+			"openReason_one": "Ouvrir le transfert pour 1 dossier",
+			"openReason": "Ouvrir le transfert pour {{count}} dossiers",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
 			"clearSelection": "Annuler la sélection",
@@ -4440,10 +4442,6 @@
 		"title": "Demander l'accès",
 		"menu": {
 			"label": "Options de transfert de dossier",
-			"selectMultiple": {
-				"title": "Sélectionner plusieurs entretiens",
-				"description": "Sélectionnez plusieurs dossiers dans l'historique du chat et faites la demande de transfert pour tous en même temps."
-			},
 			"confirmSelection": {
 				"title": "Confirmer la sélection",
 				"description": "Poursuivez avec les dossiers sélectionnés pour demander le transfert."

@@ -4297,6 +4297,8 @@
 			"result": "{{granted}} ተላሊፉ፣ {{pending}} ይጽበ፣ {{denied}} ተነጺጉ፣ {{failed}} ኣይተዓወተን።",
 			"selectCase": "ጉዳይ ምረጽ",
 			"selectedCount": "{{count}} ተመሪጹ",
+			"openReason_one": "ንሓደ ጉዳይ ምትሕልላፍ ክፈት",
+			"openReason": "ን{{count}} ጉዳያት ምትሕልላፍ ክፈት",
 			"start": "ብዙሓት ጉዳያት ምረጽ",
 			"title": "ናይ ብዙሓት ሕቶ ተበጻሕነት",
 			"clearSelection": "ምርጫ ኣልግስ",
@@ -4414,10 +4416,6 @@
 		"title": "ተበጻሕነት ሕተት",
 		"menu": {
 			"label": "ኣማራጽታት ናይ ጉዳይ ምትሕልላፍ",
-			"selectMultiple": {
-				"title": "ብዙሓት ዝርርባት ምረጽ",
-				"description": "ካብ ታሪኽ ቻት ብዙሓት ጉዳያት ምረጹ እሞ ንኹሎም ብሓንሳብ ናይ ምትሕልላፍ ሕቶ ኣቕርቡ።"
-			},
 			"confirmSelection": {
 				"title": "ምረጻ ኣረጋግጽ",
 				"description": "ምትሕልላፍ ንምሕታት ምስቶም ዝመረጽኩምዎም ጉዳያት ቀጽሉ።"

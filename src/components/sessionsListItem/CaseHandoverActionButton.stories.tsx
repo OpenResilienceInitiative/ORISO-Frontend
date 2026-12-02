@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
 	CaseHandoverActionButton,
 	CaseHandoverActionLabels,
@@ -22,10 +22,7 @@ const labels: CaseHandoverActionLabels = {
 	accessGranted: 'Access granted',
 	accessDenied: 'Access denied',
 	selectCase: 'Select case',
-	menuLabel: 'Case handover options',
-	selectMultipleTitle: 'Select multiple conversations',
-	selectMultipleDescription:
-		'You can instantly select several cases from the chat history and apply a case handover at once.'
+	menuLabel: 'Case handover options'
 };
 
 const shell: React.CSSProperties = {
@@ -69,7 +66,7 @@ const meta: Meta = {
 		docs: {
 			description: {
 				component:
-					'Split button on a session card driving the case-handover flow (Figma Section 05 states board), built on the `SplitButton` atom at 40px. Default mode: outlined **Request access** (or the read-only status pill); the chevron opens **Select multiple conversations**. Batch mode (FE#1725): the main segment is the shared M3 checkbox **Select case** — outlined while unselected, filled primary once selected; granted or pending cases keep their status pill and cannot be selected. The open case is marked by the card, never by the button colour.'
+					'Split button on a session card driving the case-handover flow (Figma Section 05 states board), built on the `SplitButton` atom at 40px. Default mode: outlined **Request access** (or the read-only status pill), without a chevron — the search already starts in selection mode (ADR-024 #7). Batch mode (FE#1725): the main segment is the shared M3 checkbox **Select case** — outlined while unselected, filled primary once selected; granted or pending cases keep their status pill and cannot be selected. The open case is marked by the card, never by the button colour.'
 			}
 		}
 	}
@@ -278,32 +275,38 @@ export const ActiveCardIsNotSelected: Story = {
 	}
 };
 
-export const MenuOpenDefault: Story = {
+const requestAccessSpy = fn();
+
+/**
+ * ADR-024 #7: "Request access" has no chevron and no "Select multiple
+ * conversations" — the case-handover search already starts in selection mode.
+ */
+export const RequestAccessHasNoMenu: Story = {
 	render: () => (
 		<Frame>
 			<CaseHandoverActionButton
 				labels={labels}
 				state="requestAccess"
-				onSelectMultiple={() => {}}
+				onRequestAccess={requestAccessSpy}
 			/>
 		</Frame>
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// #1158: menu is portalled to document.body so card overflow cannot
-		// clip it — query the body, not the story canvas.
-		const body = within(document.body);
+		requestAccessSpy.mockClear();
+		await expect(
+			canvas.queryByRole('button', { name: labels.menuLabel })
+		).toBeNull();
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="case-handover-action-menu-toggle"]'
+			)
+		).toBeNull();
+		await expect(within(document.body).queryByRole('menu')).toBeNull();
 		await userEvent.click(
-			canvas.getByRole('button', { name: labels.menuLabel })
+			canvas.getByRole('button', { name: labels.requestAccess })
 		);
-		const menuItem = await body.findByRole('menuitem', {
-			name: new RegExp(labels.selectMultipleTitle)
-		});
-		// The shared menu reveal fades in from opacity 0 (160 ms).
-		await waitFor(() => expect(menuItem).toBeVisible());
-		await expect(menuItem.closest('[role="menu"]')?.parentElement).toBe(
-			document.body
-		);
+		await expect(requestAccessSpy).toHaveBeenCalledTimes(1);
 	}
 };
 
@@ -330,7 +333,10 @@ export const BatchHasNoMenu: Story = {
 	}
 };
 
-/** Proves the menu opens beside the card passed as `surfaceRef`, never on top of it. */
+/**
+ * Proves the menu opens beside the card passed as `surfaceRef`, never on top
+ * of it — shown with the select button's options (ADR-024 #2).
+ */
 function MenuBesideCardDemo() {
 	const cardRef = useRef<HTMLDivElement>(null);
 	return (
@@ -356,8 +362,21 @@ function MenuBesideCardDemo() {
 					<CaseHandoverActionButton
 						labels={labels}
 						state="requestAccess"
+						batchMode
 						surfaceRef={cardRef}
-						onSelectMultiple={() => {}}
+						batchMenuItems={[
+							{
+								key: 'selectAllOfCounsellor',
+								title: 'Alle Fälle von Patty B. auswählen',
+								description: 'Berater:in',
+								onSelect: () => {}
+							},
+							{
+								key: 'clearSelection',
+								title: 'Auswahl aufheben',
+								onSelect: () => {}
+							}
+						]}
 					/>
 				</div>
 				<p style={{ margin: 0 }}>

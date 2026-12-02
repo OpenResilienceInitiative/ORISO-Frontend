@@ -19,7 +19,8 @@ import './sessionsListItem.styles';
  *
  * Two modes:
  * - Default: outlined "Request access" (status pills for awaiting, granted,
- *   denied); the chevron opens a menu with "Select multiple conversations".
+ *   denied), without a chevron. ADR-024 #7 removed "Select multiple
+ *   conversations": the case-handover search already starts in selection mode.
  * - Batch (FE#1725): the main segment is the shared M3 checkbox "Select"
  *   — outlined while unselected, filled primary once selected. Granted or
  *   pending cases show their status pill and cannot be selected. FE#2040:
@@ -48,8 +49,6 @@ export interface CaseHandoverActionLabels {
 	accessDenied: string;
 	selectCase: string;
 	menuLabel: string;
-	selectMultipleTitle: string;
-	selectMultipleDescription: string;
 }
 
 /** One option of the select button's menu in batch mode. */
@@ -79,7 +78,6 @@ interface CaseHandoverActionButtonProps {
 	/** Product-tour anchor on the split button (first card only). */
 	tourTarget?: string;
 	onToggleSelect?: () => void;
-	onSelectMultiple?: () => void;
 	/**
 	 * `compact` (40px) beside Mail/Video; `xsmall` (32px, full width) in the
 	 * card's row below its text, the same row and size as an appointment.
@@ -124,17 +122,6 @@ const IconLockedSmall = () => (
 	</svg>
 );
 
-// Menu-item leading icon (ORISO icon master file): check_box_400_24px for
-// "Select multiple conversations". currentColor inherits the menu text colour.
-const IconCheckBoxMenu = () => (
-	<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-		<path
-			d="M8.83333 13.5L14.7083 7.625L13.5417 6.45833L8.83333 11.1667L6.45833 8.79167L5.29167 9.95833L8.83333 13.5ZM4.16667 17.5C3.70833 17.5 3.31597 17.3368 2.98958 17.0104C2.66319 16.684 2.5 16.2917 2.5 15.8333V4.16667C2.5 3.70833 2.66319 3.31597 2.98958 2.98958C3.31597 2.66319 3.70833 2.5 4.16667 2.5H15.8333C16.2917 2.5 16.684 2.66319 17.0104 2.98958C17.3368 3.31597 17.5 3.70833 17.5 4.16667V15.8333C17.5 16.2917 17.3368 16.684 17.0104 17.0104C16.684 17.3368 16.2917 17.5 15.8333 17.5H4.16667Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
 const STATE_ICON: Record<CaseHandoverActionState, React.ComponentType | null> =
 	{
 		requestAccess: IconLockedSmall,
@@ -154,7 +141,6 @@ export const CaseHandoverActionButton = ({
 	onRequestAccess,
 	tourTarget,
 	onToggleSelect,
-	onSelectMultiple,
 	size = 'compact',
 	batchMenuItems,
 	statusMenuItems
@@ -236,24 +222,13 @@ export const CaseHandoverActionButton = ({
 	const variant: SplitButtonVariant =
 		isSelection && selected ? 'tonal' : 'outlined';
 
-	const menuItems: Array<
-		Omit<CaseHandoverMenuItem, 'onSelect'> & {
-			onSelect?: () => void;
-			Icon?: React.ComponentType;
-		}
-	> = batchMode
+	// Batch mode only (ADR-024): the select button offers "Alle Fälle von …",
+	// pending/granted offer withdraw/open. "Request access" has no chevron.
+	const menuItems: CaseHandoverMenuItem[] = batchMode
 		? isSelection
 			? (batchMenuItems ?? [])
 			: (statusMenuItems ?? [])
-		: [
-				{
-					key: 'selectMultiple',
-					title: labels.selectMultipleTitle,
-					description: labels.selectMultipleDescription,
-					Icon: IconCheckBoxMenu,
-					onSelect: onSelectMultiple
-				}
-			];
+		: [];
 
 	return (
 		<div
@@ -358,15 +333,10 @@ export const CaseHandoverActionButton = ({
 									setMenuOpen(false);
 									// The chevron keeps focus unless the action moves it.
 									toggleRef.current?.focus();
-									item.onSelect?.();
+									item.onSelect();
 								}}
 								data-cy={`case-handover-menu-${item.key}`}
 							>
-								{item.Icon && (
-									<span className="sessionsListItem__handoverActionMenuItemIcon">
-										<item.Icon />
-									</span>
-								)}
 								<span className="sessionsListItem__handoverActionMenuItemText">
 									<span className="sessionsListItem__handoverActionMenuItemTitle">
 										{item.title}

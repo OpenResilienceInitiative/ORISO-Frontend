@@ -4292,6 +4292,8 @@
 			"result": "{{granted}} transferred, {{pending}} pending, {{denied}} denied, {{failed}} failed.",
 			"selectCase": "Select",
 			"selectedCount": "{{count}} selected",
+			"openReason_one": "Open the case handover for 1 case",
+			"openReason": "Open the case handover for {{count}} cases",
 			"start": "Select multiple cases",
 			"title": "Batch access request",
 			"clearSelection": "Clear selection",
@@ -4409,10 +4411,6 @@
 		"title": "Request access",
 		"menu": {
 			"label": "Case handover options",
-			"selectMultiple": {
-				"title": "Select multiple conversations",
-				"description": "You can instantly select several cases from the chat history and apply a case handover at once."
-			},
 			"confirmSelection": {
 				"title": "Confirm selection",
 				"description": "Proceed with your currently selected items to request a case handover."

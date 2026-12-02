@@ -4323,6 +4323,8 @@
 			"result": "{{granted}} devredildi, {{pending}} bekliyor, {{denied}} reddedildi, {{failed}} başarısız oldu.",
 			"selectCase": "Vaka seç",
 			"selectedCount": "{{count}} tanesi seçildi",
+			"openReason_one": "1 vaka için devri aç",
+			"openReason": "{{count}} vaka için devri aç",
 			"start": "Birden fazla vaka seç",
 			"title": "Toplu erişim talebi",
 			"clearSelection": "Seçimi kaldır",
@@ -4440,10 +4442,6 @@
 		"title": "Erişim talep et",
 		"menu": {
 			"label": "Vaka devri seçenekleri",
-			"selectMultiple": {
-				"title": "Birden fazla görüşme seç",
-				"description": "Sohbet geçmişinden birden fazla vaka seçin ve devir talebini hepsi için aynı anda gönderin."
-			},
 			"confirmSelection": {
 				"title": "Seçimi onayla",
 				"description": "Devri talep etmek için seçtiğiniz vakalarla devam edin."
