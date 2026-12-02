@@ -4476,6 +4476,11 @@
 			"extend": "Extend access",
 			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
 		},
+		"objectConfirm": {
+			"title": "Object to this handover?",
+			"description": "Your case will then not be handed over this time. This can delay your counselling if the person counselling you is unavailable.",
+			"confirm": "Yes, object"
+		},
 		"alwaysAskConfirm": {
 			"title": "Really give your consent every time?",
 			"description": "Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.",

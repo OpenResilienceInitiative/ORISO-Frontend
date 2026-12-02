@@ -725,7 +725,7 @@ describe('SessionStream Matrix room lifecycle', () => {
 		// Switching the opt-out off asks first (product owner, 2 Dec 2026).
 		fireEvent.click(
 			await screen.findByRole('button', {
-				name: 'caseHandover.alwaysAskConfirm.confirm'
+				name: 'caseHandover.objectConfirm.confirm'
 			})
 		);
 		expect(
@@ -813,7 +813,7 @@ describe('SessionStream Matrix room lifecycle', () => {
 		// Switching the opt-out off asks first (product owner, 2 Dec 2026).
 		fireEvent.click(
 			await screen.findByRole('button', {
-				name: 'caseHandover.alwaysAskConfirm.confirm'
+				name: 'caseHandover.objectConfirm.confirm'
 			})
 		);
 		expect((await screen.findByRole('alert')).textContent).toBe(

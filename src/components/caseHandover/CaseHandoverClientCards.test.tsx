@@ -37,19 +37,19 @@ vi.mock('../../api/apiCaseHandover', async (original) => ({
 		alwaysAskBeforeAdditionalAccess: false
 	}))
 }));
-const render = (ui: React.ReactElement) =>
-	renderUI(
-		<UserDataContext.Provider
-			value={{
-				userData: { userId: 'asker-dialog-test' } as UserDataInterface,
-				reloadUserData: async () =>
-					({ userId: 'asker-dialog-test' }) as UserDataInterface,
-				setUserData: () => {}
-			}}
-		>
-			{ui}
-		</UserDataContext.Provider>
-	);
+const withUser = (ui: React.ReactElement) => (
+	<UserDataContext.Provider
+		value={{
+			userData: { userId: 'asker-dialog-test' } as UserDataInterface,
+			reloadUserData: async () =>
+				({ userId: 'asker-dialog-test' }) as UserDataInterface,
+			setUserData: () => {}
+		}}
+	>
+		{ui}
+	</UserDataContext.Provider>
+);
+const render = (ui: React.ReactElement) => renderUI(withUser(ui));
 
 // The shared Button atom imports this constant through Overlay's canvas renderer.
 vi.mock('../overlay/Overlay', () => ({ OVERLAY_RESET_TIME: 10000 }));
@@ -84,10 +84,12 @@ vi.mock('react-i18next', () => {
 
 afterEach(cleanup);
 
-const confirmAlwaysAsk = () =>
+/* The per-request switch objects to this one handover; it promises nothing
+   about later ones (Codex on #2708) — that is the standing preference's job. */
+const confirmObjection = () =>
 	fireEvent.click(
 		within(screen.getByRole('dialog')).getByRole('button', {
-			name: 'caseHandover.alwaysAskConfirm.confirm'
+			name: 'caseHandover.objectConfirm.confirm'
 		})
 	);
 
@@ -205,7 +207,7 @@ describe('CaseHandoverConsentCard', () => {
 		).toBeNull();
 
 		fireEvent.click(optOutSwitch);
-		confirmAlwaysAsk();
+		confirmObjection();
 		expect(onDecline).toHaveBeenCalledOnce();
 		expect(onApprove).not.toHaveBeenCalled();
 	});
@@ -229,13 +231,14 @@ describe('CaseHandoverConsentCard', () => {
 		fireEvent.click(optOutSwitch);
 
 		const dialog = screen.getByRole('dialog', {
-			name: /caseHandover\.alwaysAskConfirm\.title/
+			name: /caseHandover\.objectConfirm\.title/
 		});
 		expect(
-			within(dialog).getByText(
-				'caseHandover.alwaysAskConfirm.description'
-			)
+			within(dialog).getByText('caseHandover.objectConfirm.description')
 		).toBeTruthy();
+		expect(
+			within(dialog).queryByText(/caseHandover\.alwaysAskConfirm/)
+		).toBeNull();
 		expect(onDecline).not.toHaveBeenCalled();
 		expect(optOutSwitch.checked).toBe(true);
 
@@ -247,7 +250,7 @@ describe('CaseHandoverConsentCard', () => {
 		expect(optOutSwitch.checked).toBe(true);
 	});
 
-	it('switches the opt-out off only after "Ja, jedes Mal fragen"', () => {
+	it('switches the opt-out off only after "Ja, widersprechen"', () => {
 		const onDecline = vi.fn();
 		render(
 			<CaseHandoverConsentCard
@@ -259,10 +262,56 @@ describe('CaseHandoverConsentCard', () => {
 		const optOutSwitch = screen.getByRole('switch') as HTMLInputElement;
 
 		fireEvent.click(optOutSwitch);
-		confirmAlwaysAsk();
+		confirmObjection();
 
 		expect(onDecline).toHaveBeenCalledOnce();
 		expect(optOutSwitch.checked).toBe(false);
+	});
+
+	it('never declines a newer request with a confirmation opened for an older one (Codex on #2708)', async () => {
+		const onDecline = vi.fn();
+		const { rerender } = render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				requestId="request-1"
+				onApprove={() => {}}
+				onDecline={onDecline}
+			/>
+		);
+		fireEvent.click(screen.getByRole('switch'));
+		expect(screen.getByRole('dialog')).toBeTruthy();
+
+		// The same request re-rendered (new messages, polling): still asking.
+		rerender(
+			withUser(
+				<CaseHandoverConsentCard
+					mode="OPT_OUT"
+					requestId="request-1"
+					onApprove={() => {}}
+					onDecline={onDecline}
+				/>
+			)
+		);
+		expect(screen.getByRole('dialog')).toBeTruthy();
+
+		// A newer consent request becomes the active card meanwhile.
+		rerender(
+			withUser(
+				<CaseHandoverConsentCard
+					mode="OPT_OUT"
+					requestId="request-2"
+					onApprove={() => {}}
+					onDecline={onDecline}
+				/>
+			)
+		);
+
+		// Confirming now would decline request-2: the dialog must be gone.
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(onDecline).not.toHaveBeenCalled();
+		expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(
+			true
+		);
 	});
 
 	it('keeps informational mode read-only and a controlled decision unchanged on failure', async () => {
@@ -287,7 +336,7 @@ describe('CaseHandoverConsentCard', () => {
 			/>
 		);
 		fireEvent.click(screen.getByRole('switch'));
-		confirmAlwaysAsk();
+		confirmObjection();
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		expect(decline).toHaveBeenCalledOnce();
 		expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(
@@ -311,7 +360,7 @@ describe('CaseHandoverConsentCard', () => {
 		expect(optOutSwitch.checked).toBe(true);
 
 		fireEvent.click(optOutSwitch);
-		confirmAlwaysAsk();
+		confirmObjection();
 		expect(optOutSwitch.checked).toBe(false);
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 

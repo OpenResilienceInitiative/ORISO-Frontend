@@ -467,7 +467,7 @@ export const ActiveClientOptOutToggle: Story = {
 		await userEvent.click(label);
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
-			await page.findByRole('button', { name: 'Yes, ask every time' })
+			await page.findByRole('button', { name: 'Yes, object' })
 		);
 		await waitFor(() => expect(control).not.toBeChecked());
 		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
@@ -507,12 +507,12 @@ export const ActiveClientOptOutConfirmOff: Story = {
 
 		const page = within(canvasElement.ownerDocument.body);
 		const dialog = await page.findByRole('dialog', {
-			name: /Really give your consent every time\?/
+			name: /Object to this handover\?/
 		});
 		await waitFor(() =>
 			expect(
 				within(dialog).getByText(
-					'Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.'
+					'Your case will then not be handed over this time. This can delay your counselling if the person counselling you is unavailable.'
 				)
 			).toBeVisible()
 		);
@@ -561,12 +561,12 @@ export const ActiveClientOptOutConfirmOffGerman: Story = {
 		const dialog = await within(
 			canvasElement.ownerDocument.body
 		).findByRole('dialog', {
-			name: /Wirklich jedes Mal selbst zustimmen\?/
+			name: /Dieser Übergabe widersprechen\?/
 		});
 		await waitFor(() =>
 			expect(
 				within(dialog).getByRole('button', {
-					name: 'Ja, jedes Mal fragen'
+					name: 'Ja, widersprechen'
 				})
 			).toBeVisible()
 		);

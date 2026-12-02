@@ -4507,6 +4507,11 @@
 			"extend": "Erişimi uzat",
 			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
 		},
+		"objectConfirm": {
+			"title": "Bu devre itiraz etmek istiyor musunuz?",
+			"description": "Vakanız bu sefer devredilmez. Size danışmanlık yapan kişi müsait olmazsa bu, danışmanlığınızı geciktirebilir.",
+			"confirm": "Evet, itiraz et"
+		},
 		"alwaysAskConfirm": {
 			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
 			"description": "O zaman vakanızın her devrini tek tek onaylamanız gerekir. Danışmanınız devre dışı kalırsa bu, danışmanlığınızı geciktirebilir.",

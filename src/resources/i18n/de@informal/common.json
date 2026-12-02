@@ -2679,6 +2679,9 @@
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
 			}
 		},
+		"objectConfirm": {
+			"description": "Dann wird dein Fall diesmal nicht übergeben. Das kann deine Beratung verzögern, wenn die Person, die dich berät, ausfällt."
+		},
 		"alwaysAskConfirm": {
 			"description": "Dann musst du jeder Übergabe deines Falls einzeln zustimmen. Das kann deine Beratung verzögern, wenn deine Beraterin ausfällt."
 		},

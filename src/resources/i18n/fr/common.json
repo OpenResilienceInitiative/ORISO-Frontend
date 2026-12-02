@@ -4507,6 +4507,11 @@
 			"extend": "Prolonger l'accès",
 			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
 		},
+		"objectConfirm": {
+			"title": "Vous opposer à ce transfert ?",
+			"description": "Votre dossier ne sera alors pas transféré cette fois-ci. Cela peut retarder votre accompagnement si la personne qui vous conseille est absente.",
+			"confirm": "Oui, m'opposer"
+		},
 		"alwaysAskConfirm": {
 			"title": "Vraiment donner votre accord à chaque fois ?",
 			"description": "Vous devrez alors accepter vous-même chaque transfert de votre dossier. Cela peut retarder votre accompagnement si votre personne consultante est absente.",

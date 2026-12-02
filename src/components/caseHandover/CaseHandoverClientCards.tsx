@@ -271,6 +271,12 @@ interface CaseHandoverConsentCardProps {
 	 */
 	timestamp?: string;
 	/**
+	 * Which request this card decides. A confirmation belongs to the request
+	 * it was opened for; when a newer request takes the card, it closes
+	 * instead of declining the newer one (Codex on #2708).
+	 */
+	requestId?: string;
+	/**
 	 * Current state of the OPT_OUT consent switch. Pass it to let the caller own
 	 * the truth (e.g. after the server confirmed the decision); omit it and the
 	 * card tracks the client's own choice, starting from granted — the opt-out
@@ -288,6 +294,7 @@ export const CaseHandoverConsentCard = ({
 	onDecline,
 	timestamp,
 	consentGranted,
+	requestId,
 	status,
 	auditOutcome,
 	futurePreference,
@@ -322,13 +329,18 @@ export const CaseHandoverConsentCard = ({
 		}
 	};
 	/* Switching the opt-out off asks first (product owner, 2 Dec 2026); the
-	   switch stays on until the advice seeker confirms. */
-	const [confirmingOff, setConfirmingOff] = React.useState(false);
+	   switch stays on until the advice seeker confirms. The question is tied
+	   to the request it was asked for. */
+	const [confirmingOffFor, setConfirmingOffFor] = React.useState<
+		{ requestId?: string } | undefined
+	>(undefined);
+	const confirmingOff =
+		!!confirmingOffFor && confirmingOffFor.requestId === requestId;
 	const handleConsentChange = (checked: boolean) => {
 		if (checked) {
 			applyConsentChange(true);
 		} else {
-			setConfirmingOff(true);
+			setConfirmingOffFor({ requestId });
 		}
 	};
 	const messageTitle = isInformational
@@ -470,12 +482,15 @@ export const CaseHandoverConsentCard = ({
 			</CaseHandoverInfoDialog>
 			{isOptOut && (
 				<CaseHandoverAlwaysAskConfirmDialog
+					scope="thisRequest"
 					// A request settled meanwhile needs no decision (no false error).
 					open={confirmingOff && !isResolved}
-					onCancel={() => setConfirmingOff(false)}
+					onCancel={() => setConfirmingOffFor(undefined)}
 					onConfirm={() => {
-						setConfirmingOff(false);
-						if (!isResolved) applyConsentChange(false);
+						setConfirmingOffFor(undefined);
+						if (confirmingOff && !isResolved) {
+							applyConsentChange(false);
+						}
 					}}
 				/>
 			)}
