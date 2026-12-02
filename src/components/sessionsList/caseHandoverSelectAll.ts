@@ -30,11 +30,12 @@ interface SessionLike {
 }
 
 export const caseHandoverPersonOf = (
-	session: SessionLike,
+	// A card renders once before its session exists; nobody to name yet.
+	session: SessionLike | null | undefined,
 	kind: CaseHandoverPersonKind
 ): CaseHandoverPerson | undefined => {
 	if (kind === 'counsellor') {
-		const consultant = session.consultant;
+		const consultant = session?.consultant;
 		const key =
 			consultant?.id || consultant?.consultantId || consultant?.username;
 		if (!key) return undefined;
@@ -47,7 +48,7 @@ export const caseHandoverPersonOf = (
 			key;
 		return { key, name: decodeUsernameSafely(name) };
 	}
-	const key = session.user?.username;
+	const key = session?.user?.username;
 	if (!key) return undefined;
 	return {
 		key,

@@ -52,6 +52,11 @@ describe('caseHandoverPersonOf', () => {
 		});
 	});
 
+	it('has nobody for a card rendered before its session exists (CodeRabbit on #2708)', () => {
+		expect(caseHandoverPersonOf(undefined, 'counsellor')).toBeUndefined();
+		expect(caseHandoverPersonOf(undefined, 'asker')).toBeUndefined();
+	});
+
 	it('has no counsellor for an unassigned case', () => {
 		expect(caseHandoverPersonOf(list[4], 'counsellor')).toBeUndefined();
 	});
