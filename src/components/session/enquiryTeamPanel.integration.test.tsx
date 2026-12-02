@@ -19,6 +19,7 @@ import { Context as ResponsiveContext } from 'react-responsive';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
 import { MatrixEvent } from 'matrix-js-sdk';
+import { Editor } from '@tiptap/core';
 import { SessionStream } from './SessionStream';
 // Preload the real lazy composer during collection; interaction timers must not
 // measure Vite's first compilation of this large module.
@@ -140,6 +141,11 @@ vi.mock('../../api/apiCalendar', async (original) => ({
 vi.mock('../../api/apiDirectLinks', async (original) => ({
 	...(await original<typeof import('../../api/apiDirectLinks')>()),
 	apiGetOwnDirectLinks: async () => []
+}));
+// FE#2676: the header reads the owner's open handover offer.
+vi.mock('../../api/apiCaseHandover', async (original) => ({
+	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverStatus: async () => null
 }));
 vi.mock('../../api/apiGetAgencyConsultantList', () => ({
 	apiGetAgencyConsultantList: async () => [],
@@ -352,7 +358,6 @@ function openEnquiry(
 		allowDeleting?: boolean;
 		/** Owner the reload reports once the case has left the enquiry state. */
 		reloadedConsultant?: string;
-		width?: number;
 	} = {}
 ) {
 	const status = options.status ?? 1;
@@ -582,6 +587,58 @@ it.each([
 		);
 	}
 );
+
+it('keeps typing announcements independent in the client and supervision composers', async () => {
+	boundary.rooms.set(SUPERVISION, room(SUPERVISION, []));
+	boundary.getSupervisors.mockResolvedValue([
+		{
+			supervisorConsultantId: 'supervisor',
+			matrixRoomId: SUPERVISION
+		}
+	]);
+	const sendTyping = vi
+		.spyOn(chatTransportService, 'sendTyping')
+		.mockResolvedValue(undefined);
+	const view = openEnquiry(SESSION_LIST_TYPES.MY_SESSION, {
+		status: 2,
+		consultantUsername: 'consultant',
+		supervisionChannel: true
+	});
+	const getEditor = (pane: string) => {
+		const textbox = view.container.querySelector(
+			`${pane} [contenteditable="true"]`
+		);
+		if (
+			!textbox ||
+			!('editor' in textbox) ||
+			!(textbox.editor instanceof Editor)
+		) {
+			throw new Error(`No shared editor in ${pane}`);
+		}
+		return textbox.editor;
+	};
+	const main = await waitFor(() => getEditor('.chatStage__mainPane'));
+	const supervision = await waitFor(() => getEditor('.chatStage__panel'));
+
+	act(() => supervision.commands.insertContent('Interner Entwurf'));
+	expect(sendTyping.mock.calls).toEqual([[SUPERVISION, true]]);
+	act(() => main.commands.insertContent('Nachricht an die Ratsuchende'));
+	expect(sendTyping.mock.calls).toEqual([
+		[SUPERVISION, true],
+		[MAIN, true]
+	]);
+	act(() => supervision.commands.clearContent());
+	await waitFor(() =>
+		expect(sendTyping.mock.calls).toEqual([
+			[SUPERVISION, true],
+			[MAIN, true],
+			[SUPERVISION, false]
+		])
+	);
+	expect(main.getText()).toBe('Nachricht an die Ratsuchende');
+	view.unmount();
+	expect(sendTyping).toHaveBeenLastCalledWith(MAIN, false);
+}, 20000);
 
 it('reports a thread the card really shows, and not one only the URL asks for', async () => {
 	vi.spyOn(document, 'hasFocus').mockReturnValue(true);
@@ -1394,7 +1451,7 @@ it.each(['case change', 'case round trip', 'account change', 'unmount'])(
 	20000
 );
 it('keeps practice enquiries free of the new real rejection command', async () => {
-	enterPracticeMode({ tourId: 'consultant-practice-accept' });
+	enterPracticeMode({ tourId: 'consultant-walkthrough' });
 	openEnquiry(SESSION_LIST_TYPES.ENQUIRY, { id: -4711 });
 	await screen.findByRole('button', { name: 'enquiry.acceptButton.known' });
 	expect(

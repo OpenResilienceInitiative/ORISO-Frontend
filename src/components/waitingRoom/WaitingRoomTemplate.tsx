@@ -89,7 +89,7 @@ export const WaitingRoomTemplate = ({
 						fontSize: 16,
 						fontWeight: statusEmphasis ? 700 : 400,
 						color: statusEmphasis
-							? registrationMd3.primary
+							? registrationMd3.primaryText
 							: registrationMd3.onSurfaceVariant
 					}}
 				>

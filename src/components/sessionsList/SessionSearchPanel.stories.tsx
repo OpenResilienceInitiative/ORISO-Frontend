@@ -328,6 +328,58 @@ export const CounsellorRows: Story = {
 };
 
 /**
+ * FE#2494 *9 (Frank, 30.11.2026): a long Beratungsstelle wraps in full, so two
+ * people with the same name stay apart. Same width as the session list.
+ */
+export const LongCentreNamesWrap: Story = {
+	render: () => (
+		<div style={{ width: 396 }}>
+			<SessionSearchPanelPlayground
+				people={[
+					{
+						id: 'consultant:marge:1',
+						name: 'Marge Simpson',
+						subtitle:
+							'Berater:in | Familien- und Sozialberatung Miteinander Wedding',
+						role: 'consultant',
+						agencyId: 1,
+						avatarSeed: 'marge'
+					},
+					{
+						id: 'consultant:marge:2',
+						name: 'Marge Simpson',
+						subtitle:
+							'Berater:in | Springfield QA Dev Beratungsstelle',
+						role: 'consultant',
+						agencyId: 2,
+						avatarSeed: 'marge'
+					}
+				]}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const subtitle = await canvas.findByText(
+			'Berater:in | Familien- und Sozialberatung Miteinander Wedding'
+		);
+		// Nothing cut off: the full text fits the box it is drawn in.
+		await expect(subtitle.scrollWidth).toBeLessThanOrEqual(
+			subtitle.clientWidth
+		);
+		await expect(subtitle.scrollHeight).toBeLessThanOrEqual(
+			subtitle.clientHeight
+		);
+		const lineHeight = Number.parseFloat(
+			getComputedStyle(subtitle).lineHeight
+		);
+		await expect(subtitle.getBoundingClientRect().height).toBeGreaterThan(
+			lineHeight
+		);
+	}
+};
+
+/**
  * #1195 JOB3 — 24 people, of which only the first 10 render until the sentinel
  * scrolls into view inside the menu's own scroll container.
  */

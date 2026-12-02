@@ -31,6 +31,7 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
 	isTimelineAtBottom,
@@ -149,7 +150,10 @@ import {
 	PanelCallActions,
 	type PanelMenuItem
 } from '../chatStage/PanelCallActions';
-import { resolveSupervisionCallFeatureGates } from '../call/callFeatureGates';
+import {
+	type CallFeatureGates,
+	resolveSupervisionCallFeatureGates
+} from '../call/callFeatureGates';
 import { startRoomCall } from '../call/startRoomCall';
 import {
 	AUTHORITIES,
@@ -297,9 +301,13 @@ import {
 	useConversationActions
 } from './useConversationActions';
 import { anonymousGateKeys } from './anonymousGateStorage';
+import { useMatrixTyping } from './useMatrixTyping';
 import type { CaseHandoverStatus } from '../../api/apiCaseHandover';
 import type { TeamDiscussionStatus } from '../../api/apiTeamDiscussion';
 import {
+	getPracticeSnapshot,
+	PRACTICE_SUPERVISION_TOUR_ID,
+	simulatePracticeCallStart,
 	usePracticeActive,
 	usePracticeSupervisorsRevision
 } from '../../practice';
@@ -325,7 +333,6 @@ interface SessionItemProps {
 	mainTimelineSupplement?: React.ReactNode;
 	mainTimelineSupplementTime?: number;
 	isTyping?: Function;
-	isTypingInRoom?: (isCleared: boolean, roomId: string) => void;
 	messages?: MessageItem[];
 	/** Reactions (m.annotation, #435): raw reaction events for the loaded window. */
 	reactionEvents?: ReactionEvent[];
@@ -370,6 +377,9 @@ interface SessionItemProps {
 let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
+
+/** Practice shows every call button; none of them calls anyone. */
+const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -2019,16 +2029,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [isScrolledToBottom]); // eslint-disable-line
 
-	const getPlaceholder = () => {
-		if (activeSession.isGroup) {
-			return translate('enquiry.write.input.placeholder.groupChat');
-		} else if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.asker');
-		} else if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.consultant');
-		}
-		return translate('enquiry.write.input.placeholder.asker');
-	};
+	const getPlaceholder = () =>
+		translate(
+			composerPlaceholderKey({
+				activeSession,
+				isAsker: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+				isConsultant: hasUserAuthority(
+					AUTHORITIES.CONSULTANT_DEFAULT,
+					userData
+				)
+			})
+		);
 
 	/* eslint-disable */
 	const handleScroll = useDebouncedCallback((e) => {
@@ -2547,6 +2558,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					: openAddonPanel
 						? 'addon'
 						: null;
+	const sideTypingRoomId =
+		openPanel === 'supervision'
+			? supervisionRoomId
+			: openPanel === 'team' && props.teamDiscussionStatus === 'OPEN'
+				? teamRoomId
+				: null;
+	const handleSideRoomTyping = useMatrixTyping(sideTypingRoomId);
 	const shownChannelId =
 		openPanel === 'supervision'
 			? channelId({ kind: 'supervision' })
@@ -2658,7 +2676,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		if (decision.settle) {
 			autoOpenedForSessionRef.current = sessionId;
 		}
-		if (decision.open) {
+		// Practice (FE#2545): the Supervision tour teaches opening the side
+		// room from the list row; the standing supervisor the accept brings
+		// must not open it by itself (the replace would also race the
+		// accept's redirect). A new supervisor message still opens it below.
+		const keepClosedForPractice =
+			isPracticing &&
+			decision.open?.kind === 'supervision' &&
+			getPracticeSnapshot().session?.tourId ===
+				PRACTICE_SUPERVISION_TOUR_ID;
+		if (decision.open && !keepClosedForPractice) {
 			setChannelRoute(decision.open, 'replace');
 		}
 	}, [
@@ -3033,7 +3060,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				}
 			);
 			return filterVisibleParticipants(
@@ -3070,6 +3099,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			activeSession.user?.username,
 			activeSession.consultant,
 			activeSession.isGroup,
+			activeSession.item?.moderators,
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
@@ -3178,24 +3208,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
 	const supervisionFeatures = conversationFeatures;
-	const supervisionCallGates =
-		resolveSupervisionCallFeatureGates(supervisionFeatures);
+	// Practice (P0 Übungen): both call buttons show whatever the tenant
+	// allows, so the Supervision tour can point at them; a click opens the
+	// practice dialog instead of a call (`startSupervisionCall`).
+	const supervisionCallGates = isPracticing
+		? PRACTICE_CALL_GATES
+		: resolveSupervisionCallFeatureGates(supervisionFeatures);
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
-	// Practice: no calls; there is nobody real to call.
 	const mayCallInSideRoom =
-		isConsultantUser &&
-		!isOnlyEnquiry &&
-		!activeSession.isEnquiry &&
-		!isPracticing;
+		isConsultantUser && !isOnlyEnquiry && !activeSession.isEnquiry;
 	// FE#2494: the counsellor books an appointment with the supervisor from
 	// the Supervision ⋮ (the calendar's colleague appointment as a popup).
 	// The supervisor side has nobody fixed to book: no entry there.
 	// Id and name from the same supervisor (`pickAppointmentSupervisor`).
+	// In practice too (FE#2545, Supervision tour): the fake backend answers
+	// the booking and the notice stays in the practice room.
 	const appointmentSupervisor = useMemo(
 		() =>
-			isSupervisor || isPracticing || !isConsultantUser
+			isSupervisor || !isConsultantUser
 				? undefined
 				: pickAppointmentSupervisor(
 						sessionSupervisors,
@@ -3204,7 +3236,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					),
 		[
 			isSupervisor,
-			isPracticing,
 			isConsultantUser,
 			sessionSupervisors,
 			userData?.userId,
@@ -3222,12 +3253,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					'icon': <CalendarPlusIcon aria-hidden />,
 					'title': translate('supervision.panel.bookAppointment'),
 					'onClick': () => setBookingSupervisor(true),
-					'data-cy': 'panel-menu-book-appointment'
+					'data-cy': 'panel-menu-book-appointment',
+					'tourTarget': 'supervision-book-appointment'
 				}
 			]
 		: [];
 	const startSupervisionCall = useCallback(
 		(isVideo: boolean) => {
+			// Practice: nobody real to call, no camera, no microphone.
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			startRoomCall({
 				roomId: supervisionRoomId,
 				isVideo,
@@ -3238,7 +3275,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length]
+		[supervisionRoomId, supervisionParticipants.length, isPracticing]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -3248,10 +3285,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// Teamberatung also runs on open enquiries (the team is consulted
 	// before someone takes the case), so it does not share supervision's
 	// enquiry exclusion; OPEN, rejected and the tenant flags are checked
-	// where the buttons render. Practice: nobody real to call.
-	const mayCallInTeamRoom = isConsultantUser && !isPracticing;
+	// where the buttons render. Practice (the Teamberatung tour): the
+	// buttons show as in Supervision, and a click opens the practice dialog
+	// instead of a call: nobody real to call, no camera, no microphone.
+	const mayCallInTeamRoom = isConsultantUser;
 	const startTeamCall = useCallback(
 		(isVideo: boolean) => {
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			if (!teamRoomId) {
 				return;
 			}
@@ -3263,7 +3306,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: stackParticipantsOf(teamRoomId, 'team').length > 2
 			});
 		},
-		[teamRoomId, stackParticipantsOf]
+		[teamRoomId, stackParticipantsOf, isPracticing]
 	);
 
 	// "Nicht mehr einblenden": a counsellor who dismissed a side chat's
@@ -5094,6 +5137,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								<>
 									<PanelCallActions
 										menuItems={supervisionMenuItems}
+										menuTourTarget="supervision-panel-menu"
+										callsTourTarget="supervision-panel-calls"
 										onStartCall={startSupervisionCall}
 										audioEnabled={
 											mayCallInSideRoom &&
@@ -5136,6 +5181,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 													appointmentSupervisor
 												}
 												ownerId={userData?.userId ?? ''}
+												callGates={supervisionCallGates}
 												fullScreen={isPhoneLayout}
 												supervisionRoom={
 													supervisionRoomId
@@ -5251,7 +5297,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				composer={
 					<MessageSubmitInterfaceComponent
-						isTyping={props.isTyping}
+						isTyping={handleSideRoomTyping}
 						placeholder={translate(
 							'supervision.panel.composer.placeholder',
 							{ name: supervisionHeaderName }
@@ -5325,12 +5371,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						// this is it.
 						chip={teamText('chatStage.panel.team.onlyMarker')}
 						participants={teamParticipants}
+						participantsTourTarget="team-panel-participants"
 						unreadCount={teamUnreadCount}
 						actions={
 							mayCallInTeamRoom &&
 							props.teamDiscussionStatus === 'OPEN' &&
 							!isRejectedSession ? (
 								<PanelCallActions
+									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
 									audioEnabled={supervisionCallGates.audio}
 									videoEnabled={supervisionCallGates.video}
@@ -5484,9 +5532,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					) : props.teamDiscussionStatus === 'OPEN' &&
 					  !isRejectedSession ? (
 						<MessageSubmitInterfaceComponent
-							isTyping={(isCleared: boolean) =>
-								props.isTypingInRoom?.(isCleared, teamRoomId)
-							}
+							isTyping={handleSideRoomTyping}
 							placeholder={teamText(
 								'chatStage.panel.team.composer.placeholder'
 							)}

@@ -139,7 +139,8 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	box-sizing: border-box;
 	padding: 12px;
 	background: var(--m3-surface-container-lowest, #fff);
-	border: 1px solid var(--m3-primary-fixed, #ffdad5);
+	border: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 
 	// FE#2494 (Frank's redline, 24 Nov): 24px, the top-right corner 8px
 	// where the badge sits; quote and field meet with 4px corners.
@@ -276,7 +277,8 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	grid-template-columns: minmax(0, 1fr) auto auto auto;
 	align-items: center;
 	min-height: 40px;
-	border: 1px solid var(--m3-primary-fixed, #ffdad5);
+	border: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 
 	// Top corners 4px where the box meets the quote (Frank's green marks).
 	border-radius: 4px 4px 16px 16px;
@@ -391,7 +393,10 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 
 	&:hover:not(:disabled) {
 		background: var(--m3-primary-fixed, #ffdad5);
-		color: var(--m3-primary-container, #cc1e1c);
+		color: var(
+			--oriso-fixed-accent-ink,
+			var(--m3-primary-container, #cc1e1c)
+		);
 	}
 
 	// Frank (24 Nov): smaller icons in the small circles.
@@ -604,7 +609,7 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	border: 1px solid var(--m3-outline-variant, #c4c7c8);
 	border-radius: 16px 16px 16px 4px;
 	background: var(--m3-surface-container-lowest, #fff);
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 	box-shadow: $selection-reply-elevation;
 	cursor: pointer;
 
@@ -626,8 +631,10 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		width: 12px;
 		height: 12px;
 		background: inherit;
-		border-top: 1px solid var(--m3-primary-fixed, #ffdad5);
-		border-left: 1px solid var(--m3-primary-fixed, #ffdad5);
+		border-top: 1px solid
+			var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
+		border-left: 1px solid
+			var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 		transform: rotate(45deg);
 	}
 }
@@ -638,8 +645,10 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	bottom: -7px;
 	border-top: 0;
 	border-left: 0;
-	border-right: 1px solid var(--m3-primary-fixed, #ffdad5);
-	border-bottom: 1px solid var(--m3-primary-fixed, #ffdad5);
+	border-right: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
+	border-bottom: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 }
 
 .selectionReply__bubbleActions {
@@ -717,22 +726,27 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	}
 }
 
-// The passage while it is being answered, and after a jump back to it.
-// `primary-fixed` is too pale on the grey client bubble; the dim tone reads.
+// Outgoing bubbles use the inverse of their own fill and ink in dark.
+.messageItem__message--myMessage {
+	--oriso-highlight-fill: var(--oriso-own-highlight-fill, #ffb4aa);
+	--oriso-highlight-ink: var(--oriso-own-highlight-ink, #410001);
+}
+
+// Passages being answered, thread roots, and passages reached by a jump.
 ::highlight(oriso-selection-reply-active) {
-	background-color: var(--m3-primary-fixed-dim, #ffb4aa);
-	color: var(--m3-on-primary-fixed, #410001);
+	background-color: var(--oriso-highlight-fill, #ffb4aa);
+	color: var(--oriso-highlight-ink, #410001);
 }
 
 // The passage a thread was started on, on the thread's root message.
 ::highlight(oriso-selection-reply-thread) {
-	background-color: var(--m3-primary-fixed-dim, #ffb4aa);
-	color: var(--m3-on-primary-fixed, #410001);
+	background-color: var(--oriso-highlight-fill, #ffb4aa);
+	color: var(--oriso-highlight-ink, #410001);
 }
 
 ::highlight(oriso-selection-reply-jump) {
-	background-color: var(--m3-primary-fixed-dim, #ffb4aa);
-	color: var(--m3-on-primary-fixed, #410001);
+	background-color: var(--oriso-highlight-fill, #ffb4aa);
+	color: var(--oriso-highlight-ink, #410001);
 }
 
 .messageItem__message--jumpTarget {
@@ -747,7 +761,8 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--m3-primary-fixed-dim, #ffb4aa);
+		outline: 2px solid
+			var(--oriso-outline-accent, var(--m3-primary-fixed-dim, #ffb4aa));
 		outline-offset: 2px;
 	}
 }
@@ -755,7 +770,8 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 @keyframes selectionReplyJumpRing {
 	0%,
 	45% {
-		box-shadow: 0 0 0 3px var(--m3-primary-fixed-dim, #ffb4aa);
+		box-shadow: 0 0 0 3px
+			var(--oriso-outline-accent, var(--m3-primary-fixed-dim, #ffb4aa));
 	}
 
 	100% {
@@ -766,7 +782,8 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 @media (prefers-reduced-motion: reduce) {
 	.messageItem__message--jumpTarget {
 		animation: none;
-		box-shadow: 0 0 0 3px var(--m3-primary-fixed-dim, #ffb4aa);
+		box-shadow: 0 0 0 3px
+			var(--oriso-outline-accent, var(--m3-primary-fixed-dim, #ffb4aa));
 	}
 
 	.selectionReply__toolbarButton,

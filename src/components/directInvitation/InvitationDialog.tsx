@@ -16,6 +16,9 @@
  *   appointment conversation, valid until end + validity.
  * - `variant="appointment"`: date required. `allowGuestInvite` adds the
  *   section "Weitere Personen per Link einladen" (e.g. an interpreter).
+ *   With `onOpenLink` (the calendar's "Neuer Eintrag", FE#2510 *2) the
+ *   date is optional too: "Mit Termin" off hands the Art over to the open,
+ *   non-expiring invitation link of "Chat erstellen".
  *
  * `useInvitationForm` is the form without its frame, so the calendar's
  * "Neuer Eintrag" can show it as its "Termin" tab; `InvitationDialog` is the
@@ -28,9 +31,12 @@ import { useTranslation } from 'react-i18next';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoDatePicker } from '../form/OrisoDatePicker';
 import { OrisoSelect } from '../form/OrisoSelect';
+import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import type { AvatarChoice } from '../../utils/avatarChoice';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { M3Dialog, type M3DialogAction } from '../m3Dialog/M3Dialog';
@@ -43,7 +49,9 @@ import {
 } from '../calendar/calendarModel';
 import { useDayLabels } from '../calendar/useEntryLabel';
 import {
+	ACCESS_FOR_GUEST_ACCOUNT_MODE,
 	DEFAULT_LINK_SETTINGS,
+	GUEST_ACCOUNT_MODE_FOR_ACCESS,
 	INVITATION_ACCESS,
 	type InvitationAccess,
 	type InvitationDialogValue,
@@ -56,13 +64,38 @@ import {
 	type DirectLinkMedium
 } from '../conversationCreate/directLink/directLink';
 import { ValidityStepper } from './ValidityStepper';
+import { ScheduleRows } from '../conversationCreate/circle/ScheduleRows';
+import type { GroupChatModality } from '../groupChat/createChatHelpers';
+import { GuestAccountModeSelect } from '../guestAccountMode/GuestAccountModeSelect';
+import {
+	type GuestAccountMode,
+	guestAccountModeWithin
+} from '../guestAccountMode/guestAccountMode';
 import '../conversationCreate/directLink/directLink.styles.scss';
 import './directInvitation.styles.scss';
 
 const SLOT = 'sessionList.timeline.appointment.dialog';
 const KEYS = 'directInvitation.dialog';
-const DEFAULT_HOUR = 10;
 const DEFAULT_MINUTES = 60;
+const LATE_FALLBACK_HOUR = 10;
+/** #2358: wheel and arrow keys on a time field move it by half an hour. */
+const TIME_STEP_MINUTES = 30;
+
+/**
+ * #2358: a new appointment starts today, at the next half hour that is
+ * still ahead ("Mit Termin" preselects today instead of tomorrow 10:00).
+ * A new appointment never wraps midnight, so when that hour would not end
+ * today (from 22:30), it falls back to tomorrow 10:00 as before.
+ */
+const nextHalfHour = (now?: Date) => {
+	const base = dayjs(now);
+	const start = base
+		.startOf('hour')
+		.add(base.minute() < 30 ? 30 : 60, 'minute');
+	return start.add(DEFAULT_MINUTES, 'minute').isSame(base, 'day')
+		? start
+		: base.add(1, 'day').startOf('day').hour(LATE_FALLBACK_HOUR);
+};
 /** The "Beratung" choice that hands over to a Direkteinladung. */
 const NEW_PERSON = 'new-person';
 
@@ -105,11 +138,23 @@ export interface InvitationDialogInitial {
 	knock?: boolean;
 	/** With `withKind`: the preselected Art (default video). */
 	kind?: AppointmentKind;
+	/** FE#2597 *1, with `media`: the medium chosen on the card. */
+	medium?: DirectLinkMedium;
 }
 
 /** Door C (calendar): the conversation is not known yet. */
 export interface InvitationConversationChoice {
-	options: { sessionId: number; label: string }[];
+	options: {
+		sessionId: number;
+		label: string;
+		/** Second line in the picker, e.g. topic and postcode. */
+		detail?: string;
+		avatar?: {
+			userId?: string;
+			username?: string;
+			choice?: AvatarChoice | null;
+		};
+	}[];
 	initial?: number;
 	/**
 	 * Offers "Neue Person per Direkteinladung …": hands the time and Art to
@@ -139,6 +184,16 @@ export interface InvitationFormProps {
 	 * while video links are not. Absent: no restriction per medium.
 	 */
 	inviteMedia?: readonly DirectLinkMedium[];
+	/**
+	 * ORISO-Admin#1560: the guest account modes the Träger allows for a
+	 * medium (`useGuestAccountModes`). With one mode the access choice
+	 * becomes a line that says it; with none given all three are offered.
+	 */
+	guestAccountModesFor?: (
+		medium: DirectLinkMedium
+	) => readonly GuestAccountMode[];
+	/** The link's medium when it is not the Art's (a new or edited direct link). */
+	linkMedium?: DirectLinkMedium;
 	/** Called with a validated value. The dialog stays open; the caller closes it. */
 	onSubmit: (value: InvitationDialogValue) => void;
 	onClose: () => void;
@@ -179,7 +234,56 @@ export interface InvitationFormProps {
 		loadFailed?: boolean;
 		onRetry?: () => void;
 	};
+	/**
+	 * Appointment variant, new entry without a known slot: offers "Mit
+	 * Termin". Switched off, the action hands the Art to the open
+	 * invitation link (no date, no conversation, valid until deleted).
+	 */
+	onOpenLink?: (preset: { kind?: AppointmentKind }) => void;
+	/**
+	 * With `onOpenLink`: told the "Mit Termin" setting on each submit, so
+	 * the next form can open with it (`initial.withAppointment`).
+	 */
+	onWithAppointmentUsed?: (withAppointment: boolean) => void;
+	/**
+	 * FE#2597 *1 (Frank, 30 Nov: "Tag, Beginn, Dauer, Medium"): a new
+	 * Direkteinladung offers its medium as a row beside the date rows; the
+	 * value carries `medium`. Without it there is no medium row.
+	 */
+	media?: readonly DirectLinkMedium[];
 }
+
+/* The Gesprächskreis rows speak GroupChatModality; a link has its own. */
+const MODALITY_OF: Record<DirectLinkMedium, GroupChatModality> = {
+	CHAT: 'TEXT',
+	AUDIO: 'AUDIO',
+	VIDEO: 'VIDEO'
+};
+const MEDIUM_OF: Record<GroupChatModality, DirectLinkMedium> = {
+	TEXT: 'CHAT',
+	AUDIO: 'AUDIO',
+	VIDEO: 'VIDEO'
+};
+
+/**
+ * Elapsed minutes from start to end, also beyond one day (an edited link
+ * keeps its stored range); an end not after the start is the next day.
+ */
+export const durationMinutes = (
+	start: Dayjs | null,
+	end: Dayjs | null
+): number => {
+	if (!start || !end) return DEFAULT_MINUTES;
+	// Elapsed minutes between the instants, not clock fields: across a
+	// change to or from summer time an hour stays an hour (review on #2612).
+	const direct = end.diff(start, 'minute');
+	if (direct > 0) return direct;
+	// Otherwise the end is a clock time on the start's day, or the next day
+	// when it is not later.
+	const sameDay = start.hour(end.hour()).minute(end.minute());
+	const endAt = sameDay.isAfter(start) ? sameDay : sameDay.add(1, 'day');
+	return endAt.diff(start, 'minute');
+};
 
 export interface InvitationDialogProps extends InvitationFormProps {
 	/** M3 full-screen presentation on phones; the caller picks the breakpoint. */
@@ -228,6 +332,8 @@ export const useInvitationForm = ({
 	initial = {},
 	allowGuestInvite = false,
 	inviteMedia,
+	guestAccountModesFor,
+	linkMedium,
 	onSubmit,
 	onClose,
 	saving = false,
@@ -241,7 +347,10 @@ export const useInvitationForm = ({
 	description,
 	icon,
 	testIds = {},
-	linkDetails
+	onOpenLink,
+	onWithAppointmentUsed,
+	linkDetails,
+	media
 }: InvitationFormProps): InvitationForm => {
 	const { t } = useTranslation();
 	const id = useId();
@@ -249,9 +358,14 @@ export const useInvitationForm = ({
 	const slotKnown = Boolean(known.slot && initial.start && initial.end);
 	const initialStart = initial.start
 		? dayjs(initial.start)
-		: dayjs(now).add(1, 'day').hour(DEFAULT_HOUR).minute(0);
+		: nextHalfHour(now);
+	/* FE#2510 *2: the calendar's date is optional; without it, the open link. */
+	const offersOpenLink =
+		!isInvitation && Boolean(onOpenLink) && mode === 'create' && !slotKnown;
 	const [withAppointment, setWithAppointment] = useState(
-		isInvitation ? Boolean(initial.withAppointment ?? initial.start) : true
+		isInvitation
+			? Boolean(initial.withAppointment ?? initial.start)
+			: !offersOpenLink || initial.withAppointment !== false
 	);
 	const [inviteOthers, setInviteOthers] = useState(
 		Boolean(initial.inviteOthers)
@@ -269,6 +383,22 @@ export const useInvitationForm = ({
 		initial.end
 			? dayjs(initial.end)
 			: initialStart.add(DEFAULT_MINUTES, 'minute')
+	);
+	/* #2358: setting Beginn moves Ende to Beginn + 1 h. An Ende before
+	   Beginn is still refused on submit ("order"). The time field also
+	   commits its unchanged value on blur; that must keep a custom Ende. */
+	const changeStartTime = (next: Dayjs | null) => {
+		const moved = next?.format('HH:mm') !== startTime?.format('HH:mm');
+		setStartTime(next);
+		if (next && moved) {
+			setEndTime(next.add(DEFAULT_MINUTES, 'minute'));
+		}
+	};
+	/* FE#2597 *1: a medium row only when the door offers more than one. */
+	const mediumRow =
+		isInvitation && mode === 'create' && (media?.length ?? 0) > 1;
+	const [medium, setMedium] = useState<DirectLinkMedium | undefined>(
+		initial.medium ?? media?.[0]
 	);
 	const [kind, setKind] = useState<AppointmentKind>(
 		initial.kind ?? DEFAULT_APPOINTMENT_KIND
@@ -303,7 +433,8 @@ export const useInvitationForm = ({
 		detailTopics.length === 1 ? detailTopics[0].value : pickedTopic;
 	const topicLabel = detailTopics.find((o) => o.value === topic)?.label;
 
-	const newPerson = conversation === NEW_PERSON;
+	const openLink = offersOpenLink && !withAppointment;
+	const newPerson = !openLink && conversation === NEW_PERSON;
 	/* The backend refuses a link whose medium is not allowed, after the
 	   appointment was stored: such an Art offers no link and says why. */
 	const kindMediumOff =
@@ -311,25 +442,75 @@ export const useInvitationForm = ({
 		inviteMedia !== undefined &&
 		!inviteMedia.includes(MEDIUM_FOR_KIND[kind]);
 	const invitingOthers = inviteOthers && !kindMediumOff;
+	/* #1560: the access the Träger allows for this link's medium. A stored
+	   or default value it no longer allows is shown and sent as the one the
+	   server would use, never as a choice the server refuses. */
+	/* FE#2597 *1: with a Medium row the link gets the medium chosen there,
+	   so its allowed types follow that choice, not the card's medium. */
+	const accessMedium = withKind
+		? MEDIUM_FOR_KIND[kind]
+		: media && medium
+			? medium
+			: linkMedium;
+	const allowedAccess =
+		accessMedium && guestAccountModesFor
+			? INVITATION_ACCESS.filter((value) =>
+					guestAccountModesFor(accessMedium).includes(
+						GUEST_ACCOUNT_MODE_FOR_ACCESS[value]
+					)
+				)
+			: INVITATION_ACCESS;
+	const shownAccess = allowedAccess.includes(access)
+		? access
+		: ACCESS_FOR_GUEST_ACCOUNT_MODE[
+				guestAccountModeWithin(
+					GUEST_ACCOUNT_MODE_FOR_ACCESS[access],
+					allowedAccess.map(
+						(value) => GUEST_ACCOUNT_MODE_FOR_ACCESS[value]
+					)
+				)
+			];
 	const showLinkSettings =
-		isInvitation || (allowGuestInvite && invitingOthers && !newPerson);
+		isInvitation ||
+		(allowGuestInvite && invitingOthers && !newPerson && !openLink);
 	/* A known slot keeps its own end date (23:00 to midnight, over night). */
+	/* FE#2597 *1: the rows give Dauer, so the end is start + Dauer, also
+	   past midnight. */
+	const rowStart = at(day, startTime);
 	const slot: Partial<InvitationSlot> = slotKnown
 		? { start: initial.start, end: initial.end }
-		: {
-				start: at(day, startTime) ?? undefined,
-				end: overnightEnd(
-					at(day, startTime),
-					at(day, endTime),
-					initialEndDays
-				)
-			};
+		: isInvitation && dateLayout !== 'month'
+			? {
+					start: rowStart ?? undefined,
+					end: rowStart
+						? dayjs(rowStart)
+								.add(
+									durationMinutes(startTime, endTime),
+									'minute'
+								)
+								.toDate()
+						: undefined
+				}
+			: {
+					start: at(day, startTime) ?? undefined,
+					end: overnightEnd(
+						at(day, startTime),
+						at(day, endTime),
+						initialEndDays
+					)
+				};
 	const conflict =
 		withAppointment && conflicts && slot.start && slot.end
 			? conflicts({ start: slot.start, end: slot.end })
 			: undefined;
 
 	const submit = () => {
+		if (openLink) {
+			setFormError(undefined);
+			onWithAppointmentUsed?.(false);
+			onOpenLink?.(withKind ? { kind } : {});
+			return;
+		}
 		let appointment: InvitationDialogValue['appointment'] = null;
 		if (withAppointment) {
 			const { start, end } = slot;
@@ -379,6 +560,7 @@ export const useInvitationForm = ({
 			return;
 		}
 		setFormError(undefined);
+		if (offersOpenLink) onWithAppointmentUsed?.(true);
 		if (newPerson && appointment) {
 			conversations?.onInviteNewPerson?.({
 				...appointment,
@@ -392,11 +574,12 @@ export const useInvitationForm = ({
 			link: showLinkSettings
 				? {
 						validityMinutes: appointment ? validity : null,
-						access,
+						access: shownAccess,
 						knock
 					}
 				: null,
 			...(withKind ? { kind } : {}),
+			medium: media ? medium : undefined,
 			...(conversations ? { sessionId: Number(conversation) } : {}),
 			...(linkDetails
 				? {
@@ -422,7 +605,10 @@ export const useInvitationForm = ({
 							validityMinutes:
 								appointment !== null &&
 								changedLink.validityMinutes,
-							access: changedLink.access,
+							/* #1560: a stored type the Träger no longer
+							   allows is saved as the one shown. */
+							access:
+								changedLink.access || shownAccess !== access,
 							knock: changedLink.knock
 						}
 					}
@@ -433,16 +619,18 @@ export const useInvitationForm = ({
 	const title = isInvitation
 		? t(`${KEYS}.${mode === 'edit' ? 'editTitle' : 'createTitle'}`)
 		: t(`${SLOT}.${mode === 'edit' ? 'moveTitle' : 'createTitle'}`);
-	const action = newPerson
-		? t(`${KEYS}.newPerson.action`)
-		: (conflict?.actionLabel ??
-			(isInvitation
-				? t(
-						`${KEYS}.${mode === 'edit' ? 'saveAction' : 'createAction'}`
-					)
-				: t(
-						`${SLOT}.${mode === 'edit' ? 'moveAction' : 'createAction'}`
-					)));
+	const action = openLink
+		? t(`${KEYS}.openLink.action`)
+		: newPerson
+			? t(`${KEYS}.newPerson.action`)
+			: (conflict?.actionLabel ??
+				(isInvitation
+					? t(
+							`${KEYS}.${mode === 'edit' ? 'saveAction' : 'createAction'}`
+						)
+					: t(
+							`${SLOT}.${mode === 'edit' ? 'moveAction' : 'createAction'}`
+						)));
 	const shownError = formError?.text ?? error;
 	const month = dateLayout === 'month' && withAppointment && !slotKnown;
 
@@ -521,30 +709,33 @@ export const useInvitationForm = ({
 					/>
 				</section>
 			)}
-			{conversations && (
+			{conversations && !openLink && (
 				<section data-section="conversation">
-					<OrisoSelect
+					<OrisoPersonSelect
 						label={t('calendar.dialog.conversation')}
 						value={conversation}
 						options={[
 							...conversations.options.map((option) => ({
-								value: String(option.sessionId),
-								label: option.label
+								id: String(option.sessionId),
+								name: option.label,
+								secondary: option.detail,
+								avatar: option.avatar
 							})),
 							...(conversations.onInviteNewPerson
 								? [
 										{
-											value: NEW_PERSON,
-											label: t(`${KEYS}.newPerson.option`)
+											id: NEW_PERSON,
+											name: t(`${KEYS}.newPerson.option`),
+											leading: (
+												<PersonAddAlt1OutlinedIcon fontSize="small" />
+											)
 										}
 									]
 								: [])
 						]}
-						onChange={(event) =>
-							setConversation(String(event.target.value))
-						}
+						onChange={setConversation}
 						error={formError?.field === 'conversation'}
-						fullWidth
+						data-testid="invitation-conversation"
 					/>
 					{newPerson && (
 						<p className="invitationDialog__hint" role="status">
@@ -565,7 +756,52 @@ export const useInvitationForm = ({
 						`${KEYS}.${withAppointment ? 'withAppointmentHint' : 'withoutAppointmentHint'}`
 					)
 				)}
-			{withAppointment && !slotKnown && (
+			{isInvitation &&
+				!month &&
+				((withAppointment && !slotKnown) || mediumRow) && (
+					<section
+						className="invitationDialog__slot invitationDialog__slot--rows"
+						data-section="slot"
+						data-testid="invitation-schedule-rows"
+					>
+						<ScheduleRows
+							rows={[
+								...(withAppointment && !slotKnown
+									? (['date', 'time', 'duration'] as const)
+									: []),
+								...(mediumRow ? (['medium'] as const) : [])
+							]}
+							modalities={(media ?? []).map(
+								(m) => MODALITY_OF[m]
+							)}
+							valuesAreChosen
+							value={{
+								startDate: day?.format('YYYY-MM-DD') ?? '',
+								startTime: startTime?.format('HH:mm') ?? '',
+								duration: durationMinutes(startTime, endTime),
+								repeatCount: 1,
+								interval: 'WEEKLY',
+								modality: MODALITY_OF[medium ?? 'VIDEO']
+							}}
+							onChange={(next) => {
+								const nextStart = next.startDate
+									? dayjs(
+											`${next.startDate}T${next.startTime || '12:00'}`
+										)
+									: null;
+								setDay(nextStart);
+								setStartTime(nextStart);
+								setEndTime(
+									nextStart
+										? nextStart.add(next.duration, 'minute')
+										: null
+								);
+								setMedium(MEDIUM_OF[next.modality]);
+							}}
+						/>
+					</section>
+				)}
+			{!(isInvitation && !month) && withAppointment && !slotKnown && (
 				<section className="invitationDialog__slot" data-section="slot">
 					{!month && (
 						<OrisoDatePicker
@@ -581,7 +817,8 @@ export const useInvitationForm = ({
 							label={t(`${SLOT}.start`)}
 							ampm={false}
 							value={startTime}
-							onChange={setStartTime}
+							onChange={changeStartTime}
+							stepMinutes={TIME_STEP_MINUTES}
 							cancelLabel={t('app.cancel')}
 						/>
 						<OrisoTimePicker
@@ -589,6 +826,7 @@ export const useInvitationForm = ({
 							ampm={false}
 							value={endTime}
 							onChange={setEndTime}
+							stepMinutes={TIME_STEP_MINUTES}
 							cancelLabel={t('app.cancel')}
 						/>
 					</div>
@@ -597,7 +835,7 @@ export const useInvitationForm = ({
 			{withKind && !known.kind && (
 				<AppointmentKindTiles value={kind} onChange={setKind} />
 			)}
-			{!isInvitation && allowGuestInvite && !newPerson && (
+			{!isInvitation && allowGuestInvite && !newPerson && !openLink && (
 				<section
 					className="invitationDialog__invite"
 					aria-labelledby={`${id}-inviteOthers`}
@@ -632,45 +870,56 @@ export const useInvitationForm = ({
 							}}
 						/>
 					)}
-					<div className="invitationDialog__access">
-						<span
-							id={`${id}-access`}
-							className="invitationDialog__label"
-						>
-							{t(`${KEYS}.access.label`)}
-						</span>
-						<ToggleButtonGroup
-							exclusive
-							fullWidth
-							size="small"
-							color="primary"
-							aria-labelledby={`${id}-access`}
-							value={access}
-							onChange={(
-								_event,
-								value: InvitationAccess | null
-							) => {
-								/* Exclusive and required: a second click keeps it. */
-								if (value) {
-									setAccess(value);
-									setChangedLink((before) => ({
-										...before,
-										access: true
-									}));
-								}
-							}}
-						>
-							{INVITATION_ACCESS.map((value) => (
-								<ToggleButton
-									key={value}
-									value={value}
-									sx={{ textTransform: 'none' }}
-								>
-									{t(`${KEYS}.access.${value}`)}
-								</ToggleButton>
-							))}
-						</ToggleButtonGroup>
-					</div>
+					{allowedAccess.length === 1 ? (
+						<GuestAccountModeSelect
+							className="invitationDialog__access"
+							value={GUEST_ACCOUNT_MODE_FOR_ACCESS[shownAccess]}
+							allowed={[
+								GUEST_ACCOUNT_MODE_FOR_ACCESS[shownAccess]
+							]}
+							onChange={() => undefined}
+						/>
+					) : (
+						<div className="invitationDialog__access">
+							<span
+								id={`${id}-access`}
+								className="invitationDialog__label"
+							>
+								{t(`${KEYS}.access.label`)}
+							</span>
+							<ToggleButtonGroup
+								exclusive
+								fullWidth
+								size="small"
+								color="primary"
+								aria-labelledby={`${id}-access`}
+								value={shownAccess}
+								onChange={(
+									_event,
+									value: InvitationAccess | null
+								) => {
+									/* Exclusive and required: a second click keeps it. */
+									if (value) {
+										setAccess(value);
+										setChangedLink((before) => ({
+											...before,
+											access: true
+										}));
+									}
+								}}
+							>
+								{allowedAccess.map((value) => (
+									<ToggleButton
+										key={value}
+										value={value}
+										sx={{ textTransform: 'none' }}
+									>
+										{t(`${KEYS}.access.${value}`)}
+									</ToggleButton>
+								))}
+							</ToggleButtonGroup>
+						</div>
+					)}
 					{switchRow(
 						'knock',
 						knock,
@@ -704,15 +953,20 @@ export const useInvitationForm = ({
 
 	return {
 		title,
-		description:
-			description ??
-			(isInvitation
-				? t(`${KEYS}.description`)
-				: t(`${SLOT}.description`)),
+		/* FE#2510 *2: without a date the form describes the open link. */
+		description: openLink
+			? t(`${KEYS}.description`)
+			: (description ??
+				(isInvitation
+					? t(`${KEYS}.description`)
+					: t(`${SLOT}.description`))),
 		/* Every creation dialog has an icon above its title (Frank *1). */
-		icon:
-			icon ??
-			(isInvitation ? <LinkOutlinedIcon /> : <EventOutlinedIcon />),
+		icon: openLink ? (
+			<LinkOutlinedIcon />
+		) : (
+			(icon ??
+			(isInvitation ? <LinkOutlinedIcon /> : <EventOutlinedIcon />))
+		),
 		width: month ? 680 : 480,
 		testId: testIds.root ?? 'invitation-dialog',
 		actions: [
@@ -721,15 +975,41 @@ export const useInvitationForm = ({
 				label: action,
 				onClick: submit,
 				primary: true,
-				disabled: saving,
+				disabled: saving || (openLink && kindMediumOff),
 				busy: saving,
 				...(testIds.submit ? { testId: testIds.submit } : {})
 			}
 		],
 		content: (
 			<div
-				className={`invitationDialog${month ? ' invitationDialog--withMonth' : ''}`}
+				className={`invitationDialog${month ? ' invitationDialog--withMonth' : ''}${
+					month && offersOpenLink
+						? ' invitationDialog--withDateSwitch'
+						: ''
+				}`}
 			>
+				{/* FE#2510 *2: first, above the month on phones, so the
+				    switch stays where it was when it is flipped. */}
+				{offersOpenLink && (
+					<div className="invitationDialog__dateSwitch">
+						{switchRow(
+							'withAppointment',
+							withAppointment,
+							setWithAppointment,
+							withAppointment
+								? undefined
+								: t(`${KEYS}.openLink.hint`)
+						)}
+						{openLink && kindMediumOff && (
+							<p
+								className="invitationDialog__hint"
+								aria-live="polite"
+							>
+								{t(`${KEYS}.openLink.mediumOff`)}
+							</p>
+						)}
+					</div>
+				)}
 				{month && (
 					<InvitationMonth value={day} onChange={setDay} now={now} />
 				)}

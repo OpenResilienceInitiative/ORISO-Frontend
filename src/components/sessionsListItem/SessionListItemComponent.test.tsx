@@ -35,9 +35,11 @@ const {
 	roomUnreadCountMock,
 	groupMembersMock,
 	localeState,
-	apiPutArchiveMock
+	apiPutArchiveMock,
+	apiPutGroupChatMock
 } = vi.hoisted(() => ({
 	apiPutArchiveMock: vi.fn(),
+	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
 		status: 'ready',
 		members: [] as any[]
@@ -56,6 +58,7 @@ afterEach(() => {
 	roomUnreadCountMock.mockReset();
 	roomUnreadCountMock.mockReturnValue(0);
 	apiPutArchiveMock.mockReset();
+	apiPutGroupChatMock.mockReset();
 	sessionsDispatch.mockClear();
 });
 
@@ -117,6 +120,7 @@ vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: () => Promise.resolve(null),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
+	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
 	apiPutDearchive: () => Promise.resolve()
 }));
 
@@ -325,7 +329,9 @@ const makeGroupSession = ({
 	active = false,
 	matrixRoomId = '!abc:matrix.example.org',
 	topic = 'Test group chat',
-	repetitive = false
+	repetitive = false,
+	moderators = [] as string[],
+	assignedAgencies = [] as { name: string }[]
 } = {}) => ({
 	item: {
 		id: 101,
@@ -334,7 +340,7 @@ const makeGroupSession = ({
 		messageDate: 1700000000,
 		createDate: '2023-11-14T12:00:00Z',
 		topic,
-		moderators: [],
+		moderators,
 		consultingType: 1,
 		subscribed: true,
 		repetitive,
@@ -342,7 +348,7 @@ const makeGroupSession = ({
 		startTime: '12:00',
 		createdAt: '2023-11-14T12:00:00Z',
 		messagesRead: true,
-		assignedAgencies: [],
+		assignedAgencies,
 		duration: 0,
 		hintMessage: '',
 		lastMessage: '',
@@ -410,7 +416,15 @@ const sessionsDispatch = vi.fn();
 const renderItem = (
 	activeSession: any,
 	userData = makeUserData(),
-	{ rail = false, index = 0 }: { rail?: boolean; index?: number } = {}
+	{
+		rail = false,
+		index = 0,
+		datePlacement
+	}: {
+		rail?: boolean;
+		index?: number;
+		datePlacement?: 'corner' | 'line' | 'off';
+	} = {}
 ) => {
 	const sessionTypeValue = {
 		type: SESSION_LIST_TYPES.MY_SESSION,
@@ -448,6 +462,7 @@ const renderItem = (
 										<SessionListItemComponent
 											defaultLanguage="de"
 											index={index}
+											datePlacement={datePlacement}
 										/>
 									</SessionListRailProvider>
 								</LegalLinksContext.Provider>
@@ -526,37 +541,231 @@ describe('SessionListItemComponent — group-chat Chat settings reachability (#1
 		expect(expectedPath).toContain('%3A');
 	});
 
-	it('test 3: non-owner consultant sees NO three-dot trigger', () => {
+	// Interna P0 (1 Dec 2026): every counsellor group card has a ⋮ menu that
+	// mirrors the header; the circle settings entry stays owner-only.
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const entry = (cy: string) =>
+		document.querySelector(`[data-cy="${cy}"]`) as HTMLElement | null;
+
+	it('test 3: a non-owner consultant gets the menu with group info, without chat settings', () => {
 		const session = makeGroupSession({
 			consultantId: 'other-consultant-99',
 			repetitive: true
 		});
 		renderItem(session, makeUserData(OWNER_USER_ID));
 
-		const trigger = screen.queryByRole('button', {
-			name: 'groupChat.info.settings.headline'
-		});
-		expect(trigger).toBeNull();
+		openMenu();
+
+		expect(entry('session-list-menu-group-info')).not.toBeNull();
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
 	});
 
-	it('test 4: owner of a RUNNING group chat sees NO three-dot trigger', () => {
+	it('test 4: the owner of a RUNNING group chat gets no chat settings entry', () => {
 		const session = makeGroupSession({ active: true, repetitive: true });
 		renderItem(session);
 
-		const trigger = screen.queryByRole('button', {
-			name: 'groupChat.info.settings.headline'
-		});
-		expect(trigger).toBeNull();
+		openMenu();
+
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
 	});
 
-	it('hides the circle settings entry for an internal group owner', () => {
+	it('hides the circle settings entry for an internal group owner, keeps the menu', () => {
 		renderItem(makeGroupSession());
 
+		openMenu();
+
+		expect(entry('session-list-menu-chat-settings')).toBeNull();
+		expect(entry('session-list-menu-group-info')).not.toBeNull();
+	});
+
+	it('opens "Informationen & Einstellungen" from the card', () => {
+		const matrixRoomId = '!abc:matrix.example.org';
+		renderItem(makeGroupSession({ matrixRoomId }));
+
+		openMenu();
+		fireEvent.click(entry('session-list-menu-group-info')!);
+
+		expect(mockNavigate).toHaveBeenCalledWith(
+			expect.stringContaining('groupChatInfo')
+		);
+	});
+
+	it('lets a moderator end a running internal group after confirming', async () => {
+		apiPutGroupChatMock.mockResolvedValue(undefined);
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
+			})
+		);
+
+		openMenu();
+		fireEvent.click(entry('session-list-menu-stop-group')!);
+		fireEvent.click(
+			await screen.findByText(
+				'groupChat.stopChat.securityOverlay.button1Label',
+				{ exact: false }
+			)
+		);
+
+		await waitFor(() =>
+			expect(apiPutGroupChatMock).toHaveBeenCalledWith(101, '/stop')
+		);
+	});
+
+	it('tags an Interna card with its Beratungsstelle', () => {
+		const { container } = renderItem(
+			makeGroupSession({
+				assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+			})
+		);
+
 		expect(
-			screen.queryByRole('button', {
+			container.querySelector('.sessionsListItem__topic')?.textContent
+		).toBe('Ankerpunkt Moabit');
+		expect(
+			container.querySelector('.sessionsListItem__date')
+		).not.toBeNull();
+	});
+
+	// Review (CodeRabbit, PR #2644): the Interna date follows datePlacement.
+	it.each([
+		['corner', true, false],
+		['line', false, true],
+		['off', false, false]
+	] as const)(
+		'puts the Interna date where datePlacement=%s says',
+		(datePlacement, corner, line) => {
+			const { container } = renderItem(
+				makeGroupSession({
+					assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+				}),
+				undefined,
+				{ datePlacement }
+			);
+
+			expect(
+				container.querySelector('.sessionsListItem__date') !== null
+			).toBe(corner);
+			expect(
+				container.querySelector(
+					'[data-cy="session-card-date-line"]'
+				) !== null
+			).toBe(line);
+		}
+	);
+
+	it('keeps the circle card without the Interna tag', () => {
+		const { container } = renderItem(
+			makeGroupSession({
+				repetitive: true,
+				assignedAgencies: [{ name: 'Ankerpunkt Moabit' }]
+			})
+		);
+
+		expect(container.textContent).not.toContain('Ankerpunkt Moabit');
+	});
+
+	// Review (Codex P2, PR #2644): every entry of a running group's menu is
+	// reachable by keyboard; Tab past the last entry closes the menu.
+	it('walks the running group menu with Tab and the arrow keys', () => {
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
+			})
+		);
+		openMenu();
+		const leave = entry('session-list-menu-leave-group')!;
+		const info = entry('session-list-menu-group-info')!;
+		const stop = entry('session-list-menu-stop-group')!;
+		const press = (key: string, shiftKey = false) =>
+			fireEvent.keyDown(document.activeElement as Element, {
+				key,
+				shiftKey
+			});
+
+		leave.focus();
+		press('Tab');
+		expect(document.activeElement).toBe(info);
+		press('Tab');
+		expect(document.activeElement).toBe(stop);
+		press('ArrowUp');
+		expect(document.activeElement).toBe(info);
+		press('Tab', true);
+		expect(document.activeElement).toBe(leave);
+		press('ArrowUp');
+		expect(document.activeElement).toBe(stop);
+		press('ArrowDown');
+		expect(document.activeElement).toBe(leave);
+
+		stop.focus();
+		press('Tab');
+		expect(entry('session-list-menu-stop-group')).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', {
 				name: 'groupChat.info.settings.headline'
 			})
-		).toBeNull();
+		);
+	});
+
+	// Review (Codex P1, PR #2644): the confirmation opens with focus back on
+	// the ⋮ trigger, so cancelling it does not drop keyboard focus.
+	it.each([
+		[
+			'session-list-menu-stop-group',
+			'groupChat.stopChat.securityOverlay.button2Label'
+		],
+		[
+			'session-list-menu-leave-group',
+			'groupChat.leaveChat.securityOverlay.button2Label'
+		]
+	])(
+		'%s returns focus to the menu trigger before and after the confirmation',
+		async (cy, cancelLabel) => {
+			renderItem(
+				makeGroupSession({
+					active: true,
+					moderators: [OWNER_USER_ID, 'colleague-2']
+				})
+			);
+			const trigger = screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			});
+			openMenu();
+			const option = entry(cy)!;
+			option.focus();
+			fireEvent.click(option);
+
+			expect(document.activeElement).toBe(trigger);
+			fireEvent.click(
+				await screen.findByText(cancelLabel, { exact: false })
+			);
+			await waitFor(() => expect(document.activeElement).toBe(trigger));
+		}
+	);
+
+	it('offers leaving only while another moderator stays', () => {
+		const { unmount } = renderItem(
+			makeGroupSession({ active: true, moderators: [OWNER_USER_ID] })
+		);
+		openMenu();
+		expect(entry('session-list-menu-leave-group')).toBeNull();
+		unmount();
+
+		renderItem(
+			makeGroupSession({
+				active: true,
+				moderators: [OWNER_USER_ID, 'colleague-2']
+			})
+		);
+		openMenu();
+		expect(entry('session-list-menu-leave-group')).not.toBeNull();
 	});
 });
 
@@ -876,14 +1085,15 @@ describe('SessionListItemComponent — collapsed rail row', () => {
 		).toBeTruthy();
 	});
 
-	// FE#1952: a conversation opened through a direct link said "Mail".
+	// FE#1952 gave the rail the medium's glyph in the mail's slot; FE#2546
+	// keeps the glyph and names it with the one channel pattern.
 	it.each([
-		['VIDEO', 'videoCall', 'sessionList.item.sessionType.directLinkVideo'],
-		['AUDIO', 'audioCall', 'sessionList.item.sessionType.directLinkAudio'],
-		['CHAT', 'directLink', 'sessionList.item.sessionType.directLinkChat']
+		['VIDEO', 'videoCall'],
+		['AUDIO', 'audioCall'],
+		['CHAT', 'directLink']
 	] as const)(
-		'marks a %s direct-link conversation by its medium instead of mail',
-		(directLinkMedium, mark, label) => {
+		'marks a %s direct-invitation conversation by its medium on the rail',
+		(directLinkMedium, mark) => {
 			renderItem(makeSession({ directLinkMedium }), makeUserData(), {
 				rail: true
 			});
@@ -891,36 +1101,45 @@ describe('SessionListItemComponent — collapsed rail row', () => {
 				document.querySelectorAll('.sessionRailPill__mark')
 			).map((element) => (element as HTMLElement).dataset.mark);
 			expect(marks).toEqual([mark]);
-			expect(screen.getByRole('img', { name: label })).toBeTruthy();
 			expect(
-				screen.queryByRole('img', {
-					name: 'sessionList.toolbar.chips.nearby'
+				screen.getByRole('img', {
+					name: 'sessionList.item.sessionType.directInvitationVia'
 				})
-			).toBeNull();
+			).toBeTruthy();
 		}
 	);
 
-	it.each([
-		['VIDEO', 'sessionList.item.sessionType.directLinkVideo'],
-		['AUDIO', 'sessionList.item.sessionType.directLinkAudio'],
-		['CHAT', 'sessionList.item.sessionType.directLinkChat']
-	] as const)(
-		'labels a %s direct-link conversation by its medium on the card',
-		(directLinkMedium, label) => {
+	// FE#2546 (Frank, 2026-11-25): a direct-invitation case is Mail-Beratung.
+	// Frank (1 Dec 2026): nothing sits right of "Mail"; the channel is a round
+	// icon left of it, next to the supervision mark, and its hover names the
+	// channel and since when the conversation runs.
+	it.each([['VIDEO'], ['AUDIO'], ['CHAT']] as const)(
+		'puts the %s channel as an icon left of "Mail"',
+		(directLinkMedium) => {
 			renderItem(makeSession({ directLinkMedium }));
-			const chip = document.querySelector(
-				'.sessionsListItem__consultingTypeIcon--directLink'
+			const trailing = document.querySelector('.sessionCard__trailing')!;
+			const channel = trailing.querySelector<HTMLElement>(
+				'[data-testid="direct-link-channel"]'
 			);
-			expect(chip?.textContent).toBe(label);
+			const mail = trailing.querySelector(
+				'.sessionsListItem__consultingTypeIcon--nearby'
+			)!;
+
+			expect(channel?.dataset.medium).toBe(directLinkMedium);
+			expect(channel?.textContent).toBe('');
+			expect(channel?.getAttribute('title')).toBe(
+				'sessionList.item.sessionType.directInvitationSince'
+			);
 			expect(
-				document.querySelector(
-					'.sessionsListItem__consultingTypeIcon--nearby'
-				)
-			).toBeNull();
+				channel!.compareDocumentPosition(mail) &
+					Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+			expect(mail.querySelector('[data-medium]')).toBeNull();
+			expect(trailing.lastElementChild).toBe(mail);
 		}
 	);
 
-	it('keeps the mail chip on the card for a conversation without a direct link', () => {
+	it('shows no channel tag on a conversation without a direct link', () => {
 		renderItem(makeSession());
 		expect(
 			document.querySelector(
@@ -928,9 +1147,7 @@ describe('SessionListItemComponent — collapsed rail row', () => {
 			)?.textContent
 		).toBe('sessionList.toolbar.chips.nearby');
 		expect(
-			document.querySelector(
-				'.sessionsListItem__consultingTypeIcon--directLink'
-			)
+			document.querySelector('[data-testid="direct-link-channel"]')
 		).toBeNull();
 	});
 
@@ -1058,10 +1275,14 @@ describe('SessionListItemComponent — real group participants (#1806)', () => {
 			]
 		});
 		const { container } = renderItem(makeGroupSession());
-		// Five people: the count circle, not the technical owner as a sixth.
+		// Five people: three faces and "+2", not the technical owner as a sixth.
 		expect(
-			container.querySelector('[data-cy="group-card-crowd"]')?.textContent
-		).toBe('5');
+			container.querySelectorAll('[data-cy="participant-avatar"]')
+		).toHaveLength(3);
+		expect(
+			container.querySelector('[data-cy="participant-overflow"]')
+				?.textContent
+		).toBe('+2');
 		expect(
 			container.querySelector('[data-user-id^="placeholder-"]')
 		).toBeNull();

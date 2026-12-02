@@ -26,6 +26,11 @@ import {
 	runtimeSession
 } from '../sessionsListItem/__storybook__/runtimeSessionCard';
 import './sessionsList.styles.scss';
+import {
+	describeLowContrast,
+	findLowContrastText,
+	paintedContrast
+} from '../designTokens/textContrastContract';
 
 const shell: React.CSSProperties = {
 	backgroundColor: '#eae7e8',
@@ -851,6 +856,112 @@ export const SupervisionChipMobile390: Story = {
 	}
 };
 
+/**
+ * Frank 2026-11-30: the filter icons scroll three ways — arrow buttons
+ * (round buttons only, no hard-edged strip), dragging with the mouse and
+ * two fingers on a trackpad — and sit close under the search field.
+ */
+const narrowRow = (canvasElement: HTMLElement) => {
+	const scroller = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="sessions-list-chips"]'
+	)!;
+	return scroller;
+};
+
+const pointer = (
+	target: Element,
+	type: string,
+	clientX: number,
+	clientY: number,
+	buttons: number
+) =>
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			cancelable: true,
+			composed: true,
+			pointerId: 7,
+			pointerType: 'mouse',
+			isPrimary: true,
+			button: 0,
+			buttons,
+			clientX,
+			clientY
+		})
+	);
+
+export const FilterRowScrollsThreeWays: Story = {
+	name: 'Filter row — narrow list: drag, two fingers, bare arrows (desktop)',
+	render: () => (
+		<div style={{ width: 360 }}>
+			<SessionsListToolbarPlayground />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const scroller = narrowRow(canvasElement);
+		await waitFor(() =>
+			expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+		);
+
+		// Close under the search field: at most half of the old 20 px.
+		const field = canvasElement
+			.querySelector<HTMLElement>('.sessionsListToolbar__search')!
+			.getBoundingClientRect();
+		const firstChip = scroller
+			.querySelector<HTMLElement>('.sessionsListToolbar__chip')!
+			.getBoundingClientRect();
+		await expect(firstChip.top - field.bottom).toBeLessThanOrEqual(10);
+
+		// Drag with the mouse: the row follows, the chip under it is not toggled.
+		const chip = scroller.querySelectorAll<HTMLElement>(
+			'.sessionsListToolbar__chip'
+		)[2];
+		const box = chip.getBoundingClientRect();
+		const y = box.top + box.height / 2;
+		const pressedBefore = chip.getAttribute('aria-pressed');
+		pointer(chip, 'pointerdown', box.left + 10, y, 1);
+		pointer(chip, 'pointermove', box.left - 20, y, 1);
+		pointer(chip, 'pointermove', box.left - 60, y, 1);
+		await expect(scroller.dataset.dragging).toBe('true');
+		pointer(scroller, 'pointerup', box.left - 60, y, 0);
+		chip.click();
+		await expect(scroller.scrollLeft).toBeGreaterThanOrEqual(39);
+		await expect(scroller.dataset.dragging).toBeUndefined();
+		await expect(chip.getAttribute('aria-pressed')).toBe(pressedBefore);
+
+		// Two fingers over an arrow button still move the row.
+		const previous = await within(canvasElement).findByRole('button', {
+			name: /zurück|previous|vorherig/i
+		});
+		const before = scroller.scrollLeft;
+		previous.dispatchEvent(
+			new WheelEvent('wheel', { bubbles: true, deltaX: -30, deltaY: 0 })
+		);
+		await waitFor(() =>
+			expect(scroller.scrollLeft).toBeLessThan(before - 20)
+		);
+
+		// Round buttons only: no translucent strip behind them.
+		const strip = previous.parentElement!;
+		await expect(getComputedStyle(strip, '::before').content).toBe('none');
+	}
+};
+
+export const FilterRowNarrowPhone: Story = {
+	name: 'Filter row — close under the search field (phone 390)',
+	globals: phone390Globals,
+	render: () => <SessionsListToolbarPlayground />,
+	play: async ({ canvasElement }) => {
+		const field = canvasElement
+			.querySelector<HTMLElement>('.sessionsListToolbar__search')!
+			.getBoundingClientRect();
+		const firstChip = narrowRow(canvasElement)
+			.querySelector<HTMLElement>('.sessionsListToolbar__chip')!
+			.getBoundingClientRect();
+		await expect(firstChip.top - field.bottom).toBeLessThanOrEqual(10);
+	}
+};
+
 /** Frank 2026-09-16: compact text pills, auto-sort puts Mail (2) first. */
 export const TextViewAutoSorted: Story = {
 	render: () => <ToolbarChipMenuPreset view="text" />
@@ -926,9 +1037,9 @@ function ToolbarChipMenuPreset({
 }
 
 /**
- * FE#1952: conversations that came in through a counsellor direct link have
- * their own "Direktlinks" chip right after "Mail" and no longer count there.
- * The list shows the chip once it holds such a conversation.
+ * FE#2546 (Frank, 2026-11-25): conversations that came in through a
+ * Direkteinladung are Mail-Beratung. They count under "Mail"; the toolbar has
+ * no chip of their own any more (FE#1952's "Direktlinks" chip is gone).
  */
 function ToolbarWithDirectLinks() {
 	const { t } = useTranslation();
@@ -949,9 +1060,8 @@ function ToolbarWithDirectLinks() {
 				showCreateGroupChatAction
 				showSupervisionChip
 				chipView="labels"
-				chipCounts={{ unread: 3, drafts: 0, nearby: 1, directLinks: 2 }}
-				// Unknown to builds before FE#1952: no chip there.
-				{...({ showDirectLinksChip: true } as object)}
+				// One mail case and two direct-invitation cases: all three are Mail.
+				chipCounts={{ unread: 3, drafts: 0, nearby: 3 }}
 				createGroupChatPath="/sessions/consultant/sessionView/createGroupChat"
 				archiveTabPath="/sessions/consultant/sessionView?sessionListTab=archive"
 				archiveTabActive={false}
@@ -961,15 +1071,48 @@ function ToolbarWithDirectLinks() {
 	);
 }
 
-export const DirectLinksChip: Story = {
-	name: 'Direktlinks chip (FE#1952)',
+export const DirectInvitationsCountAsMail: Story = {
+	name: 'Direct invitations count as Mail (FE#2546)',
 	render: () => <ToolbarWithDirectLinks />,
 	play: async ({ canvasElement }) => {
-		const chip = canvasElement.querySelector(
-			'[data-cy="sessions-list-chip-direct-links"]'
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="sessions-list-chip-direct-links"]'
+			)
+		).toBeNull();
+		const mail = canvasElement.querySelector(
+			'[data-cy="sessions-list-chip-nearby"]'
 		);
-		await expect(chip).not.toBeNull();
-		// #2252: "Direktlink" is now called "Direkteinladung".
-		await expect(chip!.textContent).toContain('Direkteinladungen');
+		await expect(mail).not.toBeNull();
+		await expect(mail!.textContent).toContain('3');
+	}
+};
+
+/**
+ * P0 dark mode (2026-11-25): the search field and the filter circles were
+ * light literals in every scheme, under icons that turn light in dark mode
+ * (1.2:1). Icons reach 3:1, text 4.5:1.
+ */
+export const DefaultDark: Story = {
+	name: 'Default — dark, search field and filters readable',
+	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
+	render: () => <SessionsListToolbarPlayground />,
+	play: async ({ canvasElement }) => {
+		await waitFor(
+			() => {
+				const found = canvasElement.querySelectorAll(
+					'.sessionsListToolbar__iconSvg, .sessionsListToolbar__chipIconSvg'
+				);
+				expect(found.length).toBeGreaterThan(0);
+				const weak = Array.from(found)
+					.map((icon) => paintedContrast(icon))
+					.filter((value) => value < 3);
+				expect(weak).toEqual([]);
+			},
+			{ timeout: 5000 }
+		);
+		await expect(
+			describeLowContrast(findLowContrastText(canvasElement))
+		).toEqual([]);
 	}
 };

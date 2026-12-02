@@ -67,7 +67,7 @@ const mapActionSx = {
 	'display': 'inline-flex',
 	'alignItems': 'center',
 	'gap': 0.5,
-	'color': registrationMd3.primary,
+	'color': registrationMd3.primaryText,
 	'fontWeight': 700,
 	'fontSize': 14,
 	'textDecoration': 'none',

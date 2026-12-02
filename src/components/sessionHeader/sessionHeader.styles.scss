@@ -51,7 +51,11 @@ $room-header-back-gap: 8px;
 		box-sizing: content-box;
 		margin-left: 0;
 		padding: $room-header-gap-top 0 $room-header-gap;
-		border-bottom: 1px solid var(--m3-primary-fixed, #ffdad5);
+
+		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
+		// so it takes their colour in every scheme (light: the same pale
+		// fill as before; dark: the deep pennant instead of a grey break).
+		border-bottom: 1px solid $topic-tag-bg;
 
 		// The action group (calls, menu) never shrinks; the title does.
 		> .sessionMenu__wrapper {
@@ -106,7 +110,11 @@ $room-header-back-gap: 8px;
 		width: $room-header-back-size;
 		height: $room-header-back-size;
 		border-radius: 50%;
-		background: rgba(255, 209, 209, 0.6);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 60%,
+			transparent
+		);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -475,7 +483,7 @@ $room-header-back-gap: 8px;
 				padding: 0;
 				margin: 0;
 				list-style: none;
-				background-color: $white;
+				background-color: var(--m3-surface-container-lowest, #ffffff);
 				border-radius: 4px;
 				overflow-y: auto;
 			}
@@ -545,9 +553,13 @@ $room-header-back-gap: 8px;
 	}
 
 	&__supervisionButton {
-		border: 1px solid #ffd1d1;
-		background: rgba(255, 209, 209, 0.3);
-		color: #1c1b1f;
+		border: 1px solid var(--m3-primary-fixed, #ffd1d1);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 30%,
+			transparent
+		);
+		color: var(--m3-on-surface, #1c1b1f);
 		border-radius: 12px;
 		padding: 4px 12px;
 		font-size: 14px;
@@ -693,11 +705,23 @@ $room-header-back-gap: 8px;
 		min-width: 76px;
 		padding: 0 12px 0 4px;
 		background: var(--m3-secondary-container, #646d78);
+
+		// Dark: the container turns dark, so the type icon and the clock
+		// take its `on-` ink instead of the white surface.
+		html[data-oriso-personal-scheme='dark'] & {
+			--chatroom-main-icon-ink: var(--m3-on-secondary-container, #dae3f0);
+		}
 	}
 
+	// The button is the 32 px circle itself, not a 32 × 40 box around it:
+	// the open menu's scrim cuts its spotlight hole from this element's box
+	// and radius, so a box showed a dark square behind the "+" (Frank,
+	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
 		width: 32px;
-		height: 40px;
+		height: 32px;
+		border-radius: 50%;
+		align-self: center;
 		border: 0;
 		padding: 0;
 		background: transparent;
@@ -713,13 +737,29 @@ $room-header-back-gap: 8px;
 	&__add--pending {
 		cursor: pointer;
 
+		// A round ring in the pill's own ink (the mail icon's colour), so it
+		// reads against the pill in every scheme and contrast level.
 		&:focus-visible {
-			outline: none;
+			--oriso-focus-ring-color: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 
-			.chatroomMainInteractionIcon__addContent {
-				box-shadow: 0 0 0 2px #fff;
+			@include control-focus-ring(1px);
+
+			@media (forced-colors: active) {
+				--oriso-focus-ring-color: CanvasText;
 			}
 		}
+	}
+
+	// Menu open: the circle stays pressed, same shape and size.
+	&__add--interactive[aria-expanded='true'] &__addContent {
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 80%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	// FE#513: house rule "disable, don't hide" — light-grey, honest tooltip.
@@ -734,27 +774,53 @@ $room-header-back-gap: 8px;
 		cursor: progress;
 	}
 
+	// The enabled "+" is a light circle with a dark plus in every scheme.
+	// Before, a white plus sat on the `secondary` circle: in dark that role
+	// is light and the "+" read as disabled (Frank, 2026-11-30), and in
+	// light the circle was only 1.4:1 against the pill. Light takes the
+	// `secondary-fixed` pair, dark the `secondary` pair (calm dark keeps its
+	// fixed roles dark). Plus on circle ≥ 4.5:1, circle on pill ≥ 3:1
+	// (stories "Aktive Beratung", light and dark).
+	--chatroom-add-fill: var(--m3-secondary-fixed, #dae3f0);
+	--chatroom-add-ink: var(--m3-on-secondary-fixed, #141c25);
+
+	html[data-oriso-personal-scheme='dark'] & {
+		--chatroom-add-fill: var(--m3-secondary, #bec7d4);
+		--chatroom-add-ink: var(--m3-on-secondary, #28313b);
+	}
+
 	&__addContent {
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
-		background: var(--m3-secondary, #4c555f);
+		background: var(--chatroom-add-fill);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		transition:
-			background-color 140ms ease,
-			box-shadow 140ms ease;
+		transition: background-color 140ms ease;
 	}
 
 	&__add--interactive:hover &__addContent {
-		background: #404852;
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 88%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	&__addImage {
 		width: 20px;
 		height: 20px;
 		display: block;
+		background: var(--chatroom-add-ink);
+		mask-image: var(--chatroom-add-icon-url);
+		mask-size: contain;
+		mask-position: center;
+		mask-repeat: no-repeat;
+		-webkit-mask-image: var(--chatroom-add-icon-url);
+		-webkit-mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
 	}
 
 	&__type {
@@ -765,13 +831,20 @@ $room-header-back-gap: 8px;
 		justify-content: center;
 		flex: 0 0 auto;
 		position: relative;
+
+		/* ADR-023: the conversation-type capsule is decoration; it must not
+		   take the title's pointer. */
+		cursor: default;
 	}
 
 	&__typeMask {
 		width: 24px;
 		height: 24px;
 		display: block;
-		background: #fff;
+		background: var(
+			--chatroom-main-icon-ink,
+			var(--m3-surface-container-lowest, #ffffff)
+		);
 		mask-image: var(--chatroom-main-icon-url);
 		mask-size: contain;
 		mask-position: center;
@@ -802,7 +875,10 @@ $room-header-back-gap: 8px;
 			top: 4px;
 			width: 2px;
 			border-radius: 2px;
-			background: #fff;
+			background: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 			transform-origin: bottom center;
 		}
 

@@ -15,7 +15,8 @@ import { ProductTourAdapter } from '../productTour/ProductTourAdapter';
 import { ProductTourTooltip } from '../productTour/ProductTourTooltip';
 import {
 	consultantWalkthroughTour,
-	frontendTours
+	frontendTours,
+	INTRO_PRACTICE_POINTER_CONTENT_KEY
 } from '../productTour/tourDefinitions';
 import {
 	activeTourIdAtom,
@@ -32,10 +33,13 @@ import type {
 } from '../productTour/types';
 import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
 import { canUsePractice } from '../../practice/practiceAccess';
+import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 import {
-	isPracticeCardTourId,
-	PRACTICE_CALENDAR_TOUR_ID
+	isPracticeTourId,
+	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_GROUP_CIRCLE_TOUR_ID
 } from '../../practice/practiceTourIds';
+import { isGroupCircleTourAvailable } from '../productTour/tours/groupCircleTour';
 import { COMPACT_MAX_WIDTH } from '../calendar/calendarViews';
 import { useDirectLinksAvailability } from '../directLinks/useDirectLinksAllowed';
 import { directInviteFlagsFor } from '../conversationCreate/directLink/directLinkAvailability';
@@ -57,6 +61,25 @@ const isCurrentVersionFinished = (
 	);
 
 /**
+ * FE#2545: the watch-only Einführung ends with a pointer to its practice
+ * where the practice area is open to this counsellor, also on a phone ("on a
+ * computer, …"). Only the last step's text changes; the step count stays.
+ */
+const withPracticePointer = (
+	steps: TourStep[],
+	pointToPractice: boolean
+): TourStep[] =>
+	pointToPractice && steps.length
+		? [
+				...steps.slice(0, -1),
+				{
+					...steps[steps.length - 1],
+					contentKey: INTRO_PRACTICE_POINTER_CONTENT_KEY
+				}
+			]
+		: steps;
+
+/**
  * Frontend tour host. Renders whichever tour the Help → Tours list requested;
  * without a request, it auto-starts the consultant walkthrough only while the
  * counsellor's own switch is on and the current tour version is neither
@@ -74,19 +97,53 @@ export const Walkthrough = () => {
 	const { userData } = useContext(UserDataContext);
 	const [launchRequest, setLaunchRequest] = useAtom(tourLaunchRequestAtom);
 	const [autoRunState, setAutoRunState] = useState<AutoRunState>('unknown');
+	const [renderingChoice, setRenderingChoice] = useState<{
+		request: NonNullable<typeof launchRequest>;
+		practice: boolean;
+	} | null>(null);
+	const choiceIsCurrent =
+		!!launchRequest && renderingChoice?.request === launchRequest;
 
 	const tenantSettings = useTenant()?.settings;
-	// A practice tour is hosted only by deliberate request, and only where
-	// the practice area is open to this counsellor; the auto-run
-	// below stays hard-wired to the intro tour. A topic tour with a practice
-	// rendering (FE#2545) runs it there and its explanation tour elsewhere.
+	// A practice rendering is hosted only by deliberate request, and only
+	// where the practice area is open to this counsellor and the window fits;
+	// the auto-run below stays hard-wired to the watch-only Einführung, so
+	// practice mode never starts on its own (first-login dialogs keep their
+	// writes). A tour with a practice rendering (the Einführung and topic
+	// tours, FE#2545) runs its watch-only rendering elsewhere; one that exists
+	// only as practice (Supervision) runs nothing elsewhere.
 	const practiceOpenFor = (tourId: string) =>
 		canUsePractice(settings, userData) &&
 		canStartPracticeTourInViewport(tourId, viewport);
+	const resolvesCircleFormats =
+		launchRequest?.tourId === PRACTICE_GROUP_CIRCLE_TOUR_ID &&
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		practiceOpenFor(PRACTICE_GROUP_CIRCLE_TOUR_ID);
+	const circleFormats = useCounsellorAgencyFormats(resolvesCircleFormats);
+	const awaitsCircleFormats =
+		resolvesCircleFormats && !choiceIsCurrent && circleFormats.isLoading;
+	const circlePracticeDenied =
+		resolvesCircleFormats &&
+		!awaitsCircleFormats &&
+		!(choiceIsCurrent && renderingChoice?.practice) &&
+		!isGroupCircleTourAvailable({
+			flags: { ...tenantSettings },
+			agencyFormats: circleFormats.agencies,
+			agencyFormatsReady: !circleFormats.isLoading
+		});
 	const practiceCandidate =
-		launchRequest && practiceOpenFor(launchRequest.tourId)
+		launchRequest &&
+		practiceOpenFor(launchRequest.tourId) &&
+		!awaitsCircleFormats
 			? practiceHostedTours.find(
-					(tour) => tour.id === launchRequest.tourId
+					(tour) =>
+						tour.id === launchRequest.tourId &&
+						// A topic tour whose practice this tenant cannot offer
+						// (Supervision without one-on-one supervision, FE#2545)
+						// never runs as an empty practice.
+						isPracticeTourOffered(tour, { ...tenantSettings }) &&
+						(tour.id !== PRACTICE_GROUP_CIRCLE_TOUR_ID ||
+							!circlePracticeDenied)
 				)
 			: undefined;
 	// The rendering (practice or explanation) is chosen once per launch
@@ -94,20 +151,19 @@ export const Walkthrough = () => {
 	// not swap in a practice run, and narrowing it during practice ends the
 	// run (below) instead of swapping in the explanation, like the card
 	// flows. Widening again does not restart it from the stale request.
-	const [renderingChoice, setRenderingChoice] = useState<{
-		request: NonNullable<typeof launchRequest>;
-		practice: boolean;
-	} | null>(null);
-	const choiceIsCurrent =
-		!!launchRequest && renderingChoice?.request === launchRequest;
 	useEffect(() => {
-		if (launchRequest && !choiceIsCurrent) {
+		if (launchRequest && !choiceIsCurrent && !awaitsCircleFormats) {
 			setRenderingChoice({
 				request: launchRequest,
 				practice: !!practiceCandidate
 			});
 		}
-	}, [launchRequest, choiceIsCurrent, practiceCandidate]);
+	}, [
+		launchRequest,
+		choiceIsCurrent,
+		practiceCandidate,
+		awaitsCircleFormats
+	]);
 	const choosesPractice =
 		choiceIsCurrent && renderingChoice
 			? renderingChoice.practice
@@ -126,25 +182,38 @@ export const Walkthrough = () => {
 	const inviteMedia = useDirectLinksAvailability(resolvesInviteMedia);
 	const [inviteMediaSeenFor, setInviteMediaSeenFor] =
 		useState<typeof launchRequest>(null);
-	useEffect(() => {
-		if (resolvesInviteMedia && inviteMedia.ready) {
-			setInviteMediaSeenFor(launchRequest);
-		}
-	}, [resolvesInviteMedia, inviteMedia.ready, launchRequest]);
+	// Remembered during render (React's "adjust state on prop change"), so
+	// the run does not wait one extra commit for an effect.
+	if (
+		resolvesInviteMedia &&
+		inviteMedia.ready &&
+		inviteMediaSeenFor !== launchRequest
+	) {
+		setInviteMediaSeenFor(launchRequest);
+	}
 	const awaitsInviteMedia =
 		resolvesInviteMedia &&
 		!inviteMedia.ready &&
 		inviteMediaSeenFor !== launchRequest;
 	const requestedTour =
-		launchRequest && !lostPracticeRun && !awaitsInviteMedia
+		launchRequest &&
+		!lostPracticeRun &&
+		!awaitsInviteMedia &&
+		!awaitsCircleFormats &&
+		!circlePracticeDenied
 			? (practiceTour ??
 				frontendTours.find((tour) => tour.id === launchRequest.tourId))
 			: undefined;
+	// A tour that exists only as practice (Supervision since FE#2545 dropped
+	// its explanation) has nothing to run outside it.
+	const practiceOnlyRequest =
+		!!launchRequest &&
+		isPracticeTourId(launchRequest.tourId) &&
+		!frontendTours.some((tour) => tour.id === launchRequest.tourId);
 	const unavailablePracticeRequest =
 		lostPracticeRun ||
-		(!!launchRequest &&
-			isPracticeCardTourId(launchRequest.tourId) &&
-			!practiceOpenFor(launchRequest.tourId));
+		circlePracticeDenied ||
+		(practiceOnlyRequest && !practiceCandidate);
 	useEffect(() => {
 		if (unavailablePracticeRequest) {
 			// Resizing may end an active practice run. Widening the window
@@ -222,13 +291,19 @@ export const Walkthrough = () => {
 					isPracticeRun &&
 					!isPracticeTourOffered(activeTour, { ...tenantSettings })
 						? []
-						: resolveTourSteps(activeTour, {
-								flags: {
-									...tenantSettings,
-									...(resolvesInviteMedia &&
-										directInviteFlagsFor(inviteMedia.media))
-								}
-							})
+						: withPracticePointer(
+								resolveTourSteps(activeTour, {
+									flags: {
+										...tenantSettings,
+										...(resolvesInviteMedia &&
+											directInviteFlagsFor(
+												inviteMedia.media
+											))
+									}
+								}),
+								activeTour === consultantWalkthroughTour &&
+									canUsePractice(settings, userData)
+							)
 			}
 		};
 	}
@@ -246,7 +321,7 @@ export const Walkthrough = () => {
 		return () => setActiveTourId(null);
 	}, [shownTourId, setActiveTourId]);
 
-	// Feeds the practice banner's "Step i of N"; inert for the ordinary tours.
+	// Feeds the practice step progress; inert for the ordinary tours.
 	const reportPracticeProgress = usePracticeTourProgressReporter(
 		isPracticeRun ? runTour : undefined
 	);
@@ -294,7 +369,7 @@ export const Walkthrough = () => {
 				setLaunchRequest(null);
 			}
 		},
-		[setLaunchRequest]
+		[setLaunchRequest, setAutoRunState]
 	);
 
 	if (!settings.enableWalkthrough || !runTour || !runTour.steps.length) {

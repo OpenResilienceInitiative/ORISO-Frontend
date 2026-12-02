@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LegalLinkModal, getInternalPath } from './LegalLinkModal';
 import { useLegalLinkContent } from './useLegalLinkContent';
+import { useDepartmentLegal } from '../../api/useDepartmentLegal';
 
 vi.mock('./useLegalLinkContent', async () => ({
 	...(await vi.importActual<typeof import('./useLegalLinkContent')>(
@@ -13,9 +14,18 @@ vi.mock('./useLegalLinkContent', async () => ({
 	useLegalLinkContent: vi.fn()
 }));
 
+vi.mock('../../api/useDepartmentLegal', () => ({
+	useDepartmentLegal: vi.fn(() => ({
+		data: null,
+		loading: false,
+		error: null
+	}))
+}));
+
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string) => key,
+		t: (key: string, fallback?: string) =>
+			key === 'legal.modal.missing.text' ? (fallback ?? key) : key,
 		i18n: { language: 'de' }
 	})
 }));
@@ -105,9 +115,10 @@ describe('LegalLinkModal', () => {
 	/**
 	 * Platform scope: the login screen has no tenant yet, so the modal must
 	 * ignore any carrier-authored text a tenant later configures and render the
-	 * translated platform note instead, with the full binding document linked.
+	 * translated platform note instead — and nothing under it: no "open full
+	 * text" link (Frank, 2026-12-01).
 	 */
-	it('renders the platform note and full-text link when scope is platform', () => {
+	it('renders only the platform note when scope is platform', () => {
 		mockedContent.mockReturnValue({
 			kind: 'privacy',
 			content: '<p>Vom Träger gepflegter Datenschutztext.</p>'
@@ -133,14 +144,7 @@ describe('LegalLinkModal', () => {
 			screen.getByText('login.legal.platform.dataprotection')
 		).toBeTruthy();
 
-		const link = screen.getByRole('link');
-		expect(link.getAttribute('href')).toBe(
-			'https://platform.example/datenschutz'
-		);
-		expect(link.getAttribute('target')).toBe('_blank');
-		const rel = link.getAttribute('rel') ?? '';
-		expect(rel).toContain('noopener');
-		expect(rel).toContain('noreferrer');
+		expect(screen.queryByRole('link')).toBeNull();
 	});
 
 	/**
@@ -149,7 +153,8 @@ describe('LegalLinkModal', () => {
 	 * Opening them with `target="_blank"` boots the whole SPA a second time in a
 	 * new tab — "something completely new gets loaded" — which is precisely what
 	 * moving the text into a dialog was meant to stop. A same-origin target must
-	 * therefore be a router navigation, not a new tab.
+	 * therefore be a router navigation, not a new tab. The way out is offered
+	 * where no text is configured.
 	 */
 	it('navigates in-app instead of opening a tab when the full text is a route of this app', () => {
 		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
@@ -160,7 +165,6 @@ describe('LegalLinkModal', () => {
 					title="Datenschutz"
 					rawLabel="privacy"
 					url={`${window.location.origin}/datenschutz`}
-					scope="platform"
 					onClose={() => undefined}
 				/>
 			</MemoryRouter>
@@ -181,7 +185,6 @@ describe('LegalLinkModal', () => {
 					title="Datenschutz"
 					rawLabel="privacy"
 					url={`${window.location.origin}/datenschutz`}
-					scope="platform"
 					onClose={onClose}
 				/>
 			</MemoryRouter>
@@ -258,5 +261,149 @@ describe('getInternalPath', () => {
 	/** A malformed address is handed to the browser, never fed to the router. */
 	it('returns null for a URL it cannot parse', () => {
 		expect(getInternalPath('http://[::1')).toBeNull();
+	});
+});
+
+/** The approved profile contract preserves the shared registration dialog. */
+describe('LegalLinkModal agency hierarchy (#1213)', () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	const renderAgency = (url = '') =>
+		render(
+			<LegalLinkModal
+				title="Datenschutz"
+				rawLabel="login.legal.infoText.dataprotection"
+				url={url}
+				scope="agency"
+				agencyId={7}
+				topicId={3}
+				onClose={() => undefined}
+			/>
+		);
+
+	it.each(['privacy', 'imprint'] as const)(
+		'prefers the own agency %s over the carrier text',
+		(kind) => {
+			mockedContent.mockReturnValue({
+				kind,
+				content: '<p>Trägertext</p>'
+			});
+			vi.mocked(useDepartmentLegal).mockReturnValue({
+				data: {
+					dpp: {
+						content: '{"de":"<p>Eigener Datenschutz</p>"}',
+						consentText: null
+					},
+					imprint: {
+						content: '{"de":"<p>Eigenes Impressum</p>"}',
+						consentText: null
+					}
+				},
+				loading: false,
+				error: null
+			});
+			renderAgency();
+			expect(
+				screen.getByText(
+					kind === 'privacy'
+						? 'Eigener Datenschutz'
+						: 'Eigenes Impressum'
+				)
+			).toBeTruthy();
+			expect(screen.queryByText('Trägertext')).toBeNull();
+			expect(useDepartmentLegal).toHaveBeenCalledWith(7, 3, {
+				enabled: true
+			});
+		}
+	);
+
+	it('shows a load error instead of the carrier text or the "no legal text" note when the agency fetch fails', () => {
+		mockedContent.mockReturnValue({
+			kind: 'privacy',
+			content: '<p>Trägertext</p>'
+		});
+		vi.mocked(useDepartmentLegal).mockReturnValue({
+			data: null,
+			loading: false,
+			error: new Error('boom')
+		});
+		renderAgency();
+		expect(screen.getByTestId('legal-load-error')).toBeTruthy();
+		expect(screen.queryByTestId('legal-missing')).toBeNull();
+		expect(screen.queryByText('Trägertext')).toBeNull();
+	});
+
+	it.each(['privacy', 'imprint'] as const)(
+		'uses the carrier %s when the agency has none',
+		(kind) => {
+			mockedContent.mockReturnValue({
+				kind,
+				content: '<p>Trägertext</p>'
+			});
+			vi.mocked(useDepartmentLegal).mockReturnValue({
+				data: null,
+				loading: false,
+				error: null
+			});
+			renderAgency();
+			expect(screen.getByText('Trägertext')).toBeTruthy();
+			expect(screen.queryByTestId('legal-missing')).toBeNull();
+		}
+	);
+
+	it('keeps the exact approved missing-text notice and configured address when neither text exists', () => {
+		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
+		vi.mocked(useDepartmentLegal).mockReturnValue({
+			data: null,
+			loading: false,
+			error: null
+		});
+		renderAgency('https://traeger.example/datenschutz');
+		expect(
+			screen.getByText(
+				'Für dieses Angebot ist hier kein Rechtstext hinterlegt.'
+			)
+		).toBeTruthy();
+		expect(screen.getByRole('link').getAttribute('href')).toBe(
+			'https://traeger.example/datenschutz'
+		);
+		expect(screen.getByRole('link').getAttribute('rel')).toContain(
+			'noopener'
+		);
+	});
+
+	it('keeps the notice without inventing an address when none is configured', () => {
+		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
+		vi.mocked(useDepartmentLegal).mockReturnValue({
+			data: null,
+			loading: false,
+			error: null
+		});
+		renderAgency();
+		expect(
+			screen.getByText(
+				'Für dieses Angebot ist hier kein Rechtstext hinterlegt.'
+			)
+		).toBeTruthy();
+		expect(screen.queryByRole('link')).toBeNull();
+	});
+
+	it('waits for the selected agency before displaying a fallback', () => {
+		mockedContent.mockReturnValue({
+			kind: 'privacy',
+			content: '<p>Trägertext</p>'
+		});
+		vi.mocked(useDepartmentLegal).mockReturnValue({
+			data: null,
+			loading: true,
+			error: null
+		});
+		renderAgency();
+		expect(screen.getByTestId('legal-loading')).toBeTruthy();
+		expect(screen.queryByText('Trägertext')).toBeNull();
+		expect(screen.queryByTestId('legal-missing')).toBeNull();
 	});
 });

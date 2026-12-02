@@ -14,7 +14,14 @@ import {
 	useLocation,
 	useNavigate
 } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi
+} from 'vite-plus/test';
 import {
 	ProductTourAdapter,
 	TOUR_RUNNING_BODY_CLASS,
@@ -253,6 +260,251 @@ describe('ProductTourAdapter', () => {
 		);
 	});
 
+	describe('skipped steps (FE asker first steps)', () => {
+		const gapTour: TourDefinition = {
+			...tour,
+			id: 'gap-tour',
+			steps: [
+				{
+					id: 'intro',
+					target: '',
+					placement: 'center',
+					titleKey: 't0',
+					contentKey: 'c0'
+				},
+				{
+					id: 'list',
+					route: '/list',
+					target: 'list-target',
+					titleKey: 't1',
+					contentKey: 'c1'
+				},
+				{
+					// No route of its own: it lives on whatever page the
+					// previous step opened.
+					id: 'composer',
+					target: 'composer-target',
+					optional: true,
+					titleKey: 't2',
+					contentKey: 'c2'
+				},
+				{
+					id: 'missing',
+					target: 'never-there',
+					optional: true,
+					titleKey: 't3',
+					contentKey: 'c3'
+				},
+				{
+					id: 'profile',
+					route: '/profile',
+					target: 'profile-target',
+					titleKey: 't4',
+					contentKey: 'c4'
+				}
+			]
+		};
+		const addTarget = (name: string) => {
+			const el = document.createElement('div');
+			el.setAttribute('data-tour-target', name);
+			document.body.appendChild(el);
+		};
+		const next = (index: number) =>
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'next',
+					index,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+
+		it('counts only the steps that were shown, so the counter never jumps', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const seen: Array<{ index: number; size: number }> = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				seen.push({ index: props.index, size: props.size });
+				return null;
+			};
+			renderAdapter({ tour: gapTour, tooltipComponent: Tooltip });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 3000
+			});
+
+			seen.length = 0;
+			render(
+				React.createElement(joyrideProps!.tooltipComponent, {
+					index: 4,
+					size: 5
+				})
+			);
+			// Step 4 of 4: the skipped optional step is not counted.
+			expect(seen[0]).toEqual({ index: 3, size: 4 });
+		});
+
+		it('keeps the total stable when optional steps are resolved at start', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const sizes: number[] = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				sizes.push(props.size);
+				return null;
+			};
+			renderAdapter({
+				tour: { ...gapTour, resolveOptionalAtStart: true },
+				tooltipComponent: Tooltip
+			});
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			const show = (index: number) =>
+				render(
+					React.createElement(joyrideProps!.tooltipComponent, {
+						index,
+						size: 5
+					})
+				);
+			// Already on the first step: 'missing' is known to be absent.
+			show(0);
+			expect(sizes).toEqual([4]);
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			// The absent step is passed over without waiting for its target.
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 200
+			});
+			show(4);
+			expect(sizes).toEqual([4, 4]);
+		});
+
+		it('resolves a page-dependent optional step on the first step page', async () => {
+			['list-target', 'profile-target'].forEach(addTarget);
+			// The composer only renders once the conversation page is open.
+			const late = setTimeout(() => addTarget('composer-target'), 30);
+			onTestFinished(() => clearTimeout(late));
+			const sizes: number[] = [];
+			const Tooltip = (props: { index: number; size: number }) => {
+				sizes.push(props.size);
+				return null;
+			};
+			const { paths } = renderAdapter({
+				tour: {
+					...gapTour,
+					resolveOptionalAtStart: true,
+					steps: gapTour.steps.map((step, i) =>
+						i === 0 ? { ...step, route: '/list' } : step
+					)
+				},
+				tooltipComponent: Tooltip
+			});
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			expect(paths[paths.length - 1]).toBe('/list');
+			render(
+				React.createElement(joyrideProps!.tooltipComponent, {
+					index: 0,
+					size: 5
+				})
+			);
+			// Composer counted, only 'missing' left out.
+			expect(sizes).toEqual([4]);
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+		});
+
+		it('never goes Back to a step that was not shown', async () => {
+			['list-target', 'profile-target'].forEach(addTarget);
+			const backTour: TourDefinition = {
+				...gapTour,
+				id: 'back-tour',
+				steps: [
+					gapTour.steps[0],
+					gapTour.steps[1],
+					gapTour.steps[2],
+					{
+						id: 'third',
+						route: '/third',
+						target: 'third-target',
+						titleKey: 't3',
+						contentKey: 'c3'
+					},
+					gapTour.steps[4]
+				]
+			};
+			addTarget('third-target');
+			renderAdapter({ tour: backTour });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			// composer absent: skipped on the way forward.
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(3), {
+				timeout: 3000
+			});
+			next(3);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4));
+
+			// The shown step 3 disappears, the never-shown composer appears.
+			document
+				.querySelector('[data-tour-target="third-target"]')
+				?.remove();
+			addTarget('composer-target');
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'prev',
+					index: 4,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1), {
+				timeout: 3000
+			});
+		});
+
+		it('goes Back to the step shown before, on the page it was shown on', async () => {
+			['list-target', 'composer-target', 'profile-target'].forEach(
+				addTarget
+			);
+			const { paths } = renderAdapter({ tour: gapTour });
+			await waitFor(() => expect(joyrideProps?.run).toBe(true));
+			next(0);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+			next(1);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2));
+			next(2);
+			await waitFor(() => expect(joyrideProps!.stepIndex).toBe(4), {
+				timeout: 3000
+			});
+			expect(paths[paths.length - 1]).toBe('/profile');
+
+			act(() => {
+				joyrideProps!.onEvent({
+					action: 'prev',
+					index: 4,
+					status: 'running',
+					type: 'step:after'
+				});
+			});
+
+			await waitFor(() => {
+				expect(joyrideProps!.stepIndex).toBe(2);
+				expect(paths[paths.length - 1]).toBe('/list');
+			});
+		});
+	});
+
 	it('persists completed through the terminal callback', async () => {
 		const { onTerminal } = renderAdapter();
 		await waitFor(() => expect(joyrideProps).not.toBeNull());
@@ -277,7 +529,7 @@ describe('ProductTourAdapter', () => {
 		);
 	});
 
-	it('does not write completed progress when F2 supervisor controls are absent', async () => {
+	it('does not write completed progress when the supervisor controls are absent', async () => {
 		const writes: string[] = [];
 		vi.stubGlobal(
 			'fetch',
@@ -287,8 +539,16 @@ describe('ProductTourAdapter', () => {
 			})
 		);
 		const ended = vi.fn();
+		// From the swap on: "+" is missing, two centred steps follow (the
+		// appointment variant is left out, as a tenant without calls has it).
+		const fromChange = practiceSupervisionTour.steps.slice(
+			practiceSupervisionTour.steps.findIndex((s) => s.id === 'change')
+		);
 		renderAdapter({
-			tour: practiceSupervisionTour,
+			tour: {
+				...practiceSupervisionTour,
+				steps: fromChange.filter((s) => s.id !== 'appointment')
+			},
 			targetTimeoutMs: 20,
 			onEnd: ended,
 			onTerminalStatus: (progress) =>

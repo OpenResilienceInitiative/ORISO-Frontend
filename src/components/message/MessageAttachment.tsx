@@ -8,6 +8,10 @@ import { apiUrl } from '../../resources/scripts/endpoints';
 import { useCallback } from 'react';
 import { decryptMatrixAttachment } from '../../utils/matrixEncryptedAttachment';
 import {
+	isAttachmentReleased,
+	rememberReleasedAttachment
+} from './releasedAttachments';
+import {
 	fetchAuthenticatedMatrixMedia,
 	useAuthenticatedMatrixMediaUrl
 } from '../../utils/matrixAuthenticatedMedia';
@@ -84,14 +88,20 @@ export const MessageAttachment = (props: MessageAttachmentProps) => {
 			: undefined;
 
 	return (
-		<MessageAttachmentContent key={attachmentKey} contentProps={props} />
+		<MessageAttachmentContent
+			key={attachmentKey}
+			contentProps={props}
+			releaseKey={attachmentKey}
+		/>
 	);
 };
 
 const MessageAttachmentContent = ({
-	contentProps: props
+	contentProps: props,
+	releaseKey
 }: {
 	contentProps: MessageAttachmentProps;
+	releaseKey?: string;
 }) => {
 	const { t: translate, i18n } = useTranslation();
 	const { addNotification } = React.useContext(NotificationsContext);
@@ -154,6 +164,7 @@ const MessageAttachmentContent = ({
 			owner.objectUrl = window.URL.createObjectURL(blob);
 			setEncryptedFile(owner.objectUrl);
 			setAttachmentStatus(DECRYPTION_FINISHED);
+			rememberReleasedAttachment(releaseKey);
 		};
 
 		// Voice loads without being asked and says so in place, so a chat of
@@ -231,6 +242,7 @@ const MessageAttachmentContent = ({
 		matrixEncryptedFile,
 		props.file.type,
 		addNotification,
+		releaseKey,
 		translate
 	]);
 
@@ -362,10 +374,12 @@ const MessageAttachmentContent = ({
 	// gate exists precisely so nothing is fetched yet. Without a scanner
 	// deployed the existing unlock flow stays in place, except for voice, which
 	// has no gate: its bytes come once they are wanted, scanner or not.
+	// W15: neither has an attachment released earlier in this session.
 	React.useEffect(() => {
 		if (
 			((isMatrixEncryptedAttachment && isMediaContentScannerEnabled()) ||
-				(isEncryptedAttachment && isAudio)) &&
+				(isEncryptedAttachment && isAudio) ||
+				isAttachmentReleased(releaseKey)) &&
 			attachmentStatus === ENCRYPTED &&
 			scanVerdict === null &&
 			!isAwaitingReveal &&
@@ -381,6 +395,7 @@ const MessageAttachmentContent = ({
 		isEncryptedAttachment,
 		isMatrixEncryptedAttachment,
 		isVoiceWaiting,
+		releaseKey,
 		scanVerdict
 	]);
 

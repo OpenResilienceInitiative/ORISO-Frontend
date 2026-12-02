@@ -60,6 +60,18 @@ vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('./useCaseHandoverBatch', () => ({
 	useCaseHandoverBatch: vi.fn(() => batchState)
 }));
+// The wizard's reasons hook reads the module directly, not through '../../api'.
+vi.mock('../../api/apiCaseHandover', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	apiGetCaseHandoverReasons: vi.fn().mockResolvedValue([
+		{
+			code: 'OTHER_EMERGENCY',
+			label: 'Emergency',
+			clientConsentRequired: false,
+			explanationLevel: 'REQUIRED'
+		}
+	])
+}));
 vi.mock('../../api', () => ({
 	apiGetAskerSessionList: vi
 		.fn()
@@ -69,7 +81,8 @@ vi.mock('../../api', () => ({
 		{
 			code: 'OTHER_EMERGENCY',
 			label: 'Emergency',
-			clientConsentRequired: false
+			clientConsentRequired: false,
+			explanationLevel: 'REQUIRED'
 		}
 	]),
 	apiGetConsultantSessionList: vi
@@ -184,10 +197,12 @@ vi.mock('../session/CaseHandoverCurtain', () => ({
 				reason
 			</button>
 			<button onClick={props.onNext}>next</button>
+			{props.reasons.length > 0 && <span>reasons-loaded</span>}
 			<button onClick={() => props.onExplanationChange('Cover')}>
 				explanation
 			</button>
 			<button onClick={props.onSubmit}>submit-batch</button>
+			<button onClick={props.onClearSelection}>clear-selection</button>
 		</div>
 	)
 }));
@@ -213,6 +228,9 @@ vi.mock('../sessionsListItem/SessionListItemComponent', () => ({
 				</button>
 				<button onClick={props.onCaseHandoverBatchConfirm}>
 					review-batch
+				</button>
+				<button onClick={props.onCaseHandoverBatchClose}>
+					deselect-and-close
 				</button>
 				<SessionRowId />
 			</div>
@@ -261,7 +279,8 @@ const ListTree = ({
 	consultant = false,
 	initialPath,
 	ready = true,
-	fetched = false
+	fetched = false,
+	uiPreferences
 }: {
 	rows?: typeof sessions;
 	type?: SESSION_LIST_TYPES;
@@ -271,6 +290,7 @@ const ListTree = ({
 	initialPath?: string;
 	ready?: boolean;
 	fetched?: boolean;
+	uiPreferences?: Record<string, string>;
 } = {}) => (
 	<MemoryRouter
 		initialEntries={[
@@ -284,6 +304,7 @@ const ListTree = ({
 					{
 						userData: {
 							userId: 'c1',
+							uiPreferences,
 							grantedAuthorities: consultant
 								? [AUTHORITIES.CONSULTANT_DEFAULT]
 								: []
@@ -363,8 +384,8 @@ describe('SessionsList case handover batch seam', () => {
 		fireEvent.click(screen.getAllByText('select-1')[0]);
 		fireEvent.click(screen.getAllByText('select-2')[0]);
 		fireEvent.click(screen.getAllByText('review-batch')[0]);
+		await screen.findByText('reasons-loaded');
 		fireEvent.click(await screen.findByText('reason'));
-		fireEvent.click(screen.getByText('next'));
 		fireEvent.click(screen.getByText('explanation'));
 		fireEvent.click(screen.getByText('submit-batch'));
 
@@ -388,6 +409,30 @@ describe('SessionsList case handover batch seam', () => {
 		);
 		expect(screen.getAllByTestId('selected-0')[0].textContent).toBe(
 			'false'
+		);
+	});
+	it('keeps the selection and pane while a batch request is in flight', async () => {
+		const view = renderList();
+		await screen.findAllByText('start-batch');
+		fireEvent.click(screen.getAllByText('start-batch')[0]);
+		fireEvent.click(screen.getAllByText('select-1')[0]);
+		await screen.findByTestId('batch-review');
+
+		batchState.submitting = true;
+		view.rerender(<ListTree />);
+		fireEvent.click(screen.getByText('clear-selection'));
+		fireEvent.click(screen.getAllByText('deselect-and-close')[0]);
+
+		expect(batchState.close).not.toHaveBeenCalled();
+		expect(screen.getByTestId('batch-review')).toBeTruthy();
+		expect(screen.getAllByTestId('selected-0')[0].textContent).toBe('true');
+
+		batchState.submitting = false;
+		view.rerender(<ListTree />);
+		fireEvent.click(screen.getByText('clear-selection'));
+		expect(batchState.close).toHaveBeenCalledTimes(1);
+		await waitFor(() =>
+			expect(screen.queryByTestId('batch-review')).toBeNull()
 		);
 	});
 });
@@ -847,5 +892,96 @@ describe('SessionsList enquiry pagination', () => {
 		expect([...new Set(offsets)]).toEqual([
 			0, 30, 60, 90, 120, 150, 180, 210, 240, 270
 		]);
+	});
+});
+
+describe('"Meine Gespräche" favourite filter (#2558 E3)', () => {
+	afterEach(cleanup);
+
+	it('opens with the saved favourite when the URL names no chip', async () => {
+		render(
+			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+	});
+
+	it('lets an explicit ?chip= win over the favourite', async () => {
+		render(
+			<ListTree
+				consultant
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath="/sessions/consultant/sessionView?chip=liveChat"
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe(
+				'liveChat'
+			)
+		);
+	});
+
+	it('applies the favourite when switching from Anfragen', async () => {
+		const view = render(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.MY_SESSION}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+	});
+
+	it('drops the favourite when switching to Anfragen (review on #2631)', async () => {
+		const view = render(
+			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('nearby')
+		);
+	});
+
+	it('keeps an explicit ?chip= when switching to Anfragen', async () => {
+		const path = '/sessions/consultant/sessionView?chip=liveChat';
+		const view = render(
+			<ListTree
+				consultant
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe(
+				'liveChat'
+			)
+		);
 	});
 });

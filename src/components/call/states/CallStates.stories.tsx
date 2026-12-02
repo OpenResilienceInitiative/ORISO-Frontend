@@ -237,6 +237,35 @@ export const IncomingUnknownCallerPhone320: Story = {
 };
 
 /**
+ * A caller who is not a party of the conversation (a supervisor, a group
+ * member): the room still knows her name, so the card says who rings
+ * instead of "Jemand ruft an…".
+ */
+export const IncomingNamedByRoom: Story = {
+	render: () => (
+		<IncomingCallCard
+			caller={null}
+			callerName="Blinky Fish"
+			isVideo
+			onAnswer={fn()}
+			onDecline={fn()}
+		/>
+	),
+	play: async () => {
+		const body = within(document.body);
+		await waitFor(() =>
+			expect(
+				body.getByRole('alertdialog', { name: 'Blinky Fish ruft an…' })
+			).toBeTruthy()
+		);
+	}
+};
+export const IncomingNamedByRoomPhone412: Story = {
+	...IncomingNamedByRoom,
+	globals: PHONE_412
+};
+
+/**
  * A second call rings as its own card (Frank, 28 Oct). Not live yet:
  * `CallManager.receiveCall` still ignores a second call while one runs.
  */
@@ -481,4 +510,20 @@ export const MinimizedWhileOtherSpeaksPhone412: Story = {
 export const MinimizedWhileOtherSpeaksPhone320: Story = {
 	...MinimizedWhileOtherSpeaks,
 	globals: PHONE_320
+};
+
+/*
+ * FE#1134: a light Träger colour (yellow). Fills keep the exact colour with
+ * their own label; text and rings take the legible brand ink.
+ */
+const YELLOW_TRAEGER = '#f9a825';
+
+export const IncomingVideoCallYellowTraeger: Story = {
+	...IncomingVideoCall,
+	parameters: { ...IncomingVideoCall.parameters, orisoSeed: YELLOW_TRAEGER }
+};
+
+export const MinimizedMenuOpenYellowTraeger: Story = {
+	...MinimizedMenuOpen,
+	parameters: { ...MinimizedMenuOpen.parameters, orisoSeed: YELLOW_TRAEGER }
 };

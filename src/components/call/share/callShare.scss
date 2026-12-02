@@ -23,7 +23,7 @@
 		outline: none;
 
 		.callShare__triggerInner {
-			outline: 3px solid var(--m3-primary, #a5000a);
+			outline: 3px solid var(--oriso-primary-text, #a5000a);
 			outline-offset: 1px;
 		}
 	}
@@ -223,8 +223,8 @@
 		text-overflow: ellipsis;
 
 		&:focus-visible {
-			border-color: var(--m3-primary, #a5000a);
-			outline: 2px solid var(--m3-primary, #a5000a);
+			border-color: var(--oriso-primary-text, #a5000a);
+			outline: 2px solid var(--oriso-primary-text, #a5000a);
 			outline-offset: -2px;
 		}
 	}
@@ -259,7 +259,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a5000a);
+			outline: 2px solid var(--oriso-primary-text, #a5000a);
 			outline-offset: 2px;
 		}
 	}
@@ -316,7 +316,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a5000a);
+			outline: 2px solid var(--oriso-primary-text, #a5000a);
 			outline-offset: 2px;
 		}
 	}

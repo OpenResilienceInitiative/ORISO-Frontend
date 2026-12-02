@@ -144,6 +144,38 @@ a {
 		@include breakpoint($fromLarge) {
 			--pane-gap: var(--session-card-margin, 24px);
 			--pane-inner-gutter: 12px;
+
+			// The collapsed list shows 48 px items centred in its 80 px
+			// rail: they end 16 px before the edge, so the card moves 4 px
+			// closer and the grip stays in the middle (FE#1134).
+			&:has(.contentWrapper__list .sessionsList__wrapper--iconOnly) {
+				--pane-inner-gutter: #{$pane-rail-inner-gutter};
+			}
+
+			// While the list's grip is held, the card it resizes wears the
+			// 2 px active ring, not the list (Frank, 2026-11-30).
+			.contentWrapper__content:has(
+					> .contentWrapper__list #{$resize-handle-held}
+				)
+				> .contentWrapper__detail {
+				.session:not(.sidePanel, .session--empty) {
+					@include resize-ring(
+						$host-border: 1px,
+						$radius: calc(var(--session-card-radius, 28px) - 1px)
+					);
+				}
+
+				// `::after` is the enquiry's decorative circle (1800 px,
+				// opaque); the ring takes the free `::before` so the circle
+				// stays behind the form.
+				.enquiry__wrapper {
+					@include resize-ring(
+						$host-border: 1px,
+						$radius: calc(var(--session-card-radius, 28px) - 1px),
+						$pseudo: before
+					);
+				}
+			}
 		}
 		position: relative;
 		overflow: hidden;
@@ -265,9 +297,22 @@ a {
 			max-width: 100%;
 			min-width: 0;
 			overflow-x: hidden;
-			transition: all 0.3s ease;
+
+			// Animate the pane's size only. Colours follow the theme at once like
+			// every other surface: an `all` transition faded the pane's text and
+			// fill for 300 ms after a theme switch, so the composer showed
+			// light-theme text on the dark field.
+			transition:
+				width 0.3s ease,
+				max-width 0.3s ease,
+				flex-basis 0.3s ease,
+				margin 0.3s ease;
 			flex: 1 0 100%;
 			background-color: var(--m3-surface-container-high, #eae7e8);
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 
 			@include breakpoint($fromLarge) {
 				width: 100%; /* Use full available width */

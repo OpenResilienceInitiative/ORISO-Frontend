@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+	apiDeleteDirectLink,
 	apiGetOwnDirectLinks,
 	apiUpdateDirectLink,
 	DIRECT_LINKS_CHANGED_EVENT,
@@ -111,5 +112,20 @@ export const useMyDirectLinks = () => {
 		[replace]
 	);
 
-	return { links, state, toggleFailed, pendingIds, reload, toggle, update };
+	/* #2597 *3: gone from the list once the server has deleted it. */
+	const remove = useCallback(async (id: string) => {
+		await apiDeleteDirectLink(id);
+		setLinks((all) => all.filter((item) => item.id !== id));
+	}, []);
+
+	return {
+		links,
+		state,
+		toggleFailed,
+		pendingIds,
+		reload,
+		toggle,
+		update,
+		remove
+	};
 };

@@ -5,7 +5,7 @@ import { chosenAvatarOf } from '../../utils/avatarChoice';
 import { UserAvatar } from './UserAvatar';
 
 /**
- * A chosen counsellor motif or explicit initials uses the tenant primary pair.
+ * A chosen counsellor motif or explicit initials uses the Träger's raw brand pair (same in every mode).
  * A cleared choice uses the same derived animal as every recipient view.
  */
 const meta: Meta<typeof UserAvatar> = {
@@ -38,7 +38,7 @@ export const Motiv: Story = {
 	}
 };
 
-/** Explicit initials use the tenant primary pair. */
+/** Explicit initials use the Träger's raw brand pair. */
 export const Initialen: Story = {
 	args: { choice: chosenAvatarOf({ avatarKind: 'INITIALS' }) },
 	play: async ({ canvasElement }) => {
@@ -46,7 +46,10 @@ export const Initialen: Story = {
 			'[data-testid="counsellor-avatar"]'
 		);
 		await expect(avatar?.textContent).toBe('LB');
-		await expect(avatar?.style.background).toContain('--m3-primary');
+		// The Träger's raw brand, never the per-mode --m3-primary.
+		await expect(avatar?.style.background).toBe(
+			'var(--oriso-avatar-counsellor, #a5000a)'
+		);
 	}
 };
 

@@ -20,8 +20,8 @@ describe('consultant-group-circle', () => {
 		GROUP_CIRCLE_TOUR_VERSION
 	);
 
-	it('is version 2: the practice rendering (FE#2545) shares id and version', () => {
-		expect(GROUP_CIRCLE_TOUR_VERSION).toBe(2);
+	it('is version 4: the practice rendering (FE#2545) shares id and version; its deeper flow and the practice call stage met', () => {
+		expect(GROUP_CIRCLE_TOUR_VERSION).toBe(4);
 	});
 
 	const steps = consultantGroupCircleTour.steps;
@@ -112,6 +112,30 @@ describe('consultant-group-circle', () => {
 					])
 				})
 			).toBe(true);
+		});
+
+		it('uses fetched agency policies before offering the tour', () => {
+			const context = {
+				flags: { featureSelfHelpGroupsEnabled: true },
+				userData: withAgencies([{ id: 1 }]),
+				agencyFormats: [
+					{ id: 1, settings: { featureSelfHelpGroupsEnabled: false } }
+				],
+				agencyFormatsReady: true
+			};
+			expect(isGroupCircleTourAvailable(context)).toBe(false);
+			expect(
+				getAvailableTours(frontendTours, 'consultant', context).map(
+					(tour) => tour.id
+				)
+			).not.toContain('consultant-group-circle');
+			expect(
+				isGroupCircleTourAvailable({
+					...context,
+					agencyFormats: [{ id: 1 }],
+					agencyFormatsReady: false
+				})
+			).toBe(false);
 		});
 
 		it('is registered, so the Help list and launcher drop it when off', () => {

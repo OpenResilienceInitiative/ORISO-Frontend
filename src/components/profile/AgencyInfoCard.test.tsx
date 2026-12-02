@@ -4,13 +4,27 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AgencyInfoCard } from './AgencyInfoCard';
 import { apiGetAgencyById } from '../../api/apiGetAgencyId';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
+import enCommon from '../../resources/i18n/en/common.json';
 
 vi.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key })
+	useTranslation: () => ({
+		t: (key: string) => key,
+		i18n: { language: 'en' }
+	})
+}));
+
+vi.mock('../registration/registrationDesign/registrationDesign', () => ({
+	getRegistrationTopicDisplay: (topic?: { slug?: string; name?: string }) =>
+		topic?.slug === 'debt'
+			? { title: 'Debt', description: '' }
+			: { title: topic?.name ?? '', description: '' }
 }));
 
 vi.mock('../departmentLegal/DepartmentLegalSection', () => ({
-	DepartmentLegalSection: () => <div data-testid="department-legal" />
+	DepartmentLegalSection: ({ variant }: { variant?: string }) => (
+		<div data-testid="department-legal" data-variant={variant} />
+	)
 }));
 
 vi.mock('../../api/apiGetAgencyId', () => ({
@@ -65,7 +79,9 @@ describe('AgencyInfoCard', () => {
 		expect(phoneLink.href).toBe('tel:+49301234567');
 
 		expect(screen.getByText('Mo-Fr 9-17 Uhr')).toBeTruthy();
-		expect(screen.getByTestId('department-legal')).toBeTruthy();
+		const legal = screen.getByTestId('department-legal');
+		expect(legal).toBeTruthy();
+		expect(legal.getAttribute('data-variant')).toBe('modal');
 	});
 
 	it('renders structured opening-hour slots readable instead of raw JSON (#1169)', async () => {
@@ -117,5 +133,49 @@ describe('AgencyInfoCard', () => {
 			screen.queryByText('profile.data.agency.openingHours.label')
 		).toBeNull();
 		expect(container.textContent).not.toContain('{');
+	});
+});
+
+/**
+ * W10 (Dev flow test, 1 Dec 2026): Profile > General in the English UI showed
+ * the German topic "Schulden" and the German label "Beratungsstelle". The
+ * session only embeds the raw topic name, so the card names the topic the way
+ * the registration does, from the loaded topic list.
+ */
+describe('AgencyInfoCard in the reader’s language (W10)', () => {
+	afterEach(cleanup);
+
+	it('names the topic like the registration, not with the raw session name', () => {
+		render(
+			<TopicsContext.Provider
+				value={{
+					topics: [
+						{ id: 3, name: 'Schulden', slug: 'debt' } as never
+					],
+					refreshTopics: () => {}
+				}}
+			>
+				<AgencyInfoCard
+					item={{
+						...item,
+						session: {
+							id: 1,
+							topic: { id: 3, name: 'Schulden', description: '' }
+						}
+					}}
+				/>
+			</TopicsContext.Provider>
+		);
+		expect(screen.getByText('Debt')).toBeTruthy();
+		expect(screen.queryByText('Schulden')).toBeNull();
+	});
+
+	it('keeps the session topic name when the topic list does not know it', () => {
+		render(<AgencyInfoCard item={item} />);
+		expect(screen.getByText('Sozialberatung')).toBeTruthy();
+	});
+
+	it('labels the agency in English in the English catalogue', () => {
+		expect(enCommon.profile.data.agency.label).toBe('Counselling centre');
 	});
 });

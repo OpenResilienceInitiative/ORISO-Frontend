@@ -223,8 +223,9 @@ const COUNSELLOR_ROUTES = [
 	'/sessions/consultant/sessionPreview',
 	'/sessions/consultant/sessionView',
 	'/notifications',
-	'/profile',
-	'/booking/events'
+	// #2328: "Meine Termine" comes before "Mein Profil" for counsellors.
+	'/booking/events',
+	'/profile'
 ];
 
 export const Counsellor: Story = {
@@ -239,8 +240,9 @@ export const Asker: Story = {
 		await expectEveryIconDrawn(canvasElement, [
 			'/sessions/user/view',
 			'/notifications',
-			'/profile',
+			// "Meine Termine" comes before "Mein Profil" for advice seekers too.
 			'/booking/events',
+			'/profile',
 			'/tools'
 		]);
 	}

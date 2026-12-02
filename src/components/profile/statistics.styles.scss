@@ -1,87 +1,327 @@
+// ORISO-Frontend#2558: "Meine Statistik" in the card layout ("Karten v2"):
+// no box in the box, calm tiles on the lowest surface, numbers in on-surface
+// (colour only where it carries meaning), one column on the phone.
 .statistics {
-	&__periodSelect {
-		margin-bottom: 18px;
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
 
-		@include breakpoint($fromMedium) {
-			display: flex;
-		}
-
-		> p {
-			margin: auto 0;
-		}
-
-		.select__wrapper {
-			max-width: #{$max-input-width + $grid-base-three + $grid-base-three};
-			margin: 0;
-			padding: 0;
-
-			@include breakpoint($fromMedium) {
-				padding: 0 $grid-base-three;
-			}
-		}
+	&__period {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 	}
 
-	&__visuals__wrapper {
+	&__segmented {
+		display: flex;
+		width: 100%;
+	}
+
+	&__range {
+		margin: 0;
+		font-size: 14px;
+		line-height: 20px;
+		text-align: center;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-		align-items: start;
-		gap: $grid-base-three;
-		margin: $grid-base-four 0 0;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px;
 	}
 
-	&__breakdown {
+	// Every tile is one centred column: the icon in a tonal circle, the
+	// number, the label (Frank, 2026-12-01: no icons hanging in the corner,
+	// no left-heavy rows).
+	&__tile {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 16px;
+		min-width: 0;
+		padding: 20px 16px;
+		border-radius: 16px;
+		background: var(--m3-surface-container-lowest, #fff);
+		color: var(--m3-on-surface, #1b1b1c);
+
+		&--wide {
+			grid-column: 1 / -1;
+		}
+	}
+
+	&__tileHead {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+		text-align: center;
+	}
+
+	&__tileIcon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 48px;
+		height: 48px;
+		margin-bottom: 4px;
+		border-radius: 50%;
+		background: var(--m3-surface-container-high, #eae7e8);
+		color: var(--m3-secondary, #4d5660);
+
+		svg {
+			width: 24px;
+			height: 24px;
+		}
+	}
+
+	&__tileValue {
+		font-size: 32px;
+		line-height: 40px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__tileLabel {
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--m3-on-surface-variant, #444748);
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
+	// The appointment kinds: five equal columns across the whole tile, each
+	// with the calendar's symbol for that kind, its number and its name.
+	&__kinds {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		margin: 0;
+		padding: 16px 0 0;
+		border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
 		list-style: none;
-		margin: $grid-base 0 0;
-		padding: 0;
+
+		li {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 2px;
+			min-width: 0;
+			padding: 0 4px;
+			text-align: center;
+		}
+
+		&--cancelled {
+			border-left: 1px dashed var(--m3-outline-variant, #c4c7c8);
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
+	// Visual order icon, number, name; the DOM keeps "name number" so a
+	// screen reader says "Video 4".
+	&__kindIcon {
+		order: -2;
+		display: flex;
+		margin-bottom: 2px;
+		color: var(--m3-secondary, #4d5660);
+
+		svg {
+			width: 24px;
+			height: 24px;
+		}
+
+		// The calendar's own glyphs (pin, chat, video) carry no fill of
+		// their own; without this the pin stays black in dark mode.
+		path {
+			fill: currentColor;
+		}
+	}
+
+	&__kindValue {
+		order: -1;
+		font-size: 20px;
+		line-height: 28px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__kindLabel {
+		font-size: 13px;
+		line-height: 18px;
+		color: var(--m3-on-surface-variant, #444748);
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
+	&__notice {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 4px 12px;
+		margin: 0;
+		padding: 12px 16px;
+		border-radius: 12px;
+		background: var(--m3-surface-container, #f0edee);
+		color: var(--m3-on-surface-variant, #444748);
 		font-size: 14px;
 		line-height: 20px;
 		text-align: center;
 	}
 
-	&__visualization {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		text-align: center;
+	&__textButton {
+		min-height: 40px;
+		padding: 0 12px;
+		border: 0;
+		border-radius: 20px;
+		background: transparent;
+		color: var(--oriso-primary-text, #a5000a);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
 
-		span {
-			display: flex;
-			align-items: center;
-
-			svg {
-				flex-shrink: 0;
-				width: 35px;
-				height: 35px;
-				fill: $statistics-highlight-color;
-			}
-
-			p {
-				color: $statistics-highlight-color;
-				margin: 0 0 0 $grid-base;
-				font-weight: $font-weight-medium;
-				font-size: 30px;
-				line-height: 38px;
-			}
+		&:hover {
+			background: var(--m3-hover-layer, #f9eff0);
 		}
 
-		> p,
-		> .text {
-			font-weight: $font-weight-medium;
-			text-align: center;
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
 		}
 	}
 
 	&__download {
-		> p {
-			margin-bottom: 12px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__downloadButton {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 40px;
+		padding: 0 24px 0 16px;
+		border-radius: 20px;
+		background: var(--m3-secondary-container, #656e79);
+		color: var(--m3-on-secondary-container, #e6effb);
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 20px;
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible {
+			color: var(--m3-on-secondary-container, #e6effb);
+			text-decoration: none;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 		}
 
-		a {
-			color: $statistics-highlight-color;
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
 
-			> svg {
-				margin-right: $grid-base;
+		svg {
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	&__hint {
+		margin: 0;
+		font-size: 13px;
+		line-height: 18px;
+		text-align: center;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+}
+
+// Narrow card (phone, or a narrow column): every tile becomes one row, the
+// icon circle on the left and the number above its label, so a six-digit
+// figure never squeezes the label; the kinds become one quiet list.
+@container (max-width: 439px) {
+	.statistics__tiles {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+
+	.statistics__tile {
+		gap: 12px;
+		padding: 12px 16px;
+	}
+
+	.statistics__tileHead {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: 16px;
+		row-gap: 0;
+		text-align: start;
+
+		.statistics__tileIcon {
+			grid-column: 1;
+			grid-row: 1 / span 2;
+			width: 40px;
+			height: 40px;
+			margin: 0;
+		}
+
+		.statistics__tileValue {
+			grid-column: 2;
+			grid-row: 1;
+			font-size: 24px;
+			line-height: 32px;
+		}
+
+		.statistics__tileLabel {
+			grid-column: 2;
+			grid-row: 2;
+		}
+	}
+
+	// One quiet list on the phone: two columns would break "Telefon" and
+	// "Vor Ort" mid-word at 320-360 px.
+	.statistics__kinds {
+		grid-template-columns: minmax(0, 1fr);
+		padding-top: 4px;
+
+		li {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: center;
+			column-gap: 12px;
+			min-height: 40px;
+			padding: 0 10px;
+			text-align: start;
+		}
+
+		.statistics__kindIcon {
+			margin: 0;
+
+			svg {
+				width: 20px;
+				height: 20px;
 			}
 		}
+
+		.statistics__kindValue {
+			order: 1;
+			font-size: 16px;
+			line-height: 24px;
+		}
+
+		.statistics__kindLabel {
+			font-size: 14px;
+			line-height: 20px;
+		}
+	}
+
+	.statistics__kinds--cancelled {
+		border-left: 0;
+		border-top: 1px dashed var(--m3-outline-variant, #c4c7c8);
 	}
 }

@@ -50,9 +50,13 @@ export const isPendingCaseHandoverStatus = (status: CaseHandoverStatusValue) =>
 
 export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
 
+/** Whether the counsellor writes an explanation for a reason (FE#2040). Absent reads as OFF. */
+export type CaseHandoverExplanationLevel = 'OFF' | 'OPTIONAL' | 'REQUIRED';
+
 export interface CaseHandoverReason {
 	code: string;
 	label: string;
+	explanationLevel?: CaseHandoverExplanationLevel;
 	clientConsent?: CaseHandoverConsentValue;
 	clientConsentRequired: boolean;
 	accessAllowed?: boolean;
@@ -258,6 +262,13 @@ export const apiCreateCaseHandoverOffer = async (
 export interface CaseHandoverRecipient {
 	consultantId: string;
 	displayName?: string;
+	/**
+	 * Tells two colleagues of the same name apart in the picker. UserService
+	 * does not send these yet (follow-up to the searchable person picker);
+	 * the picker shows them as soon as it does.
+	 */
+	username?: string;
+	agencyName?: string;
 }
 
 export const apiGetCaseHandoverRecipients = async (

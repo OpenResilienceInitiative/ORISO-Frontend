@@ -1,11 +1,45 @@
+// #2558: a calm hint surface (like the profile value rows), not a grey
+// warning box; the steps say what to do in the browser.
 .container {
 	display: flex;
-	min-height: 96px;
-	padding: 16px;
-	margin: 8px 0 16px;
 	flex-direction: column;
-	background: rgba(0, 0, 0, 0.1);
-	border: 1px solid rgba(0, 0, 0, 0.2);
-	backdrop-filter: blur(10px);
-	border-radius: 4px;
+	gap: 8px;
+	margin: 8px 0 16px;
+	padding: 16px 20px;
+	border-radius: 16px;
+	background: var(--m3-surface-container-lowest, #ffffff);
+	color: var(--m3-on-surface, #1b1b1c);
+}
+
+.title {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 22px;
+}
+
+.text {
+	margin: 0;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.steps {
+	margin: 0;
+	padding-left: 20px;
+	font-size: 14px;
+	line-height: 22px;
+
+	li + li {
+		margin-top: 4px;
+	}
+}
+
+.recheck {
+	align-self: flex-start;
+	min-height: 44px;
+	color: var(--oriso-primary-text, #a5000a);
+	text-transform: none;
+	font-weight: 600;
 }
