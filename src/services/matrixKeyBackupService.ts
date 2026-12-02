@@ -9,6 +9,7 @@ import {
 } from './matrixRecoveryAccountData';
 import type { MatrixClient } from 'matrix-js-sdk';
 import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
+import { ensureKeyBackupActive } from './matrixKeyBackupActivation';
 import {
 	SECRET_STORAGE_ALGORITHM_V1_AES,
 	type SecretStorageKeyDescription,
@@ -359,6 +360,9 @@ export const recoverWithKey = async (
 		new Map([[rootId, privateKey]]),
 		async () => {
 			await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+			// #2710: the SDK does not re-check the backup after the key is
+			// cached; activate it now so missing keys are fetched on demand.
+			await ensureKeyBackupActive(client);
 			const result = await crypto.restoreKeyBackup();
 
 			// bootstrapCrossSigning may generate a replacement identity when secrets

@@ -444,6 +444,30 @@ describe('matrixKeyBackupService (#437)', () => {
 			expect(crypto.crossSignDevice).toHaveBeenCalled();
 		});
 
+		/* #2710 gap 4: without an active backup the SDK neither backs up the
+		   keys this new device receives nor fetches a missing key from the
+		   backup on demand, until the next reload. */
+		it('activates the key backup on this device right after loading its key (#2710)', async () => {
+			let active: string | null = null;
+			const crypto = buildCrypto({
+				getActiveSessionBackupVersion: vi.fn(async () => active),
+				checkKeyBackupAndEnable: vi.fn(async () => {
+					active = '3';
+					return null;
+				})
+			});
+
+			await recoverWithKey(buildClient(crypto), VALID_ENCODED_KEY);
+
+			expect(crypto.checkKeyBackupAndEnable).toHaveBeenCalled();
+			expect(
+				crypto.loadSessionBackupPrivateKeyFromSecretStorage.mock
+					.invocationCallOrder[0]
+			).toBeLessThan(
+				crypto.checkKeyBackupAndEnable.mock.invocationCallOrder[0]
+			);
+		});
+
 		/* FE#2637 (B3): keys sent while a counsellor had no running device
 		   reach only the parked (dehydrated) device. A fresh login can read
 		   them only if it rehydrates while the secret-storage key is still in
