@@ -84,8 +84,11 @@
 	gap: 2px;
 	padding: 8px 12px;
 	border-radius: 12px;
-	background: var(--m3-primary-fixed, #ffdad5);
-	color: var(--m3-on-primary-fixed, #410001);
+	// Neutral notice (Frank, 01.12.: red is for alerts only). An empty or
+	// archived room is a state, so the banner takes the plain container
+	// surface of the scheme — light grey in light, dark grey in dark.
+	background: var(--m3-surface-container-high, #eae7e8);
+	color: var(--m3-on-surface, #1b1b1c);
 	font-size: 12px;
 	line-height: 16px;
 
@@ -196,6 +199,13 @@ $room-actions-gap: 12px;
 		}
 
 		.panelHeader__kindButton {
+			background: var(--m3-secondary-fixed-dim, #bec7d4);
+			color: var(--m3-on-secondary-fixed, #141c25);
+		}
+
+		// "Nur fürs Team" wears the room's own tone, not `primary-fixed`
+		// (a dark red in the dark scheme — red is for alerts only).
+		.panelHeader__chip {
 			background: var(--m3-secondary-fixed-dim, #bec7d4);
 			color: var(--m3-on-secondary-fixed, #141c25);
 		}
@@ -429,6 +439,15 @@ $room-actions-gap: 12px;
 		);
 		background: var(--m3-primary-fixed, #ffdad5);
 		white-space: nowrap;
+	}
+
+	// Room state ("Archiviert"): neutral outline chip, never a fill colour
+	// that could read as an alert. Doubled class so it wins over the
+	// `.panelHeader--team .panelHeader__chip` tone above.
+	&__chip#{&}__chip--status {
+		background: transparent;
+		color: var(--m3-on-surface-variant, #444748);
+		box-shadow: inset 0 0 0 1px var(--m3-outline, #747878);
 	}
 
 	// Same shape as `.session__threadListUnreadBadge`, unread role.

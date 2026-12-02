@@ -539,6 +539,10 @@
 				"empty": {
 					"title": "Teamberatung starten",
 					"text": "Schreiben Sie unten die erste Nachricht an Ihr Team."
+				},
+				"archivedNotice": {
+					"title": "Teamberatung archiviert",
+					"text": "Die Anfrage wurde angenommen ({{date}}). Die Teamberatung ist damit abgeschlossen; der Verlauf bleibt für das Team lesbar."
 				}
 			}
 		},
@@ -3054,7 +3058,9 @@
 				"notification": {
 					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfen Sie das Format oder wählen Sie einen anderen Namen.",
 					"text": "Der Name des Kontakt-Links wurde zur Freigabe eingereicht.",
-					"title": "Anfrage gespeichert"
+					"title": "Anfrage gespeichert",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wählen Sie einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal."
 				},
 				"status": {
 					"active": "Aktiver Link-Name: {{slug}}",

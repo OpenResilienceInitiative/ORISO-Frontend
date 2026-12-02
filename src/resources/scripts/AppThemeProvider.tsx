@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { useLayoutEffect, useState } from 'react';
 import { ThemeProvider } from '@mui/material';
+import { CacheProvider } from '@emotion/react';
 import { createAppTheme } from './theme';
 import { THEME_APPLIED_EVENT } from '../../utils/theme/applyTenantTheme';
+import { getTextScaleCache } from '../../utils/theme/fontPxToRem';
 
 // Recreates the MUI theme when the runtime tenant palette lands at
 // :root (THB-05) — theme.jsx reads computed --m3-* values at creation.
@@ -25,5 +27,11 @@ export const AppThemeProvider = ({
 		return () => window.removeEventListener(THEME_APPLIED_EVENT, refresh);
 	}, []);
 
-	return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+	// The cache turns MUI's px text sizes into rem, so the personal text
+	// size (root font-size) reaches buttons, chips and menus too.
+	return (
+		<CacheProvider value={getTextScaleCache()}>
+			<ThemeProvider theme={theme}>{children}</ThemeProvider>
+		</CacheProvider>
+	);
 };

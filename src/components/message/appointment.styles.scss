@@ -28,16 +28,14 @@
 
 	.text__standard {
 		color: inherit;
-		font-size: calc(
-			#{$font-size-primary} * var(--oriso-personal-text-scale, 1)
-		);
+		font-size: #{$font-size-primary};
 		line-height: 1.5;
 	}
 
 	&__title,
 	&__date.text__standard,
 	&__time.text__standard {
-		font-size: calc(#{$font-size-h4} * var(--oriso-personal-text-scale, 1));
+		font-size: #{$font-size-h4};
 		line-height: 1.3;
 		font-family: $font-family-sans-serif;
 		font-weight: $font-weight-medium;
@@ -106,9 +104,7 @@
 
 	.appointmentSet__action .button__item,
 	.downloadICSFile .button__item {
-		font-size: calc(
-			#{$font-size-primary} * var(--oriso-personal-text-scale, 1)
-		);
+		font-size: #{$font-size-primary};
 		line-height: 1.5;
 		min-height: 44px;
 		white-space: normal;
