@@ -51,11 +51,15 @@ ARG PORT=80
 # v3.24 x86_64 index did not yet publish that revision when this image failed,
 # so install only these ABI-compatible libraries from edge/main at or above
 # the patched version; keep the other upgrades on stable.
+#
+# CVE-2026-107494: OpenSSL DoS via unbounded QUIC frames, fixed in 3.5.10-r0.
+# The raised minimum also changes the layer key, so a cached layer with an
+# older OpenSSL cannot be reused.
 RUN apk upgrade --no-cache zlib musl musl-utils \
 	&& apk add --no-cache --upgrade \
 		--repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
-		'libssl3>=3.5.9-r2' \
-		'libcrypto3>=3.5.9-r2'
+		'libssl3>=3.5.10-r0' \
+		'libcrypto3>=3.5.10-r0'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
