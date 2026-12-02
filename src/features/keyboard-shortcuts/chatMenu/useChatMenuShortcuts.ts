@@ -1,5 +1,4 @@
-import type * as React from 'react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useMediaQuery } from 'react-responsive';
 import { getPlatform } from '../utils/platform';
 import { hasOpenModalDialog } from '../utils/resolveAction';
@@ -28,15 +27,18 @@ export const useChatMenuPlatform = () => useMemo(() => getPlatform(), []);
 
 /**
  * Binds the chat-menu shortcuts on the window while the chat view is open.
- * Only the actions in `handlersRef.current` respond — the caller fills it
- * with exactly the rows the menu would show. While a modal dialog is open
- * the shortcuts do nothing.
+ * Only the actions in `handlers` respond — the caller passes exactly the
+ * rows the menu shows. While a modal dialog is open the shortcuts do nothing.
  */
 export const useChatMenuShortcuts = (
-	handlersRef: React.MutableRefObject<ChatMenuShortcutHandlers>,
+	handlers: ChatMenuShortcutHandlers,
 	enabled: boolean
 ) => {
 	const platform = useChatMenuPlatform();
+	const handlersRef = useRef(handlers);
+	useEffect(() => {
+		handlersRef.current = handlers;
+	});
 
 	useEffect(() => {
 		if (!enabled) return;
@@ -52,7 +54,20 @@ export const useChatMenuShortcuts = (
 		// Capture: the composer and browser accesskeys must not see it first.
 		window.addEventListener('keydown', onKeyDown, true);
 		return () => window.removeEventListener('keydown', onKeyDown, true);
-	}, [enabled, platform, handlersRef]);
+	}, [enabled, platform]);
+};
 
-	return platform;
+/**
+ * Render-less binder: lets a component with an early return (SessionMenu)
+ * bind handlers it only defines after that return.
+ */
+export const ChatMenuShortcutBinder = ({
+	handlers,
+	enabled
+}: {
+	handlers: ChatMenuShortcutHandlers;
+	enabled: boolean;
+}) => {
+	useChatMenuShortcuts(handlers, enabled);
+	return null;
 };

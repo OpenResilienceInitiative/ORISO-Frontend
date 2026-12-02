@@ -41,6 +41,17 @@ export const CHAT_MENU_SHORTCUT_LETTERS: Record<ChatMenuShortcutId, string> = {
 	archive: 'R'
 };
 
+/** Every action, in menu order (the guard test checks it covers them all). */
+export const CHAT_MENU_SHORTCUT_IDS: readonly ChatMenuShortcutId[] = [
+	'supervision',
+	'teamChat',
+	'videoCall',
+	'audioCall',
+	'appointment',
+	'askerProfile',
+	'archive'
+];
+
 export type ChatMenuModifiers = {
 	ctrl: boolean;
 	alt: boolean;
@@ -120,13 +131,11 @@ export const matchChatMenuShortcut = (
 	}
 	const letter = shortcutLetterOf(event);
 	if (!letter) return null;
-	const entry = (
-		Object.entries(CHAT_MENU_SHORTCUT_LETTERS) as [
-			ChatMenuShortcutId,
-			string
-		][]
-	).find(([, candidate]) => candidate === letter);
-	return entry ? entry[0] : null;
+	return (
+		CHAT_MENU_SHORTCUT_IDS.find(
+			(id) => CHAT_MENU_SHORTCUT_LETTERS[id] === letter
+		) ?? null
+	);
 };
 
 export type ChatMenuShortcutLabels = { alt: string; shift: string };

@@ -142,8 +142,9 @@ import {
 	formatChatMenuShortcut
 } from '../../features/keyboard-shortcuts/chatMenu/chatMenuShortcuts';
 import {
+	ChatMenuShortcutBinder,
 	type ChatMenuShortcutHandlers,
-	useChatMenuShortcuts,
+	useChatMenuPlatform,
 	useChatMenuShortcutsAvailable
 } from '../../features/keyboard-shortcuts/chatMenu/useChatMenuShortcuts';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
@@ -721,13 +722,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			});
 
 	// Frank, 2 Dec 2026: desktop shortcuts for the menu's daily actions, typed
-	// without opening the menu. Filled below with exactly the rows the menu
-	// shows; before the redirect so the hook order never changes.
-	const shortcutHandlersRef = useRef<ChatMenuShortcutHandlers>({});
-	const shortcutPlatform = useChatMenuShortcuts(
-		shortcutHandlersRef,
-		shortcutsOn
-	);
+	// without opening the menu. `ChatMenuShortcutBinder` below binds exactly
+	// the rows the menu shows; the platform is read before the redirect so the
+	// hook order never changes.
+	const shortcutPlatform = useChatMenuPlatform();
 	/** Props for a row with a shortcut: its hint and `aria-keyshortcuts`. */
 	const keysOf = (id: ChatMenuShortcutId) =>
 		shortcutsOn
@@ -909,14 +907,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const archiveShown = showArchiveRow;
 	const inArchiveTab = sessionListTab === SESSION_LIST_TAB_ARCHIVE;
 	/** A shortcut closes the menu first, as a click on its row does. */
-	const viaShortcut = (action: () => void) => () => {
+	const closeMenuForShortcut = () => {
 		if (flyoutOpen) {
 			setFlyoutOpen(false);
 			setOfferedCall(null);
 		}
+	};
+	const viaShortcut = (action: () => void) => () => {
+		closeMenuForShortcut();
 		action();
 	};
-	shortcutHandlersRef.current = {
+	const shortcutHandlers: ChatMenuShortcutHandlers = {
 		...(videoButtonShown && {
 			videoCall: viaShortcut(() => handleCallButton(true))
 		}),
@@ -934,9 +935,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			askerProfile: viaShortcut(() => navigate(userProfileLink))
 		}),
 		...(archiveShown && {
-			archive: viaShortcut(
-				inArchiveTab ? handleDearchiveSession : handleArchiveSession
-			)
+			// A plain handler, not `viaShortcut(...)`: the archive handlers
+			// read refs, which the render-time call would flag.
+			archive: () => {
+				closeMenuForShortcut();
+				if (inArchiveTab) handleDearchiveSession();
+				else handleArchiveSession();
+			}
 		})
 	};
 
@@ -951,6 +956,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	return (
 		<div className="sessionMenu__wrapper" ref={wrapperRef}>
+			<ChatMenuShortcutBinder
+				handlers={shortcutHandlers}
+				enabled={shortcutsOn}
+			/>
 			{/* Group chats: the group header owns the call buttons and takes the
 			    request (GroupCallStartRequest, FE#2482). */}
 			{sessionMenuOwnsCallControls(activeSession.isGroup) && (

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Platform } from '../types';
 import { isReservedBinding } from '../constants/reserved';
 import {
+	CHAT_MENU_SHORTCUT_IDS,
 	CHAT_MENU_SHORTCUT_LETTERS,
 	RESERVED_CHAT_MENU_LETTERS,
 	type ChatMenuShortcutEvent,
@@ -42,6 +43,12 @@ const withModifiers = (platform: Platform) => {
 const entries = Object.entries(CHAT_MENU_SHORTCUT_LETTERS);
 
 describe('chat-menu shortcuts: guard', () => {
+	it('lists every action once', () => {
+		expect([...CHAT_MENU_SHORTCUT_IDS].sort()).toEqual(
+			Object.keys(CHAT_MENU_SHORTCUT_LETTERS).sort()
+		);
+	});
+
 	it('gives every action its own letter', () => {
 		const letters = entries.map(([, letter]) => letter);
 		expect(new Set(letters).size).toBe(letters.length);
