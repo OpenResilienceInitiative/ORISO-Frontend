@@ -121,9 +121,10 @@
 			background: var(--m3-surface-container, #efeded);
 		}
 
+		// The shared keyboard ring (ADR-037), so a surface that sets
+		// `--oriso-focus-ring-color` recolours it too.
 		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a5000a);
-			outline-offset: 2px;
+			@include control-focus-ring;
 		}
 
 		// Allowed: the quiet card chip with avatar and a check. A wall of
@@ -190,8 +191,7 @@
 		color: inherit;
 
 		&.Mui-focusVisible {
-			outline: 2px solid var(--m3-primary, #a5000a);
-			outline-offset: -2px;
+			@include control-focus-ring(-2px);
 		}
 	}
 

@@ -362,6 +362,56 @@ export const Saving: Story = {
 	}
 };
 
+/**
+ * Keyboard focus wears the shared ring (`control-focus-ring`, ADR-037), not
+ * a copy of it: a surface that sets `--oriso-focus-ring-color` recolours the
+ * ring on the exception chips and on the remove buttons too.
+ */
+export const KeyboardFocusRing: Story = {
+	name: 'Keyboard focus — shared focus ring',
+	args: {
+		centres: [CENTRE_NORD, CENTRE_SUED],
+		value: {
+			[CENTRE_NORD.id]: {
+				mode: 'agency',
+				excludedIds: ['u-homer'],
+				selectedIds: []
+			},
+			[CENTRE_SUED.id]: {
+				mode: 'selected',
+				excludedIds: [],
+				selectedIds: ['u-ned']
+			}
+		}
+	},
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const ring = 'rgb(0, 128, 0)';
+		canvasElement.style.setProperty('--oriso-focus-ring-color', ring);
+		const tabTo = async (target: HTMLElement) => {
+			for (let step = 0; step < 60; step += 1) {
+				if (target.ownerDocument.activeElement === target) return;
+				await userEvent.tab();
+			}
+			throw new Error(`could not tab to ${target.textContent}`);
+		};
+		const chip = await canvas.findByRole('button', {
+			name: 'Homer Simpson'
+		});
+		await tabTo(chip);
+		await expect(getComputedStyle(chip).outlineColor).toBe(ring);
+		await expect(getComputedStyle(chip).outlineWidth).toBe('2px');
+
+		const remove = canvas.getByRole('button', {
+			name: 'Ned Flanders entfernen'
+		});
+		await tabTo(remove);
+		await waitFor(() =>
+			expect(getComputedStyle(remove).outlineColor).toBe(ring)
+		);
+		canvasElement.style.removeProperty('--oriso-focus-ring-color');
+	}
+};
+
 export const Formal: Story = {
 	name: 'Formal German (Sie)',
 	parameters: { formal: true },
