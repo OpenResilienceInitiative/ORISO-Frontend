@@ -6244,7 +6244,8 @@
 				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
 				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
-		}
+		},
+		"openAskerProfile": "Ratsuchendenprofil öffnen"
 	},
 	"shortcuts": {
 		"title": "Tastaturkürzel",

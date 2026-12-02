@@ -1371,8 +1371,23 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</div>
 						);
 					})()}
+					{/* Frank, 2 Dec 2026: name and role open the Ratsuchendenprofil,
+					    like the menu row. The visible name leads the accessible
+					    name (label in name); the tooltip says what a click does. */}
 					{hasConsultantTitle && showAskerProfile && (
-						<Link to={userProfileLink}>
+						<Link
+							to={userProfileLink}
+							className="sessionInfo__profileLink"
+							aria-label={[
+								headerTitle,
+								headerRoleLabel,
+								translate('sessionHeader.openAskerProfile')
+							]
+								.filter(Boolean)
+								.join(', ')}
+							title={translate('sessionHeader.openAskerProfile')}
+							data-cy="session-header-asker-profile"
+						>
 							<FittedHeaderTitle subtitle={headerRoleLabel}>
 								{headerTitle}
 							</FittedHeaderTitle>

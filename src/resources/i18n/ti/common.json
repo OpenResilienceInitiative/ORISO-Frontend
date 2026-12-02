@@ -6193,7 +6193,8 @@
 				"teamTakeoverHint": "እቲ ምኽሪ ዝደሊ ሰብ ፍቓዱ ክህብ ይሕተት። ድሕሪኡ ኣብዚ ጉዳይ ንስኹም ትጽሕፉ።",
 				"teamTakeoverPending": "ተሓቲቱ። ፍቓድ ናይቲ ምኽሪ ዝደሊ ሰብ ይጽበ ኣሎ።"
 			}
-		}
+		},
+		"openAskerProfile": "ፕሮፋይል ሓታቲ ምኽሪ ክፈት"
 	},
 	"shortcuts": {
 		"title": "ናይ ኪቦርድ መሕጸሪታት",

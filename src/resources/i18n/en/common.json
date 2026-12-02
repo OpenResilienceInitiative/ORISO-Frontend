@@ -6169,7 +6169,8 @@
 				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
 				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
-		}
+		},
+		"openAskerProfile": "Open advice seeker profile"
 	},
 	"shortcuts": {
 		"title": "Keyboard Shortcuts",

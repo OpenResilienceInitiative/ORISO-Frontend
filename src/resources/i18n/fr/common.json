@@ -6219,7 +6219,8 @@
 				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
 				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",
