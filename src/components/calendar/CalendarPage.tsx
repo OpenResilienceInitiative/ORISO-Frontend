@@ -190,6 +190,7 @@ import type {
 	OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
+import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import { NewEntryDialog } from './NewEntryDialog';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
 import type { AbsenceDraft } from './AbsenceForm';
@@ -413,6 +414,10 @@ export interface CalendarPageProps {
 	 * An appointment with a colleague (FE#2305): the invited counsellor
 	 * accepts or declines it.
 	 */
+	onEditMeeting?: (
+		entry: CalendarEntry,
+		draft: AppointmentDraft
+	) => ChangeResult;
 	onAnswerMeeting?: (
 		entry: CalendarEntry,
 		answer: 'accept' | 'decline'
@@ -654,6 +659,7 @@ export const CalendarPage = ({
 	onCreateOpenLink,
 	onMove,
 	onCancelAppointment,
+	onEditMeeting,
 	onAnswerMeeting,
 	autoAcceptIds,
 	onSaveAutoAccept,
@@ -2074,7 +2080,9 @@ export const CalendarPage = ({
 		setNotice({ message: t('calendar.grip.forgotten') });
 	};
 
+	const [editing, setEditing] = useState<CalendarEntry>();
 	const can = {
+		editMeeting: !!onEditMeeting,
 		start: !!onStart,
 		chat: !!onOpenChat,
 		join: !!onJoin,
@@ -2280,6 +2288,7 @@ export const CalendarPage = ({
 			| 'join'
 			| 'cancel'
 			| 'remove'
+			| 'editMeeting'
 			| 'accept'
 			| 'decline'
 	) => {
@@ -2292,6 +2301,7 @@ export const CalendarPage = ({
 						: 'calendar.meeting.declined'
 				)
 			});
+		else if (action === 'editMeeting') setEditing(entry);
 		else if (action === 'show') showEntry(entry);
 		else if (action === 'start') openRoom(onStart, entry);
 		else if (action === 'chat') openRoom(onOpenChat, entry);
@@ -3604,6 +3614,33 @@ export const CalendarPage = ({
 				</CalendarSheet>
 			)}
 
+			{editing?.meeting && (
+				<EditMeetingDialog
+					slot={{
+						start: new Date(editing.start),
+						end: new Date(editing.end),
+						kind: editing.kind
+					}}
+					initialIds={
+						editing.meeting.invitees?.map((p) => p.id) ?? [
+							editing.meeting.colleagueId
+						]
+					}
+					colleagues={colleagues}
+					entries={entries.filter((e) => e.id !== editing.id)}
+					ownerId={ownerId}
+					now={now}
+					onClose={() => setEditing(undefined)}
+					onSave={async (draft) => {
+						if (
+							await run(onEditMeeting?.(editing, draft), {
+								message: t('calendar.dialog.updated')
+							})
+						)
+							setEditing(undefined);
+					}}
+				/>
+			)}
 			<CalendarMenu
 				open={!!menu}
 				anchor={menu?.anchor ?? null}

@@ -205,3 +205,15 @@ describe('"Neuer Eintrag" with a colleague (FE#2305)', () => {
 		expect(screen.queryByRole('radiogroup')).toBeNull();
 	});
 });
+it('books one on-site meeting when one of two colleagues cannot chat', () => {
+	const save = open();
+	fireEvent.click(withColleague());
+	choosePerson('calendar.dialog.colleague', 'Kai Colleague');
+	choosePerson('calendar.dialog.addColleague', 'Far Colleague');
+	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	expect(save).toHaveBeenCalledOnce();
+	expect(save.mock.calls[0][0]).toMatchObject({
+		colleagueIds: ['kai', 'far'],
+		kind: 'onsite'
+	});
+});

@@ -24,6 +24,7 @@ export type EntryAction =
 	| 'propose'
 	| 'cancel'
 	| 'remove'
+	| 'editMeeting'
 	| 'accept'
 	| 'decline';
 
@@ -70,7 +71,13 @@ export const entryActions = (
 		if (!waiting && can.start && entry.kind === 'video' && chat)
 			actions.push('start');
 		if (chat) actions.push('chat');
-		if (can.cancel && !(waiting && meeting.invited)) actions.push('cancel');
+		if (can.editMeeting && !meeting.invited) actions.push('editMeeting');
+		if (
+			can.cancel &&
+			(!meeting.invited ||
+				(!waiting && (meeting.invitees?.length ?? 1) === 1))
+		)
+			actions.push('cancel');
 		return actions;
 	}
 	if (entry.type === 'appointment') {

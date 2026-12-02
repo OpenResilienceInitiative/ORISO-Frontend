@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { FacetIcon } from './CalendarEntryGlyph';
@@ -42,6 +43,7 @@ export interface ColleagueAppointmentFormProps
 	extends Omit<AppointmentFormProps, 'conversations' | 'initialSessionId'> {
 	/** The calendar's colleague list (calendar reach). */
 	colleagues: Colleague[];
+	initialIds?: string[];
 	/**
 	 * FE#2494: the colleague is given, e.g. the supervisor of a Supervision
 	 * room. The form shows the name instead of the choice.
@@ -60,6 +62,7 @@ export interface ColleagueAppointmentFormProps
 export const useColleagueAppointmentForm = ({
 	slot,
 	colleagues,
+	initialIds,
 	fixedColleague,
 	fixedColleagueLabel,
 	kinds: offeredKinds = APPOINTMENT_KINDS,
@@ -76,7 +79,7 @@ export const useColleagueAppointmentForm = ({
 	// A month selection covers whole days: the times are still asked. A
 	// timed slot keeps its end date (23:00 to midnight, or over night).
 	const timedSlot = slot && !isWholeDays(slot) ? slot : undefined;
-	const timed = !!timedSlot;
+	const timed = !!timedSlot && !initialIds;
 	const initial = timedSlot
 		? dayjs(timedSlot.start)
 		: (slot ? dayjs(slot.start) : dayjs(now).add(1, 'day'))
@@ -89,11 +92,15 @@ export const useColleagueAppointmentForm = ({
 		timedSlot ? dayjs(timedSlot.end) : initial.add(1, 'hour')
 	);
 	const [kind, setKind] = useState<AppointmentKind>(slot?.kind ?? 'video');
-	const [colleagueId, setColleagueId] = useState(fixedColleague?.id ?? '');
+	const [ids, setIds] = useState(
+		initialIds ?? (fixedColleague ? [fixedColleague.id] : [])
+	);
+	const colleagueId = ids[0];
 	const [showError, setShowError] = useState(false);
 
-	const onsiteOnly =
-		colleagues.find((c) => c.id === colleagueId)?.internalChat === false;
+	const onsiteOnly = colleagues.some(
+		(c) => ids.includes(c.id) && c.internalChat === false
+	);
 	const kinds = onsiteOnly ? ONSITE_ONLY : offeredKinds;
 	// A kind that is not offered is never saved: fall back to the first one.
 	const chosenKind: AppointmentKind = kinds.includes(kind) ? kind : kinds[0];
@@ -103,7 +110,8 @@ export const useColleagueAppointmentForm = ({
 		start: join(day, start)?.toDate(),
 		end: join(day ? day.add(span, 'day') : null, end)?.toDate(),
 		kind: chosenKind,
-		colleagueId: colleagueId || undefined
+		colleagueId: colleagueId || undefined,
+		...(ids.length > 1 && { colleagueIds: ids })
 	};
 	const checked = draftError(draft, now);
 	const error = checked === 'conversation' ? 'colleague' : checked;
@@ -154,9 +162,9 @@ export const useColleagueAppointmentForm = ({
 		],
 		content: (
 			<div
-				className={`calendarDialog${slot ? '' : ' calendarDialog--withMonth'}`}
+				className={`calendarDialog${slot && !initialIds ? '' : ' calendarDialog--withMonth'}`}
 			>
-				{!slot && (
+				{(!slot || initialIds) && (
 					<div className="calendarDialog__month">
 						<OrisoCalendar
 							value={day}
@@ -183,33 +191,91 @@ export const useColleagueAppointmentForm = ({
 							</span>
 						</p>
 					) : (
-						<OrisoPersonSelect
-							label={t('calendar.dialog.colleague')}
-							value={colleagueId}
-							options={colleagues.map((c) => ({
-								id: c.id,
-								name: c.displayName,
-								// The username tells two of the same name
-								// apart; the centre says where they work.
-								secondary:
-									[
-										c.secondaryLabel,
-										c.agencyShort ?? c.agencyName
-									]
-										.filter(Boolean)
-										.join(' · ') || undefined,
-								keywords: [c.agencyName]
-							}))}
-							onChange={setColleagueId}
-							error={showError && error === 'colleague'}
-							data-testid="calendar-dialog-colleague"
-						/>
+						[
+							...ids,
+							...(colleagues.some((c) => !ids.includes(c.id)) ||
+							!ids.length
+								? ['']
+								: [])
+						].map((id, i) => (
+							<div key={id}>
+								<OrisoPersonSelect
+									label={
+										i === 0
+											? t('calendar.dialog.colleague')
+											: id
+												? t(
+														'calendar.dialog.colleague'
+													) +
+													' ' +
+													(i + 1)
+												: t(
+														'calendar.dialog.addColleague'
+													)
+									}
+									value={id}
+									options={colleagues
+										.filter(
+											(c) =>
+												c.id === id ||
+												!ids.includes(c.id)
+										)
+										.map((c) => ({
+											id: c.id,
+											name: c.displayName,
+											// The username tells two of the same name
+											// apart; the centre says where they work.
+											secondary:
+												[
+													c.secondaryLabel,
+													c.agencyShort ??
+														c.agencyName
+												]
+													.filter(Boolean)
+													.join(' · ') || undefined,
+											keywords: [c.agencyName]
+										}))}
+									onChange={(next) => {
+										const updated = ids.slice();
+										updated[i] = next;
+										setIds(updated.filter(Boolean));
+									}}
+									error={showError && error === 'colleague'}
+									data-testid={
+										i === 0
+											? 'calendar-dialog-colleague'
+											: undefined
+									}
+								/>
+								{id && ids.length > 1 && (
+									<button
+										type="button"
+										onClick={() =>
+											setIds(
+												ids.filter(
+													(current) => current !== id
+												)
+											)
+										}
+									>
+										{t('calendar.dialog.removePerson', {
+											name:
+												colleagues.find(
+													(c) => c.id === id
+												)?.displayName ?? i + 1
+										})}
+									</button>
+								)}
+							</div>
+						))
 					)}
 					<p className="calendarDialog__note">
 						{t(
 							onsiteOnly
 								? 'calendar.dialog.onsiteOnly'
-								: 'calendar.dialog.colleagueHint'
+								: ids.length > 1
+									? 'calendar.dialog.teamHint'
+									: 'calendar.dialog.colleagueHint'
 						)}
 					</p>
 					{!timed && (
@@ -230,7 +296,7 @@ export const useColleagueAppointmentForm = ({
 							/>
 						</div>
 					)}
-					{(!slot?.kind || onsiteOnly) && (
+					{(!slot?.kind || onsiteOnly || initialIds) && (
 						<AppointmentKindTiles
 							value={chosenKind}
 							onChange={setKind}
@@ -259,3 +325,21 @@ export const useColleagueAppointmentForm = ({
 		)
 	};
 };
+
+export function EditMeetingDialog(props: ColleagueAppointmentFormProps) {
+	const form = useColleagueAppointmentForm(props);
+	const { t } = useTranslation();
+	return (
+		<M3Dialog
+			open
+			title={t('calendar.dialog.editMeeting')}
+			icon={form.icon}
+			width={680}
+			onClose={props.onClose}
+			closeLabel={t('app.close')}
+			actions={form.actions}
+		>
+			{form.content}
+		</M3Dialog>
+	);
+}

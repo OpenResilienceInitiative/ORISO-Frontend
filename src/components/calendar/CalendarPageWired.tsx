@@ -46,6 +46,7 @@ import {
 	apiAcceptColleagueAppointment,
 	apiCancelColleagueAppointment,
 	apiCreateColleagueAppointment,
+	apiUpdateColleagueAppointment,
 	apiDeclineColleagueAppointment,
 	apiGetCalendarAutoAccept,
 	apiSetCalendarAutoAccept,
@@ -763,7 +764,9 @@ export const CalendarPageWired = () => {
 			// With a colleague (FE#2305): UserService opens the internal chat
 			// of the two; the notice there tells the colleague.
 			const created = await apiCreateColleagueAppointment({
-				colleagueId: first.colleagueId,
+				...(first.colleagueIds
+					? { colleagueIds: first.colleagueIds }
+					: { colleagueId: first.colleagueId }),
 				start: first.start.toISOString(),
 				end: first.end.toISOString(),
 				kind: kindToApi(first.kind ?? 'video')
@@ -1491,6 +1494,21 @@ export const CalendarPageWired = () => {
 				}
 				onMove={consultant ? move : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
+				onEditMeeting={
+					consultant
+						? async (entry, draft) => {
+								await apiUpdateColleagueAppointment(entry.id, {
+									colleagueIds: draft.colleagueIds ?? [
+										draft.colleagueId!
+									],
+									start: draft.start.toISOString(),
+									end: draft.end.toISOString(),
+									kind: kindToApi(draft.kind ?? 'video')
+								});
+								afterChange();
+							}
+						: undefined
+				}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
 				autoAcceptIds={autoAcceptIds}
 				onSaveAutoAccept={
