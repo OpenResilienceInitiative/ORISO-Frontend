@@ -877,11 +877,11 @@ export const CalendarPageWired = () => {
 		kind?: AppointmentKind
 	) => {
 		if (entry.sessionId === undefined) return;
-		const slot = {
+		const slot: Parameters<typeof apiMoveSessionAppointment>[2] = {
 			startTime: start.toISOString(),
-			endTime: end.toISOString(),
-			...(kind ? { kind: kindToApi(kind) } : {})
+			endTime: end.toISOString()
 		};
+		if (kind) slot.kind = kindToApi(kind);
 		const timeChanged =
 			new Date(entry.start).getTime() !== start.getTime() ||
 			new Date(entry.end).getTime() !== end.getTime();
@@ -892,7 +892,7 @@ export const CalendarPageWired = () => {
 							...e,
 							start: slot.startTime,
 							end: slot.endTime,
-							...(kind ? { kind } : {})
+							kind: kind ?? e.kind
 						}
 					: e
 			);

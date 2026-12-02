@@ -107,7 +107,7 @@ export const EditAppointmentDialog = ({
 	const form = useInvitationForm({
 		variant: 'appointment',
 		mode: 'edit',
-		initial: { start, end, ...(entry.kind ? { kind: entry.kind } : {}) },
+		initial: { start, end, kind: entry.kind },
 		// Shown, not known: the counsellor may change both.
 		known: { slot: false, kind: false },
 		withKind: true,

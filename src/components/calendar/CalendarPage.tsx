@@ -377,7 +377,7 @@ export interface CalendarPageProps {
 		start: Date,
 		end: Date,
 		kind?: AppointmentKind
-	) => ChangeResult;
+	) => void | boolean | Promise<void>;
 	onCancelAppointment?: (entry: CalendarEntry) => ChangeResult;
 	onRemoveBlocker?: (entry: CalendarEntry) => ChangeResult;
 	/** Weekly hours and the holiday region are stored together. */
@@ -2147,7 +2147,7 @@ export const CalendarPage = ({
 			message: t('calendar.appointmentChanged')
 		});
 		if (result === true) closeInfoRef.current();
-		else if (result && typeof result !== 'boolean') {
+		else if (result instanceof Promise) {
 			setSavingEdit(true);
 			void result.then((ok) => {
 				setSavingEdit(false);
