@@ -3,6 +3,11 @@ import {
 	readLoginCurtain,
 	type LoginHandoverCurtain
 } from './loginHandoverCurtain';
+import {
+	displayStorageKey,
+	parseDisplayPreferences
+} from '../../features/personal-display/preferences';
+import { getAuthenticatedPreferenceIdentity } from '../../utils/authenticatedTenant';
 
 export {
 	captureLoginCurtain,
@@ -35,8 +40,12 @@ export const LOGIN_HANDOVER_MAX_AGE_MS = 30_000;
 /** The still `app.html` paints during the document load. */
 export const LOGIN_HANDOVER_SPLASH_ID = 'loginHandoverSplash';
 
+/** The colour scheme the app opens in: the person's saved one (#2774). */
+export type LoginHandoverScheme = 'light' | 'dark';
+
 interface StoredHandover {
 	at: number;
+	scheme?: LoginHandoverScheme;
 	curtain?: LoginHandoverCurtain;
 	background?: string;
 	animation?: { src: string; rect: SnapshotRect };
@@ -62,9 +71,12 @@ export const readPendingLoginHandover = (
 		if (typeof parsed?.at !== 'number') return null;
 		const age = now - parsed.at;
 		if (age < 0 || age >= LOGIN_HANDOVER_MAX_AGE_MS) return null;
-		const { curtain, ...rest } = parsed;
+		const { curtain, scheme, ...rest } = parsed;
 		const appearance = readLoginCurtain(curtain);
-		return appearance ? { ...rest, curtain: appearance } : rest;
+		const known = scheme === 'light' || scheme === 'dark' ? { scheme } : {};
+		return appearance
+			? { ...rest, ...known, curtain: appearance }
+			: { ...rest, ...known };
 	} catch {
 		return null;
 	}
@@ -81,6 +93,37 @@ let sourceCurtain: LoginHandoverCurtain | undefined;
  */
 export const getContinuedLoginHandoverLabel = () =>
 	pendingOnLoad?.label?.text || undefined;
+
+let handoverScheme: LoginHandoverScheme | undefined;
+
+const systemScheme = (): LoginHandoverScheme =>
+	window.matchMedia?.('(prefers-color-scheme: dark)').matches
+		? 'dark'
+		: 'light';
+
+/**
+ * Reads the person's saved colour scheme as soon as the token names them, so
+ * `persistLoginHandover` can hand it to the app document: `app.html` paints
+ * the app's shell in it from the first frame. The app itself only knows it
+ * once it has mounted and hashed its storage key (#2774). "System" and no
+ * saved choice both mean the system's scheme.
+ */
+export const rememberLoginHandoverScheme = async () => {
+	handoverScheme = undefined;
+	try {
+		const identity = getAuthenticatedPreferenceIdentity();
+		const saved = identity
+			? parseDisplayPreferences(
+					window.localStorage.getItem(
+						await displayStorageKey(identity)
+					)
+				).scheme
+			: 'system';
+		handoverScheme = saved === 'system' ? systemScheme() : saved;
+	} catch {
+		handoverScheme = systemScheme();
+	}
+};
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((listener) => listener());
@@ -259,12 +302,14 @@ const snapshotHandoverScreen = (): Omit<StoredHandover, 'at'> => {
 export const persistLoginHandover = () => {
 	const storage = getStorage();
 	const at = Date.now();
+	const scheme = handoverScheme ?? systemScheme();
 	if (sourceCurtain) {
 		try {
 			storage?.setItem(
 				LOGIN_HANDOVER_STORAGE_KEY,
 				JSON.stringify({
 					at,
+					scheme,
 					background: sourceCurtain.panelColor,
 					curtain: sourceCurtain
 				})
@@ -278,7 +323,7 @@ export const persistLoginHandover = () => {
 	try {
 		storage?.setItem(
 			LOGIN_HANDOVER_STORAGE_KEY,
-			JSON.stringify({ at, ...snapshot })
+			JSON.stringify({ at, scheme, ...snapshot })
 		);
 	} catch {
 		try {
@@ -345,6 +390,7 @@ export const resetLoginHandoverForTests = (value = false) => {
 	holds.clear();
 	clearFinish();
 	sourceCurtain = undefined;
+	handoverScheme = undefined;
 	active = value;
 	emit();
 };
