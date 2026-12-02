@@ -781,6 +781,18 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.queryByTestId('supervision-badge')).toBeNull();
 	});
 
+	/* Frank (2 Dec 2026): the eye says "you do not see this", quietly in
+	   grey from the theme, not in a fixed red. */
+	it('draws the silent-member eye in the theme grey, not a fixed red', async () => {
+		renderItem(makeSession(), makeUserData(ME));
+		await nextTick();
+		const mark = screen
+			.getByTestId('silent-member-eye')
+			.closest('[role="img"]') as HTMLElement;
+		expect(mark.className).toContain('sessionsListItem__silentMemberEye');
+		expect(mark.getAttribute('style') ?? '').not.toMatch(/fde8e8|c62828/i);
+	});
+
 	it.each([
 		{ mainUnread: 0, sideUnread: 2, supervisedByMe: true, unread: true },
 		{ mainUnread: 3, sideUnread: 0, supervisedByMe: true, unread: true },

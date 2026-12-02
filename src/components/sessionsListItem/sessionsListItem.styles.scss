@@ -909,6 +909,24 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
+	// Silent member (ADR-002): "you do not see this" — quiet theme grey,
+	// not red (Frank, 2 Dec 2026). Tokens follow light, dark and contrast.
+	&__silentMemberEye {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background-color: var(--m3-surface-container-highest, #e5e2e2);
+
+		svg {
+			width: 24px;
+			height: 24px;
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
 	&__icon {
 		> .chatAvatarOutline {
 			@include chat-avatar-small-halo(
