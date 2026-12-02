@@ -25,9 +25,10 @@ export const mobileBarItems = <T extends { to: string }>(
 	const paths: readonly string[] = isConsultant
 		? CONSULTANT_MOBILE_BAR_PATHS
 		: ASKER_MOBILE_BAR_PATHS;
-	const chosen = paths
-		.map((path) => items.find((item) => item.to === path))
-		.filter((item): item is T => Boolean(item));
+	const chosen = paths.flatMap((path) => {
+		const item = items.find((candidate) => candidate.to === path);
+		return item ? [item] : [];
+	});
 	if (!isConsultant) return chosen;
 	// A Träger without appointments frees a slot, e.g. for an add-on.
 	const spare = items.filter(
@@ -40,7 +41,7 @@ export const mobileBarItems = <T extends { to: string }>(
 export const displayEntryInMobileBar = (isConsultant: boolean) => !isConsultant;
 
 /** "Mehr" rows: one short line under the title, keyed by route. */
-const MORE_SUBTITLE_KEYS: Record<string, string> = {
+const MORE_SUBTITLE_KEYS = {
 	'/sessions/consultant/sessionPreview': 'enquiries',
 	'/sessions/consultant/sessionView': 'sessions',
 	'/sessions/user/view': 'sessions',
@@ -48,11 +49,14 @@ const MORE_SUBTITLE_KEYS: Record<string, string> = {
 	'/booking/events': 'calendar',
 	'/profile': 'profile',
 	'/tools': 'tools'
-};
+} as const;
 
-export const moreSubtitleKey = (to: string): string | undefined =>
-	MORE_SUBTITLE_KEYS[to] &&
-	`navigation.moreSheet.subtitle.${MORE_SUBTITLE_KEYS[to]}`;
+export const moreSubtitleKey = (to: string): string | undefined => {
+	const key = Object.entries(MORE_SUBTITLE_KEYS).find(
+		([path]) => path === to
+	)?.[1];
+	return key && `navigation.moreSheet.subtitle.${key}`;
+};
 
 export interface MoreAction {
 	to: string;
