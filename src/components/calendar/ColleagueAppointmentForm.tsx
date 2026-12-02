@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
-import { OrisoSelect } from '../form/OrisoSelect';
+import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { FacetIcon } from './CalendarEntryGlyph';
 import type { AppointmentFormProps, DialogForm } from './dialogForm';
@@ -183,20 +183,26 @@ export const useColleagueAppointmentForm = ({
 							</span>
 						</p>
 					) : (
-						<OrisoSelect
+						<OrisoPersonSelect
 							label={t('calendar.dialog.colleague')}
 							value={colleagueId}
 							options={colleagues.map((c) => ({
-								value: c.id,
-								label: c.agencyName
-									? `${c.displayName} · ${c.agencyName}`
-									: c.displayName
+								id: c.id,
+								name: c.displayName,
+								// The username tells two of the same name
+								// apart; the centre says where they work.
+								secondary:
+									[
+										c.secondaryLabel,
+										c.agencyShort ?? c.agencyName
+									]
+										.filter(Boolean)
+										.join(' · ') || undefined,
+								keywords: [c.agencyName]
 							}))}
-							onChange={(event) =>
-								setColleagueId(event.target.value)
-							}
+							onChange={setColleagueId}
 							error={showError && error === 'colleague'}
-							fullWidth
+							data-testid="calendar-dialog-colleague"
 						/>
 					)}
 					<p className="calendarDialog__note">

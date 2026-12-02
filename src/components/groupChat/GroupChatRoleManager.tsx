@@ -12,6 +12,9 @@ import {
 	Typography
 } from '@mui/material';
 import { orisoSelectMenuProps } from '../form/orisoInputDesign';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { MessageAvatar } from '../message/MessageAvatar';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import {
 	apiChangeGroupChatParticipantRole,
 	apiRemoveGroupChatParticipant,
@@ -25,7 +28,29 @@ interface GroupChatRoleManagerProps {
 	participants: UserService.Schemas.GroupChatParticipantDTO[];
 	/** Chat-Info M3 draws the heading on its section card (#1499). */
 	hideHeadline?: boolean;
+	/** Interna: members are colleagues, so the role reads "Kolleg:in". */
+	isInternalGroup?: boolean;
 }
+
+type Participant = UserService.Schemas.GroupChatParticipantDTO;
+
+/**
+ * The person's role in this group in the app's existing words (Frank, 1 Dec
+ * 2026): moderating roles keep their role label; a plain member is a
+ * colleague in an internal group and a counsellor elsewhere.
+ */
+export const participantRoleKey = (
+	role: Participant['role'],
+	isInternalGroup: boolean
+) => {
+	if (role !== 'PARTICIPANT') return `groupChat.roles.${role}`;
+	return isInternalGroup
+		? 'groupChat.info.subscribers.role.colleague'
+		: 'groupChat.info.subscribers.role.consultant';
+};
+
+/** Large enough to recognise the person at the top of the dialog. */
+const HERO_AVATAR_SIZE = 64;
 
 const avatarSx = {
 	width: 40,
@@ -62,11 +87,15 @@ export const GroupChatRoleManager = ({
 	seriesId,
 	currentUserId,
 	participants,
-	hideHeadline = false
+	hideHeadline = false,
+	isInternalGroup = false
 }: GroupChatRoleManagerProps) => {
 	const { t: translate } = useTranslation();
 	const [items, setItems] = React.useState(participants);
 	const [pendingId, setPendingId] = React.useState<string | null>(null);
+	// Interna P0 (1 Dec 2026): removing asks first; one click removed at once.
+	const [confirmRemove, setConfirmRemove] =
+		React.useState<Participant | null>(null);
 	const [error, setError] = React.useState<
 		'update' | 'transfer' | 'remove' | null
 	>(null);
@@ -324,9 +353,7 @@ export const GroupChatRoleManager = ({
 											size="small"
 											disabled={pendingId !== null}
 											onClick={() =>
-												void removeParticipant(
-													participant.consultantId
-												)
+												setConfirmRemove(participant)
 											}
 											aria-label={`${translate(
 												'groupChat.roles.remove'
@@ -360,6 +387,61 @@ export const GroupChatRoleManager = ({
 				>
 					{translate(`groupChat.roles.${error}Error`)}
 				</Typography>
+			)}
+			{confirmRemove && (
+				<M3Dialog
+					hero={{
+						media: (
+							<MessageAvatar
+								isGroup
+								isSystemNotification={false}
+								userId={confirmRemove.consultantId}
+								username={confirmRemove.displayName}
+								displayName={confirmRemove.displayName}
+								choice={personAvatarChoiceOf(
+									confirmRemove,
+									true
+								)}
+								size={HERO_AVATAR_SIZE}
+							/>
+						),
+						label: confirmRemove.displayName,
+						detail: translate(
+							participantRoleKey(
+								confirmRemove.role,
+								isInternalGroup
+							)
+						)
+					}}
+					title={translate('groupChat.roles.removeConfirm.question')}
+					description={translate(
+						'groupChat.roles.removeConfirm.description'
+					)}
+					severity="error"
+					width={420}
+					closeLabel={translate('app.close')}
+					onClose={() => setConfirmRemove(null)}
+					actions={[
+						{
+							label: translate('app.cancel'),
+							onClick: () => setConfirmRemove(null),
+							testId: 'group-remove-confirm-cancel'
+						},
+						{
+							label: translate(
+								'groupChat.roles.removeConfirm.submit'
+							),
+							onClick: () => {
+								const { consultantId } = confirmRemove;
+								setConfirmRemove(null);
+								void removeParticipant(consultantId);
+							},
+							primary: true,
+							testId: 'group-remove-confirm-submit'
+						}
+					]}
+					data-testid="group-remove-confirm-dialog"
+				/>
 			)}
 		</div>
 	);

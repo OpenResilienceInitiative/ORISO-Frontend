@@ -19,7 +19,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { PanelHeader } from './PanelHeader';
 import type { SecondaryChannel } from './channelSwitcherState';
 import type { StackParticipant } from '../message/participantStack';
-import { STACK_MAX_VISIBLE } from '../message/participantStack';
+import { HEADER_STACK_MAX_VISIBLE } from '../message/participantStack';
 import { phone320Globals, phone390Globals } from '../message/messageStoryShell';
 import {
 	CLIENT_MATRIX_ID,
@@ -343,12 +343,10 @@ export const LongName: Story = {
 /**
  * Phone 390, a team supervision with six people in the room.
  *
- * FINDING (07.09.): the panel header folds after **four** avatars, because
- * it never passes `maxVisible`. The session header switches to ONE avatar
- * plus "+N" on the phone (`STACK_MAX_VISIBLE_PHONE`,
- * `SessionHeaderComponent.tsx:1219`). This story pins today's behaviour so
- * the difference is visible; changing it is a product decision, not a story
- * fix.
+ * The panel header folds like every room header (Frank, 1 Dec 2026): three
+ * faces, then a "+N" badge (`HEADER_STACK_PROPS`). The session header
+ * additionally switches to ONE avatar plus "+N" on the phone
+ * (`STACK_MAX_VISIBLE_PHONE`); the panel keeps three.
  */
 export const Phone390: Story = {
 	name: 'Phone 390 — avatar stack folds into "+N"',
@@ -374,11 +372,11 @@ export const Phone390: Story = {
 		const avatars = canvasElement.querySelectorAll(
 			'[data-cy="panel-header-participants"] [data-cy="participant-avatar"]'
 		);
-		await expect(avatars).toHaveLength(STACK_MAX_VISIBLE);
+		await expect(avatars).toHaveLength(HEADER_STACK_MAX_VISIBLE);
 		const overflow = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="panel-header-participants"] [data-cy="participant-overflow"]'
 		)!;
-		await expect(overflow.textContent).toBe('+1');
+		await expect(overflow.textContent).toBe('+2');
 		// The stack, the name and the pill all stay inside the 390 px panel.
 		const header = headerOf(canvasElement).getBoundingClientRect();
 		for (const cy of [
