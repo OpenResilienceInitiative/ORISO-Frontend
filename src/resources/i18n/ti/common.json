@@ -4491,7 +4491,8 @@
 		},
 		"objectConfirm": {
 			"title": "ነዚ ምትሕልላፍ ክትቃወሙ ትደልዩ ዶ?",
-			"confirm": "እወ፡ ይቃወም"
+			"confirm": "እወ፡ ይቃወም",
+			"alwaysAskOption": "ንመጻኢ ቅድሚ ነፍሲ ወከፍ መእተዊ ሕተቱ"
 		},
 		"alwaysAskConfirm": {
 			"title": "ብሓቂ ኩሉ ግዜ ባዕልኹም ክትፈቕዱ ትደልዩ ዶ?",

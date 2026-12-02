@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { M3Checkbox } from '../M3Checkbox';
+import { ReactComponent as CaseHandoverIcon } from '../../resources/img/icons/case-handover/case-handover.svg';
 
 interface CaseHandoverAlwaysAskConfirmDialogProps {
 	open: boolean;
@@ -13,8 +15,17 @@ interface CaseHandoverAlwaysAskConfirmDialogProps {
 	scope?: 'alwaysAsk' | 'thisRequest';
 	/** Keeps the current setting; the switch does not move. */
 	onCancel: () => void;
-	/** The advice seeker really wants to decide every handover themselves. */
-	onConfirm: () => void;
+	/**
+	 * The advice seeker confirmed. `alwaysAsk` is true only when the
+	 * `offerAlwaysAsk` option was ticked.
+	 */
+	onConfirm: (choice: { alwaysAsk: boolean }) => void;
+	/**
+	 * `thisRequest` only: offer the standing rule "ask before every access"
+	 * as an unticked option (product owner, 2 Dec 2026). Omit it when there
+	 * is no rule to save, e.g. it is already on or not loaded.
+	 */
+	offerAlwaysAsk?: boolean;
 }
 
 /**
@@ -29,9 +40,16 @@ export const CaseHandoverAlwaysAskConfirmDialog = ({
 	open,
 	scope = 'alwaysAsk',
 	onCancel,
-	onConfirm
+	onConfirm,
+	offerAlwaysAsk = false
 }: CaseHandoverAlwaysAskConfirmDialogProps) => {
 	const { t: translate } = useTranslation();
+	const [alwaysAsk, setAlwaysAsk] = React.useState(false);
+	// Every new question starts unticked.
+	React.useLayoutEffect(() => {
+		if (!open) setAlwaysAsk(false);
+	}, [open]);
+	const showAlwaysAsk = offerAlwaysAsk && scope === 'thisRequest';
 	const copy =
 		scope === 'thisRequest'
 			? 'caseHandover.objectConfirm'
@@ -52,6 +70,9 @@ export const CaseHandoverAlwaysAskConfirmDialog = ({
 					? 'caseHandover.consent.optOut.revocationCopy'
 					: `${copy}.description`
 			)}
+			// House rule: a case-handover popup carries the handover icon on
+			// top, the same glyph as the toolbar's handover action.
+			icon={<CaseHandoverIcon aria-hidden focusable="false" />}
 			width={420}
 			closeLabel={translate('app.close')}
 			onClose={onCancel}
@@ -63,12 +84,22 @@ export const CaseHandoverAlwaysAskConfirmDialog = ({
 				},
 				{
 					label: translate(`${copy}.confirm`),
-					onClick: onConfirm,
+					onClick: () =>
+						onConfirm({ alwaysAsk: showAlwaysAsk && alwaysAsk }),
 					primary: true,
 					testId: 'case-handover-always-ask-confirm'
 				}
 			]}
 			data-testid="case-handover-always-ask-confirm"
-		/>
+		>
+			{showAlwaysAsk && (
+				<M3Checkbox
+					checked={alwaysAsk}
+					onChange={setAlwaysAsk}
+					label={translate(`${copy}.alwaysAskOption`)}
+					dataCy="case-handover-object-always-ask"
+				/>
+			)}
+		</M3Dialog>
 	);
 };

@@ -4517,7 +4517,8 @@
 		},
 		"objectConfirm": {
 			"title": "Vous opposer à ce transfert ?",
-			"confirm": "Oui, m'opposer"
+			"confirm": "Oui, m'opposer",
+			"alwaysAskOption": "À l’avenir, demander avant chaque accès"
 		},
 		"alwaysAskConfirm": {
 			"title": "Vraiment donner votre accord à chaque fois ?",

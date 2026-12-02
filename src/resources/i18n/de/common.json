@@ -4540,7 +4540,8 @@
 		},
 		"objectConfirm": {
 			"title": "Dieser Übergabe widersprechen?",
-			"confirm": "Ja, widersprechen"
+			"confirm": "Ja, widersprechen",
+			"alwaysAskOption": "Künftig vor jedem Zugriff fragen"
 		},
 		"alwaysAskConfirm": {
 			"title": "Wirklich jedes Mal selbst zustimmen?",
