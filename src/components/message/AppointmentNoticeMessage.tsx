@@ -218,7 +218,8 @@ export const AppointmentNoticeMessage = ({
 				return;
 			} catch (error) {
 				// Closing the share sheet is no error.
-				if ((error as Error)?.name === 'AbortError') return;
+				if (error instanceof Error && error.name === 'AbortError')
+					return;
 			}
 		}
 		try {
