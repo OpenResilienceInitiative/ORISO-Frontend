@@ -1,15 +1,18 @@
 import * as React from 'react';
-import { useId } from 'react';
-import {
-	ListItemButton,
-	ListItemText,
-	Radio,
-	RadioGroup,
-	Typography
-} from '@mui/material';
+import { useEffect, useId, useState } from 'react';
+import { ListItemButton, ListItemText, Radio, RadioGroup } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { CaseHandoverReason } from '../../api/apiCaseHandover';
-import { caseHandoverReasonOptionLabel } from './caseHandoverReasons';
+import type {
+	CaseHandoverConsentValue,
+	CaseHandoverReason
+} from '../../api/apiCaseHandover';
+import { ReactComponent as SilentIcon } from '../../resources/img/icons/silent_400_24px.svg';
+import { ReactComponent as SwitchOffIcon } from '../../resources/img/icons/switch_off_400_24px.svg';
+import { ReactComponent as SwitchOnIcon } from '../../resources/img/icons/switch_on_400_24px.svg';
+import {
+	caseHandoverReasonConsentMode,
+	caseHandoverReasonOptionLabel
+} from './caseHandoverReasons';
 import './caseHandoverReasonList.styles';
 
 export interface CaseHandoverReasonListProps {
@@ -18,6 +21,19 @@ export interface CaseHandoverReasonListProps {
 	interactive: boolean;
 	onReasonSelect: (code: string) => void;
 }
+
+// Same signs as the Admin panel's consent control, so both apps match.
+const CONSENT_ICONS: Record<
+	CaseHandoverConsentValue,
+	React.FunctionComponent<React.SVGProps<SVGSVGElement>>
+> = {
+	OPT_IN: SwitchOnIcon,
+	OPT_OUT: SwitchOffIcon,
+	NONE: SilentIcon
+};
+
+// Pointer events that would otherwise reach the row's <label> and its ripple.
+const keepInMark = (event: React.SyntheticEvent) => event.stopPropagation();
 
 /** Shared M3 reason rows for selection and the read-only explanation step. */
 export const CaseHandoverReasonList = ({
@@ -28,6 +44,39 @@ export const CaseHandoverReasonList = ({
 }: CaseHandoverReasonListProps) => {
 	const { t: translate } = useTranslation();
 	const id = useId();
+	// Consent tip: mouse hover, keyboard focus on the row's radio, or a tap
+	// that pins it. Escape dismisses it (WCAG 1.4.13).
+	const [hoveredCode, setHoveredCode] = useState<string | null>(null);
+	const [focusedCode, setFocusedCode] = useState<string | null>(null);
+	const [pinnedCode, setPinnedCode] = useState<string | null>(null);
+	const [dismissed, setDismissed] = useState(false);
+	const openCode = dismissed
+		? null
+		: (hoveredCode ?? pinnedCode ?? focusedCode);
+
+	useEffect(() => {
+		if (openCode === null) return;
+		const dismiss = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+			setDismissed(true);
+			setPinnedCode(null);
+		};
+		const unpin = (event: PointerEvent) => {
+			const { target } = event;
+			if (
+				!(target instanceof Element) ||
+				!target.closest('.caseHandoverReasonList__consent')
+			)
+				setPinnedCode(null);
+		};
+		document.addEventListener('keydown', dismiss);
+		document.addEventListener('pointerdown', unpin);
+		return () => {
+			document.removeEventListener('keydown', dismiss);
+			document.removeEventListener('pointerdown', unpin);
+		};
+	}, [openCode]);
+
 	return (
 		<RadioGroup
 			className="caseHandoverReasonList"
@@ -54,7 +103,11 @@ export const CaseHandoverReasonList = ({
 		>
 			{reasons.map((reason, index) => {
 				const selected = reasonCode === reason.code;
-				const hintId = `${id}-${index}-consent`;
+				const consent = caseHandoverReasonConsentMode(reason);
+				const ConsentIcon = CONSENT_ICONS[consent];
+				const tipId = `${id}-${index}-consent`;
+				const open = openCode === reason.code;
+				const label = caseHandoverReasonOptionLabel(translate, reason);
 				return (
 					<ListItemButton
 						key={reason.code}
@@ -67,35 +120,92 @@ export const CaseHandoverReasonList = ({
 						<Radio
 							value={reason.code}
 							disabled={!interactive}
+							onFocusVisible={() => {
+								setFocusedCode(reason.code);
+								setDismissed(false);
+							}}
+							onBlur={() =>
+								setFocusedCode((current) =>
+									current === reason.code ? null : current
+								)
+							}
 							inputProps={{
-								'aria-label': caseHandoverReasonOptionLabel(
-									translate,
-									reason
-								),
+								'aria-label': label,
 								'aria-checked': selected,
-								'aria-describedby': reason.clientConsentRequired
-									? hintId
-									: undefined
+								// Screen readers hear the consent mode with the reason.
+								'aria-describedby': tipId
 							}}
 						/>
 						<ListItemText
-							primary={caseHandoverReasonOptionLabel(
-								translate,
-								reason
-							)}
+							primary={label}
 							primaryTypographyProps={{ color: 'inherit' }}
 						/>
-						{reason.clientConsentRequired && (
-							<Typography
-								id={hintId}
-								variant="caption"
-								className="caseHandoverReasonList__consentHint"
+						{/* Inside the row's <label>: a click on the mark or its tip never selects the reason. */}
+						<span
+							role="presentation"
+							className="caseHandoverReasonList__consent"
+							data-consent={consent}
+							data-open={open ? 'true' : 'false'}
+							onClick={(event) => {
+								event.preventDefault();
+								event.stopPropagation();
+							}}
+							onMouseDown={(event) => {
+								// Focus stays where it was: the mark is no tab stop.
+								event.preventDefault();
+								keepInMark(event);
+							}}
+							onTouchStart={keepInMark}
+							onPointerEnter={(event) => {
+								if (event.pointerType !== 'mouse') return;
+								setHoveredCode(reason.code);
+								setDismissed(false);
+							}}
+							onPointerLeave={(event) => {
+								if (event.pointerType !== 'mouse') return;
+								setHoveredCode((current) =>
+									current === reason.code ? null : current
+								);
+							}}
+						>
+							{/* Pointer affordance only: the radio already carries the text. */}
+							<button
+								type="button"
+								tabIndex={-1}
+								aria-hidden="true"
+								className="caseHandoverReasonList__consentMark"
+								data-cy="case-handover-consent-mark"
+								onClick={() => {
+									setDismissed(false);
+									setPinnedCode((current) =>
+										current === reason.code
+											? null
+											: reason.code
+									);
+								}}
+							>
+								<ConsentIcon
+									className="caseHandoverReasonList__consentIcon"
+									aria-hidden="true"
+									focusable="false"
+								/>
+								<span className="caseHandoverReasonList__consentShort">
+									{translate(
+										`caseHandover.policy.consentMark.${consent}.short`
+									)}
+								</span>
+							</button>
+							<span
+								role="tooltip"
+								id={tipId}
+								className="caseHandoverReasonList__consentTip"
+								data-cy="case-handover-consent-tip"
 							>
 								{translate(
-									'caseHandover.policy.clientConsentRequired'
+									`caseHandover.policy.consentMark.${consent}.text`
 								)}
-							</Typography>
-						)}
+							</span>
+						</span>
 						<kbd className="caseHandoverReasonList__shortcut">
 							{index + 1}
 						</kbd>

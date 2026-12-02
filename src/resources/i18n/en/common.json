@@ -4368,8 +4368,21 @@
 			"title": "Awaiting approval"
 		},
 		"policy": {
-			"clientConsentRequired": "Client consent is required before access can be activated.",
-			"defaultAuthority": "Platform handover policy"
+			"defaultAuthority": "Platform handover policy",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: The client must agree before the handover."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Handover right away. The client is informed and can object."
+				},
+				"NONE": {
+					"short": "Informed",
+					"text": "Informed: The client learns about the handover but cannot object (part of the terms of use)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Loading reasons"

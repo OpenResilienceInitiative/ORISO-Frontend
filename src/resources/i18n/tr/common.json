@@ -4399,8 +4399,21 @@
 			"title": "Onay bekleniyor"
 		},
 		"policy": {
-			"clientConsentRequired": "Erişim etkinleştirilmeden önce danışanın onayı gereklidir.",
-			"defaultAuthority": "Vaka devirleri için platform kuralı"
+			"defaultAuthority": "Vaka devirleri için platform kuralı",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: Danışan devirden önce onay vermelidir."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
+				},
+				"NONE": {
+					"short": "Bilgilendirme",
+					"text": "Bilgilendirme: Danışan devirden haberdar edilir, ancak itiraz edemez (kullanım koşullarının parçası)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Nedenler yükleniyor"

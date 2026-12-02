@@ -4373,8 +4373,21 @@
 			"title": "ፍቓድ ይጽበ ኣሎ"
 		},
 		"policy": {
-			"clientConsentRequired": "ተበጻሕነት ቅድሚ ምንቃሑ ፍቓድ እቲ ተገልጋሊ የድሊ።",
-			"defaultAuthority": "መምርሒ መድረኽ ንናይ ጉዳይ ምትሕልላፍ"
+			"defaultAuthority": "መምርሒ መድረኽ ንናይ ጉዳይ ምትሕልላፍ",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: ዓሚል ቅድሚ ምትሕልላፍ ክሰማማዕ ኣለዎ።"
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: ምትሕልላፍ ብቕጽበት። ዓሚል ይሕበር ክቃወም ድማ ይኽእል።"
+				},
+				"NONE": {
+					"short": "ይሕበር",
+					"text": "ይሕበር: ዓሚል ብዛዕባ ምትሕልላፍ ይፈልጥ፣ ግን ክቃወም ኣይክእልን (ክፋል ውዕል ኣጠቓቕማ)።"
+				}
+			}
 		},
 		"reasons": {
 			"loading": "ምኽንያታት ይጽዕኑ ኣለዉ"
