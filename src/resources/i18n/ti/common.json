@@ -9038,6 +9038,7 @@
 		"list": {
 			"allDay": "ምሉእ መዓልቲ",
 			"chatFor": "ናብ ቻት ምስ {{name}}",
+			"insertAfter": "ሓድሽ መእተዊ ካብ {{time}}",
 			"columnOf": "ቆጸራታት {{name}}",
 			"empty": "ኣብዚ ግዜ ቆጸራ የለን"
 		},

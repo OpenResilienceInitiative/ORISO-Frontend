@@ -9061,6 +9061,7 @@
 		"list": {
 			"allDay": "Ganztägig",
 			"chatFor": "Zum Chat mit {{name}}",
+			"insertAfter": "Neuer Eintrag ab {{time}}",
 			"columnOf": "Termine von {{name}}",
 			"empty": "Keine Termine in diesem Zeitraum"
 		},

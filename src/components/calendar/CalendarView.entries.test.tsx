@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 import { useCalendarController } from '@fullcalendar/react';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { CalendarEntry, Colleague } from './calendarModel';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
@@ -163,6 +163,43 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		await waitFor(() => expect(shown('own')).not.toBeNull());
 		expect(shown('own')!.className).toContain('calEntry--listRow');
 		expect(shown('own')!.querySelector('.calEntry__time')).toBeNull();
+	});
+
+	it('offers "+" after an own list row: an hour, or the gap (#2744)', async () => {
+		const onSelectRange = vi.fn();
+		const onEntryOpen = vi.fn();
+		render(
+			<Grid
+				view="list"
+				onSelectRange={onSelectRange}
+				onEntryOpen={onEntryOpen}
+			/>
+		);
+		await waitFor(() => expect(shown('own')).not.toBeNull());
+		// The colleague's row has none; the own rows do.
+		expect(
+			shown('kaya-1')!.querySelector('[data-cy="calendar-insert-after"]')
+		).toBeNull();
+		const plus = shown('own')!.querySelector<HTMLButtonElement>(
+			'[data-cy="calendar-insert-after"]'
+		)!;
+		expect(plus.getAttribute('aria-label')).toBe(
+			'calendar.list.insertAfter {"time":"11:00"}'
+		);
+		fireEvent.click(plus);
+		const [range] = onSelectRange.mock.calls[0];
+		expect(range.start).toEqual(new Date(at(11)));
+		expect(range.end).toEqual(new Date(at(12)));
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(onEntryOpen).not.toHaveBeenCalled();
+	});
+
+	it('offers no "+" in the list without a way to create (#2744)', async () => {
+		render(<Grid view="list" />);
+		await waitFor(() => expect(shown('own')).not.toBeNull());
+		expect(
+			document.querySelector('[data-cy="calendar-insert-after"]')
+		).toBeNull();
 	});
 
 	it('shows the advice seeker’s real avatar at 32 px in the list (FE#2325)', async () => {

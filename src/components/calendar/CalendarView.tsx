@@ -10,6 +10,7 @@
  * "Verschieben".
  */
 import * as React from 'react';
+import AddIcon from '@mui/icons-material/Add';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -93,6 +94,7 @@ import {
 } from './calendarAvatar';
 import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
+import { insertRangeAfter } from './calendarInsert';
 import { GRID_SLOT_PX } from './calendarZoom';
 import './calendar.styles.scss';
 
@@ -503,6 +505,8 @@ const BandAvatar = ({ name }: { name: string }) => (
 );
 
 const DAY_MS = 86_400_000;
+/** How long a touch on a list row holds before its "+" shows. */
+const LONG_PRESS_MS = 500;
 /** FullCalendar's slot, and so what a click without dragging selects. */
 const SLOT_MS = 30 * 60_000;
 /** A press that moves further than this is a drag, not a click. */
@@ -558,6 +562,36 @@ export const CalendarView = ({
 	});
 	const timeRange = (from: Date, to: Date) =>
 		`${clock.format(from)}–${clock.format(to)}`;
+	/**
+	 * #2744: touch screens have no hover, so a long press on an own list
+	 * row shows its "+" (Frank: "lange auf den roten Balken drücken").
+	 */
+	const longPressInsert = {
+		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+			if (event.pointerType !== 'touch') return;
+			const row = event.currentTarget;
+			window.clearTimeout(Number(row.dataset.pressTimer));
+			row.dataset.pressTimer = String(
+				window.setTimeout(() => {
+					document
+						.querySelectorAll('.calEntry__inner--insertOpen')
+						.forEach((open) =>
+							open.classList.remove('calEntry__inner--insertOpen')
+						);
+					row.classList.add('calEntry__inner--insertOpen');
+					row.setAttribute('data-long-pressed', 'true');
+				}, LONG_PRESS_MS)
+			);
+		},
+		onPointerUp: (event: React.PointerEvent<HTMLElement>) =>
+			window.clearTimeout(Number(event.currentTarget.dataset.pressTimer)),
+		onPointerCancel: (event: React.PointerEvent<HTMLElement>) =>
+			window.clearTimeout(Number(event.currentTarget.dataset.pressTimer)),
+		onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+			// The long press is ours, not the browser's menu.
+			if (event.currentTarget.dataset.longPressed) event.preventDefault();
+		}
+	};
 	const fontsReady = useFontsReady();
 	const [peek, setPeek] = useState<
 		| {
@@ -922,6 +956,15 @@ export const CalendarView = ({
 		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
 		const listRow = viewType.startsWith('list');
 		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
+		// #2744: "+" on the line below an own row: a new entry right after it.
+		const insertRange =
+			listRow &&
+			consultant &&
+			onSelectRange &&
+			!proposal &&
+			entry.ownerId === ownerId
+				? insertRangeAfter(entry, entries)
+				: null;
 		const body = (
 			<>
 				<span className="calEntry__line">
@@ -961,7 +1004,10 @@ export const CalendarView = ({
 		);
 		if (listRow)
 			return (
-				<span className="calEntry__inner calEntry__inner--listRow">
+				<span
+					className="calEntry__inner calEntry__inner--listRow"
+					{...(insertRange && longPressInsert)}
+				>
 					{/* The row's control: its click reaches the row, which
 					    opens the entry; Enter does the same. */}
 					<button
@@ -992,6 +1038,29 @@ export const CalendarView = ({
 						>
 							<ChatBubbleOutlineIcon aria-hidden />
 							{t('calendar.entryMenu.chat')}
+						</button>
+					)}
+					{insertRange && (
+						<button
+							type="button"
+							className="calEntry__insert"
+							data-row-action
+							data-cy="calendar-insert-after"
+							aria-label={t('calendar.list.insertAfter', {
+								time: clock.format(insertRange.start)
+							})}
+							onClick={(event) => {
+								const box =
+									event.currentTarget.getBoundingClientRect();
+								onSelectRange?.(insertRange, {
+									x: box.left + box.width / 2,
+									y: box.bottom
+								});
+							}}
+						>
+							<span className="calEntry__insertPlus" aria-hidden>
+								<AddIcon />
+							</span>
 						</button>
 					)}
 				</span>
@@ -1282,6 +1351,19 @@ export const CalendarView = ({
 		if (!entry) return;
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
+		// Buttons in a list row ("+") act on their own, not as the row; the
+		// release of a long press only showed the "+".
+		if (
+			(jsEvent?.target as Element | null)?.closest?.(
+				'[data-row-action]'
+			) ||
+			el.querySelector('[data-long-pressed]')
+		) {
+			el.querySelector('[data-long-pressed]')?.removeAttribute(
+				'data-long-pressed'
+			);
+			return;
+		}
 		window.clearTimeout(clickTimer.current);
 		setPeek(null);
 		if (proposal) {

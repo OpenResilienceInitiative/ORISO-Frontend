@@ -4747,6 +4747,7 @@ $cal-new-pill-hover: #4b4f51;
 	align-items: center;
 	gap: 12px;
 	min-width: 0;
+	min-height: 32px;
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -4774,6 +4775,106 @@ $cal-new-pill-hover: #4b4f51;
 .calEntry__listBody {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+
+// #2744: the line below an own list row opens on hover and offers "+",
+// a new entry right after this one. Touch screens show the "+" at the
+// row's edge, as there is no hover.
+.calEntry .calEntry__inner--listRow {
+	position: relative;
+}
+
+.calEntry__insert {
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: -12px;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: copy;
+
+	&::before {
+		position: absolute;
+		top: 50%;
+		right: 16px;
+		left: 16px;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--m3-primary, #a5000a);
+		content: '';
+		opacity: 0;
+		transition: opacity 160ms ease;
+	}
+
+	&:hover,
+	&:focus-visible {
+		outline: none; // focus: the line and the "+" plate show instead
+
+		&::before,
+		.calEntry__insertPlus {
+			opacity: 1;
+		}
+
+		.calEntry__insertPlus {
+			transform: scale(1);
+		}
+	}
+
+	&:focus-visible .calEntry__insertPlus {
+		box-shadow: 0 0 0 3px var(--m3-primary-fixed-dim, #ffb4aa);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::before,
+		.calEntry__insertPlus {
+			transition: none;
+		}
+	}
+
+	// Touch: hidden until a long press opens it on that row.
+	@media (hover: none) {
+		display: none;
+
+		// The phone list clips at the row's edge: the "+" sits just inside.
+		.calEntry__inner--insertOpen > & {
+			bottom: -8px;
+			display: flex;
+
+			&::before,
+			.calEntry__insertPlus {
+				opacity: 1;
+				transform: scale(1);
+			}
+		}
+	}
+}
+
+.calEntry__insertPlus {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 160ms ease,
+		transform 160ms ease;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
 }
 
 .calEntry__chatButton {
