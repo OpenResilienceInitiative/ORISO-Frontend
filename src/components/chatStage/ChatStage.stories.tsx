@@ -9,6 +9,12 @@
  */
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { a11yExcept } from '../../../.storybook/a11yExceptions';
+import {
+	expectNoResizeRing,
+	expectResizeRing,
+	expectRestingPillNeutral,
+	holdGrip
+} from '../../../.storybook/resizeGripAssertions';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
 	ConsultantSessionStage,
@@ -912,13 +918,107 @@ export const SupervisionInsideTheCard1440: Story = {
 };
 
 /**
- * (a4) T50 (Frank, 06.09.): while a composer is focused ("selected", the
- * 2 px `primary-container` field border) its drag pill takes that same
- * colour — it no longer stays the pale `primary-fixed-dim` on an active
- * field. Checked on the panel's composer and on the main chat's.
+ * (a-grip) FE#1134 (Frank, 2026-11-30): the side panel's grip held, the
+ * PANEL wears the 2 px active ring — an overlay 1 px inside it, rounded
+ * like the card's inner corner, above the docked composer — while the chat
+ * card keeps its resting 1 px line (the #597 focus ring must not take over
+ * because the grip inside the card has the focus). The list grip held,
+ * the card wears the ring and the list none.
  */
-export const FocusedComposerPillTakesTheActiveColour: Story = {
-	name: '(a4) Desktop 1440 — focused composer: drag pill in the active border colour (T50)',
+export const PanelGripRingsThePanel: Story = {
+	name: '(a-grip) Held grips ring what they resize',
+	globals: desktop1440Globals,
+	args: SupervisionInsideTheCard.args,
+	play: async ({ canvasElement }) => {
+		await expectStageParts(canvasElement, {
+			composers: 2,
+			bubblesAtLeast: 10
+		});
+		const card =
+			canvasElement.querySelector<HTMLElement>('.chatStage__card')!;
+		const panel = canvasElement.querySelector<HTMLElement>(
+			'.chatStage__panel > .sidePanel'
+		)!;
+		const panelGrip = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="stage-panel-handle"]'
+		)!;
+		await expectRestingPillNeutral(panelGrip);
+		const restingLine = {
+			width: getComputedStyle(card).borderTopWidth,
+			colour: getComputedStyle(card).borderTopColor
+		};
+		await expect(restingLine.width).toBe('1px');
+
+		const release = await holdGrip(panelGrip);
+		await expect(document.activeElement).toBe(panelGrip);
+		await expectResizeRing(panel, { hostBorder: false });
+		const ring = getComputedStyle(panel, '::after');
+		// Flush against the card's line: a gap would read as a double line
+		// (Frank 2026-11-30). Its right corners follow the card's inner curve,
+		// so the card's clip leaves the full 2 px.
+		await expect([ring.top, ring.right, ring.bottom]).toEqual([
+			'0px',
+			'0px',
+			'0px'
+		]);
+		const cardRadius = Number.parseFloat(
+			getComputedStyle(card).borderTopRightRadius
+		);
+		await expect(Number.parseFloat(ring.borderTopRightRadius)).toBe(
+			cardRadius - 1
+		);
+		await expect(Number.parseFloat(ring.borderBottomRightRadius)).toBe(
+			cardRadius - 1
+		);
+		// Above the panel's docked composer.
+		const composerZ = Number(
+			getComputedStyle(
+				panel.querySelector<HTMLElement>('.messageSubmit__wrapper') ??
+					panel
+			).zIndex
+		);
+		await expect(Number(ring.zIndex)).toBeGreaterThan(
+			Number.isNaN(composerZ) ? 0 : composerZ
+		);
+		// The card keeps its resting line and wears no ring of its own.
+		await expect(getComputedStyle(card).borderTopWidth).toBe(
+			restingLine.width
+		);
+		await expect(getComputedStyle(card).borderTopColor).toBe(
+			restingLine.colour
+		);
+		await expectNoResizeRing(card);
+		await release();
+		// Still focused after the release: still the resting line.
+		await expect(document.activeElement).toBe(panelGrip);
+		await expect(getComputedStyle(card).borderTopWidth).toBe(
+			restingLine.width
+		);
+		await waitFor(() =>
+			expect(getComputedStyle(panel, '::after').content).toBe('none')
+		);
+
+		// The list grip held: the card wears the ring, the list none.
+		const listGrip = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="stage-list-handle"]'
+		)!;
+		const listRelease = await holdGrip(listGrip);
+		await expectResizeRing(card);
+		await expectNoResizeRing(
+			canvasElement.querySelector<HTMLElement>('[data-cy="stage-list"]')!
+		);
+		await listRelease();
+	}
+};
+
+/**
+ * (a4) Frank, 01.12.2026 *4 (replaces T50): a focused ("selected")
+ * composer puts the one focus ring on its inner field; the drag pill keeps
+ * its resting colour and lights up only while it is held. Checked on the
+ * panel's composer and on the main chat's.
+ */
+export const FocusedComposerPillStaysNeutral: Story = {
+	name: '(a4) Desktop 1440 — focused composer: field ring, drag pill stays neutral (*4)',
 	globals: desktop1440Globals,
 	args: SupervisionInsideTheCard.args,
 	play: async ({ canvasElement }) => {
@@ -937,6 +1037,8 @@ export const FocusedComposerPillTakesTheActiveColour: Story = {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				`[data-cy="${pane}"] .textarea__wrapper-send-message`
 			)!;
+			const pill = shell.querySelector<HTMLElement>('.dragHandle__pill')!;
+			const resting = getComputedStyle(pill).backgroundColor;
 			await userEvent.click(shell.querySelector('.ProseMirror')!);
 			await waitFor(() =>
 				expect(
@@ -946,15 +1048,13 @@ export const FocusedComposerPillTakesTheActiveColour: Story = {
 				).toBe(true)
 			);
 			const field = shell.querySelector<HTMLElement>('.textarea__input')!;
-			const pill = shell.querySelector<HTMLElement>('.dragHandle__pill')!;
-			await waitFor(() => {
+			await waitFor(() =>
 				expect(getComputedStyle(field).borderTopColor).toBe(
 					activeBorder
-				);
-				expect(getComputedStyle(pill).backgroundColor).toBe(
-					activeBorder
-				);
-			});
+				)
+			);
+			expect(getComputedStyle(pill).backgroundColor).toBe(resting);
+			expect(resting).not.toBe(activeBorder);
 		}
 	}
 };
@@ -1981,6 +2081,55 @@ export const PhoneMainChatWithFab: Story = {
 		// D7/D8: one back control (composer), calls in the kebab menu.
 		await expectPhoneHeaderRules(canvasElement, { header: 'main' });
 	}
+};
+
+/**
+ * Frank 2026-11-30 (*10): a chat without a composer (read-only, archived)
+ * kept the FAB at the composer's fallback height, floating mid-right. It
+ * docks to the pane's bottom-right corner instead.
+ */
+const expectFabInPaneCorner = async (canvasElement: HTMLElement) => {
+	const fab = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="channel-switcher-fab"]'
+	)!;
+	const pane = canvasElement.querySelector<HTMLElement>(
+		'[data-cy="stage-main"]'
+	)!;
+	await expect(
+		pane.querySelector('.textarea__wrapper-send-message')
+	).toBeNull();
+	await waitFor(() => {
+		const gap =
+			pane.getBoundingClientRect().bottom -
+			fab.getBoundingClientRect().bottom;
+		expect(gap).toBeGreaterThanOrEqual(0);
+		expect(gap).toBeLessThanOrEqual(24);
+	});
+};
+
+export const FabWithoutComposerDesktop: Story = {
+	name: '(d6) Desktop — chat without composer: the FAB sits in the corner',
+	globals: desktop1280Globals,
+	args: {
+		panel: null,
+		panelVariant: 'inside',
+		openThreads: 2,
+		supervisionUnread: 1,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
+};
+
+export const FabWithoutComposerPhone: Story = {
+	name: '(e2) Phone — chat without composer: the FAB sits in the corner',
+	globals: phone390Globals,
+	args: {
+		panel: 'supervision',
+		phone: 'main',
+		supervisionUnread: 3,
+		withoutComposer: true
+	},
+	play: async ({ canvasElement }) => expectFabInPaneCorner(canvasElement)
 };
 
 /** (g) Phone: the composer is one line and grows while typing (T10). */
@@ -3029,6 +3178,14 @@ export const SideRoomCallsDisabledWhileAlone: Story = {
 		await expect(controls.video!.getAttribute('title')).toContain(
 			'1 Person'
 		);
+		// Disabled must also LOOK disabled: the glyphs paint their own colour
+		// surface, so without the dimming a disabled button looked live and a
+		// click on it did nothing (Dev, 1 Dec 2026).
+		for (const button of [controls.video!, controls.audio!]) {
+			const glyph = button.querySelector('svg')!;
+			await expect(getComputedStyle(glyph).opacity).toBe('0.38');
+			await expect(getComputedStyle(button).cursor).toBe('not-allowed');
+		}
 	}
 };
 

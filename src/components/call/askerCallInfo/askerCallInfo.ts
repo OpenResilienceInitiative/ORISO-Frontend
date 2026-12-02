@@ -91,3 +91,12 @@ export const canAskerSeeCallInfo = ({
 	!isRejectedCase &&
 	!isSupervisor &&
 	videoCallAllowed;
+
+/**
+ * B1 (Frank's Dev acceptance, 1 Dec 2026): times can only be booked with the
+ * counsellor who has taken the enquiry. Before that the conversation has no
+ * counsellor and so no free times to offer.
+ */
+export const hasAssignedCounsellor = (
+	consultant: { consultantId?: string; id?: string } | null | undefined
+): boolean => Boolean(consultant?.consultantId || consultant?.id);

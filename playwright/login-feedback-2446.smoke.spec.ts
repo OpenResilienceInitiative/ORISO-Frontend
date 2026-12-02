@@ -45,7 +45,7 @@ async function localLogin(page: Page, origin: string, rejectCode = false) {
 	].join('.');
 
 	await page.addInitScript((base) => {
-		localStorage.setItem('locale', 'de');
+		localStorage.setItem('localeChoice', 'de');
 		localStorage.setItem('showDevTools', '0');
 		Object.assign(window, {
 			__ORISO_RUNTIME_CONFIG__: {
@@ -195,17 +195,30 @@ for (const scenario of [
 				() => performance.timeOrigin
 			);
 			await submit.click();
-			if (phone) {
+			// The heading names the real step, the button counts (#2446).
+			await expect(
+				page.locator('.loginForm__headline [data-cy="login-step-word"]')
+			).toHaveText('Verbindung sichern');
+			await expect(
+				submit.locator('[data-cy="login-step-word"]')
+			).toHaveText('Schritt 1 von 5');
+			// The token is still pending: the server checks the code next.
+			await expect(
+				page.locator('.loginForm__headline [data-cy="login-step-word"]')
+			).toHaveText('Zugang prüfen');
+			// Step words are decoration: the label stays readable to assistive tech.
+			await expect(submit).toHaveAccessibleName(
+				/anmelden|log ?in|sign in/i
+			);
+			await expect(submit.locator('.loginMatrixGlyph')).toHaveCount(0);
+			if (phone)
 				await expect(
-					submit.locator('.loginMatrixGlyph[data-digit]').first()
+					page.locator('label .loginMatrixGlyph[data-digit]').first()
 				).toBeVisible();
-				// Digits are decoration: the label stays readable to assistive tech.
-				await expect(submit).toHaveAccessibleName(
-					/anmelden|log ?in|sign in/i
-				);
-			}
-			if (scenario === 'reduced motion')
+			if (scenario === 'reduced motion') {
 				await expect(page.locator('.loginMatrixGlyph')).toHaveCount(0);
+				await expect(page.locator('.loginMatrixRain')).toHaveCount(0);
+			}
 			tokenResponse.open();
 			await page.waitForURL('**/app', { waitUntil: 'commit' });
 			expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(
@@ -348,10 +361,25 @@ test('rejected code restores the real OTP control and focus for retry', async ({
 	try {
 		await submit.click();
 		await expect(
-			submit.locator('.loginMatrixGlyph[data-digit]').first()
+			page.locator('.loginForm__headline [data-cy="login-step-word"]')
+		).toHaveText('Verbindung sichern');
+		await expect(
+			page.locator('label .loginMatrixGlyph[data-digit]').first()
 		).toBeVisible();
 		tokenResponse.open();
 		await expect(page.locator('.loginForm__error')).toBeVisible();
+		// Everything fades back and is gone: only the error message is new.
+		await expect(page.locator('[data-cy="login-step-word"]')).toHaveCount(
+			0
+		);
+		await expect(page.locator('.loginMatrixGlyph')).toHaveCount(0);
+		await expect(page.locator('.loginMatrixRain')).toHaveCount(0);
+		await expect(
+			page.locator('.loginForm[data-matrix-leaving]')
+		).toHaveCount(0);
+		await expect(page.locator('.loginForm__headline h2')).toHaveText(
+			'Anmelden'
+		);
 		await expect(otp).toBeFocused();
 		await expect(otp).toHaveValue(code);
 		await expect(submit).toHaveText('Anmelden');

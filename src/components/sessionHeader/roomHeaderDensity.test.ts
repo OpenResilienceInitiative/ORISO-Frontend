@@ -2,20 +2,22 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	HEADER_COMPACT_WIDTH,
 	HEADER_TITLE_MIN_SHARE,
+	HEADER_TITLE_MIN_WIDTH,
+	fittingStackFaces,
 	resolveRoomHeaderDensity,
 	titleShareOf
 } from './roomHeaderDensity';
 import {
-	STACK_MAX_VISIBLE,
+	HEADER_STACK_MAX_VISIBLE,
 	STACK_MAX_VISIBLE_PHONE
 } from '../message/participantStack';
 
 describe('resolveRoomHeaderDensity', () => {
-	it('leaves a roomy pane exactly as it is today', () => {
+	it('gives a roomy pane the card stack: three faces before the badge', () => {
 		const density = resolveRoomHeaderDensity({ width: 840 });
 		expect(density.compact).toBe(false);
 		expect(density.callsInMenu).toBe(false);
-		expect(density.stackMaxVisible).toBe(STACK_MAX_VISIBLE);
+		expect(density.stackMaxVisible).toBe(HEADER_STACK_MAX_VISIBLE);
 	});
 
 	/**
@@ -54,7 +56,7 @@ describe('resolveRoomHeaderDensity', () => {
 	it('waits for the first measurement instead of guessing compact', () => {
 		const density = resolveRoomHeaderDensity({ width: null });
 		expect(density.compact).toBe(false);
-		expect(density.stackMaxVisible).toBe(STACK_MAX_VISIBLE);
+		expect(density.stackMaxVisible).toBe(HEADER_STACK_MAX_VISIBLE);
 		expect(resolveRoomHeaderDensity({ width: 0 }).compact).toBe(false);
 		expect(resolveRoomHeaderDensity({ width: NaN }).compact).toBe(false);
 	});
@@ -66,5 +68,94 @@ describe('resolveRoomHeaderDensity', () => {
 			5
 		);
 		expect(titleShareOf({ rowWidth: 0, chromeWidth: 270 })).toBe(0);
+	});
+});
+
+/**
+ * Frank, 1 Dec 2026: on a phone or narrow pane one face is fine, but the
+ * "+N" badge sits right next to it; the name gives way (down to
+ * HEADER_TITLE_MIN_WIDTH, then "…") so more faces show where they fit.
+ */
+describe('fittingStackFaces', () => {
+	const chromeWidth = 74;
+	it('keeps the floor (one face) before the first measurement', () => {
+		expect(
+			fittingStackFaces({
+				total: 6,
+				rowWidth: null,
+				chromeWidth,
+				floor: 1
+			})
+		).toBe(1);
+	});
+
+	it('shows three faces when the name still has room', () => {
+		expect(
+			fittingStackFaces({
+				total: 6,
+				rowWidth: 400,
+				chromeWidth,
+				floor: 1
+			})
+		).toBe(3);
+	});
+
+	it('shows two faces when a third would squeeze the name under its minimum', () => {
+		expect(
+			fittingStackFaces({
+				total: 6,
+				rowWidth: 250,
+				chromeWidth,
+				floor: 1
+			})
+		).toBe(2);
+	});
+
+	it('falls back to one face + badge on the narrowest rows', () => {
+		expect(
+			fittingStackFaces({
+				total: 6,
+				rowWidth: 200,
+				chromeWidth,
+				floor: 1
+			})
+		).toBe(1);
+	});
+
+	it('never shows more faces than people and never folds below the floor', () => {
+		expect(
+			fittingStackFaces({
+				total: 2,
+				rowWidth: 400,
+				chromeWidth,
+				floor: 1
+			})
+		).toBe(2);
+		expect(
+			fittingStackFaces({
+				total: 6,
+				rowWidth: 400,
+				chromeWidth,
+				floor: 3
+			})
+		).toBe(3);
+	});
+
+	it('keeps D8: the name never drops under 40 % of the shared width', () => {
+		expect(HEADER_TITLE_MIN_WIDTH).toBe(96);
+		for (const rowWidth of [200, 250, 300, 350, 400, 480]) {
+			const faces = fittingStackFaces({
+				total: 27,
+				rowWidth,
+				chromeWidth,
+				floor: 1
+			});
+			if (faces === 1) continue;
+			const stack = 48 + (faces - 1) * 24 + 8;
+			const shared = rowWidth - chromeWidth;
+			expect((shared - stack) / shared).toBeGreaterThanOrEqual(
+				HEADER_TITLE_MIN_SHARE
+			);
+		}
 	});
 });

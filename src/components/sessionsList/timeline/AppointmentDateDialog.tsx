@@ -32,6 +32,7 @@ import {
 } from './conversationAppointments';
 import type { FutureEntry } from './timelineModel';
 import { useAppointmentNotice } from './useAppointmentNotice';
+import { useGuestAccountModes } from '../../guestAccountMode/useGuestAccountModes';
 
 export interface AppointmentDateDialogProps {
 	sessionId: number;
@@ -80,6 +81,7 @@ export const AppointmentDateDialog = ({
 	const [savedAppointment, setSavedAppointment] =
 		useState<SavedAppointment>();
 
+	const guestAccountModesFor = useGuestAccountModes();
 	const save = async (value: InvitationDialogValue) => {
 		const { appointment } = value;
 		if (!appointment) return;
@@ -193,6 +195,7 @@ export const AppointmentDateDialog = ({
 			initial={entry ? { start: entry.start, end: entry.end } : undefined}
 			allowGuestInvite={!isMove && allowGuestInvite}
 			inviteMedia={inviteMedia}
+			guestAccountModesFor={guestAccountModesFor}
 			withKind={!isMove}
 			onSubmit={save}
 			onClose={onClose}

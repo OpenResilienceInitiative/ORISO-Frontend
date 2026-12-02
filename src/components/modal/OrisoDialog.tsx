@@ -47,8 +47,8 @@ export const OrisoDialog = ({
 			maxWidth={false}
 			BackdropProps={{
 				sx: {
-					backgroundColor: 'rgba(255, 255, 255, 0.8)',
-					backdropFilter: 'blur(2px)'
+					backgroundColor: 'var(--oriso-scrim)',
+					backdropFilter: 'blur(var(--oriso-scrim-blur))'
 				}
 			}}
 			PaperProps={{

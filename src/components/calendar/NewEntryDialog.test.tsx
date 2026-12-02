@@ -12,6 +12,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { NewEntryDialog } from './NewEntryDialog';
 import { nextMonday } from './AbsenceForm';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 dayjs.extend(customParseFormat);
 
@@ -177,10 +178,7 @@ describe('NewEntryDialog — "Neuer Eintrag" with Termin | Sperrzeit (prototype 
 	it('switches between the forms and keeps what was entered', () => {
 		open({ slot: { ...SLOT, kind: 'phone' } });
 		expect(screen.getByTestId('calendar-appointment-dialog')).toBeTruthy();
-		fireEvent.change(
-			screen.getByLabelText('calendar.dialog.conversation'),
-			{ target: { value: '7' } }
-		);
+		choosePerson('calendar.dialog.conversation', 'mutige_eule');
 		fireEvent.click(tab('blocker'));
 		expect(screen.getByTestId('calendar-blocker-dialog')).toBeTruthy();
 		expect(screen.queryByTestId('calendar-appointment-save')).toBeNull();
@@ -191,7 +189,7 @@ describe('NewEntryDialog — "Neuer Eintrag" with Termin | Sperrzeit (prototype 
 					'calendar.dialog.conversation'
 				) as HTMLInputElement
 			).value
-		).toBe('7');
+		).toBe('mutige_eule');
 	});
 
 	it('saves each tab through its own path', () => {

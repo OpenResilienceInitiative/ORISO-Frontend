@@ -180,7 +180,7 @@ export const AgencySelectionResults = ({
 							width: { xs: 40, sm: 48 },
 							height: { xs: 40, sm: 48 },
 							bgcolor: registrationMd3.surfaceContainer,
-							color: registrationMd3.primary
+							color: registrationMd3.primaryText
 						}}
 					>
 						<ApartmentRoundedIcon />
@@ -449,7 +449,7 @@ export const AgencySelectionResults = ({
 										sx={{
 											'color': registrationMd3.outline,
 											'&.Mui-checked': {
-												color: registrationMd3.primary
+												color: registrationMd3.primaryText
 											}
 										}}
 										checked
@@ -552,7 +552,7 @@ export const AgencySelectionResults = ({
 													'color':
 														registrationMd3.outline,
 													'&.Mui-checked': {
-														color: registrationMd3.primary
+														color: registrationMd3.primaryText
 													}
 												}}
 											/>

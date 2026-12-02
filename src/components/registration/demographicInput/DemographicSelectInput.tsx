@@ -59,7 +59,9 @@ export const DemographicSelectInput: FC<{
 					mb: 2.5
 				}}
 			>
-				<Icon sx={{ fontSize: 32, color: registrationMd3.primary }} />
+				<Icon
+					sx={{ fontSize: 32, color: registrationMd3.primaryText }}
+				/>
 			</Box>
 			<Typography
 				component="h1"

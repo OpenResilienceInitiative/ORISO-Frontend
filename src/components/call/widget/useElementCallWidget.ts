@@ -177,6 +177,16 @@ export interface ElementCallStart {
 	audioInput?: string;
 	/** `videoInput`: the camera, by label. Two alike: the first. */
 	videoInput?: string;
+	/**
+	 * `audioOutput`: the speaker, by label (ORISO-ElementCall#198). Absent:
+	 * the browser's default output.
+	 */
+	audioOutput?: string;
+	/**
+	 * `backgroundBlur`: blur the camera background on or off
+	 * (ORISO-ElementCall#198). Absent: Element Call keeps its own setting.
+	 */
+	backgroundBlur?: boolean;
 }
 
 /** The start parameters as URL entries, in a stable order. */
@@ -188,6 +198,9 @@ const callStartParams = (start: ElementCallStart | null | undefined) => {
 		params.videoEnabled = String(start.videoEnabled);
 	if (start?.audioInput) params.audioInput = start.audioInput;
 	if (start?.videoInput) params.videoInput = start.videoInput;
+	if (start?.audioOutput) params.audioOutput = start.audioOutput;
+	if (start?.backgroundBlur !== undefined)
+		params.backgroundBlur = String(start.backgroundBlur);
 	return params;
 };
 
@@ -391,15 +404,31 @@ const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
 		});
 };
 
-const callAppearance = (
-	singleVideo: boolean,
+/**
+ * The call's appearance: the person's own scheme, contrast and text size,
+ * for every call alike — 1:1, Kreis and group, audio and video
+ * (FE#1134, Frank 30 Nov: a dark 1:1 beside a light group call). The
+ * conversation type and the call intent decide the arrangement inside the
+ * call, never its scheme. Pinned on the URL even without a selection, so
+ * Element Call's own default can never restyle the call (FE#900).
+ * Someone without a selection — a guest from a shared link — gets their
+ * device's light or dark (Frank, 30 Nov), and light where the device
+ * says nothing.
+ */
+const deviceScheme = (): ElementCallAppearance['theme'] =>
+	typeof window !== 'undefined' &&
+	window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+		? 'dark'
+		: 'light';
+
+export const callAppearance = (
 	appearance: ElementCallAppearance | undefined
 ) => {
 	const scale = appearance?.fontScale;
 	return {
-		name: singleVideo ? (appearance?.theme ?? 'light') : 'dark',
+		name: appearance?.theme ?? deviceScheme(),
 		fontScale:
-			singleVideo && scale !== undefined && scale >= 0.5 && scale <= 3
+			scale !== undefined && scale >= 0.5 && scale <= 3
 				? scale
 				: undefined
 	};
@@ -455,6 +484,16 @@ export const useElementCallWidget = (
 	onWindowCommandRef.current = onWindowCommand;
 	const onInviteLinkRef = useRef(onInviteLink);
 	onInviteLinkRef.current = onInviteLink;
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	const onAlwaysOnScreenChangeRef = useRef(onAlwaysOnScreenChange);
+	onAlwaysOnScreenChangeRef.current = onAlwaysOnScreenChange;
+	// What the open channel was set up for; it stays valid while these hold.
+	const channelRef = useRef<{
+		iframe: HTMLIFrameElement;
+		roomId: string;
+		url: string;
+	} | null>(null);
 	// Without somebody to make the link, the call must not offer one.
 	const offersInvite = invite && !!onInviteLink;
 	// The Träger's brand is read when the URL is built, not watched: a tenant
@@ -479,7 +518,7 @@ export const useElementCallWidget = (
 		callType,
 		callTopic,
 		language,
-		appearance: callAppearance(isVideo && callType === 'single', appearance)
+		appearance: callAppearance(appearance)
 	};
 	const hostContextRef = useRef(hostContext);
 	hostContextRef.current = hostContext;
@@ -494,7 +533,8 @@ export const useElementCallWidget = (
 		const preparation = new AbortController();
 		const { signal } = preparation;
 		setUrl(null);
-		setReady(false);
+		// `ready` belongs to the channel (closeChannel resets it): a running
+		// call keeps its channel through the client refresh that lands here.
 		setError(null);
 
 		if (!roomId) frozenHostContextRef.current = null;
@@ -640,16 +680,74 @@ export const useElementCallWidget = (
 		offersInvite
 	]);
 
+	// Tear the channel down — leaking a ClientWidgetApi keeps a postMessage
+	// listener alive against a dead iframe.
+	const closeChannel = useCallback(() => {
+		readyApiRef.current = null;
+		channelRef.current = null;
+		setReady(false);
+		if (apiRef.current) {
+			apiRef.current.stop();
+			apiRef.current = null;
+			driverRef.current = null;
+		}
+		if (messageGuardRef.current) {
+			window.removeEventListener(
+				'message',
+				messageGuardRef.current,
+				true
+			);
+			messageGuardRef.current = null;
+		}
+	}, []);
+
 	const attachIframe = useCallback(
 		(iframe: HTMLIFrameElement | null) => {
-			// Tear down any previous channel first — leaking a ClientWidgetApi
-			// keeps a postMessage listener alive against a dead iframe.
-			readyApiRef.current = null;
-			if (apiRef.current) {
-				apiRef.current.stop();
-				apiRef.current = null;
-				driverRef.current = null;
+			/*
+			 * The same running iframe keeps its channel.
+			 *
+			 * React re-attaches the same node whenever this callback's identity
+			 * changes, and a token refresh changes it twice: a new `client`, and
+			 * `url` blanked while it is rebuilt. Element Call negotiates its
+			 * capabilities once, after content_loaded, and never again for a
+			 * document that is already running. A fresh ClientWidgetApi on that
+			 * node therefore had none: the keepalive of the call's delayed leave
+			 * event went unanswered, then got "Missing capability", and MatrixRTC
+			 * ended the call — "Verbindung verloren" (Frank on Dev, 1 Dec).
+			 *
+			 * Only with a client, though. A refresh swaps the SDK before it
+			 * announces the new one and never hands this hook null; null means
+			 * the session ended (sign-out, failed start), and a channel kept then
+			 * would go on sending through the removed session.
+			 */
+			const channel = channelRef.current;
+			if (
+				iframe &&
+				channel &&
+				apiRef.current &&
+				channel.iframe === iframe &&
+				channel.roomId === roomId &&
+				(url === null || channel.url === url) &&
+				client &&
+				driverRef.current?.setClient(client) !== false
+			) {
+				attachedIframeRef.current = iframe;
+				return;
 			}
+			if (!iframe && channel && apiRef.current) {
+				// Possibly only a ref replacement: React hands the same node to the
+				// new callback within this commit. Close the channel only if the
+				// node is still detached once that commit has ended.
+				const detached = channel.iframe;
+				attachedIframeRef.current = null;
+				queueMicrotask(() => {
+					if (attachedIframeRef.current === detached) return;
+					if (channelRef.current === channel) closeChannel();
+					releaseIframeDevices(detached);
+				});
+				return;
+			}
+			closeChannel();
 			// Stopping the channel does not stop the call: the iframe document
 			// keeps its camera and microphone tracks, so the capture indicator
 			// stays lit after hanging up until the user reloads the page.
@@ -676,14 +774,6 @@ export const useElementCallWidget = (
 				}
 			}
 			attachedIframeRef.current = null;
-			if (messageGuardRef.current) {
-				window.removeEventListener(
-					'message',
-					messageGuardRef.current,
-					true
-				);
-				messageGuardRef.current = null;
-			}
 
 			if (!iframe) return;
 			/*
@@ -760,6 +850,7 @@ export const useElementCallWidget = (
 			attachedIframeRef.current = iframe;
 			const api = new ClientWidgetApi(widget, iframe, driver);
 			apiRef.current = api;
+			channelRef.current = { iframe, roomId, url };
 			setReady(false);
 			setDeviceState(null);
 			api.setViewedRoomId(roomId);
@@ -775,7 +866,7 @@ export const useElementCallWidget = (
 			): void => {
 				event.preventDefault();
 				api.transport.reply(event.detail, {});
-				onClose?.();
+				onCloseRef.current?.();
 			};
 			api.on('action:im.vector.hangup', handleClose);
 			api.on('action:io.element.close', handleClose);
@@ -796,7 +887,7 @@ export const useElementCallWidget = (
 				(event: CustomEvent<IWidgetApiRequest>) => {
 					event.preventDefault();
 					const value = event.detail.data.value === true;
-					onAlwaysOnScreenChange?.(value);
+					onAlwaysOnScreenChangeRef.current?.(value);
 					api.transport.reply(event.detail, { success: true });
 				}
 			);
@@ -894,7 +985,7 @@ export const useElementCallWidget = (
 				}
 			);
 		},
-		[client, onAlwaysOnScreenChange, onClose, roomId, url]
+		[client, closeChannel, roomId, url]
 	);
 
 	// The call keeps the last state it got, so send only on a change — and
@@ -919,13 +1010,8 @@ export const useElementCallWidget = (
 
 	// The URL keeps the entry appearance for this room. The ready channel
 	// carries the latest selection, including edits made during negotiation.
-	const frozenHost = frozenHostContextRef.current;
-	const appearanceCallType =
-		frozenHost?.roomId === roomId ? frozenHost.context.callType : callType;
-	const { name: liveTheme, fontScale: liveFontScale } = callAppearance(
-		isVideo && appearanceCallType === 'single',
-		appearance
-	);
+	const { name: liveTheme, fontScale: liveFontScale } =
+		callAppearance(appearance);
 	useEffect(() => {
 		const api = apiRef.current;
 		if (!ready || !api || readyApiRef.current !== api) return;

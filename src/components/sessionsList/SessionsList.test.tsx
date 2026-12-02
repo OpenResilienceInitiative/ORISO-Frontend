@@ -279,7 +279,8 @@ const ListTree = ({
 	consultant = false,
 	initialPath,
 	ready = true,
-	fetched = false
+	fetched = false,
+	uiPreferences
 }: {
 	rows?: typeof sessions;
 	type?: SESSION_LIST_TYPES;
@@ -289,6 +290,7 @@ const ListTree = ({
 	initialPath?: string;
 	ready?: boolean;
 	fetched?: boolean;
+	uiPreferences?: Record<string, string>;
 } = {}) => (
 	<MemoryRouter
 		initialEntries={[
@@ -302,6 +304,7 @@ const ListTree = ({
 					{
 						userData: {
 							userId: 'c1',
+							uiPreferences,
 							grantedAuthorities: consultant
 								? [AUTHORITIES.CONSULTANT_DEFAULT]
 								: []
@@ -889,5 +892,96 @@ describe('SessionsList enquiry pagination', () => {
 		expect([...new Set(offsets)]).toEqual([
 			0, 30, 60, 90, 120, 150, 180, 210, 240, 270
 		]);
+	});
+});
+
+describe('"Meine Gespräche" favourite filter (#2558 E3)', () => {
+	afterEach(cleanup);
+
+	it('opens with the saved favourite when the URL names no chip', async () => {
+		render(
+			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+	});
+
+	it('lets an explicit ?chip= win over the favourite', async () => {
+		render(
+			<ListTree
+				consultant
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath="/sessions/consultant/sessionView?chip=liveChat"
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe(
+				'liveChat'
+			)
+		);
+	});
+
+	it('applies the favourite when switching from Anfragen', async () => {
+		const view = render(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.MY_SESSION}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+	});
+
+	it('drops the favourite when switching to Anfragen (review on #2631)', async () => {
+		const view = render(
+			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('unread')
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe('nearby')
+		);
+	});
+
+	it('keeps an explicit ?chip= when switching to Anfragen', async () => {
+		const path = '/sessions/consultant/sessionView?chip=liveChat';
+		const view = render(
+			<ListTree
+				consultant
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		view.rerender(
+			<ListTree
+				consultant
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				uiPreferences={{ listFilter: 'unread' }}
+				initialPath={path}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId('active-chip').textContent).toBe(
+				'liveChat'
+			)
+		);
 	});
 });

@@ -156,6 +156,11 @@
 	align-items: center;
 	justify-content: center;
 	height: 32px;
+
+	// The line takes the pill's own role (`.tlp__nowTag`), so "Jetzt" and its
+	// line are one colour in every mode: light pink in light mode, the dark
+	// brand red in dark mode (Frank, 01.12.2026 *3: "eine dunkle rote Linie
+	// … im Dunkelmodus. Es hat ja auch eine schöne Eleganz").
 	background: linear-gradient(
 			90deg,
 			transparent,
@@ -189,6 +194,11 @@
 
 	&[data-dragging='true'] {
 		cursor: grabbing;
+
+		.tlp__nowTag {
+			background: $handle-grabbed-color;
+			color: var(--m3-on-primary, #ffffff);
+		}
 	}
 
 	&:focus-visible {

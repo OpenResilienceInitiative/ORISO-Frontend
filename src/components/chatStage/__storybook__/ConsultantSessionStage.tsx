@@ -149,6 +149,11 @@ export interface ConsultantSessionStageProps {
 	 * open, so the follow-vs-arrow rule can be watched instead of described.
 	 */
 	arrivals?: string[];
+	/**
+	 * A chat without a composer (read-only, archived). The FAB docks to the
+	 * pane's bottom-right corner (Frank 2026-11-30, *10).
+	 */
+	withoutComposer?: boolean;
 }
 
 const noop = () => {};
@@ -167,6 +172,7 @@ const clientParticipant: StackParticipant = {
 };
 const counsellorParticipant: StackParticipant = {
 	userId: COUNSELLOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'mona.s@oriso.invalid',
 	displayName: COUNSELLOR_NAME,
 	firstName: 'Mona',
@@ -174,16 +180,19 @@ const counsellorParticipant: StackParticipant = {
 };
 const teamMateAParticipant: StackParticipant = {
 	userId: TEAM_MATE_A_MATRIX_ID,
+	isCounsellor: true,
 	username: 'jonas.k',
 	displayName: TEAM_MATE_A_NAME
 };
 const teamMateBParticipant: StackParticipant = {
 	userId: TEAM_MATE_B_MATRIX_ID,
+	isCounsellor: true,
 	username: 'aylin.d',
 	displayName: TEAM_MATE_B_NAME
 };
 const supervisorParticipant: StackParticipant = {
 	userId: SUPERVISOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'bettina.b@oriso.invalid',
 	displayName: SUPERVISOR_NAME,
 	firstName: 'Bettina',
@@ -295,9 +304,12 @@ function MainChat({
 	compactComposer = false,
 	flushComposer = false,
 	arrivals,
-	onBack
+	onBack,
+	withoutComposer = false
 }: {
 	fab?: React.ReactNode;
+	/** No composer: read-only or archived chat. */
+	withoutComposer?: boolean;
 	threadReplies: number;
 	/**
 	 * T41: message bodies that drop into the room one after another while
@@ -485,27 +497,31 @@ function MainChat({
 					{...handlers}
 				/>
 			</div>
-			<MessageSubmitInterfaceComponent
-				placeholder={t('enquiry.write.input.placeholder.consultant')}
-				hideSupervisorAudience
-				mobileUnreadCount={unread}
-				onMobileNavigateBottom={() => {
-					const content =
-						paneRef.current?.querySelector<HTMLElement>(
-							'.session__content'
-						);
-					if (content) {
-						content.scrollTop = content.scrollHeight;
-					}
-					setUnread(0);
-				}}
-				compactHeight={compactComposer}
-				flushCorner={flushComposer ? 'bottom-left' : undefined}
-				onSendButton={noop}
-				isTyping={noop}
-				language="de"
-				onMobileNavigateBack={onBack}
-			/>
+			{!withoutComposer && (
+				<MessageSubmitInterfaceComponent
+					placeholder={t(
+						'enquiry.write.input.placeholder.consultant'
+					)}
+					hideSupervisorAudience
+					mobileUnreadCount={unread}
+					onMobileNavigateBottom={() => {
+						const content =
+							paneRef.current?.querySelector<HTMLElement>(
+								'.session__content'
+							);
+						if (content) {
+							content.scrollTop = content.scrollHeight;
+						}
+						setUnread(0);
+					}}
+					compactHeight={compactComposer}
+					flushCorner={flushComposer ? 'bottom-left' : undefined}
+					onSendButton={noop}
+					isTyping={noop}
+					language="de"
+					onMobileNavigateBack={onBack}
+				/>
+			)}
 			{React.isValidElement(fab)
 				? React.cloneElement(fab as React.ReactElement<any>, {
 						bottomOffset: fabOffset,
@@ -927,7 +943,8 @@ export function ConsultantSessionStage({
 	fabHidden = true,
 	supervisionCalls = 'both',
 	supervisionAlone = false,
-	arrivals
+	arrivals,
+	withoutComposer = false
 }: ConsultantSessionStageProps) {
 	const { t } = useTranslation();
 	const viewportWidth = useViewportWidth();
@@ -1182,6 +1199,7 @@ export function ConsultantSessionStage({
 								<MainChat
 									hideFabWhileComposing
 									arrivals={arrivals}
+									withoutComposer={withoutComposer}
 									onBack={noop}
 									fab={
 										<ChannelSwitcherFab
@@ -1271,6 +1289,7 @@ export function ConsultantSessionStage({
 							<MainChat
 								fab={desktopFab}
 								arrivals={arrivals}
+								withoutComposer={withoutComposer}
 								compactComposer={dual}
 								flushComposer={dual && flush}
 								threadReplies={
@@ -1299,6 +1318,7 @@ export function ConsultantSessionStage({
 								<MainChat
 									fab={desktopFab}
 									arrivals={arrivals}
+									withoutComposer={withoutComposer}
 									compactComposer={dual}
 									threadReplies={
 										openThreads > 0

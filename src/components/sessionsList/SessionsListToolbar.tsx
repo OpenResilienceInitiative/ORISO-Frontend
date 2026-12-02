@@ -275,7 +275,9 @@ const FILTER_CHIPS: FilterChipConfig[] = [
 		id: 'supervision',
 		labelKey: 'sessionList.toolbar.chips.supervision',
 		Icon: SupervisionFilterIcon,
-		dataCy: 'sessions-list-chip-supervision'
+		dataCy: 'sessions-list-chip-supervision',
+		// FE#2545: the Supervision topic tour shows where supervised cases are.
+		tourTarget: 'sessions-supervision-chip'
 	},
 	{
 		id: 'groups',
@@ -743,7 +745,10 @@ export const SessionsListToolbar = ({
 							)}
 						</button>
 					) : (
-						<span className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter">
+						<span
+							className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter"
+							data-tour-target="sessions-display-filter"
+						>
 							<DisplayFilterButton
 								icon={displayFilter.icon}
 								label={displayFilter.label}

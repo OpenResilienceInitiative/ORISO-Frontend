@@ -21,7 +21,7 @@ $message-avatar-overlap: -19px;
 	padding: 0 4px;
 	border-radius: 6px;
 	background: var(--m3-primary-fixed, #ffdad5);
-	color: var(--m3-primary-container, #cc1e1c);
+	color: var(--oriso-fixed-accent-ink, var(--m3-primary-container, #cc1e1c));
 	font-weight: 500;
 	white-space: nowrap;
 }
@@ -923,7 +923,7 @@ $message-avatar-overlap: -19px;
 		}
 
 		.messageItem__highlight {
-			color: var(--m3-on-secondary-fixed, #141c25);
+			color: var(--oriso-on-pale-marker, #141c25);
 			padding: 0 2px;
 			border-radius: 3px;
 			background-color: #fff59d;
@@ -1931,6 +1931,17 @@ $message-avatar-overlap: -19px;
 	.messageItem__kebabButton--static {
 		cursor: default;
 		pointer-events: none;
+
+		// Frank, 01.12.2026 (B): M3 disabled content — on-surface at 38 %,
+		// from the token in light and dark, so the dots read as "off".
+		.messageItem__kebabIconDefault path,
+		.messageItem__kebabIconDefault circle {
+			fill: color-mix(
+				in srgb,
+				var(--m3-on-surface, #1b1c1c) 38%,
+				transparent
+			);
+		}
 	}
 }
 

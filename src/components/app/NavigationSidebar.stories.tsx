@@ -25,6 +25,7 @@ function RuntimeNavigationRail({
 	railHeightPx,
 	fullMobileShell = false,
 	liveChatViaSidebar = true,
+	hasAssignedConsultant = false,
 	languageOptions,
 	tenantSettings
 }: {
@@ -32,6 +33,7 @@ function RuntimeNavigationRail({
 	layout?: 'desktop' | 'mobile';
 	/** Profile preference "Live Chat über Menü Leiste aktivieren". */
 	liveChatViaSidebar?: boolean;
+	hasAssignedConsultant?: boolean;
 	languageOptions?: string[];
 	/** Desktop only: force a short rail to exercise vertical scroll + pinned logout */
 	railHeightPx?: number;
@@ -50,16 +52,17 @@ function RuntimeNavigationRail({
 		<NavigationStoryShell
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
+			hasAssignedConsultant={hasAssignedConsultant}
 			languageOptions={languageOptions}
 			tenantSettings={tenantSettings}
 			onLogout={() => setLogoutClicked(true)}
+			// FE#1134: both roles; NavigationBar shows it while the profile
+			// pins it ("Anzeige in der Menüleiste", on by default).
 			displayEntry={
-				role === 'asker' ? (
-					<PersonalDisplayControls
-						preferences={displayPreferences}
-						onChange={setDisplayPreferences}
-					/>
-				) : undefined
+				<PersonalDisplayControls
+					preferences={displayPreferences}
+					onChange={setDisplayPreferences}
+				/>
 			}
 			className="navigationSidebarStory"
 			data-logout-clicked={logoutClicked}
@@ -152,7 +155,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and a role-specific Display entry stay in view. More opens profile, remaining routes and account actions.'
+					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and the Display entry (pinned by default for both roles, FE#1134) stay in view. More opens profile, remaining routes and account actions.'
 			}
 		}
 	}
@@ -223,6 +226,73 @@ export const RuntimeConsultantRail: Story = {
 
 		await userEvent.click(logoutAction as HTMLElement);
 		await expect(storyShell).toHaveAttribute('data-logout-clicked', 'true');
+	}
+};
+
+/** Extent of the painted glyph (not the svg box) in CSS px. */
+const glyphExtent = (svg: SVGSVGElement) => {
+	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+	svg.querySelectorAll('path, circle, rect, ellipse, polygon').forEach(
+		(shape) => {
+			if (shape.closest('mask, defs, clipPath')) return;
+			const r = shape.getBoundingClientRect();
+			if (!r.width && !r.height) return;
+			[x0, y0] = [Math.min(x0, r.left), Math.min(y0, r.top)];
+			[x1, y1] = [Math.max(x1, r.right), Math.max(y1, r.bottom)];
+		}
+	);
+	return { width: x1 - x0, height: y1 - y0 };
+};
+
+/**
+ * One optical size for every rail icon (Frank, 2026-12-01: "Gespräch" too
+ * big, "Mein Profil" too small). On the desktop rail square glyphs are
+ * 24 px; the profile circle needs ~1.1x a square to read equally large.
+ * Every glyph's longer side stays within 22–28 px (it was 21–32 px).
+ */
+export const RailIconOpticalSize: Story = {
+	args: {
+		role: 'consultant',
+		layout: 'desktop'
+	},
+	play: async ({ canvasElement }) => {
+		const extents = await waitFor(() => {
+			const links = Array.from(
+				canvasElement.querySelectorAll<HTMLAnchorElement>(
+					'.navigation__item__top a[href]'
+				)
+			);
+			const measured = links.flatMap((link) => {
+				const svg = link.querySelector<SVGSVGElement>(
+					'.navigation__icon__single'
+				);
+				if (!svg || link.closest('.navigation__item--nav-tile'))
+					return [];
+				return [
+					{ href: link.getAttribute('href'), ...glyphExtent(svg) }
+				];
+			});
+			expect(measured.length).toBeGreaterThanOrEqual(4);
+			return measured;
+		});
+		const off = extents.filter(({ width, height }) => {
+			const longer = Math.max(width, height);
+			return longer < 22 || longer > 28;
+		});
+		await expect(off).toEqual([]);
+		const profile = extents.find(({ href }) => href === '/profile');
+		const chat = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionView'
+		);
+		const square = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionPreview'
+		);
+		// The profile circle reads at least as large as a square icon, the
+		// chat bubble no larger than the profile circle.
+		await expect(profile!.width).toBeGreaterThan(square!.width * 1.05);
+		await expect(Math.max(chat!.width, chat!.height)).toBeLessThanOrEqual(
+			profile!.width
+		);
 	}
 };
 
@@ -323,6 +393,28 @@ export const RuntimeAskerRail: Story = {
 	}
 };
 
+/** An assigned advice seeker sees the calendar directly before Profile. */
+export const RuntimeAskerRailWithAppointments: Story = {
+	args: {
+		role: 'asker',
+		layout: 'desktop',
+		hasAssignedConsultant: true
+	},
+	parameters: {
+		router: {
+			initialPath: '/sessions/user/view/session/123'
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const links = Array.from(
+			canvasElement.querySelectorAll<HTMLAnchorElement>('a[href]')
+		).map((link) => link.getAttribute('href'));
+		const calendar = links.indexOf('/booking/events');
+		await expect(calendar).toBeGreaterThanOrEqual(0);
+		await expect(links[calendar + 1]).toBe('/profile');
+	}
+};
+
 export const RuntimeConsultantMobile: Story = {
 	args: { role: 'consultant', layout: 'mobile', fullMobileShell: true },
 	globals: {
@@ -332,9 +424,10 @@ export const RuntimeConsultantMobile: Story = {
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement);
 		const bar = root.getByRole('navigation', { name: 'Navigation' });
+		// FE#1134: pinned by default for counsellors too.
 		await expect(
-			within(bar).queryByRole('button', { name: 'Anzeige' })
-		).not.toBeInTheDocument();
+			within(bar).getByRole('button', { name: 'Anzeige' })
+		).toBeVisible();
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })
 		);

@@ -73,6 +73,8 @@ export interface PanelHeaderProps {
 	'subtitle'?: string;
 	/** People in the side room, rendered as the avatar stack. */
 	'participants'?: StackParticipant[];
+	/** Product-tour anchor on the avatar stack (the Teamberatung tour). */
+	'participantsTourTarget'?: string;
 	/** Role chip text ("Supervision" / "Beratung"). */
 	'chip'?: string;
 	'unreadCount'?: number;
@@ -130,6 +132,7 @@ export const PanelHeader = ({
 	name,
 	subtitle,
 	participants = [],
+	participantsTourTarget,
 	chip,
 	unreadCount = 0,
 	channels = [],
@@ -297,6 +300,7 @@ export const PanelHeader = ({
 						participants={participants}
 						className="panelHeader__participants"
 						data-cy="panel-header-participants"
+						tourTarget={participantsTourTarget}
 					/>
 				)}
 				<div

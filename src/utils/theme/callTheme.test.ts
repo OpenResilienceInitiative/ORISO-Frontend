@@ -169,6 +169,7 @@ const TEXT_PAIRS: [string, string][] = [
 const UI_PAIRS: [string, string][] = [
 	['--cpd-color-icon-primary', '--cpd-color-bg-canvas-default'],
 	['--cpd-color-icon-secondary', '--cpd-color-bg-canvas-default'],
+	['--cpd-color-icon-accent-tertiary', '--cpd-color-bg-subtle-primary'],
 	['--cpd-color-icon-on-solid-primary', '--cpd-color-bg-action-primary-rest'],
 	// A focus ring nobody can see is the same as no focus ring.
 	['--cpd-color-border-focused', '--cpd-color-bg-canvas-default'],
@@ -194,6 +195,23 @@ describe.each(['dark', 'light'] as const)('contrast in %s', (scheme) => {
 	it.each(UI_PAIRS)('%s on %s reaches 3.0', (fg, bg) => {
 		expect(wcagContrast(at(fg), at(bg))).toBeGreaterThanOrEqual(3);
 	});
+});
+
+it('keeps the dark subtle accent border visible on the raised call surface', () => {
+	const css = buildCallThemeCss(SEED);
+	for (const level of ['standard', 'medium', 'high'] as const) {
+		expect(
+			wcagContrast(
+				readToken(
+					css,
+					'dark',
+					'--cpd-color-border-accent-subtle',
+					level
+				),
+				readToken(css, 'dark', '--cpd-color-bg-subtle-primary', level)
+			)
+		).toBeGreaterThanOrEqual(3);
+	}
 });
 
 describe.each([
@@ -240,6 +258,29 @@ describe.each([
 					foreground
 				).toBeGreaterThanOrEqual(3);
 			}
+		}
+	);
+});
+
+describe('brand text in the call stays legible for a light Träger colour (FE#1134)', () => {
+	const firstValue = (css: string, scheme: string, role: string) => {
+		const block = css.split(`.${scheme}.${scheme} {`)[1].split('}')[0];
+		return new RegExp(`${role}:\\s*(#[0-9a-f]{6})`, 'i').exec(block)?.[1];
+	};
+
+	it.each([
+		'--cpd-color-text-action-accent',
+		'--cpd-color-text-link-external',
+		'--cpd-color-border-focused'
+	])(
+		'%s reads on the light canvas for yellow at standard contrast',
+		(role) => {
+			const css = buildCallThemeCss('#f9a825');
+			const surface = computeOrisoPalette({ primary: '#f9a825' }, 'light')
+				.tokens['--m3-surface'];
+			const ink = firstValue(css, 'cpd-theme-light', role)!;
+			const minimum = role.includes('border') ? 3 : 4.5;
+			expect(wcagContrast(ink, surface)).toBeGreaterThanOrEqual(minimum);
 		}
 	);
 });

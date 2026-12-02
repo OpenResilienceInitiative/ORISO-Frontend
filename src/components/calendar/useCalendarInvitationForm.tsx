@@ -41,6 +41,7 @@ import {
 	readNewEntryWithDate,
 	writeNewEntryWithDate
 } from './calendarPreferences';
+import { isPracticeMode } from '../../practice/practiceMode';
 
 const DEFAULT_HOUR = 10;
 
@@ -116,7 +117,9 @@ export const useCalendarInvitationForm = ({
 		conversations: {
 			options: conversations.map((c) => ({
 				sessionId: c.sessionId,
-				label: c.username
+				label: c.username,
+				detail: c.detail,
+				avatar: c.avatar
 			})),
 			initial: initialSessionId,
 			onInviteNewPerson
@@ -160,8 +163,10 @@ export const useCalendarInvitationForm = ({
 		},
 		onClose,
 		onOpenLink: onCreateOpenLink,
-		onWithAppointmentUsed: (withDate) =>
-			writeNewEntryWithDate(ownerId, withDate)
+		onWithAppointmentUsed: (withDate) => {
+			// A practice run leaves no trace in this browser.
+			if (!isPracticeMode()) writeNewEntryWithDate(ownerId, withDate);
+		}
 	});
 
 	return {

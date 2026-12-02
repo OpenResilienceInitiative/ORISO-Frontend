@@ -1,11 +1,15 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionsListWrapper } from './SessionsListWrapper';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
-import { ChatStagePanelProvider } from '../chatStage/ChatStagePanelContext';
+import {
+	ChatStagePanelProvider,
+	useReportChatStagePanel,
+	type ChatStageOpenPanel
+} from '../chatStage/ChatStagePanelContext';
 
 // Exercise the real resize handle against the list wrapper; only the list's
 // unrelated chat data and responsive viewport are replaced.
@@ -26,6 +30,15 @@ vi.mock('./sessionsList.styles', () => ({}));
 vi.mock('lottie-react', () => ({ default: () => null }));
 
 const LIST_WIDTH = 420;
+const PATH = '/sessions/consultant/sessionView/1/2';
+
+let navigate: ReturnType<typeof useNavigate> | undefined;
+let reportPanel: ((panel: ChatStageOpenPanel) => void) | undefined;
+const Probe = () => {
+	navigate = useNavigate();
+	reportPanel = useReportChatStagePanel();
+	return null;
+};
 
 const renderAt = (
 	search: string,
@@ -34,21 +47,28 @@ const renderAt = (
 ) => {
 	localStorage.setItem('sessionsList_width', String(listWidth));
 	const utils = render(
-		<MemoryRouter
-			initialEntries={[`/sessions/consultant/sessionView/1/2${search}`]}
-		>
+		<MemoryRouter initialEntries={[PATH]}>
 			<UserDataContext.Provider
 				value={{
 					userData: { userRoles: ['consultant'] } as any,
 					setUserData: () => undefined
 				}}
 			>
-				<ChatStagePanelProvider initialOpenPanel={openPanel}>
+				<ChatStagePanelProvider>
+					<Probe />
 					<SessionsListWrapper sessionTypes={[] as any} />
 				</ChatStagePanelProvider>
 			</UserDataContext.Provider>
 		</MemoryRouter>
 	);
+	// The reader opens the pane inside this conversation (D10): the channel
+	// route PUSHes the param, then the card reports the resolved pane.
+	act(() => {
+		navigate!(`${PATH}${search}`);
+	});
+	act(() => {
+		reportPanel!(openPanel);
+	});
 	const wrapper = utils.container.querySelector<HTMLElement>(
 		'.sessionsList__wrapper'
 	)!;

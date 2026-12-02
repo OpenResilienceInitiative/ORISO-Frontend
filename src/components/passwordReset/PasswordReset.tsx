@@ -24,7 +24,6 @@ import { PasswordChangeConfirmationContext } from './PasswordChangeConfirmationC
 import { sealRecoveryUnderFirstPassword } from '../../services/authenticatedChatRecovery';
 import * as React from 'react';
 import { useState, useContext, useRef } from 'react';
-import { InputField, InputFieldItem } from '../inputField/InputField';
 import { apiUpdatePassword, FETCH_ERRORS } from '../../api';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { logout } from '../logout/logout';
@@ -43,6 +42,8 @@ import { ReactComponent as HidePasswordIcon } from '../../resources/img/icons/ey
 import './passwordReset.styles';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
+import MuiButton from '@mui/material/Button';
+import { ProfileValueRow } from '../profile/ProfileValueRow';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -192,6 +193,9 @@ export const PasswordReset = ({
 		useState('');
 
 	const [overlayActive, setOverlayActive] = useState(false);
+	/* #2558 (Frank): in the profile the card shows one calm "Passwort" row;
+	   "Ändern" opens the same form as the account-setup dialog. */
+	const [editing, setEditing] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
 	/* The follow-up step after a change that left no password envelope. The
 	   new password is kept out of state: it is only needed for that step. */
@@ -201,65 +205,6 @@ export const PasswordReset = ({
 	const changedPassword = useRef('');
 	const [envelopeRecoveryKey, setEnvelopeRecoveryKey] = useState('');
 	const [envelopeError, setEnvelopeError] = useState('');
-
-	const getClassNames = (invalid, valid) => {
-		let classNames = ['passwordReset__input'];
-		if (invalid) {
-			classNames.push('passwordReset__input--red');
-		}
-		if (valid) {
-			classNames.push('passwordReset__input--green');
-		}
-		return classNames.join(' ');
-	};
-
-	const inputOldPassword: InputFieldItem = {
-		name: 'passwordResetOld',
-		class: getClassNames(
-			!!oldPasswordErrorMessage,
-			!!oldPasswordSuccessMessage
-		),
-		id: 'passwordResetOld',
-		type: 'password',
-		label: translate('profile.functions.password.reset.old.label'),
-		infoText:
-			oldPasswordErrorMessage || oldPasswordSuccessMessage
-				? `${oldPasswordErrorMessage} ${oldPasswordSuccessMessage}`
-				: '',
-		content: oldPassword
-	};
-
-	const inputNewPassword: InputFieldItem = {
-		name: 'passwordResetNew',
-		class: getClassNames(
-			!!newPasswordErrorMessage,
-			!!newPasswordSuccessMessage
-		),
-		id: 'passwordResetNew',
-		type: 'password',
-		label: translate('profile.functions.password.reset.new.label'),
-		infoText:
-			newPasswordErrorMessage || newPasswordSuccessMessage
-				? `${newPasswordErrorMessage} ${newPasswordSuccessMessage}<br>`
-				: '',
-		content: newPassword
-	};
-
-	const inputConfirmPassword: InputFieldItem = {
-		name: 'passwordResetConfirm',
-		class: getClassNames(
-			!!confirmPasswordErrorMessage,
-			!!confirmPasswordSuccessMessage
-		),
-		id: 'passwordResetConfirm',
-		type: 'password',
-		label: translate('profile.functions.password.reset.confirm.label'),
-		infoText:
-			confirmPasswordErrorMessage || confirmPasswordSuccessMessage
-				? `${confirmPasswordErrorMessage} ${confirmPasswordSuccessMessage}`
-				: '',
-		content: confirmPassword
-	};
 
 	const handleInputOldChange = (event) => {
 		setOldPasswordErrorMessage('');
@@ -467,17 +412,21 @@ export const PasswordReset = ({
 					finishPasswordChange();
 				})
 				.catch((error) => {
-					setRepairRequired(
-						error instanceof PasswordRecoveryRepairRequiredError
-					);
-					// error handling for password update error
+					const repair =
+						error instanceof PasswordRecoveryRepairRequiredError;
+					setRepairRequired(repair);
+					// error handling for password update error; the repair
+					// notice above the form already says it, with its link.
 					setOldPasswordErrorMessage(
-						translate(
-							passwordChangeErrorKey(
-								error,
-								userData.chatRecoveryMode === 'LOGIN_PASSWORD'
-							)
-						)
+						repair
+							? ''
+							: translate(
+									passwordChangeErrorKey(
+										error,
+										userData.chatRecoveryMode ===
+											'LOGIN_PASSWORD'
+									)
+								)
 					);
 					setIsRequestInProgress(false);
 				});
@@ -556,7 +505,8 @@ export const PasswordReset = ({
 		);
 	}
 
-	if (variant === 'dialog') {
+	let dialogForm: React.ReactElement;
+	{
 		// Live checklist: each rule turns green as the typed password meets it.
 		const criteria = validatePasswordCriteria(newPassword);
 		const criteriaItems = [
@@ -583,7 +533,7 @@ export const PasswordReset = ({
 			}
 		];
 
-		return (
+		dialogForm = (
 			<div
 				id="passwordReset"
 				className="passwordReset passwordReset--dialog"
@@ -685,12 +635,26 @@ export const PasswordReset = ({
 		);
 	}
 
+	if (variant === 'dialog') return dialogForm;
+
+	// Back to a fresh, unvalidated form: values and every verdict go, so a
+	// reopened form can never submit empty passwords (#2628 review).
+	const cancelEditing = () => {
+		if (isRequestInProgress) return;
+		setOldPassword('');
+		setNewPassword('');
+		setConfirmPassword('');
+		setOldPasswordErrorMessage('');
+		setNewPasswordErrorMessage('');
+		setNewPasswordSuccessMessage('');
+		setConfirmPasswordErrorMessage('');
+		setConfirmPasswordSuccessMessage('');
+		setRepairRequired(false);
+		setEditing(false);
+	};
+
 	return (
-		<div
-			id="passwordReset"
-			className="passwordReset"
-			data-tour-target="settings-password"
-		>
+		<div className="passwordReset" data-tour-target="settings-password">
 			{!hideIntro && (
 				<div className="profile__content__title">
 					<Headline
@@ -708,71 +672,27 @@ export const PasswordReset = ({
 					/>
 				</div>
 			)}
-			<div className="generalInformation">
-				{repairRequired && (
-					<p role="alert">
-						{translate(
-							'encryption.passwordRecovery.repairRequired'
-						)}{' '}
-						<Link to="/profile/einstellungen/sicherheit">
-							{translate('encryption.passwordRecovery.settings')}
-						</Link>
-					</p>
-				)}
-				<div className="flex">
-					<div className="flex__col--1 flex-xl__col--50p">
-						<div className="pr-xl--1">
-							<InputField
-								item={inputOldPassword}
-								inputHandle={handleInputOldChange}
-							/>
-						</div>
-					</div>
-				</div>
-
-				<div
-					className="tertiary pb--1"
-					dangerouslySetInnerHTML={{
-						__html: translate(
-							'profile.functions.password.reset.instructions'
-						)
-					}}
-				></div>
-
-				<div className="flex flex--fd-column flex-xl--fd-row">
-					<div className="flex__col">
-						<div className="pr-xl--1">
-							<InputField
-								item={inputNewPassword}
-								inputHandle={handleInputNewChange}
-							/>
-						</div>
-					</div>
-					<div className="flex__col">
-						<div className="pl-xl--1">
-							<InputField
-								item={inputConfirmPassword}
-								inputHandle={handleInputConfirmChange}
-							/>
-						</div>
-					</div>
-				</div>
-
-				<div className="button__wrapper">
-					<Button
-						item={{
-							label: translate(
-								'profile.functions.security.button'
-							),
-							type: 'LINK'
-						}}
-						buttonHandle={handleSubmit}
-						className={'passwordReset__button'}
-						disabled={!isValid}
-					/>
-				</div>
-			</div>
-			{overlayActive && <PasswordChangeConfirmation />}
+			{editing ? (
+				<>
+					{dialogForm}
+					<MuiButton
+						variant="text"
+						onClick={cancelEditing}
+						disabled={isRequestInProgress}
+						className="passwordReset__cancel"
+						sx={{ textTransform: 'none', fontWeight: 600 }}
+					>
+						{translate('profile.data.edit.button.cancel')}
+					</MuiButton>
+				</>
+			) : (
+				<ProfileValueRow
+					label={translate('profile.functions.password.reset.title')}
+					value="••••••••"
+					onEdit={() => setEditing(true)}
+					testId="password-row"
+				/>
+			)}
 		</div>
 	);
 };

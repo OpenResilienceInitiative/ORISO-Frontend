@@ -142,6 +142,11 @@ vi.mock('../../api/apiDirectLinks', async (original) => ({
 	...(await original<typeof import('../../api/apiDirectLinks')>()),
 	apiGetOwnDirectLinks: async () => []
 }));
+// FE#2676: the header reads the owner's open handover offer.
+vi.mock('../../api/apiCaseHandover', async (original) => ({
+	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverStatus: async () => null
+}));
 vi.mock('../../api/apiGetAgencyConsultantList', () => ({
 	apiGetAgencyConsultantList: async () => [],
 	fetchAgencyConsultantList: async () => [],
@@ -1446,7 +1451,7 @@ it.each(['case change', 'case round trip', 'account change', 'unmount'])(
 	20000
 );
 it('keeps practice enquiries free of the new real rejection command', async () => {
-	enterPracticeMode({ tourId: 'consultant-practice-accept' });
+	enterPracticeMode({ tourId: 'consultant-walkthrough' });
 	openEnquiry(SESSION_LIST_TYPES.ENQUIRY, { id: -4711 });
 	await screen.findByRole('button', { name: 'enquiry.acceptButton.known' });
 	expect(

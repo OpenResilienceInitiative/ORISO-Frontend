@@ -23,6 +23,10 @@
  *   answer goes to "Meine Termine" in the navigation.
  */
 import * as React from 'react';
+import {
+	favouriteCalendarView,
+	readUiPreferences
+} from '../../utils/uiPreferences';
 import { CalendarLinksSection } from './CalendarLinksSection';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -94,6 +98,7 @@ import { notifyDirectLinksChanged } from '../../api/apiDirectLinks';
 import type { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
+import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
 	toOpenLinkPresetState,
@@ -247,7 +252,12 @@ const toConversations = (
 					? 'anonymous'
 					: 'oneOnOne',
 			// FE#2325: the person's real avatar, as in the conversation list.
-			avatar: personAvatarOfSession(item, !!ownUserId)
+			avatar: personAvatarOfSession(item, !!ownUserId),
+			// The picker's second line: topic and postcode, as on the card.
+			detail:
+				[item.session.topic?.name, item.session.postcode]
+					.filter(Boolean)
+					.join(' · ') || undefined
 		}));
 
 /**
@@ -279,6 +289,7 @@ export const CalendarPageWired = () => {
 	/* One invitation flow with "Chat erstellen" and the 1:1: the same
 	   "Direkteinladung erlauben" gate, the same share dialog. */
 	const inviteMedia = useDirectLinkMedia(consultant);
+	const invitationOf = useAppointmentInvitations(consultant);
 	const allowGuestInvite = inviteMedia.length > 0;
 	const [sharedInvitation, setSharedInvitation] = useState<DirectLink>();
 	/* #2494 *1: "Neue Person per Direkteinladung …" opens the Direkteinladung
@@ -1424,6 +1435,11 @@ export const CalendarPageWired = () => {
 				role={consultant ? 'consultant' : 'asker'}
 				ownerId={ownerId}
 				initialDate={openOnDay}
+				// #2558 E3: the counsellor's favourite view, if one is set.
+				initialView={favouriteCalendarView(
+					readUiPreferences(userData?.uiPreferences),
+					phone
+				)}
 				state={state}
 				entries={entries}
 				colleagues={colleagues}
@@ -1513,6 +1529,7 @@ export const CalendarPageWired = () => {
 				}
 				onStart={start}
 				onOpenChat={(entry) => openConversation(entry)}
+				invitationOf={invitationOf}
 				onCopyFeed={(url) => navigator.clipboard?.writeText(url)}
 				// Each sync action rejects on failure, so the dialog can say so.
 				onResetFeed={() => apiResetCalendarFeed().then(setSync)}

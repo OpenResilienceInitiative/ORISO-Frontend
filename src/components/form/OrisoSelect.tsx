@@ -258,7 +258,7 @@ export const OrisoMultiSelect = ({
 									borderRadius: '999px',
 									backgroundColor:
 										orisoInputColors.selectedLayer,
-									color: orisoInputColors.primary,
+									color: orisoInputColors.primaryText,
 									fontSize: 13,
 									fontWeight: 500
 								}}
@@ -310,6 +310,12 @@ export const OrisoMultiSelect = ({
 						<Checkbox
 							checked={value.includes(option.value)}
 							inputProps={{ inert: true }}
+							sx={{
+								'color': orisoInputColors.onSurfaceVariant,
+								'&.Mui-checked': {
+									color: orisoInputColors.primaryText
+								}
+							}}
 						/>
 						<ListItemText primary={option.label} />
 					</MenuItem>

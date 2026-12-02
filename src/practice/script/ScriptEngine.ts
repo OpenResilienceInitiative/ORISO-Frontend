@@ -5,7 +5,8 @@ import {
 } from '../fixtures/practiceCast';
 import {
 	PRACTICE_MAIN_ROOM_ID,
-	PRACTICE_SUPERVISION_ROOM_ID
+	PRACTICE_SUPERVISION_ROOM_ID,
+	PRACTICE_TEAM_ROOM_ID
 } from '../practiceIds';
 
 /**
@@ -20,7 +21,11 @@ export type ScriptTranslate = (key: string, options: { lng: string }) => string;
 /** Things the counsellor did. Never time, never what was typed. */
 export type ScriptAction =
 	| { type: 'counsellor-first-reply'; roomId: string }
-	| { type: 'supervisor-added' };
+	| { type: 'supervisor-added' }
+	/** FE#2545: the counsellor's first message in the supervision chat. */
+	| { type: 'counsellor-supervision-message' }
+	/** The Teamberatung tour: the counsellor's first message to the team. */
+	| { type: 'counsellor-team-message' };
 
 export interface ScriptReaction {
 	roomId: string;
@@ -92,7 +97,11 @@ export const createScriptEngine = ({
 	const cast = {
 		asker: person('asker', t('practiceScript.cast.asker')),
 		colleague: person('colleague', t('practiceScript.cast.colleague')),
-		supervisor: person('supervisor', t('practiceScript.cast.supervisor'))
+		supervisor: person('supervisor', t('practiceScript.cast.supervisor')),
+		secondSupervisor: person(
+			'secondSupervisor',
+			t('practiceScript.cast.secondSupervisor')
+		)
 	};
 	const texts: ScriptTexts = {
 		askerFirstMessage: t('practiceScript.asker.firstMessage'),
@@ -128,10 +137,19 @@ export const createScriptEngine = ({
 							}
 						: null;
 				case 'supervisor-added':
+				case 'counsellor-supervision-message':
 					return {
 						roomId: PRACTICE_SUPERVISION_ROOM_ID,
 						sender: cast.supervisor.matrixUserId,
 						body: texts.supervisorReply
+					};
+				case 'counsellor-team-message':
+					// The colleague's line: busy today, could the counsellor
+					// take the enquiry? It answers "who can take it?".
+					return {
+						roomId: PRACTICE_TEAM_ROOM_ID,
+						sender: cast.colleague.matrixUserId,
+						body: texts.teamColleagueMessage
 					};
 				default:
 					return null;

@@ -109,7 +109,11 @@ import {
 	withTeamDiscussionParam
 } from './chatroomSettingsMenu';
 import { SessionListItemMenu } from './SessionListItemMenu';
-import { canEditGroupChatSettings } from '../groupChat/groupChatHelpers';
+import {
+	canEditGroupChatSettings,
+	canModerateGroupChat,
+	getStoppedGroupChatRemovalIds
+} from '../groupChat/groupChatHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
@@ -125,8 +129,16 @@ import {
 	archiveSessionSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
-	leaveGroupChatSuccessOverlayItem
+	leaveGroupChatSuccessOverlayItem,
+	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
+import {
+	stopGroupChat,
+	stopGroupChatConfirmation
+} from '../groupChat/groupChatStop';
+import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
+import { internalGroupTag } from './internalGroupTag';
+import { directInvitationTooltip } from './directInvitationMark';
 import { logout } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
@@ -141,6 +153,7 @@ import { TopicTag } from '../topicTag/TopicTag';
 import { UpcomingAppointmentClock } from './UpcomingAppointmentClock';
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import { useMatrixSessionEvents } from '../../hooks/useMatrixSessionPreview';
+import { chatTransportService } from '../../services/chatTransportService';
 import {
 	filterVisibleMatrixPreviewEvents,
 	getLatestMatrixRoomPreview,
@@ -152,6 +165,7 @@ import {
 	toPreviewKindText
 } from './matrixRoomPreview';
 import { SessionCardBody } from './SessionCardBody/SessionCardBody';
+import { SessionFallbackAvatar } from './SessionFallbackAvatar';
 import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
 import {
 	isCaseHandoverAccessControlled,
@@ -167,6 +181,8 @@ import {
 	CaseHandoverActionButton,
 	CaseHandoverActionState
 } from './CaseHandoverActionButton';
+import { ListCard, listCardClassName } from '../sessionsList/ListCard';
+
 export interface SessionListItemProps {
 	defaultLanguage: string;
 	itemRef?: any;
@@ -236,6 +252,34 @@ const ConsultingKindIcon = ({
 );
 
 const EMPTY_PREVIEW_EVENTS: readonly unknown[] = [];
+
+const MENU_ENTRY_SELECTOR =
+	'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keyboard walk through the card's ⋮ menu (review on PR #2644): the arrow keys
+ * cycle through the entries, Tab/Shift+Tab step through them and leave the
+ * menu past either end (null: close and return focus to the trigger).
+ */
+const nextMenuEntry = (
+	menu: HTMLElement | null,
+	current: Node | null,
+	key: string,
+	shiftKey: boolean
+): HTMLElement | null => {
+	const entries = Array.from(
+		menu?.querySelectorAll<HTMLElement>(MENU_ENTRY_SELECTOR) ?? []
+	);
+	if (entries.length === 0) return null;
+	const index = entries.findIndex((entry) => entry === current);
+	const back = key === 'ArrowUp' || (key === 'Tab' && shiftKey);
+	if (index === -1) return back ? entries[entries.length - 1] : entries[0];
+	const target = index + (back ? -1 : 1);
+	if (key === 'Tab') return entries[target] ?? null;
+	return entries[(target + entries.length) % entries.length];
+};
+
+const MENU_NAVIGATION_KEYS = ['Tab', 'ArrowDown', 'ArrowUp'];
 
 export const SessionListItemComponent = ({
 	defaultLanguage,
@@ -456,14 +500,23 @@ export const SessionListItemComponent = ({
 				? toListPreviewLine(
 						matrixSessionPreview,
 						translate as (key: string, fallback?: string) => string,
-						isConsultantViewer
+						isConsultantViewer,
+						{
+							roomLoaded:
+								matrixPreviewEvents.length > 0 ||
+								!chatTransportService.isMatrixRoomPending(
+									matrixRoomId
+								)
+						}
 					)
 				: null,
 		[
 			isMatrixBackedSession,
 			matrixSessionPreview,
 			translate,
-			isConsultantViewer
+			isConsultantViewer,
+			matrixPreviewEvents,
+			matrixRoomId
 		]
 	);
 
@@ -610,7 +663,11 @@ export const SessionListItemComponent = ({
 			canEditGroupChatSettings(activeSession, userData),
 		isGroupChatActive: !!activeSession?.item?.active,
 		hasMatrixRoom: !!activeSession?.item?.matrixRoomId,
-		isGroupChatSubscribed: !!activeSession?.item?.subscribed
+		isGroupChatSubscribed: !!activeSession?.item?.subscribed,
+		canModerateGroupChat:
+			!!activeSession?.isGroup &&
+			canModerateGroupChat(activeSession, userData),
+		groupModeratorCount: activeSession?.item?.moderators?.length ?? 0
 	});
 	// Every flag below requires `!isAsker`, so this stays false for askers —
 	// their menu is gated separately on the legal-links branch.
@@ -618,7 +675,9 @@ export const SessionListItemComponent = ({
 		chatroomSettingsMenu.showArchive ||
 		chatroomSettingsMenu.showDearchive ||
 		chatroomSettingsMenu.showRequestHelp ||
-		chatroomSettingsMenu.showChatSettings;
+		chatroomSettingsMenu.showChatSettings ||
+		chatroomSettingsMenu.showGroupInfo ||
+		chatroomSettingsMenu.showStopGroup;
 
 	// Only an accepted session needs the lookup — an open enquiry always allows
 	// starting a discussion, so its availability is already decided above.
@@ -725,11 +784,10 @@ export const SessionListItemComponent = ({
 		}
 
 		const animationFrame = window.requestAnimationFrame(() => {
-			const firstFocusable = dropdownRef.current?.querySelector<
-				HTMLButtonElement | HTMLAnchorElement
-			>(
-				'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
-			);
+			const firstFocusable =
+				dropdownRef.current?.querySelector<HTMLElement>(
+					MENU_ENTRY_SELECTOR
+				);
 			firstFocusable?.focus();
 		});
 
@@ -740,13 +798,24 @@ export const SessionListItemComponent = ({
 			}
 
 			if (
-				e.key === 'Tab' &&
+				!e.defaultPrevented &&
+				MENU_NAVIGATION_KEYS.includes(e.key) &&
 				e.target instanceof Node &&
 				dropdownRef.current?.contains(e.target)
 			) {
 				e.preventDefault();
-				setFlyoutOpen(false);
-				menuIconRef.current?.focus();
+				const next = nextMenuEntry(
+					dropdownRef.current,
+					e.target,
+					e.key,
+					e.shiftKey
+				);
+				if (next) {
+					next.focus();
+				} else {
+					setFlyoutOpen(false);
+					menuIconRef.current?.focus();
+				}
 			}
 		};
 
@@ -762,57 +831,101 @@ export const SessionListItemComponent = ({
 	const showsWaitingTime = !isAsker && !!activeSession?.isEnquiry;
 	const now = useMinuteClock(showsWaitingTime);
 
+	const cardEdges = {
+		isGroupStart,
+		isGroupEnd,
+		isBeforeActive,
+		isAfterActive
+	};
+
 	if (!activeSession) {
 		return null;
 	}
 
-	// MATRIX MIGRATION: If consulting type or topic is missing, render simplified card
+	// MATRIX MIGRATION: a session whose consulting type the list does not know
+	// gets a reduced card: the same card as every conversation (chip row, avatar,
+	// name, one line), without the menu and marks that need the type. It joins
+	// the list's outline like every other row (FE#2598, *6).
 	if (!consultingType) {
-		// console.warn('⚠️ Missing consulting type for session', activeSession.item.id);
+		const openFallback = () =>
+			navigate(
+				`/sessions/consultant/sessionView/${activeSession.item.id}`
+			);
+		const fallbackName =
+			resolveAnonymousChatDisplayName(activeSession.user) ||
+			activeSession.user?.username ||
+			translate('sessionList.user.unknown');
+		const fallbackTopic =
+			// SAFETY: a string topic has no `name`, so it falls through to the label.
+			(activeSession.item.topic as TopicSessionInterface)?.name ||
+			translate('sessionList.fallback.topic');
+		const fallbackTime = activeSession.item.messageDate
+			? activeSession.item.messageDate * 1000
+			: Date.parse(activeSession.item.createDate ?? '');
+		const fallbackDate = Number.isFinite(fallbackTime)
+			? new Date(fallbackTime).toLocaleDateString(
+					defaultLanguage.split('@')[0]
+				)
+			: '';
 		return (
-			<div
-				onClick={() =>
-					navigate(
-						`/sessions/consultant/sessionView/${activeSession.item.id}`
-					)
-				}
-				style={{
-					backgroundColor: 'white',
-					padding: '15px',
-					margin: '5px 10px',
-					border: '1px solid #ddd',
-					borderRadius: '8px',
-					cursor: 'pointer',
-					boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-				}}
+			<ListCard
+				edges={cardEdges}
+				grouped={grouped}
+				active={Boolean(isChatActive)}
+				className={clsx(
+					!isChatActive && 'sessionsListItem--read',
+					'sessionsListItem--fallback'
+				)}
+				data-cy="session-list-item-fallback"
 			>
 				<div
-					style={{
-						fontSize: '14px',
-						fontWeight: 'bold',
-						marginBottom: '8px'
+					className="sessionsListItem__content sessionsListItem__content--flow"
+					role="listitem"
+					tabIndex={0}
+					aria-label={`${fallbackName}, ${fallbackDate}`}
+					aria-current={isChatActive ? 'true' : undefined}
+					onClick={openFallback}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' || event.key === ' ') {
+							event.preventDefault();
+							openFallback();
+						}
 					}}
 				>
-					🔔{' '}
-					{formatMessagePersonName(
-						undefined,
-						activeSession.user?.username
-					) || translate('sessionList.user.unknown')}
+					<div className="sessionsListItem__row">
+						<div className="sessionsListItem__rowLeft">
+							<TopicTag
+								className="sessionsListItem__topic"
+								title={fallbackTopic}
+							>
+								{fallbackTopic}
+							</TopicTag>
+						</div>
+						<div className="sessionsListItem__rowRight">
+							<div className="sessionsListItem__date">
+								{fallbackDate}
+							</div>
+						</div>
+					</div>
+					<SessionCardBody
+						avatar={
+							<div className="sessionsListItem__icon">
+								<SessionFallbackAvatar />
+							</div>
+						}
+						name={
+							<div className="sessionsListItem__username">
+								{fallbackName}
+							</div>
+						}
+						preview={
+							<span className="sessionsListItem__subject">
+								{translate('sessionList.fallback.preview')}
+							</span>
+						}
+					/>
 				</div>
-				<div style={{ fontSize: '12px', color: '#666' }}>
-					Session ID: {activeSession.item.id} | Postcode:{' '}
-					{activeSession.item.postcode}
-				</div>
-				<div
-					style={{
-						fontSize: '11px',
-						color: '#999',
-						marginTop: '5px'
-					}}
-				>
-					Status: NEW (Waiting for consultant)
-				</div>
-			</div>
+			</ListCard>
 		);
 	}
 
@@ -880,10 +993,21 @@ export const SessionListItemComponent = ({
 	};
 
 	const handleDropdownKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-		if (e.key === 'Tab') {
+		if (MENU_NAVIGATION_KEYS.includes(e.key)) {
 			e.preventDefault();
 			e.stopPropagation();
-			closeFlyoutAndReturnFocus();
+			const next = nextMenuEntry(
+				dropdownRef.current,
+				document.activeElement,
+				e.key,
+				e.shiftKey
+			);
+			if (next) {
+				next.focus();
+			} else {
+				closeFlyoutAndReturnFocus();
+			}
+			return;
 		}
 
 		if (e.key === 'Escape') {
@@ -936,9 +1060,31 @@ export const SessionListItemComponent = ({
 	};
 
 	// #1923: the asker confirms first; the overlay offers Leave and Cancel.
+	// The confirmations open with focus back on the ⋮ trigger: the menu entry
+	// unmounts, so the overlay's focus trap restores focus there on cancel.
 	const handleLeaveGroup = () => {
-		setFlyoutOpen(false);
+		closeFlyoutAndReturnFocus();
 		setOverlayItem(leaveGroupChatSecurityOverlayItem);
+		setOverlayActive(true);
+	};
+
+	// Interna P0: the same "Informationen & Einstellungen" route as the header.
+	const handleGroupInfo = () => {
+		setFlyoutOpen(false);
+		navigate(
+			getGroupChatInfoLink(
+				listPath,
+				activeSession.item.matrixRoomId,
+				activeSession.item.id,
+				getSessionListTab()
+			)
+		);
+	};
+
+	// Interna P0: "Chat beenden" from the card, with the header's confirmation.
+	const handleStopGroup = () => {
+		closeFlyoutAndReturnFocus();
+		setOverlayItem(stopGroupChatConfirmation(activeSession, translate));
 		setOverlayActive(true);
 	};
 
@@ -998,17 +1144,33 @@ export const SessionListItemComponent = ({
 					setOverlayItem(groupChatErrorOverlayItem);
 				})
 				.finally(() => setIsRequestInProgress(false));
+		} else if (buttonFunction === OVERLAY_FUNCTIONS.STOP_GROUP_CHAT) {
+			// Same transition as the chat header (groupChatStop.ts). The card's
+			// overlay unmounts with the card, so the list update waits for REDIRECT.
+			// The stopper needs no "this group was stopped" notice from Matrix.
+			stopGroupChat(activeSession.item, { guardSelfLeave: true })
+				.then(() => setOverlayItem(stopGroupChatSuccessOverlayItem))
+				.catch(() => setOverlayItem(groupChatErrorOverlayItem))
+				.finally(() => setIsRequestInProgress(false));
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// A repeating group survives being stopped; everything else leaves
+			// the list (same rule as the header, getStoppedGroupChatRemovalIds).
+			const removalIds =
+				overlayItem === stopGroupChatSuccessOverlayItem
+					? getStoppedGroupChatRemovalIds(activeSession.item)
+					: activeSession.item.matrixRoomId
+						? [activeSession.item.matrixRoomId]
+						: [activeSession.item.id];
 			// Removing the card unmounts this overlay, so it is the last step.
 			setOverlayActive(false);
 			setOverlayItem(null);
 			setIsRequestInProgress(false);
-			sessionsDispatch({
-				type: REMOVE_SESSIONS,
-				ids: activeSession.item.matrixRoomId
-					? [activeSession.item.matrixRoomId]
-					: [activeSession.item.id]
-			});
+			if (removalIds) {
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					ids: removalIds
+				});
+			}
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
@@ -1323,6 +1485,28 @@ export const SessionListItemComponent = ({
 			? translate('groupChat.listItem.subjectEmpty.self')
 			: translate('groupChat.listItem.subjectEmpty.other');
 		const groupModality = getModality(activeSession);
+		const groupCardDate = prettyPrintDate(
+			activeSession.item.messageDate,
+			activeSession.item.createdAt
+		);
+		// Interna: the tag source lives in internalGroupTag.ts (Frank, 1 Dec 2026).
+		const interna =
+			groupModality === Modality.INTERNAL_GROUP
+				? internalGroupTag(
+						{
+							agencyNames: (
+								activeSession.item.assignedAgencies || []
+							).map((agency) => agency?.name || ''),
+							creatorName:
+								activeSession.consultant?.displayName ||
+								activeSession.consultant?.firstName ||
+								activeSession.consultant?.username ||
+								'',
+							isMine: Boolean(isMyChat())
+						},
+						translate
+					)
+				: null;
 		// A group stores only `topic`; for a Gesprächskreis it is the chosen topic.
 		const groupName =
 			typeof activeSession.item.topic === 'string'
@@ -1382,23 +1566,19 @@ export const SessionListItemComponent = ({
 				<div
 					onClick={handleOnClick}
 					className={clsx(
-						'sessionsListItem',
+						listCardClassName({
+							edges: cardEdges,
+							active: isChatActive,
+							grouped
+						}),
 						'sessionsListItem--groupChat',
 						appointmentAction &&
 							'sessionsListItem--withAppointment',
 						appointmentAction && 'sessionsListItem--kindInRow',
-						isChatActive && 'sessionsListItem--active',
 						flyoutOpen && 'sessionsListItem--menuOpen',
 						!isChatActive &&
 							!isItemUnread &&
-							'sessionsListItem--read',
-						isBeforeActive && 'sessionsListItem--beforeActive',
-						isAfterActive && 'sessionsListItem--afterActive',
-						grouped && 'sessionsListItem--grouped',
-						grouped &&
-							isGroupStart &&
-							'sessionsListItem--groupStart',
-						grouped && isGroupEnd && 'sessionsListItem--groupEnd'
+							'sessionsListItem--read'
 					)}
 					data-group-id={activeSession.rid ? activeSession.rid : ''}
 					data-cy="session-list-item"
@@ -1423,6 +1603,27 @@ export const SessionListItemComponent = ({
 					>
 						<div className="sessionsListItem__row">
 							<div className="sessionsListItem__rowLeft">
+								{interna &&
+									(interna.detail ? (
+										<div className="sessionsListItem__topicPostcodeGroup">
+											<TopicTag
+												className="sessionsListItem__topic"
+												title={interna.label}
+											>
+												{interna.label}
+											</TopicTag>
+											<div className="sessionsListItem__postcode">
+												{interna.detail}
+											</div>
+										</div>
+									) : (
+										<TopicTag
+											className="sessionsListItem__topic"
+											title={interna.label}
+										>
+											{interna.label}
+										</TopicTag>
+									))}
 								{groupModality !== Modality.INTERNAL_GROUP && (
 									<TopicTag className="sessionsListItem__topic">
 										{(groupModality ===
@@ -1435,6 +1636,12 @@ export const SessionListItemComponent = ({
 								)}
 							</div>
 							<div className="sessionsListItem__rowRight">
+								{groupModality === Modality.INTERNAL_GROUP &&
+									datePlacement === 'corner' && (
+										<div className="sessionsListItem__date">
+											{groupCardDate}
+										</div>
+									)}
 								{/*
 								 * Only `showChatSettings` can be true here: the other
 								 * flags need `isSession`, which `buildExtendedSession`
@@ -1468,6 +1675,8 @@ export const SessionListItemComponent = ({
 										onDearchive={handleDearchiveSession}
 										onRequestHelp={handleRequestHelp}
 										onLeaveGroup={handleLeaveGroup}
+										onGroupInfo={handleGroupInfo}
+										onStopGroup={handleStopGroup}
 										legalLinks={legalLinks}
 										agencyId={activeSession?.agency?.id}
 										onLegalLinkClick={(title, url) => {
@@ -1478,6 +1687,15 @@ export const SessionListItemComponent = ({
 								)}
 							</div>
 						</div>
+						{groupModality === Modality.INTERNAL_GROUP &&
+							datePlacement === 'line' && (
+								<div
+									className="sessionsListItem__dateLine"
+									data-cy="session-card-date-line"
+								>
+									{groupCardDate}
+								</div>
+							)}
 						<SessionCardBody
 							geometry={{
 								...SESSION_CARD_GEOMETRY,
@@ -1614,19 +1832,17 @@ export const SessionListItemComponent = ({
 		<div
 			onClick={handleOnClick}
 			className={clsx(
-				`sessionsListItem`,
+				listCardClassName({
+					edges: cardEdges,
+					active: isChatActive,
+					grouped
+				}),
 				appointmentAction && 'sessionsListItem--withAppointment',
-				isChatActive && `sessionsListItem--active`,
 				flyoutOpen && 'sessionsListItem--menuOpen',
 				isAnonymousChat && `sessionsListItem--anonymous`,
 				!isChatActive && !isItemUnread && 'sessionsListItem--read',
 				caseHandoverContentLocked &&
-					'sessionsListItem--caseHandoverLocked',
-				isBeforeActive && 'sessionsListItem--beforeActive',
-				isAfterActive && 'sessionsListItem--afterActive',
-				grouped && 'sessionsListItem--grouped',
-				grouped && isGroupStart && 'sessionsListItem--groupStart',
-				grouped && isGroupEnd && 'sessionsListItem--groupEnd'
+					'sessionsListItem--caseHandoverLocked'
 			)}
 			data-group-id={activeSession.item.matrixRoomId}
 			data-cy="session-list-item"
@@ -2036,6 +2252,39 @@ export const SessionListItemComponent = ({
 									}
 								/>
 							)}
+							{/* Frank (1 Dec 2026): nothing sits right of the kind
+							    (Mail / Interna); the channel of a Direkteinladung
+							    is a round icon before it, its hover says since when. */}
+							{directLinkMedium && (
+								<span
+									className="teamDiscussionBadge teamDiscussionBadge--channel"
+									role="img"
+									data-testid="direct-link-channel"
+									data-medium={directLinkMedium}
+									title={directInvitationTooltip(
+										directLinkMedium,
+										activeSession.item.createDate,
+										translate
+									)}
+									aria-label={directInvitationTooltip(
+										directLinkMedium,
+										activeSession.item.createDate,
+										translate
+									)}
+								>
+									<DirectLinkGlyph
+										medium={directLinkMedium}
+									/>
+								</span>
+							)}
+							{agencyLinkLabel && (
+								<span
+									className="sessionsListItem__agencyLinkLabel"
+									data-testid="agency-link-label"
+								>
+									{translate(AGENCY_LINK_LABEL_KEY)}
+								</span>
+							)}
 							{/* Consulting-type modality icon (Mail / Live Chat / Interna
 						    / Gesprächskreis) — always shown, including alongside the
 						    case-handover action button (Figma node 115). */}
@@ -2111,44 +2360,7 @@ export const SessionListItemComponent = ({
 													'sessionList.toolbar.chips.nearby'
 												)}
 											</span>
-											{directLinkMedium && (
-												<span
-													className="sessionsListItem__channelTag"
-													role="img"
-													data-medium={
-														directLinkMedium
-													}
-													title={directInvitationVia(
-														directLinkMedium
-													)}
-													aria-label={directInvitationVia(
-														directLinkMedium
-													)}
-												>
-													<DirectLinkGlyph
-														medium={
-															directLinkMedium
-														}
-														className="sessionsListItem__channelTagIcon"
-													/>
-													<span aria-hidden="true">
-														{translate(
-															directLinkLabelKey(
-																directLinkMedium
-															)
-														)}
-													</span>
-												</span>
-											)}
 										</div>
-									)}
-									{agencyLinkLabel && (
-										<span
-											className="sessionsListItem__agencyLinkLabel"
-											data-testid="agency-link-label"
-										>
-											{translate(AGENCY_LINK_LABEL_KEY)}
-										</span>
 									)}
 									{modality === Modality.INTERNAL_GROUP && (
 										<div

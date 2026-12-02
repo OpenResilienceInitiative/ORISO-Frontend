@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -29,14 +30,18 @@ import {
 import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
 import { ProfileCardList } from './ProfileCardList';
 import { profileRoutesHelp } from './profileHelp.routes';
-import { PracticeCards } from '../../practice/PracticeCards';
-import { practiceTours } from '../../practice/practiceTours';
+import { apiGetAgenciesByIds } from '../../api/apiGetAgenciesByIds';
+import { resetCounsellorAgencyFormatsForTests } from '../../hooks/useCounsellorAgencyFormats';
+import { versionedTourProgressRepository } from '../productTour/versionedTourProgressRepository';
 import {
 	consultantMailCounsellingTour,
 	consultantWalkthroughTour
 } from '../productTour/tourDefinitions';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('../../api/apiGetAgenciesByIds', () => ({
+	apiGetAgenciesByIds: vi.fn()
+}));
 vi.mock('react-i18next', async () => {
 	const { makeTranslate } = await import(
 		'../../practice/practiceTestTranslate'
@@ -51,6 +56,9 @@ interface HelpScenario {
 	platformTours?: boolean;
 	authorities?: string[];
 	supervision?: boolean;
+	oneOnOne?: boolean;
+	circleEnabled?: boolean;
+	agencies?: Array<{ id: number; name: string }>;
 }
 let savedPreference = false;
 
@@ -60,7 +68,10 @@ const renderHelp = ({
 	practiceArea = true,
 	platformTours = true,
 	authorities = [AUTHORITIES.CONSULTANT_DEFAULT],
-	supervision = true
+	supervision = true,
+	oneOnOne = true,
+	circleEnabled = false,
+	agencies = []
 }: HelpScenario = {}) => {
 	const store = createStore();
 	const settings = {
@@ -73,6 +84,7 @@ const renderHelp = ({
 		const userData = {
 			userId: 'help-user',
 			grantedAuthorities: authorities,
+			agencies,
 			isWalkThroughEnabled: ownSwitch
 		};
 		const elements = profileRoutesHelp(settings as never)
@@ -106,7 +118,11 @@ const renderHelp = ({
 										tenant: {
 											settings: {
 												featureSupervisionEnabled:
-													supervision
+													supervision,
+												featureSupervisionOneOnOneChatsEnabled:
+													oneOnOne,
+												featureSelfHelpGroupsEnabled:
+													circleEnabled
 											}
 										}
 									} as never
@@ -131,6 +147,8 @@ const renderHelp = ({
 
 beforeEach(() => {
 	savedPreference = false;
+	resetCounsellorAgencyFormatsForTests();
+	vi.mocked(apiGetAgenciesByIds).mockResolvedValue([]);
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (input: Request) => {
@@ -147,13 +165,15 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	resetCounsellorAgencyFormatsForTests();
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
 describe('Help learning card', () => {
 	it('presents the learning actions before Video-Call in the Help reading order', async () => {
 		renderHelp({ allHelp: true });
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const cards = screen.getAllByTestId('profile-card');
 		expect(cards).toHaveLength(2);
 		expect(
@@ -167,36 +187,24 @@ describe('Help learning card', () => {
 		).toBeTruthy();
 	});
 
-	it('keeps standalone fictional-data summaries and short Help summaries separate', async () => {
-		render(
-			<PracticeCards
-				tours={practiceTours}
-				isPhone={false}
-				loadProgress={async () => []}
-				onStartTour={() => {}}
-			/>
-		);
-		await screen.findAllByRole('button', { name: 'Übung starten' });
-		expect(
-			screen.getAllByText(/Alle Personen und Inhalte sind erfunden\./)
-		).toHaveLength(2);
-		cleanup();
+	it('has no separate practice cards any more: the Einführung absorbed the last one (FE#2545)', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		expect(
-			screen.getByText(
-				'Eine Anfrage annehmen und eine erste Antwort schreiben.'
-			)
-		).toBeTruthy();
-		expect(
-			screen.queryByText(/Alle Personen und Inhalte sind erfunden\./)
+			screen.queryByRole('heading', { name: 'Übungsbereich' })
 		).toBeNull();
-		expect(screen.getByText(/an einem erfundenen Fall/)).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: /^Übung:/ })).toBeNull();
+		expect(
+			screen.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
+		expect(
+			screen.queryByRole('list', { name: 'practice.cards.title' })
+		).toBeNull();
 	});
 
 	it('keeps manual learning actions with the auto-start control in one card', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const card = screen
 			.getByRole('heading', { name: 'Meine Rundgänge' })
 			.closest('section')!;
@@ -206,9 +214,14 @@ describe('Help learning card', () => {
 				name: 'Einführung automatisch starten'
 			})
 		).toBeTruthy();
+		// FE#2545: no "Übung:" card any more; the practice runs from the
+		// tour cards (Einführung, Supervision, …).
 		expect(
-			content.getAllByRole('button', { name: 'Übung starten' })
-		).toHaveLength(2);
+			content.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
+		expect(
+			content.getByRole('heading', { name: 'Supervision' })
+		).toBeTruthy();
 		// The introduction plus every topic tour of the role, one row each;
 		// the topic packages add more rows, so only the floor is fixed here.
 		expect(
@@ -346,23 +359,18 @@ describe('Help learning card', () => {
 		expect(
 			screen.queryByRole('heading', { name: 'Übungsbereich' })
 		).toBeNull();
+		// Supervision exists only as practice (FE#2545).
+		expect(
+			screen.queryByRole('heading', { name: 'Supervision' })
+		).toBeNull();
 	});
 
 	it('starts the introduction and each exercise by hand with auto-start off', async () => {
 		const { store } = renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		for (const [heading, action, id] of [
 			['Einführung', 'Starten', 'consultant-walkthrough'],
-			[
-				'Übung: Anfrage annehmen',
-				'Übung starten',
-				'consultant-practice-accept'
-			],
-			[
-				'Übung: Supervision hinzufügen',
-				'Übung starten',
-				'consultant-practice-supervision'
-			]
+			['Supervision', 'Starten', 'consultant-practice-supervision']
 		]) {
 			const tile = screen
 				.getByRole('heading', { name: heading })
@@ -375,9 +383,60 @@ describe('Help learning card', () => {
 		}
 	});
 
+	it('hides the circle tour until the fetched agency format permits it', async () => {
+		let finish: (value: any[]) => void = () => {};
+		vi.mocked(apiGetAgenciesByIds).mockImplementation(
+			() => new Promise((resolve) => (finish = resolve))
+		);
+		renderHelp({
+			circleEnabled: true,
+			agencies: [{ id: 1, name: 'Practice agency' }]
+		});
+		await waitFor(() =>
+			expect(apiGetAgenciesByIds).toHaveBeenCalledWith([1])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+
+		await act(async () =>
+			finish([
+				{ id: 1, settings: { featureSelfHelpGroupsEnabled: false } }
+			])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+	});
+
+	it('offers Start for an interrupted memory-only Supervision tour', async () => {
+		vi.spyOn(
+			versionedTourProgressRepository,
+			'getProgress'
+		).mockResolvedValue([
+			{
+				tourId: 'consultant-practice-supervision',
+				tourVersion: 2,
+				surface: 'frontend',
+				status: 'in_progress',
+				currentStepId: 'supervisor-swap'
+			}
+		]);
+		renderHelp();
+		const card = (
+			await screen.findByRole('heading', { name: 'Supervision' })
+		).closest('li')!;
+		await waitFor(() =>
+			expect(
+				within(card).getByRole('button', { name: 'Starten' })
+			).toBeTruthy()
+		);
+		expect(within(card).getByText('Nicht gestartet')).toBeTruthy();
+	});
+
 	it('saves the subordinate auto-start preference while manual options stay available', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const toggle = screen.getByRole('switch', {
 			name: 'Einführung automatisch starten'
 		}) as HTMLInputElement;
@@ -386,40 +445,71 @@ describe('Help learning card', () => {
 		expect(screen.getByText(/^An: Der Einführungsrundgang/)).toBeTruthy();
 		expect(
 			screen
-				.getAllByRole('button', { name: 'Übung starten' })
+				.getAllByRole('button', { name: 'Starten' })
 				.every((button) => !(button as HTMLButtonElement).disabled)
 		).toBe(true);
 	});
 
-	it('hides supervision when the tenant switched it off', async () => {
-		renderHelp({ supervision: false });
-		await screen.findByRole('button', { name: 'Übung starten' });
-		expect(
-			screen.queryByRole('heading', {
-				name: 'Übung: Supervision hinzufügen'
-			})
-		).toBeNull();
-	});
+	it.each([{ supervision: false }, { oneOnOne: false }])(
+		'hides the Supervision card where the tenant cannot offer its practice: %j',
+		async (scenario) => {
+			renderHelp(scenario);
+			await screen.findByRole('heading', { name: 'Einführung' });
+			expect(
+				screen.queryByRole('heading', { name: 'Supervision' })
+			).toBeNull();
+		}
+	);
 
 	it.each([
-		{ width: 1199, acceptDisabled: false, supervisionDisabled: true },
-		{ width: 1200, acceptDisabled: false, supervisionDisabled: false },
-		{ width: 390, acceptDisabled: true, supervisionDisabled: true }
+		{
+			width: 1199,
+			supervisionHint:
+				'Bitte vergrößern Sie das Browserfenster für diese Übung.'
+		},
+		{ width: 1200, supervisionHint: null },
+		{
+			width: 390,
+			supervisionHint: 'Bitte üben Sie am Computer.'
+		}
 	])(
 		'preserves the practice viewport gates at $width px',
-		async ({ width, acceptDisabled, supervisionDisabled }) => {
+		async ({ width, supervisionHint }) => {
 			renderHelp({ width });
-			await screen.findAllByRole('button', { name: 'Übung starten' });
+			await screen.findByRole('heading', { name: 'Einführung' });
 			const disabled = (name: string) =>
 				(
 					within(
 						screen.getByRole('heading', { name }).closest('li')!
 					).getByRole('button') as HTMLButtonElement
 				).disabled;
-			expect(disabled('Übung: Anfrage annehmen')).toBe(acceptDisabled);
-			expect(disabled('Übung: Supervision hinzufügen')).toBe(
-				supervisionDisabled
-			);
+			// FE#2545: the Einführung always starts: where its practice
+			// cannot run, its watch-only rendering does. No hint on it.
+			expect(disabled('Einführung')).toBe(false);
+			expect(
+				screen
+					.getByRole('heading', { name: 'Einführung' })
+					.closest('li')!
+					.querySelector('.tourOverview__hint')
+			).toBeNull();
+			// FE#2545: the Supervision topic tour exists only as practice;
+			// below its width its card shows the hint and cannot start.
+			const supervision = screen
+				.getByRole('heading', { name: 'Supervision' })
+				.closest('li')!;
+			expect(disabled('Supervision')).toBe(supervisionHint !== null);
+			if (supervisionHint) {
+				expect(
+					within(supervision).getByText(supervisionHint)
+				).toBeTruthy();
+			} else {
+				expect(
+					supervision.querySelector('.tourOverview__hint')
+				).toBeNull();
+			}
+			expect(
+				screen.queryByRole('heading', { name: /^Übung:/ })
+			).toBeNull();
 		}
 	);
 

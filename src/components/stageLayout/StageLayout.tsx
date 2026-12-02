@@ -267,8 +267,11 @@ export const StageLayout = ({
 							className="login__tenantRegistration"
 							sx={{
 								gap: { xs: 1, sm: 1.5 },
-								justifyContent: 'flex-end',
-								width: '100%'
+								justifyContent: 'flex-end'
+								/* No full width: it pushed the language pill to
+								   the far left, over the red stage. Packed right,
+								   the pill sits next to "Neu hier?" the way the
+								   registration header sits it next to "Einloggen". */
 							}}
 						>
 							<Typography

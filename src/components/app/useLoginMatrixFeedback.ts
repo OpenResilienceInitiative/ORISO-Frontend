@@ -6,6 +6,7 @@ import {
 	useSyncExternalStore
 } from 'react';
 import './loginMatrixFeedback.scss';
+import { LOGIN_MATRIX_BUILD_AFTER_MS } from './loginMatrixTiming';
 
 type Scene = ReturnType<
 	typeof import('./loginMatrixDissolve').startLoginMatrix
@@ -28,7 +29,7 @@ export function warmLoginMatrix() {
 			.catch(() => undefined);
 }
 
-/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes. */
+/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes (after a short fade). */
 export function useLoginMatrixFeedback(
 	ref: RefObject<HTMLElement | null>,
 	pending: boolean
@@ -50,16 +51,25 @@ export function useLoginMatrixFeedback(
 		const host = ref.current;
 		if (!active || !host) return;
 		let stopped = false;
-		void load()
-			.then(({ startLoginMatrix }) => {
-				if (stopped || host.dataset.matrixPhase !== 'loading') return;
-				scene.current = startLoginMatrix(host);
-				setRunning(true);
-			})
-			.catch(() => undefined);
+		const pressed = performance.now();
+		// Nothing of the scene shows before `values`; build it only shortly
+		// before that, so a quick answer never pays for it (#2688).
+		const timer = window.setTimeout(() => {
+			void load()
+				.then(({ startLoginMatrix }) => {
+					if (stopped || host.dataset.matrixPhase !== 'loading')
+						return;
+					scene.current = startLoginMatrix(host, pressed);
+					setRunning(true);
+				})
+				.catch(() => undefined);
+		}, LOGIN_MATRIX_BUILD_AFTER_MS);
 		return () => {
 			stopped = true;
-			scene.current?.dispose();
+			window.clearTimeout(timer);
+			// The signs fade back into the page; a new attempt or the form
+			// leaving finishes that at once (see `startLoginMatrix`).
+			scene.current?.leave();
 			scene.current = null;
 			setRunning(false);
 		};

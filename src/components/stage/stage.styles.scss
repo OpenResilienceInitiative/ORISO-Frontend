@@ -40,8 +40,12 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 	--stage-artwork-edge: var(--m3-primary-hover, #7c0d15);
 	--stage-artwork-on-brand: var(--m3-on-primary, #{$text-invert});
 
+	// Before sign-in the page follows the device scheme, but the brand panel
+	// keeps the Träger/platform colour: the dark primary role is a pale tint
+	// (W2/W8).
 	.stageLayout--brandedArtwork &,
-	.stageLayout--waitingRoom & {
+	.stageLayout--waitingRoom &,
+	body[data-oriso-login-dark] & {
 		--stage-artwork-brand: var(--oriso-stage-brand, #{$primary});
 		--stage-artwork-container: var(--oriso-stage-brand-container, #da2530);
 		--stage-artwork-edge: var(--oriso-stage-brand-edge, #7c0d15);
@@ -103,7 +107,7 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 				400px circle at var(--stage-mx, 32%) var(--stage-my, 24%),
 				color-mix(
 					in srgb,
-					var(--m3-primary-fixed-dim, #ffb4aa)
+					var(--oriso-outline-rest, #ffb4aa)
 						calc(var(--stage-glow-opacity, 0.18) * 100%),
 					transparent
 				),
@@ -349,16 +353,16 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 		z-index: 50;
 
 		.button-as-link {
-			// The stage is a saturated red panel: the neutral on-surface tone
-			// these links inherit elsewhere sits at roughly 2:1 against it.
-			// On the stage they are white and underlined, and go fully opaque
-			// on hover (design 2d).
+			// The stage is painted in the Träger colour: the neutral on-surface
+			// tone these links inherit elsewhere sits at roughly 2:1 against it,
+			// and fixed white vanishes on a light brand (yellow, 2.3:1). On the
+			// stage they take the fill's own ink and are underlined (design 2d).
 			background: none;
 			border: none;
 			cursor: pointer;
 			padding: 0;
 			white-space: nowrap;
-			color: rgba(255, 255, 255, 0.92);
+			color: var(--stage-artwork-on-brand);
 			text-decoration: underline;
 			text-underline-offset: 3px;
 			pointer-events: auto;
@@ -375,26 +379,24 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 			}
 
 			&:hover {
-				color: #fff;
+				color: var(--stage-artwork-on-brand);
+				text-decoration-thickness: 2px;
 			}
 		}
 
 		.text {
+			color: inherit;
 			font-size: $font-size-tertiary;
 		}
 	}
 
 	&__legalLinksItem {
-		color: rgba(255, 255, 255, 0.92);
-
-		&:hover {
-			color: $white;
-		}
+		color: var(--stage-artwork-on-brand);
 	}
 
 	&__legalLinksSeparator {
 		display: inline-block;
-		color: $white;
+		color: var(--stage-artwork-on-brand);
 		margin: 0 $grid-base;
 	}
 }

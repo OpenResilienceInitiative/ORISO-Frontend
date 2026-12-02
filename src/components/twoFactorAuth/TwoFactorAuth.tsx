@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { apiDeleteTwoFactorAuth } from '../../api';
 import { UserDataContext } from '../../globalState';
-import { Button, BUTTON_TYPES } from '../button/Button';
 import { Headline } from '../headline/Headline';
 import { Switch } from '../Switch';
 import { Text } from '../text/Text';
-import { PenIcon } from '../../resources/img/icons';
+import { ProfileValueRow } from '../profile/ProfileValueRow';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { TwoFactorSetupDialog } from './TwoFactorSetupDialog';
 import { TWO_FACTOR_TYPES } from './twoFactorAuthConstants';
@@ -105,21 +104,6 @@ export const TwoFactorAuth = () => {
 						text={translate('twoFactorAuth.title')}
 						semanticLevel="5"
 					/>
-					{isTwoFactorBinding && (
-						<Button
-							className="twoFactorAuth__edit__button"
-							buttonHandle={handleEditButton}
-							item={{
-								type: BUTTON_TYPES.LINK_INLINE
-							}}
-							customIcon={
-								<PenIcon
-									aria-label={translate('twoFactorAuth.edit')}
-									title={translate('twoFactorAuth.edit')}
-								/>
-							}
-						/>
-					)}
 				</div>
 				<Text
 					className="tertiary"
@@ -152,20 +136,27 @@ export const TwoFactorAuth = () => {
 					/>
 				</div>
 			)}
-			{(isSwitchChecked || isTwoFactorBinding) &&
-				userData.twoFactorAuth.type && (
-					<p>
-						<strong>
-							{translate('twoFactorAuth.switch.type.label')}
-						</strong>{' '}
-						{translate(
-							`twoFactorAuth.switch.type.${userData.twoFactorAuth.type}`
-						)}{' '}
-						{userData.twoFactorAuth.type === TWO_FACTOR_TYPES.EMAIL
-							? `(${userData.email})`
-							: ''}
-					</p>
-				)}
+			{/* #2558 B3: the factor as a row with "Ändern" instead of a pencil. */}
+			{(isTwoFactorBinding ||
+				(isSwitchChecked && userData.twoFactorAuth.type)) && (
+				<ProfileValueRow
+					label={translate('twoFactorAuth.switch.type.label')}
+					value={
+						userData.twoFactorAuth.type
+							? `${translate(
+									`twoFactorAuth.switch.type.${userData.twoFactorAuth.type}`
+								)}${
+									userData.twoFactorAuth.type ===
+									TWO_FACTOR_TYPES.EMAIL
+										? ` (${userData.email})`
+										: ''
+								}`
+							: ''
+					}
+					onEdit={isTwoFactorBinding ? handleEditButton : undefined}
+					testId="twoFactor-row"
+				/>
+			)}
 			<TwoFactorSetupDialog
 				canClose
 				canDisable={canDisable}

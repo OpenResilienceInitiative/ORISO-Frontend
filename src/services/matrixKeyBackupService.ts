@@ -8,6 +8,7 @@ import {
 	serverBackedSecretStorage
 } from './matrixRecoveryAccountData';
 import type { MatrixClient } from 'matrix-js-sdk';
+import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import {
 	SECRET_STORAGE_ALGORITHM_V1_AES,
 	type SecretStorageKeyDescription,
@@ -297,6 +298,8 @@ export const setUpRecovery = async (client: MatrixClient): Promise<string> => {
 					);
 				}
 			});
+			// FE#2637: park the first dehydrated device while the new key is in scope.
+			await startConfiguredDeviceDehydration(client);
 			if (generated.privateKey) {
 				const storage = serverBackedSecretStorage(client, {
 					getSecretStorageKey: (keys, name) =>
@@ -416,6 +419,8 @@ export const recoverWithKey = async (
 					'Existing cross-signing identity could not be imported'
 				);
 			await crypto.crossSignDevice(deviceId);
+			// FE#2637: read the keys parked while no device of ours was running.
+			await startConfiguredDeviceDehydration(client);
 			await restoreDraftKey(client, storage, privateKey, rootId);
 			return { imported: result.imported, total: result.total };
 		}

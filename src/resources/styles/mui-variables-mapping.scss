@@ -99,6 +99,11 @@
 
 	/* M3 scrim role — used at an opacity, e.g. the unchecked-media overlay. */
 	--m3-scrim: #000;
+
+	/* Overlay veil before a tenant scheme applies; the scheme sets it per
+	   mode and contrast (orisoScheme.ts `overlayScrim`). */
+	--oriso-scrim: #fffc;
+	--oriso-scrim-blur: 2px;
 	--m3-error: #{$form-error};
 	--m3-on-error: #{$white};
 	--m3-success: #{$form-success};
@@ -109,7 +114,7 @@
 	--oriso-loader-trail-opacity: 0.045;
 	--oriso-loader-orbit-opacity: 0.48;
 	--oriso-loader-dot-opacity: 0.9;
-	--oriso-lottie-accent-color: var(--oriso-primary-fixed-dim, #ffb4aa);
+	--oriso-lottie-accent-color: var(--oriso-outline-rest, #ffb4aa);
 	--oriso-lottie-secondary-color: var(--m3-secondary-container, #646d78);
 
 	// Confirmation animations sit on white and carry meaning, so they take the
@@ -174,6 +179,8 @@
 // light. The hover surface takes the dark `secondary-container` instead and
 // its quiet text the matching `on-` role.
 html[data-oriso-personal-scheme='dark'] {
+	--oriso-scrim: #0009;
+	--oriso-scrim-blur: 0px;
 	--oriso-menu-hover-surface: var(--m3-secondary-container, #3f4852);
 	--oriso-menu-hover-description: var(--m3-on-secondary-container, #dae3f0);
 	--oriso-quiet-text: var(--m3-on-surface-variant, #c4c7c8);

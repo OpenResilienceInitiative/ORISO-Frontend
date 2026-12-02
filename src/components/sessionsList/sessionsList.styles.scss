@@ -11,7 +11,10 @@ $sessionShellSurface: var(--m3-surface-container-high, #eae7e8);
 $caseHandoverAction: var(--m3-primary, $primary);
 $caseHandoverActionDisabled: var(--m3-surface-variant, #d8dde3);
 $caseHandoverTextMuted: var(--m3-on-surface-variant, #6d747d);
-$caseHandoverPanelBorder: var(--m3-primary-fixed-dim, #ffb4aa);
+$caseHandoverPanelBorder: var(
+	--oriso-outline-rest,
+	var(--m3-primary-fixed-dim, #ffb4aa)
+);
 $caseHandoverPanelSurface: var(--m3-surface, #ffffff);
 $caseHandoverFieldSurface: var(--m3-surface-container-low, #f5f3f4);
 $caseHandoverBodyText: var(--m3-on-surface, #30343a);
@@ -403,10 +406,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 		&:active {
 			cursor: grabbing;
-			background: var(
-				--oriso-scroll-thumb,
-				var(--m3-surface-container-lowest, #ffffff)
-			);
+			background: $handle-grabbed-color;
 			box-shadow:
 				0 0 0 1px rgba(0, 0, 0, 0.08),
 				0 2px 8px rgba(0, 0, 0, 0.12);
@@ -494,7 +494,12 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		width: 8px;
 		height: 48px;
 		border-radius: 999px;
-		background: var(--m3-primary-fixed-dim, #ffb4aa);
+
+		// FE#1134 (Frank, 2026-11-30): a resting grip is a tool, not a
+		// state — neutral grey in every scheme and contrast level, never the
+		// outline, accent or primary roles (guarded by
+		// `handleGrabbedContract.test.ts`). Held, it takes the active colour.
+		background: var(--oriso-drag-handle, var(--m3-outline, #747878));
 		transform: translateY(-50%);
 		transition:
 			background-color 140ms ease,
@@ -510,8 +515,9 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		transform: translateY(-50%) scaleX(1.08);
 	}
 
-	&__resizeHandle[data-dragging='true'] &__resizeHandlePill {
-		background: var(--m3-primary-fixed, #ffdad5);
+	&__resizeHandle[data-dragging='true'] &__resizeHandlePill,
+	&__resizeHandle:active &__resizeHandlePill {
+		background: $handle-grabbed-color;
 		transform: translateY(-50%) scaleX(1.12);
 	}
 
@@ -681,6 +687,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&__reloadWrapper {
 		margin: $grid-base-three auto;
 
+		.sessionsList__reloadNotice {
+			margin: 0 0 $grid-base;
+			text-align: center;
+		}
+
 		.button__item {
 			margin: 0 auto;
 			width: 100%;
@@ -821,64 +832,25 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 }
 
-.sessionsListDraftItem {
-	width: calc(100% - 24px);
-	min-height: 76px;
-	margin: 0 12px 8px;
-	padding: 12px 14px;
-	box-sizing: border-box;
-	border: 1px solid var(--m3-outline-variant, #e1e6ee);
-	border-radius: 16px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface-variant, #4c555f);
-	font-family: $font-family-sans-serif;
+.sessionsListItem--draft .sessionsListItem__content.sessionsListDraftItem {
+	// A saved draft is a card like every row (FE#2598, Frank 2026-11-30):
+	// the card styles come from `sessionsListItem__content--flow`; only the
+	// native button chrome is reset here.
+	width: 100%;
+	margin: 0;
+	font: inherit;
+	color: inherit;
 	text-align: left;
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 4px 12px;
+	appearance: none;
 	cursor: pointer;
 
 	&:disabled {
 		cursor: default;
-		opacity: 0.72;
 	}
 
 	&:focus-visible {
 		outline: 2px solid var(--m3-outline, #57606a);
-		outline-offset: 2px;
-	}
-
-	&__tag {
-		grid-column: 1 / -1;
-		font-size: 12px;
-		line-height: 16px;
-		font-weight: $font-weight-medium;
-		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
-	}
-
-	&__title {
-		min-width: 0;
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: $font-weight-medium;
-		color: var(--m3-on-surface, #1b1b1c);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	&__meta {
-		font-size: 12px;
-		line-height: 24px;
-		color: var(--m3-on-surface-variant, #4c555f);
-		white-space: nowrap;
-	}
-
-	&__hint {
-		grid-column: 1 / -1;
-		font-size: 12px;
-		line-height: 16px;
-		color: var(--m3-on-surface-variant, #4c555f);
+		outline-offset: -2px;
 	}
 }
 
@@ -936,7 +908,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&__search {
 		width: 100%;
 		max-width: 720px;
-		margin: 0 auto $grid-base-two;
+
+		// The filter icons sit close under the field: 4 px here plus the
+		// row's 4 px top padding, down from 16 + 4 (Frank 2026-11-30:
+		// "mindestens 50 Prozent" less).
+		margin: 0 auto 4px;
 		position: relative;
 		z-index: 20;
 	}
@@ -1098,6 +1074,14 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 
 	&__chipsScroll {
+		// A mouse drag moves the row (`useDragToScroll`): no smooth easing
+		// behind the pointer, and the grabbing hand while it is held.
+		&[data-dragging] {
+			cursor: grabbing;
+			scroll-behavior: auto;
+			user-select: none;
+		}
+
 		width: 100%;
 		overflow-x: auto;
 		overflow-y: hidden;
@@ -1258,7 +1242,9 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		@media (hover: hover) {
 			&--active:hover {
 				background-color: #5f1313;
-				border-color: #5f1313;
+
+				// Transparent shows the fill beneath: same look, no second literal.
+				border-color: transparent;
 				color: $toolbar-chip-selected-fg;
 
 				&::before {
@@ -1585,6 +1571,12 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		text-overflow: ellipsis;
 	}
 
+	/* FE#2494 *9: the Beratungsstelle wraps instead of being cut off. */
+	&__personSubtitle--agency {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	&__personCheckbox {
 		flex-shrink: 0;
 		color: var(--m3-on-surface-variant, #444748);
@@ -1725,8 +1717,20 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		margin: 0 12px;
 	}
 
+	// Frank, 01.12.2026 (A): in the one scrolling list "Jetzt" stays pinned
+	// right under the filter chips instead of a floating "↑ Jetzt" button.
+	// The block slides up by the open future (`--tlp-future-shown`, written
+	// by `FutureZone`) plus the boundary's 8px top margin, so only the line
+	// and its pill stay in view; cards scroll beneath it.
 	.sessionsList__scrollContainer & {
+		position: sticky;
+		top: calc(-#{$grid-base} - var(--tlp-future-shown, 0px));
+		z-index: 12;
 		margin: 0;
+
+		.tlp__now {
+			background-color: $sessionShellSurface;
+		}
 	}
 }
 
@@ -1763,5 +1767,18 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&:focus-visible {
 		outline: 2px solid var(--m3-primary, #a5000a);
 		outline-offset: -2px;
+	}
+}
+
+// Frank, 01.12.2026 *2: the session list left a 32 px band between the
+// filter chips and "Jetzt" (24 px under the chips + 8 px above the future
+// zone), and the same band above the first card without it. In this list the
+// chips sit one grid step above what follows; the calendar and the
+// notifications centre keep their own spacing.
+.sessionsList__innerWrapper .sessionsListToolbar__chipsScroll {
+	margin-bottom: $grid-base;
+
+	@include breakpoint($fromLarge) {
+		margin-bottom: $grid-base;
 	}
 }

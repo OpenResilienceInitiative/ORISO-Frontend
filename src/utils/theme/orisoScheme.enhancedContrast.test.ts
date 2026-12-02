@@ -52,7 +52,11 @@ describe('enhanced contrast scheme', () => {
 						Object.entries(implicit.tokens)
 							.filter(
 								([role]) =>
-									!role.startsWith('--oriso-stage-brand')
+									!role.startsWith('--oriso-stage-brand') &&
+									// New legible brand ink, guarded in brandInkContrast.test.ts.
+									role !== '--oriso-primary-container-text' &&
+									// Overlay scrim, guarded in orisoScheme.scrim.test.ts.
+									!role.startsWith('--oriso-scrim')
 							)
 							.map(([role, value]) => [
 								role,
@@ -67,11 +71,24 @@ describe('enhanced contrast scheme', () => {
 			})
 		);
 		// The added brand roles and updated illustration stroke have separate tests.
-		// SHA-256 of the ordered maps on the Dev starting revision.
+		// SHA-256 of the ordered maps. FE#1134 changed only the dark roles: the
+		// dark accent (brand made darker, #7e0005 for ORISO red), lifted dark surfaces (tone 11–12
+		// instead of 4–6) and the new --oriso-card-divider, --oriso-outline-rest
+		// --oriso-rail-badge-surface, --oriso-(on-)live-surface and
+		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink,
+		// --oriso-(on-)selected-surface(-focus) (dark: the lowest surface, darker
+		// than the resting cards, Frank *5), --oriso-drag-handle, --oriso-call-*,
+		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
+		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
+		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
+		// its on-ink, --oriso-call-audio-* a surface container with the brand ink.
+		// Passage highlight roles apply in every scheme. Dark Lottie accents
+		// follow the resting outline. --oriso-drag-handle is the neutral
+		// --m3-outline in light and inverted too (Frank, 2026-11-30).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'1d4cce437db47d45b06773aca409bfd0239711b779fc62832a1c210326230ab8'
+			'08edaa2ac893586c215011bfe3dea4501910d64397e9482f3982e3be084c8711'
 		);
 	});
 
@@ -98,8 +115,17 @@ describe('enhanced contrast scheme', () => {
 						}
 					};
 
+					// Dark + high keeps the deep surface ladder (FE#1134); the
+					// standard dark surfaces were lifted off near-black.
+					const deepDark = scheme === 'dark' && level === 'high';
+					if (deepDark) {
+						expect(tokens['--m3-surface']).toBe('#131314');
+						expect(tokens['--m3-surface-container-lowest']).toBe(
+							'#0e0e0f'
+						);
+					}
 					for (const fill of [
-						...neutralFills,
+						...(deepDark ? [] : neutralFills),
 						'--m3-surface-variant',
 						'--m3-inverse-surface',
 						...primaryFixed,

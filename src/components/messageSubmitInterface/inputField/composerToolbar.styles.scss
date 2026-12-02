@@ -100,7 +100,10 @@
 		}
 
 		&--selected {
-			color: var(--m3-primary-container, #cc1e1c);
+			color: var(
+				--oriso-fixed-accent-ink,
+				var(--m3-primary-container, #cc1e1c)
+			);
 			background: var(--m3-primary-fixed, #ffdad5);
 		}
 
@@ -174,12 +177,18 @@
 			}
 
 			&:hover {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 
 			&--selected {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 
@@ -243,7 +252,10 @@
 			}
 
 			&--selected {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 		}
@@ -305,7 +317,7 @@
 		// and the panel header keep the unread-indicator role.
 		background: var(--m3-surface-container-lowest, #fff);
 		box-shadow: 0 0 0 1px var(--m3-primary, #a5000a);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-size: 10px;
 		font-weight: 500;
 		line-height: 1;
@@ -397,7 +409,10 @@
 		}
 
 		&--selected {
-			color: var(--m3-primary-container, #cc1e1c);
+			color: var(
+				--oriso-fixed-accent-ink,
+				var(--m3-primary-container, #cc1e1c)
+			);
 			background: var(--m3-primary-fixed, #ffdad5);
 		}
 	}
