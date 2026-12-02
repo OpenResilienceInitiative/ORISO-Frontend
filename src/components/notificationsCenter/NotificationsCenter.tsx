@@ -11,7 +11,6 @@ import {
 	useState
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import { ReactComponent as OpenInNewIcon } from '../../resources/img/icons/open-in-new-tab.svg';
 import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
@@ -89,7 +88,7 @@ import {
 } from './timelineListWidth';
 import { ReactComponent as LoadOlderIcon } from '../../resources/img/icons/arrow-down.svg';
 import { ListSearchField } from '../listSearchField/ListSearchField';
-import { MenuVerticalIcon } from '../../resources/img/icons';
+import { JumpIcon, MenuVerticalIcon } from '../../resources/img/icons';
 import { MatrixActivityPreviewHydrator } from './MatrixActivityPreviewHydrator';
 import { ReactComponent as ImageMessageIcon } from '../../resources/img/icons/file-image.svg';
 import { ReactComponent as FileMessageIcon } from '../../resources/img/icons/file-doc.svg';
@@ -1380,7 +1379,10 @@ export const NotificationsCenter = () => {
 											}
 											onClick={handleOpenAction}
 										>
-											<OpenInFullIcon />
+											<JumpIcon
+												aria-hidden="true"
+												data-icon="jump"
+											/>
 										</button>
 									)}
 								</div>
@@ -1724,7 +1726,10 @@ export const NotificationsCenter = () => {
 												{opensCalendar ? (
 													<CalendarMonthOutlinedIcon />
 												) : (
-													<OpenInFullIcon />
+													<JumpIcon
+														aria-hidden="true"
+														data-icon="jump"
+													/>
 												)}
 												{selectedOpenLabel}
 											</button>

@@ -4,6 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../../message/UserAvatar';
+import { personAvatarChoiceOf } from '../../../utils/avatarChoice';
 import {
 	M3_SNACKBAR_ELEVATION,
 	m3SnackbarColors
@@ -125,6 +126,8 @@ export const JoinRequestSnackbar = ({
 			<Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
 				<UserAvatar
 					userId={requester.consultantId}
+					// A join request always comes from a colleague (Frank, 2026-12-01).
+					choice={personAvatarChoiceOf(null, true)}
 					username={requester.consultantId}
 					displayName={requester.displayName}
 					size="40px"

@@ -284,7 +284,11 @@ const SharedCallKnock = ({
 				modality,
 				name,
 				// The animal picked on the link's page, as the call shows it (FE#2209).
-				avatar: ownAskerAvatar(userData?.userId || name, userData),
+				avatar: ownAskerAvatar(
+					userData?.userId || name,
+					userData,
+					userData?.userName || name
+				),
 				devices: live.devices,
 				selection: controls.selection,
 				stream: live.stream,

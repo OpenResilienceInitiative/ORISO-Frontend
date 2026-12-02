@@ -35,7 +35,9 @@
 	&__tile {
 		position: relative;
 		padding: 0;
-		border: none;
+
+		// Transparent until selected, so selecting never changes the size.
+		border: 1px solid transparent;
 		border-radius: 50%;
 		background: transparent;
 		color: inherit;
@@ -50,10 +52,16 @@
 			cursor: progress;
 		}
 
+		// Selection-ring contract (FE#1134): 1 px quiet ring at rest, 2 px
+		// active ring (border + inset shadow) while the tile holds the focus.
 		&--selected {
-			box-shadow:
-				0 0 0 3px var(--m3-surface-container-low, #f6f3f3),
-				0 0 0 5px var(--m3-primary, #a5000a);
+			border-color: $list-item-active-rest-border-color;
+
+			&:focus,
+			&:focus-visible {
+				border-color: $list-item-selected-border-color;
+				box-shadow: inset 0 0 0 1px $list-item-selected-border-color;
+			}
 		}
 	}
 

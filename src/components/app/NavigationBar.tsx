@@ -563,7 +563,9 @@ export const NavigationBar = ({
 												isChatNav &&
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									) : null
@@ -596,7 +598,10 @@ export const NavigationBar = ({
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
 													useFigmaSlot &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													useFigmaSlot &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									)

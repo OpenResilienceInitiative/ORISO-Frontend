@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { UserDataContext } from '../../../globalState';
-import { generateAvatarForUser } from '../../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../../utils/askerName';
+import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { useLiveCallDevices } from './useLiveCallDevices';
 import {
 	type CallDevicePreferences,
@@ -73,8 +74,13 @@ export const useCallDeviceCheck = (
 	const live = useLiveCallDevices(modality, controls, mediaDevices);
 	const name = userData?.userName ?? '';
 	const avatar = useMemo(
-		() => generateAvatarForUser(userData?.userId || name || 'guest'),
-		[name, userData?.userId]
+		() =>
+			askerAvatarOf({
+				seed: userData?.userId || name || 'guest',
+				username: name,
+				choice: chosenAvatarOf(userData)
+			}),
+		[name, userData]
 	);
 	const cameraAvailable = !live.cameraMissing;
 

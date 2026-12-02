@@ -1286,6 +1286,150 @@ export const CardLayoutOnThePhone: Story = {
 		})
 };
 
+/**
+ * Frank (1 Dec 2026): with conversation, supervision and list open the list
+ * is about 200 px wide. Up to 340 px of card width the card stacks: name and preview no
+ * longer wrap around avatar and marks, the preview ends with an ellipsis on
+ * its last line, the marks get a row of their own (Mail rightmost), and the
+ * topic beside a postcode becomes a dot.
+ */
+const NARROW_WIDTHS = [200, 260, 340, 420] as const;
+const NARROW_ROWS = [
+	{ key: 'long', medium: 'VIDEO', supervised: true },
+	{ key: 'short', medium: 'CHAT', supervised: false },
+	{ key: 'unbroken', medium: undefined, supervised: false }
+] as const;
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
+
+export const NarrowListCards: Story = {
+	name: 'Karte — schmale Liste 200 / 260 / 340 px, 420 px wie bisher: gestapelt, nichts liegt auf dem Text',
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView' }
+	},
+	render: () => {
+		seedCardPreviews();
+		return (
+			<div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+				{NARROW_WIDTHS.map((width) => (
+					<div
+						key={width}
+						data-width={width}
+						style={{ ...listShell, width, margin: 0 }}
+					>
+						{NARROW_ROWS.map((row, index) => (
+							<RuntimeSessionListItem
+								key={row.key}
+								sessionOverrides={{
+									id: 4600 + index,
+									matrixRoomId: cardRoomId(row.key),
+									...(row.medium
+										? ({
+												directLinkMedium: row.medium
+											} as object)
+										: {}),
+									...(row.supervised
+										? {
+												supervision: {
+													supervisedByMe: false,
+													supervisorConsultantIds: [
+														SUPERVISOR_ID
+													],
+													supervisorDisplayNames: [
+														'Sabine Supervisor'
+													]
+												}
+											}
+										: {})
+								}}
+							/>
+						))}
+					</div>
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.sessionCard__preview').length
+			).toBe(NARROW_WIDTHS.length * NARROW_ROWS.length)
+		);
+		// 420 px keeps the wide layout (text flows around the marks).
+		const narrowCards = [
+			...canvasElement.querySelectorAll<HTMLElement>('[data-width]')
+		]
+			.filter((column) => Number(column.dataset.width) <= 340)
+			.flatMap((column) => [
+				...column.querySelectorAll<HTMLElement>('.sessionsListItem')
+			]);
+		for (const card of narrowCards) {
+			const name = card.querySelector<HTMLElement>('.sessionCard__name')!;
+			const preview = card.querySelector<HTMLElement>(
+				'.sessionCard__preview'
+			)!;
+			const marks = [
+				...card.querySelectorAll<HTMLElement>(
+					'.sessionCard__trailing > *'
+				)
+			];
+			const head = [
+				...card.querySelectorAll<HTMLElement>(
+					'.sessionsListItem__topicPostcodeGroup, .sessionsListItem__date, .sessionsListItem__menuIcon'
+				)
+			];
+			const cardRect = card.getBoundingClientRect();
+			// Name: one line, ends with an ellipsis instead of wrapping.
+			await expect(
+				getComputedStyle(name.firstElementChild as Element).whiteSpace
+			).toBe('nowrap');
+			// No mark lies on the name or the preview, and each is a 40 px target.
+			for (const mark of marks) {
+				const rect = mark.getBoundingClientRect();
+				await expect(overlaps(rect, name.getBoundingClientRect())).toBe(
+					false
+				);
+				await expect(
+					overlaps(rect, preview.getBoundingClientRect())
+				).toBe(false);
+				await expect(rect.width).toBeGreaterThanOrEqual(40);
+				await expect(rect.height).toBeGreaterThanOrEqual(40);
+				await expect(rect.right).toBeLessThanOrEqual(cardRect.right);
+			}
+			// Mail stays rightmost.
+			if (marks.length > 1) {
+				await expect(
+					marks[marks.length - 1].classList.contains(
+						'sessionsListItem__consultingTypeIcon'
+					)
+				).toBe(true);
+			}
+			// Tag, date and menu never overlap each other.
+			for (const [i, a] of head.entries()) {
+				for (const b of head.slice(i + 1)) {
+					await expect(
+						overlaps(
+							a.getBoundingClientRect(),
+							b.getBoundingClientRect()
+						)
+					).toBe(false);
+				}
+				await expect(
+					a.getBoundingClientRect().right
+				).toBeLessThanOrEqual(cardRect.right);
+			}
+			// A long message ends with an ellipsis on its last line.
+			await expect(
+				getComputedStyle(preview).getPropertyValue('-webkit-line-clamp')
+			).toBe('3');
+		}
+	}
+};
+
 /** FE#1115: the advice seeker's unaccepted row holds the bare magnet, and nothing clips its beam. */
 export const AskerSearchingRow: Story = {
 	name: 'Ratsuchende wartet — Magnet im Avatar-Platz (FE#1115)',
@@ -2677,7 +2821,7 @@ const rgb = (hex: string) => {
 	return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
 };
 
-/** Selected card and topic chip follow the tenant's palette; Mail stays grey (Figma 316-16775). */
+/** Selected card and its topic chip follow the tenant's palette, a resting chip its accent; Mail stays grey (Figma 316-16775). */
 export const TenantPrimaryColour: Story = {
 	name: 'Träger-Farbe — Auswahl und Themen-Chip folgen ihr',
 	render: () => {
@@ -2724,17 +2868,21 @@ export const TenantPrimaryColour: Story = {
 		await expect(selectedChip.color).toBe(
 			tenant('--oriso-topic-tag-active-fg')
 		);
+		// A resting card's pill wears the accent colour (Frank, 1 Dec, *5).
 		const restingChip = style(resting, '.sessionsListItem__topic');
 		await expect(restingChip.backgroundColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
-		await expect(restingChip.color).toBe(tenant('--oriso-topic-tag-fg'));
+		await expect(restingChip.color).toBe(
+			tenant('--m3-on-secondary-fixed-variant')
+		);
 		const restingPostcode = style(resting, '.sessionsListItem__postcode');
 		await expect(restingPostcode.borderTopColor).toBe(
-			tenant('--oriso-topic-tag-bg')
+			tenant('--m3-secondary-fixed')
 		);
+		// The postcode sits on the card surface, so it takes surface ink.
 		await expect(restingPostcode.color).toBe(
-			tenant('--m3-primary-container')
+			tenant('--m3-on-surface-variant')
 		);
 
 		for (const row of [selected, resting]) {
@@ -3629,5 +3777,170 @@ export const GroupRailAvatarCustomTheme: Story = {
 		expect(getComputedStyle(railFrame).boxShadow).toContain('2px');
 		expect(getComputedStyle(animal).borderTopWidth).toBe('0px');
 		expect(getComputedStyle(animal).boxShadow).toBe('none');
+	}
+};
+
+/** A Träger's dark tokens on a wrapper, so several brands sit side by side. */
+function DarkBrandColumn({
+	primary,
+	grouped = false
+}: {
+	primary: string;
+	grouped?: boolean;
+}) {
+	const { tokens } = computeOrisoPalette({ primary }, 'dark');
+	return (
+		<div
+			data-brand={primary}
+			style={{
+				...(tokens as React.CSSProperties),
+				backgroundColor: tokens['--m3-surface'],
+				padding: 8
+			}}
+		>
+			<div style={{ ...listShell, maxWidth: 400 }} role="list">
+				<RuntimeCard
+					index={0}
+					isBeforeActive
+					grouped={grouped}
+					isGroupEnd={!grouped}
+					item={runtimeSessionItem({
+						sessionOverrides: {
+							id: 4402,
+							matrixRoomId: '!dark-before:matrix.example.org'
+						} as any
+					})}
+				/>
+				<RuntimeCard
+					index={1}
+					grouped={grouped}
+					isGroupStart={!grouped}
+					item={runtimeSessionItem()}
+				/>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Frank, 1 Dec (*5, revised): in dark the selected card is the lowest
+ * surface, darker than the resting cards, for every Träger colour. A resting
+ * card's topic pill wears the accent colour; the selected card's pill steps
+ * up to the brand colour, with one even 1 px outline around topic and postcode.
+ */
+export const DarkSelectedCardAcrossBrands: Story = {
+	name: 'Dunkel — ausgewählte Karte dunkel, Pill in Markenfarbe (drei Träger)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<div
+				style={{
+					display: 'grid',
+					gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+					gap: 12
+				}}
+			>
+				{['#a5000a', '#1d4f91', '#2e7d32'].map((primary) => (
+					<DarkBrandColumn key={primary} primary={primary} />
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.sessionsListItem--active')
+			).toHaveLength(3)
+		);
+		for (const column of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-brand]'
+		)) {
+			const row = column.querySelector<HTMLElement>(
+				'.sessionsListItem--active'
+			)!;
+			const brand = computeOrisoPalette(
+				{ primary: column.dataset.brand! },
+				'dark'
+			).tokens;
+			const rgb = (hex: string) =>
+				`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+			const card = getComputedStyle(
+				part(row, '.sessionsListItem__content')
+			);
+			await waitFor(() =>
+				expect(card.backgroundColor).toBe(
+					rgb(brand['--oriso-selected-surface'])
+				)
+			);
+			// Darker than a resting card.
+			await expect(brand['--oriso-selected-surface']).toBe(
+				brand['--m3-surface-container-lowest']
+			);
+			const restRow = column.querySelector<HTMLElement>(
+				'.sessionsListItem:not(.sessionsListItem--active)'
+			)!;
+			const restTopic = getComputedStyle(
+				part(restRow, '.sessionsListItem__topic')
+			);
+			// Resting pill: accent colour. Selected pill: brand colour.
+			await expect(restTopic.backgroundColor).toBe(
+				rgb(brand['--m3-secondary-fixed'])
+			);
+			await expect(restTopic.color).toBe(
+				rgb(brand['--m3-on-secondary-fixed-variant'])
+			);
+			const topic = getComputedStyle(
+				part(row, '.sessionsListItem__topic')
+			);
+			const postcode = getComputedStyle(
+				part(row, '.sessionsListItem__postcode')
+			);
+			await expect(topic.backgroundColor).not.toBe(
+				restTopic.backgroundColor
+			);
+			// One even outline around the whole pill.
+			await expect(topic.borderTopWidth).toBe('1px');
+			await expect(postcode.borderTopWidth).toBe('1px');
+			await expect(topic.borderTopColor).toBe(postcode.borderTopColor);
+			await expect(postcode.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		}
+	}
+};
+
+/**
+ * Dark, grouped list (CodeRabbit on FE#2666): the selected card's topic and
+ * postcode keep one outline colour at rest and while focus is inside the card.
+ */
+export const DarkSelectedGroupedPillOutline: Story = {
+	name: 'Dunkel — gruppiert, Pill-Umriss bleibt einheitlich (auch mit Fokus)',
+	globals: { scheme: 'dark' },
+	render: () => {
+		seedMatrixRoom(2);
+		return <DarkBrandColumn primary="#a5000a" grouped />;
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const active = canvasElement.querySelector<HTMLElement>(
+				'.sessionsListItem--grouped.sessionsListItem--active'
+			);
+			expect(active).not.toBeNull();
+			return active!;
+		});
+		const outlines = () => [
+			getComputedStyle(part(row, '.sessionsListItem__topic'))
+				.borderTopColor,
+			getComputedStyle(part(row, '.sessionsListItem__postcode'))
+				.borderTopColor
+		];
+		const [restTopic, restPostcode] = outlines();
+		await expect(restPostcode).toBe(restTopic);
+		const focusable = row.querySelector<HTMLElement>(
+			'button, a[href], [tabindex]:not([tabindex="-1"])'
+		)!;
+		focusable.focus();
+		await waitFor(() => expect(row.matches(':focus-within')).toBe(true));
+		const [focusTopic, focusPostcode] = outlines();
+		await expect(focusPostcode).toBe(focusTopic);
 	}
 };

@@ -148,3 +148,100 @@
 		);
 	}
 }
+
+// Narrow list (Frank, 1 Dec 2026: three panes open, list about 200 px). The
+// text no longer wraps around the avatar and the marks: avatar left, name on
+// one line, the preview below it clamped to its lines with an ellipsis, and
+// the marks on a row of their own under the text (Mail stays rightmost).
+// Nothing is absolutely placed, so nothing can lie on top of the text.
+@container session-list-card (max-width: 340px) {
+	.sessionCard {
+		display: grid;
+		grid-template-columns: var(--card-avatar-width) minmax(0, 1fr);
+		grid-template-areas:
+			'avatar name'
+			'avatar preview'
+			'action action'
+			'trailing trailing';
+		column-gap: var(--card-gap);
+		align-items: center;
+		height: auto;
+		padding-bottom: 8px;
+	}
+
+	.sessionCard .sessionCard__flow,
+	.sessionCard .sessionCard__flowInner {
+		display: contents;
+	}
+
+	.sessionCard .sessionCard__name {
+		position: static;
+		grid-area: name;
+		min-width: 0;
+		align-self: end;
+	}
+
+	.sessionCard .sessionCard__name > * {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.sessionCard .sessionCard__avatar {
+		grid-area: avatar;
+		top: 0;
+		float: none;
+		align-self: start;
+		margin: 0;
+		shape-outside: none;
+	}
+
+	.sessionCard .sessionCard__spacer,
+	.sessionCard .sessionCard__reserve {
+		display: none;
+	}
+
+	// The clamp sits on the preview itself: a long message ends with an
+	// ellipsis on its last line instead of being cut through the middle.
+	.sessionCard .sessionCard__preview {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: var(--card-preview-lines);
+		grid-area: preview;
+		align-self: start;
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.sessionCard .sessionCard__preview > * {
+		overflow-wrap: break-word;
+	}
+
+	.sessionCard .sessionCard__trailing,
+	.sessionCard .sessionCard__action {
+		position: static;
+		height: auto;
+		min-height: 40px;
+		margin-top: 4px;
+	}
+
+	.sessionCard .sessionCard__trailing {
+		grid-area: trailing;
+		justify-self: end;
+		justify-content: flex-end;
+		gap: 4px;
+	}
+
+	.sessionCard .sessionCard__action {
+		grid-area: action;
+		justify-self: start;
+		min-width: 0;
+	}
+
+	// Touch targets: every mark in the row is at least 40 × 40 px.
+	.sessionCard .sessionCard__trailing > * {
+		min-width: 40px;
+		min-height: 40px;
+		justify-content: center;
+	}
+}

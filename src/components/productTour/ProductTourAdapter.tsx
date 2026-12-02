@@ -16,7 +16,11 @@ import {
 	TourRunState
 } from './tourEngine';
 import { subscribeToTourEvent } from './tourEvents';
-import { bringTargetIntoView, waitForTarget } from './targetReadiness';
+import {
+	bringTargetIntoView,
+	followTargetPosition,
+	waitForTarget
+} from './targetReadiness';
 import type {
 	TourDefinition,
 	TourEvent,
@@ -607,6 +611,23 @@ export const ProductTourAdapter = ({
 		document.body.classList.add(TOUR_RUNNING_BODY_CLASS);
 		return () => document.body.classList.remove(TOUR_RUNNING_BODY_CLASS);
 	}, [listening]);
+
+	// The spotlight follows its target when a pane around it scrolls
+	// sideways or the layout shifts: Joyride re-measures on a window scroll.
+	useEffect(() => {
+		if (!listening || !currentTarget) {
+			return undefined;
+		}
+		const target = document.querySelector(
+			tourTargetSelector(currentTarget)
+		);
+		if (!target) {
+			return undefined;
+		}
+		return followTargetPosition(target, () =>
+			window.dispatchEvent(new Event('scroll'))
+		);
+	}, [currentTarget, listening, readyIndex]);
 
 	useEffect(() => {
 		if (!currentAdvanceOn || !listening) {
