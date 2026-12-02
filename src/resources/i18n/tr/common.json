@@ -4404,6 +4404,7 @@
 			"info": {
 				"NONE": "Bu talep için bir karar istenmez. Mesaj, önceden onay alınmadan yapılan inceleme hakkında sizi bilgilendirir.",
 				"OPT_IN": "Bu talep için onayınız gerekir. Onay olmadan talepte bulunan uzman erişemez. Kararınız yalnızca bu talep için geçerlidir.",
+				"takeover": "Onayınız danışmanlığı kimin sürdüreceğini belirler. Reddederseniz mevcut danışmanınız sorumlu olmaya devam eder; talepte bulunan meslektaş zaten sahip olduğu okuma erişimini korur.",
 				"OPT_OUT": "İnceleme önceden onay alınmadan başlar. Bu talebe itiraz edebilirsiniz. Ancak tamamlanmış bir devir bu şekilde geri alınmaz.",
 				"accessCopy": "Yalnızca sorumlu merkez ve özel olarak yetkilendirilmiş uzman erişebilir. Dışarıdan kişiler ve platform işletmecisi erişemez.",
 				"accessTitle": "Korumalı erişim",
@@ -4421,6 +4422,12 @@
 				"takeoverContinues": "İtirazınız kaydedildi. Daha önce tamamlanmış olan devir geçerliliğini korur.",
 				"title": "Danışmanlığınıza erişim",
 				"description": "Danışmanlık merkezinizde uzman görüşü ve görev devri için."
+			},
+			"takeover": {
+				"title": "Yeni bir danışman vakanızı devralmak istiyor",
+				"copy": "Onaylarsanız bu kişi danışmanlığınıza devam eder. Reddederseniz hiçbir şey değişmez.",
+				"approve": "Onayla",
+				"decline": "Reddet"
 			}
 		},
 		"denied": {
@@ -4552,7 +4559,9 @@
 			"notice": "Salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"noticeUntil": "{{until}} tarihine kadar salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"extend": "Erişimi uzat",
-			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
+			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar.",
+			"teamTakeoverPending": "Bu vakayı devralmak istediniz. Danışmanlık alan kişi onaylar onaylamaz bu vakada siz yazarsınız.",
+			"teamTakeoverFailed": "Devralma isteği gönderilemedi. Lütfen tekrar deneyin."
 		},
 		"objectConfirm": {
 			"title": "Bu devre itiraz etmek istiyor musunuz?",
@@ -6193,7 +6202,10 @@
 			"plusMenu": {
 				"menuLabel": "Ekle veya devret",
 				"supervisionHint": "Bir meslektaşınız görüşmeyi izler. Vaka sizde kalır.",
-				"handoverHint": "Vaka tamamen bir meslektaşınıza geçer. Vakayı siz devredersiniz."
+				"handoverHint": "Vaka tamamen bir meslektaşınıza geçer. Vakayı siz devredersiniz.",
+				"teamTakeover": "Vakayı devral",
+				"teamTakeoverHint": "Danışmanlık alan kişiden onay istenir. Ardından bu vakada siz yazarsınız.",
+				"teamTakeoverPending": "İstendi. Danışmanlık alan kişinin onayı bekleniyor."
 			}
 		}
 	},

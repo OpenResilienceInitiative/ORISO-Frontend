@@ -315,6 +315,7 @@ import {
 import { anonymousGateKeys } from './anonymousGateStorage';
 import { useMatrixTyping } from './useMatrixTyping';
 import type { CaseHandoverStatus } from '../../api/apiCaseHandover';
+import { useTeamTakeover } from '../caseHandover/useTeamTakeover';
 import type { TeamDiscussionStatus } from '../../api/apiTeamDiscussion';
 import {
 	getPracticeSnapshot,
@@ -434,6 +435,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!isCoAccessViewer &&
 		isTeamCounsellingReader({ activeSession, userData, type });
 	const isReadOnlyViewer = isCoAccessViewer || isTeamReader;
+	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
+	// over from the header "+"; the advice seeker has to agree first.
+	const teamTakeover = useTeamTakeover({
+		enabled: isTeamReader,
+		sessionId: activeSession.item?.id,
+		actorId: userData?.userId,
+		status: props.caseHandoverStatus,
+		onStatusChange: props.onCaseHandoverStatusChange
+	});
 	// ADR-008: per-session supervision side room id (shared by all supervisor
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
@@ -3898,6 +3908,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				>
 					{!isEmbeddedNotificationsView && (
 						<SessionHeaderComponent
+							teamTakeover={teamTakeover}
 							consultantAbsent={
 								activeSession.consultant &&
 								activeSession.consultant.absent
@@ -4580,6 +4591,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						ownerName={pickDisplayOrUsername(
 							activeSession.consultant
 						)}
+						takeoverPending={teamTakeover?.pending}
+						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
 				{!isRejectedSession &&

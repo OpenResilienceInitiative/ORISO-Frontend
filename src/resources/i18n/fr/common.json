@@ -4404,6 +4404,7 @@
 			"info": {
 				"NONE": "Aucune décision n’est demandée pour cette demande. Ce message vous informe de la consultation sans consentement préalable.",
 				"OPT_IN": "Cette demande nécessite votre accord. Sans lui, le professionnel demandeur n’a pas accès. Votre décision concerne uniquement cette demande.",
+				"takeover": "Votre accord détermine qui poursuit votre accompagnement. Si vous refusez, votre conseiller ou conseillère actuel·le reste responsable ; la personne qui a fait la demande conserve son accès en lecture existant.",
 				"OPT_OUT": "La consultation commence sans consentement préalable. Vous pouvez vous opposer à cette demande. Un transfert déjà effectué n’est pas annulé pour autant.",
 				"accessCopy": "Seuls le service compétent et le professionnel expressément autorisé ont accès. Ni les personnes extérieures ni l’exploitant de la plateforme n’y ont accès.",
 				"accessTitle": "Accès protégé",
@@ -4421,6 +4422,12 @@
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
+			},
+			"takeover": {
+				"title": "Un·e nouveau·elle conseiller·ère souhaite reprendre votre dossier",
+				"copy": "Si vous acceptez, cette personne poursuit votre accompagnement. Si vous refusez, rien ne change.",
+				"approve": "Accepter",
+				"decline": "Refuser"
 			}
 		},
 		"denied": {
@@ -4552,7 +4559,9 @@
 			"notice": "Accès en lecture seule : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
-			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages.",
+			"teamTakeoverPending": "Vous avez demandé à reprendre ce dossier. Dès que la personne qui demande conseil accepte, vous y écrivez.",
+			"teamTakeoverFailed": "La reprise n'a pas pu être demandée. Veuillez réessayer."
 		},
 		"objectConfirm": {
 			"title": "Vous opposer à ce transfert ?",
@@ -6193,7 +6202,10 @@
 			"plusMenu": {
 				"menuLabel": "Ajouter ou transmettre",
 				"supervisionHint": "Une ou un collègue suit l’échange. Le dossier reste chez vous.",
-				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez."
+				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez.",
+				"teamTakeover": "Reprendre le dossier",
+				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
+				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
 		}
 	},

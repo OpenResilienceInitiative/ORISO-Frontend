@@ -285,6 +285,11 @@ interface CaseHandoverConsentCardProps {
 	 */
 	consentGranted?: boolean;
 	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a Teamberatung colleague asks to take
+	 * the case over: "Neue:r Berater:in möchte Ihren Fall übernehmen".
+	 */
+	takeover?: boolean;
+	/**
 	 * OPT_OUT: saves the standing rule "ask before every access". When given,
 	 * the objection popup offers it as an unticked option and calls this only
 	 * when it was ticked and the objection confirmed (product owner, 2 Dec
@@ -308,6 +313,7 @@ export const CaseHandoverConsentCard = ({
 	futurePreference,
 	futurePreferenceInDialog,
 	onSetupNotifications,
+	takeover = false,
 	onAlwaysAskInFuture
 }: CaseHandoverConsentCardProps) => {
 	const { t: translate } = useTranslation();
@@ -356,12 +362,16 @@ export const CaseHandoverConsentCard = ({
 		? translate('caseHandover.consent.info.noticeTitle')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.title')
-			: translate('caseHandover.consent.title');
+			: takeover
+				? translate('caseHandover.consent.takeover.title')
+				: translate('caseHandover.consent.title');
 	const messageCopy = isInformational
 		? translate('caseHandover.consent.info.noticeCopy')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.prompt')
-			: translate('caseHandover.consent.copy');
+			: takeover
+				? translate('caseHandover.consent.takeover.copy')
+				: translate('caseHandover.consent.copy');
 
 	const assistant = useAssistantIdentity();
 	const messageBody = (
@@ -423,7 +433,9 @@ export const CaseHandoverConsentCard = ({
 							{
 								id: 'caseHandoverConsentApprove',
 								label: translate(
-									'caseHandover.consent.approve'
+									takeover
+										? 'caseHandover.consent.takeover.approve'
+										: 'caseHandover.consent.approve'
 								),
 								variant: 'primary',
 								icon: <CheckIcon />,
@@ -435,7 +447,9 @@ export const CaseHandoverConsentCard = ({
 							{
 								id: 'caseHandoverConsentDecline',
 								label: translate(
-									'caseHandover.consent.decline'
+									takeover
+										? 'caseHandover.consent.takeover.decline'
+										: 'caseHandover.consent.decline'
 								),
 								variant: 'tonal',
 								icon: <CloseIcon />,
@@ -499,6 +513,7 @@ export const CaseHandoverConsentCard = ({
 			<CaseHandoverInfoDialog
 				open={infoOpen}
 				mode={mode}
+				takeover={takeover}
 				onClose={() => setInfoOpen(false)}
 				onSetupNotifications={onSetupNotifications}
 			>
@@ -529,12 +544,14 @@ export const CaseHandoverConsentCard = ({
 export const CaseHandoverInfoDialog = ({
 	open,
 	mode,
+	takeover = false,
 	onClose,
 	onSetupNotifications,
 	children
 }: {
 	open: boolean;
 	mode: 'OPT_IN' | 'OPT_OUT' | 'NONE';
+	takeover?: boolean;
 	onClose: () => void;
 	onSetupNotifications?: () => void;
 	children?: React.ReactNode;
@@ -582,7 +599,13 @@ export const CaseHandoverInfoDialog = ({
 					<h3>
 						{translate('caseHandover.consent.info.choiceTitle')}
 					</h3>
-					<p>{translate(`caseHandover.consent.info.${mode}`)}</p>
+					<p>
+						{translate(
+							takeover
+								? 'caseHandover.consent.info.takeover'
+								: `caseHandover.consent.info.${mode}`
+						)}
+					</p>
 				</section>
 				<section>
 					<ProtectedAccessIcon aria-hidden focusable="false" />

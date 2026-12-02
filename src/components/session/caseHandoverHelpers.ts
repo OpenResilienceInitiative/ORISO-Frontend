@@ -116,7 +116,7 @@ export const isCaseHandoverCandidate = ({
  * model it was created under (`caseSharingModel`); only a case created before
  * the model was stamped falls back to its team flag.
  */
-const isTeamCase = (
+export const isTeamCase = (
 	item: CaseHandoverSessionInput['item'] | null | undefined
 ): boolean =>
 	item?.caseSharingModel

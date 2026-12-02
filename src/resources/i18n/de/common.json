@@ -4433,6 +4433,7 @@
 				"needCopy": "Eine weitere Fachkraft kann kurz unterstützen, etwa für einige Stunden. Bei Urlaub oder Krankheit kann jemand aus Ihrer Beratungsstelle übernehmen.",
 				"choiceTitle": "Ihre Einwilligung",
 				"OPT_IN": "Für diese Anfrage ist Ihre Zustimmung nötig. Ohne sie erhält die anfragende Fachkraft keinen Zugriff. Ihre Entscheidung gilt nur für diese Anfrage.",
+				"takeover": "Ihre Zustimmung entscheidet, wer die Beratung weiterführt. Wenn Sie ablehnen, bleibt die bisherige Beratungsperson zuständig; die anfragende Fachkraft behält ihre bereits bestehende Leseeinsicht.",
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Sie können dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert Sie über die Einsichtnahme ohne vorherige Einwilligung.",
 				"accessTitle": "Geschützter Zugriff",
@@ -4444,6 +4445,12 @@
 				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.",
 				"takeoverContinues": "Ihr Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in Ihrer Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte Ihren Fall übernehmen",
+				"copy": "Wenn Sie zustimmen, führt diese Person Ihre Beratung weiter. Wenn Sie ablehnen, bleibt alles wie bisher.",
+				"approve": "Zustimmen",
+				"decline": "Ablehnen"
 			}
 		},
 		"denied": {
@@ -4575,7 +4582,9 @@
 			"notice": "Nur Lesezugriff: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"noticeUntil": "Nur Lesezugriff bis {{until}}: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"extend": "Zugriff verlängern",
-			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten."
+			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten.",
+			"teamTakeoverPending": "Sie haben die Übernahme angefragt. Sobald die ratsuchende Person zustimmt, schreiben Sie in diesem Fall.",
+			"teamTakeoverFailed": "Die Übernahme konnte nicht angefragt werden. Bitte versuchen Sie es erneut."
 		},
 		"objectConfirm": {
 			"title": "Dieser Übergabe widersprechen?",
@@ -6218,7 +6227,10 @@
 			"plusMenu": {
 				"menuLabel": "Hinzufügen oder übergeben",
 				"supervisionHint": "Eine Kollegin oder ein Kollege schaut mit. Der Fall bleibt bei Ihnen.",
-				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab."
+				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab.",
+				"teamTakeover": "Fall übernehmen",
+				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
+				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
 		}
 	},
