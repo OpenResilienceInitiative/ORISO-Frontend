@@ -370,7 +370,13 @@ describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
 
 describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
 	it('opens the reminder dialog from the ⋮ of a booked appointment', async () => {
-		renderCard(booked, { viewer: 'asker' });
+		renderCard(
+			{
+				kind: 'created',
+				slot: { start: new Date(Date.now() + 86400000) }
+			},
+			{ viewer: 'asker' }
+		);
 		await act(async () =>
 			screen.getByRole('button', { name: 'message.menu.open' }).click()
 		);

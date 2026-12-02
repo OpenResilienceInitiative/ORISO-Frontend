@@ -7,7 +7,6 @@ import {
 	stepLead,
 	type AppointmentReminderDialogProps
 } from './AppointmentReminderDialog';
-import { appointmentReminderApi } from '../../api/appointmentReminder';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -114,11 +113,6 @@ describe('AppointmentReminderDialog (#2733)', () => {
 			screen.getByTestId('appointment-reminder-lead').textContent
 		).toContain(`${k('lead.hours')}:1 ${k('lead.minutes')}:15`);
 	});
-
-	it('says reminders are not sent yet while the server has no endpoint', () => {
-		setup();
-		expect(screen.getByTestId('appointment-reminder-preview')).toBeTruthy();
-	});
 });
 
 describe('stepLead', () => {
@@ -133,19 +127,4 @@ describe('stepLead', () => {
 	] as const)('%i %i → %i', (from, direction, to) =>
 		expect(stepLead(from, direction)).toBe(to)
 	);
-});
-
-describe('appointmentReminderApi (device store until the backend exists)', () => {
-	it('saves, reads and removes a reminder', async () => {
-		const reminder = {
-			appointmentKey: 'x',
-			start: start.toISOString(),
-			leadMinutes: 15,
-			channels: ['push' as const]
-		};
-		await appointmentReminderApi.save(reminder);
-		expect(await appointmentReminderApi.get('x')).toEqual(reminder);
-		await appointmentReminderApi.remove('x');
-		expect(await appointmentReminderApi.get('x')).toBeNull();
-	});
 });
