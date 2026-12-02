@@ -515,7 +515,7 @@ export const AppointmentNoticeMessage = ({
  * the room lends its create dialog (its counsellor, a running conversation,
  * nothing booked yet), "Im Kalender öffnen" only with "Meine Termine".
  */
-export const AppointmentNoticeCard = ({
+const BoundAppointmentNoticeCard = ({
 	notice,
 	sessionId,
 	byName,
@@ -554,8 +554,6 @@ export const AppointmentNoticeCard = ({
 	useEffect(() => {
 		if (!reminderOpen || !start || !sessionId || readOnly) return;
 		let live = true;
-		setKey('');
-		setFailed(false);
 		void resolveReminderKey(sessionId, start, end)
 			.then(async (key) => {
 				const found = await appointmentReminderApi.get(
@@ -599,9 +597,10 @@ export const AppointmentNoticeCard = ({
 	const pushState: PushState = notificationsSupported()
 		? Notification.permission
 		: 'denied';
+	const [openedAt] = useState(() => Date.now());
 	const canRemind =
 		!readOnly &&
-		Boolean(sessionId && start && start > Date.now()) &&
+		Boolean(sessionId && start && start > openedAt) &&
 		notice.kind !== 'cancelled';
 
 	const actions = readOnly
@@ -674,4 +673,20 @@ export const AppointmentNoticeCard = ({
 			/>
 		</>
 	);
+};
+
+/** Personal choices and in-flight requests belong to one viewer and slot. */
+export const AppointmentNoticeCard = (
+	props: Parameters<typeof BoundAppointmentNoticeCard>[0]
+) => {
+	const { userData } = useContext(UserDataContext);
+	const slot = 'slot' in props.notice ? props.notice.slot : undefined;
+	const scope = JSON.stringify([
+		userData?.userName,
+		props.sessionId,
+		slot?.start,
+		slot?.end,
+		props.notice.kind
+	]);
+	return <BoundAppointmentNoticeCard key={scope} {...props} />;
 };
