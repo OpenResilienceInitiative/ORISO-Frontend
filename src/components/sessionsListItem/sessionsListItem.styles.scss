@@ -1389,7 +1389,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		flex: none;
 		align-items: center;
 		gap: 8px;
-		padding: 8px 16px 16px;
+		padding: $grid-base $grid-base-two $grid-base-two;
 
 		// The selected card's filled button keeps the SplitButton's own pair
 		// (--m3-primary with --m3-on-primary). A fixed light pink here read
@@ -1481,6 +1481,21 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		&--kindInRow .sessionCard__trailing {
 			display: none;
+		}
+
+		// A found case's appointment in the Mail row (FE#2716, Frank 2 Dec
+		// 2026): the button starts at the card's left content edge, level
+		// with the avatar and "Fall auswählen" below, so the date has room.
+		// Mail stays on the right.
+		&--appointmentInMailRow .sessionCard .sessionCard__action {
+			left: var(--card-inset);
+		}
+
+		// Stacked on the select row, the two rows sit at half the usual gap
+		// (the body's bottom inset plus the row's own $grid-base), so the
+		// card does not grow into an endless scroll.
+		&--appointmentInMailRow .sessionCard {
+			margin-bottom: calc((var(--card-inset) + #{$grid-base}) / -2);
 		}
 	}
 

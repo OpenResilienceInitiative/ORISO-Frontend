@@ -1539,6 +1539,13 @@ export const SessionListItemComponent = ({
 	// (ADR-024); the appointment moves into the message line.
 	const caseHandoverInRow = handover.inRow;
 	const caseHandoverActionInPreview = handover.inPreview;
+	// The appointment sits in the Mail row, the select row stacked below it
+	// (FE#2716): the row starts at the card's edge and sits closer.
+	const appointmentInMailRow = Boolean(
+		!(canShowCaseHandoverAction && !caseHandoverBatchMode) &&
+			caseHandoverInRow &&
+			appointmentAction
+	);
 	const caseHandoverRow = caseHandoverInRow && (
 		<div
 			className="sessionsListItem__appointment sessionsListItem__appointment--select"
@@ -1937,6 +1944,8 @@ export const SessionListItemComponent = ({
 					grouped
 				}),
 				appointmentAction && 'sessionsListItem--withAppointment',
+				appointmentInMailRow &&
+					'sessionsListItem--appointmentInMailRow',
 				flyoutOpen && 'sessionsListItem--menuOpen',
 				isAnonymousChat && `sessionsListItem--anonymous`,
 				!isChatActive && !isItemUnread && 'sessionsListItem--read'
@@ -2341,7 +2350,7 @@ export const SessionListItemComponent = ({
 					action={
 						canShowCaseHandoverAction && !caseHandoverBatchMode ? (
 							caseHandoverAction()
-						) : caseHandoverInRow && appointmentAction ? (
+						) : appointmentInMailRow ? (
 							<CardOwnControls
 								className="sessionsListItem__previewAppointment"
 								dataCy="session-card-preview-appointment"

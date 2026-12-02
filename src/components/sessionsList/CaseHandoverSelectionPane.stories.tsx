@@ -553,6 +553,48 @@ const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
 	await expect(box.top).toBeGreaterThanOrEqual(name.bottom);
 };
 
+/**
+ * FE#2716 (Frank, 2 Dec 2026): the appointment in the Mail row starts at the
+ * card's left content edge, level with "Fall auswählen" below, so the date
+ * has room; stacked on the select row, the two rows sit at half the usual
+ * gap. The usual gap is the one between Mail's row and the select row on a
+ * case without an appointment (7001); rows are measured, as the CSS spaces
+ * them (the 24 px mark row, the select button).
+ */
+const expectAppointmentRowAtCardEdge = async (canvasElement: HTMLElement) => {
+	const stacked = cardOf(canvasElement, 7002);
+	const plain = cardOf(canvasElement, 7001);
+	const appointment = stacked
+		.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!
+		.getBoundingClientRect();
+	const selectOf = (card: HTMLElement) =>
+		card
+			.querySelector<HTMLElement>(
+				'[data-cy="session-card-handover-select-row"] .splitButton'
+			)!
+			.getBoundingClientRect();
+	const select = selectOf(stacked);
+	// (a) Same left edge as the select button below (and the avatar).
+	await expect(Math.abs(appointment.left - select.left)).toBeLessThanOrEqual(
+		1
+	);
+	// (b) Half the usual gap between the Mail row and the select row.
+	const actionRow = stacked
+		.querySelector<HTMLElement>('.sessionCard__action')!
+		.getBoundingClientRect();
+	const mailRow = plain
+		.querySelector<HTMLElement>('.sessionCard__trailing')!
+		.getBoundingClientRect();
+	const usualGap = selectOf(plain).top - mailRow.bottom;
+	const stackedGap = select.top - actionRow.bottom;
+	await expect(usualGap).toBeGreaterThan(0);
+	await expect(Math.abs(stackedGap - usualGap / 2)).toBeLessThanOrEqual(1);
+	// Still apart: the buttons themselves do not touch.
+	await expect(select.top).toBeGreaterThan(appointment.bottom);
+};
+
 const openMenuOf = async (
 	canvasElement: HTMLElement,
 	id: number,
@@ -788,6 +830,7 @@ export const AppointmentBesideMail: Story = {
 		await expect(split.classList).toContain('splitButton--outlined');
 		await expect(split.textContent).toContain('10:00');
 		await expectInMailRow(card, split);
+		await expectAppointmentRowAtCardEdge(canvasElement);
 		const splitBox = split.getBoundingClientRect();
 		// Who is who above it; the appointment takes the hint's row.
 		await expectWhoIsWho(card, {
@@ -975,5 +1018,6 @@ export const Phone390: Story = {
 				'[data-cy="session-card-preview-appointment"] .splitButton'
 			)!
 		);
+		await expectAppointmentRowAtCardEdge(canvasElement);
 	}
 };
