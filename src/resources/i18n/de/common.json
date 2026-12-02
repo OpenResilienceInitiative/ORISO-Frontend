@@ -539,6 +539,10 @@
 				"empty": {
 					"title": "Teamberatung starten",
 					"text": "Schreiben Sie unten die erste Nachricht an Ihr Team."
+				},
+				"archivedNotice": {
+					"title": "Teamberatung archiviert",
+					"text": "Die Anfrage wurde angenommen ({{date}}). Die Teamberatung ist damit abgeschlossen; der Verlauf bleibt für das Team lesbar."
 				}
 			}
 		},

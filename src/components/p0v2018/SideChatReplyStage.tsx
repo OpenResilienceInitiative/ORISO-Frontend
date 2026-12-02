@@ -553,7 +553,9 @@ export function SideChatReplyStage({
 						<PanelHeader
 							kind="team"
 							title={teamTitle}
-							name={CLIENT_NAME}
+							// Same as the app: the heading names the room.
+							name={teamTitle}
+							subtitle={CLIENT_NAME}
 							chip={copy('chatStage.panel.team.onlyMarker')}
 							participants={[counsellor, teamMateA, teamMateB]}
 							// New for *7: group call from the team side chat,
