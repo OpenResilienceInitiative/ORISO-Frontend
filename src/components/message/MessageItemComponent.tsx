@@ -1459,9 +1459,15 @@ export const MessageItemComponent = ({
 	const acceptedDescription = translate(
 		'notifications.events.inquiryAccepted.text'
 	);
+	/* A takeover's stored description is the client-safe text the admin
+	   configured for the reason (UserService resolves it in the session
+	   language; never the internal reason or explanation). It is what the
+	   advice seeker is meant to read, so the generic client wording only fills
+	   in when the server sent none. */
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
-		: isClientWordedTakeover(parsedMessage)
+		: isClientWordedTakeover(parsedMessage) &&
+			  !parsedMessage.systemNotificationDescription?.trim()
 			? translate('caseHandover.systemMessage.tookOverBody', {
 					advisor: parsedMessage.systemNotificationUsername
 				})
