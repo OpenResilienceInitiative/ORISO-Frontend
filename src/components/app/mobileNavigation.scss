@@ -132,8 +132,8 @@ $mobile-nav-top-inset: 0.375rem;
 	/* Liquid glass: a thin veil of the bright surface (near white in light,
 	   a lifted grey in dark) over a blurred, saturated backdrop, so the
 	   content behind stays visible. A light rim catches the top edge. */
-	--oriso-mobile-bar-tint: 42%;
-	--oriso-mobile-bar-blur: 14px;
+	--oriso-mobile-bar-tint: 50%;
+	--oriso-mobile-bar-blur: 24px;
 
 	display: flex;
 	align-items: stretch;
@@ -361,14 +361,23 @@ $mobile-nav-top-inset: 0.375rem;
 		margin-inline: 0.75rem;
 		padding: 0.5rem 0.5rem 0.625rem;
 		border-radius: 1.75rem;
+
+		// Milky, not opaque: the page shows through as soft shapes and
+		// colour, never as readable text (a strong blur under a light veil).
 		background: color-mix(
 			in srgb,
-			var(--m3-surface-bright, #fff) 86%,
+			var(--m3-surface-bright, #fff) 62%,
 			transparent
 		);
-		backdrop-filter: blur(30px) saturate(180%);
+		backdrop-filter: blur(40px) saturate(180%) brightness(1.04);
 		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+			inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+			inset 0 0 0 1px
+				color-mix(
+					in srgb,
+					var(--m3-outline-variant, #c4c7c8) 45%,
+					transparent
+				),
 			0 1rem 3rem
 				color-mix(in srgb, var(--m3-shadow, #000) 26%, transparent),
 			0 0.125rem 0.5rem
