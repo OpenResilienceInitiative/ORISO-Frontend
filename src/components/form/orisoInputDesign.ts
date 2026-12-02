@@ -24,6 +24,9 @@ export const orisoInputColors = {
 	onPrimary: 'var(--m3-on-primary, #ffffff)',
 	primaryDark: 'var(--m3-primary-hover, #7e0008)',
 	error: 'var(--oriso-input-error, var(--oriso-error-text, var(--m3-error, #b1005e)))',
+	// Good news (e.g. "password is identical", W6): the scheme-aware success
+	// role, so it never borrows the brand or error colour.
+	success: 'var(--m3-success, #0a882f)',
 	focus: 'var(--m3-primary, #a5000a)',
 	// State layers stay rgba literals: these are single CSS-in-JS values,
 	// so there is no second declaration to fall back to — an engine
@@ -271,5 +274,20 @@ export const orisoSelectMenuProps = {
 					backgroundColor: orisoInputColors.hoverLayer
 				}
 		}
+	}
+} as const;
+
+/**
+ * W6: a field whose value is confirmed (repeat password matches). Frame and
+ * helper text carry the success role, also while focused, so the positive
+ * message does not read as an error in a red brand.
+ */
+export const orisoSuccessFieldSx = {
+	'& .MuiOutlinedInput-root fieldset, & .MuiOutlinedInput-root:hover fieldset, & .MuiOutlinedInput-root.Mui-focused fieldset':
+		{
+			borderColor: orisoInputColors.success
+		},
+	'& .MuiFormHelperText-root': {
+		color: `${orisoInputColors.success} !important`
 	}
 } as const;

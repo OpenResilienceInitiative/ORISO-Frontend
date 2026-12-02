@@ -44,6 +44,7 @@ import {
 	registrationScreenTitleSx
 } from '../registrationDesign/registrationDesign';
 import { OrisoTextField } from '../../form/OrisoTextField';
+import { orisoSuccessFieldSx } from '../../form/orisoInputDesign';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { IdentitySuggestButton } from './IdentitySuggestButton';
 import {
@@ -867,13 +868,11 @@ export const AccountData: FC<{
 										)
 									: undefined
 						}
-						FormHelperTextProps={{
-							sx: repeatPasswordMatches
-								? {
-										color: `${registrationMd3.primaryText} !important`
-									}
+						FormHelperTextProps={
+							repeatPasswordMatches
+								? { className: 'orisoFieldFeedback--success' }
 								: undefined
-						}}
+						}
 						fullWidth
 						autoComplete="new-password"
 						inputProps={{
@@ -921,7 +920,10 @@ export const AccountData: FC<{
 								</InputAdornment>
 							)
 						}}
-						sx={{ mt: gap('20px') }}
+						sx={[
+							{ mt: gap('20px') },
+							repeatPasswordMatches ? orisoSuccessFieldSx : {}
+						]}
 					/>
 				</>
 			) : (

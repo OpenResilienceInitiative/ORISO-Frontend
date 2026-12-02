@@ -462,3 +462,29 @@ describe('registration submits no display name (#2210)', () => {
 		}
 	);
 });
+
+describe('repeat password matches (W6)', () => {
+	it('marks the "identical" helper as success, not as an error', async () => {
+		setAccountDataDraft({
+			identity: generatePseudonym('de'),
+			generatedUsername: 'generated_login_1234',
+			username: 'fixed_login',
+			password: 'Sichere-Passphrase9!',
+			repeatPassword: 'Sichere-Passphrase9!',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		renderAccountData(tenantWith({}));
+		const helper = await screen.findByText(
+			'registration.account.repeatPassword.success'
+		);
+		await waitFor(() =>
+			expect(
+				screen.getByText('registration.account.repeatPassword.success')
+					.className
+			).toContain('orisoFieldFeedback--success')
+		);
+		expect(helper.className).not.toContain('Mui-error');
+	});
+});
