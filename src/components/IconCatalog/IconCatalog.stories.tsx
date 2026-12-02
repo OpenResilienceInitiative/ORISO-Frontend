@@ -4,6 +4,12 @@ import { useMemo, useState } from 'react';
 import { getEventIcon } from '../notificationsCenter/eventDescriptors/icons';
 import { ReactComponent as PlaceholderIcon } from '../../resources/img/icons/placeholder.svg';
 import catalog from './iconCatalog.generated.json';
+import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
+import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import {
+	avatarFilesOfSet,
+	type AskerAvatarSetId
+} from '../../utils/avatarSets';
 import './iconCatalog.styles.scss';
 
 type CatalogEntry = (typeof catalog)[number];
@@ -417,6 +423,75 @@ export const ApprovedTimelineAssets: Story = {
 		docs: {
 			description: {
 				story: 'Confirmed in the interactive icon review. These examples resolve the same event components as the runtime timeline; the placeholder is deliberately not assigned to an event. See Organisms/NotificationsCenter/Approved Event Icons for row, selected and detail rendering.'
+			}
+		}
+	}
+};
+
+const AVATAR_SET_LABELS: Record<AskerAvatarSetId, string> = {
+	animals: 'Tiere (animals)',
+	geometry: 'Geometrie (geometry)',
+	persons: 'Personen (persons)'
+};
+
+/**
+ * ORISO-Admin#1527 / FE#1630: the three avatar sets an admin can choose, each
+ * drawing on a palette colour as the app renders it. All files live flat in
+ * `public/static/anon-animals` (the folder ORISO-ElementCall reads, FE#1825);
+ * the set is in the name: `geometry-*`, `person-*`, everything else an animal.
+ */
+export const AvatarSets: Story = {
+	render: () => (
+		<main className="iconCatalog">
+			<header className="iconCatalog__header">
+				<div>
+					<h1>Avatar sets</h1>
+					<p>
+						Chosen per audience in Admin → Erscheinungsbild.
+						Counsellors may additionally get initials (no drawing).
+						Geometry and persons: Noun Project, Noun Pro licence.
+					</p>
+				</div>
+			</header>
+			{(['animals', 'geometry', 'persons'] as const).map((set) => {
+				const files = avatarFilesOfSet(set);
+				return (
+					<section
+						key={set}
+						aria-label={AVATAR_SET_LABELS[set]}
+						className="iconCatalog__avatarSet"
+					>
+						<h2>
+							{AVATAR_SET_LABELS[set]} · {files.length}
+						</h2>
+						<div
+							style={{
+								display: 'flex',
+								flexWrap: 'wrap',
+								gap: 8
+							}}
+						>
+							{files.map((file) => (
+								<span key={file} title={file}>
+									<AnimalAvatar
+										avatar={{
+											...generateAvatarForUser(file),
+											file
+										}}
+										size={40}
+									/>
+								</span>
+							))}
+						</div>
+					</section>
+				);
+			})}
+		</main>
+	),
+	parameters: {
+		docs: {
+			description: {
+				story: 'Every drawing of every avatar set, rendered through the same AnimalAvatar the chat uses. A missing file shows initials there, so a gap here is a bug.'
 			}
 		}
 	}

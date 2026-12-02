@@ -31,8 +31,8 @@ interface MemberAvatarStackProps {
 }
 
 /**
- * Overlapping participant avatars with a "+N" chip for the members that do
- * not fit (#1193 Job 2). Layout only — ordering and live updates are the
+ * Overlapping participant avatars with a "+N" badge for the members that do
+ * not fit (#1193 Job 2; badge like the session-list card, Frank 1 Dec 2026). Layout only — ordering and live updates are the
  * caller's job (see GroupChatHeader).
  */
 export const MemberAvatarStack: React.FC<MemberAvatarStackProps> = ({
@@ -62,8 +62,13 @@ export const MemberAvatarStack: React.FC<MemberAvatarStackProps> = ({
 	const uniqueCount = new Set(
 		members.map((member) => member.userId).filter(Boolean)
 	).size;
+	// The "+N" badge sits on the last face, so one face always stays.
 	const visibleCount = useMemo(
-		() => computeVisibleAvatarCount(uniqueCount, availableWidth, metrics),
+		() =>
+			Math.max(
+				Math.min(uniqueCount, 1),
+				computeVisibleAvatarCount(uniqueCount, availableWidth, metrics)
+			),
 		[uniqueCount, availableWidth, metrics]
 	);
 	const stack = (
@@ -72,6 +77,9 @@ export const MemberAvatarStack: React.FC<MemberAvatarStackProps> = ({
 			maxVisible={visibleCount}
 			size={metrics.avatarSize}
 			overlap={metrics.overlap}
+			// Frank, 1 Dec 2026: the session-list card's stack in every
+			// header — three faces, then a "+N" badge that lists the rest.
+			overflowStyle="badge"
 			className="sessionInfo__participants"
 			data-cy="group-header-participants"
 		/>

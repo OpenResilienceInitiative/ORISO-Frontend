@@ -133,7 +133,9 @@ export default defineConfig({
 						// lottie-web's readiness timer outlives short files' jsdom (#1977).
 						'./src/test/noLottie.ts',
 						// Unmocked requests fail at once instead of settling after teardown.
-						'./src/test/noNetwork.ts'
+						'./src/test/noNetwork.ts',
+						// W15: the per-session attachment release must not leak between tests.
+						'./src/test/forgetReleasedAttachments.ts'
 					],
 					// The app's runtimeConfig reads REACT_APP_* vars at module load and
 					// throws if the Keycloak realm is missing. Vite only auto-loads VITE_*

@@ -23,8 +23,16 @@ import {
 	SessionSearchPanelLabels,
 	SessionSearchPersonOption
 } from './SessionSearchPanel';
+import {
+	buildSearchPeopleResults,
+	type SessionToolbarPair
+} from './sessionSearchPeople';
+import * as pseudonymGenerator from '../../utils/pseudonymGenerator';
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const labels: SessionSearchPanelLabels = {
 	refineHint: 'Refine your search further using filters',
@@ -102,6 +110,30 @@ describe('SessionSearchPanel — animal avatars (JOB4)', () => {
 		renderPanel({ people: [person(1)] });
 
 		expect(screen.queryByText('PE')).toBeNull();
+	});
+
+	it('uses the username for the animal when the result shows a different name', () => {
+		const paintAvatar = vi
+			.spyOn(pseudonymGenerator, 'renderAvatarSvg')
+			.mockResolvedValue('<svg></svg>');
+		const pair = {
+			raw: {
+				user: { username: 'wolf_sandy_6095', displayName: 'Mika' },
+				session: { id: 1, askerMatrixUserId: '@seed:oriso.org' }
+			},
+			extended: {}
+		} as SessionToolbarPair;
+		const results = buildSearchPeopleResults([pair], {
+			asker: 'Advice seeker',
+			consultant: 'Counsellor',
+			unknown: 'Unknown'
+		});
+		renderPanel({ people: results });
+
+		expect(screen.getByRole('checkbox', { name: /Mika/ })).toBeTruthy();
+		expect(paintAvatar).toHaveBeenCalledWith(
+			expect.objectContaining({ file: 'wolf.svg' })
+		);
 	});
 });
 

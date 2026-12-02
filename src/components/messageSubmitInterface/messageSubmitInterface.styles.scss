@@ -190,10 +190,11 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 					transition: none;
 				}
 
-				&--selected:not(.textarea__wrapper-send-message--flush) {
-					border-color: var(--m3-primary, #a5000a) !important;
-					border-width: 2px !important;
-				}
+				// Frank, 01.12.2026 *4: the outer frame is the RESIZE surface,
+				// not the focus indicator. Typing puts the ring on the inner
+				// field (`.textarea__input`, below); the frame only lights up
+				// while the handle is held (`--resizing`), so the two never
+				// fight for the one focus ring.
 
 				// Handle touched (Figma 1168:38130): the outer frame darkens
 				// while the composer is being resized.
@@ -575,16 +576,15 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			bottom: 60px;
 		}
 
-		// #597: selected composer — text area gets the primary active border
-		&__wrapper-send-message--selected.textarea__wrapper-send-message--flush
+		// #597: selected composer — text area gets the primary active border,
+		// in every layout (flush, framed, phone). While the handle is held the
+		// frame (or, flush, the field's darker resize line) is the one ring
+		// (Frank, 01.12.2026 *4).
+		&__wrapper-send-message--selected:not(
+				.textarea__wrapper-send-message--resizing
+			)
 			.textarea__input {
 			border: 2px solid var(--m3-primary, #a5000a);
-		}
-
-		@media screen and (width <= 899px) {
-			&__wrapper-send-message--selected .textarea__input {
-				border: 2px solid var(--m3-primary, #a5000a);
-			}
 		}
 
 		// FE#1134 (Frank, 2026-11-30): the send button sits INSIDE the field's
@@ -619,10 +619,10 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		&__wrapper-send-message--selected {
-			@media screen and (width <= 899px) {
-				--composer-field-line: 2px;
-			}
+		&__wrapper-send-message--selected:not(
+				.textarea__wrapper-send-message--resizing
+			) {
+			--composer-field-line: 2px;
 		}
 
 		&__buttons .sendButton {

@@ -68,6 +68,7 @@ describe('header participants (T4)', () => {
 				username: '@asker:x',
 				displayName: 'Sonnenblume_47',
 				isAsker: true,
+				isCounsellor: false,
 				lastActivity: undefined
 			},
 			{
@@ -75,8 +76,42 @@ describe('header participants (T4)', () => {
 				username: '@mona:x',
 				displayName: 'Mona S.',
 				isAsker: false,
+				isCounsellor: true,
 				lastActivity: 7
 			}
 		]);
+	});
+
+	it('marks only moderators as counsellors in a group chat (Frank, 2026-12-01)', () => {
+		const participants = toStackParticipants(
+			[
+				{ userId: '@mod:x', name: 'Bart Simpson' },
+				{ userId: '@member:x', name: 'Fuchs_12' }
+			],
+			new Map(),
+			{
+				isSystemUser: () => false,
+				isGroup: true,
+				moderatorIds: ['@mod:x']
+			}
+		);
+		expect(
+			participants.map(({ userId, isCounsellor }) => [
+				userId,
+				isCounsellor
+			])
+		).toEqual([
+			['@mod:x', true],
+			['@member:x', false]
+		]);
+	});
+
+	it('leaves the role open in a room without a known asker', () => {
+		const [member] = toStackParticipants(
+			[{ userId: '@someone:x', name: 'Someone' }],
+			new Map(),
+			{ isSystemUser: () => false }
+		);
+		expect(member.isCounsellor).toBe(false);
 	});
 });
