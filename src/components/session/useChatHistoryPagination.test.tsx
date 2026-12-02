@@ -105,3 +105,43 @@ it("does not restore an old page's anchoring over a new page after cancellation"
 	});
 	expect(container.style.getPropertyValue('overflow-anchor')).toBe('auto');
 });
+
+/**
+ * Dev test 2 Dec 2026: a counsellor opened a handed-over case and saw 16 of
+ * 17 messages until they scrolled to the very top. The sync window (20
+ * events, some of them the handover's membership changes) ended just short
+ * of the first message, and older history was only asked for at the top.
+ */
+it('loads one older page when a filled conversation opens at its newest message', async () => {
+	const container = document.createElement('div');
+	Object.defineProperties(container, {
+		clientHeight: { value: 500 },
+		scrollHeight: { value: 2000 }
+	});
+	container.scrollTop = 1500;
+	const load = vi.fn(() => Promise.resolve(true));
+	const timeline = { current: container };
+	const { rerender } = renderHook(
+		({ count }) => useChatHistoryPagination(timeline, 1, count, load),
+		{ initialProps: { count: undefined as number | undefined } }
+	);
+	await act(async () => {});
+	expect(load).not.toHaveBeenCalled();
+	await act(async () => {
+		rerender({ count: 16 });
+	});
+	expect(load).toHaveBeenCalledTimes(1);
+	// The opening page is one page: more history waits for the reader,
+	// and a new message does not ask again.
+	await act(async () => {
+		rerender({ count: 17 });
+	});
+	expect(load).toHaveBeenCalledTimes(1);
+	// Another conversation opens with its own page.
+	const other = renderHook(() =>
+		useChatHistoryPagination(timeline, 2, 5, load)
+	);
+	await act(async () => {});
+	expect(load).toHaveBeenCalledTimes(2);
+	other.unmount();
+});

@@ -76,6 +76,8 @@ const longHistory = [
 			content: { msgtype: 'm.text', body }
 		})
 );
+/** Events the server still holds before the synced window. */
+const olderHistory: MatrixEvent[] = [];
 const withLongHistory = () => {
 	timeline.unshift(...longHistory);
 	return () => {
@@ -89,7 +91,10 @@ const room = {
 	getMembers: () => [],
 	getJoinedMembers: () => [],
 	getMember: () => null,
-	getLiveTimeline: () => ({ getEvents: () => timeline }),
+	getLiveTimeline: () => ({
+		getEvents: () => timeline,
+		getPaginationToken: () => (olderHistory.length ? 'older' : null)
+	}),
 	currentState: { getStateEvents: () => null, maySendEvent: () => true },
 	getUnreadNotificationCount: () => 0
 };
@@ -102,6 +107,10 @@ const teamRoom = {
 const rooms = [room, teamRoom];
 const client = {
 	getRoom: (id: string) => rooms.find(({ roomId }) => roomId === id) ?? null,
+	scrollback: async (target: typeof room) => {
+		if (target === room) timeline.unshift(...olderHistory.splice(0));
+		return target;
+	},
 	getRooms: () => rooms,
 	getUserId: () => '@consultant:storybook.invalid',
 	getSyncState: () => SyncState.Prepared,
@@ -117,6 +126,7 @@ const matrix = {
 	getRoom: client.getRoom,
 	getRoomMessages: (id: string) => client.getRoom(id)?.timeline ?? [],
 	onClientChange: () => () => {},
+	waitUntilReady: async () => {},
 	sendTyping: async () => {}
 } as any;
 type Scenario =
@@ -588,5 +598,40 @@ export const BuildIdentityUnderTheCardDesktop: Story = {
 			canvasElement.querySelector('#session-scroll-container')
 		).not.toContainElement(identity);
 		await expect(identity.closest('.app__platformVersion')).not.toBeNull();
+	}
+};
+
+/**
+ * Dev test 2 Dec 2026: a counsellor saw 16 of 17 messages of a handed-over
+ * case until they scrolled to the very top. Here the synced window ends
+ * just after the first message, as the handover's membership events made it
+ * end on Dev; the phone chat opens at its newest message and still shows it.
+ */
+export const FirstMessageWithoutScrollingToTheTop: Story = {
+	args: { scenario: 'actions' },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: () => {
+		const restoreHistory = withLongHistory();
+		olderHistory.push(timeline.shift()!);
+		return () => {
+			olderHistory.splice(0);
+			restoreHistory();
+		};
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByText(/Ich habe eine Anfrage eingereicht/);
+		const timelineElement = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		)!;
+		await waitFor(() =>
+			expect(timelineElement.scrollHeight).toBeGreaterThan(
+				timelineElement.clientHeight
+			)
+		);
+		await expect(
+			await canvas.findByText(/Guten Tag, ich weiß gar nicht genau/)
+		).toBeInTheDocument();
+		// Shown without a scroll to the top: the reader is still at the end.
+		await expect(timelineElement.scrollTop).toBeGreaterThan(48);
 	}
 };

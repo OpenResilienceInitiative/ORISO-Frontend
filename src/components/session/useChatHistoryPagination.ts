@@ -42,12 +42,16 @@ export const useChatHistoryPagination = (
 	const exhausted = useRef(false);
 	const generation = useRef(0);
 	const pending = useRef<PendingPage | null>(null);
+	const openingPageAsked = useRef(false);
+	// True only while the opening page is asked for (see below).
+	const anywhereInTimeline = useRef(false);
 	const loadAtStartRef = useRef<() => void>(() => {});
 	const [completedPage, setCompletedPage] = useState(0);
 	useLayoutEffect(() => {
 		generation.current += 1;
 		busy.current = false;
 		exhausted.current = false;
+		openingPageAsked.current = false;
 		pending.current?.stopTracking();
 		pending.current = null;
 		return () => {
@@ -98,7 +102,7 @@ export const useChatHistoryPagination = (
 			!loadEarlier ||
 			busy.current ||
 			exhausted.current ||
-			container.scrollTop > 48
+			(!anywhereInTimeline.current && container.scrollTop > 48)
 		)
 			return;
 		const previousAnchoring =
@@ -161,6 +165,26 @@ export const useChatHistoryPagination = (
 			});
 	}, [timeline, loadEarlier]);
 	loadAtStartRef.current = loadAtStart;
+	useLayoutEffect(() => {
+		const container = timeline.current;
+		// The sync window is a number of events, not of messages: membership
+		// and power-level changes (a case handover writes several) can end
+		// it just short of the first message. A conversation that opens at
+		// its newest message asks for one older page right away, so a short
+		// case shows its whole history without a scroll to the top.
+		if (
+			messageCount !== undefined &&
+			container &&
+			!openingPageAsked.current
+		) {
+			openingPageAsked.current = true;
+			queueMicrotask(() => {
+				anywhereInTimeline.current = true;
+				loadAtStartRef.current();
+				anywhereInTimeline.current = false;
+			});
+		}
+	}, [messageCount, loadEarlier, timeline]);
 	useLayoutEffect(() => {
 		const container = timeline.current;
 		// A resolved empty/underfilled window cannot produce a top-scroll.
