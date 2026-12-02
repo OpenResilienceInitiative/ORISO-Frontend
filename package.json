@@ -404,6 +404,14 @@
 						{
 							"selector": "JSXOpeningElement[name.name='NativeSelect']",
 							"message": "MUI NativeSelect opens the browser's own option list. Use OrisoSelect from src/components/form/."
+						},
+						{
+							"selector": "JSXOpeningElement:has(JSXAttribute[name.name='role'][value.value='img']):has(JSXAttribute[name.name='onClick'])",
+							"message": "ADR-023: an informative mark (role=\"img\") never acts. If the icon does something, make it a <button>; if it only informs, drop the onClick and use InfoMark."
+						},
+						{
+							"selector": "JSXOpeningElement[name.name!='button'] > JSXAttribute[name.name='className'][value.value=/\\bteamDiscussionBadge\\b/]",
+							"message": "ADR-023: .teamDiscussionBadge is the round ACTION mark and belongs on a <button>. For a mark that only informs, use InfoMark from src/components/mark/."
 						}
 					]
 				}
@@ -475,6 +483,14 @@
 						{
 							"selector": ":matches(ImportExpression > Literal.source, CallExpression[callee.name='require'] > Literal.arguments)[value=/^(@tiptap\\u002F|@draft-js-plugins\\u002F|draft-js($|\\u002F)|prosemirror-)|(^|\\u002F)messageSubmitInterface\\u002F(TipTapComposer($|\\.)|inputField\\u002Fextensions\\u002F)/]",
 							"message": "Use MessageSubmitInterfaceComponent for message composition."
+						},
+						{
+							"selector": "JSXOpeningElement:has(JSXAttribute[name.name='role'][value.value='img']):has(JSXAttribute[name.name='onClick'])",
+							"message": "ADR-023: an informative mark (role=\"img\") never acts. If the icon does something, make it a <button>; if it only informs, drop the onClick and use InfoMark."
+						},
+						{
+							"selector": "JSXOpeningElement[name.name!='button'] > JSXAttribute[name.name='className'][value.value=/\\bteamDiscussionBadge\\b/]",
+							"message": "ADR-023: .teamDiscussionBadge is the round ACTION mark and belongs on a <button>. For a mark that only informs, use InfoMark from src/components/mark/."
 						}
 					]
 				}

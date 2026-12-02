@@ -286,7 +286,13 @@ export const Profile = () => {
 				<div className="profile__header__wrapper flex flex--jc-sb flex-l--fd-column flex-xl--fd-row">
 					<div
 						className={`profile__header__name flex flex--ai-c ${
-							(fromL || subpage) && 'flex__col--25p'
+							// #2668: on a phone the sides only hold the back
+							// arrow, so the page title gets the rest of the row.
+							fromL
+								? 'flex__col--25p'
+								: subpage
+									? 'profile__header__side'
+									: ''
 						}`}
 					>
 						{fromL || !subpage ? (
@@ -379,14 +385,18 @@ export const Profile = () => {
 										</div>
 									))
 							: subpage && (
-									<div className="title profile__subpageTitle text--bold text--center flex__col--50p">
+									<div className="title profile__subpageTitle text--bold text--center">
 										{subpage?.title}
 									</div>
 								)}
 					</div>
 					<div
 						className={`profile__header__actions flex flex--ai-c flex--jc-fe ${
-							subpage && 'flex__col--25p'
+							subpage
+								? fromL
+									? 'flex__col--25p'
+									: 'profile__header__side'
+								: ''
 						}`}
 					>
 						{!fromL && !subpage && (

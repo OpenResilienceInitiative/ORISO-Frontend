@@ -20,7 +20,8 @@
 		fill: currentColor;
 	}
 
-	&:hover:not(:disabled) {
+	/* ADR-023: only a real, enabled button reacts on hover. */
+	&:is(button):hover:not(:disabled, [aria-disabled='true']) {
 		filter: brightness(0.95);
 	}
 
@@ -66,12 +67,4 @@
 
 .teamDiscussionBadge--active {
 	border-color: var(--m3-on-tertiary-container, #5b4300);
-}
-
-/* Frank (1 Dec 2026): the Direkteinladung channel (Video / Audio / Chat) as
-   the same 32px round mark, left of "Mail"; it only informs, so no pointer. */
-.teamDiscussionBadge--channel {
-	background: var(--m3-surface-container-lowest, #fff);
-	color: var(--m3-on-surface-variant, #4c555f);
-	cursor: default;
 }

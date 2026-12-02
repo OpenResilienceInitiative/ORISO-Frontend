@@ -10,7 +10,8 @@ import {
 vi.mock('../services/chatTransportService', () => ({
 	chatTransportService: {
 		getMatrixRoomMessages: vi.fn(),
-		onMatrixTimeline: vi.fn()
+		onMatrixTimeline: vi.fn(),
+		onMatrixInitialSync: vi.fn()
 	}
 }));
 
@@ -21,6 +22,9 @@ describe('useMatrixSessionPreview', () => {
 			[]
 		);
 		vi.mocked(chatTransportService.onMatrixTimeline).mockReturnValue(
+			vi.fn()
+		);
+		vi.mocked(chatTransportService.onMatrixInitialSync).mockReturnValue(
 			vi.fn()
 		);
 	});
@@ -89,5 +93,64 @@ describe('useMatrixSessionPreview', () => {
 			chatTransportService.getMatrixRoomMessages
 		).toHaveBeenCalledTimes(1);
 		expect(chatTransportService.onMatrixTimeline).toHaveBeenCalledTimes(1);
+	});
+
+	// Dev, 1 Dec 2026: during the first sync the SDK announces every event of
+	// a new room, but stores the room only after the last one. Reading the
+	// store on each event returned nothing, and no later event came, so the
+	// card stayed empty ("Nachricht verschlüsselt") although the room held a
+	// readable message.
+	it('reads the room the timeline event belongs to, not the store', () => {
+		let timelineListener:
+			| ((event: unknown, room: unknown, toStart: boolean) => void)
+			| undefined;
+		vi.mocked(chatTransportService.onMatrixTimeline).mockImplementation(
+			(_roomId, listener) => {
+				timelineListener = listener as typeof timelineListener;
+				return vi.fn();
+			}
+		);
+		const left = {
+			getType: () => 'm.room.message',
+			getContent: () => ({ msgtype: 'm.text', body: 'still readable' })
+		};
+		const unstoredRoom = {
+			roomId: '!room:example.org',
+			timeline: [{ getType: () => 'm.room.member' }, left]
+		};
+
+		const { result } = renderHook(() =>
+			useMatrixSessionEvents('!room:example.org', true)
+		);
+		expect(result.current).toEqual([]);
+
+		act(() => timelineListener?.(left, unstoredRoom, false));
+
+		expect(result.current).toEqual(unstoredRoom.timeline);
+	});
+
+	it('reads the room again once the first sync is done', () => {
+		let onSynced: (() => boolean | void) | undefined;
+		vi.mocked(chatTransportService.onMatrixInitialSync).mockImplementation(
+			(callback) => {
+				onSynced = callback;
+				return vi.fn();
+			}
+		);
+		const events = [{ id: 'after-sync' }] as never[];
+		vi.mocked(chatTransportService.getMatrixRoomMessages)
+			.mockReturnValueOnce([])
+			.mockReturnValue(events);
+
+		const { result } = renderHook(() =>
+			useMatrixSessionEvents('!room:example.org', true)
+		);
+		expect(result.current).toEqual([]);
+
+		act(() => {
+			onSynced?.();
+		});
+
+		expect(result.current).toBe(events);
 	});
 });

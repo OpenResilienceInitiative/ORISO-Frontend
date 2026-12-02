@@ -78,7 +78,7 @@
 	   grey glyph on a full screen of text is not findable. */
 	&__fullscreenBtn--exit {
 		background: var(--m3-primary, #a5000a);
-		color: #fff;
+		color: var(--m3-on-primary, #fff);
 
 		&:hover {
 			background: var(--m3-primary, #a5000a);
