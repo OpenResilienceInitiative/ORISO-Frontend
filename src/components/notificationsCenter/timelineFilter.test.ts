@@ -287,12 +287,18 @@ describe('selectFamilyFeedSource (#594)', () => {
 		const source = selectFamilyFeedSource(visible, raw, 'calls');
 		expect(source).toBe(raw);
 		expect(
-			filterTimelineItems(source, { family: 'calls', query: '', unreadOnly: false }, (i) => i.text).map(
-				(i) => i.id
-			)
+			filterTimelineItems(
+				source,
+				{ family: 'calls', query: '', unreadOnly: false },
+				(i) => i.text
+			).map((i) => i.id)
 		).toEqual(['5']);
 		expect(
-			filterTimelineItems(visible, { family: 'calls', query: '', unreadOnly: false }, (i) => i.text)
+			filterTimelineItems(
+				visible,
+				{ family: 'calls', query: '', unreadOnly: false },
+				(i) => i.text
+			)
 		).toEqual([]);
 	});
 });

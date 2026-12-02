@@ -71,7 +71,7 @@ describe('consultantWalkthroughTour', () => {
 		]);
 	});
 
-	it('lights each area\'s own icon in the navigation', () => {
+	it("lights each area's own icon in the navigation", () => {
 		const target = (id: string) =>
 			consultantWalkthroughTour.steps.find((s) => s.id === id)?.target;
 		expect(target('enquiries')).toBe('nav-enquiries');

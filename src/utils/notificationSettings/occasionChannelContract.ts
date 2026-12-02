@@ -99,7 +99,10 @@ const BROWSER_ASSOCIATIONS: Record<
 	'anruf-verpasst': { kind: 'unmapped' },
 	// FE#1050: the approver sees the proposal in the calendar and the
 	// "Meine Termine" count; no browser event exists for it.
-	'calendar-move-proposal': { kind: 'unmapped' }
+	'calendar-move-proposal': { kind: 'unmapped' },
+	// #2500: the yearly 3 January list to counselling-centre admins; it has
+	// no browser event.
+	'absence-yearly-check': { kind: 'unmapped' }
 };
 
 /**

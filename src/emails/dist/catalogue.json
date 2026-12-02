@@ -2040,6 +2040,59 @@
 					"preheader": "{{proposerName}}, randevularınızdan biri için yeni bir zaman öneriyor."
 				}
 			}
+		},
+		"absence-yearly-check": {
+			"audience": "admin",
+			"class": "operational",
+			"unsubscribable": true,
+			"placeholders": [
+				"{{absentCount}}",
+				"{{logoHeaderClass}}",
+				"{{logoWordmarkClass}}",
+				"{{absentCounsellorRowsHtml}}",
+				"{{adminUrl}}",
+				"{{settingsUrl}}",
+				"{{privacyUrl}}",
+				"{{imprintUrl}}",
+				"{{unsubscribeUrl}}"
+			],
+			"tones": {
+				"de-sie": {
+					"lang": "de",
+					"subject": "Fachkräfte mit einer Abwesenheit ohne Enddatum",
+					"preheader": "Abwesenheiten ohne Enddatum in Ihrer Beratungsstelle: {{absentCount}}."
+				},
+				"de-du": {
+					"lang": "de",
+					"subject": "Fachkräfte mit einer Abwesenheit ohne Enddatum",
+					"preheader": "Abwesenheiten ohne Enddatum in deiner Beratungsstelle: {{absentCount}}."
+				},
+				"en": {
+					"lang": "en",
+					"subject": "Counsellors with an absence without an end date",
+					"preheader": "Absences without an end date at your counselling centre: {{absentCount}}."
+				},
+				"fr": {
+					"lang": "fr",
+					"subject": "Professionnels avec une absence sans date de fin",
+					"preheader": "Absences sans date de fin dans votre centre de conseil : {{absentCount}}."
+				},
+				"ru": {
+					"lang": "ru",
+					"subject": "Специалисты с отсутствием без даты окончания",
+					"preheader": "Отсутствия без даты окончания в вашей консультационной службе: {{absentCount}}."
+				},
+				"ti": {
+					"lang": "ti",
+					"subject": "መዕለቢ ዕለት ዘይብሉ ዘይምህላው ዘለዎም ሰራሕተኛታት",
+					"preheader": "ኣብ ማእከል ምኽርኹም መዕለቢ ዕለት ዘይብሉ ዘይምህላው: {{absentCount}}።"
+				},
+				"tr": {
+					"lang": "tr",
+					"subject": "Bitiş tarihi olmayan bir devamsızlığı olan uzmanlar",
+					"preheader": "Danışma merkezinizde bitiş tarihi olmayan devamsızlıklar: {{absentCount}}."
+				}
+			}
 		}
 	}
 }

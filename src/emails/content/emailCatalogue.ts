@@ -66,7 +66,11 @@ export const EMAIL_IDS = [
 	'anruf-verpasst',
 
 	// A colleague proposes moving one of the recipient's appointments (ADR-032).
-	'calendar-move-proposal'
+	'calendar-move-proposal',
+
+	// Once a year, the counselling-centre admin's list of absences without an
+	// end date (#2500).
+	'absence-yearly-check'
 ] as const;
 
 export type EmailId = (typeof EMAIL_IDS)[number];
@@ -278,7 +282,8 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'anruf-erinnerung': 'Anruf-Erinnerung',
 	'anruf-einladung': 'Anruf-Einladung',
 	'anruf-verpasst': 'Verpasster Anruf',
-	'calendar-move-proposal': 'Vorschlag: Termin verschieben'
+	'calendar-move-proposal': 'Vorschlag: Termin verschieben',
+	'absence-yearly-check': 'Abwesenheiten ohne Enddatum (Jahresprüfung)'
 };
 
 /**
@@ -289,8 +294,8 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
  * `beraterin-kontakt` and `termin` are the two exceptions, and only because the
  * recipient asked for that information themselves.
  *
- * `admin` is a Träger administrator: someone who configures the platform rather
- * than counselling in it. Their mails may name organisations and systems, but
+ * `admin` is a Träger or counselling-centre administrator: someone who
+ * configures the platform rather than counselling in it. Their mails may name organisations and systems, but
  * still never an advice seeker.
  */
 export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
@@ -332,7 +337,8 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'anruf-erinnerung': 'asker',
 		'anruf-einladung': 'asker',
 		'anruf-verpasst': 'asker',
-		'calendar-move-proposal': 'consultant'
+		'calendar-move-proposal': 'consultant',
+		'absence-yearly-check': 'admin'
 	};
 
 /**
@@ -389,7 +395,8 @@ export const EMAIL_CLASS: Record<
 	'anruf-erinnerung': 'personal',
 	'anruf-einladung': 'personal',
 	'anruf-verpasst': 'personal',
-	'calendar-move-proposal': 'operational'
+	'calendar-move-proposal': 'operational',
+	'absence-yearly-check': 'operational'
 };
 
 /** Mails whose footer carries no unsubscribe link, because nothing switches them off. */
@@ -407,7 +414,11 @@ export const emailIsUnsubscribable = (id: EmailId): boolean =>
  * text. No engine sends it; emitting a broken file that looks send-ready is
  * worse than emitting none.
  */
-const PLAIN_ONLY: ReadonlySet<EmailId> = new Set(['einladung-freitext']);
+const PLAIN_ONLY: ReadonlySet<EmailId> = new Set([
+	'einladung-freitext',
+	// UserService inserts the list rows as markup (#2500).
+	'absence-yearly-check'
+]);
 
 /** Whether the build emits this mail for the given placeholder dialect. */
 export const emailShipsInDialect = (id: EmailId, dialect: string): boolean =>
