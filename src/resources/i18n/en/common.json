@@ -4363,7 +4363,11 @@
 			"hiddenPreview": "Information hidden until request is approved",
 			"requestAccess": "Request access",
 			"withdrawRequest": "Withdraw request",
-			"openCase": "Open case"
+			"openCase": "Open case",
+			"withdrawFailed": {
+				"title": "Request not withdrawn",
+				"text": "The request was decided in the meantime or the server could not be reached. The case now shows its current state."
+			}
 		},
 		"pending": {
 			"copy": "Your request was recorded and is waiting for the configured policy decision.",

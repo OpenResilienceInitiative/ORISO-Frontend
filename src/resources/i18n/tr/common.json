@@ -4394,7 +4394,11 @@
 			"hiddenPreview": "Talep onaylanana kadar bilgiler gizli kalır",
 			"requestAccess": "Erişim talep et",
 			"withdrawRequest": "Talebi geri çek",
-			"openCase": "Vakayı aç"
+			"openCase": "Vakayı aç",
+			"withdrawFailed": {
+				"title": "Talep geri çekilmedi",
+				"text": "Talep bu arada sonuçlandı veya sunucuya ulaşılamadı. Vaka şimdi güncel durumunu gösteriyor."
+			}
 		},
 		"pending": {
 			"copy": "Talebiniz kayda geçirildi ve yapılandırılmış kural kararını bekliyor.",

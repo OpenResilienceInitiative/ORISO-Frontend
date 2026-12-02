@@ -34,6 +34,8 @@ import {
 	UserDataContext,
 	useTenant,
 	ActiveSessionProvider,
+	NOTIFICATION_TYPE_ERROR,
+	NotificationsContext,
 	TopicsContext
 } from '../../globalState';
 import {
@@ -2371,13 +2373,25 @@ export const SessionsList = ({
 		},
 		[caseHandoverBatch.submitting, sortedSessions]
 	);
+	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const handleCaseHandoverWithdraw = useCallback(
 		async (sessionId: number) => {
-			await withdrawOwnCaseHandoverRequest(sessionId);
-			// The card reads its status again and offers the checkbox.
-			invalidateCaseHandoverRowStatuses([sessionId]);
+			try {
+				await withdrawOwnCaseHandoverRequest(sessionId);
+			} catch {
+				// Decided meanwhile (409) or not reachable: say so; the card
+				// keeps "Anfrage zurückziehen" for a retry (idempotent).
+				addNotification?.({
+					notificationType: NOTIFICATION_TYPE_ERROR,
+					title: translate('caseHandover.list.withdrawFailed.title'),
+					text: translate('caseHandover.list.withdrawFailed.text')
+				});
+			} finally {
+				// Either way the card reads its status again.
+				invalidateCaseHandoverRowStatuses([sessionId]);
+			}
 		},
-		[invalidateCaseHandoverRowStatuses]
+		[addNotification, invalidateCaseHandoverRowStatuses, translate]
 	);
 	const handleCloseCaseHandoverBatch = useCallback(() => {
 		// close() would drop the operation ids while the request still runs on

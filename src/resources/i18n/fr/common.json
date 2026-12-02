@@ -4394,7 +4394,11 @@
 			"hiddenPreview": "Les informations restent masquées jusqu'à ce que la demande soit acceptée",
 			"requestAccess": "Demander l'accès",
 			"withdrawRequest": "Retirer la demande",
-			"openCase": "Ouvrir le cas"
+			"openCase": "Ouvrir le cas",
+			"withdrawFailed": {
+				"title": "Demande non retirée",
+				"text": "La demande a été traitée entre-temps ou le serveur était injoignable. Le cas affiche maintenant son état actuel."
+			}
 		},
 		"pending": {
 			"copy": "Votre demande a été enregistrée et attend la décision prévue par les règles configurées.",

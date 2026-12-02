@@ -25,6 +25,7 @@ import {
 } from 'vite-plus/test';
 import {
 	E2EEContext,
+	NotificationsContext,
 	SessionsDataContext,
 	SessionTypeContext,
 	UserDataContext
@@ -205,6 +206,8 @@ const serverCandidates = (query: string) =>
 			.includes(query.toLowerCase())
 	);
 
+const addNotification = vi.fn();
+
 /** Per-case access state as UserService reports it; default: never requested. */
 let handoverStatusById: Record<number, string> = {};
 const handoverStatusOf = (sessionId: number) => {
@@ -265,10 +268,14 @@ const renderList = (
 							}}
 						>
 							<LegalLinksContext.Provider value={[]}>
-								<SessionsList
-									defaultLanguage="de"
-									sessionTypes={[] as any}
-								/>
+								<NotificationsContext.Provider
+									value={{ addNotification } as any}
+								>
+									<SessionsList
+										defaultLanguage="de"
+										sessionTypes={[] as any}
+									/>
+								</NotificationsContext.Provider>
 							</LegalLinksContext.Provider>
 						</E2EEContext.Provider>
 					</SessionsDataContext.Provider>
@@ -2307,6 +2314,38 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		);
 		await waitFor(() =>
 			expect(caseCheckbox(view, 'Client twelve')).toBeTruthy()
+		);
+	});
+
+	it('says so and shows the decided state when a withdrawal comes too late (ADR-024)', async () => {
+		handoverStatusById = { 12: 'PENDING' };
+		http.withdraw.mockImplementationOnce(async () => {
+			// Approved meanwhile: the server refuses with 409.
+			handoverStatusById = { ...handoverStatusById, 12: 'GRANTED' };
+			throw new Error('CONFLICT');
+		});
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.awaitingApproval'
+			)
+		);
+		fireEvent.click(await caseMenuToggle(view, 'Client twelve'));
+		fireEvent.click(
+			await screen.findByRole('menuitem', {
+				name: /caseHandover.list.withdrawRequest/
+			})
+		);
+		await waitFor(() =>
+			expect(addNotification).toHaveBeenCalledWith(
+				expect.objectContaining({ notificationType: 'error' })
+			)
+		);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.accessGranted'
+			)
 		);
 	});
 

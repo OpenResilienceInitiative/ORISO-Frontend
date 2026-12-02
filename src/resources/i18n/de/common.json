@@ -4417,7 +4417,11 @@
 			"hiddenPreview": "Informationen bleiben verborgen, bis die Anfrage freigegeben ist",
 			"requestAccess": "Zugriff anfragen",
 			"withdrawRequest": "Anfrage zurückziehen",
-			"openCase": "Fall öffnen"
+			"openCase": "Fall öffnen",
+			"withdrawFailed": {
+				"title": "Anfrage nicht zurückgezogen",
+				"text": "Die Anfrage wurde inzwischen entschieden oder der Server war nicht erreichbar. Der Fall zeigt jetzt den aktuellen Stand."
+			}
 		},
 		"pending": {
 			"copy": "Ihre Anfrage wurde protokolliert und wartet auf die konfigurierte Richtlinienentscheidung.",
