@@ -50,8 +50,9 @@ then requests access to several cases at once. Testing on 1–2 Dec 2026 showed:
    (works with this release; UserService withdraw extended to PULL by the requester).
    Granted: menu "Fall öffnen".
 5. **No appointment circle in the search.** The outlined appointment split button in
-   the preview line is enough. The round appointment mark is kept only for cards
-   too narrow for the button (≤ 340 px).
+   the message line replaces the round mark at every width, also on cards of 340 px or
+   less (it takes the free width beside the avatar). Outside the search the list keeps
+   its existing narrow-card behaviour (round mark instead of the appointment row).
 6. **Help instead of an empty pane.** Until the first case is chosen, the right pane
    explains the step, worded for an agency search or a person search, with a short
    demo of the select split button (two loops, a still image under reduced motion).

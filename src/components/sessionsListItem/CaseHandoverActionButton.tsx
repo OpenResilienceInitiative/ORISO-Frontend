@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { MenuBackdrop } from '../chatMenuDropdown/MenuBackdrop';
+import { handleMenuKeyDown } from '../chatMenuDropdown/ChatMenuDropdown';
 import {
 	CARD_MENU_BACKDROP_LAYER,
 	CARD_MENU_LAYER
@@ -193,6 +194,8 @@ export const CaseHandoverActionButton = ({
 		const handleEscape = (event: KeyboardEvent) => {
 			if (event.key === 'Escape') {
 				setMenuOpen(false);
+				// Back to the chevron that opened it (menu button pattern).
+				toggleRef.current?.focus();
 			}
 		};
 		document.addEventListener('mousedown', handleOutsidePointer);
@@ -203,6 +206,14 @@ export const CaseHandoverActionButton = ({
 			document.removeEventListener('touchstart', handleOutsidePointer);
 			document.removeEventListener('keydown', handleEscape);
 		};
+	}, [menuOpen]);
+
+	// Keyboard users land on the first item when the menu opens.
+	useEffect(() => {
+		if (!menuOpen) return;
+		menuRef.current
+			?.querySelector<HTMLElement>('[role="menuitem"]')
+			?.focus({ preventScroll: true });
 	}, [menuOpen]);
 
 	// Granted/pending cases cannot be requested again, in either mode.
@@ -334,6 +345,7 @@ export const CaseHandoverActionButton = ({
 						// so without this a click on the menu chrome would open
 						// the session card underneath.
 						onClick={(event) => event.stopPropagation()}
+						onKeyDown={handleMenuKeyDown}
 					>
 						{menuItems.map((item) => (
 							<button
@@ -344,6 +356,8 @@ export const CaseHandoverActionButton = ({
 								onClick={(event) => {
 									event.stopPropagation();
 									setMenuOpen(false);
+									// The chevron keeps focus unless the action moves it.
+									toggleRef.current?.focus();
 									item.onSelect?.();
 								}}
 								data-cy={`case-handover-menu-${item.key}`}

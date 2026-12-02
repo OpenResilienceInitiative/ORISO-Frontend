@@ -2349,6 +2349,22 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		);
 	});
 
+	it('moves keyboard focus into the select menu and back to the chevron (ADR-024)', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		const toggle = await caseMenuToggle(view, 'Client eleven');
+		fireEvent.click(toggle);
+		const items = await screen.findAllByRole('menuitem');
+		await waitFor(() => expect(document.activeElement).toBe(items[0]));
+		fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(items[1]);
+		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+		expect(document.activeElement).toBe(
+			await caseMenuToggle(view, 'Client eleven')
+		);
+	});
+
 	it("selects every loaded case of the card's counsellor from the menu (ADR-024)", async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
