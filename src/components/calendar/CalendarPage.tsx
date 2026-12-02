@@ -593,6 +593,8 @@ const AXIS_PX = 52;
 /** A sideways swipe on the phone's grid pages (FE#2744 *6). */
 const SWIPE_PX = 60;
 const SWIPE_MS = 800;
+/** The fold's transition and the grid's resize after it (FE#2744 *6). */
+const FOLD_SETTLE_MS = 400;
 
 const startOfDay = (date: Date) => {
 	const day = new Date(date);
@@ -803,6 +805,9 @@ export const CalendarPage = ({
 	const lastScrollTop = useRef(0);
 	/** Only the person's own scrolling folds, not the grid's jump to 08:00. */
 	const scrolledByHand = useRef(false);
+	/* Folding makes the grid taller and moves its scroll position; that
+	   jump is not the user's, so it must not unfold again at once. */
+	const foldSettlesAt = useRef(0);
 	const [menu, setMenu] = useState<Menu>(null);
 	const [dialog, setDialog] = useState<Dialog>(null);
 	const creating = useRef(false);
@@ -3120,9 +3125,15 @@ export const CalendarPage = ({
 		const delta = top - lastScrollTop.current;
 		lastScrollTop.current = top;
 		if (!scrolledByHand.current) return;
-		if (top <= 8) setTopFolded(false);
-		else if (delta > 6) setTopFolded(true);
-		else if (delta < -6) setTopFolded(false);
+		if (Date.now() < foldSettlesAt.current) return;
+		const fold = (next: boolean) => {
+			if (next === topFolded) return;
+			foldSettlesAt.current = Date.now() + FOLD_SETTLE_MS;
+			setTopFolded(next);
+		};
+		if (top <= 8) fold(false);
+		else if (delta > 6) fold(true);
+		else if (delta < -6) fold(false);
 	};
 
 	const byHand = () => {
@@ -3634,9 +3645,11 @@ export const CalendarPage = ({
 										{toolbar}
 										{viewSwitch}
 									</div>
+									{/* Scrolling down keeps only the top row; the
+									    day heads say the dates (Frank, 2 Dec 2026). */}
+									{phoneKinds}
 								</div>
 							</div>
-							{phoneKinds}
 						</div>
 					) : (
 						<>

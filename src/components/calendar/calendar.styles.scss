@@ -5127,10 +5127,6 @@ $cal-new-pill-hover: #4b4f51;
 	.calendarStage__fold {
 		grid-template-rows: 0fr;
 	}
-
-	.calendarStage__kinds {
-		margin-top: 6px;
-	}
 }
 
 // FE#2744 *6: "Zum Chat" on phone and tablet is a round button, the chat
@@ -5193,7 +5189,7 @@ $cal-new-pill-hover: #4b4f51;
 	align-items: center;
 	justify-content: center;
 
-	// 44 px to touch (test finding C25), a 32 px circle to see.
+	// 44 px to touch (test finding C25), a 24 px circle to see.
 	width: 44px;
 	height: 44px;
 	padding: 0;
@@ -5202,10 +5198,11 @@ $cal-new-pill-hover: #4b4f51;
 	color: var(--m3-on-surface, #1a1c1e);
 	cursor: pointer;
 
+	// Small: a swipe pages too (Frank, 2 Dec 2026).
 	&::before {
 		content: '';
 		position: absolute;
-		inset: 6px;
+		inset: 10px;
 		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 50%;
 		background: color-mix(
@@ -5250,5 +5247,81 @@ $cal-new-pill-hover: #4b4f51;
 		border-right-width: 1px;
 		border-left-width: 1px;
 		border-radius: 14px;
+	}
+}
+
+// FE#2744 *6, Frank's second review (2 Dec 2026): search, "+ Neu", the title
+// and ⋮ in that order; fewer colours: "+ Neu" stays the one filled button,
+// the title, search, "Heute" and ⋮ are outlined; "Heute" right of the range.
+.calendarPage--compact {
+	.calendarStage__bar {
+		.calendarStage__searchButton {
+			order: -2;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			background: none;
+		}
+
+		.calendarStage__create {
+			order: -1;
+		}
+
+		.calendarStage__who {
+			box-sizing: border-box;
+			height: 44px;
+			padding: 0 6px 0 14px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			border-radius: 22px;
+		}
+	}
+
+	.calendarStage__foldInner {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.calendarStage__dateRow {
+		.calendarStage__range {
+			order: -1;
+		}
+
+		.calendarStage__nav {
+			order: 1;
+			height: 44px;
+			padding: 0;
+			background: none;
+		}
+
+		.calendarStage__todayPair {
+			box-sizing: border-box;
+			height: 44px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			background: none;
+			color: var(--m3-on-surface, #1a1c1e);
+		}
+
+		.calendarStage__jump {
+			border-left-color: var(--m3-outline-variant, #c4c7c8);
+		}
+	}
+
+	// "Was anzeigen": room around it and a bigger circle to hit.
+	.calendarStage__top .calendarStage__kinds {
+		.filterChipRow__trailing {
+			padding-left: 4px;
+		}
+
+		.displayFilterButton--compact {
+			flex: none;
+			width: 40px;
+			min-width: 40px;
+			height: 40px;
+			padding: 0;
+		}
+	}
+
+	// The days' heads read at a glance.
+	.calendarView__dayHead {
+		font-size: 15px;
 	}
 }

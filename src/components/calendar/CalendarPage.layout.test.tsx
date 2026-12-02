@@ -193,17 +193,30 @@ describe('CalendarPage — phone and tablet', () => {
 			scroller.scrollTop = y;
 			fireEvent.scroll(scroller);
 		};
+		let clock = 10_000;
+		const now = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+		const later = () => {
+			clock += 1000;
+		};
 		// The grid's own jump to 08:00 folds nothing.
 		scrollTo(120);
 		expect(top.classList).not.toContain('calendarStage__top--folded');
 		fireEvent.wheel(scroller);
 		scrollTo(240);
 		expect(top.classList).toContain('calendarStage__top--folded');
+		// Folding makes the grid taller and its scroll position jumps back:
+		// that is not the user, the dates stay folded (Frank, 2 Dec 2026).
+		scrollTo(200);
+		expect(top.classList).toContain('calendarStage__top--folded');
+		later();
 		scrollTo(60);
 		expect(top.classList).not.toContain('calendarStage__top--folded');
+		later();
 		scrollTo(200);
+		later();
 		scrollTo(0);
 		expect(top.classList).not.toContain('calendarStage__top--folded');
+		now.mockRestore();
 	});
 
 	it('opens the full-screen search and closes it with Escape (FE#2744 *6)', () => {
