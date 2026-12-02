@@ -126,6 +126,8 @@ interface HarnessProps {
 	 * calendar, with sample free times of the counsellor.
 	 */
 	freeTimes?: boolean | 'none';
+	/** #2733: one's own appointment opens as the edit dialog. */
+	editInDialog?: boolean;
 }
 
 /**
@@ -206,7 +208,8 @@ const Scenario = ({
 	splitDays,
 	shell = true,
 	freeTimes = false,
-	invitationOf
+	invitationOf,
+	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
 	// the desktop layout squeezed into a narrow Storybook canvas broke).
@@ -367,6 +370,23 @@ const Scenario = ({
 							: e
 					)
 				)
+			}
+			onEditAppointment={
+				editInDialog
+					? (entry, start, end, kind) =>
+							setOwn((all) =>
+								all.map((e) =>
+									e.id === entry.id
+										? {
+												...e,
+												start: start.toISOString(),
+												end: end.toISOString(),
+												...(kind ? { kind } : {})
+											}
+										: e
+								)
+							)
+					: undefined
 			}
 			onCancelAppointment={(entry) =>
 				setOwn((all) => all.filter((e) => e.id !== entry.id))
@@ -3343,4 +3363,51 @@ export const ListColleagueColumns: Story = {
 		);
 		await waitFor(() => expect(row).toHaveFocus());
 	}
+};
+
+/**
+ * #2733 (product owner, 2 Dec 2026): one's own appointment opens as the
+ * "Neuer Eintrag" dialog, filled in — month, Beginn/Ende, Art — instead of
+ * the Termin-Info page. Switching the Art to "Vor Ort" and saving changes the
+ * appointment; "Zum Chat", "Link kopieren" and "Absagen" sit under the form.
+ */
+export const ListRowOpensEditDialog: Story = {
+	name: 'List — own appointment opens the edit dialog (#2733)',
+	args: {
+		initialView: 'list',
+		editInDialog: true,
+		invitationOf: ListRowOpensInfo.args?.invitationOf
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const page = within(canvasElement.ownerDocument.body);
+		const heading = await page.findByRole('heading', {
+			name: 'Termin bearbeiten'
+		});
+		await waitFor(() => expect(heading).toBeVisible());
+		await expect(
+			canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+		await userEvent.click(
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="calendar-dialog-kind-onsite"]'
+			)!
+		);
+	}
+};
+
+/** The same on a phone: the dialog fills the screen. */
+export const ListRowOpensEditDialogPhone: Story = {
+	...ListRowOpensEditDialog,
+	name: 'List — own appointment opens the edit dialog, phone (#2733)',
+	globals: phone390Globals
 };

@@ -8386,7 +8386,14 @@
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
-			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible."
+			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
+			"editTitle": "Edit appointment",
+			"save": {
+				"none": "Save",
+				"time": "Move appointment",
+				"kind": "Change type",
+				"both": "Save changes"
+			}
 		},
 		"details": {
 			"start": {
@@ -9001,7 +9008,8 @@
 			"link": "Invitation link",
 			"copied": "Link copied",
 			"actions": "Actions"
-		}
+		},
+		"appointmentChanged": "Appointment changed"
 	},
 	"guestAccountMode": {
 		"label": "Guest account",
