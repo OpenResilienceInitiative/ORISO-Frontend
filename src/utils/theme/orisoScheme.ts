@@ -345,10 +345,7 @@ const SCRIM_ALPHA: Record<'light' | 'dark', Record<ContrastLevel, number>> = {
 	dark: { standard: 0.6, medium: 0.74, high: 0.85 }
 };
 
-const overlayScrim = (
-	scheme: OrisoSchemeName,
-	contrast: ContrastLevel
-) => {
+const overlayScrim = (scheme: OrisoSchemeName, contrast: ContrastLevel) => {
 	const tone = scheme === 'light' ? 'light' : 'dark';
 	// Inverted ignores the contrast level, like every other role.
 	const level = scheme === 'inverted' ? 'standard' : contrast;

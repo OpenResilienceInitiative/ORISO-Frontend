@@ -1,17 +1,24 @@
+import { ALL_ANIMAL_FILES, type Avatar } from './pseudonymGenerator';
+import { askerAvatarOf } from './askerName';
 import {
-	ALL_ANIMAL_FILES,
-	type Avatar,
-	generateAvatarForUser
-} from './pseudonymGenerator';
+	activeCounsellorAvatarSet,
+	allAvatarFiles,
+	avatarFilesOfSet,
+	type AvatarSetId
+} from './avatarSets';
 
 /** The id the backend and Admin store: the lower-case file stem, e.g. `magpie`. */
 export const avatarIdOfFile = (file: string): string =>
 	file.replace(/\.svg$/i, '').toLowerCase();
 
-/** The app's file for a stored id, or null when the app ships no such animal. */
+/**
+ * The app's file for a stored id, or null when the app ships no such drawing.
+ * Any set's drawing resolves (ORISO-Admin#1527): a person keeps the picture
+ * they were given even after an admin switched the set.
+ */
 export const avatarFileOfId = (id?: string | null): string | null =>
 	(id &&
-		ALL_ANIMAL_FILES.find(
+		allAvatarFiles().find(
 			(file) => avatarIdOfFile(file) === id.toLowerCase()
 		)) ||
 	null;
@@ -20,6 +27,13 @@ export const avatarFileOfId = (id?: string | null): string | null =>
 export const COUNSELLOR_MOTIF_FILES = ALL_ANIMAL_FILES.filter(
 	(file) => avatarIdOfFile(file) !== 'crane'
 );
+
+/**
+ * The motifs a counsellor may pick under the admin-chosen set
+ * (ORISO-Admin#1527). Animals keep the Admin motif set; initials offer none.
+ */
+export const counsellorMotifFilesOf = (set: AvatarSetId): readonly string[] =>
+	set === 'animals' ? COUNSELLOR_MOTIF_FILES : avatarFilesOfSet(set);
 
 export interface AvatarIdentity {
 	avatarKind?: string | null;
@@ -51,10 +65,17 @@ export const chosenAvatarOf = (
  * so the derived animal palette is reserved for advice seekers.
  */
 export const counsellorChoiceOf = (
-	choice?: AvatarChoice | null
+	choice?: AvatarChoice | null,
+	set: AvatarSetId = activeCounsellorAvatarSet()
 ): Exclude<AvatarChoice, { kind: 'animal' }> => {
-	if (choice?.kind === 'motif' || choice?.kind === 'initials') return choice;
-	if (choice?.kind === 'animal' && avatarIdOfFile(choice.file) !== 'crane')
+	if (choice?.kind === 'initials') return choice;
+	// ORISO-Admin#1527: a motif outside the admin-chosen set is shown as
+	// initials until the counsellor picks again in their profile. The stored
+	// pick is kept, so switching the set back brings it back.
+	if (
+		(choice?.kind === 'motif' || choice?.kind === 'animal') &&
+		counsellorMotifFilesOf(set).includes(choice.file)
+	)
 		return { kind: 'motif', file: choice.file };
 	return { kind: 'initials' };
 };
@@ -62,7 +83,8 @@ export const counsellorChoiceOf = (
 /**
  * The one rule for any person (Frank, 2026-12-01): a counsellor (or other
  * staff) who never chose shows their initials; only advice seekers fall back
- * to the animal derived from their id.
+ * to the animal derived from their id. A counsellor's pick goes through the
+ * admin-chosen counsellor set (ORISO-Admin#1527).
  */
 export const personAvatarChoiceOf = (
 	identity: AvatarIdentity | null | undefined,
@@ -74,17 +96,15 @@ export const personAvatarChoiceOf = (
 
 /**
  * An advice seeker's own animal: the stored pick, on the palette derived from
- * `seed` as everywhere else. Without a usable pick, the derived animal.
+ * `seed` as everywhere else. Without a usable pick, the animal the username
+ * names (ADR "One name for the advice seeker"), and only for a legacy name
+ * without one, the animal derived from the id.
  * FE#2209: a surface that derives the animal from the id alone shows a
  * different animal than the one the person chose.
  */
 export const ownAskerAvatar = (
 	seed: string,
-	identity?: AvatarIdentity | null
-): Avatar => {
-	const derived = generateAvatarForUser(seed);
-	const choice = chosenAvatarOf(identity);
-	return choice?.kind === 'animal'
-		? { ...derived, file: choice.file }
-		: derived;
-};
+	identity?: AvatarIdentity | null,
+	username?: string | null
+): Avatar =>
+	askerAvatarOf({ seed, username, choice: chosenAvatarOf(identity) });

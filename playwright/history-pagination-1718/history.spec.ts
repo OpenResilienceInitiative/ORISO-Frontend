@@ -290,6 +290,11 @@ const prepareHistory = async (
 				route.request().method() === 'GET')
 		)
 			return route.fulfill({ json: [] });
+		// FE#2676: the header reads the owner's open handover offer.
+		if (/\/sessions\/\d+\/case-handover$/.test(path))
+			return route.fulfill({
+				json: { sessionId: 1718, status: 'NONE', openOffer: null }
+			});
 		if (path.includes('/sessions/room'))
 			return route.fulfill({ json: { sessions: [] } });
 		if (path.includes('/tenant/public'))

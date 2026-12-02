@@ -45,7 +45,7 @@ async function localLogin(page: Page, origin: string, rejectCode = false) {
 	].join('.');
 
 	await page.addInitScript((base) => {
-		localStorage.setItem('locale', 'de');
+		localStorage.setItem('localeChoice', 'de');
 		localStorage.setItem('showDevTools', '0');
 		Object.assign(window, {
 			__ORISO_RUNTIME_CONFIG__: {

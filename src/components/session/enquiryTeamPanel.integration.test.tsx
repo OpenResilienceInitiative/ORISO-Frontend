@@ -142,6 +142,11 @@ vi.mock('../../api/apiDirectLinks', async (original) => ({
 	...(await original<typeof import('../../api/apiDirectLinks')>()),
 	apiGetOwnDirectLinks: async () => []
 }));
+// FE#2676: the header reads the owner's open handover offer.
+vi.mock('../../api/apiCaseHandover', async (original) => ({
+	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverStatus: async () => null
+}));
 vi.mock('../../api/apiGetAgencyConsultantList', () => ({
 	apiGetAgencyConsultantList: async () => [],
 	fetchAgencyConsultantList: async () => [],

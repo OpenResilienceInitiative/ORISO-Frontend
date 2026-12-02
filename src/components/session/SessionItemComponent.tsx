@@ -32,6 +32,7 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
 	isTimelineAtBottom,
@@ -2041,16 +2042,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [isScrolledToBottom]); // eslint-disable-line
 
-	const getPlaceholder = () => {
-		if (activeSession.isGroup) {
-			return translate('enquiry.write.input.placeholder.groupChat');
-		} else if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.asker');
-		} else if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.consultant');
-		}
-		return translate('enquiry.write.input.placeholder.asker');
-	};
+	const getPlaceholder = () =>
+		translate(
+			composerPlaceholderKey({
+				activeSession,
+				isAsker: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+				isConsultant: hasUserAuthority(
+					AUTHORITIES.CONSULTANT_DEFAULT,
+					userData
+				)
+			})
+		);
 
 	/* eslint-disable */
 	const handleScroll = useDebouncedCallback((e) => {
