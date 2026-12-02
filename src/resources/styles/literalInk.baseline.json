@@ -40,7 +40,6 @@
 	"src/components/sessionsList/sessionsList.styles.scss": 5,
 	"src/components/sessionsList/timeline/futureZone.styles.scss": 1,
 	"src/components/sessionsListItem/sessionsListItem.styles.scss": 3,
-	"src/components/Switch/switch.module.scss": 2,
 	"src/components/tag/tag.styles.scss": 2,
 	"src/components/twoFactorAuth/accountSetupField.styles.scss": 2,
 	"src/components/typingIndicator/typingIndicator.styles.scss": 1,

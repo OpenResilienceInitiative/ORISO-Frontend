@@ -3139,8 +3139,8 @@
 				"description": "Activez votre disponibilité pour voir les demandeurs de conseil anonymes en attente sous « Demandes Live-Chat » dans les premières demandes.",
 				"toggleLabel": "Je suis disponible",
 				"viaSidebar": {
-					"label": "Activer le Live-Chat depuis la barre de menu",
-					"description": "Lorsque cette option est activée, vous activez et désactivez votre disponibilité Live-Chat depuis la barre de menu (barre latérale) au lieu de le faire ici. L'interrupteur de disponibilité ci-dessus est alors désactivé et l'icône du Live-Chat reste visible en permanence dans la barre latérale – un clic ne change que son état, l'icône ne disparaît pas. Si cette option est désactivée, le Live-Chat se pilote comme auparavant uniquement ici, dans Mon profil."
+					"label": "Gérer le Live-Chat depuis la barre de menu",
+					"description": "Vous basculez alors « Je suis disponible » dans la barre de menu, et non plus ici."
 				},
 				"lost": {
 					"title": "Vous n'êtes plus joignable par chat en direct",
@@ -7217,7 +7217,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
-					"intro": "Avec « Activer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
+					"intro": "Avec « Gérer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
 				},
 				"queue": {
 					"title": "La file d'attente commune",
