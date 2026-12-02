@@ -63,6 +63,11 @@
 
 /* "Weitere Beratung empfehlen" inside the M3 dialog. */
 .recommendFurtherCounsellingDialog {
+	/* The menu's arrow icon has no fill of its own. */
+	.m3Dialog__heroIcon svg {
+		fill: currentcolor;
+	}
+
 	&__fields {
 		display: flex;
 		flex-direction: column;

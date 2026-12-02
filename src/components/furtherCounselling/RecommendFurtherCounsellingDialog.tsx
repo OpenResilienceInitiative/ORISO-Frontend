@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, TextField } from '@mui/material';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './furtherCounselling.styles.scss';
+import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow-forward.svg';
 import { apiGetTopicsData } from '../../api/apiGetTopicsData';
 import { apiPostFurtherCounsellingRecommendation } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -120,6 +121,8 @@ export const RecommendFurtherCounsellingDialog = ({
 		<M3Dialog
 			open={open}
 			onClose={onClose}
+			// Same icon as the menu row that opens this dialog.
+			icon={<RecommendIcon />}
 			title={translate('furtherCounselling.recommend.title')}
 			description={translate('furtherCounselling.recommend.intro')}
 			closeLabel={translate('app.close')}

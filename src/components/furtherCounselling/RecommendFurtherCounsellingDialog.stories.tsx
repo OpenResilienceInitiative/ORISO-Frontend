@@ -64,6 +64,10 @@ export const Empty: Story = {
 		);
 		await expect(surface.className).toContain('m3Dialog__surface');
 		await expect(getComputedStyle(surface).backgroundImage).toBe('none');
+		// House anatomy: hero icon above the title.
+		await expect(
+			surface.querySelector('.m3Dialog__heroIcon svg')
+		).not.toBeNull();
 	}
 };
 
@@ -77,6 +81,13 @@ export const SearchTopic: Story = {
 		await userEvent.click(field);
 		await userEvent.type(field, 'Schul');
 		const option = await view.findByRole('option', { name: /Schulden/ });
+		// The list sits on the dialog's tone, not on a white sheet.
+		const listPaper = option.closest(
+			'.MuiAutocomplete-paper'
+		) as HTMLElement;
+		await expect(getComputedStyle(listPaper).backgroundColor).not.toBe(
+			'rgb(255, 255, 255)'
+		);
 		await expect(option.querySelector('img')).not.toBeNull();
 		await userEvent.click(option);
 		await waitFor(() => expect(field).toHaveValue('Schulden'));
