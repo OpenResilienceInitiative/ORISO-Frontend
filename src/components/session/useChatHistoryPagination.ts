@@ -36,7 +36,13 @@ export const useChatHistoryPagination = (
 	timeline: RefObject<HTMLElement>,
 	sessionId: number,
 	messageCount: number | undefined,
-	loadEarlier?: () => Promise<boolean>
+	loadEarlier?: () => Promise<boolean>,
+	/**
+	 * Whether the synced window may end just short of a message although it
+	 * fills the screen (room state took message places, see the opening page
+	 * below). Asked once when a conversation opens.
+	 */
+	windowMayEndShort?: () => boolean
 ) => {
 	const busy = useRef(false);
 	const exhausted = useRef(false);
@@ -165,19 +171,23 @@ export const useChatHistoryPagination = (
 			});
 	}, [timeline, loadEarlier]);
 	loadAtStartRef.current = loadAtStart;
+	const windowMayEndShortRef = useRef(windowMayEndShort);
+	windowMayEndShortRef.current = windowMayEndShort;
 	useLayoutEffect(() => {
 		const container = timeline.current;
 		// The sync window is a number of events, not of messages: membership
 		// and power-level changes (a case handover writes several) can end
-		// it just short of the first message. A conversation that opens at
-		// its newest message asks for one older page right away, so a short
-		// case shows its whole history without a scroll to the top.
+		// it just short of the first message (Dev test 2 Dec 2026). Only such
+		// a window asks for one older page when it opens. A window of plain
+		// messages that fills the screen waits for the reader's top-scroll
+		// (#1718 contract, playwright/history-pagination-1718).
 		if (
 			messageCount !== undefined &&
 			container &&
 			!openingPageAsked.current
 		) {
 			openingPageAsked.current = true;
+			if (!windowMayEndShortRef.current?.()) return;
 			queueMicrotask(() => {
 				anywhereInTimeline.current = true;
 				loadAtStartRef.current();

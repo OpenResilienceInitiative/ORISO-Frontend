@@ -601,13 +601,71 @@ export const BuildIdentityUnderTheCardDesktop: Story = {
 	}
 };
 
+/** The handover's room state: the new counsellor joins and gets rights. */
+const handoverState = [
+	new MatrixEvent({
+		event_id: '$handover-member',
+		room_id: ROOM,
+		sender: '@consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'join' }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-power',
+		room_id: ROOM,
+		sender: '@consultant:storybook.invalid',
+		type: 'm.room.power_levels',
+		state_key: '',
+		origin_server_ts: Date.now(),
+		content: { users: { '@consultant:storybook.invalid': 100 } }
+	})
+];
+
 /**
  * Dev test 2 Dec 2026: a counsellor saw 16 of 17 messages of a handed-over
- * case until they scrolled to the very top. Here the synced window ends
- * just after the first message, as the handover's membership events made it
- * end on Dev; the phone chat opens at its newest message and still shows it.
+ * case until they scrolled to the very top. Here the synced window holds
+ * the handover's room state and ends just after the first message, as on
+ * Dev; the phone chat opens at its newest message and still shows it.
  */
 export const FirstMessageWithoutScrollingToTheTop: Story = {
+	args: { scenario: 'actions' },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: () => {
+		const restoreHistory = withLongHistory();
+		olderHistory.push(timeline.shift()!);
+		timeline.push(...handoverState);
+		return () => {
+			olderHistory.splice(0);
+			timeline.splice(timeline.length - handoverState.length);
+			restoreHistory();
+		};
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByText(/Ich habe eine Anfrage eingereicht/);
+		const timelineElement = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		)!;
+		await waitFor(() =>
+			expect(timelineElement.scrollHeight).toBeGreaterThan(
+				timelineElement.clientHeight
+			)
+		);
+		await expect(
+			await canvas.findByText(/Guten Tag, ich weiß gar nicht genau/)
+		).toBeInTheDocument();
+		// Shown without a scroll to the top: the reader is still at the end.
+		await expect(timelineElement.scrollTop).toBeGreaterThan(48);
+	}
+};
+
+/**
+ * #1718 contract: a window of plain messages that fills the screen asks
+ * for nothing when it opens; the older page waits for the reader's
+ * top-scroll and keeps the reading position.
+ */
+export const PlainWindowWaitsForTheTopScroll: Story = {
 	args: { scenario: 'actions' },
 	globals: { viewport: { value: 'phone390' } },
 	beforeEach: () => {
@@ -628,10 +686,14 @@ export const FirstMessageWithoutScrollingToTheTop: Story = {
 				timelineElement.clientHeight
 			)
 		);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expect(
+			canvas.queryByText(/Guten Tag, ich weiß gar nicht genau/)
+		).not.toBeInTheDocument();
+		timelineElement.scrollTop = 0;
+		timelineElement.dispatchEvent(new Event('scroll', { bubbles: true }));
 		await expect(
 			await canvas.findByText(/Guten Tag, ich weiß gar nicht genau/)
 		).toBeInTheDocument();
-		// Shown without a scroll to the top: the reader is still at the end.
-		await expect(timelineElement.scrollTop).toBeGreaterThan(48);
 	}
 };

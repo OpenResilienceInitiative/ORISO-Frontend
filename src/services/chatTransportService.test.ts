@@ -1593,3 +1593,51 @@ describe('getMyMatrixRoomMembership / onMatrixInitialSync', () => {
 		expect(synced).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe('matrixRoomWindowHoldsStateBeforeMoreHistory (Dev test 2 Dec 2026)', () => {
+	afterEach(() => setMatrixClientServiceRef(null));
+
+	const withWindow = (
+		events: { isState: () => boolean }[],
+		token: string | null
+	) => {
+		const room = {
+			getLiveTimeline: () => ({
+				getEvents: () => events,
+				getPaginationToken: () => token
+			})
+		};
+		setMatrixClientServiceRef({
+			getClient: () => ({ getRoom: () => room })
+		} as any);
+	};
+	const message = { isState: () => false };
+	const membership = { isState: () => true };
+
+	it('is true when handover state took message places and older history exists', () => {
+		withWindow([message, message, membership, membership], 'older');
+		expect(
+			chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+				ROOM_ID
+			)
+		).toBe(true);
+	});
+
+	it('is false for a window of plain messages (#1718 contract)', () => {
+		withWindow([message, message, message], 'older');
+		expect(
+			chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+				ROOM_ID
+			)
+		).toBe(false);
+	});
+
+	it('is false when the window already reaches the start of the room', () => {
+		withWindow([membership, message], null);
+		expect(
+			chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+				ROOM_ID
+			)
+		).toBe(false);
+	});
+});

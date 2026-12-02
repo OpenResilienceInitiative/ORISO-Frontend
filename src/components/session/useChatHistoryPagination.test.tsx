@@ -112,17 +112,23 @@ it("does not restore an old page's anchoring over a new page after cancellation"
  * events, some of them the handover's membership changes) ended just short
  * of the first message, and older history was only asked for at the top.
  */
-it('loads one older page when a filled conversation opens at its newest message', async () => {
+const filledTimeline = () => {
 	const container = document.createElement('div');
 	Object.defineProperties(container, {
 		clientHeight: { value: 500 },
 		scrollHeight: { value: 2000 }
 	});
 	container.scrollTop = 1500;
+	return { current: container };
+};
+
+it('loads one older page when a filled window holding room state opens', async () => {
 	const load = vi.fn(() => Promise.resolve(true));
-	const timeline = { current: container };
+	const timeline = filledTimeline();
+	const mayEndShort = vi.fn(() => true);
 	const { rerender } = renderHook(
-		({ count }) => useChatHistoryPagination(timeline, 1, count, load),
+		({ count }) =>
+			useChatHistoryPagination(timeline, 1, count, load, mayEndShort),
 		{ initialProps: { count: undefined as number | undefined } }
 	);
 	await act(async () => {});
@@ -137,11 +143,30 @@ it('loads one older page when a filled conversation opens at its newest message'
 		rerender({ count: 17 });
 	});
 	expect(load).toHaveBeenCalledTimes(1);
+	expect(mayEndShort).toHaveBeenCalledTimes(1);
 	// Another conversation opens with its own page.
 	const other = renderHook(() =>
-		useChatHistoryPagination(timeline, 2, 5, load)
+		useChatHistoryPagination(timeline, 2, 5, load, mayEndShort)
 	);
 	await act(async () => {});
 	expect(load).toHaveBeenCalledTimes(2);
 	other.unmount();
+});
+
+it('leaves a filled window of plain messages for the reader to scroll (#1718)', async () => {
+	const load = vi.fn(() => Promise.resolve(true));
+	const timeline = filledTimeline();
+	const { rerender } = renderHook(
+		({ count }) =>
+			useChatHistoryPagination(timeline, 1, count, load, () => false),
+		{ initialProps: { count: undefined as number | undefined } }
+	);
+	await act(async () => {
+		rerender({ count: 20 });
+	});
+	expect(load).not.toHaveBeenCalled();
+	// Without a judgement from the caller the window is not asked about.
+	renderHook(() => useChatHistoryPagination(timeline, 2, 20, load));
+	await act(async () => {});
+	expect(load).not.toHaveBeenCalled();
 });

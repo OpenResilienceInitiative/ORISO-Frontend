@@ -500,6 +500,23 @@ class ChatTransportService {
 		};
 	}
 
+	/**
+	 * The synced window is a number of events, not of messages. When it holds
+	 * room state (membership and power-level changes, e.g. a case handover)
+	 * and the server has older events, those state events took the place of
+	 * messages, so the window may end just short of a message.
+	 */
+	public matrixRoomWindowHoldsStateBeforeMoreHistory(
+		matrixRoomId: string
+	): boolean {
+		const timeline = this.getMatrixRoom(matrixRoomId)?.getLiveTimeline?.();
+		if (timeline?.getPaginationToken?.(Direction.Backward) == null)
+			return false;
+		return (timeline.getEvents?.() ?? []).some((event) =>
+			event?.isState?.()
+		);
+	}
+
 	public async loadEarlierMatrixRoomMessages(
 		matrixRoomId: string
 	): Promise<boolean> {

@@ -1021,11 +1021,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	});
 	const [initialScrollCompleted, setInitialScrollCompleted] = useState(false);
 	const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+	// Room state in the synced window (a case handover) may have pushed the
+	// first message out of it: ask for one older page when the chat opens.
+	const historyWindowMayEndShort = useCallback(
+		() =>
+			Boolean(
+				resolvedMatrixRoomId &&
+					chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory?.(
+						resolvedMatrixRoomId
+					)
+			),
+		[resolvedMatrixRoomId]
+	);
 	const loadEarlierMessages = useChatHistoryPagination(
 		scrollContainerRef,
 		activeSession.item.id,
 		props.messages?.length,
-		props.onLoadEarlierMessages
+		props.onLoadEarlierMessages,
+		historyWindowMayEndShort
 	);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
