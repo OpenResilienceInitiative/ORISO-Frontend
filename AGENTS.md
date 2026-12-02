@@ -97,18 +97,6 @@ changes what the card says or which button it carries, never how it looks.
 - **Before building:** look at the card in Storybook ("Components/Session/List/
   SessionListItem"); the mode you need is usually there already.
 
-## Dialogs: the ORISO dialog with a hero icon
-
-A pop-up dialog is `M3Dialog` (`src/components/m3Dialog/`), never a bare MUI
-`Dialog` (its paper turns grey in dark mode). Every dialog carries the house
-anatomy: a hero icon on top (`icon`, or `hero` for a dialog about one person),
-the centred title, one sentence that says what the dialog is for
-(`description`), then the content and right-aligned text buttons. Take the
-icon of the menu row or button that opens the dialog. Lists that open inside a
-dialog (select, autocomplete) sit on the dialog's surface tone
-(`--m3-surface-container-high`), not on a white sheet. Product owner's
-decision, 2 Dec 2026.
-
 ## UI baselines set by the product owner
 
 - **Waiting-room step cards are a carousel with arrows and dots** (registration,
