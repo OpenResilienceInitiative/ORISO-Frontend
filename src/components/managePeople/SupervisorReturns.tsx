@@ -5,7 +5,7 @@ import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccount
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useResponsive } from '../../hooks/useResponsive';
 import { endpoints } from '../../resources/scripts/endpoints';
-import { fetchData, FETCH_METHODS } from '../../api/fetchData';
+import { fetchData, FETCH_ERRORS, FETCH_METHODS } from '../../api/fetchData';
 import './managePeople.styles.scss';
 
 type PendingReturn = { id: number; sessionId: number; standInName: string };
@@ -13,11 +13,13 @@ type Decision = 'later' | 'take_back' | 'keep_permanent';
 const read = (): Promise<PendingReturn[]> =>
 	fetchData({
 		url: endpoints.sessionBase + '/supervision/returns',
+		responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED],
 		method: FETCH_METHODS.GET
 	});
 const respond = (row: PendingReturn, decision: Decision): Promise<void> =>
 	fetchData({
 		url: `${endpoints.sessionBase}/${row.sessionId}/supervisors/${row.id}/return`,
+		responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED],
 		method: FETCH_METHODS.PUT,
 		bodyData: JSON.stringify({ decision })
 	});

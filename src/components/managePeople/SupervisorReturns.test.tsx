@@ -31,3 +31,29 @@ it.each(['later', 'take_back', 'keep_permanent'])(
 		expect(await screen.findByText(/#15/)).toBeTruthy();
 	}
 );
+
+vi.mock('../../api/fetchData', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../../api/fetchData')>()),
+	fetchData: vi.fn()
+}));
+
+it('keeps login available if optional returns cannot load and handles a stale answer locally', async () => {
+	const { fetchData, FETCH_ERRORS } = await import('../../api/fetchData');
+	const api = vi.mocked(fetchData);
+	const localErrors = expect.objectContaining({
+		responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED]
+	});
+	api.mockRejectedValueOnce(new Error('Unavailable'));
+	const first = render(<SupervisorReturns />);
+	expect(api).toHaveBeenLastCalledWith(localErrors);
+	expect(screen.queryByRole('dialog')).toBeNull();
+	first.unmount();
+	api.mockResolvedValueOnce([
+		{ id: 72, sessionId: 14, standInName: 'Patty' }
+	]);
+	api.mockRejectedValueOnce(new Error('Stale return'));
+	render(<SupervisorReturns />);
+	fireEvent.click(await screen.findByText('managePeople.replace.take_back'));
+	expect(api).toHaveBeenLastCalledWith(localErrors);
+	expect(await screen.findByRole('alert')).toBeTruthy();
+});
