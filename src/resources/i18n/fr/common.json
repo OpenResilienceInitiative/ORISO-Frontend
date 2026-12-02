@@ -4399,8 +4399,21 @@
 			"title": "En attente d'autorisation"
 		},
 		"policy": {
-			"clientConsentRequired": "Le consentement du·de la client·e est nécessaire avant que l'accès puisse être activé.",
-			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier"
+			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in : la personne conseillée doit donner son accord avant le transfert."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out : transfert immédiat. La personne conseillée est informée et peut s’y opposer."
+				},
+				"NONE": {
+					"short": "Informée",
+					"text": "Informée : la personne conseillée est informée du transfert, mais ne peut pas s’y opposer (conditions d’utilisation)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Chargement des motifs"

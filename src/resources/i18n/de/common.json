@@ -4422,8 +4422,21 @@
 			"title": "Warten auf Freigabe"
 		},
 		"policy": {
-			"clientConsentRequired": "Klient:innen-Zustimmung ist erforderlich, bevor der Zugriff aktiviert wird.",
-			"defaultAuthority": "Plattform-Richtlinie für Fallübergaben"
+			"defaultAuthority": "Plattform-Richtlinie für Fallübergaben",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in: Die ratsuchende Person muss vor der Übergabe zustimmen."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
+				},
+				"NONE": {
+					"short": "Informiert",
+					"text": "Informiert: Die ratsuchende Person erfährt von der Übergabe, kann aber nicht widersprechen (Teil der Nutzungsbedingungen)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Gründe werden geladen"
