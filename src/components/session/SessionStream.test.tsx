@@ -326,6 +326,7 @@ type SessionStreamRenderOptions = {
 	activeSession?: any;
 	userData?: any;
 	status?: number;
+	refreshActiveSession?: () => Promise<void>;
 };
 
 const sessionStreamElement = ({
@@ -344,7 +345,8 @@ const sessionStreamElement = ({
 			conversationType: 'AGENCY_COUNSELLING'
 		}
 	} as any,
-	userData = askerUserData
+	userData = askerUserData,
+	refreshActiveSession
 }: SessionStreamRenderOptions) => (
 	<MemoryRouter>
 		<NotificationsContext.Provider
@@ -382,6 +384,7 @@ const sessionStreamElement = ({
 							value={
 								{
 									activeSession,
+									refreshActiveSession,
 									readActiveSession: mocks.readActiveSession
 								} as any
 							}
@@ -2692,6 +2695,73 @@ describe('SessionStream Matrix room lifecycle', () => {
 
 		await screen.findByTestId('session-item');
 		expect(mocks.getMatrixRoomMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it('refreshes the open team case owner after the advice seeker approves takeover', async () => {
+		mocks.getCaseHandoverStatus
+			.mockResolvedValueOnce({
+				...pendingHandoverStatus(),
+				canViewContent: true,
+				accessType: 'TAKEOVER'
+			})
+			.mockResolvedValueOnce({
+				...grantedHandoverStatus(),
+				auditOutcome: 'ACTIVE_OWNER'
+			});
+		const session = accessControlledSession();
+		const refreshActiveSession = vi.fn().mockResolvedValue(undefined);
+		const options = {
+			isGroup: false,
+			activeSession: {
+				...session,
+				item: { ...session.item, caseSharingModel: 'TEAM_COUNSELLING' }
+			},
+			userData: consultantUserData,
+			refreshActiveSession
+		};
+		const view = renderSessionStream(options);
+		await screen.findByTestId('session-item');
+		expect(refreshActiveSession).not.toHaveBeenCalled();
+		view.rerender(
+			sessionStreamElement({
+				...options,
+				notificationFeed: [
+					handoverNotification(
+						'team-grant',
+						'case.handover.granted',
+						'1'
+					)
+				]
+			})
+		);
+		await waitFor(() =>
+			expect(refreshActiveSession).toHaveBeenCalledTimes(1)
+		);
+	});
+
+	it('keeps a different case gated when a former session item publishes a late grant', async () => {
+		mocks.getCaseHandoverStatus
+			.mockResolvedValueOnce(grantedHandoverStatus())
+			.mockResolvedValueOnce(pendingHandoverStatus(2));
+		const options = { isGroup: false, userData: consultantUserData };
+		const view = renderSessionStream({
+			...options,
+			activeSession: accessControlledSession()
+		});
+		await screen.findByTestId('session-item');
+		const publishOldStatus =
+			mocks.sessionItemProps.onCaseHandoverStatusChange;
+		mocks.requestHistoryKeys.mockClear();
+		view.rerender(
+			sessionStreamElement({
+				...options,
+				activeSession: accessControlledSession(2)
+			})
+		);
+		await screen.findByTestId('case-handover-curtain');
+		await act(async () => publishOldStatus(grantedHandoverStatus()));
+		expect(screen.queryByTestId('session-item')).toBeNull();
+		expect(mocks.requestHistoryKeys).not.toHaveBeenCalled();
 	});
 
 	it('keeps the curtain and loads no history after a same-session decline notification', async () => {

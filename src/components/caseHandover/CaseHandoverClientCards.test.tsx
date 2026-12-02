@@ -94,6 +94,38 @@ const confirmObjection = () =>
 	);
 
 describe('CaseHandoverConsentCard', () => {
+	it('asks to take the case over in a Teamberatung case (FE#2494 *4)', () => {
+		const approve = vi.fn();
+		const decline = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				takeover
+				onApprove={approve}
+				onDecline={decline}
+			/>
+		);
+		expect(
+			screen.getAllByText('caseHandover.consent.takeover.title').length
+		).toBeGreaterThan(0);
+		expect(
+			screen.queryByText(
+				'A counsellor requested access to this conversation'
+			)
+		).toBeNull();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /caseHandover.consent.takeover.approve/
+			})
+		);
+		expect(approve).toHaveBeenCalledTimes(1);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /caseHandover.consent.takeover.decline/
+			})
+		);
+		expect(decline).toHaveBeenCalledTimes(1);
+	});
+
 	it('opens an optional information dialog without deciding the request', () => {
 		const approve = vi.fn();
 		const decline = vi.fn();
@@ -105,10 +137,35 @@ describe('CaseHandoverConsentCard', () => {
 				name: 'caseHandover.consent.info.more'
 			})
 		);
-		expect(screen.getByRole('dialog')).toBeTruthy();
+		const dialog = within(screen.getByRole('dialog'));
+		expect(
+			dialog.getByText('caseHandover.consent.info.OPT_IN')
+		).toBeTruthy();
 		fireEvent.click(screen.getByTestId('m3-dialog-close'));
 		expect(approve).not.toHaveBeenCalled();
 		expect(decline).not.toHaveBeenCalled();
+	});
+
+	it('explains that declining a takeover preserves ownership and existing read access', () => {
+		render(
+			<CaseHandoverConsentCard
+				takeover
+				onApprove={vi.fn()}
+				onDecline={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			})
+		);
+		const dialog = within(screen.getByRole('dialog'));
+		expect(
+			dialog.getByText('caseHandover.consent.info.takeover')
+		).toBeTruthy();
+		expect(
+			dialog.queryByText('caseHandover.consent.info.OPT_IN')
+		).toBeNull();
 	});
 
 	it('keeps notification setup actionable without putting a current-request decision in the optional overview', async () => {

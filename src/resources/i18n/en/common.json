@@ -4379,6 +4379,7 @@
 				"needCopy": "Another professional can help for a few hours. During holidays or illness, someone from your counselling service can take over.",
 				"choiceTitle": "Your consent",
 				"OPT_IN": "This request needs your consent. Without it, the requesting professional has no access. Your decision applies only to this request.",
+				"takeover": "Your consent decides who continues the counselling. If you decline, your current counsellor remains responsible; the requesting colleague keeps the read access they already have.",
 				"OPT_OUT": "Access starts without prior consent. You can object to this request. An already completed takeover is not reversed by that objection.",
 				"NONE": "No decision is requested for this request. This message informs you about access without prior consent.",
 				"accessTitle": "Protected access",
@@ -4390,6 +4391,12 @@
 				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
+			},
+			"takeover": {
+				"title": "A new counsellor would like to take over your case",
+				"copy": "If you agree, this person will continue your counselling. If you decline, nothing changes.",
+				"approve": "Agree",
+				"decline": "Decline"
 			}
 		},
 		"denied": {
@@ -4521,7 +4528,9 @@
 			"notice": "Read-only access: you can follow this conversation but cannot send messages.",
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
-			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it.",
+			"teamTakeoverPending": "You asked to take over this case. As soon as the advice seeker agrees, you write in it.",
+			"teamTakeoverFailed": "The takeover could not be requested. Please try again."
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
@@ -6143,7 +6152,10 @@
 			"plusMenu": {
 				"menuLabel": "Add or hand over",
 				"supervisionHint": "A colleague watches along. The case stays with you.",
-				"handoverHint": "The case moves to a colleague. You hand it over completely."
+				"handoverHint": "The case moves to a colleague. You hand it over completely.",
+				"teamTakeover": "Take over the case",
+				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
+				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
 		}
 	},
