@@ -1353,10 +1353,10 @@ export const CalendarView = ({
 		const jsEvent = info.jsEvent as MouseEvent;
 		// Buttons in a list row ("+") act on their own, not as the row; the
 		// release of a long press only showed the "+".
+		const target = jsEvent?.target;
 		if (
-			(jsEvent?.target as Element | null)?.closest?.(
-				'[data-row-action]'
-			) ||
+			(target instanceof Element &&
+				target.closest('[data-row-action]')) ||
 			el.querySelector('[data-long-pressed]')
 		) {
 			el.querySelector('[data-long-pressed]')?.removeAttribute(
