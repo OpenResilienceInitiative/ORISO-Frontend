@@ -15,6 +15,7 @@ import {
 	SelectionActionBar,
 	ToolbarAction
 } from '../selectionReply/SelectionReplyToolbar';
+import { useSelectionBar } from '../selectionReply/useSelectionBar';
 import { markedSearchText } from './selectionSearchQuery';
 import '../selectionReply/selectionReply.styles.scss';
 
@@ -144,46 +145,31 @@ export const SelectionSearchLayer = ({
 	}, [read]);
 
 	// The bar belongs to the marking: it goes when the marking goes, on
-	// Escape, on a press elsewhere, and once the name scrolls out of view.
-	useEffect(() => {
-		if (!marked) return undefined;
-		const onSelectionChange = () => {
-			if (window.getSelection()?.isCollapsed) close();
-		};
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				close(true);
-			}
-		};
-		const onPointerDown = (event: PointerEvent) => {
-			const target = event.target;
-			if (!(target instanceof Node) || !barRef.current?.contains(target))
-				close();
-		};
-		const follow = () => {
-			const rect = rectOf(marked.range);
-			if (rect.bottom < 0 || rect.top > window.innerHeight) {
-				close();
-				return;
-			}
-			setMarked((current) =>
-				current === marked ? { ...current, rect } : current
-			);
-		};
-		document.addEventListener('selectionchange', onSelectionChange);
-		document.addEventListener('keydown', onKeyDown);
-		document.addEventListener('pointerdown', onPointerDown, true);
-		document.addEventListener('scroll', follow, true);
-		window.addEventListener('resize', follow);
-		return () => {
-			document.removeEventListener('selectionchange', onSelectionChange);
-			document.removeEventListener('keydown', onKeyDown);
-			document.removeEventListener('pointerdown', onPointerDown, true);
-			document.removeEventListener('scroll', follow, true);
-			window.removeEventListener('resize', follow);
-		};
-	}, [marked, close]);
+	// Escape, on a press elsewhere, and once the name scrolls out of view
+	// (the shared behaviour of the chat's bar over marked text).
+	useSelectionBar({
+		inside: () => [barRef.current],
+		onSelectionCollapse: marked ? () => close() : undefined,
+		onEscape: marked
+			? (event) => {
+					event.preventDefault();
+					close(true);
+				}
+			: undefined,
+		onPressOutside: marked ? () => close() : undefined,
+		onFollow: marked
+			? () => {
+					const rect = rectOf(marked.range);
+					if (rect.bottom < 0 || rect.top > window.innerHeight) {
+						close();
+						return;
+					}
+					setMarked((current) =>
+						current === marked ? { ...current, rect } : current
+					);
+				}
+			: undefined
+	});
 
 	useLayoutEffect(() => {
 		const width = barRef.current?.offsetWidth;
