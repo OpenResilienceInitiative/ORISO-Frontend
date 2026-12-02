@@ -3650,6 +3650,33 @@
 			"everywhere": "Gilt für Ihr Konto, auch in anderen Browsern.",
 			"saveError": "Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 		},
+		"appointmentDelegation": {
+			"title": "Termine verwalten lassen",
+			"description": "Wer darf Ihre Termine absagen oder neu vorschlagen, wenn Sie ausfallen?",
+			"modeLegend": "Wer darf das?",
+			"mode": {
+				"agency": "Ganze Beratungsstelle",
+				"selected": "Ausgewählte Kolleg:innen",
+				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die Sie unten abwählen.",
+				"selectedHint": "Nur die Kolleg:innen, die Sie unten hinzufügen."
+			},
+			"exceptions": {
+				"legend": "Ausnahmen",
+				"hint": "Wählen Sie Personen ab, die Ihre Termine nicht verwalten sollen.",
+				"search": "Kolleg:in suchen",
+				"noMatches": "Niemand gefunden.",
+				"summary": "Berechtigt: {{allowed}} von {{total}}"
+			},
+			"selected": {
+				"legend": "Berechtigt",
+				"picker": "Kolleg:in hinzufügen",
+				"empty": "Noch niemand ausgewählt – bis dahin darf niemand Ihre Termine verwalten.",
+				"remove": "{{name}} entfernen"
+			},
+			"severalCentres": "Sie arbeiten in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
+			"noColleagues": "In dieser Beratungsstelle gibt es noch keine weiteren Kolleg:innen.",
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt Ihrer Fälle sehen sie dadurch nicht."
+		},
 		"notificationsCard": {
 			"title": "Benachrichtigungen",
 			"description": "Wie und wo wir Sie auf Neues hinweisen.",

@@ -3612,6 +3612,33 @@
 			"everywhere": "Applies to your account, also in other browsers.",
 			"saveError": "Your choice could not be saved. Please try again."
 		},
+		"appointmentDelegation": {
+			"title": "Let others manage my appointments",
+			"description": "Who may cancel or re-propose your appointments if you are unavailable?",
+			"modeLegend": "Who may do this?",
+			"mode": {
+				"agency": "Whole counselling centre",
+				"selected": "Selected colleagues",
+				"agencyHint": "All colleagues of the centre, except the ones you deselect below.",
+				"selectedHint": "Only the colleagues you add below."
+			},
+			"exceptions": {
+				"legend": "Exceptions",
+				"hint": "Deselect the people who should not manage your appointments.",
+				"search": "Search colleague",
+				"noMatches": "Nobody found.",
+				"summary": "Allowed: {{allowed}} of {{total}}"
+			},
+			"selected": {
+				"legend": "Allowed",
+				"picker": "Add colleague",
+				"empty": "Nobody selected yet – until then nobody may manage your appointments.",
+				"remove": "Remove {{name}}"
+			},
+			"severalCentres": "You work in several counselling centres. Each one has its own setting.",
+			"noColleagues": "There are no other colleagues in this centre yet.",
+			"note": "They can cancel future appointments or propose a new one. This does not let them see the content of your cases."
+		},
 		"notificationsCard": {
 			"title": "Notifications",
 			"description": "How and where we tell you about something new.",

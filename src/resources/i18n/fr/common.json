@@ -3626,6 +3626,33 @@
 			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
 			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		},
+		"appointmentDelegation": {
+			"title": "Faire gérer mes rendez-vous",
+			"description": "Qui peut annuler ou reproposer vos rendez-vous si vous êtes absent·e ?",
+			"modeLegend": "Qui peut le faire ?",
+			"mode": {
+				"agency": "Tout le centre de conseil",
+				"selected": "Collègues choisi·e·s",
+				"agencyHint": "Tous les collègues du centre, sauf ceux que vous désélectionnez ci-dessous.",
+				"selectedHint": "Uniquement les collègues que vous ajoutez ci-dessous."
+			},
+			"exceptions": {
+				"legend": "Personnes exclues",
+				"hint": "Désélectionnez les personnes qui ne doivent pas gérer vos rendez-vous.",
+				"search": "Rechercher un·e collègue",
+				"noMatches": "Aucune personne trouvée.",
+				"summary": "Autorisé·e·s : {{allowed}} sur {{total}}"
+			},
+			"selected": {
+				"legend": "Autorisé·e·s",
+				"picker": "Ajouter un·e collègue",
+				"empty": "Personne n’est encore sélectionné – d’ici là, personne ne peut gérer vos rendez-vous.",
+				"remove": "Retirer {{name}}"
+			},
+			"severalCentres": "Vous travaillez dans plusieurs centres de conseil. Chacun a son propre réglage.",
+			"noColleagues": "Ce centre n’a pas encore d’autres collègues.",
+			"note": "Ces personnes peuvent annuler des rendez-vous à venir ou en proposer un nouveau. Elles ne voient pas pour autant le contenu de vos dossiers."
+		},
 		"notificationsCard": {
 			"title": "Vos notifications",
 			"description": "Comment et où nous vous signalons les nouveautés.",

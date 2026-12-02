@@ -1216,6 +1216,21 @@
 		"askerDisplayName": {
 			"description": "Dein Name kann in jeder Beratung anders sein. Deine Beraterin oder dein Berater sieht in der jeweiligen Beratung den Namen, der hier steht.",
 			"usernameShown": "Kein Anzeigename – sichtbar ist dein Benutzername"
+		},
+		"appointmentDelegation": {
+			"description": "Wer darf deine Termine absagen oder neu vorschlagen, wenn du ausfällst?",
+			"mode": {
+				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die du unten abwählst.",
+				"selectedHint": "Nur die Kolleg:innen, die du unten hinzufügst."
+			},
+			"exceptions": {
+				"hint": "Wähle Personen ab, die deine Termine nicht verwalten sollen."
+			},
+			"selected": {
+				"empty": "Noch niemand ausgewählt – bis dahin darf niemand deine Termine verwalten."
+			},
+			"severalCentres": "Du arbeitest in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
+			"note": "Sie können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht."
 		}
 	},
 	"qrCode": {
