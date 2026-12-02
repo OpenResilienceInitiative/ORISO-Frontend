@@ -1407,7 +1407,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		min-width: 0;
 	}
 
-	// A found case's appointment in the message line (ADR-023). At 100% width
+	// A found case's appointment in the message line (ADR-024). At 100% width
 	// the button cannot sit beside the avatar, drops below it and the clamped
 	// text box hides it; auto width fills the line beside the avatar instead.
 	&__previewAppointment .splitButton--fullWidth {

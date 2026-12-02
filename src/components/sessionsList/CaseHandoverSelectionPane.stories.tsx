@@ -497,7 +497,7 @@ export const SearchResultUnselected: Story = {
 		await expect(icon).toBeVisible();
 		const mask = getComputedStyle(icon).getPropertyValue('mask-image');
 		await expect(mask).toMatch(/^url\("?(data:image\/svg\+xml|.+\.svg)/);
-		const src = mask.match(/^url\("(.*)"\)$/s)![1];
+		const src = mask.match(/^url\("([\s\S]*)"\)$/)![1];
 		const image = new Image();
 		image.src = src;
 		await image.decode();
