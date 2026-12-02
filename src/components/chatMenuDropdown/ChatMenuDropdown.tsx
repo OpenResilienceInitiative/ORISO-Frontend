@@ -139,6 +139,9 @@ export const ChatMenuDropdownLabelledSection = ({
 		<div
 			ref={ref}
 			className="chatMenuDropdown__labelledSection"
+			// A `role="menu"` may own groups but no fieldset; `group` is the
+			// only valid wrapper for labelled menu rows.
+			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
 			role="group"
 			aria-labelledby={labelId}
 			hidden={empty}
@@ -170,6 +173,8 @@ export const ChatMenuDropdownFooter = ({
 }) => (
 	<div
 		className={clsx('chatMenuDropdown__footer', className)}
+		// Inside a `role="menu"` only `group` may wrap the links (no fieldset).
+		// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
 		role="group"
 		aria-label={label}
 		data-cy={dataCy}
