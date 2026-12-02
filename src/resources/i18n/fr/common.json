@@ -841,7 +841,9 @@
 					"asker": "Ecrivez-nous ce qui vous touche.",
 					"askerAfterFirstMessage": "Vous avez oublié quelque chose ? Envoyez simplement un autre message.",
 					"consultant": "Écrire un message au client:in",
-					"groupChat": "Écrire un message"
+					"groupChat": "Écrire un message",
+					"circle": "Écrire un message au cercle",
+					"internal": "Écrire un message aux collègues"
 				},
 				"forgotSomething": {
 					"text": "Vous avez oublié quelque chose ? Envoyez simplement un autre message."
@@ -5546,7 +5548,7 @@
 			"gender": "Sexe",
 			"postcode": "Code postal",
 			"relation": "Type de personne",
-			"resort": "Champ de consultation",
+			"resort": "Thème",
 			"state": "État fédéral",
 			"title": "Données de la personne qui demande conseil"
 		},

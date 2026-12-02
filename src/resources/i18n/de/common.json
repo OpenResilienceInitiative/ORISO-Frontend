@@ -836,7 +836,9 @@
 					"asker": "Schreiben Sie uns, was Sie bewegt.",
 					"askerAfterFirstMessage": "Etwas vergessen? Senden Sie einfach eine weitere Nachricht.",
 					"consultant": "Nachricht an ratsuchende Person",
-					"groupChat": "Nachricht schreiben"
+					"groupChat": "Nachricht schreiben",
+					"circle": "Nachricht an den Kreis",
+					"internal": "Nachricht an die Kolleg:innen"
 				},
 				"forgotSomething": {
 					"text": "Etwas vergessen? Senden Sie einfach eine weitere Nachricht."
@@ -5566,7 +5568,7 @@
 			"gender": "Geschlecht",
 			"postcode": "Postleitzahl",
 			"relation": "Art der Ratsuchenden",
-			"resort": "Beratungsfeld",
+			"resort": "Thema",
 			"state": "Bundesland",
 			"title": "Angaben des Ratsuchenden"
 		},

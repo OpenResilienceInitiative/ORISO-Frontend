@@ -841,7 +841,9 @@
 					"asker": "Sizi neyin harekete geçirdiğini söyleyin.",
 					"askerAfterFirstMessage": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin.",
 					"consultant": "Müşteriye bir mesaj yazın",
-					"groupChat": "Bir mesaj yazın"
+					"groupChat": "Bir mesaj yazın",
+					"circle": "Çembere bir mesaj yazın",
+					"internal": "Meslektaşlarınıza bir mesaj yazın"
 				},
 				"forgotSomething": {
 					"text": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin."
@@ -5546,7 +5548,7 @@
 			"gender": "Cinsiyet",
 			"postcode": "Posta kodu",
 			"relation": "Danışan türü",
-			"resort": "Danışmanlık alanı",
+			"resort": "Konu",
 			"state": "Federal devlet",
 			"title": "Tavsiye isteyen kişinin detayları"
 		},

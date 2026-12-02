@@ -824,7 +824,9 @@
 					"asker": "Write us what moves you.",
 					"askerAfterFirstMessage": "Forgot something? Just send another message?",
 					"consultant": "Write a message to client",
-					"groupChat": "Write message"
+					"groupChat": "Write message",
+					"circle": "Write a message to the circle",
+					"internal": "Write a message to your colleagues"
 				},
 				"forgotSomething": {
 					"text": "Forgot something? Just send another message?"
@@ -5514,7 +5516,7 @@
 			"gender": "Gender",
 			"postcode": "Postal code",
 			"relation": "Type of user",
-			"resort": "Department",
+			"resort": "Topic",
 			"state": "State",
 			"title": "Information of the person seeking advice"
 		},
