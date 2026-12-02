@@ -843,13 +843,25 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 			border-radius: 28px;
 		}
 
+		// The wide card is a grid (avatar | text | trailing); in the rail it is
+		// one centred column, so the grid's second track cannot shift the icon.
 		.sessionCard {
+			display: flex;
 			flex-direction: column;
 			align-items: center;
 			gap: 4px;
 			width: 100%;
 			min-width: 0;
 			padding: 0;
+		}
+
+		// The trailing column (conversation-kind icon) is end-aligned for the
+		// wide card; in the rail it sits under the avatar's centre.
+		.sessionCard__trailing {
+			align-self: center;
+			justify-content: center;
+			margin: 0;
+			transform: none;
 		}
 	}
 }
