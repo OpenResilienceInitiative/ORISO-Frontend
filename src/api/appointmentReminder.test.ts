@@ -3,7 +3,7 @@
  * ADR-042 §5 (UserService#1880): a local appointment reminder
  * (`oriso.appointmentReminder.*`) is removed once its appointment has ended.
  */
-import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	appointmentReminderApi,
 	DEFAULT_APPOINTMENT_MINUTES,
@@ -24,18 +24,6 @@ const stored = () =>
 describe('appointment reminders end with their appointment', () => {
 	beforeEach(() => {
 		window.localStorage.clear();
-	});
-
-	it('keeps the end it was saved with', async () => {
-		const reminder = {
-			appointmentKey: 'a',
-			start: at(60),
-			end: at(120),
-			leadMinutes: 15,
-			channels: ['push' as const]
-		};
-		await appointmentReminderApi.save(reminder);
-		expect(await appointmentReminderApi.get('a', NOW)).toEqual(reminder);
 	});
 
 	it('is over at its end, not at its start', () => {
@@ -85,16 +73,33 @@ describe('appointment reminders end with their appointment', () => {
 		]);
 		expect(window.localStorage.getItem('oriso.other')).toBe('kept');
 	});
+});
 
-	it('removes an entry read after its appointment ended', async () => {
-		await appointmentReminderApi.save({
-			appointmentKey: 'b',
-			start: at(-90),
-			end: at(-30),
-			leadMinutes: 15,
-			channels: ['push']
-		});
-		expect(await appointmentReminderApi.get('b', NOW)).toBeNull();
-		expect(stored()).toEqual([]);
+const fetchData = vi.hoisted(() => vi.fn());
+vi.mock('./fetchData', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./fetchData')>()),
+	fetchData
+}));
+vi.mock('../resources/scripts/endpoints', () => ({
+	endpoints: {
+		sessionAppointments: (id: number) =>
+			`https://api.test/service/users/sessions/${id}/appointments`,
+		sessionAppointmentSlots: (id: number) =>
+			`https://api.test/service/users/sessions/${id}/appointment-slots`
+	}
+}));
+it('saves against a conversation and stable appointment ID, never against the device clock', async () => {
+	await appointmentReminderApi.save({
+		appointmentKey: '7/abc',
+		start: '2030-01-01',
+		leadMinutes: 15,
+		channels: ['push']
 	});
+	expect(fetchData).toHaveBeenCalledWith(
+		expect.objectContaining({
+			url: 'https://api.test/service/users/sessions/7/appointments/abc/reminder',
+			method: 'PUT',
+			bodyData: '{"leadMinutes":15,"channels":["push"]}'
+		})
+	);
 });

@@ -42,7 +42,7 @@ import {
 } from '../../utils/notificationHelpers';
 import {
 	appointmentReminderApi,
-	appointmentReminderKey,
+	resolveReminderKey,
 	type AppointmentReminder
 } from '../../api/appointmentReminder';
 import {
@@ -560,19 +560,50 @@ export const AppointmentNoticeCard = ({
 	const tenant = useTenant();
 	const { untilS } = useResponsive();
 	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
-	const reminderKey = slotStart ? appointmentReminderKey(slotStart) : '';
+	const start = slotStart?.getTime();
+	const end = 'slot' in notice ? notice.slot.end?.getTime() : undefined;
+	const [reminderKey, setKey] = useState('');
 	const [reminderOpen, setReminderOpen] = useState(false);
 	const [reminder, setReminder] = useState<AppointmentReminder | null>(null);
+	const [failed, setFailed] = useState(false);
+	const [saving, setSaving] = useState(false);
 	useEffect(() => {
-		if (!reminderKey || readOnly) return;
+		if (!reminderOpen || !start || !sessionId || readOnly) return;
 		let live = true;
-		void appointmentReminderApi
-			.get(reminderKey)
-			.then((found) => live && setReminder(found));
+		setKey('');
+		setFailed(false);
+		void resolveReminderKey(sessionId, start, end)
+			.then(async (key) => {
+				const found = await appointmentReminderApi.get(
+					key,
+					new Date(start).toISOString()
+				);
+				if (live) {
+					setReminder(found);
+					setKey(key);
+				}
+			})
+			.catch(() => {
+				if (live) setFailed(true);
+			});
 		return () => {
 			live = false;
 		};
-	}, [reminderKey, readOnly]);
+	}, [reminderOpen, start, end, sessionId, readOnly]);
+	const update = async (next: AppointmentReminder | null) => {
+		if (!reminderKey || saving) return;
+		setSaving(true);
+		try {
+			if (next) await appointmentReminderApi.save(next);
+			else await appointmentReminderApi.remove(reminderKey);
+			setReminder(next);
+			setReminderOpen(false);
+		} catch {
+			setFailed(true);
+		} finally {
+			setSaving(false);
+		}
+	};
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
@@ -585,7 +616,9 @@ export const AppointmentNoticeCard = ({
 		? Notification.permission
 		: 'denied';
 	const canRemind =
-		!readOnly && Boolean(slotStart) && notice.kind !== 'cancelled';
+		!readOnly &&
+		Boolean(sessionId && start && start > Date.now()) &&
+		notice.kind !== 'cancelled';
 
 	const actions = readOnly
 		? []
@@ -606,16 +639,22 @@ export const AppointmentNoticeCard = ({
 			actions={actions}
 			canAddToCalendar={!readOnly}
 			canShare={!readOnly}
-			onRemind={canRemind ? () => setReminderOpen(true) : undefined}
+			onRemind={
+				canRemind
+					? () => {
+							setKey('');
+							setFailed(false);
+							setReminderOpen(true);
+						}
+					: undefined
+			}
 			hasReminder={Boolean(reminder)}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice
 					? () =>
 							navigate(
-								`${CALENDAR_PATH}?date=${calendarDayParam(
-									notice.slot.start
-								)}`
+								`${CALENDAR_PATH}?date=${calendarDayParam(notice.slot.start)}`
 							)
 					: undefined
 			}
@@ -640,24 +679,16 @@ export const AppointmentNoticeCard = ({
 				onRequestPush={async () => requestNotificationPermissionSafe()}
 				settingsHref={NOTIFICATION_SETTINGS_PATH}
 				emailAvailable={emailAvailable}
-				initial={reminder}
+				initial={reminderKey ? reminder : null}
 				fullScreen={untilS}
-				onClose={() => setReminderOpen(false)}
-				onSave={(chosen) => {
-					// ADR-042 §5: kept until the appointment ends.
-					const end = 'slot' in notice ? notice.slot.end : undefined;
-					const next = end
-						? { ...chosen, end: end.toISOString() }
-						: chosen;
-					void appointmentReminderApi.save(next);
-					setReminder(next);
-					setReminderOpen(false);
-				}}
-				onRemove={() => {
-					void appointmentReminderApi.remove(reminderKey);
-					setReminder(null);
-					setReminderOpen(false);
-				}}
+				key={reminderKey}
+				pending={!reminderKey || saving}
+				failed={failed}
+				onClose={() => !saving && setReminderOpen(false)}
+				onSave={(next) => void update(next)}
+				onRemove={
+					reminderKey && !saving ? () => void update(null) : undefined
+				}
 			/>
 		</>
 	);

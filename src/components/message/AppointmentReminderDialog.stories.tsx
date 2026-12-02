@@ -7,8 +7,7 @@ import { phone375Globals } from './messageStoryShell';
  * "Erinnerung" from the ⋮ of an appointment card (#2733): Benachrichtigung
  * and/or E-Mail, and how long before. E-mail is only offered with an address
  * and where the Träger allows it; push that is off shows why and where to
- * turn it on. The server does not send reminders yet — the dialog says so
- * until the UserService endpoint exists (`src/api/appointmentReminder.ts`).
+ * turn it on.
  */
 const meta: Meta<typeof AppointmentReminderDialog> = {
 	title: 'Chat/System messages/Appointment reminder',
@@ -91,4 +90,16 @@ export const PushNotAskedYet: Story = {
 export const Phone: Story = {
 	args: { fullScreen: true, pushState: 'denied' },
 	globals: phone375Globals
+};
+
+export const ServiceUnavailable: Story = {
+	args: { failed: true, pending: true },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(body(canvasElement).getByRole('alert')).toBeVisible()
+		);
+		await expect(
+			body(canvasElement).getByTestId('appointment-reminder-save')
+		).toBeDisabled();
+	}
 };
