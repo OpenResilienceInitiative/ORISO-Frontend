@@ -17,6 +17,7 @@ import {
 	idsOfSamePerson
 } from './caseHandoverSelectAll';
 import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
+import { expectOrdinarySessionCards } from '../../../.storybook/sessionCardContract';
 import type { FutureEntry } from './timeline/timelineModel';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
 import {
@@ -618,6 +619,7 @@ export const SearchResultUnselected: Story = {
 		image.src = src;
 		await image.decode();
 		await expect(image.naturalWidth).toBeGreaterThan(0);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -647,6 +649,7 @@ export const SelectOneShowsReason: Story = {
 		const label = row.querySelector<HTMLElement>('.m3Checkbox__label')!;
 		await expect(label.textContent).toBe('Fall auswählen');
 		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -661,6 +664,7 @@ export const ThreeSelectedRequiredText: Story = {
 		for (const id of [7001, 7002, 7003]) {
 			await expect(checkboxOf(canvasElement, id)!.checked).toBe(true);
 		}
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -703,6 +707,7 @@ export const MenuSelectsAllCasesOfCounsellor: Story = {
 		// Pending and granted cases stay out of the selection.
 		await expect(checkboxOf(canvasElement, 7004)).toBeNull();
 		await expect(checkboxOf(canvasElement, GRANTED_ID)).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -722,6 +727,7 @@ export const MenuSelectsAllCasesOfAdviceSeeker: Story = {
 		await expect(checkboxOf(canvasElement, 7001)!.checked).toBe(true);
 		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(false);
 		await expect(checkboxOf(canvasElement, 7005)!.checked).toBe(false);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -751,6 +757,7 @@ export const PendingWithdraw: Story = {
 		await userEvent.click(withdraw);
 		await expect(args.onWithdraw).toHaveBeenCalledTimes(1);
 		await expect(args.onWithdraw).toHaveBeenCalledWith(7004);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -778,6 +785,7 @@ export const GrantedOpenCase: Story = {
 				name: 'Anfrage zurückziehen'
 			})
 		).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -831,6 +839,7 @@ export const AppointmentBesideMail: Story = {
 		await expect(args.onOpenAppointment).toHaveBeenCalledTimes(1);
 		await expect(args.onOpenAppointment).toHaveBeenCalledWith(7002);
 		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(true);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -867,6 +876,7 @@ export const OrdinaryCardLook: Story = {
 		await expect(getComputedStyle(content).backgroundColor).toBe(
 			readCardColour
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -883,6 +893,7 @@ export const CounsellorSearched: Story = {
 			matched: 'counsellor',
 			hint: true
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -910,6 +921,7 @@ export const LongNamesBesideAppointment: Story = {
 		await expect(counsellorLine.scrollWidth).toBeGreaterThan(
 			counsellorLine.clientWidth
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -922,6 +934,7 @@ export const SeveralSelected: Story = {
 			canvas.getAllByRole('checkbox') as HTMLInputElement[]
 		).filter((box) => box.checked);
 		await expect(checked.length).toBe(3);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -961,6 +974,7 @@ export const NarrowCard320: Story = {
 		await expect(rect.left).toBeGreaterThanOrEqual(cardRect.left - 0.5);
 		await expect(rect.right).toBeLessThanOrEqual(cardRect.right + 0.5);
 		await expect(rect.bottom).toBeLessThanOrEqual(cardRect.bottom + 0.5);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -988,6 +1002,7 @@ export const Phone390: Story = {
 				'[data-cy="session-card-preview-appointment"] .splitButton'
 			)!
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
