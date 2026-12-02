@@ -301,6 +301,7 @@ export const M3Dialog = ({
 					className="m3Dialog__handle"
 					aria-hidden="true"
 					data-testid="m3-dialog-handle"
+					data-dragging={swipe.offset > 0 || undefined}
 					{...swipe.handlers}
 				>
 					<span className="m3Dialog__handleBar" />
@@ -404,14 +405,9 @@ const SWIPE_CLOSE_SPEED = 0.5; // px per ms
  */
 const useSwipeToClose = (active: boolean, onClose: () => void) => {
 	const start = useRef<{ y: number; time: number; id: number } | null>(null);
-	const [offset, setOffset] = useState(0);
-
-	useEffect(() => {
-		if (!active) {
-			start.current = null;
-			setOffset(0);
-		}
-	}, [active]);
+	const [dragged, setOffset] = useState(0);
+	// A sheet that closes mid-drag opens again at rest.
+	const offset = active ? dragged : 0;
 
 	const end = (
 		event: React.PointerEvent<HTMLElement>,

@@ -426,17 +426,25 @@
 		justify-content: center;
 		padding-top: 12px;
 		box-sizing: content-box;
+		color: var(--m3-outline, #747878);
 		cursor: grab;
 		touch-action: none;
+
+		/* Handle contract (FE#1134): a held handle turns the active colour,
+		   so the thumb knows what it moves. */
+		&:active,
+		&[data-dragging='true'] {
+			color: var(--m3-primary, #a5000a);
+		}
 	}
 
-	/* M3 drag handle: 32 x 4, on-surface-variant at 40%. */
+	/* M3 drag handle: 32 x 4 in the handle's colour. */
 	&__handleBar {
 		display: block;
 		width: 32px;
 		height: 4px;
 		border-radius: 2px;
-		background: var(--m3-outline, #747878);
+		background: currentColor;
 		opacity: 0.6;
 	}
 
