@@ -70,9 +70,7 @@ const MEDIUM_WORDING: Record<string, Record<string, string>> = {
  * seeker may object). `clientConsent` comes from the producer's params; without
  * it the base (OPT_IN) wording stays.
  */
-const CLIENT_CONSENT_WORDING: Record<string, Record<string, string>> = {
-	'case.handover.consent.requested': { OPT_OUT: 'optOut' }
-};
+const CONSENT_REQUESTED_EVENT = 'case.handover.consent.requested';
 
 const nonEmpty = (value: unknown): string | undefined =>
 	typeof value === 'string' && value.trim() ? value : undefined;
@@ -134,9 +132,10 @@ export const renderEventStrings = (
 		}
 	}
 	const consentVariant =
-		CLIENT_CONSENT_WORDING[descriptor.eventType]?.[
-			String(interpolation.clientConsent ?? '')
-		];
+		descriptor.eventType === CONSENT_REQUESTED_EVENT &&
+		interpolation.clientConsent === 'OPT_OUT'
+			? 'optOut'
+			: null;
 	if (consentVariant) {
 		titleTemplate = titleTemplate.replace(
 			/\.title$/,
