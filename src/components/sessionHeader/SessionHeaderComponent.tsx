@@ -742,6 +742,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
+	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
+	   header — the counsellor reads "Ratsuchende:r" under the advice
+	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
+	   Only for a named one-to-one counterpart, never for a group. */
+	const headerRoleLabel =
+		!activeSession.isGroup && headerContactName
+			? translate(
+					isConsultantUser
+						? 'groupChat.info.subscribers.role.asker'
+						: 'groupChat.info.subscribers.role.consultant'
+				)
+			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
 		: headerContactName ||
@@ -1190,7 +1202,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				>
 					{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 						(hasConsultantTitle && !showAskerProfile)) && (
-						<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<FittedHeaderTitle subtitle={headerRoleLabel}>
+							{headerTitle}
+						</FittedHeaderTitle>
 					)}
 					{(() => {
 						/* The Figma pill always carries the conversation
@@ -1359,7 +1373,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					})()}
 					{hasConsultantTitle && showAskerProfile && (
 						<Link to={userProfileLink}>
-							<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+							<FittedHeaderTitle subtitle={headerRoleLabel}>
+								{headerTitle}
+							</FittedHeaderTitle>
 						</Link>
 					)}
 				</div>
