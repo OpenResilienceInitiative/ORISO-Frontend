@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
 	CaseHandoverActionButton,
 	CaseHandoverActionLabels,
 	CaseHandoverActionState,
 	CaseHandoverMenuItem
 } from '../sessionsListItem/CaseHandoverActionButton';
-import { CardAppointmentButton } from '../sessionsListItem/CardAppointmentButton';
 import {
 	CaseHandoverPersonKind,
 	idsOfSamePerson
@@ -67,7 +66,6 @@ const appointment: FutureEntry = {
 	canDuplicate: false,
 	canModerate: true
 };
-const APPOINTMENT_LABEL = 'Nächster Termin: Di 1. Dez 22:00–23:00';
 
 const cases: DemoCase[] = [
 	{
@@ -270,17 +268,6 @@ const SelectionBoard = ({
 											batchMenuItems={menuOf(demoCase)}
 										/>
 									</div>
-									{demoCase.appointment && (
-										<CardAppointmentButton
-											label={APPOINTMENT_LABEL}
-											modality={
-												demoCase.appointment.modality
-											}
-											onOpen={() =>
-												onOpenRoom(demoCase.id)
-											}
-										/>
-									)}
 								</div>
 							}
 						/>
@@ -485,37 +472,6 @@ export const MenuSelectsAllCasesOfAdviceSeeker: Story = {
 	}
 };
 
-const openRoom = fn();
-
-/**
- * A case with an appointment: the round button beside the select button
- * shows the date in a dark tooltip and opens the room; the checkbox only
- * selects.
- */
-export const AppointmentAsRoundButton: Story = {
-	render: () => <SelectionBoard onOpenRoom={openRoom} />,
-	play: async ({ canvasElement }) => {
-		openRoom.mockClear();
-		const canvas = within(canvasElement);
-		const card = canvas.getByTestId('card-carlotta-mainz-11');
-		const mark = within(card).getByRole('button', {
-			name: APPOINTMENT_LABEL
-		});
-		const tip = within(card).getByRole('tooltip', { hidden: true });
-		await expect(tip.textContent).toBe(APPOINTMENT_LABEL);
-		await userEvent.hover(mark);
-		await waitFor(() => expect(tip).toBeVisible());
-
-		await userEvent.click(within(card).getByRole('checkbox'));
-		await waitFor(() => expect(isChecked(card)).toBe(true));
-		await expect(openRoom).not.toHaveBeenCalled();
-
-		await userEvent.click(mark);
-		await expect(openRoom).toHaveBeenCalledTimes(1);
-		await expect(isChecked(card)).toBe(true);
-	}
-};
-
 /** Search by agency, several cases picked: the chosen ones turn grey. */
 export const SeveralSelected: Story = {
 	render: () => <SelectionBoard initialSelected={[1, 2, 3]} />,
@@ -544,9 +500,6 @@ export const NarrowCardKeepsCheckbox: Story = {
 		await expect(row).toBeVisible();
 		await expect(
 			row.querySelector('.splitButton__main--selection')
-		).toBeVisible();
-		await expect(
-			within(card).getByRole('button', { name: APPOINTMENT_LABEL })
 		).toBeVisible();
 	}
 };
