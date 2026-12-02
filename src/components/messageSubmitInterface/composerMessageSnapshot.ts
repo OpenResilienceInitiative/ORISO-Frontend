@@ -80,3 +80,38 @@ export const shouldPreserveComposerAfterRetry = (
 ): boolean =>
 	stripComposerMarkup(composerDraft).trim() !==
 	stripComposerMarkup(retriedMessage).trim();
+
+/** Line breaks and spaces a person types before the next words. */
+const LEADING_BREAKS = /^(?:\s|&nbsp;|<br\s*\/?>)+/i;
+
+/**
+ * What stays in the composer once `sentHtml` has gone out: whatever was
+ * typed while it was still sending. Both values are the editor's own HTML.
+ * Text written below or after the sent text is kept on its own; if the sent
+ * text itself was changed, the composer stays as it is, because nothing in
+ * it can be told apart from the person's new words. `''` when nothing new
+ * was typed.
+ */
+export const composerTextTypedDuringSend = (
+	currentHtml?: string | null,
+	sentHtml?: string | null
+): string => {
+	const current = (currentHtml ?? '').trim();
+	const sent = (sentHtml ?? '').trim();
+	if (
+		!hasComposerTextContent(current) ||
+		stripComposerMarkup(current).trim() === stripComposerMarkup(sent).trim()
+	) {
+		return '';
+	}
+	let rest: string | null = null;
+	if (sent && current.startsWith(sent)) {
+		rest = current.slice(sent.length);
+	} else if (sent.endsWith('</p>') && current.startsWith(sent.slice(0, -4))) {
+		// Written on in the last sent paragraph: it keeps its own paragraph.
+		rest = `<p>${current.slice(sent.length - 4).replace(LEADING_BREAKS, '')}`;
+	}
+	if (rest === null) return current;
+	const typed = rest.trim();
+	return hasComposerTextContent(typed) ? typed : '';
+};

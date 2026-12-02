@@ -143,6 +143,7 @@ import { convertToRaw, type EditorState } from 'draft-js';
 import { draftToMarkdown } from 'markdown-draft-js';
 import { escapeMarkdownChars, INPUT_MAX_LENGTH } from './richtextHelpers';
 import {
+	composerTextTypedDuringSend,
 	resolveComposerMessageSnapshot,
 	shouldPreserveComposerAfterRetry
 } from './composerMessageSnapshot';
@@ -1399,7 +1400,11 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	const sendEnquiry = useCallback(
-		async (message, attachment: File | null = null) => {
+		async (
+			message,
+			attachment: File | null = null,
+			sentComposerHtml = ''
+		) => {
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1522,13 +1527,26 @@ export const MessageSubmitInterfaceComponent = ({
 					});
 				})
 				.then(async () => {
-					setComposerText('');
-					composerRef.current?.clear();
+					// Dev test 2 Dec 2026: the first enquiry takes seconds to
+					// go out, and the composer stays open meanwhile. Only the
+					// sent text leaves it; what was typed since stays and
+					// becomes the next draft.
+					const typedDuringSend = composerTextTypedDuringSend(
+						composerRef.current?.getHTML(),
+						sentComposerHtml
+					);
+					setComposerText(typedDuringSend);
+					if (typedDuringSend) {
+						composerRef.current?.setText(typedDuringSend);
+					} else {
+						composerRef.current?.clear();
+					}
 					if (attachment) {
 						removeSelectedAttachment();
 						cleanupAttachment();
 					}
 					await clearDraftMessage();
+					if (typedDuringSend) onDraftMessageChange(typedDuringSend);
 					setActiveInfo('');
 				})
 				.then(() => setIsRequestInProgress(false))
@@ -1561,6 +1579,7 @@ export const MessageSubmitInterfaceComponent = ({
 			matrixClientService,
 			onSendButton,
 			clearDraftMessage,
+			onDraftMessageChange,
 			removeSelectedAttachment,
 			cleanupAttachment,
 			userData?.displayName,
@@ -2163,7 +2182,8 @@ export const MessageSubmitInterfaceComponent = ({
 				);
 			const handledAskerTransport = await dispatchAskerMessageTransport({
 				transport: askerMessageTransport,
-				sendEnquiry: () => sendEnquiry(message, attachment),
+				sendEnquiry: () =>
+					sendEnquiry(message, attachment, currentTypedMessage),
 				sendMatrix: sendCurrentMessage,
 				onBlocked: () => {
 					setIsRequestInProgress(false);
