@@ -4939,7 +4939,8 @@
 				"thread": "Thread:",
 				"supervision": "Supervision:"
 			},
-			"blurred": "Nachricht mit geschwärzter Stelle"
+			"blurred": "Nachricht mit geschwärzter Stelle",
+			"loading": "Letzte Nachricht wird geladen …"
 		},
 		"reloadButton": {
 			"label": "Erneut laden",

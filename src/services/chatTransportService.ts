@@ -724,6 +724,21 @@ class ChatTransportService {
 	}
 
 	/**
+	 * True only while the first sync is still running and has not stored this
+	 * room yet (FE#2694): a list card then says "loading" instead of calling
+	 * an unread message encrypted. Without a client, or once the first sync is
+	 * through, nothing is pending.
+	 */
+	public isMatrixRoomPending(
+		matrixRoomId: string | null | undefined
+	): boolean {
+		if (!matrixRoomId) return false;
+		const client = getMatrixClientService()?.getClient?.();
+		if (!client || client.getRoom?.(matrixRoomId)) return false;
+		return client.isInitialSyncComplete?.() === false;
+	}
+
+	/**
 	 * Calls back when the current Matrix client has a usable sync: PREPARED
 	 * after the first sync, or SYNCING (also what the SDK emits when it
 	 * recovers from ERROR). Keeps calling back on later syncs while the
