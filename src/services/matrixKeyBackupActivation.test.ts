@@ -172,6 +172,20 @@ describe('ensureKeyBackupActive', () => {
 		expect(Array.from(copy).every((byte) => byte === 0)).toBe(true);
 	});
 
+	it('wipes the key copy even when another read fails', async () => {
+		const copy = new Uint8Array(32).fill(5);
+		const crypto = buildCrypto({
+			getKeyBackupInfo: vi.fn().mockRejectedValue(new Error('offline')),
+			getSessionBackupPrivateKey: vi.fn().mockResolvedValue(copy)
+		});
+
+		await expect(ensureKeyBackupActive(buildClient(crypto))).resolves.toBe(
+			'error'
+		);
+
+		expect(Array.from(copy).every((byte) => byte === 0)).toBe(true);
+	});
+
 	it('never throws, and never reports key material', async () => {
 		const crypto = buildCrypto({
 			checkKeyBackupAndEnable: vi

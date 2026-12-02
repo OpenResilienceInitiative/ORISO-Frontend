@@ -13,7 +13,10 @@ import {
 	getEncryptionStatus,
 	setUpRecovery
 } from './matrixKeyBackupService';
-import { ensureKeyBackupActive } from './matrixKeyBackupActivation';
+import {
+	ensureKeyBackupActive,
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+} from './matrixKeyBackupActivation';
 import { withTimeout } from '../utils/promiseTimeout';
 import {
 	enrollPasswordRecovery,
@@ -33,7 +36,7 @@ import {
 } from './recoveryReminderState';
 
 /** How long sign-in waits for the key backup activation before it reports anyway. */
-export const KEY_BACKUP_ACTIVATION_TIMEOUT_MS = 10_000;
+export { KEY_BACKUP_ACTIVATION_TIMEOUT_MS };
 
 type HoldTokenRefresh = <T>(operation: () => Promise<T>) => Promise<T>;
 

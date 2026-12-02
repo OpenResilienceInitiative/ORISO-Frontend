@@ -61,6 +61,9 @@ export const decideKeyBackupActivation = ({
 	return 'enable';
 };
 
+/** How long sign-in and recovery wait for the activation before going on. */
+export const KEY_BACKUP_ACTIVATION_TIMEOUT_MS = 10_000;
+
 /** Never throws: a failed activation must not fail a sign-in or recovery. */
 export const ensureKeyBackupActive = async (
 	client: MatrixClient,
@@ -77,13 +80,18 @@ export const ensureKeyBackupActive = async (
 	const crypto = client.getCrypto();
 	if (!crypto) return done({ result: 'no-crypto' });
 	try {
-		const [backupInfo, activeVersion, decryptionKey] = await Promise.all([
-			crypto.getKeyBackupInfo(),
-			crypto.getActiveSessionBackupVersion(),
-			crypto.getSessionBackupPrivateKey()
-		]);
-		const hasDecryptionKey = decryptionKey !== null;
-		decryptionKey?.fill(0);
+		// Wipe the key copy as soon as its read settles, even if another read
+		// rejects or stalls: only its presence is needed here.
+		const [backupInfo, activeVersion, hasDecryptionKey] = await Promise.all(
+			[
+				crypto.getKeyBackupInfo(),
+				crypto.getActiveSessionBackupVersion(),
+				crypto.getSessionBackupPrivateKey().then((key) => {
+					key?.fill(0);
+					return key !== null;
+				})
+			]
+		);
 		const serverVersion = backupInfo?.version ?? null;
 		const decision = decideKeyBackupActivation({
 			serverVersion,
