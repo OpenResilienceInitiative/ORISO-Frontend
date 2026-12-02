@@ -1,4 +1,4 @@
-# ADR-023: Case handover from the search — real card, select split button, visible consent
+# ADR-024: Case handover from the search — real card, select split button, visible consent
 
 - Status: Accepted by the product owner (Frank, 2026-12-02, grilling session); technical review pending
 - Date: 2026-12-02

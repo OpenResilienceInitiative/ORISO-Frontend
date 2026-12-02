@@ -1996,6 +1996,17 @@ const caseCheckbox = (view: ReturnType<typeof render>, client: string) =>
 		name: 'caseHandover.batch.selectCase'
 	});
 
+/**
+ * The card's chevron. The card can re-render once more after its checkbox
+ * appears (status read settles), so look it up on the settled card.
+ */
+const caseMenuToggle = (view: ReturnType<typeof render>, client: string) =>
+	waitFor(() =>
+		within(caseCard(view, client)!).getByRole('button', {
+			name: 'caseHandover.menu.label'
+		})
+	);
+
 /** The reason step in the right pane (FE#2040), named by the batch title. */
 const handoverPane = () =>
 	screen.getByRole('region', { name: 'caseHandover.batch.title' });
@@ -2252,11 +2263,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		expect(
 			caseCheckbox(view, 'Client eleven').getAttribute('aria-describedby')
 		).toBeTruthy();
-		fireEvent.click(
-			within(caseCard(view, 'Client eleven')!).getByRole('button', {
-				name: 'caseHandover.menu.label'
-			})
-		);
+		fireEvent.click(await caseMenuToggle(view, 'Client eleven'));
 		const menu = await screen.findByRole('menu');
 		expect(
 			within(menu)
@@ -2269,7 +2276,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		]);
 	});
 
-	it('shows the hidden-preview line on a found case, never its last message (ADR-023)', async () => {
+	it('shows the hidden-preview line on a found case, never its last message (ADR-024)', async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
@@ -2280,7 +2287,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		expect(card.textContent).not.toContain('Test message');
 	});
 
-	it('withdraws an own pending request from the menu and makes the case selectable again (ADR-023)', async () => {
+	it('withdraws an own pending request from the menu and makes the case selectable again (ADR-024)', async () => {
 		handoverStatusById = { 12: 'PENDING' };
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
@@ -2289,11 +2296,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 				'caseHandover.list.awaitingApproval'
 			)
 		);
-		fireEvent.click(
-			within(caseCard(view, 'Client twelve')!).getByRole('button', {
-				name: 'caseHandover.menu.label'
-			})
-		);
+		fireEvent.click(await caseMenuToggle(view, 'Client twelve'));
 		fireEvent.click(
 			await screen.findByRole('menuitem', {
 				name: /caseHandover.list.withdrawRequest/
@@ -2307,17 +2310,13 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		);
 	});
 
-	it("selects every loaded case of the card's counsellor from the menu (ADR-023)", async () => {
+	it("selects every loaded case of the card's counsellor from the menu (ADR-024)", async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
 			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
 		);
-		fireEvent.click(
-			within(caseCard(view, 'Client eleven')!).getByRole('button', {
-				name: 'caseHandover.menu.label'
-			})
-		);
+		fireEvent.click(await caseMenuToggle(view, 'Client eleven'));
 		fireEvent.click(
 			await screen.findByRole('menuitem', { name: /counsellorRole/ })
 		);

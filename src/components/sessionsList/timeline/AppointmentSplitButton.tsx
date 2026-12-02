@@ -238,7 +238,7 @@ export interface AppointmentSplitButtonProps {
 	/** A menu entry was chosen (cancel, duplicate, configure, ...). */
 	onAction?: AppointmentAction;
 	/**
-	 * Outlined, for a case found in the handover search (ADR-023): the
+	 * Outlined, for a case found in the handover search (ADR-024): the
 	 * appointment is information there, the select button below is the action.
 	 */
 	quiet?: boolean;

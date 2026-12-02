@@ -187,11 +187,34 @@ import {
 } from './CaseHandoverActionButton';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
+/**
+ * A control inside the card keeps its clicks and keys: the card itself opens
+ * the room, the control (an appointment button) must not do that twice.
+ */
+const CardOwnControls = ({
+	className,
+	dataCy,
+	children
+}: {
+	className: string;
+	dataCy: string;
+	children: React.ReactNode;
+}) => (
+	<div
+		className={className}
+		data-cy={dataCy}
+		onClick={(e) => e.stopPropagation()}
+		onKeyDown={(e) => e.stopPropagation()}
+	>
+		{children}
+	</div>
+);
+
 /** What a card hands its appointment row (ADR-021). */
 export interface SessionCardAppointmentContext {
 	openRoom: () => void;
 	active: boolean;
-	/** Outlined (ADR-023): a found case shows its appointment as information. */
+	/** Outlined (ADR-024): a found case shows its appointment as information. */
 	quiet?: boolean;
 }
 
@@ -220,7 +243,7 @@ export interface SessionListItemProps {
 	onCaseHandoverSelectAllOf?: (kind: CaseHandoverPersonKind) => void;
 	/** Batch mode menu: "Auswahl aufheben". */
 	onCaseHandoverClearSelection?: () => void;
-	/** Pending request menu (ADR-023): take the own request back. */
+	/** Pending request menu (ADR-024): take the own request back. */
 	onCaseHandoverWithdraw?: (sessionId: number) => Promise<void>;
 	/**
 	 * Label of the room's next appointment (ADR-021). Set: a grey clock circle
@@ -1518,7 +1541,7 @@ export const SessionListItemComponent = ({
 		onSelect: () => onCaseHandoverClearSelection?.()
 	});
 
-	// Pending and granted are the same split button, grey (ADR-023): their
+	// Pending and granted are the same split button, grey (ADR-024): their
 	// menu takes a pending request back or opens a granted case.
 	const caseHandoverStatusMenuItems: CaseHandoverMenuItem[] = [];
 	if (caseHandoverActionState === 'awaitingApproval') {
@@ -2277,18 +2300,16 @@ export const SessionListItemComponent = ({
 										/>
 									)}
 								{caseHandoverInRow && appointmentAction && (
-									<div
+									<CardOwnControls
 										className="sessionsListItem__previewAppointment"
-										data-cy="session-card-preview-appointment"
-										onClick={(e) => e.stopPropagation()}
-										onKeyDown={(e) => e.stopPropagation()}
+										dataCy="session-card-preview-appointment"
 									>
 										{appointmentAction({
 											openRoom: handleOnClick,
 											active: false,
 											quiet: true
 										})}
-									</div>
+									</CardOwnControls>
 								)}
 								{!caseHandoverActionInPreview &&
 									!runningCall &&

@@ -4,7 +4,7 @@ import {
 } from '../../api/apiCaseHandover';
 
 /**
- * ADR-023: a counsellor takes back her own pending access request, e.g. a
+ * ADR-024: a counsellor takes back her own pending access request, e.g. a
  * case she ticked by mistake. List rows do not carry the request id, so the
  * current status is read first; UserService withdraws a PULL request by its
  * requester on the same endpoint as an offer. Resolves false when nothing

@@ -90,7 +90,7 @@ interface CaseHandoverActionButtonProps {
 	 */
 	batchMenuItems?: CaseHandoverMenuItem[];
 	/**
-	 * Batch mode, pending or granted (ADR-023): the grey status button's menu,
+	 * Batch mode, pending or granted (ADR-024): the grey status button's menu,
 	 * e.g. "Anfrage zurückziehen" or "Fall öffnen".
 	 */
 	statusMenuItems?: CaseHandoverMenuItem[];
