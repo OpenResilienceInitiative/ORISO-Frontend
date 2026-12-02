@@ -126,6 +126,10 @@ vi.mock('../../globalState', async () => {
 	};
 });
 vi.mock('../../api/apiCalendar', () => ({
+	apiUpdateColleagueAppointment: vi.fn(async () => ({
+		matrixRoomId: '!team',
+		chatId: 23
+	})),
 	apiCreateColleagueAppointment: vi.fn(() =>
 		Promise.resolve({
 			id: 'm1',
@@ -361,6 +365,44 @@ describe('CalendarPageWired', () => {
 				matrixRoomId: '!room:oriso'
 			})
 		);
+	});
+
+	it('posts a changed slot to the resulting team room only after the update succeeds', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		const start = new Date('2026-11-19T09:00:00Z'),
+			end = new Date('2026-11-19T10:00:00Z');
+		const entry: CalendarEntry = {
+			type: 'appointment',
+			id: 'team',
+			start: start.toISOString(),
+			end: end.toISOString(),
+			ownerId: 'me'
+		};
+		const draft = {
+			type: 'appointment' as const,
+			kind: 'video' as const,
+			colleagueIds: ['kai', 'ada'],
+			start,
+			end
+		};
+		await act(async () => {
+			await props.onEditMeeting?.(entry, draft);
+		});
+		expect(sendNotice).not.toHaveBeenCalled();
+		const moved = { ...draft, end: new Date('2026-11-19T10:30:00Z') };
+		await act(async () => {
+			await props.onEditMeeting?.(entry, moved);
+		});
+		expect(sendNotice).toHaveBeenCalledWith({
+			kind: 'moved',
+			start,
+			end: moved.end,
+			previousStart: start,
+			previousEnd: end,
+			sessionId: 23,
+			matrixRoomId: '!team'
+		});
 	});
 
 	it('makes an appointment with a colleague and tells them in the internal chat (FE#2305)', async () => {

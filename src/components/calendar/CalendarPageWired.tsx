@@ -1497,15 +1497,43 @@ export const CalendarPageWired = () => {
 				onEditMeeting={
 					consultant
 						? async (entry, draft) => {
-								await apiUpdateColleagueAppointment(entry.id, {
-									colleagueIds: draft.colleagueIds ?? [
-										draft.colleagueId!
-									],
-									start: draft.start.toISOString(),
-									end: draft.end.toISOString(),
-									kind: kindToApi(draft.kind ?? 'video')
-								});
+								const updated =
+									await apiUpdateColleagueAppointment(
+										entry.id,
+										{
+											colleagueIds:
+												draft.colleagueIds ?? [
+													draft.colleagueId!
+												],
+											start: draft.start.toISOString(),
+											end: draft.end.toISOString(),
+											kind: kindToApi(
+												draft.kind ?? 'video'
+											)
+										}
+									);
 								afterChange();
+								const previousStart = new Date(entry.start),
+									previousEnd = new Date(entry.end);
+								const moved =
+									previousStart.getTime() !==
+										draft.start.getTime() ||
+									previousEnd.getTime() !==
+										draft.end.getTime();
+								if (
+									moved &&
+									updated.matrixRoomId &&
+									updated.chatId != null
+								)
+									await sendNotice({
+										kind: 'moved',
+										start: draft.start,
+										end: draft.end,
+										previousStart,
+										previousEnd,
+										sessionId: updated.chatId,
+										matrixRoomId: updated.matrixRoomId
+									});
 							}
 						: undefined
 				}

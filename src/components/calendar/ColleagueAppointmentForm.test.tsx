@@ -10,6 +10,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import { NewEntryDialog } from './NewEntryDialog';
 import { choosePerson } from '../form/personSelectTestUtils';
 
@@ -216,4 +217,27 @@ it('books one on-site meeting when one of two colleagues cannot chat', () => {
 		colleagueIds: ['kai', 'far'],
 		kind: 'onsite'
 	});
+});
+
+it('keeps both midnights of an existing multi-day range when only invitees change', () => {
+	const onSave = vi.fn();
+	const start = new Date(2026, 10, 18),
+		end = new Date(2026, 10, 20);
+	render(
+		<EditMeetingDialog
+			colleagues={COLLEAGUES}
+			initialIds={['kai']}
+			slot={{ start, end, kind: 'onsite' }}
+			entries={[]}
+			now={NOW}
+			ownerId="me"
+			onClose={() => {}}
+			onSave={onSave}
+		/>
+	);
+	choosePerson('calendar.dialog.addColleague', 'Far Colleague');
+	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	expect(onSave).toHaveBeenCalledWith(
+		expect.objectContaining({ colleagueIds: ['kai', 'far'], start, end })
+	);
 });

@@ -78,7 +78,8 @@ export const useColleagueAppointmentForm = ({
 	const label = useEntryLabel();
 	// A month selection covers whole days: the times are still asked. A
 	// timed slot keeps its end date (23:00 to midnight, or over night).
-	const timedSlot = slot && !isWholeDays(slot) ? slot : undefined;
+	const timedSlot =
+		slot && (initialIds || !isWholeDays(slot)) ? slot : undefined;
 	const timed = !!timedSlot && !initialIds;
 	const initial = timedSlot
 		? dayjs(timedSlot.start)
