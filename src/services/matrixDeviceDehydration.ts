@@ -9,6 +9,15 @@ export type DeviceDehydrationResult =
 	| 'no-crypto'
 	| 'error';
 
+/** What one attempt did. Never carries key material or SDK error text. */
+export interface DeviceDehydrationOutcome {
+	result: DeviceDehydrationResult;
+	errorName?: string;
+}
+
+/** Where an attempt was started; only the recovery scopes must park a device. */
+export type DeviceDehydrationContext = 'recovery' | 'setup' | 'startup';
+
 /**
  * #439 MSC3814 "dehydrated devices". A dehydrated device is a sleeping
  * pseudo-device parked server-side; its secret sits in secret storage behind
@@ -37,29 +46,89 @@ export type DeviceDehydrationResult =
  */
 export const startDeviceDehydration = async (
 	client: MatrixClient,
-	enabled: boolean
+	enabled: boolean,
+	report: (outcome: DeviceDehydrationOutcome) => void = () => undefined
 ): Promise<DeviceDehydrationResult> => {
+	const done = (outcome: DeviceDehydrationOutcome) => {
+		try {
+			report(outcome);
+		} catch {
+			/* reporting must never break login */
+		}
+		return outcome.result;
+	};
 	if (!enabled) {
-		return 'disabled';
+		return done({ result: 'disabled' });
 	}
 	const crypto = client.getCrypto?.();
 	if (!crypto) {
-		return 'no-crypto';
+		return done({ result: 'no-crypto' });
 	}
 	try {
 		if (!(await crypto.isDehydrationSupported())) {
-			return 'unsupported';
+			return done({ result: 'unsupported' });
 		}
 		// The dehydration key is stored in secret storage; without 4S set up
 		// (i.e. before the user has completed recovery setup) we can't start.
 		if (!(await crypto.isSecretStorageReady())) {
-			return 'not-ready';
+			return done({ result: 'not-ready' });
 		}
 		await crypto.startDehydration({ rehydrate: true });
-		return 'started';
-	} catch {
-		return 'error';
+		return done({ result: 'started' });
+	} catch (error) {
+		// Only the class name: SDK messages may name devices or keys.
+		return done({
+			result: 'error',
+			errorName: error instanceof Error ? error.name : 'NonErrorThrown'
+		});
 	}
+};
+
+const QUIET_RESULTS: ReadonlySet<DeviceDehydrationResult> = new Set([
+	'started',
+	'disabled',
+	'unsupported'
+]);
+
+/**
+ * B3: a recovery scope that does not park a device leaves the counsellor
+ * unable to read enquiries sent while they are offline, and used to do so
+ * silently. Log every outcome; raise an error report when a recovery or
+ * setup scope, where the key is in hand, still did not start.
+ */
+export const reportDeviceDehydrationOutcome = (
+	context: DeviceDehydrationContext,
+	outcome: DeviceDehydrationOutcome,
+	sinks: {
+		log: (line: string) => void;
+		postError: (report: {
+			name: string;
+			message: string;
+			level: 'WARN';
+		}) => Promise<void>;
+	} = {
+		log: (line) => console.info(line),
+		// Loaded on demand: the error API touches window at import time.
+		postError: (report) =>
+			import('../api/apiPostError').then(async ({ apiPostError }) => {
+				await apiPostError(report);
+			})
+	}
+): void => {
+	const suffix = outcome.errorName ? ` (${outcome.errorName})` : '';
+	sinks.log(
+		`[e2ee] device dehydration (${context}): ${outcome.result}${suffix}`
+	);
+	if (context === 'startup' || QUIET_RESULTS.has(outcome.result)) return;
+	void sinks
+		.postError({
+			name: 'DeviceDehydrationNotStarted',
+			message: `context=${context} result=${outcome.result}${
+				outcome.errorName ? ` error=${outcome.errorName}` : ''
+			}`,
+			level: 'WARN'
+		})
+		.catch(() => undefined);
 };
 
 /**
@@ -71,9 +140,11 @@ export const startDeviceDehydration = async (
  * this only succeeds once the SDK has cached the key on this device.
  */
 export const startConfiguredDeviceDehydration = (
-	client: MatrixClient
+	client: MatrixClient,
+	context: DeviceDehydrationContext = 'startup'
 ): Promise<DeviceDehydrationResult> =>
 	startDeviceDehydration(
 		client,
-		appConfig?.releaseToggles?.enableDeviceDehydration === true
+		appConfig?.releaseToggles?.enableDeviceDehydration === true,
+		(outcome) => reportDeviceDehydrationOutcome(context, outcome)
 	);

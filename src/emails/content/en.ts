@@ -565,5 +565,31 @@ export const en: Record<EmailId, EmailContent> = {
 		cta: { label: 'View in calendar', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Counsellors with an absence without an end date',
+		preheader:
+			'Absences without an end date at your counselling centre: {{absentCount}}.',
+		headline: 'Absences without an end date',
+		paragraphs: [
+			'Once a year we list the counsellors of your counselling centre whose absence has no end date. Please check whether their account should be deactivated or deleted.'
+		],
+		listSlot: {
+			header: ['Counsellor', 'Absent since'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: {
+			label: 'Open the counsellors in the Admin',
+			href: '{{adminUrl}}'
+		},
+		footnote:
+			'An absence without dates extends itself by one week every Monday until it is ended.',
+		assurance: staffAssurance,
+		footer
 	}
 };
