@@ -688,7 +688,7 @@ $room-header-back-gap: 8px;
 }
 
 .chatroomMainInteractionIcon {
-	/*! text-size: fixed-box — header icons in the fixed 40px row (calls, menu, title share it); not text */
+	/*! text-size: fixed-box - header icons in the fixed 40px row (calls, menu, title share it); not text */
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -703,7 +703,7 @@ $room-header-back-gap: 8px;
 	box-sizing: border-box;
 
 	&--withAdd {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		min-width: 76px;
 		padding: 0 12px 0 4px;
 		background: var(--m3-secondary-container, #646d78);
@@ -720,7 +720,7 @@ $room-header-back-gap: 8px;
 	// and radius, so a box showed a dark square behind the "+" (Frank,
 	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
 		height: 32px;
 		border-radius: 50%;
@@ -793,7 +793,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__addContent {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
@@ -813,7 +813,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__addImage {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 20px;
 		height: 20px;
 		display: block;
@@ -829,7 +829,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__type {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: inline-flex;
@@ -844,7 +844,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__typeMask {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
@@ -863,7 +863,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__typeGenerated {
-		/*! text-size: fixed-box — see .chatroomMainInteractionIcon */
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
