@@ -171,8 +171,6 @@ export const useChatHistoryPagination = (
 			});
 	}, [timeline, loadEarlier]);
 	loadAtStartRef.current = loadAtStart;
-	const windowMayEndShortRef = useRef(windowMayEndShort);
-	windowMayEndShortRef.current = windowMayEndShort;
 	useLayoutEffect(() => {
 		const container = timeline.current;
 		// The sync window is a number of events, not of messages: membership
@@ -187,14 +185,14 @@ export const useChatHistoryPagination = (
 			!openingPageAsked.current
 		) {
 			openingPageAsked.current = true;
-			if (!windowMayEndShortRef.current?.()) return;
+			if (!windowMayEndShort?.()) return;
 			queueMicrotask(() => {
 				anywhereInTimeline.current = true;
 				loadAtStartRef.current();
 				anywhereInTimeline.current = false;
 			});
 		}
-	}, [messageCount, loadEarlier, timeline]);
+	}, [messageCount, loadEarlier, timeline, windowMayEndShort]);
 	useLayoutEffect(() => {
 		const container = timeline.current;
 		// A resolved empty/underfilled window cannot produce a top-scroll.
