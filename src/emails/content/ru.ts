@@ -575,5 +575,28 @@ export const ru: Record<EmailId, EmailContent> = {
 		cta: { label: 'Открыть в календаре', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Специалисты с отсутствием без даты окончания',
+		preheader:
+			'Отсутствия без даты окончания в вашей консультационной службе: {{absentCount}}.',
+		headline: 'Отсутствия без даты окончания',
+		paragraphs: [
+			'Раз в год мы составляем список специалистов вашей консультационной службы, чьё отсутствие не имеет даты окончания. Пожалуйста, проверьте, нужно ли деактивировать или удалить их учётную запись.'
+		],
+		listSlot: {
+			header: ['Специалист', 'Отсутствует с'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'Открыть специалистов в админке', href: '{{adminUrl}}' },
+		footnote:
+			'Отсутствие без дат каждый понедельник продлевается на неделю, пока его не завершат.',
+		assurance: staffAssurance,
+		footer
 	}
 };

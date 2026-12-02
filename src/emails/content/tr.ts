@@ -585,5 +585,28 @@ export const tr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Takvimde görüntüle', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Bitiş tarihi olmayan bir devamsızlığı olan uzmanlar',
+		preheader:
+			'Danışma merkezinizde bitiş tarihi olmayan devamsızlıklar: {{absentCount}}.',
+		headline: 'Bitiş tarihi olmayan devamsızlıklar',
+		paragraphs: [
+			'Yılda bir kez, danışma merkezinizde devamsızlığının bitiş tarihi olmayan uzmanları listeliyoruz. Lütfen hesaplarının devre dışı bırakılması veya silinmesi gerekip gerekmediğini kontrol edin.'
+		],
+		listSlot: {
+			header: ['Uzman', 'Devamsızlık başlangıcı'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'Uzmanları Admin’de aç', href: '{{adminUrl}}' },
+		footnote:
+			'Tarihsiz bir devamsızlık, sona erdirilene kadar her pazartesi bir hafta uzar.',
+		assurance: staffAssurance,
+		footer
 	}
 };
