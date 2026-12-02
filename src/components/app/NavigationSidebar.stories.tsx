@@ -601,9 +601,12 @@ export const RuntimeConsultantMobile375Shell: Story = {
 		await expect(language).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect(language).toHaveAttribute('aria-expanded', 'true');
-		await expect(
-			within(dialog).getByRole('button', { name: 'Englisch' })
-		).toBeVisible();
+		// The pills slide in one after another (#2744 motion).
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: 'Englisch' })
+			).toBeVisible()
+		);
 		await userEvent.tab();
 		await userEvent.keyboard('{Escape}');
 		await expect(language).toHaveFocus();

@@ -781,3 +781,110 @@ body:has(
 	font-size: 10px;
 	opacity: 0.75;
 }
+
+// #2744 motion. One spring-like curve for everything that moves; all of it
+// is skipped for people who ask for reduced motion.
+$mobile-nav-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+$mobile-nav-ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+@keyframes oriso-mobile-nav-icon-pop {
+	0% {
+		transform: scale(0.82);
+	}
+
+	55% {
+		transform: scale(1.1);
+	}
+
+	100% {
+		transform: none;
+	}
+}
+
+@keyframes oriso-mobile-nav-badge-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+}
+
+@keyframes oriso-more-row-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem) scale(0.98);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	// The lens fades and the target sinks slightly under the finger.
+	.app__wrapper
+		.navigation__wrapper.navigation__wrapper--figma-consultant
+		.navigation__mobileBar
+		:is(
+			.navigation__item,
+			.navigation__mobileMore,
+			.personalDisplayEntry button
+		) {
+		transition:
+			background-color 260ms ease,
+			box-shadow 260ms ease,
+			color 200ms ease,
+			transform 180ms $mobile-nav-spring;
+
+		&:active {
+			transform: scale(0.94);
+		}
+	}
+
+	// The chosen icon gives a small bounce.
+	.navigation__mobileBar
+		:is(
+			.navigation__item--active .navigation__icon-slot,
+			.navigation__mobileMore[aria-expanded='true']
+				.navigation__mobileMoreIcon
+		) {
+		animation: oriso-mobile-nav-icon-pop 420ms $mobile-nav-spring;
+	}
+
+	.navigation__mobileBar .navigation__item__count,
+	.navigationMoreDialog__items .navigation__item__count {
+		animation: oriso-mobile-nav-badge-pop 360ms $mobile-nav-spring both;
+	}
+
+	// "Mehr": the rows follow the card in a short cascade.
+	.navigationMoreDialog
+		.m3Dialog__surface--open
+		:is(
+			.navigationMoreDialog__items > *,
+			.navigationMoreDialog__display,
+			.navigationMoreDialog__cta
+		) {
+		animation: oriso-more-row-in 360ms $mobile-nav-ease-out both;
+	}
+
+	@for $i from 1 through 8 {
+		.navigationMoreDialog
+			.m3Dialog__surface--open
+			.navigationMoreDialog__items
+			> :nth-child(#{$i}) {
+			animation-delay: #{30 + $i * 25}ms;
+		}
+	}
+
+	.navigationMoreDialog .m3Dialog__surface--open .navigationMoreDialog__cta {
+		animation-delay: 220ms;
+	}
+
+	.navigationMoreDialog__items
+		:is(.navigation__item, .localeSwitchInline__trigger),
+	.navigationMoreDialog__display .personalDisplayEntry button,
+	.navigationMoreDialog__cta {
+		transition:
+			background-color 200ms ease,
+			transform 160ms $mobile-nav-spring;
+
+		&:active {
+			transform: scale(0.98);
+		}
+	}
+}
