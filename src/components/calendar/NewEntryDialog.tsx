@@ -167,6 +167,10 @@ export const NewEntryDialog = ({
 	const [step, setStep] = useState<'entry' | 'settings' | 'returned'>(
 		'entry'
 	);
+	const circleChoice = useRef<HTMLButtonElement>(null);
+	React.useEffect(() => {
+		if (step === 'returned') circleChoice.current?.focus();
+	}, [step]);
 	const [withWhom, setWithWhom] = useState<WithWhom>('conversation');
 	const ids = useId();
 	const tabId = (value: NewEntryTab) => `${ids}-tab-${value}`;
@@ -357,9 +361,10 @@ export const NewEntryDialog = ({
 										key={value}
 										type="button"
 										role="radio"
-										autoFocus={
-											step === 'returned' &&
+										ref={
 											value === 'circle'
+												? circleChoice
+												: undefined
 										}
 										className="calendarNewEntry__tab"
 										aria-checked={withWhom === value}
