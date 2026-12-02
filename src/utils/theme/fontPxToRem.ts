@@ -1,4 +1,4 @@
-import createCache, { type StylisPlugin } from '@emotion/cache';
+import createCache from '@emotion/cache';
 import { DECLARATION, prefixer, type Element } from 'stylis';
 
 // Emotion half of config/fontPxToRem.js (read that file for the why): MUI
@@ -43,11 +43,14 @@ const singlePx = (value: string): number | null => {
 	return match ? Number(match[1]) : null;
 };
 
-const pxOf = (siblings: Sibling[], property: RegExp) =>
-	siblings
-		.filter(([prop]) => property.test(prop.trim()))
-		.map(([, value]) => singlePx(value))
-		.filter((px): px is number => px !== null);
+const pxOf = (siblings: Sibling[], property: RegExp) => {
+	const values: number[] = [];
+	for (const [prop, value] of siblings) {
+		const px = property.test(prop.trim()) ? singlePx(value) : null;
+		if (px !== null) values.push(px);
+	}
+	return values;
+};
 
 const scalesWithText = (prop: string, value: string, siblings: Sibling[]) => {
 	const px = singlePx(value);
@@ -84,14 +87,12 @@ const siblingsOf = (parent: Element | null): Sibling[] => {
 	if (!parent || !Array.isArray(parent.children)) return [];
 	let siblings = snapshots.get(parent);
 	if (!siblings) {
-		siblings = parent.children
-			.filter(
-				(node) =>
-					node.type === DECLARATION && typeof node.props === 'string'
-			)
-			.map(
-				(node): Sibling => [node.props as string, String(node.children)]
-			);
+		siblings = [];
+		for (const node of parent.children) {
+			if (node.type !== DECLARATION || Array.isArray(node.props))
+				continue;
+			siblings.push([node.props, String(node.children)]);
+		}
 		snapshots.set(parent, siblings);
 	}
 	return siblings;
@@ -99,10 +100,10 @@ const siblingsOf = (parent: Element | null): Sibling[] => {
 
 // A stylis middleware: runs on every declaration before the prefixer.
 export const fontPxToRemStylis = (element: Element) => {
-	if (element.type !== DECLARATION || typeof element.props !== 'string')
-		return;
+	if (element.type !== DECLARATION || Array.isArray(element.props)) return;
+	// A declaration's children is its value as a string.
 	const value = element.children;
-	if (typeof value !== 'string') return;
+	if (Array.isArray(value)) return;
 	const siblings = siblingsOf(element.parent);
 	const next = convertDeclaration(element.props, value, siblings);
 	if (next === value) return;
@@ -117,11 +118,7 @@ export const fontPxToRemStylis = (element: Element) => {
 export const createTextScaleCache = () =>
 	createCache({
 		key: 'oriso',
-		// stylis' own element type is wider than Emotion's; same runtime shape.
-		stylisPlugins: [
-			fontPxToRemStylis,
-			prefixer
-		] as unknown as StylisPlugin[]
+		stylisPlugins: [fontPxToRemStylis, prefixer]
 	});
 
 let sharedCache: ReturnType<typeof createCache> | undefined;

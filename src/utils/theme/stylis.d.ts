@@ -1,24 +1,12 @@
-// stylis ships no types; only the pieces fontPxToRem.ts uses.
+// stylis ships no types; only the pieces fontPxToRem.ts uses. The element and
+// middleware types are Emotion's, so a stylis middleware is an Emotion plugin.
 declare module 'stylis' {
-	export interface Element {
-		type: string;
-		value: string;
-		props: string | string[];
-		children: string | Element[];
-		return: string;
-		length: number;
-		parent: Element | null;
-	}
-	export type Middleware = (
-		element: Element,
-		index: number,
-		children: Element[],
-		callback: Middleware
-	) => string | void;
+	import type { StylisElement, StylisPlugin } from '@emotion/cache';
+
+	export type Element = StylisElement;
+	export type Middleware = StylisPlugin;
 	export const DECLARATION: string;
 	export const prefixer: Middleware;
-}
-declare module 'stylis' {
 	export function compile(css: string): Element[];
 	export function serialize(
 		elements: Element[],
