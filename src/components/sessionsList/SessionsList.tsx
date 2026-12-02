@@ -2963,10 +2963,12 @@ export const SessionsList = ({
 		return next
 			? ({
 					openRoom,
-					active
+					active,
+					quiet
 				}: {
 					openRoom: () => void;
 					active: boolean;
+					quiet?: boolean;
 				}) => (
 					<AppointmentSplitButton
 						entry={next}
@@ -2975,6 +2977,7 @@ export const SessionsList = ({
 						fullWidth
 						onOpen={openRoom}
 						onAction={onAppointmentAction}
+						quiet={quiet}
 					/>
 				)
 			: undefined;

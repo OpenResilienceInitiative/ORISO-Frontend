@@ -1,6 +1,5 @@
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { caseHandoverPersonOf } from '../sessionsList/caseHandoverSelectAll';
-import { CardAppointmentButton } from './CardAppointmentButton';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
@@ -190,6 +189,8 @@ import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 export interface SessionCardAppointmentContext {
 	openRoom: () => void;
 	active: boolean;
+	/** Outlined (ADR-023): a found case shows its appointment as information. */
+	quiet?: boolean;
 }
 
 export interface SessionListItemProps {
@@ -1548,6 +1549,10 @@ export const SessionListItemComponent = ({
 	const caseHandoverInRow = Boolean(
 		caseHandoverBatchMode && canShowCaseHandoverAction
 	);
+	// Outside batch mode the action takes the place of the last message; in
+	// batch mode it has its own row, so the line says the case is hidden.
+	const caseHandoverActionInPreview =
+		canShowCaseHandoverAction && !caseHandoverInRow;
 	const caseHandoverRow = caseHandoverInRow && (
 		<div
 			className="sessionsListItem__appointment sessionsListItem__appointment--select"
@@ -1556,13 +1561,6 @@ export const SessionListItemComponent = ({
 			<div className="sessionsListItem__appointmentButton">
 				{caseHandoverAction(true)}
 			</div>
-			{upcomingAppointment && (
-				<CardAppointmentButton
-					label={upcomingAppointment}
-					modality={upcomingAppointmentModality}
-					onOpen={handleOnClick}
-				/>
-			)}
 		</div>
 	);
 
@@ -2229,43 +2227,64 @@ export const SessionListItemComponent = ({
 							    button is shown it takes the place of the last-message
 							    preview (the text sits "under" the button). Without a
 							    button the normal last message is shown. */}
-								{!canShowCaseHandoverAction && runningCall && (
-									<SessionListItemRunningCall
-										call={runningCall}
-									/>
+								{!caseHandoverActionInPreview &&
+									runningCall && (
+										<SessionListItemRunningCall
+											call={runningCall}
+										/>
+									)}
+								{caseHandoverInRow && appointmentAction && (
+									<div
+										className="sessionsListItem__previewAppointment"
+										data-cy="session-card-preview-appointment"
+										onClick={(e) => e.stopPropagation()}
+										onKeyDown={(e) => e.stopPropagation()}
+									>
+										{appointmentAction({
+											openRoom: handleOnClick,
+											active: false,
+											quiet: true
+										})}
+									</div>
 								)}
-								{!canShowCaseHandoverAction && !runningCall && (
-									<SessionListItemLastMessage
-										lastMessage={
-											caseHandoverContentLocked
-												? translate(
-														'caseHandover.list.hiddenPreview'
-													)
-												: displayLastMessage
-										}
-										glyphs={
-											caseHandoverContentLocked
-												? undefined
-												: matrixPreviewLine?.glyphs
-										}
-										lastMessageType={
-											caseHandoverContentLocked
-												? null
-												: getPreviewLastMessageType(
-														isMatrixBackedSession,
-														activeSession.item
-															.lastMessageType
-													)
-										}
-										language={language}
-										showLanguage={
-											language &&
-											activeSession.isEnquiry &&
-											!activeSession.isEmptyEnquiry
-										}
-										showSpan={activeSession.isEmptyEnquiry}
-									/>
-								)}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									!(
+										caseHandoverInRow && appointmentAction
+									) && (
+										<SessionListItemLastMessage
+											lastMessage={
+												caseHandoverContentLocked
+													? translate(
+															'caseHandover.list.hiddenPreview'
+														)
+													: displayLastMessage
+											}
+											glyphs={
+												caseHandoverContentLocked
+													? undefined
+													: matrixPreviewLine?.glyphs
+											}
+											lastMessageType={
+												caseHandoverContentLocked
+													? null
+													: getPreviewLastMessageType(
+															isMatrixBackedSession,
+															activeSession.item
+																.lastMessageType
+														)
+											}
+											language={language}
+											showLanguage={
+												language &&
+												activeSession.isEnquiry &&
+												!activeSession.isEmptyEnquiry
+											}
+											showSpan={
+												activeSession.isEmptyEnquiry
+											}
+										/>
+									)}
 								{!caseHandoverContentLocked &&
 									activeSession.item.attachment && (
 										<SessionListItemAttachment

@@ -42,7 +42,8 @@ const http = vi.hoisted(() => ({
 	getAgencyConsultants: vi.fn(),
 	getHandoverStatus: vi.fn(),
 	getHandoverReasons: vi.fn(),
-	requestBatch: vi.fn()
+	requestBatch: vi.fn(),
+	withdraw: vi.fn()
 }));
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api')>()),
@@ -57,7 +58,8 @@ vi.mock('../../api/apiCaseHandover', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api/apiCaseHandover')>()),
 	apiGetCaseHandoverStatus: http.getHandoverStatus,
 	apiGetCaseHandoverReasons: http.getHandoverReasons,
-	apiRequestCaseHandoverBatchAccess: http.requestBatch
+	apiRequestCaseHandoverBatchAccess: http.requestBatch,
+	apiWithdrawCaseHandoverOffer: http.withdraw
 }));
 vi.mock('../../api/apiGetAgencyConsultantList', async (importOriginal) => ({
 	...(await importOriginal<
@@ -324,6 +326,13 @@ beforeEach(() => {
 	http.getHandoverStatus.mockImplementation(async (sessionId: number) =>
 		handoverStatusOf(sessionId)
 	);
+	http.withdraw.mockImplementation(async (sessionId: number) => {
+		handoverStatusById = {
+			...handoverStatusById,
+			[sessionId]: 'WITHDRAWN'
+		};
+		return handoverStatusOf(sessionId);
+	});
 	http.getHandoverReasons.mockResolvedValue([
 		{
 			code: 'ABSENCE',
@@ -2234,7 +2243,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		await waitFor(() => expect(queryHandoverPane()).toBeNull());
 	});
 
-	it('names each case on its select button and offers no chevron menu while selecting', async () => {
+	it('names each case on its select button and offers its options in the chevron menu', async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
@@ -2243,10 +2252,88 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		expect(
 			caseCheckbox(view, 'Client eleven').getAttribute('aria-describedby')
 		).toBeTruthy();
-		expect(
-			within(caseCard(view, 'Client eleven')!).queryByRole('button', {
+		fireEvent.click(
+			within(caseCard(view, 'Client eleven')!).getByRole('button', {
 				name: 'caseHandover.menu.label'
 			})
-		).toBeNull();
+		);
+		const menu = await screen.findByRole('menu');
+		expect(
+			within(menu)
+				.getAllByRole('menuitem')
+				.map((item) => item.textContent)
+		).toEqual([
+			'caseHandover.batch.menu.selectAllOfcaseHandover.batch.menu.counsellorRole',
+			'caseHandover.batch.menu.selectAllOfcaseHandover.batch.menu.askerRole',
+			'caseHandover.batch.clearSelection'
+		]);
+	});
+
+	it('shows the hidden-preview line on a found case, never its last message (ADR-023)', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
+		);
+		const card = caseCard(view, 'Client eleven')!;
+		expect(card.textContent).toContain('caseHandover.list.hiddenPreview');
+		expect(card.textContent).not.toContain('Test message');
+	});
+
+	it('withdraws an own pending request from the menu and makes the case selectable again (ADR-023)', async () => {
+		handoverStatusById = { 12: 'PENDING' };
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCard(view, 'Client twelve')!.textContent).toContain(
+				'caseHandover.list.awaitingApproval'
+			)
+		);
+		fireEvent.click(
+			within(caseCard(view, 'Client twelve')!).getByRole('button', {
+				name: 'caseHandover.menu.label'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('menuitem', {
+				name: /caseHandover.list.withdrawRequest/
+			})
+		);
+		await waitFor(() =>
+			expect(http.withdraw).toHaveBeenCalledWith(12, 512)
+		);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client twelve')).toBeTruthy()
+		);
+	});
+
+	it("selects every loaded case of the card's counsellor from the menu (ADR-023)", async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await waitFor(() =>
+			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
+		);
+		fireEvent.click(
+			within(caseCard(view, 'Client eleven')!).getByRole('button', {
+				name: 'caseHandover.menu.label'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('menuitem', { name: /counsellorRole/ })
+		);
+		await waitFor(() =>
+			expect(handoverPane().textContent).toContain(
+				'caseHandover.batch.selectedCount:3'
+			)
+		);
+		for (const client of [
+			'Client eleven',
+			'Client twelve',
+			'Client thirteen'
+		]) {
+			expect(
+				(caseCheckbox(view, client) as HTMLInputElement).checked
+			).toBe(true);
+		}
 	});
 });

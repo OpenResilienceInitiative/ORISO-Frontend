@@ -237,6 +237,11 @@ export interface AppointmentSplitButtonProps {
 	onOpen?: () => void;
 	/** A menu entry was chosen (cancel, duplicate, configure, ...). */
 	onAction?: AppointmentAction;
+	/**
+	 * Outlined, for a case found in the handover search (ADR-023): the
+	 * appointment is information there, the select button below is the action.
+	 */
+	quiet?: boolean;
 }
 
 export const AppointmentSplitButton = ({
@@ -246,7 +251,8 @@ export const AppointmentSplitButton = ({
 	size = 'xsmall',
 	fullWidth = false,
 	onOpen,
-	onAction
+	onAction,
+	quiet = false
 }: AppointmentSplitButtonProps) => {
 	const { t, i18n } = useTranslation();
 	const locale = normalizeTimelineLocale(
@@ -283,7 +289,7 @@ export const AppointmentSplitButton = ({
 			<SplitButton
 				size={size}
 				fullWidth={fullWidth}
-				variant={active ? 'primary' : 'tonal'}
+				variant={active ? 'primary' : quiet ? 'outlined' : 'tonal'}
 				label={label}
 				icon={<Icon />}
 				mainOpensMenu={!onOpen}
