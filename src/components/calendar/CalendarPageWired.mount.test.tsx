@@ -22,6 +22,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import { choosePerson } from '../form/personSelectTestUtils';
 import * as calendarApi from '../../api/apiCalendar';
 import * as askerListApi from '../../api/apiGetAskerSessionList';
 import { UserDataContext } from '../../globalState';
@@ -60,6 +61,7 @@ vi.mock('../../globalState', async () => {
 	};
 });
 vi.mock('../../api/apiCalendar', () => ({
+	apiUpdateColleagueAppointment: vi.fn(),
 	apiCreateColleagueAppointment: vi.fn(() =>
 		Promise.resolve({
 			id: 'm1',
@@ -365,4 +367,79 @@ describe('CalendarPageWired — advice seeker with agencies null (#2523)', () =>
 		);
 		expect(screen.getByTestId('calendar-view')).toBeTruthy();
 	});
+});
+
+it('edits a team appointment in place and keeps the changed roster on a refused save', async () => {
+	const api = vi.mocked(calendarApi);
+	const colleagues = ['Ada', 'Kai', 'Patty'].map((displayName) => ({
+		displayName,
+		id: displayName.toLowerCase(),
+		relation: 'SAME_AGENCY' as const
+	}));
+	const entry: calendarApi.CalendarEntryDTO = {
+		id: 'team-7',
+		ownerId: 'me',
+		type: 'APPOINTMENT',
+		kind: 'VIDEO',
+		title: 'Team',
+		start: new Date(2026, 10, 16, 10).toISOString(),
+		end: new Date(2026, 10, 16, 11).toISOString(),
+		colleagueStatus: 'PENDING',
+		invited: false,
+		invitees: colleagues
+			.slice(0, 2)
+			.map((p) => ({ ...p, status: 'PENDING' }))
+	};
+	api.apiGetCalendarColleagues.mockResolvedValueOnce({
+		visibilityScope: 'TENANT',
+		showAskerUsernames: false,
+		colleagues
+	});
+	api.apiGetCalendarEntries.mockResolvedValue([entry]);
+	api.apiUpdateColleagueAppointment
+		.mockRejectedValueOnce(new Error('409'))
+		.mockResolvedValueOnce(entry);
+	render(<CalendarPageWired />);
+	const clickCalendar = async (id: string) =>
+		fireEvent.click(
+			await waitFor(() => {
+				const el = document.querySelector('[data-cy="' + id + '"]');
+				expect(el).not.toBeNull();
+				return el!;
+			})
+		);
+	await clickCalendar('calendar-upcoming-team-7');
+	await clickCalendar('calendar-entry-editMeeting');
+	const remove = () =>
+		screen.getAllByRole('button', { name: 'calendar.dialog.removePerson' });
+	expect(remove()).toHaveLength(2);
+	choosePerson('calendar.dialog.addColleague', 'Patty');
+	fireEvent.click(remove()[1]);
+	const body = {
+		colleagueIds: ['ada', 'patty'],
+		start: entry.start,
+		end: entry.end,
+		kind: 'VIDEO'
+	};
+	await act(async () => {
+		fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	});
+	expect(api.apiUpdateColleagueAppointment).toHaveBeenNthCalledWith(
+		1,
+		entry.id,
+		body
+	);
+	expect(remove()).toHaveLength(2);
+	await act(async () => {
+		fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	});
+	expect(api.apiUpdateColleagueAppointment).toHaveBeenNthCalledWith(
+		2,
+		entry.id,
+		body
+	);
+	expect(api.apiCreateColleagueAppointment).not.toHaveBeenCalled();
+	await waitFor(() =>
+		expect(screen.queryByTestId('calendar-appointment-save')).toBeNull()
+	);
 });
