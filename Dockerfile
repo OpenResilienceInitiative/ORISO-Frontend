@@ -47,12 +47,19 @@ ARG PORT=80
 #
 # CVE-2026-124709: OpenSSL DoS via a memory leak in QUIC stream handling,
 # fixed in 3.5.9-r2. A bare `apk upgrade` line never changes, so the GitHub
-# Actions layer cache kept serving the old 3.5.9-r0 layer. The minimum
-# versions below change the layer key and fail the build if the repo lacks
-# the fix. Raise them with the next OpenSSL CVE.
+# Actions layer cache kept serving the old 3.5.9-r0 layer. Alpine's stable
+# v3.24 x86_64 index did not yet publish that revision when this image failed,
+# so install only these ABI-compatible libraries from edge/main at or above
+# the patched version; keep the other upgrades on stable.
+#
 # CVE-2026-107494: OpenSSL DoS via unbounded QUIC frames, fixed in 3.5.10-r0.
-RUN apk upgrade --no-cache libssl3 libcrypto3 zlib musl musl-utils \
-	&& apk add --no-cache 'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0'
+# The raised minimum also changes the layer key, so a cached layer with an
+# older OpenSSL cannot be reused.
+RUN apk upgrade --no-cache zlib musl musl-utils \
+	&& apk add --no-cache --upgrade \
+		--repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
+		'libssl3>=3.5.10-r0' \
+		'libcrypto3>=3.5.10-r0'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
