@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Demande d'accès d'une personne consultante",
-				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur."
+				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur.",
+				"optOut": {
+					"title": "Votre accompagnement se poursuit",
+					"text": "Votre accompagnement est désormais poursuivi par {{requesterName}}. Vous pouvez vous y opposer.",
+					"someone": "une autre personne consultante"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Une nouvelle personne consultante a repris le dossier",
@@ -4365,6 +4370,7 @@
 				"noticeTitle": "Un soutien pour votre conseil",
 				"notificationsAction": "Configurer les notifications",
 				"notificationsCopy": "Si votre accord est nécessaire, nous recommandons les notifications par e-mail ou par navigateur. Vous serez ainsi informé à temps d’une demande et pourrez y répondre.",
+				"requestWithdrawn": "La demande a été retirée. Rien ne change pour votre accompagnement.",
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
@@ -4500,6 +4506,11 @@
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
 			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+		},
+		"alwaysAskConfirm": {
+			"title": "Vraiment donner votre accord à chaque fois ?",
+			"description": "Vous devrez alors accepter vous-même chaque transfert de votre dossier. Cela peut retarder votre accompagnement si votre personne consultante est absente.",
+			"confirm": "Oui, demander à chaque fois"
 		},
 		"standingPreference": {
 			"label": "Toujours demander avant un accès supplémentaire",

@@ -218,3 +218,68 @@ describe('offer lifecycle timeline entries (withdraw / decline / sent)', () => {
 		}
 	);
 });
+
+/* An OPT_OUT handover does not wait for the advice seeker: the counsellor is
+   already in, the advice seeker may object. The OPT_IN wording ("your consent
+   is required") would tell them the opposite. */
+describe('consent request wording follows the clientConsent mode', () => {
+	const consentRequested = (
+		payload: Record<string, unknown> = {},
+		lng?: string
+	) =>
+		render(
+			'case.handover.consent.requested',
+			{
+				requesterName: 'Bart Simpson',
+				caseHandoverRequestId: 7,
+				...payload
+			},
+			lng
+		);
+
+	it('tells an OPT_OUT advice seeker that the counselling goes on and they may object', () => {
+		const { title, text } = consentRequested({ clientConsent: 'OPT_OUT' });
+		expect(text).toBe(
+			'Ihre Beratung wird jetzt von Bart Simpson weitergeführt. Sie können widersprechen.'
+		);
+		expect(`${title} ${text}`).not.toMatch(/Zustimmung|erforderlich/);
+	});
+
+	it('names no one rather than a raw placeholder when the name is missing', () => {
+		const { text } = consentRequested({
+			clientConsent: 'OPT_OUT',
+			requesterName: undefined
+		});
+		expect(text).toBe(
+			'Ihre Beratung wird jetzt von einer anderen Beratungsperson weitergeführt. Sie können widersprechen.'
+		);
+	});
+
+	it('words an OPT_OUT notice in English too', () => {
+		expect(consentRequested({ clientConsent: 'OPT_OUT' }, 'en').text).toBe(
+			'Your counselling will now be continued by Bart Simpson. You can object.'
+		);
+	});
+
+	it.each([{ clientConsent: 'OPT_IN' }, {}])(
+		'keeps the consent-required wording for %o',
+		(payload) => {
+			expect(consentRequested(payload).text).toContain(
+				'Ihre Zustimmung ist laut Richtlinie erforderlich'
+			);
+		}
+	);
+
+	const locales = { de, en, fr, ru, ti, tr } as Record<string, any>;
+	it.each(Object.keys(locales))(
+		'%s has the OPT_OUT variant with the counsellor placeholder',
+		(lng) => {
+			const optOut =
+				locales[lng].notifications.events.caseHandoverConsentRequested
+					.optOut;
+			expect(optOut.title).toBeTruthy();
+			expect(optOut.text).toContain('{{requesterName}}');
+			expect(optOut.someone).toBeTruthy();
+		}
+	);
+});

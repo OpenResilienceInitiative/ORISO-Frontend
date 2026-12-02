@@ -6,7 +6,10 @@ import {
 	UserConsentIcon,
 	WhenUsefulIcon
 } from '../../resources/img/icons';
-import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
+import {
+	isPendingCaseHandoverStatus,
+	isWithdrawnAccessRequest
+} from '../../api/apiCaseHandover';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -22,6 +25,7 @@ import {
 } from '../carimat/CarimatMessageFrame';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
+import { CaseHandoverAlwaysAskConfirmDialog } from './CaseHandoverAlwaysAskConfirmDialog';
 import '../message/message.styles.scss';
 import './caseHandoverClientCards.styles';
 
@@ -307,7 +311,7 @@ export const CaseHandoverConsentCard = ({
 		? consentGranted
 		: ownConsentGranted;
 
-	const handleConsentChange = (checked: boolean) => {
+	const applyConsentChange = (checked: boolean) => {
 		if (!isConsentControlled) {
 			setOwnConsentGranted(checked);
 		}
@@ -315,6 +319,16 @@ export const CaseHandoverConsentCard = ({
 			onApprove();
 		} else {
 			onDecline();
+		}
+	};
+	/* Switching the opt-out off asks first (product owner, 2 Dec 2026); the
+	   switch stays on until the advice seeker confirms. */
+	const [confirmingOff, setConfirmingOff] = React.useState(false);
+	const handleConsentChange = (checked: boolean) => {
+		if (checked) {
+			applyConsentChange(true);
+		} else {
+			setConfirmingOff(true);
 		}
 	};
 	const messageTitle = isInformational
@@ -358,7 +372,12 @@ export const CaseHandoverConsentCard = ({
 								? 'caseHandover.consent.info.takeoverContinues'
 								: status === 'GRANTED'
 									? 'caseHandover.consent.info.granted'
-									: 'caseHandover.consent.info.closed'
+									: isWithdrawnAccessRequest({
+												status,
+												auditOutcome
+										  })
+										? 'caseHandover.consent.info.requestWithdrawn'
+										: 'caseHandover.consent.info.closed'
 						)}
 					</p>
 				) : isInformational ? null : isOptOut ? (
@@ -449,6 +468,16 @@ export const CaseHandoverConsentCard = ({
 				{futurePreferenceInDialog}
 				{error && <p role="alert">{error}</p>}
 			</CaseHandoverInfoDialog>
+			{isOptOut && (
+				<CaseHandoverAlwaysAskConfirmDialog
+					open={confirmingOff}
+					onCancel={() => setConfirmingOff(false)}
+					onConfirm={() => {
+						setConfirmingOff(false);
+						applyConsentChange(false);
+					}}
+				/>
+			)}
 		</>
 	);
 };

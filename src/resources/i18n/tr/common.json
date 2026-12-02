@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Bir danışmanın erişim talebi",
-				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor."
+				"text": "Bir danışman bu vakaya erişim talep etti. Kural gereği onayınız gerekiyor.",
+				"optOut": {
+					"title": "Danışmanlığınız devam ediyor",
+					"text": "Danışmanlığınıza bundan sonra {{requesterName}} devam edecek. İtiraz edebilirsiniz.",
+					"someone": "başka bir danışman"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Yeni danışman vakayı devraldı",
@@ -4365,6 +4370,7 @@
 				"noticeTitle": "Danışmanlığınız için destek",
 				"notificationsAction": "Bildirimleri ayarla",
 				"notificationsCopy": "Onayınız gerektiğinde e-posta veya tarayıcı bildirimlerini öneriyoruz. Böylece bir talepten zamanında haberdar olur ve yanıt verebilirsiniz.",
+				"requestWithdrawn": "Talep geri çekildi. Danışmanlığınızda hiçbir şey değişmiyor.",
 				"takeoverContinues": "İtirazınız kaydedildi. Daha önce tamamlanmış olan devir geçerliliğini korur.",
 				"title": "Danışmanlığınıza erişim",
 				"description": "Danışmanlık merkezinizde uzman görüşü ve görev devri için."
@@ -4500,6 +4506,11 @@
 			"noticeUntil": "{{until}} tarihine kadar salt okuma erişimi: bu görüşmeyi takip edebilirsiniz ancak mesaj gönderemezsiniz.",
 			"extend": "Erişimi uzat",
 			"teamNotice": "Ekip danışmanlığı: Bu vakayı okuyorsunuz. Bu vakada yalnızca {{name}} mesaj yazar."
+		},
+		"alwaysAskConfirm": {
+			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
+			"description": "O zaman vakanızın her devrini tek tek onaylamanız gerekir. Danışmanınız devre dışı kalırsa bu, danışmanlığınızı geciktirebilir.",
+			"confirm": "Evet, her seferinde sor"
 		},
 		"standingPreference": {
 			"label": "Ek erişimden önce her zaman sor",

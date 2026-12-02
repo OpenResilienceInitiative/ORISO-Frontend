@@ -2640,7 +2640,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Counsellor access request",
-				"text": "A counsellor requested access to this case. Your consent is required by policy."
+				"text": "A counsellor requested access to this case. Your consent is required by policy.",
+				"optOut": {
+					"title": "Your counselling continues",
+					"text": "Your counselling will now be continued by {{requesterName}}. You can object.",
+					"someone": "another counsellor"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "New counsellor took over your case",
@@ -4335,6 +4340,7 @@
 				"notificationsAction": "Set up notifications",
 				"granted": "Access has been confirmed.",
 				"closed": "This request is complete. No further decision is pending.",
+				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
 			}
@@ -4469,6 +4475,11 @@
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
 			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+		},
+		"alwaysAskConfirm": {
+			"title": "Really give your consent every time?",
+			"description": "Then you have to consent to every handover of your case yourself. This can delay your counselling if your counsellor is unavailable.",
+			"confirm": "Yes, ask every time"
 		},
 		"standingPreference": {
 			"label": "Always ask before additional access",

@@ -722,6 +722,12 @@ describe('SessionStream Matrix room lifecycle', () => {
 				name: 'caseHandover.consent.optOut.switchLabel'
 			})
 		);
+		// Switching the opt-out off asks first (product owner, 2 Dec 2026).
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'caseHandover.alwaysAskConfirm.confirm'
+			})
+		);
 		expect(
 			(
 				await screen.findByText(
@@ -802,6 +808,12 @@ describe('SessionStream Matrix room lifecycle', () => {
 		fireEvent.click(
 			await screen.findByRole('switch', {
 				name: 'caseHandover.consent.optOut.switchLabel'
+			})
+		);
+		// Switching the opt-out off asks first (product owner, 2 Dec 2026).
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'caseHandover.alwaysAskConfirm.confirm'
 			})
 		);
 		expect((await screen.findByRole('alert')).textContent).toBe(
@@ -1145,6 +1157,31 @@ describe('SessionStream Matrix room lifecycle', () => {
 				);
 			}
 		);
+
+		// UserService: a counsellor may take back their own access request while
+		// consent is pending; deciding it afterwards answers WITHDRAWN.
+		it('settles a withdrawn access request with the neutral line', async () => {
+			vi.mocked(apiDecideCaseHandoverClientConsent).mockResolvedValueOnce(
+				{
+					sessionId: 1,
+					requestId: 11,
+					status: 'WITHDRAWN',
+					auditOutcome: 'ACCESS_REQUEST_WITHDRAWN',
+					canViewContent: false,
+					clientConsentRequired: true
+				} as never
+			);
+			renderSessionStream({
+				isGroup: false,
+				notificationFeed: [consentNotification()]
+			});
+
+			await clickApprove();
+
+			await expectCardSettled(
+				'caseHandover.consent.info.requestWithdrawn'
+			);
+		});
 
 		it.each([undefined, null])(
 			'accepts a reconcile read whose requestId is absent after a failed decision (%s)',
