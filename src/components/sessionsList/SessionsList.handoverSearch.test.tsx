@@ -2536,36 +2536,50 @@ describe('case-handover search — help in the right pane before the first case 
 	const detailPane = () => screen.getByTestId('detail-pane');
 	const help = () =>
 		within(detailPane()).queryByRole('region', {
-			name: /^caseHandover\.searchHelp\.title/
+			name: 'caseHandover.searchHelp.title'
 		});
 
-	it('explains the step for the cases of a picked person, with a demo of the select button that cannot be used', async () => {
+	it('explains the step for the cases of a picked person, like the empty pane, with a pro tip and nothing to click', async () => {
 		const view = await ready(renderDesktop());
 		expect(help()).toBeNull();
 
 		await listPattysSpringfieldCases(view);
 
 		await waitFor(() => expect(help()).toBeTruthy());
-		expect(help()!.getAttribute('aria-label')).toBe(
-			'caseHandover.searchHelp.titlePerson:Patty B.'
-		);
+		// The pane with no conversation selected: its class and empty state.
+		expect(help()!.classList).toContain('session--empty');
+		expect(
+			help()!.querySelector('[data-empty-state="case-handover"]')
+		).toBeTruthy();
+		expect(help()!.textContent).toContain('caseHandover.searchHelp.title');
 		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.titlePerson:Patty B.'
+			'caseHandover.searchHelp.sentencePerson:Patty B.'
 		);
-		expect(help()!.textContent).toContain('caseHandover.searchHelp.body');
-		const demo = help()!.querySelector<HTMLElement>(
-			'[data-cy="case-handover-search-help-demo"]'
+		// One sentence, no step list.
+		expect(help()!.querySelector('ol, ul')).toBeNull();
+		const tip = help()!.querySelector<HTMLElement>(
+			'[data-cy="case-handover-search-help-tip"]'
 		)!;
-		expect(demo.getAttribute('aria-hidden')).toBe('true');
-		expect(demo.hasAttribute('inert')).toBe(true);
-		// The real select split button, not a picture of it.
-		expect(demo.querySelector('.splitButton')).toBeTruthy();
-		expect(demo.textContent).toContain('caseHandover.batch.selectCase');
-		// Nothing in the demo is reachable for a screen reader.
-		expect(within(help()!).queryAllByRole('checkbox')).toHaveLength(0);
+		expect(tip.textContent).toContain('caseHandover.searchHelp.proTip');
+		expect(tip.textContent).toContain(
+			`caseHandover.searchHelp.tips.${tip.dataset.tip}`
+		);
+		// Both animations are pictures only.
+		const animations = help()!.querySelectorAll(
+			'[data-cy="empty-state-animation"]'
+		);
+		expect(animations).toHaveLength(2);
+		animations.forEach((animation) =>
+			expect(animation.getAttribute('aria-hidden')).toBe('true')
+		);
+		expect(
+			help()!.querySelectorAll(
+				'button, input, a[href], select, textarea, [tabindex], [role="button"], [role="checkbox"], [role="menuitem"]'
+			)
+		).toHaveLength(0);
 	});
 
-	it('words the step for the counselling centre when no person is picked', async () => {
+	it('says it is about the counselling centre when no person is picked', async () => {
 		const view = await ready(renderDesktop());
 		type('1000');
 		await waitFor(() =>
@@ -2573,8 +2587,11 @@ describe('case-handover search — help in the right pane before the first case 
 		);
 
 		await waitFor(() => expect(help()).toBeTruthy());
-		expect(help()!.getAttribute('aria-label')).toBe(
-			'caseHandover.searchHelp.titleAgency'
+		expect(help()!.textContent).toContain(
+			'caseHandover.searchHelp.sentenceAgency'
+		);
+		expect(help()!.textContent).not.toContain(
+			'caseHandover.searchHelp.sentencePerson'
 		);
 	});
 
@@ -2611,7 +2628,7 @@ describe('case-handover search — help in the right pane before the first case 
 
 		expect(
 			screen.queryByRole('region', {
-				name: /^caseHandover\.searchHelp\.title/
+				name: 'caseHandover.searchHelp.title'
 			})
 		).toBeNull();
 	});

@@ -331,17 +331,20 @@ const SelectionBoard = ({
 				</div>
 				{listWidth >= 400 && (
 					<div
+						// As `.contentWrapper__detail`: no fill of its own, the
+						// page shows through (Frank, 2 Dec 2026: no white frame).
 						style={{
 							flex: 1,
 							display: 'flex',
-							minWidth: 0,
-							borderRadius: 24,
-							background: 'var(--m3-surface, #f6f3f4)'
+							minWidth: 0
 						}}
 						data-testid="right-pane"
 					>
 						{selected.length === 0 && (
-							<CaseHandoverSearchHelp scope={scope} />
+							<CaseHandoverSearchHelp
+								scope={scope}
+								userId={VIEWER_ID}
+							/>
 						)}
 						{selected.length > 0 && (
 							<section
@@ -991,70 +994,94 @@ export const Phone390: Story = {
 	}
 };
 
-const HELP_DEMO = '[data-cy="case-handover-search-help-demo"]';
-const demoOf = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector<HTMLElement>(HELP_DEMO)!;
+const HELP_TITLE = 'Fallübergabe – so funktioniert’s';
+const TIP_KEY = `oriso.caseHandover.searchHelpTip.${VIEWER_ID}`;
+const helpOf = (canvasElement: HTMLElement) =>
+	within(canvasElement).getByRole('region', { name: HELP_TITLE });
 
-/**
- * The demo is the real select split button, shown and not offered: hidden
- * from assistive technology, inert (no focus, no click), and the sentence
- * above it says the same in words.
- */
-const expectInertDemo = async (canvasElement: HTMLElement) => {
-	const demo = demoOf(canvasElement);
-	await expect(demo).toBeVisible();
-	await expect(demo.getAttribute('aria-hidden')).toBe('true');
-	await expect(demo.inert).toBe(true);
-	const split = demo.querySelector<HTMLElement>('.splitButton')!;
-	await expect(split).toBeVisible();
-	await expect(demo.querySelector('.m3Checkbox__label')!.textContent).toBe(
-		'Fall auswählen'
-	);
-	// Tab never lands in the demo.
-	const checkbox = demo.querySelector<HTMLInputElement>('input')!;
-	checkbox.focus();
-	await expect(checkbox).not.toHaveFocus();
+/** The pane shows `tip` on this visit: the one before it was shown last. */
+const seedTip = (tip: number) => () => {
+	try {
+		window.localStorage.setItem(TIP_KEY, String(tip - 1));
+	} catch {
+		// Without storage the first tip shows, which these stories check.
+	}
+	return () => {
+		try {
+			window.localStorage.removeItem(TIP_KEY);
+		} catch {
+			// Nothing stored.
+		}
+	};
 };
 
 /**
+ * Built like the pane with no conversation selected (Frank, 2 Dec 2026):
+ * the empty state's circle and headline on the bare pane, one sentence, a
+ * pro tip; no card around it, nothing to click.
+ */
+const expectHelp = async (help: HTMLElement, sentence: string) => {
+	await expect(help.classList).toContain('session--empty');
+	const circle = help.querySelector<HTMLElement>(
+		'.emptyState > .emptyState__animation'
+	)!;
+	await expect(circle).toBeVisible();
+	await expect(getComputedStyle(circle).borderRadius).toBe('50%');
+	await expect(circle.getAttribute('aria-hidden')).toBe('true');
+	await expect(within(help).getByText(HELP_TITLE)).toBeVisible();
+	await expect(within(help).getByText(sentence)).toBeVisible();
+	await expect(help.querySelector('ol, ul')).toBeNull();
+	// No frame of its own: the pane shows the page through.
+	await expect(getComputedStyle(help).backgroundColor).toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+	await expect(getComputedStyle(help).borderTopWidth).toBe('0px');
+	await expect(
+		help.querySelectorAll(
+			'button, input, a[href], select, textarea, [tabindex], [role="button"], [role="checkbox"]'
+		).length
+	).toBe(0);
+	for (const element of Array.from(help.querySelectorAll<HTMLElement>('*'))) {
+		await expect(getComputedStyle(element).cursor).not.toBe('pointer');
+	}
+};
+
+const expectTip = async (help: HTMLElement, id: string, text: string) => {
+	const tip = help.querySelector<HTMLElement>(
+		'[data-cy="case-handover-search-help-tip"]'
+	)!;
+	await expect(tip.dataset.tip).toBe(id);
+	await expect(tip.textContent).toBe(`Profi-Tipp: ${text}`);
+	const circle = tip.querySelector<HTMLElement>('.emptyState__animation')!;
+	await expect(circle).toBeVisible();
+	await expect(circle.getAttribute('aria-hidden')).toBe('true');
+	await waitFor(() => expect(circle.querySelector('svg')).toBeTruthy());
+};
+
+const SENTENCE_AGENCY =
+	'Hake bei den Fällen der Beratungsstelle „Fall auswählen“ an – danach wählst du hier den Grund.';
+
+/**
  * ADR-024 #6 (#2716): search by counselling centre, nothing chosen yet. The
- * right pane says what to do and shows the select split button doing it,
- * twice: tick "Fall auswählen", then the chevron's options. It then stands
- * still. Choosing a case replaces it with the reason step.
+ * circle zooms onto "Fall auswählen", ticks it, moves on to the next case
+ * and ticks that one; it plays once and rests on the last frame. Choosing a
+ * case replaces the pane with the reason step.
  */
 export const HelpAgencySearch: Story = {
 	name: 'Help before the first case — centre search',
+	beforeEach: seedTip(0),
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		await waitForSelectRows(canvasElement);
-		const help = canvas.getByRole('region', {
-			name: 'Fälle der Beratungsstelle auswählen'
-		});
-		await expect(help).toBeVisible();
-		await expect(
-			within(help).getByText(/Hake links jeden Fall an/)
-		).toBeVisible();
-		await expectInertDemo(canvasElement);
-		// Two loops: unticked, ticked, options shown … then still.
-		await waitFor(
-			() => expect(demoOf(canvasElement).dataset.phase).toBe('menu'),
-			{ timeout: 6000 }
-		);
-		await expect(
-			(demoOf(canvasElement).querySelector('input') as HTMLInputElement)
-				.checked
-		).toBe(true);
-		// The options fade in.
-		await waitFor(() =>
-			expect(
-				within(demoOf(canvasElement)).getByText(
-					'Alle Fälle einer Person auswählen'
-				)
-			).toBeVisible()
-		);
-		await waitFor(
-			() => expect(demoOf(canvasElement).dataset.phase).toBe('still'),
-			{ timeout: 12000 }
-		);
+		const help = helpOf(canvasElement);
+		await expectHelp(help, SENTENCE_AGENCY);
+		const main = help.querySelector<HTMLElement>(
+			'[data-animated-illustration="case-handover"]'
+		)!;
+		// Plays once (about 15 s at the shared speed), then rests; the last
+		// frame is the reduced-motion story's picture.
+		await expect(main.dataset.loop).toBe('false');
+		await waitFor(() => expect(main.querySelector('svg')).toBeTruthy());
+		await expect(main.dataset.complete).toBe('false');
 
 		await userEvent.click(checkboxOf(canvasElement, 7001)!);
 		await expect(
@@ -1063,85 +1090,119 @@ export const HelpAgencySearch: Story = {
 			})
 		).toBeVisible();
 		await expect(
-			canvas.queryByRole('region', {
-				name: 'Fälle der Beratungsstelle auswählen'
-			})
+			canvas.queryByRole('region', { name: HELP_TITLE })
 		).toBeNull();
 	}
 };
 
-/**
- * A person was picked: the help names her, and the demo's option is the
- * real one, "Alle Fälle von Marge Simpson auswählen" with her role.
- */
+/** A person was picked: the sentence names her. */
 export const HelpPersonSearch: Story = {
 	name: 'Help before the first case — person search',
+	beforeEach: seedTip(1),
 	args: {
 		matchedRole: 'counsellor',
-		scope: { kind: 'person', names: [MARGE.name], role: 'counsellor' }
+		scope: { kind: 'person', names: [MARGE.name] }
 	},
-	play: async ({ canvas, canvasElement }) => {
+	play: async ({ canvasElement }) => {
 		await waitForSelectRows(canvasElement);
-		await expect(
-			canvas.getByRole('region', {
-				name: 'Fälle von Marge Simpson auswählen'
-			})
-		).toBeVisible();
-		await expectInertDemo(canvasElement);
-		await waitFor(
-			() => expect(demoOf(canvasElement).dataset.phase).toBe('menu'),
-			{ timeout: 6000 }
+		await expectHelp(
+			helpOf(canvasElement),
+			'Hake bei den Fällen von Marge Simpson „Fall auswählen“ an – danach wählst du hier den Grund.'
 		);
-		const menu = demoOf(canvasElement).querySelector<HTMLElement>(
-			'[data-cy="case-handover-search-help-menu"]'
-		)!;
-		await expect(menu.textContent).toContain(
-			'Alle Fälle von Marge Simpson auswählen'
-		);
-		await expect(menu.textContent).toContain('Berater:in');
-		await waitFor(() => expect(getComputedStyle(menu).opacity).toBe('1'));
 	}
 };
 
-/**
- * Reduced motion: one still picture from the start — ticked, options shown —
- * and it never moves.
- */
+/** Pro tip 1: several cases in one request. */
+export const HelpTipSeveralCases: Story = {
+	name: 'Help — pro tip 1: several cases',
+	beforeEach: seedTip(0),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectTip(
+			helpOf(canvasElement),
+			'severalCases',
+			'Du kannst mehrere Fälle in einer Anfrage übernehmen – hake einfach jeden an.'
+		);
+	}
+};
+
+/** Pro tip 2: the arrow's menu picks all cases of one person. */
+export const HelpTipAllOfPerson: Story = {
+	name: 'Help — pro tip 2: all cases of one person',
+	beforeEach: seedTip(1),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectTip(
+			helpOf(canvasElement),
+			'allOfPerson',
+			'Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal.'
+		);
+	}
+};
+
+/** Pro tip 3 (#2718): mark a name on a card to refine the search. */
+export const HelpTipMarkName: Story = {
+	name: 'Help — pro tip 3: mark a name',
+	beforeEach: seedTip(2),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectTip(
+			helpOf(canvasElement),
+			'markName',
+			'Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern.'
+		);
+	}
+};
+
+/** Pro tip 4 (ADR-024 #7): the circle in the search field. */
+export const HelpTipCircleCount: Story = {
+	name: 'Help — pro tip 4: the circle in the search field',
+	beforeEach: seedTip(3),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectTip(
+			helpOf(canvasElement),
+			'circleCount',
+			'Der Kreis im Suchfeld zählt deine Auswahl und öffnet den nächsten Schritt.'
+		);
+	}
+};
+
+/** Reduced motion: both circles stand on their last frame from the start. */
 export const HelpReducedMotion: Story = {
 	name: 'Help before the first case — reduced motion',
 	beforeEach: () => {
+		const restoreTip = seedTip(0)();
 		const original = window.matchMedia;
 		window.matchMedia = ((query: string) => {
 			const list = original.call(window, query);
 			if (!query.includes('prefers-reduced-motion')) return list;
 			return {
-				...list,
-				media: query,
 				matches: query.includes('reduce'),
+				media: query,
+				onchange: null,
 				addEventListener: () => undefined,
 				removeEventListener: () => undefined,
 				addListener: () => undefined,
-				removeListener: () => undefined
+				removeListener: () => undefined,
+				dispatchEvent: () => false
 			} as MediaQueryList;
 		}) as typeof window.matchMedia;
 		return () => {
 			window.matchMedia = original;
+			restoreTip();
 		};
 	},
-	play: async ({ canvas, canvasElement }) => {
+	play: async ({ canvasElement }) => {
 		await waitForSelectRows(canvasElement);
-		await expect(
-			canvas.getByRole('region', {
-				name: 'Fälle der Beratungsstelle auswählen'
-			})
-		).toBeVisible();
-		await expectInertDemo(canvasElement);
-		await expect(demoOf(canvasElement).dataset.phase).toBe('still');
-		await expect(
-			(demoOf(canvasElement).querySelector('input') as HTMLInputElement)
-				.checked
-		).toBe(true);
+		const help = helpOf(canvasElement);
+		await expectHelp(help, SENTENCE_AGENCY);
 		await new Promise((resolve) => setTimeout(resolve, 1500));
-		await expect(demoOf(canvasElement).dataset.phase).toBe('still');
+		// Never played to an end: they stood on the last frame from the start.
+		for (const animation of Array.from(
+			help.querySelectorAll<HTMLElement>('[data-animated-illustration]')
+		)) {
+			await expect(animation.dataset.complete).toBe('false');
+		}
 	}
 };

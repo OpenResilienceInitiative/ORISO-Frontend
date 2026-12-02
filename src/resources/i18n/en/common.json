@@ -4516,10 +4516,16 @@
 			"emptyHint": "Select at least one case."
 		},
 		"searchHelp": {
-			"titleAgency": "Select cases of the counselling centre",
-			"titlePerson": "Select cases of {{name}}",
-			"body": "Tick each case on the left that you want to take over. The arrow next to “Select case” selects all cases of one person at once. As soon as a case is selected, you give the reason here.",
-			"demoAllOfPerson": "Select all cases of one person"
+			"title": "Case handover – how it works",
+			"sentenceAgency": "Tick “Select case” on the counselling centre’s cases – then choose the reason here.",
+			"sentencePerson": "Tick “Select case” on the cases of {{name}} – then choose the reason here.",
+			"proTip": "Pro tip:",
+			"tips": {
+				"severalCases": "You can take over several cases in one request – just tick each one.",
+				"allOfPerson": "The arrow next to “Select case” selects all cases of one person at once.",
+				"markName": "Mark a name on a card to refine the search with it.",
+				"circleCount": "The circle in the search field counts your selection and opens the next step."
+			}
 		}
 	},
 	"supervisorDialog": {

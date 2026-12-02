@@ -2566,11 +2566,7 @@ export const SessionsList = ({
 			pickedPeople.length > 0
 				? {
 						kind: 'person',
-						names: pickedPeople.map((person) => person.name),
-						role:
-							pickedPeople[0].role === 'consultant'
-								? 'counsellor'
-								: 'asker'
+						names: pickedPeople.map((person) => person.name)
 					}
 				: { kind: 'agency' },
 		[pickedPeople]
@@ -3441,7 +3437,10 @@ export const SessionsList = ({
 			{caseHandoverHelpOpen &&
 				caseHandoverPaneSlot &&
 				createPortal(
-					<CaseHandoverSearchHelp scope={caseHandoverSearchScope} />,
+					<CaseHandoverSearchHelp
+						scope={caseHandoverSearchScope}
+						userId={userData.userId}
+					/>,
 					caseHandoverPaneSlot
 				)}
 			{caseHandoverPaneOpen && caseHandoverFullScreen && (

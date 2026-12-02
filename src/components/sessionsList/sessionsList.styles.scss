@@ -1797,31 +1797,6 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	}
 }
 
-// ADR-024 #6 (#2716): the help before the first case is chosen fills the
-// right pane like its empty state.
-.caseHandoverSearchHelp {
-	display: flex;
-	flex: 1 1 auto;
-	min-height: 0;
-
-	&__emptyState {
-		--empty-state-headline-width: 400px;
-	}
-
-	&__demo {
-		width: 100%;
-		max-width: 320px;
-	}
-
-	&__body {
-		max-width: var(--empty-state-headline-width);
-		margin: $grid-base-two 0 0;
-		color: var(--m3-on-surface-variant, #444748);
-		font-size: 16px;
-		line-height: 24px;
-	}
-}
-
 .sessionsList__caseHandoverPane {
 	display: flex;
 	flex: 1 1 auto;
