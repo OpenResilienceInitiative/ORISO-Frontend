@@ -1,9 +1,16 @@
 import * as React from 'react';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import { OrisoSelect } from '../form/OrisoSelect';
+import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import { FilterChip } from '../displayFilter/FilterChip';
+import type { AvatarChoice } from '../../utils/avatarChoice';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
+// The reason chips are FilterChips. Their look ships with the list styles,
+// which sit in another lazy chunk; load them here so the dialog never shows
+// bare buttons (seen in Storybook, 1 Dec 2026).
+import '../sessionsList/sessionsList.styles.scss';
+import '../displayFilter/displayFilter.styles.scss';
 import './supervisorDialog.styles.scss';
 
 export type SupervisorDialogMode = 'add' | 'change' | 'handover';
@@ -18,7 +25,15 @@ export interface SupervisorDialogReason {
 export interface SupervisorDialogPerson {
 	id: string;
 	name: string;
+	/** Second line in the picker: username, counselling centre or role. */
 	detail?: string;
+	/** Searched but not shown, e.g. the e-mail address. */
+	keywords?: string[];
+	avatar?: {
+		userId?: string;
+		username?: string;
+		choice?: AvatarChoice | null;
+	};
 }
 
 export interface SupervisorDialogCopy {
@@ -78,6 +93,7 @@ export const SupervisorDialog = ({
 	const missingReason = reasonRequired && !reason.trim();
 	const canConfirm = Boolean(selectedId) && !missingReason && !busy;
 	const [showReasonError, setShowReasonError] = React.useState(false);
+	const selectedReason = reasons.find((entry) => entry.code === reason);
 
 	return (
 		<M3Dialog
@@ -163,50 +179,70 @@ export const SupervisorDialog = ({
 			)}
 
 			<section className="supervisorDialog__section">
-				<OrisoSelect
+				<OrisoPersonSelect
 					label={copy.personLabel[mode]}
 					value={selectedId}
-					options={[
-						{ value: '', label: copy.emptyOption },
-						...candidates.map((person) => ({
-							value: person.id,
-							label: person.detail
-								? `${person.name} — ${person.detail}`
-								: person.name
-						}))
-					]}
-					onChange={(event) => onSelect(String(event.target.value))}
+					options={candidates.map((person) => ({
+						id: person.id,
+						name: person.name,
+						secondary: person.detail,
+						keywords: person.keywords,
+						avatar: person.avatar
+					}))}
+					onChange={onSelect}
 					data-testid={`${testId}-person`}
 				/>
 			</section>
 
 			<section className="supervisorDialog__section">
 				{mode === 'handover' ? (
-					<OrisoSelect
-						label={copy.reasonLabel[mode]}
-						value={reason}
-						options={[
-							{ value: '', label: copy.reasonEmptyOption },
-							...reasons.map((entry) => ({
-								value: entry.code,
-								label: entry.hint
-									? `${entry.label} — ${entry.hint}`
-									: entry.label,
-								disabled: entry.disabled
-							}))
-						]}
-						error={showReasonError && missingReason}
-						helperText={
+					<fieldset
+						className="supervisorDialog__reasons"
+						aria-describedby={
 							showReasonError && missingReason
-								? copy.reasonError
+								? `${testId}-reason-error`
 								: undefined
 						}
-						onChange={(event) => {
-							setShowReasonError(false);
-							onReasonChange(String(event.target.value));
-						}}
 						data-testid={`${testId}-reason`}
-					/>
+					>
+						<legend className="supervisorDialog__reasonLabel">
+							{copy.reasonLabel[mode]}
+						</legend>
+						<div className="supervisorDialog__reasonChips">
+							{reasons.map((entry) => (
+								<FilterChip
+									key={entry.code}
+									view="text"
+									label={entry.label}
+									active={reason === entry.code}
+									disabled={entry.disabled}
+									onClick={() => {
+										setShowReasonError(false);
+										onReasonChange(
+											reason === entry.code
+												? ''
+												: entry.code
+										);
+									}}
+									data-cy={`${testId}-reason-${entry.code}`}
+								/>
+							))}
+						</div>
+						{selectedReason?.hint && (
+							<p className="supervisorDialog__reasonHint">
+								{selectedReason.hint}
+							</p>
+						)}
+						{showReasonError && missingReason && (
+							<p
+								id={`${testId}-reason-error`}
+								className="supervisorDialog__reasonError"
+								role="alert"
+							>
+								{copy.reasonError}
+							</p>
+						)}
+					</fieldset>
 				) : (
 					<OrisoTextField
 						label={copy.reasonLabel[mode]}

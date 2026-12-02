@@ -68,7 +68,12 @@ import { CallKnockNoticeHost } from './knockNotice/CallKnockNoticeHost';
 import { callKnockScopeOf } from './knockNotice/callKnockModel';
 import { useCallKnocks } from './knockNotice/useCallKnocks';
 import { useCallShareLinkKnock } from './knockNotice/useCallShareLinkKnock';
-import { type CallConversation, callPartyOf, counterpartOf } from './callParty';
+import {
+	type CallConversation,
+	callerNameOf,
+	callPartyOf,
+	counterpartOf
+} from './callParty';
 import { callWidgetEntryOf } from './callHostContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import { IncomingCallCard } from './states/IncomingCallCard';
@@ -951,6 +956,22 @@ export const GroupCallWidget: React.FC = () => {
 		waitingConversation,
 		waitingCall?.callerUserId
 	);
+	/* A caller who is not a party of the conversation (group member,
+	   supervisor) is still named on the ringing card, from the room the
+	   call was signalled in, instead of "Jemand ruft an…". */
+	const roomCallerName = (call: CallData | null | undefined): string => {
+		if (!call?.callerUserId) return '';
+		const client = matrixClientService?.getClient();
+		const room =
+			client?.getRoom(call.signalRoomId ?? call.roomId) ??
+			client?.getRoom(call.roomId);
+		return callerNameOf(
+			room?.getMember(call.callerUserId),
+			call.callerUserId
+		);
+	};
+	const incomingCallerName = incomingCaller ? '' : roomCallerName(callData);
+	const waitingCallerName = waitingCaller ? '' : roomCallerName(waitingCall);
 	// Whom the call is with; nobody for a group, which the dock names as such.
 	const knownParty = callData?.isGroup
 		? null
@@ -1383,6 +1404,7 @@ export const GroupCallWidget: React.FC = () => {
 		return (
 			<IncomingCallCard
 				caller={incomingCaller}
+				callerName={incomingCallerName}
 				isVideo={callData.isVideo}
 				onAnswer={handleAnswer}
 				onDecline={handleDecline}
@@ -1408,6 +1430,7 @@ export const GroupCallWidget: React.FC = () => {
 			{waitingCall && (
 				<IncomingCallCard
 					caller={waitingCaller}
+					callerName={waitingCallerName}
 					isVideo={waitingCall.isVideo}
 					ongoingCall={{
 						name: knownParty?.name ?? '',

@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Görüşme listesinde randevular",
-		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
+		"description": "Konuşma listesinin yaklaşan randevularınızı nasıl gösterdiği. Küçük önizleme seçiminizi gösterir. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
-			"legend": "Kaydırma",
-			"panes": "İki alan",
-			"single": "Tek zaman çizelgesi",
-			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
-			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
+			"legend": "Liste düzeni",
+			"panes": "Randevular üstte, konuşmalar altta",
+			"single": "Hepsi tek zaman çizelgesinde",
+			"panesHint": "Yaklaşan randevuların üstte kendi alanı vardır. Konuşmalarınız aşağıda yer alır. Her alan ayrı kaydırılır.",
+			"singleHint": "Randevular ve konuşmalar „Şimdi“ çizgisiyle ayrılan tek bir sürekli listededir. Yaklaşan randevular „Şimdi“nin ötesine çektiğinizde açılır."
 		},
 		"reveal": {
-			"legend": "Randevular yaklaşırken göster",
+			"legend": "Randevular yaklaşırken hemen göster",
 			"none": "Hiçbir şey",
 			"next": "Bir sonraki randevu",
 			"half": "Listenin yarısı",
-			"most": "Neredeyse hepsi"
+			"most": "Neredeyse hepsi",
+			"noneHint": "Randevu alanı kapalı kalır. Gerektiğinde kendiniz açarsınız.",
+			"nextHint": "Bir sonraki randevunuz hemen görünür. Konuşmalarınız hemen altında başlar.",
+			"halfHint": "Randevular listenin üst yarısını, konuşmalar alt yarısını doldurur.",
+			"mostHint": "Randevular neredeyse tüm listeyi doldurur. Konuşmalarınıza aşağıdan ulaşırsınız."
 		},
 		"pastDate": {
 			"legend": "Geçmiş görüşmelerde tarih",
 			"corner": "Kartın köşesinde",
 			"line": "Ayrı bir satırda",
-			"off": "Gösterme"
+			"off": "Gösterme",
+			"cornerHint": "Tarih her kartın köşesinde küçük olarak yer alır. Kartlar kompakt kalır.",
+			"lineHint": "Tarih kendi satırında yer alır. Kolay okunur; kartlar biraz uzar.",
+			"offHint": "Kartlarda tarih gösterilmez. Listenin sırası değişmez."
 		},
 		"writeFailed": "Ayar kaydedilemedi. Lütfen tekrar deneyin."
 	},
@@ -366,7 +373,7 @@
 			"overlay": {
 				"close": " Yakın not"
 			},
-			"trigger": "Sürgün"
+			"trigger": "Engelle"
 		},
 		"banned": {
 			"headline": "Yasaklandılar.",
@@ -834,7 +841,9 @@
 					"asker": "Sizi neyin harekete geçirdiğini söyleyin.",
 					"askerAfterFirstMessage": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin.",
 					"consultant": "Müşteriye bir mesaj yazın",
-					"groupChat": "Bir mesaj yazın"
+					"groupChat": "Bir mesaj yazın",
+					"circle": "Çembere bir mesaj yazın",
+					"internal": "Meslektaşlarınıza bir mesaj yazın"
 				},
 				"forgotSomething": {
 					"text": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin."
@@ -953,6 +962,11 @@
 			"PARTICIPANT": "Katılımcı",
 			"headline": "Danışmanlık ekibindeki roller",
 			"remove": "Gruptan çıkar",
+			"removeConfirm": {
+				"question": "Gruptan çıkarılsın mı?",
+				"description": "Bu kişi bu grubu artık listesinde görmeyecek.",
+				"submit": "Çıkar"
+			},
 			"removeError": "Kişi gruptan çıkarılamadı. Lütfen tekrar deneyin.",
 			"roleLabel": "{{name}} için rol",
 			"transfer": "Birincil sahipliği devret",
@@ -1122,6 +1136,7 @@
 				"role": {
 					"asker": "Danışan",
 					"consultant": "Danışman",
+					"colleague": "Meslektaş",
 					"supervisor": "Süpervizör"
 				}
 			},
@@ -1175,6 +1190,8 @@
 					"moderatorHeadline": "Grup görüşmesi {{eta}} başlıyor.",
 					"moderatorOverdueHeadline": "Grup bekliyor.",
 					"moderatorSubtitle": "Hazır olduğunuzda sohbeti başlatabilirsiniz.",
+					"moderatorSubtitleAudio": "Hazır olduğunuzda sesli aramayı başlatabilirsiniz.",
+					"moderatorSubtitleVideo": "Hazır olduğunuzda görüntülü aramayı başlatabilirsiniz.",
 					"netiquetteLabel": "Sohbet kuralları · kural {{no}}",
 					"netiquetteTitle": "Sohbet kuralları",
 					"overdueCaption": "Bekleyiş biraz tuhaflaşmaya başladı …",
@@ -1273,7 +1290,7 @@
 				"headline": "Sohbeti gerçekten bitirmek istiyor musun?"
 			},
 			"successOverlay": {
-				"button1Label": "Genel bakış için",
+				"button1Label": "Genel bakışa dön",
 				"button2Label": "Oturumu Kapat",
 				"headline": "Sohbet başarıyla sona erdi."
 			}
@@ -1892,8 +1909,7 @@
 			},
 			"platform": {
 				"impressum": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış künye değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatform işletmecisi: [ad ve hukuki biçim]. Merkez: [adres]. Temsilciler: [temsile yetkili kişiler]. Sicil kaydı: [sicil mahkemesi ve numarası]. KDV kimlik numarası: [KDV no]. İletişim: [e-posta adresi], [telefon numarası].\n\nDanışmanlığı platform işletmecisi vermez. Platformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur; bunları bağımsız kuruluşlar ve onların danışma merkezleri yürütür. Danışmanlığın kendisinden bu merkezler sorumludur ve kendi künyeleri vardır. Platform işletmecisi tekniği sağlar, işletir ve talebinizi yetkili danışma merkezine iletir.\n\nDanışma merkezinizin künyesini, bir merkez seçtiğinizde görürsünüz.",
-				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun.",
-				"fullText": "Tam metni aç"
+				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun."
 			}
 		},
 		"password": {
@@ -4283,6 +4299,20 @@
 				"DENIED": "Devir reddedildi.",
 				"CLIENT_CONSENT_DECLINED": "Danışan devri reddetti.",
 				"WITHDRAWN": "Teklif geri çekildi."
+			},
+			"pennant": {
+				"pending": "Devir teklif edildi",
+				"awaitingClient": "Devir: onay bekleniyor",
+				"declined": "Devir reddedildi",
+				"pendingFor": "Bu danışmanlığı {{name}} kişisine devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"pendingNoName": "Bu danışmanlığı bir meslektaşınıza devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"awaitingClientFor": "{{name}} devri kabul etti. Danışanın onayı bekleniyor.",
+				"awaitingClientNoName": "Meslektaşınız devri kabul etti. Danışanın onayı bekleniyor.",
+				"declinedBy": "{{name}} devri reddetti.",
+				"declinedNoName": "Meslektaşınız devri reddetti.",
+				"pendingHint": "Durumu görmek veya teklifi geri çekmek için tıklayın.",
+				"declinedHint": "Danışmanlığı yeniden teklif etmek için tıklayın.",
+				"staffOnly": "Yalnızca danışmanlar görebilir."
 			}
 		},
 		"copy": "Bu vaka yalnızca üst veri olarak görünür. Bir devir nedeni seçin ve neden erişime ihtiyaç duyduğunuzu açıklayın.",
@@ -4843,10 +4873,12 @@
 			"registered": {
 				"tab": "İlk sorgulamalar"
 			},
-			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj"
+			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj",
+			"loading": "Son mesaj yükleniyor …"
 		},
 		"reloadButton": {
-			"label": "Yeniden Yükle"
+			"label": "Yeniden Yükle",
+			"autoRetry": "Görüşmeler şu anda yüklenmiyor. Otomatik olarak yeniden deniyoruz."
 		},
 		"time": {
 			"label": {
@@ -4936,6 +4968,11 @@
 			"tag": "Anonim"
 		},
 		"item": {
+			"internalGroup": {
+				"mine": "Grubum",
+				"createdBy": "{{name}} tarafından",
+				"me": "Ben"
+			},
 			"sessionType": {
 				"liveChat": "Live Chat",
 				"selfHelp": "Çember",
@@ -4945,6 +4982,7 @@
 				"directLinkAudio": "Sesli",
 				"directLinkChat": "Sohbet",
 				"directInvitationVia": "Doğrudan davet · {{medium}}",
+				"directInvitationSince": "Doğrudan davet · {{medium}} · {{date}} tarihinden beri",
 				"agencyLink": "danışma merkezi bağlantısıyla"
 			},
 			"waiting": {
@@ -5511,7 +5549,7 @@
 			"gender": "Cinsiyet",
 			"postcode": "Posta kodu",
 			"relation": "Danışan türü",
-			"resort": "Danışmanlık alanı",
+			"resort": "Konu",
 			"state": "Federal devlet",
 			"title": "Tavsiye isteyen kişinin detayları"
 		},
@@ -5720,6 +5758,29 @@
 				"intro": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz.",
 				"introWithPractice": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz. <br /><br /> Bilgisayarda bunu Yardım → Turlar altında da deneyebilirsiniz.",
 				"title": "Profil"
+			},
+			"enquiries": {
+				"intro": "Henüz kimseye atanmamış, danışmanlık arayan kişilerden gelen yeni talepler burada görünür. Tüm ekibiniz bunları görür, en eskiler en üsttedir. <br /><br /> „Talebi kabul et“e tıkladığınız anda talep görüşmelerinize taşınır ve diğerleri onu artık görmez."
+			},
+			"conversations": {
+				"title": "Görüşmeler",
+				"intro": "Yürüttüğünüz tüm görüşmeler burada: e-posta veya canlı sohbet üzerinden danışmanlıklar, meslektaşlarla iç grup sohbetleri, paylaşım grupları ve süpervizyon. <br /><br /> En son işlem görenler en üsttedir. Açık bir görüşmeden sesli veya görüntülü arama da başlatabilirsiniz."
+			},
+			"search": {
+				"title": "Arama",
+				"intro": "Arama ile listeyi kaydırmadan bir görüşmeyi hızla yeniden bulursunuz."
+			},
+			"view": {
+				"title": "Görünüm ve sesler",
+				"intro": "Bu düğmeyle her görüşme türü için listenin üstünde kendi filtre düğmesi olup olmayacağını ve yeni mesajların size nasıl ulaşacağını belirlersiniz: sesli açılır pencere ya da sessiz."
+			},
+			"create": {
+				"title": "Görüşme başlat",
+				"intro": "„Oluştur“ ile kendiniz üç şekilde görüşme başlatırsınız: <br /><br /> <b>İç görüşme</b>: meslektaşlarla, sesli ve görüntülü de olabilen bir grup sohbeti. <br /> <b>Paylaşım grubu</b>: sizin yönettiğiniz anonim bir kendine yardım grubu. <br /> <b>Doğrudan davet</b>: danışmanlık arayan kişileri sohbette, sesli veya görüntülü aramada doğrudan size getiren bir bağlantı."
+			},
+			"calendar": {
+				"title": "Randevularım",
+				"intro": "Takviminiz danışmanlık arayan kişilerle tüm randevularınızı gösterir. „Yeni“ ile randevu ekler, görüntülü arama ile de, ayrıca kapalı zamanları ve izinleri girersiniz. <br /><br /> Daha fazlasını Yardım → Turlar altındaki „Takvim“ turu gösterir."
 			},
 			"done": "Bitti",
 			"next": "Daha ileri",
@@ -6710,6 +6771,56 @@
 				}
 			}
 		},
+		"teamDiscussion": {
+			"title": "Ekip danışmanlığı",
+			"summary": "Açık bir talep için ekip sohbetini nasıl etkinleştireceğiniz, ekibinize nasıl soracağınız ve sohbeti nasıl yeniden kapatacağınız.",
+			"step": {
+				"intro": {
+					"title": "Ekip danışmanlığı: ekibe sorun",
+					"intro": "Bu bir alıştırmadır: Tüm kişiler uydurmadır, hiçbir şey gönderilmez veya kaydedilmez. Ekip danışmanlığında açık bir talebi ekip sohbetinde konuşursunuz – danışan kişi bu sohbeti görmez."
+				},
+				"openEnquiry": {
+					"title": "Talebi açın",
+					"intro": "Listede bir alıştırma talebi bekliyor. Açmak için üzerine tıklayın; kabul etmeniz gerekmez."
+				},
+				"switchOn": {
+					"title": "Ekip sohbetini etkinleştirin",
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Ekip sohbetini etkinleştir” seçeneğine tıklayın. Ekip sohbeti yalnızca bu talebe aittir."
+				},
+				"panel": {
+					"title": "Yalnızca ekip için",
+					"intro": "Bu talebin ekip sohbeti şimdi sağda açık. “Yalnızca ekip için” etiketi, danışan kişinin burada olmadığını gösterir."
+				},
+				"write": {
+					"title": "Ekibe sorun",
+					"intro": "@ yazın, Alex (alıştırma) kişisini seçin ve talebi kimin üstlenebileceğini kısaca sorun. Ardından mesajı gönderin."
+				},
+				"reply": {
+					"title": "Ekipten yanıt",
+					"intro": "Alex (alıştırma) yanıt verdi. Biri talebi kabul ettiği anda ekip sohbeti kapanır ve yalnızca okunabilir kalır."
+				},
+				"participants": {
+					"title": "Kimler katılıyor",
+					"intro": "Yukarıdaki resimler ekip sohbetinde kimlerin olduğunu gösterir; yanındaki ad yalnızca talebi belirtir. Danışan kişi sohbette yer almaz; bu talebi görebilen tüm meslektaşlar katılabilir."
+				},
+				"calls": {
+					"title": "Ekiple aramalar",
+					"intro": "Kurumunuz izin veriyorsa buradan ekiple görüntülü veya sesli arama başlatırsınız. Deneyin: Alıştırmada kimse aranmaz."
+				},
+				"notify": {
+					"title": "Bildirimler",
+					"intro": "@ ile andığınız kişi “Ekip sohbetinde anıldınız” bildirimini alır. Bildirimdeki “Ekip sohbetini aç” onu doğrudan buraya getirir."
+				},
+				"switchOff": {
+					"title": "Ekip sohbetini kapatın",
+					"intro": "Yeniden ⋮ simgesine, ardından “Ekip sohbetini kapat” seçeneğine tıklayın ve “Kapat” ile onaylayın. Geçmiş okunabilir kalır; talep açık olduğu sürece sohbeti yeniden etkinleştirebilirsiniz."
+				},
+				"done": {
+					"title": "Tebrikler!",
+					"intro": "“Ekip sohbetini yeniden etkinleştir” ile talep açık olduğu sürece burada yeniden yazabilirsiniz. Alıştırmayı “Bitti” ile bitirirsiniz."
+				}
+			}
+		},
 		"groupCircle": {
 			"title": "Sohbet çemberi oluşturmak",
 			"summary": "Moderasyonlu bir sohbet çemberi oluşturun, paylaşın ve başlatın.",
@@ -6723,8 +6834,8 @@
 					"intro": "Danışmanlık listenizdeki „Oluştur“ ile yeni sohbetler başlatırsınız. Hangi formatları göreceğinizi kurum ve danışma merkezi belirler."
 				},
 				"format": {
-					"title": "„Sohbet çemberi“ formatı",
-					"intro": "„Görüşme formatını seçin“ altında çember diğer formatların yanında yer alır. Yalnızca bir format açıksa bu seçim atlanır."
+					"title": "“Sohbet çemberi” formatı",
+					"intro": "“Görüşme formatını seçin” altında çember diğer formatların yanında yer alır. Yalnızca bir format açıksa bu seçim atlanır."
 				},
 				"topic": {
 					"title": "Konu seçmek",
@@ -6739,17 +6850,17 @@
 					"intro": "Sohbet çemberleriniz danışmanlık listenizde görünür. Orada açar, ayarları düzenler ve bağlantıyı yeniden paylaşırsınız."
 				},
 				"practiceIntro": {
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir alıştırma sohbet çemberi oluşturup başlatacaksınız."
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Bir alıştırma sohbet çemberi oluşturup hazırlayacak, başlatacak ve sonlandıracaksınız."
 				},
 				"practiceCreate": {
-					"intro": "Yeni bir sohbet başlatmak için danışmanlık listenizde „Oluştur“a tıklayın."
+					"intro": "Danışmanlık listenizin üstündeki artıya (“Oluştur”) tıklayın. Sohbet çemberini orada oluşturursunuz."
 				},
 				"practiceTopic": {
-					"intro": "„Konu / uzmanlık alanı“ altında alıştırma konusunu seçin, ardından konu düğmesine tıklayın. Ardından ayarlar açılır."
+					"intro": "“Konu / uzmanlık alanı”na tıklayın ve “Alıştırma”yı seçin. Ardından ayarları açmak için “Alıştırma”ya tıklayın."
 				},
 				"practiceSettings": {
 					"title": "Çemberi oluştur",
-					"intro": "„Oluştur“a tıklayın. Alıştırmada çember görüntülü buluşur."
+					"intro": "“Oluştur”a tıklayın. Sohbet çemberi ardından listenizde görünür."
 				},
 				"practiceOpen": {
 					"title": "Çemberi aç",
@@ -6757,11 +6868,11 @@
 				},
 				"practiceStart": {
 					"title": "Çemberi başlat",
-					"intro": "Katılımcılar siz başlayana kadar burada bekler. „Görüntülü aramayı başlat“a tıklayın: Çember başlar ve alıştırma araması açılır."
+					"intro": "Katılımcılar siz başlayana kadar burada bekler. “Görüntülü aramayı başlat”a tıklayın: Çember başlar ve alıştırma araması açılır."
 				},
 				"practiceStage": {
 					"title": "Görüntülü aramanız",
-					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur. Halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
+					"intro": "Solda kendinizi görürsünüz, sağda alıştırma robotu Carimat konuşur; halka kimin konuştuğunu gösterir. Sizi başka kimse görmez veya duymaz."
 				},
 				"practiceMute": {
 					"title": "Sesi kapat",
@@ -6784,11 +6895,43 @@
 					"intro": "Aramadan ayrılmak için kırmızı düğmeye tıklayın. Sonra tekrar çemberdesiniz."
 				},
 				"practiceDone": {
-					"intro": "Tamamlandı: Bir sohbet çemberi oluşturdunuz, görüntülü aramasını başlattınız ve ayrıldınız. Gerçek bir çemberde katılımcılar gelebilsin diye davet bağlantısını önceden paylaşırsınız."
+					"title": "Başardınız!",
+					"intro": "Bir sohbet çemberi oluşturdunuz, hazırladınız, başlattınız ve sonlandırdınız. Alıştırmayı “Bitti” ile bitirirsiniz."
 				},
 				"practiceConfigure": {
-					"title": "Danışma merkezi ve tarih",
-					"intro": "Çemberin yapılacağı danışma merkezini ve henüz seçilmediyse konuyu seçin. Tarihi, saati ve süreyi kontrol edin. Alıştırma için gerisini olduğu gibi bırakabilirsiniz. Sonra „Daha ileri“."
+					"title": "Tarihi kontrol edin",
+					"intro": "Tarihi, saati ve süreyi kontrol edin; istenirse danışma merkezini seçin. Gerisini olduğu gibi bırakıp “Daha ileri”ye tıklayabilirsiniz."
+				},
+				"practiceInfo": {
+					"title": "Bilgiler ve ayarlar",
+					"intro": "Çember başlamadan önce sohbet bilgilerinde kontrol edin. Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Bilgiler ve ayarlar”a tıklayın."
+				},
+				"practiceParticipants": {
+					"title": "Katılımcılar ve roller",
+					"intro": "Çember sürerken “Katılımcılar” kimin orada olduğunu “Danışman” veya “Danışan” gibi rollerle gösterir. Bir danışanın yanındaki ⋮ ve “Engelle” ile onu çemberden çıkarırsınız."
+				},
+				"practiceInvite": {
+					"title": "Davet et",
+					"intro": "“QR kodunu göster” ve “Davetiye bağlantısını kopyala” ile katılımcıları davet edersiniz. Alıştırma çemberinin gerçek bir bağlantısı yok, bu yüzden iki düğme de burada gri."
+				},
+				"practiceEditOpen": {
+					"title": "Ayarları değiştir",
+					"intro": "Çember başlamadığı sürece tarihi, süreyi ve karşılama metnini değiştirebilirsiniz. “Sohbet ayarları” bölümünde “Düzenle”ye tıklayın."
+				},
+				"practiceEdit": {
+					"title": "Zamanı ayarla",
+					"intro": "Örneğin saati veya süreyi değiştirin. Sonra “Daha ileri”ye tıklayın."
+				},
+				"practiceEditSave": {
+					"title": "Değişikliği kaydet",
+					"intro": "“Kaydet”e tıklayın. Ardından çemberiniz yeniden danışmanlık listenizde olur."
+				},
+				"practiceReopen": {
+					"intro": "Kaydedildi: Çemberiniz yeniden danışmanlık listenizde. Yeniden açmak için üzerine tıklayın."
+				},
+				"practiceStop": {
+					"title": "Çemberi sonlandır",
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti sonlandır”a tıklayın ve “Sohbeti sonlandır” ile onaylayın. Ardından pencerede “Oturumu Kapat”a değil, “Genel bakışa dön”e tıklayın."
 				}
 			}
 		},
@@ -6977,8 +7120,8 @@
 					"intro": "“Canlı sohbet” filtresi bekleyen tüm canlı sohbetleri gösterir. Meslektaşlarınız aynı listeyi görür."
 				},
 				"accept": {
-					"title": "Sohbet başlat",
-					"intro": "“Sohbet başlat” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
+					"title": "Sorguyu kabul et",
+					"intro": "“Sorguyu kabul et” ile sohbeti devralırsınız. Yalnızca sıranın başındaki sohbet kabul edilebilir."
 				},
 				"done": {
 					"title": "Sohbeti bitir",
@@ -6993,11 +7136,18 @@
 				},
 				"reply": {
 					"title": "Yanıtla",
-					"intro": "Sohbet sürüyor. Kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
+					"intro": "Sohbet sürüyor: kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
 				},
 				"practiceAvailability": {
 					"title": "Uygun ol",
 					"intro": "Canlı sohbetler yalnızca uygun olanlara sunulur. “Uygunum” ayarını burada ya da menü çubuğunda açın; alıştırmada gerçek durumunuz değişmez."
+				},
+				"practiceEnd": {
+					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti bitir”e tıklayın ve “Sohbeti bitir” ile onaylayın. Ardından pencereyi “Sohbetlere dön” ile kapatın."
+				},
+				"practiceDone": {
+					"title": "Tamamlandı",
+					"intro": "Bir canlı sohbeti devraldınız, yanıtladınız ve bitirdiniz. Gerçek durumunuz değişmedi."
 				}
 			}
 		},
@@ -7492,6 +7642,13 @@
 		},
 		"select": {
 			"search": "Ara"
+		},
+		"personSelect": {
+			"placeholder": "Ad veya kullanıcı adı …",
+			"noMatches": "Eşleşen kişi bulunamadı",
+			"clear": "Seçimi temizle",
+			"open": "Listeyi aç",
+			"close": "Listeyi kapat"
 		}
 	},
 	"passwordChange": {

@@ -282,7 +282,7 @@
 	border: none;
 	border-radius: 32px;
 	background: var(--m3-secondary, #4c555f);
-	color: #ffffff;
+	color: var(--m3-on-secondary, #ffffff);
 	cursor: pointer;
 	box-shadow:
 		0 4px 4px rgba(0, 0, 0, 0.15),

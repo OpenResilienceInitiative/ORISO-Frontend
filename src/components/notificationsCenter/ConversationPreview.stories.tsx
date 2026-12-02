@@ -423,11 +423,12 @@ export const ManyVisibleAuthors: Story = {
 				canvasElement.querySelectorAll(
 					'.conversationPreview__header [data-cy="participant-avatar"]'
 				)
-			).toHaveLength(4)
+			).toHaveLength(3)
 		);
+		// The room headers' stack: three faces, then the "+N" badge.
 		await expect(
 			canvasElement.querySelector('[data-cy="participant-overflow"]')
-		).toHaveTextContent('+2');
+		).toHaveTextContent('+3');
 	}
 };
 

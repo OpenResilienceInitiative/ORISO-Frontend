@@ -23,7 +23,8 @@
 .call-modal-backdrop {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, 0.45);
+	background: var(--oriso-scrim);
+	backdrop-filter: blur(var(--oriso-scrim-blur));
 	z-index: 9999;
 }
 

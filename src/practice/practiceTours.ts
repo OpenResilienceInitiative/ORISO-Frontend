@@ -11,17 +11,26 @@ import { CIRCLE_CALL_WHEN } from './practiceCircleCall';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_INTRO_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
-	PRACTICE_SUPERVISION_TOUR_ID
+	PRACTICE_SUPERVISION_TOUR_ID,
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 } from './practiceTourIds';
 import {
 	consultantWalkthroughTour,
 	INTRO_TOUR_VERSION
 } from '../components/productTour/tourDefinitions';
-import { LIVE_CHAT_TOUR_VERSION } from '../components/productTour/tours/liveChatTour';
+import {
+	LIVE_CHAT_END_DIALOG_LEFT,
+	LIVE_CHAT_TOUR_VERSION
+} from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
+import {
+	TEAM_DISCUSSION_ON,
+	TEAM_DISCUSSION_TOUR_VERSION
+} from '../components/productTour/tours/teamDiscussionTour';
 import {
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
@@ -29,6 +38,7 @@ import {
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
+	GROUP_CIRCLE_STOP_DIALOG_LEFT,
 	GROUP_CIRCLE_TOUR_VERSION
 } from '../components/productTour/tours/groupCircleTour';
 
@@ -136,6 +146,12 @@ export const practiceIntroTour: TourDefinition = {
 		{ id: 'done', target: '', placement: 'center', ...intro('done') }
 	]
 };
+
+/** A circle's Chat-Info ("Informationen & Einstellungen"), a dialog route. */
+const GROUP_CIRCLE_INFO_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/groupChatInfo`;
+
+/** A circle's "Chat-Einstellungen" (the settings form in edit mode). */
+const GROUP_CIRCLE_EDIT_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/editGroupChat`;
 
 /** Practice step copy of the Supervision topic tour. */
 /**
@@ -299,7 +315,8 @@ export const practiceSupervisionTour: TourDefinition = {
  * FE#2545: the Live-Chat topic tour as a practice flow. A practice live chat
  * from an anonymous practice asker waits in the queue. The counsellor
  * switches "Bin verfügbar" on (in practice only), opens the chat, starts it
- * with the real button and writes the first reply, which the script answers.
+ * with the real button, writes the first reply, which the script answers,
+ * and ends the chat with the real "Chat beenden" (answered in memory).
  * Same id and version as the explanation tour it replaces where practice is
  * open, so Help shows one status; no card of its own.
  */
@@ -329,7 +346,8 @@ export const practiceLiveChatTour: TourDefinition = {
 			id: 'availability',
 			route: PRACTICE_LIVE_CHAT_SETTINGS_ROUTE,
 			target: 'livechat-availability-control',
-			placement: 'auto',
+			// Below the switch: beside it, the card covered „Bin verfügbar“.
+			placement: 'bottom',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.liveChatAvailable
@@ -381,11 +399,26 @@ export const practiceLiveChatTour: TourDefinition = {
 			contentKey: 'tour.liveChat.step.reply.intro'
 		},
 		{
+			// The real "Chat beenden" sits in the "Weitere Funktionen"
+			// flyout, which a step cannot point at reliably: the step points
+			// at the menu button and names every click. The end is answered
+			// in memory; the step waits until the "Chat beendet" dialog is
+			// left, so the last step never opens behind it.
+			id: 'end',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: { type: 'event', name: LIVE_CHAT_END_DIALOG_LEFT },
+			titleKey: 'tour.liveChat.step.done.title',
+			contentKey: 'tour.liveChat.step.practiceEnd.intro'
+		},
+		{
+			// The chat is ended; Back would wait for an end again.
 			id: 'done',
+			hideBack: true,
 			target: '',
 			placement: 'center',
-			titleKey: 'tour.liveChat.step.done.title',
-			contentKey: 'tour.liveChat.step.done.intro'
+			titleKey: 'tour.liveChat.step.practiceDone.title',
+			contentKey: 'tour.liveChat.step.practiceDone.intro'
 		}
 	]
 };
@@ -393,12 +426,15 @@ export const practiceLiveChatTour: TourDefinition = {
 /**
  * FE#2545: the Gesprächskreis topic tour as a practice flow. The counsellor
  * creates a circle with the real create flow (topics, co-moderators and the
- * create itself are answered in memory), opens it from the list and starts
- * it with the real "Video-Call starten". That opens the practice call (D3,
- * revised): her own camera as a local preview and Carimat, the platform's
- * robot, speaking with a local voice; no call is placed. She mutes, turns the camera off, puts the
- * call into the real dock, brings it back and leaves. Same id and version as
- * the explanation tour it replaces where practice is open; no card of its
+ * create itself are answered in memory) and opens it from the list. Before
+ * it runs, the Chat-Info shows its participants and the invite actions, and
+ * "Bearbeiten" saves new settings in memory. Then she starts it with the real
+ * "Video-Call starten". That opens the practice call (D3, revised): her own
+ * camera as a local preview and Carimat, the platform's robot, speaking with
+ * a local voice; no call is placed. She mutes, turns the camera off, puts the
+ * call into the real dock, brings it back and leaves, then ends the circle
+ * with the real "Chat beenden" (in memory). Same id and version as the
+ * explanation tour it replaces where practice is open; no card of its
  * own.
  */
 export const practiceGroupCircleTour: TourDefinition = {
@@ -434,7 +470,8 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// Skipped where only one format is offered: no picker then.
 			id: 'format',
 			target: 'groupchat-format-circle',
-			placement: 'auto',
+			// Beside the tall card: 'auto' centred the card over it.
+			placement: 'right',
 			optional: true,
 			titleKey: 'tour.groupCircle.step.format.title',
 			contentKey: 'tour.groupCircle.step.format.intro'
@@ -487,6 +524,81 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceOpen.intro'
 		},
 		{
+			// The circle is not running yet: the moment to share it and to
+			// adjust its settings. The Chat-Info is a dialog route of the
+			// session; the step waits for it, whichever way it opened.
+			id: 'info',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: { type: 'route', path: GROUP_CIRCLE_INFO_ROUTE },
+			titleKey: 'tour.groupCircle.step.practiceInfo.title',
+			contentKey: 'tour.groupCircle.step.practiceInfo.intro'
+		},
+		{
+			// Members and their role badges; the list fills once it runs.
+			id: 'participants',
+			target: 'groupchat-info-participants',
+			placement: 'auto',
+			titleKey: 'tour.groupCircle.step.practiceParticipants.title',
+			contentKey: 'tour.groupCircle.step.practiceParticipants.intro'
+		},
+		{
+			// "QR-Code anzeigen" and "Einladungs-Link kopieren", read only:
+			// the practice circle has no invite token, so both stay off
+			// (a link would lead to the real login with a practice id).
+			// Only where the circle is a V2 group of a V2 tenant.
+			id: 'invite',
+			target: 'groupchat-info-invite',
+			placement: 'auto',
+			optional: true,
+			titleKey: 'tour.groupCircle.step.practiceInvite.title',
+			contentKey: 'tour.groupCircle.step.practiceInvite.intro'
+		},
+		{
+			// "Bearbeiten" only while the circle is not running.
+			id: 'edit-open',
+			target: 'groupchat-info-edit',
+			placement: 'auto',
+			advanceOn: { type: 'route', path: GROUP_CIRCLE_EDIT_ROUTE },
+			titleKey: 'tour.groupCircle.step.practiceEditOpen.title',
+			contentKey: 'tour.groupCircle.step.practiceEditOpen.intro'
+		},
+		{
+			// The settings card again, as in `configure`: its fields stay
+			// usable inside the spotlight. "Speichern" sits outside the card
+			// and is held until `edit-save`, which waits for the save.
+			id: PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
+			target: 'groupchat-circle-settings',
+			placement: 'right',
+			interactive: true,
+			titleKey: 'tour.groupCircle.step.practiceEdit.title',
+			contentKey: 'tour.groupCircle.step.practiceEdit.intro'
+		},
+		{
+			// The real "Speichern" (same anchor as "Erstellen"); the save is
+			// answered in memory. Back returns to the card.
+			id: 'edit-save',
+			target: 'groupchat-circle-create',
+			placement: 'top',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.circleUpdated
+			},
+			titleKey: 'tour.groupCircle.step.practiceEditSave.title',
+			contentKey: 'tour.groupCircle.step.practiceEditSave.intro'
+		},
+		{
+			// Saved: the app is back in the list, the edit form is gone.
+			id: 'reopen',
+			hideBack: true,
+			route: MY_SESSIONS_ROUTE,
+			target: 'groupchat-list-item',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.groupCircle.step.practiceOpen.title',
+			contentKey: 'tour.groupCircle.step.practiceReopen.intro'
+		},
+		{
 			// Starts the circle in memory and opens the practice call.
 			id: 'start',
 			target: 'groupchat-start-button',
@@ -504,7 +616,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// settings of its own, so the start opens the stage exactly when
 			// these tenant flags are not off (`GroupChatHeader`,
 			// `JoinGroupChatView`). Without them the stage steps are dropped
-			// and the tour ends at `done` instead of stopping the run.
+			// and the tour goes on at `stop` instead of stopping the run.
 			id: 'stage',
 			hideBack: true,
 			when: CIRCLE_CALL_WHEN,
@@ -562,12 +674,28 @@ export const practiceGroupCircleTour: TourDefinition = {
 			contentKey: 'tour.groupCircle.step.practiceLeave.intro'
 		},
 		{
-			// The call was left: nothing to go back to.
+			// "Chat beenden" is a moderator row of the flyout; the step
+			// points at the menu button and waits until the success dialog
+			// after the confirmed stop is left with "Zur Übersicht", so the
+			// last step never opens behind it.
+			// The call was left and the circle started cannot be unstarted:
+			// no Back (the stage steps before are dropped without video in
+			// group chats).
+			id: 'stop',
+			hideBack: true,
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: { type: 'event', name: GROUP_CIRCLE_STOP_DIALOG_LEFT },
+			titleKey: 'tour.groupCircle.step.practiceStop.title',
+			contentKey: 'tour.groupCircle.step.practiceStop.intro'
+		},
+		{
+			// The circle is ended; Back would wait for a stop again.
 			id: 'done',
 			hideBack: true,
 			target: '',
 			placement: 'center',
-			titleKey: 'tour.groupCircle.step.done.title',
+			titleKey: 'tour.groupCircle.step.practiceDone.title',
 			contentKey: 'tour.groupCircle.step.practiceDone.intro'
 		}
 	]
@@ -742,6 +870,132 @@ export const practiceCalendarTour: TourDefinition = {
 	]
 };
 
+const team = (key: string) => ({
+	titleKey: `tour.teamDiscussion.step.${key}.title`,
+	contentKey: `tour.teamDiscussion.step.${key}.intro`
+});
+
+/**
+ * The Teamberatung topic tour as a practice flow: a counsellor pulls the
+ * team into an open enquiry before anyone accepts it (ADR-016, FE#2491). The
+ * counsellor opens the practice enquiry, switches its team chat on in
+ * "Weitere Funktionen", asks Alex (Übung) with an @-mention, reads the
+ * scripted answer, tries the team call buttons (simulated) and switches the
+ * team chat off again. Every write is answered in memory; nobody real is
+ * notified. The enquiry is never accepted: accepting closes the team chat.
+ *
+ * Practice only, like Supervision: no card and no explanation rendering; it
+ * runs from Help → Rundgänge where the practice area is open.
+ */
+export const practiceTeamDiscussionTour: TourDefinition = {
+	id: PRACTICE_TEAM_DISCUSSION_TOUR_ID,
+	version: TEAM_DISCUSSION_TOUR_VERSION,
+	surface: 'frontend',
+	audiences: ['consultant'],
+	titleKey: 'tour.teamDiscussion.title',
+	summaryKey: 'tour.teamDiscussion.summary',
+	dismissible: false,
+	requiredTargetPolicy: 'stop',
+	when: TEAM_DISCUSSION_ON,
+	steps: [
+		{ id: 'intro', target: '', placement: 'center', ...team('intro') },
+		{
+			id: 'open-enquiry',
+			route: PRACTICE_ENQUIRIES_ROUTE,
+			target: 'enquiry-list-item',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			...team('openEnquiry')
+		},
+		{
+			// The switch sits in the ⋮ flyout, which cannot be pointed at
+			// reliably (see `practiceAcceptTour`): the step points at ⋮,
+			// names both clicks and waits for the in-memory switch-on.
+			id: 'switch-on',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			},
+			...team('switchOn')
+		},
+		{
+			id: 'panel',
+			// Switched on; Back would wait for the switch-on again.
+			hideBack: true,
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('panel')
+		},
+		{
+			id: 'write',
+			target: 'team-discussion-panel',
+			placement: 'left',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamMessageSent
+			},
+			...team('write')
+		},
+		{
+			id: 'reply',
+			// The message is sent; Back would wait for it again.
+			hideBack: true,
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('reply')
+		},
+		{
+			// The avatar stack shows only while the room lists members;
+			// skipped, not stopped, where it is missing.
+			id: 'participants',
+			target: 'team-panel-participants',
+			placement: 'bottom',
+			optional: true,
+			...team('participants')
+		},
+		{
+			// P0 Übungen: the call buttons show in practice whatever the
+			// tenant allows; a click opens the practice dialog, nobody is
+			// called.
+			id: 'calls',
+			target: 'team-panel-calls',
+			placement: 'left',
+			// Keyboard users reach the highlighted call buttons; Next stays.
+			interactive: true,
+			...team('calls')
+		},
+		{
+			id: 'notify',
+			target: 'team-discussion-panel',
+			placement: 'left',
+			...team('notify')
+		},
+		{
+			// The switch-off asks for confirmation in a dialog above the
+			// tour layer: the step names every click and waits for the
+			// in-memory switch-off.
+			id: 'switch-off',
+			target: 'session-menu-button',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamChatSwitchedOff
+			},
+			...team('switchOff')
+		},
+		{
+			id: 'done',
+			// Switched off; Back would wait for the switch-off again.
+			hideBack: true,
+			target: '',
+			placement: 'center',
+			...team('done')
+		}
+	]
+};
+
 /**
  * Every tour the practice world can host: the Einführung and the topic tours
  * that run as practice where it is open. The tour host, the banner and the
@@ -752,7 +1006,8 @@ export const practiceHostedTours: TourDefinition[] = [
 	practiceSupervisionTour,
 	practiceLiveChatTour,
 	practiceGroupCircleTour,
-	practiceCalendarTour
+	practiceCalendarTour,
+	practiceTeamDiscussionTour
 ];
 
 /**

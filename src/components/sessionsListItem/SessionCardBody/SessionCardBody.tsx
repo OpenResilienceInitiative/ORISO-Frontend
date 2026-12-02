@@ -45,6 +45,7 @@ export const SessionCardBody = ({
 		'--card-inset': `${geometry.inset}px`,
 		'--card-mark': `${geometry.mark}px`,
 		'--card-trailing-clearance': `${geometry.trailingClearance}px`,
+		'--card-name-clearance': `${geometry.nameClearance}px`,
 		'--card-body': `${sessionCardBodyHeight(geometry)}px`
 	} as React.CSSProperties;
 

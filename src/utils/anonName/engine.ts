@@ -259,6 +259,15 @@ export function regeneratePseudonym(
 	return next;
 }
 
+/**
+ * New colours for the same animal. The animal belongs to the username
+ * (ADR "One name for the advice seeker"), so the "Avatar" suggestion may
+ * change only the circle and the ink.
+ */
+export function recolourAvatar(avatar: Avatar): Avatar {
+	return avatarFor(avatar.file);
+}
+
 /** Re-roll only the avatar animal (any group of the given language). */
 export function generateAvatar(lang = 'de'): Avatar {
 	return avatarFor(pick(pick(dataFor(lang).groups).animals).svg);

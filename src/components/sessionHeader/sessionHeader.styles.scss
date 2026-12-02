@@ -713,9 +713,15 @@ $room-header-back-gap: 8px;
 		}
 	}
 
+	// The button is the 32 px circle itself, not a 32 × 40 box around it:
+	// the open menu's scrim cuts its spotlight hole from this element's box
+	// and radius, so a box showed a dark square behind the "+" (Frank,
+	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
 		width: 32px;
-		height: 40px;
+		height: 32px;
+		border-radius: 50%;
+		align-self: center;
 		border: 0;
 		padding: 0;
 		background: transparent;
@@ -731,13 +737,29 @@ $room-header-back-gap: 8px;
 	&__add--pending {
 		cursor: pointer;
 
+		// A round ring in the pill's own ink (the mail icon's colour), so it
+		// reads against the pill in every scheme and contrast level.
 		&:focus-visible {
-			outline: none;
+			--oriso-focus-ring-color: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 
-			.chatroomMainInteractionIcon__addContent {
-				box-shadow: 0 0 0 2px #fff;
+			@include control-focus-ring(1px);
+
+			@media (forced-colors: active) {
+				--oriso-focus-ring-color: CanvasText;
 			}
 		}
+	}
+
+	// Menu open: the circle stays pressed, same shape and size.
+	&__add--interactive[aria-expanded='true'] &__addContent {
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 80%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	// FE#513: house rule "disable, don't hide" — light-grey, honest tooltip.
@@ -775,9 +797,7 @@ $room-header-back-gap: 8px;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		transition:
-			background-color 140ms ease,
-			box-shadow 140ms ease;
+		transition: background-color 140ms ease;
 	}
 
 	&__add--interactive:hover &__addContent {
@@ -811,6 +831,10 @@ $room-header-back-gap: 8px;
 		justify-content: center;
 		flex: 0 0 auto;
 		position: relative;
+
+		/* ADR-023: the conversation-type capsule is decoration; it must not
+		   take the title's pointer. */
+		cursor: default;
 	}
 
 	&__typeMask {

@@ -54,7 +54,9 @@ describe('enhanced contrast scheme', () => {
 								([role]) =>
 									!role.startsWith('--oriso-stage-brand') &&
 									// New legible brand ink, guarded in brandInkContrast.test.ts.
-									role !== '--oriso-primary-container-text'
+									role !== '--oriso-primary-container-text' &&
+									// Overlay scrim, guarded in orisoScheme.scrim.test.ts.
+									!role.startsWith('--oriso-scrim')
 							)
 							.map(([role, value]) => [
 								role,
@@ -74,7 +76,8 @@ describe('enhanced contrast scheme', () => {
 		// instead of 4–6) and the new --oriso-card-divider, --oriso-outline-rest
 		// --oriso-rail-badge-surface, --oriso-(on-)live-surface and
 		// --oriso-stage-hero(-on), --oriso-fixed-accent-ink, --oriso-fixed-quiet-ink, --oriso-deep-brand-ink,
-		// --oriso-(on-)selected-surface(-focus), --oriso-drag-handle, --oriso-call-*,
+		// --oriso-(on-)selected-surface(-focus) (dark: the lowest surface, darker
+		// than the resting cards, Frank *5), --oriso-drag-handle, --oriso-call-*,
 		// the dark accent colour (--m3-(on-)secondary-fixed*, accent made darker),
 		// --oriso-accent-outline-rest and --oriso-on-pale-marker.
 		// Call audit (#2618): --oriso-call-video-* is the exact brand fill with
@@ -82,10 +85,12 @@ describe('enhanced contrast scheme', () => {
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
 		// follow the resting outline. --oriso-drag-handle is the neutral
 		// --m3-outline in light and inverted too (Frank, 2026-11-30).
+		// --m3-on-success: the ink of the success fill (hover regression,
+		// 2026-12-01).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'a58f851609d8db44e1d0d3377f12fb147f11162acc9ff7ef1fe8b0cc351847b7'
+			'd58a17f5703f4e72d20d5977d884cac9c9f55971fcc0d178958f82030f8a36cf'
 		);
 	});
 

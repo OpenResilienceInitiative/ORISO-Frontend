@@ -73,16 +73,13 @@ describe('LegalLinkButton', () => {
 		).toBeTruthy();
 	});
 
-	it('keeps the full binding document one click away', () => {
+	it('shows the note without an "open full text" link under it', () => {
 		renderButton();
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
-		const fullText = screen.getByText('login.legal.platform.fullText');
-		expect(fullText.getAttribute('href')).toBe(
-			'https://example.test/impressum'
-		);
-		expect(fullText.getAttribute('target')).toBe('_blank');
-		expect(fullText.getAttribute('rel')).toBe('noopener noreferrer');
+		const note = screen.getByTestId('legal-platform');
+		expect(note.querySelector('a')).toBeNull();
+		expect(screen.queryByText('login.legal.platform.fullText')).toBeNull();
 	});
 
 	it('opens the note even when no carrier text is authored', () => {

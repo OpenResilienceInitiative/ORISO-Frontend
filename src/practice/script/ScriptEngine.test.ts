@@ -65,6 +65,18 @@ describe('ScriptEngine', () => {
 		).toEqual(script.reactionFor(supervisorAdded));
 	});
 
+	it("lets the colleague answer the counsellor's first team message with the approved team line (Teamberatung)", () => {
+		const script = createTestScript('de');
+
+		expect(script.reactionFor({ type: 'counsellor-team-message' })).toEqual(
+			{
+				roomId: PRACTICE_TEAM_ROOM_ID,
+				sender: PRACTICE_CAST.colleague.matrixUserId,
+				body: SPEC_DE.teamColleagueMessage
+			}
+		);
+	});
+
 	it('casts a second practice supervisor to swap to (FE#2545)', () => {
 		const script = createTestScript('de');
 
@@ -203,8 +215,9 @@ describe('ScriptEngine', () => {
 		// A script change bumps the tour versions: move them together.
 		// FE#2545: the Einführung (which absorbed F1) and Supervision went to
 		// version 2 on their own (PO: reworked tours show as new); the script
-		// did not change.
-		expect(practiceIntroTour.version).toBe(PRACTICE_SCRIPT_VERSION + 1);
+		// did not change. The Einführung went to 3 with the watch-only
+		// rework (Frank, 2026-12-01), again without a script change.
+		expect(practiceIntroTour.version).toBe(PRACTICE_SCRIPT_VERSION + 2);
 		expect(practiceSupervisionTour.version).toBe(
 			PRACTICE_SCRIPT_VERSION + 1
 		);

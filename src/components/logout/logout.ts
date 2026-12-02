@@ -13,6 +13,7 @@ import {
 } from '../sessionCookie/accessSessionCookie';
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
 import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAppointments';
+import { forgetReleasedAttachments } from '../message/releasedAttachments';
 import { removeTokenExpiryFromLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 import {
 	getAppSessionScope,
@@ -186,6 +187,7 @@ const clearTabSessionRuntime = () => {
 	// User-scoped state must not survive in the next authenticated view.
 	sessionKindRegistry.reset();
 	forgetKnownAppointments();
+	forgetReleasedAttachments();
 	appSnackbarStack.clear();
 };
 

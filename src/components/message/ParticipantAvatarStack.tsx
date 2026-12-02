@@ -13,12 +13,13 @@ import * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { chosenAvatarOf } from '../../utils/avatarChoice';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { MessageAvatar } from './MessageAvatar';
 import {
 	formatOverflowCount,
 	resolveParticipantStack,
 	STACK_MAX_VISIBLE,
+	HEADER_STACK_MAX_VISIBLE,
 	STACK_AVATAR_SIZE,
 	STACK_OVERLAP,
 	HEADER_STACK_AVATAR_SIZE,
@@ -47,6 +48,8 @@ export interface ParticipantAvatarStackProps {
 	'leading'?: React.ReactNode;
 	'className'?: string;
 	'data-cy'?: string;
+	/** Product-tour anchor on the list (the Teamberatung tour). */
+	'tourTarget'?: string;
 }
 
 /** Legacy 40px geometry remains the default; headers opt into HEADER_STACK_PROPS. */
@@ -58,10 +61,15 @@ export const STACK_STEP = STACK_AVATAR_SIZE - STACK_OVERLAP;
 export const stackStepFor = (size: number, overlap = STACK_OVERLAP) =>
 	Math.max(0, size - overlap);
 
-/** Current header geometry; never apply this preset to list cards. */
+/**
+ * Current header geometry; never apply this preset to list cards. Every room
+ * header folds like the session-list card: three faces + a "+N" badge.
+ */
 export const HEADER_STACK_PROPS = {
 	size: HEADER_STACK_AVATAR_SIZE,
-	overlap: HEADER_STACK_OVERLAP
+	overlap: HEADER_STACK_OVERLAP,
+	maxVisible: HEADER_STACK_MAX_VISIBLE,
+	overflowStyle: 'badge'
 } as const;
 
 const OVERFLOW_PANEL_WIDTH = 240;
@@ -105,7 +113,8 @@ export const ParticipantAvatarStack = ({
 	overflowStyle = 'pill',
 	leading,
 	className,
-	'data-cy': dataCy = 'participant-stack'
+	'data-cy': dataCy = 'participant-stack',
+	tourTarget
 }: ParticipantAvatarStackProps) => {
 	const { t: translate } = useTranslation();
 	const tipIdBase = useId();
@@ -167,6 +176,7 @@ export const ParticipantAvatarStack = ({
 				defaultValue: 'Teilnehmende: {{names}}'
 			})}
 			data-cy={dataCy}
+			data-tour-target={tourTarget}
 		>
 			{leading && (
 				<li
@@ -230,7 +240,10 @@ export const ParticipantAvatarStack = ({
 								displayName={participant.displayName}
 								firstName={participant.firstName}
 								lastName={participant.lastName}
-								choice={chosenAvatarOf(participant)}
+								choice={personAvatarChoiceOf(
+									participant,
+									Boolean(participant.isCounsellor)
+								)}
 								size={size}
 							/>
 						</span>
@@ -370,6 +383,9 @@ const OverflowList = ({
 	};
 	const toggle = (event: React.MouseEvent) => {
 		event.stopPropagation();
+		// Inside a link (the group header's member view) the badge opens
+		// its own list and must not follow the link.
+		event.preventDefault();
 		setAnchor(buttonRef.current?.getBoundingClientRect() ?? null);
 		setOpen((value) => !value);
 	};
@@ -434,7 +450,10 @@ const OverflowList = ({
 										displayName={participant.displayName}
 										firstName={participant.firstName}
 										lastName={participant.lastName}
-										choice={chosenAvatarOf(participant)}
+										choice={personAvatarChoiceOf(
+											participant,
+											Boolean(participant.isCounsellor)
+										)}
 										size={32}
 									/>
 									<span>{participant.displayName}</span>

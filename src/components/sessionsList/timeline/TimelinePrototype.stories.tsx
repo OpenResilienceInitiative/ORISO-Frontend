@@ -507,6 +507,16 @@ export const CardTooNarrowForRow: Story = {
 	}
 };
 
+/** A token as the browser paints it, for comparing with computed colours. */
+const resolveColor = (value: string, host: Element): string => {
+	const probe = document.createElement('span');
+	probe.style.color = value;
+	host.appendChild(probe);
+	const rgb = getComputedStyle(probe).color;
+	probe.remove();
+	return rgb;
+};
+
 /** The ultra-thin list: the appointment's kind as a mark, the date is its tooltip. */
 export const RailCalendarMark: Story = {
 	name: 'Ultra-thin list — appointment kind on the pill',
@@ -523,7 +533,10 @@ export const RailCalendarMark: Story = {
 		const mark = canvasElement.querySelector<HTMLElement>(
 			'.sessionRailPill__mark--appointment'
 		)!;
-		await expect(getComputedStyle(mark).color).toBe('rgb(255, 255, 255)');
+		// Its ink is the one paired with its fill (white only where that fill is dark).
+		await expect(getComputedStyle(mark).color).toBe(
+			resolveColor('var(--m3-on-secondary-container)', mark)
+		);
 		await expect(mark.querySelector('svg')).not.toBeNull();
 		await expect(
 			canvasElement.querySelector('[data-cy="timeline-future"]')
@@ -531,42 +544,27 @@ export const RailCalendarMark: Story = {
 	}
 };
 
-/** Above three people one circle with the people and their count; its colours follow the ring. */
+/** Frank, 1 Dec 2026: above three people three faces and a "+N" badge. */
 export const CrowdField: Story = {
-	name: 'Card — above three people the count circle',
+	name: 'Card — above three people three faces and "+N"',
 	parameters: { ownMatrixSeed: true },
 	render: (args) => {
 		seedMatrixRoom(0, 23);
 		return <TimelinePrototype {...args} />;
 	},
 	play: async ({ canvasElement }) => {
-		const circle = () =>
-			pastRow(canvasElement, 'Elternrunde').querySelector<HTMLElement>(
-				'[data-cy="group-card-crowd"]'
-			)!;
-		const colours = () => {
-			const { backgroundColor, color } = getComputedStyle(circle());
-			return [backgroundColor, color];
-		};
-		await waitFor(() => expect(circle()?.textContent).toBe('23'));
-		await waitFor(() => {
-			const box = circle().getBoundingClientRect();
-			expect([box.width, box.height]).toEqual([48, 48]);
-		});
-		await expect(circle().querySelector('svg')).not.toBeNull();
+		const row = () => pastRow(canvasElement, 'Elternrunde');
 		await waitFor(() =>
-			expect(colours()).toEqual(['rgb(255, 255, 255)', 'rgb(0, 0, 0)'])
+			expect(
+				row().querySelectorAll('[data-cy="participant-avatar"]')
+			).toHaveLength(3)
 		);
-		// Open with the focus on the card: primary.
-		await userEvent.click(circle());
-		await waitFor(() =>
-			expect(colours()).toEqual(['rgb(165, 0, 10)', 'rgb(255, 255, 255)'])
-		);
-		// Focus elsewhere: accent and dark red.
-		(document.activeElement as HTMLElement).blur();
-		await waitFor(() =>
-			expect(colours()).toEqual(['rgb(255, 218, 213)', 'rgb(147, 0, 8)'])
-		);
+		await expect(
+			row().querySelector('[data-cy="participant-overflow"]')?.textContent
+		).toBe('+20');
+		await expect(
+			row().querySelector('[data-cy="group-card-crowd"]')
+		).toBeNull();
 	}
 };
 

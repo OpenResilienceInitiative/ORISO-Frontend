@@ -172,6 +172,7 @@ const clientParticipant: StackParticipant = {
 };
 const counsellorParticipant: StackParticipant = {
 	userId: COUNSELLOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'mona.s@oriso.invalid',
 	displayName: COUNSELLOR_NAME,
 	firstName: 'Mona',
@@ -179,16 +180,19 @@ const counsellorParticipant: StackParticipant = {
 };
 const teamMateAParticipant: StackParticipant = {
 	userId: TEAM_MATE_A_MATRIX_ID,
+	isCounsellor: true,
 	username: 'jonas.k',
 	displayName: TEAM_MATE_A_NAME
 };
 const teamMateBParticipant: StackParticipant = {
 	userId: TEAM_MATE_B_MATRIX_ID,
+	isCounsellor: true,
 	username: 'aylin.d',
 	displayName: TEAM_MATE_B_NAME
 };
 const supervisorParticipant: StackParticipant = {
 	userId: SUPERVISOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'bettina.b@oriso.invalid',
 	displayName: SUPERVISOR_NAME,
 	firstName: 'Bettina',

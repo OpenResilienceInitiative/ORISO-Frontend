@@ -407,6 +407,7 @@ describe('preview line of the list card: glyphs, not words', () => {
 	const translate = (key: string) =>
 		({
 			'e2ee.message.encryption.text': 'Verschlüsselte Nachricht',
+			'sessionList.preview.loading': 'Letzte Nachricht wird geladen …',
 			'sessionList.preview.image': 'Bild',
 			'sessionList.preview.audio': 'Audionachricht',
 			'sessionList.preview.channel.supervision': 'Supervision:',
@@ -564,6 +565,17 @@ describe('preview line of the list card: glyphs, not words', () => {
 		});
 		expect(
 			toListPreviewLine({ kind: 'encrypted', text: null }, translate)
+		).toEqual({ glyphs: [], text: 'Verschlüsselte Nachricht' });
+	});
+
+	// Frank, 1 Dec 2026: before the first Matrix sync fills the room, nothing
+	// was read yet. Calling that "encrypted" made every card look broken.
+	it('says it is loading while the room has no events yet', () => {
+		expect(
+			toListPreviewLine(null, translate, false, { roomLoaded: false })
+		).toEqual({ glyphs: [], text: 'Letzte Nachricht wird geladen …' });
+		expect(
+			toListPreviewLine(null, translate, false, { roomLoaded: true })
 		).toEqual({ glyphs: [], text: 'Verschlüsselte Nachricht' });
 	});
 });

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Route, Routes } from 'react-router-dom';
+import i18next from 'i18next';
 import {
 	ApiGetConsultantStatisticsInterface,
 	ConsultantStatisticsDTO
@@ -148,6 +149,90 @@ export const Year: Story = {
 			canvas.getByText(/Eine Zeile pro Monat/)
 		).toBeInTheDocument();
 	}
+};
+
+/** Large figures with zeros in between: the even rows must not shift. */
+const EXTREME = {
+	numberOfAssignedSessions: 0,
+	numberOfActiveSessions: 12345,
+	numberOfSentMessages: 987654,
+	numberOfAppointments: 10234,
+	numberOfVideoAppointments: 9999,
+	numberOfPhoneAppointments: 0,
+	numberOfOnsiteAppointments: 235,
+	numberOfChatAppointments: 0,
+	numberOfCancelledAppointments: 1048
+};
+
+/**
+ * Long German labels, as a Träger's own wording could make them. Set on the
+ * live translations while the story is shown and put back afterwards, so no
+ * other story sees them.
+ */
+const LONG_LABELS: Record<string, string> = {
+	'csvHeader.numberOfAppointments':
+		'Durchgeführte Beratungstermine im gewählten Zeitraum',
+	'csvHeader.numberOfAssignedSessions': 'Neu übernommene Beratungsanfragen',
+	'csvHeader.numberOfSessionsWhereConsultantWasActive':
+		'Beratungen mit eigener Aktivität',
+	'csvHeader.numberOfSentMessages': 'Geschriebene Nachrichten insgesamt',
+	'kind.numberOfVideoAppointments': 'Videoberatung',
+	'kind.numberOfPhoneAppointments': 'Telefonberatung',
+	'kind.numberOfOnsiteAppointments': 'Persönlich vor Ort',
+	'kind.numberOfChatAppointments': 'Chatberatung',
+	'kind.numberOfCancelledAppointments': 'Kurzfristig abgesagt'
+};
+
+const WithLongLabels = (Story: React.ComponentType) => {
+	const [ready, setReady] = React.useState(false);
+	React.useEffect(() => {
+		let previous: { language: string; path: string; before: unknown }[] =
+			[];
+		let active = true;
+		// Override only once the real catalogue is in, or loading it would
+		// overwrite the long labels again.
+		void i18next.loadNamespaces('common').then(() => {
+			if (!active) return;
+			const language = i18next.resolvedLanguage || i18next.language;
+			previous = Object.entries(LONG_LABELS).map(([key, value]) => {
+				const path = `profile.statistics.${key}`;
+				const before = i18next.getResource(language, 'common', path);
+				i18next.addResource(language, 'common', path, value);
+				return { language, path, before };
+			});
+			setReady(true);
+		});
+		return () => {
+			active = false;
+			previous.forEach(({ language, path, before }) => {
+				if (typeof before === 'string')
+					i18next.addResource(language, 'common', path, before);
+			});
+		};
+	}, []);
+	return ready ? <Story /> : null;
+};
+
+const phone320 = { viewport: { value: 'phone320' } };
+
+export const ExtremeValues: Story = {
+	decorators: [WithLongLabels, InCard],
+	name: 'Extreme values: zeros, large numbers, long labels',
+	args: { loadStatistics: answer(() => EXTREME) },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() => expect(canvas.getByText('987654')).toBeTruthy());
+		await expect(canvas.getByText('Kurzfristig abgesagt')).toBeTruthy();
+		// Nothing may stick out of the card.
+		const card = canvasElement.querySelector('.statistics') as HTMLElement;
+		await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+	}
+};
+
+export const ExtremeValuesPhone320Dark: Story = {
+	...ExtremeValues,
+	name: 'Extreme values, phone 320 px, dark',
+	globals: { ...phone320, ...dark }
 };
 
 export const Empty: Story = {
