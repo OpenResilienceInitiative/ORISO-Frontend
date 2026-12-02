@@ -5,25 +5,22 @@ import { EmptyState } from '../emptyState/EmptyState';
 import { EmptyStateAnimation } from '../emptyState/EmptyStateAnimation';
 import tipSeveralCases from '../../resources/animations/caseHandover/tip_several_cases.json';
 import tipAllOfPerson from '../../resources/animations/caseHandover/tip_all_of_person.json';
-import tipMarkName from '../../resources/animations/caseHandover/tip_mark_name.json';
 import tipCircleCount from '../../resources/animations/caseHandover/tip_circle_count.json';
 import '../session/session.styles';
 import './caseHandoverSearchHelp.styles';
 
-/** Who the handover search is about: a whole centre or picked people. */
-export type CaseHandoverSearchScope =
-	| { kind: 'agency' }
-	| {
-			kind: 'person';
-			/** Names of the picked people, in the order they were picked. */
-			names: string[];
-	  };
-
-/** The pro tips, one per visit, in this order. */
+/**
+ * The pro tips, one per visit, in this order.
+ *
+ * TODO(#2718): add `{ id: 'markName', animation: tipMarkName }` (import
+ * `resources/animations/caseHandover/tip_mark_name.json`; the text is
+ * `caseHandover.searchHelp.tips.markName`) once marking a name on a found
+ * card is on dev. Until then the tip would describe something that does
+ * not exist yet.
+ */
 export const CASE_HANDOVER_HELP_TIPS = [
 	{ id: 'severalCases', animation: tipSeveralCases },
 	{ id: 'allOfPerson', animation: tipAllOfPerson },
-	{ id: 'markName', animation: tipMarkName },
 	{ id: 'circleCount', animation: tipCircleCount }
 ] as const;
 
@@ -60,7 +57,6 @@ const useRotatingTip = (userId: string) => {
 };
 
 interface CaseHandoverSearchHelpProps {
-	scope: CaseHandoverSearchScope;
 	/** Whose visits rotate the pro tip. */
 	userId: string;
 }
@@ -70,12 +66,12 @@ interface CaseHandoverSearchHelpProps {
  * case-handover search. Built like the pane with no conversation selected
  * (Frank, 2 Dec 2026): the empty state's circle with a line animation in the
  * coffee cup's style (zoom on "Fall auswählen", tick, on to the next case,
- * tick), one title, one sentence — and one pro tip per visit with its own
+ * tick), one short title, one sentence the same for every search (Frank,
+ * 2 Dec 2026: no names) — and one pro tip per visit with its own
  * small animation. Played once; reduced motion shows the last frame.
  * Nothing in it can be clicked or focused.
  */
 export const CaseHandoverSearchHelp = ({
-	scope,
 	userId
 }: CaseHandoverSearchHelpProps) => {
 	const { t: translate } = useTranslation();
@@ -94,11 +90,7 @@ export const CaseHandoverSearchHelp = ({
 				variant="case-handover"
 			>
 				<p className="caseHandoverSearchHelp__sentence">
-					{scope.kind === 'person'
-						? translate('caseHandover.searchHelp.sentencePerson', {
-								name: scope.names.join(', ')
-							})
-						: translate('caseHandover.searchHelp.sentenceAgency')}
+					{translate('caseHandover.searchHelp.sentence')}
 				</p>
 				<div
 					className="caseHandoverSearchHelp__tip"

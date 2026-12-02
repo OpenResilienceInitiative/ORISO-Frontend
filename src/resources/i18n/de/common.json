@@ -4597,15 +4597,14 @@
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
 		},
 		"searchHelp": {
-			"title": "Fallübergabe – so funktioniert’s",
-			"sentenceAgency": "Hake bei den Fällen der Beratungsstelle „Fall auswählen“ an – danach wählst du hier den Grund.",
-			"sentencePerson": "Hake bei den Fällen von {{name}} „Fall auswählen“ an – danach wählst du hier den Grund.",
+			"title": "Fälle übernehmen",
+			"sentence": "Hake links „Fall auswählen“ an – danach wählst du hier den Grund.",
 			"proTip": "Profi-Tipp:",
 			"tips": {
-				"severalCases": "Du kannst mehrere Fälle in einer Anfrage übernehmen – hake einfach jeden an.",
-				"allOfPerson": "Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal.",
-				"markName": "Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern.",
-				"circleCount": "Der Kreis im Suchfeld zählt deine Auswahl und öffnet den nächsten Schritt."
+				"severalCases": "Mehrere Fälle? Hake einfach alle an.",
+				"allOfPerson": "Der Pfeil wählt alle Fälle einer Person.",
+				"markName": "Markiere einen Namen, um die Suche zu verfeinern.",
+				"circleCount": "Der Kreis im Suchfeld zählt deine Auswahl."
 			}
 		}
 	},

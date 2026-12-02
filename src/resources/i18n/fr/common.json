@@ -4574,15 +4574,14 @@
 			"emptyHint": "Sélectionnez au moins un dossier."
 		},
 		"searchHelp": {
-			"title": "Transfert de dossier – mode d’emploi",
-			"sentenceAgency": "Cochez « Sélectionner le dossier » pour les dossiers du centre de conseil – puis choisissez ici le motif.",
-			"sentencePerson": "Cochez « Sélectionner le dossier » pour les dossiers de {{name}} – puis choisissez ici le motif.",
+			"title": "Reprendre des dossiers",
+			"sentence": "Cochez « Sélectionner le dossier » à gauche – puis choisissez ici le motif.",
 			"proTip": "Astuce :",
 			"tips": {
-				"severalCases": "Vous pouvez reprendre plusieurs dossiers en une seule demande – cochez-les simplement.",
-				"allOfPerson": "La flèche à côté de « Sélectionner le dossier » sélectionne tous les dossiers d’une personne.",
-				"markName": "Marquez un nom sur une carte pour affiner la recherche.",
-				"circleCount": "Le cercle dans le champ de recherche compte votre sélection et ouvre l’étape suivante."
+				"severalCases": "Plusieurs dossiers ? Cochez-les tous.",
+				"allOfPerson": "La flèche sélectionne tous les dossiers d’une personne.",
+				"markName": "Marquez un nom pour affiner la recherche.",
+				"circleCount": "Le cercle dans le champ de recherche compte votre sélection."
 			}
 		}
 	},

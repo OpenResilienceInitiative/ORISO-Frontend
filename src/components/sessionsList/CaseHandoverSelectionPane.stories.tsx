@@ -19,10 +19,7 @@ import {
 import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
 import type { FutureEntry } from './timeline/timelineModel';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
-import {
-	CaseHandoverSearchHelp,
-	CaseHandoverSearchScope
-} from './CaseHandoverSearchHelp';
+import { CaseHandoverSearchHelp } from './CaseHandoverSearchHelp';
 import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
 import {
 	CASE_HANDOVER_BULK_FIGMA_URL,
@@ -180,11 +177,6 @@ type BoardProps = {
 	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
-	/**
-	 * What was searched (#2716): the help before the first case is worded
-	 * for the counselling centre (default) or the picked person.
-	 */
-	scope?: CaseHandoverSearchScope;
 	/** The appointment button's main part: opens the room. */
 	onOpenAppointment: (sessionId: number) => void;
 	/** "Anfrage zurückziehen" on the pending card. */
@@ -197,7 +189,6 @@ const SelectionBoard = ({
 	listWidth = 400,
 	matchedRole,
 	longNames = false,
-	scope = { kind: 'agency' },
 	onOpenAppointment,
 	onWithdraw
 }: BoardProps) => {
@@ -341,10 +332,7 @@ const SelectionBoard = ({
 						data-testid="right-pane"
 					>
 						{selected.length === 0 && (
-							<CaseHandoverSearchHelp
-								scope={scope}
-								userId={VIEWER_ID}
-							/>
+							<CaseHandoverSearchHelp userId={VIEWER_ID} />
 						)}
 						{selected.length > 0 && (
 							<section
@@ -994,7 +982,7 @@ export const Phone390: Story = {
 	}
 };
 
-const HELP_TITLE = 'Fallübergabe – so funktioniert’s';
+const HELP_TITLE = 'Fälle übernehmen';
 const TIP_KEY = `oriso.caseHandover.searchHelpTip.${VIEWER_ID}`;
 const helpOf = (canvasElement: HTMLElement) =>
 	within(canvasElement).getByRole('region', { name: HELP_TITLE });
@@ -1058,8 +1046,9 @@ const expectTip = async (help: HTMLElement, id: string, text: string) => {
 	await waitFor(() => expect(circle.querySelector('svg')).toBeTruthy());
 };
 
-const SENTENCE_AGENCY =
-	'Hake bei den Fällen der Beratungsstelle „Fall auswählen“ an – danach wählst du hier den Grund.';
+/** The same for every search: no names (Frank, 2 Dec 2026). */
+const SENTENCE =
+	'Hake links „Fall auswählen“ an – danach wählst du hier den Grund.';
 
 /**
  * ADR-024 #6 (#2716): search by counselling centre, nothing chosen yet. The
@@ -1073,7 +1062,7 @@ export const HelpAgencySearch: Story = {
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		await waitForSelectRows(canvasElement);
 		const help = helpOf(canvasElement);
-		await expectHelp(help, SENTENCE_AGENCY);
+		await expectHelp(help, SENTENCE);
 		const main = help.querySelector<HTMLElement>(
 			'[data-animated-illustration="case-handover"]'
 		)!;
@@ -1095,20 +1084,16 @@ export const HelpAgencySearch: Story = {
 	}
 };
 
-/** A person was picked: the sentence names her. */
+/** A counsellor was picked: the same help, no name in it. */
 export const HelpPersonSearch: Story = {
 	name: 'Help before the first case — person search',
 	beforeEach: seedTip(1),
-	args: {
-		matchedRole: 'counsellor',
-		scope: { kind: 'person', names: [MARGE.name] }
-	},
+	args: { matchedRole: 'counsellor' },
 	play: async ({ canvasElement }) => {
 		await waitForSelectRows(canvasElement);
-		await expectHelp(
-			helpOf(canvasElement),
-			'Hake bei den Fällen von Marge Simpson „Fall auswählen“ an – danach wählst du hier den Grund.'
-		);
+		const help = helpOf(canvasElement);
+		await expectHelp(help, SENTENCE);
+		await expect(help.textContent).not.toContain(MARGE.name);
 	}
 };
 
@@ -1121,7 +1106,7 @@ export const HelpTipSeveralCases: Story = {
 		await expectTip(
 			helpOf(canvasElement),
 			'severalCases',
-			'Du kannst mehrere Fälle in einer Anfrage übernehmen – hake einfach jeden an.'
+			'Mehrere Fälle? Hake einfach alle an.'
 		);
 	}
 };
@@ -1135,35 +1120,24 @@ export const HelpTipAllOfPerson: Story = {
 		await expectTip(
 			helpOf(canvasElement),
 			'allOfPerson',
-			'Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal.'
+			'Der Pfeil wählt alle Fälle einer Person.'
 		);
 	}
 };
 
-/** Pro tip 3 (#2718): mark a name on a card to refine the search. */
-export const HelpTipMarkName: Story = {
-	name: 'Help — pro tip 3: mark a name',
+/**
+ * Pro tip 3 (ADR-024 #7): the circle in the search field. ("Mark a name"
+ * joins the rotation with #2718.)
+ */
+export const HelpTipCircleCount: Story = {
+	name: 'Help — pro tip 3: the circle in the search field',
 	beforeEach: seedTip(2),
 	play: async ({ canvasElement }) => {
 		await waitForSelectRows(canvasElement);
 		await expectTip(
 			helpOf(canvasElement),
-			'markName',
-			'Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern.'
-		);
-	}
-};
-
-/** Pro tip 4 (ADR-024 #7): the circle in the search field. */
-export const HelpTipCircleCount: Story = {
-	name: 'Help — pro tip 4: the circle in the search field',
-	beforeEach: seedTip(3),
-	play: async ({ canvasElement }) => {
-		await waitForSelectRows(canvasElement);
-		await expectTip(
-			helpOf(canvasElement),
 			'circleCount',
-			'Der Kreis im Suchfeld zählt deine Auswahl und öffnet den nächsten Schritt.'
+			'Der Kreis im Suchfeld zählt deine Auswahl.'
 		);
 	}
 };
@@ -1196,7 +1170,7 @@ export const HelpReducedMotion: Story = {
 	play: async ({ canvasElement }) => {
 		await waitForSelectRows(canvasElement);
 		const help = helpOf(canvasElement);
-		await expectHelp(help, SENTENCE_AGENCY);
+		await expectHelp(help, SENTENCE);
 		await new Promise((resolve) => setTimeout(resolve, 1500));
 		// Never played to an end: they stood on the last frame from the start.
 		for (const animation of Array.from(

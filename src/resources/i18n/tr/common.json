@@ -4574,15 +4574,14 @@
 			"emptyHint": "En az bir vaka seçin."
 		},
 		"searchHelp": {
-			"title": "Vaka devri – nasıl çalışır",
-			"sentenceAgency": "Danışma merkezinin vakalarında „Vaka seç“ kutusunu işaretleyin – ardından gerekçeyi burada seçin.",
-			"sentencePerson": "{{name}} adlı kişinin vakalarında „Vaka seç“ kutusunu işaretleyin – ardından gerekçeyi burada seçin.",
+			"title": "Vakaları devral",
+			"sentence": "Soldan „Vaka seç“ kutusunu işaretleyin – ardından gerekçeyi burada seçin.",
 			"proTip": "İpucu:",
 			"tips": {
-				"severalCases": "Birden fazla vakayı tek bir talepte devralabilirsiniz – her birini işaretlemeniz yeterli.",
-				"allOfPerson": "„Vaka seç“ yanındaki ok, bir kişinin tüm vakalarını tek seferde seçer.",
-				"markName": "Aramayı daraltmak için bir karttaki adı işaretleyin.",
-				"circleCount": "Arama alanındaki daire seçiminizi sayar ve sonraki adımı açar."
+				"severalCases": "Birden fazla vaka mı? Hepsini işaretleyin.",
+				"allOfPerson": "Ok, bir kişinin tüm vakalarını seçer.",
+				"markName": "Aramayı daraltmak için bir adı işaretleyin.",
+				"circleCount": "Arama alanındaki daire seçiminizi sayar."
 			}
 		}
 	},

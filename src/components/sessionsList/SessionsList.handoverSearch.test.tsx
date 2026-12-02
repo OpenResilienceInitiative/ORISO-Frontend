@@ -96,17 +96,11 @@ vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({ key: null, keyID: null, encrypted: false, ready: true })
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
-// Counts are appended so a test can read "N selected"; the help pane's
-// texts also carry the name they were given (#2716).
+// Counts are appended so a test can read "N selected".
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: { count?: number; name?: string }) =>
-			typeof options?.count === 'number'
-				? `${key}:${options.count}`
-				: key.startsWith('caseHandover.searchHelp.') &&
-					  typeof options?.name === 'string'
-					? `${key}:${options.name}`
-					: key
+		t: (key: string, options?: { count?: number }) =>
+			typeof options?.count === 'number' ? `${key}:${options.count}` : key
 	})
 }));
 
@@ -2539,7 +2533,7 @@ describe('case-handover search — help in the right pane before the first case 
 			name: 'caseHandover.searchHelp.title'
 		});
 
-	it('explains the step for the cases of a picked person, like the empty pane, with a pro tip and nothing to click', async () => {
+	it('explains the step after a person is picked, like the empty pane, with a pro tip and nothing to click', async () => {
 		const view = await ready(renderDesktop());
 		expect(help()).toBeNull();
 
@@ -2552,9 +2546,11 @@ describe('case-handover search — help in the right pane before the first case 
 			help()!.querySelector('[data-empty-state="case-handover"]')
 		).toBeTruthy();
 		expect(help()!.textContent).toContain('caseHandover.searchHelp.title');
+		// One sentence for every search, no names (Frank, 2 Dec 2026).
 		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.sentencePerson:Patty B.'
+			'caseHandover.searchHelp.sentence'
 		);
+		expect(help()!.textContent).not.toContain('Patty');
 		// One sentence, no step list.
 		expect(help()!.querySelector('ol, ul')).toBeNull();
 		const tip = help()!.querySelector<HTMLElement>(
@@ -2579,7 +2575,7 @@ describe('case-handover search — help in the right pane before the first case 
 		).toHaveLength(0);
 	});
 
-	it('says it is about the counselling centre when no person is picked', async () => {
+	it('shows the same help for a text search without a picked person', async () => {
 		const view = await ready(renderDesktop());
 		type('1000');
 		await waitFor(() =>
@@ -2588,10 +2584,7 @@ describe('case-handover search — help in the right pane before the first case 
 
 		await waitFor(() => expect(help()).toBeTruthy());
 		expect(help()!.textContent).toContain(
-			'caseHandover.searchHelp.sentenceAgency'
-		);
-		expect(help()!.textContent).not.toContain(
-			'caseHandover.searchHelp.sentencePerson'
+			'caseHandover.searchHelp.sentence'
 		);
 	});
 

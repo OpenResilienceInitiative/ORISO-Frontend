@@ -71,10 +71,7 @@ import {
 	peopleSearchHintKeys
 } from '../session/caseHandoverHelpers';
 import { useCaseHandoverPaneSlot } from '../caseHandover/CaseHandoverPaneSlot';
-import {
-	CaseHandoverSearchHelp,
-	CaseHandoverSearchScope
-} from './CaseHandoverSearchHelp';
+import { CaseHandoverSearchHelp } from './CaseHandoverSearchHelp';
 import './sessionsList.styles';
 import { SCROLL_PAGINATE_THRESHOLD } from './sessionsListConfig';
 import clsx from 'clsx';
@@ -2560,17 +2557,6 @@ export const SessionsList = ({
 		candidateSessions.length > 0 &&
 		!caseHandoverFullScreen &&
 		!conversationOpen;
-	const { pickedPeople } = caseHandoverSearch;
-	const caseHandoverSearchScope = useMemo<CaseHandoverSearchScope>(
-		() =>
-			pickedPeople.length > 0
-				? {
-						kind: 'person',
-						names: pickedPeople.map((person) => person.name)
-					}
-				: { kind: 'agency' },
-		[pickedPeople]
-	);
 	const unmatchedDrafts = React.useMemo(() => {
 		if (sessionToolbarChip !== 'drafts') {
 			return [];
@@ -3437,10 +3423,7 @@ export const SessionsList = ({
 			{caseHandoverHelpOpen &&
 				caseHandoverPaneSlot &&
 				createPortal(
-					<CaseHandoverSearchHelp
-						scope={caseHandoverSearchScope}
-						userId={userData.userId}
-					/>,
+					<CaseHandoverSearchHelp userId={userData.userId} />,
 					caseHandoverPaneSlot
 				)}
 			{caseHandoverPaneOpen && caseHandoverFullScreen && (

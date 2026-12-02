@@ -20,9 +20,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const shownTip = (userId = 'herb-id') => {
-	const view = render(
-		<CaseHandoverSearchHelp scope={{ kind: 'agency' }} userId={userId} />
-	);
+	const view = render(<CaseHandoverSearchHelp userId={userId} />);
 	const tip = view.container.querySelector<HTMLElement>(
 		'[data-cy="case-handover-search-help-tip"]'
 	)!.dataset.tip;
@@ -59,6 +57,10 @@ describe('case-handover search help — pro tip per visit (#2716)', () => {
 		});
 		expect(shownTip()).toBe(ids[0]);
 		expect(shownTip()).toBe(ids[0]);
+	});
+
+	it('leaves out "mark a name" until #2718 is on dev', () => {
+		expect(ids).toEqual(['severalCases', 'allOfPerson', 'circleCount']);
 	});
 
 	it('ignores a stored value it does not understand', () => {
