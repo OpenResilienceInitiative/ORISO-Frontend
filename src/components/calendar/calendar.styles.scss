@@ -4776,6 +4776,34 @@ $cal-new-pill-hover: #4b4f51;
 	min-width: 0;
 }
 
+// #2744: the kind in a list row on a primary plate, like the other icon
+// plates; without a person (group, Teamsitzung, Belegt) it is as large as
+// the avatar and takes its place.
+.calEntry .calEntry__icon.calEntry__icon--plate {
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+.calEntry .calEntry__icon.calEntry__icon--lead {
+	width: 32px;
+	height: 32px;
+
+	svg {
+		width: 20px;
+		height: 20px;
+	}
+}
+
 .calEntry__chatButton {
 	display: inline-flex;
 	flex: none;
