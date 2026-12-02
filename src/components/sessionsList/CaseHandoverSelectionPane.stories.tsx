@@ -151,12 +151,29 @@ const rowStatusOf = (demoCase: DemoCase): CandidateRowStatus =>
 			};
 
 const listItems = cases.map(listItemOf);
+
+/** Long names, to prove every line ends in an ellipsis next to the marks. */
+const LONG_NAMES: ListItemInterface[] = listItems.map((item) => ({
+	...item,
+	user: {
+		...item.user,
+		username: `${item.user.username}-rheinland-pfalz-nord`,
+		displayName: `${item.user.username}-rheinland-pfalz-nord`
+	},
+	consultant: {
+		...item.consultant,
+		displayName: `${item.consultant?.displayName} von der Beratungsstelle Mainz-Bingen`
+	}
+}));
 const extendedSessions = listItems.map((item) =>
 	buildExtendedSession(item, '')
 );
 
 type BoardProps = {
 	initialSelected?: number[];
+	/** The role the search was about (default: the advice seeker). */
+	matchedRole?: CaseHandoverPersonKind;
+	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
 	/** The appointment button's main part: opens the room. */
@@ -169,6 +186,8 @@ const SelectionBoard = ({
 	initialSelected = [],
 	initialReasonCode = '',
 	listWidth = 400,
+	matchedRole,
+	longNames = false,
 	onOpenAppointment,
 	onWithdraw
 }: BoardProps) => {
@@ -231,7 +250,10 @@ const SelectionBoard = ({
 	);
 
 	return (
-		<RuntimeSessionProviders sessions={listItems} viewerId={VIEWER_ID}>
+		<RuntimeSessionProviders
+			sessions={longNames ? LONG_NAMES : listItems}
+			viewerId={VIEWER_ID}
+		>
 			<div
 				style={{
 					display: 'flex',
@@ -260,7 +282,10 @@ const SelectionBoard = ({
 							data-testid={`case-${demoCase.id}`}
 						>
 							<RuntimeSessionCard
-								session={listItems[index]}
+								session={
+									(longNames ? LONG_NAMES : listItems)[index]
+								}
+								caseHandoverMatchedRole={matchedRole}
 								index={index}
 								grouped
 								isGroupStart={index === 0}
@@ -405,9 +430,60 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Frank (2 Dec 2026): who is who instead of "information hidden". */
-const ROLE_LINE = (counsellor: string) =>
-	`Ratsuchende:r · Berater:in: ${counsellor}`;
+/**
+ * Frank (2 Dec 2026): a locked found case says who is who — "Ratsuchende:r",
+ * then "Berater:in: ‹Name›", each on one line ending in an ellipsis inside the
+ * card; the searched role stands out (darker and bolder); the hint follows
+ * unless an appointment takes the Mail row.
+ */
+const expectWhoIsWho = async (
+	card: HTMLElement,
+	{
+		counsellor,
+		matched = 'asker',
+		hint
+	}: { counsellor: string; matched?: CaseHandoverPersonKind; hint: boolean }
+) => {
+	const block = card.querySelector<HTMLElement>(
+		'[data-cy="case-handover-who-is-who"]'
+	)!;
+	await expect(block).toBeVisible();
+	const asker = block.querySelector<HTMLElement>('[data-role="asker"]')!;
+	const counsellorLine = block.querySelector<HTMLElement>(
+		'[data-role="counsellor"]'
+	)!;
+	await expect(asker.textContent).toBe('Ratsuchende:r');
+	await expect(counsellorLine.textContent).toBe(`Berater:in: ${counsellor}`);
+	const [strong, quiet] =
+		matched === 'asker' ? [asker, counsellorLine] : [counsellorLine, asker];
+	await expect(strong.dataset.matched).toBe('true');
+	await expect(quiet.dataset.matched).toBeUndefined();
+	await expect(Number(getComputedStyle(strong).fontWeight)).toBeGreaterThan(
+		Number(getComputedStyle(quiet).fontWeight)
+	);
+	await expect(getComputedStyle(strong).color).not.toBe(
+		getComputedStyle(quiet).color
+	);
+	const cardBox = card
+		.querySelector<HTMLElement>('.sessionCard')!
+		.getBoundingClientRect();
+	const lines = Array.from(
+		block.querySelectorAll<HTMLElement>('.sessionsListItem__whoIsWhoLine')
+	);
+	for (const line of lines) {
+		const box = line.getBoundingClientRect();
+		await expect(box.height).toBeLessThan(24);
+		await expect(box.right).toBeLessThanOrEqual(cardBox.right);
+		await expect(getComputedStyle(line).textOverflow).toBe('ellipsis');
+	}
+	await expect(asker.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+		counsellorLine.getBoundingClientRect().top + 0.5
+	);
+	await expect(block.textContent?.includes(HIDDEN_HINT)).toBe(hint);
+};
+
+const HIDDEN_HINT =
+	'Informationen bleiben verborgen, bis die Anfrage freigegeben ist';
 
 /**
  * Pending and granted use the split button's own tonal variant: both
@@ -512,8 +588,10 @@ export const SearchResultUnselected: Story = {
 		const first = cardOf(canvasElement, 7001);
 		await expect(first.textContent).toContain('carlotta-mainz');
 		// Who is who, instead of "information hidden" (Frank, 2 Dec 2026).
-		await expect(first.textContent).toContain(ROLE_LINE('Marge Simpson'));
-		await expect(first.textContent).not.toContain('Informationen bleiben');
+		await expectWhoIsWho(first, {
+			counsellor: 'Marge Simpson',
+			hint: true
+		});
 		// The Mail icon is drawn: its picture is a mask with a real image,
 		// not an empty grey/black box.
 		const icon = first.querySelector<HTMLElement>(
@@ -711,15 +789,16 @@ export const AppointmentBesideMail: Story = {
 		await expect(split.textContent).toContain('10:00');
 		await expectInMailRow(card, split);
 		const splitBox = split.getBoundingClientRect();
-		// The note stays, on one line with an ellipsis.
-		const note = card.querySelector<HTMLElement>(
-			'.sessionsListItem__previewOneLine .sessionsListItem__subject'
+		// Who is who above it; the appointment takes the hint's row.
+		await expectWhoIsWho(card, {
+			counsellor: 'Marge Simpson',
+			hint: false
+		});
+		const block = card.querySelector<HTMLElement>(
+			'[data-cy="case-handover-who-is-who"]'
 		)!;
-		await expect(note.textContent).toContain(ROLE_LINE('Marge Simpson'));
-		await expect(getComputedStyle(note).textOverflow).toBe('ellipsis');
-		await expect(note.getBoundingClientRect().height).toBeLessThan(24);
-		await expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-			splitBox.top
+		await expect(block.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			splitBox.top + 0.5
 		);
 		// No round appointment mark beside the avatar in the search.
 		await expect(
@@ -774,6 +853,49 @@ export const OrdinaryCardLook: Story = {
 		probe.remove();
 		await expect(getComputedStyle(content).backgroundColor).toBe(
 			readCardColour
+		);
+	}
+};
+
+/**
+ * A counsellor was searched (Frank, 2 Dec 2026): the Berater:in line stands
+ * out instead of the advice seeker's role.
+ */
+export const CounsellorSearched: Story = {
+	args: { matchedRole: 'counsellor' },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectWhoIsWho(cardOf(canvasElement, 7001), {
+			counsellor: 'Marge Simpson',
+			matched: 'counsellor',
+			hint: true
+		});
+	}
+};
+
+/**
+ * Long names beside an appointment (Frank, 2 Dec 2026): every line ends in
+ * an ellipsis inside the card; nothing runs into the date or into Mail.
+ */
+export const LongNamesBesideAppointment: Story = {
+	args: { longNames: true },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7002);
+		await expectWhoIsWho(card, {
+			counsellor: 'Marge Simpson von der Beratungsstelle Mainz-Bingen',
+			hint: false
+		});
+		const split = card.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!;
+		await expectInMailRow(card, split);
+		const counsellorLine = card.querySelector<HTMLElement>(
+			'[data-role="counsellor"]'
+		)!;
+		// Cut, not wrapped: the full name is longer than the line.
+		await expect(counsellorLine.scrollWidth).toBeGreaterThan(
+			counsellorLine.clientWidth
 		);
 	}
 };

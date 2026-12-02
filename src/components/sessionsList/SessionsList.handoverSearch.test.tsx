@@ -2300,19 +2300,29 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 		]);
 	});
 
-	it('says who is who on a found case — advice seeker and counsellor — never its last message (ADR-024, Frank 2 Dec 2026)', async () => {
+	it('says who is who on a found case, and the searched counsellor stands out — never its last message (ADR-024, Frank 2 Dec 2026)', async () => {
 		const view = await ready(renderList());
+		// The search picks Patty, a counsellor, as a person.
 		await listPattysSpringfieldCases(view);
 		await waitFor(() =>
 			expect(caseCheckbox(view, 'Client eleven')).toBeTruthy()
 		);
 		const card = caseCard(view, 'Client eleven')!;
-		expect(card.textContent).toContain(
-			'caseHandover.batch.menu.askerRole · caseHandover.batch.menu.counsellorRole: Patty B.'
+		const block = card.querySelector<HTMLElement>(
+			'[data-cy="case-handover-who-is-who"]'
+		)!;
+		const lineOf = (role: string) =>
+			block.querySelector<HTMLElement>(`[data-role="${role}"]`)!;
+		expect(lineOf('asker').textContent).toBe(
+			'caseHandover.batch.menu.askerRole'
 		);
-		expect(card.textContent).not.toContain(
-			'caseHandover.list.hiddenPreview'
+		expect(lineOf('counsellor').textContent).toBe(
+			'caseHandover.batch.menu.counsellorRole: Patty B.'
 		);
+		expect(lineOf('counsellor').dataset.matched).toBe('true');
+		expect(lineOf('asker').dataset.matched).toBeUndefined();
+		// The hint stays below, so the card does not look bare.
+		expect(block.textContent).toContain('caseHandover.list.hiddenPreview');
 		expect(card.textContent).not.toContain('Test message');
 	});
 

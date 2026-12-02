@@ -24,7 +24,7 @@ export interface CaseHandoverPerson {
 }
 
 interface SessionLike {
-	item?: { id?: number } | null;
+	item?: { id?: number; askerMatrixUserId?: string | null } | null;
 	consultant?: Partial<SessionConsultantInterface> | null;
 	user?: Partial<SessionUserInterface> | null;
 }
@@ -73,4 +73,46 @@ export const idsOfSamePerson = (
 			? [id]
 			: [];
 	});
+};
+
+/**
+ * Which person on a found case the search was about (Frank, 2 Dec 2026): the
+ * card shows both roles and makes this one stand out. A counsellor picked as
+ * a person, or typed text that names only the counsellor, points at the
+ * counsellor; everything else at the advice seeker.
+ *
+ * Picked people are keys `role:userId:agencyId` (sessionSearchPeople); the
+ * user id may itself contain colons (Matrix ids).
+ */
+export const caseHandoverMatchedRole = (
+	session: SessionLike | null | undefined,
+	search: { selectedPersonIds?: readonly string[]; query?: string }
+): CaseHandoverPersonKind => {
+	if (!session) return 'asker';
+	const picked = (role: string, ids: (string | null | undefined)[]) =>
+		(search.selectedPersonIds ?? []).some((key) => {
+			const [keyRole] = key.split(':', 1);
+			const userId = key.slice(keyRole.length + 1, key.lastIndexOf(':'));
+			return keyRole === role && ids.includes(userId);
+		});
+	const consultant = session.consultant;
+	const counsellorPicked = picked('consultant', [
+		consultant?.consultantId,
+		consultant?.id,
+		consultant?.username
+	]);
+	const askerPicked = picked('asker', [
+		session.item?.askerMatrixUserId,
+		session.user?.username
+	]);
+	if (askerPicked) return 'asker';
+	if (counsellorPicked) return 'counsellor';
+	const query = search.query?.trim().toLowerCase();
+	if (!query) return 'asker';
+	const nameOf = (kind: CaseHandoverPersonKind) =>
+		caseHandoverPersonOf(session, kind)?.name.toLowerCase() ?? '';
+	return nameOf('counsellor').includes(query) &&
+		!nameOf('asker').includes(query)
+		? 'counsellor'
+		: 'asker';
 };

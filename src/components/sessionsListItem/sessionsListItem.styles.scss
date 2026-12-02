@@ -1401,6 +1401,23 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		min-width: 0;
 	}
 
+	// Who is who on a locked case found in the search (Frank, 2 Dec 2026):
+	// one role per line, each cut with an ellipsis; the role the search was
+	// about is darker and bolder, so it does not rely on colour alone.
+	// The other lines and the hint step back to the quieter text role.
+	&__whoIsWhoLine {
+		display: block;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__whoIsWhoLine--matched {
+		color: var(
+			--session-list-subject-color,
+			var(--session-preview-color, var(--m3-on-surface, #1b1b1c))
+		);
+		font-weight: 600;
+	}
+
 	// A found case's appointment in the Mail row (ADR-024, Frank 2 Dec 2026):
 	// as wide as its date, never wider than the room left of Mail; a long
 	// date ends in an ellipsis instead of running into the marks.

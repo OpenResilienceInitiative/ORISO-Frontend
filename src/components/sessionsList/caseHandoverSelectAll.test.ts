@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { encodeUsername } from '../../utils/encryptionHelpers';
-import { caseHandoverPersonOf, idsOfSamePerson } from './caseHandoverSelectAll';
+import {
+	caseHandoverMatchedRole,
+	caseHandoverPersonOf,
+	idsOfSamePerson
+} from './caseHandoverSelectAll';
 
 const session = (id: number, counsellor?: string, asker?: string): any => ({
 	item: { id },
@@ -83,5 +87,52 @@ describe('idsOfSamePerson', () => {
 
 	it('selects nothing when the reference has no such person', () => {
 		expect(idsOfSamePerson(list, list[4], 'counsellor', all)).toEqual([]);
+	});
+});
+
+/* Frank (2 Dec 2026): the card says who is who, and the role the search was
+   about stands out — the counsellor when a counsellor was searched. */
+describe('caseHandoverMatchedRole', () => {
+	const found: any = {
+		item: { id: 1, askerMatrixUserId: '@lisa:oriso.test' },
+		consultant: {
+			id: 'marge',
+			username: 'marge',
+			displayName: 'Marge Simpson'
+		},
+		user: { username: 'lisa', displayName: 'lisa' }
+	};
+
+	it('is the advice seeker when nothing points at the counsellor', () => {
+		expect(caseHandoverMatchedRole(found, {})).toBe('asker');
+		expect(caseHandoverMatchedRole(found, { query: 'lisa' })).toBe('asker');
+		expect(caseHandoverMatchedRole(undefined, { query: 'marge' })).toBe(
+			'asker'
+		);
+	});
+
+	it('is the counsellor when the counsellor was picked as a person', () => {
+		expect(
+			caseHandoverMatchedRole(found, {
+				selectedPersonIds: ['consultant:marge:7']
+			})
+		).toBe('counsellor');
+	});
+
+	it('stays the advice seeker when the advice seeker was picked too', () => {
+		expect(
+			caseHandoverMatchedRole(found, {
+				selectedPersonIds: [
+					'consultant:marge:7',
+					'asker:@lisa:oriso.test:7'
+				]
+			})
+		).toBe('asker');
+	});
+
+	it('is the counsellor when the typed text names only the counsellor', () => {
+		expect(caseHandoverMatchedRole(found, { query: ' Simps ' })).toBe(
+			'counsellor'
+		);
 	});
 });

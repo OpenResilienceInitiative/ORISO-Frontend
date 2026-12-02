@@ -179,6 +179,7 @@ import {
 	getSupervisorDisplayNames
 } from './supervisionListState';
 import { CaseHandoverActionButton } from './CaseHandoverActionButton';
+import { CaseHandoverWhoIsWho } from './CaseHandoverWhoIsWho';
 import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
 /**
@@ -238,6 +239,8 @@ export interface SessionListItemProps {
 	onCaseHandoverClearSelection?: () => void;
 	/** Pending request menu (ADR-024): take the own request back. */
 	onCaseHandoverWithdraw?: (sessionId: number) => Promise<void>;
+	/** Selection mode: the role the search was about; it stands out. */
+	caseHandoverMatchedRole?: CaseHandoverPersonKind;
 	/**
 	 * Label of the room's next appointment (ADR-021). Set: a grey clock circle
 	 * joins the avatar stack. Timeline prototype only until it ships.
@@ -334,6 +337,7 @@ export const SessionListItemComponent = ({
 	onCaseHandoverSelectAllOf,
 	onCaseHandoverClearSelection,
 	onCaseHandoverWithdraw,
+	caseHandoverMatchedRole,
 	upcomingAppointment,
 	upcomingAppointmentModality,
 	appointmentAction,
@@ -763,9 +767,12 @@ export const SessionListItemComponent = ({
 		onSelectAllOf: onCaseHandoverSelectAllOf,
 		onClearSelection: onCaseHandoverClearSelection,
 		onWithdraw: onCaseHandoverWithdraw,
+		matchedRole: caseHandoverMatchedRole,
 		onOpenCase: () => handleOnClick()
 	});
 	const caseHandoverActionState = handover.actionState;
+	// Only a case whose messages stay hidden says who is who instead.
+	const whoIsWho = caseHandoverContentLocked ? handover.whoIsWho : undefined;
 	const canShowCaseHandoverAction = handover.showsAction;
 
 	const displayLastMessage = useMemo(() => {
@@ -2072,6 +2079,18 @@ export const SessionListItemComponent = ({
 				)}
 				{/* Storybook: https://dev.oriso.org/storybook-frontend/?path=/story/components-session-list-sessionlistitem--card-layout */}
 				<SessionCardBody
+					// Who is who (two lines) beside an appointment: one more
+					// line, so the 32 px date sits level with Mail and below
+					// "Berater:in" instead of on it (Frank, 2 Dec 2026).
+					geometry={
+						whoIsWho && caseHandoverInRow && appointmentAction
+							? {
+									...SESSION_CARD_GEOMETRY,
+									previewLines:
+										SESSION_CARD_GEOMETRY.previewLines + 1
+								}
+							: undefined
+					}
 					name={
 						<div
 							id={caseNameId}
@@ -2215,20 +2234,34 @@ export const SessionListItemComponent = ({
 											call={runningCall}
 										/>
 									)}
+								{/* Frank (2 Dec 2026): a locked case found in the
+								    search says who is who; the hint fills the
+								    Mail row unless an appointment sits there. */}
 								{!caseHandoverActionInPreview &&
 									!runningCall &&
+									whoIsWho && (
+										<CaseHandoverWhoIsWho
+											lines={whoIsWho}
+											hint={
+												caseHandoverInRow &&
+												appointmentAction
+													? undefined
+													: translate(
+															'caseHandover.list.hiddenPreview'
+														)
+											}
+										/>
+									)}
+								{!caseHandoverActionInPreview &&
+									!runningCall &&
+									!whoIsWho &&
 									caseHandoverInRow &&
 									appointmentAction && (
-										// Frank (2 Dec 2026): the note keeps its first
-										// line; the appointment sits in the Mail row.
+										// The appointment sits in the Mail row; the
+										// message keeps its first line.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
-												lastMessage={
-													handover.peopleLine ??
-													translate(
-														'caseHandover.list.hiddenPreview'
-													)
-												}
+												lastMessage={displayLastMessage}
 												lastMessageType={null}
 												language={language}
 											/>
@@ -2236,16 +2269,16 @@ export const SessionListItemComponent = ({
 									)}
 								{!caseHandoverActionInPreview &&
 									!runningCall &&
+									!whoIsWho &&
 									!(
 										caseHandoverInRow && appointmentAction
 									) && (
 										<SessionListItemLastMessage
 											lastMessage={
 												caseHandoverContentLocked
-													? (handover.peopleLine ??
-														translate(
+													? translate(
 															'caseHandover.list.hiddenPreview'
-														))
+														)
 													: displayLastMessage
 											}
 											glyphs={

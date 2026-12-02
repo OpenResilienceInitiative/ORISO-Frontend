@@ -46,6 +46,7 @@ import {
 import { SessionListItemComponent } from '../sessionsListItem/SessionListItemComponent';
 import { SessionsListSkeleton } from '../sessionsListItem/SessionsListItemSkeleton';
 import {
+	caseHandoverMatchedRole,
 	CaseHandoverPersonKind,
 	idsOfSamePerson
 } from './caseHandoverSelectAll';
@@ -3562,6 +3563,18 @@ export const SessionsList = ({
 										}
 										onCaseHandoverWithdraw={
 											handleCaseHandoverWithdraw
+										}
+										caseHandoverMatchedRole={
+											caseHandoverBatchMode
+												? caseHandoverMatchedRole(
+														activeSession,
+														{
+															selectedPersonIds:
+																sessionToolbarSelectedPeople,
+															query: sessionToolbarSearch
+														}
+													)
+												: undefined
 										}
 									/>
 								</div>

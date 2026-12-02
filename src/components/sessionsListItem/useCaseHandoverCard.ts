@@ -16,6 +16,14 @@ import type {
 
 type SessionLike = Parameters<typeof caseHandoverPersonOf>[0];
 
+/** One line of the who-is-who block on a found case (Frank, 2 Dec 2026). */
+export interface CaseHandoverWhoIsWhoLine {
+	kind: CaseHandoverPersonKind;
+	text: string;
+	/** The role the search was about: it stands out. */
+	matched: boolean;
+}
+
 export interface UseCaseHandoverCardInput {
 	/** The case may be handed over at all (candidate, access-controlled). */
 	candidate: boolean;
@@ -32,6 +40,8 @@ export interface UseCaseHandoverCardInput {
 	onClearSelection?: () => void;
 	onWithdraw?: (sessionId: number) => Promise<void>;
 	onOpenCase: () => void;
+	/** Selection mode: the role the search was about (default the advice seeker). */
+	matchedRole?: CaseHandoverPersonKind;
 }
 
 export interface CaseHandoverCard {
@@ -51,10 +61,10 @@ export interface CaseHandoverCard {
 	statusMenuItems: CaseHandoverMenuItem[];
 	/**
 	 * Selection mode: who is who on a card whose messages stay hidden —
-	 * "Ratsuchende:r · Berater:in: ‹Name›" (Frank, 2 Dec 2026). Built from the
-	 * role words the menu already uses, so every language has them.
+	 * "Ratsuchende:r", then "Berater:in: ‹Name›" (Frank, 2 Dec 2026). Built
+	 * from the role words the menu already uses, so every language has them.
 	 */
-	peopleLine?: string;
+	whoIsWho?: CaseHandoverWhoIsWhoLine[];
 }
 
 /**
@@ -75,7 +85,8 @@ export const useCaseHandoverCard = ({
 	onSelectAllOf,
 	onClearSelection,
 	onWithdraw,
-	onOpenCase
+	onOpenCase,
+	matchedRole = 'asker'
 }: UseCaseHandoverCardInput): CaseHandoverCard => {
 	const pending = isCaseHandoverPending(status?.status);
 	const actionState: CaseHandoverActionState = status?.canViewContent
@@ -133,12 +144,24 @@ export const useCaseHandoverCard = ({
 	});
 
 	const counsellor = caseHandoverPersonOf(session, 'counsellor');
-	const askerRole = translate('caseHandover.batch.menu.askerRole');
-	const peopleLine = !batchMode
-		? undefined
-		: counsellor
-			? `${askerRole} · ${translate('caseHandover.batch.menu.counsellorRole')}: ${counsellor.name}`
-			: askerRole;
+	const whoIsWho: CaseHandoverWhoIsWhoLine[] | undefined = batchMode
+		? [
+				{
+					kind: 'asker',
+					text: translate('caseHandover.batch.menu.askerRole'),
+					matched: matchedRole === 'asker'
+				},
+				...(counsellor
+					? [
+							{
+								kind: 'counsellor' as const,
+								text: `${translate('caseHandover.batch.menu.counsellorRole')}: ${counsellor.name}`,
+								matched: matchedRole === 'counsellor'
+							}
+						]
+					: [])
+			]
+		: undefined;
 
 	const statusMenuItems: CaseHandoverMenuItem[] = [];
 	if (actionState === 'awaitingApproval' && sessionId !== undefined) {
@@ -166,6 +189,6 @@ export const useCaseHandoverCard = ({
 		inPreview: showsAction && !inRow,
 		selectMenuItems,
 		statusMenuItems,
-		peopleLine
+		whoIsWho
 	};
 };
