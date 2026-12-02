@@ -103,69 +103,70 @@ const SelectToSearchBoard = ({
 
 	return (
 		<RuntimeSessionProviders sessions={listItems} viewerId={VIEWER_ID}>
+			{/* The real list shell (SessionsListWrapper → SessionsList):
+			    one shell surface behind toolbar and cards, no own paint. */}
 			<div
-				style={{
-					display: 'flex',
-					flexDirection: 'column',
-					gap: 8,
-					width: 400,
-					height: '100vh',
-					padding: 16,
-					boxSizing: 'border-box',
-					background: 'var(--m3-surface-container, #eae7e8)'
-				}}
+				className="sessionsList__wrapper"
+				style={{ width: 400, height: '100vh' }}
 			>
-				<SessionsListToolbar
-					translate={t}
-					searchValue={search}
-					onSearchChange={setSearch}
-					onSearchReset={() => setSearch('')}
-					activeChip={null}
-					onChipToggle={() => undefined}
-					showConsultantActions
-					showCreateGroupChatAction={false}
-					showSupervisionChip={false}
-					createGroupChatPath="/sessions/consultant/sessionView/createGroupChat"
-					archiveTabPath="/sessions/consultant/sessionView?sessionListTab=archive"
-					archiveTabActive={false}
-					createGroupChatActive={false}
-				/>
-				<div
-					className="sessionsList__scrollContainer"
-					style={{ flex: 1, overflowY: 'auto' }}
-					role="list"
-					aria-label={`Suchergebnis „${search}“`}
-				>
-					<SelectionSearchLayer
-						enabled
-						roleLabels={roleLabels}
-						onRefine={(text) =>
-							setSearch(refineSearchQuery(search, text))
-						}
-						onNewSearch={setSearch}
-					>
-						{shown.map((item, index) => (
-							<div
-								key={item.session.id}
-								data-testid={`case-${item.session.id}`}
+				<div className="sessionsList__innerWrapper">
+					<SessionsListToolbar
+						translate={t}
+						searchValue={search}
+						onSearchChange={setSearch}
+						onSearchReset={() => setSearch('')}
+						activeChip={null}
+						onChipToggle={() => undefined}
+						showConsultantActions
+						showCreateGroupChatAction={false}
+						showSupervisionChip={false}
+						createGroupChatPath="/sessions/consultant/sessionView/createGroupChat"
+						archiveTabPath="/sessions/consultant/sessionView?sessionListTab=archive"
+						archiveTabActive={false}
+						createGroupChatActive={false}
+					/>
+					<div className="sessionsList__scrollArea">
+						<div
+							className="sessionsList__scrollContainer sessionsList__scrollContainer--hasToolbar"
+							role="list"
+							aria-label={`Suchergebnis „${search}“`}
+						>
+							<SelectionSearchLayer
+								enabled
+								roleLabels={roleLabels}
+								onRefine={(text) =>
+									setSearch(refineSearchQuery(search, text))
+								}
+								onNewSearch={setSearch}
 							>
-								<RuntimeSessionCard
-									session={item}
-									index={index}
-									grouped
-									isGroupStart={index === 0}
-									isGroupEnd={index === shown.length - 1}
-									caseHandoverRowStatus={lockedStatus}
-									caseHandoverBatchMode
-									caseHandoverMatchedRole={caseHandoverMatchedRole(
-										buildExtendedSession(item, ''),
-										{ query: search }
-									)}
-									onCaseHandoverSelect={() => undefined}
-								/>
-							</div>
-						))}
-					</SelectionSearchLayer>
+								{shown.map((item, index) => (
+									<div
+										key={item.session.id}
+										data-testid={`case-${item.session.id}`}
+									>
+										<RuntimeSessionCard
+											session={item}
+											index={index}
+											grouped
+											isGroupStart={index === 0}
+											isGroupEnd={
+												index === shown.length - 1
+											}
+											caseHandoverRowStatus={lockedStatus}
+											caseHandoverBatchMode
+											caseHandoverMatchedRole={caseHandoverMatchedRole(
+												buildExtendedSession(item, ''),
+												{ query: search }
+											)}
+											onCaseHandoverSelect={() =>
+												undefined
+											}
+										/>
+									</div>
+								))}
+							</SelectionSearchLayer>
+						</div>
+					</div>
 				</div>
 			</div>
 		</RuntimeSessionProviders>
@@ -215,6 +216,39 @@ const markText = (element: HTMLElement, text: string) => {
 	element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
 };
 
+/**
+ * Every listed card is an ordinary found card: none is open or active, and
+ * each shows the list's own card colour (as `OrdinaryCardLook` in
+ * CaseHandoverSelectionPane.stories asserts), not a white override.
+ */
+const expectOrdinaryCards = async (canvasElement: HTMLElement) => {
+	const probe = document.createElement('div');
+	probe.style.backgroundColor = 'var(--m3-surface-container-high, #eae7e8)';
+	document.body.append(probe);
+	const cardColour = getComputedStyle(probe).backgroundColor;
+	probe.remove();
+	const cards = Array.from(
+		canvasElement.querySelectorAll<HTMLElement>(
+			'[data-cy="session-list-item"]'
+		)
+	);
+	await expect(cards.length).toBeGreaterThan(0);
+	for (const card of cards) {
+		await expect(card).not.toHaveClass('sessionsListItem--active');
+		await expect(card).not.toHaveClass('sessionsListItem--beforeActive');
+		await expect(card).not.toHaveClass('sessionsListItem--afterActive');
+		await expect(
+			card.querySelector('.sessionsListItem--caseHandoverLocked')
+		).toBeNull();
+		const content = card.querySelector<HTMLElement>(
+			'.sessionsListItem__content'
+		)!;
+		await expect(getComputedStyle(content).backgroundColor).toBe(
+			cardColour
+		);
+	}
+};
+
 const bar = () =>
 	document.querySelector<HTMLElement>('[data-cy="selection-search-bar"]');
 
@@ -258,6 +292,11 @@ export const NameMarked: Story = {
 		).getBoundingClientRect();
 		const box = toolbar.getBoundingClientRect();
 		await expect(box.bottom).toBeLessThanOrEqual(name.top);
+		// The click that ends the marking does not open the case.
+		counsellorLineOf(canvasElement, 7001).dispatchEvent(
+			new MouseEvent('click', { bubbles: true })
+		);
+		await expectOrdinaryCards(canvasElement);
 		const center = box.left + box.width / 2;
 		await expect(center).toBeGreaterThanOrEqual(name.left);
 		await expect(center).toBeLessThanOrEqual(name.right);
@@ -286,6 +325,8 @@ export const RefineSearch: Story = {
 			canvas.getAllByText('Berater:in: Marge Simpson')
 		).toHaveLength(3);
 		await expect(bar()).toBeNull();
+		// Marking and refining opened no case.
+		await expectOrdinaryCards(canvasElement);
 	}
 };
 
