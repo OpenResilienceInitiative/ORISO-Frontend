@@ -85,7 +85,8 @@ changes what the card says or which button it carries, never how it looks.
   No hand-built copy from `SessionCardBody` and class names.
 - **No context colours:** no own fill, border, text colour or avatar for a mode.
   The card takes the list's colour for its state (read, unread, open). A locked
-  or searched case is still an ordinary card.
+  or searched case is still an ordinary card. The one exception, until #2721
+  lands: the silent-member eye (ADR-002) in the avatar slot.
 - **Buttons:** only through `SplitButton` variants (`outlined`, `tonal`,
   `primary`). Do not repaint a segment; fade a control only when it is disabled.
 - **Text:** every line ends in an ellipsis inside the card; nothing overlaps
@@ -161,12 +162,13 @@ delivery rules"). Summary:
   changed components have stories (no backend needed, and it is reproducible by
   the reviewer); use the running app only when the change needs live data.
   Commit the images under `docs/storybook/issue-<number>-<slug>/` following the
-  existing `NN-before-*.png` / `NN-after-*.png` convention, embed them in the PR
-  body, and post the same evidence as an issue comment. Include a **before** shot
-  whenever the change fixes something visible — an "after" alone does not show
-  that anything was wrong. Label each image with what it actually proves, and do
-  not imply a screenshot demonstrates behaviour it cannot show; say which parts
-  are covered by tests instead.
+  existing `NN-before-*.png` / `NN-after-*.png` convention, put them in the PR
+  body (embedded, or linked to the committed files where the environment cannot
+  embed images), and post the same evidence as an issue comment. Include a
+  **before** shot whenever the change fixes something visible — an "after"
+  alone does not show that anything was wrong. Label each image with what it
+  actually proves, and do not imply a screenshot demonstrates behaviour it
+  cannot show; say which parts are covered by tests instead.
 - **Never claim a job is done on evidence you did not produce.** If a job needs a
   live environment you cannot reach, say so plainly in the PR and the issue, and
   leave a runnable verification script for a human instead of a completion tick.
@@ -178,8 +180,9 @@ delivery rules"). Summary:
   one or two sentences on what it shows and how it behaves (what a click does,
   what differs between desktop and mobile). A multi-step flow gets one
   screenshot per step (a short video where the environment allows). Push only
-  after the person has seen them. Links in a PR are not enough: cloud sessions
-  cannot embed images in GitHub text (Frank, 2 Dec 2026).
+  after the person has seen them. The PR and issue still get the images (rule
+  above), but a link there does not replace the chat: cloud sessions cannot
+  embed images in GitHub text (Frank, 2 Dec 2026).
 - **Build on the newest design, never overwrite it.** Before you change a
   screen, list the open PRs that touch the same files
   (`gh api repos/<owner>/<repo>/pulls?state=open`, then their files). If one is
