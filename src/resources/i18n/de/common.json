@@ -5757,6 +5757,29 @@
 			}
 		},
 		"step": {
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Ihr ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Sie „Anfrage annehmen“ klicken, wandert die Anfrage zu Ihren Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"title": "Gespräche",
+				"intro": "Hier finden Sie alle Gespräche, die Sie führen: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch starten Sie auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"title": "Suche",
+				"intro": "Mit der Suche finden Sie ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"title": "Ansicht und Töne",
+				"intro": "Über diesen Knopf legen Sie für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Sie erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"title": "Gespräch beginnen",
+				"intro": "Über „Erstellen“ beginnen Sie selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Sie moderieren. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Ihnen kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"title": "Meine Termine",
+				"intro": "Ihr Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ tragen Sie Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Ihnen der Rundgang „Kalender“ unter Hilfe → Rundgänge."
+			},
 			"0": {
 				"intro": "Um Ihnen die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Sie vorbereitet. <br /><br /> Sie können ihn jederzeit abbrechen oder in ihrem Profil erneut starten.",
 				"title": "Rundgang"

@@ -5758,6 +5758,29 @@
 				"introWithPractice": "Dans la zone de profil, vous pouvez gérer les informations personnelles et publiques, activer le message d'absence pendant vos vacances, modifier votre mot de passe et utiliser de nombreuses autres fonctions (comme la configuration de l'authentification à deux facteurs). <br /><br /> Sur un ordinateur, vous pouvez aussi vous exercer sous Aide → Visites guidées.",
 				"title": "Profil"
 			},
+			"enquiries": {
+				"intro": "Ici arrivent les nouvelles demandes de personnes en recherche de conseil qui ne sont encore attribuées à personne. Toute votre équipe les voit, les plus anciennes sont en haut. <br /><br /> Dès que vous cliquez sur « Accepter la demande », elle passe dans vos conversations et les autres ne la voient plus."
+			},
+			"conversations": {
+				"title": "Échanges",
+				"intro": "Vous trouverez ici toutes vos conversations : les consultations par e-mail ou chat en direct, les chats de groupe internes avec vos collègues, les groupes de parole et la supervision. <br /><br /> Les plus récemment modifiées sont en haut. Depuis une conversation ouverte, vous pouvez aussi lancer un appel audio ou vidéo."
+			},
+			"search": {
+				"title": "Recherche",
+				"intro": "La recherche vous permet de retrouver rapidement une conversation sans faire défiler la liste."
+			},
+			"view": {
+				"title": "Affichage et sons",
+				"intro": "Ce bouton vous permet de définir, pour chaque type de conversation, s'il a son propre bouton de filtre au-dessus de la liste et comment les nouveaux messages vous parviennent : en fenêtre avec son ou en silence."
+			},
+			"create": {
+				"title": "Commencer une conversation",
+				"intro": "Avec « Créer », vous commencez vous-même une conversation, de trois façons : <br /><br /> <b>Discussion interne</b> : un chat de groupe avec vos collègues, aussi en audio et vidéo. <br /> <b>Groupe de parole</b> : un groupe d'entraide anonyme que vous animez. <br /> <b>Invitation directe</b> : un lien qui mène les personnes en recherche de conseil directement à vous, par chat, appel audio ou vidéo."
+			},
+			"calendar": {
+				"title": "Mes rendez-vous",
+				"intro": "Votre calendrier montre tous les rendez-vous avec les personnes en recherche de conseil. Avec « Nouveau », vous ajoutez des rendez-vous, aussi en vidéo, ainsi que des plages bloquées et des absences. <br /><br /> La visite « Calendrier » sous Aide → Visites guidées vous en montre davantage."
+			},
 			"done": "Prêt",
 			"next": "Continuer",
 			"of": "de",

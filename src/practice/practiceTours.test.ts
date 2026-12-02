@@ -118,12 +118,12 @@ describe('practiceIntroTour (FE#2545, Einführung with a practice enquiry)', () 
 	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
 	const de = (key: string) => resolveKey(deTranslations, key) as string;
 
-	it('is the Einführung: same id and version as its watch-only fallback, version 2 so it shows as new', () => {
+	it('is the Einführung: same id and version as its watch-only fallback, version 3 so it shows as new', () => {
 		expect(tour.id).toBe(consultantWalkthroughTour.id);
-		// Version 2 (PO: reworked tours show as new): a completion of the
-		// watch-only Einführung (version 1) does not count.
-		expect(tour.version).toBe(2);
-		expect(consultantWalkthroughTour.version).toBe(2);
+		// PO: reworked tours show as new. Version 3 (Frank, 2026-12-01) added
+		// the navigation icons and the high-level points to the watch-only one.
+		expect(tour.version).toBe(3);
+		expect(consultantWalkthroughTour.version).toBe(3);
 		expect(tour.titleKey).toBe(consultantWalkthroughTour.titleKey);
 		expect(tour.summaryKey).toBe(consultantWalkthroughTour.summaryKey);
 		expect(de(tour.titleKey)).toBe('Einführung');
@@ -133,16 +133,11 @@ describe('practiceIntroTour (FE#2545, Einführung with a practice enquiry)', () 
 		expect(frontendTours).not.toContain(tour);
 	});
 
-	it('keeps the watch-only Einführung as it was, apart from the version', () => {
-		expect(
-			consultantWalkthroughTour.steps.map((s) => [s.id, s.target])
-		).toEqual([
-			['intro', ''],
-			['enquiries', 'consultant-enquiries-list'],
-			['my-sessions', 'consultant-sessions-list'],
-			['archive', 'sessions-archive-tab'],
-			['profile', 'profile-overview']
-		]);
+	it('shares the lists and the archive with the watch-only Einführung', () => {
+		const watchOnly = consultantWalkthroughTour.steps.map((s) => s.id);
+		['intro', 'enquiries', 'my-sessions', 'archive'].forEach((id) =>
+			expect(watchOnly).toContain(id)
+		);
 	});
 
 	it('is a guided flow: not dismissible, a missing required control stops it', () => {
@@ -196,8 +191,10 @@ describe('practiceIntroTour (FE#2545, Einführung with a practice enquiry)', () 
 		const watchOnly = Object.fromEntries(
 			consultantWalkthroughTour.steps.map((s) => [s.id, s])
 		);
-		expect(step('enquiries').target).toBe(watchOnly.enquiries.target);
+		// The watch-only one lights the navigation icons instead; the
+		// practice needs the lists, where its practice enquiry is.
 		expect(step('my-sessions').route).toBe(watchOnly['my-sessions'].route);
+		expect(step('archive').target).toBe(watchOnly.archive.target);
 		expect(step('archive').route).toBe(watchOnly.archive.route);
 	});
 
