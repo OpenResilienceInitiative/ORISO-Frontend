@@ -94,6 +94,7 @@ import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
 	buildSessionChannelPath,
 	channelFromId,
@@ -2531,6 +2532,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// ONE breakpoint source for the phone layout (checklist 5): the app's
 	// `fromL` (900 px) = `STAGE_LAYOUT.DESKTOP_MIN_WIDTH`.
 	const { fromL, untilXS } = useResponsive();
+	/* At a larger personal text size the floating recovery notice keeps its
+	   344 px width and grows upwards over the conversation (400 px tall at
+	   150 %), so it joins the timeline as it does in a narrow chat. */
+	const personalDisplay = usePersonalDisplay();
+	const enlargedText =
+		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
 
 	// The panel the URL asks for, resolved against what exists. A thread
@@ -4042,7 +4049,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
-					{!blocksConversation && untilXS && (
+					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
 					{(!shouldBlockAnonymousInquiryChat ||

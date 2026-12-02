@@ -173,7 +173,7 @@ const recoveryInlineStyle = {
 const TimelineTarget =
 	React.createContext<React.RefCallback<HTMLDivElement> | null>(null);
 
-/** Narrow chats keep the standing notice in the scrollable timeline. */
+/** Narrow chats, and chats at a larger personal text size, keep the standing notice in the scrollable timeline. */
 export const KeyBackupRecoveryNoticeSlot = () => {
 	const setTarget = useContext(TimelineTarget);
 	return setTarget && <div ref={setTarget} />;
