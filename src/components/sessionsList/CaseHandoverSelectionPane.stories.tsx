@@ -734,6 +734,21 @@ export const NarrowCard320: Story = {
 			const card = cardOf(canvasElement, id).getBoundingClientRect();
 			await expect(rect.right).toBeLessThanOrEqual(card.right + 0.5);
 		}
+		// ADR-024 decision 5: at 320 px the appointment stays the outlined
+		// button in the message line, visible inside the card's text box.
+		const withAppointment = cardOf(canvasElement, 7002);
+		const appointment = withAppointment.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!;
+		await expect(appointment).toBeVisible();
+		// Below 340 px the card's text box is `display: contents` (nothing is
+		// clamped), so the button must lie inside the card itself.
+		const cardRect = withAppointment.getBoundingClientRect();
+		const rect = appointment.getBoundingClientRect();
+		await expect(rect.height).toBeGreaterThan(0);
+		await expect(rect.left).toBeGreaterThanOrEqual(cardRect.left - 0.5);
+		await expect(rect.right).toBeLessThanOrEqual(cardRect.right + 0.5);
+		await expect(rect.bottom).toBeLessThanOrEqual(cardRect.bottom + 0.5);
 	}
 };
 
