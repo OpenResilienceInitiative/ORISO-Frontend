@@ -2382,7 +2382,13 @@
 			"after": "New:",
 			"action": {
 				"createNew": "Add new appointment",
-				"openCalendar": "Open in calendar"
+				"openCalendar": "Open in calendar",
+				"share": "Share"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Appointment copied – you can paste and send it now.",
+				"copyError": "The appointment could not be copied. Please try again."
 			}
 		},
 		"supervisionChangedTitle": "Supervision changed",

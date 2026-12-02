@@ -2380,7 +2380,13 @@
 			"after": "Yeni:",
 			"action": {
 				"createNew": "Yeni randevu oluştur",
-				"openCalendar": "Takvimde aç"
+				"openCalendar": "Takvimde aç",
+				"share": "Paylaş"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Randevu kopyalandı – şimdi yapıştırıp gönderebilirsiniz.",
+				"copyError": "Randevu kopyalanamadı. Lütfen tekrar deneyin."
 			}
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",

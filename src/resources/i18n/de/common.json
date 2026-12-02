@@ -2404,7 +2404,13 @@
 			"after": "Neu:",
 			"action": {
 				"createNew": "Neuen Termin anlegen",
-				"openCalendar": "Im Kalender öffnen"
+				"openCalendar": "Im Kalender öffnen",
+				"share": "Teilen"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Termin kopiert – Sie können ihn jetzt einfügen und senden.",
+				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuchen Sie es erneut."
 			}
 		},
 		"supervisionChangedTitle": "Supervision gewechselt",

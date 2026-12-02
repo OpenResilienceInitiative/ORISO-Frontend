@@ -700,6 +700,12 @@
 			"blurFailed": {
 				"text": "Die Stelle konnte nicht geschwärzt oder die Schwärzung nicht aufgehoben werden. Bitte versuche es erneut."
 			}
+		},
+		"appointmentNotice": {
+			"share": {
+				"copied": "Termin kopiert – du kannst ihn jetzt einfügen und senden.",
+				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuche es erneut."
+			}
 		}
 	},
 	"notification": {

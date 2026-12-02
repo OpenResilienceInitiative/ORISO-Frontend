@@ -2380,7 +2380,13 @@
 			"after": "Nouveau :",
 			"action": {
 				"createNew": "Créer un nouveau rendez-vous",
-				"openCalendar": "Ouvrir dans le calendrier"
+				"openCalendar": "Ouvrir dans le calendrier",
+				"share": "Partager"
+			},
+			"share": {
+				"text": "{{title}} : {{date}}",
+				"copied": "Rendez-vous copié – vous pouvez maintenant le coller et l’envoyer.",
+				"copyError": "Le rendez-vous n’a pas pu être copié. Veuillez réessayer."
 			}
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
