@@ -419,7 +419,11 @@ const SelectedPeople = ({
 		if (!focusPending.current || disabled) return;
 		const frame = window.requestAnimationFrame(() => {
 			const picker = document.getElementById(pickerId);
-			if (!picker || (picker as HTMLInputElement).disabled) return;
+			if (
+				!picker ||
+				(picker instanceof HTMLInputElement && picker.disabled)
+			)
+				return;
 			picker.focus();
 			focusPending.current = false;
 		});
