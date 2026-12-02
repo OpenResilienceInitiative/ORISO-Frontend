@@ -236,6 +236,11 @@ export function RuntimeSessionCard({
 	upcomingAppointmentModality?: SessionListItemProps['upcomingAppointmentModality'];
 	appointmentAction?: SessionListItemProps['appointmentAction'];
 	datePlacement?: SessionCardDatePlacement;
+	/** Case handover search (FE#2040): the row's status snapshot and selection. */
+	caseHandoverRowStatus?: SessionListItemProps['caseHandoverRowStatus'];
+	caseHandoverBatchMode?: boolean;
+	caseHandoverSelected?: boolean;
+	onCaseHandoverSelect?: SessionListItemProps['onCaseHandoverSelect'];
 }) {
 	const activeSession = buildExtendedSession(session, '');
 	return (

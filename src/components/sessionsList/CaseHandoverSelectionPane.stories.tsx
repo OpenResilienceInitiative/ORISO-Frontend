@@ -2,14 +2,14 @@ import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import type { ListItemInterface } from '../../globalState/interfaces';
 import {
-	CaseHandoverActionButton,
-	CaseHandoverActionLabels,
-	CaseHandoverActionState
-} from '../sessionsListItem/CaseHandoverActionButton';
-import { SessionCardBody } from '../sessionsListItem/SessionCardBody/SessionCardBody';
-import { SESSION_CARD_GEOMETRY } from '../sessionsListItem/SessionCardBody/sessionCardGeometry';
-import { UserAvatar } from '../message/UserAvatar';
+	RuntimeSessionCard,
+	RuntimeSessionProviders,
+	runtimeSession
+} from '../sessionsListItem/__storybook__/runtimeSessionCard';
+import type { CandidateRowStatus } from './caseHandoverRowStatuses';
+import { expectOrdinarySessionCards } from '../../../.storybook/sessionCardContract';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
 import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
 import {
@@ -27,77 +27,49 @@ import './sessionsList.styles.scss';
  * share the reason and text. No pop-up, no bottom bar.
  */
 
-const labels: CaseHandoverActionLabels = {
-	requestAccess: 'Zugriff anfragen',
-	awaitingApproval: 'Wartet auf Freigabe',
-	accessGranted: 'Zugriff erteilt',
-	accessDenied: 'Zugriff abgelehnt',
-	selectCase: 'Auswählen',
-	menuLabel: 'Optionen für die Fallübergabe',
-	selectMultipleTitle: 'Mehrere Unterhaltungen auswählen',
-	selectMultipleDescription: ''
+type DemoCase = {
+	id: number;
+	name: string;
+	status: CandidateRowStatus['lockedStatus'];
 };
 
-type DemoCase = { id: number; name: string; state: CaseHandoverActionState };
+const notRequested = {
+	status: 'NOT_REQUESTED',
+	canViewContent: false,
+	hasRequest: false
+} as const;
 
 const cases: DemoCase[] = [
-	{ id: 1, name: 'carlotta-mainz-03', state: 'requestAccess' },
-	{ id: 2, name: 'carlotta-mainz-11', state: 'requestAccess' },
-	{ id: 3, name: 'carlotta-wiesbaden-07', state: 'requestAccess' },
-	{ id: 4, name: 'carlotta-mainz-19', state: 'awaitingApproval' }
+	{ id: 1, name: 'carlotta-mainz-03', status: notRequested },
+	{ id: 2, name: 'carlotta-mainz-11', status: notRequested },
+	{ id: 3, name: 'carlotta-wiesbaden-07', status: notRequested },
+	{
+		id: 4,
+		name: 'carlotta-mainz-19',
+		status: { status: 'PENDING', canViewContent: false, hasRequest: true }
+	}
 ];
 
-const Card = ({
-	name,
-	children
-}: {
-	name: string;
-	children: React.ReactNode;
-}) => (
-	<div
-		className="sessionsListItem"
-		style={{ opacity: 1, animation: 'none' }}
-		data-testid={`card-${name}`}
-	>
-		<div
-			className="sessionsListItem__content"
-			style={
-				{
-					'--card-trailing': '4px',
-					'background': '#fff',
-					'borderRadius': 24
-				} as React.CSSProperties
-			}
-		>
-			<SessionCardBody
-				avatar={
-					<UserAvatar
-						username={name}
-						displayName={name}
-						userId={name}
-						size={`${SESSION_CARD_GEOMETRY.avatar}px`}
-						ring={false}
-						outline={false}
-					/>
-				}
-				name={<span>{name}</span>}
-				preview={<div>Letzte Nachricht vom 24.11.</div>}
-				action={children}
-				trailing={
-					<div className="sessionsListItem__consultingTypeIcon sessionsListItem__consultingTypeIcon--nearby">
-						<span
-							className="sessionsListItem__consultingTypeIcon--kindIcon"
-							aria-hidden="true"
-						/>
-						<span className="sessionsListItem__consultingTypeIcon--nearbyLabel">
-							Mail
-						</span>
-					</div>
-				}
-			/>
-		</div>
-	</div>
-);
+/** A colleague's case, as the handover search lists it (not the viewer's own). */
+const caseSession = ({ id, name }: DemoCase): ListItemInterface => ({
+	...runtimeSession,
+	user: { ...runtimeSession.user, username: name, displayName: name },
+	consultant: {
+		...runtimeSession.consultant,
+		consultantId: 'consultant-colleague',
+		id: 'consultant-colleague',
+		displayName: 'Kollegin ORISO'
+	},
+	session: {
+		...runtimeSession.session,
+		id,
+		matrixRoomId: `storybook-handover-room-${id}`,
+		askerMatrixUserId: `asker-${name}`,
+		messagesRead: true
+	}
+});
+
+const sessions = cases.map(caseSession);
 
 const SelectionBoard = ({
 	initialSelected = [] as number[],
@@ -119,7 +91,7 @@ const SelectionBoard = ({
 				height: '100vh',
 				padding: 16,
 				boxSizing: 'border-box',
-				background: '#eae7e8'
+				background: 'var(--m3-surface-container-high, #eae7e8)'
 			}}
 		>
 			<div
@@ -127,25 +99,36 @@ const SelectionBoard = ({
 					width: 400,
 					flexShrink: 0,
 					display: 'grid',
-					alignContent: 'start',
-					gap: 8
+					alignContent: 'start'
 				}}
 				aria-label="Suchergebnis „Carlotta“"
 				role="list"
 			>
-				{cases.map((demoCase) => (
-					<div role="listitem" key={demoCase.id}>
-						<Card name={demoCase.name}>
-							<CaseHandoverActionButton
-								labels={labels}
-								state={demoCase.state}
-								batchMode
-								selected={selected.includes(demoCase.id)}
-								onToggleSelect={() => toggle(demoCase.id)}
+				<RuntimeSessionProviders sessions={sessions}>
+					{cases.map((demoCase, index) => (
+						<div
+							key={demoCase.id}
+							data-testid={`card-${demoCase.name}`}
+						>
+							<RuntimeSessionCard
+								session={sessions[index]}
+								index={index}
+								grouped
+								isGroupStart={index === 0}
+								isGroupEnd={index === cases.length - 1}
+								caseHandoverRowStatus={{
+									lockedStatus: demoCase.status,
+									invalidatedAt: 0
+								}}
+								caseHandoverBatchMode
+								caseHandoverSelected={selected.includes(
+									demoCase.id
+								)}
+								onCaseHandoverSelect={toggle}
 							/>
-						</Card>
-					</div>
-				))}
+						</div>
+					))}
+				</RuntimeSessionProviders>
 			</div>
 			<div
 				style={{
@@ -153,7 +136,7 @@ const SelectionBoard = ({
 					display: 'flex',
 					minWidth: 0,
 					borderRadius: 24,
-					background: '#f6f3f4'
+					background: 'var(--m3-surface-container-low, #f6f3f4)'
 				}}
 				data-testid="right-pane"
 			>
@@ -220,9 +203,12 @@ export const SearchResultUnselected: Story = {
 		await expect(
 			canvas.queryByRole('region', { name: 'Mehrfach-Zugriffsanfrage' })
 		).toBeNull();
-		for (const box of canvas.getAllByRole('checkbox')) {
+		const boxes = await canvas.findAllByRole('checkbox');
+		await expect(boxes).toHaveLength(3);
+		for (const box of boxes) {
 			await expect((box as HTMLInputElement).checked).toBe(false);
 		}
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -231,9 +217,9 @@ export const SelectOneShowsReason: Story = {
 	render: () => <SelectionBoard />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const first = within(
+		const first = await within(
 			canvas.getByTestId('card-carlotta-mainz-03')
-		).getByRole('checkbox');
+		).findByRole('checkbox');
 		await userEvent.click(first);
 		const pane = await canvas.findByRole('region', {
 			name: 'Mehrfach-Zugriffsanfrage'
@@ -251,6 +237,7 @@ export const SelectOneShowsReason: Story = {
 		await expect(split.getBoundingClientRect().width).toBeGreaterThan(
 			action.getBoundingClientRect().width * 0.9
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -261,5 +248,16 @@ export const ThreeSelectedRequiredText: Story = {
 			initialSelected={[1, 2, 3]}
 			initialReasonCode="PLANNED_ABSENCE"
 		/>
-	)
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(
+				canvas
+					.getAllByRole('checkbox')
+					.filter((box) => (box as HTMLInputElement).checked)
+			).toHaveLength(3)
+		);
+		await expectOrdinarySessionCards(canvasElement);
+	}
 };
