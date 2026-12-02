@@ -37,11 +37,10 @@ const readLastView = (userId: string): LastView => {
 	try {
 		const stored = window.localStorage.getItem(viewStorageKey(userId));
 		if (stored === STORED_MAIN) return 'main';
-		const index = stored === null ? -1 : Number(stored);
-		const known =
-			Number.isInteger(index) &&
-			index >= 0 &&
-			index < CASE_HANDOVER_HELP_TIPS.length;
+		// Plain digits only: Number('') and Number(' ') are 0, Number('1e0') is 1.
+		const index =
+			stored !== null && /^\d+$/.test(stored) ? Number(stored) : -1;
+		const known = index >= 0 && index < CASE_HANDOVER_HELP_TIPS.length;
 		return known ? index : 'none';
 	} catch {
 		return 'none';

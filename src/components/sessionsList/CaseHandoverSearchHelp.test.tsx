@@ -96,8 +96,10 @@ describe('case-handover search help — one view per visit (#2716)', () => {
 	});
 
 	it('shows the main view for a stored value it does not understand', () => {
-		window.localStorage.setItem(STORAGE_KEY, 'garbage');
-		expect(visit().view).toBe('main');
+		for (const stored of ['garbage', '', '  ', '0x1', '1e0']) {
+			window.localStorage.setItem(STORAGE_KEY, stored);
+			expect(visit().view).toBe('main');
+		}
 	});
 
 	it('shows the main view for a stored index out of range', () => {
