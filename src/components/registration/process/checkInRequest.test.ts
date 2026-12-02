@@ -159,4 +159,20 @@ describe('checkInPayload', () => {
 		expect(payload).toHaveProperty('zipcode', undefined);
 		expect(payload.entry).toEqual({ aid: 12 });
 	});
+
+	it('carries every choice of the shown steps for the centre check, whatever its use', () => {
+		const payload = checkInPayload(
+			journey([reason]),
+			[reason],
+			draft,
+			null
+		);
+		expect(payload.matchAnswers).toEqual({
+			why: ['why-a', 'why-b'],
+			match: ['match-a']
+		});
+		expect(payload.processAnswers.reason).not.toHaveProperty(
+			'questions.match'
+		);
+	});
 });

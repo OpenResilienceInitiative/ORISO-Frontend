@@ -188,6 +188,8 @@ export const chosenLanguage = (
  */
 export interface CheckInPayload extends CheckInRequestFields {
 	zipcode: undefined;
+	/** Every choice of the shown steps, whatever its use: only for the server's centre check. */
+	matchAnswers: Record<string, string[]>;
 	entry: RegistrationEntry;
 }
 
@@ -209,6 +211,7 @@ export const checkInPayload = (
 		userGender: fields.userGender,
 		postcode: fields.postcode,
 		zipcode: undefined,
+		matchAnswers: agencyMatchRequest(shown, draft).answers,
 		entry
 	};
 	if (asks('age')) {
