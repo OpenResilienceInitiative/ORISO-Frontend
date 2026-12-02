@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
@@ -409,10 +409,22 @@ const SelectedPeople = ({
 	const available = centre.colleagues.filter(
 		(colleague) => !rule.selectedIds.includes(colleague.id)
 	);
-	const focusPicker = () =>
-		window.requestAnimationFrame(() =>
-			document.getElementById(pickerId)?.focus()
-		);
+	// The save after a pick disables the picker; focus it again once it is
+	// enabled, so keyboard users can keep adding people on a slow network.
+	const focusPending = useRef(false);
+	const focusPicker = () => {
+		focusPending.current = true;
+	};
+	useEffect(() => {
+		if (!focusPending.current || disabled) return;
+		const frame = window.requestAnimationFrame(() => {
+			const picker = document.getElementById(pickerId);
+			if (!picker || (picker as HTMLInputElement).disabled) return;
+			picker.focus();
+			focusPending.current = false;
+		});
+		return () => window.cancelAnimationFrame(frame);
+	});
 	return (
 		<fieldset
 			className="appointmentDelegation__group"
