@@ -45,7 +45,8 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string, options?: { name?: string }) =>
-			options?.name ? `${key}:${options.name}` : key
+			options?.name ? `${key}:${options.name}` : key,
+		i18n: { language: 'de', resolvedLanguage: 'de' }
 	})
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));

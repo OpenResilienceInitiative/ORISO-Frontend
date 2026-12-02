@@ -122,7 +122,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		border: 0;
 		border-radius: 20px;
 		background: $caseHandoverAction;
-		color: #ffffff;
+		color: var(--m3-on-primary, #ffffff);
 		font-weight: 700;
 		cursor: pointer;
 
@@ -205,7 +205,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 		.sessionsList__caseHandoverBatchSubmit {
 			background: $caseHandoverAction;
-			color: #ffffff;
+			color: var(--m3-on-primary, #ffffff);
 
 			&:disabled {
 				background: $caseHandoverActionDisabled;
@@ -686,6 +686,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 
 	&__reloadWrapper {
 		margin: $grid-base-three auto;
+
+		.sessionsList__reloadNotice {
+			margin: 0 0 $grid-base;
+			text-align: center;
+		}
 
 		.button__item {
 			margin: 0 auto;
@@ -1717,8 +1722,20 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		margin: 0 12px;
 	}
 
+	// Frank, 01.12.2026 (A): in the one scrolling list "Jetzt" stays pinned
+	// right under the filter chips instead of a floating "↑ Jetzt" button.
+	// The block slides up by the open future (`--tlp-future-shown`, written
+	// by `FutureZone`) plus the boundary's 8px top margin, so only the line
+	// and its pill stay in view; cards scroll beneath it.
 	.sessionsList__scrollContainer & {
+		position: sticky;
+		top: calc(-#{$grid-base} - var(--tlp-future-shown, 0px));
+		z-index: 12;
 		margin: 0;
+
+		.tlp__now {
+			background-color: $sessionShellSurface;
+		}
 	}
 }
 
@@ -1755,5 +1772,18 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	&:focus-visible {
 		outline: 2px solid var(--m3-primary, #a5000a);
 		outline-offset: -2px;
+	}
+}
+
+// Frank, 01.12.2026 *2: the session list left a 32 px band between the
+// filter chips and "Jetzt" (24 px under the chips + 8 px above the future
+// zone), and the same band above the first card without it. In this list the
+// chips sit one grid step above what follows; the calendar and the
+// notifications centre keep their own spacing.
+.sessionsList__innerWrapper .sessionsListToolbar__chipsScroll {
+	margin-bottom: $grid-base;
+
+	@include breakpoint($fromLarge) {
+		margin-bottom: $grid-base;
 	}
 }

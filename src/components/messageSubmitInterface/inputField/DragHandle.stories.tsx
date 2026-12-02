@@ -147,19 +147,14 @@ export const KeyboardResize: Story = {
 };
 
 /**
- * T50 (Frank, 06.09.): while a composer is focused ("selected") its frame
- * wears the 2 px `primary` border (#597, Frontend#1134) — and the pill on its
- * edge takes THAT colour instead of staying the pale `primary-fixed-dim`
- * on an active field.
- *
- * The rule lives in `dragHandle.styles.scss`
- * (`.textarea__wrapper-send-message--selected .dragHandle__pill`), so all it
- * needs is the composer shell around it. Until now the state was only
- * visible in `Templates/ConsultantSessionStage` "(a4)" at 1440 px — two
- * levels away from the atom it belongs to.
+ * Frank, 01.12.2026 *4 (replaces T50 of 06.09.): a focused ("selected")
+ * composer puts its one 2 px `primary` focus ring on the field; the pill on
+ * its edge keeps the neutral resting grey and takes a colour only while it
+ * is held (`.textarea__wrapper-send-message--resizing`,
+ * `dragHandle.styles.scss`), so ring and grip never look active together.
  */
 export const OnAFocusedComposer: Story = {
-	name: 'Focused composer — pill in the active border colour (T50)',
+	name: 'Focused composer — field ring, pill stays neutral (*4)',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -200,18 +195,21 @@ export const OnAFocusedComposer: Story = {
 			frameStyle.borderTopWidth === '2px' ? frameStyle : fieldStyle;
 		await expect(outline.borderTopWidth).toBe('2px');
 		await expect(outline.borderTopColor).toBe(active);
-		// … and the pill wears the same colour, not the pale one (the
-		// surface fades in over 150 ms).
-		await waitFor(async () => {
-			await expect(getComputedStyle(pill).backgroundColor).toBe(active);
-		});
-		await expect(getComputedStyle(pill).backgroundColor).not.toBe(pale);
+		// … while the pill keeps the neutral resting grey (*4).
+		const resting =
+			root.getPropertyValue('--oriso-drag-handle').trim() ||
+			root.getPropertyValue('--m3-outline').trim() ||
+			'#747878';
+		await expect(getComputedStyle(pill).backgroundColor).toBe(
+			toRgb(resting)
+		);
+		await expect(getComputedStyle(pill).backgroundColor).not.toBe(active);
 	}
 };
 
 /** For comparison: the same pill on a resting composer stays neutral grey. */
 export const OnARestingComposer: Story = {
-	name: 'Resting composer — pill stays neutral (T50 counter-check)',
+	name: 'Resting composer — pill stays neutral',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -241,6 +239,8 @@ export const OnARestingComposer: Story = {
 			root.getPropertyValue('--oriso-drag-handle').trim() ||
 			root.getPropertyValue('--m3-outline').trim() ||
 			'#747878';
-		await expect(getComputedStyle(pill).backgroundColor).toBe(toRgb(resting));
+		await expect(getComputedStyle(pill).backgroundColor).toBe(
+			toRgb(resting)
+		);
 	}
 };

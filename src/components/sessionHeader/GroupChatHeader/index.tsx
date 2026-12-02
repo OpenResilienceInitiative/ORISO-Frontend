@@ -21,6 +21,7 @@ import { BUTTON_TYPES, Button, ButtonItem } from '../../button/Button';
 import { useMatrixClient } from '../../../globalState/context/MatrixClientContext';
 import { RoomMember } from 'matrix-js-sdk';
 import { MemberAvatarStack, StackMember } from '../MemberAvatarStack';
+import { HEADER_TITLE_MIN_WIDTH } from '../roomHeaderDensity';
 import { chatTransportService } from '../../../services/chatTransportService';
 import {
 	ActivityMap,
@@ -45,11 +46,13 @@ import { ManagePeopleDialog } from '../../managePeople/ManagePeopleDialog';
 import { createInternalChatPeopleSource } from '../../managePeople/internalChatPeopleSource';
 import { canInviteToInternalChat } from './internalChatInvite';
 import { GroupCallStartRequest } from './GroupCallStartRequest';
-import { isPracticeMode, simulatePracticeCallStart } from '../../../practice';
+import { isPracticeMode, openPracticeCallStage } from '../../../practice';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
-const TITLE_ROW_RESERVED_WIDTH = 76 + 12 * 2 + 140;
+// Type pill + gaps + the name's minimum: the name gives way to faces down to
+// HEADER_TITLE_MIN_WIDTH, then ends in "…" (Frank, 1 Dec 2026).
+const TITLE_ROW_RESERVED_WIDTH = 76 + 12 * 2 + HEADER_TITLE_MIN_WIDTH;
 
 interface GroupChatHeaderProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -218,9 +221,9 @@ export const GroupChatHeader = ({
 
 	// Use CallManager for group calls (same as SessionMenu)
 	const handleStartVideoCall = async (isVideoActivated: boolean = true) => {
-		// Practice (FE#2545 D3): a simulated start, no media and no call.
+		// Practice (FE#2545 D3): the practice call stage, never a call.
 		if (isPracticeMode()) {
-			simulatePracticeCallStart();
+			openPracticeCallStage();
 			return;
 		}
 		// console.log("═══════════════════════════════════════════════");

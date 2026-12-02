@@ -41,7 +41,7 @@ $tour-launcher-footer-clearance: 40px;
 
 	&__card {
 		max-height: var(
-			--tourLauncher-menu-space,
+			--tour-launcher-menu-space,
 			min(520px, calc(100vh - 160px))
 		);
 	}

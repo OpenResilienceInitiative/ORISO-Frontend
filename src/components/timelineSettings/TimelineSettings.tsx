@@ -13,6 +13,8 @@ import {
 	TIMELINE_SETTING_OPTIONS,
 	type TimelineSettings as TimelineSettingsValue
 } from '../../utils/timelineSettings/model';
+import { TimelineSettingsPreview } from './TimelineSettingsPreview';
+import { optionIconFor } from './timelineSettingsIcons';
 import './timelineSettings.scss';
 
 type SettingKey = keyof typeof TIMELINE_SETTING_OPTIONS;
@@ -29,16 +31,23 @@ export const TimelineSettings = () => {
 	const { t } = useTranslation();
 	const { settings, canWrite, writeFailed, update } = useTimelineSettings();
 	return (
-		<Stack spacing={1} data-cy="timeline-settings">
+		<Stack
+			spacing={1}
+			data-cy="timeline-settings"
+			data-tour-target="settings-timeline"
+		>
 			<div className="profile__content__title">
 				<Headline
 					text={t('timelineSettings.title')}
 					semanticLevel="5"
 				/>
 			</div>
-			<Typography variant="body2" color="text.secondary">
-				{t('timelineSettings.description')}
-			</Typography>
+			<div className="timelineSettings__intro">
+				<TimelineSettingsPreview settings={settings} />
+				<Typography variant="body2" color="text.secondary">
+					{t('timelineSettings.description')}
+				</Typography>
+			</div>
 			{/* #2558 (Frank): pills like the rest of the profile, not radio
 			    lists. MUI toggle buttons (aria-pressed), one choice per row,
 			    and a check on the chosen pill (not colour alone). */}
@@ -61,6 +70,7 @@ export const TimelineSettings = () => {
 						<ToggleButtonGroup
 							exclusive
 							aria-labelledby={`timelineSettings-${key}-legend`}
+							aria-describedby={`timelineSettings-${key}-hint`}
 							className="timelineSettings__pills"
 							value={settings[key]}
 							disabled={!canWrite}
@@ -70,6 +80,7 @@ export const TimelineSettings = () => {
 						>
 							{options.map((value) => {
 								const checked = settings[key] === value;
+								const Icon = optionIconFor(key, value);
 								return (
 									<ToggleButton
 										key={value}
@@ -78,24 +89,32 @@ export const TimelineSettings = () => {
 										className="timelineSettings__pill"
 										data-cy={`timelineSettings-${key}-${value}`}
 									>
+										{Icon && (
+											<Icon
+												className="timelineSettings__pillIcon"
+												aria-hidden="true"
+											/>
+										)}
+										{t(`timelineSettings.${key}.${value}`)}
 										{checked && (
 											<CheckIcon
 												className="timelineSettings__pillCheck"
 												aria-hidden="true"
 											/>
 										)}
-										{t(`timelineSettings.${key}.${value}`)}
 									</ToggleButton>
 								);
 							})}
 						</ToggleButtonGroup>
-						{key === 'scrollModel' && (
-							<p className="timelineSettings__hint">
-								{t(
-									`timelineSettings.${key}.${settings[key]}Hint`
-								)}
-							</p>
-						)}
+						{/* What the chosen option does, in one plain sentence. */}
+						<p
+							className="timelineSettings__hint"
+							id={`timelineSettings-${key}-hint`}
+							data-cy={`timelineSettings-${key}-hint`}
+							aria-live="polite"
+						>
+							{t(`timelineSettings.${key}.${settings[key]}Hint`)}
+						</p>
 					</fieldset>
 				);
 			})}

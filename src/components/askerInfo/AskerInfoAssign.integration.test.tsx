@@ -72,13 +72,9 @@ const fillRealDialog = async () => {
 		})
 	);
 	fireEvent.click(await screen.findByRole('option', { name: 'New Owner' }));
-	fireEvent.mouseDown(
-		screen.getByRole('combobox', {
-			name: 'supervisorDialog.reasonLabel.handover'
-		})
-	);
+	// The reasons are chips now (Frank, 1 Dec 2026), one press each.
 	fireEvent.click(
-		await screen.findByRole('option', {
+		await screen.findByRole('button', {
 			name: 'caseHandover.reason.PLANNED_ABSENCE'
 		})
 	);
@@ -133,7 +129,7 @@ describe('AskerInfoAssign with the real SupervisorDialog', () => {
 		);
 		await screen.findByText('caseHandover.offer.submitError');
 
-		expect(within(dialog).getByText('New Owner')).toBeTruthy();
+		expect(within(dialog).getByDisplayValue('New Owner')).toBeTruthy();
 		expect(
 			within(dialog).getByText('caseHandover.reason.PLANNED_ABSENCE')
 		).toBeTruthy();
@@ -186,7 +182,7 @@ describe('AskerInfoAssign with the real SupervisorDialog', () => {
 			expect(apiGetCaseHandoverStatus).toHaveBeenCalledTimes(2)
 		);
 
-		expect(within(dialog).getByText('New Owner')).toBeTruthy();
+		expect(within(dialog).getByDisplayValue('New Owner')).toBeTruthy();
 		expect(
 			within(dialog).getByText('caseHandover.reason.PLANNED_ABSENCE')
 		).toBeTruthy();

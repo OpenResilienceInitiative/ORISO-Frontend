@@ -19,7 +19,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
-import { usePracticeActive } from '../../practice';
+import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
 import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
 import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
@@ -71,7 +71,8 @@ import {
 	dispatchAskerMessageTransport,
 	resolveAskerMessageTransport,
 	resolveEnquiryMatrixRoom,
-	sendEncryptedInitialEnquiry
+	sendEncryptedInitialEnquiry,
+	sendInitialEnquiryMatrixEvent
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
@@ -653,6 +654,15 @@ export const MessageSubmitInterfaceComponent = ({
 		reason: Extract<AttachmentFailureReason, 'tooLarge' | 'format'>;
 	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	// The send lock is released 1200 ms after a send. The composer may be
+	// gone by then (chat closed, test torn down), so the release checks this.
+	const isMountedRef = useRef(true);
+	useEffect(() => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, []);
 	// An archived chat re-opening before a send. Its own flag: unlike
 	// isRequestInProgress it must not pause draft saving, since the user
 	// can keep typing (or switch chats) meanwhile.
@@ -1389,7 +1399,7 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	const sendEnquiry = useCallback(
-		async (message) => {
+		async (message, attachment: File | null = null) => {
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1459,12 +1469,41 @@ export const MessageSubmitInterfaceComponent = ({
 						);
 				},
 				sendEncryptedMatrixMessage: (transactionId) =>
-					matrixClientService.sendMessage(
-						matrixRoomId,
+					sendInitialEnquiryMatrixEvent({
 						message,
-						undefined,
-						transactionId
-					),
+						attachment,
+						transactionId,
+						sendText: (text, txnId) =>
+							matrixClientService.sendMessage(
+								matrixRoomId,
+								text,
+								undefined,
+								txnId
+							),
+						// B3: a staged image goes out as the enquiry event
+						// itself, with the text as its caption. Finalizing
+						// the enquiry notifies the agency, so no extra
+						// per-message notification here.
+						sendFile: (file, caption) => {
+							const attachmentOptions: Parameters<
+								typeof apiSendMatrixAttachmentMessage
+							>[2] = {
+								senderDisplayName:
+									userData?.displayName ||
+									userData?.userName ||
+									null
+							};
+							if (caption) {
+								attachmentOptions.caption = caption;
+							}
+							return apiSendMatrixAttachmentMessage(
+								matrixRoomId,
+								file,
+								attachmentOptions,
+								() => Promise.resolve()
+							);
+						}
+					}),
 				finalizeEnquiry: (matrixEventId) =>
 					apiSendEnquiry(
 						activeSession.item.id,
@@ -1485,6 +1524,10 @@ export const MessageSubmitInterfaceComponent = ({
 				.then(async () => {
 					setComposerText('');
 					composerRef.current?.clear();
+					if (attachment) {
+						removeSelectedAttachment();
+						cleanupAttachment();
+					}
 					await clearDraftMessage();
 					setActiveInfo('');
 				})
@@ -1518,6 +1561,10 @@ export const MessageSubmitInterfaceComponent = ({
 			matrixClientService,
 			onSendButton,
 			clearDraftMessage,
+			removeSelectedAttachment,
+			cleanupAttachment,
+			userData?.displayName,
+			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
 			setE2EEState
@@ -1557,7 +1604,11 @@ export const MessageSubmitInterfaceComponent = ({
 			void Promise.allSettled([
 				draftCleared,
 				new Promise<void>((resolve) => setTimeout(resolve, 1200))
-			]).then(() => setIsRequestInProgress(false));
+			]).then(() => {
+				if (isMountedRef.current) {
+					setIsRequestInProgress(false);
+				}
+			});
 		},
 		[
 			clearDraftMessage,
@@ -2112,7 +2163,7 @@ export const MessageSubmitInterfaceComponent = ({
 				);
 			const handledAskerTransport = await dispatchAskerMessageTransport({
 				transport: askerMessageTransport,
-				sendEnquiry: () => sendEnquiry(message),
+				sendEnquiry: () => sendEnquiry(message, attachment),
 				sendMatrix: sendCurrentMessage,
 				onBlocked: () => {
 					setIsRequestInProgress(false);
@@ -2653,17 +2704,22 @@ export const MessageSubmitInterfaceComponent = ({
 		featureVoiceMessagesSupervisionChatsEnabled = true,
 		featureVoiceMessagesTeamDiscussionsEnabled = true
 	} = effectiveFeatures;
+	// Practice (P0 Übungen): the microphone shows whatever the tenant allows;
+	// a click opens the practice dialog, nothing is recorded or sent.
 	const isVoiceMessageAllowedForChatType =
-		featureVoiceMessagesEnabled !== false &&
-		(featureChatType === 'team'
-			? featureVoiceMessagesTeamDiscussionsEnabled !== false
-			: currentChatType === 'anonymous'
-				? featureVoiceMessagesAnonymousChatsEnabled !== false
-				: currentChatType === 'group'
-					? featureVoiceMessagesGroupChatsEnabled !== false
-					: currentChatType === 'supervision'
-						? featureVoiceMessagesSupervisionChatsEnabled !== false
-						: featureVoiceMessagesOneOnOneChatsEnabled !== false);
+		isPracticing ||
+		(featureVoiceMessagesEnabled !== false &&
+			(featureChatType === 'team'
+				? featureVoiceMessagesTeamDiscussionsEnabled !== false
+				: currentChatType === 'anonymous'
+					? featureVoiceMessagesAnonymousChatsEnabled !== false
+					: currentChatType === 'group'
+						? featureVoiceMessagesGroupChatsEnabled !== false
+						: currentChatType === 'supervision'
+							? featureVoiceMessagesSupervisionChatsEnabled !==
+								false
+							: featureVoiceMessagesOneOnOneChatsEnabled !==
+								false));
 	// A voice note is never sent as an edit (m.replace has no attachment
 	// path): the microphone stays visible but unavailable while editing.
 	const isEditingAnyMessage = Boolean(editingMessage || editingMessageId);
@@ -3622,12 +3678,24 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 
 	const toggleVoiceRecording = useCallback(() => {
+		if (isPracticing) {
+			simulatePracticeCallStart('voice', {
+				toSupervisor: accent === 'supervision'
+			});
+			return;
+		}
 		if (isVoiceRecording) {
 			stopVoiceRecording();
 		} else {
 			startVoiceRecording();
 		}
-	}, [isVoiceRecording, startVoiceRecording, stopVoiceRecording]);
+	}, [
+		isPracticing,
+		accent,
+		isVoiceRecording,
+		startVoiceRecording,
+		stopVoiceRecording
+	]);
 
 	const isVoiceAttachmentSelected =
 		!!attachmentSelected?.type?.startsWith('audio/');
@@ -5116,7 +5184,8 @@ export const MessageSubmitInterfaceComponent = ({
 															composerMenuDirection
 														}
 														showMic={
-															hasUploadFunctionality &&
+															(hasUploadFunctionality ||
+																isPracticing) &&
 															isVoiceMessageAllowedForChatType
 														}
 														micUnavailableReason={

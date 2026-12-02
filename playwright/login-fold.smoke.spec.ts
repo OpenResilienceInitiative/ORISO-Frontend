@@ -42,7 +42,7 @@ test.use({ trace: 'retain-on-failure' });
 // backend (CI runners cannot reach the dev cluster).
 async function serveSyntheticShell(page: Page) {
 	await page.addInitScript(() => {
-		localStorage.setItem('locale', 'de');
+		localStorage.setItem('localeChoice', 'de');
 		localStorage.setItem('showDevTools', '0');
 		const base = window.location.origin;
 		Object.assign(window, {

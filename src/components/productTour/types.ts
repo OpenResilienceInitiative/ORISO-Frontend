@@ -1,3 +1,4 @@
+import type { PerspectiveSceneId } from '../../practice/preview/perspectiveScenes';
 /**
  * Shared ORISO product-tour domain contract.
  *
@@ -115,6 +116,13 @@ export interface TourStep {
 	 * resolved once at start (`resolveTourSteps`).
 	 */
 	when?: TourWhen;
+	/**
+	 * Optional "how the other side sees it" (P0 Übungen): the step gets a
+	 * button that opens the perspective dialog with this demo scene, or with
+	 * several scenes of one perspective to switch between. Nobody has to open
+	 * it; the tour goes on without it.
+	 */
+	perspective?: PerspectiveSceneId | readonly PerspectiveSceneId[];
 }
 
 export interface TourDefinition {
@@ -135,6 +143,14 @@ export interface TourDefinition {
 	dismissible?: boolean;
 	/** Guided actions cannot be skipped when their required control is absent. */
 	requiredTargetPolicy?: 'skip' | 'stop';
+	/**
+	 * Decide optional steps without a route once, when the tour starts: a
+	 * step whose target is absent then is passed over for the whole run.
+	 * Keeps "Step n of m" stable instead of shrinking mid-tour. Only for
+	 * tours whose route-less optional targets live in the app shell (nav
+	 * rail) or on the start page.
+	 */
+	resolveOptionalAtStart?: boolean;
 }
 
 export interface TourProgress {

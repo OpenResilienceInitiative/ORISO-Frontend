@@ -263,3 +263,26 @@
 html[data-oriso-personal-scheme='dark'] .appointmentPennant {
 	background: var(--pennant-accent);
 }
+
+// Frank, 2026-12-01: the owner's open handover offer hangs beside the topic
+// (dashed: nobody answered yet; solid: the colleague declined). Its icon
+// ships with a fixed fill, so the bubble's ink is set on the path.
+.appointmentPennant.appointmentPennant--handover
+	.appointmentPennant__bubble
+	svg
+	path {
+	fill: currentColor;
+}
+
+.roomAppointmentPennants.roomHandoverPennant > .appointmentPennant {
+	min-width: auto;
+}
+
+// Beside other pennants it keeps only its bubble; the tooltip and the
+// accessible name still say what it is (Frank: "mit einem Hovern … sehe,
+// was da gemeint ist").
+.sessionInfo__metaInfo:has(.roomHandoverPennant ~ .roomAppointmentPennants)
+	.roomHandoverPennant
+	.appointmentPennant__label {
+	display: none;
+}

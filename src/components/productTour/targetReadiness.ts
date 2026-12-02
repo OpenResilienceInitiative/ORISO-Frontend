@@ -59,4 +59,81 @@ export const bringTargetIntoView = (target: Element | null): void => {
 			inline: 'nearest'
 		});
 	}
+	revealInsideScrollRow(target);
+};
+
+const scrollsSideways = (element: Element): boolean => {
+	const { overflowX } = getComputedStyle(element);
+	return (
+		(overflowX === 'auto' || overflowX === 'scroll') &&
+		element.scrollWidth > element.clientWidth
+	);
+};
+
+/**
+ * A target in a sideways-scrolling row (the conversation list's filter
+ * chips) can sit half outside the row while the row itself is on screen.
+ * Moves the row, without its smooth CSS easing, so the whole target shows
+ * before the spotlight measures it.
+ */
+const revealInsideScrollRow = (target: Element): void => {
+	let row = target.parentElement;
+	while (row && row !== document.body && !scrollsSideways(row)) {
+		row = row.parentElement;
+	}
+	if (!row || row === document.body) return;
+	const rect = target.getBoundingClientRect();
+	const rowRect = row.getBoundingClientRect();
+	const delta =
+		rect.left < rowRect.left
+			? rect.left - rowRect.left
+			: rect.right > rowRect.right
+				? Math.min(rect.right - rowRect.right, rect.left - rowRect.left)
+				: 0;
+	if (delta) {
+		row.scrollTo({ left: row.scrollLeft + delta, behavior: 'instant' });
+	}
+};
+
+const POSITION_CHECK_MS = 250;
+
+/**
+ * Joyride re-measures its spotlight only when the window or the target's
+ * vertical scroll pane scrolls. A sideways row (the filter chips) or a
+ * layout shift moves the target without either, and the spotlight stayed
+ * behind on a neighbouring chip (Frank, 2026-12-01: "Archiv" lit
+ * "Interner Gruppenchat"). Calls `onMove` whenever any pane around the
+ * target scrolls or the target's position changes; returns the cleanup.
+ */
+export const followTargetPosition = (
+	target: Element,
+	onMove: () => void
+): (() => void) => {
+	const position = () => {
+		const { left, top, width, height } = target.getBoundingClientRect();
+		return `${left}:${top}:${width}:${height}`;
+	};
+	let last = position();
+	const check = () => {
+		const now = position();
+		if (now !== last) {
+			last = now;
+			onMove();
+		}
+	};
+	const onScroll = (event: Event) => {
+		const scrolled = event.target;
+		if (scrolled instanceof Node && scrolled.contains(target)) {
+			check();
+		}
+	};
+	document.addEventListener('scroll', onScroll, {
+		capture: true,
+		passive: true
+	});
+	const timer = window.setInterval(check, POSITION_CHECK_MS);
+	return () => {
+		document.removeEventListener('scroll', onScroll, { capture: true });
+		window.clearInterval(timer);
+	};
 };

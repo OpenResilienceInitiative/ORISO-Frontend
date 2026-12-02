@@ -368,7 +368,14 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			status: 'ARCHIVED'
 		}).as('joinTeam');
 		cy.intercept('GET', '**/service/users/chat-series/join-requests', []);
-		cy.fastLogin({ userId: USER_CONSULTANT });
+		// This spec navigates to the enquiry list itself below. Do not wait for
+		// the disposable /app session-list request during the first cold load;
+		// on slower CI runners it may not start within Cypress' 5 s request
+		// timeout even though the target page loads normally afterwards.
+		cy.fastLogin({
+			userId: USER_CONSULTANT,
+			waitForSessionList: false
+		});
 		// FE#2491: the team chat follows the agency policy. This AgencyService
 		// does not serve the team-chat key yet, which UserService reads as on.
 		// Registered after the login mocks so it wins over their empty list.

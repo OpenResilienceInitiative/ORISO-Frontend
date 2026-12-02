@@ -15,7 +15,9 @@ import {
 	normalizeHex
 } from './orisoScheme';
 import { THEME_APPLIED_EVENT } from './themeEvents';
+import { DEFAULT_PRIMARY_SEED } from './orisoTuning';
 
+import { counsellorAvatarTokens } from '../avatarColours';
 export { THEME_APPLIED_EVENT } from './themeEvents';
 
 /**
@@ -320,12 +322,18 @@ export const applyTenantPalette = (
 		scheme === 'light' && contrast === 'standard'
 			? palette?.tokens
 			: computeOrisoPalette(
-					palette?.seeds ?? { primary: '#A5000A' },
+					palette?.seeds ?? { primary: DEFAULT_PRIMARY_SEED },
 					scheme,
 					contrast
 				).tokens;
 	if (!tokens) return false;
-	setPaletteTokens(root, tokens, appliedTokens);
+	setPaletteTokens(
+		root,
+		// Avatars take the configured primary raw, identical in every scheme
+		// and contrast (Frank, 2026-12-01): never the derived --m3-primary.
+		{ ...tokens, ...counsellorAvatarTokens(palette?.seeds.primary) },
+		appliedTokens
+	);
 	window.dispatchEvent(new CustomEvent(THEME_APPLIED_EVENT));
 	return true;
 };

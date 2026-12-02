@@ -34,6 +34,7 @@ import {
 } from './fixtures/practiceScenario';
 import type { ScriptEngine } from './script/ScriptEngine';
 import { createScriptFromI18n } from './script/createScriptFromI18n';
+import { PracticeCallLayer } from './PracticeCallStage';
 import { PracticeCallStartDialog } from './practiceCallStart';
 
 type Fetch = typeof window.fetch;
@@ -374,7 +375,10 @@ export const PracticeSandbox = ({
 						<SessionsDataProvider key={run.generation}>
 							{children}
 						</SessionsDataProvider>
-						{/* What a call button does while practising (D3). */}
+						{/* What a call button opens while practising (D3): the
+						    Gesprächskreis stage, and the short card for the
+						    Supervision calls and the voice message. */}
+						<PracticeCallLayer />
 						<PracticeCallStartDialog />
 					</NotificationsContext.Provider>
 				</TopicsContext.Provider>

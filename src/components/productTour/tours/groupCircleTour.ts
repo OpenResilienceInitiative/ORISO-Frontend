@@ -7,9 +7,13 @@ type FormatTenant = Parameters<typeof getConversationFormatAvailability>[0];
 /**
  * Version 2 (FE#2545): where the practice area is open the tour runs as a
  * practice flow (`practiceGroupCircleTour`) under this id and version, so the
- * Help list shows one status for both renderings.
+ * Help list shows one status for both renderings. Version 3: the practice
+ * flow also covers the Chat-Info (participants, invite link), "Bearbeiten"
+ * and "Chat beenden", so it is offered again. Version 4: both deepenings
+ * meet; the practice flow now also runs the full practice call stage (D3,
+ * revised) between the start and "Chat beenden".
  */
-export const GROUP_CIRCLE_TOUR_VERSION = 2;
+export const GROUP_CIRCLE_TOUR_VERSION = 4;
 
 /**
  * Tour event (`emitTourEvent`) of the circle settings screen: it opened for
@@ -17,6 +21,13 @@ export const GROUP_CIRCLE_TOUR_VERSION = 2;
  * the screen has no route of its own to wait for.
  */
 export const GROUP_CIRCLE_SETTINGS_OPENED = 'group-circle:settings-opened';
+
+/**
+ * Tour event (`emitTourEvent`) of the success dialog after a circle was
+ * ended: the counsellor left it with "Zur Übersicht". The practice flow's
+ * stop step waits for it, so the last step never opens behind that dialog.
+ */
+export const GROUP_CIRCLE_STOP_DIALOG_LEFT = 'group-circle:stop-dialog-left';
 
 /**
  * The tour is offered exactly when the create flow offers the circle

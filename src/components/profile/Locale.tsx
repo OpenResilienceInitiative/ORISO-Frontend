@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import './profile.styles';
 import { OrisoSelect } from '../form/OrisoSelect';
 import { LocaleContext } from '../../globalState';
+import { markLocaleChosen } from '../../globalState/provider/LocaleProvider';
 import { SelectChangeEvent } from '@mui/material/Select';
 
 export const Locale = () => {
@@ -18,11 +19,13 @@ export const Locale = () => {
 	}));
 
 	const handleLanguageSelect = (event: SelectChangeEvent<string>) => {
+		// An explicit pick in the profile is remembered like a switcher pick.
+		markLocaleChosen(event.target.value);
 		setLocale(event.target.value);
 	};
 
 	return (
-		<div className="appLanguage">
+		<div className="appLanguage" data-tour-target="settings-language">
 			<div className="profile__content__title">
 				<Headline
 					text={translate('profile.appLanguage.title')}

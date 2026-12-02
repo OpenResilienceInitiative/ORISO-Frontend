@@ -99,9 +99,15 @@
 
 	/* M3 scrim role — used at an opacity, e.g. the unchecked-media overlay. */
 	--m3-scrim: #000;
+
+	/* Overlay veil before a tenant scheme applies; the scheme sets it per
+	   mode and contrast (orisoScheme.ts `overlayScrim`). */
+	--oriso-scrim: #fffc;
+	--oriso-scrim-blur: 2px;
 	--m3-error: #{$form-error};
 	--m3-on-error: #{$white};
 	--m3-success: #{$form-success};
+	--m3-on-success: #{$white};
 	--oriso-app-action: #a5000a;
 
 	// Orbital loader motion roles. These are independent of the M3 interaction
@@ -174,6 +180,8 @@
 // light. The hover surface takes the dark `secondary-container` instead and
 // its quiet text the matching `on-` role.
 html[data-oriso-personal-scheme='dark'] {
+	--oriso-scrim: #0009;
+	--oriso-scrim-blur: 0px;
 	--oriso-menu-hover-surface: var(--m3-secondary-container, #3f4852);
 	--oriso-menu-hover-description: var(--m3-on-secondary-container, #dae3f0);
 	--oriso-quiet-text: var(--m3-on-surface-variant, #c4c7c8);
