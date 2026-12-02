@@ -85,10 +85,12 @@ describe('enhanced contrast scheme', () => {
 		// Passage highlight roles apply in every scheme. Dark Lottie accents
 		// follow the resting outline. --oriso-drag-handle is the neutral
 		// --m3-outline in light and inverted too (Frank, 2026-11-30).
+		// --m3-on-success: the ink of the success fill (hover regression,
+		// 2026-12-01).
 		expect(
 			createHash('sha256').update(JSON.stringify(standards)).digest('hex')
 		).toBe(
-			'08edaa2ac893586c215011bfe3dea4501910d64397e9482f3982e3be084c8711'
+			'd58a17f5703f4e72d20d5977d884cac9c9f55971fcc0d178958f82030f8a36cf'
 		);
 	});
 

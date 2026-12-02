@@ -602,7 +602,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border-radius: 32px;
 		border: 1px solid transparent;
 		background-color: var(--m3-surface-container-lowest, #ffffff);
-		color: #1e1e1e;
+		color: var(--m3-on-surface, #1e1e1e);
 		font: inherit;
 
 		html[data-oriso-personal-scheme='dark'] & {
