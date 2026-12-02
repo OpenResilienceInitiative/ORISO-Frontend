@@ -89,7 +89,7 @@ export const RecommendFurtherCounsellingDialog = ({
 							topic.name,
 							topic.titles?.long,
 							topic.titles?.short
-						].filter(Boolean) as string[],
+						].filter((title): title is string => Boolean(title)),
 						extraDescription: topic.description
 					}))
 				)
