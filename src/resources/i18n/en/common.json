@@ -4519,7 +4519,8 @@
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
-			"confirm": "Yes, object"
+			"confirm": "Yes, object",
+			"alwaysAskOption": "Ask before every access from now on"
 		},
 		"alwaysAskConfirm": {
 			"title": "Really give your consent every time?",

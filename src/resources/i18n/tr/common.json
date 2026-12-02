@@ -4550,7 +4550,8 @@
 		},
 		"objectConfirm": {
 			"title": "Bu devre itiraz etmek istiyor musunuz?",
-			"confirm": "Evet, itiraz et"
+			"confirm": "Evet, itiraz et",
+			"alwaysAskOption": "Bundan sonra her erişimden önce sor"
 		},
 		"alwaysAskConfirm": {
 			"title": "Gerçekten her seferinde kendiniz mi onaylamak istiyorsunuz?",
