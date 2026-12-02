@@ -2452,7 +2452,22 @@
 		"profile": "Profil",
 		"myProfile": "Mein Profil",
 		"tools": "Meine Tools",
-		"unreadCount": "{{count}} ungelesen"
+		"unreadCount": "{{count}} ungelesen",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Neue Anfragen annehmen",
+				"sessions": "Laufende Beratungen",
+				"activity": "Was zuletzt passiert ist",
+				"calendar": "Kalender und Terminvorschläge",
+				"profile": "Daten, Abwesenheit, Einstellungen",
+				"tools": "Hilfreiche Werkzeuge"
+			},
+			"cta": {
+				"enquiries": "Anfragen beantworten",
+				"proposals": "Terminvorschläge beantworten",
+				"activity": "Neue Aktivitäten ansehen"
+			}
+		}
 	},
 	"notification": {
 		"error": "Fehler",

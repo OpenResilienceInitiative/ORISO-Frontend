@@ -35,7 +35,9 @@ import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
 import {
 	displayEntryInMobileBar,
-	mobileBarItems
+	mobileBarItems,
+	moreSubtitleKey,
+	smartMoreAction
 } from './mobileNavigationItems';
 import { ReactComponent as LogoutIconOutline } from '../../resources/img/icons/logout_outline.svg';
 import { ReactComponent as LogoutIconFilled } from '../../resources/img/icons/logout_filled.svg';
@@ -452,6 +454,15 @@ export const NavigationBar = ({
 		? routerConfig.navigation.filter(isVisibleNavigationItem)
 		: [];
 	const primaryItems = fromL ? items : mobileBarItems(items, isConsultant);
+	// #2744: what waits for the person, offered at the foot of "Mehr".
+	const moreAction = fromL
+		? null
+		: smartMoreAction({
+				isConsultant,
+				openEnquiries: openEnquiryCount ?? 0,
+				openProposals: openProposalCount ?? 0,
+				newActivity: visibleUnreadCount
+			});
 	const moreActive = items.some(
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
@@ -705,15 +716,33 @@ export const NavigationBar = ({
 												{iconBlock}
 											</div>
 										)}
-										<span
-											className={clsx(
-												'navigation__title',
-												figmaConsultantNav &&
-													'navigation__title--figma'
-											)}
-										>
-											{visibleLabel}
-										</span>
+										{(() => {
+											const title = (
+												<span
+													className={clsx(
+														'navigation__title',
+														figmaConsultantNav &&
+															'navigation__title--figma'
+													)}
+												>
+													{visibleLabel}
+												</span>
+											);
+											const subtitleKey =
+												inMore &&
+												moreSubtitleKey(item.to);
+											// #2744: "Mehr" rows read title + one short line.
+											return subtitleKey ? (
+												<span className="navigationMoreDialog__text">
+													{title}
+													<span className="navigationMoreDialog__subtitle">
+														{translate(subtitleKey)}
+													</span>
+												</span>
+											) : (
+												title
+											);
+										})()}
 										{!useFigmaSlot && showUnreadNav && (
 											<NavigationUnreadIndicator
 												animate={animateNavIcon}
@@ -1118,6 +1147,23 @@ export const NavigationBar = ({
 						className="navigationMoreDialog__items"
 						aria-label={translate('navigation.mobileMenu')}
 					/>
+					{moreAction && (
+						<Link
+							className="navigationMoreDialog__cta"
+							to={moreAction.to}
+							onClick={() => {
+								mobileListView();
+								setMoreOpen(false);
+							}}
+						>
+							<span>{translate(moreAction.labelKey)}</span>
+							<span className="navigationMoreDialog__ctaCount">
+								{moreAction.count > 99
+									? '99+'
+									: moreAction.count}
+							</span>
+						</Link>
+					)}
 				</M3Dialog>
 			)}
 		</div>

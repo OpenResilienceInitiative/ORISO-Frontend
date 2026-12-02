@@ -38,3 +38,61 @@ export const mobileBarItems = <T extends { to: string }>(
 
 /** Counsellors reach "Anzeige" in "Mehr"; advice seekers keep it in the bar. */
 export const displayEntryInMobileBar = (isConsultant: boolean) => !isConsultant;
+
+/** "Mehr" rows: one short line under the title, keyed by route. */
+const MORE_SUBTITLE_KEYS: Record<string, string> = {
+	'/sessions/consultant/sessionPreview': 'enquiries',
+	'/sessions/consultant/sessionView': 'sessions',
+	'/sessions/user/view': 'sessions',
+	'/notifications': 'activity',
+	'/booking/events': 'calendar',
+	'/profile': 'profile',
+	'/tools': 'tools'
+};
+
+export const moreSubtitleKey = (to: string): string | undefined =>
+	MORE_SUBTITLE_KEYS[to] &&
+	`navigation.moreSheet.subtitle.${MORE_SUBTITLE_KEYS[to]}`;
+
+export interface MoreAction {
+	to: string;
+	labelKey: string;
+	count: number;
+}
+
+/**
+ * #2744: the one thing waiting for the person, as the call to action at the
+ * foot of "Mehr". Open enquiries first, then date proposals, then new
+ * activity; nothing waiting, no button.
+ */
+export const smartMoreAction = ({
+	isConsultant,
+	openEnquiries,
+	openProposals,
+	newActivity
+}: {
+	isConsultant: boolean;
+	openEnquiries: number;
+	openProposals: number;
+	newActivity: number;
+}): MoreAction | null => {
+	if (isConsultant && openEnquiries > 0)
+		return {
+			to: '/sessions/consultant/sessionPreview',
+			labelKey: 'navigation.moreSheet.cta.enquiries',
+			count: openEnquiries
+		};
+	if (openProposals > 0)
+		return {
+			to: '/booking/events',
+			labelKey: 'navigation.moreSheet.cta.proposals',
+			count: openProposals
+		};
+	if (newActivity > 0)
+		return {
+			to: '/notifications',
+			labelKey: 'navigation.moreSheet.cta.activity',
+			count: newActivity
+		};
+	return null;
+};

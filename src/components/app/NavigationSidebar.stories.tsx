@@ -956,3 +956,43 @@ export const MobileBarFloatingAsker: Story = {
 		).not.toBeInTheDocument();
 	}
 };
+
+/** #2744: "Mehr" offers what waits for the counsellor as one call to action. */
+export const MobileMoreSmartAction: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — "Mehr" with a call to action',
+	decorators: [
+		(StoryComponent) => (
+			<WithOpenEnquiries total={3}>
+				<StoryComponent />
+			</WithOpenEnquiries>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialog = within(
+			await within(canvasElement.ownerDocument.body).findByRole(
+				'dialog',
+				{ name: 'Mehr' }
+			)
+		);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		await expect(action).toHaveAttribute(
+			'href',
+			'/sessions/consultant/sessionPreview'
+		);
+		await expect(action).toHaveTextContent('3');
+		await waitFor(() =>
+			expect(
+				dialog.getByText('Daten, Abwesenheit, Einstellungen')
+			).toBeVisible()
+		);
+	}
+};

@@ -2428,7 +2428,22 @@
 		"profile": "Profil",
 		"myProfile": "Mon profil",
 		"tools": "Mes outils",
-		"unreadCount": "{{count}} non lu"
+		"unreadCount": "{{count}} non lu",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accepter les nouvelles demandes",
+				"sessions": "Consultations en cours",
+				"activity": "Ce qui s'est passé récemment",
+				"calendar": "Calendrier et propositions de rendez-vous",
+				"profile": "Données, absence, paramètres",
+				"tools": "Outils utiles"
+			},
+			"cta": {
+				"enquiries": "Répondre aux demandes",
+				"proposals": "Répondre aux propositions de rendez-vous",
+				"activity": "Voir les nouvelles activités"
+			}
+		}
 	},
 	"notification": {
 		"error": "Erreur",
