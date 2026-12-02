@@ -366,6 +366,7 @@ export interface CalendarPageProps {
 	 * FE#2744 *6: two or more advice seekers picked in the phone search —
 	 * "Gesprächskreis anlegen" with their names as a hint.
 	 */
+	renderCircle?: import('./NewEntryDialog').NewEntryDialogProps['renderCircle'];
 	onCreateCircle?: (
 		names: string[],
 		slot?: { start: Date; end: Date }
@@ -678,6 +679,7 @@ export const CalendarPage = ({
 	inviteMedia,
 	onInviteNewPerson,
 	onCreateOpenLink,
+	renderCircle,
 	onCreateCircle,
 	onMove,
 	onEditAppointment,
@@ -3981,7 +3983,7 @@ export const CalendarPage = ({
 				dialog?.type === 'blocker' ||
 				dialog?.type === 'consultation') && (
 				<NewEntryDialog
-					onCircle={sideProps.onCircle}
+					renderCircle={renderCircle}
 					open
 					initialTab={dialog.type}
 					slot={dialog.slot}

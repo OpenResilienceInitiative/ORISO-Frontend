@@ -141,6 +141,24 @@ export type CalendarCircleDraft = {
 	names: string[];
 	slot?: { start: Date; end: Date };
 };
+export function CalendarCircleSettings({
+	agencies,
+	draft,
+	close,
+	back
+}: {
+	agencies: AgencyFormatSource[];
+	draft: CalendarCircleDraft;
+	close: () => void;
+	back: () => void;
+}) {
+	return (
+		<CreateConversationFlow
+			agencyFormats={agencies}
+			calendar={{ ...draft, close, back }}
+		/>
+	);
+}
 export function CalendarCircle({
 	agencies,
 	draft,
@@ -165,13 +183,13 @@ export function CalendarCircle({
 		>
 			<CreateConversationFlow
 				agencyFormats={agencies}
-				calendar={{ ...draft, close }}
+				calendar={{ ...draft, close, back: close }}
 			/>
 		</M3Dialog>
 	);
 }
 interface CreateConversationFlowProps {
-	calendar?: CalendarCircleDraft & { close: () => void };
+	calendar?: CalendarCircleDraft & { close: () => void; back: () => void };
 	/** The counsellor's agencies with their effective group-chat settings. */
 	agencyFormats: AgencyFormatSource[];
 	/** The route passes an edit session only after checking its scope and owner. */
@@ -1026,6 +1044,7 @@ const CreateConversationFlow = ({
 			people={people}
 			compact={Boolean(calendar) || !fromL}
 			calendarDone={calendar?.close}
+			calendarBack={calendar?.back}
 			className={stepEnterClass.trim() || undefined}
 		/>
 	);

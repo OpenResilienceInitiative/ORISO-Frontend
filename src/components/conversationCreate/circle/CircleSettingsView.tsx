@@ -85,6 +85,7 @@ export interface CircleSettingsPrefill {
 }
 
 interface CircleSettingsViewProps {
+	calendarBack?: () => void;
 	calendarDone?: () => void;
 	agencyOptions: { value: string; label: string }[];
 	selectedAgency: number | null;
@@ -111,6 +112,7 @@ interface CircleSettingsViewProps {
 }
 
 export const CircleSettingsView = ({
+	calendarBack,
 	calendarDone,
 	agencyOptions,
 	selectedAgency,
@@ -599,14 +601,25 @@ export const CircleSettingsView = ({
 					</FormatCard>
 				)}
 				{calendarDone && !contentStep ? (
-					<button
-						type="button"
-						className="circleSettings__createButton"
-						disabled={!isReady}
-						onClick={() => setContentStep(true)}
-					>
-						{translate('app.next')}
-					</button>
+					<>
+						{calendarBack && (
+							<button
+								type="button"
+								className="circleSettings__createButton"
+								onClick={calendarBack}
+							>
+								{translate('app.back')}
+							</button>
+						)}
+						<button
+							type="button"
+							className="circleSettings__createButton"
+							disabled={!isReady}
+							onClick={() => setContentStep(true)}
+						>
+							{translate('app.next')}
+						</button>
+					</>
 				) : (
 					<div className="circleSettings__authorColumn">
 						{calendarDone && (
