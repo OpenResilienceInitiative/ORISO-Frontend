@@ -1163,7 +1163,7 @@ describe('CalendarPage — own appointment opens the edit dialog (#2733)', () =>
 		expect(screen.getByText('calendar.dialog.editTitle')).toBeTruthy();
 		const save = screen.getByTestId('calendar-edit-appointment-save');
 		// Nothing changed yet: nothing to save.
-		expect(save.textContent).toContain('calendar.dialog.save.none');
+		expect(save.textContent).toContain('calendar.dialog.editSave.none');
 		expect((save as HTMLButtonElement).disabled).toBe(true);
 		fireEvent.click(
 			document.querySelector(
@@ -1172,7 +1172,7 @@ describe('CalendarPage — own appointment opens the edit dialog (#2733)', () =>
 		);
 		// The button names the change.
 		const named = screen.getByTestId('calendar-edit-appointment-save');
-		expect(named.textContent).toContain('calendar.dialog.save.kind');
+		expect(named.textContent).toContain('calendar.dialog.editSave.kind');
 		fireEvent.click(named);
 		await waitFor(() =>
 			expect(onEditAppointment).toHaveBeenCalledWith(

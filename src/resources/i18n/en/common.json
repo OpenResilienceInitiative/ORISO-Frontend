@@ -8388,7 +8388,7 @@
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
 			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
 			"editTitle": "Edit appointment",
-			"save": {
+			"editSave": {
 				"none": "Save",
 				"time": "Move appointment",
 				"kind": "Change type",

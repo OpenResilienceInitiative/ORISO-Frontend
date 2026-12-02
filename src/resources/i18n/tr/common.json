@@ -8473,7 +8473,7 @@
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",
 			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün.",
 			"editTitle": "Randevuyu düzenle",
-			"save": {
+			"editSave": {
 				"none": "Kaydet",
 				"time": "Randevuyu taşı",
 				"kind": "Türü değiştir",

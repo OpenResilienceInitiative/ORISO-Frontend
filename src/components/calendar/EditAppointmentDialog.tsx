@@ -167,7 +167,7 @@ export const EditAppointmentDialog = ({
 		action.label === moveLabel
 			? {
 					...action,
-					label: t(`calendar.dialog.save.${change}`),
+					label: t(`calendar.dialog.editSave.${change}`),
 					disabled: action.disabled || change === 'none'
 				}
 			: action

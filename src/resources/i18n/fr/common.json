@@ -8473,7 +8473,7 @@
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
 			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
 			"editTitle": "Modifier le rendez-vous",
-			"save": {
+			"editSave": {
 				"none": "Enregistrer",
 				"time": "Déplacer le rendez-vous",
 				"kind": "Changer le type",

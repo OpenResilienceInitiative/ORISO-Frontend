@@ -8463,7 +8463,7 @@
 			"colleagueDescription": "Wählen Sie Tag, Uhrzeit, Art und die Kollegin oder den Kollegen.",
 			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort.",
 			"editTitle": "Termin bearbeiten",
-			"save": {
+			"editSave": {
 				"none": "Speichern",
 				"time": "Termin verschieben",
 				"kind": "Terminart ändern",
