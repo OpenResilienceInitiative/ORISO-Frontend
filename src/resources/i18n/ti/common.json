@@ -9567,6 +9567,15 @@
 			"confirm": "ብሓቂ ይውጻእ?"
 		},
 		"replace": {
+			"failed": "ለውጢ ኣይተቐመጠን",
+			"keep_permanent": "ንሓዋሩ ኣረክብ",
+			"take_back": "ምለስ",
+			"later": "ድሒሩ",
+			"standIn": "ተካኢ",
+			"returns": "ናብ ምክትታል ክትምለስ?",
+			"temporary": "ግዝያዊ",
+			"permanent": "ቀዋሚ",
+			"duration": "ግዜ ምትካእ",
 			"notifyClient": "ንሓታቲ ምኽሪ ብዛዕባ እቲ ለውጢ ኣፍልጥ",
 			"done": "ተቐይሩ: {{from}} → {{to}}። ኣብ ዕላል ቁጽጽር መዘኻኸሪ ኣሎ።",
 			"action": "ቀይር",

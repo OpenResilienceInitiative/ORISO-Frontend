@@ -9590,6 +9590,15 @@
 			"confirm": "Wirklich entfernen?"
 		},
 		"replace": {
+			"failed": "Änderung fehlgeschlagen",
+			"keep_permanent": "Dauerhaft überlassen",
+			"take_back": "Zurücknehmen",
+			"later": "Später",
+			"standIn": "Vertretung",
+			"returns": "Supervision zurücknehmen?",
+			"temporary": "Vorübergehend",
+			"permanent": "Dauerhaft",
+			"duration": "Dauer des Wechsels",
 			"notifyClient": "Ratsuchende über den Wechsel benachrichtigen",
 			"done": "Gewechselt: {{from}} → {{to}}. Im Supervisions-Chat steht ein Hinweis.",
 			"action": "Wechseln",
