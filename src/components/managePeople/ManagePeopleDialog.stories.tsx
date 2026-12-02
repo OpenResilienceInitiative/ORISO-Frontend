@@ -74,6 +74,8 @@ interface MemorySourceOptions {
 	newPerson?: Partial<ManagedPerson>;
 	/** FE#2494 *6: the swap dialog offers "notify the advice seeker". */
 	replaceCanNotifyClient?: boolean;
+	/** Supervision: one at a time, candidates replace (Frank, 2 Dec 2026). */
+	onePersonOnly?: boolean;
 }
 
 const useMemorySource = ({
@@ -85,7 +87,8 @@ const useMemorySource = ({
 	failAdd,
 	canAdd = true,
 	newPerson,
-	replaceCanNotifyClient
+	replaceCanNotifyClient,
+	onePersonOnly
 }: MemorySourceOptions): ManagedPeopleSource =>
 	React.useMemo(() => {
 		let members = initialMembers;
@@ -106,6 +109,7 @@ const useMemorySource = ({
 			kind,
 			requiresReason,
 			replaceCanNotifyClient,
+			onePersonOnly,
 			loadMembers: async () => members,
 			loadCandidates: canAdd
 				? async () => {
@@ -132,7 +136,13 @@ const useMemorySource = ({
 			replacePerson: async (old, candidate, { reason }) => {
 				members = members.map((member) =>
 					member.id === old.id
-						? { ...old, ...person(candidate, reason) }
+						? {
+								...old,
+								...person(candidate, reason),
+								// The seat keeps its rules; only the person changes.
+								canRemove: old.canRemove,
+								canReplace: old.canReplace
+							}
 						: member
 				);
 			}
@@ -249,7 +259,9 @@ const SUPERVISION: MemorySourceOptions = {
 	kind: 'supervision',
 	members: [SELMA],
 	candidates: COLLEAGUES.slice(0, 3),
-	requiresReason: true
+	requiresReason: true,
+	replaceCanNotifyClient: true,
+	onePersonOnly: true
 };
 
 const dialogCanvas = () => within(document.body);
@@ -272,7 +284,9 @@ export const SupervisionStanding: Story = {
 
 /** Picking somebody asks for the reason before anything changes. */
 export const SupervisionAddWithReason: Story = {
-	render: () => <SessionStageDialog options={SUPERVISION} />,
+	render: () => (
+		<SessionStageDialog options={{ ...SUPERVISION, members: [] }} />
+	),
 	play: async () => {
 		const canvas = dialogCanvas();
 		await userEvent.click(
@@ -647,7 +661,9 @@ export const InternalChatEnglish: Story = {
 /** English: inviting a supervisor asks for the reason first. */
 export const SupervisionEnglish: Story = {
 	globals: { ...desktop1440Globals, locale: 'en' },
-	render: () => <SessionStageDialog options={SUPERVISION} />,
+	render: () => (
+		<SessionStageDialog options={{ ...SUPERVISION, members: [] }} />
+	),
 	play: async () => {
 		const canvas = dialogCanvas();
 		await userEvent.click(
@@ -819,4 +835,48 @@ export const DesktopDialogWithHandover: Story = {
 		await expect(window.innerHeight - box.bottom).toBeGreaterThan(32);
 		await expect(canvas.queryByTestId('m3-dialog-handle')).toBeNull();
 	}
+};
+
+/**
+ * One supervisor per case (Frank, 2 Dec 2026): while Selma holds the case,
+ * the colleagues below say "Wechseln" and replace her in one step, with a
+ * reason and the advice seeker notified. Nobody is added next to her.
+ */
+export const PhoneSheetCandidatesSwap: Story = {
+	globals: phone390Globals,
+	render: () => <SessionStageDialog options={SUPERVISION} phone />,
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByRole('heading', {
+			name: 'Wer soll Selma Bouvier ablösen?'
+		});
+		await expect(
+			canvas.queryByRole('button', { name: /hinzufügen$/ })
+		).toBeNull();
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: 'Patty Bouvier auswählen'
+			})
+		);
+		await userEvent.type(
+			canvas.getByRole('textbox', { name: /Grund/ }),
+			'Selma ist bis Januar in Elternzeit'
+		);
+		await expect(
+			canvas.getByRole('checkbox', { name: /benachrichtigen/ })
+		).toBeChecked();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zu Patty Bouvier wechseln' })
+		);
+		await canvas.findByText(/Gewechselt: Selma Bouvier → Patty Bouvier/);
+		await waitFor(() =>
+			expect(canvas.queryByText('Selma Bouvier')).toBeNull()
+		);
+	}
+};
+
+/** The swap, step by step for the screenshots: no play, dark phone. */
+export const PhoneSheetSwapStep: Story = {
+	globals: { ...phone390Globals, scheme: 'dark' },
+	render: () => <SessionStageDialog options={SUPERVISION} phone />
 };

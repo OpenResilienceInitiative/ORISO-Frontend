@@ -15,6 +15,8 @@ import {
 	PersonCandidate
 } from './managedPeople';
 import { useManagedPeople } from './useManagedPeople';
+import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
+import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
 import './managePeople.styles.scss';
 
@@ -26,6 +28,17 @@ const AVATAR_SIZE = 40;
  */
 const STAFF_CHOICE = personAvatarChoiceOf(null, true);
 const SEARCH_FROM_COUNT = 6;
+
+/**
+ * Hero icon = the icon of what opened the dialog (M3Dialog rule, Frank
+ * 2 Dec 2026): supervision opens from the supervisor entry, the chats from
+ * their "+ add people".
+ */
+const HERO_ICON: Record<ManagedPeopleSource['kind'], ReactNode> = {
+	supervision: <SupervisorAccountOutlinedIcon />,
+	internalChat: <GroupAddOutlinedIcon />,
+	groupChat: <GroupAddOutlinedIcon />
+};
 
 export interface ManagePeopleDialogProps {
 	open: boolean;
@@ -109,7 +122,21 @@ export const ManagePeopleDialog = ({
 	}, [replacing, people.members, people.membersState]);
 
 	const canAdd = Boolean(source.addPerson && source.loadCandidates);
-	const showPicker = canAdd || replacing !== null;
+	/**
+	 * One supervisor per case (Frank, 2 Dec 2026): while somebody holds the
+	 * case, every candidate replaces them instead of joining them.
+	 */
+	const soleMember =
+		source.onePersonOnly &&
+		people.membersState === 'ready' &&
+		people.members.length === 1 &&
+		people.members[0].canReplace
+			? people.members[0]
+			: null;
+	const swapping = replacing ?? soleMember;
+	// Never a second person next to the one there, even one that cannot be swapped.
+	const full = Boolean(source.onePersonOnly) && people.members.length > 0;
+	const showPicker = (canAdd && !full) || swapping !== null;
 	const visibleCandidates = people.candidates.filter((candidate) =>
 		matchesPersonSearch(candidate, query)
 	);
@@ -122,12 +149,12 @@ export const ManagePeopleDialog = ({
 		}
 		const input = {
 			...(source.requiresReason ? { reason: trimmed } : {}),
-			...(replacing && source.replaceCanNotifyClient
+			...(swapping && source.replaceCanNotifyClient
 				? { notifyClient }
 				: {})
 		};
-		const done = replacing
-			? await people.replacePerson(replacing, candidate, input)
+		const done = swapping
+			? await people.replacePerson(swapping, candidate, input)
 			: await people.addPerson(candidate, input);
 		if (done) {
 			resetPicker();
@@ -365,7 +392,7 @@ export const ManagePeopleDialog = ({
 					}
 				}}
 			/>
-			{replacing && source.replaceCanNotifyClient && (
+			{swapping && source.replaceCanNotifyClient && (
 				<M3Checkbox
 					checked={notifyClient}
 					onChange={setNotifyClient}
@@ -383,7 +410,7 @@ export const ManagePeopleDialog = ({
 					{people.pendingId !== null && (
 						<CircularProgress size={16} color="inherit" />
 					)}
-					{shared(replacing ? 'replace.confirm' : 'add.confirm', {
+					{shared(swapping ? 'replace.confirm' : 'add.confirm', {
 						name: candidate.name
 					})}
 				</button>
@@ -446,7 +473,7 @@ export const ManagePeopleDialog = ({
 									className="managePeople__candidate"
 									disabled={people.pendingId !== null}
 									aria-label={shared(
-										replacing
+										swapping
 											? 'replace.pickLabelFor'
 											: 'add.labelFor',
 										{ name: candidate.name }
@@ -479,7 +506,9 @@ export const ManagePeopleDialog = ({
 											shared(
 												replacing
 													? 'replace.pick'
-													: 'add.action'
+													: swapping
+														? 'replace.action'
+														: 'add.action'
 											)
 										)}
 									</span>
@@ -520,6 +549,7 @@ export const ManagePeopleDialog = ({
 		<M3Dialog
 			open={open}
 			onClose={onClose}
+			icon={HERO_ICON[source.kind]}
 			title={copy('title')}
 			description={copy('description')}
 			closeLabel={translate('app.close')}
@@ -544,9 +574,9 @@ export const ManagePeopleDialog = ({
 							id={pickerHeadingId}
 							className="managePeople__heading"
 						>
-							{replacing
+							{swapping
 								? shared('replace.title', {
-										name: replacing.name
+										name: swapping.name
 									})
 								: copy('addTitle')}
 						</h3>
