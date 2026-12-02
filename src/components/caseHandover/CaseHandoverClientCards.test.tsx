@@ -234,7 +234,11 @@ describe('CaseHandoverConsentCard', () => {
 			name: /caseHandover\.objectConfirm\.title/
 		});
 		expect(
-			within(dialog).getByText('caseHandover.objectConfirm.description')
+			// Objecting does not undo a takeover that already happened, so the
+			// dialog says exactly that (Codex on #2708), with the switch's own copy.
+			within(dialog).getByText(
+				'By turning on the switch, you consent to the temporary access and the data processing required for it. You may withdraw your consent at any time; active access then ends immediately. Your consultation continues either way.'
+			)
 		).toBeTruthy();
 		expect(
 			within(dialog).queryByText(/caseHandover\.alwaysAskConfirm/)

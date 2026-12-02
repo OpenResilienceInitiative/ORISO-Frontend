@@ -45,7 +45,13 @@ export const CaseHandoverAlwaysAskConfirmDialog = ({
 		<M3Dialog
 			open
 			title={translate(`${copy}.title`)}
-			description={translate(`${copy}.description`)}
+			// One request: the switch's own copy — objecting does not undo a
+			// takeover that already happened (Codex on #2708).
+			description={translate(
+				scope === 'thisRequest'
+					? 'caseHandover.consent.optOut.revocationCopy'
+					: `${copy}.description`
+			)}
 			width={420}
 			closeLabel={translate('app.close')}
 			onClose={onCancel}

@@ -4509,7 +4509,6 @@
 		},
 		"objectConfirm": {
 			"title": "Vous opposer à ce transfert ?",
-			"description": "Votre dossier ne sera alors pas transféré cette fois-ci. Cela peut retarder votre accompagnement si la personne qui vous conseille est absente.",
 			"confirm": "Oui, m'opposer"
 		},
 		"alwaysAskConfirm": {

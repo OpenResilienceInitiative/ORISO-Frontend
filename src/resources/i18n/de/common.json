@@ -4532,7 +4532,6 @@
 		},
 		"objectConfirm": {
 			"title": "Dieser Übergabe widersprechen?",
-			"description": "Dann wird Ihr Fall diesmal nicht übergeben. Das kann Ihre Beratung verzögern, wenn die Person, die Sie berät, ausfällt.",
 			"confirm": "Ja, widersprechen"
 		},
 		"alwaysAskConfirm": {

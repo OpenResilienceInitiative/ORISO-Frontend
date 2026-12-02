@@ -4478,7 +4478,6 @@
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
-			"description": "Your case will then not be handed over this time. This can delay your counselling if the person counselling you is unavailable.",
 			"confirm": "Yes, object"
 		},
 		"alwaysAskConfirm": {

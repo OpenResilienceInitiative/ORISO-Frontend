@@ -512,7 +512,7 @@ export const ActiveClientOptOutConfirmOff: Story = {
 		await waitFor(() =>
 			expect(
 				within(dialog).getByText(
-					'Your case will then not be handed over this time. This can delay your counselling if the person counselling you is unavailable.'
+					'The switch applies to this request. You can object; this does not undo a takeover that has already been completed.'
 				)
 			).toBeVisible()
 		);

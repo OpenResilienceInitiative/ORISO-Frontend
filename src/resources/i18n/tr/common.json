@@ -4509,7 +4509,6 @@
 		},
 		"objectConfirm": {
 			"title": "Bu devre itiraz etmek istiyor musunuz?",
-			"description": "Vakanız bu sefer devredilmez. Size danışmanlık yapan kişi müsait olmazsa bu, danışmanlığınızı geciktirebilir.",
 			"confirm": "Evet, itiraz et"
 		},
 		"alwaysAskConfirm": {
