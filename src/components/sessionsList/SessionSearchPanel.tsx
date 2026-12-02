@@ -4,7 +4,7 @@ import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
 import { UserAvatar } from '../message/UserAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import {
 	AvatarIdentity,
 	chosenAvatarOf,
@@ -48,6 +48,8 @@ export interface SessionSearchPersonOption {
 	agencyName?: string;
 	/** Stable key for the generated animal avatar; falls back to `id`. */
 	avatarSeed?: string;
+	/** The raw username for advice-seeker results. */
+	lookupQuery?: string;
 	/** Counsellor's saved avatar; counsellors render on the primary pair. */
 	avatar?: AvatarIdentity;
 	/** Lower-case haystack for the shared text match. */
@@ -217,7 +219,10 @@ const PersonAvatar = ({ person }: { person: SessionSearchPersonOption }) => (
 			/>
 		) : (
 			<AnimalAvatar
-				avatar={generateAvatarForUser(person.avatarSeed || person.id)}
+				avatar={askerAvatarOf({
+					seed: person.avatarSeed || person.id,
+					username: person.lookupQuery
+				})}
 				size={40}
 			/>
 		)}

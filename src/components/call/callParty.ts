@@ -11,6 +11,7 @@ import {
 } from '../../utils/avatarChoice';
 import { resolveAnonymousChatDisplayName } from '../../utils/anonymousChatDisplayName';
 import { formatMessagePersonName } from '../message/messageNameUtils';
+import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 
 export interface CallParty {
 	name: string;
@@ -135,4 +136,33 @@ export const counterpartOf = (
 			? item.askerMatrixUserId
 			: item.consultantMatrixUserId
 	);
+};
+
+/** The part of a Matrix room member the caller's name is read from. */
+export interface CallerRoomMember {
+	userId?: string;
+	rawDisplayName?: string;
+}
+
+/**
+ * The caller's own published name, from the call room's member list, for a
+ * caller `callPartyOf` cannot match to the conversation (a group member, a
+ * supervisor, a colleague who joined by link). The ringing card said
+ * "Jemand ruft an…" for them although the room knows who rings.
+ *
+ * Only a name the person set counts: Matrix falls back to the user id when
+ * there is none, and a login is not a name to show (ADR-002). An encoded
+ * login is decoded as the chat does; one that stays encoded is dropped.
+ * Empty when there is no name, so the card keeps its generic line.
+ */
+export const callerNameOf = (
+	member: CallerRoomMember | null | undefined,
+	userId: string | undefined
+): string => {
+	if (!member || !userId) return '';
+	const raw = (member.rawDisplayName || '').trim();
+	if (!raw || raw === userId || raw === member.userId) return '';
+	const name = decodeUsernameSafely(raw).trim();
+	if (!name || name.startsWith('enc.')) return '';
+	return name;
 };

@@ -20,7 +20,8 @@ import { AskerInfoContent } from './AskerInfoContent';
 import { AskerInfoFooter } from './AskerInfoFooter';
 import { AskerInfoActionProvider } from './askerInfoActionContext';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
+import { chosenAvatarOf } from '../../utils/avatarChoice';
 
 export const AskerInfo = () => {
 	const { t: translate } = useTranslation();
@@ -52,11 +53,14 @@ export const AskerInfo = () => {
 	// show one animal for a given asker (SessionListItemComponent does this too).
 	const askerAvatar = useMemo(
 		() =>
-			generateAvatarForUser(
-				activeSession?.item?.askerMatrixUserId ||
+			askerAvatarOf({
+				seed:
+					activeSession?.item?.askerMatrixUserId ||
 					activeSession?.user?.username ||
-					'unknown'
-			),
+					'unknown',
+				username: activeSession?.user?.username,
+				choice: chosenAvatarOf(activeSession?.user)
+			}),
 		[activeSession]
 	);
 

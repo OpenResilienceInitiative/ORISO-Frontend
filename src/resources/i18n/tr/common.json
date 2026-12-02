@@ -87,26 +87,33 @@
 	},
 	"timelineSettings": {
 		"title": "Görüşme listesinde randevular",
-		"description": "Listenin yaklaşan randevuları nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
+		"description": "Konuşma listesinin yaklaşan randevularınızı nasıl gösterdiği. Küçük önizleme seçiminizi gösterir. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
-			"legend": "Kaydırma",
-			"panes": "İki alan",
-			"single": "Tek zaman çizelgesi",
-			"panesHint": "Üstte yaklaşan randevular, altta geçmiş görüşmeler.",
-			"singleHint": "Kesintisiz tek liste: „Şimdi“nin ötesine çektiğinizde gelecek açılır."
+			"legend": "Liste düzeni",
+			"panes": "Randevular üstte, konuşmalar altta",
+			"single": "Hepsi tek zaman çizelgesinde",
+			"panesHint": "Yaklaşan randevuların üstte kendi alanı vardır. Konuşmalarınız aşağıda yer alır. Her alan ayrı kaydırılır.",
+			"singleHint": "Randevular ve konuşmalar „Şimdi“ çizgisiyle ayrılan tek bir sürekli listededir. Yaklaşan randevular „Şimdi“nin ötesine çektiğinizde açılır."
 		},
 		"reveal": {
-			"legend": "Randevular yaklaşırken göster",
+			"legend": "Randevular yaklaşırken hemen göster",
 			"none": "Hiçbir şey",
 			"next": "Bir sonraki randevu",
 			"half": "Listenin yarısı",
-			"most": "Neredeyse hepsi"
+			"most": "Neredeyse hepsi",
+			"noneHint": "Randevu alanı kapalı kalır. Gerektiğinde kendiniz açarsınız.",
+			"nextHint": "Bir sonraki randevunuz hemen görünür. Konuşmalarınız hemen altında başlar.",
+			"halfHint": "Randevular listenin üst yarısını, konuşmalar alt yarısını doldurur.",
+			"mostHint": "Randevular neredeyse tüm listeyi doldurur. Konuşmalarınıza aşağıdan ulaşırsınız."
 		},
 		"pastDate": {
 			"legend": "Geçmiş görüşmelerde tarih",
 			"corner": "Kartın köşesinde",
 			"line": "Ayrı bir satırda",
-			"off": "Gösterme"
+			"off": "Gösterme",
+			"cornerHint": "Tarih her kartın köşesinde küçük olarak yer alır. Kartlar kompakt kalır.",
+			"lineHint": "Tarih kendi satırında yer alır. Kolay okunur; kartlar biraz uzar.",
+			"offHint": "Kartlarda tarih gösterilmez. Listenin sırası değişmez."
 		},
 		"writeFailed": "Ayar kaydedilemedi. Lütfen tekrar deneyin."
 	},
@@ -834,7 +841,9 @@
 					"asker": "Sizi neyin harekete geçirdiğini söyleyin.",
 					"askerAfterFirstMessage": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin.",
 					"consultant": "Müşteriye bir mesaj yazın",
-					"groupChat": "Bir mesaj yazın"
+					"groupChat": "Bir mesaj yazın",
+					"circle": "Çembere bir mesaj yazın",
+					"internal": "Meslektaşlarınıza bir mesaj yazın"
 				},
 				"forgotSomething": {
 					"text": "Bir şey mi unuttunuz? Sadece bir mesaj daha gönderin."
@@ -1181,6 +1190,8 @@
 					"moderatorHeadline": "Grup görüşmesi {{eta}} başlıyor.",
 					"moderatorOverdueHeadline": "Grup bekliyor.",
 					"moderatorSubtitle": "Hazır olduğunuzda sohbeti başlatabilirsiniz.",
+					"moderatorSubtitleAudio": "Hazır olduğunuzda sesli aramayı başlatabilirsiniz.",
+					"moderatorSubtitleVideo": "Hazır olduğunuzda görüntülü aramayı başlatabilirsiniz.",
 					"netiquetteLabel": "Sohbet kuralları · kural {{no}}",
 					"netiquetteTitle": "Sohbet kuralları",
 					"overdueCaption": "Bekleyiş biraz tuhaflaşmaya başladı …",
@@ -1898,8 +1909,7 @@
 			},
 			"platform": {
 				"impressum": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış künye değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatform işletmecisi: [ad ve hukuki biçim]. Merkez: [adres]. Temsilciler: [temsile yetkili kişiler]. Sicil kaydı: [sicil mahkemesi ve numarası]. KDV kimlik numarası: [KDV no]. İletişim: [e-posta adresi], [telefon numarası].\n\nDanışmanlığı platform işletmecisi vermez. Platformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur; bunları bağımsız kuruluşlar ve onların danışma merkezleri yürütür. Danışmanlığın kendisinden bu merkezler sorumludur ve kendi künyeleri vardır. Platform işletmecisi tekniği sağlar, işletir ve talebinizi yetkili danışma merkezine iletir.\n\nDanışma merkezinizin künyesini, bir merkez seçtiğinizde görürsünüz.",
-				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun.",
-				"fullText": "Tam metni aç"
+				"dataprotection": "Henüz herhangi bir danışma merkezinde oturum açmadınız — bu bilgi platformun kendisi için geçerlidir.\n\nYer tutucu: bu henüz yayımlanmış gizlilik politikası değildir. Platform işletmecisi bilgilerini girene kadar bu metin burada durur.\n\nPlatformdan sorumlu veri sorumlusu: [ad, hukuki biçim, adres]. Veri koruma görevlisi: [ad, iletişim]. Yetkili denetim makamı: [ad ve adres].\n\nOturum açmak için yalnızca bunun için gerekli olan verileri işleriz. Mesajlarınız uçtan uca şifrelenmiştir: yalnızca sizin cihazınızda ve danışma merkezinizde okunabilir hale gelir. Danışmanlık içeriklerini platform işletmecisi teknik olarak göremez.\n\nPlatformda farklı danışmanlık hizmetleri ve uzmanlık alanları bulunur. Danışmanlığı bağımsız kuruluşlar ve onların danışma merkezleri verir; danışmanlığınıza ilişkin verileri büyük ölçüde kendileri ve kendi sorumlulukları altında işlerler. Platform işletmecisi tekniği sağlar, işletir ve talebinizin iletilmesini, yani aracılığını üstlenir. İkisinin amaç ve araçlara birlikte karar verdiği yerlerde bu, ortak sorumluluk çerçevesinde olur; hangi yükümlülüğü kimin yerine getireceğini platform işletmecisi ile kuruluş arasındaki sözleşme düzenler.\n\nDanışma merkezinizin bunun ötesinde hangi verileri işlediği, kendi gizlilik politikasında yer alır. Bunu, ilk mesajınızı yazmadan önce görürsünüz.\n\nHaklarınız: bilgi edinme, düzeltme, silme, işlemenin kısıtlanması, veri taşınabilirliği, itiraz ve denetim makamına şikâyet. Bunun için [ilgili kişi başvuruları için iletişim yolu] adresine başvurun."
 			}
 		},
 		"password": {
@@ -4289,6 +4299,20 @@
 				"DENIED": "Devir reddedildi.",
 				"CLIENT_CONSENT_DECLINED": "Danışan devri reddetti.",
 				"WITHDRAWN": "Teklif geri çekildi."
+			},
+			"pennant": {
+				"pending": "Devir teklif edildi",
+				"awaitingClient": "Devir: onay bekleniyor",
+				"declined": "Devir reddedildi",
+				"pendingFor": "Bu danışmanlığı {{name}} kişisine devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"pendingNoName": "Bu danışmanlığı bir meslektaşınıza devretmeyi teklif ettiniz. Yanıt bekleniyor.",
+				"awaitingClientFor": "{{name}} devri kabul etti. Danışanın onayı bekleniyor.",
+				"awaitingClientNoName": "Meslektaşınız devri kabul etti. Danışanın onayı bekleniyor.",
+				"declinedBy": "{{name}} devri reddetti.",
+				"declinedNoName": "Meslektaşınız devri reddetti.",
+				"pendingHint": "Durumu görmek veya teklifi geri çekmek için tıklayın.",
+				"declinedHint": "Danışmanlığı yeniden teklif etmek için tıklayın.",
+				"staffOnly": "Yalnızca danışmanlar görebilir."
 			}
 		},
 		"copy": "Bu vaka yalnızca üst veri olarak görünür. Bir devir nedeni seçin ve neden erişime ihtiyaç duyduğunuzu açıklayın.",
@@ -4852,7 +4876,8 @@
 			"blurred": "Bulanıklaştırılmış bölüm içeren mesaj"
 		},
 		"reloadButton": {
-			"label": "Yeniden Yükle"
+			"label": "Yeniden Yükle",
+			"autoRetry": "Görüşmeler şu anda yüklenmiyor. Otomatik olarak yeniden deniyoruz."
 		},
 		"time": {
 			"label": {
@@ -5523,7 +5548,7 @@
 			"gender": "Cinsiyet",
 			"postcode": "Posta kodu",
 			"relation": "Danışan türü",
-			"resort": "Danışmanlık alanı",
+			"resort": "Konu",
 			"state": "Federal devlet",
 			"title": "Tavsiye isteyen kişinin detayları"
 		},
@@ -5732,6 +5757,29 @@
 				"intro": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz.",
 				"introWithPractice": "Profil alanında, kişisel ve genel bilgileri yönetebilir, tatiliniz sırasında ofis dışında mesajını etkinleştirebilir, şifrenizi değiştirebilir ve diğer birçok işlevi (2 faktörlü kimlik doğrulama ayarlama gibi) kullanabilirsiniz. <br /><br /> Bilgisayarda bunu Yardım → Turlar altında da deneyebilirsiniz.",
 				"title": "Profil"
+			},
+			"enquiries": {
+				"intro": "Henüz kimseye atanmamış, danışmanlık arayan kişilerden gelen yeni talepler burada görünür. Tüm ekibiniz bunları görür, en eskiler en üsttedir. <br /><br /> „Talebi kabul et“e tıkladığınız anda talep görüşmelerinize taşınır ve diğerleri onu artık görmez."
+			},
+			"conversations": {
+				"title": "Görüşmeler",
+				"intro": "Yürüttüğünüz tüm görüşmeler burada: e-posta veya canlı sohbet üzerinden danışmanlıklar, meslektaşlarla iç grup sohbetleri, paylaşım grupları ve süpervizyon. <br /><br /> En son işlem görenler en üsttedir. Açık bir görüşmeden sesli veya görüntülü arama da başlatabilirsiniz."
+			},
+			"search": {
+				"title": "Arama",
+				"intro": "Arama ile listeyi kaydırmadan bir görüşmeyi hızla yeniden bulursunuz."
+			},
+			"view": {
+				"title": "Görünüm ve sesler",
+				"intro": "Bu düğmeyle her görüşme türü için listenin üstünde kendi filtre düğmesi olup olmayacağını ve yeni mesajların size nasıl ulaşacağını belirlersiniz: sesli açılır pencere ya da sessiz."
+			},
+			"create": {
+				"title": "Görüşme başlat",
+				"intro": "„Oluştur“ ile kendiniz üç şekilde görüşme başlatırsınız: <br /><br /> <b>İç görüşme</b>: meslektaşlarla, sesli ve görüntülü de olabilen bir grup sohbeti. <br /> <b>Paylaşım grubu</b>: sizin yönettiğiniz anonim bir kendine yardım grubu. <br /> <b>Doğrudan davet</b>: danışmanlık arayan kişileri sohbette, sesli veya görüntülü aramada doğrudan size getiren bir bağlantı."
+			},
+			"calendar": {
+				"title": "Randevularım",
+				"intro": "Takviminiz danışmanlık arayan kişilerle tüm randevularınızı gösterir. „Yeni“ ile randevu ekler, görüntülü arama ile de, ayrıca kapalı zamanları ve izinleri girersiniz. <br /><br /> Daha fazlasını Yardım → Turlar altındaki „Takvim“ turu gösterir."
 			},
 			"done": "Bitti",
 			"next": "Daha ileri",

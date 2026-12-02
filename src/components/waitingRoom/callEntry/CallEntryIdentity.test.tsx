@@ -100,3 +100,64 @@ describe('the postcode in the call entry identity (ORISO-Frontend#1795)', () => 
 		).toBeNull();
 	});
 });
+
+/*
+ * One name (Frank, 1 Dec 2026, ADR "One name for the advice seeker"): the
+ * User-ID is the only name and the animal is read from it. No button may
+ * give the person an animal the User-ID does not name.
+ */
+describe('one name: the animal follows the User-ID', () => {
+	afterEach(cleanup);
+
+	const renderOneName = () => {
+		const onIdentityChange = vi.fn();
+		const onUsernameChange = vi.fn();
+		render(
+			<CallEntryIdentity
+				modality="video"
+				identity={identity as never}
+				onIdentityChange={onIdentityChange}
+				username="eule_mika_4821"
+				onUsernameChange={onUsernameChange}
+				password=""
+				onPasswordChange={() => undefined}
+			/>
+		);
+		return { onIdentityChange, onUsernameChange };
+	};
+
+	it('rolls a new User-ID together with the animal it names', async () => {
+		const { animalFileOfAskerName } = await import(
+			'../../../utils/askerName'
+		);
+		const { onIdentityChange, onUsernameChange } = renderOneName();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'registration.account.suggest.username'
+			})
+		);
+		const username = onUsernameChange.mock.calls[0][0];
+		const next = onIdentityChange.mock.calls[0][0];
+		expect(next.avatar.file).toBe(animalFileOfAskerName(username));
+	});
+
+	it('changes only the colours on "Avatar", never the animal', () => {
+		const { onIdentityChange, onUsernameChange } = renderOneName();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'registration.account.suggest.avatar'
+			})
+		);
+		expect(onUsernameChange).not.toHaveBeenCalled();
+		expect(onIdentityChange.mock.calls[0][0].avatar.file).toBe('owl.svg');
+	});
+
+	it('draws the animal a typed User-ID names', () => {
+		const { onIdentityChange } = renderOneName();
+		fireEvent.change(
+			screen.getByLabelText('registration.account.username.label'),
+			{ target: { value: 'wolf_sandy_6095' } }
+		);
+		expect(onIdentityChange.mock.calls[0][0].avatar.file).toBe('wolf.svg');
+	});
+});

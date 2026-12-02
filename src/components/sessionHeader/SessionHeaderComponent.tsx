@@ -128,12 +128,17 @@ import {
 	buildSupervisorSystemMessagePayload,
 	type SupervisorSystemMessageKind
 } from './supervisorSystemMessage';
-import { resolveRoomHeaderDensity } from './roomHeaderDensity';
+import {
+	fittingStackFaces,
+	resolveRoomHeaderDensity
+} from './roomHeaderDensity';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
 import { canRecommendFurtherCounselling } from '../furtherCounselling/furtherCounsellingRules';
 import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
+import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { AddonSessionActions } from '../../addons/AddonSessionActions';
@@ -187,6 +192,12 @@ type SupervisorSnapshot = {
 
 const EMPTY_SUPERVISORS: SessionSupervisor[] = [];
 
+/**
+ * The type pill (76 px with its "+") less the stack's 8 px overlap, plus the
+ * 6 px inset before the name: what the name row spends besides stack + name.
+ */
+const TYPE_PILL_CHROME_WIDTH = 76 - 8 + 6;
+
 export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const { t: translate } = useTranslation([
 		'common',
@@ -219,6 +230,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		phone: untilM
 	});
 	const callsInMenu = props.callsInMenu || density.callsInMenu;
+	// The row the stack shares with the name: on a narrow header it shows as
+	// many faces next to the "+N" badge as the name can spare (Frank, 1 Dec).
+	const [usernameRef, usernameBounds] = useMeasure({
+		polyfill: ResizeObserver
+	});
 	const {
 		featureSupervisionEnabled = true,
 		featureSupervisionAnonymousChatsEnabled = true,
@@ -609,6 +625,27 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const showMetaDetails =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
+	// topic, so "Übergabe anbieten" visibly did something. Only the owner
+	// reads it — the server returns the open offer on the owner's status
+	// alone — and never in a practice room.
+	const showsHandoverOffer =
+		isConsultantUser &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		Boolean(activeSession.consultant?.id) &&
+		String(activeSession.consultant?.id) === String(userData?.userId) &&
+		!isPracticeId(activeSession.item.id) &&
+		!isPracticeRoomId(activeSession.item.matrixRoomId) &&
+		offersCaseHandoverIn(activeSession, userData?.agencies);
+	const handoverOffer = useCaseHandoverOfferIndicator({
+		sessionId: activeSession.item.id,
+		actorId: userData?.userId,
+		enabled: showsHandoverOffer,
+		dialogOpen: caseHandover.open,
+		dialogOfferStatus: caseHandover.offerStatus
+	});
 	// FE#2494: the appointment pennant also for anonymous advice seekers.
 	const showAppointmentSlot =
 		activeSession.isSession && (isAskerUser || isConsultantUser);
@@ -737,7 +774,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				})
 			);
 		};
@@ -781,7 +820,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
-		isRegisteredAskerSession
+		isRegisteredAskerSession,
+		activeSession.isGroup,
+		activeSession.item?.moderators
 	]);
 
 	// ADR-002 silent membership: the room lists every counsellor of the
@@ -893,6 +934,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							displayName:
 								headerAvatarDisplayName || headerFallbackLabel,
 							isAsker: !isAskerUser,
+							isCounsellor: isAskerUser,
 							// For an advice seeker the contact IS the counsellor,
 							// so their chosen avatar belongs on the header too.
 							avatarKind: isAskerUser
@@ -1136,6 +1178,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					</Link>
 				)}
 				<div
+					ref={usernameRef}
 					className={clsx('sessionInfo__username', {
 						'sessionInfo__username--deactivate': !showAskerProfile
 					})}
@@ -1283,7 +1326,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										/* Phone (< 900 px): one avatar + a
 										   compact "+N" — the title keeps the
 										   width it shares with the stack. */
-										maxVisible={density.stackMaxVisible}
+										maxVisible={fittingStackFaces({
+											total: new Set(
+												headerParticipants.map(
+													(p) => p.userId
+												)
+											).size,
+											rowWidth: usernameBounds.width,
+											chromeWidth: TYPE_PILL_CHROME_WIDTH,
+											floor: density.stackMaxVisible
+										})}
 										className="sessionInfo__participants"
 										data-cy="session-header-participants"
 									/>
@@ -1430,6 +1482,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						<SessionTopic
 							name={topic.name}
 							shortName={topic.titles?.short}
+						/>
+					)}
+					{showMetaDetails && handoverOffer.indicator && (
+						<CaseHandoverOfferPennant
+							indicator={handoverOffer.indicator}
+							onOpen={() => {
+								// A declined offer is answered: the pennant goes,
+								// the dialog offers the case anew.
+								if (
+									handoverOffer.indicator?.kind === 'declined'
+								)
+									handoverOffer.dismiss();
+								caseHandover.handleOpen();
+							}}
 						/>
 					)}
 					{/* FE#2494: the team chat hangs beside the topic as a

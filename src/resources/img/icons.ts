@@ -65,6 +65,9 @@ export { ReactComponent as ImprintIcon } from '../../resources/img/icons/imprint
    Admin panel's rich-text card uses for its maximize/restore control. */
 export { ReactComponent as MaximizeContentIcon } from '../../resources/img/icons/maximize-content.svg';
 export { ReactComponent as MinimizeContentIcon } from '../../resources/img/icons/minimize-content.svg';
+/* Jump to the conversation (timeline open action): a curved arrow, not a
+   fullscreen glyph (Frank, 1 Dec). */
+export { ReactComponent as JumpIcon } from '../../resources/img/icons/jump.svg';
 export { ReactComponent as AppleIcon } from '../../resources/img/icons/apple.svg';
 export { ReactComponent as CalDav } from '../../resources/img/icons/caldav.svg';
 export { ReactComponent as GoogleCalendar } from '../../resources/img/icons/googlecalendar.svg';

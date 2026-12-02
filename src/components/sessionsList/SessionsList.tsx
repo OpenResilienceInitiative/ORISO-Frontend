@@ -75,6 +75,11 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { apiGetChatRoomById } from '../../api/apiGetChatRoomById';
 import { useTranslation } from 'react-i18next';
 import { EmptyListItem } from './EmptyListItem';
+import {
+	classifyListLoadError,
+	ListReloadTarget,
+	listRetryDelay
+} from './listLoadRetry';
 import { matrixLiveEventBridge } from '../../services/matrixLiveEventBridge';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useForegroundRefresh } from '../../hooks/useForegroundRefresh';
@@ -280,6 +285,26 @@ export const SessionsList = ({
 	const hasMoreSessionPages = totalItems > currentOffset + SESSION_COUNT;
 	const [isReloadButtonVisible, setIsReloadButtonVisible] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	// Live message events read the list through this ref. Keep it current
+	// with the committed list (layout effect, not a passive one): a message
+	// that arrives between the commit and the passive effects would otherwise
+	// look like it came from an unknown room and refetch the whole list
+	// instead of refreshing its room (#2480).
+	const sessionsRef = useRef(sessions);
+	useLayoutEffect(() => {
+		sessionsRef.current = sessions;
+	}, [sessions]);
+	// A failed load says so, retries on its own with a back-off and, on a
+	// manual click, repeats the page that failed — a first page that never
+	// arrived must not be "continued" with page two (slow-source outage,
+	// 1 Dec 2026).
+	const reloadTargetRef = useRef<ListReloadTarget>('nextPage');
+	const retryAttemptRef = useRef(0);
+	const failListLoad = useCallback((target: ListReloadTarget) => {
+		reloadTargetRef.current = target;
+		setIsLoading(false);
+		setIsReloadButtonVisible(true);
+	}, []);
 	const abortController = useRef<AbortController>(null);
 	const enquiryRefresh = useRef<{
 		controller: AbortController;
@@ -724,8 +749,23 @@ export const SessionsList = ({
 				});
 				setTotalItems(total);
 				setCurrentOffset(0);
+				retryAttemptRef.current = 0;
+				setIsReloadButtonVisible(false);
 			})
-			.catch(() => {})
+			.catch((error) => {
+				// This refresh may have replaced the first page. If it fails and
+				// nothing is loaded, staying silent shows "keine aktiven
+				// Beratungen" while the source is only slow.
+				if (
+					abortController.current !== controller ||
+					controller.signal.aborted ||
+					classifyListLoadError(error) !== 'failed' ||
+					sessionsRef.current.length > 0
+				) {
+					return;
+				}
+				failListLoad('firstPage');
+			})
 			.finally(() => {
 				if (
 					abortController.current === controller &&
@@ -734,7 +774,7 @@ export const SessionsList = ({
 					setIsLoading(false);
 				}
 			});
-	}, [dispatch, getConsultantSessionList, type, userData]);
+	}, [dispatch, failListLoad, getConsultantSessionList, type, userData]);
 
 	/*
 	 * Re-run the enquiry fetch when switching Nearby ↔ Live Chat so auto-paging
@@ -955,6 +995,7 @@ export const SessionsList = ({
 					) {
 						return;
 					}
+					retryAttemptRef.current = 0;
 					setIsLoading(false);
 					if (initialId.current) {
 						setTimeout(() => {
@@ -973,12 +1014,11 @@ export const SessionsList = ({
 						return;
 					}
 
-					setIsLoading(false);
-					if (error.message === FETCH_ERRORS.EMPTY) {
+					if (classifyListLoadError(error) === 'empty') {
+						setIsLoading(false);
 						return;
-					} else {
-						setIsReloadButtonVisible(true);
 					}
+					failListLoad('firstPage');
 				});
 		}
 
@@ -1100,15 +1140,6 @@ export const SessionsList = ({
 	);
 
 	const handleRIDsRef = useUpdatingRef(handleRIDs);
-	// Live message events read the list through this ref. Keep it current
-	// with the committed list (layout effect, not a passive one): a message
-	// that arrives between the commit and the passive effects would otherwise
-	// look like it came from an unknown room and refetch the whole list
-	// instead of refreshing its room (#2480).
-	const sessionsRef = useRef(sessions);
-	useLayoutEffect(() => {
-		sessionsRef.current = sessions;
-	}, [sessions]);
 
 	// #2480: messages replayed by the Matrix sync arrive in bursts; refresh
 	// their rooms together instead of one request per message.
@@ -1287,22 +1318,66 @@ export const SessionsList = ({
 				return refreshLoadedSessionsWithRoomState(sessions);
 			})
 			.then(() => {
+				retryAttemptRef.current = 0;
 				setIsLoading(false);
 			})
 			.catch((error) => {
-				if (error.message === FETCH_ERRORS.ABORT) {
+				const outcome = classifyListLoadError(error);
+				if (outcome === 'ignore') {
 					// No action necessary. Just make sure to NOT set
 					// `isLoading` to false or `isReloadButtonVisible` to true.
 					return;
 				}
-
-				setIsLoading(false);
-				setIsReloadButtonVisible(true);
+				if (outcome === 'empty') {
+					setIsLoading(false);
+					return;
+				}
+				failListLoad('nextPage');
 			});
 	}, [
 		currentOffset,
 		dispatch,
+		failListLoad,
 		getConsultantSessionList,
+		refreshLoadedSessionsWithRoomState
+	]);
+
+	const reloadFirstPage = useCallback(() => {
+		setIsLoading(true);
+		const request = getConsultantSessionList(0, initialId.current);
+		const controller = abortController.current;
+		const ownsList = () =>
+			abortController.current === controller &&
+			!controller?.signal.aborted;
+		request
+			.then(({ sessions: firstPage }) => {
+				dispatch({
+					type: SET_SESSIONS,
+					ready: true,
+					sessions: firstPage
+				});
+				return refreshLoadedSessionsWithRoomState(firstPage);
+			})
+			.then(() => {
+				if (!ownsList()) return;
+				retryAttemptRef.current = 0;
+				setIsLoading(false);
+			})
+			.catch((error) => {
+				const outcome = classifyListLoadError(error);
+				if (outcome === 'ignore' || !ownsList()) return;
+				if (outcome === 'empty') {
+					dispatch({ type: SET_SESSIONS, ready: true, sessions: [] });
+					setIsLoading(false);
+					return;
+				}
+				failListLoad('firstPage');
+			});
+	}, [
+		dispatch,
+		failListLoad,
+		getConsultantSessionList,
+		initialId,
 		refreshLoadedSessionsWithRoomState
 	]);
 
@@ -1330,8 +1405,27 @@ export const SessionsList = ({
 
 	const handleReloadButton = useCallback(() => {
 		setIsReloadButtonVisible(false);
-		loadMoreSessions();
-	}, [loadMoreSessions]);
+		if (reloadTargetRef.current === 'firstPage') {
+			reloadFirstPage();
+		} else {
+			loadMoreSessions();
+		}
+	}, [loadMoreSessions, reloadFirstPage]);
+
+	// The counsellor must not have to notice the outage and click: retry on
+	// our own with a back-off while the button stays available.
+	const handleReloadButtonRef = useRef(handleReloadButton);
+	useEffect(() => {
+		handleReloadButtonRef.current = handleReloadButton;
+	}, [handleReloadButton]);
+	useEffect(() => {
+		if (!isReloadButtonVisible) return;
+		const timer = window.setTimeout(() => {
+			retryAttemptRef.current += 1;
+			handleReloadButtonRef.current();
+		}, listRetryDelay(retryAttemptRef.current));
+		return () => window.clearTimeout(timer);
+	}, [isReloadButtonVisible]);
 
 	// One source with the create flow: the list must not offer a filter, or an
 	// entry point, for a format this Träger — or every one of the counsellor's
@@ -2862,19 +2956,6 @@ export const SessionsList = ({
 	const zoneRef = useRef<FutureZoneHandle>(null);
 	const pullRef = useRef(0);
 	const nowRef = useRef<HTMLDivElement>(null);
-	// Measured on screen: "Jetzt" sits inside the positioned zone.
-	const nowTopInList = () => {
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		return el && marker
-			? marker.getBoundingClientRect().top -
-					el.getBoundingClientRect().top +
-					el.scrollTop
-			: 0;
-	};
-	const [nowOffscreen, setNowOffscreen] = useState<'above' | 'below' | null>(
-		null
-	);
 	// The clicked appointment stays marked until another room is opened.
 	const [selectedTwin, setSelectedTwin] = useState<FutureEntry | null>(null);
 	useEffect(() => {
@@ -2928,28 +3009,10 @@ export const SessionsList = ({
 			zoneRef.current?.stepOpen();
 		}
 	};
-	const handleTimelineScroll = () => {
-		handleListScroll();
-		if (!singleTimeline) return;
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		if (!el || !marker) return;
-		const markerTop = nowTopInList();
-		if (el.scrollTop > markerTop + marker.offsetHeight)
-			setNowOffscreen('above');
-		else if (el.scrollTop + el.clientHeight < markerTop)
-			setNowOffscreen('below');
-		else setNowOffscreen(null);
-	};
-	const jumpToNow = () => {
-		const el = listRef.current as HTMLDivElement | null;
-		const marker = nowRef.current;
-		if (el && marker)
-			el.scrollTo({
-				top: nowTopInList() - 8,
-				behavior: 'smooth'
-			});
-	};
+	// Frank, 01.12.2026 (A): "Jetzt" is pinned under the filter chips
+	// (sessionsList.styles.scss, `.sessionsList__timeline` sticky), so the
+	// list needs no floating "↑ Jetzt" button to find it again.
+	const handleTimelineScroll = handleListScroll;
 
 	const timelineZone = showTimeline &&
 		zoneEntries.length + addonZoneRows.length > 0 && (
@@ -3403,6 +3466,15 @@ export const SessionsList = ({
 							className="sessionsList__reloadWrapper"
 							role="listitem"
 						>
+							<p
+								className="sessionsList__reloadNotice"
+								role="status"
+								data-testid="sessions-list-reload-notice"
+							>
+								{translate(
+									'sessionList.reloadButton.autoRetry'
+								)}
+							</p>
 							<Button
 								item={{
 									label: translate(
@@ -3417,17 +3489,6 @@ export const SessionsList = ({
 						</div>
 					)}
 				</div>
-				{singleTimeline && nowOffscreen && (
-					<button
-						type="button"
-						className={`tlp__pill tlp__pill--${nowOffscreen}`}
-						onClick={jumpToNow}
-						data-cy="timeline-now-pill"
-					>
-						{nowOffscreen === 'above' ? '↑ ' : '↓ '}
-						{translate('sessionList.timeline.now')}
-					</button>
-				)}
 			</div>
 
 			{/* Small screens: under the list (desktop portals to the right pane). */}

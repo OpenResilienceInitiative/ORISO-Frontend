@@ -87,28 +87,35 @@
 	},
 	"timelineSettings": {
 		"title": "Termine in der Gesprächsliste",
-		"description": "Wie die Liste anstehende Termine zeigt. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Die kleine Vorschau zeigt Ihre Auswahl. Gilt auf allen Geräten.",
 		"scrollModel": {
-			"legend": "Blättern",
-			"panes": "Zwei Bereiche",
-			"single": "Eine Zeitleiste",
-			"panesHint": "Oben die anstehenden Termine, unten die vergangenen Gespräche.",
-			"singleHint": "Eine durchgehende Liste: die Zukunft öffnet sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
+			"legend": "Aufbau der Liste",
+			"panes": "Termine oben, Gespräche unten",
+			"single": "Alles in einer Zeitleiste",
+			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen Ihre Gespräche. Beide Bereiche blättern Sie getrennt.",
+			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn Sie über „Jetzt“ hinaus weiterziehen."
 		},
 		"reveal": {
-			"legend": "Bei anstehenden Terminen zeigen",
+			"legend": "Wenn Termine anstehen, sofort zeigen",
 			"none": "Nichts",
 			"next": "Den nächsten Termin",
 			"half": "Die halbe Liste",
-			"most": "Fast alles"
+			"most": "Fast alles",
+			"noneHint": "Der Terminbereich bleibt zu. Sie öffnen ihn selbst, wenn Sie ihn brauchen.",
+			"nextHint": "Ihr nächster Termin ist sofort zu sehen. Direkt darunter beginnen Ihre Gespräche.",
+			"halfHint": "Termine füllen die obere Hälfte der Liste, Gespräche die untere.",
+			"mostHint": "Termine füllen fast die ganze Liste. Ihre Gespräche erreichen Sie weiter unten."
 		},
 		"pastDate": {
 			"legend": "Datum bei vergangenen Gesprächen",
 			"corner": "In der Kartenecke",
 			"line": "In einer eigenen Zeile",
-			"off": "Nicht anzeigen"
+			"off": "Nicht anzeigen",
+			"cornerHint": "Das Datum steht klein in der Ecke jeder Karte. Die Karten bleiben kompakt.",
+			"lineHint": "Das Datum steht in einer eigenen Zeile. Gut lesbar, die Karten werden etwas höher.",
+			"offHint": "Die Karten zeigen kein Datum. Die Reihenfolge der Liste bleibt gleich."
 		},
-		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 	},
 	"menuEffects": {
 		"title": "Menüdarstellung",
@@ -829,7 +836,9 @@
 					"asker": "Schreiben Sie uns, was Sie bewegt.",
 					"askerAfterFirstMessage": "Etwas vergessen? Senden Sie einfach eine weitere Nachricht.",
 					"consultant": "Nachricht an ratsuchende Person",
-					"groupChat": "Nachricht schreiben"
+					"groupChat": "Nachricht schreiben",
+					"circle": "Nachricht an den Kreis",
+					"internal": "Nachricht an die Kolleg:innen"
 				},
 				"forgotSomething": {
 					"text": "Etwas vergessen? Senden Sie einfach eine weitere Nachricht."
@@ -1281,6 +1290,8 @@
 					"moderatorHeadline": "Der Gesprächskreis beginnt {{eta}}.",
 					"moderatorOverdueHeadline": "Die Gruppe wartet.",
 					"moderatorSubtitle": "Sie können den Chat starten, sobald Sie bereit sind.",
+					"moderatorSubtitleAudio": "Sie können den Audio-Call starten, sobald Sie bereit sind.",
+					"moderatorSubtitleVideo": "Sie können den Video-Call starten, sobald Sie bereit sind.",
 					"netiquetteLabel": "Netiquette · Regel {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "Das Warten wird langsam etwas unangenehm …",
@@ -1922,8 +1933,7 @@
 			},
 			"platform": {
 				"impressum": "Sie sind hier noch bei keiner Beratungsstelle angemeldet — dieser Hinweis gilt für die Plattform selbst.\n\nPlatzhalter: Dies ist noch nicht das veröffentlichte Impressum. Der Text steht hier, bis der Plattformbetreiber seine Angaben hinterlegt hat.\n\nBetreiber der Plattform: [Name und Rechtsform]. Sitz: [Anschrift]. Vertreten durch: [vertretungsberechtigte Personen]. Registereintrag: [Registergericht und Registernummer]. Umsatzsteuer-Identifikationsnummer: [USt-IdNr.]. Kontakt: [E-Mail-Adresse], [Telefonnummer].\n\nDie Beratung leistet der Plattformbetreiber nicht. Auf der Plattform gibt es verschiedene Beratungsangebote und Fachbereiche; getragen werden sie von eigenständigen Trägern und deren Beratungsstellen. Diese sind für die Beratung selbst verantwortlich und haben ein eigenes Impressum. Der Plattformbetreiber stellt die Technik bereit, betreibt sie und vermittelt Ihre Anfrage an die zuständige Beratungsstelle.\n\nDas Impressum Ihrer Beratungsstelle sehen Sie, sobald Sie eine gewählt haben.",
-				"dataprotection": "Sie sind hier noch bei keiner Beratungsstelle angemeldet — dieser Hinweis gilt für die Plattform selbst.\n\nPlatzhalter: Dies ist noch nicht die veröffentlichte Datenschutzerklärung. Der Text steht hier, bis der Plattformbetreiber seine Angaben hinterlegt hat.\n\nVerantwortlich für die Plattform: [Name, Rechtsform, Anschrift]. Datenschutzbeauftragte Stelle: [Name, Kontakt]. Zuständige Aufsicht: [Name und Anschrift der Aufsichtsbehörde].\n\nZum Anmelden verarbeiten wir nur, was dafür nötig ist. Ihre Nachrichten sind Ende-zu-Ende verschlüsselt: lesbar werden sie nur auf Ihrem Gerät und bei Ihrer Beratungsstelle. Beratungsinhalte kann der Plattformbetreiber technisch nicht einsehen.\n\nAuf der Plattform gibt es verschiedene Beratungsangebote und Fachbereiche. Die Beratung leisten eigenständige Träger und deren Beratungsstellen; die Daten Ihrer Beratung verarbeiten sie überwiegend selbst und in eigener Verantwortung. Der Plattformbetreiber stellt die Technik bereit, betreibt sie und übernimmt die Weiterleitung beziehungsweise Vermittlung Ihrer Anfrage. Wo beide gemeinsam über Zwecke und Mittel entscheiden, geschieht das in gemeinsamer Verantwortlichkeit; wer welche Pflicht erfüllt, regelt die Vereinbarung zwischen Plattformbetreiber und Träger.\n\nWelche Daten Ihre Beratungsstelle darüber hinaus verarbeitet, steht in ihrer eigenen Datenschutzerklärung. Die sehen Sie, bevor Sie Ihre erste Nachricht schreiben.\n\nIhre Rechte: Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit, Widerspruch und Beschwerde bei der Aufsichtsbehörde. Wenden Sie sich dafür an [Kontaktweg für Betroffenenanfragen].",
-				"fullText": "Vollständigen Text öffnen"
+				"dataprotection": "Sie sind hier noch bei keiner Beratungsstelle angemeldet — dieser Hinweis gilt für die Plattform selbst.\n\nPlatzhalter: Dies ist noch nicht die veröffentlichte Datenschutzerklärung. Der Text steht hier, bis der Plattformbetreiber seine Angaben hinterlegt hat.\n\nVerantwortlich für die Plattform: [Name, Rechtsform, Anschrift]. Datenschutzbeauftragte Stelle: [Name, Kontakt]. Zuständige Aufsicht: [Name und Anschrift der Aufsichtsbehörde].\n\nZum Anmelden verarbeiten wir nur, was dafür nötig ist. Ihre Nachrichten sind Ende-zu-Ende verschlüsselt: lesbar werden sie nur auf Ihrem Gerät und bei Ihrer Beratungsstelle. Beratungsinhalte kann der Plattformbetreiber technisch nicht einsehen.\n\nAuf der Plattform gibt es verschiedene Beratungsangebote und Fachbereiche. Die Beratung leisten eigenständige Träger und deren Beratungsstellen; die Daten Ihrer Beratung verarbeiten sie überwiegend selbst und in eigener Verantwortung. Der Plattformbetreiber stellt die Technik bereit, betreibt sie und übernimmt die Weiterleitung beziehungsweise Vermittlung Ihrer Anfrage. Wo beide gemeinsam über Zwecke und Mittel entscheiden, geschieht das in gemeinsamer Verantwortlichkeit; wer welche Pflicht erfüllt, regelt die Vereinbarung zwischen Plattformbetreiber und Träger.\n\nWelche Daten Ihre Beratungsstelle darüber hinaus verarbeitet, steht in ihrer eigenen Datenschutzerklärung. Die sehen Sie, bevor Sie Ihre erste Nachricht schreiben.\n\nIhre Rechte: Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit, Widerspruch und Beschwerde bei der Aufsichtsbehörde. Wenden Sie sich dafür an [Kontaktweg für Betroffenenanfragen]."
 			}
 		},
 		"password": {
@@ -4312,6 +4322,20 @@
 				"DENIED": "Die Übergabe wurde abgelehnt.",
 				"CLIENT_CONSENT_DECLINED": "Die ratsuchende Person hat die Übergabe abgelehnt.",
 				"WITHDRAWN": "Das Angebot wurde zurückgezogen."
+			},
+			"pennant": {
+				"pending": "Übergabe angeboten",
+				"awaitingClient": "Übergabe: Zustimmung offen",
+				"declined": "Übergabe abgelehnt",
+				"pendingFor": "Sie haben {{name}} diese Beratung zur Übergabe angeboten. Warten auf die Antwort.",
+				"pendingNoName": "Sie haben diese Beratung einer Kolleg:in zur Übergabe angeboten. Warten auf die Antwort.",
+				"awaitingClientFor": "{{name}} hat die Übergabe angenommen. Warten auf die Zustimmung der ratsuchenden Person.",
+				"awaitingClientNoName": "Die Kolleg:in hat die Übergabe angenommen. Warten auf die Zustimmung der ratsuchenden Person.",
+				"declinedBy": "{{name}} hat die Übergabe abgelehnt.",
+				"declinedNoName": "Die Kolleg:in hat die Übergabe abgelehnt.",
+				"pendingHint": "Klicken, um den Stand zu sehen oder das Angebot zurückzuziehen.",
+				"declinedHint": "Klicken, um die Beratung erneut anzubieten.",
+				"staffOnly": "Nur für Berater:innen sichtbar."
 			}
 		},
 		"copy": "Dieser Fall ist nur als Metadaten sichtbar. Wählen Sie einen Übergabegrund und erklären Sie, warum Sie Zugriff benötigen.",
@@ -4897,7 +4921,8 @@
 			"blurred": "Nachricht mit geschwärzter Stelle"
 		},
 		"reloadButton": {
-			"label": "Erneut laden"
+			"label": "Erneut laden",
+			"autoRetry": "Die Gespräche laden gerade nicht. Wir versuchen es automatisch weiter."
 		},
 		"time": {
 			"label": {
@@ -5543,7 +5568,7 @@
 			"gender": "Geschlecht",
 			"postcode": "Postleitzahl",
 			"relation": "Art der Ratsuchenden",
-			"resort": "Beratungsfeld",
+			"resort": "Thema",
 			"state": "Bundesland",
 			"title": "Angaben des Ratsuchenden"
 		},
@@ -5732,6 +5757,29 @@
 			}
 		},
 		"step": {
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Ihr ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Sie „Anfrage annehmen“ klicken, wandert die Anfrage zu Ihren Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"title": "Gespräche",
+				"intro": "Hier finden Sie alle Gespräche, die Sie führen: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch starten Sie auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"title": "Suche",
+				"intro": "Mit der Suche finden Sie ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"title": "Ansicht und Töne",
+				"intro": "Über diesen Knopf legen Sie für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Sie erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"title": "Gespräch beginnen",
+				"intro": "Über „Erstellen“ beginnen Sie selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Sie moderieren. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Ihnen kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"title": "Meine Termine",
+				"intro": "Ihr Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ tragen Sie Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Ihnen der Rundgang „Kalender“ unter Hilfe → Rundgänge."
+			},
 			"0": {
 				"intro": "Um Ihnen die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Sie vorbereitet. <br /><br /> Sie können ihn jederzeit abbrechen oder in ihrem Profil erneut starten.",
 				"title": "Rundgang"

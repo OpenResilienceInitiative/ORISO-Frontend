@@ -13,7 +13,10 @@ import {
 } from 'vite-plus/test';
 import { apiPatchConsultantData } from '../../api';
 import { AUTHORITIES, TenantContext, UserDataContext } from '../../globalState';
-import { frontendTours } from '../productTour/tourDefinitions';
+import {
+	frontendTours,
+	INTRO_TOUR_VERSION
+} from '../productTour/tourDefinitions';
 import { tourLaunchRequestAtom } from '../productTour/tourLaunchState';
 import { registerTourHostHooks } from '../productTour/tourHostHooks';
 import { versionedTourProgressRepository } from '../productTour/versionedTourProgressRepository';
@@ -25,6 +28,21 @@ import {
 import { registerPracticeTourHostHooks } from '../../practice/practiceTourHostHooks';
 import { practiceTourProgressAtom } from '../../practice/usePracticeTourProgress';
 import { Walkthrough } from './Walkthrough';
+
+/** The watch-only Einführung's steps; its practice has as many, others. */
+const WATCH_ONLY_STEP_IDS = [
+	'intro',
+	'enquiries',
+	'my-sessions',
+	'search',
+	'view',
+	'create',
+	'archive',
+	'calendar',
+	'profile'
+];
+const stepIds = (tour: { steps: { id: string }[] }) =>
+	tour.steps.map((step) => step.id);
 
 let adapterProps: any = null;
 
@@ -191,7 +209,7 @@ describe('Walkthrough', () => {
 		).mockResolvedValueOnce([
 			{
 				tourId: 'consultant-walkthrough',
-				tourVersion: 2,
+				tourVersion: INTRO_TOUR_VERSION,
 				surface: 'frontend',
 				status: 'completed'
 			}
@@ -213,7 +231,7 @@ describe('Walkthrough', () => {
 			).mockResolvedValueOnce([
 				{
 					tourId: 'consultant-walkthrough',
-					tourVersion: 2,
+					tourVersion: INTRO_TOUR_VERSION,
 					surface: 'frontend',
 					status: status as 'completed' | 'skipped'
 				}
@@ -266,7 +284,7 @@ describe('Walkthrough', () => {
 			versionedTourProgressRepository.saveProgress
 		).toHaveBeenCalledWith({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 2,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'in_progress',
 			currentStepId: 'enquiries'
 		});
@@ -299,7 +317,7 @@ describe('Walkthrough', () => {
 			versionedTourProgressRepository.saveProgress
 		).toHaveBeenCalledWith({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 2,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'in_progress'
 		});
 	});
@@ -439,7 +457,7 @@ describe('Walkthrough', () => {
 
 		await adapterProps.onTerminalStatus({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 2,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'skipped'
 		});
 
@@ -660,7 +678,7 @@ describe('Walkthrough', () => {
 				accept()
 			);
 
-			expect(adapterProps.tour.steps).toHaveLength(5);
+			expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
 			expect(adapterProps.onBeforeStart).toBeUndefined();
 		});
 
@@ -716,18 +734,10 @@ describe('Walkthrough', () => {
 
 			await waitFor(() => expect(adapterProps).not.toBeNull());
 			expect(adapterProps.tour.id).toBe('consultant-walkthrough');
-			expect(adapterProps.tour.version).toBe(2);
+			expect(adapterProps.tour.version).toBe(INTRO_TOUR_VERSION);
 			// The watch-only rendering: no practice steps, no practice hooks.
 			expect(adapterProps.tour.dismissible).toBeUndefined();
-			expect(
-				adapterProps.tour.steps.map((s: { id: string }) => s.id)
-			).toEqual([
-				'intro',
-				'enquiries',
-				'my-sessions',
-				'archive',
-				'profile'
-			]);
+			expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
 			expect(adapterProps.onBeforeStart).toBeUndefined();
 		});
 
@@ -746,7 +756,7 @@ describe('Walkthrough', () => {
 				);
 
 				await waitFor(() => expect(adapterProps).not.toBeNull());
-				expect(adapterProps.tour.steps).toHaveLength(5);
+				expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
 				expect(lastContentKey()).toBe(
 					'walkthrough.step.6.introWithPractice'
 				);
@@ -801,7 +811,7 @@ describe('Walkthrough', () => {
 			renderWalkthrough({ ...consultant, isWalkThroughEnabled: true });
 
 			await waitFor(() => expect(adapterProps).not.toBeNull());
-			expect(adapterProps.tour.version).toBe(2);
+			expect(adapterProps.tour.version).toBe(INTRO_TOUR_VERSION);
 		});
 
 		it.each([
@@ -819,7 +829,7 @@ describe('Walkthrough', () => {
 				);
 
 				expect(adapterProps.tour.id).toBe('consultant-walkthrough');
-				expect(adapterProps.tour.steps).toHaveLength(5);
+				expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
 				expect(adapterProps.tour.dismissible).toBeUndefined();
 				expect(adapterProps.onBeforeStart).toBeUndefined();
 			}
@@ -908,7 +918,7 @@ describe('Walkthrough', () => {
 			await act(() =>
 				adapterProps.onTerminalStatus({
 					tourId: 'consultant-walkthrough',
-					tourVersion: 2,
+					tourVersion: INTRO_TOUR_VERSION,
 					status: 'completed'
 				})
 			);
@@ -917,7 +927,7 @@ describe('Walkthrough', () => {
 				versionedTourProgressRepository.saveProgress
 			).toHaveBeenCalledWith({
 				tourId: 'consultant-walkthrough',
-				tourVersion: 2,
+				tourVersion: INTRO_TOUR_VERSION,
 				status: 'in_progress',
 				currentStepId: 'enquiries'
 			});
