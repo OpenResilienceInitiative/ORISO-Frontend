@@ -3023,13 +3023,18 @@
 					},
 					"text": "Copy contact link",
 					"title": "Copy contact link to clipboard",
-					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you."
+					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you.",
+					"label": "Your contact link",
+					"description": "People seeking advice who open this link register directly with you and arrive in your counselling.",
+					"copy": "Copy",
+					"copied": "Copied",
+					"qr": "QR code"
 				}
 			},
 			"publicSlug": {
 				"info": "Use lowercase letters and digits only, separated by single hyphens (e.g. team-2), at most {{max}} characters. New slugs become active after admin approval.",
 				"input": "Public contact link name",
-				"label": "Public contact link",
+				"label": "Custom name in the link",
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
@@ -3040,10 +3045,11 @@
 				"status": {
 					"active": "Active link name: {{slug}}",
 					"empty": "No public link name is active yet. The UUID link is still used.",
-					"pending": "Waiting for admin approval: {{slug}}",
+					"pending": "Waiting for approval by an administrator: {{slug}}. Until then, the link above applies.",
 					"rejected": "The last requested link name was rejected."
 				},
-				"emptyValue": "No custom name active yet"
+				"emptyValue": "No custom name active yet",
+				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2."
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3707,6 +3713,14 @@
 			"overlay": {
 				"headline": "Your personal QR code",
 				"info": "If you share your QR code with someone, they can scan it with their phone camera to contact you directly. Alternatively, you can download the code."
+			},
+			"dialog": {
+				"title": "QR code for your contact link",
+				"description": "People seeking advice scan the code with their phone camera and register directly with you – for example on a flyer, notice or business card.",
+				"imageAlt": "QR code for your contact link",
+				"download": "Download as PNG",
+				"print": "Print",
+				"done": "Done"
 			}
 		}
 	},

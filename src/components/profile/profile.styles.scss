@@ -173,20 +173,6 @@ $profile-footer-justify-content: center !default;
 				height: $iconSize;
 			}
 		}
-
-		&__personal_link {
-			align-items: center;
-
-			& > span {
-				border: 2px solid;
-				padding: 5px;
-				cursor: pointer;
-			}
-
-			.tooltip {
-				margin-left: 10px;
-			}
-		}
 	}
 
 	&__nav {
@@ -245,32 +231,6 @@ $profile-footer-justify-content: center !default;
 
 		@include breakpoint($fromMedium) {
 			padding: 0 $grid-base-three $grid-base;
-		}
-
-		&__personal_link {
-			&__url {
-				margin-bottom: 0;
-				overflow-wrap: anywhere;
-				user-select: all;
-			}
-
-			& > span,
-			.generateQrCode {
-				margin-right: $grid-base-two;
-			}
-
-			& .button-as-link,
-			.generateQrCode > button {
-				&:focus {
-					outline: $focus-outline;
-					outline-offset: 1px;
-					border-radius: 4px;
-				}
-
-				&:focus:not(:focus-visible) {
-					outline: none;
-				}
-			}
 		}
 	}
 
@@ -890,15 +850,42 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	}
 }
 
+// The avatar grid fills the card's width; its own bounded scroll box
+// (avatarPicker.styles.scss) holds any number of motifs.
 .profile__avatarChoice {
-	max-width: 560px;
 	min-width: 0;
+}
 
-	// In the Kontaktdaten card the whole set fits; the picker's own 260px
-	// scroll box cut the first and last rows (and the selected ring) in half.
-	.avatarPicker {
-		max-height: none;
-		overflow: visible;
+// Kontaktdaten: the personal registration link, its name and the avatar.
+.profile__contactLink {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-bottom: 24px;
+
+	&__description,
+	&__hint {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #44474e);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	&__hint {
+		margin-top: -4px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	&__slugEdit {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	// ProfileValueRow's own sibling margin; the section's gap spaces them here.
+	.profileValueRow + .profileValueRow {
+		margin-top: 0;
 	}
 }
 

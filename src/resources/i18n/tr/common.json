@@ -3024,13 +3024,18 @@
 					},
 					"text": "İletişim bağlantısını kopyala",
 					"title": "Kişi bağlantısını panoya kopyala",
-					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler."
+					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler.",
+					"label": "İletişim bağlantınız",
+					"description": "Bu bağlantıyı açan danışanlar doğrudan size kaydolur ve sizin danışmanlığınıza gelir.",
+					"copy": "Kopyala",
+					"copied": "Kopyalandı",
+					"qr": "QR kodu"
 				}
 			},
 			"publicSlug": {
 				"info": "Yalnızca küçük harf ve rakam kullanın, aralarına tek tire koyun (ör. team-2), en fazla {{max}} karakter. Yeni adlar ancak bir yönetim tarafından onaylandıktan sonra etkinleşir.",
 				"input": "Herkese açık iletişim bağlantısının adı",
-				"label": "Herkese açık iletişim bağlantısı",
+				"label": "Bağlantıdaki özel ad",
 				"notification": {
 					"error": "İletişim bağlantısının adı kaydedilemedi. Lütfen biçimi kontrol edin veya başka bir ad seçin.",
 					"text": "İletişim bağlantısının adı onaya gönderildi.",
@@ -3041,10 +3046,11 @@
 				"status": {
 					"active": "Etkin bağlantı adı: {{slug}}",
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
-					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
+					"pending": "Bir yöneticinin onayı bekleniyor: {{slug}}. O zamana kadar yukarıdaki bağlantı geçerlidir.",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
 				},
-				"emptyValue": "Henüz etkin bir özel ad yok"
+				"emptyValue": "Henüz etkin bir özel ad yok",
+				"hint": "Sondaki karakter dizisi yerine bağlantı okunabilir bir ad taşıyabilir, örn. …?cid=team-2."
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3721,6 +3727,14 @@
 			"overlay": {
 				"headline": "Kişisel QR kodunuz",
 				"info": "QR kodunuzu biriyle paylaşırsanız, sizinle doğrudan iletişime geçmek için cep telefonu kamerasıyla tarayabilir. Alternatif olarak, kodu da indirebilirsiniz."
+			},
+			"dialog": {
+				"title": "İletişim bağlantınızın QR kodu",
+				"description": "Danışanlar kodu telefon kamerasıyla tarar ve doğrudan size kaydolur – örneğin bir broşürde, ilanda veya kartvizitte.",
+				"imageAlt": "İletişim bağlantınızın QR kodu",
+				"download": "PNG olarak indir",
+				"print": "Yazdır",
+				"done": "Tamam"
 			}
 		}
 	},
