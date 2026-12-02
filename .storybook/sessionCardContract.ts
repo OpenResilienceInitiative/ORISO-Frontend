@@ -40,8 +40,8 @@ export const SESSION_CARD_SURFACES = {
 const AVATAR_SELECTOR = [
 	'[data-testid="user-avatar"]',
 	'[data-testid="supervision-badge"]',
-	// A colleague's case seen by a silent member (ADR-002): the named eye
-	// mark, kept by the product owner (2 Dec 2026) in the theme's grey.
+	// The one exception, until #2721 lands: a colleague's case seen by a
+	// silent member (ADR-002) shows the named eye mark (Frank, 2 Dec 2026).
 	'.sessionsListItem__icon > [role="img"][aria-label]',
 	'.participantStack',
 	'.sessionFallbackAvatar',
@@ -69,12 +69,29 @@ const SPLIT_VARIANTS = [
 	'splitButton--primary'
 ];
 
-/** Resolves a CSS background expression on a probe inside `scope`. */
-const resolveBackground = (expression: string, scope: Element): string => {
+/**
+ * Resolves a CSS background expression on a probe inside `scope`, with the
+ * tokens as the list (`tokensFrom`, outside the card) has them. A card that
+ * repaints itself by overriding a token on its own element must not move the
+ * expected colour with it.
+ */
+const resolveBackground = (
+	expression: string,
+	scope: Element,
+	tokensFrom: Element
+): string => {
 	const probe = document.createElement('span');
 	probe.setAttribute('aria-hidden', 'true');
 	probe.style.cssText =
 		'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+	const listTokens = getComputedStyle(tokensFrom);
+	for (const token of new Set(expression.match(/--[\w-]+/g) ?? [])) {
+		// `initial` is the guaranteed-invalid value: `var()` takes its fallback.
+		probe.style.setProperty(
+			token,
+			listTokens.getPropertyValue(token).trim() || 'initial'
+		);
+	}
 	probe.style.backgroundColor = expression;
 	scope.appendChild(probe);
 	const colour = getComputedStyle(probe).backgroundColor;
@@ -155,29 +172,43 @@ const settle = (card: HTMLElement) => {
 };
 
 const cardState = (card: HTMLElement) =>
-	card.classList.contains('sessionsListItem--active')
-		? 'active'
-		: card.classList.contains('sessionsListItem--menuOpen')
-			? 'menuOpen'
-			: card.classList.contains('sessionsListItem--read')
-				? 'read'
-				: 'unread';
+	[
+		card.classList.contains('sessionsListItem--active') && 'active',
+		card.classList.contains('sessionsListItem--menuOpen') && 'menuOpen',
+		card.classList.contains('sessionsListItem--read') ? 'read' : 'unread'
+	]
+		.filter(Boolean)
+		.join(' ');
 
+/** The stylesheet's dark rules hang off this attribute, so the check does too. */
+const inDarkScheme = (card: HTMLElement) =>
+	!!card.closest('html[data-oriso-personal-scheme="dark"]');
+
+/** The fills `sessionsListItem.styles.scss` gives a card in its state. */
 const expectedSurfaces = (card: HTMLElement, content: HTMLElement) => {
-	const state = cardState(card);
-	if (state === 'active') {
+	const active = card.classList.contains('sessionsListItem--active');
+	const menuOpen = card.classList.contains('sessionsListItem--menuOpen');
+	const grouped = card.classList.contains('sessionsListItem--grouped');
+	if (menuOpen) {
+		// Grouped lists make the menu's card the second object (selected
+		// surface). Elsewhere the menu's own surface wins over the open card's,
+		// except while the open card is hovered, focused or pressed.
+		if (grouped) return [SESSION_CARD_SURFACES.selected];
+		return [
+			inDarkScheme(card)
+				? SESSION_CARD_SURFACES.menuOpenDark
+				: SESSION_CARD_SURFACES.menuOpen,
+			...(active && content.matches(':hover, :focus, :active')
+				? [SESSION_CARD_SURFACES.selected]
+				: [])
+		];
+	}
+	if (active) {
 		return [
 			SESSION_CARD_SURFACES.selected,
 			...(card.matches(':focus-within')
 				? [SESSION_CARD_SURFACES.selectedFocus]
 				: [])
-		];
-	}
-	if (state === 'menuOpen') {
-		return [
-			SESSION_CARD_SURFACES.selected,
-			SESSION_CARD_SURFACES.menuOpen,
-			SESSION_CARD_SURFACES.menuOpenDark
 		];
 	}
 	return [
@@ -220,8 +251,9 @@ export async function expectOrdinarySessionCard(card: HTMLElement) {
 
 	// 2. The list's own colour for the card's state, in every scheme.
 	const actual = getComputedStyle(content!).backgroundColor;
+	const listScope = card.parentElement ?? document.documentElement;
 	const allowed = expectedSurfaces(card, content!).map((expression) =>
-		resolveBackground(expression, content!)
+		resolveBackground(expression, content!, listScope)
 	);
 	await expect(
 		allowed,
@@ -304,7 +336,12 @@ export async function expectOrdinarySessionCard(card: HTMLElement) {
 		for (const text of [line, ...line.querySelectorAll<HTMLElement>('*')]) {
 			if (text.scrollWidth <= text.clientWidth + 1) continue;
 			const style = getComputedStyle(text);
-			if (style.overflowX === 'visible') continue;
+			// Uncut overflow runs past the line: into its neighbours, or out of
+			// the card, which then cuts it without an ellipsis.
+			await expect(
+				style.overflowX,
+				`${where}: its text spills out of its line (${label(text)})`
+			).not.toBe('visible');
 			await expect(
 				style.textOverflow === 'ellipsis' ||
 					style.webkitLineClamp !== 'none',
