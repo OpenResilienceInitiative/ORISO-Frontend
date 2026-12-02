@@ -9076,6 +9076,15 @@
 			"confirm": "Really remove?"
 		},
 		"replace": {
+			"failed": "Could not save",
+			"keep_permanent": "Leave permanently",
+			"take_back": "Take back",
+			"later": "Later",
+			"standIn": "Stand-in",
+			"returns": "Resume supervision?",
+			"temporary": "Temporary",
+			"permanent": "Permanent",
+			"duration": "Duration of change",
 			"notifyClient": "Tell the advice seeker about the change",
 			"done": "Changed: {{from}} → {{to}}. A note is in the supervision chat.",
 			"action": "Replace",

@@ -235,12 +235,17 @@ describe('ManagePeopleDialog', () => {
 			name: 'managePeople.replace.notifyClient'
 		}) as HTMLInputElement;
 		expect(notify.checked).toBe(true);
+		fireEvent.click(
+			screen.getByRole('radio', {
+				name: 'managePeople.replace.temporary'
+			})
+		);
 		confirmReplace();
 		await waitFor(() =>
 			expect(managed.replacePerson).toHaveBeenCalledWith(
 				standing,
 				{ id: 'patty', name: 'Patty Bouvier' },
-				{ reason: 'Urlaub', notifyClient: true }
+				{ reason: 'Urlaub', notifyClient: true, temporary: true }
 			)
 		);
 	});
@@ -262,7 +267,7 @@ describe('ManagePeopleDialog', () => {
 			expect(managed.replacePerson).toHaveBeenCalledWith(
 				standing,
 				{ id: 'patty', name: 'Patty Bouvier' },
-				{ reason: 'Urlaub', notifyClient: false }
+				{ reason: 'Urlaub', notifyClient: false, temporary: false }
 			)
 		);
 	});

@@ -9161,6 +9161,15 @@
 			"confirm": "Gerçekten çıkarılsın mı?"
 		},
 		"replace": {
+			"failed": "Değişiklik başarısız",
+			"keep_permanent": "Kalıcı olarak bırak",
+			"take_back": "Geri al",
+			"later": "Daha sonra",
+			"standIn": "Vekil",
+			"returns": "Süpervizyonu geri al?",
+			"temporary": "Geçici",
+			"permanent": "Kalıcı",
+			"duration": "Değişim süresi",
 			"notifyClient": "Danışanı değişiklik hakkında bilgilendir",
 			"done": "Değiştirildi: {{from}} → {{to}}. Süpervizyon sohbetinde bir not var.",
 			"action": "Değiştir",
