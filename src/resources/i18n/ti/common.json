@@ -8645,6 +8645,12 @@
 			"reason": "ምኽንያት: {{reason}}"
 		},
 		"quick": {
+			"heading": "ቅልጡፍ ፍጠር",
+			"whoFilter": "መን ይቕረብ",
+			"whoOptions": {
+				"askers": "ምኽሪ ደለይቲ",
+				"colleagues": "መሳርሕቲ"
+			},
 			"freeUnavailable": "ነጻ ግዜታት ሕጂ ኣይርከቡን።",
 			"freeLoading": "ነጻ ግዜታት ይጽዓኑ ኣለዉ …",
 			"close": "ቅልጡፍ ምእታው ዕጸው",

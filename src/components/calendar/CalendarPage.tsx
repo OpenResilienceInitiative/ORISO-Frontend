@@ -225,7 +225,7 @@ import {
 	type CalendarBandCardProps
 } from './CalendarBandCard';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import type { QuickKind } from './calendarQuickEntry';
+import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
 import './calendar.styles.scss';
@@ -848,17 +848,27 @@ export const CalendarPage = ({
 		.filter(Boolean) as Colleague[];
 	const facetVisible = (facet: CalendarEntryFacet) =>
 		facetShown(facet, onlyFacets, hiddenFacets);
+	/** #2744: the name typed in quick entry's "Mit wem?". */
+	const [quickNames, setQuickNames] = useState<string[]>([]);
 	const visible = useMemo(
 		() =>
 			entries.filter(
 				(e) =>
 					(e.ownerId === ownerId ||
 						shownColleagues.includes(e.ownerId)) &&
-					facetVisible(facetOf(e))
+					facetVisible(facetOf(e)) &&
+					entryFitsNames(e, quickNames)
 			),
 		// facetVisible reads the two facet lists
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[entries, ownerId, shownColleagues, onlyFacets, hiddenFacets]
+		[
+			entries,
+			ownerId,
+			shownColleagues,
+			onlyFacets,
+			hiddenFacets,
+			quickNames
+		]
 	);
 	/** One's own column of the list, when colleagues have theirs. */
 	const ownVisible = useMemo(
@@ -3414,6 +3424,7 @@ export const CalendarPage = ({
 		freeHoursState,
 		onRetryFreeHours,
 		onMoreDetails: moreDetails,
+		onQuickNameQuery: setQuickNames,
 		onWorkingHours: editHours
 			? () => setDialog({ type: 'workingHours' })
 			: undefined

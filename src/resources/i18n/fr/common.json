@@ -8678,6 +8678,12 @@
 			"reason": "Motif : {{reason}}"
 		},
 		"quick": {
+			"heading": "Création rapide",
+			"whoFilter": "Qui proposer",
+			"whoOptions": {
+				"askers": "Personnes conseillées",
+				"colleagues": "Collègues"
+			},
 			"freeUnavailable": "Créneaux libres indisponibles pour le moment.",
 			"freeLoading": "Chargement des créneaux libres …",
 			"close": "Fermer la saisie rapide",

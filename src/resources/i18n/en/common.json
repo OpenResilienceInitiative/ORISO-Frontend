@@ -8593,6 +8593,12 @@
 			"reason": "Reason: {{reason}}"
 		},
 		"quick": {
+			"heading": "Quick create",
+			"whoFilter": "Whom to suggest",
+			"whoOptions": {
+				"askers": "Advice seekers",
+				"colleagues": "Colleagues"
+			},
 			"freeUnavailable": "Free times are not available right now.",
 			"freeLoading": "Loading free times …",
 			"close": "Close quick entry",
