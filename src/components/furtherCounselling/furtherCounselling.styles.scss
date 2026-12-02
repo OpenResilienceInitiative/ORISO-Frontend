@@ -1,5 +1,34 @@
 /* FE#1876 recommendation card: content of a Carimat system-message bubble. */
 .furtherCounsellingCard {
+	/* The recommendation as a building block in the counsellor's bubble. */
+	&__title {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0 0 4px;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 20px;
+	}
+
+	&__titleIcon {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: var(--m3-secondary-container, #dce3ec);
+		color: var(--m3-on-secondary-container, #1b1b1c);
+
+		svg {
+			width: 16px;
+			height: 16px;
+			fill: currentcolor;
+		}
+	}
+
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
