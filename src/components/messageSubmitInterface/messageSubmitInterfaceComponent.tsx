@@ -4547,6 +4547,25 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
+	// One row: the stylesheet's resting heights are the two-row ones, so the
+	// one-row height is always set here.
+	const composerCardVars: Record<string, string> | undefined =
+		isExpandedComposer
+			? undefined
+			: isOneRow && oneRowInsets
+				? {
+						'--composer-height': `${composerCardHeight || composerMinHeight}px`,
+						'--composer-row-start': `${oneRowInsets.start}px`,
+						'--composer-row-end': `${oneRowInsets.end}px`
+					}
+				: composerCardHeight
+					? { '--composer-height': `${composerCardHeight}px` }
+					: undefined;
+	// SAFETY: React's style type has no slot for custom properties; the object
+	// above holds only --composer-* keys with px strings.
+	const composerCardStyle = composerCardVars as
+		| React.CSSProperties
+		| undefined;
 	return (
 		<div
 			ref={dockedWrapperRef}
@@ -4650,27 +4669,7 @@ export const MessageSubmitInterfaceComponent = ({
 						}}
 						onBlur={handleComposerCardBlur}
 						onTransitionEnd={handleComposerShellTransitionEnd}
-						style={
-							isExpandedComposer
-								? undefined
-								: isOneRow && oneRowInsets
-									? // One row: the stylesheet's resting heights
-										// are the two-row ones, so the one-row
-										// height is always set here.
-										({
-											'--composer-height': `${
-												composerCardHeight ||
-												composerMinHeight
-											}px`,
-											'--composer-row-start': `${oneRowInsets.start}px`,
-											'--composer-row-end': `${oneRowInsets.end}px`
-										} as React.CSSProperties)
-									: composerCardHeight
-										? ({
-												'--composer-height': `${composerCardHeight}px`
-											} as React.CSSProperties)
-										: undefined
-						}
+						style={composerCardStyle}
 					>
 						{/* Relations foundation (#435): what the next send refers to.
 						    Inside the card, between drag handle and editor. */}
