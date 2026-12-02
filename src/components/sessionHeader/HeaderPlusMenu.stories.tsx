@@ -1,7 +1,8 @@
 /**
  * The 1:1 header "+" as a menu (Frank, 17.11.2026): "Supervisor verwalten"
  * (a colleague watches along, the case stays) and "Beratung übergeben" (the
- * case moves to a colleague). Desktop only, for the assigned counsellor.
+ * case moves to a colleague). Ordinary handover stays on desktop; a
+ * Teamberatung reader can request takeover at every breakpoint.
  */
 import * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -109,6 +110,12 @@ export const TeamberatungTakeover: Story = {
 		items[1].click();
 		await expect(args.teamTakeover?.onRequest).toHaveBeenCalled();
 	}
+};
+
+/** A reading colleague can request the same takeover from a phone. */
+export const TeamberatungTakeoverPhone: Story = {
+	...TeamberatungTakeover,
+	globals: { viewport: { value: 'phone390', isRotated: false } }
 };
 
 /** The takeover waits for the advice seeker's answer: grey, says so. */

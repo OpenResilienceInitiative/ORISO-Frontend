@@ -4398,6 +4398,7 @@
 			"info": {
 				"NONE": "Aucune décision n’est demandée pour cette demande. Ce message vous informe de la consultation sans consentement préalable.",
 				"OPT_IN": "Cette demande nécessite votre accord. Sans lui, le professionnel demandeur n’a pas accès. Votre décision concerne uniquement cette demande.",
+				"takeover": "Votre accord détermine qui poursuit votre accompagnement. Si vous refusez, votre conseiller ou conseillère actuel·le reste responsable ; la personne qui a fait la demande conserve son accès en lecture existant.",
 				"OPT_OUT": "La consultation commence sans consentement préalable. Vous pouvez vous opposer à cette demande. Un transfert déjà effectué n’est pas annulé pour autant.",
 				"accessCopy": "Seuls le service compétent et le professionnel expressément autorisé ont accès. Ni les personnes extérieures ni l’exploitant de la plateforme n’y ont accès.",
 				"accessTitle": "Accès protégé",

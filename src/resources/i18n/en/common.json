@@ -4373,6 +4373,7 @@
 				"needCopy": "Another professional can help for a few hours. During holidays or illness, someone from your counselling service can take over.",
 				"choiceTitle": "Your consent",
 				"OPT_IN": "This request needs your consent. Without it, the requesting professional has no access. Your decision applies only to this request.",
+				"takeover": "Your consent decides who continues the counselling. If you decline, your current counsellor remains responsible; the requesting colleague keeps the read access they already have.",
 				"OPT_OUT": "Access starts without prior consent. You can object to this request. An already completed takeover is not reversed by that objection.",
 				"NONE": "No decision is requested for this request. This message informs you about access without prior consent.",
 				"accessTitle": "Protected access",

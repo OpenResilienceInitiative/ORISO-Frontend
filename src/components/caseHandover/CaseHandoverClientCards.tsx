@@ -488,6 +488,7 @@ export const CaseHandoverConsentCard = ({
 			<CaseHandoverInfoDialog
 				open={infoOpen}
 				mode={mode}
+				takeover={takeover}
 				onClose={() => setInfoOpen(false)}
 				onSetupNotifications={onSetupNotifications}
 			>
@@ -516,12 +517,14 @@ export const CaseHandoverConsentCard = ({
 export const CaseHandoverInfoDialog = ({
 	open,
 	mode,
+	takeover = false,
 	onClose,
 	onSetupNotifications,
 	children
 }: {
 	open: boolean;
 	mode: 'OPT_IN' | 'OPT_OUT' | 'NONE';
+	takeover?: boolean;
 	onClose: () => void;
 	onSetupNotifications?: () => void;
 	children?: React.ReactNode;
@@ -569,7 +572,13 @@ export const CaseHandoverInfoDialog = ({
 					<h3>
 						{translate('caseHandover.consent.info.choiceTitle')}
 					</h3>
-					<p>{translate(`caseHandover.consent.info.${mode}`)}</p>
+					<p>
+						{translate(
+							takeover
+								? 'caseHandover.consent.info.takeover'
+								: `caseHandover.consent.info.${mode}`
+						)}
+					</p>
 				</section>
 				<section>
 					<ProtectedAccessIcon aria-hidden focusable="false" />

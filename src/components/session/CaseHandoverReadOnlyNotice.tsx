@@ -83,7 +83,6 @@ export const CaseHandoverReadOnlyNotice = ({
 				{ownerName && takeoverFailed && (
 					<span
 						className="session__readOnlyNoteDetail"
-						role="alert"
 						data-cy="case-handover-team-takeover-failed"
 					>
 						{' '}

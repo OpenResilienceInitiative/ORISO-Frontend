@@ -137,10 +137,35 @@ describe('CaseHandoverConsentCard', () => {
 				name: 'caseHandover.consent.info.more'
 			})
 		);
-		expect(screen.getByRole('dialog')).toBeTruthy();
+		const dialog = within(screen.getByRole('dialog'));
+		expect(
+			dialog.getByText('caseHandover.consent.info.OPT_IN')
+		).toBeTruthy();
 		fireEvent.click(screen.getByTestId('m3-dialog-close'));
 		expect(approve).not.toHaveBeenCalled();
 		expect(decline).not.toHaveBeenCalled();
+	});
+
+	it('explains that declining a takeover preserves ownership and existing read access', () => {
+		render(
+			<CaseHandoverConsentCard
+				takeover
+				onApprove={vi.fn()}
+				onDecline={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			})
+		);
+		const dialog = within(screen.getByRole('dialog'));
+		expect(
+			dialog.getByText('caseHandover.consent.info.takeover')
+		).toBeTruthy();
+		expect(
+			dialog.queryByText('caseHandover.consent.info.OPT_IN')
+		).toBeNull();
 	});
 
 	it('keeps notification setup actionable without putting a current-request decision in the optional overview', async () => {

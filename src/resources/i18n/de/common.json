@@ -4427,6 +4427,7 @@
 				"needCopy": "Eine weitere Fachkraft kann kurz unterstützen, etwa für einige Stunden. Bei Urlaub oder Krankheit kann jemand aus Ihrer Beratungsstelle übernehmen.",
 				"choiceTitle": "Ihre Einwilligung",
 				"OPT_IN": "Für diese Anfrage ist Ihre Zustimmung nötig. Ohne sie erhält die anfragende Fachkraft keinen Zugriff. Ihre Entscheidung gilt nur für diese Anfrage.",
+				"takeover": "Ihre Zustimmung entscheidet, wer die Beratung weiterführt. Wenn Sie ablehnen, bleibt die bisherige Beratungsperson zuständig; die anfragende Fachkraft behält ihre bereits bestehende Leseeinsicht.",
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Sie können dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert Sie über die Einsichtnahme ohne vorherige Einwilligung.",
 				"accessTitle": "Geschützter Zugriff",

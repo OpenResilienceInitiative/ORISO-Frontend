@@ -173,9 +173,10 @@ describe('CaseHandoverReadOnlyNotice: Teamberatung takeover (FE#2494 *4)', () =>
 		render(
 			<CaseHandoverReadOnlyNotice ownerName="Marge S." takeoverFailed />
 		);
-		expect(screen.getByRole('alert').textContent).toContain(
+		expect(screen.getByRole('status').textContent).toContain(
 			'caseHandover.readOnly.teamTakeoverFailed'
 		);
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
 	it('shows no takeover line to a co-access viewer', () => {

@@ -1250,10 +1250,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							});
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
-						const teamTakeover =
-							!untilL && !isPracticeConversation
-								? props.teamTakeover
-								: undefined;
+						const teamTakeover = !isPracticeConversation
+							? props.teamTakeover
+							: undefined;
 						const plusOpensMenu =
 							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
