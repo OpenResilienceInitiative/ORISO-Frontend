@@ -71,6 +71,10 @@ import {
 	peopleSearchHintKeys
 } from '../session/caseHandoverHelpers';
 import { useCaseHandoverPaneSlot } from '../caseHandover/CaseHandoverPaneSlot';
+import {
+	CaseHandoverSearchHelp,
+	CaseHandoverSearchScope
+} from './CaseHandoverSearchHelp';
 import './sessionsList.styles';
 import { SCROLL_PAGINATE_THRESHOLD } from './sessionsListConfig';
 import clsx from 'clsx';
@@ -2578,6 +2582,37 @@ export const SessionsList = ({
 			/>
 		</section>
 	) : null;
+	/**
+	 * ADR-024 #6 (#2716): until the first case is chosen, the right pane
+	 * explains the step instead of staying empty — on desktop only, where the
+	 * pane stands beside the list (a phone goes through the search circle),
+	 * and never over a conversation that is open there.
+	 */
+	const conversationOpen = !/(?:sessionView|sessionPreview|view)\/?$/.test(
+		location.pathname
+	);
+	const caseHandoverHelpOpen =
+		showCaseHandoverBatchUi &&
+		caseHandoverBatchMode &&
+		caseHandoverSelectedIds.length === 0 &&
+		candidateSessions.length > 0 &&
+		!caseHandoverFullScreen &&
+		!conversationOpen;
+	const { pickedPeople } = caseHandoverSearch;
+	const caseHandoverSearchScope = useMemo<CaseHandoverSearchScope>(
+		() =>
+			pickedPeople.length > 0
+				? {
+						kind: 'person',
+						names: pickedPeople.map((person) => person.name),
+						role:
+							pickedPeople[0].role === 'consultant'
+								? 'counsellor'
+								: 'asker'
+					}
+				: { kind: 'agency' },
+		[pickedPeople]
+	);
 	const unmatchedDrafts = React.useMemo(() => {
 		if (sessionToolbarChip !== 'drafts') {
 			return [];
@@ -3441,6 +3476,12 @@ export const SessionsList = ({
 				caseHandoverPaneSlot &&
 				!caseHandoverFullScreen &&
 				createPortal(caseHandoverPane, caseHandoverPaneSlot)}
+			{caseHandoverHelpOpen &&
+				caseHandoverPaneSlot &&
+				createPortal(
+					<CaseHandoverSearchHelp scope={caseHandoverSearchScope} />,
+					caseHandoverPaneSlot
+				)}
 			{caseHandoverPaneOpen && caseHandoverFullScreen && (
 				<CaseHandoverReasonFullScreen
 					open={caseHandoverFullScreenOpen}

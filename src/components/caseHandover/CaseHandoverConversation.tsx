@@ -46,12 +46,14 @@ export const CaseHandoverConversation = ({
 	const [recommendation, setRecommendation] = useState(false);
 	const [setupStarted, setSetupStarted] = useState(false);
 	const [focusRequest, setFocusRequest] = useState(0);
+	const [ruleSaveFailed, setRuleSaveFailed] = useState(false);
 	const notificationMessage = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		setNotificationsOpen(false);
 		setRecommendation(false);
 		setSetupStarted(false);
 		setFocusRequest(0);
+		setRuleSaveFailed(false);
 	}, [sessionId, tenant?.id, userData?.userId]);
 
 	useEffect(() => {
@@ -67,6 +69,31 @@ export const CaseHandoverConversation = ({
 		return () => window.clearTimeout(timer);
 	}, [focusRequest]);
 
+	const recommendAfterStrengthening = (alwaysAsk: boolean) => {
+		if (!alwaysAsk) setRecommendation(false);
+		if (
+			future.didStrengthen() &&
+			channels.emailAllowed &&
+			!consentEmailActive
+		)
+			setRecommendation(true);
+	};
+	/* Offered in the objection popup only while there is a rule to switch on
+	   (product owner, 2 Dec 2026); saved with the same read-back as the
+	   setting itself. */
+	const alwaysAskInFuture =
+		sessionId &&
+		future.preference &&
+		!future.preference.alwaysAskBeforeAdditionalAccess &&
+		!future.saving
+			? () => {
+					setRuleSaveFailed(false);
+					future
+						.save(true)
+						.then(recommendAfterStrengthening)
+						.catch(() => setRuleSaveFailed(true));
+				}
+			: undefined;
 	const futureControl = sessionId ? (
 		<>
 			{future.loading && (
@@ -90,15 +117,7 @@ export const CaseHandoverConversation = ({
 					}
 					disabled={future.loading || future.saving}
 					onSave={future.save}
-					onSaved={(alwaysAsk) => {
-						if (!alwaysAsk) setRecommendation(false);
-						if (
-							future.didStrengthen() &&
-							channels.emailAllowed &&
-							!consentEmailActive
-						)
-							setRecommendation(true);
-					}}
+					onSaved={recommendAfterStrengthening}
 				/>
 			)}
 		</>
@@ -107,6 +126,14 @@ export const CaseHandoverConversation = ({
 		<>
 			<CaseHandoverConsentCard
 				{...consent}
+				error={
+					// '' means "no decision error" and must not hide this one.
+					consent.error ||
+					(ruleSaveFailed
+						? t('caseHandover.standingPreference.saveFailed')
+						: undefined)
+				}
+				onAlwaysAskInFuture={alwaysAskInFuture}
 				futurePreference={futureControl}
 				futurePreferenceInDialog={futureControl}
 				onSetupNotifications={

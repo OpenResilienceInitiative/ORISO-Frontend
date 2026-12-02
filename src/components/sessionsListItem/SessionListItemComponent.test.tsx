@@ -789,6 +789,21 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.queryByTestId('supervision-badge')).toBeNull();
 	});
 
+	/* Frank (2 Dec 2026): the eye says "you do not see this", quietly in
+	   grey from the theme, not in a fixed red. */
+	it('draws the silent-member eye in the theme grey, not a fixed red', async () => {
+		renderItem(makeSession(), makeUserData(ME));
+		await nextTick();
+		const mark = screen
+			.getByTestId('silent-member-eye')
+			.closest('[role="img"]') as HTMLElement;
+		expect(mark.className).toContain('sessionsListItem__silentMemberEye');
+		// No inline colour at all: jsdom serialises `#fde8e8` as
+		// `rgb(253, 232, 232)`, so a hex match could never catch the old red.
+		// The colour comes from the class (theme tokens) only.
+		expect(mark.hasAttribute('style')).toBe(false);
+	});
+
 	/* Frank (2 Dec 2026): a locked case found for handover is an ordinary card
 	   with the person's avatar. Shazia on #2708: only that card — a case the
 	   counsellor can already read keeps its eye in the same selection list. */

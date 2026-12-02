@@ -3669,6 +3669,38 @@
 			"everywhere": "Gilt für Ihr Konto, auch in anderen Browsern.",
 			"saveError": "Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
 		},
+		"appointmentDelegation": {
+			"title": "Termine verwalten lassen",
+			"description": "Wer darf Ihre Termine absagen oder neu vorschlagen, wenn Sie ausfallen?",
+			"modeLegend": "Wer darf das?",
+			"mode": {
+				"agency": "Ganze Stelle",
+				"selected": "Ausgewählte",
+				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die Sie unten abwählen.",
+				"selectedHint": "Nur die Kolleg:innen, die Sie unten hinzufügen."
+			},
+			"exceptions": {
+				"hint": "Wählen Sie Personen ab, die Ihre Termine nicht verwalten sollen.",
+				"search": "Kolleg:in suchen",
+				"noMatches": "Niemand gefunden.",
+				"summary": "Berechtigt: {{allowed}} von {{total}}"
+			},
+			"selected": {
+				"legend": "Berechtigt",
+				"picker": "Kolleg:in hinzufügen",
+				"empty": "Noch niemand ausgewählt – bis dahin darf niemand Ihre Termine verwalten.",
+				"remove": "{{name}} entfernen"
+			},
+			"severalCentres": "Sie arbeiten in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
+			"noColleagues": "In dieser Beratungsstelle gibt es noch keine weiteren Kolleg:innen.",
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt Ihrer Fälle sehen sie dadurch nicht.",
+			"loading": "Einstellung wird geladen …",
+			"loadError": "Die Einstellung konnte nicht geladen werden.",
+			"saveError": "Nicht gespeichert. Ihre letzte Änderung wurde zurückgenommen.",
+			"retry": "Erneut versuchen",
+			"saving": "Wird gespeichert …",
+			"saved": "Gespeichert"
+		},
 		"notificationsCard": {
 			"title": "Benachrichtigungen",
 			"description": "Wie und wo wir Sie auf Neues hinweisen.",
@@ -3737,7 +3769,8 @@
 			"greeting": "Ihre Anfrage ist bei uns eingegangen. Eine Beraterin oder ein Berater meldet sich bei Ihnen."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Guten Tag, danke für Ihre Nachricht. Eine Beratung läuft hier schriftlich und vertraulich ab."
+			"acceptedCaseMessage": "Guten Tag, danke für Ihre Nachricht. Eine Beratung läuft hier schriftlich und vertraulich ab.",
+			"draft": "Gern beantworte ich Ihre Frage zum Ablauf: Sie schreiben uns, und wir antworten meist innerhalb von zwei Werktagen."
 		},
 		"names": {
 			"agency": "Übungsstelle",
@@ -4400,6 +4433,7 @@
 				"needCopy": "Eine weitere Fachkraft kann kurz unterstützen, etwa für einige Stunden. Bei Urlaub oder Krankheit kann jemand aus Ihrer Beratungsstelle übernehmen.",
 				"choiceTitle": "Ihre Einwilligung",
 				"OPT_IN": "Für diese Anfrage ist Ihre Zustimmung nötig. Ohne sie erhält die anfragende Fachkraft keinen Zugriff. Ihre Entscheidung gilt nur für diese Anfrage.",
+				"takeover": "Ihre Zustimmung entscheidet, wer die Beratung weiterführt. Wenn Sie ablehnen, bleibt die bisherige Beratungsperson zuständig; die anfragende Fachkraft behält ihre bereits bestehende Leseeinsicht.",
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Sie können dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert Sie über die Einsichtnahme ohne vorherige Einwilligung.",
 				"accessTitle": "Geschützter Zugriff",
@@ -4411,6 +4445,12 @@
 				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.",
 				"takeoverContinues": "Ihr Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in Ihrer Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte Ihren Fall übernehmen",
+				"copy": "Wenn Sie zustimmen, führt diese Person Ihre Beratung weiter. Wenn Sie ablehnen, bleibt alles wie bisher.",
+				"approve": "Zustimmen",
+				"decline": "Ablehnen"
 			}
 		},
 		"denied": {
@@ -4542,11 +4582,14 @@
 			"notice": "Nur Lesezugriff: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"noticeUntil": "Nur Lesezugriff bis {{until}}: Sie können diese Beratung mitlesen, aber keine Nachrichten senden.",
 			"extend": "Zugriff verlängern",
-			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten."
+			"teamNotice": "Teamberatung: Sie lesen mit. Nur {{name}} schreibt in diesem Fall Nachrichten.",
+			"teamTakeoverPending": "Sie haben die Übernahme angefragt. Sobald die ratsuchende Person zustimmt, schreiben Sie in diesem Fall.",
+			"teamTakeoverFailed": "Die Übernahme konnte nicht angefragt werden. Bitte versuchen Sie es erneut."
 		},
 		"objectConfirm": {
 			"title": "Dieser Übergabe widersprechen?",
-			"confirm": "Ja, widersprechen"
+			"confirm": "Ja, widersprechen",
+			"alwaysAskOption": "Künftig vor jedem Zugriff fragen"
 		},
 		"alwaysAskConfirm": {
 			"title": "Wirklich jedes Mal selbst zustimmen?",
@@ -4568,6 +4611,12 @@
 			"continue": "Weiter",
 			"cancel": "Abbrechen",
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
+		},
+		"searchHelp": {
+			"titleAgency": "Fälle der Beratungsstelle auswählen",
+			"titlePerson": "Fälle von {{name}} auswählen",
+			"body": "Hake links jeden Fall an, den du übernehmen möchtest. Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal. Sobald ein Fall ausgewählt ist, wählst du hier den Grund.",
+			"demoAllOfPerson": "Alle Fälle einer Person auswählen"
 		}
 	},
 	"supervisorDialog": {
@@ -6183,7 +6232,10 @@
 			"plusMenu": {
 				"menuLabel": "Hinzufügen oder übergeben",
 				"supervisionHint": "Eine Kollegin oder ein Kollege schaut mit. Der Fall bleibt bei Ihnen.",
-				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab."
+				"handoverHint": "Der Fall geht ganz an eine Kollegin oder einen Kollegen. Sie geben ihn ab.",
+				"teamTakeover": "Fall übernehmen",
+				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
+				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
 		}
 	},
@@ -7225,6 +7277,40 @@
 				"draftsCenter": {
 					"title": "Alle Entwürfe",
 					"intro": "Hier stehen alle Entwürfe, gespeichert pro Chat und Thread. Öffnen Sie einen Entwurf, um weiterzuschreiben, oder löschen Sie ihn."
+				},
+				"practiceIntro": {
+					"title": "Übung: Zeitstrahl und Entwürfe",
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie lesen neue Einträge im Zeitstrahl, markieren sie als gelesen und schreiben einen liegengebliebenen Entwurf zu Ende."
+				},
+				"practiceTimeline": {
+					"intro": "Links die Ereignisse aus Ihren Chats, neue mit einem Punkt, rechts das Gespräch zum gewählten Eintrag. Den neuesten Eintrag hat der Zeitstrahl schon geöffnet, damit gilt er als gelesen."
+				},
+				"practiceOpenEntry": {
+					"title": "Einen Eintrag öffnen",
+					"intro": "Klicken Sie auf „Anfrage angenommen“: Rechts sehen Sie das Gespräch, zu dem der Eintrag gehört."
+				},
+				"practiceMarkAllRead": {
+					"intro": "Der Eintrag aus dem Team-Chat ist noch ungelesen. Klicken Sie auf „Alle als gelesen markieren“: Die Nachrichten in den Chats bleiben davon unberührt."
+				},
+				"practiceDraftsFilter": {
+					"title": "Nach Entwürfen filtern",
+					"intro": "Klicken Sie auf den Filter „Entwürfe“: Der Zeitstrahl zeigt dann nur Ihre ungesendeten Nachrichten."
+				},
+				"practiceOpenDraft": {
+					"title": "Den Entwurf finden",
+					"intro": "Klicken Sie auf „Entwurf gespeichert“. Ungesendete Nachrichten gehen nicht verloren, sie bleiben pro Chat gespeichert."
+				},
+				"practiceContinue": {
+					"title": "Weiterschreiben",
+					"intro": "Klicken Sie auf „Chat öffnen“: Das Gespräch öffnet sich, und Ihr Entwurf steht schon im Eingabefeld."
+				},
+				"practiceSend": {
+					"title": "Entwurf senden",
+					"intro": "Ergänzen Sie den Text, wenn Sie möchten, und klicken Sie auf „Nachricht senden“. In der Übung erreicht die Nachricht nur die erfundene Person."
+				},
+				"practiceDone": {
+					"title": "Geschafft",
+					"intro": "Sie haben neue Einträge gelesen, als gelesen markiert, einen geöffnet und einen Entwurf zu Ende geschrieben. Im echten Zeitstrahl sehen Sie so auf einen Blick, was in all Ihren Chats neu ist."
 				}
 			}
 		},

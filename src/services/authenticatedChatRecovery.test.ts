@@ -8,6 +8,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import {
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
 	initializeChatRecovery,
 	sealRecoveryUnderFirstPassword,
 	startAuthenticatedChatRecovery
@@ -23,6 +24,11 @@ const enroll = vi.hoisted(() => vi.fn());
 const recover = vi.hoisted(() => vi.fn());
 const evidence = vi.hoisted(() => vi.fn());
 const runtimeStatus = vi.hoisted(() => vi.fn());
+const activate = vi.hoisted(() => vi.fn());
+vi.mock('./matrixKeyBackupActivation', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./matrixKeyBackupActivation')>()),
+	ensureKeyBackupActive: activate
+}));
 vi.mock('./recoveryReminderState', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./recoveryReminderState')>()),
 	setRecoveryRuntimeStatus: runtimeStatus
@@ -65,6 +71,80 @@ beforeEach(() => {
 	setup.mockResolvedValue('synthetic-key');
 	recover.mockResolvedValue({ kind: 'not-enrolled' });
 	evidence.mockResolvedValue(false);
+	activate.mockResolvedValue('active');
+});
+describe('key backup activation on sign-in (#2710)', () => {
+	it('activates an existing backup this device can read but does not use yet', async () => {
+		status.mockResolvedValue(healthy);
+		const c = client();
+		await initializeChatRecovery(c, { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).toHaveBeenCalledWith(c);
+		expect(setup).not.toHaveBeenCalled();
+	});
+	it('keeps the reported status when the activation rejects', async () => {
+		status.mockResolvedValue(healthy);
+		activate.mockRejectedValue(new Error('synthetic'));
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).toHaveBeenCalledOnce();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'ready'
+		);
+	});
+	it('does not let a stalled activation hold the status at pending', async () => {
+		vi.useFakeTimers();
+		try {
+			status.mockResolvedValue(healthy);
+			activate.mockReturnValue(new Promise(() => undefined));
+			const run = initializeChatRecovery(
+				client(),
+				{ mode: 'RECOVERY_KEY' },
+				null
+			);
+			await vi.advanceTimersByTimeAsync(KEY_BACKUP_ACTIVATION_TIMEOUT_MS);
+			await expect(run).resolves.toBe('ready');
+			expect(runtimeStatus).not.toHaveBeenCalledWith(
+				'@synthetic:test',
+				'retryable-failure'
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('leaves a backup this device cannot read to the recovery prompt', async () => {
+		status.mockResolvedValue({ ...healthy, keyStorageOutOfSync: true });
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).not.toHaveBeenCalled();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'needs-recovery-key'
+		);
+	});
+	it('does not activate when the server has no backup', async () => {
+		status.mockResolvedValue({ ...healthy, serverBackupExists: false });
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).not.toHaveBeenCalled();
+	});
+	it('reports nothing more when cancelled during the activation', async () => {
+		status.mockResolvedValue(healthy);
+		let cancelled = false;
+		activate.mockImplementation(async () => {
+			cancelled = true;
+			return 'enabled';
+		});
+		await expect(
+			initializeChatRecovery(
+				client(),
+				{ mode: 'RECOVERY_KEY' },
+				null,
+				() => cancelled
+			)
+		).resolves.toBeUndefined();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'pending'
+		);
+	});
 });
 describe('authenticated setup coordination', () => {
 	it('creates ordinary recovery once and enrolls the exact same key for the immutable password mode', async () => {

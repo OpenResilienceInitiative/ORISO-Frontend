@@ -121,9 +121,49 @@ export const PendingOptIn: Story = {
 		);
 	}
 };
+/**
+ * Product owner, 2 Dec 2026: the opt-out notice keeps one switch. The rule
+ * is offered in the objection popup and saved only when ticked and
+ * confirmed; "Learn more" and a reload read it back.
+ */
 export const ActiveOptOut: Story = {
-	...PendingOptIn,
-	args: { mode: 'OPT_OUT', consentGranted: true }
+	args: { mode: 'OPT_OUT', consentGranted: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+		const request = await canvas.findByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		expect(
+			canvas.queryByRole('switch', {
+				name: 'Always ask before additional access'
+			})
+		).not.toBeInTheDocument();
+		await userEvent.click(request.closest('label') as HTMLElement);
+		const popup = within(await page.findByRole('dialog'));
+		await userEvent.click(
+			await popup.findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		);
+		await userEvent.click(
+			popup.getByRole('button', { name: 'Yes, object' })
+		);
+		await waitFor(() =>
+			expect(page.queryByRole('dialog')).not.toBeInTheDocument()
+		);
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Learn more' })
+		);
+		const dialog = within(await page.findByRole('dialog'));
+		await waitFor(() =>
+			expect(
+				dialog.getByRole('switch', {
+					name: 'Always ask before additional access'
+				})
+			).toBeChecked()
+		);
+	}
 };
 export const SilentInformation: Story = {
 	...PendingOptIn,

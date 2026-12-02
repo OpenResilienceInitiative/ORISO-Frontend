@@ -3631,6 +3631,38 @@
 			"everywhere": "Applies to your account, also in other browsers.",
 			"saveError": "Your choice could not be saved. Please try again."
 		},
+		"appointmentDelegation": {
+			"title": "Let others manage my appointments",
+			"description": "Who may cancel or re-propose your appointments if you are unavailable?",
+			"modeLegend": "Who may do this?",
+			"mode": {
+				"agency": "Whole centre",
+				"selected": "Selected",
+				"agencyHint": "All colleagues of the centre, except the ones you deselect below.",
+				"selectedHint": "Only the colleagues you add below."
+			},
+			"exceptions": {
+				"hint": "Deselect the people who should not manage your appointments.",
+				"search": "Search colleague",
+				"noMatches": "Nobody found.",
+				"summary": "Allowed: {{allowed}} of {{total}}"
+			},
+			"selected": {
+				"legend": "Allowed",
+				"picker": "Add colleague",
+				"empty": "Nobody selected yet – until then nobody may manage your appointments.",
+				"remove": "Remove {{name}}"
+			},
+			"severalCentres": "You work in several counselling centres. Each one has its own setting.",
+			"noColleagues": "There are no other colleagues in this centre yet.",
+			"note": "They can cancel future appointments or propose a new one. This does not let them see the content of your cases.",
+			"loading": "Loading setting …",
+			"loadError": "The setting could not be loaded.",
+			"saveError": "Not saved. Your last change was undone.",
+			"retry": "Try again",
+			"saving": "Saving …",
+			"saved": "Saved"
+		},
 		"notificationsCard": {
 			"title": "Notifications",
 			"description": "How and where we tell you about something new.",
@@ -3699,7 +3731,8 @@
 			"greeting": "Your request has reached us. A counsellor will get back to you."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Hello, thank you for your message. Counselling here is written and confidential."
+			"acceptedCaseMessage": "Hello, thank you for your message. Counselling here is written and confidential.",
+			"draft": "I am happy to answer your question about how it works: you write to us, and we usually reply within two working days."
 		},
 		"names": {
 			"agency": "Practice agency",
@@ -4346,6 +4379,7 @@
 				"needCopy": "Another professional can help for a few hours. During holidays or illness, someone from your counselling service can take over.",
 				"choiceTitle": "Your consent",
 				"OPT_IN": "This request needs your consent. Without it, the requesting professional has no access. Your decision applies only to this request.",
+				"takeover": "Your consent decides who continues the counselling. If you decline, your current counsellor remains responsible; the requesting colleague keeps the read access they already have.",
 				"OPT_OUT": "Access starts without prior consent. You can object to this request. An already completed takeover is not reversed by that objection.",
 				"NONE": "No decision is requested for this request. This message informs you about access without prior consent.",
 				"accessTitle": "Protected access",
@@ -4357,6 +4391,12 @@
 				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
+			},
+			"takeover": {
+				"title": "A new counsellor would like to take over your case",
+				"copy": "If you agree, this person will continue your counselling. If you decline, nothing changes.",
+				"approve": "Agree",
+				"decline": "Decline"
 			}
 		},
 		"denied": {
@@ -4488,11 +4528,14 @@
 			"notice": "Read-only access: you can follow this conversation but cannot send messages.",
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
-			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it.",
+			"teamTakeoverPending": "You asked to take over this case. As soon as the advice seeker agrees, you write in it.",
+			"teamTakeoverFailed": "The takeover could not be requested. Please try again."
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
-			"confirm": "Yes, object"
+			"confirm": "Yes, object",
+			"alwaysAskOption": "Ask before every access from now on"
 		},
 		"alwaysAskConfirm": {
 			"title": "Really give your consent every time?",
@@ -4514,6 +4557,12 @@
 			"continue": "Continue",
 			"cancel": "Cancel",
 			"emptyHint": "Select at least one case."
+		},
+		"searchHelp": {
+			"titleAgency": "Select cases of the counselling centre",
+			"titlePerson": "Select cases of {{name}}",
+			"body": "Tick each case on the left that you want to take over. The arrow next to “Select case” selects all cases of one person at once. As soon as a case is selected, you give the reason here.",
+			"demoAllOfPerson": "Select all cases of one person"
 		}
 	},
 	"supervisorDialog": {
@@ -6108,7 +6157,10 @@
 			"plusMenu": {
 				"menuLabel": "Add or hand over",
 				"supervisionHint": "A colleague watches along. The case stays with you.",
-				"handoverHint": "The case moves to a colleague. You hand it over completely."
+				"handoverHint": "The case moves to a colleague. You hand it over completely.",
+				"teamTakeover": "Take over the case",
+				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
+				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
 		}
 	},
@@ -7150,6 +7202,40 @@
 				"draftsCenter": {
 					"title": "All drafts",
 					"intro": "All drafts are listed here, saved per chat and thread. Open a draft to keep writing, or delete it."
+				},
+				"practiceIntro": {
+					"title": "Practice: timeline and drafts",
+					"intro": "This is a practice run: all people are made up, nothing is sent or saved. You read new timeline entries, mark them as read and finish a draft you left unsent."
+				},
+				"practiceTimeline": {
+					"intro": "On the left are the events from your chats, new ones with a dot; on the right the conversation of the selected entry. The timeline has already opened the newest entry, so it counts as read."
+				},
+				"practiceOpenEntry": {
+					"title": "Open an entry",
+					"intro": "Click “Request accepted”: on the right you see the conversation the entry belongs to."
+				},
+				"practiceMarkAllRead": {
+					"intro": "The team chat entry is still unread. Click “Mark all as read”: the messages in your chats stay as they are."
+				},
+				"practiceDraftsFilter": {
+					"title": "Filter for drafts",
+					"intro": "Click the “Drafts” filter: the timeline then shows only your unsent messages."
+				},
+				"practiceOpenDraft": {
+					"title": "Find the draft",
+					"intro": "Click “Draft saved”. Unsent messages are not lost; they are kept per chat."
+				},
+				"practiceContinue": {
+					"title": "Keep writing",
+					"intro": "Click “Open chat”: the conversation opens with your draft already in the input field."
+				},
+				"practiceSend": {
+					"title": "Send the draft",
+					"intro": "Add to the text if you like and click “Send message”. In practice the message only reaches the made-up person."
+				},
+				"practiceDone": {
+					"title": "Done",
+					"intro": "You read new entries, marked them as read, opened one and finished a draft. In the real timeline this shows you at a glance what is new in all your chats."
 				}
 			}
 		},

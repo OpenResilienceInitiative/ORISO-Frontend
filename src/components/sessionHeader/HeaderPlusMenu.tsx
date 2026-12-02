@@ -8,6 +8,10 @@
  * CompactActionMenu owns its own trigger, so it cannot replace the header "+"
  * (pending state, avatar overlay, practice tour). This menu uses the same
  * shared atoms: useChatMenuPosition, MenuBackdrop, and Popover.
+ *
+ * FE#2494 *4 (Frank, 30.11.2026): in a Teamberatung case a reading colleague
+ * gets "Fall übernehmen" instead: the advice seeker is asked to agree, then the
+ * colleague becomes the counsellor. "Beratung übergeben" stays hidden there.
  */
 import * as React from 'react';
 import { useEffect, useRef } from 'react';
@@ -33,7 +37,14 @@ export interface HeaderPlusMenuProps {
 	/** Why supervision cannot be managed here, shown on the disabled entry. */
 	supervisionUnavailableLabel?: string;
 	onSupervision: () => void;
-	onHandover: () => void;
+	/** "Beratung übergeben"; omitted where the case is not handed over (Teamberatung). */
+	onHandover?: () => void;
+	/** Teamberatung: the reading colleague takes the case over, with consent. */
+	teamTakeover?: {
+		/** A takeover is already waiting for the advice seeker's answer. */
+		pending: boolean;
+		onRequest: () => void;
+	};
 	onClose: () => void;
 }
 
@@ -43,6 +54,7 @@ export const HeaderPlusMenu = ({
 	supervisionUnavailableLabel,
 	onSupervision,
 	onHandover,
+	teamTakeover,
 	onClose
 }: HeaderPlusMenuProps) => {
 	const { t: translate } = useTranslation();
@@ -164,20 +176,44 @@ export const HeaderPlusMenu = ({
 							onSupervision();
 						}}
 					/>
-					<ChatMenuDropdownItem
-						role="menuitem"
-						data-cy="session-header-plus-handover"
-						icon={<HandoverIcon aria-hidden="true" />}
-						title={translate('caseHandover.offer.open')}
-						description={translate(
-							'sessionHeader.supervisor.plusMenu.handoverHint'
-						)}
-						onClick={() => {
-							opener.current?.focus();
-							onClose();
-							onHandover();
-						}}
-					/>
+					{onHandover && (
+						<ChatMenuDropdownItem
+							role="menuitem"
+							data-cy="session-header-plus-handover"
+							icon={<HandoverIcon aria-hidden="true" />}
+							title={translate('caseHandover.offer.open')}
+							description={translate(
+								'sessionHeader.supervisor.plusMenu.handoverHint'
+							)}
+							onClick={() => {
+								opener.current?.focus();
+								onClose();
+								onHandover();
+							}}
+						/>
+					)}
+					{teamTakeover && (
+						<ChatMenuDropdownItem
+							role="menuitem"
+							data-cy="session-header-plus-team-takeover"
+							icon={<HandoverIcon aria-hidden="true" />}
+							title={translate(
+								'sessionHeader.supervisor.plusMenu.teamTakeover'
+							)}
+							description={translate(
+								teamTakeover.pending
+									? 'sessionHeader.supervisor.plusMenu.teamTakeoverPending'
+									: 'sessionHeader.supervisor.plusMenu.teamTakeoverHint'
+							)}
+							disabled={teamTakeover.pending}
+							onClick={() => {
+								if (teamTakeover.pending) return;
+								opener.current?.focus();
+								onClose();
+								teamTakeover.onRequest();
+							}}
+						/>
+					)}
 				</ChatMenuDropdown>
 			</Popover>
 		</>

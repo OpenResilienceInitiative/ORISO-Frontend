@@ -903,6 +903,24 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
+	// Silent member (ADR-002): "you do not see this" — quiet theme grey,
+	// not red (Frank, 2 Dec 2026). Tokens follow light, dark and contrast.
+	&__silentMemberEye {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background-color: var(--m3-surface-container-highest, #e5e2e2);
+
+		svg {
+			width: 24px;
+			height: 24px;
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
 	&__icon {
 		> .chatAvatarOutline {
 			@include chat-avatar-small-halo(
@@ -1702,6 +1720,27 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border: 1px solid var(--m3-primary, #a5000a);
 		background: var(--m3-surface, #ffffff);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+		// The same options drawn in place in the search help's demo (#2716):
+		// in the flow, under the button, space kept while they are hidden.
+		&--illustration {
+			position: static;
+			margin-top: $grid-base;
+			text-align: left;
+			opacity: 0;
+			transform: translateY(-4px);
+
+			@media (prefers-reduced-motion: no-preference) {
+				transition:
+					opacity 0.2s ease-out,
+					transform 0.2s ease-out;
+			}
+
+			&.sessionsListItem__handoverActionMenu--shown {
+				opacity: 1;
+				transform: none;
+			}
+		}
 	}
 
 	&__handoverActionMenuItem {

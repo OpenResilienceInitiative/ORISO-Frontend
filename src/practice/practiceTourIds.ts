@@ -32,6 +32,13 @@ export const PRACTICE_GROUP_CIRCLE_TOUR_ID = 'consultant-group-circle';
  */
 export const PRACTICE_CALENDAR_TOUR_ID = 'consultant-calendar';
 /**
+ * FE#2545: the Zeitstrahl und Entwürfe topic tour. Where practice is open the
+ * counsellor reads, marks and opens practice timeline entries and continues
+ * a practice draft; elsewhere the Help list keeps its explanation tour under
+ * the same id.
+ */
+export const PRACTICE_TIMELINE_TOUR_ID = 'consultant-timeline';
+/**
  * The Teamberatung topic tour: the counsellor switches the team chat of a
  * practice enquiry on, asks the team, hears back and switches it off. It
  * exists only as practice (no explanation tour), like Supervision.
@@ -62,6 +69,7 @@ export const PRACTICE_TOUR_IDS = [
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_TIMELINE_TOUR_ID,
 	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 ] as const;
 

@@ -588,7 +588,6 @@ it('a forbidden future-preference HTTP load exposes retry rather than an invente
 
 it.each([
 	['pending opt-in', { mode: 'OPT_IN' as const }],
-	['active opt-out', { mode: 'OPT_OUT' as const, consentGranted: true }],
 	['silent information', { mode: 'NONE' as const }],
 	[
 		'closed request',
@@ -625,6 +624,134 @@ it.each([
 		expect(decline).not.toHaveBeenCalled();
 	}
 );
+/* Product owner, 2 Dec 2026: the opt-out notice keeps one switch. The
+   standing rule is offered in the objection popup, saved only when ticked and
+   confirmed; "Mehr erfahren" still shows the saved setting. */
+it('keeps the standing rule out of the opt-out notice and offers it in the objection popup', async () => {
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	expect(screen.getAllByRole('switch')).toHaveLength(1);
+	expect(
+		screen.queryByRole('switch', {
+			name: 'caseHandover.standingPreference.label'
+		})
+	).toBeNull();
+
+	// Wait until the saved setting is known, so there is a rule to offer.
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	fireEvent.click(
+		await screen.findByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		})
+	);
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect(decline).toHaveBeenCalledOnce();
+	await waitFor(() =>
+		expect(
+			httpRequests.filter((r) => r.method === 'PUT').map((r) => r.body)
+		).toEqual([{ alwaysAskBeforeAdditionalAccess: true }])
+	);
+
+	fireEvent.click(
+		screen.getByRole('button', { name: 'caseHandover.consent.info.more' })
+	);
+	const dialog = within(await screen.findByRole('dialog'));
+	await waitFor(() =>
+		expect(
+			(
+				dialog.getByRole('switch', {
+					name: 'caseHandover.standingPreference.label'
+				}) as HTMLInputElement
+			).checked
+		).toBe(true)
+	);
+});
+
+// Codex on #2727: SessionStream passes '' when there is no decision error,
+// which must not hide a failed save of the rule.
+it('reports a failed rule save even when the decision error is an empty string', async () => {
+	rejectPreferenceReadback = true;
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true,
+			error: ''
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	fireEvent.click(
+		await screen.findByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		})
+	);
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect((await screen.findByRole('alert')).textContent).toBe(
+		'caseHandover.standingPreference.saveFailed'
+	);
+});
+
+it('saves no rule when the objection is confirmed without the tick', async () => {
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	await screen.findByRole('checkbox', {
+		name: 'caseHandover.objectConfirm.alwaysAskOption'
+	});
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect(decline).toHaveBeenCalledOnce();
+	expect(httpRequests.some((r) => r.method === 'PUT')).toBe(false);
+});
+
 it('a late HTTP load from another conversation cannot replace the current saved future setting', async () => {
 	const transport = globalThis.fetch;
 	let resolveOld!: (response: Response) => void;
