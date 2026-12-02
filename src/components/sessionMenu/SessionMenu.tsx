@@ -147,6 +147,7 @@ import {
 	useChatMenuPlatform,
 	useChatMenuShortcutsAvailable
 } from '../../features/keyboard-shortcuts/chatMenu/useChatMenuShortcuts';
+import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
 import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow-forward.svg';
@@ -1237,13 +1238,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											}
 										}}
 										className="sessionMenu__item chatMenuDropdown__item sessionMenu__item--mobile"
+										data-cy="session-menu-manage-supervision"
 										onClick={() => {
 											closeMenu();
 											props.onMobileSupervisionAction?.();
 										}}
 									>
 										<SessionMenuItemContent
-											icon={<GroupChatInfoIcon />}
+											// Frank, 2 Dec 2026: same supervisor icon as the
+											// "Supervision verwalten" dialog (#2765), not the "i".
+											icon={
+												<SupervisorAccountOutlinedIcon />
+											}
 											title={translate(
 												'sessionHeader.supervisor.modal.title'
 											)}
