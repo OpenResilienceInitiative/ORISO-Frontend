@@ -25,7 +25,8 @@ const recover = vi.hoisted(() => vi.fn());
 const evidence = vi.hoisted(() => vi.fn());
 const runtimeStatus = vi.hoisted(() => vi.fn());
 const activate = vi.hoisted(() => vi.fn());
-vi.mock('./matrixKeyBackupActivation', () => ({
+vi.mock('./matrixKeyBackupActivation', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./matrixKeyBackupActivation')>()),
 	ensureKeyBackupActive: activate
 }));
 vi.mock('./recoveryReminderState', async (importOriginal) => ({
