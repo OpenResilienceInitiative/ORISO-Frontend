@@ -1433,7 +1433,9 @@ export const CalendarView = ({
 					firstDay={1}
 					nowIndicator
 					allDaySlot
-					allDayText={t('calendar.allDay')}
+					// Phone and tablet: no word in the narrow time axis, the
+					// days get the room (Frank, 2 Dec 2026).
+					allDayText={compact ? '' : t('calendar.allDay')}
 					slotMinTime={hours.min}
 					slotMaxTime={hours.max}
 					// The zoom sets the height; the hour labels must not hold

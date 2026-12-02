@@ -5055,9 +5055,51 @@ $cal-new-pill-hover: #4b4f51;
 
 	// The kinds sit close together, whether as words or as icons.
 	.calendarStage__top .calendarStage__kinds {
+		align-items: center;
+
 		.filterChipRow__scroll {
 			gap: 4px;
 		}
+
+		// "Was anzeigen" on the middle line of the chips, a round outlined
+		// button of their kind (Frank, 2 Dec 2026).
+		.filterChipRow__trailing {
+			padding: 0;
+		}
+
+		.displayFilterButton--compact {
+			width: 32px;
+			height: 32px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			border-radius: 50%;
+		}
+	}
+}
+
+// Phone: the calendar is full screen, no card and no pink frame around it;
+// the app's own bars sit above and below (Frank, 2 Dec 2026). The tablet
+// keeps the card.
+.calendarPage--compact .calendarStage {
+	padding-top: 0;
+	padding-right: 0;
+	padding-left: 0;
+	border-width: 0;
+	border-radius: 0;
+
+	@include breakpoint($fromMedium) {
+		padding-top: 10px;
+		padding-right: 10px;
+		padding-left: 10px;
+		border-width: 1.5px;
+		border-radius: 24px;
+	}
+}
+
+.calendarPage--compact .calendarStage__top {
+	padding: 4px 12px 6px;
+
+	@include breakpoint($fromMedium) {
+		padding: 0 0 6px;
 	}
 }
 
@@ -5137,5 +5179,76 @@ $cal-new-pill-hover: #4b4f51;
 
 	@include breakpoint($fromMedium) {
 		display: block;
+	}
+}
+
+// FE#2744 *6 (Frank, 2 Dec 2026): on the phone the day and three-day grid
+// page with ‹ › at the ends of the day heads, over the empty corner of the
+// time axis and the end of the last day; a swipe does the same.
+.calendarStage__gridPage {
+	position: absolute;
+	z-index: 5;
+	top: -2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+
+	// 44 px to touch (test finding C25), a 32 px circle to see.
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--m3-on-surface, #1a1c1e);
+	cursor: pointer;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 6px;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
+		border-radius: 50%;
+		background: color-mix(
+			in srgb,
+			var(--m3-surface-container-lowest, #ffffff) 85%,
+			transparent
+		);
+		backdrop-filter: blur(6px);
+	}
+
+	svg {
+		position: relative;
+	}
+
+	&:focus-visible {
+		@include control-focus-ring;
+	}
+
+	&--previous {
+		left: -2px;
+	}
+
+	&--next {
+		right: -2px;
+	}
+}
+
+// The last day's head makes room for ›, centred in what is left.
+.calendarStage__grid--pager
+	[role='columnheader']:last-child
+	.calendarView__dayHead {
+	padding-right: 32px;
+}
+
+// Phone: the grid runs to the screen's edges, without a frame of its own.
+.calendarPage--compact .calendarView__frame {
+	border-right-width: 0;
+	border-left-width: 0;
+	border-radius: 0;
+
+	@include breakpoint($fromMedium) {
+		border-right-width: 1px;
+		border-left-width: 1px;
+		border-radius: 14px;
 	}
 }

@@ -590,6 +590,9 @@ class WeekWithoutDay extends Error {
 }
 
 const AXIS_PX = 52;
+/** A sideways swipe on the phone's grid pages (FE#2744 *6). */
+const SWIPE_PX = 60;
+const SWIPE_MS = 800;
 
 const startOfDay = (date: Date) => {
 	const day = new Date(date);
@@ -1187,6 +1190,33 @@ export const CalendarPage = ({
 	// --- Zoom: one half-hour height for the time grid and "Nebeneinander";
 	// until it is changed, each keeps today's height. ---
 	const timeGridShown = split || (view !== 'month' && view !== 'list');
+	// FE#2744 *6 (Frank, 2 Dec 2026): on the phone the day and three-day
+	// grid page with ‹ › at the ends of the day heads and with a swipe; the
+	// arrows up in the date row go.
+	const gridPager = phone && (view === 'day' || view === 'threeDays');
+	const swipeFrom = useRef<{ x: number; y: number; at: number } | null>(null);
+	const swipeStart = (event: React.TouchEvent) => {
+		const touch = event.touches[0];
+		swipeFrom.current =
+			event.touches.length === 1 && touch
+				? { x: touch.clientX, y: touch.clientY, at: Date.now() }
+				: null;
+	};
+	const swipeEnd = (event: React.TouchEvent) => {
+		const from = swipeFrom.current;
+		swipeFrom.current = null;
+		const touch = event.changedTouches[0];
+		if (!from || !touch) return;
+		const dx = touch.clientX - from.x;
+		const dy = touch.clientY - from.y;
+		// A quick sideways stroke; a long press is FullCalendar's drag.
+		if (
+			Math.abs(dx) >= SWIPE_PX &&
+			Math.abs(dx) > 1.5 * Math.abs(dy) &&
+			Date.now() - from.at < SWIPE_MS
+		)
+			page(dx < 0 ? 1 : -1);
+	};
 	const [zoom, setZoom] = useState<number | null>(null);
 	const slotPx = zoom ?? (split ? SPLIT_SLOT_PX : GRID_SLOT_PX);
 	// The element, not a ref: the calendar may mount after the page.
@@ -2844,17 +2874,19 @@ export const CalendarPage = ({
 	const toolbar = (
 		<div className="calendarStage__toolbar">
 			<div className="calendarStage__nav" role="group">
-				<QuickTip title={t('calendar.previous')}>
-					<button
-						type="button"
-						className="calendarStage__navButton"
-						aria-label={t('calendar.previous')}
-						onClick={() => page(-1)}
-						data-cy="calendar-previous"
-					>
-						<ChevronLeftIcon fontSize="small" />
-					</button>
-				</QuickTip>
+				{!gridPager && (
+					<QuickTip title={t('calendar.previous')}>
+						<button
+							type="button"
+							className="calendarStage__navButton"
+							aria-label={t('calendar.previous')}
+							onClick={() => page(-1)}
+							data-cy="calendar-previous"
+						>
+							<ChevronLeftIcon fontSize="small" />
+						</button>
+					</QuickTip>
+				)}
 				<span className="calendarStage__todayPair">
 					<button
 						type="button"
@@ -2878,17 +2910,19 @@ export const CalendarPage = ({
 						</button>
 					</QuickTip>
 				</span>
-				<QuickTip title={t('calendar.next')}>
-					<button
-						type="button"
-						className="calendarStage__navButton"
-						aria-label={t('calendar.next')}
-						onClick={() => page(1)}
-						data-cy="calendar-next"
-					>
-						<ChevronRightIcon fontSize="small" />
-					</button>
-				</QuickTip>
+				{!gridPager && (
+					<QuickTip title={t('calendar.next')}>
+						<button
+							type="button"
+							className="calendarStage__navButton"
+							aria-label={t('calendar.next')}
+							onClick={() => page(1)}
+							data-cy="calendar-next"
+						>
+							<ChevronRightIcon fontSize="small" />
+						</button>
+					</QuickTip>
+				)}
 			</div>
 			<h2 className="calendarStage__range" aria-live="polite">
 				{rangeTitle}
@@ -3612,12 +3646,36 @@ export const CalendarPage = ({
 						</>
 					)}
 					<div
-						className="calendarStage__grid"
+						className={`calendarStage__grid${gridPager ? ' calendarStage__grid--pager' : ''}`}
 						onScrollCapture={compact ? foldOnScroll : undefined}
 						onWheelCapture={compact ? byHand : undefined}
 						onTouchStartCapture={compact ? byHand : undefined}
 						onKeyDownCapture={compact ? byHand : undefined}
+						onTouchStart={gridPager ? swipeStart : undefined}
+						onTouchEnd={gridPager ? swipeEnd : undefined}
 					>
+						{gridPager && (
+							<>
+								<button
+									type="button"
+									className="calendarStage__gridPage calendarStage__gridPage--previous"
+									aria-label={t('calendar.previous')}
+									onClick={() => page(-1)}
+									data-cy="calendar-grid-previous"
+								>
+									<ChevronLeftIcon fontSize="small" />
+								</button>
+								<button
+									type="button"
+									className="calendarStage__gridPage calendarStage__gridPage--next"
+									aria-label={t('calendar.next')}
+									onClick={() => page(1)}
+									data-cy="calendar-grid-next"
+								>
+									<ChevronRightIcon fontSize="small" />
+								</button>
+							</>
+						)}
 						{body}
 					</div>
 				</div>

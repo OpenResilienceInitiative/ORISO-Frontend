@@ -2240,14 +2240,15 @@ export const PhoneTouchTargets: Story = {
 	globals: phone390Globals,
 	args: { compact: true, initialView: 'threeDays' },
 	play: async ({ canvasElement }) => {
-		await findCy('calendar-previous');
+		// The phone's three days page from the day heads (FE#2744 *6).
+		await findCy('calendar-grid-previous');
 		const tall = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().height) : 0;
 		const wide = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().width) : 0;
 		for (const id of [
-			'calendar-previous',
-			'calendar-next',
+			'calendar-grid-previous',
+			'calendar-grid-next',
 			'calendar-jump',
 			'calendar-today'
 		]) {

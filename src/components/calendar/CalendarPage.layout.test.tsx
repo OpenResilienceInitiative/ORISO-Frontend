@@ -107,6 +107,44 @@ const searchFor = (value: string) => {
 };
 
 describe('CalendarPage — phone and tablet', () => {
+	it("pages the phone's three days with ‹ › on the day heads and a swipe, not from the date row (Frank, 2 Dec 2026, FE#2744 *6)", () => {
+		const onRangeChange = vi.fn();
+		page({ phone: true, initialView: 'threeDays', onRangeChange });
+		expect(cy('calendar-previous')).toBeNull();
+		expect(cy('calendar-next')).toBeNull();
+		const startOf = () =>
+			(onRangeChange.mock.calls.at(-1) as [Date, Date])[0].getTime();
+		const first = startOf();
+		fireEvent.click(cy('calendar-grid-next')!);
+		const next = startOf();
+		expect(next).toBeGreaterThan(first);
+		// A quick stroke to the right goes back.
+		const grid = document.querySelector<HTMLElement>(
+			'.calendarStage__grid'
+		)!;
+		fireEvent.touchStart(grid, {
+			touches: [{ clientX: 60, clientY: 300 }]
+		});
+		fireEvent.touchEnd(grid, {
+			changedTouches: [{ clientX: 220, clientY: 310 }]
+		});
+		expect(startOf()).toBe(first);
+		// Mostly downwards is a scroll, not a page.
+		fireEvent.touchStart(grid, {
+			touches: [{ clientX: 60, clientY: 100 }]
+		});
+		fireEvent.touchEnd(grid, {
+			changedTouches: [{ clientX: 140, clientY: 400 }]
+		});
+		expect(startOf()).toBe(first);
+	});
+
+	it('keeps ‹ › in the date row on the tablet and in the list (FE#2744 *6)', () => {
+		page({ phone: false, initialView: 'threeDays' });
+		expect(cy('calendar-previous')).not.toBeNull();
+		expect(cy('calendar-grid-next')).toBeNull();
+	});
+
 	it('keeps the top to three rows: title with search, "+ Neu" and ⋮; dates; kinds with "Was anzeigen" (FE#2744 *6)', () => {
 		page({ phone: false });
 		const top = cy('calendar-top')!;
