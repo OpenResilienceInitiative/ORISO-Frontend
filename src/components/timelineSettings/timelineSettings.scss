@@ -42,13 +42,6 @@
 	--timeline-settings-columns: 4;
 }
 
-// Four tiles in a narrow card (phone): two by two, icons stay.
-@container (max-width: 440px) {
-	.timelineSettings__pills--4.MuiToggleButtonGroup-root {
-		--timeline-settings-columns: 2;
-	}
-}
-
 .timelineSettings__group
 	.timelineSettings__pills
 	.timelineSettings__pill.MuiToggleButton-root {
@@ -113,8 +106,7 @@
 }
 
 .timelineSettings__pillLabel {
-	overflow-wrap: anywhere;
-	hyphens: auto;
+	overflow-wrap: break-word;
 }
 
 .timelineSettings__pillCheck.MuiSvgIcon-root {
@@ -124,129 +116,39 @@
 	font-size: 16px;
 }
 
-.timelineSettings__intro {
-	display: flex;
-	align-items: flex-start;
-	gap: 16px;
-}
-
-// Sketch of the list for the chosen settings: tokens only, so it follows
-// light, dark and high-contrast schemes.
-.timelineSettingsPreview {
-	display: flex;
-	flex: 0 0 88px;
-	flex-direction: column;
-	gap: 4px;
-	height: 128px;
-	padding: 6px;
-	border: 1px solid var(--m3-outline-variant, #c4c7c7);
-	border-radius: 12px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	box-sizing: border-box;
-	overflow: hidden;
-}
-
-.timelineSettingsPreview__pane {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-	min-height: 0;
-	padding: 3px;
-	border-radius: 6px;
-	background: var(--m3-surface-container, #efeded);
-	overflow: hidden;
-
-	&:last-child {
-		flex: 1 1 auto;
+// Narrow card (phone): four tiles go two by two; three tiles stack as
+// full-width rows, icon left, so no label breaks inside a word (Frank,
+// 2026-12-02). Icons stay in both.
+@container (max-width: 440px) {
+	.timelineSettings__pills--4.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 2;
 	}
-}
 
-.timelineSettingsPreview--single .timelineSettingsPreview__pane {
-	flex: 1 1 auto;
-}
-
-.timelineSettingsPreview__pane--upcoming {
-	flex: 0 0 auto;
-	background: var(--m3-primary-container, #ffdad5);
-}
-
-.timelineSettingsPreview__grip {
-	align-self: center;
-	width: 16px;
-	height: 3px;
-	border-radius: 2px;
-	color: var(--m3-on-primary-container, #410001);
-	background: currentcolor;
-	opacity: 0.5;
-}
-
-.timelineSettingsPreview__now {
-	flex: 0 0 auto;
-	height: 0;
-	margin: 2px 0;
-	border-top: 2px dashed var(--m3-primary, #a5000a);
-}
-
-.timelineSettingsPreview__row {
-	display: flex;
-	flex: 0 0 auto;
-	align-items: flex-start;
-	gap: 3px;
-	padding: 3px;
-	border-radius: 4px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-}
-
-.timelineSettingsPreview__row--upcoming {
-	background: var(--m3-primary, #a5000a);
-
-	// Ink on the primary fill: the role is a colour, drawn via currentColor.
-	.timelineSettingsPreview__avatar,
-	.timelineSettingsPreview__text {
-		color: var(--m3-on-primary, #ffffff);
-		background: currentcolor;
+	.timelineSettings__pills--3.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 1;
 	}
-}
 
-.timelineSettingsPreview__avatar {
-	flex: 0 0 auto;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--m3-outline, #747878);
-}
-
-.timelineSettingsPreview__lines {
-	display: flex;
-	flex: 1 1 auto;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.timelineSettingsPreview__text {
-	height: 2px;
-	border-radius: 1px;
-	background: var(--m3-outline-variant, #c4c7c7);
-
-	&--short {
-		width: 60%;
+	.timelineSettings__group
+		.timelineSettings__pills--3
+		.timelineSettings__pill.MuiToggleButton-root {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 12px;
+		min-height: 52px;
+		padding: 8px 40px 8px 16px;
+		text-align: start;
 	}
-}
 
-.timelineSettingsPreview__dateLine,
-.timelineSettingsPreview__dateCorner {
-	height: 2px;
-	border-radius: 1px;
-	background: var(--m3-primary, #a5000a);
-}
+	.timelineSettings__pills--3 .timelineSettings__pillIcon.MuiSvgIcon-root {
+		font-size: 22px;
+	}
 
-.timelineSettingsPreview__dateLine {
-	width: 45%;
-}
-
-.timelineSettingsPreview__dateCorner {
-	flex: 0 0 auto;
-	width: 10px;
+	.timelineSettings__pills--3 .timelineSettings__pillCheck.MuiSvgIcon-root {
+		top: 50%;
+		right: 14px;
+		transform: translateY(-50%);
+		font-size: 20px;
+	}
 }
 
 // The hint is body text with an info mark, so it never reads as a heading.

@@ -14,7 +14,6 @@ import {
 	TIMELINE_SETTING_OPTIONS,
 	type TimelineSettings as TimelineSettingsValue
 } from '../../utils/timelineSettings/model';
-import { TimelineSettingsPreview } from './TimelineSettingsPreview';
 import { optionIconFor } from './timelineSettingsIcons';
 import './timelineSettings.scss';
 
@@ -43,12 +42,9 @@ export const TimelineSettings = () => {
 					semanticLevel="5"
 				/>
 			</div>
-			<div className="timelineSettings__intro">
-				<TimelineSettingsPreview settings={settings} />
-				<Typography variant="body2" color="text.secondary">
-					{t('timelineSettings.description')}
-				</Typography>
-			</div>
+			<Typography variant="body2" color="text.secondary">
+				{t('timelineSettings.description')}
+			</Typography>
 			{/* #2558 (Frank): no radio lists. MUI toggle buttons (aria-pressed)
 			    drawn as icon tiles side by side, one row per setting, and a
 			    check on the chosen tile (not colour alone). */}

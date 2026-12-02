@@ -87,7 +87,7 @@
 	},
 	"timelineSettings": {
 		"title": "Termine in der Gesprächsliste",
-		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Die kleine Vorschau zeigt Ihre Auswahl. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"legend": "Aufbau der Liste",
 			"panes": "Termine oben, Gespräche unten",

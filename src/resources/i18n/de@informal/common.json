@@ -3680,7 +3680,7 @@
 		}
 	},
 	"timelineSettings": {
-		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Die kleine Vorschau zeigt deine Auswahl. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen deine Gespräche. Beide Bereiche blätterst du getrennt.",
 			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn du über „Jetzt“ hinaus weiterziehst."
