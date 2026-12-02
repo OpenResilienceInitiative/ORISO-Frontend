@@ -13,6 +13,7 @@ import {
 	getEncryptionStatus,
 	setUpRecovery
 } from './matrixKeyBackupService';
+import { ensureKeyBackupActive } from './matrixKeyBackupActivation';
 import {
 	enrollPasswordRecovery,
 	hasPasswordRecoveryEvidence,
@@ -88,6 +89,12 @@ export const initializeChatRecovery = async (
 				if (cancelled()) return;
 				status = await getEncryptionStatus(client);
 			}
+			if (cancelled()) return;
+			// #2710: the SDK checks the backup once at start-up; if that check
+			// failed (offline) or the key arrived later, the backup stays inactive
+			// and missing keys are never fetched from it. Never throws.
+			if (status.serverBackupExists && !status.keyStorageOutOfSync)
+				await ensureKeyBackupActive(client);
 			if (cancelled()) return;
 			if (policy.mode === 'LOGIN_PASSWORD') {
 				if (!password) {

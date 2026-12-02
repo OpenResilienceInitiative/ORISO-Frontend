@@ -23,6 +23,10 @@ const enroll = vi.hoisted(() => vi.fn());
 const recover = vi.hoisted(() => vi.fn());
 const evidence = vi.hoisted(() => vi.fn());
 const runtimeStatus = vi.hoisted(() => vi.fn());
+const activate = vi.hoisted(() => vi.fn());
+vi.mock('./matrixKeyBackupActivation', () => ({
+	ensureKeyBackupActive: activate
+}));
 vi.mock('./recoveryReminderState', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./recoveryReminderState')>()),
 	setRecoveryRuntimeStatus: runtimeStatus
@@ -65,6 +69,25 @@ beforeEach(() => {
 	setup.mockResolvedValue('synthetic-key');
 	recover.mockResolvedValue({ kind: 'not-enrolled' });
 	evidence.mockResolvedValue(false);
+	activate.mockResolvedValue('active');
+});
+describe('key backup activation on sign-in (#2710)', () => {
+	it('activates an existing backup this device can read but does not use yet', async () => {
+		status.mockResolvedValue(healthy);
+		const c = client();
+		await initializeChatRecovery(c, { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).toHaveBeenCalledWith(c);
+		expect(setup).not.toHaveBeenCalled();
+	});
+	it('keeps the reported status when the activation fails', async () => {
+		status.mockResolvedValue(healthy);
+		activate.mockResolvedValue('error');
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'ready'
+		);
+	});
 });
 describe('authenticated setup coordination', () => {
 	it('creates ordinary recovery once and enrolls the exact same key for the immutable password mode', async () => {
