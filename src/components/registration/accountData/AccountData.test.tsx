@@ -316,22 +316,43 @@ describe('AccountData — leaving the temporary join', () => {
 	});
 });
 
-it('rolling the login suggestion preserves the independently chosen avatar (#1025)', () => {
+/*
+ * ADR-039 (Frank, 1 Dec 2026) overrules #1025: the User-ID is the only name
+ * and the animal is read from it, so a new User-ID brings its own animal and
+ * "Avatar" changes only the colours.
+ */
+it('rolling the login suggestion brings the animal the new User-ID names (ADR-039)', () => {
 	renderAccountData(tenantWith({}));
 	const initial = getAccountDataDraft().identity;
-	vi.spyOn(pseudonyms, 'regeneratePseudonym').mockReturnValue({
+	const otter = {
 		...initial,
 		displayName: 'freundlicher Otter Kim',
 		animalLabel: 'Otter',
 		name: 'Kim',
-		avatar: { ...initial.avatar, bg: '#000000' }
-	});
+		avatar: { file: 'otter.svg', bg: '#000000', iconColor: '#ffffff' }
+	};
+	vi.spyOn(pseudonyms, 'regeneratePseudonym').mockReturnValue(otter);
 	fireEvent.click(
 		screen.getByRole('button', {
 			name: /registration.account.suggest.username/
 		})
 	);
-	expect(getAccountDataDraft().identity.avatar).toEqual(initial.avatar);
+	const draft = getAccountDataDraft();
+	expect(draft.identity.avatar).toEqual(otter.avatar);
+	expect(draft.generatedUsername).toMatch(/^otter_kim_\d{4}$/);
+});
+
+it('"Avatar" changes the colours but never the animal of the User-ID (ADR-039)', () => {
+	renderAccountData(tenantWith({}));
+	const before = getAccountDataDraft();
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: /registration.account.suggest.avatar/
+		})
+	);
+	const draft = getAccountDataDraft();
+	expect(draft.identity.avatar.file).toBe(before.identity.avatar.file);
+	expect(draft.generatedUsername).toBe(before.generatedUsername);
 });
 
 describe('registration offers no display-name field (#2210)', () => {
