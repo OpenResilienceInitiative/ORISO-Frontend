@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
@@ -33,7 +33,8 @@ import {
 	toggleException,
 	withMode
 } from './appointmentDelegationModel';
-// The mode choice uses the profile pills of "Anzeige" (#2558), not a radio list.
+// The mode choice is the display filter's M3 segmented button (Frank, #2712).
+import { segmentedSx } from '../../displayFilter/segmentedButtonSx';
 import '../../timelineSettings/timelineSettings.scss';
 import './appointmentDelegation.styles.scss';
 
@@ -43,6 +44,41 @@ const MODE_ICONS: Record<AppointmentDelegationMode, React.ElementType> = {
 };
 
 const AVATAR_SIZE = 24;
+
+/**
+ * The shared segmented button, plus: both halves equally wide in one row on
+ * desktop; stacked, full width and a little taller on a phone. A label that
+ * is too long for its half ends in an ellipsis (the full text stays the
+ * accessible name).
+ */
+const MODE_SX = {
+	...segmentedSx,
+	'display': 'flex',
+	'width': '100%',
+	'maxWidth': 480,
+	'& .MuiToggleButton-root': {
+		...segmentedSx['& .MuiToggleButton-root'],
+		flex: '1 1 0',
+		minWidth: 0,
+		minHeight: 40,
+		gap: '8px',
+		fontSize: 14,
+		lineHeight: '20px',
+		letterSpacing: '0.1px'
+	},
+	'@media (max-width: 599.95px)': {
+		'flexDirection': 'column',
+		'maxWidth': 'none',
+		'borderRadius': '20px',
+		'& .MuiToggleButton-root': {
+			minHeight: 48
+		},
+		'& .MuiToggleButton-root + .MuiToggleButton-root': {
+			borderLeft: 0,
+			borderTop: '1px solid var(--m3-outline, #74777f)'
+		}
+	}
+} as const;
 
 const PersonAvatar = ({ person }: { person: OrisoPersonOption }) => (
 	<span className="appointmentDelegation__avatar" aria-hidden="true">
@@ -174,7 +210,8 @@ const CentreSection = ({
 						showName ? `${nameId} ${legendId}` : legendId
 					}
 					aria-describedby={hintId}
-					className="timelineSettings__pills"
+					className="appointmentDelegation__modes"
+					sx={MODE_SX}
 					value={rule.mode}
 					disabled={disabled}
 					onChange={(_, mode: AppointmentDelegationMode | null) => {
@@ -188,22 +225,25 @@ const CentreSection = ({
 								key={mode}
 								value={mode}
 								disableRipple
-								className="timelineSettings__pill"
+								className="appointmentDelegation__mode"
 								data-testid={`appointment-delegation-mode-${mode}`}
 							>
-								<Icon
-									className="timelineSettings__pillIcon"
-									aria-hidden="true"
-								/>
-								{t(
-									`profile.appointmentDelegation.mode.${mode}`
-								)}
-								{rule.mode === mode && (
+								{rule.mode === mode ? (
 									<CheckIcon
-										className="timelineSettings__pillCheck"
+										className="appointmentDelegation__modeIcon"
+										aria-hidden="true"
+									/>
+								) : (
+									<Icon
+										className="appointmentDelegation__modeIcon"
 										aria-hidden="true"
 									/>
 								)}
+								<span className="appointmentDelegation__modeLabel">
+									{t(
+										`profile.appointmentDelegation.mode.${mode}`
+									)}
+								</span>
 							</ToggleButton>
 						);
 					})}
@@ -263,7 +303,8 @@ const ExceptionList = ({ centre, rule, disabled, onChange }: ModeBodyProps) => {
 			data-testid="appointment-delegation-exceptions"
 		>
 			<legend className="timelineSettings__legend">
-				{t('profile.appointmentDelegation.exceptions.legend')}
+				{/* A pressed chip means "allowed", so the group is named for that. */}
+				{t('profile.appointmentDelegation.selected.legend')}
 			</legend>
 			<div className="appointmentDelegation__groupHead">
 				<p className="appointmentDelegation__hint" id={`${id}-hint`}>
@@ -368,10 +409,26 @@ const SelectedPeople = ({
 	const available = centre.colleagues.filter(
 		(colleague) => !rule.selectedIds.includes(colleague.id)
 	);
-	const focusPicker = () =>
-		window.requestAnimationFrame(() =>
-			document.getElementById(pickerId)?.focus()
-		);
+	// The save after a pick disables the picker; focus it again once it is
+	// enabled, so keyboard users can keep adding people on a slow network.
+	const focusPending = useRef(false);
+	const focusPicker = () => {
+		focusPending.current = true;
+	};
+	useEffect(() => {
+		if (!focusPending.current || disabled) return;
+		const frame = window.requestAnimationFrame(() => {
+			const picker = document.getElementById(pickerId);
+			if (
+				!picker ||
+				(picker instanceof HTMLInputElement && picker.disabled)
+			)
+				return;
+			picker.focus();
+			focusPending.current = false;
+		});
+		return () => window.cancelAnimationFrame(frame);
+	});
 	return (
 		<fieldset
 			className="appointmentDelegation__group"

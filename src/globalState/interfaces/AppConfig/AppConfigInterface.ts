@@ -96,6 +96,11 @@ interface ReleaseToggles {
 	featureVideoGroupChatsEnabled?: boolean;
 	enableMagicLinksLogin?: boolean;
 	/**
+	 * #2712 "Termine verwalten lassen" in the profile. Off by default until
+	 * UserService serves GET/PUT .../consultants/appointment-delegation.
+	 */
+	enableAppointmentDelegation?: boolean;
+	/**
 	 * #438 MSC4153 "invisible crypto": when on, Megolm keys are shared only with
 	 * cross-signed devices (`OnlySignedDevicesIsolationMode`) — unverified
 	 * devices receive no keys and see undecryptable noise. Hard-depends on the

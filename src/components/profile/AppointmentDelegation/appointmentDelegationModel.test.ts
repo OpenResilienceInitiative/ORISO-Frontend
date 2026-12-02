@@ -97,7 +97,6 @@ describe('appointment delegation copy (#2712)', () => {
 		'mode.selected',
 		'mode.agencyHint',
 		'mode.selectedHint',
-		'exceptions.legend',
 		'exceptions.hint',
 		'exceptions.search',
 		'exceptions.noMatches',
@@ -108,7 +107,13 @@ describe('appointment delegation copy (#2712)', () => {
 		'selected.remove',
 		'severalCentres',
 		'noColleagues',
-		'note'
+		'note',
+		'loading',
+		'loadError',
+		'saveError',
+		'retry',
+		'saving',
+		'saved'
 	];
 	const at = (tree: any, path: string) =>
 		path
@@ -136,7 +141,7 @@ describe('appointment delegation copy (#2712)', () => {
 			'Wer darf deine Termine absagen oder neu vorschlagen, wenn du ausfällst?'
 		);
 		expect(at(deInformal, 'note')).toBe(
-			'Sie können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht.'
+			'Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht.'
 		);
 	});
 });

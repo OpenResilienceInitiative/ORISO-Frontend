@@ -223,3 +223,44 @@
 		font-size: 18px;
 	}
 }
+
+/* Mode segments (#2712): the label truncates, the icon never shrinks. */
+.appointmentDelegation__modeIcon {
+	flex: none;
+	font-size: 18px !important;
+}
+
+.appointmentDelegation__modeLabel {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Phone: the stacked segments get a little more room around them. */
+@media (width < 600px) {
+	.appointmentDelegation .appointmentDelegation__modes {
+		margin: 12px 0 4px;
+	}
+}
+
+/* Load / save feedback under the tile (#2712). */
+.appointmentDelegation__status {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 0;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.appointmentDelegation__save {
+	min-height: 20px;
+	margin: 8px 0 0;
+	font-size: 14px;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.appointmentDelegation__save--error {
+	color: var(--m3-error, #ba1a1a);
+}

@@ -1238,7 +1238,8 @@
 				"empty": "Noch niemand ausgewählt – bis dahin darf niemand deine Termine verwalten."
 			},
 			"severalCentres": "Du arbeitest in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
-			"note": "Sie können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht."
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht.",
+			"saveError": "Nicht gespeichert. Deine letzte Änderung wurde zurückgenommen."
 		}
 	},
 	"qrCode": {
