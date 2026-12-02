@@ -8414,6 +8414,20 @@
 			"confirm": "Move anyway"
 		},
 		"soon": "Starts soon",
+		"soonIn_one": "in {{count}} min",
+		"soonIn_other": "in {{count}} min",
+		"alarm": {
+			"menu": "Alarm before the appointment",
+			"armedLabel": "Alarm is on",
+			"beep": "Sound alarm",
+			"beepHint": "Beeps every minute, every 5 seconds in the last minute",
+			"voice": "Spoken countdown",
+			"voiceHint": "Announces the minutes: “3 minutes left”",
+			"off": "Alarm off",
+			"speak_one": "{{count}} minute left",
+			"speak_other": "{{count}} minutes left",
+			"speakStart": "The appointment starts now"
+		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",
 		"cancelAsk": {

@@ -703,7 +703,10 @@ export const CalendarSidebar = ({
 											{label(entry)}
 										</span>
 										{entry.id === soonId && !rail && (
-											<SoonBadge />
+											<SoonBadge
+												start={entry.start}
+												now={now}
+											/>
 										)}
 										<span className="calendarSide__rowTime">
 											{shortTime(

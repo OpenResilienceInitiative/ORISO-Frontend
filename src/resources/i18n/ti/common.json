@@ -8466,6 +8466,20 @@
 			"confirm": "ብዘየገድስ ኣግዕዝ"
 		},
 		"soon": "ቀልጢፉ ይጅምር",
+		"soonIn_one": "ኣብ {{count}} ደቒቕ",
+		"soonIn_other": "ኣብ {{count}} ደቒቕ",
+		"alarm": {
+			"menu": "ቅድሚ ቆጸራ መጠንቀቕታ",
+			"armedLabel": "መጠንቀቕታ ተወሊዑ ኣሎ",
+			"beep": "ድምጺ መጠንቀቕታ",
+			"beepHint": "ኩሉ ደቒቕ፡ ኣብ መወዳእታ ደቒቕ ኩሉ 5 ካልኢት ይጭርሕ",
+			"voice": "ብድምጺ ቆጸራ",
+			"voiceHint": "ደቓይቕ ይነግር፡ «3 ደቓይቕ ተሪፉ»",
+			"off": "መጠንቀቕታ ኣጥፍእ",
+			"speak_one": "{{count}} ደቒቕ ተሪፉ",
+			"speak_other": "{{count}} ደቓይቕ ተሪፉ",
+			"speakStart": "ቆጸራ ሕጂ ይጅምር"
+		},
 		"blockerMoved": "ዝተዓጽወ ግዜ ናብ {{date}} ተቐይሩ።",
 		"cancelled": "ቆጸራ ተሰሪዙ። እቲ ምኽሪ ዝደሊ ሰብ ክሕበር እዩ።",
 		"cancelAsk": {

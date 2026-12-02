@@ -100,7 +100,8 @@ describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
 		expect(document.querySelectorAll('.tlp__entry--soon')).toHaveLength(1);
 		expect(listButton(/next/)?.textContent).toContain('calendar.soon');
 		expect(listButton(/later/)?.textContent).not.toContain('calendar.soon');
-		expect(screen.getAllByText('calendar.soon')).toHaveLength(2);
+		// In the last five minutes the words count down (#2744).
+		expect(screen.getAllByText(/^calendar\.soon/)).toHaveLength(2);
 	});
 
 	it('marks no other entry in the grid when the kind filter hides the soon one', async () => {
