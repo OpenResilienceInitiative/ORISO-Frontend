@@ -18,6 +18,7 @@ import { SelectionSearchLayer } from './SelectionSearchLayer';
 import { refineSearchQuery } from './selectionSearchQuery';
 import { sessionMatchesSearchText } from './sessionSearchPeople';
 import { desktop1440Globals } from '../message/messageStoryShell';
+import { expectOrdinarySessionCards } from '../../../.storybook/sessionCardContract';
 import './sessionsList.styles.scss';
 
 /**
@@ -218,15 +219,10 @@ const markText = (element: HTMLElement, text: string) => {
 
 /**
  * Every listed card is an ordinary found card: none is open or active, and
- * each shows the list's own card colour (as `OrdinaryCardLook` in
- * CaseHandoverSelectionPane.stories asserts), not a white override.
+ * each passes the session card contract (AGENTS.md "Session cards: one
+ * card, no context colours"): the list's own fill, avatar and buttons.
  */
 const expectOrdinaryCards = async (canvasElement: HTMLElement) => {
-	const probe = document.createElement('div');
-	probe.style.backgroundColor = 'var(--m3-surface-container-high, #eae7e8)';
-	document.body.append(probe);
-	const cardColour = getComputedStyle(probe).backgroundColor;
-	probe.remove();
 	const cards = Array.from(
 		canvasElement.querySelectorAll<HTMLElement>(
 			'[data-cy="session-list-item"]'
@@ -240,13 +236,8 @@ const expectOrdinaryCards = async (canvasElement: HTMLElement) => {
 		await expect(
 			card.querySelector('.sessionsListItem--caseHandoverLocked')
 		).toBeNull();
-		const content = card.querySelector<HTMLElement>(
-			'.sessionsListItem__content'
-		)!;
-		await expect(getComputedStyle(content).backgroundColor).toBe(
-			cardColour
-		);
 	}
+	await expectOrdinarySessionCards(canvasElement);
 };
 
 const bar = () =>
@@ -262,12 +253,13 @@ const openBarOnMarge = async (canvasElement: HTMLElement) => {
 
 /** Before: the search lists Carlotta's cases; nothing is marked, no bar. */
 export const FoundCards: Story = {
-	play: async ({ canvas }) => {
+	play: async ({ canvas, canvasElement }) => {
 		await expect(canvas.getByRole('searchbox')).toHaveValue('Carlotta');
 		await expect(
 			await canvas.findAllByText('Berater:in: Marge Simpson')
 		).toHaveLength(3);
 		await expect(bar()).toBeNull();
+		await expectOrdinaryCards(canvasElement);
 	}
 };
 
