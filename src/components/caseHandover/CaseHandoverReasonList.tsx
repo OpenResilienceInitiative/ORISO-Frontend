@@ -53,6 +53,13 @@ export const CaseHandoverReasonList = ({
 	const openCode = dismissed
 		? null
 		: (hoveredCode ?? pinnedCode ?? focusedCode);
+	// Moving on with the keyboard drops an earlier tap: the focused reason's
+	// tip is the one that shows.
+	const focusConsent = (code: string) => {
+		setFocusedCode(code);
+		setPinnedCode(null);
+		setDismissed(false);
+	};
 
 	useEffect(() => {
 		if (openCode === null) return;
@@ -108,6 +115,9 @@ export const CaseHandoverReasonList = ({
 				const tipId = `${id}-${index}-consent`;
 				const open = openCode === reason.code;
 				const label = caseHandoverReasonOptionLabel(translate, reason);
+				const tipText = translate(
+					`caseHandover.policy.consentMark.${consent}.text`
+				);
 				return (
 					<ListItemButton
 						key={reason.code}
@@ -120,10 +130,7 @@ export const CaseHandoverReasonList = ({
 						<Radio
 							value={reason.code}
 							disabled={!interactive}
-							onFocusVisible={() => {
-								setFocusedCode(reason.code);
-								setDismissed(false);
-							}}
+							onFocusVisible={() => focusConsent(reason.code)}
 							onBlur={() =>
 								setFocusedCode((current) =>
 									current === reason.code ? null : current
@@ -168,14 +175,35 @@ export const CaseHandoverReasonList = ({
 								);
 							}}
 						>
-							{/* Pointer affordance only: the radio already carries the text. */}
+							{/* Selectable rows: a pointer affordance only, the radio
+							    carries the text. Read-only rows have disabled radios,
+							    so the sign is the keyboard stop that names the mode. */}
 							<button
 								type="button"
-								tabIndex={-1}
-								aria-hidden="true"
+								{...(interactive
+									? { 'tabIndex': -1, 'aria-hidden': true }
+									: {
+											'aria-label': tipText,
+											'aria-expanded': open,
+											'aria-controls': tipId,
+											'onFocus': () =>
+												focusConsent(reason.code),
+											'onBlur': () =>
+												setFocusedCode((current) =>
+													current === reason.code
+														? null
+														: current
+												)
+										})}
 								className="caseHandoverReasonList__consentMark"
 								data-cy="case-handover-consent-mark"
-								onClick={() => {
+								onClick={(event) => {
+									// Enter / Space (no pointer): open or close.
+									if (event.detail === 0) {
+										setPinnedCode(null);
+										setDismissed(open);
+										return;
+									}
 									setDismissed(false);
 									setPinnedCode((current) =>
 										current === reason.code
@@ -201,9 +229,7 @@ export const CaseHandoverReasonList = ({
 								className="caseHandoverReasonList__consentTip"
 								data-cy="case-handover-consent-tip"
 							>
-								{translate(
-									`caseHandover.policy.consentMark.${consent}.text`
-								)}
+								{tipText}
 							</span>
 						</span>
 						<kbd className="caseHandoverReasonList__shortcut">

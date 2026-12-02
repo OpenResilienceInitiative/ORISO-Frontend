@@ -253,3 +253,66 @@ export const ConsentMarksNarrow: Story = {
 			await expect(icon).toBeVisible();
 	}
 };
+
+/**
+ * A tap pins one reason's tip; moving on with the keyboard to another reason
+ * shows the focused reason's tip, not the pinned one.
+ */
+export const ConsentMarkPinYieldsToKeyboard: Story = {
+	args: { reasonCode: 'ADVICE_REQUESTED' },
+	play: async ({ canvasElement, args }) => {
+		const planned = consentOf(canvasElement, PLANNED);
+		const advice = consentOf(canvasElement, ADVICE);
+		await userEvent.click(planned.mark);
+		await userEvent.unhover(planned.mark);
+		await waitFor(() => expect(planned.tip).toBeVisible());
+		// Tab enters the group on the checked reason.
+		await userEvent.tab();
+		await expect(advice.radio).toHaveFocus();
+		await waitFor(() => expect(advice.tip).toBeVisible());
+		await expect(planned.tip).not.toBeVisible();
+		await expect(advice.radio).toBeChecked();
+		await expect(args.onReasonSelect).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * Read-only explanation step on a narrow pane: the radios are disabled and
+ * the short words hidden, so each sign is a button that names its mode and
+ * opens the tip from the keyboard. Selection stays off.
+ */
+export const ReadOnlyConsentMarks: Story = {
+	args: { interactive: false, reasonCode: 'ADVICE_REQUESTED' },
+	decorators: ConsentMarksNarrow.decorators,
+	play: async ({ canvas, canvasElement, args }) => {
+		for (const option of canvas.getAllByRole('radio'))
+			await expect(option).toBeDisabled();
+		const planned = consentOf(canvasElement, PLANNED);
+		await expect(planned.wrapper).toBeTruthy();
+		const markButton = canvas.getByRole('button', { name: OPT_OUT_TEXT });
+		await expect(canvas.getByRole('button', { name: OPT_IN_TEXT })).toBe(
+			consentOf(canvasElement, ADVICE).wrapper.querySelector('button')
+		);
+		await expect(
+			canvas.getAllByRole('button', { name: NONE_TEXT })
+		).toHaveLength(2);
+
+		// Keyboard: the first stop is the first sign; focus shows its tip.
+		await userEvent.tab();
+		await expect(markButton).toHaveFocus();
+		await waitFor(() => expect(planned.tip).toBeVisible());
+		await expect(markButton).toHaveAttribute('aria-expanded', 'true');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(planned.tip).not.toBeVisible());
+		await expect(markButton).toHaveAttribute('aria-expanded', 'false');
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() => expect(planned.tip).toBeVisible());
+		await userEvent.keyboard(' ');
+		await waitFor(() => expect(planned.tip).not.toBeVisible());
+
+		// A tap on the sign reveals the tip and still selects nothing.
+		await userEvent.click(markButton);
+		await expect(canvas.getByRole('radio', { name: ADVICE })).toBeChecked();
+		await expect(args.onReasonSelect).not.toHaveBeenCalled();
+	}
+};
