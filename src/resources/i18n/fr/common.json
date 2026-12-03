@@ -3896,7 +3896,8 @@
 				"team": "Conseil en équipe"
 			},
 			"matching": {
-				"fallback": "Aucun centre de conseil ne correspond exactement à vos réponses. Vous voyez donc tous les centres pour votre thème."
+				"fallback": "Aucun centre de conseil ne correspond exactement à vos réponses. Vous voyez donc tous les centres pour votre thème.",
+				"refused": "Le centre de conseil choisi ne correspond plus à vos réponses. Veuillez choisir un centre dans la liste."
 			}
 		},
 		"agencyPreselected": {

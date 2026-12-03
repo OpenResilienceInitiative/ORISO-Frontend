@@ -3872,7 +3872,8 @@
 			"search": "Search for a postal code",
 			"summary": "Your counseling center:",
 			"matching": {
-				"fallback": "No counselling centre matches your answers exactly, so you see all centres for your topic."
+				"fallback": "No counselling centre matches your answers exactly, so you see all centres for your topic.",
+				"refused": "The counselling centre you chose no longer fits your answers. Please choose a centre from the list."
 			}
 		},
 		"agencyPreselected": {

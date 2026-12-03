@@ -6,6 +6,7 @@ import {
 	checkInRequestFields
 } from './checkInRequest';
 import { addon, core, question, questionStep } from './checkInFixtures';
+import { shownSteps } from './stepConditions';
 
 const NONE = { counsellor: false, statistics: false };
 const STATS = { counsellor: false, statistics: true };
@@ -174,5 +175,48 @@ describe('checkInPayload', () => {
 		expect(payload.processAnswers.reason).not.toHaveProperty(
 			'questions.match'
 		);
+	});
+
+	it('sends nothing of a step an earlier answer hid again', () => {
+		const relative = questionStep(
+			'relative',
+			[question('rel', { use: STATS })],
+			{
+				match: 'all',
+				rules: [
+					{
+						kind: 'answer',
+						stepId: 'reason',
+						questionId: 'who',
+						optionIds: ['who-b']
+					}
+				]
+			}
+		);
+		const steps = [reason, relative];
+		const switched = {
+			...draft,
+			processAnswers: {
+				reason: {
+					questions: { who: { choices: ['who-a'] } },
+					ratings: {}
+				},
+				relative: {
+					questions: { rel: { choices: ['rel-a'] } },
+					ratings: {}
+				}
+			}
+		};
+		const payload = checkInPayload(
+			journey(steps),
+			shownSteps(
+				steps.map((journeyStep) => ({ journeyStep })),
+				switched
+			).map(({ journeyStep }) => journeyStep),
+			switched,
+			null
+		);
+		expect(payload.processAnswers).not.toHaveProperty('relative');
+		expect(payload.matchAnswers).toEqual({ who: ['who-a'] });
 	});
 });
