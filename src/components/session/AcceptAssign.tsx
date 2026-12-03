@@ -37,6 +37,9 @@ import { usePracticeActive } from '../../practice';
 import { STATUS_REJECTED } from '../../globalState/interfaces';
 import { parseJwt } from '../../utils/parseJWT';
 import { apiAcceptAnonymousEnquiry } from '../../api/apiAcceptAnonymousEnquiry';
+import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { fetchRunningLiveChat, RunningLiveChat } from './runningLiveChat';
+import { markLiveChatEnded } from './liveChatLeave';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { useWatcher } from '../../hooks/useWatcher';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
@@ -91,6 +94,11 @@ export const AcceptAssign = ({
 	const [rejectionRetryable, setRejectionRetryable] = useState(true);
 	// A retryable failure may have saved status 5 already: keep the retry reachable.
 	const [rejectionIncomplete, setRejectionIncomplete] = useState(false);
+	// One live chat per counsellor: the running one the next guest replaces.
+	const [liveChatToEnd, setLiveChatToEnd] = useState<RunningLiveChat | null>(
+		null
+	);
+	const [liveChatEndError, setLiveChatEndError] = useState('');
 	const isPractice = usePracticeActive();
 	const requestPending = useRef(false);
 	const mounted = useRef(true);
@@ -380,23 +388,88 @@ export const AcceptAssign = ({
 		stopWatcher
 	]);
 
+	const isLiveChatEnquiry = getModality(activeSession) === Modality.LIVE_CHAT;
+
 	const handleButtonClick = (sessionId: any) => {
 		if (
 			isRequestInProgress ||
 			requestPending.current ||
-			showRejectionConfirmation
+			showRejectionConfirmation ||
+			liveChatToEnd
 		) {
 			return null;
 		}
 		requestPending.current = true;
 		setIsRequestInProgress(true);
 
+		if (!isLiveChatEnquiry) {
+			accept(sessionId);
+			return null;
+		}
+
+		/* One live chat per counsellor (product owner, 3 Dec 2026): a running
+		   one is ended first, and only after the counsellor confirms. A failed
+		   lookup does not block the accept: the server decides the queue. */
+		fetchRunningLiveChat(userData?.userId, sessionId)
+			.catch(() => null)
+			.then((running) => {
+				if (!mounted.current) return;
+				if (!running) {
+					accept(sessionId);
+					return;
+				}
+				requestPending.current = false;
+				setIsRequestInProgress(false);
+				setLiveChatEndError('');
+				setLiveChatToEnd(running);
+			});
+		return null;
+	};
+
+	const endRunningLiveChatAndAccept = (sessionId: number) => {
+		if (!liveChatToEnd || requestPending.current) return;
+		requestPending.current = true;
+		setIsRequestInProgress(true);
+		setLiveChatEndError('');
+		apiFinishAnonymousConversation(liveChatToEnd.sessionId)
+			.catch((error: unknown) => {
+				// Already finished (by the guest, or elsewhere): that is the goal.
+				if (
+					error instanceof Error &&
+					error.message === FETCH_ERRORS.CONFLICT
+				) {
+					return;
+				}
+				throw error;
+			})
+			.then(
+				() => {
+					markLiveChatEnded(liveChatToEnd.sessionId);
+					if (!mounted.current) return;
+					messageEventEmitter.emit({
+						refreshSessionList: true,
+						sessionId: liveChatToEnd.sessionId
+					});
+					setLiveChatToEnd(null);
+					accept(sessionId);
+				},
+				() => {
+					if (!mounted.current) return;
+					requestPending.current = false;
+					setIsRequestInProgress(false);
+					setLiveChatEndError(
+						translate('liveChat.oneAtATime.finishFailed')
+					);
+				}
+			);
+	};
+
+	const accept = (sessionId: any) => {
 		// Live chats assign through the dedicated cross-tenant anonymous path;
 		// registered enquiries keep the existing accept endpoint (#774).
-		const acceptRequest =
-			getModality(activeSession) === Modality.LIVE_CHAT
-				? apiAcceptAnonymousEnquiry(sessionId)
-				: apiEnquiryAcceptance(sessionId);
+		const acceptRequest = isLiveChatEnquiry
+			? apiAcceptAnonymousEnquiry(sessionId)
+			: apiEnquiryAcceptance(sessionId);
 
 		acceptRequest
 			.then(() => {
@@ -560,6 +633,37 @@ export const AcceptAssign = ({
 				</M3Dialog>
 			)}
 
+			{liveChatToEnd && (
+				<M3Dialog
+					title={translate('liveChat.oneAtATime.title')}
+					description={translate('liveChat.oneAtATime.description', {
+						name: liveChatToEnd.name
+					})}
+					closeLabel={translate('app.close')}
+					onClose={() => {
+						if (!requestPending.current) setLiveChatToEnd(null);
+					}}
+					closable={!isRequestInProgress}
+					actions={[
+						{
+							label: translate('liveChat.oneAtATime.cancel'),
+							onClick: () => setLiveChatToEnd(null),
+							disabled: isRequestInProgress
+						},
+						{
+							label: translate('liveChat.oneAtATime.confirm'),
+							onClick: () =>
+								endRunningLiveChatAndAccept(
+									activeSession.item.id
+								),
+							primary: true,
+							disabled: isRequestInProgress
+						}
+					]}
+				>
+					{liveChatEndError && <p role="alert">{liveChatEndError}</p>}
+				</M3Dialog>
+			)}
 			{requestOverlayVisible && (
 				<Overlay item={requestOverlay} name={OVERLAY_REQUEST} />
 			)}

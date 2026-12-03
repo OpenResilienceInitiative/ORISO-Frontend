@@ -20,6 +20,11 @@ import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import {
+	enterRunningLiveChat,
+	leaveRunningLiveChat,
+	markLiveChatEnded
+} from '../session/liveChatLeave';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import {
@@ -52,6 +57,7 @@ import {
 import {
 	STATUS_ENQUIRY,
 	STATUS_ACTIVE,
+	STATUS_FINISHED,
 	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -714,6 +720,36 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
+	/* One live chat at a time (product owner, 3 Dec 2026): tell the leave
+	   dialog which running live chat the counsellor is in. Leaving it — to
+	   another chat, the calendar, anywhere — asks what should happen to it. */
+	const runningLiveChatId =
+		showConsultantEndAnonymousChatButton &&
+		Number(activeSession.item?.status) === STATUS_ACTIVE
+			? (activeSession.item?.id ?? null)
+			: null;
+	const runningLiveChatName =
+		activeSession.user?.displayName?.trim() ||
+		activeSession.user?.username ||
+		'';
+	useEffect(() => {
+		if (runningLiveChatId === null) return undefined;
+		enterRunningLiveChat({
+			sessionId: runningLiveChatId,
+			name: runningLiveChatName
+		});
+		return () => leaveRunningLiveChat(runningLiveChatId);
+	}, [runningLiveChatId, runningLiveChatName]);
+	// Ended by the guest while open: leaving it afterwards asks nothing.
+	const openSessionId = activeSession.item?.id;
+	const openSessionFinished =
+		Number(activeSession.item?.status) === STATUS_FINISHED;
+	useEffect(() => {
+		if (openSessionFinished && openSessionId != null) {
+			markLiveChatEnded(openSessionId);
+		}
+	}, [openSessionFinished, openSessionId]);
+
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
 		if (
@@ -1068,6 +1104,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		void (async () => {
 			try {
 				await apiFinishAnonymousConversation(sessionId);
+				markLiveChatEnded(sessionId);
 				setFinishedChatSessionId(sessionId);
 				setEndChatOverlayItem(
 					showConsultantEndAnonymousChatButton
@@ -1082,6 +1119,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					error instanceof Error &&
 					error.message === FETCH_ERRORS.CONFLICT
 				) {
+					markLiveChatEnded(sessionId);
 					setFinishedChatSessionId(sessionId);
 					setEndChatOverlayItem(
 						showConsultantEndAnonymousChatButton

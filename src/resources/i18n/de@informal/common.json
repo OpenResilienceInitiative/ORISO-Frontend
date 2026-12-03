@@ -3415,6 +3415,21 @@
 				"headline": "Du bist als Beraterin angemeldet.",
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
+		},
+		"oneAtATime": {
+			"title": "Laufenden Live-Chat beenden?",
+			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet.",
+			"confirm": "Chat beenden und annehmen",
+			"cancel": "Abbrechen",
+			"finishFailed": "Der laufende Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
+		},
+		"leave": {
+			"title": "Dein Live-Chat mit {{name}} läuft noch",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"endAndNext": "Chat beenden und nächste Person annehmen",
+			"end": "Chat beenden",
+			"keep": "Chat weiterlaufen lassen",
+			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		}
 	},
 	"inviteLink": {

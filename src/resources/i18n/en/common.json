@@ -7582,6 +7582,21 @@
 				"headline": "You are signed in as a counsellor.",
 				"text": "This link would sign you out here and you would no longer be live. To test it, please open it in a private window."
 			}
+		},
+		"oneAtATime": {
+			"title": "End your running live chat?",
+			"description": "You can only hold one live chat at a time. If you accept this person, your live chat with {{name}} ends.",
+			"confirm": "End chat and accept",
+			"cancel": "Cancel",
+			"finishFailed": "The running live chat could not be ended. Please try again."
+		},
+		"leave": {
+			"title": "Your live chat with {{name}} is still running",
+			"description": "You left the live chat. What should happen to it? You can only hold one live chat at a time.",
+			"endAndNext": "End chat and accept the next person",
+			"end": "End chat",
+			"keep": "Keep the chat running",
+			"finishFailed": "The live chat could not be ended. Please try again."
 		}
 	},
 	"calls": {
