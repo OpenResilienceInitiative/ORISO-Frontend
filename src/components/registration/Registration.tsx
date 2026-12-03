@@ -1712,33 +1712,11 @@ const RegistrationFooterChips = ({
 			key={chip.key}
 			avatar={
 				chip.icon ? (
-					<Avatar alt="" sx={{ bgcolor: 'transparent' }}>
-						<Box
-							component="img"
-							src={chip.icon}
-							aria-hidden
-							sx={{
-								position: 'absolute',
-								inset: 0,
-								width: '100%',
-								height: '100%',
-								objectFit: 'cover',
-								filter: 'blur(5px)',
-								transform: 'scale(1.6)'
-							}}
-						/>
-						<Box
-							component="img"
-							src={chip.icon}
-							alt=""
-							sx={{
-								position: 'relative',
-								width: '82%',
-								height: '82%',
-								objectFit: 'contain'
-							}}
-						/>
-					</Avatar>
+					<Avatar
+						alt=""
+						src={chip.icon}
+						sx={{ bgcolor: 'transparent' }}
+					/>
 				) : undefined
 			}
 			icon={chip.iconNode}
@@ -1753,7 +1731,8 @@ const RegistrationFooterChips = ({
 				'flexShrink': chip.fixed ? 0 : 1,
 				'height': '38px',
 				'borderRadius': '999px',
-				'bgcolor': '#fff',
+				'bgcolor': registrationMd3.surfaceContainerHigh,
+				'color': registrationMd3.onSurface,
 				'fontWeight': 600,
 				'fontSize': 14,
 				'borderColor': registrationMd3.outlineVariant,
@@ -1763,8 +1742,9 @@ const RegistrationFooterChips = ({
 					whiteSpace: 'nowrap'
 				},
 				'& .MuiChip-avatar': {
-					width: 26,
-					height: 26
+					'width': 22,
+					'height': 22,
+					'& img': { objectFit: 'contain' }
 				},
 				'& .MuiChip-icon': {
 					color: registrationMd3.onSurfaceVariant,
