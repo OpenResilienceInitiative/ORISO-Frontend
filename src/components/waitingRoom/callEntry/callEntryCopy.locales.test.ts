@@ -28,14 +28,14 @@ const keysOf = (catalogue: Catalogue) =>
 		}, {});
 
 const german = keysOf(de);
-const full: Record<string, Catalogue> = { en, fr, ru, tr };
+const full: Record<string, Catalogue> = { en, fr, ru, ti, tr };
 
 /*
- * Privacy promises ("nobody sees you until you join", "nobody nearby
- * listens in") have no native-reviewed Tigrinya text yet; as with
- * `knockWait.ready.description`, `ti` falls back to German for them.
+ * The privacy promises ("nobody sees you until you join", "nobody nearby
+ * listens in"): Tigrinya has them too now, so the room never mixes in German
+ * (#2792). A native review in Weblate may still refine the wording.
  */
-const TI_PRIVACY_KEYS = [
+const PRIVACY_KEYS = [
 	`${PREFIX}intro.video`,
 	`${PREFIX}intro.audio`,
 	`${PREFIX}headsetTip`
@@ -71,20 +71,6 @@ describe('call entry copy in every language (#2792)', () => {
 		}
 	});
 
-	it('ti has every key but the privacy promises', () => {
-		const translated = keysOf(ti);
-		for (const key of Object.keys(german)) {
-			if (TI_PRIVACY_KEYS.includes(key)) {
-				expect(translated[key], key).toBeUndefined();
-			} else {
-				expect(translated[key], `ti ${key}`).toBeTruthy();
-				expect(placeholders(translated[key])).toBe(
-					placeholders(german[key])
-				);
-			}
-		}
-	});
-
 	it('the informal German overrides every sentence that says "Sie"', () => {
 		const informal = keysOf(deInformal);
 		for (const [key, text] of Object.entries(german)) {
@@ -109,8 +95,9 @@ describe('call entry copy in every language (#2792)', () => {
 		expect(copy.blocker.permissionDenied.action).toBe('Check again');
 	});
 
-	it.each(TI_PRIVACY_KEYS)('%s shows the German text for ti', async (key) => {
+	it.each(PRIVACY_KEYS)('%s is Tigrinya, not German, for ti', async (key) => {
 		const instance = await instanceFor('ti', ti);
-		expect(instance.t(key)).toBe(german[key]);
+		expect(instance.t(key)).not.toBe(german[key]);
+		expect(instance.t(key)).toBe(keysOf(ti)[key]);
 	});
 });
