@@ -148,3 +148,36 @@ it('loads past finished live chats and keeps every loaded page on a live refresh
 		)
 	);
 });
+
+it('keeps finished live chats readable in the live-chat archive below the list', async () => {
+	getList.mockReset();
+	latestSessions = [];
+	const finished = [liveChat(301, 3), liveChat(302, 3)];
+	const running = [liveChat(401, 2)];
+	getList.mockResolvedValue({
+		sessions: [...finished, ...running],
+		total: 3
+	});
+
+	const view = renderOwnConversations();
+
+	await waitFor(() =>
+		expect(
+			view.container.querySelector('.sessionsList__liveChatArchiveToggle')
+		).not.toBeNull()
+	);
+	const toggle = view.container.querySelector(
+		'.sessionsList__liveChatArchiveToggle'
+	)!;
+	expect(toggle.getAttribute('aria-expanded')).toBe('false');
+	act(() => {
+		(toggle as HTMLButtonElement).click();
+	});
+	const archived = view.container.querySelectorAll(
+		'.sessionsList__liveChatArchiveName'
+	);
+	expect([...archived].map((node) => node.textContent).sort()).toEqual([
+		'guest301',
+		'guest302'
+	]);
+});

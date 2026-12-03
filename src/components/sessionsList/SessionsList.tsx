@@ -62,6 +62,7 @@ import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
 import { useLiveChatQueueRefresh } from './liveChatQueueRefresh';
+import { LiveChatArchive } from './LiveChatArchive';
 import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
@@ -1754,6 +1755,14 @@ export const SessionsList = ({
 			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 			(sessions || []).some(isFinishedLiveChat),
 		[sessions, type, userData]
+	);
+	// They lie in the live-chat archive until the server deletes them.
+	const finishedLiveChats = React.useMemo(
+		() =>
+			hidesFinishedLiveChats
+				? (sessions || []).filter(isFinishedLiveChat)
+				: [],
+		[hidesFinishedLiveChats, sessions]
 	);
 	const finalSessionsList = React.useMemo(() => {
 		const baseSessions = (sessions || []).filter(filterSessions);
@@ -3723,6 +3732,13 @@ export const SessionsList = ({
 								buttonHandle={handleReloadButton}
 							/>
 						</div>
+					)}
+
+					{!isRail && sessionListTab !== SESSION_LIST_TAB_ARCHIVE && (
+						<LiveChatArchive
+							sessions={finishedLiveChats}
+							listPath={listPath}
+						/>
 					)}
 				</div>
 			</div>

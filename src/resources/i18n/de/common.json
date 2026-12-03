@@ -7744,6 +7744,10 @@
 			"inactiveSpeech": "Sie sind in der Warteschlange gerade nicht aktiv. Kommen Sie zurück, dann behalten Sie Ihren Platz. Nach 15 Minuten verfällt er.",
 			"lastMinuteTitle": "Noch 1 Minute – kommen Sie zurück",
 			"lastMinuteSpeech": "Noch eine Minute. Kommen Sie jetzt zurück, sonst verfällt Ihr Platz in der Warteschlange."
+		},
+		"archive": {
+			"title": "Beendete Live-Chats ({{count}})",
+			"deletedBy": "Wird spätestens am {{date}} gelöscht"
 		}
 	},
 	"calls": {

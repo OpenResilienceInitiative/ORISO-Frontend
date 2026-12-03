@@ -7754,6 +7754,10 @@
 			"inactiveSpeech": "Şu anda sırada etkin değilsiniz. Geri dönün, yerinizi koruyun. 15 dakika sonra yeriniz boşaltılır.",
 			"lastMinuteTitle": "1 dakika kaldı – geri dönün",
 			"lastMinuteSpeech": "Bir dakika kaldı. Şimdi geri dönün, yoksa sıradaki yeriniz boşaltılacak."
+		},
+		"archive": {
+			"title": "Biten canlı sohbetler ({{count}})",
+			"deletedBy": "En geç {{date}} tarihinde silinir"
 		}
 	},
 	"calls": {
