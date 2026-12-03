@@ -1524,10 +1524,13 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 
 		// Stacked on the select row, the two rows sit at half the usual gap
-		// (the body's bottom inset plus the row's own $grid-base), so the
-		// card does not grow into an endless scroll.
-		&--appointmentInMailRow .sessionCard {
-			margin-bottom: calc((var(--card-inset) + #{$grid-base}) / -2);
+		// (the body's bottom inset, 16 px as $grid-base-two, plus the row's
+		// own $grid-base), so the card does not grow into an endless scroll.
+		// On the select row, not the card body: the open and menu-open
+		// cards reset the body's margins, and `--card-inset` is set on the
+		// body, so it does not reach this sibling.
+		&--appointmentInMailRow .sessionsListItem__appointment--select {
+			margin-top: calc((#{$grid-base-two} + #{$grid-base}) / -2);
 		}
 	}
 

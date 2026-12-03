@@ -178,6 +178,8 @@ type BoardProps = {
 	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
+	/** Further cases with a booked appointment (7002 always has one). */
+	appointmentOn?: number[];
 	/** The appointment button's main part: opens the room. */
 	onOpenAppointment: (sessionId: number) => void;
 	/** "Anfrage zurückziehen" on the pending card. */
@@ -188,6 +190,7 @@ const SelectionBoard = ({
 	initialSelected = [],
 	initialReasonCode = '',
 	listWidth = 400,
+	appointmentOn = [],
 	matchedRole,
 	longNames = false,
 	onOpenAppointment,
@@ -223,9 +226,19 @@ const SelectionBoard = ({
 			...ids.filter((x) => !current.includes(x))
 		]);
 	};
+	const appointmentOf = (demoCase: DemoCase): FutureEntry | undefined =>
+		demoCase.appointment ??
+		(appointmentOn.includes(demoCase.id)
+			? {
+					...appointment,
+					key: `booking-${demoCase.id}`,
+					sessionId: demoCase.id,
+					title: demoCase.asker
+				}
+			: undefined);
 	const appointmentActionOf = useMemo(
-		() => (demoCase: DemoCase) =>
-			demoCase.appointment
+		() => (entry: FutureEntry | undefined, demoCase: DemoCase) =>
+			entry
 				? ({
 						openRoom,
 						active,
@@ -236,7 +249,7 @@ const SelectionBoard = ({
 						quiet?: boolean;
 					}) => (
 						<AppointmentSplitButton
-							entry={demoCase.appointment!}
+							entry={entry}
 							role="counsellor"
 							active={active}
 							fullWidth
@@ -307,14 +320,15 @@ const SelectionBoard = ({
 								}
 								onCaseHandoverWithdraw={onWithdraw}
 								upcomingAppointment={
-									demoCase.appointment
+									appointmentOf(demoCase)
 										? APPOINTMENT_LABEL
 										: undefined
 								}
 								upcomingAppointmentModality={
-									demoCase.appointment?.modality
+									appointmentOf(demoCase)?.modality
 								}
 								appointmentAction={appointmentActionOf(
+									appointmentOf(demoCase),
 									demoCase
 								)}
 							/>
@@ -566,8 +580,11 @@ const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
  * case without an appointment (7001); rows are measured, as the CSS spaces
  * them (the 24 px mark row, the select button).
  */
-const expectAppointmentRowAtCardEdge = async (canvasElement: HTMLElement) => {
-	const stacked = cardOf(canvasElement, 7002);
+const expectAppointmentRowAtCardEdge = async (
+	canvasElement: HTMLElement,
+	id = 7002
+) => {
+	const stacked = cardOf(canvasElement, id);
 	const plain = cardOf(canvasElement, 7001);
 	const appointment = stacked
 		.querySelector<HTMLElement>(
@@ -818,6 +835,44 @@ export const GrantedOpenCase: Story = {
 				name: 'Anfrage zurückziehen'
 			})
 		).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+/**
+ * FE#2716: the opened granted case with an appointment keeps the same row as
+ * any other card: the appointment at the card edge, half the gap to its
+ * select row. The open card's own margins must not take the half gap away.
+ */
+export const GrantedOpenWithAppointment: Story = {
+	name: 'Granted case opened, with an appointment',
+	args: { appointmentOn: [GRANTED_ID] },
+	parameters: {
+		router: {
+			initialPath: `/sessions/consultant/sessionView/session/${GRANTED_ID}`
+		}
+	},
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, GRANTED_ID);
+		await waitFor(() =>
+			expect(
+				card.querySelector('.sessionsListItem--active')
+			).not.toBeNull()
+		);
+		await waitFor(() =>
+			expect(
+				card.querySelector(
+					'[data-cy="session-card-handover-select-row"]'
+				)!.textContent
+			).toContain('Zugriff freigegeben')
+		);
+		await expect(
+			card.querySelector(
+				'[data-cy="session-card-preview-appointment"] .splitButton'
+			)
+		).not.toBeNull();
+		await expectAppointmentRowAtCardEdge(canvasElement, GRANTED_ID);
 		await expectOrdinarySessionCards(canvasElement);
 	}
 };
