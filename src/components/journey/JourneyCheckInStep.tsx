@@ -5,7 +5,10 @@ import {
 	registrationScreenKickerSx,
 	registrationScreenTitleSx
 } from '../registration/registrationDesign/registrationDesign';
-import { JourneyQuestionPager } from './JourneyQuestionPager';
+import {
+	JourneyQuestionList,
+	JourneyQuestionPager
+} from './JourneyQuestionPager';
 import { textIn, type JourneyStep, type StepAnswers } from './journeyModel';
 import { TEXT_LINES, clampLines } from './journeyTextLimits';
 
@@ -18,6 +21,8 @@ export interface JourneyCheckInStepProps {
 	onCompleteChange?: (complete: boolean) => void;
 	/** Small line above the title, e.g. "Schritt 3 von 6" or the topic. */
 	kicker?: string;
+	/** Every question at once instead of one per screen: the step shares its screen. */
+	allAtOnce?: boolean;
 }
 
 /**
@@ -31,52 +36,72 @@ export const JourneyCheckInStep = ({
 	language,
 	onChange,
 	onCompleteChange,
-	kicker
+	kicker,
+	allAtOnce = false
 }: JourneyCheckInStepProps) => {
 	const title = textIn(step.title, language);
 	const description = textIn(step.description, language);
+	const header = (
+		<Box sx={{ display: 'grid', gap: 1 }}>
+			{kicker && (
+				<Typography sx={registrationScreenKickerSx}>
+					{kicker}
+				</Typography>
+			)}
+			<Typography
+				component="h1"
+				title={title}
+				sx={{
+					...registrationScreenTitleSx,
+					...clampLines(TEXT_LINES.stepTitle)
+				}}
+			>
+				{title}
+			</Typography>
+			{description && (
+				<Typography
+					title={description}
+					sx={{
+						...registrationScreenIntroSx,
+						...clampLines(TEXT_LINES.stepDescription)
+					}}
+				>
+					{description}
+				</Typography>
+			)}
+		</Box>
+	);
 	return (
 		<Box
 			data-cy="journey-check-in-step"
-			sx={{ height: '100%', maxWidth: 640, mx: 'auto', width: '100%' }}
+			sx={{
+				height: allAtOnce ? undefined : '100%',
+				maxWidth: 640,
+				mx: 'auto',
+				width: '100%'
+			}}
 		>
-			<JourneyQuestionPager
-				step={step}
-				answers={answers}
-				language={language}
-				onChange={onChange}
-				onCompleteChange={onCompleteChange}
-				header={
-					<Box sx={{ display: 'grid', gap: 1 }}>
-						{kicker && (
-							<Typography sx={registrationScreenKickerSx}>
-								{kicker}
-							</Typography>
-						)}
-						<Typography
-							component="h1"
-							title={title}
-							sx={{
-								...registrationScreenTitleSx,
-								...clampLines(TEXT_LINES.stepTitle)
-							}}
-						>
-							{title}
-						</Typography>
-						{description && (
-							<Typography
-								title={description}
-								sx={{
-									...registrationScreenIntroSx,
-									...clampLines(TEXT_LINES.stepDescription)
-								}}
-							>
-								{description}
-							</Typography>
-						)}
-					</Box>
-				}
-			/>
+			{allAtOnce ? (
+				<Box sx={{ display: 'grid', gap: 2 }}>
+					{header}
+					<JourneyQuestionList
+						step={step}
+						answers={answers}
+						language={language}
+						onChange={onChange}
+						onCompleteChange={onCompleteChange}
+					/>
+				</Box>
+			) : (
+				<JourneyQuestionPager
+					step={step}
+					answers={answers}
+					language={language}
+					onChange={onChange}
+					onCompleteChange={onCompleteChange}
+					header={header}
+				/>
+			)}
 		</Box>
 	);
 };

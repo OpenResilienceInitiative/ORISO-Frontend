@@ -3870,7 +3870,11 @@
 				"loading": "Loading data privacy notes"
 			},
 			"search": "Search for a postal code",
-			"summary": "Your counseling center:"
+			"summary": "Your counseling center:",
+			"matching": {
+				"fallback": "No counselling centre matches your answers exactly, so you see all centres for your topic.",
+				"refused": "The counselling centre you chose no longer fits your answers. Please choose a centre from the list."
+			}
 		},
 		"agencyPreselected": {
 			"headline": "Please enter your postal code",
@@ -4348,6 +4352,24 @@
 		"stepScroll": {
 			"back": "Previous steps",
 			"forward": "Next steps"
+		},
+		"counsellingLanguage": {
+			"headline": "In which language would you like to be counselled?",
+			"dropdown": "Choose a language",
+			"any": "Any language is fine",
+			"noMatch": "None of the matching counselling centres currently counsels in this language, so you see all matching centres."
+		},
+		"ageYears": {
+			"placeholder": "e.g. 25",
+			"unit": "years"
+		},
+		"gender": {
+			"headline": "What is your gender?",
+			"dropdown": "Choose your gender",
+			"female": "Female",
+			"male": "Male",
+			"diverse": "Diverse",
+			"notStated": "Not stated"
 		}
 	},
 	"releaseNote": {
@@ -5747,6 +5769,9 @@
 		},
 		"header": {
 			"title": "Additional client information"
+		},
+		"registrationAnswers": {
+			"title": "Answers from the registration"
 		}
 	},
 	"videoCall": {
@@ -9352,8 +9377,7 @@
 			"progress": "Question {{current}} of {{total}}",
 			"back": "Previous question",
 			"next": "Next",
-			"skip": "Skip",
-			"done": "Done – “Next” takes you to the next step."
+			"skip": "Skip"
 		}
 	},
 	"callDevices": {

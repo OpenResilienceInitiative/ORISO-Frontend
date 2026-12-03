@@ -3894,6 +3894,10 @@
 			"type": {
 				"single": "Conseil individuel",
 				"team": "Conseil en équipe"
+			},
+			"matching": {
+				"fallback": "Aucun centre de conseil ne correspond exactement à vos réponses. Vous voyez donc tous les centres pour votre thème.",
+				"refused": "Le centre de conseil choisi ne correspond plus à vos réponses. Veuillez choisir un centre dans la liste."
 			}
 		},
 		"agencyPreselected": {
@@ -4379,6 +4383,24 @@
 		"stepScroll": {
 			"back": "Étapes précédentes",
 			"forward": "Étapes suivantes"
+		},
+		"counsellingLanguage": {
+			"headline": "Dans quelle langue souhaitez-vous être conseillé·e ?",
+			"dropdown": "Choisir une langue",
+			"any": "Peu importe, toutes les langues me conviennent",
+			"noMatch": "Aucun des centres de conseil correspondants ne conseille actuellement dans cette langue. Vous voyez donc tous les centres correspondants."
+		},
+		"ageYears": {
+			"placeholder": "p. ex. 25",
+			"unit": "ans"
+		},
+		"gender": {
+			"headline": "Quel est votre genre ?",
+			"dropdown": "Choisir votre genre",
+			"female": "Féminin",
+			"male": "Masculin",
+			"diverse": "Divers",
+			"notStated": "Non précisé"
 		}
 	},
 	"releaseNote": {
@@ -5779,6 +5801,9 @@
 		},
 		"header": {
 			"title": "Informations complémentaires sur la personne"
+		},
+		"registrationAnswers": {
+			"title": "Informations de l’inscription"
 		}
 	},
 	"videoCall": {
@@ -9437,8 +9462,7 @@
 			"progress": "Question {{current}} sur {{total}}",
 			"back": "Question précédente",
 			"next": "Suivant",
-			"skip": "Passer",
-			"done": "Terminé – « Suivant » mène à l’étape suivante."
+			"skip": "Passer"
 		}
 	},
 	"callDevices": {

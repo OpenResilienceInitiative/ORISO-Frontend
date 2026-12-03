@@ -1328,7 +1328,11 @@
 				"label": "Rechtliches",
 				"unavailable": "Die Datenschutzhinweise können derzeit nicht geladen werden."
 			},
-			"summary": "Deine Beratungsstelle"
+			"summary": "Deine Beratungsstelle",
+			"matching": {
+				"fallback": "Keine Beratungsstelle passt genau zu deinen Angaben. Du siehst deshalb alle Beratungsstellen zu deinem Thema.",
+				"refused": "Die gewählte Beratungsstelle passt nicht mehr zu deinen Angaben. Bitte wähle eine Beratungsstelle aus der Liste."
+			}
 		},
 		"agencyPreselected": {
 			"headline": "Bitte gib Deine Postleitzahl an",
@@ -1507,6 +1511,13 @@
 			"invalid": {
 				"body": "Der Link ist unvollständig, oder die Gruppe gibt es nicht mehr. Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen."
 			}
+		},
+		"counsellingLanguage": {
+			"headline": "In welcher Sprache möchtest du beraten werden?",
+			"noMatch": "Bei den passenden Beratungsstellen berät gerade niemand in dieser Sprache. Du siehst deshalb alle passenden Beratungsstellen."
+		},
+		"gender": {
+			"headline": "Welches Geschlecht hast du?"
 		}
 	},
 	"session": {
