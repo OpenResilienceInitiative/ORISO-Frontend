@@ -106,7 +106,11 @@ describe('resolveSupervisionCallFeatureGates', () => {
 describe('guestLinkCallIsVideo (#2790)', () => {
 	it('keeps video while the Träger allows it in 1:1 chats', () => {
 		expect(guestLinkCallIsVideo(true, {})).toBe(true);
-		expect(guestLinkCallIsVideo(true, null)).toBe(true);
+	});
+
+	it('starts as audio while the Träger is not loaded yet', () => {
+		expect(guestLinkCallIsVideo(true, null)).toBe(false);
+		expect(guestLinkCallIsVideo(true, undefined)).toBe(false);
 	});
 
 	it('starts as audio when 1:1 video is off, as the server grants it', () => {

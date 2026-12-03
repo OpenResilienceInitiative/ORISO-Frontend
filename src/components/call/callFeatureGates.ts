@@ -83,9 +83,13 @@ export const resolveSupervisionCallFeatureGates = (
  * (`MatrixRtcCallPolicyService`, token service `allowed_publish_sources`).
  * A video call there got a microphone-only grant, Element Call failed to
  * publish the camera and nobody heard anybody. Such a call starts as audio.
+ * So does one while the Träger's settings are not loaded yet: video only
+ * once they are known to allow it.
  */
 export const guestLinkCallIsVideo = (
 	requestedVideo: boolean,
 	settings: CallFeatureSettings | null | undefined
 ): boolean =>
-	requestedVideo && resolveCallFeatureGates(settings ?? {}, 'oneOnOne').video;
+	requestedVideo &&
+	settings != null &&
+	resolveCallFeatureGates(settings, 'oneOnOne').video;

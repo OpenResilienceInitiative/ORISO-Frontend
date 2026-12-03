@@ -8,6 +8,7 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useState,
 	useRef
@@ -1383,6 +1384,23 @@ export const GroupCallWidget: React.FC = () => {
 		'call-widget',
 		!isDismissed && !!callData?.usesElementCall
 	);
+
+	/* #2793: a floating call grows from the compact strip to half the
+	   screen when a camera or a screen share starts. A top dragged low for
+	   the strip would then put the call, and its grip, below the screen:
+	   clamp it again once the new height is laid out. */
+	const pictureShown = callShowsPicture({
+		isVideo: !!callData?.isVideo,
+		devices: widget.devices,
+		media: widget.media
+	});
+	useLayoutEffect(() => {
+		if (!isFloating) return;
+		const height =
+			containerRef.current?.offsetHeight ?? window.innerHeight / 2;
+		const lowest = Math.max(0, window.innerHeight - height);
+		setFloatTop((top) => Math.min(Math.max(0, top), lowest));
+	}, [pictureShown, isFloating]);
 
 	// Only render for group calls
 	if (isDismissed || !callData || !callData.usesElementCall) return null;

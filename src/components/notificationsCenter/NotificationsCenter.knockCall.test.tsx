@@ -18,6 +18,7 @@ import { callManager } from '../../services/CallManager';
 import { apiCallState } from '../../api/apiCallState';
 import { startRoomCall } from '../call/startRoomCall';
 import { apiFetchUserDrafts } from '../../api/apiUserDrafts';
+import { TenantContext } from '../../globalState/provider/TenantProvider';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
 
 // Third-party decorative animation requires a canvas absent from jsdom.
@@ -92,41 +93,54 @@ const renderCenter = async (
 		<I18nextProvider i18n={i18n}>
 			<ResponsiveContext.Provider value={{ width }}>
 				<MemoryRouter initialEntries={['/notifications']}>
-					<UserDataContext.Provider
+					<TenantContext.Provider
 						value={
+							/* A Träger with its settings loaded (#2790). */
 							{
-								userData: {
-									userId: 'consultant',
-									grantedAuthorities: [
-										'AUTHORIZATION_CONSULTANT_DEFAULT'
-									]
-								}
+								tenant: { settings: {} },
+								setTenant: vi.fn(),
+								updateTenantSettings: vi.fn()
 							} as never
 						}
 					>
-						<SessionsDataContext.Provider
-							value={{ sessions, ready } as never}
+						<UserDataContext.Provider
+							value={
+								{
+									userData: {
+										userId: 'consultant',
+										grantedAuthorities: [
+											'AUTHORIZATION_CONSULTANT_DEFAULT'
+										]
+									}
+								} as never
+							}
 						>
-							<NotificationsContext.Provider
-								value={
-									{
-										notificationFeed: Array.isArray(item)
-											? item
-											: [item],
-										markNotificationAsRead: markRead,
-										addNotification,
-										refreshNotificationFeed: vi.fn(),
-										markAllNotificationsAsRead: vi.fn(),
-										loadOlderNotifications: vi.fn(),
-										hasOlderNotifications: false
-									} as never
-								}
+							<SessionsDataContext.Provider
+								value={{ sessions, ready } as never}
 							>
-								<NotificationsCenter />
-								<Location />
-							</NotificationsContext.Provider>
-						</SessionsDataContext.Provider>
-					</UserDataContext.Provider>
+								<NotificationsContext.Provider
+									value={
+										{
+											notificationFeed: Array.isArray(
+												item
+											)
+												? item
+												: [item],
+											markNotificationAsRead: markRead,
+											addNotification,
+											refreshNotificationFeed: vi.fn(),
+											markAllNotificationsAsRead: vi.fn(),
+											loadOlderNotifications: vi.fn(),
+											hasOlderNotifications: false
+										} as never
+									}
+								>
+									<NotificationsCenter />
+									<Location />
+								</NotificationsContext.Provider>
+							</SessionsDataContext.Provider>
+						</UserDataContext.Provider>
+					</TenantContext.Provider>
 				</MemoryRouter>
 			</ResponsiveContext.Provider>
 		</I18nextProvider>
