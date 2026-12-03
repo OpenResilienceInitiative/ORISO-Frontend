@@ -463,9 +463,10 @@ export const CalendarContent: Story = {
 		await userEvent.click(
 			await root.findByRole('button', { name: /weiter|next/i })
 		);
-		await expect(
-			await root.findByRole('heading', { name: /Inhalt|Content/i })
-		).toBeVisible();
+		const heading = await root.findByRole('heading', {
+			name: /Inhalt|Content/i
+		});
+		await waitFor(() => expect(heading).toBeVisible());
 	}
 };
 export const CalendarSchedulePhone: Story = {
