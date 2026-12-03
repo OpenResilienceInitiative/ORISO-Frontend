@@ -19,6 +19,9 @@ export const focusSessionChromeOnPointerDown = (
 	if (!target?.closest) {
 		return;
 	}
+	if (!event.currentTarget.contains(target)) {
+		return;
+	}
 	if (target.closest(COMPOSER_FOCUS_GUARD)) {
 		return;
 	}
