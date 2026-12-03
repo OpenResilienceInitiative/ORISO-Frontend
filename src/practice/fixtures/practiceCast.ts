@@ -3,6 +3,7 @@ import { practiceUserId } from '../practiceIds';
 export type PracticePersonKey =
 	| 'asker'
 	| 'colleague'
+	| 'colleagueClient'
 	| 'supervisor'
 	| 'secondSupervisor';
 
@@ -39,6 +40,12 @@ export const PRACTICE_CAST = {
 		username: 'alex-uebung',
 		firstName: 'Alex',
 		matrixUserId: practiceUserId('colleague')
+	},
+	colleagueClient: {
+		id: 'practice-colleague-client',
+		username: 'kim-uebung',
+		firstName: 'Kim',
+		matrixUserId: practiceUserId('colleague-client')
 	},
 	supervisor: {
 		id: 'practice-supervisor',

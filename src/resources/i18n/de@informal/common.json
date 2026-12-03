@@ -2087,24 +2087,6 @@
 			}
 		},
 		"step": {
-			"enquiries": {
-				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
-			},
-			"conversations": {
-				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
-			},
-			"search": {
-				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
-			},
-			"view": {
-				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
-			},
-			"create": {
-				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
-			},
-			"calendar": {
-				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
-			},
 			"0": {
 				"intro": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /><br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten."
 			},
@@ -2123,6 +2105,24 @@
 			"6": {
 				"intro": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen.",
 				"introWithPractice": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen. <br /><br /> Am Computer kannst Du das unter Hilfe → Rundgänge auch üben."
+			},
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
 			}
 		},
 		"subtitle": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten.",
@@ -2878,6 +2878,36 @@
 				},
 				"done": {
 					"intro": "Eigene Fälle bietest du in der Beratung über „+“ → „Beratung übergeben“ an. Fälle von Kolleg:innen fragst du über die Personensuche an. Den Stand findest du im Zeitstrahl."
+				},
+				"practiceIntro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du bietest deine Beratung Alex an und fragst Zugriff auf einen Fall von Alex an."
+				},
+				"practiceSupervisor": {
+					"intro": "Klicke auf „+“ und dann auf „Supervisor verwalten“. Wähle Robin aus, nenne kurz den Grund und bestätige."
+				},
+				"practiceSupervisorReply": {
+					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten seht nur ihr zwei, die ratsuchende Person sieht sie nicht."
+				},
+				"practiceOffer": {
+					"intro": "Klicke auf „+“ und dann auf „Beratung übergeben“. Wähle Alex und einen Grund aus und klicke auf „Übergabe anbieten“."
+				},
+				"practiceOfferPending": {
+					"intro": "Jetzt entscheidet Alex, bis dahin bleibst du zuständig, und mit „Angebot zurückziehen“ nimmst du es zurück. Schließe das Fenster mit „Schließen“ und gehe weiter."
+				},
+				"practiceSearch": {
+					"intro": "Gib hier „Alex“ ein und bestätige mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den du Zugriff anfragen darfst."
+				},
+				"practiceRequestAccess": {
+					"intro": "Klicke beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+				},
+				"practiceRequest": {
+					"intro": "Klicke auf „Schritt für Schritt zeigen“, wähle einen Grund und klicke auf „Weiter“. Beschreibe den Grund kurz und klicke auf „Zugriff anfragen“."
+				},
+				"practiceStatus": {
+					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf dein Angebot und deine Anfrage antwortet, siehst du im Zeitstrahl."
+				},
+				"practiceDone": {
+					"intro": "Du hast deine Beratung angeboten und Zugriff auf einen Fall angefragt. Mit der Schaltfläche unten beendest du die Übung."
 				}
 			}
 		},

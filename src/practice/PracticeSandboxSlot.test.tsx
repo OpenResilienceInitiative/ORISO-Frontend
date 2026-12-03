@@ -22,7 +22,7 @@ import type { PracticeWorld } from './practiceWorld';
 import { createPracticeTestI18n } from './script/scriptTestSupport';
 
 const ACCEPT = 'consultant-walkthrough';
-const SUPERVISION = 'consultant-practice-supervision';
+const CASE_HANDOVER = 'consultant-case-handover';
 const counsellor = practiceCounsellorFixture();
 let world: PracticeWorld | null = null;
 const WorldProbe = () => {
@@ -79,12 +79,11 @@ describe('PracticeSandboxSlot', () => {
 		);
 	});
 
-	it('starts the Supervision tour on the open enquiry whose accept brings the standing supervisor (FE#2545)', () => {
-		renderSlot(SUPERVISION);
+	it('starts case handover on an accepted case', () => {
+		renderSlot(CASE_HANDOVER);
 
-		expect(world?.start).toBe('supervision');
-		expect(world?.rest.getCase().session.status).toBe(1);
-		expect(world?.rest.getCase().supervisors).toEqual([]);
+		expect(world?.start).toBe('acceptedCase');
+		expect(world?.rest.getCase().session.status).toBe(2);
 	});
 
 	it('starts the Zeitstrahl tour on the accepted case with its timeline entries and draft (FE#2545)', async () => {
@@ -100,7 +99,7 @@ describe('PracticeSandboxSlot', () => {
 	});
 
 	it('gives the other tours no practice timeline', () => {
-		renderSlot(SUPERVISION);
+		renderSlot(CASE_HANDOVER);
 
 		expect(world?.timeline).toBeNull();
 	});

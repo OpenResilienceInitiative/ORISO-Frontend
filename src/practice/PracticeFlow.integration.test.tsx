@@ -1415,10 +1415,21 @@ const findAndWriteToTheSupervisor = async () => {
 /** Step 9 up to the open dialog: "+" ("Supervisor verwalten"). */
 const openManageSupervisors = async () => {
 	const add = await expectStep(8);
-	expect(add!.getAttribute('aria-label')).toBe(
-		'sessionHeader.supervisor.modal.title'
-	);
+	const addLabel = add!.getAttribute('aria-label');
+	expect([
+		'sessionHeader.supervisor.modal.title',
+		'sessionHeader.supervisor.plusMenu.menuLabel'
+	]).toContain(addLabel);
 	fireEvent.click(add!);
+	if (addLabel === 'sessionHeader.supervisor.plusMenu.menuLabel') {
+		fireEvent.click(
+			await screen.findByRole(
+				'menuitem',
+				{ name: /sessionHeader\.supervisor\.modal\.title/ },
+				SLOW
+			)
+		);
+	}
 	return screen.findByRole(
 		'button',
 		{ name: 'managePeople.replace.labelFor' },
