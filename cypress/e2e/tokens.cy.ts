@@ -9,11 +9,27 @@ import {
 	startWebSocketServer
 } from '../support/websocket';
 
+/**
+ * Waits until no lazy chunk is still loading. Webpack removes a chunk's
+ * `<script data-webpack>` once it loaded. A `cy.tick` jump over the chunk
+ * load timeout (120 s) while one is pending fires that timeout under the
+ * fake clock and the app throws `ChunkLoadError` — seen on every PR once the
+ * session view started loading a separate MUI icon chunk after login.
+ */
+const waitForPendingChunks = () =>
+	cy.document({ log: false }).should((doc) => {
+		expect(
+			doc.querySelectorAll('script[data-webpack]'),
+			'lazy chunks still loading'
+		).to.have.length(0);
+	});
+
 const waitForTokenProcessing = () => {
 	// TODO: don't arbitrarily wait for token to be processed, find some
 	// way to cleanly determine that the token was processed instead.
 	// possible candidates are spying on `localStorage` or `setTimeout`
-	return cy.wait(500); // eslint-disable-line cypress/no-unnecessary-waiting
+	cy.wait(500); // eslint-disable-line cypress/no-unnecessary-waiting
+	return waitForPendingChunks();
 };
 
 // A fake clock must advance through app boot; allow real time for the lazy
