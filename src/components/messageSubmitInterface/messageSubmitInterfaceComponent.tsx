@@ -102,6 +102,7 @@ import {
 	groupAudienceOptions,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
+	roomDepartedMemberIds,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
@@ -4112,19 +4113,38 @@ export const MessageSubmitInterfaceComponent = ({
 	// mentionable where no advice seeker reads along: side rooms
 	// (supervision, team) and internal colleague chats.
 	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
 		modality: sessionModality,
 		isSideRoom: !!targetRoomId || teamDiscussion
 	});
 	const conversationScope =
-		scopeOfMentions === 'colleagues' ? undefined : scopeOfMentions;
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
 	mentionDataRef.current = {
-		readConversationCandidates: () =>
-			conversationScope
-				? conversationMentionCandidates(
-						audienceOptions,
-						conversationScope
-					)
-				: undefined,
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				roomDepartedMemberIds(
+					clientRoomId
+						? matrixClientService
+								?.getClient?.()
+								?.getRoom?.(clientRoomId)
+						: undefined
+				)
+			);
+		},
 		readDirectory: () =>
 			internalMentionRoomId
 				? roomMemberMentionDirectory(
@@ -4135,9 +4155,11 @@ export const MessageSubmitInterfaceComponent = ({
 		// The conversation's own people need no centre list: only "no list
 		// by design" (advice seekers, live chat) still shows as such.
 		directoryState:
-			conversationScope && mentionDirectoryState !== 'unavailable'
-				? 'ready'
-				: mentionDirectoryState,
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? 'ready'
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only

@@ -19,6 +19,7 @@ import {
 	groupAudienceOptions,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
+	roomDepartedMemberIds,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceOption
@@ -982,6 +983,38 @@ describe('conversationMentionCandidates', () => {
 			'@sabine:example.org',
 			'@supervisorin:example.org'
 		]);
+	});
+
+	it('never puts the stored enc. form of a name on a pill', () => {
+		const [candidate] = conversationMentionCandidates(
+			[
+				{
+					value: '@enc.mfrgg...:example.org',
+					label: 'enc.mfrgg...',
+					kind: 'asker'
+				}
+			],
+			'counterpart'
+		);
+		expect(candidate.displayName).toBe('abc');
+		expect(candidate.username).toBe('abc');
+	});
+
+	it('drops participants who have left the group', () => {
+		const departed = roomDepartedMemberIds({
+			getMembers: () => [
+				{ userId: '@enc.ratsuchend:example.org', membership: 'join' },
+				{ userId: '@sabine:example.org', membership: 'leave' },
+				{ userId: '@supervisorin:example.org', membership: 'ban' }
+			]
+		});
+		expect(
+			conversationMentionCandidates(
+				options,
+				'participants',
+				departed
+			).map((candidate) => candidate.id)
+		).toEqual(['@enc.ratsuchend:example.org']);
 	});
 
 	it('names nobody before anyone is resolved in the conversation', () => {

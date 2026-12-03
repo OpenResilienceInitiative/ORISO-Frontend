@@ -33,26 +33,37 @@ export const mentionDirectorySource = ({
 /**
  * Whom the @-mention list may name, by who can read the conversation.
  *
+ * - `none`: an advice seeker writing, or an anonymous live chat. Mentions
+ *   are a counsellor tool, so the list stays silent.
  * - `colleagues`: no advice seeker reads along — an internal colleague chat,
  *   or a side room of a session (supervision, team discussion). The
  *   counselling centre's list stays available there.
  * - `participants`: a group with advice seekers (Gesprächskreis). Only
- *   people already in the conversation; never a colleague from outside, who
- *   would be named in front of the advice seekers.
+ *   people currently in the conversation; never a colleague from outside,
+ *   who would be named in front of the advice seekers.
  * - `counterpart`: a 1:1 counselling conversation, threads included (they
  *   live in the same room). The counsellor may name the advice seeker and
  *   nobody else.
  */
-export type MentionScope = 'colleagues' | 'participants' | 'counterpart';
+export type MentionScope =
+	| 'none'
+	| 'colleagues'
+	| 'participants'
+	| 'counterpart';
 
 export const mentionScope = ({
+	isAskerOnly,
 	modality,
 	isSideRoom
 }: {
+	isAskerOnly: boolean;
 	modality: Modality;
 	/** The composer writes to a session's side room (supervision, team). */
 	isSideRoom: boolean;
 }): MentionScope => {
+	if (isAskerOnly || modality === Modality.LIVE_CHAT) {
+		return 'none';
+	}
 	if (isSideRoom || modality === Modality.INTERNAL_GROUP) {
 		return 'colleagues';
 	}

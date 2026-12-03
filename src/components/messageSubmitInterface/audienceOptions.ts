@@ -232,20 +232,51 @@ export const roomMemberMentionDirectory = (
 };
 
 /**
+ * The Matrix ids of people who have left (or were removed from) a room. The
+ * audience roster reads every member the room remembers, so a mention list
+ * built from it must drop these explicitly.
+ */
+export const roomDepartedMemberIds = (
+	room:
+		| {
+				getMembers?: () => Array<{
+					userId?: string;
+					membership?: string;
+				}>;
+		  }
+		| null
+		| undefined
+): Set<string> =>
+	new Set(
+		(room?.getMembers?.() || [])
+			.filter(
+				(member) =>
+					!!member?.userId &&
+					(member.membership === 'leave' ||
+						member.membership === 'ban')
+			)
+			.map((member) => `${member.userId}`)
+	);
+
+/**
  * The @-mention list of a conversation an advice seeker reads: only the
- * people the audience selector already shows for it. `counterpart` narrows
- * that to the advice seeker, so a counsellor can never name a colleague in
- * front of them, whether in the chat itself or in one of its threads.
+ * people the audience selector already shows for it, minus anyone who has
+ * left. `counterpart` narrows that to the advice seeker, so a counsellor can
+ * never name a colleague in front of them, whether in the chat itself or in
+ * one of its threads. Labels are decoded: an advice seeker's label can still
+ * be the stored `enc.…` form, which must never end up on a pill.
  */
 export const conversationMentionCandidates = (
 	options: AudienceOption[],
-	scope: 'participants' | 'counterpart'
+	scope: 'participants' | 'counterpart',
+	departedIds: Set<string> = new Set()
 ) =>
 	options
 		.filter(
 			(option) =>
 				option.value !== AUDIENCE_ALL &&
 				option.kind !== 'all' &&
+				!departedIds.has(option.value) &&
 				(scope === 'participants' || option.kind === 'asker')
 		)
 		.map((option) => {
@@ -257,7 +288,7 @@ export const conversationMentionCandidates = (
 			);
 			return {
 				id: option.value,
-				displayName: option.label || username,
+				displayName: decodeUsernameSafely(option.label) || username,
 				username,
 				matrixUserId,
 				isInRoom: true
