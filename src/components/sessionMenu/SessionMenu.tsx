@@ -1795,10 +1795,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
-			<output className="sr-only">
-				{recommendationStatus === 'announced' &&
-					translate('furtherCounselling.recommend.sentAnnouncement')}
-			</output>
+			{showRecommendFurtherCounselling && (
+				<output className="sr-only">
+					{recommendationStatus === 'announced' &&
+						translate(
+							'furtherCounselling.recommend.sentAnnouncement'
+						)}
+				</output>
+			)}
 			{recommendDialogOpen && (
 				<RecommendFurtherCounsellingDialog
 					open
