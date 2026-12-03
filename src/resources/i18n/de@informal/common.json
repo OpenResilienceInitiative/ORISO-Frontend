@@ -861,7 +861,9 @@
 			},
 			"personal": {
 				"registrationLink": {
-					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann."
+					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann.",
+					"description": "Ratsuchende, die diesen Link öffnen, registrieren sich direkt bei dir und landen in deiner Beratung.",
+					"label": "Dein Kontakt-Link"
 				}
 			},
 			"publicSlug": {
@@ -899,6 +901,11 @@
 						"none": "Bitte wende dich an die Plattformverwaltung."
 					}
 				}
+			},
+			"publicProfile": {
+				"description": "Das sehen Ratsuchende von dir.",
+				"appearanceTitle": "So sehen Ratsuchende dich",
+				"linkTitle": "So finden Ratsuchende dich"
 			}
 		},
 		"documentation": {
@@ -1252,6 +1259,11 @@
 			"overlay": {
 				"headline": "Dein persönlicher QR-Code",
 				"info": "Wenn Du ihn mit jemandem teilst, kann diese Person ihn mit der Handykamera scannen, um mit Dir direkt Kontakt aufzunehmen. Alternativ kannst Du den Code auch herunterladen."
+			},
+			"dialog": {
+				"title": "QR-Code zu deinem Kontakt-Link",
+				"description": "Ratsuchende scannen den Code mit der Handykamera und registrieren sich direkt bei dir – zum Beispiel auf einem Flyer, Aushang oder einer Visitenkarte.",
+				"imageAlt": "QR-Code zu deinem Kontakt-Link"
 			}
 		}
 	},
