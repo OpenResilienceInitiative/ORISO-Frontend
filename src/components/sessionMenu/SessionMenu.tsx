@@ -384,9 +384,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	>('idle');
 	useEffect(() => {
 		// The modal hides its surroundings from assistive technology while open.
-		if (!recommendDialogOpen && recommendationStatus === 'sent') {
+		if (recommendDialogOpen || recommendationStatus !== 'sent') return;
+		const frame = requestAnimationFrame(() => {
 			setRecommendationStatus('announced');
-		}
+		});
+		return () => cancelAnimationFrame(frame);
 	}, [recommendDialogOpen, recommendationStatus]);
 	// FE#2250: "Beratung übergeben" — same audience as the recommend item,
 	// same offer flow (and pending state) as the profile button.
@@ -1793,10 +1795,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
-			<span className="sr-only" role="status">
+			<output className="sr-only">
 				{recommendationStatus === 'announced' &&
 					translate('furtherCounselling.recommend.sentAnnouncement')}
-			</span>
+			</output>
 			{recommendDialogOpen && (
 				<RecommendFurtherCounsellingDialog
 					open
