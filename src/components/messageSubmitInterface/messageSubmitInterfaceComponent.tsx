@@ -145,6 +145,8 @@ import { convertToRaw, type EditorState } from 'draft-js';
 import { draftToMarkdown } from 'markdown-draft-js';
 import { escapeMarkdownChars, INPUT_MAX_LENGTH } from './richtextHelpers';
 import {
+	composerDraftAfterSend,
+	composerHtmlSentWithEnquiry,
 	composerTextTypedDuringSend,
 	resolveComposerMessageSnapshot,
 	shouldPreserveComposerAfterRetry
@@ -1548,7 +1550,13 @@ export const MessageSubmitInterfaceComponent = ({
 						cleanupAttachment();
 					}
 					await clearDraftMessage();
-					if (typedDuringSend) onDraftMessageChange(typedDuringSend);
+					// Read again after the wait: words typed meanwhile belong
+					// in the next draft, not the snapshot from before it.
+					const nextDraft = composerDraftAfterSend(
+						composerRef.current?.getHTML(),
+						sentComposerHtml
+					);
+					if (nextDraft) onDraftMessageChange(nextDraft);
 					setActiveInfo('');
 				})
 				.then(() => setIsRequestInProgress(false))
@@ -2185,7 +2193,14 @@ export const MessageSubmitInterfaceComponent = ({
 			const handledAskerTransport = await dispatchAskerMessageTransport({
 				transport: askerMessageTransport,
 				sendEnquiry: () =>
-					sendEnquiry(message, attachment, currentTypedMessage),
+					sendEnquiry(
+						message,
+						attachment,
+						composerHtmlSentWithEnquiry(
+							isRecordedVoiceSend,
+							currentTypedMessage
+						)
+					),
 				sendMatrix: sendCurrentMessage,
 				onBlocked: () => {
 					setIsRequestInProgress(false);

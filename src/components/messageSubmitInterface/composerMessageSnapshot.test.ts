@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	composerDraftAfterSend,
+	composerHtmlSentWithEnquiry,
 	composerTextTypedDuringSend,
 	resolveComposerMessageSnapshot,
 	shouldPreserveComposerAfterRetry
@@ -101,18 +103,91 @@ describe('composerTextTypedDuringSend', () => {
 		).toBe('<p>Zweite Zeile</p>');
 	});
 
-	it('keeps everything when the sent text itself was changed', () => {
+	// Review of #2776: what cannot be told apart from the sent text is
+	// cleared as before this fix, so nothing goes out twice.
+	it('clears the composer when the sent text itself was changed', () => {
 		const edited = '<p>Guten Abend, ich habe eine Mahnung bekommen.</p>';
-		expect(composerTextTypedDuringSend(edited, sent)).toBe(edited);
+		expect(composerTextTypedDuringSend(edited, sent)).toBe('');
 	});
 
-	it('keeps a new text that replaced the sent one', () => {
-		expect(composerTextTypedDuringSend('<p>Ganz neu</p>', sent)).toBe(
-			'<p>Ganz neu</p>'
-		);
+	it('clears a new text that replaced the sent one', () => {
+		expect(composerTextTypedDuringSend('<p>Ganz neu</p>', sent)).toBe('');
+	});
+
+	it('keeps only the words typed on inside a formatted mark', () => {
+		expect(
+			composerTextTypedDuringSend(
+				'<p><strong>Hi there</strong></p>',
+				'<p><strong>Hi</strong></p>'
+			)
+		).toBe('<p>there</p>');
+		expect(
+			composerTextTypedDuringSend(
+				'<p><em>Danke</em> für die Antwort &amp; Hilfe</p>',
+				'<p><em>Danke</em></p>'
+			)
+		).toBe('<p>für die Antwort &amp; Hilfe</p>');
+	});
+
+	it('keeps only the list items added below a sent list', () => {
+		expect(
+			composerTextTypedDuringSend(
+				'<ul><li>Mahnung</li><li>Rate</li><li>Frist</li></ul>',
+				'<ul><li>Mahnung</li><li>Rate</li></ul>'
+			)
+		).toBe('<p>Frist</p>');
+		expect(
+			composerTextTypedDuringSend(
+				'<ol><li>Erstens</li></ol><p>Und zweitens</p><p>Drittens</p>',
+				'<ol><li>Erstens</li></ol>'
+			)
+		).toBe('<p>Und zweitens<br>Drittens</p>');
 	});
 
 	it('treats an emptied composer as nothing typed', () => {
 		expect(composerTextTypedDuringSend('<p></p>', sent)).toBe('');
+	});
+});
+
+// Review of #2776: a voice note goes out on its own (#1142); the text typed
+// beside it was not sent and stays.
+describe('composerHtmlSentWithEnquiry', () => {
+	it('sends no composer text with a recorded voice note', () => {
+		expect(composerHtmlSentWithEnquiry(true, '<p>Daneben</p>')).toBe('');
+	});
+
+	it('sends the typed text otherwise', () => {
+		expect(composerHtmlSentWithEnquiry(false, '<p>Hallo</p>')).toBe(
+			'<p>Hallo</p>'
+		);
+	});
+
+	it('keeps the whole composer when nothing of it was sent', () => {
+		expect(composerTextTypedDuringSend('<p><em>Daneben</em></p>', '')).toBe(
+			'<p><em>Daneben</em></p>'
+		);
+	});
+});
+
+// Review of #2776: the next draft is read after the old one was deleted,
+// so words typed during that wait are not replaced by an older snapshot.
+describe('composerDraftAfterSend', () => {
+	const sent = '<p>Guten Tag.</p>';
+
+	it('takes everything now in the composer once the sent text left it', () => {
+		expect(
+			composerDraftAfterSend('<p>Und noch was. Und zur Frist.</p>', sent)
+		).toBe('<p>Und noch was. Und zur Frist.</p>');
+	});
+
+	it('still drops the sent text if the composer shows it', () => {
+		expect(composerDraftAfterSend('<p>Guten Tag. Neu</p>', sent)).toBe(
+			'<p>Neu</p>'
+		);
+		expect(composerDraftAfterSend(sent, sent)).toBe('');
+	});
+
+	it('has no draft for an empty composer', () => {
+		expect(composerDraftAfterSend('<p></p>', sent)).toBe('');
 	});
 });

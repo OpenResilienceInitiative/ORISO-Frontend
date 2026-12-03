@@ -252,4 +252,34 @@ describe('the first enquiry message', () => {
 		expect(screen.getByTestId('composer-draft').textContent).toBe('');
 		expect(mocks.clearDraft).toHaveBeenCalledTimes(1);
 	});
+
+	// Review of #2776: the next draft must be what the composer holds after
+	// the old draft was deleted, not the snapshot taken before that wait.
+	it('saves words typed while the old draft was being deleted', async () => {
+		let draftDeleted!: () => void;
+		mocks.clearDraft.mockImplementationOnce(
+			() =>
+				new Promise<void>((resolve) => {
+					draftDeleted = resolve;
+				})
+		);
+		const finish = await sendSlowly();
+		act(() =>
+			mocks.typeDraft(`${SENT}<p>Und noch eine Frage zur Rate.</p>`)
+		);
+		await finish();
+		await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalledTimes(1));
+		act(() =>
+			mocks.typeDraft(
+				'<p>Und noch eine Frage zur Rate. Und zur Frist.</p>'
+			)
+		);
+		mocks.draftChange.mockClear();
+		await act(async () => draftDeleted());
+		await waitFor(() =>
+			expect(mocks.draftChange).toHaveBeenLastCalledWith(
+				'<p>Und noch eine Frage zur Rate. Und zur Frist.</p>'
+			)
+		);
+	});
 });
