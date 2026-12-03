@@ -109,6 +109,22 @@ const readMarkedName = (
 		: null;
 };
 
+/** How long a click on a name waits for a second one (a double click). */
+const DOUBLE_CLICK_MS = 250;
+
+/** Clicks the layer replays to open a case: they pass the guard. */
+const replayedClicks = new WeakSet<Event>();
+
+/** Something is marked in `region` (a double click or a drag there). */
+const isMarkedIn = (region: Element) => {
+	const native = window.getSelection();
+	if (!native || native.rangeCount === 0 || native.isCollapsed) return false;
+	return (
+		(native.anchorNode !== null && region.contains(native.anchorNode)) ||
+		(native.focusNode !== null && region.contains(native.focusNode))
+	);
+};
+
 export interface SelectionSearchLayerProps {
 	/** Handover search results are listed (counsellor, batch mode). */
 	enabled: boolean;
@@ -142,6 +158,15 @@ export const SelectionSearchLayer = ({
 	const { t: translate } = useTranslation();
 	const layerRef = useRef<HTMLDivElement>(null);
 	const barRef = useRef<HTMLDivElement>(null);
+	/** A click on a name waiting out the double-click interval. */
+	const pendingOpenRef = useRef<number | null>(null);
+	const cancelPendingOpen = useCallback(() => {
+		if (pendingOpenRef.current !== null) {
+			window.clearTimeout(pendingOpenRef.current);
+			pendingOpenRef.current = null;
+		}
+	}, []);
+	useEffect(() => cancelPendingOpen, [cancelPendingOpen]);
 	/** Where the keyboard was before it moved into the bar. */
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const [marked, setMarked] = useState<MarkedName | null>(null);
@@ -244,12 +269,43 @@ export const SelectionSearchLayer = ({
 					: null;
 			first.focus();
 		};
-		// A click on a name (also each click of a double click that marks
-		// it) must not open the case behind it. Only there: a button or the
-		// rest of any card still works while a marking stands.
+		// A click on a name opens the case as before, once the double-click
+		// interval has passed without a second click or a marking there: a
+		// double click that marks the name stays on the list. Only there: a
+		// button or the rest of any card works at once, also while a marking
+		// stands.
 		const onClick = (event: MouseEvent) => {
-			if (hasFinePointer() && searchableRegionOf(layer, event.target))
-				event.stopPropagation();
+			if (replayedClicks.has(event) || !hasFinePointer()) return;
+			const region = searchableRegionOf(layer, event.target);
+			if (!region) return;
+			event.stopPropagation();
+			cancelPendingOpen();
+			const target = event.target;
+			if (!(target instanceof Node)) return;
+			if (event.detail > 1 || isMarkedIn(region)) return;
+			const init: MouseEventInit = {
+				bubbles: true,
+				cancelable: true,
+				composed: true,
+				detail: 1,
+				clientX: event.clientX,
+				clientY: event.clientY,
+				screenX: event.screenX,
+				screenY: event.screenY,
+				button: event.button,
+				buttons: event.buttons,
+				ctrlKey: event.ctrlKey,
+				shiftKey: event.shiftKey,
+				altKey: event.altKey,
+				metaKey: event.metaKey
+			};
+			pendingOpenRef.current = window.setTimeout(() => {
+				pendingOpenRef.current = null;
+				if (!target.isConnected || isMarkedIn(region)) return;
+				const replay = new MouseEvent('click', init);
+				replayedClicks.add(replay);
+				target.dispatchEvent(replay);
+			}, DOUBLE_CLICK_MS);
 		};
 		layer.addEventListener('mouseup', onMouseUp);
 		layer.addEventListener('keyup', onKeyUp);
@@ -261,7 +317,7 @@ export const SelectionSearchLayer = ({
 			layer.removeEventListener('keydown', onKeyDown);
 			layer.removeEventListener('click', onClick, true);
 		};
-	}, [enabled, marked, onRelease, read]);
+	}, [cancelPendingOpen, enabled, marked, onRelease, read]);
 
 	const onBarKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		const buttons = buttonsOf();

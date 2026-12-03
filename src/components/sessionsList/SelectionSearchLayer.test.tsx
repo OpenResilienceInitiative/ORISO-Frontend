@@ -223,6 +223,30 @@ describe('SelectionSearchLayer (FE#2718)', () => {
 	it('double-clicking a name to mark it does not open the case (review of #2773)', async () => {
 		const { onCardClick } = renderLayer();
 		await userEvent.dblClick(screen.getByTestId('counsellor-1'));
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 350));
+		});
+		expect(onCardClick).not.toHaveBeenCalled();
+	});
+
+	it('single click on the name opens the case (CI #2773, reclaim flow)', async () => {
+		const { onCardClick } = renderLayer();
+		await userEvent.click(screen.getByTestId('counsellor-1'));
+		// Held for the double-click interval, then let through.
+		expect(onCardClick).not.toHaveBeenCalled();
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 350));
+		});
+		expect(onCardClick).toHaveBeenCalledTimes(1);
+	});
+
+	it('a click that ends a marking on the name does not open the case', async () => {
+		const { onCardClick } = renderLayer();
+		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		fireEvent.click(screen.getByTestId('counsellor-1'));
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 350));
+		});
 		expect(onCardClick).not.toHaveBeenCalled();
 	});
 
