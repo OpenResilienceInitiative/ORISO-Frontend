@@ -135,4 +135,13 @@ describe('caseHandoverMatchedRole', () => {
 			'counsellor'
 		);
 	});
+
+	it('a refined search stands out by the term added last (FE#2718)', () => {
+		expect(
+			caseHandoverMatchedRole(found, { query: 'lisa + Marge Simpson' })
+		).toBe('counsellor');
+		expect(
+			caseHandoverMatchedRole(found, { query: 'Marge Simpson + lisa' })
+		).toBe('asker');
+	});
 });

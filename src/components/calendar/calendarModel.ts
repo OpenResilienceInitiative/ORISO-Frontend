@@ -97,6 +97,7 @@ export interface CalendarPersonAvatar {
 /** The other side of an appointment between two counsellors. */
 export interface ColleagueMeeting {
 	colleagueId: string;
+	invitees?: import('../../api/apiCalendar').CalendarInvitee[];
 	colleagueName: string;
 	/** `pending` until the invited counsellor accepts. */
 	status: 'pending' | 'confirmed';
@@ -420,6 +421,7 @@ export interface AppointmentDraft {
 	sessionId?: number;
 	/** An appointment with this colleague instead of a conversation (FE#2305). */
 	colleagueId?: string;
+	colleagueIds?: string[];
 	note?: string;
 	/** Blockers only. */
 	repeat?: BlockerRepeat;

@@ -2,7 +2,7 @@ import { setTokens } from '../auth/auth';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
-import { generatePseudonym } from '../../utils/anonName/engine';
+import { generatePseudonym, type Pseudonym } from '../../utils/anonName/engine';
 
 export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
 	`${window.location.origin}/sessions/user/view/session/${sessionId}`;
@@ -27,13 +27,12 @@ export const redirectToInviteSession = (
 };
 
 /**
- * Give the guest an animal display name for a server-created invite session.
+ * Give the guest an animal display name for an invite session opened on
+ * arrival (without the entry room's name step).
  *
- * Only for a redeem that did not carry a rolled User-ID (the on-arrival
- * fallback): the server then rolls an animal User-ID itself
- * (AnonymousUsernameRegistry) and no display name exists yet. The entry room
- * sends the guest's own roll instead, which becomes the login
- * (ORISO-Frontend#2346).
+ * The redeem carried a User-ID rolled by the shared generator (ADR-041,
+ * ORISO-Frontend#2346); pass that roll as `identity` so the display name is
+ * the display spelling of the same identity. Without it a fresh roll is used.
  *
  * The User-ID stays exactly as the backend created it: it is the identity
  * anchor. Only the human-facing name is added.
@@ -44,10 +43,11 @@ export const redirectToInviteSession = (
  */
 export const assignInviteSessionDisplayName = async (
 	data: RedeemInviteLinkSessionResponse,
-	locale: string
+	locale: string,
+	identity?: Pseudonym
 ): Promise<string | null> => {
 	try {
-		const { displayName } = generatePseudonym(locale);
+		const { displayName } = identity ?? generatePseudonym(locale);
 
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
 		const storePromise = apiPutSessionData(data.sessionId, { displayName })

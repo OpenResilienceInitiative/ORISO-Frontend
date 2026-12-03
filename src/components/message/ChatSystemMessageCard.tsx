@@ -13,7 +13,7 @@ export interface ChatSystemMessageCardProps {
 	subtitle?: string;
 	children?: React.ReactNode;
 	timestamp?: string;
-	onOpenMenu?: () => void;
+	onOpenMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 	dataCy?: string;
 	/** `data-testid` on the card root. */
 	testId?: string;

@@ -79,6 +79,7 @@ export const CaseHandoverOffer = ({
 			mode="handover"
 			copy={copy}
 			candidates={candidates}
+			emptyHint={translate('caseHandover.offer.noRecipients')}
 			reasons={reasons.filter(isOfferableReason).map((reason) => ({
 				code: reason.code,
 				label: caseHandoverReasonOptionLabel(translate, reason)

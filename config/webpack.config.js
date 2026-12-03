@@ -18,6 +18,7 @@ const ESLintPlugin = require('eslint-webpack-plugin');
 const paths = require('./paths');
 const modules = require('./modules');
 const getClientEnvironment = require('./env');
+const { sassOptions } = require('./sassOptions');
 const ModuleNotFoundPlugin = require('react-dev-utils/ModuleNotFoundPlugin');
 const ForkTsCheckerWebpackPlugin =
 	process.env.TSC_COMPILE_ON_ERROR === 'true'
@@ -198,6 +199,7 @@ module.exports = function (webpackEnv) {
 							}
 							return `${newContent} ${content}`;
 						},
+						sassOptions,
 						sourceMap: true
 					}
 				}

@@ -815,6 +815,48 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
 	});
 
+	/* FE#2716: the appointment in the Mail row starts at the card edge and
+	   sits half the gap above the select row — only on a found case in
+	   selection mode, never on an ordinary card or the single-case action. */
+	describe('appointment in the Mail row (FE#2716)', () => {
+		const appointmentAction = () => (
+			<button type="button">Di 8. Dez 10:00</button>
+		);
+		const rowClass = 'sessionsListItem--appointmentInMailRow';
+		const hasRowClass = (container: HTMLElement) =>
+			container.querySelector(`.${rowClass}`) !== null;
+
+		it('is set on a found case in selection mode with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { caseHandoverBatchMode: true, appointmentAction }
+			});
+			await waitFor(() => expect(hasRowClass(container)).toBe(true));
+			expect(
+				container.querySelector(
+					`.${rowClass} [data-cy="session-card-preview-appointment"]`
+				)
+			).not.toBeNull();
+		});
+
+		it('is not set on an ordinary card with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(), {
+				cardProps: { appointmentAction }
+			});
+			await nextTick();
+			expect(hasRowClass(container)).toBe(false);
+		});
+
+		it('is not set when the case shows its handover action outside selection mode', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { appointmentAction }
+			});
+			expect(
+				await screen.findByTestId('case-handover-action')
+			).toBeTruthy();
+			expect(hasRowClass(container)).toBe(false);
+		});
+	});
+
 	it('in selection mode a case the counsellor can already read keeps the eye', async () => {
 		caseHandoverStatusMock.mockResolvedValueOnce({
 			status: 'NONE',

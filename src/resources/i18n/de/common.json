@@ -1102,7 +1102,8 @@
 			"cardsPrevious": "Vorheriges Gesprächsformat",
 			"cardsNext": "Nächstes Gesprächsformat",
 			"goToCard": "Zu Gesprächsformat {{position}} von {{total}}",
-			"choose": "Auswählen"
+			"choose": "Auswählen",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Senden Sie den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"addPerson": "Person hinzufügen",
@@ -2415,7 +2416,35 @@
 		},
 		"supervisionChangedTitle": "Supervision gewechselt",
 		"supervisionChangedDescription": "{{name}} supervidiert diesen Chat jetzt anstelle von {{from}}.",
-		"supervisionChangedReason": "Grund: {{reason}}"
+		"supervisionChangedReason": "Grund: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Erinnerung einstellen",
+			"menuEdit": "Erinnerung ändern",
+			"title": "Erinnerung",
+			"how": "Wie?",
+			"push": "Benachrichtigung",
+			"pushAsk": "Benachrichtigungen sind in diesem Browser noch nicht erlaubt.",
+			"pushOff": "Benachrichtigungen sind in diesem Browser ausgeschaltet. Sie können sie in den Einstellungen wieder einschalten.",
+			"pushAllow": "Benachrichtigungen erlauben",
+			"pushSettings": "Zu den Benachrichtigungs-Einstellungen",
+			"email": "E-Mail",
+			"when": "Wann?",
+			"before": "{{lead}} vorher",
+			"earlier": "Früher erinnern",
+			"later": "Später erinnern",
+			"lead": {
+				"days_one": "{{count}} Tag",
+				"days_other": "{{count}} Tage",
+				"hours_one": "{{count}} Std",
+				"hours_other": "{{count}} Std",
+				"minutes_one": "{{count}} Min",
+				"minutes_other": "{{count}} Min"
+			},
+			"save": "Speichern",
+			"cancel": "Abbrechen",
+			"remove": "Erinnerung löschen",
+			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -4389,6 +4418,8 @@
 		"offer": {
 			"title": "Fallübergabe",
 			"pending": "Eine Kolleg:in möchte diese Beratung an Sie übergeben.",
+			"pendingReason": "Grund: {{reason}}",
+			"noRecipients": "Niemand kann diesen Fall gerade übernehmen: Keine Kolleg:in dieser Beratungsstelle hat den Fachbereich dieses Falls. Eine Admin kann den Fachbereich bei der Kolleg:in eintragen.",
 			"accept": "Annehmen",
 			"decline": "Ablehnen",
 			"awaitingClientConsent": "Sie haben angenommen. Der Zugriff bleibt gesperrt, bis die ratsuchende Person zugestimmt hat.",
@@ -4657,10 +4688,29 @@
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
 		},
 		"searchHelp": {
-			"titleAgency": "Fälle der Beratungsstelle auswählen",
-			"titlePerson": "Fälle von {{name}} auswählen",
-			"body": "Hake links jeden Fall an, den du übernehmen möchtest. Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal. Sobald ein Fall ausgewählt ist, wählst du hier den Grund.",
-			"demoAllOfPerson": "Alle Fälle einer Person auswählen"
+			"main": {
+				"title": "Fälle übernehmen",
+				"line1": "Wähle links „Fall auswählen“ an.",
+				"line2": "Danach wählst du hier den Grund."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Mehrere Fälle auf einmal",
+					"text": "Wähle einfach alle an, die du übernehmen willst."
+				},
+				"allOfPerson": {
+					"title": "Alle Fälle einer Person",
+					"text": "Öffne den Pfeil neben „Fall auswählen“ und wähle „Alle Fälle von … auswählen“."
+				},
+				"markName": {
+					"title": "Suche verfeinern",
+					"text": "Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern."
+				},
+				"circleCount": {
+					"title": "Deine Auswahl im Blick",
+					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
@@ -5105,6 +5155,11 @@
 				"peopleLoadError": "Die Kolleg:innen konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
 				"handoverPeopleHint": "Hier sehen Sie nur Kolleg:innen, deren Fälle Sie über „Zugriff anfragen“ übernehmen können. Das hängt von Ihrer Abteilung und Ihren Themen ab.",
 				"handoverPeopleCapped": "Es gibt mehr Fälle, als geladen werden konnten – bitte grenzen Sie die Suche ein.",
+				"selection": {
+					"toolbar": "Mit markiertem Text suchen",
+					"refine": "Suche verfeinern",
+					"newSearch": "Neue Suche mit diesem Begriff"
+				},
 				"emptyTypes": "Keine Chat-Typen verfügbar.",
 				"emptyTopics": "Keine Themen für deine Beratungsstellen gefunden.",
 				"tabs": {
@@ -8538,8 +8593,18 @@
 				"consultation": "Sprechzeit"
 			},
 			"withWhom": "Termin mit",
+			"PENDING": "Ausstehend",
+			"DECLINED": "Abgelehnt",
+			"CONFIRMED": "Bestätigt",
+			"updated": "Termin geändert",
+			"teamHint": "Der Termin bekommt einen gemeinsamen Teamchat.",
+			"removePerson": "{{name}} entfernen",
+			"addColleague": "Kolleg:in hinzufügen",
+			"editMeeting": "Termin bearbeiten",
 			"withConversation": "Ratsuchende Person",
 			"withColleague": "Kolleg:in",
+			"circleContent": "Inhalt & Regeln",
+			"circleSchedule": "Wann & wie",
 			"colleague": "Kolleg:in",
 			"colleagueHint": "Der Termin kommt in den internen Chat von Ihnen beiden. Gibt es den noch nicht, wird er angelegt.",
 			"colleagueDescription": "Wählen Sie Tag, Uhrzeit, Art und die Kollegin oder den Kollegen.",
@@ -8578,6 +8643,20 @@
 			"confirm": "Trotzdem verschieben"
 		},
 		"soon": "Beginnt gleich",
+		"soonIn_one": "in {{count}} Min.",
+		"soonIn_other": "in {{count}} Min.",
+		"alarm": {
+			"menu": "Alarm vor dem Termin",
+			"armedLabel": "Alarm ist an",
+			"beep": "Ton-Alarm",
+			"beepHint": "Piept jede Minute, in der letzten Minute alle 5 Sekunden",
+			"voice": "Ansage",
+			"voiceHint": "Sagt die Minuten an: „Noch 3 Minuten“",
+			"off": "Alarm aus",
+			"speak_one": "Noch {{count}} Minute",
+			"speak_other": "Noch {{count}} Minuten",
+			"speakStart": "Der Termin beginnt jetzt"
+		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
 		"cancelAsk": {
@@ -9156,6 +9235,7 @@
 		"list": {
 			"allDay": "Ganztägig",
 			"chatFor": "Zum Chat mit {{name}}",
+			"insertAfter": "Neuer Eintrag ab {{time}}",
 			"columnOf": "Termine von {{name}}",
 			"empty": "Keine Termine in diesem Zeitraum"
 		},
@@ -9171,6 +9251,39 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
+		},
+		"phoneSearch": {
+			"open": "Suche",
+			"title": "Termine, Personen und Gespräche durchsuchen",
+			"placeholder": "Termine, Personen, Gespräche",
+			"placeholderPerson": "In diesen Terminen suchen",
+			"back": "Zurück",
+			"scopeLabel": "Was suchen",
+			"scopes": {
+				"all": "Alle",
+				"appointments": "Termine",
+				"people": "Personen",
+				"chats": "Gespräche"
+			},
+			"next": "Als Nächstes",
+			"showAll": "Alle {{count}} anzeigen",
+			"empty": "Nichts gefunden für „{{query}}“.",
+			"colleague": "Kolleg:in",
+			"asker": "Ratsuchende:r",
+			"chat": "Gespräch",
+			"noNext": "kein Termin geplant",
+			"newWith": "Termin mit {{name}}",
+			"showCalendar": "Kalender anzeigen",
+			"removePerson": "{{name}} entfernen",
+			"close": "Schließen",
+			"addMore": "Weitere Person hinzufügen",
+			"roleLabel": "Welche Personen",
+			"roles": {
+				"all": "Alle",
+				"asker": "Ratsuchende",
+				"colleague": "Kolleg:innen"
+			},
+			"createCircle": "Gesprächskreis anlegen"
 		},
 		"appointmentChanged": "Termin geändert"
 	},

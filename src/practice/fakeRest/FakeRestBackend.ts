@@ -579,28 +579,70 @@ export const createFakeRestBackend = ({
 	 * so the entry names none and the dialog's notice goes to the supervision
 	 * room alone. Nothing reaches a real calendar.
 	 */
-	const bookWithSupervisor = (body: ColleagueAppointmentCreateDTO | null) => {
-		const person = practiceCase.supervisors.some(
-			(s) => s.supervisorConsultantId === body?.colleagueId
+	const saveWithSupervisor = (
+		body: ColleagueAppointmentCreateDTO | null,
+		id?: string
+	) => {
+		if (id) {
+			const existing = calendar.find(
+				(item) =>
+					item.id === id &&
+					item.type === 'APPOINTMENT' &&
+					item.colleagueId &&
+					item.ownerId === counsellor.userId
+			);
+			if (!existing) return new Response(null, { status: 404 });
+			if (Date.parse(existing.start) <= now())
+				return new Response(null, { status: 409 });
+			if (
+				!body ||
+				!(Date.parse(body.start) > now()) ||
+				!(Date.parse(body.end) > Date.parse(body.start))
+			)
+				return new Response(null, { status: 400 });
+		}
+		const ids = body?.colleagueIds ?? [body?.colleagueId];
+		const roster = practiceSupervisors().filter(
+			(person) =>
+				ids.includes(person.id) &&
+				practiceCase.supervisors.some(
+					(s) => s.supervisorConsultantId === person.id
+				)
+		);
+		const [person] = roster;
+		if (
+			!person ||
+			roster.length !== ids.length ||
+			!body?.start ||
+			!body.end
 		)
-			? supervisorPerson(body?.colleagueId)
-			: undefined;
-		if (!person || !body?.start || !body.end) return noContent();
+			return id ? new Response(null, { status: 400 }) : noContent();
 		const entry: CalendarEntryDTO = {
-			id: calendarId('appointment'),
+			id: id ?? calendarId('appointment'),
 			type: 'APPOINTMENT',
 			start: body.start,
 			end: body.end,
 			ownerId: counsellor.userId,
 			kind: body.kind ?? 'VIDEO',
-			title: person.displayName,
+			title: roster.map((p) => p.displayName).join(', '),
+			...(roster.length > 1 && {
+				invitees: roster.map((p) => ({
+					id: p.id,
+					displayName: p.displayName,
+					status: 'PENDING' as const
+				}))
+			}),
 			movable: false,
 			colleagueId: person.id,
 			colleagueName: person.displayName,
 			colleagueStatus: 'PENDING'
 		};
-		calendar = [...calendar, entry];
-		hooks.onSupervisorAppointmentBooked?.(entry);
+		if (id) {
+			calendar = calendar.map((item) => (item.id === id ? entry : item));
+		} else {
+			calendar = [...calendar, entry];
+			hooks.onSupervisorAppointmentBooked?.(entry);
+		}
 		return ok(entry);
 	};
 
@@ -822,7 +864,15 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: calendarPath('/colleague-appointments'),
 			viewWide: true,
-			handle: async ({ body }) => bookWithSupervisor(await body())
+			handle: async ({ body }) => saveWithSupervisor(await body())
+		},
+		{
+			method: 'PUT',
+			path: calendarPath(
+				`/colleague-appointments/${PRACTICE_STRING_SEGMENT}`
+			),
+			handle: async ({ body }, [, id]) =>
+				saveWithSupervisor(await body(), id)
 		},
 		{
 			method: 'GET',

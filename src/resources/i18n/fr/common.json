@@ -1330,7 +1330,8 @@
 			"subtitle": "Nous proposons différents formats d'entretien spécialisés pour vous et les personnes en quête de conseils. La sélection est librement configurable par les organisations prestataires et votre service de consultation.",
 			"title": "Choisir le format d'entretien",
 			"goToCard": "Aller au format de conversation {{position}} sur {{total}}",
-			"choose": "Choisir"
+			"choose": "Choisir",
+			"fromCalendarCircle": "Depuis le calendrier : {{names}}. Envoyez ensuite vous-même le lien d’invitation dans les échanges de ces personnes."
 		},
 		"internal": {
 			"addPerson": "Ajouter une personne",
@@ -2391,7 +2392,35 @@
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
-		"supervisionChangedReason": "Motif : {{reason}}"
+		"supervisionChangedReason": "Motif : {{reason}}",
+		"appointmentReminder": {
+			"menu": "Programmer un rappel",
+			"menuEdit": "Modifier le rappel",
+			"title": "Rappel",
+			"how": "Comment ?",
+			"push": "Notification push",
+			"pushAsk": "Les notifications ne sont pas encore autorisées dans ce navigateur.",
+			"pushOff": "Les notifications sont désactivées dans ce navigateur. Vous pouvez les réactiver dans les paramètres.",
+			"pushAllow": "Autoriser les notifications",
+			"pushSettings": "Aller aux paramètres de notification",
+			"email": "E-mail",
+			"when": "Quand ?",
+			"before": "{{lead}} avant",
+			"earlier": "Rappeler plus tôt",
+			"later": "Rappeler plus tard",
+			"lead": {
+				"days_one": "{{count}} jour",
+				"days_other": "{{count}} jours",
+				"hours_one": "{{count}} h",
+				"hours_other": "{{count}} h",
+				"minutes_one": "{{count}} minute",
+				"minutes_other": "{{count}} minutes"
+			},
+			"save": "Enregistrer",
+			"cancel": "Annuler",
+			"remove": "Supprimer le rappel",
+			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -4366,6 +4395,8 @@
 		"offer": {
 			"title": "Transfert de dossier",
 			"pending": "Un collègue souhaite vous transférer cette consultation.",
+			"pendingReason": "Motif : {{reason}}",
+			"noRecipients": "Personne ne peut reprendre ce dossier pour le moment : aucun collègue de ce centre n'a le domaine de ce dossier. Un administrateur peut ajouter le domaine au collègue.",
 			"accept": "Accepter",
 			"decline": "Refuser",
 			"awaitingClientConsent": "Vous avez accepté. L’accès reste bloqué jusqu’au consentement de la personne conseillée.",
@@ -4634,10 +4665,29 @@
 			"emptyHint": "Sélectionnez au moins un dossier."
 		},
 		"searchHelp": {
-			"titleAgency": "Sélectionner les dossiers du centre de conseil",
-			"titlePerson": "Sélectionner les dossiers de {{name}}",
-			"body": "Cochez à gauche chaque dossier que vous souhaitez reprendre. La flèche à côté de « Sélectionner le dossier » sélectionne tous les dossiers d’une personne en une fois. Dès qu’un dossier est sélectionné, vous indiquez ici le motif.",
-			"demoAllOfPerson": "Sélectionner tous les dossiers d’une personne"
+			"main": {
+				"title": "Reprendre des dossiers",
+				"line1": "Cochez « Sélectionner le dossier » à gauche.",
+				"line2": "Choisissez ensuite le motif ici."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Plusieurs dossiers à la fois",
+					"text": "Cochez simplement tous les dossiers que vous voulez reprendre."
+				},
+				"allOfPerson": {
+					"title": "Tous les dossiers d’une personne",
+					"text": "Ouvrez la flèche à côté de « Sélectionner le dossier » et choisissez « Sélectionner tous les cas de … »."
+				},
+				"markName": {
+					"title": "Affiner la recherche",
+					"text": "Marquez un nom sur une carte pour affiner la recherche."
+				},
+				"circleCount": {
+					"title": "Votre sélection en un coup d’œil",
+					"text": "Le cercle dans le champ de recherche indique combien de dossiers vous avez choisis."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
@@ -5060,6 +5110,11 @@
 				"peopleLoadError": "Impossible de charger les collègues. Veuillez réessayer plus tard.",
 				"handoverPeopleHint": "Seuls les collègues dont vous pouvez reprendre les dossiers via « Demander l'accès » apparaissent ici. Cela dépend de votre département et de vos thèmes.",
 				"handoverPeopleCapped": "Il existe plus de dossiers que ceux chargés – veuillez affiner la recherche.",
+				"selection": {
+					"toolbar": "Rechercher avec le texte sélectionné",
+					"refine": "Affiner la recherche",
+					"newSearch": "Nouvelle recherche avec ce terme"
+				},
 				"emptyTypes": "Aucun type de chat disponible.",
 				"emptyTopics": "Aucun sujet trouvé pour vos services de consultation.",
 				"tabs": {
@@ -8548,8 +8603,18 @@
 				"consultation": "Permanence"
 			},
 			"withWhom": "Rendez-vous avec",
+			"PENDING": "En attente",
+			"DECLINED": "Refusé",
+			"CONFIRMED": "Confirmé",
+			"updated": "Rendez-vous modifié",
+			"teamHint": "Un chat commun est créé pour ce rendez-vous.",
+			"removePerson": "Retirer {{name}}",
+			"addColleague": "Ajouter un collègue",
+			"editMeeting": "Modifier le rendez-vous",
 			"withConversation": "Personne conseillée",
 			"withColleague": "Collègue",
+			"circleContent": "Contenu et règles",
+			"circleSchedule": "Quand et comment",
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
@@ -8588,6 +8653,20 @@
 			"confirm": "Déplacer quand même"
 		},
 		"soon": "Commence bientôt",
+		"soonIn_one": "dans {{count}} min",
+		"soonIn_other": "dans {{count}} min",
+		"alarm": {
+			"menu": "Alarme avant le rendez-vous",
+			"armedLabel": "Alarme activée",
+			"beep": "Alarme sonore",
+			"beepHint": "Bip chaque minute, toutes les 5 secondes la dernière minute",
+			"voice": "Annonce vocale",
+			"voiceHint": "Annonce les minutes : « Encore 3 minutes »",
+			"off": "Désactiver l’alarme",
+			"speak_one": "Encore {{count}} minute",
+			"speak_other": "Encore {{count}} minutes",
+			"speakStart": "Le rendez-vous commence maintenant"
+		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
@@ -9166,6 +9245,7 @@
 		"list": {
 			"allDay": "Toute la journée",
 			"chatFor": "Aller au chat avec {{name}}",
+			"insertAfter": "Nouvelle entrée à partir de {{time}}",
 			"columnOf": "Rendez-vous de {{name}}",
 			"empty": "Aucun rendez-vous sur cette période"
 		},
@@ -9181,6 +9261,39 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
+		},
+		"phoneSearch": {
+			"open": "Recherche",
+			"title": "Rechercher des rendez-vous, des personnes et des conversations",
+			"placeholder": "Rendez-vous, personnes, conversations",
+			"placeholderPerson": "Rechercher dans ces rendez-vous",
+			"back": "Retour",
+			"scopeLabel": "Que rechercher",
+			"scopes": {
+				"all": "Tout",
+				"appointments": "Rendez-vous",
+				"people": "Personnes",
+				"chats": "Échanges"
+			},
+			"next": "À venir",
+			"showAll": "Afficher les {{count}}",
+			"empty": "Aucun résultat pour « {{query}} ».",
+			"colleague": "Collègue",
+			"asker": "Personne en demande de conseil",
+			"chat": "Échange",
+			"noNext": "aucun rendez-vous prévu",
+			"newWith": "Rendez-vous avec {{name}}",
+			"showCalendar": "Afficher le calendrier",
+			"removePerson": "Retirer {{name}}",
+			"close": "Fermer",
+			"addMore": "Ajouter une autre personne",
+			"roleLabel": "Quelles personnes",
+			"roles": {
+				"all": "Tous",
+				"asker": "Personnes conseillées",
+				"colleague": "Collègues"
+			},
+			"createCircle": "Créer un cercle de parole"
 		},
 		"appointmentChanged": "Rendez-vous modifié"
 	},

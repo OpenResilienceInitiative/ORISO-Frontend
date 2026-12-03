@@ -180,6 +180,7 @@ export interface CalendarSidebarProps {
 	 * `false`, or a promise that rejects or resolves to `false`, means it
 	 * was not created: the quick entry keeps its draft.
 	 */
+	onCircle?: (slot?: { start: Date; end: Date }) => void;
 	onCreate?: (drafts: AppointmentDraft[]) => QuickCreateResult;
 	/** This week's own entries are in: see {@link FreeHoursState}. */
 	freeHoursState?: FreeHoursState;
@@ -243,6 +244,7 @@ export const CalendarSidebar = ({
 	onOpenEntry,
 	onShowEntry,
 	shownColleagues,
+	onCircle,
 	onCreate,
 	freeHoursState,
 	onRetryFreeHours,
@@ -708,7 +710,10 @@ export const CalendarSidebar = ({
 											{label(entry)}
 										</span>
 										{entry.id === soonId && !rail && (
-											<SoonBadge />
+											<SoonBadge
+												start={entry.start}
+												now={now}
+											/>
 										)}
 										<span className="calendarSide__rowTime">
 											{shortTime(
@@ -802,6 +807,7 @@ export const CalendarSidebar = ({
 						conversations={conversations}
 						workingHours={workingHours}
 						onCreate={onCreate}
+						onCircle={onCircle}
 						freeHours={freeHoursState}
 						onRetryFreeHours={onRetryFreeHours}
 						onMoreDetails={onMoreDetails}
@@ -1156,6 +1162,7 @@ interface QuickEntryProps {
 	entries: CalendarEntry[];
 	conversations: CalendarConversation[];
 	workingHours: WorkingHours | WorkingPlan;
+	onCircle?: (slot?: { start: Date; end: Date }) => void;
 	onCreate: (drafts: AppointmentDraft[]) => QuickCreateResult;
 	/**
 	 * Free hours are offered only when this week's entries are in, so none
@@ -1215,6 +1222,7 @@ export const QuickEntry = ({
 	entries,
 	conversations,
 	workingHours,
+	onCircle,
 	onCreate,
 	freeHours = 'ready',
 	onRetryFreeHours,
@@ -1586,6 +1594,21 @@ export const QuickEntry = ({
 					role="group"
 					aria-label={t('calendar.quick.kind')}
 				>
+					{onCircle && (
+						<button
+							type="button"
+							className="calendarQuick__kind"
+							onClick={() =>
+								onCircle(
+									entry.start && entry.end
+										? { start: entry.start, end: entry.end }
+										: undefined
+								)
+							}
+						>
+							{t('groupChat.circle.title')}
+						</button>
+					)}
 					{QUICK_KINDS.map((k) => (
 						<button
 							key={k}

@@ -57,6 +57,18 @@ export const getDirectLinkMedia = (
 	});
 
 /**
+ * #2783: every Beratungsstelle of the counsellor that offers the topic. With
+ * more than one the counsellor chooses; `agencyForTopic` alone picked the
+ * first and put a Live-Chat invitation into another agency.
+ */
+export const agenciesForTopic = <
+	A extends { id: number; topicIds?: number[] | null }
+>(
+	agencies: A[],
+	topicId: number
+): A[] => agencies.filter((agency) => agency.topicIds?.includes(topicId));
+
+/**
  * The Beratungsstelle a link is made for: the one that offers the chosen
  * topic. The backend needs it only when the counsellor works for more than
  * one, and then the topic is what tells them apart.

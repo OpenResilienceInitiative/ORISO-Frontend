@@ -1407,7 +1407,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		flex: none;
 		align-items: center;
 		gap: 8px;
-		padding: 8px 16px 16px;
+		padding: $grid-base $grid-base-two $grid-base-two;
 
 		// The selected card's filled button keeps the SplitButton's own pair
 		// (--m3-primary with --m3-on-primary). A fixed light pink here read
@@ -1513,6 +1513,24 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		&--kindInRow .sessionCard__trailing {
 			display: none;
+		}
+
+		// A found case's appointment in the Mail row (FE#2716, Frank 2 Dec
+		// 2026): the button starts at the card's left content edge, level
+		// with the avatar and "Fall auswählen" below, so the date has room.
+		// Mail stays on the right.
+		&--appointmentInMailRow .sessionCard .sessionCard__action {
+			left: var(--card-inset);
+		}
+
+		// Stacked on the select row, the two rows sit at half the usual gap
+		// (the body's bottom inset, 16 px as $grid-base-two, plus the row's
+		// own $grid-base), so the card does not grow into an endless scroll.
+		// On the select row, not the card body: the open and menu-open
+		// cards reset the body's margins, and `--card-inset` is set on the
+		// body, so it does not reach this sibling.
+		&--appointmentInMailRow .sessionsListItem__appointment--select {
+			margin-top: calc((#{$grid-base-two} + #{$grid-base}) / -2);
 		}
 	}
 
@@ -1720,27 +1738,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border: 1px solid var(--m3-primary, #a5000a);
 		background: var(--m3-surface, #ffffff);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-
-		// The same options drawn in place in the search help's demo (#2716):
-		// in the flow, under the button, space kept while they are hidden.
-		&--illustration {
-			position: static;
-			margin-top: $grid-base;
-			text-align: left;
-			opacity: 0;
-			transform: translateY(-4px);
-
-			@media (prefers-reduced-motion: no-preference) {
-				transition:
-					opacity 0.2s ease-out,
-					transform 0.2s ease-out;
-			}
-
-			&.sessionsListItem__handoverActionMenu--shown {
-				opacity: 1;
-				transform: none;
-			}
-		}
 	}
 
 	&__handoverActionMenuItem {

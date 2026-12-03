@@ -8,7 +8,7 @@ import {
 	offersTemporaryAccount
 } from '../../guestAccountMode/guestAccountMode';
 import { DirectLink, DirectLinkMedium } from './directLink';
-import { agencyForTopic } from './directLinkAvailability';
+import { agenciesForTopic, agencyForTopic } from './directLinkAvailability';
 import { useDirectLinks } from './useDirectLinks';
 import { InvitationDialog } from '../../directInvitation/InvitationDialog';
 import type {
@@ -23,7 +23,7 @@ export interface DirectLinkCreateCardProps {
 	/** The counsellor's topics, `value` = topic id. */
 	topics: { value: string; label: string }[];
 	/** The counsellor's Beratungsstellen, to name the one a topic belongs to. */
-	agencies: { id: number; topicIds?: number[] | null }[];
+	agencies: { id: number; name?: string; topicIds?: number[] | null }[];
 	/** What "Direkteinladung erlauben" allows. */
 	media: DirectLinkMedium[];
 	/** "Fertig" in the share dialog. */
@@ -54,7 +54,7 @@ export interface DirectLinkCreateCardProps {
 
 export interface DirectInvitationSetupOptions {
 	topics: { value: string; label: string }[];
-	agencies: { id: number; topicIds?: number[] | null }[];
+	agencies: { id: number; name?: string; topicIds?: number[] | null }[];
 	/** Phones: the dialog fills the screen. */
 	compact?: boolean;
 	onCreated: (link: DirectLink) => void;
@@ -124,7 +124,8 @@ export const useDirectInvitationSetup = ({
 		setSubmitting(true);
 		setFailed(false);
 		try {
-			const agencyId = agencyForTopic(agencies, topicId);
+			const agencyId =
+				value.agencyId ?? agencyForTopic(agencies, topicId);
 			// #2142: the typed name wins; without one the link is named after its topic.
 			const label =
 				name || topics.find((option) => option.value === topic)?.label;
@@ -167,6 +168,19 @@ export const useDirectInvitationSetup = ({
 					: { medium: draft.medium }
 			}
 			media={media}
+			agencyChoice={{
+				/* One agency: the backend needs no id, as before. */
+				optionsFor: (topic) =>
+					agencies.length <= 1
+						? []
+						: agenciesForTopic(
+								agencies,
+								Number(topic ?? draft.topic)
+							).map((agency) => ({
+								value: String(agency.id),
+								label: agency.name ?? String(agency.id)
+							}))
+			}}
 			{...(askDetails
 				? {
 						linkDetails: {

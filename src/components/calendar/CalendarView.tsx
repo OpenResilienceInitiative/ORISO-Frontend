@@ -10,7 +10,9 @@
  * "Verschieben".
  */
 import * as React from 'react';
+import AddIcon from '@mui/icons-material/Add';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +51,7 @@ import {
 	type MoveResult
 } from './calendarModel';
 import { CalendarEntryGlyph, SoonBadge, facetOf } from './CalendarEntryGlyph';
+import { SoonAlarmBadge } from './SoonAlarmBadge';
 import type { MoveProposal } from './calendarActions';
 import {
 	dayEdgesOf,
@@ -89,6 +92,7 @@ import { CalendarEntryPeek } from './CalendarEntryPeek';
 import { ENTRY_DOT_AVATAR_PX, entryAvatarSize } from './calendarAvatar';
 import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
+import { insertRangeAfter } from './calendarInsert';
 import { GRID_SLOT_PX } from './calendarZoom';
 import './calendar.styles.scss';
 
@@ -498,6 +502,8 @@ const BandAvatar = ({ colleague }: { colleague: Colleague }) => (
 );
 
 const DAY_MS = 86_400_000;
+/** How long a touch on a list row holds before the insert menu opens. */
+const LONG_PRESS_MS = 500;
 /** FullCalendar's slot, and so what a click without dragging selects. */
 const SLOT_MS = 30 * 60_000;
 /** A press that moves further than this is a drag, not a click. */
@@ -553,6 +559,51 @@ export const CalendarView = ({
 	});
 	const timeRange = (from: Date, to: Date) =>
 		`${clock.format(from)}–${clock.format(to)}`;
+	const openInsertMenu = (
+		range: { start: Date; end: Date },
+		anchor: HTMLElement
+	) => {
+		const box = anchor.getBoundingClientRect();
+		onSelectRange?.(range, { x: box.left + box.width / 2, y: box.bottom });
+	};
+	const longPressInsert = (range: { start: Date; end: Date }) => ({
+		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+			if (!event.isPrimary) return;
+			const row = event.currentTarget;
+			delete row.dataset.longPressed;
+			delete row.dataset.pressStartedAt;
+			if (
+				event.pointerType === 'touch' &&
+				!(
+					event.target instanceof Element &&
+					event.target.closest('[data-row-action]')
+				)
+			) {
+				row.dataset.pressStartedAt = String(event.timeStamp);
+			}
+		},
+		onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+			if (!event.isPrimary) return;
+			const row = event.currentTarget;
+			const heldFor =
+				event.timeStamp - Number(row.dataset.pressStartedAt);
+			delete row.dataset.pressStartedAt;
+			if (!(heldFor >= LONG_PRESS_MS)) return;
+			row.dataset.longPressed = 'true';
+			// Let the release click reach the row guard before opening the menu.
+			window.requestAnimationFrame(() => {
+				if (row.isConnected) openInsertMenu(range, row);
+			});
+		},
+		onPointerCancel: (event: React.PointerEvent<HTMLElement>) => {
+			if (event.isPrimary)
+				delete event.currentTarget.dataset.pressStartedAt;
+		},
+		onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+			if (event.currentTarget.dataset.pressStartedAt)
+				event.preventDefault();
+		}
+	});
 	const fontsReady = useFontsReady();
 	const [peek, setPeek] = useState<
 		| {
@@ -917,6 +968,15 @@ export const CalendarView = ({
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
 			!viewType.startsWith('list');
 		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
+		// #2744: "+" on the line below an own row: a new entry right after it.
+		const insertRange =
+			listRow &&
+			consultant &&
+			onSelectRange &&
+			!proposal &&
+			entry.ownerId === ownerId
+				? insertRangeAfter(entry, entries)
+				: null;
 		const body = (
 			<>
 				<span className="calEntry__line">
@@ -944,7 +1004,9 @@ export const CalendarView = ({
 							? t('calendar.proposal.label')
 							: info.event.title}
 					</span>
-					{!proposal && entry.id === soonId && <SoonBadge />}
+					{!proposal && entry.id === soonId && !listRow && (
+						<SoonBadge start={entry.start} now={now} />
+					)}
 				</span>
 				{proposal && (
 					<span className="calEntry__status">
@@ -965,7 +1027,10 @@ export const CalendarView = ({
 		);
 		if (listRow)
 			return (
-				<span className="calEntry__inner calEntry__inner--listRow">
+				<span
+					className="calEntry__inner calEntry__inner--listRow"
+					{...(insertRange && longPressInsert(insertRange))}
+				>
 					{/* The row's control: its click reaches the row, which
 					    opens the entry; Enter does the same. */}
 					<button
@@ -980,10 +1045,20 @@ export const CalendarView = ({
 						</span>
 						<span className="calEntry__listBody">{body}</span>
 					</button>
+					{/* #2744: in the list the soon state is a button with
+					    the countdown and the alarm menu. */}
+					{!proposal && entry.id === soonId && (
+						<SoonAlarmBadge
+							entryId={entry.id}
+							start={entry.start}
+							now={now}
+						/>
+					)}
 					{openChat && (
 						<button
 							type="button"
 							className="calEntry__chatButton"
+							data-row-action
 							data-cy="calendar-entry-chat"
 							aria-label={t('calendar.list.chatFor', {
 								name: info.event.title
@@ -995,7 +1070,38 @@ export const CalendarView = ({
 							}}
 						>
 							<ChatBubbleOutlineIcon aria-hidden />
-							{t('calendar.entryMenu.chat')}
+							{/* Phone and tablet: the icon and an arrow only, so
+							    the name keeps its room (FE#2744 *6). */}
+							<span className="calEntry__chatLabel">
+								{t('calendar.entryMenu.chat')}
+							</span>
+							<ArrowForwardIcon
+								className="calEntry__chatArrow"
+								aria-hidden
+							/>
+						</button>
+					)}
+					{insertRange && (
+						<button
+							type="button"
+							className="calEntry__insert"
+							data-row-action
+							data-cy="calendar-insert-after"
+							aria-label={t('calendar.list.insertAfter', {
+								time: clock.format(insertRange.start)
+							})}
+							onKeyDown={(event) => {
+								// FullCalendar also treats Enter and Space as row actions.
+								if (event.key === 'Enter' || event.key === ' ')
+									event.stopPropagation();
+							}}
+							onClick={(event) =>
+								openInsertMenu(insertRange, event.currentTarget)
+							}
+						>
+							<span className="calEntry__insertPlus" aria-hidden>
+								<AddIcon />
+							</span>
 						</button>
 					)}
 				</span>
@@ -1286,6 +1392,19 @@ export const CalendarView = ({
 		if (!entry) return;
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
+		// A row's own buttons ("+", "Zum Chat", the soon badge) act on their
+		// own, not as the row; a long press opens the insert menu.
+		const target = jsEvent?.target;
+		if (
+			(target instanceof Element &&
+				target.closest('[data-row-action]')) ||
+			el.querySelector('[data-long-pressed]')
+		) {
+			el.querySelector('[data-long-pressed]')?.removeAttribute(
+				'data-long-pressed'
+			);
+			return;
+		}
 		window.clearTimeout(clickTimer.current);
 		setPeek(null);
 		if (proposal) {
@@ -1428,7 +1547,9 @@ export const CalendarView = ({
 					firstDay={1}
 					nowIndicator
 					allDaySlot
-					allDayText={t('calendar.allDay')}
+					// Phone and tablet: no word in the narrow time axis, the
+					// days get the room (Frank, 2 Dec 2026).
+					allDayText={compact ? '' : t('calendar.allDay')}
 					slotMinTime={hours.min}
 					slotMaxTime={hours.max}
 					// The zoom sets the height; the hour labels must not hold

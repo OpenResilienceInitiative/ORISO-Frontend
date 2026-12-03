@@ -4754,6 +4754,34 @@ $cal-new-pill-hover: #4b4f51;
 .calEntry.calEntry--listRow {
 	@include calendar-list-card(var(--m3-primary, #a5000a), true);
 
+	// #2744: the row is chosen as a whole, not ringed around its time and
+	// name: keyboard focus fills the card and widens its bar.
+	&:has(.calEntry__listOpen:focus-visible) {
+		background: var(--m3-selected-layer, #f5e6e7) !important;
+
+		&::before {
+			width: 6px;
+		}
+	}
+
+	// #2744: the next appointment is filled, in the light primary role
+	// that stays light in dark mode (its ink is the matching dark role).
+	&.calEntry--soon {
+		background: var(--m3-primary-fixed, #ffdad6) !important;
+		color: var(--m3-on-primary-fixed, #410002) !important;
+
+		.calEntry__listTime,
+		.calEntry__inner,
+		.calEntry__icon {
+			color: var(--m3-on-primary-fixed, #410002);
+		}
+
+		.calEntry__chatButton {
+			border-color: var(--m3-on-primary-fixed-variant, #930008);
+			color: var(--m3-on-primary-fixed-variant, #930008);
+		}
+	}
+
 	// A colleague's row and a blocker keep a quiet bar.
 	&.calEntry--colleague::before,
 	&.calEntry--blocker::before {
@@ -4764,6 +4792,11 @@ $cal-new-pill-hover: #4b4f51;
 .calEntry .calEntry__inner.calEntry__inner--listRow {
 	display: flex;
 	flex-direction: row;
+
+	// #2744: on a phone the soon badge and "Zum Chat" wrap below the
+	// time and person instead of covering them.
+	flex-wrap: wrap;
+	row-gap: 4px;
 	align-items: center;
 	justify-content: flex-start;
 	text-align: start;
@@ -4779,7 +4812,11 @@ $cal-new-pill-hover: #4b4f51;
 	flex: 1 1 auto;
 	align-items: center;
 	gap: 12px;
-	min-width: 0;
+
+	// The soon badge wraps below time and person (#2753); 32 px is the
+	// touch target of the row (#2756).
+	min-width: min(100%, 220px);
+	min-height: 32px;
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -4790,7 +4827,9 @@ $cal-new-pill-hover: #4b4f51;
 	text-align: start;
 
 	&:focus-visible {
-		@include control-focus-ring(1px);
+		// The focus indicator is the whole row's fill (`:has(…:focus-visible)`
+		// on `.calEntry--listRow`), not a ring around time and name (#2744).
+		outline: none;
 	}
 }
 
@@ -4834,6 +4873,94 @@ $cal-new-pill-hover: #4b4f51;
 	svg {
 		width: 20px;
 		height: 20px;
+	}
+}
+
+// #2744: the line below an own list row opens on hover and offers "+",
+// a new entry right after this one. On touch the long press opens the
+// insert menu directly.
+.calEntry .calEntry__inner--listRow {
+	position: relative;
+}
+
+.calEntry__insert {
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: -12px;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: copy;
+
+	&::before {
+		position: absolute;
+		top: 50%;
+		right: 16px;
+		left: 16px;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--m3-primary, #a5000a);
+		content: '';
+		opacity: 0;
+		transition: opacity 160ms ease;
+	}
+
+	&:hover,
+	&:focus-visible {
+		&::before,
+		.calEntry__insertPlus {
+			opacity: 1;
+		}
+
+		.calEntry__insertPlus {
+			transform: scale(1);
+		}
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(-2px);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::before,
+		.calEntry__insertPlus {
+			transition: none;
+		}
+	}
+
+	// The row itself handles touch; a hardware keyboard can still focus "+".
+	@media (hover: none) {
+		&:not(:focus-visible) {
+			pointer-events: none;
+		}
+	}
+}
+
+.calEntry__insertPlus {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 160ms ease,
+		transform 160ms ease;
+
+	svg {
+		width: 18px;
+		height: 18px;
 	}
 }
 
@@ -5007,4 +5134,532 @@ $cal-new-pill-hover: #4b4f51;
 	justify-content: center;
 	border-radius: 50%;
 	font-weight: 600;
+}
+
+// --- FE#2744 *6: the top block on phone and tablet ---
+// At most three rows (Frank, 2 Dec 2026): who and the title with search,
+// "+ Neu" and ⋮; pager, range and view; the kinds with the display
+// filter. Controls stay at 44 px (test finding C25); the rows themselves
+// carry no extra air. Row 2 folds away while the list scrolls down.
+.calendarStage__top {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
+}
+
+.calendarStage__bar,
+.calendarStage__dateRow {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.calendarPage--compact {
+	.calendarStage__bar {
+		.calendarStage__heading {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.calendarStage__title {
+			font-size: 18px;
+			line-height: 24px;
+		}
+
+		.calendarStage__avatars .calendarStage__avatar {
+			width: 32px;
+			height: 32px;
+			font-size: 11px;
+		}
+
+		// "ich" alone says nothing new beside "Meine Termine": the
+		// avatars show only once colleagues are shown too.
+		.calendarStage__avatars:has(> :only-child) {
+			display: none;
+		}
+
+		.calendarStage__round {
+			flex: none;
+			width: 44px;
+			height: 44px;
+		}
+
+		// "+ Neu" stays the one filled button, a size smaller.
+		.calendarStage__create {
+			gap: 2px;
+			height: 44px;
+			padding: 0 12px 0 8px;
+		}
+
+		.calendarStage__createLabel {
+			display: inline;
+		}
+	}
+
+	// Search: a quiet round button; the search itself opens full screen.
+	.calendarStage__searchButton {
+		border: none;
+		background: var(--m3-surface-container-high, #e8e8e8);
+		color: var(--m3-on-surface, #1a1c1e);
+	}
+
+	.calendarStage__dateRow {
+		.calendarStage__toolbar {
+			flex: 1;
+			flex-wrap: nowrap;
+			gap: 6px;
+			min-width: 0;
+		}
+
+		.calendarStage__nav {
+			order: -1;
+			height: 44px;
+			padding: 0;
+		}
+
+		.calendarStage__range {
+			flex: 1 1 auto;
+			order: 0;
+			margin: 0;
+			font-size: 14px;
+		}
+
+		.calendarStage__zoom,
+		.calendarStage__segmented {
+			order: 2;
+			margin-left: 0;
+		}
+
+		.calendarStage__viewButton {
+			flex: none;
+			height: 44px;
+		}
+	}
+
+	// The kinds sit close together, whether as words or as icons.
+	.calendarStage__top .calendarStage__kinds {
+		align-items: center;
+
+		.filterChipRow__scroll {
+			gap: 4px;
+		}
+
+		// "Was anzeigen" on the middle line of the chips, a round outlined
+		// button of their kind (Frank, 2 Dec 2026).
+		.filterChipRow__trailing {
+			padding: 0;
+		}
+
+		.displayFilterButton--compact {
+			width: 32px;
+			height: 32px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			border-radius: 50%;
+		}
+	}
+}
+
+// Phone: the calendar is full screen, no card and no pink frame around it;
+// the app's own bars sit above and below (Frank, 2 Dec 2026). The tablet
+// keeps the card.
+.calendarPage--compact .calendarStage {
+	padding-top: 0;
+	padding-right: 0;
+	padding-left: 0;
+	border-width: 0;
+	border-radius: 0;
+
+	@include breakpoint($fromMedium) {
+		padding-top: 10px;
+		padding-right: 10px;
+		padding-left: 10px;
+		border-width: 1.5px;
+		border-radius: 24px;
+	}
+}
+
+.calendarPage--compact .calendarStage__top {
+	padding: 4px 12px 6px;
+
+	@include breakpoint($fromMedium) {
+		padding: 0 0 6px;
+	}
+}
+
+// Folds with its height: a grid row from 1fr to 0fr.
+.calendarStage__fold {
+	display: grid;
+	grid-template-rows: 1fr;
+	transition: grid-template-rows 0.2s ease;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.calendarStage__foldInner {
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.calendarStage__top--folded {
+	// The folded row leaves no gap behind.
+	gap: 0;
+
+	.calendarStage__fold {
+		grid-template-rows: 0fr;
+	}
+}
+
+// FE#2744 *6: "Zum Chat" on phone and tablet is a round button, the chat
+// bubble with an arrow; its name stays as the label. Wide screens keep the
+// words.
+.calEntry__chatArrow {
+	display: none;
+}
+
+.calendarView--compact .calEntry__chatButton {
+	justify-content: center;
+	gap: 0;
+	min-width: 44px;
+	height: 44px;
+	padding: 0 8px;
+	border-radius: 22px;
+
+	.calEntry__chatLabel {
+		display: none;
+	}
+
+	.calEntry__chatArrow {
+		display: inline-block;
+		width: 14px;
+		height: 14px;
+		margin-left: -1px;
+	}
+}
+
+// Phone width: − and + would push the range out of row 2 (the grid can
+// still be zoomed on the tablet and the desktop), and with colleagues
+// shown their avatars name the calendar instead of the title.
+// Below $fromMedium only; the tablet keeps both.
+.calendarStage__dateRow .calendarStage__zoom {
+	display: none;
+
+	@include breakpoint($fromMedium) {
+		display: inline-flex;
+	}
+}
+
+// The people bar under the top row names who is shown; the title button
+// keeps its words.
+.calendarPage--compact .calendarStage__bar .calendarStage__avatars {
+	display: none;
+}
+
+// FE#2744 *6 (Frank, 2 Dec 2026): on the phone the day and three-day grid
+// page with ‹ › at the ends of the day heads, over the empty corner of the
+// time axis and the end of the last day; a swipe does the same.
+.calendarStage__gridPage {
+	position: absolute;
+	z-index: 5;
+	top: -2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+
+	// 44 px to touch (test finding C25), a 24 px circle to see.
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--m3-on-surface, #1a1c1e);
+	cursor: pointer;
+
+	// Small: a swipe pages too (Frank, 2 Dec 2026).
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 10px;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
+		border-radius: 50%;
+		background: color-mix(
+			in srgb,
+			var(--m3-surface-container-lowest, #ffffff) 85%,
+			transparent
+		);
+		backdrop-filter: blur(6px);
+	}
+
+	svg {
+		position: relative;
+	}
+
+	&:focus-visible {
+		@include control-focus-ring;
+	}
+
+	&--previous {
+		left: -2px;
+	}
+
+	&--next {
+		right: -2px;
+	}
+}
+
+// The last day's head makes room for ›, centred in what is left.
+.calendarStage__grid--pager
+	[role='columnheader']:last-child
+	.calendarView__dayHead {
+	padding-right: 32px;
+}
+
+// Phone: the grid runs to the screen's edges, without a frame of its own.
+.calendarPage--compact .calendarView__frame {
+	border-right-width: 0;
+	border-left-width: 0;
+	border-radius: 0;
+
+	@include breakpoint($fromMedium) {
+		border-right-width: 1px;
+		border-left-width: 1px;
+		border-radius: 14px;
+	}
+}
+
+// FE#2744 *6, Frank's second review (2 Dec 2026): search, "+ Neu", the title
+// and ⋮ in that order; fewer colours: "+ Neu" stays the one filled button,
+// the title, search, "Heute" and ⋮ are outlined; "Heute" right of the range.
+.calendarPage--compact {
+	.calendarStage__bar {
+		.calendarStage__searchButton {
+			order: -2;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			background: none;
+		}
+
+		.calendarStage__create {
+			order: -1;
+		}
+
+		.calendarStage__who {
+			box-sizing: border-box;
+			height: 44px;
+			padding: 0 6px 0 14px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			border-radius: 22px;
+		}
+	}
+
+	.calendarStage__foldInner {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.calendarStage__dateRow {
+		.calendarStage__range {
+			order: -1;
+		}
+
+		.calendarStage__nav {
+			order: 1;
+			height: 44px;
+			padding: 0;
+			background: none;
+		}
+
+		.calendarStage__todayPair {
+			box-sizing: border-box;
+			height: 44px;
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+			background: none;
+			color: var(--m3-on-surface, #1a1c1e);
+		}
+
+		.calendarStage__jump {
+			border-left-color: var(--m3-outline-variant, #c4c7c8);
+		}
+	}
+
+	// "Was anzeigen": room around it and a bigger circle to hit.
+	.calendarStage__top .calendarStage__kinds {
+		.filterChipRow__trailing {
+			padding-left: 4px;
+		}
+
+		.displayFilterButton--compact {
+			flex: none;
+			width: 40px;
+			min-width: 40px;
+			height: 40px;
+			padding: 0;
+		}
+	}
+
+	// The days' heads read at a glance.
+	.calendarView__dayHead {
+		font-size: 15px;
+	}
+}
+
+// FE#2744 *6 (Frank, 2 Dec 2026): a list row on phone and tablet reads as
+// a person first: a 40 px avatar on the left, the name on its own line
+// in full, the time, the kind and "Beginnt gleich" under it. Taller rows,
+// less air between the columns. An entry without a person shows its kind
+// in the avatar's place.
+.calendarView--compact .calEntry__listOpen {
+	display: grid;
+	grid-template-areas:
+		'avatar title title title'
+		'avatar time icon soon';
+	grid-template-columns: 40px auto auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 6px;
+	row-gap: 2px;
+	min-height: 52px;
+
+	.calEntry__listBody,
+	.calEntry__line {
+		display: contents;
+	}
+
+	.calEntry__avatar {
+		grid-area: avatar;
+		align-self: center;
+		width: 40px;
+		height: 40px;
+		margin-right: 6px;
+
+		> span,
+		> span > div {
+			width: 40px !important;
+			height: 40px !important;
+		}
+	}
+
+	.calEntry__title {
+		grid-area: title;
+		min-width: 0;
+		overflow: hidden;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 20px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.calEntry__listTime {
+		grid-area: time;
+		min-width: 0;
+		color: var(--m3-on-surface-variant, #534341);
+		font-size: 13px;
+		font-weight: 500;
+		line-height: 18px;
+	}
+
+	.calEntry__icon {
+		grid-area: icon;
+		color: var(--m3-on-surface-variant, #534341);
+	}
+
+	.calendarSoon {
+		grid-area: soon;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	// No person: the kind sits where the avatar would. Its plate comes
+	// from #2744 CP4 where that has landed (`calEntry__icon--plate`).
+	&:not(:has(.calEntry__avatar)) .calEntry__icon {
+		grid-area: avatar;
+	}
+
+	&:not(:has(.calEntry__avatar)) .calEntry__icon:not(.calEntry__icon--plate) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		justify-self: start;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--m3-surface-container-high, #e8e8e8);
+
+		svg {
+			width: 20px;
+			height: 20px;
+		}
+	}
+}
+
+// #2744: "in 4 Min." in the list is a button: countdown plus the alarm menu.
+.calendarSoonButton {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	height: 32px;
+	padding: 0 12px 0 8px;
+	border: 0;
+	border-radius: 16px;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+	cursor: pointer;
+	font: inherit;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 20px;
+	white-space: nowrap;
+
+	&:hover {
+		box-shadow: $control-hover-elevation;
+	}
+
+	&:focus-visible {
+		@include control-focus-ring-on-fill;
+	}
+
+	&__icon {
+		width: 18px !important;
+		height: 18px !important;
+	}
+
+	&--armed &__icon {
+		animation: calendarSoonRing 1.2s ease-in-out infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&--armed &__icon {
+			animation: none;
+		}
+	}
+}
+
+@keyframes calendarSoonRing {
+	0%,
+	60%,
+	100% {
+		transform: rotate(0);
+	}
+
+	15% {
+		transform: rotate(14deg);
+	}
+
+	30% {
+		transform: rotate(-14deg);
+	}
+
+	45% {
+		transform: rotate(8deg);
+	}
 }

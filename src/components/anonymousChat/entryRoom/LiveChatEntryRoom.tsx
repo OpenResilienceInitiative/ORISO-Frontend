@@ -27,7 +27,8 @@ import { apiPutSessionData } from '../../../api/apiPutSessionData';
 import { isTakenGuestName } from '../../../api/apiRedeemInviteLink';
 import {
 	DepartmentConsentState,
-	resolveEntryRoomConsent
+	resolveEntryRoomConsent,
+	toDepartmentConsentState
 } from './entryRoomConsent';
 import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
@@ -600,17 +601,7 @@ const LiveChatEntryRoomContent = ({
 			apiGetConsentText(department.agencyId, department.topicId)
 				.then((result) => {
 					if (stop) return;
-					setDepartmentConsent(
-						result.status === 'ok'
-							? {
-									status: 'ok',
-									sentence:
-										result.consentText?.sentence ?? null,
-									versionId:
-										result.consentText?.versionId ?? null
-								}
-							: { status: 'unavailable' }
-					);
+					setDepartmentConsent(toDepartmentConsentState(result));
 				})
 				.catch(() => {
 					if (!stop) setDepartmentConsent({ status: 'unavailable' });

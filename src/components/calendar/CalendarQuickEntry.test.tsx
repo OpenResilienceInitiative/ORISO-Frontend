@@ -48,6 +48,33 @@ const submit = () =>
 	});
 
 describe('QuickEntry — the draft until it is created (review 4574775715)', () => {
+	it('opens the circle form with the parsed time without submitting an individual appointment', () => {
+		const onCircle = vi.fn();
+		const onCreate = vi.fn();
+		render(
+			<QuickEntry
+				ownerId="me"
+				now={NOW}
+				entries={[]}
+				conversations={CONVERSATIONS}
+				workingHours={[]}
+				onCircle={onCircle}
+				onCreate={onCreate}
+			/>
+		);
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14-14:45' }
+		});
+		fireEvent.click(
+			screen.getByRole('button', { name: 'groupChat.circle.title' })
+		);
+		expect(onCircle).toHaveBeenCalledWith({
+			start: new Date(2026, 10, 17, 14, 0),
+			end: new Date(2026, 10, 17, 14, 45)
+		});
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
 	it('keeps the line when creating fails', async () => {
 		const onCreate = vi.fn(() => Promise.reject(new Error('500')));
 		open(onCreate);

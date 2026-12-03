@@ -443,3 +443,70 @@ export const RuleTypedWithoutPlusIsCreated: Story = {
 		).toContain(TYPED_RULE);
 	}
 };
+
+export const CalendarSchedule: Story = {
+	args: {
+		calendar: true,
+		prefill: {
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals
+};
+export const CalendarContent: Story = {
+	...CalendarSchedule,
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		await userEvent.click(
+			await root.findByRole('button', { name: /weiter|next/i })
+		);
+		const heading = await root.findByRole('heading', {
+			name: /Inhalt|Content/i
+		});
+		await waitFor(() => expect(heading).toBeVisible());
+	}
+};
+export const CalendarContentBack: Story = {
+	...CalendarSchedule,
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const next = () => root.getByRole('button', { name: /weiter|next/i });
+		await userEvent.click(next());
+		await userEvent.click(
+			root.getByRole('button', { name: /EN entfernen|remove.*EN/i })
+		);
+		await userEvent.click(
+			root.getByRole('button', { name: /zurück|back/i })
+		);
+		await userEvent.click(next());
+		await expect(root.queryByRole('tab', { name: 'EN' })).toBeNull();
+	}
+};
+export const CalendarSchedulePhone: Story = {
+	...CalendarSchedule,
+	args: { ...CalendarSchedule.args, layout: 'mobile' },
+	globals: phone390Globals
+};
+export const CalendarContentPhone: Story = {
+	...CalendarSchedulePhone,
+	play: CalendarContent.play
+};
+export const CalendarScheduleDark: Story = {
+	...CalendarSchedule,
+	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+export const CalendarContentDark: Story = {
+	...CalendarContent,
+	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+export const CalendarSchedulePhoneDark: Story = {
+	...CalendarSchedulePhone,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+export const CalendarContentPhoneDark: Story = {
+	...CalendarContentPhone,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};

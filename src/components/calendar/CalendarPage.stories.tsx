@@ -88,10 +88,15 @@ import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
-import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import {
+	expectInsideOutline,
+	resolveColour
+} from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
+	/** #2744: another fixed "now" (default `STORY_NOW`, 9:50). */
+	now?: Date;
 	/** FE#2597 *34: the Direkteinladung an appointment came from. */
 	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
@@ -211,6 +216,7 @@ const Scenario = ({
 	shell = true,
 	freeTimes = false,
 	invitationOf,
+	now: fixedNow,
 	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
@@ -358,7 +364,7 @@ const Scenario = ({
 			initialFullscreen={fullscreen}
 			initialSwitcherStyle={switcherStyle}
 			initialSplitDays={splitDays}
-			now={STORY_NOW}
+			now={fixedNow ?? STORY_NOW}
 			onCreate={role === 'consultant' ? create : undefined}
 			onMove={(entry, start, end) =>
 				setOwn((all) =>
@@ -797,8 +803,8 @@ export const List: Story = {
 		).toBeTruthy();
 		await expect(links.getByText('Flyer Schule')).toBeTruthy();
 		await expect(canvas.getByTestId('calendar-view')).toBeTruthy();
-		// "Beginnt gleich" stays readable in the list: the row does not take
-		// the red soon fill the red words sit on (review 4589661574).
+		// "Beginnt gleich" stays readable in the list: the row is filled
+		// light (#2744), the badge is a red button on it (review 4589661574).
 		const soonRow = await waitFor(() => {
 			const row = canvasElement.querySelector<HTMLElement>(
 				'.calEntry--listRow.calEntry--soon'
@@ -806,9 +812,11 @@ export const List: Story = {
 			expect(row).not.toBeNull();
 			return row!;
 		});
-		const badge = soonRow.querySelector<HTMLElement>('.calendarSoon')!;
+		const badge = soonRow.querySelector<HTMLElement>(
+			'.calendarSoonButton'
+		)!;
 		await expect(getComputedStyle(soonRow).backgroundColor).not.toBe(
-			getComputedStyle(badge).color
+			getComputedStyle(badge).backgroundColor
 		);
 	}
 };
@@ -2333,8 +2341,9 @@ export const Phone: Story = {
 	globals: phone390Globals,
 	args: { compact: true },
 	play: async () => {
-		// No left column on a phone: the people bar offers "Weitere …".
-		await userEvent.click(await findCy('calendar-person-more'));
+		// No left column on a phone: the title's menu offers the people
+		// (FE#2744 *6: the phone header has three rows, no people bar).
+		await userEvent.click(await findCy('calendar-who'));
 		const menu = within(await findCy('calendar-menu-people'));
 		await expect(
 			menu.getByRole('menuitemcheckbox', { name: /A\. Kaya/ })
@@ -2343,19 +2352,65 @@ export const Phone: Story = {
 	}
 };
 
+export const ListInsertAfterLongPress: Story = {
+	name: 'List — long press opens “Eintragen als” (#2744)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const action = canvasElement.querySelector(
+				'[data-cy="calendar-insert-after"]'
+			);
+			const row = action?.closest<HTMLElement>(
+				'.calEntry__inner--listRow'
+			);
+			if (!row)
+				throw new Error(
+					'No appointment row with time to insert after it'
+				);
+			return row;
+		});
+		const touch = { pointerType: 'touch', isPrimary: true };
+		fireEvent.pointerDown(row, touch);
+		await new Promise((resolve) => window.setTimeout(resolve, 550));
+		fireEvent.pointerUp(row, touch);
+		const menu = await body().findByRole('menu', { name: 'Eintragen' });
+		await expect(within(menu).getByText('Eintragen als')).toBeVisible();
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(menu).not.toBeVisible());
+		const insert = within(row).getByRole('button', {
+			name: /Neuer Eintrag ab/
+		});
+		insert.focus();
+		const focusRing = getComputedStyle(insert);
+		await expect(focusRing.outlineWidth).toBe('2px');
+		await expect(focusRing.outlineColor).toBe(
+			resolveColour('var(--m3-primary)', insert)
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect(
+			within(
+				await body().findByRole('menu', { name: 'Eintragen' })
+			).getByText('Eintragen als')
+		).toBeVisible();
+	}
+};
+
 export const PhoneTouchTargets: Story = {
 	name: 'Counsellor — phone 390 px, controls at least 44 px (test finding C25)',
 	globals: phone390Globals,
 	args: { compact: true, initialView: 'threeDays' },
 	play: async ({ canvasElement }) => {
-		await findCy('calendar-previous');
+		// The phone's three days page from the day heads (FE#2744 *6).
+		await findCy('calendar-grid-previous');
 		const tall = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().height) : 0;
 		const wide = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().width) : 0;
 		for (const id of [
-			'calendar-previous',
-			'calendar-next',
+			'calendar-grid-previous',
+			'calendar-grid-next',
 			'calendar-jump',
 			'calendar-today'
 		]) {
@@ -2366,10 +2421,15 @@ export const PhoneTouchTargets: Story = {
 				w: true
 			});
 		}
-		const search = canvasElement.querySelector(
-			'.calendarStage__search .sessionsListToolbar__searchInput'
-		);
-		await expect(tall(search)).toBeGreaterThanOrEqual(44);
+		// FE#2744 *6: search, "+ Neu" and ⋮ in the top row.
+		for (const id of [
+			'calendar-search-open',
+			'calendar-create',
+			'calendar-settings'
+		]) {
+			const el = canvasElement.querySelector(`[data-cy="${id}"]`);
+			await expect({ id, h: tall(el) >= 44 }).toEqual({ id, h: true });
+		}
 	}
 };
 
@@ -2384,13 +2444,19 @@ export const Tablet: Story = {
 		await expect(
 			(await findCy('calendar-view-menu')).textContent
 		).toContain('Arbeitswoche');
-		// The search at the very top, "Was anzeigen" in it.
+		// FE#2744 *6: search in the top row, "Was anzeigen" at the end of
+		// the kinds.
 		const stage =
 			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
-		const search = stage.firstElementChild as HTMLElement;
-		await expect(search.className).toBe('calendarStage__search');
 		await expect(
-			search.querySelector('[data-cy="calendar-kinds-button"]')
+			stage.querySelector(
+				'.calendarStage__bar [data-cy="calendar-search-open"]'
+			)
+		).toBeTruthy();
+		await expect(
+			stage.querySelector(
+				'.calendarStage__kinds [data-cy="calendar-kinds-button"]'
+			)
 		).toBeTruthy();
 		// No "Als Nächstes", no hours line, no sheet without open requests.
 		await expect(
@@ -2445,7 +2511,7 @@ export const PhoneQuickEntry: Story = {
 	play: async ({ canvasElement }) => {
 		const stage =
 			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
-		// Row 2 under the header: the kind chips, nothing after them.
+		// The kind chips, the last row of the top block.
 		const kinds = await waitFor(() => {
 			const el = stage.querySelector<HTMLElement>(
 				'.calendarStage__kinds'
@@ -2453,19 +2519,17 @@ export const PhoneQuickEntry: Story = {
 			expect(el).toBeTruthy();
 			return el!;
 		});
-		await expect(
-			stage.querySelector('.calendarStage__header')!.nextElementSibling
-		).toBe(kinds);
+		// FE#2744 *6: the kinds are the last of the three top rows, with
+		// "Was anzeigen" at their end; search sits in the first row.
+		await expect(kinds.parentElement!.lastElementChild).toBe(kinds);
 		await expect(await findCy('calendar-filter-video')).toBeTruthy();
 		await expect(
 			kinds.querySelector('[data-cy="calendar-kinds-button"]')
-		).toBeNull();
-		// "Was anzeigen" sits in the search field, as in "Gespräche"; on the
-		// phone the search is at the very top of the calendar.
-		const search = stage.firstElementChild as HTMLElement;
-		await expect(search.className).toBe('calendarStage__search');
+		).toBeTruthy();
 		await expect(
-			search.querySelector('[data-cy="calendar-kinds-button"]')
+			stage.querySelector(
+				'.calendarStage__bar [data-cy="calendar-search-open"]'
+			)
 		).toBeTruthy();
 		await findCy('calendar-sheet');
 		const sheet = cyEl('calendar-sheet');
@@ -3290,7 +3354,7 @@ export const ListRowsTimeAndChat: Story = {
 	play: async ({ canvasElement }) => {
 		const row = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
-				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group)'
+				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group):not(.calEntry--soon)'
 			);
 			if (!found) throw new Error('no appointment row yet');
 			return found;
@@ -3451,6 +3515,58 @@ export const ListColleagueColumns: Story = {
 			canvas.getByRole('button', { name: 'Zurück zur Liste' })
 		);
 		await waitFor(() => expect(row).toHaveFocus());
+	}
+};
+
+/**
+ * #2744 checkpoint 2: four minutes before 10:00 the next appointment is
+ * filled (no ring around time and name) and its badge counts down,
+ * "in 4 Min.". The badge opens the alarm menu: a beep that gets
+ * insistent in the last minute, or a spoken countdown.
+ */
+export const ListSoonCountdown: Story = {
+	name: 'List — next appointment counts down, alarm menu (#2744)',
+	args: { initialView: 'list', now: new Date(2026, 10, 16, 9, 56) },
+	play: async ({ canvasElement }) => {
+		const badge = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow [data-cy="calendar-soon"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await expect(badge.textContent).toMatch(/in 4 Min\.|in 4 min/);
+		await expect(badge.closest('.calEntry--soon')).not.toBeNull();
+		await userEvent.click(badge);
+		await findCy('calendar-soon-alarm-beep');
+		await expect(cyEl('calendar-soon-alarm-voice')).toBeTruthy();
+		// The badge does not open the appointment, even after the
+		// double-click wait.
+		await new Promise((resolve) => setTimeout(resolve, 600));
+		await expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+	}
+};
+
+export const ListSoonCountdownPhone: Story = {
+	name: 'List — countdown and alarm menu, phone 390 px (#2744)',
+	args: {
+		initialView: 'list',
+		compact: true,
+		now: new Date(2026, 10, 16, 9, 56)
+	},
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const badge = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow [data-cy="calendar-soon"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await userEvent.click(badge);
+		await findCy('calendar-soon-alarm-beep');
 	}
 };
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	fromCirclePresetState,
+	toCirclePresetState,
 	fromInvitationPresetState,
 	readPresetRouterState,
 	fromOpenLinkPresetState,
@@ -191,6 +193,36 @@ describe('open link from "Neuer Eintrag" without a date (FE#2510 *2)', () => {
 		expect(
 			fromInvitationPresetState(
 				readPresetRouterState(toOpenLinkPresetState({ kind: 'video' }))
+			)
+		).toBeUndefined();
+	});
+});
+
+describe('Gesprächskreis from several advice seekers in the calendar search (FE#2744 *6)', () => {
+	it('round-trips the names through router state', () => {
+		expect(
+			fromCirclePresetState(
+				readPresetRouterState(
+					toCirclePresetState({
+						names: ['mutige_eule', 'ruhiges_yak']
+					})
+				)
+			)
+		).toEqual({ names: ['mutige_eule', 'ruhiges_yak'] });
+	});
+
+	it('reads no names, or anything else, as no circle preset', () => {
+		expect(fromCirclePresetState(readPresetRouterState(undefined))).toBe(
+			undefined
+		);
+		expect(
+			fromCirclePresetState(
+				readPresetRouterState({ circlePreset: { names: [' ', 3] } })
+			)
+		).toBeUndefined();
+		expect(
+			fromCirclePresetState(
+				readPresetRouterState({ circlePreset: { names: 'x' } })
 			)
 		).toBeUndefined();
 	});

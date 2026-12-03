@@ -345,7 +345,8 @@
 				"description": "Deine Eingaben in dieser Karte sind noch nicht gespeichert. Wenn du die Ansicht schließt, gehen sie verloren."
 			},
 			"back": "Zurück",
-			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar."
+			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar.",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Sende den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"subtitle": "mit deinen Kolleg:innen",
@@ -706,6 +707,10 @@
 				"copied": "Termin kopiert – du kannst ihn jetzt einfügen und senden.",
 				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuche es erneut."
 			}
+		},
+		"appointmentReminder": {
+			"pushOff": "Benachrichtigungen sind in diesem Browser ausgeschaltet. Du kannst sie in den Einstellungen wieder einschalten.",
+			"notSentYet": "Vorschau: Deine Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
 		}
 	},
 	"notification": {

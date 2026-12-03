@@ -85,6 +85,9 @@ export interface CircleSettingsPrefill {
 }
 
 interface CircleSettingsViewProps {
+	calendarBack?: () => void;
+	onSubmittingChange?: (pending: boolean) => void;
+	calendarDone?: () => void;
 	agencyOptions: { value: string; label: string }[];
 	selectedAgency: number | null;
 	onAgencyChange: (agencyId: number) => void;
@@ -110,6 +113,9 @@ interface CircleSettingsViewProps {
 }
 
 export const CircleSettingsView = ({
+	calendarBack,
+	onSubmittingChange,
+	calendarDone,
 	agencyOptions,
 	selectedAgency,
 	onAgencyChange,
@@ -126,6 +132,9 @@ export const CircleSettingsView = ({
 	const identityOwner = useBuildIdentityOwner();
 	const { submit, leave, isSubmitting, hasError, clearError } =
 		useCreateChatSubmit();
+	React.useLayoutEffect(() => {
+		onSubmittingChange?.(isSubmitting);
+	}, [onSubmittingChange, isSubmitting]);
 	/*
 	 * #1499 item 5: after a successful create the share dialog stays open
 	 * until it is closed; only then does the flow leave for the session view.
@@ -146,6 +155,14 @@ export const CircleSettingsView = ({
 		[selectedAgency]
 	);
 
+	const [calendarStep, setCalendarStep] = useState<
+		'schedule' | 'content' | 'returned'
+	>('schedule');
+	const contentStep = calendarStep === 'content';
+	const stepHeading = useRef<HTMLHeadingElement>(null);
+	useEffect(() => {
+		stepHeading.current?.focus();
+	}, [contentStep]);
 	const [topic, setTopic] = useState(prefill?.topic || '');
 	const [seriesFields, setSeriesFields] =
 		useState<GroupChatSeriesFieldsValue>(() =>
@@ -323,6 +340,10 @@ export const CircleSettingsView = ({
 							: null;
 					// No token, no working link (UserService#1248): leave as before.
 					if (!link) {
+						if (calendarDone) {
+							calendarDone();
+							return true;
+						}
 						return false;
 					}
 					setCreated({
@@ -432,176 +453,257 @@ export const CircleSettingsView = ({
 				compact ? ' circleSettings--compact' : ''
 			}${className ? ` ${className}` : ''}`}
 		>
-			<ScreenIntro
-				title={translate('groupChat.circle.settingsTitle')}
-				subtitle={translate('groupChat.circle.settingsSubtitle')}
-			/>
+			{calendarDone ? (
+				<h3 ref={stepHeading} tabIndex={-1}>
+					{translate(
+						contentStep
+							? 'calendar.dialog.circleContent'
+							: 'calendar.dialog.circleSchedule'
+					)}
+				</h3>
+			) : (
+				<ScreenIntro
+					title={translate('groupChat.circle.settingsTitle')}
+					subtitle={translate('groupChat.circle.settingsSubtitle')}
+				/>
+			)}
 			<div className="circleSettings__columns">
-				<FormatCard
-					className="circleSettings__card"
-					tourTarget="groupchat-circle-settings"
-					title={translate('groupChat.circle.title')}
-					subtitle={translate('groupChat.circle.subtitle')}
-					avatar={<CircleIcon />}
-					media={
-						compact ? (
-							<TopicMedia
-								topic={topic}
-								alt={translate('groupChat.circle.title')}
-							/>
-						) : undefined
-					}
-				>
-					{/* Desktop picks the topic on screen 1; edit mode, and a
+				{!contentStep && (
+					<FormatCard
+						className="circleSettings__card"
+						tourTarget="groupchat-circle-settings"
+						title={translate('groupChat.circle.title')}
+						subtitle={translate('groupChat.circle.subtitle')}
+						avatar={<CircleIcon />}
+						media={
+							compact && !calendarDone ? (
+								<TopicMedia
+									topic={topic}
+									alt={translate('groupChat.circle.title')}
+								/>
+							) : undefined
+						}
+					>
+						{/* Desktop picks the topic on screen 1; edit mode, and a
 					    single format that skips screen 1 (FE#2545), enter
 					    here without one, so the row must be reachable then. */}
-					{(compact || isEditMode || !prefill?.topic) && topicRow}
-					{agencyOptions.length > 1 && (
-						<OrisoSelect
-							id="circleAgency"
-							label={translate(
-								'groupChat.create.agencySelect.label'
-							)}
-							options={agencyOptions}
-							value={selectedAgency?.toString() || ''}
-							onChange={(event) =>
-								onAgencyChange(parseInt(event.target.value))
-							}
-						/>
-					)}
-					{scheduleRows}
-					<GuestAccountModeSelect
-						className="circleSettings__guestAccount"
-						value={guestAccountMode}
-						onChange={setGuestAccountMode}
-						note={
-							isEditMode
-								? translate('guestAccountMode.newGuestsOnly')
-								: undefined
-						}
-					/>
-					<div className="circleSettings__moderators">
-						<p>{translate('groupChat.circle.moderatorsLabel')}</p>
-						<PersonChipGrid
-							entries={moderatorChips}
-							onRemove={toggleModerator}
-							removeLabel={(label) =>
-								translate('groupChat.circle.removeModerator', {
-									name: label
-								})
-							}
-						/>
-						<div className="circleSettings__moderatorPicker">
-							<SplitButton
-								ref={moderatorButtonRef}
-								id="circleModeratorButton"
-								fullWidth
-								label={
-									consultantIds.length > 0
-										? translate(
-												'groupChat.circle.moderatorCount',
-												{ count: consultantIds.length }
-											)
-										: translate(
-												'groupChat.circle.addModerator'
-											)
-								}
-								variant={
-									moderatorMenuOpen
-										? 'elevated'
-										: consultantIds.length > 0
-											? 'primary'
-											: 'outlined'
-								}
-								open={moderatorMenuOpen}
-								onClick={() =>
-									setModeratorMenuOpen((current) => !current)
-								}
-								onToggleMenu={() =>
-									setModeratorMenuOpen((current) => !current)
-								}
-								menuLabel={translate(
-									'groupChat.circle.toggleModeratorList'
+						{(compact || isEditMode || !prefill?.topic) && topicRow}
+						{agencyOptions.length > 1 && (
+							<OrisoSelect
+								id="circleAgency"
+								label={translate(
+									'groupChat.create.agencySelect.label'
 								)}
+								options={agencyOptions}
+								value={selectedAgency?.toString() || ''}
+								onChange={(event) =>
+									onAgencyChange(parseInt(event.target.value))
+								}
 							/>
-							{moderatorMenuOpen && (
-								<PersonSelectMenu
-									options={moderatorOptions}
-									onToggle={toggleModerator}
-									anchorRef={moderatorButtonRef}
-									onClose={() => setModeratorMenuOpen(false)}
-									labelledBy="circleModeratorButton"
-									vacatedHint={translate(
-										'groupChat.internal.vacatedHint'
-									)}
-									emptyLabel={translate(
-										'groupChat.circle.noModeratorAvailable'
-									)}
-									helpLabel={translate(
-										'groupChat.circle.moderatorHelp'
-									)}
-									onHelp={() => setModeratorHelpOpen(true)}
-									toggleLabel={(label, selected) =>
-										translate(
-											selected
-												? 'groupChat.circle.deselectModerator'
-												: 'groupChat.circle.selectModerator',
-											{ name: label }
+						)}
+						{scheduleRows}
+						<GuestAccountModeSelect
+							className="circleSettings__guestAccount"
+							value={guestAccountMode}
+							onChange={setGuestAccountMode}
+							note={
+								isEditMode
+									? translate(
+											'guestAccountMode.newGuestsOnly'
+										)
+									: undefined
+							}
+						/>
+						<div className="circleSettings__moderators">
+							<p>
+								{translate('groupChat.circle.moderatorsLabel')}
+							</p>
+							<PersonChipGrid
+								entries={moderatorChips}
+								onRemove={toggleModerator}
+								removeLabel={(label) =>
+									translate(
+										'groupChat.circle.removeModerator',
+										{
+											name: label
+										}
+									)
+								}
+							/>
+							<div className="circleSettings__moderatorPicker">
+								<SplitButton
+									ref={moderatorButtonRef}
+									id="circleModeratorButton"
+									fullWidth
+									label={
+										consultantIds.length > 0
+											? translate(
+													'groupChat.circle.moderatorCount',
+													{
+														count: consultantIds.length
+													}
+												)
+											: translate(
+													'groupChat.circle.addModerator'
+												)
+									}
+									variant={
+										moderatorMenuOpen
+											? 'elevated'
+											: consultantIds.length > 0
+												? 'primary'
+												: 'outlined'
+									}
+									open={moderatorMenuOpen}
+									onClick={() =>
+										setModeratorMenuOpen(
+											(current) => !current
 										)
 									}
+									onToggleMenu={() =>
+										setModeratorMenuOpen(
+											(current) => !current
+										)
+									}
+									menuLabel={translate(
+										'groupChat.circle.toggleModeratorList'
+									)}
 								/>
-							)}
+								{moderatorMenuOpen && (
+									<PersonSelectMenu
+										options={moderatorOptions}
+										onToggle={toggleModerator}
+										anchorRef={moderatorButtonRef}
+										onClose={() =>
+											setModeratorMenuOpen(false)
+										}
+										labelledBy="circleModeratorButton"
+										vacatedHint={translate(
+											'groupChat.internal.vacatedHint'
+										)}
+										emptyLabel={translate(
+											'groupChat.circle.noModeratorAvailable'
+										)}
+										helpLabel={translate(
+											'groupChat.circle.moderatorHelp'
+										)}
+										onHelp={() =>
+											setModeratorHelpOpen(true)
+										}
+										toggleLabel={(label, selected) =>
+											translate(
+												selected
+													? 'groupChat.circle.deselectModerator'
+													: 'groupChat.circle.selectModerator',
+												{ name: label }
+											)
+										}
+									/>
+								)}
+							</div>
+							<CoModeratorHelpDialog
+								open={moderatorHelpOpen}
+								onClose={() => setModeratorHelpOpen(false)}
+							/>
 						</div>
-						<CoModeratorHelpDialog
-							open={moderatorHelpOpen}
-							onClose={() => setModeratorHelpOpen(false)}
-						/>
-					</div>
-				</FormatCard>
-				<div className="circleSettings__authorColumn">
-					<GroupChatAuthorContentFields
-						/*
-						 * Same reason as the schedule rows: a new agency brings
-						 * a new draft, so a language dropped from the old one
-						 * must not stay hidden.
-						 */
-						key={selectedAgency ?? 'no-agency'}
-						activeLanguages={activeLanguages}
-						value={authorContent}
-						onChange={setAuthorContent}
-						translationAvailable={translationAvailable}
-					/>
-					{hasError && (
-						<p role="alert" className="circleSettings__error">
-							{translate(
-								'groupChat.createError.overlay.headline'
+					</FormatCard>
+				)}
+				{calendarDone && !contentStep && (
+					<>
+						{calendarBack && (
+							<button
+								type="button"
+								className="circleSettings__createButton"
+								onClick={calendarBack}
+							>
+								{translate('app.back')}
+							</button>
+						)}
+						<button
+							type="button"
+							className="circleSettings__createButton"
+							disabled={!isReady}
+							onClick={() => setCalendarStep('content')}
+						>
+							{translate('app.next')}
+						</button>
+					</>
+				)}
+				{(!calendarDone || calendarStep !== 'schedule') && (
+					<React.Activity
+						mode={
+							calendarDone && !contentStep ? 'hidden' : 'visible'
+						}
+					>
+						<div className="circleSettings__authorColumn">
+							{calendarDone && (
+								<>
+									<button
+										type="button"
+										className="circleSettings__createButton"
+										disabled={isSubmitting}
+										onClick={() =>
+											setCalendarStep('returned')
+										}
+									>
+										{translate('app.back')}
+									</button>
+									<TopicMedia
+										topic={topic}
+										alt={translate(
+											'groupChat.circle.title'
+										)}
+									/>
+								</>
 							)}
-							<button type="button" onClick={clearError}>
+							<GroupChatAuthorContentFields
+								/*
+								 * Same reason as the schedule rows: a new agency brings
+								 * a new draft, so a language dropped from the old one
+								 * must not stay hidden.
+								 */
+								key={selectedAgency ?? 'no-agency'}
+								activeLanguages={activeLanguages}
+								value={authorContent}
+								onChange={setAuthorContent}
+								translationAvailable={translationAvailable}
+							/>
+							{hasError && (
+								<p
+									role="alert"
+									className="circleSettings__error"
+								>
+									{translate(
+										'groupChat.createError.overlay.headline'
+									)}
+									<button type="button" onClick={clearError}>
+										{translate(
+											'groupChat.createError.overlay.buttonLabel'
+										)}
+									</button>
+								</p>
+							)}
+							<button
+								type="button"
+								data-tour-target="groupchat-circle-create"
+								className={`circleSettings__createButton${
+									canCreate
+										? ' circleSettings__createButton--primary'
+										: ''
+								}`}
+								disabled={!canCreate}
+								onClick={handleCreate}
+							>
+								<AddCircleIcon aria-hidden />
 								{translate(
-									'groupChat.createError.overlay.buttonLabel'
+									isEditMode
+										? 'groupChat.circle.saveLabel'
+										: 'groupChat.circle.createLabel'
 								)}
 							</button>
-						</p>
-					)}
-					<button
-						type="button"
-						data-tour-target="groupchat-circle-create"
-						className={`circleSettings__createButton${
-							canCreate
-								? ' circleSettings__createButton--primary'
-								: ''
-						}`}
-						disabled={!canCreate}
-						onClick={handleCreate}
-					>
-						<AddCircleIcon aria-hidden />
-						{translate(
-							isEditMode
-								? 'groupChat.circle.saveLabel'
-								: 'groupChat.circle.createLabel'
-						)}
-					</button>
-				</div>
+						</div>
+					</React.Activity>
+				)}
 			</div>
 			{identityOwner && showBuildIdentity && (
 				<div ref={identityOwner.setStageTarget} />
@@ -614,7 +716,7 @@ export const CircleSettingsView = ({
 					fullScreen={compact}
 					onClose={() => {
 						setCreated(null);
-						leave();
+						(calendarDone ?? leave)();
 					}}
 				/>
 			)}

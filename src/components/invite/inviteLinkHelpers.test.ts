@@ -6,6 +6,7 @@ import { setTokens } from '../auth/auth';
 import { setValueInCookie } from '../sessionCookie/accessSessionCookie';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
+import { generatePseudonym } from '../../utils/anonName/engine';
 import {
 	applyRedeemSessionCredentials,
 	assignInviteSessionDisplayName,
@@ -106,6 +107,24 @@ describe('animal display name for a server-created invite session', () => {
 		);
 
 		expect(displayName).not.toMatch(/^anon_/);
+	});
+
+	// ADR-041: the display name is the display spelling of the roll the
+	// redeem carried, not a second independent roll.
+	it('stores the display name of the roll it is given', async () => {
+		vi.mocked(apiPutSessionData).mockResolvedValue(undefined);
+		const identity = generatePseudonym('de');
+
+		const displayName = await assignInviteSessionDisplayName(
+			sessionResponse,
+			'de',
+			identity
+		);
+
+		expect(displayName).toBe(identity.displayName);
+		expect(apiPutSessionData).toHaveBeenCalledWith(42, {
+			displayName: identity.displayName
+		});
 	});
 
 	// The name is a courtesy; the chat is not. A failed write must not cost

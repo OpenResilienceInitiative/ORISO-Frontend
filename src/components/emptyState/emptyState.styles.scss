@@ -41,15 +41,6 @@
 		}
 	}
 
-	// A live demo in place of the animation (#2716): same place, no circle,
-	// as wide as the demo needs.
-	&__illustration {
-		display: flex;
-		justify-content: center;
-		width: 100%;
-		max-width: var(--empty-state-headline-width);
-	}
-
 	&__headline {
 		max-width: var(--empty-state-headline-width);
 		margin: $grid-base-four 0 0;

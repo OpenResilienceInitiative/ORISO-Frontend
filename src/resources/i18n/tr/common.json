@@ -1330,7 +1330,8 @@
 			"subtitle": "Sizin ve danışanlar için farklı, özel görüşme formatları sunuyoruz. Seçenekler, kurumlar ve danışma merkeziniz tarafından serbestçe yapılandırılabilir.",
 			"title": "Görüşme formatını seçin",
 			"goToCard": "{{total}} görüşme biçiminden {{position}}. biçime git",
-			"choose": "Seç"
+			"choose": "Seç",
+			"fromCalendarCircle": "Takvimden: {{names}}. Ardından davet bağlantısını bu kişilerin sohbetlerine kendiniz gönderin."
 		},
 		"internal": {
 			"addPerson": "Kişi ekle",
@@ -2391,7 +2392,35 @@
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",
 		"supervisionChangedDescription": "{{name}} artık bu sohbeti {{from}} yerine süpervize ediyor.",
-		"supervisionChangedReason": "Gerekçe: {{reason}}"
+		"supervisionChangedReason": "Gerekçe: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Hatırlatıcı kur",
+			"menuEdit": "Hatırlatıcıyı değiştir",
+			"title": "Hatırlatıcı",
+			"how": "Nasıl?",
+			"push": "Bildirim",
+			"pushAsk": "Bu tarayıcıda bildirimlere henüz izin verilmedi.",
+			"pushOff": "Bu tarayıcıda bildirimler kapalı. Ayarlardan tekrar açabilirsiniz.",
+			"pushAllow": "Bildirimlere izin ver",
+			"pushSettings": "Bildirim ayarlarına git",
+			"email": "E-posta",
+			"when": "Ne zaman?",
+			"before": "{{lead}} önce",
+			"earlier": "Daha erken hatırlat",
+			"later": "Daha geç hatırlat",
+			"lead": {
+				"days_one": "{{count}} gün",
+				"days_other": "{{count}} gün",
+				"hours_one": "{{count}} sa",
+				"hours_other": "{{count}} sa",
+				"minutes_one": "{{count}} dk",
+				"minutes_other": "{{count}} dk"
+			},
+			"save": "Kaydet",
+			"cancel": "İptal",
+			"remove": "Hatırlatıcıyı sil",
+			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Gezinme",
@@ -4366,6 +4395,8 @@
 		"offer": {
 			"title": "Vaka devri",
 			"pending": "Bir meslektaşınız bu danışmanlığı size devretmek istiyor.",
+			"pendingReason": "Gerekçe: {{reason}}",
+			"noRecipients": "Şu anda bu vakayı kimse devralamaz: bu danışma merkezindeki hiçbir meslektaşın bu vakanın konusu yok. Bir yönetici konuyu meslektaşa ekleyebilir.",
 			"accept": "Kabul et",
 			"decline": "Reddet",
 			"awaitingClientConsent": "Kabul ettiniz. Danışan onay verene kadar erişim kapalı kalır.",
@@ -4634,10 +4665,29 @@
 			"emptyHint": "En az bir vaka seçin."
 		},
 		"searchHelp": {
-			"titleAgency": "Danışma merkezinin vakalarını seçin",
-			"titlePerson": "{{name}} adlı kişinin vakalarını seçin",
-			"body": "Devralmak istediğiniz her vakayı soldan işaretleyin. „Vaka seç“ yanındaki ok, bir kişinin tüm vakalarını tek seferde seçer. Bir vaka seçilir seçilmez gerekçeyi burada belirtirsiniz.",
-			"demoAllOfPerson": "Bir kişinin tüm vakalarını seç"
+			"main": {
+				"title": "Vakaları devral",
+				"line1": "Soldan „Vaka seç“ kutusunu işaretleyin.",
+				"line2": "Ardından gerekçeyi burada seçin."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Birden fazla vaka",
+					"text": "Devralmak istediğiniz tüm vakaları işaretlemeniz yeterli."
+				},
+				"allOfPerson": {
+					"title": "Bir kişinin tüm vakaları",
+					"text": "„Vaka seç“ yanındaki oku açın ve „… kişisinin tüm vakalarını seç“ seçeneğini seçin."
+				},
+				"markName": {
+					"title": "Aramayı daralt",
+					"text": "Aramayı daraltmak için bir karttaki adı işaretleyin."
+				},
+				"circleCount": {
+					"title": "Seçiminiz gözünüzün önünde",
+					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
@@ -5060,6 +5110,11 @@
 				"peopleLoadError": "Meslektaşlar yüklenemedi. Lütfen daha sonra tekrar deneyin.",
 				"handoverPeopleHint": "Burada yalnızca vakalarını «Erişim talep et» ile devralabileceğiniz meslektaşlar gösterilir. Bu, bölümünüze ve konularınıza bağlıdır.",
 				"handoverPeopleCapped": "Yüklenebilenden daha fazla vaka var – lütfen aramayı daraltın.",
+				"selection": {
+					"toolbar": "İşaretli metinle ara",
+					"refine": "Aramayı daralt",
+					"newSearch": "Bu terimle yeni arama"
+				},
 				"emptyTypes": "Kullanılabilir sohbet türü yok.",
 				"emptyTopics": "Danışma merkezleriniz için konu bulunamadı.",
 				"tabs": {
@@ -8548,8 +8603,18 @@
 				"consultation": "Görüşme saati"
 			},
 			"withWhom": "Randevu",
+			"PENDING": "Bekliyor",
+			"DECLINED": "Reddedildi",
+			"CONFIRMED": "Onaylandı",
+			"updated": "Randevu güncellendi",
+			"teamHint": "Bu randevu için ortak sohbet oluşturulur.",
+			"removePerson": "{{name}} kaldır",
+			"addColleague": "Çalışma arkadaşı ekle",
+			"editMeeting": "Randevuyu düzenle",
 			"withConversation": "Danışan kişi",
 			"withColleague": "Meslektaş",
+			"circleContent": "İçerik ve kurallar",
+			"circleSchedule": "Ne zaman ve nasıl",
 			"colleague": "Meslektaş",
 			"colleagueHint": "Randevu ikinizin dahili sohbetine eklenir. Henüz yoksa oluşturulur.",
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",
@@ -8588,6 +8653,20 @@
 			"confirm": "Yine de taşı"
 		},
 		"soon": "Birazdan başlıyor",
+		"soonIn_one": "{{count}} dk. içinde",
+		"soonIn_other": "{{count}} dk. içinde",
+		"alarm": {
+			"menu": "Randevudan önce alarm",
+			"armedLabel": "Alarm açık",
+			"beep": "Sesli alarm",
+			"beepHint": "Her dakika, son dakikada her 5 saniyede bir bip sesi",
+			"voice": "Sesli geri sayım",
+			"voiceHint": "Dakikaları söyler: “3 dakika kaldı”",
+			"off": "Alarmı kapat",
+			"speak_one": "{{count}} dakika kaldı",
+			"speak_other": "{{count}} dakika kaldı",
+			"speakStart": "Randevu şimdi başlıyor"
+		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",
 		"cancelAsk": {
@@ -9166,6 +9245,7 @@
 		"list": {
 			"allDay": "Tüm gün",
 			"chatFor": "{{name}} ile sohbete git",
+			"insertAfter": "{{time}} itibarıyla yeni kayıt",
 			"columnOf": "{{name}} randevuları",
 			"empty": "Bu dönemde randevu yok"
 		},
@@ -9181,6 +9261,39 @@
 			"link": "Davet bağlantısı",
 			"copied": "Bağlantı kopyalandı",
 			"actions": "İşlemler"
+		},
+		"phoneSearch": {
+			"open": "Ara",
+			"title": "Randevularda, kişilerde ve görüşmelerde ara",
+			"placeholder": "Randevular, kişiler, görüşmeler",
+			"placeholderPerson": "Bu randevularda ara",
+			"back": "Geri",
+			"scopeLabel": "Ne aranacak",
+			"scopes": {
+				"all": "Tümü",
+				"appointments": "Randevular",
+				"people": "Kişiler",
+				"chats": "Görüşmeler"
+			},
+			"next": "Sıradaki",
+			"showAll": "Tümünü göster ({{count}})",
+			"empty": "“{{query}}” için sonuç bulunamadı.",
+			"colleague": "Meslektaş",
+			"asker": "Danışan",
+			"chat": "Görüşme",
+			"noNext": "planlanmış randevu yok",
+			"newWith": "{{name}} ile randevu",
+			"showCalendar": "Takvimi göster",
+			"removePerson": "{{name}} kaldır",
+			"close": "Kapat",
+			"addMore": "Başka bir kişi ekle",
+			"roleLabel": "Hangi kişiler",
+			"roles": {
+				"all": "Tümü",
+				"asker": "Danışanlar",
+				"colleague": "Meslektaşlar"
+			},
+			"createCircle": "Sohbet çemberi oluştur"
 		},
 		"appointmentChanged": "Randevu değiştirildi"
 	},

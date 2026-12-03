@@ -72,10 +72,7 @@ import {
 	peopleSearchHintKeys
 } from '../session/caseHandoverHelpers';
 import { useCaseHandoverPaneSlot } from '../caseHandover/CaseHandoverPaneSlot';
-import {
-	CaseHandoverSearchHelp,
-	CaseHandoverSearchScope
-} from './CaseHandoverSearchHelp';
+import { CaseHandoverSearchHelp } from './CaseHandoverSearchHelp';
 import './sessionsList.styles';
 import { SCROLL_PAGINATE_THRESHOLD } from './sessionsListConfig';
 import clsx from 'clsx';
@@ -111,6 +108,8 @@ import {
 	SessionToolbarChipFilter
 } from './sessionToolbarFilters';
 import { sessionMatchesAgency, textAxisQuery } from './sessionSearchPeople';
+import { SelectionSearchLayer } from './SelectionSearchLayer';
+import { refineSearchQuery } from './selectionSearchQuery';
 import {
 	useCaseHandoverSearch,
 	useSearchPeopleResults
@@ -1897,6 +1896,42 @@ export const SessionsList = ({
 		() => clearToolbarFilters(true),
 		[clearToolbarFilters]
 	);
+	/** FE#2718: the marked name joins the search as one more term. */
+	const refineSearchWithMarkedText = useCallback(
+		(text: string) =>
+			setSessionToolbarSearch((current) =>
+				refineSearchQuery(current, text)
+			),
+		[]
+	);
+	/** FE#2718: the marked name replaces the search (text and people). */
+	const newSearchWithMarkedText = useCallback(
+		(text: string) => {
+			resetPickedPeople(caseHandoverSelectedIds);
+			setSessionToolbarSearch(text);
+		},
+		[caseHandoverSelectedIds, resetPickedPeople]
+	);
+	const handoverAskerRoleLabel = translate(
+		'caseHandover.batch.menu.askerRole'
+	);
+	const handoverCounsellorRoleLabel = translate(
+		'caseHandover.batch.menu.counsellorRole'
+	);
+	const selectionSearchRoleLabels = useMemo(
+		() => [
+			handoverAskerRoleLabel,
+			handoverCounsellorRoleLabel,
+			askerRoleLabel,
+			consultantRoleLabel
+		],
+		[
+			handoverAskerRoleLabel,
+			handoverCounsellorRoleLabel,
+			askerRoleLabel,
+			consultantRoleLabel
+		]
+	);
 	const isSessionListItemActive = useCallback(
 		(session: ExtendedSessionInterface) =>
 			isActive({
@@ -2586,21 +2621,6 @@ export const SessionsList = ({
 		candidateSessions.length > 0 &&
 		!caseHandoverFullScreen &&
 		!conversationOpen;
-	const { pickedPeople } = caseHandoverSearch;
-	const caseHandoverSearchScope = useMemo<CaseHandoverSearchScope>(
-		() =>
-			pickedPeople.length > 0
-				? {
-						kind: 'person',
-						names: pickedPeople.map((person) => person.name),
-						role:
-							pickedPeople[0].role === 'consultant'
-								? 'counsellor'
-								: 'asker'
-					}
-				: { kind: 'agency' },
-		[pickedPeople]
-	);
 	const unmatchedDrafts = React.useMemo(() => {
 		if (sessionToolbarChip !== 'drafts') {
 			return [];
@@ -3469,7 +3489,7 @@ export const SessionsList = ({
 			{caseHandoverHelpOpen &&
 				caseHandoverPaneSlot &&
 				createPortal(
-					<CaseHandoverSearchHelp scope={caseHandoverSearchScope} />,
+					<CaseHandoverSearchHelp userId={userData.userId} />,
 					caseHandoverPaneSlot
 				)}
 			{caseHandoverPaneOpen && caseHandoverFullScreen && (
@@ -3513,143 +3533,161 @@ export const SessionsList = ({
 					onWheel={handleTimelineWheel}
 				>
 					{singleTimeline && timelineZone}
-					{listRows.map((row) => {
-						if (row.kind === 'deletedAsker') {
-							return (
-								<DeletedAskerListItem
-									key={row.key}
-									row={row.row}
-									locale={defaultLanguage}
-									translate={translate}
-									isActive={row.active}
-									onOpen={openDeletedAsker}
-									grouped={!isRail}
-									edges={row.edges}
-								/>
-							);
+					{/* FE#2718: a name marked on a found card refines the
+					    search or starts a new one (desktop only). */}
+					<SelectionSearchLayer
+						enabled={
+							showConsultantToolbarActions &&
+							caseHandoverBatchMode
 						}
-						if (row.kind === 'draft') {
-							return (
-								<DraftMetadataListItem
-									key={row.key}
-									draft={row.draft}
-									onOpen={handleOpenDraft}
-									translate={translateKey}
-									locale={defaultLanguage}
-									grouped={!isRail}
-									edges={row.edges}
-								/>
-							);
-						}
-						const { index, session: activeSession } = row;
-						return (
-							<ActiveSessionProvider
-								key={row.key}
-								activeSession={activeSession}
-							>
-								<div
-									className={clsx(
-										hiddenActiveRowIds.has(
-											sortedSessionIds[index]
-										) && 'sessionsList__hiddenActiveRow'
-									)}
-								>
-									{hiddenActiveRowIds.has(
-										sortedSessionIds[index]
-									) && (
-										// Announced like a status, without a
-										// status role inside the list (#1338).
-										<p
-											className="sessionsList__hiddenActiveRowHint"
-											aria-live="polite"
-											aria-atomic="true"
-										>
-											{translate(
-												'notifications.displayFilter.hiddenActiveRow'
-											)}
-										</p>
-									)}
-									<SessionListItemComponent
-										caseHandoverRowStatus={
-											typeof activeSession.item.id ===
-											'number'
-												? caseHandoverSearch.getRowStatus(
-														activeSession.item.id
-													)
-												: undefined
-										}
-										defaultLanguage={defaultLanguage}
-										itemRef={(el) =>
-											(ref_list_array.current[index] = el)
-										}
-										handleKeyDownLisItemContent={(e) =>
-											handleKeyDownLisItemContent(
-												e,
-												index
-											)
-										}
-										index={index}
-										isBeforeActive={
-											row.edges.isBeforeActive
-										}
-										isAfterActive={row.edges.isAfterActive}
+						roleLabels={selectionSearchRoleLabels}
+						onRefine={refineSearchWithMarkedText}
+						onNewSearch={newSearchWithMarkedText}
+					>
+						{listRows.map((row) => {
+							if (row.kind === 'deletedAsker') {
+								return (
+									<DeletedAskerListItem
+										key={row.key}
+										row={row.row}
+										locale={defaultLanguage}
+										translate={translate}
+										isActive={row.active}
+										onOpen={openDeletedAsker}
 										grouped={!isRail}
-										upcomingAppointment={upcomingLabelOf(
-											activeSession
-										)}
-										upcomingAppointmentModality={
-											nextAppointmentOf(activeSession)
-												?.modality
-										}
-										appointmentAction={appointmentActionOf(
-											activeSession
-										)}
-										datePlacement={
-											timelineSettings.pastDate
-										}
-										isGroupStart={row.edges.isGroupStart}
-										isGroupEnd={row.edges.isGroupEnd}
-										caseHandoverBatchMode={
-											caseHandoverBatchMode
-										}
-										caseHandoverSelected={caseHandoverSelectedIds.includes(
-											activeSession.item.id
-										)}
-										onCaseHandoverSelect={
-											handleCaseHandoverSelect
-										}
-										onCaseHandoverSelectable={
-											handleCaseHandoverSelectable
-										}
-										onCaseHandoverSelectAllOf={(kind) =>
-											handleCaseHandoverSelectAllOf(
-												activeSession,
-												kind
-											)
-										}
-										onCaseHandoverClearSelection={
-											handleCloseCaseHandoverBatch
-										}
-										onCaseHandoverWithdraw={
-											handleCaseHandoverWithdraw
-										}
-										caseHandoverMatchedRole={
-											caseHandoverBatchMode
-												? caseHandoverMatchedRole(
-														activeSession,
-														{
-															selectedPersonIds:
-																sessionToolbarSelectedPeople,
-															query: sessionToolbarSearch
-														}
-													)
-												: undefined
-										}
+										edges={row.edges}
 									/>
-								</div>
-							</ActiveSessionProvider>
-						);
-					})}
+								);
+							}
+							if (row.kind === 'draft') {
+								return (
+									<DraftMetadataListItem
+										key={row.key}
+										draft={row.draft}
+										onOpen={handleOpenDraft}
+										translate={translateKey}
+										locale={defaultLanguage}
+										grouped={!isRail}
+										edges={row.edges}
+									/>
+								);
+							}
+							const { index, session: activeSession } = row;
+							return (
+								<ActiveSessionProvider
+									key={row.key}
+									activeSession={activeSession}
+								>
+									<div
+										className={clsx(
+											hiddenActiveRowIds.has(
+												sortedSessionIds[index]
+											) && 'sessionsList__hiddenActiveRow'
+										)}
+									>
+										{hiddenActiveRowIds.has(
+											sortedSessionIds[index]
+										) && (
+											// Announced like a status, without a
+											// status role inside the list (#1338).
+											<p
+												className="sessionsList__hiddenActiveRowHint"
+												aria-live="polite"
+												aria-atomic="true"
+											>
+												{translate(
+													'notifications.displayFilter.hiddenActiveRow'
+												)}
+											</p>
+										)}
+										<SessionListItemComponent
+											caseHandoverRowStatus={
+												typeof activeSession.item.id ===
+												'number'
+													? caseHandoverSearch.getRowStatus(
+															activeSession.item
+																.id
+														)
+													: undefined
+											}
+											defaultLanguage={defaultLanguage}
+											itemRef={(el) =>
+												(ref_list_array.current[index] =
+													el)
+											}
+											handleKeyDownLisItemContent={(e) =>
+												handleKeyDownLisItemContent(
+													e,
+													index
+												)
+											}
+											index={index}
+											isBeforeActive={
+												row.edges.isBeforeActive
+											}
+											isAfterActive={
+												row.edges.isAfterActive
+											}
+											grouped={!isRail}
+											upcomingAppointment={upcomingLabelOf(
+												activeSession
+											)}
+											upcomingAppointmentModality={
+												nextAppointmentOf(activeSession)
+													?.modality
+											}
+											appointmentAction={appointmentActionOf(
+												activeSession
+											)}
+											datePlacement={
+												timelineSettings.pastDate
+											}
+											isGroupStart={
+												row.edges.isGroupStart
+											}
+											isGroupEnd={row.edges.isGroupEnd}
+											caseHandoverBatchMode={
+												caseHandoverBatchMode
+											}
+											caseHandoverSelected={caseHandoverSelectedIds.includes(
+												activeSession.item.id
+											)}
+											onCaseHandoverSelect={
+												handleCaseHandoverSelect
+											}
+											onCaseHandoverSelectable={
+												handleCaseHandoverSelectable
+											}
+											onCaseHandoverSelectAllOf={(kind) =>
+												handleCaseHandoverSelectAllOf(
+													activeSession,
+													kind
+												)
+											}
+											onCaseHandoverClearSelection={
+												handleCloseCaseHandoverBatch
+											}
+											onCaseHandoverWithdraw={
+												handleCaseHandoverWithdraw
+											}
+											caseHandoverMatchedRole={
+												caseHandoverBatchMode
+													? caseHandoverMatchedRole(
+															activeSession,
+															{
+																selectedPersonIds:
+																	sessionToolbarSelectedPeople,
+																query: sessionToolbarSearch
+															}
+														)
+													: undefined
+											}
+										/>
+									</div>
+								</ActiveSessionProvider>
+							);
+						})}
+					</SelectionSearchLayer>
 
 					{isLoading && <SessionsListSkeleton />}
 

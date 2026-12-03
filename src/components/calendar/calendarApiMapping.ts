@@ -80,9 +80,10 @@ export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 		movable: dto.movable === true,
 		...(dto.requested === true && { requested: true }),
 		...(type === 'appointment' &&
-			dto.colleagueId && {
+			(dto.colleagueId || dto.invitees?.length) && {
 				meeting: {
-					colleagueId: dto.colleagueId,
+					colleagueId: dto.colleagueId ?? dto.invitees?.[0]?.id ?? '',
+					...(dto.invitees?.length && { invitees: dto.invitees }),
 					colleagueName: dto.colleagueName ?? dto.title ?? '',
 					status:
 						dto.colleagueStatus === 'CONFIRMED'
