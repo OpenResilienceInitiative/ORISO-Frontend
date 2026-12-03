@@ -6121,11 +6121,17 @@
 			"settingsLegal": "Ayarlar ve yasal bilgiler"
 		},
 		"section": {
+			"support": "Süpervizyon ve ekip danışmanlığı",
 			"withPerson": "Kişiyle",
 			"colleagues": "Meslektaşları dahil et",
 			"thisChat": "Bu sohbet"
 		},
-		"legalFooter": "Yasal bilgiler"
+		"legalFooter": "Yasal bilgiler",
+		"closeTeamChat": "Ekip sohbetini kapat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Üst Karakter"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Sizin için bir danışman arıyoruz.",
@@ -6251,7 +6257,8 @@
 				"teamTakeoverHint": "Danışmanlık alan kişiden onay istenir. Ardından bu vakada siz yazarsınız.",
 				"teamTakeoverPending": "İstendi. Danışmanlık alan kişinin onayı bekleniyor."
 			}
-		}
+		},
+		"openAskerProfile": "Danışan profilini aç"
 	},
 	"shortcuts": {
 		"title": "Klavye Kısayolları",

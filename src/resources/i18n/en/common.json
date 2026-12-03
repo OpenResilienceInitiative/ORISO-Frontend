@@ -6071,11 +6071,17 @@
 			"settingsLegal": "Settings & legal"
 		},
 		"section": {
+			"support": "Supervision & team counselling",
 			"withPerson": "With the person",
 			"colleagues": "Involve colleagues",
 			"thisChat": "This chat"
 		},
-		"legalFooter": "Legal"
+		"legalFooter": "Legal",
+		"closeTeamChat": "Close team chat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "We are looking for a counsellor for you.",
@@ -6201,7 +6207,8 @@
 				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
 				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
-		}
+		},
+		"openAskerProfile": "Open advice seeker profile"
 	},
 	"shortcuts": {
 		"title": "Keyboard Shortcuts",

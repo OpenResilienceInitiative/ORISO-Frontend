@@ -6146,11 +6146,17 @@
 			"settingsLegal": "Einstellungen & Rechtliches"
 		},
 		"section": {
+			"support": "Supervision & Teamberatung",
 			"withPerson": "Mit der Person",
 			"colleagues": "Kolleg:innen einbeziehen",
 			"thisChat": "Dieser Chat"
 		},
-		"legalFooter": "Rechtliches"
+		"legalFooter": "Rechtliches",
+		"closeTeamChat": "Team-Chat schließen",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Umschalt"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Wir suchen eine Beratung für Sie.",
@@ -6276,7 +6282,8 @@
 				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
 				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
-		}
+		},
+		"openAskerProfile": "Ratsuchendenprofil öffnen"
 	},
 	"shortcuts": {
 		"title": "Tastaturkürzel",

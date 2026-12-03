@@ -17,6 +17,13 @@ export interface SupervisionPanelContextValue {
 	isExpanded: boolean;
 	unreadCount: number;
 	expand: () => void;
+	/**
+	 * Closes the open side panel (supervision or team chat), so the chat-room
+	 * menu's row and shortcut can jump back out. Absent: open only.
+	 */
+	collapse?: () => void;
+	/** The team chat (Teamberatung) is the open side panel. */
+	teamExpanded?: boolean;
 }
 
 export const SupervisionPanelContext =

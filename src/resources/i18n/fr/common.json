@@ -6121,11 +6121,17 @@
 			"settingsLegal": "Paramètres & mentions légales"
 		},
 		"section": {
+			"support": "Supervision et conseil en équipe",
 			"withPerson": "Avec la personne",
 			"colleagues": "Impliquer des collègues",
 			"thisChat": "Ce chat"
 		},
-		"legalFooter": "Informations légales"
+		"legalFooter": "Informations légales",
+		"closeTeamChat": "Fermer le chat d’équipe",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Maj"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Nous recherchons une personne de conseil pour vous.",
@@ -6251,7 +6257,8 @@
 				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
 				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",

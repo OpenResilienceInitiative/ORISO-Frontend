@@ -6095,11 +6095,17 @@
 			"settingsLegal": "ቅጥዕታትን ሕጋዊ ሓበሬታን"
 		},
 		"section": {
+			"support": "ሱፐርቪዥንን ናይ ጉጅለ ምኽርን",
 			"withPerson": "ምስቲ ሰብ",
 			"colleagues": "መሳርሕቲ ኣሳትፍ",
 			"thisChat": "እዚ ቻት"
 		},
-		"legalFooter": "ሕጋዊ ሓበሬታ"
+		"legalFooter": "ሕጋዊ ሓበሬታ",
+		"closeTeamChat": "ናይ ጉጅለ ቻት ዕጸው",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "ሺፍት"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "ኣማኻሪ ንደልየልኩም ኣለና።",
@@ -6225,7 +6231,8 @@
 				"teamTakeoverHint": "እቲ ምኽሪ ዝደሊ ሰብ ፍቓዱ ክህብ ይሕተት። ድሕሪኡ ኣብዚ ጉዳይ ንስኹም ትጽሕፉ።",
 				"teamTakeoverPending": "ተሓቲቱ። ፍቓድ ናይቲ ምኽሪ ዝደሊ ሰብ ይጽበ ኣሎ።"
 			}
-		}
+		},
+		"openAskerProfile": "ፕሮፋይል ሓታቲ ምኽሪ ክፈት"
 	},
 	"shortcuts": {
 		"title": "ናይ ኪቦርድ መሕጸሪታት",
