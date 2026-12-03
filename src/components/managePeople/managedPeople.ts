@@ -79,6 +79,11 @@ export interface ManagedPeopleSource {
 	 * the choice (ticked by default).
 	 */
 	replaceCanNotifyClient?: boolean;
+	/**
+	 * At most one person at a time (supervision, Frank 2 Dec 2026): while
+	 * one is there, the candidates replace them instead of being added.
+	 */
+	onePersonOnly?: boolean;
 }
 
 /**

@@ -11,6 +11,7 @@ import {
 	mockUserData
 } from './MessageItemComponent.mocks';
 import { MessageContextShell, phone375Globals } from './messageStoryShell';
+import { MessageAvatar } from './MessageAvatar';
 import './message.styles.scss';
 import {
 	describeLowContrast,
@@ -31,6 +32,12 @@ import {
  *   nothing new is booked yet.
  * - **Counsellor and advice seeker**, on a booked or moved appointment:
  *   "Im Kalender öffnen" goes to that day in "Meine Termine".
+ *
+ * #2733 (product owner, 2 Dec 2026): the counsellor sets the appointment, so
+ * the card is the counsellor's message, not a platform notice. The
+ * counsellor sees it on their own side (right, own avatar, no "von"); the
+ * advice seeker sees it from the counsellor (left, the counsellor's avatar
+ * and "von <Name>"), never with the platform's "!" icon.
  */
 const meta: Meta = {
 	title: 'Chat/System messages/Appointment events',
@@ -38,7 +45,7 @@ const meta: Meta = {
 		docs: {
 			description: {
 				component:
-					'Termin-Ereignisse im Chatverlauf: vereinbart, verschoben (alt → neu), abgesagt (durchgestrichen). Nach einer Absage bietet die Karte der Beraterin „Neuen Termin anlegen“; vereinbarte und verschobene Termine öffnen sich „Im Kalender“.'
+					'Termin-Ereignisse im Chatverlauf: vereinbart, verschoben (alt → neu), abgesagt (durchgestrichen). Der Termin ist eine Nachricht der Beraterin: bei ihr rechts mit ihrem Avatar, bei der ratsuchenden Person links mit „von <Name>“ (#2733). Nach einer Absage bietet die Karte der Beraterin „Neuen Termin anlegen“; vereinbarte und verschobene Termine öffnen sich „Im Kalender“.'
 			}
 		}
 	}
@@ -122,6 +129,19 @@ const LendCreate = ({ open }: { open: () => void }) => {
 	return null;
 };
 
+/** The counsellor who set the appointments, as both sides see them. */
+const bartAvatar = (
+	<MessageAvatar
+		isGroup={false}
+		isSystemNotification={false}
+		userId="@bart.simpson:oriso"
+		username="bart.simpson"
+		displayName="Bart Simpson"
+		firstName="Bart"
+		lastName="Simpson"
+	/>
+);
+
 const Conversation = ({
 	viewer,
 	items,
@@ -146,6 +166,8 @@ const Conversation = ({
 					notice={notice}
 					sessionId={SESSION_ID}
 					byName="Bart Simpson"
+					isMyMessage={viewer === 'counsellor'}
+					authorAvatar={bartAvatar}
 					timestamp={time}
 				/>
 			))}
@@ -177,6 +199,22 @@ export const Counsellor: Story = {
 				canvas.getByTestId('appointment-notice-icon-created')
 			).toBeVisible()
 		);
+		// #2733: the counsellor's own message — right side, own avatar, no
+		// "von", no platform icon.
+		const cards = canvasElement.querySelectorAll(
+			'.messageItem[data-cy^="appointment-notice-"]'
+		);
+		await expect(cards).toHaveLength(4);
+		cards.forEach((card) =>
+			expect(card.classList.contains('messageItem--right')).toBe(true)
+		);
+		await expect(
+			canvas.getAllByTestId('chat-system-message-author-avatar')
+		).toHaveLength(4);
+		await expect(
+			canvas.queryByTestId('chat-system-message-avatar')
+		).toBeNull();
+		await expect(canvas.queryByText(/von Bart|by Bart/)).toBeNull();
 		await expect(
 			canvas.getAllByTestId('appointment-notice-icon-moved')
 		).toHaveLength(2);
@@ -192,12 +230,30 @@ export const Counsellor: Story = {
 	}
 };
 
-/** The same conversation for the advice seeker: no "Neuen Termin anlegen". */
+/**
+ * The same conversation for the advice seeker: from the counsellor (left,
+ * the counsellor's avatar, "von Bart Simpson"); no "Neuen Termin anlegen".
+ */
 export const AdviceSeeker: Story = {
 	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
 	render,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		const cards = canvasElement.querySelectorAll(
+			'.messageItem[data-cy^="appointment-notice-"]'
+		);
+		cards.forEach((card) =>
+			expect(card.classList.contains('messageItem--right')).toBe(false)
+		);
+		await expect(
+			canvas.getAllByTestId('chat-system-message-author-avatar')
+		).toHaveLength(4);
+		await expect(
+			canvas.queryByTestId('chat-system-message-avatar')
+		).toBeNull();
+		await expect(
+			canvas.getAllByText(/von Bart Simpson|by Bart Simpson/)
+		).toHaveLength(4);
 		await expect(
 			canvas.queryByRole('button', { name: createLabel })
 		).toBeNull();
@@ -210,6 +266,13 @@ export const AdviceSeeker: Story = {
 /** On a phone (375px) the actions wrap below the slot. */
 export const CounsellorPhone: Story = {
 	args: { viewer: 'counsellor', compact: true, onCreateNew: fn() },
+	globals: phone375Globals,
+	render
+};
+
+/** The advice seeker on a phone (375px): the counsellor's card on the left. */
+export const AdviceSeekerPhone: Story = {
+	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
 	globals: phone375Globals,
 	render
 };
@@ -250,10 +313,11 @@ const darkGlobals = {
 /**
  * P0 dark mode (2026-11-25): the "von …" line under the title used the
  * `secondary-container` role as text, which is near-black in dark mode.
+ * Since #2733 only the advice seeker sees that line.
  */
-export const CounsellorDark: Story = {
-	name: 'Counsellor — dark, sender line readable',
-	args: { viewer: 'counsellor', compact: false, onCreateNew: fn() },
+export const AdviceSeekerDark: Story = {
+	name: 'Advice seeker — dark, sender line readable',
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
 	globals: darkGlobals,
 	render,
 	play: async ({ canvasElement }) => {

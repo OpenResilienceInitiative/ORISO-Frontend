@@ -870,7 +870,9 @@
 			},
 			"personal": {
 				"registrationLink": {
-					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann."
+					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann.",
+					"description": "Ratsuchende, die diesen Link öffnen, registrieren sich direkt bei dir und landen in deiner Beratung.",
+					"label": "Dein Kontakt-Link"
 				}
 			},
 			"publicSlug": {
@@ -908,6 +910,11 @@
 						"none": "Bitte wende dich an die Plattformverwaltung."
 					}
 				}
+			},
+			"publicProfile": {
+				"description": "Das sehen Ratsuchende von dir.",
+				"appearanceTitle": "So sehen Ratsuchende dich",
+				"linkTitle": "So finden Ratsuchende dich"
 			}
 		},
 		"documentation": {
@@ -932,6 +939,9 @@
 				"title": "Meine Live-Chat Verfügbarkeit",
 				"description": "Aktiviere Deine Verfügbarkeit und sieh in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anonymen Ratsuchenden.",
 				"toggleLabel": "Bin verfügbar",
+				"viaSidebar": {
+					"description": "„Bin verfügbar“ schaltest du dann in der Menüleiste statt hier."
+				},
 				"lost": {
 					"title": "Du bist im Live-Chat nicht mehr erreichbar",
 					"refused": "Der Server hat Deine Verfügbarkeit abgelehnt. Schalte den Live-Chat wieder ein. Klappt das nicht, melde Dich neu an.",
@@ -1261,6 +1271,11 @@
 			"overlay": {
 				"headline": "Dein persönlicher QR-Code",
 				"info": "Wenn Du ihn mit jemandem teilst, kann diese Person ihn mit der Handykamera scannen, um mit Dir direkt Kontakt aufzunehmen. Alternativ kannst Du den Code auch herunterladen."
+			},
+			"dialog": {
+				"title": "QR-Code zu deinem Kontakt-Link",
+				"description": "Ratsuchende scannen den Code mit der Handykamera und registrieren sich direkt bei dir – zum Beispiel auf einem Flyer, Aushang oder einer Visitenkarte.",
+				"imageAlt": "QR-Code zu deinem Kontakt-Link"
 			}
 		}
 	},
@@ -3145,7 +3160,7 @@
 					"intro": "Hier schaltest du „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legst du den Schalter in die Menüleiste."
 				},
 				"availabilityToggle": {
-					"intro": "Mit „Live Chat über Menü Leiste aktivieren“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
+					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
 				},
 				"queue": {
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Deine Kolleginnen und Kollegen sehen dieselbe Liste."

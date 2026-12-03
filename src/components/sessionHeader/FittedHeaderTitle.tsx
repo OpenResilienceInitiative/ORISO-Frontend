@@ -1,11 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './fittedHeaderTitle.styles.scss';
 
-/** Keep a single-line room title readable before falling back to ellipsis. */
+/**
+ * Keep a single-line room title readable before falling back to ellipsis.
+ *
+ * `subtitle` (Frank, 2 Dec 2026): the counterpart's role as a second line
+ * under the name ("Ratsuchende:r" / "Berater:in"), the same name-over-role
+ * pattern as the supervision panel header (`PanelHeader`, FE#2344).
+ */
 export const FittedHeaderTitle = ({
 	children,
+	subtitle,
 	...props
-}: React.HTMLAttributes<HTMLHeadingElement> & { children: string }) => {
+}: React.HTMLAttributes<HTMLHeadingElement> & {
+	children: string;
+	subtitle?: string;
+}) => {
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const measureRef = useRef<HTMLSpanElement>(null);
 	const [fontSize, setFontSize] = useState<number>();
@@ -65,13 +75,30 @@ export const FittedHeaderTitle = ({
 		};
 	}, [children]);
 
+	const heading = (
+		<h3 {...props} ref={headingRef} title={props.title ?? children}>
+			<span className="fittedHeaderTitle__text" style={{ fontSize }}>
+				{children}
+			</span>
+		</h3>
+	);
+
 	return (
 		<>
-			<h3 {...props} ref={headingRef} title={props.title ?? children}>
-				<span className="fittedHeaderTitle__text" style={{ fontSize }}>
-					{children}
-				</span>
-			</h3>
+			{subtitle ? (
+				<div className="fittedHeaderTitle fittedHeaderTitle--withSubtitle">
+					{heading}
+					<p
+						className="fittedHeaderTitle__subtitle"
+						data-cy="session-header-subtitle"
+						title={subtitle}
+					>
+						{subtitle}
+					</p>
+				</div>
+			) : (
+				heading
+			)}
 			<span
 				ref={measureRef}
 				aria-hidden="true"

@@ -56,7 +56,9 @@ import {
 	COMPOSER_MOBILE_BREAKPOINT,
 	FLUSH_CONTEXT_BAR_RESERVE,
 	getEffectiveComposerHeight,
+	fitsOneRow,
 	getComposerHeightBounds as getComposerHeightBoundsPure,
+	ONE_ROW_TEXT_GAP,
 	stepComposerHeight
 } from './inputField/composerResize';
 import {
@@ -4161,6 +4163,78 @@ export const MessageSubmitInterfaceComponent = ({
 		scrollTimelineToNewest(figmaToolbarRef.current);
 	}, [onMobileNavigateBottom]);
 
+	// One-row composer (product owner, 02.12.2026): on the desktop the
+	// default action bar shares the text's row — leading tools, text,
+	// trailing tools, send. Measured, because the bar's groups vary (mic,
+	// back arrow) and a narrow pane (320 px side room) keeps the bar above
+	// the text instead of squeezing it.
+	const canUseOneRow =
+		!isMobileViewport &&
+		isCompactActionStripOpen &&
+		!isExpandedComposer &&
+		!isVoiceRecording &&
+		!editingMessageId &&
+		!attachmentCardFile &&
+		// The group audience control shares the send corner.
+		!showAudienceSelector;
+	const [oneRowInsets, setOneRowInsets] = useState<{
+		start: number;
+		end: number;
+	} | null>(null);
+	useLayoutEffect(() => {
+		const field = textareaInputRef.current;
+		const toolbar = figmaToolbarRef.current;
+		if (!canUseOneRow || !field || !toolbar) {
+			setOneRowInsets(null);
+			return;
+		}
+		const measure = () => {
+			const bar = toolbar.querySelector<HTMLElement>(
+				'.composerToolbar--default'
+			);
+			const groups = bar?.querySelectorAll<HTMLElement>(
+				':scope > .composerToolbar__group'
+			);
+			if (!bar || !groups || groups.length < 2) {
+				setOneRowInsets(null);
+				return;
+			}
+			const fieldRect = field.getBoundingClientRect();
+			const toolbarRect = toolbar.getBoundingClientRect();
+			const startInset =
+				groups[0].getBoundingClientRect().right - fieldRect.left;
+			const endInset =
+				fieldRect.right -
+				toolbarRect.right +
+				(Number.parseFloat(getComputedStyle(bar).paddingRight) || 0) +
+				groups[groups.length - 1].getBoundingClientRect().width;
+			const next = fitsOneRow({
+				fieldWidth: fieldRect.width,
+				startInset,
+				endInset
+			})
+				? {
+						start: Math.round(startInset + ONE_ROW_TEXT_GAP),
+						end: Math.round(endInset + ONE_ROW_TEXT_GAP)
+					}
+				: null;
+			setOneRowInsets((previous) =>
+				previous?.start === next?.start && previous?.end === next?.end
+					? previous
+					: next
+			);
+		};
+		measure();
+		if (typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(field);
+		observer.observe(toolbar);
+		return () => observer.disconnect();
+	}, [canUseOneRow]);
+	const isOneRow = canUseOneRow && oneRowInsets !== null;
+
 	const isIdleEmptyComposer =
 		isComposerEmpty &&
 		!isComposerSelected &&
@@ -4182,6 +4256,7 @@ export const MessageSubmitInterfaceComponent = ({
 				viewportHeight: viewport.height,
 				compact,
 				flush: flushCorner !== undefined,
+				oneRow: isOneRow,
 				hostHeight: composerHostHeight
 			}),
 		[
@@ -4189,6 +4264,7 @@ export const MessageSubmitInterfaceComponent = ({
 			compactHeight,
 			isIdleEmptyComposer,
 			flushCorner,
+			isOneRow,
 			composerHostHeight
 		]
 	);
@@ -4471,6 +4547,25 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
+	// One row: the stylesheet's resting heights are the two-row ones, so the
+	// one-row height is always set here.
+	const composerCardVars: Record<string, string> | undefined =
+		isExpandedComposer
+			? undefined
+			: isOneRow && oneRowInsets
+				? {
+						'--composer-height': `${composerCardHeight || composerMinHeight}px`,
+						'--composer-row-start': `${oneRowInsets.start}px`,
+						'--composer-row-end': `${oneRowInsets.end}px`
+					}
+				: composerCardHeight
+					? { '--composer-height': `${composerCardHeight}px` }
+					: undefined;
+	// SAFETY: React's style type has no slot for custom properties; the object
+	// above holds only --composer-* keys with px strings.
+	const composerCardStyle = composerCardVars as
+		| React.CSSProperties
+		| undefined;
 	return (
 		<div
 			ref={dockedWrapperRef}
@@ -4552,6 +4647,8 @@ export const MessageSubmitInterfaceComponent = ({
 								'textarea__wrapper-send-message--resizing',
 							(compactHeight || isIdleEmptyComposer) &&
 								'textarea__wrapper-send-message--compact',
+							isOneRow &&
+								'textarea__wrapper-send-message--oneRow',
 							flushCorner &&
 								'textarea__wrapper-send-message--flush',
 							flushCorner &&
@@ -4561,6 +4658,7 @@ export const MessageSubmitInterfaceComponent = ({
 						)}
 						ref={composerCardRef}
 						data-flush-corner={flushCorner}
+						data-one-row={isOneRow || undefined}
 						data-accent={accent}
 						onFocusCapture={selectComposerFromControl}
 						onPointerDownCapture={clearAutoFocusMark}
@@ -4571,13 +4669,7 @@ export const MessageSubmitInterfaceComponent = ({
 						}}
 						onBlur={handleComposerCardBlur}
 						onTransitionEnd={handleComposerShellTransitionEnd}
-						style={
-							!isExpandedComposer && composerCardHeight
-								? ({
-										'--composer-height': `${composerCardHeight}px`
-									} as React.CSSProperties)
-								: undefined
-						}
+						style={composerCardStyle}
 					>
 						{/* Relations foundation (#435): what the next send refers to.
 						    Inside the card, between drag handle and editor. */}

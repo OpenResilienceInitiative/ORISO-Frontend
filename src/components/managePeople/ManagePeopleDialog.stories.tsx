@@ -1,6 +1,13 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within
+} from 'storybook/test';
 import { TenantContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { ConsultantSessionStage } from '../chatStage/__storybook__/ConsultantSessionStage';
@@ -67,6 +74,8 @@ interface MemorySourceOptions {
 	newPerson?: Partial<ManagedPerson>;
 	/** FE#2494 *6: the swap dialog offers "notify the advice seeker". */
 	replaceCanNotifyClient?: boolean;
+	/** Supervision: one at a time, candidates replace (Frank, 2 Dec 2026). */
+	onePersonOnly?: boolean;
 }
 
 const useMemorySource = ({
@@ -78,7 +87,8 @@ const useMemorySource = ({
 	failAdd,
 	canAdd = true,
 	newPerson,
-	replaceCanNotifyClient
+	replaceCanNotifyClient,
+	onePersonOnly
 }: MemorySourceOptions): ManagedPeopleSource =>
 	React.useMemo(() => {
 		let members = initialMembers;
@@ -99,6 +109,7 @@ const useMemorySource = ({
 			kind,
 			requiresReason,
 			replaceCanNotifyClient,
+			onePersonOnly,
 			loadMembers: async () => members,
 			loadCandidates: canAdd
 				? async () => {
@@ -125,7 +136,13 @@ const useMemorySource = ({
 			replacePerson: async (old, candidate, { reason }) => {
 				members = members.map((member) =>
 					member.id === old.id
-						? { ...old, ...person(candidate, reason) }
+						? {
+								...old,
+								...person(candidate, reason),
+								// The seat keeps its rules; only the person changes.
+								canRemove: old.canRemove,
+								canReplace: old.canReplace
+							}
 						: member
 				);
 			}
@@ -136,10 +153,15 @@ const useMemorySource = ({
 
 const SessionStageDialog = ({
 	options,
-	phone
+	phone,
+	onHandover,
+	onClose = () => undefined
 }: {
 	options: MemorySourceOptions;
 	phone?: boolean;
+	/** The case can be handed over: the sheet shows "Beratung übergeben". */
+	onHandover?: () => void;
+	onClose?: () => void;
 }) => {
 	const source = useMemorySource(options);
 	return (
@@ -150,9 +172,10 @@ const SessionStageDialog = ({
 			/>
 			<ManagePeopleDialog
 				open
-				fullScreen={phone}
-				onClose={() => undefined}
+				bottomSheet={phone}
+				onClose={onClose}
 				source={source}
+				onHandover={onHandover}
 			/>
 		</>
 	);
@@ -195,7 +218,7 @@ const GroupStageDialog = ({
 					/>
 					<ManagePeopleDialog
 						open
-						fullScreen={phone}
+						bottomSheet={phone}
 						onClose={() => undefined}
 						source={source}
 						inviteContent={
@@ -236,7 +259,9 @@ const SUPERVISION: MemorySourceOptions = {
 	kind: 'supervision',
 	members: [SELMA],
 	candidates: COLLEAGUES.slice(0, 3),
-	requiresReason: true
+	requiresReason: true,
+	replaceCanNotifyClient: true,
+	onePersonOnly: true
 };
 
 const dialogCanvas = () => within(document.body);
@@ -259,7 +284,9 @@ export const SupervisionStanding: Story = {
 
 /** Picking somebody asks for the reason before anything changes. */
 export const SupervisionAddWithReason: Story = {
-	render: () => <SessionStageDialog options={SUPERVISION} />,
+	render: () => (
+		<SessionStageDialog options={{ ...SUPERVISION, members: [] }} />
+	),
 	play: async () => {
 		const canvas = dialogCanvas();
 		await userEvent.click(
@@ -513,7 +540,7 @@ export const GroupChatWithInvite: Story = {
 	}
 };
 
-/** Phone: the same dialog fills the screen, nothing is desktop-only any more. */
+/** Phone: the same dialog as a bottom sheet, nothing is desktop-only any more. */
 export const PhoneSupervision: Story = {
 	globals: phone390Globals,
 	render: () => <SessionStageDialog options={SUPERVISION} phone />,
@@ -634,7 +661,9 @@ export const InternalChatEnglish: Story = {
 /** English: inviting a supervisor asks for the reason first. */
 export const SupervisionEnglish: Story = {
 	globals: { ...desktop1440Globals, locale: 'en' },
-	render: () => <SessionStageDialog options={SUPERVISION} />,
+	render: () => (
+		<SessionStageDialog options={{ ...SUPERVISION, members: [] }} />
+	),
 	play: async () => {
 		const canvas = dialogCanvas();
 		await userEvent.click(
@@ -670,4 +699,183 @@ export const PhoneInternalChatRefusedEnglish: Story = {
 		);
 		await canvas.findByText(/can no longer be added here/);
 	}
+};
+
+/* ── Bottom sheet on the phone (Frank, 2 Dec 2026) ─────────────────────── */
+
+const SUPERVISION_EMPTY: MemorySourceOptions = {
+	...SUPERVISION,
+	members: [],
+	candidates: [{ id: 'jonas', name: 'Jonas Lehmann' }]
+};
+
+const sheetSurface = async () =>
+	(await within(document.body).findByTestId(
+		'manage-people-dialog'
+	)) as HTMLElement;
+
+/** The sheet sits on the bottom edge, full width, and is not taller than 90%. */
+const expectAnchoredAtBottom = async () => {
+	const surface = await sheetSurface();
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.abs(box.bottom - window.innerHeight)).toBeLessThanOrEqual(
+			1
+		);
+		expect(box.top).toBeGreaterThan(0);
+		expect(box.height).toBeLessThanOrEqual(window.innerHeight * 0.9 + 1);
+		expect(Math.round(box.width)).toBe(window.innerWidth);
+	});
+	await expect(
+		within(document.body).getByTestId('m3-dialog-handle')
+	).toBeVisible();
+};
+
+/**
+ * Phone, light: the supervision sheet slides up from the bottom, as tall as
+ * its content. "Beratung übergeben" sits below the supervision, because the
+ * owner can hand this case over.
+ */
+const sheetHandover = fn();
+
+export const PhoneSheetWithSupervisorAndHandover: Story = {
+	globals: phone390Globals,
+	render: () => (
+		<SessionStageDialog
+			options={SUPERVISION}
+			phone
+			onHandover={sheetHandover}
+		/>
+	),
+	play: async () => {
+		sheetHandover.mockClear();
+		const canvas = dialogCanvas();
+		await canvas.findByText('Selma Bouvier');
+		await expectAnchoredAtBottom();
+		await userEvent.click(
+			canvas.getByRole('button', { name: /Beratung übergeben/ })
+		);
+		await expect(sheetHandover).toHaveBeenCalledTimes(1);
+		// The screenshot shows the sheet at rest, not the pressed row.
+		(document.activeElement as HTMLElement | null)?.blur();
+	}
+};
+
+/** Phone, dark: the same sheet on the dark surface. */
+export const PhoneSheetDark: Story = {
+	...PhoneSheetWithSupervisorAndHandover,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+
+/**
+ * Phone, the case Frank found: no supervisor yet. The sheet is short, so the
+ * one person to add is right above the thumb. No handover entry: this story
+ * stands for a case that cannot be handed over (Teamberatung, not the owner).
+ */
+export const PhoneSheetNoSupervisorNoHandover: Story = {
+	globals: phone390Globals,
+	render: () => <SessionStageDialog options={SUPERVISION_EMPTY} phone />,
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByText('Jonas Lehmann');
+		await expectAnchoredAtBottom();
+		await expect(
+			canvas.queryByRole('button', { name: /Beratung übergeben/ })
+		).toBeNull();
+	}
+};
+
+/** Phone, dark, the empty case. */
+export const PhoneSheetNoSupervisorDark: Story = {
+	...PhoneSheetNoSupervisorNoHandover,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+
+const swipeClose = fn();
+
+/** Swiping the handle down closes the sheet; a short drag snaps back. */
+export const PhoneSheetSwipeDownCloses: Story = {
+	globals: phone390Globals,
+	render: () => (
+		<SessionStageDialog
+			options={SUPERVISION_EMPTY}
+			phone
+			onClose={swipeClose}
+		/>
+	),
+	play: async () => {
+		swipeClose.mockClear();
+		const handle = await within(document.body).findByTestId(
+			'm3-dialog-handle'
+		);
+		const drag = (to: number) => {
+			const from = handle.getBoundingClientRect().top + 4;
+			const init = { pointerId: 1, button: 0, bubbles: true };
+			fireEvent.pointerDown(handle, { ...init, clientY: from });
+			fireEvent.pointerMove(handle, { ...init, clientY: from + to });
+			fireEvent.pointerUp(handle, { ...init, clientY: from + to });
+		};
+		drag(10);
+		await expect(swipeClose).not.toHaveBeenCalled();
+		drag(200);
+		await expect(swipeClose).toHaveBeenCalledTimes(1);
+	}
+};
+
+/** Desktop: the same content stays the centred dialog, with the handover entry. */
+export const DesktopDialogWithHandover: Story = {
+	render: () => (
+		<SessionStageDialog options={SUPERVISION} onHandover={fn()} />
+	),
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByRole('button', { name: /Beratung übergeben/ });
+		const box = (await sheetSurface()).getBoundingClientRect();
+		await expect(window.innerHeight - box.bottom).toBeGreaterThan(32);
+		await expect(canvas.queryByTestId('m3-dialog-handle')).toBeNull();
+	}
+};
+
+/**
+ * One supervisor per case (Frank, 2 Dec 2026): while Selma holds the case,
+ * the colleagues below say "Wechseln" and replace her in one step, with a
+ * reason and the advice seeker notified. Nobody is added next to her.
+ */
+export const PhoneSheetCandidatesSwap: Story = {
+	globals: phone390Globals,
+	render: () => <SessionStageDialog options={SUPERVISION} phone />,
+	play: async () => {
+		const canvas = dialogCanvas();
+		await canvas.findByRole('heading', {
+			name: 'Wer soll Selma Bouvier ablösen?'
+		});
+		await expect(
+			canvas.queryByRole('button', { name: /hinzufügen$/ })
+		).toBeNull();
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: 'Patty Bouvier auswählen'
+			})
+		);
+		await userEvent.type(
+			canvas.getByRole('textbox', { name: /Grund/ }),
+			'Selma ist bis Januar in Elternzeit'
+		);
+		await expect(
+			canvas.getByRole('checkbox', { name: /benachrichtigen/ })
+		).toBeChecked();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zu Patty Bouvier wechseln' })
+		);
+		await canvas.findByText(/Gewechselt: Selma Bouvier → Patty Bouvier/);
+		await waitFor(() =>
+			expect(canvas.queryByText('Selma Bouvier')).toBeNull()
+		);
+	}
+};
+
+/** The swap, step by step for the screenshots: no play, dark phone. */
+export const PhoneSheetSwapStep: Story = {
+	globals: { ...phone390Globals, scheme: 'dark' },
+	render: () => <SessionStageDialog options={SUPERVISION} phone />
 };

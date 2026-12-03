@@ -138,6 +138,13 @@ export interface AppointmentNoticeMessageProps {
 	notice: AppointmentNotice;
 	/** Who changed it (the counsellor); absent: not shown. */
 	byName?: string;
+	/**
+	 * #2733: the counsellor set it, so it is their message: on their own
+	 * side for them (no "von", like any own message), with their avatar.
+	 */
+	isMyMessage?: boolean;
+	/** The author's avatar; without it the platform's info icon. */
+	authorAvatar?: React.ReactNode;
 	/** "11:17" */
 	timestamp?: string;
 	/** Locale for a slot carried as data; defaults to the app language. */
@@ -167,6 +174,8 @@ const DEFAULT_MINUTES = 60;
 export const AppointmentNoticeMessage = ({
 	notice,
 	byName,
+	isMyMessage = false,
+	authorAvatar,
 	timestamp,
 	locale,
 	actions = [],
@@ -234,11 +243,13 @@ export const AppointmentNoticeMessage = ({
 		<ChatSystemMessageCard
 			title={title}
 			subtitle={
-				byName
+				byName && !isMyMessage
 					? t('message.appointmentNotice.by', { name: byName })
 					: undefined
 			}
 			timestamp={timestamp}
+			isMyMessage={isMyMessage}
+			avatar={authorAvatar}
 			dataCy={`appointment-notice-${kind}`}
 		>
 			<Stack
@@ -453,12 +464,16 @@ export const AppointmentNoticeCard = ({
 	notice,
 	sessionId,
 	byName,
+	isMyMessage,
+	authorAvatar,
 	timestamp,
 	readOnly = false
 }: {
 	notice: AppointmentNotice;
 	sessionId?: number;
 	byName?: string;
+	isMyMessage?: boolean;
+	authorAvatar?: React.ReactNode;
 	timestamp?: string;
 	/** Previews (Timeline) draw the card without actions. */
 	readOnly?: boolean;
@@ -486,6 +501,8 @@ export const AppointmentNoticeCard = ({
 		<AppointmentNoticeMessage
 			notice={notice}
 			byName={byName}
+			isMyMessage={isMyMessage}
+			authorAvatar={authorAvatar}
 			timestamp={timestamp}
 			actions={actions}
 			canAddToCalendar={!readOnly}

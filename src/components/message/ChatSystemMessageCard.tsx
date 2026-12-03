@@ -23,6 +23,12 @@ export interface ChatSystemMessageCardProps {
 	 * or the platform (Figma 9895:31375), avatar left.
 	 */
 	isMyMessage?: boolean;
+	/**
+	 * #2733: a card a person wrote (an appointment the counsellor set) wears
+	 * that person's avatar instead of the platform's info icon. Without it
+	 * the card is a platform notice.
+	 */
+	avatar?: React.ReactNode;
 }
 
 /**
@@ -42,7 +48,8 @@ export const ChatSystemMessageCard = ({
 	onOpenMenu,
 	dataCy = 'chat-system-message',
 	testId,
-	isMyMessage = false
+	isMyMessage = false,
+	avatar: authorAvatar
 }: ChatSystemMessageCardProps) => {
 	const { t: translate } = useTranslation();
 	const side = isMyMessage ? 'right' : 'left';
@@ -71,7 +78,14 @@ export const ChatSystemMessageCard = ({
 		</span>
 	);
 
-	const avatar = (
+	const avatar = authorAvatar ? (
+		<div
+			className="messageItem__avatar"
+			data-testid="chat-system-message-author-avatar"
+		>
+			{authorAvatar}
+		</div>
+	) : (
 		<div
 			className="messageItem__avatar messageItem__avatar--system"
 			data-testid="chat-system-message-avatar"

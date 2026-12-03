@@ -118,6 +118,15 @@ const postcssFontPxToRem = () => ({
 		root.walkComments((comment) => {
 			if (FIXED_BOX.test(comment.text)) comment.remove();
 		});
+		// Sass' compressed output (production) starts with a byte-order mark
+		// whenever the CSS holds a non-ASCII character — a loud `/*! … */`
+		// comment with an em dash was enough. PostCSS writes the BOM back
+		// out, and once the chunk concatenates modules it sits mid-file in
+		// front of this module's first selector: `﻿.composerToolbar`
+		// matched nothing on dev.oriso.org (v2.0.19), so the composer's
+		// action bar lost `display: flex` and broke into two rows. The
+		// bundle is served as UTF-8; a per-module BOM is never useful.
+		if (root.source?.input) root.source.input.hasBOM = false;
 	}
 });
 postcssFontPxToRem.postcss = true;

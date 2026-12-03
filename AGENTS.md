@@ -59,14 +59,19 @@ three parts. Do not write a fourth.
 ## Notices in a chat: one info card, nothing new
 
 A fact the platform reports inside a conversation — a call started or ended,
-an appointment set or moved, a redaction removed, an asker deleted — is one
-component. Do not design a fifth notice.
+a redaction removed, an asker deleted — is one component. Do not design a
+fifth notice.
 
 - **Platform notice:** `ChatSystemMessageCard` (`src/components/message/`):
   the ordinary incoming-message anatomy with the round info icon. Title =
   what happened, subtitle "von <Name>", one short sentence in the bubble.
-  Examples: `AppointmentNoticeMessage`, `CallTimelineSystemMessage`,
-  `DeletedAskerNotice`.
+  Examples: `CallTimelineSystemMessage`, `DeletedAskerNotice`.
+- **An appointment is the counsellor's message, not a platform notice**
+  (product owner, 2 Dec 2026, #2733). `AppointmentNoticeMessage` uses the
+  same card with the author's avatar (`avatar` prop) instead of the info
+  icon: the counsellor who set, moved or cancelled it sees it on their own
+  side (right, no "von"); everyone else sees it from that counsellor (left,
+  their avatar, "von <Name>").
 - **Carimat** (`CarimatMessageFrame`, `ErstantwortSequence`) is the chatbot:
   guides, onboarding, step by step. Never for a platform fact.
 - **`SystemMessage`** is the skeleton and icon source behind the card, not a
