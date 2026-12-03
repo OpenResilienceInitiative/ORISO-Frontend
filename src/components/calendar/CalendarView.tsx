@@ -910,18 +910,27 @@ export const CalendarView = ({
 		);
 		// A 32 px avatar in the time grid leads the box, title and time
 		// beside it; in a list row it sits on the one line.
+		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
+		const listRow = viewType.startsWith('list');
 		const lead =
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
 			!viewType.startsWith('list');
-		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
-		const listRow = viewType.startsWith('list');
 		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
 		const body = (
 			<>
 				<span className="calEntry__line">
 					{!lead && avatar}
-					<span className="calEntry__icon">
+					{/* #2744: in the list the kind sits on a primary plate;
+					    without a person it takes the avatar's place. */}
+					<span
+						className={
+							listRow
+								? `calEntry__icon calEntry__icon--plate${avatar ? '' : ' calEntry__icon--lead'}`
+								: 'calEntry__icon'
+						}
+						data-testid="calendar-entry-icon"
+					>
 						<CalendarEntryGlyph
 							entry={entry}
 							colleague={colleague}
