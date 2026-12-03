@@ -526,6 +526,17 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		});
 	});
 
+	it('drops the call step when the Träger switched calls off, and still ends on "done"', () => {
+		const ids = (flags: Record<string, unknown>) =>
+			resolveTourSteps(tour, { flags }).map((s) => s.id);
+		expect(ids({ featureCallsEnabled: false })).not.toContain('call');
+		expect(ids({ featureCallsEnabled: false }).slice(-2)).toEqual([
+			'start',
+			'done'
+		]);
+		expect(ids({})).toContain('call');
+	});
+
 	it('lets the counsellor fill the settings card before "Erstellen", and go back to it', () => {
 		const configure = step('configure');
 		expect(configure.advanceOn).toBeUndefined();

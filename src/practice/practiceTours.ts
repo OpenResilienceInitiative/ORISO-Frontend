@@ -319,7 +319,11 @@ export const practiceGroupCircleTour: TourDefinition = {
 		{
 			// D3: the button is used, and practice shows a simulated start
 			// instead of a call: no camera, no microphone, no request.
+			// The header shows no call button while the Träger has calls
+			// switched off, so the step is dropped there and the tour still
+			// reaches "done".
 			id: 'call',
+			when: { flag: 'featureCallsEnabled' },
 			hideBack: true,
 			target: 'groupchat-call-button',
 			placement: 'bottom',
