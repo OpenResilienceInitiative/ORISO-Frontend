@@ -47,6 +47,8 @@ interface HistoryFixtureOptions {
 	failFirstHistory?: boolean;
 	coldStart?: boolean;
 	firstHistoryGate?: Promise<void>;
+	/** One membership change inside a full window of 20 messages. */
+	memberInFullWindow?: boolean;
 }
 
 const prepareHistory = async (
@@ -56,7 +58,8 @@ const prepareHistory = async (
 		historicalThread = false,
 		failFirstHistory = false,
 		coldStart = false,
-		firstHistoryGate
+		firstHistoryGate,
+		memberInFullWindow = false
 	}: HistoryFixtureOptions = {}
 ) => {
 	let deliverLiveReply = false;
@@ -189,16 +192,45 @@ const prepareHistory = async (
 														}
 													})
 												)
-											: Array.from(
-													{
-														length:
-															141 - firstMessage
-													},
-													(_, i) =>
-														message(
-															i + firstMessage
-														)
-												),
+											: [
+													...Array.from(
+														{
+															length:
+																141 -
+																firstMessage
+														},
+														(_, i) =>
+															message(
+																i + firstMessage
+															)
+													),
+													...(memberInFullWindow
+														? [
+																{
+																	type: 'm.room.member',
+																	state_key:
+																		'@history-colleague:example.org',
+																	sender: '@history-colleague:example.org',
+																	room_id:
+																		roomId,
+																	origin_server_ts:
+																		Date.UTC(
+																			2026,
+																			9,
+																			14,
+																			12,
+																			5
+																		),
+																	content: {
+																		membership:
+																			'join'
+																	},
+																	event_id:
+																		'$member-joined'
+																}
+															]
+														: [])
+												],
 									prev_batch: `before-${firstMessage}`,
 									limited: true
 								},
@@ -385,6 +417,32 @@ test('top-scroll reveals the complete earlier chat without duplicates or moving 
 	expect(historyPages).toEqual(['before-121', 'before-72', 'before-23']);
 	const unreadDivider = page.locator('.messageItem__divider--lastRead');
 	await expect(unreadDivider).toHaveCount(0);
+	expect(unexpected).toEqual([]);
+	expect(errors).toEqual([]);
+});
+
+test('a membership change in a full window of messages fetches nothing on open', async ({
+	page
+}) => {
+	// Review of #2776: one join, rename or power-level change must not make
+	// a window of 20 messages ask for older history before the reader scrolls.
+	const { unexpected, errors, historyPages } = await prepareHistory(page, {
+		memberInFullWindow: true
+	});
+	await page.goto('/playwright/history-pagination-1718/index.html');
+	const scroll = page.locator('#session-scroll-container');
+	await expect(scroll).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('[data-message-id^="$history-"]')).toHaveCount(
+		20
+	);
+	await expect
+		.poll(() => scroll.evaluate((element) => element.scrollTop))
+		.toBeGreaterThan(100);
+	await page.waitForTimeout(1000);
+	await expect(page.locator('[data-message-id^="$history-"]')).toHaveCount(
+		20
+	);
+	expect(historyPages).toEqual([]);
 	expect(unexpected).toEqual([]);
 	expect(errors).toEqual([]);
 });
