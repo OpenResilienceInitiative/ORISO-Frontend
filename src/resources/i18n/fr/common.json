@@ -6470,6 +6470,7 @@
 		},
 		"appointment": {
 			"title": "Prendre rendez-vous avec la supervision",
+			"titleShort": "Rendez-vous de supervision",
 			"with": "Avec",
 			"description": "Choisissez le jour, l'heure et le type. Le rendez-vous apparaît ensuite dans les deux agendas.",
 			"unreachable": "{{name}} n'est pas accessible depuis votre agenda. Un rendez-vous n'est pas possible ici ; écrivez à {{name}} dans le chat de supervision.",

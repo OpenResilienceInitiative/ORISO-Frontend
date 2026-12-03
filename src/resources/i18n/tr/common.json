@@ -6470,6 +6470,7 @@
 		},
 		"appointment": {
 			"title": "Süpervizörle randevu al",
+			"titleShort": "Süpervizyon randevusu",
 			"with": "İle",
 			"description": "Gün, saat ve türü seçin. Randevu ardından iki takvimde de görünür.",
 			"unreachable": "{{name}} takviminizden ulaşılamıyor. Burada randevu mümkün değil; {{name}} kişisine süpervizyon sohbetinde yazın.",

@@ -170,9 +170,23 @@ export const SaveFailed: Story = {
 	}
 };
 
-/** Phone: the dialog fills the screen, as every calendar dialog. */
+/**
+ * Phone: the dialog fills the screen, as every calendar dialog. A short,
+ * smaller title and no description (Frank, 3 Dec 2026), so the month and
+ * the fields start higher up.
+ */
 export const Phone: Story = {
 	name: 'Telefon: Vollbild',
 	args: { fullScreen: true },
-	globals: { viewport: { value: 'mobile1', isRotated: false } }
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
+	play: async () => {
+		const title = await body().findByRole('heading', {
+			name: 'Supervisionstermin'
+		});
+		await waitFor(() => expect(title).toBeVisible());
+		await expect(
+			body().queryByText(/Wählen Sie Tag, Uhrzeit und Art/)
+		).toBeNull();
+		await expect(getComputedStyle(title).fontSize).toBe('22px');
+	}
 };

@@ -39,6 +39,7 @@ import {
 	type Colleague
 } from '../calendar/calendarModel';
 import '../calendar/calendarDialog.styles.scss';
+import './supervisorAppointmentDialog.styles.scss';
 import type { CallFeatureGates } from '../call/callFeatureGates';
 import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
 import { useAppointmentNotice } from '../sessionsList/timeline/useAppointmentNotice';
@@ -143,8 +144,21 @@ export const SupervisorAppointmentDialog = ({
 			data-testid="supervision-appointment-dialog"
 			data-tour-target="supervision-appointment-dialog"
 			reachableOutside={practiceControls}
-			title={t('supervision.appointment.title')}
-			description={t('supervision.appointment.description')}
+			// Phone (Frank, 3 Dec 2026): a short, smaller title and no
+			// description, so the month and the fields start higher up.
+			title={t(
+				fullScreen
+					? 'supervision.appointment.titleShort'
+					: 'supervision.appointment.title'
+			)}
+			description={
+				fullScreen
+					? undefined
+					: t('supervision.appointment.description')
+			}
+			className={
+				fullScreen ? 'supervisorAppointmentDialog--compact' : undefined
+			}
 			icon={form.icon}
 			width={680}
 			fullScreen={fullScreen}
