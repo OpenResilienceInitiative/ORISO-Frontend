@@ -5,6 +5,7 @@
  * (fullscreen) their anchor.
  */
 .composerToolbar {
+	/*! text-size: fixed-box - see the buttons below */
 	display: flex;
 	align-items: center;
 	gap: 2px;
@@ -68,6 +69,8 @@
 	}
 
 	&__button {
+		/*! text-size: fixed-box - the toolbar sits over the editor at a fixed
+		   offset (composerResize.ts); its buttons keep 44 px, the text below scales. */
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -100,7 +103,10 @@
 		}
 
 		&--selected {
-			color: var(--m3-primary-container, #cc1e1c);
+			color: var(
+				--oriso-fixed-accent-ink,
+				var(--m3-primary-container, #cc1e1c)
+			);
 			background: var(--m3-primary-fixed, #ffdad5);
 		}
 
@@ -126,6 +132,7 @@
 	// the negative margin, keeps the pulse and the badge from being clipped by
 	// the row's sideways scrolling.
 	&--default {
+		/*! text-size: fixed-box */
 		gap: 12px;
 		min-height: 48px;
 		margin: -10px 0 -10px -8px;
@@ -158,6 +165,7 @@
 		}
 
 		.composerToolbar__button {
+			/*! text-size: fixed-box */
 			position: relative;
 			width: 44px;
 			min-width: 44px;
@@ -174,12 +182,18 @@
 			}
 
 			&:hover {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 
 			&--selected {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 
@@ -224,10 +238,13 @@
 	&--tray {
 		gap: 4px;
 		width: 100%;
+
+		/*! text-size: fixed-box */
 		min-height: 48px;
 		padding: 2px 4px;
 
 		.composerToolbar__button {
+			/*! text-size: fixed-box */
 			width: 44px;
 			min-width: 44px;
 			height: 44px;
@@ -243,7 +260,10 @@
 			}
 
 			&--selected {
-				color: var(--m3-primary-container, #cc1e1c);
+				color: var(
+					--oriso-fixed-accent-ink,
+					var(--m3-primary-container, #cc1e1c)
+				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
 			}
 		}
@@ -305,7 +325,7 @@
 		// and the panel header keep the unread-indicator role.
 		background: var(--m3-surface-container-lowest, #fff);
 		box-shadow: 0 0 0 1px var(--m3-primary, #a5000a);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		font-size: 10px;
 		font-weight: 500;
 		line-height: 1;
@@ -397,7 +417,10 @@
 		}
 
 		&--selected {
-			color: var(--m3-primary-container, #cc1e1c);
+			color: var(
+				--oriso-fixed-accent-ink,
+				var(--m3-primary-container, #cc1e1c)
+			);
 			background: var(--m3-primary-fixed, #ffdad5);
 		}
 	}

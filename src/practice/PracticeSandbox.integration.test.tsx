@@ -45,6 +45,7 @@ import {
 	AppConfigContext,
 	ConsultantListContext,
 	ConsultingTypesContext,
+	ModalProvider,
 	NotificationsContext,
 	ServerSettingsContext,
 	TopicsContext,
@@ -169,7 +170,25 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.messageSent]: 0,
 		[PRACTICE_TOUR_EVENTS.teamMessageSent]: 0,
 		[PRACTICE_TOUR_EVENTS.supervisorAdded]: 0,
+		[PRACTICE_TOUR_EVENTS.circleCreated]: 0,
+		[PRACTICE_TOUR_EVENTS.circleStarted]: 0,
+		[PRACTICE_TOUR_EVENTS.circleCallStarted]: 0,
+		[PRACTICE_TOUR_EVENTS.circleUpdated]: 0,
+		[PRACTICE_TOUR_EVENTS.circleStopped]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatAvailable]: 0,
+		[PRACTICE_TOUR_EVENTS.liveChatEnded]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarInvitationCreated]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarAppointmentCancelled]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarBlockerCreated]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarPauseSaved]: 0,
+		[PRACTICE_TOUR_EVENTS.calendarAbsenceSaved]: 0,
+		[PRACTICE_TOUR_EVENTS.supervisionMessageSent]: 0,
+		[PRACTICE_TOUR_EVENTS.supervisorReplaced]: 0,
+		[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]: 0,
+		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]: 0,
+		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 0,
 		...expected
 	});
 
@@ -194,11 +213,12 @@ function RouteProbe() {
 
 const LIST_ROUTE = {
 	enquiry: '/sessions/consultant/sessionPreview',
-	acceptedCase: '/sessions/consultant/sessionView'
+	acceptedCase: '/sessions/consultant/sessionView',
+	teamDiscussion: '/sessions/consultant/sessionPreview'
 } as const;
 
 const renderPractice = (
-	start: 'enquiry' | 'acceptedCase' = 'enquiry',
+	start: keyof typeof LIST_ROUTE = 'enquiry',
 	{ underGuard = false } = {}
 ) => {
 	const providers: [React.Context<any>, any][] = [
@@ -232,38 +252,41 @@ const renderPractice = (
 	];
 	return render(
 		<I18nextProvider i18n={translations}>
-			<MemoryRouter initialEntries={[LIST_ROUTE[start]]}>
-				{providers.reduceRight(
-					(child, [Context, value]) => (
-						<Context.Provider value={value}>
-							{child}
-						</Context.Provider>
-					),
-					<PracticeSandbox
-						counsellor={counsellor}
-						start={start}
-						// Under the guard the sandbox falls back to the page fetch.
-						baseFetch={
-							underGuard ? undefined : (networkFetch as any)
-						}
-					>
-						<WorldProbe />
-						<RouteProbe />
-						<Routes>
-							<Route
-								path="sessions/*"
-								element={
-									<SessionsZone
-										routerConfig={RouterConfigConsultant(
-											config
-										)}
-									/>
-								}
-							/>
-						</Routes>
-					</PracticeSandbox>
-				)}
-			</MemoryRouter>
+			{/* The app shell's overlay host (e.g. "Team-Chat ausschalten?"). */}
+			<ModalProvider>
+				<MemoryRouter initialEntries={[LIST_ROUTE[start]]}>
+					{providers.reduceRight(
+						(child, [Context, value]) => (
+							<Context.Provider value={value}>
+								{child}
+							</Context.Provider>
+						),
+						<PracticeSandbox
+							counsellor={counsellor}
+							start={start}
+							// Under the guard the sandbox falls back to the page fetch.
+							baseFetch={
+								underGuard ? undefined : (networkFetch as any)
+							}
+						>
+							<WorldProbe />
+							<RouteProbe />
+							<Routes>
+								<Route
+									path="sessions/*"
+									element={
+										<SessionsZone
+											routerConfig={RouterConfigConsultant(
+												config
+											)}
+										/>
+									}
+								/>
+							</Routes>
+						</PracticeSandbox>
+					)}
+				</MemoryRouter>
+			</ModalProvider>
 		</I18nextProvider>
 	);
 };
@@ -572,8 +595,10 @@ describe('practice sandbox on the real session containers', () => {
 
 		const reply = await acceptAndReply(view);
 
-		// The real Erstantwort renderer reads the fake room's system event.
-		expect(textOf(view.container, '.chatStage__mainPane')).toContain(
+		// The fake room carries the Erstantwort, but it greets the advice
+		// seeker: the practising counsellor sees none of it, as in a real
+		// chat (C-W3).
+		expect(textOf(view.container, '.chatStage__mainPane')).not.toContain(
 			world!.script.texts.erstantwortGreeting
 		);
 		const [sent, answer] = bodiesIn(PRACTICE_MAIN_ROOM_ID).slice(-2);
@@ -601,7 +626,7 @@ describe('practice sandbox on the real session containers', () => {
 		const main = textOf(view.container, '.chatStage__mainPane');
 		expect(world!.script.locale).toBe('en');
 		expect(main).toContain(english.texts.askerFirstMessage);
-		expect(main).toContain(english.texts.erstantwortGreeting);
+		expect(main).not.toContain(english.texts.erstantwortGreeting);
 		expect(main).toContain(english.texts.askerReply);
 		expect(main).toContain(reply);
 		expect(world!.rest.getCase().user.displayName).toBe(
@@ -624,7 +649,7 @@ describe('practice sandbox on the real session containers', () => {
 	}, 60000);
 
 	it('F1 under the real network guard: nothing needs blocking and the layers unwind in order', async () => {
-		enterPracticeMode({ tourId: 'consultant-practice-accept' });
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
 		const guardedFetch = window.fetch;
 		try {
 			const view = renderPractice('enquiry', { underGuard: true });
@@ -697,12 +722,157 @@ describe('practice sandbox on the real session containers', () => {
 		expect(textOf(view.container, '.chatStage__mainPane')).not.toContain(
 			world!.script.texts.teamColleagueMessage
 		);
-		expectTourEvents({ [PRACTICE_TOUR_EVENTS.teamMessageSent]: 1 });
+		// "Team-Chat einschalten" created the room in memory: once.
+		expectTourEvents({
+			[PRACTICE_TOUR_EVENTS.teamMessageSent]: 1,
+			[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]: 1
+		});
 		expectNothingLeftThePracticeWorld();
 	}, 60000);
 
-	it('supervision in practice mode: the reply shows in the side thread without reopening the case, the side room offers no call and nothing needs blocking', async () => {
-		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+	it('Teamberatung: switches the team chat on, asks Alex, tries a call and switches it off, all in memory', async () => {
+		enterPracticeMode({ tourId: 'consultant-team-discussion' });
+		const overlayHost = document.createElement('div');
+		overlayHost.id = 'overlay';
+		document.body.appendChild(overlayHost);
+		// jsdom lays nothing out: the confirmation's focus trap needs a
+		// tabbable button, which tabbable finds through getClientRects.
+		vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+			() => [{ width: 100, height: 40 }] as unknown as DOMRectList
+		);
+		try {
+			const view = renderPractice('teamDiscussion', { underGuard: true });
+			const panel = () =>
+				view.container.querySelector<HTMLElement>(
+					'[data-tour-target="team-discussion-panel"]'
+				);
+			const openMenu = async () => {
+				const trigger = await waitFor(
+					() => {
+						const button = document.querySelector<HTMLElement>(
+							'[data-tour-target="session-menu-button"]'
+						);
+						expect(button).not.toBeNull();
+						return button!;
+					},
+					{ timeout: 15000 }
+				);
+				fireEvent.click(trigger);
+			};
+			const menuRow = (dataCy: string) =>
+				waitFor(
+					() => {
+						const item = document.querySelector<HTMLButtonElement>(
+							`[data-cy="${dataCy}"]`
+						);
+						expect(item).not.toBeNull();
+						return item!;
+					},
+					{ timeout: 15000 }
+				);
+
+			await openThePracticeCase(view.container);
+			// The tour's switch-on step: ⋮ → "Team-Chat einschalten".
+			await openMenu();
+			fireEvent.click(await menuRow('session-menu-team-chat-on'));
+			await waitFor(
+				() => {
+					expect(panel()).not.toBeNull();
+					expect(
+						tourEvents[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]
+					).toBe(1);
+				},
+				{ timeout: 15000 }
+			);
+			// A new team chat: nobody has written yet.
+			expect(panel()!.textContent).not.toContain(
+				world!.script.texts.teamColleagueMessage
+			);
+			expect(world!.rest.getCase().teamDiscussion?.status).toBe('OPEN');
+
+			const question = 'Wer kann die Anfrage übernehmen?';
+			await typeAndSend(panel, question);
+			await waitFor(
+				() =>
+					expect(panel()?.textContent).toContain(
+						world!.script.texts.teamColleagueMessage
+					),
+				{ timeout: 15000 }
+			);
+			expect(bodiesIn(PRACTICE_MAIN_ROOM_ID).join('\n')).not.toContain(
+				question
+			);
+			// The tour's participants and calls steps have their anchors.
+			await waitFor(() => {
+				expect(
+					view.container.querySelector(
+						'[data-tour-target="team-panel-participants"]'
+					)
+				).not.toBeNull();
+				expect(
+					view.container.querySelector(
+						'[data-tour-target="team-panel-calls"]'
+					)
+				).not.toBeNull();
+			});
+			// P0 Übungen: a team call opens the practice dialog, nobody is
+			// called (no request, no media).
+			fireEvent.click(
+				view.container.querySelector<HTMLElement>(
+					'[data-tour-target="team-panel-calls"] [data-cy="panel-call-video"]'
+				)!
+			);
+			await waitFor(() =>
+				expect(
+					screen.getByText('practice.callStart.kind.video.title')
+				).toBeTruthy()
+			);
+			fireEvent.click(screen.getByTestId('practice-call-start-close'));
+
+			// The tour's switch-off step: ⋮ → "Team-Chat ausschalten" → confirm.
+			await openMenu();
+			fireEvent.click(await menuRow('session-menu-team-chat-off'));
+			fireEvent.click(
+				await screen.findByText(
+					'teamDiscussion.switchOff.confirm.confirm',
+					{},
+					{ timeout: 15000 }
+				)
+			);
+			await waitFor(
+				() =>
+					expect(
+						view.container.querySelector(
+							'[data-cy="team-chat-closed-banner"]'
+						)
+					).not.toBeNull(),
+				{ timeout: 15000 }
+			);
+			expect(world!.rest.getCase().teamDiscussion?.status).toBe('CLOSED');
+			// Never accepted: the team chat is for before the accept.
+			expect(world!.rest.getCase().session.status).toBe(1);
+			expectTourEvents({
+				[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]: 1,
+				[PRACTICE_TOUR_EVENTS.teamMessageSent]: 1,
+				[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 1
+			});
+			expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
+			cleanup();
+			await act(
+				() => new Promise<void>((resolve) => setTimeout(resolve, 600))
+			);
+		} finally {
+			exitPracticeMode();
+			overlayHost.remove();
+		}
+		expectNothingLeftThePracticeWorld();
+	}, 60000);
+
+	it('supervision in practice mode: the reply shows in the side thread without reopening the case, the side room shows simulated calls next to the practice booking and nothing needs blocking', async () => {
+		// An accepted case under another practice tour (Kalender): the
+		// Supervision tour itself keeps the side room closed until the row
+		// icon opens it (FE#2545), so the auto-open is proven here.
+		enterPracticeMode({ tourId: 'consultant-calendar' });
 		try {
 			const view = renderPractice('acceptedCase', { underGuard: true });
 
@@ -725,9 +895,27 @@ describe('practice sandbox on the real session containers', () => {
 					'[data-tour-target="supervision-panel"]'
 				)
 			).not.toBeNull();
+			// P0 Übungen: both call buttons show; a click opens the practice
+			// dialog and starts no call (no request, no media).
+			const video = view.container.querySelector<HTMLElement>(
+				'[data-cy="panel-call-video"]'
+			);
+			expect(video).not.toBeNull();
 			expect(
-				view.container.querySelector('[data-cy="panel-call-actions"]')
-			).toBeNull();
+				view.container.querySelector('[data-cy="panel-call-audio"]')
+			).not.toBeNull();
+			fireEvent.click(video!);
+			await waitFor(() =>
+				expect(
+					screen.getByText('practice.callStart.kind.video.title')
+				).toBeTruthy()
+			);
+			fireEvent.click(screen.getByTestId('practice-call-start-close'));
+			expect(
+				view.container.querySelector(
+					'[data-tour-target="supervision-panel-menu"]'
+				)
+			).not.toBeNull();
 			expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
 			cleanup();
 			await act(

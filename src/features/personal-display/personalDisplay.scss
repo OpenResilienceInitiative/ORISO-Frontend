@@ -151,7 +151,7 @@
 	padding: 0;
 	border: 0;
 	min-inline-size: 0;
-	font-size: calc(1rem * var(--oriso-personal-text-scale, 1));
+	font-size: 1rem;
 	line-height: 1.5;
 
 	legend {
@@ -244,20 +244,19 @@ html[data-oriso-personal-scheme='dark'] {
 		background: var(--m3-surface, Canvas);
 		color: var(--m3-on-surface, CanvasText);
 	}
-
-	.personalDisplayDialog .m3Dialog__backdrop {
-		background: color-mix(in srgb, var(--m3-scrim, #000) 74%, transparent);
-	}
 }
 
 .personalDisplayDialog .m3Dialog__title {
-	font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+	font-size: 1.5rem;
 	line-height: 1.33;
 }
 
 .personalDisplaySize {
 	display: grid;
-	grid-template-columns: 3rem minmax(8rem, 1fr) 3rem;
+
+	// The steps are rem and grow with the text; the slider gives way so the
+	// row still fits a phone at 150–200 % (no sideways scroll).
+	grid-template-columns: 3rem minmax(0, 1fr) 3rem;
 	gap: 0 0.75rem;
 	align-items: center;
 	inline-size: 100%;
@@ -265,7 +264,7 @@ html[data-oriso-personal-scheme='dark'] {
 	font-variant-numeric: tabular-nums;
 
 	.personalDisplaySize__slider {
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 
 		.MuiSlider-mark {
 			inline-size: 4px;
@@ -334,6 +333,6 @@ html[data-oriso-personal-scheme='dark'] {
 
 	svg {
 		flex: none;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 }

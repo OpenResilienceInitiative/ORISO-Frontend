@@ -43,7 +43,9 @@
 		</style>
 		<script>
 			if (
-				location.pathname.replace(/\/+$/, '').toLowerCase() === '/login'
+				/^\/(login|themen|impressum|datenschutz|password-reset(\/confirm)?|registration(\/[^/]+)?|[^/]+\/registration(\/[^/]+)?|invite\/[^/]+(\/[^/]+)?|account-invite\/[^/]+|dpa-sign\/[^/]+)$/.test(
+					location.pathname.replace(/\/+$/, '').toLowerCase()
+				)
 			) {
 				document.documentElement.setAttribute(
 					'data-oriso-system-login',
@@ -70,6 +72,14 @@
 					}
 					var html = document.documentElement;
 					var curtain = mark.curtain;
+					// The app opens in the person's saved scheme (#2774).
+					if (mark.scheme !== 'light' && mark.scheme !== 'dark') {
+						mark.scheme = matchMedia('(prefers-color-scheme: dark)')
+							.matches
+							? 'dark'
+							: 'light';
+					}
+					html.style.colorScheme = mark.scheme;
 					var validColor = function (value) {
 						return (
 							typeof value === 'string' &&
@@ -246,14 +256,6 @@
 				align-items: center;
 				padding-inline: 12px;
 				overflow: hidden;
-				font: 500 12px monospace;
-				letter-spacing: 0.1em;
-			}
-			[data-login-curtain-shape='field']::before {
-				content: '0 1 0 0 1 1 0 1';
-			}
-			[data-login-curtain-shape='field']:nth-of-type(even)::before {
-				content: '1 0 1 0 0 1 0 1';
 			}
 			[data-login-curtain-shape='button'] {
 				display: grid;
@@ -264,61 +266,142 @@
 				background: var(--stage-color);
 				color: var(--stage-ink);
 				opacity: 1;
-				font: 500 14px monospace;
 			}
-			[data-login-curtain-shape='button']::before,
-			[data-login-curtain-shape='button']::after {
-				grid-area: 1 / 1;
-				animation: loginCurtainDigits 3600ms steps(1) infinite;
-			}
-			[data-login-curtain-shape='button']::before {
-				content: '1 0 1 1 0 0 1 0';
-			}
-			[data-login-curtain-shape='button']::after {
-				content: '1 0 1 0 0 0 1 0';
-				opacity: 0;
-				animation-delay: -1800ms;
-			}
-			@keyframes loginCurtainDigits {
-				0%,
-				100% {
-					opacity: 1;
-				}
-				50% {
-					opacity: 0;
-				}
-			}
+			/* #2774: the curtain opens on the first frame onto the app's shell
+			   ('opening'); the shell shimmers until the app is ready and then
+			   fades into it ('revealing'). Transform and opacity only, so the
+			   compositor keeps it moving while the app's code is parsed. */
 			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
 				pointer-events: none;
+				opacity: 0;
+				transition: opacity 240ms ease-out;
 			}
-			[data-phase='revealing']
-				[data-login-curtain-shape='button']::before,
-			[data-phase='revealing']
-				[data-login-curtain-shape='button']::after {
-				animation-play-state: paused;
-			}
-			[data-login-curtain='horizontal'][data-phase='revealing']
+			[data-login-curtain='horizontal'][data-phase]
 				[data-login-curtain-panel='stage'] {
 				transform: translateX(-100%);
 			}
-			[data-login-curtain='horizontal'][data-phase='revealing']
+			[data-login-curtain='horizontal'][data-phase]
 				[data-login-curtain-panel='form'] {
 				transform: translateX(100%);
 			}
-			[data-login-curtain='vertical'][data-phase='revealing']
+			[data-login-curtain='vertical'][data-phase]
 				[data-login-curtain-panel='stage'] {
 				transform: translateY(-100%);
 			}
-			[data-login-curtain='vertical'][data-phase='revealing']
+			[data-login-curtain='vertical'][data-phase]
 				[data-login-curtain-panel='form'] {
 				transform: translateY(100%);
 			}
+			#loginHandoverShell {
+				position: absolute;
+				inset: 0;
+				overflow: hidden;
+				background: var(--shell-page);
+			}
+			#loginHandoverShell [data-shell],
+			#loginHandoverShell i {
+				position: absolute;
+				box-sizing: border-box;
+			}
+			#loginHandoverShell i {
+				border-radius: 8px;
+				background: var(--shell-bone);
+			}
+			[data-shell='list'] {
+				inset: 0 0 80px;
+				background: var(--shell-surface);
+			}
+			[data-shell='item'] {
+				left: 0;
+				right: 0;
+				height: 112px;
+				border-bottom: 1px solid var(--shell-line);
+			}
+			[data-shell='rail'] {
+				inset: auto 0 0;
+				height: 80px;
+				display: flex;
+				justify-content: space-around;
+			}
+			[data-shell='rail'] i {
+				position: static;
+				width: 40px;
+				height: 32px;
+				margin-top: 14px;
+				border-radius: 16px;
+			}
+			[data-shell='detail'] {
+				display: none;
+			}
+			@media (min-width: 900px) {
+				[data-shell='list'] {
+					inset: 24px auto 0 97px;
+					width: 395px;
+					border-radius: 24px 24px 0 0;
+				}
+				[data-shell='item'] {
+					height: 141px;
+				}
+				[data-shell='rail'] {
+					inset: 0 auto 0 0;
+					width: 85px;
+					height: auto;
+					flex-direction: column;
+					justify-content: flex-start;
+					align-items: center;
+					gap: 48px;
+					padding-top: 30px;
+				}
+				[data-shell='rail'] i {
+					width: 48px;
+					height: 48px;
+					margin: 0;
+				}
+				[data-shell='detail'] {
+					display: block;
+					inset: 0 0 0 504px;
+				}
+			}
+			/* Two glints, half a width apart, so one is always on screen. */
+			#loginHandoverShell::after {
+				position: absolute;
+				inset: 0 auto 0 0;
+				width: 200%;
+				content: '';
+				pointer-events: none;
+				background: repeating-linear-gradient(
+					100deg,
+					transparent 0 18%,
+					var(--shell-glint) 25%,
+					transparent 32% 50%
+				);
+				animation: oriso-shell-glint 1600ms linear infinite;
+				will-change: transform;
+			}
+			/* A longer wait gets a little livelier: the bones start to breathe. */
+			#loginHandoverShell i {
+				animation: oriso-shell-breathe 900ms ease-in-out 1800ms infinite
+					alternate;
+			}
+			@keyframes oriso-shell-glint {
+				from {
+					transform: translateX(-50%);
+				}
+			}
+			@keyframes oriso-shell-breathe {
+				to {
+					opacity: 0.45;
+				}
+			}
 			@media (prefers-reduced-motion: reduce) {
-				[data-login-curtain-panel] {
+				[data-login-curtain-panel],
+				#loginHandoverSplash[data-login-curtain][data-phase] {
 					transition: none;
 				}
-				[data-login-curtain-shape='button']::before,
-				[data-login-curtain-shape='button']::after {
+				#loginHandoverShell::after {
+					display: none;
+				}
+				#loginHandoverShell i {
 					animation: none;
 				}
 			}
@@ -504,8 +587,74 @@
 						el.style.height = rect.h + 'px';
 						el.style.margin = '0';
 					};
+					// The app's shell with both panes as placeholders, in the
+					// scheme the app opens in, under the curtain (#2774).
+					var drawShell = function (scheme) {
+						var dark = scheme === 'dark';
+						var shell = document.createElement('div');
+						shell.id = 'loginHandoverShell';
+						shell.style.cssText = dark
+							? '--shell-page:#2e2e2f;--shell-surface:#1f1f20;--shell-bone:#3a3a3b;--shell-line:#444748;--shell-glint:#ffffff21'
+							: '--shell-page:#eae7e8;--shell-surface:#fcf9f9;--shell-bone:#e6e1e2;--shell-line:#e0dcdd;--shell-glint:#ffffffb3';
+						var part = function (parent, kind) {
+							var el = document.createElement('div');
+							el.dataset.shell = kind;
+							parent.appendChild(el);
+							return el;
+						};
+						var bone = function (parent, css) {
+							var el = document.createElement('i');
+							if (css) el.style.cssText = css;
+							parent.appendChild(el);
+						};
+						var list = part(shell, 'list');
+						for (var i = 0; i < 8; i++) {
+							var item = part(list, 'item');
+							item.style.top =
+								'calc(' + i + ' * var(--item, 112px))';
+							bone(
+								item,
+								'left:16px;top:16px;width:96px;height:18px'
+							);
+							bone(
+								item,
+								'left:16px;top:46px;width:48px;height:48px;border-radius:50%'
+							);
+							bone(
+								item,
+								'left:76px;top:48px;width:55%;height:16px'
+							);
+							bone(
+								item,
+								'left:76px;top:72px;width:70%;height:12px'
+							);
+						}
+						var rail = part(shell, 'rail');
+						for (var r = 0; r < 4; r++) bone(rail);
+						var detail = part(shell, 'detail');
+						bone(
+							detail,
+							'left:50%;top:50%;width:220px;height:220px;margin:-150px 0 0 -110px;border-radius:50%'
+						);
+						bone(
+							detail,
+							'left:50%;top:50%;width:240px;height:18px;margin:94px 0 0 -120px'
+						);
+						if (matchMedia('(min-width: 900px)').matches)
+							list.style.setProperty('--item', '141px');
+						splash.appendChild(shell);
+					};
 					if (mark.curtain) {
+						drawShell(mark.scheme);
 						drawCurtain(mark.curtain);
+						// Open on the first frame: the curtain slides off the
+						// shell while the app's code loads.
+						requestAnimationFrame(function () {
+							requestAnimationFrame(function () {
+								if (!splash.dataset.phase)
+									splash.dataset.phase = 'opening';
+							});
+						});
 					} else {
 						splash.style.pointerEvents = 'none';
 					}

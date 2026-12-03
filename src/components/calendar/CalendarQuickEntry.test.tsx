@@ -254,14 +254,17 @@ describe('QuickEntry — a typed range stays whole (test C2)', () => {
 	});
 });
 
-describe('QuickEntry — the kinds lead the box (Frank *5.1)', () => {
-	it('puts the five kind chips first, in one group above the line', () => {
+describe('QuickEntry — "Mit wem?" first, the kinds below (#2744)', () => {
+	it('names the box, then the line, then the five kind chips in one group', () => {
 		open(vi.fn());
-		const form = document.querySelector('.calendarQuick__form')!;
-		const first = form.firstElementChild as HTMLElement;
-		expect(first.className).toBe('calendarQuick__kinds');
 		expect(
-			first.querySelectorAll('[data-cy^="calendar-quick-kind-"]')
+			document.querySelector('.calendarQuick__heading')?.textContent
+		).toBe('calendar.quick.heading');
+		const line = input().closest('.MuiFormControl-root') as HTMLElement;
+		const kinds = line.nextElementSibling as HTMLElement;
+		expect(kinds.className).toBe('calendarQuick__kinds');
+		expect(
+			kinds.querySelectorAll('[data-cy^="calendar-quick-kind-"]')
 		).toHaveLength(5);
 	});
 });
@@ -305,7 +308,7 @@ describe('QuickEntry — Tag, Beginn, Dauer under the line (Frank, prototype v15
 	it('shows the line as the same outlined field, with Tag right under it', () => {
 		open(() => Promise.resolve());
 		expect(input().classList).toContain('MuiOutlinedInput-input');
-		const when = input().closest('.MuiFormControl-root')
+		const when = input().closest('.MuiFormControl-root')?.nextElementSibling
 			?.nextElementSibling as HTMLElement;
 		expect(when.className).toBe('calendarQuick__when');
 		// Tag first (its own row), then Beginn and Dauer.
@@ -495,6 +498,160 @@ describe('QuickEntry — each line is read fresh (test finding C3)', () => {
 				type: 'blocker',
 				start: new Date(2026, 10, 19, 14),
 				end: new Date(2026, 10, 19, 15)
+			})
+		]);
+	});
+});
+
+describe('QuickEntry — the picked person stays visible (#2597, Step 1)', () => {
+	const chosen = () =>
+		document.querySelector('[data-cy="calendar-quick-chosen"]');
+
+	it('shows the picked person in the field, with their avatar', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-quick-kind-video"]'
+			) as HTMLElement
+		);
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		expect(chosen()?.textContent).toContain('ruhiges_yak');
+		expect(
+			chosen()?.querySelector('.calendarQuick__personAvatar')
+		).not.toBeNull();
+	});
+
+	it('removes the pick with the cross, and offers the people again', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), { target: { value: 'morgen 14 Uhr Video' } });
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'calendar.quick.removePerson' })
+		);
+		expect(chosen()).toBeNull();
+		expect(
+			document.querySelector('[data-cy="calendar-quick-person-4401"]')
+		).not.toBeNull();
+	});
+
+	it('adds no second mention for a person the line already names', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video mutige' }
+		});
+		expect(chosen()).toBeNull();
+	});
+
+	it('drops the chip mention once the line names the same person', () => {
+		open(vi.fn(() => Promise.resolve()));
+		fireEvent.change(input(), { target: { value: 'morgen 14 Uhr Video' } });
+		fireEvent.click(screen.getByText('ruhiges_yak'));
+		expect(chosen()).not.toBeNull();
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video ruhiges' }
+		});
+		// The name is in the line now: no second, removable mention.
+		expect(chosen()).toBeNull();
+	});
+});
+
+describe('QuickEntry — "Mit wem?" narrows and offers colleagues (#2744)', () => {
+	const KAYA = {
+		id: 'kaya',
+		displayName: 'A. Kaya',
+		agencyName: 'Nord',
+		relation: 'sameAgency' as const
+	};
+	const openWith = (
+		props: Partial<React.ComponentProps<typeof QuickEntry>> = {}
+	) =>
+		render(
+			<QuickEntry
+				ownerId="me"
+				now={NOW}
+				entries={[]}
+				conversations={CONVERSATIONS}
+				workingHours={[]}
+				onCreate={vi.fn()}
+				colleagues={[KAYA]}
+				{...props}
+			/>
+		);
+
+	it('reports the name typed so the list narrows, and clears it with the name', () => {
+		const onNameQuery = vi.fn();
+		openWith({ onNameQuery });
+		fireEvent.change(input(), { target: { value: 'Video mut' } });
+		expect(onNameQuery).toHaveBeenLastCalledWith(['mut']);
+		fireEvent.change(input(), { target: { value: 'Video' } });
+		expect(onNameQuery).toHaveBeenLastCalledWith([]);
+	});
+
+	it('limits the people to advice seekers or colleagues', () => {
+		openWith();
+		fireEvent.focus(input());
+		expect(
+			document.querySelector('[data-cy="calendar-quick-person-kaya"]')
+		).toBeNull();
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-who-colleagues"]')!
+		);
+		expect(
+			document.querySelector('[data-cy="calendar-quick-person-kaya"]')
+		).not.toBeNull();
+		expect(
+			document.querySelectorAll('[data-cy^="calendar-quick-person-"]')
+		).toHaveLength(1);
+	});
+
+	it('creates an appointment with the colleague picked', async () => {
+		const onCreate = vi.fn(() => Promise.resolve());
+		openWith({ onCreate });
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video' }
+		});
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-who-colleagues"]')!
+		);
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-person-kaya"]')!
+		);
+		await submit();
+		expect(onCreate).toHaveBeenCalledWith([
+			expect.objectContaining({
+				type: 'appointment',
+				kind: 'video',
+				colleagueId: 'kaya',
+				sessionId: undefined
+			})
+		]);
+	});
+
+	it('requires a colleague selection when an advice seeker matches the typed name', async () => {
+		const onCreate = vi.fn(() => Promise.resolve());
+		openWith({
+			onCreate,
+			colleagues: [{ ...KAYA, displayName: 'ruhiges_yak' }]
+		});
+		fireEvent.focus(input());
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-who-colleagues"]')!
+		);
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video ruhiges' }
+		});
+		await submit();
+		expect(onCreate).not.toHaveBeenCalled();
+
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-person-kaya"]')!
+		);
+		await submit();
+		expect(onCreate).toHaveBeenCalledWith([
+			expect.objectContaining({
+				type: 'appointment',
+				colleagueId: 'kaya',
+				sessionId: undefined
 			})
 		]);
 	});

@@ -73,8 +73,16 @@ export interface PanelHeaderProps {
 	'subtitle'?: string;
 	/** People in the side room, rendered as the avatar stack. */
 	'participants'?: StackParticipant[];
+	/** Product-tour anchor on the avatar stack (the Teamberatung tour). */
+	'participantsTourTarget'?: string;
 	/** Role chip text ("Supervision" / "Beratung"). */
 	'chip'?: string;
+	/**
+	 * Room state chip beside the role chip — "Archiviert" for a read-only
+	 * Teamberatung (ADR-016). Neutral, never red: it is a state, not an
+	 * alert. The host passes the word.
+	 */
+	'statusChip'?: string;
 	'unreadCount'?: number;
 	/**
 	 * All secondary channels of the conversation (T15/T20). The channel
@@ -130,7 +138,9 @@ export const PanelHeader = ({
 	name,
 	subtitle,
 	participants = [],
+	participantsTourTarget,
 	chip,
+	statusChip,
 	unreadCount = 0,
 	channels = [],
 	activeChannelId,
@@ -297,6 +307,7 @@ export const PanelHeader = ({
 						participants={participants}
 						className="panelHeader__participants"
 						data-cy="panel-header-participants"
+						tourTarget={participantsTourTarget}
 					/>
 				)}
 				<div
@@ -326,6 +337,14 @@ export const PanelHeader = ({
 						data-cy="panel-header-chip"
 					>
 						{chip}
+					</span>
+				)}
+				{statusChip && (
+					<span
+						className="panelHeader__chip panelHeader__chip--status"
+						data-cy="panel-header-status"
+					>
+						{statusChip}
 					</span>
 				)}
 				{unreadCount > 0 && (

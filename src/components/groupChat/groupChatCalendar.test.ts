@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	buildNeutralGroupChatCalendar,
-	downloadNeutralGroupChatIcs
+	downloadNeutralGroupChatIcs,
+	isAppleMobile,
+	openNeutralIcs
 } from './groupChatCalendar';
 
 describe('buildNeutralGroupChatCalendar', () => {
@@ -240,5 +242,53 @@ describe('buildNeutralGroupChatCalendar', () => {
 		expect(appendChild).toHaveBeenCalledWith(expect.any(HTMLAnchorElement));
 		expect(remove).toHaveBeenCalledOnce();
 		expect(revokeObjectURL).toHaveBeenCalledWith('blob:calendar');
+	});
+});
+
+describe('openNeutralIcs (#2733)', () => {
+	const ics = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
+	it('opens the file in Calendar on an iPhone', () => {
+		const go = vi.fn();
+		openNeutralIcs(
+			ics,
+			{
+				userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
+				maxTouchPoints: 5
+			},
+			go
+		);
+		expect(go).toHaveBeenCalledWith(
+			`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`
+		);
+	});
+	it('treats an iPad that reports a Mac as Apple mobile', () => {
+		expect(
+			isAppleMobile({
+				userAgent: 'Mozilla/5.0 (Macintosh)',
+				maxTouchPoints: 5
+			})
+		).toBe(true);
+		expect(
+			isAppleMobile({
+				userAgent: 'Mozilla/5.0 (Macintosh)',
+				maxTouchPoints: 0
+			})
+		).toBe(false);
+	});
+	it('downloads elsewhere', () => {
+		const go = vi.fn();
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => undefined);
+		URL.createObjectURL = vi.fn(() => 'blob:x');
+		URL.revokeObjectURL = vi.fn();
+		openNeutralIcs(
+			ics,
+			{ userAgent: 'Mozilla/5.0 (Windows NT 10.0)', maxTouchPoints: 0 },
+			go
+		);
+		expect(go).not.toHaveBeenCalled();
+		expect(click).toHaveBeenCalled();
+		click.mockRestore();
 	});
 });

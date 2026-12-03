@@ -70,6 +70,13 @@ export interface PanelCallActionsProps {
 	 * when those fold in too.
 	 */
 	'menuItems'?: PanelMenuItem[];
+	/** Product-tour anchor on the ⋮ trigger (FE#2545: Supervision tour). */
+	'menuTourTarget'?: string;
+	/**
+	 * Product-tour anchor on the call buttons: on the row, or on the ⋮ menu
+	 * when the calls fold into it (P0 Übungen: Supervision tour).
+	 */
+	'callsTourTarget'?: string;
 	'data-cy'?: string;
 }
 
@@ -79,6 +86,8 @@ export interface PanelMenuItem {
 	'title': string;
 	'onClick': () => void;
 	'data-cy'?: string;
+	/** Product-tour anchor on the menu row. */
+	'tourTarget'?: string;
 }
 
 const glyphFor = (kind: PanelCallKind) =>
@@ -93,6 +102,8 @@ export const PanelCallActions = ({
 	width = null,
 	phone = false,
 	menuItems = [],
+	menuTourTarget,
+	callsTourTarget,
 	'data-cy': dataCy = 'panel-call-actions'
 }: PanelCallActionsProps) => {
 	const state = resolvePanelCallActions({
@@ -167,6 +178,7 @@ export const PanelCallActions = ({
 			className="panelCallActions panelCallActions--row"
 			data-cy={dataCy}
 			data-placement="row"
+			data-tour-target={callsTourTarget}
 			data-disabled={state.disabled ? 'true' : 'false'}
 		>
 			{state.kinds.map((kind) => {
@@ -200,6 +212,7 @@ export const PanelCallActions = ({
 			className="panelCallActions panelCallActions--menu"
 			data-cy={dataCy}
 			data-placement="menu"
+			data-tour-target={callsInMenu ? callsTourTarget : undefined}
 			data-disabled={state.disabled ? 'true' : 'false'}
 		>
 			<button
@@ -212,6 +225,7 @@ export const PanelCallActions = ({
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
 				data-cy="panel-call-menu-trigger"
+				data-tour-target={menuTourTarget}
 				onClick={() => setOpen((value) => !value)}
 			>
 				<MenuVerticalIcon aria-hidden="true" />
@@ -248,6 +262,7 @@ export const PanelCallActions = ({
 							icon={item.icon}
 							title={item.title}
 							data-cy={item['data-cy']}
+							data-tour-target={item.tourTarget}
 							onClick={() => {
 								closeAndRefocus();
 								item.onClick();

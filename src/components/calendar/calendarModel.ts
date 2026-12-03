@@ -9,7 +9,7 @@
  */
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import type { InvitationLinkSettings } from '../directInvitation/invitationModel';
-import type { AvatarChoice } from '../../utils/avatarChoice';
+import type { AvatarChoice, AvatarIdentity } from '../../utils/avatarChoice';
 
 /** ADR-032 §2a: the four kinds of a 1:1 appointment. */
 export type AppointmentKind = 'onsite' | 'video' | 'phone' | 'chat';
@@ -197,6 +197,8 @@ export interface Colleague {
 	 * every kind is offered and UserService decides.
 	 */
 	internalChat?: boolean;
+	/** #2744: the avatar the colleague picked (counsellor rules). */
+	avatar?: AvatarIdentity;
 }
 
 export const repeatedColleagueNames = (colleagues: readonly Colleague[]) => {
@@ -403,6 +405,11 @@ export interface CalendarConversation {
 	bookable?: boolean;
 	/** FE#2325: the person's real avatar; see `CalendarEntry.avatar`. */
 	avatar?: CalendarPersonAvatar;
+	/**
+	 * Second line in the person picker, e.g. "Schulden · 10965": tells two
+	 * conversations with the same person apart.
+	 */
+	detail?: string;
 }
 
 export interface AppointmentDraft {

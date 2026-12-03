@@ -74,7 +74,16 @@ const resolveRequestedDiscussion = async (
 	if (existing?.status === 'CLOSED' || existing?.status === 'ARCHIVED') {
 		// A colleague who never joined can read it too (US#1778). 204: the
 		// room is gone for this case (moved to another Beratungsstelle).
-		return apiJoinTeamDiscussion(sessionId);
+		const joined = await apiJoinTeamDiscussion(sessionId);
+		// The join answer may omit the dates; the panel still needs the
+		// archive date the lookup already gave ("archiviert am …").
+		return joined
+			? {
+					...joined,
+					archiveDate: joined.archiveDate ?? existing.archiveDate,
+					closedDate: joined.closedDate ?? existing.closedDate
+				}
+			: joined;
 	}
 	// POST is the join contract for an OPEN room, and creates one where
 	// this case may start it.

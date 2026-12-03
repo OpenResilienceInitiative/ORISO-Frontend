@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import {
 	buildNeutralGroupChatCalendar,
 	downloadNeutralGroupChatIcs,
+	openNeutralIcs,
 	type GroupChatSeries
 } from './groupChatCalendar';
 
@@ -37,6 +38,11 @@ interface GroupChatCalendarMenuProps {
 }
 
 interface GroupChatCalendarPopoverProps extends GroupChatCalendarMenuProps {
+	/**
+	 * #2733: a 1:1 appointment is for the person's own calendar, not for a
+	 * website: its own hint, and the download named for Apple's calendar.
+	 */
+	variant?: 'group' | 'appointment';
 	anchorEl: HTMLElement | null;
 	onClose: () => void;
 	triggerId?: string;
@@ -48,6 +54,7 @@ export const GroupChatCalendarPopover = ({
 	durationMinutes,
 	eventId,
 	series,
+	variant = 'group',
 	anchorEl: anchor,
 	onClose: closeMenu,
 	triggerId,
@@ -161,9 +168,17 @@ export const GroupChatCalendarPopover = ({
 				</Box>
 				<ChatMenuDropdownItem
 					icon={<img src={icsIcon} alt="" width={20} height={20} />}
-					title={translate('groupChat.calendar.download')}
+					title={translate(
+						variant === 'appointment'
+							? 'groupChat.calendar.downloadApple'
+							: 'groupChat.calendar.download'
+					)}
 					onClick={() => {
-						downloadNeutralGroupChatIcs(calendar.ics);
+						if (variant === 'appointment') {
+							openNeutralIcs(calendar.ics);
+						} else {
+							downloadNeutralGroupChatIcs(calendar.ics);
+						}
 						closeMenu();
 					}}
 				/>
@@ -171,9 +186,11 @@ export const GroupChatCalendarPopover = ({
 				<Box sx={{ px: 1, pb: 1 }}>
 					<Typography variant="body2" color="text.secondary">
 						{translate(
-							series
-								? 'groupChat.calendar.shareHintSeries'
-								: 'groupChat.calendar.shareHint'
+							variant === 'appointment'
+								? 'groupChat.calendar.privateHint'
+								: series
+									? 'groupChat.calendar.shareHintSeries'
+									: 'groupChat.calendar.shareHint'
 						)}
 					</Typography>
 				</Box>

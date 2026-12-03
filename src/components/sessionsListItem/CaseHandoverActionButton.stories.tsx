@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
 	CaseHandoverActionButton,
 	CaseHandoverActionLabels,
@@ -22,15 +22,7 @@ const labels: CaseHandoverActionLabels = {
 	accessGranted: 'Access granted',
 	accessDenied: 'Access denied',
 	selectCase: 'Select case',
-	menuLabel: 'Case handover options',
-	selectMultipleTitle: 'Select multiple conversations',
-	selectMultipleDescription:
-		'You can instantly select several cases from the chat history and apply a case handover at once.',
-	confirmSelectionTitle: 'Confirm selection',
-	confirmSelectionDescription:
-		'Proceed with your currently selected items to request a case handover.',
-	deselectTitle: 'Deselect and close',
-	deselectDescription: 'Deselects everything and closes the batch mode.'
+	menuLabel: 'Case handover options'
 };
 
 const shell: React.CSSProperties = {
@@ -74,7 +66,7 @@ const meta: Meta = {
 		docs: {
 			description: {
 				component:
-					'Split button on a session card driving the case-handover flow (Figma Section 05 states board), built on the `SplitButton` atom at 40px. Default mode: outlined **Request access** (or the read-only status pill); the chevron opens **Select multiple conversations**. Batch mode (FE#1725): the main segment is the shared M3 checkbox **Select case** — outlined while unselected, filled primary once selected; granted or pending cases keep their status pill and cannot be selected. The open case is marked by the card, never by the button colour.'
+					'Split button on a session card driving the case-handover flow (Figma Section 05 states board), built on the `SplitButton` atom at 40px. Default mode: outlined **Request access** (or the read-only status pill), without a chevron — the search already starts in selection mode (ADR-024 #7). Batch mode (FE#1725): the main segment is the shared M3 checkbox **Select case** — outlined while unselected, filled primary once selected; granted or pending cases keep their status pill and cannot be selected. The open case is marked by the card, never by the button colour.'
 			}
 		}
 	}
@@ -99,6 +91,8 @@ const staticStory = (
 });
 
 const PRIMARY_RGB = 'rgb(165, 0, 10)';
+/** A selected case: the grey tonal fill of a chosen split button (Frank, 2 Dec 2026). */
+const TONAL_RGB = 'rgb(77, 86, 96)';
 
 /** Main segment of the split button (checkbox host or action button). */
 const mainSegment = (root: HTMLElement) =>
@@ -143,7 +137,7 @@ export const BatchSelectUnchecked: Story = {
 	}
 };
 
-/** Selected: filled primary segment with a ticked checkbox. */
+/** Selected: grey tonal segment with a ticked checkbox, as a chosen appointment. */
 export const BatchSelectChecked: Story = {
 	...staticStory('requestAccess', { batchMode: true, selected: true }),
 	play: async ({ canvasElement }) => {
@@ -153,12 +147,13 @@ export const BatchSelectChecked: Story = {
 		).toBeChecked();
 		await expect(
 			getComputedStyle(mainSegment(canvasElement)).backgroundColor
-		).toBe(PRIMARY_RGB);
+		).toBe(TONAL_RGB);
 	}
 };
 
 /**
- * Dark, hovered: the primary hover fill is the dark-red container, so the
+ * Dark, hovered: the selected fill keeps a readable label (tonal container
+ * in dark). Before 2 Dec 2026 the fill was the primary red, so the
  * label must switch to the container's own ink (on dev it stayed deep red,
  * about 1.3:1).
  */
@@ -276,40 +271,47 @@ export const ActiveCardIsNotSelected: Story = {
 		).toBe(true);
 		await expect(
 			getComputedStyle(mainSegment(selectedCard)).backgroundColor
-		).toBe(PRIMARY_RGB);
+		).toBe(TONAL_RGB);
 	}
 };
 
-export const MenuOpenDefault: Story = {
+const requestAccessSpy = fn();
+
+/**
+ * ADR-024 #7: "Request access" has no chevron and no "Select multiple
+ * conversations" — the case-handover search already starts in selection mode.
+ */
+export const RequestAccessHasNoMenu: Story = {
 	render: () => (
 		<Frame>
 			<CaseHandoverActionButton
 				labels={labels}
 				state="requestAccess"
-				onSelectMultiple={() => {}}
+				onRequestAccess={requestAccessSpy}
 			/>
 		</Frame>
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// #1158: menu is portalled to document.body so card overflow cannot
-		// clip it — query the body, not the story canvas.
-		const body = within(document.body);
+		requestAccessSpy.mockClear();
+		await expect(
+			canvas.queryByRole('button', { name: labels.menuLabel })
+		).toBeNull();
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="case-handover-action-menu-toggle"]'
+			)
+		).toBeNull();
+		await expect(within(document.body).queryByRole('menu')).toBeNull();
 		await userEvent.click(
-			canvas.getByRole('button', { name: labels.menuLabel })
+			canvas.getByRole('button', { name: labels.requestAccess })
 		);
-		const menuItem = await body.findByRole('menuitem', {
-			name: new RegExp(labels.selectMultipleTitle)
-		});
-		// The shared menu reveal fades in from opacity 0 (160 ms).
-		await waitFor(() => expect(menuItem).toBeVisible());
-		await expect(menuItem.closest('[role="menu"]')?.parentElement).toBe(
-			document.body
-		);
+		await expect(requestAccessSpy).toHaveBeenCalledTimes(1);
 	}
 };
 
-export const MenuOpenBatch: Story = {
+/** FE#2040: in selection mode the button has no chevron; it keeps the whole row. */
+export const BatchHasNoMenu: Story = {
 	render: () => (
 		<Frame>
 			<CaseHandoverActionButton
@@ -317,33 +319,24 @@ export const MenuOpenBatch: Story = {
 				state="requestAccess"
 				batchMode
 				selected
-				onConfirmSelection={() => {}}
-				onDeselectAndClose={() => {}}
 			/>
 		</Frame>
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// #1158: menu is portalled to document.body so card overflow cannot
-		// clip it — query the body, not the story canvas.
-		const body = within(document.body);
-		await userEvent.click(
-			canvas.getByRole('button', { name: labels.menuLabel })
-		);
-		const confirmItem = await body.findByRole('menuitem', {
-			name: new RegExp(labels.confirmSelectionTitle)
-		});
-		// The shared menu reveal fades in from opacity 0 (160 ms).
-		await waitFor(() => expect(confirmItem).toBeVisible());
 		await expect(
-			body.getByRole('menuitem', {
-				name: new RegExp(labels.deselectTitle)
-			})
-		).toBeVisible();
+			canvas.queryByRole('button', { name: labels.menuLabel })
+		).toBeNull();
+		await expect(
+			canvas.getByRole('checkbox', { name: labels.selectCase })
+		).toBeChecked();
 	}
 };
 
-/** Proves the menu opens beside the card passed as `surfaceRef`, never on top of it. */
+/**
+ * Proves the menu opens beside the card passed as `surfaceRef`, never on top
+ * of it — shown with the select button's options (ADR-024 #2).
+ */
 function MenuBesideCardDemo() {
 	const cardRef = useRef<HTMLDivElement>(null);
 	return (
@@ -369,8 +362,21 @@ function MenuBesideCardDemo() {
 					<CaseHandoverActionButton
 						labels={labels}
 						state="requestAccess"
+						batchMode
 						surfaceRef={cardRef}
-						onSelectMultiple={() => {}}
+						batchMenuItems={[
+							{
+								key: 'selectAllOfCounsellor',
+								title: 'Alle Fälle von Patty B. auswählen',
+								description: 'Berater:in',
+								onSelect: () => {}
+							},
+							{
+								key: 'clearSelection',
+								title: 'Auswahl aufheben',
+								onSelect: () => {}
+							}
+						]}
 					/>
 				</div>
 				<p style={{ margin: 0 }}>
@@ -479,21 +485,20 @@ export const BatchToggleInteraction: Story = {
 		await waitFor(() =>
 			expect(
 				getComputedStyle(mainSegment(canvasElement)).backgroundColor
-			).toBe(PRIMARY_RGB)
+			).toBe(TONAL_RGB)
 		);
 		// Clicking the visible label toggles too (whole segment is the target).
 		await userEvent.click(canvas.getByText(labels.selectCase));
 		await expect(checkbox).not.toBeChecked();
-		// Keyboard: Tab reaches the checkbox first, then the menu chevron.
+		// Keyboard: Tab reaches the checkbox; there is no chevron (FE#2040).
 		checkbox.blur();
 		await userEvent.tab();
 		await expect(checkbox).toHaveFocus();
 		await userEvent.keyboard(' ');
 		await expect(checkbox).toBeChecked();
-		await userEvent.tab();
 		await expect(
-			canvas.getByRole('button', { name: labels.menuLabel })
-		).toHaveFocus();
+			canvas.queryByRole('button', { name: labels.menuLabel })
+		).toBeNull();
 	}
 };
 

@@ -23,8 +23,9 @@ import { applyDeviceIsolationMode } from './matrixDeviceIsolation';
 import { matrixDecryptionRetry } from './matrixDecryptionRetry';
 import { appConfig } from '../utils/appConfig';
 import { matrixLiveEventBridge } from './matrixLiveEventBridge';
-import { startDeviceDehydration } from './matrixDeviceDehydration';
+import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import { matrixRoomHistoryKeyTransfer } from './matrixRoomHistoryKeyTransfer';
+import { MATRIX_INITIAL_SYNC_LIMIT } from './matrixRoomHistory';
 import { encryptMatrixAttachment } from '../utils/matrixEncryptedAttachment';
 import {
 	TextMessageContentOptions,
@@ -332,7 +333,8 @@ export class MatrixClientService {
 		this.scheduleTokenRefresh(expiresAt, isCurrent);
 		try {
 			await client.startClient({
-				initialSyncLimit: 20, // Load last 20 messages per room initially
+				// Last 20 events per room initially (events, not messages).
+				initialSyncLimit: MATRIX_INITIAL_SYNC_LIMIT,
 				pollTimeout: 30000, // 30-second long-polling timeout
 				lazyLoadMembers: true // Don't load all room members immediately
 			});
@@ -913,6 +915,10 @@ export class MatrixClientService {
 			if (!client) {
 				throw new Error('Matrix client not initialized');
 			}
+			// Like text: a room the client does not hold yet cannot be
+			// encrypted for, so wait for sync before the upload starts.
+			await this.ensureSyncedRoom(client, roomId);
+			stopIfCancelled();
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
 			const content = await this.uploadFileMessageContent(
 				client,
@@ -1118,10 +1124,9 @@ export class MatrixClientService {
 		// during the login gap) and re-park a fresh one. Fire-and-forget and
 		// best-effort — no-ops unless the toggle is on, the server supports
 		// MSC3814, and secret storage (#437) is set up. Never blocks startup.
-		void startDeviceDehydration(
-			client,
-			appConfig?.releaseToggles?.enableDeviceDehydration === true
-		);
+		// The key is only reachable here once the SDK cached it on this device;
+		// a fresh device rehydrates inside the recovery scope (FE#2637).
+		void startConfiguredDeviceDehydration(client);
 	}
 
 	private scheduleTokenRefresh(

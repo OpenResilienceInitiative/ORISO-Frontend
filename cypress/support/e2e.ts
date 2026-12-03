@@ -6,7 +6,8 @@ before(() => {
 });
 
 beforeEach(() => {
-	window.localStorage.setItem('locale', 'de');
+	// An explicit pick; the legacy 'locale' key is no longer read (#2654).
+	window.localStorage.setItem('localeChoice', 'de');
 	window.localStorage.setItem('showDevTools', '0');
 	window.localStorage.setItem('e2ee_disabled', '1');
 

@@ -16,8 +16,12 @@ import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg
 import {
 	ChatMenuDropdown,
 	ChatMenuDropdownDivider,
+	ChatMenuDropdownFooter,
+	ChatMenuDropdownFooterLink,
+	ChatMenuDropdownFooterSeparator,
 	ChatMenuDropdownHeader,
 	ChatMenuDropdownItem,
+	ChatMenuDropdownLabelledSection,
 	ChatMenuDropdownSection
 } from './ChatMenuDropdown';
 
@@ -333,5 +337,121 @@ export const ActiveStateDark: Story = {
 				describeLowContrast(findLowContrastText(document.body))
 			).toEqual([]);
 		});
+	}
+};
+
+const centreY = (element: Element) => {
+	const box = element.getBoundingClientRect();
+	return box.top + box.height / 2;
+};
+
+/**
+ * Named sections of a flat menu (chat-room menu, Variant A, Frank,
+ * 2 Dec 2026): a grey label over its rows, a divider between two visible
+ * sections, an empty section hidden with its label. A one-line row centres
+ * its icon; a row with a description keeps the icon on the title line. The
+ * footer is one quiet line of text links.
+ */
+const LabelledSectionsDemo = () => {
+	const [openedLink, setOpenedLink] = React.useState('');
+	return (
+		<ChatMenuDropdown ariaLabel="Chatraum Einstellungen">
+			<ChatMenuDropdownHeader
+				subtitle="Jeder Raum individuell anpassbar"
+				title="Chatraum Einstellungen"
+			/>
+			<ChatMenuDropdownDivider />
+			<ChatMenuDropdownLabelledSection label="Mit der Person">
+				<ChatMenuDropdownItem
+					icon={<PlusIcon />}
+					title="Termin anlegen"
+				/>
+				<ChatMenuDropdownItem
+					icon={<HelpIcon />}
+					title="Ratsuchendenprofil"
+					shortcut="⇧P"
+				/>
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownLabelledSection label="Leer">
+				{null}
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownLabelledSection label="Dieser Chat">
+				<ChatMenuDropdownItem
+					icon={<BellOffIcon />}
+					title="Stummschalten"
+					description="Deaktiviere Benachrichtigungen für diesen Chat."
+				/>
+				<ChatMenuDropdownItem
+					icon={<ArchiveIcon />}
+					title="Archivieren"
+				/>
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownFooter label="Rechtliches">
+				<ChatMenuDropdownFooterLink
+					onClick={() => setOpenedLink('Datenschutz')}
+				>
+					Datenschutz
+				</ChatMenuDropdownFooterLink>
+				<ChatMenuDropdownFooterSeparator />
+				<ChatMenuDropdownFooterLink
+					onClick={() => setOpenedLink('Impressum')}
+				>
+					Impressum
+				</ChatMenuDropdownFooterLink>
+			</ChatMenuDropdownFooter>
+			<p data-testid="opened-link">{openedLink}</p>
+		</ChatMenuDropdown>
+	);
+};
+
+export const LabelledSectionsAndFooter: Story = {
+	render: () => <LabelledSectionsDemo />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const sections = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>(
+				'.chatMenuDropdown__labelledSection'
+			)
+		);
+		await waitFor(() => expect(sections[1]).not.toBeVisible());
+		await expect(canvas.queryByText('Leer')).not.toBeVisible();
+		await expect(
+			canvas.getByRole('group', { name: 'Mit der Person' })
+		).toBeVisible();
+		// Divider only between two visible sections.
+		const dividers = sections.map((section) =>
+			section.querySelector('.chatMenuDropdown__divider--between')
+		);
+		await expect(dividers[0]).not.toBeVisible();
+		await expect(dividers[2]).toBeVisible();
+
+		for (const row of Array.from(
+			canvasElement.querySelectorAll('.chatMenuDropdown__item')
+		)) {
+			const icon = row.querySelector('.chatMenuDropdown__itemIcon')!;
+			const title = row.querySelector('.chatMenuDropdown__itemTitle')!;
+			await expect(
+				Math.abs(centreY(icon) - centreY(title))
+			).toBeLessThanOrEqual(1);
+			if (!row.querySelector('.chatMenuDropdown__itemDescription')) {
+				await expect(
+					Math.abs(centreY(icon) - centreY(row))
+				).toBeLessThanOrEqual(1);
+			}
+		}
+
+		const footer = canvas.getByRole('group', { name: 'Rechtliches' });
+		await expect(footer.querySelector('svg')).toBeNull();
+		const imprint = within(footer).getByRole('button', {
+			name: 'Impressum'
+		});
+		within(footer).getByRole('button', { name: 'Datenschutz' }).focus();
+		await userEvent.tab();
+		await expect(imprint).toHaveFocus();
+		await expect(getComputedStyle(imprint).outlineStyle).toBe('solid');
+		await userEvent.click(imprint);
+		await expect(canvas.getByTestId('opened-link')).toHaveTextContent(
+			'Impressum'
+		);
 	}
 };

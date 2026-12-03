@@ -13,6 +13,7 @@ import {
 } from '../../components/erstantwort/erstantwortPayload';
 import {
 	PRACTICE_AGENCY_ID,
+	PRACTICE_CIRCLE_ROOM_ID,
 	PRACTICE_ENQUIRY_SESSION_ID,
 	PRACTICE_MAIN_ROOM_ID,
 	PRACTICE_SUPERVISION_ROOM_ID,
@@ -28,10 +29,29 @@ import type { ScriptEngine } from '../script/ScriptEngine';
 import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
 
 /**
- * F1 starts with an open enquiry, F2 with an already accepted case, the
- * Live-Chat tour (FE#2545) with a waiting anonymous live chat.
+ * F1 starts with an open enquiry, the Kalender tour (FE#2545) with an
+ * already accepted case, the Live-Chat tour (FE#2545) with a waiting
+ * anonymous live chat, the Gesprächskreis tour (FE#2545) with no circle yet:
+ * the counsellor creates it. The Supervision tour (FE#2545) starts on the
+ * same open enquiry as F1; its accept also attaches the practice standing
+ * supervisor, as the real accept does (#2386). The Teamberatung tour starts
+ * on the same open enquiry with an empty team room: the counsellor switches
+ * the team chat on and writes first, and the colleague answers. The
+ * Zeitstrahl tour (FE#2545) starts on the accepted case as well, with
+ * practice timeline entries and one unsent draft to the asker.
  */
-export type PracticeStart = 'enquiry' | 'acceptedCase' | 'liveChat';
+export type PracticeStart =
+	| 'enquiry'
+	| 'acceptedCase'
+	| 'liveChat'
+	| 'groupCircle'
+	| 'supervision'
+	| 'teamDiscussion'
+	| 'timeline';
+
+/** The starts on the already accepted case. */
+export const startsAccepted = (start: PracticeStart): boolean =>
+	start === 'acceptedCase' || start === 'timeline';
 
 export const PRACTICE_SYSTEM_MATRIX_USER_ID = practiceUserId('system');
 
@@ -133,7 +153,7 @@ export const createPracticeScenario = ({
 	start?: PracticeStart;
 	now?: number;
 }): PracticeScenario => {
-	const accepted = start === 'acceptedCase';
+	const accepted = startsAccepted(start);
 	const liveChat = start === 'liveChat';
 	const { cast, texts } = script;
 	const topic = createPracticeTopic(script.names.topic);
@@ -229,20 +249,37 @@ export const createPracticeScenario = ({
 				roomId: PRACTICE_TEAM_ROOM_ID,
 				name: script.names.teamRoom,
 				members: [memberOf(cast.colleague), counsellorMember],
-				messages: [
-					{
-						sender: cast.colleague.matrixUserId,
-						body: texts.teamColleagueMessage,
-						ts: enquiryTs + 5 * minute
-					}
-				]
+				// The Teamberatung tour switches a new team chat on: nobody
+				// has written yet, the colleague answers the counsellor.
+				messages:
+					start === 'teamDiscussion'
+						? []
+						: [
+								{
+									sender: cast.colleague.matrixUserId,
+									body: texts.teamColleagueMessage,
+									ts: enquiryTs + 5 * minute
+								}
+							]
 			},
 			{
 				roomId: PRACTICE_SUPERVISION_ROOM_ID,
 				name: script.names.supervisionRoom,
 				members: [memberOf(cast.supervisor), counsellorMember],
 				messages: []
-			}
+			},
+			// The room of the circle the counsellor creates; the REST side
+			// names it only once the circle exists.
+			...(start === 'groupCircle'
+				? [
+						{
+							roomId: PRACTICE_CIRCLE_ROOM_ID,
+							name: script.names.topic,
+							members: [counsellorMember],
+							messages: []
+						}
+					]
+				: [])
 		]
 	};
 };

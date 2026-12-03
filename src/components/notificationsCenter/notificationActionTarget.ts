@@ -286,6 +286,8 @@ export const toInterpolationValues = (
 		: '';
 	values.maintenanceStart ??= '';
 	values.maintenanceEnd ??= '';
+	// #2500: how many appointments and group dates an absence cancelled.
+	values.cancelled ??= '';
 	const addonTitle = localizedText(params?.addonTitle, language);
 	if (addonTitle) values.addonTitle = addonTitle;
 	const addonText = localizedText(params?.addonText, language);

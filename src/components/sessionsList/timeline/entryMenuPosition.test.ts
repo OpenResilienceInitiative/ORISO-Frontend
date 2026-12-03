@@ -1,5 +1,6 @@
+// @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
-import { entryMenuPosition } from './AppointmentSplitButton';
+import { entryMenuFrame, entryMenuPosition } from './AppointmentSplitButton';
 
 const anchor = (top: number, right = 400) =>
 	({ top, bottom: top + 40, right }) as DOMRect;
@@ -35,5 +36,31 @@ describe('entryMenuPosition', () => {
 		expect(entryMenuPosition(anchor(100, 2000), 300, viewport).left).toBe(
 			1112
 		);
+	});
+});
+
+describe('entryMenuFrame', () => {
+	it('keeps the window frame without a host', () => {
+		const a = { top: 100, bottom: 140, right: 400 };
+		expect(entryMenuFrame(a, null)).toEqual({
+			anchor: a,
+			viewport: { width: window.innerWidth, height: window.innerHeight }
+		});
+	});
+
+	it('moves the anchor into a scaled host (the demo phone)', () => {
+		// A 320 px phone shown at half size, its screen at (500, 200).
+		const host = {
+			clientWidth: 320,
+			clientHeight: 640,
+			getBoundingClientRect: () =>
+				({ top: 200, left: 500, width: 160, height: 320 }) as DOMRect
+		} as unknown as HTMLElement;
+		expect(
+			entryMenuFrame({ top: 260, bottom: 280, right: 640 }, host)
+		).toEqual({
+			anchor: { top: 120, bottom: 160, right: 280 },
+			viewport: { width: 320, height: 640 }
+		});
 	});
 });

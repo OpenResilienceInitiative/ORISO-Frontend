@@ -35,6 +35,8 @@ export interface RegistrationFooterAction {
 	title?: string;
 	/** Overrides the generated `data-testid`. */
 	testId?: string;
+	/** Product-tour anchor (`data-tour-target`) around the action; inert. */
+	tourTarget?: string;
 	/**
 	 * A quiet alternative above the primary action, using only its label width.
 	 */
@@ -178,9 +180,13 @@ export const RegistrationFooter = ({
 					'width': { xs: '100vw', lg: '60vw' },
 					'minHeight': { sm: '96px' },
 					'backgroundColor': 'rgba(255, 255, 255, 0.94)',
-					'html[data-oriso-personal-scheme="dark"] &': {
-						backgroundColor: registrationMd3.surfaceContainerLowest
-					},
+					// Signed in: the personal scheme. Before sign-in: the
+					// device scheme (SystemLoginAppearance, W2/W8).
+					'html[data-oriso-personal-scheme="dark"] &, body[data-oriso-login-dark] &':
+						{
+							backgroundColor:
+								registrationMd3.surfaceContainerLowest
+						},
 					'backdropFilter': 'blur(8px)',
 					'borderTop': `1px solid ${registrationMd3.outlineVariant}`,
 					'display': 'flex',
@@ -275,7 +281,10 @@ export const RegistrationFooter = ({
 						</Button>
 					)}
 					{primary && (
-						<Box sx={{ flex: '1 1 0', minWidth: 0 }}>
+						<Box
+							sx={{ flex: '1 1 0', minWidth: 0 }}
+							data-tour-target={primary.tourTarget}
+						>
 							<HandoverGateButton
 								state={
 									primary.busy

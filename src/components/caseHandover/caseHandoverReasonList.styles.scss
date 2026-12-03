@@ -1,4 +1,6 @@
 .caseHandoverReasonList {
+	// The short consent word follows the pane's width, not the viewport's.
+	container: case-handover-reasons / inline-size;
 	gap: $grid-base * 0.75;
 	margin-bottom: $grid-base-two;
 
@@ -30,9 +32,86 @@
 		}
 	}
 
-	&__consentHint {
-		max-width: 220px;
-		text-align: right;
+	// Consent mark (PO 2 Dec 2026): the Admin panel's sign, its text as a tip.
+	&__consent {
+		position: relative;
+		display: inline-flex;
+	}
+
+	&__consentMark {
+		display: inline-flex;
+		align-items: center;
+		gap: $grid-base * 0.5;
+		min-width: $grid-base * 3;
+		min-height: $grid-base * 3;
+		margin: 0;
+		padding: 2px $grid-base 2px 2px;
+		border: 0;
+		border-radius: $grid-base * 1.5;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: $font-size-secondary;
+		line-height: $line-height-secondary;
+		font-weight: $font-weight-medium;
+		letter-spacing: 0.5px;
+		white-space: nowrap;
+		// ADR-023: the sign acts (it opens its tip), so it reacts like an action mark.
+		cursor: pointer;
+		transition: background-color 120ms ease;
+
+		&:hover {
+			background: color-mix(in srgb, currentColor 8%, transparent);
+		}
+
+		// Only reachable in the read-only step, where the radios are disabled.
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+	}
+
+	&__consentIcon {
+		flex: 0 0 auto;
+		width: $grid-base * 2.5;
+		height: $grid-base * 2.5;
+	}
+
+	// Same plain dark tip as the participant avatars' name tip.
+	&__consentTip {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		z-index: 2;
+		width: max-content;
+		max-width: min(280px, 70vw);
+		padding: 4px 8px;
+		border-radius: 4px;
+		background: var(--m3-inverse-surface, #313030);
+		color: var(--m3-inverse-on-surface, #f4f0ef);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		letter-spacing: 0.5px;
+		text-align: left;
+		white-space: normal;
+		pointer-events: none;
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 120ms ease;
+
+		// Keep the tip hovered while crossing the gap from its mark.
+		&::before {
+			position: absolute;
+			inset: -6px 0 100%;
+			content: '';
+		}
+	}
+
+	&__consent[data-open='true'] &__consentTip {
+		pointer-events: auto;
+		visibility: visible;
+		opacity: 1;
 	}
 
 	&__shortcut {
@@ -44,14 +123,22 @@
 		white-space: nowrap;
 	}
 
-	@media (width <= 600px) {
-		&__option.MuiListItemButton-root {
-			grid-template-columns: $grid-base-six minmax(0, 1fr) auto;
+	@media (prefers-reduced-motion: reduce) {
+		&__consentMark,
+		&__consentTip {
+			transition: none;
 		}
+	}
+}
 
-		&__consentHint {
-			grid-column: 2 / -1;
-			text-align: left;
-		}
+// Narrow pane or phone: the sign alone, its word stays in the tip.
+@container case-handover-reasons (width < 480px) {
+	.caseHandoverReasonList__consentMark {
+		padding-right: 2px;
+		border-radius: 50%;
+	}
+
+	.caseHandoverReasonList__consentShort {
+		display: none;
 	}
 }

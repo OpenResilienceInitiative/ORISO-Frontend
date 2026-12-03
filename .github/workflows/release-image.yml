@@ -17,12 +17,8 @@ env:
     IMAGE_NAME: oriso-frontend
     STORYBOOK_IMAGE_NAME: oriso-storybook
 
-permissions:
-    contents: write
-    id-token: write
-    attestations: write
-    artifact-metadata: write
-    packages: write
+# Deny by default; each job asks for what it needs. Helm#543
+permissions: {}
 
 jobs:
     # The real call views from ORISO-ElementCall for the "Call / Views" story
@@ -52,6 +48,14 @@ jobs:
         if: ${{ !cancelled() && github.event.deleted == false }}
         needs: call-harness
         runs-on: ubuntu-latest
+        # Helm#543: publishing needs a maintainer's approval in the `release` environment.
+        environment: release
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+            artifact-metadata: write
+            packages: write
         timeout-minutes: 60
 
         steps:

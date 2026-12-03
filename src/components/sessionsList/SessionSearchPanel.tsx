@@ -4,7 +4,7 @@ import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
 import { UserAvatar } from '../message/UserAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import {
 	AvatarIdentity,
 	chosenAvatarOf,
@@ -48,6 +48,8 @@ export interface SessionSearchPersonOption {
 	agencyName?: string;
 	/** Stable key for the generated animal avatar; falls back to `id`. */
 	avatarSeed?: string;
+	/** The raw username for advice-seeker results. */
+	lookupQuery?: string;
 	/** Counsellor's saved avatar; counsellors render on the primary pair. */
 	avatar?: AvatarIdentity;
 	/** Lower-case haystack for the shared text match. */
@@ -217,7 +219,10 @@ const PersonAvatar = ({ person }: { person: SessionSearchPersonOption }) => (
 			/>
 		) : (
 			<AnimalAvatar
-				avatar={generateAvatarForUser(person.avatarSeed || person.id)}
+				avatar={askerAvatarOf({
+					seed: person.avatarSeed || person.id,
+					username: person.lookupQuery
+				})}
 				size={40}
 			/>
 		)}
@@ -405,7 +410,12 @@ export const SessionSearchPanel = ({
 													{person.name}
 												</div>
 											)}
-											<div className="sessionsListToolbar__personSubtitle">
+											{/* FE#2494 *9 (Frank, 30.11.2026): role and Beratungsstelle in
+											    full, so two people with the same name can be told apart. */}
+											<div
+												className="sessionsListToolbar__personSubtitle sessionsListToolbar__personSubtitle--agency"
+												title={person.subtitle}
+											>
 												{person.subtitle}
 											</div>
 										</div>

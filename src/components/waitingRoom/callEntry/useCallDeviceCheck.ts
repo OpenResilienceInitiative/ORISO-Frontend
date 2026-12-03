@@ -1,13 +1,25 @@
 import { useContext, useMemo, useState } from 'react';
 import { UserDataContext } from '../../../globalState';
-import { generateAvatarForUser } from '../../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../../utils/askerName';
+import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { useLiveCallDevices } from './useLiveCallDevices';
+import {
+	type CallDevicePreferences,
+	preferredSelection
+} from '../../call/devicePreferences';
 import type { CallDeviceCheckProps } from './CallDeviceCheck';
 import type {
+	CallDeviceKind,
 	CallDeviceControls,
 	CallEntryBlocker,
 	CallModality
 } from './callEntryTypes';
+
+const PREFERRED_KINDS: readonly CallDeviceKind[] = [
+	'microphone',
+	'camera',
+	'speaker'
+];
 
 export interface CallDeviceCheckState {
 	/** Everything `CallDeviceCheck` shows, wired to the real devices. */
@@ -37,8 +49,18 @@ export const useCallDeviceCheck = (
 	modality: CallModality,
 	{
 		initial,
-		mediaDevices
-	}: { initial?: CallDeviceControls; mediaDevices?: MediaDevices } = {}
+		mediaDevices,
+		preferred
+	}: {
+		initial?: CallDeviceControls;
+		mediaDevices?: MediaDevices;
+		/**
+		 * The devices saved in the profile (#2558), by label: once the
+		 * browser lists its devices, a kind nothing was picked for yet
+		 * switches to the saved one, if it is there.
+		 */
+		preferred?: CallDevicePreferences;
+	} = {}
 ): CallDeviceCheckState => {
 	const { userData } = useContext(UserDataContext) ?? ({} as never);
 	const [controls, setControls] = useState<CallDeviceControls>(
@@ -52,10 +74,43 @@ export const useCallDeviceCheck = (
 	const live = useLiveCallDevices(modality, controls, mediaDevices);
 	const name = userData?.userName ?? '';
 	const avatar = useMemo(
-		() => generateAvatarForUser(userData?.userId || name || 'guest'),
-		[name, userData?.userId]
+		() =>
+			askerAvatarOf({
+				seed: userData?.userId || name || 'guest',
+				username: name,
+				choice: chosenAvatarOf(userData)
+			}),
+		[name, userData]
 	);
 	const cameraAvailable = !live.cameraMissing;
+
+	// Once per check, as soon as the browser lists its devices: the saved
+	// ones are picked; a later pick by the person is theirs. Adjusted while
+	// rendering (not in an effect), so no frame shows the wrong device.
+	const [preferredApplied, setPreferredApplied] = useState(!preferred);
+	const { devices } = live;
+	if (
+		!preferredApplied &&
+		preferred &&
+		(devices.microphone.length > 0 || devices.camera.length > 0)
+	) {
+		setPreferredApplied(true);
+		const wanted = preferredSelection(devices, preferred);
+		setControls((now) => {
+			const selection = { ...now.selection };
+			let changed = false;
+			PREFERRED_KINDS.forEach((kind) => {
+				const id = wanted[kind];
+				if (selection[kind] || !id) return;
+				// The first device is the one in use already: picking it
+				// would only restart the stream.
+				if (kind !== 'speaker' && devices[kind][0]?.id === id) return;
+				selection[kind] = id;
+				changed = true;
+			});
+			return changed ? { ...now, selection } : now;
+		});
+	}
 
 	return {
 		check: {

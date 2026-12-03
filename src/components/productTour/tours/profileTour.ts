@@ -1,16 +1,39 @@
-import type { TourDefinition } from '../types';
+import type { TourDefinition, TourStep } from '../types';
+
+const NOTIFICATIONS = '/profile/einstellungen/email';
+
+/** A step on one control of a settings page; `auto` as it can sit below the fold. */
+const setting = (
+	id: string,
+	key: string,
+	route: string,
+	target: string,
+	extra: Partial<TourStep> = {}
+): TourStep => ({
+	id,
+	route,
+	target,
+	placement: 'auto',
+	titleKey: `tour.profile.step.${key}.title`,
+	contentKey: `tour.profile.step.${key}.intro`,
+	...extra
+});
 
 /**
- * FE#2341 / TOUR-11 (FE#1036): the counsellor profile, scoped down to the
- * areas that changed. Anchors sit on the section cards (`tourTarget` in the
- * profile route files). From 900px a tab renders all its cards on one page,
- * so a card can sit below the fold: those steps use `auto` placement and are
- * optional. The notification cards are alternatives (old and new
- * notifications) and share one anchor. Account deletion is left out.
+ * FE#2341 / TOUR-11 (FE#1036), deepened for P0 Übungen (Frank,
+ * 2026-12-01: "Konfiguration … muss gut erklärt sein"): the counsellor
+ * profile, control by control. These are the counsellor's real settings,
+ * so nothing is practised in memory: steps that invite a change are
+ * `interactive` and keep Next (a setting is a choice, not a task); steps on
+ * something with an effect on advice seekers (absence) only explain.
+ *
+ * Old and new notifications are alternatives: the card step shows in both,
+ * the control steps of the new panel are optional and drop out where it is
+ * off. Account deletion is left out.
  */
 export const consultantProfileTour: TourDefinition = {
 	id: 'consultant-profile',
-	version: 1,
+	version: 2,
 	surface: 'frontend',
 	audiences: ['consultant'],
 	titleKey: 'tour.profile.title',
@@ -24,66 +47,112 @@ export const consultantProfileTour: TourDefinition = {
 			titleKey: 'tour.profile.step.overview.title',
 			contentKey: 'tour.profile.step.overview.intro'
 		},
-		{
-			id: 'public',
-			route: '/profile/allgemeines/oeffentlich',
-			target: 'profile-public',
-			placement: 'auto',
+		setting(
+			'public',
+			'public',
+			'/profile/allgemeines/oeffentlich',
+			'profile-public',
+			{ optional: true }
+		),
+		setting(
+			'absence',
+			'absence',
+			'/profile/aktivitaeten/abwesenheit',
+			'profile-absence',
+			{ optional: true }
+		),
+		// Explained only: "Bin verfügbar" shows the counsellor to waiting
+		// advice seekers, so it is switched on for real work, not in a tour.
+		setting(
+			'livechat',
+			'liveChat',
+			'/profile/aktivitaeten/abwesenheit',
+			'livechat-availability-settings',
+			{ optional: true }
+		),
+		setting(
+			'notifications',
+			'notifications',
+			NOTIFICATIONS,
+			'profile-notifications',
+			{ optional: true }
+		),
+		setting('email', 'email', NOTIFICATIONS, 'settings-email-main', {
 			optional: true,
-			titleKey: 'tour.profile.step.public.title',
-			contentKey: 'tour.profile.step.public.intro'
-		},
-		{
-			id: 'absence',
-			route: '/profile/aktivitaeten/abwesenheit',
-			target: 'profile-absence',
-			placement: 'auto',
+			interactive: true
+		}),
+		setting('areas', 'areas', NOTIFICATIONS, 'settings-notify-areas', {
 			optional: true,
-			titleKey: 'tour.profile.step.absence.title',
-			contentKey: 'tour.profile.step.absence.intro'
-		},
-		{
-			id: 'notifications',
-			route: '/profile/einstellungen/email',
-			target: 'profile-notifications',
-			placement: 'auto',
+			interactive: true
+		}),
+		setting('dnd', 'dnd', NOTIFICATIONS, 'settings-dnd', {
 			optional: true,
-			titleKey: 'tour.profile.step.notifications.title',
-			contentKey: 'tour.profile.step.notifications.intro'
-		},
-		{
-			id: 'security',
-			route: '/profile/einstellungen/sicherheit',
-			target: 'profile-security',
-			placement: 'auto',
-			titleKey: 'tour.profile.step.security.title',
-			contentKey: 'tour.profile.step.security.intro'
-		},
-		{
-			id: 'display',
-			route: '/profile/einstellungen/anzeige',
-			target: 'profile-display',
-			placement: 'auto',
+			interactive: true
+		}),
+		setting('browser', 'browser', NOTIFICATIONS, 'settings-browser', {
 			optional: true,
-			titleKey: 'tour.profile.step.display.title',
-			contentKey: 'tour.profile.step.display.intro'
-		},
-		{
-			id: 'shortcuts',
-			route: '/profile/einstellungen/tastatur',
-			target: 'profile-shortcuts',
-			placement: 'auto',
+			interactive: true
+		}),
+		setting('mute', 'mute', NOTIFICATIONS, 'settings-mute', {
+			optional: true
+		}),
+		setting('tone', 'tone', NOTIFICATIONS, 'settings-system-tone', {
 			optional: true,
-			titleKey: 'tour.profile.step.shortcuts.title',
-			contentKey: 'tour.profile.step.shortcuts.intro'
-		},
-		{
-			id: 'help-tours',
-			route: '/profile/hilfe/rundgaenge',
-			target: 'help-tour-switch',
-			placement: 'auto',
-			titleKey: 'tour.profile.step.helpTours.title',
-			contentKey: 'tour.profile.step.helpTours.intro'
-		}
+			interactive: true
+		}),
+		setting(
+			'security',
+			'security',
+			'/profile/einstellungen/sicherheit',
+			'profile-security'
+		),
+		setting(
+			'recovery',
+			'recovery',
+			'/profile/einstellungen/sicherheit',
+			'settings-recovery',
+			{ optional: true }
+		),
+		setting(
+			'display',
+			'display',
+			'/profile/einstellungen/anzeige',
+			'profile-display',
+			{ optional: true }
+		),
+		setting(
+			'timeline',
+			'timeline',
+			'/profile/einstellungen/anzeige',
+			'settings-timeline',
+			{ optional: true, interactive: true }
+		),
+		setting(
+			'language',
+			'language',
+			'/profile/einstellungen/anzeige',
+			'settings-language',
+			{ optional: true }
+		),
+		setting(
+			'shortcuts',
+			'shortcuts',
+			'/profile/einstellungen/tastatur',
+			'profile-shortcuts',
+			{ optional: true }
+		),
+		setting(
+			'send-key',
+			'sendKey',
+			'/profile/einstellungen/tastatur',
+			'settings-send-key',
+			{ optional: true, interactive: true }
+		),
+		setting(
+			'help-tours',
+			'helpTours',
+			'/profile/hilfe/rundgaenge',
+			'help-tour-switch'
+		)
 	]
 };

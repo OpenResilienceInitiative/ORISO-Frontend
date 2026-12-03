@@ -1,7 +1,11 @@
 import { feedbackMailIntentQueue } from './feedbackMailIntentQueue';
 import { awaitsDecryption } from '../utils/matrixReadReceipts';
 import { ClientEvent, Direction, MatrixEvent, Room } from 'matrix-js-sdk';
-import { loadEarlierMatrixRoomHistory } from './matrixRoomHistory';
+import {
+	loadEarlierMatrixRoomHistory,
+	MATRIX_INITIAL_SYNC_LIMIT,
+	wasMatrixTimelineBackPaginated
+} from './matrixRoomHistory';
 import {
 	apiPostMessageEventNotification,
 	MessageEventNotificationInput
@@ -500,6 +504,35 @@ class ChatTransportService {
 		};
 	}
 
+	/**
+	 * The synced window is a number of events, not of messages. When room
+	 * state (membership and power-level changes, e.g. a case handover) took
+	 * message slots of a full window and the server has older events, the
+	 * window may end just short of a message. Judged on the sync window only:
+	 * once older pages were loaded the live timeline holds them too, and a
+	 * young room whose whole history fits the window is not short.
+	 */
+	public matrixRoomWindowHoldsStateBeforeMoreHistory(
+		matrixRoomId: string
+	): boolean {
+		const timeline = this.getMatrixRoom(matrixRoomId)?.getLiveTimeline?.();
+		if (
+			!timeline ||
+			timeline.getPaginationToken?.(Direction.Backward) == null ||
+			wasMatrixTimelineBackPaginated(timeline)
+		)
+			return false;
+		// Without back-pagination the live timeline is the sync window plus
+		// what arrived since.
+		const window = timeline.getEvents?.() ?? [];
+		if (window.length < MATRIX_INITIAL_SYNC_LIMIT) return false;
+		const stateEvents = window.filter((event) => event?.isState?.()).length;
+		return (
+			stateEvents > 0 &&
+			window.length - stateEvents < MATRIX_INITIAL_SYNC_LIMIT
+		);
+	}
+
 	public async loadEarlierMatrixRoomMessages(
 		matrixRoomId: string
 	): Promise<boolean> {
@@ -721,6 +754,21 @@ class ChatTransportService {
 		const room = client.getRoom?.(matrixRoomId);
 		if (room) return room.getMyMembership?.() ?? null;
 		return client.isInitialSyncComplete?.() ? 'leave' : null;
+	}
+
+	/**
+	 * True only while the first sync is still running and has not stored this
+	 * room yet (FE#2694): a list card then says "loading" instead of calling
+	 * an unread message encrypted. Without a client, or once the first sync is
+	 * through, nothing is pending.
+	 */
+	public isMatrixRoomPending(
+		matrixRoomId: string | null | undefined
+	): boolean {
+		if (!matrixRoomId) return false;
+		const client = getMatrixClientService()?.getClient?.();
+		if (!client || client.getRoom?.(matrixRoomId)) return false;
+		return client.isInitialSyncComplete?.() === false;
 	}
 
 	/**

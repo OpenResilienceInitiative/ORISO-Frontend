@@ -27,6 +27,7 @@ import {
 	InvitationDialog,
 	type InvitationDialogProps
 } from './InvitationDialog';
+import { choosePerson } from '../form/personSelectTestUtils';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -112,8 +113,8 @@ const click = async (name: string) => {
 		fireEvent.click(screen.getByRole('button', { name }));
 	});
 };
-const conversation = () =>
-	screen.getByLabelText('calendar.dialog.conversation') as HTMLSelectElement;
+const chooseConversation = (name: string) =>
+	choosePerson('calendar.dialog.conversation', name);
 
 describe('one invitation form behind three doors', () => {
 	const onSubmit = vi.fn();
@@ -208,7 +209,7 @@ describe('one invitation form behind three doors', () => {
 			initial: { start: START, end: END, kind: 'onsite' },
 			known: { slot: true, kind: true }
 		});
-		fireEvent.change(conversation(), { target: { value: 'new-person' } });
+		chooseConversation(`${KEYS}.newPerson.option`);
 		// The Direkteinladung asks who may come in; the form does not.
 		expect(sections()).toEqual(['conversation']);
 		expect(screen.getByRole('status').textContent).toBe(
@@ -221,6 +222,106 @@ describe('one invitation form behind three doors', () => {
 			kind: 'onsite'
 		});
 		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
+	describe('"Neuer Eintrag" without a date: the open link (FE#2510 *2)', () => {
+		const withDate = () =>
+			screen.getByRole('switch', { name: `${KEYS}.withAppointment` });
+		const calendarDoor = (props: Partial<InvitationDialogProps> = {}) =>
+			open({
+				conversations: {
+					options: [{ sessionId: 7, label: 'mutige_eule' }]
+				},
+				withKind: true,
+				allowGuestInvite: true,
+				dateLayout: 'month',
+				...props
+			});
+
+		it('turns "Mit Termin" off to ask only the Art, then hands it to the open link', async () => {
+			const onOpenLink = vi.fn();
+			const onWithAppointmentUsed = vi.fn();
+			calendarDoor({ onOpenLink, onWithAppointmentUsed });
+			expect((withDate() as HTMLInputElement).checked).toBe(true);
+			expect(screen.getByTestId('month')).toBeTruthy();
+			await act(async () => {
+				fireEvent.click(withDate());
+			});
+			expect(sections()).toEqual(['kind']);
+			expect(screen.queryByTestId('month')).toBeNull();
+			expect(screen.getByText(`${KEYS}.openLink.hint`)).toBeTruthy();
+			await act(async () => {
+				fireEvent.click(
+					document.querySelector<HTMLElement>(
+						'[data-cy="calendar-dialog-kind-phone"]'
+					)!
+				);
+			});
+			await click(`${KEYS}.openLink.action`);
+			expect(onOpenLink).toHaveBeenCalledWith({ kind: 'phone' });
+			expect(onWithAppointmentUsed).toHaveBeenCalledWith(false);
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
+		it('opens with the setting last used and reports it on save', async () => {
+			const onWithAppointmentUsed = vi.fn();
+			calendarDoor({
+				onOpenLink: vi.fn(),
+				onWithAppointmentUsed,
+				initial: { withAppointment: false }
+			});
+			expect((withDate() as HTMLInputElement).checked).toBe(false);
+			await act(async () => {
+				fireEvent.click(withDate());
+			});
+			chooseConversation('mutige_eule');
+			await click(`${SLOT}.createAction`);
+			expect(onSubmit).toHaveBeenCalled();
+			expect(onWithAppointmentUsed).toHaveBeenCalledWith(true);
+		});
+
+		it('offers no open link where the date is known, when editing or without the door', () => {
+			calendarDoor({
+				onOpenLink: vi.fn(),
+				initial: { start: START, end: END },
+				known: { slot: true }
+			});
+			expect(
+				screen.queryByRole('switch', {
+					name: `${KEYS}.withAppointment`
+				})
+			).toBeNull();
+			cleanup();
+			calendarDoor({ onOpenLink: vi.fn(), mode: 'edit' });
+			expect(
+				screen.queryByRole('switch', {
+					name: `${KEYS}.withAppointment`
+				})
+			).toBeNull();
+			cleanup();
+			calendarDoor();
+			expect(
+				screen.queryByRole('switch', {
+					name: `${KEYS}.withAppointment`
+				})
+			).toBeNull();
+		});
+
+		it('refuses an Art whose medium "Direkteinladung erlauben" does not allow', async () => {
+			calendarDoor({
+				onOpenLink: vi.fn(),
+				inviteMedia: ['CHAT'],
+				initial: { withAppointment: false }
+			});
+			expect(screen.getByText(`${KEYS}.openLink.mediumOff`)).toBeTruthy();
+			expect(
+				(
+					screen.getByRole('button', {
+						name: `${KEYS}.openLink.action`
+					}) as HTMLButtonElement
+				).disabled
+			).toBe(true);
+		});
 	});
 
 	it('refuses a new person for an Art whose medium is not allowed, instead of swapping the medium', async () => {
@@ -236,7 +337,7 @@ describe('one invitation form behind three doors', () => {
 			initial: { start: START, end: END, kind: 'video' },
 			known: { slot: true, kind: true }
 		});
-		fireEvent.change(conversation(), { target: { value: 'new-person' } });
+		chooseConversation(`${KEYS}.newPerson.option`);
 		await click(`${KEYS}.newPerson.action`);
 		expect(onInviteNewPerson).not.toHaveBeenCalled();
 		expect(onSubmit).not.toHaveBeenCalled();
@@ -266,10 +367,14 @@ describe('one invitation form behind three doors', () => {
 		open({
 			conversations: { options: [{ sessionId: 7, label: 'mutige_eule' }] }
 		});
-		expect(Array.from(conversation().options).map((o) => o.value)).toEqual([
-			'',
-			'7'
-		]);
+		fireEvent.mouseDown(
+			screen.getByRole('combobox', {
+				name: 'calendar.dialog.conversation'
+			})
+		);
+		expect(
+			screen.getAllByRole('option').map((option) => option.textContent)
+		).toEqual(['mutige_eule']);
 	});
 
 	it('names an overlap and says "save anyway" on the action', async () => {

@@ -19,7 +19,7 @@
 	flex-wrap: wrap;
 
 	> .MuiButtonBase-root {
-		flex-basis: min(100%, calc(9rem * var(--oriso-personal-text-scale, 1)));
+		flex-basis: min(100%, 9rem);
 	}
 }
 
@@ -32,14 +32,14 @@
 	}
 
 	.m3Dialog__title {
-		font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+		font-size: 1.5rem;
 		line-height: 1.333;
 	}
 
 	.m3Dialog__description,
 	.m3Dialog__action,
 	.knockWaitDialog__status {
-		font-size: calc(0.875rem * var(--oriso-personal-text-scale, 1));
+		font-size: 0.875rem;
 		line-height: 1.429;
 	}
 
@@ -49,12 +49,8 @@
 	}
 
 	.knockWaitDialog__quiet {
-		font-size: calc(0.75rem * var(--oriso-personal-text-scale, 1));
+		font-size: 0.75rem;
 		line-height: 1.333;
-	}
-
-	html[data-oriso-personal-scheme='dark'] & .m3Dialog__backdrop {
-		background: color-mix(in srgb, var(--m3-scrim, #000) 74%, transparent);
 	}
 }
 

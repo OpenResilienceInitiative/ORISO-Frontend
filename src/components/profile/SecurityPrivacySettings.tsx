@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useContext, useId } from 'react';
+import { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
@@ -18,7 +18,6 @@ import {
 	EncryptionSettingsPanel,
 	EncryptionSettingsPanelProps
 } from './EncryptionSettings';
-import { DisplayNameSettings } from './DisplayNameSettings';
 import { AskerDisplayNameSettings } from './AskerDisplayNameSettings';
 import { DeleteAccount } from './DeleteAccount';
 import { ProfileCard } from './ProfileCard';
@@ -40,10 +39,6 @@ export const SecurityPrivacySettings = ({
 	const { t } = useTranslation();
 	const { userData } = useContext(UserDataContext);
 	const id = useId();
-	const consultant = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	);
 	const asker = hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
 	/* UserService#1662: a guest without an account may keep it; until then
 	   the display names stay hidden (the server refuses changes anyway). */
@@ -52,6 +47,12 @@ export const SecurityPrivacySettings = ({
 	/* A temporary account that may not be kept has no card here at all
 	   (no password, no keep offer); without two-factor the group stays out
 	   instead of showing an empty heading. */
+	/* #2558: history sealed under the sign-in password: the recovery card
+	   only shows when something needs doing. It stays mounted (hidden) so
+	   the panel can keep checking and report that. */
+	const passwordSealed = userData.chatRecoveryMode === 'LOGIN_PASSWORD';
+	const [recoveryNeedsAttention, setRecoveryNeedsAttention] = useState(false);
+	const showRecovery = !passwordSealed || recoveryNeedsAttention;
 	const hasAccountCards =
 		!temporary || keepable || Boolean(userData.twoFactorAuth?.isEnabled);
 	return (
@@ -88,7 +89,10 @@ export const SecurityPrivacySettings = ({
 			)}
 			<section
 				aria-labelledby={`${id}-recovery`}
-				data-tour-target="settings-recovery"
+				data-tour-target={
+					showRecovery ? 'settings-recovery' : undefined
+				}
+				hidden={!showRecovery}
 			>
 				<h2 id={`${id}-recovery`} className="headline headline--4">
 					{t('profile.securityPrivacy.recovery.title')}
@@ -101,35 +105,35 @@ export const SecurityPrivacySettings = ({
 						<EncryptionSettingsPanel
 							{...encryptionSettingsProps}
 							showHeading={false}
+							onNeedsAttentionChange={setRecoveryNeedsAttention}
 						/>
 					</ProfileCard>
 				</div>
 			</section>
-			<section aria-labelledby={`${id}-privacy`}>
-				<h2 id={`${id}-privacy`} className="headline headline--4">
-					{t('profile.securityPrivacy.privacy.title')}
-				</h2>
-				<p className="securityPrivacySettings__description">
-					{t('profile.securityPrivacy.privacy.description')}
-				</p>
-				<div className="profile__cards securityPrivacySettings__cards">
-					{consultant && (
-						<ProfileCard icon={PersonOutlineIcon}>
-							<DisplayNameSettings />
-						</ProfileCard>
-					)}
-					{asker && !temporary && (
-						<ProfileCard icon={PersonOutlineIcon}>
-							<AskerDisplayNameSettings />
-						</ProfileCard>
-					)}
-					{asker && (
-						<ProfileCard icon={DeleteOutlineIcon}>
-							<DeleteAccount />
-						</ProfileCard>
-					)}
-				</div>
-			</section>
+			{/* #2734: a counsellor's display name lives in the public-profile card
+			    (Allgemeines), with the picture and the contact link. */}
+			{asker && (
+				<section aria-labelledby={`${id}-privacy`}>
+					<h2 id={`${id}-privacy`} className="headline headline--4">
+						{t('profile.securityPrivacy.privacy.title')}
+					</h2>
+					<p className="securityPrivacySettings__description">
+						{t('profile.securityPrivacy.privacy.description')}
+					</p>
+					<div className="profile__cards securityPrivacySettings__cards">
+						{asker && !temporary && (
+							<ProfileCard icon={PersonOutlineIcon}>
+								<AskerDisplayNameSettings />
+							</ProfileCard>
+						)}
+						{asker && (
+							<ProfileCard icon={DeleteOutlineIcon}>
+								<DeleteAccount />
+							</ProfileCard>
+						)}
+					</div>
+				</section>
+			)}
 		</div>
 	);
 };

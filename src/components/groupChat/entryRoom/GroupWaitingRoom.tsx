@@ -25,6 +25,11 @@ import { registrationMd3 } from '../../registration/registrationDesign/registrat
 import { WaitingRoomFrame } from '../../waitingRoom/WaitingRoomFrame';
 import { JoinRefusalNotice } from './JoinRefusalNotice';
 import { translateWithFallback } from '../../../utils/translationFallback';
+import {
+	type ModeratorCallKind,
+	moderatorSubtitleFallback,
+	moderatorSubtitleKey
+} from '../waitingClock/moderatorSubtitle';
 import { useGroupConsent } from '../consent/useGroupConsent';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
 import {
@@ -83,8 +88,15 @@ export interface GroupWaitingRoomProps {
 	 * Whether consent is asked is `askConsent`'s business.
 	 */
 	audience?: 'participant' | 'moderator';
+	/**
+	 * What the moderator starts here: an audio or video circle starts its
+	 * call, so her line names the call, not the chat. Unset for text.
+	 */
+	callKind?: ModeratorCallKind;
 	/** The bar's main label when it is not "Beitreten". */
 	primaryLabel?: string;
+	/** Product-tour anchor on the bar's main action; inert. */
+	primaryTourTarget?: string;
 	/**
 	 * Ask the group's consent on "Beitreten". Off for staff: they agreed to
 	 * the documents with their contract, not here.
@@ -144,7 +156,9 @@ export const GroupWaitingRoom = ({
 	joinBlocked = false,
 	joinNotice,
 	audience = 'participant',
+	callKind,
 	primaryLabel,
+	primaryTourTarget,
 	askConsent = true,
 	onDeviceCheck,
 	openBeforeStart = false,
@@ -320,7 +334,8 @@ export const GroupWaitingRoom = ({
 			joinBlocked ||
 			Boolean(admissionWaiting),
 		status: admissionWaiting ?? opensAt,
-		testId: 'group-entry-join'
+		testId: 'group-entry-join',
+		tourTarget: primaryTourTarget
 	};
 	const rhythm =
 		showRhythm && plannedStart ? (
@@ -417,6 +432,7 @@ export const GroupWaitingRoom = ({
 								spacing="tight"
 								labelsOutside
 								audience={audience}
+								callKind={callKind}
 								reducedMotion={motionOff}
 								hideMotionToggle
 								calendarSlot={rhythm}
@@ -444,9 +460,10 @@ export const GroupWaitingRoom = ({
 								}}
 							>
 								{moderator
-									? t(
-											'groupChat.join.waitingArea.countdown.moderatorSubtitle',
-											'Sie können den Chat starten, sobald Sie bereit sind.'
+									? translateWithFallback(
+											t,
+											`groupChat.join.waitingArea.countdown.${moderatorSubtitleKey(callKind)}`,
+											moderatorSubtitleFallback(callKind)
 										)
 									: tr(
 											'noTimeHeadline',

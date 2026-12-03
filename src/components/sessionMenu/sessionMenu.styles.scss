@@ -134,17 +134,6 @@ $iconSize: 20px;
 			visibility: visible;
 			transform: scale(1);
 		}
-
-		.legalInformationLinks--menu {
-			display: flex;
-			flex-direction: column;
-
-			a {
-				@include breakpoint($fromLarge) {
-					display: flex !important;
-				}
-			}
-		}
 	}
 
 	&__divider--legal {

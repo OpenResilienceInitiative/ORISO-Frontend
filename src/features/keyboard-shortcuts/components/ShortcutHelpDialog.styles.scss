@@ -9,7 +9,8 @@
 	overflow: hidden;
 
 	&::backdrop {
-		background: rgba(0, 0, 0, 0.4);
+		background: var(--oriso-scrim);
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 	}
 
 	&__panel {
@@ -53,6 +54,10 @@
 		flex: 1 1 auto;
 		min-height: 0;
 		padding-right: 0.15rem;
+
+		&:focus-visible {
+			@include control-focus-ring(-2px);
+		}
 	}
 
 	&__group {

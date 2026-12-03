@@ -86,12 +86,19 @@
 	}
 
 	&__progress {
+		// Long tours (Gesprächskreis: 23 steps) must not squeeze the count
+		// into one letter per line; the bullets wrap instead.
+		flex: none;
+		white-space: nowrap;
 		font-size: $font-size-secondary;
 		color: var(--m3-on-surface-variant, $tertiary);
 	}
 
 	&__bullets {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		min-width: 0;
 		gap: $grid-base * 0.5;
 	}
 
@@ -181,6 +188,13 @@
 			width: 100%;
 		}
 	}
+
+	&__hint {
+		margin: 0;
+		font-size: $font-size-secondary;
+		line-height: $line-height-primary;
+		color: var(--m3-on-surface-variant, $tertiary);
+	}
 }
 
 // The Help learning card owns the outer shell. Its launch options fit that
@@ -231,6 +245,21 @@
 	}
 }
 
+// A completed tour: check mark + "Abgeschlossen am …" (FE#2545), in the
+// launcher menu and on the Help → Rundgänge cards. Colour follows the text.
+.tourStatusLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+
+	&__icon {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		fill: currentcolor;
+	}
+}
+
 /*
  * Spotlight cutout (react-joyride). Light: invisible, the scrim alone leads
  * the eye to the bright cutout. Dark: a 50 % black scrim over a near-black UI
@@ -247,7 +276,7 @@ html[data-oriso-personal-scheme='dark'] {
 	}
 
 	.productTour__spotlightRing {
-		stroke: var(--m3-primary, #ffb4aa);
+		stroke: var(--oriso-primary-text, #ffb4aa);
 		stroke-width: 3px;
 		filter: drop-shadow(0 0 6px var(--m3-primary, #ffb4aa));
 	}
@@ -257,4 +286,72 @@ html[data-oriso-personal-scheme='dark'] {
 // (Joyride z-index 53), so a toast never covers the step's buttons.
 body.productTour--running .MuiSnackbar-root {
 	z-index: 52;
+}
+
+// Practice (P0 Übungen): the step card carries the only way out of the
+// exercise. While a practice dialog is open the card leaves its target and
+// sits at the bottom left, above the dialog and its backdrop (z-index 1500,
+// MUI's tooltip layer, as the removed banner used), so its text and X stay
+// usable.
+
+// The widest dialog that can open during practice: the perspective preview
+// (880 px; supervisor appointment 680 px, call start 560 px, manage
+// supervisors 600 px). Raise it when a wider one joins, so the card never
+// sits beside a dialog it overlaps.
+$practice-dialog-max-width: 880px;
+
+// Room for a 260 px card beside it, with 16 px margin and 16 px gap.
+$practice-card-beside-from: $practice-dialog-max-width + 2 * (260px + 32px);
+
+body:has(.MuiDialog-root)
+	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
+	position: fixed !important;
+	inset: auto auto 16px 16px !important;
+	z-index: 1500 !important;
+	transform: none !important;
+
+	// The arrow would point at a target behind the dialog.
+	.react-joyride__arrow {
+		display: none !important;
+	}
+
+	// Wide screens: beside the widest practice dialog.
+	@media (width >= $practice-card-beside-from) {
+		.productTourTooltip {
+			width: min(
+				400px,
+				calc((100vw - #{$practice-dialog-max-width}) / 2 - 32px)
+			);
+		}
+	}
+}
+
+// Narrower screens (tablets, phones, browser zoom): the card keeps its normal
+// width at the bottom edge, and the dialog keeps clear of it. Its container
+// leaves the card's measured height free (--practice-card-block-size, set by
+// ProductTourTooltip). Where card and dialog together are taller than the
+// screen, the container scrolls: the dialog's X and action row are never
+// under the card, at worst one scroll away.
+@media (width < $practice-card-beside-from) {
+	body:has(
+			.react-joyride__floater .productTourTooltip[data-practice-controls]
+		)
+		.MuiDialog-container {
+		box-sizing: border-box;
+		align-items: flex-start;
+		overflow-y: auto;
+		padding-bottom: calc(var(--practice-card-block-size, 0px) + 32px);
+
+		// Keyboard focus and scrollIntoView stop above the card as well.
+		scroll-padding-bottom: calc(
+			var(--practice-card-block-size, 0px) + 32px
+		);
+
+		.MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+			// Auto margins centre the dialog while it fits and fall back to
+			// the top edge when it does not, so its top stays reachable.
+			margin-block: auto;
+			max-height: none;
+		}
+	}
 }

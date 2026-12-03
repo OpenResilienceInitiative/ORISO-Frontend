@@ -23,6 +23,10 @@
  *   answer goes to "Meine Termine" in the navigation.
  */
 import * as React from 'react';
+import {
+	favouriteCalendarView,
+	readUiPreferences
+} from '../../utils/uiPreferences';
 import { CalendarLinksSection } from './CalendarLinksSection';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -94,11 +98,16 @@ import { notifyDirectLinksChanged } from '../../api/apiDirectLinks';
 import type { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
+import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
-	type InvitationPreset
+	toCirclePresetState,
+	toOpenLinkPresetState,
+	type InvitationPreset,
+	type OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import { useDirectInvitationSetup } from '../conversationCreate/directLink/DirectLinkCreateCard';
+import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { useDirectLinkTopics } from '../conversationCreate/directLink/useDirectLinkTopics';
 import { invitationErrorEntry } from '../directInvitation/invitationErrorSnackbar';
 import {
@@ -244,7 +253,12 @@ const toConversations = (
 					? 'anonymous'
 					: 'oneOnOne',
 			// FE#2325: the person's real avatar, as in the conversation list.
-			avatar: personAvatarOfSession(item, !!ownUserId)
+			avatar: personAvatarOfSession(item, !!ownUserId),
+			// The picker's second line: topic and postcode, as on the card.
+			detail:
+				[item.session.topic?.name, item.session.postcode]
+					.filter(Boolean)
+					.join(' · ') || undefined
 		}));
 
 /**
@@ -276,6 +290,7 @@ export const CalendarPageWired = () => {
 	/* One invitation flow with "Chat erstellen" and the 1:1: the same
 	   "Direkteinladung erlauben" gate, the same share dialog. */
 	const inviteMedia = useDirectLinkMedia(consultant);
+	const invitationOf = useAppointmentInvitations(consultant);
 	const allowGuestInvite = inviteMedia.length > 0;
 	const [sharedInvitation, setSharedInvitation] = useState<DirectLink>();
 	/* #2494 *1: "Neue Person per Direkteinladung …" opens the Direkteinladung
@@ -815,6 +830,11 @@ export const CalendarPageWired = () => {
 		setInvitePreset(preset);
 		calendarInvitation.startWithDetails(medium);
 	};
+	/* FE#2510 *2: "Neuer Eintrag" without a date — door A's open link. */
+	const createOpenLink = (preset: OpenLinkPreset) =>
+		navigate(CREATE_CHAT_PATH, { state: toOpenLinkPresetState(preset) });
+	const createCircle = (names: string[]) =>
+		navigate(CREATE_CHAT_PATH, { state: toCirclePresetState({ names }) });
 
 	const move = async (entry: CalendarEntry, start: Date, end: Date) => {
 		const slot = {
@@ -844,6 +864,47 @@ export const CalendarPageWired = () => {
 				);
 				await notice('moved', entry.sessionId, start, end, entry);
 			}
+		} finally {
+			afterChange();
+		}
+	};
+
+	/**
+	 * #2733: the edit dialog saves time and Art in one reschedule; the
+	 * conversation hears "verschoben" only when the time changed.
+	 */
+	const edit = async (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => {
+		if (entry.sessionId === undefined) return;
+		const slot: Parameters<typeof apiMoveSessionAppointment>[2] = {
+			startTime: start.toISOString(),
+			endTime: end.toISOString()
+		};
+		if (kind) slot.kind = kindToApi(kind);
+		const timeChanged =
+			new Date(entry.start).getTime() !== start.getTime() ||
+			new Date(entry.end).getTime() !== end.getTime();
+		const edited = (all: CalendarEntry[]) =>
+			all.map((e) =>
+				e.id === entry.id
+					? {
+							...e,
+							start: slot.startTime,
+							end: slot.endTime,
+							kind: kind ?? e.kind
+						}
+					: e
+			);
+		setOwn(edited);
+		setNearby(edited);
+		try {
+			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
+			if (timeChanged)
+				await notice('moved', entry.sessionId, start, end, entry);
 		} finally {
 			afterChange();
 		}
@@ -1292,13 +1353,18 @@ export const CalendarPageWired = () => {
 	 * for these days. The profile and the calendar both read it back.
 	 */
 	const saveAbsence = (draft: AbsenceDraft) =>
-		apiSetAbsence(true, draft.message, {
-			start: draft.start,
-			end: draft.end
-		})
+		apiSetAbsence(
+			true,
+			draft.message,
+			// #2500: an absence without dates is stored without days; the weekly
+			// extension and the cancelling are UserService's.
+			draft.kind === 'dated'
+				? { start: draft.start, end: draft.end }
+				: undefined
+		)
 			.then(() => reloadUserData?.())
 			.then(() => reloadEntries());
-	const absence =
+	const absence: Partial<AbsenceDraft> | undefined =
 		consultant && (userData?.absenceStart || userData?.absenceEnd)
 			? {
 					start: userData.absenceStart ?? undefined,
@@ -1306,7 +1372,11 @@ export const CalendarPageWired = () => {
 					message: userData.absenceMessage ?? ''
 				}
 			: consultant
-				? { message: userData?.absenceMessage ?? '' }
+				? {
+						// #2500: an absence switched on without days is the weekly one.
+						kind: userData?.absent ? 'weekly' : undefined,
+						message: userData?.absenceMessage ?? ''
+					}
 				: undefined;
 
 	// CalendarPage shows only the colleagues switched on.
@@ -1409,6 +1479,11 @@ export const CalendarPageWired = () => {
 				role={consultant ? 'consultant' : 'asker'}
 				ownerId={ownerId}
 				initialDate={openOnDay}
+				// #2558 E3: the counsellor's favourite view, if one is set.
+				initialView={favouriteCalendarView(
+					readUiPreferences(userData?.uiPreferences),
+					phone
+				)}
 				state={state}
 				entries={entries}
 				colleagues={colleagues}
@@ -1455,7 +1530,12 @@ export const CalendarPageWired = () => {
 				onInviteNewPerson={
 					consultant && allowGuestInvite ? inviteNewPerson : undefined
 				}
+				onCreateOpenLink={
+					consultant && allowGuestInvite ? createOpenLink : undefined
+				}
+				onCreateCircle={consultant ? createCircle : undefined}
 				onMove={consultant ? move : undefined}
+				onEditAppointment={consultant ? edit : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
 				autoAcceptIds={autoAcceptIds}
@@ -1495,6 +1575,7 @@ export const CalendarPageWired = () => {
 				}
 				onStart={start}
 				onOpenChat={(entry) => openConversation(entry)}
+				invitationOf={invitationOf}
 				onCopyFeed={(url) => navigator.clipboard?.writeText(url)}
 				// Each sync action rejects on failure, so the dialog can say so.
 				onResetFeed={() => apiResetCalendarFeed().then(setSync)}

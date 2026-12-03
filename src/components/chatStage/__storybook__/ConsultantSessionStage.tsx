@@ -39,6 +39,10 @@ import {
 import { config } from '../../../resources/scripts/config';
 import { SidePanel, InfoBanner } from '../SidePanel';
 import { teamCopy } from '../teamChannelCopy';
+import { TeamPanelBanner } from '../TeamPanelBanner';
+import { resolveTeamPanelNotice } from '../teamPanelState';
+import { appendTeamArchivedNotice } from '../../session/sessionHelpers';
+
 import { PanelHeader } from '../PanelHeader';
 import { PanelCallActions } from '../PanelCallActions';
 import { ChannelSwitcherFab } from '../ChannelSwitcherFab';
@@ -77,7 +81,9 @@ import {
 	arrivingClientMessage,
 	mainChatMessages,
 	SESSION_ID,
+	STAGE_AGENCY,
 	stageListItems,
+	stageSession,
 	SUPERVISION_ROOM_ID,
 	SUPERVISOR_MATRIX_ID,
 	SUPERVISOR_NAME,
@@ -134,9 +140,19 @@ export interface ConsultantSessionStageProps {
 	 * Off by default so every existing story keeps its exact two channels.
 	 */
 	withTeam?: boolean;
+	/**
+	 * The open conversation's counselling centre name (default: the short
+	 * fixture name). A long one shows how the line shortens.
+	 */
+	agencyName?: string;
 	teamUnread?: number;
 	/** An existing but still empty team room — the "start it" state. */
 	teamEmpty?: boolean;
+	/**
+	 * The team room was archived when the enquiry was accepted (ADR-016):
+	 * read-only, "Archiviert" in the header and a notice with the date.
+	 */
+	teamArchived?: boolean;
 	fabDefaultOpen?: boolean;
 	/** T1: hide the FAB while a panel is open (its header offers the channels). */
 	fabHidden?: boolean;
@@ -149,8 +165,15 @@ export interface ConsultantSessionStageProps {
 	 * open, so the follow-vs-arrow rule can be watched instead of described.
 	 */
 	arrivals?: string[];
+	/**
+	 * A chat without a composer (read-only, archived). The FAB docks to the
+	 * pane's bottom-right corner (Frank 2026-11-30, *10).
+	 */
+	withoutComposer?: boolean;
 }
 
+/** Story archive date of the team room (ADR-016: archived on accept). */
+const TEAM_ARCHIVE_DATE = '2026-11-24T07:49:25';
 const noop = () => {};
 const handlers = {
 	handleDecryptionErrors: noop,
@@ -167,6 +190,7 @@ const clientParticipant: StackParticipant = {
 };
 const counsellorParticipant: StackParticipant = {
 	userId: COUNSELLOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'mona.s@oriso.invalid',
 	displayName: COUNSELLOR_NAME,
 	firstName: 'Mona',
@@ -174,16 +198,19 @@ const counsellorParticipant: StackParticipant = {
 };
 const teamMateAParticipant: StackParticipant = {
 	userId: TEAM_MATE_A_MATRIX_ID,
+	isCounsellor: true,
 	username: 'jonas.k',
 	displayName: TEAM_MATE_A_NAME
 };
 const teamMateBParticipant: StackParticipant = {
 	userId: TEAM_MATE_B_MATRIX_ID,
+	isCounsellor: true,
 	username: 'aylin.d',
 	displayName: TEAM_MATE_B_NAME
 };
 const supervisorParticipant: StackParticipant = {
 	userId: SUPERVISOR_MATRIX_ID,
+	isCounsellor: true,
 	username: 'bettina.b@oriso.invalid',
 	displayName: SUPERVISOR_NAME,
 	firstName: 'Bettina',
@@ -295,9 +322,12 @@ function MainChat({
 	compactComposer = false,
 	flushComposer = false,
 	arrivals,
-	onBack
+	onBack,
+	withoutComposer = false
 }: {
 	fab?: React.ReactNode;
+	/** No composer: read-only or archived chat. */
+	withoutComposer?: boolean;
 	threadReplies: number;
 	/**
 	 * T41: message bodies that drop into the room one after another while
@@ -485,27 +515,31 @@ function MainChat({
 					{...handlers}
 				/>
 			</div>
-			<MessageSubmitInterfaceComponent
-				placeholder={t('enquiry.write.input.placeholder.consultant')}
-				hideSupervisorAudience
-				mobileUnreadCount={unread}
-				onMobileNavigateBottom={() => {
-					const content =
-						paneRef.current?.querySelector<HTMLElement>(
-							'.session__content'
-						);
-					if (content) {
-						content.scrollTop = content.scrollHeight;
-					}
-					setUnread(0);
-				}}
-				compactHeight={compactComposer}
-				flushCorner={flushComposer ? 'bottom-left' : undefined}
-				onSendButton={noop}
-				isTyping={noop}
-				language="de"
-				onMobileNavigateBack={onBack}
-			/>
+			{!withoutComposer && (
+				<MessageSubmitInterfaceComponent
+					placeholder={t(
+						'enquiry.write.input.placeholder.consultant'
+					)}
+					hideSupervisorAudience
+					mobileUnreadCount={unread}
+					onMobileNavigateBottom={() => {
+						const content =
+							paneRef.current?.querySelector<HTMLElement>(
+								'.session__content'
+							);
+						if (content) {
+							content.scrollTop = content.scrollHeight;
+						}
+						setUnread(0);
+					}}
+					compactHeight={compactComposer}
+					flushCorner={flushComposer ? 'bottom-left' : undefined}
+					onSendButton={noop}
+					isTyping={noop}
+					language="de"
+					onMobileNavigateBack={onBack}
+				/>
+			)}
 			{React.isValidElement(fab)
 				? React.cloneElement(fab as React.ReactElement<any>, {
 						bottomOffset: fabOffset,
@@ -651,9 +685,10 @@ function TeamRoom({
 	focusChannelButton,
 	unread = 0,
 	empty = false,
+	archived = false,
 	compactComposer = false,
 	flushComposer = false
-}: RoomProps & { unread?: number; empty?: boolean }) {
+}: RoomProps & { unread?: number; empty?: boolean; archived?: boolean }) {
 	const { t } = useTranslation();
 	const copy = teamCopy(t);
 	const title = copy('chatStage.panel.team.title');
@@ -666,16 +701,32 @@ function TeamRoom({
 							copy('chatStage.panel.team.systemNotice')
 						)
 					]
-				: [
-						teamSystemNotice(
-							title,
-							copy('chatStage.panel.team.systemNotice')
-						),
-						...teamMessages()
-					],
+				: archived
+					? // Same helper as the app: the room ends with the
+						// platform info card (Frank, 01.12.).
+						appendTeamArchivedNotice(
+							[
+								teamSystemNotice(
+									title,
+									copy('chatStage.panel.team.systemNotice')
+								),
+								...teamMessages()
+							],
+							{
+								roomId: TEAM_ROOM_ID,
+								archiveDate: TEAM_ARCHIVE_DATE
+							}
+						)
+					: [
+							teamSystemNotice(
+								title,
+								copy('chatStage.panel.team.systemNotice')
+							),
+							...teamMessages()
+						],
 		// `copy` is rebuilt each render from `t` (stable per locale).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[t, empty, title]
+		[t, empty, archived, title]
 	);
 	return (
 		<SidePanel
@@ -687,8 +738,14 @@ function TeamRoom({
 				<PanelHeader
 					kind="team"
 					title={title}
-					name={CLIENT_NAME}
+					// Same as the app: "Teamberatung" is the heading, the
+					// case it is about the second line (Frank, 01.12.).
+					name={title}
+					subtitle={CLIENT_NAME}
 					chip={copy('chatStage.panel.team.onlyMarker')}
+					statusChip={
+						archived ? t('teamDiscussion.archivedChip') : undefined
+					}
 					// ADR-002 in reverse: these colleagues are SILENT in the
 					// session room and named here. The client is absent.
 					participants={[
@@ -707,12 +764,14 @@ function TeamRoom({
 				/>
 			}
 			banner={
-				empty ? (
-					<InfoBanner
-						title={copy('chatStage.panel.team.empty.title')}
-						text={copy('chatStage.panel.team.empty.text')}
-					/>
-				) : undefined
+				<TeamPanelBanner
+					notice={resolveTeamPanelNotice({
+						status: archived ? 'ARCHIVED' : 'OPEN',
+						// The system notice alone does not count as a message.
+						hasMessages: !empty
+					})}
+					archiveDate={archived ? TEAM_ARCHIVE_DATE : undefined}
+				/>
 			}
 			timeline={
 				<MessageTimeline
@@ -726,22 +785,25 @@ function TeamRoom({
 				/>
 			}
 			composer={
-				<MessageSubmitInterfaceComponent
-					placeholder={copy(
-						'chatStage.panel.team.composer.placeholder'
-					)}
-					targetRoomId={TEAM_ROOM_ID}
-					targetChannelKind="team"
-					teamDiscussion
-					hideSupervisorAudience
-					compactHeight={compactComposer}
-					flushCorner={flushComposer ? 'bottom-right' : undefined}
-					accent="team"
-					onSendButton={noop}
-					isTyping={noop}
-					language="de"
-					onMobileNavigateBack={onBack}
-				/>
+				// Archived: read-only like the app — no composer.
+				archived ? undefined : (
+					<MessageSubmitInterfaceComponent
+						placeholder={copy(
+							'chatStage.panel.team.composer.placeholder'
+						)}
+						targetRoomId={TEAM_ROOM_ID}
+						targetChannelKind="team"
+						teamDiscussion
+						hideSupervisorAudience
+						compactHeight={compactComposer}
+						flushCorner={flushComposer ? 'bottom-right' : undefined}
+						accent="team"
+						onSendButton={noop}
+						isTyping={noop}
+						language="de"
+						onMobileNavigateBack={onBack}
+					/>
+				)
 			}
 			switcher={switcher}
 		/>
@@ -923,14 +985,29 @@ export function ConsultantSessionStage({
 	withTeam = false,
 	teamUnread = 0,
 	teamEmpty = false,
+	teamArchived = false,
 	fabDefaultOpen = false,
 	fabHidden = true,
 	supervisionCalls = 'both',
 	supervisionAlone = false,
-	arrivals
+	arrivals,
+	withoutComposer = false,
+	agencyName
 }: ConsultantSessionStageProps) {
 	const { t } = useTranslation();
 	const viewportWidth = useViewportWidth();
+	const stageAgency = useMemo(
+		() =>
+			agencyName ? { ...STAGE_AGENCY, name: agencyName } : STAGE_AGENCY,
+		[agencyName]
+	);
+	const providerData = useMemo(
+		() => ({
+			activeSession: stageSession(stageAgency),
+			sessions: stageListItems(stageAgency)
+		}),
+		[stageAgency]
+	);
 	// T15: the stage switches its side room when a channel is picked — from
 	// the panel header's menu, the FAB or the phone's back switcher.
 	const [panel, setPanel] = useState<StagePanel>(initialPanel);
@@ -1129,7 +1206,7 @@ export function ConsultantSessionStage({
 	if (single) {
 		const showSecondary = phone === 'secondary' && panel !== null;
 		return (
-			<ChatStageProviders>
+			<ChatStageProviders {...providerData}>
 				<div
 					className="chatStage chatStage--single"
 					data-cy="chat-stage"
@@ -1152,6 +1229,7 @@ export function ConsultantSessionStage({
 									variant="fullscreen"
 									unread={teamUnread}
 									empty={teamEmpty}
+									archived={teamArchived}
 									onBack={backToMain}
 									switcher={backFab}
 									channels={channels}
@@ -1182,6 +1260,7 @@ export function ConsultantSessionStage({
 								<MainChat
 									hideFabWhileComposing
 									arrivals={arrivals}
+									withoutComposer={withoutComposer}
 									onBack={noop}
 									fab={
 										<ChannelSwitcherFab
@@ -1239,6 +1318,7 @@ export function ConsultantSessionStage({
 				variant={panelVariant}
 				unread={teamUnread}
 				empty={teamEmpty}
+				archived={teamArchived}
 				channels={channels}
 				activeChannelId={activeChannelId}
 				onSelectChannel={selectFromHeader}
@@ -1251,7 +1331,7 @@ export function ConsultantSessionStage({
 	const dual = secondary !== null;
 
 	return (
-		<ChatStageProviders>
+		<ChatStageProviders {...providerData}>
 			<div
 				className="chatStage"
 				data-cy="chat-stage"
@@ -1271,6 +1351,7 @@ export function ConsultantSessionStage({
 							<MainChat
 								fab={desktopFab}
 								arrivals={arrivals}
+								withoutComposer={withoutComposer}
 								compactComposer={dual}
 								flushComposer={dual && flush}
 								threadReplies={
@@ -1299,6 +1380,7 @@ export function ConsultantSessionStage({
 								<MainChat
 									fab={desktopFab}
 									arrivals={arrivals}
+									withoutComposer={withoutComposer}
 									compactComposer={dual}
 									threadReplies={
 										openThreads > 0

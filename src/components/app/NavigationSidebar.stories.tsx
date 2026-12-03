@@ -25,6 +25,7 @@ function RuntimeNavigationRail({
 	railHeightPx,
 	fullMobileShell = false,
 	liveChatViaSidebar = true,
+	hasAssignedConsultant = false,
 	languageOptions,
 	tenantSettings
 }: {
@@ -32,6 +33,7 @@ function RuntimeNavigationRail({
 	layout?: 'desktop' | 'mobile';
 	/** Profile preference "Live Chat über Menü Leiste aktivieren". */
 	liveChatViaSidebar?: boolean;
+	hasAssignedConsultant?: boolean;
 	languageOptions?: string[];
 	/** Desktop only: force a short rail to exercise vertical scroll + pinned logout */
 	railHeightPx?: number;
@@ -50,16 +52,17 @@ function RuntimeNavigationRail({
 		<NavigationStoryShell
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
+			hasAssignedConsultant={hasAssignedConsultant}
 			languageOptions={languageOptions}
 			tenantSettings={tenantSettings}
 			onLogout={() => setLogoutClicked(true)}
+			// FE#1134: both roles; NavigationBar shows it while the profile
+			// pins it ("Anzeige in der Menüleiste", on by default).
 			displayEntry={
-				role === 'asker' ? (
-					<PersonalDisplayControls
-						preferences={displayPreferences}
-						onChange={setDisplayPreferences}
-					/>
-				) : undefined
+				<PersonalDisplayControls
+					preferences={displayPreferences}
+					onChange={setDisplayPreferences}
+				/>
 			}
 			className="navigationSidebarStory"
 			data-logout-clicked={logoutClicked}
@@ -68,7 +71,9 @@ function RuntimeNavigationRail({
 					'--storybook-navigation-direction': isDesktop
 						? 'row'
 						: 'column',
-					'--storybook-navigation-width': isDesktop ? '85px' : '100%',
+					'--storybook-navigation-width': isDesktop
+						? '5.3125rem'
+						: '100%',
 					'--storybook-navigation-max-width':
 						isDesktop || fullMobileShell ? 'none' : '375px',
 					'--storybook-navigation-height': isDesktop
@@ -91,7 +96,13 @@ function RuntimeNavigationRail({
 			}
 		>
 			{fullMobileShell && (
-				<div style={{ flex: 1, minHeight: 0, padding: 24 }}>
+				<div
+					className="navigationSidebarStory__content"
+					// Keyboard users can scroll the list too.
+					tabIndex={0}
+					role="region"
+					aria-label="Inhalt"
+				>
 					<h1>
 						{i18n.t(
 							role === 'consultant'
@@ -99,6 +110,23 @@ function RuntimeNavigationRail({
 								: 'navigation.asker.sessions.large'
 						)}
 					</h1>
+					{/* #2744: rows scroll under the frosted bar. */}
+					{Array.from({ length: 14 }, (_, index) => (
+						<div
+							key={index}
+							className="navigationSidebarStory__row"
+							data-tone={index % 3}
+						>
+							<span aria-hidden />
+							<p>
+								Gespräch {index + 1}
+								<br />
+								<small>
+									Letzte Nachricht vor {index + 2} Min.
+								</small>
+							</p>
+						</div>
+					))}
 				</div>
 			)}
 			{fullMobileShell && (
@@ -152,7 +180,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and a role-specific Display entry stay in view. More opens profile, remaining routes and account actions.'
+					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and the Display entry (pinned by default for both roles, FE#1134) stay in view. More opens profile, remaining routes and account actions.'
 			}
 		}
 	}
@@ -223,6 +251,73 @@ export const RuntimeConsultantRail: Story = {
 
 		await userEvent.click(logoutAction as HTMLElement);
 		await expect(storyShell).toHaveAttribute('data-logout-clicked', 'true');
+	}
+};
+
+/** Extent of the painted glyph (not the svg box) in CSS px. */
+const glyphExtent = (svg: SVGSVGElement) => {
+	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+	svg.querySelectorAll('path, circle, rect, ellipse, polygon').forEach(
+		(shape) => {
+			if (shape.closest('mask, defs, clipPath')) return;
+			const r = shape.getBoundingClientRect();
+			if (!r.width && !r.height) return;
+			[x0, y0] = [Math.min(x0, r.left), Math.min(y0, r.top)];
+			[x1, y1] = [Math.max(x1, r.right), Math.max(y1, r.bottom)];
+		}
+	);
+	return { width: x1 - x0, height: y1 - y0 };
+};
+
+/**
+ * One optical size for every rail icon (Frank, 2026-12-01: "Gespräch" too
+ * big, "Mein Profil" too small). On the desktop rail square glyphs are
+ * 24 px; the profile circle needs ~1.1x a square to read equally large.
+ * Every glyph's longer side stays within 22–28 px (it was 21–32 px).
+ */
+export const RailIconOpticalSize: Story = {
+	args: {
+		role: 'consultant',
+		layout: 'desktop'
+	},
+	play: async ({ canvasElement }) => {
+		const extents = await waitFor(() => {
+			const links = Array.from(
+				canvasElement.querySelectorAll<HTMLAnchorElement>(
+					'.navigation__item__top a[href]'
+				)
+			);
+			const measured = links.flatMap((link) => {
+				const svg = link.querySelector<SVGSVGElement>(
+					'.navigation__icon__single'
+				);
+				if (!svg || link.closest('.navigation__item--nav-tile'))
+					return [];
+				return [
+					{ href: link.getAttribute('href'), ...glyphExtent(svg) }
+				];
+			});
+			expect(measured.length).toBeGreaterThanOrEqual(4);
+			return measured;
+		});
+		const off = extents.filter(({ width, height }) => {
+			const longer = Math.max(width, height);
+			return longer < 22 || longer > 28;
+		});
+		await expect(off).toEqual([]);
+		const profile = extents.find(({ href }) => href === '/profile');
+		const chat = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionView'
+		);
+		const square = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionPreview'
+		);
+		// The profile circle reads at least as large as a square icon, the
+		// chat bubble no larger than the profile circle.
+		await expect(profile!.width).toBeGreaterThan(square!.width * 1.05);
+		await expect(Math.max(chat!.width, chat!.height)).toBeLessThanOrEqual(
+			profile!.width
+		);
 	}
 };
 
@@ -323,6 +418,28 @@ export const RuntimeAskerRail: Story = {
 	}
 };
 
+/** An assigned advice seeker sees the calendar directly before Profile. */
+export const RuntimeAskerRailWithAppointments: Story = {
+	args: {
+		role: 'asker',
+		layout: 'desktop',
+		hasAssignedConsultant: true
+	},
+	parameters: {
+		router: {
+			initialPath: '/sessions/user/view/session/123'
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const links = Array.from(
+			canvasElement.querySelectorAll<HTMLAnchorElement>('a[href]')
+		).map((link) => link.getAttribute('href'));
+		const calendar = links.indexOf('/booking/events');
+		await expect(calendar).toBeGreaterThanOrEqual(0);
+		await expect(links[calendar + 1]).toBe('/profile');
+	}
+};
+
 export const RuntimeConsultantMobile: Story = {
 	args: { role: 'consultant', layout: 'mobile', fullMobileShell: true },
 	globals: {
@@ -332,6 +449,7 @@ export const RuntimeConsultantMobile: Story = {
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement);
 		const bar = root.getByRole('navigation', { name: 'Navigation' });
+		// #2744: counsellors find "Anzeige" under "Mehr", not in the bar.
 		await expect(
 			within(bar).queryByRole('button', { name: 'Anzeige' })
 		).not.toBeInTheDocument();
@@ -483,9 +601,12 @@ export const RuntimeConsultantMobile375Shell: Story = {
 		await expect(language).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect(language).toHaveAttribute('aria-expanded', 'true');
-		await expect(
-			within(dialog).getByRole('button', { name: 'Englisch' })
-		).toBeVisible();
+		// The pills slide in one after another (#2744 motion).
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: 'Englisch' })
+			).toBeVisible()
+		);
 		await userEvent.tab();
 		await userEvent.keyboard('{Escape}');
 		await expect(language).toHaveFocus();
@@ -674,4 +795,257 @@ export const RuntimeAskerRailDisplayEntryDark: Story = {
 	...RuntimeAskerRailDisplayEntry,
 	name: 'Runtime asker rail — Anzeige entry inside the panel, dark',
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } }
+};
+
+/**
+ * Profil → Anzeige → Textgröße 200 % (Frank, 1 Dec 2026: "Die Navigation ist
+ * nicht groß genug"). Labels, icons and the rail itself grow with the text;
+ * no label is cut and every item stays inside the rail.
+ */
+export const RuntimeConsultantRailAt200: Story = {
+	name: 'Consultant rail at 200 % text size',
+	args: { role: 'consultant', layout: 'desktop' },
+	globals: { textSize: '200' },
+	play: async ({ canvasElement }) => {
+		const rail = canvasElement.querySelector<HTMLElement>(
+			'.navigation__wrapper--figma-consultant'
+		)!;
+		await waitFor(() =>
+			expect(rail.getBoundingClientRect().width).toBeCloseTo(170, 0)
+		);
+		const railBounds = rail.getBoundingClientRect();
+		const labels = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.navigation__title--figma'
+			)
+		];
+		await expect(labels.length).toBeGreaterThan(3);
+		for (const label of labels) {
+			await expect(getComputedStyle(label).fontSize).toBe('22px');
+			const bounds = label.getBoundingClientRect();
+			await expect(bounds.left).toBeGreaterThanOrEqual(railBounds.left);
+			await expect(bounds.right).toBeLessThanOrEqual(railBounds.right);
+		}
+		const slot = canvasElement.querySelector<HTMLElement>(
+			'.navigation__icon-slot'
+		)!;
+		await expect(slot.getBoundingClientRect().width).toBe(96);
+	}
+};
+
+/**
+ * #2744 checkpoint 7: the floating phone bar. A compact, centred, frosted
+ * capsule without the grey outline; content scrolls beneath it. The chosen
+ * item is outlined as a whole. Counsellors: Anfragen, Gespräche, Termine,
+ * Mehr ("Anzeige" sits under "Mehr"). Advice seekers: conversations,
+ * Anzeige, Mehr (the timeline sits under "Mehr").
+ */
+const expectFloatingBar = async (
+	canvasElement: HTMLElement,
+	highContrast = false
+) => {
+	const bar = canvasElement.querySelector(
+		'.navigation__mobileBar'
+	) as HTMLElement;
+	const style = getComputedStyle(bar);
+	const bounds = bar.getBoundingClientRect();
+	// No grey band: the capsule has no border of its own. High contrast
+	// trades the veil for an opaque surface with a real edge.
+	await expect(style.borderTopWidth).toBe(highContrast ? '1px' : '0px');
+	// Detached and compact: free space on both sides, centred.
+	await expect(bounds.left).toBeGreaterThanOrEqual(24);
+	await expect(
+		Math.abs(bounds.left - (window.innerWidth - bounds.right))
+	).toBeLessThanOrEqual(1);
+	if (!highContrast) await expect(style.backdropFilter).toContain('blur');
+	await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
+	// Content scrolls beneath the bar and can still reach its end.
+	const content = canvasElement.querySelector(
+		'.navigationSidebarStory__content'
+	) as HTMLElement;
+	await expect(content.getBoundingClientRect().bottom).toBeGreaterThan(
+		bounds.bottom
+	);
+	content.scrollTop = content.scrollHeight;
+	const rows = content.querySelectorAll('.navigationSidebarStory__row');
+	const last = rows[rows.length - 1].getBoundingClientRect();
+	await expect(last.bottom).toBeLessThanOrEqual(bounds.top);
+	content.scrollTop = 0;
+};
+
+export const MobileBarFloatingConsultant: Story = {
+	...RuntimeConsultantMobile,
+	name: '#2744 phone bar — counsellor, frosted over content',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement, globals }) => {
+		await expectFloatingBar(canvasElement, globals.contrast === 'high');
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await expect(
+			within(bar).queryByRole('button', { name: 'Anzeige' })
+		).not.toBeInTheDocument();
+		await expect(
+			within(bar).queryByRole('link', { name: /zeitstrahl/i })
+		).not.toBeInTheDocument();
+		// The outlined item is the whole touch target, at least 44 px.
+		const active = bar.querySelector(
+			'.navigation__item--active'
+		) as HTMLElement;
+		const box = active.getBoundingClientRect();
+		await expect(box.height).toBeGreaterThanOrEqual(44);
+		await expect(box.width).toBeGreaterThanOrEqual(60);
+		// Selected: a soft glass lens; high contrast trades it for a ring.
+		if (globals.contrast === 'high') {
+			await expect(getComputedStyle(active).boxShadow).toContain('inset');
+		} else {
+			await expect(getComputedStyle(active).backgroundColor).not.toBe(
+				'rgba(0, 0, 0, 0)'
+			);
+		}
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialog = within(
+			await within(canvasElement.ownerDocument.body).findByRole(
+				'dialog',
+				{ name: 'Mehr' }
+			)
+		);
+		await waitFor(() =>
+			expect(
+				dialog.getByRole('button', { name: 'Anzeige' })
+			).toBeVisible()
+		);
+		await expect(
+			dialog.getByRole('link', { name: /zeitstrahl/i })
+		).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+	}
+};
+
+export const MobileBarFloatingConsultantDark: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — counsellor, dark',
+	globals: { ...MobileBarFloatingConsultant.globals, scheme: 'dark' }
+};
+
+export const MobileBarFloatingConsultantHighContrast: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — counsellor, high contrast',
+	globals: { ...MobileBarFloatingConsultant.globals, contrast: 'high' }
+};
+
+export const MobileBarFloatingAsker: Story = {
+	...RuntimeAskerMobile,
+	name: '#2744 phone bar — advice seeker, frosted over content',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		await expectFloatingBar(canvasElement);
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await expect(
+			within(bar).getByRole('button', { name: 'Anzeige' })
+		).toBeVisible();
+		await expect(
+			within(bar).queryByRole('link', { name: /zeitstrahl/i })
+		).not.toBeInTheDocument();
+	}
+};
+
+/** #2744: "Mehr" offers what waits for the counsellor as one call to action. */
+export const MobileMoreSmartAction: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — "Mehr" with a call to action',
+	decorators: [
+		(StoryComponent) => (
+			<WithOpenEnquiries total={3}>
+				<StoryComponent />
+			</WithOpenEnquiries>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialog = within(
+			await within(canvasElement.ownerDocument.body).findByRole(
+				'dialog',
+				{ name: 'Mehr' }
+			)
+		);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		await expect(action).toHaveAttribute(
+			'href',
+			'/sessions/consultant/sessionPreview'
+		);
+		await expect(action).toHaveTextContent('3');
+		await waitFor(() =>
+			expect(
+				dialog.getByText('Daten, Abwesenheit, Einstellungen')
+			).toBeVisible()
+		);
+	}
+};
+
+/**
+ * #2744: on a very short screen the "Mehr" card scrolls inside itself, and
+ * the call to action stays pinned at its foot.
+ */
+export const MobileMoreShortScreen: Story = {
+	...MobileMoreSmartAction,
+	name: '#2744 phone bar — "Mehr" on a short screen scrolls inside',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390Landscape', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialogElement = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', { name: 'Mehr' });
+		const dialog = within(dialogElement);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		const surface = action.closest('.m3Dialog__surface') as HTMLElement;
+		const body = action.closest('.m3Dialog__body') as HTMLElement;
+		await waitFor(() =>
+			expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
+		);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+		await expect(
+			surface.getBoundingClientRect().bottom
+		).toBeLessThanOrEqual(view.innerHeight);
+		await waitFor(() =>
+			expect(action.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				surface.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = body.scrollHeight;
+		const logout = dialog.getByRole('button', { name: /Abmelden/ });
+		await waitFor(() =>
+			expect(logout.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				body.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = 0;
+	}
 };

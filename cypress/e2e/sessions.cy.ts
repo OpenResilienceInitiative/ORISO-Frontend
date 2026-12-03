@@ -38,6 +38,11 @@ describe('Sessions', () => {
 		// select; the owner offers it to a colleague via "Beratung weitergeben".
 		it('should show confirmation forwarding the session', () => {
 			generateMultipleConsultantSessions(5);
+			// Keep unrelated shell polling off the missing local API proxy while
+			// the case header and its handover dialog settle.
+			cy.intercept('GET', '**/sessions/consultants/deleted-askers*', []);
+			cy.intercept('GET', '**/call-knocks*', []);
+			cy.intercept('GET', '**/appointments/upcoming*', []);
 			cy.intercept('GET', '**/sessions/*/supervisors*', []);
 			cy.intercept('GET', '**/sessions/*/appointments*', []);
 			cy.intercept('POST', '**/service/matrix/sync/register/*', {
@@ -53,6 +58,10 @@ describe('Sessions', () => {
 					clientConsentRequired: false
 				}
 			]).as('handoverReasons');
+			// Spy only: the status reply comes from mockApi.
+			cy.intercept('GET', '**/service/users/sessions/*/case-handover').as(
+				'handoverStatus'
+			);
 			cy.intercept('POST', '**/case-handover/offers', (req) =>
 				req.reply({
 					requestId: 1,
@@ -82,17 +91,25 @@ describe('Sessions', () => {
 
 			cy.get('#iconH').click();
 			cy.get('#flyout').should('be.visible');
-			cy.get('[data-cy=session-menu-group-handover]').click();
+			// Variant A (#2740): handover is a direct entry, no group to expand.
 			cy.get('[data-cy=session-menu-case-handover]').click();
-			cy.wait(['@handoverRecipients', '@handoverReasons']);
+			// The form needs all three answers before it can be filled in.
+			cy.wait([
+				'@handoverStatus',
+				'@handoverRecipients',
+				'@handoverReasons'
+			]);
+			cy.contains('Übergabeformular wird geladen').should('not.exist');
 			cy.get('[data-testid=supervisor-dialog-person]').should(
 				'be.visible'
 			);
 
-			cy.get('[data-testid=supervisor-dialog-person]').click();
+			cy.get('[data-testid=supervisor-dialog-person] input').type('kim');
 			cy.contains('[role=option]', 'Kim Kollegin').click();
-			cy.get('[data-testid=supervisor-dialog-reason]').click();
-			cy.contains('[role=option]', 'Geplant abwesend').click();
+			cy.contains(
+				'[data-testid=supervisor-dialog-reason] button',
+				'Geplant abwesend'
+			).click();
 			cy.get('[data-testid=supervisor-dialog-confirm]').click();
 
 			cy.wait('@handoverOffer').its('request.body').should('include', {

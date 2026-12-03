@@ -581,5 +581,31 @@ export const fr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Voir dans l’agenda', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Professionnels avec une absence sans date de fin',
+		preheader:
+			'Absences sans date de fin dans votre centre de conseil : {{absentCount}}.',
+		headline: 'Absences sans date de fin',
+		paragraphs: [
+			'Une fois par an, nous listons les professionnels de votre centre de conseil dont l’absence n’a pas de date de fin. Veuillez vérifier si leur compte doit être désactivé ou supprimé.'
+		],
+		listSlot: {
+			header: ['Professionnel', 'Absent depuis'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: {
+			label: 'Ouvrir les professionnels dans l’Admin',
+			href: '{{adminUrl}}'
+		},
+		footnote:
+			'Une absence sans dates se prolonge d’une semaine chaque lundi jusqu’à ce qu’elle soit terminée.',
+		assurance: staffAssurance,
+		footer
 	}
 };

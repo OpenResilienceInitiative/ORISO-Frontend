@@ -90,6 +90,17 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		);
 
 	const [loading, setLoading] = useState<boolean>(true);
+	// A stored choice whose lookup failed (network, 5xx) is not a choice that is
+	// gone: its ids stay in the saved draft until that choice changes, so a
+	// reload after the outage restores it (#2588).
+	const unresolvedIds = useRef<
+		Partial<
+			Pick<
+				SessionStorageData,
+				'mainTopicId' | 'topicId' | 'agencyId' | 'agencyConsultingType'
+			>
+		>
+	>({});
 	const [disabledNextButton, setDisabledNextButton] = useState<boolean>(true);
 	const [hasTopicError, setHasTopicError] = useState<boolean>(false);
 	const [hasAgencyError, setHasAgencyError] = useState<boolean>(false);
@@ -207,16 +218,38 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		(async () => {
 			const registrationData =
 				getSessionStorageData() as RegistrationData;
+			const lookUp = async <T,>(
+				load: () => Promise<T>,
+				ids: typeof unresolvedIds.current
+			): Promise<T | undefined> => {
+				try {
+					return await load();
+				} catch {
+					Object.assign(unresolvedIds.current, ids);
+					return undefined;
+				}
+			};
 
 			if (registrationData.mainTopicId) {
-				registrationData.mainTopic = await apiGetTopicById(
-					registrationData.mainTopicId
+				registrationData.mainTopic = await lookUp(
+					() => apiGetTopicById(registrationData.mainTopicId),
+					{ mainTopicId: registrationData.mainTopicId }
 				);
 			}
 			if (registrationData.agencyId) {
 				// Load agency
-				const agency = await apiGetAgencyById(
-					registrationData.agencyId
+				const agency = await lookUp(
+					() =>
+						apiGetAgencyById(
+							registrationData.agencyId,
+							false,
+							true
+						),
+					{
+						agencyId: registrationData.agencyId,
+						agencyConsultingType:
+							registrationData.agencyConsultingType
+					}
 				);
 				registrationData.agency =
 					agency && registrationData.agencyConsultingType != null
@@ -228,8 +261,9 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 						: agency;
 			}
 			if (registrationData.topicId) {
-				registrationData.topic = await apiGetTopicById(
-					registrationData.topicId
+				registrationData.topic = await lookUp(
+					() => apiGetTopicById(registrationData.topicId),
+					{ topicId: registrationData.topicId }
 				);
 			}
 
@@ -279,6 +313,14 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 
 	const updateRegistrationData = useCallback(
 		(data?: Partial<RegistrationData>) => {
+			// A new choice replaces a stored one that could not be looked up.
+			const unresolved = unresolvedIds.current;
+			if (data && 'mainTopic' in data) delete unresolved.mainTopicId;
+			if (data && 'topic' in data) delete unresolved.topicId;
+			if (data && 'agency' in data) {
+				delete unresolved.agencyId;
+				delete unresolved.agencyConsultingType;
+			}
 			setRegistrationData((registrationData) => {
 				const next = { ...registrationData, ...data };
 				// A registration add-on's ref belongs to the agency it came with: it
@@ -305,12 +347,15 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		const { topic, mainTopic, agency, password, ...sessionStorageData } =
 			registrationData || {};
 
+		const unresolved = unresolvedIds.current;
 		setSessionStorageData({
 			...sessionStorageData,
-			topicId: topic?.id,
-			mainTopicId: mainTopic?.id,
-			agencyId: agency?.id,
-			agencyConsultingType: agency?.consultingType
+			topicId: topic?.id ?? unresolved.topicId,
+			mainTopicId: mainTopic?.id ?? unresolved.mainTopicId,
+			agencyId: agency?.id ?? unresolved.agencyId,
+			agencyConsultingType: agency
+				? agency.consultingType
+				: unresolved.agencyConsultingType
 		});
 	}, [loading, registrationData]);
 

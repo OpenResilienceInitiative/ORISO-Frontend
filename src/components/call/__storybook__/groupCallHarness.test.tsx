@@ -887,11 +887,14 @@ describe('GroupCallWidget Storybook harness', () => {
 			expect(listenerCount(firstService)).toBe(0);
 			expect(listenerCount(nextService)).toBe(4);
 		});
-		await waitFor(() =>
-			expect(widgetApiMocks.instances[0].stop).toHaveBeenCalled()
-		);
+		// The running call keeps its widget channel: the widget negotiated
+		// its capabilities with it once and never does again, so a new one
+		// would leave the call without them ("Verbindung verloren").
+		expect(widgetApiMocks.instances).toHaveLength(1);
+		expect(widgetApiMocks.instances[0].stop).not.toHaveBeenCalled();
 
 		view.unmount();
+		expect(widgetApiMocks.instances[0].stop).toHaveBeenCalled();
 
 		expect(listenerCount(nextService)).toBe(0);
 		resetCallManager();

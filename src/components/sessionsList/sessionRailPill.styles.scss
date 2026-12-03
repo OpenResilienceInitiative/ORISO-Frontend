@@ -44,7 +44,9 @@ $rail-pill-radius: 24px;
 // card rhythm (T5). Seeing it rendered he corrected that: in a 48 px strip
 // 24 px of air between pills reads as a gap, not as rhythm. 8 px keeps the
 // pills separable without letting the column fall apart.
-$rail-pill-gap: 8px;
+// FE#1134 (Frank, 2026-11-30): "höchstens 12, lieber 10–12" — 10 px, now
+// that the rows no longer add the card spacing underneath (see below).
+$rail-pill-gap: 10px;
 
 // Round 1: 16 px slot / 14 px glyph, two per row. Frank: "viel zu klein".
 // One column means the full inner width is available, so the slot grows to
@@ -100,15 +102,9 @@ $rail-pill-padding: 3px;
 		@include list-item-focus-treatment;
 	}
 
-	// A row with new messages is legible before the marks are read.
-	// Declared BEFORE `--active` so the open conversation keeps its #597 ring
-	// when it is also unread (both classes sit on the same element).
-	&--unread {
-		border-color: var(
-			--oriso-unread-indicator-color,
-			var(--m3-error, #cc0000)
-		);
-	}
+	// Unread rows keep their resting line: the filled dot (`__mark--unread`)
+	// says "unread" on its own, a red outline as well was too much
+	// (Frank 2026-11-30, FE#1134).
 
 	// #597: the selected row is a 2 px primary ring, same as the expanded card.
 	&--active {
@@ -187,7 +183,7 @@ $rail-pill-padding: 3px;
 	// the colour of the split button it replaces in the ultra-thin list.
 	&__mark--appointment {
 		background: var(--m3-secondary-container, #646d78);
-		color: #fff;
+		color: var(--m3-on-secondary-container, #fff);
 	}
 
 	// The house's unread language: a filled dot in the unread role — the same
@@ -251,6 +247,14 @@ $rail-pill-padding: 3px;
 	padding: 0;
 	margin: 0;
 	list-style: none;
+
+	// The gap is the whole rhythm. Every rail row is the last child of its
+	// own wrapper, so the card rule `.sessionsListItem:last-child` (15 px)
+	// sat under each one and the visible gap was 23 px (FE#1134).
+	.sessionsListItem,
+	.sessionsListItem:last-child {
+		margin-bottom: 0;
+	}
 }
 
 // The rail's search button (Frank, 2026-11-17): what is left of the search

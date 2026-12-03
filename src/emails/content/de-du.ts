@@ -569,5 +569,28 @@ export const deDu: Record<EmailId, EmailContent> = {
 		cta: { label: 'Im Kalender ansehen', href: '{{calendarUrl}}' },
 		assurance: staffAssurance,
 		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Fachkräfte mit einer Abwesenheit ohne Enddatum',
+		preheader:
+			'Abwesenheiten ohne Enddatum in deiner Beratungsstelle: {{absentCount}}.',
+		headline: 'Abwesenheiten ohne Enddatum',
+		paragraphs: [
+			'Einmal im Jahr listen wir die Fachkräfte deiner Beratungsstelle auf, deren Abwesenheit kein Enddatum hat. Bitte prüfe, ob ihr Konto deaktiviert oder gelöscht werden soll.'
+		],
+		listSlot: {
+			header: ['Fachkraft', 'Abwesend seit'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'Fachkräfte im Admin öffnen', href: '{{adminUrl}}' },
+		footnote:
+			'Eine Abwesenheit ohne Datum verlängert sich jeden Montag um eine Woche, bis sie beendet wird.',
+		assurance: staffAssurance,
+		footer
 	}
 };

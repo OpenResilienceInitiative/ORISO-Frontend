@@ -26,7 +26,10 @@ describe('MessageDisplayName', () => {
 		const { container } = render(
 			<MessageDisplayName
 				{...baseProps}
-				subtitle="14055 Caritasverband Musterstadt Schuldnerberatung Mitte"
+				agency={{
+					postcode: '14055',
+					name: 'Caritasverband Musterstadt Schuldnerberatung Mitte'
+				}}
 			/>
 		);
 
@@ -34,14 +37,21 @@ describe('MessageDisplayName', () => {
 		expect(identity).toBeTruthy();
 		expect(identity?.children).toHaveLength(2);
 		expect(identity?.children[0]?.textContent).toBe('spider pig');
-		expect(identity?.children[1]?.textContent).toBe(
+		const centre = identity?.children[1] as HTMLElement;
+		expect(
+			centre.querySelector('[data-cy="agency-postcode"]')?.textContent
+		).toBe('14055');
+		expect(
+			centre.querySelector('[data-cy="agency-name"]')?.textContent
+		).toBe('Caritasverband Musterstadt Schuldnerberatung Mitte');
+		expect(centre.title).toBe(
 			'14055 Caritasverband Musterstadt Schuldnerberatung Mitte'
 		);
 	});
 
 	it('keeps an identity without an agency to a single name row', () => {
 		const { container } = render(
-			<MessageDisplayName {...baseProps} type="user" subtitle="" />
+			<MessageDisplayName {...baseProps} type="user" agency={null} />
 		);
 
 		const identity = container.querySelector('.messageItem__nameBlock');

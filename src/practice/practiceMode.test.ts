@@ -26,7 +26,7 @@ import {
 import { registerPracticeRestartHandler } from './practiceRestart';
 import { PRACTICE_TOUR_IDS } from './practiceTourIds';
 
-const ACCEPT = 'consultant-practice-accept';
+const ACCEPT = 'consultant-walkthrough';
 const SUPERVISION = 'consultant-practice-supervision';
 
 const progressBody = (tourId: string) =>
@@ -52,11 +52,15 @@ describe('practice mode (module-level core)', () => {
 		globalThis.fetch = originalFetch;
 	});
 
-	it('knows the two practice flows of the spec and the Live-Chat tour (FE#2545)', () => {
+	it('knows the two practice flows of the spec, the Live-Chat, Gesprächskreis, Kalender and Zeitstrahl tours (FE#2545) and Teamberatung', () => {
 		expect([...PRACTICE_TOUR_IDS]).toEqual([
 			ACCEPT,
 			SUPERVISION,
-			'consultant-live-chat'
+			'consultant-live-chat',
+			'consultant-group-circle',
+			'consultant-calendar',
+			'consultant-timeline',
+			'consultant-team-discussion'
 		]);
 	});
 
@@ -103,7 +107,7 @@ describe('practice mode (module-level core)', () => {
 
 	it('refuses an unknown tour id and installs nothing (fail closed)', () => {
 		expect(() =>
-			enterPracticeMode({ tourId: 'consultant-walkthrough' })
+			enterPracticeMode({ tourId: 'consultant-mail-counselling' })
 		).toThrow(/practice tour/i);
 		expect(() => enterPracticeMode({ tourId: '' })).toThrow();
 		expect(isPracticeMode()).toBe(false);
@@ -150,7 +154,7 @@ describe('practice mode (module-level core)', () => {
 			await expect(
 				globalThis.fetch(endpoints.tutorialProgress, {
 					method: 'PUT',
-					body: progressBody('consultant-walkthrough')
+					body: progressBody('consultant-mail-counselling')
 				})
 			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
 		});

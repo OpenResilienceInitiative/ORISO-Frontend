@@ -261,13 +261,13 @@ const buildGroupSession = ({
 		''
 	);
 
-// 1. Group, ≤4 members (design shows individual member avatars).
+// 1. Group, ≤3 members (design shows individual member avatars).
 export const mockGroupSessionSmall = () => ({
 	session: buildGroupSession(),
-	members: makeMembers(4)
+	members: makeMembers(3)
 });
 
-// 2. Group, >4 members (design shows a "+N" overflow badge).
+// 2. Group, >3 members (three faces + a "+N" badge, Frank 1 Dec 2026).
 export const mockGroupSessionLarge = () => ({
 	session: buildGroupSession(),
 	members: makeMembers(27)
@@ -543,8 +543,8 @@ export const mockActiveConversationWithParticipants = () => ({
 	}
 });
 
-// 9. Six visible participants (asker, consultant, four supervisors) → four
-// avatars + "+2" (FE#1193 Job 2); the silent members never count.
+// 9. Six visible participants (asker, consultant, four supervisors) → three
+// faces + a "+3" badge (Frank, 1 Dec 2026); the silent members never count.
 export const mockActiveConversationManyParticipants = () => ({
 	session: buildSingleSession(STATUS_ACTIVE),
 	members: [
@@ -712,8 +712,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Group chat with ≤4 members.
- * Expected (Figma #430): every member avatar is shown (no cap), no overflow badge.
+ * Group chat with ≤3 members.
+ * Expected: every member avatar is shown, no "+N" badge.
  * Uses the canonical 48px stack shared with the 1:1 and side-panel headers.
  */
 export const GroupChatSmall: Story = {
@@ -722,7 +722,7 @@ export const GroupChatSmall: Story = {
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4)
+			).toHaveLength(3)
 		);
 		for (const avatar of canvasElement.querySelectorAll(
 			'[data-cy="participant-avatar"]'
@@ -749,7 +749,7 @@ export const GroupChatHover: Story = {
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4)
+			).toHaveLength(3)
 		);
 		const avatars = canvasElement.querySelectorAll<HTMLElement>(
 			'[data-cy="participant-avatar"]'
@@ -772,9 +772,10 @@ export const GroupChatHover: Story = {
 };
 
 /**
- * Group chat with >4 members (27 here).
- * Expected (#1193 Job 2, Figma #430 cap): four overlapping avatars, then a
- * "+23" chip for the participants that do not fit.
+ * Group chat with >3 members (27 here).
+ * Expected (Frank, 1 Dec 2026 — the session-list card's stack): three
+ * overlapping avatars, then a "+24" badge on the last one that opens the
+ * folded participants.
  */
 export const GroupChatLarge: Story = {
 	render: () => renderGroupHeader(mockGroupSessionLarge()),
@@ -787,12 +788,12 @@ export const GroupChatLarge: Story = {
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toContain('+23');
-			// Current 48px header avatars, the remaining 23 collapse into the chip.
+			).toContain('+24');
+			// Current 48px header avatars, the remaining 24 fold into the badge.
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
 					.length
-			).toBe(4);
+			).toBe(3);
 			for (const avatar of canvasElement.querySelectorAll(
 				'[data-cy="participant-avatar"]'
 			))
@@ -973,10 +974,77 @@ export const ActiveConversation: Story = {
 };
 
 /**
+ * Frank, 2 Dec 2026: name over role, as in the supervision panel header.
+ * The counsellor reads the advice seeker's name and "Ratsuchende:r" under
+ * it; the row stays one 40 px row. The header also stacks above the
+ * timeline so a pennant's bubble ("Übergabe angeboten") is never cut off.
+ */
+export const NameOverRole: Story = {
+	render: () => renderSessionHeader(mockActiveConversation()),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const subtitle = canvasElement.querySelector(
+				'[data-cy="session-header-subtitle"]'
+			);
+			expect(subtitle).not.toBeNull();
+			expect(subtitle?.textContent?.trim()).not.toBe('');
+			const title = canvasElement.querySelector(
+				'.fittedHeaderTitle--withSubtitle h3'
+			);
+			expect(title?.textContent?.trim()).not.toBe('');
+			// Both lines sit inside the header row.
+			const row = canvasElement
+				.querySelector('.sessionInfo__headerWrapper')!
+				.getBoundingClientRect();
+			const sub = subtitle!.getBoundingClientRect();
+			expect(sub.bottom).toBeLessThanOrEqual(row.bottom + 0.5);
+			const header = canvasElement.querySelector('.sessionInfo')!;
+			expect(getComputedStyle(header).position).toBe('relative');
+			expect(Number(getComputedStyle(header).zIndex)).toBeGreaterThan(0);
+		});
+	}
+};
+
+/**
+ * Frank, 2 Dec 2026: the counsellor's name + role block opens the
+ * Ratsuchendenprofil, like the menu row: a real link, reachable by keyboard,
+ * with a hover tint and a focus ring inside its box — the header never moves.
+ */
+export const NameOpensAskerProfile: Story = {
+	name: 'Counsellor — name and role open the Ratsuchendenprofil',
+	render: () => renderSessionHeader(mockActiveConversation()),
+	play: async ({ canvasElement, userEvent }) => {
+		const link = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLAnchorElement>(
+				'[data-cy="session-header-asker-profile"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await expect(link.getAttribute('href')).toMatch(/\/userProfile/);
+		// Label in name: the visible name leads, then what a click does.
+		const title = link.querySelector('h3')!.textContent!.trim();
+		await expect(link.getAttribute('aria-label')!.startsWith(title)).toBe(
+			true
+		);
+		await expect(link.getAttribute('aria-label')).toMatch(
+			/Ratsuchendenprofil öffnen|Open advice seeker profile/
+		);
+		const before = link.getBoundingClientRect();
+		await userEvent.hover(link);
+		link.focus();
+		await expect(link).toHaveFocus();
+		const after = link.getBoundingClientRect();
+		await expect(after.width).toBe(before.width);
+		await expect(after.height).toBe(before.height);
+	}
+};
+
+/**
  * Frank 17.11.2026: on desktop the assigned counsellor's "+" opens a menu —
  * "Supervisor verwalten" (a colleague watches along, the case stays) and
- * "Beratung übergeben" (the case moves to a colleague). The phone keeps its
- * grey "+" ("am Desktop verfügbar") and the ⋮ entry.
+ * "Beratung übergeben" (the case moves to a colleague). On the phone the "+"
+ * opens the supervisor dialog directly (see PhonePlusOpensSupervisorDialog).
  */
 export const PlusMenuSupervisionOrHandover: Story = {
 	globals: { viewport: { value: 'desktop1366', isRotated: false } },
@@ -994,6 +1062,32 @@ export const PlusMenuSupervisionOrHandover: Story = {
 		const menu = await within(document.body).findByRole('menu');
 		await expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
 		await expect(plus).toHaveAttribute('aria-expanded', 'true');
+	}
+};
+
+/**
+ * Frank, 2 Dec 2026: the phone's ⋮ menu has no "Supervisor verwalten" row
+ * any more — the header's "+" is the one way in. On the phone it opens the
+ * supervisor dialog directly (no handover menu there).
+ */
+export const PhonePlusOpensSupervisorDialog: Story = {
+	name: 'Phone — "+" opens the supervisor dialog',
+	globals: phone390Globals,
+	render: () => renderSessionHeader(mockActiveConversation()),
+	play: async ({ canvasElement }) => {
+		const plus = await waitFor(() => {
+			const button = canvasElement.querySelector<HTMLButtonElement>(
+				'.chatroomMainInteractionIcon__add--interactive'
+			);
+			expect(button).not.toBeNull();
+			return button!;
+		});
+		await expect(plus).toBeEnabled();
+		await userEvent.click(plus);
+		const dialog = await within(document.body).findByRole('dialog');
+		await expect(dialog).toHaveTextContent(
+			/Supervision verwalten|Manage supervision/i
+		);
 	}
 };
 
@@ -1200,9 +1294,9 @@ export const ActiveConversationParticipants: Story = {
 			}
 			ancestor = ancestor.parentElement;
 		}
-		// T3/T43: the hairline sits at 16 + 2 + 40 + 6 = 64 px from the
-		// header top (T43: row padding-top 2 — Frank deviates from Figma's 6
-		// by 4 px); the row's box (incl. the 1 px hairline) ends at 65.
+		// T3/T43: the hairline sits at 12 + 2 + 40 + 10 = 64 px from the
+		// header top (Frank, 2 Dec 2026: the row 4 px up, 10 px air under the
+		// avatars); the row's box (incl. the 1 px hairline) ends at 65.
 		const header = canvasElement.querySelector('.sessionInfo')!;
 		const row = canvasElement.querySelector('.sessionInfo__headerWrapper')!;
 		await expect(
@@ -1216,21 +1310,21 @@ export const ActiveConversationParticipants: Story = {
 	}
 };
 
-/** FE#1193 Job 2: beyond four participants the tail folds into "+N". */
+/** Beyond three participants the tail folds into a "+N" badge (Frank, 1 Dec 2026). */
 export const ActiveConversationManyParticipants: Story = {
-	name: 'Active conversation — six participants, "+2"',
+	name: 'Active conversation — six participants, "+3"',
 	render: () => renderSessionHeader(mockActiveConversationManyParticipants()),
 	play: async ({ canvasElement }) => {
 		await waitFor(() => {
 			expect(
 				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(4);
+			).toHaveLength(3);
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toBe('+2');
+			).toBe('+3');
 		});
-		// The "+2" chip sits in the flow, before the title — never over it.
+		// The "+3" badge overhangs the last face but never reaches the title.
 		const chip = canvasElement
 			.querySelector('[data-cy="participant-overflow"]')!
 			.getBoundingClientRect();
@@ -1250,19 +1344,34 @@ export const ActiveConversationManyParticipants: Story = {
  * buttons move into the kebab on the phone is Frank's call (stage v3 review).
  */
 export const ActiveConversationManyParticipantsPhone: Story = {
-	name: 'Active conversation — six participants on the phone (1 + "+5")',
+	name: 'Active conversation — six participants on the phone (faces that fit + "+N")',
 	globals: phone390Globals,
 	render: () => renderSessionHeader(mockActiveConversationManyParticipants()),
 	play: async ({ canvasElement }) => {
+		// Frank, 1 Dec 2026: at least one face, the "+N" badge right next to
+		// it, and more faces wherever the name can spare the room.
 		await waitFor(() => {
-			expect(
-				canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
-			).toHaveLength(1);
+			const faces = canvasElement.querySelectorAll(
+				'[data-cy="participant-avatar"]'
+			).length;
+			expect(faces).toBeGreaterThanOrEqual(1);
+			expect(faces).toBeLessThanOrEqual(3);
 			expect(
 				canvasElement.querySelector('[data-cy="participant-overflow"]')
 					?.textContent
-			).toBe('+5');
+			).toBe(`+${6 - faces}`);
 		});
+		const lastFace = [
+			...canvasElement.querySelectorAll('[data-cy="participant-avatar"]')
+		]
+			.at(-1)!
+			.getBoundingClientRect();
+		const badge = canvasElement
+			.querySelector('[data-cy="participant-overflow"]')!
+			.getBoundingClientRect();
+		// The badge sits on the last face, not somewhere else in the row.
+		await expect(badge.left).toBeLessThan(lastFace.right);
+		await expect(badge.right).toBeGreaterThan(lastFace.right);
 		const { titleRect } = await expectTitleClearOfActions(canvasElement);
 		const stackElement = canvasElement.querySelector(
 			'[data-cy="session-header-participants"]'
@@ -1537,19 +1646,8 @@ const openGroupMenu = async (canvasElement: HTMLElement) => {
 	return { menu: within(menu), trigger: trigger! };
 };
 
-/** Legal links sit in the folded "Einstellungen & Rechtliches" group. */
-const openLegalGroup = async (menu: ReturnType<typeof within>) => {
-	const toggle = menu.getByRole('button', {
-		name: /Einstellungen & Rechtliches/
-	});
-	if (toggle.getAttribute('aria-expanded') !== 'true') {
-		await userEvent.click(toggle);
-	}
-	await waitFor(() =>
-		expect(toggle).toHaveAttribute('aria-expanded', 'true')
-	);
-};
-
+/* Variant A (Frank, 2 Dec 2026): Datenschutz and Impressum are the menu's
+   footer line of text links, no group to open first. */
 const expectSharedEntries = async (menu: ReturnType<typeof within>) => {
 	await expect(
 		menu.getByText('Beratungsstelle: Beratungsstelle Mitte')
@@ -1557,9 +1655,8 @@ const expectSharedEntries = async (menu: ReturnType<typeof within>) => {
 	await expect(
 		menu.getByRole('link', { name: /Informationen & Einstellungen/ })
 	).toBeVisible();
-	await openLegalGroup(menu);
 	await expect(
-		menu.getByRole('button', { name: /Datenschutzerklärung/ })
+		menu.getByRole('button', { name: /Datenschutz/ })
 	).toBeVisible();
 	await expect(menu.getByRole('button', { name: /Impressum/ })).toBeVisible();
 };
@@ -1682,9 +1779,8 @@ const expectNoChatInfoWhenBanned: Story['play'] = async ({ canvasElement }) => {
 	await expect(
 		menu.getByText('Beratungsstelle: Beratungsstelle Mitte')
 	).toBeVisible();
-	await openLegalGroup(menu);
 	await expect(
-		menu.getByRole('button', { name: /Datenschutzerklärung/ })
+		menu.getByRole('button', { name: /Datenschutz/ })
 	).toBeVisible();
 	await expect(
 		menu.queryByRole('link', { name: /Informationen & Einstellungen/ })
@@ -2053,18 +2149,9 @@ export const OneToOneAppointmentWithSupervisor: Story = {
 	}
 };
 
+// 200 % comes from `globals.textSize` (root font-size, like the app).
 const inNarrowPaneAt200 = (header: React.ReactNode) => (
-	<div
-		data-oriso-personal-text-size="200"
-		style={
-			{
-				'maxInlineSize': 320,
-				'--oriso-personal-text-scale': 2
-			} as React.CSSProperties
-		}
-	>
-		{header}
-	</div>
+	<div style={{ maxInlineSize: 320 }}>{header}</div>
 );
 
 const expectWholeHeaderText = async (canvasElement: HTMLElement) => {
@@ -2091,7 +2178,8 @@ export const SingleRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'phone320' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () =>
 		inNarrowPaneAt200(
@@ -2132,7 +2220,8 @@ export const GroupRoomHeaderAt200InNarrowPane: Story = {
 	globals: {
 		viewport: { value: 'tablet820' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	render: () => inNarrowPaneAt200(renderGroupHeader(mockGroupSessionSmall())),
 	play: async ({ canvasElement }) => expectWholeHeaderText(canvasElement)

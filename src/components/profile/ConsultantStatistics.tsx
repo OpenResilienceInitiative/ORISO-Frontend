@@ -13,6 +13,11 @@ import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import MarkChatReadOutlinedIcon from '@mui/icons-material/MarkChatReadOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
+import {
+	FacetIcon,
+	type CalendarEntryFacet
+} from '../calendar/CalendarEntryGlyph';
 import { CSVLink } from 'react-csv';
 import { formatToDDMMYYYY } from '../../utils/dateHelpers';
 import { Headline } from '../headline/Headline';
@@ -62,6 +67,17 @@ const appointmentKinds = [
 	'numberOfOnsiteAppointments',
 	'numberOfChatAppointments'
 ] as const;
+
+/** The calendar's symbol for each appointment kind, so both read the same. */
+const KIND_FACET: Record<
+	(typeof appointmentKinds)[number],
+	CalendarEntryFacet
+> = {
+	numberOfVideoAppointments: 'video',
+	numberOfPhoneAppointments: 'phone',
+	numberOfOnsiteAppointments: 'onsite',
+	numberOfChatAppointments: 'chat'
+};
 
 const figureKeys = [
 	'numberOfAppointments',
@@ -236,15 +252,35 @@ export const ConsultantStatistics = ({
 			className={`statistics__tile${children ? ' statistics__tile--wide' : ''}`}
 			data-figure={key}
 		>
-			<span className="statistics__tileIcon" aria-hidden="true">
-				{icon}
-			</span>
-			<span className="statistics__tileValue">{shown(key)}</span>
-			<span className="statistics__tileLabel">
-				{translate(figureLabelKey(key))}
-			</span>
+			<div className="statistics__tileHead">
+				<span className="statistics__tileIcon" aria-hidden="true">
+					{icon}
+				</span>
+				<span className="statistics__tileValue">{shown(key)}</span>
+				<span className="statistics__tileLabel">
+					{translate(figureLabelKey(key))}
+				</span>
+			</div>
 			{children}
 		</div>
+	);
+
+	const kind = (
+		key:
+			| (typeof appointmentKinds)[number]
+			| 'numberOfCancelledAppointments',
+		icon: React.ReactNode,
+		className?: string
+	) => (
+		<li key={key} className={className} data-kind={key}>
+			<span className="statistics__kindIcon" aria-hidden="true">
+				{icon}
+			</span>
+			<span className="statistics__kindLabel">
+				{translate(`profile.statistics.kind.${key}`)}
+			</span>
+			<strong className="statistics__kindValue">{shown(key)}</strong>
+		</li>
 	);
 
 	return (
@@ -303,26 +339,14 @@ export const ConsultantStatistics = ({
 						<EventOutlinedIcon />,
 						'numberOfAppointments',
 						<ul className="statistics__kinds">
-							{appointmentKinds.map((key) => (
-								<li key={key}>
-									<span>
-										{translate(
-											`profile.statistics.kind.${key}`
-										)}
-									</span>
-									<strong>{shown(key)}</strong>
-								</li>
-							))}
-							<li className="statistics__kinds--cancelled">
-								<span>
-									{translate(
-										'profile.statistics.kind.numberOfCancelledAppointments'
-									)}
-								</span>
-								<strong>
-									{shown('numberOfCancelledAppointments')}
-								</strong>
-							</li>
+							{appointmentKinds.map((key) =>
+								kind(key, <FacetIcon facet={KIND_FACET[key]} />)
+							)}
+							{kind(
+								'numberOfCancelledAppointments',
+								<EventBusyOutlinedIcon />,
+								'statistics__kinds--cancelled'
+							)}
 						</ul>
 					)}
 					{tile(<PeopleOutlineIcon />, 'numberOfAssignedSessions')}

@@ -19,6 +19,7 @@ import { Context as ResponsiveContext } from 'react-responsive';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
 import { MatrixEvent } from 'matrix-js-sdk';
+import { Editor } from '@tiptap/core';
 import { SessionStream } from './SessionStream';
 // Preload the real lazy composer during collection; interaction timers must not
 // measure Vite's first compilation of this large module.
@@ -140,6 +141,11 @@ vi.mock('../../api/apiCalendar', async (original) => ({
 vi.mock('../../api/apiDirectLinks', async (original) => ({
 	...(await original<typeof import('../../api/apiDirectLinks')>()),
 	apiGetOwnDirectLinks: async () => []
+}));
+// FE#2676: the header reads the owner's open handover offer.
+vi.mock('../../api/apiCaseHandover', async (original) => ({
+	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverStatus: async () => null
 }));
 vi.mock('../../api/apiGetAgencyConsultantList', () => ({
 	apiGetAgencyConsultantList: async () => [],
@@ -352,7 +358,6 @@ function openEnquiry(
 		allowDeleting?: boolean;
 		/** Owner the reload reports once the case has left the enquiry state. */
 		reloadedConsultant?: string;
-		width?: number;
 	} = {}
 ) {
 	const status = options.status ?? 1;
@@ -583,6 +588,58 @@ it.each([
 	}
 );
 
+it('keeps typing announcements independent in the client and supervision composers', async () => {
+	boundary.rooms.set(SUPERVISION, room(SUPERVISION, []));
+	boundary.getSupervisors.mockResolvedValue([
+		{
+			supervisorConsultantId: 'supervisor',
+			matrixRoomId: SUPERVISION
+		}
+	]);
+	const sendTyping = vi
+		.spyOn(chatTransportService, 'sendTyping')
+		.mockResolvedValue(undefined);
+	const view = openEnquiry(SESSION_LIST_TYPES.MY_SESSION, {
+		status: 2,
+		consultantUsername: 'consultant',
+		supervisionChannel: true
+	});
+	const getEditor = (pane: string) => {
+		const textbox = view.container.querySelector(
+			`${pane} [contenteditable="true"]`
+		);
+		if (
+			!textbox ||
+			!('editor' in textbox) ||
+			!(textbox.editor instanceof Editor)
+		) {
+			throw new Error(`No shared editor in ${pane}`);
+		}
+		return textbox.editor;
+	};
+	const main = await waitFor(() => getEditor('.chatStage__mainPane'));
+	const supervision = await waitFor(() => getEditor('.chatStage__panel'));
+
+	act(() => supervision.commands.insertContent('Interner Entwurf'));
+	expect(sendTyping.mock.calls).toEqual([[SUPERVISION, true]]);
+	act(() => main.commands.insertContent('Nachricht an die Ratsuchende'));
+	expect(sendTyping.mock.calls).toEqual([
+		[SUPERVISION, true],
+		[MAIN, true]
+	]);
+	act(() => supervision.commands.clearContent());
+	await waitFor(() =>
+		expect(sendTyping.mock.calls).toEqual([
+			[SUPERVISION, true],
+			[MAIN, true],
+			[SUPERVISION, false]
+		])
+	);
+	expect(main.getText()).toBe('Nachricht an die Ratsuchende');
+	view.unmount();
+	expect(sendTyping).toHaveBeenLastCalledWith(MAIN, false);
+}, 20000);
+
 it('reports a thread the card really shows, and not one only the URL asks for', async () => {
 	vi.spyOn(document, 'hasFocus').mockReturnValue(true);
 	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, {
@@ -695,7 +752,7 @@ it('keeps the original enquiry available after an opening error and retries into
 	expect(screen.queryByRole('alert')).toBeNull();
 }, 20000);
 
-it('shows an empty archived team discussion without inviting the counsellor to write', async () => {
+it('says an empty archived team discussion is archived, without inviting the counsellor to write', async () => {
 	boundary.open.mockResolvedValue({ matrixRoomId: TEAM, status: 'ARCHIVED' });
 	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, { teamChannel: true });
 	await waitFor(
@@ -703,7 +760,16 @@ it('shows an empty archived team discussion without inviting the counsellor to w
 			const panel = view.container.querySelector(
 				'.chatStage__panel .sidePanel'
 			);
-			expect(panel?.textContent).toContain(
+			// Frank (01.12.): archived must not look merely empty.
+			expect(
+				panel?.querySelector('[data-cy="team-chat-archived-banner"]')
+					?.textContent
+			).toContain('teamDiscussion.archivedBanner');
+			expect(
+				panel?.querySelector('[data-cy="panel-header-status"]')
+					?.textContent
+			).toBe('teamDiscussion.archivedChip');
+			expect(panel?.textContent).not.toContain(
 				'notifications.center.preview.empty'
 			);
 			expect(panel?.textContent).not.toContain(
@@ -745,6 +811,15 @@ it('keeps archived team history readable without a composer when the server repo
 				'.chatStage__panel .sidePanel'
 			);
 			expect(panel?.textContent).toContain(history);
+			// Archived with history (Frank, 01.12.): the header says
+			// "Archiviert" and the room ends with a closing system message.
+			expect(
+				panel?.querySelector('[data-cy="panel-header-status"]')
+					?.textContent
+			).toBe('teamDiscussion.archivedChip');
+			expect(panel?.textContent).toContain(
+				'chatStage.panel.team.archivedNotice.title'
+			);
 			expect(
 				panel?.querySelector(
 					'[contenteditable="true"], textarea, [role="textbox"]'
@@ -1394,7 +1469,7 @@ it.each(['case change', 'case round trip', 'account change', 'unmount'])(
 	20000
 );
 it('keeps practice enquiries free of the new real rejection command', async () => {
-	enterPracticeMode({ tourId: 'consultant-practice-accept' });
+	enterPracticeMode({ tourId: 'consultant-walkthrough' });
 	openEnquiry(SESSION_LIST_TYPES.ENQUIRY, { id: -4711 });
 	await screen.findByRole('button', { name: 'enquiry.acceptButton.known' });
 	expect(
@@ -1925,7 +2000,58 @@ it('switches an open team chat off from "Weitere Funktionen" after the confirmat
 	).toContain('teamDiscussion.closed.title');
 }, 20000);
 
+const teamHistory = () =>
+	boundary.rooms.set(
+		TEAM,
+		room(TEAM, [
+			new MatrixEvent({
+				event_id: '$team-before-accept',
+				room_id: TEAM,
+				sender: '@colleague:test',
+				type: 'm.room.message',
+				origin_server_ts: Date.now(),
+				content: {
+					msgtype: 'm.text',
+					body: 'Vor der Annahme besprochen.'
+				}
+			})
+		])
+	);
+
+it('after accept: an archived team chat nobody ever wrote in is not offered at all (Frank, 01.12.)', async () => {
+	boundary.getTeam.mockResolvedValue({
+		matrixRoomId: TEAM,
+		status: 'ARCHIVED'
+	});
+	boundary.rooms.set(TEAM, room(TEAM, []));
+	openEnquiry(SESSION_LIST_TYPES.MY_SESSION, { status: 2 });
+	await waitFor(() => expect(boundary.getTeam).toHaveBeenCalled());
+	const [trigger] = await screen.findAllByRole('button', {
+		name: /app\.menu/
+	});
+	fireEvent.click(trigger);
+	// The menu is open (its other entries render) but has no team chat.
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-cy^="session-menu-"]')
+		).not.toBeNull()
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-cy="session-menu-team-chat"]')
+		).toBeNull()
+	);
+	// Nor anywhere else: no header entry, no channel card row.
+	expect(
+		document.querySelector('[data-cy="session-header-team-chat"]')
+	).toBeNull();
+	expect(
+		document.querySelector('[data-cy="channel-switcher-item-team"]')
+	).toBeNull();
+}, 20000);
+
 it('after accept with "Team-Chat nach Annahme" off: "Weitere Funktionen" opens the archived team chat read-only, without chip or switch (FE#2491)', async () => {
+	teamHistory();
 	boundary.getTeam.mockResolvedValue({
 		matrixRoomId: TEAM,
 		status: 'ARCHIVED'

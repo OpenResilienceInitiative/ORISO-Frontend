@@ -63,7 +63,11 @@ vi.mock('../../api', async (original) => ({
 }));
 
 vi.mock('../furtherCounselling/RecommendFurtherCounsellingDialog', () => ({
-	RecommendFurtherCounsellingDialog: () => null
+	RecommendFurtherCounsellingDialog: ({ onSent }: { onSent: () => void }) => (
+		<button type="button" onClick={onSent}>
+			Send recommendation
+		</button>
+	)
 }));
 
 const sessionItem = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -177,6 +181,29 @@ describe('SessionMenu — Weitere Beratung empfehlen', () => {
 			activeSession: oneOnOne(sessionItem(1))
 		});
 		expect(menuText()).toContain(RECOMMEND);
+	});
+
+	it('announces a sent recommendation in a region that outlives the dialog', async () => {
+		renderMenu({
+			user: counsellor,
+			activeSession: oneOnOne(sessionItem(1))
+		});
+		const announcement = screen.getByRole('status');
+		expect(announcement.textContent).toBe('');
+
+		fireEvent.click(screen.getByText(RECOMMEND));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Send recommendation' })
+		);
+
+		await waitFor(() =>
+			expect(announcement.textContent).toBe(
+				'furtherCounselling.recommend.sentAnnouncement'
+			)
+		);
+		expect(
+			screen.queryByRole('button', { name: 'Send recommendation' })
+		).toBeNull();
 	});
 
 	it.each([

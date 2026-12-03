@@ -8,6 +8,11 @@ import {
 	serverBackedSecretStorage
 } from './matrixRecoveryAccountData';
 import type { MatrixClient } from 'matrix-js-sdk';
+import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
+import {
+	ensureKeyBackupActive,
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+} from './matrixKeyBackupActivation';
 import {
 	SECRET_STORAGE_ALGORITHM_V1_AES,
 	type SecretStorageKeyDescription,
@@ -297,6 +302,8 @@ export const setUpRecovery = async (client: MatrixClient): Promise<string> => {
 					);
 				}
 			});
+			// FE#2637: park the first dehydrated device while the new key is in scope.
+			await startConfiguredDeviceDehydration(client, 'setup');
 			if (generated.privateKey) {
 				const storage = serverBackedSecretStorage(client, {
 					getSecretStorageKey: (keys, name) =>
@@ -356,6 +363,15 @@ export const recoverWithKey = async (
 		new Map([[rootId, privateKey]]),
 		async () => {
 			await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+			// #2710: the SDK does not re-check the backup after the key is
+			// cached; activate it now so missing keys are fetched on demand.
+			// Bounded like the sign-in attempt: a stalled lookup must not block
+			// the restore below.
+			await withTimeout(
+				ensureKeyBackupActive(client),
+				KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
+				'Key backup activation timed out'
+			).catch(() => undefined);
 			const result = await crypto.restoreKeyBackup();
 
 			// bootstrapCrossSigning may generate a replacement identity when secrets
@@ -416,6 +432,8 @@ export const recoverWithKey = async (
 					'Existing cross-signing identity could not be imported'
 				);
 			await crypto.crossSignDevice(deviceId);
+			// FE#2637: read the keys parked while no device of ours was running.
+			await startConfiguredDeviceDehydration(client, 'recovery');
 			await restoreDraftKey(client, storage, privateKey, rootId);
 			return { imported: result.imported, total: result.total };
 		}

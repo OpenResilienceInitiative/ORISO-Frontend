@@ -149,6 +149,8 @@ export interface EventActionParams {
 	maintenanceStart?: string | null;
 	/** #876 planned maintenance end, `HH:mm`. */
 	maintenanceEnd?: string | null;
+	/** #2500: how many appointments and group dates an absence cancelled. */
+	cancelled?: number | null;
 	/** #876 public status page; only http(s) survives parsing. */
 	statusUrl?: string | null;
 	/** ADDON_NOTIFICATION: the add-on, its app and the slot a click opens. */

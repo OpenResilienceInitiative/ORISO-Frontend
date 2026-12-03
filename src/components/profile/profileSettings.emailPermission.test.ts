@@ -13,8 +13,8 @@ vi.mock('../../globalState', () => ({
 vi.mock('./SecurityPrivacySettings', () => ({
 	SecurityPrivacySettings: () => null
 }));
-vi.mock('./ConsultantNotifications', () => ({
-	ConsultantNotifications: () => null
+vi.mock('./NotificationsCard', () => ({
+	NotificationsCard: () => null
 }));
 vi.mock('./EmailNotifications', () => ({ EmailNotification: () => null }));
 vi.mock('./NotificationSettings', () => ({
@@ -28,11 +28,11 @@ vi.mock('./BrowserNotifications', () => ({
 	BrowserNotification: () => null
 }));
 vi.mock('./Locale', () => ({ Locale: () => null }));
+vi.mock('../../features/personal-display/DisplayViaSidebarSetting', () => ({
+	DisplayViaSidebarSetting: () => null
+}));
 vi.mock('../timelineSettings/TimelineSettings', () => ({
 	TimelineSettings: () => null
-}));
-vi.mock('../directLinks/MyDirectLinksPanel', () => ({
-	MyLinksSettings: () => null
 }));
 vi.mock(
 	'../../features/keyboard-shortcuts/components/KeyboardShortcutsSettings',
@@ -52,7 +52,6 @@ const emailPanelShown = (
 	const group = profileRoutesSettings(
 		[],
 		{ releaseToggles: { enableNewNotifications } } as AppConfigInterface,
-		true,
 		tenantSettings
 	).find((entry) => isTabGroup(entry) && entry.url === '/email');
 	if (!group || !isTabGroup(group)) throw new Error('missing tab');

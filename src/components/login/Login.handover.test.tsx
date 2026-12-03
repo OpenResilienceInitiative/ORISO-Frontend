@@ -26,6 +26,7 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
+import { prefetchAppChunks } from '../app/appChunks';
 import { setAppConfig } from '../../utils/appConfig';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { TWO_FACTOR_TYPES } from '../twoFactorAuth/twoFactorAuthConstants';
@@ -63,8 +64,9 @@ vi.mock('../../hooks/useAppConfig', () => ({
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('../app/appChunks', () => ({
-	warmAppChunks: vi.fn(),
-	warmCryptoEngine: vi.fn()
+	prefetchAppChunks: vi.fn(),
+	warmCryptoEngine: vi.fn(),
+	warmWhenIdle: vi.fn(() => () => undefined)
 }));
 vi.mock('../twoFactorAuth/TwoFactorAuthResendMail', () => ({
 	TwoFactorAuthResendMail: ({ onResend }: any) => (
@@ -176,6 +178,21 @@ describe('Login hands over behind one loading screen', () => {
 				.querySelector('.loginForm__pane')
 				?.hasAttribute('inert')
 		).toBe(true);
+	});
+
+	it('starts downloading the app while the name is typed, before the press (#2774)', async () => {
+		vi.mocked(prefetchAppChunks).mockClear();
+		let prefetchedBeforePress = 0;
+		vi.mocked(autoLogin).mockImplementation((async () => {
+			prefetchedBeforePress =
+				vi.mocked(prefetchAppChunks).mock.calls.length;
+			await new Promise<void>(() => undefined);
+		}) as never);
+
+		signIn(vi.fn().mockResolvedValue(counsellor));
+
+		await waitFor(() => expect(autoLogin).toHaveBeenCalled());
+		expect(prefetchedBeforePress).toBeGreaterThan(0);
 	});
 
 	it('covers the page from accepted credentials until the document load', async () => {

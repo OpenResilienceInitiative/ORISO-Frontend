@@ -409,7 +409,7 @@ body.conversationCreate--active .navigation__wrapper {
 
 		.personSelectMenu__toggle {
 			background: $cc-primary;
-			color: var(--m3-on-primary-container, #ffe2de);
+			color: var(--m3-on-primary, #ffffff);
 		}
 	}
 
@@ -531,6 +531,7 @@ body.conversationCreate--active .navigation__wrapper {
 
 			&:hover {
 				background: var(--m3-primary-container, #cc1e1c);
+				color: var(--m3-on-primary-container, #ffe2de);
 			}
 		}
 
@@ -672,6 +673,7 @@ body.conversationCreate--active .navigation__wrapper {
 
 			&:hover {
 				background: var(--m3-primary-container, #cc1e1c);
+				color: var(--m3-on-primary-container, #ffe2de);
 			}
 		}
 	}
@@ -761,7 +763,7 @@ body.conversationCreate--active .navigation__wrapper {
 		align-items: center;
 		background: $cc-secondary;
 		border-radius: 20px;
-		color: var(--m3-on-primary, #ffffff);
+		color: var(--m3-on-secondary, #ffffff);
 		display: flex;
 		flex-shrink: 0;
 		height: 40px;
@@ -795,7 +797,7 @@ body.conversationCreate--active .navigation__wrapper {
 	&__panelMenu {
 		align-items: center;
 		background: var(--m3-surface, #ffffff);
-		border: 1px solid #ffd1d1;
+		border: 1px solid var(--m3-primary-fixed, #ffd1d1);
 		border-radius: 32px;
 		color: $cc-on-surface-variant;
 		cursor: pointer;

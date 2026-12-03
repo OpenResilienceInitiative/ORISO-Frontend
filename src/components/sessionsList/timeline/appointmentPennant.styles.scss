@@ -23,7 +23,7 @@
 		var(--m3-primary-fixed, #ffdad5)
 	);
 	--pennant-on-accent: var(--oriso-topic-tag-fg, #930008);
-	--pennant-edge: var(--m3-primary-fixed-dim, #ffb4aa);
+	--pennant-edge: var(--oriso-outline-rest, #ffb4aa);
 
 	border: 1px solid var(--pennant-edge);
 	border-top: 0;
@@ -262,4 +262,27 @@
 // In dark the pennant body takes its accent fill, which that ink is made for.
 html[data-oriso-personal-scheme='dark'] .appointmentPennant {
 	background: var(--pennant-accent);
+}
+
+// Frank, 2026-12-01: the owner's open handover offer hangs beside the topic
+// (dashed: nobody answered yet; solid: the colleague declined). Its icon
+// ships with a fixed fill, so the bubble's ink is set on the path.
+.appointmentPennant.appointmentPennant--handover
+	.appointmentPennant__bubble
+	svg
+	path {
+	fill: currentColor;
+}
+
+.roomAppointmentPennants.roomHandoverPennant > .appointmentPennant {
+	min-width: auto;
+}
+
+// Beside other pennants it keeps only its bubble; the tooltip and the
+// accessible name still say what it is (Frank: "mit einem Hovern … sehe,
+// was da gemeint ist").
+.sessionInfo__metaInfo:has(.roomHandoverPennant ~ .roomAppointmentPennants)
+	.roomHandoverPennant
+	.appointmentPennant__label {
+	display: none;
 }

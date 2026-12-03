@@ -182,14 +182,15 @@ vi.mock('../../resources/img/icons/close.svg', () => ({
 // Route params are controllable per test: edit route carries
 // /:groupId/:sessionId, the create route carries none.
 const routerState = vi.hoisted(() => ({
-	params: { groupId: 'group-1', sessionId: '77' } as Record<string, string>
+	params: { groupId: 'group-1', sessionId: '77' } as Record<string, string>,
+	locationState: null as unknown
 }));
 vi.mock('react-router-dom', async () => {
 	const actual = await vi.importActual<any>('react-router-dom');
 	return {
 		...actual,
 		useNavigate: () => vi.fn(),
-		useLocation: () => ({ state: null }),
+		useLocation: () => ({ state: routerState.locationState }),
 		useParams: () => routerState.params
 	};
 });
@@ -295,6 +296,53 @@ describe('CreateConversationView – formats the Träger has switched off', () =
 
 		expect(await screen.findByText(CIRCLE_CARD)).toBeTruthy();
 		expect(screen.queryByText(INTERNAL_CARD)).toBeNull();
+	});
+
+	// FE#2545: with the circle as the only format the picker, and with it
+	// the topic choice of screen 1, is skipped. The settings must offer the
+	// topic then, or "Erstellen" can never become ready.
+	it('offers the topic in the settings when the circle is the only format', async () => {
+		tenantState.settings = {
+			featureGroupChatV2Enabled: true,
+			featureInternalGroupChatEnabled: false,
+			featureDirectInviteChatEnabled: false,
+			featureDirectInviteAudioEnabled: false,
+			featureDirectInviteVideoEnabled: false,
+			activeLanguages: ['de']
+		};
+
+		renderCreateFlow();
+
+		expect(
+			await screen.findByText('groupChat.circle.createLabel')
+		).toBeTruthy();
+		expect(
+			screen.getByRole('button', { name: 'groupChat.circle.topicLabel' })
+		).toBeTruthy();
+	});
+	// FE#2744 *6: several advice seekers picked in the calendar's phone
+	// search open the Gesprächskreis with their names as a hint.
+	it('opens the Gesprächskreis with the names from the calendar search', async () => {
+		tenantState.settings = {
+			featureGroupChatV2Enabled: true,
+			activeLanguages: ['de']
+		};
+		routerState.locationState = {
+			circlePreset: { names: ['mutige_eule', 'ruhiges_yak'] }
+		};
+
+		try {
+			renderCreateFlow();
+
+			expect(
+				await screen.findByText('groupChat.circle.createLabel')
+			).toBeTruthy();
+			expect(
+				screen.getByTestId('circle-preset-note').textContent
+			).toContain('groupChat.format.fromCalendarCircle');
+		} finally {
+			routerState.locationState = null;
+		}
 	});
 });
 

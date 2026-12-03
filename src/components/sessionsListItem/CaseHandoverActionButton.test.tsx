@@ -17,13 +17,19 @@ const labels: CaseHandoverActionLabels = {
 	accessGranted: 'Access granted',
 	accessDenied: 'Access denied',
 	selectCase: 'Select case',
-	menuLabel: 'Case handover options',
-	selectMultipleTitle: 'Select multiple conversations',
-	selectMultipleDescription: 'Select several cases at once.',
-	confirmSelectionTitle: 'Confirm selection',
-	confirmSelectionDescription: 'Proceed with the current selection.',
-	deselectTitle: 'Deselect and close',
-	deselectDescription: 'Deselects everything and closes batch mode.'
+	menuLabel: 'Case handover options'
+};
+
+/** The select button's options; "Request access" itself has no menu (ADR-024 #7). */
+const selectMenu = {
+	batchMode: true,
+	batchMenuItems: [
+		{
+			key: 'selectAllOfCounsellor',
+			title: 'Select all cases of Patty',
+			onSelect: () => undefined
+		}
+	]
 };
 
 const anchorToggleAt = (rect: Partial<DOMRect>) =>
@@ -57,7 +63,11 @@ describe('CaseHandoverActionButton menu', () => {
 		document.body.appendChild(clippingCard);
 
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />,
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>,
 			{ container: clippingCard }
 		);
 		openMenu();
@@ -70,7 +80,11 @@ describe('CaseHandoverActionButton menu', () => {
 		window.innerWidth = 1024;
 
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 
@@ -104,6 +118,7 @@ describe('CaseHandoverActionButton menu', () => {
 				labels={labels}
 				state="requestAccess"
 				surfaceRef={{ current: card }}
+				{...selectMenu}
 			/>,
 			{ container: card }
 		);
@@ -118,7 +133,11 @@ describe('CaseHandoverActionButton menu', () => {
 
 	it('still closes on an outside click once portalled', () => {
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 		expect(screen.queryByRole('menu')).not.toBeNull();
@@ -130,12 +149,72 @@ describe('CaseHandoverActionButton menu', () => {
 
 	it('keeps the menu open when clicking inside it', () => {
 		render(
-			<CaseHandoverActionButton labels={labels} state="requestAccess" />
+			<CaseHandoverActionButton
+				labels={labels}
+				state="requestAccess"
+				{...selectMenu}
+			/>
 		);
 		openMenu();
 
 		fireEvent.mouseDown(screen.getByRole('menu'));
 
 		expect(screen.queryByRole('menu')).not.toBeNull();
+	});
+});
+
+describe('CaseHandoverActionButton in selection mode (FE#2040)', () => {
+	afterEach(cleanup);
+
+	it.each(['awaitingApproval', 'accessGranted'] as const)(
+		'gives the %s pill the whole free row, like the select button',
+		(state) => {
+			render(
+				<CaseHandoverActionButton
+					labels={labels}
+					state={state}
+					batchMode
+				/>
+			);
+			const action = screen
+				.getByRole('button', { name: labels[state] })
+				.closest('.sessionsListItem__handoverAction');
+			expect(
+				action?.classList.contains(
+					'sessionsListItem__handoverAction--wide'
+				)
+			).toBe(true);
+			expect(
+				action?.classList.contains(
+					'sessionsListItem__handoverAction--select'
+				)
+			).toBe(false);
+		}
+	);
+
+	it('uses the short pending label in the selection list', () => {
+		render(
+			<CaseHandoverActionButton
+				labels={{ ...labels, awaitingApprovalShort: 'Requested' }}
+				state="awaitingApproval"
+				batchMode
+			/>
+		);
+		expect(screen.getByRole('button', { name: 'Requested' })).toBeTruthy();
+	});
+
+	it('keeps the pill compact outside selection mode', () => {
+		render(
+			<CaseHandoverActionButton
+				labels={labels}
+				state="awaitingApproval"
+			/>
+		);
+		expect(
+			screen
+				.getByRole('button', { name: labels.awaitingApproval })
+				.closest('.sessionsListItem__handoverAction')
+				?.classList.contains('sessionsListItem__handoverAction--wide')
+		).toBe(false);
 	});
 });

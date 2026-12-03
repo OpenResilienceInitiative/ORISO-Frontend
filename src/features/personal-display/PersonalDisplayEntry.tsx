@@ -40,8 +40,14 @@ export const PersonalDisplayEntry = ({
 }: {
 	placement?: DisplayPlacement;
 }) => {
-	const { showAskerEntry, preferences, update } = usePersonalDisplay();
-	return showAskerEntry ? (
+	const { available, showAskerEntry, preferences, update } =
+		usePersonalDisplay();
+	// Navigation (FE#1134): counsellors and askers alike; whether it is pinned
+	// into the rail ("Anzeige in der Menüleiste") is decided by the
+	// NavigationBar. The conversation header keeps the asker-only entry for
+	// the narrow detail view that hides the navigation.
+	const visible = placement === 'navigation' ? available : showAskerEntry;
+	return visible ? (
 		<PersonalDisplayControls
 			preferences={preferences}
 			onChange={update}

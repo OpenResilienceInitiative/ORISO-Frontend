@@ -1,0 +1,70 @@
+// QR code of a link, with download, print and copy. M3 roles only; the code
+// itself stays black on white in every mode so every camera can read it.
+.qrCodeShareDialog {
+	&__code {
+		display: flex;
+		justify-content: center;
+		margin: 4px 0 8px;
+
+		img,
+		.qrCodeShareDialog__placeholder {
+			display: block;
+			width: 224px;
+			height: 224px;
+			border-radius: 16px;
+
+			// Scanner contrast, not a theme colour: white in every mode.
+			background: #fff;
+		}
+
+		img {
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
+		}
+	}
+
+	&__fileActions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+		margin-bottom: 16px;
+	}
+
+	&__fileAction {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		padding: 0 12px;
+		border: none;
+		border-radius: 20px;
+		background: transparent;
+		color: var(--oriso-primary-text, #a31d1d);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--m3-surface-container-highest, #e4e2e2);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+
+		&:disabled,
+		&[aria-disabled='true'] {
+			cursor: default;
+			opacity: 0.38;
+			pointer-events: none;
+		}
+
+		svg {
+			width: 20px;
+			height: 20px;
+		}
+	}
+}

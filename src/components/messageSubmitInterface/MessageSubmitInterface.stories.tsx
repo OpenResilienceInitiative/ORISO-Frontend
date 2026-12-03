@@ -10,10 +10,19 @@ import {
 	mockComposerAskerData,
 	storybookGroupRoomMembers
 } from './__storybook__/composerStoryDecorator';
+import {
+	COMPOSER_MAX_VIEWPORT_FRACTION,
+	COMPOSER_MOBILE_BREAKPOINT
+} from './inputField/composerResize';
 import './messageSubmitInterface.styles.scss';
 import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import {
+	expectComposerOnOneRow,
+	expectToolbarOnOneLine
+} from '../../../.storybook/composerRowAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
@@ -212,6 +221,376 @@ export const Default: Story = {
 };
 
 /**
+ * Product owner, 02.12.2026: the desktop composer is ONE row — the action
+ * bar beside the one-line text, send in the corner — and stays one line
+ * when a person focuses it (it used to open to 196 px); it grows only with
+ * the text. Focusing does not lose focus to the toolbar.
+ */
+export const CompactEmptyComposer: Story = {
+	name: 'Empty composer: one row, stays one line on focus',
+	globals: desktop1440Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		await expectComposerOnOneRow(shell);
+		await waitFor(() =>
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+		);
+		const editor = shell.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		)!;
+		await userEvent.click(editor);
+		await waitFor(() =>
+			expect(
+				shell.classList.contains(
+					'textarea__wrapper-send-message--selected'
+				)
+			).toBe(true)
+		);
+		await expectComposerOnOneRow(shell);
+		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
+		await userEvent.keyboard('Erste Zeile{Shift>}{Enter}{/Shift}Zweite');
+		await waitFor(() =>
+			expect(
+				Math.round(shell.getBoundingClientRect().height)
+			).toBeGreaterThan(100)
+		);
+		await expectToolbarOnOneLine(shell);
+		expect(
+			shell.classList.contains('textarea__wrapper-send-message--selected')
+		).toBe(true);
+		const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
+		handle.focus();
+		await waitFor(() => expect(document.activeElement).toBe(handle));
+		expect(
+			shell.classList.contains('textarea__wrapper-send-message--selected')
+		).toBe(true);
+	}
+};
+
+async function expectCompactFirstDrag(
+	canvasElement: HTMLElement,
+	pointerType: 'mouse' | 'touch'
+) {
+	const shell = await waitFor(() => {
+		const node = canvasElement.querySelector<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		);
+		if (!node) throw new Error('composer not mounted');
+		return node;
+	});
+	await waitFor(() =>
+		expect(shell.getBoundingClientRect().height).toBeLessThan(150)
+	);
+	const initial = shell.getBoundingClientRect().height;
+	const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
+	// FE#1134: the visible pill must be grabbable, not covered by the
+	// format toolbar (synthetic events below would bypass the overlap).
+	const pill = handle
+		.querySelector('.dragHandle__pill')!
+		.getBoundingClientRect();
+	expect(
+		handle.contains(
+			document.elementFromPoint(
+				pill.left + pill.width / 2,
+				pill.top + pill.height / 2
+			)
+		),
+		'the pill centre hits the drag handle'
+	).toBe(true);
+	handle.dispatchEvent(
+		new PointerEvent('pointerdown', {
+			bubbles: true,
+			pointerId: 1,
+			pointerType,
+			button: 0,
+			clientY: 100
+		})
+	);
+	if (pointerType === 'touch') {
+		await waitFor(() => {
+			expect(handle).toHaveClass('dragHandle--touched');
+			expect(handle).toHaveFocus();
+		});
+	}
+	await waitFor(() =>
+		expect(
+			Math.abs(shell.getBoundingClientRect().height - initial)
+		).toBeLessThan(2)
+	);
+	if (pointerType === 'mouse') {
+		const session = shell.closest<HTMLElement>('.session')!;
+		expect(getComputedStyle(shell).borderTopColor).not.toBe(
+			getComputedStyle(session).borderTopColor
+		);
+	}
+	document.dispatchEvent(
+		new PointerEvent('pointermove', {
+			bubbles: true,
+			pointerId: 1,
+			pointerType,
+			clientY: 80
+		})
+	);
+	await waitFor(() =>
+		expect(
+			Math.abs(shell.getBoundingClientRect().height - initial - 20)
+		).toBeLessThan(2)
+	);
+	document.dispatchEvent(
+		new PointerEvent('pointerup', {
+			bubbles: true,
+			pointerId: 1,
+			pointerType
+		})
+	);
+	await waitFor(() => {
+		expect(shell).not.toHaveClass(
+			'textarea__wrapper-send-message--resizing'
+		);
+		expect(
+			Math.abs(shell.getBoundingClientRect().height - initial - 20)
+		).toBeLessThan(2);
+	});
+}
+
+/** A first drag starts from the visible compact height without focusing both borders. */
+export const CompactComposerFirstDrag: Story = {
+	name: 'First drag starts at compact height',
+	globals: desktop1440Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		await expectCompactFirstDrag(canvasElement, 'mouse');
+	}
+};
+
+export const CompactComposerFirstTouchDrag: Story = {
+	name: 'First touch drag starts at compact height',
+	globals: phone390Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		expect(window.innerWidth).toBeLessThanOrEqual(
+			COMPOSER_MOBILE_BREAKPOINT
+		);
+		await expectCompactFirstDrag(canvasElement, 'touch');
+	}
+};
+
+function ComposerFrameFixture() {
+	const [flush, setFlush] = React.useState(true);
+
+	return (
+		<>
+			<button type="button" onClick={() => setFlush(false)}>
+				Use framed composer
+			</button>
+			<ComposerShell
+				compactHeight
+				autoFocusEditor={false}
+				flushCorner={flush ? 'bottom-left' : undefined}
+			/>
+		</>
+	);
+}
+
+export const CompactComposerFrameChange: Story = {
+	name: 'Framed composer reclamps a manual height',
+	globals: desktop1440Globals,
+	render: () => <ComposerFrameFixture />,
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		shell.querySelector<HTMLButtonElement>('.dragHandle')!.focus();
+		await userEvent.keyboard('{Home}');
+		await waitFor(() =>
+			expect(
+				Number.parseFloat(
+					shell.style.getPropertyValue('--composer-height')
+				)
+			).toBeLessThan(138)
+		);
+		await userEvent.click(
+			within(canvasElement).getByRole('button', {
+				name: 'Use framed composer'
+			})
+		);
+		// One-row framed rest (product owner, 02.12.2026): 90 px.
+		await waitFor(() =>
+			expect(shell.style.getPropertyValue('--composer-height')).toBe(
+				'90px'
+			)
+		);
+	}
+};
+
+/**
+ * A handle click without movement must not pin a height; focusing then keeps
+ * the one-row rest (product owner, 02.12.2026 — it used to open to 196 px).
+ */
+export const CompactHandleClickThenFocus: Story = {
+	name: 'Handle click, then focus: stays one row',
+	globals: desktop1440Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		await waitFor(() =>
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+		);
+		const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
+		await userEvent.click(handle);
+		const editor = shell.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		)!;
+		await userEvent.click(editor);
+		await waitFor(() =>
+			expect(
+				shell.classList.contains(
+					'textarea__wrapper-send-message--selected'
+				)
+			).toBe(true)
+		);
+		await expectComposerOnOneRow(shell);
+		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
+	}
+};
+
+export const CompactComposerAfterViewportResize: Story = {
+	name: 'Mobile composer reclamps a manual height after rotation',
+	globals: phone390Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		const browser = await import('@vitest/browser/context').catch(
+			() => null
+		);
+		if (!browser) return;
+
+		const initialWidth = window.innerWidth;
+		const initialHeight = window.innerHeight;
+		const handle = await within(canvasElement).findByRole('button', {
+			name: /ziehen, um den editor zu vergrößern/i
+		});
+		const shell = handle.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const readHeight = () =>
+			Math.round(shell.getBoundingClientRect().height);
+		const landscapeHeight = 390;
+		const viewportCap = Math.round(
+			landscapeHeight * COMPOSER_MAX_VIEWPORT_FRACTION
+		);
+
+		handle.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'End', bubbles: true })
+		);
+		await waitFor(() => expect(readHeight()).toBeGreaterThan(viewportCap));
+
+		try {
+			await browser.page.viewport(844, landscapeHeight);
+			await waitFor(() => {
+				expect(window.innerHeight).toBe(landscapeHeight);
+				expect(readHeight()).toBeLessThanOrEqual(viewportCap);
+			});
+		} finally {
+			await browser.page.viewport(initialWidth, initialHeight);
+		}
+	}
+};
+
+export const CompactHandleTapThenFocus: Story = {
+	name: 'Mobile handle tap keeps the composer compact until editor focus',
+	globals: phone390Globals,
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		const handle = await within(canvasElement).findByRole('button', {
+			name: /ziehen, um den editor zu vergrößern/i
+		});
+		const shell = handle.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const readHeight = () =>
+			Math.round(shell.getBoundingClientRect().height);
+		const initialHeight = readHeight();
+
+		await userEvent.pointer([
+			{ keys: '[TouchA>]', target: handle },
+			{ keys: '[/TouchA]' }
+		]);
+		expect(shell.style.getPropertyValue('--composer-height')).toBe('');
+		expect(readHeight()).toBe(initialHeight);
+
+		await userEvent.click(
+			shell.querySelector<HTMLElement>('[contenteditable="true"]')!
+		);
+		await waitFor(() =>
+			expect(readHeight()).toBeGreaterThan(initialHeight)
+		);
+	}
+};
+
+/** App-placed cursor must not paint the enclosing session as user-focused. */
+export const AutomaticFocusKeepsSessionUnfocused: Story = {
+	name: 'Automatic focus keeps session unfocused',
+	globals: desktop1440Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message[data-auto-focused]'
+			);
+			if (!node) throw new Error('automatic focus not established');
+			return node;
+		});
+		const session = shell.closest<HTMLElement>('.session')!;
+		// Let the existing border-color transition settle; the first frame is the rest color.
+		await new Promise((resolve) => setTimeout(resolve, 250));
+		expect(shell.contains(document.activeElement)).toBe(true);
+		expect(
+			shell.classList.contains('textarea__wrapper-send-message--selected')
+		).toBe(false);
+		const expected = getComputedStyle(document.documentElement)
+			.getPropertyValue('--oriso-primary-fixed-dim')
+			.trim();
+		const swatch = document.createElement('span');
+		swatch.style.color = expected;
+		document.body.appendChild(swatch);
+		const restingColor = getComputedStyle(swatch).color;
+		swatch.remove();
+		await waitFor(() =>
+			expect(getComputedStyle(session).borderTopColor).toBe(restingColor)
+		);
+		await userEvent.click(session);
+		await waitFor(() => expect(document.activeElement).toBe(session));
+		const activeSwatch = document.createElement('span');
+		activeSwatch.style.color = getComputedStyle(document.documentElement)
+			.getPropertyValue('--m3-primary-container')
+			.trim();
+		document.body.appendChild(activeSwatch);
+		const activeColor = getComputedStyle(activeSwatch).color;
+		activeSwatch.remove();
+		await waitFor(() =>
+			expect(getComputedStyle(session).borderTopColor).toBe(activeColor)
+		);
+	}
+};
+
+/**
  * Where the closing animation of every waiting room ends (ORISO-Frontend#1737).
  * The rooms find it by this mark alone, so the composer has to keep carrying it
  * around the field a person types in.
@@ -256,7 +635,7 @@ export const DesktopBottomAnchored: Story = {
 	},
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
-		await expectComposerBottomInset(canvasElement, 0);
+		await expectComposerBottomInset(canvasElement, 16);
 	}
 };
 
@@ -371,6 +750,44 @@ export const ReadyToSend: Story = {
 };
 
 /**
+ * FE#1134 (Frank, 2026-11-30): the send button sits inside the field's line
+ * in every state, so the outline runs unbroken around it and its corner
+ * matches the line's inner corner (no stray pixel at the joint).
+ */
+export const SendButtonInsideFieldLine: Story = {
+	name: 'Send button inside the field line (rest, selected, typed)',
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		const field = await waitFor(() => {
+			const node =
+				canvasElement.querySelector<HTMLElement>('.textarea__input');
+			if (!node) throw new Error('composer field not mounted yet');
+			return node;
+		});
+		const send = () =>
+			canvasElement.querySelector<HTMLElement>('.sendButton')!;
+		await expectInsideOutline(field, send());
+
+		const editor = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		)!;
+		await userEvent.click(editor);
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'.textarea__wrapper-send-message--selected'
+				)
+			).toBeTruthy()
+		);
+		await expectInsideOutline(field, send());
+
+		await userEvent.keyboard('Writing');
+		await waitFor(() => expect(send()).toHaveClass('sendButton--ready'));
+		await expectInsideOutline(field, send());
+	}
+};
+
+/**
  * #1869 / ORISO-UserService#1486: a temporary guest whose platform lets them
  * decide is asked once, before the first message leaves, whether their
  * messages stay after the guest account is deleted.
@@ -460,9 +877,10 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + 122 px of
-		// chrome (dock, toolbar strip, insets, borders) = 396 px — was 436
-		// with the 16 px / 22.4 px line. T41: the card is a real 852 px one,
+		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + the chrome.
+		// One row (product owner, 02.12.2026): 70 px of chrome (dock,
+		// insets, borders; the bar shares the first line) = 344 px — was 396
+		// with the toolbar strip above the text. T41: the card is a real 852 px one,
 		// so the timeline floor (`MIN_TIMELINE_VISIBLE`) leaves those 14
 		// lines room; in a shorter card the floor wins and the composer
 		// stops earlier — which is the point of it.
@@ -471,7 +889,7 @@ export const LongMessageAutoGrow: Story = {
 				'.textarea__wrapper-send-message'
 			);
 			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				396
+				344
 			);
 		});
 	}
@@ -503,6 +921,9 @@ export const SessionHeightReset: Story = {
 		const dragHandle = await canvas.findByRole('button', {
 			name: /ziehen, um den editor zu vergrößern/i
 		});
+		const originalShell = dragHandle.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
 		dragHandle.focus();
 		// Dispatch on the handle rather than via `userEvent.keyboard`, which
 		// sends to whatever holds focus. The composer's editor takes focus back
@@ -513,14 +934,11 @@ export const SessionHeightReset: Story = {
 		dragHandle.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'End', bubbles: true })
 		);
-		await waitFor(() => {
-			const shell = canvasElement.querySelector<HTMLElement>(
-				'.textarea__wrapper-send-message'
-			);
-			expect(shell?.getBoundingClientRect().height || 0).toBeGreaterThan(
-				196
-			);
-		});
+		await waitFor(() =>
+			expect(
+				originalShell.getBoundingClientRect().height
+			).toBeGreaterThan(196)
+		);
 
 		await userEvent.click(
 			canvas.getByRole('button', { name: 'Gespräch wechseln' })
@@ -529,9 +947,14 @@ export const SessionHeightReset: Story = {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message'
 			);
-			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				196
-			);
+			if (!shell)
+				throw new Error(
+					'composer not mounted after conversation switch'
+				);
+			expect(shell).toBe(originalShell);
+			expect(
+				Math.round(shell.getBoundingClientRect().height)
+			).toBeLessThan(150);
 		});
 	}
 };
@@ -685,9 +1108,10 @@ export const ReplyingFlush: Story = {
 			expect(Math.round(barRect.bottom)).toBeLessThanOrEqual(
 				Math.round(editorRect.top)
 			);
-			// The field keeps its one-line flush height (MIN_HEIGHT_FLUSH_DESKTOP).
-			expect(Math.round(editorRect.height)).toBe(106);
-			expect(Math.round(cardRect.height)).toBe(158);
+			// The field keeps its one-line flush height — one row since the
+			// product owner's 02.12.2026 call (MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP).
+			expect(Math.round(editorRect.height)).toBe(56);
+			expect(Math.round(cardRect.height)).toBe(108);
 			expect(Math.round(barRect.left)).toBe(Math.round(editorRect.left));
 			expect(Math.round(barRect.right)).toBe(
 				Math.round(editorRect.right)

@@ -10,6 +10,7 @@ import {
 	useCallback,
 	useEffect,
 	useImperativeHandle,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState
@@ -243,6 +244,20 @@ export const FutureZone = forwardRef<FutureZoneHandle, FutureZoneProps>(
 		const height = Math.max(reveal, 0);
 		const shown = dragging ? height : clampReveal(height, contentHeight);
 
+		// Frank, 01.12.2026 (A): in the one scrolling list "Jetzt" stays
+		// pinned under the filter chips. The pinned block is the zone's
+		// wrapper (`.sessionsList__timeline`, a direct child of the scroller),
+		// which slides up by the open future's height so only the line stays
+		// in view. Written to the DOM, not to React state: a drag changes
+		// `shown` on every frame and must not re-render the whole list.
+		const boundaryRef = useRef<HTMLDivElement>(null);
+		useLayoutEffect(() => {
+			boundaryRef.current?.parentElement?.style.setProperty(
+				'--tlp-future-shown',
+				`${shown}px`
+			);
+		}, [shown]);
+
 		const onResize = useCallback(
 			(next: number, meta: { final: boolean }) => {
 				setDragging(!meta.final);
@@ -260,7 +275,11 @@ export const FutureZone = forwardRef<FutureZoneHandle, FutureZoneProps>(
 		);
 
 		return (
-			<div className="tlp__boundary" data-cy="timeline-boundary">
+			<div
+				ref={boundaryRef}
+				className="tlp__boundary"
+				data-cy="timeline-boundary"
+			>
 				<div
 					className="tlp__future"
 					data-dragging={dragging ? 'true' : 'false'}

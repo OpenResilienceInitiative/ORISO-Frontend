@@ -13,6 +13,10 @@ import {
 	stackStepFor
 } from './ParticipantAvatarStack';
 import type { StackParticipant } from './participantStack';
+import {
+	effectiveBackground,
+	wcagContrast
+} from '../../utils/theme/wcagContrast';
 
 const ROOM_HEADER_FIGMA_URL =
 	'https://www.figma.com/design/L2mOFNSGdxPPx1XA4HFAog/App.Oriso?node-id=1320-38281';
@@ -122,6 +126,58 @@ export const ThreeParticipants: Story = {
 				})
 			).not.toBeVisible()
 		);
+	}
+};
+
+/**
+ * Frank, 2026-12-01: a counsellor who never chose shows their initials, an
+ * advice seeker who never chose their derived animal, and a counsellor's
+ * chosen motif stays as picked.
+ */
+export const CounsellorDefaultsToInitials: Story = {
+	name: 'Counsellor without a choice → initials, asker → animal',
+	args: {
+		participants: [
+			{
+				...counsellor,
+				userId: '@bart:oriso.invalid',
+				displayName: 'Bart Simpson',
+				firstName: 'Bart',
+				lastName: 'Simpson',
+				isCounsellor: true
+			},
+			{
+				...supervisor,
+				isCounsellor: true,
+				avatarKind: 'ICON',
+				avatarId: 'owl'
+			},
+			{ ...client, lastActivity: 0 }
+		]
+	},
+	play: async ({ canvasElement }) => {
+		const avatarOf = (userId: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="participant-avatar"][data-user-id="${userId}"]`
+			)!;
+		const bart = avatarOf('@bart:oriso.invalid');
+		await expect(
+			bart.querySelector('[data-testid="counsellor-avatar"]')?.textContent
+		).toBe('BS');
+		await waitFor(() =>
+			expect(
+				avatarOf(supervisor.userId)
+					.querySelector('[data-testid="counsellor-avatar"]')
+					?.getAttribute('data-avatar-id')
+			).toBe('owl')
+		);
+		const asker = avatarOf(client.userId);
+		await expect(
+			asker.querySelector('[data-testid="counsellor-avatar"]')
+		).toBeNull();
+		await expect(
+			asker.querySelector('[data-testid="user-avatar"]')
+		).not.toBeNull();
 	}
 };
 
@@ -388,6 +444,25 @@ export const OverflowBadgeOpensList: Story = {
 			).toBeNull()
 		);
 		await expect(document.activeElement).toBe(chip);
+	}
+};
+
+export const OverflowBadgeHoverDark: Story = {
+	...OverflowBadgeOpensList,
+	name: 'Overflow badge hovered in dark mode',
+	globals: { scheme: 'dark' },
+	play: async ({ canvas, userEvent }) => {
+		const badge = await canvas.findByText('+4');
+		await userEvent.hover(badge);
+		await Promise.all(
+			badge.getAnimations().map(({ finished }) => finished)
+		);
+		await expect(
+			wcagContrast(
+				getComputedStyle(badge).color,
+				effectiveBackground(badge)
+			)
+		).toBeGreaterThanOrEqual(4.5);
 	}
 };
 

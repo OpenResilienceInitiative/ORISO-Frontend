@@ -27,6 +27,7 @@ import {
 	type MarkedPassage,
 	type MessageSelection
 } from './useMessageSelection';
+import { useSelectionBar } from './useSelectionBar';
 import {
 	findMessageBubble,
 	ACTIVE_HIGHLIGHT,
@@ -304,83 +305,69 @@ export const SelectionReplyLayer = ({
 	}, [mode, active, initialSelection]);
 
 	// The bar belongs to the native selection: it goes when that goes.
-	useEffect(() => {
-		if (mode !== 'toolbar' || initialSelection) {
-			return undefined;
-		}
-		const onSelectionChange = () => {
-			if (window.getSelection()?.isCollapsed) {
-				setMode('none');
-				clear();
-			}
-		};
-		document.addEventListener('selectionchange', onSelectionChange);
-		return () =>
-			document.removeEventListener('selectionchange', onSelectionChange);
-	}, [mode, clear, initialSelection]);
-
 	// Scrolling the timeline: the bar and the field follow the passage. The
 	// bar closes once its passage leaves the visible band. It must not close
 	// on any scroll: the real chat scrolls by itself right after a selection
 	// (new rows, receipts keep it pinned to the newest message), which made
-	// the bar flash and vanish.
-	useEffect(() => {
-		const layer = layerRef.current;
-		if (!layer || mode === 'none' || !active) {
-			return undefined;
-		}
-		const onScroll = () => {
-			const range =
-				livePassageRange(layer, active.passage, active.range) ||
-				active.range;
-			const anchor = anchorFor(range.getBoundingClientRect(), layer);
-			if (
-				mode === 'toolbar' &&
-				!initialSelection &&
-				(anchor.bottom < anchor.visibleTop ||
-					anchor.top > anchor.visibleBottom)
-			) {
-				setMode('none');
-				clear();
-				return;
-			}
-			setSelection({ ...active, range, anchor });
-		};
+	// the bar flash and vanish. A pointer down elsewhere closes the bar; an
+	// empty field closes too.
+	useSelectionBar({
+		inside: () => [
+			toolbarRef.current,
+			handleRef.current,
+			popoverRef.current
+		],
+		onSelectionCollapse:
+			mode === 'toolbar' && !initialSelection
+				? () => {
+						setMode('none');
+						clear();
+					}
+				: undefined,
 		// Captured on the document: the timeline may scroll in the layer or
 		// in an ancestor (anchorFor measures against scrollParentOf(layer)).
-		document.addEventListener('scroll', onScroll, true);
-		window.addEventListener('resize', onScroll);
-		return () => {
-			document.removeEventListener('scroll', onScroll, true);
-			window.removeEventListener('resize', onScroll);
-		};
-	}, [mode, active, clear, setSelection, initialSelection]);
-
-	// Pointer down elsewhere: the bar closes; an empty field closes too.
-	useEffect(() => {
-		if (mode === 'none') {
-			return undefined;
-		}
-		const onPointerDown = (event: PointerEvent) => {
-			const target = event.target as Node;
-			if (
-				toolbarRef.current?.contains(target) ||
-				handleRef.current?.contains(target) ||
-				popoverRef.current?.contains(target)
-			) {
-				return;
-			}
-			if (
-				mode === 'toolbar' ||
-				(!draft.trim() && voice.mode === 'idle')
-			) {
-				reset();
-			}
-		};
-		document.addEventListener('pointerdown', onPointerDown, true);
-		return () =>
-			document.removeEventListener('pointerdown', onPointerDown, true);
-	}, [mode, draft, voice.mode, reset]);
+		onFollow:
+			mode !== 'none' && active
+				? () => {
+						const layer = layerRef.current;
+						if (!layer) {
+							return;
+						}
+						const range =
+							livePassageRange(
+								layer,
+								active.passage,
+								active.range
+							) || active.range;
+						const anchor = anchorFor(
+							range.getBoundingClientRect(),
+							layer
+						);
+						if (
+							mode === 'toolbar' &&
+							!initialSelection &&
+							(anchor.bottom < anchor.visibleTop ||
+								anchor.top > anchor.visibleBottom)
+						) {
+							setMode('none');
+							clear();
+							return;
+						}
+						setSelection({ ...active, range, anchor });
+					}
+				: undefined,
+		onPressOutside:
+			mode !== 'none'
+				? () => {
+						if (
+							mode === 'toolbar' ||
+							(!draft.trim() && voice.mode === 'idle')
+						) {
+							reset();
+						}
+					}
+				: undefined
+	});
 
 	// Leaving the chat ends a recording, also one still starting.
 	const abandonVoiceRef = useRef(abandonVoice);
@@ -714,67 +701,64 @@ export const SelectionReplyLayer = ({
 	// visible band: the timeline also scrolls by itself (focus, new rows).
 	const blurEventId = blurTarget?.eventId;
 	const blurId = blurTarget?.blurId;
-	useEffect(() => {
-		if (!blurEventId || !blurId) {
-			return undefined;
-		}
-		const close = () => setBlurTarget(null);
-		const follow = () => {
-			const anchor = measureBlur(blurEventId, blurId);
-			if (
-				!anchor ||
-				anchor.bottom < anchor.visibleTop ||
-				anchor.top > anchor.visibleBottom
-			) {
-				close();
-				return;
-			}
-			setBlurTarget((current) =>
-				current?.eventId === blurEventId && current.blurId === blurId
-					? { ...current, anchor }
-					: current
-			);
-		};
-		const onPointerDown = (event: PointerEvent) => {
-			const target = event.target as Element;
-			if (
-				blurBarRef.current?.contains(target) ||
-				target.closest?.('.passageBlur--removable')
-			) {
-				return;
-			}
-			close();
-		};
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') {
-				return;
-			}
-			// Leaving from inside the bar: back to the blurred passage it
-			// opened on, so the keyboard keeps its place.
-			if (blurBarRef.current?.contains(document.activeElement)) {
-				const span = layerRef.current?.querySelector<HTMLElement>(
-					`[data-message-id="${CSS.escape(blurEventId)}"] [data-passage-blur-id="${CSS.escape(blurId)}"]`
-				);
-				if (span) {
-					span.focus({ preventScroll: true });
-				} else {
-					focusMessage(blurEventId);
+	const blurOpen = Boolean(blurEventId && blurId);
+	const closeBlurBar = () => setBlurTarget(null);
+	useSelectionBar({
+		inside: () => [blurBarRef.current],
+		onPressOutside: blurOpen
+			? (event) => {
+					const target = event.target as Element;
+					if (!target.closest?.('.passageBlur--removable')) {
+						closeBlurBar();
+					}
 				}
-			}
-			close();
-		};
-		document.addEventListener('pointerdown', onPointerDown, true);
-		document.addEventListener('keydown', onKeyDown);
+			: undefined,
+		onEscape: blurOpen
+			? () => {
+					// Leaving from inside the bar: back to the blurred
+					// passage it opened on, so the keyboard keeps its place.
+					if (
+						blurEventId &&
+						blurId &&
+						blurBarRef.current?.contains(document.activeElement)
+					) {
+						const span =
+							layerRef.current?.querySelector<HTMLElement>(
+								`[data-message-id="${CSS.escape(blurEventId)}"] [data-passage-blur-id="${CSS.escape(blurId)}"]`
+							);
+						if (span) {
+							span.focus({ preventScroll: true });
+						} else {
+							focusMessage(blurEventId);
+						}
+					}
+					closeBlurBar();
+				}
+			: undefined,
 		// Captured on the document, like the selection bar's scroll above.
-		document.addEventListener('scroll', follow, true);
-		window.addEventListener('resize', follow);
-		return () => {
-			document.removeEventListener('pointerdown', onPointerDown, true);
-			document.removeEventListener('keydown', onKeyDown);
-			document.removeEventListener('scroll', follow, true);
-			window.removeEventListener('resize', follow);
-		};
-	}, [blurEventId, blurId, measureBlur, focusMessage]);
+		onFollow: blurOpen
+			? () => {
+					if (!blurEventId || !blurId) {
+						return;
+					}
+					const anchor = measureBlur(blurEventId, blurId);
+					if (
+						!anchor ||
+						anchor.bottom < anchor.visibleTop ||
+						anchor.top > anchor.visibleBottom
+					) {
+						closeBlurBar();
+						return;
+					}
+					setBlurTarget((current) =>
+						current?.eventId === blurEventId &&
+						current.blurId === blurId
+							? { ...current, anchor }
+							: current
+					);
+				}
+			: undefined
+	});
 
 	const blurSpanOf = (target: EventTarget | null) =>
 		onRemoveBlur && target instanceof Element
