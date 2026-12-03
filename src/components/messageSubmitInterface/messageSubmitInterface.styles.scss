@@ -1,3 +1,7 @@
+// Phone composer field corners (product owner, 03.12.2026).
+$composer-phone-corner-top: 6px;
+$composer-phone-corner-bottom: 12px;
+
 $attachmentIconSize: 20px;
 $message-submit-interface-textarea-shadow-color: rgb(255, 255, 255) !default;
 $message-submit-interface-textarea-box-shadow: inset 0 2px 0 0
@@ -548,10 +552,13 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			box-sizing: border-box;
 			position: relative;
 
-			// T31: 4 px bottom corners on the phone (Frank's red boxes).
+			// Phone (product owner, 03.12.2026; was T31's 0 / 4 px): 6 px
+			// top corners — the send button follows the top-right one
+			// (`--composer-field-corner`) — and 12 px bottom corners.
 			@media screen and (width <= 899px) {
-				border-radius: 0 0 var(--composer-corner, 4px)
-					var(--composer-corner, 4px);
+				border-radius: $composer-phone-corner-top
+					$composer-phone-corner-top $composer-phone-corner-bottom
+					$composer-phone-corner-bottom;
 			}
 
 			// Expanded state on mobile restores the desktop rounded top-left
@@ -603,7 +610,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			--composer-field-corner: var(--composer-corner, 4px);
 
 			@media screen and (width <= 899px) {
-				--composer-field-corner: 0px;
+				--composer-field-corner: #{$composer-phone-corner-top};
 			}
 		}
 

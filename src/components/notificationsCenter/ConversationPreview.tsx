@@ -1,6 +1,7 @@
 import { resolveConversationAgencyId } from '../../utils/conversationFeatureSettings';
 import { useSessionAgencyPolicy } from '../../hooks/useSessionAgencyPolicy';
 import * as React from 'react';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import {
 	useCallback,
 	useContext,
@@ -645,19 +646,34 @@ export const ConversationPreview = ({
 						)}
 						{offersReceipt && (
 							<span className="conversationPreview__headerActions">
+								{/* Product owner, 03.12.2026: the header is one
+								    line, the read action an icon only (the
+								    Activity Timeline's mark-all icon). */}
 								{markedRead ? (
 									<span
 										role="status"
-										className="conversationPreview__markedRead"
-									>
-										{translate(
+										className="conversationPreview__iconButton conversationPreview__iconButton--done"
+										title={translate(
 											'notifications.center.preview.markedRead'
 										)}
+									>
+										<DoneAllIcon aria-hidden="true" />
+										<span className="sr-only">
+											{translate(
+												'notifications.center.preview.markedRead'
+											)}
+										</span>
 									</span>
 								) : (
 									<button
 										type="button"
-										className="conversationPreview__button"
+										className="conversationPreview__iconButton"
+										title={translate(
+											'notifications.center.preview.markRead'
+										)}
+										aria-label={translate(
+											'notifications.center.preview.markRead'
+										)}
 										onClick={() =>
 											void markConversationRead(
 												roomId,
@@ -666,9 +682,7 @@ export const ConversationPreview = ({
 											)
 										}
 									>
-										{translate(
-											'notifications.center.preview.markRead'
-										)}
+										<DoneAllIcon aria-hidden="true" />
 									</button>
 								)}
 							</span>
