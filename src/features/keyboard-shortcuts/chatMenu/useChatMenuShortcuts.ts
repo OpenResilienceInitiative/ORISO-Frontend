@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import { useMediaQuery } from 'react-responsive';
+import { ModalContext } from '../../../globalState/context/ModalContext';
 import { getPlatform } from '../utils/platform';
 import { hasOpenModalDialog } from '../utils/resolveAction';
 import {
@@ -35,13 +36,14 @@ export const useChatMenuShortcuts = (
 	enabled: boolean
 ) => {
 	const platform = useChatMenuPlatform();
+	const hasOpenOverlay = Boolean(useContext(ModalContext)?.overlays.length);
 	const handlersRef = useRef(handlers);
 	useEffect(() => {
 		handlersRef.current = handlers;
 	});
 
 	useEffect(() => {
-		if (!enabled) return;
+		if (!enabled || hasOpenOverlay) return;
 		const onKeyDown = (event: KeyboardEvent) => {
 			const id = matchChatMenuShortcut(event, platform);
 			if (!id) return;
@@ -54,7 +56,7 @@ export const useChatMenuShortcuts = (
 		// Capture: the composer and browser accesskeys must not see it first.
 		window.addEventListener('keydown', onKeyDown, true);
 		return () => window.removeEventListener('keydown', onKeyDown, true);
-	}, [enabled, platform]);
+	}, [enabled, hasOpenOverlay, platform]);
 };
 
 /**
