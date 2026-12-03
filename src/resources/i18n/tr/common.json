@@ -958,7 +958,9 @@
 			"copyError": "Takvim bağlantısı kopyalanamadı. Lütfen tekrar deneyin.",
 			"shareHint": "Web siteniz için takvim bağlantıları: tek bir randevu için; davet bağlantısı veya otomatik güncelleme içermez.",
 			"addThis": "Bu randevuyu takvime ekle",
-			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez."
+			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez.",
+			"downloadApple": "Apple Takvim",
+			"privateHint": "Başlıkta konu yazmaz; böylece takviminizi başkaları görse bile danışmanlığınız gizli kalır."
 		},
 		"roles": {
 			"CO_MODERATOR": "Yardımcı moderatör",
@@ -3025,13 +3027,18 @@
 					},
 					"text": "İletişim bağlantısını kopyala",
 					"title": "Kişi bağlantısını panoya kopyala",
-					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler."
+					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler.",
+					"label": "İletişim bağlantınız",
+					"description": "Bu bağlantıyı açan danışanlar doğrudan size kaydolur ve sizin danışmanlığınıza gelir.",
+					"copy": "Kopyala",
+					"copied": "Kopyalandı",
+					"qr": "QR kodu"
 				}
 			},
 			"publicSlug": {
 				"info": "Yalnızca küçük harf ve rakam kullanın, aralarına tek tire koyun (ör. team-2), en fazla {{max}} karakter. Yeni adlar ancak bir yönetim tarafından onaylandıktan sonra etkinleşir.",
 				"input": "Herkese açık iletişim bağlantısının adı",
-				"label": "Herkese açık iletişim bağlantısı",
+				"label": "Bağlantıdaki özel ad",
 				"notification": {
 					"error": "İletişim bağlantısının adı kaydedilemedi. Lütfen biçimi kontrol edin veya başka bir ad seçin.",
 					"text": "İletişim bağlantısının adı onaya gönderildi.",
@@ -3042,10 +3049,11 @@
 				"status": {
 					"active": "Etkin bağlantı adı: {{slug}}",
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
-					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
+					"pending": "Bir yöneticinin onayı bekleniyor: {{slug}}. O zamana kadar yukarıdaki bağlantı geçerlidir.",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
 				},
-				"emptyValue": "Henüz etkin bir özel ad yok"
+				"emptyValue": "Henüz etkin bir özel ad yok",
+				"hint": "Sondaki karakter dizisi yerine bağlantı okunabilir bir ad taşıyabilir, örn. …?cid=team-2. Bu ad yalnızca adrese aittir, görünen adınızdan bağımsızdır ve bir yönetici tarafından onaylanır."
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3101,7 +3109,13 @@
 				"information": "İletişim bilgileri",
 				"private": "Özel veriler"
 			},
-			"userName": "Kullanıcı adı"
+			"userName": "Kullanıcı adı",
+			"publicProfile": {
+				"title": "Herkese açık profil",
+				"description": "Danışanların sizden gördükleri bunlardır.",
+				"appearanceTitle": "Danışanlar sizi nasıl görür",
+				"linkTitle": "Danışanlar sizi nasıl bulur"
+			}
 		},
 		"documentation": {
 			"description": "Herhangi bir sorunuz var mı? Kılavuzda, çevrimiçi danışmanlık platformunun en önemli işlevleri hakkında ayrıntılı bilgi bulacaksınız.",
@@ -3140,8 +3154,8 @@
 				"description": "Uygunluğunuzu etkinleştirin, İlk başvurular altındaki „Live-Chat istekleri“ bölümünde bekleyen anonim danışanları göreceksiniz.",
 				"toggleLabel": "Uygunum",
 				"viaSidebar": {
-					"label": "Canlı sohbeti menü çubuğundan etkinleştir",
-					"description": "Etkinleştirildiğinde, canlı sohbet uygunluğunuzu burası yerine menü çubuğundan (yan menü) açıp kapatırsınız. Yukarıdaki uygunluk düğmesi o zaman devre dışı kalır ve canlı sohbet simgesi yan menüde kalıcı olarak görünür – tıklamak yalnızca simgenin durumunu değiştirir, simge kaybolmaz. Bu seçenek kapalıyken canlı sohbet eskisi gibi yalnızca burada, Profilim bölümünde yönetilir."
+					"label": "Canlı sohbeti menü çubuğundan yönet",
+					"description": "„Uygunum“ düğmesi o zaman burada değil, menü çubuğunda olur."
 				},
 				"lost": {
 					"title": "Canlı sohbette artık ulaşılamıyorsunuz",
@@ -3722,6 +3736,14 @@
 			"overlay": {
 				"headline": "Kişisel QR kodunuz",
 				"info": "QR kodunuzu biriyle paylaşırsanız, sizinle doğrudan iletişime geçmek için cep telefonu kamerasıyla tarayabilir. Alternatif olarak, kodu da indirebilirsiniz."
+			},
+			"dialog": {
+				"title": "İletişim bağlantınızın QR kodu",
+				"description": "Danışanlar kodu telefon kamerasıyla tarar ve doğrudan size kaydolur – örneğin bir broşürde, ilanda veya kartvizitte.",
+				"imageAlt": "İletişim bağlantınızın QR kodu",
+				"download": "PNG olarak indir",
+				"print": "Yazdır",
+				"done": "Tamam"
 			}
 		}
 	},
@@ -6082,7 +6104,13 @@
 			"supervision": "Süpervizyonu yönet",
 			"askerAccount": "Danışan ve hesap",
 			"settingsLegal": "Ayarlar ve yasal bilgiler"
-		}
+		},
+		"section": {
+			"withPerson": "Kişiyle",
+			"colleagues": "Meslektaşları dahil et",
+			"thisChat": "Bu sohbet"
+		},
+		"legalFooter": "Yasal bilgiler"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Sizin için bir danışman arıyoruz.",
@@ -7218,7 +7246,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Menü çubuğundaki anahtar",
-					"intro": "“Canlı sohbeti menü çubuğundan etkinleştir” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
+					"intro": "“Canlı sohbeti menü çubuğundan yönet” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
 				},
 				"queue": {
 					"title": "Ortak sıra",
@@ -8700,6 +8728,12 @@
 			"reason": "Neden: {{reason}}"
 		},
 		"quick": {
+			"heading": "Hızlı oluştur",
+			"whoFilter": "Kimler önerilsin",
+			"whoOptions": {
+				"askers": "Danışanlar",
+				"colleagues": "Meslektaşlar"
+			},
 			"freeUnavailable": "Boş zamanlar şu anda kullanılamıyor.",
 			"freeLoading": "Boş zamanlar yükleniyor …",
 			"close": "Hızlı girişi kapat",

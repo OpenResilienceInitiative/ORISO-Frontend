@@ -283,3 +283,63 @@ export const ScrimHighContrastDark: Story = {
 	},
 	play: expectScrim([0, 0, 0], 0.85, '0px')
 };
+
+/**
+ * Phone: the M3 modal bottom sheet (Frank, 2 Dec 2026). Pass `bottomSheet`
+ * below the caller's phone breakpoint; the same dialog stays centred above
+ * it. Grab handle, anchored to the bottom edge, height follows the content
+ * up to 90% of the screen, closed by swiping down, the ✕ or the backdrop.
+ * For lists and choices; a short yes/no confirm stays a centred dialog.
+ */
+export const BottomSheet: Story = {
+	globals: phone390Globals,
+	args: {
+		bottomSheet: true,
+		title: 'Termin teilen',
+		description: 'Wählen Sie, wohin der Termin gehen soll.',
+		children: (
+			<p style={{ margin: 0 }}>
+				Kurzer Inhalt: das Sheet ist nur so hoch wie nötig.
+			</p>
+		)
+	},
+	play: async () => {
+		const surface = document.querySelector<HTMLElement>(
+			'.m3Dialog__surface'
+		) as HTMLElement;
+		await waitFor(() => {
+			const box = surface.getBoundingClientRect();
+			expect(
+				Math.abs(box.bottom - window.innerHeight)
+			).toBeLessThanOrEqual(1);
+			expect(box.height).toBeLessThan(window.innerHeight / 2);
+		});
+	}
+};
+
+/** Phone, dark, long content: the sheet stops at 90% and the body scrolls. */
+export const BottomSheetLongDark: Story = {
+	globals: { ...phone390Globals, scheme: 'dark' },
+	args: {
+		bottomSheet: true,
+		icon: <GdprIcon />,
+		title: 'Datenschutzerklärung',
+		children: LONG_LEGAL_TEXT
+	},
+	play: async () => {
+		const surface = document.querySelector<HTMLElement>(
+			'.m3Dialog__surface'
+		) as HTMLElement;
+		await waitFor(() => {
+			const box = surface.getBoundingClientRect();
+			expect(
+				Math.abs(box.bottom - window.innerHeight)
+			).toBeLessThanOrEqual(1);
+			expect(box.height).toBeLessThanOrEqual(
+				window.innerHeight * 0.9 + 1
+			);
+		});
+		const body = surface.querySelector<HTMLElement>('.m3Dialog__body');
+		await expect(body!.scrollHeight).toBeGreaterThan(body!.clientHeight);
+	}
+};

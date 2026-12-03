@@ -261,7 +261,7 @@ export const ConsultantGeneral1440: Story = {
 	globals: desktop1440,
 	parameters: { router: { initialPath: '/profile/allgemeines' } },
 	play: ({ canvasElement }) =>
-		avatarInGeneralCard(canvasElement, 'Kontaktdaten')
+		avatarInGeneralCard(canvasElement, 'Öffentliches Profil')
 };
 
 export const AskerGeneral1440: Story = {

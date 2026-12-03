@@ -20,6 +20,10 @@ import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import {
+	expectComposerOnOneRow,
+	expectToolbarOnOneLine
+} from '../../../.storybook/composerRowAssertions';
+import {
 	phone390Globals,
 	desktop1440Globals,
 	tablet834Globals
@@ -216,9 +220,14 @@ export const Default: Story = {
 	render: () => <ComposerShell />
 };
 
-/** Empty dock stays compact until a person focuses it, then opens without losing focus to its toolbar. */
+/**
+ * Product owner, 02.12.2026: the desktop composer is ONE row — the action
+ * bar beside the one-line text, send in the corner — and stays one line
+ * when a person focuses it (it used to open to 196 px); it grows only with
+ * the text. Focusing does not lose focus to the toolbar.
+ */
 export const CompactEmptyComposer: Story = {
-	name: 'Empty composer expands on focus',
+	name: 'Empty composer: one row, stays one line on focus',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -229,18 +238,30 @@ export const CompactEmptyComposer: Story = {
 			if (!node) throw new Error('composer not mounted');
 			return node;
 		});
+		await expectComposerOnOneRow(shell);
 		await waitFor(() =>
-			expect(
-				Math.round(shell.getBoundingClientRect().height)
-			).toBeLessThan(150)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
 		);
 		const editor = shell.querySelector<HTMLElement>(
 			'[contenteditable="true"]'
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
+			expect(
+				shell.classList.contains(
+					'textarea__wrapper-send-message--selected'
+				)
+			).toBe(true)
 		);
+		await expectComposerOnOneRow(shell);
+		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
+		await userEvent.keyboard('Erste Zeile{Shift>}{Enter}{/Shift}Zweite');
+		await waitFor(() =>
+			expect(
+				Math.round(shell.getBoundingClientRect().height)
+			).toBeGreaterThan(100)
+		);
+		await expectToolbarOnOneLine(shell);
 		expect(
 			shell.classList.contains('textarea__wrapper-send-message--selected')
 		).toBe(true);
@@ -404,17 +425,21 @@ export const CompactComposerFrameChange: Story = {
 				name: 'Use framed composer'
 			})
 		);
+		// One-row framed rest (product owner, 02.12.2026): 90 px.
 		await waitFor(() =>
 			expect(shell.style.getPropertyValue('--composer-height')).toBe(
-				'138px'
+				'90px'
 			)
 		);
 	}
 };
 
-/** A handle click without movement must not pin the compact height. */
+/**
+ * A handle click without movement must not pin a height; focusing then keeps
+ * the one-row rest (product owner, 02.12.2026 — it used to open to 196 px).
+ */
 export const CompactHandleClickThenFocus: Story = {
-	name: 'Handle click still allows focus expansion',
+	name: 'Handle click, then focus: stays one row',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -426,7 +451,7 @@ export const CompactHandleClickThenFocus: Story = {
 			return node;
 		});
 		await waitFor(() =>
-			expect(shell.getBoundingClientRect().height).toBeLessThan(150)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
 		);
 		const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
 		await userEvent.click(handle);
@@ -435,8 +460,14 @@ export const CompactHandleClickThenFocus: Story = {
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
+			expect(
+				shell.classList.contains(
+					'textarea__wrapper-send-message--selected'
+				)
+			).toBe(true)
 		);
+		await expectComposerOnOneRow(shell);
+		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
 	}
 };
 
@@ -846,9 +877,10 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + 122 px of
-		// chrome (dock, toolbar strip, insets, borders) = 396 px — was 436
-		// with the 16 px / 22.4 px line. T41: the card is a real 852 px one,
+		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + the chrome.
+		// One row (product owner, 02.12.2026): 70 px of chrome (dock,
+		// insets, borders; the bar shares the first line) = 344 px — was 396
+		// with the toolbar strip above the text. T41: the card is a real 852 px one,
 		// so the timeline floor (`MIN_TIMELINE_VISIBLE`) leaves those 14
 		// lines room; in a shorter card the floor wins and the composer
 		// stops earlier — which is the point of it.
@@ -857,7 +889,7 @@ export const LongMessageAutoGrow: Story = {
 				'.textarea__wrapper-send-message'
 			);
 			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				396
+				344
 			);
 		});
 	}
@@ -1076,9 +1108,10 @@ export const ReplyingFlush: Story = {
 			expect(Math.round(barRect.bottom)).toBeLessThanOrEqual(
 				Math.round(editorRect.top)
 			);
-			// The field keeps its one-line flush height (MIN_HEIGHT_FLUSH_DESKTOP).
-			expect(Math.round(editorRect.height)).toBe(106);
-			expect(Math.round(cardRect.height)).toBe(158);
+			// The field keeps its one-line flush height — one row since the
+			// product owner's 02.12.2026 call (MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP).
+			expect(Math.round(editorRect.height)).toBe(56);
+			expect(Math.round(cardRect.height)).toBe(108);
 			expect(Math.round(barRect.left)).toBe(Math.round(editorRect.left));
 			expect(Math.round(barRect.right)).toBe(
 				Math.round(editorRect.right)

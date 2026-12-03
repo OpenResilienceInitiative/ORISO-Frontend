@@ -165,6 +165,61 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(shown('own')!.querySelector('.calEntry__time')).toBeNull();
 	});
 
+	it('puts the kind on a primary plate in the list, leading where no person is (#2744)', async () => {
+		const group: CalendarEntry = {
+			id: 'group',
+			type: 'group',
+			title: 'Selbsthilfegruppe',
+			start: at(17),
+			end: at(18),
+			ownerId: 'me'
+		};
+		render(<Grid view="list" entries={[OWN, group]} />);
+		await waitFor(() => expect(shown('group')).not.toBeNull());
+		const icon = (id: string) =>
+			shown(id)!.querySelector('[data-testid="calendar-entry-icon"]')!;
+		expect(icon('own').className).toContain('calEntry__icon--plate');
+		expect(icon('own').className).not.toContain('calEntry__icon--lead');
+		expect(icon('group').className).toContain('calEntry__icon--lead');
+	});
+
+	it('uses the team chat glyph only for a colleague appointment in chat', async () => {
+		const team: CalendarEntry = {
+			...OWN,
+			id: 'team',
+			kind: 'chat',
+			title: 'Teamtermin',
+			meeting: {
+				colleagueId: 'kaya',
+				colleagueName: 'A. Kaya',
+				status: 'confirmed',
+				invited: false
+			}
+		};
+		const teamVideo: CalendarEntry = {
+			...team,
+			id: 'team-video',
+			kind: 'video'
+		};
+		render(<Grid view="list" entries={[OWN, team, teamVideo]} />);
+		await waitFor(() => expect(shown('team')).not.toBeNull());
+		const glyph = (id: string) =>
+			shown(id)!.querySelector('[data-testid="calendar-entry-icon"] svg');
+		expect(glyph('team')?.classList.contains('calendarGlyph--team')).toBe(
+			true
+		);
+		expect(glyph('team-video')?.outerHTML).toBe(glyph('own')?.outerHTML);
+	});
+
+	it('keeps the plain kind glyph in the time grid (#2744)', async () => {
+		render(<Grid view="week" />);
+		await waitFor(() => expect(shown('own')).not.toBeNull());
+		expect(
+			shown('own')!.querySelector('[data-testid="calendar-entry-icon"]')!
+				.className
+		).toBe('calEntry__icon');
+	});
+
 	it('shows the advice seeker’s real avatar at 32 px in the list (FE#2325)', async () => {
 		const withAvatar = { ...OWN, avatar: EULE_AVATAR };
 		render(<Grid view="list" entries={[withAvatar, COLLEAGUE]} />);

@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import AddIcon from '@mui/icons-material/Add';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import CloseIcon from '@mui/icons-material/Close';
+import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
 import { ListSearchField } from '../listSearchField/ListSearchField';
 import { FilterChipRow } from '../displayFilter/FilterChipRow';
 import { FilterChip } from '../displayFilter/FilterChip';
@@ -47,6 +48,7 @@ import {
 	dateField,
 	durationChoices,
 	fieldsFromEntry,
+	nameFits,
 	parseQuickEntry,
 	quickEntryGaps,
 	rangeFromFields,
@@ -207,6 +209,8 @@ export interface CalendarSidebarProps {
 	onWiden?: () => void;
 	/** Counts up to focus the quick entry line. */
 	quickFocus?: number;
+	/** #2744: the name typed in quick entry; the list narrows to it. */
+	onQuickNameQuery?: (words: string[]) => void;
 }
 
 export const CalendarSidebar = ({
@@ -250,7 +254,8 @@ export const CalendarSidebar = ({
 	mode = 'full',
 	scrollRef,
 	onWiden,
-	quickFocus
+	quickFocus,
+	onQuickNameQuery
 }: CalendarSidebarProps) => {
 	const sheet = variant === 'sheet';
 	const rail = !sheet && mode === 'rail';
@@ -805,6 +810,8 @@ export const CalendarSidebar = ({
 						onMoreDetails={onMoreDetails}
 						autoFocus={sheet && quickOpen}
 						focusSignal={quickFocus}
+						colleagues={colleagues}
+						onNameQuery={onQuickNameQuery}
 					/>
 				</div>
 			)}
@@ -1164,7 +1171,14 @@ interface QuickEntryProps {
 	autoFocus?: boolean;
 	/** Focus the line each time this counts up. */
 	focusSignal?: number;
+	/** #2744: colleagues "Mit wem?" offers besides advice seekers. */
+	colleagues?: Colleague[];
+	/** #2744: the name typed so far; the list narrows to it. */
+	onNameQuery?: (words: string[]) => void;
 }
+
+/** #2744: whom "Mit wem?" suggests. */
+type QuickWho = 'askers' | 'colleagues';
 
 /** How many people quick entry offers when "with whom" is still open. */
 const MAX_PEOPLE = 5;
@@ -1209,7 +1223,9 @@ export const QuickEntry = ({
 	onRetryFreeHours,
 	onMoreDetails,
 	autoFocus = false,
-	focusSignal
+	focusSignal,
+	colleagues = [],
+	onNameQuery
 }: QuickEntryProps) => {
 	const { t } = useTranslation();
 	const format = useRangeFormat();
@@ -1224,6 +1240,9 @@ export const QuickEntry = ({
 	const [text, setText] = useState('');
 	const [kind, setKind] = useState<QuickKind | undefined>();
 	const [sessionId, setSessionId] = useState<number | undefined>();
+	/** #2744: a colleague picked instead of a conversation. */
+	const [colleagueId, setColleagueId] = useState<string | undefined>();
+	const [who, setWho] = useState<QuickWho>('askers');
 	/** #2597: the conversation last picked from the people chips. */
 	const [chipPick, setChipPick] = useState<number | undefined>();
 	const [fields, setFields] = useState<Partial<QuickFields>>({
@@ -1235,14 +1254,32 @@ export const QuickEntry = ({
 	const [slot, setSlot] = useState<30 | 60>(60);
 	/** Focus is somewhere in the box: it shows its status and buttons. */
 	const [focused, setFocused] = useState(false);
-	const parsed = parseQuickEntry(text, { now, conversations, kind });
+	const matchingConversations = who === 'askers' ? conversations : [];
+	const parsed = parseQuickEntry(text, {
+		now,
+		conversations: matchingConversations,
+		kind
+	});
+	const colleague =
+		who === 'colleagues'
+			? colleagues.find((c) => c.id === colleagueId)
+			: undefined;
 	const range = rangeFromFields(fields);
 	const entry = {
 		kind: parsed.kind,
 		start: range?.start,
 		end: range?.end,
-		sessionId: sessionId ?? parsed.sessionId
+		sessionId:
+			who === 'askers' ? (sessionId ?? parsed.sessionId) : undefined,
+		colleagueId: colleague?.id
 	};
+	// #2744: the list narrows to the name typed while it is in the line.
+	const nameWords = parsed.nameWords ?? [];
+	const nameKey = nameWords.join(' ');
+	useEffect(() => {
+		onNameQuery?.(nameKey ? nameKey.split(' ') : []);
+	}, [nameKey, onNameQuery]);
+	useEffect(() => () => onNameQuery?.([]), [onNameQuery]);
 	const touched = !!(text.trim() || kind || fields.date || fields.time);
 	const gaps = touched ? quickEntryGaps(entry) : [];
 	const free = useMemo(
@@ -1264,13 +1301,18 @@ export const QuickEntry = ({
 	const fromLine = useRef({ session: false, duration: false });
 	const type = (value: string) => {
 		setText(value);
-		const typed = parseQuickEntry(value, { now, conversations, kind });
+		const typed = parseQuickEntry(value, {
+			now,
+			conversations: matchingConversations,
+			kind
+		});
 		// A conversation the line names replaces an earlier pick; a line
 		// that names none keeps a pick but drops one the earlier line named;
 		// a name that fits several drops it, so "who" blocks saving until
 		// one is chosen (review 4575297354).
 		if (typed.sessionId !== undefined) {
 			setSessionId(typed.sessionId);
+			setColleagueId(undefined);
 			// The line names the person now: no second, removable mention
 			// of an earlier chip pick (review on #2604).
 			setChipPick(undefined);
@@ -1298,15 +1340,22 @@ export const QuickEntry = ({
 	 * the field, with their avatar. One the line names is already written
 	 * there, so it gets no second mention.
 	 */
-	const chosen =
+	const chosenConversation =
 		chipPick !== undefined && sessionId === chipPick
 			? conversation
 			: undefined;
+	const chosen = colleague
+		? { name: colleague.displayName, avatar: undefined }
+		: chosenConversation && {
+				name: chosenConversation.username,
+				avatar: chosenConversation.avatar
+			};
 
 	const reset = () => {
 		setText('');
 		setKind(undefined);
 		setSessionId(undefined);
+		setColleagueId(undefined);
 		setChipPick(undefined);
 		setFields({ duration: DEFAULT_QUICK_DURATION });
 		fromLine.current = { session: false, duration: false };
@@ -1315,7 +1364,13 @@ export const QuickEntry = ({
 	// One creation at a time; a draft changed while it ran stays (reviews
 	// 4575297363, 4575297365).
 	const [saving, setSaving] = useState(false);
-	const draftKey = JSON.stringify([text, kind, sessionId, fields]);
+	const draftKey = JSON.stringify([
+		text,
+		kind,
+		sessionId,
+		colleagueId,
+		fields
+	]);
 	const latestDraft = useRef(draftKey);
 	latestDraft.current = draftKey;
 
@@ -1338,7 +1393,10 @@ export const QuickEntry = ({
 						start: entry.start,
 						end: entry.end,
 						kind: effectiveKind,
-						sessionId: entry.sessionId
+						sessionId: entry.sessionId,
+						...(entry.colleagueId && {
+							colleagueId: entry.colleagueId
+						})
 					}
 		]);
 		// The draft goes only once the entry exists; a failure keeps it.
@@ -1391,7 +1449,10 @@ export const QuickEntry = ({
 						? t('calendar.nouns.blocker')
 						: t('calendar.quick.ready', {
 								noun: t(`calendar.nouns.${effectiveKind}`),
-								name: conversation?.username ?? ''
+								name:
+									colleague?.displayName ??
+									conversation?.username ??
+									''
 							})}
 					{outside && (
 						<span data-cy="calendar-quick-outside">
@@ -1403,10 +1464,42 @@ export const QuickEntry = ({
 		);
 	}
 
-	const suggestions =
-		effectiveKind && effectiveKind !== 'blocker' && !entry.sessionId
-			? conversations.slice(0, MAX_PEOPLE)
-			: [];
+	// #2744: "Mit wem?" opens with the people as soon as it is used, limited
+	// to advice seekers or colleagues and to the name typed so far.
+	const open = (focused || touched) && effectiveKind !== 'blocker';
+	const nobody = entry.sessionId === undefined && !colleague;
+	const people =
+		!open || !nobody
+			? []
+			: who === 'colleagues'
+				? colleagues
+						.filter((c) => nameFits(c.displayName, nameWords))
+						.map((c) => ({
+							key: `c-${c.id}`,
+							name: c.displayName,
+							avatar: undefined,
+							pick: () => {
+								setColleagueId(c.id);
+								setSessionId(undefined);
+								setChipPick(undefined);
+								fromLine.current.session = false;
+							}
+						}))
+				: conversations
+						.filter((c) => nameFits(c.username, nameWords))
+						.map((c) => ({
+							key: `s-${c.sessionId}`,
+							name: c.username,
+							avatar: c.avatar,
+							pick: () => {
+								setSessionId(c.sessionId);
+								setChipPick(c.sessionId);
+								setColleagueId(undefined);
+								fromLine.current.session = false;
+							}
+						}));
+	const suggestions = people.slice(0, MAX_PEOPLE);
+	const showWho = open && nobody && colleagues.length > 0;
 	const idle = !focused && !touched;
 
 	return (
@@ -1415,6 +1508,10 @@ export const QuickEntry = ({
 			aria-label={t('calendar.quick.title')}
 			data-cy="calendar-quick"
 		>
+			<h3 className="calendarQuick__heading">
+				<BoltOutlinedIcon aria-hidden="true" />
+				{t('calendar.quick.heading')}
+			</h3>
 			<form
 				className="calendarQuick__form"
 				onSubmit={(e) => {
@@ -1431,7 +1528,62 @@ export const QuickEntry = ({
 						setFocused(false);
 				}}
 			>
-				{/* The kind first, all in one row (Frank *5.1). */}
+				{/* The same outlined field as Tag, Beginn and Dauer below
+				    (Frank, prototype v15), 44 px high (v17). */}
+				<TextField
+					inputRef={inputRef}
+					className="calendarQuick__input"
+					value={text}
+					onChange={(e) => type(e.target.value)}
+					placeholder={
+						chosen ? undefined : t('calendar.quick.placeholder')
+					}
+					fullWidth
+					sx={[orisoTextFieldSx, QUICK_FIELD_SX]}
+					InputProps={{
+						startAdornment: chosen ? (
+							<span
+								className="calendarQuick__chosen"
+								data-cy="calendar-quick-chosen"
+							>
+								<CalendarPersonAvatar
+									className="calendarQuick__personAvatar"
+									name={chosen.name}
+									avatar={chosen.avatar}
+									size={QUICK_PERSON_AVATAR_PX}
+								/>
+								<span className="calendarQuick__chosenName">
+									{chosen.name}
+								</span>
+								<button
+									type="button"
+									className="calendarQuick__chosenRemove"
+									aria-label={t(
+										'calendar.quick.removePerson',
+										{
+											name: chosen.name
+										}
+									)}
+									onClick={() => {
+										setSessionId(undefined);
+										setColleagueId(undefined);
+										setChipPick(undefined);
+										inputRef.current?.focus();
+									}}
+									data-cy="calendar-quick-chosen-remove"
+								>
+									<CloseIcon aria-hidden="true" />
+								</button>
+							</span>
+						) : undefined
+					}}
+					inputProps={{
+						'aria-label': t('calendar.quick.title'),
+						'aria-describedby': 'calendar-quick-status',
+						'data-cy': 'calendar-quick-input'
+					}}
+				/>
+				{/* #2744: the kind below "Mit wem?", all in one row. */}
 				<div
 					className="calendarQuick__kinds"
 					role="group"
@@ -1455,60 +1607,6 @@ export const QuickEntry = ({
 						</button>
 					))}
 				</div>
-				{/* The same outlined field as Tag, Beginn and Dauer below
-				    (Frank, prototype v15), 44 px high (v17). */}
-				<TextField
-					inputRef={inputRef}
-					className="calendarQuick__input"
-					value={text}
-					onChange={(e) => type(e.target.value)}
-					placeholder={
-						chosen ? undefined : t('calendar.quick.placeholder')
-					}
-					fullWidth
-					sx={[orisoTextFieldSx, QUICK_FIELD_SX]}
-					InputProps={{
-						startAdornment: chosen ? (
-							<span
-								className="calendarQuick__chosen"
-								data-cy="calendar-quick-chosen"
-							>
-								<CalendarPersonAvatar
-									className="calendarQuick__personAvatar"
-									name={chosen.username}
-									avatar={chosen.avatar}
-									size={QUICK_PERSON_AVATAR_PX}
-								/>
-								<span className="calendarQuick__chosenName">
-									{chosen.username}
-								</span>
-								<button
-									type="button"
-									className="calendarQuick__chosenRemove"
-									aria-label={t(
-										'calendar.quick.removePerson',
-										{
-											name: chosen.username
-										}
-									)}
-									onClick={() => {
-										setSessionId(undefined);
-										setChipPick(undefined);
-										inputRef.current?.focus();
-									}}
-									data-cy="calendar-quick-chosen-remove"
-								>
-									<CloseIcon aria-hidden="true" />
-								</button>
-							</span>
-						) : undefined
-					}}
-					inputProps={{
-						'aria-label': t('calendar.quick.title'),
-						'aria-describedby': 'calendar-quick-status',
-						'data-cy': 'calendar-quick-input'
-					}}
-				/>
 				{/* Tag on its own row, then Beginn and Dauer side by side:
 				    the product's date, time and select fields. */}
 				<div className="calendarQuick__when">
@@ -1652,31 +1750,46 @@ export const QuickEntry = ({
 				>
 					{status}
 				</p>
+				{showWho && (
+					<fieldset
+						className="calendarQuick__whoFilter"
+						aria-label={t('calendar.quick.whoFilter')}
+					>
+						{(['askers', 'colleagues'] as const).map((w) => (
+							<button
+								key={w}
+								type="button"
+								className="calendarQuick__slotButton"
+								aria-pressed={who === w}
+								onClick={() => setWho(w)}
+								data-cy={`calendar-quick-who-${w}`}
+							>
+								{t(`calendar.quick.whoOptions.${w}`)}
+							</button>
+						))}
+					</fieldset>
+				)}
 				{suggestions.length > 0 && (
 					<div
 						className="calendarQuick__who"
 						role="group"
 						aria-label={t('calendar.quick.who')}
 					>
-						{suggestions.map((c) => (
+						{suggestions.map((p) => (
 							<button
-								key={c.sessionId}
+								key={p.key}
 								type="button"
 								className="calendarQuick__person"
-								onClick={() => {
-									setSessionId(c.sessionId);
-									setChipPick(c.sessionId);
-									fromLine.current.session = false;
-								}}
-								data-cy={`calendar-quick-person-${c.sessionId}`}
+								onClick={p.pick}
+								data-cy={`calendar-quick-person-${p.key.slice(2)}`}
 							>
 								<CalendarPersonAvatar
 									className="calendarQuick__personAvatar"
-									name={c.username}
-									avatar={c.avatar}
+									name={p.name}
+									avatar={p.avatar}
 									size={QUICK_PERSON_AVATAR_PX}
 								/>
-								<span>{c.username}</span>
+								<span>{p.name}</span>
 							</button>
 						))}
 					</div>

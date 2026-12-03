@@ -195,12 +195,17 @@ const dividerOf = (canvasElement: HTMLElement) =>
 /** The tint must reach the hairline and stop there — never past it (T48). */
 const expectTintEndsAtTheHairline = async (canvasElement: HTMLElement) => {
 	const header = headerOf(canvasElement);
-	const style = getComputedStyle(header);
-	await expect(style.backgroundImage).toContain('gradient');
-	// Painted height …
-	const painted = Number.parseFloat(style.backgroundSize.split(' ')[1]);
-	await expect(painted).toBe(TINT_HEIGHT);
-	// … equals the distance from the header's top to the hairline.
+	// Frank, 2 Dec 2026: the tint is painted on the name row itself, so it
+	// follows the row when a larger text size makes it grow.
+	const row = header.querySelector<HTMLElement>('.panelHeader__row')!;
+	await expect(getComputedStyle(row).backgroundColor).not.toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+	// The painted row ends exactly on the hairline …
+	await expect(
+		Math.round(dividerOf(canvasElement).getBoundingClientRect().top)
+	).toBe(Math.round(row.getBoundingClientRect().bottom));
+	// … which still sits where it did (T3).
 	const hairline =
 		dividerOf(canvasElement).getBoundingClientRect().top -
 		header.getBoundingClientRect().top;
@@ -329,7 +334,9 @@ export const LongName: Story = {
 		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
 		const row =
 			canvasElement.querySelector<HTMLElement>('.panelHeader__row')!;
-		await expect(Math.round(row.getBoundingClientRect().height)).toBe(48);
+		// 12 + 2 above, 40 row, 10 below: the row now carries the header's
+		// top inset (its tint reaches the card edge), so it is 64 tall.
+		await expect(Math.round(row.getBoundingClientRect().height)).toBe(64);
 		// The close button stays fully inside the header.
 		const close = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="panel-header-close"]'
