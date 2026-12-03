@@ -1,3 +1,4 @@
+import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -13,6 +14,7 @@ import { getSessionRailMarks } from '../sessionsList/sessionRailState';
 import { getModality, Modality } from '../session/getModality';
 import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
 import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
+import { LiveChatDeletionNote } from './LiveChatDeletionNote';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -715,6 +717,7 @@ export const SessionListItemComponent = ({
 		isGroup: !!activeSession?.isGroup,
 		listType: type,
 		isArchiveTab: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
+		isFinishedLiveChat: isFinishedLiveChat(activeSession),
 		isAgencyCounselling,
 		teamDiscussionFeatureEnabled: featureTeamDiscussionEnabled,
 		hasExistingTeamDiscussion,
@@ -2433,9 +2436,21 @@ export const SessionListItemComponent = ({
 								<>
 									{activeSession.isEnquiry && (
 										<LiveChatQueueSleepBadge
-											presence={activeSession.queuePresence}
+											presence={
+												activeSession.queuePresence
+											}
 										/>
 									)}
+									{sessionListTab ===
+										SESSION_LIST_TAB_ARCHIVE &&
+										isFinishedLiveChat(activeSession) && (
+											<LiveChatDeletionNote
+												endedAtSeconds={
+													activeSession.item
+														?.messageDate
+												}
+											/>
+										)}
 									{modality === Modality.LIVE_CHAT && (
 										<div
 											className={clsx(

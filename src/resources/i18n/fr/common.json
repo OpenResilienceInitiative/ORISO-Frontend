@@ -7756,7 +7756,6 @@
 			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, sinon votre place dans la file d'attente sera libérée."
 		},
 		"archive": {
-			"title": "Chats en direct terminés ({{count}})",
 			"deletedBy": "Supprimé au plus tard le {{date}}"
 		}
 	},

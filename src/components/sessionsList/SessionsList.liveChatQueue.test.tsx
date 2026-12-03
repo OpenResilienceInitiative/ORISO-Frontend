@@ -32,9 +32,15 @@ vi.mock('../../api/apiSetLiveChatAvailability', async (importOriginal) => ({
 	apiGetLiveChatAvailability: () => Promise.resolve(false)
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
-vi.mock('../sessionsListItem/SessionListItemComponent', () => ({
-	SessionListItemComponent: () => null
-}));
+vi.mock('../sessionsListItem/SessionListItemComponent', async () => {
+	const { ActiveSessionContext } = await import('../../globalState');
+	return {
+		SessionListItemComponent: () => {
+			const { activeSession } = React.useContext(ActiveSessionContext);
+			return <span>{`row${activeSession?.item?.id}`}</span>;
+		}
+	};
+});
 vi.mock('../../globalState', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../globalState')>()),
 	useTenant: () => ({})
@@ -77,9 +83,9 @@ const SessionsProbe = () => {
 	return null;
 };
 
-function renderOwnConversations() {
+function renderOwnConversations(path = '/sessions/consultant/sessionView') {
 	return render(
-		<MemoryRouter initialEntries={['/sessions/consultant/sessionView']}>
+		<MemoryRouter initialEntries={[path]}>
 			<UserDataContext.Provider
 				value={
 					{
@@ -149,35 +155,24 @@ it('loads past finished live chats and keeps every loaded page on a live refresh
 	);
 });
 
-it('keeps finished live chats readable in the live-chat archive below the list', async () => {
+it('puts finished live chats in the archive tab, not in the own conversations', async () => {
 	getList.mockReset();
 	latestSessions = [];
-	const finished = [liveChat(301, 3), liveChat(302, 3)];
-	const running = [liveChat(401, 2)];
 	getList.mockResolvedValue({
-		sessions: [...finished, ...running],
-		total: 3
+		sessions: [liveChat(301, 3), liveChat(401, 2)],
+		total: 2
 	});
 
-	const view = renderOwnConversations();
+	const own = renderOwnConversations();
+	await waitFor(() => expect(own.container.textContent).toContain('row401'));
+	expect(own.container.textContent).not.toContain('row301');
+	cleanup();
 
+	getList.mockResolvedValue({ sessions: [liveChat(301, 3)], total: 1 });
+	const archive = renderOwnConversations(
+		'/sessions/consultant/sessionView?sessionListTab=archive'
+	);
 	await waitFor(() =>
-		expect(
-			view.container.querySelector('.sessionsList__liveChatArchiveToggle')
-		).not.toBeNull()
+		expect(archive.container.textContent).toContain('row301')
 	);
-	const toggle = view.container.querySelector(
-		'.sessionsList__liveChatArchiveToggle'
-	)!;
-	expect(toggle.getAttribute('aria-expanded')).toBe('false');
-	act(() => {
-		(toggle as HTMLButtonElement).click();
-	});
-	const archived = view.container.querySelectorAll(
-		'.sessionsList__liveChatArchiveName'
-	);
-	expect([...archived].map((node) => node.textContent).sort()).toEqual([
-		'guest301',
-		'guest302'
-	]);
 });

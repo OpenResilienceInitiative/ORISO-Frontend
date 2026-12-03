@@ -7756,7 +7756,6 @@
 			"lastMinuteSpeech": "Bir dakika kaldı. Şimdi geri dönün, yoksa sıradaki yeriniz boşaltılacak."
 		},
 		"archive": {
-			"title": "Biten canlı sohbetler ({{count}})",
 			"deletedBy": "En geç {{date}} tarihinde silinir"
 		}
 	},

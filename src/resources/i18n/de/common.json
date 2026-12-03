@@ -7746,7 +7746,6 @@
 			"lastMinuteSpeech": "Noch eine Minute. Kommen Sie jetzt zurück, sonst verfällt Ihr Platz in der Warteschlange."
 		},
 		"archive": {
-			"title": "Beendete Live-Chats ({{count}})",
 			"deletedBy": "Wird spätestens am {{date}} gelöscht"
 		}
 	},

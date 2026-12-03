@@ -65,7 +65,6 @@ import {
 	refreshesLiveChatQueue,
 	useLiveChatQueueRefresh
 } from './liveChatQueueRefresh';
-import { LiveChatArchive } from './LiveChatArchive';
 import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
@@ -1679,7 +1678,11 @@ export const SessionsList = ({
 					}
 					// A finished live chat leaves the counsellor's list: the
 					// server still sends it (status DONE), see finishedLiveChat.
-					return !isFinishedLiveChat(session);
+					// It is in the archive tab, by itself, until its clean-up.
+					return (
+						sessionListTab === SESSION_LIST_TAB_ARCHIVE ||
+						!isFinishedLiveChat(session)
+					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
 					return !session?.consultant?.id;
@@ -1687,7 +1690,7 @@ export const SessionsList = ({
 					return true;
 			}
 		},
-		[type, userData]
+		[type, userData, sessionListTab]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -1755,17 +1758,10 @@ export const SessionsList = ({
 	const hidesFinishedLiveChats = React.useMemo(
 		() =>
 			type === SESSION_LIST_TYPES.MY_SESSION &&
+			sessionListTab !== SESSION_LIST_TAB_ARCHIVE &&
 			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 			(sessions || []).some(isFinishedLiveChat),
-		[sessions, type, userData]
-	);
-	// They lie in the live-chat archive until the server deletes them.
-	const finishedLiveChats = React.useMemo(
-		() =>
-			hidesFinishedLiveChats
-				? (sessions || []).filter(isFinishedLiveChat)
-				: [],
-		[hidesFinishedLiveChats, sessions]
+		[sessions, type, userData, sessionListTab]
 	);
 	const finalSessionsList = React.useMemo(() => {
 		const baseSessions = (sessions || []).filter(filterSessions);
@@ -3741,13 +3737,6 @@ export const SessionsList = ({
 								buttonHandle={handleReloadButton}
 							/>
 						</div>
-					)}
-
-					{!isRail && sessionListTab !== SESSION_LIST_TAB_ARCHIVE && (
-						<LiveChatArchive
-							sessions={finishedLiveChats}
-							listPath={listPath}
-						/>
 					)}
 				</div>
 			</div>

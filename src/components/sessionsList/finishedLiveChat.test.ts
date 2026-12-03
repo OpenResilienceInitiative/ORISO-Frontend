@@ -55,4 +55,15 @@ describe('a finished live chat in the counsellor list', () => {
 		expect(isFinishedLiveChat(undefined)).toBe(false);
 		expect(isFinishedLiveChat({} as ListItemInterface)).toBe(false);
 	});
+
+	it('also reads an open session (header menu), not only a list row', () => {
+		const open = (status: number, isGroup = false) =>
+			({
+				isGroup,
+				item: { id: 4, status, registrationType: 'ANONYMOUS' }
+			}) as any;
+		expect(isFinishedLiveChat(open(3))).toBe(true);
+		expect(isFinishedLiveChat(open(2))).toBe(false);
+		expect(isFinishedLiveChat(open(3, true))).toBe(false);
+	});
 });

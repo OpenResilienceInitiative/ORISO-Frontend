@@ -7671,7 +7671,6 @@
 			"lastMinuteSpeech": "One minute left. Come back now, or your place in the queue will be released."
 		},
 		"archive": {
-			"title": "Finished live chats ({{count}})",
 			"deletedBy": "Deleted by {{date}} at the latest"
 		}
 	},
