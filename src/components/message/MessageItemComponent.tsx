@@ -3208,6 +3208,36 @@ export const MessageItemComponent = ({
 						parsedMessage.cleanedMessage
 					);
 	if (appointmentNotice) {
+		/* #2733 (product owner, 2 Dec 2026): the counsellor sets the
+		   appointment, so the card is their message — their avatar, their
+		   side — not a platform notice with the info icon. */
+		const ownAuthor = isOwnEvent
+			? resolveOwnConsultantName({
+					displayName: userData?.displayName,
+					firstName: userData?.firstName,
+					lastName: userData?.lastName,
+					username: userData?.userName || username
+				})
+			: null;
+		const appointmentAuthorAvatar = (
+			<MessageAvatar
+				isGroup={!!activeSession?.isGroup}
+				isSystemNotification={false}
+				userId={userId}
+				username={username}
+				displayName={
+					ownAuthor?.displayName ?? resolvedIncomingDisplayName
+				}
+				firstName={ownAuthor?.firstName}
+				lastName={ownAuthor?.lastName}
+				choice={
+					ownAuthor
+						? counsellorChoiceOf(chosenAvatarOf(userData))
+						: counsellorChoiceOf(resolvedIncomingAvatarChoice)
+				}
+				size={AVATAR_SIZES.message}
+			/>
+		);
 		return (
 			<div className="messageItem" data-message-id={_id}>
 				{getMessageDate()}
@@ -3215,6 +3245,8 @@ export const MessageItemComponent = ({
 					notice={appointmentNotice}
 					sessionId={activeSession?.item?.id}
 					byName={formattedName || undefined}
+					isMyMessage={isOwnEvent}
+					authorAvatar={appointmentAuthorAvatar}
 					timestamp={
 						messageTime ? formatToHHMM(messageTime) : undefined
 					}
