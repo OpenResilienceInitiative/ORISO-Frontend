@@ -136,6 +136,8 @@ export interface JourneyStep {
 	preselected?: boolean;
 	/** Departure only: the step is shown while this holds (ADR-040). */
 	when?: StepCondition;
+	/** Departure only: shown on the same screen as the step before it (ADR-040). */
+	withPrevious?: boolean;
 	/** Add-ons and the postcode: what their answer is used for. */
 	use?: AnswerUse;
 }

@@ -61,6 +61,10 @@ export const isPageAnswered = (page: CheckInPage, answers: StepAnswers) =>
 const pageDone = (page: CheckInPage, answers: StepAnswers) =>
 	isPageAnswered(page, answers) || !page.item.required;
 
+/** Every required question and rating of the step is answered. */
+export const isStepComplete = (step: JourneyStep, answers: StepAnswers) =>
+	checkInPages(step).every((page) => pageDone(page, answers));
+
 /** One tap answers it: a choice card or a star. Everything else waits for "Weiter". */
 const answersInOneTap = (page: CheckInPage) =>
 	page.kind === 'rating'
@@ -328,6 +332,58 @@ export const JourneyQuestionPager = ({
 						</Button>
 					</Box>
 				)}
+		</Box>
+	);
+};
+
+export type JourneyQuestionListProps = Omit<
+	JourneyQuestionPagerProps,
+	'header'
+>;
+
+/** All questions of a step at once, for a step that shares its screen with others (ADR-040). */
+export const JourneyQuestionList = ({
+	step,
+	answers,
+	language,
+	onChange,
+	onCompleteChange
+}: JourneyQuestionListProps) => {
+	const complete = isStepComplete(step, answers);
+	useEffect(() => onCompleteChange?.(complete), [complete, onCompleteChange]);
+	return (
+		<Box data-cy="journey-question-list" sx={{ display: 'grid', gap: 3 }}>
+			{(step.questions ?? []).map((question) => (
+				<JourneyQuestionField
+					key={question.id}
+					question={question}
+					answer={answers.questions[question.id]}
+					language={language}
+					onChange={(answer) =>
+						onChange({
+							...answers,
+							questions: {
+								...answers.questions,
+								[question.id]: answer
+							}
+						})
+					}
+				/>
+			))}
+			{(step.ratings ?? []).map((rating) => (
+				<JourneyRatingField
+					key={rating.id}
+					rating={rating}
+					value={answers.ratings[rating.id]}
+					language={language}
+					onChange={(value) =>
+						onChange({
+							...answers,
+							ratings: { ...answers.ratings, [rating.id]: value }
+						})
+					}
+				/>
+			))}
 		</Box>
 	);
 };

@@ -27,7 +27,7 @@ import { AGENCY_STEP } from './checkInPlan';
 import { centreBoundDemographics } from './checkInSteps';
 import { isCentreRefusedState } from './centreRefusal';
 import { agencyMatchRequest, chosenLanguage } from './checkInRequest';
-import { shownSteps } from './stepConditions';
+import { journeyStepsOf, shownSteps } from './stepConditions';
 import { useAgenciesSpeaking } from './useAgenciesSpeaking';
 
 type StepProps = ComponentProps<RegistrationStep['component']>;
@@ -73,7 +73,7 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 		const at = shown.findIndex((step) => step.name === AGENCY_STEP);
 		return shown
 			.slice(0, at < 0 ? shown.length : at)
-			.flatMap((step) => (step.journeyStep ? [step.journeyStep] : []));
+			.flatMap((step) => journeyStepsOf(step));
 	}, [availableSteps, draft]);
 	const request = useMemo(
 		() => agencyMatchRequest(before, draft),
