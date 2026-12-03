@@ -839,9 +839,9 @@ export const MessageItemComponent = ({
 		});
 	/** A platform notice in the Carimat frame (every system notification
 	 *  except the counsellor's recommendation). */
-	const rendersAsPlatformNotice =
+	const rendersInCarimatFrame =
 		parsedMessage.isSystemNotification && !isCounsellorRecommendation;
-	const isMyMessage = isOwnEvent && !rendersAsPlatformNotice;
+	const isMyMessage = isOwnEvent && !rendersInCarimatFrame;
 	/* #1869 / ORISO-UserService#1486: messages that go with a temporary
 	   account carry the "Temporär" pill — the guest's own, and on the
 	   counsellor's side the guest's in a 1:1 conversation. */
@@ -1551,7 +1551,7 @@ export const MessageItemComponent = ({
 		if (isMyMessage) {
 			return 'self';
 		}
-		if (displayName === 'system' || rendersAsPlatformNotice) {
+		if (displayName === 'system' || rendersInCarimatFrame) {
 			return 'system';
 		}
 		if (isUserMessage()) {
@@ -2299,13 +2299,11 @@ export const MessageItemComponent = ({
 		</div>
 	);
 
-	const MessageBubble = rendersAsPlatformNotice
-		? CarimatMessageBubble
-		: 'div';
+	const MessageBubble = rendersInCarimatFrame ? CarimatMessageBubble : 'div';
 
 	const assistantBubbleProps: React.ComponentProps<
 		typeof CarimatMessageBubble
-	> = rendersAsPlatformNotice
+	> = rendersInCarimatFrame
 		? {
 				variant: 'notice',
 				topic: isCaseHandoverGrantedEvent
@@ -2407,7 +2405,7 @@ export const MessageItemComponent = ({
 					<>
 						{!isMyMessage && (
 							<div className="messageItem__header">
-								{rendersAsPlatformNotice ? (
+								{rendersInCarimatFrame ? (
 									<CarimatHeader
 										subtitle={
 											isCaseHandoverGrantedEvent
@@ -2486,7 +2484,7 @@ export const MessageItemComponent = ({
 								isMyMessage
 									? 'messageItem__message messageItem__message--myMessage'
 									: 'messageItem__message'
-							} ${rendersAsPlatformNotice ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
+							} ${rendersInCarimatFrame ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
 							{...(!hasMenuActions
 								? {}
 								: {
@@ -3342,7 +3340,7 @@ export const MessageItemComponent = ({
 
 	const withGrantNotifications = (message: React.ReactNode) => (
 		<>
-			{rendersAsPlatformNotice ? (
+			{rendersInCarimatFrame ? (
 				<CarimatMessageContainer className="carimatPersistedEvent">
 					{message}
 				</CarimatMessageContainer>
@@ -3370,7 +3368,7 @@ export const MessageItemComponent = ({
 			// this bubble into view after the history has loaded.
 			data-message-id={_id}
 			style={messageWidthStyle}
-			className={`messageItem ${rendersAsPlatformNotice ? 'carimatMessageFrame' : ''} ${
+			className={`messageItem ${rendersInCarimatFrame ? 'carimatMessageFrame' : ''} ${
 				isMyMessage ? 'messageItem--right' : ''
 			} ${isFullWidthMessage ? 'messageItem--full' : ''} ${
 				alias?.messageType &&
@@ -3380,7 +3378,7 @@ export const MessageItemComponent = ({
 			{getMessageDate()}
 			<div
 				className={`
-				messageItem__messageWrap ${rendersAsPlatformNotice ? 'carimatMessageFrame__row' : ''}
+				messageItem__messageWrap ${rendersInCarimatFrame ? 'carimatMessageFrame__row' : ''}
 				${isMyMessage ? 'messageItem__messageWrap--right' : 'messageItem__messageWrap--left'}
 				${
 					isE2EEActivatedMessage
@@ -3391,7 +3389,7 @@ export const MessageItemComponent = ({
 			>
 				{!alias?.messageType &&
 					!isMyMessage &&
-					!rendersAsPlatformNotice && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--left">
 							<div className="messageItem__sideColumnGroup messageItem__sideColumnGroup--left">
 								<div
@@ -3494,7 +3492,7 @@ export const MessageItemComponent = ({
 					)}
 				{!alias?.messageType &&
 					!isMyMessage &&
-					rendersAsPlatformNotice && (
+					rendersInCarimatFrame && (
 						<CarimatAvatar
 							menu={
 								hasMenuActions && (
@@ -3520,7 +3518,7 @@ export const MessageItemComponent = ({
 					)}
 				{!alias?.messageType &&
 					isMyMessage &&
-					!rendersAsPlatformNotice && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--right">
 							{showVisibleAudience && (
 								<button
@@ -3616,8 +3614,7 @@ export const MessageItemComponent = ({
 				<div
 					className={clsx(
 						'messageItem__content',
-						rendersAsPlatformNotice &&
-							'carimatMessageFrame__content'
+						rendersInCarimatFrame && 'carimatMessageFrame__content'
 					)}
 				>
 					{messageContent()}
