@@ -21,6 +21,7 @@ import type {
 	CalendarEntry,
 	Colleague
 } from './calendarModel';
+import { groupParticipantsOf, type GroupParticipant } from './groupAppointment';
 import './phoneSearch.styles.scss';
 
 /**
@@ -53,10 +54,14 @@ export interface CalendarPhoneSearchProps {
 	onShowColleague?: (colleagueId: string) => void;
 	/**
 	 * Two or more advice seekers picked: "Gesprächskreis anlegen" with their
-	 * names as a hint. One appointment for several advice seekers needs a
-	 * backend endpoint that does not exist yet (Frank, 2 Dec 2026).
+	 * names as a hint.
 	 */
 	onCreateCircle?: (names: string[]) => void;
+	/**
+	 * Two or more advice seekers picked: "Gruppentermin anlegen", one
+	 * appointment for all of them, one conversation each (UserService#1845).
+	 */
+	onCreateGroupAppointment?: (participants: GroupParticipant[]) => void;
 	onClose: () => void;
 }
 
@@ -83,6 +88,7 @@ export const CalendarPhoneSearch = ({
 	onCreateWith,
 	onShowColleague,
 	onCreateCircle,
+	onCreateGroupAppointment,
 	onClose
 }: CalendarPhoneSearchProps) => {
 	const { t, i18n } = useTranslation();
@@ -105,6 +111,10 @@ export const CalendarPhoneSearch = ({
 				)?.sessionId
 			: undefined;
 	const askers = persons.filter((p) => p.role === 'asker');
+	const groupParticipants =
+		onCreateGroupAppointment && askers.length > 1
+			? groupParticipantsOf(askers, conversations)
+			: undefined;
 	const addPerson = (p: PhoneSearchPerson) => {
 		setPersons((all) => [...all, p]);
 		setQuery('');
@@ -607,12 +617,30 @@ export const CalendarPhoneSearch = ({
 			</div>
 			{layout !== 'people' && scopePills(layout === 'tabs')}
 			{persons.length > 0 &&
-				(onCreateWith || onShowColleague || onCreateCircle) && (
+				(onCreateWith ||
+					onShowColleague ||
+					onCreateCircle ||
+					onCreateGroupAppointment) && (
 					<div className="calPhoneSearch__actions">
-						{onCreateCircle && askers.length > 1 && (
+						{onCreateGroupAppointment && groupParticipants && (
 							<button
 								type="button"
 								className="calPhoneSearch__action calPhoneSearch__action--primary"
+								onClick={() =>
+									onCreateGroupAppointment(groupParticipants)
+								}
+								data-cy="calendar-phone-search-group-appointment"
+							>
+								<AddIcon aria-hidden />
+								{t(
+									'calendar.phoneSearch.createGroupAppointment'
+								)}
+							</button>
+						)}
+						{onCreateCircle && askers.length > 1 && (
+							<button
+								type="button"
+								className={`calPhoneSearch__action${groupParticipants ? '' : ' calPhoneSearch__action--primary'}`}
 								onClick={() =>
 									onCreateCircle(askers.map((p) => p.name))
 								}

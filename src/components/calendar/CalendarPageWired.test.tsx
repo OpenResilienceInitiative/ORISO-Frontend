@@ -30,6 +30,7 @@ import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversation
 import { startCallState } from '../call/startCallIntent';
 
 let props: CalendarPageProps;
+const addNotification = vi.hoisted(() => vi.fn());
 const circleScope = vi.hoisted(() => ({
 	userId: 'me',
 	tenantId: 1,
@@ -155,6 +156,8 @@ vi.mock('../../globalState', async () => {
 			settings: { featureSelfHelpGroupsEnabled: true }
 		}),
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
+		NOTIFICATION_TYPE_ERROR: 'error',
+		NotificationsContext: React.createContext({ addNotification }),
 		hasUserAuthority: () => consultant,
 		UserDataContext: React.createContext({
 			userData: {
@@ -187,6 +190,15 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiAcceptColleagueAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineColleagueAppointment: vi.fn(() => Promise.resolve()),
 	apiCancelColleagueAppointment: vi.fn(() => Promise.resolve()),
+	apiGetGroupAppointmentAvailability: vi.fn(() =>
+		Promise.resolve({ digital: true })
+	),
+	apiCreateGroupAppointment: vi.fn(() => Promise.resolve({})),
+	apiUpdateGroupAppointment: vi.fn(() => Promise.resolve({})),
+	apiCancelGroupAppointment: vi.fn(() => Promise.resolve()),
+	apiAcceptGroupAppointment: vi.fn(() => Promise.resolve({})),
+	apiDeclineGroupAppointment: vi.fn(() => Promise.resolve()),
+	apiJoinGroupAppointment: vi.fn(),
 	apiGetCalendarAutoAccept: vi.fn(() =>
 		Promise.resolve({ colleagueIds: [] })
 	),
@@ -509,6 +521,124 @@ describe('CalendarPageWired', () => {
 		expect(sendNotice).toHaveBeenCalledWith(
 			expect.objectContaining({ kind: 'cancelled', sessionId: 77 })
 		);
+	});
+
+	describe('one appointment with several advice seekers (UserService#1845)', () => {
+		const slot = {
+			start: new Date('2026-11-19T09:00:00Z'),
+			end: new Date('2026-11-19T10:00:00Z')
+		};
+		const group: CalendarEntry = {
+			id: 'g1',
+			type: 'appointment',
+			start: '2026-11-19T09:00:00Z',
+			end: '2026-11-19T10:00:00Z',
+			ownerId: 'me',
+			kind: 'video',
+			group: {
+				invited: false,
+				confirmed: false,
+				sessionIds: [4401, 4402]
+			}
+		};
+
+		it('tells the page whether digital ones are allowed', async () => {
+			render(<CalendarPageWired />);
+			await waitFor(() =>
+				expect(props.groupAppointmentsDigital).toBe(true)
+			);
+		});
+
+		it('creates, moves and cancels one and tells each conversation on its own', async () => {
+			render(<CalendarPageWired />);
+			await showWeek();
+			await act(() =>
+				props.onCreateGroupAppointment?.({
+					sessionIds: [4401, 4402],
+					...slot,
+					kind: 'video',
+					title: 'Parents group'
+				})
+			);
+			expect(api.apiCreateGroupAppointment).toHaveBeenCalledWith({
+				sessionIds: [4401, 4402],
+				start: '2026-11-19T09:00:00.000Z',
+				end: '2026-11-19T10:00:00.000Z',
+				kind: 'VIDEO',
+				title: 'Parents group'
+			});
+			for (const sessionId of [4401, 4402])
+				expect(sendNotice).toHaveBeenCalledWith(
+					expect.objectContaining({ kind: 'created', sessionId })
+				);
+
+			await act(() =>
+				props.onEditGroupAppointment?.(group, {
+					sessionIds: [4401, 4402],
+					start: new Date('2026-11-19T11:00:00Z'),
+					end: new Date('2026-11-19T12:00:00Z'),
+					kind: 'video'
+				})
+			);
+			expect(api.apiUpdateGroupAppointment).toHaveBeenCalledWith(
+				'g1',
+				expect.objectContaining({ start: '2026-11-19T11:00:00.000Z' })
+			);
+			expect(sendNotice).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: 'moved',
+					sessionId: 4402,
+					previousStart: new Date('2026-11-19T09:00:00Z')
+				})
+			);
+
+			await act(() => props.onCancelAppointment?.(group));
+			expect(api.apiCancelGroupAppointment).toHaveBeenCalledWith('g1');
+			expect(
+				appointments.apiCancelSessionAppointment
+			).not.toHaveBeenCalled();
+			expect(api.apiCancelColleagueAppointment).not.toHaveBeenCalled();
+			expect(sendNotice).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'cancelled', sessionId: 4401 })
+			);
+			expect(addNotification).not.toHaveBeenCalled();
+		});
+
+		it('reports notices that did not arrive once, with how many', async () => {
+			sendNotice.mockImplementation((...args: unknown[]) =>
+				(args[0] as { sessionId: number }).sessionId === 4402
+					? Promise.reject(new Error('down'))
+					: Promise.resolve()
+			);
+			try {
+				render(<CalendarPageWired />);
+				await showWeek();
+				await act(() => props.onCancelAppointment?.(group));
+			} finally {
+				sendNotice.mockImplementation(() => Promise.resolve());
+			}
+			expect(addNotification).toHaveBeenCalledTimes(1);
+			expect(addNotification).toHaveBeenCalledWith(
+				expect.objectContaining({ notificationType: 'error' })
+			);
+		});
+
+		it('lets an advice seeker accept or decline', async () => {
+			consultant = false;
+			render(<CalendarPageWired />);
+			const invitation: CalendarEntry = {
+				...group,
+				ownerId: 'me',
+				group: { invited: true, confirmed: false }
+			};
+			expect(props.onCreateGroupAppointment).toBeUndefined();
+			expect(props.onJoinGroupAppointment).toBeDefined();
+			await act(() => props.onAnswerMeeting?.(invitation, 'accept'));
+			expect(api.apiAcceptGroupAppointment).toHaveBeenCalledWith('g1');
+			await act(() => props.onAnswerMeeting?.(invitation, 'decline'));
+			expect(api.apiDeclineGroupAppointment).toHaveBeenCalledWith('g1');
+			expect(api.apiAcceptColleagueAppointment).not.toHaveBeenCalled();
+		});
 	});
 
 	it('reads and saves the auto-accept list (FE#2305)', async () => {

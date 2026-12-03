@@ -47,6 +47,39 @@ const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
 
 const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
 
+/**
+ * One `OrisoPersonSelect` per chosen person and one empty row to add the
+ * next, until everybody of `optionIds` is chosen. Removing (`select(key,
+ * '')`) drops the row. Shared with the group appointment's picker.
+ */
+export const usePersonRows = (initial: string[], optionIds: string[]) => {
+	const [rows, setRows] = useState(() =>
+		[...initial, ''].map((id, key) => ({ id, key }))
+	);
+	const ids = rows.map((row) => row.id).filter(Boolean);
+	const select = (key: number, id: string) =>
+		setRows((current) => {
+			if (!id) return current.filter((row) => row.key !== key || !row.id);
+			const updated = current.map((row) =>
+				row.key === key ? { ...row, id } : row
+			);
+			if (updated.every((row) => row.id))
+				updated.push({
+					id: '',
+					key: current[current.length - 1].key + 1
+				});
+			return updated;
+		});
+	return {
+		rows:
+			optionIds.some((id) => !ids.includes(id)) || !ids.length
+				? rows
+				: rows.filter((row) => row.id),
+		ids,
+		select
+	};
+};
+
 export interface ColleagueAppointmentFormProps
 	extends Omit<AppointmentFormProps, 'conversations' | 'initialSessionId'> {
 	/** The calendar's colleague list (calendar reach). */
@@ -101,29 +134,14 @@ export const useColleagueAppointmentForm = ({
 		timedSlot ? dayjs(timedSlot.end) : initial.add(1, 'hour')
 	);
 	const [kind, setKind] = useState<AppointmentKind>(slot?.kind ?? 'video');
-	const [rows, setRows] = useState(() => {
-		const selected =
-			initialIds ?? (fixedColleague ? [fixedColleague.id] : []);
-		return [...selected, ''].map((id, key) => ({ id, key }));
-	});
-	const ids = rows.map((row) => row.id).filter(Boolean);
-	const selectableRows =
-		colleagues.some((c) => !ids.includes(c.id)) || !ids.length
-			? rows
-			: rows.filter((row) => row.id);
-	const selectColleague = (key: number, id: string) =>
-		setRows((current) => {
-			if (!id) return current.filter((row) => row.key !== key || !row.id);
-			const updated = current.map((row) =>
-				row.key === key ? { ...row, id } : row
-			);
-			if (updated.every((row) => row.id))
-				updated.push({
-					id: '',
-					key: current[current.length - 1].key + 1
-				});
-			return updated;
-		});
+	const {
+		rows: selectableRows,
+		ids,
+		select: selectColleague
+	} = usePersonRows(
+		initialIds ?? (fixedColleague ? [fixedColleague.id] : []),
+		colleagues.map((c) => c.id)
+	);
 	const colleagueId = ids[0];
 	const [showError, setShowError] = useState(false);
 

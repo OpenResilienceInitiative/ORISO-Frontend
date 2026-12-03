@@ -391,6 +391,46 @@ describe('NewEntryDialog — planned absence tab (ORISO-Frontend#2303)', () => {
 	});
 });
 
+describe('NewEntryDialog — group appointment (UserService#1845)', () => {
+	const group = () =>
+		screen.queryByRole('radio', {
+			name: 'calendar.groupAppointment.label'
+		});
+
+	it('offers "Gruppentermin" only when it can be handed over', () => {
+		open();
+		expect(group()).toBeNull();
+	});
+
+	it('hands over two advice seekers, one conversation each', () => {
+		const onGroupAppointment = vi.fn();
+		open({
+			conversations: [
+				{ sessionId: 7, username: 'mutige_eule' },
+				{ sessionId: 8, username: 'ruhiges_yak' },
+				// A second conversation of the same person is not a second row.
+				{ sessionId: 9, username: 'ruhiges_yak' }
+			],
+			onGroupAppointment
+		});
+		fireEvent.click(group()!);
+		expect(screen.getByTestId('calendar-group-pick-dialog')).toBeTruthy();
+		choosePerson('calendar.dialog.withConversation', 'ruhiges_yak');
+		choosePerson('calendar.groupAppointment.addPerson', 'mutige_eule');
+		// Both people are chosen: no row for a third.
+		expect(
+			screen.queryByRole('combobox', {
+				name: 'calendar.groupAppointment.addPerson'
+			})
+		).toBeNull();
+		fireEvent.click(screen.getByText('app.next'));
+		expect(onGroupAppointment).toHaveBeenCalledWith([
+			{ sessionId: 8, name: 'ruhiges_yak' },
+			{ sessionId: 7, name: 'mutige_eule' }
+		]);
+	});
+});
+
 it('keeps the same dialog and slot on Back from circle settings', () => {
 	const onClose = vi.fn();
 	const renderCircle = vi.fn((_slot, back, done, onSubmittingChange) => (

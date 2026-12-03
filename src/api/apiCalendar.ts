@@ -51,6 +51,14 @@ export interface CalendarEntryDTO {
 	invited?: boolean | null;
 	matrixRoomId?: string | null;
 	chatId?: number | null;
+	/**
+	 * UserService#1845: one appointment with several advice seekers. The
+	 * organizer also gets `sessionIds` and `invitees` (id = session id,
+	 * status = that person's answer); an invited advice seeker gets neither,
+	 * only `invited` and `colleagueStatus` (CONFIRMED once they accepted).
+	 */
+	groupAppointment?: boolean | null;
+	sessionIds?: number[] | null;
 }
 
 export interface CalendarColleagueDTO {
@@ -581,5 +589,104 @@ export const apiSetCalendarAutoAccept = (
 		url: `${base()}/auto-accept`,
 		method: FETCH_METHODS.PUT,
 		bodyData: JSON.stringify(request),
+		responseHandling: WRITE_HANDLING
+	});
+
+// --- One appointment with several advice seekers (UserService#1845) ---
+
+const groupUrl = (
+	id?: string,
+	action?: 'accept' | 'decline' | 'join' | 'availability'
+) =>
+	`${base()}/group-appointments${id ? `/${encodeURIComponent(id)}` : ''}${action ? `/${action}` : ''}`;
+
+/** Create and move: the same body; the sessions never change on a move. */
+export interface GroupAppointmentCreateDTO {
+	/** 2..100 conversations, one per advice seeker. */
+	sessionIds: number[];
+	start: string;
+	end: string;
+	kind: AppointmentKindDTO;
+	title?: string;
+}
+
+/** The room a join opens: the chat behind the appointment. */
+export interface CalendarRoomDTO {
+	matrixRoomId?: string | null;
+	chatId?: number | null;
+}
+
+/** Whether this Träger allows digital (room) group appointments. */
+export const apiGetGroupAppointmentAvailability = (): Promise<{
+	digital?: boolean;
+}> =>
+	fetchData({
+		url: groupUrl(undefined, 'availability'),
+		method: FETCH_METHODS.GET,
+		responseHandling: READ_HANDLING
+	});
+
+export const apiCreateGroupAppointment = (
+	request: GroupAppointmentCreateDTO
+): Promise<CalendarEntryDTO> =>
+	fetchData({
+		url: groupUrl(),
+		method: FETCH_METHODS.POST,
+		bodyData: JSON.stringify(request),
+		responseHandling: WRITE_HANDLING
+	});
+
+/** Upcoming only; a new time or kind resets every answer. */
+export const apiUpdateGroupAppointment = (
+	id: string,
+	request: GroupAppointmentCreateDTO
+): Promise<CalendarEntryDTO> =>
+	fetchData({
+		url: groupUrl(id),
+		method: FETCH_METHODS.PUT,
+		bodyData: JSON.stringify(request),
+		responseHandling: WRITE_HANDLING
+	});
+
+/** Upcoming only (204). */
+export const apiCancelGroupAppointment = (id: string): Promise<void> =>
+	fetchData({
+		url: groupUrl(id),
+		method: FETCH_METHODS.DELETE,
+		responseHandling: WRITE_HANDLING
+	});
+
+/** The invited advice seeker accepts; 409 when it no longer waits. */
+export const apiAcceptGroupAppointment = (
+	id: string
+): Promise<CalendarEntryDTO> =>
+	fetchData({
+		url: groupUrl(id, 'accept'),
+		method: FETCH_METHODS.POST,
+		responseHandling: WRITE_HANDLING
+	});
+
+/** The invited advice seeker declines; it leaves their calendar (204). */
+export const apiDeclineGroupAppointment = (id: string): Promise<void> =>
+	fetchData({
+		url: groupUrl(id, 'decline'),
+		method: FETCH_METHODS.POST,
+		responseHandling: WRITE_HANDLING
+	});
+
+/**
+ * Joins the appointment's encrypted room, during the appointment only and
+ * with consent to share one's Matrix identity there. 409 (rejects with
+ * `FETCH_ERRORS.CONFLICT`) for an advice seeker while the counsellor has not
+ * opened the room yet, or outside the appointment's time.
+ */
+export const apiJoinGroupAppointment = (
+	id: string,
+	consent: { shareMatrixIdentity: boolean }
+): Promise<CalendarRoomDTO> =>
+	fetchData({
+		url: groupUrl(id, 'join'),
+		method: FETCH_METHODS.POST,
+		bodyData: JSON.stringify(consent),
 		responseHandling: WRITE_HANDLING
 	});

@@ -54,6 +54,8 @@ vi.mock('../../globalState', async () => {
 	const React = await import('react');
 	return {
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
+		NOTIFICATION_TYPE_ERROR: 'error',
+		NotificationsContext: React.createContext(null),
 		hasUserAuthority: () => user.consultant,
 		UserDataContext: React.createContext({ userData: { userId: 'me' } }),
 		// ORISO-Admin#1560: the guest account type comes from the tenant settings.
@@ -76,6 +78,9 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiAcceptColleagueAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineColleagueAppointment: vi.fn(() => Promise.resolve()),
 	apiCancelColleagueAppointment: vi.fn(() => Promise.resolve()),
+	apiGetGroupAppointmentAvailability: vi.fn(() =>
+		Promise.resolve({ digital: false })
+	),
 	apiGetCalendarAutoAccept: vi.fn(() =>
 		Promise.resolve({ colleagueIds: [] })
 	),

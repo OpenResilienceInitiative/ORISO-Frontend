@@ -3928,6 +3928,13 @@ $cal-new-pill-hover: #4b4f51;
 	line-height: 16px;
 }
 
+// UserService#1845: the advice seekers of a group appointment, one a line.
+.calendarDialog__participants {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
 .calendarDialog__fixedColleagueName {
 	color: var(--m3-on-surface, #1b1b1c);
 	font-size: 16px;

@@ -213,6 +213,7 @@
 
 .calPhoneSearch__actions {
 	display: flex;
+	flex-wrap: wrap; // "Gemeinsamer Termin" and "Gesprächskreis" side by side do not fit a phone
 	gap: 8px;
 	padding: 4px 16px 8px;
 }

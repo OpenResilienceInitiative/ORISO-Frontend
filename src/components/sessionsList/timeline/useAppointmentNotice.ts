@@ -42,6 +42,11 @@ export interface AppointmentNotice {
 	 * notified, never the advice seeker of the case.
 	 */
 	feedbackMailIntent?: boolean;
+	/**
+	 * The caller reports a failure itself (one message for a group
+	 * appointment's many notices, UserService#1845): the promise rejects.
+	 */
+	quiet?: boolean;
 }
 
 export const useAppointmentNotice = () => {
@@ -59,7 +64,8 @@ export const useAppointmentNotice = () => {
 			matrixRoomId,
 			previousStart,
 			previousEnd,
-			feedbackMailIntent = false
+			feedbackMailIntent = false,
+			quiet = false
 		}: AppointmentNotice) => {
 			const date = formatEntrySlot(
 				{ start, end },
@@ -95,7 +101,8 @@ export const useAppointmentNotice = () => {
 				undefined,
 				false,
 				feedbackMailIntent
-			).catch(() => {
+			).catch((error) => {
+				if (quiet) throw error;
 				addNotification?.({
 					notificationType: NOTIFICATION_TYPE_ERROR,
 					title: t(
