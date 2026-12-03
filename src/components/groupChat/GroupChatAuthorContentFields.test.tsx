@@ -124,6 +124,35 @@ describe('GroupChatAuthorContentFields', () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
+	it('discards a translation when the editor for its draft has unmounted', async () => {
+		const request =
+			Promise.withResolvers<
+				Awaited<ReturnType<typeof apiTranslateGroupChatAuthorContent>>
+			>();
+		vi.mocked(apiTranslateGroupChatAuthorContent).mockReturnValueOnce(
+			request.promise
+		);
+		const onChange = vi.fn();
+		const { unmount } = render(
+			<GroupChatAuthorContentFields
+				activeLanguages={['de', 'en']}
+				value={draft()}
+				onChange={onChange}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.create.authorContent.translate'
+			})
+		);
+		unmount();
+		request.resolve({
+			translations: { en: { hintMessage: 'Old welcome' } }
+		});
+		await request.promise;
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
 	it('shows an error when translation request construction fails synchronously', async () => {
 		render(
 			<GroupChatAuthorContentFields
