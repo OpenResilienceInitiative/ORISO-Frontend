@@ -88,7 +88,10 @@ import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
-import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import {
+	expectInsideOutline,
+	resolveColour
+} from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -2346,6 +2349,51 @@ export const Phone: Story = {
 			menu.getByRole('menuitemcheckbox', { name: /A\. Kaya/ })
 		).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
+	}
+};
+
+export const ListInsertAfterLongPress: Story = {
+	name: 'List — long press opens “Eintragen als” (#2744)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const action = canvasElement.querySelector(
+				'[data-cy="calendar-insert-after"]'
+			);
+			const row = action?.closest<HTMLElement>(
+				'.calEntry__inner--listRow'
+			);
+			if (!row)
+				throw new Error(
+					'No appointment row with time to insert after it'
+				);
+			return row;
+		});
+		const touch = { pointerType: 'touch', isPrimary: true };
+		fireEvent.pointerDown(row, touch);
+		await new Promise((resolve) => window.setTimeout(resolve, 550));
+		fireEvent.pointerUp(row, touch);
+		const menu = await body().findByRole('menu', { name: 'Eintragen' });
+		await expect(within(menu).getByText('Eintragen als')).toBeVisible();
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(menu).not.toBeVisible());
+		const insert = within(row).getByRole('button', {
+			name: /Neuer Eintrag ab/
+		});
+		insert.focus();
+		const focusRing = getComputedStyle(insert);
+		await expect(focusRing.outlineWidth).toBe('2px');
+		await expect(focusRing.outlineColor).toBe(
+			resolveColour('var(--m3-primary)', insert)
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect(
+			within(
+				await body().findByRole('menu', { name: 'Eintragen' })
+			).getByText('Eintragen als')
+		).toBeVisible();
 	}
 };
 

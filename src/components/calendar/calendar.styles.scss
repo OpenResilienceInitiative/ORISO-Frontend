@@ -4812,7 +4812,11 @@ $cal-new-pill-hover: #4b4f51;
 	flex: 1 1 auto;
 	align-items: center;
 	gap: 12px;
+
+	// The soon badge wraps below time and person (#2753); 32 px is the
+	// touch target of the row (#2756).
 	min-width: min(100%, 220px);
+	min-height: 32px;
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -4869,6 +4873,94 @@ $cal-new-pill-hover: #4b4f51;
 	svg {
 		width: 20px;
 		height: 20px;
+	}
+}
+
+// #2744: the line below an own list row opens on hover and offers "+",
+// a new entry right after this one. On touch the long press opens the
+// insert menu directly.
+.calEntry .calEntry__inner--listRow {
+	position: relative;
+}
+
+.calEntry__insert {
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: -12px;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: copy;
+
+	&::before {
+		position: absolute;
+		top: 50%;
+		right: 16px;
+		left: 16px;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--m3-primary, #a5000a);
+		content: '';
+		opacity: 0;
+		transition: opacity 160ms ease;
+	}
+
+	&:hover,
+	&:focus-visible {
+		&::before,
+		.calEntry__insertPlus {
+			opacity: 1;
+		}
+
+		.calEntry__insertPlus {
+			transform: scale(1);
+		}
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(-2px);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::before,
+		.calEntry__insertPlus {
+			transition: none;
+		}
+	}
+
+	// The row itself handles touch; a hardware keyboard can still focus "+".
+	@media (hover: none) {
+		&:not(:focus-visible) {
+			pointer-events: none;
+		}
+	}
+}
+
+.calEntry__insertPlus {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 160ms ease,
+		transform 160ms ease;
+
+	svg {
+		width: 18px;
+		height: 18px;
 	}
 }
 

@@ -9183,6 +9183,7 @@
 		"list": {
 			"allDay": "Tüm gün",
 			"chatFor": "{{name}} ile sohbete git",
+			"insertAfter": "{{time}} itibarıyla yeni kayıt",
 			"columnOf": "{{name}} randevuları",
 			"empty": "Bu dönemde randevu yok"
 		},

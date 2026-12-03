@@ -9183,6 +9183,7 @@
 		"list": {
 			"allDay": "Toute la journée",
 			"chatFor": "Aller au chat avec {{name}}",
+			"insertAfter": "Nouvelle entrée à partir de {{time}}",
 			"columnOf": "Rendez-vous de {{name}}",
 			"empty": "Aucun rendez-vous sur cette période"
 		},
