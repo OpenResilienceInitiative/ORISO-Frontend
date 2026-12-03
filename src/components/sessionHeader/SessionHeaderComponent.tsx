@@ -1257,8 +1257,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						const isPracticeConversation =
 							isPracticeId(activeSession.item.id) ||
 							isPracticeRoomId(activeSession.item.matrixRoomId);
-						const canHandOverHere =
-							!untilL && canHandOverCase;
+						const canHandOverHere = !untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
 						const teamTakeover = !isPracticeConversation
