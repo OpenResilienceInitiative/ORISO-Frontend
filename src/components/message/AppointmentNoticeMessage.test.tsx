@@ -237,3 +237,50 @@ describe('AppointmentNoticeMessage', () => {
 		).toBeTruthy();
 	});
 });
+
+describe('AppointmentNoticeCard — "Zum Kalender hinzufügen" (#2733)', () => {
+	const addButton = () =>
+		screen.queryByRole('button', { name: 'groupChat.calendar.add' });
+
+	it.each(['consultant', 'asker'] as const)(
+		'offers Google, Outlook and Apple to the %s with a neutral title',
+		async (viewer) => {
+			renderCard(booked, { viewer });
+			await act(async () => addButton()!.click());
+			const google = screen
+				.getByText('groupChat.calendar.google')
+				.closest('a')!;
+			const outlook = screen
+				.getByText('groupChat.calendar.outlook')
+				.closest('a')!;
+			expect(google.getAttribute('href')).toContain(
+				'calendar.google.com'
+			);
+			expect(google.getAttribute('target')).toBe('_blank');
+			expect(outlook.getAttribute('href')).toContain('outlook.live.com');
+			expect(
+				screen.getByText('groupChat.calendar.downloadApple')
+			).toBeTruthy();
+			// The neutral default, never a topic.
+			expect(google.getAttribute('href')).toContain(
+				'text=groupChat.calendar.defaultTitle'
+			);
+			expect(
+				screen.getByText('groupChat.calendar.privateHint')
+			).toBeTruthy();
+		}
+	);
+
+	it('is not offered on a cancellation or in a read-only preview', () => {
+		renderCard(cancelled);
+		expect(addButton()).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(addButton()).toBeNull();
+	});
+
+	it('is not offered for an old notice without its times', () => {
+		renderCard({ kind: 'created', slotText: 'Mi 18. Nov 10:00–11:00' });
+		expect(addButton()).toBeNull();
+	});
+});

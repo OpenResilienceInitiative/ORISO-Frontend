@@ -958,7 +958,9 @@
 			"copyError": "Takvim bağlantısı kopyalanamadı. Lütfen tekrar deneyin.",
 			"shareHint": "Web siteniz için takvim bağlantıları: tek bir randevu için; davet bağlantısı veya otomatik güncelleme içermez.",
 			"addThis": "Bu randevuyu takvime ekle",
-			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez."
+			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez.",
+			"downloadApple": "Apple Takvim",
+			"privateHint": "Başlıkta konu yazmaz; böylece takviminizi başkaları görse bile danışmanlığınız gizli kalır."
 		},
 		"roles": {
 			"CO_MODERATOR": "Yardımcı moderatör",

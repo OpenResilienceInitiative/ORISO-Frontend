@@ -958,7 +958,9 @@
 			"copyError": "Le lien du calendrier n’a pas pu être copié. Veuillez réessayer.",
 			"shareHint": "Liens pour votre site : un rendez-vous, sans lien d’invitation ni mise à jour automatique.",
 			"addThis": "Ajouter cette date au calendrier",
-			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique."
+			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique.",
+			"downloadApple": "Calendrier Apple",
+			"privateHint": "Le titre ne mentionne aucun sujet : votre consultation reste privée, même si d’autres voient votre calendrier."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-modérateur·rice",
