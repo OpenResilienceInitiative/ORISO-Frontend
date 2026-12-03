@@ -11,6 +11,7 @@ import {
 	hiddenTimelineEventTypes,
 	hiddenUnreadServerIds,
 	isTimelineKindPartiallyHidden,
+	timelineChipUnreadByKind,
 	timelineKindOf,
 	timelineUnreadByKind
 } from './timeline';
@@ -100,6 +101,30 @@ describe('timelineUnreadByKind', () => {
 			messages: 1,
 			requests: 1,
 			system: 2,
+			other: 1,
+			calls: 1
+		});
+	});
+});
+
+describe('timelineChipUnreadByKind (#594)', () => {
+	it('counts the rows a chip opens: per-type hiding only narrows "Alle"', () => {
+		const hideCallType: DisplayFilter = {
+			...DEFAULT_DISPLAY_FILTER,
+			hiddenEventTypes: ['call.started']
+		};
+		// "Alle" loses the call row, so the old visible-feed count was empty…
+		expect(
+			timelineUnreadByKind(applyTimelineFilter(feed, hideCallType)).calls
+		).toBeUndefined();
+		// …while the Calls chip still opens it and has to say so.
+		expect(timelineChipUnreadByKind(feed, hideCallType).calls).toBe(1);
+	});
+
+	it('counts nothing for a hidden kind, which has no chip', () => {
+		expect(timelineChipUnreadByKind(feed, hideSystem)).toEqual({
+			messages: 1,
+			requests: 1,
 			other: 1,
 			calls: 1
 		});

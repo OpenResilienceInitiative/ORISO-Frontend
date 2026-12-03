@@ -22,6 +22,7 @@ import {
 } from '../../services/recoveryReminderState';
 import { executeWithReadyEncryptionClient } from '../profile/EncryptionSettings/encryptionClient';
 import { OrisoDialog } from '../modal/OrisoDialog';
+import { ConcealedValueInput } from '../form/ConcealedValueInput';
 import { logout } from '../logout/logout';
 import { callManager } from '../../services/CallManager';
 import {
@@ -91,7 +92,7 @@ export const KeyBackupRecoveryDialog = ({
 					<span>
 						{translate('encryption.keyBackup.dialog.keyLabel')}
 					</span>
-					<input
+					<ConcealedValueInput
 						type="text"
 						value={recoveryKey}
 						onChange={(event) => setRecoveryKey(event.target.value)}
@@ -152,7 +153,7 @@ const recoveryInlineStyle = {
 	'mx': 'auto',
 	'my': 2,
 	'&& .MuiAlert-message, && .MuiAlert-message .MuiButton-root': {
-		fontSize: 'calc(0.875rem * var(--oriso-personal-text-scale, 1))',
+		fontSize: '0.875rem',
 		lineHeight: 1.43
 	},
 	'&& .MuiAlert-message .MuiButton-root': {
@@ -172,7 +173,7 @@ const recoveryInlineStyle = {
 const TimelineTarget =
 	React.createContext<React.RefCallback<HTMLDivElement> | null>(null);
 
-/** Narrow chats keep the standing notice in the scrollable timeline. */
+/** Narrow chats, and chats at a larger personal text size, keep the standing notice in the scrollable timeline. */
 export const KeyBackupRecoveryNoticeSlot = () => {
 	const setTarget = useContext(TimelineTarget);
 	return setTarget && <div ref={setTarget} />;

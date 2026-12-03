@@ -19,7 +19,6 @@ import { Header } from '../header/Header';
 import { ReleaseNote } from '../releaseNote/ReleaseNote';
 import { Walkthrough } from '../walkthrough/Walkthrough';
 import { TourLauncherFab } from '../productTour/launcher/TourLauncherFab';
-import { PracticeBanner } from '../../practice/PracticeBanner';
 import { PracticeSurface } from '../../practice/PracticeSurface';
 import { TwoFactorNag } from '../twoFactorAuth/TwoFactorNag';
 import { useAppConfig } from '../../hooks/useAppConfig';
@@ -41,7 +40,7 @@ interface RoutingProps {
 }
 
 export const Routing = (props: RoutingProps) => {
-	const { showAskerEntry } = usePersonalDisplay();
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	const location = useLocation();
 	const settings = useAppConfig();
 	const { userData } = useContext(UserDataContext);
@@ -115,7 +114,6 @@ export const Routing = (props: RoutingProps) => {
 				element={
 					<>
 						<Walkthrough />
-						<PracticeBanner />
 						<TourLauncherFab />
 						<E2EEProvider>
 							<div
@@ -129,7 +127,7 @@ export const Routing = (props: RoutingProps) => {
 									routerConfig={routerConfig}
 									onLogout={logout}
 									displayEntry={
-										showAskerEntry &&
+										personalDisplayAvailable &&
 										!useEmbeddedNotificationsLayout ? (
 											<PersonalDisplayEntry />
 										) : undefined

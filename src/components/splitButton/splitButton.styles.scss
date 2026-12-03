@@ -150,7 +150,7 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 	&--tonal &__segment {
 		background: $sb-secondary;
 		border-color: transparent;
-		color: $sb-on-primary;
+		color: var(--m3-on-secondary, #ffffff);
 	}
 
 	&--tonal:not(.splitButton--disabled) &__segment:not(:disabled):hover {
@@ -177,6 +177,30 @@ $sb-secondary: var(--m3-secondary, #4c555f);
 
 	&--primary:not(.splitButton--disabled) &__segment:not(:disabled):hover {
 		background: var(--m3-primary-container, #cc1e1c);
+
+		// Dark: on-primary is a deep red there, unreadable on the dark-red
+		// container; the container's own ink pairs with it.
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-primary-container, #ffdad5);
+		}
+	}
+
+	// Dark tonal: the filled secondary is a light grey-blue there, a light
+	// slab in a dark screen. The tonal container keeps it dark, with its
+	// own ink.
+	html[data-oriso-personal-scheme='dark'] &--tonal &__segment {
+		background: var(--m3-secondary-container, #646d78);
+		color: var(--m3-on-secondary-container, #e7effc);
+	}
+
+	html[data-oriso-personal-scheme='dark']
+		&--tonal:not(.splitButton--disabled)
+		&__segment:not(:disabled):hover {
+		background: color-mix(
+			in srgb,
+			#ffffff 8%,
+			var(--m3-secondary-container, #646d78)
+		);
 	}
 
 	&--disabled &__segment {

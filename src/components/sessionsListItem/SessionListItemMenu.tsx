@@ -13,6 +13,7 @@ import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox.s
 import { ReactComponent as HelpIcon } from '../../resources/img/icons/i.svg';
 import { ReactComponent as EditGroupChatIcon } from '../../resources/img/icons/gear.svg';
 import { ReactComponent as LeaveChatIcon } from '../../resources/img/icons/out.svg';
+import { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
 import { LegalLinkMenuIcon } from '../legalLinks/LegalLinkMenuIcon';
 import LegalLinks from '../legalLinks/LegalLinks';
 import { ChatroomSettingsMenuVisibility } from './chatroomSettingsMenu';
@@ -38,6 +39,10 @@ export interface SessionListItemMenuProps {
 	onDearchive: () => void;
 	onRequestHelp: () => void;
 	onLeaveGroup?: () => void;
+	/** Counsellor group cards: open "Informationen & Einstellungen". */
+	onGroupInfo?: () => void;
+	/** Counsellor group cards: confirm and end the group ("Chat beenden"). */
+	onStopGroup?: () => void;
 	legalLinks: TProvidedLegalLink[];
 	agencyId: number | undefined;
 	onLegalLinkClick: (title: string, url: string) => void;
@@ -67,10 +72,39 @@ export const SessionListItemMenu = ({
 	onDearchive,
 	onRequestHelp,
 	onLeaveGroup,
+	onGroupInfo,
+	onStopGroup,
 	legalLinks,
 	agencyId,
 	onLegalLinkClick
 }: SessionListItemMenuProps) => {
+	// The menu is portalled, but React still bubbles to the card, whose click
+	// would open the group behind the confirmation.
+	const groupOption = (
+		dataCy: string,
+		icon: React.ReactNode,
+		titleKey: string,
+		onSelect: () => void
+	) => (
+		<button
+			onClick={(event) => {
+				event.stopPropagation();
+				onSelect();
+			}}
+			className="sessionsListItem__dropdownOption"
+			type="button"
+			data-cy={dataCy}
+		>
+			{icon}
+			<div className="sessionsListItem__dropdownOptionCenter">
+				<div className="sessionsListItem__dropdownOptionTitleRow">
+					<span className="sessionsListItem__dropdownOptionTitle">
+						{translate(titleKey)}
+					</span>
+				</div>
+			</div>
+		</button>
+	);
 	const menuPosition = useChatMenuPosition({
 		open: flyoutOpen,
 		anchorRef: menuIconRef,
@@ -242,6 +276,31 @@ export const SessionListItemMenu = ({
 						) : (
 							<>
 								<div className="sessionsListItem__dropdownContent">
+									{/* Same order as the room header (SessionMenuFlyoutGroup). */}
+									{visibility.showLeaveGroup &&
+										onLeaveGroup &&
+										groupOption(
+											'session-list-menu-leave-group',
+											<LeaveChatIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.leaveGroupChat',
+											onLeaveGroup
+										)}
+									{visibility.showGroupInfo &&
+										onGroupInfo &&
+										groupOption(
+											'session-list-menu-group-info',
+											<HelpIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.groupChatInfo',
+											onGroupInfo
+										)}
+									{visibility.showStopGroup &&
+										onStopGroup &&
+										groupOption(
+											'session-list-menu-stop-group',
+											<StopGroupChatIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.stopGroupChat',
+											onStopGroup
+										)}
 									{visibility.showChatSettings && (
 										<button
 											onClick={onChatSettings}

@@ -778,8 +778,9 @@ export const InviteLink = () => {
 				modality={directLink.medium === 'VIDEO' ? 'video' : 'audio'}
 				signedIn={directLink.signedIn}
 				deps={{
-					open: (value) =>
+					open: (value, entryWait) =>
 						openDirectLinkConversation(value, {
+							...entryWait,
 							consent: askJoinConsent
 						})
 				}}
@@ -990,7 +991,7 @@ export const InviteLink = () => {
 									sx={{
 										'mt': 1,
 										'textTransform': 'none',
-										'color': registrationMd3.primary,
+										'color': registrationMd3.primaryText,
 										'&:focus-visible': {
 											outline: `2px solid ${registrationMd3.focus}`,
 											outlineOffset: 2
@@ -1054,7 +1055,7 @@ export const InviteLink = () => {
 									sx={{
 										mt: 1,
 										textTransform: 'none',
-										color: registrationMd3.primary
+										color: registrationMd3.primaryText
 									}}
 								>
 									{t('directLink.entry.haveAccount')}

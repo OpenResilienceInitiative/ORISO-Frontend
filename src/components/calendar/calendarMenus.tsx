@@ -43,7 +43,7 @@ import {
 	handleMenuKeyDown
 } from '../chatMenuDropdown/ChatMenuDropdown';
 import { initialsOf } from './CalendarEntryPeek';
-import { avatarToneClass } from './calendarAvatar';
+import { COLLEAGUE_AVATAR_CLASS, avatarToneClass } from './calendarAvatar';
 import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import {
@@ -548,7 +548,82 @@ export interface EntryMenuContentProps {
 	onMove: (start: Date, end: Date, reason?: string) => void;
 }
 
-const ACTION_ICON: Record<
+/**
+ * What each action on an entry is called, with the line under it
+ * (prototype v17). Shared by the entry menu and the list's "Termin-Info"
+ * (FE#2597 *34).
+ */
+export const useEntryActionText = (
+	entry: CalendarEntry,
+	colleague?: Colleague
+) => {
+	const { t } = useTranslation();
+	const actionLabel = (action: EntryAction) => {
+		switch (action) {
+			case 'show':
+				return t('calendar.entryMenu.show');
+			case 'start':
+				return t(`calendar.details.start.${entry.kind ?? 'video'}`);
+			case 'chat':
+				return t('calendar.entryMenu.chat');
+			case 'join':
+				return t('calendar.entryMenu.join');
+			case 'move':
+				return t('calendar.entryMenu.move');
+			case 'propose':
+				return t('calendar.entryMenu.propose');
+			case 'cancel':
+				return t('calendar.entryMenu.cancel');
+			case 'accept':
+				return t('calendar.meeting.accept');
+			case 'decline':
+				return t('calendar.meeting.decline');
+			default:
+				return t('calendar.entryMenu.remove');
+		}
+	};
+
+	// What each action does, under its name (prototype v17).
+	const name = entry.title;
+	const actionHint = (action: EntryAction): string | undefined => {
+		switch (action) {
+			case 'show':
+				return t('calendar.entryMenu.showSub');
+			case 'start':
+				return name
+					? t('calendar.entryMenu.startSub', { name })
+					: undefined;
+			case 'chat':
+				if (entry.meeting)
+					return t('calendar.meeting.chatSub', { name });
+				return name
+					? t('calendar.entryMenu.chatSub', { name })
+					: undefined;
+			case 'join':
+				return t('calendar.entryMenu.joinSub');
+			case 'move':
+				return t('calendar.entryMenu.moveSub');
+			case 'propose':
+				return colleague
+					? t('calendar.entryMenu.proposeSub', {
+							name: colleague.displayName
+						})
+					: undefined;
+			case 'cancel':
+				if (entry.meeting)
+					return t('calendar.meeting.cancelSub', { name });
+				return name
+					? t('calendar.entryMenu.cancelSub', { name })
+					: undefined;
+			default:
+				return undefined;
+		}
+	};
+
+	return { label: actionLabel, hint: actionHint };
+};
+
+export const ACTION_ICON: Record<
 	| 'show'
 	| 'start'
 	| 'chat'
@@ -581,6 +656,10 @@ export const EntryMenuContent = ({
 	onMove
 }: EntryMenuContentProps) => {
 	const { t } = useTranslation();
+	const { label: actionLabel, hint: actionHint } = useEntryActionText(
+		entry,
+		colleague
+	);
 	const label = useEntryLabel();
 	const format = useRangeFormat();
 	const title = colleague
@@ -669,68 +748,6 @@ export const EntryMenuContent = ({
 				/>
 			</>
 		);
-
-	const actionLabel = (action: EntryAction) => {
-		switch (action) {
-			case 'show':
-				return t('calendar.entryMenu.show');
-			case 'start':
-				return t(`calendar.details.start.${entry.kind ?? 'video'}`);
-			case 'chat':
-				return t('calendar.entryMenu.chat');
-			case 'join':
-				return t('calendar.entryMenu.join');
-			case 'move':
-				return t('calendar.entryMenu.move');
-			case 'propose':
-				return t('calendar.entryMenu.propose');
-			case 'cancel':
-				return t('calendar.entryMenu.cancel');
-			case 'accept':
-				return t('calendar.meeting.accept');
-			case 'decline':
-				return t('calendar.meeting.decline');
-			default:
-				return t('calendar.entryMenu.remove');
-		}
-	};
-
-	// What each action does, under its name (prototype v17).
-	const name = entry.title;
-	const actionHint = (action: EntryAction): string | undefined => {
-		switch (action) {
-			case 'show':
-				return t('calendar.entryMenu.showSub');
-			case 'start':
-				return name
-					? t('calendar.entryMenu.startSub', { name })
-					: undefined;
-			case 'chat':
-				if (entry.meeting)
-					return t('calendar.meeting.chatSub', { name });
-				return name
-					? t('calendar.entryMenu.chatSub', { name })
-					: undefined;
-			case 'join':
-				return t('calendar.entryMenu.joinSub');
-			case 'move':
-				return t('calendar.entryMenu.moveSub');
-			case 'propose':
-				return colleague
-					? t('calendar.entryMenu.proposeSub', {
-							name: colleague.displayName
-						})
-					: undefined;
-			case 'cancel':
-				if (entry.meeting)
-					return t('calendar.meeting.cancelSub', { name });
-				return name
-					? t('calendar.entryMenu.cancelSub', { name })
-					: undefined;
-			default:
-				return undefined;
-		}
-	};
 
 	return (
 		<>
@@ -1709,7 +1726,7 @@ export const PeopleMenuContent = ({
 									name={c.displayName}
 									secondaryLabel={secondaryLabel}
 									avatar={initialsOf(c.displayName)}
-									toneClass={avatarToneClass(c.displayName)}
+									toneClass={COLLEAGUE_AVATAR_CLASS}
 								/>
 							</ChatMenuDropdownItem>
 						);

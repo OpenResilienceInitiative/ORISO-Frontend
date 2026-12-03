@@ -3,8 +3,9 @@ import { practiceUserId } from '../practiceIds';
 export type PracticePersonKey =
 	| 'asker'
 	| 'colleague'
+	| 'colleagueClient'
 	| 'supervisor'
-	| 'colleagueClient';
+	| 'secondSupervisor';
 
 /** What never changes between runs and languages. */
 export interface PracticePersonIdentity {
@@ -40,18 +41,24 @@ export const PRACTICE_CAST = {
 		firstName: 'Alex',
 		matrixUserId: practiceUserId('colleague')
 	},
+	colleagueClient: {
+		id: 'practice-colleague-client',
+		username: 'kim-uebung',
+		firstName: 'Kim',
+		matrixUserId: practiceUserId('colleague-client')
+	},
 	supervisor: {
 		id: 'practice-supervisor',
 		username: 'robin-uebung',
 		firstName: 'Robin',
 		matrixUserId: practiceUserId('supervisor')
 	},
-	/** The advice seeker of the colleague's case ("Fälle übergeben", FE#2545). */
-	colleagueClient: {
-		id: 'practice-colleague-client',
+	/** The one the Supervision tour switches to (FE#2545). */
+	secondSupervisor: {
+		id: 'practice-supervisor-2',
 		username: 'kim-uebung',
 		firstName: 'Kim',
-		matrixUserId: practiceUserId('colleague-client')
+		matrixUserId: practiceUserId('supervisor-2')
 	}
 } as const satisfies Record<PracticePersonKey, PracticePersonIdentity>;
 

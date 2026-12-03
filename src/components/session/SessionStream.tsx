@@ -4,6 +4,7 @@ import {
 	PASSAGE_BLUR_EVENT_TYPE,
 	withPassageBlurs
 } from '../selectionReply/passageBlurEvents';
+import { isTeamRoomKnownEmpty } from '../chatStage/teamPanelState';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
 import * as React from 'react';
@@ -83,7 +84,8 @@ import { CaseHandoverCurtain } from './CaseHandoverCurtain';
 import {
 	isCaseHandoverAccessControlled,
 	isCaseHandoverCoAccess,
-	isCaseHandoverPending
+	isCaseHandoverPending,
+	isTeamCase
 } from './caseHandoverHelpers';
 import { normalizeServerTimestamp } from '../notificationsCenter/timelineTime';
 import {
@@ -113,6 +115,8 @@ const EMPTY_MESSAGES: MessageItem[] = [];
 /** Browsers fire a longer setTimeout immediately. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const TIMELINE_REFRESH_WINDOW_MS = 120;
+/** Events read from a side room's (supervision, team) cached timeline. */
+const SIDE_ROOM_EVENT_WINDOW = 100;
 
 // Practice rooms (FE#1622) have no keys to fetch; parked in the real
 // key-transfer singleton they would be retried on the real client.
@@ -194,6 +198,8 @@ export const SessionStream = ({
 		sessionId?: number;
 		roomId?: string;
 		messages: MessageItem[];
+		/** Joined member holding the whole room, and no message in it. */
+		knownEmpty?: boolean;
 	}>({ messages: [] });
 	const [overlayItem, setOverlayItem] = useState<OverlayItem>(null);
 	const [isOverlayActive, setIsOverlayActive] = useState(false);
@@ -209,11 +215,44 @@ export const SessionStream = ({
 		});
 	}, [matrixClientService]);
 
-	const { activeSession, readActiveSession } =
+	const { activeSession, readActiveSession, refreshActiveSession } =
 		useContext(ActiveSessionContext);
 	const notificationsContext = useContext(NotificationsContext);
-	const [caseHandoverStatus, setCaseHandoverStatus] =
-		useState<CaseHandoverStatus | null>(null);
+	const handoverSessionId = activeSession.item?.id;
+	const handoverActorId = userData?.userId;
+	const handoverScope = useMemo(
+		() => ({ sessionId: handoverSessionId, actorId: handoverActorId }),
+		[handoverSessionId, handoverActorId]
+	);
+	const committedHandoverScope = useRef<typeof handoverScope | null>(null);
+	useLayoutEffect(() => {
+		committedHandoverScope.current = handoverScope;
+		return () => {
+			committedHandoverScope.current = null;
+		};
+	}, [handoverScope]);
+	const [handoverStatusState, setHandoverStatusState] = useState<{
+		scope: typeof handoverScope;
+		status: CaseHandoverStatus | null;
+	} | null>(null);
+	// The curtain and history-key gate must fail closed on the first render of a new case or actor.
+	const caseHandoverStatus =
+		handoverStatusState?.scope === handoverScope
+			? handoverStatusState.status
+			: null;
+	const setCaseHandoverStatus = useCallback(
+		(status: CaseHandoverStatus | null) => {
+			if (
+				committedHandoverScope.current === handoverScope &&
+				(!status ||
+					String(status.sessionId) ===
+						String(handoverScope.sessionId))
+			) {
+				setHandoverStatusState({ scope: handoverScope, status });
+			}
+		},
+		[handoverScope]
+	);
 	const [caseHandoverStatusLoading, setCaseHandoverStatusLoading] =
 		useState(false);
 	const [caseHandoverConsentSubmitting, setCaseHandoverConsentSubmitting] =
@@ -371,6 +410,10 @@ export const SessionStream = ({
 		teamMessageState.roomId === teamRoomId
 			? teamMessageState.messages
 			: EMPTY_MESSAGES;
+	const teamRoomKnownEmpty =
+		teamMessageState.sessionId === activeSession.item?.id &&
+		teamMessageState.roomId === teamRoomId &&
+		teamMessageState.knownEmpty === true;
 	const [matrixTypingUsers, setMatrixTypingUsers] = useState<TypingUser[]>(
 		[]
 	);
@@ -505,7 +548,9 @@ export const SessionStream = ({
 					}
 					return chatTransportService.getMatrixRoomMessages(
 						roomId,
-						roomId === resolvedMatrixRoomId ? Infinity : 100
+						roomId === resolvedMatrixRoomId
+							? Infinity
+							: SIDE_ROOM_EVENT_WINDOW
 					);
 				};
 
@@ -600,12 +645,30 @@ export const SessionStream = ({
 							)
 						: []
 				);
+				const preparedTeamMessages = teamRoomId
+					? prepareRoomMessages(teamEvents, teamRoomId)
+					: [];
 				setTeamMessageState({
 					sessionId: activeSession.item?.id,
 					roomId: teamRoomId,
-					messages: teamRoomId
-						? prepareRoomMessages(teamEvents, teamRoomId)
-						: []
+					messages: preparedTeamMessages,
+					knownEmpty: teamRoomId
+						? isTeamRoomKnownEmpty({
+								membership:
+									chatTransportService.getMyMatrixRoomMembership(
+										teamRoomId
+									),
+								messageCount: preparedTeamMessages.length,
+								// A full window may hide older messages that
+								// are cached but outside it (PR #2706 review).
+								windowTruncated:
+									teamEvents.length >= SIDE_ROOM_EVENT_WINDOW,
+								hasMoreOnServer:
+									chatTransportService.getMatrixRoomHistoryState(
+										teamRoomId
+									).hasMoreOnServer
+							})
+						: false
 				});
 				setLoading(false);
 				return Promise.resolve(true);
@@ -766,11 +829,6 @@ export const SessionStream = ({
 		loadAfterCaseHandoverGranted
 	);
 	loadAfterCaseHandoverGrantedRef.current = loadAfterCaseHandoverGranted;
-	const handleCaseHandoverStatusChange = useCallback(
-		(nextStatus: CaseHandoverStatus) => setCaseHandoverStatus(nextStatus),
-		[]
-	);
-
 	useCaseHandoverStatusRefresh({
 		enabled:
 			caseHandoverCurtainNeeded &&
@@ -779,15 +837,34 @@ export const SessionStream = ({
 			isCaseHandoverPending(caseHandoverStatus?.status),
 		sessionId: activeSession.item?.id,
 		notifications: notificationsContext?.notificationFeed,
-		onStatus: handleCaseHandoverStatusChange
+		onStatus: setCaseHandoverStatus
 	});
+
+	const refreshTeamCaseOwner =
+		caseHandoverGateNeeded &&
+		isTeamCase(activeSession.item) &&
+		caseHandoverStatus?.status === 'GRANTED' &&
+		caseHandoverStatus.canViewContent &&
+		(caseHandoverStatus.auditOutcome === 'ACTIVE_OWNER' ||
+			caseHandoverStatus.accessType === 'TAKEOVER');
+	useEffect(() => {
+		if (refreshTeamCaseOwner) {
+			// The active owner status is authoritative, but the composer also needs the session DTO.
+			void refreshActiveSession?.();
+		}
+	}, [handoverScope, refreshActiveSession, refreshTeamCaseOwner]);
+
+	useEffect(() => {
+		setMessagesItem({ messages: [] });
+	}, [handoverScope]);
 
 	useEffect(() => {
 		let cancelled = false;
-		const sessionId = activeSession.item?.id;
+		const { sessionId } = handoverScope;
+		const isCurrent = () =>
+			!cancelled && committedHandoverScope.current === handoverScope;
 
 		setCaseHandoverStatus(null);
-		setMessagesItem({ messages: [] });
 
 		if (!caseHandoverCurtainNeeded || !sessionId) {
 			if (caseHandoverGateNeeded && hasSupervisionAccess && sessionId) {
@@ -806,11 +883,12 @@ export const SessionStream = ({
 			};
 		}
 
+		setMessagesItem({ messages: [] });
 		setCaseHandoverStatusLoading(true);
 
 		apiGetCaseHandoverStatus(sessionId)
 			.then((nextStatus) => {
-				if (cancelled) {
+				if (!isCurrent()) {
 					return;
 				}
 				if (String(nextStatus.sessionId) !== String(sessionId)) {
@@ -832,7 +910,7 @@ export const SessionStream = ({
 				}
 			})
 			.catch(() => {
-				if (cancelled) {
+				if (!isCurrent()) {
 					return;
 				}
 				setCaseHandoverStatus({
@@ -845,7 +923,7 @@ export const SessionStream = ({
 				setLoading(false);
 			})
 			.finally(() => {
-				if (!cancelled) {
+				if (isCurrent()) {
 					setCaseHandoverStatusLoading(false);
 				}
 			});
@@ -854,10 +932,11 @@ export const SessionStream = ({
 			cancelled = true;
 		};
 	}, [
-		activeSession.item?.id,
+		handoverScope,
 		caseHandoverCurtainNeeded,
 		caseHandoverGateNeeded,
-		hasSupervisionAccess
+		hasSupervisionAccess,
+		setCaseHandoverStatus
 	]);
 
 	// #200: co-access ends at `expiresAt` and the backend then denies, but an
@@ -904,7 +983,7 @@ export const SessionStream = ({
 			cancelled = true;
 			clearTimeout(timer);
 		};
-	}, [activeSession.item?.id, coAccessExpiresAt]);
+	}, [activeSession.item?.id, coAccessExpiresAt, setCaseHandoverStatus]);
 
 	// Real-time message sync via the Matrix timeline listener.
 	useEffect(() => {
@@ -1773,7 +1852,7 @@ export const SessionStream = ({
 					actorId={userData.userId}
 					sessionId={activeSession.item.id}
 					status={caseHandoverStatus}
-					onStatusChange={handleCaseHandoverStatusChange}
+					onStatusChange={setCaseHandoverStatus}
 					topicLabel={caseHandoverTopicLabel}
 				/>
 			</div>
@@ -1832,10 +1911,27 @@ export const SessionStream = ({
 							) !== null && (
 								<CaseHandoverConversation
 									sessionId={activeSession.item.id}
+									/* FE#2494 *4: the takeover wording only for a request that
+									   says it is a takeover, in a team case; else neutral. */
+									takeover={
+										isTeamCase(activeSession.item) &&
+										(displayedConsent.params?.accessType ===
+											'TAKEOVER' ||
+											(displayedConsent.id ===
+												confirmedConsent?.notification
+													.id &&
+												confirmedConsent.status
+													.accessType === 'TAKEOVER'))
+									}
 									conversationType={notificationConversationType(
 										activeSession
 									)}
 									key={String(activeSession.item?.id)}
+									requestId={String(
+										activityEventCaseHandoverRequestId(
+											displayedConsent
+										)
+									)}
 									status={
 										displayedConsent.id ===
 										confirmedConsent?.notification.id
@@ -1912,7 +2008,6 @@ export const SessionStream = ({
 					hasUserInitiatedStopOrLeaveRequest
 				}
 				isTyping={handleSessionTyping}
-				isTypingInRoom={handleSessionTyping}
 				typingUsers={matrixTypingUsers}
 				messages={messagesItem?.messages}
 				reactionEvents={messagesItem?.reactionEvents || []}
@@ -1925,6 +2020,8 @@ export const SessionStream = ({
 					(canSwitchTeamDiscussion || !!teamDiscussion)
 				}
 				teamDiscussionStatus={teamDiscussion?.status}
+				teamDiscussionArchiveDate={teamDiscussion?.archiveDate}
+				teamDiscussionKnownEmpty={teamRoomKnownEmpty}
 				teamDiscussionResolved={teamDiscussionResolved}
 				teamDiscussionError={!!teamDiscussionError}
 				onSwitchTeamDiscussionOn={

@@ -17,16 +17,24 @@ describe('practice tour events', () => {
 			circleCreated: 'practice:circle-created',
 			circleStarted: 'practice:circle-started',
 			circleCallStarted: 'practice:circle-call-started',
+			circleUpdated: 'practice:circle-updated',
+			circleStopped: 'practice:circle-stopped',
 			liveChatAvailable: 'practice:live-chat-available',
+			liveChatEnded: 'practice:live-chat-ended',
 			calendarAppointmentCreated: 'practice:calendar-appointment-created',
 			calendarInvitationCreated: 'practice:calendar-invitation-created',
 			calendarAppointmentCancelled:
 				'practice:calendar-appointment-cancelled',
 			calendarBlockerCreated: 'practice:calendar-blocker-created',
 			calendarAutoAcceptOn: 'practice:calendar-auto-accept-on',
-			caseHandoverOffered: 'practice:case-handover-offered',
-			colleagueCaseListed: 'practice:colleague-case-listed',
-			caseHandoverRequested: 'practice:case-handover-requested'
+			calendarPauseSaved: 'practice:calendar-pause-saved',
+			calendarAbsenceSaved: 'practice:calendar-absence-saved',
+			supervisionMessageSent: 'practice:supervision-message-sent',
+			supervisorReplaced: 'practice:supervisor-replaced',
+			supervisorAppointmentBooked:
+				'practice:supervisor-appointment-booked',
+			teamChatSwitchedOn: 'practice:team-chat-switched-on',
+			teamChatSwitchedOff: 'practice:team-chat-switched-off'
 		});
 	});
 

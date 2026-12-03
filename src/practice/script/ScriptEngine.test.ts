@@ -5,7 +5,7 @@ import {
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID
 } from '../practiceIds';
-import { practiceAcceptTour } from '../practiceTours';
+import { practiceIntroTour, practiceSupervisionTour } from '../practiceTours';
 import {
 	createScriptEngine,
 	PRACTICE_SCRIPT_VERSION,
@@ -57,6 +57,35 @@ describe('ScriptEngine', () => {
 		});
 	});
 
+	it("answers the counsellor's message in the supervision room the same way (FE#2545)", () => {
+		const script = createTestScript('de');
+
+		expect(
+			script.reactionFor({ type: 'counsellor-supervision-message' })
+		).toEqual(script.reactionFor(supervisorAdded));
+	});
+
+	it("lets the colleague answer the counsellor's first team message with the approved team line (Teamberatung)", () => {
+		const script = createTestScript('de');
+
+		expect(script.reactionFor({ type: 'counsellor-team-message' })).toEqual(
+			{
+				roomId: PRACTICE_TEAM_ROOM_ID,
+				sender: PRACTICE_CAST.colleague.matrixUserId,
+				body: SPEC_DE.teamColleagueMessage
+			}
+		);
+	});
+
+	it('casts a second practice supervisor to swap to (FE#2545)', () => {
+		const script = createTestScript('de');
+
+		expect(script.cast.secondSupervisor.displayName).toBe('Kim (Übung)');
+		expect(script.cast.secondSupervisor.matrixUserId).not.toBe(
+			script.cast.supervisor.matrixUserId
+		);
+	});
+
 	it('hands out the approved German texts and cast names verbatim', () => {
 		const script = createTestScript('de');
 
@@ -69,7 +98,6 @@ describe('ScriptEngine', () => {
 		expect(script.cast.asker.displayName).toBe('Sam Muster (Übung)');
 		expect(script.cast.colleague.displayName).toBe('Alex (Übung)');
 		expect(script.cast.supervisor.displayName).toBe('Robin (Übung)');
-		expect(script.cast.colleagueClient.displayName).toBe('Kim (Übung)');
 	});
 
 	it('keeps the cast identities and splits the localised display name into first and last name', () => {
@@ -179,13 +207,20 @@ describe('ScriptEngine', () => {
 		).toThrow(/script version/i);
 	});
 
-	it('ties the script version to the version of the practice card tour', () => {
+	it('ties the script version to the version of both practice tours', () => {
 		expect(PRACTICE_SCRIPT_VERSION).toBe(1);
 		expect(createTestScript('de').scriptVersion).toBe(
 			PRACTICE_SCRIPT_VERSION
 		);
-		// A script change bumps the tour version: move both together.
-		expect(practiceAcceptTour.version).toBe(PRACTICE_SCRIPT_VERSION);
+		// A script change bumps the tour versions: move them together.
+		// FE#2545: the Einführung (which absorbed F1) and Supervision went to
+		// version 2 on their own (PO: reworked tours show as new); the script
+		// did not change. The Einführung went to 3 with the watch-only
+		// rework (Frank, 2026-12-01), again without a script change.
+		expect(practiceIntroTour.version).toBe(PRACTICE_SCRIPT_VERSION + 2);
+		expect(practiceSupervisionTour.version).toBe(
+			PRACTICE_SCRIPT_VERSION + 1
+		);
 	});
 
 	describe.each(PRACTICE_SCRIPT_LOCALES)('locale %s', (locale) => {
@@ -206,19 +241,13 @@ describe('ScriptEngine', () => {
 		});
 
 		it('keeps the invented names and marks each cast member as practice', () => {
-			const { asker, colleague, supervisor, colleagueClient } =
-				script.cast;
+			const { asker, colleague, supervisor } = script.cast;
 
 			expect(asker.displayName).toMatch(/^Sam Muster \(.+\)$/);
 			expect(colleague.displayName).toMatch(/^Alex \(.+\)$/);
 			expect(supervisor.displayName).toMatch(/^Robin \(.+\)$/);
-			expect(colleagueClient.displayName).toMatch(/^Kim \(.+\)$/);
 			expect(
-				new Set(
-					[asker, colleague, supervisor, colleagueClient].map(
-						suffixOf
-					)
-				).size
+				new Set([asker, colleague, supervisor].map(suffixOf)).size
 			).toBe(1);
 		});
 

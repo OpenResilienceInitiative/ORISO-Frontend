@@ -14,17 +14,43 @@ import { consultantTimelineTour } from './tours/timelineTour';
 import { consultantVideoCallTour } from './tours/videoCallTour';
 
 /**
+ * FE#2545: the Einführung is version 3 (PO: a reworked tour shows as new, a
+ * completion of an older version does not count; version 3 added the
+ * navigation icons, search, view, create and calendar, Frank 2026-12-01).
+ * Where practice can run, a
+ * deliberate start runs its practice rendering (`practiceIntroTour`) under
+ * the same id and version.
+ */
+export const INTRO_TOUR_VERSION = 3;
+
+/**
+ * FE#2545 (PO): where the practice area is open, the last step of the
+ * watch-only Einführung ends with one sentence pointing to the practice
+ * (Help → Tours). The host swaps this content in for that step only; the
+ * definition keeps the plain text, so ORISO-Admin and the catalogue see one
+ * step list.
+ */
+export const INTRO_PRACTICE_POINTER_CONTENT_KEY =
+	'walkthrough.step.6.introWithPractice';
+
+/**
  * Direct migration of the legacy intro.js consultant walkthrough: same five
  * steps, same i18n keys, same route behavior. Targets are semantic
- * `data-tour-target` anchors instead of the removed styling classes.
+ * `data-tour-target` anchors instead of the removed styling classes. Since
+ * FE#2545 this is the watch-only Einführung: the auto-start after login, and
+ * the fallback where the practice cannot run (phone, a window below the
+ * practice width, practice area off).
  */
 export const consultantWalkthroughTour: TourDefinition = {
 	id: 'consultant-walkthrough',
-	version: 1,
+	version: INTRO_TOUR_VERSION,
 	surface: 'frontend',
 	audiences: ['consultant'],
 	titleKey: 'walkthrough.introduction.title',
 	summaryKey: 'walkthrough.introduction.summary',
+	// Frank, 2026-12-01: each area lights its own icon in the navigation, and
+	// the high-level points are all touched once: search, the list's view and
+	// tones, the three ways to start a conversation, appointments and calls.
 	steps: [
 		{
 			id: 'intro',
@@ -36,18 +62,44 @@ export const consultantWalkthroughTour: TourDefinition = {
 		{
 			id: 'enquiries',
 			route: '/sessions/consultant/sessionPreview',
-			target: 'consultant-enquiries-list',
+			target: 'nav-enquiries',
 			placement: 'right',
 			titleKey: 'walkthrough.step.1.title',
-			contentKey: 'walkthrough.step.1.intro'
+			contentKey: 'walkthrough.step.enquiries.intro'
 		},
 		{
 			id: 'my-sessions',
 			route: '/sessions/consultant/sessionView',
-			target: 'consultant-sessions-list',
+			target: 'nav-sessions',
 			placement: 'right',
-			titleKey: 'walkthrough.step.3.title',
-			contentKey: 'walkthrough.step.3.intro'
+			titleKey: 'walkthrough.step.conversations.title',
+			contentKey: 'walkthrough.step.conversations.intro'
+		},
+		{
+			id: 'search',
+			route: '/sessions/consultant/sessionView',
+			target: 'sessions-search',
+			placement: 'bottom',
+			titleKey: 'walkthrough.step.search.title',
+			contentKey: 'walkthrough.step.search.intro'
+		},
+		{
+			id: 'view',
+			route: '/sessions/consultant/sessionView',
+			target: 'sessions-display-filter',
+			placement: 'bottom',
+			optional: true,
+			titleKey: 'walkthrough.step.view.title',
+			contentKey: 'walkthrough.step.view.intro'
+		},
+		{
+			id: 'create',
+			route: '/sessions/consultant/sessionView',
+			target: 'groupchat-create-button',
+			placement: 'bottom',
+			optional: true,
+			titleKey: 'walkthrough.step.create.title',
+			contentKey: 'walkthrough.step.create.intro'
 		},
 		{
 			id: 'archive',
@@ -58,8 +110,18 @@ export const consultantWalkthroughTour: TourDefinition = {
 			contentKey: 'walkthrough.step.4.intro'
 		},
 		{
+			id: 'calendar',
+			route: '/booking/events',
+			target: 'nav-calendar',
+			placement: 'right',
+			optional: true,
+			titleKey: 'walkthrough.step.calendar.title',
+			contentKey: 'walkthrough.step.calendar.intro'
+		},
+		{
 			id: 'profile',
 			route: '/profile/allgemeines',
+			// The phone keeps "Mein Profil" out of its navigation bar.
 			target: 'profile-overview',
 			placement: 'center',
 			titleKey: 'walkthrough.step.6.title',

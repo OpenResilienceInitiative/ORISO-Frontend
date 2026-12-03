@@ -18,6 +18,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { allStored, CalendarPage } from './CalendarPage';
 import type { CalendarEntry } from './calendarModel';
+import { editChange } from './EditAppointmentDialog';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -657,7 +658,10 @@ describe('CalendarPage — bands count what the kind filter hides (review 457642
 				{ id: 'kaya', displayName: 'A. Kaya' },
 				{ id: 'berg', displayName: 'C. Berg' }
 			],
-			initialShownColleagues: ['kaya', 'berg']
+			initialShownColleagues: ['kaya', 'berg'],
+			// Bands live in the time grid; the list gives colleagues
+			// columns of their own (#2597 *34 part 3).
+			initialView: 'week'
 		});
 		const byCy = (name: string) =>
 			document.querySelector(`[data-cy="${name}"]`) as HTMLElement | null;
@@ -692,7 +696,7 @@ describe('CalendarPage — bands count what the kind filter hides (review 457642
 describe('CalendarPage — a call whose conversation cannot be found (review 4577642137)', () => {
 	it('says so instead of doing nothing', async () => {
 		const onStart = vi.fn(() => Promise.reject(new Error('no room')));
-		page({ onStart });
+		page({ initialView: 'week', onStart });
 		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
 		fireEvent.click(
 			document.querySelector(
@@ -709,7 +713,7 @@ describe('CalendarPage — a call whose conversation cannot be found (review 457
 describe('CalendarPage — "Absagen" asks first (test C10)', () => {
 	it('cancels only after the confirmation', async () => {
 		const onCancelAppointment = vi.fn(() => Promise.resolve());
-		page({ onCancelAppointment });
+		page({ initialView: 'week', onCancelAppointment });
 		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
 		fireEvent.click(
 			document.querySelector(
@@ -736,7 +740,7 @@ describe('CalendarPage — "Zum Chat" whose conversation cannot be found (review
 	it('says so from the menu, also when "Als Nächstes" opened it', async () => {
 		const onOpenChat = vi.fn(() => Promise.reject(new Error('no room')));
 		const withChat = { ...ENTRY, sessionId: 7 };
-		page({ onOpenChat, entries: [withChat] });
+		page({ initialView: 'week', onOpenChat, entries: [withChat] });
 		// No extra chat button beside the row (Frank *4).
 		expect(
 			document.querySelector(
@@ -1080,5 +1084,160 @@ describe('CalendarPage — "Sperrzeit mit Wiederholung" in ⋮ (prototype v17, #
 		expect(screen.getByTestId('appointment-dialog')).toBeTruthy();
 		expect(dialog.props?.initialTab).toBe('blocker');
 		expect(dialog.props?.slot).toBeUndefined();
+	});
+});
+
+describe('CalendarPage — a list row opens the Termin-Info (FE#2597 *34)', () => {
+	it('shows the facts and the invitation link, and goes back to the list', () => {
+		const onCancelAppointment = vi.fn(() => Promise.resolve());
+		page({
+			onCancelAppointment,
+			invitationOf: () => ({
+				url: 'https://app.example/einladung/x',
+				topic: 'Schulden'
+			})
+		});
+		act(() => grid.onEntryOpen?.(ENTRY, document.body, 'list'));
+		const info = document.querySelector(
+			'[data-cy="calendar-entry-info"]'
+		) as HTMLElement;
+		expect(info).not.toBeNull();
+		/* No menu: the info replaces it. */
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(screen.getByText('Schulden')).toBeTruthy();
+		expect(
+			screen.getByText('https://app.example/einladung/x')
+		).toBeTruthy();
+		/* Its actions are the menu's: "Absagen" still asks first. */
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-entry-info-cancel"]'
+			) as HTMLElement
+		);
+		expect(screen.getByText('calendar.cancelAsk.title')).toBeTruthy();
+		expect(onCancelAppointment).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByText('calendar.cancelAsk.keep'));
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-entry-info-back"]'
+			) as HTMLElement
+		);
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+	});
+});
+
+describe('editChange — the save button names the change (#2733)', () => {
+	const entry = {
+		start: new Date(2026, 10, 16, 10).toISOString(),
+		end: new Date(2026, 10, 16, 11).toISOString(),
+		kind: 'video' as const
+	};
+	const at = (h: number) => new Date(2026, 10, 16, h);
+	it.each([
+		[{ start: at(10), end: at(11), kind: 'video' as const }, 'none'],
+		[{ start: at(12), end: at(13), kind: 'video' as const }, 'time'],
+		[{ start: at(10), end: at(11), kind: 'onsite' as const }, 'kind'],
+		[{ start: at(10), end: at(12), kind: 'phone' as const }, 'both']
+	])('%o → %s', (current, expected) => {
+		expect(editChange(entry, current)).toBe(expected);
+	});
+});
+
+describe('CalendarPage — own appointment opens the edit dialog (#2733)', () => {
+	const OWN = { ...ENTRY, sessionId: 7 };
+	it.each(['video', 'phone'] as const)(
+		'starts a scheduled %s call directly from the edit dialog',
+		(kind) => {
+			const entry = { ...OWN, kind };
+			const onStart = vi.fn();
+			const onOpenChat = vi.fn();
+			page({
+				entries: [entry],
+				onMove: vi.fn(),
+				onEditAppointment: vi.fn(),
+				onStart,
+				onOpenChat
+			});
+			act(() => grid.onEntryOpen?.(entry, document.body, 'list'));
+
+			fireEvent.click(
+				within(
+					screen.getByTestId('calendar-edit-appointment')
+				).getByRole('button', {
+					name: `calendar.details.start.${kind}`
+				})
+			);
+			expect(onStart).toHaveBeenCalledWith(entry);
+			expect(onOpenChat).not.toHaveBeenCalled();
+		}
+	);
+
+	it('shows only the chat action for a chat appointment', () => {
+		const entry = { ...OWN, kind: 'chat' as const };
+		page({
+			entries: [entry],
+			onMove: vi.fn(),
+			onEditAppointment: vi.fn(),
+			onStart: vi.fn(),
+			onOpenChat: vi.fn()
+		});
+		act(() => grid.onEntryOpen?.(entry, document.body, 'list'));
+
+		const dialog = within(screen.getByTestId('calendar-edit-appointment'));
+		expect(
+			dialog.queryByRole('button', {
+				name: 'calendar.details.start.chat'
+			})
+		).toBeNull();
+		expect(
+			dialog.getByRole('button', { name: 'calendar.entryMenu.chat' })
+		).toBeTruthy();
+	});
+
+	it('shows the "Neuer Eintrag" form filled in and saves time and Art', async () => {
+		const onEditAppointment = vi.fn(() => Promise.resolve());
+		page({
+			entries: [OWN],
+			conversations: [{ sessionId: 7, username: 'mutige_eule' }],
+			onMove: vi.fn(),
+			onEditAppointment,
+			onCancelAppointment: vi.fn(() => Promise.resolve())
+		});
+		act(() => grid.onEntryOpen?.(OWN, document.body, 'list'));
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+		expect(screen.getByText('calendar.dialog.editTitle')).toBeTruthy();
+		const save = screen.getByTestId('calendar-edit-appointment-save');
+		// Nothing changed yet: nothing to save.
+		expect(save.textContent).toContain('calendar.dialog.editSave.none');
+		expect((save as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-dialog-kind-onsite"]'
+			) as HTMLElement
+		);
+		// The button names the change.
+		const named = screen.getByTestId('calendar-edit-appointment-save');
+		expect(named.textContent).toContain('calendar.dialog.editSave.kind');
+		fireEvent.click(named);
+		await waitFor(() =>
+			expect(onEditAppointment).toHaveBeenCalledWith(
+				expect.objectContaining({ id: ENTRY.id }),
+				new Date(ENTRY.start),
+				new Date(ENTRY.end),
+				'onsite'
+			)
+		);
+	});
+
+	it('keeps the Termin-Info where the host cannot edit', () => {
+		page({ entries: [OWN], onMove: vi.fn() });
+		act(() => grid.onEntryOpen?.(OWN, document.body, 'list'));
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).not.toBeNull();
 	});
 });

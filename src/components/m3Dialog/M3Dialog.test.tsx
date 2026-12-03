@@ -8,7 +8,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { M3Dialog } from './M3Dialog';
+import { M3Dialog, M3DialogContainerContext } from './M3Dialog';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 
 describe('M3Dialog', () => {
@@ -92,6 +92,37 @@ describe('M3Dialog', () => {
 		expect(screen.getByRole('heading', { name: 'Impressum' })).toBeTruthy();
 		expect(screen.getByText('Wer die Plattform betreibt.')).toBeTruthy();
 		expect(screen.getByText('Platzhaltertext.')).toBeTruthy();
+	});
+
+	// Frank (1 Dec 2026): a dialog about one person shows that person large
+	// above the question — avatar, name, role — and names the dialog by them.
+	it('shows a person hero above the title and names the dialog by it', () => {
+		render(
+			<M3Dialog
+				title="Aus der Gruppe entfernen?"
+				description="Die Person sieht diese Gruppe danach nicht mehr."
+				hero={{
+					media: <span data-testid="hero-avatar" />,
+					label: 'Marge Simpson',
+					detail: 'Kolleg:in'
+				}}
+				onClose={() => undefined}
+			/>
+		);
+
+		const dialog = screen.getByRole('dialog', {
+			name: 'Marge Simpson Aus der Gruppe entfernen?'
+		});
+		const hero = dialog.querySelector('.m3Dialog__hero')!;
+		expect(hero.contains(screen.getByTestId('hero-avatar'))).toBe(true);
+		expect(hero.textContent).toBe('Marge SimpsonKolleg:in');
+		expect(
+			hero.compareDocumentPosition(
+				screen.getByRole('heading', {
+					name: 'Aus der Gruppe entfernen?'
+				})
+			) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	});
 
 	/**
@@ -357,6 +388,37 @@ describe('M3Dialog', () => {
 		);
 		plainHost.remove();
 	});
+	it('lets the focus leave a dialog opened inside a host such as the practice phone', async () => {
+		const PhoneWithDialog = () => {
+			const [phone, setPhone] = React.useState<HTMLElement | null>(null);
+			return (
+				<>
+					<button type="button">Pause preview</button>
+					<div ref={setPhone} data-testid="phone">
+						<M3DialogContainerContext.Provider value={phone}>
+							{phone && (
+								<M3Dialog
+									title="Call info"
+									onClose={() => undefined}
+								/>
+							)}
+						</M3DialogContainerContext.Provider>
+					</div>
+				</>
+			);
+		};
+		render(<PhoneWithDialog />);
+		const dialog = await screen.findByRole('dialog', { name: 'Call info' });
+		expect(screen.getByTestId('phone').contains(dialog)).toBe(true);
+
+		const pause = screen.getByRole('button', { name: 'Pause preview' });
+		pause.focus();
+		fireEvent.focusIn(pause);
+		// The preview around the phone owns the focus scope, not the demo dialog.
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(document.activeElement).toBe(pause);
+	});
+
 	it('releases keyboard focus once a kept-mounted dialog with outside controls closes', async () => {
 		const host = document.createElement('div');
 		host.id = 'trap-host';

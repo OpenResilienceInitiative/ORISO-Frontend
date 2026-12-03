@@ -17,11 +17,12 @@ import {
 	registrationScreenKickerSx
 } from '../../registration/registrationDesign/registrationDesign';
 import {
-	generateAvatar,
 	generatePassword,
+	recolourAvatar,
 	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
+import { withAnimalOfName } from '../../../utils/askerName';
 import genUserIcon from '../../../resources/img/registration-md3/icons/gen-user.svg';
 import genKeyIcon from '../../../resources/img/registration-md3/icons/gen-key.svg';
 import genAvatarIcon from '../../../resources/img/registration-md3/icons/gen-avatar.svg';
@@ -78,13 +79,26 @@ export const CallEntryIdentity = ({
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
 
+	/*
+	 * One name (ADR "One name for the advice seeker", Frank 1 Dec 2026): a
+	 * new User-ID brings the animal it names, "Avatar" changes only the
+	 * colours, and a typed User-ID that names an animal draws that animal.
+	 */
 	const suggestUsername = () => {
 		const next = regeneratePseudonym(identity, locale);
-		onIdentityChange({ ...next, avatar: identity.avatar });
+		onIdentityChange(next);
 		onUsernameChange(toRegistrationUsername(next));
 	};
 	const suggestAvatar = () =>
-		onIdentityChange({ ...identity, avatar: generateAvatar(locale) });
+		onIdentityChange({
+			...identity,
+			avatar: recolourAvatar(identity.avatar)
+		});
+	const typeUsername = (typed: string) => {
+		const next = withAnimalOfName(identity, typed);
+		if (next !== identity) onIdentityChange(next);
+		onUsernameChange(typed);
+	};
 	const suggestPassword = () => {
 		onPasswordChange(generatePassword());
 		setVisible(true);
@@ -155,7 +169,7 @@ export const CallEntryIdentity = ({
 			<OrisoTextField
 				value={username}
 				onChange={(event) =>
-					onUsernameChange(
+					typeUsername(
 						event.target.value
 							.toLowerCase()
 							.replace(/[^a-z0-9_-]/g, '')

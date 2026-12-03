@@ -20,10 +20,15 @@ $profile-footer-justify-content: center !default;
 	&__header &__nav {
 		line-height: 40px;
 
+		// #2668: the row may shrink below its longest word on a narrow phone,
+		// so that word breaks instead of pushing the header sideways.
+		min-width: 0;
+
 		@include breakpoint($fromLarge) {
 			justify-content: flex-end;
 			align-items: center;
 			margin-left: auto;
+			min-width: auto;
 		}
 
 		& > * {
@@ -56,6 +61,16 @@ $profile-footer-justify-content: center !default;
 			font-size: 20px;
 			font-weight: $font-weight-medium;
 			width: 100%;
+		}
+
+		// #2558 B4: long sub-page titles ("Handbuch zur Beratungsplattform")
+		// wrap on a 390 px phone instead of running out of the header.
+		// #2668: they wrap between words; a single word only breaks when it
+		// does not fit the row by itself (large text size).
+		.profile__subpageTitle {
+			min-width: 0;
+			line-height: 1.3;
+			overflow-wrap: break-word;
 		}
 	}
 
@@ -131,6 +146,13 @@ $profile-footer-justify-content: center !default;
 			}
 		}
 
+		// #2668: phone sub-pages. Both sides are as narrow as the back arrow
+		// and equal, so the title stays centred and gets the rest of the row.
+		&__side {
+			flex: 0 0 $grid-base-five;
+			width: $grid-base-five;
+		}
+
 		&__actions {
 			margin-left: auto;
 
@@ -151,27 +173,13 @@ $profile-footer-justify-content: center !default;
 				height: $iconSize;
 			}
 		}
-
-		&__personal_link {
-			align-items: center;
-
-			& > span {
-				border: 2px solid;
-				padding: 5px;
-				cursor: pointer;
-			}
-
-			.tooltip {
-				margin-left: 10px;
-			}
-		}
 	}
 
 	&__nav {
 		&__item__badge {
 			margin-left: 4px;
 			background-color: var(--m3-primary, $primary);
-			color: $white;
+			color: var(--m3-on-primary, $white);
 			border-radius: 50%;
 			width: 8px;
 			height: 8px;
@@ -224,36 +232,10 @@ $profile-footer-justify-content: center !default;
 		@include breakpoint($fromMedium) {
 			padding: 0 $grid-base-three $grid-base;
 		}
-
-		&__personal_link {
-			&__url {
-				margin-bottom: 0;
-				overflow-wrap: anywhere;
-				user-select: all;
-			}
-
-			& > span,
-			.generateQrCode {
-				margin-right: $grid-base-two;
-			}
-
-			& .button-as-link,
-			.generateQrCode > button {
-				&:focus {
-					outline: $focus-outline;
-					outline-offset: 1px;
-					border-radius: 4px;
-				}
-
-				&:focus:not(:focus-visible) {
-					outline: none;
-				}
-			}
-		}
 	}
 
 	&__icon {
-		background-color: $white;
+		background-color: var(--m3-surface-container-lowest, #ffffff);
 		border-radius: 50%;
 		width: $profileIconSize;
 		height: $profileIconSize;
@@ -344,6 +326,12 @@ $profile-footer-justify-content: center !default;
 
 			.text {
 				margin-top: $grid-base;
+			}
+
+			// Dark: the title's icon button kept the browser's light button
+			// face (#efefef) under a light icon; it takes a dark container.
+			html[data-oriso-personal-scheme='dark'] & .button-as-link {
+				background-color: var(--m3-surface-container-highest, #353535);
 			}
 		}
 
@@ -558,9 +546,13 @@ $profile-footer-justify-content: center !default;
 		}
 
 		.text {
-			color: #6b7280;
+			color: var(--m3-on-surface-variant, #444748);
 			font-size: 14px;
 			line-height: 1.5;
+
+			html[data-oriso-personal-scheme='dark'] & {
+				color: var(--m3-on-surface-variant, #c4c7c8);
+			}
 		}
 	}
 
@@ -592,6 +584,14 @@ $profile-footer-justify-content: center !default;
 		.text {
 			color: #4b5563;
 			font-size: 13px;
+
+			html[data-oriso-personal-scheme='dark'] & {
+				color: var(--m3-on-surface-variant, #c4c7c8);
+			}
+		}
+
+		html[data-oriso-personal-scheme='dark'] & {
+			background: var(--m3-surface-container-lowest, #0e0e0f);
 		}
 	}
 
@@ -622,7 +622,7 @@ $profile-footer-justify-content: center !default;
 	}
 
 	.notifications__panel {
-		background: #fff;
+		background: var(--m3-surface-container-lowest, #ffffff);
 		border: 1px solid #e5e7eb;
 		border-radius: 12px;
 		padding: 20px;
@@ -651,11 +651,19 @@ $profile-footer-justify-content: center !default;
 		margin-right: -8px;
 		padding-left: 9px;
 		padding-right: 8px;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			background: var(--m3-surface-container-low, #1b1b1c);
+		}
 	}
 
 	.notifications__panel--muted {
 		background: #faf6f6;
 		box-shadow: none;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			background: var(--m3-surface-container-low, #1b1b1c);
+		}
 	}
 
 	.notifications__alwaysSent {
@@ -667,6 +675,10 @@ $profile-footer-justify-content: center !default;
 
 		li + li {
 			margin-top: 4px;
+		}
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
 		}
 	}
 
@@ -691,23 +703,39 @@ $profile-footer-justify-content: center !default;
 		border-radius: 10px;
 		padding: 12px;
 		background: #f9fafb;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			background: var(--m3-surface-container-lowest, #0e0e0f);
+		}
 	}
 
 	.notifications__feed__item__title {
 		margin: 0 0 4px;
 		font-weight: 600;
 		color: #111827;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface, #e4e2e2);
+		}
 	}
 
 	.notifications__feed__item__text {
 		margin: 0 0 6px;
 		color: #374151;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
+		}
 	}
 
 	.notifications__feed__item__time {
 		margin: 0;
 		font-size: 12px;
-		color: #6b7280;
+		color: var(--m3-on-surface-variant, #444748);
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
+		}
 	}
 }
 
@@ -735,6 +763,13 @@ $profile-footer-justify-content: center !default;
 		background: var(--m3-surface-container-low, #f6f3f3);
 		break-inside: avoid;
 		box-sizing: border-box;
+	}
+
+	// #2558 B4: on a phone the 28 px inset cost a fifth of the width.
+	@media (width < 600px) {
+		.profile__card {
+			padding: 24px 16px 20px;
+		}
 	}
 
 	.profile__card--bare {
@@ -800,7 +835,7 @@ $profile-footer-justify-content: center !default;
 		justify-content: center;
 
 		.headline {
-			font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+			font-size: 1.5rem;
 			line-height: 1.33;
 			color: inherit;
 			overflow-wrap: anywhere;
@@ -815,9 +850,64 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	}
 }
 
+// The avatar grid fills the card's width; its own bounded scroll box
+// (avatarPicker.styles.scss) holds any number of motifs.
 .profile__avatarChoice {
-	max-width: 560px;
 	min-width: 0;
+}
+
+// #2734 "Öffentliches Profil": everything advice seekers see, in sections.
+.profile__publicSection {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+
+	& + & {
+		margin-top: 24px;
+		padding-top: 24px;
+		border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+	}
+
+	&__title {
+		margin: 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.profile__avatarChoice {
+		margin-top: 4px;
+	}
+}
+
+// The personal registration link and its name.
+.profile__contactLink {
+	&__description,
+	&__hint {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #44474e);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	&__hint {
+		margin-top: -4px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	&__slugEdit {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	// ProfileValueRow's own sibling margin; the section's gap spaces them here.
+	.profileValueRow + .profileValueRow {
+		margin-top: 0;
+	}
 }
 
 // Inside cards, option labels read as body text, not as brand-red links.
@@ -833,8 +923,11 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	.button__item {
 		width: auto;
 		min-width: 0;
+		max-width: 100%;
+		height: auto;
+		min-height: 48px;
 		padding: 0 24px;
-		white-space: nowrap;
+		white-space: normal;
 	}
 }
 

@@ -57,6 +57,14 @@ vi.mock('react-i18next', () => ({
 			typeof fallback === 'string' ? fallback : key
 	})
 }));
+/* Turning "always ask" on asks first (product owner, 2 Dec 2026). */
+const confirmAlwaysAsk = async () => {
+	const name = 'caseHandover.alwaysAskConfirm.confirm';
+	fireEvent.click(await screen.findByRole('button', { name }));
+	await waitFor(() =>
+		expect(screen.queryByRole('button', { name })).toBeNull()
+	);
+};
 const account = {
 	email: 'asker@example.org',
 	emailNotifications: {
@@ -504,6 +512,7 @@ it('shows the saved future preference beneath pending request buttons and shares
 	});
 	expect((inline as HTMLInputElement).checked).toBe(false);
 	fireEvent.click(inline);
+	await confirmAlwaysAsk();
 	await waitFor(() =>
 		expect((inline as HTMLInputElement).checked).toBe(true)
 	);
@@ -536,6 +545,7 @@ it('does not show a future-policy change as saved when the HTTP readback rejects
 		name: 'caseHandover.standingPreference.label'
 	});
 	fireEvent.click(control);
+	await confirmAlwaysAsk();
 	await screen.findByRole('alert');
 	expect((control as HTMLInputElement).checked).toBe(false);
 	expect(
@@ -578,7 +588,6 @@ it('a forbidden future-preference HTTP load exposes retry rather than an invente
 
 it.each([
 	['pending opt-in', { mode: 'OPT_IN' as const }],
-	['active opt-out', { mode: 'OPT_OUT' as const, consentGranted: true }],
 	['silent information', { mode: 'NONE' as const }],
 	[
 		'closed request',
@@ -592,6 +601,7 @@ it.each([
 			name: 'caseHandover.standingPreference.label'
 		});
 		fireEvent.click(control);
+		await confirmAlwaysAsk();
 		await waitFor(() =>
 			expect((control as HTMLInputElement).checked).toBe(true)
 		);
@@ -614,6 +624,134 @@ it.each([
 		expect(decline).not.toHaveBeenCalled();
 	}
 );
+/* Product owner, 2 Dec 2026: the opt-out notice keeps one switch. The
+   standing rule is offered in the objection popup, saved only when ticked and
+   confirmed; "Mehr erfahren" still shows the saved setting. */
+it('keeps the standing rule out of the opt-out notice and offers it in the objection popup', async () => {
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	expect(screen.getAllByRole('switch')).toHaveLength(1);
+	expect(
+		screen.queryByRole('switch', {
+			name: 'caseHandover.standingPreference.label'
+		})
+	).toBeNull();
+
+	// Wait until the saved setting is known, so there is a rule to offer.
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	fireEvent.click(
+		await screen.findByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		})
+	);
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect(decline).toHaveBeenCalledOnce();
+	await waitFor(() =>
+		expect(
+			httpRequests.filter((r) => r.method === 'PUT').map((r) => r.body)
+		).toEqual([{ alwaysAskBeforeAdditionalAccess: true }])
+	);
+
+	fireEvent.click(
+		screen.getByRole('button', { name: 'caseHandover.consent.info.more' })
+	);
+	const dialog = within(await screen.findByRole('dialog'));
+	await waitFor(() =>
+		expect(
+			(
+				dialog.getByRole('switch', {
+					name: 'caseHandover.standingPreference.label'
+				}) as HTMLInputElement
+			).checked
+		).toBe(true)
+	);
+});
+
+// Codex on #2727: SessionStream passes '' when there is no decision error,
+// which must not hide a failed save of the rule.
+it('reports a failed rule save even when the decision error is an empty string', async () => {
+	rejectPreferenceReadback = true;
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true,
+			error: ''
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	fireEvent.click(
+		await screen.findByRole('checkbox', {
+			name: 'caseHandover.objectConfirm.alwaysAskOption'
+		})
+	);
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect((await screen.findByRole('alert')).textContent).toBe(
+		'caseHandover.standingPreference.saveFailed'
+	);
+});
+
+it('saves no rule when the objection is confirmed without the tick', async () => {
+	setup(
+		saved,
+		true,
+		'AGENCY_COUNSELLING',
+		{},
+		{
+			mode: 'OPT_OUT',
+			consentGranted: true
+		}
+	);
+	const requestSwitch = await screen.findByRole('switch', {
+		name: 'caseHandover.consent.optOut.switchLabel'
+	});
+	await waitFor(() =>
+		expect(httpRequests.some((r) => r.method === 'GET')).toBe(true)
+	);
+	fireEvent.click(requestSwitch);
+	await screen.findByRole('checkbox', {
+		name: 'caseHandover.objectConfirm.alwaysAskOption'
+	});
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
+	expect(decline).toHaveBeenCalledOnce();
+	expect(httpRequests.some((r) => r.method === 'PUT')).toBe(false);
+});
+
 it('a late HTTP load from another conversation cannot replace the current saved future setting', async () => {
 	const transport = globalThis.fetch;
 	let resolveOld!: (response: Response) => void;
@@ -662,6 +800,7 @@ it('withdraws an unstarted channel recommendation when the confirmed future pref
 		name: 'caseHandover.standingPreference.label'
 	});
 	fireEvent.click(future);
+	await confirmAlwaysAsk();
 	await screen.findByRole('region', {
 		name: 'caseHandover.consent.info.notificationsAction'
 	});
@@ -734,6 +873,7 @@ it('serializes a pending future-preference HTTP mutation across close and reopen
 			name: 'caseHandover.standingPreference.label'
 		})
 	);
+	await confirmAlwaysAsk();
 	await waitFor(() => expect(releasePut).toBeTypeOf('function'));
 	fireEvent.click(screen.getAllByRole('button', { name: 'app.close' })[0]);
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

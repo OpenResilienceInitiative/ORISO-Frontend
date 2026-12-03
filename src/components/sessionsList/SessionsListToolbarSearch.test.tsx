@@ -10,15 +10,16 @@
  */
 
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionsListToolbar } from './SessionsListToolbar';
-import { subscribeToTourEvent } from '../productTour/tourEvents';
-import {
-	SESSIONS_SEARCH_CLOSED,
-	SESSIONS_SEARCH_OPENED
-} from '../productTour/tours/caseHandoverTour';
 
 afterEach(cleanup);
 
@@ -27,7 +28,6 @@ vi.mock('./SessionToolbarFilterIcons', () => {
 	return {
 		ArchiveFilterIcon: Icon,
 		CreateChatFilterIcon: Icon,
-		DirectLinkFilterIcon: Icon,
 		DraftFilterIcon: Icon,
 		GroupFilterIcon: Icon,
 		InternalGroupFilterIcon: Icon,
@@ -63,13 +63,13 @@ const roster = [
 	}
 ];
 
-const openSearch = (selectedPersonIds: string[] = [], searchValue = '') => {
+const openSearch = (selectedPersonIds: string[] = []) => {
 	const onSelectedPersonIdsChange = vi.fn();
 	render(
 		<MemoryRouter>
 			<SessionsListToolbar
 				translate={(key) => key}
-				searchValue={searchValue}
+				searchValue=""
 				onSearchChange={vi.fn()}
 				activeChip={null}
 				onChipToggle={vi.fn()}
@@ -182,63 +182,136 @@ describe('SessionsListToolbar search menu — centre names (FE#1725)', () => {
 	});
 });
 
-describe('SessionsListToolbar search menu — tells a running tour it closed (FE#2545)', () => {
-	const listen = () => {
-		const closed = vi.fn();
-		const off = subscribeToTourEvent(SESSIONS_SEARCH_CLOSED, closed);
-		return { closed, off };
+describe('SessionsListToolbar — Circle Select carries the handover selection (ADR-024 #7)', () => {
+	const renderWithSelection = ({
+		count,
+		searchValue = 'patty'
+	}: {
+		count: number;
+		searchValue?: string;
+	}) => {
+		const onCaseHandoverOpen = vi.fn();
+		const onSearchConfirm = vi.fn();
+		render(
+			<MemoryRouter>
+				<SessionsListToolbar
+					translate={(key, options) =>
+						typeof options?.count === 'number'
+							? `${key}:${options.count}`
+							: key
+					}
+					searchValue={searchValue}
+					onSearchChange={vi.fn()}
+					onSearchConfirm={onSearchConfirm}
+					activeChip={null}
+					onChipToggle={vi.fn()}
+					showConsultantActions
+					showCreateGroupChatAction={false}
+					showSupervisionChip={false}
+					createGroupChatPath="/sessions/create"
+					archiveTabPath="/sessions/archive"
+					archiveTabActive={false}
+					createGroupChatActive={false}
+					searchPeopleResults={roster}
+					caseHandoverSelectionCount={count}
+					onCaseHandoverOpen={onCaseHandoverOpen}
+				/>
+			</MemoryRouter>
+		);
+		return { onCaseHandoverOpen, onSearchConfirm };
 	};
+	const handoverCircle = () =>
+		screen.queryByRole('button', {
+			name: /^caseHandover\.batch\.openReason/
+		});
 
-	it.each([
-		[
-			'Enter',
-			() =>
-				fireEvent.keyDown(screen.getByRole('searchbox'), {
-					key: 'Enter'
-				})
-		],
-		[
-			'Escape',
-			() =>
-				fireEvent.keyDown(screen.getByRole('searchbox'), {
-					key: 'Escape'
-				})
-		],
-		['a press outside', () => fireEvent.mouseDown(document.body)]
-	])('emits once when a search for a name closes by %s', (_how, close) => {
-		const { closed, off } = listen();
-		try {
-			openSearch([], 'Alex');
-			expect(closed).not.toHaveBeenCalled();
-			close();
-			expect(closed).toHaveBeenCalledTimes(1);
+	it('turns the check circle into the handover button with the count once a case is chosen', () => {
+		renderWithSelection({ count: 3, searchValue: '' });
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		const circle = handoverCircle();
+		expect(circle).toBeTruthy();
+		expect(circle!.getAttribute('aria-label')).toBe(
+			'caseHandover.batch.openReason:3'
+		);
+		expect(circle!.textContent).toContain('3');
+	});
+
+	it('keeps the confirm check beside the circle while the open menu has a search to confirm (Shazia on #2708)', () => {
+		// Cases are chosen; the counsellor reopens the search and types a
+		// new term: a click on the round button confirms that search, it
+		// does not jump to the reason step.
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		// The circle keeps the count beside the check (Frank, ADR-024 #7).
+		expect(handoverCircle()).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'sessionList.toolbar.search.confirm'
+			})
+		);
+
+		expect(onSearchConfirm).toHaveBeenCalledTimes(1);
+		expect(onCaseHandoverOpen).not.toHaveBeenCalled();
+	});
+
+	it('opens the reason step and closes the search menu when pressed', async () => {
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2,
+			searchValue: ''
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+		expect(
+			screen.getByTestId('session-search-results-scroll')
+		).toBeTruthy();
+
+		fireEvent.click(handoverCircle()!);
+
+		expect(onCaseHandoverOpen).toHaveBeenCalledTimes(1);
+		expect(onSearchConfirm).not.toHaveBeenCalled();
+		// The panel keeps a short closing motion before it unmounts.
+		await waitFor(() =>
 			expect(
 				screen.queryByTestId('session-search-results-scroll')
-			).toBeNull();
-		} finally {
-			off();
-		}
+			).toBeNull()
+		);
 	});
 
-	it('says when the menu opens', () => {
-		const opened = vi.fn();
-		const off = subscribeToTourEvent(SESSIONS_SEARCH_OPENED, opened);
-		try {
-			openSearch([], 'Alex');
-			expect(opened).toHaveBeenCalledTimes(1);
-		} finally {
-			off();
-		}
+	it('keeps Enter in the search field for confirming the search', () => {
+		const { onCaseHandoverOpen, onSearchConfirm } = renderWithSelection({
+			count: 2
+		});
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
+
+		expect(onSearchConfirm).toHaveBeenCalledTimes(1);
+		expect(onCaseHandoverOpen).not.toHaveBeenCalled();
 	});
 
-	it('stays quiet when the menu closes without a name or a person', () => {
-		const { closed, off } = listen();
-		try {
-			openSearch();
-			fireEvent.mouseDown(document.body);
-			expect(closed).not.toHaveBeenCalled();
-		} finally {
-			off();
-		}
+	it('stays in the field while the search menu is closed, beside the clear X', () => {
+		renderWithSelection({ count: 1 });
+
+		expect(handoverCircle()).toBeTruthy();
+		expect(
+			screen.getByRole('button', {
+				name: 'sessionList.toolbar.search.clear'
+			})
+		).toBeTruthy();
+	});
+
+	it('keeps the plain check circle while no case is chosen', () => {
+		renderWithSelection({ count: 0 });
+		fireEvent.focus(screen.getByRole('searchbox'));
+
+		expect(handoverCircle()).toBeNull();
+		expect(
+			screen.getByRole('button', {
+				name: 'sessionList.toolbar.search.confirm'
+			})
+		).toBeTruthy();
 	});
 });

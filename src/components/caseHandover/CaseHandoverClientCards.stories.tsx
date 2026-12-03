@@ -4,7 +4,7 @@ import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { mockUserData } from '../message/MessageItemComponent.mocks';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 import {
 	CaseHandoverAcceptedCard,
@@ -432,6 +432,21 @@ export const ActiveClientOptOut: Story = {
 		expect(getComputedStyle(target).display).toBe('flex');
 		expect(getComputedStyle(handle).display).toBe('flex');
 		expect(getComputedStyle(handle).width).toBe('24px');
+
+		// Product owner, 2 Dec 2026: a platform notice (round info icon, not
+		// the Carimat bubble) with one switch; the standing rule moved into
+		// the objection popup.
+		expect(
+			canvasElement.querySelector('[data-cy="chat-system-message"]')
+		).toBeTruthy();
+		expect(canvasElement.querySelector('.carimatMessageFrame')).toBeNull();
+		expect(canvas.getAllByRole('switch')).toHaveLength(1);
+		expect(
+			canvas.queryByRole('switch', {
+				name: 'Always ask before additional access'
+			})
+		).toBeNull();
+		expect(canvas.getByRole('button', { name: 'Learn more' })).toBeTruthy();
 	}
 };
 
@@ -462,13 +477,190 @@ export const ActiveClientOptOutToggle: Story = {
 		// Opt-out starts granted.
 		expect(control).toBeChecked();
 
-		// Withdrawing consent turns the switch off and keeps it off.
+		// Withdrawing consent asks first, then turns the switch off and keeps
+		// it off.
 		await userEvent.click(label);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByRole('button', { name: 'Yes, object' })
+		);
 		await waitFor(() => expect(control).not.toBeChecked());
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
 
-		// Granting it again turns the switch back on.
+		// Granting it again turns the switch back on, without asking.
 		await userEvent.click(label);
 		await waitFor(() => expect(control).toBeChecked());
+		expect(page.queryByRole('dialog')).toBeNull();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: switching the opt-out off means deciding every
+ * handover oneself, which can delay the counselling when the counsellor is
+ * absent. The house `M3Dialog` asks first; "Cancel" keeps the switch on and
+ * decides nothing.
+ */
+export const ActiveClientOptOutConfirmOff: Story = {
+	name: 'Active access — client opt-out — switching off asks first',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+
+		const page = within(canvasElement.ownerDocument.body);
+		const dialog = await page.findByRole('dialog', {
+			name: /Object to this handover\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByText(
+					'The switch applies to this request. You can object; this does not undo a takeover that has already been completed.'
+				)
+			).toBeVisible()
+		);
+		// Focus moves into the dialog; the switch has not moved.
+		await waitFor(() =>
+			expect(
+				dialog
+					.closest('.MuiDialog-root')
+					?.contains(canvasElement.ownerDocument.activeElement)
+			).toBe(true)
+		);
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+		// The case-handover icon on top (house rule for handover popups) and
+		// the standing rule as an unticked option.
+		expect(
+			dialog
+				.closest('.MuiDialog-root')
+				?.querySelector('.m3Dialog__heroIcon svg')
+		).toBeTruthy();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		).not.toBeChecked();
+
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Cancel' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+		// Focus returns to the switch.
+		await waitFor(() => expect(control).toHaveFocus());
+	}
+};
+
+/** The confirmation left open in German, for review. */
+export const ActiveClientOptOutConfirmOffGerman: Story = {
+	name: 'Aktiver Zugriff — Opt-out — Ausschalten fragt nach (Deutsch)',
+	globals: { locale: 'de' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Zugriff für diese Anfrage erlauben'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', {
+			name: /Dieser Übergabe widersprechen\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', {
+					name: 'Ja, widersprechen'
+				})
+			).toBeVisible()
+		);
+		expect(
+			within(dialog).getByRole('button', { name: 'Abbrechen' })
+		).toBeVisible();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Künftig vor jedem Zugriff fragen'
+			})
+		).not.toBeChecked();
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: the standing rule is offered inside the
+ * objection popup and saved only when ticked and the objection confirmed.
+ * "Learn more" then reads the saved rule back.
+ */
+export const ActiveClientOptOutObjectAndAlwaysAsk: Story = {
+	name: 'Active access — client opt-out — object and always ask from now on',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await page.findByRole('dialog', {
+			name: /Object to this handover\?/
+		});
+		await userEvent.click(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		);
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Yes, object' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(args.onDecline).toHaveBeenCalledOnce();
+		await waitFor(() => expect(control).not.toBeChecked());
+
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Learn more' })
+		);
+		const info = await page.findByRole('dialog');
+		await waitFor(() =>
+			expect(
+				within(info).getByRole('switch', {
+					name: 'Always ask before additional access'
+				})
+			).toBeChecked()
+		);
 	}
 };
 
@@ -891,4 +1083,35 @@ export const ConsentDenied: Story = {
 export const ConsentExpired: Story = {
 	...resolvedConsent('EXPIRED'),
 	name: 'Consent — expired request'
+};
+
+/**
+ * The counsellor took back their own access request while consent was
+ * pending (UserService: WITHDRAWN, ACCESS_REQUEST_WITHDRAWN). The advice
+ * seeker reads that nothing changes, not the generic "request complete".
+ */
+export const ConsentRequestWithdrawn: Story = {
+	name: 'Consent — access request withdrawn',
+	globals: { locale: 'de' },
+	render: () => (
+		<Stream>
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="ACCESS_REQUEST_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		</Stream>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.'
+			)
+		);
+		expect(
+			canvas.queryByRole('button', { name: 'Zugriff erlauben' })
+		).toBeNull();
+	}
 };

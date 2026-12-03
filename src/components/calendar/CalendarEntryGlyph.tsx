@@ -8,9 +8,11 @@ import { useTranslation } from 'react-i18next';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
-import { ReactComponent as GroupsIcon } from '../../resources/img/icons/groups.svg';
+import { ReactComponent as GroupsIcon } from '../../resources/img/icons/self-help-group.svg';
+import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
 import { AppointmentKindGlyph } from '../sessionsList/timeline/AppointmentKindGlyph';
 import { MODALITY_BY_KIND, type CalendarEntry } from './calendarModel';
+import { countdownMinutes } from './calendarSoonAlarm';
 
 /** What a filter chip or a glyph stands for. */
 export type CalendarEntryFacet =
@@ -61,7 +63,14 @@ export const FacetIcon = ({
 	...props
 }: { facet: CalendarEntryFacet } & React.SVGProps<SVGSVGElement>) => {
 	if (facet === 'group')
-		return <GroupsIcon aria-hidden="true" focusable="false" {...props} />;
+		return (
+			<GroupsIcon
+				className="calendarGlyph--group"
+				aria-hidden="true"
+				focusable="false"
+				{...props}
+			/>
+		);
 	if (facet === 'blocker')
 		return <BlockOutlinedIcon aria-hidden="true" focusable="false" />;
 	return <AppointmentKindGlyph modality={MODALITY_BY_KIND[facet]} />;
@@ -93,20 +102,58 @@ export const CalendarEntryGlyph = ({
 		(colleague && !entry.kind && entry.type !== 'group')
 	)
 		return <EventBusyOutlinedIcon aria-hidden="true" focusable="false" />;
+	if (entry.meeting && entry.kind === 'chat')
+		return (
+			<TeamChatIcon
+				className="calendarGlyph--team"
+				aria-hidden="true"
+				focusable="false"
+			/>
+		);
 	return <FacetIcon facet={facetOf(entry)} />;
+};
+
+/** "Now", re-read every 5 s, unless Storybook or a test fixes it. */
+export const useTickingNow = (fixedNow?: Date, intervalMs = 5000) => {
+	const [live, setLive] = React.useState(() => new Date());
+	React.useEffect(() => {
+		if (fixedNow) return undefined;
+		const timer = window.setInterval(() => setLive(new Date()), intervalMs);
+		return () => window.clearInterval(timer);
+	}, [fixedNow, intervalMs]);
+	return fixedNow ?? live;
+};
+
+/** No clock needed: a badge without a start never counts down. */
+const NO_CLOCK = new Date(0);
+
+/** "Beginnt gleich", or "in 4 Min." in the last five minutes (#2744). */
+export const useSoonText = (start?: Date | string, fixedNow?: Date) => {
+	const { t } = useTranslation();
+	const now = useTickingNow(start ? fixedNow : NO_CLOCK);
+	const minutes = start ? countdownMinutes(start, now) : undefined;
+	return minutes === undefined
+		? t('calendar.soon')
+		: t('calendar.soonIn', { count: minutes });
 };
 
 /**
  * "Beginnt gleich" with a clock: the soon state in words, so it does not
  * rest on the red fill alone, and part of the entry's accessible name
- * (review 4577641949).
+ * (review 4577641949). With `start` it counts down the last five minutes.
  */
-export const SoonBadge = () => {
-	const { t } = useTranslation();
+export const SoonBadge = ({
+	start,
+	now
+}: {
+	start?: Date | string;
+	now?: Date;
+}) => {
+	const text = useSoonText(start, now);
 	return (
 		<span className="calendarSoon" data-cy="calendar-soon">
 			<ScheduleIcon className="calendarSoon__icon" aria-hidden />
-			<span className="calendarSoon__text">{t('calendar.soon')}</span>
+			<span className="calendarSoon__text">{text}</span>
 		</span>
 	);
 };

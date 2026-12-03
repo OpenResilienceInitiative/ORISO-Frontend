@@ -18,3 +18,36 @@
 .fittedHeaderTitle__measure::before {
 	content: attr(data-title);
 }
+
+// Name over role (Frank, 2 Dec 2026), as in the supervision panel header:
+// the name a step smaller so both lines fit the 40 px header row.
+.fittedHeaderTitle--withSubtitle {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+
+	// The conversation header sizes its h3 through this variable.
+	--conversation-header-title-size: 1.125rem;
+}
+
+.sessionInfo__username .fittedHeaderTitle--withSubtitle > h3 {
+	flex: 0 0 auto;
+	width: 100%;
+	font-size: var(--conversation-header-title-size, 1.125rem);
+	line-height: 1.25rem;
+}
+
+.fittedHeaderTitle__subtitle {
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	color: var(--m3-on-surface-variant, #534341);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1rem;
+	letter-spacing: 0.4px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

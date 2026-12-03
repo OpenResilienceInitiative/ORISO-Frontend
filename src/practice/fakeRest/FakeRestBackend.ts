@@ -2,6 +2,7 @@ import type { UserDataInterface } from '../../globalState/interfaces';
 import {
 	STATUS_ACTIVE,
 	STATUS_ENQUIRY,
+	STATUS_FINISHED,
 	type GroupChatItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -11,7 +12,10 @@ import {
 	type PracticeCaseState,
 	type PracticeStart
 } from '../fixtures/practiceScenario';
-import { PRACTICE_COUNSELLOR_MATRIX_USER_ID } from '../fixtures/practiceCast';
+import {
+	PRACTICE_COUNSELLOR_MATRIX_USER_ID,
+	type PracticePerson
+} from '../fixtures/practiceCast';
 import {
 	isPracticeId,
 	isPracticeRoomId,
@@ -22,6 +26,8 @@ import {
 	PRACTICE_CIRCLE_ROOM_ID,
 	PRACTICE_COLLEAGUE_ROOM_ID,
 	PRACTICE_COLLEAGUE_SESSION_ID,
+	PRACTICE_ENQUIRY_SESSION_ID,
+	PRACTICE_MAIN_ROOM_ID,
 	PRACTICE_NUMERIC_ID_PATTERN,
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID,
@@ -29,7 +35,10 @@ import {
 	practiceNumericId
 } from '../practiceIds';
 import type { ScriptEngine } from '../script/ScriptEngine';
+import { PracticeBlockedRequestError } from '../networkGuard';
+import { isSafeMethod, redactUrl } from '../requestPolicy';
 import { isPracticeDraftScope } from '../practiceDraftScopes';
+import { practiceAcceptedSessionRoute } from '../practiceRoutes';
 import { REMOTE_DRAFT_INDEX_SCOPE } from '../../services/draftStore';
 import { endpoints } from '../../resources/scripts/endpoints';
 import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
@@ -44,6 +53,7 @@ import type { InternalChatColleague } from '../../components/conversationCreate/
 import type {
 	BlockerCreateDTO,
 	CalendarColleaguesDTO,
+	ColleagueAppointmentCreateDTO,
 	CalendarConsultationHoursDTO,
 	CalendarConsultationOnceDTO,
 	CalendarEntryDTO,
@@ -54,7 +64,13 @@ import type {
 	SessionAppointment,
 	SessionAppointmentSlot
 } from '../../api/apiSessionAppointments';
-import type { DirectLinkDTO } from '../../api/apiDirectLinks';
+import type {
+	DirectLinkDTO,
+	SessionDirectInvitationBody
+} from '../../api/apiDirectLinks';
+import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
+// The roster as the app reads it: `matrixUserId` is not in the generated DTO.
+import type { Consultant } from '../../api/apiGetAgencyConsultantList';
 import type {
 	CaseHandoverReason,
 	CaseHandoverRecipient,
@@ -62,15 +78,35 @@ import type {
 } from '../../api/apiCaseHandover';
 import { CASE_HANDOVER_REASON_CODES } from '../../components/caseHandover/caseHandoverReasons';
 
+/**
+ * The Zeitstrahl tour's unsent draft (FE#2545): the composer scope of the
+ * practice conversation's main thread, where the composer finds it again.
+ */
+export const PRACTICE_TIMELINE_DRAFT_SCOPE = `scope:${PRACTICE_MAIN_ROOM_ID}|thread:main`;
+
 export interface FakeRestHooks {
 	onEnquiryAccepted?: (sessionId: number) => void;
 	onSupervisorAdded?: (
 		supervisor: UserService.Schemas.SessionSupervisorResponseDTO
 	) => void;
+	/**
+	 * The Teamberatung tour: "Team-Chat einschalten" created the team chat
+	 * of the open enquiry or reopened a switched-off one. Not for the POST
+	 * that only joins an open one.
+	 */
+	onTeamChatSwitchedOn?: (discussion: TeamDiscussion) => void;
+	/** "Team-Chat ausschalten": the open team chat is now CLOSED. */
+	onTeamChatSwitchedOff?: (discussion: TeamDiscussion) => void;
 	/** The practice Gesprächskreis was created (FE#2545). */
 	onCircleCreated?: (chatId: number) => void;
 	/** Its moderator started it (FE#2545). */
 	onCircleStarted?: (chatId: number) => void;
+	/** "Chat-Einstellungen" of the circle were saved. */
+	onCircleUpdated?: (chatId: number) => void;
+	/** Its moderator ended the running circle with "Chat beenden". */
+	onCircleStopped?: (chatId: number) => void;
+	/** "Chat beenden" of the practice live chat was confirmed. */
+	onLiveChatEnded?: (sessionId: number) => void;
 	/** The practice calendar (FE#2545): an appointment was entered. */
 	onAppointmentCreated?: (appointmentId: string) => void;
 	/** A Terminlink was made for an appointment. */
@@ -79,13 +115,31 @@ export interface FakeRestHooks {
 	onBlockerCreated?: (blockerId: string) => void;
 	/** The Sprechstunden were saved with automatic confirmation on. */
 	onAutoAcceptOn?: () => void;
-	/** "Fälle übergeben" (FE#2545): the own case was offered to a colleague. */
+	/** "Arbeitszeit festlegen" was saved with a pause on at least one day. */
+	onWorkingHoursPauseSaved?: () => void;
+	/** "Neuer Eintrag" → "Abwesenheit" was saved. */
+	onAbsenceSaved?: () => void;
+	/**
+	 * The Supervision tour (FE#2545): the accept attached the practice
+	 * standing supervisor, as the real accept does (#2386).
+	 */
+	onStandingSupervisorAssigned?: (
+		supervisor: UserService.Schemas.SessionSupervisorResponseDTO
+	) => void;
+	/** "Wechseln" in "Supervisor verwalten": one supervisor took over. */
+	onSupervisorReplaced?: (
+		from: UserService.Schemas.SessionSupervisorResponseDTO,
+		to: UserService.Schemas.SessionSupervisorResponseDTO
+	) => void;
+	/** "Termin mit Supervisor:in vereinbaren" was saved. */
+	onSupervisorAppointmentBooked?: (entry: CalendarEntryDTO) => void;
+	/** The own practice case was offered to the fictional colleague. */
 	onCaseHandoverOffered?: (requestId: number) => void;
-	/** A search by name found the colleague's case that can be requested. */
+	/** A people search found the fictional colleague's practice case. */
 	onColleagueCaseFound?: () => void;
-	/** A search by name found no practice case. */
+	/** A people search found no fictional practice case. */
 	onColleagueCaseMissed?: () => void;
-	/** Access to the colleague's case was requested. */
+	/** Access to the fictional colleague's case was requested. */
 	onCaseHandoverRequested?: (requestId: number) => void;
 }
 
@@ -99,7 +153,11 @@ export interface FakeRestBackendOptions {
 }
 
 export interface HandleOptions {
-	/** Answer only requests addressed to a practice id or room. */
+	/**
+	 * Answer only requests addressed to a practice id or room. A view-wide
+	 * practice write then rejects with `PracticeBlockedRequestError` instead
+	 * of reaching the real backend.
+	 */
 	practiceAddressedOnly?: boolean;
 }
 
@@ -138,6 +196,12 @@ type Route = {
 	viewWide?: true;
 	/** Practice drafts and their shared index may finish during teardown. */
 	duringDrain?: (request: ParsedRequest) => boolean;
+	/**
+	 * A write only practice makes, with no practice id in its URL. What the
+	 * fake does not answer (while draining, or `null` from `handle`) is
+	 * blocked, never passed on to the real backend.
+	 */
+	practiceOnlyWrite?: true;
 	handle: (
 		request: ParsedRequest,
 		match: RegExpMatchArray
@@ -155,6 +219,12 @@ const ok = (body: unknown) =>
 		headers: { 'Content-Type': 'application/json' }
 	});
 const noContent = () => new Response(null, { status: 204 });
+
+/** `YYYY-MM-DD` as local midnight, `days` later (DST-safe). */
+const localMidnight = (day: string, days = 0) => {
+	const [year, month, date] = day.split('-').map(Number);
+	return new Date(year, month - 1, date + days);
+};
 
 /** Practice ids are negative; a positive id is never answered from memory. */
 const PRACTICE_ID_SEGMENT = `(${PRACTICE_NUMERIC_ID_PATTERN})`;
@@ -231,11 +301,11 @@ export const createFakeRestBackend = ({
 	/** The practice calendar (FE#2545): own appointments and Sperrzeiten. */
 	let calendar: CalendarEntryDTO[];
 	let consultationHours: Required<CalendarConsultationHoursDTO>;
+	/** Monday to Friday, nine to five, no pause: the flow adds one. */
+	let workingHours: CalendarWorkingHoursDTO;
 	let calendarSeq: number;
-	/**
-	 * "Fälle übergeben" (FE#2545): the offer of the own case and the request
-	 * for the colleague's case, in memory only.
-	 */
+	/** The colleagues picked as its co-moderators: practice cast only. */
+	let coModerators: PracticePerson[];
 	let offer: CaseHandoverStatus | null;
 	let accessRequest: CaseHandoverStatus | null;
 	let handoverSeq: number;
@@ -249,6 +319,20 @@ export const createFakeRestBackend = ({
 			now: now()
 		}).practiceCase;
 		drafts = new Map();
+		if (start === 'timeline') {
+			// Written five minutes ago and not sent: the tour finds it in the
+			// Zeitstrahl and continues it in the conversation.
+			drafts.set(PRACTICE_TIMELINE_DRAFT_SCOPE, {
+				scopeKey: PRACTICE_TIMELINE_DRAFT_SCOPE,
+				text: script.texts.counsellorDraft,
+				actionPath: practiceAcceptedSessionRoute(),
+				title: script.cast.asker.displayName,
+				sourceSessionId: PRACTICE_ENQUIRY_SESSION_ID,
+				roomRef: PRACTICE_MAIN_ROOM_ID,
+				threadRootId: null,
+				updatedAt: new Date(now() - 5 * 60_000).toISOString()
+			});
+		}
 		supervisorSeq = 0;
 		circle = null;
 		calendar = [];
@@ -260,7 +344,17 @@ export const createFakeRestBackend = ({
 			noticeDays: 1,
 			slotMinutes: 60
 		};
+		workingHours = {
+			windows: [1, 2, 3, 4, 5].map((weekday) => ({
+				weekday,
+				start: '09:00',
+				end: '17:00'
+			})),
+			holidayRegion: null,
+			exceptions: []
+		};
 		calendarSeq = 0;
+		coModerators = [];
 		offer = null;
 		accessRequest = null;
 		handoverSeq = 0;
@@ -297,6 +391,8 @@ export const createFakeRestBackend = ({
 			...(caseListed(status, anonymous) ? [listItem()] : []),
 			...(status === STATUS_ACTIVE && circle ? [circleItem()] : [])
 		];
+		// SAFETY: a practice fixture; the list renderer reads only the fields
+		// set here, and the items come from listItem() / circleItem().
 		return sessions.length
 			? ok({
 					sessions,
@@ -306,6 +402,9 @@ export const createFakeRestBackend = ({
 				} as UserService.Schemas.ConsultantSessionListResponseDTO)
 			: noContent();
 	};
+
+	/** Who the create screen offers as co-moderators. */
+	const practiceColleagues = (): PracticePerson[] => [script.cast.colleague];
 
 	const isCircle = (id: string) =>
 		!!circle && Number(id) === circle.id && isPracticeId(id);
@@ -317,8 +416,13 @@ export const createFakeRestBackend = ({
 	 * invite token: the share dialog would offer a link that leads nowhere.
 	 */
 	const createCircle = (settings: Partial<groupChatSettings> | null) => {
+		coModerators = practiceColleagues().filter((person) =>
+			(settings?.consultantIds ?? []).includes(person.id)
+		);
 		const topic = createPracticeTopic(script.names.topic);
 		const createdAt = new Date(now()).toISOString();
+		// SAFETY: an in-memory practice circle; every field the circle views
+		// read is set below, the rest stays at the DTO's optional default.
 		circle = {
 			id: PRACTICE_CIRCLE_CHAT_ID,
 			matrixRoomId: PRACTICE_CIRCLE_ROOM_ID,
@@ -338,6 +442,8 @@ export const createFakeRestBackend = ({
 			groupChatRulesTranslations: settings?.groupChatRulesTranslations,
 			consultingType: practiceCase.session.consultingType,
 			assignedAgencies: [
+				// SAFETY: the practice agency; it carries every field the circle
+				// settings and the agency chip read.
 				{
 					id: PRACTICE_AGENCY_ID,
 					name: script.names.agency,
@@ -349,15 +455,46 @@ export const createFakeRestBackend = ({
 					consultingType: practiceCase.session.consultingType
 				} as AgencyService.Schemas.AgencyResponseDTO
 			],
-			moderators: [PRACTICE_COUNSELLOR_MATRIX_USER_ID],
 			active: false,
 			subscribed: false,
 			messagesRead: true,
 			messageDate: Math.floor(now() / 1000),
 			lastMessage: '',
-			createdAt
+			createdAt,
+			moderators: [
+				PRACTICE_COUNSELLOR_MATRIX_USER_ID,
+				...coModerators.map((person) => person.matrixUserId)
+			]
 		} as GroupChatItemInterface;
 		hooks.onCircleCreated?.(circle.id);
+		return ok({ matrixRoomId: circle.matrixRoomId });
+	};
+
+	/**
+	 * "Speichern" in "Chat-Einstellungen": the edit form sends the whole
+	 * series again. The circle keeps its id, room, state and medium.
+	 */
+	const updateCircle = (settings: Partial<groupChatSettings> | null) => {
+		circle = {
+			...circle!,
+			...(settings?.topic && { topic: settings.topic }),
+			...(settings?.startDate && { startDate: settings.startDate }),
+			...(settings?.startTime && { startTime: settings.startTime }),
+			...(settings?.duration != null && { duration: settings.duration }),
+			...(settings?.repetitive != null && {
+				repetitive: settings.repetitive
+			}),
+			...(settings?.repeatCount != null && {
+				repeatCount: settings.repeatCount
+			}),
+			...(settings?.chatInterval && {
+				chatInterval: settings.chatInterval
+			}),
+			...(settings?.hintMessage != null && {
+				hintMessage: settings.hintMessage
+			})
+		};
+		hooks.onCircleUpdated?.(circle.id);
 		return ok({ matrixRoomId: circle.matrixRoomId });
 	};
 
@@ -369,40 +506,12 @@ export const createFakeRestBackend = ({
 	const isCase = (id: string) =>
 		Number(id) === practiceCase.session.id && isPracticeId(id);
 
-	/** Registered (F1) or live chat (FE#2545): the same accept, in memory. */
-	const accept = (id: string) => {
-		if (!isCase(id)) return null;
-		if (practiceCase.session.status === STATUS_ENQUIRY) {
-			practiceCase = {
-				...practiceCase,
-				session: {
-					...practiceCase.session,
-					status: STATUS_ACTIVE,
-					consultantMatrixUserId: PRACTICE_COUNSELLOR_MATRIX_USER_ID
-				},
-				consultant: counsellorAsSessionConsultant(counsellor),
-				// The team discussion closes at accept (ADR-016).
-				teamDiscussion: practiceCase.teamDiscussion && {
-					...practiceCase.teamDiscussion,
-					status: 'ARCHIVED'
-				}
-			};
-			hooks.onEnquiryAccepted?.(practiceCase.session.id);
-		}
-		return noContent();
-	};
-
 	/* ------------- "Fälle übergeben" (FE#2545) ------------- */
 
-	/**
-	 * A colleague's accepted case in the practice agency: the counsellor may
-	 * request access to it. It never joins her own list; only the search
-	 * (the candidate endpoint) and a direct open find it.
-	 */
 	const colleagueItem = () => {
 		const { colleague, colleagueClient } = script.cast;
 		const topic = createPracticeTopic(script.names.topic);
-		const ts = now() - 2 * 60 * 60_000;
+		const timestamp = now() - 2 * 60 * 60_000;
 		return {
 			session: {
 				...practiceCase.session,
@@ -413,8 +522,8 @@ export const createFakeRestBackend = ({
 				matrixRoomId: PRACTICE_COLLEAGUE_ROOM_ID,
 				askerMatrixUserId: colleagueClient.matrixUserId,
 				consultantMatrixUserId: colleague.matrixUserId,
-				messageDate: Math.floor(ts / 1000),
-				createDate: new Date(ts).toISOString(),
+				messageDate: Math.floor(timestamp / 1000),
+				createDate: new Date(timestamp).toISOString(),
 				topic: {
 					id: topic.id,
 					name: topic.name,
@@ -433,7 +542,7 @@ export const createFakeRestBackend = ({
 				username: colleague.username,
 				displayName: colleague.displayName
 			},
-			latestMessage: new Date(ts),
+			latestMessage: new Date(timestamp),
 			caseHandoverStatus: {
 				status: accessRequest?.status ?? 'NOT_REQUESTED',
 				canViewContent: false,
@@ -445,11 +554,11 @@ export const createFakeRestBackend = ({
 	const isColleagueCase = (id: string) =>
 		Number(id) === PRACTICE_COLLEAGUE_SESSION_ID && isPracticeId(id);
 
-	/** What a search finds: the colleague or her client by name, or the id. */
 	const findsColleagueCase = (query: string) => {
 		const needle = query.trim().toLowerCase();
-		if (!needle) return true;
-		if (needle === String(PRACTICE_COLLEAGUE_SESSION_ID)) return true;
+		if (!needle || needle === String(PRACTICE_COLLEAGUE_SESSION_ID)) {
+			return true;
+		}
 		const { colleague, colleagueClient } = script.cast;
 		return [
 			colleague.displayName,
@@ -465,7 +574,6 @@ export const createFakeRestBackend = ({
 		const found =
 			url.searchParams.get('archived') !== 'true' &&
 			findsColleagueCase(query);
-		// A name the counsellor searched for, not the roster or a direct open.
 		if (query && !isPracticeId(query)) {
 			if (found) hooks.onColleagueCaseFound?.();
 			else hooks.onColleagueCaseMissed?.();
@@ -479,7 +587,6 @@ export const createFakeRestBackend = ({
 		});
 	};
 
-	/** The four neutral reasons; their labels come from the catalogue. */
 	const handoverReasons = (): CaseHandoverReason[] =>
 		CASE_HANDOVER_REASON_CODES.map((code) => ({
 			code,
@@ -501,7 +608,6 @@ export const createFakeRestBackend = ({
 		...fields
 	});
 
-	/** The case's status, for its owner or for the requesting colleague. */
 	const statusOf = (id: string): CaseHandoverStatus | null => {
 		if (isCase(id)) {
 			return handoverStatus(practiceCase.session.id, {
@@ -518,14 +624,12 @@ export const createFakeRestBackend = ({
 		return null;
 	};
 
-	/** "Übergabe anbieten": Alex is asked; the case stays with the counsellor. */
 	const offerCase = (body: Record<string, unknown> | null) => {
 		if (
 			practiceCase.session.status !== STATUS_ACTIVE ||
 			body?.targetConsultantId !== script.cast.colleague.id ||
 			typeof body?.reasonCode !== 'string'
 		) {
-			// Only the practice colleague exists here; nothing else is offered.
 			return noContent();
 		}
 		offer = handoverStatus(practiceCase.session.id, {
@@ -543,7 +647,6 @@ export const createFakeRestBackend = ({
 		return ok(offer);
 	};
 
-	/** "Zugriff anfragen" on the colleague's case: Alex has to answer. */
 	const requestAccess = (body: Record<string, unknown> | null) => {
 		if (
 			typeof body?.reasonCode !== 'string' ||
@@ -574,10 +677,164 @@ export const createFakeRestBackend = ({
 			`/${PRACTICE_ID_SEGMENT}/case-handover${suffix}`
 		);
 
+	/* ---------------- Supervision of the practice case ---------------- */
+
+	/** The practice people who may supervise; nobody real is ever one. */
+	const practiceSupervisors = (): PracticePerson[] => [
+		script.cast.supervisor,
+		script.cast.secondSupervisor
+	];
+	const supervisorPerson = (consultantId: string | undefined) =>
+		practiceSupervisors().find((person) => person.id === consultantId);
+
+	const supervisorFor = (
+		person: PracticePerson,
+		notes: string | null
+	): UserService.Schemas.SessionSupervisorResponseDTO => ({
+		id: -++supervisorSeq,
+		sessionId: practiceCase.session.id,
+		supervisorConsultantId: person.id,
+		supervisorUsername: person.username,
+		supervisorMatrixUserId: person.matrixUserId,
+		addedByConsultantId: counsellor.userId,
+		addedDate: new Date(now()).toISOString(),
+		// ADR-008: one side room per case, whoever supervises it.
+		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
+		notes
+	});
+
+	/**
+	 * The supervisors and the list marker (ADR-008) the session list reads:
+	 * the "Supervision" chip and the round icon of the row.
+	 */
+	const setSupervisors = (
+		supervisors: UserService.Schemas.SessionSupervisorResponseDTO[]
+	) => {
+		const people = supervisors.flatMap((s) => {
+			const person = supervisorPerson(s.supervisorConsultantId);
+			return person ? [person] : [];
+		});
+		const { supervision: _marker, ...session } = practiceCase.session;
+		practiceCase = {
+			...practiceCase,
+			supervisors,
+			session: people.length
+				? {
+						...session,
+						supervision: {
+							supervisedByMe: false,
+							supervisorConsultantIds: people.map((p) => p.id),
+							supervisorDisplayNames: people.map(
+								(p) => p.displayName
+							)
+						}
+					}
+				: session
+		};
+	};
+
+	/**
+	 * "Wechseln" (#2494 *6): one server step that keeps the side room. Only
+	 * the other practice supervisor can take over; nobody is notified, the
+	 * advice seeker included, whatever `notifyClient` says.
+	 */
+	const replaceSupervisor = (
+		supervisorId: string,
+		body:
+			| (Pick<AddSupervisorRequest, 'supervisorConsultantId'> & {
+					notes?: string | null;
+			  })
+			| null
+	) => {
+		const from = practiceCase.supervisors.find(
+			(s) => s.id === Number(supervisorId)
+		);
+		const person = supervisorPerson(body?.supervisorConsultantId);
+		if (
+			!from ||
+			!person ||
+			practiceCase.supervisors.some(
+				(s) => s.supervisorConsultantId === person.id
+			)
+		) {
+			return noContent();
+		}
+		const to = supervisorFor(person, body?.notes ?? null);
+		setSupervisors(
+			practiceCase.supervisors.map((s) => (s === from ? to : s))
+		);
+		hooks.onSupervisorReplaced?.(from, to);
+		return ok(to);
+	};
+
+	/**
+	 * "Termin mit Supervisor:in vereinbaren" (FE#2494): with a supervisor of
+	 * the practice case only. No private chat of the two exists in practice,
+	 * so the entry names none and the dialog's notice goes to the supervision
+	 * room alone. Nothing reaches a real calendar.
+	 */
+	const bookWithSupervisor = (body: ColleagueAppointmentCreateDTO | null) => {
+		const person = practiceCase.supervisors.some(
+			(s) => s.supervisorConsultantId === body?.colleagueId
+		)
+			? supervisorPerson(body?.colleagueId)
+			: undefined;
+		if (!person || !body?.start || !body.end) return noContent();
+		const entry: CalendarEntryDTO = {
+			id: calendarId('appointment'),
+			type: 'APPOINTMENT',
+			start: body.start,
+			end: body.end,
+			ownerId: counsellor.userId,
+			kind: body.kind ?? 'VIDEO',
+			title: person.displayName,
+			movable: false,
+			colleagueId: person.id,
+			colleagueName: person.displayName,
+			colleagueStatus: 'PENDING'
+		};
+		calendar = [...calendar, entry];
+		hooks.onSupervisorAppointmentBooked?.(entry);
+		return ok(entry);
+	};
+
+	/** Registered (F1) or live chat (FE#2545): the same accept, in memory. */
+	const accept = (id: string) => {
+		if (!isCase(id)) return null;
+		if (practiceCase.session.status === STATUS_ENQUIRY) {
+			practiceCase = {
+				...practiceCase,
+				session: {
+					...practiceCase.session,
+					status: STATUS_ACTIVE,
+					consultantMatrixUserId: PRACTICE_COUNSELLOR_MATRIX_USER_ID
+				},
+				consultant: counsellorAsSessionConsultant(counsellor),
+				// The team discussion closes at accept (ADR-016).
+				teamDiscussion: practiceCase.teamDiscussion && {
+					...practiceCase.teamDiscussion,
+					status: 'ARCHIVED'
+				}
+			};
+			// The Supervision tour: the server attaches the counsellor's
+			// standing supervisor inside the accept (#2386). In practice that
+			// is Robin, set up "beforehand" by nobody: it is an exercise.
+			const standing =
+				start === 'supervision' && !practiceCase.supervisors.length
+					? supervisorFor(script.cast.supervisor, null)
+					: null;
+			if (standing) setSupervisors([standing]);
+			hooks.onEnquiryAccepted?.(practiceCase.session.id);
+			if (standing) hooks.onStandingSupervisorAssigned?.(standing);
+		}
+		return noContent();
+	};
+
 	/* ---------------- The practice calendar (FE#2545) ---------------- */
 
-	const calendarId = (kind: 'appointment' | 'blocker' | 'invitation') =>
-		practiceStringId(kind, ++calendarSeq);
+	const calendarId = (
+		kind: 'appointment' | 'blocker' | 'invitation' | 'absence'
+	) => practiceStringId(kind, ++calendarSeq);
 
 	const isCalendarEntry = (id: string, type: CalendarEntryDTO['type']) =>
 		isPracticeId(id) &&
@@ -596,8 +853,25 @@ export const createFakeRestBackend = ({
 		}
 	});
 
+	/** With the advice seeker; one with the supervisor has a colleague. */
 	const appointments = () =>
-		calendar.filter((entry) => entry.type === 'APPOINTMENT');
+		calendar.filter(
+			(entry) => entry.type === 'APPOINTMENT' && !entry.colleagueId
+		);
+
+	/**
+	 * One appointment with the advice seeker of the practice case; never the
+	 * supervisor's (FE#2545), which the enquiry routes must not move, cancel
+	 * or invite to.
+	 */
+	const enquiryAppointment = (id: string | undefined) =>
+		id !== undefined && isPracticeId(id)
+			? appointments().find(
+					(entry) =>
+						entry.id === id &&
+						entry.sessionId === practiceCase.session.id
+				)
+			: undefined;
 
 	/** Entries that overlap [from, to); without a range, all of them. */
 	const entriesIn = (url: URL) => {
@@ -634,7 +908,11 @@ export const createFakeRestBackend = ({
 		start?: string,
 		end?: string
 	) => {
-		if (!isCalendarEntry(id, type) || !start || !end) return null;
+		const known =
+			type === 'APPOINTMENT'
+				? !!enquiryAppointment(id)
+				: isCalendarEntry(id, type);
+		if (!known || !start || !end) return null;
 		calendar = calendar.map((entry) =>
 			entry.id === id ? { ...entry, start, end } : entry
 		);
@@ -645,18 +923,12 @@ export const createFakeRestBackend = ({
 	 * "Weitere Personen per Link einladen": the link exists in memory only
 	 * and points at a reserved host, so a copied practice link leads nowhere.
 	 */
-	const createInvitation = (body: Record<string, unknown> | null) => {
-		const appointment = calendar.find(
-			(entry) =>
-				entry.type === 'APPOINTMENT' && entry.id === body?.appointmentId
-		);
+	const createInvitation = (body: SessionDirectInvitationBody | null) => {
+		const appointment = enquiryAppointment(body?.appointmentId);
 		if (!appointment) return noContent();
 		const id = calendarId('invitation');
-		const medium = typeof body?.medium === 'string' ? body.medium : 'VIDEO';
-		const validity =
-			typeof body?.validityAfterEndMinutes === 'number'
-				? body.validityAfterEndMinutes
-				: 1440;
+		const medium = body?.medium ?? 'VIDEO';
+		const validity = body?.validityAfterEndMinutes ?? 1440;
 		hooks.onInvitationCreated?.(appointment.id);
 		return ok({
 			id: calendarSeq,
@@ -682,10 +954,7 @@ export const createFakeRestBackend = ({
 				Date.parse(appointment.end) + validity * 60_000
 			).toISOString(),
 			expired: false,
-			accessMode:
-				typeof body?.accessMode === 'string'
-					? (body.accessMode as DirectLinkDTO['accessMode'])
-					: 'BOTH',
+			accessMode: body?.accessMode ?? 'BOTH',
 			knock: body?.knock !== false,
 			sessionId: practiceCase.session.id,
 			joinsExistingSession: true
@@ -712,8 +981,7 @@ export const createFakeRestBackend = ({
 	const calendarPath = (suffix: string) => at(endpoints.calendarBase, suffix);
 
 	const routes: Route[] = [
-		// "Fälle übergeben" (FE#2545). The search would list real colleagues'
-		// cases, so it is answered here too; every write stays in memory.
+		// Case handover practice: the search and all writes stay in memory.
 		{
 			method: 'GET',
 			path: at(endpoints.caseHandoverCandidates),
@@ -741,7 +1009,6 @@ export const createFakeRestBackend = ({
 				isColleagueCase(id) ? requestAccess(await body()) : null
 		},
 		{
-			// The colleagues the own case may be offered to: Alex only.
 			method: 'GET',
 			path: caseHandoverPath('/recipients'),
 			handle: (_request, [, id]) =>
@@ -774,7 +1041,6 @@ export const createFakeRestBackend = ({
 			}
 		},
 		{
-			// "Zurückziehen" while Alex has not answered yet.
 			method: 'POST',
 			path: caseHandoverPath(`/${PRACTICE_ID_SEGMENT}/withdraw`),
 			handle: (_request, [, id, requestId]) => {
@@ -798,7 +1064,9 @@ export const createFakeRestBackend = ({
 			handle: ({ url }) => ok(entriesIn(url))
 		},
 		{
-			// No practice colleagues: their calendars and auto-accept stay out.
+			// Only the supervisors of the practice case (the Supervision
+			// tour's appointment, FE#2545); otherwise no colleagues, so their
+			// calendars and auto-accept stay out.
 			method: 'GET',
 			path: calendarPath('/colleagues'),
 			viewWide: true,
@@ -806,8 +1074,23 @@ export const createFakeRestBackend = ({
 				ok({
 					visibilityScope: 'AGENCY',
 					showAskerUsernames: false,
-					colleagues: []
+					colleagues: practiceCase.supervisors
+						.map((s) => supervisorPerson(s.supervisorConsultantId))
+						.filter((person): person is PracticePerson => !!person)
+						.map((person) => ({
+							id: person.id,
+							displayName: person.displayName,
+							agencyName: script.names.agency,
+							relation: 'SAME_AGENCY' as const,
+							internalChat: true
+						}))
 				} satisfies CalendarColleaguesDTO)
+		},
+		{
+			method: 'POST',
+			path: calendarPath('/colleague-appointments'),
+			viewWide: true,
+			handle: async ({ body }) => bookWithSupervisor(await body())
 		},
 		{
 			method: 'GET',
@@ -842,7 +1125,10 @@ export const createFakeRestBackend = ({
 			method: 'PUT',
 			path: calendarPath('/consultation-hours'),
 			viewWide: true,
+			practiceOnlyWrite: true,
 			handle: async ({ body }) => {
+				// SAFETY: the practice consultation-hours editor sends this DTO;
+				// the windows check below rejects anything else.
 				const next = (await body()) as CalendarConsultationHoursDTO;
 				if (!next || !Array.isArray(next.windows)) return noContent();
 				const wasOn = consultationHours.autoAccept;
@@ -866,20 +1152,70 @@ export const createFakeRestBackend = ({
 			handle: () => ok([] satisfies CalendarConsultationOnceDTO[])
 		},
 		{
-			// Monday to Friday, nine to five.
 			method: 'GET',
 			path: calendarPath('/working-hours'),
 			viewWide: true,
-			handle: () =>
-				ok({
-					windows: [1, 2, 3, 4, 5].map((weekday) => ({
-						weekday,
-						start: '09:00',
-						end: '17:00'
-					})),
-					holidayRegion: null,
-					exceptions: []
-				} satisfies CalendarWorkingHoursDTO)
+			handle: () => ok(workingHours)
+		},
+		{
+			method: 'PUT',
+			path: calendarPath('/working-hours'),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				// SAFETY: the practice working-hours dialog sends this DTO;
+				// the windows check below rejects anything else.
+				const next = (await body()) as CalendarWorkingHoursDTO | null;
+				if (!next || !Array.isArray(next.windows)) return noContent();
+				workingHours = {
+					windows: next.windows,
+					holidayRegion: next.holidayRegion ?? null,
+					exceptions: workingHours.exceptions
+				};
+				// A pause is the gap between a day's two windows.
+				const perDay = new Map<number, number>();
+				next.windows.forEach(({ weekday }) =>
+					perDay.set(weekday, (perDay.get(weekday) ?? 0) + 1)
+				);
+				if ([...perDay.values()].some((count) => count > 1)) {
+					hooks.onWorkingHoursPauseSaved?.();
+				}
+				return ok(workingHours);
+			}
+		},
+		{
+			// "Abwesenheit" (FE#2303): kept in memory and shown as an entry;
+			// the real profile is never switched to absent.
+			method: 'PUT',
+			path: at(endpoints.setAbsence),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => {
+				// SAFETY: only the practice absence form sends here; every
+				// field is optional and read with a fallback below.
+				const next = (await body()) as {
+					absent?: boolean;
+					start?: string;
+					end?: string;
+				} | null;
+				calendar = calendar.filter((entry) => entry.type !== 'ABSENCE');
+				if (next?.absent && next.start && next.end) {
+					calendar = [
+						...calendar,
+						{
+							id: calendarId('absence'),
+							type: 'ABSENCE',
+							start: localMidnight(next.start).toISOString(),
+							end: localMidnight(next.end, 1).toISOString(),
+							ownerId: counsellor.userId,
+							allDay: true,
+							movable: false
+						}
+					];
+					hooks.onAbsenceSaved?.();
+				}
+				return noContent();
+			}
 		},
 		{
 			method: 'GET',
@@ -891,6 +1227,7 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: calendarPath('/blockers'),
 			viewWide: true,
+			practiceOnlyWrite: true,
 			handle: async ({ body }) => createBlocker(await body())
 		},
 		{
@@ -931,6 +1268,8 @@ export const createFakeRestBackend = ({
 			),
 			handle: async ({ body }, [, id, appointmentId]) => {
 				if (!isCase(id)) return null;
+				// SAFETY: only the practice reschedule dialog posts here, with
+				// a slot it built itself; moveEntry ignores a missing one.
 				const slot = (await body()) as SessionAppointmentSlot | null;
 				const moved = moveEntry(
 					appointmentId,
@@ -948,12 +1287,10 @@ export const createFakeRestBackend = ({
 				`/${PRACTICE_STRING_SEGMENT}/cancel`
 			),
 			handle: (_request, [, id, appointmentId]) => {
-				if (
-					!isCase(id) ||
-					!isCalendarEntry(appointmentId, 'APPOINTMENT')
-				)
-					return null;
-				const entry = calendar.find((e) => e.id === appointmentId)!;
+				const entry = isCase(id)
+					? enquiryAppointment(appointmentId)
+					: undefined;
+				if (!entry) return null;
 				calendar = calendar.filter((e) => e.id !== appointmentId);
 				hooks.onAppointmentCancelled?.(appointmentId);
 				return ok({ ...asAppointment(entry), status: 'CANCELLED' });
@@ -963,7 +1300,13 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: atSession(endpoints.sessionDirectInvitations),
 			handle: async ({ body }, [, id]) =>
-				isCase(id) ? createInvitation(await body()) : null
+				isCase(id)
+					? createInvitation(
+							// SAFETY: the practice invite dialog posts a
+							// SessionDirectInvitationBody; unknown ids find no appointment.
+							(await body()) as SessionDirectInvitationBody | null
+						)
+					: null
 		},
 		{
 			// "Links ohne Termin": the practice world has none.
@@ -1004,6 +1347,15 @@ export const createFakeRestBackend = ({
 			handle: () => noContent()
 		},
 		{
+			// FE#2545: the placeholders of deleted advice seekers in "Meine
+			// Beratungen" and "Archiv" (with `?archived=true`). The practice
+			// world has none; the real ones stay out of the practice lists.
+			method: 'GET',
+			path: at(endpoints.consultantDeletedAskerSessions),
+			viewWide: true,
+			handle: () => ok([])
+		},
+		{
 			method: 'GET',
 			path: at(endpoints.sessionRooms, `/${PRACTICE_ID_SEGMENT}`),
 			handle: (_request, [, id]) =>
@@ -1023,15 +1375,18 @@ export const createFakeRestBackend = ({
 				if (!roomIds.length || !roomIds.every(isPracticeRoomId)) {
 					return null;
 				}
-				if (circle && roomIds.includes(circle.matrixRoomId)) {
-					return ok({ sessions: [circleItem()] });
-				}
-				if (roomIds.includes(PRACTICE_COLLEAGUE_ROOM_ID)) {
-					return ok({ sessions: [colleagueItem()] });
-				}
-				return roomIds.includes(practiceCase.session.matrixRoomId)
-					? ok(roomList())
-					: noContent();
+				const sessions = [
+					...(roomIds.includes(practiceCase.session.matrixRoomId)
+						? roomList().sessions
+						: []),
+					...(circle && roomIds.includes(circle.matrixRoomId)
+						? [circleItem()]
+						: []),
+					...(roomIds.includes(PRACTICE_COLLEAGUE_ROOM_ID)
+						? [colleagueItem()]
+						: [])
+				];
+				return sessions.length ? ok({ sessions }) : noContent();
 			}
 		},
 		// The Gesprächskreis flow (FE#2545): topics and co-moderators of the
@@ -1053,7 +1408,7 @@ export const createFakeRestBackend = ({
 			viewWide: true,
 			handle: () =>
 				ok(
-					[script.cast.colleague].map((person) => ({
+					practiceColleagues().map((person) => ({
 						consultantId: person.id,
 						firstName: person.firstName,
 						lastName: person.lastName,
@@ -1069,7 +1424,7 @@ export const createFakeRestBackend = ({
 			viewWide: true,
 			handle: () =>
 				ok(
-					[script.cast.colleague].map((person) => ({
+					practiceColleagues().map((person) => ({
 						consultantId: person.id,
 						displayName: person.displayName,
 						agencies: [
@@ -1088,7 +1443,10 @@ export const createFakeRestBackend = ({
 				`(?:${escapeRegExp(GROUP_CHAT_API.CREATEV2)}|${escapeRegExp(GROUP_CHAT_API.CREATE)})`
 			),
 			viewWide: true,
-			handle: async ({ body }) => createCircle(await body())
+			practiceOnlyWrite: true,
+			// The circle room is seeded only for the Gesprächskreis start.
+			handle: async ({ body }) =>
+				start === 'groupCircle' ? createCircle(await body()) : null
 		},
 		{
 			method: 'GET',
@@ -1124,8 +1482,14 @@ export const createFakeRestBackend = ({
 										counsellorAsSessionConsultant(
 											counsellor
 										).displayName,
-									role: 'CONSULTANT'
-								}
+									role: 'CONSULTANT' as const
+								},
+								...coModerators.map((person) => ({
+									userId: person.id,
+									username: person.username,
+									displayName: person.displayName,
+									role: 'CONSULTANT' as const
+								}))
 							]
 						} satisfies UserService.Schemas.ChatMembersResponseDTO)
 					: null
@@ -1157,6 +1521,39 @@ export const createFakeRestBackend = ({
 			}
 		},
 		{
+			// "Speichern" in the circle's "Chat-Einstellungen": the circle
+			// takes what was set, in memory. The medium stays video, as at
+			// the create.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.UPDATE)}`
+			),
+			handle: async ({ body }, [, id]) =>
+				isCircle(id) ? updateCircle(await body()) : null
+		},
+		{
+			// "Chat beenden": the meeting ends and its members leave the
+			// room. A series stays in the list for its next date; nobody
+			// real is removed or notified.
+			method: 'PUT',
+			path: at(
+				endpoints.groupChatBase,
+				`${PRACTICE_ID_SEGMENT}${escapeRegExp(GROUP_CHAT_API.STOP)}`
+			),
+			handle: (_request, [, id]) => {
+				if (!isCircle(id)) return null;
+				if (circle!.active) {
+					const stopped = circle!.id;
+					circle = circle!.repetitive
+						? { ...circle!, active: false, subscribed: false }
+						: null;
+					hooks.onCircleStopped?.(stopped);
+				}
+				return noContent();
+			}
+		},
+		{
 			method: 'PUT',
 			path: at(endpoints.sessionBase, `/new/${PRACTICE_ID_SEGMENT}`),
 			handle: (_request, [, id]) => accept(id)
@@ -1166,6 +1563,26 @@ export const createFakeRestBackend = ({
 			method: 'PUT',
 			path: atSession(endpoints.acceptAnonymousEnquiry),
 			handle: (_request, [, id]) => accept(id)
+		},
+		{
+			// "Chat beenden" of the running practice live chat: it is done
+			// and leaves the list, as on the server (status DONE).
+			method: 'PUT',
+			path: atSession(endpoints.finishAnonymousConversation),
+			handle: (_request, [, id]) => {
+				if (!isCase(id) || !isLiveChat()) return null;
+				if (practiceCase.session.status === STATUS_ACTIVE) {
+					practiceCase = {
+						...practiceCase,
+						session: {
+							...practiceCase.session,
+							status: STATUS_FINISHED
+						}
+					};
+					hooks.onLiveChatEnded?.(practiceCase.session.id);
+				}
+				return noContent();
+			}
 		},
 		{
 			// The queue position poll of a waiting live chat.
@@ -1198,18 +1615,47 @@ export const createFakeRestBackend = ({
 		{
 			method: 'POST',
 			path: atSession(endpoints.teamDiscussion),
+			// Switches the team chat on (creates it, or reopens a CLOSED one
+			// of the open enquiry, FE#2491) and joins an OPEN one.
 			handle: (_request, [, id]) => {
 				if (!isCase(id)) return null;
-				const teamDiscussion: TeamDiscussion =
-					practiceCase.teamDiscussion ?? {
-						matrixRoomId: PRACTICE_TEAM_ROOM_ID,
-						status:
-							practiceCase.session.status === STATUS_ENQUIRY
-								? 'OPEN'
-								: 'ARCHIVED'
-					};
+				const enquiry = practiceCase.session.status === STATUS_ENQUIRY;
+				const previous = practiceCase.teamDiscussion;
+				const switchesOn =
+					enquiry && (!previous || previous.status === 'CLOSED');
+				const teamDiscussion: TeamDiscussion = switchesOn
+					? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'OPEN'
+						}
+					: (previous ?? {
+							matrixRoomId: PRACTICE_TEAM_ROOM_ID,
+							status: 'ARCHIVED'
+						});
 				practiceCase = { ...practiceCase, teamDiscussion };
+				if (switchesOn) hooks.onTeamChatSwitchedOn?.(teamDiscussion);
 				return ok(teamDiscussion);
+			}
+		},
+		{
+			// FE#2491 "Team-Chat ausschalten": the room stays, read-only for
+			// everyone. Answers are 2xx only, so an archived or missing
+			// discussion is left as it is instead of the real 409.
+			method: 'DELETE',
+			path: atSession(endpoints.teamDiscussion),
+			handle: (_request, [, id]) => {
+				if (!isCase(id)) return null;
+				const current = practiceCase.teamDiscussion;
+				if (current?.status === 'OPEN') {
+					const teamDiscussion: TeamDiscussion = {
+						...current,
+						status: 'CLOSED',
+						closedDate: new Date(now()).toISOString()
+					};
+					practiceCase = { ...practiceCase, teamDiscussion };
+					hooks.onTeamChatSwitchedOff?.(teamDiscussion);
+				}
+				return noContent();
 			}
 		},
 		{
@@ -1251,33 +1697,35 @@ export const createFakeRestBackend = ({
 			handle: async (request, [, id]) => {
 				if (!isCase(id)) return null;
 				const body = await request.body();
+				const person = supervisorPerson(body?.supervisorConsultantId);
 				if (
-					body?.supervisorConsultantId !== script.cast.supervisor.id
+					!person ||
+					practiceCase.supervisors.some(
+						(s) => s.supervisorConsultantId === person.id
+					)
 				) {
-					// Only the practice supervisor exists here; nothing else is added.
+					// Only the practice supervisors exist here; nothing else is added.
 					return noContent();
 				}
-				const supervisor: UserService.Schemas.SessionSupervisorResponseDTO =
-					{
-						id: -++supervisorSeq,
-						sessionId: practiceCase.session.id,
-						supervisorConsultantId: script.cast.supervisor.id,
-						supervisorUsername: script.cast.supervisor.username,
-						supervisorMatrixUserId:
-							script.cast.supervisor.matrixUserId,
-						addedByConsultantId: counsellor.userId,
-						addedDate: new Date(now()).toISOString(),
-						matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-						notes:
-							typeof body.notes === 'string' ? body.notes : null
-					};
-				practiceCase = {
-					...practiceCase,
-					supervisors: [...practiceCase.supervisors, supervisor]
-				};
+				const supervisor = supervisorFor(
+					person,
+					typeof body.notes === 'string' ? body.notes : null
+				);
+				setSupervisors([...practiceCase.supervisors, supervisor]);
 				hooks.onSupervisorAdded?.(supervisor);
 				return ok(supervisor);
 			}
+		},
+		{
+			method: 'PUT',
+			path: at(
+				endpoints.sessionBase,
+				`/${PRACTICE_ID_SEGMENT}/supervisors/${PRACTICE_ID_SEGMENT}`
+			),
+			handle: async (request, [, id, supervisorId]) =>
+				isCase(id)
+					? replaceSupervisor(supervisorId, await request.body())
+					: null
 		},
 		{
 			method: 'GET',
@@ -1285,17 +1733,22 @@ export const createFakeRestBackend = ({
 			handle: ({ url }) =>
 				Number(url.searchParams.get('agencyId')) === PRACTICE_AGENCY_ID
 					? ok(
-							[script.cast.colleague, script.cast.supervisor].map(
-								(person) => ({
-									consultantId: person.id,
-									firstName: person.firstName,
-									lastName: person.lastName,
-									displayName: person.displayName,
-									username: person.username,
-									isSupervisor:
-										person.id === script.cast.supervisor.id
-								})
-							) satisfies UserService.Schemas.ConsultantResponseDTO[]
+							[
+								script.cast.colleague,
+								...practiceSupervisors()
+							].map((person) => ({
+								consultantId: person.id,
+								firstName: person.firstName,
+								lastName: person.lastName,
+								displayName: person.displayName,
+								username: person.username,
+								// The colleague is in the practice team room:
+								// with the id the @-mention list reaches her.
+								...(person.id === script.cast.colleague.id && {
+									matrixUserId: person.matrixUserId
+								}),
+								isSupervisor: !!supervisorPerson(person.id)
+							})) satisfies Consultant[]
 						)
 					: null
 		},
@@ -1351,7 +1804,12 @@ export const createFakeRestBackend = ({
 			duringDrain: isIsolatedDraftRequest,
 			handle: async ({ url, body }) => {
 				const scopeKey = url.searchParams.get('scopeKey') || '';
-				drafts.set(scopeKey, { ...(await body()), scopeKey });
+				// Stamped like the server does: the Zeitstrahl sorts by it.
+				drafts.set(scopeKey, {
+					...(await body()),
+					scopeKey,
+					updatedAt: new Date(now()).toISOString()
+				});
 				return noContent();
 			}
 		},
@@ -1424,17 +1882,35 @@ export const createFakeRestBackend = ({
 	return {
 		async handle(input, init, options = {}) {
 			const request = parseRequest(input, init);
+			const block = (): never => {
+				throw new PracticeBlockedRequestError({
+					method: request.method,
+					url: redactUrl(request.url.href),
+					channel: 'fetch',
+					reason: 'default-deny'
+				});
+			};
 			for (const route of routes) {
 				if (route.method !== request.method) continue;
+				const match = request.url.pathname.match(route.path);
+				if (!match) continue;
 				if (
 					route.viewWide &&
 					options.practiceAddressedOnly &&
 					!route.duringDrain?.(request)
-				)
+				) {
+					// A view-wide practice write carries no practice id, so
+					// forwarding it would reach the real backend. A route with
+					// `duringDrain` already decides which requests are its own.
+					if (
+						route.practiceOnlyWrite ||
+						(!route.duringDrain && !isSafeMethod(request.method))
+					)
+						block();
 					continue;
-				const match = request.url.pathname.match(route.path);
-				if (!match) continue;
+				}
 				const response = await route.handle(request, match);
+				if (!response && route.practiceOnlyWrite) block();
 				if (response) {
 					served.push({
 						method: request.method,

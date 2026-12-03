@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import {
@@ -8,6 +8,7 @@ import {
 	pickIconColor,
 	type Avatar
 } from '../../../utils/pseudonymGenerator';
+import { COUNSELLOR_AVATAR_FILL } from '../../../utils/avatarColours';
 import './avatarPicker.styles.scss';
 
 export type AvatarPickerRole = 'asker' | 'consultant';
@@ -22,7 +23,7 @@ interface AvatarPickerProps {
 	/** Accessible name of the grid. */
 	label: string;
 	/** Defaults to every animal the app ships. */
-	files?: string[];
+	files?: readonly string[];
 	/** Optional `row` layout: one horizontally scrolling line. */
 	layout?: 'grid' | 'row';
 	/** First tile: the avatar the app derives from the user id, which clears the choice. */
@@ -37,22 +38,45 @@ interface AvatarPickerProps {
 	disabled?: boolean;
 }
 
-/** Keys that move focus inside the group; the picked tile stays the group's only tab stop. */
+/**
+ * Keys that move focus inside the group; the picked tile stays the group's
+ * only tab stop. `columns` is the grid's current column count (1 in the row
+ * layout), so Up and Down move one visual row in the grid.
+ */
 const FOCUS_KEYS: Readonly<
-	Record<string, (index: number, last: number) => number>
+	Record<string, (index: number, last: number, columns: number) => number>
 > = {
 	ArrowRight: (index) => index + 1,
-	ArrowDown: (index) => index + 1,
 	ArrowLeft: (index) => index - 1,
-	ArrowUp: (index) => index - 1,
+	ArrowDown: (index, _last, columns) => index + columns,
+	ArrowUp: (index, _last, columns) => index - columns,
 	Home: () => 0,
 	End: (_index, last) => last
 };
 
+/** Columns the browser laid out; 1 where there is no grid (row layout, jsdom). */
+const columnCountOf = (group: HTMLElement | null): number => {
+	if (!group) return 1;
+	const template = window.getComputedStyle(group).gridTemplateColumns;
+	if (!template || template === 'none') return 1;
+	return Math.max(1, template.trim().split(/\s+/).length);
+};
+
+/**
+ * Scrolls the grid's own box (never the page) so `tile` is fully visible,
+ * centred when it has to move.
+ */
+const revealInGrid = (group: HTMLElement, tile: HTMLElement) => {
+	const box = group.getBoundingClientRect();
+	const rect = tile.getBoundingClientRect();
+	if (rect.top >= box.top && rect.bottom <= box.bottom) return;
+	group.scrollTop += rect.top - box.top - (box.height - rect.height) / 2;
+};
+
 /**
  * Grid of the app's animal avatars (#1540). Advice seekers pick an animal on
- * a pastel ground; counsellors always appear on primary / on-primary, so
- * their motif and initials tiles share one colour.
+ * a pastel ground; counsellors always appear on the Träger's raw brand
+ * pair, so their motif and initials tiles share one colour in every mode.
  */
 export const AvatarPicker = ({
 	role,
@@ -70,10 +94,11 @@ export const AvatarPicker = ({
 		() =>
 			files.map((file, i) => {
 				if (role === 'consultant') {
-					// Brand pair per US#1046; the glyph takes the tile colour.
+					// The Träger's raw brand pair, the same in every mode; the
+					// glyph takes the tile's ink colour (avatarPicker.styles.scss).
 					return {
 						file,
-						bg: 'var(--m3-primary)',
+						bg: COUNSELLOR_AVATAR_FILL,
 						iconColor: 'currentColor'
 					};
 				}
@@ -116,6 +141,18 @@ export const AvatarPicker = ({
 		tiles.findIndex(({ selected }) => selected)
 	);
 
+	const selectedId = tiles.find(({ selected }) => selected)?.id;
+
+	// A stored pick further down a long set starts in view, not below the fold.
+	useLayoutEffect(() => {
+		const group = groupRef.current;
+		if (layout !== 'grid' || !group) return;
+		const picked = group.querySelector<HTMLElement>(
+			'[role="radio"][aria-checked="true"]'
+		);
+		if (picked) revealInGrid(group, picked);
+	}, [layout, selectedId]);
+
 	// Arrows only move focus; Enter or Space picks, because every pick is saved at once.
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		const move = FOCUS_KEYS[event.key];
@@ -130,7 +167,10 @@ export const AvatarPicker = ({
 		if (!move || current < 0) return;
 		event.preventDefault();
 		const last = buttons.length - 1;
-		buttons[Math.min(Math.max(move(current, last), 0), last)].focus();
+		const columns = layout === 'grid' ? columnCountOf(groupRef.current) : 1;
+		buttons[
+			Math.min(Math.max(move(current, last, columns), 0), last)
+		].focus();
 	};
 
 	return (

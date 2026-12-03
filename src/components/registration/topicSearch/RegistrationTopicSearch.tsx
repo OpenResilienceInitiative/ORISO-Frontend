@@ -21,6 +21,8 @@ import {
 	searchTopics
 } from './topicSearchEngine';
 
+import './topicSearch.styles.scss';
+
 export interface RegistrationTopicSearchEntry {
 	topicId: number;
 	title: string;
@@ -44,10 +46,64 @@ type Suggestion = TopicSearchResult & RegistrationTopicSearchEntry;
 const MIN_QUERY_LENGTH = 2;
 
 // Show the matched term unless the visible title already explains the hit.
-const showsMatchedTerm = (option: Suggestion) =>
-	option.matchedKind !== 'title' ||
-	normalizeSearchText(option.matchedTerm) !==
-		normalizeSearchText(option.title);
+const showsMatchedTerm = (
+	option: Partial<TopicSearchResult> & { title: string }
+) =>
+	option.matchedTerm !== undefined &&
+	(option.matchedKind !== 'title' ||
+		normalizeSearchText(option.matchedTerm) !==
+			normalizeSearchText(option.title));
+
+/**
+ * One suggestion row: topic icon, title, category and the term that matched.
+ * Shared by the header search and the inline `TopicSearchField`.
+ */
+export const TopicSearchOptionRow = ({
+	option,
+	className = '',
+	...props
+}: React.HTMLAttributes<HTMLLIElement> & {
+	option: RegistrationTopicSearchEntry & Partial<TopicSearchResult>;
+}) => {
+	const { t } = useTranslation();
+	return (
+		<Box
+			component="li"
+			{...props}
+			className={`registrationTopicSearch__option ${className}`}
+			sx={{ gap: 0.5 }}
+		>
+			<ListItemAvatar sx={{ minWidth: 48 }}>
+				<Avatar
+					src={option.icon}
+					variant="rounded"
+					alt=""
+					sx={{
+						width: 36,
+						height: 36,
+						borderRadius: '10px',
+						bgcolor: 'var(--m3-surface-container, #f1eded)'
+					}}
+				/>
+			</ListItemAvatar>
+			<ListItemText
+				primary={option.title}
+				secondary={[
+					option.category,
+					showsMatchedTerm(option)
+						? t('registration.topic.search.matchedBy', {
+								term: option.matchedTerm
+							})
+						: undefined
+				]
+					.filter(Boolean)
+					.join(' · ')}
+				primaryTypographyProps={{ fontWeight: 600 }}
+				secondaryTypographyProps={{ fontSize: 13 }}
+			/>
+		</Box>
+	);
+};
 
 /** Header topic search; a pick selects the topic as a row click would. */
 export const RegistrationTopicSearch = ({
@@ -114,6 +170,10 @@ export const RegistrationTopicSearch = ({
 								'border':
 									'1px solid var(--m3-outline-variant, #c4c7c8)',
 								'backgroundColor': 'rgba(255, 255, 255, 0.92)',
+								'body[data-oriso-login-dark] &': {
+									backgroundColor:
+										'var(--m3-surface-container-lowest, #0e0e0e)'
+								},
 								'&:hover': {
 									color: 'var(--m3-on-secondary, #fff)',
 									borderColor: 'var(--m3-secondary, #4c555f)',
@@ -207,45 +267,11 @@ export const RegistrationTopicSearch = ({
 						}
 					}}
 					renderOption={({ key, ...props }, option) => (
-						<Box
-							component="li"
+						<TopicSearchOptionRow
 							key={key}
 							{...props}
-							sx={{ gap: 0.5, py: '8px !important' }}
-						>
-							<ListItemAvatar sx={{ minWidth: 48 }}>
-								<Avatar
-									src={option.icon}
-									variant="rounded"
-									alt=""
-									sx={{
-										width: 36,
-										height: 36,
-										borderRadius: '10px',
-										bgcolor:
-											'var(--m3-surface-container, #f1eded)'
-									}}
-								/>
-							</ListItemAvatar>
-							<ListItemText
-								primary={option.title}
-								secondary={[
-									option.category,
-									showsMatchedTerm(option)
-										? t(
-												'registration.topic.search.matchedBy',
-												{
-													term: option.matchedTerm
-												}
-											)
-										: undefined
-								]
-									.filter(Boolean)
-									.join(' · ')}
-								primaryTypographyProps={{ fontWeight: 600 }}
-								secondaryTypographyProps={{ fontSize: 13 }}
-							/>
-						</Box>
+							option={option}
+						/>
 					)}
 					renderInput={(params) => (
 						<TextField

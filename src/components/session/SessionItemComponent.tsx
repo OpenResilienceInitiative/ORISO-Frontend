@@ -25,12 +25,14 @@ import {
 } from './anonymousConsentInvariant';
 import clsx from 'clsx';
 import {
+	appendTeamArchivedNotice,
 	buildSupervisionTimeline,
 	scrollToEnd,
 	isMyMessage,
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
 	isTimelineAtBottom,
@@ -73,6 +75,11 @@ import {
 // B2: the stage composition (chatStage/) wired 1:1 — same DOM, same classes.
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
 import { teamCopy } from '../chatStage/teamChannelCopy';
+import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
+import {
+	isTeamRoomListed,
+	resolveTeamPanelNotice
+} from '../chatStage/teamPanelState';
 import { PanelHeader } from '../chatStage/PanelHeader';
 import { useSideChatIntroDismissed } from '../chatStage/sideChatIntroPreference';
 import { resolveEnquiryTeamChatState } from '../teamDiscussion/enquiryTeamChatState';
@@ -92,7 +99,13 @@ import { useDockedComposerOffset } from '../chatStage/useDockedComposerOffset';
 import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
+import { useBuildIdentityOwner } from '../app/BuildIdentity';
+import {
+	getBuildCommit,
+	getPlatformVersion
+} from '../../resources/scripts/runtimeConfig';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
 	buildSessionChannelPath,
 	channelFromId,
@@ -149,7 +162,10 @@ import {
 	PanelCallActions,
 	type PanelMenuItem
 } from '../chatStage/PanelCallActions';
-import { resolveSupervisionCallFeatureGates } from '../call/callFeatureGates';
+import {
+	type CallFeatureGates,
+	resolveSupervisionCallFeatureGates
+} from '../call/callFeatureGates';
 import { startRoomCall } from '../call/startRoomCall';
 import {
 	AUTHORITIES,
@@ -297,9 +313,14 @@ import {
 	useConversationActions
 } from './useConversationActions';
 import { anonymousGateKeys } from './anonymousGateStorage';
+import { useMatrixTyping } from './useMatrixTyping';
 import type { CaseHandoverStatus } from '../../api/apiCaseHandover';
+import { useTeamTakeover } from '../caseHandover/useTeamTakeover';
 import type { TeamDiscussionStatus } from '../../api/apiTeamDiscussion';
 import {
+	getPracticeSnapshot,
+	PRACTICE_SUPERVISION_TOUR_ID,
+	simulatePracticeCallStart,
 	usePracticeActive,
 	usePracticeSupervisorsRevision
 } from '../../practice';
@@ -325,7 +346,6 @@ interface SessionItemProps {
 	mainTimelineSupplement?: React.ReactNode;
 	mainTimelineSupplementTime?: number;
 	isTyping?: Function;
-	isTypingInRoom?: (isCleared: boolean, roomId: string) => void;
 	messages?: MessageItem[];
 	/** Reactions (m.annotation, #435): raw reaction events for the loaded window. */
 	reactionEvents?: ReactionEvent[];
@@ -347,6 +367,13 @@ interface SessionItemProps {
 	/** Existing room or an eligible enquiry where opening may create it. */
 	teamDiscussionAvailable?: boolean;
 	teamDiscussionStatus?: TeamDiscussionStatus;
+	/** When the team room was archived (ADR-016) — shown in its notice. */
+	teamDiscussionArchiveDate?: string | null;
+	/**
+	 * The viewer is a joined member and the team room holds no message
+	 * (`isTeamRoomKnownEmpty`). An ARCHIVED room like that is not listed.
+	 */
+	teamDiscussionKnownEmpty?: boolean;
 	teamDiscussionResolved?: boolean;
 	teamDiscussionError?: boolean;
 	/**
@@ -370,6 +397,9 @@ interface SessionItemProps {
 let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
+
+/** Practice shows every call button; none of them calls anyone. */
+const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -405,6 +435,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!isCoAccessViewer &&
 		isTeamCounsellingReader({ activeSession, userData, type });
 	const isReadOnlyViewer = isCoAccessViewer || isTeamReader;
+	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
+	// over from the header "+"; the advice seeker has to agree first.
+	const teamTakeover = useTeamTakeover({
+		enabled: isTeamReader,
+		sessionId: activeSession.item?.id,
+		actorId: userData?.userId,
+		status: props.caseHandoverStatus,
+		onStatusChange: props.onCaseHandoverStatusChange
+	});
 	// ADR-008: per-session supervision side room id (shared by all supervisor
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
@@ -982,11 +1021,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	});
 	const [initialScrollCompleted, setInitialScrollCompleted] = useState(false);
 	const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+	// Room state in the synced window (a case handover) may have pushed the
+	// first message out of it: ask for one older page when the chat opens.
+	const historyWindowMayEndShort = useCallback(
+		() =>
+			Boolean(
+				resolvedMatrixRoomId &&
+					chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory?.(
+						resolvedMatrixRoomId
+					)
+			),
+		[resolvedMatrixRoomId]
+	);
 	const loadEarlierMessages = useChatHistoryPagination(
 		scrollContainerRef,
 		activeSession.item.id,
 		props.messages?.length,
-		props.onLoadEarlierMessages
+		props.onLoadEarlierMessages,
+		historyWindowMayEndShort
 	);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
@@ -2019,16 +2071,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [isScrolledToBottom]); // eslint-disable-line
 
-	const getPlaceholder = () => {
-		if (activeSession.isGroup) {
-			return translate('enquiry.write.input.placeholder.groupChat');
-		} else if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.asker');
-		} else if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return translate('enquiry.write.input.placeholder.consultant');
-		}
-		return translate('enquiry.write.input.placeholder.asker');
-	};
+	const getPlaceholder = () =>
+		translate(
+			composerPlaceholderKey({
+				activeSession,
+				isAsker: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+				isConsultant: hasUserAuthority(
+					AUTHORITIES.CONSULTANT_DEFAULT,
+					userData
+				)
+			})
+		);
 
 	/* eslint-disable */
 	const handleScroll = useDebouncedCallback((e) => {
@@ -2495,9 +2548,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// the POST and then supplies this id. Do not expose an in-stage channel item
 	// until it can resolve to a real room, except for an eligible enquiry where
 	// selecting the item is what initiates that POST.
+	// Frank (01.12.): an archived Teamberatung without any message is not
+	// offered at all — only real correspondence earns the entry.
 	const canOpenTeamSideRoom =
 		isSupervisionPanelViewer &&
-		(hasTeamSideRoom || props.teamDiscussionAvailable === true);
+		(hasTeamSideRoom || props.teamDiscussionAvailable === true) &&
+		isTeamRoomListed({
+			status: props.teamDiscussionStatus,
+			knownEmpty: props.teamDiscussionKnownEmpty === true
+		});
 	// A stale/unauthorised `?channel=team` route must not leave a panel that
 	// can fall back to another room. Consume it only after lookup settles.
 	useEffect(() => {
@@ -2520,7 +2579,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// ONE breakpoint source for the phone layout (checklist 5): the app's
 	// `fromL` (900 px) = `STAGE_LAYOUT.DESKTOP_MIN_WIDTH`.
 	const { fromL, untilXS } = useResponsive();
+	/* At a larger personal text size the floating recovery notice keeps its
+	   344 px width and grows upwards over the conversation (400 px tall at
+	   150 %), so it joins the timeline as it does in a narrow chat. */
+	const personalDisplay = usePersonalDisplay();
+	const enlargedText =
+		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
+	// Dev test 2 Dec 2026: on a phone the app's fixed version label lay over
+	// the conversation. A phone chat closes its timeline with it instead,
+	// the way a stage carries it in its footer.
+	const identityOwner = useBuildIdentityOwner();
+	const showBuildIdentity =
+		isPhoneLayout &&
+		Boolean(identityOwner) &&
+		Boolean(getPlatformVersion() || getBuildCommit());
 
 	// The panel the URL asks for, resolved against what exists. A thread
 	// whose root is not in the loaded history keeps the main chat open
@@ -2547,6 +2620,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					: openAddonPanel
 						? 'addon'
 						: null;
+	const sideTypingRoomId =
+		openPanel === 'supervision'
+			? supervisionRoomId
+			: openPanel === 'team' && props.teamDiscussionStatus === 'OPEN'
+				? teamRoomId
+				: null;
+	const handleSideRoomTyping = useMatrixTyping(sideTypingRoomId);
 	const shownChannelId =
 		openPanel === 'supervision'
 			? channelId({ kind: 'supervision' })
@@ -2658,7 +2738,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		if (decision.settle) {
 			autoOpenedForSessionRef.current = sessionId;
 		}
-		if (decision.open) {
+		// Practice (FE#2545): the Supervision tour teaches opening the side
+		// room from the list row; the standing supervisor the accept brings
+		// must not open it by itself (the replace would also race the
+		// accept's redirect). A new supervisor message still opens it below.
+		const keepClosedForPractice =
+			isPracticing &&
+			decision.open?.kind === 'supervision' &&
+			getPracticeSnapshot().session?.tourId ===
+				PRACTICE_SUPERVISION_TOUR_ID;
+		if (decision.open && !keepClosedForPractice) {
 			setChannelRoute(decision.open, 'replace');
 		}
 	}, [
@@ -3033,7 +3122,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				}
 			);
 			return filterVisibleParticipants(
@@ -3070,6 +3161,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			activeSession.user?.username,
 			activeSession.consultant,
 			activeSession.isGroup,
+			activeSession.item?.moderators,
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
@@ -3178,24 +3270,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
 	const supervisionFeatures = conversationFeatures;
-	const supervisionCallGates =
-		resolveSupervisionCallFeatureGates(supervisionFeatures);
+	// Practice (P0 Übungen): both call buttons show whatever the tenant
+	// allows, so the Supervision tour can point at them; a click opens the
+	// practice dialog instead of a call (`startSupervisionCall`).
+	const supervisionCallGates = isPracticing
+		? PRACTICE_CALL_GATES
+		: resolveSupervisionCallFeatureGates(supervisionFeatures);
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
-	// Practice: no calls; there is nobody real to call.
 	const mayCallInSideRoom =
-		isConsultantUser &&
-		!isOnlyEnquiry &&
-		!activeSession.isEnquiry &&
-		!isPracticing;
+		isConsultantUser && !isOnlyEnquiry && !activeSession.isEnquiry;
 	// FE#2494: the counsellor books an appointment with the supervisor from
 	// the Supervision ⋮ (the calendar's colleague appointment as a popup).
 	// The supervisor side has nobody fixed to book: no entry there.
 	// Id and name from the same supervisor (`pickAppointmentSupervisor`).
+	// In practice too (FE#2545, Supervision tour): the fake backend answers
+	// the booking and the notice stays in the practice room.
 	const appointmentSupervisor = useMemo(
 		() =>
-			isSupervisor || isPracticing || !isConsultantUser
+			isSupervisor || !isConsultantUser
 				? undefined
 				: pickAppointmentSupervisor(
 						sessionSupervisors,
@@ -3204,7 +3298,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					),
 		[
 			isSupervisor,
-			isPracticing,
 			isConsultantUser,
 			sessionSupervisors,
 			userData?.userId,
@@ -3222,12 +3315,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					'icon': <CalendarPlusIcon aria-hidden />,
 					'title': translate('supervision.panel.bookAppointment'),
 					'onClick': () => setBookingSupervisor(true),
-					'data-cy': 'panel-menu-book-appointment'
+					'data-cy': 'panel-menu-book-appointment',
+					'tourTarget': 'supervision-book-appointment'
 				}
 			]
 		: [];
 	const startSupervisionCall = useCallback(
 		(isVideo: boolean) => {
+			// Practice: nobody real to call, no camera, no microphone.
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			startRoomCall({
 				roomId: supervisionRoomId,
 				isVideo,
@@ -3238,7 +3337,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length]
+		[supervisionRoomId, supervisionParticipants.length, isPracticing]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -3248,10 +3347,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// Teamberatung also runs on open enquiries (the team is consulted
 	// before someone takes the case), so it does not share supervision's
 	// enquiry exclusion; OPEN, rejected and the tenant flags are checked
-	// where the buttons render. Practice: nobody real to call.
-	const mayCallInTeamRoom = isConsultantUser && !isPracticing;
+	// where the buttons render. Practice (the Teamberatung tour): the
+	// buttons show as in Supervision, and a click opens the practice dialog
+	// instead of a call: nobody real to call, no camera, no microphone.
+	const mayCallInTeamRoom = isConsultantUser;
 	const startTeamCall = useCallback(
 		(isVideo: boolean) => {
+			if (isPracticing) {
+				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				return;
+			}
 			if (!teamRoomId) {
 				return;
 			}
@@ -3263,7 +3368,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: stackParticipantsOf(teamRoomId, 'team').length > 2
 			});
 		},
-		[teamRoomId, stackParticipantsOf]
+		[teamRoomId, stackParticipantsOf, isPracticing]
 	);
 
 	// "Nicht mehr einblenden": a counsellor who dismissed a side chat's
@@ -3318,7 +3423,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		if (!hasTeamSideRoom) {
 			return [];
 		}
-		return buildSupervisionTimeline(teamMessages, {
+		const opened = buildSupervisionTimeline(teamMessages, {
 			roomId: teamRoomId || '',
 			title: teamChannelTitle,
 			description: teamText('chatStage.panel.team.systemNotice'),
@@ -3326,6 +3431,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			dismissKind: 'team',
 			dismissed: teamIntroDismissed
 		});
+		// Frank (01.12.): an archived room ends with a system message that
+		// the enquiry was accepted and the Teamberatung is closed.
+		return props.teamDiscussionStatus === 'ARCHIVED' &&
+			teamMessages &&
+			teamMessages.length > 0
+			? appendTeamArchivedNotice(opened, {
+					roomId: teamRoomId || '',
+					archiveDate: props.teamDiscussionArchiveDate,
+					askerMatrixUserId: activeSession.item?.askerMatrixUserId
+				})
+			: opened;
 		// teamText is rebuilt each render from `translate` (stable per locale).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
@@ -3335,6 +3451,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		teamRoomId,
 		teamChannelTitle,
 		activeSession.item?.askerMatrixUserId,
+		props.teamDiscussionStatus,
+		props.teamDiscussionArchiveDate,
 		translate
 	]);
 
@@ -3414,14 +3532,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			available: hasSupervisionSideRoom,
 			isExpanded: openPanel === 'supervision',
 			unreadCount: supervisionUnreadCount,
-			expand: () => openChannel({ kind: 'supervision' }, 'header')
+			expand: () => openChannel({ kind: 'supervision' }, 'header'),
+			collapse: closeChannel,
+			teamExpanded: openPanel === 'team'
 		}),
 		[
 			isSupervisionPanelViewer,
 			hasSupervisionSideRoom,
 			openPanel,
 			supervisionUnreadCount,
-			openChannel
+			openChannel,
+			closeChannel
 		]
 	);
 
@@ -3803,6 +3924,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				>
 					{!isEmbeddedNotificationsView && (
 						<SessionHeaderComponent
+							teamTakeover={teamTakeover}
 							consultantAbsent={
 								activeSession.consultant &&
 								activeSession.consultant.absent
@@ -3999,7 +4121,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
-					{!blocksConversation && untilXS && (
+					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
 					{(!shouldBlockAnonymousInquiryChat ||
@@ -4324,6 +4446,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							)}
 						</div>
 					)}
+					{showBuildIdentity && (
+						<div
+							className="session__buildIdentity"
+							ref={identityOwner?.setStageTarget}
+						/>
+					)}
 				</div>
 
 				{isRejectedSession && (
@@ -4479,6 +4607,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						ownerName={pickDisplayOrUsername(
 							activeSession.consultant
 						)}
+						takeoverPending={teamTakeover?.pending}
+						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
 				{!isRejectedSession &&
@@ -5094,6 +5224,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								<>
 									<PanelCallActions
 										menuItems={supervisionMenuItems}
+										menuTourTarget="supervision-panel-menu"
+										callsTourTarget="supervision-panel-calls"
 										onStartCall={startSupervisionCall}
 										audioEnabled={
 											mayCallInSideRoom &&
@@ -5136,6 +5268,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 													appointmentSupervisor
 												}
 												ownerId={userData?.userId ?? ''}
+												callGates={supervisionCallGates}
 												fullScreen={isPhoneLayout}
 												supervisionRoom={
 													supervisionRoomId
@@ -5251,7 +5384,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				composer={
 					<MessageSubmitInterfaceComponent
-						isTyping={props.isTyping}
+						isTyping={handleSideRoomTyping}
 						placeholder={translate(
 							'supervision.panel.composer.placeholder',
 							{ name: supervisionHeaderName }
@@ -5315,22 +5448,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<PanelHeader
 						kind="team"
 						title={teamChannelTitle}
-						// The case this room is about — the same pseudonym
-						// the chat beside it carries, so it is obvious WHICH
-						// enquiry the team is discussing. It is not a leak:
-						// everyone in this room may already see the enquiry.
-						name={clientDisplayName}
-						// … but the name alone would read as "you are writing
-						// to her". ADR-016 §6 asks for a permanent marker;
-						// this is it.
+						// Frank (01.12.): it must be unmistakable WHICH
+						// conversation this panel is. "Teamberatung" is the
+						// heading; the case it is about — the same pseudonym
+						// the chat beside it carries — is the quieter second
+						// line. Not a leak: everyone in this room may already
+						// see the enquiry.
+						name={teamChannelTitle}
+						subtitle={clientDisplayName}
+						// ADR-016 §6 asks for a permanent "team only" marker.
 						chip={teamText('chatStage.panel.team.onlyMarker')}
+						statusChip={
+							props.teamDiscussionStatus === 'ARCHIVED'
+								? translate('teamDiscussion.archivedChip')
+								: undefined
+						}
 						participants={teamParticipants}
+						participantsTourTarget="team-panel-participants"
 						unreadCount={teamUnreadCount}
 						actions={
 							mayCallInTeamRoom &&
 							props.teamDiscussionStatus === 'OPEN' &&
 							!isRejectedSession ? (
 								<PanelCallActions
+									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
 									audioEnabled={supervisionCallGates.audio}
 									videoEnabled={supervisionCallGates.video}
@@ -5359,34 +5500,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				}
 				banner={
-					props.teamDiscussionStatus === 'CLOSED' ? (
-						<InfoBanner
-							data-cy="team-chat-closed-banner"
-							title={translate('teamDiscussion.closed.title')}
-							text={translate('teamDiscussion.closed.text')}
-						/>
-					) : !teamMessages || teamMessages.length === 0 ? (
-						<InfoBanner
-							title={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? teamText(
-											'chatStage.panel.team.empty.title'
-										)
-									: teamChannelTitle
-							}
-							text={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? teamText(
-											'chatStage.panel.team.empty.text'
-										)
-									: translate(
-											'notifications.center.preview.empty'
-										)
-							}
-						/>
-					) : undefined
+					<TeamPanelBanner
+						notice={resolveTeamPanelNotice({
+							status: props.teamDiscussionStatus,
+							hasMessages: Boolean(
+								teamMessages && teamMessages.length > 0
+							),
+							rejected: isRejectedSession
+						})}
+						archiveDate={props.teamDiscussionArchiveDate}
+					/>
 				}
 				timeline={
 					<>
@@ -5484,9 +5607,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					) : props.teamDiscussionStatus === 'OPEN' &&
 					  !isRejectedSession ? (
 						<MessageSubmitInterfaceComponent
-							isTyping={(isCleared: boolean) =>
-								props.isTypingInRoom?.(isCleared, teamRoomId)
-							}
+							isTyping={handleSideRoomTyping}
 							placeholder={teamText(
 								'chatStage.panel.team.composer.placeholder'
 							)}

@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { ReactComponent as ClockIcon } from '../../../resources/img/icons/clock.svg';
 import { FORMAT_ARTWORK } from '../../../resources/img/formats';
 import { copyTextToClipboard } from '../../../utils/clipboardHelpers';
@@ -13,7 +14,7 @@ import { ArtworkImage } from '../ArtworkImage';
 import { DirectLink } from './directLink';
 import { DirectLinkMediumIcon } from './DirectLinkMediumIcon';
 import { DirectLinkModeChip } from './DirectLinkModeChip';
-import { formatScheduledAt } from './directLinkSchedule';
+import { formatScheduledAt, isPastLink } from './directLinkSchedule';
 import './directLink.styles.scss';
 import '../../directInvitation/directInvitation.styles.scss';
 
@@ -29,6 +30,8 @@ interface MyDirectLinksProps {
 	onCopy?: (url: string) => void | Promise<void>;
 	/** #1894: edit name, topic and the temporary switch. */
 	onEdit?: (link: DirectLink) => void;
+	/** #2597 *3: asks before the link is deleted. */
+	onDelete?: (link: DirectLink) => void;
 	/** #1894: e.g. the round "Create chat" button, right of the title. */
 	headerAction?: React.ReactNode;
 	/** #1894: shown instead of the grid while there are no links. */
@@ -43,7 +46,17 @@ interface MyDirectLinksProps {
 	 * illustrated `tiles` stay for "Chat erstellen".
 	 */
 	variant?: 'tiles' | 'rows';
+	/**
+	 * FE#2597 *2: in rows, links whose date is over are hidden behind
+	 * "Abgelaufene anzeigen (n)" at the end of the list.
+	 */
+	foldPast?: boolean;
+	/** The moment "over" is measured against; stories and tests fix it. */
+	now?: Date;
 }
+
+/** How often the fold re-checks which links are past. */
+const FOLD_CLOCK_MS = 60_000;
 
 /**
  * #1795: the counsellor's direct links as illustrated tiles with quick copy,
@@ -56,14 +69,38 @@ export const MyDirectLinks = ({
 	onShowQr,
 	onCopy = (url) => copyTextToClipboard(url),
 	onEdit,
+	onDelete,
 	headerAction,
 	emptyState,
 	title,
 	description,
-	variant = 'tiles'
+	variant = 'tiles',
+	foldPast = variant === 'rows',
+	now
 }: MyDirectLinksProps) => {
 	const { t, i18n } = useTranslation();
 	const [copiedId, setCopiedId] = useState<string>();
+	const [pastOpen, setPastOpen] = useState(false);
+	const pastListId = useId();
+	const folding = foldPast && variant === 'rows';
+	/* A coarse clock: a link that expires while the list is open folds
+	   away within a minute. A supplied `now` wins (stories, tests). */
+	const [clock, setClock] = useState(() => new Date());
+	useEffect(() => {
+		if (now || !folding) return;
+		const timer = window.setInterval(
+			() => setClock(new Date()),
+			FOLD_CLOCK_MS
+		);
+		return () => window.clearInterval(timer);
+	}, [now, folding]);
+	const moment = now ?? clock;
+	const past = folding
+		? links.filter((link) => isPastLink(link, moment))
+		: [];
+	const current = folding
+		? links.filter((link) => !isPastLink(link, moment))
+		: links;
 	const [copyFailed, setCopyFailed] = useState(false);
 
 	useEffect(() => {
@@ -86,7 +123,7 @@ export const MyDirectLinks = ({
 		}
 	};
 
-	/* Copy, QR, edit and the on/off switch: the same in a tile and a row. */
+	/* Copy, QR, edit, delete and the on/off switch: the same in a tile and a row. */
 	const actionsOf = (link: DirectLink) => (
 		<>
 			<button
@@ -126,6 +163,20 @@ export const MyDirectLinks = ({
 					<EditOutlinedIcon aria-hidden />
 				</button>
 			)}
+			{onDelete && (
+				<button
+					type="button"
+					className="myDirectLinks__iconButton"
+					aria-label={t('directLink.list.delete', {
+						name: link.name
+					})}
+					title={t('directLink.delete.action')}
+					onClick={() => onDelete(link)}
+					data-testid="direct-link-delete"
+				>
+					<DeleteOutlineIcon aria-hidden />
+				</button>
+			)}
 			<Switch
 				checked={link.active}
 				disabled={pendingIds?.has(link.id)}
@@ -137,12 +188,17 @@ export const MyDirectLinks = ({
 		</>
 	);
 
-	const rows = (
+	const rowsOf = (list: DirectLink[], pastRows = false) => (
 		<ul
-			className="invitationsOverview__rows"
-			data-testid="direct-link-rows"
+			className={`invitationsOverview__rows${
+				pastRows ? ' directLinkRows--past' : ''
+			}`}
+			data-testid={
+				pastRows ? 'direct-link-past-rows' : 'direct-link-rows'
+			}
+			{...(pastRows ? { id: pastListId } : {})}
 		>
-			{links.map((link) => (
+			{list.map((link) => (
 				<li
 					key={link.id}
 					className={`invitationRow directLinkRow${
@@ -201,10 +257,12 @@ export const MyDirectLinks = ({
 					{t('groupChat.shareDialog.copyFailed')}
 				</p>
 			)}
+			{/* The empty state means no links at all; when every link is
+			    past, only the "Abgelaufene anzeigen" toggle shows. */}
 			{links.length === 0 && emptyState ? (
 				emptyState
 			) : variant === 'rows' ? (
-				rows
+				current.length > 0 && rowsOf(current)
 			) : (
 				<ul className="myDirectLinks__grid">
 					{links.map((link) => (
@@ -259,6 +317,26 @@ export const MyDirectLinks = ({
 						</li>
 					))}
 				</ul>
+			)}
+			{past.length > 0 && (
+				<>
+					<button
+						type="button"
+						className="directLinkRows__pastToggle"
+						aria-expanded={pastOpen}
+						aria-controls={pastListId}
+						onClick={() => setPastOpen((open) => !open)}
+						data-testid="direct-link-past-toggle"
+					>
+						{t(
+							pastOpen
+								? 'directLink.list.pastHide'
+								: 'directLink.list.pastShow',
+							{ count: past.length }
+						)}
+					</button>
+					{pastOpen && rowsOf(past, true)}
+				</>
 			)}
 		</section>
 	);

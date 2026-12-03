@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	buildDeletedAskerRows,
+	deletedAskerTopicName,
 	placeDeletedAskerRows
 } from './deletedAskerRows';
 
@@ -73,5 +74,41 @@ describe('placeDeletedAskerRows', () => {
 		const { trailing } = placeDeletedAskerRows([], rows, false);
 
 		expect(trailing).toHaveLength(3);
+	});
+});
+
+describe('deletedAskerTopicName', () => {
+	const raw = (session: Record<string, unknown>) =>
+		({ session }) as unknown as Parameters<typeof deletedAskerTopicName>[0];
+	const topics = [
+		{ id: 7, name: 'Allgemeine Sozialberatung' }
+	] as unknown as Parameters<typeof deletedAskerTopicName>[1];
+
+	it('takes the name the session carries', () => {
+		expect(
+			deletedAskerTopicName(
+				raw({ topic: { id: 7, name: 'Schulden' } }),
+				topics
+			)
+		).toBe('Schulden');
+	});
+
+	it('looks the topic up by id when the name is missing', () => {
+		expect(deletedAskerTopicName(raw({ mainTopicId: 7 }), topics)).toBe(
+			'Allgemeine Sozialberatung'
+		);
+	});
+
+	it('is undefined when nobody knows the topic', () => {
+		expect(deletedAskerTopicName(raw({}), topics)).toBeUndefined();
+	});
+
+	it('carries the topic into the row', () => {
+		const [row] = buildDeletedAskerRows(
+			[],
+			[{ sessionId: 1, lastInteraction: 5, topic: 'Schulden' }],
+			new Set()
+		);
+		expect(row.topic).toBe('Schulden');
 	});
 });

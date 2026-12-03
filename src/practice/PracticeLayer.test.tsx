@@ -22,19 +22,23 @@ const Probe = () => {
 };
 
 describe('PracticeLayer', () => {
-	it('registers the host hooks of the practice tours at app start, and removes them again', () => {
+	it('registers the active practice tour hooks at app start, and removes them again', () => {
 		const { unmount } = render(
 			<PracticeLayer>
 				<Probe />
 			</PracticeLayer>
 		);
-		expect(getTourHostHooks('consultant-practice-accept')).toBeDefined();
-		expect(getTourHostHooks('consultant-case-handover')).toBeDefined();
+		expect(getTourHostHooks('consultant-walkthrough')).toBeDefined();
+		expect(
+			getTourHostHooks('consultant-case-handover')
+		).toBeDefined();
 
 		unmount();
 
-		expect(getTourHostHooks('consultant-practice-accept')).toBeUndefined();
-		expect(getTourHostHooks('consultant-case-handover')).toBeUndefined();
+		expect(getTourHostHooks('consultant-walkthrough')).toBeUndefined();
+		expect(
+			getTourHostHooks('consultant-case-handover')
+		).toBeUndefined();
 	});
 
 	it('adds nothing to the page while practice is off: no markup, no fetch patch, no request, no storage', async () => {
@@ -64,7 +68,7 @@ describe('PracticeLayer', () => {
 		);
 		expect(screen.getByTestId('probe').textContent).toBe('false');
 
-		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
+		act(() => enterPracticeMode({ tourId: 'consultant-walkthrough' }));
 
 		expect(screen.getByTestId('probe').textContent).toBe('true');
 	});
@@ -81,7 +85,7 @@ describe('PracticeLayer', () => {
 			</PracticeLayer>
 		);
 
-		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
+		act(() => enterPracticeMode({ tourId: 'consultant-walkthrough' }));
 		act(() => exitPracticeMode());
 
 		expect(mounted).toHaveBeenCalledTimes(1);
@@ -93,7 +97,7 @@ describe('PracticeLayer', () => {
 				<Probe />
 			</PracticeLayer>
 		);
-		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
+		act(() => enterPracticeMode({ tourId: 'consultant-walkthrough' }));
 
 		unmount();
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));

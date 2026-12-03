@@ -46,8 +46,10 @@ $buttonMaxWidth: 400px;
 		background-color: transparent;
 		border: 2px solid var(--m3-primary, $primary);
 
+		// Ink on the hover fill is its paired on-colour: the dark scheme's
+		// primary-hover is a light tone, where white text vanished (1.4:1).
 		&:hover {
-			color: $white;
+			color: var(--m3-on-primary, $white);
 			border-color: var(--m3-primary-hover, $hover-primary);
 			background-color: var(--m3-primary-hover, $hover-primary);
 			transition: all 0.3s ease;
@@ -167,12 +169,18 @@ $buttonMaxWidth: 400px;
 		transition: all 0.6s ease;
 
 		&:hover {
-			background-color: $white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 
 			svg {
+				// The hover fill is the lowest surface (white in light, near-black
+				// in dark), so the glyph takes the surface ink. on-secondary was
+				// white on white in light.
 				fill: var(
-					--m3-on-secondary,
-					$button-small-icon-background-color-default
+					--oriso-text-high,
+					var(
+						--m3-on-surface-variant,
+						$button-small-icon-background-color-default
+					)
 				);
 			}
 		}
@@ -213,6 +221,10 @@ $buttonMaxWidth: 400px;
 			background-color: var(--m3-success, $form-success);
 			border: none;
 
+			svg {
+				fill: var(--m3-on-success, $white);
+			}
+
 			&:hover {
 				background-color: darken($form-success, 5%);
 
@@ -225,6 +237,10 @@ $buttonMaxWidth: 400px;
 		&--red {
 			background-color: var(--m3-error, $form-error);
 			border: none;
+
+			svg {
+				fill: var(--m3-on-error, $white);
+			}
 
 			&:hover {
 				background-color: darken($form-error, 8%);
@@ -260,6 +276,10 @@ $buttonMaxWidth: 400px;
 			);
 			border: none;
 
+			svg {
+				fill: var(--m3-on-secondary, $white);
+			}
+
 			&:hover {
 				background-color: var(
 					--m3-secondary,
@@ -267,14 +287,14 @@ $buttonMaxWidth: 400px;
 				);
 
 				svg {
-					fill: $white;
+					fill: var(--m3-on-secondary, $white);
 				}
 			}
 		}
 
 		&--secondary {
 			border-width: 2px;
-			background-color: $white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 			color: var(--m3-on-surface, $secondary);
 			border-color: var(--m3-on-surface, $secondary);
 
@@ -285,10 +305,10 @@ $buttonMaxWidth: 400px;
 			&:hover {
 				background-color: var(--m3-primary-hover, $hover-primary);
 				border-color: var(--m3-primary-hover, $hover-primary);
-				color: $white;
+				color: var(--m3-on-primary, $white);
 
 				svg {
-					fill: $white;
+					fill: var(--m3-on-primary, $white);
 				}
 			}
 		}
@@ -301,6 +321,12 @@ $buttonMaxWidth: 400px;
 			&:hover {
 				background-color: var(--m3-primary-hover, $hover-primary);
 				border-color: var(--m3-primary-hover, $hover-primary);
+
+				// Dark: the primary hover fill is a light tone, so the glyph
+				// takes on-primary instead of the surface ink set above.
+				html[data-oriso-personal-scheme='dark'] & svg {
+					fill: var(--m3-on-primary, #690004);
+				}
 			}
 		}
 	}

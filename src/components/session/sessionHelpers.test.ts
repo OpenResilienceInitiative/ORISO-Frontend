@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
+	appendTeamArchivedNotice,
 	buildSupervisionTimeline,
 	CHAT_TYPE_GROUP_CHAT,
 	CHAT_TYPE_SINGLE_CHAT,
@@ -293,6 +294,48 @@ describe('sessionHelpers', () => {
 			expect(timeline[2]).toBe(second);
 			// The notice never inherits the first message's unread flag.
 			expect(timeline[0].isNotRead).toBe(false);
+		});
+	});
+	describe('appendTeamArchivedNotice (Frank, 01.12.)', () => {
+		const roomId = '!team:oriso.invalid';
+		const teamMessage = {
+			_id: '$t1',
+			message: 'Hallo Team',
+			messageDate: { str: 'message.today', date: null },
+			messageTime: '1795000000000',
+			displayName: 'Herb P.',
+			username: 'herb@oriso.invalid',
+			userId: '@herb:oriso.invalid',
+			isNotRead: false,
+			t: null,
+			rid: roomId
+		};
+
+		it('ends the room with the platform info card at the archive time', () => {
+			const timeline = appendTeamArchivedNotice([teamMessage as any], {
+				roomId,
+				archiveDate: '2026-11-24T07:49:25'
+			});
+
+			expect(timeline).toHaveLength(2);
+			const notice = timeline[1];
+			expect(notice._id).toBe('$team-archived-notice');
+			expect(notice.t).toBe('team-archived');
+			expect(notice.rid).toBe(roomId);
+			expect(notice.isNotRead).toBe(false);
+			expect(notice.messageTime).toBe(
+				String(new Date('2026-11-24T07:49:25').getTime())
+			);
+			expect(notice.teamArchiveDate).toBe('2026-11-24T07:49:25');
+		});
+
+		it('falls back to just after the last message without a date', () => {
+			const [, notice] = appendTeamArchivedNotice([teamMessage as any], {
+				roomId
+			});
+			expect(notice.messageTime).toBe('1795000000001');
+			// The ordering time is never passed off as the acceptance date.
+			expect(notice.teamArchiveDate).toBeNull();
 		});
 	});
 });

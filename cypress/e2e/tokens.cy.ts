@@ -16,6 +16,17 @@ const waitForTokenProcessing = () => {
 	return cy.wait(500); // eslint-disable-line cypress/no-unnecessary-waiting
 };
 
+// A fake clock must advance through app boot; allow real time for the lazy
+// chunks and refresh request to complete on a busy CI runner.
+const tickUntilRequested = (alias: string, count: number, attempts = 240) =>
+	cy.get<unknown[]>(`@${alias}.all`, { log: false }).then((calls) => {
+		if (calls.length >= count) return;
+		if (attempts <= 0) throw new Error(`${alias} was not requested`);
+		cy.tick(250, { log: false });
+		cy.wait(50, { log: false }); // eslint-disable-line cypress/no-unnecessary-waiting
+		tickUntilRequested(alias, count, attempts - 1);
+	});
+
 describe('Keycloak Tokens', () => {
 	let authTokenJson;
 	before(() => {
@@ -30,6 +41,20 @@ describe('Keycloak Tokens', () => {
 		cy.fixture('auth.token.json').then((fixture) => {
 			authTokenJson = fixture;
 		});
+		// Keep unrelated shell requests off the local dev proxy during token tests.
+		cy.intercept('GET', '**/service/users/temporary-account', {
+			statusCode: 404
+		});
+		cy.intercept('GET', '**/service/users/call-knocks*', []);
+		cy.intercept('GET', '**/service/users/appointments/upcoming*', []);
+		cy.intercept(
+			'GET',
+			'**/service/users/sessions/consultants/deleted-askers*',
+			[]
+		);
+		cy.intercept('POST', '**/service/matrix/sync/register/*', {
+			statusCode: 204
+		});
 		mockWebSocket();
 	});
 
@@ -37,7 +62,9 @@ describe('Keycloak Tokens', () => {
 		cy.login();
 
 		cy.wait('@usersData');
-		cy.wait('@askerSessions');
+		cy.get('.sessionsListItem:not(.skeleton)', { timeout: 30000 }).should(
+			'be.visible'
+		);
 
 		cy.get('#appRoot').then(() => {
 			cy.getCookie('keycloak').should('exist');
@@ -53,7 +80,7 @@ describe('Keycloak Tokens', () => {
 
 	it('should keep refreshing access token before it expires', () => {
 		cy.clock();
-		cy.login();
+		cy.login({ tickTimers: true });
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
 
@@ -75,16 +102,21 @@ describe('Keycloak Tokens', () => {
 		cy.willReturn('consultingType', { statusCode: 404 });
 
 		cy.clock();
-		cy.login();
+		cy.login({ tickTimers: true });
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
 
 		cy.clock().then((clock) => {
 			clock.restore();
 		});
-		cy.clock(authTokenJson.expires_in * 1000 + 1);
+		// Relative to the stored deadline: the login ticked the clock on.
+		cy.then(() =>
+			cy.clock(
+				getTokenExpiryFromLocalStorage().accessTokenValidUntilTime + 1
+			)
+		);
 		cy.reload();
-		cy.get('#appRoot');
+		tickUntilRequested('authToken', 2);
 
 		cy.wait('@authToken').then((interception) => {
 			expect(interception.request.body).to.include(
@@ -98,29 +130,32 @@ describe('Keycloak Tokens', () => {
 
 	it('should logout if refresh token is already expired when loading the app', () => {
 		cy.clock();
-		cy.login();
+		cy.login({ tickTimers: true });
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
 
 		cy.clock().then((clock) => {
 			clock.restore();
 		});
-		cy.clock(authTokenJson.refresh_expires_in * 1000 + 1);
+		// Relative to the stored deadline: the login ticked the clock on.
+		cy.then(() =>
+			cy.clock(
+				getTokenExpiryFromLocalStorage().refreshTokenValidUntilTime + 1
+			)
+		);
 		cy.reload();
-		cy.get('#appRoot');
+		cy.tickUntil('#appRoot');
 		waitForTokenProcessing();
 
-		cy.wait('@apiLogout');
-		cy.wait('@authLogout');
-		// Wait to get cookies processed and timeout is started
-		cy.wait(100); // eslint-disable-line cypress/no-unnecessary-waiting
-		cy.tick(2000); // logout() call uses setTimeout
+		// The session is already dead, so the app tears it down locally
+		// without a Keycloak logout call (1ab247e6a, a828dcc4e).
+		cy.tickUntil('.loginForm');
 		cy.get('.loginForm').should('exist');
 	});
 
 	it('should logout if refresh token is expired while the app is loaded', () => {
 		cy.clock();
-		cy.login();
+		cy.login({ tickTimers: true });
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
 
@@ -129,18 +164,17 @@ describe('Keycloak Tokens', () => {
 		cy.tick(authTokenJson.refresh_expires_in * 1000 + 1);
 		waitForTokenProcessing();
 
-		cy.wait('@apiLogout');
-		cy.wait('@authLogout');
-		// Wait to get cookies processed and timeout is started
-		cy.wait(100); // eslint-disable-line cypress/no-unnecessary-waiting
-		cy.tick(2000); // logout() call uses setTimeout
+		// The session is already dead, so the app tears it down locally
+		// without a Keycloak logout call (1ab247e6a, a828dcc4e).
+		cy.tickUntil('.loginForm');
 		cy.get('.loginForm').should('exist');
 	});
 
 	it('should not logout if refresh token is expired but access token is still valid', () => {
 		cy.clock();
 		cy.login({
-			auth: { expires_in: 1800, refresh_expires_in: 600 }
+			auth: { expires_in: 1800, refresh_expires_in: 600 },
+			tickTimers: true
 		});
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
@@ -158,7 +192,8 @@ describe('Keycloak Tokens', () => {
 
 		cy.clock();
 		cy.login({
-			auth: { expires_in: 1800, refresh_expires_in: refreshExpiresIn }
+			auth: { expires_in: 1800, refresh_expires_in: refreshExpiresIn },
+			tickTimers: true
 		});
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
@@ -166,9 +201,13 @@ describe('Keycloak Tokens', () => {
 		cy.clock().then((clock) => {
 			clock.restore();
 		});
-		cy.clock(refreshExpiresIn * 1000 + 1);
+		cy.then(() =>
+			cy.clock(
+				getTokenExpiryFromLocalStorage().refreshTokenValidUntilTime + 1
+			)
+		);
 		cy.reload();
-		cy.get('#appRoot');
+		cy.tickUntil('#appRoot');
 		waitForTokenProcessing();
 
 		cy.tick(1000); // logout() call uses setTimeout

@@ -40,6 +40,10 @@ const createServer = async () => {
 		await fs.promises.access(buildPath);
 	}
 
+	// First, so every response gets them, errors included.
+	const { securityHeaders } = require('./lib/securityHeaders');
+	app.use(securityHeaders(process.env.FRONTEND_THEME_PREVIEW_ORIGINS));
+
 	app.use((await import('compression')).default());
 	app.use(express.json());
 

@@ -8,7 +8,14 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 
-export const ConsultantNotifications = () => {
+export interface ConsultantNotificationsProps {
+	/** #2558: the "Per E-Mail" part of the notifications card, no own heading. */
+	embedded?: boolean;
+}
+
+export const ConsultantNotifications = ({
+	embedded = false
+}: ConsultantNotificationsProps = {}) => {
 	const settings = useAppConfig();
 	const { t: translate } = useTranslation();
 
@@ -35,17 +42,19 @@ export const ConsultantNotifications = () => {
 
 	return (
 		<div className="notifications__content">
-			<div className="profile__content__title">
-				<Headline
-					text={translate('profile.notifications.title')}
-					semanticLevel="5"
-				/>
-				<Text
-					text={translate('profile.notifications.subtitle')}
-					type="standard"
-					className="tertiary"
-				/>
-			</div>
+			{!embedded && (
+				<div className="profile__content__title">
+					<Headline
+						text={translate('profile.notifications.title')}
+						semanticLevel="5"
+					/>
+					<Text
+						text={translate('profile.notifications.subtitle')}
+						type="standard"
+						className="tertiary"
+					/>
+				</div>
+			)}
 			{settings.emails.notifications.map((notification, index) => (
 				<div className="flex" key={index}>
 					<Switch

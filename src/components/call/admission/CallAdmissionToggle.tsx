@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '../../Switch';
-import { m3SnackbarColors } from '../../m3Snackbar/M3Snackbar';
 import { CallShareSettings, CallShareSettingsStore } from './callAdmission';
 
 export interface CallAdmissionToggleProps {
@@ -53,8 +52,10 @@ export const CallAdmissionToggle = ({ store }: CallAdmissionToggleProps) => {
 				display: 'flex',
 				alignItems: 'center',
 				gap: 1.5,
-				backgroundColor: m3SnackbarColors.surface,
-				color: m3SnackbarColors.onSurface,
+				// A standing setting, not a transient snackbar: it sits on a
+				// surface container so the dark scheme keeps it dark.
+				backgroundColor: 'var(--m3-surface-container-high)',
+				color: 'var(--m3-on-surface)',
 				borderRadius: '12px',
 				px: 2,
 				py: 1
@@ -80,7 +81,7 @@ export const CallAdmissionToggle = ({ store }: CallAdmissionToggleProps) => {
 					component="p"
 					aria-live="polite"
 					sx={{
-						color: 'inherit',
+						color: 'var(--m3-on-surface-variant)',
 						fontSize: 12,
 						lineHeight: '16px',
 						letterSpacing: '0.4px',

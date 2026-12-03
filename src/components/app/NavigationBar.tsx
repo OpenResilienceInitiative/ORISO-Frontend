@@ -33,6 +33,12 @@ import { mobileListView } from './navigationHandler';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
+import {
+	displayEntryInMobileBar,
+	mobileBarItems,
+	moreSubtitleKey,
+	smartMoreAction
+} from './mobileNavigationItems';
 import { ReactComponent as LogoutIconOutline } from '../../resources/img/icons/logout_outline.svg';
 import { ReactComponent as LogoutIconFilled } from '../../resources/img/icons/logout_filled.svg';
 import clsx from 'clsx';
@@ -54,6 +60,7 @@ import {
 	useLiveChatViaSidebar
 } from '../../utils/liveChatToggle';
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
+import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -78,6 +85,11 @@ import {
 } from '../notifications/NewEnquiryNotice';
 
 export interface NavigationBarProps {
+	/**
+	 * The "Anzeige" entry (text size, scheme, contrast). Shown only while the
+	 * profile pins it into the rail ("Anzeige in der Menüleiste",
+	 * `displayViaSidebar`, on by default; FE#1134).
+	 */
 	displayEntry?: React.ReactNode;
 	onLogout: any;
 	routerConfig: any;
@@ -115,7 +127,7 @@ const getFigmaRailLabel = (to: string, label: string) => {
 };
 
 export const NavigationBar = ({
-	displayEntry,
+	displayEntry: displayEntryProp,
 	onLogout,
 	routerConfig
 }: NavigationBarProps) => {
@@ -158,6 +170,10 @@ export const NavigationBar = ({
 		}
 	] = usePracticeLiveChatAvailability(realLiveChatAvailability);
 	const [liveChatViaSidebar] = useLiveChatViaSidebar();
+	// FE#1134: the "Anzeige" item is pinned by default; unpinned, it stays
+	// reachable in My Profile → Einstellungen → Anzeige.
+	const [displayViaSidebar] = useDisplayViaSidebar();
+	const displayEntry = displayViaSidebar ? displayEntryProp : undefined;
 	// #576: optional global notification-status button in the rail — flips the
 	// account-wide mute (the one switch that overrides everything). Placement
 	// is opt-in from the settings page, like the Live Chat rail toggle.
@@ -437,11 +453,16 @@ export const NavigationBar = ({
 	const items = sessions
 		? routerConfig.navigation.filter(isVisibleNavigationItem)
 		: [];
-	const primaryItems = fromL
-		? items
-		: items
-				.filter((item) => item.to !== '/profile')
-				.slice(0, isConsultant ? 3 : 2);
+	const primaryItems = fromL ? items : mobileBarItems(items, isConsultant);
+	// #2744: what waits for the person, offered at the foot of "Mehr".
+	const moreAction = fromL
+		? null
+		: smartMoreAction({
+				isConsultant,
+				openEnquiries: openEnquiryCount ?? 0,
+				openProposals: openProposalCount ?? 0,
+				newActivity: visibleUnreadCount
+			});
 	const moreActive = items.some(
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
@@ -505,7 +526,11 @@ export const NavigationBar = ({
 								const showUnreadNav = unreadCount > 0;
 								const label =
 									item.title ??
-									translate(item.titleKeys.large);
+									translate(
+										!fromL && item.titleKeys.mobile
+											? item.titleKeys.mobile
+											: item.titleKeys.large
+									);
 								const unreadLabel = showUnreadNav
 									? translate(
 											showsAddonBadge
@@ -553,7 +578,9 @@ export const NavigationBar = ({
 												isChatNav &&
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									) : null
@@ -586,7 +613,10 @@ export const NavigationBar = ({
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
 													useFigmaSlot &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													useFigmaSlot &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									)
@@ -686,15 +716,33 @@ export const NavigationBar = ({
 												{iconBlock}
 											</div>
 										)}
-										<span
-											className={clsx(
-												'navigation__title',
-												figmaConsultantNav &&
-													'navigation__title--figma'
-											)}
-										>
-											{visibleLabel}
-										</span>
+										{(() => {
+											const title = (
+												<span
+													className={clsx(
+														'navigation__title',
+														figmaConsultantNav &&
+															'navigation__title--figma'
+													)}
+												>
+													{visibleLabel}
+												</span>
+											);
+											const subtitleKey =
+												inMore &&
+												moreSubtitleKey(item.to);
+											// #2744: "Mehr" rows read title + one short line.
+											return subtitleKey ? (
+												<span className="navigationMoreDialog__text">
+													{title}
+													<span className="navigationMoreDialog__subtitle">
+														{translate(subtitleKey)}
+													</span>
+												</span>
+											) : (
+												title
+											);
+										})()}
 										{!useFigmaSlot && showUnreadNav && (
 											<NavigationUnreadIndicator
 												animate={animateNavIcon}
@@ -725,6 +773,18 @@ export const NavigationBar = ({
 								);
 							})}
 				</NavGroup>
+				{/* #2744: counsellors find "Anzeige" under "Mehr", above the account actions. */}
+				{!fromL &&
+					!displayEntryInMobileBar(isConsultant) &&
+					displayEntry &&
+					moreTarget &&
+					createPortal(
+						<div className="navigationMoreDialog__display">
+							{displayEntry}
+						</div>,
+						moreTarget,
+						'display'
+					)}
 				<NavGroup
 					target={fromL ? undefined : moreTarget}
 					className={clsx('navigation__item__bottom', {
@@ -1050,7 +1110,9 @@ export const NavigationBar = ({
 						)}
 					</div>
 				</NavGroup>
-				{!fromL && displayEntry}
+				{!fromL &&
+					displayEntryInMobileBar(isConsultant) &&
+					displayEntry}
 				{!fromL && (
 					<button
 						type="button"
@@ -1085,6 +1147,23 @@ export const NavigationBar = ({
 						className="navigationMoreDialog__items"
 						aria-label={translate('navigation.mobileMenu')}
 					/>
+					{moreAction && (
+						<Link
+							className="navigationMoreDialog__cta"
+							to={moreAction.to}
+							onClick={() => {
+								mobileListView();
+								setMoreOpen(false);
+							}}
+						>
+							<span>{translate(moreAction.labelKey)}</span>
+							<span className="navigationMoreDialog__ctaCount">
+								{moreAction.count > 99
+									? '99+'
+									: moreAction.count}
+							</span>
+						</Link>
+					)}
 				</M3Dialog>
 			)}
 		</div>

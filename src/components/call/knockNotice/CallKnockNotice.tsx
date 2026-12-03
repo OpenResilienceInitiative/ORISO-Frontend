@@ -13,15 +13,22 @@ import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { playKnockTone } from '../../../utils/knockTone';
 
-export type CallKnockPlacement = 'overlay' | 'docked';
+export type CallKnockPlacement = 'overlay' | 'docked' | 'page';
 
 export interface CallKnockNoticeProps {
 	people: KnockingPerson[];
 	/**
 	 * `overlay`: inside the call stage, under its top controls.
 	 * `docked`: the call is minimised — the notice sits just above it.
+	 * `page`: no call is running — the notice sits in the corner of the
+	 * page, wherever the counsellor is in the app.
 	 */
 	placement?: CallKnockPlacement;
+	/**
+	 * What "Einlassen" says where it does more than let in: outside a call
+	 * it starts the call too. Default: `calls.knock.admit`.
+	 */
+	admitLabel?: string;
 	/** A decision is on its way: every decision ignores clicks (focus stays put). */
 	busy?: CallKnockBusy;
 	onAdmit: (knockId: number) => void;
@@ -62,9 +69,14 @@ const knockColors = {
 	onSurface: 'var(--m3-on-surface, #1b1b1c)',
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
+	/* A fill keeps the exact brand colour with its own label … */
 	action: 'var(--m3-primary, #a5000a)',
 	onAction: 'var(--m3-on-primary, #ffffff)',
-	hover: 'rgba(165, 0, 10, 0.08)'
+	/* … text and rings take the legible brand ink (FE#1134): text buttons
+	   ("Ablehnen", "Alle einlassen") are text, not a fill, and a yellow
+	   Träger read 1.97:1 as the fill on the light card. */
+	actionText: 'var(--oriso-primary-text, #a5000a)',
+	hover: 'color-mix(in srgb, var(--oriso-primary-text, #a5000a) 8%, transparent)'
 } as const;
 
 /* M3 elevation level 3: the card floats over the call video. */
@@ -77,7 +89,7 @@ const focusRing = (color: string) => ({
 });
 
 const textAction: SxProps<Theme> = {
-	'color': knockColors.action,
+	'color': knockColors.actionText,
 	'textTransform': 'none',
 	'fontSize': 14,
 	'fontWeight': 500,
@@ -89,7 +101,7 @@ const textAction: SxProps<Theme> = {
 	'borderRadius': '20px',
 	'whiteSpace': 'nowrap',
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action),
+	'&:focus-visible': focusRing(knockColors.actionText),
 	'&[aria-disabled="true"]': { opacity: 0.38, cursor: 'default' }
 };
 
@@ -103,7 +115,7 @@ const filledAction: SxProps<Theme> = {
 		backgroundColor: knockColors.action,
 		boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
 	},
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const pagerButton: SxProps<Theme> = {
@@ -111,7 +123,7 @@ const pagerButton: SxProps<Theme> = {
 	'width': 40,
 	'height': 40,
 	'&:hover': { backgroundColor: knockColors.hover },
-	'&:focus-visible': focusRing(knockColors.action)
+	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
 const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
@@ -133,6 +145,18 @@ const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
 		bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px + min(170px, 32vh) + 8px)',
 		width: 'min(320px, calc(100vw - 24px))',
 		zIndex: 10001
+	},
+	page: {
+		position: 'fixed',
+		right: 12,
+		// Clear of the bottom navigation on narrow screens.
+		bottom: {
+			xs: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
+			md: 'calc(env(safe-area-inset-bottom, 0px) + 12px)'
+		},
+		// Wide enough for "Anruf starten und einlassen" beside "Ablehnen".
+		width: 'min(360px, calc(100vw - 24px))',
+		zIndex: 1300
 	}
 };
 
@@ -156,6 +180,7 @@ export const CallKnockNotice = ({
 	onAdmit,
 	onDecline,
 	onAdmitAll,
+	admitLabel,
 	nowMs,
 	onNudge = playKnockTone
 }: CallKnockNoticeProps) => {
@@ -366,8 +391,17 @@ export const CallKnockNotice = ({
 						{t('calls.knock.admitAll')}
 					</Button>
 				)}
-				{/* The pair wraps as one, so "Einlassen" never ends up alone. */}
-				<Box sx={{ display: 'flex', gap: 0.5, ml: 'auto' }}>
+				{/* The pair wraps as one, so "Einlassen" never ends up alone;
+				    only a label too long for the row breaks the pair. */}
+				<Box
+					sx={{
+						display: 'flex',
+						flexWrap: 'wrap',
+						justifyContent: 'flex-end',
+						gap: 0.5,
+						ml: 'auto'
+					}}
+				>
 					<Button
 						variant="text"
 						onClick={guard(() => onDecline(current.id), isBusy)}
@@ -394,7 +428,7 @@ export const CallKnockNotice = ({
 						data-nudge={due && !reducedMotion ? 'true' : undefined}
 						data-testid="call-knock-admit"
 					>
-						{t('calls.knock.admit')}
+						{admitLabel ?? t('calls.knock.admit')}
 					</Button>
 				</Box>
 			</Box>

@@ -1,5 +1,5 @@
 // @vitest-environment oriso-jsdom
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { createPracticeWorld, type PracticeWorld } from './practiceWorld';
 import { practiceCounsellorFixture } from './fixtures/practiceCounsellorFixture';
 import {
@@ -10,15 +10,14 @@ import {
 	PRACTICE_TEAM_ROOM_ID
 } from './practiceIds';
 import { SYSTEM_NOTIFICATION_PREFIX } from '../components/message/messageConstants';
-import {
-	emitTourEvent,
-	subscribeToTourEvent
-} from '../components/productTour/tourEvents';
-import {
-	SESSIONS_SEARCH_CLOSED,
-	SESSIONS_SEARCH_OPENED
-} from '../components/productTour/tours/caseHandoverTour';
+import { parseSupervisorReplacedNotice } from '../components/message/supervisorReplacedNotice';
+import { subscribeToTourEvent } from '../components/productTour/tourEvents';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
+import {
+	enterPracticeMode,
+	exitPracticeMode,
+	restartPracticeMode
+} from './practiceMode';
 import { endpoints } from '../resources/scripts/endpoints';
 import {
 	createTestScript,
@@ -29,7 +28,12 @@ const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 const worldIn = (
 	locale: PracticeScriptLocale = 'de',
-	start: 'enquiry' | 'acceptedCase' = 'enquiry'
+	start:
+		| 'enquiry'
+		| 'acceptedCase'
+		| 'timeline'
+		| 'supervision'
+		| 'teamDiscussion' = 'enquiry'
 ) =>
 	createPracticeWorld({
 		counsellor: practiceCounsellorFixture(),
@@ -273,6 +277,24 @@ describe('practice world script', () => {
 		).toEqual([]);
 	});
 
+	it('puts a manually added Kim into the side room, keeps Robin there and lets Kim answer', async () => {
+		const world = await acceptedWorld();
+		const { supervisor: robin, secondSupervisor: kim } = world.script.cast;
+
+		await addSupervisor(world, kim.id);
+
+		const room = world.matrix.getRoom(PRACTICE_SUPERVISION_ROOM_ID)!;
+		expect(room.getMember(kim.matrixUserId)?.name).toBe(kim.displayName);
+		// The seeded standing supervisor stays for the Supervision tour.
+		expect(room.getMember(robin.matrixUserId)).not.toBeNull();
+		expect(
+			bodiesFrom(world, PRACTICE_SUPERVISION_ROOM_ID, kim.matrixUserId)
+		).toEqual([world.script.texts.supervisorReply]);
+		expect(
+			bodiesFrom(world, PRACTICE_SUPERVISION_ROOM_ID, robin.matrixUserId)
+		).toEqual([]);
+	});
+
 	it('does not let the supervisor reply to the add of anybody else', async () => {
 		const world = await acceptedWorld();
 
@@ -429,6 +451,44 @@ describe('practice world tour events', () => {
 		expect(counts[PRACTICE_TOUR_EVENTS.supervisorAdded]).toBe(0);
 	});
 
+	it('emits nothing for a save of a run that was restarted while the save was underway', async () => {
+		enterPracticeMode({ tourId: 'consultant-calendar' });
+		try {
+			const counts = watch();
+			const world = worldIn('de', 'acceptedCase');
+			const save = (target: PracticeWorld) =>
+				target.rest.handle(
+					send(
+						endpoints.sessionAppointments(
+							PRACTICE_ENQUIRY_SESSION_ID
+						),
+						'POST',
+						{
+							startTime: '2026-11-26T09:00:00.000Z',
+							endTime: '2026-11-26T10:00:00.000Z',
+							kind: 'VIDEO'
+						}
+					)
+				);
+
+			// The body is still being read when the run restarts.
+			const late = save(world);
+			restartPracticeMode();
+			await late;
+			expect(
+				counts[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]
+			).toBe(0);
+
+			// The current run's world still tells the tour.
+			await save(worldIn('de', 'acceptedCase'));
+			expect(
+				counts[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]
+			).toBe(1);
+		} finally {
+			exitPracticeMode();
+		}
+	});
+
 	it('emits nothing for a world that was only built and read', async () => {
 		const counts = watch();
 
@@ -439,11 +499,248 @@ describe('practice world tour events', () => {
 	});
 });
 
+describe('practice world: the Zeitstrahl start (FE#2545)', () => {
+	it('is the accepted case, answered already, with its own timeline', async () => {
+		const counts = watch();
+		const world = worldIn('de', 'timeline');
+		expect(world.rest.getCase().session.status).toBe(2);
+		expect(world.timeline?.getFeed()).toHaveLength(3);
+		expect(worldIn('de', 'acceptedCase').timeline).toBeNull();
+
+		// Sending the continued draft is a counsellor message, and the asker
+		// has answered already: no scripted reaction follows.
+		const before = world.matrix.getRoomMessages(PRACTICE_MAIN_ROOM_ID);
+		await world.matrix.sendMessage(
+			PRACTICE_MAIN_ROOM_ID,
+			world.script.texts.counsellorDraft
+		);
+		await flush();
+		await flush();
+		expect(counts[PRACTICE_TOUR_EVENTS.messageSent]).toBe(1);
+		expect(
+			world.matrix.getRoomMessages(PRACTICE_MAIN_ROOM_ID)
+		).toHaveLength(before.length + 1);
+	});
+});
+
+describe('practice world: the Supervision tour (FE#2545)', () => {
+	const supervisionWorld = async () => {
+		const world = worldIn('de', 'supervision');
+		await accept(world);
+		return world;
+	};
+	const supervisionBodies = (world: PracticeWorld, sender: string) =>
+		bodiesFrom(world, PRACTICE_SUPERVISION_ROOM_ID, sender);
+	const replace = (world: PracticeWorld) => {
+		const [current] = world.rest.getCase().supervisors;
+		return world.rest.handle(
+			send(
+				`${endpoints.sessionBase}/${PRACTICE_ENQUIRY_SESSION_ID}/supervisors/${current.id}`,
+				'PUT',
+				{
+					supervisorConsultantId:
+						world.script.cast.secondSupervisor.id,
+					notes: 'Vertretung',
+					notifyClient: true
+				}
+			)
+		);
+	};
+
+	it('attaches Robin on accept without a message: nothing opens the side room by itself', async () => {
+		const counts = watch();
+		const world = await supervisionWorld();
+
+		expect(world.rest.getCase().supervisors).toHaveLength(1);
+		expect(
+			world.matrix.getRoomMessages(PRACTICE_SUPERVISION_ROOM_ID)
+		).toEqual([]);
+		expect(counts[PRACTICE_TOUR_EVENTS.enquiryAccepted]).toBe(1);
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisorAdded]).toBe(0);
+	});
+
+	it("emits supervision-message-sent for the counsellor's message and lets Robin answer once", async () => {
+		const world = await supervisionWorld();
+		const counts = watch();
+		const robin = world.script.cast.supervisor.matrixUserId;
+
+		await world.matrix.sendMessage(PRACTICE_SUPERVISION_ROOM_ID, 'Hallo');
+		await flush();
+		await world.matrix.sendMessage(PRACTICE_SUPERVISION_ROOM_ID, 'Noch');
+		await flush();
+
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisionMessageSent]).toBe(2);
+		expect(counts[PRACTICE_TOUR_EVENTS.messageSent]).toBe(0);
+		expect(supervisionBodies(world, robin)).toEqual([
+			world.script.texts.supervisorReply
+		]);
+		// Never in the case room.
+		expect(bodiesFrom(world, PRACTICE_MAIN_ROOM_ID, robin)).toEqual([]);
+	});
+
+	it('does not count a system notice in the side room (the appointment card) as writing', async () => {
+		const world = await supervisionWorld();
+		const counts = watch();
+
+		await world.matrix.sendMessage(
+			PRACTICE_SUPERVISION_ROOM_ID,
+			`${SYSTEM_NOTIFICATION_PREFIX}{"kind":"created"}`
+		);
+		await flush();
+
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisionMessageSent]).toBe(0);
+		expect(
+			supervisionBodies(world, world.script.cast.supervisor.matrixUserId)
+		).toEqual([]);
+	});
+
+	it('swaps Robin for Kim in the side room on "Wechseln" and emits supervisor-replaced once', async () => {
+		const world = await supervisionWorld();
+		const counts = watch();
+		const caseRoomBefore = world.matrix.getRoomMessages(
+			PRACTICE_MAIN_ROOM_ID
+		).length;
+
+		await replace(world);
+
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisorReplaced]).toBe(1);
+		const room = world.matrix.getRoom(PRACTICE_SUPERVISION_ROOM_ID)!;
+		expect(
+			room.getMember(world.script.cast.secondSupervisor.matrixUserId)
+				?.name
+		).toBe(world.script.cast.secondSupervisor.displayName);
+		expect(
+			room.getMember(world.script.cast.supervisor.matrixUserId)
+		).toBeNull();
+		// Nobody real is told anything: no message in the case room.
+		expect(
+			world.matrix.getRoomMessages(PRACTICE_MAIN_ROOM_ID)
+		).toHaveLength(caseRoomBefore);
+	});
+
+	it("posts the server's swap notice into the side room only, as the counsellor, in its real format", async () => {
+		const world = await supervisionWorld();
+		const counts = watch();
+
+		await replace(world);
+		await flush();
+
+		const notices = world.matrix.getRoomMessages(
+			PRACTICE_SUPERVISION_ROOM_ID
+		);
+		expect(notices).toHaveLength(1);
+		const [notice] = notices;
+		expect(notice.getSender()).toBe(world.matrix.getClient().getUserId());
+		expect(
+			parseSupervisorReplacedNotice(
+				JSON.parse(
+					String(notice.getContent().body).slice(
+						SYSTEM_NOTIFICATION_PREFIX.length
+					)
+				)
+			)
+		).toEqual({
+			previousName: world.script.cast.supervisor.displayName,
+			newName: world.script.cast.secondSupervisor.displayName,
+			reason: 'Vertretung'
+		});
+		// The notice is not the counsellor writing to the supervisor.
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisionMessageSent]).toBe(0);
+		expect(
+			bodiesFrom(
+				world,
+				PRACTICE_SUPERVISION_ROOM_ID,
+				world.script.cast.secondSupervisor.matrixUserId
+			)
+		).toEqual([]);
+	});
+
+	it('emits supervisor-appointment-booked once the appointment is saved', async () => {
+		const world = await supervisionWorld();
+		const counts = watch();
+
+		await world.rest.handle(
+			send(`${endpoints.calendarBase}/colleague-appointments`, 'POST', {
+				colleagueId: world.script.cast.supervisor.id,
+				start: '2026-11-26T09:00:00.000Z',
+				end: '2026-11-26T10:00:00.000Z',
+				kind: 'VIDEO'
+			})
+		);
+
+		expect(counts[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]).toBe(
+			1
+		);
+	});
+});
+
+describe('practice world: the Teamberatung tour', () => {
+	const teamUrl = endpoints.teamDiscussion(PRACTICE_ENQUIRY_SESSION_ID);
+	const alexIn = (world: PracticeWorld) =>
+		bodiesFrom(
+			world,
+			PRACTICE_TEAM_ROOM_ID,
+			world.script.cast.colleague.matrixUserId
+		);
+
+	it('starts with an empty team room and lets Alex answer the first message, once, in the team room only', async () => {
+		const world = worldIn('de', 'teamDiscussion');
+		const counts = watch();
+		expect(world.matrix.getRoomMessages(PRACTICE_TEAM_ROOM_ID)).toEqual([]);
+
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, '@Alex, wer?');
+		await flush();
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, 'Danke');
+		await flush();
+
+		expect(counts[PRACTICE_TOUR_EVENTS.teamMessageSent]).toBe(2);
+		expect(alexIn(world)).toEqual([
+			world.script.texts.teamColleagueMessage
+		]);
+		expect(
+			bodiesFrom(
+				world,
+				PRACTICE_MAIN_ROOM_ID,
+				world.script.cast.colleague.matrixUserId
+			)
+		).toEqual([]);
+		// The enquiry stays open: the team chat is for before the accept.
+		expect(world.rest.getCase().session.status).toBe(1);
+	});
+
+	it('keeps the other flows as they were: the colleague message waits in the room, no reply', async () => {
+		const world = worldIn('de', 'enquiry');
+
+		await world.matrix.sendMessage(PRACTICE_TEAM_ROOM_ID, 'Ich übernehme');
+		await flush();
+
+		expect(alexIn(world)).toEqual([
+			world.script.texts.teamColleagueMessage
+		]);
+	});
+
+	it('emits team-chat-switched-on and -off once per real switch, not for a join', async () => {
+		const world = worldIn('de', 'teamDiscussion');
+		const counts = watch();
+
+		await world.rest.handle(send(teamUrl, 'POST'));
+		await world.rest.handle(send(teamUrl, 'POST'));
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]).toBe(1);
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]).toBe(0);
+
+		await world.rest.handle(send(teamUrl, 'DELETE'));
+		await world.rest.handle(send(teamUrl, 'DELETE'));
+		expect(counts[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]).toBe(1);
+		expect(world.rest.getCase().teamDiscussion?.status).toBe('CLOSED');
+	});
+});
+
 describe('practice world ids', () => {
-	it.each(['enquiry', 'acceptedCase'] as const)(
+	it.each(['enquiry', 'acceptedCase', 'timeline', 'supervision'] as const)(
 		"are all practice ids (%s), apart from the counsellor's own identity",
 		async (start) => {
 			const world = worldIn('de', start);
+			await accept(world);
 			await addSupervisor(world);
 			const { session, user, supervisors } = world.rest.getCase();
 			const cast = Object.values(world.script.cast);
@@ -470,61 +767,15 @@ describe('practice world ids', () => {
 						...world.matrix
 							.getRoomMessages(room.roomId)
 							.map((event) => event.getSender())
-					])
+					]),
+				...(world.timeline?.getFeed() ?? []).flatMap((item) => [
+					item.id,
+					item.params?.roomRef
+				])
 			];
 
 			expect(ids.length).toBeGreaterThan(15);
 			expect(ids.filter((id) => !isPracticeId(id))).toEqual([]);
 		}
 	);
-});
-
-describe('practice world: the colleague case in the sessions search (FE#2545)', () => {
-	const search = (world: PracticeWorld, query: string) =>
-		world.rest.handle(
-			new Request(
-				`${endpoints.caseHandoverCandidates}?query=${encodeURIComponent(query)}&offset=0&count=15`
-			)
-		);
-
-	it('tells the tour once the search menu closed on a list that shows the colleague case', async () => {
-		const world = worldIn('de', 'acceptedCase');
-		const listed = vi.fn();
-		const off = subscribeToTourEvent(
-			PRACTICE_TOUR_EVENTS.colleagueCaseListed,
-			listed
-		);
-		const disconnect = world.connect();
-		try {
-			// Typing alone is not enough: the menu still covers the list.
-			emitTourEvent(SESSIONS_SEARCH_OPENED);
-			await search(world, 'Alex');
-			expect(listed).not.toHaveBeenCalled();
-			emitTourEvent(SESSIONS_SEARCH_CLOSED);
-			expect(listed).toHaveBeenCalledTimes(1);
-			emitTourEvent(SESSIONS_SEARCH_CLOSED);
-			expect(listed).toHaveBeenCalledTimes(1);
-
-			// A name that finds nothing does not count.
-			emitTourEvent(SESSIONS_SEARCH_OPENED);
-			await search(world, 'Zorro');
-			emitTourEvent(SESSIONS_SEARCH_CLOSED);
-			expect(listed).toHaveBeenCalledTimes(1);
-
-			// The menu closed before the debounced search answered.
-			emitTourEvent(SESSIONS_SEARCH_OPENED);
-			emitTourEvent(SESSIONS_SEARCH_CLOSED);
-			await search(world, 'Kim');
-			expect(listed).toHaveBeenCalledTimes(2);
-
-			disconnect();
-			emitTourEvent(SESSIONS_SEARCH_OPENED);
-			emitTourEvent(SESSIONS_SEARCH_CLOSED);
-			await search(world, 'Alex');
-			expect(listed).toHaveBeenCalledTimes(2);
-		} finally {
-			disconnect();
-			off();
-		}
-	});
 });

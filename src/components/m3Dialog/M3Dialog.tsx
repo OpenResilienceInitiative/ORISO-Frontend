@@ -1,7 +1,16 @@
 import * as React from 'react';
-import { ReactNode, useEffect, useId, useState } from 'react';
+import {
+	createContext,
+	ReactNode,
+	useContext,
+	useEffect,
+	useId,
+	useRef,
+	useState
+} from 'react';
 import clsx from 'clsx';
-import { CircularProgress, Dialog, useMediaQuery } from '@mui/material';
+import { CircularProgress, Dialog, Slide, useMediaQuery } from '@mui/material';
+import type { TransitionProps } from '@mui/material/transitions';
 import FocusTrap from 'focus-trap-react';
 import { CrossMarkIcon } from '../../resources/img/icons';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
@@ -22,6 +31,14 @@ export interface M3DialogAction {
 	testId?: string;
 }
 
+export interface M3DialogHero {
+	/** The person's avatar, at the size the caller wants (64px reads well). */
+	media: ReactNode;
+	/** Already translated, like the title. */
+	label: ReactNode;
+	detail?: ReactNode;
+}
+
 export interface M3DialogProps {
 	'open'?: boolean;
 	/** Centred headline. Already translated — this component never calls `t`. */
@@ -35,6 +52,12 @@ export interface M3DialogProps {
 	'description'?: ReactNode;
 	/** 32px hero icon above the title. */
 	'icon'?: ReactNode;
+	/**
+	 * A dialog about one person (Frank, 1 Dec 2026): their avatar, name and an
+	 * optional detail such as their role, shown large above the title. The name
+	 * joins the title in the dialog's accessible name. Use instead of `icon`.
+	 */
+	'hero'?: M3DialogHero;
 	'children'?: ReactNode;
 	/** Up to two actions, rendered right-aligned as M3 text buttons. */
 	'actions'?: M3DialogAction[];
@@ -76,6 +99,17 @@ export interface M3DialogProps {
 	 * free so Storybook can render both presentations side by side.
 	 */
 	'fullScreen'?: boolean;
+	/**
+	 * M3 modal bottom sheet (phones, Frank 2 Dec 2026): the sheet slides up
+	 * from the bottom edge and stays anchored there, so it can be used with
+	 * one thumb. A grab handle on top, the height follows the content up to
+	 * 90% of the viewport (the body scrolls past that), closed by swiping
+	 * down on the handle or title, by the ✕ or by the backdrop. Callers decide
+	 * the breakpoint like `fullScreen` (the same `untilM`/`untilL` they used
+	 * for it); on larger screens the same dialog stays the centred dialog.
+	 * Wins over `fullScreen` when both are set.
+	 */
+	'bottomSheet'?: boolean;
 	/** Keep the content mounted while closed, e.g. to keep its scroll and state. */
 	'keepMounted'?: boolean;
 	'className'?: string;
@@ -83,6 +117,8 @@ export interface M3DialogProps {
 	/** DOM id of the dialog surface, for a trigger's `aria-controls`. */
 	'id'?: string;
 	'data-testid'?: string;
+	/** Product-tour anchor on the dialog surface. */
+	'data-tour-target'?: string;
 }
 
 /**
@@ -105,11 +141,28 @@ export interface M3DialogProps {
  * because WCAG 2.1.1 requires a keyboard-only user to be able to scroll it —
  * without the tab stop the rest of a legal text is unreachable without a mouse.
  */
+/**
+ * Where dialogs open. Absent: the page (MUI's default). The practice demo
+ * phone (P0 Übungen) sets its screen, so a real dialog such as the device
+ * check opens inside the phone instead of over the app. Such a dialog traps
+ * no focus: the preview around the phone keeps its own controls reachable.
+ */
+export const M3DialogContainerContext = createContext<HTMLElement | null>(null);
+
+/** The bottom sheet comes up from the bottom edge. */
+const SlideUp = React.forwardRef(function SlideUp(
+	props: TransitionProps & { children: React.ReactElement },
+	ref: React.Ref<unknown>
+) {
+	return <Slide direction="up" ref={ref} {...props} />;
+});
+
 export const M3Dialog = ({
 	open = true,
 	title,
 	description,
 	icon,
+	hero,
 	children,
 	actions = [],
 	footerContent,
@@ -121,22 +174,28 @@ export const M3Dialog = ({
 	reachableOutside = null,
 	severity = 'info',
 	width = 560,
-	fullScreen = false,
+	'fullScreen': fullScreenProp = false,
+	bottomSheet = false,
 	keepMounted = false,
 	className,
 	motion,
 	id,
-	'data-testid': testId
+	'data-testid': testId,
+	'data-tour-target': tourTarget
 }: M3DialogProps) => {
+	const container = useContext(M3DialogContainerContext);
 	const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-	const bottomSheet = motion === 'bottom-sheet';
+	const sheetMotion = motion === 'bottom-sheet';
+	const fullScreen = fullScreenProp && !bottomSheet;
 	const titleId = useId();
+	const heroLabelId = useId();
 	const descriptionId = useId();
 	// A standing notice would sit above the dialog and swallow clicks on its buttons.
 	useFloatingSnackbarPresence(open);
 	const [paper, setPaper] = useState<HTMLElement | null>(null);
 	const sharedScope =
 		reachableOutside && paper ? [paper, reachableOutside] : null;
+	const swipe = useSwipeToClose(bottomSheet && open, onClose);
 	useEffect(() => {
 		if (!open || !reachableOutside) return;
 		// MUI hides every sibling of the dialog from assistive technology.
@@ -163,24 +222,33 @@ export const M3Dialog = ({
 	return (
 		<Dialog
 			open={open}
-			disableEnforceFocus={Boolean(reachableOutside)}
+			container={container ?? undefined}
+			disableScrollLock={Boolean(container)}
+			// Inside a host (the practice phone) the surrounding preview owns
+			// the focus scope: its pause, scene and close controls stay usable.
+			disableEnforceFocus={
+				Boolean(reachableOutside) || Boolean(container)
+			}
 			onClose={onClose}
-			aria-labelledby={titleId}
+			aria-labelledby={hero ? `${heroLabelId} ${titleId}` : titleId}
 			aria-describedby={description ? descriptionId : undefined}
 			maxWidth={false}
 			fullScreen={fullScreen}
 			keepMounted={keepMounted}
 			transitionDuration={
-				bottomSheet
+				sheetMotion || bottomSheet
 					? reducedMotion
 						? 0
 						: { enter: 220, exit: 160 }
 					: undefined
 			}
+			// The sheet comes up from the bottom edge, as on iOS and Android.
+			TransitionComponent={bottomSheet ? SlideUp : undefined}
 			className={clsx(
 				'm3Dialog',
 				severity === 'error' && 'm3Dialog--error',
 				fullScreen && 'm3Dialog--fullScreen',
+				bottomSheet && 'm3Dialog--bottomSheet',
 				className
 			)}
 			/* `PaperProps` / `BackdropProps`, not `slotProps`: this is MUI v5,
@@ -192,11 +260,16 @@ export const M3Dialog = ({
 				'id': id,
 				'className': clsx(
 					'm3Dialog__surface',
-					bottomSheet && 'm3Dialog__surface--bottom-sheet',
-					bottomSheet && open && 'm3Dialog__surface--open'
+					sheetMotion && 'm3Dialog__surface--bottom-sheet',
+					sheetMotion && open && 'm3Dialog__surface--open',
+					swipe.offset > 0 && 'm3Dialog__surface--dragging'
 				),
-				'style': fullScreen ? undefined : { maxWidth: `${width}px` },
-				'data-testid': testId
+				'style':
+					fullScreen || bottomSheet
+						? swipe.style
+						: { maxWidth: `${width}px` },
+				'data-testid': testId,
+				'data-tour-target': tourTarget
 			}}
 		>
 			{sharedScope && (
@@ -223,7 +296,37 @@ export const M3Dialog = ({
 				</button>
 			)}
 
-			<div className="m3Dialog__titleBlock">
+			{bottomSheet && (
+				<div
+					className="m3Dialog__handle"
+					aria-hidden="true"
+					data-testid="m3-dialog-handle"
+					data-dragging={swipe.offset > 0 || undefined}
+					{...swipe.handlers}
+				>
+					<span className="m3Dialog__handleBar" />
+				</div>
+			)}
+
+			<div
+				className="m3Dialog__titleBlock"
+				{...(bottomSheet ? swipe.handlers : {})}
+			>
+				{hero && (
+					<div className="m3Dialog__hero">
+						<span className="m3Dialog__heroMedia">
+							{hero.media}
+						</span>
+						<span className="m3Dialog__heroLabel" id={heroLabelId}>
+							{hero.label}
+						</span>
+						{hero.detail && (
+							<span className="m3Dialog__heroDetail">
+								{hero.detail}
+							</span>
+						)}
+					</div>
+				)}
 				{icon && (
 					<span className="m3Dialog__heroIcon" aria-hidden="true">
 						{icon}
@@ -288,6 +391,70 @@ export const M3Dialog = ({
 			)}
 		</Dialog>
 	);
+};
+
+/** Past this distance, or faster than this speed, a downward swipe closes. */
+const SWIPE_CLOSE_DISTANCE = 96;
+const SWIPE_CLOSE_SPEED = 0.5; // px per ms
+
+/**
+ * Swipe down to close a bottom sheet. Pointer events on the handle and the
+ * title only, never on the scrolling body, so reading a long list does not
+ * close the sheet. The sheet follows the finger and snaps back on a short
+ * drag. Keyboard and screen reader users close with the ✕ or Escape.
+ */
+const useSwipeToClose = (active: boolean, onClose: () => void) => {
+	const start = useRef<{ y: number; time: number; id: number } | null>(null);
+	const [dragged, setOffset] = useState(0);
+	// A sheet that closes mid-drag opens again at rest.
+	const offset = active ? dragged : 0;
+
+	const end = (
+		event: React.PointerEvent<HTMLElement>,
+		cancelled: boolean
+	) => {
+		const from = start.current;
+		if (!from || from.id !== event.pointerId) return;
+		start.current = null;
+		const distance = Math.max(0, event.clientY - from.y);
+		const speed = distance / Math.max(1, event.timeStamp - from.time);
+		setOffset(0);
+		if (
+			!cancelled &&
+			(distance > SWIPE_CLOSE_DISTANCE ||
+				(distance > 24 && speed > SWIPE_CLOSE_SPEED))
+		) {
+			onClose();
+		}
+	};
+
+	return {
+		offset,
+		style:
+			offset > 0
+				? { transform: `translateY(${offset}px)`, transition: 'none' }
+				: undefined,
+		handlers: {
+			onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+				if (!active || event.button !== 0) return;
+				start.current = {
+					y: event.clientY,
+					time: event.timeStamp,
+					id: event.pointerId
+				};
+				event.currentTarget.setPointerCapture?.(event.pointerId);
+			},
+			onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+				const from = start.current;
+				if (!from || from.id !== event.pointerId) return;
+				setOffset(Math.max(0, event.clientY - from.y));
+			},
+			onPointerUp: (event: React.PointerEvent<HTMLElement>) =>
+				end(event, false),
+			onPointerCancel: (event: React.PointerEvent<HTMLElement>) =>
+				end(event, true)
+		}
+	};
 };
 
 export default M3Dialog;

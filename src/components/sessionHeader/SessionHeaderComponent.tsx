@@ -70,6 +70,8 @@ import {
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { LIVE_CHAT_END_DIALOG_LEFT } from '../productTour/tours/liveChatTour';
 import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
@@ -126,12 +128,17 @@ import {
 	buildSupervisorSystemMessagePayload,
 	type SupervisorSystemMessageKind
 } from './supervisorSystemMessage';
-import { resolveRoomHeaderDensity } from './roomHeaderDensity';
+import {
+	fittingStackFaces,
+	resolveRoomHeaderDensity
+} from './roomHeaderDensity';
 import { HeaderPlusMenu } from './HeaderPlusMenu';
 import { canRecommendFurtherCounselling } from '../furtherCounselling/furtherCounsellingRules';
 import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
+import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { AddonSessionActions } from '../../addons/AddonSessionActions';
@@ -175,6 +182,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
+	 * takes it over from the "+" menu; the advice seeker must agree first.
+	 */
+	teamTakeover?: { pending: boolean; onRequest: () => void };
 }
 
 type SupervisorSnapshot = {
@@ -184,6 +196,12 @@ type SupervisorSnapshot = {
 };
 
 const EMPTY_SUPERVISORS: SessionSupervisor[] = [];
+
+/**
+ * The type pill (76 px with its "+") less the stack's 8 px overlap, plus the
+ * 6 px inset before the name: what the name row spends besides stack + name.
+ */
+const TYPE_PILL_CHROME_WIDTH = 76 - 8 + 6;
 
 export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const { t: translate } = useTranslation([
@@ -217,6 +235,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		phone: untilM
 	});
 	const callsInMenu = props.callsInMenu || density.callsInMenu;
+	// The row the stack shares with the name: on a narrow header it shows as
+	// many faces next to the "+N" badge as the name can spare (Frank, 1 Dec).
+	const [usernameRef, usernameBounds] = useMeasure({
+		polyfill: ResizeObserver
+	});
 	const {
 		featureSupervisionEnabled = true,
 		featureSupervisionAnonymousChatsEnabled = true,
@@ -334,6 +357,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return `${location.pathname}${stripChannelParams(query ? `?${query}` : '')}`;
 	};
 	const { type, path: listPath } = useContext(SessionTypeContext);
+	/* "Beratung übergeben": the owner of a 1:1 case outside Teamberatung
+	   (FE#2250, FE#2494 *4). Shared by the desktop "+" menu and, on the
+	   phone, the supervision sheet (Frank, 2 Dec 2026). */
+	const canHandOverCase =
+		offersCaseHandoverIn(activeSession, userData?.agencies) &&
+		canRecommendFurtherCounselling({
+			isRejectedCase:
+				Number(activeSession.item.status) === STATUS_REJECTED,
+			isSessionOwner:
+				Boolean(activeSession.consultant?.id) &&
+				String(activeSession.consultant.id) === String(userData.userId),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isSupervisor: Boolean(isSupervisor)
+		});
 
 	useEffect(() => {
 		if (isSubscriberFlyoutOpen) {
@@ -476,12 +519,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		// the header, the dialog and practice belong to the case on screen.
 		const isOriginOnScreen =
 			activeSupervisorSessionIdRef.current === sessionId;
+		const isPracticeOrigin =
+			isPracticeId(sessionId) || isPracticeRoomId(origin.matrixRoomId);
 		// The practice tour's next step points at the supervision panel, which
-		// the open dialog would cover; real cases keep the dialog open.
+		// the open dialog would cover; real cases keep the dialog open. The
+		// Supervision tour (FE#2545) goes on to the panel ⋮ after a swap too.
 		if (
 			isOriginOnScreen &&
-			change.kind === 'added' &&
-			(isPracticeId(sessionId) || isPracticeRoomId(origin.matrixRoomId))
+			(change.kind === 'added' || change.kind === 'replaced') &&
+			isPracticeOrigin
 		) {
 			setIsSupervisorModalOpen(false);
 		}
@@ -502,11 +548,13 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			// #2494 *6: the server posts the swap notice into the supervision
 			// side room; the case chat gets nothing. The new supervisor
 			// continues that room, so hand them its history keys (MSC4268).
-			void shareSupervisionHistory(
-				matrixClientService?.getClient?.(),
-				change.sideRoomId,
-				change.supervisorMatrixUserId
-			);
+			// Practice has no keys and nobody real to send them to.
+			if (!isPracticeOrigin)
+				void shareSupervisionHistory(
+					matrixClientService?.getClient?.(),
+					change.sideRoomId,
+					change.supervisorMatrixUserId
+				);
 		} else {
 			void postSupervisorSystemMessage(
 				origin,
@@ -602,6 +650,27 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const showMetaDetails =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
+	// topic, so "Übergabe anbieten" visibly did something. Only the owner
+	// reads it — the server returns the open offer on the owner's status
+	// alone — and never in a practice room.
+	const showsHandoverOffer =
+		isConsultantUser &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		Boolean(activeSession.consultant?.id) &&
+		String(activeSession.consultant?.id) === String(userData?.userId) &&
+		!isPracticeId(activeSession.item.id) &&
+		!isPracticeRoomId(activeSession.item.matrixRoomId) &&
+		offersCaseHandoverIn(activeSession, userData?.agencies);
+	const handoverOffer = useCaseHandoverOfferIndicator({
+		sessionId: activeSession.item.id,
+		actorId: userData?.userId,
+		enabled: showsHandoverOffer,
+		dialogOpen: caseHandover.open,
+		dialogOfferStatus: caseHandover.offerStatus
+	});
 	// FE#2494: the appointment pennant also for anonymous advice seekers.
 	const showAppointmentSlot =
 		activeSession.isSession && (isAskerUser || isConsultantUser);
@@ -693,6 +762,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
+	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
+	   header — the counsellor reads "Ratsuchende:r" under the advice
+	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
+	   Only for a named one-to-one counterpart, never for a group. */
+	const headerRoleLabel =
+		!activeSession.isGroup && headerContactName
+			? translate(
+					isConsultantUser
+						? 'groupChat.info.subscribers.role.asker'
+						: 'groupChat.info.subscribers.role.consultant'
+				)
+			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
 		: headerContactName ||
@@ -730,7 +811,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
-					isSystemUser: isSystemMatrixUser
+					isSystemUser: isSystemMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				})
 			);
 		};
@@ -774,7 +857,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
-		isRegisteredAskerSession
+		isRegisteredAskerSession,
+		activeSession.isGroup,
+		activeSession.item?.moderators
 	]);
 
 	// ADR-002 silent membership: the room lists every counsellor of the
@@ -886,6 +971,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							displayName:
 								headerAvatarDisplayName || headerFallbackLabel,
 							isAsker: !isAskerUser,
+							isCounsellor: isAskerUser,
 							// For an advice seeker the contact IS the counsellor,
 							// so their chosen avatar belongs on the header too.
 							avatarKind: isAskerUser
@@ -929,6 +1015,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			setIsEndChatOverlayActive(false);
 			setEndChatOverlayItem(null);
+			// The practice live-chat tour's last step waits until the
+			// "Chat beendet" dialog is left, so it never opens behind it.
+			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			if (isConsultantUser && isAnonymousChat) {
 				navigate(listPath + getSessionListTab());
 			} else {
@@ -1126,13 +1215,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					</Link>
 				)}
 				<div
+					ref={usernameRef}
 					className={clsx('sessionInfo__username', {
 						'sessionInfo__username--deactivate': !showAskerProfile
 					})}
 				>
 					{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 						(hasConsultantTitle && !showAskerProfile)) && (
-						<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<FittedHeaderTitle subtitle={headerRoleLabel}>
+							{headerTitle}
+						</FittedHeaderTitle>
 					)}
 					{(() => {
 						/* The Figma pill always carries the conversation
@@ -1159,36 +1251,21 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						});
 						const canOpenSupervisorModal =
 							supervisorAddState.mode === 'interactive';
-						/* Practice conversations get the same "+" menu (FE#2545):
-						   "Fälle übergeben" teaches both entries, and the fake
-						   backend answers the handover in memory. */
+						/* Practice conversations get the same "+" menu: the
+						   handover tour teaches it and the fake backend keeps
+						   every write in memory. */
+						const isPracticeConversation =
+							isPracticeId(activeSession.item.id) ||
+							isPracticeRoomId(activeSession.item.matrixRoomId);
 						const canHandOverHere =
-							!untilL &&
-							offersCaseHandoverIn(
-								activeSession,
-								userData?.agencies
-							) &&
-							canRecommendFurtherCounselling({
-								isRejectedCase:
-									Number(activeSession.item.status) ===
-									STATUS_REJECTED,
-								isSessionOwner:
-									Boolean(activeSession.consultant?.id) &&
-									String(activeSession.consultant.id) ===
-										String(userData.userId),
-								isConsultant: !!hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								),
-								isEnquiryList:
-									type === SESSION_LIST_TYPES.ENQUIRY,
-								isSession: Boolean(activeSession.isSession),
-								isGroup: Boolean(activeSession.isGroup),
-								isSupervisor: Boolean(isSupervisor)
-							});
+							!untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
-						const plusOpensMenu = canHandOverHere;
+						const teamTakeover = !isPracticeConversation
+							? props.teamTakeover
+							: undefined;
+						const plusOpensMenu =
+							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
 						   live chats keep their avatar stack. No empty slot is reserved. */
 						const isSearchingForConsultant =
@@ -1258,7 +1335,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										onSupervision={() =>
 											setIsSupervisorModalOpen(true)
 										}
-										onHandover={caseHandover.handleOpen}
+										onHandover={
+											canHandOverHere
+												? caseHandover.handleOpen
+												: undefined
+										}
+										teamTakeover={teamTakeover}
 										onClose={closePlusMenu}
 									/>
 								)}
@@ -1269,7 +1351,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										/* Phone (< 900 px): one avatar + a
 										   compact "+N" — the title keeps the
 										   width it shares with the stack. */
-										maxVisible={density.stackMaxVisible}
+										maxVisible={fittingStackFaces({
+											total: new Set(
+												headerParticipants.map(
+													(p) => p.userId
+												)
+											).size,
+											rowWidth: usernameBounds.width,
+											chromeWidth: TYPE_PILL_CHROME_WIDTH,
+											floor: density.stackMaxVisible
+										})}
 										className="sessionInfo__participants"
 										data-cy="session-header-participants"
 									/>
@@ -1277,9 +1368,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</div>
 						);
 					})()}
+					{/* Frank, 2 Dec 2026: name and role open the Ratsuchendenprofil,
+					    like the menu row. The visible name leads the accessible
+					    name (label in name); the tooltip says what a click does. */}
 					{hasConsultantTitle && showAskerProfile && (
-						<Link to={userProfileLink}>
-							<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<Link
+							to={userProfileLink}
+							className="sessionInfo__profileLink"
+							aria-label={[
+								headerTitle,
+								headerRoleLabel,
+								translate('sessionHeader.openAskerProfile')
+							]
+								.filter(Boolean)
+								.join(', ')}
+							title={translate('sessionHeader.openAskerProfile')}
+							data-cy="session-header-asker-profile"
+						>
+							<FittedHeaderTitle subtitle={headerRoleLabel}>
+								{headerTitle}
+							</FittedHeaderTitle>
 						</Link>
 					)}
 				</div>
@@ -1350,20 +1458,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileSupervisionAction={
-						untilL &&
-						isSupervisionEnabledForCurrentChat &&
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						!activeSession.isGroup &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileSupervisionAction={() =>
-						setIsSupervisorModalOpen(true)
-					}
 					showMobileDeleteAnonymousAccountAction={
 						hasUserAuthority(
 							AUTHORITIES.CONSULTANT_DEFAULT,
@@ -1418,6 +1512,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							shortName={topic.titles?.short}
 						/>
 					)}
+					{showMetaDetails && handoverOffer.indicator && (
+						<CaseHandoverOfferPennant
+							indicator={handoverOffer.indicator}
+							onOpen={() => {
+								// A declined offer is answered: the pennant goes,
+								// the dialog offers the case anew.
+								if (
+									handoverOffer.indicator?.kind === 'declined'
+								)
+									handoverOffer.dismiss();
+								caseHandover.handleOpen();
+							}}
+						/>
+					)}
 					{/* FE#2494: the team chat hangs beside the topic as a
 					    pennant; the name row keeps its width for the name. */}
 					{showMetaDetails &&
@@ -1461,7 +1569,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			<CaseHandoverOffer handover={caseHandover} presentation="dialog" />
 
 			{/* Supervision of this case: the shared "Personen verwalten"
-			    dialog; full screen on the phone. */}
+			    dialog; a bottom sheet on the phone. */}
 			{isSupervisionEnabledForCurrentChat && isSupervisorModalOpen && (
 				<ManagePeopleDialog
 					// A new case starts with a fresh picker.
@@ -1469,7 +1577,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					open
 					onClose={() => setIsSupervisorModalOpen(false)}
 					source={supervisionPeopleSource}
-					fullScreen={untilM}
+					bottomSheet={untilM}
+					onHandover={
+						canHandOverCase &&
+						!isPracticeId(activeSession.item.id) &&
+						!isPracticeRoomId(activeSession.item.matrixRoomId)
+							? () => {
+									setIsSupervisorModalOpen(false);
+									caseHandover.handleOpen();
+								}
+							: undefined
+					}
 				/>
 			)}
 
@@ -1479,6 +1597,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					handleOverlay={handleEndChatOverlayAction}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
+							if (isChatFinished) {
+								emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
+							}
 							setIsEndChatOverlayActive(false);
 							setEndChatOverlayItem(null);
 						}

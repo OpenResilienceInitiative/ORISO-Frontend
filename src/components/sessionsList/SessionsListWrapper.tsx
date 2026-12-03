@@ -21,6 +21,8 @@ import {
 import { useViewportWidth } from '../chatStage/useViewportWidth';
 import { useChatStageOpenPanel } from '../chatStage/ChatStagePanelContext';
 import { SessionListRailProvider } from './SessionListRailContext';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import { isInPlacePush, nextRailSnapOffer } from './railSnapOffer';
 
 interface SessionsListWrapperProps {
 	sessionTypes: SESSION_TYPES;
@@ -100,9 +102,58 @@ export const SessionsListWrapper = ({
 	useEffect(() => {
 		setWidenedBesidePanel(false);
 	}, [openPanel]);
+	// P0 (Frank, 01.12.2026): the snap is offered only for a pane the reader
+	// opens inside the current conversation. A pane that arrives with the
+	// conversation (list click, deep link, auto-open) keeps the list as the
+	// reader sized it — `railSnapOffer.ts`.
+	const location = useLocation();
+	const navigationType = useNavigationType();
+	const [navigation, setNavigation] = useState({
+		key: location.key,
+		path: location.pathname,
+		inPlace: false
+	});
+	const openedInPlace =
+		navigation.key === location.key
+			? navigation.inPlace
+			: isInPlacePush({
+					navigationType,
+					previousPath: navigation.path,
+					path: location.pathname
+				});
+	if (navigation.key !== location.key) {
+		setNavigation({
+			key: location.key,
+			path: location.pathname,
+			inPlace: openedInPlace
+		});
+	}
+	const [snap, setSnap] = useState({
+		panel: openPanel,
+		path: location.pathname,
+		offer: false
+	});
+	const snapOffer =
+		snap.panel === openPanel && snap.path === location.pathname
+			? snap.offer
+			: nextRailSnapOffer({
+					offer: snap.offer,
+					previousPanel: snap.panel,
+					panel: openPanel,
+					conversationChanged: snap.path !== location.pathname,
+					openedInPlace
+				});
+	if (snap.panel !== openPanel || snap.path !== location.pathname) {
+		setSnap({
+			panel: openPanel,
+			path: location.pathname,
+			offer: snapOffer
+		});
+	}
 	const railSnapped =
 		fromL &&
 		panelOpen &&
+		snapOffer &&
 		!widenedBesidePanel &&
 		stageLayout.mode === 'split' &&
 		stageLayout.listMode === 'rail';

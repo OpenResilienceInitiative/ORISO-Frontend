@@ -286,7 +286,8 @@ export const InNarrowConversation: Story = {
 	globals: {
 		viewport: { value: 'phone320' },
 		scheme: 'dark',
-		contrast: 'high'
+		contrast: 'high',
+		textSize: '200'
 	},
 	beforeEach: () => {
 		setRecoveryRuntimeStatus(USER_ID, 'retryable-failure');
@@ -297,11 +298,10 @@ export const InNarrowConversation: Story = {
 				aria-label="Chatverlauf"
 				style={
 					{
-						'--oriso-personal-text-scale': 2,
-						'maxBlockSize': '70dvh',
-						'overflowY': 'auto',
-						'padding': '1rem',
-						'fontSize': '1.75rem'
+						maxBlockSize: '70dvh',
+						overflowY: 'auto',
+						padding: '1rem',
+						fontSize: '0.875rem'
 					} as React.CSSProperties
 				}
 			>

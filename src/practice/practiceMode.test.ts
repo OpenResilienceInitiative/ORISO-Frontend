@@ -25,13 +25,9 @@ import {
 } from './practiceMode';
 import { registerPracticeRestartHandler } from './practiceRestart';
 import { PRACTICE_TOUR_IDS } from './practiceTourIds';
-import {
-	getCaseHandoverOperation,
-	getOrCreateCaseHandoverOperation
-} from '../components/caseHandover/caseHandoverOperationStore';
 
-const ACCEPT = 'consultant-practice-accept';
-const HANDOVER = 'consultant-case-handover';
+const ACCEPT = 'consultant-walkthrough';
+const SUPERVISION = 'consultant-practice-supervision';
 
 const progressBody = (tourId: string) =>
 	JSON.stringify({
@@ -56,57 +52,16 @@ describe('practice mode (module-level core)', () => {
 		globalThis.fetch = originalFetch;
 	});
 
-	it('knows the practice card flow and the Live-Chat, Gesprächskreis, Kalender and "Fälle übergeben" tours (FE#2545)', () => {
-		// The former card "Supervisor hinzufügen" is part of "Fälle übergeben"
-		// now: no progress write for it can be allowed any more.
+	it('knows the two practice flows of the spec, the Live-Chat, Gesprächskreis, Kalender and Zeitstrahl tours (FE#2545) and Teamberatung', () => {
 		expect([...PRACTICE_TOUR_IDS]).toEqual([
 			ACCEPT,
+			SUPERVISION,
 			'consultant-live-chat',
 			'consultant-group-circle',
 			'consultant-calendar',
-			HANDOVER
+			'consultant-timeline',
+			'consultant-team-discussion'
 		]);
-		expect([...PRACTICE_TOUR_IDS]).not.toContain(
-			'consultant-practice-supervision'
-		);
-	});
-
-	it('forgets the offers and requests of practice cases on a new run, a restart and the exit, and keeps real ones (FE#2545)', () => {
-		const offer = (sessionId: number) => ({
-			actorId: 'counsellor',
-			sessionId,
-			kind: 'PUSH' as const,
-			expectedOwnershipRevision: 1,
-			reasonCode: 'CAPACITY',
-			explanation: ''
-		});
-		const practiceOffer = () =>
-			getCaseHandoverOperation({
-				actorId: 'counsellor',
-				sessionId: -1,
-				kind: 'PUSH'
-			});
-		getOrCreateCaseHandoverOperation(offer(4711));
-
-		enterPracticeMode({ tourId: HANDOVER });
-		getOrCreateCaseHandoverOperation(offer(-1));
-		restartPracticeMode();
-		expect(practiceOffer()).toBeUndefined();
-
-		getOrCreateCaseHandoverOperation(offer(-1));
-		enterPracticeMode({ tourId: HANDOVER });
-		expect(practiceOffer()).toBeUndefined();
-
-		getOrCreateCaseHandoverOperation(offer(-1));
-		exitPracticeMode();
-		expect(practiceOffer()).toBeUndefined();
-		expect(
-			getCaseHandoverOperation({
-				actorId: 'counsellor',
-				sessionId: 4711,
-				kind: 'PUSH'
-			})
-		).toBeDefined();
 	});
 
 	it('is inactive until entered, and exit returns to inactive', () => {
@@ -152,7 +107,7 @@ describe('practice mode (module-level core)', () => {
 
 	it('refuses an unknown tour id and installs nothing (fail closed)', () => {
 		expect(() =>
-			enterPracticeMode({ tourId: 'consultant-walkthrough' })
+			enterPracticeMode({ tourId: 'consultant-mail-counselling' })
 		).toThrow(/practice tour/i);
 		expect(() => enterPracticeMode({ tourId: '' })).toThrow();
 		expect(isPracticeMode()).toBe(false);
@@ -193,13 +148,13 @@ describe('practice mode (module-level core)', () => {
 			await expect(
 				globalThis.fetch(endpoints.tutorialProgress, {
 					method: 'PUT',
-					body: progressBody(HANDOVER)
+					body: progressBody(SUPERVISION)
 				})
 			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
 			await expect(
 				globalThis.fetch(endpoints.tutorialProgress, {
 					method: 'PUT',
-					body: progressBody('consultant-walkthrough')
+					body: progressBody('consultant-mail-counselling')
 				})
 			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
 		});
@@ -228,10 +183,10 @@ describe('practice mode (module-level core)', () => {
 			const wrapped = globalThis.fetch;
 			const firstRun = getPracticeSnapshot().session.runId;
 
-			enterPracticeMode({ tourId: HANDOVER });
+			enterPracticeMode({ tourId: SUPERVISION });
 
 			expect(globalThis.fetch).toBe(wrapped);
-			expect(getPracticeSnapshot().session.tourId).toBe(HANDOVER);
+			expect(getPracticeSnapshot().session.tourId).toBe(SUPERVISION);
 			expect(getPracticeSnapshot().session.runId).toBeGreaterThan(
 				firstRun
 			);
@@ -243,7 +198,7 @@ describe('practice mode (module-level core)', () => {
 			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
 			await globalThis.fetch(endpoints.tutorialProgress, {
 				method: 'PUT',
-				body: progressBody(HANDOVER)
+				body: progressBody(SUPERVISION)
 			});
 		});
 

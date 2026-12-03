@@ -52,6 +52,12 @@ export interface HoverScrollArrowsProps {
 	 * shown while the row overflows, disabled at either end.
 	 */
 	'placement'?: 'overlay' | 'below';
+	/**
+	 * `overlay` only: the round buttons alone, without the translucent strip
+	 * behind them. For slim rows such as the filter icons, where the strip's
+	 * square ends looked hard (Frank 2026-11-30).
+	 */
+	'bare'?: boolean;
 	/** Accessible names; default "scroll previous / next". */
 	'labels'?: { previous: string; next: string };
 	'className'?: string;
@@ -202,6 +208,8 @@ export interface EdgeArrowProps {
 	/** Distance from the edge, e.g. to sit right of a sticky first column. */
 	'inset'?: number;
 	'buttonRef'?: React.Ref<HTMLButtonElement>;
+	/** Only the button, no translucent strip behind it. */
+	'bare'?: boolean;
 	'data-cy'?: string;
 }
 
@@ -217,6 +225,7 @@ export const EdgeArrow = ({
 	onClick,
 	inset = 0,
 	buttonRef,
+	bare = false,
 	'data-cy': dataCy = 'hover-scroll-arrows'
 }: EdgeArrowProps) => {
 	const isStart = side === 'start';
@@ -234,7 +243,7 @@ export const EdgeArrow = ({
 				'top': 0,
 				'bottom': 0,
 				[isStart ? 'left' : 'right']: inset,
-				'width': STRIP_WIDTH,
+				'width': bare ? BUTTON_SIZE : STRIP_WIDTH,
 				'alignItems': 'center',
 				'justifyContent': 'center',
 				'pointerEvents': 'none',
@@ -258,16 +267,19 @@ export const EdgeArrow = ({
 					transform: 'none'
 				},
 				// The translucent strip: the surface colour fading out
-				// towards the cards, so the arrow reads on any motif.
-				'&::before': {
-					content: '""',
-					position: 'absolute',
-					inset: 0,
-					opacity: 0.85,
-					background: `linear-gradient(to ${
-						isStart ? 'right' : 'left'
-					}, ${orisoInputColors.surface}, transparent)`
-				}
+				// towards the cards, so the arrow reads on any motif. A bare
+				// arrow lifts its button with a shadow instead.
+				'&::before': bare
+					? { display: 'none' }
+					: {
+							content: '""',
+							position: 'absolute',
+							inset: 0,
+							opacity: 0.85,
+							background: `linear-gradient(to ${
+								isStart ? 'right' : 'left'
+							}, ${orisoInputColors.surface}, transparent)`
+						}
 			}}
 		>
 			<ButtonBase
@@ -284,7 +296,10 @@ export const EdgeArrow = ({
 					'bgcolor': orisoInputColors.surface,
 					'color': orisoInputColors.primary,
 					'border': `1px solid ${orisoInputColors.outline}`,
-					'opacity': 0.8,
+					'opacity': bare ? 1 : 0.8,
+					'boxShadow': bare
+						? '0 1px 3px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.12)'
+						: 'none',
 					'transition': `opacity ${FADE}, background-color ${FADE}, transform ${POP}`,
 					'&:hover': {
 						opacity: 1,
@@ -327,6 +342,7 @@ export const HoverScrollArrows = ({
 	edgeZone = 120,
 	startInset = 0,
 	placement = 'overlay',
+	bare = false,
 	labels,
 	className,
 	'data-cy': dataCy = 'hover-scroll-arrows',
@@ -464,6 +480,29 @@ export const HoverScrollArrows = ({
 		[below, edgeZone, startInset, targetRef]
 	);
 
+	// A sideways wheel (two fingers on a trackpad) over an arrow button
+	// would stop at the button, which is not part of the row: hand it on.
+	const onWheel = useCallback(
+		(event: React.WheelEvent<HTMLElement>) => {
+			const track = targetRef.current;
+			if (
+				!track ||
+				(event.target instanceof Node &&
+					track.contains(event.target)) ||
+				Math.abs(event.deltaX) <= Math.abs(event.deltaY)
+			) {
+				return;
+			}
+			// Instant, like the native trackpad scroll: the row's smooth
+			// scrolling would restart on every wheel event and barely move.
+			track.scrollTo({
+				left: track.scrollLeft + event.deltaX,
+				behavior: 'instant'
+			});
+		},
+		[targetRef]
+	);
+
 	const step = (direction: ScrollDirection) => {
 		if (onStep) {
 			onStep(direction);
@@ -539,6 +578,7 @@ export const HoverScrollArrows = ({
 				near={near === side}
 				inset={isStart ? startInset : 0}
 				buttonRef={isStart ? previousRef : nextRef}
+				bare={bare}
 				label={label(isStart)}
 				onClick={() => step(isStart ? -1 : 1)}
 				data-cy={dataCy}
@@ -555,6 +595,7 @@ export const HoverScrollArrows = ({
 			data-cy={dataCy}
 			onPointerMove={onPointerMove}
 			onPointerLeave={() => setNear(null)}
+			onWheel={onWheel}
 			sx={[
 				{
 					// A column, so the wrapped track lays out exactly as it

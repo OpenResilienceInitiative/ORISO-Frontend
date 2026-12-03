@@ -682,6 +682,30 @@ describe('chatTransportService sendTextMessage (Matrix-only transport)', () => {
 		).rejects.toThrow('Matrix client not initialized');
 	});
 
+	// A failed SDK send surfaces unchanged: no fallback path, no metadata
+	// notification for a message that never arrived (replaces the retired
+	// Cypress spec matrix-send-message-privacy, FE#2572).
+	it('rejects with the SDK error and sends no notification when the Matrix send fails', async () => {
+		const failure = new Error('SDK send failed');
+		const override = {
+			getClient: () => createFakeMatrixClient(),
+			sendMessage: vi.fn(() => Promise.reject(failure))
+		} as any;
+
+		await expect(
+			chatTransportService.sendTextMessage({
+				roomIdOrSessionId: ROOM_ID,
+				message: 'secret text',
+				sendMailNotification: true,
+				isEncrypted: false,
+				matrixRoomId: ROOM_ID,
+				matrixClientServiceOverride: override
+			})
+		).rejects.toBe(failure);
+		expect(override.sendMessage).toHaveBeenCalledTimes(1);
+		expect(apiPostMessageEventNotification).not.toHaveBeenCalled();
+	});
+
 	it('refreshes a stale pre-accept session to resolve its Matrix room before sending', async () => {
 		apiGetSessionRoomBySessionId.mockResolvedValueOnce({
 			sessions: [{ session: { id: 42, matrixRoomId: ROOM_ID } }]
@@ -833,6 +857,40 @@ describe('chatTransportService team attachment notifications', () => {
 		expect(postNotification).toHaveBeenCalledWith(
 			expect.objectContaining({ roomId: ROOM_ID, teamDiscussion: true })
 		);
+	});
+
+	// The attachment notification carries metadata only: never the file name,
+	// its contents or a preview (replaces the retired Cypress spec
+	// matrix-send-message-privacy, FE#2572).
+	it('posts attachment notifications without the file name, contents or previews', async () => {
+		const postNotification = vi.fn(() => Promise.resolve({}));
+		setMatrixClientServiceRef({
+			getClient: () => ({}),
+			sendFileMessage: vi.fn(() => Promise.resolve({ event_id: '$file' }))
+		} as any);
+
+		await chatTransportService.sendFileMessage(
+			ROOM_ID,
+			new File(['secret body'], 'case-note.txt', { type: 'text/plain' }),
+			{
+				threadRootId: '$root',
+				supervisorMessage: true,
+				senderDisplayName: 'Counsellor',
+				postMessageEventNotification: postNotification
+			}
+		);
+
+		expect(postNotification).toHaveBeenCalledTimes(1);
+		const serialized = JSON.stringify(postNotification.mock.calls);
+		expect(serialized).not.toContain('case-note');
+		expect(serialized).not.toContain('secret body');
+		const body = (postNotification.mock.calls[0] as unknown[])[0] as Record<
+			string,
+			unknown
+		>;
+		expect(body).toMatchObject({ roomId: ROOM_ID, matrixRoom: true });
+		expect(body.messagePreview ?? null).toBeNull();
+		expect(body.threadParentPreview ?? null).toBeNull();
 	});
 
 	it('forwards the thread root to the Matrix file sender', async () => {
@@ -1475,6 +1533,28 @@ describe('getMyMatrixRoomMembership / onMatrixInitialSync', () => {
 		).toBeNull();
 	});
 
+	// FE#2694: only a room the first sync has not reached yet is "loading";
+	// without a client, or once the sync is through, nothing is pending.
+	it('treats a room as pending only while the first sync is still running', () => {
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({}, false)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(true);
+
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({ [ROOM_ID]: 'join' }, false)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+
+		setMatrixClientServiceRef({
+			getClient: () => clientWith({}, true)
+		} as any);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+
+		setMatrixClientServiceRef(null);
+		expect(chatTransportService.isMatrixRoomPending(ROOM_ID)).toBe(false);
+	});
+
 	it('calls back once when the first sync completes', () => {
 		const client = clientWith({}, false);
 		setMatrixClientServiceRef({ getClient: () => client } as any);
@@ -1511,5 +1591,68 @@ describe('getMyMatrixRoomMembership / onMatrixInitialSync', () => {
 		client.emitSync('SYNCING');
 		client.emitSync('SYNCING');
 		expect(synced).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('matrixRoomWindowHoldsStateBeforeMoreHistory (Dev test 2 Dec 2026)', () => {
+	afterEach(() => setMatrixClientServiceRef(null));
+
+	type Fake = { isState: () => boolean };
+	const message: Fake = { isState: () => false };
+	const state: Fake = { isState: () => true };
+	const times = (event: Fake, count: number) =>
+		Array.from({ length: count }, () => event);
+	const withWindow = (events: Fake[], token: string | null = 'older') => {
+		const live = {
+			getEvents: () => events,
+			getPaginationToken: () => token
+		};
+		const room = { roomId: ROOM_ID, getLiveTimeline: () => live };
+		const client = {
+			getRoom: () => room,
+			scrollback: vi.fn(async () => room)
+		};
+		setMatrixClientServiceRef({
+			getClient: () => client,
+			waitUntilReady: async () => {}
+		} as any);
+		return events;
+	};
+	const check = () =>
+		chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+			ROOM_ID
+		);
+
+	it('is true when handover state took message slots of a full sync window', () => {
+		withWindow([...times(message, 16), ...times(state, 4)]);
+		expect(check()).toBe(true);
+	});
+
+	it('is false for one state event beside a full window of messages (#1718)', () => {
+		withWindow([...times(message, 20), state]);
+		expect(check()).toBe(false);
+	});
+
+	it('is false for a window of plain messages (#1718 contract)', () => {
+		withWindow(times(message, 20));
+		expect(check()).toBe(false);
+	});
+
+	it('is false for a young room whose whole history fits the window', () => {
+		withWindow([...times(state, 6), ...times(message, 5)]);
+		expect(check()).toBe(false);
+	});
+
+	it('is false when the window already reaches the start of the room', () => {
+		withWindow([...times(message, 16), ...times(state, 4)], null);
+		expect(check()).toBe(false);
+	});
+
+	it('ignores events that earlier back-pagination added to the live timeline', async () => {
+		const events = withWindow(times(message, 20));
+		await chatTransportService.loadEarlierMatrixRoomMessages(ROOM_ID);
+		// The older page brought room creation state in front of the window.
+		events.unshift(...times(state, 6), ...times(message, 10));
+		expect(check()).toBe(false);
 	});
 });

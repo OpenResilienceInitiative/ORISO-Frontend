@@ -48,6 +48,12 @@ function NavigationAndTheme() {
 			<button type="button" onClick={() => navigate('/registration')}>
 				Visit registration
 			</button>
+			<button
+				type="button"
+				onClick={() => navigate('/sessions/user/view')}
+			>
+				Open the app
+			</button>
 		</>
 	);
 }
@@ -146,7 +152,13 @@ describe('system appearance on login', () => {
 		expect(document.body.style.getPropertyValue('--m3-primary')).toBe(
 			dark['--m3-primary']
 		);
+		// W2 (Frank, 1 Dec 2026): login and registration share the scheme.
 		fireEvent.click(screen.getByText('Visit registration'));
+		expect(screen.getByText('dark')).not.toBeNull();
+		expect(document.body.style.getPropertyValue('--m3-primary')).toBe(
+			dark['--m3-primary']
+		);
+		fireEvent.click(screen.getByText('Open the app'));
 		expect(screen.getByText('light')).not.toBeNull();
 		expect(
 			document.documentElement.hasAttribute('data-oriso-system-login')
@@ -220,10 +232,48 @@ describe('system appearance on login', () => {
 		expect(document.body.hasAttribute('data-oriso-login-dark')).toBe(false);
 	});
 
-	it('clears a bootstrap marker from any route other than the login', () => {
+	/* W2/W8 (Frank, 1 Dec 2026): every page before sign-in follows the
+	   device scheme the way the login does, so going from the dark login to
+	   the topics is not suddenly light. */
+	it.each([
+		'/login',
+		'/registration',
+		'/registration/topic-selection',
+		'/schulden/registration/zipcode',
+		'/themen',
+		'/invite/abc123',
+		'/invite/abc123/schulden',
+		'/account-invite/abc123',
+		'/dpa-sign/abc123',
+		'/password-reset',
+		'/password-reset/confirm',
+		'/impressum',
+		'/datenschutz'
+	])('follows a dark device on %s', (path) => {
+		simulateSystemDark(true);
+		render(renderRoute(path));
+		expect(document.body.hasAttribute('data-oriso-login-dark')).toBe(true);
+		expect(
+			document.documentElement.hasAttribute('data-oriso-system-login')
+		).toBe(true);
+		expect(screen.getByText('dark')).not.toBeNull();
+	});
+
+	it.each(['/sessions/user/view', '/profile', '/theme-demo'])(
+		'leaves %s to the signed-in app',
+		(path) => {
+			simulateSystemDark(true);
+			render(renderRoute(path));
+			expect(document.body.hasAttribute('data-oriso-login-dark')).toBe(
+				false
+			);
+		}
+	);
+
+	it('clears a bootstrap marker from any route after sign-in', () => {
 		simulateSystemDark(true);
 		document.documentElement.setAttribute('data-oriso-system-login', '');
-		render(renderRoute('/registration'));
+		render(renderRoute('/sessions/user/view'));
 		expect(
 			document.documentElement.hasAttribute('data-oriso-system-login')
 		).toBe(false);

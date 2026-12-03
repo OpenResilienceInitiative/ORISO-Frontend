@@ -1,0 +1,12 @@
+// ADR-024 #6 (#2716): the help before the first case is the pane with no
+// conversation selected (`.session--empty` + EmptyState); only the short
+// text under the headline is its own.
+.caseHandoverSearchHelp {
+	&__text {
+		max-width: var(--empty-state-headline-width);
+		margin: $grid-base 0 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: $font-size-primary;
+		line-height: $line-height-primary;
+	}
+}

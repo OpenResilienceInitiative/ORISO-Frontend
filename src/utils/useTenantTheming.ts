@@ -230,7 +230,14 @@ const useTenantTheming = ({
 					// feature flag but still only the tenant service knows it.
 					...(tenant?.internalGroupChat && {
 						internalGroupChat: tenant.internalGroupChat
-					})
+					}),
+					// The avatar sets the admin chose (ORISO-Admin#1527): only
+					// these, the single-domain stand keeps the app's own look.
+					theming: {
+						avatarSetAskers: tenant?.theming?.avatarSetAskers,
+						avatarSetCounsellors:
+							tenant?.theming?.avatarSetCounsellors
+					}
 				} as any);
 			} else {
 				// ToDo: See VIC-428 + VIC-427

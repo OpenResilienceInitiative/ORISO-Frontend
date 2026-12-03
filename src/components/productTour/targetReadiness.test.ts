@@ -1,6 +1,10 @@
 // @vitest-environment oriso-jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { bringTargetIntoView, waitForTarget } from './targetReadiness';
+import {
+	bringTargetIntoView,
+	followTargetPosition,
+	waitForTarget
+} from './targetReadiness';
 
 afterEach(() => {
 	document.body.innerHTML = '';
@@ -89,5 +93,153 @@ describe('bringTargetIntoView', () => {
 
 	it('ignores a missing target', () => {
 		expect(() => bringTargetIntoView(null)).not.toThrow();
+	});
+
+	/**
+	 * FE#2545: on a 1440 px desktop the Zeitstrahl's chip row is wider than
+	 * its 376 px scroller, so "Alle als gelesen markieren" sits inside the
+	 * window but cut off by the row. The spotlight would light an invisible
+	 * button; the row is scrolled first, at once, because the scroller
+	 * animates (`scroll-behavior: smooth`) and the spotlight is measured
+	 * right after.
+	 */
+	const scroller = (rect: Partial<DOMRect>, overflowX: string) => {
+		const element = document.createElement('div');
+		element.style.overflowX = overflowX;
+		element.getBoundingClientRect = () =>
+			({ top: 80, bottom: 150, ...rect }) as DOMRect;
+		Object.defineProperty(element, 'scrollWidth', { value: 496 });
+		Object.defineProperty(element, 'clientWidth', { value: 376 });
+		// The sideways-row reveal runs after this one; jsdom has no scrollTo.
+		element.scrollTo = vi.fn();
+		document.body.appendChild(element);
+		return element;
+	};
+
+	it('scrolls a chip row at once when it cuts the target off', () => {
+		const row = scroller({ left: 97, right: 473 }, 'auto');
+		const element = target({ top: 92, bottom: 140, left: 545, right: 593 });
+		row.appendChild(element);
+		bringTargetIntoView(element);
+		expect(element.scrollIntoView).toHaveBeenCalledWith({
+			block: 'nearest',
+			inline: 'nearest',
+			behavior: 'instant'
+		});
+	});
+
+	it('leaves a target alone that its scrolling row shows in full', () => {
+		const row = scroller({ left: 97, right: 473 }, 'auto');
+		const element = target({ top: 92, bottom: 140, left: 377, right: 425 });
+		row.appendChild(element);
+		bringTargetIntoView(element);
+		expect(element.scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it('does not scroll a container that only hides its overflow', () => {
+		const row = scroller({ left: 97, right: 473 }, 'hidden');
+		const element = target({ top: 92, bottom: 140, left: 545, right: 593 });
+		row.appendChild(element);
+		bringTargetIntoView(element);
+		expect(element.scrollIntoView).not.toHaveBeenCalled();
+	});
+});
+
+describe('bringTargetIntoView in a sideways row', () => {
+	const rowWith = (chipRect: Partial<DOMRect>) => {
+		const row = document.createElement('div');
+		row.style.overflowX = 'auto';
+		Object.defineProperty(row, 'scrollWidth', { value: 800 });
+		Object.defineProperty(row, 'clientWidth', { value: 400 });
+		row.getBoundingClientRect = () =>
+			({ top: 80, bottom: 120, left: 100, right: 500 }) as DOMRect;
+		row.scrollLeft = 20;
+		row.scrollTo = vi.fn();
+		const chip = document.createElement('a');
+		chip.getBoundingClientRect = () =>
+			({ top: 84, bottom: 116, ...chipRect }) as DOMRect;
+		chip.scrollIntoView = vi.fn();
+		row.appendChild(chip);
+		document.body.appendChild(row);
+		return { row, chip };
+	};
+
+	it('moves the row at once so a chip cut at its right edge shows whole', () => {
+		const { row, chip } = rowWith({ left: 460, right: 560 });
+		bringTargetIntoView(chip);
+		expect(row.scrollTo).toHaveBeenCalledWith({
+			left: 80,
+			behavior: 'instant'
+		});
+	});
+
+	it('moves the row back for a chip cut at its left edge', () => {
+		const { row, chip } = rowWith({ left: 70, right: 170 });
+		bringTargetIntoView(chip);
+		expect(row.scrollTo).toHaveBeenCalledWith({
+			left: -10,
+			behavior: 'instant'
+		});
+	});
+
+	it('leaves the row alone when the chip already shows whole', () => {
+		const { row, chip } = rowWith({ left: 200, right: 300 });
+		bringTargetIntoView(chip);
+		expect(row.scrollTo).not.toHaveBeenCalled();
+	});
+});
+
+describe('followTargetPosition', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	const movable = () => {
+		const pane = document.createElement('div');
+		const target = document.createElement('a');
+		let left = 300;
+		target.getBoundingClientRect = () =>
+			({ left, top: 80, width: 80, height: 30 }) as DOMRect;
+		pane.appendChild(target);
+		document.body.appendChild(pane);
+		return { pane, target, moveTo: (x: number) => (left = x) };
+	};
+
+	it('reports a move when the pane around the target scrolls', () => {
+		const { pane, target, moveTo } = movable();
+		const onMove = vi.fn();
+		const stop = followTargetPosition(target, onMove);
+		moveTo(240);
+		pane.dispatchEvent(new Event('scroll'));
+		expect(onMove).toHaveBeenCalledTimes(1);
+		stop();
+	});
+
+	it('ignores a scroll somewhere else on the page', () => {
+		const { target, moveTo } = movable();
+		const elsewhere = document.createElement('div');
+		document.body.appendChild(elsewhere);
+		const onMove = vi.fn();
+		const stop = followTargetPosition(target, onMove);
+		moveTo(240);
+		elsewhere.dispatchEvent(new Event('scroll'));
+		expect(onMove).not.toHaveBeenCalled();
+		stop();
+	});
+
+	it('catches a layout shift without any scroll', () => {
+		vi.useFakeTimers();
+		const { target, moveTo } = movable();
+		const onMove = vi.fn();
+		const stop = followTargetPosition(target, onMove);
+		vi.advanceTimersByTime(300);
+		expect(onMove).not.toHaveBeenCalled();
+		moveTo(250);
+		vi.advanceTimersByTime(300);
+		expect(onMove).toHaveBeenCalledTimes(1);
+		stop();
+		moveTo(200);
+		vi.advanceTimersByTime(600);
+		expect(onMove).toHaveBeenCalledTimes(1);
 	});
 });

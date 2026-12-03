@@ -1,8 +1,14 @@
 /** Story-only historical tutorial; production waiting sessions mount BreathingCompanionHost. */
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 
 import { BreathingTutorialCard } from './BreathingTutorialCard';
 import { phone390Globals } from '../message/messageStoryShell';
+import {
+	forceState,
+	inkContrast,
+	type PseudoState
+} from '../../../.storybook/stateContrast';
 
 /**
  * The breathing tutorial — the three Carimat cards an advice seeker sees in the
@@ -52,4 +58,42 @@ export const Exhale: Story = { args: { phase: 'exhale' } };
 export const Mobile: Story = {
 	args: { phase: 'inhale' },
 	globals: phone390Globals
+};
+
+const STATES: Array<PseudoState | 'rest'> = ['rest', 'hover', 'active'];
+
+/** Both actions stay readable in rest, hover and pressed (4.5:1). */
+const playActionContrast: Story['play'] = async ({ canvasElement }) => {
+	const failures: string[] = [];
+	for (const button of Array.from(
+		canvasElement.querySelectorAll<HTMLElement>(
+			'.breathingTutorialCard__actions button'
+		)
+	)) {
+		for (const state of STATES) {
+			const undo =
+				state === 'rest' ? () => {} : forceState(button, state);
+			const { ink, fill, ratio } = inkContrast(button);
+			undo();
+			if (ratio < 4.5)
+				failures.push(
+					`${button.className} ${state}: ${ink} on ${fill} = ${ratio.toFixed(2)}:1`
+				);
+		}
+	}
+	await expect(failures).toEqual([]);
+};
+
+/** Dark scheme: "Abbrechen" keeps its paired ink on hover. */
+export const ActionsDarkHover: Story = {
+	args: { phase: 'inhale' },
+	globals: { scheme: 'dark' },
+	play: playActionContrast
+};
+
+/** Light scheme, same check. */
+export const ActionsLightHover: Story = {
+	args: { phase: 'inhale' },
+	globals: { scheme: 'light' },
+	play: playActionContrast
 };

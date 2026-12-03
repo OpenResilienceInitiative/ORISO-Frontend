@@ -216,52 +216,20 @@ describe('SessionMenu — Beratung übergeben (#2250)', () => {
 		expect(items[recommendAt + 1]).toContain(HANDOVER);
 	});
 
-	it('sits in the folded "Beratung weitergeben" group, closed until opened', () => {
+	it('sits in the "Kolleg:innen einbeziehen" section, visible without a fold (Variant A)', () => {
 		renderMenu({
 			user: counsellor,
 			activeSession: oneOnOne(sessionItem(1))
 		});
 		fireEvent.click(screen.getAllByRole('button', { name: 'app.menu' })[0]);
-		const toggle = screen.getByRole('button', {
-			name: 'sessionMenu.group.handover'
+		const section = screen.getByRole('group', {
+			name: 'sessionMenu.section.colleagues'
 		});
-		expect(toggle.getAttribute('aria-expanded')).toBe('false');
-		expect(screen.queryByRole('button', { name: HANDOVER })).toBeNull();
-		fireEvent.click(toggle);
-		expect(toggle.getAttribute('aria-expanded')).toBe('true');
-		expect(screen.getByRole('button', { name: HANDOVER })).toBeTruthy();
-	});
-
-	it('starts with the group closed again on the next opening', () => {
-		renderMenu({
-			user: counsellor,
-			activeSession: oneOnOne(sessionItem(1))
-		});
-		const trigger = screen.getAllByRole('button', { name: 'app.menu' })[0];
-		const handoverToggle = () =>
-			screen.getByRole('button', { name: 'sessionMenu.group.handover' });
-		fireEvent.click(trigger);
-		fireEvent.click(handoverToggle());
-		expect(handoverToggle().getAttribute('aria-expanded')).toBe('true');
-		fireEvent.click(trigger);
-		fireEvent.click(trigger);
-		expect(handoverToggle().getAttribute('aria-expanded')).toBe('false');
-	});
-
-	it('lets ArrowDown move past the closed group to the next row', () => {
-		renderMenu({
-			user: counsellor,
-			activeSession: oneOnOne(sessionItem(1))
-		});
-		fireEvent.click(screen.getAllByRole('button', { name: 'app.menu' })[0]);
-		const toggle = screen.getByRole('button', {
-			name: 'sessionMenu.group.handover'
-		});
-		toggle.focus();
-		fireEvent.keyDown(toggle, { key: 'ArrowDown' });
-		const focused = document.activeElement as HTMLElement;
-		expect(focused).not.toBe(toggle);
-		expect(focused.closest('[hidden]')).toBeNull();
+		expect(section.hasAttribute('hidden')).toBe(false);
+		expect(
+			within(section).getByRole('button', { name: HANDOVER })
+		).toBeTruthy();
+		expect(document.querySelector('#flyout [aria-expanded]')).toBeNull();
 	});
 
 	it.each([
@@ -303,15 +271,34 @@ describe('SessionMenu — Beratung übergeben (#2250)', () => {
 		expect(document.body.textContent).not.toContain(HANDOVER);
 	});
 
-	it('is still offered in an older team case once its centre chose case handover', () => {
+	it('is still offered in a case handover case after its centre chose Teamberatung', () => {
 		renderMenu({
-			user: { ...counsellor, agencies: [{ id: 5, teamAgency: false }] },
+			user: { ...counsellor, agencies: [{ id: 5, teamAgency: true }] },
 			activeSession: oneOnOne(
-				sessionItem(1, { isTeamSession: true, agencyId: 5 })
+				sessionItem(1, {
+					caseSharingModel: 'CASE_HANDOVER',
+					agencyId: 5
+				})
 			)
 		});
 		expect(document.body.textContent).toContain(HANDOVER);
 	});
+
+	it.each(['NONE', 'TEAM_COUNSELLING'])(
+		'is not offered in a case stamped %s, whatever the centre chose since',
+		(caseSharingModel) => {
+			renderMenu({
+				user: {
+					...counsellor,
+					agencies: [{ id: 5, teamAgency: false }]
+				},
+				activeSession: oneOnOne(
+					sessionItem(1, { caseSharingModel, agencyId: 5 })
+				)
+			});
+			expect(document.body.textContent).not.toContain(HANDOVER);
+		}
+	);
 
 	it('opens the same handover dialog as the profile button', async () => {
 		renderMenu({

@@ -20,7 +20,8 @@
 		fill: currentColor;
 	}
 
-	&:hover:not(:disabled) {
+	/* ADR-023: only a real, enabled button reacts on hover. */
+	&:is(button):hover:not(:disabled, [aria-disabled='true']) {
 		filter: brightness(0.95);
 	}
 

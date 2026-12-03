@@ -16,6 +16,7 @@ import type {
 import type { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
 import type { AvatarIdentity } from '../../utils/avatarChoice';
 import { decodeUsername } from '../../utils/encryptionHelpers';
+import { SEARCH_TERM_SEPARATOR, searchTermsOf } from './selectionSearchQuery';
 
 export type SessionSearchPersonRole = 'asker' | 'consultant';
 
@@ -242,10 +243,16 @@ export const roleOfSearchWord = (
 	return null;
 };
 
-/** The one text match for the People panel and the session list. */
+/**
+ * The one text match for the People panel and the session list. A refined
+ * search ("Carlotta + Marge Simpson", FE#2718) matches only when every term
+ * does.
+ */
 export const searchTextMatches = (haystack: string, query: string) => {
-	const needle = query.trim().toLowerCase();
-	return !needle || haystack.toLowerCase().includes(needle);
+	const lower = haystack.toLowerCase();
+	return searchTermsOf(query).every((term) =>
+		lower.includes(term.toLowerCase())
+	);
 };
 
 const topicNameOf = (
@@ -310,14 +317,16 @@ export const sessionMatchesSearchText = (
 	query: string,
 	{ roleLabels, internalNames }: SessionSearchTextOptions = {}
 ): boolean => {
-	if (!query.trim()) return true;
-	const role = roleOfSearchWord(query, roleLabels);
-	if (role === 'asker') return Boolean(raw.user);
-	if (role === 'consultant') return Boolean(raw.consultant);
-	return searchTextMatches(
-		sessionSearchText(raw, extended, { internalNames }),
-		query
-	);
+	const terms = searchTermsOf(query);
+	if (!terms.length) return true;
+	let haystack: string | undefined;
+	return terms.every((term) => {
+		const role = roleOfSearchWord(term, roleLabels);
+		if (role === 'asker') return Boolean(raw.user);
+		if (role === 'consultant') return Boolean(raw.consultant);
+		haystack ??= sessionSearchText(raw, extended, { internalNames });
+		return searchTextMatches(haystack, term);
+	});
 };
 
 /**
@@ -390,21 +399,26 @@ export const textAxisQuery = (
 	roleLabels?: SessionSearchRoleLabels
 ): string => {
 	if (!query.trim() || !pickedPeople.length) return query;
-	if (roleOfSearchWord(query, roleLabels) !== null) return '';
 	const nameWords = pickedPeople.flatMap(nameWordsOf);
-	const needle = query.trim().toLowerCase();
-	if (nameWords.some((word) => word.startsWith(needle))) return '';
-	return query
-		.trim()
-		.split(/\s+/)
-		.filter((word) => {
-			const lower = word.toLowerCase();
-			return (
-				roleOfSearchWord(word, roleLabels) === null &&
-				!nameWords.some((name) => name.startsWith(lower))
-			);
+	// FE#2718: each term of a refined search on its own.
+	return searchTermsOf(query)
+		.map((term) => {
+			if (roleOfSearchWord(term, roleLabels) !== null) return '';
+			const needle = term.toLowerCase();
+			if (nameWords.some((word) => word.startsWith(needle))) return '';
+			return term
+				.split(/\s+/)
+				.filter((word) => {
+					const lower = word.toLowerCase();
+					return (
+						roleOfSearchWord(word, roleLabels) === null &&
+						!nameWords.some((name) => name.startsWith(lower))
+					);
+				})
+				.join(' ');
 		})
-		.join(' ');
+		.filter(Boolean)
+		.join(SEARCH_TERM_SEPARATOR);
 };
 
 /** Server queries that find all of a person's cases: username, else names. */

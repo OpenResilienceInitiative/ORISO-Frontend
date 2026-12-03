@@ -14,6 +14,8 @@ export interface SessionCardGeometry {
 	mark: number;
 	/** Text keeps this far clear of the marks from the second line on. */
 	trailingClearance: number;
+	/** The name ends this far from the inset: the ⋮ menu column (48 px pill + 12 px gap). */
+	nameClearance: number;
 }
 
 export const SESSION_CARD_GEOMETRY: SessionCardGeometry = {
@@ -25,7 +27,8 @@ export const SESSION_CARD_GEOMETRY: SessionCardGeometry = {
 	ink: 3,
 	inset: 16,
 	mark: 24,
-	trailingClearance: 24
+	trailingClearance: 24,
+	nameClearance: 60
 };
 
 /**
@@ -50,17 +53,30 @@ export const sessionCardPreviewIndents = (g: SessionCardGeometry): number[] => {
 	);
 };
 
+/** In px at 100 %; see `sessionCardBodyHeightCss` for the scaled value. */
 export const sessionCardBodyHeight = (g: SessionCardGeometry): number =>
 	g.nameLine +
 	g.previewLine * g.previewLines +
 	(g.mark - g.previewLine) / 2 +
 	g.inset;
 
+/**
+ * The numbers are design px at 100 % text size. Everything that holds a line
+ * of text (name line, preview lines, marks) is written out in rem so it follows
+ * Profil → Anzeige → Textgröße (root font-size) and no line runs into the next.
+ */
+export const cardRem = (px: number): string =>
+	px === 0 ? '0' : `${Math.round((px / 16) * 10000) / 10000}rem`;
+
+/** The body height as CSS: the text part in rem, the bottom inset in px. */
+export const sessionCardBodyHeightCss = (g: SessionCardGeometry): string =>
+	`calc(${cardRem(sessionCardBodyHeight(g) - g.inset)} + ${g.inset}px)`;
+
 /** One polygon step per preview line, for the avatar's `shape-outside`. */
 export const sessionCardShapeOutside = (g: SessionCardGeometry): string => {
 	const points = sessionCardPreviewIndents(g).flatMap((x, line) => [
-		`${x}px ${line === 0 ? 0 : `${line * g.previewLine}px`}`,
-		`${x}px ${(line + 1) * g.previewLine}px`
+		`${x}px ${cardRem(line * g.previewLine)}`,
+		`${x}px ${cardRem((line + 1) * g.previewLine)}`
 	]);
-	return `polygon(0 0, ${points.join(', ')}, 0 ${g.previewLine * g.previewLines}px)`;
+	return `polygon(0 0, ${points.join(', ')}, 0 ${cardRem(g.previewLine * g.previewLines)})`;
 };

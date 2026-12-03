@@ -11,7 +11,6 @@ import {
 	useState
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import { ReactComponent as OpenInNewIcon } from '../../resources/img/icons/open-in-new-tab.svg';
 import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
@@ -31,6 +30,7 @@ import { useActiveListItem } from '../../hooks/useActiveListItem';
 import {
 	filterTimelineItems,
 	getFamiliesInFeed,
+	selectFamilyFeedSource,
 	TIMELINE_KIND_ORDER,
 	TimelineFamilyFilter,
 	TimelineKindId,
@@ -55,7 +55,7 @@ import {
 import {
 	applyTimelineFilter,
 	isTimelineKindPartiallyHidden,
-	timelineUnreadByKind
+	timelineChipUnreadByKind
 } from '../../utils/displayFilter/timeline';
 import {
 	TIMELINE_KIND_ICONS,
@@ -89,7 +89,7 @@ import {
 } from './timelineListWidth';
 import { ReactComponent as LoadOlderIcon } from '../../resources/img/icons/arrow-down.svg';
 import { ListSearchField } from '../listSearchField/ListSearchField';
-import { MenuVerticalIcon } from '../../resources/img/icons';
+import { JumpIcon, MenuVerticalIcon } from '../../resources/img/icons';
 import { MatrixActivityPreviewHydrator } from './MatrixActivityPreviewHydrator';
 import { ReactComponent as ImageMessageIcon } from '../../resources/img/icons/file-image.svg';
 import { ReactComponent as FileMessageIcon } from '../../resources/img/icons/file-doc.svg';
@@ -113,7 +113,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
-import { toNonEmbeddedPath } from './timelineDrafts';
+import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
 import { startRoomCall } from '../call/startRoomCall';
@@ -405,16 +405,23 @@ export const NotificationsCenter = () => {
 		saveTimelineListWidth(next);
 	}, []);
 
-	// Kinds actually present in the VISIBLE feed, in canonical order.
+	// Kinds actually present in the feed, in canonical order — the RAW feed,
+	// not the display-filtered one: a dedicated family chip must stay offered
+	// even when every instance of that kind is individually hidden from
+	// "Alle" by the profile's per-event-type filter (#594).
 	const familiesInFeed = useMemo(
-		() => getFamiliesInFeed(visibleFeed),
-		[visibleFeed]
+		() => getFamiliesInFeed(notificationFeed),
+		[notificationFeed]
 	);
 	// The dialog rows: every kind, "Termine" only once such an event exists
-	// (§5.1), with the visible unread count per kind for the pill badges and
-	// the profile's partial hiding for the mixed checkbox.
+	// (§5.1), with the unread count per kind for the pill badges and the
+	// profile's partial hiding for the mixed checkbox. A badge counts the rows
+	// its chip opens — the kind's raw rows (#594) — not the "Alle" view.
 	const timelineKinds = useMemo<DisplayFilterKindOption[]>(() => {
-		const unread = timelineUnreadByKind(visibleFeed);
+		const unread = timelineChipUnreadByKind(
+			notificationFeed,
+			timelineFilter
+		);
 		const presentKinds = new Set(getFamiliesInFeed(notificationFeed));
 		return TIMELINE_KIND_ORDER.filter(
 			(kind) => kind !== 'appointments' || presentKinds.has(kind)
@@ -429,7 +436,7 @@ export const NotificationsCenter = () => {
 			unreadCount: unread[kind] ?? 0,
 			partial: isTimelineKindPartiallyHidden(timelineFilter, kind)
 		}));
-	}, [notificationFeed, timelineFilter, translate, visibleFeed]);
+	}, [notificationFeed, timelineFilter, translate]);
 	const chipPresentation = resolveChipPresentation(timelineFilter);
 	const pillKinds = useMemo(
 		() =>
@@ -443,10 +450,40 @@ export const NotificationsCenter = () => {
 		timelineFilter,
 		timelineKinds
 	);
+	// Rows the list can actually show before search/unread narrowing: with a
+	// dedicated family chip that is the family's raw rows, not the display-filtered
+	// feed (#594), otherwise hidden event types would keep triggering paging.
+	const pagingRowCount = useMemo(
+		() =>
+			filterTimelineItems(
+				selectFamilyFeedSource(
+					visibleFeed,
+					notificationFeed,
+					activeFamily
+				),
+				{
+					family: activeFamily,
+					query: '',
+					unreadOnly: false,
+					bundledUnderOther: kindsUnderOther(
+						timelineFilter,
+						timelineKinds
+					)
+				},
+				() => ''
+			).length,
+		[
+			activeFamily,
+			notificationFeed,
+			timelineFilter,
+			timelineKinds,
+			visibleFeed
+		]
+	);
 	// A page can be entirely hidden: keep paging until enough is visible.
 	useEffect(() => {
 		if (
-			visibleFeed.length >= MIN_VISIBLE_TIMELINE_ROWS ||
+			pagingRowCount >= MIN_VISIBLE_TIMELINE_ROWS ||
 			notificationFeed.length === 0 ||
 			!hasOlderNotifications ||
 			isLoadingOlderNotifications ||
@@ -461,7 +498,7 @@ export const NotificationsCenter = () => {
 		loadOlderNotifications,
 		notificationFeed.length,
 		olderNotificationsError,
-		visibleFeed.length
+		pagingRowCount
 	]);
 	// #1200: "Mark all as read" is only actionable while something is unread.
 	// The provider's counter is the server-backed total, so unread activity on
@@ -487,42 +524,48 @@ export const NotificationsCenter = () => {
 
 	// WP-06 Slice 1: client-side filter (family chip + search). Search matches
 	// the client-rendered strings only — ADR-AT-01 forbids server full-text.
-	const filteredFeed = useMemo(
-		() =>
-			filterTimelineItems(
-				visibleFeed,
-				{
-					family: activeFamily,
-					query: searchQuery,
-					unreadOnly,
-					mentionsOnly,
-					bundledUnderOther: kindsUnderOther(
-						timelineFilter,
-						timelineKinds
-					)
-				},
-				(item) => {
-					const { title, text } = describeActivityEvent(
-						item,
-						translate,
-						i18n.language
-					);
-					return `${title} ${visiblePreview(item.id)?.text || text}`;
-				}
-			),
-		[
+	// The profile display filter narrows Alle. Dedicated family chips read
+	// the raw feed while retaining Dev's Other bundling and localized search.
+	const filteredFeed = useMemo(() => {
+		const sourceFeed = selectFamilyFeedSource(
 			visibleFeed,
-			activeFamily,
-			timelineFilter,
-			timelineKinds,
-			searchQuery,
-			unreadOnly,
-			mentionsOnly,
-			translate,
-			i18n.language,
-			visiblePreview
-		]
-	);
+			notificationFeed,
+			activeFamily
+		);
+		return filterTimelineItems(
+			sourceFeed,
+			{
+				family: activeFamily,
+				query: searchQuery,
+				unreadOnly,
+				mentionsOnly,
+				bundledUnderOther: kindsUnderOther(
+					timelineFilter,
+					timelineKinds
+				)
+			},
+			(item) => {
+				const { title, text } = describeActivityEvent(
+					item,
+					translate,
+					i18n.language
+				);
+				return `${title} ${visiblePreview(item.id)?.text || text}`;
+			}
+		);
+	}, [
+		notificationFeed,
+		visibleFeed,
+		activeFamily,
+		timelineFilter,
+		timelineKinds,
+		searchQuery,
+		unreadOnly,
+		mentionsOnly,
+		translate,
+		i18n.language,
+		visiblePreview
+	]);
 
 	// #1888: selection, #845 auto-read and "next unread" in one hook.
 	const {
@@ -912,6 +955,13 @@ export const NotificationsCenter = () => {
 				? 'notifications.center.preview.hiddenNotJoined'
 				: 'notifications.center.preview.hiddenNotYours';
 	const canOpenShown = canOpenSelected && hiddenReason !== 'sessionUnknown';
+	// FE#2545: the newest entry besides the shown one and the drafts, where
+	// the Zeitstrahl practice tour opens a second conversation.
+	const otherEntryId =
+		filteredFeed.find(
+			(item) =>
+				item.id !== activeNotificationId && !isTimelineDraftId(item.id)
+		)?.id ?? null;
 
 	if (notificationFeed.length === 0) {
 		if (isSinglePane) {
@@ -1043,6 +1093,12 @@ export const NotificationsCenter = () => {
 										)
 									}
 									data-cy={`timeline-chip-${kind.id}`}
+									// The Zeitstrahl practice tour (FE#2545).
+									tourTarget={
+										kind.id === 'drafts'
+											? 'timeline-chip-drafts'
+											: undefined
+									}
 								/>
 							))}
 							<button
@@ -1286,10 +1342,23 @@ export const NotificationsCenter = () => {
 												? 'notificationsCenter__card--active'
 												: ''
 										}`}
+										// FE#2545: the practice tour opens
+										// another entry, then the draft.
+										data-tour-target={
+											isTimelineDraftId(item.id)
+												? 'timeline-draft-entry'
+												: item.id === otherEntryId
+													? 'timeline-entry'
+													: undefined
+										}
 										onClick={() => openNotification(item)}
 									>
 										<span className="notificationsCenter__cardIconColumn">
-											<span className="notificationsCenter__cardIcon">
+											{/* ADR-023: the row is the button; its icon is decoration. */}
+											<span
+												className="notificationsCenter__cardIcon"
+												aria-hidden="true"
+											>
 												<Icon />
 											</span>
 											<span className="notificationsCenter__cardConnector" />
@@ -1376,7 +1445,10 @@ export const NotificationsCenter = () => {
 											}
 											onClick={handleOpenAction}
 										>
-											<OpenInFullIcon />
+											<JumpIcon
+												aria-hidden="true"
+												data-icon="jump"
+											/>
 										</button>
 									)}
 								</div>
@@ -1715,12 +1787,16 @@ export const NotificationsCenter = () => {
 											<button
 												type="button"
 												className="notificationsCenter__openButton"
+												data-tour-target="timeline-open-action"
 												onClick={handleOpenAction}
 											>
 												{opensCalendar ? (
 													<CalendarMonthOutlinedIcon />
 												) : (
-													<OpenInFullIcon />
+													<JumpIcon
+														aria-hidden="true"
+														data-icon="jump"
+													/>
 												)}
 												{selectedOpenLabel}
 											</button>

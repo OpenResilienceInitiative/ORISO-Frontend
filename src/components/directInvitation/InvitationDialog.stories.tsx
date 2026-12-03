@@ -156,3 +156,89 @@ export const OneToOneWithGuestsEnglish: Story = {
 		initial: { inviteOthers: true }
 	}
 };
+
+/**
+ * FE#2597 *1 (Frank, 30 Nov: "Tag, Beginn, Dauer, Medium"): a new
+ * Direkteinladung sets its appointment with the Gesprächskreis rows. Dauer
+ * gives the end; Medium starts with the card's choice and can change here.
+ */
+export const ScheduleRowsWithMedium: Story = {
+	name: 'Direkteinladung · Tag, Beginn, Dauer, Medium rows · 1440',
+	globals: desktop1440Globals,
+	args: {
+		initial: {
+			start: tomorrowAt(14),
+			end: tomorrowAt(15),
+			withAppointment: true,
+			medium: 'VIDEO'
+		},
+		media: ['CHAT', 'AUDIO', 'VIDEO']
+	},
+	play: async ({ args }) => {
+		const rows = await body().findByTestId('invitation-schedule-rows');
+		const inRows = within(rows);
+		await waitFor(() => expect(inRows.getByText('14:00')).toBeVisible());
+		await expect(inRows.getByText('1 h')).toBeVisible();
+		await expect(inRows.getByText('Video')).toBeVisible();
+		await expect(
+			body().queryByRole('textbox', { name: 'Ende' })
+		).toBeNull();
+		await userEvent.click(
+			body().getByRole('button', {
+				name: 'Erstellen'
+			})
+		);
+		await waitFor(() =>
+			expect(args.onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					medium: 'VIDEO',
+					appointment: { start: tomorrowAt(14), end: tomorrowAt(15) }
+				})
+			)
+		);
+	}
+};
+
+/**
+ * ORISO-Admin#1560 (Frank, 2026-11-30): the Träger sets one guest account
+ * type per medium in Funktionszugriff. The counsellor no longer chooses: the
+ * dialog says which account guests get, and sends that one.
+ */
+export const GuestAccountSetByTraeger: Story = {
+	name: 'Direkteinladung · guest account set by Träger · 1440',
+	globals: desktop1440Globals,
+	args: {
+		linkMedium: 'CHAT',
+		guestAccountModesFor: () => ['TEMPORARY']
+	},
+	play: async ({ args }) => {
+		await expect(
+			body().queryByRole('button', { name: 'Beides' })
+		).toBeNull();
+		await expect(
+			body().getByTestId('guest-account-mode-fixed')
+		).toHaveTextContent('Nach der Sitzung löschen');
+		await expect(
+			body().getByTestId('guest-account-mode-fixed')
+		).toHaveTextContent('Legt Ihr Träger fest.');
+		await userEvent.click(
+			body().getByRole('button', { name: /Link erstellen|Erstellen/ })
+		);
+		await waitFor(() =>
+			expect(args.onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					link: expect.objectContaining({ access: 'guests' })
+				})
+			)
+		);
+	}
+};
+
+export const GuestAccountSetByTraegerDark: Story = {
+	name: 'Direkteinladung · guest account set by Träger · dark · 1440',
+	globals: { ...desktop1440Globals, scheme: 'dark' },
+	args: {
+		linkMedium: 'CHAT',
+		guestAccountModesFor: () => ['GUEST_CHOOSES']
+	}
+};

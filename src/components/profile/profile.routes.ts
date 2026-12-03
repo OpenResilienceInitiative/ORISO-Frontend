@@ -8,6 +8,7 @@ import { AskerAboutMeData } from './AskerAboutMeData';
 import { ConsultantStatistics } from './ConsultantStatistics';
 import { AbsenceFormular } from './AbsenceFormular';
 import { LiveChatAvailability } from './LiveChatAvailability';
+import { AppointmentDelegationCard } from './AppointmentDelegation/AppointmentDelegationCard';
 import { COLUMN_LEFT, COLUMN_RIGHT, TabsType } from '../../utils/tabsHelper';
 import { isDesktop } from 'react-device-detect';
 import { OverviewBookings } from './OverviewMobile/Bookings';
@@ -26,6 +27,7 @@ import { AdditionalEnquiry } from './AdditionalEnquiry/AdditionalEnquiry';
 import AccessAlarmOutlinedIcon from '@mui/icons-material/AccessAlarmOutlined';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import ManageHistoryOutlinedIcon from '@mui/icons-material/ManageHistoryOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
 import InsertChartOutlinedIcon from '@mui/icons-material/InsertChartOutlined';
@@ -44,7 +46,6 @@ const profileRoutes = (
 	tenant: TenantDataInterface,
 	selectableLocales: string[],
 	isFirstVisit: boolean,
-	directLinksAllowed = true,
 	personalDisplayAvailable = false
 ): TabsType =>
 	[
@@ -219,6 +220,25 @@ const profileRoutes = (
 									? COLUMN_RIGHT
 									: COLUMN_LEFT,
 							order: 2
+						},
+						{
+							// #2712: who handles my appointments while I am out
+							// belongs next to the absence it is for.
+							condition: (userData) =>
+								!!settings?.releaseToggles
+									?.enableAppointmentDelegation &&
+								hasUserAuthority(
+									AUTHORITIES.CONSULTANT_DEFAULT,
+									userData
+								),
+							component: AppointmentDelegationCard,
+							icon: ManageHistoryOutlinedIcon,
+							column:
+								tenant === null ||
+								tenant?.settings?.featureStatisticsEnabled
+									? COLUMN_RIGHT
+									: COLUMN_LEFT,
+							order: 3
 						}
 					]
 				}
@@ -237,7 +257,6 @@ const profileRoutes = (
 			elements: profileRoutesSettings(
 				selectableLocales,
 				settings,
-				directLinksAllowed,
 				tenant?.settings,
 				personalDisplayAvailable
 			)

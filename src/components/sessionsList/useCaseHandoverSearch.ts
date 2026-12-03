@@ -14,6 +14,7 @@ import {
 	SessionSearchPersonResult,
 	SessionToolbarPair
 } from './sessionSearchPeople';
+import { serverSearchTerm } from './selectionSearchQuery';
 import {
 	SESSION_LIST_TAB_ARCHIVE,
 	SESSION_LIST_TYPES
@@ -228,8 +229,13 @@ export const useCaseHandoverSearch = ({
 	const eligibleStatus = eligibleNow?.status ?? 'idle';
 	const eligibleCapped = eligibleNow?.capped ?? false;
 
+	// FE#2718: a refined search asks for its first term; the list narrows
+	// the found cases by the others. The request follows this term, not the
+	// raw query, so refining does not ask the server again (and only the
+	// first term's result page is narrowed).
+	const serverTerm = serverSearchTerm(query);
 	useEffect(() => {
-		const trimmed = query.trim();
+		const trimmed = serverTerm;
 		if (!enabled) {
 			setTextResult({ actorId, archived, cases: NO_CASES });
 			return;
@@ -272,7 +278,7 @@ export const useCaseHandoverSearch = ({
 			window.clearTimeout(timeoutId);
 			controller.abort();
 		};
-	}, [actorId, archived, enabled, keepFound, query, startRead]);
+	}, [actorId, archived, enabled, keepFound, serverTerm, startRead]);
 
 	useEffect(() => {
 		if (!enabled) {

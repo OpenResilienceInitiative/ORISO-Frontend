@@ -6,6 +6,7 @@ import { calendarLocale } from '../calendar/calendarLocale';
 import type { AppointmentKind } from '../calendar/calendarModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
 import { DEFAULT_VALIDITY_MINUTES } from './invitationValidity';
+import type { GuestAccountMode } from '../guestAccountMode/guestAccountMode';
 
 /** Who may come in through the link (decision 8). */
 export type InvitationAccess = 'guests' | 'accounts' | 'both';
@@ -15,6 +16,28 @@ export const INVITATION_ACCESS: readonly InvitationAccess[] = [
 	'accounts',
 	'both'
 ];
+
+/**
+ * The same choice in UserService#1662 words: guests only = deleted after the
+ * session, both = the guest chooses, accounts only = permanent.
+ */
+export const GUEST_ACCOUNT_MODE_FOR_ACCESS: Record<
+	InvitationAccess,
+	GuestAccountMode
+> = {
+	guests: 'TEMPORARY',
+	both: 'GUEST_CHOOSES',
+	accounts: 'PERMANENT'
+};
+
+export const ACCESS_FOR_GUEST_ACCOUNT_MODE: Record<
+	GuestAccountMode,
+	InvitationAccess
+> = {
+	TEMPORARY: 'guests',
+	GUEST_CHOOSES: 'both',
+	PERMANENT: 'accounts'
+};
 
 export interface InvitationSlot {
 	start: Date;
@@ -46,6 +69,8 @@ export interface InvitationDialogValue {
 	sessionId?: number;
 	/** #2494 *1: topic id and optional name, when the door asks them (`linkDetails`). */
 	linkDetails?: { topic: string; name?: string };
+	/** FE#2597 *1: the medium from the dialog's Medium row (`media`). */
+	medium?: DirectLinkMedium;
 	/** Fields actually changed by an edit; omitted when creating. */
 	changed?: {
 		appointment: boolean;
@@ -93,12 +118,80 @@ export const toInvitationPresetState = (
 	}
 });
 
+/** FE#2510 *2: "Neuer Eintrag" without a date, for the open invitation link. */
+export interface OpenLinkPreset {
+	kind?: AppointmentKind;
+}
+
+export interface OpenLinkPresetState {
+	openLinkPreset?: { kind?: AppointmentKind };
+}
+
+export const toOpenLinkPresetState = (
+	preset: OpenLinkPreset
+): OpenLinkPresetState => ({
+	openLinkPreset: preset.kind ? { kind: preset.kind } : {}
+});
+
+/**
+ * FE#2744 *6: several advice seekers picked in the calendar's phone search.
+ * "Gesprächskreis anlegen" opens with their names as a hint; the invitation
+ * links still go out by hand (no endpoint takes several advice seekers yet).
+ */
+export interface CirclePreset {
+	names: string[];
+}
+
+export interface CirclePresetState {
+	circlePreset?: { names: string[] };
+}
+
+export const toCirclePresetState = (
+	preset: CirclePreset
+): CirclePresetState => ({ circlePreset: { names: [...preset.names] } });
+
+/** Router state as the presets "Chat erstellen" can receive. */
+export type PresetRouterState = Partial<
+	InvitationPresetState & OpenLinkPresetState & CirclePresetState
+>;
+
+/**
+ * The one boundary for router state: `location.state` is untyped, and the
+ * readers below check every field they use before trusting it.
+ */
+export const readPresetRouterState = (
+	state: unknown
+): PresetRouterState | undefined =>
+	// SAFETY: only read through the field checks in the readers below.
+	(state as PresetRouterState | null | undefined) ?? undefined;
+
+/** The open-link preset back from router state; anything unreadable is none. */
+export const fromOpenLinkPresetState = (
+	state: PresetRouterState | undefined
+): OpenLinkPreset | undefined => {
+	const raw = state?.openLinkPreset;
+	if (!raw) return undefined;
+	return raw.kind && raw.kind in MEDIUM_FOR_KIND ? { kind: raw.kind } : {};
+};
+
+/** The circle preset back from router state; no readable name is none. */
+export const fromCirclePresetState = (
+	state: PresetRouterState | undefined
+): CirclePreset | undefined => {
+	const raw: unknown = state?.circlePreset?.names;
+	if (!Array.isArray(raw)) return undefined;
+	const names = raw
+		// A name is a string that survives String() unchanged.
+		.filter((n): n is string => n === String(n) && String(n).trim() !== '')
+		.slice(0, 20);
+	return names.length ? { names } : undefined;
+};
+
 /** The preset back from router state; anything unreadable is no preset. */
 export const fromInvitationPresetState = (
-	state: unknown
+	state: PresetRouterState | undefined
 ): InvitationPreset | undefined => {
-	const raw = (state as InvitationPresetState | null | undefined)
-		?.invitationPreset;
+	const raw = state?.invitationPreset;
 	if (!raw) return undefined;
 	const start = new Date(raw.start);
 	const end = new Date(raw.end);

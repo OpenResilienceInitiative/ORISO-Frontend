@@ -181,7 +181,12 @@ $button-group-icon-size: 24px;
 	&__item--tonal {
 		border-color: transparent;
 		background-color: var(--m3-secondary, #4c555f);
-		color: var(--m3-on-secondary-container, #e7effc);
+		color: var(--m3-on-secondary, #ffffff);
+
+		// Dark: `secondary` turns light, so its ink is `on-secondary`.
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-secondary, #263240);
+		}
 	}
 
 	&__item--outline {

@@ -13,14 +13,22 @@ export interface ChatSystemMessageCardProps {
 	subtitle?: string;
 	children?: React.ReactNode;
 	timestamp?: string;
-	onOpenMenu?: () => void;
+	onOpenMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 	dataCy?: string;
+	/** `data-testid` on the card root. */
+	testId?: string;
 	/**
 	 * #2494 (Figma App.Oriso 8606:42438): a notice I triggered sits on my
 	 * side, avatar right, like every message of mine. Default: someone else
 	 * or the platform (Figma 9895:31375), avatar left.
 	 */
 	isMyMessage?: boolean;
+	/**
+	 * #2733: a card a person wrote (an appointment the counsellor set) wears
+	 * that person's avatar instead of the platform's info icon. Without it
+	 * the card is a platform notice.
+	 */
+	avatar?: React.ReactNode;
 }
 
 /**
@@ -39,7 +47,9 @@ export const ChatSystemMessageCard = ({
 	timestamp,
 	onOpenMenu,
 	dataCy = 'chat-system-message',
-	isMyMessage = false
+	testId,
+	isMyMessage = false,
+	avatar: authorAvatar
 }: ChatSystemMessageCardProps) => {
 	const { t: translate } = useTranslation();
 	const side = isMyMessage ? 'right' : 'left';
@@ -54,15 +64,28 @@ export const ChatSystemMessageCard = ({
 			<StackVerticalIcon className="messageItem__kebabIconDefault" />
 		</button>
 	) : (
+		// Frank, 01.12.2026 (B): a notice without actions keeps the ⋮ in its
+		// place but drawn as off — the disabled on-surface colour, marked
+		// `aria-disabled`. Still no control: assistive tech skips it, and the
+		// card offers no button that does nothing.
 		<span
 			className={`messageItem__kebabButton messageItem__kebabButton--${side} messageItem__kebabButton--static`}
 			aria-hidden
+			aria-disabled="true"
+			data-testid="chat-system-message-menu-disabled"
 		>
 			<StackVerticalIcon className="messageItem__kebabIconDefault" />
 		</span>
 	);
 
-	const avatar = (
+	const avatar = authorAvatar ? (
+		<div
+			className="messageItem__avatar"
+			data-testid="chat-system-message-author-avatar"
+		>
+			{authorAvatar}
+		</div>
+	) : (
 		<div
 			className="messageItem__avatar messageItem__avatar--system"
 			data-testid="chat-system-message-avatar"
@@ -111,6 +134,7 @@ export const ChatSystemMessageCard = ({
 				isMyMessage ? ' messageItem--right' : ''
 			}`}
 			data-cy={dataCy}
+			data-testid={testId}
 		>
 			<div
 				className={`messageItem__messageWrap messageItem__messageWrap--${side}`}

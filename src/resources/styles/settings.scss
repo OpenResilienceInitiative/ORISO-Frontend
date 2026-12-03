@@ -15,11 +15,18 @@ $focus-ring-offset: 2px;
 $focus-ring-color: var(--oriso-focus-ring-color, var(--m3-primary, #a5000a));
 $focus-ring-on-fill-color: var(--m3-on-primary, #ffffff);
 
+// Raised feedback for a hovered control.
+$control-hover-elevation: 0 1px 3px rgba(0, 0, 0, 0.3);
+
 // WP-06 Activity Timeline — shared list-item selection tokens + mixins (Slice 0b)
 @import './listItemSelection';
 
+// FE#1134: what the user is moving wears the active colour (handles)
+@import './handles';
+
 // Pill entry of the appointment lists (Activity Timeline, counsellor calendar)
 @import './listEntryPill';
+@import './recipientRadio';
 
 // Fixed-height kit textarea (group-chat welcome and rule editors)
 @import './fixedTextareaBox';
@@ -29,6 +36,7 @@ $focus-ring-on-fill-color: var(--m3-on-primary, #ffffff);
 
 // Room-header call controls — one size for the chat header AND the side room
 @import './headerCallButtons';
+@import './timelineTopFade';
 
 // Floating action button — one look for every FAB (channel switcher, tour launcher)
 @import './floatingActionButton';
@@ -93,9 +101,11 @@ $dark-grey: #e7e3e1;
 
 $focus-blue: #199fff;
 
-$text-high-emphasis: rgba(0, 0, 0, 0.9);
-$text-low-emphasis: rgba(0, 0, 0, 0.6);
-$text-disabled: rgba(0, 0, 0, 0.4);
+// Light keeps these black alphas; the dark scheme sets the `--oriso-text-*`
+// aliases in `mui-variables-mapping.scss` (P0 dark mode, 2026-11-25).
+$text-high-emphasis: var(--oriso-text-high, rgba(0, 0, 0, 0.9));
+$text-low-emphasis: var(--oriso-text-low, rgba(0, 0, 0, 0.6));
+$text-disabled: var(--oriso-text-disabled, rgba(0, 0, 0, 0.4));
 $text-invert: rgba(255, 255, 255, 1);
 
 $border-default: rgba(0, 0, 0, 0.2);
@@ -111,8 +121,14 @@ $yellow-5: #ff9f00;
 $yellow-6: #de8a00;
 
 $message-name-self: $text-low-emphasis;
-$message-name-system: var(--m3-primary, $primary);
-$message-name-consultant: var(--m3-primary, $primary);
+
+// Names are text: the legible brand ink, not the fill (a yellow Träger read
+// 1.97:1 as "Bettina B." on white; call audit, #2618).
+$message-name-system: var(--oriso-primary-text, var(--m3-primary, $primary));
+$message-name-consultant: var(
+	--oriso-primary-text,
+	var(--m3-primary, $primary)
+);
 $message-name-user: #167a6f;
 $message-system: #8c878c;
 
@@ -223,10 +239,14 @@ $section_margin_top_xlarge: 80px;
 	box-shadow: 0 3px 0 1px rgba(0, 0, 0, 0.1);
 }
 
+// Floating menu surfaces
+$menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
+
 // Components (keep variables in alphabetic order)
 $background-color-e2ee-hint: #cee7d5;
 $border-radius-e2ee-hint: 4px;
 $border-color-e2ee-hint: $form-success;
+$bottom-sheet-elevation: 0 -4px 16px rgba(12, 12, 13, 0.1);
 $box-border-radius: 8px;
 $button-auto-close-color: $light-red;
 $button-border-radius: $grid-base-three;
@@ -330,7 +350,10 @@ $session-list-item-border-radius: 4px;
 $sessions-list-background-color-primary: #f5f5f5;
 $sessions-list-background-color-secondary: #f5f5f5;
 $session-menu-legal-links-color: white;
-$statistics-highlight-color: $primary;
+
+// Dark: the brand red reads 2.6:1 on the dark profile surface; the theme's
+// legible primary-text tone takes over there, light keeps $primary.
+$statistics-highlight-color: var(--oriso-statistics-highlight, $primary);
 $tab-border-radius: 25px;
 $tab-background-color: rgba(0, 0, 0, 0.05);
 $tab-background-color-hover: rgba(0, 0, 0, 0.2);

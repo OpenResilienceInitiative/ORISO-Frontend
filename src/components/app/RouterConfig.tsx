@@ -128,7 +128,10 @@ export const RouterConfigUser = (
 				navSlot: 'row' as const,
 				titleKeys: {
 					large: 'navigation.consultant.enquiries',
-					small: 'navigation.consultant.enquiries'
+					small: 'navigation.consultant.enquiries',
+					// #2744: on the phone the chat icon reads "Gespräch", as
+					// for counsellors.
+					mobile: 'navigation.consultant.sessions.nav'
 				}
 			},
 			{
@@ -148,6 +151,19 @@ export const RouterConfigUser = (
 				}
 			},
 			{
+				condition: (userData) =>
+					showAppointmentsMenuItem(userData, hasAssignedConsultant),
+				to: '/booking/events',
+				icon: CalendarIconOutline,
+				iconFilled: CalendarIconFilled,
+				navSlot: 'row' as const,
+				titleKeys: {
+					large: 'navigation.booking.events',
+					// #2744: the phone bar keeps every label whole.
+					mobile: 'navigation.booking.eventsShort'
+				}
+			},
+			{
 				// Invite guests used to mint Anonymous-<ts> handles; this item
 				// was hidden for that prefix. Guests now get animal User-IDs,
 				// so the rail item is always shown. Do not restore a username
@@ -159,17 +175,6 @@ export const RouterConfigUser = (
 				navSlot: 'row' as const,
 				titleKeys: {
 					large: 'navigation.myProfile'
-				}
-			},
-			{
-				condition: (userData) =>
-					showAppointmentsMenuItem(userData, hasAssignedConsultant),
-				to: '/booking/events',
-				icon: CalendarIconOutline,
-				iconFilled: CalendarIconFilled,
-				navSlot: 'row' as const,
-				titleKeys: {
-					large: 'navigation.booking.events'
 				}
 			},
 			{
@@ -301,9 +306,24 @@ export const RouterConfigConsultant = (settings: AppConfigInterface): any => {
 					large: 'navigation.activity'
 				}
 			},
+			// Frank 2026-11-25: "Meine Termine" sits directly below "Zeitstrahl".
 			// Drafts moved into the individual sections — it is no longer a
 			// top-level rail item (Frank feedback 2026-07-19). The `/drafts`
 			// route + DraftsCenter page below remain reachable from sections.
+			// "Meine Termine" is a daily work area, so it comes before the
+			// less frequent "Mein Profil" (#2328).
+			{
+				condition: showAppointmentsMenuItem,
+				to: '/booking/events',
+				icon: CalendarIconOutline,
+				iconFilled: CalendarIconFilled,
+				navSlot: 'row' as const,
+				titleKeys: {
+					large: 'navigation.booking.events',
+					// #2744: the phone bar keeps every label whole.
+					mobile: 'navigation.booking.eventsShort'
+				}
+			},
 			{
 				to: '/profile',
 				icon: ProfileIconOutline,
@@ -312,16 +332,6 @@ export const RouterConfigConsultant = (settings: AppConfigInterface): any => {
 				navSlot: 'row' as const,
 				titleKeys: {
 					large: 'navigation.myProfile'
-				}
-			},
-			{
-				condition: showAppointmentsMenuItem,
-				to: '/booking/events',
-				icon: CalendarIconOutline,
-				iconFilled: CalendarIconFilled,
-				navSlot: 'row' as const,
-				titleKeys: {
-					large: 'navigation.booking.events'
 				}
 			}
 		],

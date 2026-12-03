@@ -21,8 +21,8 @@ import { PracticeBlockedRequestError } from './networkGuard';
 import { exitPracticeMode, isPracticeMode } from './practiceMode';
 import { PracticeProvider, usePractice } from './PracticeProvider';
 
-const ACCEPT = 'consultant-practice-accept';
-const HANDOVER = 'consultant-case-handover';
+const ACCEPT = 'consultant-walkthrough';
+const SUPERVISION = 'consultant-practice-supervision';
 
 const Probe = ({ tourId = ACCEPT }: { tourId?: string }) => {
 	const practice = usePractice();
@@ -168,7 +168,7 @@ describe('PracticeProvider and usePractice', () => {
 		});
 
 		expect(() =>
-			result.current.enter({ tourId: 'consultant-walkthrough' })
+			result.current.enter({ tourId: 'consultant-mail-counselling' })
 		).toThrow(/practice tour/i);
 
 		expect(result.current.state).toBe('inactive');
@@ -250,13 +250,13 @@ describe('PracticeProvider and usePractice', () => {
 			const { unmount } = render(
 				<StrictMode>
 					<PracticeProvider>
-						<Probe tourId={HANDOVER} />
+						<Probe tourId={SUPERVISION} />
 					</PracticeProvider>
 				</StrictMode>
 			);
 
 			click('enter');
-			expect(text('tour')).toBe(HANDOVER);
+			expect(text('tour')).toBe(SUPERVISION);
 			click('exit');
 			click('enter');
 			await drained();
