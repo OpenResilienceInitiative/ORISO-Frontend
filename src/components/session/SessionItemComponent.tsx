@@ -17,7 +17,7 @@ import {
 	useState,
 	Suspense
 } from 'react';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import { lazyWithReload } from '../../utils/chunkLoadRecovery';
 import {
 	requiresAnonymousInquiryConsent as requiresAnonymousInquiryConsentFor,

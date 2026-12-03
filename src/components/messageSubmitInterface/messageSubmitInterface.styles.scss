@@ -700,6 +700,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			z-index: 20;
 			display: block;
 			overflow: visible;
+
+			// 320 px phones: a narrower clearance, so the last tool is not
+			// pushed under the send button.
+			@media screen and (width <= 359px) {
+				right: 56px;
+			}
 		}
 
 		&__editingBanner {

@@ -4,7 +4,27 @@ import {
 } from '../components/sessionCookie/accessSessionCookie';
 import { parseJwt } from '../utils/parseJWT';
 
+// Every composer render asks for the identity (useSyncExternalStore), i.e.
+// on every keystroke; decoding the same JWT each time made typing on phones
+// sluggish. The result depends on the token text alone, so the last few
+// decoded tokens (access + refresh) are remembered.
+const identityByToken = new Map<string, string | null>();
+const IDENTITY_CACHE_SIZE = 4;
+
 const readIdentity = (token: string): string | null => {
+	if (identityByToken.has(token)) {
+		return identityByToken.get(token) ?? null;
+	}
+	const identity = decodeIdentity(token);
+	if (identityByToken.size >= IDENTITY_CACHE_SIZE) {
+		const oldest = identityByToken.keys().next().value;
+		if (oldest !== undefined) identityByToken.delete(oldest);
+	}
+	identityByToken.set(token, identity);
+	return identity;
+};
+
+function decodeIdentity(token: string): string | null {
 	const { iss, sub, sid, session_state } = parseJwt(token);
 	const session = sid || session_state;
 	return [iss, sub, session].every(
@@ -12,7 +32,7 @@ const readIdentity = (token: string): string | null => {
 	)
 		? JSON.stringify([iss, sub, session])
 		: null;
-};
+}
 
 /** In-memory identity of the current App login, stable across token renewal. */
 export const getDraftAuthSessionIdentity = (): string | null => {

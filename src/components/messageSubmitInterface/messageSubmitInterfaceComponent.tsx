@@ -786,6 +786,8 @@ export const MessageSubmitInterfaceComponent = ({
 	const [autoComposerHeight, setAutoComposerHeight] = useState<number | null>(
 		null
 	);
+	const autoComposerHeightRef = useRef<number | null>(null);
+	autoComposerHeightRef.current = autoComposerHeight;
 	// Review B2 N-1: the framed→flush re-frame (side panel opening AFTER
 	// mount) animates the shell height over 240 ms. Measuring during that
 	// transition reads the old chrome and locks a mid-flight height into
@@ -1113,7 +1115,13 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const handleComposerChange = useCallback(
 		(nextValue: string) => {
-			setComposerText(nextValue);
+			// The editor (ProseMirror) has already drawn the keystroke itself;
+			// React only follows with the send button, height and counters. As
+			// a transition that render no longer blocks the next keystroke —
+			// typing on phones felt sluggish (performance, 03.12.2026). Sends
+			// read the live editor (`getTypedMarkdownMessage`), and
+			// TipTapComposer ignores a late echo of its own value.
+			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
 			if (isTyping) {
 				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
@@ -4414,9 +4422,12 @@ export const MessageSubmitInterfaceComponent = ({
 		});
 		const nextAutoHeight =
 			nextHeight > bounds.minHeight ? nextHeight : null;
-		setAutoComposerHeight((previous) =>
-			previous === nextAutoHeight ? previous : nextAutoHeight
-		);
+		// Compared before setting: an updater that returns the same value still
+		// schedules a render, which ran once more on every keystroke.
+		if (autoComposerHeightRef.current !== nextAutoHeight) {
+			autoComposerHeightRef.current = nextAutoHeight;
+			setAutoComposerHeight(nextAutoHeight);
+		}
 	}, [
 		attachmentCardFile,
 		attachmentCardHeight,
@@ -4691,7 +4702,12 @@ export const MessageSubmitInterfaceComponent = ({
 						onClickCapture={selectComposerFromControl}
 						onKeyDownCapture={() => {
 							clearAutoFocusMark();
-							setIsComposerSelected(true);
+							// Every keystroke passes here: setting the same
+							// value still cost a second full render per key
+							// on the phone (performance, 03.12.2026).
+							if (!isComposerSelected) {
+								setIsComposerSelected(true);
+							}
 						}}
 						onBlur={handleComposerCardBlur}
 						onTransitionEnd={handleComposerShellTransitionEnd}

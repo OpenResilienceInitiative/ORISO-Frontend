@@ -58,7 +58,7 @@ import type { StackParticipant } from '../message/participantStack';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import { resolveRoomHeaderDensity } from '../sessionHeader/roomHeaderDensity';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import type { CaseHandoverStatus } from '../../api/apiCaseHandover';
 import { SessionTypeProvider } from '../../globalState/provider/SessionTypeProvider';
 import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messageSubmitInterfaceComponent';
