@@ -41,13 +41,14 @@ export const TopicSearchField = ({
 }: TopicSearchFieldProps) => {
 	const { t, i18n } = useTranslation();
 	const [query, setQuery] = useState('');
+	const sortLocale = i18n?.language?.split('@')[0];
 
 	const sorted = useMemo(
 		() =>
 			[...entries].sort((a, b) =>
-				a.title.localeCompare(b.title, i18n?.language)
+				a.title.localeCompare(b.title, sortLocale)
 			),
-		[entries, i18n?.language]
+		[entries, sortLocale]
 	);
 	const entryById = useMemo(
 		() => new Map(entries.map((entry) => [entry.topicId, entry])),

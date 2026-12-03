@@ -6,10 +6,12 @@ import { TopicSearchField } from './TopicSearchField';
 import { buildTopicSearchIndex } from './topicSearchEngine';
 import { buildTopicSearchDocuments } from './topicSearchDocuments';
 
+const testI18n = { language: 'de' };
+
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
-		i18n: { language: 'de' }
+		i18n: testI18n
 	})
 }));
 
@@ -38,16 +40,23 @@ const renderField = (onChange = vi.fn(), value: number | null = null) =>
 		/>
 	);
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	testI18n.language = 'de';
+});
 
 describe('TopicSearchField', () => {
-	it('lists every topic alphabetically before anything is typed', () => {
-		renderField();
-		fireEvent.mouseDown(screen.getByRole('combobox'));
-		expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
-			['Familie', 'Schulden', 'Sucht']
-		);
-	});
+	it.each(['de', 'de@informal'])(
+		'lists every topic alphabetically before anything is typed in %s',
+		(language) => {
+			testI18n.language = language;
+			renderField();
+			fireEvent.mouseDown(screen.getByRole('combobox'));
+			expect(
+				screen.getAllByRole('option').map((o) => o.textContent)
+			).toEqual(['Familie', 'Schulden', 'Sucht']);
+		}
+	);
 
 	it('narrows the list by search and reports the picked topic', () => {
 		const onChange = vi.fn();
