@@ -8703,6 +8703,12 @@
 			"reason": "Grund: {{reason}}"
 		},
 		"quick": {
+			"heading": "Schnell anlegen",
+			"whoFilter": "Wen vorschlagen",
+			"whoOptions": {
+				"askers": "Ratsuchende",
+				"colleagues": "Kolleg:innen"
+			},
 			"freeUnavailable": "Freie Zeiten gerade nicht verfügbar.",
 			"freeLoading": "Freie Zeiten werden geladen …",
 			"close": "Schnell eintragen schließen",

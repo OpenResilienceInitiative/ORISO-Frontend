@@ -920,6 +920,41 @@ export const RealAvatarsListDark: Story = {
 	play: async ({ canvasElement }) => expectRealAvatars(canvasElement)
 };
 
+/** #2744: typing a name in "Mit wem?" narrows the list at once. */
+export const QuickEntryNarrowsList: Story = {
+	name: 'Quick entry — "Mit wem?" narrows the list (#2744)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		const input = await findCy('calendar-quick-input');
+		await expect(
+			canvasElement.querySelector('.calendarQuick__heading')?.textContent
+		).toBe('Schnell anlegen');
+		// The people open with the line: advice seekers first.
+		await userEvent.click(input);
+		await expect(await findCy('calendar-quick-who-askers')).toBeTruthy();
+		await userEvent.type(input, 'mut');
+		await waitFor(() => {
+			const rows = Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(
+					'.calEntry--listRow'
+				)
+			);
+			expect(rows.length).toBeGreaterThan(0);
+			for (const row of rows) expect(row.textContent).toContain('mutige');
+		});
+		// "Kolleg:innen" switches the people to colleagues.
+		await userEvent.clear(input);
+		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="calendar-quick-person-kaya"]'
+				)
+			).not.toBeNull()
+		);
+	}
+};
+
 export const RealAvatarsListPhone: Story = {
 	name: 'Real avatars — list, phone 390 px (FE#2325)',
 	args: { initialView: 'list', compact: true },
@@ -2163,9 +2198,9 @@ export const QuickEntry: Story = {
 		);
 		const pills = quick.getAllByRole('button', { name: /\d/ });
 		await expect(pills.length).toBeGreaterThan(0);
-		// The kind chips lead the box, in one row (Frank *5.1).
+		// The kind chips in one row, right below "Mit wem?" (#2744).
 		const kinds = canvasElement.querySelector<HTMLElement>(
-			'.calendarQuick__form > .calendarQuick__kinds:first-child'
+			'.calendarQuick__form > .MuiFormControl-root + .calendarQuick__kinds'
 		)!;
 		await expect(kinds).toBeTruthy();
 		const tops = Array.from(kinds.children).map(
