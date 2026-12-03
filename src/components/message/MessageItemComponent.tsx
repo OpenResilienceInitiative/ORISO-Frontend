@@ -100,7 +100,7 @@ import { supervisorReplacedNoticeText } from './supervisorReplacedNotice';
 import { directInvitationRenewedNoticeText } from './directInvitationRenewedNotice';
 import { ERROR_LEVEL_WARN, TError } from '../../api/apiPostError';
 import { ReactComponent as DeletedIcon } from '../../resources/img/icons/deleted.svg';
-import { ReactComponent as AgencyIcon } from '../../resources/img/icons/chat-agency-house-heart.svg';
+import { AgencyLine } from './AgencyLine';
 import {
 	IBooleanSetting,
 	SETTING_MESSAGE_ALLOWDELETING
@@ -154,7 +154,7 @@ import type { Placement, VirtualElement } from '@floating-ui/dom';
 import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
 import {
 	formatMessagePersonName,
-	formatAgencyLineWithI18n,
+	agencyLinePartsWithI18n,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -1541,7 +1541,7 @@ export const MessageItemComponent = ({
 	 * then stays away rather than rendering an empty row.
 	 */
 	const agencyLine = useMemo(
-		() => formatAgencyLineWithI18n(activeSession?.agency, translate),
+		() => agencyLinePartsWithI18n(activeSession?.agency, translate),
 		[activeSession?.agency, translate]
 	);
 
@@ -2112,7 +2112,7 @@ export const MessageItemComponent = ({
 	 * supplied here. Advice-seeker own messages stay one-line.
 	 * See OpenResilienceInitiative/ORISO-Frontend#895 / PR #949.
 	 */
-	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : '';
+	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : null;
 	const isRejectedCallInGroupChat =
 		alias?.messageType === ALIAS_MESSAGE_TYPES.VIDEOCALL &&
 		videoCallMessage?.eventType === 'IGNORED_CALL' &&
@@ -2425,13 +2425,13 @@ export const MessageItemComponent = ({
 											undefined
 										}
 										type={getUsernameType()}
-										subtitle={
+										agency={
 											getUsernameType() ===
 												'consultant' ||
 											(getUsernameType() === 'self' &&
 												!isUserMessage())
 												? agencyLine
-												: ''
+												: null
 										}
 										userId={userId}
 										username={username}
@@ -3656,14 +3656,12 @@ export const MessageItemComponent = ({
 								</div>
 							</div>
 							{profileSubtitle ? (
-								<div className="messageItem__senderInfoSubtitle">
-									<span>{profileSubtitle}</span>
-									<AgencyIcon
-										className="messageItem__senderInfoMetaIcon"
-										aria-hidden="true"
-										focusable="false"
-									/>
-								</div>
+								<AgencyLine
+									agency={profileSubtitle}
+									side="own"
+									className="messageItem__senderInfoSubtitle"
+									iconClassName="messageItem__senderInfoMetaIcon"
+								/>
 							) : null}
 						</div>
 					)}

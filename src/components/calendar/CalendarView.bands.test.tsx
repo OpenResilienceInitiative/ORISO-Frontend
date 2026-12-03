@@ -154,9 +154,9 @@ describe('CalendarView — colleagues as bands in the time grid', () => {
 			],
 			[['CB', 'C. Berg']]
 		]);
-		// The same colour as the person's chip in the people bar.
+		// The same counsellor circle as the person's chip in the people bar (#2744).
 		const avatar = document.querySelector('.calendarView__bandAvatar');
-		expect(avatar?.className).toMatch(/calAvatar--tone-\d/);
+		expect(avatar?.className).toContain('calAvatar--counsellor');
 		expect(avatar?.getAttribute('aria-hidden')).toBe('true');
 	});
 

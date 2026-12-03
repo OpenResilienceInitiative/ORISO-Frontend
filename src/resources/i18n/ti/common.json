@@ -2406,7 +2406,8 @@
 			}
 		},
 		"booking": {
-			"events": "ቆጸራታተይ"
+			"events": "ቆጸራታተይ",
+			"eventsShort": "ቆጸራታት"
 		},
 		"consultant": {
 			"enquiries": "ሕቶታት",
@@ -2437,7 +2438,22 @@
 		"profile": "መግለፂ",
 		"myProfile": "መግለጺይ",
 		"tools": "መሳርሒታተይ",
-		"unreadCount": "{{count}} ዘይተነበበ"
+		"unreadCount": "{{count}} ዘይተነበበ",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "ሓደስቲ ሕቶታት ተቐበሉ",
+				"sessions": "ቀጻሊ ምኽርታት",
+				"activity": "ቀረባ እዋን ዝተፈጸመ",
+				"calendar": "ዓውደ-ኣዋርሕን ናይ ቆጸራ ሓሳባትን",
+				"profile": "ሓበሬታ፡ ዘይምህላው፡ ቅጥዕታት",
+				"tools": "ጠቐምቲ መሳርሒታት"
+			},
+			"cta": {
+				"enquiries": "ሕቶታት መልሱ",
+				"proposals": "ናይ ቆጸራ ሓሳባት መልሱ",
+				"activity": "ሓደስቲ ንጥፈታት ርአዩ"
+			}
+		}
 	},
 	"notification": {
 		"error": "ጌጋ",
@@ -6113,11 +6129,17 @@
 			"settingsLegal": "ቅጥዕታትን ሕጋዊ ሓበሬታን"
 		},
 		"section": {
+			"support": "ሱፐርቪዥንን ናይ ጉጅለ ምኽርን",
 			"withPerson": "ምስቲ ሰብ",
 			"colleagues": "መሳርሕቲ ኣሳትፍ",
 			"thisChat": "እዚ ቻት"
 		},
-		"legalFooter": "ሕጋዊ ሓበሬታ"
+		"legalFooter": "ሕጋዊ ሓበሬታ",
+		"closeTeamChat": "ናይ ጉጅለ ቻት ዕጸው",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "ሺፍት"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "ኣማኻሪ ንደልየልኩም ኣለና።",
@@ -6243,7 +6265,8 @@
 				"teamTakeoverHint": "እቲ ምኽሪ ዝደሊ ሰብ ፍቓዱ ክህብ ይሕተት። ድሕሪኡ ኣብዚ ጉዳይ ንስኹም ትጽሕፉ።",
 				"teamTakeoverPending": "ተሓቲቱ። ፍቓድ ናይቲ ምኽሪ ዝደሊ ሰብ ይጽበ ኣሎ።"
 			}
-		}
+		},
+		"openAskerProfile": "ፕሮፋይል ሓታቲ ምኽሪ ክፈት"
 	},
 	"shortcuts": {
 		"title": "ናይ ኪቦርድ መሕጸሪታት",
@@ -8087,8 +8110,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "ምዕዳ ስደድ",
 			"cancel": "ሰርዝ",
-			"successHeadline": "ምዕዳኹም ተላኢኹ ኣሎ።",
-			"successButton": "ዕጸው",
+			"sentAnnouncement": "ምዕዳኹም ተላኢኹ ኣሎ።",
 			"error": "እቲ ምዕዳ ክለኣኽ ኣይከኣለን። በጃኹም እንደገና ፈትኑ።",
 			"errorForbidden": "ተወሳኺ ምኽሪ ከማዕድ ዝኽእል እቲ ናይዚ ዝርርብ ሓላፊ ኣማኻሪ ጥራይ እዩ።",
 			"errorConflict": "ኣብዚ ዝርርብ ሕጂ ምዕዳ ክግበር ኣይከኣልን።",
@@ -8500,7 +8522,14 @@
 			"colleague": "መሳርሕቲ",
 			"colleagueHint": "እቲ ቆጸራ ናብ ናይ ክልቴኹም ውሽጣዊ ቻት ይኣቱ። እንተዘይሃልዩ ይፍጠር።",
 			"colleagueDescription": "መዓልቲ፡ ሰዓት፡ ዓይነትን መሳርሕትን ምረጹ።",
-			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።"
+			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።",
+			"editTitle": "ቆጸራ ኣመዓራሪ",
+			"editSave": {
+				"none": "ምቑጣብ",
+				"time": "ቆጸራ ኣግፋሕ",
+				"kind": "ዓይነት ቀይር",
+				"both": "ለውጥታት ምቑጣብ"
+			}
 		},
 		"details": {
 			"start": {
@@ -8707,6 +8736,12 @@
 			"reason": "ምኽንያት: {{reason}}"
 		},
 		"quick": {
+			"heading": "ቅልጡፍ ፍጠር",
+			"whoFilter": "መን ይቕረብ",
+			"whoOptions": {
+				"askers": "ምኽሪ ደለይቲ",
+				"colleagues": "መሳርሕቲ"
+			},
 			"freeUnavailable": "ነጻ ግዜታት ሕጂ ኣይርከቡን።",
 			"freeLoading": "ነጻ ግዜታት ይጽዓኑ ኣለዉ …",
 			"close": "ቅልጡፍ ምእታው ዕጸው",
@@ -9115,7 +9150,8 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
-		}
+		},
+		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},
 	"guestAccountMode": {
 		"label": "ናይ ጋሻ ሕሳብ",

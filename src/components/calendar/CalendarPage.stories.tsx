@@ -98,6 +98,7 @@ interface HarnessProps {
 	showUsernames?: boolean;
 	state?: CalendarLoadState;
 	empty?: boolean;
+	calendarEntries?: CalendarEntry[];
 	/** Unset: follows the canvas width, as the app does. */
 	compact?: boolean;
 	/** With `compact`: a phone (three days at most); false = tablet. */
@@ -126,6 +127,8 @@ interface HarnessProps {
 	 * calendar, with sample free times of the counsellor.
 	 */
 	freeTimes?: boolean | 'none';
+	/** #2733: one's own appointment opens as the edit dialog. */
+	editInDialog?: boolean;
 }
 
 /**
@@ -188,6 +191,7 @@ const Scenario = ({
 	showUsernames = false,
 	state = 'ready',
 	empty = false,
+	calendarEntries = OWN_ENTRIES,
 	compact: compactArg,
 	phone,
 	initialView,
@@ -206,7 +210,8 @@ const Scenario = ({
 	splitDays,
 	shell = true,
 	freeTimes = false,
-	invitationOf
+	invitationOf,
+	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
 	// the desktop layout squeezed into a narrow Storybook canvas broke).
@@ -220,7 +225,7 @@ const Scenario = ({
 			? []
 			: role === 'asker'
 				? ASKER_ENTRIES
-				: [...OWN_ENTRIES, ...appointmentRequests]
+				: [...calendarEntries, ...appointmentRequests]
 	);
 	const [hours, setHours] = useState<WorkingHours>(initialHours);
 	/* Sprechstunden (FE#2287): Tuesday and Thursday mornings, requests
@@ -367,6 +372,23 @@ const Scenario = ({
 							: e
 					)
 				)
+			}
+			onEditAppointment={
+				editInDialog
+					? (entry, start, end, kind) =>
+							setOwn((all) =>
+								all.map((e) =>
+									e.id === entry.id
+										? {
+												...e,
+												start: start.toISOString(),
+												end: end.toISOString(),
+												...(kind ? { kind } : {})
+											}
+										: e
+								)
+							)
+					: undefined
 			}
 			onCancelAppointment={(entry) =>
 				setOwn((all) => all.filter((e) => e.id !== entry.id))
@@ -791,6 +813,58 @@ export const List: Story = {
 	}
 };
 
+const kindPlateStory = (kind: 'group' | 'team', phone: boolean): Story => {
+	const group = kind === 'group';
+	const starts = new Date(STORY_NOW);
+	starts.setHours(14, 0, 0, 0);
+	const entry: CalendarEntry = {
+		id: kind,
+		type: group ? 'group' : 'appointment',
+		title: group ? 'Selbsthilfegruppe' : 'Teamtermin Nord',
+		start: starts.toISOString(),
+		end: new Date(starts.getTime() + 60 * 60_000).toISOString(),
+		ownerId: ME,
+		...(group
+			? {}
+			: {
+					kind: 'chat',
+					meeting: {
+						colleagueId: 'kaya',
+						colleagueName: 'A. Kaya',
+						status: 'confirmed',
+						invited: false
+					}
+				})
+	};
+	return {
+		args: {
+			initialView: 'list',
+			compact: true,
+			phone,
+			calendarEntries: [entry]
+		},
+		globals: phone ? phone390Globals : tablet820Globals,
+		play: async ({ canvasElement }) => {
+			await waitFor(async () => {
+				const plate = canvasElement.querySelector<HTMLElement>(
+					'.calEntry__icon--plate'
+				);
+				await expect(
+					plate?.querySelector(`.calendarGlyph--${kind}`)
+				).toBeTruthy();
+				const bounds = plate?.getBoundingClientRect();
+				await expect(bounds?.width).toBe(bounds?.height);
+				await expect(bounds?.width).toBeGreaterThanOrEqual(24);
+			});
+		}
+	};
+};
+
+export const SelfHelpKindPhone: Story = kindPlateStory('group', true);
+export const SelfHelpKindTablet: Story = kindPlateStory('group', false);
+export const TeamChatKindPhone: Story = kindPlateStory('team', true);
+export const TeamChatKindTablet: Story = kindPlateStory('team', false);
+
 /** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
 const expectRealAvatars = async (canvasElement: HTMLElement) => {
 	const row = await waitFor(() => {
@@ -844,6 +918,41 @@ export const RealAvatarsListDark: Story = {
 	args: { initialView: 'list' },
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
 	play: async ({ canvasElement }) => expectRealAvatars(canvasElement)
+};
+
+/** #2744: typing a name in "Mit wem?" narrows the list at once. */
+export const QuickEntryNarrowsList: Story = {
+	name: 'Quick entry — "Mit wem?" narrows the list (#2744)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		const input = await findCy('calendar-quick-input');
+		await expect(
+			canvasElement.querySelector('.calendarQuick__heading')?.textContent
+		).toBe('Schnell anlegen');
+		// The people open with the line: advice seekers first.
+		await userEvent.click(input);
+		await expect(await findCy('calendar-quick-who-askers')).toBeTruthy();
+		await userEvent.type(input, 'mut');
+		await waitFor(() => {
+			const rows = Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(
+					'.calEntry--listRow'
+				)
+			);
+			expect(rows.length).toBeGreaterThan(0);
+			for (const row of rows) expect(row.textContent).toContain('mutige');
+		});
+		// "Kolleg:innen" switches the people to colleagues.
+		await userEvent.clear(input);
+		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="calendar-quick-person-kaya"]'
+				)
+			).not.toBeNull()
+		);
+	}
 };
 
 export const RealAvatarsListPhone: Story = {
@@ -2089,9 +2198,9 @@ export const QuickEntry: Story = {
 		);
 		const pills = quick.getAllByRole('button', { name: /\d/ });
 		await expect(pills.length).toBeGreaterThan(0);
-		// The kind chips lead the box, in one row (Frank *5.1).
+		// The kind chips in one row, right below "Mit wem?" (#2744).
 		const kinds = canvasElement.querySelector<HTMLElement>(
-			'.calendarQuick__form > .calendarQuick__kinds:first-child'
+			'.calendarQuick__form > .MuiFormControl-root + .calendarQuick__kinds'
 		)!;
 		await expect(kinds).toBeTruthy();
 		const tops = Array.from(kinds.children).map(
@@ -3343,4 +3452,51 @@ export const ListColleagueColumns: Story = {
 		);
 		await waitFor(() => expect(row).toHaveFocus());
 	}
+};
+
+/**
+ * #2733 (product owner, 2 Dec 2026): one's own appointment opens as the
+ * "Neuer Eintrag" dialog, filled in — month, Beginn/Ende, Art — instead of
+ * the Termin-Info page. Switching the Art to "Vor Ort" and saving changes the
+ * appointment; "Zum Chat", "Link kopieren" and "Absagen" sit under the form.
+ */
+export const ListRowOpensEditDialog: Story = {
+	name: 'List — own appointment opens the edit dialog (#2733)',
+	args: {
+		initialView: 'list',
+		editInDialog: true,
+		invitationOf: ListRowOpensInfo.args?.invitationOf
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const page = within(canvasElement.ownerDocument.body);
+		const heading = await page.findByRole('heading', {
+			name: 'Termin bearbeiten'
+		});
+		await waitFor(() => expect(heading).toBeVisible());
+		await expect(
+			canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+		await userEvent.click(
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="calendar-dialog-kind-onsite"]'
+			)!
+		);
+	}
+};
+
+/** The same on a phone: the dialog fills the screen. */
+export const ListRowOpensEditDialogPhone: Story = {
+	...ListRowOpensEditDialog,
+	name: 'List — own appointment opens the edit dialog, phone (#2733)',
+	globals: phone390Globals
 };

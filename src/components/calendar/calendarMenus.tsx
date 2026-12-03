@@ -43,7 +43,7 @@ import {
 	handleMenuKeyDown
 } from '../chatMenuDropdown/ChatMenuDropdown';
 import { initialsOf } from './CalendarEntryPeek';
-import { avatarToneClass } from './calendarAvatar';
+import { COLLEAGUE_AVATAR_CLASS, avatarToneClass } from './calendarAvatar';
 import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import {
@@ -1726,7 +1726,7 @@ export const PeopleMenuContent = ({
 									name={c.displayName}
 									secondaryLabel={secondaryLabel}
 									avatar={initialsOf(c.displayName)}
-									toneClass={avatarToneClass(c.displayName)}
+									toneClass={COLLEAGUE_AVATAR_CLASS}
 								/>
 							</ChatMenuDropdownItem>
 						);

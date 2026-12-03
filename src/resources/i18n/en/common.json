@@ -2434,7 +2434,8 @@
 			}
 		},
 		"booking": {
-			"events": "My dates"
+			"events": "My dates",
+			"eventsShort": "Dates"
 		},
 		"consultant": {
 			"enquiries": "Requests",
@@ -2463,7 +2464,22 @@
 		"profile": "Profile",
 		"myProfile": "My profile",
 		"tools": "My tools",
-		"unreadCount": "{{count}} unread"
+		"unreadCount": "{{count}} unread",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accept new requests",
+				"sessions": "Ongoing consultations",
+				"activity": "What happened recently",
+				"calendar": "Calendar and date proposals",
+				"profile": "Details, absence, settings",
+				"tools": "Helpful tools"
+			},
+			"cta": {
+				"enquiries": "Answer requests",
+				"proposals": "Answer date proposals",
+				"activity": "See new activity"
+			}
+		}
 	},
 	"notification": {
 		"error": "Error",
@@ -6089,11 +6105,17 @@
 			"settingsLegal": "Settings & legal"
 		},
 		"section": {
+			"support": "Supervision & team counselling",
 			"withPerson": "With the person",
 			"colleagues": "Involve colleagues",
 			"thisChat": "This chat"
 		},
-		"legalFooter": "Legal"
+		"legalFooter": "Legal",
+		"closeTeamChat": "Close team chat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "We are looking for a counsellor for you.",
@@ -6219,7 +6241,8 @@
 				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
 				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
-		}
+		},
+		"openAskerProfile": "Open advice seeker profile"
 	},
 	"shortcuts": {
 		"title": "Keyboard Shortcuts",
@@ -8031,8 +8054,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Send recommendation",
 			"cancel": "Cancel",
-			"successHeadline": "Your recommendation has been sent.",
-			"successButton": "Close",
+			"sentAnnouncement": "Your recommendation has been sent.",
 			"error": "The recommendation could not be sent. Please try again.",
 			"errorForbidden": "Only the counsellor assigned to this conversation can recommend further counselling.",
 			"errorConflict": "A recommendation is not possible in this conversation right now.",
@@ -8448,7 +8470,14 @@
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
-			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible."
+			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
+			"editTitle": "Edit appointment",
+			"editSave": {
+				"none": "Save",
+				"time": "Move appointment",
+				"kind": "Change type",
+				"both": "Save changes"
+			}
 		},
 		"details": {
 			"start": {
@@ -8655,6 +8684,12 @@
 			"reason": "Reason: {{reason}}"
 		},
 		"quick": {
+			"heading": "Quick create",
+			"whoFilter": "Whom to suggest",
+			"whoOptions": {
+				"askers": "Advice seekers",
+				"colleagues": "Colleagues"
+			},
 			"freeUnavailable": "Free times are not available right now.",
 			"freeLoading": "Loading free times …",
 			"close": "Close quick entry",
@@ -9063,7 +9098,8 @@
 			"link": "Invitation link",
 			"copied": "Link copied",
 			"actions": "Actions"
-		}
+		},
+		"appointmentChanged": "Appointment changed"
 	},
 	"guestAccountMode": {
 		"label": "Guest account",

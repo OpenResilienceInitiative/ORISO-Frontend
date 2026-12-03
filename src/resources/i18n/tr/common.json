@@ -2432,7 +2432,8 @@
 			}
 		},
 		"booking": {
-			"events": "Randevularım"
+			"events": "Randevularım",
+			"eventsShort": "Randevular"
 		},
 		"consultant": {
 			"enquiries": "Talepler",
@@ -2463,7 +2464,22 @@
 		"profile": "Profil",
 		"myProfile": "Profilim",
 		"tools": "Aletlerim",
-		"unreadCount": "{{count}} okunmamış"
+		"unreadCount": "{{count}} okunmamış",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Yeni talepleri kabul et",
+				"sessions": "Devam eden danışmanlıklar",
+				"activity": "Son olanlar",
+				"calendar": "Takvim ve randevu önerileri",
+				"profile": "Bilgiler, izin, ayarlar",
+				"tools": "Faydalı araçlar"
+			},
+			"cta": {
+				"enquiries": "Taleplere yanıt ver",
+				"proposals": "Randevu önerilerine yanıt ver",
+				"activity": "Yeni etkinlikleri gör"
+			}
+		}
 	},
 	"notification": {
 		"error": "Hata",
@@ -6139,11 +6155,17 @@
 			"settingsLegal": "Ayarlar ve yasal bilgiler"
 		},
 		"section": {
+			"support": "Süpervizyon ve ekip danışmanlığı",
 			"withPerson": "Kişiyle",
 			"colleagues": "Meslektaşları dahil et",
 			"thisChat": "Bu sohbet"
 		},
-		"legalFooter": "Yasal bilgiler"
+		"legalFooter": "Yasal bilgiler",
+		"closeTeamChat": "Ekip sohbetini kapat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Üst Karakter"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Sizin için bir danışman arıyoruz.",
@@ -6269,7 +6291,8 @@
 				"teamTakeoverHint": "Danışmanlık alan kişiden onay istenir. Ardından bu vakada siz yazarsınız.",
 				"teamTakeoverPending": "İstendi. Danışmanlık alan kişinin onayı bekleniyor."
 			}
-		}
+		},
+		"openAskerProfile": "Danışan profilini aç"
 	},
 	"shortcuts": {
 		"title": "Klavye Kısayolları",
@@ -8116,8 +8139,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Öneriyi gönder",
 			"cancel": "İptal",
-			"successHeadline": "Öneriniz gönderildi.",
-			"successButton": "Kapat",
+			"sentAnnouncement": "Öneriniz gönderildi.",
 			"error": "Öneri gönderilemedi. Lütfen tekrar deneyin.",
 			"errorForbidden": "Başka bir danışmanlığı yalnızca bu görüşmeden sorumlu danışman önerebilir.",
 			"errorConflict": "Bu görüşmede şu anda öneri yapılamıyor.",
@@ -8533,7 +8555,14 @@
 			"colleague": "Meslektaş",
 			"colleagueHint": "Randevu ikinizin dahili sohbetine eklenir. Henüz yoksa oluşturulur.",
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",
-			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün."
+			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün.",
+			"editTitle": "Randevuyu düzenle",
+			"editSave": {
+				"none": "Kaydet",
+				"time": "Randevuyu taşı",
+				"kind": "Türü değiştir",
+				"both": "Değişiklikleri kaydet"
+			}
 		},
 		"details": {
 			"start": {
@@ -8740,6 +8769,12 @@
 			"reason": "Neden: {{reason}}"
 		},
 		"quick": {
+			"heading": "Hızlı oluştur",
+			"whoFilter": "Kimler önerilsin",
+			"whoOptions": {
+				"askers": "Danışanlar",
+				"colleagues": "Meslektaşlar"
+			},
 			"freeUnavailable": "Boş zamanlar şu anda kullanılamıyor.",
 			"freeLoading": "Boş zamanlar yükleniyor …",
 			"close": "Hızlı girişi kapat",
@@ -9148,7 +9183,8 @@
 			"link": "Davet bağlantısı",
 			"copied": "Bağlantı kopyalandı",
 			"actions": "İşlemler"
-		}
+		},
+		"appointmentChanged": "Randevu değiştirildi"
 	},
 	"guestAccountMode": {
 		"label": "Misafir hesabı",

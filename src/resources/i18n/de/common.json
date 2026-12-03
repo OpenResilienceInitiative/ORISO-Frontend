@@ -2456,7 +2456,8 @@
 			}
 		},
 		"booking": {
-			"events": "Meine Termine"
+			"events": "Meine Termine",
+			"eventsShort": "Termine"
 		},
 		"consultant": {
 			"enquiries": "Anfragen",
@@ -2487,7 +2488,22 @@
 		"profile": "Profil",
 		"myProfile": "Mein Profil",
 		"tools": "Meine Tools",
-		"unreadCount": "{{count}} ungelesen"
+		"unreadCount": "{{count}} ungelesen",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Neue Anfragen annehmen",
+				"sessions": "Laufende Beratungen",
+				"activity": "Was zuletzt passiert ist",
+				"calendar": "Kalender und Terminvorschläge",
+				"profile": "Daten, Abwesenheit, Einstellungen",
+				"tools": "Hilfreiche Werkzeuge"
+			},
+			"cta": {
+				"enquiries": "Anfragen beantworten",
+				"proposals": "Terminvorschläge beantworten",
+				"activity": "Neue Aktivitäten ansehen"
+			}
+		}
 	},
 	"notification": {
 		"error": "Fehler",
@@ -6164,11 +6180,17 @@
 			"settingsLegal": "Einstellungen & Rechtliches"
 		},
 		"section": {
+			"support": "Supervision & Teamberatung",
 			"withPerson": "Mit der Person",
 			"colleagues": "Kolleg:innen einbeziehen",
 			"thisChat": "Dieser Chat"
 		},
-		"legalFooter": "Rechtliches"
+		"legalFooter": "Rechtliches",
+		"closeTeamChat": "Team-Chat schließen",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Umschalt"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Wir suchen eine Beratung für Sie.",
@@ -6294,7 +6316,8 @@
 				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
 				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
-		}
+		},
+		"openAskerProfile": "Ratsuchendenprofil öffnen"
 	},
 	"shortcuts": {
 		"title": "Tastaturkürzel",
@@ -8106,8 +8129,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Empfehlung senden",
 			"cancel": "Abbrechen",
-			"successHeadline": "Ihre Empfehlung wurde gesendet.",
-			"successButton": "Schließen",
+			"sentAnnouncement": "Ihre Empfehlung wurde gesendet.",
 			"error": "Die Empfehlung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
 			"errorForbidden": "Nur die zuständige Berater:in dieser Beratung kann eine weitere Beratung empfehlen.",
 			"errorConflict": "In dieser Beratung ist gerade keine Empfehlung möglich.",
@@ -8523,7 +8545,14 @@
 			"colleague": "Kolleg:in",
 			"colleagueHint": "Der Termin kommt in den internen Chat von Ihnen beiden. Gibt es den noch nicht, wird er angelegt.",
 			"colleagueDescription": "Wählen Sie Tag, Uhrzeit, Art und die Kollegin oder den Kollegen.",
-			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort."
+			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort.",
+			"editTitle": "Termin bearbeiten",
+			"editSave": {
+				"none": "Speichern",
+				"time": "Termin verschieben",
+				"kind": "Terminart ändern",
+				"both": "Änderungen speichern"
+			}
 		},
 		"details": {
 			"start": {
@@ -8730,6 +8759,12 @@
 			"reason": "Grund: {{reason}}"
 		},
 		"quick": {
+			"heading": "Schnell anlegen",
+			"whoFilter": "Wen vorschlagen",
+			"whoOptions": {
+				"askers": "Ratsuchende",
+				"colleagues": "Kolleg:innen"
+			},
 			"freeUnavailable": "Freie Zeiten gerade nicht verfügbar.",
 			"freeLoading": "Freie Zeiten werden geladen …",
 			"close": "Schnell eintragen schließen",
@@ -9138,7 +9173,8 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
-		}
+		},
+		"appointmentChanged": "Termin geändert"
 	},
 	"guestAccountMode": {
 		"label": "Gastkonto",

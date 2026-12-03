@@ -1,6 +1,11 @@
 import type { Platform, ShortcutBinding, ShortcutDefinition } from '../types';
 import { bindingsEqual } from '../utils/binding';
 import {
+	CHAT_MENU_SHORTCUT_IDS,
+	CHAT_MENU_SHORTCUT_LABELS,
+	getChatMenuBinding
+} from './chatMenuBindings';
+import {
 	CANCEL_BINDING_ESCAPE,
 	CANCEL_BINDING_OPTIONS,
 	EDIT_LAST_BINDING_ARROW_UP,
@@ -24,7 +29,15 @@ import {
 	UPLOAD_BINDING_PRIMARY_SHIFT_U
 } from './sendOptions';
 
-export const SHORTCUT_REGISTRY: ShortcutDefinition[] = [
+type FixedDesktopShortcut = Pick<
+	ShortcutDefinition,
+	'category' | 'labelTranslationKey'
+> & {
+	id: `chat.menu.${(typeof CHAT_MENU_SHORTCUT_IDS)[number]}`;
+	fixedBinding: (platform: Platform) => ShortcutBinding;
+};
+
+const CONFIGURABLE_SHORTCUTS: ShortcutDefinition[] = [
 	{
 		id: 'chat.sendMessage',
 		category: 'messaging',
@@ -151,6 +164,19 @@ export const SHORTCUT_REGISTRY: ShortcutDefinition[] = [
 	}
 ];
 
+export const SHORTCUT_REGISTRY: (ShortcutDefinition | FixedDesktopShortcut)[] =
+	[
+		...CONFIGURABLE_SHORTCUTS,
+		...CHAT_MENU_SHORTCUT_IDS.map(
+			(id): FixedDesktopShortcut => ({
+				id: `chat.menu.${id}`,
+				category: 'application',
+				labelTranslationKey: CHAT_MENU_SHORTCUT_LABELS[id],
+				fixedBinding: (platform) => getChatMenuBinding(id, platform)
+			})
+		)
+	];
+
 /** Category display order in Settings. */
 export const SETTINGS_CATEGORY_ORDER = [
 	'messaging',
@@ -162,14 +188,26 @@ export const SETTINGS_CATEGORY_ORDER = [
 export const getShortcutDefinition = (
 	id: ShortcutDefinition['id']
 ): ShortcutDefinition | undefined =>
-	SHORTCUT_REGISTRY.find((entry) => entry.id === id);
+	CONFIGURABLE_SHORTCUTS.find((entry) => entry.id === id);
 
 export const getImplementedShortcuts = (): ShortcutDefinition[] =>
-	SHORTCUT_REGISTRY.filter((entry) => entry.implemented);
+	CONFIGURABLE_SHORTCUTS.filter((entry) => entry.implemented);
 
 /** All registry rows for Settings. */
 export const getSettingsShortcutRows = (): ShortcutDefinition[] =>
-	SHORTCUT_REGISTRY.filter((entry) => entry.implemented);
+	getImplementedShortcuts();
+
+export const getShortcutHelpRows = (desktop: boolean) =>
+	SHORTCUT_REGISTRY.filter((entry) =>
+		'fixedBinding' in entry ? desktop : entry.implemented
+	);
+
+export const getFixedDesktopBindings = (
+	platform: Platform
+): ShortcutBinding[] =>
+	SHORTCUT_REGISTRY.flatMap((entry) =>
+		'fixedBinding' in entry ? [entry.fixedBinding(platform)] : []
+	);
 
 export const isSupportedBinding = (
 	definition: ShortcutDefinition,

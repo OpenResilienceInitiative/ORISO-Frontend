@@ -2432,7 +2432,8 @@
 			}
 		},
 		"booking": {
-			"events": "Mes rendez-vous"
+			"events": "Mes rendez-vous",
+			"eventsShort": "Rendez-vous"
 		},
 		"consultant": {
 			"enquiries": "Demandes",
@@ -2463,7 +2464,22 @@
 		"profile": "Profil",
 		"myProfile": "Mon profil",
 		"tools": "Mes outils",
-		"unreadCount": "{{count}} non lu"
+		"unreadCount": "{{count}} non lu",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accepter les nouvelles demandes",
+				"sessions": "Consultations en cours",
+				"activity": "Ce qui s'est passé récemment",
+				"calendar": "Calendrier et propositions de rendez-vous",
+				"profile": "Données, absence, paramètres",
+				"tools": "Outils utiles"
+			},
+			"cta": {
+				"enquiries": "Répondre aux demandes",
+				"proposals": "Répondre aux propositions de rendez-vous",
+				"activity": "Voir les nouvelles activités"
+			}
+		}
 	},
 	"notification": {
 		"error": "Erreur",
@@ -6139,11 +6155,17 @@
 			"settingsLegal": "Paramètres & mentions légales"
 		},
 		"section": {
+			"support": "Supervision et conseil en équipe",
 			"withPerson": "Avec la personne",
 			"colleagues": "Impliquer des collègues",
 			"thisChat": "Ce chat"
 		},
-		"legalFooter": "Informations légales"
+		"legalFooter": "Informations légales",
+		"closeTeamChat": "Fermer le chat d’équipe",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Maj"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Nous recherchons une personne de conseil pour vous.",
@@ -6269,7 +6291,8 @@
 				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
 				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",
@@ -8116,8 +8139,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Envoyer la recommandation",
 			"cancel": "Annuler",
-			"successHeadline": "Votre recommandation a été envoyée.",
-			"successButton": "Fermer",
+			"sentAnnouncement": "Votre recommandation a été envoyée.",
 			"error": "La recommandation n’a pas pu être envoyée. Veuillez réessayer.",
 			"errorForbidden": "Seul·e le·la conseiller·ère responsable de cet échange peut recommander un autre accompagnement.",
 			"errorConflict": "Aucune recommandation n’est possible dans cet échange pour le moment.",
@@ -8533,7 +8555,14 @@
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
-			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible."
+			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
+			"editTitle": "Modifier le rendez-vous",
+			"editSave": {
+				"none": "Enregistrer",
+				"time": "Déplacer le rendez-vous",
+				"kind": "Changer le type",
+				"both": "Enregistrer les modifications"
+			}
 		},
 		"details": {
 			"start": {
@@ -8740,6 +8769,12 @@
 			"reason": "Motif : {{reason}}"
 		},
 		"quick": {
+			"heading": "Création rapide",
+			"whoFilter": "Qui proposer",
+			"whoOptions": {
+				"askers": "Personnes conseillées",
+				"colleagues": "Collègues"
+			},
 			"freeUnavailable": "Créneaux libres indisponibles pour le moment.",
 			"freeLoading": "Chargement des créneaux libres …",
 			"close": "Fermer la saisie rapide",
@@ -9148,7 +9183,8 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
-		}
+		},
+		"appointmentChanged": "Rendez-vous modifié"
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

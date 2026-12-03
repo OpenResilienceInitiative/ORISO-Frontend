@@ -174,6 +174,14 @@ delivery rules"). Summary:
   alone does not show that anything was wrong. Label each image with what it
   actually proves, and do not imply a screenshot demonstrates behaviour it
   cannot show; say which parts are covered by tests instead.
+- **Take Storybook screenshots only with `scripts/storybook-screenshot.mjs`;
+  never send an error page.** `npm run storybook:screenshot -- <story-id>
+<out.png> --viewport phone --globals scheme:dark` waits for the story and its
+  play function, and exits non-zero without writing a file when Storybook shows
+  its red error page, "No Preview" or an empty root. It retries after a reload
+  to ride out HMR while you are still editing. On failure, fix the cause (often
+  a `Foo.ts` next to `Foo.tsx` — Vite takes `.ts` first, `test:ts-tsx-pairs`
+  blocks new pairs — or a missing provider); do not shoot around it.
 - **Never claim a job is done on evidence you did not produce.** If a job needs a
   live environment you cannot reach, say so plainly in the PR and the issue, and
   leave a runnable verification script for a human instead of a completion tick.
