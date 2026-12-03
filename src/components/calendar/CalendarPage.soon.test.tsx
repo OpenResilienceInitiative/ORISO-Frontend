@@ -75,6 +75,38 @@ const byCy = (name: string) =>
 	document.querySelector(`[data-cy="${name}"]`) as HTMLElement | null;
 
 describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
+	it('leaves the alarm off after leaving and reopening the calendar', async () => {
+		const openCalendar = () =>
+			render(
+				<CalendarPage
+					role="consultant"
+					ownerId="me"
+					now={NOW}
+					entries={[own('next', 4)]}
+					initialView="list"
+				/>
+			);
+		const calendar = openCalendar();
+		fireEvent.click(
+			await screen.findByRole('button', { name: /calendar\.alarm\.menu/ })
+		);
+		fireEvent.click(
+			await screen.findByRole('menuitemradio', {
+				name: /calendar\.alarm\.beep/
+			})
+		);
+		expect(
+			screen.getByRole('button', { name: /calendar\.alarm\.armedLabel/ })
+		).not.toBeNull();
+
+		calendar.unmount();
+		openCalendar();
+
+		expect(
+			screen.queryByRole('button', { name: /calendar\.alarm\.menu/ })
+		).not.toBeNull();
+	});
+
 	it('names it in the side list button, not only by colour', () => {
 		page([own('mutige_eule', 5)]);
 		const button = listButton(/mutige_eule/) as HTMLElement;

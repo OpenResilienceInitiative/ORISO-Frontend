@@ -230,6 +230,7 @@ import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
+import { pageSoonAlarm } from './SoonAlarmBadge';
 import './calendar.styles.scss';
 import { calendarLocale } from './calendarLocale';
 
@@ -726,6 +727,9 @@ export const CalendarPage = ({
 	);
 	const views = phone ? COMPACT_VIEWS : DESKTOP_VIEWS;
 	const controller = useCalendarController();
+
+	// The calendar owns the alarm even when an armed appointment is out of view.
+	useEffect(() => pageSoonAlarm.disarm, []);
 
 	// Without a saved choice the calendar opens as the list (Frank,
 	// 2026-11-17), on the phone and on a wide screen alike.
