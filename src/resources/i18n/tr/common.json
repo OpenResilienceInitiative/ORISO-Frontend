@@ -1330,7 +1330,8 @@
 			"subtitle": "Sizin ve danışanlar için farklı, özel görüşme formatları sunuyoruz. Seçenekler, kurumlar ve danışma merkeziniz tarafından serbestçe yapılandırılabilir.",
 			"title": "Görüşme formatını seçin",
 			"goToCard": "{{total}} görüşme biçiminden {{position}}. biçime git",
-			"choose": "Seç"
+			"choose": "Seç",
+			"fromCalendarCircle": "Takvimden: {{names}}. Ardından davet bağlantısını bu kişilerin sohbetlerine kendiniz gönderin."
 		},
 		"internal": {
 			"addPerson": "Kişi ekle",
@@ -8562,6 +8563,20 @@
 			"confirm": "Yine de taşı"
 		},
 		"soon": "Birazdan başlıyor",
+		"soonIn_one": "{{count}} dk. içinde",
+		"soonIn_other": "{{count}} dk. içinde",
+		"alarm": {
+			"menu": "Randevudan önce alarm",
+			"armedLabel": "Alarm açık",
+			"beep": "Sesli alarm",
+			"beepHint": "Her dakika, son dakikada her 5 saniyede bir bip sesi",
+			"voice": "Sesli geri sayım",
+			"voiceHint": "Dakikaları söyler: “3 dakika kaldı”",
+			"off": "Alarmı kapat",
+			"speak_one": "{{count}} dakika kaldı",
+			"speak_other": "{{count}} dakika kaldı",
+			"speakStart": "Randevu şimdi başlıyor"
+		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",
 		"cancelAsk": {
@@ -9155,6 +9170,39 @@
 			"link": "Davet bağlantısı",
 			"copied": "Bağlantı kopyalandı",
 			"actions": "İşlemler"
+		},
+		"phoneSearch": {
+			"open": "Ara",
+			"title": "Randevularda, kişilerde ve görüşmelerde ara",
+			"placeholder": "Randevular, kişiler, görüşmeler",
+			"placeholderPerson": "Bu randevularda ara",
+			"back": "Geri",
+			"scopeLabel": "Ne aranacak",
+			"scopes": {
+				"all": "Tümü",
+				"appointments": "Randevular",
+				"people": "Kişiler",
+				"chats": "Görüşmeler"
+			},
+			"next": "Sıradaki",
+			"showAll": "Tümünü göster ({{count}})",
+			"empty": "“{{query}}” için sonuç bulunamadı.",
+			"colleague": "Meslektaş",
+			"asker": "Danışan",
+			"chat": "Görüşme",
+			"noNext": "planlanmış randevu yok",
+			"newWith": "{{name}} ile randevu",
+			"showCalendar": "Takvimi göster",
+			"removePerson": "{{name}} kaldır",
+			"close": "Kapat",
+			"addMore": "Başka bir kişi ekle",
+			"roleLabel": "Hangi kişiler",
+			"roles": {
+				"all": "Tümü",
+				"asker": "Danışanlar",
+				"colleague": "Meslektaşlar"
+			},
+			"createCircle": "Sohbet çemberi oluştur"
 		},
 		"appointmentChanged": "Randevu değiştirildi"
 	},

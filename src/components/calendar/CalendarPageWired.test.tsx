@@ -450,6 +450,20 @@ describe('CalendarPageWired', () => {
 			expect(props.onCreateOpenLink).toBeUndefined();
 		});
 
+		it('opens "Gesprächskreis" with the advice seekers picked in the phone search (FE#2744 *6)', async () => {
+			render(<CalendarPageWired />);
+			await showWeek();
+			act(() => props.onCreateCircle?.(['mutige_eule', 'ruhiges_yak']));
+			expect(navigate).toHaveBeenCalledWith(
+				'/sessions/consultant/sessionView/createGroupChat/',
+				{
+					state: {
+						circlePreset: { names: ['mutige_eule', 'ruhiges_yak'] }
+					}
+				}
+			);
+		});
+
 		it('hands "Neuer Eintrag" without a date to "Chat erstellen" as the open link (FE#2510 *2)', async () => {
 			directLinks.allowed = true;
 			render(<CalendarPageWired />);

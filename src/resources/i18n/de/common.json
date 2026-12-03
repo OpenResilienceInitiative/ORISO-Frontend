@@ -1102,7 +1102,8 @@
 			"cardsPrevious": "Vorheriges Gesprächsformat",
 			"cardsNext": "Nächstes Gesprächsformat",
 			"goToCard": "Zu Gesprächsformat {{position}} von {{total}}",
-			"choose": "Auswählen"
+			"choose": "Auswählen",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Senden Sie den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"addPerson": "Person hinzufügen",
@@ -8552,6 +8553,20 @@
 			"confirm": "Trotzdem verschieben"
 		},
 		"soon": "Beginnt gleich",
+		"soonIn_one": "in {{count}} Min.",
+		"soonIn_other": "in {{count}} Min.",
+		"alarm": {
+			"menu": "Alarm vor dem Termin",
+			"armedLabel": "Alarm ist an",
+			"beep": "Ton-Alarm",
+			"beepHint": "Piept jede Minute, in der letzten Minute alle 5 Sekunden",
+			"voice": "Ansage",
+			"voiceHint": "Sagt die Minuten an: „Noch 3 Minuten“",
+			"off": "Alarm aus",
+			"speak_one": "Noch {{count}} Minute",
+			"speak_other": "Noch {{count}} Minuten",
+			"speakStart": "Der Termin beginnt jetzt"
+		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
 		"cancelAsk": {
@@ -9145,6 +9160,39 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
+		},
+		"phoneSearch": {
+			"open": "Suche",
+			"title": "Termine, Personen und Gespräche durchsuchen",
+			"placeholder": "Termine, Personen, Gespräche",
+			"placeholderPerson": "In diesen Terminen suchen",
+			"back": "Zurück",
+			"scopeLabel": "Was suchen",
+			"scopes": {
+				"all": "Alle",
+				"appointments": "Termine",
+				"people": "Personen",
+				"chats": "Gespräche"
+			},
+			"next": "Als Nächstes",
+			"showAll": "Alle {{count}} anzeigen",
+			"empty": "Nichts gefunden für „{{query}}“.",
+			"colleague": "Kolleg:in",
+			"asker": "Ratsuchende:r",
+			"chat": "Gespräch",
+			"noNext": "kein Termin geplant",
+			"newWith": "Termin mit {{name}}",
+			"showCalendar": "Kalender anzeigen",
+			"removePerson": "{{name}} entfernen",
+			"close": "Schließen",
+			"addMore": "Weitere Person hinzufügen",
+			"roleLabel": "Welche Personen",
+			"roles": {
+				"all": "Alle",
+				"asker": "Ratsuchende",
+				"colleague": "Kolleg:innen"
+			},
+			"createCircle": "Gesprächskreis anlegen"
 		},
 		"appointmentChanged": "Termin geändert"
 	},

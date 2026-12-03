@@ -1304,7 +1304,8 @@
 			"subtitle": "ንዓኹምን ነቶም ምኽሪ ዝደልዩን ዝተፈላለዩ ፍሉያት ቅርጽታት ዝርርብ ነቕርብ ኢና። እቲ ምረጻ ብትካላትን ብማእከል ምኽርኹምን ብናጻ ክውሰን ይኽእል።",
 			"title": "ቅርጺ ዝርርብ ምረጹ",
 			"goToCard": "ናብ ቅርጺ ዘተ {{position}} ካብ {{total}}",
-			"choose": "ምረጽ"
+			"choose": "ምረጽ",
+			"fromCalendarCircle": "ካብ ካላንደር፦ {{names}}። ድሕሪኡ ናይ ዕድመ ሊንክ ባዕልኹም ናብ ቻት ናይዞም ሰባት ስደዱ።"
 		},
 		"internal": {
 			"addPerson": "ሰብ ወስኽ",
@@ -8529,6 +8530,20 @@
 			"confirm": "ብዘየገድስ ኣግዕዝ"
 		},
 		"soon": "ቀልጢፉ ይጅምር",
+		"soonIn_one": "ኣብ {{count}} ደቒቕ",
+		"soonIn_other": "ኣብ {{count}} ደቒቕ",
+		"alarm": {
+			"menu": "ቅድሚ ቆጸራ መጠንቀቕታ",
+			"armedLabel": "መጠንቀቕታ ተወሊዑ ኣሎ",
+			"beep": "ድምጺ መጠንቀቕታ",
+			"beepHint": "ኩሉ ደቒቕ፡ ኣብ መወዳእታ ደቒቕ ኩሉ 5 ካልኢት ይጭርሕ",
+			"voice": "ብድምጺ ቆጸራ",
+			"voiceHint": "ደቓይቕ ይነግር፡ «3 ደቓይቕ ተሪፉ»",
+			"off": "መጠንቀቕታ ኣጥፍእ",
+			"speak_one": "{{count}} ደቒቕ ተሪፉ",
+			"speak_other": "{{count}} ደቓይቕ ተሪፉ",
+			"speakStart": "ቆጸራ ሕጂ ይጅምር"
+		},
 		"blockerMoved": "ዝተዓጽወ ግዜ ናብ {{date}} ተቐይሩ።",
 		"cancelled": "ቆጸራ ተሰሪዙ። እቲ ምኽሪ ዝደሊ ሰብ ክሕበር እዩ።",
 		"cancelAsk": {
@@ -9122,6 +9137,39 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
+		},
+		"phoneSearch": {
+			"open": "ድለ",
+			"title": "ቆጸራታት፣ ሰባትን ዝርርባትን ድለ",
+			"placeholder": "ቆጸራታት፣ ሰባት፣ ዝርርባት",
+			"placeholderPerson": "ኣብዞም ቆጸራታት ድለ",
+			"back": "ተመለስ",
+			"scopeLabel": "እንታይ ትደሊ",
+			"scopes": {
+				"all": "ኩሉ",
+				"appointments": "ቆጸራታት",
+				"people": "ሰባት",
+				"chats": "ዝርርባት"
+			},
+			"next": "ዝቕጽል",
+			"showAll": "ኩሉ {{count}} ኣርኢ",
+			"empty": "ን„{{query}}“ ዝኾነ ኣይተረኽበን።",
+			"colleague": "መሳርሕቲ",
+			"asker": "ምኽሪ ዝደሊ",
+			"chat": "ዝርርብ",
+			"noNext": "ዝተወጠነ ቆጸራ የለን",
+			"newWith": "ምስ {{name}} ቆጸራ",
+			"showCalendar": "ካሌንደር ኣርኢ",
+			"removePerson": "{{name}} ኣውጽእ",
+			"close": "ዕጸው",
+			"addMore": "ካልእ ሰብ ወስኽ",
+			"roleLabel": "ኣየኖት ሰባት",
+			"roles": {
+				"all": "ኩሉ",
+				"asker": "ምኽሪ ዝደልዩ",
+				"colleague": "መሳርሕቲ"
+			},
+			"createCircle": "ክቢ ዝርርብ ፍጠር"
 		},
 		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},
