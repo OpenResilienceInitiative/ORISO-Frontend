@@ -165,8 +165,13 @@
 		}
 
 		@media screen and (width <= 359px) {
-			padding-left: 8px;
-			scroll-padding-inline: 8px;
+			gap: 4px;
+			padding-left: 6px;
+			scroll-padding-inline: 6px;
+
+			.composerToolbar__group {
+				gap: 2px;
+			}
 		}
 
 		.composerToolbar__button {

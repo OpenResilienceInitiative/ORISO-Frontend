@@ -68,18 +68,19 @@
 		background: $handle-grabbed-color;
 	}
 
+	// Frank (03.12., *2): no outline ring around the pill — it crossed the
+	// card's border and read as an effect. Held or keyboard-focused, the pill
+	// darkens, grows and wears a plain white halo that parts it from the
+	// border underneath.
 	&:focus-visible {
 		outline: none;
-
-		.dragHandle__pill {
-			outline: $focus-outline;
-			outline-offset: 4px;
-		}
 	}
 
+	&:focus-visible &__pill,
 	&--touched &__pill,
 	&:active &__pill {
 		background: $handle-grabbed-color;
+		box-shadow: 0 0 0 2px var(--m3-surface-container-lowest, #fff);
 		transform: scaleY(1.75) scaleX(1.1);
 	}
 }

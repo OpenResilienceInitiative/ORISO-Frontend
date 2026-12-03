@@ -2323,14 +2323,15 @@ export const PhoneComposerGrowsWhileTyping: Story = {
 			'[data-cy="stage-main"] .dragHandle'
 		)!;
 		await expect(dragHandle).not.toBeNull();
-		// T31: the phone composer card — 4 px bottom corners, the first icon
+		// T31: the phone composer card — Frank (03.12.): 6 px top and 12 px
+		// bottom corners — the first icon
 		// close to the left edge, the drag pill centred ON the card's top
 		// edge (`position="edge"`, the stage-v4 placement; assumption noted).
 		const card = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="stage-main"] .textarea__input'
 		)!;
 		await expect(getComputedStyle(card).borderRadius).toBe(
-			'0px 0px 4px 4px'
+			'6px 6px 12px 12px'
 		);
 		await expect(
 			barButtons[0].getBoundingClientRect().left -
