@@ -1785,6 +1785,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	color: var(--m3-on-surface-variant, #534341);
 }
 
+// The card's menu could not archive it (Frank, 2026-12-01).
+.sessionsListItem--deletedAsker .sessionsListItem__deletedAskerError {
+	color: var(--m3-error, #ba1a1a);
+}
+
 // ADR-021: the future zone above "Jetzt" sits on the cards' gutter.
 .sessionsList__timeline {
 	flex-shrink: 0;

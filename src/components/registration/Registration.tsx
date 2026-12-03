@@ -1182,10 +1182,14 @@ export const Registration = () => {
 												minHeight: 0,
 												display: 'flex',
 												flexDirection: 'column',
-												marginBottom: {
-													xs: '144px',
-													sm: '112px'
-												}
+												// The footer already reserves its measured height for the topic list.
+												marginBottom:
+													step === 'topic-selection'
+														? 0
+														: {
+																xs: '144px',
+																sm: '112px'
+															}
 											}}
 										>
 											<Box

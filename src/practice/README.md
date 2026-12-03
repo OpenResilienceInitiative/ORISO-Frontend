@@ -248,25 +248,17 @@ A stale launch of the old card id reaches nothing. Proof:
 runs in `PracticeFlow.integration.test.tsx` and the stories
 `Organisms/PracticeFlow › Einführung …`.
 
-**Supervision in practice (FE#2545).** The Supervision topic tour (Help →
-Rundgänge → "Supervision") runs under the id of the old card F2,
-`consultant-practice-supervision`, so no new id needs the UserService
-allowlist, at version 2 (PO, 25 Nov): it shows as new for everyone, also
-for counsellors who completed "Übung: Supervision hinzufügen". It exists
-only as practice: no practice card and no explanation tour.
-`TourOverviewSection` adds its card after "Fälle übergeben" where the
-practice area is open and the tenant can offer it; below `fromXL` the card
-shows `practice.cards.windowHint` (phone: `phoneHint`) instead of a start,
-and where supervision or one-on-one supervision is off the card is hidden.
-A stale launch request for it is cleared and runs nothing. The
-practice start `supervision` is the open enquiry; its accept attaches the
-standing supervisor Robin (Übung), as the server does for a standing
-assignment, and the side room stays closed until the counsellor opens it
-from the row icon. The counsellor finds the case by the "Supervision" chip,
-writes in the side room (Robin answers from the script), swaps Robin for
-Kim (Übung) with the real "Supervisor verwalten" dialog (`PUT
-…/supervisors/{id}`, answered in memory, no notification to anyone, no
-MSC4268 key share) and, where a supervision chat
+**Case handover and Supervision in practice (FE#2545).** The "Fälle
+übergeben" topic tour (`consultant-case-handover`) absorbs the former
+"Übung: Supervision hinzufügen" card. On a wide practice viewport it starts
+with an accepted fictional case, adds Robin as supervisor when Supervision
+is enabled, offers the own case to Alex, finds Alex's fictional case through
+the real people search and requests access. Every search result and write is
+answered by the in-memory backend. On narrower viewports the ordinary
+case-handover explanation remains available. Completed progress under the
+retired `consultant-practice-supervision` id is folded into the current
+case-handover progress on read. The retained standalone Supervision fixture
+still documents the expanded flow and, where a supervision chat
 allows a call (`resolveSupervisionCallFeatureGates`, the step's `anyOf`
 condition), books a phone or video appointment with the supervisor from the
 panel ⋮ (`POST /calendar/colleague-appointments` in memory; the notice goes

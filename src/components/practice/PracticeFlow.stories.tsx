@@ -887,8 +887,18 @@ const supervisionUpToManage = async (
 		const manageButton = document.querySelector<HTMLElement>(
 			'[data-tour-target="session-supervisor-add"]'
 		)!;
-		await expect(manageButton).toHaveAccessibleName('Supervisor verwalten');
-		await clickWhereVisible(manageButton, '+ Supervisor verwalten');
+		await expect(manageButton).toHaveAccessibleName(
+			'Hinzufügen oder übergeben'
+		);
+		await clickWhereVisible(manageButton, '+ Hinzufügen oder übergeben');
+		await clickWhereVisible(
+			await screen.findByRole(
+				'menuitem',
+				{ name: /Supervisor verwalten/ },
+				SLOW
+			),
+			'Supervisor verwalten'
+		);
 		await screen.findByRole(
 			'button',
 			{ name: 'Robin (Übung) wechseln' },

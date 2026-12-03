@@ -11,6 +11,8 @@ import {
 	PRACTICE_AGENCY_ID,
 	PRACTICE_CIRCLE_CHAT_ID,
 	PRACTICE_CIRCLE_ROOM_ID,
+	PRACTICE_COLLEAGUE_ROOM_ID,
+	PRACTICE_COLLEAGUE_SESSION_ID,
 	PRACTICE_ENQUIRY_SESSION_ID,
 	PRACTICE_TOPIC_ID,
 	PRACTICE_MAIN_ROOM_ID,
@@ -20,6 +22,7 @@ import {
 import { createTestScript } from '../script/scriptTestSupport';
 import { PracticeBlockedRequestError } from '../networkGuard';
 import { PRACTICE_COUNSELLOR_MATRIX_USER_ID } from '../fixtures/practiceCast';
+import { CASE_HANDOVER_REASON_CODES } from '../../components/caseHandover/caseHandoverReasons';
 
 const ID = PRACTICE_ENQUIRY_SESSION_ID;
 const script = createTestScript('de');
@@ -440,6 +443,97 @@ describe('FakeRestBackend', () => {
 
 		expect(backend.getCase().session.status).toBe(1);
 		expect(backend.served).toHaveLength(0);
+	});
+});
+
+describe('FakeRestBackend: case handover practice (FE#2545)', () => {
+	const own = `${endpoints.sessionBase}/${ID}/case-handover`;
+	const colleague = `${endpoints.sessionBase}/${PRACTICE_COLLEAGUE_SESSION_ID}/case-handover`;
+	const search = (query: string) =>
+		`${endpoints.caseHandoverCandidates}?query=${encodeURIComponent(query)}&offset=0&count=15`;
+	const reasonCode = CASE_HANDOVER_REASON_CODES[0];
+	const accepted = (hooks = {}) =>
+		backendFor({ start: 'acceptedCase', hooks });
+
+	it('lists only the fictional colleague case and returns in-memory reasons', async () => {
+		const onColleagueCaseFound = vi.fn();
+		const backend = accepted({ onColleagueCaseFound });
+		const result = await json(
+			await backend.handle(new Request(search('Alex')))
+		);
+
+		expect(result.sessions[0]).toMatchObject({
+			session: {
+				id: PRACTICE_COLLEAGUE_SESSION_ID,
+				matrixRoomId: PRACTICE_COLLEAGUE_ROOM_ID
+			},
+			consultant: { id: script.cast.colleague.id },
+			caseHandoverStatus: {
+				status: 'NOT_REQUESTED',
+				canViewContent: false,
+				hasRequest: false
+			}
+		});
+		expect(onColleagueCaseFound).toHaveBeenCalledOnce();
+		expect(
+			(await json(await backend.handle(new Request(search('unknown')))))
+				.sessions
+		).toEqual([]);
+		expect(
+			(
+				await json(
+					await backend.handle(
+						new Request(endpoints.caseHandoverReasons)
+					)
+				)
+			).map((reason: { code: string }) => reason.code)
+		).toEqual([...CASE_HANDOVER_REASON_CODES]);
+	});
+
+	it('offers the own case and withdraws it without a real write', async () => {
+		const onCaseHandoverOffered = vi.fn();
+		const backend = accepted({ onCaseHandoverOffered });
+		const offer = await json(
+			await backend.handle(
+				send(`${own}/offers`, 'POST', {
+					targetConsultantId: script.cast.colleague.id,
+					reasonCode
+				})
+			)
+		);
+
+		expect(offer).toMatchObject({
+			status: 'PENDING_RECIPIENT_ACCEPTANCE',
+			direction: 'PUSH'
+		});
+		expect(onCaseHandoverOffered).toHaveBeenCalledWith(offer.requestId);
+		expect(
+			await json(
+				await backend.handle(
+					send(`${own}/${offer.requestId}/withdraw`, 'POST')
+				)
+			)
+		).toMatchObject({ status: 'WITHDRAWN' });
+	});
+
+	it('requests access once and resets both handover directions', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+		const body = {
+			reasonCode,
+			explanation: 'Ich vertrete Alex.'
+		};
+		const request = await json(
+			await backend.handle(send(colleague, 'POST', body))
+		);
+		await backend.handle(send(colleague, 'POST', body));
+
+		expect(request).toMatchObject({ status: 'PENDING', direction: 'PULL' });
+		expect(onCaseHandoverRequested).toHaveBeenCalledOnce();
+		backend.reset();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toMatchObject({ status: 'NOT_REQUESTED' });
 	});
 });
 

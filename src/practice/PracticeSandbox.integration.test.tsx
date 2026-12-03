@@ -189,6 +189,9 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]: 0,
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]: 0,
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 0,
+		[PRACTICE_TOUR_EVENTS.caseHandoverOffered]: 0,
+		[PRACTICE_TOUR_EVENTS.colleagueCaseListed]: 0,
+		[PRACTICE_TOUR_EVENTS.caseHandoverRequested]: 0,
 		...expected
 	});
 
@@ -528,10 +531,25 @@ const addRobinThroughThePicker = async (view: { container: HTMLElement }) => {
 	await openThePracticeCase(view.container);
 	const add = await screen.findByRole(
 		'button',
-		{ name: 'sessionHeader.supervisor.modal.title' },
+		{
+			name: /sessionHeader\.supervisor\.(?:modal\.title|plusMenu\.menuLabel)/
+		},
 		{ timeout: 15000 }
 	);
+	const addLabel = add.getAttribute('aria-label');
 	fireEvent.click(add);
+	if (addLabel === 'sessionHeader.supervisor.plusMenu.menuLabel') {
+		fireEvent.click(
+			await screen.findByRole(
+				'menuitem',
+				{
+					name: /sessionHeader\.supervisor\.modal\.title/,
+					hidden: true
+				},
+				{ timeout: 15000 }
+			)
+		);
+	}
 
 	// The picker offers Robin, and not the colleague who is no supervisor.
 	const dialog = await screen.findByTestId(

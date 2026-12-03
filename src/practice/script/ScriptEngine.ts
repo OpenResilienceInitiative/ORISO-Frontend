@@ -99,6 +99,10 @@ export const createScriptEngine = ({
 	const cast = {
 		asker: person('asker', t('practiceScript.cast.asker')),
 		colleague: person('colleague', t('practiceScript.cast.colleague')),
+		colleagueClient: person(
+			'colleagueClient',
+			t('practiceScript.cast.colleagueClient')
+		),
 		supervisor: person('supervisor', t('practiceScript.cast.supervisor')),
 		secondSupervisor: person(
 			'secondSupervisor',

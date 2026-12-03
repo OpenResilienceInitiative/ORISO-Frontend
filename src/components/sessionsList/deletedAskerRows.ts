@@ -114,3 +114,10 @@ export const deletedAskerTopicName = (
 	if (id === undefined || id === null) return undefined;
 	return topics?.find((candidate) => candidate.id === id)?.name || undefined;
 };
+
+/** How many deleted cards the list shows: an empty list has none of them either. */
+export const deletedAskerRowCount = ({
+	before,
+	trailing
+}: DeletedAskerPlacement): number =>
+	before.reduce((sum, rows) => sum + rows.length, 0) + trailing.length;

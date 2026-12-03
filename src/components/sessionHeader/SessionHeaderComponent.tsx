@@ -1251,16 +1251,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						});
 						const canOpenSupervisorModal =
 							supervisorAddState.mode === 'interactive';
-						/* Practice conversations keep the direct "+": the
-						   supervision tour teaches exactly that click, and a
-						   handover could not leave the practice sandbox. */
+						/* Practice conversations get the same "+" menu: the
+						   handover tour teaches it and the fake backend keeps
+						   every write in memory. */
 						const isPracticeConversation =
 							isPracticeId(activeSession.item.id) ||
 							isPracticeRoomId(activeSession.item.matrixRoomId);
 						const canHandOverHere =
-							!untilL &&
-							!isPracticeConversation &&
-							canHandOverCase;
+							!untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
 						const teamTakeover = !isPracticeConversation
