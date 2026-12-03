@@ -182,8 +182,8 @@ import {
 	VIEW_ICON,
 	type SlotChoice
 } from './calendarMenus';
-import { initialsOf } from './CalendarEntryPeek';
 import { avatarToneClass } from './calendarAvatar';
+import { ColleagueAvatar } from './CalendarPersonAvatar';
 import { useCreatedFlash } from './useCreatedFlash';
 import { HoverScrollArrows } from '../hoverScrollArrows/HoverScrollArrows';
 import type {
@@ -2822,12 +2822,12 @@ export const CalendarPage = ({
 							{t('calendar.people.meAvatar')}
 						</span>
 						{shown.map((c) => (
-							<span
+							<ColleagueAvatar
 								key={c.id}
-								className={`calendarStage__avatar ${avatarToneClass(c.displayName)}`}
-							>
-								{initialsOf(c.displayName)}
-							</span>
+								colleague={c}
+								size={compact ? 40 : 52}
+								className="calendarStage__avatar"
+							/>
 						))}
 					</span>
 					<span className="calendarStage__title">{headerTitle}</span>
@@ -3084,12 +3084,20 @@ export const CalendarPage = ({
 			onClick={onClick}
 			data-cy={`calendar-person-${id}`}
 		>
-			<span
-				className={`calendarStage__personAvatar ${colleague ? avatarToneClass(name) : avatarToneClass('', true)}`}
-				aria-hidden="true"
-			>
-				{colleague ? initialsOf(name) : t('calendar.people.meAvatar')}
-			</span>
+			{colleague ? (
+				<ColleagueAvatar
+					colleague={colleague}
+					size={24}
+					className="calendarStage__personAvatar"
+				/>
+			) : (
+				<span
+					className={`calendarStage__personAvatar ${avatarToneClass('', true)}`}
+					aria-hidden="true"
+				>
+					{t('calendar.people.meAvatar')}
+				</span>
+			)}
 			<span>{colleague ? name : t('calendar.people.me')}</span>
 			{colleague && chipHint(colleague) && (
 				<span className="calendarStage__agency">
