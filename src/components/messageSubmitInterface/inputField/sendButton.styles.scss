@@ -7,6 +7,8 @@
  * then it settles back.
  */
 .sendButton {
+	/*! text-size: fixed-box - the field's corner notch, the toolbar's end
+	   inset and the one-row measurement are built around 48 px */
 	position: relative;
 	width: 48px;
 	height: 48px;
@@ -37,8 +39,12 @@
 		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
 	}
 
-	&__planeIcon {
+	// Under `.sendButton` so the px box wins over MUI's rem `fontSize`
+	// (1.5rem is 48 px at 200 % text size).
+	& &__planeIcon {
 		// Figma "Nachricht senden": filled M3 send plane, 24px, currentColor.
+
+		/*! text-size: fixed-box - icon inside the fixed button */
 		width: 24px;
 		height: 24px;
 		fill: currentColor;

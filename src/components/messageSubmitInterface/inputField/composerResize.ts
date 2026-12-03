@@ -50,19 +50,24 @@ export const ONE_ROW_TEXT_GAP = 12;
  * scroll arrow); `endInset` from the field's end edge to the start of the
  * trailing group (send button, its gap and the trailing tools). Too narrow
  * (a 320 px side room, a phone) keeps the bar above the text.
+ * `textScale` is the personal text size (1 = 100 %): the buttons keep
+ * their px size, but the text room grows with the text, so a larger text
+ * size moves the bar above the text sooner instead of wrapping a few words.
  */
 export const fitsOneRow = ({
 	fieldWidth,
 	startInset,
-	endInset
+	endInset,
+	textScale = 1
 }: {
 	fieldWidth: number;
 	startInset: number;
 	endInset: number;
+	textScale?: number;
 }): boolean =>
 	fieldWidth > 0 &&
 	fieldWidth - startInset - endInset - 2 * ONE_ROW_TEXT_GAP >=
-		ONE_ROW_MIN_TEXT_WIDTH;
+		ONE_ROW_MIN_TEXT_WIDTH * Math.max(1, textScale);
 
 /**
  * T41 (Frank, 14.09.): whatever the composer grows to, this much of the

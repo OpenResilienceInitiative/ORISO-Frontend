@@ -89,6 +89,7 @@
 		transition: background-color 120ms ease;
 
 		svg {
+			/*! text-size: fixed-box - icons fill the fixed buttons above */
 			width: 20px;
 			height: 20px;
 		}
@@ -177,6 +178,7 @@
 			font-size: 22px;
 
 			> svg {
+				/*! text-size: fixed-box - icons fill the fixed buttons above */
 				width: 22px;
 				height: 22px;
 			}
@@ -255,6 +257,7 @@
 			font-size: 22px;
 
 			> svg {
+				/*! text-size: fixed-box - icons fill the fixed buttons above */
 				width: 22px;
 				height: 22px;
 			}

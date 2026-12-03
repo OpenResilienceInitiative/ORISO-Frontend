@@ -4243,10 +4243,14 @@ export const MessageSubmitInterfaceComponent = ({
 				toolbarRect.right +
 				(Number.parseFloat(getComputedStyle(bar).paddingRight) || 0) +
 				groups[groups.length - 1].getBoundingClientRect().width;
+			const rootFontSize = Number.parseFloat(
+				getComputedStyle(document.documentElement).fontSize
+			);
 			const next = fitsOneRow({
 				fieldWidth: fieldRect.width,
 				startInset,
-				endInset
+				endInset,
+				textScale: rootFontSize > 0 ? rootFontSize / 16 : 1
 			})
 				? {
 						start: Math.round(startInset + ONE_ROW_TEXT_GAP),

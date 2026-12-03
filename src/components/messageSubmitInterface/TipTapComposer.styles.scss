@@ -111,9 +111,23 @@
 
 				// Figma 7851:34817 placeholder — M3 tertiary-container.
 				color: #9ba4b0;
-				float: left;
-				height: 0;
 				pointer-events: none;
+
+				// The field sizes to the (empty) text, not to this hint: at a
+				// large personal text size a wrapped hint lost its second line
+				// under the field's edge. Out of the flow, one line, cut with
+				// an ellipsis.
+				position: absolute;
+				top: 0;
+				right: 0;
+				left: 0;
+				overflow: hidden;
+				white-space: nowrap;
+				text-overflow: ellipsis;
+			}
+
+			p.is-editor-empty:first-child {
+				position: relative;
 			}
 
 			mark {

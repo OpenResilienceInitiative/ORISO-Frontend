@@ -288,4 +288,19 @@ describe('one-row composer (product owner, 02.12.2026)', () => {
 			false
 		);
 	});
+
+	it('keeps more text room on one row at a larger personal text size', () => {
+		// 160 px of text room at 100 % …
+		const row = { fieldWidth: 644, startInset: 60, endInset: 400 };
+		expect(fitsOneRow(row)).toBe(true);
+		// … is only a few words at 200 %: the bar goes above the text.
+		expect(fitsOneRow({ ...row, textScale: 2 })).toBe(false);
+		expect(fitsOneRow({ ...row, fieldWidth: 804, textScale: 2 })).toBe(
+			true
+		);
+		// A smaller text size never shrinks the room below 160 px.
+		expect(fitsOneRow({ ...row, fieldWidth: 643, textScale: 0.5 })).toBe(
+			false
+		);
+	});
 });

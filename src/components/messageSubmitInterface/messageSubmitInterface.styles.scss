@@ -2297,11 +2297,14 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		}
 
 		// 56 px field − 2 × 1 px border − 2 × 17 px = one 20 px line,
-		// centred on the 44 px buttons.
+		// centred on the 44 px buttons. The line is 1.25rem (the field's
+		// line-height), so at a larger personal text size both insets
+		// shrink by half its growth: centred on the px buttons, and the
+		// field stays one 56 px row.
 		.tiptap-composer__content .ProseMirror {
-			top: 17px;
+			top: max(0px, calc(27px - 0.625rem));
 			right: var(--composer-row-end, 64px);
-			bottom: 17px;
+			bottom: max(0px, calc(27px - 0.625rem));
 			left: var(--composer-row-start, 16px);
 		}
 
@@ -2312,8 +2315,8 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			)
 			.tiptap-composer__content
 			.ProseMirror {
-			top: 16px;
-			bottom: 16px;
+			top: max(0px, calc(26px - 0.625rem));
+			bottom: max(0px, calc(26px - 0.625rem));
 		}
 	}
 }

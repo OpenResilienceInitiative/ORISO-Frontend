@@ -361,6 +361,50 @@ async function expectCompactFirstDrag(
 }
 
 /** A first drag starts from the visible compact height without focusing both borders. */
+/**
+ * Personal text size 200 % (Profil → Anzeige → Textgröße): only the text
+ * grows. The send button and the action bar's icons keep their px boxes,
+ * so the send button stays in the field's corner (it grew to 96 px and
+ * covered the maximise button) and no icon spills out of its round button.
+ * The hint stays on one line instead of losing its second line.
+ */
+export const TextSize200: Story = {
+	name: 'Text size 200 %: icons and send button keep their size',
+	globals: { ...desktop1440Globals, textSize: '200' },
+	render: () => <ComposerShell autoFocusEditor={false} />,
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		await expectComposerOnOneRow(shell);
+		const send = shell.querySelector<HTMLElement>('.sendButton')!;
+		const sendRect = send.getBoundingClientRect();
+		expect(Math.round(sendRect.width)).toBe(48);
+		expect(Math.round(sendRect.height)).toBe(48);
+		const plane = send.querySelector('svg')!.getBoundingClientRect();
+		expect(Math.round(plane.width)).toBe(24);
+		for (const button of shell.querySelectorAll<HTMLElement>(
+			'.composerToolbar--default .composerToolbar__button'
+		)) {
+			const box = button.getBoundingClientRect();
+			expect(box.right).toBeLessThanOrEqual(sendRect.left);
+			for (const icon of button.querySelectorAll('svg')) {
+				const r = icon.getBoundingClientRect();
+				expect(r.width).toBeLessThanOrEqual(box.width);
+				expect(r.height).toBeLessThanOrEqual(box.height);
+			}
+		}
+		const hint = shell.querySelector<HTMLElement>(
+			'p.is-editor-empty:first-child'
+		)!;
+		expect(getComputedStyle(hint, '::before').whiteSpace).toBe('nowrap');
+	}
+};
+
 export const CompactComposerFirstDrag: Story = {
 	name: 'First drag starts at compact height',
 	globals: desktop1440Globals,
