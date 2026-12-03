@@ -453,7 +453,9 @@ export const Registration = () => {
 	const checkInStepperLabels = useMemo(
 		() =>
 			availableSteps.flatMap(({ name, journeyStep }) => {
-				const label = textIn(journeyStep?.title, i18n.language || 'de');
+				const label =
+					textIn(journeyStep?.title, i18n.language || 'de') ||
+					textIn(journeyStep?.questions?.[0]?.label, i18n.language || 'de');
 				return journeyStep && label && !PLATFORM_STEPPER_NAMES.has(name)
 					? [
 							{
