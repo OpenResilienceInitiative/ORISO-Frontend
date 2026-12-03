@@ -29,6 +29,31 @@ export const initialsOf = (name: string) =>
 		.map((part) => part[0]!.toUpperCase())
 		.join('');
 
+/**
+ * #2744 (product owner, 2 Dec 2026): a colleague is a counsellor, so their
+ * avatar follows the counsellor rule everywhere else in ORISO: the Träger's
+ * brand circle, with the motif they picked, otherwise their initials
+ * (`counsellorChoiceOf`). The six deep tones stay for advice seekers.
+ */
+export const COLLEAGUE_AVATAR_CLASS = 'calAvatar--counsellor';
+
+/** A colleague's picked motif as a person avatar; none without a pick. */
+export const colleagueAvatarOf = (colleague: {
+	id: string;
+	displayName: string;
+	secondaryLabel?: string;
+	avatar?: AvatarIdentity;
+}): CalendarPersonAvatar | undefined => {
+	const choice = counsellorChoiceOf(chosenAvatarOf(colleague.avatar));
+	return choice.kind === 'motif'
+		? {
+				userId: colleague.id,
+				username: colleague.secondaryLabel ?? colleague.displayName,
+				choice
+			}
+		: undefined;
+};
+
 /** The modifier class for a person's avatar; `me` for one's own. */
 export const avatarToneClass = (name: string, me = false): string =>
 	me ? 'calAvatar--me' : `calAvatar--tone-${avatarToneOf(name)}`;

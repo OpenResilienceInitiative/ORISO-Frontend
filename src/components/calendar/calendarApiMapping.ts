@@ -125,6 +125,9 @@ export const colleagueFromApi = (dto: CalendarColleagueDTO): Colleague => ({
 	relation: RELATION[dto.relation] ?? 'otherTenant',
 	...(typeof dto.internalChat === 'boolean' && {
 		internalChat: dto.internalChat
+	}),
+	...((dto.avatarKind || dto.avatarId) && {
+		avatar: { avatarKind: dto.avatarKind, avatarId: dto.avatarId }
 	})
 });
 
