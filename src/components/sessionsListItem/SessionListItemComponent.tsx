@@ -11,6 +11,7 @@ import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
 import { getModality, Modality } from '../session/getModality';
+import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -561,6 +562,15 @@ export const SessionListItemComponent = ({
 			matrixRoomId
 		]
 	);
+	// The guest ended or left their live chat: the list drops it at once.
+	useRefreshListWhenLiveChatEnds({
+		enabled:
+			isConsultantViewer &&
+			!activeSession.isGroup &&
+			getModality(activeSession) === Modality.LIVE_CHAT,
+		sessionId: activeSession.item?.id,
+		ended: matrixSessionPreview?.kind === 'user_left_chat'
+	});
 
 	useEffect(() => {
 		if (caseHandoverContentLocked) {
