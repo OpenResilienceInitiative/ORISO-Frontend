@@ -30,10 +30,7 @@ import {
 	THREAD_ROOT_ID
 } from './__storybook__/chatStageFixtures';
 import { phone390Globals } from '../message/messageStoryShell';
-import {
-	expectComposerOnOneRow,
-	expectToolbarOnOneLine
-} from '../../../.storybook/composerRowAssertions';
+import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
 import './chatStage.styles.scss';
 
 const CHAT_ROOM_FIGMA_URL =
@@ -295,12 +292,8 @@ const expectCompactComposers = async (canvasElement: HTMLElement) => {
 	}
 	// Checklist 14 (review v11 / B2): both composers rest at the SAME
 	// height — the panel's field must not sit 2 px taller than the main
-	// chat's (108 vs 106 was the flush-vs-compact drift). Product owner,
-	// 02.12.2026: a pane wide enough puts the bar beside the text (one
-	// row, 56 px field); the rule holds between composers of one layout.
-	const oneRow = shells.map((shell) => shell.hasAttribute('data-one-row'));
+	// chat's (108 vs 106 was the flush-vs-compact drift).
 	await waitFor(() => {
-		if (oneRow[0] !== oneRow[1]) return;
 		const [first, second] = shells.map(
 			(shell) => shell.getBoundingClientRect().height
 		);
@@ -1042,22 +1035,16 @@ export const SupervisionInsideTheCard1440: Story = {
 		// (a) twice.
 		await expect(window.innerWidth).toBeGreaterThanOrEqual(1440);
 		await SupervisionInsideTheCard.play!(context);
-		// Product owner, 02.12.2026 (dev v2.0.19 showed the bar in two rows
-		// with the placeholder peeking between the buttons): the main chat's
-		// composer is ONE row — tools beside the one-line text, no label
-		// text outside sr-only. The 520 px side room has no room for that;
-		// its bar stays above the text, still on one line.
+		// Product owner, 03.12.2026: both composers — main chat and side
+		// room — keep the action bar in one row ABOVE the text; the text
+		// never runs between the buttons.
 		const { canvasElement } = context;
-		await expectComposerOnOneRow(
-			canvasElement.querySelector<HTMLElement>(
-				'[data-cy="stage-main"] .textarea__wrapper-send-message'
-			)!
-		);
-		await expectToolbarOnOneLine(
-			canvasElement.querySelector<HTMLElement>(
-				'[data-cy="stage-panel"] .textarea__wrapper-send-message'
-			)!
-		);
+		for (const pane of ['stage-main', 'stage-panel'])
+			await expectToolbarAboveText(
+				canvasElement.querySelector<HTMLElement>(
+					`[data-cy="${pane}"] .textarea__wrapper-send-message`
+				)!
+			);
 	}
 };
 
@@ -2209,9 +2196,6 @@ export const PhoneMainChatWithFab: Story = {
 		const composer = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="stage-main"] .textarea__wrapper-send-message'
 		)!;
-		// Phone keeps the bar above the one-line text: one line of buttons,
-		// no label text showing, nothing over the placeholder.
-		await expectToolbarOnOneLine(composer);
 		// #1302: the switcher belongs above the movable composer. It must keep
 		// the 16 px FAB gap instead of falling back to the viewport bottom and
 		// covering the input field.

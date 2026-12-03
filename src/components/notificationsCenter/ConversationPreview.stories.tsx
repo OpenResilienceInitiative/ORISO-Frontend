@@ -606,7 +606,7 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 	await userEvent.click(editor);
 	await userEvent.type(
 		editor,
-		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6{enter}Zeile 7{enter}Zeile 8'
+		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6'
 	);
 	await waitFor(() => {
 		expect(card.getBoundingClientRect().height).toBeGreaterThan(
@@ -617,6 +617,16 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 		);
 	});
 	const grown = card.getBoundingClientRect().height;
+	// Product owner, 03.12.2026 (P0, like Slack): six lines at most, then the
+	// text scrolls inside the field and the card stops growing.
+	await userEvent.type(editor, '{enter}Zeile 7{enter}Zeile 8');
+	await waitFor(() =>
+		expect(editor.scrollHeight).toBeGreaterThan(editor.clientHeight + 2)
+	);
+	// Sub-pixel line rounding only (6 × 19.6 px).
+	expect(
+		Math.abs(card.getBoundingClientRect().height - grown)
+	).toBeLessThanOrEqual(1.5);
 	const handle = within(canvasElement).getByRole('button', {
 		name: /Ziehen, um den Editor zu vergrößern|drag to resize/i
 	});

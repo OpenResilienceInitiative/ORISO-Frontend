@@ -41,7 +41,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			var(--m3-surface-container-lowest, #ffffff) 65%,
 			transparent
 		);
-		pointer-events: none;
+
+		// The dimmed backdrop takes the click that collapses the fullscreen
+		// composer (product owner, 03.12.2026) instead of letting it reach
+		// the page underneath.
+		pointer-events: auto;
+		cursor: default;
 	}
 
 	.messageSubmit__wrapper--expanded
@@ -2258,63 +2263,6 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		.textarea__inputWrapper {
 		right: 8px;
 		left: 8px;
-	}
-}
-
-// One-row composer (product owner, 02.12.2026): on the desktop the default
-// action bar shares the text's row. The leading group (scroll arrow) stays
-// at the start, the trailing tools move next to the send button, and the
-// text runs between them (`--composer-row-start` / `--composer-row-end`,
-// measured in `messageSubmitInterfaceComponent.tsx`). The height comes from
-// `composerResize.ts` (one line at rest: 90 framed, 56 flush) and grows
-// while typing; the bar stays on the first row.
-@media screen and (width >= 900px) {
-	.textarea
-		.textarea__wrapper-send-message--oneRow:not(
-			.textarea__wrapper-send-message--expanded
-		) {
-		// The bar spans the row (it fits, `fitsOneRow`), so the trailing
-		// group can move to the send button. Its empty middle lies over the
-		// text: clicks there reach the editor, only the buttons (and any
-		// popup the bar opens) take the pointer.
-		.textarea__figmaToolbar,
-		.composerToolbar__menuAnchor--bar,
-		.composerToolbar--default {
-			pointer-events: none;
-		}
-
-		.composerToolbar__menuAnchor--bar > :not(.composerToolbar--default),
-		.composerToolbar--default > * {
-			pointer-events: auto;
-		}
-
-		.composerToolbar--default {
-			flex: 1 1 auto;
-
-			> .composerToolbar__group:last-child {
-				margin-left: auto;
-			}
-		}
-
-		// 56 px field − 2 × 1 px border − 2 × 17 px = one 20 px line,
-		// centred on the 44 px buttons.
-		.tiptap-composer__content .ProseMirror {
-			top: 17px;
-			right: var(--composer-row-end, 64px);
-			bottom: 17px;
-			left: var(--composer-row-start, 16px);
-		}
-
-		// Selected: the field's line is 2 px, so 1 px less inset keeps the
-		// text where it was and the field at one line (no 2 px auto-grow).
-		&.textarea__wrapper-send-message--selected:not(
-				.textarea__wrapper-send-message--resizing
-			)
-			.tiptap-composer__content
-			.ProseMirror {
-			top: 16px;
-			bottom: 16px;
-		}
 	}
 }
 

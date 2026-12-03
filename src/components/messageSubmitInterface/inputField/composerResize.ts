@@ -29,41 +29,6 @@ const MIN_HEIGHT_FLUSH_DESKTOP = 106;
 // count it as chrome too (`--withContextBar` in the composer styles).
 export const FLUSH_CONTEXT_BAR_RESERVE = 52;
 
-// One-row composer (product owner, 02.12.2026): on the desktop the default
-// action bar and the text share ONE row — tools at the start and the end,
-// the text between them, the send button in the corner. The field is
-// 56 px: 1 px border + 44 px buttons with 5 px above and below + 1 px
-// border; the one 20 px line sits at 18 px from the top (centred on the
-// buttons) with 18 px below. Framed: + 2 × (16 px dock + 1 px card border)
-// = 90 px. Flush: the field fills the shell = 56 px. It grows while typing
-// like every other composer (auto-grow measures the chrome).
-const MIN_HEIGHT_ONE_ROW_FRAMED_DESKTOP = 90;
-const MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP = 56;
-/** Room the text keeps between the two button groups before the row breaks. */
-export const ONE_ROW_MIN_TEXT_WIDTH = 160;
-/** Space between a button group and the text, on either side. */
-export const ONE_ROW_TEXT_GAP = 12;
-
-/**
- * Whether the default action bar and the text fit on one row. `startInset`
- * runs from the field's start edge to the end of the leading group (back /
- * scroll arrow); `endInset` from the field's end edge to the start of the
- * trailing group (send button, its gap and the trailing tools). Too narrow
- * (a 320 px side room, a phone) keeps the bar above the text.
- */
-export const fitsOneRow = ({
-	fieldWidth,
-	startInset,
-	endInset
-}: {
-	fieldWidth: number;
-	startInset: number;
-	endInset: number;
-}): boolean =>
-	fieldWidth > 0 &&
-	fieldWidth - startInset - endInset - 2 * ONE_ROW_TEXT_GAP >=
-		ONE_ROW_MIN_TEXT_WIDTH;
-
 /**
  * T41 (Frank, 14.09.): whatever the composer grows to, this much of the
  * timeline stays visible above it. The composer is absolutely positioned
@@ -80,7 +45,10 @@ export interface ComposerHeightBounds {
 	maxHeight: number;
 }
 
-export const COMPOSER_AUTO_GROW_MAX_LINES = 14;
+// Product owner, 03.12.2026 (P0, like Slack): typing grows the field by at
+// most six lines; longer text scrolls inside the field. Fourteen lines filled
+// a phone screen above the keyboard and left no way back to the chat.
+export const COMPOSER_AUTO_GROW_MAX_LINES = 6;
 
 export const calculateAutoComposerHeight = ({
 	contentHeight,
@@ -122,7 +90,6 @@ export const getComposerHeightBounds = ({
 	viewportHeight,
 	compact = false,
 	flush = false,
-	oneRow = false,
 	hostHeight
 }: {
 	viewportWidth: number;
@@ -131,11 +98,6 @@ export const getComposerHeightBounds = ({
 	compact?: boolean;
 	/** T40: dual mode without the outer frame — one line, 32 px less inset. */
 	flush?: boolean;
-	/**
-	 * Desktop: the action bar shares the text's row (`fitsOneRow`). Rests
-	 * at one line whether or not the field is focused.
-	 */
-	oneRow?: boolean;
 	/**
 	 * T41: height of the scrolling timeline the composer lies over
 	 * (`.session__content` / `.sidePanel__timeline`, measured by
@@ -148,15 +110,11 @@ export const getComposerHeightBounds = ({
 	const minHeight =
 		viewportWidth <= COMPOSER_MOBILE_BREAKPOINT
 			? MIN_HEIGHT_MOBILE
-			: oneRow
-				? flush
-					? MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP
-					: MIN_HEIGHT_ONE_ROW_FRAMED_DESKTOP
-				: flush
-					? MIN_HEIGHT_FLUSH_DESKTOP
-					: compact
-						? MIN_HEIGHT_COMPACT_DESKTOP
-						: MIN_HEIGHT_DESKTOP;
+			: flush
+				? MIN_HEIGHT_FLUSH_DESKTOP
+				: compact
+					? MIN_HEIGHT_COMPACT_DESKTOP
+					: MIN_HEIGHT_DESKTOP;
 	const viewportCap = Math.round(
 		viewportHeight * COMPOSER_MAX_VIEWPORT_FRACTION
 	);
