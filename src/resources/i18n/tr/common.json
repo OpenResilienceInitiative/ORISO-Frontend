@@ -7667,6 +7667,32 @@
 				"headline": "Danışman olarak oturum açtınız.",
 				"text": "Bu bağlantı sizi burada oturumdan çıkarır ve artık çevrimiçi olmazsınız. Test etmek için lütfen gizli bir pencerede açın."
 			}
+		},
+		"ended": {
+			"title": "Bu sohbet sona erdi",
+			"byCounsellor": "Danışman sohbeti sonlandırdı. Buraya artık yazamazsınız.",
+			"description": "Sohbet sona erdi. Buraya artık yazamazsınız.",
+			"deletionNotice": "Sohbet en geç 48 saat sonra otomatik olarak silinecek. Danışmanlık almaya devam etmek isterseniz kullanıcı adınızla bir hesap oluşturabilirsiniz, örneğin başka bir danışma merkezi için.",
+			"continue": "Kullanıcı adımla devam et",
+			"delete": "Erişimi sil",
+			"deleteConfirmText": "Erişiminiz sonlandırılacak ve geri yüklenemeyecek. Sohbet en geç 48 saat sonra silinecek.",
+			"deleteConfirm": "Kalıcı olarak sil",
+			"deleteBack": "Geri"
+		},
+		"leave": {
+			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
+			"end": "Sohbeti bitir",
+			"keep": "Sohbet devam etsin",
+			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
+		},
+		"oneAtATime": {
+			"title": "Devam eden canlı sohbet bitirilsin mi?",
+			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
+			"confirm": "Sohbeti bitir ve kabul et",
+			"cancel": "İptal",
+			"finishFailed": "Devam eden canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
 		}
 	},
 	"calls": {

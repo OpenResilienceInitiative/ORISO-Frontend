@@ -121,7 +121,7 @@ it('loads past finished live chats and keeps every loaded page on a live refresh
 		})
 	);
 
-	const view = renderOwnConversations();
+	renderOwnConversations();
 
 	// Page one holds only finished live chats: the list pages on by itself
 	// to the running ones instead of showing nothing.

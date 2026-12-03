@@ -3417,30 +3417,19 @@
 			}
 		},
 		"oneAtATime": {
-			"title": "Laufenden Live-Chat beenden?",
 			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet.",
-			"confirm": "Chat beenden und annehmen",
-			"cancel": "Abbrechen",
 			"finishFailed": "Der laufende Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"leave": {
 			"title": "Dein Live-Chat mit {{name}} läuft noch",
 			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
-			"endAndNext": "Chat beenden und nächste Person annehmen",
-			"end": "Chat beenden",
-			"keep": "Chat weiterlaufen lassen",
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"ended": {
-			"title": "Dieser Chat wurde beendet",
 			"byCounsellor": "Die Beratungsperson hat den Chat beendet. Du kannst hier nichts mehr schreiben.",
 			"description": "Der Chat ist beendet. Du kannst hier nichts mehr schreiben.",
 			"deletionNotice": "Der Chat wird spätestens nach 48 Stunden automatisch gelöscht. Wenn du weiter beraten werden möchtest, kannst du mit deinem Benutzernamen ein Konto anlegen, zum Beispiel für eine andere Beratungsstelle.",
-			"continue": "Mit meinem Benutzernamen weitermachen",
-			"delete": "Zugang löschen",
-			"deleteConfirmText": "Dein Zugang wird beendet und kann nicht wiederhergestellt werden. Der Chat wird spätestens nach 48 Stunden gelöscht.",
-			"deleteConfirm": "Endgültig löschen",
-			"deleteBack": "Zurück"
+			"deleteConfirmText": "Dein Zugang wird beendet und kann nicht wiederhergestellt werden. Der Chat wird spätestens nach 48 Stunden gelöscht."
 		}
 	},
 	"inviteLink": {

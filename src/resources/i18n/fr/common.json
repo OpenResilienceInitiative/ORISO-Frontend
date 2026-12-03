@@ -7667,6 +7667,32 @@
 				"headline": "Vous êtes connectée en tant que conseillère.",
 				"text": "Ce lien vous déconnecterait ici et vous ne seriez plus en ligne. Pour le tester, ouvrez-le dans une fenêtre privée."
 			}
+		},
+		"ended": {
+			"title": "Ce chat est terminé",
+			"byCounsellor": "La personne conseillère a mis fin au chat. Vous ne pouvez plus écrire ici.",
+			"description": "Le chat est terminé. Vous ne pouvez plus écrire ici.",
+			"deletionNotice": "Le chat sera supprimé automatiquement au plus tard après 48 heures. Si vous souhaitez continuer à être conseillé·e, vous pouvez créer un compte avec votre nom d'utilisateur, par exemple pour un autre centre de conseil.",
+			"continue": "Continuer avec mon nom d'utilisateur",
+			"delete": "Supprimer l'accès",
+			"deleteConfirmText": "Votre accès sera fermé et ne pourra pas être restauré. Le chat sera supprimé au plus tard après 48 heures.",
+			"deleteConfirm": "Supprimer définitivement",
+			"deleteBack": "Retour"
+		},
+		"leave": {
+			"title": "Votre chat en direct avec {{name}} est toujours en cours",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"endAndNext": "Terminer le chat et accepter la personne suivante",
+			"end": "Terminer le chat",
+			"keep": "Laisser le chat en cours",
+			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
+		},
+		"oneAtATime": {
+			"title": "Terminer le chat en direct en cours ?",
+			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
+			"confirm": "Terminer le chat et accepter",
+			"cancel": "Annuler",
+			"finishFailed": "Le chat en direct en cours n'a pas pu être terminé. Veuillez réessayer."
 		}
 	},
 	"calls": {
