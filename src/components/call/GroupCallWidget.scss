@@ -330,6 +330,58 @@
 	}
 }
 
+/*
+ * Where the call asks for it (`org.oriso.call.host_share_place: header`):
+ * in its compact header, right of its ⋮, in the 44px place it keeps free
+ * (ElementCall `.hostShareSlot`, Frank 3 Dec). 12px from the top; 16px + the
+ * call's minimise circle (44px + 8px) from the right with host chrome, else
+ * left of this host's own corner buttons. Drawn as the call's outlined
+ * circles, in "difference" so it reads on the light audio and the dark
+ * video header.
+ */
+.element-call-share--header {
+	top: 12px;
+	left: auto;
+	right: calc(16px + 96px);
+	mix-blend-mode: difference;
+
+	.callShare__trigger {
+		height: 44px;
+		width: 44px;
+	}
+
+	.callShare__triggerInner {
+		background: transparent;
+
+		/* As quiet as the call's own ⋮ ring at standard contrast. */
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		box-sizing: border-box;
+		color: #fff;
+		height: 44px;
+		width: 44px;
+
+		svg {
+			height: 20px;
+			width: 20px;
+		}
+	}
+
+	.callShare__trigger:hover .callShare__triggerInner,
+	.callShare__trigger--active .callShare__triggerInner {
+		background: rgba(255, 255, 255, 0.14);
+	}
+}
+
+/* Medium and high contrast: the call's rings are stronger too. */
+.element-call-share--header.element-call-share--strong
+	.callShare__triggerInner {
+	border-color: rgba(255, 255, 255, 0.45);
+}
+
+.group-call-widget--host-chrome .element-call-share--header {
+	right: calc(16px + 44px + 8px);
+}
+
 .element-call-drag-handle {
 	position: absolute;
 	top: 0;
