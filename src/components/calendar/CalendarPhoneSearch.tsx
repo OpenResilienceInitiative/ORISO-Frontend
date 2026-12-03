@@ -96,6 +96,14 @@ export const CalendarPhoneSearch = ({
 	const [persons, setPersons] = useState<PhoneSearchPerson[]>([]);
 	const [role, setRole] = useState<PhoneSearchPerson['role'] | null>(null);
 	const person = persons.length === 1 ? persons[0] : null;
+	const bookingSessionId =
+		person?.role === 'asker'
+			? conversations.find(
+					(c) =>
+						c.bookable !== false &&
+						person.sessionIds.includes(c.sessionId)
+				)?.sessionId
+			: undefined;
 	const askers = persons.filter((p) => p.role === 'asker');
 	const addPerson = (p: PhoneSearchPerson) => {
 		setPersons((all) => [...all, p]);
@@ -614,14 +622,14 @@ export const CalendarPhoneSearch = ({
 								{t('calendar.phoneSearch.createCircle')}
 							</button>
 						)}
-						{person?.role === 'asker' &&
+						{person &&
 							onCreateWith &&
-							person.sessionIds[0] !== undefined && (
+							bookingSessionId !== undefined && (
 								<button
 									type="button"
 									className="calPhoneSearch__action calPhoneSearch__action--primary"
 									onClick={() =>
-										onCreateWith(person.sessionIds[0])
+										onCreateWith(bookingSessionId)
 									}
 								>
 									<AddIcon aria-hidden />
