@@ -81,7 +81,9 @@ import {
 	arrivingClientMessage,
 	mainChatMessages,
 	SESSION_ID,
+	STAGE_AGENCY,
 	stageListItems,
+	stageSession,
 	SUPERVISION_ROOM_ID,
 	SUPERVISOR_MATRIX_ID,
 	SUPERVISOR_NAME,
@@ -138,6 +140,11 @@ export interface ConsultantSessionStageProps {
 	 * Off by default so every existing story keeps its exact two channels.
 	 */
 	withTeam?: boolean;
+	/**
+	 * The open conversation's counselling centre name (default: the short
+	 * fixture name). A long one shows how the line shortens.
+	 */
+	agencyName?: string;
 	teamUnread?: number;
 	/** An existing but still empty team room — the "start it" state. */
 	teamEmpty?: boolean;
@@ -984,10 +991,23 @@ export function ConsultantSessionStage({
 	supervisionCalls = 'both',
 	supervisionAlone = false,
 	arrivals,
-	withoutComposer = false
+	withoutComposer = false,
+	agencyName
 }: ConsultantSessionStageProps) {
 	const { t } = useTranslation();
 	const viewportWidth = useViewportWidth();
+	const stageAgency = useMemo(
+		() =>
+			agencyName ? { ...STAGE_AGENCY, name: agencyName } : STAGE_AGENCY,
+		[agencyName]
+	);
+	const providerData = useMemo(
+		() => ({
+			activeSession: stageSession(stageAgency),
+			sessions: stageListItems(stageAgency)
+		}),
+		[stageAgency]
+	);
 	// T15: the stage switches its side room when a channel is picked — from
 	// the panel header's menu, the FAB or the phone's back switcher.
 	const [panel, setPanel] = useState<StagePanel>(initialPanel);
@@ -1186,7 +1206,7 @@ export function ConsultantSessionStage({
 	if (single) {
 		const showSecondary = phone === 'secondary' && panel !== null;
 		return (
-			<ChatStageProviders>
+			<ChatStageProviders {...providerData}>
 				<div
 					className="chatStage chatStage--single"
 					data-cy="chat-stage"
@@ -1311,7 +1331,7 @@ export function ConsultantSessionStage({
 	const dual = secondary !== null;
 
 	return (
-		<ChatStageProviders>
+		<ChatStageProviders {...providerData}>
 			<div
 				className="chatStage"
 				data-cy="chat-stage"
