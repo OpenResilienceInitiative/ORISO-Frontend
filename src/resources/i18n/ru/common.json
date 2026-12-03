@@ -8544,10 +8544,10 @@
 				"consultation": "Приёмные часы"
 			},
 			"withWhom": "Встреча с",
-			"circleContent": "Содержание и правила",
-			"circleSchedule": "Когда и как",
 			"withConversation": "Обратившийся человек",
 			"withColleague": "Коллега",
+			"circleContent": "Содержание и правила",
+			"circleSchedule": "Когда и как",
 			"colleague": "Коллега",
 			"colleagueHint": "Встреча попадает в ваш общий внутренний чат. Если его ещё нет, он будет создан.",
 			"colleagueDescription": "Выберите день, время, вид и коллегу.",

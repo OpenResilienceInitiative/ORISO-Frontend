@@ -8523,10 +8523,10 @@
 				"consultation": "Görüşme saati"
 			},
 			"withWhom": "Randevu",
-			"circleContent": "İçerik ve kurallar",
-			"circleSchedule": "Ne zaman ve nasıl",
 			"withConversation": "Danışan kişi",
 			"withColleague": "Meslektaş",
+			"circleContent": "İçerik ve kurallar",
+			"circleSchedule": "Ne zaman ve nasıl",
 			"colleague": "Meslektaş",
 			"colleagueHint": "Randevu ikinizin dahili sohbetine eklenir. Henüz yoksa oluşturulur.",
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",

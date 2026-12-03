@@ -8523,10 +8523,10 @@
 				"consultation": "Permanence"
 			},
 			"withWhom": "Rendez-vous avec",
-			"circleContent": "Contenu et règles",
-			"circleSchedule": "Quand et comment",
 			"withConversation": "Personne conseillée",
 			"withColleague": "Collègue",
+			"circleContent": "Contenu et règles",
+			"circleSchedule": "Quand et comment",
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",

@@ -8438,10 +8438,10 @@
 				"consultation": "Office hours"
 			},
 			"withWhom": "Appointment with",
-			"circleContent": "Content & rules",
-			"circleSchedule": "When & how",
 			"withConversation": "Advice seeker",
 			"withColleague": "Colleague",
+			"circleContent": "Content & rules",
+			"circleSchedule": "When & how",
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
