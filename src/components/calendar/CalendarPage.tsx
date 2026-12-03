@@ -191,6 +191,7 @@ import type {
 	OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
+import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import { NewEntryDialog } from './NewEntryDialog';
 import { CalendarPhoneSearch } from './CalendarPhoneSearch';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
@@ -432,6 +433,10 @@ export interface CalendarPageProps {
 	 * An appointment with a colleague (FE#2305): the invited counsellor
 	 * accepts or declines it.
 	 */
+	onEditMeeting?: (
+		entry: CalendarEntry,
+		draft: AppointmentDraft
+	) => void | Promise<void>;
 	onAnswerMeeting?: (
 		entry: CalendarEntry,
 		answer: 'accept' | 'decline'
@@ -680,6 +685,7 @@ export const CalendarPage = ({
 	onMove,
 	onEditAppointment,
 	onCancelAppointment,
+	onEditMeeting,
 	onAnswerMeeting,
 	autoAcceptIds,
 	onSaveAutoAccept,
@@ -2153,7 +2159,9 @@ export const CalendarPage = ({
 		setNotice({ message: t('calendar.grip.forgotten') });
 	};
 
+	const [editing, setEditing] = useState<CalendarEntry>();
 	const can = {
+		editMeeting: !!onEditMeeting,
 		start: !!onStart,
 		chat: !!onOpenChat,
 		join: !!onJoin,
@@ -2164,6 +2172,8 @@ export const CalendarPage = ({
 		accept: !!onAnswerMeeting,
 		decline: !!onAnswerMeeting
 	};
+
+	const actionContext = { ownerId, role, can, now };
 
 	// Co-access: the colleague's appointment is in one's own calendar
 	// too, with the same id. UserService lets a co-access holder move
@@ -2201,7 +2211,7 @@ export const CalendarPage = ({
 		!entry.meeting &&
 		!entry.requested &&
 		entry.sessionId !== undefined &&
-		entryActions(entry, { ownerId, role, can }).includes('move');
+		entryActions(entry, actionContext).includes('move');
 	const [savingEdit, setSavingEdit] = useState(false);
 	const saveEdit = (
 		entry: CalendarEntry,
@@ -2253,7 +2263,7 @@ export const CalendarPage = ({
 			setMenu({ type: 'appointmentRequest', entry, anchor });
 			return;
 		}
-		const actions = entryActions(entry, { ownerId, role, can });
+		const actions = entryActions(entry, actionContext);
 		const formMode =
 			mode === 'move'
 				? actions.includes('move')
@@ -2315,7 +2325,7 @@ export const CalendarPage = ({
 						(e) => e.id === entry.id && e.ownerId === ownerId
 					)
 				: undefined;
-		const actions = entryActions(mine ?? entry, { ownerId, role, can });
+		const actions = entryActions(mine ?? entry, actionContext);
 		if (actions.includes('move')) return 'move';
 		return actions.includes('propose') ? 'propose' : null;
 	};
@@ -2386,6 +2396,7 @@ export const CalendarPage = ({
 			| 'join'
 			| 'cancel'
 			| 'remove'
+			| 'editMeeting'
 			| 'accept'
 			| 'decline'
 	) => {
@@ -2398,6 +2409,7 @@ export const CalendarPage = ({
 						: 'calendar.meeting.declined'
 				)
 			});
+		else if (action === 'editMeeting') setEditing(entry);
 		else if (action === 'show') showEntry(entry);
 		else if (action === 'start') openRoom(onStart, entry);
 		else if (action === 'chat') openRoom(onOpenChat, entry);
@@ -2510,7 +2522,7 @@ export const CalendarPage = ({
 		const { entry } = menu;
 		const actions: EntryAction[] = [
 			...(menu.outside ? (['show'] as const) : []),
-			...entryActions(entry, { ownerId, role, can })
+			...entryActions(entry, actionContext)
 		];
 		const colleague =
 			entry.ownerId !== ownerId
@@ -3393,11 +3405,10 @@ export const CalendarPage = ({
 								<CalendarView
 									controller={controller}
 									chatOf={(entry) =>
-										entryActions(entry, {
-											ownerId,
-											role,
-											can
-										}).includes('chat')
+										entryActions(
+											entry,
+											actionContext
+										).includes('chat')
 											? () => openRoom(onOpenChat, entry)
 											: undefined
 									}
@@ -3768,19 +3779,13 @@ export const CalendarPage = ({
 									? colleagueById[liveInfo.ownerId]
 									: undefined
 							}
-							actions={entryActions(liveInfo, {
-								ownerId,
-								role,
-								can
-							})}
+							actions={entryActions(liveInfo, actionContext)}
 							invitation={invitationOf?.(liveInfo)}
 							onBack={closeInfo}
 							onChat={
-								entryActions(liveInfo, {
-									ownerId,
-									role,
-									can
-								}).includes('chat')
+								entryActions(liveInfo, actionContext).includes(
+									'chat'
+								)
 									? () => openRoom(onOpenChat, liveInfo)
 									: undefined
 							}
@@ -3807,9 +3812,7 @@ export const CalendarPage = ({
 						saveEdit(liveInfo, start, end, kind)
 					}
 					onStart={
-						entryActions(liveInfo, { ownerId, role, can }).includes(
-							'start'
-						)
+						entryActions(liveInfo, actionContext).includes('start')
 							? () => entryAction(liveInfo, 'start')
 							: undefined
 					}
@@ -3870,6 +3873,35 @@ export const CalendarPage = ({
 				</CalendarSheet>
 			)}
 
+			{editing?.meeting && (
+				<EditMeetingDialog
+					slot={{
+						start: new Date(editing.start),
+						end: new Date(editing.end),
+						kind: editing.kind
+					}}
+					initialIds={
+						editing.meeting.invitees?.map((p) => p.id) ?? [
+							editing.meeting.colleagueId
+						]
+					}
+					colleagues={colleagues}
+					entries={entries.filter((e) => e.id !== editing.id)}
+					ownerId={ownerId}
+					now={now}
+					onClose={() => setEditing(undefined)}
+					onSave={async (draft) => {
+						if (
+							await run(onEditMeeting?.(editing, draft), {
+								message: t('calendar.dialog.updated')
+							})
+						)
+							setEditing((current) =>
+								current === editing ? undefined : current
+							);
+					}}
+				/>
+			)}
 			{compact && searchOpen && (
 				<CalendarPhoneSearch
 					ownerId={ownerId}

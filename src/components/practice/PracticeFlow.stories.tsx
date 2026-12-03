@@ -948,23 +948,19 @@ export const Supervision: Story = {
 			// The same system line the server posts after a replace
 			// (#2494 *6), built locally in the practice room.
 			const panel = within(await target('supervision-panel'));
-			// The message item mounts at opacity 0 and fades in
-			// (appearMessageItem, with a stagger delay), so the line is found
-			// before it shows. Wait for it to show, not just to exist.
-			const swapTitle = await panel.findByText(
-				'Supervision gewechselt',
-				{},
-				SLOW
-			);
-			await waitFor(() => expect(swapTitle).toBeVisible(), SLOW);
-			await expect(
-				panel.getByText(
-					/Kim \(Übung\) supervidiert diesen Chat jetzt anstelle von Robin \(Übung\)\./
-				)
-			).toBeVisible();
-			await expect(
-				panel.getByText(/Grund: Robin ist im Urlaub\./)
-			).toBeVisible();
+			// The message fades in after it mounts. Wait for the complete
+			// notice to be visible before advancing the tour.
+			await waitFor(() => {
+				expect(panel.getByText('Supervision gewechselt')).toBeVisible();
+				expect(
+					panel.getByText(
+						/Kim \(Übung\) supervidiert diesen Chat jetzt anstelle von Robin \(Übung\)\./
+					)
+				).toBeVisible();
+				expect(
+					panel.getByText(/Grund: Robin ist im Urlaub\./)
+				).toBeVisible();
+			}, SLOW);
 		});
 		await step('10: Read that calls can be allowed here', async () => {
 			await expectStep(10, of);

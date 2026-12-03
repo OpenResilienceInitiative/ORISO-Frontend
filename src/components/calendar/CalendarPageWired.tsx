@@ -46,6 +46,7 @@ import {
 	apiAcceptColleagueAppointment,
 	apiCancelColleagueAppointment,
 	apiCreateColleagueAppointment,
+	apiUpdateColleagueAppointment,
 	apiDeclineColleagueAppointment,
 	apiGetCalendarAutoAccept,
 	apiSetCalendarAutoAccept,
@@ -764,7 +765,9 @@ export const CalendarPageWired = () => {
 			// With a colleague (FE#2305): UserService opens the internal chat
 			// of the two; the notice there tells the colleague.
 			const created = await apiCreateColleagueAppointment({
-				colleagueId: first.colleagueId,
+				...(first.colleagueIds
+					? { colleagueIds: first.colleagueIds }
+					: { colleagueId: first.colleagueId }),
 				start: first.start.toISOString(),
 				end: first.end.toISOString(),
 				kind: kindToApi(first.kind ?? 'video')
@@ -1537,6 +1540,49 @@ export const CalendarPageWired = () => {
 				onMove={consultant ? move : undefined}
 				onEditAppointment={consultant ? edit : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
+				onEditMeeting={
+					consultant
+						? async (entry, draft) => {
+								const updated =
+									await apiUpdateColleagueAppointment(
+										entry.id,
+										{
+											colleagueIds:
+												draft.colleagueIds ?? [
+													draft.colleagueId!
+												],
+											start: draft.start.toISOString(),
+											end: draft.end.toISOString(),
+											kind: kindToApi(
+												draft.kind ?? 'video'
+											)
+										}
+									);
+								afterChange();
+								const previousStart = new Date(entry.start),
+									previousEnd = new Date(entry.end);
+								const moved =
+									previousStart.getTime() !==
+										draft.start.getTime() ||
+									previousEnd.getTime() !==
+										draft.end.getTime();
+								if (
+									moved &&
+									updated.matrixRoomId &&
+									updated.chatId != null
+								)
+									await sendNotice({
+										kind: 'moved',
+										start: draft.start,
+										end: draft.end,
+										previousStart,
+										previousEnd,
+										sessionId: updated.chatId,
+										matrixRoomId: updated.matrixRoomId
+									});
+							}
+						: undefined
+				}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
 				autoAcceptIds={autoAcceptIds}
 				onSaveAutoAccept={
