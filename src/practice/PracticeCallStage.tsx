@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import ButtonBase from '@mui/material/ButtonBase';
 import FocusTrap from 'focus-trap-react';
+import { appFocusTrapStack } from '../utils/appFocusTrapStack';
 import { CallSurfaceLayer } from '../components/call/states/CallSurfaceLayer';
 import { DockedCall } from '../components/call/states/DockedCall';
 import { formatCallDuration } from '../components/call/states/MinimizedCallDock';
@@ -263,6 +264,7 @@ export const PracticeCallStageView = ({
 					active={status === 'open'}
 					containerElements={[stage, ...outside]}
 					focusTrapOptions={{
+						trapStack: appFocusTrapStack,
 						allowOutsideClick: true,
 						escapeDeactivates: false,
 						initialFocus: () => stage,

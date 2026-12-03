@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import { CircularProgress, Dialog, Slide, useMediaQuery } from '@mui/material';
 import type { TransitionProps } from '@mui/material/transitions';
 import FocusTrap from 'focus-trap-react';
+import { appFocusTrapStack } from '../../utils/appFocusTrapStack';
 import { CrossMarkIcon } from '../../resources/img/icons';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
 import './m3Dialog.styles.scss';
@@ -277,6 +278,7 @@ export const M3Dialog = ({
 					active={open}
 					containerElements={sharedScope}
 					focusTrapOptions={{
+						trapStack: appFocusTrapStack,
 						allowOutsideClick: true,
 						escapeDeactivates: false,
 						fallbackFocus: () => paper as HTMLElement

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FocusTrap } from 'focus-trap';
+import { appFocusTrapStack } from '../../utils/appFocusTrapStack';
 
 const MUI_MODAL_ROOT_CLASS = 'MuiModal-root';
 
@@ -63,4 +65,75 @@ export const useForeignMuiModalOpen = () => {
 		return () => observer.disconnect();
 	}, []);
 	return foreignModalOpen;
+};
+
+/**
+ * #1326: closes the window `useForeignMuiModalOpen` leaves open. When a MUI
+ * modal mounts after Overlay, its own focus trap moves focus into it in an
+ * effect that can run before the observer re-renders Overlay with
+ * `active={false}`. For that moment both traps enforce focus and pull it back
+ * and forth until the stack overflows.
+ *
+ * A capture listener on `window` runs before focus-trap's own capture
+ * listener on `document`. When focus lands in an open foreign MUI modal it
+ * pauses Overlay's trap there and then, and a paused trap's listener is gone
+ * before the event reaches it, so focus-trap never pulls focus back,
+ * whatever order React commits in. The trap resumes once the modal is gone.
+ *
+ * Spread `trapOptions` into Overlay's `focusTrapOptions` and attach
+ * `containerRef` to the trapped element.
+ */
+export const useForeignModalFocusRelease = (foreignModalOpen: boolean) => {
+	const trapRef = useRef<FocusTrap | null>(null);
+	const containerRef = useRef<HTMLElement | null>(null);
+
+	useEffect(() => {
+		const onFocusIn = (event: FocusEvent) => {
+			const trap = trapRef.current;
+			if (!trap?.active || trap.paused) return;
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const modal = target.closest(FOREIGN_MUI_MODAL_SELECTOR);
+			// A modal that holds Overlay itself is not foreign.
+			if (
+				!modal ||
+				(containerRef.current && modal.contains(containerRef.current))
+			)
+				return;
+			trap.pause();
+		};
+		window.addEventListener('focusin', onFocusIn, true);
+		return () => window.removeEventListener('focusin', onFocusIn, true);
+	}, []);
+
+	// The observer normally deactivates the trap while the modal is open, so it
+	// restarts fresh. If it never saw the modal, resume the paused trap here,
+	// but only while it is the top trap, so it cannot run alongside another.
+	useEffect(() => {
+		const trap = trapRef.current;
+		if (
+			!foreignModalOpen &&
+			trap?.paused &&
+			appFocusTrapStack[appFocusTrapStack.length - 1] === trap
+		) {
+			trap.unpause();
+		}
+	}, [foreignModalOpen]);
+
+	const trapOptions = useMemo(
+		() => ({
+			trapStack: appFocusTrapStack,
+			// focus-trap pushes the trap onto the stack before onPostActivate.
+			onPostActivate: () => {
+				trapRef.current =
+					appFocusTrapStack[appFocusTrapStack.length - 1] ?? null;
+			},
+			onPostDeactivate: () => {
+				trapRef.current = null;
+			}
+		}),
+		[]
+	);
+
+	return { trapOptions, containerRef };
 };

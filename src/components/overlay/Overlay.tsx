@@ -15,6 +15,7 @@ import { OVERLAY_TYPES } from '../../globalState/interfaces/AppConfig/OverlaysCo
 import { LoadingIndicator } from '../loadingIndicator/LoadingIndicator';
 import {
 	shouldActivateOverlayFocusTrap,
+	useForeignModalFocusRelease,
 	useForeignMuiModalOpen
 } from './useForeignMuiModalOpen';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
@@ -118,6 +119,8 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	// item for one commit after every change (e.g. a late error alert).
 	const activeOverlay: OverlayItem = props.item ?? props.items[activeStep];
 	const foreignModalOpen = useForeignMuiModalOpen();
+	const { trapOptions: foreignModalTrapOptions, containerRef } =
+		useForeignModalFocusRelease(foreignModalOpen);
 
 	useEffect(() => {
 		document.querySelector('.app')?.classList.add('app--blur');
@@ -171,7 +174,10 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	const Illustration = activeOverlay.svg;
 	return (
 		<FocusTrap
-			focusTrapOptions={{ allowOutsideClick: true }}
+			focusTrapOptions={{
+				...foreignModalTrapOptions,
+				allowOutsideClick: true
+			}}
 			active={shouldActivateOverlayFocusTrap(
 				Boolean(
 					props.forceActiveFocusTrap ||
@@ -181,6 +187,9 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 			)}
 		>
 			<div
+				ref={(el) => {
+					containerRef.current = el;
+				}}
 				className={clsx(
 					props.className,
 					'overlay',
