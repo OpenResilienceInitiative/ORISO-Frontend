@@ -100,7 +100,7 @@ import { supervisorReplacedNoticeText } from './supervisorReplacedNotice';
 import { directInvitationRenewedNoticeText } from './directInvitationRenewedNotice';
 import { ERROR_LEVEL_WARN, TError } from '../../api/apiPostError';
 import { ReactComponent as DeletedIcon } from '../../resources/img/icons/deleted.svg';
-import { ReactComponent as AgencyIcon } from '../../resources/img/icons/chat-agency-house-heart.svg';
+import { AgencyLine } from './AgencyLine';
 import {
 	IBooleanSetting,
 	SETTING_MESSAGE_ALLOWDELETING
@@ -154,7 +154,7 @@ import type { Placement, VirtualElement } from '@floating-ui/dom';
 import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
 import {
 	formatMessagePersonName,
-	formatAgencyLineWithI18n,
+	agencyLinePartsWithI18n,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -826,7 +826,20 @@ export const MessageItemComponent = ({
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
 	   its header and sat on the right for the counsellor who took the case. */
-	const isMyMessage = isOwnEvent && !parsedMessage.isSystemNotification;
+	/* Frank, 2 Dec 2026: the further-counselling recommendation is the
+	   counsellor's own act, so it is drawn as their message (right for them,
+	   left with their name for the asker), not as a Carimat platform notice.
+	   Only from the assigned counsellor; anything else stays a notice. */
+	const isCounsellorRecommendation =
+		parsedMessage.systemNotificationFurtherCounselling?.type ===
+			FURTHER_COUNSELLING_RECOMMENDED &&
+		isTrustedRecommendationSender({
+			senderId: userId,
+			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
+		});
+	const rendersInCarimatFrame =
+		parsedMessage.isSystemNotification && !isCounsellorRecommendation;
+	const isMyMessage = isOwnEvent && !rendersInCarimatFrame;
 	/* #1869 / ORISO-UserService#1486: messages that go with a temporary
 	   account carry the "Temporär" pill — the guest's own, and on the
 	   counsellor's side the guest's in a 1:1 conversation. */
@@ -1528,7 +1541,7 @@ export const MessageItemComponent = ({
 	 * then stays away rather than rendering an empty row.
 	 */
 	const agencyLine = useMemo(
-		() => formatAgencyLineWithI18n(activeSession?.agency, translate),
+		() => agencyLinePartsWithI18n(activeSession?.agency, translate),
 		[activeSession?.agency, translate]
 	);
 
@@ -1536,7 +1549,7 @@ export const MessageItemComponent = ({
 		if (isMyMessage) {
 			return 'self';
 		}
-		if (displayName === 'system' || isSystemNotification) {
+		if (displayName === 'system' || rendersInCarimatFrame) {
 			return 'system';
 		}
 		if (isUserMessage()) {
@@ -2099,7 +2112,7 @@ export const MessageItemComponent = ({
 	 * supplied here. Advice-seeker own messages stay one-line.
 	 * See OpenResilienceInitiative/ORISO-Frontend#895 / PR #949.
 	 */
-	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : '';
+	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : null;
 	const isRejectedCallInGroupChat =
 		alias?.messageType === ALIAS_MESSAGE_TYPES.VIDEOCALL &&
 		videoCallMessage?.eventType === 'IGNORED_CALL' &&
@@ -2284,11 +2297,11 @@ export const MessageItemComponent = ({
 		</div>
 	);
 
-	const MessageBubble = isSystemNotification ? CarimatMessageBubble : 'div';
+	const MessageBubble = rendersInCarimatFrame ? CarimatMessageBubble : 'div';
 
 	const assistantBubbleProps: React.ComponentProps<
 		typeof CarimatMessageBubble
-	> = isSystemNotification
+	> = rendersInCarimatFrame
 		? {
 				variant: 'notice',
 				topic: isCaseHandoverGrantedEvent
@@ -2390,7 +2403,7 @@ export const MessageItemComponent = ({
 					<>
 						{!isMyMessage && (
 							<div className="messageItem__header">
-								{isSystemNotification ? (
+								{rendersInCarimatFrame ? (
 									<CarimatHeader
 										subtitle={
 											isCaseHandoverGrantedEvent
@@ -2412,13 +2425,13 @@ export const MessageItemComponent = ({
 											undefined
 										}
 										type={getUsernameType()}
-										subtitle={
+										agency={
 											getUsernameType() ===
 												'consultant' ||
 											(getUsernameType() === 'self' &&
 												!isUserMessage())
 												? agencyLine
-												: ''
+												: null
 										}
 										userId={userId}
 										username={username}
@@ -2469,7 +2482,7 @@ export const MessageItemComponent = ({
 								isMyMessage
 									? 'messageItem__message messageItem__message--myMessage'
 									: 'messageItem__message'
-							} ${isSystemNotification ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
+							} ${rendersInCarimatFrame ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
 							{...(!hasMenuActions
 								? {}
 								: {
@@ -2561,6 +2574,9 @@ export const MessageItemComponent = ({
 								furtherCounsellingNotice && (
 									<FurtherCounsellingNoticeBody
 										notice={furtherCounsellingNotice}
+										// As the counsellor's message the card names itself;
+										// as a notice the Carimat header does.
+										showTitle={isCounsellorRecommendation}
 										viewerIsAsker={
 											// The button opens a new enquiry, which leaves the
 											// Timeline: never offered in a preview (#1824).
@@ -3192,6 +3208,36 @@ export const MessageItemComponent = ({
 						parsedMessage.cleanedMessage
 					);
 	if (appointmentNotice) {
+		/* #2733 (product owner, 2 Dec 2026): the counsellor sets the
+		   appointment, so the card is their message — their avatar, their
+		   side — not a platform notice with the info icon. */
+		const ownAuthor = isOwnEvent
+			? resolveOwnConsultantName({
+					displayName: userData?.displayName,
+					firstName: userData?.firstName,
+					lastName: userData?.lastName,
+					username: userData?.userName || username
+				})
+			: null;
+		const appointmentAuthorAvatar = (
+			<MessageAvatar
+				isGroup={!!activeSession?.isGroup}
+				isSystemNotification={false}
+				userId={userId}
+				username={username}
+				displayName={
+					ownAuthor?.displayName ?? resolvedIncomingDisplayName
+				}
+				firstName={ownAuthor?.firstName}
+				lastName={ownAuthor?.lastName}
+				choice={
+					ownAuthor
+						? counsellorChoiceOf(chosenAvatarOf(userData))
+						: counsellorChoiceOf(resolvedIncomingAvatarChoice)
+				}
+				size={AVATAR_SIZES.message}
+			/>
+		);
 		return (
 			<div className="messageItem" data-message-id={_id}>
 				{getMessageDate()}
@@ -3199,6 +3245,8 @@ export const MessageItemComponent = ({
 					notice={appointmentNotice}
 					sessionId={activeSession?.item?.id}
 					byName={formattedName || undefined}
+					isMyMessage={isOwnEvent}
+					authorAvatar={appointmentAuthorAvatar}
 					timestamp={
 						messageTime ? formatToHHMM(messageTime) : undefined
 					}
@@ -3322,7 +3370,7 @@ export const MessageItemComponent = ({
 
 	const withGrantNotifications = (message: React.ReactNode) => (
 		<>
-			{isSystemNotification ? (
+			{rendersInCarimatFrame ? (
 				<CarimatMessageContainer className="carimatPersistedEvent">
 					{message}
 				</CarimatMessageContainer>
@@ -3350,7 +3398,7 @@ export const MessageItemComponent = ({
 			// this bubble into view after the history has loaded.
 			data-message-id={_id}
 			style={messageWidthStyle}
-			className={`messageItem ${isSystemNotification ? 'carimatMessageFrame' : ''} ${
+			className={`messageItem ${rendersInCarimatFrame ? 'carimatMessageFrame' : ''} ${
 				isMyMessage ? 'messageItem--right' : ''
 			} ${isFullWidthMessage ? 'messageItem--full' : ''} ${
 				alias?.messageType &&
@@ -3360,7 +3408,7 @@ export const MessageItemComponent = ({
 			{getMessageDate()}
 			<div
 				className={`
-				messageItem__messageWrap ${isSystemNotification ? 'carimatMessageFrame__row' : ''}
+				messageItem__messageWrap ${rendersInCarimatFrame ? 'carimatMessageFrame__row' : ''}
 				${isMyMessage ? 'messageItem__messageWrap--right' : 'messageItem__messageWrap--left'}
 				${
 					isE2EEActivatedMessage
@@ -3371,7 +3419,7 @@ export const MessageItemComponent = ({
 			>
 				{!alias?.messageType &&
 					!isMyMessage &&
-					!isSystemNotification && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--left">
 							<div className="messageItem__sideColumnGroup messageItem__sideColumnGroup--left">
 								<div
@@ -3474,7 +3522,7 @@ export const MessageItemComponent = ({
 					)}
 				{!alias?.messageType &&
 					!isMyMessage &&
-					isSystemNotification && (
+					rendersInCarimatFrame && (
 						<CarimatAvatar
 							menu={
 								hasMenuActions && (
@@ -3500,7 +3548,7 @@ export const MessageItemComponent = ({
 					)}
 				{!alias?.messageType &&
 					isMyMessage &&
-					!isSystemNotification && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--right">
 							{showVisibleAudience && (
 								<button
@@ -3596,7 +3644,7 @@ export const MessageItemComponent = ({
 				<div
 					className={clsx(
 						'messageItem__content',
-						isSystemNotification && 'carimatMessageFrame__content'
+						rendersInCarimatFrame && 'carimatMessageFrame__content'
 					)}
 				>
 					{messageContent()}
@@ -3608,14 +3656,12 @@ export const MessageItemComponent = ({
 								</div>
 							</div>
 							{profileSubtitle ? (
-								<div className="messageItem__senderInfoSubtitle">
-									<span>{profileSubtitle}</span>
-									<AgencyIcon
-										className="messageItem__senderInfoMetaIcon"
-										aria-hidden="true"
-										focusable="false"
-									/>
-								</div>
+								<AgencyLine
+									agency={profileSubtitle}
+									side="own"
+									className="messageItem__senderInfoSubtitle"
+									iconClassName="messageItem__senderInfoMetaIcon"
+								/>
 							) : null}
 						</div>
 					)}

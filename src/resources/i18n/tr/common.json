@@ -958,7 +958,9 @@
 			"copyError": "Takvim bağlantısı kopyalanamadı. Lütfen tekrar deneyin.",
 			"shareHint": "Web siteniz için takvim bağlantıları: tek bir randevu için; davet bağlantısı veya otomatik güncelleme içermez.",
 			"addThis": "Bu randevuyu takvime ekle",
-			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez."
+			"shareHintSeries": "Web siteniz için takvim bağlantıları: tüm randevular seri olarak; davet bağlantısı veya otomatik güncelleme içermez.",
+			"downloadApple": "Apple Takvim",
+			"privateHint": "Başlıkta konu yazmaz; böylece takviminizi başkaları görse bile danışmanlığınız gizli kalır."
 		},
 		"roles": {
 			"CO_MODERATOR": "Yardımcı moderatör",
@@ -1328,7 +1330,8 @@
 			"subtitle": "Sizin ve danışanlar için farklı, özel görüşme formatları sunuyoruz. Seçenekler, kurumlar ve danışma merkeziniz tarafından serbestçe yapılandırılabilir.",
 			"title": "Görüşme formatını seçin",
 			"goToCard": "{{total}} görüşme biçiminden {{position}}. biçime git",
-			"choose": "Seç"
+			"choose": "Seç",
+			"fromCalendarCircle": "Takvimden: {{names}}. Ardından davet bağlantısını bu kişilerin sohbetlerine kendiniz gönderin."
 		},
 		"internal": {
 			"addPerson": "Kişi ekle",
@@ -2378,12 +2381,46 @@
 			"after": "Yeni:",
 			"action": {
 				"createNew": "Yeni randevu oluştur",
-				"openCalendar": "Takvimde aç"
+				"openCalendar": "Takvimde aç",
+				"share": "Paylaş"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Randevu kopyalandı – şimdi yapıştırıp gönderebilirsiniz.",
+				"copyError": "Randevu kopyalanamadı. Lütfen tekrar deneyin."
 			}
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",
 		"supervisionChangedDescription": "{{name}} artık bu sohbeti {{from}} yerine süpervize ediyor.",
-		"supervisionChangedReason": "Gerekçe: {{reason}}"
+		"supervisionChangedReason": "Gerekçe: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Hatırlatıcı kur",
+			"menuEdit": "Hatırlatıcıyı değiştir",
+			"title": "Hatırlatıcı",
+			"how": "Nasıl?",
+			"push": "Bildirim",
+			"pushAsk": "Bu tarayıcıda bildirimlere henüz izin verilmedi.",
+			"pushOff": "Bu tarayıcıda bildirimler kapalı. Ayarlardan tekrar açabilirsiniz.",
+			"pushAllow": "Bildirimlere izin ver",
+			"pushSettings": "Bildirim ayarlarına git",
+			"email": "E-posta",
+			"when": "Ne zaman?",
+			"before": "{{lead}} önce",
+			"earlier": "Daha erken hatırlat",
+			"later": "Daha geç hatırlat",
+			"lead": {
+				"days_one": "{{count}} gün",
+				"days_other": "{{count}} gün",
+				"hours_one": "{{count}} sa",
+				"hours_other": "{{count}} sa",
+				"minutes_one": "{{count}} dk",
+				"minutes_other": "{{count}} dk"
+			},
+			"save": "Kaydet",
+			"cancel": "İptal",
+			"remove": "Hatırlatıcıyı sil",
+			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Gezinme",
@@ -2396,7 +2433,8 @@
 			}
 		},
 		"booking": {
-			"events": "Randevularım"
+			"events": "Randevularım",
+			"eventsShort": "Randevular"
 		},
 		"consultant": {
 			"enquiries": "Talepler",
@@ -2427,7 +2465,22 @@
 		"profile": "Profil",
 		"myProfile": "Profilim",
 		"tools": "Aletlerim",
-		"unreadCount": "{{count}} okunmamış"
+		"unreadCount": "{{count}} okunmamış",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Yeni talepleri kabul et",
+				"sessions": "Devam eden danışmanlıklar",
+				"activity": "Son olanlar",
+				"calendar": "Takvim ve randevu önerileri",
+				"profile": "Bilgiler, izin, ayarlar",
+				"tools": "Faydalı araçlar"
+			},
+			"cta": {
+				"enquiries": "Taleplere yanıt ver",
+				"proposals": "Randevu önerilerine yanıt ver",
+				"activity": "Yeni etkinlikleri gör"
+			}
+		}
 	},
 	"notification": {
 		"error": "Hata",
@@ -3024,13 +3077,18 @@
 					},
 					"text": "İletişim bağlantısını kopyala",
 					"title": "Kişi bağlantısını panoya kopyala",
-					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler."
+					"tooltip": "Kişisel iletişim bağlantınızı biriyle paylaşın, böylece sizinle doğrudan çevrimiçi bir danışmanlık oturumu başlatabilirler.",
+					"label": "İletişim bağlantınız",
+					"description": "Bu bağlantıyı açan danışanlar doğrudan size kaydolur ve sizin danışmanlığınıza gelir.",
+					"copy": "Kopyala",
+					"copied": "Kopyalandı",
+					"qr": "QR kodu"
 				}
 			},
 			"publicSlug": {
 				"info": "Yalnızca küçük harf ve rakam kullanın, aralarına tek tire koyun (ör. team-2), en fazla {{max}} karakter. Yeni adlar ancak bir yönetim tarafından onaylandıktan sonra etkinleşir.",
 				"input": "Herkese açık iletişim bağlantısının adı",
-				"label": "Herkese açık iletişim bağlantısı",
+				"label": "Bağlantıdaki özel ad",
 				"notification": {
 					"error": "İletişim bağlantısının adı kaydedilemedi. Lütfen biçimi kontrol edin veya başka bir ad seçin.",
 					"text": "İletişim bağlantısının adı onaya gönderildi.",
@@ -3041,10 +3099,11 @@
 				"status": {
 					"active": "Etkin bağlantı adı: {{slug}}",
 					"empty": "Henüz etkin bir herkese açık bağlantı adı yok. UUID bağlantısı kullanılmaya devam ediyor.",
-					"pending": "Bir yönetimin onayı bekleniyor: {{slug}}",
+					"pending": "Bir yöneticinin onayı bekleniyor: {{slug}}. O zamana kadar yukarıdaki bağlantı geçerlidir.",
 					"rejected": "En son talep edilen bağlantı adı reddedildi."
 				},
-				"emptyValue": "Henüz etkin bir özel ad yok"
+				"emptyValue": "Henüz etkin bir özel ad yok",
+				"hint": "Sondaki karakter dizisi yerine bağlantı okunabilir bir ad taşıyabilir, örn. …?cid=team-2. Bu ad yalnızca adrese aittir, görünen adınızdan bağımsızdır ve bir yönetici tarafından onaylanır."
 			},
 			"profileIcon": "Profil resmi",
 			"register": {
@@ -3100,7 +3159,13 @@
 				"information": "İletişim bilgileri",
 				"private": "Özel veriler"
 			},
-			"userName": "Kullanıcı adı"
+			"userName": "Kullanıcı adı",
+			"publicProfile": {
+				"title": "Herkese açık profil",
+				"description": "Danışanların sizden gördükleri bunlardır.",
+				"appearanceTitle": "Danışanlar sizi nasıl görür",
+				"linkTitle": "Danışanlar sizi nasıl bulur"
+			}
 		},
 		"documentation": {
 			"description": "Herhangi bir sorunuz var mı? Kılavuzda, çevrimiçi danışmanlık platformunun en önemli işlevleri hakkında ayrıntılı bilgi bulacaksınız.",
@@ -3139,8 +3204,8 @@
 				"description": "Uygunluğunuzu etkinleştirin, İlk başvurular altındaki „Live-Chat istekleri“ bölümünde bekleyen anonim danışanları göreceksiniz.",
 				"toggleLabel": "Uygunum",
 				"viaSidebar": {
-					"label": "Canlı sohbeti menü çubuğundan etkinleştir",
-					"description": "Etkinleştirildiğinde, canlı sohbet uygunluğunuzu burası yerine menü çubuğundan (yan menü) açıp kapatırsınız. Yukarıdaki uygunluk düğmesi o zaman devre dışı kalır ve canlı sohbet simgesi yan menüde kalıcı olarak görünür – tıklamak yalnızca simgenin durumunu değiştirir, simge kaybolmaz. Bu seçenek kapalıyken canlı sohbet eskisi gibi yalnızca burada, Profilim bölümünde yönetilir."
+					"label": "Canlı sohbeti menü çubuğundan yönet",
+					"description": "„Uygunum“ düğmesi o zaman burada değil, menü çubuğunda olur."
 				},
 				"lost": {
 					"title": "Canlı sohbette artık ulaşılamıyorsunuz",
@@ -3721,6 +3786,14 @@
 			"overlay": {
 				"headline": "Kişisel QR kodunuz",
 				"info": "QR kodunuzu biriyle paylaşırsanız, sizinle doğrudan iletişime geçmek için cep telefonu kamerasıyla tarayabilir. Alternatif olarak, kodu da indirebilirsiniz."
+			},
+			"dialog": {
+				"title": "İletişim bağlantınızın QR kodu",
+				"description": "Danışanlar kodu telefon kamerasıyla tarar ve doğrudan size kaydolur – örneğin bir broşürde, ilanda veya kartvizitte.",
+				"imageAlt": "İletişim bağlantınızın QR kodu",
+				"download": "PNG olarak indir",
+				"print": "Yazdır",
+				"done": "Tamam"
 			}
 		}
 	},
@@ -6105,6 +6178,18 @@
 			"supervision": "Süpervizyonu yönet",
 			"askerAccount": "Danışan ve hesap",
 			"settingsLegal": "Ayarlar ve yasal bilgiler"
+		},
+		"section": {
+			"support": "Süpervizyon ve ekip danışmanlığı",
+			"withPerson": "Kişiyle",
+			"colleagues": "Meslektaşları dahil et",
+			"thisChat": "Bu sohbet"
+		},
+		"legalFooter": "Yasal bilgiler",
+		"closeTeamChat": "Ekip sohbetini kapat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Üst Karakter"
 		}
 	},
 	"sessionHeader": {
@@ -6231,7 +6316,8 @@
 				"teamTakeoverHint": "Danışmanlık alan kişiden onay istenir. Ardından bu vakada siz yazarsınız.",
 				"teamTakeoverPending": "İstendi. Danışmanlık alan kişinin onayı bekleniyor."
 			}
-		}
+		},
+		"openAskerProfile": "Danışan profilini aç"
 	},
 	"shortcuts": {
 		"title": "Klavye Kısayolları",
@@ -7241,7 +7327,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Menü çubuğundaki anahtar",
-					"intro": "“Canlı sohbeti menü çubuğundan etkinleştir” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
+					"intro": "“Canlı sohbeti menü çubuğundan yönet” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
 				},
 				"queue": {
 					"title": "Ortak sıra",
@@ -8078,8 +8164,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Öneriyi gönder",
 			"cancel": "İptal",
-			"successHeadline": "Öneriniz gönderildi.",
-			"successButton": "Kapat",
+			"sentAnnouncement": "Öneriniz gönderildi.",
 			"error": "Öneri gönderilemedi. Lütfen tekrar deneyin.",
 			"errorForbidden": "Başka bir danışmanlığı yalnızca bu görüşmeden sorumlu danışman önerebilir.",
 			"errorConflict": "Bu görüşmede şu anda öneri yapılamıyor.",
@@ -8495,7 +8580,14 @@
 			"colleague": "Meslektaş",
 			"colleagueHint": "Randevu ikinizin dahili sohbetine eklenir. Henüz yoksa oluşturulur.",
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",
-			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün."
+			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün.",
+			"editTitle": "Randevuyu düzenle",
+			"editSave": {
+				"none": "Kaydet",
+				"time": "Randevuyu taşı",
+				"kind": "Türü değiştir",
+				"both": "Değişiklikleri kaydet"
+			}
 		},
 		"details": {
 			"start": {
@@ -8523,6 +8615,20 @@
 			"confirm": "Yine de taşı"
 		},
 		"soon": "Birazdan başlıyor",
+		"soonIn_one": "{{count}} dk. içinde",
+		"soonIn_other": "{{count}} dk. içinde",
+		"alarm": {
+			"menu": "Randevudan önce alarm",
+			"armedLabel": "Alarm açık",
+			"beep": "Sesli alarm",
+			"beepHint": "Her dakika, son dakikada her 5 saniyede bir bip sesi",
+			"voice": "Sesli geri sayım",
+			"voiceHint": "Dakikaları söyler: “3 dakika kaldı”",
+			"off": "Alarmı kapat",
+			"speak_one": "{{count}} dakika kaldı",
+			"speak_other": "{{count}} dakika kaldı",
+			"speakStart": "Randevu şimdi başlıyor"
+		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",
 		"cancelAsk": {
@@ -8702,6 +8808,12 @@
 			"reason": "Neden: {{reason}}"
 		},
 		"quick": {
+			"heading": "Hızlı oluştur",
+			"whoFilter": "Kimler önerilsin",
+			"whoOptions": {
+				"askers": "Danışanlar",
+				"colleagues": "Meslektaşlar"
+			},
 			"freeUnavailable": "Boş zamanlar şu anda kullanılamıyor.",
 			"freeLoading": "Boş zamanlar yükleniyor …",
 			"close": "Hızlı girişi kapat",
@@ -9095,6 +9207,7 @@
 		"list": {
 			"allDay": "Tüm gün",
 			"chatFor": "{{name}} ile sohbete git",
+			"insertAfter": "{{time}} itibarıyla yeni kayıt",
 			"columnOf": "{{name}} randevuları",
 			"empty": "Bu dönemde randevu yok"
 		},
@@ -9110,7 +9223,41 @@
 			"link": "Davet bağlantısı",
 			"copied": "Bağlantı kopyalandı",
 			"actions": "İşlemler"
-		}
+		},
+		"phoneSearch": {
+			"open": "Ara",
+			"title": "Randevularda, kişilerde ve görüşmelerde ara",
+			"placeholder": "Randevular, kişiler, görüşmeler",
+			"placeholderPerson": "Bu randevularda ara",
+			"back": "Geri",
+			"scopeLabel": "Ne aranacak",
+			"scopes": {
+				"all": "Tümü",
+				"appointments": "Randevular",
+				"people": "Kişiler",
+				"chats": "Görüşmeler"
+			},
+			"next": "Sıradaki",
+			"showAll": "Tümünü göster ({{count}})",
+			"empty": "“{{query}}” için sonuç bulunamadı.",
+			"colleague": "Meslektaş",
+			"asker": "Danışan",
+			"chat": "Görüşme",
+			"noNext": "planlanmış randevu yok",
+			"newWith": "{{name}} ile randevu",
+			"showCalendar": "Takvimi göster",
+			"removePerson": "{{name}} kaldır",
+			"close": "Kapat",
+			"addMore": "Başka bir kişi ekle",
+			"roleLabel": "Hangi kişiler",
+			"roles": {
+				"all": "Tümü",
+				"asker": "Danışanlar",
+				"colleague": "Meslektaşlar"
+			},
+			"createCircle": "Sohbet çemberi oluştur"
+		},
+		"appointmentChanged": "Randevu değiştirildi"
 	},
 	"guestAccountMode": {
 		"label": "Misafir hesabı",

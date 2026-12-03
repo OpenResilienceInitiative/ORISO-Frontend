@@ -958,7 +958,9 @@
 			"copyError": "Le lien du calendrier n’a pas pu être copié. Veuillez réessayer.",
 			"shareHint": "Liens pour votre site : un rendez-vous, sans lien d’invitation ni mise à jour automatique.",
 			"addThis": "Ajouter cette date au calendrier",
-			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique."
+			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique.",
+			"downloadApple": "Calendrier Apple",
+			"privateHint": "Le titre ne mentionne aucun sujet : votre consultation reste privée, même si d’autres voient votre calendrier."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-modérateur·rice",
@@ -1328,7 +1330,8 @@
 			"subtitle": "Nous proposons différents formats d'entretien spécialisés pour vous et les personnes en quête de conseils. La sélection est librement configurable par les organisations prestataires et votre service de consultation.",
 			"title": "Choisir le format d'entretien",
 			"goToCard": "Aller au format de conversation {{position}} sur {{total}}",
-			"choose": "Choisir"
+			"choose": "Choisir",
+			"fromCalendarCircle": "Depuis le calendrier : {{names}}. Envoyez ensuite vous-même le lien d’invitation dans les échanges de ces personnes."
 		},
 		"internal": {
 			"addPerson": "Ajouter une personne",
@@ -2378,12 +2381,46 @@
 			"after": "Nouveau :",
 			"action": {
 				"createNew": "Créer un nouveau rendez-vous",
-				"openCalendar": "Ouvrir dans le calendrier"
+				"openCalendar": "Ouvrir dans le calendrier",
+				"share": "Partager"
+			},
+			"share": {
+				"text": "{{title}} : {{date}}",
+				"copied": "Rendez-vous copié – vous pouvez maintenant le coller et l’envoyer.",
+				"copyError": "Le rendez-vous n’a pas pu être copié. Veuillez réessayer."
 			}
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
-		"supervisionChangedReason": "Motif : {{reason}}"
+		"supervisionChangedReason": "Motif : {{reason}}",
+		"appointmentReminder": {
+			"menu": "Programmer un rappel",
+			"menuEdit": "Modifier le rappel",
+			"title": "Rappel",
+			"how": "Comment ?",
+			"push": "Notification push",
+			"pushAsk": "Les notifications ne sont pas encore autorisées dans ce navigateur.",
+			"pushOff": "Les notifications sont désactivées dans ce navigateur. Vous pouvez les réactiver dans les paramètres.",
+			"pushAllow": "Autoriser les notifications",
+			"pushSettings": "Aller aux paramètres de notification",
+			"email": "E-mail",
+			"when": "Quand ?",
+			"before": "{{lead}} avant",
+			"earlier": "Rappeler plus tôt",
+			"later": "Rappeler plus tard",
+			"lead": {
+				"days_one": "{{count}} jour",
+				"days_other": "{{count}} jours",
+				"hours_one": "{{count}} h",
+				"hours_other": "{{count}} h",
+				"minutes_one": "{{count}} minute",
+				"minutes_other": "{{count}} minutes"
+			},
+			"save": "Enregistrer",
+			"cancel": "Annuler",
+			"remove": "Supprimer le rappel",
+			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -2396,7 +2433,8 @@
 			}
 		},
 		"booking": {
-			"events": "Mes rendez-vous"
+			"events": "Mes rendez-vous",
+			"eventsShort": "Rendez-vous"
 		},
 		"consultant": {
 			"enquiries": "Demandes",
@@ -2427,7 +2465,22 @@
 		"profile": "Profil",
 		"myProfile": "Mon profil",
 		"tools": "Mes outils",
-		"unreadCount": "{{count}} non lu"
+		"unreadCount": "{{count}} non lu",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accepter les nouvelles demandes",
+				"sessions": "Consultations en cours",
+				"activity": "Ce qui s'est passé récemment",
+				"calendar": "Calendrier et propositions de rendez-vous",
+				"profile": "Données, absence, paramètres",
+				"tools": "Outils utiles"
+			},
+			"cta": {
+				"enquiries": "Répondre aux demandes",
+				"proposals": "Répondre aux propositions de rendez-vous",
+				"activity": "Voir les nouvelles activités"
+			}
+		}
 	},
 	"notification": {
 		"error": "Erreur",
@@ -3024,13 +3077,18 @@
 					},
 					"text": "Copier le lien de contact",
 					"title": "Copier le lien du contact dans le presse-papiers",
-					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous."
+					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous.",
+					"label": "Votre lien de contact",
+					"description": "Les personnes qui ouvrent ce lien s’inscrivent directement auprès de vous et arrivent dans votre consultation.",
+					"copy": "Copier",
+					"copied": "Copié",
+					"qr": "Code QR"
 				}
 			},
 			"publicSlug": {
 				"info": "Utilisez uniquement des lettres minuscules et des chiffres, séparés par un seul trait d'union (p. ex. team-2), {{max}} caractères au maximum. Les nouveaux noms ne deviennent actifs qu'après validation par une administration.",
 				"input": "Nom du lien de contact public",
-				"label": "Lien de contact public",
+				"label": "Nom personnalisé dans le lien",
 				"notification": {
 					"error": "Le nom du lien de contact n'a pas pu être enregistré. Veuillez vérifier le format ou choisir un autre nom.",
 					"text": "Le nom du lien de contact a été soumis pour validation.",
@@ -3041,10 +3099,11 @@
 				"status": {
 					"active": "Nom de lien actif : {{slug}}",
 					"empty": "Aucun nom de lien public n'est encore actif. Le lien UUID reste utilisé.",
-					"pending": "En attente de validation par une administration : {{slug}}",
+					"pending": "En attente de validation par une administration : {{slug}}. D’ici là, le lien ci-dessus reste valable.",
 					"rejected": "Le dernier nom de lien demandé a été refusé."
 				},
-				"emptyValue": "Pas encore de nom personnalisé actif"
+				"emptyValue": "Pas encore de nom personnalisé actif",
+				"hint": "Au lieu de la suite de caractères à la fin, le lien peut porter un nom lisible, p. ex. …?cid=team-2. Il ne concerne que l’adresse, est indépendant de votre nom d’affichage et est validé par une administration."
 			},
 			"profileIcon": "Photo de profil",
 			"register": {
@@ -3100,7 +3159,13 @@
 				"information": "Coordonnées",
 				"private": "Données privées"
 			},
-			"userName": "Nom d'utilisateur"
+			"userName": "Nom d'utilisateur",
+			"publicProfile": {
+				"title": "Profil public",
+				"description": "Voici ce que les personnes qui cherchent conseil voient de vous.",
+				"appearanceTitle": "Comment les personnes vous voient",
+				"linkTitle": "Comment les personnes vous trouvent"
+			}
 		},
 		"documentation": {
 			"description": "Vous avez des questions ? Vous trouverez dans le manuel des informations détaillées sur les principales fonctions de la plateforme de conseil en ligne.",
@@ -3139,8 +3204,8 @@
 				"description": "Activez votre disponibilité pour voir les demandeurs de conseil anonymes en attente sous « Demandes Live-Chat » dans les premières demandes.",
 				"toggleLabel": "Je suis disponible",
 				"viaSidebar": {
-					"label": "Activer le Live-Chat depuis la barre de menu",
-					"description": "Lorsque cette option est activée, vous activez et désactivez votre disponibilité Live-Chat depuis la barre de menu (barre latérale) au lieu de le faire ici. L'interrupteur de disponibilité ci-dessus est alors désactivé et l'icône du Live-Chat reste visible en permanence dans la barre latérale – un clic ne change que son état, l'icône ne disparaît pas. Si cette option est désactivée, le Live-Chat se pilote comme auparavant uniquement ici, dans Mon profil."
+					"label": "Gérer le Live-Chat depuis la barre de menu",
+					"description": "Vous basculez alors « Je suis disponible » dans la barre de menu, et non plus ici."
 				},
 				"lost": {
 					"title": "Vous n'êtes plus joignable par chat en direct",
@@ -3721,6 +3786,14 @@
 			"overlay": {
 				"headline": "Votre code QR personnel",
 				"info": "Si vous partagez votre code QR avec quelqu'un, cette personne peut le scanner avec l'appareil photo de son téléphone portable pour vous contacter directement. Vous pouvez également télécharger le code."
+			},
+			"dialog": {
+				"title": "Code QR de votre lien de contact",
+				"description": "Les personnes scannent le code avec l’appareil photo de leur téléphone et s’inscrivent directement auprès de vous – par exemple sur un flyer, une affiche ou une carte de visite.",
+				"imageAlt": "Code QR de votre lien de contact",
+				"download": "Télécharger en PNG",
+				"print": "Imprimer",
+				"done": "Terminé"
 			}
 		}
 	},
@@ -6105,6 +6178,18 @@
 			"supervision": "Gérer la supervision",
 			"askerAccount": "Personne conseillée & compte",
 			"settingsLegal": "Paramètres & mentions légales"
+		},
+		"section": {
+			"support": "Supervision et conseil en équipe",
+			"withPerson": "Avec la personne",
+			"colleagues": "Impliquer des collègues",
+			"thisChat": "Ce chat"
+		},
+		"legalFooter": "Informations légales",
+		"closeTeamChat": "Fermer le chat d’équipe",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Maj"
 		}
 	},
 	"sessionHeader": {
@@ -6231,7 +6316,8 @@
 				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
 				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",
@@ -7241,7 +7327,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
-					"intro": "Avec « Activer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
+					"intro": "Avec « Gérer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
 				},
 				"queue": {
 					"title": "La file d'attente commune",
@@ -8078,8 +8164,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Envoyer la recommandation",
 			"cancel": "Annuler",
-			"successHeadline": "Votre recommandation a été envoyée.",
-			"successButton": "Fermer",
+			"sentAnnouncement": "Votre recommandation a été envoyée.",
 			"error": "La recommandation n’a pas pu être envoyée. Veuillez réessayer.",
 			"errorForbidden": "Seul·e le·la conseiller·ère responsable de cet échange peut recommander un autre accompagnement.",
 			"errorConflict": "Aucune recommandation n’est possible dans cet échange pour le moment.",
@@ -8495,7 +8580,14 @@
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
-			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible."
+			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
+			"editTitle": "Modifier le rendez-vous",
+			"editSave": {
+				"none": "Enregistrer",
+				"time": "Déplacer le rendez-vous",
+				"kind": "Changer le type",
+				"both": "Enregistrer les modifications"
+			}
 		},
 		"details": {
 			"start": {
@@ -8523,6 +8615,20 @@
 			"confirm": "Déplacer quand même"
 		},
 		"soon": "Commence bientôt",
+		"soonIn_one": "dans {{count}} min",
+		"soonIn_other": "dans {{count}} min",
+		"alarm": {
+			"menu": "Alarme avant le rendez-vous",
+			"armedLabel": "Alarme activée",
+			"beep": "Alarme sonore",
+			"beepHint": "Bip chaque minute, toutes les 5 secondes la dernière minute",
+			"voice": "Annonce vocale",
+			"voiceHint": "Annonce les minutes : « Encore 3 minutes »",
+			"off": "Désactiver l’alarme",
+			"speak_one": "Encore {{count}} minute",
+			"speak_other": "Encore {{count}} minutes",
+			"speakStart": "Le rendez-vous commence maintenant"
+		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
@@ -8702,6 +8808,12 @@
 			"reason": "Motif : {{reason}}"
 		},
 		"quick": {
+			"heading": "Création rapide",
+			"whoFilter": "Qui proposer",
+			"whoOptions": {
+				"askers": "Personnes conseillées",
+				"colleagues": "Collègues"
+			},
 			"freeUnavailable": "Créneaux libres indisponibles pour le moment.",
 			"freeLoading": "Chargement des créneaux libres …",
 			"close": "Fermer la saisie rapide",
@@ -9095,6 +9207,7 @@
 		"list": {
 			"allDay": "Toute la journée",
 			"chatFor": "Aller au chat avec {{name}}",
+			"insertAfter": "Nouvelle entrée à partir de {{time}}",
 			"columnOf": "Rendez-vous de {{name}}",
 			"empty": "Aucun rendez-vous sur cette période"
 		},
@@ -9110,7 +9223,41 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
-		}
+		},
+		"phoneSearch": {
+			"open": "Recherche",
+			"title": "Rechercher des rendez-vous, des personnes et des conversations",
+			"placeholder": "Rendez-vous, personnes, conversations",
+			"placeholderPerson": "Rechercher dans ces rendez-vous",
+			"back": "Retour",
+			"scopeLabel": "Que rechercher",
+			"scopes": {
+				"all": "Tout",
+				"appointments": "Rendez-vous",
+				"people": "Personnes",
+				"chats": "Échanges"
+			},
+			"next": "À venir",
+			"showAll": "Afficher les {{count}}",
+			"empty": "Aucun résultat pour « {{query}} ».",
+			"colleague": "Collègue",
+			"asker": "Personne en demande de conseil",
+			"chat": "Échange",
+			"noNext": "aucun rendez-vous prévu",
+			"newWith": "Rendez-vous avec {{name}}",
+			"showCalendar": "Afficher le calendrier",
+			"removePerson": "Retirer {{name}}",
+			"close": "Fermer",
+			"addMore": "Ajouter une autre personne",
+			"roleLabel": "Quelles personnes",
+			"roles": {
+				"all": "Tous",
+				"asker": "Personnes conseillées",
+				"colleague": "Collègues"
+			},
+			"createCircle": "Créer un cercle de parole"
+		},
+		"appointmentChanged": "Rendez-vous modifié"
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

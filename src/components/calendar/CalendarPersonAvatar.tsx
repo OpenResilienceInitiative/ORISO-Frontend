@@ -1,7 +1,15 @@
 import * as React from 'react';
 import { UserAvatar } from '../message/UserAvatar';
-import { avatarToneClass, initialsOf } from './calendarAvatar';
-import type { CalendarPersonAvatar as PersonAvatar } from './calendarModel';
+import {
+	COLLEAGUE_AVATAR_CLASS,
+	avatarToneClass,
+	colleagueAvatarOf,
+	initialsOf
+} from './calendarAvatar';
+import type {
+	CalendarPersonAvatar as PersonAvatar,
+	Colleague
+} from './calendarModel';
 
 export interface CalendarPersonAvatarProps {
 	/** The name next to the avatar; the initials and tone of the fallback. */
@@ -55,3 +63,38 @@ export const CalendarPersonAvatar = ({
 			{initialsOf(name)}
 		</span>
 	);
+
+/**
+ * #2744: a colleague as every counsellor in ORISO: the motif they picked,
+ * otherwise their initials on the Träger's brand circle.
+ */
+export const ColleagueAvatar = ({
+	colleague,
+	size,
+	className
+}: {
+	colleague: Pick<
+		Colleague,
+		'id' | 'displayName' | 'secondaryLabel' | 'avatar'
+	>;
+	size: number;
+	className: string;
+}) => {
+	const avatar = colleagueAvatarOf(colleague);
+	return avatar ? (
+		<CalendarPersonAvatar
+			name={colleague.displayName}
+			avatar={avatar}
+			size={size}
+			className={className}
+		/>
+	) : (
+		<span
+			className={`${className} ${COLLEAGUE_AVATAR_CLASS}`}
+			aria-hidden="true"
+			data-testid="calendar-colleague-avatar"
+		>
+			{initialsOf(colleague.displayName)}
+		</span>
+	);
+};

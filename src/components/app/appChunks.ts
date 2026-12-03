@@ -78,6 +78,21 @@ export const warmAppChunks = () => {
 	});
 };
 
+let prefetched = false;
+
+/**
+ * Downloads the app's code without running it (see `appPrefetch.ts`), for a
+ * page that hands over to the app with a document load, such as the login.
+ * Once per document; best-effort, a failure only costs the head start.
+ */
+export const prefetchAppChunks = () => {
+	if (prefetched) return;
+	prefetched = true;
+	import('./appPrefetch').catch(() => {
+		prefetched = false;
+	});
+};
+
 const warmedDestinations = new Set<ClosingFocal>();
 
 /**

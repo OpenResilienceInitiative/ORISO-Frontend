@@ -941,7 +941,9 @@
 			"copyError": "The calendar link could not be copied. Please try again.",
 			"shareHint": "Calendar links for your website: one appointment, without an invitation link or automatic updates.",
 			"addThis": "Add this date to your calendar",
-			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates."
+			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates.",
+			"downloadApple": "Apple Calendar",
+			"privateHint": "The title names no topic, so your counselling stays private even if others can see your calendar."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-moderator",
@@ -1088,7 +1090,8 @@
 			"cardsPrevious": "Previous conversation format",
 			"cardsNext": "Next conversation format",
 			"goToCard": "Go to conversation format {{position}} of {{total}}",
-			"choose": "Select"
+			"choose": "Select",
+			"fromCalendarCircle": "From the calendar: {{names}}. Afterwards, send the invitation link to these people in their chats yourself."
 		},
 		"internal": {
 			"addPerson": "Add person",
@@ -2380,12 +2383,46 @@
 			"after": "New:",
 			"action": {
 				"createNew": "Add new appointment",
-				"openCalendar": "Open in calendar"
+				"openCalendar": "Open in calendar",
+				"share": "Share"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Appointment copied – you can paste and send it now.",
+				"copyError": "The appointment could not be copied. Please try again."
 			}
 		},
 		"supervisionChangedTitle": "Supervision changed",
 		"supervisionChangedDescription": "{{name}} now supervises this chat in place of {{from}}.",
-		"supervisionChangedReason": "Reason: {{reason}}"
+		"supervisionChangedReason": "Reason: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Set a reminder",
+			"menuEdit": "Change reminder",
+			"title": "Reminder",
+			"how": "How?",
+			"push": "Notification",
+			"pushAsk": "Notifications are not allowed in this browser yet.",
+			"pushOff": "Notifications are turned off in this browser. You can turn them back on in the settings.",
+			"pushAllow": "Allow notifications",
+			"pushSettings": "Go to notification settings",
+			"email": "Email",
+			"when": "When?",
+			"before": "{{lead}} before",
+			"earlier": "Remind earlier",
+			"later": "Remind later",
+			"lead": {
+				"days_one": "{{count}} day",
+				"days_other": "{{count}} days",
+				"hours_one": "{{count}} hr",
+				"hours_other": "{{count}} hrs",
+				"minutes_one": "{{count}} min",
+				"minutes_other": "{{count}} min"
+			},
+			"save": "Save",
+			"cancel": "Cancel",
+			"remove": "Delete reminder",
+			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -2398,7 +2435,8 @@
 			}
 		},
 		"booking": {
-			"events": "My dates"
+			"events": "My dates",
+			"eventsShort": "Dates"
 		},
 		"consultant": {
 			"enquiries": "Requests",
@@ -2427,7 +2465,22 @@
 		"profile": "Profile",
 		"myProfile": "My profile",
 		"tools": "My tools",
-		"unreadCount": "{{count}} unread"
+		"unreadCount": "{{count}} unread",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accept new requests",
+				"sessions": "Ongoing consultations",
+				"activity": "What happened recently",
+				"calendar": "Calendar and date proposals",
+				"profile": "Details, absence, settings",
+				"tools": "Helpful tools"
+			},
+			"cta": {
+				"enquiries": "Answer requests",
+				"proposals": "Answer date proposals",
+				"activity": "See new activity"
+			}
+		}
 	},
 	"notification": {
 		"error": "Error",
@@ -3023,13 +3076,18 @@
 					},
 					"text": "Copy contact link",
 					"title": "Copy contact link to clipboard",
-					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you."
+					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you.",
+					"label": "Your contact link",
+					"description": "People seeking advice who open this link register directly with you and arrive in your counselling.",
+					"copy": "Copy",
+					"copied": "Copied",
+					"qr": "QR code"
 				}
 			},
 			"publicSlug": {
 				"info": "Use lowercase letters and digits only, separated by single hyphens (e.g. team-2), at most {{max}} characters. New slugs become active after admin approval.",
 				"input": "Public contact link name",
-				"label": "Public contact link",
+				"label": "Custom name in the link",
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
@@ -3040,10 +3098,11 @@
 				"status": {
 					"active": "Active link name: {{slug}}",
 					"empty": "No public link name is active yet. The UUID link is still used.",
-					"pending": "Waiting for admin approval: {{slug}}",
+					"pending": "Waiting for approval by an administrator: {{slug}}. Until then, the link above applies.",
 					"rejected": "The last requested link name was rejected."
 				},
-				"emptyValue": "No custom name active yet"
+				"emptyValue": "No custom name active yet",
+				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2. It only belongs to the address, is independent of your display name and is approved by an administrator."
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3099,7 +3158,13 @@
 				"information": "Contact data",
 				"private": "Private data"
 			},
-			"userName": "User name"
+			"userName": "User name",
+			"publicProfile": {
+				"title": "Public profile",
+				"description": "This is what people seeking advice see of you.",
+				"appearanceTitle": "How people seeking advice see you",
+				"linkTitle": "How people seeking advice find you"
+			}
 		},
 		"documentation": {
 			"description": "Do you have any questions? The user manual will provide you with detailed information on the main functionalities of the online counselling platform.",
@@ -3138,8 +3203,8 @@
 				"description": "Enable your availability and you will see waiting anonymous advice seekers under “Live-Chat requests” in First enquiries.",
 				"toggleLabel": "I'm available",
 				"viaSidebar": {
-					"label": "Activate Live Chat via the menu bar",
-					"description": "When enabled, you switch your Live Chat availability on and off from the menu bar (sidebar) instead of here. The availability toggle above is then disabled, and the Live Chat icon stays permanently visible in the sidebar — clicking it only changes its state, it never disappears. When disabled, Live Chat is controlled here in My Profile as before."
+					"label": "Switch Live Chat from the menu bar",
+					"description": "You then switch “I'm available” in the menu bar instead of here."
 				},
 				"lost": {
 					"title": "You are no longer reachable in live chat",
@@ -3707,6 +3772,14 @@
 			"overlay": {
 				"headline": "Your personal QR code",
 				"info": "If you share your QR code with someone, they can scan it with their phone camera to contact you directly. Alternatively, you can download the code."
+			},
+			"dialog": {
+				"title": "QR code for your contact link",
+				"description": "People seeking advice scan the code with their phone camera and register directly with you – for example on a flyer, notice or business card.",
+				"imageAlt": "QR code for your contact link",
+				"download": "Download as PNG",
+				"print": "Print",
+				"done": "Done"
 			}
 		}
 	},
@@ -6055,6 +6128,18 @@
 			"supervision": "Manage supervision",
 			"askerAccount": "Advice seeker & account",
 			"settingsLegal": "Settings & legal"
+		},
+		"section": {
+			"support": "Supervision & team counselling",
+			"withPerson": "With the person",
+			"colleagues": "Involve colleagues",
+			"thisChat": "This chat"
+		},
+		"legalFooter": "Legal",
+		"closeTeamChat": "Close team chat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
 		}
 	},
 	"sessionHeader": {
@@ -6181,7 +6266,8 @@
 				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
 				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
-		}
+		},
+		"openAskerProfile": "Open advice seeker profile"
 	},
 	"shortcuts": {
 		"title": "Keyboard Shortcuts",
@@ -7156,7 +7242,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
-					"intro": "With “Activate Live Chat via the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
+					"intro": "With “Switch Live Chat from the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
 				},
 				"queue": {
 					"title": "The shared queue",
@@ -7993,8 +8079,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Send recommendation",
 			"cancel": "Cancel",
-			"successHeadline": "Your recommendation has been sent.",
-			"successButton": "Close",
+			"sentAnnouncement": "Your recommendation has been sent.",
 			"error": "The recommendation could not be sent. Please try again.",
 			"errorForbidden": "Only the counsellor assigned to this conversation can recommend further counselling.",
 			"errorConflict": "A recommendation is not possible in this conversation right now.",
@@ -8410,7 +8495,14 @@
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
-			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible."
+			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
+			"editTitle": "Edit appointment",
+			"editSave": {
+				"none": "Save",
+				"time": "Move appointment",
+				"kind": "Change type",
+				"both": "Save changes"
+			}
 		},
 		"details": {
 			"start": {
@@ -8438,6 +8530,20 @@
 			"confirm": "Move anyway"
 		},
 		"soon": "Starts soon",
+		"soonIn_one": "in {{count}} min",
+		"soonIn_other": "in {{count}} min",
+		"alarm": {
+			"menu": "Alarm before the appointment",
+			"armedLabel": "Alarm is on",
+			"beep": "Sound alarm",
+			"beepHint": "Beeps every minute, every 5 seconds in the last minute",
+			"voice": "Spoken countdown",
+			"voiceHint": "Announces the minutes: “3 minutes left”",
+			"off": "Alarm off",
+			"speak_one": "{{count}} minute left",
+			"speak_other": "{{count}} minutes left",
+			"speakStart": "The appointment starts now"
+		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",
 		"cancelAsk": {
@@ -8617,6 +8723,12 @@
 			"reason": "Reason: {{reason}}"
 		},
 		"quick": {
+			"heading": "Quick create",
+			"whoFilter": "Whom to suggest",
+			"whoOptions": {
+				"askers": "Advice seekers",
+				"colleagues": "Colleagues"
+			},
 			"freeUnavailable": "Free times are not available right now.",
 			"freeLoading": "Loading free times …",
 			"close": "Close quick entry",
@@ -9010,6 +9122,7 @@
 		"list": {
 			"allDay": "All day",
 			"chatFor": "Go to the chat with {{name}}",
+			"insertAfter": "New entry from {{time}}",
 			"columnOf": "Appointments of {{name}}",
 			"empty": "No appointments in this period"
 		},
@@ -9025,7 +9138,41 @@
 			"link": "Invitation link",
 			"copied": "Link copied",
 			"actions": "Actions"
-		}
+		},
+		"phoneSearch": {
+			"open": "Search",
+			"title": "Search appointments, people and conversations",
+			"placeholder": "Appointments, people, conversations",
+			"placeholderPerson": "Search these appointments",
+			"back": "Back",
+			"scopeLabel": "What to search",
+			"scopes": {
+				"all": "All",
+				"appointments": "Appointments",
+				"people": "People",
+				"chats": "Conversations"
+			},
+			"next": "Up next",
+			"showAll": "Show all {{count}}",
+			"empty": "Nothing found for “{{query}}”.",
+			"colleague": "Colleague",
+			"asker": "Advice seeker",
+			"chat": "Conversation",
+			"noNext": "no appointment planned",
+			"newWith": "Appointment with {{name}}",
+			"showCalendar": "Show calendar",
+			"removePerson": "Remove {{name}}",
+			"close": "Close",
+			"addMore": "Add another person",
+			"roleLabel": "Which people",
+			"roles": {
+				"all": "All",
+				"asker": "Advice seekers",
+				"colleague": "Colleagues"
+			},
+			"createCircle": "Create conversation circle"
+		},
+		"appointmentChanged": "Appointment changed"
 	},
 	"guestAccountMode": {
 		"label": "Guest account",

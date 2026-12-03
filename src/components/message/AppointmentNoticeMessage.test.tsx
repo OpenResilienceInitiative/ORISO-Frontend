@@ -237,3 +237,162 @@ describe('AppointmentNoticeMessage', () => {
 		).toBeTruthy();
 	});
 });
+
+describe('AppointmentNoticeCard — "Zum Kalender hinzufügen" (#2733)', () => {
+	const addButton = () =>
+		screen.queryByRole('button', { name: 'groupChat.calendar.add' });
+
+	it.each(['consultant', 'asker'] as const)(
+		'offers Google, Outlook and Apple to the %s with a neutral title',
+		async (viewer) => {
+			renderCard(booked, { viewer });
+			await act(async () => addButton()!.click());
+			const google = screen
+				.getByText('groupChat.calendar.google')
+				.closest('a')!;
+			const outlook = screen
+				.getByText('groupChat.calendar.outlook')
+				.closest('a')!;
+			expect(google.getAttribute('href')).toContain(
+				'calendar.google.com'
+			);
+			expect(google.getAttribute('target')).toBe('_blank');
+			expect(outlook.getAttribute('href')).toContain('outlook.live.com');
+			expect(
+				screen.getByText('groupChat.calendar.downloadApple')
+			).toBeTruthy();
+			// The neutral default, never a topic.
+			expect(google.getAttribute('href')).toContain(
+				'text=groupChat.calendar.defaultTitle'
+			);
+			expect(
+				screen.getByText('groupChat.calendar.privateHint')
+			).toBeTruthy();
+		}
+	);
+
+	it('is not offered on a cancellation or in a read-only preview', () => {
+		renderCard(cancelled);
+		expect(addButton()).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(addButton()).toBeNull();
+	});
+
+	it('is not offered for an old notice without its times', () => {
+		renderCard({ kind: 'created', slotText: 'Mi 18. Nov 10:00–11:00' });
+		expect(addButton()).toBeNull();
+	});
+});
+
+describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
+	const shareButton = () =>
+		screen.queryByRole('button', {
+			name: 'message.appointmentNotice.action.share'
+		});
+
+	it('opens the phone’s share sheet with the neutral title and time only', async () => {
+		const share = vi.fn().mockResolvedValue(undefined);
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={share}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(share).toHaveBeenCalledWith({
+			title: 'groupChat.calendar.defaultTitle',
+			text: 'message.appointmentNotice.share.text'
+		});
+	});
+
+	it('copies the text when the browser has no share sheet', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.assign(navigator, { clipboard: { writeText } });
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={null}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(writeText).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('status').textContent).toBe(
+			'message.appointmentNotice.share.copied'
+		);
+	});
+
+	it('says so when copying fails', async () => {
+		Object.assign(navigator, {
+			clipboard: { writeText: vi.fn().mockRejectedValue(new Error()) }
+		});
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={null}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(screen.getByRole('alert').textContent).toBe(
+			'message.appointmentNotice.share.copyError'
+		);
+	});
+
+	it('is quiet when the person closes the share sheet', async () => {
+		const abort = Object.assign(new Error('closed'), {
+			name: 'AbortError'
+		});
+		const writeText = vi.fn();
+		Object.assign(navigator, { clipboard: { writeText } });
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={vi.fn().mockRejectedValue(abort)}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(writeText).not.toHaveBeenCalled();
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('offers no share on a cancellation or in a read-only preview', () => {
+		render(<AppointmentNoticeMessage notice={cancelled} canShare />);
+		expect(shareButton()).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(shareButton()).toBeNull();
+	});
+});
+
+describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
+	it('opens the reminder dialog from the ⋮ of a booked appointment', async () => {
+		renderCard(booked, { viewer: 'asker' });
+		await act(async () =>
+			screen.getByRole('button', { name: 'message.menu.open' }).click()
+		);
+		await act(async () =>
+			screen
+				.getByRole('menuitem', {
+					name: 'message.appointmentReminder.menu'
+				})
+				.click()
+		);
+		expect(screen.getByTestId('appointment-reminder-dialog')).toBeTruthy();
+	});
+
+	it('keeps the ⋮ off on a cancellation and in a preview', () => {
+		renderCard(cancelled);
+		expect(
+			screen.queryByRole('button', { name: 'message.menu.open' })
+		).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(
+			screen.queryByRole('button', { name: 'message.menu.open' })
+		).toBeNull();
+	});
+});

@@ -209,6 +209,53 @@
 		border-radius: 16px;
 	}
 
+	/* "Beratung übergeben" (Frank, 2 Dec 2026): one row on the list surface,
+	   below the supervision, so the two choices sit in one place. */
+	&__entry {
+		display: flex;
+		width: 100%;
+		min-height: 56px;
+		align-items: center;
+		padding: 8px 16px;
+		border: 0;
+		border-radius: 16px;
+		background: var(--m3-surface-container-lowest, #fff);
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+		gap: 12px;
+		text-align: left;
+
+		&:hover {
+			background: color-mix(
+				in srgb,
+				var(--m3-surface-container-lowest, #fff) 92%,
+				currentColor
+			);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: -2px;
+		}
+	}
+
+	&__entryIcon {
+		display: inline-flex;
+		width: 40px;
+		height: 40px;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		color: var(--m3-on-surface-variant, #444748);
+
+		svg {
+			width: 24px;
+			height: 24px;
+			fill: currentColor;
+		}
+	}
+
 	&__candidateAction {
 		flex-shrink: 0;
 		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));

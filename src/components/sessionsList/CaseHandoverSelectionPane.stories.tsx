@@ -178,6 +178,8 @@ type BoardProps = {
 	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
+	/** Further cases with a booked appointment (7002 always has one). */
+	appointmentOn?: number[];
 	/** The appointment button's main part: opens the room. */
 	onOpenAppointment: (sessionId: number) => void;
 	/** "Anfrage zurückziehen" on the pending card. */
@@ -188,6 +190,7 @@ const SelectionBoard = ({
 	initialSelected = [],
 	initialReasonCode = '',
 	listWidth = 400,
+	appointmentOn = [],
 	matchedRole,
 	longNames = false,
 	onOpenAppointment,
@@ -223,9 +226,19 @@ const SelectionBoard = ({
 			...ids.filter((x) => !current.includes(x))
 		]);
 	};
+	const appointmentOf = (demoCase: DemoCase): FutureEntry | undefined =>
+		demoCase.appointment ??
+		(appointmentOn.includes(demoCase.id)
+			? {
+					...appointment,
+					key: `booking-${demoCase.id}`,
+					sessionId: demoCase.id,
+					title: demoCase.asker
+				}
+			: undefined);
 	const appointmentActionOf = useMemo(
-		() => (demoCase: DemoCase) =>
-			demoCase.appointment
+		() => (entry: FutureEntry | undefined, demoCase: DemoCase) =>
+			entry
 				? ({
 						openRoom,
 						active,
@@ -236,7 +249,7 @@ const SelectionBoard = ({
 						quiet?: boolean;
 					}) => (
 						<AppointmentSplitButton
-							entry={demoCase.appointment!}
+							entry={entry}
 							role="counsellor"
 							active={active}
 							fullWidth
@@ -307,14 +320,15 @@ const SelectionBoard = ({
 								}
 								onCaseHandoverWithdraw={onWithdraw}
 								upcomingAppointment={
-									demoCase.appointment
+									appointmentOf(demoCase)
 										? APPOINTMENT_LABEL
 										: undefined
 								}
 								upcomingAppointmentModality={
-									demoCase.appointment?.modality
+									appointmentOf(demoCase)?.modality
 								}
 								appointmentAction={appointmentActionOf(
+									appointmentOf(demoCase),
 									demoCase
 								)}
 							/>
@@ -558,6 +572,51 @@ const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
 	await expect(box.top).toBeGreaterThanOrEqual(name.bottom);
 };
 
+/**
+ * FE#2716 (Frank, 2 Dec 2026): the appointment in the Mail row starts at the
+ * card's left content edge, level with "Fall auswählen" below, so the date
+ * has room; stacked on the select row, the two rows sit at half the usual
+ * gap. The usual gap is the one between Mail's row and the select row on a
+ * case without an appointment (7001); rows are measured, as the CSS spaces
+ * them (the 24 px mark row, the select button).
+ */
+const expectAppointmentRowAtCardEdge = async (
+	canvasElement: HTMLElement,
+	id = 7002
+) => {
+	const stacked = cardOf(canvasElement, id);
+	const plain = cardOf(canvasElement, 7001);
+	const appointment = stacked
+		.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!
+		.getBoundingClientRect();
+	const selectOf = (card: HTMLElement) =>
+		card
+			.querySelector<HTMLElement>(
+				'[data-cy="session-card-handover-select-row"] .splitButton'
+			)!
+			.getBoundingClientRect();
+	const select = selectOf(stacked);
+	// (a) Same left edge as the select button below (and the avatar).
+	await expect(Math.abs(appointment.left - select.left)).toBeLessThanOrEqual(
+		1
+	);
+	// (b) Half the usual gap between the Mail row and the select row.
+	const actionRow = stacked
+		.querySelector<HTMLElement>('.sessionCard__action')!
+		.getBoundingClientRect();
+	const mailRow = plain
+		.querySelector<HTMLElement>('.sessionCard__trailing')!
+		.getBoundingClientRect();
+	const usualGap = selectOf(plain).top - mailRow.bottom;
+	const stackedGap = select.top - actionRow.bottom;
+	await expect(usualGap).toBeGreaterThan(0);
+	await expect(Math.abs(stackedGap - usualGap / 2)).toBeLessThanOrEqual(1);
+	// Still apart: the buttons themselves do not touch.
+	await expect(select.top).toBeGreaterThan(appointment.bottom);
+};
+
 const openMenuOf = async (
 	canvasElement: HTMLElement,
 	id: number,
@@ -781,6 +840,44 @@ export const GrantedOpenCase: Story = {
 };
 
 /**
+ * FE#2716: the opened granted case with an appointment keeps the same row as
+ * any other card: the appointment at the card edge, half the gap to its
+ * select row. The open card's own margins must not take the half gap away.
+ */
+export const GrantedOpenWithAppointment: Story = {
+	name: 'Granted case opened, with an appointment',
+	args: { appointmentOn: [GRANTED_ID] },
+	parameters: {
+		router: {
+			initialPath: `/sessions/consultant/sessionView/session/${GRANTED_ID}`
+		}
+	},
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, GRANTED_ID);
+		await waitFor(() =>
+			expect(
+				card.querySelector('.sessionsListItem--active')
+			).not.toBeNull()
+		);
+		await waitFor(() =>
+			expect(
+				card.querySelector(
+					'[data-cy="session-card-handover-select-row"]'
+				)!.textContent
+			).toContain('Zugriff freigegeben')
+		);
+		await expect(
+			card.querySelector(
+				'[data-cy="session-card-preview-appointment"] .splitButton'
+			)
+		).not.toBeNull();
+		await expectAppointmentRowAtCardEdge(canvasElement, GRANTED_ID);
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+/**
  * A case with an appointment (Frank, 2 Dec 2026): the hidden-content note
  * keeps its first line, the appointment sits in the Mail row as an
  * outlined split button (information, not content); its date opens the room.
@@ -800,6 +897,7 @@ export const AppointmentBesideMail: Story = {
 		await expect(split.classList).toContain('splitButton--outlined');
 		await expect(split.textContent).toContain('10:00');
 		await expectInMailRow(card, split);
+		await expectAppointmentRowAtCardEdge(canvasElement);
 		const splitBox = split.getBoundingClientRect();
 		// Who is who above it; the appointment takes the hint's row.
 		await expectWhoIsWho(card, {
@@ -993,6 +1091,7 @@ export const Phone390: Story = {
 				'[data-cy="session-card-preview-appointment"] .splitButton'
 			)!
 		);
+		await expectAppointmentRowAtCardEdge(canvasElement);
 		await expectOrdinarySessionCards(canvasElement);
 	}
 };
