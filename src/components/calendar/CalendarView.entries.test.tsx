@@ -194,6 +194,56 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(onEntryOpen).not.toHaveBeenCalled();
 	});
 
+	it('opens the insert range on a touch hold and still opens the entry on a tap', async () => {
+		const onSelectRange = vi.fn();
+		const onEntryOpen = vi.fn();
+		render(
+			<Grid
+				view="list"
+				onSelectRange={onSelectRange}
+				onEntryOpen={onEntryOpen}
+			/>
+		);
+		await waitFor(() => expect(shown('own')).not.toBeNull());
+		const open = shown('own')!.querySelector('.calEntry__listOpen')!;
+		const touch = (
+			type: 'pointerdown' | 'pointerup' | 'pointercancel',
+			time: number
+		) =>
+			fireEvent(
+				open,
+				Object.defineProperties(new Event(type, { bubbles: true }), {
+					pointerType: { value: 'touch' },
+					isPrimary: { value: true },
+					timeStamp: { value: time }
+				})
+			);
+
+		touch('pointerdown', 1);
+		touch('pointerup', 550);
+		fireEvent.click(open);
+		await waitFor(() => expect(onSelectRange).toHaveBeenCalledOnce());
+		expect(onSelectRange).toHaveBeenCalledWith(
+			{ start: new Date(at(11)), end: new Date(at(12)) },
+			expect.objectContaining({
+				x: expect.any(Number),
+				y: expect.any(Number)
+			})
+		);
+		expect(onEntryOpen).not.toHaveBeenCalled();
+
+		touch('pointerdown', 1000);
+		touch('pointercancel', 1100);
+		touch('pointerup', 1700);
+		expect(onSelectRange).toHaveBeenCalledOnce();
+
+		touch('pointerdown', 2000);
+		touch('pointerup', 2080);
+		fireEvent.click(open);
+		expect(onEntryOpen).toHaveBeenCalledOnce();
+		expect(onSelectRange).toHaveBeenCalledOnce();
+	});
+
 	it('offers no "+" in the list without a way to create (#2744)', async () => {
 		render(<Grid view="list" />);
 		await waitFor(() => expect(shown('own')).not.toBeNull());

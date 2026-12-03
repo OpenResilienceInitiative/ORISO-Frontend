@@ -4844,8 +4844,8 @@ $cal-new-pill-hover: #4b4f51;
 }
 
 // #2744: the line below an own list row opens on hover and offers "+",
-// a new entry right after this one. Touch screens show the "+" at the
-// row's edge, as there is no hover.
+// a new entry right after this one. On touch the long press opens the
+// insert menu directly.
 .calEntry .calEntry__inner--listRow {
 	position: relative;
 }
@@ -4880,8 +4880,6 @@ $cal-new-pill-hover: #4b4f51;
 
 	&:hover,
 	&:focus-visible {
-		outline: none; // focus: the line and the "+" plate show instead
-
 		&::before,
 		.calEntry__insertPlus {
 			opacity: 1;
@@ -4892,8 +4890,8 @@ $cal-new-pill-hover: #4b4f51;
 		}
 	}
 
-	&:focus-visible .calEntry__insertPlus {
-		box-shadow: 0 0 0 3px var(--m3-primary-fixed-dim, #ffb4aa);
+	&:focus-visible {
+		@include control-focus-ring(-2px);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -4903,20 +4901,10 @@ $cal-new-pill-hover: #4b4f51;
 		}
 	}
 
-	// Touch: hidden until a long press opens it on that row.
+	// The row itself handles touch; a hardware keyboard can still focus "+".
 	@media (hover: none) {
-		display: none;
-
-		// The phone list clips at the row's edge: the "+" sits just inside.
-		.calEntry__inner--insertOpen > & {
-			bottom: -8px;
-			display: flex;
-
-			&::before,
-			.calEntry__insertPlus {
-				opacity: 1;
-				transform: scale(1);
-			}
+		&:not(:focus-visible) {
+			pointer-events: none;
 		}
 	}
 }

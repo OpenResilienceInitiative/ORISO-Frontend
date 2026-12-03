@@ -506,7 +506,7 @@ const BandAvatar = ({ name }: { name: string }) => (
 );
 
 const DAY_MS = 86_400_000;
-/** How long a touch on a list row holds before its "+" shows. */
+/** How long a touch on a list row holds before the insert menu opens. */
 const LONG_PRESS_MS = 500;
 /** FullCalendar's slot, and so what a click without dragging selects. */
 const SLOT_MS = 30 * 60_000;
@@ -563,36 +563,51 @@ export const CalendarView = ({
 	});
 	const timeRange = (from: Date, to: Date) =>
 		`${clock.format(from)}–${clock.format(to)}`;
-	/**
-	 * #2744: touch screens have no hover, so a long press on an own list
-	 * row shows its "+" (Frank: "lange auf den roten Balken drücken").
-	 */
-	const longPressInsert = {
-		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
-			if (event.pointerType !== 'touch') return;
-			const row = event.currentTarget;
-			window.clearTimeout(Number(row.dataset.pressTimer));
-			row.dataset.pressTimer = String(
-				window.setTimeout(() => {
-					document
-						.querySelectorAll('.calEntry__inner--insertOpen')
-						.forEach((open) =>
-							open.classList.remove('calEntry__inner--insertOpen')
-						);
-					row.classList.add('calEntry__inner--insertOpen');
-					row.setAttribute('data-long-pressed', 'true');
-				}, LONG_PRESS_MS)
-			);
-		},
-		onPointerUp: (event: React.PointerEvent<HTMLElement>) =>
-			window.clearTimeout(Number(event.currentTarget.dataset.pressTimer)),
-		onPointerCancel: (event: React.PointerEvent<HTMLElement>) =>
-			window.clearTimeout(Number(event.currentTarget.dataset.pressTimer)),
-		onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
-			// The long press is ours, not the browser's menu.
-			if (event.currentTarget.dataset.longPressed) event.preventDefault();
-		}
+	const openInsertMenu = (
+		range: { start: Date; end: Date },
+		anchor: HTMLElement
+	) => {
+		const box = anchor.getBoundingClientRect();
+		onSelectRange?.(range, { x: box.left + box.width / 2, y: box.bottom });
 	};
+	const longPressInsert = (range: { start: Date; end: Date }) => ({
+		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+			if (!event.isPrimary) return;
+			const row = event.currentTarget;
+			delete row.dataset.longPressed;
+			delete row.dataset.pressStartedAt;
+			if (
+				event.pointerType === 'touch' &&
+				!(
+					event.target instanceof Element &&
+					event.target.closest('[data-row-action]')
+				)
+			) {
+				row.dataset.pressStartedAt = String(event.timeStamp);
+			}
+		},
+		onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+			if (!event.isPrimary) return;
+			const row = event.currentTarget;
+			const heldFor =
+				event.timeStamp - Number(row.dataset.pressStartedAt);
+			delete row.dataset.pressStartedAt;
+			if (!(heldFor >= LONG_PRESS_MS)) return;
+			row.dataset.longPressed = 'true';
+			// Let the release click reach the row guard before opening the menu.
+			window.requestAnimationFrame(() => {
+				if (row.isConnected) openInsertMenu(range, row);
+			});
+		},
+		onPointerCancel: (event: React.PointerEvent<HTMLElement>) => {
+			if (event.isPrimary)
+				delete event.currentTarget.dataset.pressStartedAt;
+		},
+		onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+			if (event.currentTarget.dataset.pressStartedAt)
+				event.preventDefault();
+		}
+	});
 	const fontsReady = useFontsReady();
 	const [peek, setPeek] = useState<
 		| {
@@ -1018,7 +1033,7 @@ export const CalendarView = ({
 			return (
 				<span
 					className="calEntry__inner calEntry__inner--listRow"
-					{...(insertRange && longPressInsert)}
+					{...(insertRange && longPressInsert(insertRange))}
 				>
 					{/* The row's control: its click reaches the row, which
 					    opens the entry; Enter does the same. */}
@@ -1071,14 +1086,14 @@ export const CalendarView = ({
 							aria-label={t('calendar.list.insertAfter', {
 								time: clock.format(insertRange.start)
 							})}
-							onClick={(event) => {
-								const box =
-									event.currentTarget.getBoundingClientRect();
-								onSelectRange?.(insertRange, {
-									x: box.left + box.width / 2,
-									y: box.bottom
-								});
+							onKeyDown={(event) => {
+								// FullCalendar also treats Enter and Space as row actions.
+								if (event.key === 'Enter' || event.key === ' ')
+									event.stopPropagation();
 							}}
+							onClick={(event) =>
+								openInsertMenu(insertRange, event.currentTarget)
+							}
 						>
 							<span className="calEntry__insertPlus" aria-hidden>
 								<AddIcon />
@@ -1374,7 +1389,7 @@ export const CalendarView = ({
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
 		// A row's own buttons ("+", "Zum Chat", the soon badge) act on their
-		// own, not as the row; the release of a long press only showed the "+".
+		// own, not as the row; a long press opens the insert menu.
 		const target = jsEvent?.target;
 		if (
 			(target instanceof Element &&

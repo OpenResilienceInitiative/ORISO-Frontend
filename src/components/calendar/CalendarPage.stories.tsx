@@ -2259,6 +2259,45 @@ export const Phone: Story = {
 	}
 };
 
+export const ListInsertAfterLongPress: Story = {
+	name: 'List — long press opens “Eintragen als” (#2744)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const action = canvasElement.querySelector(
+				'[data-cy="calendar-insert-after"]'
+			);
+			const row = action?.closest<HTMLElement>(
+				'.calEntry__inner--listRow'
+			);
+			if (!row)
+				throw new Error(
+					'No appointment row with time to insert after it'
+				);
+			return row;
+		});
+		const touch = { pointerType: 'touch', isPrimary: true };
+		fireEvent.pointerDown(row, touch);
+		await new Promise((resolve) => window.setTimeout(resolve, 550));
+		fireEvent.pointerUp(row, touch);
+		const menu = await body().findByRole('menu', { name: 'Eintragen' });
+		await expect(within(menu).getByText('Eintragen als')).toBeVisible();
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(menu).not.toBeVisible());
+		within(row)
+			.getByRole('button', { name: /Neuer Eintrag ab/ })
+			.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect(
+			within(
+				await body().findByRole('menu', { name: 'Eintragen' })
+			).getByText('Eintragen als')
+		).toBeVisible();
+	}
+};
+
 export const PhoneTouchTargets: Story = {
 	name: 'Counsellor — phone 390 px, controls at least 44 px (test finding C25)',
 	globals: phone390Globals,
