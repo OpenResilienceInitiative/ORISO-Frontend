@@ -276,6 +276,20 @@ const ConversionRoute = () => {
 	) : null;
 };
 
+/* As in the app: /live-chat/convert is its own route, the conversation
+   view is gone there. */
+const SessionRoute = () =>
+	useLocation().pathname === '/live-chat/convert' ? null : (
+		<SessionItemComponent
+			typingUsers={[]}
+			bannedUsers={[]}
+			messages={[]}
+			hasUserInitiatedStopOrLeaveRequest={{
+				current: false
+			}}
+		/>
+	);
+
 const renderSession = (status: number) =>
 	render(
 		<MemoryRouter>
@@ -300,14 +314,7 @@ const renderSession = (status: number) =>
 								} as any
 							}
 						>
-							<SessionItemComponent
-								typingUsers={[]}
-								bannedUsers={[]}
-								messages={[]}
-								hasUserInitiatedStopOrLeaveRequest={{
-									current: false
-								}}
-							/>
+							<SessionRoute />
 						</ActiveSessionContext.Provider>
 					</SessionTypeContext.Provider>
 				</UserDataContext.Provider>
@@ -359,8 +366,10 @@ describe('SessionItemComponent — the "live chat is closed" dialog (#1270)', ()
 	it('offers conversion from the signed-in user’s finished Live Chat', async () => {
 		renderSession(3);
 		await tick(0);
+		// 3 Dec 2026: a finished guest chat asks in a hard dialog; going on
+		// with the same user name leads to the same conversion page.
 		const button = screen.getByRole('button', {
-			name: `${NO_AVAILABILITY}.startMailCounseling`
+			name: 'liveChat.ended.continue'
 		});
 		fireEvent.click(button);
 		expect(screen.getByTestId('route').textContent).toBe(
@@ -374,9 +383,7 @@ describe('SessionItemComponent — the "live chat is closed" dialog (#1270)', ()
 		renderSession(3);
 		await tick(0);
 		fireEvent.click(
-			screen.getByRole('button', {
-				name: `${NO_AVAILABILITY}.startMailCounseling`
-			})
+			screen.getByRole('button', { name: 'liveChat.ended.continue' })
 		);
 		await tick(0);
 		fireEvent.click(

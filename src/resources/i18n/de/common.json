@@ -7672,6 +7672,17 @@
 			"end": "Chat beenden",
 			"keep": "Chat weiterlaufen lassen",
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuchen Sie es erneut."
+		},
+		"ended": {
+			"title": "Dieser Chat wurde beendet",
+			"byCounsellor": "Die Beratungsperson hat den Chat beendet. Sie können hier nichts mehr schreiben.",
+			"description": "Der Chat ist beendet. Sie können hier nichts mehr schreiben.",
+			"deletionNotice": "Der Chat wird spätestens nach 48 Stunden automatisch gelöscht. Wenn Sie weiter beraten werden möchten, können Sie mit Ihrem Benutzernamen ein Konto anlegen, zum Beispiel für eine andere Beratungsstelle.",
+			"continue": "Mit meinem Benutzernamen weitermachen",
+			"delete": "Zugang löschen",
+			"deleteConfirmText": "Ihr Zugang wird beendet und kann nicht wiederhergestellt werden. Der Chat wird spätestens nach 48 Stunden gelöscht.",
+			"deleteConfirm": "Endgültig löschen",
+			"deleteBack": "Zurück"
 		}
 	},
 	"calls": {

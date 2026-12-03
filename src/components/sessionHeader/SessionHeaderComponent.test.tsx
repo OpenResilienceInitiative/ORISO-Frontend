@@ -41,6 +41,10 @@ const {
 		ended: vi.fn()
 	}
 }));
+const guestEnd = vi.hoisted(() => ({ mark: vi.fn() }));
+vi.mock('../session/guestLiveChatEnd', () => ({
+	markGuestLiveChatEnded: guestEnd.mark
+}));
 vi.mock('../session/liveChatLeave', () => ({
 	enterRunningLiveChat: liveChatLeave.enter,
 	leaveRunningLiveChat: liveChatLeave.leave,
@@ -134,6 +138,7 @@ afterEach(() => {
 	liveChatLeave.enter.mockReset();
 	liveChatLeave.leave.mockReset();
 	liveChatLeave.ended.mockReset();
+	guestEnd.mark.mockReset();
 });
 
 describe('SessionHeaderComponent', () => {
@@ -559,5 +564,61 @@ describe('counsellor ends one live chat after another', () => {
 			overlayProps.current?.handleOverlay('FINISH_ANONYMOUS_CHAT');
 		});
 		expect(liveChatLeave.ended).toHaveBeenCalledWith(6102);
+	});
+});
+
+describe('a guest ends their own live chat', () => {
+	// 3 Dec 2026: the guest then gets the same hard choice as when the
+	// counsellor ends it (delete access or keep the user name), not a
+	// "Schließen" overlay that sent them away.
+	it('hands over to the live chat ended dialog instead of a success overlay', async () => {
+		finishAnonymousConversation.mockResolvedValue(undefined);
+		const base = mockActiveSession1on1();
+		const userData = mockUserData({
+			userId: 'guest-1',
+			grantedAuthorities: ['AUTHORIZATION_ANONYMOUS_DEFAULT']
+		});
+		render(
+			<MemoryRouter>
+				<UserDataContext.Provider value={{ userData } as any}>
+					<ActiveSessionContext.Provider
+						value={
+							{
+								activeSession: {
+									...base,
+									isEnquiry: false,
+									isSession: true,
+									item: {
+										...base.item,
+										id: 7301,
+										status: 2,
+										registrationType: 'ANONYMOUS',
+										conversationType: 'LIVE_CHAT'
+									}
+								}
+							} as any
+						}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			true
+		);
+		act(() => {
+			sessionMenuProps.current?.onMobileEndAnonymousChatAction();
+		});
+		await act(async () => {
+			overlayProps.current?.handleOverlay('FINISH_ANONYMOUS_CHAT');
+		});
+
+		expect(finishAnonymousConversation).toHaveBeenCalledWith(7301);
+		expect(guestEnd.mark).toHaveBeenCalledWith(7301);
+		expect(overlayProps.current?.item?.headline).not.toBe(
+			'sessionHeader.anonymous.endChat.success.headline'
+		);
 	});
 });

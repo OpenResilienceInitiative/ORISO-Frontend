@@ -7597,6 +7597,17 @@
 			"end": "End chat",
 			"keep": "Keep the chat running",
 			"finishFailed": "The live chat could not be ended. Please try again."
+		},
+		"ended": {
+			"title": "This chat has ended",
+			"byCounsellor": "The counsellor ended the chat. You can no longer write here.",
+			"description": "The chat has ended. You can no longer write here.",
+			"deletionNotice": "The chat is deleted automatically after 48 hours at the latest. If you would like more counselling, you can create an account with your user name, for example for another counselling centre.",
+			"continue": "Continue with my user name",
+			"delete": "Delete access",
+			"deleteConfirmText": "Your access ends and cannot be restored. The chat is deleted after 48 hours at the latest.",
+			"deleteConfirm": "Delete for good",
+			"deleteBack": "Back"
 		}
 	},
 	"calls": {

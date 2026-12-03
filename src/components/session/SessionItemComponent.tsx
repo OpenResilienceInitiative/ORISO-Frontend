@@ -1,3 +1,5 @@
+import { useGuestLiveChatEnd } from './guestLiveChatEnd';
+import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { acceptSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { useFrozenPhoneLayout } from '../../utils/embeddedComposerFullscreen';
@@ -973,6 +975,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				: props.messages,
 		[props.messages, supervisionRoomId, props.teamRoomId]
 	);
+	/* 3 Dec 2026: a guest whose live chat ended sees it at once, cannot write
+	   any more, and chooses what happens to their access (LiveChatEndedDialog). */
+	const guestLiveChatEnd = useGuestLiveChatEnd({
+		isGuest: isAnonymousAskerExperience && !isLastingLiveChatAccount,
+		sessionId: activeSession.item?.id,
+		messages,
+		status: activeSession.item?.status
+	});
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;
@@ -3735,6 +3745,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
 		!isFinishedLiveChatOfLastingAccount &&
+		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
 		canRenderClientComposer({
 			canWriteMessage,
@@ -4450,25 +4461,35 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</div>
 				)}
 
-				{isAnonymousAskerExperience && sessionStatusNum === 3 && (
-					<div className="session__pseudonymActionBarSlot">
-						<MuiButton
-							variant="contained"
-							onClick={() =>
-								navigate('/live-chat/convert', {
-									state: {
-										topicId: activeSession.item.mainTopicId
-									}
-								})
-							}
-						>
-							{translate(
-								'anonymousChat.noAvailability.startMailCounseling'
-							)}
-						</MuiButton>
-					</div>
-				)}
+				{/* A converted, lasting account: the guest dialog does not apply. */}
+				{isAnonymousAskerExperience &&
+					sessionStatusNum === 3 &&
+					!guestLiveChatEnd && (
+						<div className="session__pseudonymActionBarSlot">
+							<MuiButton
+								variant="contained"
+								onClick={() =>
+									navigate('/live-chat/convert', {
+										state: {
+											topicId:
+												activeSession.item.mainTopicId
+										}
+									})
+								}
+							>
+								{translate(
+									'anonymousChat.noAvailability.startMailCounseling'
+								)}
+							</MuiButton>
+						</div>
+					)}
 
+				{guestLiveChatEnd && (
+					<LiveChatEndedDialog
+						endedBy={guestLiveChatEnd.endedBy}
+						topicId={activeSession.item.mainTopicId}
+					/>
+				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
 						<div
@@ -4581,6 +4602,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
+					!guestLiveChatEnd &&
 					canRenderClientComposer({
 						canWriteMessage,
 						isSupervisor: isSupervisorView,
@@ -5103,7 +5125,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				composer={
 					!isRejectedSession &&
-					!isReadOnlyViewer && (
+					!isReadOnlyViewer &&
+					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
 							placeholder={translate(

@@ -25,6 +25,7 @@ import {
 	leaveRunningLiveChat,
 	markLiveChatEnded
 } from '../session/liveChatLeave';
+import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import {
@@ -71,7 +72,6 @@ import { SessionMenu } from '../sessionMenu/SessionMenu';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
-	finishAnonymousChatSuccessOverlayItem,
 	finishAnonymousChatConsultantSecurityOverlayItem,
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
@@ -1065,6 +1065,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setIsEndChatOverlayActive(true);
 	};
 
+	/* The guest gets the same hard choice whoever ended the chat (3 Dec
+	   2026): the conversation view shows `LiveChatEndedDialog` instead of a
+	   "Schließen" overlay that sent them away. */
+	const handOverToGuestEndedDialog = (sessionId: number) => {
+		setIsEndChatOverlayActive(false);
+		setEndChatOverlayItem(null);
+		markGuestLiveChatEnded(sessionId);
+	};
+
 	const handleEndChatOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
 			setIsEndChatOverlayActive(false);
@@ -1106,10 +1115,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				await apiFinishAnonymousConversation(sessionId);
 				markLiveChatEnded(sessionId);
 				setFinishedChatSessionId(sessionId);
+				if (!showConsultantEndAnonymousChatButton) {
+					handOverToGuestEndedDialog(sessionId);
+					return;
+				}
 				setEndChatOverlayItem(
-					showConsultantEndAnonymousChatButton
-						? finishAnonymousChatConsultantSuccessOverlayItem
-						: finishAnonymousChatSuccessOverlayItem
+					finishAnonymousChatConsultantSuccessOverlayItem
 				);
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
@@ -1121,10 +1132,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				) {
 					markLiveChatEnded(sessionId);
 					setFinishedChatSessionId(sessionId);
+					if (!showConsultantEndAnonymousChatButton) {
+						handOverToGuestEndedDialog(sessionId);
+						return;
+					}
 					setEndChatOverlayItem(
-						showConsultantEndAnonymousChatButton
-							? finishAnonymousChatConsultantSuccessOverlayItem
-							: finishAnonymousChatSuccessOverlayItem
+						finishAnonymousChatConsultantSuccessOverlayItem
 					);
 					if (isConsultantUser) {
 						removeSessionFromSidebar(sessionId);
