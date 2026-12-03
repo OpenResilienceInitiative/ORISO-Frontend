@@ -351,7 +351,9 @@
 
 	.callShare__triggerInner {
 		background: transparent;
-		border: 1px solid rgba(255, 255, 255, 0.35);
+
+		/* As quiet as the call's own ⋮ ring at standard contrast. */
+		border: 1px solid rgba(255, 255, 255, 0.25);
 		box-sizing: border-box;
 		color: #fff;
 		height: 44px;
@@ -367,6 +369,12 @@
 	.callShare__trigger--active .callShare__triggerInner {
 		background: rgba(255, 255, 255, 0.14);
 	}
+}
+
+/* Medium and high contrast: the call's rings are stronger too. */
+.element-call-share--header.element-call-share--strong
+	.callShare__triggerInner {
+	border-color: rgba(255, 255, 255, 0.45);
 }
 
 .group-call-widget--host-chrome .element-call-share--header {

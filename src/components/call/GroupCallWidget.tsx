@@ -1601,6 +1601,11 @@ export const GroupCallWidget: React.FC = () => {
 										sharePlace === 'header'
 											? ' element-call-share--header'
 											: ''
+									}${
+										displayPreferences.contrast ===
+										'standard'
+											? ''
+											: ' element-call-share--strong'
 									}`}
 								>
 									<CallShareForCall
