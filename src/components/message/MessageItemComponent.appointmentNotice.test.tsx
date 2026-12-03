@@ -158,6 +158,44 @@ describe('MessageItemComponent — appointment notices (FE#1960)', () => {
 		expect(card('cancelled')).not.toBeNull();
 	});
 
+	// #2733: the counsellor sets the appointment, so it is their message.
+	it('puts the counsellor’s own appointment on their side with their avatar', () => {
+		renderNotice({
+			raw: structured('created'),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'consultant',
+			isMyMessage: true
+		});
+		expect(card('created')?.classList.contains('messageItem--right')).toBe(
+			true
+		);
+		expect(
+			screen.getByTestId('chat-system-message-author-avatar')
+		).toBeTruthy();
+		expect(screen.queryByTestId('chat-system-message-avatar')).toBeNull();
+		expect(
+			screen.queryByText(/^message\.appointmentNotice\.by/)
+		).toBeNull();
+	});
+
+	it('shows the advice seeker the appointment as the counsellor’s message', () => {
+		renderNotice({
+			raw: structured('created'),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(card('created')?.classList.contains('messageItem--right')).toBe(
+			false
+		);
+		expect(
+			screen.getByTestId('chat-system-message-author-avatar')
+		).toBeTruthy();
+		expect(screen.queryByTestId('chat-system-message-avatar')).toBeNull();
+		expect(
+			screen.getByText(/^message\.appointmentNotice\.by\|/)
+		).toBeTruthy();
+	});
+
 	it('recognises a notice sent as a plain sentence before', () => {
 		renderNotice({
 			raw: 'Termin abgesagt: Mi 18. Nov 10:00–11:00',

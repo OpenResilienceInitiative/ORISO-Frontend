@@ -47,6 +47,7 @@ import {
 import type { PublicHoliday } from './calendarHolidays';
 import { CalendarEntryPeek, initialsOf } from './CalendarEntryPeek';
 import {
+	COLLEAGUE_AVATAR_CLASS,
 	ENTRY_DOT_AVATAR_PX,
 	avatarToneClass,
 	entryAvatarSize
@@ -823,7 +824,7 @@ export const CalendarSplitView = ({
 						aria-current={marked || undefined}
 					>
 						<span
-							className={`calendarSplit__avatar ${avatarToneClass(name, own)}`}
+							className={`calendarSplit__avatar ${own ? avatarToneClass(name, true) : COLLEAGUE_AVATAR_CLASS}`}
 							aria-hidden="true"
 						>
 							{own

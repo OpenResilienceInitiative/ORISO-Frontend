@@ -18,7 +18,12 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Standard M3 basic dialog (Design-System M3_ORISO, node 60942-12062): 28px surface-container-high sheet, 32px hero icon, centred headline, scrolling body, divider and right-aligned M3 text buttons. Same anatomy and same `--m3-*` tokens as the Admin panel dialog, so a confirm box, an error box and a legal notice all read as one design.'
+					'Standard M3 basic dialog (Design-System M3_ORISO, node 60942-12062): 28px surface-container-high sheet, 32px hero icon, centred headline, scrolling body, divider and right-aligned M3 text buttons. Same anatomy and same `--m3-*` tokens as the Admin panel dialog, so a confirm box, an error box and a legal notice all read as one design.\n\n' +
+					'**Rules for every pop-up dialog** (product owner, 2 Dec 2026):\n\n' +
+					'- Use `M3Dialog`, never a bare MUI `Dialog`: its paper gets an elevation overlay and turns grey in dark mode.\n' +
+					'- Anatomy: hero icon on top (`icon`, or `hero` for a dialog about one person), centred `title`, one `description` sentence saying what the dialog is for, content, right-aligned text buttons.\n' +
+					'- The hero icon is the icon of the menu row or button that opens the dialog.\n' +
+					'- Lists that open inside a dialog (select, autocomplete) sit on the dialog surface tone `--m3-surface-container-high`, not on a white sheet. Example: `TopicSearchField` in "Weitere Beratung empfehlen".'
 			}
 		}
 	},
@@ -282,4 +287,64 @@ export const ScrimHighContrastDark: Story = {
 		backgrounds: { value: 'dark' }
 	},
 	play: expectScrim([0, 0, 0], 0.85, '0px')
+};
+
+/**
+ * Phone: the M3 modal bottom sheet (Frank, 2 Dec 2026). Pass `bottomSheet`
+ * below the caller's phone breakpoint; the same dialog stays centred above
+ * it. Grab handle, anchored to the bottom edge, height follows the content
+ * up to 90% of the screen, closed by swiping down, the ✕ or the backdrop.
+ * For lists and choices; a short yes/no confirm stays a centred dialog.
+ */
+export const BottomSheet: Story = {
+	globals: phone390Globals,
+	args: {
+		bottomSheet: true,
+		title: 'Termin teilen',
+		description: 'Wählen Sie, wohin der Termin gehen soll.',
+		children: (
+			<p style={{ margin: 0 }}>
+				Kurzer Inhalt: das Sheet ist nur so hoch wie nötig.
+			</p>
+		)
+	},
+	play: async () => {
+		const surface = document.querySelector<HTMLElement>(
+			'.m3Dialog__surface'
+		) as HTMLElement;
+		await waitFor(() => {
+			const box = surface.getBoundingClientRect();
+			expect(
+				Math.abs(box.bottom - window.innerHeight)
+			).toBeLessThanOrEqual(1);
+			expect(box.height).toBeLessThan(window.innerHeight / 2);
+		});
+	}
+};
+
+/** Phone, dark, long content: the sheet stops at 90% and the body scrolls. */
+export const BottomSheetLongDark: Story = {
+	globals: { ...phone390Globals, scheme: 'dark' },
+	args: {
+		bottomSheet: true,
+		icon: <GdprIcon />,
+		title: 'Datenschutzerklärung',
+		children: LONG_LEGAL_TEXT
+	},
+	play: async () => {
+		const surface = document.querySelector<HTMLElement>(
+			'.m3Dialog__surface'
+		) as HTMLElement;
+		await waitFor(() => {
+			const box = surface.getBoundingClientRect();
+			expect(
+				Math.abs(box.bottom - window.innerHeight)
+			).toBeLessThanOrEqual(1);
+			expect(box.height).toBeLessThanOrEqual(
+				window.innerHeight * 0.9 + 1
+			);
+		});
+		const body = surface.querySelector<HTMLElement>('.m3Dialog__body');
+		await expect(body!.scrollHeight).toBeGreaterThan(body!.clientHeight);
+	}
 };

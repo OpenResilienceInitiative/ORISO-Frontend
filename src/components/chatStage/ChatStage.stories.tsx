@@ -344,9 +344,11 @@ const expectCompactComposers = async (canvasElement: HTMLElement) => {
 };
 
 /**
- * Keep the header rows at the card's 16px inset. The approved 48px
- * avatars are centered in the existing row; the main left block additionally
- * moves up 2px so its bottom matches the outlined menu above the divider.
+ * Header rows sit 12 px below the card edge (Frank, 2 Dec 2026: 4 px higher
+ * than before, so the 48 px avatar rings get 10 px of air above the
+ * hairline). The main left block additionally moves up 2px so its bottom
+ * matches the outlined menu above the divider. The panel's row box starts
+ * at the card edge (it carries the inset and the tint itself).
  */
 const expectHeaderRowsAtCardTop = async (canvasElement: HTMLElement) => {
 	const card = canvasElement.querySelector<HTMLElement>('.chatStage__card')!;
@@ -366,17 +368,17 @@ const expectHeaderRowsAtCardTop = async (canvasElement: HTMLElement) => {
 	)!;
 	await expect(
 		Math.round(mainRow.getBoundingClientRect().top - cardInnerTop)
-	).toBe(16);
+	).toBe(12);
 	// Approved header geometry: larger avatars, unchanged row, left block up 2px.
 	await expect(
 		Math.round(mainStack.getBoundingClientRect().top - cardInnerTop)
-	).toBe(12);
+	).toBe(8);
 	await expect(
 		Math.round(panelRow.getBoundingClientRect().top - cardInnerTop)
-	).toBe(16);
+	).toBe(0);
 	await expect(
 		Math.round(panelStack.getBoundingClientRect().top - cardInnerTop)
-	).toBe(14);
+	).toBe(10);
 	// Nothing sits between the card edge and the header: the header is
 	// the pane's first box and starts on the card's inner edge.
 	const mainHeader = canvasElement.querySelector<HTMLElement>(
@@ -391,13 +393,16 @@ const expectHeaderRowsAtCardTop = async (canvasElement: HTMLElement) => {
 	await expect(
 		Math.round(panelHeader.getBoundingClientRect().top - cardInnerTop)
 	).toBe(0);
-	await expect(getComputedStyle(mainHeader).paddingTop).toBe('16px');
-	await expect(getComputedStyle(panelHeader).paddingTop).toBe('16px');
+	// Frank, 2 Dec 2026: the row 4 px higher (12 + 2 above it) and 10 px of
+	// air below it, so the avatar rings clear the hairline; the hairline
+	// itself stays on the same y (T3). The panel's row carries the inset
+	// itself (its tint reaches the card edge).
+	await expect(getComputedStyle(mainHeader).paddingTop).toBe('12px');
+	await expect(getComputedStyle(panelHeader).paddingTop).toBe('0px');
 	await expect(getComputedStyle(mainRow).paddingTop).toBe('2px');
-	await expect(getComputedStyle(panelRow).paddingTop).toBe('2px');
-	// … while the 6 px to the hairline below the row stay.
-	await expect(getComputedStyle(mainRow).paddingBottom).toBe('6px');
-	await expect(getComputedStyle(panelRow).paddingBottom).toBe('6px');
+	await expect(getComputedStyle(panelRow).paddingTop).toBe('14px');
+	await expect(getComputedStyle(mainRow).paddingBottom).toBe('10px');
+	await expect(getComputedStyle(panelRow).paddingBottom).toBe('10px');
 };
 
 /**
@@ -563,6 +568,16 @@ const expectCarimatOrganism = async (
 	await expect(item.querySelector('.messageItem__avatar--bot')).toBeNull();
 };
 
+/** Width inside a header row's inline padding (what title and actions share). */
+const rowContentWidth = (row: HTMLElement) => {
+	const cs = getComputedStyle(row);
+	return Math.round(
+		row.getBoundingClientRect().width -
+			parseFloat(cs.paddingLeft) -
+			parseFloat(cs.paddingRight)
+	);
+};
+
 const panelTint = async (canvasElement: HTMLElement) => {
 	// The field border is measured at rest — a selected composer wears the
 	// 2 px `primary` focus border instead (#597, Frontend#1134). A freshly
@@ -628,18 +643,18 @@ const panelTint = async (canvasElement: HTMLElement) => {
 	)!;
 	const cs = getComputedStyle(header);
 	const divider = header.querySelector<HTMLElement>('.panelHeader__divider')!;
-	// T48: the tint is painted as a background *image* that stops at the
-	// hairline — `tintHeight` is how far down it reaches (px), `hairlineY`
-	// where the hairline actually sits under the header's top edge.
-	const tintHeight = (() => {
-		const size = cs.backgroundSize.split(',')[0].trim().split(/\s+/);
-		const vertical = size[1] ?? size[0];
-		return vertical.endsWith('px') ? Math.round(parseFloat(vertical)) : NaN;
-	})();
+	// T48: the tint is painted on the name row (Frank, 2 Dec 2026: so it
+	// follows the row at larger text sizes) and stops at the hairline —
+	// `tintHeight` is how far down it reaches (px), `hairlineY` where the
+	// hairline actually sits under the header's top edge.
+	const row = header.querySelector<HTMLElement>('.panelHeader__row')!;
+	const tintHeight = Math.round(
+		row.getBoundingClientRect().bottom - header.getBoundingClientRect().top
+	);
 	return {
 		kind: header.getAttribute('data-kind'),
 		surface: cs.backgroundColor,
-		tint: cs.backgroundImage,
+		tint: getComputedStyle(row).backgroundColor,
 		tintHeight,
 		hairlineY: Math.round(
 			divider.getBoundingClientRect().top -
@@ -829,7 +844,7 @@ export const SupervisionInsideTheCard: Story = {
 			canvasElement.querySelector('[data-cy="stage-main"] .sessionInfo')!
 		).backgroundColor;
 		await expect(supervisionTint.surface).toBe(whiteHeader);
-		await expect(supervisionTint.tint).toContain('linear-gradient');
+		await expect(supervisionTint.tint).not.toBe('rgba(0, 0, 0, 0)');
 		await expect(supervisionTint.tintHeight).toBe(
 			supervisionTint.hairlineY
 		);
@@ -913,6 +928,111 @@ export const SupervisionInsideTheCard: Story = {
  * card edge) and the header offsets (T43) hold at the wider toolbar
  * viewport too. Same play as (a).
  */
+/**
+ * Frank, 2 Dec 2026: a counselling centre with a very long name. The
+ * postcode keeps its own container, the name stays on one line and is
+ * shortened with an ellipsis; on own messages the postcode sits left of the
+ * house, so the name shortens toward the left, away from the avatar.
+ */
+const LONG_AGENCY_NAME =
+	'Katholische Beratungsstelle für Ehe-, Familien- und Lebensfragen Mainz-Altstadt';
+
+const expectShortAgencyLines = async (
+	canvasElement: HTMLElement,
+	{ withIncoming }: { withIncoming: boolean }
+) => {
+	const lines = await waitFor(() => {
+		const found = [
+			...canvasElement.querySelectorAll<HTMLElement>('.agencyLine')
+		];
+		expect(found.length).toBeGreaterThanOrEqual(1);
+		return found;
+	});
+	for (const line of lines) {
+		const postcode = line.querySelector<HTMLElement>(
+			'[data-cy="agency-postcode"]'
+		)!;
+		const name = line.querySelector<HTMLElement>(
+			'[data-cy="agency-name"]'
+		)!;
+		const icon = line.querySelector<HTMLElement>(
+			'[data-testid="agency-icon"]'
+		)!;
+		await expect(postcode.textContent).toBe('55116');
+		// One line, shortened, and the full line stays in the tooltip.
+		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+		await expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+		await expect(line.getBoundingClientRect().height).toBeLessThan(24);
+		await expect(line.title).toBe(`55116 ${LONG_AGENCY_NAME}`);
+		const p = postcode.getBoundingClientRect();
+		const n = name.getBoundingClientRect();
+		const i = icon.getBoundingClientRect();
+		if (line.classList.contains('agencyLine--own')) {
+			// name … | postcode | house (avatar side)
+			await expect(n.right).toBeLessThanOrEqual(p.left + 0.5);
+			await expect(p.right).toBeLessThanOrEqual(i.left + 0.5);
+		} else {
+			// house | postcode | name …
+			await expect(i.right).toBeLessThanOrEqual(p.left + 0.5);
+			await expect(p.right).toBeLessThanOrEqual(n.left + 0.5);
+		}
+	}
+	await expect(
+		canvasElement.querySelector('.agencyLine--own')
+	).not.toBeNull();
+	// The avatar ring still cuts the own bubble's corner (Frank, 2 Dec 2026):
+	// the taller sender block must not push the avatar below the bubble, and
+	// name and centre stay left of the ring.
+	for (const item of canvasElement.querySelectorAll<HTMLElement>(
+		'.messageItem--right:has(.agencyLine--own)'
+	)) {
+		const bubble = item
+			.querySelector('.messageItem__message')!
+			.getBoundingClientRect();
+		const avatar = item
+			.querySelector('.messageItem__avatar')!
+			.getBoundingClientRect();
+		const sender = item
+			.querySelector('.messageItem__senderInfo')!
+			.getBoundingClientRect();
+		const nameRow = item
+			.querySelector('.messageItem__senderInfoName')!
+			.getBoundingClientRect();
+		const centre = item
+			.querySelector('.agencyLine--own')!
+			.getBoundingClientRect();
+		await expect(avatar.top).toBeLessThan(bubble.bottom - 8);
+		await expect(avatar.left).toBeLessThan(bubble.right);
+		await expect(nameRow.top).toBeGreaterThanOrEqual(bubble.bottom);
+		await expect(Math.max(nameRow.right, centre.right)).toBeLessThanOrEqual(
+			avatar.left
+		);
+		await expect(sender.bottom).toBeLessThanOrEqual(avatar.bottom + 1);
+	}
+	// On the phone only the main chat is on screen: the asker's messages
+	// carry no centre, the supervisor's are in the other room.
+	if (withIncoming)
+		await expect(
+			canvasElement.querySelector('.agencyLine--incoming')
+		).not.toBeNull();
+};
+
+export const SupervisionLongAgencyName: Story = {
+	name: '(a-long) Supervision inside the card — long centre name',
+	globals: desktop1440Globals,
+	args: { ...SupervisionInsideTheCard.args, agencyName: LONG_AGENCY_NAME },
+	play: async ({ canvasElement }) =>
+		expectShortAgencyLines(canvasElement, { withIncoming: true })
+};
+
+export const SupervisionLongAgencyNamePhone: Story = {
+	name: '(a-long-390) Long centre name — Phone 390',
+	globals: phone390Globals,
+	args: { ...SupervisionInsideTheCard.args, agencyName: LONG_AGENCY_NAME },
+	play: async ({ canvasElement }) =>
+		expectShortAgencyLines(canvasElement, { withIncoming: false })
+};
+
 export const SupervisionInsideTheCard1440: Story = {
 	name: '(a-1440) Supervision inside the card — Desktop 1440',
 	globals: desktop1440Globals,
@@ -1036,13 +1156,13 @@ export const PanelGripRingsThePanel: Story = {
 };
 
 /**
- * (a4) Frank, 01.12.2026 *4 (replaces T50): a focused ("selected")
- * composer puts the one focus ring on its inner field; the drag pill keeps
- * its resting colour and lights up only while it is held. Checked on the
+ * (a4) Frank, 02.12.2026 (replaces *4 of 01.12.): a focused ("selected")
+ * composer puts the focus ring on its inner field and its drag pill takes
+ * the same active colour; at rest the pill is neutral. Checked on the
  * panel's composer and on the main chat's.
  */
-export const FocusedComposerPillStaysNeutral: Story = {
-	name: '(a4) Desktop 1440 — focused composer: field ring, drag pill stays neutral (*4)',
+export const FocusedComposerPillTakesActiveColour: Story = {
+	name: '(a4) Desktop 1440 — focused composer: field ring and drag pill in the active colour',
 	globals: desktop1440Globals,
 	args: SupervisionInsideTheCard.args,
 	play: async ({ canvasElement }) => {
@@ -1077,7 +1197,11 @@ export const FocusedComposerPillStaysNeutral: Story = {
 					activeBorder
 				)
 			);
-			expect(getComputedStyle(pill).backgroundColor).toBe(resting);
+			await waitFor(() =>
+				expect(getComputedStyle(pill).backgroundColor).toBe(
+					activeBorder
+				)
+			);
 			expect(resting).not.toBe(activeBorder);
 		}
 	}
@@ -1430,11 +1554,11 @@ export const PanelChannelMenuSwitchesChannels: Story = {
 		// T48: both surfaces are white; the supervision header carries the
 		// tint as an image that ends at the hairline, the thread header none.
 		await expect(supervisionTint.surface).toBe(threadTint.surface);
-		await expect(supervisionTint.tint).toContain('linear-gradient');
+		await expect(supervisionTint.tint).not.toBe('rgba(0, 0, 0, 0)');
 		await expect(supervisionTint.tintHeight).toBe(
 			supervisionTint.hairlineY
 		);
-		await expect(threadTint.tint).toBe('none');
+		await expect(threadTint.tint).toBe('rgba(0, 0, 0, 0)');
 		await expect(supervisionTint.hairline).not.toBe(threadTint.hairline);
 		await expect(supervisionTint.tag).not.toBe(threadTint.tag);
 		await expect(supervisionTint.composerBorder).not.toBe(
@@ -1451,9 +1575,8 @@ export const PanelChannelMenuSwitchesChannels: Story = {
 		await expect(supervisionTint.hairline).toBe(fixedDim);
 		await expect(supervisionTint.tag).toBe(fixedDim);
 		await expect(supervisionTint.composerBorder).toBe(fixedDim);
-		await expect(threadTint.hairline).toBe(
-			toRgb(root.getPropertyValue('--m3-primary-fixed').trim())
-		);
+		// Frank, 2 Dec 2026: every hairline wears its pennant's colour.
+		await expect(threadTint.hairline).toBe(threadTint.tag);
 		await expect(threadTint.tag).toBe(
 			toRgb(root.getPropertyValue('--m3-surface-container-high').trim())
 		);
@@ -2781,9 +2904,9 @@ export const PanelAtTheDragFloor320: Story = {
 		const panelRow = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="stage-panel"] .panelHeader__row'
 		)!;
-		await expect(Math.round(panelRow.getBoundingClientRect().width)).toBe(
-			287
-		);
+		// The row reaches the card edges now (its tint does); the content
+		// box inside its 16 px insets is what the title shares.
+		await expect(rowContentWidth(panelRow)).toBe(287);
 		await expectNarrowPaneSurvives(canvasElement, 'panel');
 		// The wide main chat keeps its roomy header (calls stay in the row).
 		// Same measured source as (j), so awaited for the same reason.
@@ -2833,9 +2956,9 @@ export const ThreadAtTheDragFloor320: Story = {
 		const panelRow = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="stage-panel"] .panelHeader__row'
 		)!;
-		await expect(Math.round(panelRow.getBoundingClientRect().width)).toBe(
-			287
-		);
+		// The row reaches the card edges now (its tint does); the content
+		// box inside its 16 px insets is what the title shares.
+		await expect(rowContentWidth(panelRow)).toBe(287);
 		// It really is the thread chrome, not supervision's.
 		const header = canvasElement.querySelector(
 			'[data-cy="stage-panel"] .panelHeader'
@@ -2967,9 +3090,7 @@ export const PanelAtTheOldMinimum520: Story = {
 		const panelRow = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="stage-panel"] .panelHeader__row'
 		)!;
-		await expect(Math.round(panelRow.getBoundingClientRect().width)).toBe(
-			487
-		);
+		await expect(rowContentWidth(panelRow)).toBe(487);
 		await expect(STAGE_LAYOUT.MIN_PANE_WIDTH - 1 - 2 * 16).toBe(487);
 		await expectNarrowPaneSurvives(canvasElement, 'panel');
 	}

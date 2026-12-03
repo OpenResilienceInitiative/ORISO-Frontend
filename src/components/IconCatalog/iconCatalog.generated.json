@@ -1146,7 +1146,10 @@
 		"fileName": "owl.svg",
 		"sourcePath": "public/static/anon-animals/owl.svg",
 		"exportNames": [],
-		"usageFiles": ["src/utils/anonName/data.ts"],
+		"usageFiles": [
+			"src/practice/preview/scenes/appointmentVideo.tsx",
+			"src/utils/anonName/data.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3554,7 +3557,10 @@
 		"fileName": "owl.svg",
 		"sourcePath": "src/components/pseudonym/animals/owl.svg",
 		"exportNames": [],
-		"usageFiles": ["src/utils/anonName/data.ts"],
+		"usageFiles": [
+			"src/practice/preview/scenes/appointmentVideo.tsx",
+			"src/utils/anonName/data.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3980,7 +3986,10 @@
 		"fileName": "audio-off.svg",
 		"sourcePath": "src/resources/img/icons/audio-off.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/call/states/MinimizedCallDock.tsx"],
+		"usageFiles": [
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/practice/PracticeCallStage.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3995,7 +4004,8 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/sessionsListItem/SessionListItemLastMessage.tsx",
-			"src/components/sessionsListItem/sessionsListItem.styles.scss"
+			"src/components/sessionsListItem/sessionsListItem.styles.scss",
+			"src/practice/PracticeCallStage.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4258,7 +4268,10 @@
 			"src/components/notificationsCenter/NotificationsCenter.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsListItem/SessionListItemComponent.tsx",
-			"src/components/sessionsListItem/SessionListItemRunningCall.tsx"
+			"src/components/sessionsListItem/SessionListItemRunningCall.tsx",
+			"src/practice/PracticeCallStage.tsx",
+			"src/practice/preview/perspectiveScenes.tsx",
+			"src/practice/preview/scenes/appointmentVideo.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4274,7 +4287,8 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/call/states/MinimizedCallDock.tsx",
-			"src/components/message/CallTimelineSystemMessage.tsx"
+			"src/components/message/CallTimelineSystemMessage.tsx",
+			"src/practice/PracticeCallStage.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4292,6 +4306,7 @@
 			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/message/CallTimelineSystemMessage.tsx",
+			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -4369,9 +4384,12 @@
 		"sourcePath": "src/resources/img/icons/case-handover/case-handover.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverAlwaysAskConfirmDialog.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
+			"src/components/caseHandover/CaseHandoverOfferPennant.tsx",
 			"src/components/message/MessageItemComponent.tsx",
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/sessionsList/SessionsListToolbar.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -5204,7 +5222,6 @@
 			"src/components/groupChat/GroupChatCopyLinks.tsx",
 			"src/components/help/HelpVideoCall.tsx",
 			"src/components/profile/ConsultantAgencies.tsx",
-			"src/components/profile/ConsultantInformation.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -5528,8 +5545,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/calendar/CalendarEntryGlyph.tsx",
-			"src/components/sessionsList/timeline/FutureEntryPill.tsx",
-			"src/components/sessionsListItem/GroupCardParticipants.tsx"
+			"src/components/sessionsList/timeline/FutureEntryPill.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -5609,7 +5625,6 @@
 			"src/components/messageSubmitInterface/MessageSubmitInfo.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/Notification.tsx",
-			"src/components/profile/ConsultantInformation.tsx",
 			"src/components/profile/EmailNotifications/NoEmailSet/index.tsx",
 			"src/components/registration/metaInfo/MetaInfo.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
@@ -5767,6 +5782,23 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:jump:base",
+		"family": "jump",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "jump.svg",
+		"sourcePath": "src/resources/img/icons/jump.svg",
+		"exportNames": ["JumpIcon"],
+		"usageFiles": [
+			"src/components/notificationsCenter/ActivityEventBar.tsx",
+			"src/components/notificationsCenter/NotificationsCenter.tsx",
+			"src/resources/img/icons.ts"
+		],
+		"usage": "app-used"
+	},
+	{
 		"id": "ui-icon:keyboard-arrow-down:base",
 		"family": "keyboard-arrow-down",
 		"state": "base",
@@ -5905,7 +5937,6 @@
 		"sourcePath": "src/resources/img/icons/location.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/directInvitation/InvitationsOverview.tsx",
 			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx"
 		],
 		"usage": "app-used"
@@ -6023,6 +6054,7 @@
 		"exportNames": ["MinimizeContentIcon"],
 		"usageFiles": [
 			"src/components/legalContent/LegalTextReader.tsx",
+			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -7024,6 +7056,21 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:silent:400",
+		"family": "silent",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "silent_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/silent_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
 		"id": "ui-icon:smiley-positive:base",
 		"family": "smiley-positive",
 		"state": "base",
@@ -7450,6 +7497,36 @@
 		"sourcePath": "src/resources/img/icons/supervision_on_400_24px.svg",
 		"exportNames": [],
 		"usageFiles": ["src/components/chatStage/ChannelSwitcherFab.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:switch-off:400",
+		"family": "switch-off",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "switch_off_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/switch_off_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:switch-on:400",
+		"family": "switch-on",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "switch_on_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/switch_on_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -7988,6 +8065,7 @@
 			"src/components/app/inboxNavIconPaths.ts",
 			"src/components/call/callIdentity.ts",
 			"src/components/caseHandover/CaseHandoverOffer.tsx",
+			"src/components/caseHandover/CaseHandoverReasonList.tsx",
 			"src/components/chatStage/ChannelMenu.tsx",
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
