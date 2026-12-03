@@ -37,7 +37,7 @@ import { usePracticeActive } from '../../practice';
 import { STATUS_REJECTED } from '../../globalState/interfaces';
 import { parseJwt } from '../../utils/parseJWT';
 import { apiAcceptAnonymousEnquiry } from '../../api/apiAcceptAnonymousEnquiry';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { finishLiveChat } from './finishLiveChat';
 import { fetchRunningLiveChat, RunningLiveChat } from './runningLiveChat';
 import { askAboutRunningLiveChat, markLiveChatEnded } from './liveChatLeave';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
@@ -437,31 +437,20 @@ export const AcceptAssign = ({
 		requestPending.current = true;
 		setIsRequestInProgress(true);
 		accept(sessionId, () => {
-			apiFinishAnonymousConversation(running.sessionId)
-				.catch((error: unknown) => {
-					// Already finished (by the guest, or elsewhere): the goal.
-					if (
-						error instanceof Error &&
-						error.message === FETCH_ERRORS.CONFLICT
-					) {
-						return;
-					}
-					throw error;
-				})
-				.then(
-					() => {
-						markLiveChatEnded(running.sessionId);
-						messageEventEmitter.emit({
-							refreshSessionList: true,
-							sessionId: running.sessionId
-						});
-					},
-					() =>
-						askAboutRunningLiveChat({
-							sessionId: running.sessionId,
-							name: running.name
-						})
-				);
+			finishLiveChat(running.sessionId).then(
+				() => {
+					markLiveChatEnded(running.sessionId);
+					messageEventEmitter.emit({
+						refreshSessionList: true,
+						sessionId: running.sessionId
+					});
+				},
+				() =>
+					askAboutRunningLiveChat({
+						sessionId: running.sessionId,
+						name: running.name
+					})
+			);
 		});
 	};
 

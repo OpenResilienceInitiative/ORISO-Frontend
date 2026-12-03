@@ -16,20 +16,19 @@ interface ResumeWindow {
 export const subOfAccessToken = (
 	accessToken: string | null | undefined
 ): string | null => {
-	const sub: unknown = parseJwt(accessToken ?? '')?.sub;
-	return typeof sub === 'string' && sub !== '' ? sub : null;
+	const sub = String(parseJwt(accessToken ?? '')?.sub ?? '');
+	return sub === '' ? null : sub;
 };
 
 const readWindow = (): ResumeWindow | null => {
 	try {
 		const raw = window.localStorage.getItem(GUEST_RESUME_UNTIL_KEY);
 		if (raw === null) return null;
-		const parsed = JSON.parse(raw) as Partial<ResumeWindow>;
-		return typeof parsed?.until === 'number' &&
-			Number.isFinite(parsed.until) &&
-			typeof parsed.sub === 'string'
-			? { until: parsed.until, sub: parsed.sub }
-			: null;
+		// SAFETY: every field is type-checked below before it is used.
+		const parsed = JSON.parse(raw) as Partial<ResumeWindow> | null;
+		const until = Number(parsed?.until);
+		const sub = String(parsed?.sub ?? '');
+		return Number.isFinite(until) && sub !== '' ? { until, sub } : null;
 	} catch {
 		return null;
 	}

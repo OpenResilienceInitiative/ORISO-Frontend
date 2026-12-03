@@ -26,7 +26,7 @@ export interface LiveChatEnd {
 
 export const detectLiveChatEnd = (
 	messages: ReadonlyArray<{ message?: string | null }> | undefined,
-	status: unknown
+	status: number | string | null | undefined
 ): LiveChatEnd | null => {
 	for (const item of messages ?? []) {
 		const parsed = parseMessagePrefixes(item?.message);
@@ -76,7 +76,7 @@ export const useGuestLiveChatEnd = ({
 	isGuest: boolean;
 	sessionId: number | null | undefined;
 	messages: ReadonlyArray<{ message?: string | null }> | undefined;
-	status: unknown;
+	status: number | string | null | undefined;
 }): LiveChatEnd | null => {
 	const endedHereNow = useGuestLiveChatEnded(isGuest ? sessionId : null);
 	const detected = useMemo(

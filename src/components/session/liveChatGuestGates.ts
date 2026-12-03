@@ -10,6 +10,11 @@
  * Live-chat guests carry the same `user` role as registered askers, so the
  * role cannot tell them apart; the server's answer does.
  */
+export interface LiveChatGuestGates {
+	guestEndState: boolean;
+	resumeWindow: boolean;
+}
+
 export const liveChatGuestGates = ({
 	inLiveChatAsAsker,
 	lasting
@@ -17,7 +22,7 @@ export const liveChatGuestGates = ({
 	inLiveChatAsAsker: boolean;
 	/** The server's answer: lasting account, guest, or unknown (null). */
 	lasting: boolean | null;
-}): { guestEndState: boolean; resumeWindow: boolean } => ({
+}): LiveChatGuestGates => ({
 	guestEndState: inLiveChatAsAsker && lasting !== true,
 	resumeWindow: inLiveChatAsAsker && lasting === false
 });

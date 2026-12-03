@@ -44,10 +44,14 @@ export const findRunningLiveChat = (
 };
 
 /** The name a counsellor knows the guest by: chosen name, else user name. */
-export const liveChatGuestName = (user: unknown): string => {
-	const named = user as { username?: string; displayName?: string } | null;
-	return named?.displayName?.trim() || named?.username || '';
-};
+export interface LiveChatGuestNames {
+	username?: string;
+	displayName?: string;
+}
+
+export const liveChatGuestName = (
+	user: LiveChatGuestNames | null | undefined
+): string => user?.displayName?.trim() || user?.username || '';
 
 /** Enough rows for every running conversation of one counsellor. */
 const RUNNING_LOOKUP_COUNT = 100;

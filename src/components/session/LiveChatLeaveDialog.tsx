@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
-import { FETCH_ERRORS } from '../../api/fetchData';
+import { finishLiveChat } from './finishLiveChat';
 import {
 	LeftLiveChat,
 	markLiveChatEnded,
@@ -56,38 +55,27 @@ export const LiveChatLeaveDialog = () => {
 		setBusy(choice);
 		setError('');
 		const { sessionId } = leftChat;
-		apiFinishAnonymousConversation(sessionId)
-			.catch((failure: unknown) => {
-				// Already finished, by the guest or elsewhere: that is the goal.
-				if (
-					failure instanceof Error &&
-					failure.message === FETCH_ERRORS.CONFLICT
-				) {
-					return;
-				}
-				throw failure;
-			})
-			.then(
-				() => {
-					busyRef.current = false;
-					markLiveChatEnded(sessionId);
-					messageEventEmitter.emit({
-						refreshEnquiryList: true,
-						refreshSessionList: true,
-						sessionId
-					});
-					if (!mounted.current) return;
-					setBusy(null);
-					setLeftChat(null);
-					if (choice === 'endAndNext') navigate(LIVE_CHAT_QUEUE_PATH);
-				},
-				() => {
-					busyRef.current = false;
-					if (!mounted.current) return;
-					setBusy(null);
-					setError(translate('liveChat.leave.finishFailed'));
-				}
-			);
+		finishLiveChat(sessionId).then(
+			() => {
+				busyRef.current = false;
+				markLiveChatEnded(sessionId);
+				messageEventEmitter.emit({
+					refreshEnquiryList: true,
+					refreshSessionList: true,
+					sessionId
+				});
+				if (!mounted.current) return;
+				setBusy(null);
+				setLeftChat(null);
+				if (choice === 'endAndNext') navigate(LIVE_CHAT_QUEUE_PATH);
+			},
+			() => {
+				busyRef.current = false;
+				if (!mounted.current) return;
+				setBusy(null);
+				setError(translate('liveChat.leave.finishFailed'));
+			}
+		);
 	};
 
 	return (
