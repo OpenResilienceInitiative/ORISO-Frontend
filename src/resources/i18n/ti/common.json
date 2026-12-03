@@ -8438,7 +8438,14 @@
 			"colleague": "መሳርሕቲ",
 			"colleagueHint": "እቲ ቆጸራ ናብ ናይ ክልቴኹም ውሽጣዊ ቻት ይኣቱ። እንተዘይሃልዩ ይፍጠር።",
 			"colleagueDescription": "መዓልቲ፡ ሰዓት፡ ዓይነትን መሳርሕትን ምረጹ።",
-			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።"
+			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።",
+			"editTitle": "ቆጸራ ኣመዓራሪ",
+			"editSave": {
+				"none": "ምቑጣብ",
+				"time": "ቆጸራ ኣግፋሕ",
+				"kind": "ዓይነት ቀይር",
+				"both": "ለውጥታት ምቑጣብ"
+			}
 		},
 		"details": {
 			"start": {
@@ -8466,6 +8473,20 @@
 			"confirm": "ብዘየገድስ ኣግዕዝ"
 		},
 		"soon": "ቀልጢፉ ይጅምር",
+		"soonIn_one": "ኣብ {{count}} ደቒቕ",
+		"soonIn_other": "ኣብ {{count}} ደቒቕ",
+		"alarm": {
+			"menu": "ቅድሚ ቆጸራ መጠንቀቕታ",
+			"armedLabel": "መጠንቀቕታ ተወሊዑ ኣሎ",
+			"beep": "ድምጺ መጠንቀቕታ",
+			"beepHint": "ኩሉ ደቒቕ፡ ኣብ መወዳእታ ደቒቕ ኩሉ 5 ካልኢት ይጭርሕ",
+			"voice": "ብድምጺ ቆጸራ",
+			"voiceHint": "ደቓይቕ ይነግር፡ «3 ደቓይቕ ተሪፉ»",
+			"off": "መጠንቀቕታ ኣጥፍእ",
+			"speak_one": "{{count}} ደቒቕ ተሪፉ",
+			"speak_other": "{{count}} ደቓይቕ ተሪፉ",
+			"speakStart": "ቆጸራ ሕጂ ይጅምር"
+		},
 		"blockerMoved": "ዝተዓጽወ ግዜ ናብ {{date}} ተቐይሩ።",
 		"cancelled": "ቆጸራ ተሰሪዙ። እቲ ምኽሪ ዝደሊ ሰብ ክሕበር እዩ።",
 		"cancelAsk": {
@@ -9054,7 +9075,8 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
-		}
+		},
+		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},
 	"guestAccountMode": {
 		"label": "ናይ ጋሻ ሕሳብ",

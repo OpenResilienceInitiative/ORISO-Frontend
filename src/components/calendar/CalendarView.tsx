@@ -50,6 +50,7 @@ import {
 	type MoveResult
 } from './calendarModel';
 import { CalendarEntryGlyph, SoonBadge, facetOf } from './CalendarEntryGlyph';
+import { SoonAlarmBadge } from './SoonAlarmBadge';
 import type { MoveProposal } from './calendarActions';
 import {
 	dayEdgesOf,
@@ -983,7 +984,9 @@ export const CalendarView = ({
 							? t('calendar.proposal.label')
 							: info.event.title}
 					</span>
-					{!proposal && entry.id === soonId && <SoonBadge />}
+					{!proposal && entry.id === soonId && !listRow && (
+						<SoonBadge start={entry.start} now={now} />
+					)}
 				</span>
 				{proposal && (
 					<span className="calEntry__status">
@@ -1022,10 +1025,20 @@ export const CalendarView = ({
 						</span>
 						<span className="calEntry__listBody">{body}</span>
 					</button>
+					{/* #2744: in the list the soon state is a button with
+					    the countdown and the alarm menu. */}
+					{!proposal && entry.id === soonId && (
+						<SoonAlarmBadge
+							entryId={entry.id}
+							start={entry.start}
+							now={now}
+						/>
+					)}
 					{openChat && (
 						<button
 							type="button"
 							className="calEntry__chatButton"
+							data-row-action
 							data-cy="calendar-entry-chat"
 							aria-label={t('calendar.list.chatFor', {
 								name: info.event.title
@@ -1351,8 +1364,8 @@ export const CalendarView = ({
 		if (!entry) return;
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
-		// Buttons in a list row ("+") act on their own, not as the row; the
-		// release of a long press only showed the "+".
+		// A row's own buttons ("+", "Zum Chat", the soon badge) act on their
+		// own, not as the row; the release of a long press only showed the "+".
 		const target = jsEvent?.target;
 		if (
 			(target instanceof Element &&

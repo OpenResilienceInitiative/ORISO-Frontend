@@ -8461,7 +8461,14 @@
 			"colleague": "Kolleg:in",
 			"colleagueHint": "Der Termin kommt in den internen Chat von Ihnen beiden. Gibt es den noch nicht, wird er angelegt.",
 			"colleagueDescription": "Wählen Sie Tag, Uhrzeit, Art und die Kollegin oder den Kollegen.",
-			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort."
+			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort.",
+			"editTitle": "Termin bearbeiten",
+			"editSave": {
+				"none": "Speichern",
+				"time": "Termin verschieben",
+				"kind": "Terminart ändern",
+				"both": "Änderungen speichern"
+			}
 		},
 		"details": {
 			"start": {
@@ -8489,6 +8496,20 @@
 			"confirm": "Trotzdem verschieben"
 		},
 		"soon": "Beginnt gleich",
+		"soonIn_one": "in {{count}} Min.",
+		"soonIn_other": "in {{count}} Min.",
+		"alarm": {
+			"menu": "Alarm vor dem Termin",
+			"armedLabel": "Alarm ist an",
+			"beep": "Ton-Alarm",
+			"beepHint": "Piept jede Minute, in der letzten Minute alle 5 Sekunden",
+			"voice": "Ansage",
+			"voiceHint": "Sagt die Minuten an: „Noch 3 Minuten“",
+			"off": "Alarm aus",
+			"speak_one": "Noch {{count}} Minute",
+			"speak_other": "Noch {{count}} Minuten",
+			"speakStart": "Der Termin beginnt jetzt"
+		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
 		"cancelAsk": {
@@ -9077,7 +9098,8 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
-		}
+		},
+		"appointmentChanged": "Termin geändert"
 	},
 	"guestAccountMode": {
 		"label": "Gastkonto",

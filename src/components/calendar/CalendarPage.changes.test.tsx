@@ -18,6 +18,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { allStored, CalendarPage } from './CalendarPage';
 import type { CalendarEntry } from './calendarModel';
+import { editChange } from './EditAppointmentDialog';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -1124,5 +1125,70 @@ describe('CalendarPage — a list row opens the Termin-Info (FE#2597 *34)', () =
 		expect(
 			document.querySelector('[data-cy="calendar-entry-info"]')
 		).toBeNull();
+	});
+});
+
+describe('editChange — the save button names the change (#2733)', () => {
+	const entry = {
+		start: new Date(2026, 10, 16, 10).toISOString(),
+		end: new Date(2026, 10, 16, 11).toISOString(),
+		kind: 'video' as const
+	};
+	const at = (h: number) => new Date(2026, 10, 16, h);
+	it.each([
+		[{ start: at(10), end: at(11), kind: 'video' as const }, 'none'],
+		[{ start: at(12), end: at(13), kind: 'video' as const }, 'time'],
+		[{ start: at(10), end: at(11), kind: 'onsite' as const }, 'kind'],
+		[{ start: at(10), end: at(12), kind: 'phone' as const }, 'both']
+	])('%o → %s', (current, expected) => {
+		expect(editChange(entry, current)).toBe(expected);
+	});
+});
+
+describe('CalendarPage — own appointment opens the edit dialog (#2733)', () => {
+	const OWN = { ...ENTRY, sessionId: 7 };
+	it('shows the "Neuer Eintrag" form filled in and saves time and Art', async () => {
+		const onEditAppointment = vi.fn(() => Promise.resolve());
+		page({
+			entries: [OWN],
+			conversations: [{ sessionId: 7, username: 'mutige_eule' }],
+			onMove: vi.fn(),
+			onEditAppointment,
+			onCancelAppointment: vi.fn(() => Promise.resolve())
+		});
+		act(() => grid.onEntryOpen?.(OWN, document.body, 'list'));
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+		expect(screen.getByText('calendar.dialog.editTitle')).toBeTruthy();
+		const save = screen.getByTestId('calendar-edit-appointment-save');
+		// Nothing changed yet: nothing to save.
+		expect(save.textContent).toContain('calendar.dialog.editSave.none');
+		expect((save as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-dialog-kind-onsite"]'
+			) as HTMLElement
+		);
+		// The button names the change.
+		const named = screen.getByTestId('calendar-edit-appointment-save');
+		expect(named.textContent).toContain('calendar.dialog.editSave.kind');
+		fireEvent.click(named);
+		await waitFor(() =>
+			expect(onEditAppointment).toHaveBeenCalledWith(
+				expect.objectContaining({ id: ENTRY.id }),
+				new Date(ENTRY.start),
+				new Date(ENTRY.end),
+				'onsite'
+			)
+		);
+	});
+
+	it('keeps the Termin-Info where the host cannot edit', () => {
+		page({ entries: [OWN], onMove: vi.fn() });
+		act(() => grid.onEntryOpen?.(OWN, document.body, 'list'));
+		expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).not.toBeNull();
 	});
 });
