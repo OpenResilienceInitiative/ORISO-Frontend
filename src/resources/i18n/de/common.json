@@ -1102,7 +1102,8 @@
 			"cardsPrevious": "Vorheriges Gesprächsformat",
 			"cardsNext": "Nächstes Gesprächsformat",
 			"goToCard": "Zu Gesprächsformat {{position}} von {{total}}",
-			"choose": "Auswählen"
+			"choose": "Auswählen",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Senden Sie den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"addPerson": "Person hinzufügen",
@@ -2404,7 +2405,13 @@
 			"after": "Neu:",
 			"action": {
 				"createNew": "Neuen Termin anlegen",
-				"openCalendar": "Im Kalender öffnen"
+				"openCalendar": "Im Kalender öffnen",
+				"share": "Teilen"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Termin kopiert – Sie können ihn jetzt einfügen und senden.",
+				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuchen Sie es erneut."
 			}
 		},
 		"supervisionChangedTitle": "Supervision gewechselt",
@@ -2422,7 +2429,8 @@
 			}
 		},
 		"booking": {
-			"events": "Meine Termine"
+			"events": "Meine Termine",
+			"eventsShort": "Termine"
 		},
 		"consultant": {
 			"enquiries": "Anfragen",
@@ -2453,7 +2461,22 @@
 		"profile": "Profil",
 		"myProfile": "Mein Profil",
 		"tools": "Meine Tools",
-		"unreadCount": "{{count}} ungelesen"
+		"unreadCount": "{{count}} ungelesen",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Neue Anfragen annehmen",
+				"sessions": "Laufende Beratungen",
+				"activity": "Was zuletzt passiert ist",
+				"calendar": "Kalender und Terminvorschläge",
+				"profile": "Daten, Abwesenheit, Einstellungen",
+				"tools": "Hilfreiche Werkzeuge"
+			},
+			"cta": {
+				"enquiries": "Anfragen beantworten",
+				"proposals": "Terminvorschläge beantworten",
+				"activity": "Neue Aktivitäten ansehen"
+			}
+		}
 	},
 	"notification": {
 		"error": "Fehler",
@@ -6130,11 +6153,17 @@
 			"settingsLegal": "Einstellungen & Rechtliches"
 		},
 		"section": {
+			"support": "Supervision & Teamberatung",
 			"withPerson": "Mit der Person",
 			"colleagues": "Kolleg:innen einbeziehen",
 			"thisChat": "Dieser Chat"
 		},
-		"legalFooter": "Rechtliches"
+		"legalFooter": "Rechtliches",
+		"closeTeamChat": "Team-Chat schließen",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Umschalt"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Wir suchen eine Beratung für Sie.",
@@ -6260,7 +6289,8 @@
 				"teamTakeoverHint": "Die ratsuchende Person wird um Zustimmung gebeten. Danach schreiben Sie in diesem Fall.",
 				"teamTakeoverPending": "Angefragt. Wartet auf die Zustimmung der ratsuchenden Person."
 			}
-		}
+		},
+		"openAskerProfile": "Ratsuchendenprofil öffnen"
 	},
 	"shortcuts": {
 		"title": "Tastaturkürzel",
@@ -8072,8 +8102,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Empfehlung senden",
 			"cancel": "Abbrechen",
-			"successHeadline": "Ihre Empfehlung wurde gesendet.",
-			"successButton": "Schließen",
+			"sentAnnouncement": "Ihre Empfehlung wurde gesendet.",
 			"error": "Die Empfehlung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
 			"errorForbidden": "Nur die zuständige Berater:in dieser Beratung kann eine weitere Beratung empfehlen.",
 			"errorConflict": "In dieser Beratung ist gerade keine Empfehlung möglich.",
@@ -9132,6 +9161,39 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
+		},
+		"phoneSearch": {
+			"open": "Suche",
+			"title": "Termine, Personen und Gespräche durchsuchen",
+			"placeholder": "Termine, Personen, Gespräche",
+			"placeholderPerson": "In diesen Terminen suchen",
+			"back": "Zurück",
+			"scopeLabel": "Was suchen",
+			"scopes": {
+				"all": "Alle",
+				"appointments": "Termine",
+				"people": "Personen",
+				"chats": "Gespräche"
+			},
+			"next": "Als Nächstes",
+			"showAll": "Alle {{count}} anzeigen",
+			"empty": "Nichts gefunden für „{{query}}“.",
+			"colleague": "Kolleg:in",
+			"asker": "Ratsuchende:r",
+			"chat": "Gespräch",
+			"noNext": "kein Termin geplant",
+			"newWith": "Termin mit {{name}}",
+			"showCalendar": "Kalender anzeigen",
+			"removePerson": "{{name}} entfernen",
+			"close": "Schließen",
+			"addMore": "Weitere Person hinzufügen",
+			"roleLabel": "Welche Personen",
+			"roles": {
+				"all": "Alle",
+				"asker": "Ratsuchende",
+				"colleague": "Kolleg:innen"
+			},
+			"createCircle": "Gesprächskreis anlegen"
 		},
 		"appointmentChanged": "Termin geändert"
 	},

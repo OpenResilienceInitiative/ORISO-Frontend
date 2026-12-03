@@ -12,6 +12,7 @@
 import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -1069,7 +1070,15 @@ export const CalendarView = ({
 							}}
 						>
 							<ChatBubbleOutlineIcon aria-hidden />
-							{t('calendar.entryMenu.chat')}
+							{/* Phone and tablet: the icon and an arrow only, so
+							    the name keeps its room (FE#2744 *6). */}
+							<span className="calEntry__chatLabel">
+								{t('calendar.entryMenu.chat')}
+							</span>
+							<ArrowForwardIcon
+								className="calEntry__chatArrow"
+								aria-hidden
+							/>
 						</button>
 					)}
 					{insertRange && (
@@ -1538,7 +1547,9 @@ export const CalendarView = ({
 					firstDay={1}
 					nowIndicator
 					allDaySlot
-					allDayText={t('calendar.allDay')}
+					// Phone and tablet: no word in the narrow time axis, the
+					// days get the room (Frank, 2 Dec 2026).
+					allDayText={compact ? '' : t('calendar.allDay')}
 					slotMinTime={hours.min}
 					slotMaxTime={hours.max}
 					// The zoom sets the height; the hour labels must not hold

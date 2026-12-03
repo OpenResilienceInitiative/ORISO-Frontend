@@ -1330,7 +1330,8 @@
 			"subtitle": "Nous proposons différents formats d'entretien spécialisés pour vous et les personnes en quête de conseils. La sélection est librement configurable par les organisations prestataires et votre service de consultation.",
 			"title": "Choisir le format d'entretien",
 			"goToCard": "Aller au format de conversation {{position}} sur {{total}}",
-			"choose": "Choisir"
+			"choose": "Choisir",
+			"fromCalendarCircle": "Depuis le calendrier : {{names}}. Envoyez ensuite vous-même le lien d’invitation dans les échanges de ces personnes."
 		},
 		"internal": {
 			"addPerson": "Ajouter une personne",
@@ -2380,7 +2381,13 @@
 			"after": "Nouveau :",
 			"action": {
 				"createNew": "Créer un nouveau rendez-vous",
-				"openCalendar": "Ouvrir dans le calendrier"
+				"openCalendar": "Ouvrir dans le calendrier",
+				"share": "Partager"
+			},
+			"share": {
+				"text": "{{title}} : {{date}}",
+				"copied": "Rendez-vous copié – vous pouvez maintenant le coller et l’envoyer.",
+				"copyError": "Le rendez-vous n’a pas pu être copié. Veuillez réessayer."
 			}
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
@@ -2398,7 +2405,8 @@
 			}
 		},
 		"booking": {
-			"events": "Mes rendez-vous"
+			"events": "Mes rendez-vous",
+			"eventsShort": "Rendez-vous"
 		},
 		"consultant": {
 			"enquiries": "Demandes",
@@ -2429,7 +2437,22 @@
 		"profile": "Profil",
 		"myProfile": "Mon profil",
 		"tools": "Mes outils",
-		"unreadCount": "{{count}} non lu"
+		"unreadCount": "{{count}} non lu",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accepter les nouvelles demandes",
+				"sessions": "Consultations en cours",
+				"activity": "Ce qui s'est passé récemment",
+				"calendar": "Calendrier et propositions de rendez-vous",
+				"profile": "Données, absence, paramètres",
+				"tools": "Outils utiles"
+			},
+			"cta": {
+				"enquiries": "Répondre aux demandes",
+				"proposals": "Répondre aux propositions de rendez-vous",
+				"activity": "Voir les nouvelles activités"
+			}
+		}
 	},
 	"notification": {
 		"error": "Erreur",
@@ -6105,11 +6128,17 @@
 			"settingsLegal": "Paramètres & mentions légales"
 		},
 		"section": {
+			"support": "Supervision et conseil en équipe",
 			"withPerson": "Avec la personne",
 			"colleagues": "Impliquer des collègues",
 			"thisChat": "Ce chat"
 		},
-		"legalFooter": "Informations légales"
+		"legalFooter": "Informations légales",
+		"closeTeamChat": "Fermer le chat d’équipe",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Maj"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Nous recherchons une personne de conseil pour vous.",
@@ -6235,7 +6264,8 @@
 				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
 				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",
@@ -8082,8 +8112,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Envoyer la recommandation",
 			"cancel": "Annuler",
-			"successHeadline": "Votre recommandation a été envoyée.",
-			"successButton": "Fermer",
+			"sentAnnouncement": "Votre recommandation a été envoyée.",
 			"error": "La recommandation n’a pas pu être envoyée. Veuillez réessayer.",
 			"errorForbidden": "Seul·e le·la conseiller·ère responsable de cet échange peut recommander un autre accompagnement.",
 			"errorConflict": "Aucune recommandation n’est possible dans cet échange pour le moment.",
@@ -9142,6 +9171,39 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
+		},
+		"phoneSearch": {
+			"open": "Recherche",
+			"title": "Rechercher des rendez-vous, des personnes et des conversations",
+			"placeholder": "Rendez-vous, personnes, conversations",
+			"placeholderPerson": "Rechercher dans ces rendez-vous",
+			"back": "Retour",
+			"scopeLabel": "Que rechercher",
+			"scopes": {
+				"all": "Tout",
+				"appointments": "Rendez-vous",
+				"people": "Personnes",
+				"chats": "Échanges"
+			},
+			"next": "À venir",
+			"showAll": "Afficher les {{count}}",
+			"empty": "Aucun résultat pour « {{query}} ».",
+			"colleague": "Collègue",
+			"asker": "Personne en demande de conseil",
+			"chat": "Échange",
+			"noNext": "aucun rendez-vous prévu",
+			"newWith": "Rendez-vous avec {{name}}",
+			"showCalendar": "Afficher le calendrier",
+			"removePerson": "Retirer {{name}}",
+			"close": "Fermer",
+			"addMore": "Ajouter une autre personne",
+			"roleLabel": "Quelles personnes",
+			"roles": {
+				"all": "Tous",
+				"asker": "Personnes conseillées",
+				"colleague": "Collègues"
+			},
+			"createCircle": "Créer un cercle de parole"
 		},
 		"appointmentChanged": "Rendez-vous modifié"
 	},

@@ -18,7 +18,12 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Standard M3 basic dialog (Design-System M3_ORISO, node 60942-12062): 28px surface-container-high sheet, 32px hero icon, centred headline, scrolling body, divider and right-aligned M3 text buttons. Same anatomy and same `--m3-*` tokens as the Admin panel dialog, so a confirm box, an error box and a legal notice all read as one design.'
+					'Standard M3 basic dialog (Design-System M3_ORISO, node 60942-12062): 28px surface-container-high sheet, 32px hero icon, centred headline, scrolling body, divider and right-aligned M3 text buttons. Same anatomy and same `--m3-*` tokens as the Admin panel dialog, so a confirm box, an error box and a legal notice all read as one design.\n\n' +
+					'**Rules for every pop-up dialog** (product owner, 2 Dec 2026):\n\n' +
+					'- Use `M3Dialog`, never a bare MUI `Dialog`: its paper gets an elevation overlay and turns grey in dark mode.\n' +
+					'- Anatomy: hero icon on top (`icon`, or `hero` for a dialog about one person), centred `title`, one `description` sentence saying what the dialog is for, content, right-aligned text buttons.\n' +
+					'- The hero icon is the icon of the menu row or button that opens the dialog.\n' +
+					'- Lists that open inside a dialog (select, autocomplete) sit on the dialog surface tone `--m3-surface-container-high`, not on a white sheet. Example: `TopicSearchField` in "Weitere Beratung empfehlen".'
 			}
 		}
 	},

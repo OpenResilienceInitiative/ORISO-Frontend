@@ -1,5 +1,7 @@
 import type { Platform, ShortcutBinding } from '../types';
 import { bindingIdentity, normalizeBinding } from '../utils/binding';
+import { chatMenuModifiers } from './chatMenuBindings';
+import { getFixedDesktopBindings } from './registry';
 
 /**
  * Hard-blocked browser / OS shortcuts (never assignable).
@@ -15,6 +17,17 @@ export const RESERVED_BINDINGS: ShortcutBinding[] = [
 	{ key: 'F4', alt: true },
 	{ key: 'Q', meta: true }
 ];
+
+// Chrome / Edge use these Alt+Shift letters for browser controls. Keep the
+// Alt+E and Alt+F browser menu bindings free when Shift is held as well.
+const RESERVED_ALT_SHIFT_BINDINGS: ShortcutBinding[] = [
+	'A',
+	'B',
+	'I',
+	'T',
+	'E',
+	'F'
+].map((key) => ({ key, ...chatMenuModifiers('windows') }));
 
 /**
  * Risky browser shortcuts — allowed when listed in an action’s supportedBindings,
@@ -38,8 +51,23 @@ export const isReservedBinding = (
 	if (!id) {
 		return false;
 	}
-	return RESERVED_BINDINGS.some(
-		(reserved) => bindingIdentity(reserved, platform) === id
+	const reserved =
+		platform === 'mac'
+			? RESERVED_BINDINGS
+			: [...RESERVED_BINDINGS, ...RESERVED_ALT_SHIFT_BINDINGS];
+	return reserved.some(
+		(binding) => bindingIdentity(binding, platform) === id
+	);
+};
+
+/** Fixed chat actions own these combinations on their respective platforms. */
+export const isFixedDesktopBinding = (
+	binding: ShortcutBinding,
+	platform: Platform
+): boolean => {
+	const id = bindingIdentity(binding, platform);
+	return getFixedDesktopBindings(platform).some(
+		(fixed) => bindingIdentity(fixed, platform) === id
 	);
 };
 

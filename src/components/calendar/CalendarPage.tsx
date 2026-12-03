@@ -32,6 +32,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import SearchIcon from '@mui/icons-material/Search';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 import {
 	DEFAULT_VISIBILITY,
@@ -154,7 +155,6 @@ import {
 import {
 	CalendarKindChips,
 	CalendarKindsButton,
-	CalendarSearch,
 	CalendarSidebar,
 	type CalendarSidebarProps,
 	type FreeHoursState
@@ -192,6 +192,7 @@ import type {
 } from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
 import { NewEntryDialog } from './NewEntryDialog';
+import { CalendarPhoneSearch } from './CalendarPhoneSearch';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
 import type { AbsenceDraft } from './AbsenceForm';
 import { BlockerCreatedMessage } from './BlockerDialog';
@@ -361,6 +362,11 @@ export interface CalendarPageProps {
 	 * without a date; the page hands the Art to "Chat erstellen".
 	 */
 	onCreateOpenLink?: (preset: OpenLinkPreset) => void;
+	/**
+	 * FE#2744 *6: two or more advice seekers picked in the phone search —
+	 * "Gesprächskreis anlegen" with their names as a hint.
+	 */
+	onCreateCircle?: (names: string[]) => void;
 	/**
 	 * The snackbar offers to undo by moving it back. `false`, or a promise
 	 * that rejects or resolves to `false`, refuses the move and puts the
@@ -596,6 +602,11 @@ class WeekWithoutDay extends Error {
 }
 
 const AXIS_PX = 52;
+/** A sideways swipe on the phone's grid pages (FE#2744 *6). */
+const SWIPE_PX = 60;
+const SWIPE_MS = 800;
+/** The fold's transition and the grid's resize after it (FE#2744 *6). */
+const FOLD_SETTLE_MS = 400;
 
 const startOfDay = (date: Date) => {
 	const day = new Date(date);
@@ -664,6 +675,7 @@ export const CalendarPage = ({
 	inviteMedia,
 	onInviteNewPerson,
 	onCreateOpenLink,
+	onCreateCircle,
 	onMove,
 	onEditAppointment,
 	onCancelAppointment,
@@ -790,12 +802,25 @@ export const CalendarPage = ({
 	// "Ansicht · Kalender" (Frank *14): which kinds get a button in the row.
 	const [chipFacets, setChipFacets] =
 		useState<CalendarEntryFacet[]>(CALENDAR_CHIP_FACETS);
-	const [chipView, setChipView] = useState<ChipView>('icons');
+	// Phone and tablet: text pills, as in a messenger (FE#2744 *6); the
+	// wide screen keeps its icons. "Ansicht · Kalender" changes either.
+	const defaultChipView: ChipView = compact ? 'text' : 'icons';
+	const [chipView, setChipView] = useState<ChipView>(defaultChipView);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const viewCustomised =
 		hiddenFacets.length > 0 ||
 		chipFacets.length !== CALENDAR_CHIP_FACETS.length ||
-		chipView !== 'icons';
+		chipView !== defaultChipView;
+	// FE#2744 *6: the full-screen search, and the top block folded to the
+	// search row and the kind pills while the list scrolls down.
+	const [searchOpen, setSearchOpen] = useState(false);
+	const [topFolded, setTopFolded] = useState(false);
+	const lastScrollTop = useRef(0);
+	/** Only the person's own scrolling folds, not the grid's jump to 08:00. */
+	const scrolledByHand = useRef(false);
+	/* Folding makes the grid taller and moves its scroll position; that
+	   jump is not the user's, so it must not unfold again at once. */
+	const foldSettlesAt = useRef(0);
 	const [menu, setMenu] = useState<Menu>(null);
 	const [dialog, setDialog] = useState<Dialog>(null);
 	const creating = useRef(false);
@@ -1193,6 +1218,33 @@ export const CalendarPage = ({
 	// --- Zoom: one half-hour height for the time grid and "Nebeneinander";
 	// until it is changed, each keeps today's height. ---
 	const timeGridShown = split || (view !== 'month' && view !== 'list');
+	// FE#2744 *6 (Frank, 2 Dec 2026): on the phone the day and three-day
+	// grid page with ‹ › at the ends of the day heads and with a swipe; the
+	// arrows up in the date row go.
+	const gridPager = phone && (view === 'day' || view === 'threeDays');
+	const swipeFrom = useRef<{ x: number; y: number; at: number } | null>(null);
+	const swipeStart = (event: React.TouchEvent) => {
+		const touch = event.touches[0];
+		swipeFrom.current =
+			event.touches.length === 1 && touch
+				? { x: touch.clientX, y: touch.clientY, at: Date.now() }
+				: null;
+	};
+	const swipeEnd = (event: React.TouchEvent) => {
+		const from = swipeFrom.current;
+		swipeFrom.current = null;
+		const touch = event.changedTouches[0];
+		if (!from || !touch) return;
+		const dx = touch.clientX - from.x;
+		const dy = touch.clientY - from.y;
+		// A quick sideways stroke; a long press is FullCalendar's drag.
+		if (
+			Math.abs(dx) >= SWIPE_PX &&
+			Math.abs(dx) > 1.5 * Math.abs(dy) &&
+			Date.now() - from.at < SWIPE_MS
+		)
+			page(dx < 0 ? 1 : -1);
+	};
 	const [zoom, setZoom] = useState<number | null>(null);
 	const slotPx = zoom ?? (split ? SPLIT_SLOT_PX : GRID_SLOT_PX);
 	// The element, not a ref: the calendar may mount after the page.
@@ -2763,9 +2815,62 @@ export const CalendarPage = ({
 		shown.length > 0
 			? t('calendar.header.shared')
 			: t('navigation.booking.events');
+	const heading = (
+		<h1 className="calendarStage__heading">
+			{consultant ? (
+				<button
+					type="button"
+					className="calendarStage__who"
+					aria-haspopup="menu"
+					aria-expanded={menu?.type === 'people'}
+					aria-label={`${headerTitle}, ${t('calendar.people.label')}`}
+					onClick={openAt('people')}
+					data-cy="calendar-who"
+				>
+					<span className="calendarStage__avatars" aria-hidden="true">
+						<span className="calendarStage__avatar calAvatar--me">
+							{t('calendar.people.meAvatar')}
+						</span>
+						{shown.map((c) => (
+							<ColleagueAvatar
+								key={c.id}
+								colleague={c}
+								size={compact ? 40 : 52}
+								className="calendarStage__avatar"
+							/>
+						))}
+					</span>
+					<span className="calendarStage__title">{headerTitle}</span>
+					<ArrowDropDownIcon
+						className="calendarStage__caret"
+						aria-hidden
+					/>
+				</button>
+			) : (
+				<span className="calendarStage__title">{headerTitle}</span>
+			)}
+		</h1>
+	);
+	const settingsButton = consultant && (
+		<QuickTip title={t('calendar.settings.label')}>
+			<button
+				type="button"
+				className="calendarStage__round"
+				aria-label={t('calendar.settings.label')}
+				aria-haspopup="menu"
+				aria-expanded={menu?.type === 'settings'}
+				onClick={openAt('settings')}
+				data-cy="calendar-settings"
+				data-tour-target="calendar-settings"
+			>
+				<MoreVertIcon />
+			</button>
+		</QuickTip>
+	);
 	const header = (
 		<header className="calendarStage__header">
-			{consultant && onCreate && (
+			{/* Phone and tablet: "+ Neu" sits in the search row. */}
+			{consultant && onCreate && !compact && (
 				<QuickTip title={t('calendar.header.newEntry')}>
 					<button
 						type="button"
@@ -2785,45 +2890,7 @@ export const CalendarPage = ({
 					</button>
 				</QuickTip>
 			)}
-			<h1 className="calendarStage__heading">
-				{consultant ? (
-					<button
-						type="button"
-						className="calendarStage__who"
-						aria-haspopup="menu"
-						aria-expanded={menu?.type === 'people'}
-						aria-label={`${headerTitle}, ${t('calendar.people.label')}`}
-						onClick={openAt('people')}
-						data-cy="calendar-who"
-					>
-						<span
-							className="calendarStage__avatars"
-							aria-hidden="true"
-						>
-							<span className="calendarStage__avatar calAvatar--me">
-								{t('calendar.people.meAvatar')}
-							</span>
-							{shown.map((c) => (
-								<ColleagueAvatar
-									key={c.id}
-									colleague={c}
-									size={compact ? 40 : 52}
-									className="calendarStage__avatar"
-								/>
-							))}
-						</span>
-						<span className="calendarStage__title">
-							{headerTitle}
-						</span>
-						<ArrowDropDownIcon
-							className="calendarStage__caret"
-							aria-hidden
-						/>
-					</button>
-				) : (
-					<span className="calendarStage__title">{headerTitle}</span>
-				)}
-			</h1>
+			{heading}
 			<div className="calendarStage__headerEnd">
 				{viewSwitch}
 				<QuickTip
@@ -2852,22 +2919,7 @@ export const CalendarPage = ({
 						)}
 					</button>
 				</QuickTip>
-				{consultant && (
-					<QuickTip title={t('calendar.settings.label')}>
-						<button
-							type="button"
-							className="calendarStage__round"
-							aria-label={t('calendar.settings.label')}
-							aria-haspopup="menu"
-							aria-expanded={menu?.type === 'settings'}
-							onClick={openAt('settings')}
-							data-cy="calendar-settings"
-							data-tour-target="calendar-settings"
-						>
-							<MoreVertIcon />
-						</button>
-					</QuickTip>
-				)}
+				{settingsButton}
 			</div>
 		</header>
 	);
@@ -2877,17 +2929,19 @@ export const CalendarPage = ({
 	const toolbar = (
 		<div className="calendarStage__toolbar">
 			<div className="calendarStage__nav" role="group">
-				<QuickTip title={t('calendar.previous')}>
-					<button
-						type="button"
-						className="calendarStage__navButton"
-						aria-label={t('calendar.previous')}
-						onClick={() => page(-1)}
-						data-cy="calendar-previous"
-					>
-						<ChevronLeftIcon fontSize="small" />
-					</button>
-				</QuickTip>
+				{!gridPager && (
+					<QuickTip title={t('calendar.previous')}>
+						<button
+							type="button"
+							className="calendarStage__navButton"
+							aria-label={t('calendar.previous')}
+							onClick={() => page(-1)}
+							data-cy="calendar-previous"
+						>
+							<ChevronLeftIcon fontSize="small" />
+						</button>
+					</QuickTip>
+				)}
 				<span className="calendarStage__todayPair">
 					<button
 						type="button"
@@ -2911,17 +2965,19 @@ export const CalendarPage = ({
 						</button>
 					</QuickTip>
 				</span>
-				<QuickTip title={t('calendar.next')}>
-					<button
-						type="button"
-						className="calendarStage__navButton"
-						aria-label={t('calendar.next')}
-						onClick={() => page(1)}
-						data-cy="calendar-next"
-					>
-						<ChevronRightIcon fontSize="small" />
-					</button>
-				</QuickTip>
+				{!gridPager && (
+					<QuickTip title={t('calendar.next')}>
+						<button
+							type="button"
+							className="calendarStage__navButton"
+							aria-label={t('calendar.next')}
+							onClick={() => page(1)}
+							data-cy="calendar-next"
+						>
+							<ChevronRightIcon fontSize="small" />
+						</button>
+					</QuickTip>
+				)}
 			</div>
 			<h2 className="calendarStage__range" aria-live="polite">
 				{rangeTitle}
@@ -3118,6 +3174,30 @@ export const CalendarPage = ({
 	// Phone: the left column is the bottom sheet, the kind chips are row 2
 	// under the header; "Was anzeigen" sits in the sheet's search field, as
 	// on a wide screen (Frank, 2026-11-14).
+	// FE#2744 *6: folds the top block while the list goes down, unfolds it
+	// on the way up and at the top. A few pixels of slack keep it calm.
+	const foldOnScroll = (event: React.UIEvent<HTMLElement>) => {
+		const { target } = event;
+		if (!(target instanceof HTMLElement)) return;
+		const top = target.scrollTop;
+		const delta = top - lastScrollTop.current;
+		lastScrollTop.current = top;
+		if (!scrolledByHand.current) return;
+		if (Date.now() < foldSettlesAt.current) return;
+		const fold = (next: boolean) => {
+			if (next === topFolded) return;
+			foldSettlesAt.current = Date.now() + FOLD_SETTLE_MS;
+			setTopFolded(next);
+		};
+		if (top <= 8) fold(false);
+		else if (delta > 6) fold(true);
+		else if (delta < -6) fold(false);
+	};
+
+	const byHand = () => {
+		scrolledByHand.current = true;
+	};
+
 	const phoneKinds = (
 		<CalendarKindChips
 			ownerId={ownerId}
@@ -3131,6 +3211,13 @@ export const CalendarPage = ({
 			facets={chipFacets}
 			view={chipView}
 			className="calendarStage__kinds"
+			trailing={
+				<CalendarKindsButton
+					customised={viewCustomised}
+					open={settingsOpen}
+					onOpen={() => setSettingsOpen(true)}
+				/>
+			}
 		/>
 	);
 
@@ -3550,41 +3637,123 @@ export const CalendarPage = ({
 				// covers is out of reach until it goes down again.
 				inert={sheetCovers || undefined}
 			>
-				{compact && (
-					// The floating search would sit over the Termin-Info's back arrow.
-					<div
-						className="calendarStage__search"
-						hidden={liveInfo ? true : undefined}
-					>
-						<CalendarSearch
-							ownerId={ownerId}
-							entries={entries}
-							colleagues={colleagues}
-							shownColleagues={shownColleagues}
-							onlyFacets={onlyFacets}
-							hiddenFacets={hiddenFacets}
-							onShowEntry={showEntry}
-							leading={
-								<CalendarKindsButton
-									customised={viewCustomised}
-									open={settingsOpen}
-									onOpen={() => setSettingsOpen(true)}
-								/>
-							}
-							floating
-						/>
-					</div>
-				)}
 				{/* Under an open Termin-Info: out of reach until it closes. */}
 				<div
 					className="calendarStage__under"
 					inert={liveInfo ? true : undefined}
 				>
-					{header}
-					{compact && phoneKinds}
-					{toolbar}
-					{peopleBar}
-					<div className="calendarStage__grid">{body}</div>
+					{compact ? (
+						// FE#2744 *6 (Frank, 2 Dec 2026): at most three rows on
+						// the phone. 1: who is shown with the title, search,
+						// "+ Neu", ⋮. 2: pager, range, view. 3: the kinds with
+						// the display filter. Row 2 folds away while the list
+						// scrolls down and comes back on the way up.
+						<div
+							className={`calendarStage__top${topFolded ? ' calendarStage__top--folded' : ''}`}
+							data-cy="calendar-top"
+						>
+							<div className="calendarStage__bar">
+								{heading}
+								<QuickTip
+									title={t('calendar.phoneSearch.title')}
+								>
+									<button
+										type="button"
+										className="calendarStage__round calendarStage__searchButton"
+										aria-label={t(
+											'calendar.phoneSearch.title'
+										)}
+										aria-haspopup="dialog"
+										aria-expanded={searchOpen}
+										onClick={() => setSearchOpen(true)}
+										data-cy="calendar-search-open"
+									>
+										<SearchIcon aria-hidden />
+									</button>
+								</QuickTip>
+								{consultant && onCreate && (
+									<button
+										type="button"
+										className="calendarStage__create"
+										aria-label={t(
+											'calendar.header.newEntry'
+										)}
+										onClick={() =>
+											setDialog({ type: 'appointment' })
+										}
+										data-cy="calendar-create"
+										data-tour-target="calendar-create"
+									>
+										<AddIcon aria-hidden />
+										<span
+											className="calendarStage__createLabel"
+											aria-hidden="true"
+										>
+											{t('calendar.header.new')}
+										</span>
+									</button>
+								)}
+								{settingsButton}
+							</div>
+							{/* Colleagues shown beside one's own: their chips
+							    stay while scrolling, to switch one off and on
+							    again (Frank, 2 Dec 2026). */}
+							{shown.length > 0 && peopleBar}
+							<div
+								className="calendarStage__fold"
+								inert={topFolded ? true : undefined}
+							>
+								<div className="calendarStage__foldInner">
+									<div className="calendarStage__dateRow">
+										{toolbar}
+										{viewSwitch}
+									</div>
+									{/* Scrolling down keeps only the top row; the
+									    day heads say the dates (Frank, 2 Dec 2026). */}
+									{phoneKinds}
+								</div>
+							</div>
+						</div>
+					) : (
+						<>
+							{header}
+							{toolbar}
+							{peopleBar}
+						</>
+					)}
+					<div
+						className={`calendarStage__grid${gridPager ? ' calendarStage__grid--pager' : ''}`}
+						onScrollCapture={compact ? foldOnScroll : undefined}
+						onWheelCapture={compact ? byHand : undefined}
+						onTouchStartCapture={compact ? byHand : undefined}
+						onKeyDownCapture={compact ? byHand : undefined}
+						onTouchStart={gridPager ? swipeStart : undefined}
+						onTouchEnd={gridPager ? swipeEnd : undefined}
+					>
+						{gridPager && (
+							<>
+								<button
+									type="button"
+									className="calendarStage__gridPage calendarStage__gridPage--previous"
+									aria-label={t('calendar.previous')}
+									onClick={() => page(-1)}
+									data-cy="calendar-grid-previous"
+								>
+									<ChevronLeftIcon fontSize="small" />
+								</button>
+								<button
+									type="button"
+									className="calendarStage__gridPage calendarStage__gridPage--next"
+									aria-label={t('calendar.next')}
+									onClick={() => page(1)}
+									data-cy="calendar-grid-next"
+								>
+									<ChevronRightIcon fontSize="small" />
+								</button>
+							</>
+						)}
+						{body}
+					</div>
 				</div>
 				{liveInfo && !editsInDialog(liveInfo) && (
 					<div className="calendarStage__info">
@@ -3695,6 +3864,66 @@ export const CalendarPage = ({
 						}
 					/>
 				</CalendarSheet>
+			)}
+
+			{compact && searchOpen && (
+				<CalendarPhoneSearch
+					ownerId={ownerId}
+					now={now}
+					entries={entries.filter(
+						(e) =>
+							e.ownerId === ownerId ||
+							shownColleagues.includes(e.ownerId)
+					)}
+					conversations={conversations}
+					colleagues={colleagues}
+					onShowEntry={showEntry}
+					onOpenChat={
+						onOpenChat
+							? (sessionId) => {
+									setSearchOpen(false);
+									// The chat opens from the conversation alone; the
+									// entry only carries it (CalendarPageWired).
+									openRoom(onOpenChat, {
+										id: `conversation-${sessionId}`,
+										type: 'appointment',
+										ownerId,
+										sessionId,
+										start: now.toISOString(),
+										end: now.toISOString()
+									});
+								}
+							: undefined
+					}
+					onCreateWith={
+						consultant && onCreate
+							? (sessionId) => {
+									setSearchOpen(false);
+									setDialog({
+										type: 'appointment',
+										sessionId
+									});
+								}
+							: undefined
+					}
+					onShowColleague={
+						consultant
+							? (id) => {
+									if (!shownColleagues.includes(id))
+										toggleColleague(id);
+								}
+							: undefined
+					}
+					onCreateCircle={
+						consultant && onCreateCircle
+							? (names) => {
+									setSearchOpen(false);
+									onCreateCircle(names);
+								}
+							: undefined
+					}
+					onClose={() => setSearchOpen(false)}
+				/>
 			)}
 
 			<CalendarMenu

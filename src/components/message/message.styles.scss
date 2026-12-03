@@ -17,6 +17,11 @@ $message-attachment-color: $secondary !default;
 // keep in sync with the avatar geometry above, never hardcode per side.
 $message-avatar-overlap: -19px;
 
+// Own sender block: the centre line under the name (14px line + 2px chip
+// padding + 4px gap) and how far the name drops when it is there.
+$sender-centre-line: 20px;
+$sender-name-drop: 3px;
+
 .messageItem__mention {
 	padding: 0 4px;
 	border-radius: 6px;
@@ -156,17 +161,13 @@ $message-avatar-overlap: -19px;
 
 	// Figma 783:19926 (Beratungsstelle row): 16px house-heart icon, 2px gap,
 	// Inter Medium 12/12 in #646d78, under the semibold name.
+	// Layout of icon, postcode chip and name: `agencyLine.styles.scss`.
 	&__usernameSubtitle {
-		display: flex;
-		align-items: center;
-		gap: 2px;
 		padding-left: 20px;
 		font-size: 12px;
 		font-weight: 500;
 		line-height: 14px;
 		color: var(--m3-on-surface-variant, #646d78);
-		text-align: left;
-		overflow-wrap: anywhere;
 	}
 
 	&__usernameSubtitleIcon {
@@ -343,6 +344,15 @@ $message-avatar-overlap: -19px;
 		&--right {
 			margin-top: auto;
 			translate: 0% 25%;
+
+			// Frank, 2 Dec 2026: the centre line under an own message makes
+			// the sender block taller; the bottom-aligned avatar slid below
+			// the bubble and the ring no longer cut its corner. Lift it back
+			// by that line, so the notch stays where a one-line sender has it.
+			.messageItem--right:has(.messageItem__senderInfoSubtitle) & {
+				translate: 0
+					calc(25% - #{$sender-centre-line} - #{$sender-name-drop});
+			}
 		}
 	}
 
@@ -1144,6 +1154,12 @@ $message-avatar-overlap: -19px;
 		align-items: flex-end;
 		margin-top: 2px;
 		padding-right: 20px;
+
+		// With a centre line the name drops a little, so name and centre run
+		// along the avatar ring instead of crowding the bubble corner.
+		&:has(.messageItem__senderInfoSubtitle) {
+			margin-top: calc(2px + #{$sender-name-drop});
+		}
 	}
 
 	&__senderInfoPrimary {
@@ -1159,25 +1175,14 @@ $message-avatar-overlap: -19px;
 		font-weight: 600;
 	}
 
+	// Own message: name, postcode chip, then the house on the avatar side;
+	// the name shortens toward the left (`agencyLine.styles.scss`).
 	&__senderInfoSubtitle {
 		margin-top: 4px;
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
 		font-size: 12px;
 		font-weight: 500;
-		line-height: 12px;
+		line-height: 14px;
 		color: var(--m3-on-surface-variant, #646d78);
-		min-width: 0;
-		max-width: 100%;
-		overflow-wrap: anywhere;
-		text-align: right;
-	}
-
-	// Figma 783:19835: the house-heart icon follows the centre text, 16px.
-	&__senderInfoMetaIcon {
-		display: inline-block;
-		flex-shrink: 0;
 	}
 
 	// Supervisor feedback: the bubble's outline and this one quiet line say it.

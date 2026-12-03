@@ -4,6 +4,8 @@
  * one flat list in three named sections, no foldable groups; "Rat einholen"
  * and an unavailable Supervision row are hidden, not greyed out; Archivieren
  * is one line; Datenschutz and Impressum are a footer line of text links.
+ * Later the same day: Supervision and the Teamberatung move into a first
+ * section, and desktop rows show real keyboard shortcuts.
  */
 import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -121,10 +123,16 @@ const supervision = (available: boolean): SupervisionPanelContextValue => ({
 
 const renderMenu = ({
 	isAskerInfoAvailable = true,
-	supervisionAvailable = false
+	supervisionAvailable = false,
+	supervisionValue,
+	keyboardShortcuts = false,
+	open = true
 }: {
 	isAskerInfoAvailable?: boolean;
 	supervisionAvailable?: boolean;
+	supervisionValue?: SupervisionPanelContextValue;
+	keyboardShortcuts?: boolean;
+	open?: boolean;
 } = {}) => {
 	render(
 		<MemoryRouter>
@@ -163,9 +171,12 @@ const renderMenu = ({
 										value={legalLinks as any}
 									>
 										<SupervisionPanelContext.Provider
-											value={supervision(
-												supervisionAvailable
-											)}
+											value={
+												supervisionValue ??
+												supervision(
+													supervisionAvailable
+												)
+											}
 										>
 											<SessionMenu
 												hasUserInitiatedStopOrLeaveRequest={{
@@ -175,6 +186,9 @@ const renderMenu = ({
 													isAskerInfoAvailable
 												}
 												bannedUsers={[]}
+												keyboardShortcuts={
+													keyboardShortcuts
+												}
 											/>
 										</SupervisionPanelContext.Provider>
 									</LegalLinksContext.Provider>
@@ -186,7 +200,9 @@ const renderMenu = ({
 			</ModalProvider>
 		</MemoryRouter>
 	);
-	fireEvent.click(screen.getAllByRole('button', { name: 'app.menu' })[0]);
+	if (open) {
+		fireEvent.click(screen.getAllByRole('button', { name: 'app.menu' })[0]);
+	}
 	return document.getElementById('flyout')!;
 };
 
@@ -242,7 +258,10 @@ describe('SessionMenu — Variant A (Frank, 2 Dec 2026)', () => {
 		expect(section('withPerson').textContent).toContain(
 			'chatFlyout.askerProfil'
 		);
-		expect(section('colleagues').textContent).toContain(
+		expect(section('support').textContent).toContain(
+			'supervision.panel.title'
+		);
+		expect(section('colleagues').textContent).not.toContain(
 			'supervision.panel.title'
 		);
 		expect(section('colleagues').textContent).toContain(
@@ -252,6 +271,31 @@ describe('SessionMenu — Variant A (Frank, 2 Dec 2026)', () => {
 			'profile.notifications.config.title'
 		);
 		expect(section('thisChat').textContent).toContain('chatFlyout.archive');
+	});
+
+	it('puts Supervision first when it is available', () => {
+		const flyout = renderMenu({ supervisionAvailable: true });
+		expect(visibleSectionLabels(flyout)).toEqual([
+			'sessionMenu.section.support',
+			'sessionMenu.section.withPerson',
+			'sessionMenu.section.colleagues',
+			'sessionMenu.section.thisChat'
+		]);
+	});
+
+	it('closes an open supervision from the same row', () => {
+		const value = {
+			...supervision(true),
+			isExpanded: true,
+			collapse: vi.fn()
+		};
+		renderMenu({ supervisionValue: value });
+		const row = screen.getByRole('button', {
+			name: 'supervision.panel.close'
+		});
+		fireEvent.click(row);
+		expect(value.collapse).toHaveBeenCalledTimes(1);
+		expect(value.expand).not.toHaveBeenCalled();
 	});
 
 	it('leaves out a section label whose section has no row', () => {
@@ -323,5 +367,107 @@ describe('SessionMenu — Variant A (Frank, 2 Dec 2026)', () => {
 			title: 'legal.imprint.label',
 			url: '/impressum'
 		});
+	});
+});
+
+describe('SessionMenu — desktop keyboard shortcuts (Frank, 2 Dec 2026)', () => {
+	beforeEach(() => {
+		vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+			'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+		);
+	});
+
+	const altShift = (key: string) =>
+		fireEvent.keyDown(document.body, {
+			key,
+			code: `Key${key.toUpperCase()}`,
+			altKey: true,
+			shiftKey: true
+		});
+
+	it('shows no hints and binds nothing on the phone', () => {
+		const value = supervision(true);
+		const flyout = renderMenu({ supervisionValue: value });
+		expect(flyout.querySelector('.chatMenuDropdown__itemKeys')).toBeNull();
+		expect(flyout.querySelector('[aria-keyshortcuts]')).toBeNull();
+		altShift('s');
+		expect(value.expand).not.toHaveBeenCalled();
+	});
+
+	it('shows the hint next to each bound row', () => {
+		const flyout = renderMenu({
+			supervisionAvailable: true,
+			keyboardShortcuts: true
+		});
+		const row = flyout.querySelector<HTMLElement>(
+			'[data-cy="session-menu-supervision-panel"]'
+		)!;
+		expect(row.getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+S');
+		expect(
+			row.querySelector('.chatMenuDropdown__itemKeys')?.textContent
+		).toBe('sessionMenu.shortcutKeys.alt+sessionMenu.shortcutKeys.shift+S');
+		const hints = Array.from(
+			flyout.querySelectorAll('.chatMenuDropdown__itemKeys')
+		).map((hint) => hint.textContent);
+		expect(new Set(hints).size).toBe(hints.length);
+	});
+
+	it('opens and closes supervision without opening the menu', () => {
+		const value = supervision(true);
+		renderMenu({
+			supervisionValue: value,
+			keyboardShortcuts: true,
+			open: false
+		});
+		altShift('s');
+		expect(value.expand).toHaveBeenCalledTimes(1);
+		cleanup();
+		const open = { ...value, isExpanded: true, collapse: vi.fn() };
+		renderMenu({
+			supervisionValue: open,
+			keyboardShortcuts: true,
+			open: false
+		});
+		altShift('S');
+		expect(open.collapse).toHaveBeenCalledTimes(1);
+	});
+
+	it('works from the composer, by physical key on a Russian layout', () => {
+		const value = supervision(true);
+		renderMenu({
+			supervisionValue: value,
+			keyboardShortcuts: true,
+			open: false
+		});
+		const composer = document.createElement('textarea');
+		document.body.appendChild(composer);
+		composer.focus();
+		fireEvent.keyDown(composer, {
+			key: 'Ы',
+			code: 'KeyS',
+			altKey: true,
+			shiftKey: true
+		});
+		expect(value.expand).toHaveBeenCalledTimes(1);
+		// AltGr (Ctrl+Alt on Windows) types characters: never a shortcut.
+		fireEvent.keyDown(composer, {
+			key: 's',
+			code: 'KeyS',
+			ctrlKey: true,
+			altKey: true
+		});
+		expect(value.expand).toHaveBeenCalledTimes(1);
+		composer.remove();
+	});
+
+	it('does nothing for an action the menu does not show', () => {
+		const value = supervision(false);
+		renderMenu({
+			supervisionValue: value,
+			keyboardShortcuts: true,
+			open: false
+		});
+		altShift('s');
+		expect(value.expand).not.toHaveBeenCalled();
 	});
 });

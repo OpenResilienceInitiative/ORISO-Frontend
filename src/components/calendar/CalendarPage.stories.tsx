@@ -2341,8 +2341,9 @@ export const Phone: Story = {
 	globals: phone390Globals,
 	args: { compact: true },
 	play: async () => {
-		// No left column on a phone: the people bar offers "Weitere …".
-		await userEvent.click(await findCy('calendar-person-more'));
+		// No left column on a phone: the title's menu offers the people
+		// (FE#2744 *6: the phone header has three rows, no people bar).
+		await userEvent.click(await findCy('calendar-who'));
 		const menu = within(await findCy('calendar-menu-people'));
 		await expect(
 			menu.getByRole('menuitemcheckbox', { name: /A\. Kaya/ })
@@ -2401,14 +2402,15 @@ export const PhoneTouchTargets: Story = {
 	globals: phone390Globals,
 	args: { compact: true, initialView: 'threeDays' },
 	play: async ({ canvasElement }) => {
-		await findCy('calendar-previous');
+		// The phone's three days page from the day heads (FE#2744 *6).
+		await findCy('calendar-grid-previous');
 		const tall = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().height) : 0;
 		const wide = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().width) : 0;
 		for (const id of [
-			'calendar-previous',
-			'calendar-next',
+			'calendar-grid-previous',
+			'calendar-grid-next',
 			'calendar-jump',
 			'calendar-today'
 		]) {
@@ -2419,10 +2421,15 @@ export const PhoneTouchTargets: Story = {
 				w: true
 			});
 		}
-		const search = canvasElement.querySelector(
-			'.calendarStage__search .sessionsListToolbar__searchInput'
-		);
-		await expect(tall(search)).toBeGreaterThanOrEqual(44);
+		// FE#2744 *6: search, "+ Neu" and ⋮ in the top row.
+		for (const id of [
+			'calendar-search-open',
+			'calendar-create',
+			'calendar-settings'
+		]) {
+			const el = canvasElement.querySelector(`[data-cy="${id}"]`);
+			await expect({ id, h: tall(el) >= 44 }).toEqual({ id, h: true });
+		}
 	}
 };
 
@@ -2437,13 +2444,19 @@ export const Tablet: Story = {
 		await expect(
 			(await findCy('calendar-view-menu')).textContent
 		).toContain('Arbeitswoche');
-		// The search at the very top, "Was anzeigen" in it.
+		// FE#2744 *6: search in the top row, "Was anzeigen" at the end of
+		// the kinds.
 		const stage =
 			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
-		const search = stage.firstElementChild as HTMLElement;
-		await expect(search.className).toBe('calendarStage__search');
 		await expect(
-			search.querySelector('[data-cy="calendar-kinds-button"]')
+			stage.querySelector(
+				'.calendarStage__bar [data-cy="calendar-search-open"]'
+			)
+		).toBeTruthy();
+		await expect(
+			stage.querySelector(
+				'.calendarStage__kinds [data-cy="calendar-kinds-button"]'
+			)
 		).toBeTruthy();
 		// No "Als Nächstes", no hours line, no sheet without open requests.
 		await expect(
@@ -2498,7 +2511,7 @@ export const PhoneQuickEntry: Story = {
 	play: async ({ canvasElement }) => {
 		const stage =
 			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
-		// Row 2 under the header: the kind chips, nothing after them.
+		// The kind chips, the last row of the top block.
 		const kinds = await waitFor(() => {
 			const el = stage.querySelector<HTMLElement>(
 				'.calendarStage__kinds'
@@ -2506,19 +2519,17 @@ export const PhoneQuickEntry: Story = {
 			expect(el).toBeTruthy();
 			return el!;
 		});
-		await expect(
-			stage.querySelector('.calendarStage__header')!.nextElementSibling
-		).toBe(kinds);
+		// FE#2744 *6: the kinds are the last of the three top rows, with
+		// "Was anzeigen" at their end; search sits in the first row.
+		await expect(kinds.parentElement!.lastElementChild).toBe(kinds);
 		await expect(await findCy('calendar-filter-video')).toBeTruthy();
 		await expect(
 			kinds.querySelector('[data-cy="calendar-kinds-button"]')
-		).toBeNull();
-		// "Was anzeigen" sits in the search field, as in "Gespräche"; on the
-		// phone the search is at the very top of the calendar.
-		const search = stage.firstElementChild as HTMLElement;
-		await expect(search.className).toBe('calendarStage__search');
+		).toBeTruthy();
 		await expect(
-			search.querySelector('[data-cy="calendar-kinds-button"]')
+			stage.querySelector(
+				'.calendarStage__bar [data-cy="calendar-search-open"]'
+			)
 		).toBeTruthy();
 		await findCy('calendar-sheet');
 		const sheet = cyEl('calendar-sheet');
