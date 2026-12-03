@@ -98,6 +98,7 @@ interface HarnessProps {
 	showUsernames?: boolean;
 	state?: CalendarLoadState;
 	empty?: boolean;
+	calendarEntries?: CalendarEntry[];
 	/** Unset: follows the canvas width, as the app does. */
 	compact?: boolean;
 	/** With `compact`: a phone (three days at most); false = tablet. */
@@ -188,6 +189,7 @@ const Scenario = ({
 	showUsernames = false,
 	state = 'ready',
 	empty = false,
+	calendarEntries = OWN_ENTRIES,
 	compact: compactArg,
 	phone,
 	initialView,
@@ -220,7 +222,7 @@ const Scenario = ({
 			? []
 			: role === 'asker'
 				? ASKER_ENTRIES
-				: [...OWN_ENTRIES, ...appointmentRequests]
+				: [...calendarEntries, ...appointmentRequests]
 	);
 	const [hours, setHours] = useState<WorkingHours>(initialHours);
 	/* Sprechstunden (FE#2287): Tuesday and Thursday mornings, requests
@@ -790,6 +792,58 @@ export const List: Story = {
 		);
 	}
 };
+
+const kindPlateStory = (kind: 'group' | 'team', phone: boolean): Story => {
+	const group = kind === 'group';
+	const starts = new Date(STORY_NOW);
+	starts.setHours(14, 0, 0, 0);
+	const entry: CalendarEntry = {
+		id: kind,
+		type: group ? 'group' : 'appointment',
+		title: group ? 'Selbsthilfegruppe' : 'Teamtermin Nord',
+		start: starts.toISOString(),
+		end: new Date(starts.getTime() + 60 * 60_000).toISOString(),
+		ownerId: ME,
+		...(group
+			? {}
+			: {
+					kind: 'chat',
+					meeting: {
+						colleagueId: 'kaya',
+						colleagueName: 'A. Kaya',
+						status: 'confirmed',
+						invited: false
+					}
+				})
+	};
+	return {
+		args: {
+			initialView: 'list',
+			compact: true,
+			phone,
+			calendarEntries: [entry]
+		},
+		globals: phone ? phone390Globals : tablet820Globals,
+		play: async ({ canvasElement }) => {
+			await waitFor(async () => {
+				const plate = canvasElement.querySelector<HTMLElement>(
+					'.calEntry__icon--plate'
+				);
+				await expect(
+					plate?.querySelector(`.calendarGlyph--${kind}`)
+				).toBeTruthy();
+				const bounds = plate?.getBoundingClientRect();
+				await expect(bounds?.width).toBe(bounds?.height);
+				await expect(bounds?.width).toBeGreaterThanOrEqual(24);
+			});
+		}
+	};
+};
+
+export const SelfHelpKindPhone: Story = kindPlateStory('group', true);
+export const SelfHelpKindTablet: Story = kindPlateStory('group', false);
+export const TeamChatKindPhone: Story = kindPlateStory('team', true);
+export const TeamChatKindTablet: Story = kindPlateStory('team', false);
 
 /** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
 const expectRealAvatars = async (canvasElement: HTMLElement) => {
