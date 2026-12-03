@@ -1180,9 +1180,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 								label={translate('sessionMenu.section.support')}
 								data-cy="session-menu-section-support"
 							>
-								{/* Frank, 2 Dec 2026 (Variant A): in this menu an unavailable
-							    Supervision row is hidden, not greyed out. Elsewhere the
-							    house rule "disable, never hide" still holds. */}
+								{/* Frank, 2 Dec 2026 (Variant A): omit unavailable Supervision
+							    in this menu. See ADR-023 for action and info marks and FE#781
+							    for how unavailable actions are handled in the list menu. */}
 								{supervisionShown && (
 									<button
 										type="button"

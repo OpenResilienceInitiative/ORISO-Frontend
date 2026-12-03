@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Platform } from '../types';
 import { isReservedBinding } from '../constants/reserved';
+import { getShortcutHelpRows } from '../constants/registry';
+import { validateShortcutPreferences } from '../utils/conflicts';
 import {
 	CHAT_MENU_SHORTCUT_IDS,
 	CHAT_MENU_SHORTCUT_LETTERS,
-	RESERVED_CHAT_MENU_LETTERS,
+	chatMenuModifiers
+} from '../constants/chatMenuBindings';
+import {
 	type ChatMenuShortcutEvent,
 	ariaChatMenuShortcut,
-	chatMenuModifiers,
 	formatChatMenuShortcut,
 	matchChatMenuShortcut
 } from './chatMenuShortcuts';
@@ -57,13 +60,8 @@ describe('chat-menu shortcuts: guard', () => {
 	it.each(PLATFORMS)(
 		'uses no browser or OS combination on %s',
 		(platform) => {
-			const reserved =
-				RESERVED_CHAT_MENU_LETTERS[
-					platform === 'mac' ? 'mac' : 'other'
-				];
 			const m = chatMenuModifiers(platform);
 			for (const [, letter] of entries) {
-				expect(reserved).not.toContain(letter);
 				expect(
 					isReservedBinding(
 						{
@@ -210,4 +208,51 @@ describe('chat-menu shortcuts: labels', () => {
 		expect(ariaChatMenuShortcut('archive', 'mac')).toBe('Control+Alt+R');
 		expect(ariaChatMenuShortcut('archive', 'linux')).toBe('Alt+Shift+R');
 	});
+});
+
+describe('chat-menu shortcuts: shared registry', () => {
+	it('lists the fixed chat actions in shortcut help on desktop only', () => {
+		const desktopRows = getShortcutHelpRows(true);
+		expect(desktopRows.map(({ id }) => id)).toEqual(
+			expect.arrayContaining([
+				'chat.menu.supervision',
+				'chat.menu.teamChat',
+				'chat.menu.videoCall',
+				'chat.menu.audioCall',
+				'chat.menu.appointment',
+				'chat.menu.askerProfile',
+				'chat.menu.archive'
+			])
+		);
+		expect(getShortcutHelpRows(false).map(({ id }) => id)).not.toContain(
+			'chat.menu.videoCall'
+		);
+	});
+
+	it.each([
+		['windows', { key: 'V', alt: true, shift: true }],
+		['mac', { key: 'V', ctrl: true, alt: true }]
+	] as const)(
+		'protects the video shortcut from reassignment on %s',
+		(platform, binding) => {
+			const preferences = { version: 1 as const, bindings: {} };
+			expect(validateShortcutPreferences(preferences, platform)).toEqual(
+				[]
+			);
+			expect(
+				validateShortcutPreferences(
+					{
+						...preferences,
+						bindings: { 'app.showShortcutHelp': binding }
+					},
+					platform
+				)
+			).toContainEqual(
+				expect.objectContaining({
+					type: 'reserved',
+					actionId: 'app.showShortcutHelp'
+				})
+			);
+		}
+	);
 });

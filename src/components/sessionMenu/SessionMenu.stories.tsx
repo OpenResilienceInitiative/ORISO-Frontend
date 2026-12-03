@@ -17,8 +17,9 @@ import {
 } from '../supervisionPanel/SupervisionPanelContext';
 import {
 	CHAT_MENU_SHORTCUT_LETTERS,
-	RESERVED_CHAT_MENU_LETTERS
-} from '../../features/keyboard-shortcuts/chatMenu/chatMenuShortcuts';
+	chatMenuModifiers
+} from '../../features/keyboard-shortcuts/constants/chatMenuBindings';
+import { isReservedBinding } from '../../features/keyboard-shortcuts/constants/reserved';
 import { AUTHORITIES, ModalProvider, UserDataContext } from '../../globalState';
 import { counsellorUserData } from '../chatStage/__storybook__/chatStageFixtures';
 import type { UserDataInterface } from '../../globalState/interfaces';
@@ -845,14 +846,17 @@ export const DesktopShortcuts: Story = {
 		const combos = rows.map((row) => row.getAttribute('aria-keyshortcuts'));
 		await expect(new Set(combos).size).toBe(combos.length);
 		const letters = Object.values(CHAT_MENU_SHORTCUT_LETTERS);
-		const reserved = [
-			...RESERVED_CHAT_MENU_LETTERS.mac,
-			...RESERVED_CHAT_MENU_LETTERS.other
-		];
 		for (const row of rows) {
-			const letter = row.getAttribute('aria-keyshortcuts')!.slice(-1);
+			const combo = row.getAttribute('aria-keyshortcuts')!;
+			const letter = combo.slice(-1);
+			const platform = combo.startsWith('Control+') ? 'mac' : 'windows';
 			await expect(letters).toContain(letter);
-			await expect(reserved).not.toContain(letter);
+			await expect(
+				isReservedBinding(
+					{ key: letter, ...chatMenuModifiers(platform) },
+					platform
+				)
+			).toBe(false);
 			const hint = row.querySelector('.chatMenuDropdown__itemKeys');
 			await expect(hint).not.toBeNull();
 			await expect(hint!.textContent!.endsWith(letter)).toBe(true);

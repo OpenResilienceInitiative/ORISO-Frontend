@@ -1,5 +1,15 @@
 import type { Platform } from '../types';
+import {
+	CHAT_MENU_SHORTCUT_IDS,
+	CHAT_MENU_SHORTCUT_LETTERS,
+	chatMenuModifiers,
+	getChatMenuBinding,
+	type ChatMenuShortcutId
+} from '../constants/chatMenuBindings';
+import { formatShortcut } from '../utils/format';
 import { isImeComposing } from '../utils/match';
+
+export type { ChatMenuShortcutId } from '../constants/chatMenuBindings';
 
 /**
  * Keyboard shortcuts of the chat room's ⋮ menu (desktop only).
@@ -22,70 +32,6 @@ import { isImeComposing } from '../utils/match';
  * `chatMenuShortcuts.test.ts` guards that every letter is unique and not a
  * browser or operating-system combination.
  */
-export type ChatMenuShortcutId =
-	| 'videoCall'
-	| 'audioCall'
-	| 'supervision'
-	| 'teamChat'
-	| 'appointment'
-	| 'askerProfile'
-	| 'archive';
-
-export const CHAT_MENU_SHORTCUT_LETTERS: Record<ChatMenuShortcutId, string> = {
-	videoCall: 'V',
-	audioCall: 'C',
-	supervision: 'S',
-	teamChat: 'G',
-	appointment: 'D',
-	askerProfile: 'P',
-	archive: 'R'
-};
-
-/** Every action, in menu order (the guard test checks it covers them all). */
-export const CHAT_MENU_SHORTCUT_IDS: readonly ChatMenuShortcutId[] = [
-	'supervision',
-	'teamChat',
-	'videoCall',
-	'audioCall',
-	'appointment',
-	'askerProfile',
-	'archive'
-];
-
-export type ChatMenuModifiers = {
-	ctrl: boolean;
-	alt: boolean;
-	shift: boolean;
-	meta: boolean;
-};
-
-/** The modifiers every chat-menu shortcut uses on this platform. */
-export const chatMenuModifiers = (platform: Platform): ChatMenuModifiers =>
-	platform === 'mac'
-		? { ctrl: true, alt: true, shift: false, meta: false }
-		: { ctrl: false, alt: true, shift: true, meta: false };
-
-/**
- * Browser and operating-system combinations with the same modifiers, by
- * platform group. A chat-menu letter must never be one of these.
- */
-export const RESERVED_CHAT_MENU_LETTERS: Record<'mac' | 'other', string[]> = {
-	other: [
-		// Chrome / Edge: Alt+Shift+A focus dialog, B bookmarks bar,
-		// I feedback, T toolbar.
-		'A',
-		'B',
-		'I',
-		'T',
-		// Alt+F / Alt+E open the browser menu; kept free with Shift too.
-		'E',
-		'F'
-	],
-	// ⌃⌥ letters have no browser default on macOS. VoiceOver uses them
-	// while it runs; screen-reader users reach every action through the menu.
-	mac: []
-};
-
 const LATIN_LETTER = /^[a-z]$/i;
 
 /** The Latin letter a key press stands for, or null. */
@@ -149,10 +95,10 @@ export const formatChatMenuShortcut = (
 	platform: Platform,
 	labels: ChatMenuShortcutLabels
 ): string => {
-	const letter = CHAT_MENU_SHORTCUT_LETTERS[id];
-	return platform === 'mac'
-		? `⌃⌥${letter}`
-		: `${labels.alt}+${labels.shift}+${letter}`;
+	return formatShortcut(getChatMenuBinding(id, platform), platform, {
+		symbolic: platform === 'mac',
+		labels
+	});
 };
 
 /** The `aria-keyshortcuts` value (ARIA key names, never translated). */
