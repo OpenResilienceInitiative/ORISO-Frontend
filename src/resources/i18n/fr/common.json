@@ -3060,13 +3060,18 @@
 					},
 					"text": "Copier le lien de contact",
 					"title": "Copier le lien du contact dans le presse-papiers",
-					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous."
+					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous.",
+					"label": "Votre lien de contact",
+					"description": "Les personnes qui ouvrent ce lien s’inscrivent directement auprès de vous et arrivent dans votre consultation.",
+					"copy": "Copier",
+					"copied": "Copié",
+					"qr": "Code QR"
 				}
 			},
 			"publicSlug": {
 				"info": "Utilisez uniquement des lettres minuscules et des chiffres, séparés par un seul trait d'union (p. ex. team-2), {{max}} caractères au maximum. Les nouveaux noms ne deviennent actifs qu'après validation par une administration.",
 				"input": "Nom du lien de contact public",
-				"label": "Lien de contact public",
+				"label": "Nom personnalisé dans le lien",
 				"notification": {
 					"error": "Le nom du lien de contact n'a pas pu être enregistré. Veuillez vérifier le format ou choisir un autre nom.",
 					"text": "Le nom du lien de contact a été soumis pour validation.",
@@ -3077,10 +3082,11 @@
 				"status": {
 					"active": "Nom de lien actif : {{slug}}",
 					"empty": "Aucun nom de lien public n'est encore actif. Le lien UUID reste utilisé.",
-					"pending": "En attente de validation par une administration : {{slug}}",
+					"pending": "En attente de validation par une administration : {{slug}}. D’ici là, le lien ci-dessus reste valable.",
 					"rejected": "Le dernier nom de lien demandé a été refusé."
 				},
-				"emptyValue": "Pas encore de nom personnalisé actif"
+				"emptyValue": "Pas encore de nom personnalisé actif",
+				"hint": "Au lieu de la suite de caractères à la fin, le lien peut porter un nom lisible, p. ex. …?cid=team-2. Il ne concerne que l’adresse, est indépendant de votre nom d’affichage et est validé par une administration."
 			},
 			"profileIcon": "Photo de profil",
 			"register": {
@@ -3136,7 +3142,13 @@
 				"information": "Coordonnées",
 				"private": "Données privées"
 			},
-			"userName": "Nom d'utilisateur"
+			"userName": "Nom d'utilisateur",
+			"publicProfile": {
+				"title": "Profil public",
+				"description": "Voici ce que les personnes qui cherchent conseil voient de vous.",
+				"appearanceTitle": "Comment les personnes vous voient",
+				"linkTitle": "Comment les personnes vous trouvent"
+			}
 		},
 		"documentation": {
 			"description": "Vous avez des questions ? Vous trouverez dans le manuel des informations détaillées sur les principales fonctions de la plateforme de conseil en ligne.",
@@ -3175,8 +3187,8 @@
 				"description": "Activez votre disponibilité pour voir les demandeurs de conseil anonymes en attente sous « Demandes Live-Chat » dans les premières demandes.",
 				"toggleLabel": "Je suis disponible",
 				"viaSidebar": {
-					"label": "Activer le Live-Chat depuis la barre de menu",
-					"description": "Lorsque cette option est activée, vous activez et désactivez votre disponibilité Live-Chat depuis la barre de menu (barre latérale) au lieu de le faire ici. L'interrupteur de disponibilité ci-dessus est alors désactivé et l'icône du Live-Chat reste visible en permanence dans la barre latérale – un clic ne change que son état, l'icône ne disparaît pas. Si cette option est désactivée, le Live-Chat se pilote comme auparavant uniquement ici, dans Mon profil."
+					"label": "Gérer le Live-Chat depuis la barre de menu",
+					"description": "Vous basculez alors « Je suis disponible » dans la barre de menu, et non plus ici."
 				},
 				"lost": {
 					"title": "Vous n'êtes plus joignable par chat en direct",
@@ -3757,6 +3769,14 @@
 			"overlay": {
 				"headline": "Votre code QR personnel",
 				"info": "Si vous partagez votre code QR avec quelqu'un, cette personne peut le scanner avec l'appareil photo de son téléphone portable pour vous contacter directement. Vous pouvez également télécharger le code."
+			},
+			"dialog": {
+				"title": "Code QR de votre lien de contact",
+				"description": "Les personnes scannent le code avec l’appareil photo de leur téléphone et s’inscrivent directement auprès de vous – par exemple sur un flyer, une affiche ou une carte de visite.",
+				"imageAlt": "Code QR de votre lien de contact",
+				"download": "Télécharger en PNG",
+				"print": "Imprimer",
+				"done": "Terminé"
 			}
 		}
 	},
@@ -6117,7 +6137,13 @@
 			"supervision": "Gérer la supervision",
 			"askerAccount": "Personne conseillée & compte",
 			"settingsLegal": "Paramètres & mentions légales"
-		}
+		},
+		"section": {
+			"withPerson": "Avec la personne",
+			"colleagues": "Impliquer des collègues",
+			"thisChat": "Ce chat"
+		},
+		"legalFooter": "Informations légales"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Nous recherchons une personne de conseil pour vous.",
@@ -7253,7 +7279,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
-					"intro": "Avec « Activer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
+					"intro": "Avec « Gérer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
 				},
 				"queue": {
 					"title": "La file d'attente commune",
