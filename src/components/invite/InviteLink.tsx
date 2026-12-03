@@ -39,7 +39,8 @@ import {
 import { LiveChatEntryRoom } from '../anonymousChat/entryRoom/LiveChatEntryRoom';
 import {
 	mintInviteGuestCredentials,
-	rerollInviteGuestUsername
+	rerollInviteGuestUsername,
+	type InviteGuestCredentials
 } from './inviteLinkIdentity';
 import {
 	InviteSessionResumeError,
@@ -99,6 +100,36 @@ import {
 	isDirectLinkPostcodeMissing
 } from '../directLinkEntry/directLinkPostcode';
 import { DirectLinkPostcodeField } from '../directLinkEntry/DirectLinkPostcodeField';
+
+/* A rolled User-ID can be taken between roll and redeem (409): roll again a
+   few times, like the entry room offers fresh names. */
+const TAKEN_NAME_ATTEMPTS = 3;
+
+/**
+ * Redeem on arrival with a User-ID rolled by the shared generator (ADR-041).
+ * Returns the roll that was accepted, so the courtesy display name is the
+ * display spelling of the same identity, not a second independent roll.
+ */
+const redeemWithRolledName = async (
+	token: string,
+	locale: string
+): Promise<{
+	data: Awaited<ReturnType<typeof redeemInviteLink>>;
+	rolled: Pick<InviteGuestCredentials, 'identity' | 'username'>;
+}> => {
+	let rolled: Pick<InviteGuestCredentials, 'identity' | 'username'> =
+		mintInviteGuestCredentials(locale);
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const data = await redeemInviteLink(token, rolled.username);
+			return { data, rolled };
+		} catch (err) {
+			if (!isTakenGuestName(err) || attempt >= TAKEN_NAME_ATTEMPTS)
+				throw err;
+			rolled = rerollInviteGuestUsername(rolled.identity, locale);
+		}
+	}
+};
 
 /**
  * Landing page for invite links.
@@ -490,7 +521,14 @@ export const InviteLink = () => {
 					setStatus('staff');
 					return;
 				}
-				const data = await redeemInviteLink(token);
+				/* ADR-041 (ORISO-Frontend#2346): only the Frontend rolls guest
+				   names. Whatever this link turns out to be, an account-creating
+				   redeem must carry a User-ID from the shared generator — the
+				   server refuses one without it and never rolls `anon_…`. */
+				const { data, rolled } = await redeemWithRolledName(
+					token,
+					locale
+				);
 
 				if (isRedeemInviteLinkSessionResponse(data)) {
 					/* Left the page while the POST ran: the guest exists now, so
@@ -516,7 +554,11 @@ export const InviteLink = () => {
 					   the room must not wait up to five seconds on a name
 					   the guest is about to confirm or reroll at its door.
 					   That choice wins over this one. */
-					void assignInviteSessionDisplayName(data, locale);
+					void assignInviteSessionDisplayName(
+						data,
+						locale,
+						rolled.identity
+					);
 					setRoomSessionId(data.sessionId);
 					setStatus('room');
 					return;
