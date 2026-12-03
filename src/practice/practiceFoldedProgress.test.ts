@@ -10,7 +10,7 @@ const item = (
 	tourId: string,
 	status: Item['status'],
 	tourVersion = 1
-): Item => ({ tourId, tourVersion, status });
+): Item => ({ tourId, tourVersion, status, surface: 'frontend' });
 
 describe('withFoldedPracticeProgress (FE#2545: "Supervisor hinzufügen" is part of "Fälle übergeben")', () => {
 	it('reads a completed former Supervision card as a completed "Fälle übergeben" of the current version', () => {

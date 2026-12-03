@@ -15,11 +15,9 @@ const isTerminal = (status: ITutorialProgressItem['status']) =>
  * record already says completed or skipped. Read-only: nothing is written,
  * and the old record stays on the server untouched.
  */
-export const withFoldedPracticeProgress = <
-	T extends Pick<ITutorialProgressItem, 'tourId' | 'tourVersion' | 'status'>
->(
-	items: T[]
-): T[] => {
+export const withFoldedPracticeProgress = (
+	items: ITutorialProgressItem[]
+): ITutorialProgressItem[] => {
 	if (
 		!items.some(
 			(item) =>
@@ -29,20 +27,19 @@ export const withFoldedPracticeProgress = <
 	) {
 		return items;
 	}
-	const isCurrentHandover = (item: T) =>
+	const isCurrentHandover = (item: ITutorialProgressItem) =>
 		item.tourId === PRACTICE_CASE_HANDOVER_TOUR_ID &&
 		item.tourVersion === CASE_HANDOVER_TOUR_VERSION;
 	const own = items.find(isCurrentHandover);
 	if (own && isTerminal(own.status)) return items;
-	const record: unknown = {
-		...(own ?? { surface: 'frontend' }),
+	const frontendSurface: Pick<ITutorialProgressItem, 'surface'> = {
+		surface: 'frontend'
+	};
+	const folded: ITutorialProgressItem = {
+		...(own ?? frontendSurface),
 		tourId: PRACTICE_CASE_HANDOVER_TOUR_ID,
 		tourVersion: CASE_HANDOVER_TOUR_VERSION,
 		status: 'completed'
 	};
-	// SAFETY: the record keeps every field of the current one (or the
-	// frontend surface when there is none) and only sets the three picked
-	// keys T is constrained to, so it has the shape of T.
-	const folded = record as T;
 	return [...items.filter((item) => !isCurrentHandover(item)), folded];
 };
