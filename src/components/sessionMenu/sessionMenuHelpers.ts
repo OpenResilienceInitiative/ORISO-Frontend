@@ -220,20 +220,7 @@ export const endTopicDuplicateErrorOverlayItem: OverlayItem = {
 	headline: 'furtherCounselling.duplicate.error',
 	buttonSet: [
 		{
-			label: 'furtherCounselling.recommend.successButton',
-			function: OVERLAY_FUNCTIONS.CLOSE,
-			type: BUTTON_TYPES.PRIMARY
-		}
-	]
-};
-
-/** FE#1876: the recommendation was accepted and posted into the room. */
-export const recommendFurtherCounsellingSuccessOverlayItem: OverlayItem = {
-	svg: CheckIllustration,
-	headline: 'furtherCounselling.recommend.successHeadline',
-	buttonSet: [
-		{
-			label: 'furtherCounselling.recommend.successButton',
+			label: 'app.close',
 			function: OVERLAY_FUNCTIONS.CLOSE,
 			type: BUTTON_TYPES.PRIMARY
 		}

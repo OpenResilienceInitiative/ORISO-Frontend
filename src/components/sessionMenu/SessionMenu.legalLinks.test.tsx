@@ -171,12 +171,10 @@ afterEach(() => {
 
 const openPrivacy = () => {
 	fireEvent.click(screen.getAllByRole('button', { name: 'app.menu' })[0]);
-	// Variant B (24.11.2026): legal links sit in a foldable group.
+	// Variant A (Frank, 2 Dec 2026): the legal links are the card's footer
+	// line, the privacy link reads "Datenschutz".
 	fireEvent.click(
-		screen.getByRole('button', { name: 'sessionMenu.group.settingsLegal' })
-	);
-	fireEvent.click(
-		screen.getByRole('button', { name: /legal\.privacy\.label/ })
+		screen.getByRole('button', { name: 'chatFlyout.dataProtection' })
 	);
 };
 

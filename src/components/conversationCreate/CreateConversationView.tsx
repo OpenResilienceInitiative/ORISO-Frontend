@@ -73,6 +73,7 @@ import { DirectLinkShareDialog } from './directLink/DirectLinkShareDialog';
 import {
 	formatPresetRange,
 	fromInvitationPresetState,
+	fromCirclePresetState,
 	fromOpenLinkPresetState,
 	readPresetRouterState,
 	MEDIUM_FOR_KIND
@@ -189,6 +190,12 @@ const CreateConversationFlow = ({
 		[invitationPreset, location.state]
 	);
 	const presetKind = invitationPreset?.kind ?? openLinkPreset?.kind;
+	/* FE#2744 *6: several advice seekers picked in the calendar's phone
+	   search — the Gesprächskreis opens with their names as a hint. */
+	const circlePreset = useMemo(
+		() => fromCirclePresetState(readPresetRouterState(location.state)),
+		[location.state]
+	);
 
 	const availability = getConversationFormatAvailability(
 		tenantData,
@@ -268,7 +275,7 @@ const CreateConversationFlow = ({
 	}, [editSession, userData?.userId]);
 
 	const [step, setStep] = useState<CreateStep>(() =>
-		isEditMode
+		isEditMode || (circlePreset && availability.circle)
 			? 'circle'
 			: (invitationPreset || openLinkPreset) && directLinkOffered
 				? 'directLink'
@@ -958,6 +965,17 @@ const CreateConversationFlow = ({
 				menuLabel={translate('groupChat.format.panelMenu')}
 				menuDisabled
 			/>
+			{step === 'circle' && circlePreset && !isEditMode && (
+				<p
+					className="conversationCreate__cardText"
+					aria-live="polite"
+					data-testid="circle-preset-note"
+				>
+					{translate('groupChat.format.fromCalendarCircle', {
+						names: circlePreset.names.join(', ')
+					})}
+				</p>
+			)}
 			{step === 'circle' ? (
 				<CircleSettingsView
 					agencyOptions={agencyOptionsFor('circle')}

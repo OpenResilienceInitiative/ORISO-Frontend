@@ -102,6 +102,7 @@ import { useDirectLinkMedia } from '../directLinks/useDirectLinksAllowed';
 import { useAppointmentInvitations } from './useAppointmentInvitations';
 import {
 	MEDIUM_FOR_KIND,
+	toCirclePresetState,
 	toOpenLinkPresetState,
 	type InvitationPreset,
 	type OpenLinkPreset
@@ -835,6 +836,8 @@ export const CalendarPageWired = () => {
 	/* FE#2510 *2: "Neuer Eintrag" without a date — door A's open link. */
 	const createOpenLink = (preset: OpenLinkPreset) =>
 		navigate(CREATE_CHAT_PATH, { state: toOpenLinkPresetState(preset) });
+	const createCircle = (names: string[]) =>
+		navigate(CREATE_CHAT_PATH, { state: toCirclePresetState({ names }) });
 
 	const move = async (entry: CalendarEntry, start: Date, end: Date) => {
 		const slot = {
@@ -864,6 +867,47 @@ export const CalendarPageWired = () => {
 				);
 				await notice('moved', entry.sessionId, start, end, entry);
 			}
+		} finally {
+			afterChange();
+		}
+	};
+
+	/**
+	 * #2733: the edit dialog saves time and Art in one reschedule; the
+	 * conversation hears "verschoben" only when the time changed.
+	 */
+	const edit = async (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => {
+		if (entry.sessionId === undefined) return;
+		const slot: Parameters<typeof apiMoveSessionAppointment>[2] = {
+			startTime: start.toISOString(),
+			endTime: end.toISOString()
+		};
+		if (kind) slot.kind = kindToApi(kind);
+		const timeChanged =
+			new Date(entry.start).getTime() !== start.getTime() ||
+			new Date(entry.end).getTime() !== end.getTime();
+		const edited = (all: CalendarEntry[]) =>
+			all.map((e) =>
+				e.id === entry.id
+					? {
+							...e,
+							start: slot.startTime,
+							end: slot.endTime,
+							kind: kind ?? e.kind
+						}
+					: e
+			);
+		setOwn(edited);
+		setNearby(edited);
+		try {
+			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
+			if (timeChanged)
+				await notice('moved', entry.sessionId, start, end, entry);
 		} finally {
 			afterChange();
 		}
@@ -1492,7 +1536,9 @@ export const CalendarPageWired = () => {
 				onCreateOpenLink={
 					consultant && allowGuestInvite ? createOpenLink : undefined
 				}
+				onCreateCircle={consultant ? createCircle : undefined}
 				onMove={consultant ? move : undefined}
+				onEditAppointment={consultant ? edit : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
 				onEditMeeting={
 					consultant

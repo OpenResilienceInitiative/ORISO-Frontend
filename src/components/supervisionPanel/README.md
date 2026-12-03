@@ -109,8 +109,9 @@ channel is never built for an asker (checklist 9); askers keep threads only.
 
 ### 5. Menu — `src/components/sessionMenu/SessionMenu.tsx`
 
-`useSupervisionPanel()`: entry when `visible`, disabled (not hidden) without
-a side room, unread count in the shortcut slot, click → opens the
+`useSupervisionPanel()`: entry when `visible` and `available` — without a
+side room the row is hidden in this menu, not greyed out (Frank, 2 Dec 2026,
+Variant A; the "disable, never hide" rule still holds elsewhere), unread count in the shortcut slot, click → opens the
 supervision channel (URL). Icon: `supervision_nocirc_400_24px.svg`.
 
 ### 6. Composer — `messageSubmitInterfaceComponent.tsx`

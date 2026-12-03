@@ -11,6 +11,7 @@
  */
 import * as React from 'react';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +50,7 @@ import {
 	type MoveResult
 } from './calendarModel';
 import { CalendarEntryGlyph, SoonBadge, facetOf } from './CalendarEntryGlyph';
+import { SoonAlarmBadge } from './SoonAlarmBadge';
 import type { MoveProposal } from './calendarActions';
 import {
 	dayEdgesOf,
@@ -85,13 +87,9 @@ import {
 	foldsIntoBand,
 	type ColleagueBand
 } from './calendarBands';
-import { CalendarEntryPeek, initialsOf } from './CalendarEntryPeek';
-import {
-	ENTRY_DOT_AVATAR_PX,
-	avatarToneClass,
-	entryAvatarSize
-} from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { CalendarEntryPeek } from './CalendarEntryPeek';
+import { ENTRY_DOT_AVATAR_PX, entryAvatarSize } from './calendarAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
 import { GRID_SLOT_PX } from './calendarZoom';
 import './calendar.styles.scss';
@@ -492,14 +490,13 @@ const dayCellTopInnerClass = (info: { isToday: boolean }) =>
 const LIST_DOT_CLASS = 'calendarView__listDot';
 const LIST_DAY_HEADER_CLASS = 'calendarView__listDay';
 
-/** A colleague's avatar in a band, in the colour of their chip. */
-const BandAvatar = ({ name }: { name: string }) => (
-	<span
-		className={`calendarView__bandAvatar ${avatarToneClass(name)}`}
-		aria-hidden="true"
-	>
-		{initialsOf(name)}
-	</span>
+/** A colleague's avatar in a band, the same as on their chip (#2744). */
+const BandAvatar = ({ colleague }: { colleague: Colleague }) => (
+	<ColleagueAvatar
+		colleague={colleague}
+		size={16}
+		className="calendarView__bandAvatar"
+	/>
 );
 
 const DAY_MS = 86_400_000;
@@ -915,18 +912,27 @@ export const CalendarView = ({
 		);
 		// A 32 px avatar in the time grid leads the box, title and time
 		// beside it; in a list row it sits on the one line.
+		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
+		const listRow = viewType.startsWith('list');
 		const lead =
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
 			!viewType.startsWith('list');
-		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
-		const listRow = viewType.startsWith('list');
 		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
 		const body = (
 			<>
 				<span className="calEntry__line">
 					{!lead && avatar}
-					<span className="calEntry__icon">
+					{/* #2744: in the list the kind sits on a primary plate;
+					    without a person it takes the avatar's place. */}
+					<span
+						className={
+							listRow
+								? `calEntry__icon calEntry__icon--plate${avatar ? '' : ' calEntry__icon--lead'}`
+								: 'calEntry__icon'
+						}
+						data-testid="calendar-entry-icon"
+					>
 						<CalendarEntryGlyph
 							entry={entry}
 							colleague={colleague}
@@ -940,7 +946,9 @@ export const CalendarView = ({
 							? t('calendar.proposal.label')
 							: info.event.title}
 					</span>
-					{!proposal && entry.id === soonId && <SoonBadge />}
+					{!proposal && entry.id === soonId && !listRow && (
+						<SoonBadge start={entry.start} now={now} />
+					)}
 				</span>
 				{proposal && (
 					<span className="calEntry__status">
@@ -976,10 +984,20 @@ export const CalendarView = ({
 						</span>
 						<span className="calEntry__listBody">{body}</span>
 					</button>
+					{/* #2744: in the list the soon state is a button with
+					    the countdown and the alarm menu. */}
+					{!proposal && entry.id === soonId && (
+						<SoonAlarmBadge
+							entryId={entry.id}
+							start={entry.start}
+							now={now}
+						/>
+					)}
 					{openChat && (
 						<button
 							type="button"
 							className="calEntry__chatButton"
+							data-row-action
 							data-cy="calendar-entry-chat"
 							aria-label={t('calendar.list.chatFor', {
 								name: info.event.title
@@ -991,7 +1009,15 @@ export const CalendarView = ({
 							}}
 						>
 							<ChatBubbleOutlineIcon aria-hidden />
-							{t('calendar.entryMenu.chat')}
+							{/* Phone and tablet: the icon and an arrow only, so
+							    the name keeps its room (FE#2744 *6). */}
+							<span className="calEntry__chatLabel">
+								{t('calendar.entryMenu.chat')}
+							</span>
+							<ArrowForwardIcon
+								className="calEntry__chatArrow"
+								aria-hidden
+							/>
 						</button>
 					)}
 				</span>
@@ -1062,7 +1088,7 @@ export const CalendarView = ({
 				>
 					<span className="calendarView__bandLabel">
 						{people.length === 1 && busy[0] && (
-							<BandAvatar name={busy[0].displayName} />
+							<BandAvatar colleague={busy[0]} />
 						)}
 						<span className="calendarView__bandText">
 							{bandLabel(band)}
@@ -1078,7 +1104,7 @@ export const CalendarView = ({
 									key={c.id}
 									className="calendarView__bandPerson"
 								>
-									<BandAvatar name={c.displayName} />
+									<BandAvatar colleague={c} />
 									<span className="calendarView__bandName">
 										{c.displayName}
 									</span>
@@ -1282,6 +1308,10 @@ export const CalendarView = ({
 		if (!entry) return;
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;
+		// A row's own buttons ("Zum Chat", the soon badge) do not open it.
+		const target = jsEvent?.target;
+		if (target instanceof Element && target.closest('[data-row-action]'))
+			return;
 		window.clearTimeout(clickTimer.current);
 		setPeek(null);
 		if (proposal) {
@@ -1424,7 +1454,9 @@ export const CalendarView = ({
 					firstDay={1}
 					nowIndicator
 					allDaySlot
-					allDayText={t('calendar.allDay')}
+					// Phone and tablet: no word in the narrow time axis, the
+					// days get the room (Frank, 2 Dec 2026).
+					allDayText={compact ? '' : t('calendar.allDay')}
 					slotMinTime={hours.min}
 					slotMaxTime={hours.max}
 					// The zoom sets the height; the hour labels must not hold

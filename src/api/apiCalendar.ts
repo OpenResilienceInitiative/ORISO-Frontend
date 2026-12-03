@@ -65,6 +65,12 @@ export interface CalendarColleagueDTO {
 	relation: 'SAME_AGENCY' | 'SAME_TENANT' | 'OTHER_TENANT';
 	/** FE#2305: false = no internal chat possible, on-site appointments only. */
 	internalChat?: boolean | null;
+	/**
+	 * #2744: the avatar the colleague picked in their profile, as on a
+	 * session's consultant. Not sent by UserService yet.
+	 */
+	avatarKind?: string | null;
+	avatarId?: string | null;
 }
 
 export interface CalendarColleaguesDTO {

@@ -102,6 +102,9 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		flex: 1; /* Content takes remaining space */
 		min-height: 0;
 		position: relative;
+
+		// Soft top edge under the header pennants (`_timelineTopFade.scss`).
+		@include timeline-top-fade;
 	}
 
 	.session__content.drag-in-progress * {

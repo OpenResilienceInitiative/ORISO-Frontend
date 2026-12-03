@@ -94,6 +94,40 @@ describe('fontPxToRem', () => {
 		);
 	});
 
+	it('drops the byte-order mark Sass puts in front of compressed non-ASCII CSS', async () => {
+		// Production: sass-loader compiles compressed; a non-ASCII character
+		// makes Sass prepend U+FEFF. Concatenated into a chunk, it glued itself
+		// to the first selector (`﻿.composerToolbar`), which then matched
+		// nothing (dev.oriso.org v2.0.19, composer bar in two rows).
+		const sass = createRequire(import.meta.url)('sass') as {
+			compileString: (
+				source: string,
+				options: { style: 'compressed' }
+			) => { css: string };
+		};
+		const compiled = sass.compileString(
+			'.composerToolbar{/*! text-size: fixed-box — x */display:flex;height:44px;width:44px}',
+			{ style: 'compressed' }
+		).css;
+		expect(compiled.charCodeAt(0)).toBe(0xfeff);
+		const { css } = await postcss([postcssPlugin()]).process(compiled, {
+			from: undefined
+		});
+		expect(css.charCodeAt(0)).not.toBe(0xfeff);
+		expect(css.startsWith('.composerToolbar{display:flex')).toBe(true);
+	});
+
+	it('loud comments in our SCSS stay ASCII (no BOM in compressed output)', async () => {
+		const { readFileSync } = await import('node:fs');
+		const { globSync } = await import('glob');
+		const offenders = globSync('src/**/*.scss').flatMap((file: string) =>
+			[...readFileSync(file, 'utf8').matchAll(/\/\*![\s\S]*?\*\//g)]
+				.filter(([comment]) => /[^\t\n\r -~]/.test(comment))
+				.map(([comment]) => `${file}: ${comment.slice(0, 60)}`)
+		);
+		expect(offenders).toEqual([]);
+	});
+
 	it('rewrites MUI/Emotion output before it is inserted', () => {
 		const css = serialize(
 			compile(

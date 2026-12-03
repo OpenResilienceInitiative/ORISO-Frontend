@@ -4,6 +4,7 @@ import {
 	clampComposerHeight,
 	COMPOSER_MAX_VIEWPORT_FRACTION,
 	getEffectiveComposerHeight,
+	fitsOneRow,
 	getComposerHeightBounds,
 	stepComposerHeight,
 	MIN_TIMELINE_VISIBLE
@@ -247,5 +248,44 @@ describe('getComposerHeightBounds — the timeline keeps its floor (Frank, 14.09
 			viewportHeight: 900
 		});
 		expect(bounds.maxHeight).toBe(600);
+	});
+});
+
+describe('one-row composer (product owner, 02.12.2026)', () => {
+	it('rests at one line on the desktop, focused or not: 90 framed, 56 flush', () => {
+		const desktop = { viewportWidth: 1440, viewportHeight: 900 };
+		expect(
+			getComposerHeightBounds({ ...desktop, oneRow: true }).minHeight
+		).toBe(90);
+		expect(
+			getComposerHeightBounds({ ...desktop, oneRow: true, compact: true })
+				.minHeight
+		).toBe(90);
+		expect(
+			getComposerHeightBounds({ ...desktop, oneRow: true, flush: true })
+				.minHeight
+		).toBe(56);
+		// The phone keeps its own one-line layout.
+		expect(
+			getComposerHeightBounds({
+				viewportWidth: 390,
+				viewportHeight: 844,
+				oneRow: true
+			}).minHeight
+		).toBe(100);
+	});
+
+	it('keeps the bar above the text when the row leaves under 160 px for it', () => {
+		// Main chat at 1440: 863 px field, scroll arrow ~60, tools + send ~400.
+		expect(
+			fitsOneRow({ fieldWidth: 863, startInset: 60, endInset: 400 })
+		).toBe(true);
+		// 320 px side room: 288 px field.
+		expect(
+			fitsOneRow({ fieldWidth: 288, startInset: 60, endInset: 400 })
+		).toBe(false);
+		expect(fitsOneRow({ fieldWidth: 0, startInset: 0, endInset: 0 })).toBe(
+			false
+		);
 	});
 });
