@@ -34,11 +34,15 @@ export const withFoldedPracticeProgress = <
 		item.tourVersion === CASE_HANDOVER_TOUR_VERSION;
 	const own = items.find(isCurrentHandover);
 	if (own && isTerminal(own.status)) return items;
-	const folded = {
+	const record: unknown = {
 		...(own ?? { surface: 'frontend' }),
 		tourId: PRACTICE_CASE_HANDOVER_TOUR_ID,
 		tourVersion: CASE_HANDOVER_TOUR_VERSION,
 		status: 'completed'
-	} as unknown as T;
+	};
+	// SAFETY: the record keeps every field of the current one (or the
+	// frontend surface when there is none) and only sets the three picked
+	// keys T is constrained to, so it has the shape of T.
+	const folded = record as T;
 	return [...items.filter((item) => !isCurrentHandover(item)), folded];
 };

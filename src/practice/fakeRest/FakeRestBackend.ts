@@ -72,6 +72,7 @@ import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
 // The roster as the app reads it: `matrixUserId` is not in the generated DTO.
 import type { Consultant } from '../../api/apiGetAgencyConsultantList';
 import type {
+	CaseHandoverOfferInput,
 	CaseHandoverReason,
 	CaseHandoverRecipient,
 	CaseHandoverStatus
@@ -624,11 +625,11 @@ export const createFakeRestBackend = ({
 		return null;
 	};
 
-	const offerCase = (body: Record<string, unknown> | null) => {
+	const offerCase = (body: CaseHandoverOfferInput | null) => {
 		if (
 			practiceCase.session.status !== STATUS_ACTIVE ||
 			body?.targetConsultantId !== script.cast.colleague.id ||
-			typeof body?.reasonCode !== 'string'
+			!body.reasonCode
 		) {
 			return noContent();
 		}
@@ -647,12 +648,10 @@ export const createFakeRestBackend = ({
 		return ok(offer);
 	};
 
-	const requestAccess = (body: Record<string, unknown> | null) => {
-		if (
-			typeof body?.reasonCode !== 'string' ||
-			typeof body?.explanation !== 'string' ||
-			!body.explanation.trim()
-		) {
+	const requestAccess = (
+		body: Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> | null
+	) => {
+		if (!body?.reasonCode || !body.explanation?.trim()) {
 			return noContent();
 		}
 		if (!accessRequest) {

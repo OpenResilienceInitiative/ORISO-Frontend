@@ -576,7 +576,10 @@ export const SessionsListToolbar = ({
 	// FE#2545: a tour waiting for the found cases moves on once the menu no
 	// longer covers the list. Read through a ref: only the close counts.
 	const searchedRef = React.useRef(false);
-	searchedRef.current = hasTypedQuery || hasSelectedPeople;
+	// Declared before the effect below, so it runs first in the same commit.
+	React.useEffect(() => {
+		searchedRef.current = hasTypedQuery || hasSelectedPeople;
+	}, [hasTypedQuery, hasSelectedPeople]);
 	const wasSearchOpenRef = React.useRef(false);
 	React.useEffect(() => {
 		if (!wasSearchOpenRef.current && isSearchViewOpen) {
