@@ -50,6 +50,11 @@ export interface CallEntryIdentityProps {
 	onUsernameBlur?: () => void;
 	/** No password field: the account's password is generated (#1486). */
 	hidePassword?: boolean;
+	/**
+	 * The person pressed the closed gate without a valid password: the field
+	 * turns red and the password suggest button is filled, the quick way out.
+	 */
+	passwordAttention?: boolean;
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -74,6 +79,7 @@ export const CallEntryIdentity = ({
 	password,
 	onPasswordChange,
 	hidePassword = false,
+	passwordAttention = false,
 	usernameFeedback,
 	onUsernameBlur,
 	usernameEditable = true,
@@ -170,6 +176,7 @@ export const CallEntryIdentity = ({
 						icon={genKeyIcon}
 						label={t('registration.account.suggest.password')}
 						onClick={suggestPassword}
+						filled={passwordAttention}
 					/>
 				)}
 				<IdentitySuggestButton
@@ -221,7 +228,12 @@ export const CallEntryIdentity = ({
 							onPasswordChange(event.target.value)
 						}
 						label={t('registration.account.password.label')}
-						helperText={copy.passwordHelper}
+						helperText={
+							passwordAttention
+								? copy.passwordMissingHint
+								: copy.passwordHelper
+						}
+						error={passwordAttention}
 						type={visible ? 'text' : 'password'}
 						required
 						fullWidth

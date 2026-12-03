@@ -4392,6 +4392,7 @@
 				"audio": "ኣብ ጻውዒት ከምዚ ኢኹም እትርኣዩ።"
 			},
 			"passwordHelper": "ደሓር ናብ መእተዊ መልእኽትኹም ንምምላስ የድልየኩም።",
+			"passwordMissingHint": "በጃኹም መሕለፊ ቓል ኣእትዉ፡ ወይ ኣብ ላዕሊ «መሕለፊ ቓል» ጠውቑ፡ ንሕና ንፈጥረልኩም።",
 			"join": {
 				"video": "ናብ ቪድዮ ጻውዒት ተጸንበሩ",
 				"audio": "ናብ ጻውዒት ተጸንበሩ"
@@ -4406,7 +4407,7 @@
 			"missingName": "User-ID",
 			"missingPassword": "መሕለፊ ቓል",
 			"missingPostcode": "ናይ ፖስታ ኮድ",
-			"missingMicrophone": "ማይክሮፎን",
+			"missingMicrophone": "ማይክሮፎን (በጃኹም ገለ ተዛረቡ)",
 			"allSet": "ኩሉ ድሉው እዩ",
 			"joining": "ይራኸብ ኣሎ …",
 			"waiting": {

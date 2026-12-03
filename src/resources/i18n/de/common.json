@@ -4441,6 +4441,7 @@
 				"audio": "So sieht man Sie im Gespräch."
 			},
 			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
+			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
 			"join": {
 				"video": "Videogespräch beitreten",
 				"audio": "Telefongespräch beitreten"
@@ -4455,7 +4456,7 @@
 			"missingName": "User-ID",
 			"missingPassword": "Passwort",
 			"missingPostcode": "Postleitzahl",
-			"missingMicrophone": "Mikrofon",
+			"missingMicrophone": "Mikrofon (bitte kurz etwas sagen)",
 			"allSet": "Alles bereit",
 			"joining": "Sie werden verbunden …",
 			"waiting": {

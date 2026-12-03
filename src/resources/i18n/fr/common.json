@@ -4418,6 +4418,7 @@
 				"audio": "Voici comment on vous voit pendant l’appel."
 			},
 			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
+			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
 			"join": {
 				"video": "Rejoindre l’appel vidéo",
 				"audio": "Rejoindre l’appel audio"
@@ -4432,7 +4433,7 @@
 			"missingName": "User-ID",
 			"missingPassword": "Mot de passe",
 			"missingPostcode": "Code postal",
-			"missingMicrophone": "Micro",
+			"missingMicrophone": "Micro (dites quelques mots)",
 			"allSet": "Tout est prêt",
 			"joining": "Connexion …",
 			"waiting": {

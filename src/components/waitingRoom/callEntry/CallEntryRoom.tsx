@@ -33,6 +33,7 @@ import {
 import { CallNotice } from './CallNotice';
 import { DevicePicker } from './DevicePicker';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
+import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
 import { VideoCheck } from './VideoCheck';
 import { VoiceCheck } from './VoiceCheck';
 import { useCallEntryCopy } from './callEntryCopy';
@@ -55,7 +56,7 @@ export interface CallEntryAccount {
 }
 
 /** A level above this once means the microphone demonstrably hears. */
-const HEARD_LEVEL = 0.15;
+const HEARD_LEVEL = FIRST_SEGMENT_LEVEL;
 
 export interface CallEntryRoomProps {
 	modality: CallModality;
@@ -133,6 +134,12 @@ export interface CallEntryRoomProps {
 	 */
 	hidePassword?: boolean;
 	/**
+	 * A guest without an account (temporary) whose password field is shown:
+	 * it starts filled with a generated password, so nobody has to type one
+	 * to get in (Dev, 2026-12-03). They may still change it.
+	 */
+	prefillPassword?: boolean;
+	/**
 	 * `false` when the Träger allows no typed names: the account creation
 	 * accepts only a generated User-ID then (ORISO-UserService#1494).
 	 */
@@ -195,6 +202,7 @@ export const CallEntryRoom = ({
 	playTone,
 	checkUsername,
 	hidePassword = false,
+	prefillPassword = false,
 	usernameEditable = true,
 	askPostcode = false,
 	signedIn = false,
@@ -211,8 +219,20 @@ export const CallEntryRoom = ({
 		() => initialUsername ?? toRegistrationUsername(identity)
 	);
 	const [password, setPassword] = useState(() =>
-		hidePassword && !initialPassword ? generatePassword() : initialPassword
+		(hidePassword || prefillPassword) && !initialPassword
+			? generatePassword()
+			: initialPassword
 	);
+	/* The guest switches to "without an account": an empty field fills, a
+	   typed password stays. Adjusted while rendering, not in an effect. */
+	const [prefilledFor, setPrefilledFor] = useState(prefillPassword);
+	if (prefilledFor !== prefillPassword) {
+		setPrefilledFor(prefillPassword);
+		if (prefillPassword && !password) setPassword(generatePassword());
+	}
+	/* A press on the closed gate shows what is missing at its place: the
+	   password field turns red and its suggest button lights up. */
+	const [gatePressed, setGatePressed] = useState(false);
 	const [postcode, setPostcode] = useState('');
 	/* UserService#1662: when the guest switches to "without an account" and
 	   the platform hides that password, the account still needs one that
@@ -238,7 +258,7 @@ export const CallEntryRoom = ({
 	);
 
 	useEffect(() => {
-		if (micOn && micLevel > HEARD_LEVEL) setMicHeard(true);
+		if (micOn && micLevel >= HEARD_LEVEL) setMicHeard(true);
 	}, [micLevel, micOn]);
 
 	// The stream that was heard is gone (the microphone was unplugged) or
@@ -312,6 +332,7 @@ export const CallEntryRoom = ({
 				]
 			: [])
 	];
+	const passwordMissing = !signedIn && !allPasswordCriteriaPass(password);
 	const conditions = [
 		...(signedIn ? [] : accountConditions),
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
@@ -542,6 +563,9 @@ export const CallEntryRoom = ({
 								password={password}
 								onPasswordChange={setPassword}
 								hidePassword={hidePassword}
+								passwordAttention={
+									gatePressed && passwordMissing
+								}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}
@@ -570,8 +594,14 @@ export const CallEntryRoom = ({
 					) : undefined
 				}
 			>
+				{/* The closed gate lets clicks through (pointer-events: none), so
+				    a press lands here and points at what is missing. */}
 				<Box
 					sx={{ width: '100%' }}
+					onClick={() => {
+						if (!ready && !joining && !waiting)
+							setGatePressed(true);
+					}}
 					data-cy-progress={Math.round(
 						(doneCount / conditions.length) * 100
 					)}

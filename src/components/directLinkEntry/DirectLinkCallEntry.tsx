@@ -427,6 +427,7 @@ const DirectLinkCallEntryForm = ({
 				accountContext.temporaryAccount &&
 					accountContext.hidePasswordField
 			)}
+			prefillPassword={Boolean(accountContext.temporaryAccount)}
 			askPostcode={!signedIn && asksDirectLinkPostcode(accountContext)}
 			accountChoice={
 				guestChooses

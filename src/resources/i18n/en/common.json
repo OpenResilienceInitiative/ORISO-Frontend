@@ -4387,6 +4387,7 @@
 				"audio": "This is how others see you in the call."
 			},
 			"passwordHelper": "You need it to get back into your inbox later.",
+			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
 			"join": {
 				"video": "Join video call",
 				"audio": "Join phone call"
@@ -4401,7 +4402,7 @@
 			"missingName": "User-ID",
 			"missingPassword": "Password",
 			"missingPostcode": "Postcode",
-			"missingMicrophone": "Microphone",
+			"missingMicrophone": "Microphone (please say something)",
 			"allSet": "All set",
 			"joining": "Connecting …",
 			"waiting": {

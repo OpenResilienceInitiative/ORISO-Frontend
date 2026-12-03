@@ -68,6 +68,7 @@ export const callEntryCopyOf = (t: TFunction) => {
 		headsetTip: t(`${KEY}.headsetTip`),
 		avatarHint: byModality('avatarHint'),
 		passwordHelper: t(`${KEY}.passwordHelper`),
+		passwordMissingHint: t(`${KEY}.passwordMissingHint`),
 		join: byModality('join'),
 		consent: {
 			heading: t(`${KEY}.consent.heading`),

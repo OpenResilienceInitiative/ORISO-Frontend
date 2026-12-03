@@ -4418,6 +4418,7 @@
 				"audio": "Görüşmede sizi böyle görürler."
 			},
 			"passwordHelper": "Daha sonra gelen kutunuza bununla dönersiniz.",
+			"passwordMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Şifre”ye dokunun, biz bir tane oluşturalım.",
 			"join": {
 				"video": "Görüntülü görüşmeye katıl",
 				"audio": "Sesli görüşmeye katıl"
@@ -4432,7 +4433,7 @@
 			"missingName": "User-ID",
 			"missingPassword": "Şifre",
 			"missingPostcode": "Posta kodu",
-			"missingMicrophone": "Mikrofon",
+			"missingMicrophone": "Mikrofon (lütfen kısaca bir şey söyleyin)",
 			"allSet": "Her şey hazır",
 			"joining": "Bağlanıyor …",
 			"waiting": {
