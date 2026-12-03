@@ -38,6 +38,7 @@ import {
 	type CalendarEntry,
 	type Colleague
 } from '../calendar/calendarModel';
+import '../calendar/calendarDialog.styles.scss';
 import type { CallFeatureGates } from '../call/callFeatureGates';
 import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
 import { useAppointmentNotice } from '../sessionsList/timeline/useAppointmentNotice';

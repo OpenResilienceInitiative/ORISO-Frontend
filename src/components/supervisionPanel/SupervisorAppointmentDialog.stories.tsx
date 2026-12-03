@@ -7,7 +7,6 @@ import {
 	OWN_ENTRIES,
 	STORY_NOW
 } from '../calendar/calendarStoryData';
-import '../calendar/calendar.styles.scss';
 
 /**
  * FE#2494 — "Termin mit Supervisor:in vereinbaren" from the ⋮ menu of the

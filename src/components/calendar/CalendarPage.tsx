@@ -232,6 +232,7 @@ import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
 import { pageSoonAlarm } from './SoonAlarmBadge';
+import './calendarDialog.styles.scss';
 import './calendar.styles.scss';
 import { calendarLocale } from './calendarLocale';
 

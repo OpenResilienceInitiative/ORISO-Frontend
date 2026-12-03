@@ -3847,92 +3847,8 @@ $cal-new-pill-hover: #4b4f51;
 	cursor: pointer;
 }
 
-// --- Dialogs ---
-
-.calendarDialog {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-
-	&--withMonth {
-		@include breakpoint($fromMedium) {
-			flex-direction: row;
-			align-items: flex-start;
-			gap: 32px;
-		}
-	}
-}
-
-.calendarDialog__month {
-	flex: none;
-}
-
-.calendarDialog__fields {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 16px;
-	min-width: 0;
-}
-
-.calendarDialog__times {
-	display: flex;
-	gap: 12px;
-}
-
-.calendarDialog__group {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.calendarDialog__label {
-	color: var(--m3-on-surface-variant, #444748);
-	font-size: 12px;
-	font-weight: 500;
-	line-height: 16px;
-}
-
-// "Art" tiles: appointmentKindTiles.styles.scss (shared with "Termin
-// anlegen" in a 1:1, one invitation flow).
-
-.calendarDialog__weekdays {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-}
-
-.calendarDialog__note,
-.calendarDialog__summary {
-	margin: 0;
-	color: var(--m3-on-surface-variant, #444748);
-	font-size: 13px;
-	line-height: 18px;
-}
-
-// FE#2494: the given colleague (the supervisor of a Supervision room) in
-// place of the choice: a label over the name, like a read-only field.
-.calendarDialog__fixedColleague {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	margin: 0;
-	padding: 8px 16px;
-	border-radius: 8px;
-	background: var(--m3-surface-container, #f0edee);
-}
-
-.calendarDialog__fixedColleagueLabel {
-	color: var(--m3-on-surface-variant, #444748);
-	font-size: 12px;
-	line-height: 16px;
-}
-
-.calendarDialog__fixedColleagueName {
-	color: var(--m3-on-surface, #1b1b1c);
-	font-size: 16px;
-	line-height: 24px;
-}
+// --- Dialogs: calendarDialog.styles.scss, loaded with the forms that use
+// it (the supervision appointment opens outside the calendar page) ---
 
 // "Neuer Eintrag": the tabs Termin | Sperrzeit above the form (prototype
 // v17), a filled segmented button.
@@ -4036,13 +3952,6 @@ $cal-new-pill-hover: #4b4f51;
 		color: var(--m3-outline, #747878);
 		cursor: default;
 	}
-}
-
-.calendarDialog__error {
-	margin: 0;
-	color: var(--m3-error, #ba1a1a);
-	font-size: 13px;
-	line-height: 18px;
 }
 
 .calendarSync__section {
