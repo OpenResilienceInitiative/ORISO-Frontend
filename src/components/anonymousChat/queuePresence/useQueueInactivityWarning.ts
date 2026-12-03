@@ -46,12 +46,19 @@ const NOTICE_SELECTOR = '[data-queue-idle-notice]';
 const activityClocks = new Map<symbol, number>();
 
 /**
+ * Idle time is a duration, so it is measured on a clock the computer cannot
+ * move: a wall-clock jump (NTP, a resumed VM) must not make the server count
+ * an active guest as gone for 15 minutes (code review, Dec 2026).
+ */
+const monotonicNow = (): number => performance.now();
+
+/**
  * Seconds the waiting guest has not used the page, for the enquiry poll: from
  * three minutes on the server counts them inactive since then. Undefined
  * while nobody waits.
  */
 export const queueIdleSeconds = (
-	now: number = Date.now()
+	now: number = monotonicNow()
 ): number | undefined => {
 	const latest = [...activityClocks.values()].pop();
 	return latest === undefined
@@ -176,7 +183,7 @@ export const useQueueInactivityWarning = (
 		let stage: Stage = 'active';
 		let timer: number | null = null;
 		const owner = Symbol('waiting page');
-		let activityAt = Date.now();
+		let activityAt = monotonicNow();
 		const setActivity = (at: number) => {
 			activityAt = at;
 			activityClocks.set(owner, at);
@@ -261,16 +268,16 @@ export const useQueueInactivityWarning = (
 					timer = null;
 					// Measured again: the guest may have been active meanwhile.
 					const due = nextStep();
-					if (due && Date.now() >= due.at) due.run();
+					if (due && monotonicNow() >= due.at) due.run();
 					schedule();
 				},
-				Math.max(0, step.at - Date.now())
+				Math.max(0, step.at - monotonicNow())
 			);
 		};
 
 		const markActive = () => {
 			const wasInactive = stage === 'inactive' || stage === 'lastMinute';
-			setActivity(Date.now());
+			setActivity(monotonicNow());
 			if (stage === 'active') return;
 			stage = 'active';
 			stopQueueAlert();
@@ -298,7 +305,7 @@ export const useQueueInactivityWarning = (
 						stopQueueAlert();
 						document.title = originalTitle;
 					}
-					setActivity(Date.now());
+					setActivity(monotonicNow());
 					stage = 'active';
 					setNotice(null);
 				}

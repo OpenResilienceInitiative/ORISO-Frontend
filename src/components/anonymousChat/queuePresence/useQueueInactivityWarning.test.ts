@@ -324,6 +324,14 @@ describe('a guest idle on the visible waiting page', () => {
 		expect(queueIdleSeconds()).toBe(0);
 	});
 
+	it('is not thrown out by a jump of the computer clock (code review, Dec 2026)', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		advance(10 * 1000);
+		// NTP correction or a resumed VM: the wall clock leaps 20 minutes.
+		vi.setSystemTime(Date.now() + 20 * 60 * 1000);
+		expect(queueIdleSeconds()).toBe(10);
+	});
+
 	it('reports nothing once the guest is no longer waiting', () => {
 		const view = renderHook(
 			({ waiting }) => useQueueInactivityWarning(waiting),
