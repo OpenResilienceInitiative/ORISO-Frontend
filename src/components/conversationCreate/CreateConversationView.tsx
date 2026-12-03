@@ -481,7 +481,16 @@ const CreateConversationFlow = ({
 		apiGetTenantConsultantList()
 			.then((consultants) => {
 				const currentUserId = userData?.userId;
-				const unique = consultants.reduce((acc, consultant) => {
+				// #2783: only colleagues of the circle's Beratungsstelle. A
+				// consultant without agency data is kept (older backend).
+				const ofAgency = consultants.filter(
+					(consultant) =>
+						!consultant.agencies?.length ||
+						consultant.agencies.some(
+							(agency) => agency.id === selectedAgency
+						)
+				);
+				const unique = ofAgency.reduce((acc, consultant) => {
 					if (
 						consultant.consultantId === currentUserId ||
 						acc.some(

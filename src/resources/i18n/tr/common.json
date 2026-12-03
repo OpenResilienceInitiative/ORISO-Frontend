@@ -4366,6 +4366,8 @@
 		"offer": {
 			"title": "Vaka devri",
 			"pending": "Bir meslektaşınız bu danışmanlığı size devretmek istiyor.",
+			"pendingReason": "Gerekçe: {{reason}}",
+			"noRecipients": "Şu anda bu vakayı kimse devralamaz: bu danışma merkezindeki hiçbir meslektaşın bu vakanın konusu yok. Bir yönetici konuyu meslektaşa ekleyebilir.",
 			"accept": "Kabul et",
 			"decline": "Reddet",
 			"awaitingClientConsent": "Kabul ettiniz. Danışan onay verene kadar erişim kapalı kalır.",

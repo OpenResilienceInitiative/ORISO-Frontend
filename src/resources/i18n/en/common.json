@@ -4335,6 +4335,8 @@
 		"offer": {
 			"title": "Case handover",
 			"pending": "A colleague wants to hand this consultation over to you.",
+			"pendingReason": "Reason: {{reason}}",
+			"noRecipients": "Nobody can take over this case right now: no colleague at this agency has the case's topic. An admin can add the topic to the colleague.",
 			"accept": "Accept",
 			"decline": "Decline",
 			"awaitingClientConsent": "You accepted. Access stays locked until the client has consented.",
