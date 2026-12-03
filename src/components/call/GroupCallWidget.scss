@@ -329,6 +329,49 @@
 	}
 }
 
+/*
+ * On a phone the share button sits in the call's compact header, right of
+ * its ⋮, in the 44px place Element Call keeps free (ElementCall
+ * `.hostShareSlot`, Frank 3 Dec): 12px from the top; 16px + the call's
+ * minimise circle (44px + 8px) from the right with host chrome, else left of
+ * this host's own two corner buttons. Drawn as the call's outlined circles,
+ * in "difference" so it reads on the light audio and the dark video header.
+ */
+.group-call-widget--mobile .element-call-share {
+	top: 12px;
+	left: auto;
+	right: calc(16px + 96px);
+	mix-blend-mode: difference;
+
+	.callShare__trigger {
+		height: 44px;
+		width: 44px;
+	}
+
+	.callShare__triggerInner {
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.35);
+		box-sizing: border-box;
+		color: #fff;
+		height: 44px;
+		width: 44px;
+
+		svg {
+			height: 20px;
+			width: 20px;
+		}
+	}
+
+	.callShare__trigger:hover .callShare__triggerInner,
+	.callShare__trigger--active .callShare__triggerInner {
+		background: rgba(255, 255, 255, 0.14);
+	}
+}
+
+.group-call-widget--mobile.group-call-widget--host-chrome .element-call-share {
+	right: calc(16px + 44px + 8px);
+}
+
 .element-call-drag-handle {
 	position: absolute;
 	top: 0;
