@@ -102,6 +102,7 @@ import {
 	CalendarEntryInfo,
 	type CalendarEntryInvitation
 } from './CalendarEntryInfo';
+import { EditAppointmentDialog } from './EditAppointmentDialog';
 import {
 	readEdgeChoice,
 	writeEdgeChoice,
@@ -372,6 +373,17 @@ export interface CalendarPageProps {
 	 * entry back.
 	 */
 	onMove?: (entry: CalendarEntry, start: Date, end: Date) => ChangeResult;
+	/**
+	 * #2733: one's own 1:1 appointment opens as the "Neuer Eintrag" dialog,
+	 * filled in, instead of the Termin-Info page: time and Art change in
+	 * one save. Without it the Termin-Info stays.
+	 */
+	onEditAppointment?: (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => void | boolean | Promise<void>;
 	onCancelAppointment?: (entry: CalendarEntry) => ChangeResult;
 	onRemoveBlocker?: (entry: CalendarEntry) => ChangeResult;
 	/** Weekly hours and the holiday region are stored together. */
@@ -665,6 +677,7 @@ export const CalendarPage = ({
 	onCreateOpenLink,
 	onCreateCircle,
 	onMove,
+	onEditAppointment,
 	onCancelAppointment,
 	onAnswerMeeting,
 	autoAcceptIds,
@@ -2166,6 +2179,33 @@ export const CalendarPage = ({
 					anchor)
 				: null;
 		setInfo(entry);
+	};
+	/** #2733: one's own 1:1 appointment opens as the edit dialog. */
+	const editsInDialog = (entry: CalendarEntry) =>
+		Boolean(onEditAppointment) &&
+		entry.type === 'appointment' &&
+		!entry.meeting &&
+		!entry.requested &&
+		entry.sessionId !== undefined &&
+		entryActions(entry, { ownerId, role, can }).includes('move');
+	const [savingEdit, setSavingEdit] = useState(false);
+	const saveEdit = (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => {
+		const result = run(onEditAppointment?.(entry, start, end, kind), {
+			message: t('calendar.appointmentChanged')
+		});
+		if (result === true) closeInfoRef.current();
+		else if (result instanceof Promise) {
+			setSavingEdit(true);
+			void result.then((ok) => {
+				setSavingEdit(false);
+				if (ok) closeInfoRef.current();
+			});
+		}
 	};
 	const closeInfo = () => {
 		setInfo(null);
@@ -3696,7 +3736,7 @@ export const CalendarPage = ({
 						{body}
 					</div>
 				</div>
-				{liveInfo && (
+				{liveInfo && !editsInDialog(liveInfo) && (
 					<div className="calendarStage__info">
 						<CalendarEntryInfo
 							entry={liveInfo}
@@ -3730,6 +3770,33 @@ export const CalendarPage = ({
 					</div>
 				)}
 			</section>
+			{liveInfo && editsInDialog(liveInfo) && (
+				<EditAppointmentDialog
+					open
+					entry={liveInfo}
+					conversations={conversations}
+					entries={entries}
+					ownerId={ownerId}
+					now={now}
+					fullScreen={compact}
+					saving={savingEdit}
+					onSave={(start, end, kind) =>
+						saveEdit(liveInfo, start, end, kind)
+					}
+					onChat={
+						can.chat
+							? () => openRoom(onOpenChat, liveInfo)
+							: undefined
+					}
+					onCancelAppointment={
+						can.cancel
+							? () => entryAction(liveInfo, 'cancel')
+							: undefined
+					}
+					invitationUrl={invitationOf?.(liveInfo)?.url}
+					onClose={closeInfo}
+				/>
+			)}
 			{besidePanel && !fullscreen && (
 				<div className="calendarPage__beside">{besidePanel}</div>
 			)}

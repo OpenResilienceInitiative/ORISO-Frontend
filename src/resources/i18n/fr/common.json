@@ -8472,7 +8472,14 @@
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
-			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible."
+			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
+			"editTitle": "Modifier le rendez-vous",
+			"editSave": {
+				"none": "Enregistrer",
+				"time": "Déplacer le rendez-vous",
+				"kind": "Changer le type",
+				"both": "Enregistrer les modifications"
+			}
 		},
 		"details": {
 			"start": {
@@ -8500,6 +8507,20 @@
 			"confirm": "Déplacer quand même"
 		},
 		"soon": "Commence bientôt",
+		"soonIn_one": "dans {{count}} min",
+		"soonIn_other": "dans {{count}} min",
+		"alarm": {
+			"menu": "Alarme avant le rendez-vous",
+			"armedLabel": "Alarme activée",
+			"beep": "Alarme sonore",
+			"beepHint": "Bip chaque minute, toutes les 5 secondes la dernière minute",
+			"voice": "Annonce vocale",
+			"voiceHint": "Annonce les minutes : « Encore 3 minutes »",
+			"off": "Désactiver l’alarme",
+			"speak_one": "Encore {{count}} minute",
+			"speak_other": "Encore {{count}} minutes",
+			"speakStart": "Le rendez-vous commence maintenant"
+		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
@@ -9120,7 +9141,8 @@
 				"colleague": "Collègues"
 			},
 			"createCircle": "Créer un cercle de parole"
-		}
+		},
+		"appointmentChanged": "Rendez-vous modifié"
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

@@ -92,6 +92,8 @@ import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
+	/** #2744: another fixed "now" (default `STORY_NOW`, 9:50). */
+	now?: Date;
 	/** FE#2597 *34: the Direkteinladung an appointment came from. */
 	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
@@ -126,6 +128,8 @@ interface HarnessProps {
 	 * calendar, with sample free times of the counsellor.
 	 */
 	freeTimes?: boolean | 'none';
+	/** #2733: one's own appointment opens as the edit dialog. */
+	editInDialog?: boolean;
 }
 
 /**
@@ -206,7 +210,9 @@ const Scenario = ({
 	splitDays,
 	shell = true,
 	freeTimes = false,
-	invitationOf
+	invitationOf,
+	now: fixedNow,
+	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
 	// the desktop layout squeezed into a narrow Storybook canvas broke).
@@ -353,7 +359,7 @@ const Scenario = ({
 			initialFullscreen={fullscreen}
 			initialSwitcherStyle={switcherStyle}
 			initialSplitDays={splitDays}
-			now={STORY_NOW}
+			now={fixedNow ?? STORY_NOW}
 			onCreate={role === 'consultant' ? create : undefined}
 			onMove={(entry, start, end) =>
 				setOwn((all) =>
@@ -367,6 +373,23 @@ const Scenario = ({
 							: e
 					)
 				)
+			}
+			onEditAppointment={
+				editInDialog
+					? (entry, start, end, kind) =>
+							setOwn((all) =>
+								all.map((e) =>
+									e.id === entry.id
+										? {
+												...e,
+												start: start.toISOString(),
+												end: end.toISOString(),
+												...(kind ? { kind } : {})
+											}
+										: e
+								)
+							)
+					: undefined
 			}
 			onCancelAppointment={(entry) =>
 				setOwn((all) => all.filter((e) => e.id !== entry.id))
@@ -775,8 +798,8 @@ export const List: Story = {
 		).toBeTruthy();
 		await expect(links.getByText('Flyer Schule')).toBeTruthy();
 		await expect(canvas.getByTestId('calendar-view')).toBeTruthy();
-		// "Beginnt gleich" stays readable in the list: the row does not take
-		// the red soon fill the red words sit on (review 4589661574).
+		// "Beginnt gleich" stays readable in the list: the row is filled
+		// light (#2744), the badge is a red button on it (review 4589661574).
 		const soonRow = await waitFor(() => {
 			const row = canvasElement.querySelector<HTMLElement>(
 				'.calEntry--listRow.calEntry--soon'
@@ -784,9 +807,11 @@ export const List: Story = {
 			expect(row).not.toBeNull();
 			return row!;
 		});
-		const badge = soonRow.querySelector<HTMLElement>('.calendarSoon')!;
+		const badge = soonRow.querySelector<HTMLElement>(
+			'.calendarSoonButton'
+		)!;
 		await expect(getComputedStyle(soonRow).backgroundColor).not.toBe(
-			getComputedStyle(badge).color
+			getComputedStyle(badge).backgroundColor
 		);
 	}
 };
@@ -3192,7 +3217,7 @@ export const ListRowsTimeAndChat: Story = {
 	play: async ({ canvasElement }) => {
 		const row = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
-				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group)'
+				'.calEntry--listRow.calEntry--appointment:not(.calEntry--k-group):not(.calEntry--soon)'
 			);
 			if (!found) throw new Error('no appointment row yet');
 			return found;
@@ -3354,4 +3379,103 @@ export const ListColleagueColumns: Story = {
 		);
 		await waitFor(() => expect(row).toHaveFocus());
 	}
+};
+
+/**
+ * #2744 checkpoint 2: four minutes before 10:00 the next appointment is
+ * filled (no ring around time and name) and its badge counts down,
+ * "in 4 Min.". The badge opens the alarm menu: a beep that gets
+ * insistent in the last minute, or a spoken countdown.
+ */
+export const ListSoonCountdown: Story = {
+	name: 'List — next appointment counts down, alarm menu (#2744)',
+	args: { initialView: 'list', now: new Date(2026, 10, 16, 9, 56) },
+	play: async ({ canvasElement }) => {
+		const badge = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow [data-cy="calendar-soon"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await expect(badge.textContent).toMatch(/in 4 Min\.|in 4 min/);
+		await expect(badge.closest('.calEntry--soon')).not.toBeNull();
+		await userEvent.click(badge);
+		await findCy('calendar-soon-alarm-beep');
+		await expect(cyEl('calendar-soon-alarm-voice')).toBeTruthy();
+		// The badge does not open the appointment, even after the
+		// double-click wait.
+		await new Promise((resolve) => setTimeout(resolve, 600));
+		await expect(
+			document.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+	}
+};
+
+export const ListSoonCountdownPhone: Story = {
+	name: 'List — countdown and alarm menu, phone 390 px (#2744)',
+	args: {
+		initialView: 'list',
+		compact: true,
+		now: new Date(2026, 10, 16, 9, 56)
+	},
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const badge = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow [data-cy="calendar-soon"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await userEvent.click(badge);
+		await findCy('calendar-soon-alarm-beep');
+	}
+};
+
+/**
+ * #2733 (product owner, 2 Dec 2026): one's own appointment opens as the
+ * "Neuer Eintrag" dialog, filled in — month, Beginn/Ende, Art — instead of
+ * the Termin-Info page. Switching the Art to "Vor Ort" and saving changes the
+ * appointment; "Zum Chat", "Link kopieren" and "Absagen" sit under the form.
+ */
+export const ListRowOpensEditDialog: Story = {
+	name: 'List — own appointment opens the edit dialog (#2733)',
+	args: {
+		initialView: 'list',
+		editInDialog: true,
+		invitationOf: ListRowOpensInfo.args?.invitationOf
+	},
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const page = within(canvasElement.ownerDocument.body);
+		const heading = await page.findByRole('heading', {
+			name: 'Termin bearbeiten'
+		});
+		await waitFor(() => expect(heading).toBeVisible());
+		await expect(
+			canvasElement.querySelector('[data-cy="calendar-entry-info"]')
+		).toBeNull();
+		await userEvent.click(
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="calendar-dialog-kind-onsite"]'
+			)!
+		);
+	}
+};
+
+/** The same on a phone: the dialog fills the screen. */
+export const ListRowOpensEditDialogPhone: Story = {
+	...ListRowOpensEditDialog,
+	name: 'List — own appointment opens the edit dialog, phone (#2733)',
+	globals: phone390Globals
 };

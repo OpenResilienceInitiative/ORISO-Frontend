@@ -8387,7 +8387,14 @@
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
-			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible."
+			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
+			"editTitle": "Edit appointment",
+			"editSave": {
+				"none": "Save",
+				"time": "Move appointment",
+				"kind": "Change type",
+				"both": "Save changes"
+			}
 		},
 		"details": {
 			"start": {
@@ -8415,6 +8422,20 @@
 			"confirm": "Move anyway"
 		},
 		"soon": "Starts soon",
+		"soonIn_one": "in {{count}} min",
+		"soonIn_other": "in {{count}} min",
+		"alarm": {
+			"menu": "Alarm before the appointment",
+			"armedLabel": "Alarm is on",
+			"beep": "Sound alarm",
+			"beepHint": "Beeps every minute, every 5 seconds in the last minute",
+			"voice": "Spoken countdown",
+			"voiceHint": "Announces the minutes: “3 minutes left”",
+			"off": "Alarm off",
+			"speak_one": "{{count}} minute left",
+			"speak_other": "{{count}} minutes left",
+			"speakStart": "The appointment starts now"
+		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",
 		"cancelAsk": {
@@ -9035,7 +9056,8 @@
 				"colleague": "Colleagues"
 			},
 			"createCircle": "Create conversation circle"
-		}
+		},
+		"appointmentChanged": "Appointment changed"
 	},
 	"guestAccountMode": {
 		"label": "Guest account",

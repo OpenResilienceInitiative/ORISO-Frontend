@@ -4721,6 +4721,34 @@ $cal-new-pill-hover: #4b4f51;
 .calEntry.calEntry--listRow {
 	@include calendar-list-card(var(--m3-primary, #a5000a), true);
 
+	// #2744: the row is chosen as a whole, not ringed around its time and
+	// name: keyboard focus fills the card and widens its bar.
+	&:has(.calEntry__listOpen:focus-visible) {
+		background: var(--m3-selected-layer, #f5e6e7) !important;
+
+		&::before {
+			width: 6px;
+		}
+	}
+
+	// #2744: the next appointment is filled, in the light primary role
+	// that stays light in dark mode (its ink is the matching dark role).
+	&.calEntry--soon {
+		background: var(--m3-primary-fixed, #ffdad6) !important;
+		color: var(--m3-on-primary-fixed, #410002) !important;
+
+		.calEntry__listTime,
+		.calEntry__inner,
+		.calEntry__icon {
+			color: var(--m3-on-primary-fixed, #410002);
+		}
+
+		.calEntry__chatButton {
+			border-color: var(--m3-on-primary-fixed-variant, #930008);
+			color: var(--m3-on-primary-fixed-variant, #930008);
+		}
+	}
+
 	// A colleague's row and a blocker keep a quiet bar.
 	&.calEntry--colleague::before,
 	&.calEntry--blocker::before {
@@ -4731,6 +4759,11 @@ $cal-new-pill-hover: #4b4f51;
 .calEntry .calEntry__inner.calEntry__inner--listRow {
 	display: flex;
 	flex-direction: row;
+
+	// #2744: on a phone the soon badge and "Zum Chat" wrap below the
+	// time and person instead of covering them.
+	flex-wrap: wrap;
+	row-gap: 4px;
 	align-items: center;
 	justify-content: flex-start;
 	text-align: start;
@@ -4746,7 +4779,7 @@ $cal-new-pill-hover: #4b4f51;
 	flex: 1 1 auto;
 	align-items: center;
 	gap: 12px;
-	min-width: 0;
+	min-width: min(100%, 220px);
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -4757,7 +4790,9 @@ $cal-new-pill-hover: #4b4f51;
 	text-align: start;
 
 	&:focus-visible {
-		@include control-focus-ring(1px);
+		// The focus indicator is the whole row's fill (`:has(…:focus-visible)`
+		// on `.calEntry--listRow`), not a ring around time and name (#2744).
+		outline: none;
 	}
 }
 
@@ -5409,5 +5444,69 @@ $cal-new-pill-hover: #4b4f51;
 			width: 20px;
 			height: 20px;
 		}
+	}
+}
+
+// #2744: "in 4 Min." in the list is a button: countdown plus the alarm menu.
+.calendarSoonButton {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	height: 32px;
+	padding: 0 12px 0 8px;
+	border: 0;
+	border-radius: 16px;
+	background: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #ffffff);
+	cursor: pointer;
+	font: inherit;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 20px;
+	white-space: nowrap;
+
+	&:hover {
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+	}
+
+	&:focus-visible {
+		@include control-focus-ring-on-fill;
+	}
+
+	&__icon {
+		width: 18px !important;
+		height: 18px !important;
+	}
+
+	&--armed &__icon {
+		animation: calendarSoonRing 1.2s ease-in-out infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&--armed &__icon {
+			animation: none;
+		}
+	}
+}
+
+@keyframes calendarSoonRing {
+	0%,
+	60%,
+	100% {
+		transform: rotate(0);
+	}
+
+	15% {
+		transform: rotate(14deg);
+	}
+
+	30% {
+		transform: rotate(-14deg);
+	}
+
+	45% {
+		transform: rotate(8deg);
 	}
 }
