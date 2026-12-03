@@ -19,6 +19,10 @@ import { LocaleContext } from '../../../globalState';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
+import {
+	isGuestAwayFromQueue,
+	useQueueInactivityWarning
+} from '../queuePresence/useQueueInactivityWarning';
 import { apiGetConsultantAvailability } from '../../../api/apiGetConsultantAvailability';
 import { apiGetConsentText } from '../../../api/apiGetConsentText';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
@@ -543,6 +547,10 @@ const LiveChatEntryRoomContent = ({
 			setStage('access');
 	}, [stage, available, availabilityUnknown]);
 
+	useQueueInactivityWarning(
+		stage === 'waiting' && !accepted && sessionId !== null
+	);
+
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
 		if (stage !== 'waiting' || accepted || sessionId === null)
@@ -582,7 +590,11 @@ const LiveChatEntryRoomContent = ({
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
 				})
 				.catch(() => undefined);
-		const refresh = () => pollOnce(fetchPoll);
+		// Hidden page: no sign of life, so the server calls the guest asleep
+		// after 15 seconds and the warning tells them (Staging demo, Dec 2026).
+		const refresh = () => {
+			if (!isGuestAwayFromQueue()) pollOnce(fetchPoll);
+		};
 		refresh();
 		const timer = window.setInterval(refresh, POLL_MS);
 		return () => {

@@ -7743,8 +7743,7 @@
 			"inactiveTitle": "Inaktiv – Ihr Platz wird gehalten",
 			"inactiveSpeech": "Sie sind in der Warteschlange gerade nicht aktiv. Kommen Sie zurück, dann behalten Sie Ihren Platz. Nach 15 Minuten verfällt er.",
 			"lastMinuteTitle": "Noch 1 Minute – kommen Sie zurück",
-			"lastMinuteSpeech": "Noch eine Minute. Kommen Sie jetzt zurück, sonst verfällt Ihr Platz in der Warteschlange.",
-			"welcomeBack": "Willkommen zurück. Ihr Platz in der Warteschlange ist erhalten."
+			"lastMinuteSpeech": "Noch eine Minute. Kommen Sie jetzt zurück, sonst verfällt Ihr Platz in der Warteschlange."
 		}
 	},
 	"calls": {

@@ -3439,8 +3439,7 @@
 			"inactiveTitle": "Inaktiv – dein Platz wird gehalten",
 			"inactiveSpeech": "Du bist in der Warteschlange gerade nicht aktiv. Komm zurück, dann behältst du deinen Platz. Nach 15 Minuten verfällt er.",
 			"lastMinuteTitle": "Noch 1 Minute – komm zurück",
-			"lastMinuteSpeech": "Noch eine Minute. Komm jetzt zurück, sonst verfällt dein Platz in der Warteschlange.",
-			"welcomeBack": "Willkommen zurück. Dein Platz in der Warteschlange ist erhalten."
+			"lastMinuteSpeech": "Noch eine Minute. Komm jetzt zurück, sonst verfällt dein Platz in der Warteschlange."
 		}
 	},
 	"inviteLink": {

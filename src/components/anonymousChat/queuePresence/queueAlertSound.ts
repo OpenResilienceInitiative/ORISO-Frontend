@@ -1,0 +1,95 @@
+/**
+ * The guest's audible queue warning (Staging demo, Dec 2026): a short
+ * two-tone chime and a spoken sentence in the guest's language. Browsers only
+ * play sound after the page was touched once, so `unlockQueueAudio` runs on
+ * the guest's first touch; without sound support this stays silent.
+ */
+let context: AudioContext | null = null;
+
+const audioContextClass = (): typeof AudioContext | null =>
+	window.AudioContext ?? null;
+
+export const unlockQueueAudio = (): void => {
+	const Context = audioContextClass();
+	if (!Context) return;
+	try {
+		context ??= new Context();
+		void context.resume();
+	} catch {
+		context = null;
+	}
+};
+
+const tone = (
+	audio: AudioContext,
+	frequency: number,
+	start: number,
+	duration: number
+) => {
+	const oscillator = audio.createOscillator();
+	const gain = audio.createGain();
+	oscillator.type = 'sine';
+	oscillator.frequency.value = frequency;
+	gain.gain.setValueAtTime(0.0001, start);
+	gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+	gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+	oscillator.connect(gain).connect(audio.destination);
+	oscillator.start(start);
+	oscillator.stop(start + duration + 0.02);
+};
+
+export const playQueueAlert = (): void => {
+	if (!context) return;
+	try {
+		void context.resume();
+		const now = context.currentTime;
+		tone(context, 660, now, 0.22);
+		tone(context, 880, now + 0.26, 0.32);
+	} catch {
+		// No sound: the tab title still says it.
+	}
+};
+
+/** i18n language ("de@informal", "en") → a speech language tag. */
+const SPEECH_TAGS = new Map([
+	['de', 'de-DE'],
+	['en', 'en-GB'],
+	['fr', 'fr-FR'],
+	['ru', 'ru-RU'],
+	['tr', 'tr-TR'],
+	['ti', 'ti-ER']
+]);
+
+/** i18n language ("de@informal", "en") → a speech language tag. */
+export const speechLanguageOf = (language: string | undefined): string => {
+	const base = (language ?? 'de').split('@')[0].split('-')[0];
+	return SPEECH_TAGS.get(base) ?? base;
+};
+
+export const speakQueueAlert = (text: string, lang: string): void => {
+	const synth = window.speechSynthesis;
+	if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+	try {
+		synth.cancel();
+		const utterance = new SpeechSynthesisUtterance(text);
+		utterance.lang = lang;
+		utterance.rate = 0.95;
+		const prefix = lang.split('-')[0];
+		const voice = synth
+			.getVoices()
+			.find((candidate) => candidate.lang?.startsWith(prefix));
+		if (voice) utterance.voice = voice;
+		// After the chime, not over it.
+		window.setTimeout(() => synth.speak(utterance), 700);
+	} catch {
+		// No speech: the chime and the tab title remain.
+	}
+};
+
+export const stopQueueAlert = (): void => {
+	try {
+		window.speechSynthesis?.cancel();
+	} catch {
+		// Nothing to stop.
+	}
+};

@@ -7753,8 +7753,7 @@
 			"inactiveTitle": "Inactif – votre place est gardée",
 			"inactiveSpeech": "Vous n'êtes pas actif dans la file d'attente. Revenez et vous gardez votre place. Après 15 minutes, elle est libérée.",
 			"lastMinuteTitle": "Encore 1 minute – revenez",
-			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, sinon votre place dans la file d'attente sera libérée.",
-			"welcomeBack": "Bon retour. Votre place dans la file d'attente est conservée."
+			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, sinon votre place dans la file d'attente sera libérée."
 		}
 	},
 	"calls": {

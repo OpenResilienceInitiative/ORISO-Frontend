@@ -7668,8 +7668,7 @@
 			"inactiveTitle": "Inactive – your place is held",
 			"inactiveSpeech": "You are not active in the queue right now. Come back and you keep your place. After 15 minutes it is released.",
 			"lastMinuteTitle": "1 minute left – come back",
-			"lastMinuteSpeech": "One minute left. Come back now, or your place in the queue will be released.",
-			"welcomeBack": "Welcome back. Your place in the queue is kept."
+			"lastMinuteSpeech": "One minute left. Come back now, or your place in the queue will be released."
 		}
 	},
 	"calls": {
