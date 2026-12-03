@@ -95,6 +95,7 @@
 	overflow: hidden;
 	width: min(520px, calc(100vw - 24px));
 	height: min(320px, calc(100vh - 24px));
+	height: min(320px, calc(100dvh - 24px));
 	display: flex;
 	flex-direction: column;
 	position: relative;
@@ -358,6 +359,12 @@
 	}
 }
 
+/*
+ * ElementCall#208: `vh` on iOS Safari is the tall viewport with the browser
+ * bars hidden, so the bars covered the call's own toolbar (mute, hang up).
+ * `dvh` is the viewport as it is now; the `vh` line before stays for browsers
+ * without it. Every call-panel height below follows that pair.
+ */
 @media (width <= 640px) {
 	.group-call-widget {
 		border-radius: 12px;
@@ -367,6 +374,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
@@ -380,6 +388,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
@@ -508,6 +517,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
