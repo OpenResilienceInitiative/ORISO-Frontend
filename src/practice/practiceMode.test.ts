@@ -56,6 +56,7 @@ describe('practice mode (module-level core)', () => {
 		expect([...PRACTICE_TOUR_IDS]).toEqual([
 			ACCEPT,
 			SUPERVISION,
+			'consultant-case-handover',
 			'consultant-live-chat',
 			'consultant-group-circle',
 			'consultant-calendar',

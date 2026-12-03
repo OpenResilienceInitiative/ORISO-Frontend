@@ -300,7 +300,7 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
 	const de = (key: string) => resolveKey(deTranslations, key) as string;
 
-	it('is the topic tour "Supervision" under the old card id, version 2, practice only', () => {
+	it('keeps Supervision as its own hosted practice topic tour', () => {
 		expect(tour.id).toBe('consultant-practice-supervision');
 		// Version 2 (PO, 25 Nov): new for everyone, also who completed the
 		// old card (version 1).
