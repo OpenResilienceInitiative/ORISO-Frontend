@@ -26,8 +26,12 @@ vi.mock('react-i18next', () => ({
 	})
 }));
 
-const { ASLEEP_AFTER_MS, LAST_MINUTE_AFTER_MS, useQueueInactivityWarning } =
-	await import('./useQueueInactivityWarning');
+const {
+	ASLEEP_AFTER_MS,
+	LAST_MINUTE_AFTER_MS,
+	useQueueInactivityWarning,
+	useQueueReadyAnnouncement
+} = await import('./useQueueInactivityWarning');
 
 /*
  * Staging demo, Dec 2026: a guest who leaves the waiting page (another tab,
@@ -146,5 +150,63 @@ describe('a guest waiting in the live-chat queue', () => {
 			document.dispatchEvent(new Event('pointerdown'));
 		});
 		expect(sound.unlockQueueAudio).toHaveBeenCalled();
+	});
+
+	it('is told on return that they are active again, after having been inactive', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		expect(view.result.current.backFromInactive).toBe(false);
+
+		setHidden(true);
+		vi.advanceTimersByTime(ASLEEP_AFTER_MS);
+		setHidden(false);
+		expect(view.result.current.backFromInactive).toBe(true);
+
+		act(() => view.result.current.dismissBack());
+		expect(view.result.current.backFromInactive).toBe(false);
+	});
+
+	it('a short look elsewhere needs no "active again"', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		setHidden(true);
+		vi.advanceTimersByTime(ASLEEP_AFTER_MS - 1000);
+		setHidden(false);
+		expect(view.result.current.backFromInactive).toBe(false);
+	});
+});
+
+describe('the counsellor takes the guest', () => {
+	it('announces that the conversation is ready, once', () => {
+		const view = renderHook(
+			({ accepted }) => useQueueReadyAnnouncement(accepted),
+			{ initialProps: { accepted: false } }
+		);
+		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+
+		view.rerender({ accepted: true });
+		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
+		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
+			'liveChat.queue.readySpeech',
+			'de-DE'
+		);
+		expect(document.title).toBe('liveChat.queue.readyTitle');
+
+		view.rerender({ accepted: true });
+		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
+	});
+
+	it('gives the tab its title back once the guest looks', () => {
+		const view = renderHook(
+			({ accepted }) => useQueueReadyAnnouncement(accepted),
+			{ initialProps: { accepted: false } }
+		);
+		setHidden(true);
+		view.rerender({ accepted: true });
+		setHidden(false);
+		expect(document.title).toBe('Beratung');
+	});
+
+	it('says nothing for a chat that was already running on load', () => {
+		renderHook(() => useQueueReadyAnnouncement(true));
+		expect(sound.playQueueAlert).not.toHaveBeenCalled();
 	});
 });

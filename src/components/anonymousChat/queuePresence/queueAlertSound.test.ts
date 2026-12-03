@@ -106,3 +106,46 @@ describe('the spoken queue warning', () => {
 		expect(() => speakQueueAlert('Hallo', 'de-DE')).not.toThrow();
 	});
 });
+
+describe('the voice of the spoken warning', () => {
+	const stubSpeech = (voices: { lang: string }[]) => {
+		vi.useFakeTimers();
+		const speak = vi.fn();
+		vi.stubGlobal('speechSynthesis', {
+			cancel: vi.fn(),
+			speak,
+			getVoices: () => voices
+		});
+		vi.stubGlobal(
+			'SpeechSynthesisUtterance',
+			class {
+				lang = '';
+				rate = 1;
+				voice: unknown = null;
+				constructor(public text: string) {}
+			}
+		);
+		return speak;
+	};
+
+	it('speaks with a voice of the guest’s language', () => {
+		const speak = stubSpeech([{ lang: 'en-GB' }, { lang: 'de-DE' }]);
+		speakQueueAlert('Hallo', 'de-DE');
+		vi.advanceTimersByTime(1000);
+		expect(speak.mock.calls[0][0].voice).toEqual({ lang: 'de-DE' });
+	});
+
+	it('stays silent rather than read the text with a foreign voice', () => {
+		const speak = stubSpeech([{ lang: 'de-DE' }, { lang: 'en-GB' }]);
+		speakQueueAlert('ሰላም', 'ti-ER');
+		vi.advanceTimersByTime(1000);
+		expect(speak).not.toHaveBeenCalled();
+	});
+
+	it('lets the browser choose while its voices are still loading', () => {
+		const speak = stubSpeech([]);
+		speakQueueAlert('Hallo', 'de-DE');
+		vi.advanceTimersByTime(1000);
+		expect(speak).toHaveBeenCalledTimes(1);
+	});
+});

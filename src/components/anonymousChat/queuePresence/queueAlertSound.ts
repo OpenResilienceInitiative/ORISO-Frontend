@@ -96,9 +96,14 @@ export const speakQueueAlert = (text: string, lang: string): void => {
 		utterance.lang = lang;
 		utterance.rate = 0.95;
 		const prefix = lang.split('-')[0];
-		const voice = synth
-			.getVoices()
-			.find((candidate) => candidate.lang?.startsWith(prefix));
+		const voices = synth.getVoices();
+		const voice = voices.find((candidate) =>
+			candidate.lang?.startsWith(prefix)
+		);
+		// No voice for this language (often Tigrinya): a foreign voice would
+		// garble the text, so the chime and the tab title speak alone. While
+		// the browser still loads its voices, it picks one by `lang`.
+		if (voices.length > 0 && !voice) return;
 		if (voice) utterance.voice = voice;
 		// After the chime, not over it.
 		pendingSpeech = window.setTimeout(() => {

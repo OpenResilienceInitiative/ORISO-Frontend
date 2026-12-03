@@ -7665,10 +7665,15 @@
 		},
 		"queue": {
 			"asleep": "Asleep · place held {{time}}",
-			"inactiveTitle": "Inactive – your place is held",
-			"inactiveSpeech": "You are not active in the queue right now. Come back and you keep your place. After 15 minutes it is released.",
-			"lastMinuteTitle": "1 minute left – come back",
-			"lastMinuteSpeech": "One minute left. Come back now, or your place in the queue will be released."
+			"inactiveTitle": "Inactive – others are now served before you",
+			"inactiveSpeech": "Attention: you have been set to inactive in the queue because you left the page. While you are inactive, others are served before you. Come back within 15 minutes to keep your place.",
+			"lastMinuteTitle": "1 minute left – or you will be signed out",
+			"lastMinuteSpeech": "One minute left. Please come back now. Otherwise your access will be deleted and you will have to register again.",
+			"backActive": "You are active again. Your place in the queue was kept.",
+			"readyTitle": "Conversation ready – please join",
+			"readySpeech": "Your conversation is ready. Please join the live chat now.",
+			"expiredNotice": "You were inactive for too long. Your access has been deleted. Please register again.",
+			"expiredNoticeClose": "Close"
 		},
 		"archive": {
 			"deletedBy": "Deleted by {{date}} at the latest"

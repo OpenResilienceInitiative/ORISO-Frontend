@@ -1,9 +1,17 @@
 import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
-import { useQueueInactivityWarning } from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+import {
+	useQueueInactivityWarning,
+	useQueueReadyAnnouncement
+} from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+import { QueueBackNotice } from '../anonymousChat/queuePresence/QueueBackNotice';
 import {
 	acceptedWhileAway,
 	startQueueGuestPoll
 } from '../anonymousChat/queuePresence/queueGuestPoll';
+import {
+	isQueueGone,
+	leaveExpiredQueue
+} from '../anonymousChat/queuePresence/queueExpiry';
 import { useGuestLiveChatEnd } from './guestLiveChatEnd';
 import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
@@ -1523,12 +1531,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		pseudonymStorageKey
 	]);
 
-	useQueueInactivityWarning(
+	const queueInactivity = useQueueInactivityWarning(
 		isInAnonymousWaitingQueuePhase &&
 			Boolean(activeSession.item?.id) &&
 			!enquiryClosed &&
 			!consultantAccepted
 	);
+	useQueueReadyAnnouncement(consultantAccepted);
 
 	/**
 	 * Poll the live anonymous-enquiry details while the asker is in the
@@ -1560,6 +1569,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (cancelled || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: details })) {
+						cancelled = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					/* DONE/IN_ARCHIVE: the enquiry was finished server-side.
 					   Consultants can never see or accept it — stop polling
 					   and show the closed notice instead of queue position
@@ -1600,8 +1615,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						}
 					}
 				})
-				.catch(() => {
-					/* swallow — UI falls back to "Wird verbunden …" */
+				.catch((error: Error) => {
+					/* The access is deleted: the place ran out meanwhile.
+					   Anything else: swallow — UI falls back to "Wird
+					   verbunden …" */
+					if (cancelled || !isQueueGone({ error })) return;
+					cancelled = true;
+					void leaveExpiredQueue(sessionId);
 				});
 		};
 		/* Poll every 4s so acceptance feels real-time without reload. Hidden
@@ -4588,6 +4608,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									)}
 								</div>
 							)}
+							<QueueBackNotice
+								open={queueInactivity.backFromInactive}
+								onClose={queueInactivity.dismissBack}
+							/>
 							<WaitingQueueActionBar
 								queuePosition={queuePeopleAhead}
 								onOpenCalmCompanion={handleOpenCalmCompanion}

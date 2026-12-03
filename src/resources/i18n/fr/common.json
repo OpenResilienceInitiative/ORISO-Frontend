@@ -7750,10 +7750,15 @@
 		},
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",
-			"inactiveTitle": "Inactif – votre place est gardée",
-			"inactiveSpeech": "Vous n'êtes pas actif dans la file d'attente. Revenez et vous gardez votre place. Après 15 minutes, elle est libérée.",
-			"lastMinuteTitle": "Encore 1 minute – revenez",
-			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, sinon votre place dans la file d'attente sera libérée."
+			"inactiveTitle": "Inactif – les autres passent maintenant avant vous",
+			"inactiveSpeech": "Attention : vous avez été mis en inactif dans la file d'attente, car vous avez quitté la page. Tant que vous êtes inactif, les autres passent avant vous. Revenez dans les 15 minutes pour garder votre place.",
+			"lastMinuteTitle": "Encore 1 minute – sinon vous serez déconnecté",
+			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
+			"backActive": "Vous êtes de nouveau actif. Votre place dans la file d'attente a été gardée.",
+			"readyTitle": "Conversation prête – veuillez rejoindre",
+			"readySpeech": "Votre conversation est prête. Veuillez rejoindre le chat en direct maintenant.",
+			"expiredNotice": "Vous êtes resté inactif trop longtemps. Votre accès a été supprimé. Veuillez vous inscrire à nouveau.",
+			"expiredNoticeClose": "Fermer"
 		},
 		"archive": {
 			"deletedBy": "Supprimé au plus tard le {{date}}"

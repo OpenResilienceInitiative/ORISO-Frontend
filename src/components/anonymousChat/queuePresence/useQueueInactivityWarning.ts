@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	playQueueAlert,
@@ -25,14 +25,26 @@ export const LAST_MINUTE_AFTER_MS = 14 * 60 * 1000;
  * page is hidden (`startQueueGuestPoll`), so the server and this warning
  * agree on who is asleep.
  */
-export const useQueueInactivityWarning = (waiting: boolean): void => {
+export interface QueueInactivity {
+	/** Back on the page after having been inactive: say they are active again. */
+	backFromInactive: boolean;
+	dismissBack: () => void;
+}
+
+export const useQueueInactivityWarning = (
+	waiting: boolean
+): QueueInactivity => {
 	const { t: translate, i18n } = useTranslation();
+	// Back after having been inactive: the page tells them they are active again.
+	const [backFromInactive, setBackFromInactive] = useState(false);
+	const dismissBack = useCallback(() => setBackFromInactive(false), []);
 
 	useEffect(() => {
 		if (!waiting) return undefined;
 		const lang = speechLanguageOf(i18n?.language);
 		const originalTitle = document.title;
 		const timers: number[] = [];
+		let hiddenSince: number | null = null;
 
 		const warn = (kind: 'inactive' | 'lastMinute') => {
 			document.title = translate(`liveChat.queue.${kind}Title`);
@@ -45,6 +57,7 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 		const onVisibility = () => {
 			clear();
 			if (document.hidden) {
+				hiddenSince = Date.now();
 				timers.push(
 					window.setTimeout(() => warn('inactive'), ASLEEP_AFTER_MS),
 					window.setTimeout(
@@ -56,6 +69,12 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 			}
 			stopQueueAlert();
 			document.title = originalTitle;
+			if (
+				hiddenSince !== null &&
+				Date.now() - hiddenSince >= ASLEEP_AFTER_MS
+			)
+				setBackFromInactive(true);
+			hiddenSince = null;
 		};
 		const onTouch = () => unlockQueueAudio();
 		// Waiting starts right after the guest's click: prepare sound now.
@@ -75,4 +94,36 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 			document.title = originalTitle;
 		};
 	}, [waiting, translate, i18n?.language]);
+
+	return { backFromInactive: waiting && backFromInactive, dismissBack };
+};
+
+/**
+ * The counsellor took the guest (Staging demo, Dec 2026): a chime, "Ihr
+ * Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei." in the
+ * guest's language, and the tab title, so a guest in another tab comes
+ * back. Once, on the change; not for a chat already running on load.
+ */
+export const useQueueReadyAnnouncement = (accepted: boolean): void => {
+	const { t: translate, i18n } = useTranslation();
+	const wasAccepted = useRef(accepted);
+
+	useEffect(() => {
+		const justAccepted = accepted && !wasAccepted.current;
+		wasAccepted.current = accepted;
+		if (!justAccepted) return undefined;
+		const originalTitle = document.title;
+		document.title = translate('liveChat.queue.readyTitle');
+		playQueueAlert();
+		speakQueueAlert(
+			translate('liveChat.queue.readySpeech'),
+			speechLanguageOf(i18n?.language)
+		);
+		const onVisibility = () => {
+			if (!document.hidden) document.title = originalTitle;
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		return () =>
+			document.removeEventListener('visibilitychange', onVisibility);
+	}, [accepted, translate, i18n?.language]);
 };

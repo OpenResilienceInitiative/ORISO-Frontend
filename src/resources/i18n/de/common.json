@@ -7740,10 +7740,15 @@
 		},
 		"queue": {
 			"asleep": "Schläft · Platz noch {{time}}",
-			"inactiveTitle": "Inaktiv – Ihr Platz wird gehalten",
-			"inactiveSpeech": "Sie sind in der Warteschlange gerade nicht aktiv. Kommen Sie zurück, dann behalten Sie Ihren Platz. Nach 15 Minuten verfällt er.",
-			"lastMinuteTitle": "Noch 1 Minute – kommen Sie zurück",
-			"lastMinuteSpeech": "Noch eine Minute. Kommen Sie jetzt zurück, sonst verfällt Ihr Platz in der Warteschlange."
+			"inactiveTitle": "Inaktiv – andere kommen jetzt vor Ihnen dran",
+			"inactiveSpeech": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie die Seite verlassen haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Kommen Sie innerhalb von 15 Minuten zurück, dann behalten Sie Ihren Platz.",
+			"lastMinuteTitle": "Noch 1 Minute – sonst werden Sie abgemeldet",
+			"lastMinuteSpeech": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
+			"backActive": "Sie sind wieder aktiv. Ihr Platz in der Warteschlange wurde gehalten.",
+			"readyTitle": "Gespräch bereit – bitte beitreten",
+			"readySpeech": "Ihr Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei.",
+			"expiredNotice": "Sie waren zu lange inaktiv. Ihr Zugang wurde gelöscht. Bitte registrieren Sie sich neu.",
+			"expiredNoticeClose": "Schließen"
 		},
 		"archive": {
 			"deletedBy": "Wird spätestens am {{date}} gelöscht"

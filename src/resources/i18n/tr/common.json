@@ -7750,10 +7750,15 @@
 		},
 		"queue": {
 			"asleep": "Uykuda · yer {{time}} korunuyor",
-			"inactiveTitle": "Etkin değil – yeriniz korunuyor",
-			"inactiveSpeech": "Şu anda sırada etkin değilsiniz. Geri dönün, yerinizi koruyun. 15 dakika sonra yeriniz boşaltılır.",
-			"lastMinuteTitle": "1 dakika kaldı – geri dönün",
-			"lastMinuteSpeech": "Bir dakika kaldı. Şimdi geri dönün, yoksa sıradaki yeriniz boşaltılacak."
+			"inactiveTitle": "Etkin değil – şimdi başkaları sizden önce alınıyor",
+			"inactiveSpeech": "Dikkat: Sayfadan ayrıldığınız için sırada etkin değil olarak işaretlendiniz. Etkin olmadığınız sürece başkaları sizden önce alınır. Yerinizi korumak için 15 dakika içinde geri dönün.",
+			"lastMinuteTitle": "1 dakika kaldı – yoksa oturumunuz kapatılacak",
+			"lastMinuteSpeech": "Bir dakika kaldı. Lütfen şimdi geri dönün. Aksi halde erişiminiz silinecek ve yeniden kayıt olmanız gerekecek.",
+			"backActive": "Yeniden etkinsiniz. Sıradaki yeriniz korundu.",
+			"readyTitle": "Görüşme hazır – lütfen katılın",
+			"readySpeech": "Görüşmeniz hazır. Lütfen şimdi canlı sohbete katılın.",
+			"expiredNotice": "Çok uzun süre etkin değildiniz. Erişiminiz silindi. Lütfen yeniden kayıt olun.",
+			"expiredNoticeClose": "Kapat"
 		},
 		"archive": {
 			"deletedBy": "En geç {{date}} tarihinde silinir"

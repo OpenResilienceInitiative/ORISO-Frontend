@@ -19,11 +19,17 @@ import { LocaleContext } from '../../../globalState';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
-import { useQueueInactivityWarning } from '../queuePresence/useQueueInactivityWarning';
+import {
+	useQueueInactivityWarning,
+	useQueueReadyAnnouncement
+} from '../queuePresence/useQueueInactivityWarning';
+import { QueueBackNotice } from '../queuePresence/QueueBackNotice';
 import {
 	acceptedWhileAway,
 	startQueueGuestPoll
 } from '../queuePresence/queueGuestPoll';
+import { isQueueGone, leaveExpiredQueue } from '../queuePresence/queueExpiry';
+import { QueueExpiredNotice } from '../queuePresence/QueueExpiredNotice';
 import { apiGetConsultantAvailability } from '../../../api/apiGetConsultantAvailability';
 import { apiGetConsentText } from '../../../api/apiGetConsentText';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
@@ -548,9 +554,10 @@ const LiveChatEntryRoomContent = ({
 			setStage('access');
 	}, [stage, available, availabilityUnknown]);
 
-	useQueueInactivityWarning(
+	const queueInactivity = useQueueInactivityWarning(
 		stage === 'waiting' && !accepted && sessionId !== null
 	);
+	useQueueReadyAnnouncement(accepted);
 
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
@@ -566,6 +573,12 @@ const LiveChatEntryRoomContent = ({
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (stop || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: d })) {
+						stop = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					if (typeof d?.peopleAhead === 'number')
 						setAhead(d.peopleAhead);
 					const nextAvailable =
@@ -590,7 +603,12 @@ const LiveChatEntryRoomContent = ({
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
 				})
-				.catch(() => undefined);
+				.catch((error: Error) => {
+					// The access is deleted: the place ran out meanwhile.
+					if (stop || !isQueueGone({ error })) return;
+					stop = true;
+					void leaveExpiredQueue(sessionId);
+				});
 		// Hidden page: no sign of life, so the server calls the guest asleep
 		// after 15 seconds and the warning tells them (Staging demo, Dec 2026).
 		const stopPolling = startQueueGuestPoll({
@@ -821,6 +839,12 @@ const LiveChatEntryRoomContent = ({
 					/>
 				)}
 			</EntryRoomView>
+			{/* Back here after being too long inactive in the queue. */}
+			<QueueExpiredNotice />
+			<QueueBackNotice
+				open={queueInactivity.backFromInactive}
+				onClose={queueInactivity.dismissBack}
+			/>
 		</EntryRoomShell>
 	);
 };

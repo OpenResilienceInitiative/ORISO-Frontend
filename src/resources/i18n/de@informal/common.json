@@ -3436,10 +3436,15 @@
 			"deleteConfirmText": "Dein Zugang wird beendet und kann nicht wiederhergestellt werden. Der Chat wird spätestens nach 48 Stunden gelöscht."
 		},
 		"queue": {
-			"inactiveTitle": "Inaktiv – dein Platz wird gehalten",
-			"inactiveSpeech": "Du bist in der Warteschlange gerade nicht aktiv. Komm zurück, dann behältst du deinen Platz. Nach 15 Minuten verfällt er.",
-			"lastMinuteTitle": "Noch 1 Minute – komm zurück",
-			"lastMinuteSpeech": "Noch eine Minute. Komm jetzt zurück, sonst verfällt dein Platz in der Warteschlange."
+			"inactiveTitle": "Inaktiv – andere kommen jetzt vor dir dran",
+			"inactiveSpeech": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du die Seite verlassen hast. Solange du inaktiv bist, kommen andere vor dir dran. Komm innerhalb von 15 Minuten zurück, dann behältst du deinen Platz.",
+			"lastMinuteTitle": "Noch 1 Minute – sonst wirst du abgemeldet",
+			"lastMinuteSpeech": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren.",
+			"backActive": "Du bist wieder aktiv. Dein Platz in der Warteschlange wurde gehalten.",
+			"readyTitle": "Gespräch bereit – bitte beitreten",
+			"readySpeech": "Dein Gespräch ist bereit. Bitte tritt jetzt dem Live-Chat bei.",
+			"expiredNotice": "Du warst zu lange inaktiv. Dein Zugang wurde gelöscht. Bitte registriere dich neu.",
+			"expiredNoticeClose": "Schließen"
 		}
 	},
 	"inviteLink": {

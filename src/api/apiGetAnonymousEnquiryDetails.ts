@@ -17,6 +17,11 @@ export interface AnonymousEnquiryDetails {
 	 */
 	agencyId?: number | null;
 	mainTopicId?: number | null;
+	/**
+	 * The guest was inactive in the queue longer than the hold window: the
+	 * place ran out and the access is deleted (Staging demo, Dec 2026).
+	 */
+	queueExpired?: boolean | null;
 }
 
 /**
