@@ -188,8 +188,7 @@ function build(
 
 /**
  * `startedAt` is the press (`performance.now()` time). The scene is built
- * only shortly before anything shows (`LOGIN_MATRIX_BUILD_AFTER_MS`), yet its
- * timeline still counts from the press.
+ * from the frame after it, and its timeline counts from the press.
  */
 export function startLoginMatrix(form: HTMLElement, startedAt?: number) {
 	const T = LOGIN_MATRIX_TIMING;

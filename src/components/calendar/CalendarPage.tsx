@@ -182,8 +182,8 @@ import {
 	VIEW_ICON,
 	type SlotChoice
 } from './calendarMenus';
-import { initialsOf } from './CalendarEntryPeek';
 import { avatarToneClass } from './calendarAvatar';
+import { ColleagueAvatar } from './CalendarPersonAvatar';
 import { useCreatedFlash } from './useCreatedFlash';
 import { HoverScrollArrows } from '../hoverScrollArrows/HoverScrollArrows';
 import type {
@@ -226,7 +226,7 @@ import {
 	type CalendarBandCardProps
 } from './CalendarBandCard';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import type { QuickKind } from './calendarQuickEntry';
+import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
 import { pageSoonAlarm } from './SoonAlarmBadge';
@@ -865,17 +865,27 @@ export const CalendarPage = ({
 		.filter(Boolean) as Colleague[];
 	const facetVisible = (facet: CalendarEntryFacet) =>
 		facetShown(facet, onlyFacets, hiddenFacets);
+	/** #2744: the name typed in quick entry's "Mit wem?". */
+	const [quickNames, setQuickNames] = useState<string[]>([]);
 	const visible = useMemo(
 		() =>
 			entries.filter(
 				(e) =>
 					(e.ownerId === ownerId ||
 						shownColleagues.includes(e.ownerId)) &&
-					facetVisible(facetOf(e))
+					facetVisible(facetOf(e)) &&
+					entryFitsNames(e, quickNames)
 			),
 		// facetVisible reads the two facet lists
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[entries, ownerId, shownColleagues, onlyFacets, hiddenFacets]
+		[
+			entries,
+			ownerId,
+			shownColleagues,
+			onlyFacets,
+			hiddenFacets,
+			quickNames
+		]
 	);
 	/** One's own column of the list, when colleagues have theirs. */
 	const ownVisible = useMemo(
@@ -2798,12 +2808,12 @@ export const CalendarPage = ({
 								{t('calendar.people.meAvatar')}
 							</span>
 							{shown.map((c) => (
-								<span
+								<ColleagueAvatar
 									key={c.id}
-									className={`calendarStage__avatar ${avatarToneClass(c.displayName)}`}
-								>
-									{initialsOf(c.displayName)}
-								</span>
+									colleague={c}
+									size={compact ? 40 : 52}
+									className="calendarStage__avatar"
+								/>
 							))}
 						</span>
 						<span className="calendarStage__title">
@@ -3032,12 +3042,20 @@ export const CalendarPage = ({
 			onClick={onClick}
 			data-cy={`calendar-person-${id}`}
 		>
-			<span
-				className={`calendarStage__personAvatar ${colleague ? avatarToneClass(name) : avatarToneClass('', true)}`}
-				aria-hidden="true"
-			>
-				{colleague ? initialsOf(name) : t('calendar.people.meAvatar')}
-			</span>
+			{colleague ? (
+				<ColleagueAvatar
+					colleague={colleague}
+					size={24}
+					className="calendarStage__personAvatar"
+				/>
+			) : (
+				<span
+					className={`calendarStage__personAvatar ${avatarToneClass('', true)}`}
+					aria-hidden="true"
+				>
+					{t('calendar.people.meAvatar')}
+				</span>
+			)}
 			<span>{colleague ? name : t('calendar.people.me')}</span>
 			{colleague && chipHint(colleague) && (
 				<span className="calendarStage__agency">
@@ -3458,6 +3476,7 @@ export const CalendarPage = ({
 		freeHoursState,
 		onRetryFreeHours,
 		onMoreDetails: moreDetails,
+		onQuickNameQuery: setQuickNames,
 		onWorkingHours: editHours
 			? () => setDialog({ type: 'workingHours' })
 			: undefined
@@ -3617,6 +3636,13 @@ export const CalendarPage = ({
 					saving={savingEdit}
 					onSave={(start, end, kind) =>
 						saveEdit(liveInfo, start, end, kind)
+					}
+					onStart={
+						entryActions(liveInfo, { ownerId, role, can }).includes(
+							'start'
+						)
+							? () => entryAction(liveInfo, 'start')
+							: undefined
 					}
 					onChat={
 						can.chat

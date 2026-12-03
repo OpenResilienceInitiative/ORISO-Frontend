@@ -15,6 +15,10 @@ import { SupervisionPanelContext } from '../supervisionPanel/SupervisionPanelCon
 import { AUTHORITIES, ModalProvider, UserDataContext } from '../../globalState';
 import { counsellorUserData } from '../chatStage/__storybook__/chatStageFixtures';
 import type { UserDataInterface } from '../../globalState/interfaces';
+import {
+	LegalLinksContext,
+	type TProvidedLegalLink
+} from '../../globalState/provider/LegalLinksProvider';
 import './sessionMenu.styles.scss';
 
 const hasUserInitiatedStopOrLeaveRequest = {
@@ -49,8 +53,29 @@ const stageFrame = (Story: React.ComponentType) => (
 	</div>
 );
 
+/* Plain labels, like the app's configured links: Datenschutz and Impressum
+   are the footer line of the card (Variant A, Frank, 2 Dec 2026). */
+const storyLegalLinks: TProvidedLegalLink[] = [
+	{
+		label: 'Datenschutzerklärung',
+		registration: true,
+		getUrl: () => 'https://oriso.example/datenschutz'
+	} as TProvidedLegalLink,
+	{
+		label: 'Impressum',
+		registration: true,
+		getUrl: () => 'https://oriso.example/impressum'
+	} as TProvidedLegalLink
+];
+
+const withLegalLinks = (children: React.ReactNode) => (
+	<LegalLinksContext.Provider value={storyLegalLinks}>
+		{children}
+	</LegalLinksContext.Provider>
+);
+
 const withStage = (Story: React.ComponentType) => (
-	<ChatStageProviders>{stageFrame(Story)}</ChatStageProviders>
+	<ChatStageProviders>{withLegalLinks(stageFrame(Story))}</ChatStageProviders>
 );
 
 // The menu reads the session and router; the stage provides them (#1338).
@@ -292,11 +317,9 @@ export const CallsInTheKebabMenu: Story = {
 				'[data-icon-id="ui-icon:notification-settings:base"]'
 			)
 		).not.toBeNull();
-		await expect(
-			rowNamed('Rat einholen')?.querySelector(
-				'[data-icon-id="ui-icon:persons-two:base"]'
-			)
-		).not.toBeNull();
+		// Variant A (Frank, 2 Dec 2026): hidden, not greyed out, while the
+		// advice request is switched off.
+		await expect(rowNamed('Rat einholen')).toBeUndefined();
 		await expect(
 			rowNamed('Archivieren')?.querySelector(
 				'[data-icon-id="sidebar-icon:inbox:outline"]'
@@ -602,5 +625,135 @@ export const TeamChatOnWithSwitchOff: Story = {
 			)
 		);
 		await expect(args.onSwitchTeamChatOff).not.toHaveBeenCalled();
+	}
+};
+
+const withUnavailableSupervisionStage = (Story: React.ComponentType) => (
+	<ChatStageProviders>
+		<SupervisionPanelContext.Provider
+			value={{
+				visible: true,
+				available: false,
+				isExpanded: false,
+				unreadCount: 0,
+				expand: () => {}
+			}}
+		>
+			{withLegalLinks(stageFrame(Story))}
+		</SupervisionPanelContext.Provider>
+	</ChatStageProviders>
+);
+
+const centreY = (element: Element) => {
+	const box = element.getBoundingClientRect();
+	return box.top + box.height / 2;
+};
+
+/**
+ * Variant A (Frank, 2 Dec 2026): one flat list in three named sections —
+ * "Mit der Person", "Kolleg:innen einbeziehen", "Dieser Chat" — with no
+ * foldable group. "Rat einholen" and an unavailable Supervision row are
+ * hidden, not greyed out. Archivieren is one line. Datenschutz and Impressum
+ * are a quiet footer line of text links that open the legal text. Icons sit
+ * centred on the title line.
+ */
+export const VariantASections: Story = {
+	name: 'Variant A — three sections, legal footer',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: {
+		hasUserInitiatedStopOrLeaveRequest,
+		isAskerInfoAvailable: true
+	},
+	decorators: [withUnavailableSupervisionStage],
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		const labels = Array.from(
+			flyout.querySelectorAll<HTMLElement>(
+				'.chatMenuDropdown__labelledSection:not([hidden]) > .chatMenuDropdown__groupLabel'
+			)
+		);
+		await expect(labels.map((label) => label.textContent)).toEqual([
+			'Mit der Person',
+			'Kolleg:innen einbeziehen',
+			'Dieser Chat'
+		]);
+		// (the flyout fades in — wait for it)
+		for (const label of labels)
+			await waitFor(() => expect(label).toBeVisible());
+		// No foldable group any more.
+		await expect(flyout.querySelector('[aria-expanded]')).toBeNull();
+		await expect(
+			flyout.querySelector('.chatMenuDropdown__groupToggle')
+		).toBeNull();
+		// Hidden instead of greyed out.
+		await expect(
+			flyout.querySelector('[data-cy="session-menu-request-advice"]')
+		).toBeNull();
+		await expect(
+			flyout.querySelector('[data-cy="session-menu-supervision-panel"]')
+		).toBeNull();
+
+		const rows = Array.from(
+			flyout.querySelectorAll<HTMLElement>('.chatMenuDropdown__item')
+		);
+		// Archivieren: title only, one line.
+		const archive = rows.find(
+			(row) => row.textContent?.trim() === 'Archivieren'
+		);
+		await expect(archive).toBeDefined();
+		await expect(
+			archive!.querySelector('.chatMenuDropdown__itemDescription')
+		).toBeNull();
+		await expect(
+			archive!
+				.querySelector('.chatMenuDropdown__itemTitle')!
+				.getClientRects().length
+		).toBe(1);
+
+		// Icons: centred on the title (within 1 px) — a one-line row centres
+		// both, a row with a description keeps the icon on the title line.
+		const withIcon = rows.filter(
+			(row) =>
+				row.querySelector('.chatMenuDropdown__itemIcon') &&
+				row.querySelector('.chatMenuDropdown__itemTitle')
+		);
+		await expect(withIcon.length).toBeGreaterThan(3);
+		for (const row of withIcon) {
+			const icon = row.querySelector('.chatMenuDropdown__itemIcon')!;
+			const title = row.querySelector('.chatMenuDropdown__itemTitle')!;
+			await expect(
+				Math.abs(centreY(icon) - centreY(title))
+			).toBeLessThanOrEqual(1);
+			if (!row.querySelector('.chatMenuDropdown__itemDescription')) {
+				await expect(
+					Math.abs(centreY(icon) - centreY(row))
+				).toBeLessThanOrEqual(1);
+			}
+		}
+
+		// Legal: a footer line of two text links, no icons, last in the card.
+		const footer = flyout.querySelector<HTMLElement>(
+			'[data-cy="session-menu-legal-footer"]'
+		)!;
+		await expect(footer).not.toBeNull();
+		await expect(flyout.lastElementChild).toBe(footer);
+		await expect(footer.querySelector('svg')).toBeNull();
+		const links = Array.from(footer.querySelectorAll('button'));
+		await expect(links.map((link) => link.textContent)).toEqual([
+			'Datenschutz',
+			'Impressum'
+		]);
+		await expect(
+			rows.some((row) =>
+				/Datenschutz|Impressum/.test(row.textContent ?? '')
+			)
+		).toBe(false);
+		// The links open the legal text: the menu makes way for the modal.
+		await userEvent.click(links[1]);
+		await waitFor(() => expect(flyout.style.display).toBe('none'));
+		await waitFor(() =>
+			expect(document.body.textContent).toContain('Impressum')
+		);
 	}
 };

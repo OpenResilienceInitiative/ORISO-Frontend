@@ -36,6 +36,7 @@ $control-hover-elevation: 0 1px 3px rgba(0, 0, 0, 0.3);
 
 // Room-header call controls — one size for the chat header AND the side room
 @import './headerCallButtons';
+@import './timelineTopFade';
 
 // Floating action button — one look for every FAB (channel switcher, tour launcher)
 @import './floatingActionButton';
@@ -242,6 +243,7 @@ $section_margin_top_xlarge: 80px;
 $background-color-e2ee-hint: #cee7d5;
 $border-radius-e2ee-hint: 4px;
 $border-color-e2ee-hint: $form-success;
+$bottom-sheet-elevation: 0 -4px 16px rgba(12, 12, 13, 0.1);
 $box-border-radius: 8px;
 $button-auto-close-color: $light-red;
 $button-border-radius: $grid-base-three;

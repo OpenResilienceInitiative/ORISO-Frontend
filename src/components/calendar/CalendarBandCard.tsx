@@ -32,8 +32,7 @@ import {
 import type { ColleagueBand } from './calendarBands';
 import type { CalendarEntry, Colleague } from './calendarModel';
 import { CalendarEntryGlyph } from './CalendarEntryGlyph';
-import { initialsOf } from './CalendarEntryPeek';
-import { avatarToneClass } from './calendarAvatar';
+import { ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale } from './calendarLocale';
 import { useEntryKindLabel, useRangeFormat } from './useEntryLabel';
 
@@ -64,13 +63,12 @@ export interface CalendarBandCardProps {
 	variant: 'side' | 'menu';
 }
 
-const Avatar = ({ name }: { name: string }) => (
-	<span
-		className={`calendarBandCard__avatar ${avatarToneClass(name)}`}
-		aria-hidden="true"
-	>
-		{initialsOf(name)}
-	</span>
+const Avatar = ({ colleague }: { colleague: Colleague }) => (
+	<ColleagueAvatar
+		colleague={colleague}
+		size={24}
+		className="calendarBandCard__avatar"
+	/>
 );
 
 export const CalendarBandCard = ({
@@ -171,7 +169,7 @@ export const CalendarBandCard = ({
 							data-testid={`calendar-band-person-${colleague.id}`}
 						>
 							<p className="calendarBandCard__who">
-								<Avatar name={name} />
+								<Avatar colleague={colleague} />
 								<span className="calendarBandCard__name">
 									{name}
 								</span>
@@ -284,7 +282,7 @@ export const CalendarBandCard = ({
 									key={colleague.id}
 									className="calendarBandCard__chip"
 								>
-									<Avatar name={colleague.displayName} />
+									<Avatar colleague={colleague} />
 									{colleague.displayName}
 								</li>
 							))}

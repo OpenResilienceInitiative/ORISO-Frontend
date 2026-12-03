@@ -187,3 +187,27 @@ export const downloadNeutralGroupChatIcs = (ics: string): void => {
 	anchor.remove();
 	window.setTimeout(() => URL.revokeObjectURL(url), 0);
 };
+
+/** iPhone and iPad, including iPadOS that reports itself as a Mac. */
+export const isAppleMobile = (
+	nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator
+): boolean =>
+	/iPad|iPhone|iPod/.test(nav.userAgent) ||
+	(/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1);
+
+/**
+ * #2733: on iPhone and iPad the file opens straight in Calendar — Safari
+ * shows "Zum Kalender hinzufügen" for a `text/calendar` page — instead of
+ * landing in Downloads. Elsewhere it downloads; a click on it adds it.
+ */
+export const openNeutralIcs = (
+	ics: string,
+	nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator,
+	go: (url: string) => void = (url) => window.location.assign(url)
+): void => {
+	if (isAppleMobile(nav)) {
+		go(`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`);
+		return;
+	}
+	downloadNeutralGroupChatIcs(ics);
+};

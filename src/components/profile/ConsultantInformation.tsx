@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { useCallback, useContext, useState, useEffect } from 'react';
-import { ReactComponent as CopyIcon } from '../../resources/img/icons/documents.svg';
-import { ReactComponent as InfoIcon } from '../../resources/img/icons/i.svg';
+import { useCallback, useContext, useEffect, useId, useState } from 'react';
+import { Button as MuiButton } from '@mui/material';
+import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -13,8 +13,9 @@ import {
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
-import { Tooltip } from '../tooltip/Tooltip';
-import { GenerateQrCode } from '../generateQrCode/GenerateQrCode';
+import { CopyLinkField } from '../qrCodeShareDialog/CopyLinkField';
+import { QrCodeShareDialog } from '../qrCodeShareDialog/QrCodeShareDialog';
+import { useResponsive } from '../../hooks/useResponsive';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
 import { apiPutConsultantData } from '../../api/apiPutConsultantData';
@@ -22,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
 import { ProfileValueRow } from './ProfileValueRow';
+import { DisplayNameSettings } from './DisplayNameSettings';
 import {
 	buildPersonalRegistrationLink,
 	isValidPublicSlug,
@@ -33,6 +35,7 @@ export const ConsultantInformation = () => {
 	const { t: translate } = useTranslation();
 	const { userData, reloadUserData } = useContext(UserDataContext);
 	const { addNotification } = useContext(NotificationsContext);
+	const sectionId = useId();
 	const [isSlugEditEnabled, setIsSlugEditEnabled] = useState(false);
 	const [editedPublicSlug, setEditedPublicSlug] = useState('');
 	const [isSlugSaveDisabled, setIsSlugSaveDisabled] = useState(true);
@@ -120,6 +123,11 @@ export const ConsultantInformation = () => {
 		userData.publicSlug
 	]);
 
+	const isConsultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
+	// The link itself shows the active name, so only pending and rejected need a line.
 	const publicSlugStatusText =
 		userData.publicSlugStatus === 'PENDING' && userData.pendingPublicSlug
 			? translate('profile.data.publicSlug.status.pending', {
@@ -127,44 +135,71 @@ export const ConsultantInformation = () => {
 				})
 			: userData.publicSlugStatus === 'REJECTED'
 				? translate('profile.data.publicSlug.status.rejected')
-				: userData.publicSlug
-					? translate('profile.data.publicSlug.status.active', {
-							slug: userData.publicSlug
-						})
-					: translate('profile.data.publicSlug.status.empty');
+				: null;
 
 	return (
-		<div>
+		<div className="profile__publicProfile">
 			<div className="profile__content__title">
 				<div className="flex flex--fd-row flex--jc-sb">
 					<Headline
 						className="pr--3"
-						text={translate('profile.data.title.information')}
+						text={translate('profile.data.publicProfile.title')}
 						semanticLevel="5"
 					/>
 				</div>
-				{hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) && (
+				<Text
+					text={translate('profile.data.publicProfile.description')}
+					type="standard"
+					className="tertiary"
+				/>
+			</div>
+			{/* #2734: everything advice seekers see in one card. The display
+			    name (displayName) is what they read in the conversation; the
+			    link name (publicSlug) is only the end of the contact link. */}
+			<section
+				className="profile__publicSection"
+				aria-labelledby={`${sectionId}-appearance`}
+				data-testid="profile-public-appearance"
+			>
+				<h3
+					id={`${sectionId}-appearance`}
+					className="profile__publicSection__title"
+				>
+					{translate('profile.data.publicProfile.appearanceTitle')}
+				</h3>
+				{isConsultant && (
+					<>
+						<DisplayNameSettings embedded />
+						<p className="profile__contactLink__hint">
+							{translate(
+								'profile.securityPrivacy.displayNameDescription'
+							)}
+						</p>
+					</>
+				)}
+				<ProfileAvatarChoice />
+			</section>
+			{isConsultant && (
+				<section
+					className="profile__publicSection profile__contactLink"
+					aria-labelledby={`${sectionId}-link`}
+					data-testid="profile-contact-link"
+				>
+					<h3
+						id={`${sectionId}-link`}
+						className="profile__publicSection__title"
+					>
+						{translate('profile.data.publicProfile.linkTitle')}
+					</h3>
 					<PersonalRegistrationLink
 						consultantIdentifier={
 							userData.publicSlug || userData.userId
 						}
-						className="profile__user__personal_link mb--1"
 					/>
-				)}
-			</div>
-			<div>
-				<Text
-					text={translate('profile.data.info.public')}
-					type="standard"
-					className="tertiary"
-				/>
-				<ProfileAvatarChoice />
-			</div>
-			{hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) && (
-				<div className="mt--2">
-					{/* #2558 B3: value row with "Ändern"/"Festlegen" instead of the pencil. */}
+					{/* The name at the end of the same link (ORISO-UserService#1534):
+					    one link, so its name sits right under it. */}
 					{isSlugEditEnabled ? (
-						<>
+						<div className="profile__contactLink__slugEdit">
 							<Text
 								text={translate(
 									'profile.data.publicSlug.info',
@@ -189,7 +224,28 @@ export const ConsultantInformation = () => {
 								onValueIsValid={handleValidPublicSlug}
 								maxLength={PUBLIC_SLUG_MAX_LENGTH}
 							/>
-						</>
+							<div className="editableData__buttonSet editableData__buttonSet--edit">
+								<Button
+									item={{
+										label: translate(
+											'profile.data.edit.button.cancel'
+										),
+										type: BUTTON_TYPES.LINK
+									}}
+									buttonHandle={handleCancelSlugEditButton}
+								/>
+								<Button
+									item={{
+										label: translate(
+											'profile.data.edit.button.save'
+										),
+										type: BUTTON_TYPES.LINK,
+										disabled: isSlugSaveDisabled
+									}}
+									buttonHandle={handleSaveSlugEditButton}
+								/>
+							</div>
+						</div>
 					) : (
 						<ProfileValueRow
 							label={translate('profile.data.publicSlug.label')}
@@ -204,35 +260,14 @@ export const ConsultantInformation = () => {
 							testId="publicSlug-row"
 						/>
 					)}
-					<Text
-						text={publicSlugStatusText}
-						type="standard"
-						className="tertiary"
-					/>
-					{isSlugEditEnabled && (
-						<div className="editableData__buttonSet editableData__buttonSet--edit">
-							<Button
-								item={{
-									label: translate(
-										'profile.data.edit.button.cancel'
-									),
-									type: BUTTON_TYPES.LINK
-								}}
-								buttonHandle={handleCancelSlugEditButton}
-							/>
-							<Button
-								item={{
-									label: translate(
-										'profile.data.edit.button.save'
-									),
-									type: BUTTON_TYPES.LINK,
-									disabled: isSlugSaveDisabled
-								}}
-								buttonHandle={handleSaveSlugEditButton}
-							/>
-						</div>
-					)}
-				</div>
+					<p
+						className="profile__contactLink__hint"
+						data-testid="publicSlug-status"
+					>
+						{publicSlugStatusText ??
+							translate('profile.data.publicSlug.hint')}
+					</p>
+				</section>
 			)}
 		</div>
 	);
@@ -240,15 +275,20 @@ export const ConsultantInformation = () => {
 
 type PersonalRegistrationLinkProps = {
 	consultantIdentifier: string;
-	className: string;
 };
 
+/**
+ * The counsellor's personal registration link: what it is for in one line,
+ * the full link with "Kopieren", and "QR-Code" for a dialog with download and
+ * print. Copying confirms with the app's snackbar.
+ */
 const PersonalRegistrationLink = ({
-	consultantIdentifier,
-	className
+	consultantIdentifier
 }: PersonalRegistrationLinkProps) => {
 	const { t: translate } = useTranslation();
 	const settings = useAppConfig();
+	const { untilL } = useResponsive();
+	const [isQrOpen, setIsQrOpen] = useState(false);
 
 	const { addNotification } = useContext(NotificationsContext);
 	const registrationLink = buildPersonalRegistrationLink(
@@ -256,81 +296,97 @@ const PersonalRegistrationLink = ({
 		consultantIdentifier
 	);
 
-	const copyRegistrationLink = useCallback(async () => {
-		const confirmCopy = () => {
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'profile.data.personal.registrationLink.notification.title'
-				),
-				text: translate(
-					'profile.data.personal.registrationLink.notification.text'
-				)
-			});
-		};
-		try {
-			// Clipboard API first; it is missing on plain http and can be refused.
-			await navigator.clipboard.writeText(registrationLink);
-			confirmCopy();
-		} catch {
-			await copyTextToClipboard(registrationLink, confirmCopy);
-		}
-	}, [registrationLink, addNotification, translate]);
+	const copyRegistrationLink = useCallback(
+		async (link: string) => {
+			const confirmCopy = () => {
+				addNotification({
+					notificationType: NOTIFICATION_TYPE_SUCCESS,
+					title: translate(
+						'profile.data.personal.registrationLink.notification.title'
+					),
+					text: translate(
+						'profile.data.personal.registrationLink.notification.text'
+					)
+				});
+			};
+			try {
+				// Clipboard API first; it is missing on plain http and can be refused.
+				await navigator.clipboard.writeText(link);
+				confirmCopy();
+			} catch {
+				await copyTextToClipboard(link, confirmCopy);
+			}
+		},
+		[addNotification, translate]
+	);
 
 	return (
-		<div className={className}>
-			{/* The full link, so counsellors can see (and select) what they hand out. */}
-			<p className="profile__user__personal_link__url text--tertiary mt--1">
-				{registrationLink}
+		<>
+			<p className="profile__contactLink__description">
+				{translate(
+					'profile.data.personal.registrationLink.description'
+				)}
 			</p>
-			<div className="flex flex--wrap flex--ai-c flex-xl--nowrap">
-				<div className="mt--1">
-					<GenerateQrCode
-						url={registrationLink}
-						filename={'kontaktlink'}
-						headline={translate(`qrCode.personal.overlay.headline`)}
-						text={translate(`qrCode.personal.overlay.info`)}
-					/>
-				</div>
-				<div className="flex flex--ai-c flex--nowrap mt--1">
-					<button
-						type="button"
-						className="text--right text--nowrap mr--1 text--tertiary primary button-as-link"
-						tabIndex={0}
-						onClick={copyRegistrationLink}
-						title={translate(
-							'profile.data.personal.registrationLink.title'
-						)}
-						aria-label={translate(
-							'profile.data.personal.registrationLink.title'
-						)}
-					>
-						<CopyIcon className={`copy icn--s`} />{' '}
-						{translate(
-							'profile.data.personal.registrationLink.text'
-						)}
-					</button>
-					<div className="flex-xl__col--no-grow flex--inline flex--ai-c">
-						<div className="flex-xl__col--no-grow flex--inline flex--ai-c">
-							<Tooltip
-								trigger={
-									<InfoIcon
-										className="icn icn--xl"
-										title={translate('notifications.info')}
-										aria-label={translate(
-											'notifications.info'
-										)}
-									/>
-								}
-							>
-								{translate(
-									'profile.data.personal.registrationLink.tooltip'
-								)}
-							</Tooltip>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+			<CopyLinkField
+				url={registrationLink}
+				label={translate(
+					'profile.data.personal.registrationLink.label'
+				)}
+				copyLabel={translate(
+					'profile.data.personal.registrationLink.copy'
+				)}
+				copiedLabel={translate(
+					'profile.data.personal.registrationLink.copied'
+				)}
+				copyAriaLabel={translate(
+					'profile.data.personal.registrationLink.title'
+				)}
+				onCopy={copyRegistrationLink}
+				data-testid="personal-registration-link"
+			>
+				<MuiButton
+					variant="outlined"
+					className="copyLinkField__action"
+					startIcon={<QrCode2OutlinedIcon aria-hidden="true" />}
+					onClick={() => setIsQrOpen(true)}
+					aria-haspopup="dialog"
+				>
+					{translate('profile.data.personal.registrationLink.qr')}
+				</MuiButton>
+			</CopyLinkField>
+			<QrCodeShareDialog
+				open={isQrOpen}
+				onClose={() => setIsQrOpen(false)}
+				url={registrationLink}
+				filename={translate('qrCode.download.filename', {
+					filename: 'kontaktlink'
+				})}
+				fullScreen={untilL}
+				onCopy={copyRegistrationLink}
+				texts={{
+					title: translate('qrCode.personal.dialog.title'),
+					description: translate(
+						'qrCode.personal.dialog.description'
+					),
+					imageAlt: translate('qrCode.personal.dialog.imageAlt'),
+					linkLabel: translate(
+						'profile.data.personal.registrationLink.label'
+					),
+					copy: translate(
+						'profile.data.personal.registrationLink.copy'
+					),
+					copied: translate(
+						'profile.data.personal.registrationLink.copied'
+					),
+					copyAriaLabel: translate(
+						'profile.data.personal.registrationLink.title'
+					),
+					download: translate('qrCode.personal.dialog.download'),
+					print: translate('qrCode.personal.dialog.print'),
+					done: translate('qrCode.personal.dialog.done'),
+					close: translate('app.close')
+				}}
+			/>
+		</>
 	);
 };

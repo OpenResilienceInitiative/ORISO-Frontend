@@ -3,7 +3,7 @@
  * (#2733, product owner 2 Dec 2026): the same form — month, Beginn/Ende,
  * Art Video/Telefon/Vor Ort/Chat — filled in with the appointment, so the
  * counsellor changes it where they made it, e.g. switches it to "Vor Ort".
- * "Zum Chat" and "Absagen" from the old Termin-Info sit under the form.
+ * The existing appointment actions sit under the form.
  *
  * Saving is one reschedule (UserService `PUT …/appointments/{id}` takes the
  * time and, optionally, the kind); the conversation gets the "verschoben"
@@ -18,6 +18,8 @@ import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useInvitationForm } from '../directInvitation/InvitationDialog';
+import { CalendarEntryGlyph } from './CalendarEntryGlyph';
+import { useEntryActionText } from './calendarMenus';
 import {
 	findConflicts,
 	type AppointmentKind,
@@ -37,6 +39,7 @@ export interface EditAppointmentDialogProps {
 	fullScreen?: boolean;
 	saving?: boolean;
 	onSave: (start: Date, end: Date, kind?: AppointmentKind) => void;
+	onStart?: () => void;
 	onChat?: () => void;
 	onCancelAppointment?: () => void;
 	/** The appointment's invitation link, copied as on the Termin-Info. */
@@ -84,12 +87,14 @@ export const EditAppointmentDialog = ({
 	fullScreen,
 	saving,
 	onSave,
+	onStart,
 	onChat,
 	onCancelAppointment,
 	invitationUrl,
 	onClose
 }: EditAppointmentDialogProps) => {
 	const { t } = useTranslation();
+	const { label: actionLabel } = useEntryActionText(entry);
 	const [copied, setCopied] = React.useState(false);
 	const format = useRangeFormat();
 	const label = useEntryLabel();
@@ -186,7 +191,7 @@ export const EditAppointmentDialog = ({
 			closeLabel={t('app.close')}
 			actions={actions}
 			footerContent={
-				onChat || onCancelAppointment || invitationUrl ? (
+				onStart || onChat || onCancelAppointment || invitationUrl ? (
 					<Stack
 						direction="row"
 						spacing={1}
@@ -197,6 +202,19 @@ export const EditAppointmentDialog = ({
 						sx={{ pt: 2 }}
 						data-testid="calendar-edit-appointment-more"
 					>
+						{onStart && (
+							<Button
+								variant="text"
+								startIcon={<CalendarEntryGlyph entry={entry} />}
+								onClick={onStart}
+								sx={{
+									borderRadius: 999,
+									textTransform: 'none'
+								}}
+							>
+								{actionLabel('start')}
+							</Button>
+						)}
 						{onChat && (
 							<Button
 								variant="text"
