@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Modality } from '../session/getModality';
-import { mentionDirectorySource } from './mentionDirectorySource';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 
 describe('mentionDirectorySource', () => {
 	it('names an internal colleague chat from its room, not from a centre (FE#1211)', () => {
@@ -48,5 +48,38 @@ describe('mentionDirectorySource', () => {
 				agencyId: '12'
 			})
 		).toBe('none');
+	});
+});
+
+describe('mentionScope', () => {
+	it('limits a 1:1 counselling chat and its threads to the advice seeker', () => {
+		expect(
+			mentionScope({
+				modality: Modality.AGENCY_COUNSELLING,
+				isSideRoom: false
+			})
+		).toBe('counterpart');
+	});
+
+	it('limits a Gesprächskreis to the people already in it', () => {
+		expect(
+			mentionScope({ modality: Modality.SELF_HELP, isSideRoom: false })
+		).toBe('participants');
+	});
+
+	it('keeps colleagues where no advice seeker reads along', () => {
+		expect(
+			mentionScope({
+				modality: Modality.INTERNAL_GROUP,
+				isSideRoom: false
+			})
+		).toBe('colleagues');
+		// Supervision and team discussion side rooms of a counselling session.
+		expect(
+			mentionScope({
+				modality: Modality.AGENCY_COUNSELLING,
+				isSideRoom: true
+			})
+		).toBe('colleagues');
 	});
 });

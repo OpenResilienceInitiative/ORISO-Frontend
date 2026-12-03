@@ -232,6 +232,39 @@ export const roomMemberMentionDirectory = (
 };
 
 /**
+ * The @-mention list of a conversation an advice seeker reads: only the
+ * people the audience selector already shows for it. `counterpart` narrows
+ * that to the advice seeker, so a counsellor can never name a colleague in
+ * front of them, whether in the chat itself or in one of its threads.
+ */
+export const conversationMentionCandidates = (
+	options: AudienceOption[],
+	scope: 'participants' | 'counterpart'
+) =>
+	options
+		.filter(
+			(option) =>
+				option.value !== AUDIENCE_ALL &&
+				option.kind !== 'all' &&
+				(scope === 'participants' || option.kind === 'asker')
+		)
+		.map((option) => {
+			const matrixUserId = isMatrixUserId(option.value)
+				? option.value
+				: undefined;
+			const username = decodeUsernameSafely(
+				option.value.replace(/^@/, '').split(':')[0]
+			);
+			return {
+				id: option.value,
+				displayName: option.label || username,
+				username,
+				matrixUserId,
+				isInRoom: true
+			};
+		});
+
+/**
  * Pairs the agency directory with who is in the room. Exact identity only: a
  * shared surname or homeserver must never mark somebody as in the chat, and
  * above all must never put another person's Matrix id on their mention pill.

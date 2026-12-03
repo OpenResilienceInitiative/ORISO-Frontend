@@ -18,6 +18,7 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceOption
@@ -936,5 +937,56 @@ describe('roomMemberMentionDirectory (FE#1211 internal colleague chat)', () => {
 		expect(
 			roomMemberMentionDirectory(undefined, '@clancy:dev.example').size
 		).toBe(0);
+	});
+});
+
+describe('conversationMentionCandidates', () => {
+	const options = [
+		{ value: AUDIENCE_ALL, label: 'Alle', kind: 'all' as const },
+		{
+			value: '@enc.ratsuchend:example.org',
+			label: 'ratsuchend',
+			kind: 'asker' as const
+		},
+		{
+			value: '@sabine:example.org',
+			label: 'S. Fähndrich',
+			kind: 'consultant' as const
+		},
+		{
+			value: '@supervisorin:example.org',
+			label: 'Supervisorin',
+			kind: 'supervisor' as const
+		}
+	];
+
+	it('offers a counsellor only the advice seeker in a 1:1 chat', () => {
+		expect(conversationMentionCandidates(options, 'counterpart')).toEqual([
+			{
+				id: '@enc.ratsuchend:example.org',
+				displayName: 'ratsuchend',
+				username: 'enc.ratsuchend',
+				matrixUserId: '@enc.ratsuchend:example.org',
+				isInRoom: true
+			}
+		]);
+	});
+
+	it('offers a Gesprächskreis only its own participants', () => {
+		expect(
+			conversationMentionCandidates(options, 'participants').map(
+				(candidate) => candidate.id
+			)
+		).toEqual([
+			'@enc.ratsuchend:example.org',
+			'@sabine:example.org',
+			'@supervisorin:example.org'
+		]);
+	});
+
+	it('names nobody before anyone is resolved in the conversation', () => {
+		expect(
+			conversationMentionCandidates([options[0]], 'counterpart')
+		).toEqual([]);
 	});
 });
