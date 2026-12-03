@@ -31,9 +31,11 @@ vi.mock('../call/startRoomCall', () => ({
 }));
 
 /**
- * FE#1952 (Frank, 2026-10-30): a click on the knock entry takes the
+ * FE#1952 (Frank, 2026-10-30): "Join" on the knock entry takes the
  * counsellor straight into the call of that conversation, through the same
  * start path as the conversation's call button, and shows the conversation.
+ * #2226 (Dev, 2026-12-03): a press on the card itself only previews; it
+ * never starts the call (camera and microphone prompt).
  */
 const conversationPath =
 	'/sessions/consultant/sessionView/!direct:matrix.example/500';
@@ -201,17 +203,23 @@ it('names the action "Join", never "Open chat": the click goes into the call', a
 	).toBeGreaterThan(0);
 });
 
-it('starts the call from the desktop card itself: one click, no second step', async () => {
+it('only previews from the desktop card itself: no call, no navigation', async () => {
 	await renderCenter();
 	await user.click(screen.getAllByRole('button', { name: /knocking/i })[0]);
 
-	await waitFor(() => expect(startRoomCall).toHaveBeenCalledTimes(1));
+	await waitFor(() => expect(markRead).toHaveBeenCalledWith('knock-1'));
+	expect(startRoomCall).not.toHaveBeenCalled();
 	expect(screen.getByLabelText('Current route').textContent).toBe(
-		conversationPath
+		'/notifications'
 	);
+	// The preview keeps the explicit way in.
+	await user.click(
+		screen.getAllByRole('button', { name: 'Join', exact: true })[0]
+	);
+	await waitFor(() => expect(startRoomCall).toHaveBeenCalledTimes(1));
 });
 
-it('starts the audio call from a mobile card with one tap', async () => {
+it('opens the conversation from a mobile card without starting the call', async () => {
 	await renderCenter(390, {
 		...knockItem,
 		params: { ...knockItem.params, medium: 'AUDIO' }
@@ -219,15 +227,11 @@ it('starts the audio call from a mobile card with one tap', async () => {
 	await user.click(screen.getByRole('button', { name: /knocking/i }));
 
 	await waitFor(() =>
-		expect(startRoomCall).toHaveBeenCalledWith({
-			roomId: '!direct:matrix.example',
-			isVideo: false,
-			isGroup: false
-		})
+		expect(screen.getByLabelText('Current route').textContent).toBe(
+			conversationPath
+		)
 	);
-	expect(screen.getByLabelText('Current route').textContent).toBe(
-		conversationPath
-	);
+	expect(startRoomCall).not.toHaveBeenCalled();
 });
 
 it('does not end a call the counsellor is in elsewhere: it opens the conversation', async () => {
