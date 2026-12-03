@@ -542,7 +542,10 @@ const addRobinThroughThePicker = async (view: { container: HTMLElement }) => {
 		fireEvent.click(
 			await screen.findByRole(
 				'menuitem',
-				{ name: /sessionHeader\.supervisor\.modal\.title/ },
+				{
+					name: /sessionHeader\.supervisor\.modal\.title/,
+					hidden: true
+				},
 				{ timeout: 15000 }
 			)
 		);
