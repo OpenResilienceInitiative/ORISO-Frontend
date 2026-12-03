@@ -328,17 +328,6 @@ export const JourneyQuestionPager = ({
 						</Button>
 					</Box>
 				)}
-			{isLast && complete && (
-				<Typography
-					role="status"
-					sx={{
-						fontSize: 14,
-						color: journeyColors.onSurfaceVariant
-					}}
-				>
-					{t('journey.checkIn.done')}
-				</Typography>
-			)}
 		</Box>
 	);
 };

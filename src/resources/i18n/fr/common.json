@@ -9460,8 +9460,7 @@
 			"progress": "Question {{current}} sur {{total}}",
 			"back": "Question précédente",
 			"next": "Suivant",
-			"skip": "Passer",
-			"done": "Terminé – « Suivant » mène à l’étape suivante."
+			"skip": "Passer"
 		}
 	},
 	"callDevices": {

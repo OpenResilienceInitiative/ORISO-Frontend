@@ -9460,8 +9460,7 @@
 			"progress": "Soru {{current}} / {{total}}",
 			"back": "Önceki soru",
 			"next": "İleri",
-			"skip": "Atla",
-			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
+			"skip": "Atla"
 		}
 	},
 	"callDevices": {

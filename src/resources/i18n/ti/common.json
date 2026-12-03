@@ -9427,8 +9427,7 @@
 			"progress": "ሕቶ {{current}} ካብ {{total}}",
 			"back": "ዝሓለፈ ሕቶ",
 			"next": "ቀጽል",
-			"skip": "ሕለፍ",
-			"done": "ተዛዚሙ – «ቀጽል» ናብ ዝቕጽል ስጉምቲ ይወስደኩም።"
+			"skip": "ሕለፍ"
 		}
 	},
 	"callDevices": {
