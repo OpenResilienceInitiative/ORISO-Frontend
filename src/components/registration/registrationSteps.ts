@@ -23,10 +23,15 @@ export type RegistrationStep = {
 		temporary?: boolean;
 		/** The check-in step this screen shows, when a journey runs the registration (ADR-040). */
 		journeyStep?: JourneyStep;
+		/** A screen of several check-in steps: the ones it shows now. */
+		members?: RegistrationStep[];
+		/** Shown with other check-in steps on one screen. */
+		joined?: boolean;
 	}>;
 	name: string;
 	mandatoryFields?: string[];
 	journeyStep?: JourneyStep;
+	members?: RegistrationStep[];
 	condition?: (params: {
 		agency?: unknown;
 		topic?: unknown;

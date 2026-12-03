@@ -1,7 +1,12 @@
 import type { Journey, JourneyStep } from '../../journey/journeyModel';
 import type { RegistrationData } from '../../../globalState';
 import type { RegistrationStep } from '../registrationSteps';
-import { checkInPlan, type CheckInBlock } from './checkInPlan';
+import {
+	checkInPlan,
+	type CheckInBlock,
+	type CheckInEntry
+} from './checkInPlan';
+import { CheckInScreen } from './CheckInScreen';
 import {
 	AgeYearsInput,
 	GenderInput,
@@ -16,7 +21,7 @@ import {
 import { MatchedAgencySelection } from './MatchedAgencySelection';
 
 const BLOCKS: Record<
-	Exclude<CheckInBlock, 'platform'>,
+	Exclude<CheckInBlock, 'platform' | 'screen'>,
 	Pick<RegistrationStep, 'component' | 'mandatoryFields'>
 > = {
 	topicChoice: { component: TopicChoice, mandatoryFields: ['mainTopic'] },
@@ -56,6 +61,41 @@ export const centreBoundDemographics = (
 	return cleared;
 };
 
+const stepsOf = (
+	entry: CheckInEntry,
+	platformSteps: RegistrationStep[]
+): RegistrationStep[] => {
+	if (entry.block === 'platform') {
+		const platform = platformSteps.find((step) => step.name === entry.name);
+		return platform
+			? [{ ...platform, journeyStep: entry.journeyStep }]
+			: [];
+	}
+	if (entry.block === 'screen') {
+		const members = (entry.members ?? []).flatMap((member) =>
+			stepsOf(member, platformSteps)
+		);
+		return [
+			{
+				component: CheckInScreen,
+				name: entry.name,
+				members,
+				journeyStep: members[0]?.journeyStep,
+				mandatoryFields: members.flatMap(
+					(member) => member.mandatoryFields ?? []
+				)
+			}
+		];
+	}
+	return [
+		{
+			...BLOCKS[entry.block],
+			name: entry.name,
+			journeyStep: entry.journeyStep
+		}
+	];
+};
+
 /** The registration's steps for the check-in of a journey (ADR-040). */
 export const checkInSteps = (
 	journey: Journey,
@@ -64,20 +104,4 @@ export const checkInSteps = (
 	checkInPlan(
 		journey.phases.departure ?? [],
 		platformSteps.map((step) => step.name)
-	).flatMap((entry): RegistrationStep[] => {
-		if (entry.block === 'platform') {
-			const platform = platformSteps.find(
-				(step) => step.name === entry.name
-			);
-			return platform
-				? [{ ...platform, journeyStep: entry.journeyStep }]
-				: [];
-		}
-		return [
-			{
-				...BLOCKS[entry.block],
-				name: entry.name,
-				journeyStep: entry.journeyStep
-			}
-		];
-	});
+	).flatMap((entry) => stepsOf(entry, platformSteps));

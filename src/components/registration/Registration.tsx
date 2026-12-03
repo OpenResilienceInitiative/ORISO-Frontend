@@ -127,10 +127,11 @@ import {
 	useShownSteps
 } from './process/useShownSteps';
 import { checkInPayload } from './process/checkInRequest';
+import { journeyStepsOf } from './process/stepConditions';
 import { CENTRE_REFUSED_STATE, isCentreRefusal } from './process/centreRefusal';
 import { registrationEntry } from './process/registrationEntry';
 import { centreBoundDemographics } from './process/checkInSteps';
-import { AGENCY_STEP } from './process/checkInPlan';
+import { AGENCY_STEP, POSTCODE_STEP } from './process/checkInPlan';
 
 /**
  * This type of registration is currently not supporting:
@@ -646,8 +647,14 @@ export const Registration = () => {
 			registrationRef: undefined,
 			...centreBoundDemographics(checkInJourney)
 		});
-		navigate(makeStepUrl('zipcode'));
+		const postcodeScreen = availableSteps.find(
+			({ name, members }) =>
+				name === POSTCODE_STEP ||
+				members?.some((member) => member.name === POSTCODE_STEP)
+		);
+		navigate(makeStepUrl(postcodeScreen?.name ?? POSTCODE_STEP));
 	}, [
+		availableSteps,
 		navigate,
 		makeStepUrl,
 		setDisabledNextButton,
@@ -902,7 +909,7 @@ export const Registration = () => {
 				? checkInPayload(
 						checkInJourney,
 						availableSteps.flatMap((shown) =>
-							shown.journeyStep ? [shown.journeyStep] : []
+							journeyStepsOf(shown)
 						),
 						{ ...mergedData, mainTopicId: selectedTopic?.id },
 						registrationEntry(location.search, {
@@ -1391,6 +1398,9 @@ export const Registration = () => {
 																}
 																journeyStep={
 																	activeStep.journeyStep
+																}
+																members={
+																	activeStep.members
 																}
 															/>
 														</StepTransition>

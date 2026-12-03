@@ -111,8 +111,11 @@ const Heading = ({
 	);
 };
 
-/** A question step of the check-in: one question per screen (ADR-036 decision 41). */
-export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep }) => {
+/**
+ * A question step of the check-in: one question per screen (ADR-036 decision 41), or all at once
+ * when it shares its screen with other steps (ADR-040).
+ */
+export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep, joined }) => {
 	const language = useStepLanguage();
 	const { registrationData, updateRegistrationData, setDisabledNextButton } =
 		useContext(RegistrationContext);
@@ -138,6 +141,7 @@ export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep }) => {
 			language={language}
 			onChange={onAnswers}
 			onCompleteChange={onCompleteChange}
+			allAtOnce={joined}
 		/>
 	);
 };
@@ -288,7 +292,9 @@ export const PostcodeStep: FC<StepProps> = ({ journeyStep, onChange }) => {
 	const language = useStepLanguage();
 	const { registrationData, availableSteps } =
 		useContext(RegistrationContext);
-	const names = (availableSteps ?? []).map((step) => step.name);
+	const names = (availableSteps ?? []).flatMap((step) =>
+		step.members ? step.members.map((member) => member.name) : [step.name]
+	);
 	const keepsAgency = !(
 		names.indexOf(AGENCY_STEP) > names.indexOf(POSTCODE_STEP)
 	);

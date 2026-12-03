@@ -12,12 +12,15 @@ export type CheckInBlock =
 	| 'topics'
 	| 'language'
 	| 'question'
-	| 'panel';
+	| 'panel'
+	| 'screen';
 
 export interface CheckInEntry {
 	name: string;
 	block: CheckInBlock;
 	journeyStep?: JourneyStep;
+	/** A `screen` only: the steps shown together on it, in order. */
+	members?: CheckInEntry[];
 }
 
 export const TOPIC_STEP = 'topic-selection';
@@ -38,6 +41,42 @@ const ADDON_BLOCKS: Partial<
 };
 
 export const journeyStepName = (step: JourneyStep) => `journey-${step.id}`;
+
+const LINKABLE_ADDONS = new Set([
+	'age',
+	'gender',
+	'language',
+	'state',
+	'topics'
+]);
+
+/** Whether a step may share a screen with its neighbours (ADR-040). */
+export const isLinkable = (step?: JourneyStep) =>
+	step?.kind === 'question' ||
+	(step?.kind === 'addon' && LINKABLE_ADDONS.has(step.addon ?? '')) ||
+	(step?.kind === 'core' && step.core === 'postcode');
+
+const joinsPrevious = (step: JourneyStep, previous?: JourneyStep) =>
+	step.withPrevious === true && isLinkable(step) && isLinkable(previous);
+
+/** One screen per run of linked entries; a run of one stays a plain entry. */
+const joinRuns = (
+	entries: { entry: CheckInEntry; run: number }[]
+): CheckInEntry[] => {
+	const screens: CheckInEntry[][] = [];
+	entries.forEach(({ entry, run }, index) => {
+		if (index > 0 && entries[index - 1].run === run) {
+			screens[screens.length - 1].push(entry);
+		} else {
+			screens.push([entry]);
+		}
+	});
+	return screens.map((members) =>
+		members.length === 1
+			? members[0]
+			: { name: members[0].name, block: 'screen', members }
+	);
+};
 
 const entryFor = (
 	step: JourneyStep,
@@ -104,25 +143,29 @@ const entryFor = (
  * The registration's screens for the check-in of a journey (ADR-040), in the journey's order.
  * `platformSteps` names the steps the registration would show without a journey, after a link
  * took away what it preselects: a step it lacks is not asked. Username, consent and e-mail are
- * one screen, and it comes last, since its button registers.
+ * one screen, and it comes last, since its button registers. Steps linked by `withPrevious` share
+ * one screen, named after its first step.
  */
 export const checkInPlan = (
 	departure: readonly JourneyStep[],
 	platformSteps: readonly string[]
 ): CheckInEntry[] => {
 	const present = new Set(platformSteps);
-	const plan: CheckInEntry[] = [];
+	const entries: { entry: CheckInEntry; run: number }[] = [];
 	const names = new Set<string>();
 	let ticksTopics = false;
-	departure.forEach((step) => {
+	let run = 0;
+	departure.forEach((step, index) => {
+		if (!joinsPrevious(step, departure[index - 1])) run += 1;
 		if (step.kind === 'core' && ACCOUNT_CORES.has(step.core ?? '')) return;
 		const entry = entryFor(step, present, ticksTopics);
 		if (step.kind === 'addon' && step.addon === 'topics')
 			ticksTopics = true;
 		if (!entry || names.has(entry.name)) return;
 		names.add(entry.name);
-		plan.push(entry);
+		entries.push({ entry, run });
 	});
+	const plan = joinRuns(entries);
 	const add = (entry: CheckInEntry, first = false) => {
 		if (names.has(entry.name)) return;
 		names.add(entry.name);

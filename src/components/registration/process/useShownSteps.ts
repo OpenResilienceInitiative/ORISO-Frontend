@@ -13,7 +13,11 @@ export const useShownSteps = (
 ): RegistrationStep[] => {
 	const previous = useRef<RegistrationStep[]>([]);
 	const shown = shownSteps(steps ?? [], data);
-	const key = shown.map((step) => step.name).join('|');
+	const key = shown
+		.map(({ name, members }) =>
+			members ? `${name}(${members.map((m) => m.name).join(',')})` : name
+		)
+		.join('|');
 	return useMemo(() => {
 		const same =
 			previous.current.length === shown.length &&
