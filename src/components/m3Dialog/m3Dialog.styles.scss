@@ -395,7 +395,7 @@
 		margin: 0;
 		padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
 		border-radius: 28px 28px 0 0;
-		box-shadow: 0 -4px 16px rgba(12, 12, 13, 0.1);
+		box-shadow: $bottom-sheet-elevation;
 
 		/* The body scrolls, never the sheet: handle, title and ✕ stay put. */
 		overflow: hidden;
