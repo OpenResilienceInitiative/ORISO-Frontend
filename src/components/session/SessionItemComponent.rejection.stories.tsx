@@ -620,8 +620,42 @@ const handoverState = [
 		state_key: '',
 		origin_server_ts: Date.now(),
 		content: { users: { '@consultant:storybook.invalid': 100 } }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-invite',
+		room_id: ROOM,
+		sender: '@previous-consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'invite' }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-leave',
+		room_id: ROOM,
+		sender: '@previous-consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@previous-consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'leave' }
 	})
 ];
+/**
+ * Short replies that complete the synced window to 20 events (the sync
+ * limit): 16 messages and the handover's 4 state events.
+ */
+const windowReplies = Array.from(
+	{ length: 13 },
+	(_, index) =>
+		new MatrixEvent({
+			event_id: `$reply-${index}`,
+			room_id: ROOM,
+			sender: '@asker:storybook.invalid',
+			type: 'm.room.message',
+			origin_server_ts: Date.now() - 60_000 + index,
+			content: { msgtype: 'm.text', body: `Nachtrag ${index + 1}.` }
+		})
+);
 
 /**
  * Dev test 2 Dec 2026: a counsellor saw 16 of 17 messages of a handed-over
@@ -635,10 +669,15 @@ export const FirstMessageWithoutScrollingToTheTop: Story = {
 	beforeEach: () => {
 		const restoreHistory = withLongHistory();
 		olderHistory.push(timeline.shift()!);
+		timeline.splice(timeline.length - 1, 0, ...windowReplies);
 		timeline.push(...handoverState);
 		return () => {
 			olderHistory.splice(0);
 			timeline.splice(timeline.length - handoverState.length);
+			timeline.splice(
+				timeline.length - 1 - windowReplies.length,
+				windowReplies.length
+			);
 			restoreHistory();
 		};
 	},
