@@ -195,18 +195,26 @@ describe('openDirectLinkConversation', () => {
 					agree = resolve;
 				})
 		);
-		const opening = openDirectLinkConversation('tok', {
-			start: vi.fn().mockResolvedValue({
-				sessionId: 9,
-				matrixRoomId: '!room:oriso',
-				medium: 'VIDEO',
-				admission: 'KNOCK',
-				created: false,
+		const base = {
+			sessionId: 9,
+			matrixRoomId: '!room:oriso',
+			medium: 'VIDEO' as const,
+			admission: 'KNOCK' as const,
+			created: false,
+			appointmentConversation: true
+		};
+		/* #2791: the server knocks only once the person agreed. */
+		const start = vi
+			.fn()
+			.mockResolvedValueOnce({ ...base, consentRequired: true })
+			.mockResolvedValueOnce({
+				...base,
 				knockId: 21,
 				knockStatus: 'PENDING',
-				appointmentConversation: true,
-				consentRequired: true
-			}),
+				consentRequired: false
+			});
+		const opening = openDirectLinkConversation('tok', {
+			start,
 			redirect,
 			consent
 		});
@@ -217,8 +225,11 @@ describe('openDirectLinkConversation', () => {
 		/* Not in yet: no redirect and no knock handed to the app. */
 		expect(redirect).not.toHaveBeenCalled();
 		expect(readPendingKnock()).toBeNull();
+		expect(start).toHaveBeenCalledTimes(1);
 		agree();
 		await opening;
+		/* Started again after agreeing: that start brings the knock. */
+		expect(start).toHaveBeenCalledTimes(2);
 		expect(redirect).toHaveBeenCalledWith(9);
 		expect(readPendingKnock()).toMatchObject({ knockId: 21 });
 	});

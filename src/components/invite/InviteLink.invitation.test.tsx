@@ -416,9 +416,13 @@ describe('InviteLink with a Direkteinladung (#2252)', () => {
 			vi.mocked(apiGetInviteLinkContext).mockResolvedValue(
 				appointmentContext('CHAT', 5)
 			);
-			vi.mocked(apiStartDirectLinkConversation).mockResolvedValueOnce(
-				joining as any
-			);
+			/* #2791: started again after the agreement. */
+			vi.mocked(apiStartDirectLinkConversation)
+				.mockResolvedValueOnce(joining as any)
+				.mockResolvedValueOnce({
+					...joining,
+					consentRequired: false
+				} as any);
 			renderInvite();
 			return screen.findByTestId('invitation-consent');
 		};

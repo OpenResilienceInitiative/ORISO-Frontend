@@ -8467,7 +8467,8 @@
 			"roomUnavailable": "La conversation est momentanément inaccessible. Veuillez réessayer dans un instant.",
 			"consent": {
 				"description": "Veuillez accepter la politique de confidentialité du service de consultation avant d’entrer dans la conversation. Chaque personne donne son accord pour elle-même.",
-				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment."
+				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment.",
+				"callHeadline": "Avant de rejoindre"
 			}
 		},
 		"notice": {

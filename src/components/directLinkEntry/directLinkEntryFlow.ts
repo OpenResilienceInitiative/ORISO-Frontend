@@ -392,8 +392,14 @@ export const openDirectLinkConversation = async (
 		entryMedia
 	}: OpenDirectLinkDeps = {}
 ): Promise<DirectLinkConversation> => {
-	const conversation = await start(token);
-	if (conversation.consentRequired && consent) await consent(conversation);
+	let conversation = await start(token);
+	if (conversation.consentRequired && consent) {
+		await consent(conversation);
+		/* #2791: the server knocks only once the person has agreed, so the
+		   counsellor is never asked to let in someone still on the consent.
+		   Start again for that knock; a knock already open is returned as is. */
+		conversation = await start(token);
+	}
 	rememberDirectLinkSession(conversation.sessionId, {
 		token,
 		medium: conversation.medium,
