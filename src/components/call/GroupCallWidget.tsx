@@ -85,6 +85,8 @@ import { answerOrKnock } from '../directLinkEntry/answerOrKnock';
 import { DockedCall } from './states/DockedCall';
 import { useRegisterFloatingSurface } from '../floatingSurfaces/floatingSurfaces';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
+import { callShowsPicture } from './callPanelSize';
+import { ReactComponent as MaximizeIcon } from '../../resources/img/icons/maximize-content.svg';
 import './GroupCallWidget.scss';
 
 const GROUP_DEFAULT_WIDTH = 520;
@@ -1414,6 +1416,15 @@ export const GroupCallWidget: React.FC = () => {
 
 	const isDocked = isMinimized && !!elementCallUrl;
 	const floating = isMobileView && isFloating && !!elementCallUrl;
+	/* #2793: floating without a picture (an audio call, no camera, no
+	   screen share), the call is only the compact strip at the top. */
+	const compactAudio =
+		floating &&
+		!callShowsPicture({
+			isVideo: !!callData.isVideo,
+			devices: widget.devices,
+			media: widget.media
+		});
 	// Until the call reports its devices, assume what it started with; the
 	// dock shows this and its toggles flip it.
 	const shownDevices = widget.devices ?? {
@@ -1468,7 +1479,7 @@ export const GroupCallWidget: React.FC = () => {
 				/>
 			)}
 			<div
-				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''}`}
+				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''} ${compactAudio ? 'group-call-widget--compact-audio' : ''}`}
 				aria-hidden={isDocked ? true : undefined}
 				style={
 					{
@@ -1647,7 +1658,7 @@ export const GroupCallWidget: React.FC = () => {
 									)}
 									title={t('calls.group.fullScreen')}
 								>
-									⤢
+									<MaximizeIcon aria-hidden="true" />
 								</button>
 							</div>
 						)}

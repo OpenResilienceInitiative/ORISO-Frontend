@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	ClientWidgetApi,
 	type IWidgetApiRequest,
+	type IWidgetApiRequestData,
 	MatrixWidgetType,
 	Widget
 } from 'matrix-widget-api';
@@ -219,7 +220,13 @@ export const ORISO_WIDGET_ACTIONS = {
 	/** toWidget `{ userIds }`, answered `{}` (call design S1). */
 	counsellors: 'org.oriso.call.counsellors',
 	/** toWidget `{ available }`, answered `{}` (UserService#1662). */
-	inviteAvailable: 'org.oriso.call.invite_available'
+	inviteAvailable: 'org.oriso.call.invite_available',
+	/**
+	 * fromWidget `{ video }`, answered `{}` (#2793): `video` is true while
+	 * anyone in the call, this person included, shows a camera picture or
+	 * shares a screen. Sent once joined and again on every change.
+	 */
+	mediaState: 'org.oriso.call.media_state'
 } as const;
 
 export interface OrisoKnockState {
@@ -246,6 +253,12 @@ export interface ElementCallWidget {
 	error: Error | null;
 	/** Microphone and camera as the call last reported them; `null` before. */
 	devices: CallDeviceState | null;
+	/**
+	 * Whether the call shows any picture (a camera or a screen share, anyone's),
+	 * as the call last reported it (`org.oriso.call.media_state`); `null`
+	 * until it does, or for a call that does not report it.
+	 */
+	media: CallMediaState | null;
 	/** Asks the call to switch the microphone or camera (`io.element.device_mute`). */
 	setDevices: (
 		change: Partial<CallDeviceState>
@@ -257,6 +270,18 @@ export interface CallDeviceState {
 	audio_enabled: boolean;
 	video_enabled: boolean;
 }
+
+/** The call's report of what it shows (#2793). */
+export interface CallMediaState {
+	/** Someone's camera is on, or someone shares a screen. */
+	video: boolean;
+}
+
+/** `{ video }` from the call, or `null` when it is not a yes or no. */
+const mediaStateOf = (data: IWidgetApiRequestData): CallMediaState | null => {
+	const video = data?.video;
+	return video === true || video === false ? { video } : null;
+};
 
 const deviceStateOf = (data: unknown): CallDeviceState | null => {
 	const value = data as Partial<CallDeviceState> | null;
@@ -467,6 +492,7 @@ export const useElementCallWidget = (
 	const [url, setUrl] = useState<string | null>(null);
 	const [ready, setReady] = useState(false);
 	const [devices, setDeviceState] = useState<CallDeviceState | null>(null);
+	const [media, setMediaState] = useState<CallMediaState | null>(null);
 	const apiRef = useRef<ClientWidgetApi | null>(null);
 	const readyApiRef = useRef<ClientWidgetApi | null>(null);
 	const driverRef = useRef<OrisoWidgetDriver | null>(null);
@@ -853,6 +879,7 @@ export const useElementCallWidget = (
 			channelRef.current = { iframe, roomId, url };
 			setReady(false);
 			setDeviceState(null);
+			setMediaState(null);
 			api.setViewedRoomId(roomId);
 
 			api.on('ready', () => {
@@ -880,6 +907,23 @@ export const useElementCallWidget = (
 					if (reported && apiRef.current === api)
 						setDeviceState(reported);
 					api.transport.reply(event.detail, event.detail.data);
+				}
+			);
+			// #2793: whether anyone shows a picture; the phone's floating
+			// panel stays a compact strip without one.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.mediaState}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const reported = mediaStateOf(event.detail.data);
+					if (!reported) {
+						api.transport.reply(event.detail, {
+							error: { message: 'video must be a boolean' }
+						});
+						return;
+					}
+					if (apiRef.current === api) setMediaState(reported);
+					api.transport.reply(event.detail, {});
 				}
 			);
 			api.on(
@@ -1220,5 +1264,14 @@ export const useElementCallWidget = (
 		[]
 	);
 
-	return { url, ready, attachIframe, hangup, error, devices, setDevices };
+	return {
+		url,
+		ready,
+		attachIframe,
+		hangup,
+		error,
+		devices,
+		media,
+		setDevices
+	};
 };

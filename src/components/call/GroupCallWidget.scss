@@ -561,7 +561,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: var(--call-control-size);
+
+	/* #2793: room for a 44px button (the "More" button's size) with a margin. */
+	height: var(--call-float-bar-size, 52px);
 
 	/* Below the call, on the page: the scheme's surface and neutral grip. */
 	--call-control-fg: var(--m3-on-surface, #1b1b1c);
@@ -597,21 +599,66 @@
 }
 
 .element-call-float-full {
+	/*
+	 * #2793: as large as the conversation's "More" button (44px, its ring and
+	 * surface), so it is a real touch target, not a 28px dot in the corner.
+	 */
 	position: absolute;
-	top: 2px;
+	top: 50%;
 	right: 8px;
-	width: 28px;
-	height: 28px;
-	border: none;
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 	border-radius: 50%;
-	background: var(--call-control-subtle-bg);
+	background: var(--m3-surface-container-lowest, #fff);
 	color: var(--call-control-fg);
-	font-size: 14px;
 	cursor: pointer;
+
+	svg {
+		width: 24px;
+		height: 24px;
+	}
 
 	&:hover {
 		background: var(--call-control-bg-hover);
 	}
 
 	@include call-control-focus;
+}
+
+/*
+ * #2793: an audio call (nobody's camera on, no screen shared) floats as the
+ * compact strip at the top — the other person's voice strip and the bar —
+ * not as half the screen. The call keeps the large panel's size inside, so
+ * its strip stays where it is; the frame only shows its top. It grows back
+ * as soon as the call shows a picture.
+ */
+.group-call-widget--floating.group-call-widget--compact-audio {
+	--call-compact-strip-height: 92px;
+
+	.element-call-container {
+		height: calc(
+			var(--call-compact-strip-height) + var(--call-float-bar-size, 52px)
+		);
+	}
+
+	.element-call-iframe {
+		flex: none;
+		height: 50vh;
+		height: 50dvh;
+	}
+
+	.element-call-float-bar {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+	}
 }
