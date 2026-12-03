@@ -579,15 +579,32 @@ export const createFakeRestBackend = ({
 	 * so the entry names none and the dialog's notice goes to the supervision
 	 * room alone. Nothing reaches a real calendar.
 	 */
-	const bookWithSupervisor = (body: ColleagueAppointmentCreateDTO | null) => {
-		const person = practiceCase.supervisors.some(
-			(s) => s.supervisorConsultantId === body?.colleagueId
+	const saveWithSupervisor = (
+		body: ColleagueAppointmentCreateDTO | null,
+		id?: string
+	) => {
+		if (
+			id &&
+			!calendar.some(
+				(item) =>
+					item.id === id &&
+					item.type === 'APPOINTMENT' &&
+					item.colleagueId &&
+					item.ownerId === counsellor.userId
+			)
 		)
-			? supervisorPerson(body?.colleagueId)
+			return new Response(null, { status: 404 });
+		const ids = body?.colleagueIds ?? [body?.colleagueId];
+		const colleagueId = ids.length === 1 ? ids[0] : undefined;
+		const person = practiceCase.supervisors.some(
+			(s) => s.supervisorConsultantId === colleagueId
+		)
+			? supervisorPerson(colleagueId)
 			: undefined;
-		if (!person || !body?.start || !body.end) return noContent();
+		if (!person || !body?.start || !body.end)
+			return id ? new Response(null, { status: 400 }) : noContent();
 		const entry: CalendarEntryDTO = {
-			id: calendarId('appointment'),
+			id: id ?? calendarId('appointment'),
 			type: 'APPOINTMENT',
 			start: body.start,
 			end: body.end,
@@ -599,8 +616,12 @@ export const createFakeRestBackend = ({
 			colleagueName: person.displayName,
 			colleagueStatus: 'PENDING'
 		};
-		calendar = [...calendar, entry];
-		hooks.onSupervisorAppointmentBooked?.(entry);
+		if (id) {
+			calendar = calendar.map((item) => (item.id === id ? entry : item));
+		} else {
+			calendar = [...calendar, entry];
+			hooks.onSupervisorAppointmentBooked?.(entry);
+		}
 		return ok(entry);
 	};
 
@@ -822,7 +843,15 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: calendarPath('/colleague-appointments'),
 			viewWide: true,
-			handle: async ({ body }) => bookWithSupervisor(await body())
+			handle: async ({ body }) => saveWithSupervisor(await body())
+		},
+		{
+			method: 'PUT',
+			path: calendarPath(
+				`/colleague-appointments/${PRACTICE_STRING_SEGMENT}`
+			),
+			handle: async ({ body }, [, id]) =>
+				saveWithSupervisor(await body(), id)
 		},
 		{
 			method: 'GET',

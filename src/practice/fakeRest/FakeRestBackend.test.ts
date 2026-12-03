@@ -1510,6 +1510,55 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 		]);
 	});
 
+	it('edits the saved practice meeting in place without booking it twice', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		const backend = backendFor({
+			start: 'supervision',
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueId = script.cast.supervisor.id;
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueId, ...slot, kind: 'PHONE' })
+			)
+		);
+		const changes = {
+			start: '2026-11-27T09:00:00.000Z',
+			end: '2026-11-27T10:00:00.000Z',
+			kind: 'VIDEO'
+		};
+		const url = meetings + '/' + booked.id;
+		const saved = await json(
+			await backend.handle(
+				send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+			)
+		);
+		expect(saved).toEqual({ ...booked, ...changes });
+		const denied = await backend.handle(
+			send(url, 'PUT', { ...slot, colleagueIds: ['outside'] })
+		);
+		expect(denied?.ok).toBe(false);
+		const list = await json(
+			await backend.handle(
+				new Request(
+					endpoints.calendarBase +
+						'/entries?from=2026-11-23&to=2026-11-30'
+				)
+			)
+		);
+		expect(list).toEqual([saved]);
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+		expect(
+			await backend.handle(
+				send(meetings + '/real-id', 'PUT', {
+					...changes,
+					colleagueIds: [colleagueId]
+				})
+			)
+		).toBeNull();
+	});
+
 	it('books an appointment with the case supervisor in memory, without an internal chat, and tells the run', async () => {
 		const onSupervisorAppointmentBooked = vi.fn();
 		const backend = backendFor({
