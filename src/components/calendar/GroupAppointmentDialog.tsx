@@ -5,7 +5,8 @@
  *
  * Who is invited never changes: moving keeps the people, and the dialog
  * says that changing them means cancelling and creating a new one. Each
- * advice seeker sees only their own invitation.
+ * advice seeker sees only their own invitation. Someone with several
+ * conversations gets a choice of which one is invited; saving waits for it.
  *
  * On a wide screen "Neuer Eintrag" → "Gruppentermin" picks the people
  * first (`useGroupPickForm`), then this dialog takes over with the time
@@ -20,6 +21,7 @@ import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import { OrisoSelect } from '../form/OrisoSelect';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { usePersonRows } from './ColleagueAppointmentForm';
@@ -35,7 +37,11 @@ import {
 	type CalendarEntry,
 	type GroupAppointmentDraft
 } from './calendarModel';
-import { groupParticipantsOf, type GroupParticipant } from './groupAppointment';
+import {
+	chosenSessionIds,
+	groupParticipantsOf,
+	type GroupParticipant
+} from './groupAppointment';
 import { useDayLabels, useEntryLabel, useRangeFormat } from './useEntryLabel';
 
 const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
@@ -116,6 +122,17 @@ export const GroupAppointmentDialog = ({
 	const chosenKind = kinds.includes(kind) ? kind : kinds[0];
 	const [title, setTitle] = useState(initial?.title ?? '');
 	const [showError, setShowError] = useState(false);
+	// Per name: the conversation chosen for someone with several.
+	const [chosen, setChosen] = useState<Record<string, number>>({});
+	const sessionIds = chosenSessionIds(participants, chosen);
+	const chat = t('calendar.phoneSearch.chat');
+	const caseLabel = (cases: GroupParticipant['cases'], i: number) => {
+		const text = cases[i].detail ?? chat;
+		// Two alike ("Chat", or one topic twice) get their number.
+		return cases.filter((c) => (c.detail ?? chat) === text).length > 1
+			? `${text} (${i + 1})`
+			: text;
+	};
 
 	const startAt = at(day, start);
 	const endAt = at(day, end);
@@ -143,12 +160,13 @@ export const GroupAppointmentDialog = ({
 	);
 
 	const save = () => {
+		if (!sessionIds) return;
 		if (error || !startAt || !endAt) {
 			setShowError(true);
 			return;
 		}
 		onSave({
-			sessionIds: participants.map((p) => p.sessionId),
+			sessionIds,
 			start: startAt,
 			end: endAt,
 			kind: chosenKind,
@@ -183,7 +201,7 @@ export const GroupAppointmentDialog = ({
 					),
 					onClick: save,
 					primary: true,
-					disabled: saving,
+					disabled: saving || !sessionIds,
 					busy: saving,
 					testId: 'calendar-group-appointment-save'
 				}
@@ -213,7 +231,7 @@ export const GroupAppointmentDialog = ({
 						<ul className="calendarDialog__participants">
 							{participants.map((p) => (
 								<li
-									key={p.sessionId}
+									key={p.cases[0].sessionId}
 									className="calendarDialog__fixedColleagueName"
 								>
 									{p.name}
@@ -221,6 +239,34 @@ export const GroupAppointmentDialog = ({
 							))}
 						</ul>
 					</div>
+					{participants
+						.filter((p) => p.cases.length > 1)
+						.map((p) => (
+							<OrisoSelect
+								key={p.name}
+								label={t(
+									'calendar.groupAppointment.caseLabel',
+									{
+										name: p.name
+									}
+								)}
+								value={String(chosen[p.name] ?? '')}
+								options={p.cases.map((c, i) => ({
+									value: String(c.sessionId),
+									label: caseLabel(p.cases, i)
+								}))}
+								onChange={(event) =>
+									setChosen((all) => ({
+										...all,
+										[p.name]: Number(event.target.value)
+									}))
+								}
+								helperText={t(
+									'calendar.groupAppointment.caseHint',
+									{ name: p.name }
+								)}
+							/>
+						))}
 					<p className="calendarDialog__note">
 						{t(
 							initial
@@ -261,6 +307,7 @@ export const GroupAppointmentDialog = ({
 						<p
 							className="calendarDialog__note"
 							data-cy="calendar-group-onsite-only"
+							data-testid="calendar-group-onsite-only"
 						>
 							{t('calendar.groupAppointment.onsiteOnly')}
 						</p>
@@ -400,7 +447,11 @@ export const useGroupPickForm = ({
 					</p>
 					{showError && !participants && (
 						<p className="calendarDialog__error" role="alert">
-							{t('calendar.groupAppointment.pickError')}
+							{t(
+								picked.length > 1
+									? 'calendar.groupAppointment.caseSelection'
+									: 'calendar.groupAppointment.pickError'
+							)}
 						</p>
 					)}
 				</div>

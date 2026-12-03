@@ -6,38 +6,55 @@
 import type { PhoneSearchPerson } from './calendarSearchModel';
 import type { CalendarConversation, CalendarEntry } from './calendarModel';
 
-/** An invited person as the organizer's dialog lists them. */
+/**
+ * An invited person as the organizer's dialog lists them, with the
+ * conversations the invitation may go to (`detail` tells them apart).
+ */
 export interface GroupParticipant {
-	sessionId: number;
 	name: string;
+	cases: Pick<CalendarConversation, 'sessionId' | 'detail'>[];
 }
 
 /**
- * The advice seekers picked in the search, one conversation each (the
- * first that takes a new appointment). `undefined` when one of them has
- * none: UserService wants exactly one session per advice seeker.
+ * The advice seekers picked in the search, each with every conversation
+ * that takes a new appointment (by session id, whatever order the results
+ * came in). `undefined` when one of them has none.
  */
 export const groupParticipantsOf = (
 	askers: PhoneSearchPerson[],
 	conversations: CalendarConversation[]
 ): GroupParticipant[] | undefined => {
-	const participants = askers.map((person) => {
-		const conversation = conversations.find(
-			(c) =>
-				c.bookable !== false && person.sessionIds.includes(c.sessionId)
-		);
-		return (
-			conversation && {
-				sessionId: conversation.sessionId,
-				name: person.name
-			}
-		);
-	});
-	return participants.every((participant): participant is GroupParticipant =>
-		Boolean(participant)
-	)
+	const participants = askers.map((person) => ({
+		name: person.name,
+		cases: conversations
+			.filter(
+				(c) =>
+					c.bookable !== false &&
+					person.sessionIds.includes(c.sessionId)
+			)
+			.sort((a, b) => a.sessionId - b.sessionId)
+			.map(({ sessionId, detail }) => ({ sessionId, detail }))
+	}));
+	return participants.every((p) => p.cases.length > 0)
 		? participants
 		: undefined;
+};
+
+/**
+ * The one conversation per person UserService wants: their only one, or
+ * the one the counsellor chose (`chosen` by name). `undefined` while
+ * someone with several has none chosen: never picked by result order.
+ */
+export const chosenSessionIds = (
+	participants: GroupParticipant[],
+	chosen: Record<string, number>
+): number[] | undefined => {
+	const ids = participants.map(({ name, cases }) =>
+		cases.length === 1
+			? cases[0].sessionId
+			: cases.find((c) => c.sessionId === chosen[name])?.sessionId
+	);
+	return ids.every((id): id is number => id !== undefined) ? ids : undefined;
 };
 
 /** The organizer's dialog when moving: who is invited, by name. */
@@ -46,12 +63,12 @@ export const participantsOfEntry = (
 	conversations: CalendarConversation[]
 ): GroupParticipant[] =>
 	(entry.group?.sessionIds ?? []).map((sessionId) => ({
-		sessionId,
 		name:
 			entry.group?.invitees?.find((p) => p.id === String(sessionId))
 				?.displayName ||
 			conversations.find((c) => c.sessionId === sessionId)?.username ||
-			String(sessionId)
+			String(sessionId),
+		cases: [{ sessionId }]
 	}));
 
 /**

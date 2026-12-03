@@ -558,7 +558,11 @@ export const AppointmentNoticeCard = ({
 	// #2733: "Erinnerung" from the ⋮ of a booked or moved appointment.
 	const tenant = useTenant();
 	const { untilS } = useResponsive();
-	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
+	// A reminder is personal: a group appointment's notice offers none.
+	const slotStart =
+		'slot' in notice && !notice.groupAppointment
+			? notice.slot.start
+			: undefined;
 	const reminderKey = slotStart ? appointmentReminderKey(slotStart) : '';
 	const [reminderOpen, setReminderOpen] = useState(false);
 	const [reminder, setReminder] = useState<AppointmentReminder | null>(null);

@@ -396,3 +396,41 @@ describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
 		).toBeNull();
 	});
 });
+
+describe('AppointmentNoticeCard — a group appointment’s notice (UserService#1845)', () => {
+	const menu = () =>
+		screen.queryByRole('button', { name: 'message.menu.open' });
+
+	it('keeps individual reminder and rebooking actions off group notices', () => {
+		giveBack = lendAppointmentCreate(SESSION, {
+			open: vi.fn(),
+			hasUpcoming: false
+		});
+		for (const kind of ['created', 'moved', 'cancelled'] as const) {
+			renderCard({ kind, slot: { start, end }, groupAppointment: true });
+			expect(menu()).toBeNull();
+			expect(createButton()).toBeNull();
+			cleanup();
+		}
+	});
+
+	it('offers no personal reminder, where a 1:1 notice does', () => {
+		renderCard({ ...booked, groupAppointment: true }, { viewer: 'asker' });
+		expect(menu()).toBeNull();
+		cleanup();
+		renderCard(booked, { viewer: 'asker' });
+		expect(menu()).not.toBeNull();
+	});
+
+	it('offers no 1:1 to book again after its cancellation, where a 1:1 notice does', () => {
+		giveBack = lendAppointmentCreate(SESSION, {
+			open: vi.fn(),
+			hasUpcoming: false
+		});
+		renderCard({ ...cancelled, groupAppointment: true });
+		expect(createButton()).toBeNull();
+		cleanup();
+		renderCard(cancelled);
+		expect(createButton()).not.toBeNull();
+	});
+});

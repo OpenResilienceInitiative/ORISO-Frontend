@@ -3654,6 +3654,7 @@
 	},
 	"calendar": {
 		"groupAppointment": {
+			"caseHint": "{{name}} hat mehrere Beratungen. Bitte wähle die, in der die Einladung ankommen soll.",
 			"peopleLocked": "Die eingeladenen Personen lassen sich nicht ändern. Um andere einzuladen, sag diesen Termin ab und leg einen neuen an.",
 			"onsiteOnly": "Dein Träger hat digitale gemeinsame Termine noch nicht freigegeben. Möglich ist nur ein Termin vor Ort.",
 			"invitedNote": "Du bist eingeladen. Bitte nimm an oder lehne ab.",

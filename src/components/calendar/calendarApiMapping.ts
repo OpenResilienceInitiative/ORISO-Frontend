@@ -86,10 +86,14 @@ export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 				group: {
 					invited: dto.invited === true,
 					confirmed: dto.colleagueStatus === 'CONFIRMED',
-					...(dto.sessionIds?.length && {
-						sessionIds: dto.sessionIds
-					}),
-					...(dto.invitees?.length && { invitees: dto.invitees })
+					// The people are the organizer's only: an invited advice
+					// seeker never keeps the others, whatever the server sends.
+					...(dto.invited === false &&
+						dto.sessionIds?.length && {
+							sessionIds: dto.sessionIds
+						}),
+					...(dto.invited === false &&
+						dto.invitees?.length && { invitees: dto.invitees })
 				}
 			}),
 		...(type === 'appointment' &&

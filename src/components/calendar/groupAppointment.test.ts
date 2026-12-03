@@ -4,6 +4,7 @@ import { entryActions } from './calendarActions';
 import { entryFromApi, groupAppointmentToApi } from './calendarApiMapping';
 import type { CalendarEntry } from './calendarModel';
 import {
+	chosenSessionIds,
 	groupParticipantsOf,
 	groupStatusLines,
 	joinRefusal,
@@ -57,7 +58,8 @@ describe('group appointment mapping (UserService#1845)', () => {
 	});
 
 	it('gives an invited advice seeker only their own answer', () => {
-		const entry = entryFromApi(seekerDto);
+		// Even when the server sends the others along.
+		const entry = entryFromApi({ ...organizerDto, ...seekerDto });
 		expect(entry.meeting).toBeUndefined();
 		expect(entry.group).toEqual({ invited: true, confirmed: false });
 		expect(
@@ -182,7 +184,7 @@ describe('group appointment actions', () => {
 describe('groupParticipantsOf', () => {
 	const conversations = [
 		{ sessionId: 1, username: 'a', bookable: false },
-		{ sessionId: 2, username: 'a' },
+		{ sessionId: 2, username: 'a', detail: 'Debt · 10965' },
 		{ sessionId: 3, username: 'b' }
 	];
 	const asker = (name: string, sessionIds: number[]) => ({
@@ -199,9 +201,28 @@ describe('groupParticipantsOf', () => {
 				conversations
 			)
 		).toEqual([
-			{ sessionId: 2, name: 'a' },
-			{ sessionId: 3, name: 'b' }
+			{ name: 'a', cases: [{ sessionId: 2, detail: 'Debt · 10965' }] },
+			{ name: 'b', cases: [{ sessionId: 3 }] }
 		]);
+	});
+
+	it('books nobody by result order: two cases wait for the counsellor’s choice', () => {
+		const twoCases = [
+			{ sessionId: 5, username: 'a', detail: 'Debt · 10965' },
+			{ sessionId: 6, username: 'a', detail: 'Family · 10117' },
+			{ sessionId: 3, username: 'b' }
+		];
+		const people = [asker('a', [5, 6]), asker('b', [3])];
+		for (const order of [twoCases, [...twoCases].reverse()]) {
+			const participants = groupParticipantsOf(people, order)!;
+			expect(participants[0].cases.map((c) => c.sessionId)).toEqual([
+				5, 6
+			]);
+			expect(chosenSessionIds(participants, {})).toBeUndefined();
+			expect(chosenSessionIds(participants, { a: 6 })).toEqual([6, 3]);
+			// A choice that is not one of theirs is no choice.
+			expect(chosenSessionIds(participants, { a: 3 })).toBeUndefined();
+		}
 	});
 
 	it('gives nothing when one of them has no such conversation', () => {
@@ -215,8 +236,8 @@ describe('groupParticipantsOf', () => {
 
 	it('names the people of a stored one for the move dialog', () => {
 		expect(participantsOfEntry(entryFromApi(organizerDto), [])).toEqual([
-			{ sessionId: 4401, name: 'ruhiges_yak' },
-			{ sessionId: 4402, name: 'mutige_eule' }
+			{ name: 'ruhiges_yak', cases: [{ sessionId: 4401 }] },
+			{ name: 'mutige_eule', cases: [{ sessionId: 4402 }] }
 		]);
 	});
 });

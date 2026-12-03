@@ -47,6 +47,11 @@ export interface AppointmentNotice {
 	 * appointment's many notices, UserService#1845): the promise rejects.
 	 */
 	quiet?: boolean;
+	/**
+	 * A group appointment's notice (UserService#1845): its card offers no
+	 * personal reminder and no 1:1 to book again.
+	 */
+	groupAppointment?: boolean;
 }
 
 export const useAppointmentNotice = () => {
@@ -65,7 +70,8 @@ export const useAppointmentNotice = () => {
 			previousStart,
 			previousEnd,
 			feedbackMailIntent = false,
-			quiet = false
+			quiet = false,
+			groupAppointment = false
 		}: AppointmentNotice) => {
 			const date = formatEntrySlot(
 				{ start, end },
@@ -82,7 +88,8 @@ export const useAppointmentNotice = () => {
 							end,
 							previousStart,
 							previousEnd,
-							description: sentence
+							description: sentence,
+							groupAppointment
 						}
 					)}`
 				: sentence;

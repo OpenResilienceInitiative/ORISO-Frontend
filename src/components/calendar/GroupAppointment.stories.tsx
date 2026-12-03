@@ -82,9 +82,9 @@ const invitation: CalendarEntry = entryFromApi({
 });
 
 const PARTICIPANTS = [
-	{ sessionId: 4401, name: 'ruhiges_yak' },
-	{ sessionId: 4402, name: 'mutige_eule' },
-	{ sessionId: 4403, name: 'stiller_fuchs' }
+	{ name: 'ruhiges_yak', cases: [{ sessionId: 4401 }] },
+	{ name: 'mutige_eule', cases: [{ sessionId: 4402 }] },
+	{ name: 'stiller_fuchs', cases: [{ sessionId: 4403 }] }
 ];
 
 const ALL = {
@@ -131,8 +131,8 @@ export const CounsellorPicksSeveral: StoryObj<typeof CalendarPhoneSearch> = {
 			canvas.getByRole('button', { name: 'Create group appointment' })
 		);
 		await expect(args.onCreateGroupAppointment).toHaveBeenCalledWith([
-			{ sessionId: 4402, name: 'mutige_eule' },
-			{ sessionId: 4401, name: 'ruhiges_yak' }
+			{ name: 'mutige_eule', cases: [{ sessionId: 4402 }] },
+			{ name: 'ruhiges_yak', cases: [{ sessionId: 4401 }] }
 		]);
 	}
 };
@@ -175,8 +175,8 @@ export const CounsellorDesktopNewEntry: StoryObj<typeof NewEntryDialog> = {
 		);
 		await userEvent.click(dialog.getByTestId('calendar-group-pick-next'));
 		await expect(args.onGroupAppointment).toHaveBeenCalledWith([
-			{ sessionId: 4402, name: 'mutige_eule' },
-			{ sessionId: 4401, name: 'ruhiges_yak' }
+			{ name: 'mutige_eule', cases: [{ sessionId: 4402 }] },
+			{ name: 'ruhiges_yak', cases: [{ sessionId: 4401 }] }
 		]);
 	}
 };
@@ -220,6 +220,49 @@ export const CounsellorCreateOnSiteOnly: Story = {
 			await dialog.findByTestId('calendar-group-onsite-only')
 		).toBeTruthy();
 		await expect(dialog.queryByText('Video')).toBeNull();
+	}
+};
+
+/**
+ * One advice seeker has two conversations: the counsellor chooses which one
+ * gets the invitation; saving waits for that choice.
+ */
+export const CounsellorChoosesCase: Story = {
+	render: () => (
+		<GroupAppointmentDialog
+			participants={[
+				{
+					name: 'ruhiges_yak',
+					cases: [
+						{ sessionId: 4401, detail: 'Debt · 10965' },
+						{ sessionId: 4405, detail: 'Family · 10117' }
+					]
+				},
+				PARTICIPANTS[1]
+			]}
+			digital
+			entries={OWN_ENTRIES}
+			ownerId={ME}
+			now={STORY_NOW}
+			onSave={fn()}
+			onClose={fn()}
+		/>
+	),
+	play: async () => {
+		const dialog = within(document.body);
+		const save = await dialog.findByTestId(
+			'calendar-group-appointment-save'
+		);
+		await expect(save).toBeDisabled();
+		await userEvent.click(
+			dialog.getByRole('combobox', {
+				name: /Conversation with ruhiges_yak/
+			})
+		);
+		await userEvent.click(
+			await dialog.findByRole('option', { name: 'Family · 10117' })
+		);
+		await waitFor(() => expect(save).toBeEnabled());
 	}
 };
 

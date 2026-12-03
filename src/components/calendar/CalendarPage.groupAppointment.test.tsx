@@ -93,6 +93,43 @@ describe('CalendarPage — group appointment from "Neuer Eintrag" (UserService#1
 		);
 	});
 
+	it('asks which case gets the invitation when someone has two, and books that one', async () => {
+		const onCreateGroupAppointment = vi.fn(() => Promise.resolve());
+		page({
+			onCreateGroupAppointment,
+			conversations: [
+				{ sessionId: 10, username: 'ruhiges_yak', detail: 'Family' },
+				{ sessionId: 7, username: 'mutige_eule' },
+				{ sessionId: 8, username: 'ruhiges_yak', detail: 'Debt' }
+			]
+		});
+		openNew();
+		fireEvent.click(groupChoice()!);
+		choosePerson('calendar.dialog.withConversation', 'ruhiges_yak');
+		choosePerson('calendar.groupAppointment.addPerson', 'mutige_eule');
+		fireEvent.click(screen.getByTestId('calendar-group-pick-next'));
+
+		const save = screen.getByTestId('calendar-group-appointment-save');
+		// No case is taken by the order the conversations came in.
+		expect(save).toHaveProperty('disabled', true);
+		fireEvent.click(save);
+		expect(onCreateGroupAppointment).not.toHaveBeenCalled();
+		// One question, for the person with two cases only.
+		const choice = screen.getAllByRole('combobox', {
+			name: /calendar\.groupAppointment\.caseLabel/
+		});
+		expect(choice).toHaveLength(1);
+		fireEvent.mouseDown(choice[0]);
+		fireEvent.click(screen.getByRole('option', { name: 'Family' }));
+		expect(save).toHaveProperty('disabled', false);
+		fireEvent.click(save);
+		await waitFor(() =>
+			expect(onCreateGroupAppointment).toHaveBeenCalledWith(
+				expect.objectContaining({ sessionIds: [10, 7] })
+			)
+		);
+	});
+
 	it('offers the choice only where one can be created', () => {
 		page({});
 		openNew();
@@ -104,8 +141,8 @@ describe('CalendarPage — group appointment from "Neuer Eintrag" (UserService#1
 		render(
 			<GroupAppointmentDialog
 				participants={[
-					{ sessionId: 7, name: 'mutige_eule' },
-					{ sessionId: 8, name: 'ruhiges_yak' }
+					{ name: 'mutige_eule', cases: [{ sessionId: 7 }] },
+					{ name: 'ruhiges_yak', cases: [{ sessionId: 8 }] }
 				]}
 				slot={{
 					start: new Date(2026, 10, 18, 14),

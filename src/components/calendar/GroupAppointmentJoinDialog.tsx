@@ -105,6 +105,7 @@ export const GroupAppointmentJoinDialog = ({
 				<output
 					className="calendarDialog__note"
 					data-cy="calendar-group-join-waiting"
+					data-testid="calendar-group-join-waiting"
 				>
 					{t('calendar.groupAppointment.join.waiting')}
 				</output>

@@ -365,14 +365,21 @@ const ScopedCalendar = ({
 	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const { t } = useTranslation();
 	/* UserService#1845: whether this Träger allows digital group
-	   appointments. Unknown counts as no: on site is offered, and the server
-	   decides anyway. */
-	const [groupDigital, setGroupDigital] = useState(false);
+	   appointments. Only an explicit answer enables booking: while it is
+	   unknown or failed, no group appointment is offered; `false` still
+	   allows one on site. */
+	const [groupDigital, setGroupDigital] = useState<boolean>();
 	useEffect(() => {
 		if (!consultant) return undefined;
 		let current = true;
 		apiGetGroupAppointmentAvailability().then(
-			(dto) => current && setGroupDigital(dto?.digital === true),
+			(dto) => {
+				if (
+					current &&
+					(dto?.digital === true || dto?.digital === false)
+				)
+					setGroupDigital(dto.digital);
+			},
 			() => undefined
 		);
 		return () => {
@@ -864,6 +871,7 @@ const ScopedCalendar = ({
 				sessionId,
 				matrixRoomId: conversationOf(sessionId)?.matrixRoomId,
 				quiet: true,
+				groupAppointment: true,
 				...(previous && {
 					previousStart: new Date(previous.start),
 					previousEnd: new Date(previous.end)
@@ -1814,12 +1822,14 @@ const ScopedCalendar = ({
 				// Advice seekers answer group appointments (UserService#1845).
 				onAnswerMeeting={answerMeeting}
 				onCreateGroupAppointment={
-					consultant ? createGroupAppointment : undefined
+					consultant && groupDigital !== undefined
+						? createGroupAppointment
+						: undefined
 				}
 				onEditGroupAppointment={
 					consultant ? editGroupAppointment : undefined
 				}
-				groupAppointmentsDigital={groupDigital}
+				groupAppointmentsDigital={groupDigital === true}
 				onJoinGroupAppointment={setJoining}
 				autoAcceptIds={autoAcceptIds}
 				onSaveAutoAccept={

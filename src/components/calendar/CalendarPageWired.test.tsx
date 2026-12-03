@@ -549,6 +549,32 @@ describe('CalendarPageWired', () => {
 			);
 		});
 
+		it('keeps booking unavailable while the capability is unknown', async () => {
+			api.apiGetGroupAppointmentAvailability.mockRejectedValueOnce(
+				new Error('unsupported')
+			);
+			render(<CalendarPageWired />);
+			await showWeek();
+			expect(props.onCreateGroupAppointment).toBeUndefined();
+			cleanup();
+			// An answer without the capability is no answer either.
+			api.apiGetGroupAppointmentAvailability.mockResolvedValueOnce({});
+			render(<CalendarPageWired />);
+			await showWeek();
+			expect(props.onCreateGroupAppointment).toBeUndefined();
+		});
+
+		it('allows onsite booking when the server explicitly disables digital rooms', async () => {
+			api.apiGetGroupAppointmentAvailability.mockResolvedValueOnce({
+				digital: false
+			});
+			render(<CalendarPageWired />);
+			await waitFor(() =>
+				expect(props.onCreateGroupAppointment).toBeDefined()
+			);
+			expect(props.groupAppointmentsDigital).toBe(false);
+		});
+
 		it('creates, moves and cancels one and tells each conversation on its own', async () => {
 			render(<CalendarPageWired />);
 			await showWeek();
@@ -569,7 +595,11 @@ describe('CalendarPageWired', () => {
 			});
 			for (const sessionId of [4401, 4402])
 				expect(sendNotice).toHaveBeenCalledWith(
-					expect.objectContaining({ kind: 'created', sessionId })
+					expect.objectContaining({
+						kind: 'created',
+						sessionId,
+						groupAppointment: true
+					})
 				);
 
 			await act(() =>
@@ -599,7 +629,11 @@ describe('CalendarPageWired', () => {
 			).not.toHaveBeenCalled();
 			expect(api.apiCancelColleagueAppointment).not.toHaveBeenCalled();
 			expect(sendNotice).toHaveBeenCalledWith(
-				expect.objectContaining({ kind: 'cancelled', sessionId: 4401 })
+				expect.objectContaining({
+					kind: 'cancelled',
+					sessionId: 4401,
+					groupAppointment: true
+				})
 			);
 			expect(addNotification).not.toHaveBeenCalled();
 		});

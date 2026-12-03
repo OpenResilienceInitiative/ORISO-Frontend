@@ -111,8 +111,11 @@ export const CalendarPhoneSearch = ({
 				)?.sessionId
 			: undefined;
 	const askers = persons.filter((p) => p.role === 'asker');
+	// Advice seekers only: a colleague picked too is never dropped silently.
 	const groupParticipants =
-		onCreateGroupAppointment && askers.length > 1
+		onCreateGroupAppointment &&
+		askers.length > 1 &&
+		askers.length === persons.length
 			? groupParticipantsOf(askers, conversations)
 			: undefined;
 	const addPerson = (p: PhoneSearchPerson) => {
@@ -622,6 +625,15 @@ export const CalendarPhoneSearch = ({
 					onCreateCircle ||
 					onCreateGroupAppointment) && (
 					<div className="calPhoneSearch__actions">
+						{onCreateGroupAppointment &&
+							askers.length > 1 &&
+							!groupParticipants && (
+								<output>
+									{t(
+										'calendar.groupAppointment.caseSelection'
+									)}
+								</output>
+							)}
 						{onCreateGroupAppointment && groupParticipants && (
 							<button
 								type="button"

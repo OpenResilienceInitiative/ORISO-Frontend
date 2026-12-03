@@ -402,7 +402,7 @@ describe('NewEntryDialog — group appointment (UserService#1845)', () => {
 		expect(group()).toBeNull();
 	});
 
-	it('hands over two advice seekers, one conversation each', () => {
+	it('hands over two advice seekers with every conversation that takes one', () => {
 		const onGroupAppointment = vi.fn();
 		open({
 			conversations: [
@@ -424,9 +424,13 @@ describe('NewEntryDialog — group appointment (UserService#1845)', () => {
 			})
 		).toBeNull();
 		fireEvent.click(screen.getByText('app.next'));
+		// Two cases: the group dialog asks which one, none is picked here.
 		expect(onGroupAppointment).toHaveBeenCalledWith([
-			{ sessionId: 8, name: 'ruhiges_yak' },
-			{ sessionId: 7, name: 'mutige_eule' }
+			{
+				name: 'ruhiges_yak',
+				cases: [{ sessionId: 8 }, { sessionId: 9 }]
+			},
+			{ name: 'mutige_eule', cases: [{ sessionId: 7 }] }
 		]);
 	});
 });
