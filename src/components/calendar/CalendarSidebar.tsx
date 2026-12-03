@@ -1251,16 +1251,25 @@ export const QuickEntry = ({
 	const [slot, setSlot] = useState<30 | 60>(60);
 	/** Focus is somewhere in the box: it shows its status and buttons. */
 	const [focused, setFocused] = useState(false);
-	const parsed = parseQuickEntry(text, { now, conversations, kind });
+	const matchingConversations = who === 'askers' ? conversations : [];
+	const parsed = parseQuickEntry(text, {
+		now,
+		conversations: matchingConversations,
+		kind
+	});
+	const colleague =
+		who === 'colleagues'
+			? colleagues.find((c) => c.id === colleagueId)
+			: undefined;
 	const range = rangeFromFields(fields);
 	const entry = {
 		kind: parsed.kind,
 		start: range?.start,
 		end: range?.end,
-		sessionId: colleagueId ? undefined : (sessionId ?? parsed.sessionId),
-		colleagueId
+		sessionId:
+			who === 'askers' ? (sessionId ?? parsed.sessionId) : undefined,
+		colleagueId: colleague?.id
 	};
-	const colleague = colleagues.find((c) => c.id === colleagueId);
 	// #2744: the list narrows to the name typed while it is in the line.
 	const nameWords = parsed.nameWords ?? [];
 	const nameKey = nameWords.join(' ');
@@ -1289,7 +1298,11 @@ export const QuickEntry = ({
 	const fromLine = useRef({ session: false, duration: false });
 	const type = (value: string) => {
 		setText(value);
-		const typed = parseQuickEntry(value, { now, conversations, kind });
+		const typed = parseQuickEntry(value, {
+			now,
+			conversations: matchingConversations,
+			kind
+		});
 		// A conversation the line names replaces an earlier pick; a line
 		// that names none keeps a pick but drops one the earlier line named;
 		// a name that fits several drops it, so "who" blocks saving until
@@ -1378,7 +1391,9 @@ export const QuickEntry = ({
 						end: entry.end,
 						kind: effectiveKind,
 						sessionId: entry.sessionId,
-						...(colleagueId && { colleagueId })
+						...(entry.colleagueId && {
+							colleagueId: entry.colleagueId
+						})
 					}
 		]);
 		// The draft goes only once the entry exists; a failure keeps it.

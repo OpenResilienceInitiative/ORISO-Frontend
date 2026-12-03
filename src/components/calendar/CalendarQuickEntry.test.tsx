@@ -626,4 +626,33 @@ describe('QuickEntry — "Mit wem?" narrows and offers colleagues (#2744)', () =
 			})
 		]);
 	});
+
+	it('requires a colleague selection when an advice seeker matches the typed name', async () => {
+		const onCreate = vi.fn(() => Promise.resolve());
+		openWith({
+			onCreate,
+			colleagues: [{ ...KAYA, displayName: 'ruhiges_yak' }]
+		});
+		fireEvent.focus(input());
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-who-colleagues"]')!
+		);
+		fireEvent.change(input(), {
+			target: { value: 'morgen 14 Uhr Video ruhiges' }
+		});
+		await submit();
+		expect(onCreate).not.toHaveBeenCalled();
+
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-person-kaya"]')!
+		);
+		await submit();
+		expect(onCreate).toHaveBeenCalledWith([
+			expect.objectContaining({
+				type: 'appointment',
+				colleagueId: 'kaya',
+				sessionId: undefined
+			})
+		]);
+	});
 });
