@@ -21,13 +21,19 @@ vi.mock('./queueAlertSound', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./queueAlertSound')>()),
 	...sound
 }));
+/* English is loaded on demand; only a loaded sentence is a fallback. */
+const english = vi.hoisted(() => ({ loaded: true }));
+const i18nMock = vi.hoisted(() => ({
+	language: 'de@informal',
+	options: { defaultNS: 'common' },
+	loadLanguages: vi.fn(() => Promise.resolve()),
+	getResource: vi.fn(() => (english.loaded ? 'sentence' : undefined)),
+	getFixedT: () => (key: string) => `en:${key}`
+}));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
-		i18n: {
-			language: 'de@informal',
-			getFixedT: () => (key: string) => `en:${key}`
-		}
+		i18n: i18nMock
 	})
 }));
 
@@ -64,6 +70,7 @@ beforeEach(() => {
 	});
 	document.title = 'Beratung';
 	localStorage.clear();
+	english.loaded = true;
 });
 afterEach(() => {
 	cleanup();
@@ -258,6 +265,28 @@ describe('a guest idle on the visible waiting page', () => {
 		}
 	);
 
+	it('counts scrolling inside the page as activity', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		const panel = document.createElement('div');
+		document.body.appendChild(panel);
+		advance(IDLE_PING_AFTER_MS - 1000);
+		// Scroll events do not bubble.
+		act(() => {
+			panel.dispatchEvent(new Event('scroll'));
+		});
+		advance(IDLE_PING_AFTER_MS - 1000);
+		expect(view.result.current.notice).toBeNull();
+		panel.remove();
+	});
+
+	it('keeps reporting the idle time of a waiting page when another one stops', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		const other = renderHook(() => useQueueInactivityWarning(true));
+		advance(200 * 1000);
+		other.unmount();
+		expect(queueIdleSeconds()).toBe(200);
+	});
+
 	it('counts zooming and scrolling as activity', () => {
 		const view = renderHook(() => useQueueInactivityWarning(true));
 		advance(IDLE_PING_AFTER_MS - 1000);
@@ -316,6 +345,35 @@ describe('a guest idle on the visible waiting page', () => {
 	});
 });
 
+describe('the English stand-in voice (product owner, 3 Dec 2026)', () => {
+	it('loads English as soon as the guest waits', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		expect(i18nMock.loadLanguages).toHaveBeenCalledWith('en');
+	});
+
+	it('offers no English sentence that is not loaded, rather than German read in English', () => {
+		english.loaded = false;
+		renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_PING_AFTER_MS);
+		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
+			'liveChat.queue.idlePing',
+			'de-DE',
+			undefined
+		);
+	});
+});
+
+describe('hiding the page while asked whether they are still there', () => {
+	it('stops the question and gives the tab its title back', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_PING_AFTER_MS);
+		sound.stopQueueAlert.mockClear();
+		setHidden(true);
+		expect(sound.stopQueueAlert).toHaveBeenCalled();
+		expect(document.title).toBe('Beratung');
+	});
+});
+
 describe('sound in the waiting page', () => {
 	it('can be switched off from the notice, which counts as being there', () => {
 		const view = renderHook(() => useQueueInactivityWarning(true));
@@ -359,6 +417,12 @@ describe('back after closing the tab', () => {
 		expect(back.result.current.notice).toBeNull();
 	});
 
+	it('forgets the leaving time even when the page does not wait any more', () => {
+		localStorage.setItem(QUEUE_LEFT_AT_KEY, String(Date.now() - 60 * 1000));
+		renderHook(() => useQueueInactivityWarning(false));
+		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBeNull();
+	});
+
 	it('says nothing once the place has run out', () => {
 		localStorage.setItem(
 			QUEUE_LEFT_AT_KEY,
@@ -382,7 +446,8 @@ describe('the counsellor takes the guest', () => {
 		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
 			'liveChat.queue.readySpeech',
 			'de-DE',
-			'en:liveChat.queue.readySpeech'
+			'en:liveChat.queue.readySpeech',
+			{ evenWhenMuted: true }
 		);
 		expect(document.title).toBe('liveChat.queue.readyTitle');
 
@@ -399,6 +464,20 @@ describe('the counsellor takes the guest', () => {
 		view.rerender({ accepted: true });
 		setHidden(false);
 		expect(document.title).toBe('Beratung');
+	});
+
+	it('still announces it when the guest switched the reminders off', () => {
+		const view = renderHook(
+			({ accepted }) => useQueueReadyAnnouncement(accepted),
+			{ initialProps: { accepted: false } }
+		);
+		view.rerender({ accepted: true });
+		expect(sound.playQueueAlert).toHaveBeenCalledWith({
+			evenWhenMuted: true
+		});
+		expect(sound.speakQueueAlert.mock.calls[0][3]).toEqual({
+			evenWhenMuted: true
+		});
 	});
 
 	it('says nothing for a chat that was already running on load', () => {

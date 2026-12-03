@@ -81,8 +81,15 @@ const tone = (
 	oscillator.stop(start + duration + 0.02);
 };
 
-export const playQueueAlert = (): void => {
-	if (isQueueSoundMuted()) return;
+/** The accept is the one alert a guest must hear, muted reminders or not. */
+export interface QueueAlertOptions {
+	evenWhenMuted?: boolean;
+}
+
+export const playQueueAlert = ({
+	evenWhenMuted = false
+}: QueueAlertOptions = {}): void => {
+	if (isQueueSoundMuted() && !evenWhenMuted) return;
 	const audio = audioContext();
 	if (!audio) return;
 	try {
@@ -128,9 +135,10 @@ const voiceFor = (
 export const speakQueueAlert = (
 	text: string,
 	lang: string,
-	englishText?: string
+	englishText?: string,
+	{ evenWhenMuted = false }: QueueAlertOptions = {}
 ): void => {
-	if (isQueueSoundMuted()) return;
+	if (isQueueSoundMuted() && !evenWhenMuted) return;
 	const synth = window.speechSynthesis;
 	if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
 	try {

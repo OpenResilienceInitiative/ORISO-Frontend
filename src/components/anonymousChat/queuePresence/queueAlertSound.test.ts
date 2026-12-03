@@ -72,8 +72,10 @@ describe('the queue chime', () => {
 		setQueueSoundMuted(true);
 
 		playQueueAlert();
-
 		expect(created.oscillators).toBe(0);
+
+		playQueueAlert({ evenWhenMuted: true });
+		expect(created.oscillators).toBe(2);
 	});
 });
 
@@ -172,10 +174,15 @@ describe('the voice of the spoken warning', () => {
 		vi.advanceTimersByTime(1000);
 		expect(speak).not.toHaveBeenCalled();
 
+		// The accept must be heard all the same.
+		speakQueueAlert('Hallo', 'de-DE', undefined, { evenWhenMuted: true });
+		vi.advanceTimersByTime(1000);
+		expect(speak).toHaveBeenCalledTimes(1);
+
 		setQueueSoundMuted(false);
 		speakQueueAlert('Hallo', 'de-DE');
 		vi.advanceTimersByTime(1000);
-		expect(speak).toHaveBeenCalledTimes(1);
+		expect(speak).toHaveBeenCalledTimes(2);
 	});
 
 	it('lets the browser choose while its voices are still loading', () => {
