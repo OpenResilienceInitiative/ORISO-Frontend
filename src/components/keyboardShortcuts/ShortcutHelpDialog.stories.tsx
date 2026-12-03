@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { resolveColour } from '../../../.storybook/outlineAssertions';
 import {
 	KeyboardShortcutsProvider,
 	useKeyboardShortcuts
@@ -46,6 +47,11 @@ export const DesktopWindows: Story = {
 		});
 		await userEvent.tab();
 		await expect(shortcuts).toHaveFocus();
+		const focusRing = getComputedStyle(shortcuts);
+		await expect(focusRing.outlineWidth).toBe('2px');
+		await expect(focusRing.outlineColor).toBe(
+			resolveColour('var(--m3-primary)', shortcuts)
+		);
 		await expect(
 			canvas.getByText('Supervision', { exact: true })
 		).toBeVisible();
