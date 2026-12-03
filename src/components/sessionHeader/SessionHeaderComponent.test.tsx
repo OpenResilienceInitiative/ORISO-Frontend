@@ -22,12 +22,18 @@ const {
 	matrixClient,
 	responsive,
 	mainInteractionIconProps,
-	headerPlusMenuProps
+	headerPlusMenuProps,
+	sessionMenuProps,
+	overlayProps,
+	finishAnonymousConversation
 } = vi.hoisted(() => ({
 	matrixClient: vi.fn(),
 	responsive: { untilL: false, untilM: false },
 	mainInteractionIconProps: { current: null as Record<string, any> | null },
-	headerPlusMenuProps: { current: null as Record<string, any> | null }
+	headerPlusMenuProps: { current: null as Record<string, any> | null },
+	sessionMenuProps: { current: null as Record<string, any> | null },
+	overlayProps: { current: null as Record<string, any> | null },
+	finishAnonymousConversation: vi.fn()
 }));
 
 vi.mock('react-i18next', () => ({
@@ -75,7 +81,22 @@ vi.mock('../../hooks/useResponsive', () => ({
 vi.mock('../../addons/AddonSessionActions', () => ({
 	AddonSessionActions: () => null
 }));
-vi.mock('../sessionMenu/SessionMenu', () => ({ SessionMenu: () => null }));
+vi.mock('../sessionMenu/SessionMenu', () => ({
+	SessionMenu: (props: Record<string, any>) => {
+		sessionMenuProps.current = props;
+		return null;
+	}
+}));
+vi.mock('../overlay/Overlay', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../overlay/Overlay')>()),
+	Overlay: (props: Record<string, any>) => {
+		overlayProps.current = props;
+		return null;
+	}
+}));
+vi.mock('../../api/apiFinishAnonymousConversation', () => ({
+	apiFinishAnonymousConversation: finishAnonymousConversation
+}));
 vi.mock('./ChatroomMainInteractionIcon', () => ({
 	ChatroomMainInteractionIcon: (props: Record<string, any>) => {
 		mainInteractionIconProps.current = props;
@@ -96,6 +117,9 @@ afterEach(() => {
 	responsive.untilM = false;
 	mainInteractionIconProps.current = null;
 	headerPlusMenuProps.current = null;
+	sessionMenuProps.current = null;
+	overlayProps.current = null;
+	finishAnonymousConversation.mockReset();
 });
 
 describe('SessionHeaderComponent', () => {
@@ -386,5 +410,76 @@ describe('registered asker public counsellor identity', () => {
 				name: 'sessionList.user.consultantUnknown'
 			})
 		).toBeTruthy();
+	});
+});
+
+describe('counsellor ends one live chat after another', () => {
+	// Staging demo, Dec 2026: the header stays mounted from one guest to the
+	// next, and "finished" carried over, so "Chat beenden" was gone for every
+	// guest after the first.
+	it('offers "Chat beenden" again in the next live chat', async () => {
+		finishAnonymousConversation.mockResolvedValue(undefined);
+		const userData = mockUserData();
+		const base = mockActiveSession1on1();
+		const renderLiveChat = (id: number) => (
+			<MemoryRouter>
+				<UserDataContext.Provider value={{ userData } as any}>
+					<ActiveSessionContext.Provider
+						value={
+							{
+								activeSession: {
+									...base,
+									isEnquiry: false,
+									isSession: true,
+									consultant: {
+										...base.consultant,
+										id: userData.userId
+									},
+									item: {
+										...base.item,
+										id,
+										registrationType: 'ANONYMOUS',
+										conversationType: 'LIVE_CHAT'
+									}
+								}
+							} as any
+						}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+		const view = render(renderLiveChat(5101));
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			true
+		);
+
+		act(() => {
+			sessionMenuProps.current?.onMobileEndAnonymousChatAction();
+		});
+		await act(async () => {
+			overlayProps.current?.handleOverlay('FINISH_ANONYMOUS_CHAT');
+		});
+		expect(finishAnonymousConversation).toHaveBeenCalledWith(5101);
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			false
+		);
+
+		// The next guest: the same header, another session.
+		view.rerender(renderLiveChat(5102));
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			true
+		);
+		expect(sessionMenuProps.current?.mobileEndAnonymousChatDisabled).toBe(
+			false
+		);
+
+		// Back to the finished one: still finished.
+		view.rerender(renderLiveChat(5101));
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			false
+		);
 	});
 });

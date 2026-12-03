@@ -61,6 +61,7 @@ import {
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
+import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
@@ -744,21 +745,28 @@ export const SessionsList = ({
 			});
 		}
 
-		const request = getConsultantSessionList(0);
+		// Reload every page already shown, not only the first: a live
+		// refresh used to replace "load more" rows with page one, so running
+		// live chats further down vanished when the next guest came in.
+		const request = getConsultantSessionList(
+			0,
+			undefined,
+			currentOffset + SESSION_COUNT
+		);
 		// The refresh now owns the list request. The request it replaced (the
 		// first page, a chip switch or "load more") may not clear the loading
 		// card any more, so this one must, or a skeleton stays below the rows
 		// as an empty "ghost chat" (#2136).
 		const controller = abortController.current;
 		return request
-			.then(({ sessions, total }) => {
+			.then(({ sessions }) => {
 				dispatch({
 					type: SET_SESSIONS,
 					ready: true,
 					sessions
 				});
-				setTotalItems(total);
-				setCurrentOffset(0);
+				// `getConsultantSessionList` already set total and offset for
+				// the pages it reloaded.
 				retryAttemptRef.current = 0;
 				setIsReloadButtonVisible(false);
 			})
@@ -784,7 +792,14 @@ export const SessionsList = ({
 					setIsLoading(false);
 				}
 			});
-	}, [dispatch, failListLoad, getConsultantSessionList, type, userData]);
+	}, [
+		currentOffset,
+		dispatch,
+		failListLoad,
+		getConsultantSessionList,
+		type,
+		userData
+	]);
 
 	/*
 	 * Re-run the enquiry fetch when switching Nearby ↔ Live Chat so auto-paging
@@ -1661,7 +1676,9 @@ export const SessionsList = ({
 					if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
 						return true; // Askers see all their own sessions
 					}
-					return true;
+					// A finished live chat leaves the counsellor's list: the
+					// server still sends it (status DONE), see finishedLiveChat.
+					return !isFinishedLiveChat(session);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
 					return !session?.consultant?.id;
@@ -1732,6 +1749,15 @@ export const SessionsList = ({
 		candidateSessions.length,
 		showCaseHandoverBatchUi
 	]);
+	// Finished live chats the server sent on a loaded page but the list drops.
+	// Only an own-conversations list drops them (`filterSessions`).
+	const hidesFinishedLiveChats = React.useMemo(
+		() =>
+			type === SESSION_LIST_TYPES.MY_SESSION &&
+			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			(sessions || []).some(isFinishedLiveChat),
+		[sessions, type, userData]
+	);
 	const finalSessionsList = React.useMemo(() => {
 		const baseSessions = (sessions || []).filter(filterSessions);
 		if (candidateSessions.length === 0) {
@@ -2811,6 +2837,7 @@ export const SessionsList = ({
 		if (
 			!showMySessionToolbar ||
 			(displayFilterHiddenCount === 0 &&
+				!hidesFinishedLiveChats &&
 				!toolbarHidesRows &&
 				!needsSupervisionPage) ||
 			visibleRows >= MIN_VISIBLE_SESSION_ROWS ||
@@ -2825,6 +2852,7 @@ export const SessionsList = ({
 	}, [
 		supervisionRowsLoaded,
 		displayFilterHiddenCount,
+		hidesFinishedLiveChats,
 		displayVisiblePairs.length,
 		hasMoreSessionPages,
 		isLoading,
