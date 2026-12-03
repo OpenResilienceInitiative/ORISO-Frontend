@@ -2398,7 +2398,8 @@
 			}
 		},
 		"booking": {
-			"events": "Randevularım"
+			"events": "Randevularım",
+			"eventsShort": "Randevular"
 		},
 		"consultant": {
 			"enquiries": "Talepler",
@@ -2429,7 +2430,22 @@
 		"profile": "Profil",
 		"myProfile": "Profilim",
 		"tools": "Aletlerim",
-		"unreadCount": "{{count}} okunmamış"
+		"unreadCount": "{{count}} okunmamış",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Yeni talepleri kabul et",
+				"sessions": "Devam eden danışmanlıklar",
+				"activity": "Son olanlar",
+				"calendar": "Takvim ve randevu önerileri",
+				"profile": "Bilgiler, izin, ayarlar",
+				"tools": "Faydalı araçlar"
+			},
+			"cta": {
+				"enquiries": "Taleplere yanıt ver",
+				"proposals": "Randevu önerilerine yanıt ver",
+				"activity": "Yeni etkinlikleri gör"
+			}
+		}
 	},
 	"notification": {
 		"error": "Hata",

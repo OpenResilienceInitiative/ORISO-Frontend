@@ -2372,7 +2372,8 @@
 			}
 		},
 		"booking": {
-			"events": "ቆጸራታተይ"
+			"events": "ቆጸራታተይ",
+			"eventsShort": "ቆጸራታት"
 		},
 		"consultant": {
 			"enquiries": "ሕቶታት",
@@ -2403,7 +2404,22 @@
 		"profile": "መግለፂ",
 		"myProfile": "መግለጺይ",
 		"tools": "መሳርሒታተይ",
-		"unreadCount": "{{count}} ዘይተነበበ"
+		"unreadCount": "{{count}} ዘይተነበበ",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "ሓደስቲ ሕቶታት ተቐበሉ",
+				"sessions": "ቀጻሊ ምኽርታት",
+				"activity": "ቀረባ እዋን ዝተፈጸመ",
+				"calendar": "ዓውደ-ኣዋርሕን ናይ ቆጸራ ሓሳባትን",
+				"profile": "ሓበሬታ፡ ዘይምህላው፡ ቅጥዕታት",
+				"tools": "ጠቐምቲ መሳርሒታት"
+			},
+			"cta": {
+				"enquiries": "ሕቶታት መልሱ",
+				"proposals": "ናይ ቆጸራ ሓሳባት መልሱ",
+				"activity": "ሓደስቲ ንጥፈታት ርአዩ"
+			}
+		}
 	},
 	"notification": {
 		"error": "ጌጋ",

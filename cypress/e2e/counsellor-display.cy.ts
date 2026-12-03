@@ -64,11 +64,13 @@ describe('Personal display in the counsellor profile', () => {
 			generateMultipleConsultantSessions(3);
 			cy.fastLogin({ userId: USER_CONSULTANT });
 			cy.get('.navigation__mobileBar').should('be.visible');
-			cy.get('.navigation__wrapper .personalDisplayEntry').should(
-				'be.visible'
+			// #2744: counsellors reach "Anzeige" in "Mehr", not in the bar.
+			cy.get('.navigation__mobileBar .personalDisplayEntry').should(
+				'not.exist'
 			);
 
 			cy.contains('.navigation__mobileBar button', /^Mehr$/).click();
+			cy.get('[role=dialog] .personalDisplayEntry').should('be.visible');
 			cy.get('[role=dialog] a[href="/profile"]')
 				.should('be.visible')
 				.click();

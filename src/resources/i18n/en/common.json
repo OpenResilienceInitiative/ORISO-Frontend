@@ -2400,7 +2400,8 @@
 			}
 		},
 		"booking": {
-			"events": "My dates"
+			"events": "My dates",
+			"eventsShort": "Dates"
 		},
 		"consultant": {
 			"enquiries": "Requests",
@@ -2429,7 +2430,22 @@
 		"profile": "Profile",
 		"myProfile": "My profile",
 		"tools": "My tools",
-		"unreadCount": "{{count}} unread"
+		"unreadCount": "{{count}} unread",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accept new requests",
+				"sessions": "Ongoing consultations",
+				"activity": "What happened recently",
+				"calendar": "Calendar and date proposals",
+				"profile": "Details, absence, settings",
+				"tools": "Helpful tools"
+			},
+			"cta": {
+				"enquiries": "Answer requests",
+				"proposals": "Answer date proposals",
+				"activity": "See new activity"
+			}
+		}
 	},
 	"notification": {
 		"error": "Error",
