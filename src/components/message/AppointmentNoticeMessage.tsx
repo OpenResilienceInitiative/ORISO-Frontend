@@ -9,7 +9,7 @@
  * "Im Kalender öffnen" on its day to anyone who has "Meine Termine".
  */
 import * as React from 'react';
-import { useContext } from 'react';
+import { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Stack, Typography } from '@mui/material';
@@ -18,6 +18,8 @@ import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
+import { GroupChatCalendarPopover } from '../groupChat/GroupChatCalendarMenu';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -134,6 +136,13 @@ export interface AppointmentNoticeMessageProps {
 	notice: AppointmentNotice;
 	/** Who changed it (the counsellor); absent: not shown. */
 	byName?: string;
+	/**
+	 * #2733: the counsellor set it, so it is their message: on their own
+	 * side for them (no "von", like any own message), with their avatar.
+	 */
+	isMyMessage?: boolean;
+	/** The author's avatar; without it the platform's info icon. */
+	authorAvatar?: React.ReactNode;
 	/** "11:17" */
 	timestamp?: string;
 	/** Locale for a slot carried as data; defaults to the app language. */
@@ -141,17 +150,33 @@ export interface AppointmentNoticeMessageProps {
 	actions?: AppointmentNoticeAction[];
 	onCreateNew?: () => void;
 	onOpenCalendar?: () => void;
+	/**
+	 * #2733: "Zum Kalender hinzufügen" (Google, Outlook, Apple .ics) on a
+	 * booked or moved appointment whose times the card knows. The title is
+	 * neutral ("Online-Termin"), never the topic of the counselling.
+	 */
+	canAddToCalendar?: boolean;
 }
+
+/** Without an end the export assumes the calendar's usual hour. */
+const DEFAULT_MINUTES = 60;
 
 export const AppointmentNoticeMessage = ({
 	notice,
 	byName,
+	isMyMessage = false,
+	authorAvatar,
 	timestamp,
 	locale,
 	actions = [],
 	onCreateNew,
-	onOpenCalendar
+	onOpenCalendar,
+	canAddToCalendar = false
 }: AppointmentNoticeMessageProps) => {
+	const [calendarAnchor, setCalendarAnchor] = useState<HTMLElement | null>(
+		null
+	);
+	const calendarIds = useId().replace(/:/g, '');
 	const { t, i18n } = useTranslation();
 	const lang =
 		locale ?? normalizeTimelineLocale(i18n.resolvedLanguage, i18n.language);
@@ -163,16 +188,23 @@ export const AppointmentNoticeMessage = ({
 	const Icon = ICON[kind];
 	const title = t(`message.appointmentNotice.title.${kind}`);
 	const cancelled = kind === 'cancelled';
+	const exportSlot =
+		canAddToCalendar && !cancelled && 'slot' in notice
+			? notice.slot
+			: undefined;
+	const hasActions = actions.length > 0 || Boolean(exportSlot);
 
 	return (
 		<ChatSystemMessageCard
 			title={title}
 			subtitle={
-				byName
+				byName && !isMyMessage
 					? t('message.appointmentNotice.by', { name: byName })
 					: undefined
 			}
 			timestamp={timestamp}
+			isMyMessage={isMyMessage}
+			avatar={authorAvatar}
 			dataCy={`appointment-notice-${kind}`}
 		>
 			<Stack
@@ -255,7 +287,7 @@ export const AppointmentNoticeMessage = ({
 					</Stack>
 				</Stack>
 
-				{actions.length > 0 && (
+				{hasActions && (
 					<Stack
 						direction="row"
 						spacing={1}
@@ -298,7 +330,52 @@ export const AppointmentNoticeMessage = ({
 								)}
 							</Button>
 						)}
+						{exportSlot && (
+							<Button
+								id={`${calendarIds}-add`}
+								variant="outlined"
+								startIcon={<EditCalendarOutlinedIcon />}
+								onClick={(event) =>
+									setCalendarAnchor(event.currentTarget)
+								}
+								aria-haspopup="dialog"
+								aria-expanded={Boolean(calendarAnchor)}
+								aria-controls={
+									calendarAnchor
+										? `${calendarIds}-menu`
+										: undefined
+								}
+								data-cy="appointment-notice-add-to-calendar"
+								sx={{
+									...actionSx,
+									borderColor: outline,
+									color: primary
+								}}
+							>
+								{t('groupChat.calendar.add')}
+							</Button>
+						)}
 					</Stack>
+				)}
+				{exportSlot && (
+					<GroupChatCalendarPopover
+						variant="appointment"
+						start={exportSlot.start}
+						durationMinutes={
+							exportSlot.end
+								? Math.round(
+										(exportSlot.end.getTime() -
+											exportSlot.start.getTime()) /
+											60_000
+									)
+								: DEFAULT_MINUTES
+						}
+						eventId={`appointment-${exportSlot.start.getTime()}`}
+						id={`${calendarIds}-menu`}
+						triggerId={`${calendarIds}-add`}
+						anchorEl={calendarAnchor}
+						onClose={() => setCalendarAnchor(null)}
+					/>
 				)}
 			</Stack>
 		</ChatSystemMessageCard>
@@ -314,12 +391,16 @@ export const AppointmentNoticeCard = ({
 	notice,
 	sessionId,
 	byName,
+	isMyMessage,
+	authorAvatar,
 	timestamp,
 	readOnly = false
 }: {
 	notice: AppointmentNotice;
 	sessionId?: number;
 	byName?: string;
+	isMyMessage?: boolean;
+	authorAvatar?: React.ReactNode;
 	timestamp?: string;
 	/** Previews (Timeline) draw the card without actions. */
 	readOnly?: boolean;
@@ -347,8 +428,11 @@ export const AppointmentNoticeCard = ({
 		<AppointmentNoticeMessage
 			notice={notice}
 			byName={byName}
+			isMyMessage={isMyMessage}
+			authorAvatar={authorAvatar}
 			timestamp={timestamp}
 			actions={actions}
+			canAddToCalendar={!readOnly}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice

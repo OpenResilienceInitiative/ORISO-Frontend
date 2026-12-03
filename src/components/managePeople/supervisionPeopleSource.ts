@@ -92,6 +92,7 @@ export const createSupervisionPeopleSource = ({
 		kind: 'supervision',
 		requiresReason: true,
 		replaceCanNotifyClient: true,
+		onePersonOnly: true,
 		loadMembers: async () => {
 			supervisors = await apiGetSessionSupervisors(sessionId);
 			if (agencyId && directory.length === 0) {

@@ -4,7 +4,11 @@
  * conversation from one line, in German and English. Pure: the field only
  * shows what this found and what is still missing.
  */
-import type { AppointmentKind, CalendarConversation } from './calendarModel';
+import type {
+	AppointmentKind,
+	CalendarConversation,
+	CalendarEntry
+} from './calendarModel';
 
 export type QuickKind = AppointmentKind | 'blocker';
 
@@ -13,6 +17,13 @@ export interface QuickEntry {
 	start?: Date;
 	end?: Date;
 	sessionId?: number;
+	/** #2744: an appointment with this colleague instead of a conversation. */
+	colleagueId?: string;
+	/**
+	 * #2744: the words left once day, time and kind are read: what the
+	 * counsellor typed of a name. The list narrows to them while typing.
+	 */
+	nameWords?: string[];
 	/**
 	 * The line names several conversations ("eule" fits two): no
 	 * conversation is meant until the user picks one.
@@ -289,8 +300,31 @@ export const parseQuickEntry = (
 				});
 	if (candidates.length === 1) out.sessionId = candidates[0].sessionId;
 	else if (candidates.length > 1) out.ambiguous = true;
+	if (words.length > 0) out.nameWords = words;
 	return out;
 };
+
+/**
+ * #2744: whether a name typed in "Mit wem?" fits a person: a typed word is
+ * part of the name, so "mut" finds "mutige_eule" (as the parser reads it).
+ */
+export const nameFits = (name: string, words: string[] = []) => {
+	const lower = name.toLowerCase();
+	return words.length === 0 || words.some((word) => lower.includes(word));
+};
+
+/**
+ * #2744: the entries the list keeps while "Mit wem?" names someone: the
+ * advice seeker's or colleague's name fits every typed word. No words, all.
+ */
+export const entryFitsNames = (
+	entry: Pick<CalendarEntry, 'title' | 'meeting'>,
+	words: string[] = []
+) =>
+	words.length === 0 ||
+	[entry.title, entry.meeting?.colleagueName].some(
+		(name) => !!name && nameFits(name, words)
+	);
 
 /** What is missing, in the order the hint names it. */
 export const quickEntryGaps = (entry: QuickEntry): QuickEntryGap[] => {
@@ -298,7 +332,12 @@ export const quickEntryGaps = (entry: QuickEntry): QuickEntryGap[] => {
 	if (!entry.start || !entry.end || entry.end <= entry.start)
 		gaps.push('when');
 	if (!entry.kind) gaps.push('kind');
-	if (entry.kind && entry.kind !== 'blocker' && entry.sessionId === undefined)
+	if (
+		entry.kind &&
+		entry.kind !== 'blocker' &&
+		entry.sessionId === undefined &&
+		!entry.colleagueId
+	)
 		gaps.push('who');
 	return gaps;
 };

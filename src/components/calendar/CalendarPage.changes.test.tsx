@@ -1147,6 +1147,55 @@ describe('editChange — the save button names the change (#2733)', () => {
 
 describe('CalendarPage — own appointment opens the edit dialog (#2733)', () => {
 	const OWN = { ...ENTRY, sessionId: 7 };
+	it.each(['video', 'phone'] as const)(
+		'starts a scheduled %s call directly from the edit dialog',
+		(kind) => {
+			const entry = { ...OWN, kind };
+			const onStart = vi.fn();
+			const onOpenChat = vi.fn();
+			page({
+				entries: [entry],
+				onMove: vi.fn(),
+				onEditAppointment: vi.fn(),
+				onStart,
+				onOpenChat
+			});
+			act(() => grid.onEntryOpen?.(entry, document.body, 'list'));
+
+			fireEvent.click(
+				within(
+					screen.getByTestId('calendar-edit-appointment')
+				).getByRole('button', {
+					name: `calendar.details.start.${kind}`
+				})
+			);
+			expect(onStart).toHaveBeenCalledWith(entry);
+			expect(onOpenChat).not.toHaveBeenCalled();
+		}
+	);
+
+	it('shows only the chat action for a chat appointment', () => {
+		const entry = { ...OWN, kind: 'chat' as const };
+		page({
+			entries: [entry],
+			onMove: vi.fn(),
+			onEditAppointment: vi.fn(),
+			onStart: vi.fn(),
+			onOpenChat: vi.fn()
+		});
+		act(() => grid.onEntryOpen?.(entry, document.body, 'list'));
+
+		const dialog = within(screen.getByTestId('calendar-edit-appointment'));
+		expect(
+			dialog.queryByRole('button', {
+				name: 'calendar.details.start.chat'
+			})
+		).toBeNull();
+		expect(
+			dialog.getByRole('button', { name: 'calendar.entryMenu.chat' })
+		).toBeTruthy();
+	});
+
 	it('shows the "Neuer Eintrag" form filled in and saves time and Art', async () => {
 		const onEditAppointment = vi.fn(() => Promise.resolve());
 		page({

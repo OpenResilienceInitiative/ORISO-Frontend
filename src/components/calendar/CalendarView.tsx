@@ -87,13 +87,9 @@ import {
 	foldsIntoBand,
 	type ColleagueBand
 } from './calendarBands';
-import { CalendarEntryPeek, initialsOf } from './CalendarEntryPeek';
-import {
-	ENTRY_DOT_AVATAR_PX,
-	avatarToneClass,
-	entryAvatarSize
-} from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { CalendarEntryPeek } from './CalendarEntryPeek';
+import { ENTRY_DOT_AVATAR_PX, entryAvatarSize } from './calendarAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
 import { insertRangeAfter } from './calendarInsert';
 import { GRID_SLOT_PX } from './calendarZoom';
@@ -495,14 +491,13 @@ const dayCellTopInnerClass = (info: { isToday: boolean }) =>
 const LIST_DOT_CLASS = 'calendarView__listDot';
 const LIST_DAY_HEADER_CLASS = 'calendarView__listDay';
 
-/** A colleague's avatar in a band, in the colour of their chip. */
-const BandAvatar = ({ name }: { name: string }) => (
-	<span
-		className={`calendarView__bandAvatar ${avatarToneClass(name)}`}
-		aria-hidden="true"
-	>
-		{initialsOf(name)}
-	</span>
+/** A colleague's avatar in a band, the same as on their chip (#2744). */
+const BandAvatar = ({ colleague }: { colleague: Colleague }) => (
+	<ColleagueAvatar
+		colleague={colleague}
+		size={16}
+		className="calendarView__bandAvatar"
+	/>
 );
 
 const DAY_MS = 86_400_000;
@@ -1168,7 +1163,7 @@ export const CalendarView = ({
 				>
 					<span className="calendarView__bandLabel">
 						{people.length === 1 && busy[0] && (
-							<BandAvatar name={busy[0].displayName} />
+							<BandAvatar colleague={busy[0]} />
 						)}
 						<span className="calendarView__bandText">
 							{bandLabel(band)}
@@ -1184,7 +1179,7 @@ export const CalendarView = ({
 									key={c.id}
 									className="calendarView__bandPerson"
 								>
-									<BandAvatar name={c.displayName} />
+									<BandAvatar colleague={c} />
 									<span className="calendarView__bandName">
 										{c.displayName}
 									</span>

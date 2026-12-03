@@ -15,6 +15,9 @@ import {
 	PersonCandidate
 } from './managedPeople';
 import { useManagedPeople } from './useManagedPeople';
+import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
+import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
+import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
 import './managePeople.styles.scss';
 
 const AVATAR_SIZE = 40;
@@ -26,6 +29,17 @@ const AVATAR_SIZE = 40;
 const STAFF_CHOICE = personAvatarChoiceOf(null, true);
 const SEARCH_FROM_COUNT = 6;
 
+/**
+ * Hero icon = the icon of what opened the dialog (M3Dialog rule, Frank
+ * 2 Dec 2026): supervision opens from the supervisor entry, the chats from
+ * their "+ add people".
+ */
+const HERO_ICON: Record<ManagedPeopleSource['kind'], ReactNode> = {
+	supervision: <SupervisorAccountOutlinedIcon />,
+	internalChat: <GroupAddOutlinedIcon />,
+	groupChat: <GroupAddOutlinedIcon />
+};
+
 export interface ManagePeopleDialogProps {
 	open: boolean;
 	onClose: () => void;
@@ -34,6 +48,17 @@ export interface ManagePeopleDialogProps {
 	inviteContent?: ReactNode;
 	/** Phone presentation; the caller decides the breakpoint, like `M3Dialog`. */
 	fullScreen?: boolean;
+	/**
+	 * Phone presentation as an M3 bottom sheet (Frank, 2 Dec 2026); wins over
+	 * `fullScreen`. The caller decides the breakpoint.
+	 */
+	bottomSheet?: boolean;
+	/**
+	 * "Beratung übergeben" from the supervision dialog (Frank, 2 Dec 2026).
+	 * Pass it only where the case can be handed over (`offersCaseHandoverIn`
+	 * and the owner rule); omitted, the entry is not shown.
+	 */
+	onHandover?: () => void;
 }
 
 /**
@@ -46,7 +71,9 @@ export const ManagePeopleDialog = ({
 	onClose,
 	source,
 	inviteContent,
-	fullScreen = false
+	fullScreen = false,
+	bottomSheet = false,
+	onHandover
 }: ManagePeopleDialogProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const copy = (key: string, options?: Record<string, unknown>) =>
@@ -95,7 +122,21 @@ export const ManagePeopleDialog = ({
 	}, [replacing, people.members, people.membersState]);
 
 	const canAdd = Boolean(source.addPerson && source.loadCandidates);
-	const showPicker = canAdd || replacing !== null;
+	/**
+	 * One supervisor per case (Frank, 2 Dec 2026): while somebody holds the
+	 * case, every candidate replaces them instead of joining them.
+	 */
+	const soleMember =
+		source.onePersonOnly &&
+		people.membersState === 'ready' &&
+		people.members.length === 1 &&
+		people.members[0].canReplace
+			? people.members[0]
+			: null;
+	const swapping = replacing ?? soleMember;
+	// Never a second person next to the one there, even one that cannot be swapped.
+	const full = Boolean(source.onePersonOnly) && people.members.length > 0;
+	const showPicker = (canAdd && !full) || swapping !== null;
 	const visibleCandidates = people.candidates.filter((candidate) =>
 		matchesPersonSearch(candidate, query)
 	);
@@ -108,12 +149,12 @@ export const ManagePeopleDialog = ({
 		}
 		const input = {
 			...(source.requiresReason ? { reason: trimmed } : {}),
-			...(replacing && source.replaceCanNotifyClient
+			...(swapping && source.replaceCanNotifyClient
 				? { notifyClient }
 				: {})
 		};
-		const done = replacing
-			? await people.replacePerson(replacing, candidate, input)
+		const done = swapping
+			? await people.replacePerson(swapping, candidate, input)
 			: await people.addPerson(candidate, input);
 		if (done) {
 			resetPicker();
@@ -351,7 +392,7 @@ export const ManagePeopleDialog = ({
 					}
 				}}
 			/>
-			{replacing && source.replaceCanNotifyClient && (
+			{swapping && source.replaceCanNotifyClient && (
 				<M3Checkbox
 					checked={notifyClient}
 					onChange={setNotifyClient}
@@ -369,7 +410,7 @@ export const ManagePeopleDialog = ({
 					{people.pendingId !== null && (
 						<CircularProgress size={16} color="inherit" />
 					)}
-					{shared(replacing ? 'replace.confirm' : 'add.confirm', {
+					{shared(swapping ? 'replace.confirm' : 'add.confirm', {
 						name: candidate.name
 					})}
 				</button>
@@ -432,7 +473,7 @@ export const ManagePeopleDialog = ({
 									className="managePeople__candidate"
 									disabled={people.pendingId !== null}
 									aria-label={shared(
-										replacing
+										swapping
 											? 'replace.pickLabelFor'
 											: 'add.labelFor',
 										{ name: candidate.name }
@@ -465,7 +506,9 @@ export const ManagePeopleDialog = ({
 											shared(
 												replacing
 													? 'replace.pick'
-													: 'add.action'
+													: swapping
+														? 'replace.action'
+														: 'add.action'
 											)
 										)}
 									</span>
@@ -506,11 +549,13 @@ export const ManagePeopleDialog = ({
 		<M3Dialog
 			open={open}
 			onClose={onClose}
+			icon={HERO_ICON[source.kind]}
 			title={copy('title')}
 			description={copy('description')}
 			closeLabel={translate('app.close')}
 			reachableOutside={practiceControls}
 			fullScreen={fullScreen}
+			bottomSheet={bottomSheet}
 			width={600}
 			className="managePeople"
 			data-testid="manage-people-dialog"
@@ -529,9 +574,9 @@ export const ManagePeopleDialog = ({
 							id={pickerHeadingId}
 							className="managePeople__heading"
 						>
-							{replacing
+							{swapping
 								? shared('replace.title', {
-										name: replacing.name
+										name: swapping.name
 									})
 								: copy('addTitle')}
 						</h3>
@@ -555,6 +600,34 @@ export const ManagePeopleDialog = ({
 
 			{!showPicker && (
 				<div className="managePeople__section">{feedback}</div>
+			)}
+
+			{onHandover && (
+				<section className="managePeople__section managePeople__section--handover">
+					<button
+						type="button"
+						className="managePeople__entry"
+						onClick={onHandover}
+						data-testid="manage-people-handover"
+					>
+						<span
+							className="managePeople__entryIcon"
+							aria-hidden="true"
+						>
+							<HandoverIcon />
+						</span>
+						<span className="managePeople__personText">
+							<span className="managePeople__personName">
+								{translate('caseHandover.offer.open')}
+							</span>
+							<span className="managePeople__personMeta">
+								{translate(
+									'sessionHeader.supervisor.plusMenu.handoverHint'
+								)}
+							</span>
+						</span>
+					</button>
+				</section>
 			)}
 
 			{inviteContent && (

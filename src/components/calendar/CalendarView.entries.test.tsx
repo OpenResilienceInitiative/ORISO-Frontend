@@ -270,6 +270,34 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(icon('group').className).toContain('calEntry__icon--lead');
 	});
 
+	it('uses the team chat glyph only for a colleague appointment in chat', async () => {
+		const team: CalendarEntry = {
+			...OWN,
+			id: 'team',
+			kind: 'chat',
+			title: 'Teamtermin',
+			meeting: {
+				colleagueId: 'kaya',
+				colleagueName: 'A. Kaya',
+				status: 'confirmed',
+				invited: false
+			}
+		};
+		const teamVideo: CalendarEntry = {
+			...team,
+			id: 'team-video',
+			kind: 'video'
+		};
+		render(<Grid view="list" entries={[OWN, team, teamVideo]} />);
+		await waitFor(() => expect(shown('team')).not.toBeNull());
+		const glyph = (id: string) =>
+			shown(id)!.querySelector('[data-testid="calendar-entry-icon"] svg');
+		expect(glyph('team')?.classList.contains('calendarGlyph--team')).toBe(
+			true
+		);
+		expect(glyph('team-video')?.outerHTML).toBe(glyph('own')?.outerHTML);
+	});
+
 	it('keeps the plain kind glyph in the time grid (#2744)', async () => {
 		render(<Grid view="week" />);
 		await waitFor(() => expect(shown('own')).not.toBeNull());

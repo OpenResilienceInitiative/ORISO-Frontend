@@ -974,6 +974,38 @@ export const ActiveConversation: Story = {
 };
 
 /**
+ * Frank, 2 Dec 2026: name over role, as in the supervision panel header.
+ * The counsellor reads the advice seeker's name and "Ratsuchende:r" under
+ * it; the row stays one 40 px row. The header also stacks above the
+ * timeline so a pennant's bubble ("Übergabe angeboten") is never cut off.
+ */
+export const NameOverRole: Story = {
+	render: () => renderSessionHeader(mockActiveConversation()),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const subtitle = canvasElement.querySelector(
+				'[data-cy="session-header-subtitle"]'
+			);
+			expect(subtitle).not.toBeNull();
+			expect(subtitle?.textContent?.trim()).not.toBe('');
+			const title = canvasElement.querySelector(
+				'.fittedHeaderTitle--withSubtitle h3'
+			);
+			expect(title?.textContent?.trim()).not.toBe('');
+			// Both lines sit inside the header row.
+			const row = canvasElement
+				.querySelector('.sessionInfo__headerWrapper')!
+				.getBoundingClientRect();
+			const sub = subtitle!.getBoundingClientRect();
+			expect(sub.bottom).toBeLessThanOrEqual(row.bottom + 0.5);
+			const header = canvasElement.querySelector('.sessionInfo')!;
+			expect(getComputedStyle(header).position).toBe('relative');
+			expect(Number(getComputedStyle(header).zIndex)).toBeGreaterThan(0);
+		});
+	}
+};
+
+/**
  * Frank 17.11.2026: on desktop the assigned counsellor's "+" opens a menu —
  * "Supervisor verwalten" (a colleague watches along, the case stays) and
  * "Beratung übergeben" (the case moves to a colleague). The phone keeps its
@@ -1201,9 +1233,9 @@ export const ActiveConversationParticipants: Story = {
 			}
 			ancestor = ancestor.parentElement;
 		}
-		// T3/T43: the hairline sits at 16 + 2 + 40 + 6 = 64 px from the
-		// header top (T43: row padding-top 2 — Frank deviates from Figma's 6
-		// by 4 px); the row's box (incl. the 1 px hairline) ends at 65.
+		// T3/T43: the hairline sits at 12 + 2 + 40 + 10 = 64 px from the
+		// header top (Frank, 2 Dec 2026: the row 4 px up, 10 px air under the
+		// avatars); the row's box (incl. the 1 px hairline) ends at 65.
 		const header = canvasElement.querySelector('.sessionInfo')!;
 		const row = canvasElement.querySelector('.sessionInfo__headerWrapper')!;
 		await expect(
@@ -1553,19 +1585,8 @@ const openGroupMenu = async (canvasElement: HTMLElement) => {
 	return { menu: within(menu), trigger: trigger! };
 };
 
-/** Legal links sit in the folded "Einstellungen & Rechtliches" group. */
-const openLegalGroup = async (menu: ReturnType<typeof within>) => {
-	const toggle = menu.getByRole('button', {
-		name: /Einstellungen & Rechtliches/
-	});
-	if (toggle.getAttribute('aria-expanded') !== 'true') {
-		await userEvent.click(toggle);
-	}
-	await waitFor(() =>
-		expect(toggle).toHaveAttribute('aria-expanded', 'true')
-	);
-};
-
+/* Variant A (Frank, 2 Dec 2026): Datenschutz and Impressum are the menu's
+   footer line of text links, no group to open first. */
 const expectSharedEntries = async (menu: ReturnType<typeof within>) => {
 	await expect(
 		menu.getByText('Beratungsstelle: Beratungsstelle Mitte')
@@ -1573,9 +1594,8 @@ const expectSharedEntries = async (menu: ReturnType<typeof within>) => {
 	await expect(
 		menu.getByRole('link', { name: /Informationen & Einstellungen/ })
 	).toBeVisible();
-	await openLegalGroup(menu);
 	await expect(
-		menu.getByRole('button', { name: /Datenschutzerklärung/ })
+		menu.getByRole('button', { name: /Datenschutz/ })
 	).toBeVisible();
 	await expect(menu.getByRole('button', { name: /Impressum/ })).toBeVisible();
 };
@@ -1698,9 +1718,8 @@ const expectNoChatInfoWhenBanned: Story['play'] = async ({ canvasElement }) => {
 	await expect(
 		menu.getByText('Beratungsstelle: Beratungsstelle Mitte')
 	).toBeVisible();
-	await openLegalGroup(menu);
 	await expect(
-		menu.getByRole('button', { name: /Datenschutzerklärung/ })
+		menu.getByRole('button', { name: /Datenschutz/ })
 	).toBeVisible();
 	await expect(
 		menu.queryByRole('link', { name: /Informationen & Einstellungen/ })

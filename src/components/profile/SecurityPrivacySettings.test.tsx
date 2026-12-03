@@ -90,7 +90,7 @@ const view = (
 );
 
 describe('Security and privacy groups', () => {
-	it('keeps the three groups in reading order and controls within their group', () => {
+	it('keeps the groups in reading order and controls within their group', () => {
 		render(view('consultant'));
 		expect(
 			screen
@@ -98,17 +98,13 @@ describe('Security and privacy groups', () => {
 				.map((node) => node.textContent)
 		).toEqual([
 			'profile.securityPrivacy.account.title',
-			'profile.securityPrivacy.recovery.title',
-			'profile.securityPrivacy.privacy.title'
+			'profile.securityPrivacy.recovery.title'
 		]);
 		const account = screen.getByRole('region', {
 			name: 'profile.securityPrivacy.account.title'
 		});
 		const recovery = screen.getByRole('region', {
 			name: 'profile.securityPrivacy.recovery.title'
-		});
-		const privacy = screen.getByRole('region', {
-			name: 'profile.securityPrivacy.privacy.title'
 		});
 		expect(
 			within(account).getByRole('button', { name: 'Password' })
@@ -119,16 +115,14 @@ describe('Security and privacy groups', () => {
 		expect(
 			within(recovery).getByRole('button', { name: 'Recovery step 0' })
 		).toBeTruthy();
+		// #2734: the counsellor's display name lives in the public-profile card.
 		expect(
-			within(privacy).getByRole('button', { name: 'Display name' })
-		).toBeTruthy();
-		expect(
-			within(privacy).queryByRole('button', { name: 'Delete account' })
+			screen.queryByRole('region', {
+				name: 'profile.securityPrivacy.privacy.title'
+			})
 		).toBeNull();
 		expect(
-			within(privacy).queryByRole('button', {
-				name: 'Asker display names'
-			})
+			screen.queryByRole('button', { name: 'Display name' })
 		).toBeNull();
 	});
 

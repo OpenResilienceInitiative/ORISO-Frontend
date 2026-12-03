@@ -1064,7 +1064,8 @@ $cal-avatar-tones: (#2f5d5a, #7a0e2a, #4b4f7a, #6d3d63, #7a5a1e, #36576e);
 	}
 }
 
-.calAvatar--me {
+.calAvatar--me,
+.calAvatar--counsellor {
 	background: var(--m3-primary, #a5000a) !important;
 	color: var(--m3-on-primary, #ffffff) !important;
 }
@@ -1972,10 +1973,42 @@ $cal-page-gap: 12px;
 	gap: 12px;
 }
 
+// #2744: a small heading names the box ("Schnell anlegen").
+.calendarQuick__heading {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 12px;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	letter-spacing: 0.1px;
+
+	svg {
+		width: 18px;
+		height: 18px;
+		color: var(--oriso-primary-text, #a5000a);
+	}
+}
+
+// #2744: "Ratsuchende | Kolleg:innen" limits the people "Mit wem?" offers.
+.calendarQuick__whoFilter {
+	display: inline-flex;
+	align-self: flex-start;
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	padding: 2px;
+	border-radius: 999px;
+	background: var(--m3-surface-container, #f0edee);
+}
+
 // Until it is used: no status, no people, no buttons (prototype v17).
 .calendarQuick--idle {
 	.calendarQuick__status,
 	.calendarQuick__who,
+	.calendarQuick__whoFilter,
 	.calendarQuick__actions {
 		display: none;
 	}

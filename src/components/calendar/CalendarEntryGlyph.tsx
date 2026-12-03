@@ -9,6 +9,7 @@ import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import { ReactComponent as GroupsIcon } from '../../resources/img/icons/self-help-group.svg';
+import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
 import { AppointmentKindGlyph } from '../sessionsList/timeline/AppointmentKindGlyph';
 import { MODALITY_BY_KIND, type CalendarEntry } from './calendarModel';
 import { countdownMinutes } from './calendarSoonAlarm';
@@ -62,7 +63,14 @@ export const FacetIcon = ({
 	...props
 }: { facet: CalendarEntryFacet } & React.SVGProps<SVGSVGElement>) => {
 	if (facet === 'group')
-		return <GroupsIcon aria-hidden="true" focusable="false" {...props} />;
+		return (
+			<GroupsIcon
+				className="calendarGlyph--group"
+				aria-hidden="true"
+				focusable="false"
+				{...props}
+			/>
+		);
 	if (facet === 'blocker')
 		return <BlockOutlinedIcon aria-hidden="true" focusable="false" />;
 	return <AppointmentKindGlyph modality={MODALITY_BY_KIND[facet]} />;
@@ -94,6 +102,14 @@ export const CalendarEntryGlyph = ({
 		(colleague && !entry.kind && entry.type !== 'group')
 	)
 		return <EventBusyOutlinedIcon aria-hidden="true" focusable="false" />;
+	if (entry.meeting && entry.kind === 'chat')
+		return (
+			<TeamChatIcon
+				className="calendarGlyph--team"
+				aria-hidden="true"
+				focusable="false"
+			/>
+		);
 	return <FacetIcon facet={facetOf(entry)} />;
 };
 

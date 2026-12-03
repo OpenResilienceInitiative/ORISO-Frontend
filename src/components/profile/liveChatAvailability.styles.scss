@@ -1,0 +1,46 @@
+// "Meine Live-Chat Verfügbarkeit" (Mein Profil). Switch and label share one
+// centre line; the checkbox carries one short supporting line, indented to
+// the label. Colours come from the scheme roles only, so light and dark
+// both work (Frank, 2 Dec 2026).
+.liveChatAvailability {
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 12px;
+		row-gap: 8px;
+		margin-top: 16px;
+
+		// `Text` brings paragraph margins; on one line they push the label
+		// off the switch's centre.
+		> .text {
+			margin: 0;
+		}
+	}
+
+	&__control {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	&__viaSidebar {
+		margin-top: 12px;
+
+		// The M3 checkbox has a 40 px state-layer target; pull it to the
+		// card edge so the box lines up with the switch above.
+		margin-left: -11px;
+	}
+
+	&__viaSidebar .m3Checkbox {
+		font-size: inherit;
+		line-height: 1.4;
+	}
+
+	&__hint {
+		// Close under the label: the 40 px target leaves air below it.
+		margin: -4px 0 0 44px;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 14px;
+		line-height: 1.4;
+	}
+}

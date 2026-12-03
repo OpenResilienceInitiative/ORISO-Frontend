@@ -6,8 +6,10 @@ import ru from '../../resources/i18n/ru/common.json';
 import ti from '../../resources/i18n/ti/common.json';
 import tr from '../../resources/i18n/tr/common.json';
 import {
+	entryFitsNames,
 	fieldsFromEntry,
 	durationChoices,
+	nameFits,
 	parseQuickEntry,
 	quickEntryGaps,
 	rangeFromFields
@@ -53,7 +55,8 @@ describe('parseQuickEntry', () => {
 			start: at(18, 10),
 			end: at(18, 11, 30),
 			sessionId: 4402,
-			endGiven: true
+			endGiven: true,
+			nameWords: ['mutige']
 		});
 	});
 
@@ -278,5 +281,54 @@ describe('parseQuickEntry — four digits as a time (test finding C9)', () => {
 		expect(
 			parseQuickEntry('morgen 2575 Video', { now }).start
 		).toBeUndefined();
+	});
+});
+
+describe('names typed in "Mit wem?" (#2744)', () => {
+	it('keeps what is left of the line as name words', () => {
+		expect(
+			parseQuickEntry('Do 14 Uhr Video mut', { now, conversations })
+				.nameWords
+		).toEqual(['mut']);
+		expect(
+			parseQuickEntry('morgen 9 Uhr', { now, conversations }).nameWords
+		).toBeUndefined();
+	});
+
+	it('narrows entries to the name typed', () => {
+		expect(entryFitsNames({ title: 'mutige_eule' }, ['mut'])).toBe(true);
+		expect(entryFitsNames({ title: 'stiller_fuchs' }, ['mut'])).toBe(false);
+		expect(entryFitsNames({ title: 'stiller_fuchs' }, [])).toBe(true);
+		expect(
+			entryFitsNames(
+				{
+					title: undefined,
+					meeting: {
+						colleagueId: 'kaya',
+						colleagueName: 'A. Kaya',
+						status: 'confirmed',
+						invited: false
+					}
+				},
+				['kaya']
+			)
+		).toBe(true);
+	});
+
+	it('fits a name by any typed word, as the parser does', () => {
+		expect(nameFits('mutige_eule', ['mut'])).toBe(true);
+		expect(nameFits('A. Kaya', ['xyz'])).toBe(false);
+		expect(nameFits('A. Kaya', [])).toBe(true);
+	});
+
+	it('counts a picked colleague as "with whom"', () => {
+		expect(
+			quickEntryGaps({
+				kind: 'video',
+				start: new Date(2026, 10, 19, 14),
+				end: new Date(2026, 10, 19, 15),
+				colleagueId: 'kaya'
+			})
+		).toEqual([]);
 	});
 });
