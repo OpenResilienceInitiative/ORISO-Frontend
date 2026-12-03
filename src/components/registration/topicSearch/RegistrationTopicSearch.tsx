@@ -21,6 +21,8 @@ import {
 	searchTopics
 } from './topicSearchEngine';
 
+import './topicSearch.styles.scss';
+
 export interface RegistrationTopicSearchEntry {
 	topicId: number;
 	title: string;
@@ -58,13 +60,19 @@ const showsMatchedTerm = (
  */
 export const TopicSearchOptionRow = ({
 	option,
+	className = '',
 	...props
 }: React.HTMLAttributes<HTMLLIElement> & {
 	option: RegistrationTopicSearchEntry & Partial<TopicSearchResult>;
 }) => {
 	const { t } = useTranslation();
 	return (
-		<Box component="li" {...props} sx={{ gap: 0.5, py: '8px !important' }}>
+		<Box
+			component="li"
+			{...props}
+			className={`registrationTopicSearch__option ${className}`}
+			sx={{ gap: 0.5 }}
+		>
 			<ListItemAvatar sx={{ minWidth: 48 }}>
 				<Avatar
 					src={option.icon}

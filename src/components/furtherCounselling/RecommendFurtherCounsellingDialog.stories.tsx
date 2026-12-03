@@ -100,6 +100,23 @@ export const SearchTopic: Story = {
 	}
 };
 
+export const TopicMenuOpen: Story = {
+	play: async () => {
+		const view = within(document.body);
+		const field = await view.findByRole('combobox', {
+			name: /Thema|Topic/
+		});
+		await userEvent.click(field);
+		const option = await view.findByRole('option', { name: /Schulden/ });
+		const paper = option.closest('.MuiAutocomplete-paper');
+		await expect(paper).not.toBeNull();
+		await expect(getComputedStyle(paper!).boxShadow).toBe(
+			'rgba(0, 0, 0, 0.12) 0px 4px 12px 0px'
+		);
+		await expect(getComputedStyle(option).paddingBlock).toBe('8px');
+	}
+};
+
 export const WithNote: Story = {
 	play: async () => {
 		const view = within(document.body);

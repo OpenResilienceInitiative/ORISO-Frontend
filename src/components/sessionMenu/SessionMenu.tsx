@@ -379,6 +379,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const showRecommendFurtherCounselling =
 		showRequestAdvice && recommendAllowedInModality;
 	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
+	const [recommendationStatus, setRecommendationStatus] = useState<
+		'idle' | 'sent' | 'announced'
+	>('idle');
+	useEffect(() => {
+		// The modal hides its surroundings from assistive technology while open.
+		if (!recommendDialogOpen && recommendationStatus === 'sent') {
+			setRecommendationStatus('announced');
+		}
+	}, [recommendDialogOpen, recommendationStatus]);
 	// FE#2250: "Beratung übergeben" — same audience as the recommend item,
 	// same offer flow (and pending state) as the profile button.
 	// FE#2494 *4: not in a Teamberatung case, where there is no handover.
@@ -481,6 +490,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleRecommendFurtherCounselling = () => {
 		closeMenu();
+		setRecommendationStatus('idle');
 		setRecommendDialogOpen(true);
 	};
 
@@ -1783,14 +1793,19 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
+			<span className="sr-only" role="status">
+				{recommendationStatus === 'announced' &&
+					translate('furtherCounselling.recommend.sentAnnouncement')}
+			</span>
 			{recommendDialogOpen && (
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}
 					onClose={() => setRecommendDialogOpen(false)}
-					// No success modal: the recommendation card appears in the
-					// chat right away and is the confirmation (Frank, 2 Dec 2026).
-					onSent={() => setRecommendDialogOpen(false)}
+					onSent={() => {
+						setRecommendationStatus('sent');
+						setRecommendDialogOpen(false);
+					}}
 				/>
 			)}
 			{showCaseHandover && (

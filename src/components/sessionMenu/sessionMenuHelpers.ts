@@ -220,7 +220,7 @@ export const endTopicDuplicateErrorOverlayItem: OverlayItem = {
 	headline: 'furtherCounselling.duplicate.error',
 	buttonSet: [
 		{
-			label: 'furtherCounselling.recommend.successButton',
+			label: 'app.close',
 			function: OVERLAY_FUNCTIONS.CLOSE,
 			type: BUTTON_TYPES.PRIMARY
 		}

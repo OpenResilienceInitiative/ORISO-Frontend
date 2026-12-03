@@ -88,10 +88,10 @@ export const TopicSearchField = ({
 			noOptionsText={t('registration.topic.search.noResults')}
 			slotProps={{
 				paper: {
+					className: 'topicSearchField__paper',
 					sx: {
 						mt: 1,
 						borderRadius: '16px',
-						boxShadow: '0 8px 28px rgba(0, 0, 0, 0.16)',
 						// The list sits on the dialog's own surface tone, not on
 						// a bright white sheet (Frank, 2 Dec 2026).
 						backgroundColor:
