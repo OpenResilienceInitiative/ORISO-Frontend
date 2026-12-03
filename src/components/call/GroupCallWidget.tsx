@@ -36,6 +36,7 @@ import {
 import {
 	CallRoomMembershipTimeoutError,
 	type ElementCallAppearance,
+	type OrisoHostSharePlace,
 	type OrisoWindowCommand,
 	useElementCallWidget
 } from './widget/useElementCallWidget';
@@ -419,6 +420,14 @@ export const GroupCallWidget: React.FC = () => {
 				fontScale: displayPreferences.textSize / 100
 			}
 		: undefined;
+	/*
+	 * The share button over the call (#1794): whether it is on screen, so
+	 * the call keeps a place free only then, and where the call wants it —
+	 * right of its ⋮ in a compact header, or the top left corner (#211
+	 * review). The call decides from its own width: one breakpoint, not two.
+	 */
+	const [shareButtonShown, setShareButtonShown] = useState(false);
+	const [sharePlace, setSharePlace] = useState<OrisoHostSharePlace>('corner');
 	const widget = useElementCallWidget(
 		matrixClientService?.getClient() ?? null,
 		{
@@ -447,9 +456,16 @@ export const GroupCallWidget: React.FC = () => {
 			invite: canInvite,
 			onInviteLink,
 			inviteAvailable: linkShareable,
-			counsellors
+			counsellors,
+			hostShareShown: isConsultantUser ? shareButtonShown : null,
+			onHostSharePlace: setSharePlace
 		}
 	);
+	// A new call says again where it wants the button; until then, the
+	// corner every call keeps free.
+	useEffect(() => {
+		if (!widget.ready) setSharePlace('corner');
+	}, [widget.ready]);
 
 	/*
 	 * Tell the call who we are, before it opens — and tell it again for
@@ -1580,7 +1596,13 @@ export const GroupCallWidget: React.FC = () => {
 							widget.ready &&
 							shareLinkCall &&
 							linkShareable && (
-								<div className="element-call-share">
+								<div
+									className={`element-call-share${
+										sharePlace === 'header'
+											? ' element-call-share--header'
+											: ''
+									}`}
+								>
 									<CallShareForCall
 										sourceRoomId={
 											shareLinkCall.sourceRoomId
@@ -1592,6 +1614,7 @@ export const GroupCallWidget: React.FC = () => {
 										onlyForTemporaryAccounts={
 											hostChrome && canInvite
 										}
+										onShownChange={setShareButtonShown}
 									/>
 								</div>
 							)}

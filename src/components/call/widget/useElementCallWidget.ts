@@ -142,7 +142,26 @@ export interface ElementCallWidgetOptions {
 	 * nothing.
 	 */
 	counsellors?: readonly string[] | null;
+	/**
+	 * `org.oriso.call.host_share`: whether this host draws its share button
+	 * over the call right now. Sent once the call is ready and on every
+	 * change, so the call keeps a place free for it only while it is there;
+	 * `null` sends nothing.
+	 */
+	hostShareShown?: boolean | null;
+	/**
+	 * `org.oriso.call.host_share_place`: the call says where the share
+	 * button goes — right of its ⋮ in a compact header, or the top left
+	 * corner.
+	 */
+	onHostSharePlace?: (place: OrisoHostSharePlace) => void;
 }
+
+/** Where the host's share button goes over the call (`host_share_place`). */
+export type OrisoHostSharePlace = 'header' | 'corner';
+
+const isHostSharePlace = (place: unknown): place is OrisoHostSharePlace =>
+	place === 'header' || place === 'corner';
 
 /**
  * `orisoCallType` values (call design LEDGER, FE#2233): `single` for a 1:1
@@ -219,7 +238,11 @@ export const ORISO_WIDGET_ACTIONS = {
 	/** toWidget `{ userIds }`, answered `{}` (call design S1). */
 	counsellors: 'org.oriso.call.counsellors',
 	/** toWidget `{ available }`, answered `{}` (UserService#1662). */
-	inviteAvailable: 'org.oriso.call.invite_available'
+	inviteAvailable: 'org.oriso.call.invite_available',
+	/** toWidget `{ shown }`, answered `{}` (#211 review). */
+	hostShare: 'org.oriso.call.host_share',
+	/** fromWidget `{ place: 'header' | 'corner' }`, answered `{}`. */
+	hostSharePlace: 'org.oriso.call.host_share_place'
 } as const;
 
 export interface OrisoKnockState {
@@ -393,6 +416,14 @@ const sendInviteAvailable = (api: ClientWidgetApi, available: boolean) => {
 		});
 };
 
+const sendHostShare = (api: ClientWidgetApi, shown: boolean) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.hostShare, { shown })
+		.catch(() => {
+			/* an older call that keeps the corner free, or it went away */
+		});
+};
+
 const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
 	void api.transport
 		.send(ORISO_WIDGET_ACTIONS.knockState, {
@@ -456,7 +487,9 @@ export const useElementCallWidget = (
 		invite = false,
 		onInviteLink,
 		inviteAvailable = true,
-		counsellors = null
+		counsellors = null,
+		hostShareShown = null,
+		onHostSharePlace
 	}: ElementCallWidgetOptions
 ): ElementCallWidget => {
 	// By value: an equal choice in a new object must not rebuild the URL.
@@ -484,6 +517,8 @@ export const useElementCallWidget = (
 	onWindowCommandRef.current = onWindowCommand;
 	const onInviteLinkRef = useRef(onInviteLink);
 	onInviteLinkRef.current = onInviteLink;
+	const onHostSharePlaceRef = useRef(onHostSharePlace);
+	onHostSharePlaceRef.current = onHostSharePlace;
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
 	const onAlwaysOnScreenChangeRef = useRef(onAlwaysOnScreenChange);
@@ -924,6 +959,24 @@ export const useElementCallWidget = (
 				}
 			);
 
+			// Where the call wants the host's share button (#211 review).
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.hostSharePlace}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const place = (event.detail.data as { place?: unknown })
+						?.place;
+					if (!isHostSharePlace(place)) {
+						api.transport.reply(event.detail, {
+							error: { message: 'Unknown share button place' }
+						});
+						return;
+					}
+					onHostSharePlaceRef.current?.(place);
+					api.transport.reply(event.detail, {});
+				}
+			);
+
 			// Call design S8: the call's link, made or reused by the host. The
 			// person who opens it knocks and is let in as before.
 			api.on(
@@ -1033,6 +1086,12 @@ export const useElementCallWidget = (
 		if (!ready || !api || !offersInvite) return;
 		sendInviteAvailable(api, inviteAvailable);
 	}, [ready, offersInvite, inviteAvailable]);
+
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || hostShareShown === null) return;
+		sendHostShare(api, hostShareShown);
+	}, [ready, hostShareShown]);
 
 	// By value: the same people in a new array are not a change.
 	const counsellorsKey = counsellors ? JSON.stringify(counsellors) : null;
