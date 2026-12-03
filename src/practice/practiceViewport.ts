@@ -1,6 +1,7 @@
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
-	PRACTICE_CASE_HANDOVER_TOUR_ID
+	PRACTICE_CASE_HANDOVER_TOUR_ID,
+	PRACTICE_SUPERVISION_TOUR_ID
 } from './practiceTourIds';
 
 /**
@@ -18,5 +19,9 @@ export const canStartPracticeTourInViewport = (
 	}: { fromL: boolean; fromXL: boolean; beyondCompactCalendar?: boolean }
 ): boolean =>
 	fromL &&
-	(tourId !== PRACTICE_CASE_HANDOVER_TOUR_ID || fromXL) &&
+	(![
+		PRACTICE_CASE_HANDOVER_TOUR_ID,
+		PRACTICE_SUPERVISION_TOUR_ID
+	].includes(tourId) ||
+		fromXL) &&
 	(tourId !== PRACTICE_CALENDAR_TOUR_ID || beyondCompactCalendar);

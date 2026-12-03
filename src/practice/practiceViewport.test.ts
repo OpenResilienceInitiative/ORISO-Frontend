@@ -3,11 +3,12 @@ import { canStartPracticeTourInViewport } from './practiceViewport';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_CASE_HANDOVER_TOUR_ID,
-	PRACTICE_INTRO_TOUR_ID
+	PRACTICE_INTRO_TOUR_ID,
+	PRACTICE_SUPERVISION_TOUR_ID
 } from './practiceTourIds';
 
 describe('canStartPracticeTourInViewport', () => {
-	it('needs fromL for every practice flow, and fromXL for case handover', () => {
+	it('needs fromL for every practice flow, and fromXL for supervision and case handover', () => {
 		const narrow = { fromL: false, fromXL: false };
 		const large = { fromL: true, fromXL: false };
 		expect(
@@ -18,6 +19,9 @@ describe('canStartPracticeTourInViewport', () => {
 		).toBe(true);
 		expect(
 			canStartPracticeTourInViewport(PRACTICE_CASE_HANDOVER_TOUR_ID, large)
+		).toBe(false);
+		expect(
+			canStartPracticeTourInViewport(PRACTICE_SUPERVISION_TOUR_ID, large)
 		).toBe(false);
 	});
 

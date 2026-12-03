@@ -300,14 +300,14 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
 	const de = (key: string) => resolveKey(deTranslations, key) as string;
 
-	it('keeps the old Supervision definition for progress migration, but no longer hosts it', () => {
+	it('keeps Supervision as its own hosted practice topic tour', () => {
 		expect(tour.id).toBe('consultant-practice-supervision');
 		// Version 2 (PO, 25 Nov): new for everyone, also who completed the
 		// old card (version 1).
 		expect(tour.version).toBe(2);
 		expect(tour.titleKey).toBe('tour.supervision.title');
 		expect(de(tour.titleKey)).toBe('Supervision');
-		expect(practiceHostedTours).not.toContain(tour);
+		expect(practiceHostedTours).toContain(tour);
 		// No watch-only explanation under the same id any more.
 		expect(frontendTours.map((t) => t.id)).not.toContain(tour.id);
 	});

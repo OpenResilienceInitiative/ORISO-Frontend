@@ -14,21 +14,24 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { canUsePractice } from '../../practice/practiceAccess';
 import { canStartPracticeTourInViewport } from '../../practice/practiceViewport';
 import { isPracticeTourOffered } from '../../practice/practiceTourOffer';
-import { practiceTeamDiscussionTour } from '../../practice/practiceTours';
+import {
+	practiceSupervisionTour,
+	practiceTeamDiscussionTour
+} from '../../practice/practiceTours';
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 
 /**
- * Topic tours that exist only as practice. Supervision is folded into the
- * ordinary "Fälle übergeben" topic; Teamberatung still has no explanation.
+ * Topic tours that exist only as practice: Supervision and Teamberatung.
  */
 const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
+	practiceSupervisionTour,
 	practiceTeamDiscussionTour
 ];
 
 /**
  * A practice-only card shows only where the practice area is open to the
- * counsellor and the tenant can offer it (Teamberatung: team chat on);
- * elsewhere it is hidden,
+ * counsellor and the tenant can offer it (Supervision: one-on-one
+ * supervision on; Teamberatung: team chat on); elsewhere it is hidden,
  * as a flow the counsellor can do nothing about.
  */
 const withPracticeOnlyTopicTours = (

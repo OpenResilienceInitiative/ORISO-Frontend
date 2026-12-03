@@ -1244,6 +1244,7 @@ export const practiceTeamDiscussionTour: TourDefinition = {
  */
 export const practiceHostedTours: TourDefinition[] = [
 	practiceIntroTour,
+	practiceSupervisionTour,
 	practiceCaseHandoverTour,
 	practiceLiveChatTour,
 	practiceGroupCircleTour,
