@@ -2169,6 +2169,8 @@ export const CalendarPage = ({
 		decline: !!onAnswerMeeting
 	};
 
+	const actionContext = { ownerId, role, can, now };
+
 	// Co-access: the colleague's appointment is in one's own calendar
 	// too, with the same id. UserService lets a co-access holder move
 	// it directly and refuses a proposal (400), so its own actions
@@ -2205,7 +2207,7 @@ export const CalendarPage = ({
 		!entry.meeting &&
 		!entry.requested &&
 		entry.sessionId !== undefined &&
-		entryActions(entry, { ownerId, role, can }).includes('move');
+		entryActions(entry, actionContext).includes('move');
 	const [savingEdit, setSavingEdit] = useState(false);
 	const saveEdit = (
 		entry: CalendarEntry,
@@ -2257,7 +2259,7 @@ export const CalendarPage = ({
 			setMenu({ type: 'appointmentRequest', entry, anchor });
 			return;
 		}
-		const actions = entryActions(entry, { ownerId, role, can });
+		const actions = entryActions(entry, actionContext);
 		const formMode =
 			mode === 'move'
 				? actions.includes('move')
@@ -2319,7 +2321,7 @@ export const CalendarPage = ({
 						(e) => e.id === entry.id && e.ownerId === ownerId
 					)
 				: undefined;
-		const actions = entryActions(mine ?? entry, { ownerId, role, can });
+		const actions = entryActions(mine ?? entry, actionContext);
 		if (actions.includes('move')) return 'move';
 		return actions.includes('propose') ? 'propose' : null;
 	};
@@ -2516,7 +2518,7 @@ export const CalendarPage = ({
 		const { entry } = menu;
 		const actions: EntryAction[] = [
 			...(menu.outside ? (['show'] as const) : []),
-			...entryActions(entry, { ownerId, role, can })
+			...entryActions(entry, actionContext)
 		];
 		const colleague =
 			entry.ownerId !== ownerId
@@ -3399,11 +3401,10 @@ export const CalendarPage = ({
 								<CalendarView
 									controller={controller}
 									chatOf={(entry) =>
-										entryActions(entry, {
-											ownerId,
-											role,
-											can
-										}).includes('chat')
+										entryActions(
+											entry,
+											actionContext
+										).includes('chat')
 											? () => openRoom(onOpenChat, entry)
 											: undefined
 									}
@@ -3774,19 +3775,13 @@ export const CalendarPage = ({
 									? colleagueById[liveInfo.ownerId]
 									: undefined
 							}
-							actions={entryActions(liveInfo, {
-								ownerId,
-								role,
-								can
-							})}
+							actions={entryActions(liveInfo, actionContext)}
 							invitation={invitationOf?.(liveInfo)}
 							onBack={closeInfo}
 							onChat={
-								entryActions(liveInfo, {
-									ownerId,
-									role,
-									can
-								}).includes('chat')
+								entryActions(liveInfo, actionContext).includes(
+									'chat'
+								)
 									? () => openRoom(onOpenChat, liveInfo)
 									: undefined
 							}
@@ -3813,9 +3808,7 @@ export const CalendarPage = ({
 						saveEdit(liveInfo, start, end, kind)
 					}
 					onStart={
-						entryActions(liveInfo, { ownerId, role, can }).includes(
-							'start'
-						)
+						entryActions(liveInfo, actionContext).includes('start')
 							? () => entryAction(liveInfo, 'start')
 							: undefined
 					}
@@ -3899,7 +3892,9 @@ export const CalendarPage = ({
 								message: t('calendar.dialog.updated')
 							})
 						)
-							setEditing(undefined);
+							setEditing((current) =>
+								current === editing ? undefined : current
+							);
 					}}
 				/>
 			)}

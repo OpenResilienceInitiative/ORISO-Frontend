@@ -241,3 +241,59 @@ it('keeps both midnights of an existing multi-day range when only invitees chang
 		expect.objectContaining({ colleagueIds: ['kai', 'far'], start, end })
 	);
 });
+
+it('preserves sub-minute precision when editing a future meeting', () => {
+	const save = vi.fn();
+	const start = new Date(2026, 10, 14, 12, 45, 37),
+		end = new Date(2026, 10, 14, 13, 45, 37);
+	render(
+		<EditMeetingDialog
+			initialIds={['kai']}
+			slot={{ start, end, kind: 'onsite' }}
+			colleagues={COLLEAGUES}
+			now={NOW}
+			ownerId="me"
+			entries={[]}
+			onClose={vi.fn()}
+			onSave={save}
+		/>
+	);
+	choosePerson('calendar.dialog.addColleague', 'Far Colleague');
+	fireEvent.change(screen.getByLabelText('calendar.dialog.start'), {
+		target: { value: '11:15' }
+	});
+	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	expect(save).not.toHaveBeenCalled();
+	fireEvent.change(screen.getByLabelText('calendar.dialog.start'), {
+		target: { value: '12:45' }
+	});
+	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	expect(save).toHaveBeenCalledWith(
+		expect.objectContaining({ start, end, colleagueIds: ['kai', 'far'] })
+	);
+});
+
+it('preserves the selector when its colleague changes', () => {
+	render(
+		<EditMeetingDialog
+			initialIds={['kai']}
+			slot={{
+				start: new Date(2026, 10, 16, 10),
+				end: new Date(2026, 10, 16, 11)
+			}}
+			colleagues={COLLEAGUES}
+			now={NOW}
+			ownerId="me"
+			entries={[]}
+			onClose={vi.fn()}
+			onSave={vi.fn()}
+		/>
+	);
+	const selector = screen.getByRole('combobox', {
+		name: 'calendar.dialog.colleague'
+	});
+	choosePerson('calendar.dialog.colleague', 'Far Colleague');
+	expect(
+		screen.getByRole('combobox', { name: 'calendar.dialog.colleague' })
+	).toBe(selector);
+});

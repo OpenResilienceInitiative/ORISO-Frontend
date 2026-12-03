@@ -583,25 +583,39 @@ export const createFakeRestBackend = ({
 		body: ColleagueAppointmentCreateDTO | null,
 		id?: string
 	) => {
-		if (
-			id &&
-			!calendar.some(
+		if (id) {
+			const existing = calendar.find(
 				(item) =>
 					item.id === id &&
 					item.type === 'APPOINTMENT' &&
 					item.colleagueId &&
 					item.ownerId === counsellor.userId
+			);
+			if (!existing) return new Response(null, { status: 404 });
+			if (Date.parse(existing.start) <= now())
+				return new Response(null, { status: 409 });
+			if (
+				!body ||
+				!(Date.parse(body.start) > now()) ||
+				!(Date.parse(body.end) > Date.parse(body.start))
 			)
-		)
-			return new Response(null, { status: 404 });
+				return new Response(null, { status: 400 });
+		}
 		const ids = body?.colleagueIds ?? [body?.colleagueId];
-		const colleagueId = ids.length === 1 ? ids[0] : undefined;
-		const person = practiceCase.supervisors.some(
-			(s) => s.supervisorConsultantId === colleagueId
+		const roster = practiceSupervisors().filter(
+			(person) =>
+				ids.includes(person.id) &&
+				practiceCase.supervisors.some(
+					(s) => s.supervisorConsultantId === person.id
+				)
+		);
+		const [person] = roster;
+		if (
+			!person ||
+			roster.length !== ids.length ||
+			!body?.start ||
+			!body.end
 		)
-			? supervisorPerson(colleagueId)
-			: undefined;
-		if (!person || !body?.start || !body.end)
 			return id ? new Response(null, { status: 400 }) : noContent();
 		const entry: CalendarEntryDTO = {
 			id: id ?? calendarId('appointment'),
@@ -610,7 +624,14 @@ export const createFakeRestBackend = ({
 			end: body.end,
 			ownerId: counsellor.userId,
 			kind: body.kind ?? 'VIDEO',
-			title: person.displayName,
+			title: roster.map((p) => p.displayName).join(', '),
+			...(roster.length > 1 && {
+				invitees: roster.map((p) => ({
+					id: p.id,
+					displayName: p.displayName,
+					status: 'PENDING' as const
+				}))
+			}),
 			movable: false,
 			colleagueId: person.id,
 			colleagueName: person.displayName,

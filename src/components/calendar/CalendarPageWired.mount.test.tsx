@@ -395,7 +395,10 @@ it('edits a team appointment in place and keeps the changed roster on a refused 
 		showAskerUsernames: false,
 		colleagues
 	});
-	api.apiGetCalendarEntries.mockResolvedValue([entry]);
+	api.apiGetCalendarEntries.mockResolvedValue([
+		entry,
+		{ ...entry, id: 'team-8' }
+	]);
 	api.apiUpdateColleagueAppointment
 		.mockRejectedValueOnce(new Error('409'))
 		.mockResolvedValueOnce(entry);
@@ -442,4 +445,20 @@ it('edits a team appointment in place and keeps the changed roster on a refused 
 	await waitFor(() =>
 		expect(screen.queryByTestId('calendar-appointment-save')).toBeNull()
 	);
+	let finish!: (value: calendarApi.CalendarEntryDTO) => void;
+	api.apiUpdateColleagueAppointment.mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			})
+	);
+	await clickCalendar('calendar-upcoming-team-7');
+	await clickCalendar('calendar-entry-editMeeting');
+	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+	fireEvent.click(screen.getByRole('button', { name: 'app.cancel' }));
+	await clickCalendar('calendar-upcoming-team-8');
+	await clickCalendar('calendar-entry-editMeeting');
+	choosePerson('calendar.dialog.addColleague', 'Patty');
+	await act(async () => finish(entry));
+	expect(remove()).toHaveLength(3);
 });

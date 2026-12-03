@@ -140,3 +140,19 @@ describe('colleague list (FE#2305)', () => {
 		expect(colleagueFromApi(base).internalChat).toBeUndefined();
 	});
 });
+
+it('offers the owner an edit only before the original start', () => {
+	const entry = meeting(false, 'pending');
+	for (const [offset, expected] of [
+		[-1, true],
+		[0, false],
+		[1, false]
+	] as const) {
+		const actions = entryActions(entry, {
+			...context,
+			can: { ...all, editMeeting: true },
+			now: new Date(Date.parse(entry.start) + offset)
+		});
+		expect(actions.includes('editMeeting')).toBe(expected);
+	}
+});

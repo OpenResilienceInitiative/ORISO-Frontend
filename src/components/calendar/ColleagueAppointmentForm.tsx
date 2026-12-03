@@ -32,10 +32,18 @@ import {
 } from './calendarModel';
 import { useDayLabels, useEntryLabel, useRangeFormat } from './useEntryLabel';
 
-const join = (day: Dayjs | null, time: Dayjs | null) =>
-	day && time
-		? day.hour(time.hour()).minute(time.minute()).second(0).millisecond(0)
-		: null;
+const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
+	if (!day || !time) return undefined;
+	const minute = day
+		.hour(time.hour())
+		.minute(time.minute())
+		.second(0)
+		.millisecond(0);
+	// The picker displays minutes. A roster edit preserves the stored instant.
+	return original && minute.isSame(original, 'minute')
+		? original
+		: minute.toDate();
+};
 
 const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
 
@@ -93,9 +101,29 @@ export const useColleagueAppointmentForm = ({
 		timedSlot ? dayjs(timedSlot.end) : initial.add(1, 'hour')
 	);
 	const [kind, setKind] = useState<AppointmentKind>(slot?.kind ?? 'video');
-	const [ids, setIds] = useState(
-		initialIds ?? (fixedColleague ? [fixedColleague.id] : [])
-	);
+	const [rows, setRows] = useState(() => {
+		const selected =
+			initialIds ?? (fixedColleague ? [fixedColleague.id] : []);
+		return [...selected, ''].map((id, key) => ({ id, key }));
+	});
+	const ids = rows.map((row) => row.id).filter(Boolean);
+	const selectableRows =
+		colleagues.some((c) => !ids.includes(c.id)) || !ids.length
+			? rows
+			: rows.filter((row) => row.id);
+	const selectColleague = (key: number, id: string) =>
+		setRows((current) => {
+			if (!id) return current.filter((row) => row.key !== key || !row.id);
+			const updated = current.map((row) =>
+				row.key === key ? { ...row, id } : row
+			);
+			if (updated.every((row) => row.id))
+				updated.push({
+					id: '',
+					key: current[current.length - 1].key + 1
+				});
+			return updated;
+		});
 	const colleagueId = ids[0];
 	const [showError, setShowError] = useState(false);
 
@@ -108,13 +136,22 @@ export const useColleagueAppointmentForm = ({
 
 	const draft: Partial<AppointmentDraft> = {
 		type: 'appointment',
-		start: join(day, start)?.toDate(),
-		end: join(day ? day.add(span, 'day') : null, end)?.toDate(),
+		start: join(day, start, initialIds ? slot?.start : undefined),
+		end: join(
+			day ? day.add(span, 'day') : null,
+			end,
+			initialIds ? slot?.end : undefined
+		),
 		kind: chosenKind,
 		colleagueId: colleagueId || undefined,
 		...(ids.length > 1 && { colleagueIds: ids })
 	};
-	const checked = draftError(draft, now);
+	// UserService checks both the saved meeting and the proposed start.
+	const locked =
+		initialIds &&
+		slot &&
+		(slot.start <= now || (draft.start && draft.start <= now));
+	const checked = locked ? 'past' : draftError(draft, now);
 	const error = checked === 'conversation' ? 'colleague' : checked;
 	const conflicts = useMemo(
 		() =>
@@ -194,14 +231,8 @@ export const useColleagueAppointmentForm = ({
 							</span>
 						</p>
 					) : (
-						[
-							...ids,
-							...(colleagues.some((c) => !ids.includes(c.id)) ||
-							!ids.length
-								? ['']
-								: [])
-						].map((id, i) => (
-							<div key={id}>
+						selectableRows.map(({ id, key }, i) => (
+							<div key={key}>
 								<OrisoPersonSelect
 									label={
 										i === 0
@@ -238,11 +269,9 @@ export const useColleagueAppointmentForm = ({
 													.join(' · ') || undefined,
 											keywords: [c.agencyName]
 										}))}
-									onChange={(next) => {
-										const updated = ids.slice();
-										updated[i] = next;
-										setIds(updated.filter(Boolean));
-									}}
+									onChange={(next) =>
+										selectColleague(key, next)
+									}
 									error={showError && error === 'colleague'}
 									data-testid={
 										i === 0
@@ -253,13 +282,7 @@ export const useColleagueAppointmentForm = ({
 								{id && ids.length > 1 && (
 									<button
 										type="button"
-										onClick={() =>
-											setIds(
-												ids.filter(
-													(current) => current !== id
-												)
-											)
-										}
+										onClick={() => selectColleague(key, '')}
 									>
 										{t('calendar.dialog.removePerson', {
 											name:

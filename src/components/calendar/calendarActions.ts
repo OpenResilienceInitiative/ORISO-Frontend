@@ -32,6 +32,7 @@ export type EntryAction =
 const STARTABLE = ['video', 'phone', 'chat'];
 
 export interface EntryActionContext {
+	now?: Date;
 	ownerId: string;
 	role: CalendarRole;
 	/** Handlers the host passed; an action without one is not offered. */
@@ -41,7 +42,7 @@ export interface EntryActionContext {
 /** Main action first, as in the ChatMenuDropdown menus. */
 export const entryActions = (
 	entry: CalendarEntry,
-	{ ownerId, role, can }: EntryActionContext
+	{ ownerId, role, can, now }: EntryActionContext
 ): EntryAction[] => {
 	const own = entry.ownerId === ownerId;
 	const consultant = role === 'consultant';
@@ -71,7 +72,13 @@ export const entryActions = (
 		if (!waiting && can.start && entry.kind === 'video' && chat)
 			actions.push('start');
 		if (chat) actions.push('chat');
-		if (can.editMeeting && !meeting.invited) actions.push('editMeeting');
+		if (
+			can.editMeeting &&
+			!meeting.invited &&
+			now &&
+			Date.parse(entry.start) > now.getTime()
+		)
+			actions.push('editMeeting');
 		if (
 			can.cancel &&
 			(!meeting.invited ||

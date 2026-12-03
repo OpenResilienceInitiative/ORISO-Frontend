@@ -1512,8 +1512,10 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 
 	it('edits the saved practice meeting in place without booking it twice', async () => {
 		const onSupervisorAppointmentBooked = vi.fn();
+		let clock = Date.parse(slot.start) - 86400000;
 		const backend = backendFor({
 			start: 'supervision',
+			now: () => clock,
 			hooks: { onSupervisorAppointmentBooked }
 		});
 		await acceptCase(backend);
@@ -1539,6 +1541,12 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 			send(url, 'PUT', { ...slot, colleagueIds: ['outside'] })
 		);
 		expect(denied?.ok).toBe(false);
+		clock = Date.parse(changes.start);
+		const stale = await backend.handle(
+			send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+		);
+		expect(stale?.status).toBe(409);
+
 		const list = await json(
 			await backend.handle(
 				new Request(
@@ -1559,6 +1567,55 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 		).toBeNull();
 	});
 
+	it('retains both assigned practice supervisors across a team booking and edit', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		const clock = Date.parse(slot.start) - 86400000;
+		const backend = backendFor({
+			start: 'supervision',
+			now: () => clock,
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueIds = [
+			script.cast.supervisor.id,
+			script.cast.secondSupervisor.id
+		];
+		await backend.handle(
+			send(supervisorsUrl, 'POST', {
+				supervisorConsultantId: colleagueIds[1],
+				notes: 'Team'
+			})
+		);
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueIds, ...slot, kind: 'VIDEO' })
+			)
+		);
+		const roster = [
+			script.cast.supervisor,
+			script.cast.secondSupervisor
+		].map((p) => ({
+			id: p.id,
+			displayName: p.displayName,
+			status: 'PENDING'
+		}));
+		expect(booked.invitees).toEqual(roster);
+		const update = await json(
+			await backend.handle(
+				send(meetings + '/' + booked.id, 'PUT', {
+					colleagueIds,
+					...slot,
+					kind: 'PHONE'
+				})
+			)
+		);
+		expect(update).toMatchObject({
+			id: booked.id,
+			kind: 'PHONE',
+			invitees: roster
+		});
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+	});
 	it('books an appointment with the case supervisor in memory, without an internal chat, and tells the run', async () => {
 		const onSupervisorAppointmentBooked = vi.fn();
 		const backend = backendFor({
