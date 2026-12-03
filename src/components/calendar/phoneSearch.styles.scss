@@ -83,7 +83,7 @@
 	background: var(--m3-surface-container-high, #e8e8e8);
 
 	&:focus-within {
-		outline: 2px solid var(--m3-primary, #a5050f);
+		@include control-focus-ring(0);
 	}
 }
 
