@@ -299,6 +299,8 @@ export interface InvitationForm {
 	actions: M3DialogAction[];
 	content: React.ReactNode;
 	testId: string;
+	/** What the form holds now (time and Art). */
+	current: { start?: Date; end?: Date; kind: AppointmentKind };
 }
 
 /** The calendar's "+": the month to pick the day ("da müsste dann der Kalender sein"). */
@@ -953,6 +955,9 @@ export const useInvitationForm = ({
 
 	return {
 		title,
+		/* What the form holds now, for a caller whose primary action
+		   names the change (Termin bearbeiten, #2733). */
+		current: { start: slot.start, end: slot.end, kind },
 		/* FE#2510 *2: without a date the form describes the open link. */
 		description: openLink
 			? t(`${KEYS}.description`)

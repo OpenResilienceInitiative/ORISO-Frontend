@@ -866,6 +866,47 @@ export const CalendarPageWired = () => {
 		}
 	};
 
+	/**
+	 * #2733: the edit dialog saves time and Art in one reschedule; the
+	 * conversation hears "verschoben" only when the time changed.
+	 */
+	const edit = async (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => {
+		if (entry.sessionId === undefined) return;
+		const slot: Parameters<typeof apiMoveSessionAppointment>[2] = {
+			startTime: start.toISOString(),
+			endTime: end.toISOString()
+		};
+		if (kind) slot.kind = kindToApi(kind);
+		const timeChanged =
+			new Date(entry.start).getTime() !== start.getTime() ||
+			new Date(entry.end).getTime() !== end.getTime();
+		const edited = (all: CalendarEntry[]) =>
+			all.map((e) =>
+				e.id === entry.id
+					? {
+							...e,
+							start: slot.startTime,
+							end: slot.endTime,
+							kind: kind ?? e.kind
+						}
+					: e
+			);
+		setOwn(edited);
+		setNearby(edited);
+		try {
+			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
+			if (timeChanged)
+				await notice('moved', entry.sessionId, start, end, entry);
+		} finally {
+			afterChange();
+		}
+	};
+
 	const cancel = async (entry: CalendarEntry) => {
 		const { meeting } = entry;
 		if (meeting) {
@@ -1490,6 +1531,7 @@ export const CalendarPageWired = () => {
 					consultant && allowGuestInvite ? createOpenLink : undefined
 				}
 				onMove={consultant ? move : undefined}
+				onEditAppointment={consultant ? edit : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
 				autoAcceptIds={autoAcceptIds}

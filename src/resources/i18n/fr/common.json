@@ -8499,7 +8499,14 @@
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
-			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible."
+			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
+			"editTitle": "Modifier le rendez-vous",
+			"editSave": {
+				"none": "Enregistrer",
+				"time": "Déplacer le rendez-vous",
+				"kind": "Changer le type",
+				"both": "Enregistrer les modifications"
+			}
 		},
 		"details": {
 			"start": {
@@ -9114,7 +9121,8 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
-		}
+		},
+		"appointmentChanged": "Rendez-vous modifié"
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

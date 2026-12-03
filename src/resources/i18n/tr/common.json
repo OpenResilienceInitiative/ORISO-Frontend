@@ -8499,7 +8499,14 @@
 			"colleague": "Meslektaş",
 			"colleagueHint": "Randevu ikinizin dahili sohbetine eklenir. Henüz yoksa oluşturulur.",
 			"colleagueDescription": "Gün, saat, tür ve meslektaşı seçin.",
-			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün."
+			"onsiteOnly": "Bu meslektaşla dahili sohbete izin verilmiyor. Yalnızca yüz yüze randevu mümkün.",
+			"editTitle": "Randevuyu düzenle",
+			"editSave": {
+				"none": "Kaydet",
+				"time": "Randevuyu taşı",
+				"kind": "Türü değiştir",
+				"both": "Değişiklikleri kaydet"
+			}
 		},
 		"details": {
 			"start": {
@@ -9114,7 +9121,8 @@
 			"link": "Davet bağlantısı",
 			"copied": "Bağlantı kopyalandı",
 			"actions": "İşlemler"
-		}
+		},
+		"appointmentChanged": "Randevu değiştirildi"
 	},
 	"guestAccountMode": {
 		"label": "Misafir hesabı",
