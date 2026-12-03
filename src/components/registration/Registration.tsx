@@ -127,8 +127,10 @@ import {
 	useShownSteps
 } from './process/useShownSteps';
 import { checkInPayload } from './process/checkInRequest';
+import { CENTRE_REFUSED_STATE, isCentreRefusal } from './process/centreRefusal';
 import { registrationEntry } from './process/registrationEntry';
 import { centreBoundDemographics } from './process/checkInSteps';
+import { AGENCY_STEP } from './process/checkInPlan';
 
 /**
  * This type of registration is currently not supporting:
@@ -455,7 +457,10 @@ export const Registration = () => {
 			availableSteps.flatMap(({ name, journeyStep }) => {
 				const label =
 					textIn(journeyStep?.title, i18n.language || 'de') ||
-					textIn(journeyStep?.questions?.[0]?.label, i18n.language || 'de');
+					textIn(
+						journeyStep?.questions?.[0]?.label,
+						i18n.language || 'de'
+					);
 				return journeyStep && label && !PLATFORM_STEPPER_NAMES.has(name)
 					? [
 							{
@@ -1019,6 +1024,24 @@ export const Registration = () => {
 						setInviteRefused(true);
 						return;
 					}
+					if (
+						checkInJourney &&
+						availableSteps.some(
+							({ name }) => name === AGENCY_STEP
+						) &&
+						(await isCentreRefusal(error))
+					) {
+						updateRegistrationData({
+							...stepData,
+							agency: undefined,
+							...centreBoundDemographics(checkInJourney)
+						});
+						setStepData({});
+						navigate(makeStepUrl(AGENCY_STEP), {
+							state: CENTRE_REFUSED_STATE
+						});
+						return;
+					}
 					addNotification({
 						notificationType: NOTIFICATION_TYPE_ERROR,
 						title: t('registration.errors.ups.title'),
@@ -1054,7 +1077,10 @@ export const Registration = () => {
 		groupChatId,
 		inviteAgencyId,
 		joinsTemporarily,
-		inviteLinkIncomplete
+		inviteLinkIncomplete,
+		updateRegistrationData,
+		navigate,
+		makeStepUrl
 	]);
 
 	const handleSubmit = useCallback(

@@ -3939,7 +3939,8 @@
 			"search": "Suche nach einer PLZ",
 			"summary": "Ihre Beratungsstelle:",
 			"matching": {
-				"fallback": "Keine Beratungsstelle passt genau zu Ihren Angaben. Sie sehen deshalb alle Beratungsstellen zu Ihrem Thema."
+				"fallback": "Keine Beratungsstelle passt genau zu Ihren Angaben. Sie sehen deshalb alle Beratungsstellen zu Ihrem Thema.",
+				"refused": "Die gewählte Beratungsstelle passt nicht mehr zu Ihren Angaben. Bitte wählen Sie eine Beratungsstelle aus der Liste."
 			}
 		},
 		"agencyPreselected": {

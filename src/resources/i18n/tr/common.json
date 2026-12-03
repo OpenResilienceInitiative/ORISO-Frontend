@@ -3915,7 +3915,8 @@
 				"team": "Ekip danışmanlığı"
 			},
 			"matching": {
-				"fallback": "Hiçbir danışma merkezi yanıtlarınıza tam olarak uymuyor. Bu yüzden konunuzla ilgili tüm merkezleri görüyorsunuz."
+				"fallback": "Hiçbir danışma merkezi yanıtlarınıza tam olarak uymuyor. Bu yüzden konunuzla ilgili tüm merkezleri görüyorsunuz.",
+				"refused": "Seçtiğiniz danışma merkezi artık yanıtlarınıza uymuyor. Lütfen listeden bir merkez seçin."
 			}
 		},
 		"agencyPreselected": {

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Alert, Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { RegistrationContext } from '../../../globalState';
 import { apiAgencySelection } from '../../../api';
 import {
@@ -21,7 +22,10 @@ import { textIn } from '../../journey/journeyModel';
 import type { RegistrationStep } from '../registrationSteps';
 import { registrationScreenTitleSx } from '../registrationDesign/registrationDesign';
 import { AgencySelectionResults } from '../agencySelection/AgencySelectionResults';
+import { isAgencyOffered } from '../agencySelection/agencySelectionState';
 import { AGENCY_STEP } from './checkInPlan';
+import { centreBoundDemographics } from './checkInSteps';
+import { isCentreRefusedState } from './centreRefusal';
 import { agencyMatchRequest, chosenLanguage } from './checkInRequest';
 import { shownSteps } from './stepConditions';
 import { useAgenciesSpeaking } from './useAgenciesSpeaking';
@@ -42,8 +46,13 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 }) => {
 	const { t, i18n } = useTranslation();
 	const settings = useAppConfig();
-	const { registrationData, updateRegistrationData, availableSteps } =
-		useContext(RegistrationContext);
+	const {
+		registrationData,
+		updateRegistrationData,
+		availableSteps,
+		checkInJourney
+	} = useContext(RegistrationContext);
+	const centreRefused = isCentreRefusedState(useLocation().state);
 
 	const staleRegistrationRef = registrationData?.registrationRef;
 	useEffect(() => {
@@ -108,6 +117,19 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 		chosenLanguage(before, draft)
 	);
 
+	const chosenAgencyDropped =
+		current !== undefined &&
+		registrationData?.agency !== undefined &&
+		!isAgencyOffered(registrationData.agency, agencies);
+	useEffect(() => {
+		if (chosenAgencyDropped) {
+			updateRegistrationData?.({
+				agency: undefined,
+				...centreBoundDemographics(checkInJourney)
+			});
+		}
+	}, [chosenAgencyDropped, updateRegistrationData, checkInJourney]);
+
 	if (!current) {
 		return (
 			<Box sx={{ mt: '80px', display: 'flex', justifyContent: 'center' }}>
@@ -135,6 +157,16 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 			>
 				{title}
 			</Typography>
+			{centreRefused && (
+				<Alert
+					severity="warning"
+					role="alert"
+					sx={{ mt: 2 }}
+					data-cy="agency-refused-note"
+				>
+					{t('registration.agency.matching.refused')}
+				</Alert>
+			)}
 			{notes.map((note) => (
 				<Alert
 					key={note}

@@ -1335,7 +1335,8 @@
 			},
 			"summary": "Deine Beratungsstelle",
 			"matching": {
-				"fallback": "Keine Beratungsstelle passt genau zu deinen Angaben. Du siehst deshalb alle Beratungsstellen zu deinem Thema."
+				"fallback": "Keine Beratungsstelle passt genau zu deinen Angaben. Du siehst deshalb alle Beratungsstellen zu deinem Thema.",
+				"refused": "Die gewählte Beratungsstelle passt nicht mehr zu deinen Angaben. Bitte wähle eine Beratungsstelle aus der Liste."
 			}
 		},
 		"agencyPreselected": {
