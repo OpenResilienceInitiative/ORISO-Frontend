@@ -3023,13 +3023,18 @@
 					},
 					"text": "Copy contact link",
 					"title": "Copy contact link to clipboard",
-					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you."
+					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you.",
+					"label": "Your contact link",
+					"description": "People seeking advice who open this link register directly with you and arrive in your counselling.",
+					"copy": "Copy",
+					"copied": "Copied",
+					"qr": "QR code"
 				}
 			},
 			"publicSlug": {
 				"info": "Use lowercase letters and digits only, separated by single hyphens (e.g. team-2), at most {{max}} characters. New slugs become active after admin approval.",
 				"input": "Public contact link name",
-				"label": "Public contact link",
+				"label": "Custom name in the link",
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
@@ -3040,10 +3045,11 @@
 				"status": {
 					"active": "Active link name: {{slug}}",
 					"empty": "No public link name is active yet. The UUID link is still used.",
-					"pending": "Waiting for admin approval: {{slug}}",
+					"pending": "Waiting for approval by an administrator: {{slug}}. Until then, the link above applies.",
 					"rejected": "The last requested link name was rejected."
 				},
-				"emptyValue": "No custom name active yet"
+				"emptyValue": "No custom name active yet",
+				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2. It only belongs to the address, is independent of your display name and is approved by an administrator."
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3099,7 +3105,13 @@
 				"information": "Contact data",
 				"private": "Private data"
 			},
-			"userName": "User name"
+			"userName": "User name",
+			"publicProfile": {
+				"title": "Public profile",
+				"description": "This is what people seeking advice see of you.",
+				"appearanceTitle": "How people seeking advice see you",
+				"linkTitle": "How people seeking advice find you"
+			}
 		},
 		"documentation": {
 			"description": "Do you have any questions? The user manual will provide you with detailed information on the main functionalities of the online counselling platform.",
@@ -3138,8 +3150,8 @@
 				"description": "Enable your availability and you will see waiting anonymous advice seekers under “Live-Chat requests” in First enquiries.",
 				"toggleLabel": "I'm available",
 				"viaSidebar": {
-					"label": "Activate Live Chat via the menu bar",
-					"description": "When enabled, you switch your Live Chat availability on and off from the menu bar (sidebar) instead of here. The availability toggle above is then disabled, and the Live Chat icon stays permanently visible in the sidebar — clicking it only changes its state, it never disappears. When disabled, Live Chat is controlled here in My Profile as before."
+					"label": "Switch Live Chat from the menu bar",
+					"description": "You then switch “I'm available” in the menu bar instead of here."
 				},
 				"lost": {
 					"title": "You are no longer reachable in live chat",
@@ -3707,6 +3719,14 @@
 			"overlay": {
 				"headline": "Your personal QR code",
 				"info": "If you share your QR code with someone, they can scan it with their phone camera to contact you directly. Alternatively, you can download the code."
+			},
+			"dialog": {
+				"title": "QR code for your contact link",
+				"description": "People seeking advice scan the code with their phone camera and register directly with you – for example on a flyer, notice or business card.",
+				"imageAlt": "QR code for your contact link",
+				"download": "Download as PNG",
+				"print": "Print",
+				"done": "Done"
 			}
 		}
 	},
@@ -7145,7 +7165,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
-					"intro": "With “Activate Live Chat via the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
+					"intro": "With “Switch Live Chat from the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
 				},
 				"queue": {
 					"title": "The shared queue",

@@ -3048,13 +3048,18 @@
 					},
 					"text": "Kontakt-Link kopieren",
 					"title": "Kontakt-Link in Zwischenablage kopieren",
-					"tooltip": "Teilen Sie Ihren persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Ihnen starten kann."
+					"tooltip": "Teilen Sie Ihren persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Ihnen starten kann.",
+					"label": "Ihr Kontakt-Link",
+					"description": "Ratsuchende, die diesen Link öffnen, registrieren sich direkt bei Ihnen und landen in Ihrer Beratung.",
+					"copy": "Kopieren",
+					"copied": "Kopiert",
+					"qr": "QR-Code"
 				}
 			},
 			"publicSlug": {
 				"info": "Verwenden Sie nur Kleinbuchstaben und Ziffern, getrennt durch einzelne Bindestriche (z. B. team-2), höchstens {{max}} Zeichen. Neue Namen werden erst nach Freigabe durch eine Administration aktiv.",
 				"input": "Name des öffentlichen Kontakt-Links",
-				"label": "Öffentlicher Kontakt-Link",
+				"label": "Eigener Name im Link",
 				"notification": {
 					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfen Sie das Format oder wählen Sie einen anderen Namen.",
 					"text": "Der Name des Kontakt-Links wurde zur Freigabe eingereicht.",
@@ -3065,10 +3070,11 @@
 				"status": {
 					"active": "Aktiver Link-Name: {{slug}}",
 					"empty": "Es ist noch kein öffentlicher Link-Name aktiv. Der UUID-Link wird weiterhin verwendet.",
-					"pending": "Wartet auf Freigabe durch eine Administration: {{slug}}",
+					"pending": "Wartet auf Freigabe durch eine Administration: {{slug}}. Bis dahin gilt der Link oben.",
 					"rejected": "Der zuletzt angefragte Link-Name wurde abgelehnt."
 				},
-				"emptyValue": "Noch kein eigener Name aktiv"
+				"emptyValue": "Noch kein eigener Name aktiv",
+				"hint": "Statt der Zeichenfolge am Ende kann der Link einen lesbaren Namen tragen, z. B. …?cid=team-2. Er gehört nur zur Adresse, ist unabhängig vom Anzeigenamen und wird von einer Administration freigegeben."
 			},
 			"profileIcon": "Profilbild",
 			"register": {
@@ -3124,7 +3130,13 @@
 				"information": "Kontaktdaten",
 				"private": "Private Daten"
 			},
-			"userName": "Benutzername"
+			"userName": "Benutzername",
+			"publicProfile": {
+				"title": "Öffentliches Profil",
+				"description": "Das sehen Ratsuchende von Ihnen.",
+				"appearanceTitle": "So sehen Ratsuchende Sie",
+				"linkTitle": "So finden Ratsuchende Sie"
+			}
 		},
 		"documentation": {
 			"description": "Haben Sie Fragen? Im Handbuch finden Sie detaillierte Informationen zu den wichtigsten Funktionen der Online-Beratungsplattform.",
@@ -3160,11 +3172,11 @@
 			},
 			"liveChat": {
 				"title": "Meine Live-Chat Verfügbarkeit",
-				"description": "Aktivieren Sie Ihre Verfügbarkeit und sehen Sie in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anoymen Ratsuchenden.",
+				"description": "Aktivieren Sie Ihre Verfügbarkeit und sehen Sie in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anonymen Ratsuchenden.",
 				"toggleLabel": "Bin verfügbar",
 				"viaSidebar": {
-					"label": "Live Chat über Menü Leiste aktivieren",
-					"description": "Wenn aktiviert, schalten Sie Ihre Live-Chat-Verfügbarkeit über die Menü-Leiste (Seitenleiste) statt hier ein und aus. Der Verfügbarkeits-Schalter oben wird dann deaktiviert und das Live-Chat-Symbol bleibt dauerhaft in der Seitenleiste sichtbar – ein Klick ändert nur seinen Status, das Symbol verschwindet nicht. Ist diese Option aus, wird der Live Chat wie bisher nur hier in Mein Profil gesteuert."
+					"label": "Live-Chat über die Menüleiste schalten",
+					"description": "„Bin verfügbar“ schalten Sie dann in der Menüleiste statt hier."
 				},
 				"lost": {
 					"title": "Sie sind im Live-Chat nicht mehr erreichbar",
@@ -3745,6 +3757,14 @@
 			"overlay": {
 				"headline": "Ihr persönlicher QR-Code",
 				"info": "Wenn Sie Ihren QR-Code mit jemandem teilen, kann diese Person ihn mit der Handykamera scannen, um mit Ihnen direkt Kontakt aufzunehmen. Alternativ können Sie den Code auch herunterladen."
+			},
+			"dialog": {
+				"title": "QR-Code zu Ihrem Kontakt-Link",
+				"description": "Ratsuchende scannen den Code mit der Handykamera und registrieren sich direkt bei Ihnen – zum Beispiel auf einem Flyer, Aushang oder einer Visitenkarte.",
+				"imageAlt": "QR-Code zu Ihrem Kontakt-Link",
+				"download": "Als PNG herunterladen",
+				"print": "Drucken",
+				"done": "Fertig"
 			}
 		}
 	},
@@ -7220,7 +7240,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Schalter in der Menüleiste",
-					"intro": "Mit „Live Chat über Menü Leiste aktivieren“ erscheint dieser Schalter. Ein Klick meldet Sie verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
+					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet Sie verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
 				},
 				"queue": {
 					"title": "Die gemeinsame Warteschlange",
