@@ -67,3 +67,12 @@ export const resetLiveChatLeaveForTests = (): void => {
 	entered.clear();
 	ended.clear();
 };
+
+/**
+ * Ask again about a live chat that is still running although it should have
+ * ended (replacing it by the next guest failed to end it): the same dialog as
+ * after leaving it.
+ */
+export const askAboutRunningLiveChat = (chat: LeftLiveChat): void => {
+	listeners.forEach((listener) => listener(chat));
+};

@@ -1,6 +1,12 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -93,5 +99,19 @@ describe('the guest whose live chat ended', () => {
 		fireEvent.click(screen.getByText('liveChat.ended.deleteConfirm'));
 		expect(logout).toHaveBeenCalledTimes(1);
 		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it('can try again when deleting failed (code review, Dec 2026)', async () => {
+		logout.mockRejectedValueOnce(new Error('offline'));
+		render(<LiveChatEndedDialog endedBy="CONSULTANT" />);
+		fireEvent.click(screen.getByText('liveChat.ended.delete'));
+		fireEvent.click(screen.getByText('liveChat.ended.deleteConfirm'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByText('liveChat.ended.deleteConfirm')
+					.hasAttribute('disabled')
+			).toBe(false)
+		);
 	});
 });

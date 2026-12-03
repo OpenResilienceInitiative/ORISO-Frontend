@@ -25,6 +25,7 @@ import {
 	leaveRunningLiveChat,
 	markLiveChatEnded
 } from '../session/liveChatLeave';
+import { liveChatGuestName } from '../session/runningLiveChat';
 import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -728,10 +729,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		Number(activeSession.item?.status) === STATUS_ACTIVE
 			? (activeSession.item?.id ?? null)
 			: null;
-	const runningLiveChatName =
-		activeSession.user?.displayName?.trim() ||
-		activeSession.user?.username ||
-		'';
+	const runningLiveChatName = liveChatGuestName(activeSession.user);
 	useEffect(() => {
 		if (runningLiveChatId === null) return undefined;
 		enterRunningLiveChat({

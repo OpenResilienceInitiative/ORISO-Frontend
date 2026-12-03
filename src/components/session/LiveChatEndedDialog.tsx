@@ -52,7 +52,10 @@ export const LiveChatEndedDialog = ({
 					onClick: () => {
 						if (deleting) return;
 						setDeleting(true);
-						void logout();
+						// A failed sign-out must not leave both buttons dead.
+						Promise.resolve(logout()).catch(() =>
+							setDeleting(false)
+						);
 					},
 					primary: true,
 					disabled: deleting

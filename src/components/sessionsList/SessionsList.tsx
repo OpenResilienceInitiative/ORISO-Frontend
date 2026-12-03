@@ -291,6 +291,10 @@ export const SessionsList = ({
 	// does not pop in while the screen fades out (#2272).
 	useHoldLoginHandover(`sessionsList:${type}`, isLoading);
 	const [currentOffset, setCurrentOffset] = useState(0);
+	// Read by the live refresh, so a "load more" does not give it a new
+	// identity and re-run the effects that depend on it (code review, Dec 2026).
+	const currentOffsetRef = useRef(currentOffset);
+	currentOffsetRef.current = currentOffset;
 	const [totalItems, setTotalItems] = useState(0);
 	const hasMoreSessionPages = totalItems > currentOffset + SESSION_COUNT;
 	const [isReloadButtonVisible, setIsReloadButtonVisible] = useState(false);
@@ -750,7 +754,7 @@ export const SessionsList = ({
 		const request = getConsultantSessionList(
 			0,
 			undefined,
-			currentOffset + SESSION_COUNT
+			currentOffsetRef.current + SESSION_COUNT
 		);
 		// The refresh now owns the list request. The request it replaced (the
 		// first page, a chip switch or "load more") may not clear the loading
@@ -792,7 +796,6 @@ export const SessionsList = ({
 				}
 			});
 	}, [
-		currentOffset,
 		dispatch,
 		failListLoad,
 		getConsultantSessionList,

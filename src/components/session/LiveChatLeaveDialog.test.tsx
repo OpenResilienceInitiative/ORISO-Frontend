@@ -154,3 +154,39 @@ describe('the counsellor left a running live chat', () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 });
+
+describe('while an end is running', () => {
+	it('a second leave does not take over the dialog (code review, Dec 2026)', async () => {
+		let resolveFinish: () => void = () => undefined;
+		finish.mockReturnValue(
+			new Promise<void>((resolve) => {
+				resolveFinish = resolve;
+			})
+		);
+		render(<LiveChatLeaveDialog />);
+		await walkAway();
+		fireEvent.click(screen.getByText('liveChat.leave.end'));
+
+		enterRunningLiveChat({ sessionId: 8, name: 'Igel' });
+		leaveRunningLiveChat(8);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		});
+		expect(
+			screen.getByRole('alertdialog', {
+				name: 'liveChat.leave.title:Fuchs'
+			})
+		).toBeTruthy();
+		expect(
+			screen.getByText('liveChat.leave.end').hasAttribute('disabled')
+		).toBe(true);
+
+		await act(async () => {
+			resolveFinish();
+		});
+		await waitFor(() =>
+			expect(screen.queryByRole('alertdialog')).toBeNull()
+		);
+		expect(finish).toHaveBeenCalledTimes(1);
+	});
+});

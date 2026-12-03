@@ -7746,8 +7746,7 @@
 			"title": "Terminer le chat en direct en cours ?",
 			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
 			"confirm": "Terminer le chat et accepter",
-			"cancel": "Annuler",
-			"finishFailed": "Le chat en direct en cours n'a pas pu être terminé. Veuillez réessayer."
+			"cancel": "Annuler"
 		}
 	},
 	"calls": {

@@ -1,17 +1,55 @@
+import { parseJwt } from '../../utils/parseJWT';
+
 /**
- * Until when a live-chat guest's sign-in may survive a closed browser
- * (`guestResumeWindow`). Kept apart so the cookie writer can read it without
- * importing the window logic that writes cookies itself.
+ * Until when, and for whom, a live-chat guest's sign-in may survive a closed
+ * browser (`guestResumeWindow`). Kept apart so the cookie writer can read it
+ * without importing the window logic that writes cookies itself.
  */
 export const GUEST_RESUME_UNTIL_KEY = 'oriso.liveChat.resumeUntil';
 
-export const readGuestResumeUntil = (): number | null => {
+interface ResumeWindow {
+	until: number;
+	/** The guest's user id (`sub`): only their sign-in is stretched. */
+	sub: string;
+}
+
+export const subOfAccessToken = (
+	accessToken: string | null | undefined
+): string | null => {
+	const sub: unknown = parseJwt(accessToken ?? '')?.sub;
+	return typeof sub === 'string' && sub !== '' ? sub : null;
+};
+
+const readWindow = (): ResumeWindow | null => {
 	try {
 		const raw = window.localStorage.getItem(GUEST_RESUME_UNTIL_KEY);
-		const until = raw === null ? NaN : Number(raw);
-		return Number.isFinite(until) ? until : null;
+		if (raw === null) return null;
+		const parsed = JSON.parse(raw) as Partial<ResumeWindow>;
+		return typeof parsed?.until === 'number' &&
+			Number.isFinite(parsed.until) &&
+			typeof parsed.sub === 'string'
+			? { until: parsed.until, sub: parsed.sub }
+			: null;
 	} catch {
 		return null;
+	}
+};
+
+export const writeGuestResumeWindow = (until: number, sub: string): void => {
+	window.localStorage.setItem(
+		GUEST_RESUME_UNTIL_KEY,
+		JSON.stringify({ until, sub })
+	);
+};
+
+export const removeGuestResumeWindow = (): boolean => {
+	try {
+		if (window.localStorage.getItem(GUEST_RESUME_UNTIL_KEY) === null)
+			return false;
+		window.localStorage.removeItem(GUEST_RESUME_UNTIL_KEY);
+		return true;
+	} catch {
+		return false;
 	}
 };
 
@@ -19,7 +57,26 @@ export const readGuestResumeUntil = (): number | null => {
 export const guestResumeMaxAgeSeconds = (
 	now: number = Date.now()
 ): number | null => {
-	const until = readGuestResumeUntil();
-	if (until === null || until <= now) return null;
-	return Math.ceil((until - now) / 1000);
+	const open = readWindow();
+	if (open === null || open.until <= now) return null;
+	return Math.ceil((open.until - now) / 1000);
+};
+
+/**
+ * Seconds a sign-in cookie may outlive the browser, for the sign-in that
+ * `accessToken` belongs to. Only the guest the window was opened for is
+ * stretched: anyone else who signs in on this browser while it is still open
+ * (a counsellor or another asker on a shared PC) shuts it instead.
+ */
+export const guestSignInMaxAgeSeconds = (
+	accessToken: string | null | undefined,
+	now: number = Date.now()
+): number | null => {
+	const open = readWindow();
+	if (open === null) return null;
+	if (open.until > now && subOfAccessToken(accessToken) === open.sub) {
+		return Math.ceil((open.until - now) / 1000);
+	}
+	removeGuestResumeWindow();
+	return null;
 };

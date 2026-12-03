@@ -21,6 +21,15 @@ import { setValueInCookie } from './accessSessionCookie';
  * minutes after the guest was last seen, the sign-in now survives a closed
  * browser; only for a live-chat guest, and never past an end or a sign-out.
  */
+/** A Keycloak-shaped token for this user (unsigned: only the payload is read). */
+const tokenFor = (sub: string, tag: string) =>
+	`h.${btoa(JSON.stringify({ sub, tag }))
+		.replace(/=+$/, '')
+		.replace(/\+/g, '-')
+		.replace(/\//g, '_')}.s`;
+const GUEST_ACCESS_1 = tokenFor('guest-1', 'access-1');
+const GUEST_ACCESS_2 = tokenFor('guest-1', 'access-2');
+
 const cookieWrites = () => {
 	const writes: string[] = [];
 	const descriptor = Object.getOwnPropertyDescriptor(
@@ -39,7 +48,7 @@ const cookieWrites = () => {
 describe('the guest resume window', () => {
 	beforeEach(() => {
 		localStorage.clear();
-		setValueInCookie('keycloak', 'access-1');
+		setValueInCookie('keycloak', GUEST_ACCESS_1);
 		setValueInCookie('refreshToken', 'refresh-1');
 	});
 	afterEach(() => {
@@ -64,9 +73,9 @@ describe('the guest resume window', () => {
 		expect(GUEST_RESUME_WINDOW_MS).toBe(15 * 60 * 1000);
 		expect(guestResumeMaxAgeSeconds(1_000_000)).toBe(900);
 		expect(guestResumeMaxAgeSeconds(1_000_000 + 60_000)).toBe(840);
-		expect(writes.find((w) => w.startsWith('keycloak=access-1'))).toContain(
-			'max-age=900'
-		);
+		expect(
+			writes.find((w) => w.startsWith(`keycloak=${GUEST_ACCESS_1}`))
+		).toContain('max-age=900');
 		expect(
 			writes.find((w) => w.startsWith('refreshToken=refresh-1'))
 		).toContain('max-age=900');
@@ -83,11 +92,12 @@ describe('the guest resume window', () => {
 		keepGuestResumeWindowOpen(Date.now());
 		const { writes, restore } = cookieWrites();
 		try {
-			setValueInCookie('keycloak', 'access-2');
+			setValueInCookie('keycloak', GUEST_ACCESS_2);
 		} finally {
 			restore();
 		}
-		expect(writes[0]).toMatch(/^keycloak=access-2;.*max-age=\d+/);
+		expect(writes[0].startsWith(`keycloak=${GUEST_ACCESS_2};`)).toBe(true);
+		expect(writes[0]).toMatch(/max-age=\d+/);
 	});
 
 	it('turns the cookies back into browser-session cookies when closed', () => {
@@ -99,10 +109,29 @@ describe('the guest resume window', () => {
 			restore();
 		}
 		expect(guestResumeMaxAgeSeconds()).toBeNull();
-		const keycloak = writes.find((w) => w.startsWith('keycloak=access-1'));
+		const keycloak = writes.find((w) =>
+			w.startsWith(`keycloak=${GUEST_ACCESS_1}`)
+		);
 		expect(keycloak).toBeDefined();
 		expect(keycloak).not.toContain('max-age');
 	});
+
+	it.each([['a counsellor'], ['a registered asker'], ['another guest']])(
+		'never stretches the sign-in of %s on this browser, and shuts the window',
+		(who) => {
+			// A guest closed the browser mid-chat; someone else signs in here.
+			keepGuestResumeWindowOpen(Date.now());
+			const { writes, restore } = cookieWrites();
+			try {
+				setValueInCookie('keycloak', tokenFor(who, 'other'));
+				setValueInCookie('refreshToken', 'refresh-other');
+			} finally {
+				restore();
+			}
+			expect(writes.some((w) => w.includes('max-age'))).toBe(false);
+			expect(guestResumeMaxAgeSeconds()).toBeNull();
+		}
+	);
 
 	it('never stretches cookies other than the sign-in', () => {
 		keepGuestResumeWindowOpen(Date.now());

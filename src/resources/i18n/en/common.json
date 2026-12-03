@@ -7642,8 +7642,7 @@
 			"title": "End your running live chat?",
 			"description": "You can only hold one live chat at a time. If you accept this person, your live chat with {{name}} ends.",
 			"confirm": "End chat and accept",
-			"cancel": "Cancel",
-			"finishFailed": "The running live chat could not be ended. Please try again."
+			"cancel": "Cancel"
 		},
 		"leave": {
 			"title": "Your live chat with {{name}} is still running",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
+import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	LeftLiveChat,
 	markLiveChatEnded,
@@ -30,10 +31,13 @@ export const LiveChatLeaveDialog = () => {
 	const [busy, setBusy] = useState<Choice | null>(null);
 	const [error, setError] = useState('');
 	const mounted = useRef(true);
+	// An end in flight owns the dialog: a second leave waits its turn.
+	const busyRef = useRef(false);
 
 	useEffect(() => {
 		mounted.current = true;
 		const unsubscribe = onRunningLiveChatLeft((chat) => {
+			if (busyRef.current) return;
 			setError('');
 			setBusy(null);
 			setLeftChat(chat);
@@ -47,7 +51,8 @@ export const LiveChatLeaveDialog = () => {
 	if (!leftChat) return null;
 
 	const end = (choice: Choice) => {
-		if (busy) return;
+		if (busyRef.current) return;
+		busyRef.current = true;
 		setBusy(choice);
 		setError('');
 		const { sessionId } = leftChat;
@@ -56,7 +61,7 @@ export const LiveChatLeaveDialog = () => {
 				// Already finished, by the guest or elsewhere: that is the goal.
 				if (
 					failure instanceof Error &&
-					failure.message === 'CONFLICT'
+					failure.message === FETCH_ERRORS.CONFLICT
 				) {
 					return;
 				}
@@ -64,6 +69,7 @@ export const LiveChatLeaveDialog = () => {
 			})
 			.then(
 				() => {
+					busyRef.current = false;
 					markLiveChatEnded(sessionId);
 					messageEventEmitter.emit({
 						refreshEnquiryList: true,
@@ -76,6 +82,7 @@ export const LiveChatLeaveDialog = () => {
 					if (choice === 'endAndNext') navigate(LIVE_CHAT_QUEUE_PATH);
 				},
 				() => {
+					busyRef.current = false;
 					if (!mounted.current) return;
 					setBusy(null);
 					setError(translate('liveChat.leave.finishFailed'));

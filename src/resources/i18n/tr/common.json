@@ -7746,8 +7746,7 @@
 			"title": "Devam eden canlı sohbet bitirilsin mi?",
 			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
 			"confirm": "Sohbeti bitir ve kabul et",
-			"cancel": "İptal",
-			"finishFailed": "Devam eden canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
+			"cancel": "İptal"
 		}
 	},
 	"calls": {

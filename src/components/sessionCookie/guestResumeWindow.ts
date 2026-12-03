@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { getValueFromCookie, setValueInCookie } from './accessSessionCookie';
-import { GUEST_RESUME_UNTIL_KEY } from './guestResumeStorage';
+import {
+	removeGuestResumeWindow,
+	subOfAccessToken,
+	writeGuestResumeWindow
+} from './guestResumeStorage';
 
 export { guestResumeMaxAgeSeconds } from './guestResumeStorage';
 
@@ -29,11 +33,11 @@ const rewriteSignInCookies = () => {
 
 /** The guest is here now: their sign-in survives a closed browser 15 minutes. */
 export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
+	// For the guest who is signed in now, and nobody else.
+	const sub = subOfAccessToken(getValueFromCookie('keycloak'));
+	if (sub === null) return;
 	try {
-		window.localStorage.setItem(
-			GUEST_RESUME_UNTIL_KEY,
-			String(now + GUEST_RESUME_WINDOW_MS)
-		);
+		writeGuestResumeWindow(now + GUEST_RESUME_WINDOW_MS, sub);
 	} catch {
 		return;
 	}
@@ -42,14 +46,7 @@ export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
 
 /** Ended, signed out or no longer a guest: cookies end with the browser again. */
 export const closeGuestResumeWindow = (): void => {
-	try {
-		if (window.localStorage.getItem(GUEST_RESUME_UNTIL_KEY) === null)
-			return;
-		window.localStorage.removeItem(GUEST_RESUME_UNTIL_KEY);
-	} catch {
-		return;
-	}
-	rewriteSignInCookies();
+	if (removeGuestResumeWindow()) rewriteSignInCookies();
 };
 
 /** How often an open guest view moves the window on. */

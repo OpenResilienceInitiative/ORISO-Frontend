@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 
 /**
@@ -13,6 +13,13 @@ export const ENDED_LIVE_CHAT_REFRESH_DELAY_MS = 1500;
  * "chat ended" notice live; this reloads the list once, and the list drops
  * finished live chats (`isFinishedLiveChat`).
  */
+/** Per page load, not per card: the reload can remount the card. */
+const refreshed = new Set<number>();
+
+export const resetEndedLiveChatRefreshForTests = (): void => {
+	refreshed.clear();
+};
+
 export const useRefreshListWhenLiveChatEnds = ({
 	enabled,
 	sessionId,
@@ -23,13 +30,11 @@ export const useRefreshListWhenLiveChatEnds = ({
 	sessionId: number | null | undefined;
 	ended: boolean;
 }): void => {
-	const refreshedFor = useRef<number | null>(null);
-
 	useEffect(() => {
 		if (!enabled || !ended || sessionId == null) return;
-		if (refreshedFor.current === sessionId) return;
+		if (refreshed.has(sessionId)) return;
 		const timer = setTimeout(() => {
-			refreshedFor.current = sessionId;
+			refreshed.add(sessionId);
 			messageEventEmitter.emit({ refreshSessionList: true, sessionId });
 		}, ENDED_LIVE_CHAT_REFRESH_DELAY_MS);
 		return () => clearTimeout(timer);

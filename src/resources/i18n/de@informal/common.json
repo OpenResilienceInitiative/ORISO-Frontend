@@ -3422,8 +3422,7 @@
 			}
 		},
 		"oneAtATime": {
-			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet.",
-			"finishFailed": "Der laufende Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
+			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
 		},
 		"leave": {
 			"title": "Dein Live-Chat mit {{name}} läuft noch",

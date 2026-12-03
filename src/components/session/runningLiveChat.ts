@@ -36,14 +36,17 @@ export const findRunningLiveChat = (
 		.sort((a, b) => b.session.id - a.session.id);
 	const latest = running[0];
 	if (!latest) return null;
-	const user = latest.user as
-		| { username?: string; displayName?: string }
-		| undefined;
 	return {
 		sessionId: latest.session.id,
-		name: user?.displayName?.trim() || user?.username || '',
+		name: liveChatGuestName(latest.user),
 		roomId: latest.session.matrixRoomId
 	};
+};
+
+/** The name a counsellor knows the guest by: chosen name, else user name. */
+export const liveChatGuestName = (user: unknown): string => {
+	const named = user as { username?: string; displayName?: string } | null;
+	return named?.displayName?.trim() || named?.username || '';
 };
 
 /** Enough rows for every running conversation of one counsellor. */

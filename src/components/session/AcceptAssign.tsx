@@ -39,7 +39,7 @@ import { parseJwt } from '../../utils/parseJWT';
 import { apiAcceptAnonymousEnquiry } from '../../api/apiAcceptAnonymousEnquiry';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { fetchRunningLiveChat, RunningLiveChat } from './runningLiveChat';
-import { markLiveChatEnded } from './liveChatLeave';
+import { askAboutRunningLiveChat, markLiveChatEnded } from './liveChatLeave';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { useWatcher } from '../../hooks/useWatcher';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
@@ -99,7 +99,6 @@ export const AcceptAssign = ({
 	const [liveChatToEnd, setLiveChatToEnd] = useState<RunningLiveChat | null>(
 		null
 	);
-	const [liveChatEndError, setLiveChatEndError] = useState('');
 	const isPractice = usePracticeActive();
 	const requestPending = useRef(false);
 	const mounted = useRef(true);
@@ -421,51 +420,52 @@ export const AcceptAssign = ({
 				}
 				requestPending.current = false;
 				setIsRequestInProgress(false);
-				setLiveChatEndError('');
 				setLiveChatToEnd(running);
 			});
 		return null;
 	};
 
+	/**
+	 * Accept first, then end the running chat (code review, Dec 2026): if a
+	 * colleague took the guest meanwhile, the counsellor keeps the chat they
+	 * had. If the old chat cannot be ended, the leave dialog asks again.
+	 */
 	const endRunningLiveChatAndAccept = (sessionId: number) => {
 		if (!liveChatToEnd || requestPending.current) return;
+		const running = liveChatToEnd;
+		setLiveChatToEnd(null);
 		requestPending.current = true;
 		setIsRequestInProgress(true);
-		setLiveChatEndError('');
-		apiFinishAnonymousConversation(liveChatToEnd.sessionId)
-			.catch((error: unknown) => {
-				// Already finished (by the guest, or elsewhere): that is the goal.
-				if (
-					error instanceof Error &&
-					error.message === FETCH_ERRORS.CONFLICT
-				) {
-					return;
-				}
-				throw error;
-			})
-			.then(
-				() => {
-					markLiveChatEnded(liveChatToEnd.sessionId);
-					if (!mounted.current) return;
-					messageEventEmitter.emit({
-						refreshSessionList: true,
-						sessionId: liveChatToEnd.sessionId
-					});
-					setLiveChatToEnd(null);
-					accept(sessionId);
-				},
-				() => {
-					if (!mounted.current) return;
-					requestPending.current = false;
-					setIsRequestInProgress(false);
-					setLiveChatEndError(
-						translate('liveChat.oneAtATime.finishFailed')
-					);
-				}
-			);
+		accept(sessionId, () => {
+			apiFinishAnonymousConversation(running.sessionId)
+				.catch((error: unknown) => {
+					// Already finished (by the guest, or elsewhere): the goal.
+					if (
+						error instanceof Error &&
+						error.message === FETCH_ERRORS.CONFLICT
+					) {
+						return;
+					}
+					throw error;
+				})
+				.then(
+					() => {
+						markLiveChatEnded(running.sessionId);
+						messageEventEmitter.emit({
+							refreshSessionList: true,
+							sessionId: running.sessionId
+						});
+					},
+					() =>
+						askAboutRunningLiveChat({
+							sessionId: running.sessionId,
+							name: running.name
+						})
+				);
+		});
 	};
 
-	const accept = (sessionId: any) => {
+	const accept = (sessionId: any, afterAccepted?: () => void) => {
 		// Live chats assign through the dedicated cross-tenant anonymous path;
 		// registered enquiries keep the existing accept endpoint (#774).
 		const acceptRequest = isLiveChatEnquiry
@@ -474,6 +474,7 @@ export const AcceptAssign = ({
 
 		acceptRequest
 			.then(() => {
+				afterAccepted?.();
 				// The server attached the standing supervisor (if any) inside
 				// the accept request. The conversation may stay mounted on
 				// the same route, so tell its supervisor lookups (#2386).
@@ -670,9 +671,7 @@ export const AcceptAssign = ({
 							disabled: isRequestInProgress
 						}
 					]}
-				>
-					{liveChatEndError && <p role="alert">{liveChatEndError}</p>}
-				</M3Dialog>
+				></M3Dialog>
 			)}
 			{requestOverlayVisible && (
 				<Overlay item={requestOverlay} name={OVERLAY_REQUEST} />

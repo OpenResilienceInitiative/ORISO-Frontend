@@ -234,6 +234,7 @@ import {
 	registerAnonymousChatSessionForCleanup
 } from '../../utils/anonymousChatSessionCleanup';
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
+import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
 import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -683,11 +684,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   again with an empty sessionStorage. The guest gates below must not come
 	   back for them: they hid the history (with no way out once the chat was
 	   finished) and stored a new random display name. */
-	const isLastingLiveChatAccount =
-		useLastingLiveChatAccount(
-			isAnonymousAskerExperience,
-			userData?.userId
-		) === true;
+	const lastingLiveChatAnswer = useLastingLiveChatAccount(
+		isAnonymousAskerExperience,
+		userData?.userId
+	);
+	const isLastingLiveChatAccount = lastingLiveChatAnswer === true;
+	const guestGates = liveChatGuestGates({
+		inLiveChatAsAsker: isAnonymousAskerExperience,
+		lasting: lastingLiveChatAnswer
+	});
 	const isAnonymousBreathingGameAvailable = isAnonymousAskerExperience;
 	const sessionStatusNum = Number(activeSession.item?.status);
 	const isRejectedSession = sessionStatusNum === STATUS_REJECTED;
@@ -984,18 +989,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	/* 3 Dec 2026: a guest whose live chat ended sees it at once, cannot write
 	   any more, and chooses what happens to their access (LiveChatEndedDialog). */
 	const guestLiveChatEnd = useGuestLiveChatEnd({
-		isGuest: isAnonymousAskerExperience && !isLastingLiveChatAccount,
+		isGuest: guestGates.guestEndState,
 		sessionId: activeSession.item?.id,
 		messages,
 		status: activeSession.item?.status
 	});
 	/* 3 Dec 2026: a guest who closes the browser comes back into this chat
 	   within 15 minutes; the end of the chat closes that window. */
-	useGuestResumeWindow(
-		isAnonymousAskerExperience &&
-			!isLastingLiveChatAccount &&
-			!guestLiveChatEnd
-	);
+	useGuestResumeWindow(guestGates.resumeWindow && !guestLiveChatEnd);
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;
