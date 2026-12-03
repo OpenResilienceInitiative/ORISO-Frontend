@@ -5,9 +5,12 @@ import {
 	ChatMenuDropdown,
 	ChatMenuDropdownCollapsibleGroup,
 	ChatMenuDropdownDivider,
-	ChatMenuDropdownGroupLabel,
+	ChatMenuDropdownFooter,
+	ChatMenuDropdownFooterLink,
+	ChatMenuDropdownFooterSeparator,
 	ChatMenuDropdownHeader,
 	ChatMenuDropdownItem,
+	ChatMenuDropdownLabelledSection,
 	ChatMenuDropdownSection
 } from '../chatMenuDropdown/ChatMenuDropdown';
 import { GdprIcon } from '../../resources/img/icons';
@@ -36,8 +39,12 @@ import { ReactComponent as NotificationIcon } from '../../resources/img/icons/no
  * with a single divider. These stories lay the same rows out three ways so
  * the product owner can pick one before `SessionMenu` changes.
  *
- * Decision 24.11.2026: the product owner chose Variant B; `SessionMenu`
- * now follows it.
+ * Decision 24.11.2026: the product owner chose Variant B.
+ * Decision 2 Dec 2026 (Frank): Variant A replaces it — three named sections
+ * without folds, "Rat einholen" and an unavailable Supervision hidden,
+ * Archivieren on one line, Datenschutz · Impressum as a footer line.
+ * `SessionMenu` now follows Variant A (story "Organisms/SessionMenu",
+ * "Variant A — three sections, legal footer").
  *
  * Every story shows the fullest counsellor case (1:1 session, mobile with
  * calls in the menu, team chat on, supervision active, guest account).
@@ -125,6 +132,11 @@ const ROWS: Record<string, Row> = {
 		icon: <EndDuplicateIcon />,
 		title: 'Doppelte Beratung beenden'
 	},
+	archiveOneLine: {
+		key: 'archiveOneLine',
+		icon: <ArchiveIcon />,
+		title: 'Archivieren'
+	},
 	archive: {
 		key: 'archive',
 		icon: <ArchiveIcon />,
@@ -210,62 +222,79 @@ export const Today: Story = {
 };
 
 /**
- * Variant A — every row stays visible, sorted into named groups with a grey
- * heading and a divider between groups. Nothing to click open; the menu is
- * as long as today but easier to scan.
+ * Variant A (chosen, Frank, 2 Dec 2026) — every row stays visible, sorted
+ * into three named sections with a grey label and a divider between them.
+ * Nothing to click open. "Rat einholen" and the supervision rows still in
+ * the works are left out (hidden, not greyed out); Archivieren is one line;
+ * Datenschutz and Impressum are a quiet footer line.
  */
 export const VariantAGroups: Story = {
-	name: 'Variante A: Gruppen mit Überschriften',
+	name: 'Variante A: Drei Abschnitte (gewählt)',
 	render: () => (
 		<Card>
-			<ChatMenuDropdownGroupLabel>Gespräch</ChatMenuDropdownGroupLabel>
-			<ChatMenuDropdownSection>
-				{rows('video', 'audio', 'appointment')}
-			</ChatMenuDropdownSection>
-			<ChatMenuDropdownDivider />
-			<ChatMenuDropdownGroupLabel>
-				Team &amp; Supervision
-			</ChatMenuDropdownGroupLabel>
-			<ChatMenuDropdownSection>
+			<ChatMenuDropdownLabelledSection label="Mit der Person">
+				{rows(
+					'video',
+					'audio',
+					'appointment',
+					'profile',
+					'keepAccount',
+					'newLink'
+				)}
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownLabelledSection label="Kolleg:innen einbeziehen">
 				{rows(
 					'teamChat',
 					'supervision',
-					'changeSupervisor',
-					'supervisorAppointment',
-					'requestAdvice'
+					'recommend',
+					'handover',
+					'endDuplicate'
 				)}
-			</ChatMenuDropdownSection>
-			<ChatMenuDropdownDivider />
-			<ChatMenuDropdownGroupLabel>
-				Ratsuchende:r
-			</ChatMenuDropdownGroupLabel>
-			<ChatMenuDropdownSection>
-				{rows('profile', 'newLink', 'keepAccount')}
-			</ChatMenuDropdownSection>
-			<ChatMenuDropdownDivider />
-			<ChatMenuDropdownGroupLabel>Beratung</ChatMenuDropdownGroupLabel>
-			<ChatMenuDropdownSection>
-				{rows('recommend', 'handover', 'endDuplicate', 'archive')}
-			</ChatMenuDropdownSection>
-			<ChatMenuDropdownDivider />
-			<ChatMenuDropdownGroupLabel>
-				Einstellungen &amp; Rechtliches
-			</ChatMenuDropdownGroupLabel>
-			<ChatMenuDropdownSection>
-				{rows('notifications', 'privacy', 'imprint')}
-			</ChatMenuDropdownSection>
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownLabelledSection label="Dieser Chat">
+				{rows('notifications', 'archiveOneLine')}
+			</ChatMenuDropdownLabelledSection>
+			<ChatMenuDropdownFooter label="Rechtliches">
+				<ChatMenuDropdownFooterLink onClick={() => {}}>
+					Datenschutz
+				</ChatMenuDropdownFooterLink>
+				<ChatMenuDropdownFooterSeparator />
+				<ChatMenuDropdownFooterLink onClick={() => {}}>
+					Impressum
+				</ChatMenuDropdownFooterLink>
+			</ChatMenuDropdownFooter>
 		</Card>
-	)
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const labels = Array.from(
+			canvasElement.querySelectorAll(
+				'.chatMenuDropdown__labelledSection:not([hidden]) > .chatMenuDropdown__groupLabel'
+			)
+		).map((label) => label.textContent);
+		await expect(labels).toEqual([
+			'Mit der Person',
+			'Kolleg:innen einbeziehen',
+			'Dieser Chat'
+		]);
+		await expect(canvasElement.querySelector('[aria-expanded]')).toBeNull();
+		await expect(
+			canvas.queryByRole('button', { name: 'Rat einholen' })
+		).toBeNull();
+		await expect(
+			canvas.getByRole('group', { name: 'Rechtliches' })
+		).toBeVisible();
+	}
 };
 
 /**
- * Variant B (recommended) — the daily rows stay on top without a heading
+ * Variant B (chosen 24.11.2026, replaced by Variant A on 2 Dec 2026) — the daily rows stay on top without a heading
  * (calls, appointment, team chat, supervision, profile). Everything used
  * now and then sits in three foldable groups, closed by default.
  * Archivieren stays visible at the bottom because it closes most cases.
  */
 export const VariantBFrequentFirst: Story = {
-	name: 'Variante B: Häufiges oben, Rest einklappbar (gewählt)',
+	name: 'Variante B: Häufiges oben, Rest einklappbar (24.11., ersetzt)',
 	render: () => (
 		<Card>
 			<ChatMenuDropdownSection>

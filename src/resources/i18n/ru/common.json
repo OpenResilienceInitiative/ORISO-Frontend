@@ -6113,7 +6113,13 @@
 			"supervision": "Управление супервизией",
 			"askerAccount": "Клиент и аккаунт",
 			"settingsLegal": "Настройки и правовая информация"
-		}
+		},
+		"section": {
+			"withPerson": "С этим человеком",
+			"colleagues": "Привлечь коллег",
+			"thisChat": "Этот чат"
+		},
+		"legalFooter": "Правовая информация"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Мы ищем для вас консультанта.",

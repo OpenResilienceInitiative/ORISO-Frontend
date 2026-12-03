@@ -6101,7 +6101,13 @@
 			"supervision": "Gérer la supervision",
 			"askerAccount": "Personne conseillée & compte",
 			"settingsLegal": "Paramètres & mentions légales"
-		}
+		},
+		"section": {
+			"withPerson": "Avec la personne",
+			"colleagues": "Impliquer des collègues",
+			"thisChat": "Ce chat"
+		},
+		"legalFooter": "Informations légales"
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "Nous recherchons une personne de conseil pour vous.",
