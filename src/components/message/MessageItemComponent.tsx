@@ -837,8 +837,6 @@ export const MessageItemComponent = ({
 			senderId: userId,
 			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
 		});
-	/** A platform notice in the Carimat frame (every system notification
-	 *  except the counsellor's recommendation). */
 	const rendersInCarimatFrame =
 		parsedMessage.isSystemNotification && !isCounsellorRecommendation;
 	const isMyMessage = isOwnEvent && !rendersInCarimatFrame;
