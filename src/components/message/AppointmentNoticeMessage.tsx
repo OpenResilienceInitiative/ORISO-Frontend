@@ -19,6 +19,8 @@ import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
+import { detectWebShare, type WebShare } from '../call/share/callShareSettings';
 import { GroupChatCalendarPopover } from '../groupChat/GroupChatCalendarMenu';
 import {
 	ActiveSessionContext,
@@ -156,6 +158,14 @@ export interface AppointmentNoticeMessageProps {
 	 * neutral ("Online-Termin"), never the topic of the counselling.
 	 */
 	canAddToCalendar?: boolean;
+	/**
+	 * #2733: "Teilen" on a booked or moved appointment: the phone's share
+	 * sheet, else the text is copied. Only the neutral title and the time,
+	 * never the topic or a name.
+	 */
+	canShare?: boolean;
+	/** Omitted: the browser's own `navigator.share`, if any; `null`: none. */
+	webShare?: WebShare | null;
 }
 
 /** Without an end the export assumes the calendar's usual hour. */
@@ -171,8 +181,16 @@ export const AppointmentNoticeMessage = ({
 	actions = [],
 	onCreateNew,
 	onOpenCalendar,
-	canAddToCalendar = false
+	canAddToCalendar = false,
+	canShare = false,
+	webShare
 }: AppointmentNoticeMessageProps) => {
+	const [share] = useState<WebShare | null>(() =>
+		webShare === undefined ? detectWebShare() : webShare
+	);
+	const [shareState, setShareState] = useState<'copied' | 'error' | null>(
+		null
+	);
 	const [calendarAnchor, setCalendarAnchor] = useState<HTMLElement | null>(
 		null
 	);
@@ -192,7 +210,34 @@ export const AppointmentNoticeMessage = ({
 		canAddToCalendar && !cancelled && 'slot' in notice
 			? notice.slot
 			: undefined;
-	const hasActions = actions.length > 0 || Boolean(exportSlot);
+	const shareable = canShare && !cancelled && 'slot' in notice;
+	const hasActions = actions.length > 0 || Boolean(exportSlot) || shareable;
+	const shareText = t('message.appointmentNotice.share.text', {
+		title: t('groupChat.calendar.defaultTitle'),
+		date: slotText
+	});
+	const onShare = async () => {
+		setShareState(null);
+		if (share) {
+			try {
+				await share({
+					title: t('groupChat.calendar.defaultTitle'),
+					text: shareText
+				});
+				return;
+			} catch (error) {
+				// Closing the share sheet is no error.
+				if (error instanceof Error && error.name === 'AbortError')
+					return;
+			}
+		}
+		try {
+			await navigator.clipboard.writeText(shareText);
+			setShareState('copied');
+		} catch {
+			setShareState('error');
+		}
+	};
 
 	return (
 		<ChatSystemMessageCard
@@ -355,7 +400,35 @@ export const AppointmentNoticeMessage = ({
 								{t('groupChat.calendar.add')}
 							</Button>
 						)}
+						{shareable && (
+							<Button
+								variant="outlined"
+								startIcon={<ShareOutlinedIcon />}
+								onClick={() => void onShare()}
+								data-cy="appointment-notice-share"
+								sx={{
+									...actionSx,
+									borderColor: outline,
+									color: primary
+								}}
+							>
+								{t('message.appointmentNotice.action.share')}
+							</Button>
+						)}
 					</Stack>
+				)}
+				{shareState && (
+					<Typography
+						role={shareState === 'copied' ? 'status' : 'alert'}
+						data-testid="appointment-notice-share-state"
+						sx={{ ...oldSlotSx, color: onSurfaceVariant }}
+					>
+						{t(
+							shareState === 'copied'
+								? 'message.appointmentNotice.share.copied'
+								: 'message.appointmentNotice.share.copyError'
+						)}
+					</Typography>
 				)}
 				{exportSlot && (
 					<GroupChatCalendarPopover
@@ -433,6 +506,7 @@ export const AppointmentNoticeCard = ({
 			timestamp={timestamp}
 			actions={actions}
 			canAddToCalendar={!readOnly}
+			canShare={!readOnly}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice

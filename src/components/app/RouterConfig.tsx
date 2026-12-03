@@ -128,7 +128,10 @@ export const RouterConfigUser = (
 				navSlot: 'row' as const,
 				titleKeys: {
 					large: 'navigation.consultant.enquiries',
-					small: 'navigation.consultant.enquiries'
+					small: 'navigation.consultant.enquiries',
+					// #2744: on the phone the chat icon reads "Gespräch", as
+					// for counsellors.
+					mobile: 'navigation.consultant.sessions.nav'
 				}
 			},
 			{
@@ -155,7 +158,9 @@ export const RouterConfigUser = (
 				iconFilled: CalendarIconFilled,
 				navSlot: 'row' as const,
 				titleKeys: {
-					large: 'navigation.booking.events'
+					large: 'navigation.booking.events',
+					// #2744: the phone bar keeps every label whole.
+					mobile: 'navigation.booking.eventsShort'
 				}
 			},
 			{
@@ -314,7 +319,9 @@ export const RouterConfigConsultant = (settings: AppConfigInterface): any => {
 				iconFilled: CalendarIconFilled,
 				navSlot: 'row' as const,
 				titleKeys: {
-					large: 'navigation.booking.events'
+					large: 'navigation.booking.events',
+					// #2744: the phone bar keeps every label whole.
+					mobile: 'navigation.booking.eventsShort'
 				}
 			},
 			{

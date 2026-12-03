@@ -183,6 +183,27 @@ export const resolveOwnConsultantName = ({
  *
  * See OpenResilienceInitiative/ORISO-Frontend#895.
  */
+/** The counselling centre line in its two parts (Frank, 2 Dec 2026). */
+export interface AgencyLineParts {
+	/** Empty when the postcode is missing or the "00000" placeholder. */
+	postcode: string;
+	name: string;
+}
+
+/**
+ * Postcode and name apart, so the postcode can stand in its own chip and only
+ * the name is shortened. Null when there is no name: a postcode alone says
+ * nothing.
+ */
+export const agencyLineParts = (
+	agency?: { postcode?: string | number | null; name?: string | null } | null
+): AgencyLineParts | null => {
+	const name = `${agency?.name ?? ''}`.trim();
+	if (!name) return null;
+	const postcode = `${agency?.postcode ?? ''}`.trim();
+	return { postcode: /^0*$/.test(postcode) ? '' : postcode, name };
+};
+
 export const formatAgencyLine = (
 	agency?: { postcode?: string | number | null; name?: string | null } | null
 ): string => {
@@ -207,6 +228,37 @@ export const formatAgencyLine = (
  *
  * See OpenResilienceInitiative/ORISO-Frontend#895.
  */
+/** Resolves the tenant's name override first, like `formatAgencyLineWithI18n`. */
+const translatedAgency = (
+	agency: {
+		id?: number;
+		postcode?: string | number | null;
+		name?: string | null;
+	},
+	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
+) => ({
+	postcode: agency.postcode,
+	name:
+		agency.id != null
+			? translate([`agency.${agency.id}.name`, agency.name ?? ''], {
+					ns: 'agencies'
+				})
+			: (agency.name ?? '')
+});
+
+export const agencyLinePartsWithI18n = (
+	agency:
+		| {
+				id?: number;
+				postcode?: string | number | null;
+				name?: string | null;
+		  }
+		| null
+		| undefined,
+	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
+): AgencyLineParts | null =>
+	agency ? agencyLineParts(translatedAgency(agency, translate)) : null;
+
 export const formatAgencyLineWithI18n = (
 	agency:
 		| {
@@ -217,18 +269,5 @@ export const formatAgencyLineWithI18n = (
 		| null
 		| undefined,
 	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
-): string => {
-	if (!agency) {
-		return formatAgencyLine(agency);
-	}
-	const name =
-		agency.id != null
-			? translate([`agency.${agency.id}.name`, agency.name ?? ''], {
-					ns: 'agencies'
-				})
-			: (agency.name ?? '');
-	return formatAgencyLine({
-		postcode: agency.postcode,
-		name
-	});
-};
+): string =>
+	formatAgencyLine(agency ? translatedAgency(agency, translate) : agency);

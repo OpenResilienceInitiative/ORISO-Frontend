@@ -1304,7 +1304,8 @@
 			"subtitle": "ንዓኹምን ነቶም ምኽሪ ዝደልዩን ዝተፈላለዩ ፍሉያት ቅርጽታት ዝርርብ ነቕርብ ኢና። እቲ ምረጻ ብትካላትን ብማእከል ምኽርኹምን ብናጻ ክውሰን ይኽእል።",
 			"title": "ቅርጺ ዝርርብ ምረጹ",
 			"goToCard": "ናብ ቅርጺ ዘተ {{position}} ካብ {{total}}",
-			"choose": "ምረጽ"
+			"choose": "ምረጽ",
+			"fromCalendarCircle": "ካብ ካላንደር፦ {{names}}። ድሕሪኡ ናይ ዕድመ ሊንክ ባዕልኹም ናብ ቻት ናይዞም ሰባት ስደዱ።"
 		},
 		"internal": {
 			"addPerson": "ሰብ ወስኽ",
@@ -2354,7 +2355,13 @@
 			"after": "ሓድሽ፦",
 			"action": {
 				"createNew": "ሓድሽ ቆጸራ ፍጠር",
-				"openCalendar": "ኣብ ዓውደ-ኣዋርሕ ክፈት"
+				"openCalendar": "ኣብ ዓውደ-ኣዋርሕ ክፈት",
+				"share": "ኣካፍል"
+			},
+			"share": {
+				"text": "{{title}}፦ {{date}}",
+				"copied": "ቆጸራ ተቐዲሑ – ሕጂ ኣእቲኹም ክትሰዱዎ ትኽእሉ።",
+				"copyError": "ቆጸራ ክቕዳሕ ኣይከኣለን። እንደገና ፈትኑ።"
 			}
 		},
 		"supervisionChangedTitle": "ምክትታል ተቐይሩ",
@@ -2372,7 +2379,8 @@
 			}
 		},
 		"booking": {
-			"events": "ቆጸራታተይ"
+			"events": "ቆጸራታተይ",
+			"eventsShort": "ቆጸራታት"
 		},
 		"consultant": {
 			"enquiries": "ሕቶታት",
@@ -2403,7 +2411,22 @@
 		"profile": "መግለፂ",
 		"myProfile": "መግለጺይ",
 		"tools": "መሳርሒታተይ",
-		"unreadCount": "{{count}} ዘይተነበበ"
+		"unreadCount": "{{count}} ዘይተነበበ",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "ሓደስቲ ሕቶታት ተቐበሉ",
+				"sessions": "ቀጻሊ ምኽርታት",
+				"activity": "ቀረባ እዋን ዝተፈጸመ",
+				"calendar": "ዓውደ-ኣዋርሕን ናይ ቆጸራ ሓሳባትን",
+				"profile": "ሓበሬታ፡ ዘይምህላው፡ ቅጥዕታት",
+				"tools": "ጠቐምቲ መሳርሒታት"
+			},
+			"cta": {
+				"enquiries": "ሕቶታት መልሱ",
+				"proposals": "ናይ ቆጸራ ሓሳባት መልሱ",
+				"activity": "ሓደስቲ ንጥፈታት ርአዩ"
+			}
+		}
 	},
 	"notification": {
 		"error": "ጌጋ",
@@ -6079,11 +6102,17 @@
 			"settingsLegal": "ቅጥዕታትን ሕጋዊ ሓበሬታን"
 		},
 		"section": {
+			"support": "ሱፐርቪዥንን ናይ ጉጅለ ምኽርን",
 			"withPerson": "ምስቲ ሰብ",
 			"colleagues": "መሳርሕቲ ኣሳትፍ",
 			"thisChat": "እዚ ቻት"
 		},
-		"legalFooter": "ሕጋዊ ሓበሬታ"
+		"legalFooter": "ሕጋዊ ሓበሬታ",
+		"closeTeamChat": "ናይ ጉጅለ ቻት ዕጸው",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "ሺፍት"
+		}
 	},
 	"sessionHeader": {
 		"searchingForConsultant": "ኣማኻሪ ንደልየልኩም ኣለና።",
@@ -6209,7 +6238,8 @@
 				"teamTakeoverHint": "እቲ ምኽሪ ዝደሊ ሰብ ፍቓዱ ክህብ ይሕተት። ድሕሪኡ ኣብዚ ጉዳይ ንስኹም ትጽሕፉ።",
 				"teamTakeoverPending": "ተሓቲቱ። ፍቓድ ናይቲ ምኽሪ ዝደሊ ሰብ ይጽበ ኣሎ።"
 			}
-		}
+		},
+		"openAskerProfile": "ፕሮፋይል ሓታቲ ምኽሪ ክፈት"
 	},
 	"shortcuts": {
 		"title": "ናይ ኪቦርድ መሕጸሪታት",
@@ -8053,8 +8083,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "ምዕዳ ስደድ",
 			"cancel": "ሰርዝ",
-			"successHeadline": "ምዕዳኹም ተላኢኹ ኣሎ።",
-			"successButton": "ዕጸው",
+			"sentAnnouncement": "ምዕዳኹም ተላኢኹ ኣሎ።",
 			"error": "እቲ ምዕዳ ክለኣኽ ኣይከኣለን። በጃኹም እንደገና ፈትኑ።",
 			"errorForbidden": "ተወሳኺ ምኽሪ ከማዕድ ዝኽእል እቲ ናይዚ ዝርርብ ሓላፊ ኣማኻሪ ጥራይ እዩ።",
 			"errorConflict": "ኣብዚ ዝርርብ ሕጂ ምዕዳ ክግበር ኣይከኣልን።",
@@ -9108,6 +9137,39 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
+		},
+		"phoneSearch": {
+			"open": "ድለ",
+			"title": "ቆጸራታት፣ ሰባትን ዝርርባትን ድለ",
+			"placeholder": "ቆጸራታት፣ ሰባት፣ ዝርርባት",
+			"placeholderPerson": "ኣብዞም ቆጸራታት ድለ",
+			"back": "ተመለስ",
+			"scopeLabel": "እንታይ ትደሊ",
+			"scopes": {
+				"all": "ኩሉ",
+				"appointments": "ቆጸራታት",
+				"people": "ሰባት",
+				"chats": "ዝርርባት"
+			},
+			"next": "ዝቕጽል",
+			"showAll": "ኩሉ {{count}} ኣርኢ",
+			"empty": "ን„{{query}}“ ዝኾነ ኣይተረኽበን።",
+			"colleague": "መሳርሕቲ",
+			"asker": "ምኽሪ ዝደሊ",
+			"chat": "ዝርርብ",
+			"noNext": "ዝተወጠነ ቆጸራ የለን",
+			"newWith": "ምስ {{name}} ቆጸራ",
+			"showCalendar": "ካሌንደር ኣርኢ",
+			"removePerson": "{{name}} ኣውጽእ",
+			"close": "ዕጸው",
+			"addMore": "ካልእ ሰብ ወስኽ",
+			"roleLabel": "ኣየኖት ሰባት",
+			"roles": {
+				"all": "ኩሉ",
+				"asker": "ምኽሪ ዝደልዩ",
+				"colleague": "መሳርሕቲ"
+			},
+			"createCircle": "ክቢ ዝርርብ ፍጠር"
 		},
 		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},

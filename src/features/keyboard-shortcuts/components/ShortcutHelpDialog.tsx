@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useKeyboardShortcuts } from '../context/KeyboardShortcutsProvider';
-import { getImplementedShortcuts } from '../constants/registry';
+import { getShortcutHelpRows } from '../constants/registry';
+import { useChatMenuShortcutsAvailable } from '../chatMenu/useChatMenuShortcuts';
 import { formatShortcut } from '../utils/format';
 import { resolveEffectiveBinding } from '../utils/resolveAction';
 import type { ShortcutCategory } from '../types';
@@ -18,6 +19,7 @@ export const ShortcutHelpDialog = () => {
 	const { t: translate } = useTranslation();
 	const { isHelpOpen, closeHelp, preferences, platform } =
 		useKeyboardShortcuts();
+	const desktop = useChatMenuShortcutsAvailable();
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const previousFocus = useRef<HTMLElement | null>(null);
 	const titleId = useId();
@@ -50,7 +52,9 @@ export const ShortcutHelpDialog = () => {
 
 	const grouped = CATEGORY_ORDER.map((category) => ({
 		category,
-		items: getImplementedShortcuts().filter((d) => d.category === category)
+		items: getShortcutHelpRows(desktop).filter(
+			(d) => d.category === category
+		)
 	})).filter((g) => g.items.length > 0);
 
 	return (
@@ -80,7 +84,15 @@ export const ShortcutHelpDialog = () => {
 							×
 						</button>
 					</header>
-					<div className="shortcutHelpDialog__body">
+					{/* The overflowing shortcut list needs a keyboard scroll target. */}
+					{/* oxlint-disable jsx-a11y/no-noninteractive-tabindex */}
+					{/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+					<section
+						className="shortcutHelpDialog__body"
+						aria-labelledby={titleId}
+						tabIndex={0}
+					>
+						{/* oxlint-enable jsx-a11y/no-noninteractive-tabindex */}
 						{grouped.map(({ category, items }) => (
 							<section
 								key={category}
@@ -94,19 +106,48 @@ export const ShortcutHelpDialog = () => {
 								</h3>
 								<ul className="shortcutHelpDialog__list">
 									{items.map((def) => {
-										const binding = resolveEffectiveBinding(
-											preferences,
-											def.id,
-											platform
-										);
+										const fixed = 'fixedBinding' in def;
+										const binding = fixed
+											? def.fixedBinding(platform)
+											: resolveEffectiveBinding(
+													preferences,
+													def.id,
+													platform
+												);
 										if (!binding) {
 											return null;
 										}
+										const labels = fixed
+											? {
+													...keyLabels,
+													alt: translate(
+														'sessionMenu.shortcutKeys.alt'
+													),
+													shift: translate(
+														'sessionMenu.shortcutKeys.shift'
+													)
+												}
+											: keyLabels;
 										const label = formatShortcut(
 											binding,
 											platform,
-											{ labels: keyLabels }
+											{
+												labels,
+												symbolic:
+													!fixed || platform === 'mac'
+											}
 										);
+										const accessibleLabel =
+											fixed && platform === 'mac'
+												? formatShortcut(
+														binding,
+														platform,
+														{
+															labels,
+															symbolic: false
+														}
+													)
+												: label;
 										return (
 											<li key={def.id}>
 												<span>
@@ -114,7 +155,9 @@ export const ShortcutHelpDialog = () => {
 														def.labelTranslationKey
 													)}
 												</span>
-												<kbd aria-label={label}>
+												<kbd
+													aria-label={accessibleLabel}
+												>
 													{label}
 												</kbd>
 											</li>
@@ -123,7 +166,7 @@ export const ShortcutHelpDialog = () => {
 								</ul>
 							</section>
 						))}
-					</div>
+					</section>
 				</div>
 			)}
 		</dialog>
