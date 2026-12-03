@@ -639,6 +639,7 @@ const CreateConversationFlow = ({
 		() =>
 			agencies.map((agency) => ({
 				id: agency.id,
+				name: agency.name,
 				topicIds: getAgencyTopicIds([agency], agency.id) ?? []
 			})),
 		[agencies]

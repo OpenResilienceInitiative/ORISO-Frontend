@@ -69,6 +69,8 @@ export interface InvitationDialogValue {
 	sessionId?: number;
 	/** #2494 *1: topic id and optional name, when the door asks them (`linkDetails`). */
 	linkDetails?: { topic: string; name?: string };
+	/** #2783: the chosen Beratungsstelle (`agencyChoice`). */
+	agencyId?: number;
 	/** FE#2597 *1: the medium from the dialog's Medium row (`media`). */
 	medium?: DirectLinkMedium;
 	/** Fields actually changed by an edit; omitted when creating. */

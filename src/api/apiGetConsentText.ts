@@ -129,8 +129,23 @@ export const normalizeConsentTextResponse = (
  *   platform text applies".
  */
 export type ConsentTextResult =
-	| { status: 'ok'; consentText: ConsentTextData | null }
+	| {
+			status: 'ok';
+			consentText: ConsentTextData | null;
+			/**
+			 * Whether a published data-protection policy governs this
+			 * department at all — its own, the agency's or one inherited from
+			 * the Träger (DEPARTMENT > AGENCY > TENANT). A department without a
+			 * consent sentence of its own usually still has one (#2783): it is
+			 * not a department "without a policy".
+			 */
+			hasPolicy: boolean;
+	  }
 	| { status: 'unavailable' };
+
+/** True when the resolved data-protection policy has published content. */
+export const hasPublishedPolicy = (data: DepartmentLegalData | null): boolean =>
+	typeof data?.dpp?.content === 'string' && data.dpp.content.trim() !== '';
 
 /**
  * Loads the Träger-authored consent sentence for a department (agency x topic).
@@ -175,6 +190,7 @@ export const apiGetConsentText = async (
 	}
 	return {
 		status: 'ok',
-		consentText: deriveConsentText(outcome.data)
+		consentText: deriveConsentText(outcome.data),
+		hasPolicy: hasPublishedPolicy(outcome.data)
 	};
 };

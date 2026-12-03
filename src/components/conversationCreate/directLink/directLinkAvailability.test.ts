@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { agencyForTopic, getDirectLinkMedia } from './directLinkAvailability';
+import {
+	agenciesForTopic,
+	agencyForTopic,
+	getDirectLinkMedia
+} from './directLinkAvailability';
 
 describe('getDirectLinkMedia', () => {
 	it('allows every medium while nothing is set (TenantService default)', () => {
@@ -75,5 +79,22 @@ describe('agencyForTopic', () => {
 				3
 			)
 		).toBe(9);
+	});
+});
+
+describe('agenciesForTopic', () => {
+	it('returns every Beratungsstelle that offers the topic, so the counsellor chooses (#2783)', () => {
+		// Ling: Neukölln (50), Schöneberg (51) and Live-Chat (52); 51 and 52
+		// both offer Schwangerschaft (7). Picking the first put the
+		// invitation into Schöneberg.
+		const agencies = [
+			{ id: 50, topicIds: [1, 2] },
+			{ id: 51, topicIds: [7] },
+			{ id: 52, topicIds: [7] }
+		];
+		expect(agenciesForTopic(agencies, 7).map((a) => a.id)).toEqual([
+			51, 52
+		]);
+		expect(agenciesForTopic(agencies, 1).map((a) => a.id)).toEqual([50]);
 	});
 });
