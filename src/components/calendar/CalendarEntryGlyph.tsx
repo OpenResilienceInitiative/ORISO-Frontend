@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
-import { ReactComponent as GroupsIcon } from '../../resources/img/icons/groups.svg';
+import { ReactComponent as GroupsIcon } from '../../resources/img/icons/self-help-group.svg';
 import { AppointmentKindGlyph } from '../sessionsList/timeline/AppointmentKindGlyph';
 import { MODALITY_BY_KIND, type CalendarEntry } from './calendarModel';
 import { countdownMinutes } from './calendarSoonAlarm';
