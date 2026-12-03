@@ -456,33 +456,53 @@ export const CalendarSchedule: Story = {
 	},
 	globals: desktop1440Globals
 };
+/**
+ * Dev, 2026-12-03: the calendar's circle is the create form itself, both
+ * cards at once — no two-step copy. One topic is preselected, and the
+ * repetition menu opens inside the dialog, so an interval can be picked.
+ */
 export const CalendarContent: Story = {
-	...CalendarSchedule,
+	args: {
+		calendar: true,
+		topics: ['Schulden'],
+		prefill: {
+			topic: '',
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals,
 	play: async ({ canvasElement }) => {
 		const root = page(canvasElement);
-		await userEvent.click(
-			await root.findByRole('button', { name: /weiter|next/i })
+		const dialog = await root.findByRole('dialog');
+		// The dialog fades in: wait for it, as the other calendar stories do.
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: /Schulden/ })
+			).toBeVisible()
 		);
-		const heading = await root.findByRole('heading', {
-			name: /Inhalt|Content/i
-		});
-		await waitFor(() => expect(heading).toBeVisible());
-	}
-};
-export const CalendarContentBack: Story = {
-	...CalendarSchedule,
-	play: async ({ canvasElement }) => {
-		const root = page(canvasElement);
-		const next = () => root.getByRole('button', { name: /weiter|next/i });
-		await userEvent.click(next());
+		await expect(
+			within(dialog).queryByRole('button', { name: /weiter|next/i })
+		).toBeNull();
+		// The second card — welcome text, rules, languages — is there at once.
+		await expect(
+			dialog.querySelector('.circleSettings__authorColumn')
+		).toBeVisible();
+		await expect(
+			dialog.querySelector('[data-tour-target="groupchat-circle-create"]')
+		).not.toBeNull();
+		const repeat = dialog.querySelector('.repeatCountField') as HTMLElement;
 		await userEvent.click(
-			root.getByRole('button', { name: /EN entfernen|remove.*EN/i })
+			within(repeat).getAllByRole('button')[0] as HTMLElement
 		);
+		const menu = await root.findByRole('listbox');
+		await expect(dialog.contains(menu)).toBe(true);
 		await userEvent.click(
-			root.getByRole('button', { name: /zurück|back/i })
+			within(menu).getByRole('option', { name: /wöchentlich|weekly/i })
 		);
-		await userEvent.click(next());
-		await expect(root.queryByRole('tab', { name: 'EN' })).toBeNull();
+		await expect(repeat).toHaveTextContent(/wöchentlich|weekly/i);
 	}
 };
 export const CalendarSchedulePhone: Story = {
@@ -491,8 +511,9 @@ export const CalendarSchedulePhone: Story = {
 	globals: phone390Globals
 };
 export const CalendarContentPhone: Story = {
-	...CalendarSchedulePhone,
-	play: CalendarContent.play
+	...CalendarContent,
+	args: { ...CalendarContent.args, layout: 'mobile' },
+	globals: phone390Globals
 };
 export const CalendarScheduleDark: Story = {
 	...CalendarSchedule,
