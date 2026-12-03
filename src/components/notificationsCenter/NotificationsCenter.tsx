@@ -68,8 +68,10 @@ import {
 	SessionsDataContext,
 	UserDataContext,
 	AUTHORITIES,
-	hasUserAuthority
+	hasUserAuthority,
+	useTenant
 } from '../../globalState';
+import { guestLinkCallIsVideo } from '../call/callFeatureGates';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTranslation } from 'react-i18next';
 import {
@@ -256,6 +258,7 @@ export const NotificationsCenter = () => {
 	const { untilM: isSinglePane, fromL: isSplitView } = useResponsive();
 	const { userData } = useContext(UserDataContext);
 	const sessionsContext = useContext(SessionsDataContext);
+	const tenantSettings = useTenant()?.settings;
 	const sessions = sessionsContext?.sessions;
 	const {
 		notificationFeed: serverFeed,
@@ -801,6 +804,8 @@ export const NotificationsCenter = () => {
 		const entered = enterKnockCall(target, {
 			start: startRoomCall,
 			currentCall: () => callManager.getCurrentCall(),
+			// #2790: a knock call is a 1:1 call; video only where allowed.
+			videoAllowed: guestLinkCallIsVideo(true, tenantSettings),
 			// #2170: the call is called what the direct link was called.
 			roomNameFor: (roomId) =>
 				directLinkCallName(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	guestLinkCallIsVideo,
 	resolveCallFeatureGates,
 	resolveSupervisionCallFeatureGates
 } from './callFeatureGates';
@@ -99,5 +100,27 @@ describe('resolveSupervisionCallFeatureGates', () => {
 				featureVideoCallsSupervisionChatsEnabled: true
 			})
 		).toEqual({ audio: false, video: true });
+	});
+});
+
+describe('guestLinkCallIsVideo (#2790)', () => {
+	it('keeps video while the Träger allows it in 1:1 chats', () => {
+		expect(guestLinkCallIsVideo(true, {})).toBe(true);
+		expect(guestLinkCallIsVideo(true, null)).toBe(true);
+	});
+
+	it('starts as audio when 1:1 video is off, as the server grants it', () => {
+		expect(
+			guestLinkCallIsVideo(true, {
+				featureVideoCallsOneOnOneChatsEnabled: false
+			})
+		).toBe(false);
+		expect(
+			guestLinkCallIsVideo(true, { featureVideoCallsEnabled: false })
+		).toBe(false);
+	});
+
+	it('never turns an audio call into video', () => {
+		expect(guestLinkCallIsVideo(false, {})).toBe(false);
 	});
 });
