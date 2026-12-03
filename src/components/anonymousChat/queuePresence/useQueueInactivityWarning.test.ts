@@ -121,6 +121,25 @@ describe('a guest waiting in the live-chat queue', () => {
 		expect(sound.playQueueAlert).not.toHaveBeenCalled();
 	});
 
+	it('stops speaking at once when accepted while away', () => {
+		const view = renderHook(
+			({ waiting }) => useQueueInactivityWarning(waiting),
+			{ initialProps: { waiting: true } }
+		);
+		setHidden(true);
+		vi.advanceTimersByTime(ASLEEP_AFTER_MS);
+		sound.stopQueueAlert.mockClear();
+
+		view.rerender({ waiting: false });
+
+		expect(sound.stopQueueAlert).toHaveBeenCalled();
+	});
+
+	it('prepares sound as soon as waiting starts, right after the click that started it', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		expect(sound.unlockQueueAudio).toHaveBeenCalled();
+	});
+
 	it('unlocks sound on the guest’s first touch, as browsers require', () => {
 		renderHook(() => useQueueInactivityWarning(true));
 		act(() => {

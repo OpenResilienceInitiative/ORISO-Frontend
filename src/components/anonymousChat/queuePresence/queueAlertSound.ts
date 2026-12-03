@@ -1,23 +1,44 @@
 /**
  * The guest's audible queue warning (Staging demo, Dec 2026): a short
  * two-tone chime and a spoken sentence in the guest's language. Browsers only
- * play sound after the page was touched once, so `unlockQueueAudio` runs on
- * the guest's first touch; without sound support this stays silent.
+ * play sound after the page was touched, so `unlockQueueAudio` runs when
+ * waiting starts (right after the guest's click) and on every touch; the
+ * chime itself also creates the context, which browsers with sticky user
+ * activation allow. Without sound support this stays silent.
  */
 let context: AudioContext | null = null;
+let pendingSpeech: number | null = null;
+
+declare global {
+	interface Window {
+		/** Older Safari only has the prefixed constructor. */
+		webkitAudioContext?: typeof AudioContext;
+	}
+}
 
 const audioContextClass = (): typeof AudioContext | null =>
-	window.AudioContext ?? null;
+	globalThis.AudioContext ?? window.webkitAudioContext ?? null;
 
-export const unlockQueueAudio = (): void => {
+const audioContext = (): AudioContext | null => {
 	const Context = audioContextClass();
-	if (!Context) return;
+	if (!Context) return null;
 	try {
 		context ??= new Context();
 		void context.resume();
 	} catch {
 		context = null;
 	}
+	return context;
+};
+
+export const unlockQueueAudio = (): void => {
+	audioContext();
+};
+
+export const resetQueueAudioForTests = (): void => {
+	context = null;
+	if (pendingSpeech !== null) window.clearTimeout(pendingSpeech);
+	pendingSpeech = null;
 };
 
 const tone = (
@@ -39,12 +60,12 @@ const tone = (
 };
 
 export const playQueueAlert = (): void => {
-	if (!context) return;
+	const audio = audioContext();
+	if (!audio) return;
 	try {
-		void context.resume();
-		const now = context.currentTime;
-		tone(context, 660, now, 0.22);
-		tone(context, 880, now + 0.26, 0.32);
+		const now = audio.currentTime;
+		tone(audio, 660, now, 0.22);
+		tone(audio, 880, now + 0.26, 0.32);
 	} catch {
 		// No sound: the tab title still says it.
 	}
@@ -70,7 +91,7 @@ export const speakQueueAlert = (text: string, lang: string): void => {
 	const synth = window.speechSynthesis;
 	if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
 	try {
-		synth.cancel();
+		stopQueueAlert();
 		const utterance = new SpeechSynthesisUtterance(text);
 		utterance.lang = lang;
 		utterance.rate = 0.95;
@@ -80,13 +101,18 @@ export const speakQueueAlert = (text: string, lang: string): void => {
 			.find((candidate) => candidate.lang?.startsWith(prefix));
 		if (voice) utterance.voice = voice;
 		// After the chime, not over it.
-		window.setTimeout(() => synth.speak(utterance), 700);
+		pendingSpeech = window.setTimeout(() => {
+			pendingSpeech = null;
+			synth.speak(utterance);
+		}, 700);
 	} catch {
 		// No speech: the chime and the tab title remain.
 	}
 };
 
 export const stopQueueAlert = (): void => {
+	if (pendingSpeech !== null) window.clearTimeout(pendingSpeech);
+	pendingSpeech = null;
 	try {
 		window.speechSynthesis?.cancel();
 	} catch {

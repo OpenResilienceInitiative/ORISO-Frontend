@@ -44,3 +44,14 @@ describe('the counsellor’s live-chat queue', () => {
 		expect(emit).not.toHaveBeenCalled();
 	});
 });
+
+describe('which counsellor lists refresh the live-chat queue', () => {
+	it('only lists that can show live chats', async () => {
+		const { refreshesLiveChatQueue } = await import(
+			'./liveChatQueueRefresh'
+		);
+		expect(refreshesLiveChatQueue(true, 'liveChat')).toBe(true);
+		expect(refreshesLiveChatQueue(true, 'nearby')).toBe(false);
+		expect(refreshesLiveChatQueue(false, 'liveChat')).toBe(false);
+	});
+});

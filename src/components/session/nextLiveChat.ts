@@ -17,16 +17,21 @@ const QUEUE_LOOKUP_COUNT = 50;
  * "Chat beenden und nächste Person annehmen" (Staging demo, Dec 2026): opens
  * the first guest who is awake, ready to accept. Sleeping guests keep their
  * place but are skipped. Nobody awake, or the queue cannot be read: the queue.
+ * A counsellor who opened something else while the queue was read stays there.
  */
 export const openNextAwakeLiveChat = async (
-	navigate: (path: string) => void
+	navigate: (path: string) => void,
+	currentLocation: () => string = () =>
+		window.location.pathname + window.location.search
 ): Promise<void> => {
+	const startedAt = currentLocation();
 	const next = await apiGetConsultantSessionList({
 		type: SESSION_LIST_TYPES.ENQUIRY,
 		count: QUEUE_LOOKUP_COUNT
 	})
 		.then(({ sessions }) => firstAwakeLiveChatEnquiry(sessions ?? []))
 		.catch(() => null);
+	if (currentLocation() !== startedAt) return;
 	const session = next?.session;
 	if (!session?.id) {
 		navigate(LIVE_CHAT_QUEUE_PATH);

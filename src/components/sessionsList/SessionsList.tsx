@@ -61,7 +61,10 @@ import {
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
-import { useLiveChatQueueRefresh } from './liveChatQueueRefresh';
+import {
+	refreshesLiveChatQueue,
+	useLiveChatQueueRefresh
+} from './liveChatQueueRefresh';
 import { LiveChatArchive } from './LiveChatArchive';
 import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
@@ -2296,9 +2299,15 @@ export const SessionsList = ({
 	// A page still loading ("load more", first load) is not cut short.
 	const listBusyRef = useRef(false);
 	listBusyRef.current = isLoading || isRequestInProgress;
-	useLiveChatQueueRefresh(type === SESSION_LIST_TYPES.ENQUIRY, () => {
-		if (!listBusyRef.current) void refetchEnquiryList();
-	});
+	useLiveChatQueueRefresh(
+		refreshesLiveChatQueue(
+			type === SESSION_LIST_TYPES.ENQUIRY,
+			sessionToolbarChip
+		),
+		() => {
+			if (!listBusyRef.current) void refetchEnquiryList();
+		}
+	);
 	const sortedSessions = useMemo(
 		() => sortedSessionPairs.map(({ extended }) => extended),
 		[sortedSessionPairs]

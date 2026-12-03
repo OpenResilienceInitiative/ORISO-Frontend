@@ -52,4 +52,18 @@ describe('taking the next live-chat guest', () => {
 		await openNextAwakeLiveChat(navigate);
 		expect(navigate).toHaveBeenCalledWith(LIVE_CHAT_QUEUE_PATH);
 	});
+
+	it('stays put when the counsellor opened something else meanwhile', async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		list.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		const navigate = vi.fn();
+		let where = '/sessions/consultant/sessionView/a/1';
+		const pending = openNextAwakeLiveChat(navigate, () => where);
+
+		where = '/sessions/consultant/sessionView/b/2';
+		answer({ sessions: [enquiry(2, 1, false)] });
+		await pending;
+
+		expect(navigate).not.toHaveBeenCalled();
+	});
 });

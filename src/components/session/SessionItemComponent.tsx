@@ -1,8 +1,9 @@
 import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
+import { useQueueInactivityWarning } from '../anonymousChat/queuePresence/useQueueInactivityWarning';
 import {
-	isGuestAwayFromQueue,
-	useQueueInactivityWarning
-} from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../anonymousChat/queuePresence/queueGuestPoll';
 import { useGuestLiveChatEnd } from './guestLiveChatEnd';
 import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
@@ -1525,7 +1526,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	useQueueInactivityWarning(
 		isInAnonymousWaitingQueuePhase &&
 			Boolean(activeSession.item?.id) &&
-			!enquiryClosed
+			!enquiryClosed &&
+			!consultantAccepted
 	);
 
 	/**
@@ -1602,19 +1604,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/* swallow — UI falls back to "Wird verbunden …" */
 				});
 		};
-		// Hidden page: no sign of life, so the server calls the guest asleep
-		// after 15 seconds and the warning tells them (Staging demo, Dec 2026).
-		const refresh = () => {
-			if (!isGuestAwayFromQueue()) pollOnce(fetchPoll);
-		};
-
-		refresh();
-		/* Poll every 4s so acceptance feels real-time without reload. */
-		const poll = window.setInterval(refresh, 4000);
+		/* Poll every 4s so acceptance feels real-time without reload. Hidden
+		   page: no sign of life, so the server calls the guest asleep after
+		   15 seconds and the warning tells them (Staging demo, Dec 2026). */
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: 4000,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !cancelled) pollOnce(fetchPoll);
+				})
+		});
 
 		return () => {
 			cancelled = true;
-			window.clearInterval(poll);
+			stopPolling();
 		};
 	}, [
 		isInAnonymousWaitingQueuePhase,

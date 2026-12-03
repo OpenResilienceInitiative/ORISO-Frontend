@@ -22,7 +22,7 @@ export const LAST_MINUTE_AFTER_MS = 14 * 60 * 1000;
  * all of it.
  *
  * The waiting page's polls are the guest's sign of life and pause while the
- * page is hidden (`isGuestAwayFromQueue`), so the server and this warning
+ * page is hidden (`startQueueGuestPoll`), so the server and this warning
  * agree on who is asleep.
  */
 export const useQueueInactivityWarning = (waiting: boolean): void => {
@@ -58,6 +58,8 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 			document.title = originalTitle;
 		};
 		const onTouch = () => unlockQueueAudio();
+		// Waiting starts right after the guest's click: prepare sound now.
+		unlockQueueAudio();
 
 		document.addEventListener('visibilitychange', onVisibility);
 		document.addEventListener('pointerdown', onTouch);
@@ -65,6 +67,8 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 		if (document.hidden) onVisibility();
 		return () => {
 			clear();
+			// Accepted or gone while a sentence was due: say nothing more.
+			stopQueueAlert();
 			document.removeEventListener('visibilitychange', onVisibility);
 			document.removeEventListener('pointerdown', onTouch);
 			document.removeEventListener('keydown', onTouch);
@@ -72,6 +76,3 @@ export const useQueueInactivityWarning = (waiting: boolean): void => {
 		};
 	}, [waiting, translate, i18n?.language]);
 };
-
-/** The waiting page skips its poll (the sign of life) while hidden. */
-export const isGuestAwayFromQueue = (): boolean => document.hidden;

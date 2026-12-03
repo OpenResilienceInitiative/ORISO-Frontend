@@ -22,14 +22,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Asleep: Story = {
 	play: async ({ canvasElement }) => {
-		const badge = await within(canvasElement).findByRole('status');
-		await expect(badge.textContent).toMatch(/12:3\d/);
+		// No live region: the countdown changes every second.
+		await within(canvasElement).findByText(/12:3\d/);
+		await expect(within(canvasElement).queryByRole('status')).toBeNull();
 	}
 };
 
 export const Awake: Story = {
 	args: { presence: { asleep: false, secondsUntilRemoved: 890 } },
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).queryByRole('status')).toBeNull();
+		await expect(canvasElement.textContent).toBe('');
 	}
 };

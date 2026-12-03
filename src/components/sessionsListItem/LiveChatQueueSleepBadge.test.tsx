@@ -39,11 +39,22 @@ describe('a waiting live-chat guest on the counsellor’s queue card', () => {
 				presence={{ asleep: true, secondsUntilRemoved: 754 }}
 			/>
 		);
-		const badge = screen.getByRole('status');
+		const badge = screen.getByText(/liveChat.queue.asleep/);
 		expect(badge.textContent).toContain('liveChat.queue.asleep:12:34');
 		act(() => {
 			vi.advanceTimersByTime(2000);
 		});
 		expect(badge.textContent).toContain('liveChat.queue.asleep:12:32');
+	});
+
+	it('does not announce every second to screen readers', () => {
+		const { container } = render(
+			<LiveChatQueueSleepBadge
+				presence={{ asleep: true, secondsUntilRemoved: 600 }}
+			/>
+		);
+		expect(container.querySelector('output')).toBeNull();
+		expect(container.querySelector('[aria-live="polite"]')).toBeNull();
+		expect(container.querySelector('[role="status"]')).toBeNull();
 	});
 });

@@ -19,10 +19,11 @@ import { LocaleContext } from '../../../globalState';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
+import { useQueueInactivityWarning } from '../queuePresence/useQueueInactivityWarning';
 import {
-	isGuestAwayFromQueue,
-	useQueueInactivityWarning
-} from '../queuePresence/useQueueInactivityWarning';
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../queuePresence/queueGuestPoll';
 import { apiGetConsultantAvailability } from '../../../api/apiGetConsultantAvailability';
 import { apiGetConsentText } from '../../../api/apiGetConsentText';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
@@ -592,14 +593,17 @@ const LiveChatEntryRoomContent = ({
 				.catch(() => undefined);
 		// Hidden page: no sign of life, so the server calls the guest asleep
 		// after 15 seconds and the warning tells them (Staging demo, Dec 2026).
-		const refresh = () => {
-			if (!isGuestAwayFromQueue()) pollOnce(fetchPoll);
-		};
-		refresh();
-		const timer = window.setInterval(refresh, POLL_MS);
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: POLL_MS,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !stop) pollOnce(fetchPoll);
+				})
+		});
 		return () => {
 			stop = true;
-			window.clearInterval(timer);
+			stopPolling();
 		};
 	}, [stage, accepted, sessionId]);
 

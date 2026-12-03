@@ -24,11 +24,12 @@ export const LiveChatQueueSleepBadge = ({
 	);
 	if (!asleep || left === null) return null;
 	return (
-		<output className="sessionsListItem__queueAsleep">
+		// A plain span, no live region: the countdown changes every second.
+		<span className="sessionsListItem__queueAsleep">
 			<BedtimeOutlinedIcon fontSize="inherit" aria-hidden="true" />
 			{translate('liveChat.queue.asleep', {
 				time: formatQueueCountdown(left)
 			})}
-		</output>
+		</span>
 	);
 };
