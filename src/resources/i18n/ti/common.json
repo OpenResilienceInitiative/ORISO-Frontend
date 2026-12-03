@@ -8438,7 +8438,14 @@
 			"colleague": "መሳርሕቲ",
 			"colleagueHint": "እቲ ቆጸራ ናብ ናይ ክልቴኹም ውሽጣዊ ቻት ይኣቱ። እንተዘይሃልዩ ይፍጠር።",
 			"colleagueDescription": "መዓልቲ፡ ሰዓት፡ ዓይነትን መሳርሕትን ምረጹ።",
-			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።"
+			"onsiteOnly": "ምስዚ መሳርሕቲ ውሽጣዊ ቻት ኣይፍቀድን። ኣብ ቦታ ዝግበር ቆጸራ ጥራይ ይከኣል።",
+			"editTitle": "ቆጸራ ኣመዓራሪ",
+			"editSave": {
+				"none": "ምቑጣብ",
+				"time": "ቆጸራ ኣግፋሕ",
+				"kind": "ዓይነት ቀይር",
+				"both": "ለውጥታት ምቑጣብ"
+			}
 		},
 		"details": {
 			"start": {
@@ -9067,7 +9074,8 @@
 			"link": "መዕደሚ ሊንክ",
 			"copied": "ሊንክ ተቐዲሑ",
 			"actions": "ተግባራት"
-		}
+		},
+		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},
 	"guestAccountMode": {
 		"label": "ናይ ጋሻ ሕሳብ",

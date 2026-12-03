@@ -8461,7 +8461,14 @@
 			"colleague": "Kolleg:in",
 			"colleagueHint": "Der Termin kommt in den internen Chat von Ihnen beiden. Gibt es den noch nicht, wird er angelegt.",
 			"colleagueDescription": "Wählen Sie Tag, Uhrzeit, Art und die Kollegin oder den Kollegen.",
-			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort."
+			"onsiteOnly": "Mit dieser Kollegin oder diesem Kollegen ist kein interner Chat erlaubt. Möglich ist nur ein Termin vor Ort.",
+			"editTitle": "Termin bearbeiten",
+			"editSave": {
+				"none": "Speichern",
+				"time": "Termin verschieben",
+				"kind": "Terminart ändern",
+				"both": "Änderungen speichern"
+			}
 		},
 		"details": {
 			"start": {
@@ -9090,7 +9097,8 @@
 			"link": "Einladungs-Link",
 			"copied": "Link kopiert",
 			"actions": "Aktionen"
-		}
+		},
+		"appointmentChanged": "Termin geändert"
 	},
 	"guestAccountMode": {
 		"label": "Gastkonto",
