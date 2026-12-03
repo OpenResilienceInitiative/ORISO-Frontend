@@ -9621,8 +9621,7 @@
 			"progress": "Question {{current}} of {{total}}",
 			"back": "Previous question",
 			"next": "Next",
-			"skip": "Skip",
-			"done": "Done – “Next” takes you to the next step."
+			"skip": "Skip"
 		}
 	},
 	"callDevices": {

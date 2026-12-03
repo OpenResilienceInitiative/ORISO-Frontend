@@ -9696,8 +9696,7 @@
 			"progress": "Frage {{current}} von {{total}}",
 			"back": "Vorige Frage",
 			"next": "Weiter",
-			"skip": "Überspringen",
-			"done": "Fertig – mit „Weiter“ geht es zum nächsten Schritt."
+			"skip": "Überspringen"
 		}
 	},
 	"callDevices": {
