@@ -3151,8 +3151,8 @@
 				"description": "Uygunluğunuzu etkinleştirin, İlk başvurular altındaki „Live-Chat istekleri“ bölümünde bekleyen anonim danışanları göreceksiniz.",
 				"toggleLabel": "Uygunum",
 				"viaSidebar": {
-					"label": "Canlı sohbeti menü çubuğundan etkinleştir",
-					"description": "Etkinleştirildiğinde, canlı sohbet uygunluğunuzu burası yerine menü çubuğundan (yan menü) açıp kapatırsınız. Yukarıdaki uygunluk düğmesi o zaman devre dışı kalır ve canlı sohbet simgesi yan menüde kalıcı olarak görünür – tıklamak yalnızca simgenin durumunu değiştirir, simge kaybolmaz. Bu seçenek kapalıyken canlı sohbet eskisi gibi yalnızca burada, Profilim bölümünde yönetilir."
+					"label": "Canlı sohbeti menü çubuğundan yönet",
+					"description": "„Uygunum“ düğmesi o zaman burada değil, menü çubuğunda olur."
 				},
 				"lost": {
 					"title": "Canlı sohbette artık ulaşılamıyorsunuz",
@@ -7237,7 +7237,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Menü çubuğundaki anahtar",
-					"intro": "“Canlı sohbeti menü çubuğundan etkinleştir” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
+					"intro": "“Canlı sohbeti menü çubuğundan yönet” seçiliyse bu anahtar görünür. Tek tıkla ayarları açmadan uygun ya da uygun değil olursunuz."
 				},
 				"queue": {
 					"title": "Ortak sıra",

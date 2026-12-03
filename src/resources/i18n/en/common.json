@@ -3150,8 +3150,8 @@
 				"description": "Enable your availability and you will see waiting anonymous advice seekers under “Live-Chat requests” in First enquiries.",
 				"toggleLabel": "I'm available",
 				"viaSidebar": {
-					"label": "Activate Live Chat via the menu bar",
-					"description": "When enabled, you switch your Live Chat availability on and off from the menu bar (sidebar) instead of here. The availability toggle above is then disabled, and the Live Chat icon stays permanently visible in the sidebar — clicking it only changes its state, it never disappears. When disabled, Live Chat is controlled here in My Profile as before."
+					"label": "Switch Live Chat from the menu bar",
+					"description": "You then switch “I'm available” in the menu bar instead of here."
 				},
 				"lost": {
 					"title": "You are no longer reachable in live chat",
@@ -7152,7 +7152,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
-					"intro": "With “Activate Live Chat via the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
+					"intro": "With “Switch Live Chat from the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
 				},
 				"queue": {
 					"title": "The shared queue",

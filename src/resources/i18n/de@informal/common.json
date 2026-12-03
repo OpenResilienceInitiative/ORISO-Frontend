@@ -930,6 +930,9 @@
 				"title": "Meine Live-Chat Verfügbarkeit",
 				"description": "Aktiviere Deine Verfügbarkeit und sieh in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anonymen Ratsuchenden.",
 				"toggleLabel": "Bin verfügbar",
+				"viaSidebar": {
+					"description": "„Bin verfügbar“ schaltest du dann in der Menüleiste statt hier."
+				},
 				"lost": {
 					"title": "Du bist im Live-Chat nicht mehr erreichbar",
 					"refused": "Der Server hat Deine Verfügbarkeit abgelehnt. Schalte den Live-Chat wieder ein. Klappt das nicht, melde Dich neu an.",
@@ -3148,7 +3151,7 @@
 					"intro": "Hier schaltest du „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legst du den Schalter in die Menüleiste."
 				},
 				"availabilityToggle": {
-					"intro": "Mit „Live Chat über Menü Leiste aktivieren“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
+					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
 				},
 				"queue": {
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Deine Kolleginnen und Kollegen sehen dieselbe Liste."
