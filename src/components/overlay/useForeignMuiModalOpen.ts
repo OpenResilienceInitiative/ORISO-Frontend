@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { FocusTrap } from 'focus-trap';
 import { appFocusTrapStack } from '../../utils/appFocusTrapStack';
 
@@ -29,9 +29,8 @@ const touchesMuiModalRoot = (node: Node) =>
 export const mutationsMayAffectForeignModal = (records: MutationRecord[]) =>
 	records.some((record) =>
 		record.type === 'attributes'
-			? (record.target as Element).classList?.contains(
-					MUI_MODAL_ROOT_CLASS
-				)
+			? record.target instanceof Element &&
+				record.target.classList.contains(MUI_MODAL_ROOT_CLASS)
 			: Array.from(record.addedNodes).some(touchesMuiModalRoot) ||
 				Array.from(record.removedNodes).some(touchesMuiModalRoot)
 	);
@@ -43,29 +42,29 @@ export const mutationsMayAffectForeignModal = (records: MutationRecord[]) =>
  * stale. This observer stays current for both the synchronous Storybook
  * case and the racy real-app case where the MUI dialog appears later.
  */
-export const useForeignMuiModalOpen = () => {
-	// Initialised from the DOM, not `false`: with a modal already mounted the very
-	// first FocusTrap render must already be inactive, or both traps run for one commit.
-	const [foreignModalOpen, setForeignModalOpen] = useState(() =>
-		typeof document === 'undefined' ? false : hasForeignMuiModal()
-	);
-	useEffect(() => {
-		setForeignModalOpen(hasForeignMuiModal());
-		const observer = new MutationObserver((records) => {
-			if (mutationsMayAffectForeignModal(records)) {
-				setForeignModalOpen(hasForeignMuiModal());
-			}
-		});
-		observer.observe(document.body, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ['class']
-		});
-		return () => observer.disconnect();
-	}, []);
-	return foreignModalOpen;
+const subscribeForeignMuiModal = (onChange: () => void) => {
+	const observer = new MutationObserver((records) => {
+		if (mutationsMayAffectForeignModal(records)) onChange();
+	});
+	observer.observe(document.body, {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeFilter: ['class']
+	});
+	return () => observer.disconnect();
 };
+
+// Read from the DOM on every render, not seeded with `false`: with a modal
+// already mounted the very first FocusTrap render must already be inactive,
+// or both traps run for one commit. React re-reads it after subscribing, so a
+// modal mounted between render and subscription is not missed.
+export const useForeignMuiModalOpen = () =>
+	useSyncExternalStore(
+		subscribeForeignMuiModal,
+		() => hasForeignMuiModal(),
+		() => false
+	);
 
 /**
  * #1326: closes the window `useForeignMuiModalOpen` leaves open. When a MUI

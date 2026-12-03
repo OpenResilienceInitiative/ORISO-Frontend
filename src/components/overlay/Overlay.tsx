@@ -187,9 +187,6 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 			)}
 		>
 			<div
-				ref={(el) => {
-					containerRef.current = el;
-				}}
 				className={clsx(
 					props.className,
 					'overlay',
@@ -197,7 +194,15 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 					activeOverlay.svg && 'overlay--illustration'
 				)}
 			>
-				<div className="overlay__background"></div>
+				{/* The ref sits inside the trapped element, not on FocusTrap's
+				    direct child: focus-trap-react reads `child.ref`, which React 19
+				    reports as a console error. */}
+				<div
+					ref={(el) => {
+						containerRef.current = el;
+					}}
+					className="overlay__background"
+				></div>
 				<div
 					className={`overlay__wrapper ${
 						props.loading ? 'overlay__loading' : ''
