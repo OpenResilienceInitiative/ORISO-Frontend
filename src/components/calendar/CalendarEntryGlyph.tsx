@@ -101,7 +101,7 @@ export const CalendarEntryGlyph = ({
 		(colleague && !entry.kind && entry.type !== 'group')
 	)
 		return <EventBusyOutlinedIcon aria-hidden="true" focusable="false" />;
-	if (entry.meeting)
+	if (entry.meeting && entry.kind === 'chat')
 		return (
 			<TeamChatIcon
 				className="calendarGlyph--team"
