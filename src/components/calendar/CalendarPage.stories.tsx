@@ -88,7 +88,10 @@ import {
 	describeLowContrast,
 	findLowContrastText
 } from '../designTokens/textContrastContract';
-import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import {
+	expectInsideOutline,
+	resolveColour
+} from '../../../.storybook/outlineAssertions';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -2286,9 +2289,15 @@ export const ListInsertAfterLongPress: Story = {
 
 		await userEvent.keyboard('{Escape}');
 		await waitFor(() => expect(menu).not.toBeVisible());
-		within(row)
-			.getByRole('button', { name: /Neuer Eintrag ab/ })
-			.focus();
+		const insert = within(row).getByRole('button', {
+			name: /Neuer Eintrag ab/
+		});
+		insert.focus();
+		const focusRing = getComputedStyle(insert);
+		await expect(focusRing.outlineWidth).toBe('2px');
+		await expect(focusRing.outlineColor).toBe(
+			resolveColour('var(--m3-primary)', insert)
+		);
 		await userEvent.keyboard('{Enter}');
 		await expect(
 			within(
