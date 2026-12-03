@@ -1106,7 +1106,7 @@ const helpOf = (canvasElement: HTMLElement) =>
  * Which view this visit shows: the main view on a first visit (nothing
  * stored), a tip once the view before it was shown.
  */
-type SeededView = 'main' | 0 | 1 | 2;
+type SeededView = 'main' | 0 | 1 | 2 | 3;
 const seedView = (view: SeededView) => () => {
 	try {
 		if (view === 'main') window.localStorage.removeItem(TIP_KEY);
@@ -1265,7 +1265,7 @@ export const HelpTipAllOfPerson: Story = {
 
 /**
  * Tip 3 (ADR-024 #7): the circle in the search field counts the chosen
- * cases. ("Mark a name" joins the rotation with #2718.)
+ * cases.
  */
 export const HelpTipCircleCount: Story = {
 	name: 'Help — tip 3: your selection at a glance',
@@ -1277,6 +1277,24 @@ export const HelpTipCircleCount: Story = {
 			'circleCount',
 			'Deine Auswahl im Blick',
 			'Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast.'
+		);
+	}
+};
+
+/**
+ * Tip 4 (#2718): marking a name on a found card refines the search
+ * ("Suche verfeinern" in the bar over the marked text).
+ */
+export const HelpTipMarkName: Story = {
+	name: 'Help — tip 4: refine the search',
+	beforeEach: seedView(3),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectView(
+			helpOf(canvasElement),
+			'markName',
+			'Suche verfeinern',
+			'Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern.'
 		);
 	}
 };

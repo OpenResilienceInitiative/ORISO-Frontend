@@ -2643,3 +2643,126 @@ describe('case-handover search — help in the right pane before the first case 
 		expect(help()).toBeNull();
 	});
 });
+
+describe('case-handover search — mark a name to refine or start a search (FE#2718)', () => {
+	beforeEach(() => {
+		vi.stubGlobal(
+			'matchMedia',
+			vi.fn((query: string) => ({
+				matches: query === '(pointer: fine)',
+				media: query,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined
+			}))
+		);
+		Range.prototype.getBoundingClientRect = () =>
+			({
+				top: 40,
+				bottom: 60,
+				left: 100,
+				right: 200,
+				width: 100,
+				height: 20
+			}) as DOMRect;
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		window.getSelection()?.removeAllRanges();
+	});
+
+	/** Marks the counsellor's name on the card of `client`. */
+	const markCounsellor = async (
+		view: ReturnType<typeof render>,
+		client: string,
+		name: string
+	) => {
+		const line = caseCard(view, client)!.querySelector<HTMLElement>(
+			'.sessionsListItem__whoIsWhoLine[data-role="counsellor"]'
+		)!;
+		const node = line.firstChild as Text;
+		const start = node.textContent!.indexOf(name);
+		const range = document.createRange();
+		range.setStart(node, start);
+		range.setEnd(node, start + name.length);
+		window.getSelection()!.removeAllRanges();
+		window.getSelection()!.addRange(range);
+		await act(async () => {
+			fireEvent.mouseUp(line);
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		return screen.getByRole('toolbar', {
+			name: 'sessionList.toolbar.search.selection.toolbar'
+		});
+	};
+
+	/** Presses a bar button the way a mouse does: down, then click. */
+	const press = (name: string) => {
+		const button = screen.getByRole('button', { name });
+		fireEvent.mouseDown(button);
+		fireEvent.click(button);
+	};
+
+	it('"Suche verfeinern" joins the name with " + " and keeps the search open', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		await markCounsellor(view, 'Client eleven', 'Patty B.');
+
+		press('sessionList.toolbar.search.selection.refine');
+
+		await waitFor(() =>
+			expect((searchbox() as HTMLInputElement).value).toBe(
+				'patty + Patty B.'
+			)
+		);
+		// Pressing the bar is no press outside: the search stays open.
+		expect(
+			screen.queryByRole('button', {
+				name: 'sessionList.toolbar.search.close'
+			})
+		).not.toBeNull();
+	});
+
+	it('"Neue Suche mit diesem Begriff" replaces the text and drops the picked people', async () => {
+		const view = await ready(renderList());
+		await listPattysSpringfieldCases(view);
+		const picked = (row: HTMLElement) =>
+			row.getAttribute('aria-checked') === 'true';
+		await waitFor(() =>
+			expect(picked(personRowsNamed('Patty B.')[0])).toBe(true)
+		);
+		await markCounsellor(view, 'Client eleven', 'Patty B.');
+
+		press('sessionList.toolbar.search.selection.newSearch');
+
+		await waitFor(() =>
+			expect((searchbox() as HTMLInputElement).value).toBe('Patty B.')
+		);
+		await waitFor(() =>
+			expect(personRowsNamed('Patty B.').length).toBeGreaterThan(0)
+		);
+		expect(personRowsNamed('Patty B.').some(picked)).toBe(false);
+	});
+
+	it('refining asks the server nothing new: the first term is unchanged (review of #2773)', async () => {
+		const view = await ready(renderList());
+		type('patty');
+		await waitFor(() =>
+			expect(caseCard(view, 'Client eleven')).toBeTruthy()
+		);
+		// Let the list settle: the found cards switch on selection mode,
+		// which keeps found cases and reads the term once more.
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 600));
+		});
+		const calls = http.getCandidates.mock.calls.length;
+
+		type('patty + Patty B.');
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 600));
+		});
+
+		expect(http.getCandidates.mock.calls.slice(calls)).toEqual([]);
+	});
+});

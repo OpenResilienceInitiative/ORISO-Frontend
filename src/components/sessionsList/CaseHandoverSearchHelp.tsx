@@ -2,24 +2,32 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, type EmptyStateVariant } from '../emptyState/EmptyState';
+import { hasFinePointer } from './SelectionSearchLayer';
 import '../session/session.styles';
 import './caseHandoverSearchHelp.styles';
 
 /**
  * The tips shown on later visits, in this order, each as its own view in
- * the empty state's circle.
- *
- * TODO(#2718): add `{ id: 'markName', variant: 'case-handover-mark-name' }`
- * (animation `resources/animations/caseHandover/tip_mark_name.json`, texts
- * `caseHandover.searchHelp.tips.markName`) once marking a name on a found
- * card is on dev. Until then the tip would describe something that does
- * not exist yet.
+ * the empty state's circle. "Suche verfeinern" is marking a name on a found
+ * card (#2718).
  */
 export const CASE_HANDOVER_HELP_TIPS = [
 	{ id: 'severalCases', variant: 'case-handover-several-cases' },
 	{ id: 'allOfPerson', variant: 'case-handover-all-of-person' },
-	{ id: 'circleCount', variant: 'case-handover-circle-count' }
+	{ id: 'circleCount', variant: 'case-handover-circle-count' },
+	{ id: 'markName', variant: 'case-handover-mark-name' }
 ] as const satisfies readonly { id: string; variant: EmptyStateVariant }[];
+
+type HelpTip = (typeof CASE_HANDOVER_HELP_TIPS)[number];
+
+/**
+ * The tips this device rotates through. Marking a name needs a fine
+ * pointer, like the feature itself; without one that tip is left out.
+ */
+const tipsHere = (): readonly HelpTip[] =>
+	hasFinePointer()
+		? CASE_HANDOVER_HELP_TIPS
+		: CASE_HANDOVER_HELP_TIPS.filter((tip) => tip.id !== 'markName');
 
 /** What was shown last: the main view, a tip, or nothing yet. */
 type LastView = 'none' | 'main' | number;
@@ -33,14 +41,14 @@ const viewStorageKey = (userId: string) =>
  * The view shown last to this person. Anything unreadable — no storage, an
  * unknown value, an index out of range — counts as nothing shown yet.
  */
-const readLastView = (userId: string): LastView => {
+const readLastView = (userId: string, tips: readonly HelpTip[]): LastView => {
 	try {
 		const stored = window.localStorage.getItem(viewStorageKey(userId));
 		if (stored === STORED_MAIN) return 'main';
 		// Plain digits only: Number('') and Number(' ') are 0, Number('1e0') is 1.
 		const index =
 			stored !== null && /^\d+$/.test(stored) ? Number(stored) : -1;
-		const known = index >= 0 && index < CASE_HANDOVER_HELP_TIPS.length;
+		const known = index >= 0 && index < tips.length;
 		return known ? index : 'none';
 	} catch {
 		return 'none';
@@ -48,19 +56,18 @@ const readLastView = (userId: string): LastView => {
 };
 
 /** First visit: the main view; later visits: the tips in turn. */
-const nextView = (last: LastView): 'main' | number =>
-	last === 'none'
-		? 'main'
-		: last === 'main'
-			? 0
-			: (last + 1) % CASE_HANDOVER_HELP_TIPS.length;
+const nextView = (last: LastView, count: number): 'main' | number =>
+	last === 'none' ? 'main' : last === 'main' ? 0 : (last + 1) % count;
 
 /**
  * One view per visit, remembered per person in this browser. Without
  * storage (private window, blocked) every visit shows the main view.
  */
 const useVisitView = (userId: string) => {
-	const [view] = useState(() => nextView(readLastView(userId)));
+	const [tips] = useState(tipsHere);
+	const [view] = useState(() =>
+		nextView(readLastView(userId, tips), tips.length)
+	);
 	useEffect(() => {
 		try {
 			window.localStorage.setItem(
@@ -71,7 +78,7 @@ const useVisitView = (userId: string) => {
 			// No storage: the next visit shows the main view again.
 		}
 	}, [view, userId]);
-	return view === 'main' ? null : CASE_HANDOVER_HELP_TIPS[view];
+	return view === 'main' ? null : tips[view];
 };
 
 interface CaseHandoverSearchHelpProps {

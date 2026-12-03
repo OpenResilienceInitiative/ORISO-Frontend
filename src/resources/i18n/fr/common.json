@@ -5108,6 +5108,11 @@
 				"peopleLoadError": "Impossible de charger les collègues. Veuillez réessayer plus tard.",
 				"handoverPeopleHint": "Seuls les collègues dont vous pouvez reprendre les dossiers via « Demander l'accès » apparaissent ici. Cela dépend de votre département et de vos thèmes.",
 				"handoverPeopleCapped": "Il existe plus de dossiers que ceux chargés – veuillez affiner la recherche.",
+				"selection": {
+					"toolbar": "Rechercher avec le texte sélectionné",
+					"refine": "Affiner la recherche",
+					"newSearch": "Nouvelle recherche avec ce terme"
+				},
 				"emptyTypes": "Aucun type de chat disponible.",
 				"emptyTopics": "Aucun sujet trouvé pour vos services de consultation.",
 				"tabs": {
