@@ -89,10 +89,13 @@ export const SelectionActionBar = forwardRef<
 		style?: React.CSSProperties;
 		dataCy?: string;
 		onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+		/** Extra data attributes, e.g. one that keeps a search panel open. */
+		dataAttributes?: Record<`data-${string}`, string>;
 		children: React.ReactNode;
 	}
->(({ label, style, dataCy, onKeyDown, children }, ref) => (
+>(({ label, style, dataCy, onKeyDown, dataAttributes, children }, ref) => (
 	<div
+		{...dataAttributes}
 		ref={ref}
 		role="toolbar"
 		aria-label={label}

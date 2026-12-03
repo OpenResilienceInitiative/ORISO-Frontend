@@ -16,6 +16,8 @@ import {
 	ToolbarAction
 } from '../selectionReply/SelectionReplyToolbar';
 import { useSelectionBar } from '../selectionReply/useSelectionBar';
+import { visibleBandOf } from '../selectionReply/useMessageSelection';
+import { SEARCH_KEEP_OPEN_ATTRIBUTE } from './SessionsListToolbar';
 import { markedSearchText } from './selectionSearchQuery';
 import '../selectionReply/selectionReply.styles.scss';
 
@@ -44,8 +46,30 @@ interface MarkedName {
 const elementOf = (node: Node): Element | null =>
 	node instanceof Element ? node : node.parentElement;
 
-const hasFinePointer = () =>
+/** Marking a name works with a mouse or trackpad only (FE#2718). */
+export const hasFinePointer = () =>
 	Boolean(window.matchMedia?.('(pointer: fine)').matches);
+
+/**
+ * The searchable region of a found card that `target` is in, outside any
+ * control on it, or null.
+ */
+const searchableRegionOf = (
+	layer: HTMLElement,
+	target: EventTarget | null
+): Element | null => {
+	if (!(target instanceof Node)) return null;
+	const element = elementOf(target);
+	if (!element || element.closest(CONTROL)) return null;
+	const region = element.closest(SEARCHABLE);
+	const card = region?.closest(CARD);
+	return region &&
+		card &&
+		layer.contains(card) &&
+		card.querySelector(FOUND_CARD_MARK)
+		? region
+		: null;
+};
 
 const rectOf = (range: Range) => {
 	const rect = range.getBoundingClientRect();
@@ -120,9 +144,14 @@ export const SelectionSearchLayer = ({
 	const barRef = useRef<HTMLDivElement>(null);
 	/** Where the keyboard was before it moved into the bar. */
 	const returnFocusRef = useRef<HTMLElement | null>(null);
-	const [markedState, setMarked] = useState<MarkedName | null>(null);
-	// Switched off (batch mode left): whatever was marked has no bar.
-	const marked = enabled ? markedState : null;
+	const [marked, setMarked] = useState<MarkedName | null>(null);
+	// Switched off (batch mode left): whatever was marked is forgotten, so
+	// switching on again brings no old bar back.
+	const [wasEnabled, setWasEnabled] = useState(enabled);
+	if (wasEnabled !== enabled) {
+		setWasEnabled(enabled);
+		if (!enabled) setMarked(null);
+	}
 	const [barHalf, setBarHalf] = useState(0);
 
 	const read = useCallback(() => {
@@ -160,7 +189,12 @@ export const SelectionSearchLayer = ({
 		onFollow: marked
 			? () => {
 					const rect = rectOf(marked.range);
-					if (rect.bottom < 0 || rect.top > window.innerHeight) {
+					// Out of the list's own scroll area, as the chat's bar.
+					const layer = layerRef.current;
+					const band = layer
+						? visibleBandOf(layer)
+						: { top: 0, bottom: window.innerHeight };
+					if (rect.bottom < band.top || rect.top > band.bottom) {
 						close();
 						return;
 					}
@@ -210,9 +244,12 @@ export const SelectionSearchLayer = ({
 					: null;
 			first.focus();
 		};
-		// A click that ends a marking must not open the case behind it.
+		// A click on a name (also each click of a double click that marks
+		// it) must not open the case behind it. Only there: a button or the
+		// rest of any card still works while a marking stands.
 		const onClick = (event: MouseEvent) => {
-			if (read()) event.stopPropagation();
+			if (hasFinePointer() && searchableRegionOf(layer, event.target))
+				event.stopPropagation();
 		};
 		layer.addEventListener('mouseup', onMouseUp);
 		layer.addEventListener('keyup', onKeyUp);
@@ -270,6 +307,8 @@ export const SelectionSearchLayer = ({
 							'sessionList.toolbar.search.selection.toolbar'
 						)}
 						dataCy="selection-search-bar"
+						// Pressing it is no press outside the search panel.
+						dataAttributes={{ [SEARCH_KEEP_OPEN_ATTRIBUTE]: '' }}
 						style={{ position: 'fixed', top, left }}
 						onKeyDown={onBarKeyDown}
 					>

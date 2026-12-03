@@ -15,8 +15,10 @@ import {
 	render,
 	screen
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { SelectionSearchLayer } from './SelectionSearchLayer';
+import { SEARCH_KEEP_OPEN_ATTRIBUTE } from './SessionsListToolbar';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -74,7 +76,9 @@ const Card = ({ id, counsellor }: { id: number; counsellor: string }) => (
 		<p className="sessionsListItem__subject" data-testid={`preview-${id}`}>
 			Geheime Nachricht
 		</p>
-		<button type="button">Auswählen</button>
+		<button type="button" data-testid={`select-${id}`}>
+			Auswählen
+		</button>
 	</div>
 );
 
@@ -84,7 +88,8 @@ const renderLayer = (
 	const onRefine = vi.fn();
 	const onNewSearch = vi.fn();
 	const onCardClick = vi.fn();
-	render(
+	const onSelectClick = vi.fn();
+	const view = render(
 		<SelectionSearchLayer
 			enabled
 			roleLabels={['Berater:in', 'Ratsuchende:r']}
@@ -95,10 +100,12 @@ const renderLayer = (
 			<div onClick={onCardClick}>
 				<Card id={1} counsellor="Marge Simpson" />
 			</div>
-			<Card id={2} counsellor="Homer Simpson" />
+			<div onClick={onSelectClick}>
+				<Card id={2} counsellor="Homer Simpson" />
+			</div>
 		</SelectionSearchLayer>
 	);
-	return { onRefine, onNewSearch, onCardClick };
+	return { onRefine, onNewSearch, onCardClick, onSelectClick, view };
 };
 
 /** Marks `text` inside `element` and releases the mouse there. */
@@ -211,6 +218,86 @@ describe('SelectionSearchLayer (FE#2718)', () => {
 	it('nothing while switched off', async () => {
 		renderLayer({ enabled: false });
 		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		expect(bar()).toBeNull();
+	});
+	it('double-clicking a name to mark it does not open the case (review of #2773)', async () => {
+		const { onCardClick } = renderLayer();
+		await userEvent.dblClick(screen.getByTestId('counsellor-1'));
+		expect(onCardClick).not.toHaveBeenCalled();
+	});
+
+	it('a click outside the name still opens the case', async () => {
+		const { onCardClick } = renderLayer();
+		fireEvent.click(screen.getByTestId('preview-1'));
+		expect(onCardClick).toHaveBeenCalledTimes(1);
+	});
+
+	it('a marking elsewhere does not swallow a button on another card (review of #2773)', async () => {
+		const { onSelectClick } = renderLayer();
+		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		fireEvent.click(screen.getByTestId('select-2'));
+		expect(onSelectClick).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByTestId('preview-2'));
+		expect(onSelectClick).toHaveBeenCalledTimes(2);
+	});
+
+	it('the bar keeps the search panel open (review of #2773)', async () => {
+		renderLayer();
+		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		expect(bar()!.hasAttribute(SEARCH_KEEP_OPEN_ATTRIBUTE)).toBe(true);
+	});
+
+	it('switched off and on again, the old bar does not come back (review of #2773)', async () => {
+		const props = {
+			roleLabels: ['Berater:in', 'Ratsuchende:r'],
+			onRefine: vi.fn(),
+			onNewSearch: vi.fn()
+		};
+		const children = <Card id={1} counsellor="Marge Simpson" />;
+		const view = render(
+			<SelectionSearchLayer enabled {...props}>
+				{children}
+			</SelectionSearchLayer>
+		);
+		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		expect(bar()).not.toBeNull();
+		view.rerender(
+			<SelectionSearchLayer enabled={false} {...props}>
+				{children}
+			</SelectionSearchLayer>
+		);
+		expect(bar()).toBeNull();
+		view.rerender(
+			<SelectionSearchLayer enabled {...props}>
+				{children}
+			</SelectionSearchLayer>
+		);
+		expect(bar()).toBeNull();
+	});
+
+	it('closes once the name leaves the list scroll area, not the window (review of #2773)', async () => {
+		const props = {
+			enabled: true,
+			roleLabels: ['Berater:in', 'Ratsuchende:r'],
+			onRefine: vi.fn(),
+			onNewSearch: vi.fn()
+		};
+		render(
+			<div data-testid="scroller" style={{ overflowY: 'auto' }}>
+				<SelectionSearchLayer {...props}>
+					<Card id={1} counsellor="Marge Simpson" />
+				</SelectionSearchLayer>
+			</div>
+		);
+		const scroller = screen.getByTestId('scroller');
+		// The list shows 100–300 px; the marked name (40–60 px) is above it.
+		scroller.getBoundingClientRect = () =>
+			({ top: 100, bottom: 300, left: 0, right: 400 }) as DOMRect;
+		await mark(screen.getByTestId('counsellor-1'), 'Marge');
+		expect(bar()).not.toBeNull();
+		act(() => {
+			scroller.dispatchEvent(new Event('scroll'));
+		});
 		expect(bar()).toBeNull();
 	});
 });

@@ -40,11 +40,28 @@ const visit = (userId = 'herb-id') => {
 
 const ids = CASE_HANDOVER_HELP_TIPS.map((tip) => tip.id);
 
+let finePointer = true;
+
 describe('case-handover search help — one view per visit (#2716)', () => {
-	beforeEach(() => window.localStorage.clear());
+	beforeEach(() => {
+		window.localStorage.clear();
+		finePointer = true;
+		vi.stubGlobal(
+			'matchMedia',
+			vi.fn((query: string) => ({
+				matches: query === '(pointer: fine)' ? finePointer : false,
+				media: query,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined
+			}))
+		);
+	});
 	afterEach(() => {
 		cleanup();
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 	});
 
 	it('shows the main view first, then one tip per visit, and starts the tips over after the last', () => {
@@ -108,6 +125,14 @@ describe('case-handover search help — one view per visit (#2716)', () => {
 			text: 'caseHandover.searchHelp.tips.markName.text',
 			variant: 'case-handover-mark-name'
 		});
+	});
+
+	it('leaves "mark a name" out without a fine pointer, where the feature does nothing (review of #2773)', () => {
+		finePointer = false;
+		window.localStorage.setItem(STORAGE_KEY, '2');
+		expect(visit().view).toBe('severalCases');
+		const shown = Array.from({ length: 8 }, () => visit().view);
+		expect(shown).not.toContain('markName');
 	});
 
 	it('shows the main view for a stored value it does not understand', () => {
