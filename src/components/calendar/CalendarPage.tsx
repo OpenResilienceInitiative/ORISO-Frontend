@@ -3614,6 +3614,13 @@ export const CalendarPage = ({
 					onSave={(start, end, kind) =>
 						saveEdit(liveInfo, start, end, kind)
 					}
+					onStart={
+						entryActions(liveInfo, { ownerId, role, can }).includes(
+							'start'
+						)
+							? () => entryAction(liveInfo, 'start')
+							: undefined
+					}
 					onChat={
 						can.chat
 							? () => openRoom(onOpenChat, liveInfo)
