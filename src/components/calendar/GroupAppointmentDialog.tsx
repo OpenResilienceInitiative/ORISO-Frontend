@@ -266,12 +266,12 @@ export const GroupAppointmentDialog = ({
 						</p>
 					)}
 					{changed && (
-						<p className="calendarDialog__note" role="status">
+						<output className="calendarDialog__note">
 							{t('calendar.groupAppointment.answersReset')}
-						</p>
+						</output>
 					)}
 					{conflicts.length > 0 && (
-						<p className="calendarDialog__note" role="status">
+						<output className="calendarDialog__note">
 							{t('calendar.dialog.conflict', {
 								list: conflicts
 									.map(
@@ -280,7 +280,7 @@ export const GroupAppointmentDialog = ({
 									)
 									.join(', ')
 							})}
-						</p>
+						</output>
 					)}
 					{showError && error && (
 						<p className="calendarDialog__error" role="alert">

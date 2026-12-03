@@ -33,8 +33,10 @@ export const groupParticipantsOf = (
 			}
 		);
 	});
-	return participants.every(Boolean)
-		? (participants as GroupParticipant[])
+	return participants.every((participant): participant is GroupParticipant =>
+		Boolean(participant)
+	)
+		? participants
 		: undefined;
 };
 
@@ -56,9 +58,9 @@ export const participantsOfEntry = (
  * The notice goes to each invited conversation on its own, so nobody sees
  * the others (as for a 1:1). Resolves with how many could not be sent.
  */
-export const sendToEach = async (
+export const sendToEach = async <Sent>(
 	sessionIds: number[],
-	send: (sessionId: number) => Promise<unknown>
+	send: (sessionId: number) => Promise<Sent>
 ) =>
 	(await Promise.allSettled(sessionIds.map((id) => send(id)))).filter(
 		(result) => result.status === 'rejected'

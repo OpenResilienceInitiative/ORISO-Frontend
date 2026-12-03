@@ -452,12 +452,12 @@ export interface CalendarPageProps {
 	 * UserService#1845: several advice seekers picked in the search —
 	 * "Gruppentermin anlegen", one appointment for all of them.
 	 */
-	onCreateGroupAppointment?: (draft: GroupAppointmentDraft) => ChangeResult;
+	onCreateGroupAppointment?: (draft: GroupAppointmentDraft) => Promise<void>;
 	/** Moves an upcoming group appointment; its people stay. */
 	onEditGroupAppointment?: (
 		entry: CalendarEntry,
 		draft: GroupAppointmentDraft
-	) => ChangeResult;
+	) => Promise<void>;
 	/** The Träger allows digital group appointments; else on site only. */
 	groupAppointmentsDigital?: boolean;
 	/** Consent, then the group appointment's room (both roles). */

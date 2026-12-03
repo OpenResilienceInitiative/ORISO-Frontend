@@ -1299,7 +1299,7 @@ const ScopedCalendar = ({
 	 */
 	const openGroupRoom = (entry: CalendarEntry, room: CalendarRoomDTO) => {
 		setJoining(undefined);
-		if (!room.matrixRoomId || typeof room.chatId !== 'number') return;
+		if (!room.matrixRoomId || room.chatId == null) return;
 		const path = getSessionNavigationPath({
 			listPath: consultant
 				? '/sessions/consultant/sessionView'

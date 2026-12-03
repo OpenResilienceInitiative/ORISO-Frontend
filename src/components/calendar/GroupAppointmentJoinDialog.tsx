@@ -67,7 +67,8 @@ export const GroupAppointmentJoinDialog = ({
 				open.current &&
 				setPhase(
 					joinRefusal(
-						(error as Error)?.message === FETCH_ERRORS.CONFLICT,
+						error instanceof Error &&
+							error.message === FETCH_ERRORS.CONFLICT,
 						entry,
 						new Date()
 					)
@@ -101,13 +102,12 @@ export const GroupAppointmentJoinDialog = ({
 			closeLabel={t('app.close')}
 		>
 			{waiting && (
-				<p
+				<output
 					className="calendarDialog__note"
-					role="status"
 					data-cy="calendar-group-join-waiting"
 				>
 					{t('calendar.groupAppointment.join.waiting')}
-				</p>
+				</output>
 			)}
 			<WaitingRoomBar
 				contained
