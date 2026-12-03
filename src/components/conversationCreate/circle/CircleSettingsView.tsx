@@ -86,6 +86,7 @@ export interface CircleSettingsPrefill {
 
 interface CircleSettingsViewProps {
 	calendarBack?: () => void;
+	onSubmittingChange?: (pending: boolean) => void;
 	calendarDone?: () => void;
 	agencyOptions: { value: string; label: string }[];
 	selectedAgency: number | null;
@@ -113,6 +114,7 @@ interface CircleSettingsViewProps {
 
 export const CircleSettingsView = ({
 	calendarBack,
+	onSubmittingChange,
 	calendarDone,
 	agencyOptions,
 	selectedAgency,
@@ -130,6 +132,9 @@ export const CircleSettingsView = ({
 	const identityOwner = useBuildIdentityOwner();
 	const { submit, leave, isSubmitting, hasError, clearError } =
 		useCreateChatSubmit();
+	React.useLayoutEffect(() => {
+		onSubmittingChange?.(isSubmitting);
+	}, [onSubmittingChange, isSubmitting]);
 	/*
 	 * #1499 item 5: after a successful create the share dialog stays open
 	 * until it is closed; only then does the flow leave for the session view.
@@ -150,7 +155,10 @@ export const CircleSettingsView = ({
 		[selectedAgency]
 	);
 
-	const [contentStep, setContentStep] = useState(false);
+	const [calendarStep, setCalendarStep] = useState<
+		'schedule' | 'content' | 'returned'
+	>('schedule');
+	const contentStep = calendarStep === 'content';
 	const stepHeading = useRef<HTMLHeadingElement>(null);
 	useEffect(() => {
 		stepHeading.current?.focus();
@@ -600,7 +608,7 @@ export const CircleSettingsView = ({
 						</div>
 					</FormatCard>
 				)}
-				{calendarDone && !contentStep ? (
+				{calendarDone && !contentStep && (
 					<>
 						{calendarBack && (
 							<button
@@ -615,72 +623,86 @@ export const CircleSettingsView = ({
 							type="button"
 							className="circleSettings__createButton"
 							disabled={!isReady}
-							onClick={() => setContentStep(true)}
+							onClick={() => setCalendarStep('content')}
 						>
 							{translate('app.next')}
 						</button>
 					</>
-				) : (
-					<div className="circleSettings__authorColumn">
-						{calendarDone && (
-							<>
-								<button
-									type="button"
-									className="circleSettings__createButton"
-									disabled={isSubmitting}
-									onClick={() => setContentStep(false)}
-								>
-									{translate('app.back')}
-								</button>
-								<TopicMedia
-									topic={topic}
-									alt={translate('groupChat.circle.title')}
-								/>
-							</>
-						)}
-						<GroupChatAuthorContentFields
-							/*
-							 * Same reason as the schedule rows: a new agency brings
-							 * a new draft, so a language dropped from the old one
-							 * must not stay hidden.
-							 */
-							key={selectedAgency ?? 'no-agency'}
-							activeLanguages={activeLanguages}
-							value={authorContent}
-							onChange={setAuthorContent}
-							translationAvailable={translationAvailable}
-						/>
-						{hasError && (
-							<p role="alert" className="circleSettings__error">
-								{translate(
-									'groupChat.createError.overlay.headline'
-								)}
-								<button type="button" onClick={clearError}>
-									{translate(
-										'groupChat.createError.overlay.buttonLabel'
-									)}
-								</button>
-							</p>
-						)}
-						<button
-							type="button"
-							data-tour-target="groupchat-circle-create"
-							className={`circleSettings__createButton${
-								canCreate
-									? ' circleSettings__createButton--primary'
-									: ''
-							}`}
-							disabled={!canCreate}
-							onClick={handleCreate}
-						>
-							<AddCircleIcon aria-hidden />
-							{translate(
-								isEditMode
-									? 'groupChat.circle.saveLabel'
-									: 'groupChat.circle.createLabel'
+				)}
+				{(!calendarDone || calendarStep !== 'schedule') && (
+					<React.Activity
+						mode={
+							calendarDone && !contentStep ? 'hidden' : 'visible'
+						}
+					>
+						<div className="circleSettings__authorColumn">
+							{calendarDone && (
+								<>
+									<button
+										type="button"
+										className="circleSettings__createButton"
+										disabled={isSubmitting}
+										onClick={() =>
+											setCalendarStep('returned')
+										}
+									>
+										{translate('app.back')}
+									</button>
+									<TopicMedia
+										topic={topic}
+										alt={translate(
+											'groupChat.circle.title'
+										)}
+									/>
+								</>
 							)}
-						</button>
-					</div>
+							<GroupChatAuthorContentFields
+								/*
+								 * Same reason as the schedule rows: a new agency brings
+								 * a new draft, so a language dropped from the old one
+								 * must not stay hidden.
+								 */
+								key={selectedAgency ?? 'no-agency'}
+								activeLanguages={activeLanguages}
+								value={authorContent}
+								onChange={setAuthorContent}
+								translationAvailable={translationAvailable}
+							/>
+							{hasError && (
+								<p
+									role="alert"
+									className="circleSettings__error"
+								>
+									{translate(
+										'groupChat.createError.overlay.headline'
+									)}
+									<button type="button" onClick={clearError}>
+										{translate(
+											'groupChat.createError.overlay.buttonLabel'
+										)}
+									</button>
+								</p>
+							)}
+							<button
+								type="button"
+								data-tour-target="groupchat-circle-create"
+								className={`circleSettings__createButton${
+									canCreate
+										? ' circleSettings__createButton--primary'
+										: ''
+								}`}
+								disabled={!canCreate}
+								onClick={handleCreate}
+							>
+								<AddCircleIcon aria-hidden />
+								{translate(
+									isEditMode
+										? 'groupChat.circle.saveLabel'
+										: 'groupChat.circle.createLabel'
+								)}
+							</button>
+						</div>
+					</React.Activity>
 				)}
 			</div>
 			{identityOwner && showBuildIdentity && (

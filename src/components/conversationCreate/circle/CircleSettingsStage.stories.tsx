@@ -469,6 +469,22 @@ export const CalendarContent: Story = {
 		await waitFor(() => expect(heading).toBeVisible());
 	}
 };
+export const CalendarContentBack: Story = {
+	...CalendarSchedule,
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const next = () => root.getByRole('button', { name: /weiter|next/i });
+		await userEvent.click(next());
+		await userEvent.click(
+			root.getByRole('button', { name: /EN entfernen|remove.*EN/i })
+		);
+		await userEvent.click(
+			root.getByRole('button', { name: /zurück|back/i })
+		);
+		await userEvent.click(next());
+		await expect(root.queryByRole('tab', { name: 'EN' })).toBeNull();
+	}
+};
 export const CalendarSchedulePhone: Story = {
 	...CalendarSchedule,
 	args: { ...CalendarSchedule.args, layout: 'mobile' },

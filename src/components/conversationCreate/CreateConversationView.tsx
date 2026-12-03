@@ -145,17 +145,19 @@ export function CalendarCircleSettings({
 	agencies,
 	draft,
 	close,
-	back
+	back,
+	onSubmittingChange
 }: {
 	agencies: AgencyFormatSource[];
 	draft: CalendarCircleDraft;
 	close: () => void;
 	back: () => void;
+	onSubmittingChange: (pending: boolean) => void;
 }) {
 	return (
 		<CreateConversationFlow
 			agencyFormats={agencies}
-			calendar={{ ...draft, close, back }}
+			calendar={{ ...draft, close, back, onSubmittingChange }}
 		/>
 	);
 }
@@ -170,26 +172,38 @@ export function CalendarCircle({
 }) {
 	const { t } = useTranslation();
 	const { untilM } = useResponsive();
+	const [submitting, setSubmitting] = useState(false);
 	return (
 		<M3Dialog
 			open
 			title={t('groupChat.circle.title')}
 			closeLabel={t('app.close')}
 			width={680}
-			onClose={close}
+			onClose={() => {
+				if (!submitting) close();
+			}}
 			{...(untilM
 				? { motion: 'bottom-sheet' as const, bottomSheet: true }
 				: {})}
 		>
 			<CreateConversationFlow
 				agencyFormats={agencies}
-				calendar={{ ...draft, close, back: close }}
+				calendar={{
+					...draft,
+					close,
+					back: close,
+					onSubmittingChange: setSubmitting
+				}}
 			/>
 		</M3Dialog>
 	);
 }
 interface CreateConversationFlowProps {
-	calendar?: CalendarCircleDraft & { close: () => void; back: () => void };
+	calendar?: CalendarCircleDraft & {
+		close: () => void;
+		back: () => void;
+		onSubmittingChange: (pending: boolean) => void;
+	};
 	/** The counsellor's agencies with their effective group-chat settings. */
 	agencyFormats: AgencyFormatSource[];
 	/** The route passes an edit session only after checking its scope and owner. */
@@ -1045,6 +1059,7 @@ const CreateConversationFlow = ({
 			compact={Boolean(calendar) || !fromL}
 			calendarDone={calendar?.close}
 			calendarBack={calendar?.back}
+			onSubmittingChange={calendar?.onSubmittingChange}
 			className={stepEnterClass.trim() || undefined}
 		/>
 	);

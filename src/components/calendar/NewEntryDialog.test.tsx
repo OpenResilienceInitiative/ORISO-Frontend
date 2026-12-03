@@ -1,4 +1,5 @@
 // @vitest-environment oriso-jsdom
+import { createPortal } from 'react-dom';
 import * as React from 'react';
 import {
 	cleanup,
@@ -392,9 +393,12 @@ describe('NewEntryDialog — planned absence tab (ORISO-Frontend#2303)', () => {
 
 it('keeps the same dialog and slot on Back from circle settings', () => {
 	const onClose = vi.fn();
-	const renderCircle = vi.fn((_slot, back, done) => (
+	const renderCircle = vi.fn((_slot, back, done, onSubmittingChange) => (
 		<>
+			{createPortal(<button>Circle popover</button>, document.body)}
+			<input aria-label="Circle draft" defaultValue="" />
 			<button onClick={back}>Back</button>
+			<button onClick={() => onSubmittingChange(true)}>Submit</button>
 			<button onClick={done}>Saved</button>
 		</>
 	));
@@ -408,9 +412,14 @@ it('keeps the same dialog and slot on Back from circle settings', () => {
 	expect(renderCircle).toHaveBeenCalledWith(
 		SLOT,
 		expect.any(Function),
+		expect.any(Function),
 		expect.any(Function)
 	);
+	fireEvent.change(screen.getByLabelText('Circle draft'), {
+		target: { value: 'New topic' }
+	});
 	fireEvent.click(screen.getByText('Back'));
+	expect(screen.queryByRole('button', { name: 'Circle popover' })).toBeNull();
 	expect(onClose).not.toHaveBeenCalled();
 	expect(
 		screen
@@ -421,8 +430,15 @@ it('keeps the same dialog and slot on Back from circle settings', () => {
 	expect(renderCircle).toHaveBeenLastCalledWith(
 		SLOT,
 		expect.any(Function),
+		expect.any(Function),
 		expect.any(Function)
 	);
+	expect(
+		(screen.getByLabelText('Circle draft') as HTMLInputElement).value
+	).toBe('New topic');
+	fireEvent.click(screen.getByText('Submit'));
+	fireEvent.click(screen.getByRole('button', { name: 'app.close' }));
+	expect(onClose).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByText('Saved'));
 	expect(onClose).toHaveBeenCalledOnce();
 });

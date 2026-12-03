@@ -1607,11 +1607,12 @@ const ScopedCalendar = ({
 				}
 				renderCircle={
 					consultant && canCreateCircle
-						? (slot, back, done) => (
+						? (slot, back, done, onSubmittingChange) => (
 								<CalendarCircleSettings
 									agencies={formats.agencies}
 									draft={{ slot, names: [] }}
 									back={back}
+									onSubmittingChange={onSubmittingChange}
 									close={() => {
 										done();
 										reloadEntries();

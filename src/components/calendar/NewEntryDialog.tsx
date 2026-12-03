@@ -50,7 +50,8 @@ export interface NewEntryDialogProps {
 	renderCircle?: (
 		slot: NewEntryDialogProps['slot'],
 		back: () => void,
-		done: () => void
+		done: () => void,
+		onSubmittingChange: (pending: boolean) => void
 	) => React.ReactNode;
 	/** The tab it opens on. */
 	initialTab: NewEntryTab;
@@ -168,6 +169,7 @@ export const NewEntryDialog = ({
 		'entry'
 	);
 	const circleChoice = useRef<HTMLButtonElement>(null);
+	const [circleSubmitting, setCircleSubmitting] = useState(false);
 	React.useEffect(() => {
 		if (step === 'returned') circleChoice.current?.focus();
 	}, [step]);
@@ -302,7 +304,9 @@ export const NewEntryDialog = ({
 			{...(fullScreen && circle
 				? { bottomSheet: true, motion: 'bottom-sheet' as const }
 				: {})}
-			onClose={onClose}
+			onClose={() => {
+				if (!circleSubmitting) onClose();
+			}}
 			closeLabel={t('app.close')}
 			actions={
 				step === 'settings'
@@ -318,9 +322,19 @@ export const NewEntryDialog = ({
 						: form.actions
 			}
 		>
-			{step === 'settings' && circle ? (
-				circle(slot, () => setStep('returned'), onClose)
-			) : (
+			{step !== 'entry' && renderCircle && (
+				<React.Activity
+					mode={step === 'settings' ? 'visible' : 'hidden'}
+				>
+					{renderCircle(
+						slot,
+						() => setStep('returned'),
+						onClose,
+						setCircleSubmitting
+					)}
+				</React.Activity>
+			)}
+			{step !== 'settings' && (
 				<div className="calendarNewEntry">
 					<div className="calendarNewEntry__head">
 						<div

@@ -49,7 +49,8 @@ vi.mock('./CalendarPage', () => ({
 					p.renderCircle?.(
 						undefined,
 						() => setInline(false),
-						() => setInline(false)
+						() => setInline(false),
+						() => undefined
 					)}
 			</>
 		);
