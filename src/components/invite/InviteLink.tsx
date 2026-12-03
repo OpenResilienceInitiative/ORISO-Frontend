@@ -349,7 +349,9 @@ export const InviteLink = () => {
 		overCallEntry: boolean;
 	} | null>(null);
 	const statusRef = useRef(status);
-	statusRef.current = status;
+	useEffect(() => {
+		statusRef.current = status;
+	}, [status]);
 	const askJoinConsent = useCallback(
 		(conversation: DirectLinkConversation) =>
 			new Promise<void>((agreed) => {

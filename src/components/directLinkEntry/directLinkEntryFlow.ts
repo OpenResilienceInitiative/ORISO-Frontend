@@ -404,7 +404,7 @@ export const openDirectLinkConversation = async (
 		try {
 			conversation = await start(token);
 		} catch (error) {
-			if (typeof (error as Response)?.status === 'number') throw error;
+			if (error instanceof Response) throw error;
 			conversation = await start(token);
 		}
 	}
