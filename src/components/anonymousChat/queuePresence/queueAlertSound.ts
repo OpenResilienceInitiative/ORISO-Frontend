@@ -9,6 +9,27 @@
 let context: AudioContext | null = null;
 let pendingSpeech: number | null = null;
 
+/** The guest switched the waiting page's sounds off (Staging demo, Dec 2026). */
+const MUTED_KEY = 'oriso.liveChat.queueSoundMuted';
+
+export const isQueueSoundMuted = (): boolean => {
+	try {
+		return window.localStorage.getItem(MUTED_KEY) === '1';
+	} catch {
+		return false;
+	}
+};
+
+export const setQueueSoundMuted = (muted: boolean): void => {
+	try {
+		if (muted) window.localStorage.setItem(MUTED_KEY, '1');
+		else window.localStorage.removeItem(MUTED_KEY);
+	} catch {
+		// No storage: the choice lasts as long as nothing asks again.
+	}
+	if (muted) stopQueueAlert();
+};
+
 declare global {
 	interface Window {
 		/** Older Safari only has the prefixed constructor. */
@@ -37,6 +58,7 @@ export const unlockQueueAudio = (): void => {
 
 export const resetQueueAudioForTests = (): void => {
 	context = null;
+	setQueueSoundMuted(false);
 	if (pendingSpeech !== null) window.clearTimeout(pendingSpeech);
 	pendingSpeech = null;
 };
@@ -60,6 +82,7 @@ const tone = (
 };
 
 export const playQueueAlert = (): void => {
+	if (isQueueSoundMuted()) return;
 	const audio = audioContext();
 	if (!audio) return;
 	try {
@@ -87,23 +110,46 @@ export const speechLanguageOf = (language: string | undefined): string => {
 	return SPEECH_TAGS.get(base) ?? base;
 };
 
-export const speakQueueAlert = (text: string, lang: string): void => {
+const ENGLISH = 'en-GB';
+
+const voiceFor = (
+	voices: SpeechSynthesisVoice[],
+	lang: string
+): SpeechSynthesisVoice | undefined => {
+	const prefix = lang.split('-')[0];
+	return voices.find((candidate) => candidate.lang?.startsWith(prefix));
+};
+
+/**
+ * Speak `text` in `lang`. Where the browser has no voice for the language
+ * (often Tigrinya), `englishText` is spoken with an English voice instead
+ * (product owner, 3 Dec 2026): a foreign voice would garble the original.
+ */
+export const speakQueueAlert = (
+	text: string,
+	lang: string,
+	englishText?: string
+): void => {
+	if (isQueueSoundMuted()) return;
 	const synth = window.speechSynthesis;
 	if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
 	try {
 		stopQueueAlert();
-		const utterance = new SpeechSynthesisUtterance(text);
-		utterance.lang = lang;
-		utterance.rate = 0.95;
-		const prefix = lang.split('-')[0];
 		const voices = synth.getVoices();
-		const voice = voices.find((candidate) =>
-			candidate.lang?.startsWith(prefix)
-		);
-		// No voice for this language (often Tigrinya): a foreign voice would
-		// garble the text, so the chime and the tab title speak alone. While
-		// the browser still loads its voices, it picks one by `lang`.
+		let sentence = text;
+		let sentenceLang = lang;
+		let voice = voiceFor(voices, lang);
+		if (voices.length > 0 && !voice && englishText) {
+			sentence = englishText;
+			sentenceLang = ENGLISH;
+			voice = voiceFor(voices, ENGLISH);
+		}
+		// No fitting voice at all: the chime and the tab title speak alone.
+		// While the browser still loads its voices, it picks one by `lang`.
 		if (voices.length > 0 && !voice) return;
+		const utterance = new SpeechSynthesisUtterance(sentence);
+		utterance.lang = sentenceLang;
+		utterance.rate = 0.95;
 		if (voice) utterance.voice = voice;
 		// After the chime, not over it.
 		pendingSpeech = window.setTimeout(() => {

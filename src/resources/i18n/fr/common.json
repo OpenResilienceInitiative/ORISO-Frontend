@@ -6212,7 +6212,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Terminer le chat",
+				"label": "Supprimer le compte",
 				"ending": "Fin en cours …",
 				"consultant": {
 					"label": "Terminer le chat",
@@ -6228,9 +6228,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Voulez-vous vraiment terminer le chat ?",
-					"copy": "L'entretien sera clos. Vous ne pourrez pas poursuivre ce chat anonyme.",
-					"buttonConfirm": "Terminer le chat",
+					"headline": "Voulez-vous vraiment supprimer votre compte ?",
+					"copy": "Le chat sera terminé et votre compte supprimé. Après 48 heures, il sera effacé définitivement. L'entretien reste archivé chez la personne conseillère.",
+					"buttonConfirm": "Supprimer le compte",
 					"buttonCancel": "Annuler"
 				},
 				"success": {
@@ -7725,14 +7725,12 @@
 		},
 		"ended": {
 			"title": "Ce chat est terminé",
-			"byCounsellor": "La personne conseillère a mis fin au chat. Vous ne pouvez plus écrire ici.",
-			"description": "Le chat est terminé. Vous ne pouvez plus écrire ici.",
-			"deletionNotice": "Le chat sera supprimé automatiquement au plus tard après 48 heures. Si vous souhaitez continuer à être conseillé·e, vous pouvez créer un compte avec votre nom d'utilisateur, par exemple pour un autre centre de conseil.",
-			"continue": "Continuer avec mon nom d'utilisateur",
-			"delete": "Supprimer l'accès",
-			"deleteConfirmText": "Votre accès sera fermé et ne pourra pas être restauré. Le chat sera supprimé au plus tard après 48 heures.",
-			"deleteConfirm": "Supprimer définitivement",
-			"deleteBack": "Retour"
+			"byCounsellor": "La personne conseillère a mis fin au chat. Votre compte est donc supprimé.",
+			"description": "Le chat est terminé. Votre compte est donc supprimé.",
+			"deletionNotice": "Il sera effacé définitivement après 48 heures. L'entretien est archivé chez la personne conseillère. Vous pouvez seulement vous déconnecter.",
+			"deletedTitle": "Votre compte est supprimé",
+			"deletedByGuest": "Vous avez supprimé votre compte et mis fin au chat.",
+			"logout": "Se déconnecter"
 		},
 		"leave": {
 			"title": "Votre chat en direct avec {{name}} est toujours en cours",
@@ -7758,7 +7756,12 @@
 			"readyTitle": "Conversation prête – veuillez rejoindre",
 			"readySpeech": "Votre conversation est prête. Veuillez rejoindre le chat en direct maintenant.",
 			"expiredNotice": "Vous êtes resté inactif trop longtemps. Votre accès a été supprimé. Veuillez vous inscrire à nouveau.",
-			"expiredNoticeClose": "Fermer"
+			"expiredNoticeClose": "Fermer",
+			"idlePingTitle": "Êtes-vous toujours là ?",
+			"idlePing": "Êtes-vous toujours là ? Dans 30 secondes, votre place dans la file d'attente sera rendue inactive et d'autres personnes passeront avant vous. Après 15 minutes sans activité, votre accès sera supprimé. Touchez ou cliquez pour rester actif·ve.",
+			"idleInactive": "Attention : vous avez été rendu·e inactif·ve dans la file d'attente, car vous n'avez rien fait sur la page pendant trois minutes. Tant que vous êtes inactif·ve, d'autres personnes passent avant vous. Votre place est encore réservée {{minutes}} minutes, ensuite votre accès sera supprimé. Touchez ou cliquez pour redevenir actif·ve.",
+			"soundOff": "Son désactivé",
+			"soundOn": "Son activé"
 		},
 		"archive": {
 			"deletedBy": "Supprimé au plus tard le {{date}}"

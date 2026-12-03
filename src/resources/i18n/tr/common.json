@@ -6212,7 +6212,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Sohbeti bitir",
+				"label": "Hesabı sil",
 				"ending": "Sonlandırılıyor …",
 				"consultant": {
 					"label": "Sohbeti bitir",
@@ -6228,9 +6228,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Sohbeti gerçekten bitirmek istiyor musunuz?",
-					"copy": "Görüşme kapatılacak. Bu anonim sohbete devam edemezsiniz.",
-					"buttonConfirm": "Sohbeti bitir",
+					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
+					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
 				"success": {
@@ -7725,14 +7725,12 @@
 		},
 		"ended": {
 			"title": "Bu sohbet sona erdi",
-			"byCounsellor": "Danışman sohbeti sonlandırdı. Buraya artık yazamazsınız.",
-			"description": "Sohbet sona erdi. Buraya artık yazamazsınız.",
-			"deletionNotice": "Sohbet en geç 48 saat sonra otomatik olarak silinecek. Danışmanlık almaya devam etmek isterseniz kullanıcı adınızla bir hesap oluşturabilirsiniz, örneğin başka bir danışma merkezi için.",
-			"continue": "Kullanıcı adımla devam et",
-			"delete": "Erişimi sil",
-			"deleteConfirmText": "Erişiminiz sonlandırılacak ve geri yüklenemeyecek. Sohbet en geç 48 saat sonra silinecek.",
-			"deleteConfirm": "Kalıcı olarak sil",
-			"deleteBack": "Geri"
+			"byCounsellor": "Danışman sohbeti sonlandırdı. Hesabınız da bununla silindi.",
+			"description": "Sohbet sona erdi. Hesabınız da bununla silindi.",
+			"deletionNotice": "48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlendi. Artık yalnızca oturumu kapatabilirsiniz.",
+			"deletedTitle": "Hesabınız silindi",
+			"deletedByGuest": "Hesabınızı sildiniz ve sohbeti sonlandırdınız.",
+			"logout": "Oturumu kapat"
 		},
 		"leave": {
 			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
@@ -7758,7 +7756,12 @@
 			"readyTitle": "Görüşme hazır – lütfen katılın",
 			"readySpeech": "Görüşmeniz hazır. Lütfen şimdi canlı sohbete katılın.",
 			"expiredNotice": "Çok uzun süre etkin değildiniz. Erişiminiz silindi. Lütfen yeniden kayıt olun.",
-			"expiredNoticeClose": "Kapat"
+			"expiredNoticeClose": "Kapat",
+			"idlePingTitle": "Hâlâ orada mısınız?",
+			"idlePing": "Hâlâ orada mısınız? 30 saniye içinde sıradaki yeriniz pasif duruma alınacak ve diğerleri sizden önce alınacak. 15 dakika boyunca hiçbir işlem yapılmazsa erişiminiz silinecek. Aktif kalmak için dokunun veya tıklayın.",
+			"idleInactive": "Dikkat: üç dakika boyunca sayfada hiçbir şey yapmadığınız için sırada pasif duruma alındınız. Pasif olduğunuz sürece diğerleri sizden önce alınır. Yeriniz {{minutes}} dakika daha ayrılmış kalır, ardından erişiminiz silinir. Yeniden aktif olmak için dokunun veya tıklayın.",
+			"soundOff": "Sesi kapat",
+			"soundOn": "Sesi aç"
 		},
 		"archive": {
 			"deletedBy": "En geç {{date}} tarihinde silinir"

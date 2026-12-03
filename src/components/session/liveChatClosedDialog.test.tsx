@@ -363,51 +363,17 @@ describe('SessionItemComponent — the "live chat is closed" dialog (#1270)', ()
 	});
 
 	/* The endpoint reports its own failed availability lookup as zero. */
-	it('offers conversion from the signed-in user’s finished Live Chat', async () => {
+	it('leaves the guest of a finished Live Chat only signing out', async () => {
 		renderSession(3);
 		await tick(0);
-		// 3 Dec 2026: a finished guest chat asks in a hard dialog; going on
-		// with the same user name leads to the same conversion page.
-		const button = screen.getByRole('button', {
-			name: 'liveChat.ended.continue'
-		});
-		fireEvent.click(button);
-		expect(screen.getByTestId('route').textContent).toBe(
-			'/live-chat/convert'
-		);
-	});
-
-	it('retries the same pending intent from the signed-in finished conversation', async () => {
-		conversionFlow.enabled = true;
-		conversionFlow.submit.mockResolvedValue('anon_7');
-		renderSession(3);
-		await tick(0);
-		fireEvent.click(
-			screen.getByRole('button', { name: 'liveChat.ended.continue' })
-		);
-		await tick(0);
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Prepare recovery key' })
-		);
-		await tick(0);
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Confirm saved key' })
-		);
-		fireEvent.change(screen.getByLabelText('Password'), {
-			target: { value: 'chosen-password-123' }
-		});
-		fireEvent.change(screen.getByLabelText('Repeat password'), {
-			target: { value: 'chosen-password-123' }
-		});
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Create my account' })
-		);
-		await tick(0);
-		expect(conversionFlow.submit).toHaveBeenCalledWith(
-			'asker-1',
-			'original-intent',
-			'chosen-password-123'
-		);
+		// 3 Dec 2026: the guest's account went with the chat; the hard
+		// dialog says so and offers nothing but signing out.
+		expect(
+			screen.getByRole('button', { name: 'liveChat.ended.logout' })
+		).toBeTruthy();
+		expect(
+			screen.queryByRole('button', { name: 'liveChat.ended.continue' })
+		).toBeNull();
 	});
 
 	it('does not open on a single zero poll', async () => {

@@ -6237,7 +6237,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Chat beenden",
+				"label": "Konto löschen",
 				"ending": "Wird beendet …",
 				"consultant": {
 					"label": "Chat beenden",
@@ -6253,9 +6253,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Möchten Sie den Chat wirklich beenden?",
-					"copy": "Das Gespräch wird geschlossen. Sie können diesen anonymen Chat nicht fortsetzen.",
-					"buttonConfirm": "Chat beenden",
+					"headline": "Möchten Sie Ihr Konto wirklich löschen?",
+					"copy": "Der Chat wird beendet und Ihr Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
+					"buttonConfirm": "Konto löschen",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -7729,14 +7729,12 @@
 		},
 		"ended": {
 			"title": "Dieser Chat wurde beendet",
-			"byCounsellor": "Die Beratungsperson hat den Chat beendet. Sie können hier nichts mehr schreiben.",
-			"description": "Der Chat ist beendet. Sie können hier nichts mehr schreiben.",
-			"deletionNotice": "Der Chat wird spätestens nach 48 Stunden automatisch gelöscht. Wenn Sie weiter beraten werden möchten, können Sie mit Ihrem Benutzernamen ein Konto anlegen, zum Beispiel für eine andere Beratungsstelle.",
-			"continue": "Mit meinem Benutzernamen weitermachen",
-			"delete": "Zugang löschen",
-			"deleteConfirmText": "Ihr Zugang wird beendet und kann nicht wiederhergestellt werden. Der Chat wird spätestens nach 48 Stunden gelöscht.",
-			"deleteConfirm": "Endgültig löschen",
-			"deleteBack": "Zurück"
+			"byCounsellor": "Die beratende Person hat den Chat beendet. Ihr Konto ist damit gelöscht.",
+			"description": "Der Chat ist beendet. Ihr Konto ist damit gelöscht.",
+			"deletionNotice": "Es wird nach 48 Stunden endgültig entfernt. Das Gespräch ist bei der beratenden Person archiviert. Sie können sich jetzt nur noch abmelden.",
+			"deletedTitle": "Ihr Konto ist gelöscht",
+			"deletedByGuest": "Sie haben Ihr Konto gelöscht und den Chat beendet.",
+			"logout": "Abmelden"
 		},
 		"queue": {
 			"asleep": "Schläft · Platz noch {{time}}",
@@ -7748,7 +7746,12 @@
 			"readyTitle": "Gespräch bereit – bitte beitreten",
 			"readySpeech": "Ihr Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei.",
 			"expiredNotice": "Sie waren zu lange inaktiv. Ihr Zugang wurde gelöscht. Bitte registrieren Sie sich neu.",
-			"expiredNoticeClose": "Schließen"
+			"expiredNoticeClose": "Schließen",
+			"idlePingTitle": "Sind Sie noch da?",
+			"idlePing": "Sind Sie noch da? In 30 Sekunden wird Ihr Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor Ihnen dran. Nach 15 Minuten ohne Aktivität wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um aktiv zu bleiben.",
+			"idleInactive": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie drei Minuten lang nichts auf der Seite getan haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Ihr Platz bleibt noch {{minutes}} Minuten reserviert, danach wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um wieder aktiv zu werden.",
+			"soundOff": "Töne aus",
+			"soundOn": "Töne an"
 		},
 		"archive": {
 			"deletedBy": "Wird spätestens am {{date}} gelöscht"

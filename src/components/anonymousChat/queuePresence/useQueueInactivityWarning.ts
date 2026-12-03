@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { i18n as I18n, TFunction } from 'i18next';
 import {
+	isQueueSoundMuted,
 	playQueueAlert,
+	setQueueSoundMuted,
 	speakQueueAlert,
 	speechLanguageOf,
 	stopQueueAlert,
@@ -10,93 +13,330 @@ import {
 
 /** The server calls a silent guest asleep after this long (ORISO-UserService#1862). */
 export const ASLEEP_AFTER_MS = 15 * 1000;
-/** The place is held 15 minutes; the second warning comes one minute before. */
-export const LAST_MINUTE_AFTER_MS = 14 * 60 * 1000;
+/** On the visible page: "Sind Sie noch da?" after this long without activity. */
+export const IDLE_PING_AFTER_MS = 150 * 1000;
+/** On the visible page: inactive after this long (`live.chat.queue.idleAfterSeconds`). */
+export const IDLE_INACTIVE_AFTER_MS = 180 * 1000;
+/** The place is held 15 minutes; the last warning comes one minute before. */
+export const HOLD_MS = 15 * 60 * 1000;
+export const LAST_MINUTE_AFTER_MS = HOLD_MS - 60 * 1000;
+/** When the waiting page was left (tab closed, reload), for the notice on return. */
+export const QUEUE_LEFT_AT_KEY = 'oriso.liveChat.queueLeftAt';
+
+/** What the waiting page's notice says: the question, inactive, or back. */
+export type QueueNoticeKind = 'ping' | 'inactive' | 'back';
+
+/** Signs of a guest on the visible page; zoom shows as a resize. */
+const ACTIVITY_EVENTS = [
+	'pointerdown',
+	'pointermove',
+	'keydown',
+	'wheel',
+	'touchstart'
+] as const;
+const WINDOW_ACTIVITY_EVENTS = ['scroll', 'resize'] as const;
+/** A touch on the notice itself is for its buttons, which count on their own. */
+const NOTICE_SELECTOR = '[data-queue-idle-notice]';
+
+/** When the waiting guest was last active; null while nobody waits. */
+let activityAt: number | null = null;
 
 /**
- * A guest waiting in the live-chat queue who leaves the page (another tab,
- * the browser in the background) is asleep after 15 seconds: skipped, but
- * keeping their place for 15 minutes (Staging demo, Dec 2026). They hear it:
- * a chime and a spoken sentence when they fall asleep, and again one minute
- * before the place is released; the tab title says it too. Coming back stops
- * all of it.
+ * Seconds the waiting guest has not used the page, for the enquiry poll: from
+ * three minutes on the server counts them inactive since then. Undefined
+ * while nobody waits.
+ */
+export const queueIdleSeconds = (
+	now: number = Date.now()
+): number | undefined =>
+	activityAt === null
+		? undefined
+		: Math.max(0, Math.floor((now - activityAt) / 1000));
+
+/**
+ * Back on the waiting page after it was left (tab closed, browser closed)
+ * for a while, but within the 15 minutes the place and the sign-in survive.
+ * A quick reload is not "away".
+ */
+const backAfterLeaving = (now: number): boolean => {
+	try {
+		const raw = window.localStorage.getItem(QUEUE_LEFT_AT_KEY);
+		if (raw === null) return false;
+		const away = now - Number(raw);
+		return away >= ASLEEP_AFTER_MS && away < HOLD_MS;
+	} catch {
+		return false;
+	}
+};
+
+const clearLeftAt = () => {
+	try {
+		window.localStorage.removeItem(QUEUE_LEFT_AT_KEY);
+	} catch {
+		// No storage: nothing was written either.
+	}
+};
+
+const writeLeftAt = (at: number) => {
+	try {
+		window.localStorage.setItem(QUEUE_LEFT_AT_KEY, String(at));
+	} catch {
+		// No storage: no notice on return, nothing else.
+	}
+};
+
+/** Interpolation for the spoken and shown sentences. */
+type SpeechOptions = { minutes?: number };
+
+/** Speak in the guest's language, or in English where it has no voice. */
+const say = (
+	translate: TFunction,
+	i18n: I18n | undefined,
+	key: string,
+	options?: SpeechOptions
+) => {
+	const english = i18n?.getFixedT?.('en');
+	speakQueueAlert(
+		translate(key, options),
+		speechLanguageOf(i18n?.language),
+		english ? english(key, options) : undefined
+	);
+};
+
+/**
+ * A guest waiting in the live-chat queue who is not there any more is
+ * inactive: skipped, but keeping their place until 15 minutes after their
+ * last activity (Staging demo, Dec 2026).
  *
- * The waiting page's polls are the guest's sign of life and pause while the
- * page is hidden (`startQueueGuestPoll`), so the server and this warning
- * agree on who is asleep.
+ * - **Page hidden** (another tab, the browser in the background): inactive
+ *   after 15 seconds. The waiting page's polls are the sign of life and pause
+ *   while hidden (`startQueueGuestPoll`), so the server agrees.
+ * - **Page shown, untouched**: "Sind Sie noch da?" after 2:30, inactive after
+ *   3:00. Touching, typing, scrolling and zooming count as activity. The poll
+ *   reports the idle time (`queueIdleSeconds`) and the server counts from the
+ *   last activity, so 12 of the 15 minutes are left.
+ *
+ * Each step comes with a chime, a spoken sentence and the tab title; one
+ * minute before the place runs out the guest is warned again. The notice can
+ * switch the sounds off. Coming back — also after a closed tab, within the
+ * 15 minutes the sign-in survives — says they are active again.
  */
 export interface QueueInactivity {
-	/** Back on the page after having been inactive: say they are active again. */
-	backFromInactive: boolean;
-	dismissBack: () => void;
+	notice: QueueNoticeKind | null;
+	/** Minutes of the place left when the guest turned inactive. */
+	minutesLeft: number;
+	dismissNotice: () => void;
+	muted: boolean;
+	toggleMute: () => void;
 }
+
+type Stage = 'active' | 'ping' | 'inactive' | 'lastMinute';
 
 export const useQueueInactivityWarning = (
 	waiting: boolean
 ): QueueInactivity => {
 	const { t: translate, i18n } = useTranslation();
-	// Back after having been inactive: the page tells them they are active again.
-	const [backFromInactive, setBackFromInactive] = useState(false);
-	const dismissBack = useCallback(() => setBackFromInactive(false), []);
+	const [notice, setNotice] = useState<QueueNoticeKind | null>(() =>
+		backAfterLeaving(Date.now()) ? 'back' : null
+	);
+	const [muted, setMuted] = useState(isQueueSoundMuted);
+	const markActiveRef = useRef<() => void>(() => undefined);
+	/* The words may change (language switch) without restarting the clock. */
+	const words = useRef({ translate, i18n });
+	useEffect(() => {
+		words.current = { translate, i18n };
+	}, [translate, i18n]);
 
 	useEffect(() => {
 		if (!waiting) return undefined;
-		const lang = speechLanguageOf(i18n?.language);
 		const originalTitle = document.title;
-		const timers: number[] = [];
-		let hiddenSince: number | null = null;
+		let stage: Stage = 'active';
+		let timer: number | null = null;
+		activityAt = Date.now();
 
-		const warn = (kind: 'inactive' | 'lastMinute') => {
-			document.title = translate(`liveChat.queue.${kind}Title`);
+		// Read on mount (the notice's first state); a later reload starts afresh.
+		clearLeftAt();
+
+		const warn = (
+			title: string,
+			speech: string,
+			options?: SpeechOptions
+		) => {
+			const { translate: t, i18n: language } = words.current;
+			document.title = t(title);
 			playQueueAlert();
-			speakQueueAlert(translate(`liveChat.queue.${kind}Speech`), lang);
+			say(t, language, speech, options);
 		};
-		const clear = () => {
-			timers.splice(0).forEach((timer) => window.clearTimeout(timer));
+
+		/** When the next step is due, measured from the last activity. */
+		const nextStep = (): { at: number; run: () => void } | null => {
+			const since = activityAt ?? Date.now();
+			if (stage === 'active' && !document.hidden)
+				return {
+					at: since + IDLE_PING_AFTER_MS,
+					run: () => {
+						stage = 'ping';
+						setNotice('ping');
+						warn(
+							'liveChat.queue.idlePingTitle',
+							'liveChat.queue.idlePing'
+						);
+					}
+				};
+			if (stage === 'active' || stage === 'ping')
+				return {
+					at:
+						since +
+						(document.hidden
+							? ASLEEP_AFTER_MS
+							: IDLE_INACTIVE_AFTER_MS),
+					run: () => {
+						stage = 'inactive';
+						if (document.hidden) {
+							warn(
+								'liveChat.queue.inactiveTitle',
+								'liveChat.queue.inactiveSpeech'
+							);
+							return;
+						}
+						setNotice('inactive');
+						warn(
+							'liveChat.queue.inactiveTitle',
+							'liveChat.queue.idleInactive',
+							{ minutes: minutesLeftWhenIdle }
+						);
+					}
+				};
+			if (stage === 'inactive')
+				return {
+					at: since + LAST_MINUTE_AFTER_MS,
+					run: () => {
+						stage = 'lastMinute';
+						warn(
+							'liveChat.queue.lastMinuteTitle',
+							'liveChat.queue.lastMinuteSpeech'
+						);
+					}
+				};
+			return null;
+		};
+
+		/* One timer for the next step. Activity only moves `activityAt`; a
+		   timer that fires early finds the step not due and waits on. */
+		const schedule = () => {
+			if (timer !== null) window.clearTimeout(timer);
+			timer = null;
+			const step = nextStep();
+			if (!step) return;
+			timer = window.setTimeout(
+				() => {
+					timer = null;
+					// Measured again: the guest may have been active meanwhile.
+					const due = nextStep();
+					if (due && Date.now() >= due.at) due.run();
+					schedule();
+				},
+				Math.max(0, step.at - Date.now())
+			);
+		};
+
+		const markActive = () => {
+			const wasInactive = stage === 'inactive' || stage === 'lastMinute';
+			activityAt = Date.now();
+			if (stage === 'active') return;
+			stage = 'active';
+			stopQueueAlert();
+			document.title = originalTitle;
+			setNotice(wasInactive ? 'back' : null);
+			schedule();
+		};
+		markActiveRef.current = markActive;
+
+		const onActivity = (event: Event) => {
+			unlockQueueAudio();
+			if (document.hidden) return;
+			if (
+				event.target instanceof Element &&
+				event.target.closest(NOTICE_SELECTOR)
+			)
+				return;
+			markActive();
 		};
 		const onVisibility = () => {
-			clear();
 			if (document.hidden) {
-				hiddenSince = Date.now();
-				timers.push(
-					window.setTimeout(() => warn('inactive'), ASLEEP_AFTER_MS),
-					window.setTimeout(
-						() => warn('lastMinute'),
-						LAST_MINUTE_AFTER_MS
-					)
-				);
+				// The polls kept the server's clock until now.
+				if (stage === 'active' || stage === 'ping') {
+					activityAt = Date.now();
+					stage = 'active';
+					setNotice(null);
+				}
+				schedule();
 				return;
 			}
-			stopQueueAlert();
-			document.title = originalTitle;
-			if (
-				hiddenSince !== null &&
-				Date.now() - hiddenSince >= ASLEEP_AFTER_MS
-			)
-				setBackFromInactive(true);
-			hiddenSince = null;
+			markActive();
+			schedule();
 		};
-		const onTouch = () => unlockQueueAudio();
+		const onPageHide = () => writeLeftAt(Date.now());
+
 		// Waiting starts right after the guest's click: prepare sound now.
 		unlockQueueAudio();
-
+		ACTIVITY_EVENTS.forEach((type) =>
+			document.addEventListener(type, onActivity, { passive: true })
+		);
+		WINDOW_ACTIVITY_EVENTS.forEach((type) =>
+			window.addEventListener(type, onActivity, { passive: true })
+		);
+		window.visualViewport?.addEventListener('resize', onActivity);
 		document.addEventListener('visibilitychange', onVisibility);
-		document.addEventListener('pointerdown', onTouch);
-		document.addEventListener('keydown', onTouch);
-		if (document.hidden) onVisibility();
+		window.addEventListener('pagehide', onPageHide);
+		schedule();
+
 		return () => {
-			clear();
+			if (timer !== null) window.clearTimeout(timer);
+			activityAt = null;
+			markActiveRef.current = () => undefined;
 			// Accepted or gone while a sentence was due: say nothing more.
 			stopQueueAlert();
+			ACTIVITY_EVENTS.forEach((type) =>
+				document.removeEventListener(type, onActivity)
+			);
+			WINDOW_ACTIVITY_EVENTS.forEach((type) =>
+				window.removeEventListener(type, onActivity)
+			);
+			window.visualViewport?.removeEventListener('resize', onActivity);
 			document.removeEventListener('visibilitychange', onVisibility);
-			document.removeEventListener('pointerdown', onTouch);
-			document.removeEventListener('keydown', onTouch);
+			window.removeEventListener('pagehide', onPageHide);
 			document.title = originalTitle;
 		};
-	}, [waiting, translate, i18n?.language]);
+	}, [waiting]);
 
-	return { backFromInactive: waiting && backFromInactive, dismissBack };
+	const dismissNotice = useCallback(() => {
+		setNotice(null);
+		markActiveRef.current();
+	}, []);
+
+	const toggleMute = useCallback(() => {
+		setMuted((current) => {
+			setQueueSoundMuted(!current);
+			return !current;
+		});
+		setNotice(null);
+		markActiveRef.current();
+	}, []);
+
+	return {
+		notice: waiting ? notice : null,
+		minutesLeft: minutesLeftWhenIdle,
+		dismissNotice,
+		muted,
+		toggleMute
+	};
 };
+
+/** 15 minutes held, three of them already idle. */
+const minutesLeftWhenIdle = Math.round(
+	(HOLD_MS - IDLE_INACTIVE_AFTER_MS) / 60000
+);
 
 /**
  * The counsellor took the guest (Staging demo, Dec 2026): a chime, "Ihr
@@ -115,15 +355,12 @@ export const useQueueReadyAnnouncement = (accepted: boolean): void => {
 		const originalTitle = document.title;
 		document.title = translate('liveChat.queue.readyTitle');
 		playQueueAlert();
-		speakQueueAlert(
-			translate('liveChat.queue.readySpeech'),
-			speechLanguageOf(i18n?.language)
-		);
+		say(translate, i18n, 'liveChat.queue.readySpeech');
 		const onVisibility = () => {
 			if (!document.hidden) document.title = originalTitle;
 		};
 		document.addEventListener('visibilitychange', onVisibility);
 		return () =>
 			document.removeEventListener('visibilitychange', onVisibility);
-	}, [accepted, translate, i18n?.language]);
+	}, [accepted, translate, i18n]);
 };

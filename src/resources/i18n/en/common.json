@@ -6162,7 +6162,7 @@
 				}
 			},
 			"endChat": {
-				"label": "End chat",
+				"label": "Delete account",
 				"ending": "Ending…",
 				"consultant": {
 					"label": "End chat",
@@ -6178,9 +6178,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Do you really want to end the chat?",
-					"copy": "The conversation will be closed. You will not be able to continue this anonymous chat.",
-					"buttonConfirm": "End chat",
+					"headline": "Do you really want to delete your account?",
+					"copy": "The chat ends and your account is deleted. After 48 hours it is removed for good. The conversation stays archived with the counsellor.",
+					"buttonConfirm": "Delete account",
 					"buttonCancel": "Cancel"
 				},
 				"success": {
@@ -7654,14 +7654,12 @@
 		},
 		"ended": {
 			"title": "This chat has ended",
-			"byCounsellor": "The counsellor ended the chat. You can no longer write here.",
-			"description": "The chat has ended. You can no longer write here.",
-			"deletionNotice": "The chat is deleted automatically after 48 hours at the latest. If you would like more counselling, you can create an account with your user name, for example for another counselling centre.",
-			"continue": "Continue with my user name",
-			"delete": "Delete access",
-			"deleteConfirmText": "Your access ends and cannot be restored. The chat is deleted after 48 hours at the latest.",
-			"deleteConfirm": "Delete for good",
-			"deleteBack": "Back"
+			"byCounsellor": "The counsellor ended the chat. Your account is deleted with it.",
+			"description": "The chat has ended. Your account is deleted with it.",
+			"deletionNotice": "It is removed for good after 48 hours. The conversation is archived with the counsellor. All you can do now is sign out.",
+			"deletedTitle": "Your account is deleted",
+			"deletedByGuest": "You deleted your account and ended the chat.",
+			"logout": "Sign out"
 		},
 		"queue": {
 			"asleep": "Asleep · place held {{time}}",
@@ -7673,7 +7671,12 @@
 			"readyTitle": "Conversation ready – please join",
 			"readySpeech": "Your conversation is ready. Please join the live chat now.",
 			"expiredNotice": "You were inactive for too long. Your access has been deleted. Please register again.",
-			"expiredNoticeClose": "Close"
+			"expiredNoticeClose": "Close",
+			"idlePingTitle": "Are you still there?",
+			"idlePing": "Are you still there? In 30 seconds your place in the queue will be set to inactive, and others will be served before you. After 15 minutes without activity your access will be deleted. Tap or click to stay active.",
+			"idleInactive": "Attention: you have been set to inactive in the queue because you have not done anything on the page for three minutes. While you are inactive, others are served before you. Your place is kept for {{minutes}} more minutes, then your access will be deleted. Tap or click to become active again.",
+			"soundOff": "Sound off",
+			"soundOn": "Sound on"
 		},
 		"archive": {
 			"deletedBy": "Deleted by {{date}} at the latest"

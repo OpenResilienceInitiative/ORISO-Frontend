@@ -1,9 +1,10 @@
 import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
 import {
 	useQueueInactivityWarning,
+	queueIdleSeconds,
 	useQueueReadyAnnouncement
 } from '../anonymousChat/queuePresence/useQueueInactivityWarning';
-import { QueueBackNotice } from '../anonymousChat/queuePresence/QueueBackNotice';
+import { QueueIdleNotice } from '../anonymousChat/queuePresence/QueueIdleNotice';
 import {
 	acceptedWhileAway,
 	startQueueGuestPoll
@@ -1564,7 +1565,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const pollOnce = createSingleFlightPoll();
 
 		const fetchPoll = (signal: AbortSignal) => {
-			return apiGetAnonymousEnquiryDetails(sessionId, signal)
+			return apiGetAnonymousEnquiryDetails(
+				sessionId,
+				signal,
+				queueIdleSeconds()
+			)
 				.then((details) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
@@ -4564,10 +4569,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 
 				{guestLiveChatEnd && (
-					<LiveChatEndedDialog
-						endedBy={guestLiveChatEnd.endedBy}
-						topicId={activeSession.item.mainTopicId}
-					/>
+					<LiveChatEndedDialog endedBy={guestLiveChatEnd.endedBy} />
 				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
@@ -4608,9 +4610,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									)}
 								</div>
 							)}
-							<QueueBackNotice
-								open={queueInactivity.backFromInactive}
-								onClose={queueInactivity.dismissBack}
+							<QueueIdleNotice
+								notice={queueInactivity.notice}
+								minutesLeft={queueInactivity.minutesLeft}
+								muted={queueInactivity.muted}
+								onClose={queueInactivity.dismissNotice}
+								onToggleMute={queueInactivity.toggleMute}
 							/>
 							<WaitingQueueActionBar
 								queuePosition={queuePeopleAhead}

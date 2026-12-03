@@ -13,7 +13,9 @@ const sound = vi.hoisted(() => ({
 	playQueueAlert: vi.fn(),
 	speakQueueAlert: vi.fn(),
 	stopQueueAlert: vi.fn(),
-	unlockQueueAudio: vi.fn()
+	unlockQueueAudio: vi.fn(),
+	setQueueSoundMuted: vi.fn(),
+	isQueueSoundMuted: vi.fn(() => false)
 }));
 vi.mock('./queueAlertSound', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./queueAlertSound')>()),
@@ -22,13 +24,20 @@ vi.mock('./queueAlertSound', async (importOriginal) => ({
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
-		i18n: { language: 'de@informal' }
+		i18n: {
+			language: 'de@informal',
+			getFixedT: () => (key: string) => `en:${key}`
+		}
 	})
 }));
 
 const {
 	ASLEEP_AFTER_MS,
+	IDLE_INACTIVE_AFTER_MS,
+	IDLE_PING_AFTER_MS,
 	LAST_MINUTE_AFTER_MS,
+	QUEUE_LEFT_AT_KEY,
+	queueIdleSeconds,
 	useQueueInactivityWarning,
 	useQueueReadyAnnouncement
 } = await import('./useQueueInactivityWarning');
@@ -54,6 +63,7 @@ beforeEach(() => {
 		get: () => hidden
 	});
 	document.title = 'Beratung';
+	localStorage.clear();
 });
 afterEach(() => {
 	cleanup();
@@ -73,7 +83,8 @@ describe('a guest waiting in the live-chat queue', () => {
 		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
 		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
 			'liveChat.queue.inactiveSpeech',
-			'de-DE'
+			'de-DE',
+			'en:liveChat.queue.inactiveSpeech'
 		);
 		expect(document.title).toBe('liveChat.queue.inactiveTitle');
 	});
@@ -86,7 +97,8 @@ describe('a guest waiting in the live-chat queue', () => {
 		expect(sound.playQueueAlert).toHaveBeenCalledTimes(2);
 		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
 			'liveChat.queue.lastMinuteSpeech',
-			'de-DE'
+			'de-DE',
+			'en:liveChat.queue.lastMinuteSpeech'
 		);
 		expect(document.title).toBe('liveChat.queue.lastMinuteTitle');
 	});
@@ -99,7 +111,8 @@ describe('a guest waiting in the live-chat queue', () => {
 		expect(document.title).toBe('Beratung');
 		expect(sound.stopQueueAlert).toHaveBeenCalled();
 
-		vi.advanceTimersByTime(LAST_MINUTE_AFTER_MS);
+		// Back on the page, the visible-page clock starts afresh.
+		vi.advanceTimersByTime(IDLE_PING_AFTER_MS - 1000);
 		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
 	});
 
@@ -108,7 +121,7 @@ describe('a guest waiting in the live-chat queue', () => {
 		setHidden(true);
 		vi.advanceTimersByTime(5000);
 		setHidden(false);
-		vi.advanceTimersByTime(LAST_MINUTE_AFTER_MS);
+		vi.advanceTimersByTime(IDLE_PING_AFTER_MS - 1000);
 		expect(sound.playQueueAlert).not.toHaveBeenCalled();
 	});
 
@@ -154,15 +167,15 @@ describe('a guest waiting in the live-chat queue', () => {
 
 	it('is told on return that they are active again, after having been inactive', () => {
 		const view = renderHook(() => useQueueInactivityWarning(true));
-		expect(view.result.current.backFromInactive).toBe(false);
+		expect(view.result.current.notice).toBeNull();
 
 		setHidden(true);
 		vi.advanceTimersByTime(ASLEEP_AFTER_MS);
 		setHidden(false);
-		expect(view.result.current.backFromInactive).toBe(true);
+		expect(view.result.current.notice).toBe('back');
 
-		act(() => view.result.current.dismissBack());
-		expect(view.result.current.backFromInactive).toBe(false);
+		act(() => view.result.current.dismissNotice());
+		expect(view.result.current.notice).toBeNull();
 	});
 
 	it('a short look elsewhere needs no "active again"', () => {
@@ -170,7 +183,189 @@ describe('a guest waiting in the live-chat queue', () => {
 		setHidden(true);
 		vi.advanceTimersByTime(ASLEEP_AFTER_MS - 1000);
 		setHidden(false);
-		expect(view.result.current.backFromInactive).toBe(false);
+		expect(view.result.current.notice).toBeNull();
+	});
+});
+
+const touch = (type = 'pointerdown', target: EventTarget = document) =>
+	act(() => {
+		target.dispatchEvent(new Event(type, { bubbles: true }));
+	});
+const advance = (ms: number) =>
+	act(() => {
+		vi.advanceTimersByTime(ms);
+	});
+
+/*
+ * Staging demo, Dec 2026: a guest who stays on the page but does nothing is
+ * asked "Sind Sie noch da?" after 2:30, and is inactive after 3:00 — counted
+ * from their last activity, so 12 of the 15 minutes are left. Any touch,
+ * key, scroll or zoom keeps them active.
+ */
+describe('a guest idle on the visible waiting page', () => {
+	it('is asked whether they are still there after two and a half minutes', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		expect(IDLE_PING_AFTER_MS).toBe(150 * 1000);
+
+		advance(IDLE_PING_AFTER_MS - 1);
+		expect(view.result.current.notice).toBeNull();
+
+		advance(1);
+		expect(view.result.current.notice).toBe('ping');
+		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
+		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
+			'liveChat.queue.idlePing',
+			'de-DE',
+			'en:liveChat.queue.idlePing'
+		);
+		expect(document.title).toBe('liveChat.queue.idlePingTitle');
+	});
+
+	it('is inactive after three minutes, with 12 of the 15 minutes left', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		expect(IDLE_INACTIVE_AFTER_MS).toBe(180 * 1000);
+
+		advance(IDLE_INACTIVE_AFTER_MS);
+		expect(view.result.current.notice).toBe('inactive');
+		expect(view.result.current.minutesLeft).toBe(12);
+		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
+			'liveChat.queue.idleInactive',
+			'de-DE',
+			'en:liveChat.queue.idleInactive'
+		);
+		expect(document.title).toBe('liveChat.queue.inactiveTitle');
+	});
+
+	it('hears the last-minute warning 14 minutes after the last activity', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		advance(LAST_MINUTE_AFTER_MS);
+		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
+			'liveChat.queue.lastMinuteSpeech',
+			'de-DE',
+			'en:liveChat.queue.lastMinuteSpeech'
+		);
+	});
+
+	it.each(['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'])(
+		'stays active while they use the page (%s)',
+		(type) => {
+			const view = renderHook(() => useQueueInactivityWarning(true));
+			advance(IDLE_PING_AFTER_MS - 1000);
+			touch(type);
+			advance(IDLE_PING_AFTER_MS - 1000);
+			expect(view.result.current.notice).toBeNull();
+			expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		}
+	);
+
+	it('counts zooming and scrolling as activity', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_PING_AFTER_MS - 1000);
+		touch('scroll', window);
+		advance(IDLE_PING_AFTER_MS - 1000);
+		touch('resize', window);
+		advance(IDLE_PING_AFTER_MS - 1000);
+		expect(view.result.current.notice).toBeNull();
+	});
+
+	it('the question goes away with the next touch, and the clock starts again', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_PING_AFTER_MS);
+		touch();
+		expect(view.result.current.notice).toBeNull();
+		expect(sound.stopQueueAlert).toHaveBeenCalled();
+		expect(document.title).toBe('Beratung');
+
+		advance(IDLE_INACTIVE_AFTER_MS - IDLE_PING_AFTER_MS);
+		expect(view.result.current.notice).toBeNull();
+	});
+
+	it('is told they are active again when they come back from inactive', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_INACTIVE_AFTER_MS);
+		touch();
+		expect(view.result.current.notice).toBe('back');
+	});
+
+	it('tells the waiting page how long the guest has been idle', () => {
+		renderHook(() => useQueueInactivityWarning(true));
+		advance(200 * 1000);
+		expect(queueIdleSeconds()).toBe(200);
+		touch();
+		expect(queueIdleSeconds()).toBe(0);
+	});
+
+	it('reports nothing once the guest is no longer waiting', () => {
+		const view = renderHook(
+			({ waiting }) => useQueueInactivityWarning(waiting),
+			{ initialProps: { waiting: true } }
+		);
+		view.rerender({ waiting: false });
+		expect(queueIdleSeconds()).toBeUndefined();
+	});
+
+	it('a touch on the notice itself does not close it before its button is pressed', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		const notice = document.createElement('div');
+		notice.setAttribute('data-queue-idle-notice', '');
+		document.body.appendChild(notice);
+		advance(IDLE_PING_AFTER_MS);
+		touch('pointerdown', notice);
+		expect(view.result.current.notice).toBe('ping');
+		notice.remove();
+	});
+});
+
+describe('sound in the waiting page', () => {
+	it('can be switched off from the notice, which counts as being there', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		advance(IDLE_PING_AFTER_MS);
+
+		act(() => view.result.current.toggleMute());
+
+		expect(sound.setQueueSoundMuted).toHaveBeenCalledWith(true);
+		expect(view.result.current.muted).toBe(true);
+		expect(view.result.current.notice).toBeNull();
+	});
+});
+
+/*
+ * A closed tab (by accident): the sign-in survives for 15 minutes, and on
+ * return the guest hears they are active again.
+ */
+describe('back after closing the tab', () => {
+	it('says they are active again when they were away for a while', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		act(() => {
+			window.dispatchEvent(new Event('pagehide'));
+		});
+		view.unmount();
+		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).not.toBeNull();
+
+		vi.advanceTimersByTime(60 * 1000);
+		const back = renderHook(() => useQueueInactivityWarning(true));
+		expect(back.result.current.notice).toBe('back');
+		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBeNull();
+	});
+
+	it('says nothing after a quick reload', () => {
+		const view = renderHook(() => useQueueInactivityWarning(true));
+		act(() => {
+			window.dispatchEvent(new Event('pagehide'));
+		});
+		view.unmount();
+		vi.advanceTimersByTime(3000);
+		const back = renderHook(() => useQueueInactivityWarning(true));
+		expect(back.result.current.notice).toBeNull();
+	});
+
+	it('says nothing once the place has run out', () => {
+		localStorage.setItem(
+			QUEUE_LEFT_AT_KEY,
+			String(Date.now() - 16 * 60 * 1000)
+		);
+		const back = renderHook(() => useQueueInactivityWarning(true));
+		expect(back.result.current.notice).toBeNull();
 	});
 });
 
@@ -186,7 +381,8 @@ describe('the counsellor takes the guest', () => {
 		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
 		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
 			'liveChat.queue.readySpeech',
-			'de-DE'
+			'de-DE',
+			'en:liveChat.queue.readySpeech'
 		);
 		expect(document.title).toBe('liveChat.queue.readyTitle');
 

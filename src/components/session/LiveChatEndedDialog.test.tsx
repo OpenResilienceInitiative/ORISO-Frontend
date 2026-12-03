@@ -9,14 +9,12 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-const navigate = vi.hoisted(() => vi.fn());
 const logout = vi.hoisted(() => vi.fn());
 const dialogProps = vi.hoisted(() => ({ current: null as any }));
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('../logout/logout', () => ({ logout }));
 vi.mock('../m3Dialog/M3Dialog', () => ({
 	M3Dialog: (props: any) => {
@@ -43,19 +41,30 @@ const { LiveChatEndedDialog } = await import('./LiveChatEndedDialog');
 
 afterEach(() => {
 	cleanup();
-	navigate.mockReset();
 	logout.mockReset();
 	dialogProps.current = null;
 });
 
+/* Product owner, 3 Dec 2026: the guest's account is gone with the chat.
+   The dialog only says so — deleted, finally removed after 48 hours,
+   archived with the counsellor — and the one way on is to sign out. */
 describe('the guest whose live chat ended', () => {
-	it('is told that the counsellor ended it and when it is deleted', () => {
+	it('is told that the counsellor ended it and that the account is deleted', () => {
 		render(<LiveChatEndedDialog endedBy="CONSULTANT" />);
 
 		const dialog = screen.getByRole('alertdialog', {
 			name: 'liveChat.ended.title'
 		});
 		expect(dialog.textContent).toContain('liveChat.ended.byCounsellor');
+		expect(dialog.textContent).toContain('liveChat.ended.deletionNotice');
+	});
+
+	it('is told the account is deleted when they deleted it themselves', () => {
+		render(<LiveChatEndedDialog endedBy="ADVICE_SEEKER" />);
+		const dialog = screen.getByRole('alertdialog', {
+			name: 'liveChat.ended.deletedTitle'
+		});
+		expect(dialog.textContent).toContain('liveChat.ended.deletedByGuest');
 		expect(dialog.textContent).toContain('liveChat.ended.deletionNotice');
 	});
 
@@ -66,50 +75,31 @@ describe('the guest whose live chat ended', () => {
 		);
 	});
 
-	it('cannot close the dialog without choosing', () => {
+	it('cannot close the dialog without signing out', () => {
 		render(<LiveChatEndedDialog endedBy="CONSULTANT" />);
 		expect(dialogProps.current.closable).toBe(false);
 		dialogProps.current.onClose();
 		expect(screen.getByRole('alertdialog')).toBeTruthy();
 	});
 
-	it('continues with the same user name by registering, on the same topic', () => {
-		render(<LiveChatEndedDialog endedBy="CONSULTANT" topicId={12} />);
-		fireEvent.click(screen.getByText('liveChat.ended.continue'));
-		expect(navigate).toHaveBeenCalledWith('/live-chat/convert', {
-			state: { topicId: 12 }
-		});
-		expect(logout).not.toHaveBeenCalled();
-	});
-
-	it('deletes the access only after a second, explicit step', () => {
+	it('offers nothing but signing out', () => {
 		render(<LiveChatEndedDialog endedBy="CONSULTANT" />);
-
-		fireEvent.click(screen.getByText('liveChat.ended.delete'));
-		expect(logout).not.toHaveBeenCalled();
 		expect(
-			screen.getByText('liveChat.ended.deleteConfirmText')
-		).toBeTruthy();
+			dialogProps.current.actions.map((action: any) => action.label)
+		).toEqual(['liveChat.ended.logout']);
 
-		// Changing one's mind goes back to both choices.
-		fireEvent.click(screen.getByText('liveChat.ended.deleteBack'));
-		expect(screen.getByText('liveChat.ended.continue')).toBeTruthy();
-
-		fireEvent.click(screen.getByText('liveChat.ended.delete'));
-		fireEvent.click(screen.getByText('liveChat.ended.deleteConfirm'));
+		fireEvent.click(screen.getByText('liveChat.ended.logout'));
 		expect(logout).toHaveBeenCalledTimes(1);
-		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	it('can try again when deleting failed (code review, Dec 2026)', async () => {
+	it('can try again when signing out failed (code review, Dec 2026)', async () => {
 		logout.mockRejectedValueOnce(new Error('offline'));
 		render(<LiveChatEndedDialog endedBy="CONSULTANT" />);
-		fireEvent.click(screen.getByText('liveChat.ended.delete'));
-		fireEvent.click(screen.getByText('liveChat.ended.deleteConfirm'));
+		fireEvent.click(screen.getByText('liveChat.ended.logout'));
 		await waitFor(() =>
 			expect(
 				screen
-					.getByText('liveChat.ended.deleteConfirm')
+					.getByText('liveChat.ended.logout')
 					.hasAttribute('disabled')
 			).toBe(false)
 		);

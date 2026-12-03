@@ -1,8 +1,10 @@
 // @vitest-environment oriso-jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
+	isQueueSoundMuted,
 	playQueueAlert,
 	resetQueueAudioForTests,
+	setQueueSoundMuted,
 	speakQueueAlert,
 	speechLanguageOf,
 	stopQueueAlert
@@ -62,6 +64,16 @@ describe('the queue chime', () => {
 		playQueueAlert();
 
 		expect(created.oscillators).toBe(2);
+	});
+
+	it('stays quiet while the guest switched sound off', () => {
+		const { FakeContext, created } = fakeAudioContext();
+		vi.stubGlobal('AudioContext', FakeContext);
+		setQueueSoundMuted(true);
+
+		playQueueAlert();
+
+		expect(created.oscillators).toBe(0);
 	});
 });
 
@@ -135,11 +147,35 @@ describe('the voice of the spoken warning', () => {
 		expect(speak.mock.calls[0][0].voice).toEqual({ lang: 'de-DE' });
 	});
 
-	it('stays silent rather than read the text with a foreign voice', () => {
+	it('speaks English with an English voice when the language has none (product owner, 3 Dec 2026)', () => {
 		const speak = stubSpeech([{ lang: 'de-DE' }, { lang: 'en-GB' }]);
-		speakQueueAlert('ሰላም', 'ti-ER');
+		speakQueueAlert('ሰላም', 'ti-ER', 'Hello');
+		vi.advanceTimersByTime(1000);
+		expect(speak).toHaveBeenCalledTimes(1);
+		expect(speak.mock.calls[0][0].text).toBe('Hello');
+		expect(speak.mock.calls[0][0].lang).toBe('en-GB');
+		expect(speak.mock.calls[0][0].voice).toEqual({ lang: 'en-GB' });
+	});
+
+	it('stays silent rather than read the text with a foreign voice', () => {
+		const speak = stubSpeech([{ lang: 'de-DE' }]);
+		speakQueueAlert('ሰላም', 'ti-ER', 'Hello');
 		vi.advanceTimersByTime(1000);
 		expect(speak).not.toHaveBeenCalled();
+	});
+
+	it('says nothing and plays nothing while the guest switched sound off', () => {
+		const speak = stubSpeech([{ lang: 'de-DE' }]);
+		setQueueSoundMuted(true);
+		expect(isQueueSoundMuted()).toBe(true);
+		speakQueueAlert('Hallo', 'de-DE');
+		vi.advanceTimersByTime(1000);
+		expect(speak).not.toHaveBeenCalled();
+
+		setQueueSoundMuted(false);
+		speakQueueAlert('Hallo', 'de-DE');
+		vi.advanceTimersByTime(1000);
+		expect(speak).toHaveBeenCalledTimes(1);
 	});
 
 	it('lets the browser choose while its voices are still loading', () => {

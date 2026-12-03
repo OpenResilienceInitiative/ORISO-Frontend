@@ -34,13 +34,20 @@ export interface AnonymousEnquiryDetails {
  * CATCH_ALL is passed so transient failures (backend restart, role timing)
  * reject the promise locally instead of redirecting the whole app to the
  * global error page — the waiting-queue UI is allowed to silently degrade.
+ *
+ * `idleSeconds`: how long the guest has not used the visible waiting page;
+ * from three minutes on the server counts them inactive since their last
+ * activity (Staging demo, Dec 2026).
  */
 export const apiGetAnonymousEnquiryDetails = (
 	sessionId: number | string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	idleSeconds?: number
 ): Promise<AnonymousEnquiryDetails> =>
 	fetchData({
-		url: endpoints.anonymousEnquiryDetails(sessionId),
+		url:
+			endpoints.anonymousEnquiryDetails(sessionId) +
+			(idleSeconds === undefined ? '' : `?idleSeconds=${idleSeconds}`),
 		responseHandling: [
 			FETCH_ERRORS.CATCH_ALL,
 			FETCH_ERRORS.FORBIDDEN,

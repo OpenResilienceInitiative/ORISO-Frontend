@@ -1,19 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { phone375Globals } from '../message/messageStoryShell';
 
 /**
  * The guest's live chat is over (product owner, 3 Dec 2026, after the
- * Staging demo). Whoever ended it, the guest sees it at once, the composer
- * behind the dialog is locked, and the dialog cannot be closed without a
- * choice:
- *
- * - **Mit meinem Benutzernamen weitermachen**: the conversion page, which
- *   keeps the rolled user name for a lasting account.
- * - **Zugang löschen**: two steps, because an anonymous account has no
- *   e-mail and no recovery.
+ * Staging demo). Whoever ended it, the guest's account went with it: the
+ * dialog says it is deleted, removed for good after 48 hours, and archived
+ * with the counsellor. It cannot be closed; the one way on is to sign out.
  */
 const meta = {
 	title: 'Components/Dialog/LiveChatEndedDialog',
@@ -30,30 +25,23 @@ export const EndedByTheCounsellor: Story = {
 	play: async ({ canvasElement }) => {
 		const body = within(canvasElement.ownerDocument.body);
 		const dialog = await body.findByRole('dialog');
-		// No way out but a choice.
+		// No way out but signing out.
+		await expect(within(dialog).getAllByRole('button')).toHaveLength(1);
 		await expect(
-			within(dialog).queryByRole('button', { name: /schließen|close/i })
-		).toBeNull();
-		await expect(
-			within(dialog).getByRole('button', {
-				name: /Benutzernamen|user name/i
-			})
+			within(dialog).getByRole('button', { name: /Abmelden|Sign out/i })
 		).toBeTruthy();
+		await expect(dialog.textContent).toMatch(/48/);
 	}
 };
 
-export const ConfirmDeletingTheAccess: Story = {
+export const DeletedByTheGuest: Story = {
+	args: { endedBy: 'ADVICE_SEEKER' },
 	play: async ({ canvasElement }) => {
 		const body = within(canvasElement.ownerDocument.body);
 		const dialog = await body.findByRole('dialog');
-		await userEvent.click(
-			within(dialog).getByRole('button', {
-				name: /Zugang löschen|Delete access/i
-			})
+		await expect(dialog.textContent).toMatch(
+			/Konto ist gelöscht|account is deleted/i
 		);
-		await expect(
-			within(dialog).getByRole('button', { name: /Endgültig|for good/i })
-		).toBeTruthy();
 	}
 };
 

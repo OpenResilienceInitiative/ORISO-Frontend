@@ -1554,6 +1554,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						showEndAnonymousChatButton ||
 						showConsultantEndAnonymousChatButton
 					}
+					endAnonymousChatAsCounsellor={
+						showConsultantEndAnonymousChatButton
+					}
 					onMobileEndAnonymousChatAction={
 						handleRequestEndAnonymousChat
 					}

@@ -21,9 +21,10 @@ import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
 import {
 	useQueueInactivityWarning,
+	queueIdleSeconds,
 	useQueueReadyAnnouncement
 } from '../queuePresence/useQueueInactivityWarning';
-import { QueueBackNotice } from '../queuePresence/QueueBackNotice';
+import { QueueIdleNotice } from '../queuePresence/QueueIdleNotice';
 import {
 	acceptedWhileAway,
 	startQueueGuestPoll
@@ -568,7 +569,7 @@ const LiveChatEntryRoomContent = ({
 		   feed the confirmed-zero rule non-consecutive samples (#1270). */
 		const pollOnce = createSingleFlightPoll();
 		const fetchPoll = (signal: AbortSignal) =>
-			apiGetAnonymousEnquiryDetails(sessionId, signal)
+			apiGetAnonymousEnquiryDetails(sessionId, signal, queueIdleSeconds())
 				.then((d) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
@@ -841,9 +842,12 @@ const LiveChatEntryRoomContent = ({
 			</EntryRoomView>
 			{/* Back here after being too long inactive in the queue. */}
 			<QueueExpiredNotice />
-			<QueueBackNotice
-				open={queueInactivity.backFromInactive}
-				onClose={queueInactivity.dismissBack}
+			<QueueIdleNotice
+				notice={queueInactivity.notice}
+				minutesLeft={queueInactivity.minutesLeft}
+				muted={queueInactivity.muted}
+				onClose={queueInactivity.dismissNotice}
+				onToggleMute={queueInactivity.toggleMute}
 			/>
 		</EntryRoomShell>
 	);
