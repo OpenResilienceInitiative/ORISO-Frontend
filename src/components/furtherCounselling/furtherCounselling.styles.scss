@@ -95,3 +95,33 @@
 		}
 	}
 }
+
+/* "Weitere Beratung empfehlen" inside the M3 dialog. */
+.recommendFurtherCounsellingDialog {
+	/* The menu's arrow icon has no fill of its own. */
+	.m3Dialog__heroIcon svg {
+		fill: currentcolor;
+	}
+
+	&__fields {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+
+		/* The scroll region has no top padding; the outlined label floats
+		   above the field and would be clipped without this room. */
+		padding: 8px 8px 4px 0;
+	}
+
+	&__helper {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+
+		/* The counter stays on one line ("0 / 1000"), the hint wraps. */
+		> :last-child {
+			flex: none;
+			white-space: nowrap;
+		}
+	}
+}

@@ -3478,7 +3478,7 @@
 	"furtherCounselling": {
 		"recommend": {
 			"intro": "Die ratsuchende Person sieht deine Empfehlung als Karte im Chat und kann von dort eine passende Beratungsstelle finden.",
-			"successHeadline": "Deine Empfehlung wurde gesendet.",
+			"sentAnnouncement": "Deine Empfehlung wurde gesendet.",
 			"error": "Die Empfehlung konnte nicht gesendet werden. Bitte versuche es erneut.",
 			"topicsUnavailable": "Die Themen konnten nicht geladen werden. Bitte versuche es später erneut."
 		},
