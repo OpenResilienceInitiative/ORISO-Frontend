@@ -4395,6 +4395,8 @@
 		"offer": {
 			"title": "Transfert de dossier",
 			"pending": "Un collègue souhaite vous transférer cette consultation.",
+			"pendingReason": "Motif : {{reason}}",
+			"noRecipients": "Personne ne peut reprendre ce dossier pour le moment : aucun collègue de ce centre n'a le domaine de ce dossier. Un administrateur peut ajouter le domaine au collègue.",
 			"accept": "Accepter",
 			"decline": "Refuser",
 			"awaitingClientConsent": "Vous avez accepté. L’accès reste bloqué jusqu’au consentement de la personne conseillée.",

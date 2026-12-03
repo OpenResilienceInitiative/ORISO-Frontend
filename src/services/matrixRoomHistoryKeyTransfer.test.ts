@@ -615,6 +615,68 @@ describe('MatrixRoomHistoryKeyTransfer', () => {
 		expect(harness.crypto.exportRoomKeys).not.toHaveBeenCalled();
 	});
 
+	it('answers a joined colleague whose device its owner cross-signed (#2783)', async () => {
+		// Team consultation: Jacqueline joins the team room after Selma's first
+		// message. Selma never verified her personally, but Jacqueline signed
+		// this device herself — the SDK already sends her every new key.
+		const harness = buildHarness();
+		harness.crypto.getDeviceVerificationStatus.mockResolvedValue({
+			isVerified: () => false,
+			signedByOwner: true,
+			crossSigningVerified: false
+		});
+		applyDeviceIsolationMode(harness.client as any, true);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+
+		harness.emitToDevice(
+			event('org.oriso.room_history_key_request', PEER, {
+				room_id: ROOM_ID,
+				request_id: 'colleague-request',
+				requester_user_id: PEER,
+				requester_device_id: 'ASKER1'
+			})
+		);
+
+		await vi.waitFor(() =>
+			expect(harness.crypto.exportRoomKeys).toHaveBeenCalled()
+		);
+	});
+
+	it('does not answer a self-signed device when the owner identity changed unverified (#2783)', async () => {
+		const harness = buildHarness();
+		harness.crypto.getDeviceVerificationStatus.mockResolvedValue({
+			isVerified: () => false,
+			signedByOwner: true,
+			crossSigningVerified: false
+		});
+		harness.crypto.getUserVerificationStatus.mockResolvedValue({
+			needsUserApproval: true,
+			wasCrossSigningVerified: () => false,
+			isCrossSigningVerified: () => false
+		});
+		applyDeviceIsolationMode(harness.client as any, true);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+
+		harness.emitToDevice(
+			event('org.oriso.room_history_key_request', PEER, {
+				room_id: ROOM_ID,
+				request_id: 'changed-identity-request',
+				requester_user_id: PEER,
+				requester_device_id: 'ASKER1'
+			})
+		);
+		await vi.waitFor(() =>
+			expect(harness.crypto.getUserVerificationStatus).toHaveBeenCalledWith(
+				PEER
+			)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(harness.crypto.exportRoomKeys).not.toHaveBeenCalled();
+	});
+
 	it('throttles repeated incoming requests before exporting all account keys', async () => {
 		const harness = buildHarness();
 		const service = new MatrixRoomHistoryKeyTransfer();

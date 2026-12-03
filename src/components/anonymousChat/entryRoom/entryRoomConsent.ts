@@ -4,6 +4,7 @@ import {
 	substituteLegalLinks
 } from '../../../utils/consentText';
 import { resolveLegalContent } from '../../../utils/legalContent';
+import { ConsentTextResult } from '../../../api/apiGetConsentText';
 
 /**
  * Which consent sentence the live-chat entry room shows, as one pure decision.
@@ -21,6 +22,8 @@ import { resolveLegalContent } from '../../../utils/legalContent';
  *   always applied here and still does. Nothing is held back.
  * - **Department known, own wording available.** Its published wording is shown and its version is
  *   pinned when the customer continues.
+ * - **Department known, no own wording, but a policy governs it** (its own, the agency's or the
+ *   Träger's, #2783). The platform sentence, whose legal links lead to that policy.
  * - **Department known, wording absent or unreadable.** The flow remains available. A fixed system
  *   warning says that no agency policy is currently available and that continuing is at the
  *   customer's own risk. The legal links and cookie disclosure remain part of the checkbox text.
@@ -31,8 +34,31 @@ import { resolveLegalContent } from '../../../utils/legalContent';
  */
 export type DepartmentConsentState =
 	| { status: 'idle' }
-	| { status: 'ok'; sentence: string | null; versionId: number | null }
+	| {
+			status: 'ok';
+			sentence: string | null;
+			versionId: number | null;
+			/**
+			 * A published privacy policy governs the department, possibly
+			 * inherited from the agency or the Träger. Absent means unknown and
+			 * is treated as "none" (the warning), as before #2783.
+			 */
+			hasPolicy?: boolean;
+	  }
 	| { status: 'unavailable' };
+
+/** Maps an `apiGetConsentText` answer onto the entry-room consent state. */
+export const toDepartmentConsentState = (
+	result: ConsentTextResult
+): DepartmentConsentState =>
+	result.status === 'ok'
+		? {
+				status: 'ok',
+				sentence: result.consentText?.sentence ?? null,
+				versionId: result.consentText?.versionId ?? null,
+				hasPolicy: result.hasPolicy
+		  }
+		: { status: 'unavailable' };
 
 export interface EntryRoomConsentInput {
 	/** Whether the enquiry's (agencyId, topicId) coordinate is known at all. */
@@ -90,6 +116,14 @@ export const resolveEntryRoomConsent = ({
 		   presentation for the one request instead. This is not the `unavailable` case and does
 		   not weaken the warning-only rule — a failed lookup below still never blocks. */
 		return { html: missingPolicyHtml, versionId: null, readable: false };
+	}
+
+	if (department.status === 'ok' && !department.sentence && department.hasPolicy) {
+		/* No consent sentence of its own, but a published policy governs the
+		   department — often inherited from the Träger (#2783). Saying "no
+		   policy here, own risk" would be false. The platform sentence links
+		   to that policy (legal links carry the agency id), so it applies. */
+		return { html: platformHtml, versionId: null, readable: true };
 	}
 
 	if (department.status !== 'ok' || !department.sentence) {

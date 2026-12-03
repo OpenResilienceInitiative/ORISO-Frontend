@@ -4418,6 +4418,8 @@
 		"offer": {
 			"title": "Fallübergabe",
 			"pending": "Eine Kolleg:in möchte diese Beratung an Sie übergeben.",
+			"pendingReason": "Grund: {{reason}}",
+			"noRecipients": "Niemand kann diesen Fall gerade übernehmen: Keine Kolleg:in dieser Beratungsstelle hat den Fachbereich dieses Falls. Eine Admin kann den Fachbereich bei der Kolleg:in eintragen.",
 			"accept": "Annehmen",
 			"decline": "Ablehnen",
 			"awaitingClientConsent": "Sie haben angenommen. Der Zugriff bleibt gesperrt, bis die ratsuchende Person zugestimmt hat.",
