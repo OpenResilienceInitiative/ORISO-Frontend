@@ -182,6 +182,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
+	 * takes it over from the "+" menu; the advice seeker must agree first.
+	 */
+	teamTakeover?: { pending: boolean; onRequest: () => void };
 }
 
 type SupervisorSnapshot = {
@@ -352,6 +357,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return `${location.pathname}${stripChannelParams(query ? `?${query}` : '')}`;
 	};
 	const { type, path: listPath } = useContext(SessionTypeContext);
+	/* "Beratung übergeben": the owner of a 1:1 case outside Teamberatung
+	   (FE#2250, FE#2494 *4). Shared by the desktop "+" menu and, on the
+	   phone, the supervision sheet (Frank, 2 Dec 2026). */
+	const canHandOverCase =
+		offersCaseHandoverIn(activeSession, userData?.agencies) &&
+		canRecommendFurtherCounselling({
+			isRejectedCase:
+				Number(activeSession.item.status) === STATUS_REJECTED,
+			isSessionOwner:
+				Boolean(activeSession.consultant?.id) &&
+				String(activeSession.consultant.id) === String(userData.userId),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isSupervisor: Boolean(isSupervisor)
+		});
 
 	useEffect(() => {
 		if (isSubscriberFlyoutOpen) {
@@ -737,6 +762,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
+	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
+	   header — the counsellor reads "Ratsuchende:r" under the advice
+	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
+	   Only for a named one-to-one counterpart, never for a group. */
+	const headerRoleLabel =
+		!activeSession.isGroup && headerContactName
+			? translate(
+					isConsultantUser
+						? 'groupChat.info.subscribers.role.asker'
+						: 'groupChat.info.subscribers.role.consultant'
+				)
+			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
 		: headerContactName ||
@@ -1185,7 +1222,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				>
 					{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 						(hasConsultantTitle && !showAskerProfile)) && (
-						<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<FittedHeaderTitle subtitle={headerRoleLabel}>
+							{headerTitle}
+						</FittedHeaderTitle>
 					)}
 					{(() => {
 						/* The Figma pill always carries the conversation
@@ -1221,31 +1260,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						const canHandOverHere =
 							!untilL &&
 							!isPracticeConversation &&
-							offersCaseHandoverIn(
-								activeSession,
-								userData?.agencies
-							) &&
-							canRecommendFurtherCounselling({
-								isRejectedCase:
-									Number(activeSession.item.status) ===
-									STATUS_REJECTED,
-								isSessionOwner:
-									Boolean(activeSession.consultant?.id) &&
-									String(activeSession.consultant.id) ===
-										String(userData.userId),
-								isConsultant: !!hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								),
-								isEnquiryList:
-									type === SESSION_LIST_TYPES.ENQUIRY,
-								isSession: Boolean(activeSession.isSession),
-								isGroup: Boolean(activeSession.isGroup),
-								isSupervisor: Boolean(isSupervisor)
-							});
+							canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
-						const plusOpensMenu = canHandOverHere;
+						const teamTakeover = !isPracticeConversation
+							? props.teamTakeover
+							: undefined;
+						const plusOpensMenu =
+							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
 						   live chats keep their avatar stack. No empty slot is reserved. */
 						const isSearchingForConsultant =
@@ -1315,7 +1337,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										onSupervision={() =>
 											setIsSupervisorModalOpen(true)
 										}
-										onHandover={caseHandover.handleOpen}
+										onHandover={
+											canHandOverHere
+												? caseHandover.handleOpen
+												: undefined
+										}
+										teamTakeover={teamTakeover}
 										onClose={closePlusMenu}
 									/>
 								)}
@@ -1343,9 +1370,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</div>
 						);
 					})()}
+					{/* Frank, 2 Dec 2026: name and role open the Ratsuchendenprofil,
+					    like the menu row. The visible name leads the accessible
+					    name (label in name); the tooltip says what a click does. */}
 					{hasConsultantTitle && showAskerProfile && (
-						<Link to={userProfileLink}>
-							<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<Link
+							to={userProfileLink}
+							className="sessionInfo__profileLink"
+							aria-label={[
+								headerTitle,
+								headerRoleLabel,
+								translate('sessionHeader.openAskerProfile')
+							]
+								.filter(Boolean)
+								.join(', ')}
+							title={translate('sessionHeader.openAskerProfile')}
+							data-cy="session-header-asker-profile"
+						>
+							<FittedHeaderTitle subtitle={headerRoleLabel}>
+								{headerTitle}
+							</FittedHeaderTitle>
 						</Link>
 					)}
 				</div>
@@ -1416,20 +1460,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileSupervisionAction={
-						untilL &&
-						isSupervisionEnabledForCurrentChat &&
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						!activeSession.isGroup &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileSupervisionAction={() =>
-						setIsSupervisorModalOpen(true)
-					}
 					showMobileDeleteAnonymousAccountAction={
 						hasUserAuthority(
 							AUTHORITIES.CONSULTANT_DEFAULT,
@@ -1541,7 +1571,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			<CaseHandoverOffer handover={caseHandover} presentation="dialog" />
 
 			{/* Supervision of this case: the shared "Personen verwalten"
-			    dialog; full screen on the phone. */}
+			    dialog; a bottom sheet on the phone. */}
 			{isSupervisionEnabledForCurrentChat && isSupervisorModalOpen && (
 				<ManagePeopleDialog
 					// A new case starts with a fresh picker.
@@ -1549,7 +1579,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					open
 					onClose={() => setIsSupervisorModalOpen(false)}
 					source={supervisionPeopleSource}
-					fullScreen={untilM}
+					bottomSheet={untilM}
+					onHandover={
+						canHandOverCase &&
+						!isPracticeId(activeSession.item.id) &&
+						!isPracticeRoomId(activeSession.item.matrixRoomId)
+							? () => {
+									setIsSupervisorModalOpen(false);
+									caseHandover.handleOpen();
+								}
+							: undefined
+					}
 				/>
 			)}
 

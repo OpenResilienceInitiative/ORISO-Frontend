@@ -6,7 +6,8 @@ import { apiGetUserData } from '../../../api/apiGetUserData';
 import { UserDataContext } from '../../../globalState/context/UserDataContext';
 import {
 	DepartmentConsentState,
-	resolveEntryRoomConsent
+	resolveEntryRoomConsent,
+	toDepartmentConsentState
 } from '../../anonymousChat/entryRoom/entryRoomConsent';
 import { useGroupDepartment } from './useGroupDepartment';
 import { useConsentSentences } from '../../waitingRoom/useConsentSentences';
@@ -51,16 +52,7 @@ export const useGroupConsent = (agencyId?: number | null) => {
 				if (cancelled) return;
 				setAnsweredConsent({
 					key: departmentKey,
-					state:
-						result.status === 'ok'
-							? {
-									status: 'ok',
-									sentence:
-										result.consentText?.sentence ?? null,
-									versionId:
-										result.consentText?.versionId ?? null
-								}
-							: { status: 'unavailable' }
+					state: toDepartmentConsentState(result)
 				});
 			})
 			.catch(() => {

@@ -9,7 +9,8 @@ import {
 	beginLoginHandover,
 	captureLoginCurtain,
 	endLoginHandover,
-	persistLoginHandover
+	persistLoginHandover,
+	rememberLoginHandoverScheme
 } from '../app/loginHandover';
 import {
 	useLoginMatrixFeedback,
@@ -17,7 +18,7 @@ import {
 } from '../app/useLoginMatrixFeedback';
 import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
 import { LoginStepWord } from './LoginStepWord';
-import { warmAppChunks, warmCryptoEngine } from '../app/appChunks';
+import { prefetchAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
 	clearAuthSession,
@@ -209,6 +210,13 @@ export const Login = () => {
 				)
 			: '';
 
+	// The 2FA step: while the code is entered, the app's code downloads
+	// (#2774). Only the download: running anything here would make typing
+	// the code stutter on slow phones.
+	useEffect(() => {
+		if (isOtpRequired) prefetchAppChunks();
+	}, [isOtpRequired]);
+
 	useEffect(() => {
 		if (showFeedback || !restoreInputFocus.current) return;
 		restoreInputFocus.current = false;
@@ -308,6 +316,9 @@ export const Login = () => {
 	}>({ id: 0 });
 
 	const handleUsernameChange = (event) => {
+		// Typing the name is the earliest sign of a sign-in: fetch the app's
+		// code now, at the lowest priority, without running it (#2774).
+		prefetchAppChunks();
 		setUsername(event.target.value);
 		setShowMagicLinkError('');
 		setMagicLinkSentToUsername('');
@@ -669,9 +680,12 @@ export const Login = () => {
 					} else {
 						beginLoginHandover();
 					}
-					// The app's code and crypto engine download meanwhile.
-					warmAppChunks();
+					// The app's code and crypto engine download meanwhile,
+					// unless typing the name already started that (#2774).
+					prefetchAppChunks();
 					warmCryptoEngine();
+					// The app opens in the person's own colour scheme.
+					rememberLoginHandoverScheme();
 					const early = reloadUserData();
 					early.catch(() => undefined);
 					earlyUserDataRef.current = early;

@@ -43,6 +43,9 @@
 		min-height: 0;
 		overflow: hidden auto;
 
+		// Same soft top edge as the main timeline (`.session__content`).
+		@include timeline-top-fade;
+
 		// T41: the panel's own composer measures itself and publishes
 		// `--composer-dock-height` on this panel (same rule as
 		// `.session__content`); the literals are the first-paint fallback.
@@ -84,8 +87,12 @@
 	gap: 2px;
 	padding: 8px 12px;
 	border-radius: 12px;
-	background: var(--m3-primary-fixed, #ffdad5);
-	color: var(--m3-on-primary-fixed, #410001);
+
+	// Neutral notice (Frank, 01.12.: red is for alerts only). An empty or
+	// archived room is a state, so the banner takes the plain container
+	// surface of the scheme — light grey in light, dark grey in dark.
+	background: var(--m3-surface-container-high, #eae7e8);
+	color: var(--m3-on-surface, #1b1b1c);
 	font-size: 12px;
 	line-height: 16px;
 
@@ -110,10 +117,11 @@ $room-header-gap: 6px;
 // `sessionHeader.styles.scss`.
 $room-header-gap-top: 2px;
 
-// T48: where the hairline sits under the header's top edge — and so how far
-// the supervision tint reaches (16 + 2 + 40 + 6 = 64).
-$room-header-tint-height: $room-header-inset + $room-header-gap-top +
-	$room-header-row + $room-header-gap;
+// Frank, 2 Dec 2026: the avatar circles (48 px with their ring) sat 2 px
+// above the hairline. The row moves 4 px up and keeps 10 px below, so the
+// hairline stays on the same y as before (12 + 2 + 40 + 10 = 64, T3).
+$room-header-inset-top: 12px;
+$room-header-gap-bottom: 10px;
 
 // Measured in the same Figma node (T17): title text 6 px after the avatar
 // group, 12 px between the 32 px action buttons of the call menu.
@@ -121,11 +129,13 @@ $room-title-inset: 6px;
 $room-actions-gap: 12px;
 
 .panelHeader {
+	// No z-index here: a stacking context on the whole header trapped its
+	// menus under the product tour's tooltip. Only the hanging line lifts.
 	position: relative;
 	flex: 0 0 auto;
 	display: flex;
 	flex-direction: column;
-	padding: $room-header-inset $room-header-inset 0;
+	padding: 0 $room-header-inset;
 	box-sizing: border-box;
 	background-color: var(--m3-surface-container-lowest, #fff);
 
@@ -141,30 +151,30 @@ $room-actions-gap: 12px;
 	// the channel-chip row under the hairline sits on the plain surface.
 	&--supervision {
 		background-color: var(--m3-surface-container-lowest, #fff);
-		background-image: linear-gradient(
-			color-mix(
-				in srgb,
-				var(--m3-primary-fixed, #ffdad5) 25%,
-				var(--m3-surface-container-lowest, #fff)
-			),
-			color-mix(
-				in srgb,
-				var(--m3-primary-fixed, #ffdad5) 25%,
-				var(--m3-surface-container-lowest, #fff)
-			)
-		);
-		background-repeat: no-repeat;
-		background-size: 100% $room-header-tint-height;
 
-		.panelHeader__divider {
-			border-top-color: var(
-				--oriso-outline-soft,
+		// Frank, 2 Dec 2026: the hairline takes the colour of the channel
+		// pennant hanging from it, as the main chat's line does (FE#1134).
+		--panel-pennant-bg: var(--m3-primary-fixed-dim, #ffb4aa);
+
+		// Dark: the dim fill sank into the tinted row; line and pennant take
+		// the main chat's topic-pennant red, so both hairlines match.
+		html[data-oriso-personal-scheme='dark'] & {
+			--panel-pennant-bg: var(
+				--oriso-topic-tag-bg,
 				var(--m3-primary-fixed-dim, #ffb4aa)
 			);
 		}
 
+		.panelHeader__row {
+			background: color-mix(
+				in srgb,
+				var(--m3-primary-fixed, #ffdad5) 25%,
+				var(--m3-surface-container-lowest, #fff)
+			);
+		}
+
 		.panelHeader__kindButton {
-			background: var(--m3-primary-fixed-dim, #ffb4aa);
+			background: var(--panel-pennant-bg);
 			color: var(--m3-on-primary-fixed, #410001);
 		}
 	}
@@ -176,34 +186,35 @@ $room-actions-gap: 12px;
 	// rooms stay tellable apart at a glance without inventing a token.
 	&--team {
 		background-color: var(--m3-surface-container-lowest, #fff);
-		background-image: linear-gradient(
-			color-mix(
-				in srgb,
-				var(--m3-secondary-fixed, #dae3f0) 25%,
-				var(--m3-surface-container-lowest, #fff)
-			),
-			color-mix(
-				in srgb,
-				var(--m3-secondary-fixed, #dae3f0) 25%,
-				var(--m3-surface-container-lowest, #fff)
-			)
-		);
-		background-repeat: no-repeat;
-		background-size: 100% $room-header-tint-height;
 
-		.panelHeader__divider {
-			border-top-color: var(--m3-secondary-fixed-dim, #bec7d4);
+		--panel-pennant-bg: var(--m3-secondary-fixed-dim, #bec7d4);
+
+		.panelHeader__row {
+			background: color-mix(
+				in srgb,
+				var(--m3-secondary-fixed, #dae3f0) 25%,
+				var(--m3-surface-container-lowest, #fff)
+			);
 		}
 
 		.panelHeader__kindButton {
+			background: var(--panel-pennant-bg);
+			color: var(--m3-on-secondary-fixed, #141c25);
+		}
+
+		// "Nur fürs Team" wears the room's own tone, not `primary-fixed`
+		// (a dark red in the dark scheme — red is for alerts only).
+		.panelHeader__chip {
 			background: var(--m3-secondary-fixed-dim, #bec7d4);
 			color: var(--m3-on-secondary-fixed, #141c25);
 		}
 	}
 
 	&--thread {
+		--panel-pennant-bg: var(--m3-surface-container-high, #eae7e8);
+
 		.panelHeader__kindButton {
-			background: var(--m3-surface-container-high, #eae7e8);
+			background: var(--panel-pennant-bg);
 			color: var(--m3-secondary, #4c555f);
 		}
 
@@ -220,12 +231,20 @@ $room-actions-gap: 12px;
 		}
 	}
 
+	// T48: the kind's tint belongs to the NAME ROW only — painted on the row
+	// itself, so it ends exactly on the hairline even when a larger personal
+	// text size makes the row grow (it was a fixed 64 px band before and
+	// cut through the role line). The row reaches the card edges.
 	&__row {
 		display: flex;
 		align-items: center;
 		gap: 0;
-		height: $room-header-row;
-		padding: $room-header-gap-top 0 $room-header-gap;
+
+		// Name 20 px + role 16 px; grows with the personal text size.
+		height: max(#{$room-header-row}, 2.25rem);
+		margin-inline: -$room-header-inset;
+		padding: ($room-header-inset-top + $room-header-gap-top)
+			$room-header-inset $room-header-gap-bottom;
 		box-sizing: content-box;
 		min-width: 0;
 	}
@@ -431,6 +450,15 @@ $room-actions-gap: 12px;
 		white-space: nowrap;
 	}
 
+	// Room state ("Archiviert"): neutral outline chip, never a fill colour
+	// that could read as an alert. Doubled class so it wins over the
+	// `.panelHeader--team .panelHeader__chip` tone above.
+	&__chip#{&}__chip--status {
+		background: transparent;
+		color: var(--m3-on-surface-variant, #444748);
+		box-shadow: inset 0 0 0 1px var(--m3-outline, #747878);
+	}
+
 	// Same shape as `.session__threadListUnreadBadge`, unread role.
 	&__unread {
 		flex: 0 0 auto;
@@ -521,16 +549,26 @@ $room-actions-gap: 12px;
 
 	// Figma: Room Divider — primary-fixed hairline; the channel word hangs
 	// below it like the main chat's topic tag (T26).
+	// Frank, 2 Dec 2026: the line runs from card edge to card edge and
+	// wears the colour of the pennant hanging from it.
+	// The channel tag and appointment pennants hang into the timeline's
+	// band, so the line stacks above the timeline like the main one.
 	&__divider {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-items: flex-start;
 		min-height: 1px;
-		padding: 0 0 0 37px;
+		margin-inline: -$room-header-inset;
+		padding: 0 0 0 calc(37px + #{$room-header-inset});
 		border-top: 1px solid
-			var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
+			var(
+				--panel-pennant-bg,
+				var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5))
+			);
 
 		@media screen and (width <= 899px) {
-			padding-left: 0;
+			padding-left: $room-header-inset;
 		}
 	}
 

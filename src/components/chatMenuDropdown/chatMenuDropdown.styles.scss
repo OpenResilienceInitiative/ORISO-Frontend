@@ -6,8 +6,6 @@
 // shortcut and icon in `primary`. Tokens only — the hex values are the
 // static fallbacks of the same roles.
 
-$menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
-
 .chatMenuDropdown {
 	box-sizing: border-box;
 	background: var(--m3-surface-container-lowest, #fff);
@@ -74,6 +72,70 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		font-weight: 600;
 		line-height: 16px;
 		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	// A named section of a flat menu (`ChatMenuDropdownLabelledSection`):
+	// hidden while it has no row; the divider above it shows only when a
+	// visible section comes before it.
+	&__labelledSection {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__divider--between {
+		display: none;
+		margin: 8px 0 0;
+	}
+
+	&__labelledSection:not([hidden])
+		~ &__labelledSection:not([hidden])
+		> &__divider--between {
+		display: block;
+	}
+
+	// One quiet line of small text links at the bottom of the card
+	// ("Datenschutz · Impressum"): label small, secondary text colour.
+	&__footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px;
+		margin: 12px 0 0;
+		padding: 0 8px;
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 16px;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__footerLink {
+		margin: 0;
+		padding: 4px 0;
+		border: none;
+		border-radius: 2px;
+		background: transparent;
+		font: inherit;
+		color: inherit;
+		text-decoration: none;
+		cursor: pointer;
+
+		&:hover {
+			color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			@include control-focus-ring(1px);
+		}
+	}
+
+	&__footerSeparator {
+		user-select: none;
 	}
 
 	// Foldable group: the heading reads like `__groupLabel` but is a button
@@ -149,10 +211,20 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		width: 100%;
 	}
 
+	// A row with an icon and a one-line label centres both; a row with a
+	// description keeps the icon on the title's first line (the icon box is
+	// one title line high, so it centres on that line box).
 	&__item {
 		flex-shrink: 0;
 		display: flex;
 		align-items: flex-start;
+
+		&:has(> .chatMenuDropdown__itemIcon):not(
+				:has(.chatMenuDropdown__itemDescription)
+			) {
+			align-items: center;
+		}
+
 		gap: 12px;
 		padding: 12px 8px;
 		min-height: 44px;
@@ -202,11 +274,13 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 	}
 
 	&__itemIcon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		width: 20px;
-		height: 20px;
+		height: 22px;
 		flex-shrink: 0;
 		color: var(--m3-on-surface, #1b1b1c);
-		margin-top: 2px;
 
 		svg {
 			width: 20px;
@@ -268,6 +342,17 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		line-height: 20px;
 	}
 
+	// A keyboard shortcut hint (desktop only), e.g. "⌃⌥V" or "Alt+Shift+V".
+	&__itemKeys {
+		flex-shrink: 0;
+		font-family: inherit;
+		font-size: 12px;
+		line-height: 20px;
+		letter-spacing: 0.02em;
+		white-space: nowrap;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
 	&__itemDescription {
 		overflow-wrap: anywhere;
 		font-size: 12px;
@@ -290,10 +375,6 @@ $menu-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		align-items: center;
 		padding: 8px;
 		min-height: 44px;
-	}
-
-	.chatMenuDropdown__itemIcon {
-		margin-top: 0;
 	}
 
 	// Phones (Frank, 28 Oct): bigger touch zones, more air, rounder corners.

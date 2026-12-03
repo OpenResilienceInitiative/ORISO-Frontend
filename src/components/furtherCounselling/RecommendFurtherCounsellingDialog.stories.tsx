@@ -5,7 +5,9 @@ import { RecommendFurtherCounsellingDialog } from './RecommendFurtherCounselling
 
 const topics = [
 	{ id: 7, name: 'Schulden', slug: 'debt' },
-	{ id: 9, name: 'Familie', slug: 'family' }
+	{ id: 9, name: 'Familie', slug: 'family' },
+	{ id: 11, name: 'Sucht', slug: 'addiction' },
+	{ id: 13, name: 'Schwangerschaft', slug: 'pregnancy' }
 ];
 
 const meta = {
@@ -17,7 +19,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'FE#1876. The counsellor’s modal behind "Weitere Beratung empfehlen": every registration topic (current one included), an optional note of up to 1000 characters, and "Empfehlung senden". Only the topic list is served by a fixture here.'
+					'FE#1876. The counsellor’s modal behind "Weitere Beratung empfehlen": every registration topic (current one included) in the registration topic search — icons and multilingual search terms, on the ORISO M3 dialog surface, an optional note of up to 1000 characters, and "Empfehlung senden". Only the topic list is served by a fixture here.'
 			}
 		}
 	},
@@ -56,6 +58,62 @@ export const Empty: Story = {
 				name: /Empfehlung senden|Send recommendation/
 			})
 		).toBeDisabled();
+		// ORISO M3 surface: no MUI elevation overlay (grey in dark mode).
+		const surface = view.getByTestId(
+			'recommend-further-counselling-dialog'
+		);
+		await expect(surface.className).toContain('m3Dialog__surface');
+		await expect(getComputedStyle(surface).backgroundImage).toBe('none');
+		// House anatomy: hero icon above the title.
+		await expect(
+			surface.querySelector('.m3Dialog__heroIcon svg')
+		).not.toBeNull();
+	}
+};
+
+/** Typing searches the catalogue like registration does; a pick shows its icon. */
+export const SearchTopic: Story = {
+	play: async () => {
+		const view = within(document.body);
+		const field = await view.findByRole('combobox', {
+			name: /Thema|Topic/
+		});
+		await userEvent.click(field);
+		await userEvent.type(field, 'Schul');
+		const option = await view.findByRole('option', { name: /Schulden/ });
+		// The list sits on the dialog's tone, not on a white sheet.
+		const listPaper = option.closest(
+			'.MuiAutocomplete-paper'
+		) as HTMLElement;
+		await expect(getComputedStyle(listPaper).backgroundColor).not.toBe(
+			'rgb(255, 255, 255)'
+		);
+		await expect(option.querySelector('img')).not.toBeNull();
+		await userEvent.click(option);
+		await waitFor(() => expect(field).toHaveValue('Schulden'));
+		await expect(view.getByTestId('topic-search-field-icon')).toBeVisible();
+		await expect(
+			view.getByRole('button', {
+				name: /Empfehlung senden|Send recommendation/
+			})
+		).toBeEnabled();
+	}
+};
+
+export const TopicMenuOpen: Story = {
+	play: async () => {
+		const view = within(document.body);
+		const field = await view.findByRole('combobox', {
+			name: /Thema|Topic/
+		});
+		await userEvent.click(field);
+		const option = await view.findByRole('option', { name: /Schulden/ });
+		const paper = option.closest('.MuiAutocomplete-paper');
+		await expect(paper).not.toBeNull();
+		await expect(getComputedStyle(paper!).boxShadow).toBe(
+			'rgba(0, 0, 0, 0.12) 0px 4px 12px 0px'
+		);
+		await expect(getComputedStyle(option).paddingBlock).toBe('8px');
 	}
 };
 

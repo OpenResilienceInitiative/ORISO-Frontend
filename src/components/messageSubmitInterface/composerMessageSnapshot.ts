@@ -80,3 +80,61 @@ export const shouldPreserveComposerAfterRetry = (
 ): boolean =>
 	stripComposerMarkup(composerDraft).trim() !==
 	stripComposerMarkup(retriedMessage).trim();
+
+const escapeComposerText = (value: string): string =>
+	value
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+
+/**
+ * What stays in the composer once `sentHtml` has gone out: whatever was
+ * typed while it was still sending. Compared as plain text, so marks, lists
+ * and paragraphs do not matter: when the composer still starts with the
+ * sent words, only the words after them stay, as one paragraph. Anything
+ * else, including an edit of the sent words, clears the composer as before,
+ * so nothing goes out twice. `''` when nothing new was typed.
+ */
+export const composerTextTypedDuringSend = (
+	currentHtml?: string | null,
+	sentHtml?: string | null
+): string => {
+	const current = stripComposerMarkup(currentHtml).trim();
+	const sent = stripComposerMarkup(sentHtml).trim();
+	if (!current) return '';
+	// Nothing of the composer went out (a voice note, #1142): it stays.
+	if (!sent) return (currentHtml ?? '').trim();
+	if (!current.startsWith(sent)) return '';
+	const typed = current.slice(sent.length).trim();
+	if (!typed) return '';
+	return `<p>${typed
+		.split(/\s*\n+\s*/)
+		.map(escapeComposerText)
+		.join('<br>')}</p>`;
+};
+
+/**
+ * The composer HTML that leaves with the first enquiry. A recorded voice
+ * note goes out on its own (#1142): the text beside it is not sent.
+ */
+export const composerHtmlSentWithEnquiry = (
+	isRecordedVoiceSend: boolean,
+	typedHtml: string
+): string => (isRecordedVoiceSend ? '' : typedHtml);
+
+/**
+ * The next draft, read once the old draft is deleted: everything the
+ * composer holds then, except the sent text if it still shows.
+ */
+export const composerDraftAfterSend = (
+	latestHtml?: string | null,
+	sentHtml?: string | null
+): string => {
+	const latest = stripComposerMarkup(latestHtml).trim();
+	const sent = stripComposerMarkup(sentHtml).trim();
+	if (!latest) return '';
+	if (sent && latest.startsWith(sent))
+		return composerTextTypedDuringSend(latestHtml, sentHtml);
+	return (latestHtml ?? '').trim();
+};

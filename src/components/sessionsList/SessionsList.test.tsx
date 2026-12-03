@@ -225,9 +225,6 @@ vi.mock('../sessionsListItem/SessionListItemComponent', () => ({
 				<div data-testid={`selected-${props.index}`}>
 					{String(props.caseHandoverSelected)}
 				</div>
-				<button onClick={props.onCaseHandoverBatchStart}>
-					start-batch
-				</button>
 				<button
 					onClick={() => props.onCaseHandoverSelect(props.index + 1)}
 				>
@@ -452,8 +449,7 @@ describe('SessionsList case handover batch seam', () => {
 
 	it('passes the selected sessions to the bounded batch owner and retains partial failures', async () => {
 		const view = renderList();
-		await screen.findAllByText('start-batch');
-		fireEvent.click(screen.getAllByText('start-batch')[0]);
+		await screen.findAllByText('select-1');
 		fireEvent.click(screen.getAllByText('select-1')[0]);
 		fireEvent.click(screen.getAllByText('select-2')[0]);
 		fireEvent.click(screen.getAllByText('review-batch')[0]);
@@ -486,8 +482,7 @@ describe('SessionsList case handover batch seam', () => {
 	});
 	it('keeps the selection and pane while a batch request is in flight', async () => {
 		const view = renderList();
-		await screen.findAllByText('start-batch');
-		fireEvent.click(screen.getAllByText('start-batch')[0]);
+		await screen.findAllByText('select-1');
 		fireEvent.click(screen.getAllByText('select-1')[0]);
 		await screen.findByTestId('batch-review');
 
@@ -514,12 +509,12 @@ describe('Supervision filter availability (#1306)', () => {
 	afterEach(cleanup);
 	it('does not offer supervision to a consultant with no assigned supervised case', async () => {
 		render(<ListTree consultant />);
-		await screen.findAllByText('start-batch');
+		await screen.findAllByText('select-1');
 		expect(screen.queryByText('supervision-filter')).toBeNull();
 	});
 	it('lists Supervision in "Ansicht einstellen" before any case is supervised, so "Fest" can be chosen (#2494 *5)', async () => {
 		render(<ListTree consultant />);
-		await screen.findAllByText('start-batch');
+		await screen.findAllByText('select-1');
 		expect(screen.queryByText('supervision-filter')).toBeNull();
 		fireEvent.click(
 			document.querySelector<HTMLButtonElement>(
@@ -841,7 +836,7 @@ describe('SessionsList future zone (ADR-021)', () => {
 
 	it('shows no zone without planned appointments', async () => {
 		renderList();
-		await screen.findAllByText('start-batch');
+		await screen.findAllByText('select-1');
 		expect(
 			document.querySelector('[data-cy="sessions-list-timeline"]')
 		).toBeNull();
@@ -860,7 +855,7 @@ describe('SessionsList future zone (ADR-021)', () => {
 			}
 		];
 		renderList();
-		await screen.findAllByText('start-batch');
+		await screen.findAllByText('select-1');
 		const zone = document.querySelector(
 			'[data-cy="sessions-list-timeline"]'
 		);

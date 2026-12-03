@@ -47,6 +47,12 @@ export type NewEntryTab =
 
 export interface NewEntryDialogProps {
 	open: boolean;
+	renderCircle?: (
+		slot: NewEntryDialogProps['slot'],
+		back: () => void,
+		done: () => void,
+		onSubmittingChange: (pending: boolean) => void
+	) => React.ReactNode;
 	/** The tab it opens on. */
 	initialTab: NewEntryTab;
 	/** Preset range; without a kind the appointment tab offers the kind tiles. */
@@ -113,8 +119,7 @@ const TABS: NewEntryTab[] = [
 /** The form's start while the office hours are not passed. */
 const NO_CONSULTATION_HOURS = consultationHoursFromApi(undefined);
 
-type WithWhom = 'conversation' | 'colleague';
-const WITH_WHOM: WithWhom[] = ['conversation', 'colleague'];
+type WithWhom = 'conversation' | 'colleague' | 'circle';
 
 /** Which tab a key moves to, from the index of the selected one among `count`. */
 const TAB_KEYS: Partial<Record<string, (at: number, count: number) => number>> =
@@ -127,6 +132,7 @@ const TAB_KEYS: Partial<Record<string, (at: number, count: number) => number>> =
 
 export const NewEntryDialog = ({
 	open,
+	renderCircle,
 	initialTab,
 	slot,
 	initialSessionId,
@@ -159,6 +165,14 @@ export const NewEntryDialog = ({
 }: NewEntryDialogProps) => {
 	const { t } = useTranslation();
 	const [tab, setTab] = useState<NewEntryTab>(initialTab);
+	const [step, setStep] = useState<'entry' | 'settings' | 'returned'>(
+		'entry'
+	);
+	const circleChoice = useRef<HTMLButtonElement>(null);
+	const [circleSubmitting, setCircleSubmitting] = useState(false);
+	React.useEffect(() => {
+		if (step === 'returned') circleChoice.current?.focus();
+	}, [step]);
 	const [withWhom, setWithWhom] = useState<WithWhom>('conversation');
 	const ids = useId();
 	const tabId = (value: NewEntryTab) => `${ids}-tab-${value}`;
@@ -251,7 +265,12 @@ export const NewEntryDialog = ({
 					: absence;
 	// "Ratsuchende Person | Kolleg:in" on the line of the tabs (Frank,
 	// 2026-11-17: "alles in eine Linie").
-	const showWithWhom = shown === 'appointment' && colleagues.length > 0;
+	const WITH_WHOM: WithWhom[] = ['conversation'];
+	if (colleagues.length) WITH_WHOM.push('colleague');
+	if (renderCircle) WITH_WHOM.push('circle');
+	const showWithWhom = shown === 'appointment' && WITH_WHOM.length > 1;
+	const circle =
+		shown === 'appointment' && withWhom === 'circle' && renderCircle;
 	// A radio group: one Tab stop, the arrow keys move and select.
 	const onWithWhomKeyDown = (
 		event: React.KeyboardEvent<HTMLButtonElement>
@@ -273,80 +292,122 @@ export const NewEntryDialog = ({
 		<M3Dialog
 			open={open}
 			data-testid={form.testId}
-			title={t('calendar.dialog.createTitle')}
-			description={form.description}
+			title={t(
+				step === 'settings'
+					? 'groupChat.circle.title'
+					: 'calendar.dialog.createTitle'
+			)}
+			description={step === 'settings' ? undefined : form.description}
 			icon={form.icon}
 			width={680}
-			fullScreen={fullScreen}
-			onClose={onClose}
+			fullScreen={fullScreen && !circle}
+			{...(fullScreen && circle
+				? { bottomSheet: true, motion: 'bottom-sheet' as const }
+				: {})}
+			onClose={() => {
+				if (!circleSubmitting) onClose();
+			}}
 			closeLabel={t('app.close')}
-			actions={form.actions}
+			actions={
+				step === 'settings'
+					? undefined
+					: circle
+						? [
+								{
+									label: t('app.next'),
+									primary: true,
+									onClick: () => setStep('settings')
+								}
+							]
+						: form.actions
+			}
 		>
-			<div className="calendarNewEntry">
-				<div className="calendarNewEntry__head">
-					<div
-						className="calendarNewEntry__tabs"
-						role="tablist"
-						aria-label={t('calendar.dialog.entryKind')}
-					>
-						{tabs.map((value) => (
-							<button
-								key={value}
-								ref={(el) => {
-									if (el) tabRefs.current[value] = el;
-									else delete tabRefs.current[value];
-								}}
-								type="button"
-								role="tab"
-								id={tabId(value)}
-								className="calendarNewEntry__tab"
-								aria-selected={shown === value}
-								aria-controls={panelId}
-								tabIndex={shown === value ? 0 : -1}
-								onClick={() => setTab(value)}
-								onKeyDown={onTabKeyDown}
-								data-cy={`calendar-new-tab-${value}`}
-							>
-								{t(`calendar.dialog.tabs.${value}`)}
-							</button>
-						))}
-					</div>
-					{showWithWhom && (
+			{step !== 'entry' && renderCircle && (
+				<React.Activity
+					mode={step === 'settings' ? 'visible' : 'hidden'}
+				>
+					{renderCircle(
+						slot,
+						() => setStep('returned'),
+						onClose,
+						setCircleSubmitting
+					)}
+				</React.Activity>
+			)}
+			{step !== 'settings' && (
+				<div className="calendarNewEntry">
+					<div className="calendarNewEntry__head">
 						<div
-							className="calendarNewEntry__tabs calendarDialog__with"
-							role="radiogroup"
-							aria-label={t('calendar.dialog.withWhom')}
+							className="calendarNewEntry__tabs"
+							role="tablist"
+							aria-label={t('calendar.dialog.entryKind')}
 						>
-							{WITH_WHOM.map((value) => (
+							{tabs.map((value) => (
 								<button
 									key={value}
+									ref={(el) => {
+										if (el) tabRefs.current[value] = el;
+										else delete tabRefs.current[value];
+									}}
 									type="button"
-									role="radio"
+									role="tab"
+									id={tabId(value)}
 									className="calendarNewEntry__tab"
-									aria-checked={withWhom === value}
-									tabIndex={withWhom === value ? 0 : -1}
-									onClick={() => setWithWhom(value)}
-									onKeyDown={onWithWhomKeyDown}
-									data-cy={`calendar-dialog-with-${value}`}
+									aria-selected={shown === value}
+									aria-controls={panelId}
+									tabIndex={shown === value ? 0 : -1}
+									onClick={() => setTab(value)}
+									onKeyDown={onTabKeyDown}
+									data-cy={`calendar-new-tab-${value}`}
 								>
-									{t(
-										value === 'colleague'
-											? 'calendar.dialog.withColleague'
-											: 'calendar.dialog.withConversation'
-									)}
+									{t(`calendar.dialog.tabs.${value}`)}
 								</button>
 							))}
 						</div>
-					)}
+						{showWithWhom && (
+							<div
+								className="calendarNewEntry__tabs calendarDialog__with"
+								role="radiogroup"
+								aria-label={t('calendar.dialog.withWhom')}
+							>
+								{WITH_WHOM.map((value) => (
+									<button
+										key={value}
+										type="button"
+										role="radio"
+										ref={
+											value === 'circle'
+												? circleChoice
+												: undefined
+										}
+										className="calendarNewEntry__tab"
+										aria-checked={withWhom === value}
+										tabIndex={withWhom === value ? 0 : -1}
+										onClick={() => setWithWhom(value)}
+										onKeyDown={onWithWhomKeyDown}
+										data-cy={`calendar-dialog-with-${value}`}
+									>
+										{t(
+											value === 'colleague'
+												? 'calendar.dialog.withColleague'
+												: value === 'circle'
+													? 'groupChat.circle.title'
+													: 'calendar.dialog.withConversation'
+										)}
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+					<div
+						role="tabpanel"
+						id={panelId}
+						aria-labelledby={tabId(shown)}
+					>
+						{circle ? t('groupChat.circle.subtitle') : form.content}
+					</div>
 				</div>
-				<div
-					role="tabpanel"
-					id={panelId}
-					aria-labelledby={tabId(shown)}
-				>
-					{form.content}
-				</div>
-			</div>
+			)}
 		</M3Dialog>
 	);
 };

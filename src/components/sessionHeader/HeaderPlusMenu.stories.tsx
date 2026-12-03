@@ -1,7 +1,8 @@
 /**
  * The 1:1 header "+" as a menu (Frank, 17.11.2026): "Supervisor verwalten"
  * (a colleague watches along, the case stays) and "Beratung übergeben" (the
- * case moves to a colleague). Desktop only, for the assigned counsellor.
+ * case moves to a colleague). Ordinary handover stays on desktop; a
+ * Teamberatung reader can request takeover at every breakpoint.
  */
 import * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -86,6 +87,54 @@ export const SupervisionUnavailable: Story = {
 /** The agency answer is still loading: supervision waits, handover is ready. */
 export const SupervisionStillLoading: Story = {
 	args: { supervisionAvailable: false }
+};
+
+/**
+ * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case.
+ * "Fall übernehmen" replaces "Beratung übergeben"; the advice seeker must agree.
+ */
+export const TeamberatungTakeover: Story = {
+	args: {
+		supervisionAvailable: false,
+		supervisionUnavailableLabel:
+			'Supervisor hinzufügen – hier nicht verfügbar',
+		onHandover: undefined,
+		teamTakeover: { pending: false, onRequest: fn() }
+	},
+	play: async ({ args }) => {
+		const menu = await within(document.body).findByRole('menu');
+		const items = within(menu).getAllByRole('menuitem');
+		await expect(items).toHaveLength(2);
+		await expect(items[1]).toHaveTextContent('Fall übernehmen');
+		await expect(items[1]).toBeEnabled();
+		items[1].click();
+		await expect(args.teamTakeover?.onRequest).toHaveBeenCalled();
+	}
+};
+
+/** A reading colleague can request the same takeover from a phone. */
+export const TeamberatungTakeoverPhone: Story = {
+	...TeamberatungTakeover,
+	globals: { viewport: { value: 'phone390', isRotated: false } }
+};
+
+/** The takeover waits for the advice seeker's answer: grey, says so. */
+export const TeamberatungTakeoverPending: Story = {
+	args: {
+		supervisionAvailable: false,
+		supervisionUnavailableLabel:
+			'Supervisor hinzufügen – hier nicht verfügbar',
+		onHandover: undefined,
+		teamTakeover: { pending: true, onRequest: fn() }
+	},
+	play: async () => {
+		const menu = await within(document.body).findByRole('menu');
+		const takeover = within(menu).getAllByRole('menuitem')[1];
+		await expect(takeover).toBeDisabled();
+		await expect(takeover).toHaveTextContent(
+			'Wartet auf die Zustimmung der ratsuchenden Person'
+		);
+	}
 };
 
 export const KeyboardFocus: Story = {

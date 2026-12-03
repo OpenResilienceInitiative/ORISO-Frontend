@@ -1,7 +1,11 @@
 // @vitest-environment oriso-jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { endpoints } from '../../resources/scripts/endpoints';
-import { createFakeRestBackend } from './FakeRestBackend';
+import {
+	createFakeRestBackend,
+	PRACTICE_TIMELINE_DRAFT_SCOPE
+} from './FakeRestBackend';
+import { practiceAcceptedSessionRoute } from '../practiceRoutes';
 import { practiceCounsellorFixture } from '../fixtures/practiceCounsellorFixture';
 import {
 	PRACTICE_AGENCY_ID,
@@ -1262,6 +1266,88 @@ describe('FakeRestBackend: the practice calendar (FE#2545)', () => {
 	});
 });
 
+describe('FakeRestBackend: the practice timeline (FE#2545)', () => {
+	const scope = `scope:${PRACTICE_MAIN_ROOM_ID}|thread:main`;
+	const list = `${endpoints.userDrafts}?page=0&perPage=200`;
+	const single = `${endpoints.userDrafts}/single?scopeKey=${encodeURIComponent(scope)}`;
+	const now = () => Date.parse('2026-11-25T10:00:00Z');
+	const timeline = () => backendFor({ start: 'timeline', now });
+
+	it('starts on the accepted case with one unsent practice draft to the advice seeker', async () => {
+		const backend = timeline();
+		expect(backend.getCase().session.status).toBe(2);
+		const { items } = await json(await backend.handle(new Request(list)));
+		expect(items).toEqual([
+			{
+				scopeKey: scope,
+				text: script.texts.counsellorDraft,
+				actionPath: practiceAcceptedSessionRoute(),
+				title: script.cast.asker.displayName,
+				sourceSessionId: PRACTICE_ENQUIRY_SESSION_ID,
+				roomRef: PRACTICE_MAIN_ROOM_ID,
+				threadRootId: null,
+				updatedAt: '2026-11-25T09:55:00.000Z'
+			}
+		]);
+		expect(PRACTICE_TIMELINE_DRAFT_SCOPE).toBe(scope);
+		expect(
+			await json(await backend.handle(new Request(single)))
+		).toMatchObject({ text: script.texts.counsellorDraft });
+	});
+
+	it('continues and discards the draft in memory only', async () => {
+		const backend = timeline();
+		await backend.handle(
+			send(
+				`${endpoints.userDrafts}?scopeKey=${encodeURIComponent(scope)}`,
+				'PATCH',
+				{ text: `${script.texts.counsellorDraft} Gern.` }
+			)
+		);
+		expect(
+			await json(await backend.handle(new Request(single)))
+		).toMatchObject({
+			text: `${script.texts.counsellorDraft} Gern.`,
+			// Stamped on save, as the server does: the Zeitstrahl sorts by it.
+			updatedAt: '2026-11-25T10:00:00.000Z'
+		});
+		await backend.handle(
+			send(
+				`${endpoints.userDrafts}?scopeKey=${encodeURIComponent(scope)}`,
+				'DELETE'
+			)
+		);
+		expect(
+			(await json(await backend.handle(new Request(list)))).items
+		).toEqual([]);
+		backend.reset();
+		expect(
+			(await json(await backend.handle(new Request(list)))).items
+		).toHaveLength(1);
+	});
+
+	it('seeds no draft for the other starts, and keeps the event feed empty for the real provider', async () => {
+		for (const start of [
+			'enquiry',
+			'acceptedCase',
+			'liveChat',
+			'groupCircle'
+		] as const) {
+			const backend = backendFor({ start });
+			expect(
+				(await json(await backend.handle(new Request(list)))).items
+			).toEqual([]);
+		}
+		const { items, unreadCount } = await json(
+			await timeline().handle(
+				new Request(`${endpoints.eventNotifications}?page=0&perPage=20`)
+			)
+		);
+		expect(items).toEqual([]);
+		expect(unreadCount).toBe(0);
+	});
+});
+
 describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 	const supervisorsUrl = `${endpoints.sessionBase}/${ID}/supervisors`;
 	const colleagues = `${endpoints.calendarBase}/colleagues`;
@@ -1424,6 +1510,112 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 		]);
 	});
 
+	it('edits the saved practice meeting in place without booking it twice', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		let clock = Date.parse(slot.start) - 86400000;
+		const backend = backendFor({
+			start: 'supervision',
+			now: () => clock,
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueId = script.cast.supervisor.id;
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueId, ...slot, kind: 'PHONE' })
+			)
+		);
+		const changes = {
+			start: '2026-11-27T09:00:00.000Z',
+			end: '2026-11-27T10:00:00.000Z',
+			kind: 'VIDEO'
+		};
+		const url = meetings + '/' + booked.id;
+		const saved = await json(
+			await backend.handle(
+				send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+			)
+		);
+		expect(saved).toEqual({ ...booked, ...changes });
+		const denied = await backend.handle(
+			send(url, 'PUT', { ...slot, colleagueIds: ['outside'] })
+		);
+		expect(denied?.ok).toBe(false);
+		clock = Date.parse(changes.start);
+		const stale = await backend.handle(
+			send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+		);
+		expect(stale?.status).toBe(409);
+
+		const list = await json(
+			await backend.handle(
+				new Request(
+					endpoints.calendarBase +
+						'/entries?from=2026-11-23&to=2026-11-30'
+				)
+			)
+		);
+		expect(list).toEqual([saved]);
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+		expect(
+			await backend.handle(
+				send(meetings + '/real-id', 'PUT', {
+					...changes,
+					colleagueIds: [colleagueId]
+				})
+			)
+		).toBeNull();
+	});
+
+	it('retains both assigned practice supervisors across a team booking and edit', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		const clock = Date.parse(slot.start) - 86400000;
+		const backend = backendFor({
+			start: 'supervision',
+			now: () => clock,
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueIds = [
+			script.cast.supervisor.id,
+			script.cast.secondSupervisor.id
+		];
+		await backend.handle(
+			send(supervisorsUrl, 'POST', {
+				supervisorConsultantId: colleagueIds[1],
+				notes: 'Team'
+			})
+		);
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueIds, ...slot, kind: 'VIDEO' })
+			)
+		);
+		const roster = [
+			script.cast.supervisor,
+			script.cast.secondSupervisor
+		].map((p) => ({
+			id: p.id,
+			displayName: p.displayName,
+			status: 'PENDING'
+		}));
+		expect(booked.invitees).toEqual(roster);
+		const update = await json(
+			await backend.handle(
+				send(meetings + '/' + booked.id, 'PUT', {
+					colleagueIds,
+					...slot,
+					kind: 'PHONE'
+				})
+			)
+		);
+		expect(update).toMatchObject({
+			id: booked.id,
+			kind: 'PHONE',
+			invitees: roster
+		});
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+	});
 	it('books an appointment with the case supervisor in memory, without an internal chat, and tells the run', async () => {
 		const onSupervisorAppointmentBooked = vi.fn();
 		const backend = backendFor({

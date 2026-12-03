@@ -47,6 +47,7 @@ import { useE2EEViewElements } from '../../hooks/useE2EEViewElements';
 import { useTimeoutOverlay } from '../../hooks/useTimeoutOverlay';
 import { resolveSessionRoomRouteId } from '../../utils/matrixRoomUtils';
 import { notifySessionSupervisorsChanged } from './sessionSupervisorsRefresh';
+import { useBottomBarClearance } from '../m3Snackbar/composerClearance';
 import { SessionItemInterface } from '../../globalState/interfaces';
 import {
 	OVERLAY_E2EE,
@@ -474,10 +475,19 @@ export const AcceptAssign = ({
 		type: BUTTON_TYPES.PRIMARY
 	};
 
+	const showBar = Boolean(
+		activeSession.isEnquiry || secondaryAction || canReject
+	);
+	// Dev test 2 Dec 2026: after a reload the floating recovery notice lay
+	// over "Anfrage annehmen". It rests above this bar, as above a composer.
+	const barRef = useRef<HTMLDivElement>(null);
+	useBottomBarClearance(barRef, showBar);
+
 	return (
 		<>
-			{(activeSession.isEnquiry || secondaryAction || canReject) && (
+			{showBar && (
 				<div
+					ref={barRef}
 					className={`session__acceptance messageItem${secondaryAction ? ' session__acceptance--withTeamAction' : ''}`}
 				>
 					{(activeSession.isEnquiry || canReject) && (

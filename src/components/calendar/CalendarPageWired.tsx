@@ -46,6 +46,7 @@ import {
 	apiAcceptColleagueAppointment,
 	apiCancelColleagueAppointment,
 	apiCreateColleagueAppointment,
+	apiUpdateColleagueAppointment,
 	apiDeclineColleagueAppointment,
 	apiGetCalendarAutoAccept,
 	apiSetCalendarAutoAccept,
@@ -106,6 +107,18 @@ import {
 	type OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import { useDirectInvitationSetup } from '../conversationCreate/directLink/DirectLinkCreateCard';
+import {
+	CalendarCircle,
+	CalendarCircleSettings,
+	type CalendarCircleDraft
+} from '../conversationCreate/CreateConversationView';
+import { useTenant } from '../../globalState';
+import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
+import {
+	getAuthenticatedPreferenceIdentity,
+	subscribeToAuthenticatedTenant
+} from '../../utils/authenticatedTenant';
+import { getConversationFormatAvailability } from '../conversationCreate/formatAvailability';
 import { CREATE_CHAT_PATH } from '../app/routePaths';
 import { useDirectLinkTopics } from '../conversationCreate/directLink/useDirectLinkTopics';
 import { invitationErrorEntry } from '../directInvitation/invitationErrorSnackbar';
@@ -272,6 +285,56 @@ const CALL_OF_APPOINTMENT: Record<AppointmentKind, CallKind | undefined> = {
 };
 
 export const CalendarPageWired = () => {
+	const { userData } = useContext(UserDataContext);
+	const tenant = useTenant();
+	const consultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
+	const formats = useCounsellorAgencyFormats(consultant);
+	const identity = React.useSyncExternalStore(
+		subscribeToAuthenticatedTenant,
+		getAuthenticatedPreferenceIdentity
+	);
+	const canCreateCircle = getConversationFormatAvailability(
+		tenant,
+		formats.agencies
+	).circle;
+	// Both entry paths store private draft data in descendants. Changing account,
+	// tenant or agency reach must discard it before rendering the new viewer.
+	const scope = JSON.stringify([
+		identity,
+		userData?.userId,
+		tenant?.id,
+		consultant,
+		canCreateCircle,
+		(userData?.agencies ?? [])
+			.map((agency) => agency.id)
+			.sort((a, b) => a - b),
+		formats.agencies
+			.filter(
+				(agency) =>
+					getConversationFormatAvailability(tenant, [agency]).circle
+			)
+			.map((agency) => agency.id)
+			.sort((a, b) => a - b)
+	]);
+	return (
+		<ScopedCalendar
+			key={scope}
+			formats={formats}
+			canCreateCircle={canCreateCircle}
+		/>
+	);
+};
+
+const ScopedCalendar = ({
+	formats,
+	canCreateCircle
+}: {
+	formats: ReturnType<typeof useCounsellorAgencyFormats>;
+	canCreateCircle: boolean;
+}) => {
 	const navigate = useNavigate();
 	// Phone and tablet share the phone layout up to 960 px; below the
 	// shared $fromMedium (600 px) it is a phone with at most three days.
@@ -763,7 +826,9 @@ export const CalendarPageWired = () => {
 			// With a colleague (FE#2305): UserService opens the internal chat
 			// of the two; the notice there tells the colleague.
 			const created = await apiCreateColleagueAppointment({
-				colleagueId: first.colleagueId,
+				...(first.colleagueIds
+					? { colleagueIds: first.colleagueIds }
+					: { colleagueId: first.colleagueId }),
 				start: first.start.toISOString(),
 				end: first.end.toISOString(),
 				kind: kindToApi(first.kind ?? 'video')
@@ -832,6 +897,9 @@ export const CalendarPageWired = () => {
 	/* FE#2510 *2: "Neuer Eintrag" without a date — door A's open link. */
 	const createOpenLink = (preset: OpenLinkPreset) =>
 		navigate(CREATE_CHAT_PATH, { state: toOpenLinkPresetState(preset) });
+	const [circle, setCircle] = useState<CalendarCircleDraft>();
+	const createCircle = (names: string[], slot?: { start: Date; end: Date }) =>
+		setCircle({ names, slot });
 
 	const move = async (entry: CalendarEntry, start: Date, end: Date) => {
 		const slot = {
@@ -861,6 +929,47 @@ export const CalendarPageWired = () => {
 				);
 				await notice('moved', entry.sessionId, start, end, entry);
 			}
+		} finally {
+			afterChange();
+		}
+	};
+
+	/**
+	 * #2733: the edit dialog saves time and Art in one reschedule; the
+	 * conversation hears "verschoben" only when the time changed.
+	 */
+	const edit = async (
+		entry: CalendarEntry,
+		start: Date,
+		end: Date,
+		kind?: AppointmentKind
+	) => {
+		if (entry.sessionId === undefined) return;
+		const slot: Parameters<typeof apiMoveSessionAppointment>[2] = {
+			startTime: start.toISOString(),
+			endTime: end.toISOString()
+		};
+		if (kind) slot.kind = kindToApi(kind);
+		const timeChanged =
+			new Date(entry.start).getTime() !== start.getTime() ||
+			new Date(entry.end).getTime() !== end.getTime();
+		const edited = (all: CalendarEntry[]) =>
+			all.map((e) =>
+				e.id === entry.id
+					? {
+							...e,
+							start: slot.startTime,
+							end: slot.endTime,
+							kind: kind ?? e.kind
+						}
+					: e
+			);
+		setOwn(edited);
+		setNearby(edited);
+		try {
+			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
+			if (timeChanged)
+				await notice('moved', entry.sessionId, start, end, entry);
 		} finally {
 			afterChange();
 		}
@@ -1309,13 +1418,18 @@ export const CalendarPageWired = () => {
 	 * for these days. The profile and the calendar both read it back.
 	 */
 	const saveAbsence = (draft: AbsenceDraft) =>
-		apiSetAbsence(true, draft.message, {
-			start: draft.start,
-			end: draft.end
-		})
+		apiSetAbsence(
+			true,
+			draft.message,
+			// #2500: an absence without dates is stored without days; the weekly
+			// extension and the cancelling are UserService's.
+			draft.kind === 'dated'
+				? { start: draft.start, end: draft.end }
+				: undefined
+		)
 			.then(() => reloadUserData?.())
 			.then(() => reloadEntries());
-	const absence =
+	const absence: Partial<AbsenceDraft> | undefined =
 		consultant && (userData?.absenceStart || userData?.absenceEnd)
 			? {
 					start: userData.absenceStart ?? undefined,
@@ -1323,7 +1437,11 @@ export const CalendarPageWired = () => {
 					message: userData.absenceMessage ?? ''
 				}
 			: consultant
-				? { message: userData?.absenceMessage ?? '' }
+				? {
+						// #2500: an absence switched on without days is the weekly one.
+						kind: userData?.absent ? 'weekly' : undefined,
+						message: userData?.absenceMessage ?? ''
+					}
 				: undefined;
 
 	// CalendarPage shows only the colleagues switched on.
@@ -1420,6 +1538,16 @@ export const CalendarPageWired = () => {
 
 	return (
 		<>
+			{circle && canCreateCircle && (
+				<CalendarCircle
+					agencies={formats.agencies}
+					draft={circle}
+					close={() => {
+						setCircle(undefined);
+						reloadEntries();
+					}}
+				/>
+			)}
 			<CalendarPage
 				besidePanel={freeTimesPanel}
 				linksPanel={consultant ? <CalendarLinksSection /> : undefined}
@@ -1480,8 +1608,71 @@ export const CalendarPageWired = () => {
 				onCreateOpenLink={
 					consultant && allowGuestInvite ? createOpenLink : undefined
 				}
+				renderCircle={
+					consultant && canCreateCircle
+						? (slot, back, done, onSubmittingChange) => (
+								<CalendarCircleSettings
+									agencies={formats.agencies}
+									draft={{ slot, names: [] }}
+									back={back}
+									onSubmittingChange={onSubmittingChange}
+									close={() => {
+										done();
+										reloadEntries();
+									}}
+								/>
+							)
+						: undefined
+				}
+				onCreateCircle={
+					consultant && canCreateCircle ? createCircle : undefined
+				}
 				onMove={consultant ? move : undefined}
+				onEditAppointment={consultant ? edit : undefined}
 				onCancelAppointment={consultant ? cancel : undefined}
+				onEditMeeting={
+					consultant
+						? async (entry, draft) => {
+								const updated =
+									await apiUpdateColleagueAppointment(
+										entry.id,
+										{
+											colleagueIds:
+												draft.colleagueIds ?? [
+													draft.colleagueId!
+												],
+											start: draft.start.toISOString(),
+											end: draft.end.toISOString(),
+											kind: kindToApi(
+												draft.kind ?? 'video'
+											)
+										}
+									);
+								afterChange();
+								const previousStart = new Date(entry.start),
+									previousEnd = new Date(entry.end);
+								const moved =
+									previousStart.getTime() !==
+										draft.start.getTime() ||
+									previousEnd.getTime() !==
+										draft.end.getTime();
+								if (
+									moved &&
+									updated.matrixRoomId &&
+									updated.chatId != null
+								)
+									await sendNotice({
+										kind: 'moved',
+										start: draft.start,
+										end: draft.end,
+										previousStart,
+										previousEnd,
+										sessionId: updated.chatId,
+										matrixRoomId: updated.matrixRoomId
+									});
+							}
+						: undefined
+				}
 				onAnswerMeeting={consultant ? answerMeeting : undefined}
 				autoAcceptIds={autoAcceptIds}
 				onSaveAutoAccept={

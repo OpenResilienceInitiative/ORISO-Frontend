@@ -39,11 +39,10 @@ vi.mock('react-router-dom', async () => {
 
 const payload = { topic: 'Test' } as unknown as groupChatSettings;
 
+const dispatch = vi.fn();
 const wrapper = ({ children }: { children: React.ReactNode }) => (
 	<MemoryRouter>
-		<SessionsDataContext.Provider
-			value={{ sessions: [], dispatch: vi.fn() } as any}
-		>
+		<SessionsDataContext.Provider value={{ sessions: [], dispatch } as any}>
 			{children}
 		</SessionsDataContext.Provider>
 	</MemoryRouter>
@@ -65,6 +64,50 @@ describe('useCreateChatSubmit', () => {
 		});
 
 		expect(apiCreateGroupChat).toHaveBeenCalledTimes(1);
+	});
+
+	it('ignores a create response after its calendar scope is gone', async () => {
+		const request =
+			Promise.withResolvers<
+				Awaited<ReturnType<typeof apiCreateGroupChat>>
+			>();
+		vi.mocked(apiCreateGroupChat).mockReturnValueOnce(request.promise);
+		const onSuccess = vi.fn();
+		const { result, unmount } = renderHook(() => useCreateChatSubmit(), {
+			wrapper
+		});
+		act(() => result.current.submit(payload, { onSuccess }));
+		unmount();
+		await act(async () => request.resolve({ matrixRoomId: 'old-room' }));
+		expect(onSuccess).not.toHaveBeenCalled();
+		expect(apiGetSessionRoomsByRoomIds).not.toHaveBeenCalled();
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it('ignores a room refresh after its calendar scope is gone', async () => {
+		vi.mocked(apiCreateGroupChat).mockResolvedValueOnce({
+			matrixRoomId: 'old-room'
+		});
+		const refresh =
+			Promise.withResolvers<
+				Awaited<ReturnType<typeof apiGetSessionRoomsByRoomIds>>
+			>();
+		vi.mocked(apiGetSessionRoomsByRoomIds).mockReturnValueOnce(
+			refresh.promise
+		);
+		const holdAfterSuccess = vi.fn();
+		const { result, unmount } = renderHook(() => useCreateChatSubmit(), {
+			wrapper
+		});
+		await act(async () =>
+			result.current.submit(payload, { holdAfterSuccess })
+		);
+		expect(apiGetSessionRoomsByRoomIds).toHaveBeenCalledOnce();
+		unmount();
+		await act(async () => refresh.resolve({ sessions: [] }));
+		expect(dispatch).not.toHaveBeenCalled();
+		expect(holdAfterSuccess).not.toHaveBeenCalled();
+		expect(navigate).not.toHaveBeenCalled();
 	});
 
 	it('routes to the update endpoint when a groupChatId is passed', async () => {

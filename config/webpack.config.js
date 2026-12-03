@@ -18,6 +18,7 @@ const ESLintPlugin = require('eslint-webpack-plugin');
 const paths = require('./paths');
 const modules = require('./modules');
 const getClientEnvironment = require('./env');
+const { sassOptions } = require('./sassOptions');
 const ModuleNotFoundPlugin = require('react-dev-utils/ModuleNotFoundPlugin');
 const ForkTsCheckerWebpackPlugin =
 	process.env.TSC_COMPILE_ON_ERROR === 'true'
@@ -149,6 +150,9 @@ module.exports = function (webpackEnv) {
 									stage: 3
 								}
 							],
+							// px text sizes → rem, so Profil → Anzeige → Textgröße
+							// (root font-size) reaches every text (see the file).
+							require('./fontPxToRem'),
 							// Adds PostCSS Normalize as the reset css with default options,
 							// so that it honors browserslist config in package.json
 							// which in turn let's users customize the target behavior as per their needs.
@@ -195,6 +199,7 @@ module.exports = function (webpackEnv) {
 							}
 							return `${newContent} ${content}`;
 						},
+						sassOptions,
 						sourceMap: true
 					}
 				}

@@ -25,14 +25,28 @@ $room-header-gap: 6px;
 // `sidePanel.styles.scss` (PanelHeader) mirrors it so both hairlines still
 // end on the same y (T3).
 $room-header-gap-top: 2px;
+
+// Frank, 2 Dec 2026: the avatar circles (48 px with their ring) sat 2 px
+// above the hairline. The row moves 4 px up and keeps 10 px below; the
+// hairline stays on the same y (12 + 2 + 40 + 10 = 64, T3), mirrored in
+// `sidePanel.styles.scss`.
+$room-header-inset-top: 12px;
+$room-header-gap-bottom: 10px;
 $room-header-back-size: 28px;
 $room-header-back-gap: 8px;
 
 .sessionInfo {
+	// Frank, 2 Dec 2026: the pennants (topic, handover, appointments) hang
+	// below the header into the timeline's band; the timeline is a later,
+	// positioned sibling with its own background and painted over the
+	// bubble that peeks out below a pennant ("Übergabe angeboten" was cut
+	// off). The header now stacks above the timeline.
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	padding: $room-header-inset $room-header-inset 0;
+	padding: $room-header-inset-top $room-header-inset 0;
 	background-color: var(--m3-surface-container-lowest, #fff);
 	box-sizing: border-box;
 
@@ -50,7 +64,7 @@ $room-header-back-gap: 8px;
 		align-items: center;
 		box-sizing: content-box;
 		margin-left: 0;
-		padding: $room-header-gap-top 0 $room-header-gap;
+		padding: $room-header-gap-top 0 $room-header-gap-bottom;
 
 		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
 		// so it takes their colour in every scheme (light: the same pale
@@ -226,6 +240,30 @@ $room-header-back-gap: 8px;
 			flex: 1 1 auto;
 			min-width: 0;
 			overflow: hidden;
+		}
+
+		// Name + role open the Ratsuchendenprofil (Frank, 2 Dec 2026). The
+		// link takes no room of its own: no padding, no margin, so the title
+		// keeps its 6 px after the avatars, and at 200 % in a narrow pane the
+		// link shrinks with the title instead of becoming an 8 px sliver next
+		// to the "+2" (WCAG 2.5.8). The hover tint and the focus ring are
+		// painted outside the box (shadow, outline offset), never moving it.
+		> a.sessionInfo__profileLink {
+			// As wide as the name, not the whole row.
+			flex: 0 1 auto;
+			border-radius: 4px;
+			color: inherit;
+			text-decoration: none;
+
+			&:hover {
+				$tint: var(--m3-surface-container-high, #ebe7e7);
+				background: $tint;
+				box-shadow: 0 0 0 4px $tint;
+			}
+
+			&:focus-visible {
+				@include control-focus-ring(4px);
+			}
 		}
 
 		h3 {
@@ -688,6 +726,7 @@ $room-header-back-gap: 8px;
 }
 
 .chatroomMainInteractionIcon {
+	/*! text-size: fixed-box - header icons in the fixed 40px row (calls, menu, title share it); not text */
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -702,6 +741,7 @@ $room-header-back-gap: 8px;
 	box-sizing: border-box;
 
 	&--withAdd {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		min-width: 76px;
 		padding: 0 12px 0 4px;
 		background: var(--m3-secondary-container, #646d78);
@@ -718,6 +758,7 @@ $room-header-back-gap: 8px;
 	// and radius, so a box showed a dark square behind the "+" (Frank,
 	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
 		height: 32px;
 		border-radius: 50%;
@@ -790,6 +831,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__addContent {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
@@ -809,6 +851,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__addImage {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 20px;
 		height: 20px;
 		display: block;
@@ -824,6 +867,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__type {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: inline-flex;
@@ -838,6 +882,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__typeMask {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
@@ -856,6 +901,7 @@ $room-header-back-gap: 8px;
 	}
 
 	&__typeGenerated {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
@@ -922,20 +968,21 @@ $room-header-back-gap: 8px;
 	}
 
 	.sessionInfo__username h3 {
-		font-size: calc(
-			var(--conversation-header-title-size, 1.125rem) *
-				var(--oriso-personal-text-scale, 1)
-		);
+		font-size: var(--conversation-header-title-size, 1.125rem);
 	}
 
 	&:not(:has(.sessionInfo__username--groupChat)) .sessionInfo__headerWrapper {
 		height: max(
 			#{$room-header-row},
-			calc(
-				var(--conversation-header-title-size, 1.125rem) *
-					var(--oriso-personal-text-scale, 1) * 1.2
-			)
+			calc(var(--conversation-header-title-size, 1.125rem) * 1.2)
 		);
+	}
+
+	// Name over role: the row grows with a larger personal text size
+	// instead of cutting the role line.
+	// (name 1.25rem + role 1rem; the 48 px avatar ring may overhang as before).
+	.sessionInfo__headerWrapper:has(.fittedHeaderTitle--withSubtitle) {
+		height: max(#{$room-header-row}, 2.25rem);
 	}
 
 	.sessionInfo__metaInfo {
@@ -949,7 +996,7 @@ $room-header-back-gap: 8px;
 		box-sizing: border-box;
 		min-inline-size: 0;
 		max-inline-size: 100%;
-		font-size: calc(0.75rem * var(--oriso-personal-text-scale, 1));
+		font-size: 0.75rem;
 		line-height: 1.333;
 		white-space: nowrap;
 		overflow: hidden;

@@ -290,8 +290,13 @@ const OrisoTimeDial = ({
 							position: 'absolute',
 							left: `${left}px`,
 							top: `${top}px`,
+							// Width plus aspect ratio, no px height: the text-size
+							// plugin keeps this box at 48 px, because positionFor()
+							// and applyPointer() place and hit-test it in fixed
+							// dial px. A grown box would drift off its click target.
 							width: `${NUMBER_SIZE}px`,
-							height: `${NUMBER_SIZE}px`,
+							aspectRatio: '1 / 1',
+							minHeight: 0,
 							borderRadius: '50%',
 							display: 'flex',
 							alignItems: 'center',

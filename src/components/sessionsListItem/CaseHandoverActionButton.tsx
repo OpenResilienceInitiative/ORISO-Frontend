@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { MenuBackdrop } from '../chatMenuDropdown/MenuBackdrop';
+import { handleMenuKeyDown } from '../chatMenuDropdown/ChatMenuDropdown';
 import {
 	CARD_MENU_BACKDROP_LAYER,
 	CARD_MENU_LAYER
@@ -18,7 +19,8 @@ import './sessionsListItem.styles';
  *
  * Two modes:
  * - Default: outlined "Request access" (status pills for awaiting, granted,
- *   denied); the chevron opens a menu with "Select multiple conversations".
+ *   denied), without a chevron. ADR-024 #7 removed "Select multiple
+ *   conversations": the case-handover search already starts in selection mode.
  * - Batch (FE#1725): the main segment is the shared M3 checkbox "Select"
  *   — outlined while unselected, filled primary once selected. Granted or
  *   pending cases show their status pill and cannot be selected. FE#2040:
@@ -47,8 +49,14 @@ export interface CaseHandoverActionLabels {
 	accessDenied: string;
 	selectCase: string;
 	menuLabel: string;
-	selectMultipleTitle: string;
-	selectMultipleDescription: string;
+}
+
+/** One option of the select button's menu in batch mode. */
+export interface CaseHandoverMenuItem {
+	key: string;
+	title: string;
+	description?: string;
+	onSelect: () => void;
 }
 
 interface CaseHandoverActionButtonProps {
@@ -70,7 +78,21 @@ interface CaseHandoverActionButtonProps {
 	/** Product-tour anchor on the split button (first card only). */
 	tourTarget?: string;
 	onToggleSelect?: () => void;
-	onSelectMultiple?: () => void;
+	/**
+	 * `compact` (40px) beside Mail/Video; `xsmall` (32px, full width) in the
+	 * card's row below its text, the same row and size as an appointment.
+	 */
+	size?: 'compact' | 'xsmall';
+	/**
+	 * Batch mode (Frank, 2 Dec 2026): the select button's chevron menu, e.g.
+	 * "Alle Fälle von <Berater:in> auswählen". Without items there is no chevron.
+	 */
+	batchMenuItems?: CaseHandoverMenuItem[];
+	/**
+	 * Batch mode, pending or granted (ADR-024): the grey status button's menu,
+	 * e.g. "Anfrage zurückziehen" or "Fall öffnen".
+	 */
+	statusMenuItems?: CaseHandoverMenuItem[];
 }
 
 const IconCheckSmall = () => (
@@ -100,17 +122,6 @@ const IconLockedSmall = () => (
 	</svg>
 );
 
-// Menu-item leading icon (ORISO icon master file): check_box_400_24px for
-// "Select multiple conversations". currentColor inherits the menu text colour.
-const IconCheckBoxMenu = () => (
-	<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-		<path
-			d="M8.83333 13.5L14.7083 7.625L13.5417 6.45833L8.83333 11.1667L6.45833 8.79167L5.29167 9.95833L8.83333 13.5ZM4.16667 17.5C3.70833 17.5 3.31597 17.3368 2.98958 17.0104C2.66319 16.684 2.5 16.2917 2.5 15.8333V4.16667C2.5 3.70833 2.66319 3.31597 2.98958 2.98958C3.31597 2.66319 3.70833 2.5 4.16667 2.5H15.8333C16.2917 2.5 16.684 2.66319 17.0104 2.98958C17.3368 3.31597 17.5 3.70833 17.5 4.16667V15.8333C17.5 16.2917 17.3368 16.684 17.0104 17.0104C16.684 17.3368 16.2917 17.5 15.8333 17.5H4.16667Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
 const STATE_ICON: Record<CaseHandoverActionState, React.ComponentType | null> =
 	{
 		requestAccess: IconLockedSmall,
@@ -130,7 +141,9 @@ export const CaseHandoverActionButton = ({
 	onRequestAccess,
 	tourTarget,
 	onToggleSelect,
-	onSelectMultiple
+	size = 'compact',
+	batchMenuItems,
+	statusMenuItems
 }: CaseHandoverActionButtonProps) => {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement | null>(null);
@@ -167,6 +180,8 @@ export const CaseHandoverActionButton = ({
 		const handleEscape = (event: KeyboardEvent) => {
 			if (event.key === 'Escape') {
 				setMenuOpen(false);
+				// Back to the chevron that opened it (menu button pattern).
+				toggleRef.current?.focus();
 			}
 		};
 		document.addEventListener('mousedown', handleOutsidePointer);
@@ -177,6 +192,14 @@ export const CaseHandoverActionButton = ({
 			document.removeEventListener('touchstart', handleOutsidePointer);
 			document.removeEventListener('keydown', handleEscape);
 		};
+	}, [menuOpen]);
+
+	// Keyboard users land on the first item when the menu opens.
+	useEffect(() => {
+		if (!menuOpen) return;
+		menuRef.current
+			?.querySelector<HTMLElement>('[role="menuitem"]')
+			?.focus({ preventScroll: true });
 	}, [menuOpen]);
 
 	// Granted/pending cases cannot be requested again, in either mode.
@@ -194,19 +217,21 @@ export const CaseHandoverActionButton = ({
 					? labels.accessDenied
 					: labels.requestAccess;
 	const StateIcon = STATE_ICON[state];
-	// Explicit variants: outlined = not chosen, primary = selected.
+	// Explicit variants: outlined = not chosen, tonal = selected, the same
+	// chosen state as an appointment split button. Pending and granted in the
+	// search are tonal too — our variant, no own colours (Frank, 2 Dec 2026).
 	const variant: SplitButtonVariant =
-		isSelection && selected ? 'primary' : 'outlined';
+		(isSelection && selected) || (batchMode && isLocked)
+			? 'tonal'
+			: 'outlined';
 
-	const menuItems = [
-		{
-			key: 'selectMultiple',
-			title: labels.selectMultipleTitle,
-			description: labels.selectMultipleDescription,
-			Icon: IconCheckBoxMenu,
-			onSelect: onSelectMultiple
-		}
-	];
+	// Batch mode only (ADR-024): the select button offers "Alle Fälle von …",
+	// pending/granted offer withdraw/open. "Request access" has no chevron.
+	const menuItems: CaseHandoverMenuItem[] = batchMode
+		? isSelection
+			? (batchMenuItems ?? [])
+			: (statusMenuItems ?? [])
+		: [];
 
 	return (
 		<div
@@ -214,6 +239,7 @@ export const CaseHandoverActionButton = ({
 				'sessionsListItem__handoverAction',
 				isStatusPill && 'sessionsListItem__handoverAction--status',
 				isSelection && 'sessionsListItem__handoverAction--select',
+				size === 'xsmall' && 'sessionsListItem__handoverAction--inRow',
 				// Pending/granted pills in the same list take the same free row,
 				// so "Warten auf Freigabe" is not cut next to Mail and Audio.
 				batchMode &&
@@ -244,7 +270,8 @@ export const CaseHandoverActionButton = ({
 				zIndex={CARD_MENU_BACKDROP_LAYER}
 			/>
 			<SplitButton
-				size="compact"
+				size={size}
+				fullWidth={size === 'xsmall'}
 				variant={variant}
 				label={statusLabel}
 				icon={StateIcon ? <StateIcon /> : undefined}
@@ -266,7 +293,9 @@ export const CaseHandoverActionButton = ({
 						: undefined
 				}
 				onToggleMenu={
-					batchMode ? undefined : () => setMenuOpen((open) => !open)
+					menuItems.length > 0
+						? () => setMenuOpen((open) => !open)
+						: undefined
 				}
 				open={menuOpen}
 				menuLabel={labels.menuLabel}
@@ -294,6 +323,12 @@ export const CaseHandoverActionButton = ({
 						// so without this a click on the menu chrome would open
 						// the session card underneath.
 						onClick={(event) => event.stopPropagation()}
+						onKeyDown={(event) => {
+							// Keys stay in the menu (the card moves between cards on
+							// arrows); Escape still reaches the document listener.
+							if (event.key !== 'Escape') event.stopPropagation();
+							handleMenuKeyDown(event);
+						}}
 					>
 						{menuItems.map((item) => (
 							<button
@@ -304,22 +339,21 @@ export const CaseHandoverActionButton = ({
 								onClick={(event) => {
 									event.stopPropagation();
 									setMenuOpen(false);
-									item.onSelect?.();
+									// The chevron keeps focus unless the action moves it.
+									toggleRef.current?.focus();
+									item.onSelect();
 								}}
 								data-cy={`case-handover-menu-${item.key}`}
 							>
-								{item.Icon && (
-									<span className="sessionsListItem__handoverActionMenuItemIcon">
-										<item.Icon />
-									</span>
-								)}
 								<span className="sessionsListItem__handoverActionMenuItemText">
 									<span className="sessionsListItem__handoverActionMenuItemTitle">
 										{item.title}
 									</span>
-									<span className="sessionsListItem__handoverActionMenuItemDescription">
-										{item.description}
-									</span>
+									{item.description && (
+										<span className="sessionsListItem__handoverActionMenuItemDescription">
+											{item.description}
+										</span>
+									)}
 								</span>
 							</button>
 						))}

@@ -61,8 +61,13 @@ export const GroupChatAuthorContentFields = ({
 	 */
 	const rules = value.groupChatRulesTranslations?.[selectedLanguage] || [];
 	const inputSignature = JSON.stringify({ languages, value });
-	const latestInputSignature = useRef(inputSignature);
-	latestInputSignature.current = inputSignature;
+	const latestInputSignature = useRef<string | null>(null);
+	React.useLayoutEffect(() => {
+		latestInputSignature.current = inputSignature;
+		return () => {
+			latestInputSignature.current = null;
+		};
+	}, [inputSignature]);
 	const idPrefix = React.useId().replace(/:/g, '');
 	const tabIdFor = (language: string) =>
 		`${idPrefix}-group-chat-author-tab-${language}`;

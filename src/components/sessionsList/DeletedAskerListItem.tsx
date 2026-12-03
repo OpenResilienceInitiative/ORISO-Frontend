@@ -23,7 +23,9 @@ const ARCHIVE_ONLY_MENU: ChatroomSettingsMenuVisibility = {
 	showDearchive: false,
 	showRequestHelp: false,
 	showChatSettings: false,
-	showLeaveGroup: false
+	showGroupInfo: false,
+	showLeaveGroup: false,
+	showStopGroup: false
 };
 
 export const DeletedAskerListItem = ({

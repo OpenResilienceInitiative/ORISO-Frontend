@@ -100,8 +100,8 @@ export const CallEntryIdentity = ({
 		onUsernameChange(typed);
 	};
 	const suggestPassword = () => {
+		// #2783: a generated password stays masked; the eye button shows it.
 		onPasswordChange(generatePassword());
-		setVisible(true);
 	};
 	const suggestAll = () => {
 		const next = regeneratePseudonym(identity, locale);

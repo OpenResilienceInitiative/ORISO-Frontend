@@ -30,6 +30,7 @@ import {
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { slugifyNameFragment } from '../../utils/askerName';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 
 vi.mock('../../api/apiRedeemInviteLink', async () => {
@@ -764,5 +765,92 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);
 		expect(screen.queryByText(/als Beraterin angemeldet/)).toBeNull();
+	});
+});
+
+/* ADR-041 (ORISO-Frontend#2346): only the Frontend rolls guest names. When
+   the context lookup fails, the on-arrival redeem still carries a User-ID
+   from the shared generator, and the courtesy name is that same roll. */
+describe('InviteLink on-arrival redeem without a context', () => {
+	/* toRegistrationUsername: `animal_name_1234`, at most 30 characters. */
+	const GENERATOR_HANDLE = /^[a-z0-9]+(?:_[a-z0-9]+)*_[1-9]\d{3}$/;
+
+	const sessionFor = (username?: string) => ({
+		sessionId: 42,
+		userName: username ?? 'missing',
+		accessToken: 'access-token',
+		refreshToken: 'refresh-token',
+		expiresIn: 300,
+		refreshExpiresIn: 600
+	});
+
+	beforeEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+		localStorage.clear();
+		vi.mocked(apiGetInviteLinkContext).mockRejectedValue(
+			new Error('context unavailable')
+		);
+		vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+		vi.mocked(redeemInviteLink).mockImplementation(
+			async (_token: string, userId?: string) => sessionFor(userId)
+		);
+	});
+
+	it('sends a User-ID rolled by the shared generator with the redeem', async () => {
+		renderInvite();
+
+		await waitFor(() => expect(redeemInviteLink).toHaveBeenCalled());
+		const [token, userId] = vi.mocked(redeemInviteLink).mock.calls[0];
+		expect(token).toBe('token-123');
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(userId!.length).toBeLessThanOrEqual(30);
+		expect(userId).not.toMatch(/^anon/i);
+	});
+
+	it('names the guest with the display spelling of the same roll, never anon_', async () => {
+		renderInvite();
+
+		await waitFor(() =>
+			expect(assignInviteSessionDisplayName).toHaveBeenCalled()
+		);
+		const userId = vi.mocked(redeemInviteLink).mock.calls[0][1]!;
+		const [, , identity] = vi.mocked(assignInviteSessionDisplayName).mock
+			.calls[0];
+		expect(identity?.displayName).toBeTruthy();
+		expect(identity?.displayName).not.toMatch(/anon|Anonym/i);
+		/* Same identity: the handle is built from its animal and name. */
+		expect(
+			userId.startsWith(`${slugifyNameFragment(identity!.animalLabel)}_`)
+		).toBe(true);
+		expect(userId).toContain(slugifyNameFragment(identity!.name));
+		expect(identity!.displayName).toContain(identity!.name);
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
+		);
+		expect(document.body.textContent).not.toMatch(/anon_|Anonymous/);
+	});
+
+	it('rolls again when the name was taken meanwhile (409)', async () => {
+		vi.mocked(redeemInviteLink)
+			.mockRejectedValueOnce(new Response('', { status: 409 }))
+			.mockImplementationOnce(async (_token: string, userId?: string) =>
+				sessionFor(userId)
+			);
+
+		renderInvite();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room').textContent).toBe(
+				'room 42'
+			)
+		);
+		expect(redeemInviteLink).toHaveBeenCalledTimes(2);
+		const [first, second] = vi
+			.mocked(redeemInviteLink)
+			.mock.calls.map(([, userId]) => userId);
+		expect(first).toMatch(GENERATOR_HANDLE);
+		expect(second).toMatch(GENERATOR_HANDLE);
+		expect(second).not.toBe(first);
 	});
 });

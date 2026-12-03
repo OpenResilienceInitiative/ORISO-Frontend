@@ -1593,3 +1593,66 @@ describe('getMyMatrixRoomMembership / onMatrixInitialSync', () => {
 		expect(synced).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe('matrixRoomWindowHoldsStateBeforeMoreHistory (Dev test 2 Dec 2026)', () => {
+	afterEach(() => setMatrixClientServiceRef(null));
+
+	type Fake = { isState: () => boolean };
+	const message: Fake = { isState: () => false };
+	const state: Fake = { isState: () => true };
+	const times = (event: Fake, count: number) =>
+		Array.from({ length: count }, () => event);
+	const withWindow = (events: Fake[], token: string | null = 'older') => {
+		const live = {
+			getEvents: () => events,
+			getPaginationToken: () => token
+		};
+		const room = { roomId: ROOM_ID, getLiveTimeline: () => live };
+		const client = {
+			getRoom: () => room,
+			scrollback: vi.fn(async () => room)
+		};
+		setMatrixClientServiceRef({
+			getClient: () => client,
+			waitUntilReady: async () => {}
+		} as any);
+		return events;
+	};
+	const check = () =>
+		chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+			ROOM_ID
+		);
+
+	it('is true when handover state took message slots of a full sync window', () => {
+		withWindow([...times(message, 16), ...times(state, 4)]);
+		expect(check()).toBe(true);
+	});
+
+	it('is false for one state event beside a full window of messages (#1718)', () => {
+		withWindow([...times(message, 20), state]);
+		expect(check()).toBe(false);
+	});
+
+	it('is false for a window of plain messages (#1718 contract)', () => {
+		withWindow(times(message, 20));
+		expect(check()).toBe(false);
+	});
+
+	it('is false for a young room whose whole history fits the window', () => {
+		withWindow([...times(state, 6), ...times(message, 5)]);
+		expect(check()).toBe(false);
+	});
+
+	it('is false when the window already reaches the start of the room', () => {
+		withWindow([...times(message, 16), ...times(state, 4)], null);
+		expect(check()).toBe(false);
+	});
+
+	it('ignores events that earlier back-pagination added to the live timeline', async () => {
+		const events = withWindow(times(message, 20));
+		await chatTransportService.loadEarlierMatrixRoomMessages(ROOM_ID);
+		// The older page brought room creation state in front of the window.
+		events.unshift(...times(state, 6), ...times(message, 10));
+		expect(check()).toBe(false);
+	});
+});

@@ -173,20 +173,6 @@ $profile-footer-justify-content: center !default;
 				height: $iconSize;
 			}
 		}
-
-		&__personal_link {
-			align-items: center;
-
-			& > span {
-				border: 2px solid;
-				padding: 5px;
-				cursor: pointer;
-			}
-
-			.tooltip {
-				margin-left: 10px;
-			}
-		}
 	}
 
 	&__nav {
@@ -245,32 +231,6 @@ $profile-footer-justify-content: center !default;
 
 		@include breakpoint($fromMedium) {
 			padding: 0 $grid-base-three $grid-base;
-		}
-
-		&__personal_link {
-			&__url {
-				margin-bottom: 0;
-				overflow-wrap: anywhere;
-				user-select: all;
-			}
-
-			& > span,
-			.generateQrCode {
-				margin-right: $grid-base-two;
-			}
-
-			& .button-as-link,
-			.generateQrCode > button {
-				&:focus {
-					outline: $focus-outline;
-					outline-offset: 1px;
-					border-radius: 4px;
-				}
-
-				&:focus:not(:focus-visible) {
-					outline: none;
-				}
-			}
 		}
 	}
 
@@ -875,7 +835,7 @@ $profile-footer-justify-content: center !default;
 		justify-content: center;
 
 		.headline {
-			font-size: calc(1.5rem * var(--oriso-personal-text-scale, 1));
+			font-size: 1.5rem;
 			line-height: 1.33;
 			color: inherit;
 			overflow-wrap: anywhere;
@@ -890,9 +850,64 @@ html[data-oriso-personal-scheme='dark'] .profile__cards {
 	}
 }
 
+// The avatar grid fills the card's width; its own bounded scroll box
+// (avatarPicker.styles.scss) holds any number of motifs.
 .profile__avatarChoice {
-	max-width: 560px;
 	min-width: 0;
+}
+
+// #2734 "Öffentliches Profil": everything advice seekers see, in sections.
+.profile__publicSection {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+
+	& + & {
+		margin-top: 24px;
+		padding-top: 24px;
+		border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+	}
+
+	&__title {
+		margin: 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.profile__avatarChoice {
+		margin-top: 4px;
+	}
+}
+
+// The personal registration link and its name.
+.profile__contactLink {
+	&__description,
+	&__hint {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #44474e);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	&__hint {
+		margin-top: -4px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	&__slugEdit {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	// ProfileValueRow's own sibling margin; the section's gap spaces them here.
+	.profileValueRow + .profileValueRow {
+		margin-top: 0;
+	}
 }
 
 // Inside cards, option labels read as body text, not as brand-red links.

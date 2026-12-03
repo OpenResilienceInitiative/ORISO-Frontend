@@ -24,6 +24,8 @@ import {
 	PRACTICE_MATRIX_SERVER,
 	PRACTICE_CIRCLE_CHAT_ID,
 	PRACTICE_CIRCLE_ROOM_ID,
+	PRACTICE_ENQUIRY_SESSION_ID,
+	PRACTICE_MAIN_ROOM_ID,
 	PRACTICE_NUMERIC_ID_PATTERN,
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID,
@@ -33,6 +35,7 @@ import type { ScriptEngine } from '../script/ScriptEngine';
 import { PracticeBlockedRequestError } from '../networkGuard';
 import { isSafeMethod, redactUrl } from '../requestPolicy';
 import { isPracticeDraftScope } from '../practiceDraftScopes';
+import { practiceAcceptedSessionRoute } from '../practiceRoutes';
 import { REMOTE_DRAFT_INDEX_SCOPE } from '../../services/draftStore';
 import { endpoints } from '../../resources/scripts/endpoints';
 import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
@@ -65,6 +68,12 @@ import type {
 import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
 // The roster as the app reads it: `matrixUserId` is not in the generated DTO.
 import type { Consultant } from '../../api/apiGetAgencyConsultantList';
+
+/**
+ * The Zeitstrahl tour's unsent draft (FE#2545): the composer scope of the
+ * practice conversation's main thread, where the composer finds it again.
+ */
+export const PRACTICE_TIMELINE_DRAFT_SCOPE = `scope:${PRACTICE_MAIN_ROOM_ID}|thread:main`;
 
 export interface FakeRestHooks {
 	onEnquiryAccepted?: (sessionId: number) => void;
@@ -290,6 +299,20 @@ export const createFakeRestBackend = ({
 			now: now()
 		}).practiceCase;
 		drafts = new Map();
+		if (start === 'timeline') {
+			// Written five minutes ago and not sent: the tour finds it in the
+			// Zeitstrahl and continues it in the conversation.
+			drafts.set(PRACTICE_TIMELINE_DRAFT_SCOPE, {
+				scopeKey: PRACTICE_TIMELINE_DRAFT_SCOPE,
+				text: script.texts.counsellorDraft,
+				actionPath: practiceAcceptedSessionRoute(),
+				title: script.cast.asker.displayName,
+				sourceSessionId: PRACTICE_ENQUIRY_SESSION_ID,
+				roomRef: PRACTICE_MAIN_ROOM_ID,
+				threadRootId: null,
+				updatedAt: new Date(now() - 5 * 60_000).toISOString()
+			});
+		}
 		supervisorSeq = 0;
 		circle = null;
 		calendar = [];
@@ -556,28 +579,70 @@ export const createFakeRestBackend = ({
 	 * so the entry names none and the dialog's notice goes to the supervision
 	 * room alone. Nothing reaches a real calendar.
 	 */
-	const bookWithSupervisor = (body: ColleagueAppointmentCreateDTO | null) => {
-		const person = practiceCase.supervisors.some(
-			(s) => s.supervisorConsultantId === body?.colleagueId
+	const saveWithSupervisor = (
+		body: ColleagueAppointmentCreateDTO | null,
+		id?: string
+	) => {
+		if (id) {
+			const existing = calendar.find(
+				(item) =>
+					item.id === id &&
+					item.type === 'APPOINTMENT' &&
+					item.colleagueId &&
+					item.ownerId === counsellor.userId
+			);
+			if (!existing) return new Response(null, { status: 404 });
+			if (Date.parse(existing.start) <= now())
+				return new Response(null, { status: 409 });
+			if (
+				!body ||
+				!(Date.parse(body.start) > now()) ||
+				!(Date.parse(body.end) > Date.parse(body.start))
+			)
+				return new Response(null, { status: 400 });
+		}
+		const ids = body?.colleagueIds ?? [body?.colleagueId];
+		const roster = practiceSupervisors().filter(
+			(person) =>
+				ids.includes(person.id) &&
+				practiceCase.supervisors.some(
+					(s) => s.supervisorConsultantId === person.id
+				)
+		);
+		const [person] = roster;
+		if (
+			!person ||
+			roster.length !== ids.length ||
+			!body?.start ||
+			!body.end
 		)
-			? supervisorPerson(body?.colleagueId)
-			: undefined;
-		if (!person || !body?.start || !body.end) return noContent();
+			return id ? new Response(null, { status: 400 }) : noContent();
 		const entry: CalendarEntryDTO = {
-			id: calendarId('appointment'),
+			id: id ?? calendarId('appointment'),
 			type: 'APPOINTMENT',
 			start: body.start,
 			end: body.end,
 			ownerId: counsellor.userId,
 			kind: body.kind ?? 'VIDEO',
-			title: person.displayName,
+			title: roster.map((p) => p.displayName).join(', '),
+			...(roster.length > 1 && {
+				invitees: roster.map((p) => ({
+					id: p.id,
+					displayName: p.displayName,
+					status: 'PENDING' as const
+				}))
+			}),
 			movable: false,
 			colleagueId: person.id,
 			colleagueName: person.displayName,
 			colleagueStatus: 'PENDING'
 		};
-		calendar = [...calendar, entry];
-		hooks.onSupervisorAppointmentBooked?.(entry);
+		if (id) {
+			calendar = calendar.map((item) => (item.id === id ? entry : item));
+		} else {
+			calendar = [...calendar, entry];
+			hooks.onSupervisorAppointmentBooked?.(entry);
+		}
 		return ok(entry);
 	};
 
@@ -799,7 +864,15 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: calendarPath('/colleague-appointments'),
 			viewWide: true,
-			handle: async ({ body }) => bookWithSupervisor(await body())
+			handle: async ({ body }) => saveWithSupervisor(await body())
+		},
+		{
+			method: 'PUT',
+			path: calendarPath(
+				`/colleague-appointments/${PRACTICE_STRING_SEGMENT}`
+			),
+			handle: async ({ body }, [, id]) =>
+				saveWithSupervisor(await body(), id)
 		},
 		{
 			method: 'GET',
@@ -1505,7 +1578,12 @@ export const createFakeRestBackend = ({
 			duringDrain: isIsolatedDraftRequest,
 			handle: async ({ url, body }) => {
 				const scopeKey = url.searchParams.get('scopeKey') || '';
-				drafts.set(scopeKey, { ...(await body()), scopeKey });
+				// Stamped like the server does: the Zeitstrahl sorts by it.
+				drafts.set(scopeKey, {
+					...(await body()),
+					scopeKey,
+					updatedAt: new Date(now()).toISOString()
+				});
 				return noContent();
 			}
 		},

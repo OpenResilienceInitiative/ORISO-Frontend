@@ -36,8 +36,12 @@ const {
 	groupMembersMock,
 	localeState,
 	apiPutArchiveMock,
-	apiPutGroupChatMock
+	apiPutGroupChatMock,
+	caseHandoverStatusMock
 } = vi.hoisted(() => ({
+	caseHandoverStatusMock: vi.fn<(sessionId: number) => Promise<any>>(() =>
+		Promise.resolve(null)
+	),
 	apiPutArchiveMock: vi.fn(),
 	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
@@ -118,7 +122,8 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 // ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
-	apiGetCaseHandoverStatus: () => Promise.resolve(null),
+	apiGetCaseHandoverStatus: (sessionId: number) =>
+		caseHandoverStatusMock(sessionId),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
 	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
 	apiPutDearchive: () => Promise.resolve()
@@ -419,11 +424,13 @@ const renderItem = (
 	{
 		rail = false,
 		index = 0,
-		datePlacement
+		datePlacement,
+		cardProps = {}
 	}: {
 		rail?: boolean;
 		index?: number;
 		datePlacement?: 'corner' | 'line' | 'off';
+		cardProps?: Record<string, unknown>;
 	} = {}
 ) => {
 	const sessionTypeValue = {
@@ -463,6 +470,7 @@ const renderItem = (
 											defaultLanguage="de"
 											index={index}
 											datePlacement={datePlacement}
+											{...cardProps}
 										/>
 									</SessionListRailProvider>
 								</LegalLinksContext.Provider>
@@ -779,6 +787,85 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.getByTestId('silent-member-eye')).toBeTruthy();
 		expect(await screen.findByTestId('case-handover-action')).toBeTruthy();
 		expect(screen.queryByTestId('supervision-badge')).toBeNull();
+	});
+
+	/* Frank (2 Dec 2026): the eye says "you do not see this", quietly in
+	   grey from the theme, not in a fixed red. */
+	it('draws the silent-member eye in the theme grey, not a fixed red', async () => {
+		renderItem(makeSession(), makeUserData(ME));
+		await nextTick();
+		const mark = screen
+			.getByTestId('silent-member-eye')
+			.closest('[role="img"]') as HTMLElement;
+		expect(mark.className).toContain('sessionsListItem__silentMemberEye');
+		// No inline colour at all: jsdom serialises `#fde8e8` as
+		// `rgb(253, 232, 232)`, so a hex match could never catch the old red.
+		// The colour comes from the class (theme tokens) only.
+		expect(mark.hasAttribute('style')).toBe(false);
+	});
+
+	/* Frank (2 Dec 2026): a locked case found for handover is an ordinary card
+	   with the person's avatar. Shazia on #2708: only that card — a case the
+	   counsellor can already read keeps its eye in the same selection list. */
+	it('in selection mode a locked found case shows its avatar, not the eye', async () => {
+		renderItem(makeSession(), makeUserData(ME), {
+			cardProps: { caseHandoverBatchMode: true }
+		});
+		await nextTick();
+		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
+	});
+
+	/* FE#2716: the appointment in the Mail row starts at the card edge and
+	   sits half the gap above the select row — only on a found case in
+	   selection mode, never on an ordinary card or the single-case action. */
+	describe('appointment in the Mail row (FE#2716)', () => {
+		const appointmentAction = () => (
+			<button type="button">Di 8. Dez 10:00</button>
+		);
+		const rowClass = 'sessionsListItem--appointmentInMailRow';
+		const hasRowClass = (container: HTMLElement) =>
+			container.querySelector(`.${rowClass}`) !== null;
+
+		it('is set on a found case in selection mode with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { caseHandoverBatchMode: true, appointmentAction }
+			});
+			await waitFor(() => expect(hasRowClass(container)).toBe(true));
+			expect(
+				container.querySelector(
+					`.${rowClass} [data-cy="session-card-preview-appointment"]`
+				)
+			).not.toBeNull();
+		});
+
+		it('is not set on an ordinary card with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(), {
+				cardProps: { appointmentAction }
+			});
+			await nextTick();
+			expect(hasRowClass(container)).toBe(false);
+		});
+
+		it('is not set when the case shows its handover action outside selection mode', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { appointmentAction }
+			});
+			expect(
+				await screen.findByTestId('case-handover-action')
+			).toBeTruthy();
+			expect(hasRowClass(container)).toBe(false);
+		});
+	});
+
+	it('in selection mode a case the counsellor can already read keeps the eye', async () => {
+		caseHandoverStatusMock.mockResolvedValueOnce({
+			status: 'NONE',
+			canViewContent: true
+		});
+		renderItem(makeSession(), makeUserData(ME), {
+			cardProps: { caseHandoverBatchMode: true }
+		});
+		expect(await screen.findByTestId('silent-member-eye')).toBeTruthy();
 	});
 
 	it.each([

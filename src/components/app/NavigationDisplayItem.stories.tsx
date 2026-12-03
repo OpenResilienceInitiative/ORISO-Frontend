@@ -96,7 +96,9 @@ function DisplayRailStage({
 			style={
 				{
 					'--storybook-navigation-direction': 'row',
-					'--storybook-navigation-width': desktop ? '85px' : '100%',
+					'--storybook-navigation-width': desktop
+						? '5.3125rem'
+						: '100%',
 					'--storybook-navigation-max-width': 'none',
 					'--storybook-navigation-height': desktop
 						? '860px'
@@ -232,12 +234,33 @@ const expectInMobileBar = async (canvasElement: HTMLElement) => {
 	await expectPinnedItemOpensDialog(canvasElement);
 };
 
+/** #2744: counsellors keep the bar to Anfragen, Gespräche, Termine; the
+ * pinned item opens from "Mehr" instead. */
 export const ConsultantMobilePinned: Story = {
-	name: 'Counsellor, 390 px — pinned in the bottom bar',
+	name: 'Counsellor, 390 px — pinned item under "Mehr"',
 	args: { layout: 'mobile' },
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: async ({ canvasElement }) => {
-		await expectInMobileBar(canvasElement);
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await expect(
+			within(bar).queryByRole('button', { name: 'Anzeige' })
+		).not.toBeInTheDocument();
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const more = within(
+			await page(canvasElement).findByRole('dialog', { name: 'Mehr' })
+		);
+		await waitFor(() =>
+			expect(more.getByRole('button', { name: 'Anzeige' })).toBeVisible()
+		);
+		await userEvent.click(more.getByRole('button', { name: 'Anzeige' }));
+		await expect(
+			await page(canvasElement).findByRole('dialog', { name: 'Anzeige' })
+		).toBeInTheDocument();
+		await userEvent.keyboard('{Escape}');
 	}
 };
 

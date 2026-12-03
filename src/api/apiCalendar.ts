@@ -20,7 +20,15 @@ export type CalendarEntryTypeDTO =
 	| 'ABSENCE';
 export type AppointmentKindDTO = 'ONSITE' | 'VIDEO' | 'PHONE' | 'CHAT';
 
+export interface CalendarInvitee {
+	id: string;
+	displayName: string;
+	status: 'CONFIRMED' | 'DECLINED' | 'PENDING';
+	avatarKind?: string;
+	avatarId?: string;
+}
 export interface CalendarEntryDTO {
+	invitees?: CalendarInvitee[];
 	id: string;
 	type: CalendarEntryTypeDTO;
 	/** UTC instants. */
@@ -57,6 +65,12 @@ export interface CalendarColleagueDTO {
 	relation: 'SAME_AGENCY' | 'SAME_TENANT' | 'OTHER_TENANT';
 	/** FE#2305: false = no internal chat possible, on-site appointments only. */
 	internalChat?: boolean | null;
+	/**
+	 * #2744: the avatar the colleague picked in their profile, as on a
+	 * session's consultant. Not sent by UserService yet.
+	 */
+	avatarKind?: string | null;
+	avatarId?: string | null;
 }
 
 export interface CalendarColleaguesDTO {
@@ -488,7 +502,8 @@ const meetingUrl = (id?: string, action?: 'accept' | 'decline') =>
 	`${base()}/colleague-appointments${id ? `/${encodeURIComponent(id)}` : ''}${action ? `/${action}` : ''}`;
 
 export interface ColleagueAppointmentCreateDTO {
-	colleagueId: string;
+	colleagueIds?: string[];
+	colleagueId?: string;
 	start: string;
 	end: string;
 	kind: AppointmentKindDTO;
@@ -511,6 +526,16 @@ export const apiCreateColleagueAppointment = (
 	});
 
 /** The invited counsellor accepts; 409 when it no longer waits. */
+export const apiUpdateColleagueAppointment = (
+	id: string,
+	request: ColleagueAppointmentCreateDTO
+): Promise<CalendarEntryDTO> =>
+	fetchData({
+		url: meetingUrl(id),
+		method: FETCH_METHODS.PUT,
+		bodyData: JSON.stringify(request),
+		responseHandling: WRITE_HANDLING
+	});
 export const apiAcceptColleagueAppointment = (
 	id: string
 ): Promise<CalendarEntryDTO> =>

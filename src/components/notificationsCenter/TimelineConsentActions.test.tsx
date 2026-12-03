@@ -132,6 +132,27 @@ describe('Timeline consent actions', () => {
 		}
 	);
 
+	// The counsellor took back their own access request (UserService:
+	// WITHDRAWN, ACCESS_REQUEST_WITHDRAWN): the same neutral line as the chat.
+	it('tells the advice seeker that a withdrawn access request changes nothing', async () => {
+		readStatus.mockResolvedValue({
+			...status('WITHDRAWN'),
+			auditOutcome: 'ACCESS_REQUEST_WITHDRAWN'
+		});
+		setup();
+		expect(
+			(
+				await screen.findByText(
+					'caseHandover.consent.info.requestWithdrawn'
+				)
+			).getAttribute('role')
+		).toBe('status');
+		expect(
+			screen.queryByText('caseHandover.consent.info.closed')
+		).toBeNull();
+		expect(screen.queryByRole('button', { name: approve })).toBeNull();
+	});
+
 	it.each(['FORBIDDEN', 'NO_MATCH', 'UNAUTHORIZED', 'ABORT'])(
 		'quietly withholds decisions when the status read returns %s',
 		async (error) => {

@@ -92,7 +92,7 @@ export const ConsultantDisplayNameWinsOverRealName: Story = {
 		displayName: 'sanftes Alpaka Kim',
 		firstName: 'Karina',
 		lastName: 'P',
-		subtitle: '54222 Caritas Mainz'
+		agency: { postcode: '54222', name: 'Caritas Mainz' }
 	},
 	parameters: {
 		docs: {
@@ -196,7 +196,7 @@ export const ConsultantWithAgency: Story = {
 		type: 'consultant',
 		isUser: false,
 		displayName: 'Beratende Person Kim G.',
-		subtitle: '54222 Caritas Mainz'
+		agency: { postcode: '54222', name: 'Caritas Mainz' }
 	},
 	parameters: {
 		docs: {
@@ -213,7 +213,7 @@ export const ConsultantWithoutAgency: Story = {
 		type: 'consultant',
 		isUser: false,
 		displayName: 'Beratende Person Kim G.',
-		subtitle: ''
+		agency: null
 	},
 	parameters: {
 		docs: {
@@ -230,7 +230,7 @@ export const ConsultantAgencyWithoutPostcode: Story = {
 		type: 'consultant',
 		isUser: false,
 		displayName: 'Beratende Person Kim G.',
-		subtitle: 'Caritas Mainz'
+		agency: { postcode: '', name: 'Caritas Mainz' }
 	},
 	parameters: {
 		docs: {
@@ -247,14 +247,16 @@ export const ConsultantLongAgencyMobile: Story = {
 		type: 'consultant',
 		isUser: false,
 		displayName: 'Beratende Person Kim G.',
-		subtitle:
-			'54222 Katholische Beratungsstelle für Ehe-, Familien- und Lebensfragen Mainz'
+		agency: {
+			postcode: '54222',
+			name: 'Katholische Beratungsstelle für Ehe-, Familien- und Lebensfragen Mainz'
+		}
 	},
 	parameters: {
 		...mobileParameters,
 		docs: {
 			description: {
-				story: 'The narrowest phone still in use with a realistically long centre name. The line wraps inside the header column instead of widening the message row.'
+				story: 'The narrowest phone still in use with a realistically long centre name. The postcode keeps its own container and the name stays on one line, shortened with an ellipsis (Frank, 2 Dec 2026); the full line is in the tooltip.'
 			}
 		}
 	},
@@ -274,7 +276,7 @@ export const CounsellorNameAboveCentreInRealHeader: Story = {
 		type: 'consultant',
 		isUser: false,
 		displayName: 'maggie simpson at trail ist',
-		subtitle: '13055 Advice center Lichteberg'
+		agency: { postcode: '13055', name: 'Advice center Lichteberg' }
 	},
 	parameters: {
 		...mobileParameters,

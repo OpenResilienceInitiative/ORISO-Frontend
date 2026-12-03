@@ -60,23 +60,38 @@ const MIN_PASSAGE_LENGTH = 2;
 const QUOTE_OR_CONTROL =
 	'.messageItem__replyQuote, .messageItem__passageReplies, button, input, textarea, [contenteditable="true"]';
 
-export const anchorFor = (rect: DOMRect, layer: HTMLElement): PassageAnchor => {
-	const box = layer.getBoundingClientRect();
-	const scroller = scrollParentOf(layer);
+/**
+ * The band of the page the reader actually sees around `element`, in
+ * viewport coordinates: its scroll area minus what a docked bar covers (the
+ * scroll area's bottom padding), or the window without a scroll area.
+ */
+export interface VisibleBand {
+	top: number;
+	bottom: number;
+}
+
+export const visibleBandOf = (element: HTMLElement): VisibleBand => {
+	const scroller = scrollParentOf(element);
 	const view = scroller
 		? scroller.getBoundingClientRect()
 		: { top: 0, bottom: window.innerHeight };
 	const reserve = scroller
 		? parseFloat(getComputedStyle(scroller).paddingBottom) || 0
 		: 0;
+	return { top: Math.max(view.top, 0), bottom: view.bottom - reserve };
+};
+
+export const anchorFor = (rect: DOMRect, layer: HTMLElement): PassageAnchor => {
+	const box = layer.getBoundingClientRect();
+	const band = visibleBandOf(layer);
 	return {
 		top: rect.top - box.top,
 		bottom: rect.bottom - box.top,
 		centerX: rect.left - box.left + rect.width / 2,
 		right: rect.right - box.left,
 		layerWidth: box.width,
-		visibleTop: Math.max(view.top, 0) - box.top,
-		visibleBottom: view.bottom - reserve - box.top
+		visibleTop: band.top - box.top,
+		visibleBottom: band.bottom - box.top
 	};
 };
 

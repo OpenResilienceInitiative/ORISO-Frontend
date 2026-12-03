@@ -532,6 +532,10 @@
 				"empty": {
 					"title": "Démarrer la consultation d’équipe",
 					"text": "Écrivez ci-dessous le premier message à votre équipe."
+				},
+				"archivedNotice": {
+					"title": "Consultation d’équipe archivée",
+					"text": "La demande a été acceptée ({{date}}). La consultation d’équipe est donc terminée ; l’équipe peut toujours en lire l’historique."
 				}
 			}
 		},
@@ -954,7 +958,9 @@
 			"copyError": "Le lien du calendrier n’a pas pu être copié. Veuillez réessayer.",
 			"shareHint": "Liens pour votre site : un rendez-vous, sans lien d’invitation ni mise à jour automatique.",
 			"addThis": "Ajouter cette date au calendrier",
-			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique."
+			"shareHintSeries": "Liens pour votre site : toutes les dates en série, sans lien d’invitation ni mise à jour automatique.",
+			"downloadApple": "Calendrier Apple",
+			"privateHint": "Le titre ne mentionne aucun sujet : votre consultation reste privée, même si d’autres voient votre calendrier."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-modérateur·rice",
@@ -1324,7 +1330,8 @@
 			"subtitle": "Nous proposons différents formats d'entretien spécialisés pour vous et les personnes en quête de conseils. La sélection est librement configurable par les organisations prestataires et votre service de consultation.",
 			"title": "Choisir le format d'entretien",
 			"goToCard": "Aller au format de conversation {{position}} sur {{total}}",
-			"choose": "Choisir"
+			"choose": "Choisir",
+			"fromCalendarCircle": "Depuis le calendrier : {{names}}. Envoyez ensuite vous-même le lien d’invitation dans les échanges de ces personnes."
 		},
 		"internal": {
 			"addPerson": "Ajouter une personne",
@@ -2374,12 +2381,46 @@
 			"after": "Nouveau :",
 			"action": {
 				"createNew": "Créer un nouveau rendez-vous",
-				"openCalendar": "Ouvrir dans le calendrier"
+				"openCalendar": "Ouvrir dans le calendrier",
+				"share": "Partager"
+			},
+			"share": {
+				"text": "{{title}} : {{date}}",
+				"copied": "Rendez-vous copié – vous pouvez maintenant le coller et l’envoyer.",
+				"copyError": "Le rendez-vous n’a pas pu être copié. Veuillez réessayer."
 			}
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
-		"supervisionChangedReason": "Motif : {{reason}}"
+		"supervisionChangedReason": "Motif : {{reason}}",
+		"appointmentReminder": {
+			"menu": "Programmer un rappel",
+			"menuEdit": "Modifier le rappel",
+			"title": "Rappel",
+			"how": "Comment ?",
+			"push": "Notification push",
+			"pushAsk": "Les notifications ne sont pas encore autorisées dans ce navigateur.",
+			"pushOff": "Les notifications sont désactivées dans ce navigateur. Vous pouvez les réactiver dans les paramètres.",
+			"pushAllow": "Autoriser les notifications",
+			"pushSettings": "Aller aux paramètres de notification",
+			"email": "E-mail",
+			"when": "Quand ?",
+			"before": "{{lead}} avant",
+			"earlier": "Rappeler plus tôt",
+			"later": "Rappeler plus tard",
+			"lead": {
+				"days_one": "{{count}} jour",
+				"days_other": "{{count}} jours",
+				"hours_one": "{{count}} h",
+				"hours_other": "{{count}} h",
+				"minutes_one": "{{count}} minute",
+				"minutes_other": "{{count}} minutes"
+			},
+			"save": "Enregistrer",
+			"cancel": "Annuler",
+			"remove": "Supprimer le rappel",
+			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -2392,7 +2433,8 @@
 			}
 		},
 		"booking": {
-			"events": "Mes rendez-vous"
+			"events": "Mes rendez-vous",
+			"eventsShort": "Rendez-vous"
 		},
 		"consultant": {
 			"enquiries": "Demandes",
@@ -2423,7 +2465,22 @@
 		"profile": "Profil",
 		"myProfile": "Mon profil",
 		"tools": "Mes outils",
-		"unreadCount": "{{count}} non lu"
+		"unreadCount": "{{count}} non lu",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accepter les nouvelles demandes",
+				"sessions": "Consultations en cours",
+				"activity": "Ce qui s'est passé récemment",
+				"calendar": "Calendrier et propositions de rendez-vous",
+				"profile": "Données, absence, paramètres",
+				"tools": "Outils utiles"
+			},
+			"cta": {
+				"enquiries": "Répondre aux demandes",
+				"proposals": "Répondre aux propositions de rendez-vous",
+				"activity": "Voir les nouvelles activités"
+			}
+		}
 	},
 	"notification": {
 		"error": "Erreur",
@@ -2640,7 +2697,12 @@
 			},
 			"caseHandoverConsentRequested": {
 				"title": "Demande d'accès d'une personne consultante",
-				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur."
+				"text": "Une personne consultante a demandé l'accès à ce dossier. Votre consentement est requis conformément aux règles en vigueur.",
+				"optOut": {
+					"title": "Votre accompagnement se poursuit",
+					"text": "Votre accompagnement est désormais poursuivi par {{requesterName}}. Vous pouvez vous y opposer.",
+					"someone": "une autre personne consultante"
+				}
 			},
 			"caseHandoverGranted": {
 				"title": "Une nouvelle personne consultante a repris le dossier",
@@ -2737,6 +2799,14 @@
 			"appointmentCancelled": {
 				"title": "Rendez-vous annulé",
 				"text": "Un rendez-vous planifié a été annulé."
+			},
+			"appointmentCancelledAbsence": {
+				"title": "Rendez-vous annulé",
+				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Rendez-vous annulés pendant votre absence",
+				"text": "Rendez-vous et séances de groupe annulés : {{cancelled}}. Les personnes concernées ont été informées."
 			},
 			"appointmentBriefing": {
 				"title": "Point sur vos rendez-vous",
@@ -3007,25 +3077,33 @@
 					},
 					"text": "Copier le lien de contact",
 					"title": "Copier le lien du contact dans le presse-papiers",
-					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous."
+					"tooltip": "Partagez votre lien de contact personnel avec quelqu'un pour que cette personne puisse commencer une consultation en ligne directement avec vous.",
+					"label": "Votre lien de contact",
+					"description": "Les personnes qui ouvrent ce lien s’inscrivent directement auprès de vous et arrivent dans votre consultation.",
+					"copy": "Copier",
+					"copied": "Copié",
+					"qr": "Code QR"
 				}
 			},
 			"publicSlug": {
 				"info": "Utilisez uniquement des lettres minuscules et des chiffres, séparés par un seul trait d'union (p. ex. team-2), {{max}} caractères au maximum. Les nouveaux noms ne deviennent actifs qu'après validation par une administration.",
 				"input": "Nom du lien de contact public",
-				"label": "Lien de contact public",
+				"label": "Nom personnalisé dans le lien",
 				"notification": {
 					"error": "Le nom du lien de contact n'a pas pu être enregistré. Veuillez vérifier le format ou choisir un autre nom.",
 					"text": "Le nom du lien de contact a été soumis pour validation.",
-					"title": "Demande enregistrée"
+					"title": "Demande enregistrée",
+					"errorTaken": "Un·e autre conseiller·ère utilise déjà ce nom. Veuillez choisir un autre nom.",
+					"errorRetry": "Le nom du lien de contact n'a pas pu être enregistré pour le moment. Veuillez recharger la page et réessayer."
 				},
 				"status": {
 					"active": "Nom de lien actif : {{slug}}",
 					"empty": "Aucun nom de lien public n'est encore actif. Le lien UUID reste utilisé.",
-					"pending": "En attente de validation par une administration : {{slug}}",
+					"pending": "En attente de validation par une administration : {{slug}}. D’ici là, le lien ci-dessus reste valable.",
 					"rejected": "Le dernier nom de lien demandé a été refusé."
 				},
-				"emptyValue": "Pas encore de nom personnalisé actif"
+				"emptyValue": "Pas encore de nom personnalisé actif",
+				"hint": "Au lieu de la suite de caractères à la fin, le lien peut porter un nom lisible, p. ex. …?cid=team-2. Il ne concerne que l’adresse, est indépendant de votre nom d’affichage et est validé par une administration."
 			},
 			"profileIcon": "Photo de profil",
 			"register": {
@@ -3081,7 +3159,13 @@
 				"information": "Coordonnées",
 				"private": "Données privées"
 			},
-			"userName": "Nom d'utilisateur"
+			"userName": "Nom d'utilisateur",
+			"publicProfile": {
+				"title": "Profil public",
+				"description": "Voici ce que les personnes qui cherchent conseil voient de vous.",
+				"appearanceTitle": "Comment les personnes vous voient",
+				"linkTitle": "Comment les personnes vous trouvent"
+			}
 		},
 		"documentation": {
 			"description": "Vous avez des questions ? Vous trouverez dans le manuel des informations détaillées sur les principales fonctions de la plateforme de conseil en ligne.",
@@ -3120,8 +3204,8 @@
 				"description": "Activez votre disponibilité pour voir les demandeurs de conseil anonymes en attente sous « Demandes Live-Chat » dans les premières demandes.",
 				"toggleLabel": "Je suis disponible",
 				"viaSidebar": {
-					"label": "Activer le Live-Chat depuis la barre de menu",
-					"description": "Lorsque cette option est activée, vous activez et désactivez votre disponibilité Live-Chat depuis la barre de menu (barre latérale) au lieu de le faire ici. L'interrupteur de disponibilité ci-dessus est alors désactivé et l'icône du Live-Chat reste visible en permanence dans la barre latérale – un clic ne change que son état, l'icône ne disparaît pas. Si cette option est désactivée, le Live-Chat se pilote comme auparavant uniquement ici, dans Mon profil."
+					"label": "Gérer le Live-Chat depuis la barre de menu",
+					"description": "Vous basculez alors « Je suis disponible » dans la barre de menu, et non plus ici."
 				},
 				"lost": {
 					"title": "Vous n'êtes plus joignable par chat en direct",
@@ -3626,6 +3710,38 @@
 			"everywhere": "S’applique à votre compte, aussi dans d’autres navigateurs.",
 			"saveError": "Votre choix n’a pas pu être enregistré. Veuillez réessayer."
 		},
+		"appointmentDelegation": {
+			"title": "Faire gérer mes rendez-vous",
+			"description": "Qui peut annuler ou reproposer vos rendez-vous si vous êtes absent·e ?",
+			"modeLegend": "Qui peut le faire ?",
+			"mode": {
+				"agency": "Tout le centre",
+				"selected": "Sélection",
+				"agencyHint": "Tous les collègues du centre, sauf ceux que vous désélectionnez ci-dessous.",
+				"selectedHint": "Uniquement les collègues que vous ajoutez ci-dessous."
+			},
+			"exceptions": {
+				"hint": "Désélectionnez les personnes qui ne doivent pas gérer vos rendez-vous.",
+				"search": "Rechercher un·e collègue",
+				"noMatches": "Aucune personne trouvée.",
+				"summary": "Autorisé·e·s : {{allowed}} sur {{total}}"
+			},
+			"selected": {
+				"legend": "Autorisé·e·s",
+				"picker": "Ajouter un·e collègue",
+				"empty": "Personne n’est encore sélectionné – d’ici là, personne ne peut gérer vos rendez-vous.",
+				"remove": "Retirer {{name}}"
+			},
+			"severalCentres": "Vous travaillez dans plusieurs centres de conseil. Chacun a son propre réglage.",
+			"noColleagues": "Ce centre n’a pas encore d’autres collègues.",
+			"note": "Ces personnes peuvent annuler des rendez-vous à venir ou en proposer un nouveau. Elles ne voient pas pour autant le contenu de vos dossiers.",
+			"loading": "Chargement du réglage …",
+			"loadError": "Le réglage n'a pas pu être chargé.",
+			"saveError": "Non enregistré. Votre dernière modification a été annulée.",
+			"retry": "Réessayer",
+			"saving": "Enregistrement …",
+			"saved": "Enregistré"
+		},
 		"notificationsCard": {
 			"title": "Vos notifications",
 			"description": "Comment et où nous vous signalons les nouveautés.",
@@ -3670,6 +3786,14 @@
 			"overlay": {
 				"headline": "Votre code QR personnel",
 				"info": "Si vous partagez votre code QR avec quelqu'un, cette personne peut le scanner avec l'appareil photo de son téléphone portable pour vous contacter directement. Vous pouvez également télécharger le code."
+			},
+			"dialog": {
+				"title": "Code QR de votre lien de contact",
+				"description": "Les personnes scannent le code avec l’appareil photo de leur téléphone et s’inscrivent directement auprès de vous – par exemple sur un flyer, une affiche ou une carte de visite.",
+				"imageAlt": "Code QR de votre lien de contact",
+				"download": "Télécharger en PNG",
+				"print": "Imprimer",
+				"done": "Terminé"
 			}
 		}
 	},
@@ -3694,7 +3818,8 @@
 			"greeting": "Votre demande nous est bien parvenue. Une conseillère ou un conseiller vous répondra prochainement."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Bonjour, merci pour votre message. Ici, l’accompagnement se fait par écrit et en toute confidentialité."
+			"acceptedCaseMessage": "Bonjour, merci pour votre message. Ici, l’accompagnement se fait par écrit et en toute confidentialité.",
+			"draft": "Je réponds volontiers à votre question sur le déroulement : vous nous écrivez, et nous répondons en général sous deux jours ouvrés."
 		},
 		"names": {
 			"agency": "Service d’exercice",
@@ -4270,6 +4395,8 @@
 		"offer": {
 			"title": "Transfert de dossier",
 			"pending": "Un collègue souhaite vous transférer cette consultation.",
+			"pendingReason": "Motif : {{reason}}",
+			"noRecipients": "Personne ne peut reprendre ce dossier pour le moment : aucun collègue de ce centre n'a le domaine de ce dossier. Un administrateur peut ajouter le domaine au collègue.",
 			"accept": "Accepter",
 			"decline": "Refuser",
 			"awaitingClientConsent": "Vous avez accepté. L’accès reste bloqué jusqu’au consentement de la personne conseillée.",
@@ -4323,9 +4450,17 @@
 			"result": "{{granted}} transféré(s), {{pending}} en attente, {{denied}} refusé(s), {{failed}} en échec.",
 			"selectCase": "Sélectionner le dossier",
 			"selectedCount": "{{count}} sélectionné(s)",
+			"openReason_one": "Ouvrir le transfert pour {{count}} dossier",
+			"openReason": "Ouvrir le transfert pour {{count}} dossiers",
 			"start": "Sélectionner plusieurs dossiers",
 			"title": "Demande d'accès groupée",
-			"clearSelection": "Annuler la sélection"
+			"clearSelection": "Annuler la sélection",
+			"menu": {
+				"selectAllOf": "Sélectionner tous les cas de {{name}}",
+				"counsellorRole": "Conseiller·ère",
+				"askerRole": "Personne en recherche de conseil"
+			},
+			"appointmentMark": "Prochain rendez-vous"
 		},
 		"consent": {
 			"title": "Une personne consultante demande l'accès à cette conversation",
@@ -4344,6 +4479,7 @@
 			"info": {
 				"NONE": "Aucune décision n’est demandée pour cette demande. Ce message vous informe de la consultation sans consentement préalable.",
 				"OPT_IN": "Cette demande nécessite votre accord. Sans lui, le professionnel demandeur n’a pas accès. Votre décision concerne uniquement cette demande.",
+				"takeover": "Votre accord détermine qui poursuit votre accompagnement. Si vous refusez, votre conseiller ou conseillère actuel·le reste responsable ; la personne qui a fait la demande conserve son accès en lecture existant.",
 				"OPT_OUT": "La consultation commence sans consentement préalable. Vous pouvez vous opposer à cette demande. Un transfert déjà effectué n’est pas annulé pour autant.",
 				"accessCopy": "Seuls le service compétent et le professionnel expressément autorisé ont accès. Ni les personnes extérieures ni l’exploitant de la plateforme n’y ont accès.",
 				"accessTitle": "Accès protégé",
@@ -4357,9 +4493,16 @@
 				"noticeTitle": "Un soutien pour votre conseil",
 				"notificationsAction": "Configurer les notifications",
 				"notificationsCopy": "Si votre accord est nécessaire, nous recommandons les notifications par e-mail ou par navigateur. Vous serez ainsi informé à temps d’une demande et pourrez y répondre.",
+				"requestWithdrawn": "La demande a été retirée. Rien ne change pour votre accompagnement.",
 				"takeoverContinues": "Votre opposition a été enregistrée. Le transfert déjà effectué reste en vigueur.",
 				"title": "Consultation de votre conseil",
 				"description": "Pour les échanges professionnels et les remplacements dans votre service de conseil."
+			},
+			"takeover": {
+				"title": "Un·e nouveau·elle conseiller·ère souhaite reprendre votre dossier",
+				"copy": "Si vous acceptez, cette personne poursuit votre accompagnement. Si vous refusez, rien ne change.",
+				"approve": "Accepter",
+				"decline": "Refuser"
 			}
 		},
 		"denied": {
@@ -4386,15 +4529,34 @@
 			"awaitingApproval": "En attente d'autorisation",
 			"awaitingApprovalShort": "Demandé",
 			"hiddenPreview": "Les informations restent masquées jusqu'à ce que la demande soit acceptée",
-			"requestAccess": "Demander l'accès"
+			"requestAccess": "Demander l'accès",
+			"withdrawRequest": "Retirer la demande",
+			"openCase": "Ouvrir le cas",
+			"withdrawFailed": {
+				"title": "Demande non retirée",
+				"text": "La demande a été traitée entre-temps ou le serveur était injoignable. Veuillez réessayer."
+			}
 		},
 		"pending": {
 			"copy": "Votre demande a été enregistrée et attend la décision prévue par les règles configurées.",
 			"title": "En attente d'autorisation"
 		},
 		"policy": {
-			"clientConsentRequired": "Le consentement du·de la client·e est nécessaire avant que l'accès puisse être activé.",
-			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier"
+			"defaultAuthority": "Règles de la plateforme pour les transferts de dossier",
+			"consentMark": {
+				"OPT_IN": {
+					"short": "Opt-in",
+					"text": "Opt-in : la personne conseillée doit donner son accord avant le transfert."
+				},
+				"OPT_OUT": {
+					"short": "Opt-out",
+					"text": "Opt-out : transfert immédiat. La personne conseillée est informée et peut s’y opposer."
+				},
+				"NONE": {
+					"short": "Informée",
+					"text": "Informée : la personne conseillée est informée du transfert, mais ne peut pas s’y opposer (conditions d’utilisation)."
+				}
+			}
 		},
 		"reasons": {
 			"loading": "Chargement des motifs"
@@ -4415,10 +4577,6 @@
 		"title": "Demander l'accès",
 		"menu": {
 			"label": "Options de transfert de dossier",
-			"selectMultiple": {
-				"title": "Sélectionner plusieurs entretiens",
-				"description": "Sélectionnez plusieurs dossiers dans l'historique du chat et faites la demande de transfert pour tous en même temps."
-			},
 			"confirmSelection": {
 				"title": "Confirmer la sélection",
 				"description": "Poursuivez avec les dossiers sélectionnés pour demander le transfert."
@@ -4476,7 +4634,19 @@
 			"notice": "Accès en lecture seule : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"noticeUntil": "Accès en lecture seule jusqu'au {{until}} : vous pouvez suivre cette conversation, mais pas envoyer de messages.",
 			"extend": "Prolonger l'accès",
-			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages."
+			"teamNotice": "Consultation en équipe : vous suivez ce dossier en lecture. Seul·e {{name}} y écrit des messages.",
+			"teamTakeoverPending": "Vous avez demandé à reprendre ce dossier. Dès que la personne qui demande conseil accepte, vous y écrivez.",
+			"teamTakeoverFailed": "La reprise n'a pas pu être demandée. Veuillez réessayer."
+		},
+		"objectConfirm": {
+			"title": "Vous opposer à ce transfert ?",
+			"confirm": "Oui, m'opposer",
+			"alwaysAskOption": "À l’avenir, demander avant chaque accès"
+		},
+		"alwaysAskConfirm": {
+			"title": "Vraiment donner votre accord à chaque fois ?",
+			"description": "Vous devrez alors accepter vous-même chaque transfert de votre dossier. Cela peut retarder votre accompagnement si votre personne consultante est absente.",
+			"confirm": "Oui, demander à chaque fois"
 		},
 		"standingPreference": {
 			"label": "Toujours demander avant un accès supplémentaire",
@@ -4493,6 +4663,31 @@
 			"continue": "Continuer",
 			"cancel": "Annuler",
 			"emptyHint": "Sélectionnez au moins un dossier."
+		},
+		"searchHelp": {
+			"main": {
+				"title": "Reprendre des dossiers",
+				"line1": "Cochez « Sélectionner le dossier » à gauche.",
+				"line2": "Choisissez ensuite le motif ici."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Plusieurs dossiers à la fois",
+					"text": "Cochez simplement tous les dossiers que vous voulez reprendre."
+				},
+				"allOfPerson": {
+					"title": "Tous les dossiers d’une personne",
+					"text": "Ouvrez la flèche à côté de « Sélectionner le dossier » et choisissez « Sélectionner tous les cas de … »."
+				},
+				"markName": {
+					"title": "Affiner la recherche",
+					"text": "Marquez un nom sur une carte pour affiner la recherche."
+				},
+				"circleCount": {
+					"title": "Votre sélection en un coup d’œil",
+					"text": "Le cercle dans le champ de recherche indique combien de dossiers vous avez choisis."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
@@ -4915,6 +5110,11 @@
 				"peopleLoadError": "Impossible de charger les collègues. Veuillez réessayer plus tard.",
 				"handoverPeopleHint": "Seuls les collègues dont vous pouvez reprendre les dossiers via « Demander l'accès » apparaissent ici. Cela dépend de votre département et de vos thèmes.",
 				"handoverPeopleCapped": "Il existe plus de dossiers que ceux chargés – veuillez affiner la recherche.",
+				"selection": {
+					"toolbar": "Rechercher avec le texte sélectionné",
+					"refine": "Affiner la recherche",
+					"newSearch": "Nouvelle recherche avec ce terme"
+				},
 				"emptyTypes": "Aucun type de chat disponible.",
 				"emptyTopics": "Aucun sujet trouvé pour vos services de consultation.",
 				"tabs": {
@@ -5981,6 +6181,18 @@
 			"supervision": "Gérer la supervision",
 			"askerAccount": "Personne conseillée & compte",
 			"settingsLegal": "Paramètres & mentions légales"
+		},
+		"section": {
+			"support": "Supervision et conseil en équipe",
+			"withPerson": "Avec la personne",
+			"colleagues": "Impliquer des collègues",
+			"thisChat": "Ce chat"
+		},
+		"legalFooter": "Informations légales",
+		"closeTeamChat": "Fermer le chat d’équipe",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Maj"
 		}
 	},
 	"sessionHeader": {
@@ -6102,9 +6314,13 @@
 			"plusMenu": {
 				"menuLabel": "Ajouter ou transmettre",
 				"supervisionHint": "Une ou un collègue suit l’échange. Le dossier reste chez vous.",
-				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez."
+				"handoverHint": "Le dossier passe entièrement à une ou un collègue. Vous le transmettez.",
+				"teamTakeover": "Reprendre le dossier",
+				"teamTakeoverHint": "La personne qui demande conseil doit donner son accord. Ensuite, vous écrivez dans ce dossier.",
+				"teamTakeoverPending": "Demandé. En attente de l'accord de la personne qui demande conseil."
 			}
-		}
+		},
+		"openAskerProfile": "Ouvrir le profil de la personne conseillée"
 	},
 	"shortcuts": {
 		"title": "Raccourcis clavier",
@@ -7114,7 +7330,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
-					"intro": "Avec « Activer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
+					"intro": "Avec « Gérer le Live-Chat depuis la barre de menu », cet interrupteur apparaît. Un clic vous rend disponible ou indisponible — sans ouvrir les paramètres."
 				},
 				"queue": {
 					"title": "La file d'attente commune",
@@ -7179,6 +7395,40 @@
 				"draftsCenter": {
 					"title": "Tous les brouillons",
 					"intro": "Tous les brouillons sont ici, enregistrés par chat et par fil. Ouvrez un brouillon pour continuer à écrire, ou supprimez-le."
+				},
+				"practiceIntro": {
+					"title": "Exercice : fil d’activité et brouillons",
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous lisez de nouvelles entrées, les marquez comme lues et terminez un brouillon resté non envoyé."
+				},
+				"practiceTimeline": {
+					"intro": "À gauche, les événements de vos chats, les nouveaux avec un point ; à droite, la conversation de l’entrée choisie. Le fil a déjà ouvert l’entrée la plus récente, elle compte donc comme lue."
+				},
+				"practiceOpenEntry": {
+					"title": "Ouvrir une entrée",
+					"intro": "Cliquez sur « Demande acceptée » : à droite s’affiche la conversation à laquelle l’entrée appartient."
+				},
+				"practiceMarkAllRead": {
+					"intro": "L’entrée du chat d’équipe n’est pas encore lue. Cliquez sur « Tout marquer comme lu » : les messages de vos chats restent inchangés."
+				},
+				"practiceDraftsFilter": {
+					"title": "Filtrer les brouillons",
+					"intro": "Cliquez sur le filtre « Brouillons » : le fil n’affiche alors que vos messages non envoyés."
+				},
+				"practiceOpenDraft": {
+					"title": "Trouver le brouillon",
+					"intro": "Cliquez sur « Brouillon enregistré ». Les messages non envoyés ne se perdent pas ; ils sont conservés par chat."
+				},
+				"practiceContinue": {
+					"title": "Continuer à écrire",
+					"intro": "Cliquez sur « Ouvrir le chat » : la conversation s’ouvre, votre brouillon est déjà dans le champ de saisie."
+				},
+				"practiceSend": {
+					"title": "Envoyer le brouillon",
+					"intro": "Complétez le texte si vous le souhaitez et cliquez sur « Envoyer un message ». Dans l’exercice, le message n’atteint que la personne fictive."
+				},
+				"practiceDone": {
+					"title": "Terminé",
+					"intro": "Vous avez lu de nouvelles entrées, les avez marquées comme lues, en avez ouvert une et terminé un brouillon. Dans le vrai fil, vous voyez ainsi d’un coup d’œil ce qui est nouveau dans tous vos chats."
 				}
 			}
 		},
@@ -7917,8 +8167,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Envoyer la recommandation",
 			"cancel": "Annuler",
-			"successHeadline": "Votre recommandation a été envoyée.",
-			"successButton": "Fermer",
+			"sentAnnouncement": "Votre recommandation a été envoyée.",
 			"error": "La recommandation n’a pas pu être envoyée. Veuillez réessayer.",
 			"errorForbidden": "Seul·e le·la conseiller·ère responsable de cet échange peut recommander un autre accompagnement.",
 			"errorConflict": "Aucune recommandation n’est possible dans cet échange pour le moment.",
@@ -8329,12 +8578,29 @@
 				"consultation": "Permanence"
 			},
 			"withWhom": "Rendez-vous avec",
+			"PENDING": "En attente",
+			"DECLINED": "Refusé",
+			"CONFIRMED": "Confirmé",
+			"updated": "Rendez-vous modifié",
+			"teamHint": "Un chat commun est créé pour ce rendez-vous.",
+			"removePerson": "Retirer {{name}}",
+			"addColleague": "Ajouter un collègue",
+			"editMeeting": "Modifier le rendez-vous",
 			"withConversation": "Personne conseillée",
 			"withColleague": "Collègue",
+			"circleContent": "Contenu et règles",
+			"circleSchedule": "Quand et comment",
 			"colleague": "Collègue",
 			"colleagueHint": "Le rendez-vous est placé dans votre chat interne commun. S'il n'existe pas encore, il est créé.",
 			"colleagueDescription": "Choisissez le jour, l'heure, le type et le ou la collègue.",
-			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible."
+			"onsiteOnly": "Aucun chat interne n'est autorisé avec ce ou cette collègue. Seul un rendez-vous sur place est possible.",
+			"editTitle": "Modifier le rendez-vous",
+			"editSave": {
+				"none": "Enregistrer",
+				"time": "Déplacer le rendez-vous",
+				"kind": "Changer le type",
+				"both": "Enregistrer les modifications"
+			}
 		},
 		"details": {
 			"start": {
@@ -8362,6 +8628,20 @@
 			"confirm": "Déplacer quand même"
 		},
 		"soon": "Commence bientôt",
+		"soonIn_one": "dans {{count}} min",
+		"soonIn_other": "dans {{count}} min",
+		"alarm": {
+			"menu": "Alarme avant le rendez-vous",
+			"armedLabel": "Alarme activée",
+			"beep": "Alarme sonore",
+			"beepHint": "Bip chaque minute, toutes les 5 secondes la dernière minute",
+			"voice": "Annonce vocale",
+			"voiceHint": "Annonce les minutes : « Encore 3 minutes »",
+			"off": "Désactiver l’alarme",
+			"speak_one": "Encore {{count}} minute",
+			"speak_other": "Encore {{count}} minutes",
+			"speakStart": "Le rendez-vous commence maintenant"
+		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
@@ -8541,6 +8821,12 @@
 			"reason": "Motif : {{reason}}"
 		},
 		"quick": {
+			"heading": "Création rapide",
+			"whoFilter": "Qui proposer",
+			"whoOptions": {
+				"askers": "Personnes conseillées",
+				"colleagues": "Collègues"
+			},
 			"freeUnavailable": "Créneaux libres indisponibles pour le moment.",
 			"freeLoading": "Chargement des créneaux libres …",
 			"close": "Fermer la saisie rapide",
@@ -8875,9 +9161,28 @@
 			"messageHint": "Les personnes qui demandent conseil voient ce message mais peuvent toujours vous écrire.",
 			"effect": "Après le dernier jour, vous êtes automatiquement de nouveau présent·e. La même absence figure dans votre profil.",
 			"save": "Enregistrer l'absence",
-			"conflicts": "{{count}} rendez-vous tombent pendant cette période. Ils sont maintenus – annulez-les ou déplacez-les vous-même si nécessaire.",
-			"conflicts_one": "{{count}} rendez-vous tombe pendant cette période. Il est maintenu – annulez-le ou déplacez-le vous-même si nécessaire.",
-			"saved": "Absence enregistrée. Elle figure aussi dans votre profil."
+			"saved": "Absence enregistrée. Elle figure aussi dans votre profil.",
+			"kind": {
+				"label": "Type d'absence",
+				"dated": "Avec dates",
+				"datedHint": "Du premier au dernier jour.",
+				"weekly": "Sans dates (prolongée chaque semaine)",
+				"weeklyHint": "Jusqu'au {{date}}, puis une semaine de plus chaque lundi, jusqu'à ce que vous y mettiez fin."
+			},
+			"warning": {
+				"title": "À l'enregistrement :",
+				"cancel": "Tous les rendez-vous de cette période sont annulés.",
+				"circles": "Les séances de cercles de discussion sans autre animateur ou animatrice sont annulées.",
+				"notify": "Les personnes qui demandent conseil sont informées.",
+				"weekly": "L'absence se prolonge d'une semaine chaque lundi, jusqu'à ce que vous y mettiez fin."
+			},
+			"affected": "Concernés : {{appointments}} et {{circles}}.",
+			"affectedAppointments": "{{count}} rendez-vous",
+			"affectedAppointments_one": "{{count}} rendez-vous",
+			"affectedCircles": "{{count}} cercles de discussion",
+			"affectedCircles_one": "{{count}} cercle de discussion",
+			"noneAffected": "Aucun rendez-vous ni cercle de discussion dans cette période.",
+			"saveAndCancel": "Enregistrer et annuler les rendez-vous"
 		},
 		"meeting": {
 			"accept": "Accepter",
@@ -8915,6 +9220,7 @@
 		"list": {
 			"allDay": "Toute la journée",
 			"chatFor": "Aller au chat avec {{name}}",
+			"insertAfter": "Nouvelle entrée à partir de {{time}}",
 			"columnOf": "Rendez-vous de {{name}}",
 			"empty": "Aucun rendez-vous sur cette période"
 		},
@@ -8930,7 +9236,41 @@
 			"link": "Lien d’invitation",
 			"copied": "Lien copié",
 			"actions": "Que faire ?"
-		}
+		},
+		"phoneSearch": {
+			"open": "Recherche",
+			"title": "Rechercher des rendez-vous, des personnes et des conversations",
+			"placeholder": "Rendez-vous, personnes, conversations",
+			"placeholderPerson": "Rechercher dans ces rendez-vous",
+			"back": "Retour",
+			"scopeLabel": "Que rechercher",
+			"scopes": {
+				"all": "Tout",
+				"appointments": "Rendez-vous",
+				"people": "Personnes",
+				"chats": "Échanges"
+			},
+			"next": "À venir",
+			"showAll": "Afficher les {{count}}",
+			"empty": "Aucun résultat pour « {{query}} ».",
+			"colleague": "Collègue",
+			"asker": "Personne en demande de conseil",
+			"chat": "Échange",
+			"noNext": "aucun rendez-vous prévu",
+			"newWith": "Rendez-vous avec {{name}}",
+			"showCalendar": "Afficher le calendrier",
+			"removePerson": "Retirer {{name}}",
+			"close": "Fermer",
+			"addMore": "Ajouter une autre personne",
+			"roleLabel": "Quelles personnes",
+			"roles": {
+				"all": "Tous",
+				"asker": "Personnes conseillées",
+				"colleague": "Collègues"
+			},
+			"createCircle": "Créer un cercle de parole"
+		},
+		"appointmentChanged": "Rendez-vous modifié"
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

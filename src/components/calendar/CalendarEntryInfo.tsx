@@ -316,6 +316,13 @@ export const CalendarEntryInfo = ({
 								</Typography>
 							</Box>
 						</Box>
+						{!colleague &&
+							entry.meeting?.invitees?.map((person) => (
+								<p key={person.id}>
+									{person.displayName} ·{' '}
+									{t('calendar.dialog.' + person.status)}
+								</p>
+							))}
 						{onChat && (
 							<Button
 								variant="outlined"

@@ -25,6 +25,7 @@ import { appConfig } from '../utils/appConfig';
 import { matrixLiveEventBridge } from './matrixLiveEventBridge';
 import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import { matrixRoomHistoryKeyTransfer } from './matrixRoomHistoryKeyTransfer';
+import { MATRIX_INITIAL_SYNC_LIMIT } from './matrixRoomHistory';
 import { encryptMatrixAttachment } from '../utils/matrixEncryptedAttachment';
 import {
 	TextMessageContentOptions,
@@ -332,7 +333,8 @@ export class MatrixClientService {
 		this.scheduleTokenRefresh(expiresAt, isCurrent);
 		try {
 			await client.startClient({
-				initialSyncLimit: 20, // Load last 20 messages per room initially
+				// Last 20 events per room initially (events, not messages).
+				initialSyncLimit: MATRIX_INITIAL_SYNC_LIMIT,
 				pollTimeout: 30000, // 30-second long-polling timeout
 				lazyLoadMembers: true // Don't load all room members immediately
 			});

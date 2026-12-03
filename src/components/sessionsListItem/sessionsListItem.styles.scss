@@ -399,12 +399,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		border-color: $session-light-border;
 	}
 
-	&--caseHandoverLocked:not(.sessionsListItem--active)
-		.sessionsListItem__content {
-		background: var(--m3-surface-container-lowest, #ffffff);
-		border-color: #ffd8d4;
-	}
-
 	&.sessionsListItem--active:not(.sessionsListItem--menuOpen)
 		.sessionsListItem__content:focus-visible {
 		// Keep selected primary border; layer keyboard halo (#596 / WP-06).
@@ -909,6 +903,24 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
+	// Silent member (ADR-002): "you do not see this" — quiet theme grey,
+	// not red (Frank, 2 Dec 2026). Tokens follow light, dark and contrast.
+	&__silentMemberEye {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background-color: var(--m3-surface-container-highest, #e5e2e2);
+
+		svg {
+			width: 24px;
+			height: 24px;
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
 	&__icon {
 		> .chatAvatarOutline {
 			@include chat-avatar-small-halo(
@@ -1395,7 +1407,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		flex: none;
 		align-items: center;
 		gap: 8px;
-		padding: 8px 16px 16px;
+		padding: $grid-base $grid-base-two $grid-base-two;
 
 		// The selected card's filled button keeps the SplitButton's own pair
 		// (--m3-primary with --m3-on-primary). A fixed light pink here read
@@ -1405,6 +1417,38 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&__appointmentButton {
 		flex: 1 1 0;
 		min-width: 0;
+	}
+
+	// Who is who on a locked case found in the search (Frank, 2 Dec 2026):
+	// one role per line, each cut with an ellipsis; the role the search was
+	// about is darker and bolder, so it does not rely on colour alone.
+	// The other lines and the hint step back to the quieter text role.
+	&__whoIsWhoLine {
+		display: block;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__whoIsWhoLine--matched {
+		color: var(
+			--session-list-subject-color,
+			var(--session-preview-color, var(--m3-on-surface, #1b1b1c))
+		);
+		font-weight: 600;
+	}
+
+	// A found case's appointment in the Mail row (ADR-024, Frank 2 Dec 2026):
+	// as wide as its date, never wider than the room left of Mail; a long
+	// date ends in an ellipsis instead of running into the marks.
+	&__previewAppointment {
+		display: flex;
+		min-width: 0;
+		max-width: 100%;
+
+		.splitButton--fullWidth {
+			width: auto;
+			min-width: 0;
+			max-width: 100%;
+		}
 	}
 
 	&__appointmentKind {
@@ -1424,8 +1468,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	// Too narrow for a readable date: the symbol, with the date as its tooltip.
+	// The handover selection row stays: it is how a case is chosen.
 	@container session-list-card (max-width: 340px) {
-		&__appointment {
+		&__appointment:not(.sessionsListItem__appointment--select) {
 			display: none;
 		}
 
@@ -1443,17 +1488,49 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			white-space: nowrap;
 		}
 
+		// The taller of the faces and the name plus one preview line (rem, they
+		// follow Profil → Anzeige → Textgröße); 56px / 50px at 100 %.
 		&--kindInRow .sessionCard {
-			height: 56px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					8px
+			);
 		}
 
-		// 48px + the 2px the clip box reaches up for the avatar ring.
+		// The same + the 2px the clip box reaches up for the avatar ring.
 		&--kindInRow .sessionCard__flow {
-			height: 50px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					2px
+			);
 		}
 
 		&--kindInRow .sessionCard__trailing {
 			display: none;
+		}
+
+		// A found case's appointment in the Mail row (FE#2716, Frank 2 Dec
+		// 2026): the button starts at the card's left content edge, level
+		// with the avatar and "Fall auswählen" below, so the date has room.
+		// Mail stays on the right.
+		&--appointmentInMailRow .sessionCard .sessionCard__action {
+			left: var(--card-inset);
+		}
+
+		// Stacked on the select row, the two rows sit at half the usual gap
+		// (the body's bottom inset, 16 px as $grid-base-two, plus the row's
+		// own $grid-base), so the card does not grow into an endless scroll.
+		// On the select row, not the card body: the open and menu-open
+		// cards reset the body's margins, and `--card-inset` is set on the
+		// body, so it does not reach this sibling.
+		&--appointmentInMailRow .sessionsListItem__appointment--select {
+			margin-top: calc((#{$grid-base-two} + #{$grid-base}) / -2);
 		}
 	}
 
@@ -1614,11 +1691,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			}
 		}
 
-		&--status .splitButton__main,
+		// A status is information, not a disabled control: full strength,
+		// no not-allowed cursor. Colours come from the split button variant.
 		&--status .splitButton__main:disabled {
-			background: var(--m3-surface-variant, #e0e2e5);
-			border-color: transparent;
-			color: var(--m3-on-surface-variant, #444748);
 			cursor: default;
 			opacity: 1;
 		}
@@ -1626,6 +1701,12 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&--denied .splitButton__main,
 		&--denied .splitButton__main:disabled {
 			color: var(--oriso-primary-text, #a5000a);
+		}
+
+		// In the card's row below the text (batch mode): the row owns the
+		// margins, as for the appointment button.
+		&--inRow {
+			margin: 0;
 		}
 
 		// FE#2040: in selection mode the "Select case" button spans the whole
@@ -1680,19 +1761,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&:focus-visible {
 			outline: 2px solid var(--m3-primary, #a5000a);
 			outline-offset: -2px;
-		}
-	}
-
-	&__handoverActionMenuItemIcon {
-		flex-shrink: 0;
-		display: inline-flex;
-		margin-top: 1px;
-		color: var(--m3-on-surface, #1b1b1c);
-
-		svg {
-			display: block;
-			width: 20px;
-			height: 20px;
 		}
 	}
 

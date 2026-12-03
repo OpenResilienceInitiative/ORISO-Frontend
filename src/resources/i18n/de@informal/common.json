@@ -345,7 +345,8 @@
 				"description": "Deine Eingaben in dieser Karte sind noch nicht gespeichert. Wenn du die Ansicht schließt, gehen sie verloren."
 			},
 			"back": "Zurück",
-			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar."
+			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar.",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Sende den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"subtitle": "mit deinen Kolleg:innen",
@@ -480,6 +481,9 @@
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung dich hereinlässt, öffnen sich Chat und Anruf von selbst.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass du wartest, und lässt dich gleich herein."
+		},
+		"calendar": {
+			"privateHint": "Der Titel nennt kein Thema – so bleibt deine Beratung privat, auch wenn andere deinen Kalender sehen."
 		}
 	},
 	"help": {
@@ -697,6 +701,16 @@
 			"blurFailed": {
 				"text": "Die Stelle konnte nicht geschwärzt oder die Schwärzung nicht aufgehoben werden. Bitte versuche es erneut."
 			}
+		},
+		"appointmentNotice": {
+			"share": {
+				"copied": "Termin kopiert – du kannst ihn jetzt einfügen und senden.",
+				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuche es erneut."
+			}
+		},
+		"appointmentReminder": {
+			"pushOff": "Benachrichtigungen sind in diesem Browser ausgeschaltet. Du kannst sie in den Einstellungen wieder einschalten.",
+			"notSentYet": "Vorschau: Deine Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
 		}
 	},
 	"notification": {
@@ -777,6 +791,12 @@
 				"title": "Termin abgesagt",
 				"text": "Ein geplanter Termin wurde abgesagt."
 			},
+			"appointmentCancelledAbsence": {
+				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin kannst du im Gespräch vereinbaren."
+			},
+			"absenceAppointmentsCancelled": {
+				"title": "Termine während deiner Abwesenheit abgesagt"
+			},
 			"appointmentBriefing": {
 				"title": "Termin-Briefing",
 				"text": "Eine Übersicht deiner anstehenden Termine liegt bereit."
@@ -855,13 +875,17 @@
 			},
 			"personal": {
 				"registrationLink": {
-					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann."
+					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann.",
+					"description": "Ratsuchende, die diesen Link öffnen, registrieren sich direkt bei dir und landen in deiner Beratung.",
+					"label": "Dein Kontakt-Link"
 				}
 			},
 			"publicSlug": {
 				"info": "Verwende nur Kleinbuchstaben und Ziffern, getrennt durch einzelne Bindestriche (z. B. team-2), höchstens {{max}} Zeichen. Neue Namen werden erst nach Freigabe durch eine Administration aktiv.",
 				"notification": {
-					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen."
+					"error": "Der Name des Kontakt-Links konnte nicht gespeichert werden. Bitte prüfe das Format oder wähle einen anderen Namen.",
+					"errorTaken": "Diesen Namen verwendet bereits eine andere Beratungsperson. Bitte wähle einen anderen Namen.",
+					"errorRetry": "Der Name des Kontakt-Links konnte gerade nicht gespeichert werden. Bitte lade die Seite neu und versuche es noch einmal."
 				}
 			},
 			"register": {
@@ -891,6 +915,11 @@
 						"none": "Bitte wende dich an die Plattformverwaltung."
 					}
 				}
+			},
+			"publicProfile": {
+				"description": "Das sehen Ratsuchende von dir.",
+				"appearanceTitle": "So sehen Ratsuchende dich",
+				"linkTitle": "So finden Ratsuchende dich"
 			}
 		},
 		"documentation": {
@@ -915,6 +944,9 @@
 				"title": "Meine Live-Chat Verfügbarkeit",
 				"description": "Aktiviere Deine Verfügbarkeit und sieh in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anonymen Ratsuchenden.",
 				"toggleLabel": "Bin verfügbar",
+				"viaSidebar": {
+					"description": "„Bin verfügbar“ schaltest du dann in der Menüleiste statt hier."
+				},
 				"lost": {
 					"title": "Du bist im Live-Chat nicht mehr erreichbar",
 					"refused": "Der Server hat Deine Verfügbarkeit abgelehnt. Schalte den Live-Chat wieder ein. Klappt das nicht, melde Dich neu an.",
@@ -1216,6 +1248,22 @@
 		"askerDisplayName": {
 			"description": "Dein Name kann in jeder Beratung anders sein. Deine Beraterin oder dein Berater sieht in der jeweiligen Beratung den Namen, der hier steht.",
 			"usernameShown": "Kein Anzeigename – sichtbar ist dein Benutzername"
+		},
+		"appointmentDelegation": {
+			"description": "Wer darf deine Termine absagen oder neu vorschlagen, wenn du ausfällst?",
+			"mode": {
+				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die du unten abwählst.",
+				"selectedHint": "Nur die Kolleg:innen, die du unten hinzufügst."
+			},
+			"exceptions": {
+				"hint": "Wähle Personen ab, die deine Termine nicht verwalten sollen."
+			},
+			"selected": {
+				"empty": "Noch niemand ausgewählt – bis dahin darf niemand deine Termine verwalten."
+			},
+			"severalCentres": "Du arbeitest in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht.",
+			"saveError": "Nicht gespeichert. Deine letzte Änderung wurde zurückgenommen."
 		}
 	},
 	"qrCode": {
@@ -1228,6 +1276,11 @@
 			"overlay": {
 				"headline": "Dein persönlicher QR-Code",
 				"info": "Wenn Du ihn mit jemandem teilst, kann diese Person ihn mit der Handykamera scannen, um mit Dir direkt Kontakt aufzunehmen. Alternativ kannst Du den Code auch herunterladen."
+			},
+			"dialog": {
+				"title": "QR-Code zu deinem Kontakt-Link",
+				"description": "Ratsuchende scannen den Code mit der Handykamera und registrieren sich direkt bei dir – zum Beispiel auf einem Flyer, Aushang oder einer Visitenkarte.",
+				"imageAlt": "QR-Code zu deinem Kontakt-Link"
 			}
 		}
 	},
@@ -2671,12 +2724,21 @@
 				"needCopy": "Eine weitere Fachkraft kann kurz unterstützen, etwa für einige Stunden. Bei Urlaub oder Krankheit kann jemand aus deiner Beratungsstelle übernehmen.",
 				"choiceTitle": "Deine Einwilligung",
 				"OPT_IN": "Für diese Anfrage ist deine Zustimmung nötig. Ohne sie erhält die anfragende Fachkraft keinen Zugriff. Deine Entscheidung gilt nur für diese Anfrage.",
+				"takeover": "Deine Zustimmung entscheidet, wer die Beratung weiterführt. Wenn du ablehnst, bleibt deine bisherige Beratungsperson zuständig; die anfragende Fachkraft behält ihre bereits bestehende Leseeinsicht.",
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Du kannst dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert dich über die Einsichtnahme ohne vorherige Einwilligung.",
 				"notificationsCopy": "Wenn deine Zustimmung gebraucht wird, empfehlen wir E-Mail- oder Browser-Benachrichtigungen. So erfährst du rechtzeitig von einer Anfrage und kannst reagieren.",
+				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an deiner Beratung.",
 				"takeoverContinues": "Dein Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte deinen Fall übernehmen",
+				"copy": "Wenn du zustimmst, führt diese Person deine Beratung weiter. Wenn du ablehnst, bleibt alles wie bisher."
 			}
+		},
+		"alwaysAskConfirm": {
+			"description": "Dann musst du jeder Übergabe deines Falls einzeln zustimmen. Das kann deine Beratung verzögern, wenn deine Beraterin ausfällt."
 		},
 		"standingPreference": {
 			"baselineDescription": "Ausgeschaltet gelten die Einstellungen deiner Beratungsstelle. Eine dort erforderliche Zustimmung bleibt erforderlich.",
@@ -3103,7 +3165,7 @@
 					"intro": "Hier schaltest du „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legst du den Schalter in die Menüleiste."
 				},
 				"availabilityToggle": {
-					"intro": "Mit „Live Chat über Menü Leiste aktivieren“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
+					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
 				},
 				"queue": {
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Deine Kolleginnen und Kollegen sehen dieselbe Liste."
@@ -3152,6 +3214,33 @@
 				},
 				"draftsCenter": {
 					"intro": "Hier stehen alle Entwürfe, gespeichert pro Chat und Thread. Öffne einen Entwurf, um weiterzuschreiben, oder lösche ihn."
+				},
+				"practiceIntro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du liest neue Einträge im Zeitstrahl, markierst sie als gelesen und schreibst einen liegengebliebenen Entwurf zu Ende."
+				},
+				"practiceTimeline": {
+					"intro": "Links die Ereignisse aus deinen Chats, neue mit einem Punkt, rechts das Gespräch zum gewählten Eintrag. Den neuesten Eintrag hat der Zeitstrahl schon geöffnet, damit gilt er als gelesen."
+				},
+				"practiceOpenEntry": {
+					"intro": "Klicke auf „Anfrage angenommen“: Rechts siehst du das Gespräch, zu dem der Eintrag gehört."
+				},
+				"practiceMarkAllRead": {
+					"intro": "Der Eintrag aus dem Team-Chat ist noch ungelesen. Klicke auf „Alle als gelesen markieren“: Die Nachrichten in den Chats bleiben davon unberührt."
+				},
+				"practiceDraftsFilter": {
+					"intro": "Klicke auf den Filter „Entwürfe“: Der Zeitstrahl zeigt dann nur deine ungesendeten Nachrichten."
+				},
+				"practiceOpenDraft": {
+					"intro": "Klicke auf „Entwurf gespeichert“. Ungesendete Nachrichten gehen nicht verloren, sie bleiben pro Chat gespeichert."
+				},
+				"practiceContinue": {
+					"intro": "Klicke auf „Chat öffnen“: Das Gespräch öffnet sich, und dein Entwurf steht schon im Eingabefeld."
+				},
+				"practiceSend": {
+					"intro": "Ergänze den Text, wenn du möchtest, und klicke auf „Nachricht senden“. In der Übung erreicht die Nachricht nur die erfundene Person."
+				},
+				"practiceDone": {
+					"intro": "Du hast neue Einträge gelesen, als gelesen markiert, einen geöffnet und einen Entwurf zu Ende geschrieben. Im echten Zeitstrahl siehst du so auf einen Blick, was in all deinen Chats neu ist."
 				}
 			}
 		},
@@ -3400,7 +3489,7 @@
 	"furtherCounselling": {
 		"recommend": {
 			"intro": "Die ratsuchende Person sieht deine Empfehlung als Karte im Chat und kann von dort eine passende Beratungsstelle finden.",
-			"successHeadline": "Deine Empfehlung wurde gesendet.",
+			"sentAnnouncement": "Deine Empfehlung wurde gesendet.",
 			"error": "Die Empfehlung konnte nicht gesendet werden. Bitte versuche es erneut.",
 			"topicsUnavailable": "Die Themen konnten nicht geladen werden. Bitte versuche es später erneut."
 		},
@@ -3632,9 +3721,13 @@
 			"description": "Wähle die Tage, an denen du abwesend bist. Ratsuchende sehen in dieser Zeit deine Abwesenheitsnachricht.",
 			"messageHint": "Ratsuchende sehen diese Nachricht, können dir aber weiterhin schreiben.",
 			"effect": "Nach dem letzten Tag bist du automatisch wieder anwesend. Dieselbe Abwesenheit steht in deinem Profil.",
-			"conflicts": "In diesem Zeitraum liegen {{count}} Termine. Sie bleiben bestehen – sag sie bei Bedarf selbst ab oder verschiebe sie.",
-			"conflicts_one": "In diesem Zeitraum liegt {{count}} Termin. Er bleibt bestehen – sag ihn bei Bedarf selbst ab oder verschiebe ihn.",
-			"saved": "Abwesenheit eingetragen. Sie steht auch in deinem Profil."
+			"saved": "Abwesenheit eingetragen. Sie steht auch in deinem Profil.",
+			"kind": {
+				"weeklyHint": "Bis {{date}}, danach jeden Montag eine weitere Woche, bis du sie beendest."
+			},
+			"warning": {
+				"weekly": "Die Abwesenheit verlängert sich jeden Montag um eine Woche, bis du sie beendest."
+			}
 		},
 		"freeTimes": {
 			"description": "Hier buchst du selbst einen Termin bei {{name}}."

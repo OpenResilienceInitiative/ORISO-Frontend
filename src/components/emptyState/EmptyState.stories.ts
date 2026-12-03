@@ -36,3 +36,11 @@ export const ConversationNothingToDo: Story = {
 		variant: 'conversation-nothing-to-do'
 	}
 };
+
+/** #2716: the case-handover search before the first case is chosen. */
+export const CaseHandover: Story = {
+	args: {
+		headline: 'Case handover – how it works',
+		variant: 'case-handover'
+	}
+};

@@ -75,6 +75,38 @@ const byCy = (name: string) =>
 	document.querySelector(`[data-cy="${name}"]`) as HTMLElement | null;
 
 describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
+	it('leaves the alarm off after leaving and reopening the calendar', async () => {
+		const openCalendar = () =>
+			render(
+				<CalendarPage
+					role="consultant"
+					ownerId="me"
+					now={NOW}
+					entries={[own('next', 4)]}
+					initialView="list"
+				/>
+			);
+		const calendar = openCalendar();
+		fireEvent.click(
+			await screen.findByRole('button', { name: /calendar\.alarm\.menu/ })
+		);
+		fireEvent.click(
+			await screen.findByRole('menuitemradio', {
+				name: /calendar\.alarm\.beep/
+			})
+		);
+		expect(
+			screen.getByRole('button', { name: /calendar\.alarm\.armedLabel/ })
+		).not.toBeNull();
+
+		calendar.unmount();
+		openCalendar();
+
+		expect(
+			screen.queryByRole('button', { name: /calendar\.alarm\.menu/ })
+		).not.toBeNull();
+	});
+
 	it('names it in the side list button, not only by colour', () => {
 		page([own('mutige_eule', 5)]);
 		const button = listButton(/mutige_eule/) as HTMLElement;
@@ -100,7 +132,8 @@ describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
 		expect(document.querySelectorAll('.tlp__entry--soon')).toHaveLength(1);
 		expect(listButton(/next/)?.textContent).toContain('calendar.soon');
 		expect(listButton(/later/)?.textContent).not.toContain('calendar.soon');
-		expect(screen.getAllByText('calendar.soon')).toHaveLength(2);
+		// In the last five minutes the words count down (#2744).
+		expect(screen.getAllByText(/^calendar\.soon/)).toHaveLength(2);
 	});
 
 	it('marks no other entry in the grid when the kind filter hides the soon one', async () => {

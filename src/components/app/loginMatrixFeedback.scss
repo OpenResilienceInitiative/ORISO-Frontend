@@ -199,7 +199,7 @@
 		contain: strict;
 		pointer-events: none;
 		color: var(--matrix-primary);
-		opacity: 0.16;
+		opacity: 0.24;
 		font: 8px/1.15 var(--login-matrix-signs);
 
 		// Fades out with the answer.
@@ -213,6 +213,10 @@
 			justify-content: space-between;
 			height: 55%;
 			overflow: hidden;
+
+			// A long wait gets a little livelier (#2774): the strands swell
+			// from a hint to the full curtain after a few seconds.
+			animation: login-matrix-swell 1600ms ease-in-out 3s both;
 		}
 
 		> [data-side='top'] {
@@ -483,6 +487,12 @@
 	from {
 		opacity: 0;
 		transform: translate(-50%, -110%);
+	}
+}
+
+@keyframes login-matrix-swell {
+	from {
+		opacity: 0.6;
 	}
 }
 
