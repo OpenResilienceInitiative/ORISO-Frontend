@@ -4686,10 +4686,29 @@
 			"emptyHint": "Wählen Sie mindestens einen Fall aus."
 		},
 		"searchHelp": {
-			"titleAgency": "Fälle der Beratungsstelle auswählen",
-			"titlePerson": "Fälle von {{name}} auswählen",
-			"body": "Hake links jeden Fall an, den du übernehmen möchtest. Der Pfeil neben „Fall auswählen“ wählt alle Fälle einer Person auf einmal. Sobald ein Fall ausgewählt ist, wählst du hier den Grund.",
-			"demoAllOfPerson": "Alle Fälle einer Person auswählen"
+			"main": {
+				"title": "Fälle übernehmen",
+				"line1": "Wähle links „Fall auswählen“ an.",
+				"line2": "Danach wählst du hier den Grund."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Mehrere Fälle auf einmal",
+					"text": "Wähle einfach alle an, die du übernehmen willst."
+				},
+				"allOfPerson": {
+					"title": "Alle Fälle einer Person",
+					"text": "Öffne den Pfeil neben „Fall auswählen“ und wähle „Alle Fälle von … auswählen“."
+				},
+				"markName": {
+					"title": "Suche verfeinern",
+					"text": "Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern."
+				},
+				"circleCount": {
+					"title": "Deine Auswahl im Blick",
+					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
