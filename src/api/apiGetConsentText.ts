@@ -145,7 +145,7 @@ export type ConsentTextResult =
 
 /** True when the resolved data-protection policy has published content. */
 export const hasPublishedPolicy = (data: DepartmentLegalData | null): boolean =>
-	typeof data?.dpp?.content === 'string' && data.dpp.content.trim() !== '';
+	Boolean(data?.dpp?.content?.trim());
 
 /**
  * Loads the Träger-authored consent sentence for a department (agency x topic).

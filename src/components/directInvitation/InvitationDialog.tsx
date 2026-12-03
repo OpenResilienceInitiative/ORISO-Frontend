@@ -612,7 +612,7 @@ export const useInvitationForm = ({
 			...(withKind ? { kind } : {}),
 			medium: media ? medium : undefined,
 			...(conversations ? { sessionId: Number(conversation) } : {}),
-			...(agency ? { agencyId: Number(agency) } : {}),
+			agencyId: agency ? Number(agency) : undefined,
 			...(linkDetails
 				? {
 						linkDetails: {
