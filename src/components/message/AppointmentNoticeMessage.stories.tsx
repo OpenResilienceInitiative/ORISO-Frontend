@@ -379,3 +379,42 @@ export const AddToCalendarPhone: Story = {
 	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
 	globals: phone375Globals
 };
+
+/**
+ * #2733: "Teilen" — the phone's share sheet where there is one; elsewhere
+ * the text ("Online-Termin: Mi 18. Nov 10:00–11:00") is copied and the card
+ * says so. Neutral: no topic, no name.
+ */
+export const Share: Story = {
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
+	render: AddToCalendar.render,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const written: string[] = [];
+		const nav = canvasElement.ownerDocument.defaultView!.navigator;
+		Object.defineProperty(nav, 'share', {
+			configurable: true,
+			value: undefined
+		});
+		Object.defineProperty(nav, 'clipboard', {
+			configurable: true,
+			value: {
+				writeText: async (text: string) => {
+					written.push(text);
+				}
+			}
+		});
+		await userEvent.click(
+			await canvas.findByRole('button', { name: /Teilen|Share/ })
+		);
+		await waitFor(() => expect(canvas.getByRole('status')).toBeVisible());
+		await expect(written[0]).toMatch(/^Online-Termin: /);
+	}
+};
+
+/** The same on a phone (375px). */
+export const SharePhone: Story = {
+	...Share,
+	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
+	globals: phone375Globals
+};

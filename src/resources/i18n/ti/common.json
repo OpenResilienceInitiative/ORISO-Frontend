@@ -2354,7 +2354,13 @@
 			"after": "ሓድሽ፦",
 			"action": {
 				"createNew": "ሓድሽ ቆጸራ ፍጠር",
-				"openCalendar": "ኣብ ዓውደ-ኣዋርሕ ክፈት"
+				"openCalendar": "ኣብ ዓውደ-ኣዋርሕ ክፈት",
+				"share": "ኣካፍል"
+			},
+			"share": {
+				"text": "{{title}}፦ {{date}}",
+				"copied": "ቆጸራ ተቐዲሑ – ሕጂ ኣእቲኹም ክትሰዱዎ ትኽእሉ።",
+				"copyError": "ቆጸራ ክቕዳሕ ኣይከኣለን። እንደገና ፈትኑ።"
 			}
 		},
 		"supervisionChangedTitle": "ምክትታል ተቐይሩ",

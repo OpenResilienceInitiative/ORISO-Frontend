@@ -284,3 +284,86 @@ describe('AppointmentNoticeCard — "Zum Kalender hinzufügen" (#2733)', () => {
 		expect(addButton()).toBeNull();
 	});
 });
+
+describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
+	const shareButton = () =>
+		screen.queryByRole('button', {
+			name: 'message.appointmentNotice.action.share'
+		});
+
+	it('opens the phone’s share sheet with the neutral title and time only', async () => {
+		const share = vi.fn().mockResolvedValue(undefined);
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={share}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(share).toHaveBeenCalledWith({
+			title: 'groupChat.calendar.defaultTitle',
+			text: 'message.appointmentNotice.share.text'
+		});
+	});
+
+	it('copies the text when the browser has no share sheet', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.assign(navigator, { clipboard: { writeText } });
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={null}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(writeText).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('status').textContent).toBe(
+			'message.appointmentNotice.share.copied'
+		);
+	});
+
+	it('says so when copying fails', async () => {
+		Object.assign(navigator, {
+			clipboard: { writeText: vi.fn().mockRejectedValue(new Error()) }
+		});
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={null}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(screen.getByRole('alert').textContent).toBe(
+			'message.appointmentNotice.share.copyError'
+		);
+	});
+
+	it('is quiet when the person closes the share sheet', async () => {
+		const abort = Object.assign(new Error('closed'), {
+			name: 'AbortError'
+		});
+		const writeText = vi.fn();
+		Object.assign(navigator, { clipboard: { writeText } });
+		render(
+			<AppointmentNoticeMessage
+				notice={booked}
+				canShare
+				webShare={vi.fn().mockRejectedValue(abort)}
+			/>
+		);
+		await act(async () => shareButton()!.click());
+		expect(writeText).not.toHaveBeenCalled();
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('offers no share on a cancellation or in a read-only preview', () => {
+		render(<AppointmentNoticeMessage notice={cancelled} canShare />);
+		expect(shareButton()).toBeNull();
+		cleanup();
+		renderCard(booked, { readOnly: true });
+		expect(shareButton()).toBeNull();
+	});
+});
