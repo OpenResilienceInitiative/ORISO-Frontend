@@ -344,13 +344,32 @@ export const InviteLink = () => {
 	const [joinConsent, setJoinConsent] = useState<{
 		sessionId: number;
 		agreed: () => void;
+		/* Asked from the call entry room: the room stays mounted under the
+		   consent, so its waiting and "not let in" state survive it. */
+		overCallEntry: boolean;
 	} | null>(null);
+	const statusRef = useRef(status);
+	statusRef.current = status;
 	const askJoinConsent = useCallback(
 		(conversation: DirectLinkConversation) =>
 			new Promise<void>((agreed) => {
 				if (!mountedRef.current) return;
-				setJoinConsent({ sessionId: conversation.sessionId, agreed });
-				setStatus('joinConsent');
+				const overCallEntry = statusRef.current === 'directCall';
+				setJoinConsent({
+					sessionId: conversation.sessionId,
+					overCallEntry,
+					agreed: () => {
+						/* After "Agree" the person waits where they came from:
+						   the entry room says "waiting to be let in", any other
+						   path shows the opening, never the consent again. */
+						if (mountedRef.current) {
+							setJoinConsent(null);
+							if (!overCallEntry) setStatus('directOpening');
+						}
+						agreed();
+					}
+				});
+				if (!overCallEntry) setStatus('joinConsent');
 			}),
 		[]
 	);
@@ -813,20 +832,38 @@ export const InviteLink = () => {
 	}
 
 	if (status === 'directCall' && directLink && token) {
+		const consentOver = joinConsent?.overCallEntry ? joinConsent : null;
 		return (
-			<DirectLinkCallEntry
-				token={token}
-				context={directLink.context}
-				modality={directLink.medium === 'VIDEO' ? 'video' : 'audio'}
-				signedIn={directLink.signedIn}
-				deps={{
-					open: (value, entryWait) =>
-						openDirectLinkConversation(value, {
-							...entryWait,
-							consent: askJoinConsent
-						})
-				}}
-			/>
+			<>
+				{consentOver && (
+					<DirectLinkJoinConsent
+						context={directLink.context}
+						sessionId={consentOver.sessionId}
+						onAgreed={consentOver.agreed}
+					/>
+				)}
+				{/* Hidden, not unmounted, while the consent is on screen. */}
+				<div
+					data-testid="direct-call-entry-holder"
+					style={{ display: consentOver ? 'none' : 'contents' }}
+				>
+					<DirectLinkCallEntry
+						token={token}
+						context={directLink.context}
+						modality={
+							directLink.medium === 'VIDEO' ? 'video' : 'audio'
+						}
+						signedIn={directLink.signedIn}
+						deps={{
+							open: (value, entryWait) =>
+								openDirectLinkConversation(value, {
+									...entryWait,
+									consent: askJoinConsent
+								})
+						}}
+					/>
+				</div>
+			</>
 		);
 	}
 

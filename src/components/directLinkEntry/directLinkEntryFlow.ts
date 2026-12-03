@@ -397,8 +397,16 @@ export const openDirectLinkConversation = async (
 		await consent(conversation);
 		/* #2791: the server knocks only once the person has agreed, so the
 		   counsellor is never asked to let in someone still on the consent.
-		   Start again for that knock; a knock already open is returned as is. */
-		conversation = await start(token);
+		   Start again for that knock; a knock already open is returned as is.
+		   The consent is recorded by now, so a passing network failure is
+		   retried once rather than shown as a failed entry; an answer from
+		   the server (410 switched off, 403) stands. */
+		try {
+			conversation = await start(token);
+		} catch (error) {
+			if (typeof (error as Response)?.status === 'number') throw error;
+			conversation = await start(token);
+		}
 	}
 	rememberDirectLinkSession(conversation.sessionId, {
 		token,

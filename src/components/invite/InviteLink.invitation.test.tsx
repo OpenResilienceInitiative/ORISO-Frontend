@@ -169,16 +169,31 @@ vi.mock('../auth/auth', async () => {
 		await vi.importActual<typeof import('../auth/auth')>('../auth/auth');
 	return { ...actual, hasActiveAuthSession: vi.fn(() => false) };
 });
-vi.mock('../directLinkEntry/DirectLinkCallEntry', () => ({
-	DirectLinkCallEntry: (props: any) => (
-		<div
-			data-testid="direct-link-call-entry"
-			data-signed-in={String(Boolean(props.signedIn))}
-		>
-			{props.modality}
-		</div>
-	)
-}));
+const callEntry = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock('../directLinkEntry/DirectLinkCallEntry', async () => {
+	const { useEffect } = await import('react');
+	return {
+		DirectLinkCallEntry: (props: any) => {
+			useEffect(() => {
+				callEntry.mounts += 1;
+			}, []);
+			return (
+				<div
+					data-testid="direct-link-call-entry"
+					data-signed-in={String(Boolean(props.signedIn))}
+				>
+					{props.modality}
+					<button
+						type="button"
+						onClick={() => void props.deps?.open?.(props.token, {})}
+					>
+						join
+					</button>
+				</div>
+			);
+		}
+	};
+});
 const ics = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock('../../utils/downloadICSFile', () => ({
 	downloadICSFile: ics.download
@@ -488,6 +503,55 @@ describe('InviteLink with a Direkteinladung (#2252)', () => {
 			).toBeTruthy();
 			expect(redirectToApp).not.toHaveBeenCalled();
 		});
+	});
+
+	it('keeps the call entry room under the consent and back after agreeing', async () => {
+		callEntry.mounts = 0;
+		vi.mocked(apiGetConsentText).mockResolvedValue({
+			status: 'ok',
+			consentText: null
+		} as any);
+		vi.mocked(apiGetInviteLinkContext).mockResolvedValue(
+			appointmentContext('VIDEO', 10)
+		);
+		const joining = {
+			sessionId: 71,
+			matrixRoomId: '!guest:oriso',
+			medium: 'VIDEO' as const,
+			admission: 'KNOCK' as const,
+			created: true,
+			appointmentConversation: true
+		};
+		vi.mocked(apiStartDirectLinkConversation)
+			.mockResolvedValueOnce({ ...joining, consentRequired: true } as any)
+			.mockResolvedValueOnce({
+				...joining,
+				consentRequired: false,
+				knockId: 41,
+				knockStatus: 'PENDING'
+			} as any);
+		renderInvite();
+		fireEvent.click(await screen.findByRole('button', { name: 'join' }));
+
+		/* #2791: the consent shows, the entry room only hides. */
+		expect(await screen.findByTestId('invitation-consent')).toBeTruthy();
+		expect(
+			screen.getByTestId('direct-call-entry-holder').style.display
+		).toBe('none');
+		fireEvent.click(screen.getByRole('checkbox'));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'groupChat.consent.accept' })
+		);
+
+		await waitFor(() =>
+			expect(screen.queryByTestId('invitation-consent')).toBeNull()
+		);
+		expect(
+			screen.getByTestId('direct-call-entry-holder').style.display
+		).toBe('contents');
+		expect(apiStartDirectLinkConversation).toHaveBeenCalledTimes(2);
+		/* The same room, with its waiting state, not a fresh one. */
+		expect(callEntry.mounts).toBe(1);
 	});
 
 	it('opens the waiting room from 15 minutes before the start', async () => {
