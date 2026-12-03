@@ -707,6 +707,10 @@
 				"copied": "Termin kopiert – du kannst ihn jetzt einfügen und senden.",
 				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuche es erneut."
 			}
+		},
+		"appointmentReminder": {
+			"pushOff": "Benachrichtigungen sind in diesem Browser ausgeschaltet. Du kannst sie in den Einstellungen wieder einschalten.",
+			"notSentYet": "Vorschau: Deine Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
 		}
 	},
 	"notification": {

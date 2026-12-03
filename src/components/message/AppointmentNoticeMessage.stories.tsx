@@ -418,3 +418,29 @@ export const SharePhone: Story = {
 	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
 	globals: phone375Globals
 };
+
+/**
+ * #2733: ⋮ → "Erinnerung einstellen" opens the reminder dialog
+ * (Storybook "Chat/System messages/Appointment reminder").
+ */
+export const ReminderFromMenu: Story = {
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
+	render: AddToCalendar.render,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: /Weitere Optionen|More options|message\.menu\.open/
+			})
+		);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByRole('menuitem', {
+				name: /Erinnerung einstellen|Set a reminder/
+			})
+		);
+		await expect(
+			await page.findByTestId('appointment-reminder-dialog')
+		).toBeInTheDocument();
+	}
+};

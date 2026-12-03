@@ -2392,7 +2392,35 @@
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",
 		"supervisionChangedDescription": "{{name}} artık bu sohbeti {{from}} yerine süpervize ediyor.",
-		"supervisionChangedReason": "Gerekçe: {{reason}}"
+		"supervisionChangedReason": "Gerekçe: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Hatırlatıcı kur",
+			"menuEdit": "Hatırlatıcıyı değiştir",
+			"title": "Hatırlatıcı",
+			"how": "Nasıl?",
+			"push": "Bildirim",
+			"pushAsk": "Bu tarayıcıda bildirimlere henüz izin verilmedi.",
+			"pushOff": "Bu tarayıcıda bildirimler kapalı. Ayarlardan tekrar açabilirsiniz.",
+			"pushAllow": "Bildirimlere izin ver",
+			"pushSettings": "Bildirim ayarlarına git",
+			"email": "E-posta",
+			"when": "Ne zaman?",
+			"before": "{{lead}} önce",
+			"earlier": "Daha erken hatırlat",
+			"later": "Daha geç hatırlat",
+			"lead": {
+				"days_one": "{{count}} gün",
+				"days_other": "{{count}} gün",
+				"hours_one": "{{count}} sa",
+				"hours_other": "{{count}} sa",
+				"minutes_one": "{{count}} dk",
+				"minutes_other": "{{count}} dk"
+			},
+			"save": "Kaydet",
+			"cancel": "İptal",
+			"remove": "Hatırlatıcıyı sil",
+			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Gezinme",

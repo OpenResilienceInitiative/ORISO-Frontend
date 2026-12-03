@@ -2366,7 +2366,35 @@
 		},
 		"supervisionChangedTitle": "ምክትታል ተቐይሩ",
 		"supervisionChangedDescription": "{{name}} ሕጂ ነዚ ዕላል ከም ምትካል {{from}} ይከታተሎ።",
-		"supervisionChangedReason": "ምኽንያት: {{reason}}"
+		"supervisionChangedReason": "ምኽንያት: {{reason}}",
+		"appointmentReminder": {
+			"menu": "መዘኻኸሪ ኣቐምጥ",
+			"menuEdit": "መዘኻኸሪ ቀይር",
+			"title": "መዘኻኸሪ",
+			"how": "ብኸመይ?",
+			"push": "መፍለጢ",
+			"pushAsk": "ኣብዚ ብራውዘር መፍለጢታት ገና ኣይተፈቕዱን።",
+			"pushOff": "ኣብዚ ብራውዘር መፍለጢታት ጠፊኦም ኣለዉ። ኣብ ቅጥዕታት ደጊምኩም ከተበርህዎም ትኽእሉ።",
+			"pushAllow": "መፍለጢታት ፍቐድ",
+			"pushSettings": "ናብ ቅጥዕታት መፍለጢ ኪድ",
+			"email": "ኢ-መይል",
+			"when": "መዓስ?",
+			"before": "ቅድሚ {{lead}}",
+			"earlier": "ኣቐዲምካ ኣዘኻኽር",
+			"later": "ደሓር ኣዘኻኽር",
+			"lead": {
+				"days_one": "{{count}} መዓልቲ",
+				"days_other": "{{count}} መዓልቲ",
+				"hours_one": "{{count}} ሰዓት",
+				"hours_other": "{{count}} ሰዓት",
+				"minutes_one": "{{count}} ደቒቕ",
+				"minutes_other": "{{count}} ደቒቕ"
+			},
+			"save": "ዓቅብ",
+			"cancel": "ሰርዝ",
+			"remove": "መዘኻኸሪ ደምስስ",
+			"notSentYet": "ቅድመ-ርእይቶ፦ ምርጫኹም ኣብዚ መሳርሒ ተዓቂቡ ኣሎ። መዘኻኸሪታት ሰርቨር ምስ ደገፎም ክለኣኹ እዮም።"
+		}
 	},
 	"navigation": {
 		"mobileMenu": "ዳህሳስ",

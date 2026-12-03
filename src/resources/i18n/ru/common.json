@@ -2397,7 +2397,41 @@
 		},
 		"supervisionChangedTitle": "Супервизор заменён",
 		"supervisionChangedDescription": "{{name}} теперь супервизирует этот чат вместо {{from}}.",
-		"supervisionChangedReason": "Причина: {{reason}}"
+		"supervisionChangedReason": "Причина: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Установить напоминание",
+			"menuEdit": "Изменить напоминание",
+			"title": "Напоминание",
+			"how": "Как?",
+			"push": "Уведомление",
+			"pushAsk": "Уведомления в этом браузере пока не разрешены.",
+			"pushOff": "Уведомления в этом браузере выключены. Их можно снова включить в настройках.",
+			"pushAllow": "Разрешить уведомления",
+			"pushSettings": "К настройкам уведомлений",
+			"email": "Эл. почта",
+			"when": "Когда?",
+			"before": "за {{lead}}",
+			"earlier": "Напомнить раньше",
+			"later": "Напомнить позже",
+			"lead": {
+				"days_one": "{{count}} день",
+				"days_few": "{{count}} дня",
+				"days_many": "{{count}} дней",
+				"days_other": "{{count}} дня",
+				"hours_one": "{{count}} ч",
+				"hours_few": "{{count}} ч",
+				"hours_many": "{{count}} ч",
+				"hours_other": "{{count}} ч",
+				"minutes_one": "{{count}} мин",
+				"minutes_few": "{{count}} мин",
+				"minutes_many": "{{count}} мин",
+				"minutes_other": "{{count}} мин"
+			},
+			"save": "Сохранить",
+			"cancel": "Отмена",
+			"remove": "Удалить напоминание",
+			"notSentYet": "Предпросмотр: ваш выбор сохранён на этом устройстве. Напоминания будут отправляться, как только сервер их поддержит."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Навигация",

@@ -2392,7 +2392,35 @@
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
-		"supervisionChangedReason": "Motif : {{reason}}"
+		"supervisionChangedReason": "Motif : {{reason}}",
+		"appointmentReminder": {
+			"menu": "Programmer un rappel",
+			"menuEdit": "Modifier le rappel",
+			"title": "Rappel",
+			"how": "Comment ?",
+			"push": "Notification push",
+			"pushAsk": "Les notifications ne sont pas encore autorisées dans ce navigateur.",
+			"pushOff": "Les notifications sont désactivées dans ce navigateur. Vous pouvez les réactiver dans les paramètres.",
+			"pushAllow": "Autoriser les notifications",
+			"pushSettings": "Aller aux paramètres de notification",
+			"email": "E-mail",
+			"when": "Quand ?",
+			"before": "{{lead}} avant",
+			"earlier": "Rappeler plus tôt",
+			"later": "Rappeler plus tard",
+			"lead": {
+				"days_one": "{{count}} jour",
+				"days_other": "{{count}} jours",
+				"hours_one": "{{count}} h",
+				"hours_other": "{{count}} h",
+				"minutes_one": "{{count}} minute",
+				"minutes_other": "{{count}} minutes"
+			},
+			"save": "Enregistrer",
+			"cancel": "Annuler",
+			"remove": "Supprimer le rappel",
+			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
