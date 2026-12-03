@@ -25,6 +25,7 @@ import { ScreenIntro } from '../ScreenIntro';
 import { TopicMedia } from '../TopicMedia';
 import { RowMenu } from '../RowMenu';
 import { modalRootOf } from '../anchoredMenu';
+import { languageName } from '../../../utils/languageName';
 import { ScheduleRows } from './ScheduleRows';
 import { CoModeratorHelpDialog } from './CoModeratorHelpDialog';
 import {
@@ -129,7 +130,7 @@ export const CircleSettingsView = ({
 	compact = false,
 	className
 }: CircleSettingsViewProps) => {
-	const { t: translate } = useTranslation();
+	const { t: translate, i18n } = useTranslation();
 	const identityOwner = useBuildIdentityOwner();
 	const { submit, leave, isSubmitting, hasError, clearError } =
 		useCreateChatSubmit();
@@ -402,7 +403,10 @@ export const CircleSettingsView = ({
 			}
 			languageOptions={activeLanguages.map((language) => ({
 				value: language,
-				label: language.toUpperCase()
+				label: languageName(
+					language,
+					i18n.resolvedLanguage || i18n.language
+				)
 			}))}
 			valuesAreChosen={Boolean(prefill)}
 		/>

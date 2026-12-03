@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FALLBACK_LNG } from '../../i18n';
 import { useConsultingType, useTopic } from '../../globalState';
 import { resolveGroupChatAuthorContent } from './groupChatAuthorContent';
+import { getGeneralRules } from '../conversationCreate/circle/circleDefaults';
 
 interface GroupChatAuthorSource {
 	consultingType?: number;
@@ -26,6 +27,7 @@ export const useGroupChatAuthorContent = (item: GroupChatAuthorSource) => {
 	const consultingType = useConsultingType(item.consultingType);
 	const topic = useTopic(item.consultingType);
 
+	const readerLanguage = i18n.resolvedLanguage || i18n.language || 'de';
 	const legacyRules = useMemo(() => {
 		const transKeys = [
 			`consultingType.${topic?.id ?? 'noConsultingType'}.groupChatRules`,
@@ -43,14 +45,24 @@ export const useGroupChatAuthorContent = (item: GroupChatAuthorSource) => {
 			})
 		);
 
-		// Then translate every rule by its own translation
-		return groupChatRuleKeys.map((key) =>
-			translate(
-				transKeys.map((transKey) => `${transKey}.${key}`),
-				{ ns: 'consultingTypes' }
-			)
-		);
-	}, [consultingType?.groupChat?.groupChatRules, topic?.id, translate]);
+		// Then translate every rule by its own translation. A rule no
+		// catalogue knows would show as its key
+		// ("consultingType.fallback.groupChatRules.0"): leave it out.
+		const rules = groupChatRuleKeys.flatMap((key) => {
+			const keys = transKeys.map((transKey) => `${transKey}.${key}`);
+			return keys.some((k) => i18n.exists(k, { ns: 'consultingTypes' }))
+				? [translate(keys, { ns: 'consultingTypes' })]
+				: [];
+		});
+		// None at all: the circle's own general rules (Dev, 2026-12-03).
+		return rules.length ? rules : getGeneralRules(readerLanguage);
+	}, [
+		consultingType?.groupChat?.groupChatRules,
+		topic?.id,
+		translate,
+		i18n,
+		readerLanguage
+	]);
 
 	return useMemo(
 		() =>

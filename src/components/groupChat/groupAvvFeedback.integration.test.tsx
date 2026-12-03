@@ -722,6 +722,7 @@ describe('group AVV feedback at the real provider and HTTP boundaries', () => {
 			const welcome = screen.getByRole('textbox', {
 				name: i18n.t('groupChat.create.authorContent.welcome')
 			});
+			await user.clear(welcome);
 			await user.type(welcome, 'Changed synthetic welcome');
 			const submit = screen.getByRole('button', {
 				name: i18n.t(
