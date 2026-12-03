@@ -1507,6 +1507,62 @@
 			"invalid": {
 				"body": "Der Link ist unvollständig, oder die Gruppe gibt es nicht mehr. Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen."
 			}
+		},
+		"callEntry": {
+			"title": {
+				"audio": "Hört man dich gut?"
+			},
+			"intro": {
+				"video": "Bis du beitrittst, sieht dich niemand.",
+				"audio": "Nur Ton, kein Bild. Bis du beitrittst, hört dich niemand."
+			},
+			"cameraOff": "Deine Kamera ist aus",
+			"micHeard": "Wir hören dich.",
+			"micWaiting": "Sag etwas zum Testen.",
+			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
+			"speakerHeard": "Dein Lautsprecher funktioniert.",
+			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"avatarHint": {
+				"video": "So sieht man dich bei ausgeschalteter Kamera.",
+				"audio": "So sieht man dich im Gespräch."
+			},
+			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
+			"consent": {
+				"heading": "Gleich bist du verbunden.",
+				"subtitle": "Bitte stimm zu, um beizutreten.",
+				"missing": "Ohne deine Zustimmung kann das Gespräch nicht beginnen."
+			},
+			"joining": "Du wirst verbunden …",
+			"waiting": {
+				"label": "Du wirst gleich reingelassen"
+			},
+			"turnedDown": "Du wurdest nicht reingelassen. Du kannst erneut anklopfen.",
+			"waitEnded": "Das Warten ist beendet. Du kannst erneut anklopfen.",
+			"blocker": {
+				"thenRetry": "Wähle dann „{{action}}“.",
+				"permissionDenied": {
+					"title": "Dein Browser hat das Mikrofon gesperrt",
+					"body": "Ohne Mikrofon kann man dich nicht hören.",
+					"step1": "Öffne das Schloss-Symbol neben der Adresse.",
+					"step2": "Erlaube das Mikrofon (bei Video auch die Kamera)."
+				},
+				"noDevice": {
+					"body": "Schließ ein Headset an oder öffne den Link am Handy."
+				},
+				"deviceBusy": {
+					"title": "Dein Mikrofon ist gerade belegt",
+					"step1": "Beende das andere Gespräch oder Programm."
+				},
+				"notOpenYet": {
+					"body": "Lass die Seite offen. Wir lassen dich rein, sobald es so weit ist."
+				},
+				"callEnded": {
+					"body": "Du kannst deiner Beratung eine Nachricht schreiben."
+				},
+				"linkInvalid": {
+					"body": "Bitte deine Beratung um einen neuen Link."
+				}
+			}
 		}
 	},
 	"session": {

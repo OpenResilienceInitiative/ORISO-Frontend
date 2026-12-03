@@ -4379,6 +4379,99 @@
 		"stepScroll": {
 			"back": "Önceki adımlar",
 			"forward": "Sonraki adımlar"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Görüntülü görüşme",
+				"audio": "Sesli görüşme"
+			},
+			"statusLine": {
+				"video": "Görüntü ve sesi kontrol edin, sonra katılın.",
+				"audio": "Sesinizi kontrol edin, sonra katılın."
+			},
+			"title": {
+				"video": "Görüntü ve ses için kısa kontrol",
+				"audio": "Sesiniz iyi duyuluyor mu?"
+			},
+			"intro": {
+				"video": "Katılana kadar sizi kimse görmez.",
+				"audio": "Yalnızca ses, görüntü yok. Katılana kadar sizi kimse duymaz."
+			},
+			"cameraOff": "Kameranız kapalı",
+			"cameraOn": "Kamerayı aç",
+			"cameraOffToggle": "Kamerayı kapat",
+			"cameraMissing": "Kamera kullanılamıyor",
+			"speaker": "Hoparlör",
+			"micHeard": "Sizi duyuyoruz.",
+			"micWaiting": "Test için bir şey söyleyin.",
+			"micMuted": "Sessiz katılırsınız ve mikrofonu istediğiniz zaman açabilirsiniz.",
+			"speakerTest": "Test sesi çal",
+			"speakerPlaying": "Ses çalıyor …",
+			"speakerQuestion": "Sesi duydunuz mu?",
+			"speakerYes": "Evet",
+			"speakerNo": "Hayır",
+			"speakerHeard": "Hoparlörünüz çalışıyor.",
+			"speakerNotHeard": "Sesi açın veya yukarıdan başka bir cihaz seçin, sonra tekrar deneyin.",
+			"headsetTip": "Kulaklıkla yakınınızdaki kimse görüşmeyi duymaz.",
+			"avatarHint": {
+				"video": "Kameranız kapalıyken sizi böyle görürler.",
+				"audio": "Görüşmede sizi böyle görürler."
+			},
+			"passwordHelper": "Daha sonra gelen kutunuza bununla dönersiniz.",
+			"join": {
+				"video": "Görüntülü görüşmeye katıl",
+				"audio": "Sesli görüşmeye katıl"
+			},
+			"consent": {
+				"heading": "Neredeyse bağlandınız.",
+				"subtitle": "Katılmak için lütfen onay verin.",
+				"decline": "Onaylamıyorum",
+				"missing": "Onayınız olmadan görüşme başlayamaz."
+			},
+			"missing": "Eksik: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Şifre",
+			"missingPostcode": "Posta kodu",
+			"missingMicrophone": "Mikrofon",
+			"allSet": "Her şey hazır",
+			"joining": "Bağlanıyor …",
+			"waiting": {
+				"label": "Birazdan içeri alınacaksınız"
+			},
+			"turnedDown": "İçeri alınmadınız. Tekrar kapıyı çalabilirsiniz.",
+			"waitEnded": "Bekleme sona erdi. Tekrar kapıyı çalabilirsiniz.",
+			"blocker": {
+				"thenRetry": "Ardından “{{action}}” seçeneğini seçin.",
+				"toMessages": "Mesajlarıma git",
+				"permissionDenied": {
+					"title": "Tarayıcınız mikrofonu engelledi",
+					"body": "Mikrofon olmadan sizi kimse duyamaz.",
+					"step1": "Adresin yanındaki kilit simgesini açın.",
+					"step2": "Mikrofona izin verin (görüntülü görüşmede kameraya da)."
+				},
+				"noDevice": {
+					"title": "Mikrofon bulunamadı",
+					"body": "Bir kulaklık takın veya bağlantıyı telefonunuzda açın."
+				},
+				"deviceBusy": {
+					"title": "Mikrofonunuz kullanımda",
+					"body": "Muhtemelen başka bir program veya görüşme kullanıyor.",
+					"step1": "Diğer görüşmeyi veya programı kapatın."
+				},
+				"notOpenYet": {
+					"title": "Oda henüz açık değil",
+					"body": "Sayfayı açık bırakın. Zamanı gelince sizi içeri alacağız.",
+					"action": "Bekle"
+				},
+				"callEnded": {
+					"title": "Bu görüşme sona erdi",
+					"body": "Danışmanınıza mesaj yazabilirsiniz."
+				},
+				"linkInvalid": {
+					"title": "Bu bağlantı artık geçerli değil",
+					"body": "Danışmanınızdan yeni bir bağlantı isteyin."
+				}
+			}
 		}
 	},
 	"releaseNote": {

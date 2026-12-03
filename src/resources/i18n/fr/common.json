@@ -4379,6 +4379,99 @@
 		"stepScroll": {
 			"back": "Étapes précédentes",
 			"forward": "Étapes suivantes"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Appel vidéo",
+				"audio": "Appel audio"
+			},
+			"statusLine": {
+				"video": "Vérifiez l’image et le son, puis rejoignez.",
+				"audio": "Vérifiez le son, puis rejoignez."
+			},
+			"title": {
+				"video": "Test rapide de l’image et du son",
+				"audio": "Vous entend-on bien ?"
+			},
+			"intro": {
+				"video": "Personne ne vous voit avant que vous rejoigniez.",
+				"audio": "Son uniquement, sans image. Personne ne vous entend avant que vous rejoigniez."
+			},
+			"cameraOff": "Votre caméra est éteinte",
+			"cameraOn": "Allumer la caméra",
+			"cameraOffToggle": "Éteindre la caméra",
+			"cameraMissing": "Caméra non disponible",
+			"speaker": "Haut-parleur",
+			"micHeard": "Nous vous entendons.",
+			"micWaiting": "Dites quelque chose pour tester.",
+			"micMuted": "Vous rejoignez en sourdine et pouvez réactiver le micro à tout moment.",
+			"speakerTest": "Jouer un son test",
+			"speakerPlaying": "Lecture …",
+			"speakerQuestion": "Avez-vous entendu le son ?",
+			"speakerYes": "Oui",
+			"speakerNo": "Non",
+			"speakerHeard": "Votre haut-parleur fonctionne.",
+			"speakerNotHeard": "Montez le volume ou choisissez un autre appareil ci-dessus, puis testez à nouveau.",
+			"headsetTip": "Avec un casque, personne autour de vous n’entend la conversation.",
+			"avatarHint": {
+				"video": "Voici comment on vous voit quand votre caméra est éteinte.",
+				"audio": "Voici comment on vous voit pendant l’appel."
+			},
+			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
+			"join": {
+				"video": "Rejoindre l’appel vidéo",
+				"audio": "Rejoindre l’appel audio"
+			},
+			"consent": {
+				"heading": "Presque connecté.",
+				"subtitle": "Veuillez accepter pour rejoindre.",
+				"decline": "Refuser",
+				"missing": "L’appel ne peut pas commencer sans votre accord."
+			},
+			"missing": "Encore manquant : {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Mot de passe",
+			"missingPostcode": "Code postal",
+			"missingMicrophone": "Micro",
+			"allSet": "Tout est prêt",
+			"joining": "Connexion …",
+			"waiting": {
+				"label": "Vous allez bientôt être admis"
+			},
+			"turnedDown": "Vous n’avez pas été admis. Vous pouvez frapper à nouveau.",
+			"waitEnded": "L’attente est terminée. Vous pouvez frapper à nouveau.",
+			"blocker": {
+				"thenRetry": "Choisissez ensuite « {{action}} ».",
+				"toMessages": "Vers mes messages",
+				"permissionDenied": {
+					"title": "Votre navigateur a bloqué le microphone",
+					"body": "Sans microphone, personne ne peut vous entendre.",
+					"step1": "Ouvrez l’icône du cadenas à côté de l’adresse.",
+					"step2": "Autorisez le microphone (et la caméra pour la vidéo)."
+				},
+				"noDevice": {
+					"title": "Aucun microphone trouvé",
+					"body": "Branchez un casque ou ouvrez le lien sur votre téléphone."
+				},
+				"deviceBusy": {
+					"title": "Votre microphone est déjà utilisé",
+					"body": "Une autre application ou un autre appel l’utilise sans doute.",
+					"step1": "Fermez l’autre appel ou l’application."
+				},
+				"notOpenYet": {
+					"title": "La salle n’est pas encore ouverte",
+					"body": "Laissez cette page ouverte. Nous vous ferons entrer le moment venu.",
+					"action": "Attendre"
+				},
+				"callEnded": {
+					"title": "Cet appel est terminé",
+					"body": "Vous pouvez écrire un message à votre conseiller."
+				},
+				"linkInvalid": {
+					"title": "Ce lien n’est plus valide",
+					"body": "Demandez un nouveau lien à votre conseiller."
+				}
+			}
 		}
 	},
 	"releaseNote": {

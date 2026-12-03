@@ -4348,6 +4348,99 @@
 		"stepScroll": {
 			"back": "Previous steps",
 			"forward": "Next steps"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Video call",
+				"audio": "Phone call"
+			},
+			"statusLine": {
+				"video": "Check picture and sound, then join.",
+				"audio": "Check your sound, then join."
+			},
+			"title": {
+				"video": "Quick picture and sound check",
+				"audio": "Can you be heard?"
+			},
+			"intro": {
+				"video": "Nobody sees you until you join.",
+				"audio": "Sound only, no picture. Nobody hears you until you join."
+			},
+			"cameraOff": "Your camera is off",
+			"cameraOn": "Turn camera on",
+			"cameraOffToggle": "Turn camera off",
+			"cameraMissing": "Camera not available",
+			"speaker": "Speaker",
+			"micHeard": "We can hear you.",
+			"micWaiting": "Say something to test.",
+			"micMuted": "You join muted and can unmute any time.",
+			"speakerTest": "Play test sound",
+			"speakerPlaying": "Playing …",
+			"speakerQuestion": "Did you hear it?",
+			"speakerYes": "Yes",
+			"speakerNo": "No",
+			"speakerHeard": "Your speaker works.",
+			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
+			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"avatarHint": {
+				"video": "This is how others see you with your camera off.",
+				"audio": "This is how others see you in the call."
+			},
+			"passwordHelper": "You need it to get back into your inbox later.",
+			"join": {
+				"video": "Join video call",
+				"audio": "Join phone call"
+			},
+			"consent": {
+				"heading": "Almost connected.",
+				"subtitle": "Please agree to join.",
+				"decline": "Decline",
+				"missing": "The call cannot start without your consent."
+			},
+			"missing": "Still missing: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Password",
+			"missingPostcode": "Postcode",
+			"missingMicrophone": "Microphone",
+			"allSet": "All set",
+			"joining": "Connecting …",
+			"waiting": {
+				"label": "You will be let in shortly"
+			},
+			"turnedDown": "You were not let in. You can knock again.",
+			"waitEnded": "The wait has ended. You can knock again.",
+			"blocker": {
+				"thenRetry": "Then choose “{{action}}”.",
+				"toMessages": "Go to my messages",
+				"permissionDenied": {
+					"title": "Your browser blocked the microphone",
+					"body": "Without a microphone, nobody can hear you.",
+					"step1": "Open the lock icon next to the address.",
+					"step2": "Allow the microphone (and the camera for video)."
+				},
+				"noDevice": {
+					"title": "No microphone found",
+					"body": "Plug in a headset or open the link on your phone."
+				},
+				"deviceBusy": {
+					"title": "Your microphone is in use",
+					"body": "Another app or call is probably using it.",
+					"step1": "Close the other call or app."
+				},
+				"notOpenYet": {
+					"title": "The room is not open yet",
+					"body": "Keep this page open. We will let you in when it is time.",
+					"action": "Wait"
+				},
+				"callEnded": {
+					"title": "This call has ended",
+					"body": "You can write your counsellor a message."
+				},
+				"linkInvalid": {
+					"title": "This link is no longer valid",
+					"body": "Ask your counsellor for a new link."
+				}
+			}
 		}
 	},
 	"releaseNote": {

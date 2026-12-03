@@ -35,7 +35,7 @@ import { DevicePicker } from './DevicePicker';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
 import { VideoCheck } from './VideoCheck';
 import { VoiceCheck } from './VoiceCheck';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import {
 	CallDeviceControls,
 	CallDeviceKind,
@@ -202,6 +202,7 @@ export const CallEntryRoom = ({
 	accountChoice
 }: CallEntryRoomProps) => {
 	const { t, i18n } = useTranslation();
+	const copy = useCallEntryCopy();
 	const [identity, setIdentity] = useState<Pseudonym>(
 		() =>
 			initialIdentity ?? generatePseudonym(i18n.resolvedLanguage ?? 'de')
@@ -372,15 +373,30 @@ export const CallEntryRoom = ({
 	return (
 		<EntryRoomShell kicker={kicker} statusLine={copy.statusLine[modality]}>
 			<Box data-testid="call-entry-room" data-modality={modality}>
-				<Typography component="h1" sx={registrationScreenTitleSx}>
+				{/* #2792: smaller on a phone, so the preview starts high up. */}
+				<Typography
+					component="h1"
+					sx={{
+						...registrationScreenTitleSx,
+						fontSize: { xs: 22, sm: 28 },
+						lineHeight: { xs: '28px', sm: '35px' }
+					}}
+				>
 					{copy.title[modality]}
 				</Typography>
-				<Typography sx={{ ...registrationScreenIntroSx, mt: 1 }}>
+				<Typography
+					sx={{
+						...registrationScreenIntroSx,
+						mt: { xs: 0.5, sm: 1 },
+						fontSize: { xs: 14, sm: 16 },
+						lineHeight: { xs: '20px', sm: '24px' }
+					}}
+				>
 					{copy.intro[modality]}
 				</Typography>
 				<Box
 					sx={{
-						mt: 3,
+						mt: { xs: 2, sm: 3 },
 						display: 'grid',
 						gap: { xs: 3, lg: 4 },
 						alignItems: 'start',
@@ -392,70 +408,8 @@ export const CallEntryRoom = ({
 						}
 					}}
 				>
-					{/* Identity first: a guest confirms who they are before
-					    anything else (Frank, 2026-10-16). First on the phone and
-					    for screen readers; the right column on a desktop. */}
-					{!signedIn && (
-						<Box
-							data-testid="call-entry-identity-column"
-							sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}
-						>
-							{/* UserService#1662: the choice comes first, so the fields it
-							    adds or removes appear below it and the button stays put. */}
-							{accountChoice && (
-								<Box
-									data-testid="call-entry-account-choice"
-									sx={{ mb: 2 }}
-								>
-									<Typography
-										sx={{
-											...registrationScreenIntroSx,
-											fontSize: 14
-										}}
-									>
-										{t(
-											accountChoice.temporary
-												? 'guestAccountMode.entry.temporaryNote'
-												: 'guestAccountMode.entry.accountNote'
-										)}
-									</Typography>
-									<Button
-										onClick={accountChoice.onToggle}
-										sx={{
-											mt: 0.5,
-											px: 0,
-											textTransform: 'none',
-											color: registrationMd3.primaryText
-										}}
-									>
-										{t(
-											accountChoice.temporary
-												? 'guestAccountMode.entry.withAccount'
-												: 'guestAccountMode.entry.withoutAccount'
-										)}
-									</Button>
-								</Box>
-							)}
-							<CallEntryIdentity
-								modality={modality}
-								identity={identity}
-								onIdentityChange={setIdentity}
-								username={username}
-								onUsernameChange={setUsername}
-								password={password}
-								onPasswordChange={setPassword}
-								hidePassword={hidePassword}
-								usernameFeedback={usernameFeedback}
-								onUsernameBlur={() => setUsernameBlurred(true)}
-								usernameEditable={usernameEditable}
-								askPostcode={askPostcode}
-								postcode={postcode}
-								onPostcodeChange={setPostcode}
-							/>
-							{loginLink}
-						</Box>
-					)}
-					{/* Picture or voice, then the devices right under it. */}
+					{/* Picture or voice, then the devices right under it. First in
+					    the page and for screen readers; the left column on a desktop. */}
 					<Box
 						data-testid="call-entry-media-column"
 						sx={{ gridColumn: { lg: 1 }, gridRow: { lg: 1 } }}
@@ -535,6 +489,69 @@ export const CallEntryRoom = ({
 							</Box>
 						)}
 					</Box>
+					{/* #2792: on a phone the picture and the device checks come
+					    first, where the person sees them without scrolling; the
+					    identity follows, compact. The right column on a desktop. */}
+					{!signedIn && (
+						<Box
+							data-testid="call-entry-identity-column"
+							sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}
+						>
+							{/* UserService#1662: the choice comes first, so the fields it
+							    adds or removes appear below it and the button stays put. */}
+							{accountChoice && (
+								<Box
+									data-testid="call-entry-account-choice"
+									sx={{ mb: 2 }}
+								>
+									<Typography
+										sx={{
+											...registrationScreenIntroSx,
+											fontSize: 14
+										}}
+									>
+										{t(
+											accountChoice.temporary
+												? 'guestAccountMode.entry.temporaryNote'
+												: 'guestAccountMode.entry.accountNote'
+										)}
+									</Typography>
+									<Button
+										onClick={accountChoice.onToggle}
+										sx={{
+											mt: 0.5,
+											px: 0,
+											textTransform: 'none',
+											color: registrationMd3.primaryText
+										}}
+									>
+										{t(
+											accountChoice.temporary
+												? 'guestAccountMode.entry.withAccount'
+												: 'guestAccountMode.entry.withoutAccount'
+										)}
+									</Button>
+								</Box>
+							)}
+							<CallEntryIdentity
+								modality={modality}
+								identity={identity}
+								onIdentityChange={setIdentity}
+								username={username}
+								onUsernameChange={setUsername}
+								password={password}
+								onPasswordChange={setPassword}
+								hidePassword={hidePassword}
+								usernameFeedback={usernameFeedback}
+								onUsernameBlur={() => setUsernameBlurred(true)}
+								usernameEditable={usernameEditable}
+								askPostcode={askPostcode}
+								postcode={postcode}
+								onPostcodeChange={setPostcode}
+							/>
+							{loginLink}
+						</Box>
+					)}
 				</Box>
 			</Box>
 			<WaitingRoomBar
@@ -595,7 +612,7 @@ export const CallEntryRoom = ({
 								: joining
 									? copy.joining
 									: !ready
-										? `${copy.missing}${missing}`
+										? copy.missing(missing)
 										: turnedDown
 											? copy.turnedDown
 											: waitEnded

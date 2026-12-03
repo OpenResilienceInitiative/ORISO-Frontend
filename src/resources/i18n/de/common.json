@@ -4402,6 +4402,99 @@
 		"stepScroll": {
 			"back": "Vorige Schritte",
 			"forward": "Nächste Schritte"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Videogespräch",
+				"audio": "Telefongespräch"
+			},
+			"statusLine": {
+				"video": "Bild und Ton prüfen, dann beitreten.",
+				"audio": "Ton prüfen, dann beitreten."
+			},
+			"title": {
+				"video": "Kurz Bild und Ton prüfen",
+				"audio": "Hört man Sie gut?"
+			},
+			"intro": {
+				"video": "Bis Sie beitreten, sieht Sie niemand.",
+				"audio": "Nur Ton, kein Bild. Bis Sie beitreten, hört Sie niemand."
+			},
+			"cameraOff": "Ihre Kamera ist aus",
+			"cameraOn": "Kamera an",
+			"cameraOffToggle": "Kamera aus",
+			"cameraMissing": "Kamera nicht verfügbar",
+			"speaker": "Lautsprecher",
+			"micHeard": "Wir hören Sie.",
+			"micWaiting": "Sagen Sie etwas zum Testen.",
+			"micMuted": "Sie treten stumm bei und können sich jederzeit zuschalten.",
+			"speakerTest": "Testton abspielen",
+			"speakerPlaying": "Ton läuft …",
+			"speakerQuestion": "Ton gehört?",
+			"speakerYes": "Ja",
+			"speakerNo": "Nein",
+			"speakerHeard": "Ihr Lautsprecher funktioniert.",
+			"speakerNotHeard": "Lauter stellen oder oben ein anderes Gerät wählen, dann erneut testen.",
+			"headsetTip": "Mit Kopfhörern hört in Ihrer Nähe niemand mit.",
+			"avatarHint": {
+				"video": "So sieht man Sie bei ausgeschalteter Kamera.",
+				"audio": "So sieht man Sie im Gespräch."
+			},
+			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
+			"join": {
+				"video": "Videogespräch beitreten",
+				"audio": "Telefongespräch beitreten"
+			},
+			"consent": {
+				"heading": "Gleich sind Sie verbunden.",
+				"subtitle": "Bitte stimmen Sie zu, um beizutreten.",
+				"decline": "Nicht zustimmen",
+				"missing": "Ohne Ihre Zustimmung kann das Gespräch nicht beginnen."
+			},
+			"missing": "Noch offen: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Passwort",
+			"missingPostcode": "Postleitzahl",
+			"missingMicrophone": "Mikrofon",
+			"allSet": "Alles bereit",
+			"joining": "Sie werden verbunden …",
+			"waiting": {
+				"label": "Sie werden gleich hereingelassen"
+			},
+			"turnedDown": "Sie wurden nicht hereingelassen. Sie können erneut anklopfen.",
+			"waitEnded": "Das Warten ist beendet. Sie können erneut anklopfen.",
+			"blocker": {
+				"thenRetry": "Wählen Sie dann „{{action}}“.",
+				"toMessages": "Zu meinen Nachrichten",
+				"permissionDenied": {
+					"title": "Ihr Browser hat das Mikrofon gesperrt",
+					"body": "Ohne Mikrofon kann man Sie nicht hören.",
+					"step1": "Öffnen Sie das Schloss-Symbol neben der Adresse.",
+					"step2": "Erlauben Sie das Mikrofon (bei Video auch die Kamera)."
+				},
+				"noDevice": {
+					"title": "Kein Mikrofon gefunden",
+					"body": "Schließen Sie ein Headset an oder öffnen Sie den Link am Handy."
+				},
+				"deviceBusy": {
+					"title": "Ihr Mikrofon ist gerade belegt",
+					"body": "Vermutlich nutzt es ein anderes Programm oder Gespräch.",
+					"step1": "Beenden Sie das andere Gespräch oder Programm."
+				},
+				"notOpenYet": {
+					"title": "Der Raum ist noch nicht offen",
+					"body": "Lassen Sie die Seite offen. Wir lassen Sie herein, sobald es so weit ist.",
+					"action": "Warten"
+				},
+				"callEnded": {
+					"title": "Dieses Gespräch ist beendet",
+					"body": "Sie können Ihrer Beratung eine Nachricht schreiben."
+				},
+				"linkInvalid": {
+					"title": "Dieser Link gilt nicht mehr",
+					"body": "Bitten Sie Ihre Beratung um einen neuen Link."
+				}
+			}
 		}
 	},
 	"releaseNote": {

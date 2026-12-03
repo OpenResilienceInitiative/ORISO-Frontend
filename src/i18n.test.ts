@@ -32,13 +32,15 @@ import {
 // is zero: a new German key now has to be translated in the same change that
 // introduces it. English still trails by 63 keys. Tigrinya misses the three
 // device-check keys that need a native-reviewed text (`knockWait.ready.description`,
-// `descriptionCheck`, `notApplied`) and the 18 history-request keys: that
-// safety copy shows in German until Weblate has a native review.
+// `descriptionCheck`, `notApplied`), the 18 history-request keys and the call
+// entry room's three privacy promises (#2792: `registration.callEntry.intro.*`,
+// `headsetTip`): that safety copy shows in German until Weblate has a native
+// review.
 const driftBudgets = {
 	en: { extraInLocale: 5, missingInLocale: 63 },
 	fr: { extraInLocale: 5, missingInLocale: 0 },
 	ru: { extraInLocale: 5, missingInLocale: 0 },
-	ti: { extraInLocale: 5, missingInLocale: 23 },
+	ti: { extraInLocale: 5, missingInLocale: 26 },
 	tr: { extraInLocale: 5, missingInLocale: 0 }
 } as const;
 
