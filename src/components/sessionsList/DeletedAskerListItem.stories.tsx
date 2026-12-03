@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { expectSelectionRing } from '../../../.storybook/outlineAssertions';
@@ -438,5 +439,57 @@ export const EveryRowKindJoinsTheOutline: Story = {
 			canvasElement.querySelectorAll('.sessionsListItem')
 		).toHaveLength(5);
 		await expectOneOutline(canvasElement);
+	}
+};
+
+/**
+ * Frank, 2026-12-01: the card's ⋮ menu archives the deleted chat straight from
+ * the list, so it leaves the conversations and shows under "Archiviert".
+ */
+export const ArchiveFromTheMenu: Story = {
+	args: {
+		row: row(77, '2026-11-16'),
+		locale: 'de',
+		translate: (k) => k,
+		onOpen: fn(),
+		onArchive: fn(() => Promise.resolve())
+	},
+	render: (args) => {
+		const ArchiveCard = () => {
+			const { t, i18n } = useTranslation();
+			return (
+				<div
+					className="sessionsList__scrollContainer"
+					role="list"
+					aria-label="Conversations"
+					style={{ maxWidth: 420, margin: '0 auto' }}
+				>
+					<DeletedAskerListItem
+						row={args.row}
+						locale={i18n.language || 'de'}
+						translate={t}
+						onOpen={args.onOpen}
+						onArchive={args.onArchive}
+					/>
+				</div>
+			);
+		};
+		return <ArchiveCard />;
+	},
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const menuLabel = i18n.t('groupChat.info.settings.headline');
+		await userEvent.click(
+			await canvas.findByRole('button', { name: menuLabel })
+		);
+		const menu = await within(canvasElement.ownerDocument.body).findByRole(
+			'dialog',
+			{ name: menuLabel }
+		);
+		await userEvent.click(
+			await within(menu).findByText(i18n.t('chatFlyout.archive'))
+		);
+		await expect(args.onArchive).toHaveBeenCalledWith(args.row);
+		await expect(args.onOpen).not.toHaveBeenCalled();
 	}
 };

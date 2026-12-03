@@ -5241,6 +5241,7 @@
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
 			"previewArchived": "Deleted · in archive",
+			"archiveDescription": "The card leaves your list and is shown under “Archived” afterwards.",
 			"topicUnknown": "deleted"
 		}
 	},
