@@ -12,6 +12,7 @@ import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
 import { getModality, Modality } from '../session/getModality';
 import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
+import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -2430,6 +2431,11 @@ export const SessionListItemComponent = ({
 								</div>
 							) : (
 								<>
+									{activeSession.isEnquiry && (
+										<LiveChatQueueSleepBadge
+											presence={activeSession.queuePresence}
+										/>
+									)}
 									{modality === Modality.LIVE_CHAT && (
 										<div
 											className={clsx(

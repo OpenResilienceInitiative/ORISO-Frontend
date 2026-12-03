@@ -5,15 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { finishLiveChat } from './finishLiveChat';
+import { openNextAwakeLiveChat } from './nextLiveChat';
 import {
 	LeftLiveChat,
 	markLiveChatEnded,
 	onRunningLiveChatLeft
 } from './liveChatLeave';
-
-/** Same target as the rail's Live-Chat button: the queue with its chip. */
-const LIVE_CHAT_QUEUE_PATH =
-	'/sessions/consultant/sessionPreview?chip=liveChat';
 
 type Choice = 'endAndNext' | 'end';
 
@@ -67,7 +64,9 @@ export const LiveChatLeaveDialog = () => {
 				if (!mounted.current) return;
 				setBusy(null);
 				setLeftChat(null);
-				if (choice === 'endAndNext') navigate(LIVE_CHAT_QUEUE_PATH);
+				// The first awake guest; sleeping guests are skipped.
+				if (choice === 'endAndNext')
+					void openNextAwakeLiveChat(navigate);
 			},
 			() => {
 				busyRef.current = false;

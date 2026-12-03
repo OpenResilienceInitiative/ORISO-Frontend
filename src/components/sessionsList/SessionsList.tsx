@@ -61,6 +61,7 @@ import {
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
+import { useLiveChatQueueRefresh } from './liveChatQueueRefresh';
 import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
@@ -795,13 +796,7 @@ export const SessionsList = ({
 					setIsLoading(false);
 				}
 			});
-	}, [
-		dispatch,
-		failListLoad,
-		getConsultantSessionList,
-		type,
-		userData
-	]);
+	}, [dispatch, failListLoad, getConsultantSessionList, type, userData]);
 
 	/*
 	 * Re-run the enquiry fetch when switching Nearby ↔ Live Chat so auto-paging
@@ -2287,6 +2282,14 @@ export const SessionsList = ({
 			isLiveChatRequest(pair) ? liveChats[liveChatIndex++] : pair
 		);
 	}, [sessionToolbarFilteredPairs, sortSessions, type]);
+	// Guests fall asleep and wake up without a server event: ask again while
+	// the queue is shown (Staging demo, Dec 2026).
+	// A page still loading ("load more", first load) is not cut short.
+	const listBusyRef = useRef(false);
+	listBusyRef.current = isLoading || isRequestInProgress;
+	useLiveChatQueueRefresh(type === SESSION_LIST_TYPES.ENQUIRY, () => {
+		if (!listBusyRef.current) void refetchEnquiryList();
+	});
 	const sortedSessions = useMemo(
 		() => sortedSessionPairs.map(({ extended }) => extended),
 		[sortedSessionPairs]

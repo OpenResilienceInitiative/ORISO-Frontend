@@ -7662,6 +7662,14 @@
 			"deleteConfirmText": "Your access ends and cannot be restored. The chat is deleted after 48 hours at the latest.",
 			"deleteConfirm": "Delete for good",
 			"deleteBack": "Back"
+		},
+		"queue": {
+			"asleep": "Asleep · place held {{time}}",
+			"inactiveTitle": "Inactive – your place is held",
+			"inactiveSpeech": "You are not active in the queue right now. Come back and you keep your place. After 15 minutes it is released.",
+			"lastMinuteTitle": "1 minute left – come back",
+			"lastMinuteSpeech": "One minute left. Come back now, or your place in the queue will be released.",
+			"welcomeBack": "Welcome back. Your place in the queue is kept."
 		}
 	},
 	"calls": {

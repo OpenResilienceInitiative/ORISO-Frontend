@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 const navigate = vi.hoisted(() => vi.fn());
 const finish = vi.hoisted(() => vi.fn());
 const emit = vi.hoisted(() => vi.fn());
+const openNext = vi.hoisted(() => vi.fn());
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -27,6 +28,7 @@ vi.mock('../../api/apiFinishAnonymousConversation', () => ({
 vi.mock('../../services/messageEventEmitter', () => ({
 	messageEventEmitter: { emit }
 }));
+vi.mock('./nextLiveChat', () => ({ openNextAwakeLiveChat: openNext }));
 vi.mock('../m3Dialog/M3Dialog', () => ({
 	M3Dialog: ({ title, description, actions, children }: any) => (
 		<div role="alertdialog" aria-label={title}>
@@ -66,6 +68,7 @@ afterEach(() => {
 	navigate.mockReset();
 	finish.mockReset();
 	emit.mockReset();
+	openNext.mockReset();
 });
 
 describe('the counsellor left a running live chat', () => {
@@ -113,18 +116,14 @@ describe('the counsellor left a running live chat', () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	it('ends the chat and opens the live chat queue for the next person', async () => {
+	it('ends the chat and opens the next awake guest', async () => {
 		finish.mockResolvedValue(undefined);
 		render(<LiveChatLeaveDialog />);
 		await walkAway();
 
 		fireEvent.click(screen.getByText('liveChat.leave.endAndNext'));
 
-		await waitFor(() =>
-			expect(navigate).toHaveBeenCalledWith(
-				'/sessions/consultant/sessionPreview?chip=liveChat'
-			)
-		);
+		await waitFor(() => expect(openNext).toHaveBeenCalledWith(navigate));
 		expect(finish).toHaveBeenCalledWith(7);
 	});
 
