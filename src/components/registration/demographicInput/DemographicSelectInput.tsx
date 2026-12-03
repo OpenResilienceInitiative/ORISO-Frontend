@@ -85,7 +85,6 @@ export const DemographicSelectInput: FC<{
 					select
 					value={value}
 					onChange={(event) => setValue(event.target.value)}
-					placeholder={t(placeholderKey)}
 					fullWidth
 					SelectProps={{
 						displayEmpty: true,
