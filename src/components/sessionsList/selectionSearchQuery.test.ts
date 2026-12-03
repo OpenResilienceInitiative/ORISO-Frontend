@@ -18,8 +18,8 @@ describe('searchTermsOf', () => {
 		expect(searchTermsOf('Carlotta')).toEqual(['Carlotta']);
 	});
 
-	it('splits on "+" and trims every term', () => {
-		expect(searchTermsOf(' Carlotta +  Marge Simpson ')).toEqual([
+	it('splits on " + " and trims every term', () => {
+		expect(searchTermsOf(' Carlotta  +  Marge Simpson ')).toEqual([
 			'Carlotta',
 			'Marge Simpson'
 		]);
@@ -28,6 +28,29 @@ describe('searchTermsOf', () => {
 	it('drops empty terms, a blank query has none', () => {
 		expect(searchTermsOf('Carlotta + ')).toEqual(['Carlotta']);
 		expect(searchTermsOf('   ')).toEqual([]);
+	});
+});
+
+describe('a literal "+" stays part of the search (review of #2773)', () => {
+	it('an e-mail address or a phone number is one term', () => {
+		expect(searchTermsOf('anna+test@mail.de')).toEqual([
+			'anna+test@mail.de'
+		]);
+		expect(searchTermsOf('+49 170 1234567')).toEqual(['+49 170 1234567']);
+		expect(searchTermsOf('C++')).toEqual(['C++']);
+	});
+
+	it('the server is asked for the whole address or number', () => {
+		expect(serverSearchTerm('anna+test@mail.de')).toBe('anna+test@mail.de');
+		expect(serverSearchTerm('+49 170 1234567')).toBe('+49 170 1234567');
+	});
+
+	it('only the separator the feature writes splits terms', () => {
+		expect(searchTermsOf('anna+test@mail.de + Marge')).toEqual([
+			'anna+test@mail.de',
+			'Marge'
+		]);
+		expect(refineSearchQuery('+49 170', 'Marge')).toBe('+49 170 + Marge');
 	});
 });
 
@@ -79,9 +102,15 @@ describe('markedSearchText', () => {
 		expect(markedSearchText('M', ROLE_LABELS)).toBeNull();
 	});
 
-	it('a "+" in the marking does not split it into terms', () => {
+	it('a " + " in the marking does not split it into terms', () => {
 		expect(markedSearchText('Marge + Homer', ROLE_LABELS)).toBe(
 			'Marge Homer'
+		);
+	});
+
+	it('a literal "+" in the marking stays', () => {
+		expect(markedSearchText('anna+test@mail.de', ROLE_LABELS)).toBe(
+			'anna+test@mail.de'
 		);
 	});
 });

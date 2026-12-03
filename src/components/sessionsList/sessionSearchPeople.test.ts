@@ -579,6 +579,16 @@ describe('encoded client names in the session list (FE#1725)', () => {
 	});
 });
 
+describe('a literal "+" in the search text (review of #2773)', () => {
+	it('matches the text with its "+", not each half alone', () => {
+		expect(
+			searchTextMatches('anna+test@mail.de', 'anna+test@mail.de')
+		).toBe(true);
+		expect(searchTextMatches('anna and test', 'anna+test')).toBe(false);
+		expect(searchTextMatches('Tel. +49 170', '+49 170')).toBe(true);
+	});
+});
+
 describe('refined search: terms joined by "+" all narrow (FE#2718)', () => {
 	it('keeps a case only when every term matches it', () => {
 		const item = sessionWithBoth();

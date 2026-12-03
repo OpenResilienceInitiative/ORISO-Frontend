@@ -11,9 +11,17 @@ const MIN_MARKED_LENGTH = 2;
 
 const collapse = (value: string) => value.replace(/\s+/g, ' ').trim();
 
-/** The terms of a query; a plain query is one term. */
+/**
+ * The terms of a query; a plain query is one term. Only the separator this
+ * feature writes (" + ", spaces around it) splits: a literal "+" belongs to
+ * the term ("anna+test@mail.de", "+49 170 …").
+ */
 export const searchTermsOf = (query: string): string[] =>
-	query.split('+').map(collapse).filter(Boolean);
+	// Padded, so a separator at either end ("Carlotta + ") counts too.
+	` ${collapse(query)} `
+		.split(SEARCH_TERM_SEPARATOR)
+		.map(collapse)
+		.filter(Boolean);
 
 /**
  * The term asked from the server. The server knows one query only; the
@@ -40,7 +48,11 @@ export const markedSearchText = (
 	raw: string,
 	roleLabels: readonly string[]
 ): string | null => {
-	let text = collapse(raw.replace(/\+/g, ' '));
+	// The separator inside a marking would split it into terms; a literal
+	// "+" stays.
+	let text = collapse(
+		` ${collapse(raw)} `.split(SEARCH_TERM_SEPARATOR).join(' ')
+	);
 	const labels = roleLabels.flatMap((label) =>
 		label ? [`${label}:`.toLowerCase()] : []
 	);
