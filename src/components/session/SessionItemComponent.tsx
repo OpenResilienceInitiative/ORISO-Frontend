@@ -1,3 +1,4 @@
+import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
 import { useGuestLiveChatEnd } from './guestLiveChatEnd';
 import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
@@ -983,6 +984,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		messages,
 		status: activeSession.item?.status
 	});
+	/* 3 Dec 2026: a guest who closes the browser comes back into this chat
+	   within 15 minutes; the end of the chat closes that window. */
+	useGuestResumeWindow(
+		isAnonymousAskerExperience &&
+			!isLastingLiveChatAccount &&
+			!guestLiveChatEnd
+	);
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;

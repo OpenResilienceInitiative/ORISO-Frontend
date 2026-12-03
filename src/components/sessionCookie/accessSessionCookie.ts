@@ -1,3 +1,5 @@
+import { guestResumeMaxAgeSeconds } from './guestResumeStorage';
+
 const AUTH_STORAGE_KEYS: Record<string, string> = {
 	keycloak: 'auth.keycloak',
 	refreshToken: 'auth.refreshToken'
@@ -105,7 +107,12 @@ export const setValueInCookie = (
 	value: string,
 	path: string = '/'
 ) => {
-	document.cookie = `${name}=${value};path=${path};${getCookieSecurityAttributes()}`;
+	// A live-chat guest's sign-in may outlive the browser for a short window
+	// (`guestResumeWindow`); every other cookie ends with the browser.
+	const maxAge = getAuthStorageKey(name) ? guestResumeMaxAgeSeconds() : null;
+	document.cookie = `${name}=${value};path=${path};${getCookieSecurityAttributes()}${
+		maxAge === null ? '' : `;max-age=${maxAge}`
+	}`;
 
 	if (!getAuthStorageKey(name)) {
 		return;
