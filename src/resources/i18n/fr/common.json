@@ -4423,12 +4423,12 @@
 				"audio": "Rejoindre l’appel audio"
 			},
 			"consent": {
-				"heading": "Presque connecté.",
+				"heading": "Connexion presque établie.",
 				"subtitle": "Veuillez accepter pour rejoindre.",
 				"decline": "Refuser",
 				"missing": "L’appel ne peut pas commencer sans votre accord."
 			},
-			"missing": "Encore manquant : {{items}}",
+			"missing": "Il manque encore : {{items}}",
 			"missingName": "User-ID",
 			"missingPassword": "Mot de passe",
 			"missingPostcode": "Code postal",
@@ -4436,9 +4436,9 @@
 			"allSet": "Tout est prêt",
 			"joining": "Connexion …",
 			"waiting": {
-				"label": "Vous allez bientôt être admis"
+				"label": "Vous pourrez bientôt entrer"
 			},
-			"turnedDown": "Vous n’avez pas été admis. Vous pouvez frapper à nouveau.",
+			"turnedDown": "On ne vous a pas fait entrer. Vous pouvez frapper à nouveau.",
 			"waitEnded": "L’attente est terminée. Vous pouvez frapper à nouveau.",
 			"blocker": {
 				"thenRetry": "Choisissez ensuite « {{action}} ».",
