@@ -46,11 +46,23 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			transparent
 		);
 
-		// The dimmed backdrop takes the click that collapses the fullscreen
-		// composer (product owner, 03.12.2026) instead of letting it reach
-		// the page underneath.
+		pointer-events: none;
+	}
+
+	.textarea__expandedBackdrop {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
 		pointer-events: auto;
 		cursor: default;
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
 	}
 
 	.messageSubmit__wrapper--expanded

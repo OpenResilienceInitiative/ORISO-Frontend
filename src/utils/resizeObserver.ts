@@ -7,9 +7,5 @@ import { ResizeObserver as PolyfillResizeObserver } from '@juggle/resize-observe
  * observed element after any DOM mutation and many global events — in the chat
  * that ran on every keystroke and while scrolling (performance, 03.12.2026).
  */
-export const ResizeObserverImpl: typeof PolyfillResizeObserver =
-	(typeof globalThis !== 'undefined' &&
-		(globalThis.ResizeObserver as unknown as
-			| typeof PolyfillResizeObserver
-			| undefined)) ||
-	PolyfillResizeObserver;
+export const ResizeObserverImpl =
+	globalThis.ResizeObserver ?? PolyfillResizeObserver;

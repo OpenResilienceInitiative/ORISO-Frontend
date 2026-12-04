@@ -4024,39 +4024,15 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 	// ── End shortcut handlers ────────────────────────────────────────────────
 
-	// Fullscreen: a click on the dimmed backdrop around the card collapses
-	// it, like the shrink button (product owner, 03.12.2026). Press and
-	// release must both land on the backdrop, so a text selection dragged
-	// out of the card does not close it.
+	// Ignore a pointer click that did not start on the backdrop. Keyboard
+	// activation uses the native button's click with detail zero.
 	const backdropPressRef = useRef(false);
-	const isExpandedBackdrop = (
-		event:
-			| React.MouseEvent<HTMLFormElement>
-			| React.PointerEvent<HTMLFormElement>
-	) =>
-		event.target === event.currentTarget ||
-		(event.target instanceof HTMLElement &&
-			event.target.classList.contains(
-				'textarea__wrapper--expandedOverlay'
-			));
-	const handleExpandedBackdropPointerDown = (
-		event: React.PointerEvent<HTMLFormElement>
-	) => {
-		backdropPressRef.current =
-			isExpandedComposer && isExpandedBackdrop(event);
-	};
 	const handleExpandedBackdropClick = (
-		event: React.MouseEvent<HTMLFormElement>
+		event: React.MouseEvent<HTMLButtonElement>
 	) => {
-		const pressedOnBackdrop = backdropPressRef.current;
+		const shouldClose = event.detail === 0 || backdropPressRef.current;
 		backdropPressRef.current = false;
-		if (
-			isExpandedComposer &&
-			pressedOnBackdrop &&
-			isExpandedBackdrop(event)
-		) {
-			setIsExpandedComposer(false);
-		}
+		if (shouldClose) setIsExpandedComposer(false);
 	};
 
 	const toggleExpandedComposer = useCallback(() => {
@@ -4653,8 +4629,6 @@ export const MessageSubmitInterfaceComponent = ({
 			<form
 				className="textarea"
 				onSubmit={handleFormSubmit}
-				onPointerDown={handleExpandedBackdropPointerDown}
-				onClick={handleExpandedBackdropClick}
 				// On the phone the stacked bars rest above the card, so the
 				// form (not only the card) needs the stack's extra height.
 				style={
@@ -4665,6 +4639,22 @@ export const MessageSubmitInterfaceComponent = ({
 						: undefined
 				}
 			>
+				{isExpandedComposer && (
+					<button
+						type="button"
+						className="textarea__expandedBackdrop"
+						aria-label={translate(
+							'message.submit.toolbar.minimize'
+						)}
+						onPointerDown={() => {
+							backdropPressRef.current = true;
+						}}
+						onPointerCancel={() => {
+							backdropPressRef.current = false;
+						}}
+						onClick={handleExpandedBackdropClick}
+					/>
+				)}
 				<div
 					className={clsx(
 						'textarea__wrapper',

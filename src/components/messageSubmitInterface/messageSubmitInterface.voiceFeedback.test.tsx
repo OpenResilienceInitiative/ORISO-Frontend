@@ -1175,15 +1175,32 @@ describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
 	it('collapses when the dimmed backdrop around the card is clicked', async () => {
 		const { container } = render(<Composer />);
 		await expand(container);
-		const backdrop = container.querySelector('form.textarea')!;
+		const backdrop = container.querySelector(
+			'.textarea__expandedBackdrop'
+		)!;
 		fireEvent.pointerDown(backdrop);
-		fireEvent.click(backdrop);
+		fireEvent.click(backdrop, { detail: 1 });
 
 		await waitFor(() =>
 			expect(
 				container.querySelector('.messageSubmit__wrapper--expanded')
 			).toBeNull()
 		);
+	});
+
+	it('provides a native button to collapse from the keyboard', async () => {
+		const { container } = render(<Composer />);
+		await expand(container);
+		const backdrop = container.querySelector<HTMLButtonElement>(
+			'button.textarea__expandedBackdrop'
+		);
+		expect(backdrop?.type).toBe('button');
+		expect(backdrop?.getAttribute('aria-label')).toBe(MINIMIZE.name);
+		fireEvent.click(backdrop!, { detail: 0 });
+
+		expect(
+			container.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull();
 	});
 
 	it('stays open when the click lands inside the card', async () => {
@@ -1209,7 +1226,12 @@ describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
 		fireEvent.pointerDown(
 			container.querySelector('.textarea__wrapper-send-message')!
 		);
-		fireEvent.click(container.querySelector('form.textarea')!);
+		fireEvent.click(
+			container.querySelector('.textarea__expandedBackdrop')!,
+			{
+				detail: 1
+			}
+		);
 
 		expect(
 			container.querySelector('.messageSubmit__wrapper--expanded')
