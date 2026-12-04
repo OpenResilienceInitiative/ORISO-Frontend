@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
@@ -45,11 +45,7 @@ export interface HandoverStep {
 	altKey?: string;
 }
 
-const STEPS: HandoverStep[] = [
-	{
-		key: 'write',
-		artwork: processArtwork.write
-	},
+const FOLLOW_UP_STEPS: HandoverStep[] = [
 	{
 		key: 'counsellor',
 		artwork: processArtwork.counsellor
@@ -61,8 +57,6 @@ const STEPS: HandoverStep[] = [
 ];
 
 export interface HandoverCarouselProps {
-	/** Called once every card image has settled (loaded or failed). */
-	onArtworkSettled?: () => void;
 	/**
 	 * The three cards. Default: the registration's. The live-chat entry room
 	 * hands in its own — the same cards, other words and pictures — so the
@@ -128,10 +122,19 @@ const cardTargets = (track: HTMLElement) => {
  * the user is already reading.
  */
 export const HandoverCarousel = ({
-	onArtworkSettled,
-	steps = STEPS
+	steps: providedSteps
 }: HandoverCarouselProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const isGerman = /^de(?:[-_@]|$)/i.test(i18n?.language ?? '');
+	const steps = providedSteps ?? [
+		{
+			key: 'write',
+			artwork: isGerman
+				? processArtwork.writeGerman
+				: processArtwork.writeNeutral
+		},
+		...FOLLOW_UP_STEPS
+	];
 	const trackRef = useRef<HTMLDivElement>(null);
 	const blockRef = useRef<HTMLDivElement>(null);
 
@@ -161,14 +164,6 @@ export const HandoverCarousel = ({
 	}, []);
 	const [activeIndex, setActiveIndex] = useState(0);
 	const selectDotRef = useRef<((index: number) => void) | null>(null);
-	const settledCount = useRef(0);
-
-	const noteSettled = useCallback(() => {
-		settledCount.current += 1;
-		if (settledCount.current >= steps.length) {
-			onArtworkSettled?.();
-		}
-	}, [onArtworkSettled, steps.length]);
 
 	useEffect(() => {
 		const track = trackRef.current;
@@ -554,8 +549,6 @@ export const HandoverCarousel = ({
 									loading={index === 0 ? 'eager' : 'lazy'}
 									fetchPriority={index === 0 ? 'high' : 'low'}
 									decoding="async"
-									onLoad={noteSettled}
-									onError={noteSettled}
 									sx={{
 										width: '100%',
 										height: '100%',
