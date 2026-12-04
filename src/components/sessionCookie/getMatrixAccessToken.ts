@@ -20,6 +20,7 @@ import {
 import { registerDeviceSigningPassword } from '../../services/matrixInteractiveAuth';
 import { installSendRoomGuard } from '../../services/matrixSendRoomGuard';
 import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import { revokeMatrixToken } from './revokeMatrixToken';
 
 export interface MatrixLoginData {
 	accessToken: string;
@@ -179,16 +180,6 @@ const matrixTokenUrl = (deviceId: string): string =>
 	`${endpoints.matrixAccessToken}${
 		endpoints.matrixAccessToken.includes('?') ? '&' : '?'
 	}deviceId=${encodeURIComponent(deviceId)}`;
-
-/** Ends the session behind a token. Matrix logout deletes that token's device, so only use it on a
- * token of another device or after this browser was signed out. */
-const revokeMatrixToken = (homeserverUrl: string, accessToken: string) =>
-	void fetch(`${homeserverUrl}/_matrix/client/v3/logout`, {
-		method: 'POST',
-		// Survives the navigation that usually follows sign-out.
-		keepalive: true,
-		headers: { Authorization: `Bearer ${accessToken}` }
-	}).catch(() => undefined);
 
 /**
  * The account's Matrix password as of now, for one device-signing UIA. The same call signs this

@@ -174,6 +174,40 @@ describe('teardownLocalSession', () => {
 		});
 	});
 
+	// B9: a person returns after their session expired. No Matrix client runs in
+	// this tab, so nothing else would end the device whose id teardown forgets;
+	// it would stay on the server and keep receiving every room key.
+	it('ends the persisted Matrix device on the homeserver when no client runs in this tab', () => {
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValue(new Response('{}', { status: 200 }));
+
+		teardownLocalSession();
+
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchSpy.mock.calls[0];
+		// The token goes to the homeserver it was issued by, and nowhere else.
+		expect(url).toBe(
+			'https://matrix.example.test/_matrix/client/v3/logout'
+		);
+		expect(init).toMatchObject({
+			method: 'POST',
+			keepalive: true,
+			headers: { Authorization: 'Bearer syt_old' }
+		});
+		expect(localStorage.getItem('matrix_access_token')).toBeNull();
+	});
+
+	it('sends nothing when this browser holds no Matrix token', () => {
+		localStorage.removeItem('matrix_access_token');
+		const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+		teardownLocalSession();
+		teardownLocalSession();
+
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
 	it('is idempotent, so the auth guard and logout() can both call it', () => {
 		setMatrixClientServiceRef(fakeMatrixService());
 
