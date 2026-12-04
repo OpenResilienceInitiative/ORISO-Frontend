@@ -1249,6 +1249,50 @@ export const GroupChat: Story = {
 	)
 };
 
+export const GroupComposerShortVisualViewport: Story = {
+	...GroupChat,
+	name: 'Group composer stays within a short visual viewport',
+	globals: phone390Globals,
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const viewport = window.visualViewport;
+		if (!viewport) throw new Error('This story needs the visual viewport');
+		const audience = await waitFor(() => {
+			const selector = canvasElement.querySelector<HTMLElement>(
+				'.textarea__audienceSelector'
+			);
+			expect(selector).toBeVisible();
+			return selector!;
+		});
+		const shell = audience.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		await userEvent.click(await canvas.findByRole('textbox'));
+
+		// Simulate a phone keyboard without changing the layout viewport.
+		const visibleHeight = 180;
+		const heightLimit = Math.round(
+			visibleHeight * COMPOSER_MAX_VIEWPORT_FRACTION
+		);
+		Object.defineProperty(viewport, 'height', {
+			configurable: true,
+			get: () => visibleHeight
+		});
+		viewport.dispatchEvent(new Event('resize'));
+		try {
+			await waitFor(() => {
+				const card = shell.getBoundingClientRect();
+				expect(card.height).toBeLessThanOrEqual(heightLimit);
+				expect(
+					audience.getBoundingClientRect().bottom
+				).toBeLessThanOrEqual(card.bottom + 1);
+			});
+		} finally {
+			delete (viewport as { height?: number }).height;
+			viewport.dispatchEvent(new Event('resize'));
+		}
+	}
+};
+
 /** Production caller: both split segments must return focus after Escape. */
 export const RecipientMenuKeyboard: Story = {
 	...GroupChat,

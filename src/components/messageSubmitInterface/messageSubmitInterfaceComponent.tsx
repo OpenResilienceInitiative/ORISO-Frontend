@@ -1327,7 +1327,7 @@ export const MessageSubmitInterfaceComponent = ({
 	// or under review, drop it instead of letting Send deliver it there.
 	// Starting a message edit counts as a change too: an edit is never sent
 	// as a voice note.
-	const voiceDestinationKey = [
+	const composerDestinationKey = [
 		activeSession.item.id,
 		targetRoomId ?? '',
 		threadRootId ?? '',
@@ -1338,12 +1338,12 @@ export const MessageSubmitInterfaceComponent = ({
 		isSupervisor ? `supervisor:${supervisionRoomId ?? ''}` : '',
 		editingMessage?.eventId ?? editingMessageId ?? ''
 	].join('|');
-	const voiceDestinationRef = useRef(voiceDestinationKey);
+	const voiceDestinationRef = useRef(composerDestinationKey);
 	useEffect(() => {
-		if (voiceDestinationRef.current === voiceDestinationKey) {
+		if (voiceDestinationRef.current === composerDestinationKey) {
 			return;
 		}
-		voiceDestinationRef.current = voiceDestinationKey;
+		voiceDestinationRef.current = composerDestinationKey;
 		if (mediaRecorderRef.current) {
 			stopVoiceRecording({ discard: true });
 		}
@@ -1361,7 +1361,7 @@ export const MessageSubmitInterfaceComponent = ({
 			composerRef.current?.clear();
 		}
 	}, [
-		voiceDestinationKey,
+		composerDestinationKey,
 		stopVoiceRecording,
 		cleanupAttachment,
 		editingMessage,
@@ -4027,6 +4027,7 @@ export const MessageSubmitInterfaceComponent = ({
 	// Ignore a pointer click that did not start on the backdrop. Keyboard
 	// activation uses the native button's click with detail zero.
 	const backdropPressRef = useRef(false);
+	const backdropFocusDestinationRef = useRef<string | null>(null);
 	const handleExpandedBackdropClick = (
 		event: React.MouseEvent<HTMLButtonElement>
 	) => {
@@ -4034,11 +4035,18 @@ export const MessageSubmitInterfaceComponent = ({
 		const shouldClose = activatedByKeyboard || backdropPressRef.current;
 		backdropPressRef.current = false;
 		if (!shouldClose) return;
+		backdropFocusDestinationRef.current = activatedByKeyboard
+			? composerDestinationKey
+			: null;
 		setIsExpandedComposer(false);
-		if (activatedByKeyboard) {
-			requestAnimationFrame(() => composerRef.current?.focus());
-		}
 	};
+	useLayoutEffect(() => {
+		if (isExpandedComposer) return;
+		const destination = backdropFocusDestinationRef.current;
+		backdropFocusDestinationRef.current = null;
+		if (destination === composerDestinationKey)
+			composerRef.current?.focus();
+	}, [isExpandedComposer, composerDestinationKey]);
 
 	const toggleExpandedComposer = useCallback(() => {
 		setIsExpandedComposer((prev) => !prev);
@@ -4579,11 +4587,16 @@ export const MessageSubmitInterfaceComponent = ({
 	}
 
 	const composerCardVars: Record<string, string> | undefined =
-		!isExpandedComposer && composerCardHeight
-			? { '--composer-height': `${composerCardHeight}px` }
-			: undefined;
+		isExpandedComposer
+			? undefined
+			: {
+					'--composer-max-height': `${composerMaxHeight}px`,
+					...(composerCardHeight === null
+						? {}
+						: { '--composer-height': `${composerCardHeight}px` })
+				};
 	// SAFETY: React's style type has no slot for custom properties; the object
-	// above holds only the --composer-height key with a px string.
+	// above holds only composer dimensions in pixels.
 	const composerCardStyle = composerCardVars as
 		| React.CSSProperties
 		| undefined;

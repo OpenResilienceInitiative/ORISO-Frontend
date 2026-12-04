@@ -612,12 +612,33 @@ export const OpenThreadNarrowPhone: Story = {
 		)!;
 		const authors = header.querySelector('.participantStack');
 		await expect(authors).toBeVisible();
+		await expect(back).toBeVisible();
+		await expect(markRead).toBeVisible();
 		await expect(back.scrollWidth).toBeLessThanOrEqual(
 			back.clientWidth + 1
 		);
+		const headerBox = header.getBoundingClientRect();
+		const backBox = back.getBoundingClientRect();
+		const readBox = markRead.getBoundingClientRect();
 		await expect(
-			markRead.getBoundingClientRect().right
-		).toBeLessThanOrEqual(header.getBoundingClientRect().right + 1);
+			Math.min(backBox.left, readBox.left)
+		).toBeGreaterThanOrEqual(headerBox.left - 1);
+		await expect(
+			Math.max(backBox.right, readBox.right)
+		).toBeLessThanOrEqual(headerBox.right + 1);
+		await expect(Math.min(backBox.top, readBox.top)).toBeGreaterThanOrEqual(
+			headerBox.top - 1
+		);
+		await expect(
+			Math.max(backBox.bottom, readBox.bottom)
+		).toBeLessThanOrEqual(headerBox.bottom + 1);
+		const horizontalOverlap =
+			Math.min(backBox.right, readBox.right) -
+			Math.max(backBox.left, readBox.left);
+		const verticalOverlap =
+			Math.min(backBox.bottom, readBox.bottom) -
+			Math.max(backBox.top, readBox.top);
+		await expect(horizontalOverlap > 0 && verticalOverlap > 0).toBe(false);
 	}
 };
 
