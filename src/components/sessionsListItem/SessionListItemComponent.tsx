@@ -1,3 +1,4 @@
+import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -11,6 +12,9 @@ import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
 import { getModality, Modality } from '../session/getModality';
+import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
+import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
+import { LiveChatDeletionNote } from './LiveChatDeletionNote';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -561,6 +565,15 @@ export const SessionListItemComponent = ({
 			matrixRoomId
 		]
 	);
+	// The guest ended or left their live chat: the list drops it at once.
+	useRefreshListWhenLiveChatEnds({
+		enabled:
+			isConsultantViewer &&
+			!activeSession.isGroup &&
+			getModality(activeSession) === Modality.LIVE_CHAT,
+		sessionId: activeSession.item?.id,
+		ended: matrixSessionPreview?.kind === 'user_left_chat'
+	});
 
 	useEffect(() => {
 		if (caseHandoverContentLocked) {
@@ -704,6 +717,7 @@ export const SessionListItemComponent = ({
 		isGroup: !!activeSession?.isGroup,
 		listType: type,
 		isArchiveTab: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
+		isFinishedLiveChat: isFinishedLiveChat(activeSession),
 		isAgencyCounselling,
 		teamDiscussionFeatureEnabled: featureTeamDiscussionEnabled,
 		hasExistingTeamDiscussion,
@@ -2420,6 +2434,23 @@ export const SessionListItemComponent = ({
 								</div>
 							) : (
 								<>
+									{activeSession.isEnquiry && (
+										<LiveChatQueueSleepBadge
+											presence={
+												activeSession.queuePresence
+											}
+										/>
+									)}
+									{sessionListTab ===
+										SESSION_LIST_TAB_ARCHIVE &&
+										isFinishedLiveChat(activeSession) && (
+											<LiveChatDeletionNote
+												endedAtSeconds={
+													activeSession.item
+														?.messageDate
+												}
+											/>
+										)}
 									{modality === Modality.LIVE_CHAT && (
 										<div
 											className={clsx(

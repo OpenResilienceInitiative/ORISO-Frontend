@@ -1646,12 +1646,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "WebRTC ve LiveKit ile Element Call",
+				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
 				"stepsHeadline": "Görüntülü arama nasıl çalışır",
 				"troubleshootingHeadline": "Bir şey çalışmazsa",
 				"asker": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Çevrimiçi danışmanlığı her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
@@ -1661,11 +1661,11 @@
 				},
 				"consultant": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Danışmanlığı ORISO'da her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
-						"call": "Görüntülü aramayı sohbette başlatın. Element Call aramayı otomatik olarak açar.",
+						"call": "Görüntülü aramayı sohbette başlatın. Arama otomatik olarak açılır.",
 						"copyLink": "Giriş bağlantısını başka bir cihazda açmak isterseniz buradan kopyalayın:"
 					}
 				},
@@ -6308,7 +6308,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Sohbeti bitir",
+				"label": "Hesabı sil",
 				"ending": "Sonlandırılıyor …",
 				"consultant": {
 					"label": "Sohbeti bitir",
@@ -6324,9 +6324,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Sohbeti gerçekten bitirmek istiyor musunuz?",
-					"copy": "Görüşme kapatılacak. Bu anonim sohbete devam edemezsiniz.",
-					"buttonConfirm": "Sohbeti bitir",
+					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
+					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
 				"success": {
@@ -7854,6 +7854,49 @@
 				"headline": "Danışman olarak oturum açtınız.",
 				"text": "Bu bağlantı sizi burada oturumdan çıkarır ve artık çevrimiçi olmazsınız. Test etmek için lütfen gizli bir pencerede açın."
 			}
+		},
+		"ended": {
+			"title": "Bu sohbet sona erdi",
+			"byCounsellor": "Danışman sohbeti sonlandırdı. Hesabınız da bununla silindi.",
+			"description": "Sohbet sona erdi. Hesabınız da bununla silindi.",
+			"deletionNotice": "48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlendi. Artık yalnızca oturumu kapatabilirsiniz.",
+			"deletedTitle": "Hesabınız silindi",
+			"deletedByGuest": "Hesabınızı sildiniz ve sohbeti sonlandırdınız.",
+			"logout": "Oturumu kapat"
+		},
+		"leave": {
+			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
+			"end": "Sohbeti bitir",
+			"keep": "Sohbet devam etsin",
+			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
+		},
+		"oneAtATime": {
+			"title": "Devam eden canlı sohbet bitirilsin mi?",
+			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
+			"confirm": "Sohbeti bitir ve kabul et",
+			"cancel": "İptal"
+		},
+		"queue": {
+			"asleep": "Uykuda · yer {{time}} korunuyor",
+			"inactiveTitle": "Etkin değil – şimdi başkaları sizden önce alınıyor",
+			"inactiveSpeech": "Dikkat: Sayfadan ayrıldığınız için sırada etkin değil olarak işaretlendiniz. Etkin olmadığınız sürece başkaları sizden önce alınır. Yerinizi korumak için 15 dakika içinde geri dönün.",
+			"lastMinuteTitle": "1 dakika kaldı – yoksa oturumunuz kapatılacak",
+			"lastMinuteSpeech": "Bir dakika kaldı. Lütfen şimdi geri dönün. Aksi halde erişiminiz silinecek ve yeniden kayıt olmanız gerekecek.",
+			"backActive": "Yeniden etkinsiniz. Sıradaki yeriniz korundu.",
+			"readyTitle": "Görüşme hazır – lütfen katılın",
+			"readySpeech": "Görüşmeniz hazır. Lütfen şimdi canlı sohbete katılın.",
+			"expiredNotice": "Çok uzun süre etkin değildiniz. Erişiminiz silindi. Lütfen yeniden kayıt olun.",
+			"expiredNoticeClose": "Kapat",
+			"idlePingTitle": "Hâlâ orada mısınız?",
+			"idlePing": "Hâlâ orada mısınız? 30 saniye içinde sıradaki yeriniz pasif duruma alınacak ve diğerleri sizden önce alınacak. 15 dakika boyunca hiçbir işlem yapılmazsa erişiminiz silinecek. Aktif kalmak için dokunun veya tıklayın.",
+			"idleInactive": "Dikkat: üç dakika boyunca sayfada hiçbir şey yapmadığınız için sırada pasif duruma alındınız. Pasif olduğunuz sürece diğerleri sizden önce alınır. Yeriniz {{minutes}} dakika daha ayrılmış kalır, ardından erişiminiz silinir. Yeniden aktif olmak için dokunun veya tıklayın.",
+			"soundOff": "Sesi kapat",
+			"soundOn": "Sesi aç"
+		},
+		"archive": {
+			"deletedBy": "En geç {{date}} tarihinde silinir"
 		}
 	},
 	"calls": {

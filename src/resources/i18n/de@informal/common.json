@@ -537,12 +537,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call mit WebRTC und LiveKit",
+				"stackLabel": "Verschlüsselter Videoanruf im Browser",
 				"stepsHeadline": "So funktioniert der Video-Call",
 				"troubleshootingHeadline": "Falls etwas nicht klappt",
 				"asker": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb brauchst Du keinen Browserwechsel und keine zusätzliche Installation.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Du brauchst keine zusätzliche App und musst den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffne die Online-Beratung wie gewohnt.",
 						"permissions": "Erlaube Kamera und Mikrofon, wenn Dein Browser danach fragt.",
@@ -552,11 +552,11 @@
 				},
 				"consultant": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb brauchst Du keinen Browserwechsel und keine zusätzliche Installation.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Du brauchst keine zusätzliche App und musst den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffne die Beratung wie gewohnt in ORISO.",
 						"permissions": "Erlaube Kamera und Mikrofon, wenn Dein Browser danach fragt.",
-						"call": "Starte den Video-Call im Chat. Element Call öffnet den Call automatisch.",
+						"call": "Starte den Videoanruf im Chat. Er öffnet sich automatisch.",
 						"copyLink": "Wenn Du den Login-Link auf einem anderen Gerät öffnen möchtest, kopiere ihn hier:"
 					}
 				},
@@ -2335,12 +2335,10 @@
 				}
 			},
 			"endChat": {
-				"label": "Chat beenden",
 				"ending": "Wird beendet …",
 				"confirm": {
-					"headline": "Möchtest du den Chat wirklich beenden?",
-					"copy": "Das Gespräch wird geschlossen. Du kannst diesen anonymen Chat nicht fortsetzen.",
-					"buttonConfirm": "Chat beenden",
+					"headline": "Möchtest du dein Konto wirklich löschen?",
+					"copy": "Der Chat wird beendet und dein Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -3507,6 +3505,33 @@
 				"headline": "Du bist als Beraterin angemeldet.",
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
+		},
+		"oneAtATime": {
+			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
+		},
+		"leave": {
+			"title": "Dein Live-Chat mit {{name}} läuft noch",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
+		},
+		"ended": {
+			"byCounsellor": "Die beratende Person hat den Chat beendet. Dein Konto ist damit gelöscht.",
+			"description": "Der Chat ist beendet. Dein Konto ist damit gelöscht.",
+			"deletionNotice": "Es wird nach 48 Stunden endgültig entfernt. Das Gespräch ist bei der beratenden Person archiviert. Du kannst dich jetzt nur noch abmelden.",
+			"deletedTitle": "Dein Konto ist gelöscht",
+			"deletedByGuest": "Du hast dein Konto gelöscht und den Chat beendet."
+		},
+		"queue": {
+			"inactiveTitle": "Inaktiv – andere kommen jetzt vor dir dran",
+			"inactiveSpeech": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du die Seite verlassen hast. Solange du inaktiv bist, kommen andere vor dir dran. Komm innerhalb von 15 Minuten zurück, dann behältst du deinen Platz.",
+			"lastMinuteTitle": "Noch 1 Minute – sonst wirst du abgemeldet",
+			"lastMinuteSpeech": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren.",
+			"backActive": "Du bist wieder aktiv. Dein Platz in der Warteschlange wurde gehalten.",
+			"readySpeech": "Dein Gespräch ist bereit. Bitte tritt jetzt dem Live-Chat bei.",
+			"expiredNotice": "Du warst zu lange inaktiv. Dein Zugang wurde gelöscht. Bitte registriere dich neu.",
+			"idlePingTitle": "Bist du noch da?",
+			"idlePing": "Bist du noch da? In 30 Sekunden wird dein Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor dir dran. Nach 15 Minuten ohne Aktivität wird dein Zugang gelöscht. Tippe oder klicke, um aktiv zu bleiben.",
+			"idleInactive": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du drei Minuten lang nichts auf der Seite getan hast. Solange du inaktiv bist, kommen andere vor dir dran. Dein Platz bleibt noch {{minutes}} Minuten reserviert, danach wird dein Zugang gelöscht. Tippe oder klicke, um wieder aktiv zu werden."
 		}
 	},
 	"inviteLink": {

@@ -1623,12 +1623,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call with WebRTC and LiveKit",
+				"stackLabel": "Encrypted video call in your browser",
 				"stepsHeadline": "How the video call works",
 				"troubleshootingHeadline": "If something does not work",
 				"asker": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the online consultation as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
@@ -1638,11 +1638,11 @@
 				},
 				"consultant": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the consultation in ORISO as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
-						"call": "Start the video call in the chat. Element Call opens the call automatically.",
+						"call": "Start the video call in the chat. It opens automatically.",
 						"copyLink": "If you want to open the login link on another device, copy it here:"
 					}
 				},
@@ -6258,7 +6258,7 @@
 				}
 			},
 			"endChat": {
-				"label": "End chat",
+				"label": "Delete account",
 				"ending": "Ending…",
 				"consultant": {
 					"label": "End chat",
@@ -6274,9 +6274,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Do you really want to end the chat?",
-					"copy": "The conversation will be closed. You will not be able to continue this anonymous chat.",
-					"buttonConfirm": "End chat",
+					"headline": "Do you really want to delete your account?",
+					"copy": "The chat ends and your account is deleted. After 48 hours it is removed for good. The conversation stays archived with the counsellor.",
+					"buttonConfirm": "Delete account",
 					"buttonCancel": "Cancel"
 				},
 				"success": {
@@ -7769,6 +7769,49 @@
 				"headline": "You are signed in as a counsellor.",
 				"text": "This link would sign you out here and you would no longer be live. To test it, please open it in a private window."
 			}
+		},
+		"oneAtATime": {
+			"title": "End your running live chat?",
+			"description": "You can only hold one live chat at a time. If you accept this person, your live chat with {{name}} ends.",
+			"confirm": "End chat and accept",
+			"cancel": "Cancel"
+		},
+		"leave": {
+			"title": "Your live chat with {{name}} is still running",
+			"description": "You left the live chat. What should happen to it? You can only hold one live chat at a time.",
+			"endAndNext": "End chat and accept the next person",
+			"end": "End chat",
+			"keep": "Keep the chat running",
+			"finishFailed": "The live chat could not be ended. Please try again."
+		},
+		"ended": {
+			"title": "This chat has ended",
+			"byCounsellor": "The counsellor ended the chat. Your account is deleted with it.",
+			"description": "The chat has ended. Your account is deleted with it.",
+			"deletionNotice": "It is removed for good after 48 hours. The conversation is archived with the counsellor. All you can do now is sign out.",
+			"deletedTitle": "Your account is deleted",
+			"deletedByGuest": "You deleted your account and ended the chat.",
+			"logout": "Sign out"
+		},
+		"queue": {
+			"asleep": "Asleep · place held {{time}}",
+			"inactiveTitle": "Inactive – others are now served before you",
+			"inactiveSpeech": "Attention: you have been set to inactive in the queue because you left the page. While you are inactive, others are served before you. Come back within 15 minutes to keep your place.",
+			"lastMinuteTitle": "1 minute left – or you will be signed out",
+			"lastMinuteSpeech": "One minute left. Please come back now. Otherwise your access will be deleted and you will have to register again.",
+			"backActive": "You are active again. Your place in the queue was kept.",
+			"readyTitle": "Conversation ready – please join",
+			"readySpeech": "Your conversation is ready. Please join the live chat now.",
+			"expiredNotice": "You were inactive for too long. Your access has been deleted. Please register again.",
+			"expiredNoticeClose": "Close",
+			"idlePingTitle": "Are you still there?",
+			"idlePing": "Are you still there? In 30 seconds your place in the queue will be set to inactive, and others will be served before you. After 15 minutes without activity your access will be deleted. Tap or click to stay active.",
+			"idleInactive": "Attention: you have been set to inactive in the queue because you have not done anything on the page for three minutes. While you are inactive, others are served before you. Your place is kept for {{minutes}} more minutes, then your access will be deleted. Tap or click to become active again.",
+			"soundOff": "Sound off",
+			"soundOn": "Sound on"
+		},
+		"archive": {
+			"deletedBy": "Deleted by {{date}} at the latest"
 		}
 	},
 	"calls": {

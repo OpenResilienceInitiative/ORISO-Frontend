@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActiveSessionContext } from '../../globalState';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
+import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
 import type {
 	CALL_STATE_NOT_FOUND,
 	CallLifecycleMessage
@@ -150,6 +152,7 @@ export const CallTimelineMessage = ({
 	 */
 	const sessionContext = React.useContext(ActiveSessionContext);
 	const activeSession = sessionContext?.activeSession;
+	const topics = React.useContext(TopicsContext)?.topics;
 	const partyOf = (userId: string | undefined) =>
 		callPartyOf(
 			activeSession && {
@@ -209,12 +212,30 @@ export const CallTimelineMessage = ({
 	 * as the session list and the group info name it. The title used to repeat
 	 * the state ("Videoanruf läuft" over "Läuft").
 	 */
-	const rawTopic = activeSession?.item?.topic as
-		| string
-		| { name?: string }
-		| undefined;
+	// A group chat's `topic` is its subject line (a string); a session's is
+	// the topic object with its id and raw name.
+	const sessionItem = activeSession?.item;
+	const rawTopic = sessionItem?.topic;
+	const [rawTopicName, ownTopicId] =
+		typeof rawTopic === 'string'
+			? [rawTopic, undefined]
+			: [rawTopic?.name, rawTopic?.id];
+	/*
+	 * V-W2: the session embeds only the raw (German) topic name. The loaded
+	 * topic list names it in the reader's language, as the chat header and
+	 * the registration do, so the card takes the title from there and keeps
+	 * the raw name only for a topic the list does not know.
+	 */
+	const topicId = ownTopicId ?? sessionItem?.mainTopicId;
+	const knownTopic =
+		topicId != null
+			? topics?.find((entry) => entry.id === topicId)
+			: undefined;
 	const topic = (
-		typeof rawTopic === 'string' ? rawTopic : rawTopic?.name
+		(knownTopic &&
+			(getRegistrationTopicDisplay(knownTopic, i18n?.language)?.title ||
+				knownTopic.name)) ||
+		rawTopicName
 	)?.trim();
 	const headline = topic ? `${callLabel} · ${topic}` : callLabel;
 	const statusLabel = t(`message.callLifecycle.state.${call.state}`);
