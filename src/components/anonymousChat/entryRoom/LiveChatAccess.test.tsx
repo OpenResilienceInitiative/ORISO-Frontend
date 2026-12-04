@@ -383,7 +383,9 @@ describe('resuming a confirmed live-chat identity (#1404)', () => {
 			await waitFor(() =>
 				expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledWith(
 					17,
-					expect.any(AbortSignal)
+					expect.any(AbortSignal),
+					// How long the guest has not used the page (Staging demo, Dec 2026).
+					expect.any(Number)
 				)
 			);
 			expect(screen.queryAllByRole('radio')).toHaveLength(0);

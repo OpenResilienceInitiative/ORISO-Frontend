@@ -208,7 +208,9 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		);
 		expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledWith(
 			42,
-			expect.any(AbortSignal)
+			expect.any(AbortSignal),
+			// How long the guest has not used the page (Staging demo, Dec 2026).
+			expect.any(Number)
 		);
 	});
 

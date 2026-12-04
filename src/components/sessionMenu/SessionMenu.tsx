@@ -58,6 +58,7 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
@@ -167,6 +168,7 @@ import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStor
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
+import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -178,6 +180,8 @@ export interface SessionMenuProps {
 	onMobileDeleteAnonymousAccountAction?: () => void;
 	mobileDeleteAnonymousAccountDisabled?: boolean;
 	showMobileEndAnonymousChatAction?: boolean;
+	/** Counsellor: "Chat beenden"; guest: "Konto löschen" (3 Dec 2026). */
+	endAnonymousChatAsCounsellor?: boolean;
 	onMobileEndAnonymousChatAction?: () => void;
 	mobileEndAnonymousChatDisabled?: boolean;
 	/**
@@ -431,7 +435,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
 		!isRejectedCase &&
 		Boolean(activeSession.isSession) &&
-		!props.isSupervisor;
+		!props.isSupervisor &&
+		// In the archive by itself, read-only (Staging demo, Dec 2026).
+		!isFinishedLiveChat(activeSession);
 
 	useEffect(() => {
 		if (!flyoutOpen || menuPosition.visibility !== 'visible') return;
@@ -1515,7 +1521,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										<SessionMenuItemContent
 											icon={<StopGroupChatIcon />}
 											title={translate(
-												'sessionHeader.anonymous.endChat.label'
+												anonymousEndChatLabelKey({
+													asCounsellor:
+														!!props.endAnonymousChatAsCounsellor
+												})
 											)}
 											disabled={
 												props.mobileEndAnonymousChatDisabled

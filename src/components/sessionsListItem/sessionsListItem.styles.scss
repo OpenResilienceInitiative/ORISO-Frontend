@@ -2159,3 +2159,34 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
+
+// Staging demo, Dec 2026: a waiting live-chat guest who left the waiting
+// page. Skipped when the counsellor takes the next person; the countdown is
+// how long the place is still held.
+.sessionsListItem__queueAsleep {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-right: 8px;
+	padding: 2px 8px;
+	border-radius: 12px;
+	font-size: 12px;
+	line-height: 16px;
+	font-variant-numeric: tabular-nums;
+	color: var(--md-sys-color-on-secondary-container, #1d192b);
+	background: var(--md-sys-color-secondary-container, #e8def8);
+	white-space: nowrap;
+}
+
+.sessionsListItem__liveChatDeletion {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 8px;
+	padding: 2px 8px;
+	border-radius: 12px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--md-sys-color-on-surface-variant, #49454f);
+	background: var(--md-sys-color-surface-container-high, #ece6f0);
+	white-space: nowrap;
+}

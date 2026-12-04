@@ -1,0 +1,191 @@
+// @vitest-environment oriso-jsdom
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import {
+	closeGuestResumeWindow,
+	GUEST_RESUME_WINDOW_MS,
+	guestResumeMaxAgeSeconds,
+	keepGuestResumeWindowOpen
+} from './guestResumeWindow';
+import { setValueInCookie } from './accessSessionCookie';
+
+/*
+ * Staging demo, Dec 2026: a guest who closed the browser lost the live chat,
+ * because the sign-in lived in cookies that end with the browser. For 15
+ * minutes after the guest was last seen, the sign-in now survives a closed
+ * browser; only for a live-chat guest, and never past an end or a sign-out.
+ */
+/** A Keycloak-shaped token for this user (unsigned: only the payload is read). */
+const tokenFor = (sub: string, tag: string) =>
+	`h.${btoa(JSON.stringify({ sub, tag }))
+		.replace(/=+$/, '')
+		.replace(/\+/g, '-')
+		.replace(/\//g, '_')}.s`;
+const GUEST_ACCESS_1 = tokenFor('guest-1', 'access-1');
+const GUEST_ACCESS_2 = tokenFor('guest-1', 'access-2');
+
+const cookieWrites = () => {
+	const writes: string[] = [];
+	const descriptor = Object.getOwnPropertyDescriptor(
+		Document.prototype,
+		'cookie'
+	)!;
+	const spy = vi
+		.spyOn(document, 'cookie', 'set')
+		.mockImplementation((value: string) => {
+			writes.push(value);
+			descriptor.set!.call(document, value);
+		});
+	return { writes, restore: () => spy.mockRestore() };
+};
+
+describe('the guest resume window', () => {
+	beforeEach(() => {
+		localStorage.clear();
+		setValueInCookie('keycloak', GUEST_ACCESS_1);
+		setValueInCookie('refreshToken', 'refresh-1');
+	});
+	afterEach(() => {
+		closeGuestResumeWindow();
+		localStorage.clear();
+	});
+
+	it('is closed by default: sign-in cookies end with the browser', () => {
+		expect(guestResumeMaxAgeSeconds()).toBeNull();
+	});
+
+	it('keeps the sign-in cookies for 15 minutes after the guest was last seen', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(1_000_000);
+		const { writes, restore } = cookieWrites();
+		try {
+			keepGuestResumeWindowOpen();
+		} finally {
+			restore();
+			vi.useRealTimers();
+		}
+		expect(GUEST_RESUME_WINDOW_MS).toBe(15 * 60 * 1000);
+		expect(guestResumeMaxAgeSeconds(1_000_000)).toBe(900);
+		expect(guestResumeMaxAgeSeconds(1_000_000 + 60_000)).toBe(840);
+		expect(
+			writes.find((w) => w.startsWith(`keycloak=${GUEST_ACCESS_1}`))
+		).toContain('max-age=900');
+		expect(
+			writes.find((w) => w.startsWith('refreshToken=refresh-1'))
+		).toContain('max-age=900');
+	});
+
+	it('is shut once the 15 minutes are over', () => {
+		keepGuestResumeWindowOpen(1_000_000);
+		expect(
+			guestResumeMaxAgeSeconds(1_000_000 + GUEST_RESUME_WINDOW_MS)
+		).toBeNull();
+	});
+
+	it('gives a renewed token the same lifetime', () => {
+		keepGuestResumeWindowOpen(Date.now());
+		const { writes, restore } = cookieWrites();
+		try {
+			setValueInCookie('keycloak', GUEST_ACCESS_2);
+		} finally {
+			restore();
+		}
+		expect(writes[0].startsWith(`keycloak=${GUEST_ACCESS_2};`)).toBe(true);
+		expect(writes[0]).toMatch(/max-age=\d+/);
+	});
+
+	it('turns the cookies back into browser-session cookies when closed', () => {
+		keepGuestResumeWindowOpen(Date.now());
+		const { writes, restore } = cookieWrites();
+		try {
+			closeGuestResumeWindow();
+		} finally {
+			restore();
+		}
+		expect(guestResumeMaxAgeSeconds()).toBeNull();
+		const keycloak = writes.find((w) =>
+			w.startsWith(`keycloak=${GUEST_ACCESS_1}`)
+		);
+		expect(keycloak).toBeDefined();
+		expect(keycloak).not.toContain('max-age');
+	});
+
+	it.each([['a counsellor'], ['a registered asker'], ['another guest']])(
+		'never stretches the sign-in of %s on this browser, and shuts the window',
+		(who) => {
+			// A guest closed the browser mid-chat; someone else signs in here.
+			keepGuestResumeWindowOpen(Date.now());
+			const { writes, restore } = cookieWrites();
+			try {
+				setValueInCookie('keycloak', tokenFor(who, 'other'));
+				setValueInCookie('refreshToken', 'refresh-other');
+			} finally {
+				restore();
+			}
+			expect(writes.some((w) => w.includes('max-age'))).toBe(false);
+			expect(guestResumeMaxAgeSeconds()).toBeNull();
+		}
+	);
+
+	it('never stretches cookies other than the sign-in', () => {
+		keepGuestResumeWindowOpen(Date.now());
+		const { writes, restore } = cookieWrites();
+		try {
+			setValueInCookie('lang', 'de');
+		} finally {
+			restore();
+		}
+		expect(writes[0]).not.toContain('max-age');
+	});
+});
+
+describe('signing out', () => {
+	it('closes the window, so the next sign-in on this browser is not stretched', async () => {
+		const { purgeAppWebStorage } = await import(
+			'../../services/clientStorageHygiene'
+		);
+		keepGuestResumeWindowOpen(Date.now());
+		purgeAppWebStorage();
+		expect(guestResumeMaxAgeSeconds()).toBeNull();
+	});
+});
+
+describe('while a guest is in their live chat', () => {
+	afterEach(() => {
+		closeGuestResumeWindow();
+		vi.useRealTimers();
+	});
+
+	it('keeps the window open from their last sign of life, and closes it when they are done', async () => {
+		const { renderHook } = await import('@testing-library/react');
+		const { useGuestResumeWindow } = await import('./guestResumeWindow');
+		vi.useFakeTimers();
+		vi.setSystemTime(5_000_000);
+
+		const view = renderHook(({ active }) => useGuestResumeWindow(active), {
+			initialProps: { active: true }
+		});
+		expect(guestResumeMaxAgeSeconds(5_000_000)).toBe(900);
+
+		// A minute later the window was moved on.
+		vi.advanceTimersByTime(60_000);
+		expect(guestResumeMaxAgeSeconds(5_060_000)).toBe(900);
+
+		// The chat ended: back to cookies that end with the browser.
+		view.rerender({ active: false });
+		expect(guestResumeMaxAgeSeconds()).toBeNull();
+	});
+
+	it('does nothing for anyone else', async () => {
+		const { renderHook } = await import('@testing-library/react');
+		const { useGuestResumeWindow } = await import('./guestResumeWindow');
+		renderHook(() => useGuestResumeWindow(false));
+		expect(guestResumeMaxAgeSeconds()).toBeNull();
+	});
+});
