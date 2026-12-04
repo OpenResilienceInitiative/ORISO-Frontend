@@ -1222,6 +1222,7 @@
 					"veryLate": "très en retard"
 				},
 				"dogMinutes": "{{value}} minutes canines",
+				"ended": "Ce cercle de parole est terminé.",
 				"romanMinutes": "{{value}} minutes",
 				"rulesLabel": "Règles du chat"
 			},
@@ -1266,6 +1267,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Actif",
+			"endedLabel": "Terminé",
 			"subjectEmpty": {
 				"other": "Le chat a été créé.",
 				"self": "Vous avez créé le chat."
