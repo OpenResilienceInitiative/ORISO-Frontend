@@ -3911,7 +3911,7 @@ $cal-new-pill-hover: #4b4f51;
 // the first save; the primary button answers it.
 .calendarDialog__question {
 	margin: 0;
-	color: var(--m3-on-surface);
+	color: var(--m3-on-surface, #1b1b1c);
 	font-size: 14px;
 	font-weight: 500;
 	line-height: 20px;

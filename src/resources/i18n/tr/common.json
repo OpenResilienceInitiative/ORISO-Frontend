@@ -5329,6 +5329,7 @@
 						"incomplete": "Lütfen tarih ve saat seçin.",
 						"past": "Randevu gelecekte olmalıdır.",
 						"order": "Bitiş, başlangıçtan sonra olmalıdır.",
+						"tooLong": "Bir randevu en fazla 12 saat sürer. Lütfen başlangıcı veya bitişi değiştirin.",
 						"conflict": "Bu randevu artık değiştirilemez: iptal edilmiş veya danışmanlık sona ermiştir.",
 						"failed": "Randevu kaydedilemedi. Lütfen tekrar deneyin."
 					}
@@ -8754,6 +8755,7 @@
 				"incomplete": "Lütfen tarih ve saat seçin.",
 				"past": "Kayıt gelecekte olmalıdır.",
 				"order": "Bitiş, başlangıçtan sonra olmalıdır.",
+				"tooLong": "Bir randevu en fazla 12 saat sürer. Lütfen başlangıcı veya bitişi değiştirin.",
 				"conversation": "Lütfen randevunun ait olduğu danışmanlığı seçin.",
 				"colleague": "Lütfen bir meslektaş seçin."
 			},
@@ -9646,5 +9648,10 @@
 		"blur": "Arka planı bulanıklaştır",
 		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
 		"reset": "Seçimi sıfırla"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (ertesi gün)",
+		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
+		"confirmYes": "Evet, doğru"
 	}
 }

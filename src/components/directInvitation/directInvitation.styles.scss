@@ -120,7 +120,7 @@
 
 	// "Der Termin endet am nächsten Tag. Stimmt das?" (Frank, 2026-12-04)
 	&__question {
-		color: var(--m3-on-surface);
+		color: var(--m3-on-surface, #1b1b1c);
 		font-size: 14px;
 		font-weight: 500;
 		margin: 0;
