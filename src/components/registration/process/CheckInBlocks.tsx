@@ -48,6 +48,7 @@ import { StateInput } from '../demographicInput/StateInput';
 import { ZipcodeInput } from '../zipcodeInput/ZipcodeInput';
 import { AGENCY_STEP, POSTCODE_STEP } from './checkInPlan';
 import { ANY_LANGUAGE } from './checkInRequest';
+import { conditionDataBefore, journeyStepsOf } from './stepConditions';
 
 type StepProps = ComponentProps<RegistrationStep['component']>;
 
@@ -117,9 +118,25 @@ const Heading = ({
  */
 export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep, joined }) => {
 	const language = useStepLanguage();
-	const { registrationData, updateRegistrationData, setDisabledNextButton } =
-		useContext(RegistrationContext);
+	const {
+		registrationData,
+		updateRegistrationData,
+		setDisabledNextButton,
+		availableSteps
+	} = useContext(RegistrationContext);
 	const all = registrationData?.processAnswers;
+	const mainTopicId = registrationData?.mainTopic?.id;
+	const topicIds = registrationData?.topicIds;
+	const conditions = useMemo(
+		() =>
+			journeyStep &&
+			conditionDataBefore(
+				(availableSteps ?? []).flatMap((step) => journeyStepsOf(step)),
+				{ mainTopicId, topicIds, processAnswers: all },
+				journeyStep.id
+			),
+		[all, availableSteps, journeyStep, mainTopicId, topicIds]
+	);
 	const onCompleteChange = useCallback(
 		(complete: boolean) => setDisabledNextButton?.(!complete),
 		[setDisabledNextButton]
@@ -142,6 +159,7 @@ export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep, joined }) => {
 			onChange={onAnswers}
 			onCompleteChange={onCompleteChange}
 			allAtOnce={joined}
+			conditions={conditions}
 		/>
 	);
 };

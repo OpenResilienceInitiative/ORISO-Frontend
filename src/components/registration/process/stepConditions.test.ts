@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { conditionHolds, journeyStepsOf, shownSteps } from './stepConditions';
+import {
+	answersOfShown,
+	conditionDataBefore,
+	conditionHolds,
+	journeyStepsOf,
+	shownQuestions,
+	shownSteps
+} from './stepConditions';
 import type { JourneyStep } from '../../journey/journeyModel';
 import { addon, core, question, questionStep } from './checkInFixtures';
 
@@ -235,5 +242,103 @@ describe('shownSteps on a screen of linked steps', () => {
 		expect(journeyStepsOf(shown)).toEqual([reason, age, after]);
 		expect(journeyStepsOf({ journeyStep: reason })).toEqual([reason]);
 		expect(journeyStepsOf({})).toEqual([]);
+	});
+});
+
+describe('question conditions', () => {
+	const ifChosen = (
+		stepId: string,
+		questionId: string,
+		optionId: string
+	) => ({
+		match: 'all' as const,
+		rules: [
+			{
+				kind: 'answer' as const,
+				stepId,
+				questionId,
+				optionIds: [optionId]
+			}
+		]
+	});
+	const reason = questionStep('reason', [
+		question('who'),
+		question('relation', { when: ifChosen('reason', 'who', 'who-b') }),
+		question('since', {
+			when: ifChosen('reason', 'relation', 'relation-a')
+		})
+	]);
+	const followUp = questionStep('follow', [
+		question('care', { when: ifChosen('reason', 'relation', 'relation-a') })
+	]);
+	const answers = (questions: Record<string, string[]>) => ({
+		questions: Object.fromEntries(
+			Object.entries(questions).map(([id, choices]) => [id, { choices }])
+		),
+		ratings: {}
+	});
+
+	it('shows a question while an earlier question of its step holds', () => {
+		const ids = (own: Record<string, string[]>) =>
+			shownQuestions(reason, answers(own)).map(({ id }) => id);
+		expect(ids({})).toEqual(['who']);
+		expect(ids({ who: ['who-b'] })).toEqual(['who', 'relation']);
+		expect(ids({ who: ['who-b'], relation: ['relation-a'] })).toEqual([
+			'who',
+			'relation',
+			'since'
+		]);
+	});
+
+	it('counts the answer of a hidden question for nothing', () => {
+		const stale = answers({ who: ['who-a'], relation: ['relation-a'] });
+		expect(shownQuestions(reason, stale).map(({ id }) => id)).toEqual([
+			'who'
+		]);
+		const processAnswers = { reason: stale, follow: answers({}) };
+		expect(answersOfShown([reason, followUp], { processAnswers })).toEqual({
+			reason: answers({ who: ['who-a'] }),
+			follow: answers({})
+		});
+		const before = conditionDataBefore(
+			[reason, followUp],
+			{ processAnswers },
+			'follow'
+		);
+		expect(shownQuestions(followUp, undefined, before)).toEqual([]);
+	});
+
+	it('reads questions of earlier steps', () => {
+		const processAnswers = {
+			reason: answers({ who: ['who-b'], relation: ['relation-a'] })
+		};
+		const before = conditionDataBefore(
+			[reason, followUp],
+			{ processAnswers },
+			'follow'
+		);
+		expect(shownQuestions(followUp, undefined, before)).toEqual(
+			followUp.questions
+		);
+	});
+
+	it('hides a later step whose rule names a hidden question', () => {
+		const later = questionStep(
+			'later',
+			[question('x')],
+			ifChosen('reason', 'relation', 'relation-a')
+		);
+		const shown = shownSteps(
+			[{ journeyStep: reason }, { journeyStep: later }],
+			{
+				processAnswers: {
+					reason: answers({
+						who: ['who-a'],
+						relation: ['relation-a']
+					})
+				}
+			}
+		);
+		expect(shown.map(({ journeyStep }) => journeyStep)).toEqual([reason]);
 	});
 });

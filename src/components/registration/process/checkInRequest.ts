@@ -7,6 +7,7 @@ import {
 	type QuestionAnswer,
 	type StepAnswers
 } from '../../journey/journeyModel';
+import { answersOfShown } from './stepConditions';
 
 /** The add-on "Sprache": no wish, every centre. */
 export const ANY_LANGUAGE = 'any';
@@ -85,9 +86,9 @@ const keptQuestionAnswers = (step: JourneyStep, answers?: StepAnswers) => {
 };
 
 /**
- * What the registration sends of a check-in (ADR-040 decision 5): only answers of shown steps
- * whose use is the counsellor or the statistics. Answers used only for conditions and matching
- * stay in the browser.
+ * What the registration sends of a check-in (ADR-040 decision 5): only answers of shown steps and
+ * shown questions whose use is the counsellor or the statistics. Answers used only for
+ * conditions and matching stay in the browser.
  */
 export const checkInRequestFields = (
 	journeyId: string,
@@ -95,12 +96,10 @@ export const checkInRequestFields = (
 	draft: CheckInDraft
 ): CheckInRequestFields => {
 	const processAnswers: Record<string, SentStepAnswers> = {};
+	const shownAnswers = answersOfShown(shown, draft);
 	shown.forEach((step) => {
 		if (step.kind !== 'question') return;
-		const answers = keptQuestionAnswers(
-			step,
-			draft.processAnswers?.[step.id]
-		);
+		const answers = keptQuestionAnswers(step, shownAnswers[step.id]);
 		if (answers) processAnswers[step.id] = answers;
 	});
 	const language = addonOf(shown, 'language');
@@ -145,20 +144,21 @@ export interface AgencyMatchRequest {
 
 /**
  * What "Beratungsstelle wählen" asks the server (ADR-040 decision 10): the topic, and every
- * choice and postcode given in the shown steps before it, whatever their use. Free text never.
+ * choice of a shown question and the postcode given in the shown steps before it, whatever
+ * their use. Free text never.
  */
 export const agencyMatchRequest = (
 	shownBefore: readonly JourneyStep[],
 	draft: CheckInDraft
 ): AgencyMatchRequest => {
 	const answers: Record<string, string[]> = {};
+	const shownAnswers = answersOfShown(shownBefore, draft);
 	shownBefore.forEach((step) => {
 		if (step.kind !== 'question') return;
 		(step.questions ?? []).forEach((question) => {
 			if (question.type !== 'single' && question.type !== 'multi') return;
 			const choices = (
-				draft.processAnswers?.[step.id]?.questions[question.id]
-					?.choices ?? []
+				shownAnswers[step.id]?.questions[question.id]?.choices ?? []
 			).filter((id) => id !== OTHER_OPTION);
 			if (choices.length > 0) answers[question.id] = choices;
 		});

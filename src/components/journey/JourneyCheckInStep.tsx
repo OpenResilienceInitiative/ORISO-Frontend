@@ -10,6 +10,7 @@ import {
 	JourneyQuestionPager
 } from './JourneyQuestionPager';
 import { textIn, type JourneyStep, type StepAnswers } from './journeyModel';
+import type { ConditionData } from '../registration/process/stepConditions';
 import { TEXT_LINES, clampLines } from './journeyTextLimits';
 
 export interface JourneyCheckInStepProps {
@@ -23,6 +24,8 @@ export interface JourneyCheckInStepProps {
 	kicker?: string;
 	/** Every question at once instead of one per screen: the step shares its screen. */
 	allAtOnce?: boolean;
+	/** What earlier steps hold, for the conditions of the questions. */
+	conditions?: ConditionData;
 }
 
 /**
@@ -37,7 +40,8 @@ export const JourneyCheckInStep = ({
 	onChange,
 	onCompleteChange,
 	kicker,
-	allAtOnce = false
+	allAtOnce = false,
+	conditions
 }: JourneyCheckInStepProps) => {
 	const title = textIn(step.title, language);
 	const description = textIn(step.description, language);
@@ -90,6 +94,7 @@ export const JourneyCheckInStep = ({
 						language={language}
 						onChange={onChange}
 						onCompleteChange={onCompleteChange}
+						conditions={conditions}
 					/>
 				</Box>
 			) : (
@@ -99,6 +104,7 @@ export const JourneyCheckInStep = ({
 					language={language}
 					onChange={onChange}
 					onCompleteChange={onCompleteChange}
+					conditions={conditions}
 					header={header}
 				/>
 			)}
