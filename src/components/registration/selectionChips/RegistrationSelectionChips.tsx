@@ -205,7 +205,10 @@ export const RegistrationSelectionChips = ({
 					'color': registrationMd3.onSurfaceVariant,
 					'flexShrink': 0,
 					'whiteSpace': 'nowrap',
-					'@container (max-width: 360px)': { display: 'none' }
+					// The prefix gives way before the chips do: below 520px it
+					// would push a three-pick row onto three lines. Every chip
+					// still announces it in its accessible name.
+					'@container (max-width: 520px)': { display: 'none' }
 				}}
 			>
 				{selectedPrefix}:
