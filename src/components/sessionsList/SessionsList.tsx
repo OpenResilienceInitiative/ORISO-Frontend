@@ -60,6 +60,11 @@ import {
 } from '../../api';
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import { isPracticeMode } from '../../practice/practiceMode';
+import {
+	emitPracticeEvent,
+	PRACTICE_TOUR_EVENTS
+} from '../../practice/practiceTourEvents';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
@@ -2551,6 +2556,11 @@ export const SessionsList = ({
 		showCaseHandoverBatchUi &&
 		caseHandoverBatchMode &&
 		caseHandoverSelectedIds.length > 0;
+	useEffect(() => {
+		if (caseHandoverPaneOpen && isPracticeMode()) {
+			emitPracticeEvent(PRACTICE_TOUR_EVENTS.colleagueCaseSelected);
+		}
+	}, [caseHandoverPaneOpen]);
 	/**
 	 * ADR-024 #7 Circle Select: the search field's circle opens the reason
 	 * step. Where the right pane shows it, the circle moves focus there; on a

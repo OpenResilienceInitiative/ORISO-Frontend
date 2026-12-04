@@ -58,7 +58,11 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
-import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
+import {
+	Overlay,
+	OVERLAY_FUNCTIONS,
+	type OverlayItem
+} from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
 	endTopicDuplicateConfirmOverlayItem,
@@ -281,7 +285,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isRejectedCase =
 		Number(activeSession.item?.status) === STATUS_REJECTED;
 
-	const [overlayItem, setOverlayItem] = useState(null);
+	const [overlayItem, setOverlayItem] = useState<OverlayItem | null>(null);
 	const [flyoutOpen, setFlyoutOpen] = useState(null);
 	// Held here, above the menu rows, so reopening the menu keeps a
 	// contact-sheet request in flight and its result.
@@ -1864,6 +1868,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				<Overlay
 					item={overlayItem}
 					handleOverlay={handleOverlayAction}
+					onPracticeStepSkip={
+						isPracticing &&
+						!isRequestInProgress &&
+						overlayItem?.buttonSet?.some(
+							({ function: action }) =>
+								action === OVERLAY_FUNCTIONS.STOP_GROUP_CHAT ||
+								action === SWITCH_OFF_TEAM_CHAT
+						)
+							? () => handleOverlayAction(OVERLAY_FUNCTIONS.CLOSE)
+							: undefined
+					}
 				/>
 			)}
 			{showRecommendFurtherCounselling && (

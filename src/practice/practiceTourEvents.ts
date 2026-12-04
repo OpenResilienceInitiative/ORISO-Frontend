@@ -6,6 +6,8 @@ import { emitTourEvent } from '../components/productTour/tourEvents';
  * action succeeded in practice mode.
  */
 export const PRACTICE_TOUR_EVENTS = {
+	/** Discard open practice dialogs before moving to the next independent step. */
+	stepSkipped: 'practice:step-skipped',
 	teamMessageSent: 'practice:team-message-sent',
 	messageSent: 'practice:message-sent',
 	supervisorAdded: 'practice:supervisor-added',
@@ -59,6 +61,8 @@ export const PRACTICE_TOUR_EVENTS = {
 	caseHandoverOffered: 'practice:case-handover-offered',
 	/** The people search exposed the fictional colleague's practice case. */
 	colleagueCaseListed: 'practice:colleague-case-listed',
+	/** The access-request form is open for a selected practice case. */
+	colleagueCaseSelected: 'practice:colleague-case-selected',
 	/** Access to the fictional colleague's practice case was requested. */
 	caseHandoverRequested: 'practice:case-handover-requested',
 	/** The Teamberatung tour: "Team-Chat einschalten" was answered in

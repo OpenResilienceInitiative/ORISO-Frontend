@@ -39,6 +39,8 @@ import {
 	TEAM_DISCUSSION_TOUR_VERSION
 } from '../components/productTour/tours/teamDiscussionTour';
 import {
+	ONE_ON_ONE_SUPERVISION_ON,
+	SUPERVISION_CALLS_ALLOWED,
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
 } from '../components/productTour/tours/supervisionTour';
@@ -116,6 +118,7 @@ export const practiceIntroTour: TourDefinition = {
 		},
 		{
 			id: 'reply',
+			skipTo: 'my-sessions',
 			// The accept cannot be undone: Back would land on an enquiry that
 			// no longer exists (it is an accepted case now).
 			hideBack: true,
@@ -160,17 +163,6 @@ const GROUP_CIRCLE_INFO_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/groupC
 
 /** A circle's "Chat-Einstellungen" (the settings form in edit mode). */
 const GROUP_CIRCLE_EDIT_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/editGroupChat`;
-
-/** Practice step copy of the Supervision topic tour. */
-/**
- * "Perspektive: Supervisor:in" (P0 Übungen): the supervisor's phone for a
- * video call, an audio call and a voice message, switchable in one dialog.
- */
-const SUPERVISOR_PERSPECTIVE = [
-	'supervisor-video-call',
-	'supervisor-audio-call',
-	'supervisor-voice-message'
-] as const;
 
 /**
  * "Perspektive: ratsuchende Person" for an appointment with a video call:
@@ -260,11 +252,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			id: 'write',
 			target: 'supervision-panel',
 			placement: 'left',
-			perspective: [
-				'supervisor-voice-message',
-				'supervisor-video-call',
-				'supervisor-audio-call'
-			],
+			skipTo: 'same-access',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisionMessageSent
@@ -283,6 +271,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			// One step for the whole swap: the dialog is a modal above the
 			// tooltip, so the intro names every click; the confirm advances.
 			id: 'change',
+			skipTo: 'calls',
 			target: 'session-supervisor-add',
 			placement: 'bottom',
 			advanceOn: {
@@ -293,27 +282,36 @@ export const practiceSupervisionTour: TourDefinition = {
 		},
 		{
 			id: 'calls',
-			// The swap cannot be undone in the tour. P0 Übungen: the call
-			// buttons show in practice whatever the tenant allows; a click
-			// opens the practice dialog, nobody is called.
 			hideBack: true,
 			target: 'supervision-panel-calls',
-			perspective: SUPERVISOR_PERSPECTIVE,
 			placement: 'left',
-			// Keyboard users reach the highlighted call buttons; Next stays.
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			interactive: true,
 			...sup('calls')
 		},
 		{
 			id: 'appointment',
-			// Practice shows video and phone whatever the tenant allows.
+			skipTo: 'done',
 			target: 'supervision-panel-menu',
 			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked
 			},
 			...sup('appointment')
+		},
+		{
+			id: 'appointment-calendar',
+			target: 'appointment-notice-add-to-calendar',
+			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
+			interactive: true,
+			hideBack: true,
+			...sup('appointmentCalendar')
 		},
 		{ id: 'done', target: '', placement: 'center', ...sup('done') }
 	]
@@ -344,10 +342,11 @@ export const practiceCaseHandoverTour: TourDefinition = {
 		},
 		{
 			id: 'add-supervisor',
+			skipTo: 'offer',
 			route: practiceAcceptedSessionRoute(),
 			target: 'session-supervisor-add',
 			placement: 'bottom',
-			when: SUPERVISION_ON,
+			when: [SUPERVISION_ON, ONE_ON_ONE_SUPERVISION_ON],
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisorAdded
@@ -360,12 +359,13 @@ export const practiceCaseHandoverTour: TourDefinition = {
 			hideBack: true,
 			target: 'supervision-panel',
 			placement: 'left',
-			when: SUPERVISION_ON,
+			when: [SUPERVISION_ON, ONE_ON_ONE_SUPERVISION_ON],
 			titleKey: 'tour.caseHandover.step.practiceSupervisorReply.title',
 			contentKey: 'tour.caseHandover.step.practiceSupervisorReply.intro'
 		},
 		{
 			id: 'offer',
+			skipTo: 'search',
 			route: practiceAcceptedSessionRoute(),
 			target: 'session-supervisor-add',
 			placement: 'bottom',
@@ -386,6 +386,7 @@ export const practiceCaseHandoverTour: TourDefinition = {
 		},
 		{
 			id: 'search',
+			skipTo: 'done',
 			route: MY_SESSIONS_ROUTE,
 			target: 'sessions-search',
 			placement: 'bottom',
@@ -399,14 +400,19 @@ export const practiceCaseHandoverTour: TourDefinition = {
 		},
 		{
 			id: 'request-access',
+			skipTo: 'done',
 			target: 'case-handover-request-access',
 			placement: 'auto',
-			advanceOn: { type: 'click' },
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.colleagueCaseSelected
+			},
 			titleKey: 'tour.caseHandover.step.requestAccess.title',
 			contentKey: 'tour.caseHandover.step.practiceRequestAccess.intro'
 		},
 		{
 			id: 'request',
+			skipTo: 'done',
 			hideBack: true,
 			target: 'case-handover-curtain',
 			placement: 'left',
@@ -512,6 +518,7 @@ export const practiceLiveChatTour: TourDefinition = {
 		},
 		{
 			id: 'reply',
+			skipTo: 'end',
 			// The chat is started; Back would show a request that is gone.
 			hideBack: true,
 			target: 'session-composer',
@@ -530,6 +537,7 @@ export const practiceLiveChatTour: TourDefinition = {
 			// in memory; the step waits until the "Chat beendet" dialog is
 			// left, so the last step never opens behind it.
 			id: 'end',
+			skipTo: 'done',
 			target: 'session-menu-button',
 			placement: 'bottom',
 			advanceOn: { type: 'event', name: LIVE_CHAT_END_DIALOG_LEFT },
@@ -605,6 +613,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// Pick a topic, then the topic button opens the settings, which
 			// have no route of their own: the screen announces itself.
 			id: 'topic',
+			skipTo: 'done',
 			target: 'groupchat-topic-picker',
 			placement: 'auto',
 			optional: true,
@@ -619,6 +628,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// "Erstellen" is held until `settings`, which waits for the
 			// create: a create here would leave the card and stop the run.
 			id: PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
+			skipTo: 'done',
 			target: 'groupchat-circle-settings',
 			placement: 'right',
 			interactive: true,
@@ -628,6 +638,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 		{
 			// Back returns to `configure` while "Erstellen" is not ready.
 			id: 'settings',
+			skipTo: 'done',
 			target: 'groupchat-circle-create',
 			placement: 'top',
 			advanceOn: {
@@ -653,6 +664,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// adjust its settings. The Chat-Info is a dialog route of the
 			// session; the step waits for it, whichever way it opened.
 			id: 'info',
+			skipTo: 'start',
 			target: 'session-menu-button',
 			placement: 'bottom',
 			advanceOn: { type: 'route', path: GROUP_CIRCLE_INFO_ROUTE },
@@ -693,6 +705,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// usable inside the spotlight. "Speichern" sits outside the card
 			// and is held until `edit-save`, which waits for the save.
 			id: PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
+			skipTo: 'reopen',
 			target: 'groupchat-circle-settings',
 			placement: 'right',
 			interactive: true,
@@ -703,6 +716,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// The real "Speichern" (same anchor as "Erstellen"); the save is
 			// answered in memory. Back returns to the card.
 			id: 'edit-save',
+			skipTo: 'reopen',
 			target: 'groupchat-circle-create',
 			placement: 'top',
 			advanceOn: {
@@ -726,6 +740,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 		{
 			// Starts the circle in memory and opens the practice call.
 			id: 'start',
+			skipTo: 'done',
 			target: 'groupchat-start-button',
 			placement: 'top',
 			advanceOn: {
@@ -807,6 +822,7 @@ export const practiceGroupCircleTour: TourDefinition = {
 			// no Back (the stage steps before are dropped without video in
 			// group chats).
 			id: 'stop',
+			skipTo: 'done',
 			hideBack: true,
 			target: 'session-menu-button',
 			placement: 'bottom',
@@ -868,6 +884,7 @@ export const practiceCalendarTour: TourDefinition = {
 		},
 		{
 			id: 'appointment',
+			skipTo: 'blocker',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
 			placement: 'bottom',
@@ -894,6 +911,7 @@ export const practiceCalendarTour: TourDefinition = {
 			// "Weitere Personen per Link einladen" takes the Art's medium;
 			// the step needs the default Art, video, to be invitable.
 			id: 'invitation',
+			skipTo: 'cancel',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
 			placement: 'bottom',
@@ -908,6 +926,7 @@ export const practiceCalendarTour: TourDefinition = {
 		{
 			// The entry's menu and the confirmation are dialogs as well.
 			id: 'cancel',
+			skipTo: 'blocker',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-upcoming',
 			placement: 'auto',
@@ -921,6 +940,7 @@ export const practiceCalendarTour: TourDefinition = {
 		{
 			// After the cancellation, which cannot be undone: no Back.
 			id: 'blocker',
+			skipTo: 'pause',
 			hideBack: true,
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
@@ -936,6 +956,7 @@ export const practiceCalendarTour: TourDefinition = {
 			// ⋮ → "Arbeitszeit festlegen": a pause is the gap between a
 			// day's two windows; the practice hours start without one.
 			id: 'pause',
+			skipTo: 'absence',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-settings',
 			placement: 'bottom',
@@ -950,6 +971,7 @@ export const practiceCalendarTour: TourDefinition = {
 			// "Neu" → "Abwesenheit"; kept in memory, shown in the calendar,
 			// the real profile is never switched to absent.
 			id: 'absence',
+			skipTo: 'week',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-create',
 			placement: 'bottom',
@@ -975,6 +997,7 @@ export const practiceCalendarTour: TourDefinition = {
 			// ⋮ → Sprechstunden; colleagues' automatic confirmation needs
 			// colleagues, which the practice world does not have.
 			id: 'auto-accept',
+			skipTo: 'done',
 			route: CALENDAR_ROUTE,
 			target: 'calendar-settings',
 			placement: 'bottom',
@@ -1092,6 +1115,7 @@ export const practiceTimelineTour: TourDefinition = {
 		{
 			// The conversation is open; Back would leave the draft half-way.
 			id: 'send',
+			skipTo: 'done',
 			hideBack: true,
 			target: 'session-composer',
 			placement: 'top',
@@ -1153,6 +1177,7 @@ export const practiceTeamDiscussionTour: TourDefinition = {
 			// reliably (see `practiceAcceptTour`): the step points at ⋮,
 			// names both clicks and waits for the in-memory switch-on.
 			id: 'switch-on',
+			skipTo: 'done',
 			target: 'session-menu-button',
 			placement: 'bottom',
 			advanceOn: {
@@ -1171,6 +1196,7 @@ export const practiceTeamDiscussionTour: TourDefinition = {
 		},
 		{
 			id: 'write',
+			skipTo: 'participants',
 			target: 'team-discussion-panel',
 			placement: 'left',
 			advanceOn: {
@@ -1218,6 +1244,7 @@ export const practiceTeamDiscussionTour: TourDefinition = {
 			// tour layer: the step names every click and waits for the
 			// in-memory switch-off.
 			id: 'switch-off',
+			skipTo: 'done',
 			target: 'session-menu-button',
 			placement: 'bottom',
 			advanceOn: {
@@ -1227,8 +1254,21 @@ export const practiceTeamDiscussionTour: TourDefinition = {
 			...team('switchOff')
 		},
 		{
+			id: 'reopen',
+			skipTo: 'done',
+			hideBack: true,
+			target: 'team-discussion-panel',
+			placement: 'left',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			},
+			...team('reopen')
+		},
+		{
 			id: 'done',
-			// Switched off; Back would wait for the switch-off again.
+			// Also reachable before the team panel exists. Going back after
+			// reopening would wait for the switch-on again.
 			hideBack: true,
 			target: '',
 			placement: 'center',

@@ -155,11 +155,23 @@
 		scroll-snap-align: start;
 	}
 
+	&__cardHeader {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: $grid-base;
+		min-inline-size: 0;
+	}
+
 	&__status {
-		align-self: flex-start;
-		padding: 2px $grid-base;
+		display: inline-flex;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		padding: calc($grid-base / 2) $grid-base;
 		border-radius: $button-border-radius;
 		font-size: $font-size-secondary;
+		line-height: $line-height-secondary;
+		overflow-wrap: anywhere;
 		background-color: var(--m3-surface-variant, $form-input-border);
 		color: var(--m3-on-surface, $primary);
 
@@ -173,6 +185,8 @@
 		margin: 0;
 		font-size: $font-size-h5;
 		font-weight: $font-weight-bold;
+		line-height: $line-height-primary;
+		overflow-wrap: anywhere;
 	}
 
 	&__cardSummary {
@@ -215,31 +229,26 @@
 	.tourOverview__card--compact {
 		@include breakpoint($fromXLarge) {
 			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-columns: minmax(0, 1fr) auto;
 			column-gap: $grid-base-two;
 
-			.tourOverview__status {
-				grid-column: 1;
-				justify-self: start;
-			}
-
-			.tourOverview__cardTitle {
-				grid-column: 2;
-				align-self: center;
-			}
-
+			.tourOverview__cardHeader,
 			.tourOverview__cardSummary {
-				grid-column: 1 / span 2;
+				grid-column: 1;
 			}
 
 			.tourOverview__action {
-				grid-column: 3;
+				grid-column: 2;
 				grid-row: 1 / span 2;
 				align-self: center;
 
 				.button__item {
 					width: auto;
 				}
+			}
+
+			.tourOverview__hint {
+				grid-column: 1 / -1;
 			}
 		}
 	}
@@ -252,10 +261,10 @@
 	align-items: center;
 	gap: 4px;
 
-	&__icon {
+	> .tourStatusLabel__icon {
 		flex: none;
-		width: 16px;
-		height: 16px;
+		width: $line-height-secondary;
+		height: $line-height-secondary;
 		fill: currentcolor;
 	}
 }
@@ -303,7 +312,7 @@ $practice-dialog-max-width: 880px;
 // Room for a 260 px card beside it, with 16 px margin and 16 px gap.
 $practice-card-beside-from: $practice-dialog-max-width + 2 * (260px + 32px);
 
-body:has(.MuiDialog-root)
+body:has(.MuiDialog-root, .overlay--with-tour-controls)
 	.react-joyride__floater:has(.productTourTooltip[data-practice-controls]) {
 	position: fixed !important;
 	inset: auto auto 16px 16px !important;
@@ -333,6 +342,13 @@ body:has(.MuiDialog-root)
 // screen, the container scrolls: the dialog's X and action row are never
 // under the card, at worst one scroll away.
 @media (width < $practice-card-beside-from) {
+	.overlay--with-tour-controls {
+		padding-block-end: calc(var(--practice-card-block-size, 0px) + 32px);
+		scroll-padding-block-end: calc(
+			var(--practice-card-block-size, 0px) + 32px
+		);
+	}
+
 	body:has(
 			.react-joyride__floater .productTourTooltip[data-practice-controls]
 		)

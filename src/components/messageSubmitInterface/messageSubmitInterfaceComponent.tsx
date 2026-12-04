@@ -2762,16 +2762,27 @@ export const MessageSubmitInterfaceComponent = ({
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);
 	const isInternalGroup = sessionModality === Modality.INTERNAL_GROUP;
-	// Practice: no uploads and no voice (one gate for buttons, input, paste, shortcuts).
+	// Practice never uploads. Its microphone opens a simulation.
 	const isPracticing = usePracticeActive();
 	const effectiveFeatures = useConversationFeatureSettings(tenant?.settings);
-	// FE#2491: the team chat composer asks its own chat features, like the
-	// supervision room does; the main-chat chat type stays as it is.
-	const featureChatType = teamDiscussion ? 'team' : currentChatType;
+	// The practising case owner writes in the Supervision room, too.
+	const isSupervisionPractice =
+		isPracticing &&
+		!teamDiscussion &&
+		(accent === 'supervision' || currentChatType === 'supervision');
+	const featureChatType = teamDiscussion
+		? 'team'
+		: isSupervisionPractice
+			? 'supervision'
+			: currentChatType;
+	const mediaUploadAllowed = hasMediaUploadFeature(
+		effectiveFeatures,
+		featureChatType
+	);
 	const hasUploadFunctionality =
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
-		hasMediaUploadFeature(effectiveFeatures, featureChatType);
+		mediaUploadAllowed;
 	const {
 		featureVoiceMessagesEnabled = true,
 		featureVoiceMessagesAnonymousChatsEnabled = true,
@@ -2780,18 +2791,19 @@ export const MessageSubmitInterfaceComponent = ({
 		featureVoiceMessagesSupervisionChatsEnabled = true,
 		featureVoiceMessagesTeamDiscussionsEnabled = true
 	} = effectiveFeatures;
-	// Practice (P0 Übungen): the microphone shows whatever the tenant allows;
-	// a click opens the practice dialog, nothing is recorded or sent.
+	// The Supervision exercise offers the microphone under the same media
+	// permissions as the room it teaches.
 	const isVoiceMessageAllowedForChatType =
-		isPracticing ||
-		(featureVoiceMessagesEnabled !== false &&
+		(isPracticing && !isSupervisionPractice) ||
+		((!isSupervisionPractice || mediaUploadAllowed) &&
+			featureVoiceMessagesEnabled !== false &&
 			(featureChatType === 'team'
 				? featureVoiceMessagesTeamDiscussionsEnabled !== false
-				: currentChatType === 'anonymous'
+				: featureChatType === 'anonymous'
 					? featureVoiceMessagesAnonymousChatsEnabled !== false
-					: currentChatType === 'group'
+					: featureChatType === 'group'
 						? featureVoiceMessagesGroupChatsEnabled !== false
-						: currentChatType === 'supervision'
+						: featureChatType === 'supervision'
 							? featureVoiceMessagesSupervisionChatsEnabled !==
 								false
 							: featureVoiceMessagesOneOnOneChatsEnabled !==
@@ -3760,9 +3772,10 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const toggleVoiceRecording = useCallback(() => {
 		if (isPracticing) {
-			simulatePracticeCallStart('voice', {
-				toSupervisor: accent === 'supervision'
-			});
+			if (isSupervisionPractice && !isVoiceMessageEnabledForCurrentChat) {
+				return;
+			}
+			simulatePracticeCallStart('voice');
 			return;
 		}
 		if (isVoiceRecording) {
@@ -3772,7 +3785,8 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 	}, [
 		isPracticing,
-		accent,
+		isSupervisionPractice,
+		isVoiceMessageEnabledForCurrentChat,
 		isVoiceRecording,
 		startVoiceRecording,
 		stopVoiceRecording

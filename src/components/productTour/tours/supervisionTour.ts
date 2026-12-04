@@ -33,3 +33,7 @@ export const SUPERVISION_CALLS_ALLOWED: TourWhen = {
 };
 
 export const SUPERVISION_ON = { flag: 'featureSupervisionEnabled' };
+
+export const ONE_ON_ONE_SUPERVISION_ON = {
+	flag: 'featureSupervisionOneOnOneChatsEnabled'
+};

@@ -6050,6 +6050,8 @@
 			"next": "Next",
 			"of": "of",
 			"prev": "Back",
+			"skipStep": "Skip step",
+			"finishAfterSkip": "Click “Ready” to end the practice. You can start it again at any time.",
 			"step": "Step"
 		},
 		"subtitle": "To explain the individual functions, we have prepared a short tour for you <br /> You can cancel it at any time or start it again in your profile.",
@@ -6965,14 +6967,14 @@
 					"intro": "Type “Alex” here and confirm with the tick ✓ or the Enter key. The list then shows the case of Alex that you may request access to."
 				},
 				"practiceRequestAccess": {
-					"intro": "Click “Request access” on Alex’s case. The case opens, but its content stays hidden."
+					"intro": "Use “Select case” on Alex’s case. The access request form opens on the right."
 				},
 				"practiceRequest": {
 					"title": "Give a reason",
-					"intro": "Click “Show me step by step”, choose a reason and click “Next”. Describe the reason briefly and click “Request access”."
+					"intro": "Choose a reason and add an explanation if the field appears. Then click “Request access”."
 				},
 				"practiceStatus": {
-					"intro": "The case now shows “Awaiting approval” until Alex decides. You see Alex’s answers to your offer and your request in the timeline."
+					"intro": "The practice request is now awaiting approval. For real cases, the timeline shows responses to your handover offers and access requests."
 				},
 				"practiceDone": {
 					"title": "Well done!",
@@ -7009,12 +7011,12 @@
 					"intro": "Click the round supervision icon in the row of the practice consultation. It opens the supervision chat next to the consultation."
 				},
 				"write": {
-					"title": "Write to your supervisor",
-					"intro": "Write Robin (practice) a short message here and send it. Only the two of you see this chat, not the advice seeker."
+					"title": "Write to Robin",
+					"intro": "Write a short message to Robin. If the controls are available, you can also try a voice message, an audio call or a video call."
 				},
 				"sameAccess": {
-					"title": "The same view",
-					"intro": "Robin has replied. Under their own supervised cases, your supervisor sees this case just as you do."
+					"title": "Supervision chat",
+					"intro": "If Robin replies, the message appears here. Only you and Robin can see the supervision chat."
 				},
 				"change": {
 					"title": "Change the supervisor",
@@ -7022,15 +7024,19 @@
 				},
 				"calls": {
 					"title": "Calls in supervision",
-					"intro": "Here you start a video or audio call with your supervision, where your organisation allows it. Try it: in the exercise nobody is called."
+					"intro": "Try the call buttons you see here. The exercise never rings anyone."
 				},
 				"appointment": {
 					"title": "An appointment with your supervisor",
-					"intro": "Open ⋮ in the supervision chat and choose “Book an appointment with the supervisor”. Choose “Video” or “Phone” and save; the appointment stays in practice."
+					"intro": "Choose “Book appointment with supervisor” in the ⋮ menu. Create a practice appointment or continue."
+				},
+				"appointmentCalendar": {
+					"title": "Appointment in the chat",
+					"intro": "Open “Add to calendar” to see the calendar options. Select “Next” to continue."
 				},
 				"done": {
 					"title": "Well done!",
-					"intro": "You now know the main paths of supervision. Use the button below to end the practice."
+					"intro": "Open the supervision chat from the supervision icon on your cases."
 				}
 			}
 		},
@@ -7078,9 +7084,13 @@
 					"title": "Switch off the team chat",
 					"intro": "Click ⋮ again, then “Switch off team chat”, and confirm with “Switch off”. The history stays readable, and you can switch the chat on again while the request is open."
 				},
+				"reopen": {
+					"title": "Switch team chat on again",
+					"intro": "In the closed chat, click “Switch team chat on again”. Your earlier messages are still there."
+				},
 				"done": {
 					"title": "Well done!",
-					"intro": "“Switch team chat on again” lets you write here again while the request is open. Click “Ready” to end the practice."
+					"intro": "You reopened the team chat and can continue in the same conversation. Click “Ready” to end the practice."
 				}
 			}
 		},
@@ -7358,7 +7368,7 @@
 				},
 				"practiceDone": {
 					"title": "Done",
-					"intro": "You created appointments and a direct invitation, cancelled one, added blocked time, a break and an absence, and switched on automatic confirmation. In the real calendar the advice seeker learns about every appointment in the chat."
+					"intro": "In the real calendar the advice seeker learns about every appointment in the chat."
 				}
 			}
 		},
@@ -8050,6 +8060,10 @@
 			"play": "Play",
 			"replay": "Again",
 			"speed": "Double speed",
+			"supervisionChat": {
+				"question": "How can I bring this up in the next conversation?",
+				"reply": "First, ask what matters to the person seeking advice."
+			},
 			"phoneOf": {
 				"supervisor": "The supervisor's phone",
 				"asker": "The advice seeker's phone"
@@ -8062,6 +8076,7 @@
 			},
 			"scenes": "What should the phone show?",
 			"scene": {
+				"supervisor-chat": "Supervision chat",
 				"supervisor-video-call": "Video call",
 				"supervisor-audio-call": "Audio call",
 				"supervisor-voice-message": "Voice message",
@@ -8071,6 +8086,7 @@
 				"asker-appointment-changes": "Changes"
 			},
 			"cast": {
+				"counsellor": "Lea Beispiel",
 				"asker": "Sam Sample",
 				"supervisor": "Robin Example"
 			},

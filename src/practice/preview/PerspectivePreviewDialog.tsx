@@ -7,6 +7,7 @@ import { counsellorDisplayName } from '../fixtures/practiceScenario';
 import { PerspectivePreview } from './PerspectivePreview';
 import {
 	PERSPECTIVE_SCENES,
+	type Perspective,
 	type PerspectiveSceneId,
 	type SceneNames,
 	sceneList
@@ -18,23 +19,24 @@ export interface PerspectivePreviewDialogProps {
 	scene: PerspectiveSceneId | readonly PerspectiveSceneId[];
 	initialScene?: PerspectiveSceneId;
 	onClose: () => void;
-	/** Names to show; defaults to the signed-in counsellor and the practice cast. */
+	/** Names to show. Supervision defaults to a fictional cast. */
 	names?: Partial<SceneNames>;
 	reachableOutside?: HTMLElement | null;
 	autoplay?: boolean;
 }
 
-/** The demo names, with the signed-in counsellor as "you". */
 export const usePracticeSceneNames = (
+	perspective: Perspective,
 	override: Partial<SceneNames> = {}
 ): SceneNames => {
 	const { t } = useTranslation();
 	const userData = useContext(UserDataContext)?.userData;
 	return {
 		counsellor:
-			(userData && counsellorDisplayName(userData)) ||
-			t('practice.preview.you'),
-		// Plain demo names: the phone shows sample data, not the practice cast.
+			perspective === 'supervisor'
+				? t('practice.preview.cast.counsellor')
+				: (userData && counsellorDisplayName(userData)) ||
+					t('practice.preview.you'),
 		supervisor: t('practice.preview.cast.supervisor'),
 		asker: t('practice.preview.cast.asker'),
 		...override
@@ -42,9 +44,7 @@ export const usePracticeSceneNames = (
 };
 
 /**
- * The house dialog in its perspective variant (P0 Übungen): opened on demand
- * from a tour step or a practice card, never forced on anyone. Wide enough
- * for the phone beside the explanation; on a narrow window the two stack.
+ * The house dialog for an optional look at the other person's perspective.
  */
 export const PerspectivePreviewDialog = ({
 	open,
@@ -56,14 +56,18 @@ export const PerspectivePreviewDialog = ({
 	autoplay
 }: PerspectivePreviewDialogProps) => {
 	const { t } = useTranslation();
-	const resolved = usePracticeSceneNames(names);
-	// The title names the role, not a person: what matters is whose view it is.
-	const first = sceneList(scene)[0];
-	const perspective = PERSPECTIVE_SCENES[first].perspective;
+	const scenes = sceneList(scene);
+	const definition = PERSPECTIVE_SCENES[scenes[0]];
+	const { perspective } = definition;
+	const resolved = usePracticeSceneNames(perspective, names);
+	const compact =
+		scenes.length === 1 &&
+		'presentation' in definition &&
+		definition.presentation === 'compact';
 	return (
 		<M3Dialog
 			open={open}
-			width={880}
+			width={compact ? undefined : 880}
 			title={t(`practice.preview.heading.${perspective}`)}
 			closeLabel={t('app.close')}
 			onClose={onClose}

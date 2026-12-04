@@ -17,7 +17,10 @@ import {
 } from 'vite-plus/test';
 import { useFloatingSurfaces } from '../../components/floatingSurfaces/floatingSurfaces';
 import { ProductTourTooltip } from '../../components/productTour/ProductTourTooltip';
+import { UserDataContext } from '../../globalState/context/UserDataContext';
+import { practiceCounsellorFixture } from '../fixtures/practiceCounsellorFixture';
 import { PerspectivePreview } from './PerspectivePreview';
+import { PerspectivePreviewDialog } from './PerspectivePreviewDialog';
 import { PhoneFrame } from './PhoneFrame';
 
 const NAMES = {
@@ -246,6 +249,41 @@ describe('tour step with a perspective', () => {
 		expect(screen.queryByTestId('perspective-preview-dialog')).toBeNull();
 		fireEvent.click(screen.getByTestId('tour-perspective-open'));
 		expect(screen.getByTestId('perspective-preview-dialog')).toBeTruthy();
+	});
+
+	it('shows the fictional supervisor chat immediately and can be dismissed', () => {
+		const userData = practiceCounsellorFixture({
+			displayName: 'Signed-in Counsellor'
+		});
+		const close = vi.fn();
+		render(
+			<UserDataContext.Provider
+				value={{
+					userData,
+					setUserData: vi.fn(),
+					reloadUserData: async () => userData
+				}}
+			>
+				<PerspectivePreviewDialog
+					open
+					scene="supervisor-chat"
+					onClose={close}
+				/>
+			</UserDataContext.Provider>
+		);
+		expect(
+			screen.getByText('practice.preview.supervisionChat.question')
+		).toBeTruthy();
+		expect(
+			screen.getByText('practice.preview.supervisionChat.reply')
+		).toBeTruthy();
+		expect(
+			screen.getByText('practice.preview.cast.counsellor')
+		).toBeTruthy();
+		expect(screen.queryByText('Signed-in Counsellor')).toBeNull();
+		expect(screen.queryByTestId('practice-phone')).toBeNull();
+		fireEvent.click(screen.getByTestId('perspective-preview-close'));
+		expect(close).toHaveBeenCalledOnce();
 	});
 });
 

@@ -73,6 +73,7 @@ import {
 } from '../../globalState';
 import { guestLinkCallIsVideo } from '../call/callFeatureGates';
 import { useResponsive } from '../../hooks/useResponsive';
+import { usePracticeActive } from '../../practice/usePracticeActive';
 import { useTranslation } from 'react-i18next';
 import {
 	TimelineConsentActions,
@@ -87,6 +88,7 @@ import {
 	loadTimelineListWidth,
 	normalizeTimelineListWidth,
 	saveTimelineListWidth,
+	TIMELINE_DEFAULT_WIDTH,
 	TIMELINE_MAX_WIDTH
 } from './timelineListWidth';
 import { ReactComponent as LoadOlderIcon } from '../../resources/img/icons/arrow-down.svg';
@@ -386,7 +388,14 @@ export const NotificationsCenter = () => {
 
 	// Timeline redesign: resizable list column, same interaction pattern as the
 	// conversation page (SessionsListWrapper + ResizableHandle).
-	const [listWidth, setListWidth] = useState(loadTimelineListWidth);
+	const practising = usePracticeActive();
+	// Practice uses the toolbar; the saved icon-rail width would hide it.
+	const minListWidth = practising
+		? TIMELINE_DEFAULT_WIDTH
+		: STAGE_LAYOUT.RAIL_WIDTH;
+	const [listWidth, setListWidth] = useState(() =>
+		practising ? TIMELINE_DEFAULT_WIDTH : loadTimelineListWidth()
+	);
 	const isIconRail = isSplitView && listWidth === STAGE_LAYOUT.RAIL_WIDTH;
 	// Which pane the counsellor works in (Figma 7582:27615 vs 7576:22889):
 	// the list keeps the selected card primary; a click into the preview
@@ -402,11 +411,17 @@ export const NotificationsCenter = () => {
 		appointment: translate('sessionList.timeline.upcoming'),
 		unread: translate('sessionList.toolbar.chips.unread')
 	};
-	const handleListResize = useCallback((width: number) => {
-		const next = normalizeTimelineListWidth(width);
-		setListWidth(next);
-		saveTimelineListWidth(next);
-	}, []);
+	const handleListResize = useCallback(
+		(width: number) => {
+			const next = Math.max(
+				minListWidth,
+				normalizeTimelineListWidth(width)
+			);
+			setListWidth(next);
+			if (!practising) saveTimelineListWidth(next);
+		},
+		[minListWidth, practising]
+	);
 
 	// Kinds actually present in the feed, in canonical order — the RAW feed,
 	// not the display-filtered one: a dedicated family chip must stay offered
@@ -994,7 +1009,7 @@ export const NotificationsCenter = () => {
 					<ResizableHandle
 						currentWidth={listWidth}
 						onResize={handleListResize}
-						minWidth={STAGE_LAYOUT.RAIL_WIDTH}
+						minWidth={minListWidth}
 						ariaLabel={translate('notifications.center.title')}
 						maxWidth={TIMELINE_MAX_WIDTH}
 					/>
@@ -1589,7 +1604,7 @@ export const NotificationsCenter = () => {
 						currentWidth={listWidth}
 						onResize={handleListResize}
 						scrollTargetRef={listScrollRef}
-						minWidth={STAGE_LAYOUT.RAIL_WIDTH}
+						minWidth={minListWidth}
 						ariaLabel={translate('notifications.center.title')}
 						maxWidth={TIMELINE_MAX_WIDTH}
 					/>

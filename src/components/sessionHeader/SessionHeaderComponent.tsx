@@ -1594,6 +1594,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				<Overlay
 					item={endChatOverlayItem}
 					handleOverlay={handleEndChatOverlayAction}
+					onPracticeStepSkip={
+						!isFinishingChat &&
+						(endChatOverlayItem ===
+							finishAnonymousChatConsultantSecurityOverlayItem ||
+							endChatOverlayItem ===
+								finishAnonymousChatSecurityOverlayItem) &&
+						(isPracticeId(activeSession.item.id) ||
+							isPracticeRoomId(activeSession.item.matrixRoomId))
+							? () =>
+									handleEndChatOverlayAction(
+										OVERLAY_FUNCTIONS.CLOSE
+									)
+							: undefined
+					}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
 							if (isChatFinished) {

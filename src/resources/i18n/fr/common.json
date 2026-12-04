@@ -6082,6 +6082,8 @@
 			"next": "Continuer",
 			"of": "de",
 			"prev": "Retour",
+			"skipStep": "Passer cette étape",
+			"finishAfterSkip": "Cliquez sur « Prêt » pour terminer l’exercice. Vous pouvez le relancer à tout moment.",
 			"step": "Étape"
 		},
 		"subtitle": "Pour vous expliquer les différentes fonctions, nous vous avons préparé une petite visite guidée. <br /> Vous pouvez l'interrompre à tout moment ou la relancer dans votre profil.",
@@ -7050,14 +7052,14 @@
 					"intro": "Saisissez « Alex » ici et validez avec la coche ✓ ou la touche Entrée. La liste affiche alors le dossier d’Alex auquel vous pouvez demander l’accès."
 				},
 				"practiceRequestAccess": {
-					"intro": "Cliquez sur « Demander l'accès » pour le dossier d’Alex. Le dossier s’ouvre, mais son contenu reste masqué."
+					"intro": "Choisissez le dossier d’Alex avec « Sélectionner le dossier ». Le formulaire de demande d’accès s’ouvre à droite."
 				},
 				"practiceRequest": {
 					"title": "Indiquer une raison",
-					"intro": "Cliquez sur « Montrer étape par étape », choisissez une raison et cliquez sur « Continuer ». Décrivez brièvement la raison et cliquez sur « Demander l'accès »."
+					"intro": "Choisissez un motif et ajoutez une explication si le champ apparaît. Cliquez ensuite sur « Demander l'accès »."
 				},
 				"practiceStatus": {
-					"intro": "Le dossier affiche maintenant « En attente d'autorisation » jusqu’à la décision d’Alex. Les réponses d’Alex à votre proposition et à votre demande apparaissent dans la chronologie."
+					"intro": "La demande d’exercice est maintenant en attente d’autorisation. Pour les dossiers réels, la chronologie affiche les réponses à vos propositions de transfert et demandes d’accès."
 				},
 				"practiceDone": {
 					"title": "Bravo !",
@@ -7094,12 +7096,12 @@
 					"intro": "Cliquez sur l’icône de supervision ronde dans la ligne de la consultation d’exercice. Elle ouvre le chat de supervision à côté de la consultation."
 				},
 				"write": {
-					"title": "Écrire à la supervision",
-					"intro": "Écrivez ici un court message à Robin (exercice) et envoyez-le. Vous seuls voyez ce chat, pas la personne qui demande conseil."
+					"title": "Écrire à Robin",
+					"intro": "Écrivez un court message à Robin. Si les boutons sont disponibles, vous pouvez aussi essayer un message vocal ou un appel audio ou vidéo."
 				},
 				"sameAccess": {
-					"title": "La même vue",
-					"intro": "Robin a répondu. Dans ses propres cas supervisés, votre superviseur·e voit ce cas comme vous."
+					"title": "Chat de supervision",
+					"intro": "Si Robin répond, le message apparaît ici. Vous et Robin êtes les seuls à voir le chat de supervision."
 				},
 				"change": {
 					"title": "Changer de superviseur·e",
@@ -7107,15 +7109,19 @@
 				},
 				"calls": {
 					"title": "Appels en supervision",
-					"intro": "Votre organisme peut autoriser les appels audio et vidéo dans le chat de supervision, même s’ils sont désactivés avec les personnes qui demandent conseil. L’administration en décide ; personne n’est appelé pendant l’exercice."
+					"intro": "Essayez les boutons d’appel visibles. L’exercice ne fait sonner le téléphone de personne."
 				},
 				"appointment": {
 					"title": "Rendez-vous avec la supervision",
-					"intro": "Ouvrez ⋮ dans le chat de supervision et choisissez « Prendre rendez-vous avec le ou la superviseur·e ». Choisissez « Vidéo » ou « Téléphone » et enregistrez ; le rendez-vous reste dans l’exercice."
+					"intro": "Dans le menu ⋮, choisissez de prendre rendez-vous avec la supervision. Créez un rendez-vous d’exercice ou continuez."
+				},
+				"appointmentCalendar": {
+					"title": "Rendez-vous dans le chat",
+					"intro": "Ouvrez « Ajouter au calendrier » pour voir les options. Choisissez « Suivant » pour continuer."
 				},
 				"done": {
 					"title": "Bravo !",
-					"intro": "Vous connaissez maintenant les principaux chemins de la supervision. Le bouton ci-dessous termine l’exercice."
+					"intro": "L’icône de supervision de vos dossiers ouvre le chat de supervision."
 				}
 			}
 		},
@@ -7163,9 +7169,13 @@
 					"title": "Désactiver le chat d’équipe",
 					"intro": "Cliquez à nouveau sur ⋮, puis sur « Désactiver le chat d’équipe » et confirmez avec « Désactiver ». L’historique reste lisible, et vous pouvez réactiver le chat tant que la demande est ouverte."
 				},
+				"reopen": {
+					"title": "Réactiver le chat d’équipe",
+					"intro": "Dans le chat fermé, cliquez sur « Réactiver le chat d’équipe ». Vos messages précédents sont toujours là."
+				},
 				"done": {
 					"title": "Bravo !",
-					"intro": "« Réactiver le chat d’équipe » vous permet d’écrire à nouveau ici tant que la demande est ouverte. Cliquez sur « Prêt » pour terminer l’exercice."
+					"intro": "Vous avez rouvert le chat d’équipe et pouvez continuer dans la même conversation. Cliquez sur « Prêt » pour terminer l’exercice."
 				}
 			}
 		},
@@ -7443,7 +7453,7 @@
 				},
 				"practiceDone": {
 					"title": "Terminé",
-					"intro": "Vous avez créé des rendez-vous et une invitation directe, annulé un rendez-vous, ajouté une plage bloquée, une pause et une absence, et activé la confirmation automatique. Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
+					"intro": "Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
 				}
 			}
 		},
@@ -8135,6 +8145,10 @@
 			"play": "Lire",
 			"replay": "Rejouer",
 			"speed": "Vitesse double",
+			"supervisionChat": {
+				"question": "Comment puis-je aborder ce sujet lors du prochain échange ?",
+				"reply": "Demandez d’abord ce qui compte pour la personne que vous accompagnez."
+			},
 			"phoneOf": {
 				"supervisor": "Téléphone de la supervision",
 				"asker": "Téléphone de la personne qui demande conseil"
@@ -8147,6 +8161,7 @@
 			},
 			"scenes": "Que doit afficher le téléphone ?",
 			"scene": {
+				"supervisor-chat": "Chat de supervision",
 				"supervisor-video-call": "Appel vidéo",
 				"supervisor-audio-call": "Appel audio",
 				"supervisor-voice-message": "Message vocal",
@@ -8156,6 +8171,7 @@
 				"asker-appointment-changes": "Modifications"
 			},
 			"cast": {
+				"counsellor": "Lea Beispiel",
 				"asker": "Sam Exemple",
 				"supervisor": "Robin Modèle"
 			},

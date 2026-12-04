@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Route, Routes } from 'react-router-dom';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import { Profile } from './Profile';
 import { HelpToursSection } from './HelpToursSection';
 import { NavigationBar } from '../app/NavigationBar';
@@ -721,21 +722,86 @@ export const CompletedTours: Story = {
 	play: async ({ canvas }) => {
 		const dated = await canvas.findByText('Abgeschlossen am 7. Juli 2026');
 		await expect(dated).toBeVisible();
-		const datedCard = within(dated.closest('li') as HTMLElement);
+		const card = dated.closest('li') as HTMLElement;
+		const datedCard = within(card);
+		const datedTitle = datedCard.getByRole('heading', {
+			name: 'Einführung'
+		});
+		const restart = datedCard.getByRole('button', {
+			name: 'Nochmal starten'
+		});
 		await expect(
 			datedCard.getByTestId('tour-completed-icon')
 		).toBeInTheDocument();
+		await expect(restart).toBeEnabled();
+		await expectInsideOutline(card, restart);
+		const undatedTitle = canvas.getByRole('heading', {
+			name: 'Mail-Beratung'
+		});
 		await expect(
-			datedCard.getByRole('button', { name: 'Nochmal starten' })
-		).toBeVisible();
-		const undatedCard = within(
-			canvas
-				.getByRole('heading', { name: 'Mail-Beratung' })
-				.closest('li') as HTMLElement
+			datedTitle.compareDocumentPosition(dated) &
+				Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		await expect(datedTitle.getBoundingClientRect().left).toBeCloseTo(
+			undatedTitle.getBoundingClientRect().left
 		);
+		await expectInsideOutline(card, dated);
+		const undatedCard = within(undatedTitle.closest('li') as HTMLElement);
 		await expect(undatedCard.getByText('Abgeschlossen')).toBeVisible();
 		await expect(
 			undatedCard.getByTestId('tour-completed-icon')
 		).toBeInTheDocument();
+	}
+};
+
+export const CompletedToursPhone: Story = {
+	...CompletedTours,
+	...phone('/profile/hilfe/rundgaenge'),
+	name: 'Completed tours with dates · phone 390',
+	play: async (context) => {
+		await CompletedTours.play?.(context);
+		const { canvas } = context;
+		const completedTitle = canvas.getByRole('heading', {
+			name: 'Einführung'
+		});
+		const pendingTitle = canvas.getByRole('heading', {
+			name: 'Fälle übergeben'
+		});
+		const completedCard = within(completedTitle.closest('li')!);
+		const pendingCard = within(pendingTitle.closest('li')!);
+		const dated = completedCard.getByText('Abgeschlossen am 7. Juli 2026');
+		const completedBadge = dated.closest('.tourOverview__status')!;
+		const pendingBadge = pendingCard.getByText('Nicht gestartet');
+		const completedTitleBox = completedTitle.getBoundingClientRect();
+		const pendingTitleBox = pendingTitle.getBoundingClientRect();
+		const completedBox = completedBadge.getBoundingClientRect();
+		const pendingBox = pendingBadge.getBoundingClientRect();
+
+		await expect(completedTitleBox.left).toBeCloseTo(pendingTitleBox.left);
+		if (completedBox.top >= completedTitleBox.bottom) {
+			await expect(completedBox.left).toBeCloseTo(completedTitleBox.left);
+		} else {
+			await expect(completedBox.left).toBeGreaterThan(
+				completedTitleBox.right
+			);
+		}
+		await expect(pendingBox.left).toBeGreaterThan(pendingTitleBox.right);
+		await expect(pendingBox.top).toBeCloseTo(pendingTitleBox.top);
+		await expect(completedBox.height).toBeCloseTo(pendingBox.height);
+		if (window.innerWidth === 390) {
+			const labelText = document.createRange();
+			labelText.selectNodeContents(dated);
+			await expect(labelText.getClientRects()).toHaveLength(1);
+		}
+		const icon = completedCard.getByTestId('tour-completed-icon');
+		const iconBox = icon.getBoundingClientRect();
+		const textBox = dated.getBoundingClientRect();
+		await expect(
+			Math.abs(
+				iconBox.top +
+					iconBox.height / 2 -
+					(textBox.top + textBox.height / 2)
+			)
+		).toBeLessThan(2);
 	}
 };

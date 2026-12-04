@@ -105,8 +105,8 @@ export const useCalendarInvitationForm = ({
 
 	const initial: InvitationDialogInitial = { start, end };
 	if (slot?.kind) initial.kind = slot.kind;
-	// FE#2510 *2: the "Mit Termin" setting last used (Frank).
-	if (onCreateOpenLink)
+	// The exercise starts with a dated appointment regardless of the saved preference.
+	if (onCreateOpenLink && !isPracticeMode())
 		initial.withAppointment = readNewEntryWithDate(ownerId);
 
 	const form = useInvitationForm({

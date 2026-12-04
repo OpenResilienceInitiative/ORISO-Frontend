@@ -12,7 +12,10 @@ import {
 	consultantWalkthroughTour,
 	frontendTours
 } from '../components/productTour/tourDefinitions';
-import { resolveTourSteps } from '../components/productTour/tourEngine';
+import {
+	mapStepsToJoyride,
+	resolveTourSteps
+} from '../components/productTour/tourEngine';
 import type { TourDefinition } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,
@@ -330,6 +333,7 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 			['change', 'session-supervisor-add'],
 			['calls', 'supervision-panel-calls'],
 			['appointment', 'supervision-panel-menu'],
+			['appointment-calendar', 'appointment-notice-add-to-calendar'],
 			['done', '']
 		]);
 	});
@@ -358,9 +362,12 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 		expect(step('calls').interactive).toBe(true);
 	});
 
-	it('shows the chip step only where the chip is (optional), everything else is required', () => {
+	it('skips optional controls when the tenant does not offer them', () => {
 		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
-			'find'
+			'find',
+			'calls',
+			'appointment',
+			'appointment-calendar'
 		]);
 	});
 
@@ -415,14 +422,34 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 	);
 
 	it.each(everyCombination.map((flags) => [JSON.stringify(flags), flags]))(
-		'P0 Übungen: shows the calls and books the appointment whatever the tenant allows: %s',
+		'offers the call and booking steps only with an allowed medium: %s',
 		(_name, flags) => {
 			const ids = stepIds(resolveTourSteps(tour, { flags }));
-			expect(ids).toContain('calls');
-			expect(ids).toContain('appointment');
-			expect(ids).toHaveLength(12);
+			const allowsCall =
+				flags.featureCallsEnabled &&
+				((flags.featureAudioCallsEnabled &&
+					flags.featureAudioCallsSupervisionChatsEnabled) ||
+					(flags.featureVideoCallsEnabled &&
+						flags.featureVideoCallsSupervisionChatsEnabled));
+			expect(ids.includes('calls')).toBe(allowsCall);
+			expect(ids.includes('appointment')).toBe(allowsCall);
+			expect(ids.includes('appointment-calendar')).toBe(allowsCall);
+			expect(ids).toHaveLength(allowsCall ? 13 : 10);
 		}
 	);
+
+	it('lets optional writing, switching and booking be skipped without opening a separate perspective', () => {
+		expect(step('write').skipTo).toBe('same-access');
+		expect(tour.steps.every(({ perspective }) => !perspective)).toBe(true);
+		expect(step('change').skipTo).toBe('calls');
+		expect(step('appointment').skipTo).toBe('done');
+		expect(step('appointment-calendar').interactive).toBe(true);
+		expect(
+			resolveTourSteps(tour, {
+				flags: { featureCallsEnabled: false }
+			}).find(({ id }) => id === 'change')?.skipTo
+		).toBe('done');
+	});
 
 	it('keeps the one-on-one call keys out of the gate', () => {
 		const ids = stepIds(
@@ -569,6 +596,25 @@ describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
 		expect(step('edit-open').advanceOn).toEqual({
 			type: 'route',
 			path: '/sessions/consultant/sessionView/:groupId/:sessionId/editGroupChat'
+		});
+	});
+
+	it('can go directly from the open circle to Start without visiting its settings', () => {
+		const steps = mapStepsToJoyride(resolveTourSteps(tour));
+		const info = steps.findIndex(({ id }) => id === 'info');
+		const destination = steps.findIndex(
+			({ id }) => id === steps[info].data?.skipTo
+		);
+		expect(destination).toBeGreaterThan(info);
+		expect(steps[destination]).toMatchObject({
+			id: 'start',
+			target: '[data-tour-target="groupchat-start-button"]',
+			data: {
+				advanceOn: {
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.circleStarted
+				}
+			}
 		});
 	});
 
@@ -1463,6 +1509,11 @@ describe('practiceTeamDiscussionTour (Teamberatung)', () => {
 				'session-menu-button',
 				PRACTICE_TOUR_EVENTS.teamChatSwitchedOff
 			],
+			[
+				'reopen',
+				'team-discussion-panel',
+				PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			],
 			['done', '', null]
 		]);
 		expect(step('open-enquiry').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
@@ -1472,15 +1523,34 @@ describe('practiceTeamDiscussionTour (Teamberatung)', () => {
 		);
 	});
 
-	it('starts and ends centered, and offers no Back after a switch or a send', () => {
+	it('offers no Back after a switch or a send', () => {
 		expect(step('intro').placement).toBe('center');
 		expect(step('done').placement).toBe('center');
 		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
 			'panel',
 			'reply',
+			'reopen',
 			'done'
 		]);
 	});
+
+	it.each(['switch-on', 'switch-off', 'reopen'])(
+		'lets the counsellor finish from %s without changing the state of the team chat',
+		(id) => {
+			const steps = mapStepsToJoyride(resolveTourSteps(tour));
+			const source = steps.findIndex((step) => step.id === id);
+			const destination = steps.findIndex(
+				(step) => step.id === steps[source].data?.skipTo
+			);
+			expect(destination).toBeGreaterThan(source);
+			expect(destination).toBe(steps.length - 1);
+			expect(steps[destination]).toMatchObject({
+				id: 'done',
+				target: 'body'
+			});
+			expect(steps[destination].data?.advanceOn).toBeUndefined();
+		}
+	);
 
 	it('lets the call buttons be used (simulated) and skips only the avatar stack where it is missing', () => {
 		expect(step('calls').interactive).toBe(true);
@@ -1494,7 +1564,7 @@ describe('practiceTeamDiscussionTour (Teamberatung)', () => {
 		expect(tour.when).toEqual({ flag: 'featureTeamDiscussionEnabled' });
 		expect(resolveTourSteps(tour, TEAM_OFF)).toEqual([]);
 		expect(isPracticeTourAvailable(tour, {})).toBe(true);
-		expect(stepIds(resolveTourSteps(tour))).toHaveLength(11);
+		expect(stepIds(resolveTourSteps(tour))).toHaveLength(12);
 	});
 
 	it('quotes the real labels, so the copy cannot drift from them', () => {
@@ -1511,6 +1581,9 @@ describe('practiceTeamDiscussionTour (Teamberatung)', () => {
 		);
 		expect(de(step('panel').contentKey)).toContain(
 			label('chatStage.panel.team.onlyMarker')
+		);
+		expect(de(step('reopen').contentKey)).toContain(
+			label('teamDiscussion.switchOn.again')
 		);
 		expect(de(step('notify').contentKey)).toContain(
 			label('notification.eventNotice.mention.title')

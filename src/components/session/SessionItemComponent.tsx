@@ -398,8 +398,11 @@ let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
 
-/** Practice shows every call button; none of them calls anyone. */
-const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
+/** The Teamberatung exercise can showcase both simulated call controls. */
+const TEAM_PRACTICE_CALL_GATES: CallFeatureGates = {
+	audio: true,
+	video: true
+};
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -3269,13 +3272,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// (`call/callFeatureGates.ts`) — only the room differs: the call goes to
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
-	const supervisionFeatures = conversationFeatures;
-	// Practice (P0 Übungen): both call buttons show whatever the tenant
-	// allows, so the Supervision tour can point at them; a click opens the
-	// practice dialog instead of a call (`startSupervisionCall`).
-	const supervisionCallGates = isPracticing
-		? PRACTICE_CALL_GATES
-		: resolveSupervisionCallFeatureGates(supervisionFeatures);
+	const supervisionCallGates =
+		resolveSupervisionCallFeatureGates(conversationFeatures);
+	const teamCallGates = isPracticing
+		? TEAM_PRACTICE_CALL_GATES
+		: supervisionCallGates;
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
@@ -3324,7 +3325,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		(isVideo: boolean) => {
 			// Practice: nobody real to call, no camera, no microphone.
 			if (isPracticing) {
-				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				if (
+					isVideo
+						? supervisionCallGates.video
+						: supervisionCallGates.audio
+				) {
+					simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				}
 				return;
 			}
 			startRoomCall({
@@ -3337,7 +3344,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length, isPracticing]
+		[
+			supervisionRoomId,
+			supervisionParticipants.length,
+			isPracticing,
+			supervisionCallGates.audio,
+			supervisionCallGates.video
+		]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -5473,8 +5486,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								<PanelCallActions
 									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
-									audioEnabled={supervisionCallGates.audio}
-									videoEnabled={supervisionCallGates.video}
+									audioEnabled={teamCallGates.audio}
+									videoEnabled={teamCallGates.video}
 									participantCount={teamParticipants.length}
 									width={isPhoneLayout ? null : panelWidth}
 									phone={isPhoneLayout}

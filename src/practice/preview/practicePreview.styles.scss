@@ -260,35 +260,6 @@
 	}
 }
 
-.practiceCallStart__preview {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	margin-top: 4px;
-}
-
-.practiceCallStart__previewToggle {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 8px 12px;
-	border: 0;
-	border-radius: 20px;
-	background: transparent;
-	color: var(--oriso-primary-text, #a31816);
-	font: inherit;
-	font-weight: 600;
-	cursor: pointer;
-
-	&:hover {
-		background: var(--m3-surface-container-highest, #e5e2e1);
-	}
-
-	&:focus-visible {
-		@include control-focus-ring(2px);
-	}
-}
-
 /* The demo control of the current step pulses so it is easy to find. */
 .practicePhone__screen[data-hint='answer'] .call-fab--answer,
 .practicePhone__screen[data-hint='hangup'] .call-fab--hangup,
@@ -330,6 +301,34 @@
 	@media (width <= 760px) {
 		grid-template-columns: 1fr;
 		justify-items: center;
+	}
+
+	&--compact {
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: stretch;
+		gap: 12px;
+	}
+
+	&__chat {
+		overflow: hidden;
+		border-radius: 16px;
+		background: var(--m3-surface-container-low);
+		color: var(--m3-on-surface);
+	}
+
+	&__chatMessages {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li:last-child .practicePreview__chatRow {
+			border-bottom: 0;
+		}
+
+		.practicePreview__chatText span {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
 	}
 
 	&__device {

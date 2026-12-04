@@ -1,15 +1,8 @@
 import { isTourAvailable } from '../components/productTour/tourEngine';
+import { ONE_ON_ONE_SUPERVISION_ON } from '../components/productTour/tours/supervisionTour';
 import type { TourDefinition } from '../components/productTour/types';
 import { isPracticeTourAvailable } from './practiceTours';
 import { PRACTICE_SUPERVISION_TOUR_ID } from './practiceTourIds';
-
-/**
- * The practice supervision case is a one-on-one chat. Its actions are not
- * available when the tenant disables supervision in one-on-one chats.
- */
-const ONE_ON_ONE_SUPERVISION = {
-	flag: 'featureSupervisionOneOnOneChatsEnabled'
-};
 
 /**
  * Whether this tenant is offered the practice flow at all. Unset tenant flags
@@ -23,4 +16,4 @@ export const isPracticeTourOffered = (
 ): boolean =>
 	isPracticeTourAvailable(tour, flags) &&
 	(tour.id !== PRACTICE_SUPERVISION_TOUR_ID ||
-		isTourAvailable({ when: ONE_ON_ONE_SUPERVISION }, { flags }));
+		isTourAvailable({ when: ONE_ON_ONE_SUPERVISION_ON }, { flags }));

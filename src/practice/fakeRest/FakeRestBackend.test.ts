@@ -22,7 +22,10 @@ import {
 import { createTestScript } from '../script/scriptTestSupport';
 import { PracticeBlockedRequestError } from '../networkGuard';
 import { PRACTICE_COUNSELLOR_MATRIX_USER_ID } from '../fixtures/practiceCast';
-import { CASE_HANDOVER_REASON_CODES } from '../../components/caseHandover/caseHandoverReasons';
+import {
+	CASE_HANDOVER_REASON_CODES,
+	type CaseHandoverReasonCode
+} from '../../components/caseHandover/caseHandoverReasons';
 
 const ID = PRACTICE_ENQUIRY_SESSION_ID;
 const script = createTestScript('de');
@@ -534,6 +537,92 @@ describe('FakeRestBackend: case handover practice (FE#2545)', () => {
 		expect(
 			await json(await backend.handle(new Request(colleague)))
 		).toMatchObject({ status: 'NOT_REQUESTED' });
+	});
+
+	const operation = {
+		sessionId: PRACTICE_COLLEAGUE_SESSION_ID,
+		expectedOwnershipRevision: 1,
+		operationId: 'practice-access'
+	};
+	const batch = (
+		operations = [operation],
+		reason: CaseHandoverReasonCode = reasonCode,
+		explanation = 'Ich vertrete Alex.'
+	) =>
+		send(endpoints.caseHandoverBatch, 'POST', {
+			reasonCode: reason,
+			explanation,
+			operations
+		});
+
+	it('returns the pending access request for the batch operation once', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+		const result = await json(await backend.handle(batch()));
+
+		expect(result).toEqual([
+			{
+				sessionId: operation.sessionId,
+				operationId: operation.operationId,
+				success: true,
+				status: expect.objectContaining({
+					status: 'PENDING',
+					direction: 'PULL'
+				})
+			}
+		]);
+		expect(await json(await backend.handle(batch()))).toEqual(result);
+		expect(onCaseHandoverRequested).toHaveBeenCalledOnce();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toEqual(result[0].status);
+	});
+
+	it('blocks foreign operations and drain writes before changing any case', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+
+		await expect(
+			backend.handle(
+				batch([{ ...operation }, { ...operation, sessionId: 42 }])
+			)
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		await expect(
+			backend.handle(batch(), undefined, { practiceAddressedOnly: true })
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		expect(onCaseHandoverRequested).not.toHaveBeenCalled();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toMatchObject({ status: 'NOT_REQUESTED' });
+	});
+
+	it('requires an explanation only for the planned absence exercise', async () => {
+		const backend = accepted();
+		const reasons = await json(
+			await backend.handle(new Request(endpoints.caseHandoverReasons))
+		);
+		expect(reasons).toContainEqual(
+			expect.objectContaining({
+				code: 'PLANNED_ABSENCE',
+				explanationLevel: 'REQUIRED'
+			})
+		);
+		await expect(
+			backend.handle(batch([operation], 'PLANNED_ABSENCE', '  '))
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+
+		expect(
+			await json(
+				await backend.handle(batch([operation], 'ASSIGNMENT_ENDED', ''))
+			)
+		).toEqual([
+			expect.objectContaining({
+				success: true,
+				status: expect.objectContaining({
+					reasonCode: 'ASSIGNMENT_ENDED'
+				})
+			})
+		]);
 	});
 });
 

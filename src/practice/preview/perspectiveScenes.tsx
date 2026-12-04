@@ -16,13 +16,14 @@ import type { PreviewPlayer, PreviewStep } from './usePreviewPlayer';
  * every tour step, practice card or story can open it.
  */
 export type PerspectiveSceneId =
+	| 'supervisor-chat'
 	| 'supervisor-video-call'
 	| 'supervisor-audio-call'
 	| 'supervisor-voice-message'
 	| 'asker-video-call'
 	| keyof typeof APPOINTMENT_VIDEO_SCENES;
 
-/** Whose phone the scene shows. */
+/** Whose view the scene shows. */
 export type Perspective = 'supervisor' | 'asker';
 
 /** The people a scene names; resolved by the dialog. */
@@ -48,12 +49,38 @@ export interface SceneStep<Id extends string = string> extends PreviewStep<Id> {
 
 export interface PerspectiveScene<Id extends string = string> {
 	perspective: Perspective;
+	presentation?: 'compact';
 	steps: readonly SceneStep<Id>[];
 	Screen: React.ComponentType<{
 		player: PreviewPlayer<Id>;
 		names: SceneNames;
 	}>;
 }
+
+const SupervisorChatScreen: PerspectiveScene<'chat'>['Screen'] = ({
+	names
+}) => {
+	const { t } = useTranslation();
+	return (
+		<div className="perspectivePreview__chat">
+			<AppBar title={t('practice.preview.line.supervision', names)} />
+			<ul className="perspectivePreview__chatMessages">
+				<li>
+					<ChatRow
+						name={names.counsellor}
+						line={t('practice.preview.supervisionChat.question')}
+					/>
+				</li>
+				<li>
+					<ChatRow
+						name={names.supervisor}
+						line={t('practice.preview.supervisionChat.reply')}
+					/>
+				</li>
+			</ul>
+		</div>
+	);
+};
 
 type CallStepId = 'idle' | 'ringing' | 'connected' | 'ended';
 
@@ -275,11 +302,24 @@ const supervisorCall = (isVideo: boolean): PerspectiveScene<CallStepId> => ({
 
 export const PERSPECTIVE_SCENES: Record<
 	PerspectiveSceneId,
+	| PerspectiveScene<'chat'>
 	| PerspectiveScene<CallStepId>
 	| PerspectiveScene<VoiceStepId>
 	| (typeof APPOINTMENT_VIDEO_SCENES)[keyof typeof APPOINTMENT_VIDEO_SCENES]
 > = {
 	...APPOINTMENT_VIDEO_SCENES,
+	'supervisor-chat': {
+		perspective: 'supervisor',
+		presentation: 'compact',
+		steps: [
+			{
+				id: 'chat',
+				durationMs: 0,
+				labelKey: 'practice.preview.scene.supervisor-chat'
+			}
+		],
+		Screen: SupervisorChatScreen
+	},
 	'supervisor-video-call': supervisorCall(true),
 	'supervisor-audio-call': supervisorCall(false),
 	'supervisor-voice-message': {

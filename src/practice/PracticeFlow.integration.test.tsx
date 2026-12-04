@@ -38,7 +38,12 @@ import { LiveChatAvailability } from '../components/profile/LiveChatAvailability
 import { Header } from '../components/header/Header';
 import { RouterConfigConsultant } from '../components/app/RouterConfig';
 import { CalendarPageWired } from '../components/calendar/CalendarPageWired';
+import {
+	readNewEntryWithDate,
+	writeNewEntryWithDate
+} from '../components/calendar/calendarPreferences';
 import { NotificationsCenter } from '../components/notificationsCenter/NotificationsCenter';
+import { TIMELINE_WIDTH_STORAGE_KEY } from '../components/notificationsCenter/timelineListWidth';
 import { Walkthrough } from '../components/walkthrough/Walkthrough';
 import { tourLaunchRequestAtom } from '../components/productTour/tourLaunchState';
 import { subscribeToTourEvent } from '../components/productTour/tourEvents';
@@ -77,6 +82,7 @@ import { COMPACT_MAX_WIDTH } from '../components/calendar/calendarViews';
 import { practiceCounsellorFixture } from './fixtures/practiceCounsellorFixture';
 import { getPracticeNetworkGuard, getPracticeSnapshot } from './practiceMode';
 import {
+	emitPracticeEvent,
 	PRACTICE_TOUR_EVENTS,
 	type PracticeTourEventName
 } from './practiceTourEvents';
@@ -899,11 +905,13 @@ const createOpenStartAndCall = async (
 	{
 		agency,
 		cameraAllowed = true,
-		endInCall = false
+		endInCall = false,
+		skipStopConfirmation = false
 	}: {
 		agency?: string;
 		cameraAllowed?: boolean;
 		endInCall?: boolean;
+		skipStopConfirmation?: boolean;
 	} = {}
 ) => {
 	// The settings card: what "Erstellen" needs is filled in there, inside
@@ -1219,16 +1227,39 @@ const createOpenStartAndCall = async (
 	await act(async () => {
 		fireEvent.click(stop!);
 	});
+	// Joyride is mocked above. Render its focus-scope marker for the
+	// confirmation's real skip listener.
+	if (skipStopConfirmation) render(<div data-practice-controls="" />);
 	await act(async () => {
 		fireEvent.click(await screen.findByText('chatFlyout.stopGroupChat'));
 	});
+	const confirmStop = await screen.findByRole('button', {
+		name: 'groupChat.stopChat.securityOverlay.button1Label'
+	});
+	if (skipStopConfirmation) {
+		expect(
+			confirmStop.closest('.overlay--with-tour-controls')
+		).not.toBeNull();
+		const circleStopped = vi.fn();
+		const unsubscribe = subscribeToTourEvent(
+			PRACTICE_TOUR_EVENTS.circleStopped,
+			circleStopped
+		);
+		try {
+			act(() => emitPracticeEvent(PRACTICE_TOUR_EVENTS.stepSkipped));
+			await waitFor(() => expect(confirmStop.isConnected).toBe(false));
+			expect(circleStopped).not.toHaveBeenCalled();
+			expect(route()).toMatch(/sessionView\/!practice-4/);
+		} finally {
+			unsubscribe();
+		}
+		pressNext(reopen + 8);
+		await finish(reopen + 9);
+		return;
+	}
 	await afterWorldEvent(PRACTICE_TOUR_EVENTS.circleStopped, async () => {
 		await act(async () => {
-			fireEvent.click(
-				await screen.findByRole('button', {
-					name: 'groupChat.stopChat.securityOverlay.button1Label'
-				})
-			);
+			fireEvent.click(confirmStop);
 		});
 	});
 	// The stop step waits until the success dialog is left: still shown.
@@ -1278,6 +1309,12 @@ const createPracticeAppointment = async (
 		fireEvent.click(createButton);
 	});
 	const dialog = await calendarDialog('calendar-appointment-dialog');
+	expect(
+		within(dialog).getByRole('switch', {
+			name: 'directInvitation.dialog.withAppointment',
+			checked: true
+		})
+	).toBeTruthy();
 	fireEvent.mouseDown(within(dialog).getByRole('combobox'));
 	fireEvent.click(
 		await screen.findByRole('option', {
@@ -1526,7 +1563,7 @@ const walkTheSupervisionTour = async ({
 	appointment: boolean;
 }) => {
 	await expectStep(0);
-	expect(joyride!.steps).toHaveLength(appointment ? 12 : 11);
+	expect(joyride!.steps).toHaveLength(appointment ? 13 : 10);
 	await toTheAcceptedSupervisionCase();
 	await findAndWriteToTheSupervisor();
 	await replaceRobinWithKim();
@@ -1539,14 +1576,16 @@ const walkTheSupervisionTour = async ({
 		within(panel!).getByText('message.supervisionChangedTitle');
 	}, SLOW);
 
-	// 10: the call buttons in the supervision chat (shown in practice
-	// whatever the tenant allows); Next (no Back).
-	await expectStep(9);
-	pressNext(9);
-
 	if (appointment) {
+		await expectStep(9);
+		pressNext(9);
 		expect(stepIndexOf('supervision-panel-menu')).toBe(10);
 		await bookAPhoneAppointmentWithTheSupervisor(10);
+		const exportButton = await expectStep(11);
+		expect(exportButton).toBe(
+			screen.getByRole('button', { name: 'groupChat.calendar.add' })
+		);
+		pressNext(11);
 	} else {
 		expect(
 			joyride!.steps.some(
@@ -1557,7 +1596,7 @@ const walkTheSupervisionTour = async ({
 	}
 
 	// Done: only the completion is written.
-	await finish(appointment ? 11 : 10);
+	await finish(appointment ? 12 : 9);
 	expect(
 		network.filter(({ method }) => method !== 'GET').map(({ url }) => url)
 	).toEqual(
@@ -1994,34 +2033,37 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Gesprächskreis with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
-		const app = renderApp({ groupCircle: true, circleOnly: true });
-		await app.request(GROUP_CIRCLE);
-		await expectStep(0);
-		pressNext(0);
+	it.each([false, true])(
+		'Gesprächskreis with only the circle format: the picker steps are skipped and the flow finishes (open stop confirmation skipped: %s)',
+		async (skipStopConfirmation) => {
+			const app = renderApp({ groupCircle: true, circleOnly: true });
+			await app.request(GROUP_CIRCLE);
+			await expectStep(0);
+			pressNext(0);
 
-		const create = stepIndexOf('groupchat-create-button');
-		const createButton = await expectStep(create);
-		await act(async () => {
-			fireEvent.click(createButton!);
-			await new Promise<void>((resolve) => setTimeout(resolve, 0));
-		});
+			const create = stepIndexOf('groupchat-create-button');
+			const createButton = await expectStep(create);
+			await act(async () => {
+				fireEvent.click(createButton!);
+				await new Promise<void>((resolve) => setTimeout(resolve, 0));
+			});
 
-		// No format picker, no topic card: the settings open directly, and
-		// the tour goes on at their card. The practice world's only topic is
-		// already chosen there (Dev, 2026-12-03: one topic is preselected).
-		const card = await expectStep(create + 3);
-		expect(
-			document.querySelector(
-				'[data-tour-target="groupchat-format-circle"]'
-			)
-		).toBeNull();
-		expect(
-			within(card!).getByRole('button', { name: SCRIPT.names.topic })
-		).toBeTruthy();
+			// No format picker, no topic card: the settings open directly, and
+			// the practice world's only topic is already chosen there.
+			const card = await expectStep(create + 3);
+			expect(
+				document.querySelector(
+					'[data-tour-target="groupchat-format-circle"]'
+				)
+			).toBeNull();
+			expect(
+				within(card!).getByRole('button', { name: SCRIPT.names.topic })
+			).toBeTruthy();
 
-		await createOpenStartAndCall(create + 3);
-	}, 120000);
+			await createOpenStartAndCall(create + 3, { skipStopConfirmation });
+		},
+		120000
+	);
 
 	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
@@ -2058,6 +2100,7 @@ describe('practice flows on the real app shell', () => {
 	});
 
 	it('Kalender (FE#2545): the panel, a practice appointment and its call, a Terminlink, a cancel, a Sperrzeit, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
+		writeNewEntryWithDate(counsellor.userId, false);
 		const at = (id: string) =>
 			practiceCalendarTour.steps.findIndex((s) => s.id === id);
 		const app = renderApp();
@@ -2240,6 +2283,7 @@ describe('practice flows on the real app shell', () => {
 		// nothing of the exercise reached the real calendar.
 		await finish(at('done'));
 		expectCalendarStayedInPractice(practiceStart);
+		expect(readNewEntryWithDate(counsellor.userId)).toBe(false);
 	}, 120000);
 
 	it('Kalender where the Beratungsstelle allows no video invitation: the Terminlink step is left out, as the calendar offers none', async () => {
@@ -2417,6 +2461,32 @@ describe('practice flows on the real app shell', () => {
 		).toEqual([]);
 	}, 120000);
 
+	it('Zeitstrahl practice opens with its toolbar when the saved list is collapsed and resizes without changing the saved width', async () => {
+		localStorage.setItem(TIMELINE_WIDTH_STORAGE_KEY, '80');
+		const app = renderApp();
+		await app.request(TIMELINE);
+		await expectStep(0);
+		pressNext(0);
+		await expectStep(1);
+
+		const separator = screen.getByRole('separator', {
+			name: 'notifications.center.title'
+		});
+		expect(separator.getAttribute('aria-valuenow')).toBe('400');
+
+		fireEvent.keyDown(separator, { key: 'End' });
+		expect(separator.getAttribute('aria-valuenow')).toBe('600');
+		fireEvent.keyDown(separator, { key: 'Home' });
+		pressNext(1);
+
+		const markAll = await expectStep(2);
+		expect(markAll?.getAttribute('aria-label')).toBe(
+			'notifications.center.markAllRead'
+		);
+		expect(localStorage.getItem(TIMELINE_WIDTH_STORAGE_KEY)).toBe('80');
+		expect(storageWrites).not.toContain(TIMELINE_WIDTH_STORAGE_KEY);
+	});
+
 	it('Zeitstrahl without the practice area: the explanation tour runs on the real page', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(TIMELINE);
@@ -2435,10 +2505,10 @@ describe('practice flows on the real app shell', () => {
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
-	it('Supervision where the tenant allows no call (P0 Übungen): practice still shows the calls and the appointment step', async () => {
+	it('Supervision without calls still runs through the chat and skips the media steps', async () => {
 		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
 		await app.request(SUPERVISION);
-		await walkTheSupervisionTour({ appointment: true });
+		await walkTheSupervisionTour({ appointment: false });
 	}, 120000);
 
 	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {

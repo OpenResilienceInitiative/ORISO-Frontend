@@ -1,13 +1,12 @@
+import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { PerspectivePreviewDialog } from '../../practice/preview/PerspectivePreviewDialog';
 import { PERSPECTIVE_SCENES } from '../../practice/preview/perspectiveScenes';
 
 /**
- * The house dialog in its perspective variant (P0 Übungen): a demo phone with
- * "how the other side sees it" on the left, the perspective, the steps and a
- * player on the right. Reusable: a tour step (`perspective` on the step) or a
- * practice card opens it on demand. Add a scene in `perspectiveScenes.tsx`.
+ * A tour step or a practice card opens the perspective on demand. It can show
+ * a compact chat example or a scene to try in a demo phone.
  */
 const meta = {
 	title: 'Components/Dialog/PerspectivePreviewDialog',
@@ -17,7 +16,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Variant of the house M3 dialog for showing another person's view. The phone holds the app's real, props-only views with invented data, so everything can be tapped and nothing leaves the browser. The step's demo button pulses and the panel says what to try. Change `scene` for another perspective and `names` for other people."
+					"Variant of the house M3 dialog for showing another person's view. The compact supervision chat shows a question and reply immediately. Interactive scenes use the app's views with fictional data, local playback and marked controls to try."
 			}
 		}
 	},
@@ -42,6 +41,39 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const SupervisorChat: Story = {
+	name: 'Supervisor · chat perspective',
+	args: { scene: 'supervisor-chat', names: undefined },
+	// The dialog renders in a portal. Keep a mounted host in the story root.
+	render: (args) => (
+		<div>
+			<PerspectivePreviewDialog {...args} />
+		</div>
+	),
+	play: async () => {
+		const dialog = await screen.findByRole('dialog', {
+			name: 'Perspektive: Supervisor:in'
+		});
+		await expect(dialog).toHaveTextContent('Lea Beispiel');
+		await expect(dialog).toHaveTextContent('Robin Beispiel');
+		await expect(dialog).toHaveTextContent(
+			'Übungsfall, keine echten Daten'
+		);
+		await expect(
+			screen.queryByTestId('practice-phone')
+		).not.toBeInTheDocument();
+		await expect(
+			screen.queryByTestId('practice-preview-play')
+		).not.toBeInTheDocument();
+	}
+};
+
+export const SupervisorChatPhone: Story = {
+	...SupervisorChat,
+	name: 'Supervisor · chat perspective on a phone',
+	globals: { viewport: { value: 'phone390' } }
+};
 
 export const SupervisorVideoCall: Story = {
 	name: 'Supervisor · video call',

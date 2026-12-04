@@ -2144,6 +2144,7 @@
 			}
 		},
 		"step": {
+			"finishAfterSkip": "Mit „Fertig“ beendest du die Übung. Du kannst sie jederzeit erneut starten.",
 			"0": {
 				"intro": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /><br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten."
 			},
@@ -2955,13 +2956,13 @@
 					"intro": "Gib hier „Alex“ ein und bestätige mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den du Zugriff anfragen darfst."
 				},
 				"practiceRequestAccess": {
-					"intro": "Klicke beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+					"intro": "Wähle Alex’ Fall mit „Fall auswählen“. Rechts öffnet sich das Formular für die Zugriffsanfrage."
 				},
 				"practiceRequest": {
-					"intro": "Klicke auf „Schritt für Schritt zeigen“, wähle einen Grund und klicke auf „Weiter“. Beschreibe den Grund kurz und klicke auf „Zugriff anfragen“."
+					"intro": "Wähle einen Grund und ergänze die Erläuterung, falls das Feld erscheint. Klicke dann auf „Zugriff anfragen“."
 				},
 				"practiceStatus": {
-					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf dein Angebot und deine Anfrage antwortet, siehst du im Zeitstrahl."
+					"intro": "Die Übungsanfrage wartet jetzt auf Freigabe. Bei echten Fällen siehst du Antworten auf deine Übergaben und Anfragen im Zeitstrahl."
 				},
 				"practiceDone": {
 					"intro": "Du hast deine Beratung angeboten und Zugriff auf einen Fall angefragt. Mit der Schaltfläche unten beendest du die Übung."
@@ -2990,22 +2991,25 @@
 					"intro": "Klicke in der Zeile der Übungsberatung auf das runde Supervisions-Symbol. Es öffnet den Supervisions-Chat neben der Beratung."
 				},
 				"write": {
-					"intro": "Schreib Robin (Übung) hier eine kurze Nachricht und sende sie ab. Diesen Chat seht nur ihr zwei, nicht die ratsuchende Person."
+					"intro": "Schreib Robin eine kurze Nachricht. Wenn die passenden Schaltflächen da sind, kannst du auch eine Sprachnachricht, einen Audio- oder einen Videoanruf ausprobieren."
 				},
 				"sameAccess": {
-					"intro": "Robin hat geantwortet. Unter den eigenen supervidierten Fällen sieht deine Supervisor:in diesen Fall genauso wie du."
+					"intro": "Wenn Robin antwortet, siehst du die Nachricht hier. Der Supervisionschat ist nur für dich und Robin sichtbar."
 				},
 				"change": {
 					"intro": "Klicke auf „+“ („Supervisor verwalten“) und bei Robin (Übung) auf „Wechseln“; wähle Kim (Übung), nenne kurz den Grund und bestätige. In der Übung wird dabei niemand benachrichtigt."
 				},
 				"calls": {
-					"intro": "Dein Träger kann im Supervisions-Chat Audio- und Videoanrufe erlauben, auch wenn sie mit Ratsuchenden ausgeschaltet sind. Das legt die Administration fest; in der Übung wird nicht angerufen."
+					"intro": "Nutze die sichtbaren Anruf-Knöpfe zum Ausprobieren. In der Übung klingelt bei niemandem das Telefon."
 				},
 				"appointment": {
-					"intro": "Öffne im Supervisions-Chat ⋮ und wähle „Termin mit Supervisor:in vereinbaren“. Wähle „Video“ oder „Telefon“ und speichere; der Termin bleibt in der Übung."
+					"intro": "Wähle unter ⋮ „Termin mit Supervisor:in vereinbaren“. Lege einen Übungstermin an oder geh weiter."
+				},
+				"appointmentCalendar": {
+					"intro": "Über „Zum Kalender hinzufügen“ kannst du die Kalenderoptionen ansehen. Mit „Weiter“ geht die Übung weiter."
 				},
 				"done": {
-					"intro": "Du kennst jetzt die wichtigsten Wege der Supervision. Mit der Schaltfläche unten beendest du die Übung."
+					"intro": "Du findest den Supervisionschat am Supervisionssymbol deiner Fälle."
 				}
 			}
 		},
@@ -3034,8 +3038,11 @@
 				"switchOff": {
 					"intro": "Klicke wieder auf ⋮, dann auf „Team-Chat ausschalten“ und bestätige mit „Ausschalten“. Der Verlauf bleibt lesbar, und du kannst den Chat wieder einschalten, solange die Anfrage offen ist."
 				},
+				"reopen": {
+					"intro": "Klicke im geschlossenen Chat auf „Team-Chat wieder einschalten“. Deine bisherigen Nachrichten sind weiterhin da."
+				},
 				"done": {
-					"intro": "Mit „Team-Chat wieder einschalten“ schreibst du hier weiter, solange die Anfrage offen ist. Mit „Fertig“ beendest du die Übung."
+					"intro": "Du hast den Team-Chat wieder geöffnet und kannst im selben Verlauf weiterschreiben. Mit „Fertig“ beendest du die Übung."
 				}
 			}
 		},
@@ -3238,9 +3245,6 @@
 				},
 				"practiceAutoAccept": {
 					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann ist eine Buchung in deinen Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
-				},
-				"practiceDone": {
-					"intro": "Du hast Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},

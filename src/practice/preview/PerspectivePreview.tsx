@@ -41,9 +41,27 @@ const ScenePlayer = <Id extends string>({
 	autoplay: boolean;
 }) => {
 	const { t } = useTranslation();
-	const player = usePreviewPlayer(scene.steps, { autoplay });
+	const compact = scene.presentation === 'compact';
+	const player = usePreviewPlayer(scene.steps, {
+		autoplay: autoplay && !compact
+	});
 	const { Screen } = scene;
 	const current = scene.steps[player.index];
+
+	if (compact) {
+		return (
+			<div
+				className="perspectivePreview perspectivePreview--compact"
+				data-testid="practice-compact-preview"
+			>
+				{switcher}
+				<Screen player={player} names={names} />
+				<p className="perspectivePreview__note">
+					{t('practice.banner.note')}
+				</p>
+			</div>
+		);
+	}
 
 	return (
 		<div className="perspectivePreview">
@@ -141,11 +159,8 @@ const ScenePlayer = <Id extends string>({
 };
 
 /**
- * "Perspektive: …" (P0 Übungen): a demo phone on the left, the
- * perspective, the steps and the player on the right. The phone holds the
- * app's real, props-only views with invented data: no service, no call
- * manager, no Matrix client, no request. Tap around freely; the step's demo
- * button is marked.
+ * "Perspektive: …" (P0 Übungen): the supervision chat is a compact example.
+ * Interactive scenes play inside the demo phone using props-only app views.
  */
 export const PerspectivePreview = ({
 	scene,

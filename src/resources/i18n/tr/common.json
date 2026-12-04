@@ -6082,6 +6082,8 @@
 			"next": "Daha ileri",
 			"of": "/",
 			"prev": "Geri",
+			"skipStep": "Adımı atla",
+			"finishAfterSkip": "Alıştırmayı bitirmek için “Bitti”yi seçin. İstediğiniz zaman yeniden başlatabilirsiniz.",
 			"step": "Adım"
 		},
 		"subtitle": "Bireysel işlevleri açıklamak için sizin için kısa bir tur hazırladık. <br /> İstediğiniz zaman iptal edebilir veya profilinizde yeniden başlatabilirsiniz.",
@@ -7050,14 +7052,14 @@
 					"intro": "Buraya „Alex“ yazın ve ✓ işaretiyle ya da Enter tuşuyla onaylayın. Liste ardından erişim talep edebileceğiniz Alex vakasını gösterir."
 				},
 				"practiceRequestAccess": {
-					"intro": "Alex’in vakasında „Erişim talep et“e tıklayın. Vaka açılır ama içeriği gizli kalır."
+					"intro": "“Vaka seç” ile Alex’in vakasını seçin. Erişim talebi formu sağda açılır."
 				},
 				"practiceRequest": {
 					"title": "Neden belirtmek",
-					"intro": "„Adım adım göster“e tıklayın, bir neden seçin ve „İleri“ye tıklayın. Nedeni kısaca açıklayın ve „Erişim talep et“e tıklayın."
+					"intro": "Bir neden seçin ve alan görünürse açıklama ekleyin. Ardından “Erişim talep et” seçeneğine tıklayın."
 				},
 				"practiceStatus": {
-					"intro": "Alex karar verene kadar vakada artık „Onay bekleniyor“ yazar. Alex’in teklifinize ve talebinize verdiği yanıtları zaman akışında görürsünüz."
+					"intro": "Alıştırma talebi şimdi onay bekliyor. Gerçek vakalarda devir tekliflerine ve erişim taleplerine verilen yanıtlar zaman akışında görünür."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı!",
@@ -7094,12 +7096,12 @@
 					"intro": "Alıştırma danışmanlığının satırındaki yuvarlak süpervizyon simgesine tıklayın. Danışmanlığın yanında süpervizyon sohbetini açar."
 				},
 				"write": {
-					"title": "Süpervizyona yazın",
-					"intro": "Burada Robin’e (alıştırma) kısa bir mesaj yazıp gönderin. Bu sohbeti yalnızca siz ikiniz görürsünüz, danışan görmez."
+					"title": "Robin’e yaz",
+					"intro": "Robin’e kısa bir mesaj yazın. İlgili düğmeler varsa sesli mesaj, sesli arama veya görüntülü aramayı da deneyebilirsiniz."
 				},
 				"sameAccess": {
-					"title": "Aynı görünüm",
-					"intro": "Robin yanıt verdi. Süpervizörünüz kendi süpervize ettiği vakalarda bu vakayı sizinle aynı şekilde görür."
+					"title": "Süpervizyon sohbeti",
+					"intro": "Robin yanıt verirse mesaj burada görünür. Süpervizyon sohbetini yalnızca siz ve Robin görebilirsiniz."
 				},
 				"change": {
 					"title": "Süpervizörü değiştirin",
@@ -7107,15 +7109,19 @@
 				},
 				"calls": {
 					"title": "Süpervizyonda aramalar",
-					"intro": "Kurumunuz, danışanlarla kapalı olsa bile süpervizyon sohbetinde sesli ve görüntülü aramalara izin verebilir. Buna yönetim karar verir; alıştırmada kimse aranmaz."
+					"intro": "Gördüğünüz arama düğmelerini deneyin. Alıştırmada kimsenin telefonu çalmaz."
 				},
 				"appointment": {
 					"title": "Süpervizyonla randevu",
-					"intro": "Süpervizyon sohbetinde ⋮ menüsünü açın ve “Süpervizörle randevu al”ı seçin. “Görüntülü” veya “Telefon”u seçip kaydedin; randevu alıştırmada kalır."
+					"intro": "⋮ menüsünden süpervizörle randevu oluşturma seçeneğini seçin. Bir alıştırma randevusu oluşturun veya devam edin."
+				},
+				"appointmentCalendar": {
+					"title": "Sohbetteki randevu",
+					"intro": "Takvim seçeneklerini görmek için “Takvime ekle”yi açın. Devam etmek için “İleri”yi seçin."
 				},
 				"done": {
 					"title": "Tebrikler!",
-					"intro": "Artık süpervizyonun temel yollarını biliyorsunuz. Aşağıdaki düğmeyle alıştırmayı bitirirsiniz."
+					"intro": "Vakanızdaki süpervizyon simgesinden süpervizyon sohbetini açabilirsiniz."
 				}
 			}
 		},
@@ -7163,9 +7169,13 @@
 					"title": "Ekip sohbetini kapatın",
 					"intro": "Yeniden ⋮ simgesine, ardından “Ekip sohbetini kapat” seçeneğine tıklayın ve “Kapat” ile onaylayın. Geçmiş okunabilir kalır; talep açık olduğu sürece sohbeti yeniden etkinleştirebilirsiniz."
 				},
+				"reopen": {
+					"title": "Ekip sohbetini yeniden etkinleştir",
+					"intro": "Kapalı sohbette “Ekip sohbetini yeniden etkinleştir” seçeneğine tıklayın. Önceki mesajlarınız hâlâ orada."
+				},
 				"done": {
 					"title": "Tebrikler!",
-					"intro": "“Ekip sohbetini yeniden etkinleştir” ile talep açık olduğu sürece burada yeniden yazabilirsiniz. Alıştırmayı “Bitti” ile bitirirsiniz."
+					"intro": "Ekip sohbetini yeniden açtınız ve aynı görüşmeye devam edebilirsiniz. Alıştırmayı “Bitti” ile bitirin."
 				}
 			}
 		},
@@ -7443,7 +7453,7 @@
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Randevular ve bir doğrudan davet oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman, mola ve yokluk girdiniz ve otomatik onayı açtınız. Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
+					"intro": "Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
 				}
 			}
 		},
@@ -8135,6 +8145,10 @@
 			"play": "Oynat",
 			"replay": "Tekrar",
 			"speed": "İki kat hız",
+			"supervisionChat": {
+				"question": "Bir sonraki görüşmede bu konuyu nasıl açabilirim?",
+				"reply": "Önce danışan için neyin önemli olduğunu sorun."
+			},
 			"phoneOf": {
 				"supervisor": "Süpervizörün telefonu",
 				"asker": "Danışan kişinin telefonu"
@@ -8147,6 +8161,7 @@
 			},
 			"scenes": "Telefon ne göstersin?",
 			"scene": {
+				"supervisor-chat": "Süpervizyon sohbeti",
 				"supervisor-video-call": "Görüntülü arama",
 				"supervisor-audio-call": "Sesli arama",
 				"supervisor-voice-message": "Sesli mesaj",
@@ -8156,6 +8171,7 @@
 				"asker-appointment-changes": "Değişiklikler"
 			},
 			"cast": {
+				"counsellor": "Lea Beispiel",
 				"asker": "Sam Örnek",
 				"supervisor": "Robin Deneme"
 			},

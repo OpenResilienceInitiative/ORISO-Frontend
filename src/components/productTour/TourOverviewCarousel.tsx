@@ -158,17 +158,19 @@ export const TourOverviewCarousel = ({
 								className={`tourOverview__card${embedded ? ' tourOverview__card--compact' : ''}`}
 								key={tour.id}
 							>
-								<span
-									className={`tourOverview__status tourOverview__status--${status}`}
-								>
-									<TourStatusLabel
-										status={status}
-										completedAt={item?.completedAt}
-									/>
-								</span>
-								<h3 className="tourOverview__cardTitle">
-									{translate(tour.titleKey)}
-								</h3>
+								<div className="tourOverview__cardHeader">
+									<h3 className="tourOverview__cardTitle">
+										{translate(tour.titleKey)}
+									</h3>
+									<span
+										className={`tourOverview__status tourOverview__status--${status}`}
+									>
+										<TourStatusLabel
+											status={status}
+											completedAt={item?.completedAt}
+										/>
+									</span>
+								</div>
 								<p className="tourOverview__cardSummary">
 									{toPlainText(translate(tour.summaryKey))}
 								</p>

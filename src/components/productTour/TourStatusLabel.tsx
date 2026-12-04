@@ -53,7 +53,7 @@ export const TourStatusLabel = ({
 				aria-hidden="true"
 				data-testid="tour-completed-icon"
 			/>
-			{text}
+			<span>{text}</span>
 		</span>
 	);
 };

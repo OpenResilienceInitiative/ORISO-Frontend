@@ -57,6 +57,8 @@ const LIVE_CHAT_AVAILABILITY =
 
 interface StageArgs {
 	teamDiscussion?: boolean;
+	oneOnOneSupervision?: boolean;
+	supervisionMedia?: 'all' | 'audio' | 'text';
 	/** The Träger offers live chat: the Live-Chat tour is on the Help page. */
 	liveChat?: boolean;
 	/** The counsellor moved the availability switch into the menu bar. */
@@ -65,10 +67,16 @@ interface StageArgs {
 
 const tenantFlagsFor = ({
 	teamDiscussion = false,
-	liveChat = false
+	liveChat = false,
+	oneOnOneSupervision = true,
+	supervisionMedia = 'all'
 }: StageArgs) => ({
 	...TENANT_FLAGS,
 	featureTeamDiscussionEnabled: teamDiscussion,
+	featureSupervisionOneOnOneChatsEnabled: oneOnOneSupervision,
+	featureCallsEnabled: supervisionMedia !== 'text',
+	featureVideoCallsSupervisionChatsEnabled: supervisionMedia === 'all',
+	featureVoiceMessagesSupervisionChatsEnabled: supervisionMedia === 'all',
 	featureAnonymousChatEnabled: liveChat
 });
 
@@ -214,12 +222,20 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 const PracticeFlowStage = ({
 	teamDiscussion = false,
 	liveChat = false,
-	liveChatViaSidebar = false
+	liveChatViaSidebar = false,
+	oneOnOneSupervision = true,
+	supervisionMedia = 'all'
 }: StageArgs) => {
 	const store = useMemo(() => createStore(), []);
 	const tenantFlags = useMemo(
-		() => tenantFlagsFor({ teamDiscussion, liveChat }),
-		[teamDiscussion, liveChat]
+		() =>
+			tenantFlagsFor({
+				teamDiscussion,
+				liveChat,
+				oneOnOneSupervision,
+				supervisionMedia
+			}),
+		[teamDiscussion, liveChat, oneOnOneSupervision, supervisionMedia]
 	);
 	const settings = useMemo(
 		() => ({
@@ -499,7 +515,17 @@ const expectIsolated = async (
 		)
 	).toEqual([]);
 	await expect(realMatrixWrites).toEqual([]);
-	await expect(storageSnapshot()).toEqual(storageBefore);
+	const storageAfter = storageSnapshot();
+	await expect(
+		storageAfter,
+		`Unexpected storage keys: ${storageAfter
+			.flatMap((entries, i) =>
+				entries
+					.filter((entry) => !storageBefore[i].includes(entry))
+					.map((entry) => entry.split('=')[0])
+			)
+			.join(', ')}`
+	).toEqual(storageBefore);
 };
 
 const expectExited = async (
@@ -520,13 +546,8 @@ const expectExited = async (
 	await expectIsolated(storageBefore, terminalStatus);
 };
 
-/**
- * A real click, only after a hit-test: the element at the centre of the
- * control must be the control (or its own icon), so nothing covers it, no
- * tour overlay, no modal layer, no tooltip.
- */
-const clickWhereVisible = async (control: HTMLElement, name: string) => {
-	control.scrollIntoView({ block: 'center', inline: 'center' });
+/** The control's centre must be on screen and outside the tour overlay. */
+const expectHitTarget = async (control: HTMLElement, name: string) => {
 	await waitFor(() => {
 		const box = control.getBoundingClientRect();
 		const hit = document.elementFromPoint(
@@ -538,6 +559,11 @@ const clickWhereVisible = async (control: HTMLElement, name: string) => {
 			`${name} is covered by ${hit?.outerHTML.slice(0, 120)}`
 		).toBe(true);
 	}, SLOW);
+};
+
+const clickWhereVisible = async (control: HTMLElement, name: string) => {
+	control.scrollIntoView({ block: 'center', inline: 'center' });
+	await expectHitTarget(control, name);
 	await userEvent.click(control);
 };
 
@@ -812,8 +838,8 @@ const startSupervisionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	);
 };
 
-/** Steps 1–9 of the Supervision tour up to the open "Supervisor verwalten". */
-const supervisionUpToManage = async (
+/** Open the real practice chat, ready to write to Robin. */
+const supervisionUpToChat = async (
 	step: (label: string, play: () => Promise<void>) => Promise<void> | void,
 	of: number
 ) => {
@@ -862,6 +888,13 @@ const supervisionUpToManage = async (
 			'Supervision icon'
 		);
 	});
+};
+
+const supervisionUpToManage = async (
+	step: (label: string, play: () => Promise<void>) => Promise<void> | void,
+	of: number
+) => {
+	await supervisionUpToChat(step, of);
 	await step('7: Write to Robin; the reply arrives', async () => {
 		await expectStep(7, of);
 		await target('supervision-panel');
@@ -916,8 +949,8 @@ export const Supervision: Story = {
 			}
 		}
 	},
-	play: async ({ canvas, step }) => {
-		const of = 12;
+	play: async ({ canvas, step, parameters }) => {
+		const of = 13;
 		const storageBefore = storageSnapshot();
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
@@ -1018,7 +1051,43 @@ export const Supervision: Story = {
 			);
 		});
 		await step(
-			'12: Finish and return to Help without outbound writes',
+			'12: Find the calendar options in the appointment card',
+			async () => {
+				await expectStep(12, of);
+				const addToCalendar = await within(
+					await target('supervision-panel')
+				).findByRole(
+					'button',
+					{ name: 'Zum Kalender hinzufügen' },
+					SLOW
+				);
+				await expectHitTarget(addToCalendar, 'Zum Kalender hinzufügen');
+				if (parameters.showSupervisionCalendar) return;
+
+				await userEvent.click(addToCalendar);
+				const popover = await screen.findByRole(
+					'dialog',
+					{ name: 'Zum Kalender hinzufügen' },
+					SLOW
+				);
+				await expect(
+					within(popover).getByRole('link', {
+						name: 'Google Kalender'
+					})
+				).toBeVisible();
+				await expect(
+					within(popover).getByRole('link', {
+						name: 'Outlook Kalender'
+					})
+				).toBeVisible();
+				await userEvent.keyboard('{Escape}');
+				await waitFor(() => expect(popover).not.toBeVisible(), SLOW);
+				await nextWhereVisible();
+			}
+		);
+		if (parameters.showSupervisionCalendar) return;
+		await step(
+			'13: Finish and return to Help without outbound writes',
 			async () => {
 				await expectStep(of, of);
 				await expect(
@@ -1028,6 +1097,15 @@ export const Supervision: Story = {
 				await expectExited(canvas, storageBefore);
 			}
 		);
+	}
+};
+
+export const SupervisionCalendarOptions: Story = {
+	...Supervision,
+	name: 'Supervision · optional appointment export in the chat',
+	parameters: {
+		...Supervision.parameters,
+		showSupervisionCalendar: true
 	}
 };
 
@@ -1044,6 +1122,115 @@ const tabTo = async (control: HTMLElement) => {
 	await expect(control).toHaveFocus();
 };
 
+export const SupervisionOptionalMessage: Story = {
+	name: 'Supervision · optional message',
+	play: async ({ canvas, step }) => {
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 13);
+		await expectStep(7, 13);
+		const card = within(await tooltip());
+		await waitFor(
+			() =>
+				expect(
+					card.getByRole('button', { name: 'Schritt überspringen' })
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(
+			supervisionPanel()?.querySelector('[contenteditable="true"]')
+		).toBeVisible();
+	}
+};
+
+export const SupervisionAudioOnly: Story = {
+	name: 'Supervision · audio calls only',
+	args: { supervisionMedia: 'audio' },
+	play: async ({ canvas, step }) => {
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 13);
+		await expectStep(7, 13);
+		await waitFor(() => {
+			const panel = supervisionPanel();
+			expect(
+				panel?.querySelector('[data-cy="panel-call-audio"]')
+			).toBeVisible();
+			expect(
+				panel?.querySelector('[data-cy="panel-call-video"]')
+			).toBeNull();
+			expect(
+				panel?.querySelector('[contenteditable="true"]')
+			).toBeVisible();
+		}, SLOW);
+		await clickWhereVisible(
+			within(supervisionPanel()!).getByRole('button', {
+				name: 'Audio-Call starten'
+			}),
+			'Audioanruf ausprobieren'
+		);
+		const feedback = await screen.findByTestId(
+			'practice-call-start-dialog',
+			{},
+			SLOW
+		);
+		await waitFor(
+			() =>
+				expect(
+					within(feedback).getByText('Anruf (Übung)')
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(
+			within(feedback).queryByRole('button', { name: /Perspektive/ })
+		).toBeNull();
+		await expect(
+			screen.queryByTestId('perspective-preview-dialog')
+		).toBeNull();
+		await clickWhereVisible(
+			within(feedback).getByRole('button', { name: 'Verstanden' }),
+			'Verstanden'
+		);
+		await expectStep(7, 13);
+	}
+};
+
+export const SupervisionTextOnly: Story = {
+	name: 'Supervision · optional message and supervisor change without calls',
+	args: { supervisionMedia: 'text' },
+	play: async ({ canvas, step }) => {
+		const storageBefore = storageSnapshot();
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 10);
+		await expectStep(7, 10);
+		const panel = within(await target('supervision-panel'));
+		await expect(
+			panel.queryByRole('button', { name: 'Sprachaufnahme' })
+		).toBeNull();
+		await expect(
+			panel.queryByRole('button', {
+				name: /(?:Audio|Video)-Call starten/
+			})
+		).toBeNull();
+
+		await nextWhereVisible('Schritt überspringen');
+		await expectStep(8, 10);
+		await expect(supervisionPanel()?.textContent).not.toContain(
+			'Das klingt gut so.'
+		);
+		await expect(
+			within(await tooltip()).queryByRole('button', {
+				name: /Perspektive/
+			})
+		).toBeNull();
+		await nextWhereVisible();
+
+		await expectStep(9, 10);
+		await nextWhereVisible('Schritt überspringen');
+		await expectStep(10, 10);
+		await nextWhereVisible('Fertig');
+		await expectExited(canvas, storageBefore);
+	}
+};
+
 export const ManageSupervisorsWithKeyboard: Story = {
 	name: 'Supervisor verwalten and the step X with keyboard · desktop',
 	parameters: {
@@ -1058,7 +1245,7 @@ export const ManageSupervisorsWithKeyboard: Story = {
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
 		});
-		await supervisionUpToManage(step, 12);
+		await supervisionUpToManage(step, 13);
 		await step(
 			'Choose Kim and type the reason with the keyboard',
 			async () => {
@@ -1127,7 +1314,8 @@ const liveChatStorage = () =>
  */
 const practiseLiveChat =
 	(
-		availabilityControl: () => Promise<HTMLElement>
+		availabilityControl: () => Promise<HTMLElement>,
+		{ skipEndConfirmation = false } = {}
 	): NonNullable<Story['play']> =>
 	async ({ canvas, step }) => {
 		const of = 8;
@@ -1211,22 +1399,26 @@ const practiseLiveChat =
 						return row!;
 					}, SLOW)
 				);
-				const overlay = () =>
-					waitFor(() => {
-						const element =
-							document.querySelector<HTMLElement>(
-								'#overlay .overlay'
-							);
-						expect(element).not.toBeNull();
-						return element!;
-					}, SLOW);
-				await userEvent.click(
-					within(await overlay()).getByRole('button', {
-						name: 'Chat beenden'
-					})
+				const confirm = await screen.findByRole(
+					'button',
+					{ name: 'Chat beenden' },
+					SLOW
 				);
+				if (skipEndConfirmation) {
+					const skip = within(await tooltip()).getByRole('button', {
+						name: 'Schritt überspringen'
+					});
+					await expectHitTarget(skip, 'Schritt überspringen');
+					await tabTo(skip);
+					await userEvent.keyboard('{Enter}');
+					await waitFor(() =>
+						expect(confirm).not.toBeInTheDocument()
+					);
+					return;
+				}
+				await userEvent.click(confirm);
 				await userEvent.click(
-					await within(await overlay()).findByRole(
+					await screen.findByRole(
 						'button',
 						{ name: 'Zurück zu den Chats' },
 						SLOW
@@ -1282,6 +1474,15 @@ export const LiveChatWithSidebarToggle: Story = {
 		}
 	},
 	play: practiseLiveChat(() => target('livechat-availability-toggle'))
+};
+
+export const LiveChatSkipOpenConfirmation: Story = {
+	...LiveChatWithProfileSwitch,
+	name: 'Live chat · skip the open end confirmation by keyboard',
+	play: practiseLiveChat(
+		() => screen.findByRole('switch', { name: 'Bin verfügbar' }, SLOW),
+		{ skipEndConfirmation: true }
+	)
 };
 
 /** A dialog of the calendar, by its test id. */
@@ -1561,18 +1762,60 @@ const sessionMenuRow = (dataCy: string) =>
 		return row!;
 	}, SLOW);
 
+export const CalendarSkipAppointment: Story = {
+	name: 'Kalender · skip to blocking time',
+	play: async ({ canvas, userEvent }) => {
+		const card = (
+			await canvas.findByRole('heading', { name: 'Kalender' }, SLOW)
+		).closest('li')!;
+		await userEvent.click(
+			within(card).getByRole('button', { name: 'Starten' })
+		);
+		await expectStep(1, 12);
+		await next();
+		await expectStep(2, 12);
+		await next();
+		await expectStep(3, 12);
+		await clickWhereVisible(await target('calendar-create'), 'Neu');
+		await screen.findByTestId('calendar-appointment-dialog', {}, SLOW);
+		await clickWhereVisible(
+			within(await tooltip()).getByRole('button', {
+				name: 'Schritt überspringen'
+			}),
+			'Schritt überspringen'
+		);
+		await expectStep(4, 9);
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByTestId('calendar-appointment-dialog')
+				).toBeNull(),
+			SLOW
+		);
+		const blockerStep = within(await tooltip());
+		await waitFor(
+			() =>
+				expect(
+					blockerStep.getByRole('heading', { name: /Sperrzeit/ })
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
+	}
+};
+
 export const TeamDiscussion: Story = {
 	name: 'Teamberatung · desktop',
 	args: { teamDiscussion: true },
 	parameters: {
 		docs: {
 			description: {
-				story: 'The Teamberatung topic tour, started from Help → Rundgänge with the team chat switched on for the Träger. The counsellor opens the practice enquiry (never accepts it), switches its team chat on through ⋮ "Weitere Funktionen", asks the team, reads the answer of Alex (Übung), sees who is in the team chat and the team call buttons (simulated), learns how @-mentions notify, and switches the team chat off again with its confirmation. Every write is answered in memory; only the completed progress is written.'
+				story: 'The Teamberatung topic tour, started from Help → Rundgänge with the team chat switched on for the Träger. The counsellor opens the practice enquiry (never accepts it), switches its team chat on through ⋮ "Weitere Funktionen", asks the team, reads the answer of Alex (Übung), sees who is in the team chat and the team call buttons (simulated), learns how @-mentions notify, switches the team chat off with its confirmation, then reopens it and sees the same conversation history. Every write is answered in memory; only the completed progress is written.'
 			}
 		}
 	},
-	play: async ({ canvas, step }) => {
-		const of = 11;
+	play: async ({ canvas, step, parameters }) => {
+		const of = 12;
 		const storageBefore = storageSnapshot();
 		await step('Start Teamberatung from Help → Rundgänge', async () => {
 			const card = (
@@ -1668,14 +1911,25 @@ export const TeamDiscussion: Story = {
 					await sessionMenuRow('session-menu-team-chat-off'),
 					'Team-Chat ausschalten'
 				);
-				await clickWhereVisible(
-					await screen.findByRole(
-						'button',
-						{ name: 'Ausschalten' },
-						SLOW
-					),
-					'Ausschalten'
+				const confirm = await screen.findByRole(
+					'button',
+					{ name: 'Ausschalten' },
+					SLOW
 				);
+				if (parameters.skipTeamChatConfirmation) {
+					const skip = within(await tooltip()).getByRole('button', {
+						name: 'Schritt überspringen'
+					});
+					await expectHitTarget(skip, 'Schritt überspringen');
+					await userEvent.click(skip);
+					await expectStep(of - 1, of - 1);
+					await expect(confirm).not.toBeInTheDocument();
+					await expect(
+						teamPanel()?.querySelector('[contenteditable="true"]')
+					).toBeVisible();
+					return;
+				}
+				await clickWhereVisible(confirm, 'Ausschalten');
 				await waitFor(
 					() =>
 						expect(
@@ -1687,6 +1941,44 @@ export const TeamDiscussion: Story = {
 				);
 			}
 		);
+		if (parameters.skipTeamChatConfirmation) {
+			await next('Fertig');
+			await expectExited(canvas, storageBefore);
+			return;
+		}
+		await step(
+			'11: Reopen the team chat and see the same history',
+			async () => {
+				await expectStep(11, of);
+				const panel = within(await target('team-discussion-panel'));
+				await clickWhereVisible(
+					await panel.findByRole(
+						'button',
+						{ name: 'Team-Chat wieder einschalten' },
+						SLOW
+					),
+					'Team-Chat wieder einschalten'
+				);
+				await expectStep(of, of);
+				await waitFor(() => {
+					expect(teamPanel()?.textContent).toContain(
+						'Wer kann die Anfrage übernehmen?'
+					);
+					expect(teamPanel()?.textContent).toContain(
+						'Ich bin heute im Termin'
+					);
+					expect(
+						document.querySelector(
+							'[data-cy="team-chat-closed-banner"]'
+						)
+					).toBeNull();
+					expect(
+						teamPanel()?.querySelector('[contenteditable="true"]')
+					).toBeVisible();
+				}, SLOW);
+			}
+		);
+		if (parameters.showReopenedTeamChat) return;
 		await step(
 			`${of}: Finish and return to Help without outbound writes`,
 			async () => {
@@ -1728,6 +2020,260 @@ const clickInPlace = async (control: HTMLElement, name: string) => {
 /** An anchor `target` has already waited for. */
 const anchorNow = (name: string) =>
 	document.querySelector<HTMLElement>(`[data-tour-target="${name}"]`)!;
+
+const pickHandoverHeaderAction = async (
+	name: 'Supervisor verwalten' | 'Beratung übergeben'
+) => {
+	await clickInPlace(await target('session-supervisor-add'), 'Chat header +');
+	await clickInPlace(
+		await screen.findByRole('menuitem', { name: new RegExp(name) }, SLOW),
+		name
+	);
+};
+
+export const TeamDiscussionReopened: Story = {
+	...TeamDiscussion,
+	name: 'Teamberatung reopened with its conversation history · desktop',
+	parameters: {
+		...TeamDiscussion.parameters,
+		showReopenedTeamChat: true
+	}
+};
+
+export const TeamDiscussionSkipOpenConfirmation: Story = {
+	...TeamDiscussion,
+	name: 'Teamberatung · skip the open switch-off confirmation',
+	parameters: {
+		...TeamDiscussion.parameters,
+		skipTeamChatConfirmation: true
+	}
+};
+
+export const HandOverCases: Story = {
+	name: 'Fälle übergeben · desktop',
+	parameters: {
+		docs: {
+			description: {
+				story: 'From Help → Rundgänge, add Robin as supervisor, offer the practice case to Alex, then find Alex’s case and request access. The real controls operate on fictional cases, and only the tour progress reaches the server.'
+			}
+		}
+	},
+	play: async ({ canvas, step, args, parameters }) => {
+		const includesSupervision = args.oneOnOneSupervision !== false;
+		const skipped = includesSupervision ? 0 : 2;
+		const of = 10 - skipped;
+		const storageBefore = storageSnapshot();
+		await step('1: Start Fälle übergeben from Help', async () => {
+			const card = (
+				await canvas.findByRole(
+					'heading',
+					{ name: 'Fälle übergeben' },
+					SLOW
+				)
+			).closest('li')!;
+			await clickWhereVisible(
+				within(card).getByRole('button', { name: 'Starten' }),
+				'Fälle übergeben · Starten'
+			);
+			await expectStep(1, of);
+			await expect(getPracticeSnapshot().status).toBe('active');
+			await nextWhereVisible();
+		});
+		if (includesSupervision) {
+			await step('2: Add Robin as supervisor', async () => {
+				await expectStep(2, of);
+				await pickHandoverHeaderAction('Supervisor verwalten');
+				const dialog = within(
+					await screen.findByTestId('manage-people-dialog', {}, SLOW)
+				);
+				await userEvent.click(
+					await dialog.findByRole(
+						'button',
+						{ name: 'Robin (Übung) hinzufügen' },
+						SLOW
+					)
+				);
+				await userEvent.type(
+					await dialog.findByPlaceholderText(
+						'Warum soll diese Person den Fall supervidieren?',
+						{},
+						SLOW
+					),
+					'Ich möchte mich zum Vorgehen absichern.'
+				);
+				await userEvent.click(
+					dialog.getByRole('button', {
+						name: 'Robin (Übung) hinzufügen'
+					})
+				);
+			});
+			await step('3: Read Robin’s reply in the side chat', async () => {
+				await expectStep(3, of);
+				const panel = within(await target('supervision-panel'));
+				await expect(
+					await panel.findByText(
+						'Das klingt gut so.',
+						{ exact: false },
+						SLOW
+					)
+				).toBeVisible();
+				await nextWhereVisible();
+			});
+		}
+		await step(`${4 - skipped}: Offer the case to Alex`, async () => {
+			await expectStep(4 - skipped, of);
+			await pickHandoverHeaderAction('Beratung übergeben');
+			const dialog = within(
+				await screen.findByTestId('supervisor-dialog', {}, SLOW)
+			);
+			const recipient = dialog.getByRole('combobox');
+			await userEvent.click(recipient);
+			await screen.findByRole('option', { name: /Alex \(Übung\)/ }, SLOW);
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+			await expect(recipient).toHaveValue('Alex (Übung)');
+			await userEvent.click(
+				within(
+					dialog.getByTestId('supervisor-dialog-reason')
+				).getByRole('button', { name: 'Geplant abwesend' })
+			);
+			const confirm = dialog.getByRole('button', {
+				name: 'Übergabe anbieten'
+			});
+			await expect(confirm).toBeEnabled();
+			await userEvent.click(confirm);
+		});
+		await step(
+			`${5 - skipped}: Confirm the offer is open, then close the dialog`,
+			async () => {
+				await expectStep(5 - skipped, of);
+				const dialog = within(
+					await screen.findByTestId(
+						'case-handover-state-dialog',
+						{},
+						SLOW
+					)
+				);
+				await waitFor(
+					() =>
+						expect(
+							dialog.getByRole('button', {
+								name: 'Angebot zurückziehen'
+							})
+						).toBeVisible(),
+					SLOW
+				);
+				await clickInPlace(
+					dialog
+						.getAllByRole('button', { name: 'Schließen' })
+						.at(-1)!,
+					'Close handover offer'
+				);
+				await nextWhereVisible();
+			}
+		);
+		await step(
+			`${6 - skipped}: Search for Alex and apply the result`,
+			async () => {
+				await expectStep(6 - skipped, of);
+				const search = within(await target('sessions-search'));
+				await userEvent.type(
+					await search.findByRole('searchbox', {}, SLOW),
+					'Alex'
+				);
+				await clickInPlace(
+					await screen.findByRole(
+						'button',
+						{ name: 'Auswahl bestätigen' },
+						SLOW
+					),
+					'Apply colleague search'
+				);
+			}
+		);
+		await step(
+			`${7 - skipped}: Open the access request for Alex’s case`,
+			async () => {
+				await expectStep(7 - skipped, of);
+				const action = within(
+					await target('case-handover-request-access')
+				);
+				await clickInPlace(
+					action.getByRole('checkbox', {
+						name: 'Fall auswählen'
+					}),
+					'Select Alex’s case'
+				);
+			}
+		);
+		await step(
+			`${8 - skipped}: Select a reason, explain it and submit`,
+			async () => {
+				await expectStep(8 - skipped, of);
+				const curtain = within(await target('case-handover-curtain'));
+
+				await clickInPlace(
+					await curtain.findByRole(
+						'radio',
+						{ name: 'Geplant abwesend' },
+						SLOW
+					),
+					'Access request reason'
+				);
+				await userEvent.type(
+					await curtain.findByRole('textbox', {}, SLOW),
+					'Ich vertrete Alex in dieser Woche.'
+				);
+				if (parameters.showAccessForm) return;
+				await clickInPlace(
+					curtain.getByRole('button', { name: 'Zugriff anfragen' }),
+					'Submit access request'
+				);
+				await expect(
+					await screen.findByText('Angefragt', {}, SLOW)
+				).toBeVisible();
+			}
+		);
+		if (parameters.showAccessForm) return;
+		await step(
+			`${9 - skipped}: See where to follow the request`,
+			async () => {
+				await expectStep(9 - skipped, of);
+				await nextWhereVisible();
+			}
+		);
+		await step(
+			`${10 - skipped}: Complete the exercise and return to Help`,
+			async () => {
+				await expectStep(10 - skipped, of);
+				await expect(
+					getPracticeNetworkGuard()?.blockedRequests
+				).toEqual([]);
+				await nextWhereVisible('Fertig');
+				await expectExited(canvas, storageBefore);
+				await expect(
+					requestLog.filter(({ url }) =>
+						url.includes('case-handover')
+					)
+				).toEqual([]);
+			}
+		);
+	}
+};
+
+export const HandOverCasesWithoutSupervision: Story = {
+	...HandOverCases,
+	name: 'Fälle übergeben without one-on-one supervision · desktop',
+	args: { oneOnOneSupervision: false }
+};
+
+export const HandOverCasesAccessForm: Story = {
+	...HandOverCasesWithoutSupervision,
+	name: 'Fälle übergeben · access request form',
+	parameters: {
+		...HandOverCases.parameters,
+		showAccessForm: true
+	}
+};
 
 const timelineCards = () =>
 	[
