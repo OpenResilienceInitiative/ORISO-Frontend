@@ -19,7 +19,10 @@ import {
 	AUTHORITIES,
 	UserDataContext
 } from '../../../globalState';
-import { ConversationAppointmentSlot } from './ConversationAppointmentSlot';
+import {
+	APPOINTMENT_LOAD_RETRY_DELAYS_MS,
+	ConversationAppointmentSlot
+} from './ConversationAppointmentSlot';
 import {
 	appointmentsEpoch,
 	forgetKnownAppointments,
@@ -219,6 +222,53 @@ describe('ConversationAppointmentSlot', () => {
 		renderSlot(onCreateChange);
 		await act(async () => undefined);
 		expect(onCreateChange).not.toHaveBeenCalledWith(expect.any(Function));
+	});
+
+	it('retries a failed first load, so "Termin anlegen" appears without leaving the chat', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			getAppointments
+				.mockRejectedValueOnce(new Error('503'))
+				.mockResolvedValue([]);
+			const onCreateChange = vi.fn();
+			renderSlot(onCreateChange);
+			await act(async () => undefined);
+			expect(onCreateChange).not.toHaveBeenCalledWith(
+				expect.any(Function)
+			);
+			await act(async () => {
+				vi.advanceTimersByTime(APPOINTMENT_LOAD_RETRY_DELAYS_MS[0]);
+			});
+			await act(async () => undefined);
+			expect(getAppointments).toHaveBeenCalledTimes(2);
+			expect(onCreateChange).toHaveBeenLastCalledWith(
+				expect.any(Function)
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('gives up after its retries when the endpoint keeps failing', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			getAppointments.mockRejectedValue(new Error('404'));
+			renderSlot(vi.fn());
+			for (const delay of APPOINTMENT_LOAD_RETRY_DELAYS_MS) {
+				await act(async () => undefined);
+				await act(async () => {
+					vi.advanceTimersByTime(delay);
+				});
+			}
+			await act(async () => {
+				vi.advanceTimersByTime(60_000);
+			});
+			expect(getAppointments).toHaveBeenCalledTimes(
+				APPOINTMENT_LOAD_RETRY_DELAYS_MS.length + 1
+			);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('offers no opener to someone who may not change appointments', async () => {

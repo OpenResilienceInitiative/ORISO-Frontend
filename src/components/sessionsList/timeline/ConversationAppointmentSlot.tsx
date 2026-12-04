@@ -43,6 +43,9 @@ import { useAppointmentActions } from './useAppointmentActions';
 import { useRequestExpiryTick } from './useRequestExpiryTick';
 import { useSupervisorPennant } from './useSupervisorPennant';
 
+/** Waits before the retries of a failed appointment load (then it gives up). */
+export const APPOINTMENT_LOAD_RETRY_DELAYS_MS = [1000, 3000, 8000];
+
 /* #2252: "Weitere Personen per Link einladen" only where "Direkteinladung
    erlauben" allows a medium. Mounted with the dialog, so the agencies'
    settings are read only when a counsellor opens it. */
@@ -100,6 +103,8 @@ export const ConversationAppointmentSlot = ({
 			: knownSessionAppointments(sessionId);
 	const [dialog, setDialog] = useState<{ entry?: FutureEntry } | null>(null);
 	const [reload, setReload] = useState(0);
+	/* Failed first loads retried so far in this visit (see the load below). */
+	const [failedLoads, setFailedLoads] = useState(0);
 
 	useEffect(() => onAppointmentsChanged(() => setReload((n) => n + 1)), []);
 	useEffect(() => {
@@ -107,7 +112,13 @@ export const ConversationAppointmentSlot = ({
 	}, [sessionId]);
 	/* The own load belongs to this visit: leaving drops it, so coming back
 	   starts from what is known now, not from an older answer. */
-	useEffect(() => () => setLoaded(undefined), [sessionId]);
+	useEffect(
+		() => () => {
+			setLoaded(undefined);
+			setFailedLoads(0);
+		},
+		[sessionId]
+	);
 	useEffect(() => {
 		if (sessionId === undefined) return undefined;
 		let active = true;
@@ -126,18 +137,31 @@ export const ConversationAppointmentSlot = ({
 			// keeps this visit's list, so an open dialog stays mounted: after
 			// a refused link it holds the saved appointment for the retry
 			// (FE#2279 review). Leaving the conversation resets above.
-			() =>
-				active &&
+			() => {
+				if (!active) return;
 				setLoaded((prev) =>
 					prev?.sessionId === sessionId
 						? prev
 						: { sessionId, items: null }
-				)
+				);
+				// "Termin anlegen" waits for this list. One slow or failed
+				// answer used to hide it until the counsellor left the
+				// conversation and came back (Frank, 4 Dec 2026): try again
+				// a few times on its own.
+				if (failedLoads < APPOINTMENT_LOAD_RETRY_DELAYS_MS.length) {
+					retryTimer = window.setTimeout(
+						() => setFailedLoads((n) => n + 1),
+						APPOINTMENT_LOAD_RETRY_DELAYS_MS[failedLoads]
+					);
+				}
+			}
 		);
+		let retryTimer: number | undefined;
 		return () => {
 			active = false;
+			window.clearTimeout(retryTimer);
 		};
-	}, [sessionId, reload]);
+	}, [sessionId, reload, failedLoads]);
 
 	/*
 	 * FE#2287: a request nobody answered by its start was declined by
