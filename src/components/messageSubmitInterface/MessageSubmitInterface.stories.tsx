@@ -2210,10 +2210,69 @@ export const MentionExperience: Story = {
 	}
 };
 
-/** Several people: tick them, search in between, click beside the list. */
+/**
+ * A 1:1 counselling chat: the advice seeker reads every message, threads
+ * included, so @ offers them and nobody else. A colleague is never named in
+ * front of them — not from the centre list, not even one in the room.
+ */
+export const MentionCounsellingOnlyAdviceSeeker: Story = {
+	name: 'Erlebnis — @ im Beratungschat nur die ratsuchende Person',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockActiveSession(
+				{
+					user: {
+						username: 'sanftes.alpaka.kala',
+						displayName: 'Sanftes Alpaka Kala',
+						sessionData: {}
+					}
+				},
+				{ askerMatrixUserId: '@sanftes.alpaka.kala:beratung.local' }
+			)}
+			roomMembers={[
+				{
+					userId: '@sanftes.alpaka.kala:beratung.local',
+					name: 'Sanftes Alpaka Kala'
+				},
+				{ userId: '@a.kraeger:beratung.local', name: 'A. Kräger' }
+			]}
+		/>
+	),
+	parameters: {
+		a11y: {
+			// Same as MentionExperience: the list opens over the toolbar.
+			context: { exclude: ['.composerToolbar__button--scrollToNewest'] }
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: /erwähnen|mention/i })
+		);
+		const body = within(document.body);
+		await waitFor(() =>
+			expect(body.getAllByRole('checkbox')).toHaveLength(1)
+		);
+		const list = document.querySelector('.mentionList') as HTMLElement;
+		expect(list.textContent).toMatch(/alpaka\.kala/i);
+		expect(list.textContent).not.toMatch(/Kräger|Lehmann/);
+	}
+};
+
+/**
+ * Several people: tick them, search in between, click beside the list. Set in
+ * the supervision side room, where no advice seeker reads along and the
+ * centre's colleagues stay mentionable.
+ */
 export const MentionSeveralPeople: Story = {
 	name: 'Erlebnis — @ mehrere Personen auswählen',
-	render: () => <ComposerShell />,
+	render: () => (
+		<ComposerShell
+			placeholder="Nachricht an die Supervision"
+			targetRoomId="!supervision-storybook:example.org"
+			supervisionRoomId="!supervision-storybook:example.org"
+		/>
+	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(

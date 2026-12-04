@@ -248,14 +248,12 @@ export const roomDepartedMemberIds = (
 		| undefined
 ): Set<string> =>
 	new Set(
-		(room?.getMembers?.() || [])
-			.filter(
-				(member) =>
-					!!member?.userId &&
-					(member.membership === 'leave' ||
-						member.membership === 'ban')
-			)
-			.map((member) => `${member.userId}`)
+		(room?.getMembers?.() || []).flatMap((member) =>
+			member?.userId &&
+			(member.membership === 'leave' || member.membership === 'ban')
+				? [`${member.userId}`]
+				: []
+		)
 	);
 
 /**
@@ -271,29 +269,31 @@ export const conversationMentionCandidates = (
 	scope: 'participants' | 'counterpart',
 	departedIds: Set<string> = new Set()
 ) =>
-	options
-		.filter(
-			(option) =>
-				option.value !== AUDIENCE_ALL &&
-				option.kind !== 'all' &&
-				!departedIds.has(option.value) &&
-				(scope === 'participants' || option.kind === 'asker')
-		)
-		.map((option) => {
-			const matrixUserId = isMatrixUserId(option.value)
-				? option.value
-				: undefined;
-			const username = decodeUsernameSafely(
-				option.value.replace(/^@/, '').split(':')[0]
-			);
-			return {
+	options.flatMap((option) => {
+		if (
+			option.value === AUDIENCE_ALL ||
+			option.kind === 'all' ||
+			departedIds.has(option.value) ||
+			(scope === 'counterpart' && option.kind !== 'asker')
+		) {
+			return [];
+		}
+		const matrixUserId = isMatrixUserId(option.value)
+			? option.value
+			: undefined;
+		const username = decodeUsernameSafely(
+			option.value.replace(/^@/, '').split(':')[0]
+		);
+		return [
+			{
 				id: option.value,
 				displayName: decodeUsernameSafely(option.label) || username,
 				username,
 				matrixUserId,
 				isInRoom: true
-			};
-		});
+			}
+		];
+	});
 
 /**
  * Pairs the agency directory with who is in the room. Exact identity only: a
