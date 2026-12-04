@@ -94,6 +94,8 @@ export interface TipTapComposerRef {
 
 interface TipTapComposerProps {
 	value: string;
+	/** Conversation, thread, or edit target that owns this value. */
+	valueScope?: string;
 	placeholder: string;
 	showToolbar: boolean;
 	readOnly: boolean;
@@ -242,6 +244,7 @@ export const TipTapComposer = forwardRef<
 	(
 		{
 			value,
+			valueScope,
 			placeholder,
 			showToolbar,
 			readOnly,
@@ -283,9 +286,11 @@ export const TipTapComposer = forwardRef<
 		const ownStates = useRef<string[]>([]);
 		/* #1613: the value the sync last handled, per editor. A re-run for a
 		   new onChange alone carries no news and must not write it back. */
-		const lastSynced = useRef<{ editor: unknown; value?: string } | null>(
-			null
-		);
+		const lastSynced = useRef<{
+			editor: unknown;
+			value: string;
+			valueScope?: string;
+		} | null>(null);
 		const emit = useCallback(
 			(html: string) => {
 				ownStates.current.push(html);
@@ -538,14 +543,18 @@ export const TipTapComposer = forwardRef<
 				return;
 			}
 			const previous = lastSynced.current;
-			if (previous?.editor === editor && previous.value === value) {
+			const sameScope =
+				previous?.editor === editor &&
+				previous.valueScope === valueScope;
+			if (sameScope && previous.value === value) {
 				return;
 			}
-			lastSynced.current = { editor, value };
+			lastSynced.current = { editor, value, valueScope };
+			if (!sameScope) ownStates.current = [];
 			// Alignment can serialize the same empty paragraph as new HTML
 			// while the parent is still catching up with the first keystroke.
 			if (
-				previous?.editor === editor &&
+				sameScope &&
 				ownStates.current.length > 0 &&
 				!hasDraftContent(previous.value) &&
 				!hasDraftContent(value) &&
@@ -593,7 +602,7 @@ export const TipTapComposer = forwardRef<
 			} finally {
 				isSyncingFromValue.current = false;
 			}
-		}, [editor, emit, maxLength, value]);
+		}, [editor, emit, maxLength, value, valueScope]);
 
 		useImperativeHandle(ref, () => ({
 			clear: () => {
