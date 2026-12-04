@@ -341,12 +341,32 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 		it('keeps a text group as it was: agree and join', () => {
 			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
 			renderIn({ ...state.item, modality: 'TEXT' });
-			expect(screen.getByText('join').dataset.openBeforeStart).toBe(
-				'false'
-			);
 			fireEvent.click(screen.getByText('join'));
 			expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join');
 			expect(admission.options?.enabled).toBe(false);
+		});
+
+		/* Live circle, 4 Dec 2026: pressed before the start, nobody joins;
+		   the person waits and enters once the moderation starts it. */
+		it('never joins a group that has not started, and says it waits', () => {
+			renderIn({ ...state.item, active: false, modality: 'TEXT' });
+			const join = screen.getByText('join');
+			expect(join.dataset.openBeforeStart).toBe('true');
+			fireEvent.click(join);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(screen.getByText('join').dataset.waiting).toBe(
+				'groupChat.waitingAdmission.waitingForStart'
+			);
+		});
+
+		it('does not join a call group let in before it started', () => {
+			renderIn({ ...state.item, active: false, modality: 'VIDEO' });
+			fireEvent.click(screen.getByText('join'));
+			act(() => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(screen.getByText('join').dataset.waiting).toBe(
+				'groupChat.waitingAdmission.waitingForStart'
+			);
 		});
 	});
 

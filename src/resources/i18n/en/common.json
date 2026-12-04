@@ -1568,6 +1568,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "As soon as the group leader lets you in, the chat and the call open by themselves.",
+			"waitingForStart": "Signed up. As soon as the group starts, you will be let in automatically.",
 			"openSoon": "The session is running. The host knows you are waiting and will let you in shortly."
 		}
 	},
