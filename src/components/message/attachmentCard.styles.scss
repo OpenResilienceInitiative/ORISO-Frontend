@@ -177,4 +177,48 @@
 	&:disabled {
 		cursor: default;
 	}
+
+	/*
+	 * An image that opens full screen: the preview is one button, the info row
+	 * the download link. Each gets its own hover and focus, the card as a
+	 * whole none, so it is clear which part does what.
+	 */
+	&--split {
+		cursor: default;
+
+		&:hover {
+			border-color: var(--m3-outline-variant, #c4c7c8);
+			background: var(--m3-surface-container-lowest, #fff);
+		}
+	}
+
+	&__previewButton {
+		display: block;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: zoom-in;
+
+		&:focus-visible {
+			outline: $focus-outline;
+			outline-offset: -4px;
+		}
+	}
+
+	&__infoLink {
+		color: inherit;
+		text-decoration: none;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--m3-surface-container, #f0edee);
+		}
+
+		&:focus-visible {
+			outline: $focus-outline;
+			outline-offset: -4px;
+		}
+	}
 }

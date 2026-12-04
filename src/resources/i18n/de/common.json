@@ -358,6 +358,15 @@
 			"reveal": "Bild anzeigen",
 			"blocked": "Von der Sicherheitsprüfung blockiert",
 			"error": "Sicherheitsprüfung nicht möglich – Datei bleibt gesperrt"
+		},
+		"viewer": {
+			"open": "{{name}} im Vollbild öffnen",
+			"close": "Vollbild schließen",
+			"previous": "Vorheriges Bild",
+			"next": "Nächstes Bild",
+			"position": "Bild {{current}} von {{total}}",
+			"zoomIn": "Vergrößern",
+			"zoomOut": "Verkleinern"
 		}
 	},
 	"banUser": {

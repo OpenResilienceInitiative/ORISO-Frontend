@@ -29,6 +29,11 @@ import { getIconForAttachmentType } from './messageHelpers';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, AttachmentGateStatus } from './AttachmentGate';
 import { VoicePlayer } from '../voicePlayer/VoicePlayer';
+import { ImageViewer, ImageViewerItem } from '../imageViewer/ImageViewer';
+import {
+	collectImageGallery,
+	imageGalleryAttributes
+} from '../imageViewer/imageGallery';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { voiceDurationMsFromFileName } from '../../utils/voiceMessageFileName';
 import {
@@ -421,6 +426,47 @@ const MessageAttachmentContent = ({
 		</span>
 	);
 
+	// Full-screen viewer: the preview opens it, stepping through the other
+	// images of the same conversation that already show a preview.
+	const [viewer, setViewer] = React.useState<{
+		items: ImageViewerItem[];
+		index: number;
+	} | null>(null);
+	const previewAction = (src: string) => {
+		const item: ImageViewerItem = {
+			id: props.file.id || src,
+			src,
+			title: props.attachment.title,
+			fileName: props.file.name,
+			downloadHref: src
+		};
+		return {
+			label: translate('attachments.viewer.open', {
+				name: props.attachment.title
+			}),
+			attributes: imageGalleryAttributes(item),
+			onOpen: (trigger: HTMLButtonElement) => {
+				const gallery = collectImageGallery(trigger);
+				setViewer(
+					gallery.items.length > 0
+						? gallery
+						: { items: [item], index: 0 }
+				);
+			}
+		};
+	};
+	const imageViewer = viewer && (
+		<ImageViewer
+			open
+			items={viewer.items}
+			index={viewer.index}
+			onIndexChange={(index) =>
+				setViewer((current) => current && { ...current, index })
+			}
+			onClose={() => setViewer(null)}
+		/>
+	);
+
 	const sizeBytes = props.attachment.size;
 	const locale = (i18n?.language || i18n?.resolvedLanguage)?.split('@')[0];
 	const fileMeta = (
@@ -600,6 +646,11 @@ const MessageAttachmentContent = ({
 							? renderImagePreview(imageUrl)
 							: undefined
 					}
+					previewAction={
+						showImagePreview && imageUrl
+							? previewAction(imageUrl)
+							: undefined
+					}
 				/>
 			) : // Encrypted file - clickable to decrypt/download
 			encryptedFile && attachmentStatus === DECRYPTION_FINISHED ? (
@@ -620,6 +671,11 @@ const MessageAttachmentContent = ({
 					preview={
 						showImagePreview
 							? renderImagePreview(encryptedFile)
+							: undefined
+					}
+					previewAction={
+						showImagePreview
+							? previewAction(encryptedFile)
 							: undefined
 					}
 				/>
@@ -655,6 +711,7 @@ const MessageAttachmentContent = ({
 					}
 				/>
 			)}
+			{imageViewer}
 		</>
 	);
 };

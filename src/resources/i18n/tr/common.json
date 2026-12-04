@@ -358,6 +358,15 @@
 			"reveal": "Görseli göster",
 			"blocked": "Güvenlik kontrolü tarafından engellendi",
 			"error": "Güvenlik kontrolü yapılamadı – dosya kilitli kalıyor"
+		},
+		"viewer": {
+			"open": "{{name}} tam ekran aç",
+			"close": "Tam ekranı kapat",
+			"previous": "Önceki resim",
+			"next": "Sonraki resim",
+			"position": "Resim {{current}} / {{total}}",
+			"zoomIn": "Yakınlaştır",
+			"zoomOut": "Uzaklaştır"
 		}
 	},
 	"banner": {

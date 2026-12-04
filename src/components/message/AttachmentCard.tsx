@@ -32,6 +32,18 @@ export interface AttachmentCardProps {
 	actionLabel: string;
 	blocked?: boolean;
 	className?: string;
+	/**
+	 * Opens the preview full screen. The preview then becomes its own button
+	 * and only the info row stays the download link, because one interactive
+	 * element cannot sit inside another. Only used with a `download` action.
+	 */
+	previewAction?: {
+		/** Accessible name, e.g. "Open photo.png full screen". */
+		label: string;
+		onOpen: (trigger: HTMLButtonElement) => void;
+		/** Extra data attributes on the button, e.g. for the image gallery. */
+		attributes?: Record<`data-${string}`, string>;
+	};
 }
 
 /**
@@ -51,7 +63,8 @@ export const AttachmentCard = ({
 	preview,
 	actionLabel,
 	blocked = false,
-	className
+	className,
+	previewAction
 }: AttachmentCardProps) => {
 	const classNames = [
 		'attachmentCard',
@@ -71,25 +84,58 @@ export const AttachmentCard = ({
 		<LockIcon aria-hidden="true" focusable="false" />
 	) : null;
 
+	const info = (
+		<>
+			{icon && <span className="attachmentCard__icon">{icon}</span>}
+			<span className="attachmentCard__text">
+				<span className="attachmentCard__filename" title={fileName}>
+					{fileName}
+				</span>
+				<span className="attachmentCard__meta">{meta}</span>
+			</span>
+			{trailingIcon && (
+				<span className="attachmentCard__action">{trailingIcon}</span>
+			)}
+		</>
+	);
+
 	const body = (
 		<>
 			{preview}
-			<span className="attachmentCard__info">
-				{icon && <span className="attachmentCard__icon">{icon}</span>}
-				<span className="attachmentCard__text">
-					<span className="attachmentCard__filename" title={fileName}>
-						{fileName}
-					</span>
-					<span className="attachmentCard__meta">{meta}</span>
-				</span>
-				{trailingIcon && (
-					<span className="attachmentCard__action">
-						{trailingIcon}
-					</span>
-				)}
-			</span>
+			<span className="attachmentCard__info">{info}</span>
 		</>
 	);
+
+	if (action.kind === 'download' && preview && previewAction) {
+		return (
+			<div
+				className={`${classNames} attachmentCard--split`}
+				role="group"
+				aria-label={fileName}
+			>
+				<button
+					type="button"
+					className="attachmentCard__previewButton"
+					aria-label={previewAction.label}
+					onClick={(event) =>
+						previewAction.onOpen(event.currentTarget)
+					}
+					{...previewAction.attributes}
+				>
+					{preview}
+				</button>
+				<a
+					className="attachmentCard__info attachmentCard__infoLink"
+					href={action.href}
+					download={action.fileName}
+					rel="noopener noreferrer"
+					aria-label={actionLabel}
+				>
+					{info}
+				</a>
+			</div>
+		);
+	}
 
 	if (action.kind === 'download') {
 		return (
