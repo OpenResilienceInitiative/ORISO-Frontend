@@ -40,7 +40,9 @@ import {
 	SLATE,
 	SUCCESS_ANCHOR,
 	TERTIARY_TONES,
-	TOO_PALE_CHROMA
+	TOO_PALE_CHROMA,
+	CONTRAST_LAYER_EDGE_MINIMUM,
+	HIGH_CONTRAST_FLAT_SURFACE_TONE
 } from './orisoTuning';
 import { wcagContrast } from './wcagContrast';
 import { enhanceOrisoContrast } from './enhanceOrisoContrast';
@@ -466,6 +468,44 @@ const harmonizedAccentPalette = (
 };
 
 /**
+ * The contrast layer edge (FE#1134): the one colour of the layer. The
+ * widths, shadows and link style per level live in `_contrastLayer.scss`,
+ * keyed on `html[data-oriso-contrast-level]`. Standard emits nothing, so the
+ * standard palette stays exactly as it was.
+ * - Medium: at least 3:1 on every surface (WCAG 1.4.11).
+ * - High: at least 7:1; the surfaces are already flat (see the tone ladder).
+ */
+const contrastLayerEdge = (
+	tokens: Record<string, string>,
+	variant: TonalPalette,
+	scheme: OrisoSchemeName,
+	contrast: ContrastLevel
+): Record<string, string> => {
+	if (contrast === 'standard' || scheme === 'inverted') return {};
+	const minimum = CONTRAST_LAYER_EDGE_MINIMUM[contrast];
+	const fills = [
+		'--m3-surface',
+		'--m3-surface-container-lowest',
+		'--m3-surface-container-low',
+		'--m3-surface-container',
+		'--m3-surface-container-high',
+		'--m3-surface-container-highest'
+	].map((role) => tokens[role]);
+	// Walk the neutral-variant family from the quiet outline toward the ink
+	// until the edge clears the minimum on every surface.
+	const toward = scheme === 'light' ? -1 : 1;
+	let tone = Math.round(
+		Hct.fromInt(argbFromHex(tokens['--m3-outline-variant'])).tone
+	);
+	const passes = (candidate: string) =>
+		fills.every((fill) => wcagContrast(candidate, fill) >= minimum);
+	while (!passes(hex(variant.tone(tone))) && tone > 0 && tone < 100) {
+		tone += toward;
+	}
+	return { '--oriso-layer-edge': hex(variant.tone(tone)) };
+};
+
+/**
  * Computes the full Oriso role palette for the given seeds and scheme.
  *
  * Throws on syntactically invalid seeds — callers (admin preview,
@@ -585,9 +625,21 @@ export const computeOrisoPalette = (
 					? DARK_DEEP_NEUTRAL_TONES
 					: DARK_NEUTRAL_TONES
 				: INVERTED_NEUTRAL_TONES;
+	const flat =
+		scheme === 'inverted' ? 0 : HIGH_CONTRAST_FLAT_SURFACE_TONE[scheme];
 	const neutralTones =
 		contrast === 'high' && scheme !== 'inverted'
-			? { ...schemeTones, ...HIGH_CONTRAST_INK_TONES[scheme] }
+			? {
+					...schemeTones,
+					...HIGH_CONTRAST_INK_TONES[scheme],
+					// The layer: one flat surface, edges do the separating.
+					surface: flat,
+					surfaceContainerLowest: flat,
+					surfaceContainerLow: flat,
+					surfaceContainer: flat,
+					surfaceContainerHigh: flat,
+					surfaceContainerHighest: flat
+				}
 			: schemeTones;
 
 	const tokens: Record<string, string> = {
@@ -729,6 +781,8 @@ export const computeOrisoPalette = (
 		);
 	}
 
+	const layer = contrastLayerEdge(tokens, variant, scheme, contrast);
+
 	// Resting outlines stay muted in dark and retain their light palette.
 	const outlineRest =
 		scheme === 'dark'
@@ -816,11 +870,23 @@ export const computeOrisoPalette = (
 				}
 			: topicTagTokens(brand)),
 		// Resting card dividers: white hairlines on the light grey page; in dark
-		// a quiet neutral instead of a white line (FE#1134).
+		// a quiet neutral instead of a white line (FE#1134). The contrast
+		// layer draws them as its edge.
 		'--oriso-card-divider':
-			scheme === 'light' ? '#ffffff' : tokens['--m3-outline-variant'],
-		'--oriso-outline-rest': outlineRest,
-		'--oriso-accent-outline-rest': accentOutlineRest,
+			contrast !== 'standard' && scheme !== 'inverted'
+				? layer['--oriso-layer-edge']
+				: scheme === 'light'
+					? '#ffffff'
+					: tokens['--m3-outline-variant'],
+		...layer,
+		// In the contrast layer the selection outline is the brand ink, so the
+		// selected item carries the strongest edge on screen (FE#1134).
+		'--oriso-outline-rest': layer['--oriso-layer-edge']
+			? tokens['--oriso-primary-text']
+			: outlineRest,
+		'--oriso-accent-outline-rest': layer['--oriso-layer-edge']
+			? tokens['--m3-secondary']
+			: accentOutlineRest,
 		// Ink on the fixed pale marker colours (#fff59d …): dark in every
 		// scheme, independent of the dark accent fill (FE#1134).
 		'--oriso-on-pale-marker': hex(secondaryPalette.tone(10)),
