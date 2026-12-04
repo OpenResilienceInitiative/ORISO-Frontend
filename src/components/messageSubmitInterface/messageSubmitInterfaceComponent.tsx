@@ -5443,6 +5443,7 @@ export const MessageSubmitInterfaceComponent = ({
 										<TipTapComposer
 											ref={composerRef}
 											value={composerText}
+											valueScope={composerDestinationKey}
 											onChange={handleComposerChange}
 											placeholder={placeholder}
 											showToolbar={false}

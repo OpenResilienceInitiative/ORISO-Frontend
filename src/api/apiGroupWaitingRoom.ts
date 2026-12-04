@@ -18,6 +18,8 @@ export const apiWaitInGroupChat = (chatId: number): Promise<CallKnock> =>
 		method: FETCH_METHODS.PUT,
 		responseHandling: [
 			FETCH_SUCCESS.CONTENT,
+			// Not assigned to the circle: waiting would never end.
+			FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON,
 			FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE
 		]
 	});

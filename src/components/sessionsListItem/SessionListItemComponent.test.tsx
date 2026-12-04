@@ -1416,6 +1416,75 @@ describe('SessionListItemComponent — group card topic chip (#1913)', () => {
 	});
 });
 
+describe('SessionListItemComponent: a circle that is over', () => {
+	const HOUR = 3_600_000;
+	const circle = (
+		startOffsetMs: number,
+		item: Record<string, unknown> = {},
+		session: Record<string, unknown> = {}
+	) => {
+		const base = makeGroupSession({ topic: 'Schulden', ...session });
+		return {
+			...base,
+			item: {
+				...base.item,
+				conversationType: 'SELF_HELP',
+				startDateWithTime: new Date(
+					Date.now() + startOffsetMs
+				).toISOString(),
+				duration: 60,
+				...item
+			}
+		};
+	};
+	const mark = () => screen.queryByTestId('group-circle-ended');
+
+	it('marks a one-off circle whose time is up, and keeps the row', () => {
+		renderItem(circle(-2 * HOUR));
+		expect(mark()?.textContent).toBe('groupChat.listItem.endedLabel');
+		expect(
+			document.querySelector('[data-cy="session-list-item"]')
+		).not.toBeNull();
+	});
+
+	it('leaves a circle alone that is still inside its time', () => {
+		renderItem(circle(-HOUR / 2));
+		expect(mark()).toBeNull();
+	});
+
+	it('leaves a circle alone that the moderator keeps open past the end', () => {
+		renderItem(circle(-2 * HOUR, {}, { active: true }));
+		expect(mark()).toBeNull();
+	});
+
+	it('waits for the last date of a series', () => {
+		const series = {
+			repetitive: true,
+			chatInterval: 'WEEKLY',
+			repeatCount: 3
+		};
+		// Began 8 days ago: the third date is still ahead.
+		renderItem(circle(-8 * 24 * HOUR, series));
+		expect(mark()).toBeNull();
+		cleanup();
+		// Began 15 days ago: the third date ended yesterday.
+		renderItem(circle(-15 * 24 * HOUR, series));
+		expect(mark()).not.toBeNull();
+	});
+
+	it('stays quiet while the timeline still shows a date for the room', () => {
+		renderItem(circle(-2 * HOUR), makeUserData(), {
+			cardProps: { upcomingAppointment: 'Fr 11. Dez 18:00' }
+		});
+		expect(mark()).toBeNull();
+	});
+
+	it('never marks an Interna group', () => {
+		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
+		expect(mark()).toBeNull();
+	});
+});
+
 describe('SessionListItemComponent — list-card archive', () => {
 	const archivedIds = {
 		type: 'REMOVE_SESSIONS',

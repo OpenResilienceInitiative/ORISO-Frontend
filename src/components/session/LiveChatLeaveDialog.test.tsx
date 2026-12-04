@@ -139,6 +139,21 @@ describe('the counsellor left a running live chat', () => {
 		);
 	});
 
+	it('keeps the failure visible on 404: the chat may still be running', async () => {
+		// The server answers 404 for a running chat of another tenant, so
+		// 404 must not close the dialog as if the chat had ended.
+		finish.mockRejectedValue(new Error('NO_MATCH'));
+		render(<LiveChatLeaveDialog />);
+		await walkAway();
+
+		fireEvent.click(screen.getByText('liveChat.leave.end'));
+
+		await waitFor(() =>
+			expect(screen.getByText('liveChat.leave.finishFailed')).toBeTruthy()
+		);
+		expect(screen.queryByRole('alertdialog')).not.toBeNull();
+	});
+
 	it('stays open with a message when the chat could not be ended', async () => {
 		finish.mockRejectedValue(new Error('CATCH_ALL'));
 		render(<LiveChatLeaveDialog />);

@@ -56,6 +56,7 @@
 		"password": "Mot de passe",
 		"passwordHelp": "Au moins 16 caractères",
 		"repeat": "Répéter le mot de passe",
+		"repeatMismatch": "Les mots de passe ne correspondent pas",
 		"submit": "Créer mon compte",
 		"readyTitle": "Votre compte est prêt",
 		"loginName": "Votre nom d'utilisateur :",
@@ -1222,6 +1223,7 @@
 					"veryLate": "très en retard"
 				},
 				"dogMinutes": "{{value}} minutes canines",
+				"ended": "Ce cercle de parole est terminé.",
 				"romanMinutes": "{{value}} minutes",
 				"rulesLabel": "Règles du chat"
 			},
@@ -1247,6 +1249,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Votre admission a expiré. Vous attendez de nouveau que l'animateur·rice vous fasse entrer.",
+			"noAccess": "Vous avez besoin d'une invitation pour participer à ce groupe.",
 			"overlay": {
 				"buttonLabel": "Fermer",
 				"headline": "Une erreur s'est produite. Veuillez réessayer."
@@ -1266,6 +1270,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Actif",
+			"endedLabel": "Terminé",
 			"subjectEmpty": {
 				"other": "Le chat a été créé.",
 				"self": "Vous avez créé le chat."

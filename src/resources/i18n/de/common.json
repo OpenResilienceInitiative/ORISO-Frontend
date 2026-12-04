@@ -56,6 +56,7 @@
 		"password": "Passwort",
 		"passwordHelp": "Mindestens 16 Zeichen",
 		"repeat": "Passwort wiederholen",
+		"repeatMismatch": "Die Passwörter stimmen nicht überein",
 		"submit": "Mein Konto erstellen",
 		"readyTitle": "Ihr Konto ist bereit",
 		"loginName": "Ihr Anmeldename:",
@@ -1277,6 +1278,7 @@
 		"join": {
 			"timeConversions": "Spielerische Zeitangaben",
 			"waitingArea": {
+				"catMinutes": "{{value}} Katzenminuten",
 				"countdown": {
 					"cardBack": "Zurück zur Uhr",
 					"cardNext": "Nächste Seite",
@@ -1315,7 +1317,6 @@
 					"unitMinutes": "Minuten",
 					"unitSeconds": "Sekunden"
 				},
-				"catMinutes": "{{value}} Katzenminuten",
 				"discomfort": {
 					"late": "verspätet",
 					"onTime": "pünktlich",
@@ -1323,6 +1324,7 @@
 					"veryLate": "stark verspätet"
 				},
 				"dogMinutes": "{{value}} Hundeminuten",
+				"ended": "Dieser Gesprächskreis ist beendet.",
 				"romanMinutes": "{{value}} Minuten",
 				"rulesLabel": "Chat-Regeln"
 			},
@@ -1348,6 +1350,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Ihr Einlass ist abgelaufen. Sie warten wieder, bis die Gruppenleitung Sie hereinlässt.",
+			"noAccess": "An dieser Gruppe können Sie nur mit einer Einladung teilnehmen.",
 			"overlay": {
 				"buttonLabel": "Schließen",
 				"headline": "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
@@ -1367,6 +1371,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Aktiv",
+			"endedLabel": "Beendet",
 			"subjectEmpty": {
 				"other": "Der Chat wurde erstellt.",
 				"self": "Sie haben den Chat erstellt."

@@ -81,10 +81,35 @@ describe('apiPutGroupChat join refused for a banned member', () => {
 		);
 	});
 
-	it('keeps the general error for a 403 without that reason', async () => {
+	it('keeps the general error for a 403 with a reason it does not know', async () => {
+		refuse('SOMETHING_ELSE');
+
+		await expect(apiPutGroupChat(31, GROUP_CHAT_API.JOIN)).rejects.toThrow(
+			FETCH_ERRORS.CATCH_ALL
+		);
+	});
+
+	/* Dev, 4 Dec 2026: these two refusals are no "error, try again". */
+	it('rejects with GROUP_ADMISSION_REQUIRED when the waiting-room admission is missing or has run out', async () => {
+		refuse('GROUP_ADMISSION_REQUIRED');
+
+		await expect(apiPutGroupChat(31, GROUP_CHAT_API.JOIN)).rejects.toThrow(
+			FETCH_ERRORS.GROUP_ADMISSION_REQUIRED
+		);
+	});
+
+	it('rejects with FORBIDDEN_WITHOUT_REASON when the server gives no reason: no access to the circle', async () => {
 		refuse(null);
 
 		await expect(apiPutGroupChat(31, GROUP_CHAT_API.JOIN)).rejects.toThrow(
+			FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON
+		);
+	});
+
+	it('keeps the general error for a start that is refused without a reason', async () => {
+		refuse(null);
+
+		await expect(apiPutGroupChat(31, GROUP_CHAT_API.START)).rejects.toThrow(
 			FETCH_ERRORS.CATCH_ALL
 		);
 	});
