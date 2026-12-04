@@ -502,6 +502,67 @@ describe('counsellor ends one live chat after another', () => {
 		);
 	});
 
+	// Product owner, 4 Dec 2026: the counsellor ends the chat; "Konto
+	// löschen" is the guest's wording for the same step and does not belong
+	// in the counsellor's menu. A chat the server no longer has (404) is
+	// over as well, not "Chat konnte nicht beendet werden".
+	it('offers the counsellor "Chat beenden" only, and a 404 counts as ended', async () => {
+		finishAnonymousConversation.mockRejectedValue(new Error('NO_MATCH'));
+		const userData = mockUserData();
+		const base = mockActiveSession1on1();
+		render(
+			<MemoryRouter>
+				<UserDataContext.Provider value={{ userData } as any}>
+					<ActiveSessionContext.Provider
+						value={
+							{
+								activeSession: {
+									...base,
+									isEnquiry: false,
+									isSession: true,
+									consultant: {
+										...base.consultant,
+										id: userData.userId
+									},
+									item: {
+										...base.item,
+										id: 5201,
+										registrationType: 'ANONYMOUS',
+										conversationType: 'LIVE_CHAT'
+									}
+								}
+							} as any
+						}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			true
+		);
+		expect(sessionMenuProps.current?.endAnonymousChatAsCounsellor).toBe(
+			true
+		);
+		expect(sessionMenuProps.current).not.toHaveProperty(
+			'showMobileDeleteAnonymousAccountAction'
+		);
+
+		act(() => {
+			sessionMenuProps.current?.onMobileEndAnonymousChatAction();
+		});
+		await act(async () => {
+			overlayProps.current?.handleOverlay('FINISH_ANONYMOUS_CHAT');
+		});
+		expect(finishAnonymousConversation).toHaveBeenCalledWith(5201);
+		// Ended: the action is gone, as after a successful finish.
+		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
+			false
+		);
+	});
+
 	// One live chat at a time (3 Dec 2026): the header tells the leave
 	// dialog which running chat the counsellor is in and when it ended.
 	it('reports entering, leaving and ending a running live chat', async () => {

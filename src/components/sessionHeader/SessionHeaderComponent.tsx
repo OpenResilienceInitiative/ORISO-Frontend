@@ -18,8 +18,7 @@ import { createSupervisionPeopleSource } from '../managePeople/supervisionPeople
 import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
-import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { finishLiveChat } from '../session/finishLiveChat';
 import {
 	enterRunningLiveChat,
 	leaveRunningLiveChat,
@@ -28,7 +27,6 @@ import {
 import { liveChatGuestName } from '../session/runningLiveChat';
 import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
-import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	apiGetSessionSupervisors,
 	SessionSupervisor
@@ -38,8 +36,7 @@ import { ConversationAppointmentSlot } from '../sessionsList/timeline/Conversati
 import { ConversationNewLinkAction } from '../directInvitation/ConversationNewLinkAction';
 import {
 	NotificationsContext,
-	NOTIFICATION_TYPE_SUCCESS,
-	NOTIFICATION_TYPE_ERROR
+	NOTIFICATION_TYPE_SUCCESS
 } from '../../globalState';
 import {
 	AUTHORITIES,
@@ -297,17 +294,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	 * (Staging demo, Dec 2026).
 	 */
 	const headerSessionId = activeSession.item?.id ?? null;
-	const [deletingAccountSessionId, setDeletingAccountSessionId] = useState<
-		number | null
-	>(null);
-	const [deletedAccountSessionId, setDeletedAccountSessionId] = useState<
-		number | null
-	>(null);
-	const isDeletingAccount =
-		headerSessionId !== null &&
-		deletingAccountSessionId === headerSessionId;
-	const isAccountDeleted =
-		headerSessionId !== null && deletedAccountSessionId === headerSessionId;
 
 	// State for anonymous asker end-chat flow
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
@@ -1110,7 +1096,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setFinishingChatSessionId(sessionId);
 		void (async () => {
 			try {
-				await apiFinishAnonymousConversation(sessionId);
+				/* Already ended by the guest (409) or no longer on the server
+				   (404) both mean the chat is over: `finishLiveChat` counts
+				   them as done instead of "Chat konnte nicht beendet werden"
+				   (product owner, 4 Dec 2026). */
+				await finishLiveChat(sessionId);
 				markLiveChatEnded(sessionId);
 				setFinishedChatSessionId(sessionId);
 				if (!showConsultantEndAnonymousChatButton) {
@@ -1123,25 +1113,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
 				}
-			} catch (error: unknown) {
-				if (
-					error instanceof Error &&
-					error.message === FETCH_ERRORS.CONFLICT
-				) {
-					markLiveChatEnded(sessionId);
-					setFinishedChatSessionId(sessionId);
-					if (!showConsultantEndAnonymousChatButton) {
-						handOverToGuestEndedDialog(sessionId);
-						return;
-					}
-					setEndChatOverlayItem(
-						finishAnonymousChatConsultantSuccessOverlayItem
-					);
-					if (isConsultantUser) {
-						removeSessionFromSidebar(sessionId);
-					}
-					return;
-				}
+			} catch {
 				setEndChatOverlayItem(finishAnonymousChatErrorOverlayItem);
 			} finally {
 				setFinishingChatSessionId((current) =>
@@ -1149,69 +1121,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				);
 			}
 		})();
-	};
-
-	const handleDeleteAnonymousAccount = async () => {
-		if (isAccountDeleted || isDeletingAccount) {
-			return;
-		}
-
-		if (
-			!window.confirm(
-				translate('sessionHeader.anonymous.deleteAccount.confirm')
-			)
-		) {
-			return;
-		}
-
-		const deletedSessionId = activeSession.item.id;
-		setDeletingAccountSessionId(deletedSessionId);
-		try {
-			await apiDeleteSessionAndUser(deletedSessionId);
-			setDeletedAccountSessionId(deletedSessionId);
-			removeSessionFromSidebar(deletedSessionId);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'anonymous.account.deleted',
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				actionPath: listPath + getSessionListTab(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			setTimeout(() => {
-				navigate(listPath + getSessionListTab());
-			}, 2000);
-		} catch (error) {
-			setDeletingAccountSessionId(null);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.error.title'
-				),
-				text: translate(
-					'sessionHeader.anonymous.deleteAccount.error.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-		}
 	};
 
 	const handleWindowClick = (event) => {
@@ -1532,21 +1441,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileDeleteAnonymousAccountAction={
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						isAnonymousChat &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileDeleteAnonymousAccountAction={
-						handleDeleteAnonymousAccount
-					}
-					mobileDeleteAnonymousAccountDisabled={
-						isAccountDeleted || isDeletingAccount
-					}
 					showMobileEndAnonymousChatAction={
 						showEndAnonymousChatButton ||
 						showConsultantEndAnonymousChatButton
