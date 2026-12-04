@@ -643,7 +643,7 @@ export class MatrixLiveEventBridge {
 
 		// Answered, declined or left on this device already: a replaced client
 		// or a reload must not ring it again while others are still in it.
-		if (isElementCall && isSettledCall(myUserId, callId)) {
+		if (isSettledCall(myUserId, callId)) {
 			this.processedCallInvites.add(callId);
 			return false;
 		}
