@@ -2296,27 +2296,53 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		// 56 px field − 2 × 1 px border − 2 × 17 px = one 20 px line,
-		// centred on the 44 px buttons. The line is 1.25rem (the field's
-		// line-height), so at a larger personal text size both insets
-		// shrink by half its growth: centred on the px buttons, and the
-		// field stays one 56 px row.
+		// One text line centred on the 44 px buttons. The bar is placed
+		// inside the field's border, so the buttons' middle is 28 px below
+		// the field's inner top edge at rest and when selected (2 px line)
+		// alike (`TextSize200` checks it to the pixel). The line is the
+		// paragraph's `line-height: 1.4` × `--composer-font-size`
+		// (TipTapComposer.styles.scss — keep the two in step): 19.6 px at
+		// 100 %, 39.2 px at 200 %. The top inset puts its middle on the
+		// buttons'; the editor box is 1.25rem tall — a hair taller than the
+		// line, so it never scrolls, and the 20 px box auto-grow has always
+		// measured at 100 %. The buttons stay px, the line follows the text
+		// size, so the insets shrink as it grows and the field stays one
+		// 56 px row (56 − 2 × 1 px border = 54 = top + box + bottom).
+		--composer-row-middle: 28px;
+		--composer-half-line: calc(
+			var(--composer-font-size, 0.875rem) * 1.4 / 2
+		);
+
 		.tiptap-composer__content .ProseMirror {
-			top: max(0px, calc(27px - 0.625rem));
+			top: max(
+				0px,
+				calc(var(--composer-row-middle) - var(--composer-half-line))
+			);
 			right: var(--composer-row-end, 64px);
-			bottom: max(0px, calc(27px - 0.625rem));
+			bottom: max(
+				0px,
+				calc(
+					54px - var(--composer-row-middle) +
+						var(--composer-half-line) - 1.25rem
+				)
+			);
 			left: var(--composer-row-start, 16px);
 		}
 
-		// Selected: the field's line is 2 px, so 1 px less inset keeps the
-		// text where it was and the field at one line (no 2 px auto-grow).
+		// Selected: the field's line is 2 px, so 2 px less room below
+		// (56 − 2 × 2 = 52) keeps the field one row.
 		&.textarea__wrapper-send-message--selected:not(
 				.textarea__wrapper-send-message--resizing
 			)
 			.tiptap-composer__content
 			.ProseMirror {
-			top: max(0px, calc(26px - 0.625rem));
-			bottom: max(0px, calc(26px - 0.625rem));
+			bottom: max(
+				0px,
+				calc(
+					52px - var(--composer-row-middle) +
+						var(--composer-half-line) - 1.25rem
+				)
+			);
 		}
 	}
 }

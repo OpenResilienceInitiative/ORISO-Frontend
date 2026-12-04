@@ -88,10 +88,11 @@
 		cursor: pointer;
 		transition: background-color 120ms ease;
 
+		// Icons grow with the text size, capped to what the fixed 40 px
+		// button holds beside a 2 px gap and a chevron (26 + 2 + 12).
 		svg {
-			/*! text-size: fixed-box - icons fill the fixed buttons above */
-			width: 20px;
-			height: 20px;
+			width: min(1.25rem, 26px);
+			height: min(1.25rem, 26px);
 		}
 
 		&:hover {
@@ -177,10 +178,11 @@
 			background-clip: content-box;
 			font-size: 22px;
 
+			// Grows with the text size, capped inside the fixed 44 px
+			// circle (40 px inside its 2 px ring).
 			> svg {
-				/*! text-size: fixed-box - icons fill the fixed buttons above */
-				width: 22px;
-				height: 22px;
+				width: min(1.375rem, 28px);
+				height: min(1.375rem, 28px);
 			}
 
 			&:hover {
@@ -256,10 +258,11 @@
 			background-clip: content-box;
 			font-size: 22px;
 
+			// Grows with the text size, capped inside the fixed 44 px
+			// circle (40 px inside its 2 px ring).
 			> svg {
-				/*! text-size: fixed-box - icons fill the fixed buttons above */
-				width: 22px;
-				height: 22px;
+				width: min(1.375rem, 28px);
+				height: min(1.375rem, 28px);
 			}
 
 			&--selected {
@@ -277,8 +280,8 @@
 		}
 
 		.composerToolbar__button > .composerToolbar__chevron {
-			width: 10px !important;
-			height: 10px !important;
+			width: min(0.625rem, 12px) !important;
+			height: min(0.625rem, 12px) !important;
 		}
 	}
 
@@ -341,9 +344,10 @@
 		line-height: 24px;
 	}
 
+	// Capped like the icon beside it, so both fit the fixed button.
 	&__chevron {
-		width: 10px !important;
-		height: 10px !important;
+		width: min(0.625rem, 12px) !important;
+		height: min(0.625rem, 12px) !important;
 	}
 
 	&__hGlyph {

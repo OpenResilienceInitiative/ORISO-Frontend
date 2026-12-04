@@ -171,6 +171,8 @@ import { useE2EEViewElements } from '../../hooks/useE2EEViewElements';
 import { Overlay } from '../overlay/Overlay';
 import { useTimeoutOverlay } from '../../hooks/useTimeoutOverlay';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
+import { readRootFontSize, useRootFontSize } from '../../hooks/useRootFontSize';
+import { placeholderContentHeight } from './placeholderContentHeight';
 import { SubscriptionKeyLost } from '../session/SubscriptionKeyLost';
 import { RoomNotFound } from '../session/RoomNotFound';
 import { useDraftMessage } from './useDraftMessage';
@@ -4212,6 +4214,9 @@ export const MessageSubmitInterfaceComponent = ({
 		!attachmentCardFile &&
 		// The group audience control shares the send corner.
 		!showAudienceSelector;
+	// Personal text size: the one-row room and auto-grow depend on it, and
+	// nothing measured in px resizes when it changes.
+	const rootFontSize = useRootFontSize();
 	const [oneRowInsets, setOneRowInsets] = useState<{
 		start: number;
 		end: number;
@@ -4243,14 +4248,11 @@ export const MessageSubmitInterfaceComponent = ({
 				toolbarRect.right +
 				(Number.parseFloat(getComputedStyle(bar).paddingRight) || 0) +
 				groups[groups.length - 1].getBoundingClientRect().width;
-			const rootFontSize = Number.parseFloat(
-				getComputedStyle(document.documentElement).fontSize
-			);
 			const next = fitsOneRow({
 				fieldWidth: fieldRect.width,
 				startInset,
 				endInset,
-				textScale: rootFontSize > 0 ? rootFontSize / 16 : 1
+				textScale: readRootFontSize() / 16
 			})
 				? {
 						start: Math.round(startInset + ONE_ROW_TEXT_GAP),
@@ -4271,7 +4273,7 @@ export const MessageSubmitInterfaceComponent = ({
 		observer.observe(field);
 		observer.observe(toolbar);
 		return () => observer.disconnect();
-	}, [canUseOneRow]);
+	}, [canUseOneRow, rootFontSize]);
 	const isOneRow = canUseOneRow && oneRowInsets !== null;
 
 	const isIdleEmptyComposer =
@@ -4398,7 +4400,10 @@ export const MessageSubmitInterfaceComponent = ({
 
 		const range = document.createRange();
 		range.selectNodeContents(editor);
-		const contentHeight = range.getBoundingClientRect().height;
+		const contentHeight = placeholderContentHeight(
+			editor,
+			range.getBoundingClientRect()
+		);
 		const firstBlock = editor.firstElementChild as HTMLElement | null;
 		const lineHeight = Number.parseFloat(
 			window.getComputedStyle(firstBlock || editor).lineHeight
@@ -4428,7 +4433,9 @@ export const MessageSubmitInterfaceComponent = ({
 		getComposerHeightBounds,
 		isExpandedComposer,
 		isComposerResizing,
-		isMobileViewport
+		isMobileViewport,
+		placeholder,
+		rootFontSize
 	]);
 
 	const handleComposerShellTransitionEnd = useCallback(

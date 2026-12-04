@@ -19,6 +19,7 @@ import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import { applyStoryTextSize } from '../../../.storybook/withTextSize';
 import {
 	expectComposerOnOneRow,
 	expectToolbarOnOneLine
@@ -360,16 +361,61 @@ async function expectCompactFirstDrag(
 	});
 }
 
-/** A first drag starts from the visible compact height without focusing both borders. */
 /**
- * Personal text size 200 % (Profil → Anzeige → Textgröße): only the text
- * grows. The send button and the action bar's icons keep their px boxes,
- * so the send button stays in the field's corner (it grew to 96 px and
- * covered the maximise button) and no icon spills out of its round button.
- * The hint stays on one line instead of losing its second line.
+ * Rects of every icon in the composer's fixed buttons (action bar and send
+ * button) that does not fit inside its button.
+ */
+const iconsOutsideTheirButtons = (shell: HTMLElement) => {
+	const spills: string[] = [];
+	for (const button of shell.querySelectorAll<HTMLElement>(
+		'.composerToolbar__button, .sendButton'
+	)) {
+		const box = button.getBoundingClientRect();
+		for (const icon of button.querySelectorAll('svg')) {
+			const r = icon.getBoundingClientRect();
+			if (
+				r.left < box.left - 0.5 ||
+				r.right > box.right + 0.5 ||
+				r.top < box.top - 0.5 ||
+				r.bottom > box.bottom + 0.5
+			)
+				spills.push(
+					`${button.getAttribute('aria-label') ?? button.className}: ${Math.round(r.width)}×${Math.round(r.height)} in ${Math.round(box.width)}×${Math.round(box.height)}`
+				);
+		}
+	}
+	return spills;
+};
+
+/** The empty-field hint's bottom edge (its `::before` box). */
+const hintBottom = (shell: HTMLElement) => {
+	const hint = shell.querySelector<HTMLElement>(
+		'p.is-editor-empty:first-child'
+	)!;
+	return (
+		hint.getBoundingClientRect().top +
+		Number.parseFloat(getComputedStyle(hint, '::before').height)
+	);
+};
+
+const fieldInnerBottom = (shell: HTMLElement) => {
+	const field = shell.querySelector<HTMLElement>('.textarea__input')!;
+	return (
+		field.getBoundingClientRect().bottom -
+		Number.parseFloat(getComputedStyle(field).borderBottomWidth)
+	);
+};
+
+/**
+ * Personal text size 200 % (Profil → Anzeige → Textgröße): the text
+ * doubles, the buttons keep their px size (the one-row layout is built on
+ * them) and their icons grow only up to a cap that still fits. Before, the
+ * send button grew to 96 px and covered the maximise button, and the icons
+ * spilled out of their round buttons. The hint wraps and the field grows
+ * until all of it shows; typed text sits centred on the button row.
  */
 export const TextSize200: Story = {
-	name: 'Text size 200 %: icons and send button keep their size',
+	name: 'Text size 200 %: buttons keep their size, icons are capped',
 	globals: { ...desktop1440Globals, textSize: '200' },
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -380,31 +426,154 @@ export const TextSize200: Story = {
 			if (!node) throw new Error('composer not mounted');
 			return node;
 		});
-		await expectComposerOnOneRow(shell);
+		await waitFor(() =>
+			expect(shell.getAttribute('data-one-row')).toBe('true')
+		);
+		await expectToolbarOnOneLine(shell);
 		const send = shell.querySelector<HTMLElement>('.sendButton')!;
 		const sendRect = send.getBoundingClientRect();
 		expect(Math.round(sendRect.width)).toBe(48);
 		expect(Math.round(sendRect.height)).toBe(48);
+		// The plane grew with the text, up to its cap.
 		const plane = send.querySelector('svg')!.getBoundingClientRect();
-		expect(Math.round(plane.width)).toBe(24);
+		expect(Math.round(plane.width)).toBe(32);
 		for (const button of shell.querySelectorAll<HTMLElement>(
 			'.composerToolbar--default .composerToolbar__button'
-		)) {
-			const box = button.getBoundingClientRect();
-			expect(box.right).toBeLessThanOrEqual(sendRect.left);
-			for (const icon of button.querySelectorAll('svg')) {
-				const r = icon.getBoundingClientRect();
-				expect(r.width).toBeLessThanOrEqual(box.width);
-				expect(r.height).toBeLessThanOrEqual(box.height);
-			}
-		}
-		const hint = shell.querySelector<HTMLElement>(
-			'p.is-editor-empty:first-child'
+		))
+			expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+				sendRect.left
+			);
+		expect(iconsOutsideTheirButtons(shell)).toEqual([]);
+		// The whole hint shows: the field grew to its wrapped lines.
+		await waitFor(() =>
+			expect(hintBottom(shell)).toBeLessThanOrEqual(
+				fieldInnerBottom(shell) + 0.5
+			)
+		);
+		// Typed text: one line, centred on the buttons, one 56 px row.
+		const editor = shell.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
 		)!;
-		expect(getComputedStyle(hint, '::before').whiteSpace).toBe('nowrap');
+		await userEvent.click(editor);
+		await userEvent.keyboard('Hallo');
+		await expectComposerOnOneRow(shell);
+		// … and to the pixel: the line's middle on the buttons' middle.
+		const button = shell
+			.querySelector(
+				'.composerToolbar--default .composerToolbar__button'
+			)!
+			.getBoundingClientRect();
+		const text = document.createRange();
+		text.selectNodeContents(shell.querySelector('.ProseMirror')!);
+		const line = text.getBoundingClientRect();
+		expect(
+			Math.abs(
+				(line.top + line.bottom) / 2 - (button.top + button.bottom) / 2
+			)
+		).toBeLessThanOrEqual(1);
+		const prose = shell.querySelector<HTMLElement>('.ProseMirror')!;
+		expect(prose.scrollHeight).toBeLessThanOrEqual(prose.clientHeight);
 	}
 };
 
+/**
+ * A text size change while the composer is open re-decides the one-row
+ * layout: nothing measured in px resizes, so the composer listens to the
+ * root font size. This pane is wide enough for one row at 100 % (160 px of
+ * text room) but not at 200 % (320 px): the bar moves above the text, and
+ * back beside it at 100 %.
+ */
+export const TextSizeSwitchWhileOpen: Story = {
+	name: 'Text size switch: one row re-decided while open',
+	globals: { ...desktop1440Globals, textSize: '100' },
+	render: () => (
+		<div style={{ width: 770 }}>
+			{/* A short hint: it fits at 200 % too, so the field does not
+			    grow and nothing measured in px resizes on the switch. */}
+			<ComposerShell autoFocusEditor={false} placeholder="Nachricht" />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		const field = shell.querySelector<HTMLElement>('.textarea__input')!;
+		// Between the 100 % (≈ 616 px) and the 200 % (≈ 776 px) threshold.
+		expect(field.getBoundingClientRect().width).toBeGreaterThan(630);
+		expect(field.getBoundingClientRect().width).toBeLessThan(760);
+		await waitFor(() =>
+			expect(shell.getAttribute('data-one-row')).toBe('true')
+		);
+		// Let the mount settle (its own late resizes re-measure anyway), so
+		// the switch below is the only change the composer has to notice.
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		try {
+			applyStoryTextSize(200);
+			await waitFor(() =>
+				expect(shell.hasAttribute('data-one-row')).toBe(false)
+			);
+			await expectToolbarOnOneLine(shell);
+			expect(iconsOutsideTheirButtons(shell)).toEqual([]);
+			await waitFor(() =>
+				expect(hintBottom(shell)).toBeLessThanOrEqual(
+					fieldInnerBottom(shell) + 0.5
+				)
+			);
+			applyStoryTextSize(100);
+			await expectComposerOnOneRow(shell);
+		} finally {
+			applyStoryTextSize(100);
+		}
+	}
+};
+
+/**
+ * A long hint on the phone at 200 %: it wraps over several lines and the
+ * field grows until all of it shows (it used to lose everything after the
+ * first line under the field's edge).
+ */
+export const TextSize200PhoneLongHint: Story = {
+	name: 'Text size 200 %: long hint on the phone shows in full',
+	globals: { ...phone390Globals, textSize: '200' },
+	render: () => (
+		<ComposerShell
+			autoFocusEditor={false}
+			placeholder="Etwas vergessen? Senden Sie einfach eine weitere Nachricht."
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const shell = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'.textarea__wrapper-send-message'
+			);
+			if (!node) throw new Error('composer not mounted');
+			return node;
+		});
+		const hint = shell.querySelector<HTMLElement>(
+			'p.is-editor-empty:first-child'
+		)!;
+		const lineHeight = Number.parseFloat(getComputedStyle(hint).lineHeight);
+		// It really wraps …
+		await waitFor(() =>
+			expect(
+				Number.parseFloat(getComputedStyle(hint, '::before').height)
+			).toBeGreaterThan(lineHeight * 1.5)
+		);
+		// … and every line shows.
+		await waitFor(() =>
+			expect(hintBottom(shell)).toBeLessThanOrEqual(
+				fieldInnerBottom(shell) + 0.5
+			)
+		);
+		expect(iconsOutsideTheirButtons(shell)).toEqual([]);
+	}
+};
+
+/** A first drag starts from the visible compact height without focusing both borders. */
 export const CompactComposerFirstDrag: Story = {
 	name: 'First drag starts at compact height',
 	globals: desktop1440Globals,

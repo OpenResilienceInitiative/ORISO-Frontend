@@ -3803,6 +3803,9 @@
 		"sourcePath": "src/resources/img/icons/arrow-forward.svg",
 		"exportNames": ["ArrowForwardIcon"],
 		"usageFiles": [
+			"src/components/calendar/CalendarView.tsx",
+			"src/components/furtherCounselling/FurtherCounsellingNoticeBody.tsx",
+			"src/components/furtherCounselling/RecommendFurtherCounsellingDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/resources/img/icons.ts"
@@ -4336,11 +4339,24 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/caseHandover/CaseHandoverOffer.tsx",
+			"src/components/managePeople/ManagePeopleDialog.tsx",
 			"src/components/notifications/EventNotice.tsx",
 			"src/components/sessionHeader/HeaderPlusMenu.tsx",
-			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/supervisorDialog/SupervisorDialog.tsx"
 		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:case-handover:400",
+		"family": "case-handover",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "case_handover_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/case_handover_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -4485,10 +4501,7 @@
 		"fileName": "chat-agency-house-heart.svg",
 		"sourcePath": "src/resources/img/icons/chat-agency-house-heart.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/message/MessageDisplayName.tsx",
-			"src/components/message/MessageItemComponent.tsx"
-		],
+		"usageFiles": ["src/components/message/AgencyLine.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -5544,7 +5557,6 @@
 		"sourcePath": "src/resources/img/icons/groups.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/calendar/CalendarEntryGlyph.tsx",
 			"src/components/sessionsList/timeline/FutureEntryPill.tsx"
 		],
 		"usage": "app-used"
@@ -5572,10 +5584,7 @@
 		"fileName": "heart.svg",
 		"sourcePath": "src/resources/img/icons/heart.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/message/MessageDisplayName.tsx",
-			"src/components/message/MessageItemComponent.tsx"
-		],
+		"usageFiles": ["src/components/message/AgencyLine.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -5710,6 +5719,19 @@
 		"usage": "catalogued-only"
 	},
 	{
+		"id": "ui-icon:inbox:400",
+		"family": "inbox",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "inbox_outline_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/inbox_outline_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usage": "app-used"
+	},
+	{
 		"id": "sidebar-icon:inbox:outline",
 		"family": "inbox",
 		"state": "outline",
@@ -5719,8 +5741,8 @@
 		"fileName": "inbox_outline.svg",
 		"sourcePath": "src/resources/img/icons/inbox_outline.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:inbox:base",
@@ -6725,6 +6747,19 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:profil:400",
+		"family": "profil",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "profil_outline_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/profil_outline_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usage": "app-used"
+	},
+	{
 		"id": "sidebar-icon:profil:outline",
 		"family": "profil",
 		"state": "outline",
@@ -6736,8 +6771,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/navigationSidebarIcons.tsx",
-			"src/components/app/RouterConfig.tsx",
-			"src/components/sessionMenu/SessionMenu.tsx"
+			"src/components/app/RouterConfig.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -6947,6 +6981,7 @@
 		"sourcePath": "src/resources/img/icons/self-help-group.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/CalendarEntryGlyph.tsx",
 			"src/components/conversationCreate/circle/CircleSettingsView.tsx",
 			"src/components/conversationCreate/CreateConversationView.tsx"
 		],
@@ -7540,6 +7575,7 @@
 		"sourcePath": "src/resources/img/icons/team-chat-3p.svg",
 		"exportNames": ["SpeechBubbleTeamIcon"],
 		"usageFiles": [
+			"src/components/calendar/CalendarEntryGlyph.tsx",
 			"src/components/chatStage/ChannelMenu.tsx",
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
@@ -8076,6 +8112,7 @@
 			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
 			"src/components/m3Dialog/M3Dialog.tsx",
+			"src/components/managePeople/ManagePeopleDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/EventNotice.tsx",

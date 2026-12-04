@@ -335,6 +335,7 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 		margin-bottom: -1px;
 
 		.sendButton {
+			/*! text-size: fixed-box - the box's send corner, like the composer's */
 			height: 100%;
 			min-height: 40px;
 			border-bottom-right-radius: 16px;
@@ -714,14 +715,16 @@ $selection-reply-elevation: 0 4px 12px rgba(0, 0, 0, 0.12);
 
 	// The composer's own send shape, docked in the box's top-right notch.
 	.sendButton {
+		/*! text-size: fixed-box - the box's top-right notch is built around 40 px */
 		width: 40px;
 		height: 40px;
 		border-radius: 0 4px 0 20px;
 
 		// Frank (24 Nov): a lighter send glyph than the composer's 24px.
+		// Grows with the text size, capped inside the fixed 40 px button.
 		svg {
-			width: 20px;
-			height: 20px;
+			width: min(1.25rem, 26px);
+			height: min(1.25rem, 26px);
 		}
 	}
 }
