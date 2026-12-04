@@ -502,16 +502,25 @@ describe('MatrixRoomHistoryKeyTransfer', () => {
 				]
 			])
 		);
-		harness.client.encryptAndSendToDevice.mockImplementation(
-			(_type: string, targets: Array<{ deviceId: string }>) =>
-				targets[0]?.deviceId === 'BROKEN'
+		// Like the Rust SDK: one device without an Olm session fails the whole
+		// encryption call, not just its own message.
+		const encrypt =
+			harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+		harness.crypto.encryptToDeviceMessages.mockImplementation(
+			(
+				type: string,
+				devices: Array<{ deviceId: string }>,
+				payload: object
+			) =>
+				devices.some((device) => device.deviceId === 'BROKEN')
 					? Promise.reject(new Error('missing Olm session'))
-					: Promise.resolve()
+					: encrypt(type, devices as any, payload)
 		);
 		const service = new MatrixRoomHistoryKeyTransfer();
 		service.initialize(harness.client as any);
 
 		await expect(service.requestKeys(ROOM_ID)).resolves.toBe(true);
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(1);
 		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledWith(
 			'org.oriso.room_history_key_request',
 			[{ userId: PEER, deviceId: 'ASKER1' }],
@@ -2542,6 +2551,71 @@ describe('automatic history-key requests (B10)', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it("sends one batch for all of a member's devices, not one request per device", async () => {
+		const harness = buildHarness();
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(20)]])
+		);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+		const requested = vi.fn();
+		window.addEventListener(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, requested);
+		try {
+			expect(await service.requestKeys(ROOM_ID)).toBe(true);
+		} finally {
+			window.removeEventListener(
+				MATRIX_HISTORY_KEYS_REQUESTED_EVENT,
+				requested
+			);
+		}
+
+		// One Olm session check and one queued batch, for all 20 devices.
+		expect(harness.crypto.encryptToDeviceMessages).toHaveBeenCalledTimes(1);
+		expect(harness.client.queueToDevice).toHaveBeenCalledTimes(1);
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(1);
+		expect(
+			harness.client.encryptAndSendToDevice.mock.calls[0][1]
+		).toHaveLength(20);
+		expect(requested.mock.calls[0][0].detail).toMatchObject({
+			targetCount: 20,
+			attemptedTargetCount: 20
+		});
+	});
+
+	it('counts only the devices the SDK actually queued', async () => {
+		const harness = buildHarness();
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(3)]])
+		);
+		const encrypt =
+			harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+		// The SDK leaves a device it does not know out of the batch.
+		harness.crypto.encryptToDeviceMessages.mockImplementation(
+			(type: string, list: any[], payload: object) =>
+				encrypt(
+					type,
+					list.filter((device) => device.deviceId !== 'ASKER2'),
+					payload
+				)
+		);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+		const requested = vi.fn();
+		window.addEventListener(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, requested);
+		try {
+			expect(await service.requestKeys(ROOM_ID)).toBe(true);
+		} finally {
+			window.removeEventListener(
+				MATRIX_HISTORY_KEYS_REQUESTED_EVENT,
+				requested
+			);
+		}
+		expect(requested.mock.calls[0][0].detail).toMatchObject({
+			targetCount: 2,
+			attemptedTargetCount: 3
+		});
 	});
 
 	it('sends automatic requests for several rooms one room at a time', async () => {

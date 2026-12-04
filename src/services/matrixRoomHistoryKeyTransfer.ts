@@ -804,6 +804,58 @@ export class MatrixRoomHistoryKeyTransfer {
 		}
 	};
 
+	/**
+	 * Encrypts one request for a user's devices in one call and queues it as
+	 * one batch. Per device (as before B10) every call ran the SDK's Olm
+	 * session check for all of that user's devices, one call at a time.
+	 */
+	private async encryptAndQueue(
+		client: MatrixClient,
+		crypto: CryptoApi,
+		devices: Target[],
+		content: KeyRequest
+	): Promise<Target[]> {
+		let batch: Awaited<ReturnType<CryptoApi['encryptToDeviceMessages']>>;
+		try {
+			batch = await crypto.encryptToDeviceMessages(
+				KEY_REQUEST_EVENT,
+				devices,
+				content
+			);
+		} catch (error) {
+			// The SDK fails the whole call when one device has no Olm session.
+			// The others still get the request, one by one.
+			if (devices.length === 1) throw error;
+			const parts = await Promise.allSettled(
+				devices.map((device) =>
+					crypto.encryptToDeviceMessages(
+						KEY_REQUEST_EVENT,
+						[device],
+						content
+					)
+				)
+			);
+			const done = parts.flatMap((part) =>
+				part.status === 'fulfilled' ? [part.value] : []
+			);
+			if (done.length === 0) throw error;
+			batch = {
+				eventType: done[0].eventType,
+				batch: done.flatMap((part) => part.batch)
+			};
+		}
+		const wanted = new Set(devices.map(targetKey));
+		const messages = batch.batch.filter((message) =>
+			wanted.has(targetKey(message))
+		);
+		if (messages.length === 0) return [];
+		await client.queueToDevice({
+			eventType: batch.eventType,
+			batch: messages
+		});
+		return messages.map(({ userId, deviceId }) => ({ userId, deviceId }));
+	}
+
 	private async sendRequest(
 		roomId: string,
 		options: {
@@ -992,19 +1044,32 @@ export class MatrixRoomHistoryKeyTransfer {
 				requester_device_id: deviceId,
 				...(reason ? { reason } : {})
 			};
-			const deliveryResults = await Promise.allSettled(
-				deliverable.map((target) =>
-					client.encryptAndSendToDevice(
-						KEY_REQUEST_EVENT,
-						[target],
-						requestContent
-					)
-				)
+			// One batch per member, one member after another: a call's media
+			// key waits for at most one member's Olm session check (FE#1828).
+			const byUser = new Map<string, Target[]>();
+			deliverable.forEach((target) =>
+				byUser.set(target.userId, [
+					...(byUser.get(target.userId) || []),
+					target
+				])
 			);
+			const delivered: Target[] = [];
+			for (const devices of byUser.values()) {
+				if (!isCurrentRequest()) return false;
+				try {
+					delivered.push(
+						...(await this.encryptAndQueue(
+							client,
+							crypto,
+							devices,
+							requestContent
+						))
+					);
+				} catch {
+					// This member's devices did not get it; the others still may.
+				}
+			}
 			if (!isCurrentRequest()) return false;
-			const delivered = deliverable.filter(
-				(_, index) => deliveryResults[index].status === 'fulfilled'
-			);
 			if (delivered.length === 0) {
 				// Nothing arrived, so the person may retry at once.
 				const cooldown = reasoned
