@@ -29,7 +29,11 @@ import {
 
 export interface HandoverStep {
 	key: string;
-	artwork: RegistrationArtworkEntry;
+	/** Absent: the card has no picture. */
+	artwork?: RegistrationArtworkEntry;
+	/** Already translated; wins over the i18n keys. */
+	title?: string;
+	text?: string;
 	/** i18n keys; default to the registration's `registration.handover.steps.<key>`. */
 	titleKey?: string;
 	textKey?: string;
@@ -162,13 +166,18 @@ export const HandoverCarousel = ({
 	const [activeIndex, setActiveIndex] = useState(0);
 	const selectDotRef = useRef<((index: number) => void) | null>(null);
 	const settledCount = useRef(0);
+	const pictureCount = steps.filter((step) => step.artwork).length;
 
 	const noteSettled = useCallback(() => {
 		settledCount.current += 1;
-		if (settledCount.current >= steps.length) {
+		if (settledCount.current >= pictureCount) {
 			onArtworkSettled?.();
 		}
-	}, [onArtworkSettled, steps.length]);
+	}, [onArtworkSettled, pictureCount]);
+
+	useEffect(() => {
+		if (pictureCount === 0) onArtworkSettled?.();
+	}, [onArtworkSettled, pictureCount]);
 
 	useEffect(() => {
 		const track = trackRef.current;
@@ -537,36 +546,42 @@ export const HandoverCarousel = ({
 									bgcolor: registrationMd3.surfaceContainer
 								}}
 							>
-								<Box
-									component="img"
-									src={step.artwork.src}
-									alt={
-										step.altKey || step.altFallback
-											? t(
-													step.altKey ??
-														`registration.handover.steps.${step.key}.alt`,
-													step.altFallback ?? ''
-												)
-											: ''
-									}
-									// Card 1 is what everyone sees; 2 and 3 are one
-									// swipe away and can wait for spare bandwidth.
-									loading={index === 0 ? 'eager' : 'lazy'}
-									fetchPriority={index === 0 ? 'high' : 'low'}
-									decoding="async"
-									onLoad={noteSettled}
-									onError={noteSettled}
-									sx={{
-										width: '100%',
-										height: '100%',
-										objectFit: artworkFit(step.artwork),
-										p: step.artwork.pending ? rem(40) : 0,
-										opacity: step.artwork.pending
-											? 0.45
-											: 1,
-										display: 'block'
-									}}
-								/>
+								{step.artwork && (
+									<Box
+										component="img"
+										src={step.artwork.src}
+										alt={
+											step.altKey || step.altFallback
+												? t(
+														step.altKey ??
+															`registration.handover.steps.${step.key}.alt`,
+														step.altFallback ?? ''
+													)
+												: ''
+										}
+										// Card 1 is what everyone sees; 2 and 3 are one
+										// swipe away and can wait for spare bandwidth.
+										loading={index === 0 ? 'eager' : 'lazy'}
+										fetchPriority={
+											index === 0 ? 'high' : 'low'
+										}
+										decoding="async"
+										onLoad={noteSettled}
+										onError={noteSettled}
+										sx={{
+											width: '100%',
+											height: '100%',
+											objectFit: artworkFit(step.artwork),
+											p: step.artwork.pending
+												? rem(40)
+												: 0,
+											opacity: step.artwork.pending
+												? 0.45
+												: 1,
+											display: 'block'
+										}}
+									/>
+								)}
 								<Box
 									component="span"
 									aria-hidden
@@ -620,10 +635,11 @@ export const HandoverCarousel = ({
 										color: registrationMd3.onSurface
 									}}
 								>
-									{t(
-										step.titleKey ??
-											`registration.handover.steps.${step.key}.title`
-									)}
+									{step.title ??
+										t(
+											step.titleKey ??
+												`registration.handover.steps.${step.key}.title`
+										)}
 								</Typography>
 								<Typography
 									sx={{
@@ -646,10 +662,11 @@ export const HandoverCarousel = ({
 										overflow: 'hidden'
 									}}
 								>
-									{t(
-										step.textKey ??
-											`registration.handover.steps.${step.key}.text`
-									)}
+									{step.text ??
+										t(
+											step.textKey ??
+												`registration.handover.steps.${step.key}.text`
+										)}
 								</Typography>
 							</Box>
 						</Box>

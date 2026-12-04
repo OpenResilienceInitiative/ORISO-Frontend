@@ -30,6 +30,10 @@ import {
 	toHandoverDepartment
 } from '../app/registrationLoader/handoverDepartment';
 import {
+	rememberJourneyHandover,
+	useJourneyHandoverCopy
+} from '../app/registrationLoader/journeyHandover';
+import {
 	markHandoverMilestone,
 	resetHandoverProgress
 } from '../app/registrationLoader/handoverProgress';
@@ -345,6 +349,9 @@ export const Registration = () => {
 	/* Someone joining the group through the steps sees the group's words
 	   while the registration runs, not the counselling enquiry's (#1499). */
 	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const journeyHandoverCopy = useJourneyHandoverCopy(
+		checkInJourney?.handover
+	);
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
 	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
@@ -844,6 +851,7 @@ export const Registration = () => {
 		});
 		/* The app after the load shows the same words as this frame (#1219). */
 		rememberHandoverGroupJoin(Boolean(groupJoin));
+		rememberJourneyHandover(groupJoin ? null : checkInJourney?.handover);
 		/* Everything after a login that worked — the first one after the
 		   registration or a repeated one (#1941). */
 		const enterApp = async () => {
@@ -1149,7 +1157,9 @@ export const Registration = () => {
 				forcedState="preparing"
 				onEnter={() => undefined}
 				department={handoverDepartment}
-				copy={joinsTheGroup ? groupJoinHandoverCopy : undefined}
+				copy={
+					joinsTheGroup ? groupJoinHandoverCopy : journeyHandoverCopy
+				}
 				closing={joinsTheGroup ? null : undefined}
 			/>
 		);
