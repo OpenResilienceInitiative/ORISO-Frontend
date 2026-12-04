@@ -1646,12 +1646,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "WebRTC ve LiveKit ile Element Call",
+				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
 				"stepsHeadline": "Görüntülü arama nasıl çalışır",
 				"troubleshootingHeadline": "Bir şey çalışmazsa",
 				"asker": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Çevrimiçi danışmanlığı her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
@@ -1661,11 +1661,11 @@
 				},
 				"consultant": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Danışmanlığı ORISO'da her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
-						"call": "Görüntülü aramayı sohbette başlatın. Element Call aramayı otomatik olarak açar.",
+						"call": "Görüntülü aramayı sohbette başlatın. Arama otomatik olarak açılır.",
 						"copyLink": "Giriş bağlantısını başka bir cihazda açmak isterseniz buradan kopyalayın:"
 					}
 				},
