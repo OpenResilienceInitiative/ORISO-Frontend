@@ -1818,9 +1818,13 @@ export const Calendar: Story = {
 		await step('8: Add the practice appointment', async () => {
 			await expectStep(8, of);
 			const dialog = await calendarDialog('calendar-appointment-dialog');
-			await expect(
-				within(dialog).getByTestId('calendar-appointment-save')
-			).toHaveTextContent('Anlegen');
+			const add = within(dialog).getByTestId('calendar-appointment-save');
+			await expect(add).toHaveTextContent('Anlegen');
+			await waitFor(() => expect(add).toHaveFocus(), SLOW);
+			await expect(within(dialog).getByRole('combobox')).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
 			await enterPracticeAppointment();
 		});
 		await step(
@@ -2084,34 +2088,6 @@ export const CalendarNavigation: Story = {
 	play: async () => {
 		await startCalendarFromHelp();
 		await expect(await target('nav-calendar')).toBeVisible();
-	}
-};
-
-export const CalendarAppointmentAdd: Story = {
-	name: 'Kalender · Übungstermin anlegen',
-	play: async () => {
-		await startCalendarFromHelp();
-		await userEvent.click(await target('nav-calendar'));
-		await expectStep(3, 18);
-		await next();
-		await expectStep(4, 18);
-		await userEvent.click(await target('calendar-create'));
-		await expectStep(5, 18);
-		const dialog = await calendarDialog('calendar-appointment-dialog');
-		await selectPracticeCalendarConversation(dialog);
-		await next();
-		await expectStep(6, 18);
-		await next();
-		await expectStep(7, 18);
-		await next();
-		await expectStep(8, 18);
-		const add = within(dialog).getByTestId('calendar-appointment-save');
-		await expect(add).toHaveTextContent('Anlegen');
-		await waitFor(() => expect(add).toHaveFocus(), SLOW);
-		await expect(within(dialog).getByRole('combobox')).toHaveAttribute(
-			'aria-expanded',
-			'false'
-		);
 	}
 };
 
