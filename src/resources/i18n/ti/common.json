@@ -1197,6 +1197,7 @@
 					"veryLate": "ኣዝዩ ደንጉዩ"
 				},
 				"dogMinutes": "{{value}} ናይ ከልቢ ደቓይቕ",
+				"ended": "እዚ ናይ ዝርርብ ጉጅለ ተወዲኡ ኣሎ።",
 				"romanMinutes": "{{value}} ደቓይቕ",
 				"rulesLabel": "ሕግታት ቻት"
 			},
@@ -1243,6 +1244,7 @@
 		},
 		"listItem": {
 			"activeLabel": "ንቑሕ",
+			"endedLabel": "ተወዲኡ",
 			"subjectEmpty": {
 				"other": "እቲ ቻት ተፈጢሩ ኣሎ።",
 				"self": "እቲ ቻት ፈጢርካዮ ኣለኻ።"

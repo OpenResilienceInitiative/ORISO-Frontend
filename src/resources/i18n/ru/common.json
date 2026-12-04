@@ -1228,6 +1228,7 @@
 					"veryLate": "с сильным опозданием"
 				},
 				"dogMinutes": "{{value}} собачьих минут",
+				"ended": "Эта групповая встреча завершена.",
 				"romanMinutes": "{{value}} минут",
 				"rulesLabel": "Правила чата"
 			},
@@ -1274,6 +1275,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Активный",
+			"endedLabel": "Завершён",
 			"subjectEmpty": {
 				"other": "Чат был создан.",
 				"self": "Вы создали чат."

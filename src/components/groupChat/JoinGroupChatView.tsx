@@ -490,7 +490,7 @@ export const JoinGroupChatView = ({
 			activeSession.item.groupChatRulesTranslations
 	});
 	const groupChatRules = authorContent.rules;
-	const { plannedStart, upcomingDates, series, durationMinutes } =
+	const { plannedStart, upcomingDates, series, durationMinutes, endsAt } =
 		useGroupWaitingRoomSchedule(activeSession.item);
 	const { showCountdown, showRules, showRulesHeadline } =
 		getGroupChatWaitingAreaVisibility(activeSession, plannedStart);
@@ -582,6 +582,7 @@ export const JoinGroupChatView = ({
 					agencyName={item.assignedAgencies?.[0]?.name}
 					agencyId={item.assignedAgencies?.[0]?.id}
 					plannedStart={plannedStart}
+					endsAt={endsAt}
 					upcomingDates={upcomingDates}
 					series={series}
 					durationMinutes={durationMinutes}

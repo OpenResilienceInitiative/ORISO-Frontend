@@ -1278,6 +1278,7 @@
 		"join": {
 			"timeConversions": "Spielerische Zeitangaben",
 			"waitingArea": {
+				"catMinutes": "{{value}} Katzenminuten",
 				"countdown": {
 					"cardBack": "Zurück zur Uhr",
 					"cardNext": "Nächste Seite",
@@ -1316,7 +1317,6 @@
 					"unitMinutes": "Minuten",
 					"unitSeconds": "Sekunden"
 				},
-				"catMinutes": "{{value}} Katzenminuten",
 				"discomfort": {
 					"late": "verspätet",
 					"onTime": "pünktlich",
@@ -1324,6 +1324,7 @@
 					"veryLate": "stark verspätet"
 				},
 				"dogMinutes": "{{value}} Hundeminuten",
+				"ended": "Dieser Gesprächskreis ist beendet.",
 				"romanMinutes": "{{value}} Minuten",
 				"rulesLabel": "Chat-Regeln"
 			},
@@ -1370,6 +1371,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Aktiv",
+			"endedLabel": "Beendet",
 			"subjectEmpty": {
 				"other": "Der Chat wurde erstellt.",
 				"self": "Sie haben den Chat erstellt."

@@ -1223,6 +1223,7 @@
 					"veryLate": "çok gecikmeli"
 				},
 				"dogMinutes": "{{value}} köpek dakikası",
+				"ended": "Bu sohbet grubu sona erdi.",
 				"romanMinutes": "{{value}} dakika",
 				"rulesLabel": "Sohbet kuralları"
 			},
@@ -1269,6 +1270,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Aktif",
+			"endedLabel": "Sona erdi",
 			"subjectEmpty": {
 				"other": "Sohbet oluşturuldu.",
 				"self": "Sohbeti oluşturdunuz."
