@@ -56,6 +56,11 @@ import { markCallAutoJoin } from './waitingAdmission/callAutoJoin';
 import { useAfterDelay } from './waitingAdmission/useAfterDelay';
 import { askCallDevicesWhileWaiting } from './waitingAdmission/askCallDevices';
 import {
+	JOIN_REFUSAL_TEXT,
+	joinRefusalOf,
+	type JoinRefusal
+} from './joinRefusal';
+import {
 	isPracticeMode,
 	leavePracticeCall,
 	openPracticeCallStage,
@@ -112,6 +117,22 @@ export const JoinGroupChatView = ({
 	const [removedByServer, setRemovedByServer] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
 	const isAsker = hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	/* #2237 (Frank, 2026-11-12): in an audio or video group the advice seeker
+	   agrees while waiting, even before the start, and then waits. A
+	   moderator in the group's running call sees them and lets them in; that
+	   click is the only one: the group is joined here and its running call
+	   joins by itself once the chat is open (`callAutoJoin`). Text groups
+	   keep "agree and join". */
+	const callGroup =
+		isAsker &&
+		(activeSession.item.modality === 'VIDEO' ||
+			activeSession.item.modality === 'AUDIO');
+	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
+	/* Dev, 4 Dec 2026: a refusal that is no error says what is true. Without
+	   access the way in stays shut; an admission that ran out puts the
+	   person back into the waiting room (`admissionAttempt`). */
+	const [joinRefusal, setJoinRefusal] = useState<JoinRefusal>();
+	const [admissionAttempt, setAdmissionAttempt] = useState(0);
 	const callerBan = useGroupCallerBan({
 		askerId:
 			isAsker &&
@@ -385,6 +406,22 @@ export const JoinGroupChatView = ({
 					notifications.addNotification(notice);
 					return false;
 				}
+				const refusal =
+					groupChatApiCall === GROUP_CHAT_API.JOIN
+						? joinRefusalOf(error)
+						: undefined;
+				if (refusal === 'noAccess') {
+					setWaitingForAdmission(false);
+					setJoinRefusal(refusal);
+					return false;
+				}
+				// Only where the person can wait again: a call circle.
+				if (refusal === 'admissionExpired' && callGroup) {
+					setJoinRefusal(refusal);
+					setWaitingForAdmission(true);
+					setAdmissionAttempt((attempt) => attempt + 1);
+					return false;
+				}
 				setOverlayItem(startJoinGroupChatErrorOverlay);
 				setOverlayActive(true);
 				return false;
@@ -394,23 +431,20 @@ export const JoinGroupChatView = ({
 			});
 	};
 
-	/* #2237 (Frank, 2026-11-12): in an audio or video group the advice seeker
-	   agrees while waiting, even before the start, and then waits. A
-	   moderator in the group's running call sees them and lets them in; that
-	   click is the only one: the group is joined here and its running call
-	   joins by itself once the chat is open (`callAutoJoin`). Text groups
-	   keep "agree and join". */
-	const callGroup =
-		isAsker &&
-		(activeSession.item.modality === 'VIDEO' ||
-			activeSession.item.modality === 'AUDIO');
-	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
+	const noAccess = joinRefusal === 'noAccess';
 	useGroupWaitingAdmission({
 		chatId: activeSession.item.id,
-		enabled: callGroup && waitingForAdmission && !joinBlockedByBan,
+		enabled:
+			callGroup && waitingForAdmission && !joinBlockedByBan && !noAccess,
+		attempt: admissionAttempt,
 		onAdmitted: () => {
 			markCallAutoJoin(activeSession.item.id);
 			void handleButtonClick();
+		},
+		// Not invited: nobody would ever let the person in.
+		onRefused: () => {
+			setWaitingForAdmission(false);
+			setJoinRefusal('noAccess');
 		}
 	});
 	const waitedAMinute = useAfterDelay(
@@ -418,6 +452,7 @@ export const JoinGroupChatView = ({
 		60_000
 	);
 	const handleRoomJoin = (): Promise<unknown> | false => {
+		if (noAccess) return false;
 		if (!callGroup) return handleButtonClick();
 		if (joinBlockedByBan) return false;
 		/* The consent click is the gesture: camera and microphone are asked
@@ -556,12 +591,15 @@ export const JoinGroupChatView = ({
 					active={Boolean(item.active)}
 					joinBlocked={
 						joinBlockedByBan ||
+						noAccess ||
 						bannedUsers.includes(userData.userName)
 					}
 					joinNotice={
 						callerBan === 'BANNED'
 							? translate('groupChat.removed.overlay.headline')
-							: undefined
+							: joinRefusal
+								? translate(JOIN_REFUSAL_TEXT[joinRefusal])
+								: undefined
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}
@@ -710,6 +748,28 @@ export const JoinGroupChatView = ({
 			</div>
 
 			{overlays}
+			{/* The plain view has no bar to say it in (the room above
+			    says it next to its shut "Beitreten"). */}
+			{noAccess && (
+				<Overlay
+					item={{
+						svg: XIcon,
+						illustrationBackground: 'large',
+						headline: translate(JOIN_REFUSAL_TEXT.noAccess),
+						buttonSet: [
+							{
+								label: translate(
+									'groupChat.joinError.overlay.buttonLabel'
+								),
+								function: OVERLAY_FUNCTIONS.CLOSE,
+								type: BUTTON_TYPES.PRIMARY
+							}
+						]
+					}}
+					handleOverlay={() => setJoinRefusal(undefined)}
+					handleOverlayClose={() => setJoinRefusal(undefined)}
+				/>
+			)}
 		</div>
 	);
 };

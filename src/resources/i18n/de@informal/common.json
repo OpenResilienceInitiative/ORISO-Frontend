@@ -310,6 +310,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Dein Einlass ist abgelaufen. Du wartest wieder, bis die Gruppenleitung dich hereinlässt.",
+			"noAccess": "An dieser Gruppe kannst du nur mit einer Einladung teilnehmen.",
 			"overlay": {
 				"headline": "Es ist ein Fehler aufgetreten. Bitte versuche es erneut."
 			}
