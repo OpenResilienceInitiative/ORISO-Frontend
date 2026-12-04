@@ -97,6 +97,9 @@ describe('Keycloak Tokens', () => {
 		for (let check = 0; check < 3; check++) {
 			waitForTokenProcessing();
 
+			// A lazy chunk still loading (the session view) would time out
+			// in this many-minute tick and fail the spec with a ChunkLoadError.
+			waitForBootChunks();
 			cy.tick(
 				authTokenJson.expires_in * 1000 - RENEW_BEFORE_EXPIRY_IN_MS
 			);

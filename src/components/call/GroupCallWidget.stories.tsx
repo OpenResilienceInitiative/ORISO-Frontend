@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { APP_ORISO_FIGMA_URL } from '../storybookDesignLinks';
+import { phone390Globals } from '../message/messageStoryShell';
 import { appConfig, setAppConfig } from '../../utils/appConfig';
 import {
 	GroupCallStoryHarness,
@@ -337,4 +338,31 @@ export const ConnectingInDarkScheme: Story = {
 		display: { scheme: 'dark', contrast: 'standard' }
 	},
 	globals: { scheme: 'dark', contrast: 'standard' }
+};
+
+/**
+ * #2793: an audio-only call on a phone. Floating (the call's own header
+ * button, S10) it is the compact strip at the top, the panel's button the
+ * size of the "More" button; it grows to the large panel once anyone shows a
+ * camera or a screen (`org.oriso.call.media_state`, see `callPanelSize.ts`).
+ * The floating state needs the call itself to ask for it, so this story
+ * shows the call before that; the harness test covers the strip.
+ */
+export const ActiveAudioCallPhone: Story = {
+	args: { mode: 'active', isVideo: false },
+	globals: phone390Globals,
+	beforeEach: withHostChrome(true),
+	play: async ({ canvasElement }) => {
+		await waitFor(
+			() => {
+				expect(
+					canvasElement.querySelector('.element-call-iframe')
+				).toBeTruthy();
+				expect(
+					canvasElement.querySelector('.group-call-widget--mobile')
+				).toBeTruthy();
+			},
+			{ timeout: 5000 }
+		);
+	}
 };

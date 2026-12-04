@@ -260,6 +260,38 @@ describe('resolveComposerShortcutAction', () => {
 		).toBe('newline');
 	});
 
+	it('Shift+Enter sends too where Enter makes a new line', () => {
+		for (const send of [
+			SEND_BINDING_ALT_ENTER,
+			SEND_BINDING_PRIMARY_ENTER
+		]) {
+			expect(
+				resolveComposerShortcutAction(
+					evt({ key: 'Enter', shiftKey: true }),
+					prefs(send),
+					'windows'
+				)
+			).toBe('send');
+		}
+	});
+
+	it('Shift+Enter stays a new line where the person chose it for that', () => {
+		const p: KeyboardShortcutPreferencesV1 = {
+			version: 1,
+			bindings: {
+				'chat.sendMessage': SEND_BINDING_ALT_ENTER,
+				'chat.insertNewLine': { key: 'Enter', shift: true }
+			}
+		};
+		expect(
+			resolveComposerShortcutAction(
+				evt({ key: 'Enter', shiftKey: true }),
+				p,
+				'linux'
+			)
+		).toBe('newline');
+	});
+
 	it('ignores disabled, sending, suggestions, IME', () => {
 		const p = prefs(SEND_BINDING_ENTER);
 		expect(

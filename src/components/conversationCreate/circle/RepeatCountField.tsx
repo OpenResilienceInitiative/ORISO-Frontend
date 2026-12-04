@@ -12,6 +12,7 @@ import {
 } from '../../groupChat/groupChatRepeatLabel';
 import { SplitButton } from '../../splitButton/SplitButton';
 import { RowMenu } from '../RowMenu';
+import { modalRootOf } from '../anchoredMenu';
 import './repeatCountField.styles.scss';
 
 /**
@@ -72,6 +73,9 @@ export const RepeatCountField = ({
 	const anchorRef = useRef<HTMLDivElement | null>(null);
 	// The menu the ▲ press opened asks for an interval only.
 	const [seriesOnly, setSeriesOnly] = useState(false);
+	/* In a dialog (the calendar's circle) the menu opens inside it, not
+	   under its backdrop where no interval could be picked (Dev, 2026-12-03). */
+	const [menuRoot, setMenuRoot] = useState<Element | null>(null);
 	const fieldLabel = translate('groupChat.circle.rows.repeatLabel');
 	const isSeries = repeatCount > 1;
 
@@ -83,6 +87,7 @@ export const RepeatCountField = ({
 
 	const openMenu = (onlySeries: boolean) => {
 		setSeriesOnly(onlySeries);
+		setMenuRoot(modalRootOf(anchorRef.current));
 		onOpenChange(true);
 	};
 
@@ -174,6 +179,7 @@ export const RepeatCountField = ({
 					onClose={() => onOpenChange(false)}
 					label={fieldLabel}
 					preferredHeight={seriesOnly ? undefined : FULL_MENU_HEIGHT}
+					container={menuRoot}
 				/>
 			)}
 		</>

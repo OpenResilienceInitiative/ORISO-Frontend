@@ -36,7 +36,18 @@ describe('buildInitialAuthorContent', () => {
 		expect(draft.sourceLanguage).toBe('de');
 		expect(draft.groupChatRulesTranslations.de).toHaveLength(2);
 		expect(draft.groupChatRulesTranslations.en).toHaveLength(2);
-		expect(draft.hintMessageTranslations).toEqual({ de: '', en: '' });
+		expect(draft.hintMessageTranslations.de).toMatch(/^Willkommen/);
+		expect(draft.hintMessageTranslations.en).toMatch(/^Welcome/);
+	});
+
+	it('greets and rules in German for the informal German too', () => {
+		const draft = buildInitialAuthorContent(['de@informal']);
+		expect(draft.hintMessageTranslations['de@informal']).toMatch(
+			/^Willkommen/
+		);
+		expect(draft.groupChatRulesTranslations['de@informal'][0]).toMatch(
+			/^Sprich/
+		);
 	});
 
 	it('defaults to German when no languages are active', () => {

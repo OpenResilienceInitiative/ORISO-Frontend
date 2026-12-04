@@ -2186,6 +2186,53 @@ describe('useElementCallWidget', () => {
 			});
 		});
 
+		describe('#211 review: the share button over the call', () => {
+			const HOST_SHARE = 'org.oriso.call.host_share';
+			const sends = (api: any) =>
+				api.transport.send.mock.calls.filter(
+					(call: unknown[]) => call[0] === HOST_SHARE
+				);
+
+			it('tells the call whether it is shown, once ready and on a change', async () => {
+				const { api, rerender } = await mount({
+					hostShareShown: false
+				});
+				act(() => api.emit('ready', new CustomEvent('ready')));
+				expect(sends(api)).toEqual([[HOST_SHARE, { shown: false }]]);
+				rerender({ hostShareShown: true });
+				expect(sends(api).at(-1)).toEqual([
+					HOST_SHARE,
+					{ shown: true }
+				]);
+				rerender({ hostShareShown: true });
+				expect(sends(api)).toHaveLength(2);
+			});
+
+			it('says nothing for null', async () => {
+				const { api } = await mount({});
+				act(() => api.emit('ready', new CustomEvent('ready')));
+				expect(sends(api)).toHaveLength(0);
+			});
+
+			it('takes the place the call asks for, and refuses an unknown one', async () => {
+				const onHostSharePlace = vi.fn();
+				const { api } = await mount({ onHostSharePlace });
+				const ok = request(api, 'org.oriso.call.host_share_place', {
+					place: 'header'
+				});
+				expect(ok.event.defaultPrevented).toBe(true);
+				expect(onHostSharePlace).toHaveBeenLastCalledWith('header');
+				expect(api.transport.reply).toHaveBeenCalledWith(ok.detail, {});
+				const bad = request(api, 'org.oriso.call.host_share_place', {
+					place: 'middle'
+				});
+				expect(onHostSharePlace).toHaveBeenCalledOnce();
+				expect(api.transport.reply).toHaveBeenCalledWith(bad.detail, {
+					error: expect.anything()
+				});
+			});
+		});
+
 		it('sends no counsellor list when the host gives none', async () => {
 			const { api } = await mount({});
 			act(() => api.emit('ready', new CustomEvent('ready')));

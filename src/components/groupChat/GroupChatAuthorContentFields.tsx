@@ -13,6 +13,7 @@ import {
 } from './groupChatAuthorContent';
 import { OrisoTextarea } from '../form/OrisoTextarea';
 import { RuleChipsEditor } from './RuleChipsEditor';
+import { languageName } from '../../utils/languageName';
 import '../button/button.styles.scss';
 
 interface GroupChatAuthorContentFieldsProps {
@@ -32,7 +33,10 @@ export const GroupChatAuthorContentFields = ({
 	onChange,
 	translationAvailable = true
 }: GroupChatAuthorContentFieldsProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	/* "Deutsch", "Englisch" — not the bare codes "DE", "EN" (Dev, 2026-12-03). */
+	const nameOf = (language: string) =>
+		languageName(language, i18n.resolvedLanguage || i18n.language);
 	/*
 	 * Languages the author dropped from this circle via the chip's remove
 	 * control (Figma 8467-27977). Tenant configuration is untouched; only this
@@ -214,7 +218,7 @@ export const GroupChatAuthorContentFields = ({
 									}
 								>
 									{isSelected && <GlobeIcon aria-hidden />}
-									{language.toUpperCase()}
+									{nameOf(language)}
 								</button>
 								{/*
 								 * The source language carries the text every
@@ -232,8 +236,7 @@ export const GroupChatAuthorContentFields = ({
 											aria-label={t(
 												'groupChat.create.authorContent.removeLanguage',
 												{
-													language:
-														language.toUpperCase()
+													language: nameOf(language)
 												}
 											)}
 											onClick={() =>

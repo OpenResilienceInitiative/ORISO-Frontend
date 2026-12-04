@@ -50,6 +50,8 @@ export type StageProps = {
 	/** Extra prefill, e.g. a stored repeat count and interval. */
 	prefill?: Partial<CircleSettingsPrefill>;
 	editChatId?: number;
+	/** Topics the counsellor offers; default four. */
+	topics?: string[];
 };
 
 const Rail = ({ layout }: { layout: 'desktop' | 'mobile' }) => {
@@ -119,7 +121,8 @@ const CreateCard = ({
 	people,
 	activeLanguages,
 	prefill,
-	editChatId
+	editChatId,
+	topics
 }: StageProps) => {
 	const { t } = useTranslation();
 	const compact = layout === 'mobile';
@@ -132,7 +135,11 @@ const CreateCard = ({
 			translationAvailable
 			prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
 			editChatId={editChatId}
-			topicOptions={TOPICS}
+			topicOptions={
+				topics
+					? topics.map((name) => ({ value: name, label: name }))
+					: TOPICS
+			}
 			people={people}
 			compact={compact || calendar}
 			calendarDone={calendar ? () => undefined : undefined}

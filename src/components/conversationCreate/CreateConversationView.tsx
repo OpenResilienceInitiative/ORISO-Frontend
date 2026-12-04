@@ -191,7 +191,6 @@ export function CalendarCircle({
 				calendar={{
 					...draft,
 					close,
-					back: close,
 					onSubmittingChange: setSubmitting
 				}}
 			/>
@@ -201,7 +200,8 @@ export function CalendarCircle({
 interface CreateConversationFlowProps {
 	calendar?: CalendarCircleDraft & {
 		close: () => void;
-		back: () => void;
+		/** Back to the "Neu" choice; the dialog's own close is enough else. */
+		back?: () => void;
 		onSubmittingChange: (pending: boolean) => void;
 	};
 	/** The counsellor's agencies with their effective group-chat settings. */
