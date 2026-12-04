@@ -222,6 +222,12 @@ export interface InvitationFormProps {
 	icon?: React.ReactNode;
 	/** Test ids the door's own tests rely on. */
 	testIds?: { root?: string; submit?: string };
+	/** Product-tour anchors for the calendar exercise. */
+	tourTargets?: Partial<
+		Record<'form' | 'conversation' | 'time' | 'kind', string>
+	>;
+	/** A guided step is still explaining the inputs before submission. */
+	submitDisabled?: boolean;
 	/**
 	 * #2494 *1: what the "Chat erstellen" card asks before a new link (topic,
 	 * optional name), so a door outside "Gespräche" (the calendar) creates
@@ -360,6 +366,8 @@ export const useInvitationForm = ({
 	description,
 	icon,
 	testIds = {},
+	tourTargets,
+	submitDisabled,
 	onOpenLink,
 	onWithAppointmentUsed,
 	linkDetails,
@@ -448,8 +456,9 @@ export const useInvitationForm = ({
 	const topicLabel = detailTopics.find((o) => o.value === topic)?.label;
 	const [pickedAgency, setPickedAgency] = useState('');
 	const agencyOptions =
-		agencyChoice?.optionsFor(linkDetails ? topic || undefined : undefined) ??
-		[];
+		agencyChoice?.optionsFor(
+			linkDetails ? topic || undefined : undefined
+		) ?? [];
 	const agency =
 		agencyOptions.length === 1
 			? agencyOptions[0].value
@@ -696,7 +705,10 @@ export const useInvitationForm = ({
 	);
 
 	const fields = (
-		<div className="invitationDialog__fields">
+		<div
+			className="invitationDialog__fields"
+			data-tour-target={tourTargets?.form}
+		>
 			{agencyOptions.length > 1 && !linkDetails && (
 				<OrisoSelect
 					label={t('groupChat.create.agencySelect.label')}
@@ -766,7 +778,10 @@ export const useInvitationForm = ({
 				</section>
 			)}
 			{conversations && !openLink && (
-				<section data-section="conversation">
+				<section
+					data-section="conversation"
+					data-tour-target={tourTargets?.conversation}
+				>
 					<OrisoPersonSelect
 						label={t('calendar.dialog.conversation')}
 						value={conversation}
@@ -858,7 +873,11 @@ export const useInvitationForm = ({
 					</section>
 				)}
 			{!(isInvitation && !month) && withAppointment && !slotKnown && (
-				<section className="invitationDialog__slot" data-section="slot">
+				<section
+					className="invitationDialog__slot"
+					data-section="slot"
+					data-tour-target={tourTargets?.time}
+				>
 					{!month && (
 						<OrisoDatePicker
 							label={t(`${SLOT}.date`)}
@@ -889,7 +908,11 @@ export const useInvitationForm = ({
 				</section>
 			)}
 			{withKind && !known.kind && (
-				<AppointmentKindTiles value={kind} onChange={setKind} />
+				<AppointmentKindTiles
+					value={kind}
+					onChange={setKind}
+					tourTarget={tourTargets?.kind}
+				/>
 			)}
 			{!isInvitation && allowGuestInvite && !newPerson && !openLink && (
 				<section
@@ -1034,7 +1057,8 @@ export const useInvitationForm = ({
 				label: action,
 				onClick: submit,
 				primary: true,
-				disabled: saving || (openLink && kindMediumOff),
+				disabled:
+					submitDisabled || saving || (openLink && kindMediumOff),
 				busy: saving,
 				...(testIds.submit ? { testId: testIds.submit } : {})
 			}

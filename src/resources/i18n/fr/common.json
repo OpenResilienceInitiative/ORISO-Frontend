@@ -6964,12 +6964,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Ouvrir une nouvelle demande",
+					"intro": "Ouvrez la nouvelle demande d’exercice de Sam dans « Demandes ». Tout reste dans l’exercice."
+				},
+				"accept": {
+					"title": "Lire et accepter la demande",
+					"intro": "Lisez le message de Sam. Sélectionnez « Accepter la demande » pour prendre en charge la consultation et répondre."
+				},
+				"reply": {
+					"title": "Répondre à Sam",
+					"intro": "Écrivez et envoyez une courte réponse. Sam répond automatiquement dans cet exercice."
+				},
+				"result": {
+					"intro": "Les demandes acceptées figurent dans la liste des conversations. Ouvrez une conversation pour lire les messages et les réponses."
+				}
+			},
 			"title": "Conseil par messagerie",
 			"summary": "Ce qui a changé dans le conseil par messagerie — de la première demande aux archives.",
 			"step": {
 				"whatsNew": {
 					"title": "Quoi de neuf ?",
-					"intro": "Vous connaissez déjà le conseil par messagerie de la plateforme précédente. Cette courte visite vous montre où se trouvent désormais vos étapes de travail habituelles — et ce qui est vraiment nouveau."
+					"intro": "Cette visite indique où trouver les nouvelles demandes, les consultations en cours et les archives, et présente les outils de rédaction."
 				},
 				"enquiries": {
 					"title": "Premières demandes",
@@ -7036,18 +7053,10 @@
 				},
 				"practiceIntro": {
 					"title": "S’exercer au transfert de dossiers",
-					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous proposez votre consultation à Alex et demandez l’accès à un dossier d’Alex."
-				},
-				"practiceSupervisor": {
-					"title": "Ajouter un·e superviseur·e",
-					"intro": "Cliquez sur « + », puis sur « Gérer les superviseurs ». Choisissez Robin, indiquez brièvement la raison et confirmez."
-				},
-				"practiceSupervisorReply": {
-					"title": "Réponse du ou de la superviseur·e",
-					"intro": "Robin a répondu dans le chat latéral. Seuls vous deux voyez ces messages, la personne qui cherche conseil ne les voit pas."
+					"intro": "Proposez à Alex de reprendre l’un de vos dossiers. Demandez ensuite l’accès à l’un de ses dossiers. Lors d’un vrai transfert, vous restez responsable jusqu’à l’obtention des accords nécessaires. Les personnes et les dossiers sont fictifs."
 				},
 				"practiceOffer": {
-					"intro": "Cliquez sur « + », puis sur « Transférer la consultation ». Choisissez Alex et une raison, puis cliquez sur « Envoyer la proposition »."
+					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif, puis cliquez sur « Envoyer la proposition »."
 				},
 				"practiceOfferPending": {
 					"title": "Proposition envoyée",
@@ -7057,14 +7066,14 @@
 					"intro": "Saisissez « Alex » ici et validez avec la coche ✓ ou la touche Entrée. La liste affiche alors le dossier d’Alex auquel vous pouvez demander l’accès."
 				},
 				"practiceRequestAccess": {
-					"intro": "Cliquez sur « Demander l'accès » pour le dossier d’Alex. Le dossier s’ouvre, mais son contenu reste masqué."
+					"intro": "Choisissez le dossier d’Alex avec « Sélectionner le dossier ». Le formulaire de demande d’accès s’ouvre à droite."
 				},
 				"practiceRequest": {
 					"title": "Indiquer une raison",
-					"intro": "Cliquez sur « Montrer étape par étape », choisissez une raison et cliquez sur « Continuer ». Décrivez brièvement la raison et cliquez sur « Demander l'accès »."
+					"intro": "Choisissez un motif et ajoutez une explication si le champ apparaît. Cliquez ensuite sur « Demander l'accès »."
 				},
 				"practiceStatus": {
-					"intro": "Le dossier affiche maintenant « En attente d'autorisation » jusqu’à la décision d’Alex. Les réponses d’Alex à votre proposition et à votre demande apparaissent dans la chronologie."
+					"intro": "La demande d’exercice est maintenant en attente d’autorisation. Pour les dossiers réels, la chronologie affiche les réponses à vos propositions de transfert et demandes d’accès."
 				},
 				"practiceDone": {
 					"title": "Bravo !",
@@ -7412,21 +7421,44 @@
 					"title": "S’exercer au calendrier",
 					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous créez des rendez-vous et une invitation directe, annulez un rendez-vous, ajoutez une plage bloquée, une pause et une absence, et activez la confirmation automatique."
 				},
+				"practiceNav": {
+					"intro": "Dans la navigation, ouvrez « Mes rendez-vous » pour accéder au calendrier d’exercice."
+				},
 				"practiceOverview": {
 					"title": "Vos rendez-vous",
 					"intro": "À gauche « À venir » et vos horaires de travail, à droite le calendrier avec toutes les entrées. En haut, « Nouveau » crée une entrée, la vue se change et ⋮ ouvre les réglages."
 				},
+				"practiceAppointmentOpen": {
+					"title": "Nouvelle entrée",
+					"intro": "Cliquez sur « Nouveau » pour ouvrir le formulaire et choisir le type d’entrée à ajouter."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Choisir une consultation",
+					"intro": "Ouvrez « Consultation » et choisissez la personne fictive."
+				},
+				"practiceAppointmentTime": {
+					"title": "Date et heure",
+					"intro": "Choisissez le jour dans le calendrier et modifiez le début et la fin si vous souhaitez un autre horaire."
+				},
+				"practiceAppointmentKind": {
+					"title": "Type de rendez-vous",
+					"intro": "Le type choisi détermine comment se déroule la consultation : sur place, par vidéo, par téléphone ou par chat. Choisissez « Vidéo » pour cet exercice."
+				},
 				"practiceAppointment": {
 					"title": "Ajouter un rendez-vous",
-					"intro": "Cliquez sur « Nouveau », choisissez la personne fictive sous « Consultation » et cliquez sur « Créer ». Laissez « Inviter d’autres personnes par lien » désactivé cette fois."
+					"intro": "Cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Laissez « Inviter d’autres personnes par lien » désactivé cette fois-ci."
 				},
 				"practiceCall": {
 					"title": "L’appel du rendez-vous",
 					"intro": "À l’heure du rendez-vous, vous lancez l’appel vidéo dans le chat ou depuis le rendez-vous avec « Démarrer un appel vidéo », et le téléphone de la personne qui demande conseil sonne. « Perspective : personne qui demande conseil » montre ce qu’elle voit."
 				},
+				"practiceInvitationOpen": {
+					"title": "Nouveau rendez-vous avec un lien",
+					"intro": "Cliquez de nouveau sur « Nouveau ». Cette fois, vous ajouterez un lien d’exercice."
+				},
 				"practiceInvitation": {
 					"title": "Créer une invitation directe",
-					"intro": "Rouvrez « Nouveau », choisissez la même personne, activez « Inviter d’autres personnes par lien » et cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Le lien affiché ensuite est un lien d’exercice et ne mène nulle part."
+					"intro": "Choisissez la même personne fictive, et « Vidéo », puis activez « Inviter d’autres personnes par lien » et cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Le lien d’exercice ne mène nulle part."
 				},
 				"practiceCancel": {
 					"title": "Annuler un rendez-vous",
@@ -7454,7 +7486,7 @@
 				},
 				"practiceDone": {
 					"title": "Terminé",
-					"intro": "Vous avez créé des rendez-vous et une invitation directe, annulé un rendez-vous, ajouté une plage bloquée, une pause et une absence, et activé la confirmation automatique. Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
+					"intro": "Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
 				}
 			}
 		},
@@ -7468,7 +7500,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Votre disponibilité",
-					"intro": "Activez ou désactivez ici « Je suis disponible ». Seules les personnes disponibles reçoivent des chats en direct. Si vous le souhaitez, placez l'interrupteur dans la barre de menu."
+					"intro": "Activez « Je suis disponible » pour recevoir des chats en direct. Ce parcours vous montre où se trouve le réglage."
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
@@ -7497,16 +7529,25 @@
 					"title": "Répondre",
 					"intro": "Le chat est en cours : écrivez une courte réponse à la personne et envoyez-la. La réponse reste dans l'exercice et n'est enregistrée nulle part."
 				},
+				"sidebarPreference": {
+					"intro": "Activez « Gérer le Live-Chat depuis la barre de menu » pour gérer votre disponibilité directement depuis cette barre."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Essayez « Gérer le Live-Chat depuis la barre de menu » ou passez cette étape. Votre choix s’applique uniquement à cet exercice."
+				},
+				"practiceSidebarControl": {
+					"intro": "L’interrupteur se trouve maintenant dans la barre de menu. Vous pouvez y régler votre disponibilité sans ouvrir votre profil."
+				},
 				"practiceAvailability": {
 					"title": "Se rendre disponible",
-					"intro": "Seules les personnes disponibles reçoivent des chats en direct. Activez « Je suis disponible » ici ou dans la barre de menu ; pendant l'exercice, votre statut réel ne change pas."
+					"intro": "Activez « Je suis disponible ». Seules les personnes disponibles reçoivent des chats en direct. Votre statut réel reste inchangé pendant l’exercice."
 				},
 				"practiceEnd": {
 					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Fermez ensuite la fenêtre avec « Retour aux chats »."
 				},
 				"practiceDone": {
 					"title": "C'est fait",
-					"intro": "Vous avez pris en charge un chat en direct, vous y avez répondu et vous l'avez terminé. Votre statut réel reste inchangé."
+					"intro": "Votre disponibilité réelle et vos réglages restent inchangés."
 				}
 			}
 		},

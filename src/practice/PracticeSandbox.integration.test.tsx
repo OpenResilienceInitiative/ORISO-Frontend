@@ -177,6 +177,7 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.circleUpdated]: 0,
 		[PRACTICE_TOUR_EVENTS.circleStopped]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatAvailable]: 0,
+		[PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatEnded]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarInvitationCreated]: 0,
@@ -192,6 +193,7 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 0,
 		[PRACTICE_TOUR_EVENTS.caseHandoverOffered]: 0,
 		[PRACTICE_TOUR_EVENTS.colleagueCaseListed]: 0,
+		[PRACTICE_TOUR_EVENTS.colleagueCaseSelected]: 0,
 		[PRACTICE_TOUR_EVENTS.caseHandoverRequested]: 0,
 		...expected
 	});

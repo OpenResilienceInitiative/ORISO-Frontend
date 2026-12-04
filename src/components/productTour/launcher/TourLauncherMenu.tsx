@@ -47,6 +47,7 @@ export interface TourLauncherMenuProps {
 	tours: TourDefinition[];
 	progress: TourLauncherProgress[];
 	onStartTour: (tour: TourDefinition, mode: TourStartMode) => void;
+	unavailableHintKey?: (tour: TourDefinition) => string | undefined;
 	/** "Rundgänge verwalten": Help → Rundgänge, where the switch lives. */
 	onManage: () => void;
 	/** Called when the card opens, e.g. to refresh the progress. */
@@ -146,6 +147,7 @@ export const TourLauncherMenu = ({
 	tours,
 	progress,
 	onStartTour,
+	unavailableHintKey,
 	onManage,
 	onOpen,
 	defaultOpen = false,
@@ -412,6 +414,10 @@ export const TourLauncherMenu = ({
 									status,
 									item?.completedAt
 								);
+								const hintKey = unavailableHintKey?.(tour);
+								const hint = hintKey
+									? translate(hintKey)
+									: undefined;
 								return (
 									<li key={tour.id} role="none">
 										<ChatMenuDropdownItem
@@ -419,20 +425,27 @@ export const TourLauncherMenu = ({
 											className="tourLauncher__item"
 											data-cy={`tour-launcher-item-${tour.id}`}
 											data-status={status}
-											aria-label={`${translate(
-												`walkthrough.overview.action.${mode}`
-											)}: ${tourTitle} – ${statusLabel}`}
+											aria-label={
+												hint
+													? `${tourTitle} – ${hint}`
+													: `${translate(
+															`walkthrough.overview.action.${mode}`
+														)}: ${tourTitle} – ${statusLabel}`
+											}
+											disabled={!!hint}
 											icon={
 												<ExploreOutlinedIcon aria-hidden="true" />
 											}
 											title={tourTitle}
 											description={
-												<TourStatusLabel
-													status={status}
-													completedAt={
-														item?.completedAt
-													}
-												/>
+												hint ?? (
+													<TourStatusLabel
+														status={status}
+														completedAt={
+															item?.completedAt
+														}
+													/>
+												)
 											}
 											onClick={() => {
 												close();

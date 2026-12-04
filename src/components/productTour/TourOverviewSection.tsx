@@ -12,7 +12,11 @@ import type { TourStartMode } from './TourOverviewCarousel';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { useResponsive } from '../../hooks/useResponsive';
 import { canUsePractice } from '../../practice/practiceAccess';
-import { canStartPracticeTourInViewport } from '../../practice/practiceViewport';
+import {
+	canStartPracticeTourInViewport,
+	useBeyondCompactCalendar
+} from '../../practice/practiceViewport';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
 import { isPracticeTourOffered } from '../../practice/practiceTourOffer';
 import {
 	practiceSupervisionTour,
@@ -70,6 +74,7 @@ export const TourOverviewSection = ({
 	const { userData } = useContext(UserDataContext);
 	const settings = useAppConfig();
 	const { untilM: isPhone, fromXL: isWideDesktop } = useResponsive();
+	const beyondCompactCalendar = useBeyondCompactCalendar();
 	const tenantSettings = useTenant()?.settings;
 	const audience = audienceForUser(userData);
 	const { agencies: agencyFormats, isLoading: agencyFormatsLoading } =
@@ -78,7 +83,14 @@ export const TourOverviewSection = ({
 	const tours = useMemo(() => {
 		const flags = { ...tenantSettings };
 		return getAvailableTours(
-			withPracticeOnlyTopicTours(frontendTours, practiceOpen, flags),
+			withPracticeOnlyTopicTours(
+				frontendTours.filter(
+					(tour) =>
+						practiceOpen || tour.id !== PRACTICE_CALENDAR_TOUR_ID
+				),
+				practiceOpen,
+				flags
+			),
 			audience,
 			{
 				flags,
@@ -100,17 +112,22 @@ export const TourOverviewSection = ({
 	// the card stays, with the hint instead of a start.
 	const unavailableHintKey = useCallback(
 		(tour: TourDefinition): string | undefined => {
-			if (!PRACTICE_ONLY_TOPIC_TOURS.includes(tour)) return undefined;
+			if (
+				tour.id !== PRACTICE_CALENDAR_TOUR_ID &&
+				!PRACTICE_ONLY_TOPIC_TOURS.includes(tour)
+			)
+				return undefined;
 			return canStartPracticeTourInViewport(tour.id, {
 				fromL: !isPhone,
-				fromXL: isWideDesktop
+				fromXL: isWideDesktop,
+				beyondCompactCalendar
 			})
 				? undefined
 				: isPhone
 					? 'practice.cards.phoneHint'
 					: 'practice.cards.windowHint';
 		},
-		[isPhone, isWideDesktop]
+		[isPhone, isWideDesktop, beyondCompactCalendar]
 	);
 
 	const loadProgress = useCallback(

@@ -69,7 +69,10 @@ import {
 	LiveChatToggleInactiveIcon
 } from './LiveChatToggleIcons';
 import { resolveLiveChatRailTarget } from './liveChatRailTarget';
-import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import {
+	usePracticeLiveChatAvailability,
+	useWatchOnlyLiveChatTour
+} from '../../practice/practiceLiveChatAvailability';
 import { usePracticeActive } from '../../practice/usePracticeActive';
 import {
 	LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS,
@@ -160,6 +163,7 @@ export const NavigationBar = ({
 	// practice-only state. The heartbeat and the notices below keep the real
 	// state, so a counsellor who is really available stays so.
 	const practising = usePracticeActive();
+	const watchOnlyLiveChatTour = useWatchOnlyLiveChatTour();
 	const [
 		liveChatAvailable,
 		setLiveChatAvailable,
@@ -863,7 +867,11 @@ export const NavigationBar = ({
 									: 'navigation.liveChatToggleInactive'
 							)}
 							aria-busy={liveChatPending}
-							disabled={liveChatLoading || liveChatPending}
+							disabled={
+								watchOnlyLiveChatTour ||
+								liveChatLoading ||
+								liveChatPending
+							}
 							title={
 								liveChatLostReason
 									? translate(

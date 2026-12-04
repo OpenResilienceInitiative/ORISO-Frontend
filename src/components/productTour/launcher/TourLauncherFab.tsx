@@ -4,6 +4,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserDataContext, useTenant } from '../../../globalState';
 import { useAppConfig } from '../../../hooks/useAppConfig';
+import { useResponsive } from '../../../hooks/useResponsive';
 import { useCounsellorAgencyFormats } from '../../../hooks/useCounsellorAgencyFormats';
 import {
 	useFloatingSurfaces,
@@ -26,6 +27,9 @@ import {
 } from './TourLauncherMenu';
 import { useTourLauncherVisible } from './tourLauncherPreference';
 import { useTourLauncherPosition } from './tourLauncherPosition';
+import { canUsePractice } from '../../../practice/practiceAccess';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../../practice/practiceTourIds';
+import { useBeyondCompactCalendar } from '../../../practice/practiceViewport';
 
 export const HELP_TOURS_PATH = '/profile/hilfe/rundgaenge';
 
@@ -73,20 +77,31 @@ export const TourLauncherFab = () => {
 	const [progress, setProgress] = useState<TourLauncherProgress[]>([]);
 
 	const audience = audienceForUser(userData);
+	const practiceOpen = canUsePractice(settings, userData);
+	const { untilM: isPhone } = useResponsive();
+	const beyondCompactCalendar = useBeyondCompactCalendar();
 	const { agencies: agencyFormats, isLoading: agencyFormatsLoading } =
 		useCounsellorAgencyFormats(audience === 'consultant');
 	const tours = useMemo(
 		() =>
-			getAvailableTours(frontendTours, audience, {
-				flags: { ...tenantSettings },
-				userData,
-				agencyFormats,
-				agencyFormatsReady: !agencyFormatsLoading
-			}),
+			getAvailableTours(
+				frontendTours.filter(
+					(tour) =>
+						practiceOpen || tour.id !== PRACTICE_CALENDAR_TOUR_ID
+				),
+				audience,
+				{
+					flags: { ...tenantSettings },
+					userData,
+					agencyFormats,
+					agencyFormatsReady: !agencyFormatsLoading
+				}
+			),
 		[
 			audience,
 			tenantSettings,
 			userData,
+			practiceOpen,
 			agencyFormats,
 			agencyFormatsLoading
 		]
@@ -134,6 +149,13 @@ export const TourLauncherFab = () => {
 			progress={progress}
 			onOpen={refreshProgress}
 			onStartTour={startTour}
+			unavailableHintKey={(tour) =>
+				tour.id === PRACTICE_CALENDAR_TOUR_ID && !beyondCompactCalendar
+					? isPhone
+						? 'practice.cards.phoneHint'
+						: 'practice.cards.windowHint'
+					: undefined
+			}
 			onManage={() => navigate(HELP_TOURS_PATH)}
 			position={position}
 			onMove={setPosition}

@@ -75,6 +75,16 @@ const ACTION_CONTROL_SELECTOR =
 /** A highlighted wrapper is often not operable; hand focus to its editor/control. */
 const focusActionTarget = (step: TourStep | undefined) => {
 	if (!step?.advanceOn) return;
+	const focusTarget = step.focusTarget;
+	if (focusTarget) {
+		// Reporting the step can enable its action on the next render.
+		const frame = window.requestAnimationFrame(() =>
+			document.querySelector<HTMLElement>(focusTarget)?.focus({
+				preventScroll: true
+			})
+		);
+		return () => window.cancelAnimationFrame(frame);
+	}
 	const targetName =
 		step.advanceOn.type === 'click'
 			? (step.advanceOn.target ?? step.target)
@@ -540,6 +550,9 @@ export const ProductTourAdapter = ({
 				// showing the previous step until prepared.
 				applyRunState({ ...state, stepIndex: prev.stepIndex });
 				const backwards = state.stepIndex < prev.stepIndex;
+				if (backwards && steps[prev.stepIndex]?.closeDialogOnBack) {
+					emitPracticeEvent(PRACTICE_TOUR_EVENTS.stepSkipped);
+				}
 				const shownBefore = backwards
 					? Math.max(
 							-1,
@@ -644,6 +657,16 @@ export const ProductTourAdapter = ({
 			return subscribeToTourEvent(currentAdvanceOn.name, () =>
 				advanceFrom(index)
 			);
+		}
+		if (currentAdvanceOn.type === 'target') {
+			const selector = tourTargetSelector(currentAdvanceOn.target);
+			const advanceWhenPresent = () => {
+				if (document.querySelector(selector)) advanceFrom(index);
+			};
+			const observer = new MutationObserver(advanceWhenPresent);
+			observer.observe(document.body, { childList: true, subtree: true });
+			advanceWhenPresent();
+			return () => observer.disconnect();
 		}
 		if (currentAdvanceOn.type !== 'click') {
 			return undefined;
