@@ -49,6 +49,8 @@ import {
 } from '../components/selectionReply/passageReplyContent';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
+/** How long the server keeps someone "typing" without a new announcement. */
+export const MATRIX_TYPING_SERVER_TIMEOUT_MS = 6000;
 const isPreparedSyncState = (state: string | null): boolean =>
 	state === 'PREPARED' || state === 'SYNCING';
 
@@ -1063,6 +1065,9 @@ export class MatrixClientService {
 	}
 
 	// Send typing indicator (best-effort; room permission failures are non-fatal)
+	// The sender re-announces every second while keys keep coming
+	// (useMatrixTyping), so a short server timeout only matters when a tab
+	// vanishes without sending `typing: false`.
 	public async sendTyping(roomId: string, typing: boolean): Promise<void> {
 		await this.ensureFreshToken();
 
@@ -1071,7 +1076,11 @@ export class MatrixClientService {
 		}
 
 		try {
-			await this.client.sendTyping(roomId, typing, 30000);
+			await this.client.sendTyping(
+				roomId,
+				typing,
+				MATRIX_TYPING_SERVER_TIMEOUT_MS
+			);
 		} catch (error) {
 			if (isMatrixForbiddenError(error)) {
 				return;
