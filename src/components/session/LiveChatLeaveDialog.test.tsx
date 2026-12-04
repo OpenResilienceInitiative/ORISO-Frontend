@@ -139,9 +139,9 @@ describe('the counsellor left a running live chat', () => {
 		);
 	});
 
-	it('counts a chat the server no longer has (404) as ended (Frank, 04.12.2026)', async () => {
-		// Session 625 on Dev: finish, supervisors and appointments all
-		// answered 404, and the dialog kept saying it could not end the chat.
+	it('keeps the failure visible on 404: the chat may still be running', async () => {
+		// The server answers 404 for a running chat of another tenant, so
+		// 404 must not close the dialog as if the chat had ended.
 		finish.mockRejectedValue(new Error('NO_MATCH'));
 		render(<LiveChatLeaveDialog />);
 		await walkAway();
@@ -149,9 +149,9 @@ describe('the counsellor left a running live chat', () => {
 		fireEvent.click(screen.getByText('liveChat.leave.end'));
 
 		await waitFor(() =>
-			expect(screen.queryByRole('alertdialog')).toBeNull()
+			expect(screen.getByText('liveChat.leave.finishFailed')).toBeTruthy()
 		);
-		expect(screen.queryByText('liveChat.leave.finishFailed')).toBeNull();
+		expect(screen.queryByRole('alertdialog')).not.toBeNull();
 	});
 
 	it('stays open with a message when the chat could not be ended', async () => {

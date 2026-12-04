@@ -1096,10 +1096,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setFinishingChatSessionId(sessionId);
 		void (async () => {
 			try {
-				/* Already ended by the guest (409) or no longer on the server
-				   (404) both mean the chat is over: `finishLiveChat` counts
-				   them as done instead of "Chat konnte nicht beendet werden"
-				   (product owner, 4 Dec 2026). */
+				/* Already ended by the guest (409) counts as done in
+				   `finishLiveChat`; every other failure shows the error. */
 				await finishLiveChat(sessionId);
 				markLiveChatEnded(sessionId);
 				setFinishedChatSessionId(sessionId);

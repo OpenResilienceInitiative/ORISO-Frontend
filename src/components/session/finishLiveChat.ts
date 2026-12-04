@@ -3,20 +3,18 @@ import { FETCH_ERRORS } from '../../api/fetchData';
 
 /**
  * End a live chat. Already finished (by the guest, or elsewhere) counts as
- * done: ending it was the goal. So does a chat the server no longer has
- * (404): a deleted guest takes the session with it, and "Der Live-Chat
- * konnte nicht beendet werden" then stayed on screen for ever, because there
- * was nothing left to end (Frank, 04.12.2026, session 625 on Dev).
+ * done: ending it was the goal.
+ *
+ * A 404 does NOT count as done. The server answers 404 for a chat accepted
+ * from another tenant's queue while that chat is still running (tenant
+ * filter on the session load). Closing the dialog then would leave the guest
+ * in a chat nobody reads, so the failure stays visible.
  */
 export const finishLiveChat = (sessionId: number): Promise<void> =>
 	apiFinishAnonymousConversation(sessionId).then(
 		() => undefined,
 		(error: Error | undefined) => {
-			if (
-				error?.message === FETCH_ERRORS.CONFLICT ||
-				error?.message === FETCH_ERRORS.NO_MATCH
-			)
-				return;
+			if (error?.message === FETCH_ERRORS.CONFLICT) return;
 			throw error;
 		}
 	);

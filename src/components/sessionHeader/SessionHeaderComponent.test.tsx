@@ -504,9 +504,9 @@ describe('counsellor ends one live chat after another', () => {
 
 	// Product owner, 4 Dec 2026: the counsellor ends the chat; "Konto
 	// löschen" is the guest's wording for the same step and does not belong
-	// in the counsellor's menu. A chat the server no longer has (404) is
-	// over as well, not "Chat konnte nicht beendet werden".
-	it('offers the counsellor "Chat beenden" only, and a 404 counts as ended', async () => {
+	// in the counsellor's menu. A 404 on finish is NOT an ended chat: the
+	// server gives it for a running chat of another tenant.
+	it('offers the counsellor "Chat beenden" only, and a 404 does not count as ended', async () => {
 		finishAnonymousConversation.mockRejectedValue(new Error('NO_MATCH'));
 		const userData = mockUserData();
 		const base = mockActiveSession1on1();
@@ -557,9 +557,9 @@ describe('counsellor ends one live chat after another', () => {
 			overlayProps.current?.handleOverlay('FINISH_ANONYMOUS_CHAT');
 		});
 		expect(finishAnonymousConversation).toHaveBeenCalledWith(5201);
-		// Ended: the action is gone, as after a successful finish.
+		// Not ended: the action stays, so the counsellor can try again.
 		expect(sessionMenuProps.current?.showMobileEndAnonymousChatAction).toBe(
-			false
+			true
 		);
 	});
 
