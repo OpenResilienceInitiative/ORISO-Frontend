@@ -8,10 +8,19 @@ import {
 } from './composerMessageSnapshot';
 
 describe('resolveComposerMessageSnapshot', () => {
-	it('falls back to composer state when the live editor snapshot is empty', () => {
+	it('keeps an emptied editor from sending the previous React draft', () => {
 		expect(
 			resolveComposerMessageSnapshot(
 				'<p></p>',
+				'<p>Queued counselor reply</p>'
+			)
+		).toBe('<p></p>');
+	});
+
+	it('falls back to composer state when the live editor is unavailable', () => {
+		expect(
+			resolveComposerMessageSnapshot(
+				undefined,
 				'<p>Queued counselor reply</p>'
 			)
 		).toBe('<p>Queued counselor reply</p>');
@@ -32,7 +41,7 @@ describe('resolveComposerMessageSnapshot', () => {
 				'<p>&nbsp;</p>',
 				'<p>Reply from state</p>'
 			)
-		).toBe('<p>Reply from state</p>');
+		).toBe('<p>&nbsp;</p>');
 	});
 
 	it('preserves a different in-progress draft while retrying an older message', () => {

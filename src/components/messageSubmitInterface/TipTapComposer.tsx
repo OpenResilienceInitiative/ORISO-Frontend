@@ -74,7 +74,8 @@ export interface TipTapComposerRef {
 	clear: () => void;
 	focus: () => void;
 	setText: (value: string) => void;
-	getHTML: () => string;
+	/** Undefined until the editor is available. Empty HTML is a live value. */
+	getHTML: () => string | undefined;
 	insertText: (value: string) => void;
 	/** Inserts '@' so the mention suggestion reliably opens. */
 	insertMentionTrigger: () => void;
@@ -605,7 +606,7 @@ export const TipTapComposer = forwardRef<
 			},
 			getHTML: () => {
 				if (!isEditorReady(editor)) {
-					return '';
+					return undefined;
 				}
 				return editor.getHTML();
 			},

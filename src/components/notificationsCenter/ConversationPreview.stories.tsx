@@ -591,6 +591,36 @@ export const InteractiveReplyPhone: Story = {
 	}
 };
 
+export const OpenThreadNarrowPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone320' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can()),
+		openedThreadRootId: '$1'
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await expectOpenedWithoutWriting(canvasElement);
+		const back = canvas.getByRole('button', {
+			name: /zurück zur unterhaltung|back to the conversation/i
+		});
+		const markRead = canvas.getByRole('button', {
+			name: /als gelesen markieren|mark conversation as read/i
+		});
+		const header = back.closest<HTMLElement>(
+			'.conversationPreview__header'
+		)!;
+		const authors = header.querySelector('.participantStack');
+		await expect(authors).toBeVisible();
+		await expect(back.scrollWidth).toBeLessThanOrEqual(
+			back.clientWidth + 1
+		);
+		await expect(
+			markRead.getBoundingClientRect().right
+		).toBeLessThanOrEqual(header.getBoundingClientRect().right + 1);
+	}
+};
+
 /**
  * Product owner, 03.12.2026 (P0, like Slack): typing grows the field by six
  * lines at most; from the seventh line on the text scrolls inside it.

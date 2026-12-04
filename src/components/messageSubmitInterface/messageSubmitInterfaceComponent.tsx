@@ -3803,9 +3803,9 @@ export const MessageSubmitInterfaceComponent = ({
 	useEffect(() => {
 		composerRef.current?.setInsertionMarker(isVoiceInsertionPending);
 	}, [isVoiceInsertionPending]);
-	const typedMessage = getTypedMarkdownMessage();
+	// Controls follow the rendered value. Send reads the current editor separately.
 	const typedMessageLength =
-		getPlainTextFromComposerValue(typedMessage).length;
+		getPlainTextFromComposerValue(composerText).length;
 	const isMessageLengthWarning =
 		typedMessageLength >= MESSAGE_LENGTH_WARNING_THRESHOLD;
 	const isMessageOverLimit = typedMessageLength > INPUT_MAX_LENGTH;
@@ -3816,7 +3816,7 @@ export const MessageSubmitInterfaceComponent = ({
 			: '';
 	const canSendMessage =
 		!attachmentRejection &&
-		(!!attachmentSelected || hasMessageContent(typedMessage)) &&
+		(!!attachmentSelected || hasMessageContent(composerText)) &&
 		(!isMessageOverLimit ||
 			(isVoiceAttachmentSelected && !!voicePreviewUrl));
 
@@ -4030,9 +4030,14 @@ export const MessageSubmitInterfaceComponent = ({
 	const handleExpandedBackdropClick = (
 		event: React.MouseEvent<HTMLButtonElement>
 	) => {
-		const shouldClose = event.detail === 0 || backdropPressRef.current;
+		const activatedByKeyboard = event.detail === 0;
+		const shouldClose = activatedByKeyboard || backdropPressRef.current;
 		backdropPressRef.current = false;
-		if (shouldClose) setIsExpandedComposer(false);
+		if (!shouldClose) return;
+		setIsExpandedComposer(false);
+		if (activatedByKeyboard) {
+			requestAnimationFrame(() => composerRef.current?.focus());
+		}
 	};
 
 	const toggleExpandedComposer = useCallback(() => {
@@ -4314,29 +4319,31 @@ export const MessageSubmitInterfaceComponent = ({
 		[getComposerHeightBounds]
 	);
 
-	const composerMinHeight = getComposerHeightBounds().minHeight;
+	const { minHeight: composerMinHeight, maxHeight: composerMaxHeight } =
+		getComposerHeightBounds();
 	const effectiveComposerHeight = getEffectiveComposerHeight(
 		composerHeight,
 		autoComposerHeight,
 		composerMinHeight
 	);
 	// While recording: one line of text above the voice row, on a phone too.
-	const composerCardHeight = isVoiceRecording
+	const requestedComposerCardHeight = isVoiceRecording
 		? Math.max(
 				effectiveComposerHeight || composerMinHeight,
 				VOICE_RECORDING_MIN_HEIGHT
 			)
 		: attachmentCardFile && attachmentCardHeight
-			? Math.min(
-					Math.max(
-						effectiveComposerHeight || composerMinHeight,
-						composerMinHeight + attachmentCardHeight
-					),
-					getComposerHeightBounds().maxHeight
+			? Math.max(
+					effectiveComposerHeight || composerMinHeight,
+					composerMinHeight + attachmentCardHeight
 				)
 			: isMobileViewport && isComposerSelected && composerHeight === null
 				? Math.max(effectiveComposerHeight || composerMinHeight, 140)
 				: effectiveComposerHeight;
+	const composerCardHeight =
+		requestedComposerCardHeight === null
+			? null
+			: Math.min(requestedComposerCardHeight, composerMaxHeight);
 
 	// A dragged height belongs to one conversation only. Keeping the component
 	// mounted while routing between sessions must not carry that geometry over.
