@@ -99,10 +99,22 @@ export const EntryRoomShell = ({
 					'pt': { xs: 3, sm: 4 },
 					/* RegistrationFooter reserves its measured height, including
 					   the consent panel, rather than a fixed guessed clearance. */
-					'pb': 2
+					'pb': 2,
+					/* While the breathing companion runs on a phone, the game
+					   takes this heading's height: the bar already says where
+					   the person is (Frank, 2026-12-04: the game was "saumäßig
+					   klein auf dem Telefon"). The room's own status line
+					   stays and keeps announcing the queue. */
+					'@media (max-width: 599.95px)': {
+						'&:has([data-cy="breathing-companion"]) > [data-cy="entry-room-phone-heading"]':
+							{ display: 'none' }
+					}
 				}}
 			>
-				<Box sx={{ display: { xs: 'block', lg: 'none' }, mb: 3 }}>
+				<Box
+					data-cy="entry-room-phone-heading"
+					sx={{ display: { xs: 'block', lg: 'none' }, mb: 3 }}
+				>
 					{heading}
 				</Box>
 				{children}

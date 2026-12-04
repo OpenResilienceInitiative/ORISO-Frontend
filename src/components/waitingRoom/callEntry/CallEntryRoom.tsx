@@ -480,7 +480,18 @@ export const CallEntryRoom = ({
 								playTone={playTone}
 							/>
 						)}
-						<Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
+						{/* The pills share rows (two on a phone) instead of one
+						    full-width row each: one tap still opens the list. */}
+						<Box
+							data-testid="call-entry-device-pickers"
+							sx={{
+								'mt': 2,
+								'display': 'flex',
+								'flexWrap': 'wrap',
+								'gap': 1,
+								'& > *': { flex: '1 1 10rem' }
+							}}
+						>
 							{pickerKinds.map((kind) => (
 								<DevicePicker
 									key={kind}

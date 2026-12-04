@@ -596,6 +596,26 @@ export const AudioPhone: Story = {
 	args: { ...ready, modality: 'audio', initialSpeakerTest: 'asking' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-04: the checks took the phone's whole height. The
+		// meter stands beside the name and switch, the pickers share a row.
+		const doc = canvasElement.ownerDocument;
+		const meter = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="voice-check"] [role="meter"]'
+			)!
+			.getBoundingClientRect();
+		const toggle = doc
+			.querySelector<HTMLElement>('[data-testid="toggle-mic"]')!
+			.getBoundingClientRect();
+		await expect(toggle.left).toBeGreaterThan(meter.right);
+		const [mic, speaker] = ['microphone', 'speaker'].map((kind) =>
+			doc
+				.querySelector<HTMLElement>(
+					`[data-testid="device-picker-${kind}"]`
+				)!
+				.getBoundingClientRect()
+		);
+		await expect(Math.abs(mic.top - speaker.top)).toBeLessThan(2);
 	}
 };
 
