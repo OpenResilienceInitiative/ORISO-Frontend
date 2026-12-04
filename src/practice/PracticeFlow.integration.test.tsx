@@ -898,12 +898,10 @@ const createOpenStartAndCall = async (
 	configureIndex: number,
 	{
 		agency,
-		topic,
 		cameraAllowed = true,
 		endInCall = false
 	}: {
 		agency?: string;
-		topic?: boolean;
 		cameraAllowed?: boolean;
 		endInCall?: boolean;
 	} = {}
@@ -928,16 +926,6 @@ const createOpenStartAndCall = async (
 	expect(joyride!.steps[configureIndex]).not.toHaveProperty(
 		'blockTargetInteraction'
 	);
-	if (topic) {
-		fireEvent.click(
-			within(card!).getByRole('button', {
-				name: 'groupChat.circle.topicLabel'
-			})
-		);
-		fireEvent.click(
-			await screen.findByRole('option', { name: SCRIPT.names.topic })
-		);
-	}
 	if (agency) {
 		fireEvent.mouseDown(within(card!).getByRole('combobox'));
 		fireEvent.click(await screen.findByRole('option', { name: agency }));
@@ -2009,20 +1997,19 @@ describe('practice flows on the real app shell', () => {
 		});
 
 		// No format picker, no topic card: the settings open directly, and
-		// the tour goes on at their card. The topic is picked there.
-		await expectStep(create + 3);
+		// the tour goes on at their card. The practice world's only topic is
+		// already chosen there (Dev, 2026-12-03: one topic is preselected).
+		const card = await expectStep(create + 3);
 		expect(
 			document.querySelector(
 				'[data-tour-target="groupchat-format-circle"]'
 			)
 		).toBeNull();
 		expect(
-			document
-				.querySelector('[data-tour-target="groupchat-circle-create"]')!
-				.hasAttribute('disabled')
-		).toBe(true);
+			within(card!).getByRole('button', { name: SCRIPT.names.topic })
+		).toBeTruthy();
 
-		await createOpenStartAndCall(create + 3, { topic: true });
+		await createOpenStartAndCall(create + 3);
 	}, 120000);
 
 	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
@@ -2036,10 +2023,7 @@ describe('practice flows on the real app shell', () => {
 			fireEvent.click(createButton!);
 			await new Promise<void>((resolve) => setTimeout(resolve, 0));
 		});
-		await createOpenStartAndCall(create + 3, {
-			topic: true,
-			endInCall: true
-		});
+		await createOpenStartAndCall(create + 3, { endInCall: true });
 	}, 120000);
 
 	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
