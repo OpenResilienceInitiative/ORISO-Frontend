@@ -129,6 +129,7 @@ vi.mock('./TipTapComposer', async () => {
 					contentEditable
 					suppressContentEditableWarning
 					data-testid="composer-draft"
+					onFocus={() => props.onFocusChange?.(true)}
 				>
 					{props.value}
 				</div>
@@ -1188,7 +1189,7 @@ describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
 		);
 	});
 
-	it('provides a native button to collapse from the keyboard', async () => {
+	it('collapses from the keyboard and returns focus to the editor', async () => {
 		const { container } = render(<Composer />);
 		await expand(container);
 		const backdrop = container.querySelector<HTMLButtonElement>(
@@ -1196,11 +1197,14 @@ describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
 		);
 		expect(backdrop?.type).toBe('button');
 		expect(backdrop?.getAttribute('aria-label')).toBe(MINIMIZE.name);
+		backdrop?.focus();
+		mocks.composerFocus.mockClear();
 		fireEvent.click(backdrop!, { detail: 0 });
 
 		expect(
 			container.querySelector('.messageSubmit__wrapper--expanded')
 		).toBeNull();
+		await waitFor(() => expect(mocks.composerFocus).toHaveBeenCalledOnce());
 	});
 
 	it('stays open when the click lands inside the card', async () => {
@@ -1237,4 +1241,19 @@ describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
 			container.querySelector('.messageSubmit__wrapper--expanded')
 		).not.toBeNull();
 	});
+});
+
+it('caps a selected mobile composer at the visible viewport height limit', () => {
+	vi.stubGlobal('innerWidth', 844);
+	vi.stubGlobal('innerHeight', 390);
+	vi.stubGlobal(
+		'visualViewport',
+		Object.assign(new EventTarget(), { height: 180 })
+	);
+	const { container } = render(<Composer />);
+	fireEvent.focus(screen.getByTestId('composer-draft'));
+	const shell = container.querySelector<HTMLElement>(
+		'.textarea__wrapper-send-message'
+	);
+	expect(shell?.style.getPropertyValue('--composer-height')).toBe('120px');
 });
