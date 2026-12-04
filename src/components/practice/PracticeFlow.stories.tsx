@@ -400,7 +400,7 @@ const storageSnapshot = () =>
 		}).sort()
 	);
 
-// Fail at the stalled UI action before the whole story reaches its 15s limit.
+// Give stalled UI actions a shorter wait than the full walkthrough.
 const SLOW = { timeout: 5000 };
 
 /** The tour tooltip of the step on screen. */
