@@ -365,7 +365,7 @@ export const StageLayout = ({
 							(identityOwner ? (
 								<div ref={identityOwner.setStageTarget} />
 							) : (
-								<BuildIdentity variant="stage" />
+								<BuildIdentity />
 							))}
 					</div>
 				)}

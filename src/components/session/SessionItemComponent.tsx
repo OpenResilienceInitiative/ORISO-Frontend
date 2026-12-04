@@ -116,11 +116,6 @@ import { useDockedComposerOffset } from '../chatStage/useDockedComposerOffset';
 import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
-import { useBuildIdentityOwner } from '../app/BuildIdentity';
-import {
-	getBuildCommit,
-	getPlatformVersion
-} from '../../resources/scripts/runtimeConfig';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
@@ -2651,15 +2646,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const enlargedText =
 		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
-	// Dev test 2 Dec 2026: on a phone the app's fixed version label lay over
-	// the conversation. A phone chat closes its timeline with it instead,
-	// the way a stage carries it in its footer.
-	const identityOwner = useBuildIdentityOwner();
-	const showBuildIdentity =
-		isPhoneLayout &&
-		Boolean(identityOwner) &&
-		Boolean(getPlatformVersion() || getBuildCommit());
-
 	// The panel the URL asks for, resolved against what exists. A thread
 	// whose root is not in the loaded history keeps the main chat open
 	// while its authorized history is loading.
@@ -4521,12 +4507,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								/>
 							)}
 						</div>
-					)}
-					{showBuildIdentity && (
-						<div
-							className="session__buildIdentity"
-							ref={identityOwner?.setStageTarget}
-						/>
 					)}
 				</div>
 
