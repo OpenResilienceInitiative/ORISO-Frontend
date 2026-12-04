@@ -23,6 +23,7 @@ import {
 import { releaseAllCallWarmupStreams } from '../utils/callMediaStreamCleanup';
 import { getMatrixRtcMembershipReaderUserId } from '../resources/scripts/runtimeConfig';
 import { callLifecycleTracker } from './callLifecycleTracker';
+import { TimelineClientUnavailableError } from './callTimelineMessageService';
 import { rememberSettledCall } from './settledCalls';
 import { callRoomName } from '../components/call/callRoomName';
 import type { SharedCallSeat } from '../api/apiJoinSharedCall';
@@ -87,6 +88,9 @@ const CALL_INVITE_EVENT = 'org.oriso.call.invite';
 const CALL_INVITE_LIFETIME_MS = 60_000;
 const CALL_INVITE_RETRY_WINDOW_MS = 10_000;
 const CALL_INVITE_FALLBACK_DELAYS_MS = [2_000, 4_000];
+/** How long a start waits for a client that can write the call card. */
+const TIMELINE_CLIENT_WAIT_MS = 45_000;
+const TIMELINE_CLIENT_POLL_MS = 250;
 /** How long a fresh call-room join waits for sync to bring its state. */
 const JOIN_HYDRATION_TIMEOUT_MS = 12_000;
 const JOIN_HYDRATION_POLL_MS = 250;
@@ -118,6 +122,8 @@ class CallManager {
 		 * room, the second could publish the first one's pending call.
 		 */
 		startedBy?: string;
+		/** Whether this start got the call going; a repeated press shares it. */
+		done?: Promise<boolean>;
 	} | null = null;
 	private listeners: Set<CallStateChangeListener> = new Set();
 
@@ -480,19 +486,51 @@ class CallManager {
 	}
 
 	/**
+	 * Dev, 4 Dec 2026: right after the page loads or the token refreshes, the
+	 * Matrix client cannot write the call card yet — its crypto and the
+	 * room's encryption state come with the first sync, 20 s and more for an
+	 * account in ~270 rooms. The start was then dropped, its new room left
+	 * and forgotten, and only a later press of "Start video call" worked.
+	 *
+	 * Waits until the tracker's own check passes, polling it the way
+	 * `waitForJoinedRoom` does; neither half has an event of its own.
+	 * `false` once the start is cancelled; today's error after the cap.
+	 */
+	private async clientCanWriteCard(
+		roomRef: string,
+		start: NonNullable<CallManager['pendingStart']>
+	): Promise<boolean> {
+		const deadline = Date.now() + TIMELINE_CLIENT_WAIT_MS;
+		while (callLifecycleTracker.isWarmingUp(roomRef)) {
+			if (Date.now() >= deadline)
+				throw new TimelineClientUnavailableError();
+			await new Promise((resolve) =>
+				setTimeout(resolve, TIMELINE_CLIENT_POLL_MS)
+			);
+			if (!this.stillOwnsStart(start)) return false;
+		}
+		return true;
+	}
+
+	/**
 	 * Start an outgoing call
 	 * @param roomId - Matrix room ID
 	 * @param isVideo - Whether to enable video
 	 * @param forceIsGroup - Force this to be treated as a group call (for group chats)
 	 * @param options.roomName - What the call room is called, which is the
 	 *   call's title (#2170): the direct link it came through. "Anruf" without it.
+	 * @param options.notify - Tells the person why the call did not start, also
+	 *   when it was cancelled on the way. Without it a failure is an `alert`
+	 *   and a cancelled start stays silent.
+	 * @returns `true` once the call is started (its invitation is out), `false`
+	 *   when the start fails, is cancelled or is replaced by a newer one.
 	 */
 	public startCall(
 		roomId: string,
 		isVideo: boolean,
 		forceIsGroup?: boolean,
-		options?: { roomName?: string }
-	): void {
+		options?: { roomName?: string; notify?: (message: string) => void }
+	): Promise<boolean> {
 		// The room name is not part of this comparison: every caller derives it
 		// from the same session, so a repeat start for one room carries the same
 		// name. Add it here if a caller can ever pass two names for one room.
@@ -504,7 +542,7 @@ class CallManager {
 			// swallow this one's click; it can no longer publish anything.
 			this.pendingStart.startedBy === this.currentAccount()
 		) {
-			return;
+			return this.pendingStart.done ?? Promise.resolve(false);
 		}
 		// console.log("═══════════════════════════════════════════════");
 		// console.log("🚀 CallManager.startCall()");
@@ -566,7 +604,7 @@ class CallManager {
 				state: 'connecting'
 			};
 			this.notifyListeners();
-			return;
+			return Promise.resolve(true);
 		}
 
 		if (this.currentCall) {
@@ -636,7 +674,7 @@ class CallManager {
 
 		const callId = `call_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 		const generation = this.sessionGeneration;
-		const start = {
+		const start: NonNullable<CallManager['pendingStart']> = {
 			callId,
 			roomId,
 			isVideo,
@@ -644,6 +682,8 @@ class CallManager {
 			startedBy: this.currentAccount()
 		};
 		this.pendingStart = start;
+		// Set when the user was already told why the start failed.
+		let told = false;
 
 		// Run the heavy work asynchronously so callers don't have to `await`
 		// but we can still create a dedicated Element Call room before
@@ -659,8 +699,11 @@ class CallManager {
 		 */
 		let created: { roomId: string; createdBy: MatrixClient } | undefined;
 
-		(async () => {
+		const done = (async (): Promise<boolean> => {
 			let elementCallRoomId: string | undefined = undefined;
+
+			// Wait BEFORE the room exists: nothing to throw away meanwhile.
+			if (!(await this.clientCanWriteCard(roomId, start))) return false;
 
 			// For group calls, create a fresh dedicated Element Call room rather
 			// than re-using the session room. This matches the "direct" usage of
@@ -696,7 +739,7 @@ class CallManager {
 					created.roomId,
 					created.createdBy
 				);
-				return;
+				return false;
 			}
 
 			this.currentCall = {
@@ -727,7 +770,9 @@ class CallManager {
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
 			const outgoingCall = this.currentCall;
-			await callLifecycleTracker.begin(outgoingCall);
+			// Again: a token refresh during `createRoom` brings a new client.
+			if (await this.clientCanWriteCard(roomId, start))
+				await callLifecycleTracker.begin(outgoingCall);
 			if (!this.stillOwnsStart(start)) {
 				callLifecycleTracker.finish(outgoingCall.callId);
 				/*
@@ -747,7 +792,7 @@ class CallManager {
 						created.roomId,
 						created.createdBy
 					);
-				return;
+				return false;
 			}
 			const invitingClient = await this.sendGroupCallInvite(
 				start,
@@ -825,12 +870,13 @@ class CallManager {
 					callLifecycleTracker.finish(outgoingCall.callId);
 				}
 				if (this.pendingStart === start) this.endCall(false);
-				return;
+				return false;
 			}
 
 			this.notifyListeners();
+			return true;
 		})()
-			.catch((err: any) => {
+			.catch((err: any): boolean => {
 				callLifecycleTracker.finish(start.callId);
 				/*
 				 * Two different questions here, and `stillOwnsStart` answers
@@ -865,21 +911,49 @@ class CallManager {
 						created.createdBy
 					);
 				}
-				if (this.pendingStart !== start) return;
+				if (this.pendingStart !== start) return false;
 				const sameAccount = this.currentAccount() === start.startedBy;
 				if (sameAccount) {
 					// console.error("❌ Error while starting call:", err);
-					alert(
+					(options?.notify ?? alert)(
 						i18n.t('calls.error.startFailed', {
 							message: (err as Error).message
 						})
 					);
+					told = true;
 				}
 				this.endCall(false);
+				return false;
 			})
 			.finally(() => {
 				if (this.pendingStart === start) this.pendingStart = null;
+			})
+			.then((started) => {
+				/*
+				 * A start cancelled on the way used to vanish without a word:
+				 * its room was discarded and the button seemed to do nothing
+				 * (dev.oriso.org, 4 Dec 2026). Say so, unless something newer
+				 * (another start, a call) took over, the account changed, or
+				 * the failure was already reported above.
+				 */
+				if (
+					options?.notify &&
+					!started &&
+					!told &&
+					!this.pendingStart &&
+					!this.currentCall &&
+					this.currentAccount() === start.startedBy
+				) {
+					options.notify(
+						i18n.t('calls.error.startFailed', {
+							message: i18n.t('calls.error.unknown')
+						})
+					);
+				}
+				return started;
 			});
+		start.done = done;
+		return done;
 	}
 
 	/**
