@@ -13,7 +13,11 @@ export const holdScroll = (from: HTMLElement): (() => void) => {
 	if (scroller) held.set(scroller, scroller.scrollTop);
 	const onScroll = (event: Event) => {
 		const target =
-			event.target === document ? scroller : (event.target as Element);
+			event.target instanceof Element
+				? event.target
+				: event.target === document
+					? scroller
+					: null;
 		const top = target && held.get(target);
 		if (target && top !== undefined && target.scrollTop !== top)
 			target.scrollTop = top;

@@ -79,14 +79,6 @@ const readRect = (value: unknown): CurtainRect | undefined => {
 
 const MAX_MARKS = 24;
 
-const readMark = (value: unknown): CurtainMark | undefined => {
-	const rect = readRect(value);
-	const n = (value as Partial<CurtainMark> | undefined)?.n;
-	const f = (value as Partial<CurtainMark> | undefined)?.f;
-	if (rect && boundedNumber(n, 1, 40) && Number.isInteger(n))
-		return { ...rect, n, ...(boundedNumber(f, 8, 40) && { f }) };
-};
-
 const readHeading = (value: unknown): CurtainHeading | undefined => {
 	if (!value || typeof value !== 'object') return;
 	const { text, rect, fontSize, align, lineHeight } =
@@ -118,7 +110,6 @@ export const readLoginCurtain = (
 	const {
 		axis,
 		split,
-		seam,
 		radius,
 		stageColor,
 		stageTint,
@@ -132,11 +123,13 @@ export const readLoginCurtain = (
 		claim,
 		sheet,
 		fields,
-		button,
-		buttonColor,
-		buttonInk,
-		marks
+		button
 	} = value as Partial<LoginHandoverCurtain>;
+	// Read unparsed: each one is checked below before it is used.
+	const seam = 'seam' in value ? value.seam : undefined;
+	const buttonColor = 'buttonColor' in value ? value.buttonColor : undefined;
+	const buttonInk = 'buttonInk' in value ? value.buttonInk : undefined;
+	const marks = 'marks' in value ? value.marks : undefined;
 	if (
 		(axis !== 'horizontal' && axis !== 'vertical') ||
 		!boundedNumber(split, 12, 72) ||
@@ -178,8 +171,22 @@ export const readLoginCurtain = (
 			marks.length > 0 && {
 				marks: marks
 					.slice(0, MAX_MARKS)
-					.map(readMark)
-					.filter((mark) => mark !== undefined)
+					.flatMap((mark): CurtainMark[] => {
+						// readRect only answers for an object, so `in` is safe below.
+						const rect = readRect(mark);
+						if (!rect) return [];
+						const n = 'n' in mark ? mark.n : undefined;
+						const f = 'f' in mark ? mark.f : undefined;
+						return boundedNumber(n, 1, 40) && Number.isInteger(n)
+							? [
+									{
+										...rect,
+										n,
+										...(boundedNumber(f, 8, 40) && { f })
+									}
+								]
+							: [];
+					})
 			})
 	};
 };
@@ -189,7 +196,6 @@ export const readLoginCurtain = (
 const MARKED =
 	'.loginForm__pane--login :is(h2, label, a, p, .MuiInputAdornment-root svg, .loginForm__register__separator, .loginForm__register button, .loginForm__securityTeaser > *)';
 
-/** Read only geometry from form controls, never their attributes or contents. */
 /**
  * Ends the stage's opening slide at once (first visit, about 2.5 s). A quick
  * sign-in would otherwise capture the curtain from a stage still half as
@@ -201,6 +207,7 @@ export const settleLoginStage = (root: Element | null | undefined) => {
 		.forEach((animation) => animation.finish());
 };
 
+/** Read only geometry from form controls, never their attributes or contents. */
 export const captureLoginCurtain = (
 	root: HTMLElement
 ): LoginHandoverCurtain => {
@@ -372,14 +379,14 @@ export const captureLoginCurtain = (
 		...(submitStyle &&
 			cssColor(submitStyle.color) && { buttonInk: submitStyle.color }),
 		marks: [...root.querySelectorAll<HTMLElement>(MARKED)]
-			.filter(
-				(node) =>
-					node.offsetWidth > 0 &&
-					!node.closest(
+			.flatMap((node): CurtainMark[] => {
+				if (
+					!(node.offsetWidth > 0) ||
+					node.closest(
 						'.MuiOutlinedInput-input, .loginForm__otp:not(.loginForm__otp--active), .loginForm__actions, [aria-hidden="true"]:not(svg)'
 					)
-			)
-			.map((node) => {
+				)
+					return [];
 				const rect = geometry(node);
 				const f = parseFloat(getComputedStyle(node).fontSize);
 				const n =
@@ -387,10 +394,9 @@ export const captureLoginCurtain = (
 						? 2
 						: Math.min(40, (node.textContent ?? '').trim().length);
 				return rect && n > 0
-					? { ...rect, n, ...(boundedNumber(f, 8, 40) && { f }) }
-					: undefined;
+					? [{ ...rect, n, ...(boundedNumber(f, 8, 40) && { f }) }]
+					: [];
 			})
-			.filter((mark) => mark !== undefined)
 			.slice(0, MAX_MARKS)
 	};
 };
