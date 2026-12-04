@@ -265,9 +265,9 @@ describe('GroupCallWidget Storybook harness', () => {
 		}
 	});
 
-	const renderActiveCall = async () => {
+	const renderActiveCall = async (isVideo = true) => {
 		const matrixClientService = makeFakeMatrixClientService('active');
-		seedIncomingElementCall();
+		seedIncomingElementCall(isVideo);
 		callManager.answerCall();
 		const view = renderTranslated(
 			<MatrixClientContext.Provider
@@ -424,6 +424,115 @@ describe('GroupCallWidget Storybook harness', () => {
 					value: width
 				});
 			}
+		});
+
+		describe('the floating call on a phone (#2793)', () => {
+			let width = 0;
+			beforeEach(() => {
+				width = window.innerWidth;
+				Object.defineProperty(window, 'innerWidth', {
+					configurable: true,
+					value: 375
+				});
+			});
+			afterEach(() => {
+				Object.defineProperty(window, 'innerWidth', {
+					configurable: true,
+					value: width
+				});
+			});
+
+			const floatCall = async (isVideo: boolean) => {
+				const { view } = await renderActiveCall(isVideo);
+				const widgetRoot = () =>
+					view.container.querySelector('.group-call-widget');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--mobile'
+					)
+				);
+				const { api } = windowAction('toggle_fullscreen');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--floating'
+					)
+				);
+				const report = (action: string, data: unknown) => {
+					const listener = api.on.mock.calls.find(
+						(call: unknown[]) => call[0] === `action:${action}`
+					)?.[1] as (event: CustomEvent) => void;
+					const detail = {
+						action,
+						requestId: `${action}-1`,
+						widgetId: 'widget',
+						data
+					};
+					act(() =>
+						listener(
+							new CustomEvent(action, {
+								cancelable: true,
+								detail
+							})
+						)
+					);
+					return detail;
+				};
+				const compact = () =>
+					widgetRoot()!.className.includes(
+						'group-call-widget--compact-audio'
+					);
+				return { view, api, report, compact };
+			};
+
+			it('an audio call floats as the compact strip', async () => {
+				const { compact } = await floatCall(false);
+				expect(compact()).toBe(true);
+			});
+
+			it('a video call floats as the large panel', async () => {
+				const { compact } = await floatCall(true);
+				expect(compact()).toBe(false);
+			});
+
+			it('grows once the call reports a camera or a shared screen, and shrinks back', async () => {
+				const { api, report, compact } = await floatCall(false);
+				const detail = report('org.oriso.call.media_state', {
+					video: true
+				});
+				expect(api.transport.reply).toHaveBeenCalledWith(detail, {});
+				await waitFor(() => expect(compact()).toBe(false));
+				report('org.oriso.call.media_state', { video: false });
+				await waitFor(() => expect(compact()).toBe(true));
+			});
+
+			it('grows when this person turns a camera on in an audio call', async () => {
+				const { report, compact } = await floatCall(false);
+				report('io.element.device_mute', {
+					audio_enabled: true,
+					video_enabled: true
+				});
+				await waitFor(() => expect(compact()).toBe(false));
+			});
+
+			it('refuses a media report without a boolean', async () => {
+				const { api, report, compact } = await floatCall(false);
+				const detail = report('org.oriso.call.media_state', {
+					video: 'yes'
+				});
+				expect(api.transport.reply).toHaveBeenCalledWith(detail, {
+					error: { message: 'video must be a boolean' }
+				});
+				expect(compact()).toBe(true);
+			});
+
+			it('takes the call back to the whole screen with its button', async () => {
+				const { view } = await floatCall(false);
+				const button = view.getByRole('button', {
+					name: 'Enter full screen'
+				});
+				expect(button.className).toBe('element-call-float-full');
+				expect(button.querySelector('svg')).not.toBeNull();
+			});
 		});
 
 		it('takes the call into browser full screen when it asks', async () => {

@@ -325,9 +325,7 @@ const expectCompactComposers = async (canvasElement: HTMLElement) => {
 	);
 	const oneLine = panelShell.getBoundingClientRect().height;
 	await userEvent.click(panelEditor);
-	await userEvent.keyboard(
-		'Zeile eins{Shift>}{Enter}{/Shift}Zeile zwei{Shift>}{Enter}{/Shift}Zeile drei'
-	);
+	await userEvent.keyboard('Zeile eins{Enter}Zeile zwei{Enter}Zeile drei');
 	await waitFor(() =>
 		expect(
 			panelShell.getBoundingClientRect().height
@@ -2417,7 +2415,7 @@ export const PhoneComposerGrowsWhileTyping: Story = {
 			getComputedStyle(editor.firstElementChild || editor).lineHeight
 		);
 		await userEvent.keyboard(
-			'Zeile eins{Shift>}{Enter}{/Shift}Zeile zwei{Shift>}{Enter}{/Shift}Zeile drei'
+			'Zeile eins{Enter}Zeile zwei{Enter}Zeile drei'
 		);
 		// Two more lines (D1: measured line height, 2 px rounding).
 		await waitFor(() =>

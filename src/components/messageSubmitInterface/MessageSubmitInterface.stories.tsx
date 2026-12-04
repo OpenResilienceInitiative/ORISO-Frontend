@@ -255,7 +255,7 @@ export const CompactEmptyComposer: Story = {
 		);
 		await expectComposerOnOneRow(shell);
 		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
-		await userEvent.keyboard('Erste Zeile{Shift>}{Enter}{/Shift}Zweite');
+		await userEvent.keyboard('Erste Zeile{Enter}Zweite');
 		await waitFor(() =>
 			expect(
 				Math.round(shell.getBoundingClientRect().height)
