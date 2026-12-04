@@ -8,7 +8,7 @@ import {
 
 /** Match the calendar's own layout rather than the app navigation breakpoint. */
 export const useBeyondCompactCalendar = () =>
-	useMediaQuery({ minWidth: COMPACT_MAX_WIDTH + 1 });
+	!useMediaQuery({ maxWidth: COMPACT_MAX_WIDTH });
 
 /**
  * The real accept controls use fromL; the supervisor plus uses fromXL. The

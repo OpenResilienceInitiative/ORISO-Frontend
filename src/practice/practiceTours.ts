@@ -366,10 +366,7 @@ export const practiceCaseHandoverTour: TourDefinition = {
 			target: 'sessions-search',
 			placement: 'bottom',
 			interactive: true,
-			advanceOn: {
-				type: 'event',
-				name: PRACTICE_TOUR_EVENTS.colleagueCaseListed
-			},
+			advanceOn: { type: 'target', target: 'case-handover-search-ready' },
 			titleKey: 'tour.caseHandover.step.search.title',
 			contentKey: 'tour.caseHandover.step.practiceSearch.intro'
 		},
@@ -378,10 +375,7 @@ export const practiceCaseHandoverTour: TourDefinition = {
 			skipTo: 'done',
 			target: 'case-handover-request-access',
 			placement: 'auto',
-			advanceOn: {
-				type: 'event',
-				name: PRACTICE_TOUR_EVENTS.colleagueCaseSelected
-			},
+			advanceOn: { type: 'target', target: 'case-handover-curtain' },
 			titleKey: 'tour.caseHandover.step.requestAccess.title',
 			contentKey: 'tour.caseHandover.step.practiceRequestAccess.intro'
 		},

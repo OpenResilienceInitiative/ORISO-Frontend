@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Route, Routes } from 'react-router-dom';
 import { createStore, Provider as JotaiProvider } from 'jotai';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expectOrdinarySessionCard } from '../../../.storybook/sessionCardContract';
 import { APP_ORISO_FIGMA_URL } from '../storybookDesignLinks';
 // Resolve the lazy session view and composer before the timed interaction.
 // A cold CI shard otherwise compiles both while the exercise is running.
@@ -86,6 +87,7 @@ interface RecordedRequest {
 	method: string;
 	url: string;
 	status?: string;
+	stepId?: string;
 }
 
 /** Every request that reached the page's network, in order. */
@@ -153,7 +155,8 @@ const RecordedNetwork = ({ children }: { children: React.ReactNode }) => {
 			requestLog.push({
 				method: request.method,
 				url: request.url,
-				status: saved?.status
+				status: saved?.status,
+				stepId: saved?.currentStepId
 			});
 			// The counsellor is really NOT available; only the read is answered.
 			if (
@@ -1670,6 +1673,11 @@ export const LiveChatExplanationSidebarPreference: Story = {
 		await expect(
 			await screen.findByRole('switch', { name: 'Bin verfügbar' }, SLOW)
 		).toBeDisabled();
+		await waitFor(async () => {
+			await expect(await tooltip()).toHaveTextContent(
+				'In diesem Rundgang ist die Einstellung nur zur Ansicht.'
+			);
+		}, SLOW);
 		await next();
 		await screen.findByRole('heading', { name: 'Chat beenden' }, SLOW);
 		await next();
@@ -1689,6 +1697,9 @@ export const LiveChatExplanationSidebarPreference: Story = {
 					name: 'Schalter in der Menüleiste'
 				})
 			).toBeVisible();
+			await expect(await tooltip()).toHaveTextContent(
+				'In diesem Rundgang ist die Einstellung nur zur Ansicht.'
+			);
 		}, SLOW);
 	}
 };
@@ -2428,6 +2439,14 @@ const openHandoverOffer = async () => {
 	);
 };
 
+const selectHandoverRecipient = async (dialog: ReturnType<typeof within>) => {
+	const recipient = dialog.getByRole('combobox');
+	await userEvent.click(recipient);
+	await screen.findByRole('option', { name: /Alex \(Übung\)/ }, SLOW);
+	await userEvent.keyboard('{ArrowDown}{Enter}');
+	await expect(recipient).toHaveValue('Alex (Übung)');
+};
+
 export const HandoverFirstAction: Story = {
 	name: 'Fälle übergeben · first action',
 	play: async ({ canvas }) => {
@@ -2466,11 +2485,7 @@ export const HandOverCases: Story = {
 			const dialog = within(
 				await screen.findByTestId('supervisor-dialog', {}, SLOW)
 			);
-			const recipient = dialog.getByRole('combobox');
-			await userEvent.click(recipient);
-			await screen.findByRole('option', { name: /Alex \(Übung\)/ }, SLOW);
-			await userEvent.keyboard('{ArrowDown}{Enter}');
-			await expect(recipient).toHaveValue('Alex (Übung)');
+			await selectHandoverRecipient(dialog);
 			await userEvent.click(
 				within(
 					dialog.getByTestId('supervisor-dialog-reason')
@@ -2527,18 +2542,39 @@ export const HandOverCases: Story = {
 				'Apply colleague search'
 			);
 		});
-		await step('5: Open the access request for Alex’s case', async () => {
-			await expectStep(5, of);
-			const action = within(await target('case-handover-request-access'));
-			await clickInPlace(
-				action.getByRole('checkbox', {
-					name: 'Fall auswählen'
-				}),
-				'Select Alex’s case'
-			);
-		});
+		await step(
+			'5: Return from the existing result and select Alex’s case',
+			async () => {
+				await expectStep(5, of);
+				const searchCompletions = () =>
+					requestLog.filter(({ stepId }) => stepId === 'search')
+						.length;
+				await waitFor(() => expect(searchCompletions()).toBe(1), SLOW);
+				await nextWhereVisible('Zurück');
+				await waitFor(() => expect(searchCompletions()).toBe(2), SLOW);
+				await expectStep(5, of);
+				const action = within(
+					await target('case-handover-request-access')
+				);
+				await clickInPlace(
+					action.getByRole('checkbox', {
+						name: 'Fall auswählen'
+					}),
+					'Select Alex’s case'
+				);
+			}
+		);
 		await step('6: Select a reason, explain it and submit', async () => {
 			await expectStep(6, of);
+			const selectedCase = screen.getByRole('checkbox', {
+				name: 'Fall auswählen',
+				checked: true
+			});
+			const card = selectedCase.closest<HTMLElement>(
+				'[data-cy="session-list-item"]'
+			);
+			await expect(card).not.toBeNull();
+			await expectOrdinarySessionCard(card!);
 			const curtain = within(await target('case-handover-curtain'));
 
 			await clickInPlace(
@@ -2629,6 +2665,7 @@ export const HandoverSkipAndReplay: Story = {
 		await startHandover(canvas);
 		await openHandoverOffer();
 		const dialog = await screen.findByTestId('supervisor-dialog', {}, SLOW);
+		await selectHandoverRecipient(within(dialog));
 		const skip = within(await tooltip()).getByRole('button', {
 			name: 'Schritt überspringen'
 		});

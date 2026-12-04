@@ -664,7 +664,11 @@ export const ProductTourAdapter = ({
 				if (document.querySelector(selector)) advanceFrom(index);
 			};
 			const observer = new MutationObserver(advanceWhenPresent);
-			observer.observe(document.body, { childList: true, subtree: true });
+			observer.observe(document.body, {
+				attributeFilter: ['data-tour-target'],
+				childList: true,
+				subtree: true
+			});
 			advanceWhenPresent();
 			return () => observer.disconnect();
 		}

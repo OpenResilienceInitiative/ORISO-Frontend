@@ -7500,7 +7500,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Uygunluğunuz",
-					"intro": "Canlı sohbet teklifleri almak için “Uygunum” ayarını açın. Bu turda ayarın yerini göreceksiniz."
+					"intro": "Profilinizdeki “Uygunum” anahtarı, size canlı sohbet teklif edilip edilmeyeceğini belirler. Bu turda ayar yalnızca görüntülenebilir."
 				},
 				"availabilityToggle": {
 					"title": "Menü çubuğundaki anahtar",
@@ -7530,7 +7530,7 @@
 					"intro": "Sohbet sürüyor: kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
 				},
 				"sidebarPreference": {
-					"intro": "Uygunluk durumunuzu doğrudan menü çubuğundan yönetmek için “Canlı sohbeti menü çubuğundan yönet” seçeneğini açın."
+					"intro": "Uygunluk anahtarının altındaki seçenek, anahtarı menü çubuğuna taşır. Bu turda ayar yalnızca görüntülenebilir."
 				},
 				"practiceSidebarPreference": {
 					"intro": "“Canlı sohbeti menü çubuğundan yönet” seçeneğini deneyin veya bu adımı atlayın. Seçiminiz yalnızca bu alıştırmada geçerlidir."

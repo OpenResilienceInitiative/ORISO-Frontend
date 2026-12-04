@@ -7415,7 +7415,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Your availability",
-					"intro": "Turn on “I’m available” to be offered live chats. This tour shows you where to find the setting."
+					"intro": "The “I’m available” switch in your profile controls whether you’re offered live chats. The setting is read-only during this tour."
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
@@ -7445,7 +7445,7 @@
 					"intro": "The chat is running: write the person a short reply and send it. The reply stays in practice and is not saved anywhere."
 				},
 				"sidebarPreference": {
-					"intro": "Turn on “Switch Live Chat from the menu bar” to manage availability directly from the menu bar."
+					"intro": "The option below the availability switch moves it to the menu bar. The setting is read-only during this tour."
 				},
 				"practiceSidebarPreference": {
 					"intro": "Try “Switch Live Chat from the menu bar” or skip this step. Your choice applies only to this exercise."

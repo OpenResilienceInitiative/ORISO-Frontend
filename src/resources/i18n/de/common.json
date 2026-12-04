@@ -7490,7 +7490,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Ihre Verfügbarkeit",
-					"intro": "Wer „Bin verfügbar“ einschaltet, bekommt Live-Chats angeboten. In diesem Rundgang zeigen wir Ihnen die Einstellung."
+					"intro": "Der Schalter „Bin verfügbar“ in Ihrem Profil steuert, ob Ihnen Live-Chats angeboten werden. In diesem Rundgang ist die Einstellung nur zur Ansicht."
 				},
 				"availabilityToggle": {
 					"title": "Schalter in der Menüleiste",
@@ -7520,7 +7520,7 @@
 					"intro": "Der Chat läuft: Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
 				"sidebarPreference": {
-					"intro": "Wenn Sie „Live-Chat über die Menüleiste schalten“ aktivieren, können Sie Ihre Verfügbarkeit direkt aus der Menüleiste steuern."
+					"intro": "Die Option unter dem Verfügbarkeitsschalter verlegt ihn in die Menüleiste. In diesem Rundgang ist die Einstellung nur zur Ansicht."
 				},
 				"practiceSidebarPreference": {
 					"intro": "Probieren Sie „Live-Chat über die Menüleiste schalten“ aus oder überspringen Sie diesen Schritt. Ihre Einstellung ändert sich nur für diese Übung."

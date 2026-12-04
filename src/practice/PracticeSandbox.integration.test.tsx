@@ -193,7 +193,6 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 0,
 		[PRACTICE_TOUR_EVENTS.caseHandoverOffered]: 0,
 		[PRACTICE_TOUR_EVENTS.colleagueCaseListed]: 0,
-		[PRACTICE_TOUR_EVENTS.colleagueCaseSelected]: 0,
 		[PRACTICE_TOUR_EVENTS.caseHandoverRequested]: 0,
 		...expected
 	});

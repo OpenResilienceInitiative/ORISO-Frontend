@@ -83,18 +83,12 @@ export const TourOverviewSection = ({
 	const tours = useMemo(() => {
 		const flags = { ...tenantSettings };
 		return getAvailableTours(
-			withPracticeOnlyTopicTours(
-				frontendTours.filter(
-					(tour) =>
-						practiceOpen || tour.id !== PRACTICE_CALENDAR_TOUR_ID
-				),
-				practiceOpen,
-				flags
-			),
+			withPracticeOnlyTopicTours(frontendTours, practiceOpen, flags),
 			audience,
 			{
 				flags,
 				userData,
+				practiceOpen,
 				agencyFormats,
 				agencyFormatsReady: !agencyFormatsLoading
 			}

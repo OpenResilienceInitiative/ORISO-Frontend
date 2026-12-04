@@ -39,7 +39,6 @@ describe('practice tour events', () => {
 			teamChatSwitchedOff: 'practice:team-chat-switched-off',
 			caseHandoverOffered: 'practice:case-handover-offered',
 			colleagueCaseListed: 'practice:colleague-case-listed',
-			colleagueCaseSelected: 'practice:colleague-case-selected',
 			caseHandoverRequested: 'practice:case-handover-requested'
 		});
 	});

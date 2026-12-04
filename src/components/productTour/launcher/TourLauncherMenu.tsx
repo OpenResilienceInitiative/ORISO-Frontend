@@ -210,9 +210,11 @@ export const TourLauncherMenu = ({
 
 	useEffect(() => {
 		if (!open) return undefined;
-		// Keyboard users land on the first tour.
+		// The first available action may be "Manage" after disabled tours.
 		listRef.current
-			?.querySelector<HTMLElement>('[role="menuitem"]')
+			?.querySelector<HTMLElement>(
+				'[role="menuitem"]:not(:disabled):not([aria-disabled="true"])'
+			)
 			?.focus();
 		const onPointerDown = (event: PointerEvent) => {
 			// SAFETY: pointer events on the document always target a Node.

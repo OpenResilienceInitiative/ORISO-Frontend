@@ -84,19 +84,13 @@ export const TourLauncherFab = () => {
 		useCounsellorAgencyFormats(audience === 'consultant');
 	const tours = useMemo(
 		() =>
-			getAvailableTours(
-				frontendTours.filter(
-					(tour) =>
-						practiceOpen || tour.id !== PRACTICE_CALENDAR_TOUR_ID
-				),
-				audience,
-				{
-					flags: { ...tenantSettings },
-					userData,
-					agencyFormats,
-					agencyFormatsReady: !agencyFormatsLoading
-				}
-			),
+			getAvailableTours(frontendTours, audience, {
+				flags: { ...tenantSettings },
+				userData,
+				practiceOpen,
+				agencyFormats,
+				agencyFormatsReady: !agencyFormatsLoading
+			}),
 		[
 			audience,
 			tenantSettings,
