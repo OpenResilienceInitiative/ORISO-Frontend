@@ -13,7 +13,14 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -21,8 +28,10 @@ import {
 } from '../../../globalState';
 import {
 	APPOINTMENT_LOAD_RETRY_DELAYS_MS,
+	APPOINTMENT_LOAD_TIMEOUT_MS,
 	ConversationAppointmentSlot
 } from './ConversationAppointmentSlot';
+import { FETCH_ERRORS } from '../../../api/fetchData';
 import {
 	appointmentsEpoch,
 	forgetKnownAppointments,
@@ -217,16 +226,34 @@ describe('ConversationAppointmentSlot', () => {
 	});
 
 	it('offers no opener when the backend has no appointment endpoint', async () => {
-		getAppointments.mockRejectedValue(new Error('404'));
+		getAppointments.mockRejectedValue(new Error(FETCH_ERRORS.NO_MATCH));
 		const onCreateChange = vi.fn();
 		renderSlot(onCreateChange);
 		await act(async () => undefined);
 		expect(onCreateChange).not.toHaveBeenCalledWith(expect.any(Function));
+		// A missing endpoint is not asked again.
+		expect(getAppointments).toHaveBeenCalledTimes(1);
 	});
 
-	it('retries a failed first load, so "Termin anlegen" appears without leaving the chat', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-		try {
+	describe('a failed first load (FE#2826)', () => {
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		});
+		afterEach(() => {
+			cleanup();
+			vi.useRealTimers();
+		});
+
+		it('asks with a short timeout, so a hanging load is retried too', async () => {
+			getAppointments.mockResolvedValue([]);
+			renderSlot(vi.fn());
+			await act(async () => undefined);
+			expect(getAppointments).toHaveBeenCalledWith(4401, {
+				timeout: APPOINTMENT_LOAD_TIMEOUT_MS
+			});
+		});
+
+		it('retries, so "Termin anlegen" appears without leaving the chat', async () => {
 			getAppointments
 				.mockRejectedValueOnce(new Error('503'))
 				.mockResolvedValue([]);
@@ -236,39 +263,66 @@ describe('ConversationAppointmentSlot', () => {
 			expect(onCreateChange).not.toHaveBeenCalledWith(
 				expect.any(Function)
 			);
-			await act(async () => {
-				vi.advanceTimersByTime(APPOINTMENT_LOAD_RETRY_DELAYS_MS[0]);
-			});
-			await act(async () => undefined);
+			await act(() =>
+				vi.advanceTimersByTimeAsync(APPOINTMENT_LOAD_RETRY_DELAYS_MS[0])
+			);
 			expect(getAppointments).toHaveBeenCalledTimes(2);
 			expect(onCreateChange).toHaveBeenLastCalledWith(
 				expect.any(Function)
 			);
-		} finally {
-			vi.useRealTimers();
-		}
-	});
+		});
 
-	it('gives up after its retries when the endpoint keeps failing', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-		try {
-			getAppointments.mockRejectedValue(new Error('404'));
-			renderSlot(vi.fn());
+		it('keeps a known appointment on screen while it retries', async () => {
+			rememberSessionAppointments(
+				4401,
+				[upcoming()],
+				appointmentsEpoch()
+			);
+			getAppointments
+				.mockRejectedValueOnce(new Error('503'))
+				.mockResolvedValue([upcoming()]);
+			const { container } = renderSlot(vi.fn());
+			await act(async () => undefined);
+			expect(
+				container.querySelector('[data-cy="room-next-appointment"]')
+			).not.toBeNull();
+			await act(() =>
+				vi.advanceTimersByTimeAsync(APPOINTMENT_LOAD_RETRY_DELAYS_MS[0])
+			);
+			expect(
+				container.querySelector('[data-cy="room-next-appointment"]')
+			).not.toBeNull();
+		});
+
+		it('gives up after its retries and stays hidden', async () => {
+			getAppointments.mockRejectedValue(new Error('503'));
+			const onCreateChange = vi.fn();
+			renderSlot(onCreateChange);
 			for (const delay of APPOINTMENT_LOAD_RETRY_DELAYS_MS) {
-				await act(async () => undefined);
-				await act(async () => {
-					vi.advanceTimersByTime(delay);
-				});
+				await act(() => vi.advanceTimersByTimeAsync(delay));
 			}
-			await act(async () => {
-				vi.advanceTimersByTime(60_000);
-			});
+			await act(() => vi.advanceTimersByTimeAsync(60_000));
 			expect(getAppointments).toHaveBeenCalledTimes(
 				APPOINTMENT_LOAD_RETRY_DELAYS_MS.length + 1
 			);
-		} finally {
-			vi.useRealTimers();
-		}
+			expect(onCreateChange).not.toHaveBeenCalledWith(
+				expect.any(Function)
+			);
+		});
+
+		it('does not retry a failed refresh once the list is there', async () => {
+			getAppointments.mockResolvedValue([]);
+			const onCreateChange = vi.fn();
+			renderSlot(onCreateChange);
+			await act(async () => undefined);
+			getAppointments.mockRejectedValue(new Error('503'));
+			await act(async () => notifyAppointmentsChanged());
+			await act(() => vi.advanceTimersByTimeAsync(60_000));
+			expect(getAppointments).toHaveBeenCalledTimes(2);
+			expect(onCreateChange).toHaveBeenLastCalledWith(
+				expect.any(Function)
+			);
+		});
 	});
 
 	it('offers no opener to someone who may not change appointments', async () => {
