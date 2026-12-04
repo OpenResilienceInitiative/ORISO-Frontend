@@ -356,7 +356,7 @@
 		/* As quiet as the call's own ⋮ ring at standard contrast. */
 		border: 1px solid rgba(255, 255, 255, 0.25);
 		box-sizing: border-box;
-		color: #fff;
+		color: var(--call-control-fg);
 		height: 44px;
 		width: 44px;
 
