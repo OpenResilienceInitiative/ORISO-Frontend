@@ -102,7 +102,7 @@ export const callPartyOf = (
 	const user = conversation.user;
 	if (user && userId === item.askerMatrixUserId) {
 		// The advice seeker's User-ID as the chat header shows it (#1209).
-		const name = resolvePersonName(user) || user.username || '';
+		const name = resolvePersonName(user) || '';
 		return name
 			? {
 					name,

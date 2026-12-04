@@ -791,7 +791,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return resolvePersonName(contact);
 	})();
 
-	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
+	/* FE#2346 review: a contact known only by an account handle (mail,
+	   Matrix id) is never shown by it; outside the enquiry phase the header
+	   names their role instead of "Anfragephase". */
+	const headerFallbackLabel =
+		contact && !activeSession.isEnquiry && !activeSession.isGroup
+			? translate(
+					isConsultantUser
+						? 'groupChat.info.subscribers.role.asker'
+						: 'groupChat.info.subscribers.role.consultant'
+				)
+			: translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
 	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
 	   header — the counsellor reads "Ratsuchende:r" under the advice

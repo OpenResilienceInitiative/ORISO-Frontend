@@ -245,7 +245,6 @@ import {
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
 import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
-import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { PseudonymCard } from '../pseudonym/PseudonymCard';
 import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
@@ -273,6 +272,7 @@ import LegalLinks from '../legalLinks/LegalLinks';
 import { renderToString } from 'react-dom/server';
 import { mobileListView } from '../app/navigationHandler';
 import { InlineTypingIndicator } from './InlineTypingIndicator';
+import { askerNameOf } from '../../utils/askerName';
 import {
 	isLegacyGuestLoginLabel,
 	resolvePersonName,
@@ -787,16 +787,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) &&
 		liveChatClosedDismissed;
 	const robotIncomingUsername = useMemo(() => {
+		/* FE#2346: the person's username, never a Matrix id or mail handle. */
 		const resolvedCandidates = [
 			contact?.displayName,
 			contact?.username,
 			userData?.displayName,
 			userData?.userName,
-			activeSession.user?.username,
-			activeSession.item.askerMatrixUserId
-		]
-			.map((value) => decodeUsername((value || '').toString()).trim())
-			.filter((value) => value.length > 0);
+			activeSession.user?.username
+		].flatMap((value) => {
+			const name = askerNameOf(value);
+			return name ? [name] : [];
+		});
 		const resolved =
 			resolvedCandidates.find(
 				(value) => !isLegacyGuestLoginLabel(value)
@@ -806,7 +807,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 		return resolved;
 	}, [
-		activeSession.item.askerMatrixUserId,
 		activeSession.user?.username,
 		contact?.displayName,
 		contact?.username,

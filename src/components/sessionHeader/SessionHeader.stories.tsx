@@ -1011,7 +1011,10 @@ export const NameOverRole: Story = {
  * for a historical guest login (anon_N) that has no display name. Before,
  * that login fell back to "Anfragephase".
  */
-const usernameTitleStory = (username: string): Story => ({
+const usernameTitleStory = (
+	username: string,
+	expected: string = username
+): Story => ({
 	render: () =>
 		renderSessionHeader({
 			session: buildSingleSession(STATUS_ACTIVE, { username })
@@ -1021,7 +1024,7 @@ const usernameTitleStory = (username: string): Story => ({
 			const title = canvasElement.querySelector(
 				'.sessionInfo__username h3'
 			);
-			expect(title?.textContent?.trim()).toBe(username);
+			expect(title?.textContent?.trim()).toBe(expected);
 		});
 	}
 });
@@ -1029,6 +1032,12 @@ const usernameTitleStory = (username: string): Story => ({
 export const UsernameIsTheName: Story = usernameTitleStory('robbe_aven_9676');
 
 export const LegacyGuestLoginShowsItself: Story = usernameTitleStory('anon_7');
+
+/** A mail-address login is an account handle: the header names the role. */
+export const MailHandleShowsTheRole: Story = usernameTitleStory(
+	'kim@example.invalid',
+	'Ratsuchende:r'
+);
 
 /**
  * Frank, 2 Dec 2026: the counsellor's name + role block opens the

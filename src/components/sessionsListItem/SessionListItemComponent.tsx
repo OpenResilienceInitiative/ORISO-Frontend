@@ -958,7 +958,6 @@ export const SessionListItemComponent = ({
 			);
 		const fallbackName =
 			resolvePersonName(activeSession.user) ||
-			activeSession.user?.username ||
 			translate('sessionList.user.unknown');
 		const fallbackTopic =
 			// SAFETY: a string topic has no `name`, so it falls through to the label.
@@ -1348,10 +1347,7 @@ export const SessionListItemComponent = ({
 		// ORISO-UserService#1486: the guest's temporary account is gone.
 		sessionTopic = translate('temporaryAccount.deletedGuest');
 	} else {
-		sessionTopic =
-			resolvePersonName(activeSession.user) ||
-			activeSession.user?.username ||
-			'';
+		sessionTopic = resolvePersonName(activeSession.user) || '';
 	}
 
 	// -------------------------------------------------------------------
