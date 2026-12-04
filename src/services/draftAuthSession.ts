@@ -11,6 +11,11 @@ import { parseJwt } from '../utils/parseJWT';
 const identityByToken = new Map<string, string | null>();
 const IDENTITY_CACHE_SIZE = 4;
 
+/** Drop cached JWTs when this document leaves its authenticated session. */
+export const clearDraftAuthSessionCache = (): void => {
+	identityByToken.clear();
+};
+
 const readIdentity = (token: string): string | null => {
 	if (identityByToken.has(token)) {
 		return identityByToken.get(token) ?? null;
