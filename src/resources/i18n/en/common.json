@@ -56,6 +56,7 @@
 		"password": "Password",
 		"passwordHelp": "At least 16 characters",
 		"repeat": "Repeat password",
+		"repeatMismatch": "The passwords do not match",
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",

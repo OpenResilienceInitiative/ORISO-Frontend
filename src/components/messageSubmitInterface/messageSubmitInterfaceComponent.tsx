@@ -1327,7 +1327,7 @@ export const MessageSubmitInterfaceComponent = ({
 	// or under review, drop it instead of letting Send deliver it there.
 	// Starting a message edit counts as a change too: an edit is never sent
 	// as a voice note.
-	const voiceDestinationKey = [
+	const composerDestinationKey = [
 		activeSession.item.id,
 		targetRoomId ?? '',
 		threadRootId ?? '',
@@ -1338,12 +1338,12 @@ export const MessageSubmitInterfaceComponent = ({
 		isSupervisor ? `supervisor:${supervisionRoomId ?? ''}` : '',
 		editingMessage?.eventId ?? editingMessageId ?? ''
 	].join('|');
-	const voiceDestinationRef = useRef(voiceDestinationKey);
+	const voiceDestinationRef = useRef(composerDestinationKey);
 	useEffect(() => {
-		if (voiceDestinationRef.current === voiceDestinationKey) {
+		if (voiceDestinationRef.current === composerDestinationKey) {
 			return;
 		}
-		voiceDestinationRef.current = voiceDestinationKey;
+		voiceDestinationRef.current = composerDestinationKey;
 		if (mediaRecorderRef.current) {
 			stopVoiceRecording({ discard: true });
 		}
@@ -1361,7 +1361,7 @@ export const MessageSubmitInterfaceComponent = ({
 			composerRef.current?.clear();
 		}
 	}, [
-		voiceDestinationKey,
+		composerDestinationKey,
 		stopVoiceRecording,
 		cleanupAttachment,
 		editingMessage,
@@ -3803,9 +3803,9 @@ export const MessageSubmitInterfaceComponent = ({
 	useEffect(() => {
 		composerRef.current?.setInsertionMarker(isVoiceInsertionPending);
 	}, [isVoiceInsertionPending]);
-	const typedMessage = getTypedMarkdownMessage();
+	// Controls follow the rendered value. Send reads the current editor separately.
 	const typedMessageLength =
-		getPlainTextFromComposerValue(typedMessage).length;
+		getPlainTextFromComposerValue(composerText).length;
 	const isMessageLengthWarning =
 		typedMessageLength >= MESSAGE_LENGTH_WARNING_THRESHOLD;
 	const isMessageOverLimit = typedMessageLength > INPUT_MAX_LENGTH;
@@ -3816,7 +3816,7 @@ export const MessageSubmitInterfaceComponent = ({
 			: '';
 	const canSendMessage =
 		!attachmentRejection &&
-		(!!attachmentSelected || hasMessageContent(typedMessage)) &&
+		(!!attachmentSelected || hasMessageContent(composerText)) &&
 		(!isMessageOverLimit ||
 			(isVoiceAttachmentSelected && !!voicePreviewUrl));
 
@@ -4027,13 +4027,26 @@ export const MessageSubmitInterfaceComponent = ({
 	// Ignore a pointer click that did not start on the backdrop. Keyboard
 	// activation uses the native button's click with detail zero.
 	const backdropPressRef = useRef(false);
+	const backdropFocusDestinationRef = useRef<string | null>(null);
 	const handleExpandedBackdropClick = (
 		event: React.MouseEvent<HTMLButtonElement>
 	) => {
-		const shouldClose = event.detail === 0 || backdropPressRef.current;
+		const activatedByKeyboard = event.detail === 0;
+		const shouldClose = activatedByKeyboard || backdropPressRef.current;
 		backdropPressRef.current = false;
-		if (shouldClose) setIsExpandedComposer(false);
+		if (!shouldClose) return;
+		backdropFocusDestinationRef.current = activatedByKeyboard
+			? composerDestinationKey
+			: null;
+		setIsExpandedComposer(false);
 	};
+	useLayoutEffect(() => {
+		if (isExpandedComposer) return;
+		const destination = backdropFocusDestinationRef.current;
+		backdropFocusDestinationRef.current = null;
+		if (destination === composerDestinationKey)
+			composerRef.current?.focus();
+	}, [isExpandedComposer, composerDestinationKey]);
 
 	const toggleExpandedComposer = useCallback(() => {
 		setIsExpandedComposer((prev) => !prev);
@@ -4314,29 +4327,31 @@ export const MessageSubmitInterfaceComponent = ({
 		[getComposerHeightBounds]
 	);
 
-	const composerMinHeight = getComposerHeightBounds().minHeight;
+	const { minHeight: composerMinHeight, maxHeight: composerMaxHeight } =
+		getComposerHeightBounds();
 	const effectiveComposerHeight = getEffectiveComposerHeight(
 		composerHeight,
 		autoComposerHeight,
 		composerMinHeight
 	);
 	// While recording: one line of text above the voice row, on a phone too.
-	const composerCardHeight = isVoiceRecording
+	const requestedComposerCardHeight = isVoiceRecording
 		? Math.max(
 				effectiveComposerHeight || composerMinHeight,
 				VOICE_RECORDING_MIN_HEIGHT
 			)
 		: attachmentCardFile && attachmentCardHeight
-			? Math.min(
-					Math.max(
-						effectiveComposerHeight || composerMinHeight,
-						composerMinHeight + attachmentCardHeight
-					),
-					getComposerHeightBounds().maxHeight
+			? Math.max(
+					effectiveComposerHeight || composerMinHeight,
+					composerMinHeight + attachmentCardHeight
 				)
 			: isMobileViewport && isComposerSelected && composerHeight === null
 				? Math.max(effectiveComposerHeight || composerMinHeight, 140)
 				: effectiveComposerHeight;
+	const composerCardHeight =
+		requestedComposerCardHeight === null
+			? null
+			: Math.min(requestedComposerCardHeight, composerMaxHeight);
 
 	// A dragged height belongs to one conversation only. Keeping the component
 	// mounted while routing between sessions must not carry that geometry over.
@@ -4571,15 +4586,16 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
-	const composerCardVars: Record<string, string> | undefined =
-		!isExpandedComposer && composerCardHeight
-			? { '--composer-height': `${composerCardHeight}px` }
-			: undefined;
-	// SAFETY: React's style type has no slot for custom properties; the object
-	// above holds only the --composer-height key with a px string.
-	const composerCardStyle = composerCardVars as
-		| React.CSSProperties
-		| undefined;
+	const composerCardVars: React.CSSProperties & {
+		'--composer-max-height': string;
+		'--composer-height'?: string;
+	} = {
+		'--composer-max-height': `${composerMaxHeight}px`
+	};
+	if (composerCardHeight !== null) {
+		composerCardVars['--composer-height'] = `${composerCardHeight}px`;
+	}
+	const composerCardStyle = isExpandedComposer ? undefined : composerCardVars;
 	return (
 		<div
 			ref={dockedWrapperRef}
@@ -5413,6 +5429,7 @@ export const MessageSubmitInterfaceComponent = ({
 										<TipTapComposer
 											ref={composerRef}
 											value={composerText}
+											valueScope={composerDestinationKey}
 											onChange={handleComposerChange}
 											placeholder={placeholder}
 											showToolbar={false}

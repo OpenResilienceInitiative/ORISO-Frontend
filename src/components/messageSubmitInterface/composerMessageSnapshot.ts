@@ -53,26 +53,10 @@ const stripComposerMarkup = (value?: string | null): string => {
 	return plainText.replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
 };
 
-const hasComposerTextContent = (value?: string | null): boolean =>
-	stripComposerMarkup(value).trim().length > 0;
-
 export const resolveComposerMessageSnapshot = (
 	liveEditorHtml?: string | null,
 	composerText?: string | null
-): string => {
-	const liveSnapshot = (liveEditorHtml ?? '').trim();
-	const stateSnapshot = (composerText ?? '').trim();
-
-	if (hasComposerTextContent(liveSnapshot)) {
-		return liveSnapshot;
-	}
-
-	if (hasComposerTextContent(stateSnapshot)) {
-		return stateSnapshot;
-	}
-
-	return liveSnapshot || stateSnapshot;
-};
+): string => (liveEditorHtml ?? composerText ?? '').trim();
 
 export const shouldPreserveComposerAfterRetry = (
 	composerDraft?: string | null,
