@@ -1247,6 +1247,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Giriş izninizin süresi doldu. Grup yöneticisi sizi içeri alana kadar yeniden bekliyorsunuz.",
+			"noAccess": "Bu gruba katılmak için davet gerekir.",
 			"overlay": {
 				"buttonLabel": "Kapat",
 				"headline": "Bir hata oluştu. Lütfen tekrar deneyin."

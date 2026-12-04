@@ -1334,6 +1334,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Your admission has run out. You are waiting again until the group leader lets you in.",
+			"noAccess": "You need an invitation to take part in this group.",
 			"overlay": {
 				"buttonLabel": "Close",
 				"headline": "An error has occurred. Please try again."

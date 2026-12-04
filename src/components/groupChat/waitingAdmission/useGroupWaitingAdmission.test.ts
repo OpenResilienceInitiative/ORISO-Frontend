@@ -137,6 +137,71 @@ describe('useGroupWaitingAdmission (#2237)', () => {
 		});
 		expect(onAdmitted).toHaveBeenCalledTimes(1);
 	});
+
+	/* Dev, 4 Dec 2026: a person the circle was never opened for waited
+	   without end, because the refusal was retried like a network error. */
+	it('stops and says so when the server refuses the person: no access to the circle', async () => {
+		vi.useFakeTimers();
+		const api = fakeApi();
+		(api.wait as ReturnType<typeof vi.fn>).mockRejectedValue(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+		const onRefused = vi.fn();
+		const { result } = renderHook(() =>
+			useGroupWaitingAdmission({
+				chatId: 42,
+				enabled: true,
+				onAdmitted: vi.fn(),
+				onRefused,
+				api,
+				intervalMs: 3000
+			})
+		);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(9000);
+		});
+		expect(onRefused).toHaveBeenCalledTimes(1);
+		expect(api.wait).toHaveBeenCalledTimes(1);
+		expect(result.current.phase).toBe('idle');
+	});
+
+	it('waits once more when asked to after an admission that could not be used', async () => {
+		vi.useFakeTimers();
+		const api = fakeApi(['ADMITTED', 'PENDING', 'ADMITTED']);
+		const onAdmitted = vi.fn();
+		const { result, rerender } = renderHook(
+			({ attempt }) =>
+				useGroupWaitingAdmission({
+					chatId: 42,
+					enabled: true,
+					onAdmitted,
+					attempt,
+					api,
+					intervalMs: 3000
+				}),
+			{ initialProps: { attempt: 0 } }
+		);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(0);
+		});
+		expect(onAdmitted).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(9000);
+		});
+		expect(api.wait).toHaveBeenCalledTimes(1);
+
+		rerender({ attempt: 1 });
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(0);
+		});
+		expect(result.current.phase).toBe('waiting');
+		// The used admission is not withdrawn; the person is simply back.
+		expect(api.cancel).not.toHaveBeenCalled();
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(3000);
+		});
+		expect(onAdmitted).toHaveBeenCalledTimes(2);
+	});
 });
 
 describe('callAutoJoin (#2237)', () => {
