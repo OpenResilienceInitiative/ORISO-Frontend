@@ -201,7 +201,7 @@ const ClientGroupEntryRoom = () => {
 		groupChatRulesTranslations: item?.groupChatRulesTranslations
 	});
 
-	const { plannedStart, upcomingDates, series, durationMinutes } =
+	const { plannedStart, upcomingDates, series, durationMinutes, endsAt } =
 		useGroupWaitingRoomSchedule(item);
 
 	const join = useCallback(() => {
@@ -312,6 +312,7 @@ const ClientGroupEntryRoom = () => {
 				agencyName={agencyName}
 				agencyId={item.assignedAgencies?.[0]?.id}
 				plannedStart={plannedStart}
+				endsAt={endsAt}
 				upcomingDates={upcomingDates}
 				series={series}
 				durationMinutes={durationMinutes}

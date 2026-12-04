@@ -42,6 +42,8 @@ const OVERDUE_SECONDS = -252;
    On Dev every freshly created group is there within minutes, because
    UserService stores the start two hours early. */
 const OVERDUE_3_DIGIT_SECONDS = -(140 * 60 + 7);
+/* Long enough that 140 minutes late is still inside the circle's time. */
+const LONG_CIRCLE_MINUTES = 180;
 const FUTURE_SECONDS = 2 * 86400 + 3 * 3600 + 21 * 60 + 50;
 
 const desktop1280Globals = { viewport: { value: 'desktop1280' } };
@@ -49,15 +51,18 @@ const desktop1280Globals = { viewport: { value: 'desktop1280' } };
 const Stage = ({
 	layout,
 	deltaSeconds,
-	modality
+	modality,
+	durationMinutes
 }: {
 	layout: 'desktop' | 'mobile';
 	deltaSeconds: number;
 	modality?: 'TEXT' | 'AUDIO' | 'VIDEO';
+	/** How long the circle lasts; after that it is over. Default 60. */
+	durationMinutes?: number;
 }) => {
 	const listItem = React.useMemo(
-		() => buildGroupStageListItem(deltaSeconds, modality),
-		[deltaSeconds, modality]
+		() => buildGroupStageListItem(deltaSeconds, modality, durationMinutes),
+		[deltaSeconds, modality, durationMinutes]
 	);
 	useGroupChatInfoFixture(listItem.chat as GroupChatItemInterface);
 	return (
@@ -226,13 +231,18 @@ export const Overdue390: Story = {
 /**
  * #1499 bug A on the counsellor's side: the same group 140 minutes late. The
  * minutes group draws three digits, minutes and seconds stay on one row, and
- * the caption below stays clear.
+ * the caption below stays clear. A three-hour circle: a shorter one is over
+ * by now and shows no clock (see "Ended").
  */
 export const Overdue3Digits1440: Story = {
 	name: 'Overdue 140 min · 1440',
 	globals: desktop1440Globals,
 	render: () => (
-		<Stage layout="desktop" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+		<Stage
+			layout="desktop"
+			deltaSeconds={OVERDUE_3_DIGIT_SECONDS}
+			durationMinutes={LONG_CIRCLE_MINUTES}
+		/>
 	),
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
@@ -245,13 +255,59 @@ export const Overdue3Digits390: Story = {
 	name: 'Overdue 140 min · 390 mobile',
 	globals: phone390Globals,
 	render: () => (
-		<Stage layout="mobile" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+		<Stage
+			layout="mobile"
+			deltaSeconds={OVERDUE_3_DIGIT_SECONDS}
+			durationMinutes={LONG_CIRCLE_MINUTES}
+		/>
 	),
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
 		await expectOverdueClockOnOneRow(canvasElement, 3);
 		await expectCaptionClear(canvasElement);
 	}
+};
+
+/* Frank, 4 Dec 2026: a circle whose time is up is over. The room says so and
+   offers no start: no "Die Gruppe wartet", no clock counting up. The bar has
+   no gate here, so the shared layout contract's gate check cannot hold; the
+   frame and the bar are asserted by hand. */
+const assertEnded = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await expect(
+		await canvas.findByRole('heading', {
+			name: 'Dieser Gesprächskreis ist beendet.'
+		})
+	).toBeVisible();
+	await expect(
+		canvas.queryByRole('button', { name: 'Chat starten' })
+	).toBeNull();
+	await expect(
+		canvas.queryByRole('button', { name: 'Beitreten' })
+	).toBeNull();
+	await expect(canvas.queryByText(/Die Gruppe wartet/)).toBeNull();
+	await expect(
+		canvasElement.querySelector('[data-cy="registration-footer"]')
+	).not.toBeNull();
+};
+
+/** The moderator of a one-hour circle, 140 minutes after its start. */
+export const Ended1440: Story = {
+	name: 'Ended · 1440',
+	globals: desktop1440Globals,
+	render: () => (
+		<Stage layout="desktop" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+	),
+	play: async ({ canvasElement }) => assertEnded(canvasElement)
+};
+
+export const Ended390: Story = {
+	name: 'Ended · 390 mobile',
+	globals: phone390Globals,
+	render: () => (
+		<Stage layout="mobile" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+	),
+	play: async ({ canvasElement }) => assertEnded(canvasElement)
 };
 
 /**

@@ -1263,6 +1263,7 @@
 		"join": {
 			"timeConversions": "Playful time conversions",
 			"waitingArea": {
+				"catMinutes": "{{value}} cat minutes",
 				"countdown": {
 					"cardBack": "Back to the clock",
 					"cardNext": "Next page",
@@ -1301,7 +1302,6 @@
 					"unitMinutes": "Minutes",
 					"unitSeconds": "Seconds"
 				},
-				"catMinutes": "{{value}} cat minutes",
 				"discomfort": {
 					"late": "late",
 					"onTime": "on time",
@@ -1309,6 +1309,7 @@
 					"veryLate": "very late"
 				},
 				"dogMinutes": "{{value}} dog minutes",
+				"ended": "This circle has ended.",
 				"romanMinutes": "{{value}} roman minutes",
 				"rulesLabel": "Chat rules"
 			},
@@ -1353,6 +1354,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Active",
+			"endedLabel": "Ended",
 			"subjectEmpty": {
 				"other": "The chat was created.",
 				"self": "You have created the chat."
