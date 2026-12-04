@@ -25,6 +25,8 @@ export const apiFinishAnonymousConversation = (
 			FETCH_ERRORS.CONFLICT,
 			FETCH_ERRORS.FORBIDDEN,
 			FETCH_ERRORS.BAD_REQUEST,
+			// 404: the session is gone; callers decide whether that is "done".
+			FETCH_ERRORS.NO_MATCH,
 			FETCH_ERRORS.CATCH_ALL
 		]
 	});

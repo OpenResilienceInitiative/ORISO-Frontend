@@ -139,6 +139,21 @@ describe('the counsellor left a running live chat', () => {
 		);
 	});
 
+	it('counts a chat the server no longer has (404) as ended (Frank, 04.12.2026)', async () => {
+		// Session 625 on Dev: finish, supervisors and appointments all
+		// answered 404, and the dialog kept saying it could not end the chat.
+		finish.mockRejectedValue(new Error('NO_MATCH'));
+		render(<LiveChatLeaveDialog />);
+		await walkAway();
+
+		fireEvent.click(screen.getByText('liveChat.leave.end'));
+
+		await waitFor(() =>
+			expect(screen.queryByRole('alertdialog')).toBeNull()
+		);
+		expect(screen.queryByText('liveChat.leave.finishFailed')).toBeNull();
+	});
+
 	it('stays open with a message when the chat could not be ended', async () => {
 		finish.mockRejectedValue(new Error('CATCH_ALL'));
 		render(<LiveChatLeaveDialog />);
