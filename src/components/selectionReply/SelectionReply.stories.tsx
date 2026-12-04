@@ -13,6 +13,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 
 import { SelectionReplyLayer } from './SelectionReplyLayer';
+import { PanelSelectionReply } from './PanelSelectionReply';
 import type { SelectionVoiceRecorder } from './SelectionReplyLayer';
 import type { SelectionReplyVoice } from './SelectionReplyPopover';
 import { anchorFor, type MarkedPassage } from './useMessageSelection';
@@ -152,13 +153,17 @@ const answerMessage = ({
 	id,
 	replies,
 	text,
-	time
+	time,
+	threadRootEventId
 }: {
 	id: string;
 	replies: PassageReply[];
 	text: string;
 	time: string;
+	/** Sent from the thread panel: the answer belongs to that thread. */
+	threadRootEventId?: string;
 }): MessageItem => ({
+	threadRootEventId,
 	_id: id,
 	message: text,
 	messageDate: { str: '', date: null } as MessageItem['messageDate'],
@@ -288,33 +293,49 @@ function SelectionReplyStage({
 		}))
 	);
 	const sendsLeftToFail = useRef(failFirstSend ? 1 : 0);
-	const sendReplies = useCallback(
-		async (replies: PassageReplyToSend[], text: string) => {
-			if (sendsLeftToFail.current > 0) {
-				sendsLeftToFail.current -= 1;
-				throw new Error('Story: the connection dropped');
-			}
-			setMessages((rows) => [
-				...rows,
-				answerMessage({
-					id: `$a${rows.length + 1}`,
-					replies: replies.map(
-						(reply): PassageReply => ({
-							eventId: reply.eventId,
-							author: reply.author,
-							excerpt: reply.excerpt,
-							start: reply.start,
-							text: reply.text,
-							voice: reply.voice || null
-						})
-					),
-					text,
-					time: nowTime()
-				})
-			]);
-		},
+	const [thread, setThread] = useState<MarkedPassage | null>(
+		threadOn || null
+	);
+	const sendRepliesTo = useCallback(
+		(threadRootEventId?: string) =>
+			async (replies: PassageReplyToSend[], text: string) => {
+				if (sendsLeftToFail.current > 0) {
+					sendsLeftToFail.current -= 1;
+					throw new Error('Story: the connection dropped');
+				}
+				setMessages((rows) => [
+					...rows,
+					answerMessage({
+						id: `$a${rows.length + 1}`,
+						replies: replies.map(
+							(reply): PassageReply => ({
+								eventId: reply.eventId,
+								author: reply.author,
+								excerpt: reply.excerpt,
+								start: reply.start,
+								text: reply.text,
+								voice: reply.voice || null
+							})
+						),
+						text,
+						time: nowTime(),
+						threadRootEventId
+					})
+				]);
+			},
 		[]
 	);
+	const sendReplies = useMemo(() => sendRepliesTo(), [sendRepliesTo]);
+	// The thread panel collects its own answers and sends them into the
+	// thread, as `SessionItemComponent` wires it.
+	const sendThreadReplies = useMemo(
+		() => sendRepliesTo(thread?.eventId),
+		[sendRepliesTo, thread?.eventId]
+	);
+	const threadReplies = usePassageReplies({
+		send: sendThreadReplies,
+		conversationKey: `${CLIENT_ROOM_ID}#${thread?.eventId || ''}`
+	});
 	const {
 		pending,
 		collect: collectAnswer,
@@ -326,9 +347,6 @@ function SelectionReplyStage({
 		conversationKey: CLIENT_ROOM_ID,
 		initialPending: startPending
 	});
-	const [thread, setThread] = useState<MarkedPassage | null>(
-		threadOn || null
-	);
 	const [presetSelection, setPresetSelection] =
 		useState<MessageSelection | null>(null);
 
@@ -454,6 +472,11 @@ function SelectionReplyStage({
 					>
 						<div
 							className="chatStage__mainPane"
+							style={
+								isPhone && thread
+									? { display: 'none' }
+									: undefined
+							}
 							data-cy="stage-main"
 						>
 							<div>
@@ -479,7 +502,9 @@ function SelectionReplyStage({
 									initialVoice={preset?.voice}
 								>
 									<MessageTimeline
-										messages={messages}
+										messages={messages.filter(
+											(m) => !m.threadRootEventId
+										)}
 										renderMode="main"
 										clientName={CLIENT_NAME}
 										askerMatrixUserIdFor={() =>
@@ -523,7 +548,9 @@ function SelectionReplyStage({
 						{thread && threadRoot && (
 							<div
 								className="chatStage__panel"
-								style={{ width: 400 }}
+								// On the phone the thread covers the chat, as
+								// `SidePanel variant="fullscreen"` does in the app.
+								style={{ width: isPhone ? '100%' : 400 }}
 								ref={panelRef}
 							>
 								<SidePanel
@@ -551,16 +578,35 @@ function SelectionReplyStage({
 										/>
 									}
 									timeline={
-										<MessageTimeline
-											messages={[threadRoot]}
-											renderMode="thread"
-											threadsEnabled
-											threadRootId={thread.eventId}
-											forceShow
-											clientName={CLIENT_NAME}
-											isMyMessage={isCounsellorMessage}
-											{...timelineHandlers}
-										/>
+										<PanelSelectionReply
+											replies={{
+												...threadReplies,
+												enabled: true,
+												recorder
+											}}
+											authorFor={authorFor}
+										>
+											<MessageTimeline
+												messages={[
+													threadRoot,
+													...messages.filter(
+														(m) =>
+															m.threadRootEventId ===
+															thread.eventId
+													)
+												]}
+												renderMode="thread"
+												threadsEnabled
+												threadRootId={thread.eventId}
+												forceShow
+												clientName={CLIENT_NAME}
+												isMyMessage={
+													isCounsellorMessage
+												}
+												onJumpToPassage={jumpBack}
+												{...timelineHandlers}
+											/>
+										</PanelSelectionReply>
 									}
 									composer={
 										<MessageSubmitInterfaceComponent
@@ -569,6 +615,15 @@ function SelectionReplyStage({
 											)}
 											threadRootId={thread.eventId}
 											threadParentPreview={thread.text}
+											pendingQuotes={
+												threadReplies.pending
+											}
+											onRemovePendingQuote={
+												threadReplies.remove
+											}
+											onSendPendingQuotes={
+												threadReplies.sendCollected
+											}
 											compactHeight
 											flushCorner="bottom-right"
 											onSendButton={noop}
@@ -750,6 +805,91 @@ export const ThreadFromPassage: Story = {
 	name: '7 · Thread aus der markierten Stelle',
 	args: {
 		threadOn: { eventId: '$m5', author: CLIENT_NAME, text: SLEEP_PASSAGE }
+	}
+};
+
+/** Marks the passage in the open thread panel; returns the panel and its bar. */
+const markInThread = async (canvasElement: HTMLElement) => {
+	const panel = await waitFor(
+		() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="selection-thread-panel"]'
+			);
+			const bubble = found && findMessageBubble(found, '$m5');
+			if (!found || !bubble) {
+				throw new Error('thread panel not shown');
+			}
+			return found;
+		},
+		{ timeout: 3000 }
+	);
+	const bubble = findMessageBubble(panel, '$m5')!;
+	const range = findPassageRange(bubble, SLEEP_PASSAGE)!;
+	const selection = window.getSelection()!;
+	selection.removeAllRanges();
+	selection.addRange(range);
+	bubble.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+
+	const bar = await waitFor(
+		() => {
+			const found = panel.querySelector<HTMLElement>(
+				'[data-cy="selection-reply-toolbar"]'
+			);
+			if (!found) {
+				throw new Error('toolbar not shown in the thread');
+			}
+			return found;
+		},
+		{ timeout: 3000 }
+	);
+	return { panel, bar };
+};
+
+/** 11a · Im Thread markiert: die Leiste steht über der Stelle, ohne „Thread“. */
+export const ToolbarInThread: Story = {
+	name: '11a · Leiste über der markierten Stelle im Thread',
+	args: {
+		threadOn: { eventId: '$m5', author: CLIENT_NAME, text: SLEEP_PASSAGE }
+	},
+	play: async ({ canvasElement }) => {
+		const { bar } = await markInThread(canvasElement);
+		await expect(within(bar).getAllByRole('button')[0]).toHaveTextContent(
+			'Hier antworten'
+		);
+		await expect(within(bar).queryByLabelText('Thread')).toBeNull();
+	}
+};
+
+/**
+ * 11 · Im Thread markieren: dieselbe Leiste, ohne „Thread“. Die Antwort
+ * landet in der Eingabe des Threads, nie im Hauptchat.
+ */
+export const ReplyInThread: Story = {
+	name: '11 · Leiste im Thread, Antwort in den Thread',
+	args: {
+		threadOn: { eventId: '$m5', author: CLIENT_NAME, text: SLEEP_PASSAGE }
+	},
+	play: async ({ canvasElement }) => {
+		const { panel, bar } = await markInThread(canvasElement);
+		await expect(within(bar).queryByLabelText('Thread')).toBeNull();
+		await userEvent.click(within(bar).getAllByRole('button')[0]);
+
+		const field = await within(panel).findByRole('textbox', {
+			name: 'Antwort auf die markierte Stelle'
+		});
+		await userEvent.type(field, 'Seit wann ist das so?');
+		await userEvent.keyboard('{Enter}');
+
+		await waitFor(() =>
+			expect(
+				panel.querySelector('[data-cy="composer-pending-quotes"]')
+			).toHaveTextContent('Ich schlafe kaum noch.')
+		);
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="stage-main"] [data-cy="composer-pending-quotes"]'
+			)
+		).toBeNull();
 	}
 };
 

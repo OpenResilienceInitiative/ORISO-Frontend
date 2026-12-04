@@ -62,6 +62,38 @@ describe('useSessionPassageReplies (FE#2494 *7)', () => {
 		);
 	});
 
+	it('inside a thread, sends to that thread and keeps its answers apart', async () => {
+		sendPassageReplies.mockClear();
+		const answer: SelectionAnswer = {
+			passage: { eventId: '$t1', author: 'Lena', text: 'im Thread' },
+			text: 'Danke',
+			voice: null
+		};
+		const { result, rerender } = renderHook(
+			({ threadRootId }: { threadRootId: string | null }) =>
+				useSessionPassageReplies({
+					matrixRoomId: '!room:oriso',
+					canReply: true,
+					threadRootId
+				}),
+			{ initialProps: { threadRootId: '$root' as string | null } }
+		);
+
+		act(() => result.current.collect(answer));
+		expect(result.current.pending).toHaveLength(1);
+		await act(() => result.current.sendNow(answer));
+		expect(sendPassageReplies).toHaveBeenCalledWith(
+			expect.objectContaining({
+				matrixRoomId: '!room:oriso',
+				threadRootId: '$root'
+			})
+		);
+
+		// Another thread opens: answers collected for the first stay there.
+		rerender({ threadRootId: '$other' });
+		expect(result.current.pending).toHaveLength(0);
+	});
+
 	it('offers nothing without a room', () => {
 		const { result } = renderHook(() =>
 			useSessionPassageReplies({ matrixRoomId: null, canReply: true })
