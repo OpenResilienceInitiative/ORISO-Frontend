@@ -56,9 +56,7 @@ import {
 	COMPOSER_MOBILE_BREAKPOINT,
 	FLUSH_CONTEXT_BAR_RESERVE,
 	getEffectiveComposerHeight,
-	fitsOneRow,
 	getComposerHeightBounds as getComposerHeightBoundsPure,
-	ONE_ROW_TEXT_GAP,
 	stepComposerHeight
 } from './inputField/composerResize';
 import {
@@ -511,10 +509,22 @@ const AudienceModeratorIcon = () => (
 
 const VOICE_RECORDING_MIN_HEIGHT = 144;
 
-const getComposerViewport = () =>
-	typeof window === 'undefined'
-		? { width: 1280, height: 800 }
-		: { width: window.innerWidth, height: window.innerHeight };
+// The height is what the person can see: with the phone keyboard open the
+// visual viewport is far shorter than the window, and a cap taken from the
+// window let a dragged composer cover the whole visible chat (P0, 03.12.2026).
+const getComposerViewport = () => {
+	if (typeof window === 'undefined') {
+		return { width: 1280, height: 800 };
+	}
+	const visibleHeight = window.visualViewport?.height;
+	return {
+		width: window.innerWidth,
+		height:
+			visibleHeight && visibleHeight > 0
+				? Math.min(window.innerHeight, Math.round(visibleHeight))
+				: window.innerHeight
+	};
+};
 
 export const MessageSubmitInterfaceComponent = ({
 	className,
@@ -606,6 +616,10 @@ export const MessageSubmitInterfaceComponent = ({
 	const voiceRecordingDurationRef = useRef(0);
 	const voiceRecordingStartedAtRef = useRef<number | null>(null);
 	const voiceDiscardAfterStopRef = useRef(false);
+	// Send pressed mid-recording: the take goes out as soon as it is stopped
+	// (product owner, 3 Dec 2026), instead of opening the review first.
+	const voiceSendAfterStopRef = useRef(false);
+	const [pendingVoiceSend, setPendingVoiceSend] = useState(false);
 	// #1142: a recording is only ever sent from the review. It remembers the
 	// feedback intent of the action that started the recording, so changing
 	// the composer while the take is under review cannot reclassify it.
@@ -772,6 +786,8 @@ export const MessageSubmitInterfaceComponent = ({
 	const [autoComposerHeight, setAutoComposerHeight] = useState<number | null>(
 		null
 	);
+	const autoComposerHeightRef = useRef<number | null>(null);
+	autoComposerHeightRef.current = autoComposerHeight;
 	// Review B2 N-1: the framed→flush re-frame (side panel opening AFTER
 	// mount) animates the shell height over 240 ms. Measuring during that
 	// transition reads the old chrome and locks a mid-flight height into
@@ -1099,7 +1115,13 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const handleComposerChange = useCallback(
 		(nextValue: string) => {
-			setComposerText(nextValue);
+			// The editor (ProseMirror) has already drawn the keystroke itself;
+			// React only follows with the send button, height and counters. As
+			// a transition that render no longer blocks the next keystroke —
+			// typing on phones felt sluggish (performance, 03.12.2026). Sends
+			// read the live editor (`getTypedMarkdownMessage`), and
+			// TipTapComposer ignores a late echo of its own value.
+			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
 			if (isTyping) {
 				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
@@ -1219,6 +1241,7 @@ export const MessageSubmitInterfaceComponent = ({
 		voiceRecordingDurationRef.current = 0;
 		voiceRecordingStartedAtRef.current = null;
 		voiceDiscardAfterStopRef.current = false;
+		voiceSendAfterStopRef.current = false;
 		if (mediaRecorderRef.current) {
 			mediaRecorderRef.current = null;
 		}
@@ -2265,8 +2288,10 @@ export const MessageSubmitInterfaceComponent = ({
 			return null;
 		}
 		if (isVoiceRecording) {
-			// #1142: submitting mid-recording only ends the take. The note
-			// goes out from the review, never straight from the recorder.
+			// Send pressed mid-recording ends the take and sends it right
+			// away (product owner, 3 Dec 2026). The recorder's stop button
+			// still opens the review. A discard (chat change, cancel) wins.
+			voiceSendAfterStopRef.current = true;
 			stopVoiceRecording();
 			return null;
 		}
@@ -2415,6 +2440,20 @@ export const MessageSubmitInterfaceComponent = ({
 		userData
 	]);
 	handleButtonClickRef.current = handleButtonClick;
+
+	// The stopped take is on the card now: send it like a reviewed one.
+	useEffect(() => {
+		if (!pendingVoiceSend) {
+			return;
+		}
+		setPendingVoiceSend(false);
+		if (
+			attachmentSelected &&
+			recordedVoiceRef.current?.file === attachmentSelected
+		) {
+			handleButtonClickRef.current();
+		}
+	}, [pendingVoiceSend, attachmentSelected]);
 
 	const handleFormSubmit = useCallback(
 		(event: React.FormEvent<HTMLFormElement>) => {
@@ -3645,6 +3684,8 @@ export const MessageSubmitInterfaceComponent = ({
 				}
 				const discardAfterStop = voiceDiscardAfterStopRef.current;
 				voiceDiscardAfterStopRef.current = false;
+				const sendAfterStop = voiceSendAfterStopRef.current;
+				voiceSendAfterStopRef.current = false;
 				if (discardAfterStop) {
 					cleanupVoiceRecorder();
 					return;
@@ -3670,6 +3711,9 @@ export const MessageSubmitInterfaceComponent = ({
 					setVoiceAttachmentDurationSec(elapsedSec);
 					// #1142: a recording never consumes what the user typed.
 					displayAttachmentToUpload(voiceFile);
+					if (sendAfterStop) {
+						setPendingVoiceSend(true);
+					}
 				}
 				cleanupVoiceRecorder();
 			};
@@ -3980,6 +4024,17 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 	// ── End shortcut handlers ────────────────────────────────────────────────
 
+	// Ignore a pointer click that did not start on the backdrop. Keyboard
+	// activation uses the native button's click with detail zero.
+	const backdropPressRef = useRef(false);
+	const handleExpandedBackdropClick = (
+		event: React.MouseEvent<HTMLButtonElement>
+	) => {
+		const shouldClose = event.detail === 0 || backdropPressRef.current;
+		backdropPressRef.current = false;
+		if (shouldClose) setIsExpandedComposer(false);
+	};
+
 	const toggleExpandedComposer = useCallback(() => {
 		setIsExpandedComposer((prev) => !prev);
 	}, []);
@@ -4181,7 +4236,12 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 		handleResize();
 		window.addEventListener('resize', handleResize);
-		return () => window.removeEventListener('resize', handleResize);
+		// The keyboard opening or closing resizes only the visual viewport.
+		window.visualViewport?.addEventListener('resize', handleResize);
+		return () => {
+			window.removeEventListener('resize', handleResize);
+			window.visualViewport?.removeEventListener('resize', handleResize);
+		};
 	}, []);
 	const unreadMobileBadgeCount = Math.max(0, Number(mobileUnreadCount) || 0);
 	const handleMobileBackNavigation = useCallback(() => {
@@ -4197,78 +4257,6 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 		scrollTimelineToNewest(figmaToolbarRef.current);
 	}, [onMobileNavigateBottom]);
-
-	// One-row composer (product owner, 02.12.2026): on the desktop the
-	// default action bar shares the text's row — leading tools, text,
-	// trailing tools, send. Measured, because the bar's groups vary (mic,
-	// back arrow) and a narrow pane (320 px side room) keeps the bar above
-	// the text instead of squeezing it.
-	const canUseOneRow =
-		!isMobileViewport &&
-		isCompactActionStripOpen &&
-		!isExpandedComposer &&
-		!isVoiceRecording &&
-		!editingMessageId &&
-		!attachmentCardFile &&
-		// The group audience control shares the send corner.
-		!showAudienceSelector;
-	const [oneRowInsets, setOneRowInsets] = useState<{
-		start: number;
-		end: number;
-	} | null>(null);
-	useLayoutEffect(() => {
-		const field = textareaInputRef.current;
-		const toolbar = figmaToolbarRef.current;
-		if (!canUseOneRow || !field || !toolbar) {
-			setOneRowInsets(null);
-			return;
-		}
-		const measure = () => {
-			const bar = toolbar.querySelector<HTMLElement>(
-				'.composerToolbar--default'
-			);
-			const groups = bar?.querySelectorAll<HTMLElement>(
-				':scope > .composerToolbar__group'
-			);
-			if (!bar || !groups || groups.length < 2) {
-				setOneRowInsets(null);
-				return;
-			}
-			const fieldRect = field.getBoundingClientRect();
-			const toolbarRect = toolbar.getBoundingClientRect();
-			const startInset =
-				groups[0].getBoundingClientRect().right - fieldRect.left;
-			const endInset =
-				fieldRect.right -
-				toolbarRect.right +
-				(Number.parseFloat(getComputedStyle(bar).paddingRight) || 0) +
-				groups[groups.length - 1].getBoundingClientRect().width;
-			const next = fitsOneRow({
-				fieldWidth: fieldRect.width,
-				startInset,
-				endInset
-			})
-				? {
-						start: Math.round(startInset + ONE_ROW_TEXT_GAP),
-						end: Math.round(endInset + ONE_ROW_TEXT_GAP)
-					}
-				: null;
-			setOneRowInsets((previous) =>
-				previous?.start === next?.start && previous?.end === next?.end
-					? previous
-					: next
-			);
-		};
-		measure();
-		if (typeof ResizeObserver === 'undefined') {
-			return;
-		}
-		const observer = new ResizeObserver(measure);
-		observer.observe(field);
-		observer.observe(toolbar);
-		return () => observer.disconnect();
-	}, [canUseOneRow]);
-	const isOneRow = canUseOneRow && oneRowInsets !== null;
 
 	const isIdleEmptyComposer =
 		isComposerEmpty &&
@@ -4291,7 +4279,6 @@ export const MessageSubmitInterfaceComponent = ({
 				viewportHeight: viewport.height,
 				compact,
 				flush: flushCorner !== undefined,
-				oneRow: isOneRow,
 				hostHeight: composerHostHeight
 			}),
 		[
@@ -4299,7 +4286,6 @@ export const MessageSubmitInterfaceComponent = ({
 			compactHeight,
 			isIdleEmptyComposer,
 			flushCorner,
-			isOneRow,
 			composerHostHeight
 		]
 	);
@@ -4412,9 +4398,12 @@ export const MessageSubmitInterfaceComponent = ({
 		});
 		const nextAutoHeight =
 			nextHeight > bounds.minHeight ? nextHeight : null;
-		setAutoComposerHeight((previous) =>
-			previous === nextAutoHeight ? previous : nextAutoHeight
-		);
+		// Compared before setting: an updater that returns the same value still
+		// schedules a render, which ran once more on every keystroke.
+		if (autoComposerHeightRef.current !== nextAutoHeight) {
+			autoComposerHeightRef.current = nextAutoHeight;
+			setAutoComposerHeight(nextAutoHeight);
+		}
 	}, [
 		attachmentCardFile,
 		attachmentCardHeight,
@@ -4582,22 +4571,12 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
-	// One row: the stylesheet's resting heights are the two-row ones, so the
-	// one-row height is always set here.
 	const composerCardVars: Record<string, string> | undefined =
-		isExpandedComposer
-			? undefined
-			: isOneRow && oneRowInsets
-				? {
-						'--composer-height': `${composerCardHeight || composerMinHeight}px`,
-						'--composer-row-start': `${oneRowInsets.start}px`,
-						'--composer-row-end': `${oneRowInsets.end}px`
-					}
-				: composerCardHeight
-					? { '--composer-height': `${composerCardHeight}px` }
-					: undefined;
+		!isExpandedComposer && composerCardHeight
+			? { '--composer-height': `${composerCardHeight}px` }
+			: undefined;
 	// SAFETY: React's style type has no slot for custom properties; the object
-	// above holds only --composer-* keys with px strings.
+	// above holds only the --composer-height key with a px string.
 	const composerCardStyle = composerCardVars as
 		| React.CSSProperties
 		| undefined;
@@ -4660,6 +4639,22 @@ export const MessageSubmitInterfaceComponent = ({
 						: undefined
 				}
 			>
+				{isExpandedComposer && (
+					<button
+						type="button"
+						className="textarea__expandedBackdrop"
+						aria-label={translate(
+							'message.submit.toolbar.minimize'
+						)}
+						onPointerDown={() => {
+							backdropPressRef.current = true;
+						}}
+						onPointerCancel={() => {
+							backdropPressRef.current = false;
+						}}
+						onClick={handleExpandedBackdropClick}
+					/>
+				)}
 				<div
 					className={clsx(
 						'textarea__wrapper',
@@ -4682,8 +4677,6 @@ export const MessageSubmitInterfaceComponent = ({
 								'textarea__wrapper-send-message--resizing',
 							(compactHeight || isIdleEmptyComposer) &&
 								'textarea__wrapper-send-message--compact',
-							isOneRow &&
-								'textarea__wrapper-send-message--oneRow',
 							flushCorner &&
 								'textarea__wrapper-send-message--flush',
 							flushCorner &&
@@ -4693,14 +4686,18 @@ export const MessageSubmitInterfaceComponent = ({
 						)}
 						ref={composerCardRef}
 						data-flush-corner={flushCorner}
-						data-one-row={isOneRow || undefined}
 						data-accent={accent}
 						onFocusCapture={selectComposerFromControl}
 						onPointerDownCapture={clearAutoFocusMark}
 						onClickCapture={selectComposerFromControl}
 						onKeyDownCapture={() => {
 							clearAutoFocusMark();
-							setIsComposerSelected(true);
+							// Every keystroke passes here: setting the same
+							// value still cost a second full render per key
+							// on the phone (performance, 03.12.2026).
+							if (!isComposerSelected) {
+								setIsComposerSelected(true);
+							}
 						}}
 						onBlur={handleComposerCardBlur}
 						onTransitionEnd={handleComposerShellTransitionEnd}
@@ -5462,6 +5459,7 @@ export const MessageSubmitInterfaceComponent = ({
 								state={deriveSendButtonState({
 									hasContent:
 										canSendMessage ||
+										isVoiceRecording ||
 										Boolean(
 											pendingQuotes?.length &&
 												onSendPendingQuotes &&
@@ -5471,8 +5469,7 @@ export const MessageSubmitInterfaceComponent = ({
 										),
 									isSending:
 										isRequestInProgress || isDearchiving,
-									isDisabled:
-										!!uploadProgress || isVoiceRecording
+									isDisabled: !!uploadProgress
 								})}
 							/>
 						</div>

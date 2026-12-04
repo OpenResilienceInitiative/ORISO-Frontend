@@ -124,7 +124,7 @@ import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { notifyPracticeSupervisorsChanged } from '../../practice';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import {
 	ChatroomConversationIconType,
 	ChatroomMainInteractionIcon
@@ -1332,8 +1332,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						const isPracticeConversation =
 							isPracticeId(activeSession.item.id) ||
 							isPracticeRoomId(activeSession.item.matrixRoomId);
-						const canHandOverHere =
-							!untilL && canHandOverCase;
+						const canHandOverHere = !untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
 						const teamTakeover = !isPracticeConversation

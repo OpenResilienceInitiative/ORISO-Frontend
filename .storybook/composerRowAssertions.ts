@@ -60,29 +60,15 @@ export const expectToolbarOnOneLine = async (shell: HTMLElement) => {
 };
 
 /**
- * Desktop default: the bar and the text share ONE row — leading tools,
- * the text, trailing tools, send — and the field rests one line tall.
+ * Every composer, one pane or two (product owner, 03.12.2026): the action
+ * bar is one row of buttons — the scroll arrow included — and the text
+ * starts below it, never between the buttons.
  */
-export const expectComposerOnOneRow = async (shell: HTMLElement) => {
-	await waitFor(() =>
-		expect(shell.getAttribute('data-one-row')).toBe('true')
-	);
+export const expectToolbarAboveText = async (shell: HTMLElement) => {
 	await expectToolbarOnOneLine(shell);
 	await waitFor(() => {
 		const editor = rectOf(shell.querySelector('.ProseMirror')!);
-		const buttons = barButtons(shell).map(rectOf);
-		const rowMiddle = (buttons[0].top + buttons[0].bottom) / 2;
-		expect(
-			Math.abs((editor.top + editor.bottom) / 2 - rowMiddle)
-		).toBeLessThanOrEqual(4);
-		// Tools on both sides of the text.
-		expect(buttons.some((button) => button.right <= editor.left)).toBe(
-			true
-		);
-		expect(buttons.some((button) => button.left >= editor.right)).toBe(
-			true
-		);
-		const field = rectOf(shell.querySelector('.textarea__input')!);
-		expect(field.height).toBeLessThanOrEqual(60);
+		for (const button of barButtons(shell).map(rectOf))
+			expect(button.bottom).toBeLessThanOrEqual(editor.top + 1);
 	});
 };

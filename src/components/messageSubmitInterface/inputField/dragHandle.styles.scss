@@ -68,18 +68,18 @@
 		background: $handle-grabbed-color;
 	}
 
+	// Keep the focus indicator inside the handle while it straddles the
+	// composer's border (Frank, 03.12., *2).
 	&:focus-visible {
+		/* Keyboard focus uses the themed 2px halo on the pill below. */
 		outline: none;
-
-		.dragHandle__pill {
-			outline: $focus-outline;
-			outline-offset: 4px;
-		}
 	}
 
+	&:focus-visible &__pill,
 	&--touched &__pill,
 	&:active &__pill {
 		background: $handle-grabbed-color;
+		box-shadow: 0 0 0 2px var(--m3-surface-container-lowest, #fff);
 		transform: scaleY(1.75) scaleX(1.1);
 	}
 }

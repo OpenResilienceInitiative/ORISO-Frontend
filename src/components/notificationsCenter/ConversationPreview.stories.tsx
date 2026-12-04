@@ -591,8 +591,11 @@ export const InteractiveReplyPhone: Story = {
 	}
 };
 
-/** Activity preview shares the editor, but its timeline and composer are in flow. */
-const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
+/**
+ * Product owner, 03.12.2026 (P0, like Slack): typing grows the field by six
+ * lines at most; from the seventh line on the text scrolls inside it.
+ */
+const typeTenLinesIntoPreview = async (canvasElement: HTMLElement) => {
 	await expectOpenedWithoutWriting(canvasElement);
 	await expectComposer(canvasElement);
 	const card = canvasElement.querySelector<HTMLElement>(
@@ -606,7 +609,7 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 	await userEvent.click(editor);
 	await userEvent.type(
 		editor,
-		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6{enter}Zeile 7{enter}Zeile 8'
+		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6'
 	);
 	await waitFor(() => {
 		expect(card.getBoundingClientRect().height).toBeGreaterThan(
@@ -617,6 +620,31 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 		);
 	});
 	const grown = card.getBoundingClientRect().height;
+	// Product owner, 03.12.2026 (P0, like Slack): six lines at most, then the
+	// text scrolls inside the field and the card stops growing.
+	await userEvent.type(editor, '{enter}Zeile 7{enter}Zeile 8');
+	await waitFor(() =>
+		expect(editor.scrollHeight).toBeGreaterThan(editor.clientHeight + 2)
+	);
+	const atSeven = card.getBoundingClientRect().height;
+	await userEvent.type(editor, '{enter}Zeile 9{enter}Zeile 10');
+	await waitFor(() =>
+		expect(Math.round(card.getBoundingClientRect().height)).toBe(
+			Math.round(atSeven)
+		)
+	);
+	// Line rounding only (6 × 19.6 px, the 2 px selected line): it stops
+	// growing instead of following the text.
+	expect(
+		Math.abs(card.getBoundingClientRect().height - grown)
+	).toBeLessThanOrEqual(3);
+	return { card, timeline, grown };
+};
+
+/** Activity preview shares the editor, but its timeline and composer are in flow. */
+const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
+	const { card, timeline, grown } =
+		await typeTenLinesIntoPreview(canvasElement);
 	const handle = within(canvasElement).getByRole('button', {
 		name: /Ziehen, um den Editor zu vergrößern|drag to resize/i
 	});
@@ -638,6 +666,15 @@ export const InteractiveComposerGrowth: Story = {
 export const InteractiveComposerGrowthPhone: Story = {
 	...InteractiveReplyPhone,
 	play: async ({ canvasElement }) => exercisePreviewComposer(canvasElement)
+};
+
+/** Ten lines typed, nothing dragged: six show, the rest scrolls inside. */
+export const ComposerSixLinesThenScrollPhone: Story = {
+	...InteractiveReplyPhone,
+	name: 'Composer: six lines, then it scrolls inside (phone)',
+	play: async ({ canvasElement }) => {
+		await typeTenLinesIntoPreview(canvasElement);
+	}
 };
 
 export const InteractiveReact: Story = {
