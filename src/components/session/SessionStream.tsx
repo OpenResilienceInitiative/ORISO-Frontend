@@ -41,6 +41,7 @@ import {
 import { apiPostError, ERROR_LEVEL_WARN } from '../../api/apiPostError';
 import { SESSION_LIST_TAB, SESSION_LIST_TYPES } from './sessionHelpers';
 import type { TypingUser } from './SessionItemComponent';
+import { nextTypingUsersState } from './typingUsersState';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { buildRoomTimeline } from './roomTimeline';
 import {
@@ -1375,8 +1376,11 @@ export const SessionStream = ({
 		}
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
-			if (!room) {
-				setMatrixTypingUsers([]);
+			// Nobody typed recently: nothing to show, and no member scan.
+			if (!room || matrixTypingActivityRef.current.size === 0) {
+				setMatrixTypingUsers((previous) =>
+					nextTypingUsersState(previous, [])
+				);
 				return;
 			}
 
@@ -1419,7 +1423,11 @@ export const SessionStream = ({
 						) === index
 				);
 
-			setMatrixTypingUsers(nextTypingUsers);
+			// The 1 s refresh must not re-render the open chat when nothing
+			// changed (B8: it shares the main thread with a running call).
+			setMatrixTypingUsers((previous) =>
+				nextTypingUsersState(previous, nextTypingUsers)
+			);
 		};
 
 		const handleRoomMemberTyping = (_event: any, member: any) => {

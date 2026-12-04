@@ -35,8 +35,8 @@ const buildFakeClient = () => {
 		removeListener: (event: string, cb: Listener) => {
 			listeners.get(event)?.delete(cb);
 		},
-		emit: (event: string) => {
-			listeners.get(event)?.forEach((cb) => cb());
+		emit: (event: string, ...args: unknown[]) => {
+			listeners.get(event)?.forEach((cb) => cb(...args));
 		},
 		listenerCount: (event: string) => listeners.get(event)?.size ?? 0
 	};
@@ -73,6 +73,43 @@ describe('useUnreadVersion', () => {
 			client.emit(RoomEvent.Receipt);
 		});
 
+		expect(result.current).not.toBe(initial);
+	});
+
+	// B8: a call room's receipts arrive in bursts while people join a call;
+	// they cannot change a session card and must not re-render the list.
+	it('ignores receipts and counts of a dedicated call room', () => {
+		const client = buildFakeClient();
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+		const callRoom = {
+			roomId: '!call:x',
+			currentState: {
+				getStateEvents: (type: string) =>
+					type === 'org.oriso.call.binding' ? {} : null
+			}
+		};
+		const chatRoom = {
+			roomId: '!chat:x',
+			currentState: { getStateEvents: () => null }
+		};
+
+		const { result } = renderHook(() => useUnreadVersion());
+		const initial = result.current;
+
+		act(() => {
+			client.emit(RoomEvent.Receipt, {}, callRoom);
+			client.emit(
+				RoomEvent.UnreadNotifications,
+				undefined,
+				undefined,
+				callRoom
+			);
+		});
+		expect(result.current).toBe(initial);
+
+		act(() => {
+			client.emit(RoomEvent.Receipt, {}, chatRoom);
+		});
 		expect(result.current).not.toBe(initial);
 	});
 
