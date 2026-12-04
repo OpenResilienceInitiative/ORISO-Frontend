@@ -2193,3 +2193,11 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	background: var(--md-sys-color-surface-container-high, #ece6f0);
 	white-space: nowrap;
 }
+
+/* The deletion date is longer than the row's other marks: on a phone it
+   wraps inside the card instead of running out on the left. */
+.sessionsListItem__liveChatDeletion {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: normal;
+}

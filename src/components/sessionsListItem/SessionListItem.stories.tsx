@@ -2640,6 +2640,50 @@ export const LiveChat: Story = {
 };
 
 /**
+ * Dec 2026: a live chat the counsellor archived (or that ended) stays readable
+ * in the archive until the server removes it; the card says by when. The date
+ * comes from the server (`liveChatDeletionDate`), at the latest 48 hours.
+ */
+const liveChatInTheArchive: Story = {
+	parameters: {
+		router: {
+			initialPath:
+				'/sessions/consultant/sessionView?sessionListTab=archive'
+		}
+	},
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<RuntimeSessionListItem
+				lastMessage="Das soll aber einzigartig"
+				sessionOverrides={{
+					registrationType: 'ANONYMOUS' as any,
+					status: 4 as any,
+					liveChatDeletionDate: '2026-12-06T14:00:00Z'
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		await expect(
+			part(row, '.sessionsListItem__liveChatDeletion').textContent
+		).toMatch(/06\.12/);
+	}
+};
+
+export const LiveChatInTheArchive: Story = {
+	...liveChatInTheArchive,
+	name: 'Live-Chat im Archiv — wird spätestens am … gelöscht'
+};
+
+export const LiveChatInTheArchiveOnThePhone: Story = {
+	...liveChatInTheArchive,
+	name: 'Live-Chat im Archiv — 390 px',
+	globals: { viewport: { value: 'phone390' } }
+};
+
+/**
  * FE#1134: in dark the selected card is the deep brand fill; the Live Chat
  * label and mark take the card's own ink instead of the light-mode red.
  */
