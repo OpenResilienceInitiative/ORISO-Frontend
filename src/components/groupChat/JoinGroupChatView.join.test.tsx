@@ -98,7 +98,8 @@ vi.mock('../../utils/counsellingDpaNotification', () => ({
 vi.mock('../app/navigationHandler', () => ({ mobileListView: vi.fn() }));
 vi.mock('../logout/logout', () => ({ logout: vi.fn() }));
 vi.mock('../overlay/Overlay', () => ({
-	Overlay: () => null,
+	Overlay: ({ item }: { item?: { headline?: string } }) =>
+		item?.headline ? <p role="dialog">{item.headline}</p> : null,
 	OVERLAY_FUNCTIONS: {
 		CLOSE: 'CLOSE',
 		REDIRECT: 'REDIRECT',
@@ -160,7 +161,13 @@ const joinResult = vi.hoisted(() => ({ value: undefined as unknown }));
 /* #2237: what the waiting hook was told, and its "let in" for the test. */
 const admission = vi.hoisted(() => ({
 	options: undefined as
-		| { chatId: number; enabled: boolean; onAdmitted: () => void }
+		| {
+				chatId: number;
+				enabled: boolean;
+				onAdmitted: () => void;
+				onRefused?: () => void;
+				attempt?: number;
+		  }
 		| undefined
 }));
 vi.mock('./waitingAdmission/useGroupWaitingAdmission', () => ({
@@ -168,6 +175,8 @@ vi.mock('./waitingAdmission/useGroupWaitingAdmission', () => ({
 		chatId: number;
 		enabled: boolean;
 		onAdmitted: () => void;
+		onRefused?: () => void;
+		attempt?: number;
 	}) => {
 		admission.options = options;
 		return { phase: options.enabled ? 'waiting' : 'idle' };
@@ -180,8 +189,10 @@ vi.mock('./entryRoom/GroupWaitingRoom', () => ({
 		plannedStart: Date | null;
 		openBeforeStart?: boolean;
 		admissionWaiting?: string;
+		joinNotice?: string;
 	}) => (
 		<button
+			data-notice={props.joinNotice ?? ''}
 			data-blocked={String(Boolean(props.joinBlocked))}
 			data-planned={props.plannedStart?.toISOString()}
 			data-open-before-start={String(Boolean(props.openBeforeStart))}
@@ -280,6 +291,51 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 				'./waitingAdmission/callAutoJoin'
 			);
 			expect(shouldAutoJoinCall(15)).toBe(true);
+		});
+
+		/* Dev, 4 Dec 2026: the admission holds for ten minutes. When it has
+		   run out the server refuses the join; that is no "error, try
+		   again": the person is back in the waiting room. */
+		it('puts the person back into the waiting room when the admission has run out', async () => {
+			vi.mocked(apiPutGroupChat).mockRejectedValue(
+				new Error('GROUP_ADMISSION_REQUIRED')
+			);
+			renderIn({ ...videoGroup, active: true });
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			expect(admission.options?.attempt).toBe(0);
+			await act(async () => admission.options?.onAdmitted());
+
+			const room = screen.getByText('join');
+			await waitFor(() =>
+				expect(room.dataset.notice).toBe(
+					'groupChat.joinError.admissionExpired'
+				)
+			);
+			expect(admission.options?.enabled).toBe(true);
+			expect(admission.options?.attempt).toBe(1);
+			expect(room.dataset.waiting).toBe(
+				'groupChat.waitingAdmission.waiting'
+			);
+			expect(room.dataset.blocked).toBe('false');
+			expect(screen.queryByRole('dialog')).toBeNull();
+			expect(reloadActiveSession).not.toHaveBeenCalled();
+		});
+
+		it('stops waiting and says the circle needs an invitation when the waiting room refuses the person', async () => {
+			renderIn(videoGroup);
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			await act(async () => admission.options?.onRefused?.());
+
+			const room = screen.getByText('join');
+			expect(room.dataset.notice).toBe('groupChat.joinError.noAccess');
+			expect(room.dataset.blocked).toBe('true');
+			expect(room.dataset.waiting).toBe('');
+			expect(admission.options?.enabled).toBe(false);
+			fireEvent.click(room);
+			expect(admission.options?.enabled).toBe(false);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
 		});
 
 		it('keeps a text group as it was: agree and join', () => {
@@ -685,6 +741,124 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 
 		await expect(joinResult.value as Promise<unknown>).resolves.toBe(false);
 		expect(reloadActiveSession).not.toHaveBeenCalled();
+	});
+
+	/* Dev, 4 Dec 2026: an advice seeker without an invitation got "An error
+	   has occurred. Please try again." The server had simply said no. */
+	it('says the circle needs an invitation, without an error dialog, and keeps join shut', async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValue(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+
+		render(<JoinGroupChatView />);
+		const room = screen.getByText('join');
+		fireEvent.click(room);
+
+		await expect(joinResult.value as Promise<unknown>).resolves.toBe(false);
+		await waitFor(() =>
+			expect(room.dataset.notice).toBe('groupChat.joinError.noAccess')
+		);
+		expect(room.dataset.blocked).toBe('true');
+		expect(screen.queryByRole('dialog')).toBeNull();
+		vi.mocked(apiPutGroupChat).mockClear();
+		fireEvent.click(room);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	});
+
+	it('keeps the general error dialog for a failure the server gave no such answer to', async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValue(new Error('CATCH_ALL'));
+
+		render(<JoinGroupChatView />);
+		fireEvent.click(screen.getByText('join'));
+
+		expect((await screen.findByRole('dialog')).textContent).toBe(
+			'groupChat.joinError.overlay.headline'
+		);
+		expect(screen.getByText('join').dataset.notice).toBe('');
+	});
+
+	it('does not read a refused start as a missing invitation', async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValue(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+		render(
+			<UserDataContext.Provider
+				value={
+					{
+						userData: {
+							userName: 'counsellor',
+							grantedAuthorities: [
+								'AUTHORIZATION_CREATE_NEW_CHAT'
+							]
+						}
+					} as never
+				}
+			>
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: {
+								item: {
+									id: 15,
+									active: false,
+									consultingType: 1
+								}
+							},
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			</UserDataContext.Provider>
+		);
+		await act(async () => void (await gateProps.value!.onEnter!()));
+		expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/start');
+		expect((await screen.findByRole('dialog')).textContent).toBe(
+			'groupChat.joinError.overlay.headline'
+		);
+	});
+
+	it("says it in a dialog in the plain view, which has no bar: a counsellor's team chat", async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValue(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+		render(
+			<UserDataContext.Provider
+				value={
+					{
+						userData: {
+							userName: 'counsellor',
+							grantedAuthorities: [
+								'AUTHORIZATION_CREATE_NEW_CHAT'
+							]
+						}
+					} as never
+				}
+			>
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: {
+								item: {
+									id: 15,
+									active: true,
+									consultingType: 1
+								}
+							},
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			</UserDataContext.Provider>
+		);
+		await act(async () => void (await gateProps.value!.onEnter!()));
+		expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join');
+		expect((await screen.findByRole('dialog')).textContent).toBe(
+			'groupChat.joinError.noAccess'
+		);
 	});
 
 	it('tells it the person stays when a banned person presses join', () => {

@@ -56,6 +56,7 @@
 		"password": "መሕለፊ ቃል",
 		"passwordHelp": "እንተወሓደ 16 ፊደላት",
 		"repeat": "መሕለፊ ቃል ድገሙ",
+		"repeatMismatch": "እቶም መሕለፊ ቃላት ኣይሰማምዑን",
 		"submit": "ኣካውንተይ ፍጠሩ",
 		"readyTitle": "ኣካውንትኩም ድሉው እዩ",
 		"loginName": "ስም መእተዊኹም፦",
@@ -1222,6 +1223,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "ናይ ምእታው ፍቓድኩም ግዜኡ ሓሊፉ። መራሒ ጉጅለ ክሳብ ዘእትወኩም እንደገና ትጽበዩ ኣለኹም።",
+			"noAccess": "ኣብዚ ጉጅለ ንምስታፍ ዕድመ የድልየኩም።",
 			"overlay": {
 				"buttonLabel": "ዕፁው",
 				"headline": "ጌጋ ኣጋጢሙ ኣሎ። በጃኹም ደጊምኩም ፈትኑ።"

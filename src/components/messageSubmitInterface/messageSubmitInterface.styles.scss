@@ -1222,28 +1222,65 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				--composer-audience-row-height: calc(
 					var(--composer-audience-control-height) + 2 * #{$grid-base}
 				);
+				--composer-phone-input-min-height: var(
+					--composer-phone-rest-height
+				);
 
 				display: grid;
 				grid-template-columns: minmax(0, 1fr);
 				grid-template-rows:
-					minmax(var(--composer-phone-rest-height), 1fr)
+					minmax(var(--composer-phone-input-min-height), 1fr)
 					auto;
 
 				min-height: calc(
-					var(--composer-phone-rest-height) +
+					var(--composer-phone-input-min-height) +
 						var(--composer-audience-row-height)
 				);
 
 				&:not(.textarea__wrapper-send-message--expanded) {
-					// --composer-height already includes measured chrome from auto-grow.
-					// Never add the footer to that value a second time.
-					height: max(
-						var(--composer-height, 0px),
-						calc(
+					// On a short visual viewport, reserve the audience row and
+					// use the remaining height for the field.
+					--composer-phone-input-min-height: min(
+						var(--composer-phone-rest-height),
+						max(
+							0px,
+							var(--composer-max-height) - var(
+									--composer-audience-row-height
+								)
+						)
+					);
+
+					height: min(
+						var(--composer-max-height),
+						max(
+							var(--composer-height, 0px),
 							var(--composer-phone-rest-height) +
 								var(--composer-audience-row-height)
 						)
 					);
+
+					> .textarea__inputWrapper {
+						container: group-composer-input / size;
+					}
+
+					// The keyboard can leave only one line below the tools.
+					// Reclaim the gaps without shrinking their tap targets.
+					@container group-composer-input (height < 96px) {
+						.textarea__input:not(
+							.textarea__input--editing,
+							.textarea__input--voiceRecording,
+							.textarea__input--attachmentMode
+						) {
+							.textarea__figmaToolbar {
+								top: 0;
+							}
+
+							.tiptap-composer__content .ProseMirror {
+								top: 46px;
+								bottom: 1px;
+							}
+						}
+					}
 				}
 
 				> .textarea__inputWrapper {

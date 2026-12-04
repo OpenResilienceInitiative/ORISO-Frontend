@@ -23,6 +23,7 @@ import {
 import { releaseAllCallWarmupStreams } from '../utils/callMediaStreamCleanup';
 import { getMatrixRtcMembershipReaderUserId } from '../resources/scripts/runtimeConfig';
 import { callLifecycleTracker } from './callLifecycleTracker';
+import { rememberSettledCall } from './settledCalls';
 import { callRoomName } from '../components/call/callRoomName';
 import type { SharedCallSeat } from '../api/apiJoinSharedCall';
 import type { CallLifecycleMessage } from '../utils/callLifecycleMessage';
@@ -223,6 +224,7 @@ class CallManager {
 						state: 'connecting'
 					};
 					installed = true;
+					this.settle(this.currentCall);
 					this.notifyListeners();
 					return 'joined';
 				}
@@ -434,6 +436,7 @@ class CallManager {
 				usesElementCall: true,
 				state: 'connecting'
 			};
+			this.settle(this.currentCall);
 			this.notifyListeners();
 			joined = true;
 			return 'joined';
@@ -904,6 +907,16 @@ class CallManager {
 		return (
 			getMatrixClientService()?.getClient?.()?.getUserId?.() ?? undefined
 		);
+	}
+
+	/**
+	 * This account has dealt with the call: answered, joined, declined or
+	 * left it. Its invitation must not ring here again after the Matrix
+	 * client is replaced or the page reloads, although others may still be
+	 * in the call (dev.oriso.org, 4 Dec 2026). See `settledCalls`.
+	 */
+	private settle(call: CallData | null): void {
+		if (call) rememberSettledCall(this.currentAccount(), call.callId);
 	}
 
 	/**
@@ -1618,6 +1631,7 @@ class CallManager {
 		}
 
 		this.currentCall.state = 'connecting';
+		this.settle(this.currentCall);
 
 		// console.log("✅ Call state changed to connecting");
 		// console.log("═══════════════════════════════════════════════");
@@ -1646,6 +1660,7 @@ class CallManager {
 		this.pendingStart = null;
 		this.pendingJoin = null;
 		this.currentCall = { ...next, state: 'connecting' };
+		this.settle(this.currentCall);
 		this.notifyListeners();
 	}
 
@@ -1654,6 +1669,7 @@ class CallManager {
 		const rejected = this.waitingCall;
 		if (!rejected) return;
 		this.waitingCall = null;
+		this.settle(rejected);
 		if (rejected.usesElementCall && !rejected.isGroup) {
 			this.sendElementCallHangup(rejected, 'user_rejected');
 		}
@@ -1682,6 +1698,7 @@ class CallManager {
 
 		const rejectedCall = this.currentCall;
 		this.currentCall = null;
+		this.settle(rejectedCall);
 		this.pendingStart = null;
 		this.pendingJoin = null;
 		if (rejectedCall.usesElementCall && !rejectedCall.isGroup) {
@@ -1720,6 +1737,7 @@ class CallManager {
 			return;
 		}
 		this.currentCall = null;
+		this.settle(call);
 
 		// A MatrixRTC group call belongs to the room, not to the participant who
 		// originally invited everyone. Leaving it must clear only this browser's
@@ -1795,6 +1813,7 @@ class CallManager {
 			 * whoever invited everybody.
 			 */
 			const leftCallId = this.currentCall.callId;
+			this.settle(this.currentCall);
 			const finalised =
 				callLifecycleTracker.finishIfUnattended(leftCallId);
 			this.currentCall = {

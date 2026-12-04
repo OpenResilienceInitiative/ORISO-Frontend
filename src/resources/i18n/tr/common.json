@@ -56,6 +56,7 @@
 		"password": "Parola",
 		"passwordHelp": "En az 16 karakter",
 		"repeat": "Parolayı tekrarlayın",
+		"repeatMismatch": "Şifreler eşleşmiyor",
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
@@ -1248,6 +1249,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Giriş izninizin süresi doldu. Grup yöneticisi sizi içeri alana kadar yeniden bekliyorsunuz.",
+			"noAccess": "Bu gruba katılmak için davet gerekir.",
 			"overlay": {
 				"buttonLabel": "Kapat",
 				"headline": "Bir hata oluştu. Lütfen tekrar deneyin."

@@ -56,6 +56,7 @@
 		"password": "Passwort",
 		"passwordHelp": "Mindestens 16 Zeichen",
 		"repeat": "Passwort wiederholen",
+		"repeatMismatch": "Die Passwörter stimmen nicht überein",
 		"submit": "Mein Konto erstellen",
 		"readyTitle": "Ihr Konto ist bereit",
 		"loginName": "Ihr Anmeldename:",
@@ -1349,6 +1350,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Ihr Einlass ist abgelaufen. Sie warten wieder, bis die Gruppenleitung Sie hereinlässt.",
+			"noAccess": "An dieser Gruppe können Sie nur mit einer Einladung teilnehmen.",
 			"overlay": {
 				"buttonLabel": "Schließen",
 				"headline": "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."

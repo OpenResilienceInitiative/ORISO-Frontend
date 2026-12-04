@@ -56,6 +56,7 @@
 		"password": "Password",
 		"passwordHelp": "At least 16 characters",
 		"repeat": "Repeat password",
+		"repeatMismatch": "The passwords do not match",
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",
@@ -1335,6 +1336,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Your admission has run out. You are waiting again until the group leader lets you in.",
+			"noAccess": "You need an invitation to take part in this group.",
 			"overlay": {
 				"buttonLabel": "Close",
 				"headline": "An error has occurred. Please try again."
