@@ -232,20 +232,16 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		};
 	}, [registrationData?.agency?.consultingType, loadAttempt]);
 
-	/* The journey of the check-in (ORISO-Frontend#2333). Without a topic yet, the journey that asks
-	   it later, if there is one: it is then the only one, so a topic never replaces it. */
+	/* The journey of the check-in (ORISO-Frontend#2333), picked by the topic chosen first. */
 	const journeyLink = getUrlParameter('link');
 	const journeyGroupInvite = Boolean(getUrlParameter('gcid')?.trim());
 	const journeyTopicId = registrationData?.mainTopic?.id;
 	const journeyAgencyId = preselectedAgency?.id;
 	const [journey, setJourney] = useState<Journey | null>(null);
 	const [journeyReady, setJourneyReady] = useState(false);
-	const [asksTopicLater, setAsksTopicLater] = useState(false);
 	useEffect(() => {
 		if (loading) return undefined;
-		if (journeyGroupInvite || (!journeyLink && asksTopicLater)) {
-			return undefined;
-		}
+		if (journeyGroupInvite) return undefined;
 		let cancelled = false;
 		(journeyLink
 			? apiGetLinkJourney(journeyLink, journeyAgencyId)
@@ -253,13 +249,6 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		).then((answer) => {
 			if (cancelled) return;
 			setJourney(answer.journey);
-			if (
-				!journeyLink &&
-				journeyTopicId === undefined &&
-				answer.journey
-			) {
-				setAsksTopicLater(true);
-			}
 			setJourneyReady(true);
 		});
 		return () => {
@@ -270,8 +259,7 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		journeyGroupInvite,
 		journeyLink,
 		journeyTopicId,
-		journeyAgencyId,
-		asksTopicLater
+		journeyAgencyId
 	]);
 	const checkInJourney = hasCheckIn(journey) ? journey : null;
 
