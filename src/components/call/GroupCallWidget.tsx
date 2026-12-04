@@ -35,6 +35,7 @@ import {
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
 import {
+	CallOpenInAnotherTabError,
 	CallRoomMembershipTimeoutError,
 	type ElementCallAppearance,
 	type OrisoHostSharePlace,
@@ -211,7 +212,8 @@ export const GroupCallWidget: React.FC = () => {
 		return (): void => unsubscribe?.();
 	}, [matrixClientService]);
 
-	const closeCallSurface = useCallback(() => {
+	/** `thisTabOnly`: another tab is in the call; it must run on there. */
+	const closeSurface = useCallback((thisTabOnly: boolean) => {
 		// Release camera and microphone while the iframe is still in the
 		// document. Clearing the state below unmounts it, and navigating an
 		// iframe that the browser has already detached does not load anything —
@@ -224,12 +226,17 @@ export const GroupCallWidget: React.FC = () => {
 		setElementCallUrl('');
 		setIsDismissed(true);
 		if (callManager.hasActiveCall()) {
-			callManager.leaveCall();
+			if (thisTabOnly) callManager.leaveThisTabOnly();
+			else callManager.leaveCall();
 		} else {
 			setCallData(null);
 			setCallState(null);
 		}
 	}, []);
+	const closeCallSurface = useCallback(
+		() => closeSurface(false),
+		[closeSurface]
+	);
 
 	// The host owns Matrix I/O and crypto. The iframe receives no access token,
 	// creates no second Matrix device and has no SPA compatibility path.
@@ -912,13 +919,15 @@ export const GroupCallWidget: React.FC = () => {
 			const message =
 				widget.error instanceof CallRoomMembershipTimeoutError
 					? t('groupChat.joinError.overlay.headline')
-					: widget.error.message;
+					: widget.error instanceof CallOpenInAnotherTabError
+						? t('calls.group.openInAnotherTab')
+						: widget.error.message;
 			alert(
 				t('calls.group.startFailed', {
 					message
 				})
 			);
-			closeCallSurface();
+			closeSurface(widget.error instanceof CallOpenInAnotherTabError);
 			return;
 		}
 		if (widget.url && elementCallUrl !== widget.url) {
@@ -926,7 +935,7 @@ export const GroupCallWidget: React.FC = () => {
 		}
 	}, [
 		callData?.usesElementCall,
-		closeCallSurface,
+		closeSurface,
 		elementCallUrl,
 		shouldPrepareWidget,
 		t,

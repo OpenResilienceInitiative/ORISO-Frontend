@@ -7951,7 +7951,8 @@
 			"iframeTitle": "Grup görüntülü çağrı",
 			"connecting": "Bağlanıyor…",
 			"settingUp": "Çağrı hazırlanıyor",
-			"startFailed": "Çağrı başlatılamadı: {{message}}"
+			"startFailed": "Çağrı başlatılamadı: {{message}}",
+			"openInAnotherTab": "Bu arama zaten başka bir sekmede açık. Lütfen orada devam edin."
 		},
 		"video": {
 			"noRoomTitle": "Oda kimliği yok",

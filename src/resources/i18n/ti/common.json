@@ -7925,7 +7925,8 @@
 			"iframeTitle": "Gruppen-Videoanruf",
 			"connecting": "Verbindung wird hergestellt…",
 			"settingUp": "Anruf wird eingerichtet",
-			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}"
+			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}",
+			"openInAnotherTab": "Dieser Anruf ist bereits in einem anderen Tab geöffnet. Bitte machen Sie dort weiter."
 		},
 		"video": {
 			"noRoomTitle": "Keine Raum-ID angegeben",
