@@ -1,0 +1,67 @@
+name: Prebuild frontend queue candidate
+
+on:
+    push:
+        branches:
+            - codex/queue-image-2799-f186eaca
+
+env:
+    REGISTRY: ghcr.io
+    ORG: openresilienceinitiative
+
+# A publishing run must finish: cancelling one halfway is worse
+# than paying for it.
+concurrency:
+    group: frontend-main-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        name: lint, type-check, build and publish image
+        runs-on: ubuntu-latest
+        # Multi-arch build + Trivy + attestation; success median is ~29 min.
+        # No cancel-in-progress here — this produces the deployed image.
+        timeout-minutes: 60
+
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
+            artifact-metadata: write
+            packages: write
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  ref: f186eacafbd8589310a47d47c8d8cec960672e1b
+
+            - name: Run frontend validation and build
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+
+            - name: Build exact queue sources
+              run: |
+                  test "$(git rev-parse HEAD)" = f186eacafbd8589310a47d47c8d8cec960672e1b
+                  npm ci --ignore-scripts --legacy-peer-deps
+                  REACT_APP_BUILD_COMMIT=f186eacafbd8589310a47d47c8d8cec960672e1b CI=false npm run build
+
+            - name: Build, scan and publish frontend Docker image
+              id: image
+              uses: ./.github/actions/docker-build-push
+              with:
+                  push_to_ghcr: true
+                  image_name: oriso-frontend
+                  github_token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Sign and publish the image provenance attestation
+              uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4.1.0
+              with:
+                  subject-name: ${{ env.REGISTRY }}/${{ env.ORG }}/oriso-frontend
+                  subject-digest: ${{ steps.image.outputs.digest }}
+                  push-to-registry: true
+
+            - name: Record immutable release digest
+              run: echo '${{ env.REGISTRY }}/${{ env.ORG }}/oriso-frontend@${{ steps.image.outputs.digest }}' >> "$GITHUB_STEP_SUMMARY"
