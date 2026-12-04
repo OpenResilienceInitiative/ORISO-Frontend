@@ -1,6 +1,6 @@
 import { ClientEvent, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 import type { IMegolmSessionData } from 'matrix-js-sdk/lib/@types/crypto';
-import type { CryptoApi } from 'matrix-js-sdk/lib/crypto-api';
+import { CryptoEvent, type CryptoApi } from 'matrix-js-sdk/lib/crypto-api';
 import type {
 	KeysQueryRequest,
 	OlmMachine,
@@ -13,7 +13,7 @@ import {
 	submitRustKeysQuery
 } from './matrixRustKeysQuery';
 import { retryRoomDecryptionFailures } from './matrixDecryptionRetry';
-
+import { isUndecryptedRoomEvent } from '../utils/matrixDecryptionFailure';
 
 /**
  * A user whose identity changed since first seen and was not verified again —
@@ -21,11 +21,13 @@ import { retryRoomDecryptionFailures } from './matrixDecryptionRetry';
  * count as changed: nothing goes to a user we cannot judge.
  */
 const identityChangedUnverified = async (
-	crypto: { getUserVerificationStatus: (userId: string) => Promise<{
-		needsUserApproval: boolean;
-		wasCrossSigningVerified: () => boolean;
-		isCrossSigningVerified: () => boolean;
-	}> },
+	crypto: {
+		getUserVerificationStatus: (userId: string) => Promise<{
+			needsUserApproval: boolean;
+			wasCrossSigningVerified: () => boolean;
+			isCrossSigningVerified: () => boolean;
+		}>;
+	},
 	userId: string
 ): Promise<boolean> => {
 	try {
@@ -40,7 +42,10 @@ const identityChangedUnverified = async (
 	}
 };
 
-export { isUndecryptedRoomEvent } from '../utils/matrixDecryptionFailure';
+export {
+	failedSessionKeys,
+	isUndecryptedRoomEvent
+} from '../utils/matrixDecryptionFailure';
 
 const KEY_REQUEST_EVENT = 'org.oriso.room_history_key_request';
 const KEY_BUNDLE_EVENT = 'org.oriso.room_history_key_bundle';
@@ -52,6 +57,14 @@ const MAX_PENDING_PER_ROOM = 5;
 const PENDING_APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_REASON_LENGTH = 500;
 const MAX_DECIDED_REQUESTS = 100;
+/**
+ * B10: automatic requests leave one room at a time, this far apart. A login
+ * with several unreadable conversations then does not burst to-device
+ * messages, and a call's media key never waits behind more than one room.
+ */
+const AUTOMATIC_REQUEST_GAP_MS = 2_000;
+/** Stands for "some event in this room" when the caller names no session. */
+const ANY_FAILURE = 'unknown';
 
 export const MATRIX_HISTORY_KEYS_IMPORTED_EVENT =
 	'oriso:matrix-history-keys-imported';
@@ -100,6 +113,26 @@ type RequestDecided = {
 	room_id: string;
 	request_id: string;
 	outcome: 'approved' | 'declined';
+};
+
+type Target = { userId: string; deviceId: string };
+
+const targetKey = ({ userId, deviceId }: Target) => `${userId}|${deviceId}`;
+
+/** What this device already asked about in a room during this session. */
+type AskedRoom = {
+	/** Failed Megolm sessions (see failedSessionKeys) a request covered. */
+	sessions: Set<string>;
+	/** Devices a request was queued for. Synapse keeps it until they sync. */
+	devices: Set<string>;
+};
+
+type AutomaticRequest = {
+	roomId: string;
+	sessions: Set<string>;
+	/** Only devices that appeared after the room was asked (#2769 recovery). */
+	onlyNewDevices: boolean;
+	settle: (sent: boolean) => void;
 };
 
 type KeyBundle = {
@@ -161,6 +194,10 @@ const refreshHistoryDeviceKeysBestEffort = (
  * The keys never pass through ORISO services or plaintext Matrix events.
  */
 export class MatrixRoomHistoryKeyTransfer {
+	public constructor(
+		private readonly options: { automaticGapMs?: number } = {}
+	) {}
+
 	private client: MatrixClient | null = null;
 	private clientAttachment: {
 		keyExport: Promise<IMegolmSessionData[]> | null;
@@ -170,6 +207,18 @@ export class MatrixRoomHistoryKeyTransfer {
 	private readonly outgoingRequestsInFlight = new Map<string, symbol>();
 	private readonly lastHandledRequestAt = new Map<string, number>();
 	private readonly pendingRooms = new Set<string>();
+	/** Failed sessions of automatic requests parked before the client was ready. */
+	private readonly pendingSessions = new Map<string, Set<string>>();
+	/**
+	 * B10: each room is asked once per sign-in. A repeat needs a new failed
+	 * session or a device that was not there before. Kept across a client swap
+	 * for the same account and device (token refresh), dropped for another.
+	 */
+	private readonly askedRooms = new Map<string, AskedRoom>();
+	private askedRoomsOwner: string | null = null;
+	private readonly automaticQueue: AutomaticRequest[] = [];
+	private readonly automaticInFlight = new Map<string, Set<string>>();
+	private lastAutomaticRunAt = 0;
 	/** Written reasons of requests queued before the client was ready. */
 	private readonly pendingReasons = new Map<string, string>();
 	private readonly lastReasonRequestAt = new Map<string, number>();
@@ -198,15 +247,31 @@ export class MatrixRoomHistoryKeyTransfer {
 			this.pendingReasons.set(roomId, reason)
 		);
 		this.client = client;
+		// A token refresh keeps the account and device, and with them what was
+		// already asked; another sign-in starts over. Runs during startup, so
+		// it must not throw for a client that cannot say who it is yet.
+		const owner = `${client.getUserId?.() ?? ''}|${client.getDeviceId?.() ?? ''}`;
+		if (this.askedRoomsOwner !== owner) {
+			this.askedRooms.clear();
+			// Another account's 30-second windows do not hold this one back.
+			this.lastRequestAt.clear();
+			this.lastReasonedRequestAt.clear();
+			this.askedRoomsOwner = owner;
+		}
 		client.on(
 			ClientEvent.ReceivedToDeviceMessage,
 			this.onReceivedToDeviceMessage
 		);
-		for (const roomId of this.pendingRooms) {
+		client.on(CryptoEvent.DevicesUpdated, this.onDevicesUpdated);
+		for (const roomId of Array.from(this.pendingRooms)) {
 			const reason = this.pendingReasons.get(roomId);
-			void this.requestKeys(roomId, reason ? { reason } : {}).catch(
-				() => undefined
-			);
+			const sessions = this.pendingSessions.get(roomId);
+			void this.requestKeys(
+				roomId,
+				reason
+					? { reason }
+					: { failedSessions: sessions ? Array.from(sessions) : [] }
+			).catch(() => undefined);
 		}
 	}
 
@@ -218,9 +283,16 @@ export class MatrixRoomHistoryKeyTransfer {
 			ClientEvent.ReceivedToDeviceMessage,
 			this.onReceivedToDeviceMessage
 		);
+		this.client?.off(CryptoEvent.DevicesUpdated, this.onDevicesUpdated);
 		this.client = null;
 		this.clientAttachment = { keyExport: null };
 		this.outgoingRequestsInFlight.clear();
+		// Queued automatic requests belong to the client that is going away;
+		// the conversation asks again on the next client if it is still
+		// unreadable.
+		this.automaticQueue.splice(0).forEach((entry) => entry.settle(false));
+		this.automaticInFlight.clear();
+		this.wakeAutomaticWorker?.();
 		// Tell open cards that these requests are gone, so none stays on screen.
 		const dropped = Array.from(this.pendingApprovals.values());
 		this.pendingApprovals.clear();
@@ -528,9 +600,217 @@ export class MatrixRoomHistoryKeyTransfer {
 		if (normalized) this.pendingReasons.set(roomId, normalized);
 	}
 
+	/**
+	 * Asks the other joined members' devices for this room's history keys.
+	 *
+	 * With a written reason (the history ask card) the request leaves at once,
+	 * only to devices signed by their owner. Without one it is automatic: it
+	 * names the failed Megolm sessions behind the unreadable events
+	 * (failedSessionKeys), is sent once per room and session, and waits its
+	 * turn behind other rooms (B10).
+	 */
 	public async requestKeys(
 		roomId: string,
-		options: { reason?: string } = {}
+		options: { reason?: string; failedSessions?: readonly string[] } = {}
+	): Promise<boolean> {
+		if (normalizeReason(options.reason)) {
+			return this.sendRequest(roomId, { reason: options.reason });
+		}
+		return this.requestAutomatically(roomId, options.failedSessions);
+	}
+
+	private requestAutomatically(
+		roomId: string,
+		failedSessions?: readonly string[]
+	): Promise<boolean> {
+		const sessions = (failedSessions || []).filter(isNonEmptyString);
+		if (sessions.length === 0) sessions.push(ANY_FAILURE);
+		if (!this.client) {
+			emitDiagnostic('request-prerequisite-missing');
+			this.park(roomId, undefined, sessions);
+			return Promise.resolve(false);
+		}
+		const covered = this.coveredSessions(roomId);
+		const fresh = sessions.filter((session) => !covered.has(session));
+		if (fresh.length === 0) {
+			// Synapse keeps an undelivered request until the device syncs, so
+			// asking the same devices again adds load and no keys.
+			emitDiagnostic('request-already-asked');
+			if (!this.pendingReasons.has(roomId)) {
+				this.pendingRooms.delete(roomId);
+				this.pendingSessions.delete(roomId);
+			}
+			return Promise.resolve(false);
+		}
+		return this.enqueueAutomatic(roomId, fresh, false);
+	}
+
+	/** Parks a request until the next client is ready. */
+	private park(
+		roomId: string,
+		reason?: string,
+		sessions?: Iterable<string>
+	): void {
+		this.pendingRooms.add(roomId);
+		this.rememberReason(roomId, reason);
+		if (!sessions) return;
+		const parked = this.pendingSessions.get(roomId) || new Set<string>();
+		for (const session of sessions) parked.add(session);
+		this.pendingSessions.set(roomId, parked);
+	}
+
+	private askedRoom(roomId: string): AskedRoom {
+		let asked = this.askedRooms.get(roomId);
+		if (!asked) {
+			asked = { sessions: new Set(), devices: new Set() };
+			this.askedRooms.set(roomId, asked);
+		}
+		return asked;
+	}
+
+	/** Sessions already asked about, being asked about, or waiting to be. */
+	private coveredSessions(roomId: string): Set<string> {
+		const covered = new Set(this.askedRooms.get(roomId)?.sessions || []);
+		this.automaticInFlight.get(roomId)?.forEach((s) => covered.add(s));
+		this.automaticQueue
+			.filter((entry) => entry.roomId === roomId && !entry.onlyNewDevices)
+			.forEach((entry) => entry.sessions.forEach((s) => covered.add(s)));
+		return covered;
+	}
+
+	private automaticWorkerClient: MatrixClient | null = null;
+	private wakeAutomaticWorker: (() => void) | null = null;
+
+	private enqueueAutomatic(
+		roomId: string,
+		sessions: Iterable<string>,
+		onlyNewDevices: boolean
+	): Promise<boolean> {
+		const waiting = this.automaticQueue.find(
+			(entry) =>
+				entry.roomId === roomId &&
+				(entry.onlyNewDevices === onlyNewDevices ||
+					!entry.onlyNewDevices)
+		);
+		if (waiting) {
+			// One queued request per room: it takes the new sessions along, and a
+			// full request also reaches devices that appeared meanwhile.
+			for (const session of sessions) waiting.sessions.add(session);
+			emitDiagnostic('request-coalesced');
+			return Promise.resolve(false);
+		}
+		return new Promise<boolean>((settle) => {
+			this.automaticQueue.push({
+				roomId,
+				sessions: new Set(sessions),
+				onlyNewDevices,
+				settle
+			});
+			this.wakeAutomaticWorker?.();
+			const client = this.client;
+			if (client && this.automaticWorkerClient !== client) {
+				this.automaticWorkerClient = client;
+				void this.drainAutomaticQueue(client);
+			}
+		});
+	}
+
+	/** Sends queued automatic requests one room at a time. */
+	private async drainAutomaticQueue(client: MatrixClient): Promise<void> {
+		const gapMs = this.options.automaticGapMs ?? AUTOMATIC_REQUEST_GAP_MS;
+		// Responders drop an automatic request that follows the last one from
+		// this device within 30 seconds, so a room's repeat waits that long.
+		const readyAt = (entry: AutomaticRequest) =>
+			Math.max(
+				this.lastAutomaticRunAt + gapMs,
+				entry.onlyNewDevices
+					? 0
+					: (this.lastRequestAt.get(entry.roomId) || 0) +
+							REQUEST_THROTTLE_MS
+			);
+		try {
+			while (this.client === client && this.automaticQueue.length > 0) {
+				const next = this.automaticQueue.reduce((first, entry) =>
+					readyAt(entry) < readyAt(first) ? entry : first
+				);
+				const wait = readyAt(next) - Date.now();
+				if (wait > 0) {
+					await new Promise<void>((resume) => {
+						const timer = setTimeout(resume, wait);
+						this.wakeAutomaticWorker = () => {
+							clearTimeout(timer);
+							resume();
+						};
+					});
+					this.wakeAutomaticWorker = null;
+					continue;
+				}
+				this.automaticQueue.splice(
+					this.automaticQueue.indexOf(next),
+					1
+				);
+				this.automaticInFlight.set(next.roomId, next.sessions);
+				this.lastAutomaticRunAt = Date.now();
+				let sent = false;
+				try {
+					sent = await this.sendRequest(next.roomId, {
+						sessions: next.sessions,
+						onlyNewDevices: next.onlyNewDevices
+					});
+				} catch {
+					sent = false;
+				} finally {
+					if (
+						this.automaticInFlight.get(next.roomId) ===
+						next.sessions
+					)
+						this.automaticInFlight.delete(next.roomId);
+				}
+				next.settle(sent);
+			}
+		} finally {
+			// Cleared synchronously, so an enqueue right after starts a worker.
+			if (this.automaticWorkerClient === client)
+				this.automaticWorkerClient = null;
+		}
+	}
+
+	/**
+	 * A member's device list changed. A device that was not there when the
+	 * room was asked has never seen the request: ask it, and only it, while
+	 * the room is still unreadable. This is how an open conversation recovers
+	 * when the advice seeker or a colleague signs in on a new device (#2769).
+	 */
+	private onDevicesUpdated = (userIds: string[]): void => {
+		const client = this.client;
+		if (!client || !Array.isArray(userIds)) return;
+		const own = client.getUserId();
+		const changed = new Set(userIds.filter((userId) => userId !== own));
+		if (changed.size === 0) return;
+		for (const roomId of this.askedRooms.keys()) {
+			const room = client.getRoom(roomId);
+			if (
+				!room ||
+				!room
+					.getJoinedMembers()
+					.some((member) => changed.has(member.userId)) ||
+				!room
+					.getLiveTimeline?.()
+					.getEvents()
+					.some(isUndecryptedRoomEvent)
+			)
+				continue;
+			void this.enqueueAutomatic(roomId, [], true).catch(() => undefined);
+		}
+	};
+
+	private async sendRequest(
+		roomId: string,
+		options: {
+			reason?: string;
+			sessions?: Set<string>;
+			onlyNewDevices?: boolean;
+		}
 	): Promise<boolean> {
 		const client = this.client;
 		const crypto = client?.getCrypto();
@@ -539,12 +819,12 @@ export class MatrixRoomHistoryKeyTransfer {
 		const room = client?.getRoom(roomId);
 		if (!client || !crypto || !userId || !deviceId || !room) {
 			emitDiagnostic('request-prerequisite-missing');
-			this.pendingRooms.add(roomId);
-			this.rememberReason(roomId, options.reason);
+			this.park(roomId, options.reason, options.sessions);
 			return false;
 		}
 		const reason = normalizeReason(options.reason);
 		const reasoned = Boolean(reason);
+		const onlyNewDevices = !reasoned && options.onlyNewDevices === true;
 		const reservationKey = `${reasoned ? 'reasoned' : 'automatic'}:${roomId}`;
 		if (this.outgoingRequestsInFlight.has(reservationKey)) {
 			emitDiagnostic('request-throttled');
@@ -565,8 +845,7 @@ export class MatrixRoomHistoryKeyTransfer {
 			if (!isCurrentRequest()) return false;
 			if (room.getMember(userId)?.membership !== 'join') {
 				emitDiagnostic('request-membership-rejected');
-				this.pendingRooms.add(roomId);
-				this.rememberReason(roomId, options.reason);
+				this.park(roomId, options.reason, options.sessions);
 				return false;
 			}
 
@@ -575,15 +854,30 @@ export class MatrixRoomHistoryKeyTransfer {
 			// automatic one that ran when the unreadable events were found. The
 			// counsellor's side uses the same 30 seconds: a person must not be
 			// prompted more often than that, and a retry is never accepted here
-			// only to be dropped there.
+			// only to be dropped there. A device that appeared later never saw
+			// the earlier request, so it is not held back.
 			const throttleMs = REQUEST_THROTTLE_MS;
 			const lastAt = reasoned
 				? this.lastReasonedRequestAt.get(roomId) || 0
 				: this.lastRequestAt.get(roomId) || 0;
-			if (now - lastAt < throttleMs) {
+			if (!onlyNewDevices && now - lastAt < throttleMs) {
 				emitDiagnostic('request-throttled');
 				return false;
 			}
+
+			// Recorded once nobody can be asked, so a refresh does not repeat
+			// the lookups; a device that turns up later is asked by itself.
+			const markAsked = (targets: Target[]) => {
+				if (reasoned) return;
+				const asked = this.askedRoom(roomId);
+				options.sessions?.forEach((session) =>
+					asked.sessions.add(session)
+				);
+				targets.forEach((target) =>
+					asked.devices.add(targetKey(target))
+				);
+				this.pendingSessions.delete(roomId);
+			};
 
 			const otherUsers = room
 				.getJoinedMembers()
@@ -591,20 +885,29 @@ export class MatrixRoomHistoryKeyTransfer {
 				.filter((memberUserId) => memberUserId !== userId);
 			if (otherUsers.length === 0) {
 				emitDiagnostic('request-no-peer');
+				markAsked([]);
 				return false;
 			}
 
-			await refreshHistoryDeviceKeysBestEffort(crypto, otherUsers);
+			// The SDK has just refreshed these lists when new devices are the
+			// reason for this request; querying again would only repeat that.
+			if (!onlyNewDevices)
+				await refreshHistoryDeviceKeysBestEffort(crypto, otherUsers);
 			const deviceMap = await crypto.getUserDeviceInfo(otherUsers, true);
 			if (!isCurrentRequest()) return false;
-			const candidates = otherUsers.flatMap((memberUserId) =>
-				Array.from(deviceMap.get(memberUserId)?.values() || []).map(
-					(device) => ({
-						userId: memberUserId,
-						deviceId: device.deviceId
-					})
+			const alreadyAsked = onlyNewDevices
+				? this.askedRooms.get(roomId)?.devices || new Set<string>()
+				: new Set<string>();
+			const candidates = otherUsers
+				.flatMap((memberUserId) =>
+					Array.from(deviceMap.get(memberUserId)?.values() || []).map(
+						(device) => ({
+							userId: memberUserId,
+							deviceId: device.deviceId
+						})
+					)
 				)
-			);
+				.filter((target) => !alreadyAsked.has(targetKey(target)));
 			// The written reason describes the conversation. A device without the
 			// owner's cross-signing signature, such as a password-only sign-in, must
 			// not receive it: it cannot read the chat and cannot approve anything.
@@ -671,7 +974,8 @@ export class MatrixRoomHistoryKeyTransfer {
 				? targets.filter((target) => stillJoined.has(target.userId))
 				: targets;
 			if (deliverable.length === 0) {
-				emitDiagnostic('request-no-target-device');
+				if (!onlyNewDevices) emitDiagnostic('request-no-target-device');
+				markAsked([]);
 				return false;
 			}
 
@@ -679,9 +983,9 @@ export class MatrixRoomHistoryKeyTransfer {
 				typeof globalThis.crypto?.randomUUID === 'function'
 					? globalThis.crypto.randomUUID()
 					: `${deviceId}-${now}`;
-			this.lastRequestAt.set(roomId, now);
+			if (!onlyNewDevices) this.lastRequestAt.set(roomId, now);
 			if (reasoned) this.lastReasonedRequestAt.set(roomId, now);
-			const requestContent = {
+			const requestContent: KeyRequest = {
 				room_id: roomId,
 				request_id: requestId,
 				requester_user_id: userId,
@@ -698,10 +1002,10 @@ export class MatrixRoomHistoryKeyTransfer {
 				)
 			);
 			if (!isCurrentRequest()) return false;
-			const deliveredTargetCount = deliveryResults.filter(
-				(result) => result.status === 'fulfilled'
-			).length;
-			if (deliveredTargetCount === 0) {
+			const delivered = deliverable.filter(
+				(_, index) => deliveryResults[index].status === 'fulfilled'
+			);
+			if (delivered.length === 0) {
 				// Nothing arrived, so the person may retry at once.
 				const cooldown = reasoned
 					? this.lastReasonedRequestAt
@@ -710,11 +1014,12 @@ export class MatrixRoomHistoryKeyTransfer {
 				emitDiagnostic('request-delivery-failed');
 				return false;
 			}
+			markAsked(delivered);
 			window.dispatchEvent(
 				new CustomEvent(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, {
 					detail: {
 						roomId,
-						targetCount: deliveredTargetCount,
+						targetCount: delivered.length,
 						attemptedTargetCount: deliverable.length
 					}
 				})
