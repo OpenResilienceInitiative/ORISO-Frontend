@@ -267,6 +267,8 @@ export interface InvitationConsentProps {
 	department?: { agencyId: number; topicId: number } | null;
 	/** Records the agreement; a rejection keeps the person on this page. */
 	onAgree: () => Promise<void>;
+	/** #2791: the person came for a call, not to write: say "join". */
+	isCall?: boolean;
 }
 
 /**
@@ -278,9 +280,13 @@ export interface InvitationConsentProps {
 export const InvitationConsent = ({
 	consentHtml,
 	department,
-	onAgree
+	onAgree,
+	isCall = false
 }: InvitationConsentProps) => {
 	const { t } = useTranslation();
+	const headline = t(
+		isCall ? `${KEYS}.consent.callHeadline` : 'groupChat.consent.headline'
+	);
 	const consent = useWaitingRoomConsent({ consentHtml, department });
 	const [busy, setBusy] = useState(false);
 	const [saveFailed, setSaveFailed] = useState(false);
@@ -307,7 +313,7 @@ export const InvitationConsent = ({
 	return (
 		<EntryRoomShell
 			kicker={t(`${KEYS}.beforeStart.title`)}
-			statusLine={t('groupChat.consent.headline')}
+			statusLine={headline}
 			department={department}
 		>
 			<Box
@@ -324,7 +330,7 @@ export const InvitationConsent = ({
 					component="h1"
 					sx={{ ...registrationScreenTitleSx, mt: 3 }}
 				>
-					{t('groupChat.consent.headline')}
+					{headline}
 				</Typography>
 				<RoomText>{t(`${KEYS}.consent.description`)}</RoomText>
 			</Box>
@@ -332,7 +338,7 @@ export const InvitationConsent = ({
 				consent={
 					<WaitingRoomConsentPanel
 						consent={consent}
-						heading={t('groupChat.consent.headline')}
+						heading={headline}
 						declineLabel={t('groupChat.consent.reject')}
 						onDecline={() => setDeclined(true)}
 						missingText={rejectedText}

@@ -1,0 +1,141 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { CallEntryRoom } from './CallEntryRoom';
+import type { CallEntryRoomProps } from './CallEntryRoom';
+import type { CallEntryIdentityProps } from './CallEntryIdentity';
+import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
+import { generatePassword } from '../../../utils/pseudonymGenerator';
+
+/* The gate of the guest entry room (Dev, 2026-12-03): what it waits for and
+   what a press on it while closed points at. */
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: { items?: string }) =>
+			options?.items ? `${key}:${options.items}` : key,
+		i18n: { resolvedLanguage: 'de' }
+	})
+}));
+vi.mock('../../anonymousChat/entryRoom/EntryRoomShell', () => ({
+	EntryRoomShell: ({ children }: { children: React.ReactNode }) => (
+		<>{children}</>
+	)
+}));
+vi.mock('../WaitingRoomBar', () => ({
+	WaitingRoomBar: ({ children }: { children: React.ReactNode }) => (
+		<>{children}</>
+	)
+}));
+vi.mock('../../app/registrationLoader/HandoverGateButton', () => ({
+	HandoverGateButton: ({
+		state,
+		status
+	}: {
+		state: string;
+		status: string;
+	}) => (
+		<span data-testid="gate" data-state={state}>
+			{status}
+		</span>
+	)
+}));
+vi.mock('../WaitingRoomConsent', () => ({
+	useWaitingRoomConsent: () => ({ check: () => true }),
+	WaitingRoomConsentPanel: () => null
+}));
+vi.mock('../useConsentSentences', () => ({
+	useConsentSentences: () => ({ platformHtml: '' })
+}));
+vi.mock('../../registration/accountData/useUsernameAvailability', () => ({
+	useUsernameAvailability: () => ({
+		checked: true,
+		isAvailable: true,
+		failed: false
+	})
+}));
+vi.mock('./VideoCheck', () => ({ VideoCheck: () => null }));
+vi.mock('./VoiceCheck', () => ({ VoiceCheck: () => null }));
+vi.mock('./DevicePicker', () => ({ DevicePicker: () => null }));
+vi.mock('./SpeakerTest', () => ({ SpeakerTest: () => null }));
+vi.mock('./CallEntryIdentity', () => ({
+	CallEntryIdentity: ({
+		password,
+		passwordAttention
+	}: CallEntryIdentityProps) => (
+		<input
+			aria-label="Passwort"
+			value={password}
+			data-attention={String(Boolean(passwordAttention))}
+			readOnly
+		/>
+	)
+}));
+
+const room = (props: Partial<CallEntryRoomProps>) => (
+	<CallEntryRoom
+		{...({
+			modality: 'video',
+			devices: { camera: [], microphone: [], speaker: [] },
+			micLevel: 0,
+			onJoin: () => undefined,
+			...props
+		} as unknown as CallEntryRoomProps)}
+	/>
+);
+const gate = () => screen.getByTestId('gate');
+const password = () => screen.getByLabelText<HTMLInputElement>('Passwort');
+
+describe('the call entry gate', () => {
+	afterEach(cleanup);
+
+	it('counts the microphone as heard as soon as the meter lights up', () => {
+		const strong = generatePassword();
+		const { rerender } = render(
+			room({ initialPassword: strong, micLevel: 0 })
+		);
+		expect(gate().textContent).toContain('missingMicrophone');
+
+		rerender(
+			room({ initialPassword: strong, micLevel: FIRST_SEGMENT_LEVEL })
+		);
+
+		expect(gate().dataset.state).toBe('ready');
+	});
+
+	it('fills the password of a guest without an account', () => {
+		render(room({ prefillPassword: true }));
+
+		expect(password().value).not.toBe('');
+		expect(gate().textContent).not.toContain('missingPassword');
+	});
+
+	it('leaves the password of a new account to the person', () => {
+		render(room({}));
+
+		expect(password().value).toBe('');
+	});
+
+	it('points at the password once the closed gate is pressed', () => {
+		render(room({ initialMicOn: false }));
+		expect(password().dataset.attention).toBe('false');
+
+		fireEvent.click(gate());
+
+		expect(password().dataset.attention).toBe('true');
+	});
+});
+
+describe('switching to a guest without an account', () => {
+	afterEach(cleanup);
+
+	it('fills an empty password field and keeps a typed one', () => {
+		const { rerender } = render(room({ prefillPassword: false }));
+		expect(password().value).toBe('');
+
+		rerender(room({ prefillPassword: true }));
+
+		expect(password().value).not.toBe('');
+	});
+});

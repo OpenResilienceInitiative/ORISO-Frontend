@@ -116,4 +116,40 @@ describe('useFutureEntries', () => {
 		expect(knownSessionAppointments(7)).toEqual([]);
 		forgetKnownAppointments();
 	});
+	it('keeps a due circle above "Jetzt" until it ends, opened or not (#2787)', async () => {
+		const now = Date.now();
+		const due = new Date(now - 5 * 60 * 1000).toISOString();
+		const over = new Date(now - 2 * 60 * 60 * 1000).toISOString();
+		occurrences.mockReset();
+		// The server keeps only occurrences that start inside the window.
+		occurrences.mockImplementation((_id: number, from: string) =>
+			Promise.resolve(
+				[
+					{ start: over, occurrenceIndex: 0 },
+					{ start: due, occurrenceIndex: 1 }
+				]
+					.filter(({ start }) => start >= from)
+					.map(({ start, occurrenceIndex }) => ({
+						seriesId: 4,
+						occurrenceIndex,
+						originalStart: start,
+						start,
+						duration: 60,
+						modality: 'VIDEO'
+					}))
+			)
+		);
+		const { result } = renderHook(() =>
+			useFutureEntries({
+				series: [group(true)],
+				conversations: [],
+				enabled: true
+			})
+		);
+		await waitFor(() => expect(result.current.entries).toHaveLength(1));
+		expect(result.current.entries[0].key).toBe('occ-4-1');
+		const from = new Date(occurrences.mock.calls[0][1]).getTime();
+		// The hook read its clock before this line did.
+		expect(from).toBeLessThanOrEqual(Date.now() - 24 * 60 * 60 * 1000);
+	});
 });

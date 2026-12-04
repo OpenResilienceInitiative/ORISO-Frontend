@@ -19,11 +19,20 @@ import {
 	canEditGroupChatSettings,
 	canModerateGroupChat
 } from '../../groupChat/groupChatHelpers';
-import { toSeriesApiTimestamp } from '../futureTimelineTime';
+import {
+	occurrenceWindowStart,
+	toSeriesApiTimestamp
+} from '../futureTimelineTime';
 import { RoomNextAppointment } from './AppointmentSplitButton';
 import { FUTURE_MONTHS } from './useFutureEntries';
 import { useAppointmentActions } from './useAppointmentActions';
 import { buildFutureEntries, type FutureEntry } from './timelineModel';
+
+/**
+ * #2787: the window looks back one day, so up to two dates of a daily series
+ * may already be over before the next one; three always reach it.
+ */
+const ROOM_SLOT_OCCURRENCE_LIMIT = 3;
 
 export const RoomNextAppointmentSlot = () => {
 	const { activeSession } = useContext(ActiveSessionContext);
@@ -43,14 +52,15 @@ export const RoomNextAppointmentSlot = () => {
 		setEntry(undefined);
 		if (seriesId === undefined) return undefined;
 		let active = true;
-		const from = new Date();
-		const to = new Date(from);
+		const now = new Date();
+		const to = new Date(now);
 		to.setMonth(to.getMonth() + FUTURE_MONTHS);
+		// #2787: a due circle that nobody has opened yet started before now.
 		apiGetChatOccurrences(
 			seriesId,
-			toSeriesApiTimestamp(from),
+			toSeriesApiTimestamp(occurrenceWindowStart(now)),
 			toSeriesApiTimestamp(to),
-			1
+			ROOM_SLOT_OCCURRENCE_LIMIT
 		)
 			.catch(() => [] as ChatOccurrence[])
 			.then((occurrences) => {

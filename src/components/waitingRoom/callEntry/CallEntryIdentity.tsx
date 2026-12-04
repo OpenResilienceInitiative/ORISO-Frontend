@@ -1,6 +1,12 @@
 import * as React from 'react';
 import { useState } from 'react';
-import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
+import {
+	Box,
+	IconButton,
+	InputAdornment,
+	Typography,
+	useMediaQuery
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
@@ -27,7 +33,7 @@ import genUserIcon from '../../../resources/img/registration-md3/icons/gen-user.
 import genKeyIcon from '../../../resources/img/registration-md3/icons/gen-key.svg';
 import genAvatarIcon from '../../../resources/img/registration-md3/icons/gen-avatar.svg';
 import genDiceIcon from '../../../resources/img/registration-md3/icons/gen-dice.svg';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import { CallModality } from './callEntryTypes';
 import type { UsernameFeedback } from '../../registration/accountData/usernameFeedback';
 
@@ -44,6 +50,11 @@ export interface CallEntryIdentityProps {
 	onUsernameBlur?: () => void;
 	/** No password field: the account's password is generated (#1486). */
 	hidePassword?: boolean;
+	/**
+	 * The person pressed the closed gate without a valid password: the field
+	 * turns red and the password suggest button is filled, the quick way out.
+	 */
+	passwordAttention?: boolean;
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -68,6 +79,7 @@ export const CallEntryIdentity = ({
 	password,
 	onPasswordChange,
 	hidePassword = false,
+	passwordAttention = false,
 	usernameFeedback,
 	onUsernameBlur,
 	usernameEditable = true,
@@ -75,6 +87,8 @@ export const CallEntryIdentity = ({
 	postcode = '',
 	onPostcodeChange
 }: CallEntryIdentityProps) => {
+	const copy = useCallEntryCopy();
+	const phone = useMediaQuery('(max-width: 599.95px)');
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
@@ -117,7 +131,11 @@ export const CallEntryIdentity = ({
 		<Box data-testid="call-entry-identity">
 			<Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
 				<Box data-testid="call-entry-avatar" sx={{ flexShrink: 0 }}>
-					<AnimalAvatar avatar={identity.avatar} size={64} />
+					{/* #2792: compact on a phone, below the device checks. */}
+					<AnimalAvatar
+						avatar={identity.avatar}
+						size={phone ? 48 : 64}
+					/>
 				</Box>
 				<Typography
 					sx={{
@@ -130,7 +148,13 @@ export const CallEntryIdentity = ({
 				</Typography>
 			</Box>
 
-			<Typography sx={{ ...registrationScreenKickerSx, mt: 2.5, mb: 1 }}>
+			<Typography
+				sx={{
+					...registrationScreenKickerSx,
+					mt: { xs: 2, sm: 2.5 },
+					mb: 1
+				}}
+			>
 				{t('registration.account.autoSuggest')}
 			</Typography>
 			{/* The column beside the check is narrower than the registration's,
@@ -152,6 +176,7 @@ export const CallEntryIdentity = ({
 						icon={genKeyIcon}
 						label={t('registration.account.suggest.password')}
 						onClick={suggestPassword}
+						filled={passwordAttention}
 					/>
 				)}
 				<IdentitySuggestButton
@@ -203,7 +228,12 @@ export const CallEntryIdentity = ({
 							onPasswordChange(event.target.value)
 						}
 						label={t('registration.account.password.label')}
-						helperText={copy.passwordHelper}
+						helperText={
+							passwordAttention
+								? copy.passwordMissingHint
+								: copy.passwordHelper
+						}
+						error={passwordAttention}
 						type={visible ? 'text' : 'password'}
 						required
 						fullWidth

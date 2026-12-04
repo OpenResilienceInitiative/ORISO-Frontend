@@ -6,11 +6,25 @@
 	gap: 12px;
 }
 
+/*
+ * #2793: the mic switch stands in the middle of the sheet. Its level meter
+ * takes the right-hand column, so it never pushes the switch aside, and the
+ * switch stays put when the meter goes (muted).
+ */
 .callDeviceCheck__voice {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	justify-content: center;
-	gap: 16px;
+	column-gap: 16px;
+
+	> :first-child {
+		grid-column: 2;
+	}
+
+	> :nth-child(2) {
+		grid-column: 3;
+		justify-self: start;
+	}
 }
 
 .callDeviceCheck__pickers {

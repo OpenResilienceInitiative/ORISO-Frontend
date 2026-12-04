@@ -8,7 +8,7 @@ import VideocamOffRoundedIcon from '@mui/icons-material/VideocamOffRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import { MicLevelMeter } from './MicLevelMeter';
 import { DeviceToggle } from './DeviceToggle';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import type { Avatar } from '../../../utils/pseudonymGenerator';
 
@@ -56,6 +56,7 @@ export const VideoCheck = ({
 	onCameraRetry,
 	onToggleMic
 }: VideoCheckProps) => {
+	const copy = useCallEntryCopy();
 	const phone = useMediaQuery('(max-width: 599.95px)');
 	const videoRef = useRef<HTMLVideoElement>(null);
 	useEffect(() => {

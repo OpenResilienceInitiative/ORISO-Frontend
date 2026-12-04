@@ -52,6 +52,21 @@ describe('ScheduleRows menus', () => {
 		expect(dialog.contains(openMenuOf(/duration/i))).toBe(true);
 	});
 
+	it('open the repetition menu inside the dialog, so an interval can be picked (Dev, 2026-12-03)', () => {
+		render(
+			<div className="MuiDialog-root" data-testid="dialog">
+				<ScheduleRows
+					rows={['repeat']}
+					value={value}
+					onChange={vi.fn()}
+					valuesAreChosen
+				/>
+			</div>
+		);
+		const dialog = screen.getByTestId('dialog');
+		expect(dialog.contains(openMenuOf(/repeat|single/i))).toBe(true);
+	});
+
 	it('still open in the body outside a dialog', () => {
 		const { container } = render(
 			<ScheduleRows

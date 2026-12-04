@@ -23,6 +23,22 @@ describe('getDirectLinkMedia', () => {
 		).toEqual(['CHAT', 'AUDIO']);
 	});
 
+	it('drops a call medium the Träger does not allow in 1:1 chats (#2790)', () => {
+		expect(
+			getDirectLinkMedia({
+				settings: { featureVideoCallsOneOnOneChatsEnabled: false }
+			})
+		).toEqual(['CHAT', 'AUDIO']);
+		expect(
+			getDirectLinkMedia({
+				settings: { featureAudioCallsOneOnOneChatsEnabled: false }
+			})
+		).toEqual(['CHAT', 'VIDEO']);
+		expect(
+			getDirectLinkMedia({ settings: { featureCallsEnabled: false } })
+		).toEqual(['CHAT']);
+	});
+
 	it('offers nothing when every medium is off, so the card hides', () => {
 		expect(
 			getDirectLinkMedia({

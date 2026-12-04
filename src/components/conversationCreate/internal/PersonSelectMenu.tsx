@@ -45,6 +45,8 @@ interface PersonSelectMenuProps {
 	/** Optional help entry shown under the empty line; opens an explanation. */
 	helpLabel?: string;
 	onHelp?: () => void;
+	/** A dialog's own root, so the menu opens inside it (see `MenuPortal`). */
+	container?: Element | null;
 }
 
 const PREFERRED_MENU_HEIGHT = 420;
@@ -61,7 +63,8 @@ export const PersonSelectMenu = ({
 	vacatedHint,
 	emptyLabel,
 	helpLabel,
-	onHelp
+	onHelp,
+	container
 }: PersonSelectMenuProps) => {
 	const menuRef = useRef<HTMLDivElement | null>(null);
 	const searchRef = useRef<HTMLInputElement | null>(null);
@@ -155,7 +158,7 @@ export const PersonSelectMenu = ({
 	};
 
 	return (
-		<MenuPortal>
+		<MenuPortal container={container}>
 			<div
 				ref={menuRef}
 				className={`personSelectMenu personSelectMenu--${direction}`}

@@ -5,7 +5,7 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import VolumeOffRoundedIcon from '@mui/icons-material/VolumeOffRounded';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 
 export type SpeakerTestState =
 	| 'idle'
@@ -96,6 +96,7 @@ export const SpeakerTest = ({
 	sinkId,
 	playTone = playTestTone
 }: SpeakerTestProps) => {
+	const copy = useCallEntryCopy();
 	// Each tone is one attempt; a newer one, another speaker or leaving
 	// makes an older tone's end meaningless.
 	const attempt = useRef(0);
