@@ -46,6 +46,7 @@ import {
 	ChevronRight
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { hasDraftContent } from '../../services/draftStore';
 import { useChatComposerShortcuts } from '../../features/keyboard-shortcuts/hooks/useChatComposerShortcuts';
 import {
 	filesFromDataTransfer,
@@ -536,13 +537,22 @@ export const TipTapComposer = forwardRef<
 			if (!isEditorReady(editor)) {
 				return;
 			}
-			if (
-				lastSynced.current?.editor === editor &&
-				lastSynced.current.value === value
-			) {
+			const previous = lastSynced.current;
+			if (previous?.editor === editor && previous.value === value) {
 				return;
 			}
 			lastSynced.current = { editor, value };
+			// Alignment can serialize the same empty paragraph as new HTML
+			// while the parent is still catching up with the first keystroke.
+			if (
+				previous?.editor === editor &&
+				ownStates.current.length > 0 &&
+				!hasDraftContent(previous.value) &&
+				!hasDraftContent(value) &&
+				editor.state.doc.textContent.trim()
+			) {
+				return;
+			}
 			const normalizedValue = (value || '')
 				.replace(/text-align\s*:\s*right/gi, 'text-align: left')
 				.replace(
