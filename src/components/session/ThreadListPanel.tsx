@@ -15,6 +15,8 @@ export type ThreadListPanelProps = {
 	unknownRootLabel?: string;
 	repliesLabel?: (count: number) => string;
 	onSelectRoot: (rootId: string) => void;
+	/** Extra class on the panel, e.g. to anchor it under a pennant. */
+	className?: string;
 };
 
 /**
@@ -32,7 +34,8 @@ export const ThreadListPanel = ({
 	unreadRootIds,
 	unknownRootLabel,
 	repliesLabel,
-	onSelectRoot
+	onSelectRoot,
+	className
 }: ThreadListPanelProps) => {
 	const scrollRef = useRef<HTMLDivElement | null>(null);
 	const { t } = useTranslation();
@@ -42,7 +45,13 @@ export const ThreadListPanel = ({
 		((count: number) => t('message.thread.replies', { count }));
 
 	return (
-		<div className="session__threadListPanel">
+		<div
+			className={
+				className
+					? `session__threadListPanel ${className}`
+					: 'session__threadListPanel'
+			}
+		>
 			<div
 				className="session__threadListScroll"
 				ref={scrollRef}
