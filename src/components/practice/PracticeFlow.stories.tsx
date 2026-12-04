@@ -57,6 +57,7 @@ const LIVE_CHAT_AVAILABILITY =
 	'/service/conversations/consultants/availability';
 
 interface StageArgs {
+	savedUnreadFilter?: boolean;
 	teamDiscussion?: boolean;
 	oneOnOneSupervision?: boolean;
 	supervisionMedia?: 'all' | 'audio' | 'text';
@@ -229,6 +230,7 @@ const PracticeFlowStage = ({
 	liveChat = false,
 	liveChatViaSidebar = false,
 	liveChatExplanationOnly = false,
+	savedUnreadFilter = false,
 	oneOnOneSupervision = true,
 	supervisionMedia = 'all'
 }: StageArgs) => {
@@ -262,9 +264,12 @@ const PracticeFlowStage = ({
 	const userData = useMemo(
 		() => ({
 			...practiceCounsellorFixture({ isWalkThroughEnabled: false }),
-			liveChatViaSidebar
+			liveChatViaSidebar,
+			uiPreferences: savedUnreadFilter
+				? { listFilter: 'unread' }
+				: undefined
 		}),
-		[liveChatViaSidebar]
+		[liveChatViaSidebar, savedUnreadFilter]
 	);
 
 	return (
@@ -2441,6 +2446,29 @@ export const HandoverFirstAction: Story = {
 	}
 };
 
+const expectSavedUnreadFilterRestored = async () => {
+	realReadsAnswerEmpty = true;
+	try {
+		const mailbox = await waitFor(() => {
+			const link = document.querySelector<HTMLElement>(
+				'a[href="/sessions/consultant/sessionView"]'
+			);
+			expect(link).not.toBeNull();
+			return link!;
+		}, SLOW);
+		await clickWhereVisible(mailbox, 'Open the real mailbox');
+		await expect(
+			await screen.findByRole(
+				'button',
+				{ name: /^Ungelesen/, pressed: true },
+				SLOW
+			)
+		).toBeVisible();
+	} finally {
+		realReadsAnswerEmpty = false;
+	}
+};
+
 export const HandOverCases: Story = {
 	name: 'Fälle übergeben · desktop',
 	parameters: {
@@ -2450,7 +2478,7 @@ export const HandOverCases: Story = {
 			}
 		}
 	},
-	play: async ({ canvas, step, parameters }) => {
+	play: async ({ args, canvas, step, parameters }) => {
 		const of = handoverStepCount;
 		const storageBefore = storageSnapshot();
 		await step('1: Start Fälle übergeben from Help', () =>
@@ -2504,6 +2532,15 @@ export const HandOverCases: Story = {
 		);
 		await step('4: Search for Alex and apply the result', async () => {
 			await expectStep(4, of);
+			if (args.savedUnreadFilter) {
+				await expect(
+					await screen.findByRole(
+						'button',
+						{ name: /^Ungelesen/, pressed: false },
+						SLOW
+					)
+				).toBeVisible();
+			}
 			const search = within(await target('sessions-search'));
 			await userEvent.type(
 				await search.findByRole('searchbox', {}, SLOW),
@@ -2589,6 +2626,7 @@ export const HandOverCases: Story = {
 			await expect(
 				requestLog.filter(({ url }) => url.includes('case-handover'))
 			).toEqual([]);
+			if (args.savedUnreadFilter) await expectSavedUnreadFilterRestored();
 		});
 	}
 };
@@ -2596,7 +2634,7 @@ export const HandOverCases: Story = {
 export const HandOverCasesWithoutSupervision: Story = {
 	...HandOverCases,
 	name: 'Fälle übergeben without one-on-one supervision · desktop',
-	args: { oneOnOneSupervision: false }
+	args: { oneOnOneSupervision: false, savedUnreadFilter: true }
 };
 
 export const HandOverCasesAccessForm: Story = {
@@ -2636,6 +2674,7 @@ export const HandoverTablet: Story = {
 
 export const HandoverSkipAndReplay: Story = {
 	name: 'Fälle übergeben · skip an open offer and replay',
+	args: { savedUnreadFilter: true },
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		await startHandover(canvas);
@@ -2661,6 +2700,13 @@ export const HandoverSkipAndReplay: Story = {
 		await nextWhereVisible('Fertig');
 		await expectExited(canvas, storageBefore);
 		await startHandover(canvas, 'Nochmal starten');
+		await expect(
+			await screen.findByRole(
+				'button',
+				{ name: /^Ungelesen/, pressed: false },
+				SLOW
+			)
+		).toBeVisible();
 		await openHandoverOffer();
 		const newOffer = within(
 			await screen.findByTestId('supervisor-dialog', {}, SLOW)
@@ -2676,6 +2722,7 @@ export const HandoverSkipAndReplay: Story = {
 			'Rundgang schließen'
 		);
 		await expectExited(canvas, storageBefore, 'skipped');
+		await expectSavedUnreadFilterRestored();
 	}
 };
 

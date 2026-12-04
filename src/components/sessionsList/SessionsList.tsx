@@ -60,6 +60,8 @@ import {
 } from '../../api';
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
 import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import { usePractice } from '../../practice/PracticeProvider';
+import { PRACTICE_CASE_HANDOVER_TOUR_ID } from '../../practice/practiceTourIds';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
 import {
 	refreshesLiveChatQueue,
@@ -384,14 +386,18 @@ export const SessionsList = ({
 		return null;
 	};
 
+	const { isPractice, tourId } = usePractice();
+	// This exercise starts with the whole fictional mailbox. The real list
+	// still opens with the counsellor's saved favourite when practice ends.
+	const favouriteToolbarChip =
+		isPractice && tourId === PRACTICE_CASE_HANDOVER_TOUR_ID
+			? null
+			: readUiPreferences(userData?.uiPreferences).listFilter;
 	const [sessionToolbarChip, setSessionToolbarChip] =
 		useState<SessionToolbarChipFilter | null>(() => {
 			if (type !== SESSION_LIST_TYPES.ENQUIRY)
 				// #2558 E3: "Meine Gespräche" opens with the favourite filter.
-				return (
-					readChipFromUrl() ??
-					readUiPreferences(userData?.uiPreferences).listFilter
-				);
+				return readChipFromUrl() ?? favouriteToolbarChip;
 			return readChipFromUrl() ?? 'nearby';
 		});
 	/*
@@ -446,9 +452,7 @@ export const SessionsList = ({
 			return;
 		}
 		if (arrived) {
-			setSessionToolbarChip(
-				readUiPreferences(userData?.uiPreferences).listFilter
-			);
+			setSessionToolbarChip(favouriteToolbarChip);
 		} else if (urlChipBefore && sessionToolbarChip) {
 			setSessionToolbarChip(null);
 		}
@@ -1740,7 +1744,7 @@ export const SessionsList = ({
 			}
 		}
 	};
-	const { candidateSessions } = caseHandoverSearch;
+	const { candidateSessions, candidateIds } = caseHandoverSearch;
 	// FE#2040: found cases show their select button at once, all unselected.
 	useEffect(() => {
 		if (
@@ -3571,8 +3575,11 @@ export const SessionsList = ({
 					data-tour-target={
 						showCaseHandoverBatchUi &&
 						caseHandoverBatchMode &&
-						candidateSessions.length > 0 &&
-						!sessionToolbarSearchOpen
+						!sessionToolbarSearchOpen &&
+						sortedSessionPairs.some(
+							({ raw }) =>
+								raw.session && candidateIds.has(raw.session.id)
+						)
 							? 'case-handover-search-ready'
 							: undefined
 					}
