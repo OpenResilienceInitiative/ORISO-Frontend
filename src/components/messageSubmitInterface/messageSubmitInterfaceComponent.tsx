@@ -4586,20 +4586,16 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
-	const composerCardVars: Record<string, string> | undefined =
-		isExpandedComposer
-			? undefined
-			: {
-					'--composer-max-height': `${composerMaxHeight}px`,
-					...(composerCardHeight === null
-						? {}
-						: { '--composer-height': `${composerCardHeight}px` })
-				};
-	// SAFETY: React's style type has no slot for custom properties; the object
-	// above holds only composer dimensions in pixels.
-	const composerCardStyle = composerCardVars as
-		| React.CSSProperties
-		| undefined;
+	const composerCardVars: React.CSSProperties & {
+		'--composer-max-height': string;
+		'--composer-height'?: string;
+	} = {
+		'--composer-max-height': `${composerMaxHeight}px`
+	};
+	if (composerCardHeight !== null) {
+		composerCardVars['--composer-height'] = `${composerCardHeight}px`;
+	}
+	const composerCardStyle = isExpandedComposer ? undefined : composerCardVars;
 	return (
 		<div
 			ref={dockedWrapperRef}
