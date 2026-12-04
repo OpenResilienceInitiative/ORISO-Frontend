@@ -275,7 +275,7 @@ import { mobileListView } from '../app/navigationHandler';
 import { InlineTypingIndicator } from './InlineTypingIndicator';
 import {
 	isLegacyGuestLoginLabel,
-	resolveAnonymousChatDisplayName,
+	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { directAvatarChoice } from '../../utils/sessionAvatarChoice';
@@ -1897,7 +1897,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 
 		const contactName =
-			resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+			resolvePersonName(getContact(activeSession)) ||
 			translate('sessionList.user.consultantUnknown');
 		// Backfilled replies precede the newest event already observed. Only
 		// replies appended after that boundary are new-arrival notifications.
@@ -3006,7 +3006,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 
 	// The name the chat header shows: the asker's alias, not the login (#2387).
 	const clientDisplayName =
-		resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+		resolvePersonName(getContact(activeSession)) ||
 		translate('sessionList.user.consultantUnknown');
 
 	// Teamberatung words (Frank, 09.09.). The i18n catalogue is on a drift

@@ -39,7 +39,7 @@ import {
 	isRoomUnread
 } from '../../utils/sessionUnread';
 import { useUnreadVersion } from '../../hooks/useUnreadVersion';
-import { resolveAnonymousChatDisplayName } from '../../utils/anonymousChatDisplayName';
+import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
 import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
 import { UserAvatar } from '../message/UserAvatar';
 import {
@@ -957,7 +957,7 @@ export const SessionListItemComponent = ({
 				`/sessions/consultant/sessionView/${activeSession.item.id}`
 			);
 		const fallbackName =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
+			resolvePersonName(activeSession.user) ||
 			activeSession.user?.username ||
 			translate('sessionList.user.unknown');
 		const fallbackTopic =
@@ -1349,7 +1349,7 @@ export const SessionListItemComponent = ({
 		sessionTopic = translate('temporaryAccount.deletedGuest');
 	} else {
 		sessionTopic =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
+			resolvePersonName(activeSession.user) ||
 			activeSession.user?.username ||
 			'';
 	}
