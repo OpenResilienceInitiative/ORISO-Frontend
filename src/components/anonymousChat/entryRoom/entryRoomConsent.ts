@@ -57,7 +57,7 @@ export const toDepartmentConsentState = (
 				sentence: result.consentText?.sentence ?? null,
 				versionId: result.consentText?.versionId ?? null,
 				hasPolicy: result.hasPolicy
-		  }
+			}
 		: { status: 'unavailable' };
 
 export interface EntryRoomConsentInput {
@@ -118,7 +118,11 @@ export const resolveEntryRoomConsent = ({
 		return { html: missingPolicyHtml, versionId: null, readable: false };
 	}
 
-	if (department.status === 'ok' && !department.sentence && department.hasPolicy) {
+	if (
+		department.status === 'ok' &&
+		!department.sentence &&
+		department.hasPolicy
+	) {
 		/* No consent sentence of its own, but a published policy governs the
 		   department — often inherited from the Träger (#2783). Saying "no
 		   policy here, own risk" would be false. The platform sentence links

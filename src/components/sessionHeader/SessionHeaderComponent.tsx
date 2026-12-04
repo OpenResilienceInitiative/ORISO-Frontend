@@ -20,6 +20,13 @@ import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import {
+	enterRunningLiveChat,
+	leaveRunningLiveChat,
+	markLiveChatEnded
+} from '../session/liveChatLeave';
+import { liveChatGuestName } from '../session/runningLiveChat';
+import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import {
@@ -52,6 +59,7 @@ import {
 import {
 	STATUS_ENQUIRY,
 	STATUS_ACTIVE,
+	STATUS_FINISHED,
 	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -65,7 +73,6 @@ import { SessionMenu } from '../sessionMenu/SessionMenu';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
-	finishAnonymousChatSuccessOverlayItem,
 	finishAnonymousChatConsultantSecurityOverlayItem,
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
@@ -282,16 +289,40 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.consultant?.id &&
 		activeSession.consultant.id !== userData.userId;
 
-	// State for delete account button
-	const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-	const [isAccountDeleted, setIsAccountDeleted] = useState(false);
+	/*
+	 * The header stays mounted when the counsellor moves from one live chat
+	 * to the next, so "finished", "finishing" and "deleted" are kept per
+	 * session id. As plain booleans they carried over: after ending the first
+	 * guest's chat, "Chat beenden" was gone for every following guest
+	 * (Staging demo, Dec 2026).
+	 */
+	const headerSessionId = activeSession.item?.id ?? null;
+	const [deletingAccountSessionId, setDeletingAccountSessionId] = useState<
+		number | null
+	>(null);
+	const [deletedAccountSessionId, setDeletedAccountSessionId] = useState<
+		number | null
+	>(null);
+	const isDeletingAccount =
+		headerSessionId !== null &&
+		deletingAccountSessionId === headerSessionId;
+	const isAccountDeleted =
+		headerSessionId !== null && deletedAccountSessionId === headerSessionId;
 
 	// State for anonymous asker end-chat flow
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
 	const [endChatOverlayItem, setEndChatOverlayItem] =
 		useState<OverlayItem | null>(null);
-	const [isFinishingChat, setIsFinishingChat] = useState(false);
-	const [isChatFinished, setIsChatFinished] = useState(false);
+	const [finishingChatSessionId, setFinishingChatSessionId] = useState<
+		number | null
+	>(null);
+	const [finishedChatSessionId, setFinishedChatSessionId] = useState<
+		number | null
+	>(null);
+	const isFinishingChat =
+		headerSessionId !== null && finishingChatSessionId === headerSessionId;
+	const isChatFinished =
+		headerSessionId !== null && finishedChatSessionId === headerSessionId;
 
 	// State for supervisor management
 	const currentSupervisorSessionId = activeSession.item.id ?? null;
@@ -690,6 +721,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
+	/* One live chat at a time (product owner, 3 Dec 2026): tell the leave
+	   dialog which running live chat the counsellor is in. Leaving it — to
+	   another chat, the calendar, anywhere — asks what should happen to it. */
+	const runningLiveChatId =
+		showConsultantEndAnonymousChatButton &&
+		Number(activeSession.item?.status) === STATUS_ACTIVE
+			? (activeSession.item?.id ?? null)
+			: null;
+	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	useEffect(() => {
+		if (runningLiveChatId === null) return undefined;
+		enterRunningLiveChat({
+			sessionId: runningLiveChatId,
+			name: runningLiveChatName
+		});
+		return () => leaveRunningLiveChat(runningLiveChatId);
+	}, [runningLiveChatId, runningLiveChatName]);
+	// Ended by the guest while open: leaving it afterwards asks nothing.
+	const openSessionId = activeSession.item?.id;
+	const openSessionFinished =
+		Number(activeSession.item?.status) === STATUS_FINISHED;
+	useEffect(() => {
+		if (openSessionFinished && openSessionId != null) {
+			markLiveChatEnded(openSessionId);
+		}
+	}, [openSessionFinished, openSessionId]);
+
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
 		if (
@@ -1005,6 +1063,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setIsEndChatOverlayActive(true);
 	};
 
+	/* The guest gets the same hard choice whoever ended the chat (3 Dec
+	   2026): the conversation view shows `LiveChatEndedDialog` instead of a
+	   "Schließen" overlay that sent them away. */
+	const handOverToGuestEndedDialog = (sessionId: number) => {
+		setIsEndChatOverlayActive(false);
+		setEndChatOverlayItem(null);
+		markGuestLiveChatEnded(sessionId);
+	};
+
 	const handleEndChatOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
 			setIsEndChatOverlayActive(false);
@@ -1039,16 +1106,19 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 
-		setIsFinishingChat(true);
+		const sessionId = activeSession.item.id;
+		setFinishingChatSessionId(sessionId);
 		void (async () => {
-			const sessionId = activeSession.item.id;
 			try {
 				await apiFinishAnonymousConversation(sessionId);
-				setIsChatFinished(true);
+				markLiveChatEnded(sessionId);
+				setFinishedChatSessionId(sessionId);
+				if (!showConsultantEndAnonymousChatButton) {
+					handOverToGuestEndedDialog(sessionId);
+					return;
+				}
 				setEndChatOverlayItem(
-					showConsultantEndAnonymousChatButton
-						? finishAnonymousChatConsultantSuccessOverlayItem
-						: finishAnonymousChatSuccessOverlayItem
+					finishAnonymousChatConsultantSuccessOverlayItem
 				);
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
@@ -1058,11 +1128,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					error instanceof Error &&
 					error.message === FETCH_ERRORS.CONFLICT
 				) {
-					setIsChatFinished(true);
+					markLiveChatEnded(sessionId);
+					setFinishedChatSessionId(sessionId);
+					if (!showConsultantEndAnonymousChatButton) {
+						handOverToGuestEndedDialog(sessionId);
+						return;
+					}
 					setEndChatOverlayItem(
-						showConsultantEndAnonymousChatButton
-							? finishAnonymousChatConsultantSuccessOverlayItem
-							: finishAnonymousChatSuccessOverlayItem
+						finishAnonymousChatConsultantSuccessOverlayItem
 					);
 					if (isConsultantUser) {
 						removeSessionFromSidebar(sessionId);
@@ -1071,7 +1144,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				}
 				setEndChatOverlayItem(finishAnonymousChatErrorOverlayItem);
 			} finally {
-				setIsFinishingChat(false);
+				setFinishingChatSessionId((current) =>
+					current === sessionId ? null : current
+				);
 			}
 		})();
 	};
@@ -1089,11 +1164,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 
-		setIsDeletingAccount(true);
+		const deletedSessionId = activeSession.item.id;
+		setDeletingAccountSessionId(deletedSessionId);
 		try {
-			const deletedSessionId = activeSession.item.id;
 			await apiDeleteSessionAndUser(deletedSessionId);
-			setIsAccountDeleted(true);
+			setDeletedAccountSessionId(deletedSessionId);
 			removeSessionFromSidebar(deletedSessionId);
 			addNotification({
 				notificationType: NOTIFICATION_TYPE_SUCCESS,
@@ -1124,7 +1199,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				navigate(listPath + getSessionListTab());
 			}, 2000);
 		} catch (error) {
-			setIsDeletingAccount(false);
+			setDeletingAccountSessionId(null);
 			addNotification({
 				notificationType: NOTIFICATION_TYPE_ERROR,
 				title: translate(
@@ -1474,6 +1549,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					}
 					showMobileEndAnonymousChatAction={
 						showEndAnonymousChatButton ||
+						showConsultantEndAnonymousChatButton
+					}
+					endAnonymousChatAsCounsellor={
 						showConsultantEndAnonymousChatButton
 					}
 					onMobileEndAnonymousChatAction={

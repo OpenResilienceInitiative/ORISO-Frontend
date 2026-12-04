@@ -1,5 +1,6 @@
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
+import { getValueFromCookie } from '../sessionCookie/accessSessionCookie';
 
 export class InviteSessionResumeError extends Error {}
 
@@ -70,6 +71,16 @@ export const resolveReusableInviteSession = async (
 ): Promise<number | null> => {
 	const sessionId = readRememberedInviteSession(token);
 	if (sessionId === null) {
+		return null;
+	}
+	/* No sign-in left (the guest came back after the 15-minute resume
+	   window, `guestResumeWindow`): that session cannot be resumed from this
+	   browser. Asking anyway ended on an error page; let them in anew. */
+	if (
+		!getValueFromCookie('keycloak') &&
+		!getValueFromCookie('refreshToken')
+	) {
+		forgetInviteSession(token);
 		return null;
 	}
 

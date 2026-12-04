@@ -1270,7 +1270,8 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 		const text = de(end.contentKey);
 		[
 			'app.menu',
-			'sessionHeader.anonymous.endChat.label',
+			// The counsellor's row (the guest's reads "Konto löschen", 3 Dec 2026).
+			'sessionHeader.anonymous.endChat.consultant.label',
 			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm'
 		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
 		expect(text).toContain('⋮');
