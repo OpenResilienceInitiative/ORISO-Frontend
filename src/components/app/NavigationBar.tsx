@@ -462,7 +462,8 @@ export const NavigationBar = ({
 				isConsultant,
 				openEnquiries: openEnquiryCount ?? 0,
 				openProposals: openProposalCount ?? 0,
-				newActivity: visibleUnreadCount
+				newActivity: visibleUnreadCount,
+				pathname: location.pathname
 			});
 	const moreActive = items.some(
 		(item) =>
