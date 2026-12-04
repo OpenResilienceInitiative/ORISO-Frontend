@@ -17,7 +17,6 @@ import { buildMatrixCryptoStorePrefix } from './matrixCrypto';
 import { matrixCallService } from './matrixCallService';
 import { matrixLiveEventBridge } from './matrixLiveEventBridge';
 import {
-	MATRIX_TYPING_SERVER_TIMEOUT_MS,
 	MatrixClientService,
 	isMatrixExpiredTokenError
 } from './matrixClientService';
@@ -1856,7 +1855,7 @@ describe('MatrixClientService', () => {
 		expect(sendTyping).toHaveBeenCalledWith(
 			'!room:example.org',
 			true,
-			MATRIX_TYPING_SERVER_TIMEOUT_MS
+			6000
 		);
 	});
 });

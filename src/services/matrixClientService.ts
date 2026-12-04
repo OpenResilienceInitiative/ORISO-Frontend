@@ -47,10 +47,9 @@ import {
 	type PassageRepliesFallbackLabels,
 	type PassageReplyContentItem
 } from '../components/selectionReply/passageReplyContent';
+import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from './matrixTypingTimeout';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
-/** How long the server keeps someone "typing" without a new announcement. */
-export const MATRIX_TYPING_SERVER_TIMEOUT_MS = 6000;
 const isPreparedSyncState = (state: string | null): boolean =>
 	state === 'PREPARED' || state === 'SYNCING';
 

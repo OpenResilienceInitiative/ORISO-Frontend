@@ -1383,17 +1383,16 @@ export const SessionStream = ({
 			const currentUserId = matrixClient.getUserId?.();
 			const roomMembers = room.getMembers?.() || [];
 			const nextTypingUsers = roomMembers
-				.filter((member: any) => member?.userId !== currentUserId)
-				// Matrix's own typing state, not the age of the first event:
-				// the server sends `m.typing` only when the set of typing
-				// people changes, so someone who keeps typing sends no new
-				// event. Ageing it out hid the indicator after 3.6 s of
-				// continuous typing. The sender ends typing itself after a
-				// pause, and the server timeout (MATRIX_TYPING_SERVER_TIMEOUT_MS)
-				// ends it when a tab vanishes.
+				// Matrix's own typing state, not the age of an event: the server
+				// sends `m.typing` only when the set of typing people changes,
+				// so someone who keeps typing sends no new one. The sender ends
+				// typing after a pause or when the page goes away; the server
+				// timeout (MATRIX_TYPING_SERVER_TIMEOUT_MS) covers the rest.
 				.filter(
 					(member: any) =>
-						Boolean(member?.userId) && Boolean(member?.typing)
+						Boolean(member?.userId) &&
+						member.userId !== currentUserId &&
+						Boolean(member?.typing)
 				)
 				.map((member: any): TypingUser => {
 					const matrixUserId = `${member?.userId || ''}`;
