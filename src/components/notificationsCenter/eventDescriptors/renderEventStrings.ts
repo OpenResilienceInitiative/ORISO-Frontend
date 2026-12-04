@@ -78,7 +78,9 @@ const CONSENT_REQUESTED_EVENT = 'case.handover.consent.requested';
  * `appointmentDate` and `appointmentTime` are known the text names them,
  * otherwise the base wording, which needs no time, stays.
  */
-const APPOINTMENT_TIME_WORDING = new Set(['appointment.cancelled.absence']);
+export const APPOINTMENT_TIME_EVENT_TYPES: ReadonlySet<string> = new Set([
+	'appointment.cancelled.absence'
+]);
 
 const nonEmpty = (value: unknown): string | undefined =>
 	typeof value === 'string' && value.trim() ? value : undefined;
@@ -173,7 +175,7 @@ export const renderEventStrings = (
 		);
 	}
 	if (
-		APPOINTMENT_TIME_WORDING.has(descriptor.eventType) &&
+		APPOINTMENT_TIME_EVENT_TYPES.has(descriptor.eventType) &&
 		nonEmpty(interpolation.appointmentDate) &&
 		nonEmpty(interpolation.appointmentTime)
 	) {

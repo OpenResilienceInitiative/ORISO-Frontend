@@ -5,7 +5,7 @@ import { isGroupChatId } from '../groupChat/consultantGroupChatPath';
 import { getEventDescriptor, isKnownEventType } from './eventDescriptors';
 import { renderEventStrings } from './eventDescriptors/renderEventStrings';
 import {
-	intlLocale,
+	inReaderLocale,
 	resolveNotificationActionPath,
 	toInterpolationValues
 } from './notificationActionTarget';
@@ -239,22 +239,25 @@ export const appointmentTimeValues = (
 ): { appointmentDate?: string; appointmentTime?: string } => {
 	const date = start ? new Date(start) : null;
 	if (!date || Number.isNaN(date.getTime())) return {};
-	const format = (locale: string) => ({
-		appointmentDate: date.toLocaleDateString(locale, {
-			day: 'numeric',
-			month: 'long',
-			year: 'numeric'
-		}),
-		appointmentTime: date.toLocaleTimeString(locale, {
-			hour: '2-digit',
-			minute: '2-digit'
-		})
-	});
-	try {
-		return format(intlLocale(language));
-	} catch {
-		return format('de');
-	}
+	return {
+		appointmentDate: inReaderLocale(
+			(locale) =>
+				date.toLocaleDateString(locale, {
+					day: 'numeric',
+					month: 'long',
+					year: 'numeric'
+				}),
+			language
+		),
+		appointmentTime: inReaderLocale(
+			(locale) =>
+				date.toLocaleTimeString(locale, {
+					hour: '2-digit',
+					minute: '2-digit'
+				}),
+			language
+		)
+	};
 };
 
 /** Where a message-like event lives: room, session, channel and thread. */

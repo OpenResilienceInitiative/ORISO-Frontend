@@ -244,8 +244,20 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 };
 
 // `de@informal` is an i18next code, not a BCP 47 tag; Intl would throw on it.
-export const intlLocale = (language: string | undefined): string =>
+const intlLocale = (language: string | undefined): string =>
 	(language || 'de').split('@')[0] || 'de';
+
+/** Formats in the reader's language; German where Intl rejects that tag. */
+export const inReaderLocale = (
+	format: (locale: string) => string,
+	language?: string
+): string => {
+	try {
+		return format(intlLocale(language));
+	} catch {
+		return format('de');
+	}
+};
 
 /** A calendar day as the reader writes it ("15. Oktober 2026"). */
 const formatMaintenanceDate = (iso: string, language?: string): string => {
@@ -257,11 +269,10 @@ const formatMaintenanceDate = (iso: string, language?: string): string => {
 		year: 'numeric',
 		timeZone: 'UTC'
 	};
-	try {
-		return date.toLocaleDateString(intlLocale(language), options);
-	} catch {
-		return date.toLocaleDateString('de', options);
-	}
+	return inReaderLocale(
+		(locale) => date.toLocaleDateString(locale, options),
+		language
+	);
 };
 
 /**

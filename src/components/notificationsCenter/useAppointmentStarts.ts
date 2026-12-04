@@ -5,15 +5,7 @@ import {
 } from '../../api/apiSessionAppointments';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
 import { activityEventSessionId } from './activityEvent';
-
-/**
- * ORISO-UserService#1874: feed events whose appointment time is not stored
- * in the plaintext feed. They carry only `appointmentId`; the card loads the
- * time here.
- */
-export const APPOINTMENT_TIME_EVENT_TYPES: ReadonlySet<string> = new Set([
-	'appointment.cancelled.absence'
-]);
+import { APPOINTMENT_TIME_EVENT_TYPES } from './eventDescriptors/renderEventStrings';
 
 type Starts = ReadonlyMap<string, string>;
 
