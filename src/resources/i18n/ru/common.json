@@ -2369,9 +2369,8 @@
 		"thread": {
 			"unknownRoot": "Предыдущее сообщение",
 			"targetLabel": "Назначение: Тема",
-			"listToggle": "Темы",
 			"pennant": "Тема {{n}}",
-			"pennantLabel": "Тема {{n}}: {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Тема {{n}}",
 			"pennantUnread": "новые ответы",
 			"more": "Ещё тем: {{count}}",
 			"moreShort": "+{{count}}",

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
 import {
 	splitPennantOverflow,
@@ -18,7 +18,6 @@ export interface MeasuredOverflowOptions {
 	/** Changes whenever a pennant's text may change width. */
 	contentKey: string;
 	pinnedIndex?: number;
-	gap?: number;
 }
 
 const allVisible = (count: number): PennantOverflowSplit => ({
@@ -36,8 +35,7 @@ export const useMeasuredOverflow = ({
 	measureRef,
 	count,
 	contentKey,
-	pinnedIndex,
-	gap = 8
+	pinnedIndex
 }: MeasuredOverflowOptions): PennantOverflowSplit => {
 	const [split, setSplit] = useState<PennantOverflowSplit>(() =>
 		allVisible(count)
@@ -51,6 +49,8 @@ export const useMeasuredOverflow = ({
 			return;
 		}
 		const update = () => {
+			// The gap comes from the stylesheet, so JS and CSS cannot drift.
+			const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
 			const widths = Array.from(measure.children).map(
 				(child) => (child as HTMLElement).getBoundingClientRect().width
 			);
@@ -72,9 +72,25 @@ export const useMeasuredOverflow = ({
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
-		observer.observe(measure);
+		// Each pennant on its own: one growing while another shrinks leaves
+		// the copy's total width unchanged.
+		Array.from(measure.children).forEach((child) =>
+			observer.observe(child)
+		);
 		return () => observer.disconnect();
-	}, [rowRef, measureRef, count, contentKey, pinnedIndex, gap]);
+	}, [rowRef, measureRef, count, contentKey, pinnedIndex]);
 
-	return split;
+	// The split is from the last measurement. Until the next one runs, fewer
+	// threads may exist than it names: never hand out an index past the end.
+	return useMemo(() => {
+		const visible = split.visible.filter((index) => index < count);
+		const known = new Set([...visible, ...split.hidden]);
+		const hidden = [
+			...split.hidden.filter((index) => index < count),
+			...Array.from({ length: count }, (_, i) => i).filter(
+				(index) => !known.has(index)
+			)
+		].sort((a, b) => a - b);
+		return { visible, hidden };
+	}, [split, count]);
 };

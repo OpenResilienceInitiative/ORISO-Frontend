@@ -17,6 +17,8 @@ export type ThreadListPanelProps = {
 	onSelectRoot: (rootId: string) => void;
 	/** Extra class on the panel, e.g. to anchor it under a pennant. */
 	className?: string;
+	/** Id of the list, e.g. for the opener's aria-controls. */
+	id?: string;
 };
 
 /**
@@ -35,7 +37,8 @@ export const ThreadListPanel = ({
 	unknownRootLabel,
 	repliesLabel,
 	onSelectRoot,
-	className
+	className,
+	id
 }: ThreadListPanelProps) => {
 	const scrollRef = useRef<HTMLDivElement | null>(null);
 	const { t } = useTranslation();
@@ -55,6 +58,7 @@ export const ThreadListPanel = ({
 			<div
 				className="session__threadListScroll"
 				ref={scrollRef}
+				id={id}
 				role="menu"
 			>
 				{summaries.map((summary) => (

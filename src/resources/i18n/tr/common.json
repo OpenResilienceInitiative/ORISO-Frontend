@@ -2364,9 +2364,8 @@
 		"thread": {
 			"unknownRoot": "Önceki mesaj",
 			"targetLabel": "Hedef: Konu",
-			"listToggle": "Konular",
 			"pennant": "Konu {{n}}",
-			"pennantLabel": "Konu {{n}}: {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Konu {{n}}",
 			"pennantUnread": "yeni yanıtlar",
 			"more": "{{count}} konu daha",
 			"moreShort": "+{{count}}",

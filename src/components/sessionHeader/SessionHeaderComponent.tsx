@@ -1165,6 +1165,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				bannedUsers={props.bannedUsers}
 				hideTopic={props.hideGroupTopic}
 				hideBackButton={props.hideBackButton}
+				threadPennants={props.threadPennants}
 			/>
 		);
 	}

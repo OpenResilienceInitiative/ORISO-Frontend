@@ -2388,11 +2388,11 @@
 		"thread": {
 			"unknownRoot": "Frühere Nachricht",
 			"targetLabel": "Ziel: Thread",
-			"listToggle": "Threads",
 			"pennant": "Thread {{n}}",
-			"pennantLabel": "Thread {{n}}: {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Thread {{n}}",
 			"pennantUnread": "neue Antworten",
 			"more": "{{count}} weitere Threads",
+			"more_one": "1 weiterer Thread",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} Antworten",
 			"lastReplyAt": "Letzte Antwort um {{time}}",

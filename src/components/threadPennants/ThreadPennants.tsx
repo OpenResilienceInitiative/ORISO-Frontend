@@ -12,7 +12,7 @@
  * thread always keeps its pennant in the row.
  */
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { ThreadSummary } from '../../utils/threadSummaries';
@@ -37,7 +37,15 @@ export interface ThreadPennantsProps {
 	onOpen: (rootId: string, opener?: HTMLElement) => void;
 }
 
-const GAP = 8;
+/** Widest the menu gets (see threadPennants.styles.scss). */
+const MENU_WIDTH = 320;
+/** Long previews are cut in the accessible name and tooltip. */
+const NAME_PREVIEW_MAX = 60;
+
+const clip = (text: string) =>
+	text.length > NAME_PREVIEW_MAX
+		? `${text.slice(0, NAME_PREVIEW_MAX - 1).trimEnd()}…`
+		: text;
 
 export const ThreadPennants = ({
 	threads,
@@ -71,34 +79,82 @@ export const ThreadPennants = ({
 		measureRef,
 		count: threads.length,
 		contentKey,
-		pinnedIndex,
-		gap: GAP
+		pinnedIndex
 	});
 
 	useEffect(() => {
 		if (hidden.length === 0) setMenuOpen(false);
 	}, [hidden.length]);
 
+	const menuId = useId();
+	const [menuAtStart, setMenuAtStart] = useState(false);
+	const moreButton = () =>
+		moreRef.current?.querySelector<HTMLButtonElement>(
+			'[data-cy="session-header-thread-more"]'
+		) ?? null;
+	const menuItems = () =>
+		Array.from(
+			moreRef.current?.querySelectorAll<HTMLElement>(
+				'[role="menuitem"]'
+			) ?? []
+		);
+	const closeMenu = (returnFocus: boolean) => {
+		setMenuOpen(false);
+		if (returnFocus) moreButton()?.focus();
+	};
+
 	useEffect(() => {
 		if (!menuOpen) return;
+		// Menu button pattern: focus moves to the first entry on open.
+		menuItems()[0]?.focus();
 		const onPointer = (event: PointerEvent) => {
 			if (!moreRef.current?.contains(event.target as Node)) {
 				setMenuOpen(false);
 			}
 		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				setMenuOpen(false);
-				moreRef.current?.querySelector('button')?.focus();
-			}
-		};
 		document.addEventListener('pointerdown', onPointer);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', onPointer);
-			document.removeEventListener('keydown', onKey);
-		};
+		return () => document.removeEventListener('pointerdown', onPointer);
 	}, [menuOpen]);
+
+	const onMenuKeyDown = (event: React.KeyboardEvent) => {
+		if (!menuOpen) return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			closeMenu(true);
+			return;
+		}
+		if (event.key === 'Tab') {
+			closeMenu(false);
+			return;
+		}
+		const items = menuItems();
+		if (items.length === 0) return;
+		const current = items.indexOf(document.activeElement as HTMLElement);
+		const next =
+			event.key === 'ArrowDown'
+				? (current + 1) % items.length
+				: event.key === 'ArrowUp'
+					? (current - 1 + items.length) % items.length
+					: event.key === 'Home'
+						? 0
+						: event.key === 'End'
+							? items.length - 1
+							: null;
+		if (next === null) return;
+		event.preventDefault();
+		items[next]?.focus();
+	};
+
+	const toggleMenu = () => {
+		if (!menuOpen) {
+			// Near the start of the row the menu opens to the right, so it
+			// never runs off the left edge.
+			const rect = moreButton()?.getBoundingClientRect();
+			setMenuAtStart(rect ? rect.right < MENU_WIDTH + 16 : false);
+		}
+		setMenuOpen((open) => !open);
+	};
 
 	if (threads.length === 0) return null;
 
@@ -110,10 +166,11 @@ export const ThreadPennants = ({
 		const preview = summary.rootPreview || unknownRoot;
 		const active = summary.rootId === activeRootId;
 		const name = t('message.thread.pennant', { n: number });
+		// The visible text (excerpt, count) leads the name (WCAG 2.5.3).
 		const accessibleName = [
 			t('message.thread.pennantLabel', {
 				n: number,
-				preview,
+				preview: clip(preview),
 				replies: repliesOf(summary.replyCount)
 			}),
 			unread ? t('message.thread.pennantUnread') : ''
@@ -131,7 +188,7 @@ export const ThreadPennants = ({
 				)}
 				aria-label={accessibleName}
 				aria-pressed={active}
-				title={`${name}: ${preview}`}
+				title={`${name}: ${clip(preview)}`}
 				tabIndex={measuring ? -1 : undefined}
 				onClick={
 					measuring
@@ -166,17 +223,19 @@ export const ThreadPennants = ({
 			aria-label={t('message.thread.more', { count })}
 			aria-haspopup="menu"
 			aria-expanded={measuring ? undefined : menuOpen}
+			aria-controls={measuring || !menuOpen ? undefined : menuId}
 			title={t('message.thread.more', { count })}
 			tabIndex={measuring ? -1 : undefined}
-			onClick={measuring ? undefined : () => setMenuOpen((open) => !open)}
+			onClick={measuring ? undefined : toggleMenu}
 			data-cy={measuring ? undefined : 'session-header-thread-more'}
 		>
 			<span className="threadPennant__label" aria-hidden>
 				{t('message.thread.moreShort', { count })}
-				{!measuring &&
-					hidden.some((index) => threads[index]?.unread) && (
-						<span className="threadPennant__unread threadPennant__unread--inline" />
-					)}
+				{/* The measured copy always carries the dot: worst case. */}
+				{(measuring ||
+					hidden.some((index) => threads[index]?.unread)) && (
+					<span className="threadPennant__unread threadPennant__unread--inline" />
+				)}
 			</span>
 		</button>
 	);
@@ -191,11 +250,19 @@ export const ThreadPennants = ({
 		>
 			{visible.map((index) => renderPennant(threads[index], false))}
 			{hiddenThreads.length > 0 && (
-				<span className="roomThreadPennants__moreWrap" ref={moreRef}>
+				<span
+					className="roomThreadPennants__moreWrap"
+					ref={moreRef}
+					onKeyDown={onMenuKeyDown}
+				>
 					{renderMore(hiddenThreads.length, false)}
 					{menuOpen && (
 						<ThreadListPanel
-							className="roomThreadPennants__menu"
+							id={menuId}
+							className={clsx(
+								'roomThreadPennants__menu',
+								menuAtStart && 'roomThreadPennants__menu--start'
+							)}
 							summaries={hiddenThreads.map(
 								(thread) => thread.summary
 							)}
@@ -208,11 +275,7 @@ export const ThreadPennants = ({
 							}
 							onSelectRoot={(rootId) => {
 								setMenuOpen(false);
-								onOpen(
-									rootId,
-									moreRef.current?.querySelector('button') ??
-										undefined
-								);
+								onOpen(rootId, moreButton() ?? undefined);
 							}}
 						/>
 					)}
@@ -220,14 +283,11 @@ export const ThreadPennants = ({
 			)}
 			{/* Invisible copy of every pennant (and the "+n" last): their
 			    widths decide which pennants fit. Never read, never focused. */}
-			<div
-				className="roomThreadPennants__measure"
-				ref={measureRef}
-				aria-hidden
-				inert
-			>
-				{threads.map((thread) => renderPennant(thread, true))}
-				{renderMore(Math.max(threads.length, 9), true)}
+			<div className="roomThreadPennants__measureBox" aria-hidden inert>
+				<div className="roomThreadPennants__measure" ref={measureRef}>
+					{threads.map((thread) => renderPennant(thread, true))}
+					{renderMore(Math.max(threads.length, 9), true)}
+				</div>
 			</div>
 		</div>
 	);

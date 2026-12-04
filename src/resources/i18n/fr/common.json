@@ -2364,11 +2364,11 @@
 		"thread": {
 			"unknownRoot": "Message précédent",
 			"targetLabel": "Destination : Fil de discussion",
-			"listToggle": "Fils de discussion",
 			"pennant": "Fil {{n}}",
-			"pennantLabel": "Fil {{n}} : {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Fil {{n}}",
 			"pennantUnread": "nouvelles réponses",
 			"more": "{{count}} autres fils",
+			"more_one": "1 autre fil",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} réponses",
 			"lastReplyAt": "Dernière réponse à {{time}}",

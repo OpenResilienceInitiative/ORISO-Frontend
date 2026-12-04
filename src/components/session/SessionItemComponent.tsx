@@ -3631,9 +3631,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const openThreadFromPennant = useCallback(
 		(rootId: string, opener?: HTMLElement) => {
 			const rootMessage = getMessageById(rootId);
-			if (rootMessage) handleOpenThread(rootMessage, opener);
+			if (rootMessage) {
+				handleOpenThread(rootMessage, opener);
+				return;
+			}
+			// Root not loaded yet: the thread route loads its history.
+			rememberThreadOpener(rootId, opener);
+			openChannel({ kind: 'thread', rootId }, 'header');
 		},
-		[getMessageById, handleOpenThread]
+		[getMessageById, handleOpenThread, rememberThreadOpener, openChannel]
 	);
 
 	// Delete = Matrix redaction of the event in ITS room. The timeline only

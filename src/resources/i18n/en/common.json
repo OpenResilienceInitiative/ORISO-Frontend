@@ -2366,11 +2366,11 @@
 		"thread": {
 			"unknownRoot": "Earlier message",
 			"targetLabel": "Destination: Thread",
-			"listToggle": "Threads",
 			"pennant": "Thread {{n}}",
-			"pennantLabel": "Thread {{n}}: {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Thread {{n}}",
 			"pennantUnread": "new replies",
 			"more": "{{count}} more threads",
+			"more_one": "1 more thread",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} replies",
 			"lastReplyAt": "Last reply at {{time}}",

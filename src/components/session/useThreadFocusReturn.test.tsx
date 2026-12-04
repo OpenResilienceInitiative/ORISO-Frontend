@@ -97,4 +97,39 @@ describe('thread answers opener focus lifecycle', () => {
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 		expect(document.activeElement).toBe(close);
 	});
+
+	it('returns to the header pennant that opened the thread', async () => {
+		function PennantJourney() {
+			const [channel, setChannel] = React.useState<SessionChannel | null>(
+				null
+			);
+			const timelineRef = React.useRef<HTMLDivElement>(null);
+			const remember = useThreadFocusReturn({
+				channel,
+				sessionId: 'first',
+				timelineRef
+			});
+			return (
+				<>
+					<div className="roomThreadPennants">
+						<button
+							data-thread-root="root"
+							onClick={(event) => {
+								remember('root', event.currentTarget);
+								setChannel({ kind: 'thread', rootId: 'root' });
+							}}
+						>
+							Wimpel
+						</button>
+					</div>
+					<div ref={timelineRef} />
+					<button onClick={() => setChannel(null)}>Schließen</button>
+				</>
+			);
+		}
+		render(<PennantJourney />);
+		const pennant = click('Wimpel');
+		click('Schließen');
+		await waitFor(() => expect(document.activeElement).toBe(pennant));
+	});
 });

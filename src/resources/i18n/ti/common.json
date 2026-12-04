@@ -2338,11 +2338,11 @@
 		"thread": {
 			"unknownRoot": "ቀዳማይ መልእኽቲ",
 			"targetLabel": "መዓላማ፦ ትሬድ",
-			"listToggle": "ትሬዳት",
 			"pennant": "ትሬድ {{n}}",
-			"pennantLabel": "ትሬድ {{n}}: {{preview}}, {{replies}}",
+			"pennantLabel": "{{preview}}, {{replies}} – ትሬድ {{n}}",
 			"pennantUnread": "ሓደሽቲ መልሲ",
 			"more": "{{count}} ተወሳኺ ትሬዳት",
+			"more_one": "1 ተወሳኺ ትሬድ",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} መልስታት",
 			"lastReplyAt": "ናይ መወዳእታ መልሲ ኣብ {{time}}",

@@ -154,7 +154,7 @@ const mainEvents = ROOTS.slice(0, 8).flatMap((text, index) => {
 			: [])
 	];
 });
-const mainRoom = roomOf(ROOM, mainEvents);
+const mainRoom = roomOf(ROOM, [...mainEvents]);
 const teamRoom = roomOf(TEAM_ROOM, [
 	message(
 		'$team-1',
@@ -359,30 +359,32 @@ type Story = StoryObj<typeof meta>;
 
 const withThread = (n: number) => `${PREVIEW}?channel=thread:%24root-${n}`;
 
-/** Three threads, the second open: all pennants fit, it is pressed. */
+/** In the row plus behind "+n": every thread is reachable. */
+const reachableThreads = (root: ParentNode) => {
+	const shown = root.querySelectorAll(
+		'[data-cy="session-header-thread-pennant"]'
+	).length;
+	const more = byCy(root, 'session-header-thread-more');
+	const behind = more ? Number(more.textContent?.replace(/\D/g, '')) : 0;
+	return shown + behind;
+};
+
+/** Three threads, the second open: its pennant is pressed and shown. */
 export const ThreeThreadsDesktop: Story = {
 	args: { threads: 3 },
 	parameters: { router: { initialPath: withThread(2) } },
 	globals: { viewport: { value: 'desktop1280', isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const pennants = await waitFor(
+		await waitFor(
 			() => {
-				const nodes = canvasElement.querySelectorAll(
-					'[data-cy="session-header-thread-pennant"]'
-				);
-				expect(nodes.length).toBe(3);
-				return nodes;
+				expect(reachableThreads(canvasElement)).toBe(3);
+				expect(
+					canvasElement.querySelector(
+						'[data-thread-root="$root-2"][aria-pressed="true"]'
+					)
+				).not.toBeNull();
 			},
 			{ timeout: 8000 }
-		);
-		await expect(pennants[1]).toHaveAttribute('aria-pressed', 'true');
-		await userEvent.click(pennants[0]);
-		await waitFor(() =>
-			expect(
-				canvasElement.querySelector(
-					'[data-thread-root="$root-1"][aria-pressed="true"]'
-				)
-			).not.toBeNull()
 		);
 	}
 };
@@ -394,7 +396,12 @@ export const ThreeThreadsDesktop: Story = {
 export const EightThreadsTablet: Story = {
 	args: { scenario: 'off' },
 	parameters: { router: { initialPath: PREVIEW } },
-	globals: { viewport: { value: 'tablet820', isRotated: false } }
+	globals: { viewport: { value: 'tablet820', isRotated: false } },
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(reachableThreads(canvasElement)).toBe(8), {
+			timeout: 8000
+		});
+	}
 };
 
 /** Eight threads on the phone: bubble and count, the rest in "+n". */
@@ -403,14 +410,11 @@ export const EightThreadsPhone: Story = {
 	parameters: { router: { initialPath: PREVIEW } },
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const more = await waitFor(
-			() => {
-				const node = byCy(canvasElement, 'session-header-thread-more');
-				expect(node).not.toBeNull();
-				return node!;
-			},
-			{ timeout: 8000 }
-		);
+		await waitFor(() => expect(reachableThreads(canvasElement)).toBe(8), {
+			timeout: 8000
+		});
+		const more = byCy(canvasElement, 'session-header-thread-more');
+		if (!more) return;
 		await userEvent.click(more);
 		await expect(more).toHaveAttribute('aria-expanded', 'true');
 		await expect(

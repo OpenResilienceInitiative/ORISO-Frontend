@@ -124,13 +124,17 @@ export const SwitchAndOverflow: StoryObj<typeof ThreadPennants> = {
 	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
-		const first = await canvas.findByRole('button', { name: /^Thread 1:/ });
+		const first = await canvas.findByRole('button', {
+			name: /^Jetzt will ich endlich/
+		});
 		await userEvent.click(first);
 		await expect(args.onOpen).toHaveBeenCalledWith(
 			'root-1',
 			expect.anything()
 		);
-		const more = canvas.getByRole('button', { name: /weitere Threads/ });
+		const more = canvas.getByRole('button', {
+			name: /weitere Threads?|more threads?/
+		});
 		await userEvent.click(more);
 		await expect(more).toHaveAttribute('aria-expanded', 'true');
 		const entry = canvas.getByRole('menuitem', { name: /Das Formular/ });

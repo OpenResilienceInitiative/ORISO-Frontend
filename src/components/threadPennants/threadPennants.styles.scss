@@ -15,15 +15,23 @@
 	align-items: flex-start;
 }
 
-// The invisible copy the widths are taken from: laid out, never seen.
-.roomThreadPennants__measure {
+// The invisible copy the widths are taken from: laid out, never seen. The
+// box is 0×0 and clips, so the copy adds no scrollable width to the pane.
+.roomThreadPennants__measureBox {
 	position: absolute;
 	top: 0;
 	left: 0;
-	display: flex;
-	gap: 8px;
+	width: 0;
+	height: 0;
+	overflow: clip;
 	visibility: hidden;
 	pointer-events: none;
+}
+
+.roomThreadPennants__measure {
+	display: flex;
+	gap: inherit;
+	width: max-content;
 	white-space: nowrap;
 
 	> .appointmentPennant {
@@ -50,6 +58,12 @@
 	width: min(320px, calc(100vw - 32px));
 	text-align: left;
 	white-space: normal;
+
+	// Near the start of the row: open to the right instead.
+	&--start {
+		right: auto;
+		left: 0;
+	}
 }
 
 // Threads wear the neutral surface pair: they are part of this conversation,
@@ -155,4 +169,10 @@
 
 html[data-oriso-personal-scheme='dark'] .appointmentPennant--thread {
 	background: var(--pennant-accent);
+
+	// The body takes the accent in dark: the count chip keeps its own edge.
+	.threadPennant__count {
+		background: var(--m3-surface-container-lowest, #1b1b1c);
+		box-shadow: inset 0 0 0 1px var(--pennant-edge);
+	}
 }

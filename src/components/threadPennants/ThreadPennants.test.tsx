@@ -155,7 +155,7 @@ describe('ThreadPennants', () => {
 		expect(pennantFor('root-2')).toBeNull();
 	});
 
-	it('closes the menu on Escape', () => {
+	it('moves focus into the menu, through it by arrow keys, and back on Escape', () => {
 		layOut(320);
 		render(
 			<ThreadPennants
@@ -163,10 +163,76 @@ describe('ThreadPennants', () => {
 				onOpen={vi.fn()}
 			/>
 		);
-		fireEvent.click(
-			document.querySelector('[data-cy="session-header-thread-more"]')!
+		const more = document.querySelector(
+			'[data-cy="session-header-thread-more"]'
+		) as HTMLButtonElement;
+		fireEvent.click(more);
+		const entries = within(screen.getByRole('menu')).getAllByRole(
+			'menuitem'
 		);
-		fireEvent.keyDown(document, { key: 'Escape' });
+		expect(more.getAttribute('aria-controls')).toBe(
+			screen.getByRole('menu').id
+		);
+		expect(document.activeElement).toBe(entries[0]);
+		fireEvent.keyDown(entries[0], { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(entries[1]);
+		fireEvent.keyDown(entries[1], { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(entries[0]);
+		fireEvent.keyDown(entries[0], { key: 'End' });
+		expect(document.activeElement).toBe(entries[1]);
+		fireEvent.keyDown(entries[1], { key: 'Escape' });
 		expect(screen.queryByRole('menu')).toBeNull();
+		expect(document.activeElement).toBe(more);
+	});
+
+	it('closes the menu on Tab and on a press outside', () => {
+		layOut(320);
+		render(
+			<ThreadPennants
+				threads={[thread(1), thread(2), thread(3), thread(4)]}
+				onOpen={vi.fn()}
+			/>
+		);
+		const more = document.querySelector(
+			'[data-cy="session-header-thread-more"]'
+		) as HTMLButtonElement;
+		fireEvent.click(more);
+		fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+		expect(screen.queryByRole('menu')).toBeNull();
+		fireEvent.click(more);
+		fireEvent.pointerDown(document.body);
+		expect(screen.queryByRole('menu')).toBeNull();
+	});
+
+	it('never crashes when threads go away before the next measurement', () => {
+		layOut(320);
+		const { rerender } = render(
+			<ThreadPennants
+				threads={[thread(1), thread(2), thread(3), thread(4)]}
+				activeRootId="root-4"
+				onOpen={vi.fn()}
+			/>
+		);
+		layOut(1000);
+		expect(() =>
+			rerender(
+				<ThreadPennants
+					threads={[thread(1), thread(2)]}
+					onOpen={vi.fn()}
+				/>
+			)
+		).not.toThrow();
+		expect(pennantFor('root-1')).not.toBeNull();
+		expect(pennantFor('root-2')).not.toBeNull();
+		expect(pennantFor('root-4')).toBeNull();
+	});
+
+	it('names each pennant by its visible text first', () => {
+		layOut(1000);
+		render(<ThreadPennants threads={[thread(1, true)]} onOpen={vi.fn()} />);
+		const name = pennantFor('root-1')!.getAttribute('aria-label')!;
+		expect(name.startsWith('message.thread.pennantLabel')).toBe(true);
+		expect(name).toContain('"preview":"Root message 1"');
+		expect(name).toContain('message.thread.pennantUnread');
 	});
 });
