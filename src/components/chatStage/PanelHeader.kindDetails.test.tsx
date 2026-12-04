@@ -1,0 +1,85 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { PanelHeader } from './PanelHeader';
+
+afterEach(cleanup);
+
+const reason = {
+	title: 'Grund',
+	text: 'Standard-Supervision (von der Beratungsstelle eingerichtet)'
+};
+
+const pennant = (container: HTMLElement) =>
+	container.querySelector<HTMLButtonElement>(
+		'[data-cy="panel-header-channel-options"]'
+	)!;
+
+describe('PanelHeader — supervision reason in the pennant details', () => {
+	it('the pennant opens the reason even when there is no other channel', () => {
+		const { container } = render(
+			<PanelHeader
+				kind="supervision"
+				title="Supervision"
+				kindDetails={reason}
+			/>
+		);
+
+		expect(pennant(container).disabled).toBe(false);
+		// A disclosure, not a popup: no dialog is announced.
+		expect(pennant(container).hasAttribute('aria-haspopup')).toBe(false);
+		expect(
+			container.querySelector('[data-cy="panel-header-kind-details"]')
+		).toBeNull();
+
+		fireEvent.click(pennant(container));
+
+		const details = container.querySelector(
+			'[data-cy="panel-header-kind-details"]'
+		);
+		expect(details?.textContent).toContain('Grund');
+		expect(details?.textContent).toContain(reason.text);
+		expect(container.querySelector('[role="menu"]')).toBeNull();
+	});
+
+	it('shows the reason above the channel list when there are channels', () => {
+		const { container } = render(
+			<PanelHeader
+				kind="supervision"
+				title="Supervision"
+				kindDetails={reason}
+				activeChannelId="supervision"
+				channels={[
+					{
+						id: 'supervision',
+						kind: 'supervision',
+						label: 'Supervision'
+					},
+					{ id: '$t1', kind: 'thread', label: 'Thread', createdTs: 1 }
+				]}
+			/>
+		);
+
+		fireEvent.click(pennant(container));
+
+		expect(
+			container.querySelector('[data-cy="panel-header-kind-details"]')
+				?.textContent
+		).toContain(reason.text);
+		const details = container.querySelector(
+			'[data-cy="panel-header-kind-details"]'
+		)!;
+		// Focus moves into the menu: the menu itself names the reason.
+		expect(screen.getByRole('menu').getAttribute('aria-describedby')).toBe(
+			details.id
+		);
+	});
+
+	it('without details and without channels the pennant stays disabled', () => {
+		const { container } = render(
+			<PanelHeader kind="supervision" title="Supervision" />
+		);
+		expect(pennant(container).disabled).toBe(true);
+	});
+});

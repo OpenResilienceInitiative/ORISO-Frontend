@@ -34,6 +34,7 @@ import { ReactComponent as ChevronIcon } from '../../resources/img/icons/keyboar
 import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-menu-thread.svg';
 import { ReactComponent as SupervisionGlyph } from '../../resources/img/icons/supervision_circ_400_24px.svg';
 import { ReactComponent as TeamGlyph } from '../../resources/img/icons/team-chat-3p.svg';
+import { ChatMenuDropdown } from '../chatMenuDropdown/ChatMenuDropdown';
 import {
 	HEADER_STACK_PROPS,
 	ParticipantAvatarStack
@@ -106,6 +107,13 @@ export interface PanelHeaderProps {
 	 * beside the channel tag as in the main chat. The host renders them.
 	 */
 	'appointments'?: React.ReactNode;
+	/**
+	 * Details about this room, shown at the top of the pennant's card — the
+	 * supervision reason (ADR-008). A record, not chat content, so it is
+	 * never a banner over the timeline. Makes the pennant open even when
+	 * there is no other channel to switch to.
+	 */
+	'kindDetails'?: { title: string; text: string };
 	/** Phone: back to the main chat. Rendered before the title. */
 	'onBack'?: () => void;
 	/**
@@ -151,6 +159,7 @@ export const PanelHeader = ({
 	onClose,
 	actions,
 	appointments,
+	kindDetails,
 	'data-cy': dataCy = 'panel-header'
 }: PanelHeaderProps) => {
 	const { t: translate } = useTranslation();
@@ -163,6 +172,10 @@ export const PanelHeader = ({
 	const Glyph = kindGlyph(kind);
 	const menu = derivePanelChannelMenu(channels, activeChannelId);
 	const hasOptions = menu.switchable;
+	// The pennant opens a card when there is something in it: other
+	// channels, this room's details (supervision reason), or both.
+	const hasCard = hasOptions || !!kindDetails;
+	const detailsId = useId();
 
 	// T26: the channel word names the shown thread with its card number.
 	const threadNumber =
@@ -211,7 +224,7 @@ export const PanelHeader = ({
 		[]
 	);
 	const placement = useChannelMenuPlacement({
-		open: optionsOpen && hasOptions,
+		open: optionsOpen && hasCard,
 		// The card hangs from the whole header (hairline included) …
 		anchorRef: headerRef,
 		menuRef,
@@ -226,12 +239,12 @@ export const PanelHeader = ({
 		if (!autoFocusChannelButton) {
 			return;
 		}
-		if (hasOptions) {
+		if (hasCard) {
 			optionsButtonRef.current?.focus();
 			return;
 		}
 		headerRef.current?.focus();
-	}, [autoFocusChannelButton, activeChannelId, hasOptions]);
+	}, [autoFocusChannelButton, activeChannelId, hasCard]);
 
 	const closeOptions = useCallback(() => setOptionsOpen(false), []);
 	const closeAndRefocus = useCallback(() => {
@@ -269,11 +282,11 @@ export const PanelHeader = ({
 		unreadCount > 0
 			? translate('supervision.panel.unread', { count: unreadCount })
 			: '';
-	const optionsLabel = translate(
-		hasOptions
-			? 'chatStage.panel.channelOptions'
-			: 'chatStage.panel.channelOptionsEmpty'
-	);
+	const optionsLabel = hasOptions
+		? translate('chatStage.panel.channelOptions')
+		: kindDetails
+			? kindDetails.title
+			: translate('chatStage.panel.channelOptionsEmpty');
 
 	return (
 		// `data-keeps-focus`: the composer's autofocus must not pull focus
@@ -409,10 +422,18 @@ export const PanelHeader = ({
 								? `${channelWord} · ${participantCountLabel}`
 								: optionsLabel
 						}
-						aria-haspopup="menu"
+						// Details only: a plain disclosure (expanded + controls),
+						// no popup role that would announce a dialog.
+						aria-haspopup={hasOptions ? 'menu' : undefined}
 						aria-expanded={optionsOpen}
-						aria-controls={optionsOpen ? menuId : undefined}
-						disabled={!hasOptions}
+						aria-controls={
+							optionsOpen
+								? hasOptions
+									? menuId
+									: detailsId
+								: undefined
+						}
+						disabled={!hasCard}
 						onClick={() => setOptionsOpen((value) => !value)}
 					>
 						<Glyph
@@ -444,7 +465,7 @@ export const PanelHeader = ({
 					</div>
 				)}
 			</div>
-			{optionsOpen && hasOptions && (
+			{optionsOpen && hasCard && (
 				// T20: the channel card hangs below the whole header (hairline
 				// and channel line included), never over the title.
 				<div
@@ -457,18 +478,34 @@ export const PanelHeader = ({
 							: undefined
 					}
 				>
-					<ChannelMenu
-						id={menuId}
-						channels={channels}
-						activeChannelId={activeChannelId}
-						maxHeight={placement?.maxHeight}
-						onSelect={(channelId) => {
-							if (channelId !== activeChannelId) {
-								onSelectChannel?.(channelId);
-							}
-						}}
-						onClose={closeAndRefocus}
-					/>
+					{kindDetails && (
+						<ChatMenuDropdown
+							id={detailsId}
+							className="panelHeader__kindDetails"
+							role="note"
+							data-cy="panel-header-kind-details"
+						>
+							<p className="panelHeader__kindDetailsText">
+								<strong>{kindDetails.title}:</strong>{' '}
+								{kindDetails.text}
+							</p>
+						</ChatMenuDropdown>
+					)}
+					{hasOptions && (
+						<ChannelMenu
+							id={menuId}
+							describedBy={kindDetails ? detailsId : undefined}
+							channels={channels}
+							activeChannelId={activeChannelId}
+							maxHeight={placement?.maxHeight}
+							onSelect={(channelId) => {
+								if (channelId !== activeChannelId) {
+									onSelectChannel?.(channelId);
+								}
+							}}
+							onClose={closeAndRefocus}
+						/>
+					)}
 				</div>
 			)}
 		</header>

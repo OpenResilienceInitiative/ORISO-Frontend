@@ -365,11 +365,29 @@ $room-actions-gap: 12px;
 			left: $room-header-inset;
 			right: $room-header-inset;
 
-			.channelMenu {
+			.channelMenu,
+			.panelHeader__kindDetails {
 				width: 100%;
 				max-width: none;
 			}
 		}
+	}
+
+	// ADR-008 supervision reason: a quiet record card on the pennant, the
+	// chat menu organism's own surface — no banner in the timeline.
+	&__kindDetails {
+		padding: 12px 16px;
+
+		& + .channelMenu {
+			margin-top: 8px;
+		}
+	}
+
+	&__kindDetailsText {
+		margin: 0;
+		font-size: 14px;
+		line-height: 20px;
+		overflow-wrap: anywhere;
 	}
 
 	&__titleLabel {

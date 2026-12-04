@@ -1,0 +1,221 @@
+/**
+ * "Follow the newest message" for the side panels' timelines (supervision,
+ * Teamberatung, thread) — the same rule as the main chat
+ * (`timelineFollow.ts`, Frank 14.09.):
+ *
+ * - a reader resting at the end is carried along to each new message;
+ * - a reader who scrolled into the history stays where they are;
+ * - the reader's OWN sent message is always brought into view.
+ *
+ * It reacts to what changed in the timeline (a new last row, a row or the
+ * pane growing), never to a React re-render. The old effect in `SidePanel`
+ * ran on every render of the session and pulled anyone within 120 px of
+ * the end back down — plus once more 400 ms later without asking — which
+ * made a two-finger swipe snap back (2026-12-04, Staging).
+ */
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
+import {
+	isTimelineAtBottom,
+	shouldFollowNewMessage,
+	type TimelineScrollMetrics
+} from '../messageSubmitInterface/timelineFollow';
+
+/** A message row; the anchor `?at=` uses the same attribute. */
+export const TIMELINE_ROW_SELECTOR = '.messageItem[data-message-id]';
+/** The reader's own row (`MessageItemComponent`). */
+export const OWN_ROW_CLASS = 'messageItem--right';
+/**
+ * Rows animate in (`.messageItem` enters at scale 0.98) and the composer
+ * mounts late: one more scroll after they have settled — only if the
+ * reader has not moved in the meantime.
+ */
+export const SETTLE_DELAY_MS = 400;
+
+/**
+ * After a scroll event: is the reader still "at the end"?
+ *
+ * - at the true end (≤ 1 px, also after the browser clamped a shrinking
+ *   timeline): yes;
+ * - moved towards the history by any amount: no — a swipe up must win
+ *   even inside the bottom tolerance;
+ * - moved towards the end: yes once inside the main chat's tolerance;
+ * - did not move (layout-only scroll event): unchanged.
+ */
+export const isStillAttached = (
+	metrics: TimelineScrollMetrics,
+	previousScrollTop: number,
+	wasAttached: boolean
+): boolean => {
+	const distance =
+		metrics.scrollHeight - metrics.scrollTop - metrics.clientHeight;
+	if (distance <= 1) {
+		return true;
+	}
+	if (metrics.scrollTop < previousScrollTop) {
+		return false;
+	}
+	if (metrics.scrollTop > previousScrollTop) {
+		return isTimelineAtBottom(metrics);
+	}
+	return wasAttached;
+};
+
+const rowsIn = (node: Node): HTMLElement[] => {
+	if (!(node instanceof HTMLElement)) {
+		return [];
+	}
+	const rows = Array.from(
+		node.querySelectorAll<HTMLElement>(TIMELINE_ROW_SELECTOR)
+	);
+	return node.matches(TIMELINE_ROW_SELECTOR) ? [node, ...rows] : rows;
+};
+
+const allRows = (node: HTMLElement): HTMLElement[] =>
+	Array.from(node.querySelectorAll<HTMLElement>(TIMELINE_ROW_SELECTOR));
+
+export interface TimelineAnchors {
+	/** The oldest row before the mutations; older history loads above it. */
+	oldest: HTMLElement | null;
+	/** `data-message-id` of the newest row before the mutations. */
+	newestId: string | null;
+}
+
+export const anchorsOf = (node: HTMLElement): TimelineAnchors => {
+	const rows = allRows(node);
+	return {
+		oldest: rows[0] ?? null,
+		newestId: rows[rows.length - 1]?.dataset.messageId ?? null
+	};
+};
+
+/**
+ * The rows a batch of mutations ADDED as arrivals — a send or a reply.
+ * Rows added above the oldest one (older history loading) and removals (a
+ * deleted or hidden message) are not arrivals. A send can land above a
+ * failed-send card that stays at the very end, so "below the oldest row"
+ * is the test, not "below the newest". When the timeline was rebuilt and
+ * the old anchor is gone, only a changed newest row counts.
+ */
+export const arrivedRows = (
+	records: Pick<MutationRecord, 'addedNodes'>[],
+	before: TimelineAnchors,
+	node: HTMLElement
+): HTMLElement[] => {
+	const added = records
+		.flatMap((record) => Array.from(record.addedNodes).flatMap(rowsIn))
+		.filter((row) => row.isConnected);
+	const { oldest, newestId } = before;
+	if (oldest?.isConnected) {
+		return added.filter(
+			(row) =>
+				(oldest.compareDocumentPosition(row) &
+					Node.DOCUMENT_POSITION_FOLLOWING) !==
+				0
+		);
+	}
+	const rows = allRows(node);
+	const newest = rows[rows.length - 1];
+	return newest &&
+		newest.dataset.messageId !== newestId &&
+		added.includes(newest)
+		? [newest]
+		: [];
+};
+
+/**
+ * Attach to a scrollable timeline element. A new `resetKey` (another room
+ * in the same panel) starts over at the newest message.
+ */
+export const useTimelineFollow = (
+	ref: RefObject<HTMLElement | null>,
+	resetKey: string
+): void => {
+	useEffect(() => {
+		const node = ref.current;
+		if (!node) {
+			return undefined;
+		}
+		let attached = true;
+		let previousTop = node.scrollTop;
+		let anchors = anchorsOf(node);
+
+		const toEnd = () => {
+			node.scrollTop = node.scrollHeight;
+			previousTop = node.scrollTop;
+			attached = true;
+		};
+		const keepAtEnd = () => {
+			if (attached) {
+				toEnd();
+			}
+		};
+
+		const onScroll = () => {
+			attached = isStillAttached(
+				{
+					scrollTop: node.scrollTop,
+					scrollHeight: node.scrollHeight,
+					clientHeight: node.clientHeight
+				},
+				previousTop,
+				attached
+			);
+			previousTop = node.scrollTop;
+		};
+
+		// Content growth that adds no row — a decrypted text replacing its
+		// placeholder, an image or a font loading, a card expanding — shows
+		// up as a resize of the scroller's children; the scroller itself
+		// changes size when the pane or the composer does.
+		const resizes =
+			typeof ResizeObserver !== 'undefined'
+				? new ResizeObserver(keepAtEnd)
+				: null;
+		const observeChildren = () =>
+			Array.from(node.children).forEach((child) =>
+				resizes?.observe(child)
+			);
+		resizes?.observe(node);
+		observeChildren();
+
+		const onMutations = (records: MutationRecord[]) => {
+			observeChildren();
+			const arrived = arrivedRows(records, anchors, node);
+			anchors = anchorsOf(node);
+			if (arrived.length === 0) {
+				keepAtEnd();
+				return;
+			}
+			if (
+				shouldFollowNewMessage({
+					isOwnMessage: arrived.some((row) =>
+						row.classList.contains(OWN_ROW_CLASS)
+					),
+					atBottom: attached,
+					// The side panels have no unread arrow on their
+					// composer: a reader at the end is always carried.
+					isComposing: false
+				})
+			) {
+				toEnd();
+			}
+		};
+		const mutations =
+			typeof MutationObserver !== 'undefined'
+				? new MutationObserver(onMutations)
+				: null;
+		mutations?.observe(node, { childList: true, subtree: true });
+
+		toEnd();
+		const settle = window.setTimeout(keepAtEnd, SETTLE_DELAY_MS);
+		node.addEventListener('scroll', onScroll, { passive: true });
+
+		return () => {
+			window.clearTimeout(settle);
+			node.removeEventListener('scroll', onScroll);
+			mutations?.disconnect();
+			resizes?.disconnect();
+		};
+	}, [ref, resetKey]);
+};

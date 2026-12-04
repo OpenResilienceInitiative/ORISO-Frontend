@@ -6597,6 +6597,14 @@
 					"description": "Vous pouvez aussi y déplacer le rendez-vous."
 				}
 			}
+		},
+		"reason": {
+			"label": "Motif",
+			"standing": "Supervision standard (mise en place par le service de conseil)",
+			"peerSupport": "Accompagnement par les pairs",
+			"clinicalOversight": "Supervision professionnelle",
+			"safeguardingU25": "Protection U25 (principe des quatre yeux)",
+			"training": "Formation"
 		}
 	},
 	"teamDiscussion": {

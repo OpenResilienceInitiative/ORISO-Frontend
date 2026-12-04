@@ -6597,6 +6597,14 @@
 					"description": "Randevuyu orada da taşıyabilirsiniz."
 				}
 			}
+		},
+		"reason": {
+			"label": "Gerekçe",
+			"standing": "Standart süpervizyon (danışma merkezi tarafından ayarlandı)",
+			"peerSupport": "Akran desteği",
+			"clinicalOversight": "Mesleki süpervizyon",
+			"safeguardingU25": "U25 koruma (dört göz ilkesi)",
+			"training": "Eğitim"
 		}
 	},
 	"teamDiscussion": {

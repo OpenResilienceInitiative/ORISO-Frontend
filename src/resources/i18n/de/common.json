@@ -6622,6 +6622,14 @@
 					"description": "Dort können Sie den Termin auch verschieben."
 				}
 			}
+		},
+		"reason": {
+			"label": "Grund",
+			"standing": "Standard-Supervision (von der Beratungsstelle eingerichtet)",
+			"peerSupport": "Peer-Begleitung",
+			"clinicalOversight": "Fachliche Supervision",
+			"safeguardingU25": "Schutzauftrag U25 (Vier-Augen-Prinzip)",
+			"training": "Einarbeitung"
 		}
 	},
 	"teamDiscussion": {

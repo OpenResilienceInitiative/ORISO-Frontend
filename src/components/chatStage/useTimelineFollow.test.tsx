@@ -1,0 +1,278 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import { useRef } from 'react';
+import { act, cleanup, render } from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { isStillAttached, useTimelineFollow } from './useTimelineFollow';
+
+const ROW = 100;
+const VIEW = 500;
+
+interface Row {
+	id: string;
+	own?: boolean;
+}
+
+/**
+ * jsdom has no layout: give the timeline a tiny scroll model — every
+ * `.messageItem` is 100 px tall, the viewport 500 px, and `scrollTop` is
+ * clamped like a browser does.
+ */
+const installScrollModel = (node: HTMLDivElement) => {
+	let top = 0;
+	const height = () => node.querySelectorAll('.messageItem').length * ROW;
+	Object.defineProperty(node, 'clientHeight', {
+		configurable: true,
+		get: () => VIEW
+	});
+	Object.defineProperty(node, 'scrollHeight', {
+		configurable: true,
+		get: () => Math.max(VIEW, height())
+	});
+	Object.defineProperty(node, 'scrollTop', {
+		configurable: true,
+		get: () => top,
+		set: (value: number) => {
+			top = Math.max(0, Math.min(value, node.scrollHeight - VIEW));
+		}
+	});
+};
+
+let timeline: HTMLDivElement | null = null;
+
+const Timeline = ({
+	rows,
+	tick = 0,
+	trailer
+}: {
+	rows: Row[];
+	tick?: number;
+	trailer?: React.ReactNode;
+}) => {
+	const ref = useRef<HTMLDivElement | null>(null);
+	useTimelineFollow(ref, 'room');
+	return (
+		<div
+			data-tick={tick}
+			ref={(node) => {
+				if (node && node !== timeline) {
+					installScrollModel(node);
+					timeline = node;
+				}
+				ref.current = node;
+			}}
+		>
+			{rows.map((row) => (
+				<div
+					key={row.id}
+					data-message-id={row.id}
+					className={`messageItem ${row.own ? 'messageItem--right' : ''}`}
+				/>
+			))}
+			{trailer}
+		</div>
+	);
+};
+
+const rows = (count: number): Row[] =>
+	Array.from({ length: count }, (_, i) => ({ id: `m${i}` }));
+
+/** What a two-finger swipe or the scroll bar does: move, then `scroll`. */
+const userScrollTo = (top: number) => {
+	act(() => {
+		timeline!.scrollTop = top;
+		timeline!.dispatchEvent(new Event('scroll'));
+	});
+};
+
+/** MutationObserver callbacks run as microtasks. */
+const flushObservers = () => act(async () => {});
+
+const bottom = () => timeline!.scrollHeight - VIEW;
+
+beforeEach(() => {
+	timeline = null;
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+});
+
+describe('useTimelineFollow', () => {
+	it('opens at the newest message', () => {
+		render(<Timeline rows={rows(10)} />);
+		expect(timeline!.scrollTop).toBe(500);
+	});
+
+	it('stays put while the reader is in the history and a message arrives', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(100);
+
+		rerender(<Timeline rows={[...rows(10), { id: 'remote' }]} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(100);
+	});
+
+	it('follows a new message while the reader rests at the bottom', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+
+		rerender(<Timeline rows={[...rows(10), { id: 'remote' }]} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(bottom());
+		expect(timeline!.scrollTop).toBe(600);
+	});
+
+	it('jumps to the reader’s own sent message even from the history', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(100);
+
+		rerender(<Timeline rows={[...rows(10), { id: 'mine', own: true }]} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(600);
+	});
+
+	it('a re-render without a new message never pulls the reader back', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		// Inside the old 120 px "near bottom" window that snapped back.
+		userScrollTo(420);
+
+		rerender(<Timeline rows={rows(10)} tick={1} />);
+		await flushObservers();
+		act(() => {
+			vi.runAllTimers();
+		});
+
+		expect(timeline!.scrollTop).toBe(420);
+	});
+
+	it('the delayed settle scroll does not undo a swipe that started right after opening', () => {
+		render(<Timeline rows={rows(10)} />);
+		userScrollTo(300);
+
+		act(() => {
+			vi.runAllTimers();
+		});
+
+		expect(timeline!.scrollTop).toBe(300);
+	});
+
+	it('even a small move up detaches: the next arrival leaves the reader there', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(490);
+
+		rerender(<Timeline rows={[...rows(10), { id: 'remote' }]} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(490);
+	});
+
+	it('scrolling back to the end re-attaches', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(100);
+		userScrollTo(500);
+
+		rerender(<Timeline rows={[...rows(10), { id: 'remote' }]} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(600);
+	});
+});
+
+describe('useTimelineFollow — what counts as an arrival', () => {
+	it('deleting the newest remote message does not pull a reader to their older own row', async () => {
+		const base: Row[] = [
+			...rows(9),
+			{ id: 'mine', own: true },
+			{ id: 'remote' }
+		];
+		const { rerender } = render(<Timeline rows={base} />);
+		userScrollTo(100);
+
+		rerender(<Timeline rows={base.slice(0, -1)} />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(100);
+	});
+
+	it('older history loading above (with own rows in it) is no arrival', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(0);
+
+		rerender(
+			<Timeline
+				rows={[
+					{ id: 'old-mine', own: true },
+					{ id: 'old-remote' },
+					...rows(10)
+				]}
+			/>
+		);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(0);
+	});
+
+	it('an own send lands above a failed-send card at the end and is still followed', async () => {
+		const failed = (
+			<div
+				className="messageItem messageItem--right"
+				data-message-id="failed-1"
+			/>
+		);
+		const { rerender } = render(
+			<Timeline rows={rows(10)} trailer={failed} />
+		);
+		userScrollTo(100);
+
+		rerender(
+			<Timeline
+				rows={[...rows(10), { id: 'mine', own: true }]}
+				trailer={failed}
+			/>
+		);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(timeline!.scrollHeight - VIEW);
+	});
+});
+
+describe('isStillAttached', () => {
+	const metrics = (scrollTop: number) => ({
+		scrollTop,
+		scrollHeight: 1000,
+		clientHeight: 500
+	});
+
+	it('the true end is always attached', () => {
+		expect(isStillAttached(metrics(500), 520, false)).toBe(true);
+	});
+
+	it('any move towards the history detaches', () => {
+		expect(isStillAttached(metrics(495), 500, true)).toBe(false);
+	});
+
+	it('moving down into the bottom tolerance attaches', () => {
+		expect(isStillAttached(metrics(480), 300, false)).toBe(true);
+	});
+
+	it('moving down but still far away stays detached', () => {
+		expect(isStillAttached(metrics(200), 100, false)).toBe(false);
+	});
+
+	it('a scroll event without movement keeps the state', () => {
+		expect(isStillAttached(metrics(300), 300, true)).toBe(true);
+		expect(isStillAttached(metrics(300), 300, false)).toBe(false);
+	});
+});

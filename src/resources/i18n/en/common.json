@@ -6547,6 +6547,14 @@
 					"description": "You can also move the appointment there."
 				}
 			}
+		},
+		"reason": {
+			"label": "Reason",
+			"standing": "Standard supervision (set up by the counselling agency)",
+			"peerSupport": "Peer support",
+			"clinicalOversight": "Clinical supervision",
+			"safeguardingU25": "U25 safeguarding (four-eyes principle)",
+			"training": "Training"
 		}
 	},
 	"teamDiscussion": {
