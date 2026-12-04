@@ -3802,7 +3802,8 @@
 			"asker": "Sam Muster (alıştırma)",
 			"colleague": "Alex (alıştırma)",
 			"supervisor": "Robin (alıştırma)",
-			"secondSupervisor": "Kim (alıştırma)"
+			"secondSupervisor": "Kim (alıştırma)",
+			"colleagueClient": "Kim (alıştırma)"
 		},
 		"asker": {
 			"firstMessage": "Merhaba, sunduğunuz hizmet hakkında genel bir sorum var. Danışmanlık sizde nasıl işliyor ve yanıtı ne kadar çabuk alabilirim? Teşekkür ederim.",
@@ -4379,6 +4380,100 @@
 		"stepScroll": {
 			"back": "Önceki adımlar",
 			"forward": "Sonraki adımlar"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Görüntülü görüşme",
+				"audio": "Sesli görüşme"
+			},
+			"statusLine": {
+				"video": "Görüntü ve sesi kontrol edin, sonra katılın.",
+				"audio": "Sesinizi kontrol edin, sonra katılın."
+			},
+			"title": {
+				"video": "Görüntü ve ses için kısa kontrol",
+				"audio": "Sesiniz iyi duyuluyor mu?"
+			},
+			"intro": {
+				"video": "Katılana kadar sizi kimse görmez.",
+				"audio": "Yalnızca ses, görüntü yok. Katılana kadar sizi kimse duymaz."
+			},
+			"cameraOff": "Kameranız kapalı",
+			"cameraOn": "Kamerayı aç",
+			"cameraOffToggle": "Kamerayı kapat",
+			"cameraMissing": "Kamera kullanılamıyor",
+			"speaker": "Hoparlör",
+			"micHeard": "Sizi duyuyoruz.",
+			"micWaiting": "Test için bir şey söyleyin.",
+			"micMuted": "Sessiz katılırsınız ve mikrofonu istediğiniz zaman açabilirsiniz.",
+			"speakerTest": "Test sesi çal",
+			"speakerPlaying": "Ses çalıyor …",
+			"speakerQuestion": "Sesi duydunuz mu?",
+			"speakerYes": "Evet",
+			"speakerNo": "Hayır",
+			"speakerHeard": "Hoparlörünüz çalışıyor.",
+			"speakerNotHeard": "Sesi açın veya yukarıdan başka bir cihaz seçin, sonra tekrar deneyin.",
+			"headsetTip": "Kulaklıkla yakınınızdaki kimse görüşmeyi duymaz.",
+			"avatarHint": {
+				"video": "Kameranız kapalıyken sizi böyle görürler.",
+				"audio": "Görüşmede sizi böyle görürler."
+			},
+			"passwordHelper": "Daha sonra gelen kutunuza bununla dönersiniz.",
+			"passwordMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Şifre”ye dokunun, biz bir tane oluşturalım.",
+			"join": {
+				"video": "Görüntülü görüşmeye katıl",
+				"audio": "Sesli görüşmeye katıl"
+			},
+			"consent": {
+				"heading": "Neredeyse bağlandınız.",
+				"subtitle": "Katılmak için lütfen onay verin.",
+				"decline": "Onaylamıyorum",
+				"missing": "Onayınız olmadan görüşme başlayamaz."
+			},
+			"missing": "Eksik: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Şifre",
+			"missingPostcode": "Posta kodu",
+			"missingMicrophone": "Mikrofon (lütfen kısaca bir şey söyleyin)",
+			"allSet": "Her şey hazır",
+			"joining": "Bağlanıyor …",
+			"waiting": {
+				"label": "Birazdan içeri alınacaksınız"
+			},
+			"turnedDown": "İçeri alınmadınız. Tekrar kapıyı çalabilirsiniz.",
+			"waitEnded": "Bekleme sona erdi. Tekrar kapıyı çalabilirsiniz.",
+			"blocker": {
+				"thenRetry": "Ardından “{{action}}” seçeneğini seçin.",
+				"toMessages": "Mesajlarıma git",
+				"permissionDenied": {
+					"title": "Tarayıcınız mikrofonu engelledi",
+					"body": "Mikrofon olmadan sizi kimse duyamaz.",
+					"step1": "Adresin yanındaki kilit simgesini açın.",
+					"step2": "Mikrofona izin verin (görüntülü görüşmede kameraya da)."
+				},
+				"noDevice": {
+					"title": "Mikrofon bulunamadı",
+					"body": "Bir kulaklık takın veya bağlantıyı telefonunuzda açın."
+				},
+				"deviceBusy": {
+					"title": "Mikrofonunuz kullanımda",
+					"body": "Muhtemelen başka bir program veya görüşme kullanıyor.",
+					"step1": "Diğer görüşmeyi veya programı kapatın."
+				},
+				"notOpenYet": {
+					"title": "Oda henüz açık değil",
+					"body": "Sayfayı açık bırakın. Zamanı gelince sizi içeri alacağız.",
+					"action": "Bekle"
+				},
+				"callEnded": {
+					"title": "Bu görüşme sona erdi",
+					"body": "Danışmanınıza mesaj yazabilirsiniz."
+				},
+				"linkInvalid": {
+					"title": "Bu bağlantı artık geçerli değil",
+					"body": "Danışmanınızdan yeni bir bağlantı isteyin."
+				}
+			}
 		}
 	},
 	"releaseNote": {
@@ -5265,6 +5360,7 @@
 			"hint": "Bu sohbet silindi. Kişisel veriler ve mesajlar artık mevcut değil.",
 			"preview": "Sohbet silindi",
 			"previewArchived": "Silindi · arşivde",
+			"archiveDescription": "Kart listenizden kalkar ve ardından arşivde görünür.",
 			"topicUnknown": "silindi"
 		},
 		"draft": {
@@ -6931,6 +7027,42 @@
 				"done": {
 					"title": "Kısaca",
 					"intro": "Kendi vakalarınızı danışmanlıkta „+“ → „Danışmanlığı devret“ ile önerin. Meslektaşlarınızın vakalarını kişi aramasıyla talep edin. Durumu zaman çizelgesinde izleyin."
+				},
+				"practiceIntro": {
+					"title": "Vaka devrini çalışmak",
+					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Danışmanlığınızı Alex’e teklif edecek ve Alex’in bir vakasına erişim talep edeceksiniz."
+				},
+				"practiceSupervisor": {
+					"title": "Süpervizör eklemek",
+					"intro": "„+“ simgesine, ardından „Süpervizörleri Yönet“e tıklayın. Robin’i seçin, nedeni kısaca yazın ve onaylayın."
+				},
+				"practiceSupervisorReply": {
+					"title": "Süpervizörün yanıtı",
+					"intro": "Robin yan sohbette yanıt verdi. Bu mesajları yalnızca ikiniz görürsünüz, danışan göremez."
+				},
+				"practiceOffer": {
+					"intro": "„+“ simgesine, ardından „Danışmanlığı devret“e tıklayın. Alex’i ve bir neden seçin, sonra „Devir teklifini gönder“e tıklayın."
+				},
+				"practiceOfferPending": {
+					"title": "Teklif gönderildi",
+					"intro": "Şimdi Alex karar veriyor, o zamana kadar sorumlu sizsiniz ve „Teklifi geri çek“ ile teklifi geri alırsınız. Pencereyi „Kapat“ ile kapatın ve devam edin."
+				},
+				"practiceSearch": {
+					"intro": "Buraya „Alex“ yazın ve ✓ işaretiyle ya da Enter tuşuyla onaylayın. Liste ardından erişim talep edebileceğiniz Alex vakasını gösterir."
+				},
+				"practiceRequestAccess": {
+					"intro": "Alex’in vakasında „Erişim talep et“e tıklayın. Vaka açılır ama içeriği gizli kalır."
+				},
+				"practiceRequest": {
+					"title": "Neden belirtmek",
+					"intro": "„Adım adım göster“e tıklayın, bir neden seçin ve „İleri“ye tıklayın. Nedeni kısaca açıklayın ve „Erişim talep et“e tıklayın."
+				},
+				"practiceStatus": {
+					"intro": "Alex karar verene kadar vakada artık „Onay bekleniyor“ yazar. Alex’in teklifinize ve talebinize verdiği yanıtları zaman akışında görürsünüz."
+				},
+				"practiceDone": {
+					"title": "Tamamlandı!",
+					"intro": "Danışmanlığınızı teklif ettiniz ve bir vakaya erişim talep ettiniz. Aşağıdaki düğmeyle alıştırmayı bitirirsiniz."
 				}
 			}
 		},
@@ -8468,7 +8600,8 @@
 			"roomUnavailable": "Görüşmeye şu anda ulaşılamıyor. Lütfen birazdan tekrar deneyin.",
 			"consent": {
 				"description": "Görüşmeye girmeden önce lütfen danışma merkezinin gizlilik politikasını onaylayın. Herkes kendi adına onay verir.",
-				"rejected": "Onayınız olmadan bu görüşmeye giremezsiniz. Dilediğiniz zaman onay verebilirsiniz."
+				"rejected": "Onayınız olmadan bu görüşmeye giremezsiniz. Dilediğiniz zaman onay verebilirsiniz.",
+				"callHeadline": "Katılmadan önce"
 			}
 		},
 		"notice": {

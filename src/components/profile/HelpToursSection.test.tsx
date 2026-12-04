@@ -215,12 +215,12 @@ describe('Help learning card', () => {
 			})
 		).toBeTruthy();
 		// FE#2545: no "Übung:" card any more; the practice runs from the
-		// tour cards (Einführung, Supervision, …).
+		// tour cards (Einführung, Fälle übergeben, …).
 		expect(
 			content.queryByRole('button', { name: 'Übung starten' })
 		).toBeNull();
 		expect(
-			content.getByRole('heading', { name: 'Supervision' })
+			content.getByRole('heading', { name: 'Fälle übergeben' })
 		).toBeTruthy();
 		// The introduction plus every topic tour of the role, one row each;
 		// the topic packages add more rows, so only the floor is fixed here.
@@ -370,7 +370,7 @@ describe('Help learning card', () => {
 		await screen.findByRole('heading', { name: 'Einführung' });
 		for (const [heading, action, id] of [
 			['Einführung', 'Starten', 'consultant-walkthrough'],
-			['Supervision', 'Starten', 'consultant-practice-supervision']
+			['Fälle übergeben', 'Starten', 'consultant-case-handover']
 		]) {
 			const tile = screen
 				.getByRole('heading', { name: heading })
@@ -409,7 +409,7 @@ describe('Help learning card', () => {
 		).toBeNull();
 	});
 
-	it('offers Start for an interrupted memory-only Supervision tour', async () => {
+	it('does not resume an interrupted retired Supervision tour', async () => {
 		vi.spyOn(
 			versionedTourProgressRepository,
 			'getProgress'
@@ -424,7 +424,7 @@ describe('Help learning card', () => {
 		]);
 		renderHelp();
 		const card = (
-			await screen.findByRole('heading', { name: 'Supervision' })
+			await screen.findByRole('heading', { name: 'Fälle übergeben' })
 		).closest('li')!;
 		await waitFor(() =>
 			expect(
@@ -451,30 +451,22 @@ describe('Help learning card', () => {
 	});
 
 	it.each([{ supervision: false }, { oneOnOne: false }])(
-		'hides the Supervision card where the tenant cannot offer its practice: %j',
+		'folds Supervision into case handover for tenant settings: %j',
 		async (scenario) => {
 			renderHelp(scenario);
 			await screen.findByRole('heading', { name: 'Einführung' });
 			expect(
 				screen.queryByRole('heading', { name: 'Supervision' })
 			).toBeNull();
+			expect(
+				screen.getByRole('heading', { name: 'Fälle übergeben' })
+			).toBeTruthy();
 		}
 	);
 
-	it.each([
-		{
-			width: 1199,
-			supervisionHint:
-				'Bitte vergrößern Sie das Browserfenster für diese Übung.'
-		},
-		{ width: 1200, supervisionHint: null },
-		{
-			width: 390,
-			supervisionHint: 'Bitte üben Sie am Computer.'
-		}
-	])(
+	it.each([{ width: 1199 }, { width: 1200 }, { width: 390 }])(
 		'preserves the practice viewport gates at $width px',
-		async ({ width, supervisionHint }) => {
+		async ({ width }) => {
 			renderHelp({ width });
 			await screen.findByRole('heading', { name: 'Einführung' });
 			const disabled = (name: string) =>
@@ -492,21 +484,13 @@ describe('Help learning card', () => {
 					.closest('li')!
 					.querySelector('.tourOverview__hint')
 			).toBeNull();
-			// FE#2545: the Supervision topic tour exists only as practice;
-			// below its width its card shows the hint and cannot start.
-			const supervision = screen
-				.getByRole('heading', { name: 'Supervision' })
+			// FE#2545: on a narrow viewport the ordinary explanation rendering
+			// remains available; only the interactive practice needs the wide UI.
+			const handover = screen
+				.getByRole('heading', { name: 'Fälle übergeben' })
 				.closest('li')!;
-			expect(disabled('Supervision')).toBe(supervisionHint !== null);
-			if (supervisionHint) {
-				expect(
-					within(supervision).getByText(supervisionHint)
-				).toBeTruthy();
-			} else {
-				expect(
-					supervision.querySelector('.tourOverview__hint')
-				).toBeNull();
-			}
+			expect(disabled('Fälle übergeben')).toBe(false);
+			expect(handover.querySelector('.tourOverview__hint')).toBeNull();
 			expect(
 				screen.queryByRole('heading', { name: /^Übung:/ })
 			).toBeNull();

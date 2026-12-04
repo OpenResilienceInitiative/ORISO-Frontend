@@ -1507,6 +1507,63 @@
 			"invalid": {
 				"body": "Der Link ist unvollständig, oder die Gruppe gibt es nicht mehr. Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen."
 			}
+		},
+		"callEntry": {
+			"title": {
+				"audio": "Hört man dich gut?"
+			},
+			"intro": {
+				"video": "Bis du beitrittst, sieht dich niemand.",
+				"audio": "Nur Ton, kein Bild. Bis du beitrittst, hört dich niemand."
+			},
+			"cameraOff": "Deine Kamera ist aus",
+			"micHeard": "Wir hören dich.",
+			"micWaiting": "Sag etwas zum Testen.",
+			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
+			"speakerHeard": "Dein Lautsprecher funktioniert.",
+			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"avatarHint": {
+				"video": "So sieht man dich bei ausgeschalteter Kamera.",
+				"audio": "So sieht man dich im Gespräch."
+			},
+			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"consent": {
+				"heading": "Gleich bist du verbunden.",
+				"subtitle": "Bitte stimm zu, um beizutreten.",
+				"missing": "Ohne deine Zustimmung kann das Gespräch nicht beginnen."
+			},
+			"joining": "Du wirst verbunden …",
+			"waiting": {
+				"label": "Du wirst gleich reingelassen"
+			},
+			"turnedDown": "Du wurdest nicht reingelassen. Du kannst erneut anklopfen.",
+			"waitEnded": "Das Warten ist beendet. Du kannst erneut anklopfen.",
+			"blocker": {
+				"thenRetry": "Wähle dann „{{action}}“.",
+				"permissionDenied": {
+					"title": "Dein Browser hat das Mikrofon gesperrt",
+					"body": "Ohne Mikrofon kann man dich nicht hören.",
+					"step1": "Öffne das Schloss-Symbol neben der Adresse.",
+					"step2": "Erlaube das Mikrofon (bei Video auch die Kamera)."
+				},
+				"noDevice": {
+					"body": "Schließ ein Headset an oder öffne den Link am Handy."
+				},
+				"deviceBusy": {
+					"title": "Dein Mikrofon ist gerade belegt",
+					"step1": "Beende das andere Gespräch oder Programm."
+				},
+				"notOpenYet": {
+					"body": "Lass die Seite offen. Wir lassen dich rein, sobald es so weit ist."
+				},
+				"callEnded": {
+					"body": "Du kannst deiner Beratung eine Nachricht schreiben."
+				},
+				"linkInvalid": {
+					"body": "Bitte deine Beratung um einen neuen Link."
+				}
+			}
 		}
 	},
 	"session": {
@@ -2087,24 +2144,6 @@
 			}
 		},
 		"step": {
-			"enquiries": {
-				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
-			},
-			"conversations": {
-				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
-			},
-			"search": {
-				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
-			},
-			"view": {
-				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
-			},
-			"create": {
-				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
-			},
-			"calendar": {
-				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
-			},
 			"0": {
 				"intro": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /><br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten."
 			},
@@ -2123,6 +2162,24 @@
 			"6": {
 				"intro": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen.",
 				"introWithPractice": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen. <br /><br /> Am Computer kannst Du das unter Hilfe → Rundgänge auch üben."
+			},
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
 			}
 		},
 		"subtitle": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten.",
@@ -2878,6 +2935,36 @@
 				},
 				"done": {
 					"intro": "Eigene Fälle bietest du in der Beratung über „+“ → „Beratung übergeben“ an. Fälle von Kolleg:innen fragst du über die Personensuche an. Den Stand findest du im Zeitstrahl."
+				},
+				"practiceIntro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du bietest deine Beratung Alex an und fragst Zugriff auf einen Fall von Alex an."
+				},
+				"practiceSupervisor": {
+					"intro": "Klicke auf „+“ und dann auf „Supervisor verwalten“. Wähle Robin aus, nenne kurz den Grund und bestätige."
+				},
+				"practiceSupervisorReply": {
+					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten seht nur ihr zwei, die ratsuchende Person sieht sie nicht."
+				},
+				"practiceOffer": {
+					"intro": "Klicke auf „+“ und dann auf „Beratung übergeben“. Wähle Alex und einen Grund aus und klicke auf „Übergabe anbieten“."
+				},
+				"practiceOfferPending": {
+					"intro": "Jetzt entscheidet Alex, bis dahin bleibst du zuständig, und mit „Angebot zurückziehen“ nimmst du es zurück. Schließe das Fenster mit „Schließen“ und gehe weiter."
+				},
+				"practiceSearch": {
+					"intro": "Gib hier „Alex“ ein und bestätige mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den du Zugriff anfragen darfst."
+				},
+				"practiceRequestAccess": {
+					"intro": "Klicke beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+				},
+				"practiceRequest": {
+					"intro": "Klicke auf „Schritt für Schritt zeigen“, wähle einen Grund und klicke auf „Weiter“. Beschreibe den Grund kurz und klicke auf „Zugriff anfragen“."
+				},
+				"practiceStatus": {
+					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf dein Angebot und deine Anfrage antwortet, siehst du im Zeitstrahl."
+				},
+				"practiceDone": {
+					"intro": "Du hast deine Beratung angeboten und Zugriff auf einen Fall angefragt. Mit der Schaltfläche unten beendest du die Übung."
 				}
 			}
 		},
@@ -3644,7 +3731,8 @@
 			"roomUnavailable": "Die Unterhaltung ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.",
 			"consent": {
 				"description": "Bitte stimme der Datenschutzerklärung der Beratungsstelle zu, bevor du das Gespräch betrittst. Jede Person stimmt für sich selbst zu.",
-				"rejected": "Ohne deine Zustimmung kannst du dieses Gespräch nicht betreten. Du kannst jederzeit noch zustimmen."
+				"rejected": "Ohne deine Zustimmung kannst du dieses Gespräch nicht betreten. Du kannst jederzeit noch zustimmen.",
+				"callHeadline": "Bevor du beitrittst"
 			}
 		},
 		"notice": {

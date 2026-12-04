@@ -713,19 +713,22 @@ describe('Walkthrough', () => {
 			expect(adapterProps?.onBeforeStart).toBeUndefined();
 		});
 
-		it('ignores a Supervision request when the Träger switched Supervision off', () => {
+		it('keeps case handover but removes its supervisor steps when Supervision is off', () => {
 			practiceOn();
-			const { queryByTestId } = renderWalkthrough(
+			renderWalkthrough(
 				consultant,
 				{
-					tourId: 'consultant-practice-supervision',
+					tourId: 'consultant-case-handover',
 					mode: 'start',
 					requestedAt: 41
 				},
 				{ featureSupervisionEnabled: false }
 			);
 
-			expect(queryByTestId('product-tour-adapter')).toBeNull();
+			expect(adapterProps.tour.dismissible).toBe(false);
+			expect(stepIds(adapterProps.tour)).toContain('request');
+			expect(stepIds(adapterProps.tour)).not.toContain('add-supervisor');
+			expect(stepIds(adapterProps.tour)).not.toContain('supervisor-reply');
 		});
 
 		it('never auto-runs a practice tour, whatever the flags say: the auto-start is the watch-only Einführung', async () => {
@@ -968,12 +971,12 @@ describe('Walkthrough', () => {
 				}
 			});
 
-			it('hands the Supervision tour its own session', async () => {
+			it('hands the case-handover tour its own session', async () => {
 				practiceOn();
 				const unregister = registerPracticeTourHostHooks();
 				try {
 					renderWalkthrough(consultant, {
-						tourId: 'consultant-practice-supervision',
+						tourId: 'consultant-case-handover',
 						mode: 'start',
 						requestedAt: 43
 					});
@@ -981,7 +984,7 @@ describe('Walkthrough', () => {
 					await adapterProps.onBeforeStart();
 
 					expect(getPracticeSnapshot().session?.tourId).toBe(
-						'consultant-practice-supervision'
+						'consultant-case-handover'
 					);
 				} finally {
 					unregister();

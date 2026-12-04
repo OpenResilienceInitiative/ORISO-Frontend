@@ -216,11 +216,12 @@ export const resetCallManager = () => {
 	}
 };
 
-export const seedIncomingElementCall = () => {
+/** `isVideo: false` rings an audio-only call (#2793). */
+export const seedIncomingElementCall = (isVideo = true) => {
 	resetCallManager();
 	callManager.receiveCall(
 		FAKE_ELEMENT_CALL_ROOM_ID,
-		true,
+		isVideo,
 		FAKE_CALL_ID,
 		FAKE_CALLER_USER_ID,
 		true,
@@ -242,6 +243,8 @@ type HarnessProps = {
 	 * there is no personal selection, as for a guest.
 	 */
 	display?: { scheme: 'light' | 'dark'; contrast: ContrastLevel };
+	/** `false`: an audio-only call (#2793). Default: a video call. */
+	isVideo?: boolean;
 };
 
 const personalDisplayOf = (
@@ -266,7 +269,8 @@ const personalDisplayOf = (
  */
 export const GroupCallStoryHarness: React.FC<HarnessProps> = ({
 	mode,
-	display
+	display,
+	isVideo = true
 }) => {
 	const [ready, setReady] = React.useState(false);
 	const matrixClientService = React.useMemo(
@@ -276,7 +280,7 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({
 
 	React.useEffect(() => {
 		resetCallManager();
-		seedIncomingElementCall();
+		seedIncomingElementCall(isVideo);
 
 		if (mode !== 'incoming') {
 			callManager.answerCall();
@@ -299,7 +303,7 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({
 		return () => {
 			resetCallManager();
 		};
-	}, [mode]);
+	}, [mode, isVideo]);
 
 	return (
 		<MatrixClientContext.Provider

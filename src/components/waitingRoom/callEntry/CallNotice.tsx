@@ -10,7 +10,7 @@ import {
 	registrationScreenIntroSx,
 	registrationScreenTitleSx
 } from '../../registration/registrationDesign/registrationDesign';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import { CallEntryBlocker } from './callEntryTypes';
 
 const ICONS: Record<CallEntryBlocker, React.ReactNode> = {
@@ -35,7 +35,7 @@ export const CallNotice = ({
 	/** Inside a dialog (#2016): no top space, a sub-heading under its title. */
 	compact?: boolean;
 }) => {
-	const text = copy.blocker[blocker];
+	const text = useCallEntryCopy().blocker[blocker];
 	return (
 		<Box
 			data-testid="call-notice"

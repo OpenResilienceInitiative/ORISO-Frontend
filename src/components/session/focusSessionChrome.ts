@@ -19,6 +19,10 @@ export const focusSessionChromeOnPointerDown = (
 	if (!target?.closest) {
 		return;
 	}
+	/* React lets a press inside a portal bubble up here: a dialog's menu
+	   opened from the session ("+" → "Beratung übergeben" → the person list).
+	   Taking the focus then closed that list before the click picked anyone
+	   (Dev, 2026-12-03). Only presses on the session itself count. */
 	if (!event.currentTarget.contains(target)) {
 		return;
 	}

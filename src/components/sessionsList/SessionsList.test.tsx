@@ -9,7 +9,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import {
 	afterEach,
 	beforeEach,
@@ -35,6 +35,9 @@ import {
 import { SessionListViewStateProvider } from './SessionListViewStateContext';
 import { SessionsList } from './SessionsList';
 import { apiGetConsultantSessionList, SESSION_COUNT } from '../../api';
+import { apiGetDeletedAskerSessions } from '../../api/apiGetDeletedAskerSessions';
+import { archiveDeletedAsker } from './archiveDeletedAsker';
+import { deletedAskerPath } from './deletedAskerPath';
 
 const batchState = vi.hoisted(() => ({
 	close: vi.fn(),
@@ -100,6 +103,10 @@ vi.mock('../../api/apiGetChatRoomById', () => ({
 vi.mock('../../api/apiUserDrafts', () => ({
 	apiFetchUserDrafts: vi.fn().mockResolvedValue({ items: [] })
 }));
+vi.mock('../../api/apiGetDeletedAskerSessions', () => ({
+	apiGetDeletedAskerSessions: vi.fn().mockResolvedValue([])
+}));
+vi.mock('./archiveDeletedAsker', () => ({ archiveDeletedAsker: vi.fn() }));
 vi.mock('../../hooks/useWatcher', () => ({
 	useWatcher: () => [vi.fn(), vi.fn(), false]
 }));
@@ -277,7 +284,8 @@ const ListTree = ({
 	initialPath,
 	ready = true,
 	fetched = false,
-	uiPreferences
+	uiPreferences,
+	children
 }: {
 	rows?: typeof sessions;
 	type?: SESSION_LIST_TYPES;
@@ -288,6 +296,7 @@ const ListTree = ({
 	ready?: boolean;
 	fetched?: boolean;
 	uiPreferences?: Record<string, string>;
+	children?: React.ReactNode;
 } = {}) => (
 	<MemoryRouter
 		initialEntries={[
@@ -295,6 +304,7 @@ const ListTree = ({
 				sessionListPaths[type] + (chip ? `?chip=${chip}` : '')
 		]}
 	>
+		{children}
 		<TenantContext.Provider value={{ tenant: { settings: {} } } as any}>
 			<UserDataContext.Provider
 				value={
@@ -343,6 +353,69 @@ const ListTree = ({
 );
 
 const renderList = () => render(<ListTree />);
+
+describe('archiving a deleted chat from the list', () => {
+	afterEach(cleanup);
+
+	it.each([false, true])(
+		'checks the active route after archiving (navigated away: %s)',
+		async (navigatedAway) => {
+			const formerSessionId = 77;
+			const listPath = sessionListPaths[SESSION_LIST_TYPES.MY_SESSION];
+			const otherConversation = `${listPath}/78`;
+			const ArchiveRoute = () => (
+				<>
+					<output aria-label="Current route">
+						{useLocation().pathname}
+					</output>
+					<Link to={otherConversation}>
+						Open another conversation
+					</Link>
+				</>
+			);
+			vi.mocked(apiGetDeletedAskerSessions)
+				.mockResolvedValueOnce([
+					{ formerSessionId, deletedAt: '2026-11-16T09:30:00Z' }
+				])
+				.mockResolvedValueOnce([]);
+			let completeArchive!: () => void;
+			vi.mocked(archiveDeletedAsker).mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					completeArchive = resolve;
+				})
+			);
+
+			render(
+				<ListTree
+					consultant
+					initialPath={deletedAskerPath(formerSessionId)}
+				>
+					<ArchiveRoute />
+				</ListTree>
+			);
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'groupChat.info.settings.headline'
+				})
+			);
+			fireEvent.click(await screen.findByText('chatFlyout.archive'));
+			expect(archiveDeletedAsker).toHaveBeenLastCalledWith(
+				formerSessionId
+			);
+			if (navigatedAway)
+				fireEvent.click(
+					screen.getByRole('link', {
+						name: 'Open another conversation'
+					})
+				);
+
+			await act(async () => completeArchive());
+			expect(screen.getByLabelText('Current route').textContent).toBe(
+				navigatedAway ? otherConversation : listPath
+			);
+		}
+	);
+});
 
 describe('SessionsList display filter before Matrix sync', () => {
 	afterEach(cleanup);

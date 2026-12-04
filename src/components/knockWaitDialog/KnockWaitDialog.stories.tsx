@@ -398,6 +398,33 @@ export const CallWaitingAudio: Story = {
 	}
 };
 
+/**
+ * #2793: on a phone the mic switch of a phone call stands in the middle of
+ * the sheet. Its level meter sits beside it and does not push it aside.
+ */
+export const CallWaitingAudioPhone: Story = {
+	name: 'Call · waiting (phone call) · phone 390, mic switch centred',
+	globals: phone390Globals,
+	args: { ...call, modality: 'audio' },
+	play: async ({ canvasElement }) => {
+		const p = page(canvasElement);
+		const mic = await p.findByTestId('toggle-mic');
+		await expectVisible(mic);
+		await expectVisible(p.getByRole('meter'));
+		const sheet = (await dialog(canvasElement)).getBoundingClientRect();
+		const centreOf = (box: DOMRect) => box.left + box.width / 2;
+		await waitFor(() =>
+			expect(
+				Math.abs(
+					centreOf(mic.getBoundingClientRect()) - centreOf(sheet)
+				)
+			).toBeLessThanOrEqual(1)
+		);
+		await expectBottomSheet(canvasElement);
+		await expectFitsViewport(canvasElement);
+	}
+};
+
 export const CallChooseMicrophone: Story = {
 	name: 'Call · choose another microphone',
 	globals: desktop1440Globals,

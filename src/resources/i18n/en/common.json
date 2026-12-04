@@ -3788,7 +3788,8 @@
 			"asker": "Sam Muster (practice)",
 			"colleague": "Alex (practice)",
 			"supervisor": "Robin (practice)",
-			"secondSupervisor": "Kim (practice)"
+			"secondSupervisor": "Kim (practice)",
+			"colleagueClient": "Kim (practice)"
 		},
 		"asker": {
 			"firstMessage": "Hello, I have a general question about your service. How does counselling work with you, and how quickly can I expect an answer? Thank you.",
@@ -4348,6 +4349,100 @@
 		"stepScroll": {
 			"back": "Previous steps",
 			"forward": "Next steps"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Video call",
+				"audio": "Phone call"
+			},
+			"statusLine": {
+				"video": "Check picture and sound, then join.",
+				"audio": "Check your sound, then join."
+			},
+			"title": {
+				"video": "Quick picture and sound check",
+				"audio": "Can you be heard?"
+			},
+			"intro": {
+				"video": "Nobody sees you until you join.",
+				"audio": "Sound only, no picture. Nobody hears you until you join."
+			},
+			"cameraOff": "Your camera is off",
+			"cameraOn": "Turn camera on",
+			"cameraOffToggle": "Turn camera off",
+			"cameraMissing": "Camera not available",
+			"speaker": "Speaker",
+			"micHeard": "We can hear you.",
+			"micWaiting": "Say something to test.",
+			"micMuted": "You join muted and can unmute any time.",
+			"speakerTest": "Play test sound",
+			"speakerPlaying": "Playing …",
+			"speakerQuestion": "Did you hear it?",
+			"speakerYes": "Yes",
+			"speakerNo": "No",
+			"speakerHeard": "Your speaker works.",
+			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
+			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"avatarHint": {
+				"video": "This is how others see you with your camera off.",
+				"audio": "This is how others see you in the call."
+			},
+			"passwordHelper": "You need it to get back into your inbox later.",
+			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"join": {
+				"video": "Join video call",
+				"audio": "Join phone call"
+			},
+			"consent": {
+				"heading": "Almost connected.",
+				"subtitle": "Please agree to join.",
+				"decline": "Decline",
+				"missing": "The call cannot start without your consent."
+			},
+			"missing": "Still missing: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Password",
+			"missingPostcode": "Postcode",
+			"missingMicrophone": "Microphone (please say something)",
+			"allSet": "All set",
+			"joining": "Connecting …",
+			"waiting": {
+				"label": "You will be let in shortly"
+			},
+			"turnedDown": "You were not let in. You can knock again.",
+			"waitEnded": "The wait has ended. You can knock again.",
+			"blocker": {
+				"thenRetry": "Then choose “{{action}}”.",
+				"toMessages": "Go to my messages",
+				"permissionDenied": {
+					"title": "Your browser blocked the microphone",
+					"body": "Without a microphone, nobody can hear you.",
+					"step1": "Open the lock icon next to the address.",
+					"step2": "Allow the microphone (and the camera for video)."
+				},
+				"noDevice": {
+					"title": "No microphone found",
+					"body": "Plug in a headset or open the link on your phone."
+				},
+				"deviceBusy": {
+					"title": "Your microphone is in use",
+					"body": "Another app or call is probably using it.",
+					"step1": "Close the other call or app."
+				},
+				"notOpenYet": {
+					"title": "The room is not open yet",
+					"body": "Keep this page open. We will let you in when it is time.",
+					"action": "Wait"
+				},
+				"callEnded": {
+					"title": "This call has ended",
+					"body": "You can write your counsellor a message."
+				},
+				"linkInvalid": {
+					"title": "This link is no longer valid",
+					"body": "Ask your counsellor for a new link."
+				}
+			}
 		}
 	},
 	"releaseNote": {
@@ -5241,6 +5336,7 @@
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
 			"previewArchived": "Deleted · in archive",
+			"archiveDescription": "The card leaves your list and is shown under “Archived” afterwards.",
 			"topicUnknown": "deleted"
 		}
 	},
@@ -5906,6 +6002,27 @@
 			}
 		},
 		"step": {
+			"0": {
+				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
+				"title": "Tour"
+			},
+			"1": {
+				"intro": "Here you will find an overview of all open requests that are not yet assigned to a consultant. Your entire team has access to this overview.\n<br /><br /> The oldest requests are at the top, the newest at the bottom, to make it easier for you to find the ones you received first.\n<br /><br /> The moment you click on \"Accept request\", the request will be immediately moved to your \"My consultations\" section and the other consultants will not see it anymore.",
+				"title": "Initial inquiries"
+			},
+			"3": {
+				"intro": "In this section you will find all the requests that you have accepted. \n<br /><br /> The message history that was last edited is at the top.\nIf the person seeking advice is currently online in the waiting room, you will see the label \"Active\" right next to the name.",
+				"title": "My consultations"
+			},
+			"4": {
+				"intro": "To avoid being distracted by conversations that are not active, you can archive some of the conversations. <br /><br /> They will then not be deleted, but only moved to the \"Archive\" tab. <br /><br /> Every time you or the advice seeker write something in an archived conversation, that message history is put back into the advice seeker list.",
+				"title": "Archive"
+			},
+			"6": {
+				"intro": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication).",
+				"introWithPractice": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication). <br /><br /> On a computer, you can also practise this under Help → Tours.",
+				"title": "Profile"
+			},
 			"enquiries": {
 				"intro": "New requests from advice seekers that nobody has taken yet arrive here. Your whole team sees them, the oldest at the top. <br /><br /> As soon as you click \"Accept request\", the request moves to your conversations and the others no longer see it."
 			},
@@ -5928,27 +6045,6 @@
 			"calendar": {
 				"title": "My appointments",
 				"intro": "Your calendar shows all appointments with advice seekers. With \"New\" you add appointments, also with a video call, as well as blocked times and absences. <br /><br /> The \"Calendar\" tour under Help → Tours shows you more."
-			},
-			"0": {
-				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
-				"title": "Tour"
-			},
-			"1": {
-				"intro": "Here you will find an overview of all open requests that are not yet assigned to a consultant. Your entire team has access to this overview.\n<br /><br /> The oldest requests are at the top, the newest at the bottom, to make it easier for you to find the ones you received first.\n<br /><br /> The moment you click on \"Accept request\", the request will be immediately moved to your \"My consultations\" section and the other consultants will not see it anymore.",
-				"title": "Initial inquiries"
-			},
-			"3": {
-				"intro": "In this section you will find all the requests that you have accepted. \n<br /><br /> The message history that was last edited is at the top.\nIf the person seeking advice is currently online in the waiting room, you will see the label \"Active\" right next to the name.",
-				"title": "My consultations"
-			},
-			"4": {
-				"intro": "To avoid being distracted by conversations that are not active, you can archive some of the conversations. <br /><br /> They will then not be deleted, but only moved to the \"Archive\" tab. <br /><br /> Every time you or the advice seeker write something in an archived conversation, that message history is put back into the advice seeker list.",
-				"title": "Archive"
-			},
-			"6": {
-				"intro": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication).",
-				"introWithPractice": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication). <br /><br /> On a computer, you can also practise this under Help → Tours.",
-				"title": "Profile"
 			},
 			"done": "Ready",
 			"next": "Next",
@@ -6846,6 +6942,42 @@
 				"done": {
 					"title": "In short",
 					"intro": "Offer your own cases in the consultation via \"+\" → \"Hand over consultation\". Request colleagues' cases through the people search. Follow the status in the timeline."
+				},
+				"practiceIntro": {
+					"title": "Practise handing over cases",
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You offer your consultation to Alex and request access to one of Alex’s cases."
+				},
+				"practiceSupervisor": {
+					"title": "Add a supervisor",
+					"intro": "Click “+” and then “Manage Supervisors”. Choose Robin, give a short reason and confirm."
+				},
+				"practiceSupervisorReply": {
+					"title": "The supervisor’s reply",
+					"intro": "Robin has replied in the side chat. Only the two of you can see these messages, the advice seeker cannot."
+				},
+				"practiceOffer": {
+					"intro": "Click “+” and then “Hand over consultation”. Choose Alex and a reason, then click “Send handover offer”."
+				},
+				"practiceOfferPending": {
+					"title": "Offer sent",
+					"intro": "Alex decides now, until then you stay responsible, and “Withdraw offer” takes it back. Close the window with “Close” and go on."
+				},
+				"practiceSearch": {
+					"intro": "Type “Alex” here and confirm with the tick ✓ or the Enter key. The list then shows the case of Alex that you may request access to."
+				},
+				"practiceRequestAccess": {
+					"intro": "Click “Request access” on Alex’s case. The case opens, but its content stays hidden."
+				},
+				"practiceRequest": {
+					"title": "Give a reason",
+					"intro": "Click “Show me step by step”, choose a reason and click “Next”. Describe the reason briefly and click “Request access”."
+				},
+				"practiceStatus": {
+					"intro": "The case now shows “Awaiting approval” until Alex decides. You see Alex’s answers to your offer and your request in the timeline."
+				},
+				"practiceDone": {
+					"title": "Well done!",
+					"intro": "You offered your consultation and requested access to a case. Use the button below to end the practice."
 				}
 			}
 		},
@@ -8383,7 +8515,8 @@
 			"roomUnavailable": "The conversation cannot be reached right now. Please try again in a moment.",
 			"consent": {
 				"description": "Please agree to the counselling centre's privacy policy before you enter the conversation. Everybody agrees for themselves.",
-				"rejected": "Without your agreement you cannot enter this conversation. You can still agree at any time."
+				"rejected": "Without your agreement you cannot enter this conversation. You can still agree at any time.",
+				"callHeadline": "Before you join"
 			}
 		},
 		"notice": {

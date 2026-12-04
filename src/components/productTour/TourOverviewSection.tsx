@@ -21,8 +21,7 @@ import {
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 
 /**
- * Topic tours that exist only as practice: "Supervision" (FE#2545) and
- * "Teamberatung". Their cards sit after "Fälle übergeben", in this order.
+ * Topic tours that exist only as practice: Supervision and Teamberatung.
  */
 const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
 	practiceSupervisionTour,
@@ -32,7 +31,7 @@ const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
 /**
  * A practice-only card shows only where the practice area is open to the
  * counsellor and the tenant can offer it (Supervision: one-on-one
- * supervision on; Teamberatung: the team chat on); elsewhere it is hidden,
+ * supervision on; Teamberatung: team chat on); elsewhere it is hidden,
  * as a flow the counsellor can do nothing about.
  */
 const withPracticeOnlyTopicTours = (

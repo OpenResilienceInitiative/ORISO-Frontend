@@ -1,7 +1,13 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
 import { DeletedAskerListItem } from './DeletedAskerListItem';
 
 const translate = (key: string) =>
@@ -94,5 +100,83 @@ describe('DeletedAskerListItem', () => {
 		expect(
 			screen.getByText('sessionList.deletedAsker.previewArchived')
 		).toBeTruthy();
+	});
+	describe('archive from the card menu (Frank, 2026-12-01)', () => {
+		const row = { key: 'k', formerSessionId: 7, timestamp: 0 };
+		const menuButton = () =>
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			});
+
+		it('offers "Archivieren" in the card menu and archives without opening the chat', async () => {
+			const onOpen = vi.fn();
+			const onArchive = vi.fn(() => Promise.resolve());
+			render(
+				<DeletedAskerListItem
+					row={row}
+					locale="de"
+					translate={translate}
+					onOpen={onOpen}
+					onArchive={onArchive}
+				/>
+			);
+
+			fireEvent.click(menuButton());
+			// Not the generic "deleted in 12 months": this chat is gone already.
+			expect(
+				await screen.findByText(
+					'sessionList.deletedAsker.archiveDescription'
+				)
+			).toBeTruthy();
+			expect(
+				screen.queryByText('chatFlyout.archiveDescription')
+			).toBeNull();
+			fireEvent.click(screen.getByText('chatFlyout.archive'));
+
+			expect(onArchive).toHaveBeenCalledWith(row);
+			expect(onOpen).not.toHaveBeenCalled();
+			await waitFor(() =>
+				expect(screen.queryByText('chatFlyout.archive')).toBeNull()
+			);
+		});
+
+		it('says so on the card when the archive fails', async () => {
+			render(
+				<DeletedAskerListItem
+					row={row}
+					locale="de"
+					translate={translate}
+					onArchive={() => Promise.reject(new Error('500'))}
+				/>
+			);
+
+			fireEvent.click(menuButton());
+			fireEvent.click(await screen.findByText('chatFlyout.archive'));
+
+			expect((await screen.findByRole('alert')).textContent).toBe(
+				'deletedAskerSession.archiveFailed'
+			);
+		});
+
+		it('has no menu without an archive action or once archived', () => {
+			const { rerender } = render(
+				<DeletedAskerListItem
+					row={row}
+					locale="de"
+					translate={translate}
+				/>
+			);
+			expect(screen.queryByRole('button')).toBeNull();
+
+			rerender(
+				<DeletedAskerListItem
+					row={{ ...row, archived: true }}
+					locale="de"
+					translate={translate}
+					onArchive={() => Promise.resolve()}
+				/>
+			);
+			expect(screen.queryByRole('button')).toBeNull();
+		});
 	});
 });

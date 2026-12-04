@@ -3802,7 +3802,8 @@
 			"asker": "Sam Muster (exercice)",
 			"colleague": "Alex (exercice)",
 			"supervisor": "Robin (exercice)",
-			"secondSupervisor": "Kim (exercice)"
+			"secondSupervisor": "Kim (exercice)",
+			"colleagueClient": "Kim (exercice)"
 		},
 		"asker": {
 			"firstMessage": "Bonjour, j’ai une question générale sur votre offre. Comment se déroule un accompagnement chez vous, et sous quel délai puis-je espérer une réponse ? Merci d’avance.",
@@ -4379,6 +4380,100 @@
 		"stepScroll": {
 			"back": "Étapes précédentes",
 			"forward": "Étapes suivantes"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Appel vidéo",
+				"audio": "Appel audio"
+			},
+			"statusLine": {
+				"video": "Vérifiez l’image et le son, puis rejoignez.",
+				"audio": "Vérifiez le son, puis rejoignez."
+			},
+			"title": {
+				"video": "Test rapide de l’image et du son",
+				"audio": "Vous entend-on bien ?"
+			},
+			"intro": {
+				"video": "Personne ne vous voit avant que vous rejoigniez.",
+				"audio": "Son uniquement, sans image. Personne ne vous entend avant que vous rejoigniez."
+			},
+			"cameraOff": "Votre caméra est éteinte",
+			"cameraOn": "Allumer la caméra",
+			"cameraOffToggle": "Éteindre la caméra",
+			"cameraMissing": "Caméra non disponible",
+			"speaker": "Haut-parleur",
+			"micHeard": "Nous vous entendons.",
+			"micWaiting": "Dites quelque chose pour tester.",
+			"micMuted": "Vous rejoignez en sourdine et pouvez réactiver le micro à tout moment.",
+			"speakerTest": "Jouer un son test",
+			"speakerPlaying": "Lecture …",
+			"speakerQuestion": "Avez-vous entendu le son ?",
+			"speakerYes": "Oui",
+			"speakerNo": "Non",
+			"speakerHeard": "Votre haut-parleur fonctionne.",
+			"speakerNotHeard": "Montez le volume ou choisissez un autre appareil ci-dessus, puis testez à nouveau.",
+			"headsetTip": "Avec un casque, personne autour de vous n’entend la conversation.",
+			"avatarHint": {
+				"video": "Voici comment on vous voit quand votre caméra est éteinte.",
+				"audio": "Voici comment on vous voit pendant l’appel."
+			},
+			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
+			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
+			"join": {
+				"video": "Rejoindre l’appel vidéo",
+				"audio": "Rejoindre l’appel audio"
+			},
+			"consent": {
+				"heading": "Connexion presque établie.",
+				"subtitle": "Veuillez accepter pour rejoindre.",
+				"decline": "Refuser",
+				"missing": "L’appel ne peut pas commencer sans votre accord."
+			},
+			"missing": "Il manque encore : {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Mot de passe",
+			"missingPostcode": "Code postal",
+			"missingMicrophone": "Micro (dites quelques mots)",
+			"allSet": "Tout est prêt",
+			"joining": "Connexion …",
+			"waiting": {
+				"label": "Vous pourrez bientôt entrer"
+			},
+			"turnedDown": "On ne vous a pas fait entrer. Vous pouvez frapper à nouveau.",
+			"waitEnded": "L’attente est terminée. Vous pouvez frapper à nouveau.",
+			"blocker": {
+				"thenRetry": "Choisissez ensuite « {{action}} ».",
+				"toMessages": "Vers mes messages",
+				"permissionDenied": {
+					"title": "Votre navigateur a bloqué le microphone",
+					"body": "Sans microphone, personne ne peut vous entendre.",
+					"step1": "Ouvrez l’icône du cadenas à côté de l’adresse.",
+					"step2": "Autorisez le microphone (et la caméra pour la vidéo)."
+				},
+				"noDevice": {
+					"title": "Aucun microphone trouvé",
+					"body": "Branchez un casque ou ouvrez le lien sur votre téléphone."
+				},
+				"deviceBusy": {
+					"title": "Votre microphone est déjà utilisé",
+					"body": "Une autre application ou un autre appel l’utilise sans doute.",
+					"step1": "Fermez l’autre appel ou l’application."
+				},
+				"notOpenYet": {
+					"title": "La salle n’est pas encore ouverte",
+					"body": "Laissez cette page ouverte. Nous vous ferons entrer le moment venu.",
+					"action": "Attendre"
+				},
+				"callEnded": {
+					"title": "Cet appel est terminé",
+					"body": "Vous pouvez écrire un message à votre conseiller."
+				},
+				"linkInvalid": {
+					"title": "Ce lien n’est plus valide",
+					"body": "Demandez un nouveau lien à votre conseiller."
+				}
+			}
 		}
 	},
 	"releaseNote": {
@@ -5265,6 +5360,7 @@
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
+			"archiveDescription": "La carte quitte votre liste et apparaît ensuite dans les archives.",
 			"topicUnknown": "supprimé"
 		},
 		"draft": {
@@ -6931,6 +7027,42 @@
 				"done": {
 					"title": "En bref",
 					"intro": "Proposez vos dossiers dans la consultation via « + » → « Transférer la consultation ». Demandez ceux de vos collègues via la recherche de personnes. Suivez l'état dans la chronologie."
+				},
+				"practiceIntro": {
+					"title": "S’exercer au transfert de dossiers",
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous proposez votre consultation à Alex et demandez l’accès à un dossier d’Alex."
+				},
+				"practiceSupervisor": {
+					"title": "Ajouter un·e superviseur·e",
+					"intro": "Cliquez sur « + », puis sur « Gérer les superviseurs ». Choisissez Robin, indiquez brièvement la raison et confirmez."
+				},
+				"practiceSupervisorReply": {
+					"title": "Réponse du ou de la superviseur·e",
+					"intro": "Robin a répondu dans le chat latéral. Seuls vous deux voyez ces messages, la personne qui cherche conseil ne les voit pas."
+				},
+				"practiceOffer": {
+					"intro": "Cliquez sur « + », puis sur « Transférer la consultation ». Choisissez Alex et une raison, puis cliquez sur « Envoyer la proposition »."
+				},
+				"practiceOfferPending": {
+					"title": "Proposition envoyée",
+					"intro": "Alex décide maintenant, d’ici là vous restez responsable, et « Retirer l’offre » annule la proposition. Fermez la fenêtre avec « Fermer » et continuez."
+				},
+				"practiceSearch": {
+					"intro": "Saisissez « Alex » ici et validez avec la coche ✓ ou la touche Entrée. La liste affiche alors le dossier d’Alex auquel vous pouvez demander l’accès."
+				},
+				"practiceRequestAccess": {
+					"intro": "Cliquez sur « Demander l'accès » pour le dossier d’Alex. Le dossier s’ouvre, mais son contenu reste masqué."
+				},
+				"practiceRequest": {
+					"title": "Indiquer une raison",
+					"intro": "Cliquez sur « Montrer étape par étape », choisissez une raison et cliquez sur « Continuer ». Décrivez brièvement la raison et cliquez sur « Demander l'accès »."
+				},
+				"practiceStatus": {
+					"intro": "Le dossier affiche maintenant « En attente d'autorisation » jusqu’à la décision d’Alex. Les réponses d’Alex à votre proposition et à votre demande apparaissent dans la chronologie."
+				},
+				"practiceDone": {
+					"title": "Bravo !",
+					"intro": "Vous avez proposé votre consultation et demandé l’accès à un dossier. Le bouton ci-dessous termine l’exercice."
 				}
 			}
 		},
@@ -8468,7 +8600,8 @@
 			"roomUnavailable": "La conversation est momentanément inaccessible. Veuillez réessayer dans un instant.",
 			"consent": {
 				"description": "Veuillez accepter la politique de confidentialité du service de consultation avant d’entrer dans la conversation. Chaque personne donne son accord pour elle-même.",
-				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment."
+				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment.",
+				"callHeadline": "Avant de rejoindre"
 			}
 		},
 		"notice": {

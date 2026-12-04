@@ -34,6 +34,23 @@ describe('enterKnockCall (FE#1952)', () => {
 		});
 	});
 
+	/** #2790: the server grants no video when the Träger has 1:1 video off. */
+	it('starts an audio call when video is not allowed in 1:1 chats', () => {
+		const start = vi.fn().mockResolvedValue(undefined);
+
+		enterKnockCall(knock(), {
+			start,
+			currentCall: () => null,
+			videoAllowed: false
+		});
+
+		expect(start).toHaveBeenCalledWith({
+			roomId: '!direct:matrix.example',
+			isVideo: false,
+			isGroup: false
+		});
+	});
+
 	/** #2170: the knock names only the room; the call is named after the link. */
 	it('names the call after the conversation it enters', () => {
 		const start = vi.fn().mockResolvedValue(undefined);
