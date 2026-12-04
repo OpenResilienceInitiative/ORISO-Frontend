@@ -10,23 +10,32 @@ import { usePractice } from './PracticeProvider';
 import { registerPracticeRestartHandler } from './practiceRestart';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_CASE_HANDOVER_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID,
-	PRACTICE_TEAM_DISCUSSION_TOUR_ID
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID,
+	PRACTICE_TIMELINE_TOUR_ID
 } from './practiceTourIds';
 
 /**
  * The Kalender tour starts on an already accepted case (its appointments need
- * a conversation of the counsellor's own); the Supervision tour on the open
- * enquiry whose accept attaches the standing supervisor; the Live-Chat tour
- * on a waiting live chat, the Gesprächskreis tour before its circle exists,
+ * a conversation of the counsellor's own), as does case handover; the
+ * Supervision tour starts with the open enquiry whose acceptance attaches
+ * the standing supervisor; the Live-Chat tour on a waiting live chat, the
+ * Gesprächskreis tour before its circle exists,
  * the Teamberatung tour on the open enquiry with an empty team room, the
- * Einführung (it absorbed F1) on the open enquiry.
+ * Zeitstrahl tour on the accepted case with its timeline entries and one
+ * unsent draft, the Einführung (it absorbed F1) on the open enquiry.
  */
 const startOf = (tourId: string | null): PracticeStart => {
-	if (tourId === PRACTICE_CALENDAR_TOUR_ID) return 'acceptedCase';
+	if (
+		tourId === PRACTICE_CALENDAR_TOUR_ID ||
+		tourId === PRACTICE_CASE_HANDOVER_TOUR_ID
+	)
+		return 'acceptedCase';
 	if (tourId === PRACTICE_SUPERVISION_TOUR_ID) return 'supervision';
+	if (tourId === PRACTICE_TIMELINE_TOUR_ID) return 'timeline';
 	if (tourId === PRACTICE_LIVE_CHAT_TOUR_ID) return 'liveChat';
 	if (tourId === PRACTICE_GROUP_CIRCLE_TOUR_ID) return 'groupCircle';
 	if (tourId === PRACTICE_TEAM_DISCUSSION_TOUR_ID) return 'teamDiscussion';

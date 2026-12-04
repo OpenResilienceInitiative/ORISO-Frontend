@@ -19,6 +19,7 @@ import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
@@ -241,6 +242,8 @@ export const CompactEmptyComposer: Story = {
 		await waitFor(() =>
 			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
+		// Product owner, 03.12.2026: the bar is one row above the text.
+		await expectToolbarAboveText(shell);
 		expect(
 			shell.classList.contains('textarea__wrapper-send-message--selected')
 		).toBe(true);
@@ -828,7 +831,7 @@ export const TemporaryGuestAskedBeforeFirstMessage: Story = {
 };
 
 export const LongMessageAutoGrow: Story = {
-	name: 'Long message (auto-grows to 14 lines)',
+	name: 'Long message (auto-grows to 6 lines, then scrolls inside)',
 	render: () => <ComposerShell shellHeight={852} />,
 	play: async ({ canvasElement }) => {
 		const editor = await waitFor(() => {
@@ -846,20 +849,29 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + 122 px of
-		// chrome (dock, toolbar strip, insets, borders) = 396 px — was 436
-		// with the 16 px / 22.4 px line. T41: the card is a real 852 px one,
-		// so the timeline floor (`MIN_TIMELINE_VISIBLE`) leaves those 14
-		// lines room; in a shorter card the floor wins and the composer
-		// stops earlier — which is the point of it.
+		// Product owner, 03.12.2026 (P0, like Slack): 6 lines × 19.6 px
+		// (14 px × 1.4) + 122 px of chrome (dock, toolbar strip, insets,
+		// borders) = 240 px — it grew to 14 lines (396 px) before. The rest
+		// of the 20 lines scrolls inside the field, the newest line in view.
 		await waitFor(() => {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message'
 			);
 			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				396
+				240
 			);
 		});
+		const scroller = editor.closest<HTMLElement>(
+			'.tiptap-composer__content'
+		);
+		const scrolling = [editor, scroller].find(
+			(node) => node && node.scrollHeight > node.clientHeight + 1
+		);
+		await expect(
+			scrolling,
+			'the long text scrolls inside the field'
+		).toBeTruthy();
+		await waitFor(() => expect(scrolling!.scrollTop).toBeGreaterThan(0));
 	}
 };
 
@@ -1235,6 +1247,77 @@ export const GroupChat: Story = {
 			roomMembers={storybookGroupRoomMembers}
 		/>
 	)
+};
+
+export const GroupComposerShortVisualViewport: Story = {
+	...GroupChat,
+	name: 'Group composer stays within a short visual viewport',
+	globals: phone390Globals,
+	beforeEach: () => {
+		const viewport = window.visualViewport;
+		return () => {
+			if (!viewport) return;
+			delete (viewport as { height?: number }).height;
+			viewport.dispatchEvent(new Event('resize'));
+		};
+	},
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const viewport = window.visualViewport;
+		if (!viewport) throw new Error('This story needs the visual viewport');
+		const audience = await waitFor(() => {
+			const selector = canvasElement.querySelector<HTMLElement>(
+				'.textarea__audienceSelector'
+			);
+			expect(selector).toBeVisible();
+			return selector!;
+		});
+		const shell = audience.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const editor = await canvas.findByRole('textbox');
+		await userEvent.click(editor);
+		await userEvent.keyboard('Draft above the keyboard');
+
+		// Simulate a phone keyboard without changing the layout viewport.
+		const visibleHeight = 180;
+		const heightLimit = Math.round(
+			visibleHeight * COMPOSER_MAX_VIEWPORT_FRACTION
+		);
+		Object.defineProperty(viewport, 'height', {
+			configurable: true,
+			get: () => visibleHeight
+		});
+		viewport.dispatchEvent(new Event('resize'));
+		await waitFor(() => {
+			const card = shell.getBoundingClientRect();
+			expect(card.height).toBeLessThanOrEqual(heightLimit);
+			expect(audience.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				card.bottom + 1
+			);
+
+			const line = editor.querySelector('p')!;
+			const lineHeight = Number.parseFloat(
+				getComputedStyle(line).lineHeight
+			);
+			const editorRect = editor.getBoundingClientRect();
+			expect(editorRect.height).toBeGreaterThanOrEqual(lineHeight);
+			const toolButtons = shell.querySelectorAll(
+				'.textarea__figmaToolbar .composerToolbar__button'
+			);
+			expect(toolButtons.length).toBeGreaterThan(0);
+			for (const button of toolButtons) {
+				expect(
+					button.getBoundingClientRect().bottom
+				).toBeLessThanOrEqual(editorRect.top);
+			}
+		});
+		await userEvent.click(editor);
+		await expect(editor).toHaveFocus();
+		const line = editor.querySelector('p')!;
+		window.getSelection()?.collapse(line, line.childNodes.length);
+		await userEvent.keyboard('!');
+		await expect(editor).toHaveTextContent('Draft above the keyboard!');
+	}
 };
 
 /** Production caller: both split segments must return focus after Escape. */
@@ -1938,7 +2021,10 @@ export const VoiceNoteIdle: Story = {
 };
 
 export const VoiceNoteRecording: Story = {
-	name: 'Voice note — recording (Stop, Cancel; Send disabled)',
+	// Product owner, 03.12.2026: Send stays live while recording; pressing it
+	// stops the take and sends it straight away (the Stop button still opens
+	// the review).
+	name: 'Voice note — recording (Stop, Cancel; Send ready)',
 	beforeEach: installFakeMicrophone,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1952,7 +2038,7 @@ export const VoiceNoteRecording: Story = {
 					name: /Nachricht senden|Send message/
 				}) as HTMLButtonElement
 			).disabled
-		).toBe(true);
+		).toBe(false);
 	}
 };
 

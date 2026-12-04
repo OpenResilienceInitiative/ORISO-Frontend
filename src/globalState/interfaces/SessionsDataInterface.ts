@@ -23,6 +23,16 @@ export interface ListItemInterface {
 	user?: SessionUserInterface;
 	language?: string;
 	latestMessage?: string;
+	/**
+	 * Live-chat queue entries only (ORISO-UserService#1862): the waiting guest
+	 * is asleep (no longer on the waiting page) and how long the place is held.
+	 */
+	queuePresence?: LiveChatQueuePresence;
+}
+
+export interface LiveChatQueuePresence {
+	asleep: boolean;
+	secondsUntilRemoved: number;
 }
 
 export interface SessionConsultantInterface {

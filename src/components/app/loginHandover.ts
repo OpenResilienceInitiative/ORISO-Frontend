@@ -3,9 +3,15 @@ import {
 	readLoginCurtain,
 	type LoginHandoverCurtain
 } from './loginHandoverCurtain';
+import {
+	displayStorageKey,
+	parseDisplayPreferences
+} from '../../features/personal-display/preferences';
+import { getAuthenticatedPreferenceIdentity } from '../../utils/authenticatedTenant';
 
 export {
 	captureLoginCurtain,
+	settleLoginStage,
 	type LoginHandoverCurtain
 } from './loginHandoverCurtain';
 
@@ -35,8 +41,12 @@ export const LOGIN_HANDOVER_MAX_AGE_MS = 30_000;
 /** The still `app.html` paints during the document load. */
 export const LOGIN_HANDOVER_SPLASH_ID = 'loginHandoverSplash';
 
+/** The colour scheme the app opens in: the person's saved one (#2774). */
+export type LoginHandoverScheme = 'light' | 'dark';
+
 interface StoredHandover {
 	at: number;
+	scheme?: LoginHandoverScheme;
 	curtain?: LoginHandoverCurtain;
 	background?: string;
 	animation?: { src: string; rect: SnapshotRect };
@@ -62,9 +72,12 @@ export const readPendingLoginHandover = (
 		if (typeof parsed?.at !== 'number') return null;
 		const age = now - parsed.at;
 		if (age < 0 || age >= LOGIN_HANDOVER_MAX_AGE_MS) return null;
-		const { curtain, ...rest } = parsed;
+		const { curtain, scheme, ...rest } = parsed;
 		const appearance = readLoginCurtain(curtain);
-		return appearance ? { ...rest, curtain: appearance } : rest;
+		const known = scheme === 'light' || scheme === 'dark' ? { scheme } : {};
+		return appearance
+			? { ...rest, ...known, curtain: appearance }
+			: { ...rest, ...known };
 	} catch {
 		return null;
 	}
@@ -81,6 +94,37 @@ let sourceCurtain: LoginHandoverCurtain | undefined;
  */
 export const getContinuedLoginHandoverLabel = () =>
 	pendingOnLoad?.label?.text || undefined;
+
+let handoverScheme: LoginHandoverScheme | undefined;
+
+const systemScheme = (): LoginHandoverScheme =>
+	window.matchMedia?.('(prefers-color-scheme: dark)').matches
+		? 'dark'
+		: 'light';
+
+/**
+ * Reads the person's saved colour scheme as soon as the token names them, so
+ * `persistLoginHandover` can hand it to the app document: `app.html` paints
+ * the app's shell in it from the first frame. The app itself only knows it
+ * once it has mounted and hashed its storage key (#2774). "System" and no
+ * saved choice both mean the system's scheme.
+ */
+export const rememberLoginHandoverScheme = async () => {
+	handoverScheme = undefined;
+	try {
+		const identity = getAuthenticatedPreferenceIdentity();
+		const saved = identity
+			? parseDisplayPreferences(
+					window.localStorage.getItem(
+						await displayStorageKey(identity)
+					)
+				).scheme
+			: 'system';
+		handoverScheme = saved === 'system' ? systemScheme() : saved;
+	} catch {
+		handoverScheme = systemScheme();
+	}
+};
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((listener) => listener());
@@ -112,14 +156,25 @@ let contentSeen = false;
 let finishRequested = false;
 let finishGrace = 0;
 let finishCap = 0;
+let finishSettle = 0;
 
 /**
  * How long after "ready" the first content may take to mount and register
  * (the session list mounted 19 ms after it on Dev, behind a route change).
  */
 export const LOGIN_HANDOVER_CONTENT_GRACE_MS = 250;
-/** Content is never worth waiting for longer than this after "ready". */
-export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 4_000;
+/**
+ * Content is never worth waiting for longer than this after "ready". The
+ * sign scene runs meanwhile; on a slow phone the previews took over 8 s to
+ * decrypt (#2774), and an earlier opening showed them change.
+ */
+export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 15_000;
+/**
+ * Holds hand over to each other while content settles: one card lets go a
+ * moment before the next one registers (#2774). The screen ends only after
+ * this long without any.
+ */
+export const LOGIN_HANDOVER_SETTLE_MS = 300;
 
 const clearFinish = () => {
 	finishRequested = false;
@@ -127,13 +182,25 @@ const clearFinish = () => {
 	if (typeof window === 'undefined') return;
 	window.clearTimeout(finishGrace);
 	window.clearTimeout(finishCap);
+	window.clearTimeout(finishSettle);
 	finishGrace = 0;
 	finishCap = 0;
+	finishSettle = 0;
 };
 
+const isFinished = () => finishRequested && !finishGrace && holds.size === 0;
+
 const endIfFinished = () => {
-	if (finishRequested && !finishGrace && holds.size === 0)
-		clearLoginHandover(true);
+	if (!isFinished()) {
+		window.clearTimeout(finishSettle);
+		finishSettle = 0;
+		return;
+	}
+	if (finishSettle) return;
+	finishSettle = window.setTimeout(() => {
+		finishSettle = 0;
+		if (isFinished()) clearLoginHandover(true);
+	}, LOGIN_HANDOVER_SETTLE_MS);
 };
 
 /** The credentials were accepted: cover the login page from now on. */
@@ -190,10 +257,11 @@ export const finishLoginHandover = () => {
 	}
 	if (finishRequested) return;
 	finishRequested = true;
-	finishCap = window.setTimeout(
-		() => clearLoginHandover(true),
-		LOGIN_HANDOVER_FINISH_MAX_WAIT_MS
-	);
+	finishCap = window.setTimeout(() => {
+		// Keys only (e.g. "sessionPreview:«r4»"), never content.
+		console.warn('[loginHandover] opened before', [...holds].join(', '));
+		clearLoginHandover(true);
+	}, LOGIN_HANDOVER_FINISH_MAX_WAIT_MS);
 	finishGrace = window.setTimeout(() => {
 		finishGrace = 0;
 		endIfFinished();
@@ -259,12 +327,14 @@ const snapshotHandoverScreen = (): Omit<StoredHandover, 'at'> => {
 export const persistLoginHandover = () => {
 	const storage = getStorage();
 	const at = Date.now();
+	const scheme = handoverScheme ?? systemScheme();
 	if (sourceCurtain) {
 		try {
 			storage?.setItem(
 				LOGIN_HANDOVER_STORAGE_KEY,
 				JSON.stringify({
 					at,
+					scheme,
 					background: sourceCurtain.panelColor,
 					curtain: sourceCurtain
 				})
@@ -278,7 +348,7 @@ export const persistLoginHandover = () => {
 	try {
 		storage?.setItem(
 			LOGIN_HANDOVER_STORAGE_KEY,
-			JSON.stringify({ at, ...snapshot })
+			JSON.stringify({ at, scheme, ...snapshot })
 		);
 	} catch {
 		try {
@@ -345,6 +415,7 @@ export const resetLoginHandoverForTests = (value = false) => {
 	holds.clear();
 	clearFinish();
 	sourceCurtain = undefined;
+	handoverScheme = undefined;
 	active = value;
 	emit();
 };

@@ -41,6 +41,8 @@ export interface ScriptTexts {
 	supervisorReply: string;
 	erstantwortGreeting: string;
 	acceptedCaseCounsellorMessage: string;
+	/** The counsellor's unsent practice draft to the asker (FE#2545). */
+	counsellorDraft: string;
 }
 
 export interface ScriptNames {
@@ -97,6 +99,10 @@ export const createScriptEngine = ({
 	const cast = {
 		asker: person('asker', t('practiceScript.cast.asker')),
 		colleague: person('colleague', t('practiceScript.cast.colleague')),
+		colleagueClient: person(
+			'colleagueClient',
+			t('practiceScript.cast.colleagueClient')
+		),
 		supervisor: person('supervisor', t('practiceScript.cast.supervisor')),
 		secondSupervisor: person(
 			'secondSupervisor',
@@ -111,7 +117,8 @@ export const createScriptEngine = ({
 		erstantwortGreeting: t('practiceScript.erstantwort.greeting'),
 		acceptedCaseCounsellorMessage: t(
 			'practiceScript.counsellor.acceptedCaseMessage'
-		)
+		),
+		counsellorDraft: t('practiceScript.counsellor.draft')
 	};
 	const names: ScriptNames = {
 		agency: t('practiceScript.names.agency'),

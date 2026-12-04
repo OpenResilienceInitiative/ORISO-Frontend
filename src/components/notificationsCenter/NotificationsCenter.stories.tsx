@@ -1322,9 +1322,9 @@ export const GroupWithHistoryError: Story = {
 
 /**
  * FE#1952: someone opened the counsellor's video direct link and knocks. The
- * entry rings with the call tone (covered by tests, not visible here); one
- * click starts the call of that conversation (covered by
- * `NotificationsCenter.knockCall.test.tsx`).
+ * entry rings with the call tone (covered by tests, not visible here); a
+ * click on the card previews it, and "Join" starts the call of that
+ * conversation (covered by `NotificationsCenter.knockCall.test.tsx`).
  */
 export const KnockOnDirectLink: Story = {
 	// #2226: the knock card shows its conversation, which resolves the

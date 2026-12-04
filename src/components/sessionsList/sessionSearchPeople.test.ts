@@ -15,6 +15,7 @@ import {
 	lookupTermsOf,
 	roleOfSearchWord,
 	sessionMatchesSearchText,
+	searchTextMatches,
 	textAxisQuery,
 	SessionSearchPeopleLabels
 } from './sessionSearchPeople';
@@ -575,5 +576,65 @@ describe('encoded client names in the session list (FE#1725)', () => {
 		expect(sessionMatchesSearchText(item, undefined, 'agency_admin1')).toBe(
 			true
 		);
+	});
+});
+
+describe('a literal "+" in the search text (review of #2773)', () => {
+	it('matches the text with its "+", not each half alone', () => {
+		expect(
+			searchTextMatches('anna+test@mail.de', 'anna+test@mail.de')
+		).toBe(true);
+		expect(searchTextMatches('anna and test', 'anna+test')).toBe(false);
+		expect(searchTextMatches('Tel. +49 170', '+49 170')).toBe(true);
+	});
+});
+
+describe('refined search: terms joined by "+" all narrow (FE#2718)', () => {
+	it('keeps a case only when every term matches it', () => {
+		const item = sessionWithBoth();
+		expect(
+			sessionMatchesSearchText(
+				item,
+				undefined,
+				'iene + Ingrid Koschmider'
+			)
+		).toBe(true);
+		expect(
+			sessionMatchesSearchText(item, undefined, 'iene + Marge Simpson')
+		).toBe(false);
+	});
+
+	it('a role word as one term keeps the cases with that role', () => {
+		expect(
+			sessionMatchesSearchText(
+				sessionWithBoth(),
+				undefined,
+				'30232 + Berater:in',
+				{ roleLabels: labels }
+			)
+		).toBe(true);
+	});
+
+	it('every term narrows the People panel, too', () => {
+		expect(
+			searchTextMatches('ingrid koschmider mainz', 'ingrid + mainz')
+		).toBe(true);
+		expect(
+			searchTextMatches('ingrid koschmider mainz', 'ingrid + bingen')
+		).toBe(false);
+	});
+
+	it('a term naming a picked person stops narrowing, the others stay', () => {
+		expect(
+			textAxisQuery('Ingrid + 30232', [{ name: 'Ingrid Koschmider' }])
+		).toBe('30232');
+		expect(
+			textAxisQuery('30232 + Mainz', [{ name: 'Ingrid Koschmider' }])
+		).toBe('30232 + Mainz');
+		expect(
+			textAxisQuery('Ingrid + Koschmider', [
+				{ name: 'Ingrid Koschmider' }
+			])
+		).toBe('');
 	});
 });

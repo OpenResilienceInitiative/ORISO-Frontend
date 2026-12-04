@@ -1,3 +1,4 @@
+import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -161,4 +162,22 @@ export const AutoAccept: StoryObj = {
 			)
 		).toBeTruthy();
 	}
+};
+export const EditTeam: Story = {
+	render: () => (
+		<EditMeetingDialog
+			now={STORY_NOW}
+			colleagues={COLLEAGUES}
+			entries={[]}
+			ownerId={ME}
+			slot={{
+				start: new Date(STORY_NOW.getTime() + 86400000),
+				end: new Date(STORY_NOW.getTime() + 90000000),
+				kind: 'video'
+			}}
+			initialIds={COLLEAGUES.slice(0, 2).map((c) => c.id)}
+			onSave={fn()}
+			onClose={fn()}
+		/>
+	)
 };

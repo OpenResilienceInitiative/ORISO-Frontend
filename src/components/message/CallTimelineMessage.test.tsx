@@ -29,6 +29,7 @@ import {
 	ActiveSessionContext,
 	type ExtendedSessionInterface
 } from '../../globalState';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 
 /** The running call a knock from the card records for a reload. */
 const joinCallRef = {
@@ -259,6 +260,73 @@ it('titles the card with the call type and the conversation topic (#2237)', () =
 	);
 	expect(
 		screen.getByText('message.callLifecycle.type.audio · Schulden')
+	).toBeTruthy();
+});
+
+/*
+ * V-W2 (Dev flow test, 1 Dec 2026): in the English interface the ended card
+ * said "Video call · Schulden" while the chat header said "Debt". The session
+ * only embeds the raw (German) topic name; the loaded topic list names the
+ * topic in the reader's language, so the card takes the title from there.
+ */
+const endedCall: CallLifecycleMessage = {
+	callId: 'translated-topic-call',
+	roomRef: '!source:example',
+	callRoomId: '!media:example',
+	callType: 'video',
+	state: 'ended',
+	participants: []
+};
+
+const renderWithTopics = (
+	item: Record<string, unknown>,
+	topics: Record<string, unknown>[]
+) =>
+	render(
+		<TopicsContext.Provider
+			value={{ topics: topics as never, refreshTopics: () => {} }}
+		>
+			<ActiveSessionContext.Provider
+				value={{ activeSession: { item } } as never}
+			>
+				<CallTimelineMessage call={endedCall} />
+			</ActiveSessionContext.Provider>
+		</TopicsContext.Provider>
+	);
+
+it("names the topic in the reader's language, not with the raw session name (V-W2)", () => {
+	ui.language = 'en';
+	renderWithTopics({ topic: { id: 14, name: 'Schulden' } }, [
+		{
+			id: 14,
+			name: 'Debt',
+			slug: 'debt',
+			icon: '/service/topic/public/icons/t-05-schulden.png'
+		}
+	]);
+	expect(
+		screen.getByText('message.callLifecycle.type.video · Debt')
+	).toBeTruthy();
+});
+
+it('finds the topic through mainTopicId when the session embeds no id (V-W2)', () => {
+	renderWithTopics({ topic: { name: 'Schulden' }, mainTopicId: 14 }, [
+		{
+			id: 14,
+			name: 'Debt',
+			slug: 'debt',
+			icon: '/service/topic/public/icons/t-05-schulden.png'
+		}
+	]);
+	expect(
+		screen.getByText('message.callLifecycle.type.video · Debt')
+	).toBeTruthy();
+});
+
+it('keeps the raw session topic name when the topic list does not know it (V-W2)', () => {
+	renderWithTopics({ topic: { id: 99, name: 'Schulden' } }, []);
+	expect(
+		screen.getByText('message.callLifecycle.type.video · Schulden')
 	).toBeTruthy();
 });
 

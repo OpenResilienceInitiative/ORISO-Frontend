@@ -95,6 +95,7 @@
 	overflow: hidden;
 	width: min(520px, calc(100vw - 24px));
 	height: min(320px, calc(100vh - 24px));
+	height: min(320px, calc(100dvh - 24px));
 	display: flex;
 	flex-direction: column;
 	position: relative;
@@ -329,6 +330,58 @@
 	}
 }
 
+/*
+ * Where the call asks for it (`org.oriso.call.host_share_place: header`):
+ * in its compact header, right of its ⋮, in the 44px place it keeps free
+ * (ElementCall `.hostShareSlot`, Frank 3 Dec). 12px from the top; 16px + the
+ * call's minimise circle (44px + 8px) from the right with host chrome, else
+ * left of this host's own corner buttons. Drawn as the call's outlined
+ * circles, in "difference" so it reads on the light audio and the dark
+ * video header.
+ */
+.element-call-share--header {
+	top: 12px;
+	left: auto;
+	right: calc(16px + 96px);
+	mix-blend-mode: difference;
+
+	.callShare__trigger {
+		height: 44px;
+		width: 44px;
+	}
+
+	.callShare__triggerInner {
+		background: transparent;
+
+		/* As quiet as the call's own ⋮ ring at standard contrast. */
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		box-sizing: border-box;
+		color: var(--call-control-fg);
+		height: 44px;
+		width: 44px;
+
+		svg {
+			height: 20px;
+			width: 20px;
+		}
+	}
+
+	.callShare__trigger:hover .callShare__triggerInner,
+	.callShare__trigger--active .callShare__triggerInner {
+		background: rgba(255, 255, 255, 0.14);
+	}
+}
+
+/* Medium and high contrast: the call's rings are stronger too. */
+.element-call-share--header.element-call-share--strong
+	.callShare__triggerInner {
+	border-color: rgba(255, 255, 255, 0.45);
+}
+
+.group-call-widget--host-chrome .element-call-share--header {
+	right: calc(16px + 44px + 8px);
+}
+
 .element-call-drag-handle {
 	position: absolute;
 	top: 0;
@@ -358,6 +411,12 @@
 	}
 }
 
+/*
+ * ElementCall#208: `vh` on iOS Safari is the tall viewport with the browser
+ * bars hidden, so the bars covered the call's own toolbar (mute, hang up).
+ * `dvh` is the viewport as it is now; the `vh` line before stays for browsers
+ * without it. Every call-panel height below follows that pair.
+ */
 @media (width <= 640px) {
 	.group-call-widget {
 		border-radius: 12px;
@@ -367,6 +426,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
@@ -380,6 +440,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
@@ -508,6 +569,7 @@
 	.element-call-container {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 	}
 
@@ -561,7 +623,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: var(--call-control-size);
+
+	/* #2793: room for a 44px button (the "More" button's size) with a margin. */
+	height: var(--call-float-bar-size, 52px);
 
 	/* Below the call, on the page: the scheme's surface and neutral grip. */
 	--call-control-fg: var(--m3-on-surface, #1b1b1c);
@@ -597,21 +661,66 @@
 }
 
 .element-call-float-full {
+	/*
+	 * #2793: as large as the conversation's "More" button (44px, its ring and
+	 * surface), so it is a real touch target, not a 28px dot in the corner.
+	 */
 	position: absolute;
-	top: 2px;
+	top: 50%;
 	right: 8px;
-	width: 28px;
-	height: 28px;
-	border: none;
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid
+		var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 	border-radius: 50%;
-	background: var(--call-control-subtle-bg);
+	background: var(--m3-surface-container-lowest, #fff);
 	color: var(--call-control-fg);
-	font-size: 14px;
 	cursor: pointer;
+
+	svg {
+		width: 24px;
+		height: 24px;
+	}
 
 	&:hover {
 		background: var(--call-control-bg-hover);
 	}
 
 	@include call-control-focus;
+}
+
+/*
+ * #2793: an audio call (nobody's camera on, no screen shared) floats as the
+ * compact strip at the top — the other person's voice strip and the bar —
+ * not as half the screen. The call keeps the large panel's size inside, so
+ * its strip stays where it is; the frame only shows its top. It grows back
+ * as soon as the call shows a picture.
+ */
+.group-call-widget--floating.group-call-widget--compact-audio {
+	--call-compact-strip-height: 92px;
+
+	.element-call-container {
+		height: calc(
+			var(--call-compact-strip-height) + var(--call-float-bar-size, 52px)
+		);
+	}
+
+	.element-call-iframe {
+		flex: none;
+		height: 50vh;
+		height: 50dvh;
+	}
+
+	.element-call-float-bar {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+	}
 }

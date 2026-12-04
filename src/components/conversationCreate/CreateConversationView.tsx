@@ -1,3 +1,5 @@
+import { M3Dialog } from '../m3Dialog/M3Dialog';
+import dayjs from 'dayjs';
 import * as React from 'react';
 import {
 	useCallback,
@@ -73,6 +75,7 @@ import { DirectLinkShareDialog } from './directLink/DirectLinkShareDialog';
 import {
 	formatPresetRange,
 	fromInvitationPresetState,
+	fromCirclePresetState,
 	fromOpenLinkPresetState,
 	readPresetRouterState,
 	MEDIUM_FOR_KIND
@@ -134,7 +137,73 @@ const prefersReducedMotion = () =>
 
 const consultantConversationList = '/sessions/consultant/sessionView';
 
+export type CalendarCircleDraft = {
+	names: string[];
+	slot?: { start: Date; end: Date };
+};
+export function CalendarCircleSettings({
+	agencies,
+	draft,
+	close,
+	back,
+	onSubmittingChange
+}: {
+	agencies: AgencyFormatSource[];
+	draft: CalendarCircleDraft;
+	close: () => void;
+	back: () => void;
+	onSubmittingChange: (pending: boolean) => void;
+}) {
+	return (
+		<CreateConversationFlow
+			agencyFormats={agencies}
+			calendar={{ ...draft, close, back, onSubmittingChange }}
+		/>
+	);
+}
+export function CalendarCircle({
+	agencies,
+	draft,
+	close
+}: {
+	agencies: AgencyFormatSource[];
+	draft: CalendarCircleDraft;
+	close: () => void;
+}) {
+	const { t } = useTranslation();
+	const { untilM } = useResponsive();
+	const [submitting, setSubmitting] = useState(false);
+	return (
+		<M3Dialog
+			open
+			title={t('groupChat.circle.title')}
+			closeLabel={t('app.close')}
+			width={680}
+			onClose={() => {
+				if (!submitting) close();
+			}}
+			{...(untilM
+				? { motion: 'bottom-sheet' as const, bottomSheet: true }
+				: {})}
+		>
+			<CreateConversationFlow
+				agencyFormats={agencies}
+				calendar={{
+					...draft,
+					close,
+					onSubmittingChange: setSubmitting
+				}}
+			/>
+		</M3Dialog>
+	);
+}
 interface CreateConversationFlowProps {
+	calendar?: CalendarCircleDraft & {
+		close: () => void;
+		/** Back to the "Neu" choice; the dialog's own close is enough else. */
+		back?: () => void;
+		onSubmittingChange: (pending: boolean) => void;
+	};
 	/** The counsellor's agencies with their effective group-chat settings. */
 	agencyFormats: AgencyFormatSource[];
 	/** The route passes an edit session only after checking its scope and owner. */
@@ -142,6 +211,7 @@ interface CreateConversationFlowProps {
 }
 
 const CreateConversationFlow = ({
+	calendar,
 	agencyFormats,
 	editSession
 }: CreateConversationFlowProps) => {
@@ -189,6 +259,12 @@ const CreateConversationFlow = ({
 		[invitationPreset, location.state]
 	);
 	const presetKind = invitationPreset?.kind ?? openLinkPreset?.kind;
+	/* FE#2744 *6: several advice seekers picked in the calendar's phone
+	   search — the Gesprächskreis opens with their names as a hint. */
+	const circlePreset = useMemo(
+		() => fromCirclePresetState(readPresetRouterState(location.state)),
+		[location.state]
+	);
 
 	const availability = getConversationFormatAvailability(
 		tenantData,
@@ -268,7 +344,7 @@ const CreateConversationFlow = ({
 	}, [editSession, userData?.userId]);
 
 	const [step, setStep] = useState<CreateStep>(() =>
-		isEditMode
+		calendar || isEditMode || (circlePreset && availability.circle)
 			? 'circle'
 			: (invitationPreset || openLinkPreset) && directLinkOffered
 				? 'directLink'
@@ -481,7 +557,16 @@ const CreateConversationFlow = ({
 		apiGetTenantConsultantList()
 			.then((consultants) => {
 				const currentUserId = userData?.userId;
-				const unique = consultants.reduce((acc, consultant) => {
+				// #2783: only colleagues of the circle's Beratungsstelle. A
+				// consultant without agency data is kept (older backend).
+				const ofAgency = consultants.filter(
+					(consultant) =>
+						!consultant.agencies?.length ||
+						consultant.agencies.some(
+							(agency) => agency.id === selectedAgency
+						)
+				);
+				const unique = ofAgency.reduce((acc, consultant) => {
 					if (
 						consultant.consultantId === currentUserId ||
 						acc.some(
@@ -639,6 +724,7 @@ const CreateConversationFlow = ({
 		() =>
 			agencies.map((agency) => ({
 				id: agency.id,
+				name: agency.name,
 				topicIds: getAgencyTopicIds([agency], agency.id) ?? []
 			})),
 		[agencies]
@@ -951,6 +1037,55 @@ const CreateConversationFlow = ({
 		return <Navigate to={consultantGroupChatPath(editChatId)} replace />;
 	}
 
+	const circleForm = (
+		<CircleSettingsView
+			agencyOptions={agencyOptionsFor('circle')}
+			selectedAgency={selectedAgency}
+			onAgencyChange={setSelectedAgency}
+			activeLanguages={activeLanguages}
+			translationAvailable={isGroupChatTranslationAvailable(tenantData)}
+			prefill={
+				isEditMode
+					? editPrefill
+					: calendar?.slot
+						? {
+								startDate: dayjs(calendar.slot.start).format(
+									'YYYY-MM-DD'
+								),
+								startTime: dayjs(calendar.slot.start).format(
+									'HH:mm'
+								),
+								duration: dayjs(calendar.slot.end).diff(
+									calendar.slot.start,
+									'minute'
+								),
+								repeatCount: 1
+							}
+						: circlePrefill
+			}
+			topicOptions={topicOptions.length ? topicOptions : undefined}
+			editChatId={editChatId}
+			people={people}
+			compact={Boolean(calendar) || !fromL}
+			calendarDone={calendar?.close}
+			calendarBack={calendar?.back}
+			onSubmittingChange={calendar?.onSubmittingChange}
+			className={stepEnterClass.trim() || undefined}
+		/>
+	);
+	if (calendar)
+		return (
+			<div className="conversationCreate" style={{ height: 'auto' }}>
+				{calendar.names.length > 0 && (
+					<p>
+						{translate('groupChat.format.fromCalendarCircle', {
+							names: calendar.names.join(', ')
+						})}
+					</p>
+				)}
+				{circleForm}
+			</div>
+		);
 	return (
 		<div className="conversationCreate" ref={surfaceRef} onInput={onInput}>
 			<PanelHeader
@@ -958,24 +1093,19 @@ const CreateConversationFlow = ({
 				menuLabel={translate('groupChat.format.panelMenu')}
 				menuDisabled
 			/>
+			{step === 'circle' && circlePreset && !isEditMode && (
+				<p
+					className="conversationCreate__cardText"
+					aria-live="polite"
+					data-testid="circle-preset-note"
+				>
+					{translate('groupChat.format.fromCalendarCircle', {
+						names: circlePreset.names.join(', ')
+					})}
+				</p>
+			)}
 			{step === 'circle' ? (
-				<CircleSettingsView
-					agencyOptions={agencyOptionsFor('circle')}
-					selectedAgency={selectedAgency}
-					onAgencyChange={setSelectedAgency}
-					activeLanguages={activeLanguages}
-					translationAvailable={isGroupChatTranslationAvailable(
-						tenantData
-					)}
-					prefill={isEditMode ? editPrefill : circlePrefill}
-					topicOptions={
-						topicOptions.length ? topicOptions : undefined
-					}
-					editChatId={editChatId}
-					people={people}
-					compact={!fromL}
-					className={stepEnterClass.trim() || undefined}
-				/>
+				circleForm
 			) : step === 'directLink' ? (
 				<div
 					className={`conversationCreate__single${

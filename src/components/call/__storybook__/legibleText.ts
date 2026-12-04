@@ -8,7 +8,7 @@
  */
 type Rgba = [number, number, number, number];
 
-const parse = (value: string): Rgba | null => {
+export const parse = (value: string): Rgba | null => {
 	const rgb = /rgba?\(([^)]+)\)/.exec(value);
 	if (rgb) {
 		const [r, g, b, a = '1'] = rgb[1].split(/[\s,/]+/).filter(Boolean);
@@ -36,7 +36,7 @@ const over = (top: Rgba, under: Rgba): Rgba => {
 };
 
 /** Composite both pixels through each ancestor's background and opacity group. */
-const renderedContrast = (element: Element, ink: Rgba): number => {
+export const renderedContrast = (element: Element, ink: Rgba): number => {
 	let foreground = ink;
 	let background: Rgba = [0, 0, 0, 0];
 	for (let node: Element | null = element; node; node = node.parentElement) {

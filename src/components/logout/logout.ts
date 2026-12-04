@@ -1,4 +1,5 @@
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
+import { clearDraftAuthSessionCache } from '../../services/draftAuthSession';
 import { clearSecretStorageKeys } from '../../services/matrixKeyBackupService';
 import { clearRecoveryRuntimeState } from '../../services/recoveryReminderState';
 import { apiKeycloakLogout } from '../../api/apiLogoutKeycloak';
@@ -202,6 +203,7 @@ export const teardownPeerLocalSession = (): void => {
 		// The peer document is leaving even if its Matrix client fails to stop.
 	}
 	clearTabSessionRuntime();
+	clearDraftAuthSessionCache();
 };
 
 /**
@@ -236,6 +238,7 @@ export const teardownLocalSession = (): void => {
 		localStorage.removeItem(key);
 	});
 	removeAllCookies();
+	clearDraftAuthSessionCache();
 	removeTokenExpiryFromLocalStorage();
 	// #1071: counselling agencies share browser profiles, so nothing
 	// user-scoped may outlive sign-out. Runs after the pre-logout draft flush

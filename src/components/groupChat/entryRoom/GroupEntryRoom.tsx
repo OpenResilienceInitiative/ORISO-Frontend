@@ -31,6 +31,11 @@ import { GroupWaitingRoom } from './GroupWaitingRoom';
 import { getGroupWaitingRoomTopic } from './groupWaitingRoomData';
 import { useGroupWaitingRoomSchedule } from './useGroupWaitingRoomSchedule';
 import { useGroupWaitingAdmission } from '../waitingAdmission/useGroupWaitingAdmission';
+import {
+	JOIN_REFUSAL_TEXT,
+	joinRefusalOf,
+	type JoinRefusal
+} from '../joinRefusal';
 import { markCallAutoJoin } from '../waitingAdmission/callAutoJoin';
 import { useAfterDelay } from '../waitingAdmission/useAfterDelay';
 import { askCallDevicesWhileWaiting } from '../waitingAdmission/askCallDevices';
@@ -157,11 +162,16 @@ const ClientGroupEntryRoom = () => {
 	const { session, ready, reload } = useGroupChatSession(chatId);
 	const [joinBusy, setJoinBusy] = useState(false);
 	const [joinFailed, setJoinFailed] = useState(false);
+	/* Dev, 4 Dec 2026: a refusal that is no error says what is true. */
+	const [joinRefusal, setJoinRefusal] = useState<JoinRefusal>();
+	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
+	const [admissionAttempt, setAdmissionAttempt] = useState(0);
 	// #1923: a moderator banned this person; joining again cannot work.
 	const [removed, setRemoved] = useState(false);
 
 	const item = session?.item;
 	const active = Boolean(item?.active);
+	const callGroup = item?.modality === 'VIDEO' || item?.modality === 'AUDIO';
 	const callerBan = useGroupCallerBan({
 		askerId: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
 			? userData.userId
@@ -171,7 +181,8 @@ const ClientGroupEntryRoom = () => {
 		active
 	});
 	const isRemoved = removed || callerBan === 'BANNED';
-	const joinBlocked = isRemoved || callerBan === 'PENDING';
+	const noAccess = joinRefusal === 'noAccess';
+	const joinBlocked = isRemoved || noAccess || callerBan === 'PENDING';
 
 	useEffect(() => {
 		if (!item?.id) {
@@ -201,7 +212,7 @@ const ClientGroupEntryRoom = () => {
 		groupChatRulesTranslations: item?.groupChatRulesTranslations
 	});
 
-	const { plannedStart, upcomingDates, series, durationMinutes } =
+	const { plannedStart, upcomingDates, series, durationMinutes, endsAt } =
 		useGroupWaitingRoomSchedule(item);
 
 	const join = useCallback(() => {
@@ -232,30 +243,52 @@ const ClientGroupEntryRoom = () => {
 				const notice = getCounsellingDpaNotification(error, t, {
 					groupJoin: true
 				});
+				const refusal = joinRefusalOf(error);
 				if (error?.message === FETCH_ERRORS.USER_BANNED_FROM_CHAT)
 					setRemoved(true);
 				else if (notice && notifications)
 					notifications.addNotification(notice);
-				else setJoinFailed(true);
+				else if (refusal === 'noAccess') {
+					setWaitingForAdmission(false);
+					setJoinRefusal(refusal);
+				} else if (refusal === 'admissionExpired' && callGroup) {
+					// Back into the waiting room: the moderator sees them again.
+					setJoinRefusal(refusal);
+					setWaitingForAdmission(true);
+					setAdmissionAttempt((attempt) => attempt + 1);
+				} else setJoinFailed(true);
 				setJoinBusy(false);
 				// The person stays: the closing animation need not wait for a chat.
 				return false;
 			});
-	}, [item, joinBusy, joinBlocked, navigate, session?.rid, notifications, t]);
+	}, [
+		item,
+		joinBusy,
+		joinBlocked,
+		callGroup,
+		navigate,
+		session?.rid,
+		notifications,
+		t
+	]);
 
 	/* ORISO-UserService#1747 (flow 2): an audio or video circle's link leads
 	   here, and the person knocks like everyone else (#2237): they agree,
 	   wait, and a moderator in the group's running call lets them in. Only
 	   then is the group joined, and its running call opens by itself
 	   (`callAutoJoin`). Text circles keep "agree and join". */
-	const callGroup = item?.modality === 'VIDEO' || item?.modality === 'AUDIO';
-	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
 	useGroupWaitingAdmission({
 		chatId,
 		enabled: callGroup && waitingForAdmission && !joinBlocked,
+		attempt: admissionAttempt,
 		onAdmitted: () => {
 			if (item?.id) markCallAutoJoin(item.id);
 			void join();
+		},
+		// Not invited: nobody would ever let the person in.
+		onRefused: () => {
+			setWaitingForAdmission(false);
+			setJoinRefusal('noAccess');
 		}
 	});
 	const waitedAMinute = useAfterDelay(
@@ -312,6 +345,7 @@ const ClientGroupEntryRoom = () => {
 				agencyName={agencyName}
 				agencyId={item.assignedAgencies?.[0]?.id}
 				plannedStart={plannedStart}
+				endsAt={endsAt}
 				upcomingDates={upcomingDates}
 				series={series}
 				durationMinutes={durationMinutes}
@@ -336,12 +370,14 @@ const ClientGroupEntryRoom = () => {
 				joinNotice={
 					isRemoved
 						? t('groupChat.removed.overlay.headline')
-						: joinFailed
-							? t(
-									'groupChat.joinError.overlay.headline',
-									'Der Beitritt hat nicht geklappt.'
-								)
-							: undefined
+						: joinRefusal
+							? t(JOIN_REFUSAL_TEXT[joinRefusal])
+							: joinFailed
+								? t(
+										'groupChat.joinError.overlay.headline',
+										'Der Beitritt hat nicht geklappt.'
+									)
+								: undefined
 				}
 			/>
 		</>

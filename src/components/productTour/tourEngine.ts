@@ -67,9 +67,23 @@ export const resolveTourSteps = (
 	if (!isTourAvailable(tour, ctx)) {
 		return [];
 	}
-	return tour.steps
-		.filter((step) => whenHolds(step.when, ctx))
-		.map(({ when: _when, ...step }) => step);
+	const available = tour.steps.filter((step) => whenHolds(step.when, ctx));
+	const availableIds = new Set(available.map(({ id }) => id));
+	return available.map(({ when: _when, ...step }) => {
+		if (!step.skipTo || availableIds.has(step.skipTo)) return step;
+		// If a feature-filtered destination is missing, continue at the
+		// first surviving step after that destination.
+		const destination = tour.steps.findIndex(
+			({ id }) => id === step.skipTo
+		);
+		const fallback =
+			destination < 0
+				? undefined
+				: tour.steps
+						.slice(destination + 1)
+						.find(({ id }) => availableIds.has(id))?.id;
+		return { ...step, skipTo: fallback };
+	});
 };
 
 export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
@@ -87,10 +101,14 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
 		}),
 		// Read by the tooltip: no Next on a self-advancing step, no Back after
 		// an action that cannot be undone.
-		...((step.advanceOn || step.hideBack || step.perspective) && {
+		...((step.advanceOn ||
+			step.hideBack ||
+			step.perspective ||
+			step.skipTo) && {
 			data: {
 				...(step.advanceOn && { advanceOn: step.advanceOn }),
 				...(step.hideBack && { hideBack: true }),
+				...(step.skipTo && { skipTo: step.skipTo }),
 				// The optional "how the other side sees it" button.
 				...(step.perspective && { perspective: step.perspective })
 			}

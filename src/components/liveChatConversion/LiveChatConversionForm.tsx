@@ -30,13 +30,19 @@ export const LiveChatConversionForm = ({
 	const [repeat, setRepeat] = useState('');
 	const tr = (key: string, fallback: string) =>
 		t(`liveChatConversion.${key}`, fallback);
-	const valid =
-		loginName.length > 0 && password.length >= 16 && password === repeat;
+	/* The button stays pressable and Enter submits (product owner, 4 Dec
+	   2026): with 15 characters the button was disabled, Enter did nothing
+	   and nothing said why. Now a try names what is missing. */
+	const [tried, setTried] = useState(false);
+	const tooShort = password.length < 16;
+	const mismatch = password !== repeat;
+	const valid = loginName.length > 0 && !tooShort && !mismatch;
 	return (
 		<Box
 			component="form"
 			onSubmit={(event) => {
 				event.preventDefault();
+				setTried(true);
 				if (valid && !busy) onSubmit(password);
 			}}
 			sx={{ maxWidth: 560, mx: 'auto', p: 3 }}
@@ -62,6 +68,7 @@ export const LiveChatConversionForm = ({
 					label={tr('password', 'Password')}
 					value={password}
 					onChange={(event) => setPassword(event.target.value)}
+					error={tried && tooShort}
 					helperText={tr('passwordHelp', 'At least 16 characters')}
 				/>
 				<OrisoTextField
@@ -70,17 +77,19 @@ export const LiveChatConversionForm = ({
 					label={tr('repeat', 'Repeat password')}
 					value={repeat}
 					onChange={(event) => setRepeat(event.target.value)}
+					error={tried && !tooShort && mismatch}
+					helperText={
+						tried && !tooShort && mismatch
+							? tr('repeatMismatch', 'The passwords do not match')
+							: undefined
+					}
 				/>
 				{error && (
 					<Alert severity="error" role="alert">
 						{error}
 					</Alert>
 				)}
-				<Button
-					variant="contained"
-					type="submit"
-					disabled={!valid || busy}
-				>
+				<Button variant="contained" type="submit" disabled={busy}>
 					{tr('submit', 'Create my account')}
 				</Button>
 			</Stack>

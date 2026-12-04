@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
 	draftChange: vi.fn(),
 	draftEnabled: vi.fn(),
 	encryptRoom: vi.fn().mockResolvedValue(undefined),
+	tenantSettings: vi.fn<() => Record<string, boolean>>(),
 	translate: (key: string) => key,
 	matrixService: { getClient: () => null }
 }));
@@ -53,7 +54,7 @@ vi.mock('../../globalState', async () => {
 			user: { grantedAuthorities?: string[] }
 		) => user?.grantedAuthorities?.includes(authority) || false,
 		getContact: () => ({ username: 'Counsellor' }),
-		useTenant: () => ({ settings: {} }),
+		useTenant: () => ({ settings: mocks.tenantSettings() }),
 		UserDataContext: react.createContext(null),
 		ActiveSessionContext: react.createContext(null),
 		SessionTypeContext: react.createContext(null),
@@ -137,7 +138,7 @@ const session = {
 	user: { username: 'client', sessionData: {} }
 };
 
-const Composer = () => (
+const Composer = ({ accent }: { accent?: 'supervision' } = {}) => (
 	<MemoryRouter>
 		<ActiveSessionContext.Provider
 			value={
@@ -167,6 +168,7 @@ const Composer = () => (
 						<MessageSubmitInterfaceComponent
 							placeholder="Message"
 							autoFocusEditor={false}
+							accent={accent}
 						/>
 					</E2EEContext.Provider>
 				</SessionTypeContext.Provider>
@@ -186,6 +188,7 @@ const originalMediaDevices = Object.getOwnPropertyDescriptor(
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.clearDraft.mockResolvedValue(undefined);
+	mocks.tenantSettings.mockReturnValue({});
 });
 afterEach(() => {
 	cleanup();
@@ -241,6 +244,44 @@ describe('composer media controls and practice mode (simulated voice, no attachm
 		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
 		expect(container.querySelector('input[type="file"]')).toBeNull();
+	});
+
+	it.each([
+		'featureMediaUploadEnabled',
+		'featureMediaUploadSupervisionChatsEnabled',
+		'featureVoiceMessagesEnabled',
+		'featureVoiceMessagesSupervisionChatsEnabled'
+	])('hides the Supervision practice microphone when %s is off', (flag) => {
+		mocks.tenantSettings.mockReturnValue({ [flag]: false });
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+
+		render(<Composer accent="supervision" />);
+
+		expect(screen.queryByRole('button', VOICE)).toBeNull();
+	});
+
+	it('simulates a permitted Supervision voice message without opening the microphone', () => {
+		mocks.tenantSettings.mockReturnValue({
+			featureVoiceMessagesOneOnOneChatsEnabled: false,
+			featureMediaUploadOneOnOneChatsEnabled: false
+		});
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		const getUserMedia = vi.fn();
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getUserMedia }
+		});
+
+		render(
+			<>
+				<Composer accent="supervision" />
+				<PracticeCallStartDialog />
+			</>
+		);
+		fireEvent.click(screen.getByRole('button', VOICE));
+
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(getUserMedia).not.toHaveBeenCalled();
 	});
 });
 

@@ -14,6 +14,32 @@ import {
 } from './matrixRustKeysQuery';
 import { retryRoomDecryptionFailures } from './matrixDecryptionRetry';
 
+
+/**
+ * A user whose identity changed since first seen and was not verified again —
+ * possibly someone who reset cross-signing with a stolen password. Errors
+ * count as changed: nothing goes to a user we cannot judge.
+ */
+const identityChangedUnverified = async (
+	crypto: { getUserVerificationStatus: (userId: string) => Promise<{
+		needsUserApproval: boolean;
+		wasCrossSigningVerified: () => boolean;
+		isCrossSigningVerified: () => boolean;
+	}> },
+	userId: string
+): Promise<boolean> => {
+	try {
+		const identity = await crypto.getUserVerificationStatus(userId);
+		return (
+			identity.needsUserApproval ||
+			(identity.wasCrossSigningVerified() &&
+				!identity.isCrossSigningVerified())
+		);
+	} catch {
+		return true;
+	}
+};
+
 export { isUndecryptedRoomEvent } from '../utils/matrixDecryptionFailure';
 
 const KEY_REQUEST_EVENT = 'org.oriso.room_history_key_request';
@@ -826,7 +852,19 @@ export class MatrixRoomHistoryKeyTransfer {
 				content.requester_user_id,
 				content.requester_device_id
 			);
-			if (!verification?.isVerified()) {
+			// #2783: a joined colleague's device its owner has cross-signed is
+			// trusted for history, as the SDK already trusts it for every new
+			// message (OnlySignedDevicesIsolationMode). Without this a late
+			// joiner of a team or supervision room never read the first
+			// message: counsellors have no way to write a reason. An owner
+			// whose identity changed unverified stays excluded, as below.
+			const signedByTrustedOwner =
+				verification?.signedByOwner === true &&
+				!(await identityChangedUnverified(
+					crypto,
+					content.requester_user_id
+				));
+			if (!verification?.isVerified() && !signedByTrustedOwner) {
 				// A device that logged in without keys (for example after a
 				// password reset) may still get them, but only when the person
 				// wrote why and a human on this side approves. Without a reason

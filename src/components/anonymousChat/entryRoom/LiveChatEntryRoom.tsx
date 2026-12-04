@@ -1,3 +1,4 @@
+import { useGuestResumeWindow } from '../../sessionCookie/guestResumeWindow';
 import { apiGetPublicTenantById } from '../../../api/apiGetTenantTheming';
 import type { TenantDataInterface } from '../../../globalState/interfaces';
 import { useTenant } from '../../../globalState/provider/TenantProvider';
@@ -18,6 +19,18 @@ import { LocaleContext } from '../../../globalState';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
+import {
+	useQueueInactivityWarning,
+	queueIdleSeconds,
+	useQueueReadyAnnouncement
+} from '../queuePresence/useQueueInactivityWarning';
+import { QueueIdleNotice } from '../queuePresence/QueueIdleNotice';
+import {
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../queuePresence/queueGuestPoll';
+import { isQueueGone, leaveExpiredQueue } from '../queuePresence/queueExpiry';
+import { QueueExpiredNotice } from '../queuePresence/QueueExpiredNotice';
 import { apiGetConsultantAvailability } from '../../../api/apiGetConsultantAvailability';
 import { apiGetConsentText } from '../../../api/apiGetConsentText';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
@@ -26,7 +39,8 @@ import { apiPutSessionData } from '../../../api/apiPutSessionData';
 import { isTakenGuestName } from '../../../api/apiRedeemInviteLink';
 import {
 	DepartmentConsentState,
-	resolveEntryRoomConsent
+	resolveEntryRoomConsent,
+	toDepartmentConsentState
 } from './entryRoomConsent';
 import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
@@ -251,6 +265,9 @@ const LiveChatEntryRoomContent = ({
 		if (confirmedName && sessionId !== null)
 			rememberConfirmedEntryName(sessionId, confirmedName);
 	}, [confirmedName, sessionId]);
+	/* 3 Dec 2026: a guest who closes the browser while waiting keeps their
+	   place for 15 minutes (`guestResumeWindow`). */
+	useGuestResumeWindow(stage === 'waiting' && sessionId !== null);
 	const [names, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
 	);
@@ -538,6 +555,11 @@ const LiveChatEntryRoomContent = ({
 			setStage('access');
 	}, [stage, available, availabilityUnknown]);
 
+	const queueInactivity = useQueueInactivityWarning(
+		stage === 'waiting' && !accepted && sessionId !== null
+	);
+	useQueueReadyAnnouncement(accepted);
+
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
 		if (stage !== 'waiting' || accepted || sessionId === null)
@@ -547,11 +569,17 @@ const LiveChatEntryRoomContent = ({
 		   feed the confirmed-zero rule non-consecutive samples (#1270). */
 		const pollOnce = createSingleFlightPoll();
 		const fetchPoll = (signal: AbortSignal) =>
-			apiGetAnonymousEnquiryDetails(sessionId, signal)
+			apiGetAnonymousEnquiryDetails(sessionId, signal, queueIdleSeconds())
 				.then((d) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (stop || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: d })) {
+						stop = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					if (typeof d?.peopleAhead === 'number')
 						setAhead(d.peopleAhead);
 					const nextAvailable =
@@ -576,13 +604,25 @@ const LiveChatEntryRoomContent = ({
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
 				})
-				.catch(() => undefined);
-		const refresh = () => pollOnce(fetchPoll);
-		refresh();
-		const timer = window.setInterval(refresh, POLL_MS);
+				.catch((error: Error) => {
+					// The access is deleted: the place ran out meanwhile.
+					if (stop || !isQueueGone({ error })) return;
+					stop = true;
+					void leaveExpiredQueue(sessionId);
+				});
+		// Hidden page: no sign of life, so the server calls the guest asleep
+		// after 15 seconds and the warning tells them (Staging demo, Dec 2026).
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: POLL_MS,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !stop) pollOnce(fetchPoll);
+				})
+		});
 		return () => {
 			stop = true;
-			window.clearInterval(timer);
+			stopPolling();
 		};
 	}, [stage, accepted, sessionId]);
 
@@ -596,17 +636,7 @@ const LiveChatEntryRoomContent = ({
 			apiGetConsentText(department.agencyId, department.topicId)
 				.then((result) => {
 					if (stop) return;
-					setDepartmentConsent(
-						result.status === 'ok'
-							? {
-									status: 'ok',
-									sentence:
-										result.consentText?.sentence ?? null,
-									versionId:
-										result.consentText?.versionId ?? null
-								}
-							: { status: 'unavailable' }
-					);
+					setDepartmentConsent(toDepartmentConsentState(result));
 				})
 				.catch(() => {
 					if (!stop) setDepartmentConsent({ status: 'unavailable' });
@@ -810,6 +840,15 @@ const LiveChatEntryRoomContent = ({
 					/>
 				)}
 			</EntryRoomView>
+			{/* Back here after being too long inactive in the queue. */}
+			<QueueExpiredNotice />
+			<QueueIdleNotice
+				notice={queueInactivity.notice}
+				minutesLeft={queueInactivity.minutesLeft}
+				muted={queueInactivity.muted}
+				onClose={queueInactivity.dismissNotice}
+				onToggleMute={queueInactivity.toggleMute}
+			/>
 		</EntryRoomShell>
 	);
 };

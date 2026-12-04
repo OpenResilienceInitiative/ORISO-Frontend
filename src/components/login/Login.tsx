@@ -8,8 +8,10 @@ import { autoLogin, redirectToApp } from '../registration/autoLogin';
 import {
 	beginLoginHandover,
 	captureLoginCurtain,
+	settleLoginStage,
 	endLoginHandover,
-	persistLoginHandover
+	persistLoginHandover,
+	rememberLoginHandoverScheme
 } from '../app/loginHandover';
 import {
 	useLoginMatrixFeedback,
@@ -17,7 +19,8 @@ import {
 } from '../app/useLoginMatrixFeedback';
 import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
 import { LoginStepWord } from './LoginStepWord';
-import { warmAppChunks, warmCryptoEngine } from '../app/appChunks';
+import { holdScroll } from './holdScroll';
+import { prefetchAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
 	clearAuthSession,
@@ -102,6 +105,10 @@ import {
 	readAccountCreatedLogin
 } from '../registration/accountCreatedLogin';
 import { orisoInputColors } from '../form/orisoInputDesign';
+
+// The same run four times: wider than the button, and the strip loops at
+// half its width without a seam.
+const BUTTON_SIGNS = '7K#a=Q2x/Ld8+Ns0e%'.repeat(4);
 
 /**
  * "Zu den Beratungsthemen" inside the sheet (2e): the secondary next to the
@@ -199,15 +206,22 @@ export const Login = () => {
 	const step = useLoginSteps(showFeedback, stepReached);
 	const stepWord =
 		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
-	const stepCount =
-		step >= 0
-			? String(
-					translate('login.progress.counter', {
-						current: step + 1,
-						total: LOGIN_STEPS.length
-					})
-				)
-			: '';
+	const gathering = step >= 0;
+
+	// The 2FA step: while the code is entered, the app's code downloads
+	// (#2774). Only the download: running anything here would make typing
+	// the code stutter on slow phones.
+	useEffect(() => {
+		if (isOtpRequired) prefetchAppChunks();
+	}, [isOtpRequired]);
+
+	const releaseScrollRef = useRef<(() => void) | null>(null);
+	useEffect(() => {
+		if (showFeedback) return;
+		releaseScrollRef.current?.();
+		releaseScrollRef.current = null;
+	}, [showFeedback]);
+	useEffect(() => () => releaseScrollRef.current?.(), []);
 
 	useEffect(() => {
 		if (showFeedback || !restoreInputFocus.current) return;
@@ -308,6 +322,9 @@ export const Login = () => {
 	}>({ id: 0 });
 
 	const handleUsernameChange = (event) => {
+		// Typing the name is the earliest sign of a sign-in: fetch the app's
+		// code now, at the lowest priority, without running it (#2774).
+		prefetchAppChunks();
 		setUsername(event.target.value);
 		setShowMagicLinkError('');
 		setMagicLinkSentToUsername('');
@@ -549,6 +566,13 @@ export const Login = () => {
 		loginAttemptRef.current += 1;
 		const attempt = loginAttemptRef.current;
 		if (purpose === 'submit') {
+			// Before the form turns inert: React's focus restore on the
+			// disabled button must not scroll the page away (#2774).
+			if (!releaseScrollRef.current && loginFormRef.current)
+				releaseScrollRef.current = holdScroll(loginFormRef.current);
+			// The first visit's stage slide ends now, so the form stands in
+			// its final place while the signs run (#2774).
+			settleLoginStage(loginFormRef.current?.closest('.stageLayout'));
 			setShowFeedback(true);
 			// Sent over the encrypted connection; Keycloak checks it next.
 			setStepReached(1);
@@ -669,9 +693,12 @@ export const Login = () => {
 					} else {
 						beginLoginHandover();
 					}
-					// The app's code and crypto engine download meanwhile.
-					warmAppChunks();
+					// The app's code and crypto engine download meanwhile,
+					// unless typing the name already started that (#2774).
+					prefetchAppChunks();
 					warmCryptoEngine();
+					// The app opens in the person's own colour scheme.
+					rememberLoginHandoverScheme();
 					const early = reloadUserData();
 					early.catch(() => undefined);
 					earlyUserDataRef.current = early;
@@ -1214,27 +1241,17 @@ export const Login = () => {
 												'login.magicLink.submitLabel'
 											)}
 								</span>
-								{stepCount && (
-									<LoginStepWord
-										key={stepCount}
-										text={stepCount}
-										quiet
-									/>
-								)}
-								{stepCount && (
+								{gathering && (
+									// No step counter in the button (#2774):
+									// it gathers into a small pill with
+									// running signs, the curtain carries it on.
 									<span
-										className="loginStepProgress"
+										className="loginButtonGather"
 										aria-hidden="true"
-										style={
-											// SAFETY: React's style type has no slot for
-											// custom properties; the value is a plain number.
-											{
-												'--login-step-progress':
-													(step + 1) /
-													LOGIN_STEPS.length
-											} as React.CSSProperties
-										}
-									/>
+										data-cy="login-button-gather"
+									>
+										<span>{BUTTON_SIGNS}</span>
+									</span>
 								)}
 							</Button>
 						</div>

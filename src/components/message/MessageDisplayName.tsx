@@ -1,8 +1,11 @@
 import * as React from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReactComponent as AgencyIcon } from '../../resources/img/icons/chat-agency-house-heart.svg';
-import { formatMessagePersonName } from './messageNameUtils';
+import { AgencyLine } from './AgencyLine';
+import {
+	type AgencyLineParts,
+	formatMessagePersonName
+} from './messageNameUtils';
 
 interface MessageDisplayNameProps {
 	isUser: Boolean;
@@ -18,10 +21,10 @@ interface MessageDisplayNameProps {
 	/**
 	 * Quiet second line under the name — the counselling centre and its
 	 * postcode for messages written by a counsellor (Figma "Message Recipient
-	 * Header", App.Oriso 9229:24595). Empty or missing renders nothing at all,
-	 * so the header keeps its single-line height everywhere else.
+	 * Header", App.Oriso 9229:24595). Missing renders nothing at all, so the
+	 * header keeps its single-line height everywhere else.
 	 */
-	subtitle?: string;
+	agency?: AgencyLineParts | null;
 }
 
 export const MessageDisplayName = ({
@@ -31,7 +34,7 @@ export const MessageDisplayName = ({
 	resolvedDisplayName,
 	firstName,
 	lastName,
-	subtitle
+	agency
 }: MessageDisplayNameProps) => {
 	const { t: translate } = useTranslation();
 
@@ -48,8 +51,6 @@ export const MessageDisplayName = ({
 		}
 	}, [displayName, firstName, lastName, type, translate, username]);
 
-	const trimmedSubtitle = (subtitle || '').trim();
-
 	return (
 		<div className="messageItem__nameBlock">
 			<div
@@ -57,16 +58,13 @@ export const MessageDisplayName = ({
 			>
 				{resolvedDisplayName ?? getUsernameWithPrefix()}
 			</div>
-			{trimmedSubtitle && (
-				<div className="messageItem__usernameSubtitle">
-					<AgencyIcon
-						data-testid="agency-icon"
-						className="messageItem__usernameSubtitleIcon"
-						aria-hidden="true"
-						focusable="false"
-					/>
-					<span>{trimmedSubtitle}</span>
-				</div>
+			{agency && (
+				<AgencyLine
+					agency={agency}
+					side="incoming"
+					className="messageItem__usernameSubtitle"
+					iconClassName="messageItem__usernameSubtitleIcon"
+				/>
 			)}
 		</div>
 	);

@@ -39,11 +39,22 @@ vi.mock('../../utils/clipboardHelpers', () => ({
 vi.mock('../../api/apiPutConsultantData', () => ({
 	apiPutConsultantData: vi.fn()
 }));
-vi.mock('../generateQrCode/GenerateQrCode', () => ({
-	GenerateQrCode: () => null
+vi.mock('../qrCodeShareDialog/QrCodeShareDialog', () => ({
+	QrCodeShareDialog: (props: { open: boolean; url: string }) =>
+		props.open ? <div data-testid="qr-dialog">{props.url}</div> : null
+}));
+vi.mock('../../hooks/useResponsive', () => ({
+	useResponsive: () => ({ untilL: false })
 }));
 vi.mock('./ProfileAvatarChoice', () => ({ ProfileAvatarChoice: () => null }));
-vi.mock('../tooltip/Tooltip', () => ({ Tooltip: () => null }));
+vi.mock('./DisplayNameSettings', () => ({
+	DisplayNameSettings: (props: { embedded?: boolean }) => (
+		<div
+			data-testid="display-name"
+			data-embedded={String(props.embedded)}
+		/>
+	)
+}));
 vi.mock('../editableData/EditableData', () => ({
 	EditableData: (props) => (
 		<input
@@ -143,6 +154,79 @@ describe('personal contact link (ORISO-UserService#1534)', () => {
 			)
 		);
 		await waitFor(() => expect(notify).toHaveBeenCalled());
+	});
+});
+
+describe('public profile card (#2734)', () => {
+	it('puts the display name, the picture and the contact link in one card', () => {
+		mount();
+
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.data.publicProfile.appearanceTitle'
+			})
+		).toBeTruthy();
+		expect(
+			screen.getByTestId('display-name').getAttribute('data-embedded')
+		).toBe('true');
+		expect(
+			screen.getByRole('region', {
+				name: 'profile.data.publicProfile.linkTitle'
+			})
+		).toBeTruthy();
+	});
+});
+
+describe('contact link card (one link, its name right under it)', () => {
+	it('explains what the link is for and labels the copyable field', () => {
+		mount();
+
+		expect(
+			screen.getByText(
+				'profile.data.personal.registrationLink.description'
+			)
+		).toBeTruthy();
+		expect(
+			screen.getByText('profile.data.personal.registrationLink.label')
+		).toBeTruthy();
+		expect(screen.getByTestId('copy-link-field-url').textContent).toBe(
+			LINK
+		);
+	});
+
+	it('opens the QR dialog for the same link', () => {
+		mount();
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.personal.registrationLink.qr'
+			})
+		);
+
+		expect(screen.getByTestId('qr-dialog').textContent).toBe(LINK);
+	});
+
+	it('explains the link name while nothing is pending', () => {
+		mount();
+
+		expect(screen.getByTestId('publicSlug-status').textContent).toBe(
+			'profile.data.publicSlug.hint'
+		);
+	});
+
+	it('says a pending name is waiting while the link above still applies', () => {
+		mount({
+			publicSlug: undefined,
+			pendingPublicSlug: 'team-2',
+			publicSlugStatus: 'PENDING'
+		});
+
+		expect(screen.getByTestId('publicSlug-status').textContent).toBe(
+			'profile.data.publicSlug.status.pending'
+		);
+		expect(screen.getByTestId('copy-link-field-url').textContent).toBe(
+			'https://beratung.example.org/registration?cid=65c1095e-b977-493a-a34f-064b729d1d6c'
+		);
 	});
 });
 

@@ -135,7 +135,7 @@ in the table below were reviewed by hand; no test pins them.
 | Outside the sandbox                                       | Shows                                                                       | Decision                                                                            |
 | --------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Navigation bar links, `/notifications` badge              | labels; an own unread number                                                | accept: no case data; the app-level sessions store is never written                 |
-| Zeitstrahl feed (`/notifications`, inside the outlet)     | real rows with asker names and links                                        | neutralised: the sandbox blanks the feed and its actions                            |
+| Zeitstrahl feed (`/notifications`, inside the outlet)     | real rows with asker names and links                                        | neutralised: blank, or the practice timeline during the Zeitstrahl tour             |
 | Header title, claim, agency logo                          | tenant; the practice agency while a practice case is open                   | accept                                                                              |
 | Header UI version switch                                  | one click opens Element with every real room                                | neutralised: hidden while practising                                                |
 | Toast host, sound, OS banner                              | toasts of the practice views; real feed events after the exit, in one burst | accept (generic titles, no names)                                                   |
@@ -195,6 +195,31 @@ until its next load (at most a minute). Proof: the calendar tests in
 `PracticeFlow.integration.test.tsx` and the story `Organisms/PracticeFlow ›
 Calendar`.
 
+**Zeitstrahl und Entwürfe in practice (FE#2545).** The Zeitstrahl topic
+tour (`consultant-timeline`, version 2) runs on the real Zeitstrahl. The
+sandbox's notifications context serves `world.timeline`
+(`practiceTimeline.ts`): three practice entries (a new message from the
+practice advice seeker, "Anfrage angenommen", a new team-chat message), all
+leading to the practice case. `FakeRestBackend` seeds one practice draft
+(`PRACTICE_TIMELINE_DRAFT_SCOPE`) that the real drafts loader turns into a
+Zeitstrahl card. The counsellor reads all, opens "Anfrage angenommen",
+filters "Entwürfe", opens the draft, continues it with "Chat öffnen" in the
+practice conversation and sends it there. Read states and the draft stay in
+memory; the real `eventNotifications` feed stays empty, so the real provider
+never takes in a practice row. No allowlist entry was added. Known limits:
+on a desktop the Zeitstrahl opens and reads its newest entry at once, so the
+tour explains that instead of asking for it; the team-chat preview is
+unavailable in practice, so the open step uses "Anfrage angenommen"; the
+"Entwürfe" step is optional because the display filter can hide the chip;
+in the icon-rail layout the anchors are absent and the tour stops; the
+`/drafts` page is not used (its frame would load a real app instance); the
+navigation badge stays real. The tour host now also scrolls a target that a
+scrolling row cuts off (`bringTargetIntoView`): at 1440 px the chip row hid
+"Alle als gelesen markieren". Proof: `practiceTimeline.test.ts`, the
+timeline tests in `FakeRestBackend.test.ts`, the Zeitstrahl runs (practice
+and explanation) in `PracticeFlow.integration.test.tsx` and the story
+`Organisms/PracticeFlow › Zeitstrahl`.
+
 **Einführung in practice (FE#2545).** The counsellor Einführung
 (`consultant-walkthrough`) absorbed the card "Übung: Anfrage annehmen"
 (F1, `consultant-practice-accept`); there are no practice cards any more
@@ -223,25 +248,17 @@ A stale launch of the old card id reaches nothing. Proof:
 runs in `PracticeFlow.integration.test.tsx` and the stories
 `Organisms/PracticeFlow › Einführung …`.
 
-**Supervision in practice (FE#2545).** The Supervision topic tour (Help →
-Rundgänge → "Supervision") runs under the id of the old card F2,
-`consultant-practice-supervision`, so no new id needs the UserService
-allowlist, at version 2 (PO, 25 Nov): it shows as new for everyone, also
-for counsellors who completed "Übung: Supervision hinzufügen". It exists
-only as practice: no practice card and no explanation tour.
-`TourOverviewSection` adds its card after "Fälle übergeben" where the
-practice area is open and the tenant can offer it; below `fromXL` the card
-shows `practice.cards.windowHint` (phone: `phoneHint`) instead of a start,
-and where supervision or one-on-one supervision is off the card is hidden.
-A stale launch request for it is cleared and runs nothing. The
-practice start `supervision` is the open enquiry; its accept attaches the
-standing supervisor Robin (Übung), as the server does for a standing
-assignment, and the side room stays closed until the counsellor opens it
-from the row icon. The counsellor finds the case by the "Supervision" chip,
-writes in the side room (Robin answers from the script), swaps Robin for
-Kim (Übung) with the real "Supervisor verwalten" dialog (`PUT
-…/supervisors/{id}`, answered in memory, no notification to anyone, no
-MSC4268 key share) and, where a supervision chat
+**Case handover and Supervision in practice (FE#2545).** The "Fälle
+übergeben" topic tour (`consultant-case-handover`) absorbs the former
+"Übung: Supervision hinzufügen" card. On a wide practice viewport it starts
+with an accepted fictional case, adds Robin as supervisor when Supervision
+is enabled, offers the own case to Alex, finds Alex's fictional case through
+the real people search and requests access. Every search result and write is
+answered by the in-memory backend. On narrower viewports the ordinary
+case-handover explanation remains available. Completed progress under the
+retired `consultant-practice-supervision` id is folded into the current
+case-handover progress on read. The retained standalone Supervision fixture
+still documents the expanded flow and, where a supervision chat
 allows a call (`resolveSupervisionCallFeatureGates`, the step's `anyOf`
 condition), books a phone or video appointment with the supervisor from the
 panel ⋮ (`POST /calendar/colleague-appointments` in memory; the notice goes
@@ -292,15 +309,18 @@ from the card click to the end of the practice:
    `practice.invalid`), carries what was typed, or is a WebSocket publish;
 3. localStorage, sessionStorage and the IndexedDB database names equal the
    snapshot before the start (differences are reported as key names, never values);
-4. the real Anfragen list afterwards holds no practice id or name.
+4. the real Anfragen list afterwards holds no practice id or name; after F3
+   the real Zeitstrahl shows neither the practice draft nor the practice name.
 
 Runs: the Einführung as practice to the end (9 steps), the Einführung ended
 half way from the banner, the Supervision topic tour to the end from its topic
 card (skipped with a message when the tenant has no supervision; 12 steps with
-the appointment, 11 where the supervision chat allows no call), and the
-Einführung in a 899 px window, where the watch-only Einführung runs and no
-practice starts. The run marks the account's Einführung and Supervision as
-completed (the one allowed write): use a test account.
+the appointment, 11 where the supervision chat allows no call), Zeitstrahl und
+Entwürfe to the end from its topic card (nine steps; eight when the display
+filter hides the "Entwürfe" chip), and the Einführung in a 899 px window,
+where the watch-only Einführung runs and no practice starts. The run marks the
+account's Einführung, Supervision and Zeitstrahl tours as completed (the one
+allowed write): use a test account.
 
 Limits: a pre-install `fetch`, form or link navigations and the real live-chat
 heartbeat after the exit are outside the window (see Lifecycle). Real-mode

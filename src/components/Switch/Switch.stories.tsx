@@ -1,4 +1,5 @@
 import React from 'react';
+import { expect, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 import { Switch, SwitchProps } from './index';
@@ -100,5 +101,42 @@ export const WithLabelAndDescription: Story = {
 		titleKey: 'profile.browserNotifications.newMessage.title',
 		descriptionKey: 'profile.browserNotifications.newMessage.description',
 		showIcon: true
+	}
+};
+
+const colourOf = (value: string) => {
+	const probe = document.createElement('span');
+	document.body.append(probe);
+	probe.style.color = value;
+	const rgb = getComputedStyle(probe).color;
+	probe.remove();
+	return rgb;
+};
+
+const role = (name: string) =>
+	colourOf(
+		getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+	);
+
+/**
+ * Dark scheme: the off track and handle come from the scheme roles, not
+ * from the light literals (Frank, 2 Dec 2026). Static side:
+ * `schemeControlTokens.test.ts`.
+ */
+export const UncheckedDark: Story = {
+	...Unchecked,
+	globals: { scheme: 'dark' },
+	play: async ({ canvasElement }) => {
+		const track = within(canvasElement).getByRole('switch')
+			.nextElementSibling as HTMLElement;
+		const handle = track.querySelector(
+			':scope > span > span'
+		) as HTMLElement;
+		await expect(colourOf(getComputedStyle(track).backgroundColor)).toBe(
+			role('--m3-surface-container-highest')
+		);
+		await expect(colourOf(getComputedStyle(handle).backgroundColor)).toBe(
+			role('--m3-outline')
+		);
 	}
 };

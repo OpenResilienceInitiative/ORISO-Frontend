@@ -9,6 +9,7 @@ import {
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { useCaseHandoverResolutionEvents } from '../caseHandover/useCaseHandoverResolutionEvents';
 import { Loading } from '../app/Loading';
+import { caseHandoverReasonLabel } from '../caseHandover/caseHandoverReasons';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 
 // For the counsellors an opt-out grant is already in effect; only the advice
@@ -263,6 +264,18 @@ export const CaseHandoverOfferGate = ({
 			}
 		>
 			<p>{t(messageKey)}</p>
+			{messageKey === 'caseHandover.offer.pending' &&
+				(offer?.reasonCode || offer?.reasonLabel) && (
+					<p>
+						{t('caseHandover.offer.pendingReason', {
+							reason: caseHandoverReasonLabel(
+								t,
+								offer.reasonCode,
+								offer.reasonLabel
+							)
+						})}
+					</p>
+				)}
 		</M3Dialog>
 	);
 };

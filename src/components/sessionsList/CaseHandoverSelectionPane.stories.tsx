@@ -17,8 +17,10 @@ import {
 	idsOfSamePerson
 } from './caseHandoverSelectAll';
 import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
+import { expectOrdinarySessionCards } from '../../../.storybook/sessionCardContract';
 import type { FutureEntry } from './timeline/timelineModel';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
+import { CaseHandoverSearchHelp } from './CaseHandoverSearchHelp';
 import { curtainReasons } from '../session/__storybook__/CurtainPlayground';
 import {
 	CASE_HANDOVER_BULK_FIGMA_URL,
@@ -176,6 +178,8 @@ type BoardProps = {
 	longNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
+	/** Further cases with a booked appointment (7002 always has one). */
+	appointmentOn?: number[];
 	/** The appointment button's main part: opens the room. */
 	onOpenAppointment: (sessionId: number) => void;
 	/** "Anfrage zurückziehen" on the pending card. */
@@ -186,6 +190,7 @@ const SelectionBoard = ({
 	initialSelected = [],
 	initialReasonCode = '',
 	listWidth = 400,
+	appointmentOn = [],
 	matchedRole,
 	longNames = false,
 	onOpenAppointment,
@@ -221,9 +226,19 @@ const SelectionBoard = ({
 			...ids.filter((x) => !current.includes(x))
 		]);
 	};
+	const appointmentOf = (demoCase: DemoCase): FutureEntry | undefined =>
+		demoCase.appointment ??
+		(appointmentOn.includes(demoCase.id)
+			? {
+					...appointment,
+					key: `booking-${demoCase.id}`,
+					sessionId: demoCase.id,
+					title: demoCase.asker
+				}
+			: undefined);
 	const appointmentActionOf = useMemo(
-		() => (demoCase: DemoCase) =>
-			demoCase.appointment
+		() => (entry: FutureEntry | undefined, demoCase: DemoCase) =>
+			entry
 				? ({
 						openRoom,
 						active,
@@ -234,7 +249,7 @@ const SelectionBoard = ({
 						quiet?: boolean;
 					}) => (
 						<AppointmentSplitButton
-							entry={demoCase.appointment!}
+							entry={entry}
 							role="counsellor"
 							active={active}
 							fullWidth
@@ -305,14 +320,15 @@ const SelectionBoard = ({
 								}
 								onCaseHandoverWithdraw={onWithdraw}
 								upcomingAppointment={
-									demoCase.appointment
+									appointmentOf(demoCase)
 										? APPOINTMENT_LABEL
 										: undefined
 								}
 								upcomingAppointmentModality={
-									demoCase.appointment?.modality
+									appointmentOf(demoCase)?.modality
 								}
 								appointmentAction={appointmentActionOf(
+									appointmentOf(demoCase),
 									demoCase
 								)}
 							/>
@@ -321,15 +337,18 @@ const SelectionBoard = ({
 				</div>
 				{listWidth >= 400 && (
 					<div
+						// As `.contentWrapper__detail`: no fill of its own, the
+						// page shows through (Frank, 2 Dec 2026: no white frame).
 						style={{
 							flex: 1,
 							display: 'flex',
-							minWidth: 0,
-							borderRadius: 24,
-							background: 'var(--m3-surface, #f6f3f4)'
+							minWidth: 0
 						}}
 						data-testid="right-pane"
 					>
+						{selected.length === 0 && (
+							<CaseHandoverSearchHelp userId={VIEWER_ID} />
+						)}
 						{selected.length > 0 && (
 							<section
 								className="sessionsList__caseHandoverPane"
@@ -553,6 +572,51 @@ const expectInMailRow = async (card: HTMLElement, split: HTMLElement) => {
 	await expect(box.top).toBeGreaterThanOrEqual(name.bottom);
 };
 
+/**
+ * FE#2716 (Frank, 2 Dec 2026): the appointment in the Mail row starts at the
+ * card's left content edge, level with "Fall auswählen" below, so the date
+ * has room; stacked on the select row, the two rows sit at half the usual
+ * gap. The usual gap is the one between Mail's row and the select row on a
+ * case without an appointment (7001); rows are measured, as the CSS spaces
+ * them (the 24 px mark row, the select button).
+ */
+const expectAppointmentRowAtCardEdge = async (
+	canvasElement: HTMLElement,
+	id = 7002
+) => {
+	const stacked = cardOf(canvasElement, id);
+	const plain = cardOf(canvasElement, 7001);
+	const appointment = stacked
+		.querySelector<HTMLElement>(
+			'[data-cy="session-card-preview-appointment"] .splitButton'
+		)!
+		.getBoundingClientRect();
+	const selectOf = (card: HTMLElement) =>
+		card
+			.querySelector<HTMLElement>(
+				'[data-cy="session-card-handover-select-row"] .splitButton'
+			)!
+			.getBoundingClientRect();
+	const select = selectOf(stacked);
+	// (a) Same left edge as the select button below (and the avatar).
+	await expect(Math.abs(appointment.left - select.left)).toBeLessThanOrEqual(
+		1
+	);
+	// (b) Half the usual gap between the Mail row and the select row.
+	const actionRow = stacked
+		.querySelector<HTMLElement>('.sessionCard__action')!
+		.getBoundingClientRect();
+	const mailRow = plain
+		.querySelector<HTMLElement>('.sessionCard__trailing')!
+		.getBoundingClientRect();
+	const usualGap = selectOf(plain).top - mailRow.bottom;
+	const stackedGap = select.top - actionRow.bottom;
+	await expect(usualGap).toBeGreaterThan(0);
+	await expect(Math.abs(stackedGap - usualGap / 2)).toBeLessThanOrEqual(1);
+	// Still apart: the buttons themselves do not touch.
+	await expect(select.top).toBeGreaterThan(appointment.bottom);
+};
+
 const openMenuOf = async (
 	canvasElement: HTMLElement,
 	id: number,
@@ -569,9 +633,9 @@ const openMenuOf = async (
 };
 
 /**
- * Search "Carlotta": all cases unselected, the right pane stays empty. Each
- * card is the real one: Mail icon, avatar, name, and a message line that says
- * the content stays hidden.
+ * Search "Carlotta": all cases unselected; the right pane explains the step
+ * (#2716, see the "Help …" stories). Each card is the real one: Mail icon,
+ * avatar, name, and a message line that says the content stays hidden.
  */
 export const SearchResultUnselected: Story = {
 	play: async ({ canvas, canvasElement }) => {
@@ -605,6 +669,7 @@ export const SearchResultUnselected: Story = {
 		image.src = src;
 		await image.decode();
 		await expect(image.naturalWidth).toBeGreaterThan(0);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -634,6 +699,7 @@ export const SelectOneShowsReason: Story = {
 		const label = row.querySelector<HTMLElement>('.m3Checkbox__label')!;
 		await expect(label.textContent).toBe('Fall auswählen');
 		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -648,6 +714,7 @@ export const ThreeSelectedRequiredText: Story = {
 		for (const id of [7001, 7002, 7003]) {
 			await expect(checkboxOf(canvasElement, id)!.checked).toBe(true);
 		}
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -690,6 +757,7 @@ export const MenuSelectsAllCasesOfCounsellor: Story = {
 		// Pending and granted cases stay out of the selection.
 		await expect(checkboxOf(canvasElement, 7004)).toBeNull();
 		await expect(checkboxOf(canvasElement, GRANTED_ID)).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -709,6 +777,7 @@ export const MenuSelectsAllCasesOfAdviceSeeker: Story = {
 		await expect(checkboxOf(canvasElement, 7001)!.checked).toBe(true);
 		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(false);
 		await expect(checkboxOf(canvasElement, 7005)!.checked).toBe(false);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -738,6 +807,7 @@ export const PendingWithdraw: Story = {
 		await userEvent.click(withdraw);
 		await expect(args.onWithdraw).toHaveBeenCalledTimes(1);
 		await expect(args.onWithdraw).toHaveBeenCalledWith(7004);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -765,6 +835,45 @@ export const GrantedOpenCase: Story = {
 				name: 'Anfrage zurückziehen'
 			})
 		).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+/**
+ * FE#2716: the opened granted case with an appointment keeps the same row as
+ * any other card: the appointment at the card edge, half the gap to its
+ * select row. The open card's own margins must not take the half gap away.
+ */
+export const GrantedOpenWithAppointment: Story = {
+	name: 'Granted case opened, with an appointment',
+	args: { appointmentOn: [GRANTED_ID] },
+	parameters: {
+		router: {
+			initialPath: `/sessions/consultant/sessionView/session/${GRANTED_ID}`
+		}
+	},
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, GRANTED_ID);
+		await waitFor(() =>
+			expect(
+				card.querySelector('.sessionsListItem--active')
+			).not.toBeNull()
+		);
+		await waitFor(() =>
+			expect(
+				card.querySelector(
+					'[data-cy="session-card-handover-select-row"]'
+				)!.textContent
+			).toContain('Zugriff freigegeben')
+		);
+		await expect(
+			card.querySelector(
+				'[data-cy="session-card-preview-appointment"] .splitButton'
+			)
+		).not.toBeNull();
+		await expectAppointmentRowAtCardEdge(canvasElement, GRANTED_ID);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -788,6 +897,7 @@ export const AppointmentBesideMail: Story = {
 		await expect(split.classList).toContain('splitButton--outlined');
 		await expect(split.textContent).toContain('10:00');
 		await expectInMailRow(card, split);
+		await expectAppointmentRowAtCardEdge(canvasElement);
 		const splitBox = split.getBoundingClientRect();
 		// Who is who above it; the appointment takes the hint's row.
 		await expectWhoIsWho(card, {
@@ -818,6 +928,7 @@ export const AppointmentBesideMail: Story = {
 		await expect(args.onOpenAppointment).toHaveBeenCalledTimes(1);
 		await expect(args.onOpenAppointment).toHaveBeenCalledWith(7002);
 		await expect(checkboxOf(canvasElement, 7002)!.checked).toBe(true);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -854,6 +965,7 @@ export const OrdinaryCardLook: Story = {
 		await expect(getComputedStyle(content).backgroundColor).toBe(
 			readCardColour
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -870,6 +982,7 @@ export const CounsellorSearched: Story = {
 			matched: 'counsellor',
 			hint: true
 		});
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -897,6 +1010,7 @@ export const LongNamesBesideAppointment: Story = {
 		await expect(counsellorLine.scrollWidth).toBeGreaterThan(
 			counsellorLine.clientWidth
 		);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -909,6 +1023,7 @@ export const SeveralSelected: Story = {
 			canvas.getAllByRole('checkbox') as HTMLInputElement[]
 		).filter((box) => box.checked);
 		await expect(checked.length).toBe(3);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -948,6 +1063,7 @@ export const NarrowCard320: Story = {
 		await expect(rect.left).toBeGreaterThanOrEqual(cardRect.left - 0.5);
 		await expect(rect.right).toBeLessThanOrEqual(cardRect.right + 0.5);
 		await expect(rect.bottom).toBeLessThanOrEqual(cardRect.bottom + 0.5);
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
@@ -975,5 +1091,249 @@ export const Phone390: Story = {
 				'[data-cy="session-card-preview-appointment"] .splitButton'
 			)!
 		);
+		await expectAppointmentRowAtCardEdge(canvasElement);
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+const TIP_KEY = `oriso.caseHandover.searchHelpTip.${VIEWER_ID}`;
+const helpOf = (canvasElement: HTMLElement) =>
+	canvasElement.querySelector<HTMLElement>(
+		'[data-cy="case-handover-search-help"]'
+	)!;
+
+/**
+ * Which view this visit shows: the main view on a first visit (nothing
+ * stored), a tip once the view before it was shown.
+ */
+type SeededView = 'main' | 0 | 1 | 2 | 3;
+const seedView = (view: SeededView) => () => {
+	try {
+		if (view === 'main') window.localStorage.removeItem(TIP_KEY);
+		else
+			window.localStorage.setItem(
+				TIP_KEY,
+				view === 0 ? 'main' : String(view - 1)
+			);
+	} catch {
+		// Without storage the main view shows, which the main stories check.
+	}
+	return () => {
+		try {
+			window.localStorage.removeItem(TIP_KEY);
+		} catch {
+			// Nothing stored.
+		}
+	};
+};
+
+/**
+ * Compact, like the pane with no conversation selected (Frank, 2 Dec 2026):
+ * one circle, the headline, a short text; no tip row, no list, no frame of
+ * its own, nothing to click.
+ */
+const expectView = async (
+	help: HTMLElement,
+	view: string,
+	title: string,
+	text: string
+) => {
+	await expect(help.dataset.view).toBe(view);
+	await expect(help.classList).toContain('session--empty');
+	await expect(help.getAttribute('aria-label')).toBe(title);
+	const circles = help.querySelectorAll<HTMLElement>(
+		'.emptyState__animation'
+	);
+	await expect(circles.length).toBe(1);
+	await expect(circles[0]).toBeVisible();
+	await expect(getComputedStyle(circles[0]).borderRadius).toBe('50%');
+	await expect(circles[0].getAttribute('aria-hidden')).toBe('true');
+	await waitFor(() => expect(circles[0].querySelector('svg')).toBeTruthy());
+	await expect(help.querySelector('.emptyState__headline')!.textContent).toBe(
+		title
+	);
+	const shown = help.querySelector<HTMLElement>(
+		'.caseHandoverSearchHelp__text'
+	)!;
+	await expect(shown).toBeVisible();
+	await expect(shown.innerText.replace(/\s+/g, ' ').trim()).toBe(text);
+	await expect(help.querySelector('ol, ul')).toBeNull();
+	await expect(getComputedStyle(help).backgroundColor).toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+	await expect(getComputedStyle(help).borderTopWidth).toBe('0px');
+	await expect(
+		help.querySelectorAll(
+			'button, input, a[href], select, textarea, [tabindex], [role="button"], [role="checkbox"]'
+		).length
+	).toBe(0);
+	for (const element of Array.from(help.querySelectorAll<HTMLElement>('*'))) {
+		await expect(getComputedStyle(element).cursor).not.toBe('pointer');
+	}
+};
+
+const MAIN_TITLE = 'Fälle übernehmen';
+/** Two lines, no dash (Frank, 2 Dec 2026). */
+const MAIN_TEXT =
+	'Wähle links „Fall auswählen“ an. Danach wählst du hier den Grund.';
+const expectMainView = async (help: HTMLElement) => {
+	await expectView(help, 'main', MAIN_TITLE, MAIN_TEXT);
+	// The two sentences stand on their own lines.
+	await expect(
+		help.querySelector('.caseHandoverSearchHelp__text br')
+	).toBeTruthy();
+};
+
+/**
+ * ADR-024 #6 (#2716): first visit, search by counselling centre. The circle
+ * zooms onto "Fall auswählen", ticks it, moves on to the next case and
+ * ticks that one; it plays once and rests on the last frame. Choosing a
+ * case replaces the pane with the reason step.
+ */
+export const HelpAgencySearch: Story = {
+	name: 'Help — first visit (centre search)',
+	beforeEach: seedView('main'),
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const help = helpOf(canvasElement);
+		await expectMainView(help);
+		const main = help.querySelector<HTMLElement>(
+			'[data-animated-illustration="case-handover"]'
+		)!;
+		// Plays once (about 15 s at the shared speed), then rests; the last
+		// frame is the reduced-motion story's picture.
+		await expect(main.dataset.loop).toBe('false');
+		await expect(main.dataset.complete).toBe('false');
+
+		await userEvent.click(checkboxOf(canvasElement, 7001)!);
+		await expect(
+			await canvas.findByRole('region', {
+				name: 'Mehrfach-Zugriffsanfrage'
+			})
+		).toBeVisible();
+		await expect(
+			canvas.queryByRole('region', { name: MAIN_TITLE })
+		).toBeNull();
+	}
+};
+
+/** First visit after picking a counsellor: the same view, no name in it. */
+export const HelpPersonSearch: Story = {
+	name: 'Help — first visit (person search)',
+	beforeEach: seedView('main'),
+	args: { matchedRole: 'counsellor' },
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const help = helpOf(canvasElement);
+		await expectMainView(help);
+		await expect(help.textContent).not.toContain(MARGE.name);
+	}
+};
+
+/** Second visit: tip 1 in the same circle. */
+export const HelpTipSeveralCases: Story = {
+	name: 'Help — tip 1: several cases at once',
+	beforeEach: seedView(0),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectView(
+			helpOf(canvasElement),
+			'severalCases',
+			'Mehrere Fälle auf einmal',
+			'Wähle einfach alle an, die du übernehmen willst.'
+		);
+	}
+};
+
+/**
+ * Tip 2: the arrow next to "Fall auswählen" opens the menu with
+ * "Alle Fälle von … auswählen" (see MenuSelectsAllCasesOfCounsellor).
+ */
+export const HelpTipAllOfPerson: Story = {
+	name: 'Help — tip 2: all cases of one person',
+	beforeEach: seedView(1),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectView(
+			helpOf(canvasElement),
+			'allOfPerson',
+			'Alle Fälle einer Person',
+			'Öffne den Pfeil neben „Fall auswählen“ und wähle „Alle Fälle von … auswählen“.'
+		);
+	}
+};
+
+/**
+ * Tip 3 (ADR-024 #7): the circle in the search field counts the chosen
+ * cases.
+ */
+export const HelpTipCircleCount: Story = {
+	name: 'Help — tip 3: your selection at a glance',
+	beforeEach: seedView(2),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectView(
+			helpOf(canvasElement),
+			'circleCount',
+			'Deine Auswahl im Blick',
+			'Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast.'
+		);
+	}
+};
+
+/**
+ * Tip 4 (#2718): marking a name on a found card refines the search
+ * ("Suche verfeinern" in the bar over the marked text).
+ */
+export const HelpTipMarkName: Story = {
+	name: 'Help — tip 4: refine the search',
+	beforeEach: seedView(3),
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		await expectView(
+			helpOf(canvasElement),
+			'markName',
+			'Suche verfeinern',
+			'Markiere einen Namen auf einer Karte, um die Suche damit zu verfeinern.'
+		);
+	}
+};
+
+/** Reduced motion: the circle stands on its last frame from the start. */
+export const HelpReducedMotion: Story = {
+	name: 'Help — reduced motion',
+	beforeEach: () => {
+		const restoreTip = seedView('main')();
+		const original = window.matchMedia;
+		window.matchMedia = ((query: string) => {
+			const list = original.call(window, query);
+			if (!query.includes('prefers-reduced-motion')) return list;
+			return {
+				matches: query.includes('reduce'),
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false
+			} as MediaQueryList;
+		}) as typeof window.matchMedia;
+		return () => {
+			window.matchMedia = original;
+			restoreTip();
+		};
+	},
+	play: async ({ canvasElement }) => {
+		await waitForSelectRows(canvasElement);
+		const help = helpOf(canvasElement);
+		await expectMainView(help);
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		// Never played to an end: they stood on the last frame from the start.
+		for (const animation of Array.from(
+			help.querySelectorAll<HTMLElement>('[data-animated-illustration]')
+		)) {
+			await expect(animation.dataset.complete).toBe('false');
+		}
 	}
 };

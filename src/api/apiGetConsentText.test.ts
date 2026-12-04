@@ -189,7 +189,9 @@ describe('apiGetConsentText — a failed request is not an empty one', () => {
 
 		await expect(apiGetConsentText(42, 7)).resolves.toEqual({
 			status: 'ok',
-			consentText: null
+			consentText: null,
+			// #2783: a published policy governs, though no own sentence.
+			hasPolicy: true
 		});
 	});
 
@@ -206,7 +208,8 @@ describe('apiGetConsentText — a failed request is not an empty one', () => {
 			consentText: {
 				sentence: 'Ich willige ein, siehe {{legal_links}}.',
 				versionId: 5
-			}
+			},
+			hasPolicy: false
 		});
 	});
 });
@@ -223,7 +226,8 @@ describe('apiGetConsentText — an absent record is not an unreadable one', () =
 
 		await expect(apiGetConsentText(42, 7)).resolves.toEqual({
 			status: 'ok',
-			consentText: null
+			consentText: null,
+			hasPolicy: false
 		});
 	});
 
@@ -278,7 +282,8 @@ describe('apiGetConsentText and getCachedDepartmentLegal share one snapshot', ()
 			consentText: {
 				sentence: 'First sentence {{legal_links}}.',
 				versionId: 11
-			}
+			},
+			hasPolicy: true
 		});
 		expect(panel?.dpp).toEqual({
 			content: '{"de":"<p>First policy</p>"}',
@@ -304,7 +309,8 @@ describe('apiGetConsentText and getCachedDepartmentLegal share one snapshot', ()
 			consentText: {
 				sentence: 'First sentence {{legal_links}}.',
 				versionId: 11
-			}
+			},
+			hasPolicy: true
 		});
 	});
 });

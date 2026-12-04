@@ -40,6 +40,7 @@
 		left: 0 !important;
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 
 		.call-header {
@@ -48,6 +49,7 @@
 
 		.call-video-area {
 			min-height: calc(100vh - 180px);
+			min-height: calc(100dvh - 180px);
 		}
 	}
 

@@ -292,12 +292,12 @@ const showFailure: Story['play'] = async ({ args }) => {
 	const view = within(document.body);
 	const catalogue = catalogues[args.locale];
 	if (args.scenario === 'circle') {
-		await userEvent.type(
-			await view.findByRole('textbox', {
-				name: catalogue.groupChat.create.authorContent.welcome
-			}),
-			'Synthetic review draft'
-		);
+		const welcome = await view.findByRole('textbox', {
+			name: catalogue.groupChat.create.authorContent.welcome
+		});
+		// The welcome starts with the default greeting: replace it.
+		await userEvent.clear(welcome);
+		await userEvent.type(welcome, 'Synthetic review draft');
 		const create = view.getByRole('button', {
 			name: catalogue.groupChat.circle.createLabel
 		});

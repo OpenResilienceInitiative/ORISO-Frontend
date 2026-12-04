@@ -74,6 +74,7 @@ describe('TipTapComposer destroyed editor lifecycle', () => {
 		await waitFor(() => expect(ref.current).toBeTruthy());
 		mocks.editor.isDestroyed = true;
 		expect(() => ref.current!.clear()).not.toThrow();
+		expect(ref.current!.getHTML()).toBeUndefined();
 		expect(() => ref.current!.isActionActive('bold')).not.toThrow();
 		expect(ref.current!.isActionActive('bold')).toBe(false);
 		expect(() =>

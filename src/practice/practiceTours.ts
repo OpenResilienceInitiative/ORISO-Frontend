@@ -3,20 +3,23 @@ import type { TourDefinition } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,
 	PRACTICE_LIVE_CHAT_QUEUE_ROUTE,
-	PRACTICE_LIVE_CHAT_SETTINGS_ROUTE
+	PRACTICE_LIVE_CHAT_SETTINGS_ROUTE,
+	practiceAcceptedSessionRoute
 } from './practiceRoutes';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
 import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
 import { CIRCLE_CALL_WHEN } from './practiceCircleCall';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_CASE_HANDOVER_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_INTRO_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID,
-	PRACTICE_TEAM_DISCUSSION_TOUR_ID
+	PRACTICE_TEAM_DISCUSSION_TOUR_ID,
+	PRACTICE_TIMELINE_TOUR_ID
 } from './practiceTourIds';
 import {
 	consultantWalkthroughTour,
@@ -28,13 +31,19 @@ import {
 } from '../components/productTour/tours/liveChatTour';
 import { CALENDAR_TOUR_VERSION } from '../components/productTour/tours/calendarTour';
 import {
+	consultantTimelineTour,
+	TIMELINE_TOUR_VERSION
+} from '../components/productTour/tours/timelineTour';
+import {
 	TEAM_DISCUSSION_ON,
 	TEAM_DISCUSSION_TOUR_VERSION
 } from '../components/productTour/tours/teamDiscussionTour';
 import {
+	SUPERVISION_CALLS_ALLOWED,
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
 } from '../components/productTour/tours/supervisionTour';
+import { CASE_HANDOVER_TOUR_VERSION } from '../components/productTour/tours/caseHandoverTour';
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
@@ -153,17 +162,6 @@ const GROUP_CIRCLE_INFO_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/groupC
 /** A circle's "Chat-Einstellungen" (the settings form in edit mode). */
 const GROUP_CIRCLE_EDIT_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/editGroupChat`;
 
-/** Practice step copy of the Supervision topic tour. */
-/**
- * "Perspektive: Supervisor:in" (P0 Übungen): the supervisor's phone for a
- * video call, an audio call and a voice message, switchable in one dialog.
- */
-const SUPERVISOR_PERSPECTIVE = [
-	'supervisor-video-call',
-	'supervisor-audio-call',
-	'supervisor-voice-message'
-] as const;
-
 /**
  * "Perspektive: ratsuchende Person" for an appointment with a video call:
  * booked and called, joined from the chat, moved or cancelled.
@@ -252,11 +250,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			id: 'write',
 			target: 'supervision-panel',
 			placement: 'left',
-			perspective: [
-				'supervisor-voice-message',
-				'supervisor-video-call',
-				'supervisor-audio-call'
-			],
+			skipTo: 'same-access',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisionMessageSent
@@ -275,6 +269,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			// One step for the whole swap: the dialog is a modal above the
 			// tooltip, so the intro names every click; the confirm advances.
 			id: 'change',
+			skipTo: 'calls',
 			target: 'session-supervisor-add',
 			placement: 'bottom',
 			advanceOn: {
@@ -285,29 +280,155 @@ export const practiceSupervisionTour: TourDefinition = {
 		},
 		{
 			id: 'calls',
-			// The swap cannot be undone in the tour. P0 Übungen: the call
-			// buttons show in practice whatever the tenant allows; a click
-			// opens the practice dialog, nobody is called.
 			hideBack: true,
 			target: 'supervision-panel-calls',
-			perspective: SUPERVISOR_PERSPECTIVE,
 			placement: 'left',
-			// Keyboard users reach the highlighted call buttons; Next stays.
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			interactive: true,
 			...sup('calls')
 		},
 		{
 			id: 'appointment',
-			// Practice shows video and phone whatever the tenant allows.
+			skipTo: 'done',
 			target: 'supervision-panel-menu',
 			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked
 			},
 			...sup('appointment')
 		},
+		{
+			id: 'appointment-calendar',
+			target: 'appointment-notice-add-to-calendar',
+			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
+			interactive: true,
+			hideBack: true,
+			...sup('appointmentCalendar')
+		},
 		{ id: 'done', target: '', placement: 'center', ...sup('done') }
+	]
+};
+
+/**
+ * FE#2545: the interactive "Fälle übergeben" practice. It folds the former
+ * add-supervisor exercise into a two-way handover: the counsellor offers the
+ * own case, then finds a fictional colleague's case and requests access.
+ * Every write is answered by the in-memory practice backend.
+ */
+export const practiceCaseHandoverTour: TourDefinition = {
+	id: PRACTICE_CASE_HANDOVER_TOUR_ID,
+	version: CASE_HANDOVER_TOUR_VERSION,
+	surface: 'frontend',
+	audiences: ['consultant'],
+	titleKey: 'tour.caseHandover.title',
+	summaryKey: 'tour.caseHandover.summary',
+	dismissible: false,
+	requiredTargetPolicy: 'stop',
+	steps: [
+		{
+			id: 'intro',
+			target: '',
+			placement: 'center',
+			titleKey: 'tour.caseHandover.step.practiceIntro.title',
+			contentKey: 'tour.caseHandover.step.practiceIntro.intro'
+		},
+		{
+			id: 'add-supervisor',
+			route: practiceAcceptedSessionRoute(),
+			target: 'session-supervisor-add',
+			placement: 'bottom',
+			when: SUPERVISION_ON,
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.supervisorAdded
+			},
+			titleKey: 'tour.caseHandover.step.practiceSupervisor.title',
+			contentKey: 'tour.caseHandover.step.practiceSupervisor.intro'
+		},
+		{
+			id: 'supervisor-reply',
+			hideBack: true,
+			target: 'supervision-panel',
+			placement: 'left',
+			when: SUPERVISION_ON,
+			titleKey: 'tour.caseHandover.step.practiceSupervisorReply.title',
+			contentKey: 'tour.caseHandover.step.practiceSupervisorReply.intro'
+		},
+		{
+			id: 'offer',
+			route: practiceAcceptedSessionRoute(),
+			target: 'session-supervisor-add',
+			placement: 'bottom',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.caseHandoverOffered
+			},
+			titleKey: 'tour.caseHandover.step.offer.title',
+			contentKey: 'tour.caseHandover.step.practiceOffer.intro'
+		},
+		{
+			id: 'offer-pending',
+			hideBack: true,
+			target: '',
+			placement: 'center',
+			titleKey: 'tour.caseHandover.step.practiceOfferPending.title',
+			contentKey: 'tour.caseHandover.step.practiceOfferPending.intro'
+		},
+		{
+			id: 'search',
+			route: MY_SESSIONS_ROUTE,
+			target: 'sessions-search',
+			placement: 'bottom',
+			interactive: true,
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.colleagueCaseListed
+			},
+			titleKey: 'tour.caseHandover.step.search.title',
+			contentKey: 'tour.caseHandover.step.practiceSearch.intro'
+		},
+		{
+			id: 'request-access',
+			target: 'case-handover-request-access',
+			placement: 'auto',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.caseHandover.step.requestAccess.title',
+			contentKey: 'tour.caseHandover.step.practiceRequestAccess.intro'
+		},
+		{
+			id: 'request',
+			hideBack: true,
+			target: 'case-handover-curtain',
+			placement: 'left',
+			interactive: true,
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.caseHandoverRequested
+			},
+			titleKey: 'tour.caseHandover.step.practiceRequest.title',
+			contentKey: 'tour.caseHandover.step.practiceRequest.intro'
+		},
+		{
+			id: 'status',
+			hideBack: true,
+			target: 'nav-activity',
+			placement: 'auto',
+			titleKey: 'tour.caseHandover.step.status.title',
+			contentKey: 'tour.caseHandover.step.practiceStatus.intro'
+		},
+		{
+			id: 'done',
+			target: '',
+			placement: 'center',
+			titleKey: 'tour.caseHandover.step.practiceDone.title',
+			contentKey: 'tour.caseHandover.step.practiceDone.intro'
+		}
 	]
 };
 
@@ -870,6 +991,122 @@ export const practiceCalendarTour: TourDefinition = {
 	]
 };
 
+/** The Zeitstrahl, where the timeline tour works until the draft opens. */
+const TIMELINE_ROUTE = '/notifications';
+
+/**
+ * FE#2545: the Zeitstrahl und Entwürfe topic tour as a practice flow, on the
+ * real Zeitstrahl with the practice world's entries: a new message from the
+ * practice advice seeker, a read accept, a new team-chat message and one
+ * unsent draft to the advice seeker. The Zeitstrahl opens the newest entry
+ * (and reads it, as on every desktop); the counsellor marks the rest read
+ * with the real button, opens the accept entry (its conversation shows
+ * beside the list), filters for drafts, opens the draft, continues it in the
+ * conversation and sends it. Every read state and the draft live in memory;
+ * the message goes to the practice room only. Same id and version as the
+ * explanation tour it replaces where practice is open; no card of its own.
+ */
+export const practiceTimelineTour: TourDefinition = {
+	id: PRACTICE_TIMELINE_TOUR_ID,
+	version: TIMELINE_TOUR_VERSION,
+	surface: 'frontend',
+	audiences: ['consultant'],
+	titleKey: consultantTimelineTour.titleKey,
+	summaryKey: consultantTimelineTour.summaryKey,
+	dismissible: false,
+	requiredTargetPolicy: 'stop',
+	steps: [
+		{
+			id: 'intro',
+			target: '',
+			placement: 'center',
+			titleKey: 'tour.timeline.step.practiceIntro.title',
+			contentKey: 'tour.timeline.step.practiceIntro.intro'
+		},
+		{
+			id: 'timeline',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-page',
+			placement: 'center',
+			titleKey: 'tour.timeline.step.timeline.title',
+			contentKey: 'tour.timeline.step.practiceTimeline.intro'
+		},
+		{
+			// The Zeitstrahl opened and read its newest entry, the advice
+			// seeker's reply; the team-chat entry is still unread.
+			id: 'mark-all-read',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-mark-all-read',
+			placement: 'bottom',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.timeline.step.markAllRead.title',
+			contentKey: 'tour.timeline.step.practiceMarkAllRead.intro'
+		},
+		{
+			// The newest entry besides the shown one and the drafts: the
+			// accept. A click shows its conversation beside the list.
+			id: 'open-entry',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-entry',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.timeline.step.practiceOpenEntry.title',
+			contentKey: 'tour.timeline.step.practiceOpenEntry.intro'
+		},
+		{
+			// The counsellor's display filter can hide the chip; the draft
+			// entry stays in the list either way.
+			id: 'drafts-filter',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-chip-drafts',
+			placement: 'bottom',
+			optional: true,
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.timeline.step.practiceDraftsFilter.title',
+			contentKey: 'tour.timeline.step.practiceDraftsFilter.intro'
+		},
+		{
+			id: 'open-draft',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-draft-entry',
+			placement: 'right',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.timeline.step.practiceOpenDraft.title',
+			contentKey: 'tour.timeline.step.practiceOpenDraft.intro'
+		},
+		{
+			// "Chat öffnen" of the draft's detail: the conversation opens
+			// with the draft in its composer.
+			id: 'continue',
+			route: TIMELINE_ROUTE,
+			target: 'timeline-open-action',
+			placement: 'left',
+			advanceOn: { type: 'click' },
+			titleKey: 'tour.timeline.step.practiceContinue.title',
+			contentKey: 'tour.timeline.step.practiceContinue.intro'
+		},
+		{
+			// The conversation is open; Back would leave the draft half-way.
+			id: 'send',
+			hideBack: true,
+			target: 'session-composer',
+			placement: 'top',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.messageSent
+			},
+			titleKey: 'tour.timeline.step.practiceSend.title',
+			contentKey: 'tour.timeline.step.practiceSend.intro'
+		},
+		{
+			id: 'done',
+			target: '',
+			placement: 'center',
+			titleKey: 'tour.timeline.step.practiceDone.title',
+			contentKey: 'tour.timeline.step.practiceDone.intro'
+		}
+	]
+};
 const team = (key: string) => ({
 	titleKey: `tour.teamDiscussion.step.${key}.title`,
 	contentKey: `tour.teamDiscussion.step.${key}.intro`
@@ -1004,9 +1241,11 @@ export const practiceTeamDiscussionTour: TourDefinition = {
 export const practiceHostedTours: TourDefinition[] = [
 	practiceIntroTour,
 	practiceSupervisionTour,
+	practiceCaseHandoverTour,
 	practiceLiveChatTour,
 	practiceGroupCircleTour,
 	practiceCalendarTour,
+	practiceTimelineTour,
 	practiceTeamDiscussionTour
 ];
 

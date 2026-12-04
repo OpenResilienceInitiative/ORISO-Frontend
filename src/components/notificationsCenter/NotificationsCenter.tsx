@@ -68,8 +68,10 @@ import {
 	SessionsDataContext,
 	UserDataContext,
 	AUTHORITIES,
-	hasUserAuthority
+	hasUserAuthority,
+	useTenant
 } from '../../globalState';
+import { guestLinkCallIsVideo } from '../call/callFeatureGates';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTranslation } from 'react-i18next';
 import {
@@ -113,7 +115,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
-import { toNonEmbeddedPath } from './timelineDrafts';
+import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
 import { startRoomCall } from '../call/startRoomCall';
@@ -256,6 +258,7 @@ export const NotificationsCenter = () => {
 	const { untilM: isSinglePane, fromL: isSplitView } = useResponsive();
 	const { userData } = useContext(UserDataContext);
 	const sessionsContext = useContext(SessionsDataContext);
+	const tenantSettings = useTenant()?.settings;
 	const sessions = sessionsContext?.sessions;
 	const {
 		notificationFeed: serverFeed,
@@ -790,8 +793,10 @@ export const NotificationsCenter = () => {
 		);
 	};
 
-	// FE#1952: a knock takes the counsellor into the call of its conversation
-	// in one click (desktop card included), and the conversation opens with it.
+	// FE#1952: "Beitreten" on a knock takes the counsellor into the call of
+	// its conversation, and the conversation opens with it. Only the explicit
+	// join action calls this (#2226, Dev 2026-12-03): a press on the card
+	// itself previews and never asks for camera or microphone.
 	// Only `false` for every entry that is no knock.
 	const openKnock = (item: NotificationFeedItem): boolean => {
 		const target = getEventDescriptor(item.eventType).resolveActionTarget(
@@ -801,6 +806,8 @@ export const NotificationsCenter = () => {
 		const entered = enterKnockCall(target, {
 			start: startRoomCall,
 			currentCall: () => callManager.getCurrentCall(),
+			// #2790: a knock call is a 1:1 call; video only where allowed.
+			videoAllowed: guestLinkCallIsVideo(true, tenantSettings),
 			// #2170: the call is called what the direct link was called.
 			roomNameFor: (roomId) =>
 				directLinkCallName(
@@ -845,14 +852,10 @@ export const NotificationsCenter = () => {
 		}
 	};
 
-	const openNotification = (
-		item: (typeof notificationFeed)[number],
-		// "Next notification" browses: it never starts a call (camera,
-		// microphone) behind the counsellor's back.
-		{ browsing = false }: { browsing?: boolean } = {}
-	) => {
+	// A card (and "Next notification") opens; it never starts a call (camera,
+	// microphone) behind the counsellor's back. Joining is "Beitreten".
+	const openNotification = (item: (typeof notificationFeed)[number]) => {
 		markOpenedNotificationRead(item);
-		if (!browsing && openKnock(item)) return;
 		const statusPage = resolveStatusPageAction(item);
 		if (isSinglePane && statusPage.linksToStatusPage) {
 			if (statusPage.url) {
@@ -914,7 +917,7 @@ export const NotificationsCenter = () => {
 				(item) => item.id === nextUnreadId
 			);
 			if (nextItem) {
-				openNotification(nextItem, { browsing: true });
+				openNotification(nextItem);
 			}
 		}
 	};
@@ -955,6 +958,13 @@ export const NotificationsCenter = () => {
 				? 'notifications.center.preview.hiddenNotJoined'
 				: 'notifications.center.preview.hiddenNotYours';
 	const canOpenShown = canOpenSelected && hiddenReason !== 'sessionUnknown';
+	// FE#2545: the newest entry besides the shown one and the drafts, where
+	// the Zeitstrahl practice tour opens a second conversation.
+	const otherEntryId =
+		filteredFeed.find(
+			(item) =>
+				item.id !== activeNotificationId && !isTimelineDraftId(item.id)
+		)?.id ?? null;
 
 	if (notificationFeed.length === 0) {
 		if (isSinglePane) {
@@ -1086,6 +1096,12 @@ export const NotificationsCenter = () => {
 										)
 									}
 									data-cy={`timeline-chip-${kind.id}`}
+									// The Zeitstrahl practice tour (FE#2545).
+									tourTarget={
+										kind.id === 'drafts'
+											? 'timeline-chip-drafts'
+											: undefined
+									}
 								/>
 							))}
 							<button
@@ -1329,6 +1345,15 @@ export const NotificationsCenter = () => {
 												? 'notificationsCenter__card--active'
 												: ''
 										}`}
+										// FE#2545: the practice tour opens
+										// another entry, then the draft.
+										data-tour-target={
+											isTimelineDraftId(item.id)
+												? 'timeline-draft-entry'
+												: item.id === otherEntryId
+													? 'timeline-entry'
+													: undefined
+										}
 										onClick={() => openNotification(item)}
 									>
 										<span className="notificationsCenter__cardIconColumn">
@@ -1765,6 +1790,7 @@ export const NotificationsCenter = () => {
 											<button
 												type="button"
 												className="notificationsCenter__openButton"
+												data-tour-target="timeline-open-action"
 												onClick={handleOpenAction}
 											>
 												{opensCalendar ? (

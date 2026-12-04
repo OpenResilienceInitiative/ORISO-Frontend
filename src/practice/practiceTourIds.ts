@@ -13,6 +13,12 @@ export const PRACTICE_INTRO_TOUR_ID = 'consultant-walkthrough';
  */
 export const PRACTICE_SUPERVISION_TOUR_ID = 'consultant-practice-supervision';
 /**
+ * FE#2545: the interactive case-handover flow. It absorbs the former
+ * supervision practice while the old id remains available for progress
+ * migration only.
+ */
+export const PRACTICE_CASE_HANDOVER_TOUR_ID = 'consultant-case-handover';
+/**
  * FE#2545: the Live-Chat topic tour. Where practice is open it runs in the
  * practice world (a practice live chat arrives and is accepted); elsewhere
  * the Help list keeps its explanation tour under the same id.
@@ -31,6 +37,13 @@ export const PRACTICE_GROUP_CIRCLE_TOUR_ID = 'consultant-group-circle';
  * under the same id.
  */
 export const PRACTICE_CALENDAR_TOUR_ID = 'consultant-calendar';
+/**
+ * FE#2545: the Zeitstrahl und Entwürfe topic tour. Where practice is open the
+ * counsellor reads, marks and opens practice timeline entries and continues
+ * a practice draft; elsewhere the Help list keeps its explanation tour under
+ * the same id.
+ */
+export const PRACTICE_TIMELINE_TOUR_ID = 'consultant-timeline';
 /**
  * The Teamberatung topic tour: the counsellor switches the team chat of a
  * practice enquiry on, asks the team, hears back and switches it off. It
@@ -59,9 +72,11 @@ export const PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID = 'edit';
 export const PRACTICE_TOUR_IDS = [
 	PRACTICE_INTRO_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID,
+	PRACTICE_CASE_HANDOVER_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,
 	PRACTICE_GROUP_CIRCLE_TOUR_ID,
 	PRACTICE_CALENDAR_TOUR_ID,
+	PRACTICE_TIMELINE_TOUR_ID,
 	PRACTICE_TEAM_DISCUSSION_TOUR_ID
 ] as const;
 

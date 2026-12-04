@@ -82,6 +82,77 @@ describe('future entries', () => {
 		]);
 	});
 
+	/* Dev, 4 Dec 2026: a create whose answer got lost was sent again, so the
+	   server held two rows for one appointment and it stood twice above
+	   "Jetzt". */
+	describe('one pill per appointment', () => {
+		const buildBookings = (
+			bookings: Parameters<typeof buildFutureEntries>[0]['bookings']
+		) =>
+			buildFutureEntries({
+				now: NOW,
+				sessions,
+				seriesToSession: {},
+				occurrences: [],
+				bookings
+			}).map((entry) => entry.key);
+		const booking = {
+			startTime: '2026-10-29T17:00:00Z',
+			endTime: '2026-10-29T18:00:00Z',
+			location: 'VIDEO_CALL' as const,
+			sessionId: 2
+		};
+
+		it('shows a booking the server holds twice only once, the first one', () => {
+			expect(
+				buildBookings([
+					{ ...booking, id: 7 },
+					// The same moment, written with an offset.
+					{
+						...booking,
+						id: 9,
+						startTime: '2026-10-29T18:00:00+01:00',
+						endTime: '2026-10-29T19:00:00+01:00'
+					}
+				])
+			).toEqual(['booking-7']);
+		});
+
+		it('shows a booking that arrives twice with the same id once', () => {
+			expect(
+				buildBookings([
+					{ ...booking, id: 7 },
+					{ ...booking, id: 7 }
+				])
+			).toEqual(['booking-7']);
+		});
+
+		it('keeps bookings that differ in conversation, time, medium or state', () => {
+			expect(
+				buildBookings([
+					{ ...booking, id: 1 },
+					{ ...booking, id: 2, sessionId: 3 },
+					{ ...booking, id: 3, endTime: '2026-10-29T18:30:00Z' },
+					{ ...booking, id: 4, location: 'PHONE_CALL' },
+					{ ...booking, id: 5, requested: true },
+					{ ...booking, id: 6, startTime: '2026-10-30T17:00:00Z' }
+				])
+			).toHaveLength(6);
+		});
+
+		it('keeps two bookings at the same time that name no conversation', () => {
+			const { sessionId: _none, ...unassigned } = booking;
+			expect(
+				buildBookings([
+					{ ...unassigned, id: 1, askerId: 'a' },
+					{ ...unassigned, id: 2, askerId: 'b' },
+					{ ...unassigned, id: 3 },
+					{ ...unassigned, id: 4 }
+				])
+			).toHaveLength(4);
+		});
+	});
+
 	it('maps modality and the room', () => {
 		const [phone, onSite, group] = build();
 		expect(phone.modality).toBe('audio');

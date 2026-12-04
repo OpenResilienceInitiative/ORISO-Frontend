@@ -25,6 +25,7 @@ import {
 	THREAD_HIGHLIGHT
 } from './passageRange';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
+import { useResponsive } from '../../hooks/useResponsive';
 import { MessageTimeline } from '../session/MessageTimeline';
 import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messageSubmitInterfaceComponent';
 import type { ComposerPendingQuote } from '../messageSubmitInterface/ComposerPendingQuotes';
@@ -241,6 +242,10 @@ function SelectionReplyStage({
 	height = '100vh'
 }: StageProps) {
 	const { t } = useTranslation();
+	// D7, as `SessionItemComponent` mounts it: on the phone the composer's
+	// action bar leads with the back arrow, so the header drops its own.
+	const { fromL } = useResponsive();
+	const isPhone = !fromL;
 	const recorder = useStoryRecorder(voiceLengths);
 	const contentRef = useRef<HTMLDivElement | null>(null);
 	const panelRef = useRef<HTMLDivElement | null>(null);
@@ -452,7 +457,11 @@ function SelectionReplyStage({
 							data-cy="stage-main"
 						>
 							<div>
-								<SessionHeaderComponent bannedUsers={[]} />
+								<SessionHeaderComponent
+									bannedUsers={[]}
+									hideBackButton={isPhone}
+									callsInMenu={isPhone}
+								/>
 							</div>
 							<div
 								className="session__content"
@@ -504,6 +513,9 @@ function SelectionReplyStage({
 								pendingQuotes={pending}
 								onRemovePendingQuote={removePending}
 								onSendPendingQuotes={sendCollected}
+								onMobileNavigateBack={
+									isPhone ? noop : undefined
+								}
 								isTyping={noop}
 								language="de"
 							/>

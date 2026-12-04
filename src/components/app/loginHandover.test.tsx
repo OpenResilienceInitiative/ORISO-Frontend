@@ -19,13 +19,16 @@ import {
 	LOGIN_HANDOVER_FINISH_MAX_WAIT_MS,
 	LOGIN_HANDOVER_HTML_CLASS,
 	LOGIN_HANDOVER_MAX_AGE_MS,
+	LOGIN_HANDOVER_SETTLE_MS,
 	LOGIN_HANDOVER_STORAGE_KEY,
 	persistLoginHandover,
 	readPendingLoginHandover,
+	rememberLoginHandoverScheme,
 	resetLoginHandoverForTests,
 	setLoginHandoverHold
 } from './loginHandover';
 import type { LoginHandoverCurtain } from './loginHandoverCurtain';
+import { displayStorageKey } from '../../features/personal-display/preferences';
 import {
 	LOGIN_HANDOVER_FADE_MS,
 	LOGIN_HANDOVER_MAX_VISIBLE_MS,
@@ -121,6 +124,72 @@ describe('login handover state', () => {
 		expect(readPendingLoginHandover()?.curtain).toEqual(curtain);
 	});
 
+	describe('colour scheme for the app document (#2774)', () => {
+		const claims = {
+			iss: 'https://dev.example/auth/realms/online-beratung',
+			sub: 'fixture-subject',
+			tenantId: 7
+		};
+		const encode = (value: object) =>
+			btoa(JSON.stringify(value))
+				.replace(/=+$/, '')
+				.replace(/\+/g, '-')
+				.replace(/\//g, '_');
+		const systemDark = (dark: boolean) =>
+			vi.stubGlobal(
+				'matchMedia',
+				(query: string) =>
+					({
+						matches: dark && query.includes('dark'),
+						media: query,
+						addEventListener: () => undefined,
+						removeEventListener: () => undefined
+					}) as unknown as MediaQueryList
+			);
+		const storedMark = () =>
+			JSON.parse(
+				sessionStorage.getItem(LOGIN_HANDOVER_STORAGE_KEY) ?? 'null'
+			);
+
+		beforeEach(() => {
+			localStorage.clear();
+			document.cookie = `keycloak=${encode({ alg: 'none' })}.${encode(claims)}.x; path=/`;
+		});
+		afterEach(() => {
+			document.cookie = 'keycloak=; max-age=0; path=/';
+			vi.unstubAllGlobals();
+		});
+
+		it('hands the saved scheme over, also against the system scheme', async () => {
+			systemDark(false);
+			const identity = JSON.stringify([claims.iss, claims.sub, 7]);
+			localStorage.setItem(
+				await displayStorageKey(identity),
+				JSON.stringify({ scheme: 'dark', textSize: 100 })
+			);
+			beginLoginHandover({ curtain });
+			await rememberLoginHandoverScheme();
+			persistLoginHandover();
+			expect(storedMark().scheme).toBe('dark');
+			expect(readPendingLoginHandover()?.scheme).toBe('dark');
+		});
+
+		it('uses the system scheme without a saved choice', async () => {
+			systemDark(true);
+			await rememberLoginHandoverScheme();
+			persistLoginHandover();
+			expect(storedMark().scheme).toBe('dark');
+		});
+
+		it('ignores an unknown scheme in the mark', () => {
+			sessionStorage.setItem(
+				LOGIN_HANDOVER_STORAGE_KEY,
+				JSON.stringify({ at: Date.now(), scheme: 'url(x)' })
+			);
+			expect(readPendingLoginHandover()?.scheme).toBeUndefined();
+		});
+	});
+
 	it('ignores a curtain with invalid geometry or CSS', () => {
 		const now = Date.now();
 		for (const appearance of [
@@ -199,6 +268,8 @@ describe('LoginHandoverGate', () => {
 		act(() => finishLoginHandover());
 		expect(splash.dataset.phase).toBeUndefined();
 		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_CONTENT_GRACE_MS));
+		expect(splash.dataset.phase).toBeUndefined();
+		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS));
 		expect(splash.dataset.phase).toBe('revealing');
 		act(() => vi.advanceTimersByTime(480));
 		expect(splash.isConnected).toBe(false);

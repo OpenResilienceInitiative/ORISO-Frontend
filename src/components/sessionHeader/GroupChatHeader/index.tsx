@@ -47,6 +47,7 @@ import { createInternalChatPeopleSource } from '../../managePeople/internalChatP
 import { canInviteToInternalChat } from './internalChatInvite';
 import { GroupCallStartRequest } from './GroupCallStartRequest';
 import { isPracticeMode, openPracticeCallStage } from '../../../practice';
+import { useResponsive } from '../../../hooks/useResponsive';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
@@ -80,6 +81,7 @@ export const GroupChatHeader = ({
 	hideBackButton = false
 }: GroupChatHeaderProps) => {
 	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
+	const { untilM } = useResponsive();
 	const { activeSession } = useContext(ActiveSessionContext);
 	const { userData } = useContext(UserDataContext);
 	const notifications = useContext(NotificationsContext);
@@ -439,6 +441,7 @@ export const GroupChatHeader = ({
 									open
 									onClose={() => setIsManagePeopleOpen(false)}
 									source={internalChatPeopleSource}
+									bottomSheet={untilM}
 								/>
 							)}
 							<MemberAvatarStack
