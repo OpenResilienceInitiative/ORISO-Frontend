@@ -564,7 +564,7 @@
 	"chatFlyout": {
 		"archive": "Arşiv",
 		"archiveDescription": "Arşivlenen sohbetler için bildirimler kapalıdır. Sohbet 12 ay içinde silinecek.",
-		"archiveLiveChatDescription": "Canlı sohbet arşivde okunabilir kalır ve en geç 48 saat sonra silinir.",
+		"archiveLiveChatDescription": "Canlı sohbet misafir için de sona erer. Arşivde okunabilir kalır ve en geç 48 saat sonra silinir.",
 		"askerProfil": "Danışman profili",
 		"dataProtection": "Veri koruma",
 		"dearchive": "Arşivden çıkar",

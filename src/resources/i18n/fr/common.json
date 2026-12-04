@@ -564,7 +564,7 @@
 	"chatFlyout": {
 		"archive": "Archiver",
 		"archiveDescription": "Les notifications sont désactivées pour les chats archivés. Le chat sera supprimé dans 12 mois.",
-		"archiveLiveChatDescription": "Le chat en direct reste lisible dans les archives et est supprimé au plus tard après 48 heures.",
+		"archiveLiveChatDescription": "Le chat en direct prend aussi fin pour l'invité. Il reste lisible dans les archives et est supprimé au plus tard après 48 heures.",
 		"askerProfil": "Profil de la conseillère",
 		"dataProtection": "Protection des données",
 		"dearchive": "Désarchiver",

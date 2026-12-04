@@ -559,7 +559,7 @@
 	"chatFlyout": {
 		"archive": "Archivieren",
 		"archiveDescription": "Bei archivierten Chats sind Benachrichtigungen inaktiv. Der Chat wird in 12 Monaten gelöscht.",
-		"archiveLiveChatDescription": "Der Live-Chat bleibt im Archiv lesbar und wird nach spätestens 48 Stunden gelöscht.",
+		"archiveLiveChatDescription": "Der Live-Chat wird auch für den Gast beendet. Er bleibt im Archiv lesbar und wird nach spätestens 48 Stunden gelöscht.",
 		"askerProfil": "Ratsuchendenprofil",
 		"dataProtection": "Datenschutz",
 		"dearchive": "Dearchivieren",
