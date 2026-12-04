@@ -16,6 +16,8 @@ import {
 	isLoginHandoverActive,
 	LOGIN_HANDOVER_CONTENT_GRACE_MS,
 	LOGIN_HANDOVER_FINISH_MAX_WAIT_MS,
+	LOGIN_HANDOVER_SETTLE_MS,
+	setLoginHandoverHold,
 	resetLoginHandoverForTests,
 	useHoldLoginHandover
 } from './loginHandover';
@@ -34,7 +36,8 @@ const Holder = ({ holding }: { holding: boolean }) => {
 
 const wait = (ms: number) =>
 	act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-const frames = () => wait(LOGIN_HANDOVER_CONTENT_GRACE_MS + 20);
+const frames = () =>
+	wait(LOGIN_HANDOVER_CONTENT_GRACE_MS + LOGIN_HANDOVER_SETTLE_MS + 20);
 
 describe('login handover waits for the first content', () => {
 	beforeEach(() => resetLoginHandoverForTests(false));
@@ -61,7 +64,33 @@ describe('login handover waits for the first content', () => {
 		act(() => finishLoginHandover());
 		const view = render(<Holder holding />);
 		view.rerender(<Holder holding={false} />);
-		await wait(20);
+		await wait(LOGIN_HANDOVER_SETTLE_MS + 20);
+		expect(isLoginHandoverActive()).toBe(false);
+	});
+
+	// #2774: one card let go a moment before the next registered, and the
+	// curtain opened on a preview still saying "encrypted".
+	it('stays closed while one hold hands over to the next', async () => {
+		vi.useFakeTimers();
+		beginLoginHandover();
+		setLoginHandoverHold('card:1', true);
+		act(() => finishLoginHandover());
+		act(() => {
+			vi.advanceTimersByTime(LOGIN_HANDOVER_CONTENT_GRACE_MS);
+		});
+		setLoginHandoverHold('card:1', false);
+		act(() => {
+			vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS - 50);
+		});
+		setLoginHandoverHold('card:2', true);
+		act(() => {
+			vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS);
+		});
+		expect(isLoginHandoverActive()).toBe(true);
+		setLoginHandoverHold('card:2', false);
+		act(() => {
+			vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS);
+		});
 		expect(isLoginHandoverActive()).toBe(false);
 	});
 

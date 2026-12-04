@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { formatMatrixTimelineEvent } from '../../utils/matrixTimelineEventFormatter';
 import {
 	applyCallLifecycleEdits,
@@ -7,6 +7,7 @@ import {
 } from '../../utils/callLifecycleMessage';
 import { apiCallStateRead } from '../../api/apiCallState';
 import { useCallTimelineState } from '../message/useCallTimelineState';
+import { useHoldLoginHandover } from '../app/loginHandover';
 
 /**
  * Call design S10: the call running in this conversation, as its call card
@@ -174,13 +175,25 @@ export const useRunningCall = (
 		return found?.call ?? null;
 	}, [events, roomId]);
 	const [untrusted, setUntrusted] = useState<string | null>(null);
+	const [answered, setAnswered] = useState<string | null>(null);
 	const checkedLoad = useCallback<LoadCallState>(
 		async (call) => {
-			const answer = await loadState(call);
-			setUntrusted(answer === null ? call.callId : null);
-			return answer;
+			try {
+				const answer = await loadState(call);
+				setUntrusted(answer === null ? call.callId : null);
+				return answer;
+			} finally {
+				setAnswered(call.callId);
+			}
 		},
 		[loadState]
+	);
+	// The login curtain waits for the server's first answer (#2774): a card
+	// that still says "running" for an ended call would flash on the list.
+	const holdId = useId();
+	useHoldLoginHandover(
+		`runningCall:${holdId}`,
+		candidate !== null && answered !== candidate.callId
 	);
 	const reconciled = useCallTimelineState(
 		candidate ?? NO_CALL,

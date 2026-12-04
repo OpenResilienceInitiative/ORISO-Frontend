@@ -117,6 +117,10 @@
 							delete curtain.stageFill;
 						if (!validColor(curtain.sheetColor))
 							delete curtain.sheetColor;
+						if (!validColor(curtain.buttonColor))
+							delete curtain.buttonColor;
+						if (!validColor(curtain.buttonInk))
+							delete curtain.buttonInk;
 						var split = curtain.split + '%';
 						var direction =
 							curtain.axis === 'horizontal' ? 'right' : 'bottom';
@@ -149,7 +153,8 @@
 				position: absolute;
 				inset: 0;
 				overflow: hidden;
-				transition: transform 480ms cubic-bezier(0.45, 0, 0.25, 1);
+				transition: transform 560ms cubic-bezier(0.5, 0, 0.2, 1);
+				will-change: transform;
 			}
 			[data-login-curtain-panel='stage'] {
 				color: var(--stage-ink);
@@ -214,8 +219,15 @@
 				bottom: calc(100% - var(--curtain-split));
 				border-radius: 0 0 var(--curtain-radius) var(--curtain-radius);
 			}
+			/* As on the login page, the sheet lies over the stage's tucked
+			   edge with its own round top (#2774). */
 			[data-login-curtain='vertical'] [data-login-curtain-panel='form'] {
-				top: calc(var(--curtain-split) - var(--curtain-radius));
+				top: var(
+					--curtain-seam,
+					calc(var(--curtain-split) - var(--curtain-radius))
+				);
+				z-index: 1;
+				border-radius: 28px 28px 0 0;
 			}
 			[data-login-curtain-decoration] {
 				position: absolute;
@@ -263,146 +275,184 @@
 				overflow: hidden;
 				border: 0;
 				border-radius: 100px;
-				background: var(--stage-color);
-				color: var(--stage-ink);
+				background: var(--curtain-button, var(--stage-color));
+				color: var(--curtain-button-ink, var(--stage-ink));
 				opacity: 1;
+				/* Gathered, as the login button was when the page changed. */
+				clip-path: inset(0 32% round 100px);
+				animation: oriso-button-breathe 1400ms ease-in-out infinite;
 			}
-			/* #2774: the curtain opens on the first frame onto the app's shell
-			   ('opening'); the shell shimmers until the app is ready and then
-			   fades into it ('revealing'). Transform and opacity only, so the
-			   compositor keeps it moving while the app's code is parsed. */
-			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
-				pointer-events: none;
-				opacity: 0;
-				transition: opacity 240ms ease-out;
-			}
-			[data-login-curtain='horizontal'][data-phase]
-				[data-login-curtain-panel='stage'] {
-				transform: translateX(-100%);
-			}
-			[data-login-curtain='horizontal'][data-phase]
-				[data-login-curtain-panel='form'] {
-				transform: translateX(100%);
-			}
-			[data-login-curtain='vertical'][data-phase]
-				[data-login-curtain-panel='stage'] {
-				transform: translateY(-100%);
-			}
-			[data-login-curtain='vertical'][data-phase]
-				[data-login-curtain-panel='form'] {
-				transform: translateY(100%);
-			}
-			#loginHandoverShell {
+			[data-login-curtain-shape='button'] > span {
 				position: absolute;
 				inset: 0;
-				overflow: hidden;
-				background: var(--shell-page);
-			}
-			#loginHandoverShell [data-shell],
-			#loginHandoverShell i {
-				position: absolute;
-				box-sizing: border-box;
-			}
-			#loginHandoverShell i {
-				border-radius: 8px;
-				background: var(--shell-bone);
-			}
-			[data-shell='list'] {
-				inset: 0 0 80px;
-				background: var(--shell-surface);
-			}
-			[data-shell='item'] {
-				left: 0;
-				right: 0;
-				height: 112px;
-				border-bottom: 1px solid var(--shell-line);
-			}
-			[data-shell='rail'] {
-				inset: auto 0 0;
-				height: 80px;
 				display: flex;
-				justify-content: space-around;
+				align-items: center;
+				overflow: hidden;
+				font:
+					500 13px/1 ui-monospace,
+					SFMono-Regular,
+					Menlo,
+					monospace;
+				letter-spacing: 0.12em;
+				white-space: nowrap;
 			}
-			[data-shell='rail'] i {
-				position: static;
-				width: 40px;
-				height: 32px;
-				margin-top: 14px;
-				border-radius: 16px;
+			[data-login-curtain-shape='button'] > span > span {
+				animation: oriso-button-signs 1600ms linear infinite;
 			}
-			[data-shell='detail'] {
-				display: none;
-			}
-			@media (min-width: 900px) {
-				[data-shell='list'] {
-					inset: 24px auto 0 97px;
-					width: 395px;
-					border-radius: 24px 24px 0 0;
-				}
-				[data-shell='item'] {
-					height: 141px;
-				}
-				[data-shell='rail'] {
-					inset: 0 auto 0 0;
-					width: 85px;
-					height: auto;
-					flex-direction: column;
-					justify-content: flex-start;
-					align-items: center;
-					gap: 48px;
-					padding-top: 30px;
-				}
-				[data-shell='rail'] i {
-					width: 48px;
-					height: 48px;
-					margin: 0;
-				}
-				[data-shell='detail'] {
-					display: block;
-					inset: 0 0 0 504px;
+			@keyframes oriso-button-breathe {
+				50% {
+					scale: 1.06;
 				}
 			}
-			/* Two glints, half a width apart, so one is always on screen. */
-			#loginHandoverShell::after {
-				position: absolute;
-				inset: 0 auto 0 0;
-				width: 200%;
-				content: '';
-				pointer-events: none;
-				background: repeating-linear-gradient(
-					100deg,
-					transparent 0 18%,
-					var(--shell-glint) 25%,
-					transparent 32% 50%
-				);
-				animation: oriso-shell-glint 1600ms linear infinite;
-				will-change: transform;
-			}
-			/* A longer wait gets a little livelier: the bones start to breathe. */
-			#loginHandoverShell i {
-				animation: oriso-shell-breathe 900ms ease-in-out 1800ms infinite
-					alternate;
-			}
-			@keyframes oriso-shell-glint {
-				from {
+			@keyframes oriso-button-signs {
+				to {
 					transform: translateX(-50%);
 				}
 			}
-			@keyframes oriso-shell-breathe {
+			/* The curtain stays closed until the app behind it is ready, then
+			   splits open (#2774). Until then the signs keep moving: they turn
+			   in the fields and fall over the panel. Transform and opacity
+			   only, so the compositor keeps them moving while the app's code is
+			   parsed on the main thread. */
+			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
+				pointer-events: none;
+			}
+			/* Ready: the signs stand still, then the curtain parts. Both
+			   halves travel the same distance, so they leave the seam at the
+			   same speed (#2774). */
+			[data-phase='revealing'] [data-login-signs] *,
+			[data-phase='revealing'] [data-login-signs],
+			[data-phase='revealing'] [data-login-curtain-shape='button'],
+			[data-phase='revealing'] [data-login-curtain-shape='button'] * {
+				animation-play-state: paused;
+			}
+			[data-login-curtain='horizontal'][data-phase='revealing']
+				[data-login-curtain-panel='stage'] {
+				transform: translateX(-100vw);
+			}
+			[data-login-curtain='horizontal'][data-phase='revealing']
+				[data-login-curtain-panel='form'] {
+				transform: translateX(100vw);
+			}
+			[data-login-curtain='vertical'][data-phase='revealing']
+				[data-login-curtain-panel='stage'] {
+				transform: translateY(-100dvh);
+			}
+			[data-login-curtain='vertical'][data-phase='revealing']
+				[data-login-curtain-panel='form'] {
+				transform: translateY(100dvh);
+			}
+			[data-login-signs] {
+				font:
+					13px/1 ui-monospace,
+					SFMono-Regular,
+					Menlo,
+					monospace;
+				white-space: pre;
+				pointer-events: none;
+			}
+			/* A reel of sign lines per field: it steps one line at a time. */
+			[data-login-signs='reel'] {
+				position: absolute;
+				inset: 0 12px;
+				overflow: hidden;
+				color: var(--stage-color);
+			}
+			[data-login-signs='reel'] > span {
+				display: block;
+				line-height: var(--line);
+				animation: oriso-signs-turn var(--turn) steps(5) infinite;
+				will-change: transform;
+			}
+			/* The form's words and icons, turning where they stood. */
+			[data-login-signs='mark'] {
+				position: absolute;
+				overflow: hidden;
+				color: var(--curtain-ink);
+				opacity: 0.8;
+			}
+			[data-login-signs='mark'] > span {
+				display: block;
+				animation: oriso-signs-turn var(--turn) steps(5) infinite;
+				will-change: transform;
+			}
+			/* A scan beam passes over the form now and then, as if each line
+			   were being sealed. */
+			[data-login-signs='scan'] {
+				position: absolute;
+				inset: 0 0 auto;
+				height: 140px;
+				background: linear-gradient(
+					transparent,
+					color-mix(in srgb, var(--stage-color) 16%, transparent) 70%,
+					color-mix(in srgb, var(--stage-color) 45%, transparent) 96%,
+					transparent
+				);
+				animation: oriso-signs-scan 2600ms cubic-bezier(0.45, 0, 0.3, 1)
+					infinite;
+				will-change: transform;
+			}
+			@keyframes oriso-signs-scan {
+				from {
+					transform: translateY(-160px);
+				}
 				to {
-					opacity: 0.45;
+					transform: translateY(110dvh);
+				}
+			}
+			/* Strands of small signs drifting down over the panel. */
+			[data-login-signs='rain'] {
+				position: absolute;
+				inset: 0;
+				overflow: hidden;
+				color: var(--curtain-ink);
+				opacity: 0.3;
+				animation: oriso-signs-swell 1600ms ease-in-out 3s both;
+			}
+			[data-login-signs='rain'] > span {
+				position: absolute;
+				top: 0;
+				font-size: 12px;
+				line-height: 1.15;
+				white-space: pre;
+				animation: oriso-signs-fall var(--fall) linear var(--delay)
+					infinite;
+				will-change: transform;
+			}
+			@keyframes oriso-signs-turn {
+				to {
+					transform: translateY(-83.333%);
+				}
+			}
+			@keyframes oriso-signs-fall {
+				from {
+					transform: translateY(-40vh);
+				}
+				to {
+					transform: translateY(110vh);
+				}
+			}
+			/* A longer wait gets a little livelier: more rain. */
+			@keyframes oriso-signs-swell {
+				to {
+					opacity: 0.5;
 				}
 			}
 			@media (prefers-reduced-motion: reduce) {
-				[data-login-curtain-panel],
-				#loginHandoverSplash[data-login-curtain][data-phase] {
+				[data-login-curtain-panel] {
 					transition: none;
 				}
-				#loginHandoverShell::after {
-					display: none;
-				}
-				#loginHandoverShell i {
+				[data-login-signs='reel'] > span,
+				[data-login-signs='mark'] > span,
+				[data-login-signs='scan'],
+				[data-login-curtain-shape='button'],
+				[data-login-curtain-shape='button'] > span > span,
+				[data-login-signs='rain'] {
 					animation: none;
+				}
+				[data-login-signs='rain'],
+				[data-login-signs='scan'] {
+					display: none;
 				}
 			}
 		</style>
@@ -460,12 +510,22 @@
 							'--curtain-offset',
 							curtain.axis === 'horizontal'
 								? -curtain.split + 'vw'
-								: 'calc(' +
+								: within(curtain.seam, 0, curtain.split)
+									? -curtain.seam + 'dvh'
+									: 'calc(' +
 										curtain.radius +
 										'px - ' +
 										curtain.split +
 										'dvh)'
 						);
+						if (
+							curtain.axis === 'vertical' &&
+							within(curtain.seam, 0, curtain.split)
+						)
+							splash.style.setProperty(
+								'--curtain-seam',
+								curtain.seam + '%'
+							);
 						splash.style.setProperty(
 							'--stage-color',
 							curtain.stageColor
@@ -494,6 +554,16 @@
 							'--curtain-ink',
 							curtain.inkColor
 						);
+						if (curtain.buttonColor)
+							splash.style.setProperty(
+								'--curtain-button',
+								curtain.buttonColor
+							);
+						if (curtain.buttonInk)
+							splash.style.setProperty(
+								'--curtain-button-ink',
+								curtain.buttonInk
+							);
 
 						var form = document.createElement('div');
 						form.dataset.loginCurtainPanel = 'form';
@@ -587,74 +657,136 @@
 						el.style.height = rect.h + 'px';
 						el.style.margin = '0';
 					};
-					// The app's shell with both panes as placeholders, in the
-					// scheme the app opens in, under the curtain (#2774).
-					var drawShell = function (scheme) {
-						var dark = scheme === 'dark';
-						var shell = document.createElement('div');
-						shell.id = 'loginHandoverShell';
-						shell.style.cssText = dark
-							? '--shell-page:#2e2e2f;--shell-surface:#1f1f20;--shell-bone:#3a3a3b;--shell-line:#444748;--shell-glint:#ffffff21'
-							: '--shell-page:#eae7e8;--shell-surface:#fcf9f9;--shell-bone:#e6e1e2;--shell-line:#e0dcdd;--shell-glint:#ffffffb3';
-						var part = function (parent, kind) {
-							var el = document.createElement('div');
-							el.dataset.shell = kind;
-							parent.appendChild(el);
-							return el;
-						};
-						var bone = function (parent, css) {
-							var el = document.createElement('i');
-							if (css) el.style.cssText = css;
-							parent.appendChild(el);
-						};
-						var list = part(shell, 'list');
-						for (var i = 0; i < 8; i++) {
-							var item = part(list, 'item');
-							item.style.top =
-								'calc(' + i + ' * var(--item, 112px))';
-							bone(
-								item,
-								'left:16px;top:16px;width:96px;height:18px'
+					// The signs of the login keep moving on the curtain until
+					// the app is ready (#2774): a reel per field, rain over
+					// the panel. Built once; CSS moves them.
+					var SIGNS =
+						'ABCDEFGHKLMNPRSTUVXYZabdefhkmnrstuvxyz0123456789#%&*+=<>/';
+					var signs = function (count) {
+						var out = '';
+						for (var n = 0; n < count; n++)
+							out += SIGNS.charAt(
+								Math.floor(Math.random() * SIGNS.length)
 							);
-							bone(
-								item,
-								'left:16px;top:46px;width:48px;height:48px;border-radius:50%'
-							);
-							bone(
-								item,
-								'left:76px;top:48px;width:55%;height:16px'
-							);
-							bone(
-								item,
-								'left:76px;top:72px;width:70%;height:12px'
-							);
+						return out;
+					};
+					var animateSigns = function () {
+						var button = splash.querySelector(
+							"[data-login-curtain-shape='button']"
+						);
+						if (button) {
+							var band = document.createElement('span');
+							var strip = document.createElement('span');
+							strip.textContent = signs(40);
+							strip.textContent += strip.textContent;
+							band.appendChild(strip);
+							button.appendChild(band);
 						}
-						var rail = part(shell, 'rail');
-						for (var r = 0; r < 4; r++) bone(rail);
-						var detail = part(shell, 'detail');
-						bone(
-							detail,
-							'left:50%;top:50%;width:220px;height:220px;margin:-150px 0 0 -110px;border-radius:50%'
+						var decoration = splash.querySelector(
+							'[data-login-curtain-decoration]'
 						);
-						bone(
-							detail,
-							'left:50%;top:50%;width:240px;height:18px;margin:94px 0 0 -120px'
+						var marks = Array.isArray(mark.curtain.marks)
+							? mark.curtain.marks.slice(0, 24)
+							: [];
+						for (var m = 0; decoration && m < marks.length; m++) {
+							var word = marks[m];
+							if (
+								!word ||
+								!within(word.x, 0, 100) ||
+								!within(word.y, 0, 100) ||
+								!within(word.w, 0.1, 100) ||
+								!within(word.h, 0.1, 100) ||
+								!within(word.n, 1, 40)
+							)
+								continue;
+							var line = Math.max(
+								10,
+								(word.h * window.innerHeight) / 100
+							);
+							var box = document.createElement('div');
+							box.dataset.loginSigns = 'mark';
+							box.style.left = word.x + '%';
+							box.style.top = word.y + '%';
+							box.style.width = word.w + '%';
+							box.style.height = line + 'px';
+							box.style.fontSize =
+								(within(word.f, 8, 40)
+									? word.f
+									: Math.min(22, Math.max(9, line * 0.72))) +
+								'px';
+							box.style.lineHeight = line + 'px';
+							var turns = document.createElement('span');
+							var rows = [];
+							for (var r = 0; r < 6; r++)
+								rows.push(signs(Math.floor(word.n)));
+							turns.textContent = rows.join('\n');
+							turns.style.setProperty(
+								'--turn',
+								700 + (m % 5) * 160 + 'ms'
+							);
+							box.appendChild(turns);
+							decoration.appendChild(box);
+						}
+						var fields = splash.querySelectorAll(
+							"[data-login-curtain-shape='field']"
 						);
-						if (matchMedia('(min-width: 900px)').matches)
-							list.style.setProperty('--item', '141px');
-						splash.appendChild(shell);
+						for (var f = 0; f < fields.length; f++) {
+							var field = fields[f];
+							var reel = document.createElement('div');
+							reel.dataset.loginSigns = 'reel';
+							reel.style.setProperty(
+								'--line',
+								field.getBoundingClientRect().height + 'px'
+							);
+							var strip = document.createElement('span');
+							var lines = [];
+							for (var l = 0; l < 6; l++) lines.push(signs(18));
+							strip.textContent = lines.join('\n');
+							strip.style.setProperty(
+								'--turn',
+								520 + f * 140 + 'ms'
+							);
+							reel.appendChild(strip);
+							field.appendChild(reel);
+						}
+						var panel = splash.querySelector(
+							"[data-login-curtain-panel='form']"
+						);
+						if (!panel) return;
+						var rain = document.createElement('div');
+						rain.dataset.loginSigns = 'rain';
+						var count = Math.min(
+							28,
+							Math.ceil(panel.getBoundingClientRect().width / 56)
+						);
+						for (var i = 0; i < count; i++) {
+							var strand = document.createElement('span');
+							var column = [];
+							for (
+								var c = 0,
+									len = 6 + Math.floor(Math.random() * 7);
+								c < len;
+								c++
+							)
+								column.push(signs(1));
+							strand.textContent = column.join('\n');
+							var fall = 5 + Math.random() * 6;
+							strand.style.left =
+								((i + Math.random() * 0.6) / count) * 100 + '%';
+							strand.style.setProperty('--fall', fall + 's');
+							strand.style.setProperty(
+								'--delay',
+								-Math.random() * fall + 's'
+							);
+							rain.appendChild(strand);
+						}
+						panel.insertBefore(rain, panel.firstChild);
+						var scan = document.createElement('div');
+						scan.dataset.loginSigns = 'scan';
+						panel.appendChild(scan);
 					};
 					if (mark.curtain) {
-						drawShell(mark.scheme);
 						drawCurtain(mark.curtain);
-						// Open on the first frame: the curtain slides off the
-						// shell while the app's code loads.
-						requestAnimationFrame(function () {
-							requestAnimationFrame(function () {
-								if (!splash.dataset.phase)
-									splash.dataset.phase = 'opening';
-							});
-						});
 					} else {
 						splash.style.pointerEvents = 'none';
 					}
@@ -682,6 +814,7 @@
 						splash.appendChild(label);
 					}
 					document.body.appendChild(splash);
+					if (mark.curtain) animateSigns();
 					// Never outlive a failed boot.
 					setTimeout(function () {
 						if (!splash.isConnected) return;

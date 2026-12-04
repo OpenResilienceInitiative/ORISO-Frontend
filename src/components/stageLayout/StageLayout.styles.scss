@@ -370,17 +370,29 @@
 		@media (width < 720px) {
 			--curtain-corner: 1.5rem;
 
-			// 17rem on tall phones; capped on short ones so the "New here?"
-			// registration entry stays above the fold at 390x664 (Chrome's
-			// toolbar shown), the owner requirement in login-fold.smoke.spec.ts.
-			height: min(17rem, 38svh);
+			// A slim brand band, half the former height (#2774): small phones
+			// keep room for the form, and the "New here?" registration entry
+			// stays above the fold at 390x664 (login-fold.smoke.spec.ts).
+			// About 110 px stay visible; the sheet covers the bottom 52 px.
+			height: 10rem;
 
 			// Tuck the rounded edge behind the sheet until the curtains part.
 			margin-block-end: calc(-1 * var(--curtain-corner));
 			border-radius: 0 0 var(--curtain-corner) var(--curtain-corner);
 
+			// Title and claim share the top row with the language switch.
 			.stageMobileHero__copy {
-				padding-block-end: var(--curtain-corner);
+				top: 16px;
+				right: 64px;
+				bottom: auto;
+			}
+
+			.stageMobileHero__headline {
+				font-size: 24px;
+			}
+
+			.stageMobileHero__claim {
+				margin-top: 4px;
 			}
 		}
 	}
