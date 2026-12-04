@@ -1258,6 +1258,29 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 								var(--composer-audience-row-height)
 						)
 					);
+
+					> .textarea__inputWrapper {
+						container: group-composer-input / size;
+					}
+
+					// The keyboard can leave only one line below the tools.
+					// Reclaim the gaps without shrinking their tap targets.
+					@container group-composer-input (height < 96px) {
+						.textarea__input:not(
+							.textarea__input--editing,
+							.textarea__input--voiceRecording,
+							.textarea__input--attachmentMode
+						) {
+							.textarea__figmaToolbar {
+								top: 0;
+							}
+
+							.tiptap-composer__content .ProseMirror {
+								top: 46px;
+								bottom: 1px;
+							}
+						}
+					}
 				}
 
 				> .textarea__inputWrapper {

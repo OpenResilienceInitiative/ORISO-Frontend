@@ -1253,6 +1253,14 @@ export const GroupComposerShortVisualViewport: Story = {
 	...GroupChat,
 	name: 'Group composer stays within a short visual viewport',
 	globals: phone390Globals,
+	beforeEach: () => {
+		const viewport = window.visualViewport;
+		return () => {
+			if (!viewport) return;
+			delete (viewport as { height?: number }).height;
+			viewport.dispatchEvent(new Event('resize'));
+		};
+	},
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		const viewport = window.visualViewport;
 		if (!viewport) throw new Error('This story needs the visual viewport');
@@ -1266,7 +1274,9 @@ export const GroupComposerShortVisualViewport: Story = {
 		const shell = audience.closest<HTMLElement>(
 			'.textarea__wrapper-send-message'
 		)!;
-		await userEvent.click(await canvas.findByRole('textbox'));
+		const editor = await canvas.findByRole('textbox');
+		await userEvent.click(editor);
+		await userEvent.keyboard('Draft above the keyboard');
 
 		// Simulate a phone keyboard without changing the layout viewport.
 		const visibleHeight = 180;
@@ -1278,18 +1288,35 @@ export const GroupComposerShortVisualViewport: Story = {
 			get: () => visibleHeight
 		});
 		viewport.dispatchEvent(new Event('resize'));
-		try {
-			await waitFor(() => {
-				const card = shell.getBoundingClientRect();
-				expect(card.height).toBeLessThanOrEqual(heightLimit);
+		await waitFor(() => {
+			const card = shell.getBoundingClientRect();
+			expect(card.height).toBeLessThanOrEqual(heightLimit);
+			expect(audience.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				card.bottom + 1
+			);
+
+			const line = editor.querySelector('p')!;
+			const lineHeight = Number.parseFloat(
+				getComputedStyle(line).lineHeight
+			);
+			const editorRect = editor.getBoundingClientRect();
+			expect(editorRect.height).toBeGreaterThanOrEqual(lineHeight);
+			const toolButtons = shell.querySelectorAll(
+				'.textarea__figmaToolbar .composerToolbar__button'
+			);
+			expect(toolButtons.length).toBeGreaterThan(0);
+			for (const button of toolButtons) {
 				expect(
-					audience.getBoundingClientRect().bottom
-				).toBeLessThanOrEqual(card.bottom + 1);
-			});
-		} finally {
-			delete (viewport as { height?: number }).height;
-			viewport.dispatchEvent(new Event('resize'));
-		}
+					button.getBoundingClientRect().bottom
+				).toBeLessThanOrEqual(editorRect.top);
+			}
+		});
+		await userEvent.click(editor);
+		await expect(editor).toHaveFocus();
+		const line = editor.querySelector('p')!;
+		window.getSelection()?.collapse(line, line.childNodes.length);
+		await userEvent.keyboard('!');
+		await expect(editor).toHaveTextContent('Draft above the keyboard!');
 	}
 };
 
