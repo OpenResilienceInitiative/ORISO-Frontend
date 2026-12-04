@@ -529,6 +529,17 @@ const acceptAndReply = async (
 /** F2 up to the confirmed add: open the accepted case, pick Robin, confirm. */
 const addRobinThroughThePicker = async (view: { container: HTMLElement }) => {
 	await openThePracticeCase(view.container);
+	// Opening the conversation focuses its composer after the draft loads.
+	// Let that hand-off finish before opening a menu that closes on blur.
+	await waitFor(
+		() =>
+			expect(document.activeElement).toBe(
+				view.container.querySelector(
+					'.chatStage__mainPane .ProseMirror[contenteditable="true"]'
+				)
+			),
+		{ timeout: 15000 }
+	);
 	const add = await screen.findByRole(
 		'button',
 		{
@@ -536,19 +547,25 @@ const addRobinThroughThePicker = async (view: { container: HTMLElement }) => {
 		},
 		{ timeout: 15000 }
 	);
-	const addLabel = add.getAttribute('aria-label');
+	const opensMenu =
+		add.getAttribute('aria-label') ===
+		'sessionHeader.supervisor.plusMenu.menuLabel';
 	fireEvent.click(add);
-	if (addLabel === 'sessionHeader.supervisor.plusMenu.menuLabel') {
-		fireEvent.click(
-			await screen.findByRole(
-				'menuitem',
-				{
-					name: /sessionHeader\.supervisor\.modal\.title/,
-					hidden: true
-				},
-				{ timeout: 15000 }
-			)
+	if (opensMenu) {
+		// The positioned portal starts hidden before its menu can be used.
+		const supervision = await waitFor(
+			() => {
+				const row = document.querySelector<HTMLButtonElement>(
+					'[data-cy="session-header-plus-supervision"]'
+				);
+				expect(row).not.toBeNull();
+				expect(getComputedStyle(row!).visibility).toBe('visible');
+				expect(row!.disabled).toBe(false);
+				return row!;
+			},
+			{ timeout: 15000 }
 		);
+		fireEvent.click(supervision);
 	}
 
 	// The picker offers Robin, and not the colleague who is no supervisor.

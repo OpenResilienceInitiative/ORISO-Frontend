@@ -68,11 +68,10 @@
 		background: $handle-grabbed-color;
 	}
 
-	// Frank (03.12., *2): no outline ring around the pill — it crossed the
-	// card's border and read as an effect. Held or keyboard-focused, the pill
-	// darkens, grows and wears a plain white halo that parts it from the
-	// border underneath.
+	// Keep the focus indicator inside the handle while it straddles the
+	// composer's border (Frank, 03.12., *2).
 	&:focus-visible {
+		/* Keyboard focus uses the themed 2px halo on the pill below. */
 		outline: none;
 	}
 
