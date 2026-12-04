@@ -5,9 +5,6 @@ Der geplante Termin findet nicht statt.
 
 Sie begleiten diesen Termin als Fachkraft. Weitere Informationen sehen Sie nach der Anmeldung.
 
-Datum: {{appointmentDate}}
-Uhrzeit: {{appointmentTime}}
-
 Termin ansehen:
 {{appointmentUrl}}
 

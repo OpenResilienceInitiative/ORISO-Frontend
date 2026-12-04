@@ -5,6 +5,7 @@ import { isGroupChatId } from '../groupChat/consultantGroupChatPath';
 import { getEventDescriptor, isKnownEventType } from './eventDescriptors';
 import { renderEventStrings } from './eventDescriptors/renderEventStrings';
 import {
+	intlLocale,
 	resolveNotificationActionPath,
 	toInterpolationValues
 } from './notificationActionTarget';
@@ -211,16 +212,49 @@ export const activityEventCaseHandoverRequestId = (
 export const describeActivityEvent = (
 	row: ActivityEventRow,
 	translate: (key: string, options?: Record<string, unknown>) => string,
-	language?: string
+	language?: string,
+	appointmentStart?: string | null
 ) => {
 	const descriptor = getEventDescriptor(row?.eventType);
 	const { title, text } = renderEventStrings(descriptor, translate, {
 		fallbackTitle: row?.title,
 		fallbackText: row?.text,
 		// #846: params metadata feeds placeholders such as {{senderDisplayName}}.
-		interpolation: toInterpolationValues(row?.params, language)
+		interpolation: {
+			...toInterpolationValues(row?.params, language),
+			...appointmentTimeValues(appointmentStart, language)
+		}
 	});
 	return { descriptor, title, text };
+};
+
+/**
+ * ORISO-UserService#1874: the appointment's start, loaded through the
+ * appointment endpoint because the plaintext feed no longer carries it, as
+ * the viewer's local day and clock time. Nothing when it is unknown.
+ */
+export const appointmentTimeValues = (
+	start: string | null | undefined,
+	language?: string
+): { appointmentDate?: string; appointmentTime?: string } => {
+	const date = start ? new Date(start) : null;
+	if (!date || Number.isNaN(date.getTime())) return {};
+	const format = (locale: string) => ({
+		appointmentDate: date.toLocaleDateString(locale, {
+			day: 'numeric',
+			month: 'long',
+			year: 'numeric'
+		}),
+		appointmentTime: date.toLocaleTimeString(locale, {
+			hour: '2-digit',
+			minute: '2-digit'
+		})
+	});
+	try {
+		return format(intlLocale(language));
+	} catch {
+		return format('de');
+	}
 };
 
 /** Where a message-like event lives: room, session, channel and thread. */

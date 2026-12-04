@@ -2831,7 +2831,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Termin abgesagt",
-				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin können Sie im Gespräch vereinbaren."
+				"text": "Die beratende Person ist zu dieser Zeit abwesend, deshalb wurde der Termin abgesagt. Einen neuen Termin können Sie im Gespräch vereinbaren.",
+				"withTime": {
+					"text": "Ihr Termin am {{appointmentDate}} um {{appointmentTime}} Uhr wurde abgesagt, weil die beratende Person zu dieser Zeit abwesend ist. Einen neuen Termin können Sie im Gespräch vereinbaren."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Termine während Ihrer Abwesenheit abgesagt",

@@ -1,18 +1,10 @@
 Ihr Termin ist bestätigt
 ========================
 
-Wir haben Ihren Termin notiert. Sie brauchen nichts vorzubereiten – kommen Sie einfach, wie Sie sind.
-
-Datum: [[${appointmentDate}]]
-Uhrzeit: [[${appointmentTime}]] Uhr
-Art: [[${appointmentType}]]
-Ort: [[${locationName}]], [[${locationAddress}]]
+Wir haben Ihren Termin notiert. Datum, Uhrzeit und Ort sehen Sie, wenn Sie sich anmelden.
 
 Termin ansehen:
 [[${appointmentUrl}]]
-
-Adresse auf der Karte öffnen:
-[[${mapUrl}]]
 
 Sie erhalten 24 Stunden vorher eine Erinnerung. Absagen ist jederzeit möglich.
 

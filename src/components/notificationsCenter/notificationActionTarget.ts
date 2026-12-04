@@ -78,7 +78,12 @@ export const EVENT_PARAM_KEYS = [
 	'text',
 	// FE#2252: the invitation a "Neuen Link anfragen" is about
 	// (direct_invitation.renewal_requested), for "Neuen Link senden".
-	'linkId'
+	'linkId',
+	// ORISO-UserService#1874: the appointment an absence cancelled, as its
+	// id only. The feed is stored in plaintext, so the time is never in the
+	// params; the card loads it through the appointment endpoint.
+	'appointmentId',
+	'reason'
 ] as const;
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -159,6 +164,7 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	params.forcedScopeKey = asNullableString(source.forcedScopeKey);
 	params.threadRootId = asNullableString(source.threadRootId);
 	params.callRoomId = asNullableString(source.callRoomId);
+	params.appointmentId = asNullableString(source.appointmentId);
 	if (
 		typeof source.linkId === 'number' ||
 		typeof source.linkId === 'string'
@@ -238,7 +244,7 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 };
 
 // `de@informal` is an i18next code, not a BCP 47 tag; Intl would throw on it.
-const intlLocale = (language: string | undefined): string =>
+export const intlLocale = (language: string | undefined): string =>
 	(language || 'de').split('@')[0] || 'de';
 
 /** A calendar day as the reader writes it ("15. Oktober 2026"). */
