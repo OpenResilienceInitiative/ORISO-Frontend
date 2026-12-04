@@ -5,6 +5,7 @@ import {
 	SYSTEM_NOTIFICATION_INQUIRY_ACCEPTED,
 	SYSTEM_NOTIFICATION_PREFIX
 } from '../components/message/messageConstants';
+import { isSettledCall } from './settledCalls';
 
 /**
  * P2 feed-update signal (ADR-020). UserService emits this content-free Matrix
@@ -636,6 +637,13 @@ export class MatrixLiveEventBridge {
 		if (sender === myUserId) {
 			// console.log("🚫 OWN CALL INVITE (not showing notification to myself)");
 			// console.log("═══════════════════════════════════════════════");
+			this.processedCallInvites.add(callId);
+			return false;
+		}
+
+		// Answered, declined or left on this device already: a replaced client
+		// or a reload must not ring it again while others are still in it.
+		if (isSettledCall(myUserId, callId)) {
 			this.processedCallInvites.add(callId);
 			return false;
 		}

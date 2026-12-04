@@ -56,6 +56,7 @@
 		"password": "Mot de passe",
 		"passwordHelp": "Au moins 16 caractères",
 		"repeat": "Répéter le mot de passe",
+		"repeatMismatch": "Les mots de passe ne correspondent pas",
 		"submit": "Créer mon compte",
 		"readyTitle": "Votre compte est prêt",
 		"loginName": "Votre nom d'utilisateur :",
