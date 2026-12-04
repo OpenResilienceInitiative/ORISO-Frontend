@@ -11,6 +11,7 @@ import { getAuthenticatedPreferenceIdentity } from '../../utils/authenticatedTen
 
 export {
 	captureLoginCurtain,
+	settleLoginStage,
 	type LoginHandoverCurtain
 } from './loginHandoverCurtain';
 
@@ -155,14 +156,25 @@ let contentSeen = false;
 let finishRequested = false;
 let finishGrace = 0;
 let finishCap = 0;
+let finishSettle = 0;
 
 /**
  * How long after "ready" the first content may take to mount and register
  * (the session list mounted 19 ms after it on Dev, behind a route change).
  */
 export const LOGIN_HANDOVER_CONTENT_GRACE_MS = 250;
-/** Content is never worth waiting for longer than this after "ready". */
-export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 4_000;
+/**
+ * Content is never worth waiting for longer than this after "ready". The
+ * sign scene runs meanwhile; on a slow phone the previews took over 8 s to
+ * decrypt (#2774), and an earlier opening showed them change.
+ */
+export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 15_000;
+/**
+ * Holds hand over to each other while content settles: one card lets go a
+ * moment before the next one registers (#2774). The screen ends only after
+ * this long without any.
+ */
+export const LOGIN_HANDOVER_SETTLE_MS = 300;
 
 const clearFinish = () => {
 	finishRequested = false;
@@ -170,13 +182,25 @@ const clearFinish = () => {
 	if (typeof window === 'undefined') return;
 	window.clearTimeout(finishGrace);
 	window.clearTimeout(finishCap);
+	window.clearTimeout(finishSettle);
 	finishGrace = 0;
 	finishCap = 0;
+	finishSettle = 0;
 };
 
+const isFinished = () => finishRequested && !finishGrace && holds.size === 0;
+
 const endIfFinished = () => {
-	if (finishRequested && !finishGrace && holds.size === 0)
-		clearLoginHandover(true);
+	if (!isFinished()) {
+		window.clearTimeout(finishSettle);
+		finishSettle = 0;
+		return;
+	}
+	if (finishSettle) return;
+	finishSettle = window.setTimeout(() => {
+		finishSettle = 0;
+		if (isFinished()) clearLoginHandover(true);
+	}, LOGIN_HANDOVER_SETTLE_MS);
 };
 
 /** The credentials were accepted: cover the login page from now on. */
@@ -233,10 +257,11 @@ export const finishLoginHandover = () => {
 	}
 	if (finishRequested) return;
 	finishRequested = true;
-	finishCap = window.setTimeout(
-		() => clearLoginHandover(true),
-		LOGIN_HANDOVER_FINISH_MAX_WAIT_MS
-	);
+	finishCap = window.setTimeout(() => {
+		// Keys only (e.g. "sessionPreview:«r4»"), never content.
+		console.warn('[loginHandover] opened before', [...holds].join(', '));
+		clearLoginHandover(true);
+	}, LOGIN_HANDOVER_FINISH_MAX_WAIT_MS);
 	finishGrace = window.setTimeout(() => {
 		finishGrace = 0;
 		endIfFinished();

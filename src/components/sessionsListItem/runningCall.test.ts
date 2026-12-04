@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
 	buildCallLifecycleContent,
@@ -11,6 +11,13 @@ import {
 	UNKNOWN_RECHECK_DELAY_MS,
 	UNKNOWN_STATE_LIMIT
 } from '../message/useCallTimelineState';
+import {
+	beginLoginHandover,
+	finishLoginHandover,
+	isLoginHandoverActive,
+	LOGIN_HANDOVER_CONTENT_GRACE_MS,
+	resetLoginHandoverForTests
+} from '../app/loginHandover';
 import { runningCallOf, useRunningCall } from './runningCall';
 
 const ROOM = '!session:oriso.test';
@@ -338,5 +345,30 @@ describe('the running call of a conversation, for the list (S10)', () => {
 		events = [text()];
 		rerender();
 		expect(result.current?.present).toHaveLength(4);
+	});
+});
+
+describe('the login curtain and a running card (#2774)', () => {
+	afterEach(() => resetLoginHandoverForTests());
+
+	it('stays closed until the server has answered, so no call flashes on the list', async () => {
+		let answer: (value: CallLifecycleMessage | null) => void = () =>
+			undefined;
+		const loadState = vi.fn().mockReturnValue(
+			new Promise<CallLifecycleMessage | null>((resolve) => {
+				answer = resolve;
+			})
+		);
+		const events = [card(call())];
+		beginLoginHandover();
+		renderHook(() => useRunningCall(events, ROOM, loadState));
+		finishLoginHandover();
+		await waitFor(() => expect(loadState).toHaveBeenCalled());
+		await new Promise((resolve) =>
+			setTimeout(resolve, LOGIN_HANDOVER_CONTENT_GRACE_MS + 50)
+		);
+		expect(isLoginHandoverActive()).toBe(true);
+		await act(async () => answer(call({ state: 'ended' })));
+		await waitFor(() => expect(isLoginHandoverActive()).toBe(false));
 	});
 });

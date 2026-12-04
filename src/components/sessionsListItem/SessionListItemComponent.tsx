@@ -4,6 +4,7 @@ import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
+import { useHoldLoginHandover } from '../app/loginHandover';
 import { useContext, useEffect, useId, useMemo, useState } from 'react';
 import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 import { useActiveListItem } from '../../hooks/useActiveListItem';
@@ -574,6 +575,25 @@ export const SessionListItemComponent = ({
 		sessionId: activeSession.item?.id,
 		ended: matrixSessionPreview?.kind === 'user_left_chat'
 	});
+
+	// The login curtain stays closed until the card's last message is read
+	// (#2774): nothing should load in after it opens. "encrypted" is a
+	// message still being decrypted; one that failed is skipped by the
+	// preview, so it never holds.
+	const previewHoldId = useId();
+	const previewWait =
+		!isMatrixBackedSession || caseHandoverContentLocked
+			? null
+			: matrixPreviewEvents.length === 0 &&
+				  chatTransportService.isMatrixRoomPending(matrixRoomId)
+				? 'room'
+				: matrixSessionPreview?.kind === 'encrypted'
+					? 'decrypting'
+					: null;
+	useHoldLoginHandover(
+		`sessionPreview:${previewWait}:${previewHoldId}`,
+		previewWait !== null
+	);
 
 	useEffect(() => {
 		if (caseHandoverContentLocked) {
