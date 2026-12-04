@@ -105,6 +105,7 @@ describe('teardownLocalSession', () => {
 	});
 
 	afterEach(() => {
+		vi.restoreAllMocks();
 		setMatrixStorageClean();
 		setMatrixClientServiceRef(null);
 	});
@@ -186,7 +187,7 @@ describe('teardownLocalSession', () => {
 
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		const [url, init] = fetchSpy.mock.calls[0];
-		// The token goes to the homeserver it was issued by, and nowhere else.
+		// The token goes to the configured homeserver's logout, and nowhere else.
 		expect(url).toBe(
 			'https://matrix.example.test/_matrix/client/v3/logout'
 		);
@@ -196,6 +197,24 @@ describe('teardownLocalSession', () => {
 			headers: { Authorization: 'Bearer syt_old' }
 		});
 		expect(localStorage.getItem('matrix_access_token')).toBeNull();
+	});
+
+	// A stale tab can tear down after another tab signed in again, before the
+	// storage event reaches it. The stored device then belongs to a session
+	// that is still signed in; ending it would sign that tab out of Matrix.
+	it('leaves the stored device alone while a Keycloak session is still signed in', () => {
+		const claims = btoa(
+			JSON.stringify({
+				sub: 'signed-in-again',
+				exp: Math.floor(Date.now() / 1000) + 300
+			})
+		);
+		document.cookie = `keycloak=${btoa('{}')}.${claims}.sig;path=/`;
+		const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+		teardownLocalSession();
+
+		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
 	it('sends nothing when this browser holds no Matrix token', () => {

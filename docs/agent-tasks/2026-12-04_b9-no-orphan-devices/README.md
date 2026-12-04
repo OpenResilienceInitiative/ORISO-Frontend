@@ -31,10 +31,13 @@ browser.
 `teardownLocalSession()` ends the device behind the persisted Matrix token
 (`revokePersistedMatrixDevice()` in
 `src/components/sessionCookie/revokeMatrixToken.ts`) before it forgets the
-token and the device id. The token goes only to the configured homeserver's
-`/logout`, the request the running client makes on an explicit sign-out. The
-next sign-in still gets a fresh device, as before (#551 is untouched: no
-device id is reused).
+token and the device id, but only once no valid Keycloak session is left. The
+token goes only to the configured homeserver's `/logout`, the request the
+running client makes on an explicit sign-out. While a Keycloak session is
+still valid nothing is sent: on an explicit sign-out the running client ends
+its own device, and a stale tab must not end the device of a session another
+tab has just signed in. The next sign-in still gets a fresh device, as before
+(#551 is untouched: no device id is reused).
 
 ## Reproduce
 

@@ -7,8 +7,7 @@ import {
 	createMatrixErrorAwareLogger,
 	getMatrixClientLogger
 } from '../../utils/matrixLogging';
-import { getValueFromCookie } from './accessSessionCookie';
-import { parseJwt } from '../../utils/parseJWT';
+import { getCurrentAuthSubject } from './currentAuthSubject';
 import { secretStorageKeyCallback } from '../../services/matrixKeyBackupService';
 import {
 	MATRIX_ACCESS_TOKEN_STORAGE_KEY,
@@ -107,35 +106,7 @@ const getOrCreateRequestedDeviceId = (): string => {
 	return deviceId;
 };
 
-export const getCurrentAuthSubject = (): string | null => {
-	try {
-		const keycloakToken = getValueFromCookie('keycloak');
-		if (!keycloakToken) {
-			return null;
-		}
-
-		const claims = parseJwt(keycloakToken) as unknown;
-		if (typeof claims !== 'object' || claims === null) {
-			return null;
-		}
-		const authClaims = claims as {
-			exp?: unknown;
-			sub?: unknown;
-		};
-		if (
-			typeof authClaims.sub !== 'string' ||
-			authClaims.sub.length === 0 ||
-			typeof authClaims.exp !== 'number' ||
-			authClaims.exp * 1000 <= Date.now()
-		) {
-			return null;
-		}
-
-		return authClaims.sub;
-	} catch {
-		return null;
-	}
-};
+export { getCurrentAuthSubject };
 
 const getPersistedMatrixLoginData = (): MatrixLoginData | null => {
 	const accessToken = localStorage.getItem(MATRIX_ACCESS_TOKEN_STORAGE_KEY);
