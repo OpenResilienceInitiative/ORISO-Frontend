@@ -88,6 +88,7 @@ export const DemographicSelectInput: FC<{
 					fullWidth
 					SelectProps={{
 						displayEmpty: true,
+						MenuProps: { transitionDuration: { exit: 0 } },
 						renderValue: (selected) => {
 							if (!selected) {
 								return (
