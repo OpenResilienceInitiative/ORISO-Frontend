@@ -16,6 +16,12 @@ export const imageGalleryAttributes = (item: ImageViewerItem) => ({
 	'data-image-viewer-file-name': item.fileName
 });
 
+/** The images that can be stepped through, and where the viewer starts. */
+export interface ImageGallery {
+	items: ImageViewerItem[];
+	index: number;
+}
+
 /**
  * The images of the conversation the trigger sits in, in reading order, and
  * the trigger's place among them.
@@ -25,9 +31,7 @@ export const imageGalleryAttributes = (item: ImageViewerItem) => ({
  * An encrypted image that has not been decrypted yet, or one the media check
  * still withholds, has none and is simply not part of the walk.
  */
-export const collectImageGallery = (
-	trigger: HTMLElement
-): { items: ImageViewerItem[]; index: number } => {
+export const collectImageGallery = (trigger: HTMLElement): ImageGallery => {
 	// Outside a known timeline only the opened image itself: never gather
 	// pictures from other conversations that happen to be on screen.
 	const scope = trigger.closest<HTMLElement>(IMAGE_GALLERY_SCOPE);

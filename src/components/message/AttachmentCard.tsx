@@ -108,11 +108,8 @@ export const AttachmentCard = ({
 
 	if (action.kind === 'download' && preview && previewAction) {
 		return (
-			<div
-				className={`${classNames} attachmentCard--split`}
-				role="group"
-				aria-label={fileName}
-			>
+			// No group role: the button and the link each carry the file name.
+			<div className={`${classNames} attachmentCard--split`}>
 				<button
 					type="button"
 					className="attachmentCard__previewButton"

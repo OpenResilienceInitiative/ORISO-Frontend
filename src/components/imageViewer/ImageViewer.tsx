@@ -151,7 +151,11 @@ const useImageGestures = ({
 	const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		// Controls on the stage (step buttons) keep their own clicks.
-		if ((event.target as Element).closest?.('button, a')) return;
+		if (
+			event.target instanceof Element &&
+			event.target.closest('button, a')
+		)
+			return;
 		pointers.current.set(event.pointerId, {
 			x: event.clientX,
 			y: event.clientY
@@ -368,6 +372,8 @@ export const ImageViewer = ({
 		// React bubbles events out of a portal through the component tree, so
 		// presses, clicks and keys in the viewer would also reach the message
 		// bubble around the preview (its long-press menu). They stop here.
+		// It is not interactive itself, it only swallows what bubbles out.
+		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<span
 			className="imageViewer__eventBoundary"
 			onPointerDown={stopPropagation}
@@ -389,9 +395,11 @@ export const ImageViewer = ({
 				className="imageViewer"
 				slotProps={{ backdrop: { className: 'imageViewer__backdrop' } }}
 			>
-				<div
+				{/* Open as a plain element inside MUI's modal, which owns the
+				    focus trap, Escape and the hidden background. */}
+				<dialog
+					open
 					className="imageViewer__frame"
-					role="dialog"
 					aria-modal="true"
 					aria-labelledby={titleId}
 					aria-describedby={showPosition ? positionId : undefined}
@@ -479,12 +487,21 @@ export const ImageViewer = ({
 						)}
 						onClick={onStageClick}
 						data-testid="image-viewer-stage"
+						// Double click on the picture zooms; handled here because
+						// an image takes no listeners of its own.
+						onDoubleClick={(event) => {
+							if (
+								!withheld &&
+								event.target instanceof HTMLImageElement
+							)
+								gestures.toggleZoom();
+						}}
 						{...(withheld ? {} : gestures.handlers)}
 					>
 						{withheld ? (
-							<p className="imageViewer__withheld" role="status">
+							<output className="imageViewer__withheld">
 								{withheld.label}
-							</p>
+							</output>
 						) : (
 							<img
 								key={item.id}
@@ -493,7 +510,6 @@ export const ImageViewer = ({
 								alt={item.title}
 								draggable={false}
 								onError={() => setFailedId(item.id)}
-								onDoubleClick={gestures.toggleZoom}
 								style={{
 									transform: `translate(${x}px, ${
 										y + gestures.dismissOffset
@@ -527,7 +543,7 @@ export const ImageViewer = ({
 							</button>
 						)}
 					</div>
-				</div>
+				</dialog>
 			</Modal>
 		</span>
 	);
