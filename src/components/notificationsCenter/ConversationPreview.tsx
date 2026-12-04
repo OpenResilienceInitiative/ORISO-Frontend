@@ -609,13 +609,12 @@ export const ConversationPreview = ({
 	);
 	const offersReceipt =
 		Boolean(capabilities) && !NO_RECEIPT.has(readOnlyReason ?? '');
+	const hasHeaderDetails = participants.length > 0 || offersReceipt;
 
 	return (
 		<ActiveSessionContext.Provider value={sessionContextValue as any}>
 			<div className="conversationPreview" ref={previewRef}>
-				{(participants.length > 0 ||
-					offersReceipt ||
-					openedThreadRootId) && (
+				{(hasHeaderDetails || openedThreadRootId) && (
 					<div className="conversationPreview__header">
 						{openedThreadRootId && (
 							<button
@@ -630,62 +629,63 @@ export const ConversationPreview = ({
 								)}
 							</button>
 						)}
-						{participants.length > 0 && (
-							<>
-								<ParticipantAvatarStack
-									{...HEADER_STACK_PROPS}
-									participants={participants}
-									maxVisible={density.stackMaxVisible}
-								/>
-								<span className="conversationPreview__participantLabel">
-									{translate(
-										'notifications.center.preview.authors'
-									)}
-								</span>
-							</>
-						)}
-						{offersReceipt && (
-							<span className="conversationPreview__headerActions">
-								{/* Product owner, 03.12.2026: the header is one
-								    line, the read action an icon only (the
-								    Activity Timeline's mark-all icon). */}
-								{markedRead ? (
-									<span
-										role="status"
-										className="conversationPreview__iconButton conversationPreview__iconButton--done"
-										title={translate(
-											'notifications.center.preview.markedRead'
-										)}
-									>
-										<DoneAllIcon aria-hidden="true" />
-										<span className="sr-only">
+						{hasHeaderDetails && (
+							<div className="conversationPreview__headerDetails">
+								{participants.length > 0 && (
+									<>
+										<ParticipantAvatarStack
+											{...HEADER_STACK_PROPS}
+											participants={participants}
+											maxVisible={density.stackMaxVisible}
+										/>
+										<span className="conversationPreview__participantLabel">
 											{translate(
-												'notifications.center.preview.markedRead'
+												'notifications.center.preview.authors'
 											)}
 										</span>
-									</span>
-								) : (
-									<button
-										type="button"
-										className="conversationPreview__iconButton"
-										title={translate(
-											'notifications.center.preview.markRead'
-										)}
-										aria-label={translate(
-											'notifications.center.preview.markRead'
-										)}
-										onClick={() =>
-											void markConversationRead(
-												roomId,
-												scope,
-												true
-											)
-										}
-									>
-										<DoneAllIcon aria-hidden="true" />
-									</button>
+									</>
 								)}
-							</span>
+								{offersReceipt && (
+									<span className="conversationPreview__headerActions">
+										{markedRead ? (
+											<span
+												role="status"
+												className="conversationPreview__iconButton conversationPreview__iconButton--done"
+												title={translate(
+													'notifications.center.preview.markedRead'
+												)}
+											>
+												<DoneAllIcon aria-hidden="true" />
+												<span className="sr-only">
+													{translate(
+														'notifications.center.preview.markedRead'
+													)}
+												</span>
+											</span>
+										) : (
+											<button
+												type="button"
+												className="conversationPreview__iconButton"
+												title={translate(
+													'notifications.center.preview.markRead'
+												)}
+												aria-label={translate(
+													'notifications.center.preview.markRead'
+												)}
+												onClick={() =>
+													void markConversationRead(
+														roomId,
+														scope,
+														true
+													)
+												}
+											>
+												<DoneAllIcon aria-hidden="true" />
+											</button>
+										)}
+									</span>
+								)}
+							</div>
 						)}
 					</div>
 				)}

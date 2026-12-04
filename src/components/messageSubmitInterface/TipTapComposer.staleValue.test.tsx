@@ -137,6 +137,73 @@ describe('TipTapComposer — a value that lags behind the editor', () => {
 		expect(mocks.editor.html).toBe(`<p>${sentence}</p>`);
 	});
 
+	it('keeps the first keystroke when the parent echoes an equivalent empty paragraph', () => {
+		const onChange = vi.fn();
+		const view = render(
+			<TipTapComposer {...props} value="" onChange={onChange} />
+		);
+		type('<p>W</p>');
+
+		view.rerender(
+			<TipTapComposer
+				{...props}
+				value='<p style="text-align: left"></p>'
+				onChange={onChange}
+			/>
+		);
+
+		expect(mocks.editor.html).toBe('<p>W</p>');
+	});
+
+	it.each(['', '<p style="text-align: left"></p>'])(
+		'clears unacknowledged typing on a new scope with blank value %j',
+		(value) => {
+			const onChange = vi.fn();
+			const view = render(
+				<TipTapComposer
+					{...props}
+					value=""
+					valueScope="case-a"
+					onChange={onChange}
+				/>
+			);
+			type('<p>W</p>');
+
+			view.rerender(
+				<TipTapComposer
+					{...props}
+					value={value}
+					valueScope="case-b"
+					onChange={onChange}
+				/>
+			);
+
+			expect(mocks.editor.html).toBe(value);
+		}
+	);
+
+	it('still replaces a loaded draft when the parent requests an empty document', () => {
+		const onChange = vi.fn();
+		const view = render(
+			<TipTapComposer
+				{...props}
+				value="<p>Entwurf</p>"
+				onChange={onChange}
+			/>
+		);
+		type('<p>Entwurf mit Eingabe</p>');
+
+		view.rerender(
+			<TipTapComposer
+				{...props}
+				value='<p style="text-align: left"></p>'
+				onChange={onChange}
+			/>
+		);
+
+		expect(mocks.editor.html).toBe('<p style="text-align: left"></p>');
+	});
+
 	it('still applies a value the editor never produced (a draft, a reset)', () => {
 		const onChange = vi.fn();
 		const view = render(

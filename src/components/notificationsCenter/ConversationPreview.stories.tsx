@@ -591,6 +591,57 @@ export const InteractiveReplyPhone: Story = {
 	}
 };
 
+export const OpenThreadNarrowPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone320' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can()),
+		openedThreadRootId: '$1'
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await expectOpenedWithoutWriting(canvasElement);
+		const back = canvas.getByRole('button', {
+			name: /zurück zur unterhaltung|back to the conversation/i
+		});
+		const markRead = canvas.getByRole('button', {
+			name: /als gelesen markieren|mark conversation as read/i
+		});
+		const header = back.closest<HTMLElement>(
+			'.conversationPreview__header'
+		)!;
+		const authors = header.querySelector('.participantStack');
+		await expect(authors).toBeVisible();
+		await expect(back).toBeVisible();
+		await expect(markRead).toBeVisible();
+		await expect(back.scrollWidth).toBeLessThanOrEqual(
+			back.clientWidth + 1
+		);
+		const headerBox = header.getBoundingClientRect();
+		const backBox = back.getBoundingClientRect();
+		const readBox = markRead.getBoundingClientRect();
+		await expect(
+			Math.min(backBox.left, readBox.left)
+		).toBeGreaterThanOrEqual(headerBox.left - 1);
+		await expect(
+			Math.max(backBox.right, readBox.right)
+		).toBeLessThanOrEqual(headerBox.right + 1);
+		await expect(Math.min(backBox.top, readBox.top)).toBeGreaterThanOrEqual(
+			headerBox.top - 1
+		);
+		await expect(
+			Math.max(backBox.bottom, readBox.bottom)
+		).toBeLessThanOrEqual(headerBox.bottom + 1);
+		const horizontalOverlap =
+			Math.min(backBox.right, readBox.right) -
+			Math.max(backBox.left, readBox.left);
+		const verticalOverlap =
+			Math.min(backBox.bottom, readBox.bottom) -
+			Math.max(backBox.top, readBox.top);
+		await expect(horizontalOverlap > 0 && verticalOverlap > 0).toBe(false);
+	}
+};
+
 /**
  * Product owner, 03.12.2026 (P0, like Slack): typing grows the field by six
  * lines at most; from the seventh line on the text scrolls inside it.
