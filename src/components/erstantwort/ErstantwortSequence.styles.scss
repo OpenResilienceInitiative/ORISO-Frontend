@@ -258,3 +258,77 @@
 		font-size: 20px;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+ * Separate messages (Frank, 04.12.): every bubble of the sequence is its own
+ * Carimat message. 12 px between two messages of the same sender — the frame's
+ * 20 px stays after the last one, before the next sender.
+ * ------------------------------------------------------------------------- */
+.erstantwort > .carimatMessageHost:not(:last-child) .erstantwort__message {
+	margin-bottom: 12px;
+}
+
+/* The bubble inside its own frame takes the frame's radius rules: flat
+   top-left corner beside the avatar, fully rounded otherwise. */
+.erstantwort__message .erstantwort__bubble {
+	border-radius: 14px;
+}
+
+.erstantwort__message .carimatMessageFrame__header + .erstantwort__bubble,
+.erstantwort__message.carimatMessageFrame--continued
+	.carimatMessageFrame__content
+	> .erstantwort__bubble:first-child {
+	border-top-left-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Entrance (Frank's pick, 04.12.): dots for one beat, then the bubble grows out
+ * of them. clip-path and opacity only, so nothing re-lays out the chat per
+ * frame. Material 3 "emphasized decelerate" easing.
+ * ------------------------------------------------------------------------- */
+$enter-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+@keyframes erstantwortFade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* Dots morph: a short typing-dots bubble (one beat, no long typing), then
+   the same spot grows into the message — the bubble is revealed from the dots'
+   size outward, 260 ms. Shared-element feel without measuring anything. */
+.erstantwort--enter-dotsMorph .erstantwort__message--typing {
+	animation: erstantwortFade 120ms ease-out both;
+}
+
+.erstantwort--enter-dotsMorph
+	.erstantwort__message:not(.erstantwort__message--typing)
+	.erstantwort__bubble {
+	animation: erstantwortMorph 260ms $enter-ease both;
+}
+
+@keyframes erstantwortMorph {
+	from {
+		clip-path: inset(
+			0 calc(100% - 76px) calc(100% - 52px) 0 round 4px 14px 14px 14px
+		);
+	}
+	to {
+		clip-path: inset(0 0 0 0 round 4px 14px 14px 14px);
+	}
+}
+
+/* Reduced motion: no movement, no scale, no clip. The message is simply there
+   (WCAG 2.3.3, Apple/Material reduced-motion guidance). */
+@media (prefers-reduced-motion: reduce) {
+	.erstantwort[class*='erstantwort--enter-'] * {
+		animation: none !important;
+	}
+
+	.erstantwort[class*='erstantwort--enter-'] .erstantwort__message {
+		animation: none !important;
+	}
+}

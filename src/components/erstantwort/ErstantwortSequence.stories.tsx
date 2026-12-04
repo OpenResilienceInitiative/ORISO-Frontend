@@ -117,7 +117,7 @@ const OPEN_STATE = {
 export const PlatformDefaults: Story = {
 	args: {
 		bausteine: platformDefaults(OPEN_STATE),
-		staggerMs: 1400,
+		staggerMs: 450,
 		skipAnimation: false
 	}
 };
@@ -535,7 +535,10 @@ export const StructuredMessageWidths: Story = {
 			const wide = optionHost.clientWidth >= 560;
 			const message = canvas
 				.getByTestId(`chat-column-${width}`)
-				.querySelector('[data-testid="erstantwort-sequence"]')!;
+				.querySelector(
+					// Each Carimat message carries the measure (Frank, 04.12.).
+					'[data-testid="erstantwort-sequence"] .carimatMessageContainer'
+				)!;
 			const actualWidth = host.clientWidth;
 			expect(message.getBoundingClientRect().width).toBe(
 				Math.min(
@@ -558,4 +561,62 @@ export const StructuredMessageWidths: Story = {
 				).toBeGreaterThan(buttons[0].getBoundingClientRect().width);
 		}
 	}
+};
+
+/* ---------------------------------------------------------------------------
+ * Entrance exploration (Frank, 04.12.). The welcome card and the e-mail card
+ * are two Carimat messages. Frank picked the dots morph from five explored
+ * variants (rise, avatar spring, pop, height expand, dots morph).
+ * "Replay" remounts the sequence so the entrance can be watched again.
+ * ------------------------------------------------------------------------- */
+const EntranceReplay = (
+	args: React.ComponentProps<typeof ErstantwortSequence>
+) => {
+	const [run, setRun] = React.useState(0);
+	return (
+		<div>
+			<button
+				type="button"
+				data-testid="entrance-replay"
+				onClick={() => setRun((current) => current + 1)}
+				style={{ marginBottom: 16, minHeight: 44, padding: '0 16px' }}
+			>
+				Replay
+			</button>
+			<ErstantwortSequence key={run} {...args} />
+		</div>
+	);
+};
+
+const entranceStory = (
+	entrance: NonNullable<
+		React.ComponentProps<typeof ErstantwortSequence>['entrance']
+	>,
+	description: string
+): Story => ({
+	args: {
+		bausteine: platformDefaults(OPEN_STATE),
+		entrance,
+		staggerMs: 450,
+		skipAnimation: false
+	},
+	render: (args) => <EntranceReplay {...args} />,
+	parameters: { docs: { description: { story: description } } }
+});
+
+/** Dots morph (shipped): one short beat of typing dots, then the bubble grows out of them. */
+export const EntranceDotsMorph = entranceStory(
+	'dotsMorph',
+	'Dots morph: dots for one beat (450 ms), then the bubble is revealed from the dots’ size outward in 260 ms.'
+);
+
+/** Reference: no entrance — what reduced motion and history re-renders get. */
+export const EntranceNone = entranceStory(
+	'none',
+	'No entrance: the message is simply there. Reference, and the reduced-motion result of every variant.'
+);
+
+export const EntranceDotsMorphMobile: Story = {
+	...EntranceDotsMorph,
+	globals: phone390Globals
 };
