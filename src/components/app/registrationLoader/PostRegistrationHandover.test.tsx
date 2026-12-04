@@ -6,7 +6,11 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('./HandoverCarousel', () => ({
-	HandoverCarousel: () => <div data-testid="carousel" />
+	HandoverCarousel: ({ steps }: { steps?: { title?: string }[] }) => (
+		<div data-testid="carousel">
+			{steps?.map((step) => step.title).join('|')}
+		</div>
+	)
 }));
 vi.mock('../../stageLayout/StageLayout', () => ({
 	StageLayout: ({
@@ -27,6 +31,9 @@ vi.mock('react-i18next', () => ({
 }));
 
 const { PostRegistrationHandover } = await import('./PostRegistrationHandover');
+const { forgetJourneyHandover, rememberJourneyHandover } = await import(
+	'./journeyHandover'
+);
 const { GlobalComponentContext } = await import(
 	'../../../globalState/provider/GlobalComponentContext'
 );
@@ -54,7 +61,32 @@ const gate = () =>
  * contract's job; this proves what the person can do on the screen.
  */
 describe('PostRegistrationHandover', () => {
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		forgetJourneyHandover();
+	});
+
+	it('shows the words and cards the journey set before the load', () => {
+		rememberJourneyHandover({
+			headline: { de: 'Danke!' },
+			cta: { de: 'Los' },
+			cards: [{ id: 'one', title: { de: 'Karte' }, text: {} }]
+		});
+		renderHandover(true);
+
+		expect(screen.getByText('Danke!')).toBeDefined();
+		expect(gate().textContent).toContain('Los');
+		expect(screen.getByTestId('carousel').textContent).toBe('Karte');
+	});
+
+	it("keeps the platform's words without a journey handover", () => {
+		renderHandover(true);
+
+		expect(
+			screen.getByText('registration.handover.headline')
+		).toBeDefined();
+		expect(screen.getByTestId('carousel').textContent).toBe('');
+	});
 
 	it('shows the brand stage together with the handover', () => {
 		renderHandover(false);

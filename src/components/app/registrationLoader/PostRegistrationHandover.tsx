@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { readHandoverDepartment } from './handoverDepartment';
+import { readJourneyHandover, useJourneyHandoverCopy } from './journeyHandover';
 import {
 	RegistrationHandover,
 	RegistrationHandoverProps
@@ -16,5 +17,13 @@ export const PostRegistrationHandover = (props: RegistrationHandoverProps) => {
 	/* The department `Registration` remembered before the load, so the legal
 	   links open the same documents on both sides. */
 	const [department] = useState(readHandoverDepartment);
-	return <RegistrationHandover department={department} {...props} />;
+	const [handover] = useState(readJourneyHandover);
+	const journeyCopy = useJourneyHandoverCopy(handover);
+	return (
+		<RegistrationHandover
+			department={department}
+			{...props}
+			copy={props.copy ?? journeyCopy}
+		/>
+	);
 };

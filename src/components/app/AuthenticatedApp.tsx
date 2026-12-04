@@ -34,6 +34,7 @@ import {
 	forgetHandoverDepartment,
 	readHandoverGroupJoin
 } from './registrationLoader/handoverDepartment';
+import { forgetJourneyHandover } from './registrationLoader/journeyHandover';
 import {
 	markHandoverMilestone,
 	resetHandoverProgress
@@ -516,6 +517,7 @@ export const AuthenticatedApp = ({
 			setShowPostRegLoader(false);
 			resetHandoverProgress();
 			forgetHandoverDepartment();
+			forgetJourneyHandover();
 		}
 	}, [handoverEntered, appReady, groupJoinSettled]);
 

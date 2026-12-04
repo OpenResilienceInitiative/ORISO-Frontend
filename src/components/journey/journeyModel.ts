@@ -144,11 +144,28 @@ export interface JourneyStep {
 	use?: AnswerUse;
 }
 
+export interface HandoverCard {
+	id: string;
+	title: LangMap;
+	text: LangMap;
+	/** A motif of the platform's catalogue, e.g. `process.write`; absent: no picture. */
+	artwork?: string;
+}
+
+/** The screen after registering; every field left out keeps the platform's (ADR-040). */
+export interface JourneyHandover {
+	headline?: LangMap;
+	subline?: LangMap;
+	cta?: LangMap;
+	cards?: HandoverCard[];
+}
+
 export interface Journey {
 	id: string;
 	conversationType: string;
 	phases: Partial<Record<JourneyPhase, JourneyStep[]>>;
 	survey?: { anonymous: boolean };
+	handover?: JourneyHandover;
 }
 
 /** The link a person came by: its topics and, if any, the centre it preselects. */
