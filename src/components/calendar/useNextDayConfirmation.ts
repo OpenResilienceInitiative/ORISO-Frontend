@@ -3,7 +3,7 @@
  * Ende field says so at once ("Sa., 5. Dez., 00:30 (am nächsten Tag)"),
  * and the first save asks "Der Termin endet am nächsten Tag. Stimmt das?"
  * with the primary button as the answer ("Ja, stimmt"). A changed range
- * asks again; an unchanged one is not asked twice.
+ * asks again.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +54,12 @@ export const useNextDayConfirmation = (
 		confirmLabel: t('appointmentRange.confirmYes'),
 		asking,
 		confirm: () => {
-			if (!ask || !nextDay || asking) return true;
+			if (!ask || !nextDay) return true;
+			if (asking) {
+				// Answered: a failed save shows its error, not the question.
+				setAsked('');
+				return true;
+			}
 			setAsked(key);
 			return false;
 		}

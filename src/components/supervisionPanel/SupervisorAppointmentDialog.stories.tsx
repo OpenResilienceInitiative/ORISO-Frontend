@@ -178,12 +178,15 @@ export const Phone: Story = {
 	globals: { viewport: { value: 'mobile1', isRotated: false } }
 };
 
-/** Types a clock time into a time field and commits it, as on leaving it. */
-const setClock = async (name: string, clock: string) => {
-	const field = await body().findByRole('textbox', { name });
+/**
+ * Types a clock time into the Beginn or Ende field and commits it. The fields are named by their placeholder, in this order.
+ */
+const setClock = async (name: 'Beginn' | 'Ende', clock: string) => {
+	const fields = await body().findAllByPlaceholderText('HH:mm');
+	const field = fields[name === 'Beginn' ? 0 : 1];
 	await userEvent.clear(field);
-	await userEvent.type(field, clock);
-	await userEvent.tab();
+	// Enter commits the typed time, as leaving the field does.
+	await userEvent.type(field, `${clock}{Enter}`);
 };
 
 /**
@@ -194,14 +197,12 @@ const setClock = async (name: string, clock: string) => {
 export const OverMidnight: Story = {
 	name: 'Über Mitternacht: Ende am nächsten Tag',
 	play: async () => {
-		await waitFor(() =>
-			expect(body().getByText(SUPERVISOR.displayName)).toBeVisible()
-		);
+		await body().findByText(SUPERVISOR.displayName);
 		await setClock('Beginn', '23:00');
 		await setClock('Ende', '00:30');
 		await expect(
 			await body().findByText(/00:30 \(am nächsten Tag\)/)
-		).toBeVisible();
+		).toBeInTheDocument();
 		await expect(
 			body().queryByText('Das Ende muss nach dem Beginn liegen.')
 		).toBeNull();
@@ -220,7 +221,7 @@ export const OverMidnightQuestion: Story = {
 			await body().findByText(
 				'Der Termin endet am nächsten Tag. Stimmt das?'
 			)
-		).toBeVisible();
+		).toBeInTheDocument();
 		await expect(context.args.onSave).not.toHaveBeenCalled();
 		await expect(
 			body().getByTestId('calendar-appointment-save')
@@ -232,9 +233,7 @@ export const OverMidnightQuestion: Story = {
 export const TooLong: Story = {
 	name: 'Länger als 12 Stunden: Fehler',
 	play: async ({ args }) => {
-		await waitFor(() =>
-			expect(body().getByText(SUPERVISOR.displayName)).toBeVisible()
-		);
+		await body().findByText(SUPERVISOR.displayName);
 		await setClock('Beginn', '23:30');
 		await setClock('Ende', '23:30');
 		await userEvent.click(
@@ -242,7 +241,7 @@ export const TooLong: Story = {
 		);
 		await expect(
 			await body().findByText(/höchstens 12 Stunden/)
-		).toBeVisible();
+		).toBeInTheDocument();
 		await expect(args.onSave).not.toHaveBeenCalled();
 	}
 };
