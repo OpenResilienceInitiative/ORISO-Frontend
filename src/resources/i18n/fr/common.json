@@ -1646,12 +1646,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call avec WebRTC et LiveKit",
+				"stackLabel": "Appel vidéo chiffré dans le navigateur",
 				"stepsHeadline": "Fonctionnement de l'appel vidéo",
 				"troubleshootingHeadline": "Si quelque chose ne fonctionne pas",
 				"asker": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation en ligne comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
@@ -1661,11 +1661,11 @@
 				},
 				"consultant": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation dans ORISO comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
-						"call": "Lancez l'appel vidéo dans le chat. Element Call ouvre automatiquement l'appel.",
+						"call": "Lancez l'appel vidéo dans le chat. Il s'ouvre automatiquement.",
 						"copyLink": "Si vous souhaitez ouvrir le lien de connexion sur un autre appareil, copiez-le ici :"
 					}
 				},
@@ -6308,7 +6308,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Terminer le chat",
+				"label": "Supprimer le compte",
 				"ending": "Fin en cours …",
 				"consultant": {
 					"label": "Terminer le chat",
@@ -6324,9 +6324,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Voulez-vous vraiment terminer le chat ?",
-					"copy": "L'entretien sera clos. Vous ne pourrez pas poursuivre ce chat anonyme.",
-					"buttonConfirm": "Terminer le chat",
+					"headline": "Voulez-vous vraiment supprimer votre compte ?",
+					"copy": "Le chat sera terminé et votre compte supprimé. Après 48 heures, il sera effacé définitivement. L'entretien reste archivé chez la personne conseillère.",
+					"buttonConfirm": "Supprimer le compte",
 					"buttonCancel": "Annuler"
 				},
 				"success": {
@@ -7854,6 +7854,49 @@
 				"headline": "Vous êtes connectée en tant que conseillère.",
 				"text": "Ce lien vous déconnecterait ici et vous ne seriez plus en ligne. Pour le tester, ouvrez-le dans une fenêtre privée."
 			}
+		},
+		"ended": {
+			"title": "Ce chat est terminé",
+			"byCounsellor": "La personne conseillère a mis fin au chat. Votre compte est donc supprimé.",
+			"description": "Le chat est terminé. Votre compte est donc supprimé.",
+			"deletionNotice": "Il sera effacé définitivement après 48 heures. L'entretien est archivé chez la personne conseillère. Vous pouvez seulement vous déconnecter.",
+			"deletedTitle": "Votre compte est supprimé",
+			"deletedByGuest": "Vous avez supprimé votre compte et mis fin au chat.",
+			"logout": "Se déconnecter"
+		},
+		"leave": {
+			"title": "Votre chat en direct avec {{name}} est toujours en cours",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"endAndNext": "Terminer le chat et accepter la personne suivante",
+			"end": "Terminer le chat",
+			"keep": "Laisser le chat en cours",
+			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
+		},
+		"oneAtATime": {
+			"title": "Terminer le chat en direct en cours ?",
+			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
+			"confirm": "Terminer le chat et accepter",
+			"cancel": "Annuler"
+		},
+		"queue": {
+			"asleep": "Inactif · place gardée {{time}}",
+			"inactiveTitle": "Inactif – les autres passent maintenant avant vous",
+			"inactiveSpeech": "Attention : vous avez été mis en inactif dans la file d'attente, car vous avez quitté la page. Tant que vous êtes inactif, les autres passent avant vous. Revenez dans les 15 minutes pour garder votre place.",
+			"lastMinuteTitle": "Encore 1 minute – sinon vous serez déconnecté",
+			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
+			"backActive": "Vous êtes de nouveau actif. Votre place dans la file d'attente a été gardée.",
+			"readyTitle": "Conversation prête – veuillez rejoindre",
+			"readySpeech": "Votre conversation est prête. Veuillez rejoindre le chat en direct maintenant.",
+			"expiredNotice": "Vous êtes resté inactif trop longtemps. Votre accès a été supprimé. Veuillez vous inscrire à nouveau.",
+			"expiredNoticeClose": "Fermer",
+			"idlePingTitle": "Êtes-vous toujours là ?",
+			"idlePing": "Êtes-vous toujours là ? Dans 30 secondes, votre place dans la file d'attente sera rendue inactive et d'autres personnes passeront avant vous. Après 15 minutes sans activité, votre accès sera supprimé. Touchez ou cliquez pour rester actif·ve.",
+			"idleInactive": "Attention : vous avez été rendu·e inactif·ve dans la file d'attente, car vous n'avez rien fait sur la page pendant trois minutes. Tant que vous êtes inactif·ve, d'autres personnes passent avant vous. Votre place est encore réservée {{minutes}} minutes, ensuite votre accès sera supprimé. Touchez ou cliquez pour redevenir actif·ve.",
+			"soundOff": "Son désactivé",
+			"soundOn": "Son activé"
+		},
+		"archive": {
+			"deletedBy": "Supprimé au plus tard le {{date}}"
 		}
 	},
 	"calls": {

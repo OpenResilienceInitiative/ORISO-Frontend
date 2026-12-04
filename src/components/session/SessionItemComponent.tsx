@@ -1,3 +1,20 @@
+import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
+import {
+	useQueueInactivityWarning,
+	queueIdleSeconds,
+	useQueueReadyAnnouncement
+} from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+import { QueueIdleNotice } from '../anonymousChat/queuePresence/QueueIdleNotice';
+import {
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../anonymousChat/queuePresence/queueGuestPoll';
+import {
+	isQueueGone,
+	leaveExpiredQueue
+} from '../anonymousChat/queuePresence/queueExpiry';
+import { useGuestLiveChatEnd } from './guestLiveChatEnd';
+import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { acceptSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { useFrozenPhoneLayout } from '../../utils/embeddedComposerFullscreen';
@@ -231,6 +248,7 @@ import {
 	registerAnonymousChatSessionForCleanup
 } from '../../utils/anonymousChatSessionCleanup';
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
+import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
 import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -680,11 +698,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   again with an empty sessionStorage. The guest gates below must not come
 	   back for them: they hid the history (with no way out once the chat was
 	   finished) and stored a new random display name. */
-	const isLastingLiveChatAccount =
-		useLastingLiveChatAccount(
-			isAnonymousAskerExperience,
-			userData?.userId
-		) === true;
+	const lastingLiveChatAnswer = useLastingLiveChatAccount(
+		isAnonymousAskerExperience,
+		userData?.userId
+	);
+	const isLastingLiveChatAccount = lastingLiveChatAnswer === true;
+	const guestGates = liveChatGuestGates({
+		inLiveChatAsAsker: isAnonymousAskerExperience,
+		lasting: lastingLiveChatAnswer
+	});
 	const isAnonymousBreathingGameAvailable = isAnonymousAskerExperience;
 	const sessionStatusNum = Number(activeSession.item?.status);
 	const isRejectedSession = sessionStatusNum === STATUS_REJECTED;
@@ -978,6 +1000,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				: props.messages,
 		[props.messages, supervisionRoomId, props.teamRoomId]
 	);
+	/* 3 Dec 2026: a guest whose live chat ended sees it at once, cannot write
+	   any more, and chooses what happens to their access (LiveChatEndedDialog). */
+	const guestLiveChatEnd = useGuestLiveChatEnd({
+		isGuest: guestGates.guestEndState,
+		sessionId: activeSession.item?.id,
+		messages,
+		status: activeSession.item?.status
+	});
+	/* 3 Dec 2026: a guest who closes the browser comes back into this chat
+	   within 15 minutes; the end of the chat closes that window. */
+	useGuestResumeWindow(guestGates.resumeWindow && !guestLiveChatEnd);
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;
@@ -1499,6 +1532,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		pseudonymStorageKey
 	]);
 
+	const queueInactivity = useQueueInactivityWarning(
+		isInAnonymousWaitingQueuePhase &&
+			Boolean(activeSession.item?.id) &&
+			!enquiryClosed &&
+			!consultantAccepted
+	);
+	useQueueReadyAnnouncement(consultantAccepted);
+
 	/**
 	 * Poll the live anonymous-enquiry details while the asker is in the
 	 * waiting-queue phase. Feeds `queuePeopleAhead` into WaitingQueueActionBar
@@ -1524,11 +1565,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const pollOnce = createSingleFlightPoll();
 
 		const fetchPoll = (signal: AbortSignal) => {
-			return apiGetAnonymousEnquiryDetails(sessionId, signal)
+			return apiGetAnonymousEnquiryDetails(
+				sessionId,
+				signal,
+				queueIdleSeconds()
+			)
 				.then((details) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (cancelled || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: details })) {
+						cancelled = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					/* DONE/IN_ARCHIVE: the enquiry was finished server-side.
 					   Consultants can never see or accept it — stop polling
 					   and show the closed notice instead of queue position
@@ -1569,19 +1620,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						}
 					}
 				})
-				.catch(() => {
-					/* swallow — UI falls back to "Wird verbunden …" */
+				.catch((error: Error) => {
+					/* The access is deleted: the place ran out meanwhile.
+					   Anything else: swallow — UI falls back to "Wird
+					   verbunden …" */
+					if (cancelled || !isQueueGone({ error })) return;
+					cancelled = true;
+					void leaveExpiredQueue(sessionId);
 				});
 		};
-		const refresh = () => pollOnce(fetchPoll);
-
-		refresh();
-		/* Poll every 4s so acceptance feels real-time without reload. */
-		const poll = window.setInterval(refresh, 4000);
+		/* Poll every 4s so acceptance feels real-time without reload. Hidden
+		   page: no sign of life, so the server calls the guest asleep after
+		   15 seconds and the warning tells them (Staging demo, Dec 2026). */
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: 4000,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !cancelled) pollOnce(fetchPoll);
+				})
+		});
 
 		return () => {
 			cancelled = true;
-			window.clearInterval(poll);
+			stopPolling();
 		};
 	}, [
 		isInAnonymousWaitingQueuePhase,
@@ -3761,6 +3823,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
 		!isFinishedLiveChatOfLastingAccount &&
+		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
 		canRenderClientComposer({
 			canWriteMessage,
@@ -4482,25 +4545,32 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</div>
 				)}
 
-				{isAnonymousAskerExperience && sessionStatusNum === 3 && (
-					<div className="session__pseudonymActionBarSlot">
-						<MuiButton
-							variant="contained"
-							onClick={() =>
-								navigate('/live-chat/convert', {
-									state: {
-										topicId: activeSession.item.mainTopicId
-									}
-								})
-							}
-						>
-							{translate(
-								'anonymousChat.noAvailability.startMailCounseling'
-							)}
-						</MuiButton>
-					</div>
-				)}
+				{/* A converted, lasting account: the guest dialog does not apply. */}
+				{isAnonymousAskerExperience &&
+					sessionStatusNum === 3 &&
+					!guestLiveChatEnd && (
+						<div className="session__pseudonymActionBarSlot">
+							<MuiButton
+								variant="contained"
+								onClick={() =>
+									navigate('/live-chat/convert', {
+										state: {
+											topicId:
+												activeSession.item.mainTopicId
+										}
+									})
+								}
+							>
+								{translate(
+									'anonymousChat.noAvailability.startMailCounseling'
+								)}
+							</MuiButton>
+						</div>
+					)}
 
+				{guestLiveChatEnd && (
+					<LiveChatEndedDialog endedBy={guestLiveChatEnd.endedBy} />
+				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
 						<div
@@ -4540,6 +4610,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									)}
 								</div>
 							)}
+							<QueueIdleNotice
+								notice={queueInactivity.notice}
+								minutesLeft={queueInactivity.minutesLeft}
+								muted={queueInactivity.muted}
+								onClose={queueInactivity.dismissNotice}
+								onToggleMute={queueInactivity.toggleMute}
+							/>
 							<WaitingQueueActionBar
 								queuePosition={queuePeopleAhead}
 								onOpenCalmCompanion={handleOpenCalmCompanion}
@@ -4613,6 +4690,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
+					!guestLiveChatEnd &&
 					canRenderClientComposer({
 						canWriteMessage,
 						isSupervisor: isSupervisorView,
@@ -5135,7 +5213,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				composer={
 					!isRejectedSession &&
-					!isReadOnlyViewer && (
+					!isReadOnlyViewer &&
+					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
 							placeholder={translate(

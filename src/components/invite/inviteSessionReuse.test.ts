@@ -14,11 +14,29 @@ vi.mock('../../api/apiGetAnonymousEnquiryDetails', () => ({
 }));
 
 const details = vi.mocked(apiGetAnonymousEnquiryDetails);
+const signIn = vi.hoisted(() => ({ token: 'guest-token' }));
+vi.mock('../sessionCookie/accessSessionCookie', () => ({
+	getValueFromCookie: (name: string) =>
+		name === 'keycloak' || name === 'refreshToken' ? signIn.token : ''
+}));
 
 describe('inviteSessionReuse', () => {
 	beforeEach(() => {
 		localStorage.clear();
 		details.mockReset();
+		signIn.token = 'guest-token';
+	});
+
+	/* Staging demo, Dec 2026: a guest who came back after the 15-minute
+	   window had no sign-in left; the unauthenticated check ended on an error
+	   page instead of letting them in as a new guest. */
+	it('lets a guest whose sign-in has expired in as a new guest, without asking the server', async () => {
+		rememberInviteSession('tok', 4711);
+		signIn.token = '';
+
+		await expect(resolveReusableInviteSession('tok')).resolves.toBeNull();
+		expect(details).not.toHaveBeenCalled();
+		expect(readRememberedInviteSession('tok')).toBeNull();
 	});
 
 	it('remembers and reads back the session an invite link opened', () => {
