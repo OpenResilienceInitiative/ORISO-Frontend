@@ -861,8 +861,12 @@ const ScopedCalendar = ({
 		sessionIds: number[],
 		start: Date,
 		end: Date,
-		previous?: { start: string | Date; end: string | Date }
+		change?: {
+			previous?: CalendarEntry;
+			newModality?: GroupAppointmentDraft['kind'];
+		}
 	) => {
+		const previous = change?.previous;
 		const failed = await sendToEach(sessionIds, (sessionId) =>
 			sendNotice({
 				kind,
@@ -871,6 +875,7 @@ const ScopedCalendar = ({
 				sessionId,
 				matrixRoomId: conversationOf(sessionId)?.matrixRoomId,
 				quiet: true,
+				newModality: change?.newModality,
 				groupAppointment: true,
 				...(previous && {
 					previousStart: new Date(previous.start),
@@ -902,16 +907,20 @@ const ScopedCalendar = ({
 	) => {
 		await apiUpdateGroupAppointment(entry.id, groupAppointmentToApi(draft));
 		afterChange();
-		const moved =
+		const kindChanged = entry.kind !== draft.kind;
+		const timeChanged =
 			new Date(entry.start).getTime() !== draft.start.getTime() ||
 			new Date(entry.end).getTime() !== draft.end.getTime();
-		if (moved)
+		if (timeChanged || kindChanged)
 			await groupNotice(
 				'moved',
 				draft.sessionIds,
 				draft.start,
 				draft.end,
-				entry
+				{
+					previous: timeChanged ? entry : undefined,
+					newModality: kindChanged ? draft.kind : undefined
+				}
 			);
 	};
 
@@ -1827,7 +1836,9 @@ const ScopedCalendar = ({
 						: undefined
 				}
 				onEditGroupAppointment={
-					consultant ? editGroupAppointment : undefined
+					consultant && groupDigital !== undefined
+						? editGroupAppointment
+						: undefined
 				}
 				groupAppointmentsDigital={groupDigital === true}
 				onJoinGroupAppointment={setJoining}

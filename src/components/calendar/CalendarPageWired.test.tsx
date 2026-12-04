@@ -556,12 +556,14 @@ describe('CalendarPageWired', () => {
 			render(<CalendarPageWired />);
 			await showWeek();
 			expect(props.onCreateGroupAppointment).toBeUndefined();
+			expect(props.onEditGroupAppointment).toBeUndefined();
 			cleanup();
 			// An answer without the capability is no answer either.
 			api.apiGetGroupAppointmentAvailability.mockResolvedValueOnce({});
 			render(<CalendarPageWired />);
 			await showWeek();
 			expect(props.onCreateGroupAppointment).toBeUndefined();
+			expect(props.onEditGroupAppointment).toBeUndefined();
 		});
 
 		it('allows onsite booking when the server explicitly disables digital rooms', async () => {
@@ -573,6 +575,37 @@ describe('CalendarPageWired', () => {
 				expect(props.onCreateGroupAppointment).toBeDefined()
 			);
 			expect(props.groupAppointmentsDigital).toBe(false);
+		});
+
+		it('privately notifies each case when only the appointment kind changes', async () => {
+			render(<CalendarPageWired />);
+			await showWeek();
+			const draft = {
+				...slot,
+				sessionIds: [4401, 4402],
+				kind: 'chat' as const
+			};
+			await act(() => props.onEditGroupAppointment?.(group, draft));
+			expect(sendNotice).not.toHaveBeenCalledWith(
+				expect.objectContaining({ previousStart: expect.any(Date) })
+			);
+			for (const sessionId of draft.sessionIds)
+				expect(sendNotice).toHaveBeenCalledWith(
+					expect.objectContaining({
+						kind: 'moved',
+						newModality: 'chat',
+						groupAppointment: true,
+						sessionId
+					})
+				);
+			sendNotice.mockClear();
+			await act(() =>
+				props.onEditGroupAppointment?.(
+					{ ...group, kind: 'chat' },
+					{ ...draft, title: 'New title' }
+				)
+			);
+			expect(sendNotice).not.toHaveBeenCalled();
 		});
 
 		it('creates, moves and cancels one and tells each conversation on its own', async () => {

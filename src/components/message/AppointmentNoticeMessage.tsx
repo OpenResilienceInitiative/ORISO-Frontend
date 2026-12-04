@@ -241,7 +241,11 @@ export const AppointmentNoticeMessage = ({
 	const previousText =
 		'slot' in notice && notice.previous ? word(notice.previous) : undefined;
 	const Icon = ICON[kind];
-	const title = t(`message.appointmentNotice.title.${kind}`);
+	const title = notice.newModality
+		? t('message.appointmentNotice.groupUpdated', {
+				modality: t(`calendar.kinds.${notice.newModality}`)
+			})
+		: t(`message.appointmentNotice.title.${kind}`);
 	const cancelled = kind === 'cancelled';
 	const exportSlot =
 		canAddToCalendar && !cancelled && 'slot' in notice

@@ -2345,6 +2345,7 @@
 			"sent": "ተላኢኹ"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "ናይ ጉጅለ ቆጸራ ተቐይሩ · {{modality}}",
 			"title": {
 				"created": "ቆጸራ ተሓዚ",
 				"moved": "ቆጸራ ተቐይሩ",

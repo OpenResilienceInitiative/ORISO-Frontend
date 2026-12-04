@@ -2371,6 +2371,7 @@
 			"sent": "Envoyé"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Rendez-vous de groupe modifié · {{modality}}",
 			"title": {
 				"created": "Rendez-vous fixé",
 				"moved": "Rendez-vous déplacé",

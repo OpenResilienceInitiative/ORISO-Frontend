@@ -18,12 +18,20 @@ import {
 	AppointmentNoticeCard,
 	AppointmentNoticeMessage
 } from './AppointmentNoticeMessage';
-import type { AppointmentNotice } from './appointmentNotice';
+import {
+	buildAppointmentNoticePayload,
+	parseAppointmentNoticePayload,
+	type AppointmentNotice
+} from './appointmentNotice';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string, options?: Record<string, unknown>) =>
-			options?.name ? `${key}|${String(options.name)}` : key,
+			options?.modality
+				? `${key}|${String(options.modality)}`
+				: options?.name
+					? `${key}|${String(options.name)}`
+					: key,
 		i18n: { language: 'de', resolvedLanguage: 'de' }
 	})
 }));
@@ -433,4 +441,27 @@ describe('AppointmentNoticeCard — a group appointment’s notice (UserService#
 		renderCard(cancelled);
 		expect(createButton()).not.toBeNull();
 	});
+});
+
+it('renders the new modality without a fictitious old time for a kind-only group update', () => {
+	const payload = buildAppointmentNoticePayload({
+		kind: 'moved',
+		newModality: 'chat',
+		groupAppointment: true,
+		start,
+		end,
+		description: 'Group changed'
+	});
+	const notice = parseAppointmentNoticePayload(JSON.parse(payload));
+	expect(notice).toBeTruthy();
+	renderCard(notice!);
+	expect(
+		screen.getByText(
+			'message.appointmentNotice.groupUpdated|calendar.kinds.chat'
+		)
+	).toBeTruthy();
+	expect(screen.queryByTestId('appointment-notice-previous')).toBeNull();
+	expect(
+		screen.queryByText('message.appointmentNotice.title.moved')
+	).toBeNull();
 });

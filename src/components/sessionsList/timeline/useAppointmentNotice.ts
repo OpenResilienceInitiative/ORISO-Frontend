@@ -7,6 +7,7 @@
  * as an appointment card in the reader's language, with the old slot of a
  * move; the sentence stays as its description for previews.
  */
+import type { AppointmentKind } from '../../calendar/calendarModel';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiSendMessage } from '../../../api/apiSendMessage';
@@ -52,6 +53,7 @@ export interface AppointmentNotice {
 	 * personal reminder and no 1:1 to book again.
 	 */
 	groupAppointment?: boolean;
+	newModality?: AppointmentKind;
 }
 
 export const useAppointmentNotice = () => {
@@ -71,13 +73,16 @@ export const useAppointmentNotice = () => {
 			previousEnd,
 			feedbackMailIntent = false,
 			quiet = false,
+			newModality,
 			groupAppointment = false
 		}: AppointmentNotice) => {
 			const date = formatEntrySlot(
 				{ start, end },
 				normalizeTimelineLocale(i18n.resolvedLanguage, i18n.language)
 			);
-			const sentence = t(appointmentNoticeKey(kind), { date });
+			const sentence = newModality
+				? `${t('message.appointmentNotice.groupUpdated', { modality: t(`calendar.kinds.${newModality}`) })} · ${date}`
+				: t(appointmentNoticeKey(kind), { date });
 			// A request and its answer (FE#2287) have no card yet: they stay
 			// the plain sentence they were before the card existed.
 			const message = isCardNoticeKind(kind)
@@ -88,6 +93,7 @@ export const useAppointmentNotice = () => {
 							end,
 							previousStart,
 							previousEnd,
+							newModality,
 							description: sentence,
 							groupAppointment
 						}

@@ -444,3 +444,35 @@ export const ReminderFromMenu: Story = {
 		).toBeInTheDocument();
 	}
 };
+
+export const GroupModalityChanged: Story = {
+	globals: { locale: 'en' },
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
+	render: ({ viewer, compact, onCreateNew }) => (
+		<Conversation
+			viewer={viewer}
+			compact={compact}
+			onCreateNew={onCreateNew}
+			items={[
+				{
+					notice: {
+						kind: 'moved',
+						groupAppointment: true,
+						newModality: 'chat',
+						slot: { start: at(10), end: at(11) }
+					},
+					time: '11:19'
+				}
+			]}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText('Group appointment updated · Chat')
+		).toBeVisible();
+		await expect(
+			canvas.queryByTestId('appointment-notice-previous')
+		).toBeNull();
+	}
+};

@@ -136,6 +136,81 @@ describe('CalendarPage — group appointment from "Neuer Eintrag" (UserService#1
 		expect(groupChoice()).toBeNull();
 	});
 
+	it.each(['video', 'phone', 'chat'] as const)(
+		'requires an explicit choice to convert an existing %s appointment to onsite',
+		(kind) => {
+			const onSave = vi.fn();
+			const props: React.ComponentProps<typeof GroupAppointmentDialog> = {
+				participants: [
+					{ name: 'mutige_eule', cases: [{ sessionId: 7 }] },
+					{ name: 'ruhiges_yak', cases: [{ sessionId: 8 }] }
+				],
+				initial: {
+					start: new Date(2026, 10, 18, 14),
+					end: new Date(2026, 10, 18, 15),
+					kind
+				},
+				entries: [],
+				now: NOW,
+				ownerId: 'me',
+				digital: true,
+				onSave,
+				onClose: vi.fn()
+			};
+			const { rerender } = render(<GroupAppointmentDialog {...props} />);
+			const save = screen.getByTestId(
+				'calendar-group-appointment-save'
+			) as HTMLButtonElement;
+			expect(save.disabled).toBe(false);
+			rerender(<GroupAppointmentDialog {...props} digital={false} />);
+			expect(save.disabled).toBe(true);
+			fireEvent.click(save);
+			expect(onSave).not.toHaveBeenCalled();
+			rerender(<GroupAppointmentDialog {...props} />);
+			expect(
+				screen
+					.getByRole('button', { name: 'calendar.kinds.' + kind })
+					.getAttribute('aria-pressed')
+			).toBe('true');
+			rerender(<GroupAppointmentDialog {...props} digital={false} />);
+			fireEvent.click(
+				screen.getByRole('button', { name: 'calendar.kinds.onsite' })
+			);
+			fireEvent.click(save);
+			expect(onSave).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'onsite' })
+			);
+		}
+	);
+
+	it('keeps the original instants on a kind-only edit across midnight', () => {
+		const onSave = vi.fn();
+		const start = new Date(2026, 10, 18, 23, 45, 37, 456);
+		const end = new Date(2026, 10, 19, 0, 15, 21, 789);
+		render(
+			<GroupAppointmentDialog
+				participants={[
+					{ name: 'a', cases: [{ sessionId: 1 }] },
+					{ name: 'b', cases: [{ sessionId: 2 }] }
+				]}
+				initial={{ start, end, kind: 'video' }}
+				entries={[]}
+				ownerId="me"
+				now={NOW}
+				digital
+				onSave={onSave}
+				onClose={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'calendar.kinds.chat' })
+		);
+		fireEvent.click(screen.getByTestId('calendar-group-appointment-save'));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: 'chat', start, end })
+		);
+	});
+
 	it('takes over the time chosen in "Neuer Eintrag"', () => {
 		const onSave = vi.fn();
 		render(

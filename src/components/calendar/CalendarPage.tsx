@@ -3914,7 +3914,7 @@ export const CalendarPage = ({
 				</CalendarSheet>
 			)}
 
-			{editing?.group && (
+			{editing?.group && onEditGroupAppointment && (
 				<GroupAppointmentDialog
 					participants={participantsOfEntry(editing, conversations)}
 					initial={{
@@ -3931,12 +3931,9 @@ export const CalendarPage = ({
 					onClose={() => setEditing(undefined)}
 					onSave={async (draft) => {
 						if (
-							await run(
-								onEditGroupAppointment?.(editing, draft),
-								{
-									message: t('calendar.dialog.updated')
-								}
-							)
+							await run(onEditGroupAppointment(editing, draft), {
+								message: t('calendar.dialog.updated')
+							})
 						)
 							setEditing((current) =>
 								current === editing ? undefined : current

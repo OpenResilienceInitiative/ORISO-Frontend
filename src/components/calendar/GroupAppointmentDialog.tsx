@@ -48,15 +48,21 @@ const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
 /** UserService stores at most this many characters. */
 const TITLE_MAX = 255;
 
-const at = (day: Dayjs | null, time: Dayjs | null) =>
-	day && time
-		? day
-				.hour(time.hour())
-				.minute(time.minute())
-				.second(0)
-				.millisecond(0)
-				.toDate()
-		: undefined;
+const at = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
+	if (!day || !time) return undefined;
+	if (
+		original &&
+		day.isSame(original, 'day') &&
+		time.isSame(original, 'minute')
+	)
+		return original;
+	return day
+		.hour(time.hour())
+		.minute(time.minute())
+		.second(0)
+		.millisecond(0)
+		.toDate();
+};
 
 export interface GroupAppointmentDialogProps {
 	participants: GroupParticipant[];
@@ -116,10 +122,11 @@ export const GroupAppointmentDialog = ({
 	);
 	const kinds = digital ? APPOINTMENT_KINDS : ONSITE_ONLY;
 	const [kind, setKind] = useState<AppointmentKind>(
-		initial?.kind ?? slot?.kind ?? kinds[0]
+		initial?.kind ??
+			(slot?.kind && kinds.includes(slot.kind) ? slot.kind : kinds[0])
 	);
-	// A kind that is not offered (any more) is never saved.
-	const chosenKind = kinds.includes(kind) ? kind : kinds[0];
+	// A changed policy requires an explicit selection before a different kind is saved.
+	const kindAllowed = kinds.includes(kind);
 	const [title, setTitle] = useState(initial?.title ?? '');
 	const [showError, setShowError] = useState(false);
 	// Per name: the conversation chosen for someone with several.
@@ -134,8 +141,18 @@ export const GroupAppointmentDialog = ({
 			: text;
 	};
 
-	const startAt = at(day, start);
-	const endAt = at(day, end);
+	const startAt = at(day, start, initial?.start);
+	// The date picker sets the start day. Preserve the existing end-day offset during an edit.
+	const endDay =
+		day && initial
+			? day.add(
+					dayjs(initial.end)
+						.startOf('day')
+						.diff(dayjs(initial.start).startOf('day'), 'day'),
+					'day'
+				)
+			: day;
+	const endAt = at(endDay, end, initial?.end);
 	// The draft's time rules without a conversation: the people are given.
 	const error = draftError(
 		{ type: 'blocker', start: startAt, end: endAt },
@@ -145,7 +162,7 @@ export const GroupAppointmentDialog = ({
 		!!initial &&
 		(startAt?.getTime() !== initial.start.getTime() ||
 			endAt?.getTime() !== initial.end.getTime() ||
-			chosenKind !== initial.kind);
+			kind !== initial.kind);
 	const conflicts = useMemo(
 		() =>
 			startAt && endAt
@@ -160,7 +177,7 @@ export const GroupAppointmentDialog = ({
 	);
 
 	const save = () => {
-		if (!sessionIds) return;
+		if (!sessionIds || !kindAllowed) return;
 		if (error || !startAt || !endAt) {
 			setShowError(true);
 			return;
@@ -169,7 +186,7 @@ export const GroupAppointmentDialog = ({
 			sessionIds,
 			start: startAt,
 			end: endAt,
-			kind: chosenKind,
+			kind,
 			...(title.trim() && { title: title.trim() })
 		});
 	};
@@ -201,7 +218,7 @@ export const GroupAppointmentDialog = ({
 					),
 					onClick: save,
 					primary: true,
-					disabled: saving || !sessionIds,
+					disabled: saving || !sessionIds || !kindAllowed,
 					busy: saving,
 					testId: 'calendar-group-appointment-save'
 				}
@@ -299,7 +316,7 @@ export const GroupAppointmentDialog = ({
 						/>
 					</div>
 					<AppointmentKindTiles
-						value={chosenKind}
+						value={kind}
 						onChange={setKind}
 						kinds={kinds}
 					/>

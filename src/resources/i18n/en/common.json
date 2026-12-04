@@ -2373,6 +2373,7 @@
 			"sent": "Sent"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Group appointment updated · {{modality}}",
 			"title": {
 				"created": "Appointment scheduled",
 				"moved": "Appointment moved",

@@ -2395,6 +2395,7 @@
 			"sent": "Gesendet"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Gruppentermin geändert · {{modality}}",
 			"title": {
 				"created": "Termin vereinbart",
 				"moved": "Termin verschoben",

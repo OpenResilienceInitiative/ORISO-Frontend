@@ -2376,6 +2376,7 @@
 			"sent": "Отправлено"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Групповая встреча изменена · {{modality}}",
 			"title": {
 				"created": "Встреча назначена",
 				"moved": "Встреча перенесена",

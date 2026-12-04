@@ -10,6 +10,11 @@
  * by their sentence, in every language the app shipped them in.
  */
 
+import {
+	APPOINTMENT_KINDS,
+	type AppointmentKind
+} from '../calendar/calendarModel';
+
 export const SYSTEM_NOTIFICATION_APPOINTMENT = 'APPOINTMENT_NOTICE';
 
 export type AppointmentNoticeKind = 'created' | 'moved' | 'cancelled';
@@ -45,6 +50,7 @@ export type AppointmentNotice = (
 	 * personal reminder, no 1:1 to book again. Absent: a 1:1.
 	 */
 	groupAppointment?: boolean;
+	newModality?: AppointmentKind;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -76,7 +82,8 @@ export const buildAppointmentNoticePayload = ({
 	previousStart,
 	previousEnd,
 	description,
-	groupAppointment = false
+	groupAppointment = false,
+	newModality
 }: {
 	kind: AppointmentNoticeKind;
 	start: Date;
@@ -87,6 +94,7 @@ export const buildAppointmentNoticePayload = ({
 	description: string;
 	/** A group appointment (UserService#1845); see `AppointmentNotice`. */
 	groupAppointment?: boolean;
+	newModality?: AppointmentKind;
 }): string =>
 	JSON.stringify({
 		type: SYSTEM_NOTIFICATION_APPOINTMENT,
@@ -94,6 +102,9 @@ export const buildAppointmentNoticePayload = ({
 		appointment: {
 			kind,
 			...(groupAppointment && { groupAppointment: true }),
+			...(groupAppointment &&
+				kind === 'moved' &&
+				newModality && { newModality }),
 			start: start.toISOString(),
 			...(end && { end: end.toISOString() }),
 			...(kind === 'moved' &&
@@ -122,10 +133,17 @@ export const parseAppointmentNoticePayload = (
 		kind === 'moved'
 			? toSlot(appointment.previousStart, appointment.previousEnd)
 			: undefined;
+	const newModality =
+		appointment.groupAppointment === true && kind === 'moved'
+			? APPOINTMENT_KINDS.find(
+					(value) => value === appointment.newModality
+				)
+			: undefined;
 	return {
 		kind,
 		slot,
 		...(previous && { previous }),
+		...(newModality && { newModality }),
 		...(appointment.groupAppointment === true && {
 			groupAppointment: true
 		})

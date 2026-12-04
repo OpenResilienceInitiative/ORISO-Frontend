@@ -2371,6 +2371,7 @@
 			"sent": "Gönderildi"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Grup randevusu güncellendi · {{modality}}",
 			"title": {
 				"created": "Randevu belirlendi",
 				"moved": "Randevu ertelendi",

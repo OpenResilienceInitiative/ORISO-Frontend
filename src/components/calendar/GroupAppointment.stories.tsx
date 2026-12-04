@@ -294,24 +294,25 @@ export const CounsellorEntryWithAnswers: Story = {
 };
 
 /** Moving keeps the people; changing them is cancel and create anew. */
-export const CounsellorMovePeopleLocked: Story = {
-	render: () => (
-		<GroupAppointmentDialog
-			participants={PARTICIPANTS}
-			initial={{
-				start: new Date(organizer.start),
-				end: new Date(organizer.end),
-				kind: organizer.kind,
-				title: organizer.title
-			}}
-			digital
-			entries={[]}
-			ownerId={ME}
-			now={STORY_NOW}
-			onSave={fn()}
-			onClose={fn()}
-		/>
-	),
+export const CounsellorMovePeopleLocked: StoryObj<
+	typeof GroupAppointmentDialog
+> = {
+	render: (args) => <GroupAppointmentDialog {...args} />,
+	args: {
+		participants: PARTICIPANTS,
+		initial: {
+			start: new Date(organizer.start),
+			end: new Date(organizer.end),
+			kind: organizer.kind,
+			title: organizer.title
+		},
+		digital: true,
+		entries: [],
+		ownerId: ME,
+		now: STORY_NOW,
+		onSave: fn(),
+		onClose: fn()
+	},
 	play: async () => {
 		const dialog = within(document.body);
 		await expect(
@@ -319,6 +320,22 @@ export const CounsellorMovePeopleLocked: Story = {
 				/cancel this appointment and create a new one/
 			)
 		).toBeTruthy();
+	}
+};
+
+export const EditAfterDigitalPermissionRemoved: StoryObj<
+	typeof GroupAppointmentDialog
+> = {
+	...CounsellorMovePeopleLocked,
+	args: { ...CounsellorMovePeopleLocked.args, digital: false },
+	play: async () => {
+		const dialog = within(document.body);
+		await expect(
+			await dialog.findByTestId('calendar-group-appointment-save')
+		).toBeDisabled();
+		await expect(
+			dialog.getByTestId('calendar-group-onsite-only')
+		).toBeVisible();
 	}
 };
 
