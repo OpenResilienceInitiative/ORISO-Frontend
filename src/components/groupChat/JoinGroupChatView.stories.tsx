@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -25,6 +25,7 @@ import type {
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { JoinGroupChatView } from './JoinGroupChatView';
 import { useGroupChatInfoFixture } from './groupChatInfoStoryFixture';
+import { endpoints } from '../../resources/scripts/endpoints';
 import { expectWaitingRoomLayout } from '../app/registrationLoader/waitingRoomLayoutContract';
 import './joinChat.styles';
 
@@ -488,5 +489,94 @@ export const PhoneAt390: Story = {
 	play: async ({ canvasElement }) => {
 		/* The phone label is the short "Kalender" (110 px measured). */
 		await expectBarFits(canvasElement, 390, 90);
+	}
+};
+
+/* ------------------------------------------------------------------ *
+ * A refused join in the plain view (Dev, 4 Dec 2026)
+ * ------------------------------------------------------------------ */
+
+/** A counsellor's running team chat: the plain view, no clock, no rules (#979). */
+const buildTeamChatSession = (): ExtendedSessionInterface => {
+	const session = buildWaitingSession(-252);
+	Object.assign(session.item, {
+		active: true,
+		conversationType: 'INTERNAL_GROUP',
+		hintMessage: '',
+		hintMessageTranslations: {},
+		topic: 'Teambesprechung'
+	});
+	return session;
+};
+
+/** The server's plain "you may not" for this join: 403 without X-Reason. */
+const refuseJoinWithoutReason = () => {
+	const originalFetch = globalThis.fetch;
+	const joinPath = new URL(
+		`${endpoints.groupChatBase}9001/join`,
+		window.location.href
+	).pathname;
+	let refusing = true;
+	const refusal: typeof fetch = async (input, init) => {
+		const request = new Request(input, init);
+		if (
+			refusing &&
+			request.method === 'PUT' &&
+			new URL(request.url).pathname === joinPath
+		)
+			return new Response(null, { status: 403 });
+		return originalFetch(input, init);
+	};
+	globalThis.fetch = refusal;
+	return () => {
+		refusing = false;
+		if (globalThis.fetch === refusal) globalThis.fetch = originalFetch;
+	};
+};
+
+/**
+ * Not invited to a circle that has no waiting room bar: the plain view says
+ * so in a dialog instead of "an error has occurred". (The room with the bar
+ * says it in its refusal row: "Entry flows/Self-help groups/Entry room",
+ * 2e and 2f.)
+ */
+export const PlainViewJoinRefusedNoAccess: Story = {
+	name: 'Plain view — join refused, invitation needed',
+	beforeEach: refuseJoinWithoutReason,
+	render: () => (
+		<StoryProviders
+			session={buildTeamChatSession()}
+			userData={storyModeratorData}
+			fullHeight
+		>
+			<JoinGroupChatView />
+		</StoryProviders>
+	),
+	play: async ({ canvasElement }) => {
+		const join = await waitFor(() => {
+			const button = canvasElement.querySelector<HTMLButtonElement>(
+				'[data-cy="group-join-button"]'
+			);
+			if (!button) throw new Error('no join button yet');
+			return button;
+		});
+		await expect(join).toBeEnabled();
+		await userEvent.click(join);
+		const body = within(canvasElement.ownerDocument.body);
+		await expect(
+			await body.findByText(
+				'An dieser Gruppe können Sie nur mit einer Einladung teilnehmen.',
+				undefined,
+				{ timeout: 5000 }
+			)
+		).toBeVisible();
+		await expect(
+			body.getByRole('button', { name: 'Schließen' })
+		).toBeVisible();
+		await expect(
+			body.queryByText(
+				'Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.'
+			)
+		).toBeNull();
 	}
 };
