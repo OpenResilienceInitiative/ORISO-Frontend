@@ -82,16 +82,20 @@
 		min-height: $grid-base-six;
 	}
 
+	// One after the other, never both: the outgoing rule fades out in 0.2s,
+	// the incoming one waits those 0.2s and then fades in. Fading both at once
+	// drew the two rules over each other, half visible (Frank, 04.12.2026).
 	&__rule {
 		grid-area: 1 / 1;
 		margin: 0;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 0.4s ease;
+		transition: opacity 0.2s ease;
 
 		&--active {
 			opacity: 1;
 			pointer-events: auto;
+			transition: opacity 0.2s ease 0.2s;
 		}
 	}
 
