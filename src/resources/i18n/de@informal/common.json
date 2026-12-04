@@ -862,6 +862,9 @@
 			"label": "Dein Bild"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"description": "Zeigt die Sprachauswahl als eigenen Punkt in der Menüleiste. Ausgeschaltet stellst du die Sprache weiterhin hier in deinem Profil ein."
+			},
 			"info": "Stelle hier die Sprache der Anwendung ein."
 		},
 		"browserNotifications": {

@@ -3001,6 +3001,10 @@
 			"initials": "Initials"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Language in the menu bar",
+				"description": "Shows the language switch as its own item in the menu bar. When it is off, you still set the language here in your profile."
+			},
 			"info": "Set the language of the application here.",
 			"title": "Language"
 		},

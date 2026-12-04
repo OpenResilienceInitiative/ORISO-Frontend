@@ -3001,6 +3001,10 @@
 			"initials": "Baş harfler"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Menü çubuğunda dil",
+				"description": "Dil seçimini menü çubuğunda ayrı bir öğe olarak gösterir. Kapalıyken dili yine burada, profilinizde ayarlarsınız."
+			},
 			"info": "Uygulamanın dilini buradan ayarlayın.",
 			"title": "Dil"
 		},
