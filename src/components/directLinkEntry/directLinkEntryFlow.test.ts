@@ -195,18 +195,26 @@ describe('openDirectLinkConversation', () => {
 					agree = resolve;
 				})
 		);
-		const opening = openDirectLinkConversation('tok', {
-			start: vi.fn().mockResolvedValue({
-				sessionId: 9,
-				matrixRoomId: '!room:oriso',
-				medium: 'VIDEO',
-				admission: 'KNOCK',
-				created: false,
+		const base = {
+			sessionId: 9,
+			matrixRoomId: '!room:oriso',
+			medium: 'VIDEO' as const,
+			admission: 'KNOCK' as const,
+			created: false,
+			appointmentConversation: true
+		};
+		/* #2791: the server knocks only once the person agreed. */
+		const start = vi
+			.fn()
+			.mockResolvedValueOnce({ ...base, consentRequired: true })
+			.mockResolvedValueOnce({
+				...base,
 				knockId: 21,
 				knockStatus: 'PENDING',
-				appointmentConversation: true,
-				consentRequired: true
-			}),
+				consentRequired: false
+			});
+		const opening = openDirectLinkConversation('tok', {
+			start,
 			redirect,
 			consent
 		});
@@ -217,10 +225,64 @@ describe('openDirectLinkConversation', () => {
 		/* Not in yet: no redirect and no knock handed to the app. */
 		expect(redirect).not.toHaveBeenCalled();
 		expect(readPendingKnock()).toBeNull();
+		expect(start).toHaveBeenCalledTimes(1);
 		agree();
 		await opening;
+		/* Started again after agreeing: that start brings the knock. */
+		expect(start).toHaveBeenCalledTimes(2);
 		expect(redirect).toHaveBeenCalledWith(9);
 		expect(readPendingKnock()).toMatchObject({ knockId: 21 });
+	});
+
+	it('retries the start after the consent once when the network failed', async () => {
+		const redirect = vi.fn();
+		const base = {
+			sessionId: 9,
+			medium: 'VIDEO' as const,
+			admission: 'KNOCK' as const,
+			created: false,
+			appointmentConversation: true
+		};
+		const start = vi
+			.fn()
+			.mockResolvedValueOnce({ ...base, consentRequired: true })
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockResolvedValueOnce({
+				...base,
+				knockId: 22,
+				knockStatus: 'PENDING',
+				consentRequired: false
+			});
+		await openDirectLinkConversation('tok', {
+			start,
+			redirect,
+			consent: vi.fn().mockResolvedValue(undefined)
+		});
+		expect(start).toHaveBeenCalledTimes(3);
+		expect(redirect).toHaveBeenCalledWith(9);
+	});
+
+	it('does not retry the start after the consent when the server refused', async () => {
+		const refused = new Response(null, { status: 410 });
+		const start = vi
+			.fn()
+			.mockResolvedValueOnce({
+				sessionId: 9,
+				medium: 'VIDEO',
+				admission: 'KNOCK',
+				created: false,
+				appointmentConversation: true,
+				consentRequired: true
+			})
+			.mockRejectedValueOnce(refused);
+		await expect(
+			openDirectLinkConversation('tok', {
+				start,
+				redirect: vi.fn(),
+				consent: vi.fn().mockResolvedValue(undefined)
+			})
+		).rejects.toBe(refused);
+		expect(start).toHaveBeenCalledTimes(2);
 	});
 
 	it('enters at once when the person has agreed before', async () => {

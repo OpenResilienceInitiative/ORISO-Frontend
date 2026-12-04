@@ -84,6 +84,9 @@ export const DirectLinkJoinConsent = ({
 		<InvitationConsent
 			consentHtml={consent.html}
 			department={department}
+			isCall={
+				context.chatType === 'AUDIO' || context.chatType === 'VIDEO'
+			}
 			onAgree={async () => {
 				await record(sessionId, consent.versionId);
 				onAgreed();

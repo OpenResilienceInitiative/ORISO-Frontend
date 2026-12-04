@@ -3540,10 +3540,6 @@ export const CalendarPage = ({
 		(allPending.length > 0 || requests.length > 0);
 	const sheetCovers = sheetShown && sheet === 'full';
 	const sideProps: CalendarSidebarProps = {
-		onCircle:
-			consultant && onCreateCircle
-				? (slot) => onCreateCircle([], slot)
-				: undefined,
 		ownerId,
 		consultant,
 		now,

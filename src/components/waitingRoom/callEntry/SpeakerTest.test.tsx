@@ -11,6 +11,22 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { playTestTone, SpeakerTest, SpeakerTestState } from './SpeakerTest';
 
+/* The room's words come from the catalogue (#2792); the German one here,
+   so the buttons have the names a person sees. */
+vi.mock('react-i18next', async () => {
+	const { createInstance } = await import('i18next');
+	const de = (await import('../../../resources/i18n/de/common.json')).default;
+	const i18n = createInstance();
+	await i18n.init({
+		lng: 'de',
+		resources: { de: { common: de } },
+		defaultNS: 'common',
+		interpolation: { escapeValue: false }
+	});
+	const t = i18n.t.bind(i18n);
+	return { useTranslation: () => ({ t, i18n }) };
+});
+
 /* Just enough Web Audio to record the order of calls. */
 const fakeContext = (calls: string[], sink: 'ok' | 'fails' | 'none') =>
 	class {

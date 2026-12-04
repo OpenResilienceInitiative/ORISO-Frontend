@@ -282,15 +282,13 @@ describe('CreateConversationView – formats the Träger has switched off', () =
 					close={close}
 				/>
 			);
-			fireEvent.click(
-				await screen.findByRole('button', {
-					name: 'groupChat.circle.topicLabel'
-				})
-			);
-			fireEvent.click(
-				await screen.findByRole('option', { name: 'Peer support' })
-			);
-			fireEvent.click(screen.getByRole('button', { name: 'app.next' }));
+			// The only topic is set, and both cards show at once: no "Weiter".
+			expect(
+				await screen.findByRole('button', { name: 'Peer support' })
+			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: 'app.next' })
+			).toBeNull();
 			fireEvent.click(
 				screen.getByRole('button', {
 					name: 'groupChat.circle.createLabel'
