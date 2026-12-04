@@ -12,10 +12,7 @@ import {
 	consultantWalkthroughTour,
 	frontendTours
 } from '../components/productTour/tourDefinitions';
-import {
-	mapStepsToJoyride,
-	resolveTourSteps
-} from '../components/productTour/tourEngine';
+import { resolveTourSteps } from '../components/productTour/tourEngine';
 import type { TourDefinition } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,

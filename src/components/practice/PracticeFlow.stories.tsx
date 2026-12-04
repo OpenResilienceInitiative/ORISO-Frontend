@@ -881,10 +881,10 @@ const supervisionUpToChat = async (
 };
 
 const openSupervisorManagement = async () => {
-	const manageButton = await target('session-supervisor-add');
-	await expect(manageButton).toHaveAccessibleName(
-		'Hinzufügen oder übergeben'
-	);
+	await target('session-supervisor-add');
+	const manageButton = screen.getByRole('button', {
+		name: 'Hinzufügen oder übergeben'
+	});
 	await clickWhereVisible(manageButton, '+ Hinzufügen oder übergeben');
 	await clickWhereVisible(
 		await screen.findByRole(
@@ -894,11 +894,12 @@ const openSupervisorManagement = async () => {
 		),
 		'Supervisor verwalten'
 	);
-	return screen.findByRole(
+	const changeButton = await screen.findByRole(
 		'button',
 		{ name: 'Robin (Übung) wechseln' },
 		SLOW
 	);
+	return changeButton;
 };
 
 const supervisionUpToManage = async (
