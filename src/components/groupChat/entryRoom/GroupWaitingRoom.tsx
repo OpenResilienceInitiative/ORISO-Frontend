@@ -1068,10 +1068,10 @@ const useNow = (
 	useEffect(() => {
 		if (nowMs !== undefined) return;
 		// The next moment the room changes: the start, then the end.
-		const waits = [startMs, endMs]
-			.filter((ms): ms is number => ms !== undefined)
-			.map((ms) => ms - Date.now())
-			.filter((wait) => wait > 0);
+		const waits = [startMs, endMs].flatMap((ms) => {
+			const wait = ms === undefined ? 0 : ms - Date.now();
+			return wait > 0 ? [wait] : [];
+		});
 		if (waits.length === 0) return;
 		// setTimeout overflows past ~24.8 days and would fire at once.
 		const timer = setTimeout(
