@@ -28,6 +28,11 @@ export interface PanelSelectionReplyProps
 	 * side room): what is marked here collects in this panel's composer.
 	 */
 	replies: PanelReplies;
+	/**
+	 * This layer's handle on a microphone shared with another layer
+	 * (`shareRecorder`); defaults to the replies' own recorder.
+	 */
+	recorder?: SelectionReplyLayerProps['recorder'];
 	/** How many answers wait in a side room's composer (stack number). */
 	sideRoomCount?: (target: SideRoomTarget) => number;
 	children: React.ReactNode;
@@ -41,6 +46,7 @@ export interface PanelSelectionReplyProps
  */
 export const PanelSelectionReply = ({
 	replies,
+	recorder,
 	authorFor,
 	onReplyInSideRoom,
 	sideRoomCount,
@@ -66,7 +72,7 @@ export const PanelSelectionReply = ({
 			canReplyHere={replies.enabled}
 			onReplyInSideRoom={onReplyInSideRoom}
 			collectedCount={collectedCount}
-			recorder={replies.recorder}
+			recorder={recorder ?? replies.recorder}
 			onBlurPassage={onBlurPassage}
 			onRemoveBlur={onRemoveBlur}
 			blurredByFor={blurredByFor}

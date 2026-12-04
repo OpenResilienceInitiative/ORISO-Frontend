@@ -89,7 +89,10 @@ describe('useSessionPassageReplies (FE#2494 *7)', () => {
 			})
 		);
 
-		// Another thread opens: answers collected for the first stay there.
+		// Another thread opens: an answer collected for the first one is
+		// never sent into the other thread.
+		act(() => result.current.collect(answer));
+		expect(result.current.pending).toHaveLength(1);
 		rerender({ threadRootId: '$other' });
 		expect(result.current.pending).toHaveLength(0);
 	});

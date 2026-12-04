@@ -318,6 +318,7 @@ import {
 	jumpToPassage
 } from '../selectionReply/passageRange';
 import { PanelSelectionReply } from '../selectionReply/PanelSelectionReply';
+import { shareRecorder } from '../selectionReply/sharedRecorder';
 import type { PassageReply } from '../selectionReply/PassageReplyBlocks';
 import { useSessionPassageBlur } from '../selectionReply/useSessionPassageBlur';
 import {
@@ -3687,14 +3688,45 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// The thread panel has the same bar: a passage marked there collects in
 	// the thread's composer and leaves into that thread (m.thread). Shares
 	// the main recorder like the side rooms below.
+	// The last thread stays the target while its panel is closed (e.g. the
+	// bar's "In Supervision antworten" hops to the supervision panel), so
+	// answers collected there survive until another thread opens.
+	const [lastThreadRootId, setLastThreadRootId] = useState<string | null>(
+		activeThreadRootId || null
+	);
+	useEffect(() => {
+		if (activeThreadRootId) {
+			setLastThreadRootId(activeThreadRootId);
+		}
+	}, [activeThreadRootId]);
+	// Another conversation: a thread of the previous one is no target.
+	useEffect(() => {
+		setLastThreadRootId(activeThreadRootId || null);
+		// Only a room change resets; the thread effect above follows threads.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [resolvedMatrixRoomId]);
 	const threadPassageReplies = useSessionPassageReplies({
-		matrixRoomId: activeThreadRootId ? resolvedMatrixRoomId : null,
+		matrixRoomId: lastThreadRootId ? resolvedMatrixRoomId : null,
 		canReply: canReplyToPassages && !guestLiveChatEnd,
 		isSupervisor,
 		senderDisplayName: userData?.displayName || userData?.userName || null,
 		sharedVoice: passageReplies.voice,
-		threadRootId: activeThreadRootId
+		threadRootId: lastThreadRootId
 	});
+	// One microphone for the client chat's bar and a side panel's bar: a
+	// take running in one is never cancelled by the other.
+	const recorderForLayer = useMemo(
+		() => shareRecorder(passageReplies.recorder),
+		[passageReplies.recorder]
+	);
+	const mainLayerRecorder = useMemo(
+		() => recorderForLayer('main'),
+		[recorderForLayer]
+	);
+	const panelLayerRecorder = useMemo(
+		() => recorderForLayer('panel'),
+		[recorderForLayer]
+	);
 	// FE#2494 *7: "In Supervision antworten" / "Im Team-Chat antworten".
 	// The answer to a passage marked in the main chat collects in the side
 	// chat's own reply field and leaves only from there. Both side hooks
@@ -4365,7 +4397,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											? handleThreadFromPassage
 											: undefined
 									}
-									recorder={passageReplies.recorder}
+									recorder={mainLayerRecorder}
 									onBlurPassage={passageBlur.onBlurPassage}
 									onRemoveBlur={passageBlur.onRemoveBlur}
 									blurredByFor={passageBlur.blurredByFor}
@@ -5178,7 +5210,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				timeline={
 					<>
 						<PanelSelectionReply
+							// A new thread is a new target: never carry an
+							// open answer field over to it.
+							key={`thread-${activeThreadRootId}`}
 							replies={threadPassageReplies}
+							recorder={panelLayerRecorder}
 							authorFor={authorForPassage}
 							onReplyInSideRoom={replyInSideRoom}
 							sideRoomCount={collectedPassageCount}
@@ -5460,7 +5496,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						value={supervisionPeople}
 					>
 						<PanelSelectionReply
+							key="supervision"
 							replies={supervisionPassageReplies}
+							recorder={panelLayerRecorder}
 							authorFor={authorForSupervisionPassage}
 						>
 							<MessageTimeline
@@ -5664,7 +5702,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				timeline={
 					<>
 						<PanelSelectionReply
+							key="team"
 							replies={teamPassageReplies}
+							recorder={panelLayerRecorder}
 							authorFor={authorForTeamPassage}
 						>
 							<MessageTimeline
