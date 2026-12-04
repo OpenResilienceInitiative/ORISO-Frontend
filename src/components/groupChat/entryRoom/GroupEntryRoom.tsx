@@ -306,7 +306,9 @@ const ClientGroupEntryRoom = () => {
 	});
 	/* The circle started while the person waited for it: in they go. */
 	useEffect(() => {
-		if (waitingForStart && active && !joinBlocked) void join();
+		if (!waitingForStart || !active || joinBlocked) return;
+		// After this render: the join sets state of its own.
+		void Promise.resolve().then(() => join());
 	}, [waitingForStart, active, joinBlocked, join]);
 	const waitedAMinute = useAfterDelay(
 		callGroup && waitingForAdmission && active,

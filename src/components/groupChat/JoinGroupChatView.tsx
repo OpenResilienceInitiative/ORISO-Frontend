@@ -472,10 +472,13 @@ export const JoinGroupChatView = ({
 	);
 	/* The circle started while the person waited for it: in they go. */
 	const enterOnStart = useRef(handleButtonClick);
-	enterOnStart.current = handleButtonClick;
 	useEffect(() => {
-		if (waitingForStart && activeSession.item.active)
-			void enterOnStart.current();
+		enterOnStart.current = handleButtonClick;
+	});
+	useEffect(() => {
+		if (!waitingForStart || !activeSession.item.active) return;
+		// After this render: the join sets state of its own.
+		void Promise.resolve().then(() => enterOnStart.current());
 	}, [waitingForStart, activeSession.item.active]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
 		if (noAccess) return false;
