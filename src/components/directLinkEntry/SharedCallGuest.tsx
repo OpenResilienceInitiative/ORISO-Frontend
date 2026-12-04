@@ -7,7 +7,10 @@ import {
 	apiCancelOwnCallKnock,
 	apiGetOwnCallKnock
 } from '../../api/apiDirectLinks';
-import { apiJoinSharedCall } from '../../api/apiJoinSharedCall';
+import {
+	apiJoinSharedCall,
+	memberConversationOf
+} from '../../api/apiJoinSharedCall';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { callManager } from '../../services/CallManager';
 import { ownAskerAvatar } from '../../utils/avatarChoice';
@@ -50,26 +53,6 @@ const entryError = (error: unknown): Entry => {
 		retry:
 			status !== 409 && status !== 410 && status !== 403 && status !== 404
 	};
-};
-
-/**
- * Dev, 4 Dec 2026: a member of the call's conversation who knocked here and
- * was let in got 409 and stayed outside the call. The server names the
- * conversation in that 409; null when it does not (an older server, a group
- * call), and the page explains as before.
- */
-const memberConversationOf = async (error: unknown): Promise<number | null> => {
-	if (!(error instanceof Response) || error.status !== 409) return null;
-	try {
-		const { sessionId } = (await error.json()) as { sessionId?: unknown };
-		return typeof sessionId === 'number' &&
-			Number.isSafeInteger(sessionId) &&
-			sessionId > 0
-			? sessionId
-			: null;
-	} catch {
-		return null;
-	}
 };
 
 /** Before any choice: nothing is switched on behind the person's back. */
@@ -155,7 +138,12 @@ export const SharedCallGuest = ({
 				setEntry({ state: 'joined', callId });
 			} catch (error) {
 				if (abort.signal.aborted) return;
-				const sessionId = await memberConversationOf(error);
+				/* Dev, 4 Dec 2026: a member of the call's conversation who
+				   was let in got 409 and stayed outside the call. */
+				const sessionId =
+					error instanceof Response
+						? await memberConversationOf(error)
+						: null;
 				if (abort.signal.aborted) return;
 				if (sessionId === null) {
 					setEntry(entryError(error));

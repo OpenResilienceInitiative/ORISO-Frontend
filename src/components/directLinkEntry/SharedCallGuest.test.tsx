@@ -16,7 +16,10 @@ import {
 } from '../groupChat/waitingAdmission/callAutoJoin';
 import { SharedCallGuest } from './SharedCallGuest';
 
-vi.mock('../../api/apiJoinSharedCall', () => ({ apiJoinSharedCall: vi.fn() }));
+vi.mock('../../api/apiJoinSharedCall', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../../api/apiJoinSharedCall')>()),
+	apiJoinSharedCall: vi.fn()
+}));
 vi.mock('../../api/apiDirectLinks', () => ({
 	apiCancelOwnCallKnock: vi.fn(),
 	apiGetOwnCallKnock: vi.fn()
