@@ -13,9 +13,24 @@ export interface RegistrationSelectionChip {
 	iconNode?: ReactElement;
 	/** Fixed-width chips never give up space — the postcode is always 5 digits. */
 	fixed?: boolean;
-	onDelete: () => void;
-	deleteAriaLabel: string;
+	/** Absent for a pick that cannot be undone here (no ×). */
+	onDelete?: () => void;
+	deleteAriaLabel?: string;
 }
+
+/**
+ * The chip roles, all scheme tokens (`var(--m3-…)`), so the chips follow
+ * light, dark and every contrast level. The label colour is set explicitly:
+ * left unset it falls back to the MUI theme's text colour, which is light ink
+ * in the dark scheme and vanished on a light chip (ORISO-Frontend#2833).
+ */
+export const registrationSelectionChipColors = {
+	container: registrationMd3.surface,
+	label: registrationMd3.onSurface,
+	icon: registrationMd3.onSurfaceVariant,
+	outline: registrationMd3.outlineVariant,
+	avatarContainer: registrationMd3.surfaceContainer
+} as const;
 
 export interface RegistrationSelectionChipsProps {
 	chips: RegistrationSelectionChip[];
@@ -76,7 +91,8 @@ export const RegistrationSelectionChips = ({
 							position: 'relative',
 							overflow: 'hidden',
 							borderRadius: '50%',
-							bgcolor: registrationMd3.surfaceContainer
+							bgcolor:
+								registrationSelectionChipColors.avatarContainer
 						}}
 					>
 						<Box
@@ -99,6 +115,12 @@ export const RegistrationSelectionChips = ({
 			onDelete={chip.onDelete}
 			deleteIcon={<CloseRoundedIcon aria-label={chip.deleteAriaLabel} />}
 			variant="outlined"
+			// The full value stays available when the label has to be
+			// ellipsised: as a tooltip and as the chip's accessible name.
+			title={chip.label}
+			aria-label={
+				selectedPrefix ? `${selectedPrefix}: ${chip.label}` : chip.label
+			}
 			data-cy={`registration-chip-${chip.key}`}
 			sx={{
 				'maxWidth': '100%',
@@ -106,11 +128,13 @@ export const RegistrationSelectionChips = ({
 				'flexShrink': chip.fixed ? 0 : 1,
 				'height': header ? '30px' : '38px',
 				'borderRadius': '999px',
-				'bgcolor': registrationMd3.surface,
+				'bgcolor': registrationSelectionChipColors.container,
+				'color': registrationSelectionChipColors.label,
 				'fontWeight': header ? 400 : 600,
 				'fontSize': header ? 13 : 14,
-				'borderColor': registrationMd3.outlineVariant,
+				'borderColor': registrationSelectionChipColors.outline,
 				'& .MuiChip-label': {
+					color: registrationSelectionChipColors.label,
 					overflow: 'hidden',
 					textOverflow: 'ellipsis',
 					whiteSpace: 'nowrap',
@@ -125,14 +149,15 @@ export const RegistrationSelectionChips = ({
 					ml: header ? '3px' : undefined
 				},
 				'& .MuiChip-icon': {
-					color: registrationMd3.onSurfaceVariant,
+					color: registrationSelectionChipColors.icon,
 					ml: header ? 0.75 : 1,
 					fontSize: header ? 16 : 20
 				},
 				'& .MuiChip-deleteIcon': {
-					color: registrationMd3.onSurfaceVariant,
-					fontSize: header ? 16 : 20,
-					mr: header ? 0.75 : undefined
+					'color': registrationSelectionChipColors.icon,
+					'&:hover': { color: registrationSelectionChipColors.label },
+					'fontSize': header ? 16 : 20,
+					'mr': header ? 0.75 : undefined
 				}
 			}}
 		/>
@@ -143,19 +168,18 @@ export const RegistrationSelectionChips = ({
 			<Box
 				data-cy="registration-header-chips"
 				sx={{
-					'height': 38,
-					'display': 'flex',
-					'alignItems': 'center',
-					'gap': 0.75,
-					'minWidth': 0,
-					// Scroll rather than clip: on a 375pt screen the topic and
-					// postcode chips already compete for the row, and a clipped
-					// chip takes its delete control off-screen with it — the
-					// selection could then not be removed here at all.
-					'overflowX': 'auto',
-					'overflowY': 'hidden',
-					'scrollbarWidth': 'none',
-					'&::-webkit-scrollbar': { display: 'none' }
+					minHeight: 38,
+					py: '4px',
+					display: 'flex',
+					alignItems: 'center',
+					// Wrap rather than ellipsise or scroll (#2833): with topic,
+					// postcode and consulting centre on a 390pt screen, a single
+					// scrolling row cut two labels to "Allgemeine …" and hid
+					// the third chip with its delete control. A second row
+					// costs 34pt only on the steps that have three picks.
+					flexWrap: 'wrap',
+					gap: 0.75,
+					minWidth: 0
 				}}
 			>
 				{chips.map(renderChip)}
@@ -187,11 +211,14 @@ export const RegistrationSelectionChips = ({
 				{selectedPrefix}:
 			</Typography>
 			<Box
+				data-cy="registration-footer-chips"
 				sx={{
 					minWidth: 0,
 					maxWidth: '100%',
 					display: 'flex',
-					flexWrap: 'nowrap',
+					// Wrap before truncating: a chip is only ellipsised when it
+					// alone is wider than the bar (title + aria keep the value).
+					flexWrap: 'wrap',
 					gap: 1,
 					justifyContent: 'center'
 				}}
