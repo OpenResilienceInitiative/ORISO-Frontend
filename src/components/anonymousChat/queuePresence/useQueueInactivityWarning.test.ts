@@ -8,6 +8,10 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import {
+	enterPracticeMode,
+	exitPracticeMode
+} from '../../../practice/practiceMode';
 
 const sound = vi.hoisted(() => ({
 	playQueueAlert: vi.fn(),
@@ -74,6 +78,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	exitPracticeMode();
 	Object.values(sound).forEach((mock) => mock.mockReset());
 	vi.useRealTimers();
 });
@@ -425,10 +430,45 @@ describe('back after closing the tab', () => {
 		expect(back.result.current.notice).toBeNull();
 	});
 
-	it('forgets the leaving time even when the page does not wait any more', () => {
-		localStorage.setItem(QUEUE_LEFT_AT_KEY, String(Date.now() - 60 * 1000));
-		renderHook(() => useQueueInactivityWarning(false));
+	it('keeps the leaving time until the real waiting room opens', () => {
+		const leftAt = String(Date.now() - 60 * 1000);
+		localStorage.setItem(QUEUE_LEFT_AT_KEY, leftAt);
+		const view = renderHook(
+			({ waiting }) => useQueueInactivityWarning(waiting),
+			{ initialProps: { waiting: false }, reactStrictMode: true }
+		);
+		expect(view.result.current.notice).toBeNull();
+		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBe(leftAt);
+
+		view.rerender({ waiting: true });
+		expect(view.result.current.notice).toBe('back');
 		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBeNull();
+	});
+
+	it('leaves real queue state and alerts alone in a practice run', () => {
+		const leftAt = String(Date.now() - 60 * 1000);
+		localStorage.setItem(QUEUE_LEFT_AT_KEY, leftAt);
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
+		const view = renderHook(
+			({ accepted }) => {
+				const inactivity = useQueueInactivityWarning(!accepted);
+				useQueueReadyAnnouncement(accepted);
+				return inactivity;
+			},
+			{ initialProps: { accepted: false } }
+		);
+		expect(view.result.current.notice).toBeNull();
+		expect(queueIdleSeconds()).toBeUndefined();
+		expect(sound.isQueueSoundMuted).not.toHaveBeenCalled();
+		touch('pagehide', window);
+		advance(IDLE_INACTIVE_AFTER_MS);
+		act(() => view.result.current.toggleMute());
+		view.rerender({ accepted: true });
+
+		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBe(leftAt);
+		expect(document.title).toBe('Beratung');
+		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.setQueueSoundMuted).not.toHaveBeenCalled();
 	});
 
 	it('says nothing once the place has run out', () => {

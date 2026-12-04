@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { i18n as I18n, TFunction } from 'i18next';
+import { usePracticeActive } from '../../../practice/usePracticeActive';
 import {
 	isQueueSoundMuted,
 	playQueueAlert,
@@ -71,22 +72,15 @@ export const queueIdleSeconds = (
  * for a while, but within the 15 minutes the place and the sign-in survive.
  * A quick reload is not "away".
  */
-const backAfterLeaving = (now: number): boolean => {
+const consumeReturnNotice = (now: number): boolean => {
 	try {
 		const raw = window.localStorage.getItem(QUEUE_LEFT_AT_KEY);
 		if (raw === null) return false;
+		window.localStorage.removeItem(QUEUE_LEFT_AT_KEY);
 		const away = now - Number(raw);
 		return away >= ASLEEP_AFTER_MS && away < HOLD_MS;
 	} catch {
 		return false;
-	}
-};
-
-const clearLeftAt = () => {
-	try {
-		window.localStorage.removeItem(QUEUE_LEFT_AT_KEY);
-	} catch {
-		// No storage: nothing was written either.
 	}
 };
 
@@ -164,12 +158,11 @@ export const useQueueInactivityWarning = (
 	waiting: boolean
 ): QueueInactivity => {
 	const { t: translate, i18n } = useTranslation();
-	const [notice, setNotice] = useState<QueueNoticeKind | null>(() =>
-		backAfterLeaving(Date.now()) ? 'back' : null
-	);
-	const [muted, setMuted] = useState(isQueueSoundMuted);
-	// Read once, as the notice's first state; a later reload starts afresh.
-	useEffect(() => clearLeftAt(), []);
+	const isPracticing = usePracticeActive();
+	const realWaiting = waiting && !isPracticing;
+	const [notice, setNotice] = useState<QueueNoticeKind | null>(null);
+	const [muted, setMuted] = useState(false);
+	const startedWaiting = useRef(false);
 	const markActiveRef = useRef<() => void>(() => undefined);
 	/* The words may change (language switch) without restarting the clock. */
 	const words = useRef({ translate, i18n });
@@ -178,7 +171,17 @@ export const useQueueInactivityWarning = (
 	}, [translate, i18n]);
 
 	useEffect(() => {
-		if (!waiting) return undefined;
+		if (!realWaiting) {
+			startedWaiting.current = false;
+			return undefined;
+		}
+		// Consume the stored timestamp once when the real waiting room opens.
+		// Replaying effect setup must preserve the return notice.
+		if (!startedWaiting.current) {
+			startedWaiting.current = true;
+			setNotice(consumeReturnNotice(Date.now()) ? 'back' : null);
+			setMuted(isQueueSoundMuted());
+		}
 		const originalTitle = document.title;
 		let stage: Stage = 'active';
 		let timer: number | null = null;
@@ -355,7 +358,7 @@ export const useQueueInactivityWarning = (
 			window.removeEventListener('pagehide', onPageHide);
 			document.title = originalTitle;
 		};
-	}, [waiting]);
+	}, [realWaiting]);
 
 	const dismissNotice = useCallback(() => {
 		setNotice(null);
@@ -363,15 +366,16 @@ export const useQueueInactivityWarning = (
 	}, []);
 
 	const toggleMute = useCallback(() => {
+		if (!realWaiting) return;
 		const next = !isQueueSoundMuted();
 		setQueueSoundMuted(next);
 		setMuted(next);
 		setNotice(null);
 		markActiveRef.current();
-	}, []);
+	}, [realWaiting]);
 
 	return {
-		notice: waiting ? notice : null,
+		notice: realWaiting ? notice : null,
 		minutesLeft: minutesLeftWhenIdle,
 		dismissNotice,
 		muted,
@@ -392,12 +396,13 @@ const minutesLeftWhenIdle = Math.round(
  */
 export const useQueueReadyAnnouncement = (accepted: boolean): void => {
 	const { t: translate, i18n } = useTranslation();
+	const isPracticing = usePracticeActive();
 	const wasAccepted = useRef(accepted);
 
 	useEffect(() => {
 		const justAccepted = accepted && !wasAccepted.current;
 		wasAccepted.current = accepted;
-		if (!justAccepted) return undefined;
+		if (!justAccepted || isPracticing) return undefined;
 		const originalTitle = document.title;
 		document.title = translate('liveChat.queue.readyTitle');
 		// The one alert that must be heard, muted reminders or not.
@@ -411,5 +416,5 @@ export const useQueueReadyAnnouncement = (accepted: boolean): void => {
 		document.addEventListener('visibilitychange', onVisibility);
 		return () =>
 			document.removeEventListener('visibilitychange', onVisibility);
-	}, [accepted, translate, i18n]);
+	}, [accepted, translate, i18n, isPracticing]);
 };
