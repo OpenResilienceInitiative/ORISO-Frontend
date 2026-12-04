@@ -149,10 +149,15 @@ export const groupStageConsultant = {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** The group's list item, planned `deltaSeconds` from now, not yet started. */
+/**
+ * The group's list item, planned `deltaSeconds` from now, not yet started.
+ * `durationMinutes` after its start the circle is over, so a story that
+ * shows a long wait needs a circle that long.
+ */
 export const buildGroupStageListItem = (
 	deltaSeconds: number,
-	modality?: 'TEXT' | 'AUDIO' | 'VIDEO'
+	modality?: 'TEXT' | 'AUDIO' | 'VIDEO',
+	durationMinutes = 60
 ): ListItemInterface => {
 	const start = new Date(Date.now() + deltaSeconds * 1000);
 	return {
@@ -170,7 +175,7 @@ export const buildGroupStageListItem = (
 			assignedAgencies: [],
 			attachment: null,
 			consultingType: GROUP_CONSULTING_TYPE_ID,
-			duration: 60,
+			duration: durationMinutes,
 			matrixRoomId: GROUP_STAGE_ROOM_ID,
 			hintMessage: GROUP_STAGE_WELCOME,
 			sourceLanguage: 'de',

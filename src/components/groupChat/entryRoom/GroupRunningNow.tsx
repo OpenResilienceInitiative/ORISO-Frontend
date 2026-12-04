@@ -276,9 +276,13 @@ export const GroupRunningNow = ({
 						'& .joinChat__rule': {
 							gridArea: '1 / 1',
 							opacity: 0,
-							transition: 'opacity 0.4s ease'
+							transition: 'opacity 0.2s ease'
 						},
-						'& .joinChat__rule--active': { opacity: 1 },
+						// Out first, then in: never two rules at once.
+						'& .joinChat__rule--active': {
+							opacity: 1,
+							transition: 'opacity 0.2s ease 0.2s'
+						},
 						'@media (prefers-reduced-motion: reduce)': {
 							'& .joinChat__rules': { display: 'block' },
 							'& .joinChat__rule': {

@@ -136,6 +136,34 @@ export const isGone = (
 	hasEnded(entry, now) ||
 	(!!entry.requested && entry.start.getTime() <= now.getTime());
 
+/**
+ * One booking per appointment. The server can hold two rows for the same
+ * appointment (a create whose answer got lost and was sent again), and the
+ * same row can arrive twice; either way it is one pill. The first one stays.
+ * Bookings that name no conversation are only matched by id: two of them at
+ * the same time may belong to different people.
+ */
+const withoutDuplicates = (bookings: TimelineBooking[]): TimelineBooking[] => {
+	const ids = new Set<string>();
+	const appointments = new Set<string>();
+	return bookings.filter((b) => {
+		const id = String(b.id);
+		if (ids.has(id)) return false;
+		ids.add(id);
+		if (b.sessionId === undefined) return true;
+		const appointment = [
+			b.sessionId,
+			new Date(b.startTime).getTime(),
+			b.endTime ? new Date(b.endTime).getTime() : '',
+			b.location,
+			b.requested ? 'requested' : 'booked'
+		].join('|');
+		if (appointments.has(appointment)) return false;
+		appointments.add(appointment);
+		return true;
+	});
+};
+
 export const buildFutureEntries = ({
 	now,
 	occurrences,
@@ -182,7 +210,7 @@ export const buildFutureEntries = ({
 			}
 		};
 	});
-	const fromBookings = bookings.map<FutureEntry>((b) => {
+	const fromBookings = withoutDuplicates(bookings).map<FutureEntry>((b) => {
 		const session =
 			b.sessionId === undefined
 				? undefined
