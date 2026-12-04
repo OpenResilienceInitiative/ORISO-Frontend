@@ -21,6 +21,7 @@
 import { callMediaErrorMessage } from '../../utils/callMediaErrorMessage';
 import { stopMediaStreamTracks } from '../../utils/callMediaStreamCleanup';
 import { isPracticeMode } from '../../practice';
+import { prewarmRoomEncryption } from '../../services/prewarmRoomEncryption';
 
 export interface StartRoomCallOptions {
 	/** Matrix room the call belongs to (client room, group room or side room). */
@@ -64,6 +65,8 @@ export interface StartRoomCallOptions {
 			}
 		) => Promise<boolean>;
 	};
+	/** Starts the room-key share early (B8); injected so tests need no client. */
+	prepareEncryption?: (roomId: string) => void;
 }
 
 // Loaded on demand, as in the original handler: the CallManager pulls in
@@ -81,7 +84,8 @@ export const startRoomCall = async ({
 	roomName,
 	notify = (message: string) => window.alert(message),
 	confirm = (message: string) => window.confirm(message),
-	getCallManager = lazyCallManager
+	getCallManager = lazyCallManager,
+	prepareEncryption = prewarmRoomEncryption
 }: StartRoomCallOptions): Promise<boolean> => {
 	// Practice has no calls; the buttons are hidden, this is the backstop.
 	if (isPracticeMode()) {
@@ -108,6 +112,11 @@ export const startRoomCall = async ({
 			}
 			return false;
 		}
+
+		// B8: the call's first encrypted event waits for the room key to
+		// reach every device in the room. Start that now, while the device
+		// permission is asked and the call room is created.
+		prepareEncryption(roomId);
 
 		// Request the permissions synchronously with the click so mobile
 		// browsers keep the user gesture, then release the device again:
