@@ -27,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
 	ALLOWED_RECEIVE_STATE_EVENT_TYPES,
@@ -357,6 +358,11 @@ export class CallRoomMembershipTimeoutError extends Error {
 	readonly name = 'CallRoomMembershipTimeoutError';
 }
 
+/** Another tab of this browser is in a call as the same Matrix device. */
+export class CallOpenInAnotherTabError extends Error {
+	readonly name = 'CallOpenInAnotherTabError';
+}
+
 const waitForWidgetRoomMembership = (
 	client: MatrixClient,
 	roomId: string,
@@ -600,6 +606,12 @@ export const useElementCallWidget = (
 
 		if (!roomId) frozenHostContextRef.current = null;
 		if (!client || !roomId) return undefined;
+		const lockUser = client.getUserId();
+		const lockDevice = client.getDeviceId();
+		const callLock =
+			lockUser && lockDevice
+				? holdCallLock(callLockName(lockUser, lockDevice))
+				: null;
 
 		const hostContextFor = (room: string) => {
 			if (frozenHostContextRef.current?.roomId !== room) {
@@ -656,6 +668,13 @@ export const useElementCallWidget = (
 					userId,
 					signal
 				);
+				if (signal.aborted) return;
+				// Before the widget exists: a refused tab never joins the call.
+				if (callLock && !(await callLock.granted)) {
+					throw new CallOpenInAnotherTabError(
+						'This call is already open in another tab.'
+					);
+				}
 				if (signal.aborted) return;
 
 				const widgetId = await widgetIdForRoom(
@@ -729,7 +748,10 @@ export const useElementCallWidget = (
 		};
 
 		void prepare();
-		return () => preparation.abort();
+		return () => {
+			preparation.abort();
+			callLock?.release();
+		};
 	}, [
 		client,
 		roomId,

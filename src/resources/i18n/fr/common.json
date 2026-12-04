@@ -7951,7 +7951,8 @@
 			"iframeTitle": "Appel vidéo de groupe",
 			"connecting": "Connexion…",
 			"settingUp": "Préparation de l'appel",
-			"startFailed": "Impossible de démarrer l'appel : {{message}}"
+			"startFailed": "Impossible de démarrer l'appel : {{message}}",
+			"openInAnotherTab": "Cet appel est déjà ouvert dans un autre onglet. Veuillez continuer là-bas."
 		},
 		"video": {
 			"noRoomTitle": "Aucun identifiant de salle",

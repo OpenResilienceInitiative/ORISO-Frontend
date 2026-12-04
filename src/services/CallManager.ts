@@ -1794,6 +1794,24 @@ class CallManager {
 	 * call that other room members are still using. The retained call metadata
 	 * lets the normal room call button rejoin the exact same call room.
 	 */
+	/**
+	 * Dev, 4 Dec 2026: another tab of this browser is in the call as the same
+	 * Matrix device, so this tab was refused. Close this tab's call only: no
+	 * hangup, no end of the call card or of the server's observation. A 1:1
+	 * `leaveCall` would end the call for everybody, the other tab included.
+	 */
+	public leaveThisTabOnly(): void {
+		this.pendingStart = null;
+		this.pendingJoin = null;
+		const call = this.currentCall;
+		if (!call) return;
+		this.currentCall = null;
+		this.settle(call);
+		releaseAllCallWarmupStreams();
+		this.promoteWaitingCall();
+		this.notifyListeners();
+	}
+
 	public leaveCall(): void {
 		if (this.currentCall?.sharedCallGuest) {
 			this.endCall(false);

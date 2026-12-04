@@ -7866,7 +7866,8 @@
 			"iframeTitle": "Group video call",
 			"connecting": "Connecting…",
 			"settingUp": "Setting up call",
-			"startFailed": "Failed to start call: {{message}}"
+			"startFailed": "Failed to start call: {{message}}",
+			"openInAnotherTab": "This call is already open in another tab. Please continue there."
 		},
 		"video": {
 			"noRoomTitle": "No room ID provided",
