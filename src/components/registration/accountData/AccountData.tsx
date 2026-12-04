@@ -82,6 +82,8 @@ import {
 import { ConsentCompletionPanel } from '../consentCompletion/ConsentCompletionPanel';
 import { usePrivacyNoticeGuard } from '../privacyNotice/usePrivacyNoticeGuard';
 import { useRegistrationCompletion } from '../consentCompletion/RegistrationCompletionContext';
+import { journeyEmailStep } from '../process/checkInPlan';
+import { textIn } from '../../journey/journeyModel';
 
 export const AccountData: FC<{
 	onChange: Dispatch<SetStateAction<Partial<RegistrationData>>>;
@@ -147,7 +149,7 @@ export const AccountData: FC<{
 	dataProtection = 'checkbox'
 }) => {
 	const { locale } = useContext(LocaleContext);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	/* Restore the in-memory draft (if any) so navigating away and back in the
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
@@ -183,9 +185,17 @@ export const AccountData: FC<{
 	);
 	const username = aliasEditable ? typedUsername : generatedUsername;
 
+	const { setDisabledNextButton, registrationData, checkInJourney } =
+		useContext(RegistrationContext);
+	const emailStep = journeyEmailStep(checkInJourney);
+	const journeyLanguage = i18n?.language || locale;
 	const emailVisible =
 		isContextEmailCollectionAllowed(tenant?.settings, conversationType) &&
-		(tenant?.settings?.emailVisible ?? false);
+		(Boolean(emailStep) || (tenant?.settings?.emailVisible ?? false));
+	const emailLabel =
+		textIn(emailStep?.title, journeyLanguage) ||
+		t('registration.account.email.label');
+	const emailDescription = textIn(emailStep?.description, journeyLanguage);
 	const emailRequired =
 		emailVisible && (tenant?.settings?.emailRequired ?? false);
 	const [email, setEmail] = useState<string>(restoredDraft?.email ?? '');
@@ -206,8 +216,6 @@ export const AccountData: FC<{
 		emailVisible && (emailRequired || twoFactorAuthEnabled);
 	const [usernameWasBlurred, setUsernameWasBlurred] =
 		useState<boolean>(false);
-	const { setDisabledNextButton, registrationData } =
-		useContext(RegistrationContext);
 	const agency = registrationData?.agency;
 	const mainTopic = registrationData?.mainTopic;
 
@@ -438,9 +446,13 @@ export const AccountData: FC<{
 	});
 
 	const usernameHelperText = t(helperTextKey);
-	const emailHelperText = emailFeedback.helperTextKey
-		? t(emailFeedback.helperTextKey)
-		: undefined;
+	const emailHelperText =
+		emailFeedback.helperTextKey === 'registration.account.email.info' &&
+		emailDescription
+			? emailDescription
+			: emailFeedback.helperTextKey
+				? t(emailFeedback.helperTextKey)
+				: undefined;
 
 	const visibilityButtonSx = {
 		'color': registrationMd3.onSurfaceVariant,
@@ -748,14 +760,14 @@ export const AccountData: FC<{
 					value={email}
 					onChange={(event) => setEmail(event.target.value)}
 					onBlur={() => setEmailWasBlurred(true)}
-					placeholder={t('registration.account.email.label')}
+					placeholder={emailLabel}
 					helperText={emailHelperText}
 					error={emailFeedback.hasError}
 					type="email"
 					fullWidth
 					autoComplete="email"
 					inputProps={{
-						'aria-label': t('registration.account.email.label'),
+						'aria-label': emailLabel,
 						'aria-required': effectiveEmailRequired
 					}}
 					InputProps={{

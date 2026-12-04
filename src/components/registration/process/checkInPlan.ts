@@ -1,4 +1,8 @@
-import { isKeptAnswer, type JourneyStep } from '../../journey/journeyModel';
+import {
+	isKeptAnswer,
+	type Journey,
+	type JourneyStep
+} from '../../journey/journeyModel';
 
 /** The screen a check-in step becomes in the registration. */
 export type CheckInBlock =
@@ -29,6 +33,12 @@ export const AGENCY_STEP = 'agency-selection';
 export const ACCOUNT_STEP = 'account-data';
 
 const ACCOUNT_CORES = new Set(['username', 'consent', 'email']);
+
+/** The check-in's `email` core: the account page then asks for an e-mail address (ADR-040). */
+export const journeyEmailStep = (journey?: Journey | null) =>
+	journey?.phases.departure?.find(
+		(step) => step.kind === 'core' && step.core === 'email'
+	);
 
 const ADDON_BLOCKS: Partial<
 	Record<NonNullable<JourneyStep['addon']>, [CheckInBlock, string]>

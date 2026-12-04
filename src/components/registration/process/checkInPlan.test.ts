@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { checkInPlan } from './checkInPlan';
+import { checkInPlan, journeyEmailStep } from './checkInPlan';
 import { addon, core, question, questionStep } from './checkInFixtures';
 
 const PLATFORM = [
@@ -252,5 +252,27 @@ describe('checkInPlan: linked steps share a screen', () => {
 		expect(
 			screens(departure.map((step) => ({ ...step, withPrevious: false })))
 		).toEqual(screens(departure));
+	});
+});
+
+describe('journeyEmailStep', () => {
+	const journey = (departure: Parameters<typeof checkInPlan>[0]) => ({
+		id: 'j',
+		conversationType: 'AGENCY_COUNSELLING',
+		phases: { departure }
+	});
+
+	it('finds the e-mail core of the check-in', () => {
+		const email = core('mail', 'email');
+		expect(
+			journeyEmailStep(journey([core('name', 'username'), email]))
+		).toBe(email);
+	});
+
+	it('finds none without one or without a journey', () => {
+		expect(
+			journeyEmailStep(journey([core('name', 'username')]))
+		).toBeUndefined();
+		expect(journeyEmailStep(null)).toBeUndefined();
 	});
 });
