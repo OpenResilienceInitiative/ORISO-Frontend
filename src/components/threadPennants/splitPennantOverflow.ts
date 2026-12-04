@@ -63,7 +63,10 @@ export const splitPennantOverflow = ({
 			? pinnedIndex
 			: undefined;
 	if (pinned !== undefined) {
-		while (visible.length > 0 && widthOf([...visible, pinned]) > available) {
+		while (
+			visible.length > 0 &&
+			widthOf([...visible, pinned]) > available
+		) {
 			visible.pop();
 		}
 		if (widthOf([...visible, pinned]) <= available) {

@@ -6,11 +6,7 @@ import '../sessionHeader/sessionHeader.styles';
 import '../session/session.styles.scss';
 import { SessionTopic } from '../sessionHeader/SessionTopic';
 import { TeamChatPennant } from '../teamDiscussion/TeamChatPennant';
-import {
-	ThreadPennants,
-	type ThreadPennantItem,
-	type ThreadPennantLabelStyle
-} from './ThreadPennants';
+import { ThreadPennants, type ThreadPennantItem } from './ThreadPennants';
 
 const PREVIEWS = [
 	'Jetzt will ich endlich mal eine Anfrage stellen',
@@ -40,11 +36,9 @@ const makeThreads = (count: number): ThreadPennantItem[] =>
 /** A header row as in the chat: topic, team chat, then the threads. */
 const HeaderRow = ({
 	count,
-	labelStyle,
 	initialActive
 }: {
 	count: number;
-	labelStyle: ThreadPennantLabelStyle;
 	initialActive?: string;
 }) => {
 	const [active, setActive] = useState<string | undefined>(initialActive);
@@ -63,7 +57,8 @@ const HeaderRow = ({
 				<div
 					className="sessionInfo__metaInfo"
 					style={{
-						borderTop: '1px solid var(--oriso-outline-rest, #ffb4aa)',
+						borderTop:
+							'1px solid var(--oriso-outline-rest, #ffb4aa)',
 						paddingTop: 0
 					}}
 				>
@@ -73,7 +68,6 @@ const HeaderRow = ({
 						threads={makeThreads(count)}
 						activeRootId={active}
 						onOpen={setActive}
-						labelStyle={labelStyle}
 					/>
 				</div>
 			</div>
@@ -81,31 +75,25 @@ const HeaderRow = ({
 	);
 };
 
-const Comparison = ({ labelStyle }: { labelStyle: ThreadPennantLabelStyle }) => (
+const Overview = () => (
 	<div style={{ padding: '16px 12px' }}>
-		<HeaderRow count={1} labelStyle={labelStyle} />
-		<HeaderRow count={3} labelStyle={labelStyle} initialActive="root-2" />
-		<HeaderRow count={8} labelStyle={labelStyle} initialActive="root-7" />
+		<HeaderRow count={1} />
+		<HeaderRow count={3} initialActive="root-2" />
+		<HeaderRow count={8} initialActive="root-7" />
 	</div>
 );
 
 /**
- * Threads as pennants in the chat header (Frank, 2026-12-04). Three label
- * variants to choose from, each with 1, 3 and 8 threads at phone, tablet and
- * desktop width. The pennant of the open thread is pressed and always stays
- * in the row; the rest go into "+n" once the row is full.
+ * Threads as pennants in the chat header (Frank, 2026-12-04, variant A: the
+ * start of the root message and the reply count). With 1, 3 and 8 threads
+ * at phone, tablet and desktop width. The pennant of the open thread is
+ * pressed and always stays in the row; the rest go into "+n" once the row
+ * is full. The phone shows the bubble and count only.
  */
-const meta: Meta<typeof Comparison> = {
+const meta: Meta<typeof Overview> = {
 	title: 'Organisms/Chat/ThreadPennants',
-	component: Comparison,
-	parameters: { layout: 'fullscreen' },
-	args: { labelStyle: 'excerpt' },
-	argTypes: {
-		labelStyle: {
-			control: 'inline-radio',
-			options: ['excerpt', 'number', 'compact']
-		}
-	}
+	component: Overview,
+	parameters: { layout: 'fullscreen' }
 };
 export default meta;
 
@@ -115,51 +103,9 @@ const phone = { viewport: { value: 'phone390', isRotated: false } };
 const tablet = { viewport: { value: 'tablet820', isRotated: false } };
 const desktop = { viewport: { value: 'desktop1280', isRotated: false } };
 
-export const AExcerptDesktop: Story = {
-	name: 'A Auszug · Desktop',
-	args: { labelStyle: 'excerpt' },
-	globals: desktop
-};
-export const AExcerptTablet: Story = {
-	name: 'A Auszug · Tablet',
-	args: { labelStyle: 'excerpt' },
-	globals: tablet
-};
-export const AExcerptPhone: Story = {
-	name: 'A Auszug · Phone',
-	args: { labelStyle: 'excerpt' },
-	globals: phone
-};
-export const BNumberDesktop: Story = {
-	name: 'B Nummer · Desktop',
-	args: { labelStyle: 'number' },
-	globals: desktop
-};
-export const BNumberTablet: Story = {
-	name: 'B Nummer · Tablet',
-	args: { labelStyle: 'number' },
-	globals: tablet
-};
-export const BNumberPhone: Story = {
-	name: 'B Nummer · Phone',
-	args: { labelStyle: 'number' },
-	globals: phone
-};
-export const CCompactDesktop: Story = {
-	name: 'C Kompakt · Desktop',
-	args: { labelStyle: 'compact' },
-	globals: desktop
-};
-export const CCompactTablet: Story = {
-	name: 'C Kompakt · Tablet',
-	args: { labelStyle: 'compact' },
-	globals: tablet
-};
-export const CCompactPhone: Story = {
-	name: 'C Kompakt · Phone',
-	args: { labelStyle: 'compact' },
-	globals: phone
-};
+export const Desktop: Story = { globals: desktop };
+export const Tablet: Story = { globals: tablet };
+export const Phone: Story = { globals: phone };
 
 /** A press opens that thread; the overflow menu offers the rest. */
 export const SwitchAndOverflow: StoryObj<typeof ThreadPennants> = {
@@ -174,7 +120,6 @@ export const SwitchAndOverflow: StoryObj<typeof ThreadPennants> = {
 	),
 	args: {
 		threads: makeThreads(8),
-		labelStyle: 'excerpt',
 		onOpen: fn()
 	},
 	play: async ({ canvasElement, args }) => {

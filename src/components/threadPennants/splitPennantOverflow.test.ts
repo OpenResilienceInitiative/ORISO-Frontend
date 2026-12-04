@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { splitPennantOverflow } from './splitPennantOverflow';
 
 const base = { gap: 8, moreWidth: 40 };

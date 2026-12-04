@@ -22,14 +22,6 @@ import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-men
 import '../sessionsList/timeline/appointmentPennant.styles.scss';
 import './threadPennants.styles.scss';
 
-/**
- * What a pennant says beside its bubble (Frank chooses, 2026-12-04):
- * - `excerpt`: the start of the root message and the reply count,
- * - `number`: "Thread 2" and the reply count,
- * - `compact`: the reply count only; the excerpt is in the tooltip.
- */
-export type ThreadPennantLabelStyle = 'excerpt' | 'number' | 'compact';
-
 export interface ThreadPennantItem {
 	summary: ThreadSummary;
 	/** Stable 1-based number by root creation order (as in the panel). */
@@ -43,7 +35,6 @@ export interface ThreadPennantsProps {
 	/** Root id of the thread open in the side panel, if any. */
 	activeRootId?: string | null;
 	onOpen: (rootId: string, opener?: HTMLElement) => void;
-	labelStyle?: ThreadPennantLabelStyle;
 }
 
 const GAP = 8;
@@ -51,8 +42,7 @@ const GAP = 8;
 export const ThreadPennants = ({
 	threads,
 	activeRootId,
-	onOpen,
-	labelStyle = 'excerpt'
+	onOpen
 }: ThreadPennantsProps) => {
 	const { t } = useTranslation();
 	const rowRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +62,7 @@ export const ThreadPennants = ({
 			(thread) =>
 				`${thread.summary.rootId}:${thread.summary.replyCount}:${
 					thread.unread ? 1 : 0
-				}:${thread.summary.rootPreview.length}`
+				}:${thread.summary.rootPreview}`
 		)
 		.join('|');
 
@@ -80,7 +70,7 @@ export const ThreadPennants = ({
 		rowRef,
 		measureRef,
 		count: threads.length,
-		contentKey: `${labelStyle}|${contentKey}`,
+		contentKey,
 		pinnedIndex,
 		gap: GAP
 	});
@@ -113,8 +103,7 @@ export const ThreadPennants = ({
 	if (threads.length === 0) return null;
 
 	const unknownRoot = t('message.thread.unknownRoot');
-	const repliesOf = (count: number) =>
-		t('message.thread.replies', { count });
+	const repliesOf = (count: number) => t('message.thread.replies', { count });
 
 	const renderPennant = (thread: ThreadPennantItem, measuring: boolean) => {
 		const { summary, number, unread } = thread;
@@ -149,20 +138,19 @@ export const ThreadPennants = ({
 						? undefined
 						: (event) => onOpen(summary.rootId, event.currentTarget)
 				}
-				data-cy={measuring ? undefined : 'session-header-thread-pennant'}
+				data-cy={
+					measuring ? undefined : 'session-header-thread-pennant'
+				}
 				data-thread-root={measuring ? undefined : summary.rootId}
 			>
 				<span className="appointmentPennant__bubble" aria-hidden>
 					<ThreadGlyph focusable="false" />
 					{unread && <span className="threadPennant__unread" />}
 				</span>
+				{/* Frank, 2026-12-04, variant A: the start of the root message
+				    and the reply count; the phone keeps the count only. */}
 				<span className="threadPennant__label" aria-hidden>
-					{labelStyle === 'excerpt' && (
-						<span className="threadPennant__excerpt">{preview}</span>
-					)}
-					{labelStyle === 'number' && (
-						<span className="threadPennant__name">{name}</span>
-					)}
+					<span className="threadPennant__excerpt">{preview}</span>
 					<span className="threadPennant__count">
 						{summary.replyCount}
 					</span>
@@ -208,7 +196,9 @@ export const ThreadPennants = ({
 					{menuOpen && (
 						<ThreadListPanel
 							className="roomThreadPennants__menu"
-							summaries={hiddenThreads.map((thread) => thread.summary)}
+							summaries={hiddenThreads.map(
+								(thread) => thread.summary
+							)}
 							unreadRootIds={
 								new Set(
 									hiddenThreads
