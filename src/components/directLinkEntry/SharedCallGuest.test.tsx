@@ -10,6 +10,10 @@ import {
 import { callManager } from '../../services/CallManager';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { forgetAllJoinMedia, peekJoinMedia } from '../call/prejoin/callPrejoin';
+import {
+	shouldAutoJoinCall,
+	takeCallAutoJoin
+} from '../groupChat/waitingAdmission/callAutoJoin';
 import { SharedCallGuest } from './SharedCallGuest';
 
 vi.mock('../../api/apiJoinSharedCall', () => ({ apiJoinSharedCall: vi.fn() }));
@@ -132,6 +136,32 @@ describe('guest entry into a running call', () => {
 			expect(apiGetOwnCallKnock).not.toHaveBeenCalled();
 		}
 	);
+
+	it('opens the conversation of a member the server names, whose call card then joins', async () => {
+		const assign = vi.fn();
+		vi.stubGlobal('location', { assign });
+		try {
+			vi.mocked(apiJoinSharedCall).mockRejectedValueOnce(
+				new Response(JSON.stringify({ sessionId: 643 }), {
+					status: 409
+				})
+			);
+			const { container } = open();
+			await waitFor(() =>
+				expect(assign).toHaveBeenCalledWith(
+					'/sessions/user/view/session/643'
+				)
+			);
+			expect(shouldAutoJoinCall(643)).toBe(true);
+			expect(container.textContent).not.toContain(
+				'calls.share.conversationMember'
+			);
+			expect(callManager.joinSharedCall).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+			takeCallAutoJoin(643);
+		}
+	});
 
 	it('withdraws a knock without joining any room', async () => {
 		vi.mocked(apiJoinSharedCall).mockResolvedValueOnce(pending);
