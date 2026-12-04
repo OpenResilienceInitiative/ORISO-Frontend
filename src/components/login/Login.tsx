@@ -15,6 +15,8 @@ import {
 	useLoginMatrixFeedback,
 	warmLoginMatrix
 } from '../app/useLoginMatrixFeedback';
+import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
+import { LoginStepWord } from './LoginStepWord';
 import { warmAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
@@ -78,6 +80,10 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiRequestMagicLinkLogin } from '../../api/apiRequestMagicLinkLogin';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
 import { useSearchParam } from '../../hooks/useSearchParams';
+import {
+	LOGIN_NOTICE_PARAM,
+	isTemporaryAccountDeletedNotice
+} from './temporaryAccountDeletedNotice';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { translateWithFallback } from '../../utils/translationFallback';
 import { budibaseLogout } from '../budibase/budibaseLogout';
@@ -137,6 +143,9 @@ export const Login = () => {
 	const gcid = useSearchParam<string>('gcid');
 	const appointmentSeriesId = useSearchParam<string>('seriesId');
 	const returnTo = useSearchParam<string>('returnTo');
+	const guestAccountWasDeleted = isTemporaryAccountDeletedNotice(
+		useSearchParam<string>(LOGIN_NOTICE_PARAM)
+	);
 	const inviteAgencyId = useSearchParam<string>('aid');
 	const openingGroupInviteEntry = useGroupInviteEntryRedirect();
 	const registrationUrl = buildRegistrationLink(
@@ -185,6 +194,20 @@ export const Login = () => {
 	const [showFeedback, setShowFeedback] = useState(false);
 	const restoreInputFocus = useRef(false);
 	const matrixRunning = useLoginMatrixFeedback(loginFormRef, showFeedback);
+	// How far the sign-in has really got (see `LOGIN_STEPS`).
+	const [stepReached, setStepReached] = useState(0);
+	const step = useLoginSteps(showFeedback, stepReached);
+	const stepWord =
+		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
+	const stepCount =
+		step >= 0
+			? String(
+					translate('login.progress.counter', {
+						current: step + 1,
+						total: LOGIN_STEPS.length
+					})
+				)
+			: '';
 
 	useEffect(() => {
 		if (showFeedback || !restoreInputFocus.current) return;
@@ -527,6 +550,8 @@ export const Login = () => {
 		const attempt = loginAttemptRef.current;
 		if (purpose === 'submit') {
 			setShowFeedback(true);
+			// Sent over the encrypted connection; Keycloak checks it next.
+			setStepReached(1);
 			restoreInputFocus.current = true;
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
@@ -627,6 +652,7 @@ export const Login = () => {
 				...(otp ? { otp } : {}),
 				onCredentialsAccepted: () => {
 					if (!isLatestAttempt()) return;
+					setStepReached(2);
 					/* One calm screen from here until the app is ready,
 					   instead of the login page flickering underneath the
 					   tenant switch, the Matrix token and the user data. */
@@ -649,6 +675,9 @@ export const Login = () => {
 					const early = reloadUserData();
 					early.catch(() => undefined);
 					earlyUserDataRef.current = early;
+				},
+				onChatKeysReady: () => {
+					if (isLatestAttempt()) setStepReached(3);
 				}
 			})
 				// Two rejection paths on purpose: only `autoLogin` failures are
@@ -658,6 +687,7 @@ export const Login = () => {
 				.then(
 					() => {
 						if (!isLatestAttempt()) return null;
+						setStepReached(4);
 						return postLogin(attempt)
 							.catch((error: unknown) => {
 								// The consultant block shows its own message before it
@@ -785,9 +815,13 @@ export const Login = () => {
 			{showFeedback && (
 				<span
 					role="status"
-					className={matrixRunning ? 'sr-only' : 'loginForm__wait'}
+					className={
+						matrixRunning || stepWord
+							? 'sr-only'
+							: 'loginForm__wait'
+					}
 				>
-					{translate('app.wait')}
+					{stepWord || translate('app.wait')}
 				</span>
 			)}
 			<StageLayout
@@ -820,9 +854,14 @@ export const Login = () => {
 					>
 						<div className="loginForm__headline">
 							<h2>
-								<span data-cipher-at={965}>
-									{translate('login.headline')}
-								</span>
+								<span>{translate('login.headline')}</span>
+								{stepWord && (
+									<LoginStepWord
+										key={stepWord}
+										text={stepWord}
+										lead={step === 0}
+									/>
+								)}
 							</h2>
 						</div>
 						{accountCreatedLogin && (
@@ -908,7 +947,7 @@ export const Login = () => {
 									}
 									onKeyUp={handleKeyUp}
 									label={
-										<span data-cipher-at={1000}>
+										<span>
 											{activeLoginMethod === 'password'
 												? translate('login.user.label')
 												: translate(
@@ -923,8 +962,6 @@ export const Login = () => {
 									fullWidth
 									autoComplete="username"
 									inputProps={{
-										'data-cipher-input': 855,
-										'data-cipher-length': username.length,
 										'aria-label':
 											activeLoginMethod === 'password'
 												? translate('login.user.label')
@@ -961,7 +998,7 @@ export const Login = () => {
 										onChange={handlePasswordChange}
 										onKeyUp={handleKeyUp}
 										label={
-											<span data-cipher-at={1035}>
+											<span>
 												{translate(
 													'login.password.label'
 												)}
@@ -972,9 +1009,6 @@ export const Login = () => {
 										autoComplete="current-password"
 										inputRef={passwordInputRef}
 										inputProps={{
-											'data-cipher-input': 890,
-											'data-cipher-length':
-												password.length,
 											'aria-label': translate(
 												'login.password.label'
 											)
@@ -1052,7 +1086,7 @@ export const Login = () => {
 													className="loginForm__emailHint"
 													type="infoLargeAlternative"
 												>
-													<span data-cipher-at={1080}>
+													<span>
 														{translate(
 															'twoFactorAuth.activate.email.resend.hint'
 														)}
@@ -1063,11 +1097,12 @@ export const Login = () => {
 												id="otp"
 												name="otp"
 												type="text"
+												autoComplete="one-time-code"
 												value={otp}
 												onChange={handleOtpChange}
 												onKeyUp={handleKeyUp}
 												label={
-													<span data-cipher-at={1050}>
+													<span>
 														{translate(
 															'twoFactorAuth.activate.otp.input.label.text'
 														)}
@@ -1086,9 +1121,6 @@ export const Login = () => {
 													'aria-label': translate(
 														'twoFactorAuth.activate.otp.input.label.text'
 													),
-													'data-cipher-input': 925,
-													'data-cipher-length':
-														otp.length,
 													'maxLength': OTP_LENGTH,
 													'tabIndex': isOtpRequired
 														? 0
@@ -1129,6 +1161,20 @@ export const Login = () => {
 							)}
 						</div>
 
+						{guestAccountWasDeleted && !showLoginError && (
+							<div
+								role="status"
+								data-cy="login-temporary-account-deleted"
+							>
+								<Text
+									text={translate(
+										'temporaryAccount.signedOutNotice'
+									)}
+									type="infoSmall"
+									className="loginForm__error"
+								/>
+							</div>
+						)}
 						{showLoginError && (
 							<Text
 								text={showLoginError}
@@ -1161,13 +1207,35 @@ export const Login = () => {
 											isRequestInProgress
 								}
 							>
-								<span data-cipher-at={65}>
+								<span>
 									{activeLoginMethod === 'password'
 										? loginButton.label
 										: translate(
 												'login.magicLink.submitLabel'
 											)}
 								</span>
+								{stepCount && (
+									<LoginStepWord
+										key={stepCount}
+										text={stepCount}
+										quiet
+									/>
+								)}
+								{stepCount && (
+									<span
+										className="loginStepProgress"
+										aria-hidden="true"
+										style={
+											// SAFETY: React's style type has no slot for
+											// custom properties; the value is a plain number.
+											{
+												'--login-step-progress':
+													(step + 1) /
+													LOGIN_STEPS.length
+											} as React.CSSProperties
+										}
+									/>
+								)}
 							</Button>
 						</div>
 

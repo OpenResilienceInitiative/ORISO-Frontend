@@ -44,7 +44,22 @@ ARG PORT=80
 # CVE-2026-85091: zlib heap buffer overflow in gz_vacate(). Same situation:
 # the pinned base carries 1.3.2-r0, Alpine 3.24 ships the fix in 1.3.2-r1.
 # CVE-2026-107891: Alpine 3.24 fixes musl and musl-utils in 1.2.6-r3.
-RUN apk upgrade --no-cache libssl3 libcrypto3 zlib musl musl-utils
+#
+# CVE-2026-124709: OpenSSL DoS via a memory leak in QUIC stream handling,
+# fixed in 3.5.9-r2. A bare `apk upgrade` line never changes, so the GitHub
+# Actions layer cache kept serving the old 3.5.9-r0 layer. Alpine's stable
+# v3.24 x86_64 index did not yet publish that revision when this image failed,
+# so install only these ABI-compatible libraries from edge/main at or above
+# the patched version; keep the other upgrades on stable.
+#
+# CVE-2026-107494: OpenSSL DoS via unbounded QUIC frames, fixed in 3.5.10-r0.
+# The raised minimum also changes the layer key, so a cached layer with an
+# older OpenSSL cannot be reused.
+RUN apk upgrade --no-cache zlib musl musl-utils \
+	&& apk add --no-cache --upgrade \
+		--repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
+		'libssl3>=3.5.10-r0' \
+		'libcrypto3>=3.5.10-r0'
 
 # The node base image bundles an npm whose vendored dependencies (tar,
 # sigstore, picomatch, brace-expansion, undici) carry fixable HIGH/CRITICAL
@@ -86,7 +101,22 @@ RUN npm install -g npm@11.18.0 \
 	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& mv /tmp/undici-patch/package /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& rm -rf /tmp/undici-patch /tmp/undici-6.29.1.tgz \
+	# CVE-2026-140234 to -140240: node-tar PAX/ustar header parsing, fixed only
+	# in tar 8 (8.0.0/8.0.2). No npm release bundles tar 8 yet (npm@12.2.3 still
+	# pins ^7.5.22), and npm 11 cannot unpack packages with it. Stage 8.0.5 here
+	# and swap it in after `npm ci` below; `npm run start` never unpacks anything.
+	&& npm pack tar@8.0.5 \
+	&& mkdir -p /opt/npm-tar-8 \
+	&& tar -xzf tar-8.0.5.tgz -C /opt/npm-tar-8 \
+	&& rm -f /tmp/tar-8.0.5.tgz \
 	&& npm cache clean --force
+
+# CVE-2026-140044: BusyBox information disclosure via the HTTP daemon document
+# root (busybox, busybox-binsh, ssl_client), fixed in 1.37.0-r32. The base
+# image carries r31; the minimum versions take the fix from Alpine 3.24 and
+# fail the build if the repo lacks it.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r32' \
+	'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 
 USER node
 WORKDIR /app
@@ -99,6 +129,16 @@ ENV NODE_ENV=production
 ENV PORT=$PORT
 
 RUN npm ci --ignore-scripts
+
+# Swap npm's tar for the staged 8.0.5 now that npm ci is done (see above), and
+# check npm still starts and the new tar loads as CommonJS.
+USER root
+RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/tar \
+	&& mv /opt/npm-tar-8/package /usr/local/lib/node_modules/npm/node_modules/tar \
+	&& rm -rf /opt/npm-tar-8 \
+	&& npm --version \
+	&& node -e "require('/usr/local/lib/node_modules/npm/node_modules/tar')"
+USER node
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["npm", "run", "start"]

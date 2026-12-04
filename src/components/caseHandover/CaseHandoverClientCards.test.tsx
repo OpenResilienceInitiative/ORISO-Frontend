@@ -37,19 +37,19 @@ vi.mock('../../api/apiCaseHandover', async (original) => ({
 		alwaysAskBeforeAdditionalAccess: false
 	}))
 }));
-const render = (ui: React.ReactElement) =>
-	renderUI(
-		<UserDataContext.Provider
-			value={{
-				userData: { userId: 'asker-dialog-test' } as UserDataInterface,
-				reloadUserData: async () =>
-					({ userId: 'asker-dialog-test' }) as UserDataInterface,
-				setUserData: () => {}
-			}}
-		>
-			{ui}
-		</UserDataContext.Provider>
-	);
+const withUser = (ui: React.ReactElement) => (
+	<UserDataContext.Provider
+		value={{
+			userData: { userId: 'asker-dialog-test' } as UserDataInterface,
+			reloadUserData: async () =>
+				({ userId: 'asker-dialog-test' }) as UserDataInterface,
+			setUserData: () => {}
+		}}
+	>
+		{ui}
+	</UserDataContext.Provider>
+);
+const render = (ui: React.ReactElement) => renderUI(withUser(ui));
 
 // The shared Button atom imports this constant through Overlay's canvas renderer.
 vi.mock('../overlay/Overlay', () => ({ OVERLAY_RESET_TIME: 10000 }));
@@ -83,6 +83,15 @@ vi.mock('react-i18next', () => {
 });
 
 afterEach(cleanup);
+
+/* The per-request switch objects to this one handover; it promises nothing
+   about later ones (Codex on #2708) — that is the standing preference's job. */
+const confirmObjection = () =>
+	fireEvent.click(
+		within(screen.getByRole('dialog')).getByRole('button', {
+			name: 'caseHandover.objectConfirm.confirm'
+		})
+	);
 
 describe('CaseHandoverConsentCard', () => {
 	it('opens an optional information dialog without deciding the request', () => {
@@ -198,11 +207,118 @@ describe('CaseHandoverConsentCard', () => {
 		).toBeNull();
 
 		fireEvent.click(optOutSwitch);
+		confirmObjection();
 		expect(onDecline).toHaveBeenCalledOnce();
 		expect(onApprove).not.toHaveBeenCalled();
 	});
 
-	it('keeps informational mode read-only and a controlled decision unchanged on failure', () => {
+	/* Product owner, 2 Dec 2026: switching the opt-out off means deciding
+	   every handover oneself, which can delay the counselling when the
+	   counsellor is absent. Ask first; "Abbrechen" leaves the switch on. */
+	it('asks before switching the opt-out off and keeps it on when cancelled', async () => {
+		const onDecline = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={onDecline}
+			/>
+		);
+		const optOutSwitch = screen.getByRole('switch', {
+			name: 'I consent to data processing for this case handover'
+		}) as HTMLInputElement;
+
+		fireEvent.click(optOutSwitch);
+
+		const dialog = screen.getByRole('dialog', {
+			name: /caseHandover\.objectConfirm\.title/
+		});
+		expect(
+			// Objecting does not undo a takeover that already happened, so the
+			// dialog says exactly that (Codex on #2708), with the switch's own copy.
+			within(dialog).getByText(
+				'By turning on the switch, you consent to the temporary access and the data processing required for it. You may withdraw your consent at any time; active access then ends immediately. Your consultation continues either way.'
+			)
+		).toBeTruthy();
+		expect(
+			within(dialog).queryByText(/caseHandover\.alwaysAskConfirm/)
+		).toBeNull();
+		expect(onDecline).not.toHaveBeenCalled();
+		expect(optOutSwitch.checked).toBe(true);
+
+		fireEvent.click(
+			within(dialog).getByRole('button', { name: 'app.cancel' })
+		);
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		expect(onDecline).not.toHaveBeenCalled();
+		expect(optOutSwitch.checked).toBe(true);
+	});
+
+	it('switches the opt-out off only after "Ja, widersprechen"', () => {
+		const onDecline = vi.fn();
+		render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={() => {}}
+				onDecline={onDecline}
+			/>
+		);
+		const optOutSwitch = screen.getByRole('switch') as HTMLInputElement;
+
+		fireEvent.click(optOutSwitch);
+		confirmObjection();
+
+		expect(onDecline).toHaveBeenCalledOnce();
+		expect(optOutSwitch.checked).toBe(false);
+	});
+
+	it('never declines a newer request with a confirmation opened for an older one (Codex on #2708)', async () => {
+		const onDecline = vi.fn();
+		const { rerender } = render(
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				requestId="request-1"
+				onApprove={() => {}}
+				onDecline={onDecline}
+			/>
+		);
+		fireEvent.click(screen.getByRole('switch'));
+		expect(screen.getByRole('dialog')).toBeTruthy();
+
+		// The same request re-rendered (new messages, polling): still asking.
+		rerender(
+			withUser(
+				<CaseHandoverConsentCard
+					mode="OPT_OUT"
+					requestId="request-1"
+					onApprove={() => {}}
+					onDecline={onDecline}
+				/>
+			)
+		);
+		expect(screen.getByRole('dialog')).toBeTruthy();
+
+		// A newer consent request becomes the active card meanwhile.
+		rerender(
+			withUser(
+				<CaseHandoverConsentCard
+					mode="OPT_OUT"
+					requestId="request-2"
+					onApprove={() => {}}
+					onDecline={onDecline}
+				/>
+			)
+		);
+
+		// Confirming now would decline request-2: the dialog must be gone.
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(onDecline).not.toHaveBeenCalled();
+		expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(
+			true
+		);
+	});
+
+	it('keeps informational mode read-only and a controlled decision unchanged on failure', async () => {
 		const approve = vi.fn();
 		const decline = vi.fn();
 		const { rerender } = render(
@@ -224,6 +340,8 @@ describe('CaseHandoverConsentCard', () => {
 			/>
 		);
 		fireEvent.click(screen.getByRole('switch'));
+		confirmObjection();
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		expect(decline).toHaveBeenCalledOnce();
 		expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(
 			true
@@ -231,7 +349,7 @@ describe('CaseHandoverConsentCard', () => {
 		expect(screen.getByRole('alert').textContent).toBe('Save failed');
 	});
 
-	it('flips the consent switch to off when the client withdraws consent', () => {
+	it('flips the consent switch to off when the client withdraws consent', async () => {
 		render(
 			<CaseHandoverConsentCard
 				mode="OPT_OUT"
@@ -246,10 +364,51 @@ describe('CaseHandoverConsentCard', () => {
 		expect(optOutSwitch.checked).toBe(true);
 
 		fireEvent.click(optOutSwitch);
+		confirmObjection();
 		expect(optOutSwitch.checked).toBe(false);
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 		fireEvent.click(optOutSwitch);
+		expect(screen.queryByRole('dialog')).toBeNull();
 		expect(optOutSwitch.checked).toBe(true);
+	});
+});
+
+/* A counsellor may now take back their own access request (PULL) while the
+   advice seeker's consent is pending (UserService: WITHDRAWN with audit
+   outcome ACCESS_REQUEST_WITHDRAWN; the advice seeker's status carries no
+   direction). The advice seeker reads a neutral line, not the generic
+   "request complete" or an offer wording. */
+describe('a withdrawn access request on the advice seeker card', () => {
+	it('says nothing changes for the advice seeker', () => {
+		render(
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="ACCESS_REQUEST_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		expect(screen.getByRole('status').textContent).toBe(
+			'caseHandover.consent.info.requestWithdrawn'
+		);
+		expect(
+			screen.queryByRole('button', { name: 'Approve access' })
+		).toBeNull();
+	});
+
+	it('keeps the generic closed line for a withdrawn offer', () => {
+		render(
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="OFFER_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		);
+		expect(screen.getByRole('status').textContent).toBe(
+			'caseHandover.consent.info.closed'
+		);
 	});
 });
 

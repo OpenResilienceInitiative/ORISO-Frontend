@@ -54,6 +54,7 @@ import {
 	useLiveChatViaSidebar
 } from '../../utils/liveChatToggle';
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
+import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -62,6 +63,8 @@ import {
 	LiveChatToggleInactiveIcon
 } from './LiveChatToggleIcons';
 import { resolveLiveChatRailTarget } from './liveChatRailTarget';
+import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import { usePracticeActive } from '../../practice/usePracticeActive';
 import {
 	LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS,
 	useLiveChatAvailabilityLossNotice
@@ -76,6 +79,11 @@ import {
 } from '../notifications/NewEnquiryNotice';
 
 export interface NavigationBarProps {
+	/**
+	 * The "Anzeige" entry (text size, scheme, contrast). Shown only while the
+	 * profile pins it into the rail ("Anzeige in der Menüleiste",
+	 * `displayViaSidebar`, on by default; FE#1134).
+	 */
 	displayEntry?: React.ReactNode;
 	onLogout: any;
 	routerConfig: any;
@@ -113,7 +121,7 @@ const getFigmaRailLabel = (to: string, label: string) => {
 };
 
 export const NavigationBar = ({
-	displayEntry,
+	displayEntry: displayEntryProp,
 	onLogout,
 	routerConfig
 }: NavigationBarProps) => {
@@ -138,6 +146,13 @@ export const NavigationBar = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
+	const realLiveChatAvailability = useLiveChatAvailable(isConsultant);
+	const [realLiveChatAvailable, , { lostReason: realLiveChatLostReason }] =
+		realLiveChatAvailability;
+	// FE#2545: while practising, the rail toggle shows and flips a
+	// practice-only state. The heartbeat and the notices below keep the real
+	// state, so a counsellor who is really available stays so.
+	const practising = usePracticeActive();
 	const [
 		liveChatAvailable,
 		setLiveChatAvailable,
@@ -147,8 +162,12 @@ export const NavigationBar = ({
 			error: liveChatError,
 			lostReason: liveChatLostReason
 		}
-	] = useLiveChatAvailable(isConsultant);
+	] = usePracticeLiveChatAvailability(realLiveChatAvailability);
 	const [liveChatViaSidebar] = useLiveChatViaSidebar();
+	// FE#1134: the "Anzeige" item is pinned by default; unpinned, it stays
+	// reachable in My Profile → Einstellungen → Anzeige.
+	const [displayViaSidebar] = useDisplayViaSidebar();
+	const displayEntry = displayViaSidebar ? displayEntryProp : undefined;
 	// #576: optional global notification-status button in the rail — flips the
 	// account-wide mute (the one switch that overrides everything). Placement
 	// is opt-in from the settings page, like the Live Chat rail toggle.
@@ -157,11 +176,11 @@ export const NavigationBar = ({
 		useNotificationSettings();
 	const notifMuted = notifSettings.globalMute;
 	const directLinksAllowed = useDirectLinksAllowed(isConsultant);
-	useLiveChatAvailabilityHeartbeat(isConsultant, liveChatAvailable);
+	useLiveChatAvailabilityHeartbeat(isConsultant, realLiveChatAvailable);
 	// #1485: the one heartbeat owner is also the one that says why it stopped.
-	useLiveChatAvailabilityLossNotice(liveChatLostReason);
+	useLiveChatAvailabilityLossNotice(realLiveChatLostReason);
 	// #1704: live, but the provider's agreement turns advice seekers away.
-	useLiveChatDpaRestrictionNotice(isConsultant && liveChatAvailable);
+	useLiveChatDpaRestrictionNotice(isConsultant && realLiveChatAvailable);
 	const { tenant } = useContext(TenantContext);
 
 	const ref_menu = useRef<any[]>([]);
@@ -189,7 +208,12 @@ export const NavigationBar = ({
 			await setLiveChatAvailable(nextActive);
 			// Frank 2026-09-16 (Variante 1): with a live chat already open the
 			// button leads back into that conversation, not the empty queue.
-			const target = resolveLiveChatRailTarget({ nextActive, sessions });
+			// In practice the app-level sessions are the real ones: never
+			// lead into a real live chat, always to the (practice) queue.
+			const target = resolveLiveChatRailTarget({
+				nextActive,
+				sessions: practising ? [] : sessions
+			});
 			if (target) {
 				setMoreOpen(false);
 				navigate(target);
@@ -197,7 +221,13 @@ export const NavigationBar = ({
 		} catch {
 			// The hook retains the acknowledged state and exposes a localized error.
 		}
-	}, [liveChatAvailable, navigate, sessions, setLiveChatAvailable]);
+	}, [
+		liveChatAvailable,
+		navigate,
+		practising,
+		sessions,
+		setLiveChatAvailable
+	]);
 
 	const figmaConsultantNav = true;
 	/**
@@ -533,7 +563,9 @@ export const NavigationBar = ({
 												isChatNav &&
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									) : null
@@ -566,7 +598,10 @@ export const NavigationBar = ({
 													'navigation__icon__single--chat-figma',
 												item.to === '/profile' &&
 													useFigmaSlot &&
-													'navigation__icon__single--profile-figma'
+													'navigation__icon__single--profile-figma',
+												item.to === '/notifications' &&
+													useFigmaSlot &&
+													'navigation__icon__single--activity-figma'
 											)}
 										/>
 									)
@@ -802,6 +837,9 @@ export const NavigationBar = ({
 									liveChatAvailable &&
 										'navigation__icon-slot--active'
 								)}
+								// The practice live-chat tour's anchor: the
+								// control the counsellor uses (FE#2545).
+								data-tour-target="livechat-availability-control"
 							>
 								<div className="navigation__icon-slot__inner">
 									{liveChatAvailable ? (

@@ -54,9 +54,15 @@ export const ChatSystemMessageCard = ({
 			<StackVerticalIcon className="messageItem__kebabIconDefault" />
 		</button>
 	) : (
+		// Frank, 01.12.2026 (B): a notice without actions keeps the ⋮ in its
+		// place but drawn as off — the disabled on-surface colour, marked
+		// `aria-disabled`. Still no control: assistive tech skips it, and the
+		// card offers no button that does nothing.
 		<span
 			className={`messageItem__kebabButton messageItem__kebabButton--${side} messageItem__kebabButton--static`}
 			aria-hidden
+			aria-disabled="true"
+			data-testid="chat-system-message-menu-disabled"
 		>
 			<StackVerticalIcon className="messageItem__kebabIconDefault" />
 		</span>

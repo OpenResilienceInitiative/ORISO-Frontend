@@ -514,3 +514,186 @@ export const LegalFooterWithoutIdentity: Story = {
 		await expect(footer.children).toHaveLength(3);
 	}
 };
+
+/* ---- ORISO-Frontend#2558 B3/B4: "Ändern" rows instead of pencils ---- */
+
+const dark = { scheme: 'dark' };
+
+const noPencilButChangeRows = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await waitFor(() =>
+		expect(
+			canvas.getAllByRole('button', { name: /(ändern|festlegen)$/ })
+				.length
+		).toBeGreaterThan(0)
+	);
+	await expect(
+		canvas.queryByRole('button', { name: 'Bearbeiten' })
+	).toBeNull();
+};
+
+export const ConsultantGeneral390: Story = {
+	name: 'Counsellor · Öffentliche Daten · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantGeneral1440Dark: Story = {
+	name: 'Counsellor · Allgemeines · 1440 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...desktop1440, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantGeneral390Dark: Story = {
+	name: 'Counsellor · Öffentliche Daten · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines/oeffentlich' } }
+};
+
+export const ConsultantPrivate390: Story = {
+	name: 'Counsellor · Private Daten · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/allgemeines/privat' } },
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantPrivate390Dark: Story = {
+	name: 'Counsellor · Private Daten · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/allgemeines/privat' } }
+};
+
+export const ConsultantSecurity1440: Story = {
+	name: 'Counsellor · Sicherheit · 1440 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: desktop1440,
+	parameters: {
+		router: { initialPath: '/profile/einstellungen/sicherheit' }
+	},
+	play: ({ canvasElement }) => noPencilButChangeRows(canvasElement)
+};
+
+export const ConsultantSecurity390: Story = {
+	name: 'Counsellor · Sicherheit · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/sicherheit' } }
+};
+
+export const ConsultantSecurity390Dark: Story = {
+	name: 'Counsellor · Sicherheit · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/einstellungen/sicherheit' } }
+};
+
+/** #2558 (Frank): history sealed under the sign-in password. */
+const consultantPasswordSealed = {
+	...consultant,
+	chatRecoveryMode: 'LOGIN_PASSWORD'
+};
+
+/**
+ * #2558 (Frank): the settings page as tiles. Groups sit side by side, no
+ * card spans both columns, "Meine Direkteinladungen" is a tile, and with
+ * the password seal there is no recovery card while nothing needs doing.
+ */
+export const ConsultantSettingsTiles1440: Story = {
+	name: 'Counsellor · Einstellungen as tiles · 1440 (#2558)',
+	decorators: [withStage(consultantPasswordSealed)],
+	globals: desktop1440,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByTestId('password-row');
+		await expect(
+			canvas.queryByRole('heading', { name: /Wiederherstellung/ })
+		).toBeNull();
+		// No card stretches over both columns.
+		for (const card of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-testid="profile-card"]'
+		)) {
+			await expect(card.classList).not.toContain(
+				'profile__card--fullWidth'
+			);
+			await expect(getComputedStyle(card).columnSpan).not.toBe('all');
+		}
+		const notifications = await canvas.findByTestId('notifications-card');
+		await expect(notifications).toBeVisible();
+		// Masonry (Frank, 2026-12-01): the security groups are one tile in
+		// the left column; the next cards start beside it, not below it.
+		const security = canvasElement.querySelector<HTMLElement>(
+			'.securityPrivacySettings'
+		)!;
+		await expect(
+			getComputedStyle(security.parentElement!).columnSpan
+		).not.toBe('all');
+		await expect(
+			notifications.getBoundingClientRect().left
+		).toBeGreaterThan(security.getBoundingClientRect().right);
+	}
+};
+
+export const ConsultantSettingsTiles1440Dark: Story = {
+	name: 'Counsellor · Einstellungen as tiles · 1440 dark (#2558)',
+	decorators: [withStage(consultantPasswordSealed)],
+	globals: { ...desktop1440, ...dark }
+};
+
+export const ConsultantNotifications390: Story = {
+	name: 'Counsellor · Benachrichtigungen · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/email' } },
+	play: async ({ canvasElement }) => {
+		const card =
+			await within(canvasElement).findByTestId('notifications-card');
+		await expect(
+			within(card).getByRole('link', { name: /Anfragen einstellen/ })
+		).toHaveAttribute(
+			'href',
+			'/sessions/consultant/sessionPreview?panel=display'
+		);
+	}
+};
+
+export const ConsultantNotifications390Dark: Story = {
+	name: 'Counsellor · Benachrichtigungen · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, ...dark },
+	parameters: { router: { initialPath: '/profile/einstellungen/email' } }
+};
+
+/* ---- ORISO-Frontend#2558 E1: "Meine Standards" in Einstellungen ---- */
+
+export const ConsultantFavourites1440: Story = {
+	name: 'Counsellor · Meine Standards · 1440 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: desktop1440,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } },
+	play: async ({ canvasElement }) => {
+		await expect(
+			await within(canvasElement).findByTestId('favourite-defaults')
+		).toBeVisible();
+	}
+};
+
+export const ConsultantFavourites390: Story = {
+	name: 'Counsellor · Meine Standards · 390 (#2558)',
+	decorators: [withStage(consultant)],
+	globals: phone390,
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
+};
+
+export const ConsultantFavourites390Dark: Story = {
+	name: 'Counsellor · Meine Standards · 390 dark (#2558)',
+	decorators: [withStage(consultant)],
+	globals: { ...phone390, scheme: 'dark' },
+	parameters: { router: { initialPath: '/profile/einstellungen/standards' } }
+};

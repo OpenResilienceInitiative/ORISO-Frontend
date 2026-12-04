@@ -7,10 +7,22 @@ $session-card-bg: var(--m3-surface-container-high, #eae7e8);
 // WP-06 Slice 0b: source the active-state colours from the shared list-item
 // selection tokens (settings.scss → _listItemSelection.scss). Values are
 // unchanged — this only makes them the single canonical source.
-$session-card-selected-bg: var(--m3-surface-container-low, #f6f3f3);
+// FE#1134: the selected card carries the accent. The engine's token is the
+// same quiet surface in light and the dark brand fill in dark.
+$session-card-selected-bg: var(
+	--oriso-selected-surface,
+	var(--m3-surface-container-low, #f6f3f3)
+);
 
-// No border role is white, and surface roles may not colour borders (m3Sweep).
-$session-light-border: #fff;
+// With the focus on it: white in light, the same accent fill in dark.
+$session-card-selected-focus-bg: var(
+	--oriso-selected-surface-focus,
+	var(--m3-surface-container-lowest, #fff)
+);
+
+// No border role is white, and surface roles may not colour borders (m3Sweep):
+// the engine's divider token is white in light and a quiet neutral in dark.
+$session-light-border: var(--oriso-card-divider, #fff);
 
 // #597: selected ring uses M3 primary (was #ffb4aa / 1px)
 $session-selected-border: var(--m3-primary, #a5000a);
@@ -23,8 +35,16 @@ $session-focus-ring: var(
 	var(--m3-primary-fixed, #ffdad5)
 );
 $session-chip-hover-bg: var(--m3-secondary-container, #646d78);
-$session-postcode-border: $topic-tag-bg;
-$session-postcode-color: var(--m3-primary-container, #cc1e1c);
+
+// Frank, 1 Dec (*5): a resting card's topic pill wears the accent colour;
+// only the selected card's pill steps up to the brand colour.
+$session-topic-rest-bg: var(--m3-secondary-fixed, #dae3f0);
+$session-topic-rest-fg: var(--m3-on-secondary-fixed-variant, #3f4852);
+$session-postcode-border: $session-topic-rest-bg;
+
+// The postcode sits on the card surface, not on the accent fill, so it takes
+// surface ink: a custom accent (e.g. white in dark) cannot make it unreadable.
+$session-postcode-color: var(--m3-on-surface-variant, #444748);
 $case-handover-action: var(--m3-primary, $primary);
 $case-handover-action-hover: var(--m3-primary-hover, $hover-primary);
 $case-handover-action-disabled: var(--m3-surface-variant, #d8dde3);
@@ -93,8 +113,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		.sessionsListItem__content {
 			background-color: $session-card-selected-bg !important;
 
-			// Selected card keeps the white gap between the avatars.
-			--participant-ring: var(--m3-surface-container-lowest, #fff);
+			// The gap ring around the avatars takes the card's own fill, so no
+			// extra circle shows on the selected card (FE#1134).
+			--participant-ring: #{$session-card-selected-bg};
 
 			// #597: 2px solid --m3-primary (overrides resting 1px border)
 			@include list-item-selected-border($important: true);
@@ -142,6 +163,19 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			color: #da5248 !important;
 		}
 
+		// FE#1134: in dark the selected card is the deep brand fill, where the
+		// red label and icon fall to ~2.8:1; they take the card's own ink.
+		html[data-oriso-personal-scheme='dark'] & {
+			.sessionsListItem__consultingTypeIcon--liveChatLabel {
+				color: var(--oriso-on-selected-surface, #e5e2e1) !important;
+			}
+
+			.sessionsListItem__consultingTypeIcon--liveChat svg,
+			.sessionsListItem__consultingTypeIcon--liveChat img {
+				filter: brightness(0) invert(1);
+			}
+		}
+
 		// Mail, Kreis and Interna stay grey on the open card (Figma 316-16775).
 		.sessionsListItem__consultingTypeIcon--nearbyLabel {
 			color: var(--m3-secondary, #4c555f) !important;
@@ -158,13 +192,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 
 		// The master icons are grey already; the black-to-red filter above belongs
-		// to the older modality glyphs. FE#1952: like Mail, a direct link keeps the
-		// primary colour when active; the glyph is an svg, so the override must
-		// outrank the `svg` filter above.
+		// to the older modality glyphs.
 		.sessionsListItem__consultingTypeIcon
-			.sessionsListItem__consultingTypeIcon--kindIcon,
-		.sessionsListItem__consultingTypeIcon
-			svg.sessionsListItem__consultingTypeIcon--directLinkIcon {
+			.sessionsListItem__consultingTypeIcon--kindIcon {
 			filter: none;
 		}
 	}
@@ -182,9 +212,8 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			);
 		}
 
-		.sessionsListItem__date {
-			opacity: 0.65;
-		}
+		// FE#1134: the date keeps its full on-surface-variant ink. Fading it
+		// with opacity dropped it to 3.3:1 on the read card (WCAG needs 4.5:1).
 	}
 
 	&:hover {
@@ -196,21 +225,24 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		// which `__content--flow` gives back, so nothing moves.
 		.sessionsListItem__content {
 			background-color: #fff6f5 !important;
-			html[data-oriso-personal-scheme='dark'] & {
-				--session-list-username-color: var(
-					--m3-on-primary-fixed-variant,
-					#930008
-				);
-				--session-list-subject-color: var(
-					--m3-on-primary-fixed,
-					#410001
-				);
-			}
 
-			// The open menu keeps this pale card in both schemes.
+			// Light keeps the pale card and its fixed ink.
 			--session-preview-color: var(--black, #1e1e1e);
 			border: $list-item-active-menu-border-width solid
 				$session-light-border !important;
+
+			// Dark: the card takes the low surface, so all three texts take
+			// the surface inks (as `session-card-secondary` does).
+			html[data-oriso-personal-scheme='dark'] & {
+				--session-list-username-color: var(
+					--m3-on-surface-variant,
+					#c4c7c8
+				);
+				--session-list-subject-color: var(--m3-on-surface, #e4e2e2);
+				--session-preview-color: var(--m3-on-surface, #e4e2e2);
+
+				background: var(--m3-surface-container-low, #1b1b1c) !important;
+			}
 		}
 
 		.sessionsListItem__content:hover,
@@ -225,6 +257,11 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			background-color: var(--m3-primary, $primary);
 			border-color: var(--m3-primary, $primary);
+
+			// Figma 7086-57413: light container-ink dots on the primary fill. It
+			// reads for light Träger colours too (dark container ink on a light
+			// fill); dark mode switches to on-primary below.
+			// stylelint-disable-next-line oriso/paired-ink
 			color: var(--m3-on-primary-container, #ffe2de);
 
 			html[data-oriso-personal-scheme='dark'] & {
@@ -327,7 +364,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 			.sessionsListItem__topic {
 				background-color: $session-chip-hover-bg;
-				color: var(--m3-on-primary, #fff);
+				color: var(--m3-on-secondary-container, #fff);
 			}
 
 			.sessionsListItem__postcode {
@@ -360,12 +397,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	&:not(.sessionsListItem--active) .sessionsListItem__content {
 		border-color: $session-light-border;
-	}
-
-	&--caseHandoverLocked:not(.sessionsListItem--active)
-		.sessionsListItem__content {
-		background: var(--m3-surface-container-lowest, #ffffff);
-		border-color: #ffd8d4;
 	}
 
 	&.sessionsListItem--active:not(.sessionsListItem--menuOpen)
@@ -453,8 +484,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&__rowLeft {
 		display: flex;
 
-		// The tag sits level with the menu pill at the top of the row, not centred on it.
-		align-items: flex-start;
+		// The tag is centred on the menu pill's height (Frank 2026-11-30, *7:
+		// at the top it floated above the pill's centre). Replaces the
+		// top-aligned tag of the 17 Sep plate.
+		align-items: center;
 		gap: 8px;
 		flex: 1;
 		min-width: 0;
@@ -561,9 +594,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		position: relative;
 		box-sizing: border-box;
 		border-radius: 32px;
-		border: 1px solid #ffffff;
+		border: 1px solid transparent;
 		background-color: var(--m3-surface-container-lowest, #ffffff);
-		color: #1e1e1e;
+		color: var(--m3-on-surface, #1e1e1e);
 		font: inherit;
 
 		html[data-oriso-personal-scheme='dark'] & {
@@ -582,7 +615,11 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		@media (hover: hover) {
 			&:hover {
-				background-color: rgba(255, 209, 209, 0.35);
+				background-color: color-mix(
+					in srgb,
+					var(--m3-primary-fixed, #ffd1d1) 35%,
+					transparent
+				);
 			}
 		}
 	}
@@ -592,7 +629,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		opacity: 1;
 		visibility: visible;
 		box-sizing: border-box;
-		background: white !important;
+		background: var(--m3-surface-container-lowest, #ffffff) !important;
 		width: 301px;
 		max-width: calc(100vw - 32px);
 
@@ -625,7 +662,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	&__dropdownSubtitle {
 		font-size: 12px;
-		color: $form-secondary;
+		color: var(--m3-on-surface-variant, #444748);
 		margin: 0 0 4px 0;
 		line-height: 1.4;
 	}
@@ -633,7 +670,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&__dropdownTitle {
 		font-size: 14px;
 		font-weight: 600;
-		color: rgba(0, 0, 0, 0.9);
+		color: var(--m3-on-surface, #1b1b1c);
 		margin: 0;
 		line-height: 1.4;
 	}
@@ -680,16 +717,8 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 				color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 			}
 
-			// Dark scheme: the hover surface is light, keep the dark ink.
-			html[data-oriso-personal-scheme='dark'] & {
-				.sessionsListItem__dropdownOptionTitle,
-				.sessionsListItem__dropdownOptionShortcut {
-					color: var(--m3-on-secondary-fixed, #1a1c1e);
-				}
-			}
-
 			.sessionsListItem__dropdownOptionDescription {
-				color: var(--m3-on-primary-fixed, #410001);
+				color: var(--oriso-menu-hover-description, #3f4852);
 			}
 		}
 
@@ -705,16 +734,8 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 				color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 			}
 
-			// Dark scheme: the hover surface is light, keep the dark ink.
-			html[data-oriso-personal-scheme='dark'] & {
-				.sessionsListItem__dropdownOptionTitle,
-				.sessionsListItem__dropdownOptionShortcut {
-					color: var(--m3-on-secondary-fixed, #1a1c1e);
-				}
-			}
-
 			.sessionsListItem__dropdownOptionDescription {
-				color: var(--m3-on-primary-fixed, #410001);
+				color: var(--oriso-menu-hover-description, #3f4852);
 			}
 		}
 
@@ -731,11 +752,15 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		width: 20px;
 		height: 20px;
 		flex-shrink: 0;
-		fill: $form-secondary;
+		fill: var(--m3-on-surface-variant, #444748);
 		margin-top: 2px;
 
 		&--disabled {
-			fill: var(--m3-tertiary-container, #9ba4b0);
+			fill: color-mix(
+				in srgb,
+				var(--m3-on-surface, #1b1b1c) 38%,
+				transparent
+			);
 		}
 	}
 
@@ -761,13 +786,12 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		line-height: 24px;
 		flex: 1;
 
-		// The menu stays white in every scheme: keep a dark title on it.
-		html[data-oriso-personal-scheme='dark'] & {
-			color: var(--m3-on-secondary-fixed, #1a1c1e);
-		}
-
 		&--disabled {
-			color: var(--m3-tertiary-container, #9ba4b0);
+			color: color-mix(
+				in srgb,
+				var(--m3-on-surface, #1b1b1c) 38%,
+				transparent
+			);
 		}
 	}
 
@@ -787,12 +811,16 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	&__dropdownOptionDescription {
 		font-size: 12px;
-		color: var(--m3-secondary-container, #646d78);
+		color: var(--oriso-quiet-text, #646d78);
 		line-height: 20px;
 		margin: 0;
 
 		&--disabled {
-			color: var(--m3-tertiary-container, #9ba4b0);
+			color: color-mix(
+				in srgb,
+				var(--m3-on-surface, #1b1b1c) 38%,
+				transparent
+			);
 		}
 	}
 
@@ -821,10 +849,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		letter-spacing: 0.5px;
 		color: $session-postcode-color;
 		white-space: nowrap;
-
-		html[data-oriso-personal-scheme='dark'] & {
-			color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
-		}
 		flex-shrink: 0;
 	}
 
@@ -834,14 +858,14 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		padding: 2px 12px;
 	}
 
-	// Shape, type and colours come from <TopicTag> (topicTag.styles.scss);
-	// this only places it in the card.
+	// Shape and type come from <TopicTag> (topicTag.styles.scss); the card sets
+	// the accent colours at rest and places it.
 	&__topic {
 		text-align: left;
-		align-self: flex-start;
+		align-self: center;
 		flex: 0 1 auto;
-
-		@include topic-tag-colors;
+		background-color: $session-topic-rest-bg;
+		color: $session-topic-rest-fg;
 
 		// As tall and as wide inside as the chip beside a postcode, whose 1px
 		// outline makes the pair 22px high.
@@ -860,6 +884,23 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	&--menuOpen .sessionsListItem__postcode {
 		border-color: $session-active-border;
 		color: $session-active-border;
+	}
+
+	// Frank, 1 Dec (*5): on the calm dark selected card the topic and postcode
+	// read as one pill with one even outline in the container tone: light
+	// label on the container fill, light postcode on the card's own fill.
+	html[data-oriso-personal-scheme='dark'] &--active {
+		.sessionsListItem__topicPostcodeGroup .sessionsListItem__topic {
+			border: 1px solid $topic-tag-active-bg;
+			border-right: none;
+			padding: 2px 4px 2px 12px;
+		}
+
+		.sessionsListItem__postcode {
+			background-color: transparent;
+			border-color: $topic-tag-active-bg;
+			color: var(--oriso-deep-brand-ink, #ffdad5);
+		}
 	}
 
 	&__icon {
@@ -1172,6 +1213,120 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			letter-spacing: 0;
 		}
 
+		&--internal,
+		&--selfHelp {
+			margin-right: 0;
+			padding-right: 12px;
+			gap: 8px;
+		}
+
+		&--supervision,
+		&--liveChat,
+		&--internal,
+		&--selfHelp {
+			height: 38px;
+		}
+
+		/* #1306: the supervisor's row reads "Supervision" where the
+		   consulting type would be. Same shape as --liveChat (icon + word,
+		   kept inside the card), with one difference: the label TRUNCATES.
+		   "Supervision" fits, but a longer translation must not push the
+		   date out of the card — the description stays on `title`. */
+		&--supervision {
+			min-width: 0;
+			align-items: center;
+
+			svg {
+				width: $icon-size-small;
+				height: $icon-size-small;
+				flex-shrink: 0;
+
+				* {
+					fill: var(--m3-secondary, $secondary);
+				}
+			}
+		}
+
+		&--supervisionLabel {
+			font-family: $font-family-sans-serif;
+			font-size: 14px;
+			font-weight: 500;
+			color: var(--m3-secondary, #4c555f);
+			line-height: 20px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			max-width: 11ch;
+		}
+
+		&--liveChat {
+			// Centre icon and word on each other (FE#2182), as --nearby and
+			// --directLink do; the base rule's `end` hangs them from a shared
+			// bottom edge, so the 19 px glyph sat off the 20 px label line.
+			align-items: center;
+
+			/* Stay inside the card — the base rule pushes the icon 12px
+			   past its grid cell, which would clip the wider "Live Chat"
+			   label under the __content overflow: hidden. */
+			white-space: nowrap;
+
+			/* Undo the parent .sessionsListItem__consultingTypeIcon svg
+			   rule that forces icon-size-small and a red $secondary fill
+			   on every child svg. */
+			svg {
+				width: 22px !important;
+				height: 19px !important;
+				flex-shrink: 0;
+
+				* {
+					fill: var(--m3-secondary, #4b515a) !important;
+				}
+			}
+		}
+
+		&--liveChatLabel {
+			font-family: $font-family-sans-serif;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--m3-secondary, #4b515a);
+			line-height: 20px;
+			letter-spacing: 0;
+		}
+
+		&--nearby {
+			white-space: nowrap;
+
+			// Centre icon and word on each other; the base rule's `end` hangs them
+			// from a shared bottom edge.
+			align-items: center;
+		}
+
+		// The assets have a grey fill baked in, so they are worn as a mask coloured here.
+		&--kindIcon {
+			width: 32px !important;
+			height: 32px !important;
+			flex-shrink: 0;
+			display: block;
+			background-color: var(--m3-secondary, #4c555f);
+			mask-image: var(--kind-icon-url);
+			mask-size: contain;
+			mask-position: center;
+			mask-repeat: no-repeat;
+			-webkit-mask-image: var(--kind-icon-url);
+			-webkit-mask-size: contain;
+			-webkit-mask-position: center;
+			-webkit-mask-repeat: no-repeat;
+		}
+
+		&--nearbyLabel {
+			font-family: $font-family-sans-serif;
+			font-size: 14px;
+			font-weight: 500;
+			color: var(--m3-secondary, #4c555f);
+			line-height: 20px;
+			letter-spacing: 0;
+		}
+
 		// FE#1952: a direct-link conversation names its medium in the mail's
 		// place, in the mail's primary colour.
 		&--directLink {
@@ -1217,6 +1372,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			line-height: 20px;
 			letter-spacing: 0;
 		}
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
+		}
 	}
 
 	.tag {
@@ -1232,14 +1391,46 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		gap: 8px;
 		padding: 8px 16px 16px;
 
-		.splitButton--primary .splitButton__segment {
-			color: #ffe2de;
-		}
+		// The selected card's filled button keeps the SplitButton's own pair
+		// (--m3-primary with --m3-on-primary). A fixed light pink here read
+		// on red in light mode but vanished on the light salmon fill in dark.
 	}
 
 	&__appointmentButton {
 		flex: 1 1 0;
 		min-width: 0;
+	}
+
+	// Who is who on a locked case found in the search (Frank, 2 Dec 2026):
+	// one role per line, each cut with an ellipsis; the role the search was
+	// about is darker and bolder, so it does not rely on colour alone.
+	// The other lines and the hint step back to the quieter text role.
+	&__whoIsWhoLine {
+		display: block;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__whoIsWhoLine--matched {
+		color: var(
+			--session-list-subject-color,
+			var(--session-preview-color, var(--m3-on-surface, #1b1b1c))
+		);
+		font-weight: 600;
+	}
+
+	// A found case's appointment in the Mail row (ADR-024, Frank 2 Dec 2026):
+	// as wide as its date, never wider than the room left of Mail; a long
+	// date ends in an ellipsis instead of running into the marks.
+	&__previewAppointment {
+		display: flex;
+		min-width: 0;
+		max-width: 100%;
+
+		.splitButton--fullWidth {
+			width: auto;
+			min-width: 0;
+			max-width: 100%;
+		}
 	}
 
 	&__appointmentKind {
@@ -1259,8 +1450,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	// Too narrow for a readable date: the symbol, with the date as its tooltip.
+	// The handover selection row stays: it is how a case is chosen.
 	@container session-list-card (max-width: 340px) {
-		&__appointment {
+		&__appointment:not(.sessionsListItem__appointment--select) {
 			display: none;
 		}
 
@@ -1278,13 +1470,27 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			white-space: nowrap;
 		}
 
+		// The taller of the faces and the name plus one preview line (rem, they
+		// follow Profil → Anzeige → Textgröße); 56px / 50px at 100 %.
 		&--kindInRow .sessionCard {
-			height: 56px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					8px
+			);
 		}
 
-		// 48px + the 2px the clip box reaches up for the avatar ring.
+		// The same + the 2px the clip box reaches up for the avatar ring.
 		&--kindInRow .sessionCard__flow {
-			height: 50px;
+			height: calc(
+				max(
+						var(--card-avatar, 48px),
+						var(--card-name-line) + var(--card-preview-line)
+					) +
+					2px
+			);
 		}
 
 		&--kindInRow .sessionCard__trailing {
@@ -1309,6 +1515,72 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			overflow: hidden;
 			clip-path: inset(50%);
 			white-space: nowrap;
+		}
+	}
+
+	// Narrow list (Frank, 1 Dec 2026): the topic beside a postcode shrinks to
+	// a dot in its colour (the name stays as the tag's tooltip and for screen
+	// readers), the postcode drops its pill. The row never clips the tag.
+	@container session-list-card (max-width: 300px) {
+		&__row {
+			flex-wrap: nowrap;
+			gap: 8px;
+		}
+
+		&__rowLeft {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+
+		&__rowRight {
+			flex: none;
+		}
+
+		&__topicPostcodeGroup {
+			flex: none;
+			align-items: center;
+			gap: 6px;
+			overflow: visible;
+		}
+
+		&__topicPostcodeGroup .sessionsListItem__topic,
+		html[data-oriso-personal-scheme='dark']
+			&--active
+			&__topicPostcodeGroup
+			.sessionsListItem__topic {
+			flex: none;
+			align-self: center;
+			box-sizing: border-box;
+			width: 12px;
+			height: 12px;
+			padding: 0;
+			border: 0;
+			border-radius: 50%;
+			font-size: 0;
+			line-height: 0;
+		}
+
+		&__topicPostcodeGroup .sessionsListItem__postcode {
+			padding: 0;
+			border: 0;
+			background: none;
+		}
+	}
+
+	// Date and ⋮ need the whole row: the tag moves to a line of its own below.
+	@container session-list-card (max-width: 250px) {
+		&__row {
+			flex-wrap: wrap;
+			row-gap: 4px;
+		}
+
+		&__rowLeft {
+			order: 2;
+			flex-basis: 100%;
+		}
+
+		&__rowRight {
+			margin-left: auto;
 		}
 	}
 
@@ -1383,18 +1655,40 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			}
 		}
 
-		&--status .splitButton__main,
+		// A status is information, not a disabled control: full strength,
+		// no not-allowed cursor. Colours come from the split button variant.
 		&--status .splitButton__main:disabled {
-			background: var(--m3-surface-variant, #e0e2e5);
-			border-color: transparent;
-			color: var(--m3-on-surface-variant, #444748);
 			cursor: default;
 			opacity: 1;
 		}
 
 		&--denied .splitButton__main,
 		&--denied .splitButton__main:disabled {
-			color: var(--m3-primary, #a5000a);
+			color: var(--oriso-primary-text, #a5000a);
+		}
+
+		// In the card's row below the text (batch mode): the row owns the
+		// margins, as for the appointment button.
+		&--inRow {
+			margin: 0;
+		}
+
+		// FE#2040: in selection mode the "Select case" button spans the whole
+		// row under avatar and text, so it is an easy target, not squeezed.
+		&--select,
+		&--wide {
+			display: flex;
+			flex: 1 1 auto;
+			width: 100%;
+			max-width: 100%;
+
+			.splitButton {
+				width: 100%;
+			}
+
+			.splitButton__main {
+				flex: 1 1 auto;
+			}
 		}
 	}
 
@@ -1431,19 +1725,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&:focus-visible {
 			outline: 2px solid var(--m3-primary, #a5000a);
 			outline-offset: -2px;
-		}
-	}
-
-	&__handoverActionMenuItemIcon {
-		flex-shrink: 0;
-		display: inline-flex;
-		margin-top: 1px;
-		color: var(--m3-on-surface, #1b1b1c);
-
-		svg {
-			display: block;
-			width: 20px;
-			height: 20px;
 		}
 	}
 
@@ -1559,7 +1840,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	.sessionsListItem__postcode {
 		background-color: transparent;
 		border-color: var(--m3-primary, #a5000a);
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 	}
 
 	.sessionsListItem__menuIcon {
@@ -1582,13 +1863,32 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	.sessionsListItem__consultingTypeIcon--supervisionLabel {
 		color: var(--m3-on-primary-fixed-variant, #930008) !important;
 	}
+
+	// Dark scheme (P0 dark mode, 2026-11-25): the selected card is a dark
+	// surface, not a `-fixed` fill; the deep red read as red on black.
+	html[data-oriso-personal-scheme='dark'] & {
+		.sessionsListItem__consultingTypeIcon
+			.sessionsListItem__consultingTypeIcon--kindIcon {
+			color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
+		}
+
+		.sessionsListItem__consultingTypeIcon--nearbyLabel,
+		.sessionsListItem__consultingTypeIcon--internalLabel,
+		.sessionsListItem__consultingTypeIcon--selfHelpLabel,
+		.sessionsListItem__consultingTypeIcon--supervisionLabel {
+			color: var(
+				--oriso-primary-text,
+				var(--m3-primary, #ffb4aa)
+			) !important;
+		}
+	}
 }
 
 // Secondary Selected (Figma 310:15076): the open card while the focus is
 // elsewhere (typing field, a menu in the chat), or a card whose ⋮ menu is open.
 @mixin session-card-secondary {
 	.sessionsListItem__content {
-		background-color: var(--m3-surface-container-low, #f6f3f3) !important;
+		background-color: $session-card-selected-bg !important;
 
 		--session-list-username-color: var(--m3-on-surface-variant, #444748);
 		--session-list-subject-color: var(--m3-on-surface, #1a1c1e);
@@ -1597,10 +1897,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&:hover,
 		&:focus,
 		&:active {
-			background-color: var(
-				--m3-surface-container-low,
-				#f6f3f3
-			) !important;
+			background-color: $session-card-selected-bg !important;
 		}
 	}
 
@@ -1611,7 +1908,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	.sessionsListItem__postcode {
 		background-color: transparent;
-		border-color: var(--m3-primary-fixed-dim, #ffb4aa);
+		border-color: var(
+			--oriso-outline-accent,
+			var(--m3-primary-fixed-dim, #ffb4aa)
+		);
 		color: var(--m3-on-primary-fixed, #410001);
 
 		html[data-oriso-personal-scheme='dark'] & {
@@ -1621,7 +1921,10 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	// The open menu keeps its filled pill (`--menuOpen`).
 	&:not(.sessionsListItem--menuOpen) .sessionsListItem__menuIcon {
-		border-color: var(--m3-primary-fixed-dim, #ffb4aa);
+		border-color: var(
+			--oriso-outline-accent,
+			var(--m3-primary-fixed-dim, #ffb4aa)
+		);
 	}
 
 	.sessionsListItem__username {
@@ -1748,24 +2051,30 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			// inside, so the card keeps its size.
 			border-width: 1px !important;
 			border-color: $session-selected-border !important;
-			background-color: var(
-				--m3-surface-container-lowest,
-				#fff
-			) !important;
+			background-color: $session-card-selected-focus-bg !important;
+
+			--participant-ring: #{$session-card-selected-focus-bg};
 
 			&:hover,
 			&:focus,
 			&:active {
 				border-color: $session-selected-border !important;
-				background-color: var(
-					--m3-surface-container-lowest,
-					#fff
-				) !important;
+				background-color: $session-card-selected-focus-bg !important;
 			}
 		}
 
 		&:not(.sessionsListItem--menuOpen):focus-within {
 			@include session-card-selected;
+		}
+
+		// Dark (Frank *5): the postcode outline matches the topic's container
+		// tone at rest and with focus inside; the mixins above would paint it
+		// in the brand or outline-accent colour instead.
+		html[data-oriso-personal-scheme='dark'] & .sessionsListItem__postcode,
+		html[data-oriso-personal-scheme='dark']
+			&:not(.sessionsListItem--menuOpen):focus-within
+			.sessionsListItem__postcode {
+			border-color: $topic-tag-active-bg;
 		}
 	}
 
@@ -1789,7 +2098,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	align-items: center;
 	gap: 6px;
 	font-weight: 600;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text, #a5000a);
 }
 
 .sessionsListItem__runningCallIcon {
@@ -1797,4 +2106,20 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	width: 14px;
 	height: 14px;
 	fill: currentcolor;
+}
+
+/* FE#1870: Erstanfrage that came in through the agency link. A quiet chip
+   next to the conversation kind; wraps on narrow rows instead of overlapping. */
+.sessionsListItem__agencyLinkLabel {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--m3-secondary-container, #dde3ea);
+	color: var(--m3-on-secondary-container, #444748);
+	font-size: 12px;
+	line-height: 16px;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }

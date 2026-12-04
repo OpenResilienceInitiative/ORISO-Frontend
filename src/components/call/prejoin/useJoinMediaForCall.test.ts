@@ -3,11 +3,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
+	callStartFor,
 	forgetAllJoinMedia,
 	peekJoinMedia,
 	rememberJoinMedia
 } from './callPrejoin';
 import { useJoinMediaForCall } from './useJoinMediaForCall';
+import { saveCallDevicePreferences } from '../devicePreferences';
 
 const ROOM = '!conversation:example';
 const chosen = {
@@ -17,7 +19,10 @@ const chosen = {
 };
 
 describe('useJoinMediaForCall (ElementCall#116)', () => {
-	afterEach(() => forgetAllJoinMedia());
+	afterEach(() => {
+		forgetAllJoinMedia();
+		localStorage.clear();
+	});
 
 	it('holds the choice for the whole call, from the first render on', () => {
 		rememberJoinMedia(ROOM, chosen);
@@ -70,5 +75,31 @@ describe('useJoinMediaForCall (ElementCall#116)', () => {
 		rerender({ call: 'call-1' });
 		expect(result.current).toEqual(cameraOn);
 		expect(peekJoinMedia(ROOM)).toBe(null);
+	});
+
+	it('starts the call with the saved speaker and blur next to the check (#2558)', () => {
+		saveCallDevicePreferences({
+			speakerLabel: 'Jabra Evolve2 Headset',
+			backgroundBlur: true
+		});
+		rememberJoinMedia(ROOM, chosen);
+		const { result } = renderHook(() =>
+			callStartFor(true, useJoinMediaForCall(ROOM, 'call-1'))
+		);
+		expect(result.current).toEqual({
+			audioEnabled: true,
+			videoEnabled: false,
+			audioInput: 'Jabra Evolve2 Headset',
+			audioOutput: 'Jabra Evolve2 Headset',
+			backgroundBlur: true
+		});
+	});
+
+	it('starts a call nobody checked on the saved devices (#2558)', () => {
+		saveCallDevicePreferences({ microphoneLabel: 'MacBook Pro-Mikrofon' });
+		const { result } = renderHook(() =>
+			callStartFor(false, useJoinMediaForCall(ROOM, 'call-1'))
+		);
+		expect(result.current).toEqual({ audioInput: 'MacBook Pro-Mikrofon' });
 	});
 });

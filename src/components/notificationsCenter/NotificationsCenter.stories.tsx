@@ -478,6 +478,45 @@ export const RevocableOptOutConsent = actionableConsentStory(
 );
 
 /**
+ * An OPT_OUT handover does not wait for the advice seeker: the entry says the
+ * counselling goes on and that they may object, never "your consent is
+ * required" (the OPT_IN wording it used to borrow).
+ */
+export const OptOutConsentNotice: Story = {
+	name: 'Opt-out notice — counselling continues, you may object',
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData(
+			[
+				{
+					...consentEvent,
+					params: {
+						requesterName: 'Kim G.',
+						clientConsent: 'OPT_OUT',
+						caseHandoverRequestId: 42
+					}
+				}
+			],
+			clientUserData
+		)
+	],
+	beforeEach: () => installConsentStatus('GRANTED_PENDING_CLIENT_OPTOUT'),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const notice =
+			'Ihre Beratung wird jetzt von Kim G. weitergeführt. Sie können widersprechen.';
+		await waitFor(() =>
+			expect(canvas.getAllByText(notice)[0]).toBeVisible()
+		);
+		await expect(
+			canvas.queryByText(
+				/Ihre Zustimmung ist laut Richtlinie erforderlich/
+			)
+		).toBeNull();
+	}
+};
+
+/**
  * #1377 slice 3: a customised display filter — drafts hidden (no card, no
  * chip), System shown without a pill (no chip although unread), the tune
  * button carries the dot, and the dialog opens from it.
@@ -560,7 +599,22 @@ export const AllEventTypes: Story = {
 				})
 			)
 		)
-	]
+	],
+	// ADR-023: the row is the button; its event icon is decoration.
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelectorAll('.notificationsCenter__cardIcon')
+					.length
+			).toBeGreaterThan(0)
+		);
+		for (const icon of Array.from(
+			canvasElement.querySelectorAll('.notificationsCenter__cardIcon')
+		)) {
+			await expect(icon.getAttribute('aria-hidden')).toBe('true');
+			await expect(icon.closest('button')).not.toBeNull();
+		}
+	}
 };
 
 /** User-approved library choices, rendered through the real row and detail CSS. */
@@ -987,6 +1041,44 @@ export const DeletedAdviceSeeker: Story = {
 		await expect(
 			canvas.getByTestId('consent-destination')
 		).toHaveTextContent('/sessions/consultant/sessionView/deleted/77');
+	}
+};
+
+/**
+ * #2500: what a counsellor's absence cancelled. The advice seeker's card opens
+ * the conversation; the counsellor's record names the number and opens nothing.
+ */
+export const AbsenceCancellations: Story = {
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData([
+			feedItem({
+				id: 'absence-asker',
+				eventType: 'appointment.cancelled.absence',
+				createdAt: minutesAgo(3),
+				sourceSessionId: '101',
+				actionPath: '/sessions/user/view/room-101/101'
+			}),
+			feedItem({
+				id: 'absence-record',
+				eventType: 'absence.appointments.cancelled',
+				createdAt: minutesAgo(4),
+				params: { cancelled: 3 }
+			}),
+			...mockFeed.slice(0, 2)
+		])
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(
+				canvas.getAllByText(
+					/Termine während Ihrer Abwesenheit abgesagt|Appointments cancelled during your absence/
+				).length
+			).toBeGreaterThan(0)
+		);
+		await expect(canvasElement).toHaveTextContent(/: 3\./);
+		await expect(canvasElement).not.toHaveTextContent('{{cancelled}}');
 	}
 };
 

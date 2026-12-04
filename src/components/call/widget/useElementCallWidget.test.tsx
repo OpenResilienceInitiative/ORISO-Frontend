@@ -20,6 +20,7 @@ import {
 
 import {
 	type ElementCallAppearance,
+	callAppearance,
 	useElementCallWidget
 } from './useElementCallWidget';
 import { TenantContext } from '../../../globalState/provider/TenantProvider';
@@ -69,7 +70,14 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 				}
 			);
 
-			public constructor() {
+			public readonly driver: unknown;
+
+			public constructor(
+				_widget: unknown,
+				_iframe: unknown,
+				driver: unknown
+			) {
+				this.driver = driver;
 				widgetApiMocks.apiInstances.push(this);
 			}
 
@@ -221,11 +229,11 @@ describe('useElementCallWidget', () => {
 		expect(fragment.get('userId')).toBe('@user:oriso.example');
 		expect(fragment.get('baseUrl')).toBe('https://matrix.oriso.example');
 		expect(fragment.get('widgetId')).toMatch(/^oriso-call-[a-f0-9]{64}$/);
-		// The call is deliberately dark while the app around it is light.
+		// Without a selection the call takes the app's light default.
 		// Pinned rather than inherited, so an upstream change to Element
 		// Call's own default cannot silently restyle our call
 		// (ORISO-Frontend#900).
-		expect(fragment.get('theme')).toBe('dark');
+		expect(fragment.get('theme')).toBe('light');
 		expect(url.searchParams.has('accessToken')).toBe(false);
 		expect(fragment.has('accessToken')).toBe(false);
 		expect(fragment.has('password')).toBe(false);
@@ -349,6 +357,42 @@ describe('useElementCallWidget', () => {
 		).toBe(false);
 	});
 
+	describe('a guest without a personal scheme (Frank, 30 Nov)', () => {
+		const deviceSays = (dark: boolean | undefined) =>
+			vi.stubGlobal(
+				'matchMedia',
+				dark === undefined
+					? undefined
+					: (query: string) => ({
+							matches: dark && query.includes('dark'),
+							media: query
+						})
+			);
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('follows a dark device', () => {
+			deviceSays(true);
+			expect(callAppearance(undefined).name).toBe('dark');
+		});
+
+		it('follows a light device', () => {
+			deviceSays(false);
+			expect(callAppearance(undefined).name).toBe('light');
+		});
+
+		it('takes light when the device says nothing', () => {
+			deviceSays(undefined);
+			expect(callAppearance(undefined).name).toBe('light');
+		});
+
+		it("keeps the person's own choice over the device", () => {
+			deviceSays(true);
+			expect(callAppearance({ theme: 'light-high-contrast' }).name).toBe(
+				'light-high-contrast'
+			);
+		});
+	});
+
 	describe('starting with the pre-join choice (ElementCall#116)', () => {
 		const fragmentOf = (url: string) =>
 			new URLSearchParams(new URL(url).hash.slice(2));
@@ -376,6 +420,26 @@ describe('useElementCallWidget', () => {
 			expect(fragment.get('videoInput')).toBe('Logitech C920 & Co');
 		});
 
+		it('puts the saved speaker and background blur on the widget URL (#2558)', async () => {
+			const client = createClient();
+			const { result } = renderHook(() =>
+				useElementCallWidget(client, {
+					roomId: CALL_ROOM,
+					isVideo: true,
+					callStart: {
+						audioOutput: 'Jabra Evolve2 Headset',
+						backgroundBlur: false
+					}
+				})
+			);
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+
+			const fragment = fragmentOf(result.current.url!);
+			expect(fragment.get('audioOutput')).toBe('Jabra Evolve2 Headset');
+			expect(fragment.get('backgroundBlur')).toBe('false');
+			expect(fragment.has('audioEnabled')).toBe(false);
+		});
+
 		it('leaves them off the URL without a check', async () => {
 			const client = createClient();
 			const { result } = renderHook(() =>
@@ -391,7 +455,9 @@ describe('useElementCallWidget', () => {
 				'audioEnabled',
 				'videoEnabled',
 				'audioInput',
-				'videoInput'
+				'videoInput',
+				'audioOutput',
+				'backgroundBlur'
 			])
 				expect(fragment.has(name)).toBe(false);
 		});
@@ -890,31 +956,77 @@ describe('useElementCallWidget', () => {
 		expect(stopImmediatePropagation).toHaveBeenCalledTimes(1);
 	});
 
+	/*
+	 * FE#1134 (Frank, 30 Nov): a 1:1 opened dark while a bigger group call was
+	 * light. Every call gets the same appearance input: the person's scheme,
+	 * contrast and text size, whatever the conversation type or intent.
+	 */
 	it.each([
-		['single', true, 'light'],
-		['single', false, 'dark'],
-		['group', true, 'dark'],
-		['circle', true, 'dark']
+		['single', true],
+		['single', false],
+		['group', true],
+		['group', false],
+		['circle', true],
+		['circle', false]
 	] as const)(
-		'opens the %s call (video %s) with %s',
-		async (callType, isVideo, expected) => {
-			const client = createClient();
-			const { result } = renderHook(() =>
-				useElementCallWidget(client, {
-					roomId: CALL_ROOM,
-					isVideo,
-					callType
-				})
-			);
-			await waitFor(() => expect(result.current.url).not.toBeNull());
-			const params = new URLSearchParams(
-				new URL(result.current.url!).hash.slice(2)
-			);
-			expect(params.get('theme')).toBe(expected);
-			expect(params.get('fontScale')).toBeNull();
-			expect(params.get('callIntent')).toBe(isVideo ? 'video' : 'audio');
+		"opens the %s call (video %s) in the person's own appearance",
+		async (callType, isVideo) => {
+			for (const theme of [
+				'dark-high-contrast',
+				'light-medium-contrast',
+				'dark'
+			] as const) {
+				const client = createClient();
+				const { result, unmount } = renderHook(() =>
+					useElementCallWidget(client, {
+						roomId: CALL_ROOM,
+						isVideo,
+						callType,
+						appearance: { theme, fontScale: 1.25 }
+					})
+				);
+				await waitFor(() => expect(result.current.url).not.toBeNull());
+				const params = new URLSearchParams(
+					new URL(result.current.url!).hash.slice(2)
+				);
+				expect(params.get('theme')).toBe(theme);
+				expect(params.get('fontScale')).toBe('1.25');
+				expect(params.get('callIntent')).toBe(
+					isVideo ? 'video' : 'audio'
+				);
+				unmount();
+			}
 		}
 	);
+
+	it('gives the group call the same live theme update as the 1:1', async () => {
+		for (const callType of ['single', 'group'] as const) {
+			widgetApiMocks.apiInstances.length = 0;
+			const client = createClient();
+			const { result, rerender, unmount } = renderHook(
+				({ theme }: { theme: ElementCallAppearance['theme'] }) =>
+					useElementCallWidget(client, {
+						roomId: CALL_ROOM,
+						isVideo: true,
+						callType,
+						appearance: { theme, fontScale: 1 }
+					}),
+				{ initialProps: { theme: 'light' } }
+			);
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+			const iframe = document.createElement('iframe');
+			iframe.src = result.current.url!;
+			act(() => result.current.attachIframe(iframe));
+			const api = widgetApiMocks.apiInstances[0];
+			act(() => api.emit('ready', new CustomEvent('ready')));
+			rerender({ theme: 'dark' });
+			expect(api.updateTheme).toHaveBeenLastCalledWith({
+				name: 'dark',
+				fontScale: 1
+			});
+			unmount();
+		}
+	});
 
 	it('updates appearance after ready without moving the iframe or changing start media', async () => {
 		const client = createClient();
@@ -1042,9 +1154,9 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(false);
 		act(() => api.emit('ready', new CustomEvent('ready')));
 		expect(result.current.ready).toBe(true);
-		// Must match the `theme=dark` pin in the widget URL — a ready-time
+		// Must match the `theme=light` pin in the widget URL — a ready-time
 		// update to any other scheme would flip the call after launch.
-		expect(api.updateTheme).toHaveBeenCalledWith({ name: 'dark' });
+		expect(api.updateTheme).toHaveBeenCalledWith({ name: 'light' });
 
 		const closeRequest = {
 			action: 'io.element.close',
@@ -1558,6 +1670,94 @@ describe('useElementCallWidget', () => {
 		await waitFor(() => expect(result.current.url).toBe(source));
 		act(() => result.current.attachIframe(iframe));
 		expect(iframe.src).toBe(source);
+	});
+
+	it('keeps the negotiated widget channel through a token refresh (Verbindung verloren)', async () => {
+		/*
+		 * Frank on Dev, 1 Dec: an audio call ended after about a minute and a
+		 * half with "Verbindung verloren", alone in the call, media fine.
+		 *
+		 * A token refresh hands this hook a new client. The ref callback's
+		 * identity changes, React re-attaches the SAME iframe, and the hook
+		 * used to stop the channel and open a new ClientWidgetApi on it. The
+		 * widget negotiated its capabilities once, after content_loaded, and
+		 * never does it again for a document that is already running, so the
+		 * new channel had none. Element Call's next keepalive of its delayed
+		 * leave event got "Missing capability" and MatrixRTC ended the call.
+		 */
+		const before = createClient();
+		const { result, rerender } = renderHook(
+			({ c }: { c: ReturnType<typeof createClient> }) =>
+				useElementCallWidget(c, { roomId: CALL_ROOM, isVideo: true }),
+			{ initialProps: { c: before } }
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances.at(-1)!;
+		act(() => api.emit('ready', new CustomEvent('ready')));
+		expect(result.current.ready).toBe(true);
+
+		const after = createClient();
+		(after as any)._unstable_updateDelayedEvent = vi
+			.fn()
+			.mockResolvedValue({});
+		const detach = result.current.attachIframe;
+		rerender({ c: after });
+		act(() => detach(null));
+		act(() => result.current.attachIframe(iframe));
+		await waitFor(() => expect(result.current.url).toBe(iframe.src));
+		act(() => result.current.attachIframe(iframe));
+		await act(async () => {});
+
+		// One channel for the life of the iframe, still ready.
+		expect(widgetApiMocks.apiInstances).toHaveLength(1);
+		expect(api.stop).not.toHaveBeenCalled();
+		expect(result.current.ready).toBe(true);
+
+		// And it now speaks through the refreshed client.
+		await api.driver.updateDelayedEvent('delay-1', 'restart');
+		expect(
+			(after as any)._unstable_updateDelayedEvent
+		).toHaveBeenCalledWith('delay-1', 'restart');
+	});
+
+	it('ends the widget channel when the session signs out', async () => {
+		/*
+		 * A token refresh never hands this hook a null client: the service
+		 * swaps the old SDK for the new one before announcing it. Only a
+		 * sign-out (or a failed start) does. A call still open then must not
+		 * keep a channel that sends through the removed session.
+		 */
+		const before = createClient();
+		const { result, rerender } = renderHook(
+			({ c }: { c: ReturnType<typeof createClient> | null }) =>
+				useElementCallWidget(c as any, {
+					roomId: CALL_ROOM,
+					isVideo: true
+				}),
+			{
+				initialProps: {
+					c: before as ReturnType<typeof createClient> | null
+				}
+			}
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances.at(-1)!;
+		act(() => api.emit('ready', new CustomEvent('ready')));
+
+		const detach = result.current.attachIframe;
+		rerender({ c: null });
+		act(() => detach(null));
+		act(() => result.current.attachIframe(iframe));
+		await act(async () => {});
+
+		expect(api.stop).toHaveBeenCalled();
+		expect(result.current.ready).toBe(false);
 	});
 
 	it('keeps a live call running when the same iframe is re-attached', async () => {

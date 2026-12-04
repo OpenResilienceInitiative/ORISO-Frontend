@@ -435,12 +435,14 @@ export const RailMixed: Story = {
 
 		// Round 1 read Frank's "diesen Abstand halten" as the expanded list's
 		// 24 px card rhythm. On the rendered rail he corrected it — "der
-		// Abstand zwischen diesen Pillen ist zu groß" — so 8 px it is.
+		// Abstand zwischen diesen Pillen ist zu groß" — so 8 px. FE#1134
+		// (2026-11-30, after the real app showed 23 px): "höchstens 12,
+		// lieber 10–12" — 10 px.
 		for (let index = 1; index < pills.length; index += 1) {
 			const gap =
 				pills[index].getBoundingClientRect().top -
 				pills[index - 1].getBoundingClientRect().bottom;
-			await expect(Math.round(gap)).toBe(8);
+			await expect(Math.round(gap)).toBe(10);
 		}
 
 		// The pills are NOT all the same height any more: a row carrying more
@@ -478,6 +480,15 @@ export const RailMixed: Story = {
 		await expect(pills[1].classList).toContain('sessionRailPill--active');
 		await expect(pills[1].classList).toContain('sessionRailPill--unread');
 		await expect(getComputedStyle(pills[1]).borderTopWidth).toBe('2px');
+
+		// An unread row keeps the resting line; only the dot says "unread".
+		await expect(pills[4].classList).toContain('sessionRailPill--unread');
+		await expect(pills[4].classList).not.toContain(
+			'sessionRailPill--active'
+		);
+		await expect(getComputedStyle(pills[4]).borderTopColor).toBe(
+			getComputedStyle(pills[3]).borderTopColor
+		);
 	}
 };
 

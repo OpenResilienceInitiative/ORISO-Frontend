@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	getBuildCommit,
@@ -18,8 +18,6 @@ import {
 } from '../../groupChat/groupChatAuthorContent';
 import {
 	buildGroupChatSeriesRequest,
-	getValidDateFormatForSelectedDate,
-	getValidTimeFormatForSelectedTime,
 	isGroupChatTopicLengthValid
 } from '../../groupChat/createChatHelpers';
 import { FormatCard } from '../FormatCard';
@@ -40,11 +38,22 @@ import { PersonOption, PersonSelectMenu } from '../internal/PersonSelectMenu';
 import { useCreateChatSubmit } from '../useCreateChatSubmit';
 import {
 	buildInitialAuthorContent,
+	buildSeriesDefaults,
 	loadCircleDefaults,
 	saveCircleDefaults
 } from './circleDefaults';
 import { GuestAccountModeSelect } from '../../guestAccountMode/GuestAccountModeSelect';
+import { emitTourEvent } from '../../productTour/tourEvents';
+import { GROUP_CIRCLE_SETTINGS_OPENED } from '../../productTour/tours/groupCircleTour';
+import { usePracticeTourAtStep } from '../../../practice/usePracticeTourProgress';
+import {
+	PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID,
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
+	PRACTICE_GROUP_CIRCLE_TOUR_ID
+} from '../../../practice/practiceTourIds';
 import type { GuestAccountMode } from '../../guestAccountMode/guestAccountMode';
+import { UserDataContext } from '../../../globalState/context/UserDataContext';
+import { readUiPreferences } from '../../../utils/uiPreferences';
 import '../../groupChat/createChat.styles.scss';
 
 /**
@@ -100,20 +109,6 @@ interface CircleSettingsViewProps {
 	className?: string;
 }
 
-const buildSeriesDefaults = (
-	prefill?: CircleSettingsPrefill,
-	stored?: ReturnType<typeof loadCircleDefaults>
-): GroupChatSeriesFieldsValue => ({
-	startDate:
-		prefill?.startDate || getValidDateFormatForSelectedDate(new Date()),
-	startTime:
-		prefill?.startTime || getValidTimeFormatForSelectedTime(new Date()),
-	duration: prefill?.duration ?? stored?.series.duration ?? 60,
-	repeatCount: prefill?.repeatCount ?? stored?.series.repeatCount ?? 1,
-	interval: prefill?.interval ?? stored?.series.interval ?? 'WEEKLY',
-	modality: prefill?.modality ?? stored?.series.modality ?? 'TEXT'
-});
-
 export const CircleSettingsView = ({
 	agencyOptions,
 	selectedAgency,
@@ -142,6 +137,10 @@ export const CircleSettingsView = ({
 	const isEditMode = editChatId != null;
 	const showBuildIdentity =
 		isEditMode && Boolean(getPlatformVersion() || getBuildCommit());
+	const { userData } = useContext(UserDataContext) ?? {};
+	const favouriteFormat = readUiPreferences(
+		userData?.uiPreferences
+	).circleFormat;
 	const storedDefaults = useMemo(
 		() => loadCircleDefaults(selectedAgency),
 		[selectedAgency]
@@ -150,7 +149,7 @@ export const CircleSettingsView = ({
 	const [topic, setTopic] = useState(prefill?.topic || '');
 	const [seriesFields, setSeriesFields] =
 		useState<GroupChatSeriesFieldsValue>(() =>
-			buildSeriesDefaults(prefill, storedDefaults)
+			buildSeriesDefaults(prefill, storedDefaults, favouriteFormat)
 		);
 	const [authorContent, setAuthorContent] =
 		useState<GroupChatAuthorContentDraft>(
@@ -212,6 +211,15 @@ export const CircleSettingsView = ({
 		);
 	}, [activeLanguages]);
 
+	// The screen has no route of its own; a tour waiting for it (the
+	// Gesprächskreis practice flow, FE#2545) hears it open instead.
+	useEffect(() => {
+		if (!isEditMode) {
+			emitTourEvent(GROUP_CIRCLE_SETTINGS_OPENED);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+	}, []);
+
 	// Re-sync the schedule and author content when the counsellor switches
 	// agency, so the fields reflect the last saved configuration of the newly
 	// selected agency (Figma: defaults are per agency). Skipped on the initial
@@ -225,12 +233,21 @@ export const CircleSettingsView = ({
 			return;
 		}
 		prevAgencyRef.current = selectedAgency;
-		setSeriesFields(buildSeriesDefaults(prefill, storedDefaults));
+		setSeriesFields(
+			buildSeriesDefaults(prefill, storedDefaults, favouriteFormat)
+		);
 		setAuthorContent(
 			storedDefaults?.authorContent ||
 				buildInitialAuthorContent(activeLanguages)
 		);
-	}, [isEditMode, selectedAgency, storedDefaults, prefill, activeLanguages]);
+	}, [
+		isEditMode,
+		selectedAgency,
+		storedDefaults,
+		prefill,
+		activeLanguages,
+		favouriteFormat
+	]);
 
 	// An edit keeps the group's zone; otherwise its wall-clock time would be
 	// re-read in the editor's zone and the group would move.
@@ -248,9 +265,24 @@ export const CircleSettingsView = ({
 		seriesFields.repeatCount >= 1 &&
 		seriesFields.repeatCount <= 365 &&
 		!isSubmitting;
+	// The Gesprächskreis practice flow (FE#2545) lets the counsellor fill
+	// this card on one step and create (or save) on the next, which waits
+	// for it.
+	const isAtPracticeConfigure = usePracticeTourAtStep(
+		PRACTICE_GROUP_CIRCLE_TOUR_ID,
+		PRACTICE_GROUP_CIRCLE_CONFIGURE_STEP_ID
+	);
+	const isAtPracticeEdit = usePracticeTourAtStep(
+		PRACTICE_GROUP_CIRCLE_TOUR_ID,
+		PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID
+	);
+	const isCreateHeldByPracticeTour = isEditMode
+		? isAtPracticeEdit
+		: isAtPracticeConfigure;
+	const canCreate = isReady && !isCreateHeldByPracticeTour;
 
 	const handleCreate = () => {
-		if (!isReady || selectedAgency === null) {
+		if (!canCreate || selectedAgency === null) {
 			return;
 		}
 		submit(
@@ -407,6 +439,7 @@ export const CircleSettingsView = ({
 			<div className="circleSettings__columns">
 				<FormatCard
 					className="circleSettings__card"
+					tourTarget="groupchat-circle-settings"
 					title={translate('groupChat.circle.title')}
 					subtitle={translate('groupChat.circle.subtitle')}
 					avatar={<CircleIcon />}
@@ -419,9 +452,10 @@ export const CircleSettingsView = ({
 						) : undefined
 					}
 				>
-					{/* Desktop picks the topic on screen 1; edit mode enters here
-					    directly, so the row must be reachable then too. */}
-					{(compact || isEditMode) && topicRow}
+					{/* Desktop picks the topic on screen 1; edit mode, and a
+					    single format that skips screen 1 (FE#2545), enter
+					    here without one, so the row must be reachable then. */}
+					{(compact || isEditMode || !prefill?.topic) && topicRow}
 					{agencyOptions.length > 1 && (
 						<OrisoSelect
 							id="circleAgency"
@@ -551,12 +585,13 @@ export const CircleSettingsView = ({
 					)}
 					<button
 						type="button"
+						data-tour-target="groupchat-circle-create"
 						className={`circleSettings__createButton${
-							isReady
+							canCreate
 								? ' circleSettings__createButton--primary'
 								: ''
 						}`}
-						disabled={!isReady}
+						disabled={!canCreate}
 						onClick={handleCreate}
 					>
 						<AddCircleIcon aria-hidden />

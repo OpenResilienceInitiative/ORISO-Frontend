@@ -44,15 +44,31 @@ const CLOSED_CASE_HANDOVER_STATUSES: readonly string[] = [
 	'OWNER_CHANGED'
 ];
 
+/**
+ * A counsellor took back their own access request (PULL) while the advice
+ * seeker's consent was pending. The advice seeker's status carries no
+ * direction, only the audit outcome; staff statuses carry both.
+ */
+export const isWithdrawnAccessRequest = (
+	status: Pick<CaseHandoverStatus, 'status' | 'direction' | 'auditOutcome'>
+) =>
+	status.status === 'WITHDRAWN' &&
+	(status.direction === 'PULL' ||
+		status.auditOutcome === 'ACCESS_REQUEST_WITHDRAWN');
+
 /** Pending requests retain their decision controls and feed acknowledgement. */
 export const isPendingCaseHandoverStatus = (status: CaseHandoverStatusValue) =>
 	!CLOSED_CASE_HANDOVER_STATUSES.includes(status);
 
 export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
 
+/** Whether the counsellor writes an explanation for a reason (FE#2040). Absent reads as OFF. */
+export type CaseHandoverExplanationLevel = 'OFF' | 'OPTIONAL' | 'REQUIRED';
+
 export interface CaseHandoverReason {
 	code: string;
 	label: string;
+	explanationLevel?: CaseHandoverExplanationLevel;
 	clientConsent?: CaseHandoverConsentValue;
 	clientConsentRequired: boolean;
 	accessAllowed?: boolean;
@@ -258,6 +274,13 @@ export const apiCreateCaseHandoverOffer = async (
 export interface CaseHandoverRecipient {
 	consultantId: string;
 	displayName?: string;
+	/**
+	 * Tells two colleagues of the same name apart in the picker. UserService
+	 * does not send these yet (follow-up to the searchable person picker);
+	 * the picker shows them as soon as it does.
+	 */
+	username?: string;
+	agencyName?: string;
 }
 
 export const apiGetCaseHandoverRecipients = async (

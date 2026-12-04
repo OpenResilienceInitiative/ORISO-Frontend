@@ -127,7 +127,10 @@ const renderErstantwortMessage = (
 	tenant: TenantDataInterface,
 	{
 		raw = erstantwortEvent,
-		account = {},
+		/* The first reply greets the advice seeker; a counsellor sees none of it
+		   (C-W3), so the fixture reads as the advice seeker unless a test says
+		   otherwise. */
+		account = { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
 		modality = 'AGENCY_COUNSELLING',
 		session = {},
 		agency,
@@ -221,6 +224,26 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+describe('C-W3: the first reply addresses only the advice seeker', () => {
+	it('shows the counsellor nothing of the advice seeker welcome', () => {
+		const { container } = renderErstantwortMessage(tenantWith(true), {
+			account: { grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] }
+		});
+		expect(screen.queryByText(GREETING_BAUSTEIN_BODY)).toBeNull();
+		expect(screen.queryByText('Wer liest meine Nachricht?')).toBeNull();
+		expect(screen.queryByText(EMAIL_BAUSTEIN_BODY)).toBeNull();
+		expect(container.querySelector('.messageItem--erstantwort')).toBeNull();
+	});
+
+	it('keeps the welcome for the advice seeker', () => {
+		renderErstantwortMessage(tenantWith(true), {
+			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
+		});
+		expect(screen.getByText(GREETING_BAUSTEIN_BODY)).toBeTruthy();
+		expect(screen.getByText('Wer liest meine Nachricht?')).toBeTruthy();
+	});
+});
+
 describe('MessageItemComponent — Träger switch for the asker e-mail', () => {
 	it('drops the e-mail Baustein when the Träger switched the invitation off', () => {
 		renderErstantwortMessage(tenantWith(false));
@@ -253,10 +276,14 @@ describe('MessageItemComponent — Träger switch for the asker e-mail', () => {
 		expect(screen.getByText(EMAIL_BAUSTEIN_BODY)).toBeTruthy();
 	});
 
-	it('keeps the e-mail Baustein when no tenant is loaded at all', () => {
+	/* Without a tenant nothing allows the advice seeker's e-mail collection
+	   (useAccountEmailCollectionAllowed); the e-mail Baustein only stayed
+	   here while this fixture read as a counsellor. The sequence itself
+	   still renders. */
+	it('still renders the first reply when no tenant is loaded at all', () => {
 		renderErstantwortMessage(undefined as unknown as TenantDataInterface);
 
-		expect(screen.getByText(EMAIL_BAUSTEIN_BODY)).toBeTruthy();
+		expect(screen.getByText(GREETING_BAUSTEIN_BODY)).toBeTruthy();
 	});
 });
 
@@ -302,6 +329,7 @@ it('retains browser-only regular continuation with tenant email disabled', () =>
 it('suppresses repeated setup through the persisted regular call site when email is already active', () => {
 	renderErstantwortMessage(tenantWith(true), {
 		account: {
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
 			email: 'asker@example.org',
 			emailNotifications: {
 				emailNotificationsEnabled: true,
@@ -837,8 +865,12 @@ describe('stored notice text frozen in the session language (#1844)', () => {
 		expect(screen.queryByText(/Die Anfrage wurde angenommen/)).toBeNull();
 	});
 
+	/* The takeover description is the client-safe text the admin configured for
+	   the reason (UserService resolves it in the session language, built-in
+	   default otherwise). It is what the advice seeker is meant to read, so it
+	   wins over the generic client wording. */
 	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
-		'words the takeover body in the viewer language for %s',
+		'shows the admin-configured takeover text for %s',
 		(authority) => {
 			renderErstantwortMessage(tenantWith(true), {
 				raw: takeover,
@@ -846,9 +878,35 @@ describe('stored notice text frozen in the session language (#1844)', () => {
 				account: { grantedAuthorities: [authority] }
 			});
 			expect(
+				screen.getByText(
+					'Während der Abwesenheit übernimmt Maggie deine Beratung.'
+				)
+			).toBeTruthy();
+			expect(
+				screen.queryByText('caseHandover.systemMessage.tookOverBody')
+			).toBeNull();
+		}
+	);
+
+	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
+		'words a takeover without stored text in the viewer language for %s',
+		(authority) => {
+			renderErstantwortMessage(tenantWith(true), {
+				raw: notice({
+					type: 'CASE_HANDOVER_GRANTED',
+					username: 'Maggie',
+					handover: {
+						requestId: 7,
+						clientConsent: 'NONE',
+						accessType: 'TAKEOVER'
+					}
+				}),
+				session: { id: 73, status: 2 },
+				account: { grantedAuthorities: [authority] }
+			});
+			expect(
 				screen.getByText('caseHandover.systemMessage.tookOverBody')
 			).toBeTruthy();
-			expect(screen.queryByText(/Während der Abwesenheit/)).toBeNull();
 		}
 	);
 

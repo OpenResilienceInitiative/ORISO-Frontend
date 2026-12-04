@@ -25,6 +25,7 @@ function RuntimeNavigationRail({
 	railHeightPx,
 	fullMobileShell = false,
 	liveChatViaSidebar = true,
+	hasAssignedConsultant = false,
 	languageOptions,
 	tenantSettings
 }: {
@@ -32,6 +33,7 @@ function RuntimeNavigationRail({
 	layout?: 'desktop' | 'mobile';
 	/** Profile preference "Live Chat über Menü Leiste aktivieren". */
 	liveChatViaSidebar?: boolean;
+	hasAssignedConsultant?: boolean;
 	languageOptions?: string[];
 	/** Desktop only: force a short rail to exercise vertical scroll + pinned logout */
 	railHeightPx?: number;
@@ -50,16 +52,17 @@ function RuntimeNavigationRail({
 		<NavigationStoryShell
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
+			hasAssignedConsultant={hasAssignedConsultant}
 			languageOptions={languageOptions}
 			tenantSettings={tenantSettings}
 			onLogout={() => setLogoutClicked(true)}
+			// FE#1134: both roles; NavigationBar shows it while the profile
+			// pins it ("Anzeige in der Menüleiste", on by default).
 			displayEntry={
-				role === 'asker' && layout === 'mobile' ? (
-					<PersonalDisplayControls
-						preferences={displayPreferences}
-						onChange={setDisplayPreferences}
-					/>
-				) : undefined
+				<PersonalDisplayControls
+					preferences={displayPreferences}
+					onChange={setDisplayPreferences}
+				/>
 			}
 			className="navigationSidebarStory"
 			data-logout-clicked={logoutClicked}
@@ -68,7 +71,9 @@ function RuntimeNavigationRail({
 					'--storybook-navigation-direction': isDesktop
 						? 'row'
 						: 'column',
-					'--storybook-navigation-width': isDesktop ? '85px' : '100%',
+					'--storybook-navigation-width': isDesktop
+						? '5.3125rem'
+						: '100%',
 					'--storybook-navigation-max-width':
 						isDesktop || fullMobileShell ? 'none' : '375px',
 					'--storybook-navigation-height': isDesktop
@@ -152,7 +157,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and a role-specific Display entry stay in view. More opens profile, remaining routes and account actions.'
+					'Runtime Storybook target for the shared `NavigationBar` (asker + consultant). Desktop: top routes scroll vertically; logout/actions stay pinned. Below 900px, including narrow Docs canvases, the menu becomes a full-width horizontal bar. Mobile: primary routes and the Display entry (pinned by default for both roles, FE#1134) stay in view. More opens profile, remaining routes and account actions.'
 			}
 		}
 	}
@@ -223,6 +228,73 @@ export const RuntimeConsultantRail: Story = {
 
 		await userEvent.click(logoutAction as HTMLElement);
 		await expect(storyShell).toHaveAttribute('data-logout-clicked', 'true');
+	}
+};
+
+/** Extent of the painted glyph (not the svg box) in CSS px. */
+const glyphExtent = (svg: SVGSVGElement) => {
+	let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+	svg.querySelectorAll('path, circle, rect, ellipse, polygon').forEach(
+		(shape) => {
+			if (shape.closest('mask, defs, clipPath')) return;
+			const r = shape.getBoundingClientRect();
+			if (!r.width && !r.height) return;
+			[x0, y0] = [Math.min(x0, r.left), Math.min(y0, r.top)];
+			[x1, y1] = [Math.max(x1, r.right), Math.max(y1, r.bottom)];
+		}
+	);
+	return { width: x1 - x0, height: y1 - y0 };
+};
+
+/**
+ * One optical size for every rail icon (Frank, 2026-12-01: "Gespräch" too
+ * big, "Mein Profil" too small). On the desktop rail square glyphs are
+ * 24 px; the profile circle needs ~1.1x a square to read equally large.
+ * Every glyph's longer side stays within 22–28 px (it was 21–32 px).
+ */
+export const RailIconOpticalSize: Story = {
+	args: {
+		role: 'consultant',
+		layout: 'desktop'
+	},
+	play: async ({ canvasElement }) => {
+		const extents = await waitFor(() => {
+			const links = Array.from(
+				canvasElement.querySelectorAll<HTMLAnchorElement>(
+					'.navigation__item__top a[href]'
+				)
+			);
+			const measured = links.flatMap((link) => {
+				const svg = link.querySelector<SVGSVGElement>(
+					'.navigation__icon__single'
+				);
+				if (!svg || link.closest('.navigation__item--nav-tile'))
+					return [];
+				return [
+					{ href: link.getAttribute('href'), ...glyphExtent(svg) }
+				];
+			});
+			expect(measured.length).toBeGreaterThanOrEqual(4);
+			return measured;
+		});
+		const off = extents.filter(({ width, height }) => {
+			const longer = Math.max(width, height);
+			return longer < 22 || longer > 28;
+		});
+		await expect(off).toEqual([]);
+		const profile = extents.find(({ href }) => href === '/profile');
+		const chat = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionView'
+		);
+		const square = extents.find(
+			({ href }) => href === '/sessions/consultant/sessionPreview'
+		);
+		// The profile circle reads at least as large as a square icon, the
+		// chat bubble no larger than the profile circle.
+		await expect(profile!.width).toBeGreaterThan(square!.width * 1.05);
+		await expect(Math.max(chat!.width, chat!.height)).toBeLessThanOrEqual(
+			profile!.width
+		);
 	}
 };
 
@@ -323,6 +395,28 @@ export const RuntimeAskerRail: Story = {
 	}
 };
 
+/** An assigned advice seeker sees the calendar directly before Profile. */
+export const RuntimeAskerRailWithAppointments: Story = {
+	args: {
+		role: 'asker',
+		layout: 'desktop',
+		hasAssignedConsultant: true
+	},
+	parameters: {
+		router: {
+			initialPath: '/sessions/user/view/session/123'
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const links = Array.from(
+			canvasElement.querySelectorAll<HTMLAnchorElement>('a[href]')
+		).map((link) => link.getAttribute('href'));
+		const calendar = links.indexOf('/booking/events');
+		await expect(calendar).toBeGreaterThanOrEqual(0);
+		await expect(links[calendar + 1]).toBe('/profile');
+	}
+};
+
 export const RuntimeConsultantMobile: Story = {
 	args: { role: 'consultant', layout: 'mobile', fullMobileShell: true },
 	globals: {
@@ -332,9 +426,10 @@ export const RuntimeConsultantMobile: Story = {
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement);
 		const bar = root.getByRole('navigation', { name: 'Navigation' });
+		// FE#1134: pinned by default for counsellors too.
 		await expect(
-			within(bar).queryByRole('button', { name: 'Anzeige' })
-		).not.toBeInTheDocument();
+			within(bar).getByRole('button', { name: 'Anzeige' })
+		).toBeVisible();
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })
 		);
@@ -465,6 +560,16 @@ export const RuntimeConsultantMobile375Shell: Story = {
 		const dialog = await within(
 			canvasElement.ownerDocument.body
 		).findByRole('dialog', { name: 'Mehr' });
+		// MUI fades the dialog in. At the very first frame its container is
+		// still at opacity 0, so anything inside counts as invisible; act
+		// only once the sheet is fully shown, as a user would.
+		await waitFor(() =>
+			expect(
+				getComputedStyle(
+					dialog.closest('.MuiDialog-container') ?? dialog
+				).opacity
+			).toBe('1')
+		);
 		const language = within(dialog).getByRole('button', {
 			name: /Deutsch/,
 			expanded: false
@@ -611,5 +716,93 @@ export const RuntimeConsultantRailNoOpenEnquiries: Story = {
 				'a[href="/sessions/consultant/sessionPreview"] .navigation__item__count'
 			)
 		).toBeNull();
+	}
+};
+
+/**
+ * P0 2026-11-25 ("Anzeige-Button ist futsch"): the asker's "Anzeige" entry
+ * below "Abmelden" follows the rail item recipe — icon slot above the label,
+ * both inside the panel — instead of an outlined pill with a spilling label.
+ */
+const expectDisplayEntryInRail = async (canvasElement: HTMLElement) => {
+	const entry = await waitFor(() => {
+		const button = canvasElement.querySelector<HTMLElement>(
+			'.navigation__wrapper > .personalDisplayEntry--navigation button'
+		);
+		expect(button).not.toBeNull();
+		return button as HTMLElement;
+	});
+	const rail = canvasElement
+		.querySelector('.navigation__wrapper')!
+		.getBoundingClientRect();
+	const icon = entry
+		.querySelector('.personalDisplayEntry__icon')!
+		.getBoundingClientRect();
+	const label = entry
+		.querySelector('.personalDisplayEntry__label')!
+		.getBoundingClientRect();
+	const logoutSlot = canvasElement
+		.querySelector('.navigation__icon-slot--logout')!
+		.getBoundingClientRect();
+
+	await expect(getComputedStyle(entry).borderTopWidth).toBe('0px');
+	await expect(Math.round(icon.width)).toBe(Math.round(logoutSlot.width));
+	await expect(Math.round(icon.left)).toBe(Math.round(logoutSlot.left));
+	await expect(label.top).toBeGreaterThanOrEqual(icon.bottom);
+	await expect(icon.left).toBeGreaterThanOrEqual(rail.left);
+	await expect(icon.right).toBeLessThanOrEqual(rail.right);
+	await expect(label.bottom).toBeLessThanOrEqual(rail.bottom);
+};
+
+export const RuntimeAskerRailDisplayEntry: Story = {
+	name: 'Runtime asker rail — Anzeige entry inside the panel',
+	args: { role: 'asker', layout: 'desktop' },
+	parameters: {
+		router: { initialPath: '/sessions/user/view/session/123' }
+	},
+	play: async ({ canvasElement }) => {
+		await expectDisplayEntryInRail(canvasElement);
+	}
+};
+
+export const RuntimeAskerRailDisplayEntryDark: Story = {
+	...RuntimeAskerRailDisplayEntry,
+	name: 'Runtime asker rail — Anzeige entry inside the panel, dark',
+	globals: { scheme: 'dark', backgrounds: { value: 'dark' } }
+};
+
+/**
+ * Profil → Anzeige → Textgröße 200 % (Frank, 1 Dec 2026: "Die Navigation ist
+ * nicht groß genug"). Labels, icons and the rail itself grow with the text;
+ * no label is cut and every item stays inside the rail.
+ */
+export const RuntimeConsultantRailAt200: Story = {
+	name: 'Consultant rail at 200 % text size',
+	args: { role: 'consultant', layout: 'desktop' },
+	globals: { textSize: '200' },
+	play: async ({ canvasElement }) => {
+		const rail = canvasElement.querySelector<HTMLElement>(
+			'.navigation__wrapper--figma-consultant'
+		)!;
+		await waitFor(() =>
+			expect(rail.getBoundingClientRect().width).toBeCloseTo(170, 0)
+		);
+		const railBounds = rail.getBoundingClientRect();
+		const labels = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.navigation__title--figma'
+			)
+		];
+		await expect(labels.length).toBeGreaterThan(3);
+		for (const label of labels) {
+			await expect(getComputedStyle(label).fontSize).toBe('22px');
+			const bounds = label.getBoundingClientRect();
+			await expect(bounds.left).toBeGreaterThanOrEqual(railBounds.left);
+			await expect(bounds.right).toBeLessThanOrEqual(railBounds.right);
+		}
+		const slot = canvasElement.querySelector<HTMLElement>(
+			'.navigation__icon-slot'
+		)!;
+		await expect(slot.getBoundingClientRect().width).toBe(96);
 	}
 };

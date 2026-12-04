@@ -95,7 +95,7 @@ export const DeviceToggle = ({
 							outline: `3px solid ${
 								tone === 'onDark'
 									? '#fff'
-									: registrationMd3.primary
+									: registrationMd3.primaryText
 							}`,
 							outlineOffset: 2
 						}

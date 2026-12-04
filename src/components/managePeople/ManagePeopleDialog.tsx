@@ -7,6 +7,7 @@ import { OrisoTextField } from '../form/OrisoTextField';
 import { OrisoTextarea } from '../form/OrisoTextarea';
 import { M3Checkbox } from '../M3Checkbox';
 import { UserAvatar } from '../message/UserAvatar';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import {
 	ManagedPeopleSource,
 	ManagedPerson,
@@ -17,6 +18,12 @@ import { useManagedPeople } from './useManagedPeople';
 import './managePeople.styles.scss';
 
 const AVATAR_SIZE = 40;
+/**
+ * Everyone here is staff. The sources carry no avatar data yet, so a
+ * counsellor shows initials here instead of a derived animal (Frank,
+ * 2026-12-01); a chosen motif needs the sources to pass avatarKind/avatarId.
+ */
+const STAFF_CHOICE = personAvatarChoiceOf(null, true);
 const SEARCH_FROM_COUNT = 6;
 
 export interface ManagePeopleDialogProps {
@@ -139,6 +146,8 @@ export const ManagePeopleDialog = ({
 			<li key={person.id} className="managePeople__person">
 				<UserAvatar
 					username={person.name}
+					// Colleagues only: initials, never an animal.
+					choice={STAFF_CHOICE}
 					displayName={person.name}
 					userId={person.id}
 					size={AVATAR_SIZE}
@@ -297,6 +306,8 @@ export const ManagePeopleDialog = ({
 			<div className="managePeople__person">
 				<UserAvatar
 					username={candidate.name}
+					// Colleagues only: initials, never an animal.
+					choice={STAFF_CHOICE}
 					displayName={candidate.name}
 					userId={candidate.id}
 					size={AVATAR_SIZE}
@@ -430,6 +441,8 @@ export const ManagePeopleDialog = ({
 								>
 									<UserAvatar
 										username={candidate.name}
+										// Colleagues only: initials, never an animal.
+										choice={STAFF_CHOICE}
 										displayName={candidate.name}
 										userId={candidate.id}
 										size={AVATAR_SIZE}
@@ -484,7 +497,7 @@ export const ManagePeopleDialog = ({
 		</>
 	);
 
-	// Practice mode keeps its banner reachable while a dialog is open.
+	// Practice keeps the tour step (its X ends practice) reachable while a dialog is open.
 	const practiceControls = open
 		? document.querySelector<HTMLElement>('[data-practice-controls]')
 		: null;

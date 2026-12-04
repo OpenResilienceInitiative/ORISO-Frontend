@@ -28,6 +28,7 @@
 - Reuse existing design tokens, Sass mixins, and component patterns. Avoid one-off hardcoded CSS for controls, active list states, focus rings, and responsive layout.
 - Preserve Matrix/chat/draft privacy boundaries. Do not move plaintext previews or draft contents into server-visible state.
 - UI changes need accessible focus/keyboard behavior and should not rely on color alone.
+- Outlines and selection rings follow one contract: selected at rest = 1 px quiet ring (`list-group-active`), selected + focused = 2 px in `--m3-primary` (`list-group-active-focused`), same box size; a control in a bordered box's corner stays inside the line with a matching inner corner. When a story shows a ring or a control inside an outline, assert it with `.storybook/outlineAssertions.ts` (`expectSelectionRing`, `expectInsideOutline`); `src/resources/styles/outlineSelectionContract.test.ts` guards the mixins and ratchets literal ring colours and ringless `:focus-visible` (its baseline only shrinks).
 
 ## Waiting rooms: one frame, one bar, one gate
 
@@ -120,8 +121,10 @@ delivery rules"). Summary:
 - **Request reviewers in the same step that opens the PR.** A PR without
   requested reviewers is not open for review.
 - **Branches:** open PRs against `dev`; `main` is the release branch, and agents
-  never target it (releases are done by Hassan). `ORISO-E2E` is the explicit
-  exception and integrates into `pre-dev`.
+  never target it (releases are done by Hassan). `ORISO-E2E` also opens PRs
+  against `dev`, and its end-to-end tests run against the Dev environment and
+  in the nightly runs (Frank, 2 Dec 2026; this replaced "integrates into
+  `pre-dev`").
 - **Pre-Dev changes need explicit authorization.** Deploying images, mutating
   config or data on the Pre-Dev server only happens with an explicit per-task
   instruction from Frank that names Pre-Dev. Read-only inspection is fine.

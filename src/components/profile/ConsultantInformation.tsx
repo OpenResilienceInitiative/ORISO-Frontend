@@ -15,17 +15,18 @@ import { Text } from '../text/Text';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
 import { Tooltip } from '../tooltip/Tooltip';
 import { GenerateQrCode } from '../generateQrCode/GenerateQrCode';
-import { PenIcon } from '../../resources/img/icons';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
 import { apiPutConsultantData } from '../../api/apiPutConsultantData';
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
+import { ProfileValueRow } from './ProfileValueRow';
 import {
 	buildPersonalRegistrationLink,
 	isValidPublicSlug,
-	PUBLIC_SLUG_MAX_LENGTH
+	PUBLIC_SLUG_MAX_LENGTH,
+	publicSlugSaveErrorKey
 } from './publicContactLink';
 
 export const ConsultantInformation = () => {
@@ -77,13 +78,11 @@ export const ConsultantInformation = () => {
 				});
 				setIsSlugEditEnabled(false);
 			})
-			.catch(() => {
+			.catch((error) => {
 				addNotification({
 					notificationType: NOTIFICATION_TYPE_ERROR,
 					title: translate('profile.notifications.error.title'),
-					text: translate(
-						'profile.data.publicSlug.notification.error'
-					),
+					text: translate(publicSlugSaveErrorKey(error)),
 					closeable: true,
 					timeout: 60000
 				});
@@ -163,46 +162,48 @@ export const ConsultantInformation = () => {
 			</div>
 			{hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) && (
 				<div className="mt--2">
-					<div className="flex flex--fd-row flex--jc-sb">
-						<Headline
-							className="pr--3"
-							text={translate('profile.data.publicSlug.label')}
-							semanticLevel="5"
-						/>
-						{!isSlugEditEnabled && (
-							<button
-								type="button"
-								className="button-as-link tertiary"
-								onClick={() => {
-									setIsSlugEditEnabled(true);
-								}}
-								aria-label={translate(
-									'profile.data.edit.button.edit'
+					{/* #2558 B3: value row with "Ändern"/"Festlegen" instead of the pencil. */}
+					{isSlugEditEnabled ? (
+						<>
+							<Text
+								text={translate(
+									'profile.data.publicSlug.info',
+									{
+										max: PUBLIC_SLUG_MAX_LENGTH
+									}
 								)}
-							>
-								<PenIcon />
-							</button>
-						)}
-					</div>
-					<Text
-						text={translate('profile.data.publicSlug.info', {
-							max: PUBLIC_SLUG_MAX_LENGTH
-						})}
-						type="standard"
-						className="tertiary"
-					/>
-					<EditableData
-						label={translate('profile.data.publicSlug.input')}
-						type="text"
-						initialValue={
-							userData.pendingPublicSlug ||
-							userData.publicSlug ||
-							''
-						}
-						isDisabled={!isSlugEditEnabled}
-						onValueIsValid={handleValidPublicSlug}
-						maxLength={PUBLIC_SLUG_MAX_LENGTH}
-					/>
+								type="standard"
+								className="tertiary"
+							/>
+							<EditableData
+								label={translate(
+									'profile.data.publicSlug.input'
+								)}
+								type="text"
+								initialValue={
+									userData.pendingPublicSlug ||
+									userData.publicSlug ||
+									''
+								}
+								isDisabled={false}
+								onValueIsValid={handleValidPublicSlug}
+								maxLength={PUBLIC_SLUG_MAX_LENGTH}
+							/>
+						</>
+					) : (
+						<ProfileValueRow
+							label={translate('profile.data.publicSlug.label')}
+							value={
+								userData.pendingPublicSlug ||
+								userData.publicSlug
+							}
+							emptyText={translate(
+								'profile.data.publicSlug.emptyValue'
+							)}
+							onEdit={() => setIsSlugEditEnabled(true)}
+							testId="publicSlug-row"
+						/>
+					)}
 					<Text
 						text={publicSlugStatusText}
 						type="standard"

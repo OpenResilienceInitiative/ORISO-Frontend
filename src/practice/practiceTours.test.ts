@@ -8,18 +8,49 @@ import frTranslations from '../resources/i18n/fr/common.json';
 import ruTranslations from '../resources/i18n/ru/common.json';
 import tiTranslations from '../resources/i18n/ti/common.json';
 import trTranslations from '../resources/i18n/tr/common.json';
-import { frontendTours } from '../components/productTour/tourDefinitions';
+import {
+	consultantWalkthroughTour,
+	frontendTours
+} from '../components/productTour/tourDefinitions';
 import { resolveTourSteps } from '../components/productTour/tourEngine';
 import type { TourDefinition } from '../components/productTour/types';
-import { practiceAcceptedSessionRoute } from './practiceRoutes';
+import {
+	PRACTICE_ENQUIRIES_ROUTE,
+	PRACTICE_LIVE_CHAT_QUEUE_ROUTE,
+	PRACTICE_LIVE_CHAT_SETTINGS_ROUTE
+} from './practiceRoutes';
+import { LIVE_CHAT_QUEUE_PATH } from '../components/app/liveChatRailTarget';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
-import { PRACTICE_TOUR_IDS } from './practiceTourIds';
+import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
+import {
+	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
+	PRACTICE_TOUR_IDS
+} from './practiceTourIds';
 import {
 	isPracticeTourAvailable,
-	practiceAcceptTour,
+	practiceCalendarTour,
+	practiceGroupCircleTour,
+	practiceHostedTours,
+	practiceIntroTour,
+	practiceLiveChatTour,
 	practiceSupervisionTour,
-	practiceTours
+	practiceTeamDiscussionTour
 } from './practiceTours';
+import {
+	TEAM_DISCUSSION_TOUR_ID,
+	TEAM_DISCUSSION_TOUR_VERSION
+} from '../components/productTour/tours/teamDiscussionTour';
+import {
+	consultantGroupCircleTour,
+	GROUP_CIRCLE_SETTINGS_OPENED,
+	GROUP_CIRCLE_STOP_DIALOG_LEFT,
+	GROUP_CIRCLE_TOUR_VERSION
+} from '../components/productTour/tours/groupCircleTour';
+import { LIVE_CHAT_END_DIALOG_LEFT } from '../components/productTour/tours/liveChatTour';
+import {
+	CALENDAR_TOUR_VERSION,
+	consultantCalendarTour
+} from '../components/productTour/tours/calendarTour';
 
 const resolveKey = (bundle: object, key: string): unknown =>
 	key.split('.').reduce<any>((node, part) => node?.[part], bundle);
@@ -34,10 +65,6 @@ const bundledLocales: Array<[string, object]> = [
 	['tr', trTranslations]
 ];
 
-const resolvesWithFallback = (bundle: object, key: string): boolean =>
-	typeof resolveKey(bundle, key) === 'string' ||
-	typeof resolveKey(deTranslations, key) === 'string';
-
 const keysOf = (tour: TourDefinition): string[] => [
 	tour.titleKey,
 	tour.summaryKey,
@@ -48,34 +75,31 @@ const stepIds = (steps: Array<{ id: string }>) => steps.map((s) => s.id);
 
 const TEAM_OFF = { flags: { featureTeamDiscussionEnabled: false } };
 
-describe('practiceTours registry', () => {
-	it('holds the two practice tours under the ids the guard allows', () => {
-		expect(practiceTours.map((t) => t.id)).toEqual([...PRACTICE_TOUR_IDS]);
-		expect(practiceAcceptTour.id).toBe('consultant-practice-accept');
+describe('practice tours registry', () => {
+	it('hosts every practice tour under an id the guard allows, and has no practice cards any more', () => {
+		expect(practiceHostedTours.map((t) => t.id)).toEqual([
+			...PRACTICE_TOUR_IDS
+		]);
+		// FE#2545: the Einführung absorbed the card "Übung: Anfrage annehmen";
+		// the old card id is no practice tour any more.
+		expect(PRACTICE_TOUR_IDS).not.toContain('consultant-practice-accept');
+		expect(practiceIntroTour.id).toBe('consultant-walkthrough');
 		expect(practiceSupervisionTour.id).toBe(
 			'consultant-practice-supervision'
 		);
 	});
 
-	it('stays out of frontendTours, which the Help list and its test pin', () => {
-		const frontendIds = frontendTours.map((t) => t.id);
-		practiceTours.forEach((tour) => {
-			expect(frontendIds).not.toContain(tour.id);
-			expect(frontendTours).not.toContain(tour);
-		});
-	});
-
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s is a v1 consultant tour that ESC and overlay clicks cannot skip',
+	it.each(practiceHostedTours.map((t) => [t.id, t] as const))(
+		'%s is a consultant tour that ESC and overlay clicks cannot skip',
 		(_id, tour) => {
-			expect(tour.version).toBe(1);
 			expect(tour.surface).toBe('frontend');
 			expect(tour.audiences).toEqual(['consultant']);
 			expect(tour.dismissible).toBe(false);
+			expect(tour.requiredTargetPolicy).toBe('stop');
 		}
 	);
 
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
+	it.each(practiceHostedTours.map((t) => [t.id, t] as const))(
 		'%s has unique step ids and kebab-case targets',
 		(_id, tour) => {
 			const ids = stepIds(tour.steps);
@@ -89,222 +113,1078 @@ describe('practiceTours registry', () => {
 	);
 });
 
-describe('practiceAcceptTour (flow F1)', () => {
-	const [first] = practiceAcceptTour.steps;
-	const last = practiceAcceptTour.steps[practiceAcceptTour.steps.length - 1];
+describe('practiceIntroTour (FE#2545, Einführung with a practice enquiry)', () => {
+	const tour = practiceIntroTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+	const de = (key: string) => resolveKey(deTranslations, key) as string;
 
-	it('opens on the Anfragen nav icon with a plain Next', () => {
-		expect(first.target).toBe('nav-enquiries');
-		expect(first.advanceOn).toBeUndefined();
-		expect(first.route).toBeUndefined();
+	it('is the Einführung: same id and version as its watch-only fallback, version 3 so it shows as new', () => {
+		expect(tour.id).toBe(consultantWalkthroughTour.id);
+		// PO: reworked tours show as new. Version 3 (Frank, 2026-12-01) added
+		// the navigation icons and the high-level points to the watch-only one.
+		expect(tour.version).toBe(3);
+		expect(consultantWalkthroughTour.version).toBe(3);
+		expect(tour.titleKey).toBe(consultantWalkthroughTour.titleKey);
+		expect(tour.summaryKey).toBe(consultantWalkthroughTour.summaryKey);
+		expect(de(tour.titleKey)).toBe('Einführung');
+		expect(practiceHostedTours).toContain(tour);
+		// The watch-only Einführung stays in the Help list and the auto-run.
+		expect(frontendTours).toContain(consultantWalkthroughTour);
+		expect(frontendTours).not.toContain(tour);
 	});
 
-	it('ends on a centered thank-you step', () => {
-		expect(last.target).toBe('');
-		expect(last.placement).toBe('center');
-		expect(last.advanceOn).toBeUndefined();
-		expect(last.when).toBeUndefined();
+	it('shares the lists and the archive with the watch-only Einführung', () => {
+		const watchOnly = consultantWalkthroughTour.steps.map((s) => s.id);
+		['intro', 'enquiries', 'my-sessions', 'archive'].forEach((id) =>
+			expect(watchOnly).toContain(id)
+		);
 	});
 
-	it('walks the full variant in the spec order', () => {
-		expect(stepIds(resolveTourSteps(practiceAcceptTour))).toEqual([
-			'nav-enquiries',
-			'open-enquiry',
-			'accept',
-			'first-answer',
-			'reply',
-			'done'
+	it('is a guided flow: not dismissible, a missing required control stops it', () => {
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+		expect(tour.when).toBeUndefined();
+		expect(tour.steps.filter((s) => s.when)).toEqual([]);
+		expect(tour.steps.filter((s) => s.optional)).toEqual([]);
+	});
+
+	it('tells one story: the lists, the practice enquiry opened, accepted and answered, the answer, then the lists again', () => {
+		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
+			['intro', ''],
+			['enquiries', 'consultant-enquiries-list'],
+			['open-enquiry', 'enquiry-list-item'],
+			['accept', 'enquiry-accept-button'],
+			['reply', 'session-composer'],
+			['answered', ''],
+			['my-sessions', 'consultant-sessions-list'],
+			['archive', 'sessions-archive-tab'],
+			['done', '']
+		]);
+		expect(stepIds(resolveTourSteps(tour))).toEqual(stepIds(tour.steps));
+		expect(stepIds(resolveTourSteps(tour, TEAM_OFF))).toEqual(
+			stepIds(tour.steps)
+		);
+	});
+
+	it('advances on the learner action: click, click, the sent reply', () => {
+		expect(
+			tour.steps
+				.filter((s) => s.advanceOn)
+				.map((s) => [s.id, s.advanceOn])
+		).toEqual([
+			['open-enquiry', { type: 'click' }],
+			['accept', { type: 'click' }],
+			['reply', { type: 'event', name: PRACTICE_TOUR_EVENTS.messageSent }]
 		]);
 	});
 
-	it('walks the same six steps when the Träger switched the team chat off (FE#2491: no team steps)', () => {
-		const steps = resolveTourSteps(practiceAcceptTour, TEAM_OFF);
-		expect(stepIds(steps)).toEqual([
-			'nav-enquiries',
-			'open-enquiry',
-			'accept',
-			'first-answer',
+	it('shows the lists on their own routes, the practice enquiries first', () => {
+		expect(step('enquiries').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
+		expect(step('open-enquiry').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
+		expect(step('my-sessions').route).toBe(
+			'/sessions/consultant/sessionView'
+		);
+		expect(step('archive').route).toBe(
+			'/sessions/consultant/sessionView?sessionListTab=archive'
+		);
+		// The same routes and anchors as the watch-only Einführung.
+		const watchOnly = Object.fromEntries(
+			consultantWalkthroughTour.steps.map((s) => [s.id, s])
+		);
+		// The watch-only one lights the navigation icons instead; the
+		// practice needs the lists, where its practice enquiry is.
+		expect(step('my-sessions').route).toBe(watchOnly['my-sessions'].route);
+		expect(step('archive').target).toBe(watchOnly.archive.target);
+		expect(step('archive').route).toBe(watchOnly.archive.route);
+	});
+
+	it('offers no Back where the step before cannot be undone', () => {
+		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
 			'reply',
-			'done'
+			'answered',
+			'my-sessions'
 		]);
 	});
 
-	it('does not depend on the team-chat flag any more', () => {
-		const full = stepIds(resolveTourSteps(practiceAcceptTour));
+	it('is offered whatever the Träger flags say', () => {
+		expect(isPracticeTourAvailable(tour, {})).toBe(true);
 		expect(
-			stepIds(resolveTourSteps(practiceAcceptTour, { flags: {} }))
-		).toEqual(full);
-		expect(
-			stepIds(
-				resolveTourSteps(practiceAcceptTour, {
-					flags: { featureTeamDiscussionEnabled: true }
-				})
-			)
-		).toEqual(full);
-	});
-
-	it('is available whatever the supervision flag says', () => {
-		expect(
-			isPracticeTourAvailable(practiceAcceptTour, {
-				featureSupervisionEnabled: false
+			isPracticeTourAvailable(tour, {
+				featureSupervisionEnabled: false,
+				featureTeamDiscussionEnabled: false
 			})
 		).toBe(true);
-		expect(
-			isPracticeTourAvailable(practiceAcceptTour, TEAM_OFF.flags)
-		).toBe(true);
 	});
 
-	it('advances on the learner action: click, click, click, event, event', () => {
-		const byId = Object.fromEntries(
-			practiceAcceptTour.steps.map((s) => [s.id, s])
+	it('says up front that this is an exercise, invented, and nothing is sent', () => {
+		expect(de(step('intro').contentKey)).toMatch(
+			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
 		);
-		expect(byId['open-enquiry'].advanceOn).toEqual({ type: 'click' });
-		expect(byId.accept.advanceOn).toEqual({ type: 'click' });
-		expect(byId.reply.advanceOn).toEqual({
-			type: 'event',
-			name: PRACTICE_TOUR_EVENTS.messageSent
+	});
+
+	it('quotes the real labels "Anfrage annehmen", "Meine Beratungen" and "Archiv"', () => {
+		expect(de(step('accept').contentKey)).toMatch(/„Anfrage annehmen“/);
+		expect(de(step('accept').contentKey)).toMatch(/„Meine Beratungen“/);
+		expect(de(step('archive').contentKey)).toMatch(/„Archiv“/);
+		expect(de('enquiry.acceptButton.known')).toBe('Anfrage annehmen');
+		expect(de('sessionList.view.archive.tab')).toBe('Archiv');
+		expect(de('navigation.consultant.sessions.large')).toBe(
+			'Meine Beratungen'
+		);
+	});
+
+	it('ships its copy natively in every full locale, a sparse du-form overlay and two sentences at most', () => {
+		bundledLocales.forEach(([locale, bundle]) => {
+			keysOf(tour).forEach((key) => {
+				if (locale !== 'de@informal') {
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string');
+				}
+			});
+			tour.steps.forEach((s) => {
+				const text = resolveKey(bundle, s.contentKey);
+				if (typeof text !== 'string') return;
+				expect(
+					text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+					`${locale} ${s.contentKey}`
+				).toBeLessThanOrEqual(2);
+			});
 		});
-		expect(byId['first-answer'].advanceOn).toBeUndefined();
+		keysOf(tour).forEach((key) => {
+			const formal = de(key);
+			const informal = resolveKey(deInformalTranslations, key);
+			if (informal !== undefined) {
+				expect(informal, `${key} duplicates de`).not.toBe(formal);
+			}
+			if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(formal)) {
+				expect(
+					typeof informal,
+					`${key} is formal in de but has no du-form`
+				).toBe('string');
+			}
+		});
 	});
 
-	it('anchors the steps on the practice anchors and the composer', () => {
-		expect(
-			practiceAcceptTour.steps.map((s) => s.target).filter(Boolean)
-		).toEqual([
-			'nav-enquiries',
-			'enquiry-list-item',
-			'enquiry-accept-button',
-			'session-composer'
-		]);
-	});
-
-	it('goes back to the enquiries list for the card step', () => {
-		const byId = Object.fromEntries(
-			practiceAcceptTour.steps.map((s) => [s.id, s])
-		);
-		expect(byId['open-enquiry'].route).toBe(
-			'/sessions/consultant/sessionPreview'
-		);
-	});
-
-	it('offers no Back on the step after the accept, which cannot be undone', () => {
-		const hidden = practiceAcceptTour.steps.filter((s) => s.hideBack);
-		expect(stepIds(hidden)).toEqual(['first-answer']);
-	});
-
-	it('gates no step on the team-chat flag (FE#2491: the team chat lives in the menu)', () => {
-		expect(practiceAcceptTour.steps.filter((s) => s.when)).toEqual([]);
-		expect(practiceAcceptTour.when).toBeUndefined();
+	it('retires the card "Übung: Anfrage annehmen" and its copy in every locale', () => {
+		bundledLocales.forEach(([locale, bundle]) => {
+			[
+				'tour.practiceAccept',
+				'practice.cards.summary',
+				'practice.cards.title',
+				'practice.cards.subtitle',
+				'practice.cards.empty',
+				'practice.cards.badge',
+				'practice.cards.action'
+			].forEach((key) =>
+				expect(
+					resolveKey(bundle, key),
+					`${locale} still carries ${key}`
+				).toBeUndefined()
+			);
+		});
+		// The narrow-window hints stay: the Supervision card shows them.
+		expect(de('practice.cards.windowHint')).toBeTruthy();
+		expect(de('practice.cards.phoneHint')).toBeTruthy();
 	});
 });
 
-describe('practiceSupervisionTour (flow F2)', () => {
-	const [first] = practiceSupervisionTour.steps;
-	const last =
-		practiceSupervisionTour.steps[practiceSupervisionTour.steps.length - 1];
+describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
+	const tour = practiceSupervisionTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+	const de = (key: string) => resolveKey(deTranslations, key) as string;
 
-	it('opens on the supervisor "+" inside the accepted practice case', () => {
-		expect(first.target).toBe('session-supervisor-add');
-		expect(first.route).toBe(practiceAcceptedSessionRoute());
+	it('is the topic tour "Supervision" under the old card id, version 2, practice only', () => {
+		expect(tour.id).toBe('consultant-practice-supervision');
+		// Version 2 (PO, 25 Nov): new for everyone, also who completed the
+		// old card (version 1).
+		expect(tour.version).toBe(2);
+		expect(tour.titleKey).toBe('tour.supervision.title');
+		expect(de(tour.titleKey)).toBe('Supervision');
+		expect(practiceHostedTours).toContain(tour);
+		// No watch-only explanation under the same id any more.
+		expect(frontendTours.map((t) => t.id)).not.toContain(tour.id);
 	});
 
-	it('waits for the confirmed add, not for the click on the "+"', () => {
-		// The real picker dialog covers the tooltip, so the
-		// first step explains the whole add and lets the confirm advance it.
-		expect(first.advanceOn).toEqual({
-			type: 'event',
-			name: PRACTICE_TOUR_EVENTS.supervisorAdded
+	it('is a guided flow: not dismissible, a missing required control stops it', () => {
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+	});
+
+	it('walks the product owner story in order (2026-11-25)', () => {
+		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
+			['intro', ''],
+			['open-enquiry', 'enquiry-list-item'],
+			['accept', 'enquiry-accept-button'],
+			['assigned', ''],
+			['find', 'sessions-supervision-chip'],
+			['open-panel', 'session-supervision-indicator'],
+			['write', 'supervision-panel'],
+			['same-access', 'supervision-panel'],
+			['change', 'session-supervisor-add'],
+			['calls', 'supervision-panel-calls'],
+			['appointment', 'supervision-panel-menu'],
+			['done', '']
+		]);
+	});
+
+	it('starts on the practice enquiry and acts with the real controls', () => {
+		expect(step('open-enquiry').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
+		expect(step('open-enquiry').advanceOn).toEqual({ type: 'click' });
+		expect(step('accept').advanceOn).toEqual({ type: 'click' });
+		expect(step('open-panel').advanceOn).toEqual({ type: 'click' });
+		expect(
+			tour.steps
+				.filter((s) => s.advanceOn?.type === 'event')
+				.map((s) => [s.id, (s.advanceOn as { name: string }).name])
+		).toEqual([
+			['write', PRACTICE_TOUR_EVENTS.supervisionMessageSent],
+			['change', PRACTICE_TOUR_EVENTS.supervisorReplaced],
+			['appointment', PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]
+		]);
+	});
+
+	it('offers no Back where the step before cannot be undone', () => {
+		expect(step('assigned').hideBack).toBe(true);
+		expect(step('same-access').hideBack).toBe(true);
+		expect(step('calls').hideBack).toBe(true);
+		// Keyboard users can reach the call buttons.
+		expect(step('calls').interactive).toBe(true);
+	});
+
+	it('shows the chip step only where the chip is (optional), everything else is required', () => {
+		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
+			'find'
+		]);
+	});
+
+	it('quotes the real labels: "Supervision", "Supervisor verwalten", the booking entry', () => {
+		expect(de(step('find').contentKey)).toMatch(/„Supervision“/);
+		expect(de(step('change').contentKey)).toMatch(/„Supervisor verwalten“/);
+		expect(de(step('change').contentKey)).toMatch(/„Wechseln“/);
+		expect(de(step('appointment').contentKey)).toMatch(
+			/„Termin mit Supervisor:in vereinbaren“/
+		);
+		// The labels themselves, so the copy cannot drift from them.
+		expect(de('sessionHeader.supervisor.modal.title')).toBe(
+			'Supervisor verwalten'
+		);
+		expect(de('managePeople.replace.action')).toBe('Wechseln');
+		expect(de('supervision.panel.bookAppointment')).toBe(
+			'Termin mit Supervisor:in vereinbaren'
+		);
+		expect(de('sessionList.toolbar.chips.supervision')).toBe('Supervision');
+	});
+
+	it('names the standing supervisor and the Admin panel in the intro, as text only', () => {
+		const intro = de(step('intro').contentKey);
+		expect(intro).toMatch(/Übung/);
+		expect(intro).toMatch(/Admin/);
+		expect(intro).not.toMatch(/https?:/);
+	});
+
+	it('is unavailable (no steps) when the Träger switched supervision off', () => {
+		const off = { flags: { featureSupervisionEnabled: false } };
+		expect(tour.when).toEqual({ flag: 'featureSupervisionEnabled' });
+		expect(resolveTourSteps(tour, off)).toEqual([]);
+		expect(isPracticeTourAvailable(tour, {})).toBe(true);
+	});
+
+	const SUPERVISION_CALL_FLAGS = [
+		'featureCallsEnabled',
+		'featureAudioCallsEnabled',
+		'featureAudioCallsSupervisionChatsEnabled',
+		'featureVideoCallsEnabled',
+		'featureVideoCallsSupervisionChatsEnabled'
+	] as const;
+	const everyCombination = SUPERVISION_CALL_FLAGS.reduce<
+		Array<Record<string, boolean>>
+	>(
+		(combinations, flag) =>
+			combinations.flatMap((flags) => [
+				{ ...flags, [flag]: true },
+				{ ...flags, [flag]: false }
+			]),
+		[{}]
+	);
+
+	it.each(everyCombination.map((flags) => [JSON.stringify(flags), flags]))(
+		'P0 Übungen: shows the calls and books the appointment whatever the tenant allows: %s',
+		(_name, flags) => {
+			const ids = stepIds(resolveTourSteps(tour, { flags }));
+			expect(ids).toContain('calls');
+			expect(ids).toContain('appointment');
+			expect(ids).toHaveLength(12);
+		}
+	);
+
+	it('keeps the one-on-one call keys out of the gate', () => {
+		const ids = stepIds(
+			resolveTourSteps(tour, {
+				flags: {
+					featureAudioCallsOneOnOneChatsEnabled: false,
+					featureVideoCallsOneOnOneChatsEnabled: false
+				}
+			})
+		);
+		expect(ids).toContain('appointment');
+	});
+});
+
+describe('practice Supervision tour copy', () => {
+	const tour = practiceSupervisionTour;
+	const both = [['practice', tour]] as const;
+
+	it.each(both)(
+		'%s: ships every key natively in every full locale',
+		(_name, t) => {
+			bundledLocales
+				.filter(([locale]) => locale !== 'de@informal')
+				.forEach(([locale, bundle]) => {
+					keysOf(t).forEach((key) => {
+						expect(
+							typeof resolveKey(bundle, key),
+							`missing ${locale} key ${key}`
+						).toBe('string');
+					});
+				});
+		}
+	);
+
+	it.each(both)(
+		'%s: keeps the informal overlay sparse and complete where de says Sie',
+		(_name, t) => {
+			keysOf(t).forEach((key) => {
+				const de = resolveKey(deTranslations, key) as string;
+				const informal = resolveKey(deInformalTranslations, key);
+				if (informal !== undefined) {
+					expect(informal, `${key} duplicates de`).not.toBe(de);
+				}
+				if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(de)) {
+					expect(
+						typeof informal,
+						`${key} is formal in de but has no du-form`
+					).toBe('string');
+				}
+			});
+		}
+	);
+
+	it('keeps practice step intros short (two sentences at most)', () => {
+		bundledLocales.forEach(([locale, bundle]) => {
+			tour.steps.forEach((s) => {
+				const text = resolveKey(bundle, s.contentKey);
+				if (typeof text !== 'string') return;
+				const sentences = text
+					.split(/(?<=[.!?。።])\s+/)
+					.filter(Boolean);
+				expect(
+					sentences.length,
+					`${locale} ${s.contentKey} has ${sentences.length} sentences`
+				).toBeLessThanOrEqual(2);
+			});
 		});
 	});
 
-	it('ends on a centered final step', () => {
-		expect(last.target).toBe('');
-		expect(last.placement).toBe('center');
-		expect(last.advanceOn).toBeUndefined();
+	it('says up front that this practice is invented and nothing is sent', () => {
+		expect(
+			resolveKey(deTranslations, tour.steps[0].contentKey) as string
+		).toMatch(/Übung.*erfunden.*nichts wird gesendet oder gespeichert/);
 	});
 
-	it('walks the four steps', () => {
-		expect(stepIds(resolveTourSteps(practiceSupervisionTour))).toEqual([
-			'add-supervisor',
-			'supervisor-reply',
-			'standing-assignment',
+	it('retires the old card copy in every locale', () => {
+		bundledLocales.forEach(([locale, bundle]) => {
+			[
+				'tour.practiceSupervision.step.addSupervisor',
+				'tour.practiceSupervision.step.supervisorReply',
+				'tour.practiceSupervision.step.standingAssignment',
+				'tour.practiceSupervision.step.pickSupervisor',
+				'practice.cards.summary.supervision'
+			].forEach((key) =>
+				expect(
+					resolveKey(bundle, key),
+					`${locale} still carries ${key}`
+				).toBeUndefined()
+			);
+		});
+	});
+});
+
+describe('practiceGroupCircleTour (FE#2545, Gesprächskreis anlegen)', () => {
+	const tour = practiceGroupCircleTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+
+	it('runs under the explanation tour id and version, without a card', () => {
+		expect(tour.id).toBe(consultantGroupCircleTour.id);
+		expect(tour.version).toBe(GROUP_CIRCLE_TOUR_VERSION);
+		expect(tour.version).toBe(consultantGroupCircleTour.version);
+		expect(practiceHostedTours).toContain(tour);
+		expect(tour.when).toEqual(consultantGroupCircleTour.when);
+	});
+
+	it('is a guided flow: not dismissible, a missing required control stops it', () => {
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+	});
+
+	it('creates and opens a circle, prepares it in the Chat-Info, starts it, walks the practice call and ends it', () => {
+		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
+			['intro', ''],
+			['create', 'groupchat-create-button'],
+			['format', 'groupchat-format-circle'],
+			['topic', 'groupchat-topic-picker'],
+			['configure', 'groupchat-circle-settings'],
+			['settings', 'groupchat-circle-create'],
+			['open-circle', 'groupchat-list-item'],
+			['info', 'session-menu-button'],
+			['participants', 'groupchat-info-participants'],
+			['invite', 'groupchat-info-invite'],
+			['edit-open', 'groupchat-info-edit'],
+			['edit', 'groupchat-circle-settings'],
+			['edit-save', 'groupchat-circle-create'],
+			['reopen', 'groupchat-list-item'],
+			['start', 'groupchat-start-button'],
+			['stage', 'practice-call-stage'],
+			['mute', 'practice-call-mute'],
+			['camera', 'practice-call-camera'],
+			['minimise', 'practice-call-minimise'],
+			['expand', 'practice-call-expand'],
+			['leave', 'practice-call-leave'],
+			['stop', 'session-menu-button'],
+			['done', '']
+		]);
+	});
+
+	it('opens the Chat-Info and "Chat-Einstellungen" by their routes, whichever control the counsellor used', () => {
+		expect(step('info').advanceOn).toEqual({
+			type: 'route',
+			path: '/sessions/consultant/sessionView/:groupId/:sessionId/groupChatInfo'
+		});
+		expect(step('edit-open').advanceOn).toEqual({
+			type: 'route',
+			path: '/sessions/consultant/sessionView/:groupId/:sessionId/editGroupChat'
+		});
+	});
+
+	it('explains participants and the invite actions without an action, the invite only where the Chat-Info offers it', () => {
+		['participants', 'invite'].forEach((id) =>
+			expect(step(id).advanceOn).toBeUndefined()
+		);
+		expect(step('invite').optional).toBe(true);
+		expect(step('participants').optional).toBeFalsy();
+	});
+
+	it('lets the counsellor change the settings card, then waits for "Speichern" on its own step, like "Erstellen"', () => {
+		// "Speichern" sits outside the spotlit card: the card step only
+		// explains (Next), the next step points at the button itself.
+		const edit = step('edit');
+		expect(edit.id).toBe(PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID);
+		expect(edit.target).toBe('groupchat-circle-settings');
+		expect(edit.interactive).toBe(true);
+		expect(edit.advanceOn).toBeUndefined();
+		const save = step('edit-save');
+		expect(save.target).toBe('groupchat-circle-create');
+		expect(save.advanceOn).toEqual({
+			type: 'event',
+			name: PRACTICE_TOUR_EVENTS.circleUpdated
+		});
+		// Back returns to the card.
+		expect(save.hideBack).toBeFalsy();
+		const ids = tour.steps.map((s) => s.id);
+		expect(ids.indexOf('edit') + 1).toBe(ids.indexOf('edit-save'));
+		expect(step('reopen').route).toBe('/sessions/consultant/sessionView');
+	});
+
+	it('edits before the start: "Bearbeiten" exists only while the circle is not running', () => {
+		const ids = tour.steps.map((s) => s.id);
+		expect(ids.indexOf('edit')).toBeLessThan(ids.indexOf('start'));
+		expect(ids.indexOf('stop')).toBe(ids.length - 2);
+		expect(ids.indexOf('leave') + 1).toBe(ids.indexOf('stop'));
+	});
+
+	it('ends on a done step of its own title, not the explanation tour\'s "Bereit"', () => {
+		expect(step('done').titleKey).toBe(
+			'tour.groupCircle.step.practiceDone.title'
+		);
+	});
+
+	it('ends the circle with the real "Chat beenden" and waits until its success dialog is left', () => {
+		expect(step('stop').advanceOn).toEqual({
+			type: 'event',
+			name: GROUP_CIRCLE_STOP_DIALOG_LEFT
+		});
+	});
+
+	it('names every click of the flyout, the confirmation and the success dialog in the stop step; the done step names none', () => {
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		const text = de(step('stop').contentKey);
+		[
+			'app.menu',
+			'chatFlyout.stopGroupChat',
+			'groupChat.stopChat.securityOverlay.button1Label'
+		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+		expect(text).toContain('⋮');
+		// The stop step waits until the success dialog is left, so it names
+		// the dialog's button (and the one not to press); the done step opens
+		// after the dialog and names neither.
+		const done = de(step('done').contentKey);
+		[
+			'groupChat.stopChat.successOverlay.button1Label',
+			'groupChat.stopChat.successOverlay.button2Label'
+		].forEach((key) => {
+			expect(text).toContain(`„${de(key)}“`);
+			expect(done).not.toContain(`„${de(key)}“`);
+		});
+		const info = de(step('info').contentKey);
+		expect(info).toContain(`⋮ („${de('app.menu')}“)`);
+		expect(info).toContain(`„${de('chatFlyout.groupChatInfo')}“`);
+		expect(de(step('edit-open').contentKey)).toContain(
+			`„${de('groupChat.info.settings.edit')}“`
+		);
+		expect(de(step('edit-open').contentKey)).toContain(
+			`„${de('groupChat.info.settings.headline')}“`
+		);
+		expect(de(step('edit').contentKey)).toContain(
+			`„${de('walkthrough.step.next')}“`
+		);
+		expect(de(step('edit-save').contentKey)).toContain(
+			`„${de('groupChat.circle.saveLabel')}“`
+		);
+		const invite = de(step('invite').contentKey);
+		expect(invite).toContain(`„${de('qrCode.link.text')}“`);
+		expect(invite).toContain(`„${de('groupChat.copy.link.text')}“`);
+	});
+
+	it('advances on the learner action: the Chat-Info and edit routes and events, the start event, a click on each call control, then the stop event', () => {
+		expect(
+			tour.steps
+				.filter((s) => s.advanceOn)
+				.map((s) => [s.id, s.advanceOn])
+		).toEqual([
+			['create', { type: 'click' }],
+			['topic', { type: 'event', name: GROUP_CIRCLE_SETTINGS_OPENED }],
+			[
+				'settings',
+				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleCreated }
+			],
+			['open-circle', { type: 'click' }],
+			[
+				'info',
+				{
+					type: 'route',
+					path: '/sessions/consultant/sessionView/:groupId/:sessionId/groupChatInfo'
+				}
+			],
+			[
+				'edit-open',
+				{
+					type: 'route',
+					path: '/sessions/consultant/sessionView/:groupId/:sessionId/editGroupChat'
+				}
+			],
+			[
+				'edit-save',
+				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleUpdated }
+			],
+			['reopen', { type: 'click' }],
+			[
+				'start',
+				{ type: 'event', name: PRACTICE_TOUR_EVENTS.circleStarted }
+			],
+			['mute', { type: 'click' }],
+			['camera', { type: 'click' }],
+			['minimise', { type: 'click' }],
+			['expand', { type: 'click' }],
+			['leave', { type: 'click' }],
+			['stop', { type: 'event', name: GROUP_CIRCLE_STOP_DIALOG_LEFT }]
+		]);
+	});
+
+	it('keeps the real start button and its label: no second click on the header call button (D3, revised)', () => {
+		expect(step('start').target).toBe('groupchat-start-button');
+		expect(tour.steps.map((s) => s.target)).not.toContain(
+			'groupchat-call-button'
+		);
+	});
+
+	it('lets the counsellor fill the settings card before "Erstellen", and go back to it', () => {
+		const configure = step('configure');
+		expect(configure.advanceOn).toBeUndefined();
+		expect(configure.interactive).toBe(true);
+		expect(configure.optional).toBeFalsy();
+		// "Erstellen" stays disabled without a Beratungsstelle: Back must
+		// bring the counsellor to the card again.
+		expect(step('settings').hideBack).toBeFalsy();
+		const ids = tour.steps.map((s) => s.id);
+		expect(ids.indexOf('configure') + 1).toBe(ids.indexOf('settings'));
+	});
+
+	it('keeps the format card and topic picker optional, like the explanation tour', () => {
+		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
+			'format',
+			'topic',
+			'invite'
+		]);
+	});
+
+	it('offers no Back after an action that cannot be undone', () => {
+		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
+			'open-circle',
+			'reopen',
+			'stage',
+			'expand',
+			'leave',
+			'stop',
 			'done'
 		]);
 	});
 
-	it('points the reply step at the supervision side panel and offers no Back after the add', () => {
-		const reply = practiceSupervisionTour.steps[1];
-		expect(reply.target).toBe('supervision-panel');
-		expect(reply.placement).toBe('left');
-		expect(reply.hideBack).toBe(true);
-		expect(reply.advanceOn).toBeUndefined();
-	});
+	const STAGE_STEP_IDS = [
+		'stage',
+		'mute',
+		'camera',
+		'minimise',
+		'expand',
+		'leave'
+	] as const;
 
-	it('is read-only after the add: replies and the standing assignment advance with Next', () => {
-		practiceSupervisionTour.steps.slice(1, 3).forEach((step) => {
-			expect(step.advanceOn).toBeUndefined();
-		});
-	});
-
-	it('is unavailable (no steps) when the Träger switched supervision off, available when unset', () => {
-		const off = { flags: { featureSupervisionEnabled: false } };
-		expect(practiceSupervisionTour.when).toEqual({
-			flag: 'featureSupervisionEnabled'
-		});
-		expect(resolveTourSteps(practiceSupervisionTour, off)).toEqual([]);
-		expect(
-			isPracticeTourAvailable(practiceSupervisionTour, off.flags)
-		).toBe(false);
-		expect(isPracticeTourAvailable(practiceSupervisionTour, {})).toBe(true);
-		expect(isPracticeTourAvailable(practiceSupervisionTour)).toBe(true);
-		expect(
-			isPracticeTourAvailable(practiceSupervisionTour, {
-				featureSupervisionEnabled: true
-			})
-		).toBe(true);
-	});
-
-	it('does not depend on the team-discussion flag', () => {
-		expect(
-			stepIds(resolveTourSteps(practiceSupervisionTour, TEAM_OFF))
-		).toHaveLength(4);
-	});
-
-	it('tells the learner up front to click, choose and confirm', () => {
-		const intro = resolveKey(deTranslations, first.contentKey) as string;
-		expect(intro).toMatch(/„\+“/);
-		expect(intro).toMatch(/bestätigen/);
-	});
-
-	// The add dialog refuses to confirm without a reason (reasonError); the
-	// words are those of its reason field in each language.
 	it.each([
-		['de', deTranslations, /Grund/],
-		['de@informal', deInformalTranslations, /Grund/],
-		['en', enTranslations, /reason/],
-		['fr', frTranslations, /motif/],
-		['ru', ruTranslations, /причин/],
-		['ti', tiTranslations, /ምኽንያት/],
-		['tr', trTranslations, /neden/]
-	] as const)(
-		'asks for the short reason the add dialog requires (%s)',
-		(_locale, bundle, reasonWord) => {
-			expect(resolveKey(bundle, first.contentKey) as string).toMatch(
-				reasonWord
-			);
+		'featureCallsEnabled',
+		'featureVideoCallsEnabled',
+		'featureVideoCallsGroupChatsEnabled'
+	])(
+		'drops the call stage steps where %s is off: the start then opens no practice call',
+		(flag) => {
+			const ids = resolveTourSteps(tour, {
+				flags: { [flag]: false }
+			}).map((s) => s.id);
+			for (const id of STAGE_STEP_IDS) expect(ids).not.toContain(id);
+			expect(ids.slice(-3)).toEqual(['start', 'stop', 'done']);
 		}
 	);
 
-	it('keeps the retired picker step out of every locale', () => {
-		bundledLocales.forEach(([locale, bundle]) => {
-			expect(
-				resolveKey(
-					bundle,
-					'tour.practiceSupervision.step.pickSupervisor'
-				),
-				`${locale} still carries pickSupervisor`
-			).toBeUndefined();
+	it('keeps the call stage steps while video calls in group chats are on or unset', () => {
+		expect(resolveTourSteps(tour, { flags: {} }).map((s) => s.id)).toEqual(
+			expect.arrayContaining([...STAGE_STEP_IDS])
+		);
+		expect(
+			resolveTourSteps(tour, {
+				flags: {
+					featureCallsEnabled: true,
+					featureVideoCallsEnabled: true,
+					featureVideoCallsGroupChatsEnabled: true
+				}
+			}).map((s) => s.id)
+		).toEqual(expect.arrayContaining([...STAGE_STEP_IDS]));
+	});
+
+	it('starts in the counsellor sessions, where "Erstellen" lives', () => {
+		expect(step('create').route).toBe('/sessions/consultant/sessionView');
+		expect(step('open-circle').route).toBe(
+			'/sessions/consultant/sessionView'
+		);
+	});
+
+	it('says up front that this is an exercise and nothing is real', () => {
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		expect(de(tour.steps[0].contentKey)).toMatch(
+			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
+		);
+	});
+
+	it('keeps the new Chat-Info, edit and stop copy short and translated in every full locale', () => {
+		const added = [
+			'info',
+			'participants',
+			'invite',
+			'edit-open',
+			'edit',
+			'edit-save',
+			'reopen',
+			'stop',
+			'done'
+		].map(step);
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				added.forEach((s) => {
+					const text = resolveKey(bundle, s.contentKey) as string;
+					expect(
+						text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+						`${locale} ${s.contentKey}`
+					).toBeLessThanOrEqual(2);
+					if (locale === 'en') return;
+					[s.titleKey, s.contentKey].forEach((key) =>
+						expect(
+							resolveKey(bundle, key),
+							`${locale} ${key} equals English`
+						).not.toBe(resolveKey(enTranslations, key))
+					);
+				});
+			});
+		expect(
+			resolveKey(enTranslations, step('participants').contentKey)
+		).toMatch(/advice seeker/i);
+	});
+
+	it('ships its copy in every full locale and a sparse du-form overlay', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				keysOf(tour).forEach((key) => {
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string');
+				});
+			});
+		keysOf(tour).forEach((key) => {
+			const de = resolveKey(deTranslations, key) as string;
+			const informal = resolveKey(deInformalTranslations, key);
+			if (informal !== undefined) {
+				expect(informal, `${key} duplicates de`).not.toBe(de);
+			}
+			if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(de)) {
+				expect(
+					typeof informal,
+					`${key} is formal in de but has no du-form`
+				).toBe('string');
+			}
 		});
+	});
+});
+
+describe('practiceCalendarTour (FE#2545, Kalender)', () => {
+	const tour = practiceCalendarTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+
+	it('runs under the explanation tour id and version, without a card', () => {
+		expect(tour.id).toBe(consultantCalendarTour.id);
+		expect(tour.version).toBe(CALENDAR_TOUR_VERSION);
+		expect(tour.version).toBe(consultantCalendarTour.version);
+		expect(practiceHostedTours).toContain(tour);
+	});
+
+	it('is a guided flow: not dismissible, a missing required control stops it', () => {
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+	});
+
+	it('runs the whole counsellor flow: panel, appointment, its call, Terminlink, cancellation, Sperrzeit, lunch break, absence, week view, automatic confirmation', () => {
+		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
+			['intro', ''],
+			['overview', 'calendar-create'],
+			['appointment', 'calendar-create'],
+			['call', 'calendar-upcoming'],
+			['invitation', 'calendar-create'],
+			['cancel', 'calendar-upcoming'],
+			['blocker', 'calendar-create'],
+			['pause', 'calendar-settings'],
+			['absence', 'calendar-create'],
+			['week', 'calendar-view-switch'],
+			['auto-accept', 'calendar-settings'],
+			['done', '']
+		]);
+	});
+
+	it("shows the call on the advice seeker's phone from the call step", () => {
+		expect(step('call').perspective).toEqual([
+			'asker-appointment-video',
+			'asker-appointment-join',
+			'asker-appointment-changes'
+		]);
+		expect(step('call').advanceOn).toBeUndefined();
+	});
+
+	it('waits for each saved result in the practice world, never for a click on the button', () => {
+		expect(
+			tour.steps
+				.filter((s) => s.advanceOn)
+				.map((s) => [s.id, s.advanceOn])
+		).toEqual([
+			[
+				'appointment',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarAppointmentCreated
+				}
+			],
+			[
+				'invitation',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarInvitationCreated
+				}
+			],
+			[
+				'cancel',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarAppointmentCancelled
+				}
+			],
+			[
+				'blocker',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarBlockerCreated
+				}
+			],
+			[
+				'pause',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarPauseSaved
+				}
+			],
+			[
+				'absence',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarAbsenceSaved
+				}
+			],
+			[
+				'auto-accept',
+				{
+					type: 'event',
+					name: PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn
+				}
+			]
+		]);
+	});
+
+	it('offers no Back after the cancellation, which cannot be undone', () => {
+		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
+			'blocker'
+		]);
+	});
+
+	it('works on "Meine Termine" throughout', () => {
+		tour.steps
+			.filter((s) => s.target)
+			.forEach((s) => expect(s.route).toBe('/booking/events'));
+	});
+
+	it('drops the Terminlink step where the Träger switched video invitations off', () => {
+		const ids = (flags: Record<string, unknown>) =>
+			stepIds(resolveTourSteps(tour, { flags }));
+		expect(ids({})).toContain('invitation');
+		expect(ids({ featureDirectInviteVideoEnabled: false })).toEqual([
+			'intro',
+			'overview',
+			'appointment',
+			'call',
+			'cancel',
+			'blocker',
+			'pause',
+			'absence',
+			'week',
+			'auto-accept',
+			'done'
+		]);
+		expect(step('appointment').when).toBeUndefined();
+	});
+
+	it('says up front that this is an exercise and nothing is real', () => {
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		expect(de(tour.steps[0].contentKey)).toMatch(
+			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
+		);
+	});
+
+	it('names the real controls in its German copy', () => {
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		expect(de(step('invitation').contentKey)).toContain(
+			resolveKey(deTranslations, 'directInvitation.dialog.inviteOthers')
+		);
+		expect(de(step('cancel').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.upcoming')
+		);
+		expect(de(step('auto-accept').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.consultationHours.autoAccept')
+		);
+		expect(de(step('pause').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.workingHours.title')
+		);
+		expect(de(step('pause').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.workingHours.break')
+		);
+		expect(de(step('absence').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.dialog.tabs.absence')
+		);
+		expect(de(step('absence').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.absence.save')
+		);
+		expect(de(step('week').contentKey)).toContain(
+			resolveKey(deTranslations, 'calendar.views.week')
+		);
+		// The step asks for the view switch: keyboard users must reach it
+		// past the tour card, and Next stays.
+		expect(step('week').interactive).toBe(true);
+		expect(step('week').advanceOn).toBeUndefined();
+		expect(de(step('call').contentKey)).toContain(
+			resolveKey(deTranslations, 'practice.preview.heading.asker')
+		);
+	});
+
+	it('ships its copy in every full locale, two sentences at most, and a sparse du-form overlay', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				keysOf(tour).forEach((key) => {
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string');
+				});
+			});
+		bundledLocales.forEach(([locale, bundle]) =>
+			tour.steps.forEach((s) => {
+				const text = resolveKey(bundle, s.contentKey);
+				if (typeof text !== 'string') return;
+				expect(
+					text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+					`${locale} ${s.contentKey}`
+				).toBeLessThanOrEqual(2);
+			})
+		);
+		keysOf(tour).forEach((key) => {
+			const de = resolveKey(deTranslations, key) as string;
+			const informal = resolveKey(deInformalTranslations, key);
+			if (informal !== undefined) {
+				expect(informal, `${key} duplicates de`).not.toBe(de);
+			}
+			if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(de)) {
+				expect(
+					typeof informal,
+					`${key} is formal in de but has no du-form`
+				).toBe('string');
+			}
+		});
+	});
+});
+
+describe('practiceLiveChatTour (FE#2545)', () => {
+	const step = (id: string) =>
+		practiceLiveChatTour.steps.find((s) => s.id === id)!;
+
+	it('switches availability on before the queue', () => {
+		expect(stepIds(practiceLiveChatTour.steps)).toEqual([
+			'intro',
+			'availability',
+			'queue',
+			'open-request',
+			'accept',
+			'reply',
+			'end',
+			'done'
+		]);
+	});
+
+	it('ends the chat with the real "Chat beenden" through the menu button, and offers no Back after it', () => {
+		const end = step('end');
+		expect(end.target).toBe('session-menu-button');
+		expect(end.advanceOn).toEqual({
+			type: 'event',
+			name: LIVE_CHAT_END_DIALOG_LEFT
+		});
+		expect(step('done').hideBack).toBe(true);
+		const de = (key: string) => resolveKey(deTranslations, key) as string;
+		const text = de(end.contentKey);
+		[
+			'app.menu',
+			'sessionHeader.anonymous.endChat.label',
+			'sessionHeader.anonymous.endChat.consultant.confirm.buttonConfirm'
+		].forEach((key) => expect(text).toContain(`„${de(key)}“`));
+		expect(text).toContain('⋮');
+		// The end step waits until the "Chat beendet" dialog is left, so it
+		// names the dialog's button; the done step opens after the dialog.
+		const closeLabel = `„${de('sessionHeader.anonymous.endChat.consultant.success.buttonClose')}“`;
+		expect(text).toContain(closeLabel);
+		expect(de(step('done').contentKey)).not.toContain(closeLabel);
+	});
+
+	it('ships the end and done copy in every full locale, two sentences at most, du-form in the overlay', () => {
+		const keys = [
+			step('end').titleKey,
+			step('end').contentKey,
+			step('done').titleKey,
+			step('done').contentKey
+		];
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				keys.forEach((key) =>
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string')
+				);
+				[step('end').contentKey, step('done').contentKey].forEach(
+					(key) =>
+						expect(
+							(resolveKey(bundle, key) as string)
+								.split(/(?<=[.!?。።])\s+/)
+								.filter(Boolean).length,
+							`${locale} ${key}`
+						).toBeLessThanOrEqual(2)
+				);
+				if (locale !== 'en') {
+					keys.forEach((key) =>
+						expect(
+							resolveKey(bundle, key),
+							`${locale} ${key} equals English`
+						).not.toBe(resolveKey(enTranslations, key))
+					);
+				}
+			});
+		[step('end').contentKey, step('done').contentKey].forEach((key) => {
+			expect(resolveKey(deTranslations, key)).toMatch(/\b(Sie|Ihr)\b/);
+			expect(typeof resolveKey(deInformalTranslations, key)).toBe(
+				'string'
+			);
+		});
+	});
+
+	it('points at the control the counsellor uses, on the settings page, and waits for the practice switch-on', () => {
+		const availability = step('availability');
+		expect(availability.route).toBe(PRACTICE_LIVE_CHAT_SETTINGS_ROUTE);
+		expect(availability.target).toBe('livechat-availability-control');
+		// Required: whichever preference, exactly one control carries it.
+		expect(availability.optional).toBeFalsy();
+		expect(availability.advanceOn).toEqual({
+			type: 'event',
+			name: PRACTICE_TOUR_EVENTS.liveChatAvailable
+		});
+	});
+
+	it('goes on where switching on lands: the queue with the live-chat filter on', () => {
+		expect(PRACTICE_LIVE_CHAT_QUEUE_ROUTE).toBe(LIVE_CHAT_QUEUE_PATH);
+		expect(step('queue').route).toBe(PRACTICE_LIVE_CHAT_QUEUE_ROUTE);
+		// The filter is already on: a click would switch it off.
+		expect(step('queue').advanceOn).toBeUndefined();
+		expect(step('open-request').route).toBe(PRACTICE_LIVE_CHAT_QUEUE_ROUTE);
+	});
+
+	it('ships the availability copy in every full locale, du-form in the overlay only', () => {
+		const { titleKey, contentKey } = step('availability');
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				[titleKey, contentKey].forEach((key) =>
+					expect(
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
+					).toBe('string')
+				);
+			});
+		expect(resolveKey(deTranslations, contentKey)).toMatch(/\bSie\b/);
+		expect(resolveKey(deInformalTranslations, titleKey)).toBeUndefined();
+		expect(resolveKey(deInformalTranslations, contentKey)).toMatch(
+			/\bdein\b/
+		);
 	});
 });
 
@@ -322,7 +1202,20 @@ describe('practice tour wiring', () => {
 		// The navigation renders `nav-<slug>` from this map (FE#2340); it is
 		// the one productTour file that holds rendered anchors, not tours.
 		.concat('src/components/productTour/tourCatalogue.ts')
+		// The practice call (FE#2545 D3) names its anchors in one place; the
+		// test below checks that its stage renders each of them.
+		.concat('src/practice/practiceCallTargets.ts')
 		.map((path) => readFileSync(path, 'utf8'));
+
+	it('the practice call stage renders every practice call anchor', () => {
+		const stage = readFileSync(
+			'src/practice/PracticeCallStage.tsx',
+			'utf8'
+		);
+		Object.keys(PRACTICE_CALL_TARGETS).forEach((key) => {
+			expect(stage, key).toContain(`PRACTICE_CALL_TARGETS.${key}`);
+		});
+	});
 
 	const targetsOf = (tour: TourDefinition): string[] =>
 		tour.steps.flatMap((step) => {
@@ -333,7 +1226,7 @@ describe('practice tour wiring', () => {
 			return [step.target, clickTarget].filter(Boolean) as string[];
 		});
 
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
+	it.each(practiceHostedTours.map((t) => [t.id, t] as const))(
 		'%s: every target and click target exists in a component',
 		(_id, tour) => {
 			targetsOf(tour).forEach((anchor) => {
@@ -349,7 +1242,7 @@ describe('practice tour wiring', () => {
 		}
 	);
 
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
+	it.each(practiceHostedTours.map((t) => [t.id, t] as const))(
 		'%s: a click step has something to click',
 		(_id, tour) => {
 			tour.steps
@@ -366,10 +1259,17 @@ describe('practice tour wiring', () => {
 		}
 	);
 
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
+	it.each(practiceHostedTours.map((t) => [t.id, t] as const))(
 		'%s: every event step waits for a named practice event',
 		(_id, tour) => {
-			const known = Object.values(PRACTICE_TOUR_EVENTS) as string[];
+			const known = [
+				...Object.values(PRACTICE_TOUR_EVENTS),
+				// Emitted by the circle settings themselves (FE#2545).
+				GROUP_CIRCLE_SETTINGS_OPENED,
+				// Emitted when the success dialog after an end is left.
+				LIVE_CHAT_END_DIALOG_LEFT,
+				GROUP_CIRCLE_STOP_DIALOG_LEFT
+			] as string[];
 			tour.steps
 				.filter((s) => s.advanceOn?.type === 'event')
 				.forEach((step) => {
@@ -381,90 +1281,176 @@ describe('practice tour wiring', () => {
 	);
 });
 
-describe('practice tour copy', () => {
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s resolves every key in every bundled locale (incl. fallback)',
-		(_id, tour) => {
-			bundledLocales.forEach(([locale, bundle]) => {
+describe('practiceTeamDiscussionTour (Teamberatung)', () => {
+	const tour = practiceTeamDiscussionTour;
+	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
+	const de = (key: string) => resolveKey(deTranslations, key) as string;
+
+	it('is a practice-only consultant topic tour of its own, version 1', () => {
+		expect(tour.id).toBe('consultant-team-discussion');
+		expect(tour.id).toBe(TEAM_DISCUSSION_TOUR_ID);
+		expect(tour.version).toBe(1);
+		expect(TEAM_DISCUSSION_TOUR_VERSION).toBe(1);
+		expect(tour.audiences).toEqual(['consultant']);
+		expect(tour.surface).toBe('frontend');
+		expect(tour.dismissible).toBe(false);
+		expect(tour.requiredTargetPolicy).toBe('stop');
+		// The guard may store its progress (the UserService allowlist must
+		// carry it as well).
+		expect([...PRACTICE_TOUR_IDS]).toContain(tour.id);
+		expect(practiceHostedTours).toContain(tour);
+		expect(frontendTours.map((t) => t.id)).not.toContain(tour.id);
+	});
+
+	it('pulls the team into an open enquiry and never accepts it', () => {
+		expect(
+			tour.steps.map((s) => [
+				s.id,
+				s.target,
+				s.advanceOn?.type === 'event'
+					? s.advanceOn.name
+					: (s.advanceOn?.type ?? null)
+			])
+		).toEqual([
+			['intro', '', null],
+			['open-enquiry', 'enquiry-list-item', 'click'],
+			[
+				'switch-on',
+				'session-menu-button',
+				PRACTICE_TOUR_EVENTS.teamChatSwitchedOn
+			],
+			['panel', 'team-discussion-panel', null],
+			[
+				'write',
+				'team-discussion-panel',
+				PRACTICE_TOUR_EVENTS.teamMessageSent
+			],
+			['reply', 'team-discussion-panel', null],
+			['participants', 'team-panel-participants', null],
+			['calls', 'team-panel-calls', null],
+			['notify', 'team-discussion-panel', null],
+			[
+				'switch-off',
+				'session-menu-button',
+				PRACTICE_TOUR_EVENTS.teamChatSwitchedOff
+			],
+			['done', '', null]
+		]);
+		expect(step('open-enquiry').route).toBe(PRACTICE_ENQUIRIES_ROUTE);
+		// Accepting closes the team chat (ADR-016): no step points at it.
+		expect(tour.steps.map((s) => s.target)).not.toContain(
+			'enquiry-accept-button'
+		);
+	});
+
+	it('starts and ends centered, and offers no Back after a switch or a send', () => {
+		expect(step('intro').placement).toBe('center');
+		expect(step('done').placement).toBe('center');
+		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
+			'panel',
+			'reply',
+			'done'
+		]);
+	});
+
+	it('lets the call buttons be used (simulated) and skips only the avatar stack where it is missing', () => {
+		expect(step('calls').interactive).toBe(true);
+		expect(step('calls').advanceOn).toBeUndefined();
+		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
+			'participants'
+		]);
+	});
+
+	it('is unavailable (no steps) where the Träger switched the team chat off', () => {
+		expect(tour.when).toEqual({ flag: 'featureTeamDiscussionEnabled' });
+		expect(resolveTourSteps(tour, TEAM_OFF)).toEqual([]);
+		expect(isPracticeTourAvailable(tour, {})).toBe(true);
+		expect(stepIds(resolveTourSteps(tour))).toHaveLength(11);
+	});
+
+	it('quotes the real labels, so the copy cannot drift from them', () => {
+		const label = (key: string) => `„${de(key)}“`;
+		expect(de(step('switch-on').contentKey)).toContain(label('app.menu'));
+		expect(de(step('switch-on').contentKey)).toContain(
+			label('teamDiscussion.switchOn.menu')
+		);
+		expect(de(step('switch-off').contentKey)).toContain(
+			label('teamDiscussion.switchOff.menu')
+		);
+		expect(de(step('switch-off').contentKey)).toContain(
+			label('teamDiscussion.switchOff.confirm.confirm')
+		);
+		expect(de(step('panel').contentKey)).toContain(
+			label('chatStage.panel.team.onlyMarker')
+		);
+		expect(de(step('notify').contentKey)).toContain(
+			label('notification.eventNotice.mention.title')
+		);
+		expect(de(step('notify').contentKey)).toContain(
+			label('notification.eventNotice.mention.open')
+		);
+		expect(de(step('write').contentKey)).toContain(
+			de('practiceScript.cast.colleague')
+		);
+	});
+
+	it('is named after the panel it opens, in every full locale', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
+				expect(resolveKey(bundle, tour.titleKey), locale).toBe(
+					resolveKey(bundle, 'chatStage.panel.team.title')
+				);
+			});
+	});
+
+	it('says up front that this practice is invented and nothing is sent', () => {
+		expect(de(step('intro').contentKey)).toMatch(
+			/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
+		);
+	});
+
+	it('ships its copy in every full locale, two sentences at most, and a sparse du-form overlay', () => {
+		bundledLocales
+			.filter(([locale]) => locale !== 'de@informal')
+			.forEach(([locale, bundle]) => {
 				keysOf(tour).forEach((key) => {
 					expect(
-						resolvesWithFallback(bundle, key),
-						`key ${key} unresolvable for ${locale}`
-					).toBe(true);
-				});
-			});
-		}
-	);
-
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s ships its copy natively in every full locale',
-		(_id, tour) => {
-			// de@informal is a sparse overlay by contract (#1101): only values
-			// that differ from `de`.
-			bundledLocales
-				.filter(([locale]) => locale !== 'de@informal')
-				.forEach(([locale, bundle]) => {
-					keysOf(tour).forEach((key) => {
-						expect(
-							typeof resolveKey(bundle, key),
-							`missing ${locale} key ${key}`
-						).toBe('string');
-					});
-				});
-		}
-	);
-
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s keeps the informal overlay sparse and complete where de says Sie',
-		(_id, tour) => {
-			keysOf(tour).forEach((key) => {
-				const de = resolveKey(deTranslations, key) as string;
-				expect(typeof de, `missing de key ${key}`).toBe('string');
-				const informal = resolveKey(deInformalTranslations, key);
-				if (informal !== undefined) {
-					expect(informal, `${key} duplicates de`).not.toBe(de);
-				}
-				if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(de)) {
-					expect(
-						typeof informal,
-						`${key} is formal in de but has no du-form`
+						typeof resolveKey(bundle, key),
+						`missing ${locale} key ${key}`
 					).toBe('string');
-				}
-			});
-		}
-	);
-
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s names itself an exercise and says up front that nothing is real',
-		(_id, tour) => {
-			const de = (key: string) =>
-				resolveKey(deTranslations, key) as string;
-			expect(de(tour.titleKey)).toMatch(/Übung/);
-			expect(de(tour.summaryKey)).toMatch(/erfunden/);
-			expect(de(tour.steps[0].contentKey)).toMatch(
-				/Übung.*erfunden.*nichts wird gesendet oder gespeichert/
-			);
-		}
-	);
-
-	it.each(practiceTours.map((t) => [t.id, t] as const))(
-		'%s keeps step intros short (two sentences at most)',
-		(_id, tour) => {
-			bundledLocales.forEach(([locale, bundle]) => {
-				tour.steps.forEach((step) => {
-					const text = resolveKey(bundle, step.contentKey);
-					if (typeof text !== 'string') {
-						return;
-					}
-					const sentences = text
-						.split(/(?<=[.!?。።])\s+/)
-						.filter(Boolean);
-					expect(
-						sentences.length,
-						`${locale} ${step.contentKey} has ${sentences.length} sentences`
-					).toBeLessThanOrEqual(2);
 				});
 			});
-		}
-	);
+		bundledLocales.forEach(([locale, bundle]) =>
+			tour.steps.forEach((s) => {
+				const text = resolveKey(bundle, s.contentKey);
+				if (typeof text !== 'string') return;
+				expect(
+					text.split(/(?<=[.!?。።])\s+/).filter(Boolean).length,
+					`${locale} ${s.contentKey}`
+				).toBeLessThanOrEqual(2);
+			})
+		);
+		keysOf(tour).forEach((key) => {
+			const deText = resolveKey(deTranslations, key) as string;
+			const informal = resolveKey(deInformalTranslations, key);
+			if (informal !== undefined) {
+				expect(informal, `${key} duplicates de`).not.toBe(deText);
+			}
+			if (/\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/.test(deText)) {
+				expect(
+					typeof informal,
+					`${key} is formal in de but has no du-form`
+				).toBe('string');
+			}
+		});
+	});
+
+	it('says "advice seeker" in English, never "help seeker"', () => {
+		const english = keysOf(tour)
+			.map((key) => resolveKey(enTranslations, key) as string)
+			.join(' ');
+		expect(english).toMatch(/advice seeker/);
+		expect(english).not.toMatch(/help seeker/i);
+	});
 });

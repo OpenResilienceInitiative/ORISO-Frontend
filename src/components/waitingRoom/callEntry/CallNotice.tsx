@@ -56,7 +56,7 @@ export const CallNotice = ({
 					'height': 72,
 					'borderRadius': '50%',
 					'bgcolor': registrationMd3.surfaceContainer,
-					'color': registrationMd3.primary,
+					'color': registrationMd3.primaryText,
 					'display': 'flex',
 					'alignItems': 'center',
 					'justifyContent': 'center',
@@ -71,8 +71,7 @@ export const CallNotice = ({
 					...registrationScreenTitleSx,
 					mt: compact ? 2 : 3,
 					...(compact && {
-						fontSize:
-							'calc(1.125rem * var(--oriso-personal-text-scale, 1))',
+						fontSize: '1.125rem',
 						lineHeight: 1.333
 					})
 				}}
@@ -84,8 +83,7 @@ export const CallNotice = ({
 					...registrationScreenIntroSx,
 					mt: 1.5,
 					...(compact && {
-						fontSize:
-							'calc(1rem * var(--oriso-personal-text-scale, 1))',
+						fontSize: '1rem',
 						lineHeight: 1.5
 					})
 				}}
@@ -102,9 +100,7 @@ export const CallNotice = ({
 						'maxWidth': 420,
 						'pl': 3,
 						'color': registrationMd3.onSurface,
-						'fontSize': compact
-							? 'calc(0.9375rem * var(--oriso-personal-text-scale, 1))'
-							: 15,
+						'fontSize': compact ? '0.9375rem' : 15,
 						'lineHeight': 1.6,
 						'& li + li': { mt: 1 }
 					}}

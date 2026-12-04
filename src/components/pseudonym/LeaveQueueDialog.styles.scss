@@ -24,8 +24,8 @@
 	justify-content: center;
 	padding: 24px;
 	box-sizing: border-box;
-	background: rgba(255, 255, 255, 0.8);
-	backdrop-filter: blur(2px);
+	background: var(--oriso-scrim);
+	backdrop-filter: blur(var(--oriso-scrim-blur));
 }
 
 .leaveQueueDialog__card {
@@ -37,7 +37,7 @@
 	max-width: 560px;
 	padding: 32px;
 	border-radius: 18px;
-	background: #ffffff;
+	background: var(--m3-surface-container-lowest, #ffffff);
 	box-shadow:
 		0 4px 8px 3px rgba(0, 0, 0, 0.08),
 		0 1px 3px 0 rgba(0, 0, 0, 0.18);
@@ -66,6 +66,10 @@
 	font-weight: 600;
 	line-height: 30px;
 	color: #1c1b1f;
+
+	html[data-oriso-personal-scheme='dark'] & {
+		color: var(--m3-on-surface, #e4e2e2);
+	}
 }
 
 .leaveQueueDialog__body {
@@ -144,7 +148,7 @@
 
 .leaveQueueDialog__btnPrimary {
 	background: var(--m3-primary-container, #cc1e1c);
-	color: var(--m3-on-primary, #ffffff);
+	color: var(--m3-on-primary-container, #ffffff);
 }
 
 .leaveQueueDialog__btnSecondary {

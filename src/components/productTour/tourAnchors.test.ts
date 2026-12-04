@@ -145,6 +145,51 @@ const anchorContract: Array<{
 		sourceFile: 'conversationCreate/CreateConversationView.tsx',
 		expected: /tourTarget="groupchat-topic-picker"/
 	},
+	// The Gesprächskreis practice flow (FE#2545).
+	{
+		anchor: 'groupchat-circle-create',
+		sourceFile: 'conversationCreate/circle/CircleSettingsView.tsx'
+	},
+	{
+		// The circle settings card: the configure step's spotlight.
+		anchor: 'groupchat-circle-settings',
+		sourceFile: 'conversationCreate/circle/CircleSettingsView.tsx',
+		expected: /tourTarget="groupchat-circle-settings"/
+	},
+	{
+		// The first group row of the counsellor's own list.
+		anchor: 'groupchat-list-item',
+		sourceFile: 'sessionsListItem/SessionListItemComponent.tsx',
+		expected: /index === 0 \? 'groupchat-list-item'/
+	},
+	{
+		// The moderator's start in the circle's waiting room only.
+		anchor: 'groupchat-start-button',
+		sourceFile: 'groupChat/JoinGroupChatView.tsx',
+		expected: /canStartChat\s*\?\s*'groupchat-start-button'/
+	},
+	{
+		// The desktop "Weitere Funktionen" trigger only: the practice flows
+		// name the flyout rows in their text (FE#2545).
+		anchor: 'session-menu-button',
+		sourceFile: 'sessionMenu/SessionMenu.tsx',
+		expected: /id="iconH"\s*data-tour-target="session-menu-button"/
+	},
+	{
+		// Chat-Info: who is in the circle, with role badges.
+		anchor: 'groupchat-info-participants',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "QR-Code anzeigen" and "Einladungs-Link kopieren".
+		anchor: 'groupchat-info-invite',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
+	{
+		// Chat-Info: "Bearbeiten" of the room settings.
+		anchor: 'groupchat-info-edit',
+		sourceFile: 'groupChat/chatInfoM3/GroupChatInfoM3.tsx'
+	},
 	// Profile section cards: `tourTarget` in the route files.
 	{
 		anchor: 'profile-public',
@@ -212,6 +257,14 @@ const anchorContract: Array<{
 		sourceFile: 'calendar/CalendarLinksSection.tsx'
 	},
 	{
+		// "Als Nächstes" (FE#2545, the practice cancel step): both of its
+		// renderings, the future zone and the narrow column's list.
+		anchor: 'calendar-upcoming',
+		sourceFile: 'calendar/CalendarSidebar.tsx',
+		expected:
+			/data-tour-target="calendar-upcoming"[\s\S]*data-tour-target="calendar-upcoming"/
+	},
+	{
 		anchor: 'supervision-panel',
 		sourceFile: 'session/SessionItemComponent.tsx',
 		expected: /data-tour-target="supervision-panel"/
@@ -228,6 +281,23 @@ const anchorContract: Array<{
 		anchor: 'profile-overview',
 		sourceFile: 'profile/Profile.tsx'
 	},
+	// The Einführung, watch-only and as practice (FE#2545): the Anfragen and
+	// "Meine Beratungen" lists and the real "Archiv" chip.
+	{
+		anchor: 'consultant-enquiries-list',
+		sourceFile: 'sessionsList/SessionsList.tsx',
+		expected:
+			/type === SESSION_LIST_TYPES\.ENQUIRY\s*\?\s*'consultant-enquiries-list'/
+	},
+	{
+		anchor: 'consultant-sessions-list',
+		sourceFile: 'sessionsList/SessionsList.tsx',
+		expected: /:\s*'consultant-sessions-list'/
+	},
+	{
+		anchor: 'sessions-archive-tab',
+		sourceFile: 'sessionsList/SessionsListToolbar.tsx'
+	},
 	// Settings cards: anchored inside each card's own component, so the
 	// card shell stays untouched. The three notification variants share one
 	// anchor; only one of them renders the first match.
@@ -241,7 +311,10 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-recovery',
-		sourceFile: 'profile/SecurityPrivacySettings.tsx'
+		sourceFile: 'profile/SecurityPrivacySettings.tsx',
+		// #2558: only while the card shows (password seal: when needed).
+		expected:
+			/data-tour-target=\{\s*showRecovery \? 'settings-recovery' : undefined\s*\}/
 	},
 	{
 		anchor: 'settings-delete-account',
@@ -257,11 +330,53 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'settings-notifications',
-		sourceFile: 'profile/BrowserNotifications/index.tsx'
+		sourceFile: 'profile/BrowserNotifications/index.tsx',
+		// #2558: inside the counsellor's card that card carries it.
+		expected:
+			/data-tour-target=\{\s*embedded \? undefined : 'settings-notifications'\s*\}/
+	},
+	{
+		anchor: 'settings-notifications',
+		sourceFile: 'profile/NotificationsCard.tsx'
 	},
 	{
 		anchor: 'settings-display',
 		sourceFile: '../features/menu-effects/MenuEffectsSettings.tsx'
+	},
+	// FE#2545: the Supervision topic tour.
+	{
+		anchor: 'sessions-supervision-chip',
+		sourceFile: 'sessionsList/SessionsListToolbar.tsx',
+		expected: /tourTarget: 'sessions-supervision-chip'/
+	},
+	{
+		anchor: 'session-supervision-indicator',
+		sourceFile: 'sessionsListItem/SupervisionIconButton.tsx'
+	},
+	{
+		anchor: 'supervision-panel-menu',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /menuTourTarget="supervision-panel-menu"/
+	},
+	{
+		anchor: 'supervision-book-appointment',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /'tourTarget': 'supervision-book-appointment'/
+	},
+	{
+		anchor: 'supervision-appointment-dialog',
+		sourceFile: 'supervisionPanel/SupervisorAppointmentDialog.tsx'
+	},
+	// The Teamberatung practice tour.
+	{
+		anchor: 'team-panel-participants',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /participantsTourTarget="team-panel-participants"/
+	},
+	{
+		anchor: 'team-panel-calls',
+		sourceFile: 'session/SessionItemComponent.tsx',
+		expected: /callsTourTarget="team-panel-calls"/
 	}
 ];
 
@@ -282,6 +397,18 @@ const passThroughContract: Array<{ sourceFile: string; expected: RegExp }> = [
 	{
 		sourceFile: 'displayFilter/FilterChip.tsx',
 		expected: /data-tour-target=\{tourTarget\}/
+	},
+	{
+		// The Supervision ⋮ and its rows (FE#2545).
+		sourceFile: 'chatStage/PanelCallActions.tsx',
+		expected:
+			/data-tour-target=\{menuTourTarget\}[\s\S]*data-tour-target=\{item\.tourTarget\}/
+	},
+	{
+		// Scoped to the `PaperProps` block: the anchor must land on the
+		// dialog surface, not only on the prop binding near the top.
+		sourceFile: 'm3Dialog/M3Dialog.tsx',
+		expected: /PaperProps=\{\{[\s\S]*?'data-tour-target': tourTarget\s*\}\}/
 	},
 	{
 		// The toolbar binds each chip's configured anchor to the shared chip.
@@ -307,6 +434,24 @@ const passThroughContract: Array<{ sourceFile: string; expected: RegExp }> = [
 	{
 		sourceFile: 'profile/ProfileCardList.tsx',
 		expected: /tourTarget=\{element\.tourTarget\}/
+	},
+	{
+		// The waiting room's main action (FE#2545).
+		sourceFile: 'registrationFooter/RegistrationFooter.tsx',
+		expected: /data-tour-target=\{primary\.tourTarget\}/
+	},
+	{
+		sourceFile: 'groupChat/entryRoom/GroupWaitingRoom.tsx',
+		expected: /tourTarget: primaryTourTarget/
+	},
+	{
+		// The side panel's avatar stack (the Teamberatung tour).
+		sourceFile: 'chatStage/PanelHeader.tsx',
+		expected: /tourTarget=\{participantsTourTarget\}/
+	},
+	{
+		sourceFile: 'message/ParticipantAvatarStack.tsx',
+		expected: /data-tour-target=\{tourTarget\}/
 	}
 ];
 

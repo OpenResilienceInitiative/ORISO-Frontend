@@ -10,6 +10,7 @@
  * "Verschieben".
  */
 import * as React from 'react';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -203,6 +204,11 @@ export interface CalendarViewProps {
 	) => void;
 	onProposalOpen?: (proposal: MoveProposal, anchor: MenuAnchor) => void;
 	/**
+	 * FE#2597 *34 (Frank, 30 Nov): a list row carries "Zum Chat" as its own
+	 * button; the page says per entry whether it has a chat to open.
+	 */
+	chatOf?: (entry: CalendarEntry) => (() => void) | undefined;
+	/**
 	 * A colleague band was clicked or tapped: the page opens who is busy
 	 * with what (Frank *16.2). Without it the click explains the band in
 	 * the tooltip, as hovering does.
@@ -326,9 +332,20 @@ const atMinutes = (day: Date, minutes: number) =>
 		minutes % 60
 	);
 
-/** Where a grip at HH:mm sits in its day column. */
-const gripTop = (time: string, first: number, last: number) =>
-	`${(Math.min(last, Math.max(first, minutesOf(time))) - first) / ((last - first) / 100)}%`;
+/**
+ * Where a grip at HH:mm sits in its day column, in pixels from the first
+ * time-slot row. The rows are `slotPx` tall per half hour; the column can
+ * be taller than the rows (a large screen or a far-out zoom stretches it
+ * to the box), so a share of the column height would drift below the
+ * grid lines.
+ */
+export const gripTop = (
+	time: string,
+	first: number,
+	last: number,
+	slotPx: number
+) =>
+	`${((Math.min(last, Math.max(first, minutesOf(time))) - first) / 30) * slotPx}px`;
 
 /** YYYY-MM-DD as the local midnight. */
 const dayOfKey = (key: string) => {
@@ -336,18 +353,45 @@ const dayOfKey = (key: string) => {
 	return new Date(year, month - 1, date);
 };
 
-/** The day column a grip sits in (FullCalendar's time-grid cell). */
-const measureColumn =
+/**
+ * The vertical extent of the time-slot rows (`[data-time]`) of the grid a
+ * day column belongs to: the nearest ancestor that holds them.
+ */
+const slotRowsExtent = (
+	column: HTMLElement
+): { top: number; bottom: number } | null => {
+	for (let node = column.parentElement; node; node = node.parentElement) {
+		const rows = node.querySelectorAll<HTMLElement>('[data-time]');
+		if (!rows.length) continue;
+		let top = Infinity;
+		let bottom = -Infinity;
+		rows.forEach((row) => {
+			const rect = row.getBoundingClientRect();
+			top = Math.min(top, rect.top);
+			bottom = Math.max(bottom, rect.bottom);
+		});
+		return bottom > top ? { top, bottom } : null;
+	}
+	return null;
+};
+
+/**
+ * The day column a grip sits in (FullCalendar's time-grid cell), measured
+ * against the time-slot rows: the column may reach below the last row,
+ * and that empty space holds no minutes.
+ */
+export const measureColumn =
 	(firstMinute: number, lastMinute: number) =>
 	(grip: HTMLElement): GripGeometry | null => {
 		const column = grip.closest<HTMLElement>('[role="cell"][data-date]');
 		if (!column) return null;
 		const rect = column.getBoundingClientRect();
+		const rows = slotRowsExtent(column);
 		return {
-			top: rect.top,
+			top: rows ? rows.top : rect.top,
 			left: rect.left,
 			width: rect.width,
-			height: rect.height,
+			height: rows ? rows.bottom - rows.top : rect.height,
 			firstMinute,
 			lastMinute
 		};
@@ -491,6 +535,7 @@ export const CalendarView = ({
 	onSelectDays,
 	onEntryOpen,
 	onProposalOpen,
+	chatOf,
 	onBandOpen,
 	selectedBand,
 	onEntryMove,
@@ -874,6 +919,9 @@ export const CalendarView = ({
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
 			!viewType.startsWith('list');
+		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
+		const listRow = viewType.startsWith('list');
+		const openChat = listRow && !proposal ? chatOf?.(entry) : undefined;
 		const body = (
 			<>
 				<span className="calEntry__line">
@@ -911,6 +959,43 @@ export const CalendarView = ({
 				)}
 			</>
 		);
+		if (listRow)
+			return (
+				<span className="calEntry__inner calEntry__inner--listRow">
+					{/* The row's control: its click reaches the row, which
+					    opens the entry; Enter does the same. */}
+					<button
+						type="button"
+						className="calEntry__listOpen"
+						aria-label={ariaLabelOf(entry, proposal)}
+					>
+						<span className="calEntry__listTime">
+							{info.event.allDay || !start || !end
+								? t('calendar.list.allDay')
+								: timeRange(start, end)}
+						</span>
+						<span className="calEntry__listBody">{body}</span>
+					</button>
+					{openChat && (
+						<button
+							type="button"
+							className="calEntry__chatButton"
+							data-cy="calendar-entry-chat"
+							aria-label={t('calendar.list.chatFor', {
+								name: info.event.title
+							})}
+							onClick={(event) => {
+								/* The row itself opens the entry. */
+								event.stopPropagation();
+								openChat();
+							}}
+						>
+							<ChatBubbleOutlineIcon aria-hidden />
+							{t('calendar.entryMenu.chat')}
+						</button>
+					)}
+				</span>
+			);
 		return lead ? (
 			<span className="calEntry__inner calEntry__inner--lead">
 				{avatar}
@@ -1042,6 +1127,7 @@ export const CalendarView = ({
 	const eventDidMount = (info: {
 		el: HTMLElement;
 		event: { extendedProps: unknown };
+		view?: { type: string };
 	}) => {
 		const { entry, proposal } = propsOf(info);
 		if (!entry) return;
@@ -1049,6 +1135,15 @@ export const CalendarView = ({
 		info.el.dataset.owner = entry.ownerId;
 		info.el.dataset.facet = facetOf(entry);
 		if (proposal) info.el.dataset.proposalId = proposal.id;
+		/* FE#2597 *34: a list row holds two buttons (open, "Zum Chat"), so
+		   the row itself is no control: no nested buttons. */
+		if (info.view?.type.startsWith('list')) {
+			info.el.dataset.listRow = 'true';
+			info.el.removeAttribute('role');
+			info.el.removeAttribute('tabindex');
+			info.el.removeAttribute('aria-label');
+			return;
+		}
 		if (!info.el.hasAttribute('tabindex')) info.el.tabIndex = 0;
 		info.el.setAttribute('aria-label', ariaLabelOf(entry, proposal));
 	};
@@ -1070,7 +1165,7 @@ export const CalendarView = ({
 				const entry = proposalId
 					? found?.entry
 					: byId.get(`${el.dataset.owner}/${el.dataset.entryId}`);
-				if (!entry) return;
+				if (!entry || el.dataset.listRow) return;
 				const name = ariaLabelOf(entry, found?.proposal);
 				if (el.getAttribute('aria-label') !== name)
 					el.setAttribute('aria-label', name);
@@ -1277,7 +1372,7 @@ export const CalendarView = ({
 	return (
 		<div
 			ref={gridRef}
-			className={`calendarView${compact ? ' calendarView--compact' : ''}`}
+			className={`calendarView${compact ? ' calendarView--compact' : ''}${view === 'list' ? ' calendarView--list' : ''}`}
 			data-testid="calendar-view"
 			onMouseOver={showPeek}
 			onMouseLeave={() => setPeek(null)}
@@ -1324,7 +1419,8 @@ export const CalendarView = ({
 					initialDate={initialDate ?? now}
 					now={now}
 					headerToolbar={false}
-					height="100%"
+					// #2597: the list is as tall as its days, not the box.
+					height={view === 'list' ? 'auto' : '100%'}
 					firstDay={1}
 					nowIndicator
 					allDaySlot
@@ -1405,7 +1501,8 @@ export const CalendarView = ({
 										top: gripTop(
 											time,
 											firstMinute,
-											lastMinute
+											lastMinute,
+											slotPx
 										)
 									}}
 								/>

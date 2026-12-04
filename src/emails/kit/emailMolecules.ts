@@ -85,10 +85,17 @@ export const emailAuthoredProse = (html: string): string =>
  * The tinted label/value panel: appointment details, the assigned request, the
  * user name to keep. Stacks to one column below the mobile breakpoint.
  */
-export const emailDataPanel = (rows: EmailDataRow[]): string => {
-	const body = rows
-		.map((row, index) => emailDataRowMarkup(row, { first: index === 0 }))
-		.join('');
+export const emailDataPanel = (
+	rows: EmailDataRow[],
+	/** Rows appended as they are, e.g. a list header and a sender's row slot. */
+	extraRows = ''
+): string => {
+	const body =
+		rows
+			.map((row, index) =>
+				emailDataRowMarkup(row, { first: index === 0 })
+			)
+			.join('') + extraRows;
 	return emailBlock(
 		'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ' +
 			`bgcolor="${emailColor.surfaceMuted}" style="border-collapse:separate;background-color:${emailColor.surfaceMuted};` +

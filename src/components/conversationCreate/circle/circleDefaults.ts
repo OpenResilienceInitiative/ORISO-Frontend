@@ -1,5 +1,10 @@
 import { GroupChatSeriesFieldsValue } from '../../groupChat/GroupChatSeriesFields';
 import { GroupChatAuthorContentDraft } from '../../groupChat/groupChatAuthorContent';
+import { isPracticeMode } from '../../../practice/practiceMode';
+import {
+	getValidDateFormatForSelectedDate,
+	getValidTimeFormatForSelectedTime
+} from '../../groupChat/createChatHelpers';
 
 /**
  * Persistence for the Gesprächskreis settings (Figma flow 8482-30552):
@@ -101,7 +106,9 @@ export const saveCircleDefaults = (
 	agencyId: number | null,
 	defaults: CircleDefaults
 ): void => {
-	if (agencyId === null) {
+	// A practice circle (FE#2545) must not become the real next default:
+	// practice state lives in memory only.
+	if (agencyId === null || isPracticeMode()) {
 		return;
 	}
 	const storage = getStorage();
@@ -114,3 +121,28 @@ export const saveCircleDefaults = (
 		// Quota or privacy mode: defaults are a convenience, never a blocker.
 	}
 };
+
+/**
+ * The first series fields of a circle form. Order per field: the prefill
+ * (duplicate or edit keeps its own values), then for the format the
+ * counsellor's favourite (#2558 E3, beats "as last time"), then this
+ * agency's last entries, then the built-in default.
+ */
+export const buildSeriesDefaults = (
+	prefill?: Partial<GroupChatSeriesFieldsValue>,
+	stored?: CircleDefaults | null,
+	favouriteFormat?: GroupChatSeriesFieldsValue['modality'] | null
+): GroupChatSeriesFieldsValue => ({
+	startDate:
+		prefill?.startDate || getValidDateFormatForSelectedDate(new Date()),
+	startTime:
+		prefill?.startTime || getValidTimeFormatForSelectedTime(new Date()),
+	duration: prefill?.duration ?? stored?.series.duration ?? 60,
+	repeatCount: prefill?.repeatCount ?? stored?.series.repeatCount ?? 1,
+	interval: prefill?.interval ?? stored?.series.interval ?? 'WEEKLY',
+	modality:
+		prefill?.modality ??
+		favouriteFormat ??
+		stored?.series.modality ??
+		'TEXT'
+});

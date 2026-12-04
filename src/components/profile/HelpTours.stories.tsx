@@ -22,14 +22,18 @@ import {
 	TenantContext
 } from '../../globalState';
 import { config } from '../../resources/scripts/config';
-import { consultantWalkthroughTour } from '../productTour/tourDefinitions';
+import {
+	consultantMailCounsellingTour,
+	consultantWalkthroughTour
+} from '../productTour/tourDefinitions';
 import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
 import { APP_ORISO_FIGMA_URL } from '../storybookDesignLinks';
 
-type ProgressFixture = Pick<
+type ProgressFixture = (Pick<
 	ITutorialProgressItem,
 	'tourId' | 'tourVersion' | 'surface' | 'status'
->[];
+> &
+	Pick<Partial<ITutorialProgressItem>, 'completedAt'>)[];
 
 interface StageOptions {
 	/** Platform master switch (`settings.enableWalkthrough`). */
@@ -40,6 +44,8 @@ interface StageOptions {
 	practiceArea?: boolean;
 	/** Tenant-level feature gate. */
 	supervision?: boolean;
+	/** Tenant gate for one-on-one supervision (the Supervision practice case). */
+	oneOnOne?: boolean;
 	progress?: ProgressFixture;
 	/** Render as an advice seeker instead of a counsellor (FE#2340). */
 	asker?: boolean;
@@ -200,7 +206,9 @@ const renderStage = (options: StageOptions) => () => (
 									tenant: {
 										settings: {
 											featureSupervisionEnabled:
-												options.supervision ?? true
+												options.supervision ?? true,
+											featureSupervisionOneOnOneChatsEnabled:
+												options.oneOnOne ?? true
 										}
 									}
 								} as never
@@ -375,7 +383,7 @@ export const OnWithCompletedTour: Story = {
 		...desktop.parameters,
 		docs: {
 			description: {
-				story: 'The completed intro does not start again on its own. The list offers "Neu starten" instead.'
+				story: 'The completed intro does not start again on its own. The list offers "Nochmal starten" instead.'
 			}
 		}
 	},
@@ -383,6 +391,9 @@ export const OnWithCompletedTour: Story = {
 		await expect(
 			await canvas.findByText('Abgeschlossen')
 		).toBeInTheDocument();
+		await expect(
+			canvas.getByRole('button', { name: 'Nochmal starten' })
+		).toBeVisible();
 	}
 };
 
@@ -442,13 +453,13 @@ export const PhoneOn: Story = {
 };
 
 export const PracticeCardsOn: Story = {
-	name: 'Practice cards on, personal switch off · desktop',
+	name: 'Practice area on, personal switch off · desktop',
 	...desktop,
 	parameters: {
 		...desktop.parameters,
 		docs: {
 			description: {
-				story: 'With the release flag `enablePracticeArea` on, the practice flows (#1622) join the introduction inside the same outer My tours card, marked "Übung". Start works with the personal switch off.'
+				story: 'With the release flag `enablePracticeArea` on, the practice runs from the tour cards themselves (FE#2545): the Einführung starts as practice with a practice enquiry, Supervision exists only as practice. There are no separate "Übung:" cards any more. Start works with the personal switch off.'
 			}
 		}
 	},
@@ -479,22 +490,38 @@ export const PracticeCardsOn: Story = {
 		await expect(
 			await learning.findByRole('heading', { name: 'Mail-Beratung' })
 		).toBeVisible();
+		// FE#2545: no practice cards; the Einführung starts from its card.
 		await expect(
-			await learning.findAllByRole('button', { name: 'Übung starten' })
-		).toHaveLength(2);
+			learning.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
 		await expect(
-			await learning.findByRole('heading', { name: 'Übungsbereich' })
-		).toBeVisible();
-		for (const button of await canvas.findAllByRole('button', {
-			name: 'Übung starten'
-		})) {
-			await expect(button).toBeEnabled();
+			learning.queryByRole('heading', { name: 'Übungsbereich' })
+		).toBeNull();
+		await expect(
+			learning.queryByRole('heading', { name: /^Übung:/ })
+		).toBeNull();
+		await expect(
+			within(
+				learning
+					.getByRole('heading', { name: 'Einführung' })
+					.closest('li')!
+			).getByRole('button', { name: 'Starten' })
+		).toBeEnabled();
+		// FE#2545: Supervision exists only as practice; on the desktop it
+		// starts from its topic card.
+		const supervision = learning
+			.getByRole('heading', { name: 'Supervision' })
+			.closest('li')!;
+		if (window.innerWidth >= 1200) {
+			await expect(
+				within(supervision).getByRole('button', { name: 'Starten' })
+			).toBeEnabled();
 		}
 	}
 };
 
 export const PracticeCardsPhone: Story = {
-	name: 'Practice cards on · phone 390',
+	name: 'Practice area on · phone 390',
 	...phone('/profile/hilfe/rundgaenge'),
 	render: renderStage({ practiceArea: true }),
 	play: async ({ canvas, canvasElement }) => {
@@ -506,17 +533,35 @@ export const PracticeCardsPhone: Story = {
 			within(card).getByRole('switch', { name: SWITCH_NAME })
 		).toBeInTheDocument();
 		await expect(within(card).getByText(SWITCH_NAME)).toBeVisible();
+		// FE#2545: no practice cards; the Einführung still starts on a phone
+		// (its watch-only rendering runs there).
 		await expect(
-			await within(card).findAllByRole('button', {
-				name: 'Übung starten'
-			})
-		).toHaveLength(2);
-		if (window.innerWidth < 900) {
-			for (const button of within(card).getAllByRole('button', {
-				name: 'Übung starten'
-			})) {
-				await expect(button).toBeDisabled();
-			}
+			within(card).queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
+		await expect(
+			within(
+				within(card)
+					.getByRole('heading', { name: 'Einführung' })
+					.closest('li')!
+			).getByRole('button', { name: 'Starten' })
+		).toBeEnabled();
+		// FE#2545: Supervision is a topic tour of the list, not a card, and
+		// exists only as practice: below its width, a hint and no start.
+		const supervision = within(card)
+			.getByRole('heading', { name: 'Supervision' })
+			.closest('li')!;
+		await expect(supervision).toBeVisible();
+		if (window.innerWidth < 1200) {
+			await expect(
+				within(supervision).getByRole('button', { name: 'Starten' })
+			).toBeDisabled();
+			await expect(
+				within(supervision).getByText(
+					window.innerWidth < 900
+						? 'Bitte üben Sie am Computer.'
+						: 'Bitte vergrößern Sie das Browserfenster für diese Übung.'
+				)
+			).toBeVisible();
 		}
 		await expectBottomNavigation(canvasElement);
 	}
@@ -528,19 +573,37 @@ export const PracticeSupervisionOff: Story = {
 	render: renderStage({ practiceArea: true, supervision: false }),
 	play: async ({ canvas }) => {
 		await expect(
-			await canvas.findByRole('heading', {
-				name: 'Übung: Anfrage annehmen'
-			})
+			await canvas.findByRole('heading', { name: 'Einführung' })
 		).toBeVisible();
 		await expect(
-			canvas.queryByRole('heading', {
-				name: 'Übung: Supervision hinzufügen'
-			})
+			canvas.queryByRole('heading', { name: 'Supervision' })
 		).toBeNull();
 		// Topic tours are listed below the introduction again (FE#2340).
 		await expect(
 			await canvas.findByRole('heading', { name: 'Mail-Beratung' })
 		).toBeVisible();
+	}
+};
+
+export const PracticeSupervisionOneOnOneOff: Story = {
+	name: 'Supervision hidden without one-on-one supervision',
+	...desktop,
+	parameters: {
+		...desktop.parameters,
+		docs: {
+			description: {
+				story: 'FE#2545: the Supervision tour exists only as practice, and its practice case is a one-on-one chat. Where the tenant switched one-on-one supervision off, the card is hidden.'
+			}
+		}
+	},
+	render: renderStage({ practiceArea: true, oneOnOne: false }),
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByRole('heading', { name: 'Einführung' })
+		).toBeVisible();
+		await expect(
+			canvas.queryByRole('heading', { name: 'Supervision' })
+		).toBeNull();
 	}
 };
 
@@ -565,5 +628,114 @@ export const AdviceSeeker: Story = {
 		await expect(
 			canvas.queryByRole('button', { name: 'Übung starten' })
 		).toBeNull();
+	}
+};
+
+const LAUNCHER_SWITCH = 'Rundgang-Knopf anzeigen';
+const AUTO_HIDE =
+	'Der Knopf „?“ blendet sich von selbst aus, solange ein Gespräch offen ist, ein Rundgang läuft oder die Anrufleiste zu sehen ist.';
+const HIDDEN_KEY = 'oriso.tourLauncher.hidden.sb-counsellor';
+
+/** FE#2545: hidden from the "?" menu; Help is where it comes back. */
+export const Hidden: Story = {
+	name: '"?" hidden · switch off · desktop',
+	...desktop,
+	render: renderStage({ ownSwitch: false }),
+	beforeEach: () => {
+		window.localStorage.setItem(HIDDEN_KEY, 'true');
+		return () => window.localStorage.removeItem(HIDDEN_KEY);
+	},
+	parameters: {
+		...desktop.parameters,
+		docs: {
+			description: {
+				story: 'After "Hilfe-Button ausblenden" in the "?" menu the switch here is off. One sentence says when the "?" also hides on its own. The tours stay listed.'
+			}
+		}
+	},
+	play: async ({ canvas }) => {
+		const toggle = await canvas.findByRole('switch', {
+			name: LAUNCHER_SWITCH
+		});
+		await expect(toggle).not.toBeChecked();
+		const preference = within(
+			toggle.closest(
+				'[data-testid="tour-launcher-switch"]'
+			) as HTMLElement
+		);
+		await expect(preference.getByText(AUTO_HIDE)).toBeVisible();
+		await expect(
+			await canvas.findByRole('heading', { name: 'Mail-Beratung' })
+		).toBeVisible();
+		// Switching it on brings the "?" back.
+		await userEvent.click(toggle);
+		await waitFor(() => expect(toggle).toBeChecked());
+		await expect(window.localStorage.getItem(HIDDEN_KEY)).toBeNull();
+		await expect(preference.getByText(AUTO_HIDE)).toBeVisible();
+	}
+};
+
+/** A screenshot state of `Hidden`, without switching back on. */
+export const HiddenStill: Story = {
+	name: '"?" hidden · switch off (screenshot) · desktop',
+	...desktop,
+	render: renderStage({ ownSwitch: false }),
+	beforeEach: Hidden.beforeEach,
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByRole('switch', { name: LAUNCHER_SWITCH })
+		).not.toBeChecked();
+		await expect(canvas.getByText(AUTO_HIDE)).toBeVisible();
+	}
+};
+
+export const CompletedTours: Story = {
+	name: 'Completed tours with dates · desktop',
+	...desktop,
+	render: renderStage({
+		ownSwitch: false,
+		progress: [
+			{
+				tourId: consultantWalkthroughTour.id,
+				tourVersion: consultantWalkthroughTour.version,
+				surface: 'frontend',
+				status: 'completed',
+				completedAt: '2026-07-07T10:00:00Z'
+			},
+			{
+				tourId: consultantMailCounsellingTour.id,
+				tourVersion: consultantMailCounsellingTour.version,
+				surface: 'frontend',
+				status: 'completed'
+			}
+		]
+	}),
+	parameters: {
+		...desktop.parameters,
+		docs: {
+			description: {
+				story: 'FE#2545: a completed tour shows a check mark and "Abgeschlossen am <Datum>" (only "Abgeschlossen" without a date from the server), and "Nochmal starten".'
+			}
+		}
+	},
+	play: async ({ canvas }) => {
+		const dated = await canvas.findByText('Abgeschlossen am 7. Juli 2026');
+		await expect(dated).toBeVisible();
+		const datedCard = within(dated.closest('li') as HTMLElement);
+		await expect(
+			datedCard.getByTestId('tour-completed-icon')
+		).toBeInTheDocument();
+		await expect(
+			datedCard.getByRole('button', { name: 'Nochmal starten' })
+		).toBeVisible();
+		const undatedCard = within(
+			canvas
+				.getByRole('heading', { name: 'Mail-Beratung' })
+				.closest('li') as HTMLElement
+		);
+		await expect(undatedCard.getByText('Abgeschlossen')).toBeVisible();
+		await expect(
+			undatedCard.getByTestId('tour-completed-icon')
+		).toBeInTheDocument();
 	}
 };

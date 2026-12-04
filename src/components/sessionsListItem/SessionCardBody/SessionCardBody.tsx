@@ -1,9 +1,10 @@
 import * as React from 'react';
 import clsx from 'clsx';
 import {
+	cardRem,
 	SESSION_CARD_GEOMETRY,
 	SessionCardGeometry,
-	sessionCardBodyHeight,
+	sessionCardBodyHeightCss,
 	sessionCardShapeOutside
 } from './sessionCardGeometry';
 import { useReservedTrailingWidth } from './useReservedTrailingWidth';
@@ -35,17 +36,21 @@ export const SessionCardBody = ({
 	geometry = SESSION_CARD_GEOMETRY
 }: SessionCardBodyProps) => {
 	const { bodyRef, trailingRef } = useReservedTrailingWidth();
+	// Line boxes are rem (they follow Profil → Anzeige → Textgröße), the
+	// avatar, insets and clearances stay px: in a narrow list column the
+	// preview keeps its width instead of being pushed into one word a line.
 	const style = {
 		'--card-avatar': `${geometry.avatar}px`,
 		'--card-avatar-width': `${geometry.avatarWidth ?? geometry.avatar}px`,
 		'--card-gap': `${geometry.gap}px`,
-		'--card-name-line': `${geometry.nameLine}px`,
-		'--card-preview-line': `${geometry.previewLine}px`,
+		'--card-name-line': cardRem(geometry.nameLine),
+		'--card-preview-line': cardRem(geometry.previewLine),
 		'--card-preview-lines': geometry.previewLines,
 		'--card-inset': `${geometry.inset}px`,
-		'--card-mark': `${geometry.mark}px`,
+		'--card-mark': cardRem(geometry.mark),
 		'--card-trailing-clearance': `${geometry.trailingClearance}px`,
-		'--card-body': `${sessionCardBodyHeight(geometry)}px`
+		'--card-name-clearance': `${geometry.nameClearance}px`,
+		'--card-body': sessionCardBodyHeightCss(geometry)
 	} as React.CSSProperties;
 
 	// FE#2182: with nothing under the name yet, the name is centred on the avatar.

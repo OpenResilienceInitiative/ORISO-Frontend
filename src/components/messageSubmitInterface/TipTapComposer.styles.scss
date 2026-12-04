@@ -31,16 +31,21 @@
 			border: none;
 			background: transparent;
 			border-radius: 6px;
-			color: var(--m3-secondary-container, #646d78);
+			color: var(--oriso-quiet-text, #646d78);
 			cursor: pointer;
 
 			&:hover {
 				background: #f2f2f2;
+
+				// An active button keeps its brand tint under the pointer.
+				html[data-oriso-personal-scheme='dark'] &:not(.is-active) {
+					background: var(--m3-surface-container-low, #1b1b1c);
+				}
 			}
 
 			&.is-active {
-				background: #f7d5d5;
-				color: var(--m3-primary-container, #cc1e1c);
+				background: var(--m3-primary-fixed, #f7d5d5);
+				color: var(--m3-on-primary-fixed-variant, #7e0006);
 			}
 		}
 	}
@@ -68,7 +73,7 @@
 			padding: 0;
 			outline: none;
 			word-break: break-word;
-			caret-color: var(--m3-primary-container, #cc1e1c);
+			caret-color: var(--oriso-primary-container-text, #cc1e1c);
 			box-sizing: border-box;
 
 			// The sender sees what the reader will get: same headings, lists,
@@ -125,7 +130,7 @@
 					&[data-color='#ffcdd2' i],
 					&[data-color='#b2f2bb' i],
 					&[data-color='#b3e5fc' i] {
-						color: var(--m3-on-secondary-fixed, #141c25) !important;
+						color: var(--oriso-on-pale-marker, #141c25) !important;
 					}
 				}
 			}

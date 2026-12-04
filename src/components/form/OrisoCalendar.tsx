@@ -54,7 +54,7 @@ const dayCellSx = {
 		backgroundColor: orisoDateTimeColors.hoverLayer
 	},
 	'&.orisoCalendarDay--outside': {
-		color: orisoDateTimeColors.disabledText
+		color: orisoDateTimeColors.onSurfaceVariant
 	},
 	'&.orisoCalendarDay--today': {
 		border: `1px solid ${orisoDateTimeColors.primary}`,
@@ -62,7 +62,7 @@ const dayCellSx = {
 	},
 	'&.orisoCalendarDay--selected, &.orisoCalendarDay--selected:hover': {
 		backgroundColor: orisoDateTimeColors.primary,
-		color: 'var(--m3-on-primary-container, #ffe2de)'
+		color: orisoDateTimeColors.onPrimarySelected
 	},
 	'&.Mui-disabled': {
 		color: orisoDateTimeColors.disabledText
@@ -75,7 +75,7 @@ const dayCellSx = {
 	 */
 	'&.orisoCalendarDay--selected.Mui-disabled': {
 		backgroundColor: orisoDateTimeColors.primary,
-		color: 'var(--m3-on-primary-container, #ffe2de)'
+		color: orisoDateTimeColors.onPrimarySelected
 	},
 	'&.Mui-focusVisible': {
 		outline: `3px solid ${orisoDateTimeColors.focus}`,

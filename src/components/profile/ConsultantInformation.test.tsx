@@ -11,6 +11,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { NotificationsContext, UserDataContext } from '../../globalState';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
+import { apiPutConsultantData } from '../../api/apiPutConsultantData';
 import { ConsultantInformation } from './ConsultantInformation';
 
 vi.mock('../../globalState', () => ({
@@ -149,7 +150,7 @@ describe('link name validation (ORISO-UserService#1534)', () => {
 	const editTo = (value: string) => {
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		);
 		fireEvent.change(
@@ -166,6 +167,11 @@ describe('link name validation (ORISO-UserService#1534)', () => {
 	// ORISO-UserService#1543
 	it('limits the link name input to 50 characters', () => {
 		mount();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.changeField'
+			})
+		);
 
 		expect(
 			screen
@@ -200,4 +206,34 @@ describe('link name validation (ORISO-UserService#1534)', () => {
 			expect(saveButton().className).toContain('button__item--disabled');
 		}
 	);
+	// A second save of a valid name answered 403 and showed "check the format".
+	it.each([
+		[
+			'409 (name taken)',
+			() => new Response(null, { status: 409 }),
+			'profile.data.publicSlug.notification.errorTaken'
+		],
+		[
+			'400 (format)',
+			() => new Error('BAD_REQUEST'),
+			'profile.data.publicSlug.notification.error'
+		],
+		[
+			'403 or any other failure',
+			() => new Error('CATCH_ALL'),
+			'profile.data.publicSlug.notification.errorRetry'
+		]
+	])('names the cause of a failed save: %s', async (_case, failure, text) => {
+		vi.mocked(apiPutConsultantData).mockRejectedValueOnce(failure());
+		mount({ publicSlug: 'qa-shazia-test' });
+
+		editTo('qa-shazia-2810');
+		fireEvent.click(saveButton());
+
+		await waitFor(() =>
+			expect(notify).toHaveBeenCalledWith(
+				expect.objectContaining({ notificationType: 'error', text })
+			)
+		);
+	});
 });

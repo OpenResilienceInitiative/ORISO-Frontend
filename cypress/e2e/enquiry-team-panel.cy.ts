@@ -354,7 +354,11 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			'GET',
 			'**/sessions/1375/team-discussion',
 			archived
-				? { matrixRoomId: teamRoomId, status: 'ARCHIVED' }
+				? {
+						matrixRoomId: teamRoomId,
+						status: 'ARCHIVED',
+						archiveDate: '2026-11-24T07:49:25'
+					}
 				: { statusCode: 204 }
 		).as('readTeam');
 		cy.intercept('POST', '**/sessions/1375/team-discussion', {
@@ -368,7 +372,14 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			status: 'ARCHIVED'
 		}).as('joinTeam');
 		cy.intercept('GET', '**/service/users/chat-series/join-requests', []);
-		cy.fastLogin({ userId: USER_CONSULTANT });
+		// This spec navigates to the enquiry list itself below. Do not wait for
+		// the disposable /app session-list request during the first cold load;
+		// on slower CI runners it may not start within Cypress' 5 s request
+		// timeout even though the target page loads normally afterwards.
+		cy.fastLogin({
+			userId: USER_CONSULTANT,
+			waitForSessionList: false
+		});
 		// FE#2491: the team chat follows the agency policy. This AgencyService
 		// does not serve the team-chat key yet, which UserService reads as on.
 		// Registered after the login mocks so it wins over their empty list.
@@ -424,11 +435,16 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			);
 		});
 		if (archived) {
+			// The archive is said plainly: status chip plus the archived
+			// banner with its date — never the generic "no messages yet".
+			cy.get('[data-cy="panel-header-status"]').should(
+				'contain.text',
+				'Archiviert'
+			);
 			cy.get('[data-cy="stage-panel"]')
-				.should(
-					'contain.text',
-					'Noch keine Nachrichten in diesem Gespräch.'
-				)
+				.should('contain.text', '24.11.2026')
+				.and('contain.text', 'nur noch lesbar')
+				.and('not.contain.text', 'Noch keine Nachrichten')
 				.and(
 					'not.contain.text',
 					'Schreiben Sie unten die erste Nachricht'

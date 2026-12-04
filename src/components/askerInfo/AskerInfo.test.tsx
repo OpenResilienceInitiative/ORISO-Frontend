@@ -78,7 +78,10 @@ vi.mock('../pseudonym/AnimalAvatar', () => ({
 		/>
 	)
 }));
-vi.mock('../../utils/pseudonymGenerator', () => ({
+vi.mock('../../utils/pseudonymGenerator', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../utils/pseudonymGenerator')
+	>()),
 	generateAvatarForUser: (userId: string) => generateAvatarForUserMock(userId)
 }));
 

@@ -36,3 +36,33 @@ export const computeDndUntil = (
 			return null;
 	}
 };
+
+/** The option picked on this device, kept with the end time it produced. */
+export interface DndChoice {
+	option: DndOption;
+	until: string | null;
+}
+
+/**
+ * W11 / L-W1: which option shows as chosen. Only the end time is stored
+ * (cross-device), so the option picked on this device wins while its end time
+ * still matches; otherwise "until tomorrow morning" is recognised by its 08:00
+ * end and any other end time maps to the duration that still covers it.
+ */
+export const selectedDndOption = (
+	dndUntil: string | null,
+	now: Date = new Date(),
+	choice?: DndChoice | null
+): DndOption => {
+	const until = dndUntil ? new Date(dndUntil) : null;
+	if (!until || Number.isNaN(until.getTime()) || until <= now) return 'off';
+	if (choice && choice.until === dndUntil) return choice.option;
+	if (
+		until.getHours() === 8 &&
+		until.getMinutes() === 0 &&
+		until.toDateString() !== now.toDateString()
+	) {
+		return 'tomorrow';
+	}
+	return until.getTime() - now.getTime() <= 60 * 60 * 1000 ? '1h' : '8h';
+};

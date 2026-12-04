@@ -121,6 +121,9 @@ const EXPECTED_TARGET_KIND: Record<string, string> = {
 	'appointment.scheduled': 'conversation',
 	'appointment.cancelled': 'conversation',
 	'appointment.briefing': 'conversation',
+	// #2500: an absence cancelled it; the counsellor's record opens nothing.
+	'appointment.cancelled.absence': 'conversation',
+	'absence.appointments.cancelled': 'none',
 	// #876: a planned maintenance notice links out to the public status page.
 	'service.notice.planned': 'statusPage',
 	'ADDON_NOTIFICATION': 'addon',
@@ -149,8 +152,8 @@ describe('WP-06 event-descriptor registry', () => {
 		// + team discussion + first response + conversation finished
 		// + service notice, three offer events, deleted advice seeker,
 		// topic duplicate, direct-invitation renewal, add-on notification
-		// and the FE#2494 supervisor swap = 44.
-		expect(KNOWN_EVENT_TYPES.length).toBe(44);
+		// the FE#2494 supervisor swap and the two #2500 absence events = 46.
+		expect(KNOWN_EVENT_TYPES.length).toBe(46);
 		[
 			'request.new',
 			'request.denied',

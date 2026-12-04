@@ -223,8 +223,33 @@ export const captureLoginCurtain = (
 		const token = style.getPropertyValue(property).trim();
 		return cssColor(token) ? token : fallback;
 	};
+	// The stage paints its own brand colours (`--stage-artwork-*`); before
+	// sign-in in dark mode the primary role is a pale tint, so copying it
+	// repainted the stage light and "inverted" (#2688). The mobile hero
+	// reads the stage brand tokens directly.
+	const stageToken = (
+		artwork: string,
+		brand: string,
+		role: string,
+		fallback: string
+	) => {
+		for (const [source, property] of [
+			[stageStyle, artwork],
+			[stageStyle, brand],
+			[style, brand]
+		] as const) {
+			const token = source?.getPropertyValue(property).trim();
+			if (cssColor(token)) return token;
+		}
+		return color(role, fallback);
+	};
 	const radius = parseFloat(stageStyle?.borderBottomLeftRadius ?? '');
-	const stageColor = color('--m3-primary', '#a5000a');
+	const stageColor = stageToken(
+		'--stage-artwork-brand',
+		'--oriso-stage-brand',
+		'--m3-primary',
+		'#a5000a'
+	);
 	const panelColor = color('--m3-background', '#fcf9f9');
 	const sheet = root.querySelector('.loginForm');
 	const sheetColor = sheet && getComputedStyle(sheet).backgroundColor;
@@ -233,8 +258,18 @@ export const captureLoginCurtain = (
 		split,
 		radius: isDesktop ? 0 : Math.min(40, Math.max(0, radius || 0)),
 		stageColor,
-		stageTint: color('--m3-primary-container', stageColor),
-		stageShade: color('--m3-primary-hover', stageColor),
+		stageTint: stageToken(
+			'--stage-artwork-container',
+			'--oriso-stage-brand-container',
+			'--m3-primary-container',
+			stageColor
+		),
+		stageShade: stageToken(
+			'--stage-artwork-edge',
+			'--oriso-stage-brand-edge',
+			'--m3-primary-hover',
+			stageColor
+		),
 		...(cssColor(stageFill) &&
 			stageFill !== 'rgba(0, 0, 0, 0)' && { stageFill }),
 		panelColor,

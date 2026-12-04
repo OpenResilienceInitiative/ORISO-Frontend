@@ -6,6 +6,7 @@ import {
 	useSyncExternalStore
 } from 'react';
 import './loginMatrixFeedback.scss';
+import { LOGIN_MATRIX_BUILD_AFTER_MS } from './loginMatrixTiming';
 
 type Scene = ReturnType<
 	typeof import('./loginMatrixDissolve').startLoginMatrix
@@ -22,10 +23,13 @@ const subscribe = (notify: () => void) => {
 const load = () => import('./loginMatrixDissolve');
 
 export function warmLoginMatrix() {
-	if (!reduced()) void load().catch(() => undefined);
+	if (!reduced())
+		void load()
+			.then(({ warmSigns }) => warmSigns())
+			.catch(() => undefined);
 }
 
-/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes. */
+/** Feedback never gates authentication. An error, a new attempt, or unmount restores the original translated nodes (after a short fade). */
 export function useLoginMatrixFeedback(
 	ref: RefObject<HTMLElement | null>,
 	pending: boolean
@@ -45,34 +49,29 @@ export function useLoginMatrixFeedback(
 
 	useLayoutEffect(() => {
 		const host = ref.current;
-		const panel = host?.closest<HTMLElement>(
-			'.stageLayout__contentWrapper'
-		);
-		if (!active || !panel || !host) return;
+		if (!active || !host) return;
 		let stopped = false;
-		const canvas = document.createElement('canvas');
-		canvas.className = 'loginMatrixCanvas';
-		canvas.setAttribute('aria-hidden', 'true');
-		void load()
-			.then(({ startLoginMatrix }) => {
-				if (stopped || host.dataset.matrixPhase !== 'loading') return;
-				panel.classList.add('loginMatrixSheet');
-				panel.append(canvas);
-				scene.current = startLoginMatrix(canvas, host);
-				setRunning(true);
-			})
-			.catch(() => {
-				if (stopped) return;
-				canvas.remove();
-				panel.classList.remove('loginMatrixSheet');
-			});
+		const pressed = performance.now();
+		// Nothing of the scene shows before `values`; build it only shortly
+		// before that, so a quick answer never pays for it (#2688).
+		const timer = window.setTimeout(() => {
+			void load()
+				.then(({ startLoginMatrix }) => {
+					if (stopped || host.dataset.matrixPhase !== 'loading')
+						return;
+					scene.current = startLoginMatrix(host, pressed);
+					setRunning(true);
+				})
+				.catch(() => undefined);
+		}, LOGIN_MATRIX_BUILD_AFTER_MS);
 		return () => {
 			stopped = true;
-			scene.current?.dispose();
+			window.clearTimeout(timer);
+			// The signs fade back into the page; a new attempt or the form
+			// leaving finishes that at once (see `startLoginMatrix`).
+			scene.current?.leave();
 			scene.current = null;
 			setRunning(false);
-			canvas.remove();
-			panel.classList.remove('loginMatrixSheet');
 		};
 	}, [active, ref]);
 	return active && running;
