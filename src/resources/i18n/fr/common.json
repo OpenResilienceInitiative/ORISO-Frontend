@@ -3802,7 +3802,8 @@
 			"asker": "Sam Muster (exercice)",
 			"colleague": "Alex (exercice)",
 			"supervisor": "Robin (exercice)",
-			"secondSupervisor": "Kim (exercice)"
+			"secondSupervisor": "Kim (exercice)",
+			"colleagueClient": "Kim (exercice)"
 		},
 		"asker": {
 			"firstMessage": "Bonjour, j’ai une question générale sur votre offre. Comment se déroule un accompagnement chez vous, et sous quel délai puis-je espérer une réponse ? Merci d’avance.",
@@ -5359,6 +5360,7 @@
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
+			"archiveDescription": "La carte quitte votre liste et apparaît ensuite dans les archives.",
 			"topicUnknown": "supprimé"
 		},
 		"draft": {
@@ -7024,6 +7026,42 @@
 				"done": {
 					"title": "En bref",
 					"intro": "Proposez vos dossiers dans la consultation via « + » → « Transférer la consultation ». Demandez ceux de vos collègues via la recherche de personnes. Suivez l'état dans la chronologie."
+				},
+				"practiceIntro": {
+					"title": "S’exercer au transfert de dossiers",
+					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous proposez votre consultation à Alex et demandez l’accès à un dossier d’Alex."
+				},
+				"practiceSupervisor": {
+					"title": "Ajouter un·e superviseur·e",
+					"intro": "Cliquez sur « + », puis sur « Gérer les superviseurs ». Choisissez Robin, indiquez brièvement la raison et confirmez."
+				},
+				"practiceSupervisorReply": {
+					"title": "Réponse du ou de la superviseur·e",
+					"intro": "Robin a répondu dans le chat latéral. Seuls vous deux voyez ces messages, la personne qui cherche conseil ne les voit pas."
+				},
+				"practiceOffer": {
+					"intro": "Cliquez sur « + », puis sur « Transférer la consultation ». Choisissez Alex et une raison, puis cliquez sur « Envoyer la proposition »."
+				},
+				"practiceOfferPending": {
+					"title": "Proposition envoyée",
+					"intro": "Alex décide maintenant, d’ici là vous restez responsable, et « Retirer l’offre » annule la proposition. Fermez la fenêtre avec « Fermer » et continuez."
+				},
+				"practiceSearch": {
+					"intro": "Saisissez « Alex » ici et validez avec la coche ✓ ou la touche Entrée. La liste affiche alors le dossier d’Alex auquel vous pouvez demander l’accès."
+				},
+				"practiceRequestAccess": {
+					"intro": "Cliquez sur « Demander l'accès » pour le dossier d’Alex. Le dossier s’ouvre, mais son contenu reste masqué."
+				},
+				"practiceRequest": {
+					"title": "Indiquer une raison",
+					"intro": "Cliquez sur « Montrer étape par étape », choisissez une raison et cliquez sur « Continuer ». Décrivez brièvement la raison et cliquez sur « Demander l'accès »."
+				},
+				"practiceStatus": {
+					"intro": "Le dossier affiche maintenant « En attente d'autorisation » jusqu’à la décision d’Alex. Les réponses d’Alex à votre proposition et à votre demande apparaissent dans la chronologie."
+				},
+				"practiceDone": {
+					"title": "Bravo !",
+					"intro": "Vous avez proposé votre consultation et demandé l’accès à un dossier. Le bouton ci-dessous termine l’exercice."
 				}
 			}
 		},

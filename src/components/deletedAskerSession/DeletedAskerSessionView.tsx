@@ -3,12 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiGetDeletedAskerSessions } from '../../api/apiGetDeletedAskerSessions';
-import { apiPutDeletedAskerArchive } from '../../api/apiPutDeletedAskerArchive';
 import { mobileDetailView } from '../app/navigationHandler';
-import {
-	announceDeletedAskerArchived,
-	parseFormerSessionId
-} from '../sessionsList/deletedAskerPath';
+import { archiveDeletedAsker } from '../sessionsList/archiveDeletedAsker';
+import { parseFormerSessionId } from '../sessionsList/deletedAskerPath';
 import {
 	DeletedAskerArchiveState,
 	DeletedAskerNotice
@@ -71,10 +68,9 @@ export const DeletedAskerSessionView = () => {
 	const handleArchive = useCallback(() => {
 		if (formerSessionId === null) return;
 		setArchiveState('busy');
-		apiPutDeletedAskerArchive(formerSessionId)
+		archiveDeletedAsker(formerSessionId)
 			.then(() => {
 				setArchiveState('archived');
-				announceDeletedAskerArchived(formerSessionId);
 				navigate(LIST_PATH);
 			})
 			.catch(() => setArchiveState('failed'));

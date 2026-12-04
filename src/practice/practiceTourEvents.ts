@@ -55,6 +55,12 @@ export const PRACTICE_TOUR_EVENTS = {
 	supervisorReplaced: 'practice:supervisor-replaced',
 	/** "Termin mit Supervisor:in vereinbaren" was saved in memory. */
 	supervisorAppointmentBooked: 'practice:supervisor-appointment-booked',
+	/** The own practice case was offered to the fictional colleague. */
+	caseHandoverOffered: 'practice:case-handover-offered',
+	/** The people search exposed the fictional colleague's practice case. */
+	colleagueCaseListed: 'practice:colleague-case-listed',
+	/** Access to the fictional colleague's practice case was requested. */
+	caseHandoverRequested: 'practice:case-handover-requested',
 	/** The Teamberatung tour: "Team-Chat einschalten" was answered in
 	 * memory (created or reopened); never for joining an open one. */
 	teamChatSwitchedOn: 'practice:team-chat-switched-on',

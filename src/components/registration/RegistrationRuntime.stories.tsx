@@ -133,7 +133,33 @@ export const TopicSelectionRoute: Story = {
 		<div style={{ height: '100vh' }}>
 			<RegistrationRuntimeStory />
 		</div>
-	)
+	),
+	play: async ({ canvasElement }) => {
+		const topicStep = await waitFor(() => {
+			const topicStep = canvasElement.querySelector(
+				'[data-cy-step="topic-selection"]'
+			)!;
+			expect(topicStep).not.toBeNull();
+			expect(
+				topicStep.querySelector('.registrationTopicGroup')
+			).not.toBeNull();
+			return topicStep;
+		});
+		const footer = topicStep.querySelector(
+			'[data-cy="registration-footer"]'
+		)!;
+
+		await waitFor(() => {
+			const bodyBottom =
+				topicStep.firstElementChild!.getBoundingClientRect().bottom;
+			const reservedSpace =
+				topicStep.getBoundingClientRect().bottom - bodyBottom;
+			const footerHeight = footer.getBoundingClientRect().height;
+			expect(Math.abs(reservedSpace - footerHeight)).toBeLessThanOrEqual(
+				2
+			);
+		});
+	}
 };
 
 /**

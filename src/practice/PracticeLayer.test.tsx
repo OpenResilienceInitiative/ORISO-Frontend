@@ -22,7 +22,7 @@ const Probe = () => {
 };
 
 describe('PracticeLayer', () => {
-	it('registers the host hooks of both practice tours at app start, and removes them again', () => {
+	it('registers the active practice tour hooks at app start, and removes them again', () => {
 		const { unmount } = render(
 			<PracticeLayer>
 				<Probe />
@@ -30,14 +30,14 @@ describe('PracticeLayer', () => {
 		);
 		expect(getTourHostHooks('consultant-walkthrough')).toBeDefined();
 		expect(
-			getTourHostHooks('consultant-practice-supervision')
+			getTourHostHooks('consultant-case-handover')
 		).toBeDefined();
 
 		unmount();
 
 		expect(getTourHostHooks('consultant-walkthrough')).toBeUndefined();
 		expect(
-			getTourHostHooks('consultant-practice-supervision')
+			getTourHostHooks('consultant-case-handover')
 		).toBeUndefined();
 	});
 
