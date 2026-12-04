@@ -579,24 +579,6 @@ export const Registration = () => {
 		navigate(makeStepUrl('zipcode'));
 	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
 
-	const onClearAgencySelection = useCallback(() => {
-		setStepData({});
-		setClearSelectionVersion((version) => version + 1);
-		setDisabledNextButton?.(true);
-		updateRegistrationData({
-			agency: undefined,
-			agencyId: undefined,
-			registrationRef: undefined,
-			age: undefined,
-			state: undefined
-		});
-		navigate(makeStepUrl('agency-selection'));
-	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
-
-	const hasAgencyStep = availableSteps.some(
-		({ name }) => name === 'agency-selection'
-	);
-
 	/** The picks so far, the same chips for the mobile header and the desktop footer. */
 	const selectionChips = useMemo(
 		() =>
@@ -609,16 +591,11 @@ export const Registration = () => {
 					REGISTRATION_DATA_VALIDATION.zipcode.validation(zipcode),
 				onClearTopic: onClearSelection,
 				onClearZipcode: onClearPostcodeSelection,
-				onClearAgency: hasAgencyStep
-					? onClearAgencySelection
-					: undefined,
 				deleteAriaLabel: (label) =>
 					t('registration.selection.remove', { label })
 			}),
 		[
 			mergedRegistrationData.zipcode,
-			hasAgencyStep,
-			onClearAgencySelection,
 			onClearPostcodeSelection,
 			onClearSelection,
 			selectedAgency?.name,

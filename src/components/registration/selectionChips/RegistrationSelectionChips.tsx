@@ -121,6 +121,10 @@ export const RegistrationSelectionChips = ({
 			aria-label={
 				selectedPrefix ? `${selectedPrefix}: ${chip.label}` : chip.label
 			}
+			// MUI hides the × icon from assistive tech; the chip itself is
+			// the control and removes the pick with Delete/Backspace.
+			aria-description={chip.onDelete ? chip.deleteAriaLabel : undefined}
+			aria-keyshortcuts={chip.onDelete ? 'Delete Backspace' : undefined}
 			data-cy={`registration-chip-${chip.key}`}
 			sx={{
 				'maxWidth': '100%',
@@ -205,10 +209,11 @@ export const RegistrationSelectionChips = ({
 					'color': registrationMd3.onSurfaceVariant,
 					'flexShrink': 0,
 					'whiteSpace': 'nowrap',
-					// The prefix gives way before the chips do: below 520px it
-					// would push a three-pick row onto three lines. Every chip
-					// still announces it in its accessible name.
-					'@container (max-width: 520px)': { display: 'none' }
+					// With more than one pick the prefix would push the chips
+					// onto an extra line in the ~430px bar column; it gives way
+					// first. Every chip still announces it in its accessible name.
+					'display': chips.length > 1 ? 'none' : undefined,
+					'@container (max-width: 360px)': { display: 'none' }
 				}}
 			>
 				{selectedPrefix}:

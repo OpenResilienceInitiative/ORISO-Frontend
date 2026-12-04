@@ -12,7 +12,11 @@ export interface RegistrationSelectionChipInput {
 	isValidZipcode: (zipcode?: string) => boolean;
 	onClearTopic: () => void;
 	onClearZipcode: () => void;
-	/** Absent when the flow has no agency step (direct link): the chip then shows the fixed agency without ×. */
+	/**
+	 * Usually absent: the consulting centre is changed with its radio on the
+	 * agency step, and a single result is re-selected automatically, so an ×
+	 * there would only bounce back (review of #2834).
+	 */
 	onClearAgency?: () => void;
 	deleteAriaLabel: (label: string) => string;
 }

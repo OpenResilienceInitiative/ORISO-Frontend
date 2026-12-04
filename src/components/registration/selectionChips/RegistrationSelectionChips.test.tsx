@@ -54,6 +54,50 @@ describe('RegistrationSelectionChips', () => {
 		}
 	});
 
+	it('shows the prefix for one pick and lets it give way for more', () => {
+		const { rerender } = render(
+			<RegistrationSelectionChips
+				chips={chips().slice(0, 1)}
+				placement="footer"
+				selectedPrefix="Ausgewählt"
+				emptyLabel=""
+			/>
+		);
+		expect(
+			getComputedStyle(screen.getByText('Ausgewählt:')).display
+		).not.toBe('none');
+		rerender(
+			<RegistrationSelectionChips
+				chips={chips()}
+				placement="footer"
+				selectedPrefix="Ausgewählt"
+				emptyLabel=""
+			/>
+		);
+		expect(getComputedStyle(screen.getByText('Ausgewählt:')).display).toBe(
+			'none'
+		);
+	});
+
+	it('names the chip and announces how to remove it', () => {
+		render(
+			<RegistrationSelectionChips
+				chips={chips()}
+				placement="footer"
+				selectedPrefix="Ausgewählt"
+				emptyLabel=""
+			/>
+		);
+		const chip = screen.getByRole('button', { name: 'Ausgewählt: 10178' });
+		expect(chip.getAttribute('aria-description')).toBe('10178 entfernen');
+		expect(chip.getAttribute('aria-keyshortcuts')).toBe('Delete Backspace');
+		expect(
+			screen
+				.getByTitle('Beratungsstelle Westhafen')
+				.getAttribute('aria-keyshortcuts')
+		).toBeNull();
+	});
+
 	it('paints the label with the on-surface token, not the theme ink', () => {
 		render(
 			<RegistrationSelectionChips
