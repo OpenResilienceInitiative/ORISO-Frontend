@@ -231,50 +231,49 @@ export const roomMemberMentionDirectory = (
 	return directory;
 };
 
-/**
- * The Matrix ids of people who have left (or were removed from) a room. The
- * audience roster reads every member the room remembers, so a mention list
- * built from it must drop these explicitly.
- */
-export const roomDepartedMemberIds = (
-	room:
-		| {
-				getMembers?: () => Array<{
-					userId?: string;
-					membership?: string;
-				}>;
-		  }
-		| null
-		| undefined
-): Set<string> =>
-	new Set(
-		(room?.getMembers?.() || []).flatMap((member) =>
-			member?.userId &&
-			(member.membership === 'leave' || member.membership === 'ban')
-				? [`${member.userId}`]
-				: []
-		)
-	);
+type ConversationMentionMember = {
+	userId?: string;
+	membership?: string;
+};
 
 /**
- * The @-mention list of a conversation an advice seeker reads: only the
- * people the audience selector already shows for it, minus anyone who has
- * left. `counterpart` narrows that to the advice seeker, so a counsellor can
- * never name a colleague in front of them, whether in the chat itself or in
- * one of its threads. Labels are decoded: an advice seeker's label can still
- * be the stored `enc.…` form, which must never end up on a pill.
+ * The @-mention list of a conversation an advice seeker reads. A group uses
+ * current Matrix membership because the audience selector also includes
+ * assigned contacts. A 1:1 conversation and its threads offer the advice
+ * seeker only, including while its room data is still loading.
  */
 export const conversationMentionCandidates = (
 	options: AudienceOption[],
 	scope: 'participants' | 'counterpart',
-	departedIds: Set<string> = new Set()
-) =>
-	options.flatMap((option) => {
+	room?: {
+		getMembers?: () => ConversationMentionMember[];
+		getJoinedMembers?: () => ConversationMentionMember[];
+	} | null
+) => {
+	const members = room?.getMembers?.() ?? [];
+	const joinedIds = new Set(
+		(
+			room?.getJoinedMembers?.() ??
+			members.filter((member) => member.membership === 'join')
+		).map((member) => member.userId)
+	);
+	const departedIds = new Set(
+		members
+			.filter(
+				(member) =>
+					member.membership === 'leave' || member.membership === 'ban'
+			)
+			.map((member) => member.userId)
+	);
+	return options.flatMap((option) => {
+		const canMention =
+			scope === 'participants'
+				? joinedIds.has(option.value)
+				: option.kind === 'asker' && !departedIds.has(option.value);
 		if (
 			option.value === AUDIENCE_ALL ||
 			option.kind === 'all' ||
-			departedIds.has(option.value) ||
-			(scope === 'counterpart' && option.kind !== 'asker')
+			!canMention
 		) {
 			return [];
 		}
@@ -294,6 +293,7 @@ export const conversationMentionCandidates = (
 			}
 		];
 	});
+};
 
 /**
  * Pairs the agency directory with who is in the room. Exact identity only: a

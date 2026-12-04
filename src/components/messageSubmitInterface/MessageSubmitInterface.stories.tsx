@@ -18,6 +18,7 @@ import './messageSubmitInterface.styles.scss';
 import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
+import { Modality } from '../session/getModality';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import {
 	expectComposerOnOneRow,
@@ -2256,6 +2257,48 @@ export const MentionCounsellingOnlyAdviceSeeker: Story = {
 		const list = document.querySelector('.mentionList') as HTMLElement;
 		expect(list.textContent).toMatch(/alpaka\.kala/i);
 		expect(list.textContent).not.toMatch(/Kräger|Lehmann/);
+	}
+};
+
+export const MentionGroupOnlyJoinedMembers: Story = {
+	...MentionCounsellingOnlyAdviceSeeker,
+	name: 'Erlebnis — @ im Gesprächskreis nur beigetretene Personen',
+	render: () => {
+		const group = buildMockGroupSession();
+		return (
+			<ComposerShell
+				activeSession={{
+					...group,
+					item: {
+						...group.item,
+						conversationType: Modality.SELF_HELP
+					},
+					consultant: {
+						...group.consultant,
+						username: 'alex.abwesend',
+						displayName: 'Alex Abwesend'
+					}
+				}}
+				roomMembers={[
+					{
+						userId: '@alpaka.leon:beratung.local',
+						name: 'Alpaka Leon'
+					},
+					{ userId: '@bruno.p:beratung.local', name: 'Bruno P.' }
+				]}
+			/>
+		);
+	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.type(await canvas.findByRole('textbox'), '@');
+		const body = within(document.body);
+		await waitFor(() => {
+			expect(body.getAllByRole('checkbox')).toHaveLength(2);
+			const list = document.querySelector('.mentionList');
+			expect(list?.textContent).toMatch(/A\. Leon/);
+			expect(list?.textContent).toMatch(/B\. P\./);
+			expect(list?.textContent).not.toMatch(/Abwesend/);
+		});
 	}
 };
 

@@ -19,7 +19,6 @@ import {
 	groupAudienceOptions,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
-	roomDepartedMemberIds,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceOption
@@ -974,8 +973,12 @@ describe('conversationMentionCandidates', () => {
 	});
 
 	it('offers a Gesprächskreis only its own participants', () => {
+		const room = {
+			getJoinedMembers: () =>
+				options.slice(1).map(({ value }) => ({ userId: value }))
+		};
 		expect(
-			conversationMentionCandidates(options, 'participants').map(
+			conversationMentionCandidates(options, 'participants', room).map(
 				(candidate) => candidate.id
 			)
 		).toEqual([
@@ -1001,20 +1004,38 @@ describe('conversationMentionCandidates', () => {
 	});
 
 	it('drops participants who have left the group', () => {
-		const departed = roomDepartedMemberIds({
+		const room = {
 			getMembers: () => [
 				{ userId: '@enc.ratsuchend:example.org', membership: 'join' },
 				{ userId: '@sabine:example.org', membership: 'leave' },
 				{ userId: '@supervisorin:example.org', membership: 'ban' }
 			]
-		});
+		};
 		expect(
-			conversationMentionCandidates(
-				options,
-				'participants',
-				departed
-			).map((candidate) => candidate.id)
+			conversationMentionCandidates(options, 'participants', room).map(
+				(candidate) => candidate.id
+			)
 		).toEqual(['@enc.ratsuchend:example.org']);
+	});
+
+	it('excludes assigned consultants and invitees who have never joined the group', () => {
+		const room = {
+			getMembers: () => [
+				{ userId: '@enc.ratsuchend:example.org', membership: 'join' },
+				{ userId: '@supervisorin:example.org', membership: 'invite' }
+			]
+		};
+		expect(
+			conversationMentionCandidates(options, 'participants', room).map(
+				(candidate) => candidate.id
+			)
+		).toEqual(['@enc.ratsuchend:example.org']);
+	});
+
+	it('does not offer the group audience while the room is loading', () => {
+		expect(conversationMentionCandidates(options, 'participants')).toEqual(
+			[]
+		);
 	});
 
 	it('names nobody before anyone is resolved in the conversation', () => {

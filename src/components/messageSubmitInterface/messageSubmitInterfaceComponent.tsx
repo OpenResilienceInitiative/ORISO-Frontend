@@ -102,7 +102,6 @@ import {
 	groupAudienceOptions,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
-	roomDepartedMemberIds,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
@@ -4133,16 +4132,13 @@ export const MessageSubmitInterfaceComponent = ({
 				return undefined;
 			}
 			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
 			return conversationMentionCandidates(
 				audienceOptions,
 				conversationScope,
-				roomDepartedMemberIds(
-					clientRoomId
-						? matrixClientService
-								?.getClient?.()
-								?.getRoom?.(clientRoomId)
-						: undefined
-				)
+				room
 			);
 		},
 		readDirectory: () =>
