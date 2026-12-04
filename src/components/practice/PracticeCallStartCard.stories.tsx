@@ -105,18 +105,3 @@ export const InteractiveSandbox: Story = {
 		}
 	}
 };
-
-/** Frank 2026-11-30: the card's info button opens the other side's phone. */
-export const VideoWithPreview: Story = {
-	name: 'Video · how the supervisor sees it',
-	args: { kind: 'video' },
-	play: async () => {
-		const page = within(document.body);
-		await userEvent.click(
-			await page.findByTestId('practice-preview-toggle')
-		);
-		await expect(
-			await page.findByTestId('perspective-preview-dialog')
-		).toBeTruthy();
-	}
-};

@@ -6082,6 +6082,8 @@
 			"next": "Continuer",
 			"of": "de",
 			"prev": "Retour",
+			"skipStep": "Passer cette étape",
+			"finishAfterSkip": "Cliquez sur « Prêt » pour terminer l’exercice. Vous pouvez le relancer à tout moment.",
 			"step": "Étape"
 		},
 		"subtitle": "Pour vous expliquer les différentes fonctions, nous vous avons préparé une petite visite guidée. <br /> Vous pouvez l'interrompre à tout moment ou la relancer dans votre profil.",
@@ -7094,12 +7096,12 @@
 					"intro": "Cliquez sur l’icône de supervision ronde dans la ligne de la consultation d’exercice. Elle ouvre le chat de supervision à côté de la consultation."
 				},
 				"write": {
-					"title": "Écrire à la supervision",
-					"intro": "Écrivez ici un court message à Robin (exercice) et envoyez-le. Vous seuls voyez ce chat, pas la personne qui demande conseil."
+					"title": "Écrire à Robin",
+					"intro": "Écrivez un court message à Robin. Si les boutons sont disponibles, vous pouvez aussi essayer un message vocal ou un appel audio ou vidéo."
 				},
 				"sameAccess": {
-					"title": "La même vue",
-					"intro": "Robin a répondu. Dans ses propres cas supervisés, votre superviseur·e voit ce cas comme vous."
+					"title": "Chat de supervision",
+					"intro": "Si Robin répond, le message apparaît ici. Vous et Robin êtes les seuls à voir le chat de supervision."
 				},
 				"change": {
 					"title": "Changer de superviseur·e",
@@ -7107,15 +7109,19 @@
 				},
 				"calls": {
 					"title": "Appels en supervision",
-					"intro": "Votre organisme peut autoriser les appels audio et vidéo dans le chat de supervision, même s’ils sont désactivés avec les personnes qui demandent conseil. L’administration en décide ; personne n’est appelé pendant l’exercice."
+					"intro": "Essayez les boutons d’appel visibles. L’exercice ne fait sonner le téléphone de personne."
 				},
 				"appointment": {
 					"title": "Rendez-vous avec la supervision",
-					"intro": "Ouvrez ⋮ dans le chat de supervision et choisissez « Prendre rendez-vous avec le ou la superviseur·e ». Choisissez « Vidéo » ou « Téléphone » et enregistrez ; le rendez-vous reste dans l’exercice."
+					"intro": "Dans le menu ⋮, choisissez de prendre rendez-vous avec la supervision. Créez un rendez-vous d’exercice ou continuez."
+				},
+				"appointmentCalendar": {
+					"title": "Rendez-vous dans le chat",
+					"intro": "Ouvrez « Ajouter au calendrier » pour voir les options. Choisissez « Suivant » pour continuer."
 				},
 				"done": {
 					"title": "Bravo !",
-					"intro": "Vous connaissez maintenant les principaux chemins de la supervision. Le bouton ci-dessous termine l’exercice."
+					"intro": "L’icône de supervision de vos dossiers ouvre le chat de supervision."
 				}
 			}
 		},

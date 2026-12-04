@@ -27,8 +27,9 @@ export const ProductTourTooltip = ({
 	isLastStep,
 	step,
 	controls,
-	tooltipProps
-}: TooltipRenderProps) => {
+	tooltipProps,
+	onSkipStep
+}: TooltipRenderProps & { onSkipStep?: () => void }) => {
 	const { t: translate } = useTranslation();
 	// In practice the tour's X is the only exit (P0 Übungen): practice
 	// dialogs keep this tooltip reachable outside their focus trap.
@@ -48,6 +49,7 @@ export const ProductTourTooltip = ({
 	// that cannot be undone.
 	const showNext = !step.data?.advanceOn;
 	const showBack = index > 0 && !step.data?.hideBack;
+	const showSkipStep = step.data?.skipTo && onSkipStep;
 
 	// Optional: how the other side sees this step (P0 Übungen).
 	// SAFETY: `data` is the tour step's own `TourStep['data']`; its
@@ -71,7 +73,11 @@ export const ProductTourTooltip = ({
 			aria-label={translate(String(step.title))}
 			{...tooltipProps}
 			data-practice-controls={isPracticing ? '' : undefined}
-			aria-modal={showNext ? tooltipProps['aria-modal'] : undefined}
+			aria-modal={
+				showNext && !step.disableFocusTrap
+					? tooltipProps['aria-modal']
+					: undefined
+			}
 		>
 			<div className="productTourTooltip__header">
 				<h2 className="productTourTooltip__title">
@@ -129,7 +135,7 @@ export const ProductTourTooltip = ({
 					/>
 				</>
 			)}
-			{(showBack || showNext) && (
+			{(showBack || showNext || showSkipStep) && (
 				<div className="productTourTooltip__actions">
 					{showBack && (
 						<Button
@@ -139,6 +145,15 @@ export const ProductTourTooltip = ({
 							}}
 							buttonHandle={() => controls.prev()}
 							className="productTourTooltip__back"
+						/>
+					)}
+					{showSkipStep && (
+						<Button
+							item={{
+								label: translate('walkthrough.step.skipStep'),
+								type: BUTTON_TYPES.SECONDARY
+							}}
+							buttonHandle={onSkipStep}
 						/>
 					)}
 					{showNext && (

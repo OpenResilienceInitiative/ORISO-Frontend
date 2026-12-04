@@ -433,6 +433,7 @@ export const AppointmentNoticeMessage = ({
 										: undefined
 								}
 								data-cy="appointment-notice-add-to-calendar"
+								data-tour-target="appointment-notice-add-to-calendar"
 								sx={{
 									...actionSx,
 									borderColor: outline,

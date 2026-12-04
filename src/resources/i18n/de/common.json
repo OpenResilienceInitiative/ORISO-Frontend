@@ -6102,6 +6102,8 @@
 			"next": "Weiter",
 			"of": "von",
 			"prev": "Zurück",
+			"skipStep": "Schritt überspringen",
+			"finishAfterSkip": "Mit „Fertig“ beenden Sie die Übung. Sie können sie jederzeit erneut starten.",
 			"step": "Schritt"
 		},
 		"subtitle": "Um Ihnen die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Sie vorbereitet. <br /> Sie können ihn jederzeit abbrechen oder in Ihrem Profil erneut starten.",
@@ -7084,12 +7086,12 @@
 					"intro": "Klicken Sie in der Zeile der Übungsberatung auf das runde Supervisions-Symbol. Es öffnet den Supervisions-Chat neben der Beratung."
 				},
 				"write": {
-					"title": "An die Supervision schreiben",
-					"intro": "Schreiben Sie Robin (Übung) hier eine kurze Nachricht und senden Sie sie ab. Diesen Chat sehen nur Sie beide, nicht die ratsuchende Person."
+					"title": "Robin schreiben",
+					"intro": "Schreiben Sie Robin eine kurze Nachricht. Wenn die passenden Schaltflächen da sind, können Sie auch eine Sprachnachricht, einen Audio- oder einen Videoanruf ausprobieren."
 				},
 				"sameAccess": {
-					"title": "Gleicher Einblick",
-					"intro": "Robin hat geantwortet. Unter den eigenen supervidierten Fällen sieht Ihre Supervisor:in diesen Fall genauso wie Sie."
+					"title": "Supervisionschat",
+					"intro": "Wenn Robin antwortet, sehen Sie die Nachricht hier. Der Supervisionschat ist nur für Sie und Robin sichtbar."
 				},
 				"change": {
 					"title": "Supervisor:in wechseln",
@@ -7097,15 +7099,19 @@
 				},
 				"calls": {
 					"title": "Anrufe in der Supervision",
-					"intro": "Hier starten Sie einen Video- oder Audioanruf mit Ihrer Supervision, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
+					"intro": "Nutzen Sie die sichtbaren Anruf-Knöpfe zum Ausprobieren. In der Übung klingelt bei niemandem das Telefon."
 				},
 				"appointment": {
 					"title": "Termin mit der Supervision",
-					"intro": "Öffnen Sie im Supervisions-Chat ⋮ und wählen Sie „Termin mit Supervisor:in vereinbaren“. Wählen Sie „Video“ oder „Telefon“ und speichern Sie; der Termin bleibt in der Übung."
+					"intro": "Wählen Sie unter ⋮ „Termin mit Supervisor:in vereinbaren“. Legen Sie einen Übungstermin an oder gehen Sie weiter."
+				},
+				"appointmentCalendar": {
+					"title": "Termin im Chat",
+					"intro": "Über „Zum Kalender hinzufügen“ können Sie die Kalenderoptionen ansehen. Mit „Weiter“ geht die Übung weiter."
 				},
 				"done": {
 					"title": "Geschafft!",
-					"intro": "Sie kennen jetzt die wichtigsten Wege der Supervision. Mit der Schaltfläche unten beenden Sie die Übung."
+					"intro": "Sie finden den Supervisionschat am Supervisionssymbol Ihrer Fälle."
 				}
 			}
 		},

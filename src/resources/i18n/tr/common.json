@@ -6082,6 +6082,8 @@
 			"next": "Daha ileri",
 			"of": "/",
 			"prev": "Geri",
+			"skipStep": "Adımı atla",
+			"finishAfterSkip": "Alıştırmayı bitirmek için “Bitti”yi seçin. İstediğiniz zaman yeniden başlatabilirsiniz.",
 			"step": "Adım"
 		},
 		"subtitle": "Bireysel işlevleri açıklamak için sizin için kısa bir tur hazırladık. <br /> İstediğiniz zaman iptal edebilir veya profilinizde yeniden başlatabilirsiniz.",
@@ -7094,12 +7096,12 @@
 					"intro": "Alıştırma danışmanlığının satırındaki yuvarlak süpervizyon simgesine tıklayın. Danışmanlığın yanında süpervizyon sohbetini açar."
 				},
 				"write": {
-					"title": "Süpervizyona yazın",
-					"intro": "Burada Robin’e (alıştırma) kısa bir mesaj yazıp gönderin. Bu sohbeti yalnızca siz ikiniz görürsünüz, danışan görmez."
+					"title": "Robin’e yaz",
+					"intro": "Robin’e kısa bir mesaj yazın. İlgili düğmeler varsa sesli mesaj, sesli arama veya görüntülü aramayı da deneyebilirsiniz."
 				},
 				"sameAccess": {
-					"title": "Aynı görünüm",
-					"intro": "Robin yanıt verdi. Süpervizörünüz kendi süpervize ettiği vakalarda bu vakayı sizinle aynı şekilde görür."
+					"title": "Süpervizyon sohbeti",
+					"intro": "Robin yanıt verirse mesaj burada görünür. Süpervizyon sohbetini yalnızca siz ve Robin görebilirsiniz."
 				},
 				"change": {
 					"title": "Süpervizörü değiştirin",
@@ -7107,15 +7109,19 @@
 				},
 				"calls": {
 					"title": "Süpervizyonda aramalar",
-					"intro": "Kurumunuz, danışanlarla kapalı olsa bile süpervizyon sohbetinde sesli ve görüntülü aramalara izin verebilir. Buna yönetim karar verir; alıştırmada kimse aranmaz."
+					"intro": "Gördüğünüz arama düğmelerini deneyin. Alıştırmada kimsenin telefonu çalmaz."
 				},
 				"appointment": {
 					"title": "Süpervizyonla randevu",
-					"intro": "Süpervizyon sohbetinde ⋮ menüsünü açın ve “Süpervizörle randevu al”ı seçin. “Görüntülü” veya “Telefon”u seçip kaydedin; randevu alıştırmada kalır."
+					"intro": "⋮ menüsünden süpervizörle randevu oluşturma seçeneğini seçin. Bir alıştırma randevusu oluşturun veya devam edin."
+				},
+				"appointmentCalendar": {
+					"title": "Sohbetteki randevu",
+					"intro": "Takvim seçeneklerini görmek için “Takvime ekle”yi açın. Devam etmek için “İleri”yi seçin."
 				},
 				"done": {
 					"title": "Tebrikler!",
-					"intro": "Artık süpervizyonun temel yollarını biliyorsunuz. Aşağıdaki düğmeyle alıştırmayı bitirirsiniz."
+					"intro": "Vakanızdaki süpervizyon simgesinden süpervizyon sohbetini açabilirsiniz."
 				}
 			}
 		},

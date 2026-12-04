@@ -39,6 +39,7 @@ import {
 	TEAM_DISCUSSION_TOUR_VERSION
 } from '../components/productTour/tours/teamDiscussionTour';
 import {
+	SUPERVISION_CALLS_ALLOWED,
 	SUPERVISION_ON,
 	SUPERVISION_TOUR_VERSION
 } from '../components/productTour/tours/supervisionTour';
@@ -161,17 +162,6 @@ const GROUP_CIRCLE_INFO_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/groupC
 /** A circle's "Chat-Einstellungen" (the settings form in edit mode). */
 const GROUP_CIRCLE_EDIT_ROUTE = `${MY_SESSIONS_ROUTE}/:groupId/:sessionId/editGroupChat`;
 
-/** Practice step copy of the Supervision topic tour. */
-/**
- * "Perspektive: Supervisor:in" (P0 Übungen): the supervisor's phone for a
- * video call, an audio call and a voice message, switchable in one dialog.
- */
-const SUPERVISOR_PERSPECTIVE = [
-	'supervisor-video-call',
-	'supervisor-audio-call',
-	'supervisor-voice-message'
-] as const;
-
 /**
  * "Perspektive: ratsuchende Person" for an appointment with a video call:
  * booked and called, joined from the chat, moved or cancelled.
@@ -260,11 +250,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			id: 'write',
 			target: 'supervision-panel',
 			placement: 'left',
-			perspective: [
-				'supervisor-voice-message',
-				'supervisor-video-call',
-				'supervisor-audio-call'
-			],
+			skipTo: 'same-access',
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisionMessageSent
@@ -283,6 +269,7 @@ export const practiceSupervisionTour: TourDefinition = {
 			// One step for the whole swap: the dialog is a modal above the
 			// tooltip, so the intro names every click; the confirm advances.
 			id: 'change',
+			skipTo: 'calls',
 			target: 'session-supervisor-add',
 			placement: 'bottom',
 			advanceOn: {
@@ -293,27 +280,36 @@ export const practiceSupervisionTour: TourDefinition = {
 		},
 		{
 			id: 'calls',
-			// The swap cannot be undone in the tour. P0 Übungen: the call
-			// buttons show in practice whatever the tenant allows; a click
-			// opens the practice dialog, nobody is called.
 			hideBack: true,
 			target: 'supervision-panel-calls',
-			perspective: SUPERVISOR_PERSPECTIVE,
 			placement: 'left',
-			// Keyboard users reach the highlighted call buttons; Next stays.
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			interactive: true,
 			...sup('calls')
 		},
 		{
 			id: 'appointment',
-			// Practice shows video and phone whatever the tenant allows.
+			skipTo: 'done',
 			target: 'supervision-panel-menu',
 			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
 			advanceOn: {
 				type: 'event',
 				name: PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked
 			},
 			...sup('appointment')
+		},
+		{
+			id: 'appointment-calendar',
+			target: 'appointment-notice-add-to-calendar',
+			placement: 'left',
+			when: SUPERVISION_CALLS_ALLOWED,
+			optional: true,
+			interactive: true,
+			hideBack: true,
+			...sup('appointmentCalendar')
 		},
 		{ id: 'done', target: '', placement: 'center', ...sup('done') }
 	]

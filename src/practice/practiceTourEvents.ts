@@ -6,6 +6,8 @@ import { emitTourEvent } from '../components/productTour/tourEvents';
  * action succeeded in practice mode.
  */
 export const PRACTICE_TOUR_EVENTS = {
+	/** Discard open practice dialogs before moving to the next independent step. */
+	stepSkipped: 'practice:step-skipped',
 	teamMessageSent: 'practice:team-message-sent',
 	messageSent: 'practice:message-sent',
 	supervisorAdded: 'practice:supervisor-added',

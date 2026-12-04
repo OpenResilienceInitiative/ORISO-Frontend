@@ -12,7 +12,10 @@ import {
 	consultantWalkthroughTour,
 	frontendTours
 } from '../components/productTour/tourDefinitions';
-import { resolveTourSteps } from '../components/productTour/tourEngine';
+import {
+	mapStepsToJoyride,
+	resolveTourSteps
+} from '../components/productTour/tourEngine';
 import type { TourDefinition } from '../components/productTour/types';
 import {
 	PRACTICE_ENQUIRIES_ROUTE,
@@ -330,6 +333,7 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 			['change', 'session-supervisor-add'],
 			['calls', 'supervision-panel-calls'],
 			['appointment', 'supervision-panel-menu'],
+			['appointment-calendar', 'appointment-notice-add-to-calendar'],
 			['done', '']
 		]);
 	});
@@ -358,9 +362,12 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 		expect(step('calls').interactive).toBe(true);
 	});
 
-	it('shows the chip step only where the chip is (optional), everything else is required', () => {
+	it('skips optional controls when the tenant does not offer them', () => {
 		expect(tour.steps.filter((s) => s.optional).map((s) => s.id)).toEqual([
-			'find'
+			'find',
+			'calls',
+			'appointment',
+			'appointment-calendar'
 		]);
 	});
 
@@ -415,14 +422,34 @@ describe('practiceSupervisionTour (FE#2545, Supervision)', () => {
 	);
 
 	it.each(everyCombination.map((flags) => [JSON.stringify(flags), flags]))(
-		'P0 Übungen: shows the calls and books the appointment whatever the tenant allows: %s',
+		'offers the call and booking steps only with an allowed medium: %s',
 		(_name, flags) => {
 			const ids = stepIds(resolveTourSteps(tour, { flags }));
-			expect(ids).toContain('calls');
-			expect(ids).toContain('appointment');
-			expect(ids).toHaveLength(12);
+			const allowsCall =
+				flags.featureCallsEnabled &&
+				((flags.featureAudioCallsEnabled &&
+					flags.featureAudioCallsSupervisionChatsEnabled) ||
+					(flags.featureVideoCallsEnabled &&
+						flags.featureVideoCallsSupervisionChatsEnabled));
+			expect(ids.includes('calls')).toBe(allowsCall);
+			expect(ids.includes('appointment')).toBe(allowsCall);
+			expect(ids.includes('appointment-calendar')).toBe(allowsCall);
+			expect(ids).toHaveLength(allowsCall ? 13 : 10);
 		}
 	);
+
+	it('lets optional writing, switching and booking be skipped without opening a separate perspective', () => {
+		expect(step('write').skipTo).toBe('same-access');
+		expect(tour.steps.every(({ perspective }) => !perspective)).toBe(true);
+		expect(step('change').skipTo).toBe('calls');
+		expect(step('appointment').skipTo).toBe('done');
+		expect(step('appointment-calendar').interactive).toBe(true);
+		expect(
+			resolveTourSteps(tour, {
+				flags: { featureCallsEnabled: false }
+			}).find(({ id }) => id === 'change')?.skipTo
+		).toBe('done');
+	});
 
 	it('keeps the one-on-one call keys out of the gate', () => {
 		const ids = stepIds(

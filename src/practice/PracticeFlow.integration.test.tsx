@@ -1526,7 +1526,7 @@ const walkTheSupervisionTour = async ({
 	appointment: boolean;
 }) => {
 	await expectStep(0);
-	expect(joyride!.steps).toHaveLength(appointment ? 12 : 11);
+	expect(joyride!.steps).toHaveLength(appointment ? 13 : 10);
 	await toTheAcceptedSupervisionCase();
 	await findAndWriteToTheSupervisor();
 	await replaceRobinWithKim();
@@ -1539,14 +1539,16 @@ const walkTheSupervisionTour = async ({
 		within(panel!).getByText('message.supervisionChangedTitle');
 	}, SLOW);
 
-	// 10: the call buttons in the supervision chat (shown in practice
-	// whatever the tenant allows); Next (no Back).
-	await expectStep(9);
-	pressNext(9);
-
 	if (appointment) {
+		await expectStep(9);
+		pressNext(9);
 		expect(stepIndexOf('supervision-panel-menu')).toBe(10);
 		await bookAPhoneAppointmentWithTheSupervisor(10);
+		const exportButton = await expectStep(11);
+		expect(exportButton).toBe(
+			screen.getByRole('button', { name: 'groupChat.calendar.add' })
+		);
+		pressNext(11);
 	} else {
 		expect(
 			joyride!.steps.some(
@@ -1557,7 +1559,7 @@ const walkTheSupervisionTour = async ({
 	}
 
 	// Done: only the completion is written.
-	await finish(appointment ? 11 : 10);
+	await finish(appointment ? 12 : 9);
 	expect(
 		network.filter(({ method }) => method !== 'GET').map(({ url }) => url)
 	).toEqual(
@@ -2435,10 +2437,10 @@ describe('practice flows on the real app shell', () => {
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
-	it('Supervision where the tenant allows no call (P0 Übungen): practice still shows the calls and the appointment step', async () => {
+	it('Supervision without calls still runs through the chat and skips the media steps', async () => {
 		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
 		await app.request(SUPERVISION);
-		await walkTheSupervisionTour({ appointment: true });
+		await walkTheSupervisionTour({ appointment: false });
 	}, 120000);
 
 	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {

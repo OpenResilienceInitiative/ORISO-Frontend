@@ -370,7 +370,8 @@ describe('Help learning card', () => {
 		await screen.findByRole('heading', { name: 'Einführung' });
 		for (const [heading, action, id] of [
 			['Einführung', 'Starten', 'consultant-walkthrough'],
-			['Fälle übergeben', 'Starten', 'consultant-case-handover']
+			['Fälle übergeben', 'Starten', 'consultant-case-handover'],
+			['Supervision', 'Starten', 'consultant-practice-supervision']
 		]) {
 			const tile = screen
 				.getByRole('heading', { name: heading })
@@ -451,7 +452,7 @@ describe('Help learning card', () => {
 	});
 
 	it.each([{ supervision: false }, { oneOnOne: false }])(
-		'folds Supervision into case handover for tenant settings: %j',
+		'hides one-to-one Supervision but keeps case handover for tenant settings: %j',
 		async (scenario) => {
 			renderHelp(scenario);
 			await screen.findByRole('heading', { name: 'Einführung' });
@@ -491,6 +492,7 @@ describe('Help learning card', () => {
 				.closest('li')!;
 			expect(disabled('Fälle übergeben')).toBe(false);
 			expect(handover.querySelector('.tourOverview__hint')).toBeNull();
+			expect(disabled('Supervision')).toBe(width < 1200);
 			expect(
 				screen.queryByRole('heading', { name: /^Übung:/ })
 			).toBeNull();

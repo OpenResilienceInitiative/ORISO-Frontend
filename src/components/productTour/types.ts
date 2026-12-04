@@ -99,6 +99,8 @@ export interface TourStep {
 	optional?: boolean;
 	/** Finish this step without "Next"; see {@link TourAdvanceOn}. */
 	advanceOn?: TourAdvanceOn;
+	/** Forward step ID to use when the learner skips this action. */
+	skipTo?: string;
 	/**
 	 * Hide "Back" on this step. For the step after an action that cannot be
 	 * undone (the practice accept), where going back would show a screen that
