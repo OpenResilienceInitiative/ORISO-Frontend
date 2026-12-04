@@ -9,6 +9,7 @@ const translations: Record<string, string> = {
 	't.content': 'Hier finden Sie <br /> eine Übersicht.',
 	'walkthrough.step.next': 'Weiter',
 	'walkthrough.step.prev': 'Zurück',
+	'walkthrough.step.skipStep': 'Schritt überspringen',
 	'walkthrough.step.done': 'Fertig',
 	'walkthrough.step.step': 'Schritt',
 	'walkthrough.step.of': 'von',
@@ -200,6 +201,51 @@ describe('ProductTourTooltip', () => {
 			render(<ProductTourTooltip {...(advancing() as any)} />);
 
 			expect(screen.queryByText('Weiter')).toBeNull();
+		});
+
+		it('continues a skippable action without closing the tour', () => {
+			const props = advancing();
+			const onSkipStep = vi.fn();
+			render(
+				<ProductTourTooltip
+					{...(props as any)}
+					onSkipStep={onSkipStep}
+					step={{
+						...props.step,
+						data: { advanceOn: { type: 'click' }, skipTo: 'done' }
+					}}
+				/>
+			);
+
+			fireEvent.click(screen.getByText('Schritt überspringen'));
+			expect(onSkipStep).toHaveBeenCalledOnce();
+			expect(props.controls.next).not.toHaveBeenCalled();
+			expect(props.controls.skip).not.toHaveBeenCalled();
+			expect(screen.queryByText('Weiter')).toBeNull();
+		});
+
+		it('offers Next and Skip together while an exercise form is open', () => {
+			const props = baseProps();
+			const onSkipStep = vi.fn();
+			render(
+				<ProductTourTooltip
+					{...(props as any)}
+					onSkipStep={onSkipStep}
+					step={{
+						...props.step,
+						disableFocusTrap: true,
+						data: { skipTo: 'done' }
+					}}
+				/>
+			);
+
+			expect(
+				screen.getByRole('alertdialog').hasAttribute('aria-modal')
+			).toBe(false);
+			expect(screen.getByRole('button', { name: 'Weiter' })).toBeTruthy();
+			fireEvent.click(screen.getByText('Schritt überspringen'));
+			expect(onSkipStep).toHaveBeenCalledOnce();
+			expect(props.controls.next).not.toHaveBeenCalled();
 		});
 
 		it('also hides the done label on a last step that advances by itself', () => {

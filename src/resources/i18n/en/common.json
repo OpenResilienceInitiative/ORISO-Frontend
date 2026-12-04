@@ -6055,6 +6055,8 @@
 			"next": "Next",
 			"of": "of",
 			"prev": "Back",
+			"skipStep": "Skip step",
+			"finishAfterSkip": "Click “Ready” to end the practice. You can start it again at any time.",
 			"step": "Step"
 		},
 		"subtitle": "To explain the individual functions, we have prepared a short tour for you <br /> You can cancel it at any time or start it again in your profile.",
@@ -7014,12 +7016,12 @@
 					"intro": "Click the round supervision icon in the row of the practice consultation. It opens the supervision chat next to the consultation."
 				},
 				"write": {
-					"title": "Write to your supervisor",
-					"intro": "Write Robin (practice) a short message here and send it. Only the two of you see this chat, not the advice seeker."
+					"title": "Write to Robin",
+					"intro": "Write a short message to Robin. If the controls are available, you can also try a voice message, an audio call or a video call."
 				},
 				"sameAccess": {
-					"title": "The same view",
-					"intro": "Robin has replied. Under their own supervised cases, your supervisor sees this case just as you do."
+					"title": "Supervision chat",
+					"intro": "If Robin replies, the message appears here. Only you and Robin can see the supervision chat."
 				},
 				"change": {
 					"title": "Change the supervisor",
@@ -7027,15 +7029,19 @@
 				},
 				"calls": {
 					"title": "Calls in supervision",
-					"intro": "Here you start a video or audio call with your supervision, where your organisation allows it. Try it: in the exercise nobody is called."
+					"intro": "Try the call buttons you see here. The exercise never rings anyone."
 				},
 				"appointment": {
 					"title": "An appointment with your supervisor",
-					"intro": "Open ⋮ in the supervision chat and choose “Book an appointment with the supervisor”. Choose “Video” or “Phone” and save; the appointment stays in practice."
+					"intro": "Choose “Book appointment with supervisor” in the ⋮ menu. Create a practice appointment or continue."
+				},
+				"appointmentCalendar": {
+					"title": "Appointment in the chat",
+					"intro": "Open “Add to calendar” to see the calendar options. Select “Next” to continue."
 				},
 				"done": {
 					"title": "Well done!",
-					"intro": "You now know the main paths of supervision. Use the button below to end the practice."
+					"intro": "Open the supervision chat from the supervision icon on your cases."
 				}
 			}
 		},
