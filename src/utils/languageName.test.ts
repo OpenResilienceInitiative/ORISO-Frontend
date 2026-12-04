@@ -7,6 +7,10 @@ describe('languageName', () => {
 		expect(languageName('de', 'en')).toBe('German');
 	});
 
+	it('names it for a reader of informal German too', () => {
+		expect(languageName('en', 'de@informal')).toBe('Englisch');
+	});
+
 	it('starts with a capital where the language writes names small', () => {
 		expect(languageName('en', 'fr')).toBe('Anglais');
 	});

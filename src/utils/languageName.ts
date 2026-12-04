@@ -8,7 +8,9 @@
  */
 export const languageName = (code: string, uiLang?: string): string => {
 	try {
-		const name = new Intl.DisplayNames([uiLang || 'de'], {
+		// "de@informal" is the app's informal German, no locale Intl knows.
+		const locale = (uiLang || 'de').split('@')[0] || 'de';
+		const name = new Intl.DisplayNames([locale], {
 			type: 'language'
 		}).of(code);
 		// "anglais", "английский": a label starts with a capital.
