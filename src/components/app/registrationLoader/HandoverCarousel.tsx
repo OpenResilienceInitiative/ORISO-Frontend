@@ -429,7 +429,6 @@ export const HandoverCarousel = ({
 				// and the cards size themselves from its height, so there is
 				// no dead space above the bar at any zoom.
 				flex: 1,
-				minHeight: 0,
 				display: 'flex',
 				flexDirection: 'column',
 				// The block's height comes from the layout, never from the
@@ -596,7 +595,15 @@ export const HandoverCarousel = ({
 							</Box>
 							<Box
 								sx={{
-									flex: 'none',
+									// The motif gives way first, down to
+									// its strip. Text longer than the card
+									// then left (a long language at a
+									// large text size in a short window)
+									// scrolls inside the text box instead
+									// of being cut off.
+									flex: '0 1 auto',
+									minHeight: 0,
+									overflowY: 'auto',
 									px: { xs: rem(16), sm: fluid(20) },
 									pt: { xs: rem(14), sm: fluid(16) },
 									pb: { xs: rem(16), sm: fluid(20) }

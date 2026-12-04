@@ -55,7 +55,7 @@ export const VoiceCheck = ({
 	playTone
 }: VoiceCheckProps) => {
 	const copy = useCallEntryCopy();
-	const phone = useMediaQuery('(max-width: 599.95px)');
+	const phone = useMediaQuery('(max-width: 519.95px)');
 	const level = micOn ? Math.min(1, Math.max(0, micLevel)) : 0;
 	const micLine = !micOn
 		? copy.micMuted

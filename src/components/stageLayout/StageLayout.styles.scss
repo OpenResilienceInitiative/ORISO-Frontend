@@ -464,7 +464,10 @@
 	// the identity is a quiet line in the fixed bar's bottom padding instead:
 	// out of the flow, over nothing but the bar's own 12 px edge, never
 	// clickable. Guarded by `expectWaitingRoomLayout` (`fitsViewport`).
-	&.stageLayout--waitingRoom &__footer--withIdentity {
+	// Only where the bar is: a room without it (the live chat's precheck)
+	// keeps the label in the flow.
+	&.stageLayout--waitingRoom:has([data-cy='registration-footer'])
+		&__footer--withIdentity {
 		position: fixed;
 		right: 0;
 		bottom: env(safe-area-inset-bottom, 0px);

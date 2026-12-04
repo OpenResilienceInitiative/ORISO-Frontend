@@ -489,7 +489,10 @@ export const CallEntryRoom = ({
 								'display': 'flex',
 								'flexWrap': 'wrap',
 								'gap': 1,
-								'& > *': { flex: '1 1 10rem' }
+								/* `&&`: the pill's own `flex: 1 1 0` would
+								   otherwise win and keep all three in one
+								   squeezed row. */
+								'&& > *': { flex: '1 1 10rem' }
 							}}
 						>
 							{pickerKinds.map((kind) => (

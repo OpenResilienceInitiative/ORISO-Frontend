@@ -513,6 +513,22 @@ export const VideoPhone: Story = {
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Two pills per row on a phone: the third one wraps instead of three
+		// squeezed pills with their names broken over several lines.
+		const doc = canvasElement.ownerDocument;
+		const [camera, microphone, speaker] = [
+			'camera',
+			'microphone',
+			'speaker'
+		].map((kind) =>
+			doc
+				.querySelector<HTMLElement>(
+					`[data-testid="device-picker-${kind}"]`
+				)!
+				.getBoundingClientRect()
+		);
+		await expect(Math.abs(camera.top - microphone.top)).toBeLessThan(2);
+		await expect(speaker.top).toBeGreaterThan(camera.bottom);
 	}
 };
 
