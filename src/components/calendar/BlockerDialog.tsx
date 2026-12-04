@@ -31,6 +31,8 @@ import { FacetIcon } from './CalendarEntryGlyph';
 import { useDayLabels } from './useEntryLabel';
 import { calendarLocale } from './calendarLocale';
 import type { DialogForm } from './dialogForm';
+import { clockRange } from './clockRange';
+import { useNextDayConfirmation } from './useNextDayConfirmation';
 
 /** Monday first, JavaScript weekday numbers. */
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -130,7 +132,13 @@ export const useBlockerForm = ({
 		if (!day) return [];
 		const lastDay = day.add(span, 'day');
 		const s = allDay ? day.startOf('day') : join(day, start);
-		const e = allDay ? lastDay.endOf('day') : untilEnd(lastDay, end);
+		// On one day, an Ende not after the Beginn is on the next day
+		// (clockRange, Frank 2026-12-04); a selection over days keeps its span.
+		const e = allDay
+			? lastDay.endOf('day')
+			: span === 0 && start && end
+				? dayjs(clockRange(day, start, end).end)
+				: untilEnd(lastDay, end);
 		if (!s || !e || !e.isAfter(s)) return [];
 		// Chosen weekdays without a last day are not a single blocker.
 		if (weekdays.length && !until) return [];
@@ -143,6 +151,11 @@ export const useBlockerForm = ({
 		);
 	}, [day, span, start, end, allDay, weekdays, until]);
 	const tooMany = expanded.length > MAX_BLOCKER_OCCURRENCES;
+	const nextDay = useNextDayConfirmation(
+		expanded[0]?.start,
+		expanded[0]?.end,
+		{ ask: span === 0 && !allDay }
+	);
 	const ranges = tooMany ? [] : expanded;
 	// A repeat whose clock time the spring change skips; never saved.
 	const clockGap = hasEmptyOccurrence(ranges);
@@ -182,15 +195,18 @@ export const useBlockerForm = ({
 			{
 				// Over appointments the save is the question, as in the
 				// appointment dialog (test finding C16).
-				label: t(
-					conflicts.length
-						? 'calendar.dialog.saveAnyway'
-						: 'calendar.blocker.save'
-				),
+				label: nextDay.asking
+					? nextDay.confirmLabel
+					: t(
+							conflicts.length
+								? 'calendar.dialog.saveAnyway'
+								: 'calendar.blocker.save'
+						),
 				primary: true,
 				disabled: invalid,
 				testId: 'calendar-blocker-save',
 				onClick: () =>
+					nextDay.confirm() &&
 					onSave(
 						ranges.map((r) => ({
 							type: 'blocker',
@@ -239,9 +255,19 @@ export const useBlockerForm = ({
 								ampm={false}
 								value={end}
 								onChange={setEnd}
+								helperText={nextDay.hint}
 								cancelLabel={t('app.cancel')}
 							/>
 						</div>
+					)}
+					{nextDay.question && (
+						<p
+							className="calendarDialog__question"
+							role="alert"
+							data-testid="appointment-next-day-question"
+						>
+							{nextDay.question}
+						</p>
 					)}
 					<div
 						className="calendarDialog__group"

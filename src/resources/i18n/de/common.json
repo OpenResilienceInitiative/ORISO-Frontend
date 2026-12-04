@@ -5349,6 +5349,7 @@
 						"incomplete": "Bitte Datum und Uhrzeit wählen.",
 						"past": "Der Termin muss in der Zukunft liegen.",
 						"order": "Das Ende muss nach dem Beginn liegen.",
+						"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 						"conflict": "Dieser Termin lässt sich nicht mehr ändern: Er wurde abgesagt oder die Beratung ist beendet.",
 						"failed": "Der Termin konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
 					}
@@ -8744,6 +8745,7 @@
 				"incomplete": "Bitte Datum und Uhrzeit wählen.",
 				"past": "Der Eintrag muss in der Zukunft liegen.",
 				"order": "Das Ende muss nach dem Beginn liegen.",
+				"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 				"conversation": "Bitte die Beratung wählen, zu der der Termin gehört.",
 				"colleague": "Bitte eine Kollegin oder einen Kollegen wählen."
 			},
@@ -9636,5 +9638,10 @@
 		"blur": "Hintergrund weichzeichnen",
 		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
 		"reset": "Auswahl zurücksetzen"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (am nächsten Tag)",
+		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
+		"confirmYes": "Ja, stimmt"
 	}
 }

@@ -177,3 +177,72 @@ export const Phone: Story = {
 	args: { fullScreen: true },
 	globals: { viewport: { value: 'mobile1', isRotated: false } }
 };
+
+/** Types a clock time into a time field and commits it, as on leaving it. */
+const setClock = async (name: string, clock: string) => {
+	const field = await body().findByRole('textbox', { name });
+	await userEvent.clear(field);
+	await userEvent.type(field, clock);
+	await userEvent.tab();
+};
+
+/**
+ * Frank, 2026-12-04 (Staging): 23:00–00:30 was refused with "Das Ende muss
+ * nach dem Beginn liegen." An Ende not after the Beginn is now the next
+ * day, and the Ende field says so at once.
+ */
+export const OverMidnight: Story = {
+	name: 'Über Mitternacht: Ende am nächsten Tag',
+	play: async () => {
+		await waitFor(() =>
+			expect(body().getByText(SUPERVISOR.displayName)).toBeVisible()
+		);
+		await setClock('Beginn', '23:00');
+		await setClock('Ende', '00:30');
+		await expect(
+			await body().findByText(/00:30 \(am nächsten Tag\)/)
+		).toBeVisible();
+		await expect(
+			body().queryByText('Das Ende muss nach dem Beginn liegen.')
+		).toBeNull();
+	}
+};
+
+/** "Anlegen" asks once; "Ja, stimmt" creates it, ending the next day. */
+export const OverMidnightQuestion: Story = {
+	name: 'Über Mitternacht: kurze Rückfrage beim Anlegen',
+	play: async (context) => {
+		await OverMidnight.play?.(context);
+		await userEvent.click(
+			await body().findByTestId('calendar-appointment-save')
+		);
+		await expect(
+			await body().findByText(
+				'Der Termin endet am nächsten Tag. Stimmt das?'
+			)
+		).toBeVisible();
+		await expect(context.args.onSave).not.toHaveBeenCalled();
+		await expect(
+			body().getByTestId('calendar-appointment-save')
+		).toHaveTextContent('Ja, stimmt');
+	}
+};
+
+/** 23:30–23:30 is a whole day: past the 12-hour maximum, said plainly. */
+export const TooLong: Story = {
+	name: 'Länger als 12 Stunden: Fehler',
+	play: async ({ args }) => {
+		await waitFor(() =>
+			expect(body().getByText(SUPERVISOR.displayName)).toBeVisible()
+		);
+		await setClock('Beginn', '23:30');
+		await setClock('Ende', '23:30');
+		await userEvent.click(
+			await body().findByTestId('calendar-appointment-save')
+		);
+		await expect(
+			await body().findByText(/höchstens 12 Stunden/)
+		).toBeVisible();
+		await expect(args.onSave).not.toHaveBeenCalled();
+	}
+};

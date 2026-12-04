@@ -5298,6 +5298,7 @@
 						"incomplete": "Please choose a date and time.",
 						"past": "The appointment must be in the future.",
 						"order": "The end must be after the start.",
+						"tooLong": "An appointment lasts at most 12 hours. Please change the start or the end.",
 						"conflict": "This appointment can no longer be changed: it was cancelled or the conversation has ended.",
 						"failed": "The appointment could not be saved. Please try again."
 					}
@@ -8669,6 +8670,7 @@
 				"incomplete": "Please choose a date and time.",
 				"past": "The entry must be in the future.",
 				"order": "The end must be after the start.",
+				"tooLong": "An appointment lasts at most 12 hours. Please change the start or the end.",
 				"conversation": "Please choose the conversation this appointment belongs to.",
 				"colleague": "Please choose a colleague."
 			},
@@ -9561,5 +9563,10 @@
 		"blur": "Blur background",
 		"blurNote": "Applies in video calls. Not available in every browser.",
 		"reset": "Reset choice"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (the next day)",
+		"confirm": "The appointment ends the next day. Is that right?",
+		"confirmYes": "Yes, that is right"
 	}
 }

@@ -42,6 +42,8 @@ import { OrisoTextField } from '../form/OrisoTextField';
 import { M3Dialog, type M3DialogAction } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
 import { appointmentSlotError } from '../sessionsList/timeline/conversationAppointments';
+import { clockRange, MAX_APPOINTMENT_MINUTES } from '../calendar/clockRange';
+import { useNextDayConfirmation } from '../calendar/useNextDayConfirmation';
 import { AppointmentKindTiles } from '../calendar/AppointmentKindTiles';
 import {
 	DEFAULT_APPOINTMENT_KIND,
@@ -110,19 +112,29 @@ const at = (day: Dayjs | null, time: Dayjs | null) =>
 		: null;
 
 /**
- * The fields show one date: an appointment that came in over midnight
- * (23:00 to 00:00, from a calendar slot) keeps its end on the later day
- * while the end time is not after the start. Once it is, the end is on the
- * start day again; a new appointment never wraps.
+ * The Beginn and Ende fields on one date: an Ende not after the Beginn is
+ * on the next day (clockRange). A stored range over more nights (edited,
+ * `endDays` > 1) keeps its last day while its Ende is not later.
  */
-const overnightEnd = (
-	start: Date | null,
-	end: Date | null,
+const pickedSlot = (
+	day: Dayjs | null,
+	startTime: Dayjs | null,
+	endTime: Dayjs | null,
 	endDays: number
-): Date | undefined =>
-	start && end && endDays > 0 && end.getTime() <= start.getTime()
-		? dayjs(end).add(endDays, 'day').toDate()
-		: (end ?? undefined);
+): Partial<InvitationSlot> => {
+	if (!day || !startTime || !endTime)
+		return { start: at(day, startTime) ?? undefined };
+	const range = clockRange(day, startTime, endTime);
+	return {
+		start: range.start,
+		end:
+			range.nextDay && endDays > 1
+				? dayjs(range.end)
+						.add(endDays - 1, 'day')
+						.toDate()
+				: range.end
+	};
+};
 
 export type InvitationDialogVariant = 'invitation' | 'appointment';
 
@@ -398,9 +410,10 @@ export const useInvitationForm = ({
 			? dayjs(initial.end)
 			: initialStart.add(DEFAULT_MINUTES, 'minute')
 	);
-	/* #2358: setting Beginn moves Ende to Beginn + 1 h. An Ende before
-	   Beginn is still refused on submit ("order"). The time field also
-	   commits its unchanged value on blur; that must keep a custom Ende. */
+	/* #2358: setting Beginn moves Ende to Beginn + 1 h. An Ende not after
+	   the Beginn is on the next day (clockRange, Frank 2026-12-04). The
+	   time field also commits its unchanged value on blur; that must keep
+	   a custom Ende. */
 	const changeStartTime = (next: Dayjs | null) => {
 		const moved = next?.format('HH:mm') !== startTime?.format('HH:mm');
 		setStartTime(next);
@@ -448,8 +461,9 @@ export const useInvitationForm = ({
 	const topicLabel = detailTopics.find((o) => o.value === topic)?.label;
 	const [pickedAgency, setPickedAgency] = useState('');
 	const agencyOptions =
-		agencyChoice?.optionsFor(linkDetails ? topic || undefined : undefined) ??
-		[];
+		agencyChoice?.optionsFor(
+			linkDetails ? topic || undefined : undefined
+		) ?? [];
 	const agency =
 		agencyOptions.length === 1
 			? agencyOptions[0].value
@@ -515,14 +529,20 @@ export const useInvitationForm = ({
 								.toDate()
 						: undefined
 				}
-			: {
-					start: at(day, startTime) ?? undefined,
-					end: overnightEnd(
-						at(day, startTime),
-						at(day, endTime),
-						initialEndDays
-					)
-				};
+			: pickedSlot(day, startTime, endTime, initialEndDays);
+	/* The Beginn and Ende fields, not a known slot nor the Dauer rows: the
+	   range the person picked, checked for its length and asked about when
+	   it ends the next day. A stored range kept as it was is neither. */
+	const pickedEnd = !slotKnown && !(isInvitation && dateLayout !== 'month');
+	const keptRange =
+		mode === 'edit' &&
+		!!initial.start &&
+		!!initial.end &&
+		slot.start?.getTime() === initial.start.getTime() &&
+		slot.end?.getTime() === initial.end.getTime();
+	const nextDay = useNextDayConfirmation(slot.start, slot.end, {
+		ask: pickedEnd && !keptRange
+	});
 	const conflict =
 		withAppointment && conflicts && slot.start && slot.end
 			? conflicts({ start: slot.start, end: slot.end })
@@ -551,10 +571,15 @@ export const useInvitationForm = ({
 				{ start, end },
 				unchangedStart && start
 					? new Date(start.getTime() - 1)
-					: (now ?? new Date())
+					: (now ?? new Date()),
+				keptRange ? undefined : MAX_APPOINTMENT_MINUTES
 			);
 			if (problem || !start || !end) {
 				setFormError({ text: t(`${SLOT}.error.${problem}`) });
+				return;
+			}
+			if (!nextDay.confirm()) {
+				setFormError(undefined);
 				return;
 			}
 			appointment = { start, end };
@@ -882,6 +907,7 @@ export const useInvitationForm = ({
 							ampm={false}
 							value={endTime}
 							onChange={setEndTime}
+							helperText={nextDay.hint}
 							stepMinutes={TIME_STEP_MINUTES}
 							cancelLabel={t('app.cancel')}
 						/>
@@ -999,6 +1025,15 @@ export const useInvitationForm = ({
 					{conflict.note}
 				</p>
 			)}
+			{nextDay.question && (
+				<p
+					className="invitationDialog__question"
+					role="alert"
+					data-testid="appointment-next-day-question"
+				>
+					{nextDay.question}
+				</p>
+			)}
 			{shownError && (
 				<p className="invitationDialog__error" role="alert">
 					{shownError}
@@ -1031,7 +1066,7 @@ export const useInvitationForm = ({
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },
 			{
-				label: action,
+				label: nextDay.asking ? nextDay.confirmLabel : action,
 				onClick: submit,
 				primary: true,
 				disabled: saving || (openLink && kindMediumOff),
