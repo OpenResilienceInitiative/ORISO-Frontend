@@ -4,6 +4,7 @@ import {
 	useContext,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState
 } from 'react';
@@ -53,6 +54,12 @@ export interface ImageViewerProps {
 	index: number;
 	onIndexChange: (index: number) => void;
 	onClose: () => void;
+	/**
+	 * Where focus goes when the viewer closes, usually the preview that opened
+	 * it. Given explicitly because Safari does not focus a button on click,
+	 * so "whatever had focus at opening" would be the page body there.
+	 */
+	returnFocusTo?: HTMLElement | null;
 }
 
 const MIN_SCALE = 1;
@@ -73,6 +80,9 @@ interface Transform {
 
 const REST: Transform = { scale: 1, x: 0, y: 0 };
 
+const stopPropagation = (event: React.SyntheticEvent) =>
+	event.stopPropagation();
+
 const clamp = (value: number, min: number, max: number) =>
 	Math.min(max, Math.max(min, value));
 
@@ -92,59 +102,92 @@ const useImageGestures = ({
 	onClose: () => void;
 	onStep: (direction: -1 | 1) => void;
 }) => {
-	const [transform, setTransform] = useState<Transform>(REST);
+	const [transform, setTransformState] = useState<Transform>(REST);
+	// Pointer handlers read the latest transform from here: several moves can
+	// arrive before React renders, and a closure would see an old one.
+	const transformRef = useRef<Transform>(REST);
+	const setTransform = (next: Transform) => {
+		transformRef.current = next;
+		setTransformState(next);
+	};
 	const [dismissOffset, setDismissOffset] = useState(0);
 	const pointers = useRef(new Map<number, { x: number; y: number }>());
 	const gesture = useRef<{
 		start: { x: number; y: number };
 		from: Transform;
 		pinchDistance?: number;
+		/** Sticky: a pinch never ends in a swipe, even after one finger lifts. */
+		wasPinch: boolean;
 		moved: boolean;
+		/** Pointer capture is taken only once the pointer really moves. */
+		captured: boolean;
+		/** The press began on the stage itself, not on the picture or a control. */
+		onScrim: boolean;
 	} | null>(null);
-	/** Set when the last pointer sequence moved, so its click is not a tap. */
-	const suppressClick = useRef(false);
+	/** What the last pointer sequence was, for the click that follows it. */
+	const lastPress = useRef({ moved: false, onScrim: true });
 
 	const reset = () => {
 		setTransform(REST);
 		setDismissOffset(0);
 	};
 
-	const begin = (from: Transform) => {
+	const begin = (onScrim: boolean) => {
 		const points = [...pointers.current.values()];
+		const pinchDistance =
+			points.length >= 2 ? distance(points[0], points[1]) : undefined;
+		const previous = gesture.current;
 		gesture.current = {
 			start: points[0],
-			from,
-			pinchDistance:
-				points.length >= 2 ? distance(points[0], points[1]) : undefined,
-			moved: gesture.current?.moved ?? false
+			from: transformRef.current,
+			pinchDistance,
+			wasPinch: Boolean(pinchDistance) || (previous?.wasPinch ?? false),
+			moved: previous?.moved ?? false,
+			captured: previous?.captured ?? false,
+			onScrim: previous ? previous.onScrim : onScrim
 		};
 	};
 
 	const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		// Controls on the stage (step buttons) keep their own clicks.
+		if ((event.target as Element).closest?.('button, a')) return;
 		pointers.current.set(event.pointerId, {
 			x: event.clientX,
 			y: event.clientY
 		});
-		event.currentTarget.setPointerCapture?.(event.pointerId);
 		if (pointers.current.size === 1) {
 			gesture.current = null;
-			suppressClick.current = false;
 		}
-		begin(transform);
+		begin(event.target === event.currentTarget);
 	};
 
 	const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
-		if (!pointers.current.has(event.pointerId) || !gesture.current) return;
+		const current = gesture.current;
+		if (!pointers.current.has(event.pointerId) || !current) return;
 		pointers.current.set(event.pointerId, {
 			x: event.clientX,
 			y: event.clientY
 		});
-		const { start, from, pinchDistance } = gesture.current;
+		const { start, from, pinchDistance } = current;
 		const points = [...pointers.current.values()];
+		const dx = points[0].x - start.x;
+		const dy = points[0].y - start.y;
+
+		if (
+			!current.moved &&
+			(pinchDistance || Math.hypot(dx, dy) > TAP_SLOP)
+		) {
+			current.moved = true;
+		}
+		// Capturing on press would retarget the click of a plain tap to the
+		// stage; once the pointer moves it is a gesture and capture is safe.
+		if (current.moved && !current.captured) {
+			current.captured = true;
+			event.currentTarget.setPointerCapture?.(event.pointerId);
+		}
 
 		if (pinchDistance && points.length >= 2) {
-			gesture.current.moved = true;
 			const scale = clamp(
 				(from.scale * distance(points[0], points[1])) / pinchDistance,
 				MIN_SCALE,
@@ -154,14 +197,9 @@ const useImageGestures = ({
 			return;
 		}
 
-		const dx = points[0].x - start.x;
-		const dy = points[0].y - start.y;
-		if (Math.hypot(dx, dy) > TAP_SLOP) {
-			gesture.current.moved = true;
-		}
 		if (from.scale > MIN_SCALE) {
 			setTransform({ ...from, x: from.x + dx, y: from.y + dy });
-		} else if (dy > 0 && Math.abs(dy) > Math.abs(dx)) {
+		} else if (!current.wasPinch && dy > 0 && Math.abs(dy) > Math.abs(dx)) {
 			setDismissOffset(dy);
 		}
 	};
@@ -174,21 +212,21 @@ const useImageGestures = ({
 		const last = pointers.current.get(event.pointerId);
 		pointers.current.delete(event.pointerId);
 		if (!current || !last) return;
-		suppressClick.current = current.moved;
+		lastPress.current = { moved: current.moved, onScrim: current.onScrim };
 
 		if (pointers.current.size > 0) {
 			// One finger of a pinch lifted: carry on panning with the other.
-			begin(transform);
+			begin(current.onScrim);
 			return;
 		}
 		gesture.current = null;
 
-		if (transform.scale <= MIN_SCALE + 0.01) {
+		if (transformRef.current.scale <= MIN_SCALE + 0.01) {
 			const dx = last.x - current.start.x;
 			const dy = last.y - current.start.y;
 			setTransform(REST);
 			setDismissOffset(0);
-			if (cancelled || current.pinchDistance) return;
+			if (cancelled || current.wasPinch) return;
 			if (dy > SWIPE_CLOSE_DISTANCE && dy > Math.abs(dx)) {
 				onClose();
 			} else if (
@@ -201,8 +239,8 @@ const useImageGestures = ({
 	};
 
 	const toggleZoom = () =>
-		setTransform((current) =>
-			current.scale > MIN_SCALE
+		setTransform(
+			transformRef.current.scale > MIN_SCALE
 				? REST
 				: { ...REST, scale: DOUBLE_TAP_SCALE }
 		);
@@ -213,7 +251,15 @@ const useImageGestures = ({
 		reset,
 		toggleZoom,
 		isZoomed: transform.scale > MIN_SCALE,
-		wasDrag: () => suppressClick.current,
+		/**
+		 * Whether a click on the stage is a tap on the scrim: the press began
+		 * there too and did not move. Without pointer events (keyboard,
+		 * assistive technology) there is no press to check.
+		 */
+		isScrimTap: () => lastPress.current.onScrim && !lastPress.current.moved,
+		consumePress: () => {
+			lastPress.current = { moved: false, onScrim: true };
+		},
 		handlers: {
 			onPointerDown,
 			onPointerMove,
@@ -240,7 +286,8 @@ export const ImageViewer = ({
 	items,
 	index,
 	onIndexChange,
-	onClose
+	onClose,
+	returnFocusTo
 }: ImageViewerProps) => {
 	const { t: translate } = useTranslation();
 	const container = useContext(M3DialogContainerContext);
@@ -262,8 +309,9 @@ export const ImageViewer = ({
 	const gestures = useImageGestures({ onClose, onStep: step });
 	const { reset } = gestures;
 
-	// Every image opens unzoomed.
-	useEffect(() => {
+	// Every image opens unzoomed, before it is painted: a plain effect would
+	// show the next image at the old zoom for a frame.
+	useLayoutEffect(() => {
 		reset();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [safeIndex, open]);
@@ -275,7 +323,24 @@ export const ImageViewer = ({
 		node?.focus();
 	}, []);
 
+	useEffect(() => {
+		if (!open || !returnFocusTo) return undefined;
+		return () => {
+			if (returnFocusTo.isConnected) returnFocusTo.focus();
+		};
+	}, [open, returnFocusTo]);
+
+	// A borrowed source can go away while it is shown (its message unmounted
+	// and released the object URL). Say so instead of a broken picture.
+	const [failedId, setFailedId] = useState<string | null>(null);
+
 	if (!item) return null;
+
+	const withheld =
+		item.withheld ??
+		(failedId === item.id
+			? { label: translate('attachments.viewer.unavailable') }
+			: undefined);
 
 	const onKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key === 'ArrowLeft') {
@@ -290,154 +355,181 @@ export const ImageViewer = ({
 	// A tap on the scrim around the picture closes, like the backdrop of any
 	// dialog. A drag or pinch that happens to end there does not.
 	const onStageClick = (event: React.MouseEvent<HTMLElement>) => {
-		if (event.target !== event.currentTarget || gestures.wasDrag()) return;
-		onClose();
+		const isScrim =
+			event.target === event.currentTarget && gestures.isScrimTap();
+		gestures.consumePress();
+		if (isScrim) onClose();
 	};
 
 	const { scale, x, y } = gestures.transform;
 	const showPosition = count > 1;
 
 	return (
-		<Modal
-			open={open}
-			onClose={onClose}
-			container={container ?? undefined}
-			disableScrollLock={Boolean(container)}
-			className="imageViewer"
-			slotProps={{ backdrop: { className: 'imageViewer__backdrop' } }}
+		// React bubbles events out of a portal through the component tree, so
+		// presses, clicks and keys in the viewer would also reach the message
+		// bubble around the preview (its long-press menu). They stop here.
+		<span
+			className="imageViewer__eventBoundary"
+			onPointerDown={stopPropagation}
+			onPointerMove={stopPropagation}
+			onPointerUp={stopPropagation}
+			onPointerCancel={stopPropagation}
+			onClick={stopPropagation}
+			onDoubleClick={stopPropagation}
+			onContextMenu={stopPropagation}
+			onKeyDown={stopPropagation}
+			onTouchStart={stopPropagation}
 		>
-			<div
-				className="imageViewer__frame"
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby={titleId}
-				aria-describedby={showPosition ? positionId : undefined}
-				tabIndex={-1}
-				onKeyDown={onKeyDown}
-				data-testid="image-viewer"
+			<Modal
+				open={open}
+				onClose={onClose}
+				disableRestoreFocus={Boolean(returnFocusTo)}
+				container={container ?? undefined}
+				disableScrollLock={Boolean(container)}
+				className="imageViewer"
+				slotProps={{ backdrop: { className: 'imageViewer__backdrop' } }}
 			>
-				<div className="imageViewer__bar">
-					<div className="imageViewer__heading">
-						<h2 className="imageViewer__title" id={titleId}>
-							{item.title}
-						</h2>
-						{showPosition && (
-							<span
-								className="imageViewer__position"
-								id={positionId}
-								aria-live="polite"
+				<div
+					className="imageViewer__frame"
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby={titleId}
+					aria-describedby={showPosition ? positionId : undefined}
+					tabIndex={-1}
+					onKeyDown={onKeyDown}
+					data-testid="image-viewer"
+				>
+					<div className="imageViewer__bar">
+						<div className="imageViewer__heading">
+							<h2 className="imageViewer__title" id={titleId}>
+								{item.title}
+							</h2>
+							{showPosition && (
+								<span
+									className="imageViewer__position"
+									id={positionId}
+									aria-live="polite"
+								>
+									{translate('attachments.viewer.position', {
+										current: safeIndex + 1,
+										total: count
+									})}
+								</span>
+							)}
+						</div>
+						{!withheld && (
+							<button
+								type="button"
+								className="imageViewer__button"
+								onClick={gestures.toggleZoom}
+								aria-label={translate(
+									gestures.isZoomed
+										? 'attachments.viewer.zoomOut'
+										: 'attachments.viewer.zoomIn'
+								)}
 							>
-								{translate('attachments.viewer.position', {
-									current: safeIndex + 1,
-									total: count
-								})}
-							</span>
+								{gestures.isZoomed ? (
+									<ZoomOutRoundedIcon aria-hidden="true" />
+								) : (
+									<ZoomInRoundedIcon aria-hidden="true" />
+								)}
+							</button>
 						)}
-					</div>
-					{!item.withheld && (
+						{item.downloadHref && !withheld && (
+							<a
+								className="imageViewer__button"
+								href={item.downloadHref}
+								download={item.fileName}
+								rel="noopener noreferrer"
+								aria-label={translate(
+									'attachments.download.aria',
+									{
+										name: item.title
+									}
+								)}
+							>
+								<DownloadIcon
+									aria-hidden="true"
+									focusable="false"
+								/>
+							</a>
+						)}
 						<button
+							ref={focusOnMount}
 							type="button"
 							className="imageViewer__button"
-							onClick={gestures.toggleZoom}
-							aria-pressed={gestures.isZoomed}
-							aria-label={translate(
-								gestures.isZoomed
-									? 'attachments.viewer.zoomOut'
-									: 'attachments.viewer.zoomIn'
-							)}
+							onClick={onClose}
+							aria-label={translate('attachments.viewer.close')}
+							data-testid="image-viewer-close"
 						>
-							{gestures.isZoomed ? (
-								<ZoomOutRoundedIcon aria-hidden="true" />
-							) : (
-								<ZoomInRoundedIcon aria-hidden="true" />
-							)}
-						</button>
-					)}
-					{item.downloadHref && !item.withheld && (
-						<a
-							className="imageViewer__button"
-							href={item.downloadHref}
-							download={item.fileName}
-							rel="noopener noreferrer"
-							aria-label={translate('attachments.download.aria', {
-								name: item.title
-							})}
-						>
-							<DownloadIcon
+							<CrossMarkIcon
 								aria-hidden="true"
 								focusable="false"
 							/>
-						</a>
-					)}
-					<button
-						ref={focusOnMount}
-						type="button"
-						className="imageViewer__button"
-						onClick={onClose}
-						aria-label={translate('attachments.viewer.close')}
-						data-testid="image-viewer-close"
-					>
-						<CrossMarkIcon aria-hidden="true" focusable="false" />
-					</button>
-				</div>
+						</button>
+					</div>
 
-				{/* The scrim around the picture closes on a tap; keyboard users
+					{/* The scrim around the picture closes on a tap; keyboard users
 				    have Escape and the close button, so it needs no role. */}
-				{/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-				<div
-					className={clsx(
-						'imageViewer__stage',
-						gestures.isZoomed && 'imageViewer__stage--zoomed'
-					)}
-					onClick={onStageClick}
-					data-testid="image-viewer-stage"
-					{...(item.withheld ? {} : gestures.handlers)}
-				>
-					{item.withheld ? (
-						<p className="imageViewer__withheld" role="status">
-							{item.withheld.label}
-						</p>
-					) : (
-						<img
-							key={item.id}
-							className="imageViewer__image"
-							src={item.src}
-							alt={item.title}
-							draggable={false}
-							onDoubleClick={gestures.toggleZoom}
-							style={{
-								transform: `translate(${x}px, ${
-									y + gestures.dismissOffset
-								}px) scale(${scale})`
-							}}
-						/>
-					)}
+					{/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+					<div
+						className={clsx(
+							'imageViewer__stage',
+							gestures.isZoomed && 'imageViewer__stage--zoomed'
+						)}
+						onClick={onStageClick}
+						data-testid="image-viewer-stage"
+						{...(withheld ? {} : gestures.handlers)}
+					>
+						{withheld ? (
+							<p className="imageViewer__withheld" role="status">
+								{withheld.label}
+							</p>
+						) : (
+							<img
+								key={item.id}
+								className="imageViewer__image"
+								src={item.src}
+								alt={item.title}
+								draggable={false}
+								onError={() => setFailedId(item.id)}
+								onDoubleClick={gestures.toggleZoom}
+								style={{
+									transform: `translate(${x}px, ${
+										y + gestures.dismissOffset
+									}px) scale(${scale})`
+								}}
+							/>
+						)}
 
-					{hasPrevious && (
-						<button
-							type="button"
-							className="imageViewer__button imageViewer__step imageViewer__step--previous"
-							onClick={() => step(-1)}
-							aria-label={translate(
-								'attachments.viewer.previous'
-							)}
-						>
-							<ChevronLeftRoundedIcon aria-hidden="true" />
-						</button>
-					)}
-					{hasNext && (
-						<button
-							type="button"
-							className="imageViewer__button imageViewer__step imageViewer__step--next"
-							onClick={() => step(1)}
-							aria-label={translate('attachments.viewer.next')}
-						>
-							<ChevronRightRoundedIcon aria-hidden="true" />
-						</button>
-					)}
+						{hasPrevious && (
+							<button
+								type="button"
+								className="imageViewer__button imageViewer__step imageViewer__step--previous"
+								onClick={() => step(-1)}
+								aria-label={translate(
+									'attachments.viewer.previous'
+								)}
+							>
+								<ChevronLeftRoundedIcon aria-hidden="true" />
+							</button>
+						)}
+						{hasNext && (
+							<button
+								type="button"
+								className="imageViewer__button imageViewer__step imageViewer__step--next"
+								onClick={() => step(1)}
+								aria-label={translate(
+									'attachments.viewer.next'
+								)}
+							>
+								<ChevronRightRoundedIcon aria-hidden="true" />
+							</button>
+						)}
+					</div>
 				</div>
-			</div>
-		</Modal>
+			</Modal>
+		</span>
 	);
 };
 

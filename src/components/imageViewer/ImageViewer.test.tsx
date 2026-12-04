@@ -4,7 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ImageViewer, ImageViewerItem } from './ImageViewer';
-import { collectImageGallery, imageGalleryAttributes } from './imageGallery';
+import {
+	collectImageGallery,
+	imageGalleryAttributes,
+	isGalleryItemCurrent
+} from './imageGallery';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -173,10 +177,9 @@ describe('ImageViewer', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'attachments.viewer.zoomIn' })
 		);
-		const zoomOut = screen.getByRole('button', {
-			name: 'attachments.viewer.zoomOut'
-		});
-		expect(zoomOut.getAttribute('aria-pressed')).toBe('true');
+		expect(
+			screen.getByRole('button', { name: 'attachments.viewer.zoomOut' })
+		).toBeTruthy();
 		expect(
 			screen.getByRole('img', { name: 'first.png' }).style.transform
 		).toContain('scale(2)');
@@ -219,6 +222,144 @@ describe('ImageViewer', () => {
 	});
 });
 
+describe('ImageViewer review fixes', () => {
+	const press = (
+		target: Element,
+		type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+		clientY = 100
+	) =>
+		fireEvent[type](target, {
+			pointerId: 1,
+			pointerType: 'mouse',
+			button: 0,
+			clientX: 100,
+			clientY
+		});
+
+	it('does not close when a drag starts on the picture and ends on the scrim', () => {
+		const onClose = vi.fn();
+		openViewer({ onClose });
+		const image = screen.getByRole('img', { name: 'first.png' });
+		const stage = screen.getByTestId('image-viewer-stage');
+		press(image, 'pointerDown');
+		press(stage, 'pointerUp');
+		fireEvent.click(stage);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('leaves presses on the step buttons to the buttons', () => {
+		const onClose = vi.fn();
+		openViewer({ onClose });
+		const next = screen.getByRole('button', {
+			name: 'attachments.viewer.next'
+		});
+		press(next, 'pointerDown');
+		press(next, 'pointerUp');
+		fireEvent.click(next);
+		expect(onClose).not.toHaveBeenCalled();
+		expect(screen.getByRole('img', { name: 'second.png' })).toBeTruthy();
+	});
+
+	it('keeps presses and keys inside the viewer from reaching the message around it', () => {
+		const onPointerDown = vi.fn();
+		const onKeyDown = vi.fn();
+		render(
+			// eslint-disable-next-line jsx-a11y/no-static-element-interactions
+			<div onPointerDown={onPointerDown} onKeyDown={onKeyDown}>
+				<ImageViewer
+					open
+					items={items}
+					index={0}
+					onIndexChange={() => undefined}
+					onClose={() => undefined}
+				/>
+			</div>
+		);
+		press(screen.getByRole('img', { name: 'first.png' }), 'pointerDown');
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+		expect(onPointerDown).not.toHaveBeenCalled();
+		expect(onKeyDown).not.toHaveBeenCalled();
+	});
+
+	it('returns focus to the given element even when nothing had focus at opening', () => {
+		const target = document.createElement('button');
+		document.body.append(target);
+		const { rerender } = render(
+			<ImageViewer
+				open
+				items={items}
+				index={0}
+				onIndexChange={() => undefined}
+				onClose={() => undefined}
+				returnFocusTo={target}
+			/>
+		);
+		rerender(
+			<ImageViewer
+				open={false}
+				items={items}
+				index={0}
+				onIndexChange={() => undefined}
+				onClose={() => undefined}
+				returnFocusTo={target}
+			/>
+		);
+		expect(document.activeElement).toBe(target);
+		target.remove();
+	});
+
+	it('zooms with a two-finger pinch and does not close when the fingers lift', () => {
+		const onClose = vi.fn();
+		openViewer({ onClose });
+		const stage = screen.getByTestId('image-viewer-stage');
+		const touch = (
+			type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+			pointerId: number,
+			clientX: number,
+			clientY = 300
+		) =>
+			fireEvent[type](stage, {
+				pointerId,
+				pointerType: 'touch',
+				clientX,
+				clientY
+			});
+		touch('pointerDown', 1, 150);
+		touch('pointerDown', 2, 250);
+		touch('pointerMove', 2, 350);
+		expect(
+			screen.getByRole('img', { name: 'first.png' }).style.transform
+		).toContain('scale(2)');
+		touch('pointerUp', 2, 350);
+		// The remaining finger moving down is a pan, never a swipe to close.
+		touch('pointerMove', 1, 150, 500);
+		touch('pointerUp', 1, 150, 500);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('opens the next image unzoomed', () => {
+		openViewer({ start: 1 });
+		fireEvent.click(
+			screen.getByRole('button', { name: 'attachments.viewer.zoomIn' })
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'attachments.viewer.previous' })
+		);
+		expect(
+			screen.getByRole('img', { name: 'first.png' }).style.transform
+		).toContain('scale(1)');
+	});
+
+	it('says so when a borrowed source has gone away', () => {
+		openViewer();
+		fireEvent.error(screen.getByRole('img', { name: 'first.png' }));
+		expect(screen.getByRole('status').textContent).toBe(
+			'attachments.viewer.unavailable'
+		);
+		expect(screen.queryByRole('link')).toBeNull();
+	});
+});
+
 describe('collectImageGallery', () => {
 	const preview = (item: ImageViewerItem) => {
 		const button = document.createElement('button');
@@ -252,5 +393,18 @@ describe('collectImageGallery', () => {
 
 		main.remove();
 		side.remove();
+	});
+
+	it('takes only the opened image outside a known timeline', () => {
+		const loose = preview(items[0]);
+		const other = preview(items[1]);
+		document.body.append(loose, other);
+		expect(collectImageGallery(loose).items.map((item) => item.id)).toEqual(
+			['a']
+		);
+		expect(isGalleryItemCurrent(items[1])).toBe(true);
+		other.remove();
+		expect(isGalleryItemCurrent(items[1])).toBe(false);
+		loose.remove();
 	});
 });

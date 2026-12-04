@@ -363,7 +363,8 @@
 			"next": "Next image",
 			"position": "Image {{current}} of {{total}}",
 			"zoomIn": "Zoom in",
-			"zoomOut": "Zoom out"
+			"zoomOut": "Zoom out",
+			"unavailable": "This image is no longer available."
 		}
 	},
 	"banner": {

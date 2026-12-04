@@ -28,12 +28,14 @@ export const imageGalleryAttributes = (item: ImageViewerItem) => ({
 export const collectImageGallery = (
 	trigger: HTMLElement
 ): { items: ImageViewerItem[]; index: number } => {
-	const scope =
-		trigger.closest<HTMLElement>(IMAGE_GALLERY_SCOPE) ??
-		trigger.ownerDocument.body;
-	const previews = Array.from(
-		scope.querySelectorAll<HTMLElement>('[data-image-viewer-src]')
-	);
+	// Outside a known timeline only the opened image itself: never gather
+	// pictures from other conversations that happen to be on screen.
+	const scope = trigger.closest<HTMLElement>(IMAGE_GALLERY_SCOPE);
+	const previews = scope
+		? Array.from(
+				scope.querySelectorAll<HTMLElement>('[data-image-viewer-src]')
+			)
+		: [trigger];
 	const items = previews.map((preview) => {
 		const src = preview.dataset.imageViewerSrc ?? '';
 		return {
@@ -47,3 +49,20 @@ export const collectImageGallery = (
 	});
 	return { items, index: Math.max(0, previews.indexOf(trigger)) };
 };
+
+/**
+ * Whether a gallery item still shows in its timeline with the same source.
+ * Checked before stepping to it: the message may have unmounted (and released
+ * its object URL) or its media may since have been withheld.
+ */
+export const isGalleryItemCurrent = (
+	item: ImageViewerItem,
+	document: Document = window.document
+) =>
+	Array.from(
+		document.querySelectorAll<HTMLElement>('[data-image-viewer-id]')
+	).some(
+		(preview) =>
+			preview.dataset.imageViewerId === item.id &&
+			preview.dataset.imageViewerSrc === item.src
+	);

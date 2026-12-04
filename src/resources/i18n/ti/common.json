@@ -366,7 +366,8 @@
 			"next": "ዝቕጽል ስእሊ",
 			"position": "ስእሊ {{current}} ካብ {{total}}",
 			"zoomIn": "ኣግፍሕ",
-			"zoomOut": "ኣንእስ"
+			"zoomOut": "ኣንእስ",
+			"unavailable": "እዚ ስእሊ ደጊሙ ኣይርከብን እዩ።"
 		}
 	},
 	"banner": {

@@ -366,7 +366,8 @@
 			"next": "Nächstes Bild",
 			"position": "Bild {{current}} von {{total}}",
 			"zoomIn": "Vergrößern",
-			"zoomOut": "Verkleinern"
+			"zoomOut": "Verkleinern",
+			"unavailable": "Dieses Bild ist nicht mehr verfügbar."
 		}
 	},
 	"banUser": {

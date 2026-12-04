@@ -366,7 +366,8 @@
 			"next": "Sonraki resim",
 			"position": "Resim {{current}} / {{total}}",
 			"zoomIn": "Yakınlaştır",
-			"zoomOut": "Uzaklaştır"
+			"zoomOut": "Uzaklaştır",
+			"unavailable": "Bu resim artık mevcut değil."
 		}
 	},
 	"banner": {

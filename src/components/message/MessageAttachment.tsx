@@ -32,7 +32,8 @@ import { VoicePlayer } from '../voicePlayer/VoicePlayer';
 import { ImageViewer, ImageViewerItem } from '../imageViewer/ImageViewer';
 import {
 	collectImageGallery,
-	imageGalleryAttributes
+	imageGalleryAttributes,
+	isGalleryItemCurrent
 } from '../imageViewer/imageGallery';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { voiceDurationMsFromFileName } from '../../utils/voiceMessageFileName';
@@ -431,6 +432,7 @@ const MessageAttachmentContent = ({
 	const [viewer, setViewer] = React.useState<{
 		items: ImageViewerItem[];
 		index: number;
+		trigger: HTMLElement;
 	} | null>(null);
 	const previewAction = (src: string) => {
 		const item: ImageViewerItem = {
@@ -449,8 +451,8 @@ const MessageAttachmentContent = ({
 				const gallery = collectImageGallery(trigger);
 				setViewer(
 					gallery.items.length > 0
-						? gallery
-						: { items: [item], index: 0 }
+						? { ...gallery, trigger }
+						: { items: [item], index: 0, trigger }
 				);
 			}
 		};
@@ -461,9 +463,29 @@ const MessageAttachmentContent = ({
 			items={viewer.items}
 			index={viewer.index}
 			onIndexChange={(index) =>
-				setViewer((current) => current && { ...current, index })
+				setViewer((current) => {
+					if (!current) return current;
+					// Fail closed: an image that left the timeline or was
+					// withheld since the viewer opened is not shown any more.
+					const items = current.items.map((entry, position) =>
+						position === index &&
+						!entry.withheld &&
+						!isGalleryItemCurrent(entry)
+							? {
+									...entry,
+									withheld: {
+										label: translate(
+											'attachments.viewer.unavailable'
+										)
+									}
+								}
+							: entry
+					);
+					return { ...current, items, index };
+				})
 			}
 			onClose={() => setViewer(null)}
+			returnFocusTo={viewer.trigger}
 		/>
 	);
 
