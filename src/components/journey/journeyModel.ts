@@ -98,6 +98,8 @@ export interface JourneyQuestion {
 	other?: boolean;
 	version: number;
 	use?: AnswerUse;
+	/** Check-in only: the question is asked while this holds (ADR-040). */
+	when?: StepCondition;
 }
 
 export type RatingType = 'stars' | 'range';

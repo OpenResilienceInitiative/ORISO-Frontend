@@ -16,6 +16,10 @@ import {
 	type JourneyStep,
 	type StepAnswers
 } from './journeyModel';
+import {
+	withShownQuestions,
+	type ConditionData
+} from '../registration/process/stepConditions';
 
 /** One screen of the check-in: a question or a rating, with the hints placed before it. */
 export type CheckInPage =
@@ -85,6 +89,8 @@ export interface JourneyQuestionPagerProps {
 	onCompleteChange?: (complete: boolean) => void;
 	/** Shown above the question counter: the step's kicker, title and line (they stay on top). */
 	header?: React.ReactNode;
+	/** What earlier steps hold: a question shows only while its condition holds. */
+	conditions?: ConditionData;
 }
 
 /**
@@ -100,12 +106,17 @@ export const JourneyQuestionPager = ({
 	answers,
 	language,
 	onChange,
-	onCompleteChange
+	onCompleteChange,
+	conditions
 }: JourneyQuestionPagerProps) => {
 	const { t } = useTranslation();
-	const pages = checkInPages(step);
+	const pagesFor = (current: StepAnswers) =>
+		checkInPages(withShownQuestions(step, current, conditions));
+	const pages = pagesFor(answers);
 	const [index, setIndex] = useState(0);
 	const timer = useRef<number | undefined>(undefined);
+	const pageCount = useRef(pages.length);
+	pageCount.current = pages.length;
 	const touchStart = useRef<number | undefined>(undefined);
 	// A new step is a new questionnaire. Reset during render so the first paint
 	// is question 1, and cancel a one-tap move still waiting from the last step.
@@ -141,16 +152,17 @@ export const JourneyQuestionPager = ({
 			(next.questions[page.item.id]?.choices ?? []).includes(
 				OTHER_OPTION
 			);
+		const lastAfter = index >= pagesFor(next).length - 1;
 		if (
 			answersInOneTap(page) &&
-			!isLast &&
+			!lastAfter &&
 			!typing &&
 			isPageAnswered(page, next)
 		) {
 			timer.current = window.setTimeout(
 				() =>
 					setIndex((current) =>
-						Math.min(current + 1, pages.length - 1)
+						Math.min(current + 1, pageCount.current - 1)
 					),
 				ADVANCE_DELAY_MS
 			);
@@ -347,13 +359,15 @@ export const JourneyQuestionList = ({
 	answers,
 	language,
 	onChange,
-	onCompleteChange
+	onCompleteChange,
+	conditions
 }: JourneyQuestionListProps) => {
-	const complete = isStepComplete(step, answers);
+	const asked = withShownQuestions(step, answers, conditions);
+	const complete = isStepComplete(asked, answers);
 	useEffect(() => onCompleteChange?.(complete), [complete, onCompleteChange]);
 	return (
 		<Box data-cy="journey-question-list" sx={{ display: 'grid', gap: 3 }}>
-			{(step.questions ?? []).map((question) => (
+			{(asked.questions ?? []).map((question) => (
 				<JourneyQuestionField
 					key={question.id}
 					question={question}

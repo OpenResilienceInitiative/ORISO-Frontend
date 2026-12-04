@@ -219,4 +219,44 @@ describe('checkInPayload', () => {
 		expect(payload.processAnswers).not.toHaveProperty('relative');
 		expect(payload.matchAnswers).toEqual({ who: ['who-a'] });
 	});
+
+	it('sends and matches nothing of a question an earlier answer hid', () => {
+		const asked = questionStep('asked', [
+			question('who'),
+			question('relation', {
+				use: STATS,
+				when: {
+					match: 'all',
+					rules: [
+						{
+							kind: 'answer',
+							stepId: 'asked',
+							questionId: 'who',
+							optionIds: ['who-b']
+						}
+					]
+				}
+			})
+		]);
+		const hiding = {
+			...draft,
+			processAnswers: {
+				asked: {
+					questions: {
+						who: { choices: ['who-a'] },
+						relation: { choices: ['relation-a'] }
+					},
+					ratings: {}
+				}
+			}
+		};
+		const payload = checkInPayload(journey([asked]), [asked], hiding, null);
+		expect(payload.processAnswers).toEqual({
+			asked: { questions: { who: { choices: ['who-a'] } } }
+		});
+		expect(payload.matchAnswers).toEqual({ who: ['who-a'] });
+		expect(agencyMatchRequest([asked], hiding).answers).toEqual({
+			who: ['who-a']
+		});
+	});
 });
