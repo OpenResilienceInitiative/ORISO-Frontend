@@ -15,6 +15,7 @@ import {
 	finishLoginHandover,
 	isLoginHandoverActive,
 	LOGIN_HANDOVER_CONTENT_GRACE_MS,
+	LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS,
 	LOGIN_HANDOVER_FINISH_MAX_WAIT_MS,
 	LOGIN_HANDOVER_SETTLE_MS,
 	setLoginHandoverHold,
@@ -118,6 +119,87 @@ describe('login handover waits for the first content', () => {
 		view.unmount();
 		await frames();
 		expect(isLoginHandoverActive()).toBe(false);
+	});
+
+	/*
+	 * Dev, 4 Dec 2026: the list was there after 8.6 s, but the screen stayed
+	 * until 18.4 s for the previews of five cards, which then only said
+	 * "encrypted". Single cards may hold it only briefly.
+	 */
+	describe('single cards hold it only briefly', () => {
+		const ready = () => {
+			act(() => finishLoginHandover());
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_CONTENT_GRACE_MS);
+			});
+		};
+
+		it('opens shortly after the list although a preview is still read', () => {
+			vi.useFakeTimers();
+			beginLoginHandover();
+			setLoginHandoverHold('sessionsList:mySessions', true);
+			setLoginHandoverHold('sessionPreview:room:«r1»', true);
+			ready();
+			setLoginHandoverHold('sessionsList:mySessions', false);
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS - 1);
+			});
+			expect(isLoginHandoverActive()).toBe(true);
+			act(() => {
+				vi.advanceTimersByTime(1);
+			});
+			expect(isLoginHandoverActive()).toBe(false);
+		});
+
+		it('does not start over when one card hands over to the next', () => {
+			vi.useFakeTimers();
+			beginLoginHandover();
+			setLoginHandoverHold('sessionPreview:room:«r1»', true);
+			ready();
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS - 200);
+			});
+			setLoginHandoverHold('sessionPreview:room:«r1»', false);
+			setLoginHandoverHold('runningCall:«r2»', true);
+			act(() => {
+				vi.advanceTimersByTime(200);
+			});
+			expect(isLoginHandoverActive()).toBe(false);
+		});
+
+		it('still waits for the list itself', () => {
+			vi.useFakeTimers();
+			beginLoginHandover();
+			setLoginHandoverHold('sessionsList:mySessions', true);
+			setLoginHandoverHold('sessionPreview:decrypting:«r1»', true);
+			ready();
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS * 3);
+			});
+			expect(isLoginHandoverActive()).toBe(true);
+			// The cards' time starts when the list is there, not before.
+			setLoginHandoverHold('sessionsList:mySessions', false);
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS - 1);
+			});
+			expect(isLoginHandoverActive()).toBe(true);
+			act(() => {
+				vi.advanceTimersByTime(1);
+			});
+			expect(isLoginHandoverActive()).toBe(false);
+		});
+
+		it('ends earlier when the cards are done earlier', () => {
+			vi.useFakeTimers();
+			beginLoginHandover();
+			setLoginHandoverHold('sessionPreview:room:«r1»', true);
+			ready();
+			setLoginHandoverHold('sessionPreview:room:«r1»', false);
+			act(() => {
+				vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS);
+			});
+			expect(isLoginHandoverActive()).toBe(false);
+		});
 	});
 
 	it('never waits for content longer than the cap', () => {
