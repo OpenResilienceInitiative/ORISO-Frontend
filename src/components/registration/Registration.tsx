@@ -221,6 +221,7 @@ export const Registration = () => {
 		registrationData,
 		availableSteps: allSteps,
 		checkInJourney,
+		stepsMatchTopic,
 		registrationConsultingType,
 		hasRegistrationDataError,
 		retryRegistrationData
@@ -608,12 +609,35 @@ export const Registration = () => {
 		setStepData({});
 	}, [updateRegistrationData, stepData]);
 
+	/* The chosen topic picks the journey, whose steps load after "Weiter": wait for them, or the
+	   person would skip the steps the new journey asks right after the topic. */
+	const [advanceFromTopic, setAdvanceFromTopic] = useState(false);
 	const onNextClick = useCallback(() => {
 		commitStepData();
+		if (step === 'topic-selection') {
+			setAdvanceFromTopic(true);
+			return;
+		}
 		if (nextStepUrl) {
 			navigate(nextStepUrl);
 		}
-	}, [commitStepData, navigate, nextStepUrl]);
+	}, [commitStepData, navigate, nextStepUrl, step]);
+
+	useEffect(() => {
+		if (!advanceFromTopic || stepsMatchTopic === false) return;
+		setAdvanceFromTopic(false);
+		const at = availableSteps.findIndex(
+			(candidate) => candidate.name === 'topic-selection'
+		);
+		const next = at < 0 ? undefined : availableSteps[at + 1]?.name;
+		if (next) navigate(makeStepUrl(next));
+	}, [
+		advanceFromTopic,
+		stepsMatchTopic,
+		availableSteps,
+		navigate,
+		makeStepUrl
+	]);
 
 	const onPrevClick = useCallback(() => {
 		commitStepData();

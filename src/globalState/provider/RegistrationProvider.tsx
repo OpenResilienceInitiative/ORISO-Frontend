@@ -94,6 +94,8 @@ interface RegistrationContextInterface {
 	availableSteps?: RegistrationStep[];
 	/** The journey whose check-in runs the registration; none keeps today's form. */
 	checkInJourney?: Journey | null;
+	/** Whether `availableSteps` belong to the topic chosen now, not to an earlier one. */
+	stepsMatchTopic?: boolean;
 	hasConsultantError?: boolean;
 	hasAgencyError?: boolean;
 	hasTopicError?: boolean;
@@ -239,6 +241,11 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	const journeyAgencyId = preselectedAgency?.id;
 	const [journey, setJourney] = useState<Journey | null>(null);
 	const [journeyReady, setJourneyReady] = useState(false);
+	const journeyKey = journeyLink
+		? `link:${journeyLink}`
+		: `topic:${journeyTopicId ?? ''}`;
+	const [loadedJourneyKey, setLoadedJourneyKey] = useState<string>();
+	const [stepsJourneyKey, setStepsJourneyKey] = useState<string>();
 	useEffect(() => {
 		if (loading) return undefined;
 		if (journeyGroupInvite) return undefined;
@@ -249,6 +256,7 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		).then((answer) => {
 			if (cancelled) return;
 			setJourney(answer.journey);
+			setLoadedJourneyKey(journeyKey);
 			setJourneyReady(true);
 		});
 		return () => {
@@ -259,7 +267,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		journeyGroupInvite,
 		journeyLink,
 		journeyTopicId,
-		journeyAgencyId
+		journeyAgencyId,
+		journeyKey
 	]);
 	const checkInJourney = hasCheckIn(journey) ? journey : null;
 
@@ -273,7 +282,15 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 				? checkInSteps(checkInJourney, platformSteps)
 				: platformSteps
 		);
-	}, [preselectedSteps, registrationConsultingType, checkInJourney]);
+		setStepsJourneyKey(loadedJourneyKey);
+	}, [
+		preselectedSteps,
+		registrationConsultingType,
+		checkInJourney,
+		loadedJourneyKey
+	]);
+	const stepsMatchTopic =
+		journeyGroupInvite || stepsJourneyKey === journeyKey;
 
 	/* Age and state asked by the check-in's add-ons belong to the person, not to a centre: a new
 	   centre keeps them. */
@@ -664,6 +681,7 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			registrationConsultingType,
 			availableSteps,
 			checkInJourney,
+			stepsMatchTopic,
 			hasConsultantError,
 			hasAgencyError,
 			hasTopicError,
@@ -676,6 +694,7 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			retryRegistrationData,
 			availableSteps,
 			checkInJourney,
+			stepsMatchTopic,
 			disabledNextButton,
 			hasAgencyError,
 			hasConsultantError,
