@@ -32,6 +32,7 @@ import {
 	MAX_WORKING_HOURS_WINDOWS
 } from './calendarWorkingHours';
 import { calendarLocale } from './calendarLocale';
+import './calendarDialog.styles.scss';
 
 export interface WorkingHoursDialogProps {
 	open: boolean;
