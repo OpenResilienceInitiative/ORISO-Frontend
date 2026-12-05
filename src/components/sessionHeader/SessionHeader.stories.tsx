@@ -170,15 +170,15 @@ const makeMatrixClientService = (
  * ------------------------------------------------------------------ */
 
 const buildSingleSession = (
-	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY
+	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY,
+	user: { username: string; displayName?: string } = {
+		username: 'ruhiges-yak-kim@example.invalid',
+		displayName: 'Ruhiges Yak Kim'
+	}
 ): ExtendedSessionInterface =>
 	buildExtendedSession(
 		{
-			user: {
-				username: 'ruhiges-yak-kim@example.invalid',
-				displayName: 'Ruhiges Yak Kim',
-				sessionData: {}
-			},
+			user: { ...user, sessionData: {} },
 			consultant: {
 				consultantId: CONSULTANT_ID,
 				id: CONSULTANT_ID,
@@ -1004,6 +1004,40 @@ export const NameOverRole: Story = {
 		});
 	}
 };
+
+/**
+ * Frank, 4 Dec 2026: no "Anon" placeholder anywhere. The counsellor reads
+ * the advice seeker's username — the User-ID handle — and nothing else, even
+ * for a historical guest login (anon_N) that has no display name. Before,
+ * that login fell back to "Anfragephase".
+ */
+const usernameTitleStory = (
+	username: string,
+	expected: string = username
+): Story => ({
+	render: () =>
+		renderSessionHeader({
+			session: buildSingleSession(STATUS_ACTIVE, { username })
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const title = canvasElement.querySelector(
+				'.sessionInfo__username h3'
+			);
+			expect(title?.textContent?.trim()).toBe(expected);
+		});
+	}
+});
+
+export const UsernameIsTheName: Story = usernameTitleStory('robbe_aven_9676');
+
+export const LegacyGuestLoginShowsItself: Story = usernameTitleStory('anon_7');
+
+/** A mail-address login is an account handle: the header names the role. */
+export const MailHandleShowsTheRole: Story = usernameTitleStory(
+	'kim@example.invalid',
+	'Ratsuchende:r'
+);
 
 /**
  * Frank, 2 Dec 2026: the counsellor's name + role block opens the

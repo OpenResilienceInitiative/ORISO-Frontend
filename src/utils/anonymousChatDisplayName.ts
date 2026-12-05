@@ -1,5 +1,7 @@
+import { askerNameOf } from './askerName';
+
 /**
- * Resolves the visible name for anonymous live-chat participants.
+ * Resolves the visible name of a person (asker or guest).
  * Historical Matrix usernames were "Anonymous-<timestamp>" and later anon_N;
  * new guests get an animal User-ID (ORISO-Frontend#2346). The chosen
  * display name lives in displayName after the asker confirms it.
@@ -25,9 +27,17 @@ type NameSource = {
 };
 
 /**
- * Prefer a human-readable pseudonym over the raw Anonymous-* username.
+ * The name a person is shown by, everywhere: chat header, session list,
+ * call, supervision, notifications.
+ *
+ * Frank, 4 Dec 2026 (ADR-039 follow-up): no "Anon" placeholder anywhere.
+ * The username — the User-ID handle such as `robbe_aven_9676` — is the
+ * name. A chosen display name may stand over it; a historical guest login
+ * (anon_N, Anonymous-<ts>) only loses to a better label, and is shown as it
+ * is when it is all there is. Returns null only when there is no name at
+ * all, or only an account handle (mail address, Matrix id).
  */
-export const resolveAnonymousChatDisplayName = (
+export const resolvePersonName = (
 	participant?: NameSource | null,
 	fallbackDisplayName?: string
 ): string | null => {
@@ -35,20 +45,16 @@ export const resolveAnonymousChatDisplayName = (
 		participant?.displayName,
 		fallbackDisplayName,
 		participant?.username
-	];
+	].flatMap((raw) => {
+		const value = askerNameOf(raw);
+		return value ? [value] : [];
+	});
 
-	for (const raw of candidates) {
-		const value = (raw || '').trim();
-		if (!value) {
-			continue;
-		}
-		if (!isLegacyGuestLoginLabel(value)) {
-			return value;
-		}
-	}
-
-	const last = (participant?.displayName || fallbackDisplayName || '').trim();
-	return last || null;
+	return (
+		candidates.find((value) => !isLegacyGuestLoginLabel(value)) ||
+		candidates[0] ||
+		null
+	);
 };
 
 /** A saved session alias is literal text, not a Matrix/login identifier. */

@@ -1824,9 +1824,6 @@
 			"emptyFilterResult": "Keine Beratung entspricht Deiner Suche oder den Filtern.",
 			"draftMetadataOnly": "Ungesendete Nachricht gespeichert."
 		},
-		"anonymous": {
-			"tag": "Anonymous"
-		},
 		"supervision": {
 			"badge": "Supervision – Du liest in diesem Chat mit"
 		},
