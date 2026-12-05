@@ -30,6 +30,7 @@ import {
 	type AppointmentKind,
 	type Colleague
 } from './calendarModel';
+import './calendarDialog.styles.scss';
 import { useDayLabels, useEntryLabel, useRangeFormat } from './useEntryLabel';
 
 const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
