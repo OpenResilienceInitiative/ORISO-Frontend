@@ -10,9 +10,14 @@ import clsx from 'clsx';
 import FocusTrap from 'focus-trap-react';
 import './overlay.styles';
 import { useTranslation } from 'react-i18next';
-import { ModalContext } from '../../globalState';
+import { ModalContext } from '../../globalState/context/ModalContext';
 import { OVERLAY_TYPES } from '../../globalState/interfaces/AppConfig/OverlaysConfigInterface';
 import { LoadingIndicator } from '../loadingIndicator/LoadingIndicator';
+import {
+	shouldActivateOverlayFocusTrap,
+	useForeignModalFocusRelease,
+	useForeignMuiModalOpen
+} from './useForeignMuiModalOpen';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
 
 export const OVERLAY_FUNCTIONS = {
@@ -113,6 +118,9 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	// Derived during render: a copy synced by an effect showed the previous
 	// item for one commit after every change (e.g. a late error alert).
 	const activeOverlay: OverlayItem = props.item ?? props.items[activeStep];
+	const foreignModalOpen = useForeignMuiModalOpen();
+	const { trapOptions: foreignModalTrapOptions, containerRef } =
+		useForeignModalFocusRelease(foreignModalOpen);
 
 	useEffect(() => {
 		document.querySelector('.app')?.classList.add('app--blur');
@@ -166,11 +174,17 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	const Illustration = activeOverlay.svg;
 	return (
 		<FocusTrap
-			focusTrapOptions={{ allowOutsideClick: true }}
-			active={
-				props.forceActiveFocusTrap ||
-				activeOverlay.buttonSet?.length > 0
-			}
+			focusTrapOptions={{
+				...foreignModalTrapOptions,
+				allowOutsideClick: true
+			}}
+			active={shouldActivateOverlayFocusTrap(
+				Boolean(
+					props.forceActiveFocusTrap ||
+						activeOverlay.buttonSet?.length > 0
+				),
+				foreignModalOpen
+			)}
 		>
 			<div
 				className={clsx(
@@ -180,7 +194,15 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 					activeOverlay.svg && 'overlay--illustration'
 				)}
 			>
-				<div className="overlay__background"></div>
+				{/* The ref sits inside the trapped element, not on FocusTrap's
+				    direct child: focus-trap-react reads `child.ref`, which React 19
+				    reports as a console error. */}
+				<div
+					ref={(el) => {
+						containerRef.current = el;
+					}}
+					className="overlay__background"
+				></div>
 				<div
 					className={`overlay__wrapper ${
 						props.loading ? 'overlay__loading' : ''
