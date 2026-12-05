@@ -20,7 +20,10 @@ const picks: RegistrationSelectionChip[] = [
 	{
 		key: 'topic',
 		label: 'Allgemeine Sozialberatung',
-		icon: getRegistrationTopicIcon({ slug: 'general-social-counselling' }),
+		icon: getRegistrationTopicIcon({
+			slug: 'general-social-counselling',
+			internalIdentifier: ''
+		}),
 		onDelete: noop,
 		deleteAriaLabel: 'Allgemeine Sozialberatung entfernen'
 	},
