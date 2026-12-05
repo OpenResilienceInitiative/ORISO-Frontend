@@ -23,8 +23,9 @@ import './ErstantwortSequence.styles.scss';
  * Staged, not all at once, for a reason that is not decoration: this is a
  * ~10-bubble message that lands on someone who has just written about something
  * hard. Dropping ten paragraphs into the room in one frame reads as a wall of
- * terms and conditions. Revealing them at a human pace, each preceded by typing
- * dots, reads as somebody answering.
+ * terms and conditions. Each message is its own Carimat message; a short beat
+ * of typing dots precedes it and the bubble grows out of the dots (Frank,
+ * 04.12.: no slow typing-then-fade).
  *
  * Carimat is a **rendering identity, not a Matrix account** (ADR-018 §3) — the
  * name and avatar are drawn here, client-side. Nothing in this component joins
@@ -40,8 +41,15 @@ import './ErstantwortSequence.styles.scss';
 export interface ErstantwortSequenceProps {
 	bausteine: ResolvedBaustein[];
 	compactFaq?: boolean;
-	/** Delay between two bubbles. Also the typing-dots duration. */
+	/** Delay between two messages. */
 	staggerMs?: number;
+	/**
+	 * How a message enters. `dotsMorph` (Frank's pick, 04.12.): typing dots for
+	 * one short beat, then the bubble grows out of them in 260 ms. `none` shows
+	 * each message as it is. Under `prefers-reduced-motion: reduce` the dots
+	 * stay, the growth is dropped.
+	 */
+	entrance?: ErstantwortEntrance;
 	/** Render everything at once — Storybook, tests, and re-renders of history. */
 	skipAnimation?: boolean;
 	/** Fired once, when the first bubble has revealed. */
@@ -64,7 +72,11 @@ export interface ErstantwortSequenceProps {
 	slots?: Record<string, React.ReactNode>;
 }
 
-const DEFAULT_STAGGER_MS = 1400;
+export type ErstantwortEntrance = 'dotsMorph' | 'none';
+
+/* Short beat between two messages. The old 1400 ms of typing dots before every
+   bubble read as "slowly typing", not as an answer (Frank, 04.12.). */
+const DEFAULT_STAGGER_MS = 450;
 // Presentation only: the persisted text stays the source of every answer.
 const FAQ_IDS = new Set([
 	'whoReadsAlong',
@@ -260,6 +272,7 @@ export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	bausteine,
 	compactFaq = true,
 	staggerMs = DEFAULT_STAGGER_MS,
+	entrance = 'dotsMorph',
 	skipAnimation = false,
 	onFirstReveal,
 	onAction,
@@ -318,53 +331,83 @@ export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	}, [revealed]);
 
 	const visible = bubbles.slice(0, revealed);
-	/* Typing dots stand in for the bubble that is still coming, so a short
-	   Baustein is not immediately followed by the next one out of nowhere. */
-	const isTyping = revealed < total;
+	/* The dots bubble is the element the next message grows out of. One beat
+	   (the stagger), not the old long "typing" before every bubble. */
+	const isTyping =
+		!skipAnimation && entrance === 'dotsMorph' && revealed < total;
+	const animate = !skipAnimation && entrance !== 'none';
 
 	if (!total) return null;
 
+	const bubbleFor = (bubble: Bubble, index: number) =>
+		bubble.combined ? (
+			<CombinedMessage
+				items={bubble.items}
+				slots={slots}
+				onAction={onAction}
+				topic={index === 0 ? name : undefined}
+			/>
+		) : (
+			<CarimatMessageBubble
+				topic={index === 0 ? name : undefined}
+				className="erstantwort__bubble"
+			>
+				{bubble.items[0].headline && (
+					<h4 className="erstantwort__headline">
+						{bubble.items[0].headline}
+					</h4>
+				)}
+				<BausteinContent
+					baustein={bubble.items[0]}
+					slots={slots}
+					onAction={onAction}
+				/>
+			</CarimatMessageBubble>
+		);
+
+	/* Every bubble is its own Carimat message (Frank, 04.12.): the welcome card
+	   and the e-mail card are two messages, so each gets its own row with the
+	   avatar and its own spacing. Only the first carries the name line. One
+	   polite live region around all of them, so each new message is announced
+	   once. */
 	return (
-		<CarimatMessageFrame
-			className="erstantwort"
-			subtitle={subtitle ?? t('erstantwort.subtitle')}
+		<div
+			className={`erstantwort${
+				animate ? ` erstantwort--enter-${entrance}` : ''
+			}`}
 			aria-live="polite"
 			data-testid="erstantwort-sequence"
 		>
-			{visible.map((bubble, index) =>
-				bubble.combined ? (
-					<CombinedMessage
-						key={bubble.key}
-						items={bubble.items}
-						slots={slots}
-						onAction={onAction}
-						topic={index === 0 ? name : undefined}
-					/>
-				) : (
-					<CarimatMessageBubble
-						key={bubble.key}
-						topic={index === 0 ? name : undefined}
-						className="erstantwort__bubble"
-					>
-						{bubble.items[0].headline && (
-							<h4 className="erstantwort__headline">
-								{bubble.items[0].headline}
-							</h4>
-						)}
-						<BausteinContent
-							baustein={bubble.items[0]}
-							slots={slots}
-							onAction={onAction}
-						/>
-					</CarimatMessageBubble>
-				)
-			)}
+			{visible.map((bubble, index) => (
+				<CarimatMessageFrame
+					key={bubble.key}
+					className="erstantwort__message"
+					continued={index > 0}
+					subtitle={
+						index === 0
+							? (subtitle ?? t('erstantwort.subtitle'))
+							: undefined
+					}
+				>
+					{bubbleFor(bubble, index)}
+				</CarimatMessageFrame>
+			))}
 
 			{isTyping && (
-				<CarimatMessageBubble className="erstantwort__bubble erstantwort__bubble--typing">
-					<TypingDots />
-				</CarimatMessageBubble>
+				<CarimatMessageFrame
+					className="erstantwort__message erstantwort__message--typing"
+					continued={revealed > 0}
+					subtitle={
+						revealed === 0
+							? (subtitle ?? t('erstantwort.subtitle'))
+							: undefined
+					}
+				>
+					<CarimatMessageBubble className="erstantwort__bubble erstantwort__bubble--typing">
+						<TypingDots />
+					</CarimatMessageBubble>
+				</CarimatMessageFrame>
 			)}
-		</CarimatMessageFrame>
+		</div>
 	);
 };
