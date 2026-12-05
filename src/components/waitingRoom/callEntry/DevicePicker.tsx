@@ -24,6 +24,10 @@ export interface DevicePickerProps {
 	devices: CallDevice[];
 	selectedId?: string;
 	onSelect: (id: string) => void;
+	/** Replaces the kind's icon, e.g. a crossed camera while it is off. */
+	icon?: React.ReactNode;
+	/** The open kind of `DeviceSwitcher`: tonal, framed in the brand colour. */
+	open?: boolean;
 }
 
 /**
@@ -37,7 +41,9 @@ export const DevicePicker = ({
 	kindLabel,
 	devices,
 	selectedId,
-	onSelect
+	onSelect,
+	icon,
+	open = false
 }: DevicePickerProps) => {
 	const menuId = useId();
 	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -63,7 +69,12 @@ export const DevicePicker = ({
 					'gap': 1,
 					'justifyContent': 'flex-start',
 					'borderRadius': '22px',
-					'border': `1px solid ${registrationMd3.outline}`,
+					'border': `1px solid ${
+						open ? registrationMd3.primary : registrationMd3.outline
+					}`,
+					'backgroundColor': open
+						? `color-mix(in srgb, ${registrationMd3.primary} 8%, transparent)`
+						: undefined,
 					'color': registrationMd3.onSurface,
 					'&.Mui-disabled': { color: registrationMd3.onSurface },
 					'&:focus-visible': {
@@ -77,7 +88,7 @@ export const DevicePicker = ({
 					}
 				}}
 			>
-				{ICONS[kind]}
+				{icon ?? ICONS[kind]}
 				<Typography
 					component="span"
 					sx={{
@@ -88,7 +99,7 @@ export const DevicePicker = ({
 						textAlign: 'start'
 					}}
 				>
-					{selected?.label ?? '–'}
+					{selected?.label ?? (open ? kindLabel : '–')}
 				</Typography>
 				{choosable && (
 					<Box

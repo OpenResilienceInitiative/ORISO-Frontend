@@ -15,8 +15,7 @@ import { getUsernameFeedback } from '../../registration/accountData/usernameFeed
 import { REGISTRATION_DATA_VALIDATION } from '../../registration/registrationDataValidation';
 import {
 	registrationMd3,
-	registrationScreenIntroSx,
-	registrationScreenTitleSx
+	registrationScreenIntroSx
 } from '../../registration/registrationDesign/registrationDesign';
 import { CallEntryIdentity } from './CallEntryIdentity';
 import { isDirectLinkPostcodeMissing } from '../../directLinkEntry/directLinkPostcode';
@@ -34,7 +33,7 @@ import {
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
 import { CallNotice } from './CallNotice';
-import { DevicePicker } from './DevicePicker';
+import { DeviceSwitcher } from './DeviceSwitcher';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
 import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
 import { VideoCheck } from './VideoCheck';
@@ -57,6 +56,19 @@ export interface CallEntryAccount {
 	/** Only when the room asked for it (`askPostcode`, #1795). */
 	postcode?: string;
 }
+
+/** Read by screen readers, not shown: the status line above says it. */
+const visuallyHiddenSx = {
+	position: 'absolute',
+	width: 1,
+	height: 1,
+	margin: -1,
+	padding: 0,
+	overflow: 'hidden',
+	clip: 'rect(0 0 0 0)',
+	whiteSpace: 'nowrap',
+	border: 0
+} as const;
 
 /** A level above this once means the microphone demonstrably hears. */
 const HEARD_LEVEL = FIRST_SEGMENT_LEVEL;
@@ -250,6 +262,11 @@ export const CallEntryRoom = ({
 	const [speakerTest, setSpeakerTest] = useState(initialSpeakerTest);
 	const [micHeard, setMicHeard] = useState(initialMicHeard);
 	const [selection, setSelection] = useState(initialSelection);
+	/* The open kind of the device row: the camera for video, else the
+	   microphone. */
+	const [openKind, setOpenKind] = useState<CallDeviceKind>(
+		modality === 'video' ? 'camera' : 'microphone'
+	);
 	const { platformHtml } = useConsentSentences();
 	const askConsent = consentOption !== false;
 	const consent = useWaitingRoomConsent({
@@ -406,30 +423,15 @@ export const CallEntryRoom = ({
 	return (
 		<EntryRoomShell kicker={kicker} statusLine={copy.statusLine[modality]}>
 			<Box data-testid="call-entry-room" data-modality={modality}>
-				{/* #2792: smaller on a phone, so the preview starts high up. */}
-				<Typography
-					component="h1"
-					sx={{
-						...registrationScreenTitleSx,
-						fontSize: { xs: 22, sm: 28 },
-						lineHeight: { xs: '28px', sm: '35px' }
-					}}
-				>
-					{copy.title[modality]}
-				</Typography>
-				<Typography
-					sx={{
-						...registrationScreenIntroSx,
-						mt: { xs: 0.5, sm: 1 },
-						fontSize: { xs: 14, sm: 16 },
-						lineHeight: { xs: '20px', sm: '24px' }
-					}}
-				>
-					{copy.intro[modality]}
+				{/* Frank, 2026-12-05: the status line above already says it, so
+				    the heading is for screen readers only and the preview starts
+				    right under the status line. */}
+				<Typography component="h1" sx={visuallyHiddenSx}>
+					{copy.title[modality]}. {copy.intro[modality]}
 				</Typography>
 				<Box
 					sx={{
-						mt: { xs: 2, sm: 3 },
+						mt: { xs: 1, sm: 2 },
 						display: 'grid',
 						gap: { xs: 3, lg: 4 },
 						alignItems: 'start',
@@ -480,41 +482,46 @@ export const CallEntryRoom = ({
 								playTone={playTone}
 							/>
 						)}
-						{/* The pills share rows (two on a phone) instead of one
-						    full-width row each: one tap still opens the list. */}
-						<Box
-							data-testid="call-entry-device-pickers"
-							sx={{
-								'mt': 2,
-								'display': 'flex',
-								'flexWrap': 'wrap',
-								'gap': 1,
-								/* `&&`: the pill's own `flex: 1 1 0` would
-								   otherwise win and keep all three in one
-								   squeezed row. */
-								'&& > *': { flex: '1 1 10rem' }
-							}}
-						>
-							{pickerKinds.map((kind) => (
-								<DevicePicker
-									key={kind}
-									kind={kind}
-									kindLabel={copy.devices[kind]}
-									devices={devices[kind]}
-									selectedId={selection[kind]}
-									onSelect={(id) => select(kind, id)}
-								/>
-							))}
-						</Box>
-						{modality === 'video' && (
-							<SpeakerTest
-								compact
-								state={speakerTest}
-								onChange={setSpeakerTest}
-								sinkId={selection.speaker}
-								playTone={playTone}
+						{/* One row: the open kind shows its device, the others are
+						    icons (Frank, 2026-12-05). The speaker's test tone opens
+						    with the speaker; the voice check has its own. */}
+						<Box sx={{ mt: 1.5 }}>
+							<DeviceSwitcher
+								kinds={pickerKinds}
+								kindLabels={copy.devices}
+								label={pickerKinds
+									.map((kind) => copy.devices[kind])
+									.join(', ')}
+								devices={devices}
+								selection={selection}
+								onSelect={select}
+								active={openKind}
+								onActiveChange={setOpenKind}
+								off={{
+									camera: !(cameraOn && cameraAvailable),
+									microphone: !micOn
+								}}
+								extra={
+									modality === 'video'
+										? {
+												speaker: (
+													<SpeakerTest
+														compact
+														state={speakerTest}
+														onChange={
+															setSpeakerTest
+														}
+														sinkId={
+															selection.speaker
+														}
+														playTone={playTone}
+													/>
+												)
+											}
+										: undefined
+								}
 							/>
-						)}
+						</Box>
 						{modality === 'audio' && (
 							<Box
 								sx={{
