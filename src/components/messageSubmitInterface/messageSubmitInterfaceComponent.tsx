@@ -99,12 +99,13 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
 	type AudienceOption
 } from './audienceOptions';
-import { mentionDirectorySource } from './mentionDirectorySource';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 import {
 	AUTHORITIES,
 	getContact,
@@ -4157,6 +4158,9 @@ export const MessageSubmitInterfaceComponent = ({
 	// once on mount, so its getCandidates closure reads through this ref to
 	// always see the current agency directory and room membership.
 	const mentionDataRef = useRef({
+		readConversationCandidates: ():
+			| ReturnType<typeof conversationMentionCandidates>
+			| undefined => undefined,
 		readDirectory: () => agencyConsultantDirectory,
 		directoryState: mentionDirectoryState,
 		readMemberIds: (): string[] => [],
@@ -4185,7 +4189,40 @@ export const MessageSubmitInterfaceComponent = ({
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
+	// A conversation an advice seeker reads (the chat and its threads) only
+	// names people in it — in a 1:1 only the advice seeker. Colleagues stay
+	// mentionable where no advice seeker reads along: side rooms
+	// (supervision, team) and internal colleague chats.
+	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		modality: sessionModality,
+		isSideRoom: !!targetRoomId || teamDiscussion
+	});
+	const conversationScope =
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
 	mentionDataRef.current = {
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				room
+			);
+		},
 		readDirectory: () =>
 			internalMentionRoomId
 				? roomMemberMentionDirectory(
@@ -4193,7 +4230,14 @@ export const MessageSubmitInterfaceComponent = ({
 						getCurrentMatrixUserId()
 					)
 				: agencyConsultantDirectory,
-		directoryState: mentionDirectoryState,
+		// The conversation's own people need no centre list: only "no list
+		// by design" (advice seekers, live chat) still shows as such.
+		directoryState:
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? 'ready'
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4224,8 +4268,16 @@ export const MessageSubmitInterfaceComponent = ({
 			getCheckedLabel: (count: number) =>
 				translate('message.mention.checked', { value: count }),
 			getCandidates: () => {
-				const { readDirectory, readMemberIds, reachOutsideRoom } =
-					mentionDataRef.current;
+				const {
+					readConversationCandidates,
+					readDirectory,
+					readMemberIds,
+					reachOutsideRoom
+				} = mentionDataRef.current;
+				const conversationCandidates = readConversationCandidates();
+				if (conversationCandidates) {
+					return conversationCandidates;
+				}
 				return resolveMentionCandidates(
 					readDirectory(),
 					readMemberIds(),

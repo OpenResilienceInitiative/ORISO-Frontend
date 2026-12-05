@@ -231,6 +231,70 @@ export const roomMemberMentionDirectory = (
 	return directory;
 };
 
+type ConversationMentionMember = {
+	userId?: string;
+	membership?: string;
+};
+
+/**
+ * The @-mention list of a conversation an advice seeker reads. A group uses
+ * current Matrix membership because the audience selector also includes
+ * assigned contacts. A 1:1 conversation and its threads offer the advice
+ * seeker only, including while its room data is still loading.
+ */
+export const conversationMentionCandidates = (
+	options: AudienceOption[],
+	scope: 'participants' | 'counterpart',
+	room?: {
+		getMembers?: () => ConversationMentionMember[];
+		getJoinedMembers?: () => ConversationMentionMember[];
+	} | null
+) => {
+	const members = room?.getMembers?.() ?? [];
+	const joinedIds = new Set(
+		(
+			room?.getJoinedMembers?.() ??
+			members.filter((member) => member.membership === 'join')
+		).map((member) => member.userId)
+	);
+	const departedIds = new Set(
+		members
+			.filter(
+				(member) =>
+					member.membership === 'leave' || member.membership === 'ban'
+			)
+			.map((member) => member.userId)
+	);
+	return options.flatMap((option) => {
+		const canMention =
+			scope === 'participants'
+				? joinedIds.has(option.value)
+				: option.kind === 'asker' && !departedIds.has(option.value);
+		if (
+			option.value === AUDIENCE_ALL ||
+			option.kind === 'all' ||
+			!canMention
+		) {
+			return [];
+		}
+		const matrixUserId = isMatrixUserId(option.value)
+			? option.value
+			: undefined;
+		const username = decodeUsernameSafely(
+			option.value.replace(/^@/, '').split(':')[0]
+		);
+		return [
+			{
+				id: option.value,
+				displayName: decodeUsernameSafely(option.label) || username,
+				username,
+				matrixUserId,
+				isInRoom: true
+			}
+		];
+	});
+};
+
 /**
  * Pairs the agency directory with who is in the room. Exact identity only: a
  * shared surname or homeserver must never mark somebody as in the chat, and
