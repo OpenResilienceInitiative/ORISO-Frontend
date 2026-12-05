@@ -58,6 +58,8 @@ export interface ChannelMenuProps {
 	'onBack'?: () => void;
 	/** Focus the current (else first) row on mount. Default true. */
 	'autoFocus'?: boolean;
+	/** Id of a note that describes the menu (the supervision reason, FE#2843). */
+	'describedBy'?: string;
 	/**
 	 * Host-measured ceiling in px (review v6): the card never grows past it
 	 * — the row list scrolls inside. The organism also caps it at 520 px.
@@ -82,6 +84,7 @@ export const ChannelMenu = ({
 	onClose,
 	onBack,
 	autoFocus = true,
+	describedBy,
 	maxHeight,
 	className,
 	'data-cy': dataCy = 'channel-menu'
@@ -243,6 +246,7 @@ export const ChannelMenu = ({
 				role="menu"
 				id={id}
 				aria-label={title}
+				aria-describedby={describedBy}
 				onKeyDown={onKeyDown}
 			>
 				{rows.map((row, index) => {

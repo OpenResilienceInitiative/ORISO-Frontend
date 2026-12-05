@@ -91,6 +91,11 @@ import {
 } from '../supervisionPanel/supervisionPanelState';
 // B2: the stage composition (chatStage/) wired 1:1 — same DOM, same classes.
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
+import {
+	describeSupervisionReason,
+	formatSupervisionReason,
+	pickSupervisionReasonEntry
+} from '../supervisionPanel/supervisionReason';
 import { teamCopy } from '../chatStage/teamChannelCopy';
 import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
 import {
@@ -1085,9 +1090,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const [newMessages, setNewMessages] = useState(0);
 	const [canWriteMessage, setCanWriteMessage] = useState(false);
 	const [composerRemountKey, setComposerRemountKey] = useState(0);
-	const [supervisionReason, setSupervisionReason] = useState<string | null>(
-		null
-	);
 	// B2 / T24: the open side channel is DERIVED from the URL
 	// (`?channel=thread:<root>` / `?channel=supervision`, `channelRoute.ts`),
 	// never a `useState` beside it. Reload, timeline, e-mail and the panel
@@ -1242,7 +1244,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const lookupSessionId = activeSession.item.id;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
-			setSupervisionReason(null);
 			setSupervisionRoomLookup(null);
 			setSessionSupervisors([]);
 			return () => {
@@ -1259,10 +1260,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						(s) => s.supervisorConsultantId === userData.userId
 					);
 					setIsSupervisor(isCurrentUserSupervisor);
-					const currentSupervisor = supervisors.find(
-						(s) => s.supervisorConsultantId === userData.userId
-					);
-					setSupervisionReason(currentSupervisor?.notes || null);
 					// ADR-008: all supervisor entries share the one per-session
 					// supervision side room id — take it from any entry.
 					const sideRoomId = supervisors.find(
@@ -1280,7 +1277,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					}
 					// console.error('Failed to check supervisor status:', error);
 					setIsSupervisor(false);
-					setSupervisionReason(null);
 					setSupervisionRoomLookup({
 						sessionId: lookupSessionId,
 						roomId: undefined
@@ -1289,7 +1285,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				});
 		} else {
 			setIsSupervisor(false);
-			setSupervisionReason(null);
 			setSupervisionRoomLookup(null);
 			setSessionSupervisors([]);
 		}
@@ -5099,6 +5094,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		activeThreadRootId &&
 		activeThreadRootMessage ? (
 			<SidePanel
+				timelineKey={activeThreadRootId}
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {
@@ -5262,6 +5258,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[isPhoneLayout, closeChannel, handleJumpToPassage]
 	);
 
+	// ADR-008: why a supervisor sits on this case — a record, shown in the
+	// supervision pennant's details, never as a banner in the chat (FE#2843).
+	const supervisionReasonText = formatSupervisionReason(
+		describeSupervisionReason(
+			pickSupervisionReasonEntry({
+				supervisors: sessionSupervisors,
+				viewerUserId: userData?.userId,
+				isSupervisor,
+				counterpartMatrixUserId:
+					supervisionCounterpartPerson?.matrixUserId
+			}),
+			{ withJustification: isSupervisor }
+		),
+		(key) => translate(key)
+	);
 	const supervisionPanel =
 		openPanel === 'supervision' ? (
 			<SidePanel
@@ -5276,6 +5287,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<PanelHeader
 						kind="supervision"
 						title={translate('supervision.panel.title')}
+						kindDetails={
+							supervisionReasonText
+								? {
+										title: translate(
+											'supervision.reason.label'
+										),
+										text: supervisionReasonText
+									}
+								: undefined
+						}
 						name={supervisionHeaderName}
 						subtitle={supervisionHeaderRole}
 						participants={supervisionParticipants}
@@ -5366,14 +5387,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				}
 				banner={
-					isSupervisor && supervisionReason ? (
-						<InfoBanner
-							title={translate('session.supervisor.reason.title')}
-							text={supervisionReason}
-						/>
-					) : isSupervisor &&
-					  (!supervisionMessages ||
-							supervisionMessages.length === 0) ? (
+					isSupervisor &&
+					(!supervisionMessages ||
+						supervisionMessages.length === 0) ? (
 						<InfoBanner
 							title={translate(
 								'session.supervisor.startChat.title'

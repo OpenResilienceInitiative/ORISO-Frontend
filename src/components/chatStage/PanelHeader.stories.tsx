@@ -520,6 +520,73 @@ export const MenuTriggerDisabled: Story = {
 	}
 };
 
+const STANDING_REASON = {
+	title: 'Grund',
+	text: 'Standard-Supervision (von der Beratungsstelle eingerichtet)'
+};
+
+/**
+ * FE#2843 — the supervision reason (ADR-008) is a record, not chat: no
+ * banner over the timeline. The pennant opens a quiet card with it, even
+ * when there is no other channel to switch to.
+ */
+export const SupervisionReasonOnly: Story = {
+	name: 'Supervision reason — pennant details, no other channel (FE#2843)',
+	args: {
+		channels: [SUPERVISION_CHANNEL],
+		kindDetails: STANDING_REASON
+	},
+	play: async ({ canvasElement }) => {
+		const trigger = canvasElement.querySelector<HTMLButtonElement>(
+			'[data-cy="panel-header-channel-options"]'
+		)!;
+		await expect(trigger).toBeEnabled();
+		await userEvent.click(trigger);
+		const details = await waitFor(() =>
+			canvasElement.querySelector<HTMLElement>(
+				'[data-cy="panel-header-kind-details"]'
+			)
+		);
+		await expect(details).toBeVisible();
+		await expect(details!.textContent).toBe(
+			'Grund: Standard-Supervision (von der Beratungsstelle eingerichtet)'
+		);
+		await expect(canvasElement.querySelector('[role="menu"]')).toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="panel-header-kind-details"]'
+				)
+			).toBeNull()
+		);
+	}
+};
+
+/** With other channels the reason sits above the channel list. */
+export const SupervisionReasonWithChannels: Story = {
+	name: 'Supervision reason — above the channel menu (FE#2843)',
+	args: { kindDetails: STANDING_REASON },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			canvasElement.querySelector<HTMLButtonElement>(
+				'[data-cy="panel-header-channel-options"]'
+			)!
+		);
+		const details = await waitFor(() =>
+			canvasElement.querySelector<HTMLElement>(
+				'[data-cy="panel-header-kind-details"]'
+			)
+		);
+		const menu = canvasElement.querySelector<HTMLElement>('.channelMenu')!;
+		await expect(details).toBeVisible();
+		await expect(menu).toBeVisible();
+		await expect(
+			details!.getBoundingClientRect().bottom
+		).toBeLessThanOrEqual(menu.getBoundingClientRect().top);
+	}
+};
+
 /*
  * FE#2344 — the people of the supervision chat, named and drawn exactly as
  * beside their messages: the counsellor's chosen motif, the supervisor's

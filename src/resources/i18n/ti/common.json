@@ -6571,6 +6571,14 @@
 					"description": "ኣብኡ እቲ ቆጸራ ክትቕይሮ እውን ትኽእል።"
 				}
 			}
+		},
+		"reason": {
+			"label": "ምኽንያት",
+			"standing": "ልሙድ ሱፐርቪዥን (ብማእከል ምኽሪ ዝተዳለወ)",
+			"peerSupport": "ደገፍ መዛኑ",
+			"clinicalOversight": "ሞያዊ ሱፐርቪዥን",
+			"safeguardingU25": "ሓለዋ U25 (መትከል ኣርባዕተ ኣዒንቲ)",
+			"training": "ስልጠና"
 		}
 	},
 	"teamDiscussion": {
