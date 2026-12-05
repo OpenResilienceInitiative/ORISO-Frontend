@@ -355,6 +355,16 @@
 			"reveal": "Show image",
 			"blocked": "Blocked by the security check",
 			"error": "Security check unavailable – file stays locked"
+		},
+		"viewer": {
+			"open": "Open {{name}} full screen",
+			"close": "Close full screen",
+			"previous": "Previous image",
+			"next": "Next image",
+			"position": "Image {{current}} of {{total}}",
+			"zoomIn": "Zoom in",
+			"zoomOut": "Zoom out",
+			"unavailable": "This image is no longer available."
 		}
 	},
 	"banner": {
