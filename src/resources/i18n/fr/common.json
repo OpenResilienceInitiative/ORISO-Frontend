@@ -88,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Rendez-vous dans la liste des conversations",
-		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. Le petit aperçu montre votre choix. S’applique sur tous les appareils.",
+		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. S’applique sur tous les appareils.",
 		"scrollModel": {
 			"legend": "Disposition de la liste",
 			"panes": "Rendez-vous en haut, conversations en bas",
