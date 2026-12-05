@@ -2369,7 +2369,11 @@
 		"thread": {
 			"unknownRoot": "Предыдущее сообщение",
 			"targetLabel": "Назначение: Тема",
-			"listToggle": "Темы",
+			"pennant": "Тема {{n}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Тема {{n}}",
+			"pennantUnread": "новые ответы",
+			"more": "Ещё тем: {{count}}",
+			"moreShort": "+{{count}}",
 			"replies": "Ответов: {{count}}",
 			"lastReplyAt": "Последний ответ в {{time}}",
 			"title": "Тема",

@@ -49,6 +49,24 @@ export const useThreadFocusReturn = ({
 		// Phone navigation can remount the main timeline. Wait until its DOM
 		// and normal mount effects have settled, then find this exact root.
 		const frame = requestAnimationFrame(() => {
+			// Opened from a header pennant (or its "+n" menu): back to that
+			// pennant, else to "+n" if the pennant went into the menu.
+			const pennants = remembered.node.closest('.roomThreadPennants');
+			if (pennants) {
+				const row = pennants.isConnected
+					? pennants
+					: document.querySelector('.roomThreadPennants');
+				const target =
+					(remembered.node.isConnected && remembered.node) ||
+					row?.querySelector<HTMLElement>(
+						`[data-thread-root="${CSS.escape(remembered.rootId)}"]`
+					) ||
+					row?.querySelector<HTMLElement>(
+						'[data-cy="session-header-thread-more"]'
+					);
+				target?.focus();
+				return;
+			}
 			const timeline = timelineRef.current;
 			if (!timeline) return;
 			const node =

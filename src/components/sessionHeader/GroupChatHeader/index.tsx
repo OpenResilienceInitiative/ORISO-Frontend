@@ -1,4 +1,8 @@
 import { FittedHeaderTitle } from '../FittedHeaderTitle';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../../threadPennants/ThreadPennants';
 import { useConversationFeatureSettings } from '../../../hooks/useConversationFeatureSettings';
 import React, { useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -71,6 +75,8 @@ interface GroupChatHeaderProps {
 	 * same rule as the 1:1 header in `SessionHeaderComponent`.
 	 */
 	hideBackButton?: boolean;
+	/** Each thread of the group as a pennant below the header line. */
+	threadPennants?: ThreadPennantsProps;
 }
 
 export const GroupChatHeader = ({
@@ -78,7 +84,8 @@ export const GroupChatHeader = ({
 	isJoinGroupChatView,
 	bannedUsers,
 	hideTopic = false,
-	hideBackButton = false
+	hideBackButton = false,
+	threadPennants
 }: GroupChatHeaderProps) => {
 	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
 	const { untilM } = useResponsive();
@@ -519,6 +526,12 @@ export const GroupChatHeader = ({
 			</div>
 			{/* ADR-021: the next date of the series, below the header line. */}
 			<RoomNextAppointmentSlot />
+			{/* Frank, 2026-12-04: the group's threads hang as pennants too. */}
+			{threadPennants && (
+				<div className="sessionInfo__metaInfo">
+					<ThreadPennants {...threadPennants} />
+				</div>
+			)}
 		</div>
 	);
 };

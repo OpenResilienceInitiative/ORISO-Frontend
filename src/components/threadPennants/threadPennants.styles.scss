@@ -1,0 +1,178 @@
+// Frank, 2026-12-04: every thread hangs as its own pennant in the header row,
+// after the topic, team chat and appointment pennants. The row takes the
+// space that is left; pennants that do not fit go into the "+n" pennant.
+.roomThreadPennants {
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	align-items: flex-start;
+	align-self: flex-start;
+	gap: 8px;
+	min-width: 0;
+}
+
+.sessionInfo__metaInfo:has(.roomThreadPennants) {
+	align-items: flex-start;
+}
+
+// The invisible copy the widths are taken from: laid out, never seen. The
+// box is 0×0 and clips, so the copy adds no scrollable width to the pane.
+.roomThreadPennants__measureBox {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	overflow: clip;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.roomThreadPennants__measure {
+	display: flex;
+	gap: inherit;
+	width: max-content;
+	white-space: nowrap;
+
+	> .appointmentPennant {
+		flex: 0 0 auto;
+	}
+}
+
+.roomThreadPennants > .appointmentPennant,
+.roomThreadPennants__moreWrap > .appointmentPennant {
+	flex: 0 0 auto;
+}
+
+.roomThreadPennants__moreWrap {
+	position: relative;
+	display: inline-flex;
+	flex: 0 0 auto;
+}
+
+// The menu hangs under the "+n" pennant, its right edge under the pennant's.
+.session__threadListPanel.roomThreadPennants__menu {
+	top: calc(100% + 18px);
+	right: 0;
+	left: auto;
+	width: min(320px, calc(100vw - 32px));
+	text-align: left;
+	white-space: normal;
+
+	// Near the start of the row: open to the right instead.
+	&--start {
+		right: auto;
+		left: 0;
+	}
+}
+
+// Threads wear the neutral surface pair: they are part of this conversation,
+// not a side room or an appointment.
+.appointmentPennant.appointmentPennant--thread {
+	--pennant-accent: var(--m3-surface-container-high, #ece6e6);
+	--pennant-on-accent: var(--m3-on-surface, #1b1b1c);
+	--pennant-edge: var(--m3-outline-variant, #d8c2be);
+
+	&.appointmentPennant--pressed,
+	&[aria-expanded='true'] {
+		border-color: var(--m3-primary, #a8001c);
+		background: var(--m3-primary-fixed, #ffdad5);
+		color: var(--m3-on-primary-fixed, #410003);
+	}
+
+	.appointmentPennant__bubble svg path {
+		fill: currentColor;
+	}
+}
+
+.appointmentPennant--thread.appointmentPennant--pressed
+	.appointmentPennant__bubble {
+	background: var(--m3-primary, #a8001c);
+	color: var(--m3-on-primary, #fff);
+}
+
+.threadPennant__label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	white-space: nowrap;
+}
+
+.threadPennant__excerpt {
+	max-inline-size: 14ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.threadPennant__count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--pennant-accent);
+	color: var(--pennant-on-accent);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.appointmentPennant--thread.appointmentPennant--pressed .threadPennant__count {
+	background: var(--m3-surface-container-lowest, #fff);
+}
+
+// Unread replies: a dot on the bubble (or beside "+n" when hidden ones have
+// news). The accessible name says it in words.
+.threadPennant__unread {
+	position: absolute;
+	top: -1px;
+	right: -1px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--m3-error, #ba1a1a);
+	box-shadow: 0 0 0 2px var(--m3-surface-container-lowest, #fff);
+
+	&--inline {
+		position: static;
+		width: 8px;
+		height: 8px;
+		box-shadow: none;
+	}
+}
+
+.threadPennant--more {
+	padding: 0 10px;
+	font-variant-numeric: tabular-nums;
+}
+
+// Phone: like the other pennants, only the bubble and the count; the
+// excerpt and number stay in the tooltip and the accessible name. More
+// threads then fit before the "+n".
+@media (width < 600px) {
+	.appointmentPennant--thread {
+		gap: 4px;
+		padding-right: 6px;
+	}
+
+	.threadPennant__excerpt {
+		display: none;
+	}
+
+	.threadPennant--more {
+		padding: 0 8px;
+	}
+}
+
+html[data-oriso-personal-scheme='dark'] .appointmentPennant--thread {
+	background: var(--pennant-accent);
+
+	// The body takes the accent in dark: the count chip keeps its own edge.
+	.threadPennant__count {
+		background: var(--m3-surface-container-lowest, #1b1b1c);
+		box-shadow: inset 0 0 0 1px var(--pennant-edge);
+	}
+}

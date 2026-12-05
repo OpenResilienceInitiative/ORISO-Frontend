@@ -142,6 +142,10 @@ import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../threadPennants/ThreadPennants';
 import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
@@ -186,6 +190,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * Frank, 2026-12-04: every thread as its own pennant after the other
+	 * pennants; those that do not fit go into a "+n" menu.
+	 */
+	threadPennants?: ThreadPennantsProps;
 	/**
 	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
 	 * takes it over from the "+" menu; the advice seeker must agree first.
@@ -1156,6 +1165,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				bannedUsers={props.bannedUsers}
 				hideTopic={props.hideGroupTopic}
 				hideBackButton={props.hideBackButton}
+				threadPennants={props.threadPennants}
 			/>
 		);
 	}
@@ -1455,7 +1465,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				/>
 			</div>
 
-			{(showMetaDetails || showAppointmentSlot) && (
+			{(showMetaDetails ||
+				showAppointmentSlot ||
+				props.threadPennants) && (
 				<div className="sessionInfo__metaInfo">
 					{showMetaDetails && agencyLine && (
 						/*
@@ -1521,6 +1533,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 								activeSession.item.status === STATUS_ACTIVE
 							}
 						/>
+					)}
+					{/* The threads go along the row after the other pennants. */}
+					{props.threadPennants && (
+						<ThreadPennants {...props.threadPennants} />
 					)}
 				</div>
 			)}
