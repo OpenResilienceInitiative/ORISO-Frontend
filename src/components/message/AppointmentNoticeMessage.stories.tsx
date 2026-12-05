@@ -468,9 +468,12 @@ export const GroupModalityChanged: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(
-			await canvas.findByText('Group appointment updated · Chat')
-		).toBeVisible();
+		// The row fades in like every chat message.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Group appointment updated · Chat')
+			).toBeVisible()
+		);
 		await expect(
 			canvas.queryByTestId('appointment-notice-previous')
 		).toBeNull();

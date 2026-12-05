@@ -333,9 +333,12 @@ export const EditAfterDigitalPermissionRemoved: StoryObj<
 		await expect(
 			await dialog.findByTestId('calendar-group-appointment-save')
 		).toBeDisabled();
-		await expect(
-			dialog.getByTestId('calendar-group-onsite-only')
-		).toBeVisible();
+		// The dialog fades in.
+		await waitFor(() =>
+			expect(
+				dialog.getByTestId('calendar-group-onsite-only')
+			).toBeVisible()
+		);
 	}
 };
 
