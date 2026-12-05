@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState
+} from 'react';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -128,6 +135,10 @@ export const JoinGroupChatView = ({
 		(activeSession.item.modality === 'VIDEO' ||
 			activeSession.item.modality === 'AUDIO');
 	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
+	/* Live circle, 4 Dec 2026: an advice seeker who pressed before the
+	   circle runs waits for its start and then enters by themselves; nobody
+	   joins a circle the moderation has not started. */
+	const [waitingForStart, setWaitingForStart] = useState(false);
 	/* Dev, 4 Dec 2026: a refusal that is no error says what is true. Without
 	   access the way in stays shut; an admission that ran out puts the
 	   person back into the waiting room (`admissionAttempt`). */
@@ -337,6 +348,14 @@ export const JoinGroupChatView = ({
 		if (isRequestInProgress) {
 			return false;
 		}
+		const startsIt =
+			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
+			!activeSession.item.active;
+		if (isAsker && !startsIt && !activeSession.item.active) {
+			setWaitingForStart(true);
+			return false;
+		}
+		setWaitingForStart(false);
 		setIsRequestInProgress(true);
 		const groupChatApiCall =
 			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
@@ -451,6 +470,16 @@ export const JoinGroupChatView = ({
 		callGroup && waitingForAdmission && Boolean(activeSession.item.active),
 		60_000
 	);
+	/* The circle started while the person waited for it: in they go. */
+	const enterOnStart = useRef(handleButtonClick);
+	useEffect(() => {
+		enterOnStart.current = handleButtonClick;
+	});
+	useEffect(() => {
+		if (!waitingForStart || !activeSession.item.active) return;
+		// After this render: the join sets state of its own.
+		void Promise.resolve().then(() => enterOnStart.current());
+	}, [waitingForStart, activeSession.item.active]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
 		if (noAccess) return false;
 		if (!callGroup) return handleButtonClick();
@@ -604,11 +633,17 @@ export const JoinGroupChatView = ({
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}
-					openBeforeStart={callGroup}
+					openBeforeStart={isAsker}
 					admissionWaiting={
-						callGroup && waitingForAdmission
-							? translate('groupChat.waitingAdmission.waiting')
-							: undefined
+						waitingForStart && !item.active
+							? translate(
+									'groupChat.waitingAdmission.waitingForStart'
+								)
+							: callGroup && waitingForAdmission
+								? translate(
+										'groupChat.waitingAdmission.waiting'
+									)
+								: undefined
 					}
 					admissionSoon={
 						waitedAMinute
