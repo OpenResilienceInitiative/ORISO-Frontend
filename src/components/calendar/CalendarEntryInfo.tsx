@@ -54,6 +54,7 @@ import {
 	useEntryLabel
 } from './useEntryLabel';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
+import { groupStatusLines } from './groupAppointment';
 
 /** How long "Link kopiert" stays before the button reads "Link kopieren" again. */
 const COPIED_MS = 2000;
@@ -147,9 +148,10 @@ export const CalendarEntryInfo = ({
 	// the privacy-aware label ("Belegt" unless the Träger shows names).
 	const withValue = colleague
 		? label(entry, true)
-		: entry.type === 'appointment' && entry.title
+		: entry.type === 'appointment' && entry.title && !entry.group
 			? t('calendar.entryMenu.withYou', { name: entry.title })
 			: undefined;
+	const groupLines = groupStatusLines(entry, t);
 	const shownActions = actions.filter((action) => action !== 'chat');
 
 	const copy = async () => {
@@ -234,7 +236,8 @@ export const CalendarEntryInfo = ({
 							mb: 3
 						}}
 					>
-						{entry.type === 'appointment' || colleague ? (
+						{(entry.type === 'appointment' && !entry.group) ||
+						colleague ? (
 							<CalendarPersonAvatar
 								className="calendarEntryInfo__avatar"
 								name={person}
@@ -323,6 +326,27 @@ export const CalendarEntryInfo = ({
 									{t('calendar.dialog.' + person.status)}
 								</p>
 							))}
+						{groupLines.length > 0 && (
+							<Box
+								component="ul"
+								data-cy="calendar-entry-info-group"
+								aria-label={t(
+									'calendar.groupAppointment.participantsHeading'
+								)}
+								sx={{
+									flex: '1 1 100%',
+									m: 0,
+									p: 0,
+									listStyle: 'none',
+									...type.bodyMedium,
+									color: onSurfaceVariant
+								}}
+							>
+								{groupLines.map((line) => (
+									<li key={line}>{line}</li>
+								))}
+							</Box>
+						)}
 						{onChat && (
 							<Button
 								variant="outlined"

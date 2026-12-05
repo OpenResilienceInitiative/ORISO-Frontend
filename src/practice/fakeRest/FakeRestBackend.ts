@@ -1206,6 +1206,14 @@ export const createFakeRestBackend = ({
 			viewWide: true,
 			handle: () => ok(workingHours)
 		},
+		// UserService#1845: the practice world has no group booking (no
+		// create route), so it names no capability and none is offered.
+		{
+			method: 'GET',
+			path: calendarPath('/group-appointments/availability'),
+			viewWide: true,
+			handle: () => ok({})
+		},
 		{
 			method: 'PUT',
 			path: calendarPath('/working-hours'),

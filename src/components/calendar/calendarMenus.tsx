@@ -56,6 +56,7 @@ import {
 	type Colleague,
 	type CalendarPersonAvatar as CalendarPersonAvatarIdentity
 } from './calendarModel';
+import { groupStatusLines } from './groupAppointment';
 import { CalendarEntryGlyph, FacetIcon, facetOf } from './CalendarEntryGlyph';
 import type { EntryAction, MoveProposal } from './calendarActions';
 import { type CalendarViewName, type ViewSwitcherStyle } from './calendarViews';
@@ -603,7 +604,11 @@ export const useEntryActionText = (
 					? t('calendar.entryMenu.chatSub', { name })
 					: undefined;
 			case 'join':
-				return t('calendar.entryMenu.joinSub');
+				return t(
+					entry.group
+						? 'calendar.groupAppointment.joinSub'
+						: 'calendar.entryMenu.joinSub'
+				);
 			case 'move':
 				return t('calendar.entryMenu.moveSub');
 			case 'propose':
@@ -613,6 +618,8 @@ export const useEntryActionText = (
 						})
 					: undefined;
 			case 'cancel':
+				if (entry.group)
+					return t('calendar.groupAppointment.cancelSub');
 				if (entry.meeting)
 					return t('calendar.meeting.cancelSub', { name });
 				return name
@@ -679,12 +686,17 @@ export const EntryMenuContent = ({
 	// Who it is with, in the avatar tone ORISO gives that name: the
 	// colleague or the advice seeker of an appointment; other entries show
 	// their kind (prototype v17).
+	// A group appointment's title names no person (UserService#1845).
 	const person =
 		colleague?.displayName ??
-		(entry.type === 'appointment' ? entry.title : undefined);
+		(entry.type === 'appointment' && !entry.group
+			? entry.title
+			: undefined);
 	// One's own appointment: "Sie und <Name>", both avatars stacked.
 	const partner =
-		!colleague && entry.type === 'appointment' ? entry.title : undefined;
+		!colleague && entry.type === 'appointment' && !entry.group
+			? entry.title
+			: undefined;
 	// The move / proposal form is a dialog and may carry a heading; the
 	// action list is a menu and may not.
 	const header = (
@@ -782,6 +794,9 @@ export const EntryMenuContent = ({
 								})}
 					</ChatMenuDropdownNote>
 				)}
+			{groupStatusLines(entry, t).map((line) => (
+				<ChatMenuDropdownNote key={line}>{line}</ChatMenuDropdownNote>
+			))}
 			{entry.type === 'group' && (
 				<ChatMenuDropdownNote>
 					{t('calendar.entryMenu.groupHint')}

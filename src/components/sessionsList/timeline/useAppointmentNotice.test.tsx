@@ -23,8 +23,12 @@ vi.mock('react-i18next', () => ({
 afterEach(() => send.mockReset());
 
 const notice = (
-	kind: 'created' | 'declined' | 'expired',
-	extra: { feedbackMailIntent?: boolean } = {}
+	kind: 'created' | 'moved' | 'declined' | 'expired',
+	extra: {
+		feedbackMailIntent?: boolean;
+		groupAppointment?: boolean;
+		newModality?: 'chat';
+	} = {}
 ) => {
 	send.mockResolvedValue(undefined);
 	const { result } = renderHook(() => useAppointmentNotice(), {
@@ -81,4 +85,20 @@ describe('useAppointmentNotice', () => {
 		// The protected path is skipped for team discussions.
 		expect(send.mock.calls[0][TEAM_DISCUSSION_ARG]).toBe(false);
 	});
+});
+
+it('sends the group modality with a readable chat preview', async () => {
+	await notice('moved', { groupAppointment: true, newModality: 'chat' });
+	const payload = JSON.parse(
+		String(send.mock.calls[0][0]).slice(SYSTEM_NOTIFICATION_PREFIX.length)
+	);
+	expect(payload.description).toContain(
+		'message.appointmentNotice.groupUpdated'
+	);
+	expect(payload.appointment).toMatchObject({
+		kind: 'moved',
+		groupAppointment: true,
+		newModality: 'chat'
+	});
+	expect(payload.appointment).not.toHaveProperty('previousStart');
 });

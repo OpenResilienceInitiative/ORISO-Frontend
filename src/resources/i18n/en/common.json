@@ -2378,6 +2378,7 @@
 			"sent": "Sent"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Group appointment updated · {{modality}}",
 			"title": {
 				"created": "Appointment scheduled",
 				"moved": "Appointment moved",
@@ -8594,6 +8595,44 @@
 		"fromCalendarPopup": "Appointment from the calendar: {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Group appointment",
+			"createTitle": "New group appointment",
+			"editTitle": "Edit group appointment",
+			"description": "One appointment with several advice seekers.",
+			"participants": "Invited ({{count}})",
+			"participantsHeading": "Invited people and their answers",
+			"privacy": "Each person gets their own invitation and does not see who else is invited.",
+			"peopleLocked": "The invited people cannot be changed. To invite others, cancel this appointment and create a new one.",
+			"titleLabel": "Title (optional)",
+			"onsiteOnly": "Your organisation has not enabled digital group appointments yet. Only on-site is possible.",
+			"answersReset": "After this change, everyone is asked to answer again.",
+			"created": "Group appointment created",
+			"invitedNote": "You are invited. Please accept or decline.",
+			"acceptedNote": "You accepted. Join when the appointment starts.",
+			"unknownPerson": "Advice seeker",
+			"addPerson": "Add advice seeker",
+			"caseSelection": "A group appointment is only for advice seekers who each have a conversation that takes appointments.",
+			"pickError": "Please choose at least two advice seekers.",
+			"caseLabel": "Conversation with {{name}}",
+			"caseHint": "{{name}} has several conversations. Choose the one that gets the invitation.",
+			"cancelSub": "Every invited person gets a message",
+			"joinSub": "Agree and open the encrypted room",
+			"noticeFailed": "The message about the appointment could not be sent to {{count}} of {{total}} people.",
+			"join": {
+				"title": "Join group appointment",
+				"heading": "Before you join",
+				"subtitle": "The appointment takes place in an encrypted room that only the invited people can enter.",
+				"consent": "I agree that the other participants of this appointment see my username in the room.",
+				"missing": "Without your consent you cannot join this appointment.",
+				"button": "Join",
+				"waiting": "The counsellor has not opened the room yet. Please wait: you will join as soon as it is open.",
+				"waitingButton": "Waiting for the counsellor",
+				"notStarted": "The appointment has not started yet. Please try again at the start time.",
+				"ended": "The appointment is over.",
+				"failed": "The room could not be opened. Please try again."
+			}
+		},
 		"bandLoading": "Loading: {{names}}",
 		"colleagueLoadingShort": "loading …",
 		"zoomOut": "Zoom out",
@@ -9370,7 +9409,8 @@
 				"asker": "Advice seekers",
 				"colleague": "Colleagues"
 			},
-			"createCircle": "Create conversation circle"
+			"createCircle": "Create conversation circle",
+			"createGroupAppointment": "Create group appointment"
 		},
 		"appointmentChanged": "Appointment changed"
 	},

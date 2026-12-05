@@ -75,6 +75,12 @@ export interface CalendarEntry {
 	 */
 	meeting?: ColleagueMeeting;
 	/**
+	 * Own view only: one appointment with several advice seekers
+	 * (UserService#1845). Kept apart from `meeting`: other endpoints, and an
+	 * advice seeker never learns who else is invited.
+	 */
+	group?: GroupAppointment;
+	/**
 	 * FE#2325: the person's real avatar, taken from the conversation of
 	 * `sessionId`. Absent where no conversation is loaded; the calendar then
 	 * shows initials in the person's tone.
@@ -105,6 +111,33 @@ export interface ColleagueMeeting {
 	invited: boolean;
 	matrixRoomId?: string;
 	chatId?: number;
+}
+
+/** One appointment with several advice seekers (UserService#1845). */
+export interface GroupAppointment {
+	/**
+	 * The calendar's owner is an invited advice seeker: answers, and joins
+	 * once the counsellor opened the room. Else the owner organized it.
+	 */
+	invited: boolean;
+	/**
+	 * Organizer: nobody's answer is pending. Invited advice seeker: they
+	 * accepted.
+	 */
+	confirmed: boolean;
+	/** Organizer only: the invited conversations. */
+	sessionIds?: number[];
+	/** Organizer only: each invited person (id = session id) and their answer. */
+	invitees?: import('../../api/apiCalendar').CalendarInvitee[];
+}
+
+/** "Gruppentermin": what the dialog hands over to create or move one. */
+export interface GroupAppointmentDraft {
+	sessionIds: number[];
+	start: Date;
+	end: Date;
+	kind: AppointmentKind;
+	title?: string;
 }
 
 /** Appointments made before the kind existed were video calls. */

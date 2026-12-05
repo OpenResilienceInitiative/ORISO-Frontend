@@ -3901,6 +3901,8 @@ $cal-new-pill-hover: #4b4f51;
 
 .calendarDialog__note,
 .calendarDialog__summary {
+	/* Also on <output>, which is inline by default. */
+	display: block;
 	margin: 0;
 	color: var(--m3-on-surface-variant, #444748);
 	font-size: 13px;
@@ -3923,6 +3925,13 @@ $cal-new-pill-hover: #4b4f51;
 	color: var(--m3-on-surface-variant, #444748);
 	font-size: 12px;
 	line-height: 16px;
+}
+
+// UserService#1845: the advice seekers of a group appointment, one a line.
+.calendarDialog__participants {
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
 .calendarDialog__fixedColleagueName {

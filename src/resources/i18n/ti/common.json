@@ -2350,6 +2350,7 @@
 			"sent": "ተላኢኹ"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "ናይ ጉጅለ ቆጸራ ተቐይሩ · {{modality}}",
 			"title": {
 				"created": "ቆጸራ ተሓዚ",
 				"moved": "ቆጸራ ተቐይሩ",
@@ -8646,6 +8647,44 @@
 		"fromCalendarPopup": "ካብ ካላንደር ዝመጸ ቆጸራ፦ {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "ናይ ጉጅለ ቆጸራ",
+			"createTitle": "ሓድሽ ናይ ጉጅለ ቆጸራ",
+			"editTitle": "ናይ ጉጅለ ቆጸራ ኣመዓራሪ",
+			"description": "ምስ ብዙሓት ምኽሪ ዝደልዩ ሰባት ሓደ ቆጸራ።",
+			"participants": "ዝተዓደሙ ({{count}})",
+			"participantsHeading": "ዝተዓደሙ ሰባትን መልሶምን",
+			"privacy": "ነፍሲ ወከፍ ሰብ ናይ ባዕሉ ዕድመ ይረክብ፣ ካልእ መን ከም ዝተዓደመ ድማ ኣይርእን።",
+			"peopleLocked": "ዝተዓደሙ ሰባት ክቕየሩ ኣይክእሉን። ካልኦት ንምዕዳም፣ ነዚ ቆጸራ ሰሪዝኩም ሓድሽ ፍጠሩ።",
+			"titleLabel": "ኣርእስቲ (ኣማራጺ)",
+			"onsiteOnly": "ትካልኩም ዲጂታላዊ ናይ ጉጅለ ቆጸራታት ገና ኣይፈቐደን። ኣብ ቦታ ጥራይ እዩ ዝከኣል።",
+			"answersReset": "ድሕሪ እዚ ለውጢ፣ ኩሉ ሰብ እንደገና ክምልስ ይሕተት።",
+			"created": "ናይ ጉጅለ ቆጸራ ተፈጢሩ",
+			"invitedNote": "ተዓዲምኩም ኣለኹም። በጃኹም ተቐበሉ ወይ ንጸጉ።",
+			"acceptedNote": "ተቐቢልኩም። ቆጸራ ምስ ጀመረ ተጸንበሩ።",
+			"unknownPerson": "ምኽሪ ዝደሊ ሰብ",
+			"addPerson": "ምኽሪ ዝደሊ ሰብ ወስኽ",
+			"caseSelection": "ናይ ጉጅለ ቆጸራ ነፍሲ ወከፍ ቆጸራ ዝቕበል ዝርርብ ዘለዎም ምኽሪ ዝደልዩ ሰባት ጥራይ እዩ።",
+			"pickError": "በጃኹም እንተወሓደ ክልተ ምኽሪ ዝደልዩ ሰባት ምረጹ።",
+			"caseLabel": "ምስ {{name}} ዝግበር ዝርርብ",
+			"caseHint": "{{name}} ብዙሓት ዝርርባት ኣለዉ። እቲ ዕድመ ዝበጽሖ ምረጹ።",
+			"cancelSub": "ነፍሲ ወከፍ ዝተዓደመ ሰብ መልእኽቲ ይረክብ",
+			"joinSub": "ተሰማምዑን ዝተመስጠረ ክፍሊ ክፈቱን",
+			"noticeFailed": "ብዛዕባ እቲ ቆጸራ ዘሎ መልእኽቲ ናብ {{count}} ካብ {{total}} ሰባት ክለኣኽ ኣይተኻእለን።",
+			"join": {
+				"title": "ናብ ናይ ጉጅለ ቆጸራ ተጸንበሩ",
+				"heading": "ቅድሚ ምጽንባርኩም",
+				"subtitle": "እቲ ቆጸራ ዝተዓደሙ ሰባት ጥራይ ክኣትውዎ ኣብ ዝኽእሉ ዝተመስጠረ ክፍሊ እዩ ዝካየድ።",
+				"consent": "ካልኦት ተሳተፍቲ እዚ ቆጸራ ኣብቲ ክፍሊ ናይ ተጠቃሚ ስመይ ክርእዩ እሰማማዕ።",
+				"missing": "ብዘይ ፍቓድኩም ናብዚ ቆጸራ ክትጽንበሩ ኣይትኽእሉን።",
+				"button": "ተጸንበሩ",
+				"waiting": "ኣማኻሪ ነቲ ክፍሊ ገና ኣይከፈቶን። በጃኹም ተጸበዩ፡ ምስ ተኸፍተ ክትጽንበሩ ኢኹም።",
+				"waitingButton": "ንኣማኻሪ ምጽባይ",
+				"notStarted": "እቲ ቆጸራ ገና ኣይጀመረን። በጃኹም ኣብ ግዜ ምጅማሩ እንደገና ፈትኑ።",
+				"ended": "እቲ ቆጸራ ተዛዚሙ።",
+				"failed": "እቲ ክፍሊ ክኽፈት ኣይተኻእለን። በጃኹም እንደገና ፈትኑ።"
+			}
+		},
 		"bandLoading": "ይጽዓን ኣሎ፦ {{names}}",
 		"colleagueLoadingShort": "ይጽዓን ኣሎ …",
 		"zoomOut": "ኣንእስ",
@@ -9422,7 +9461,8 @@
 				"asker": "ምኽሪ ዝደልዩ",
 				"colleague": "መሳርሕቲ"
 			},
-			"createCircle": "ክቢ ዝርርብ ፍጠር"
+			"createCircle": "ክቢ ዝርርብ ፍጠር",
+			"createGroupAppointment": "ናይ ጉጅለ ቆጸራ ፍጠር"
 		},
 		"appointmentChanged": "ቆጸራ ተቐይሩ"
 	},

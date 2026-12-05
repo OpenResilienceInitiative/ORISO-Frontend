@@ -94,6 +94,8 @@ describe('Keycloak Tokens', () => {
 		cy.wait('@usersData');
 		cy.wait('@askerSessions');
 
+		waitForBootChunks();
+
 		for (let check = 0; check < 3; check++) {
 			waitForTokenProcessing();
 

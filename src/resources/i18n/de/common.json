@@ -2400,6 +2400,7 @@
 			"sent": "Gesendet"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Gruppentermin geändert · {{modality}}",
 			"title": {
 				"created": "Termin vereinbart",
 				"moved": "Termin verschoben",
@@ -8669,6 +8670,44 @@
 		"fromCalendarPopup": "Termin aus dem Kalender: {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Gemeinsamer Termin",
+			"createTitle": "Neuer gemeinsamer Termin",
+			"editTitle": "Gemeinsamen Termin bearbeiten",
+			"description": "Ein Termin mit mehreren Ratsuchenden.",
+			"participants": "Eingeladen ({{count}})",
+			"participantsHeading": "Eingeladene Personen und ihre Antworten",
+			"privacy": "Jede Person bekommt ihre eigene Einladung und sieht nicht, wer noch eingeladen ist.",
+			"peopleLocked": "Die eingeladenen Personen lassen sich nicht ändern. Um andere einzuladen, sagen Sie diesen Termin ab und legen Sie einen neuen an.",
+			"titleLabel": "Titel (optional)",
+			"onsiteOnly": "Ihr Träger hat digitale gemeinsame Termine noch nicht freigegeben. Möglich ist nur ein Termin vor Ort.",
+			"answersReset": "Nach dieser Änderung werden alle erneut um eine Antwort gebeten.",
+			"created": "Gemeinsamer Termin angelegt",
+			"invitedNote": "Sie sind eingeladen. Bitte nehmen Sie an oder lehnen Sie ab.",
+			"acceptedNote": "Sie haben zugesagt. Treten Sie bei, sobald der Termin beginnt.",
+			"unknownPerson": "Ratsuchende Person",
+			"addPerson": "Ratsuchende Person hinzufügen",
+			"caseSelection": "Ein gemeinsamer Termin ist nur mit Ratsuchenden möglich, die jeweils eine Beratung haben, in der Termine möglich sind.",
+			"pickError": "Bitte mindestens zwei ratsuchende Personen wählen.",
+			"caseLabel": "Beratung mit {{name}}",
+			"caseHint": "{{name}} hat mehrere Beratungen. Bitte wählen Sie die, in der die Einladung ankommen soll.",
+			"cancelSub": "Jede eingeladene Person bekommt eine Nachricht",
+			"joinSub": "Zustimmen und den verschlüsselten Raum öffnen",
+			"noticeFailed": "Die Nachricht zum Termin konnte an {{count}} von {{total}} Personen nicht gesendet werden.",
+			"join": {
+				"title": "Gemeinsamem Termin beitreten",
+				"heading": "Bevor Sie beitreten",
+				"subtitle": "Der Termin findet in einem verschlüsselten Raum statt, den nur die eingeladenen Personen betreten können.",
+				"consent": "Ich bin einverstanden, dass die anderen Teilnehmenden dieses Termins meinen Benutzernamen im Raum sehen.",
+				"missing": "Ohne Ihre Zustimmung können Sie diesem Termin nicht beitreten.",
+				"button": "Beitreten",
+				"waiting": "Die Beratungsperson hat den Raum noch nicht geöffnet. Bitte warten Sie: Sie treten bei, sobald er offen ist.",
+				"waitingButton": "Warten auf die Beratungsperson",
+				"notStarted": "Der Termin hat noch nicht begonnen. Bitte versuchen Sie es zur Startzeit erneut.",
+				"ended": "Der Termin ist vorbei.",
+				"failed": "Der Raum konnte nicht geöffnet werden. Bitte versuchen Sie es erneut."
+			}
+		},
 		"bandLoading": "Wird geladen: {{names}}",
 		"colleagueLoadingShort": "wird geladen …",
 		"zoomOut": "Herauszoomen",
@@ -9445,7 +9484,8 @@
 				"asker": "Ratsuchende",
 				"colleague": "Kolleg:innen"
 			},
-			"createCircle": "Gesprächskreis anlegen"
+			"createCircle": "Gesprächskreis anlegen",
+			"createGroupAppointment": "Gemeinsamen Termin anlegen"
 		},
 		"appointmentChanged": "Termin geändert"
 	},

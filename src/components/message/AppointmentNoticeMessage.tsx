@@ -241,7 +241,11 @@ export const AppointmentNoticeMessage = ({
 	const previousText =
 		'slot' in notice && notice.previous ? word(notice.previous) : undefined;
 	const Icon = ICON[kind];
-	const title = t(`message.appointmentNotice.title.${kind}`);
+	const title = notice.newModality
+		? t('message.appointmentNotice.groupUpdated', {
+				modality: t(`calendar.kinds.${notice.newModality}`)
+			})
+		: t(`message.appointmentNotice.title.${kind}`);
 	const cancelled = kind === 'cancelled';
 	const exportSlot =
 		canAddToCalendar && !cancelled && 'slot' in notice
@@ -559,7 +563,11 @@ export const AppointmentNoticeCard = ({
 	// #2733: "Erinnerung" from the ⋮ of a booked or moved appointment.
 	const tenant = useTenant();
 	const { untilS } = useResponsive();
-	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
+	// A reminder is personal: a group appointment's notice offers none.
+	const slotStart =
+		'slot' in notice && !notice.groupAppointment
+			? notice.slot.start
+			: undefined;
 	const reminderKey = slotStart ? appointmentReminderKey(slotStart) : '';
 	const [reminderOpen, setReminderOpen] = useState(false);
 	const [reminder, setReminder] = useState<AppointmentReminder | null>(null);

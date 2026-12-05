@@ -6,6 +6,8 @@
  * entered in the other. A counsellor also gets "Abwesenheit", a planned
  * absence over whole days (ORISO-Frontend#2303), and "Sprechzeit", the
  * weekly office hours of the Sprechstunden dialog (ORISO-Frontend#2494 *2b).
+ * "Gruppentermin" picks two or more advice seekers for one appointment and
+ * hands them to the group dialog (UserService#1845).
  *
  * The switch is a WAI-ARIA tab list, since it changes the form below: one
  * Tab stop on the selected tab, the arrow keys (wrapping), Home and End
@@ -20,6 +22,8 @@ import { useCalendarInvitationForm } from './useCalendarInvitationForm';
 import { useBlockerForm } from './BlockerDialog';
 import { useAbsenceForm, type AbsenceDraft } from './AbsenceForm';
 import { useColleagueAppointmentForm } from './ColleagueAppointmentForm';
+import { useGroupPickForm } from './GroupAppointmentDialog';
+import type { GroupParticipant } from './groupAppointment';
 import { useConsultationHoursForm } from './ConsultationHoursDialog';
 import {
 	consultationHoursFromApi,
@@ -106,6 +110,11 @@ export interface NewEntryDialogProps {
 	onInviteNewPerson?: (preset: InvitationPreset) => void;
 	/** FE#2510 *2: "Mit Termin" off creates the open invitation link. */
 	onCreateOpenLink?: (preset: OpenLinkPreset) => void;
+	/**
+	 * Counsellors (UserService#1845): with it, "Gruppentermin" sits next to
+	 * "Ratsuchende Person"; "Weiter" hands the picked people over.
+	 */
+	onGroupAppointment?: (participants: GroupParticipant[]) => void;
 	onClose: () => void;
 }
 
@@ -119,7 +128,7 @@ const TABS: NewEntryTab[] = [
 /** The form's start while the office hours are not passed. */
 const NO_CONSULTATION_HOURS = consultationHoursFromApi(undefined);
 
-type WithWhom = 'conversation' | 'colleague' | 'circle';
+type WithWhom = 'conversation' | 'colleague' | 'group' | 'circle';
 
 /** Which tab a key moves to, from the index of the selected one among `count`. */
 const TAB_KEYS: Partial<Record<string, (at: number, count: number) => number>> =
@@ -161,6 +170,7 @@ export const NewEntryDialog = ({
 	inviteMedia,
 	onInviteNewPerson,
 	onCreateOpenLink,
+	onGroupAppointment,
 	onClose
 }: NewEntryDialogProps) => {
 	const { t } = useTranslation();
@@ -253,11 +263,21 @@ export const NewEntryDialog = ({
 		onSave: onSaveAppointment,
 		onClose
 	});
+	const group = useGroupPickForm({
+		conversations,
+		entries,
+		ownerId,
+		now,
+		onNext: (participants) => onGroupAppointment?.(participants),
+		onClose
+	});
 	const form =
 		shown === 'appointment'
 			? withWhom === 'colleague'
 				? colleague
-				: appointment
+				: withWhom === 'group'
+					? group
+					: appointment
 			: shown === 'consultation'
 				? consultation
 				: shown === 'blocker'
@@ -267,6 +287,7 @@ export const NewEntryDialog = ({
 	// 2026-11-17: "alles in eine Linie").
 	const WITH_WHOM: WithWhom[] = ['conversation'];
 	if (colleagues.length) WITH_WHOM.push('colleague');
+	if (onGroupAppointment) WITH_WHOM.push('group');
 	if (renderCircle) WITH_WHOM.push('circle');
 	const showWithWhom = shown === 'appointment' && WITH_WHOM.length > 1;
 	const circle =
@@ -388,11 +409,14 @@ export const NewEntryDialog = ({
 										data-cy={`calendar-dialog-with-${value}`}
 									>
 										{t(
-											value === 'colleague'
-												? 'calendar.dialog.withColleague'
-												: value === 'circle'
-													? 'groupChat.circle.title'
-													: 'calendar.dialog.withConversation'
+											{
+												conversation:
+													'calendar.dialog.withConversation',
+												colleague:
+													'calendar.dialog.withColleague',
+												group: 'calendar.groupAppointment.label',
+												circle: 'groupChat.circle.title'
+											}[value]
 										)}
 									</button>
 								))}
