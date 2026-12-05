@@ -137,7 +137,6 @@ export const SessionStream = ({
 	checkMutedUserForThisSession,
 	bannedUsers
 }: SessionStreamProps) => {
-	const MATRIX_TYPING_STALE_MS = 3600;
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -417,7 +416,6 @@ export const SessionStream = ({
 	const [matrixTypingUsers, setMatrixTypingUsers] = useState<TypingUser[]>(
 		[]
 	);
-	const matrixTypingActivityRef = useRef<Map<string, number>>(new Map());
 	const resolvedChatSession = useMemo(
 		() => chatTransportService.resolveSession(activeSession),
 		[activeSession]
@@ -1375,11 +1373,6 @@ export const SessionStream = ({
 			setMatrixTypingUsers([]);
 			return;
 		}
-		// Snapshot the ref content for the cleanup below (the Map instance is
-		// stable for the lifetime of the component).
-		const matrixTypingActivity = matrixTypingActivityRef.current;
-		matrixTypingActivity.clear();
-
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
 			if (!room) {
@@ -1387,24 +1380,20 @@ export const SessionStream = ({
 				return;
 			}
 
-			const now = Date.now();
 			const currentUserId = matrixClient.getUserId?.();
 			const roomMembers = room.getMembers?.() || [];
 			const nextTypingUsers = roomMembers
-				.filter((member: any) => member?.userId !== currentUserId)
-				.filter((member: any) => Boolean(member?.typing))
-				.filter((member: any) => {
-					const userId = `${member?.userId || ''}`;
-					if (!userId) {
-						return false;
-					}
-					const lastActivity =
-						matrixTypingActivityRef.current.get(userId);
-					return (
-						Boolean(lastActivity) &&
-						now - (lastActivity as number) < MATRIX_TYPING_STALE_MS
-					);
-				})
+				// Matrix's own typing state, not the age of an event: the server
+				// sends `m.typing` only when the set of typing people changes,
+				// so someone who keeps typing sends no new one. The sender ends
+				// typing after a pause or when the page goes away; the server
+				// timeout (MATRIX_TYPING_SERVER_TIMEOUT_MS) covers the rest.
+				.filter(
+					(member: any) =>
+						Boolean(member?.userId) &&
+						member.userId !== currentUserId &&
+						Boolean(member?.typing)
+				)
 				.map((member: any): TypingUser => {
 					const matrixUserId = `${member?.userId || ''}`;
 					const matrixUserName = matrixUserId
@@ -1437,36 +1426,23 @@ export const SessionStream = ({
 			if (member?.roomId && member.roomId !== matrixRoomId) {
 				return;
 			}
-			const memberUserId = `${member?.userId || ''}`;
-			if (member?.typing) {
-				matrixTypingActivityRef.current.set(memberUserId, Date.now());
-			} else {
-				matrixTypingActivityRef.current.delete(memberUserId);
-			}
 			updateMatrixTypingUsers();
 		};
 
 		(matrixClient as any).on('RoomMember.typing', handleRoomMemberTyping);
 		updateMatrixTypingUsers();
-		const refreshInterval = window.setInterval(
-			updateMatrixTypingUsers,
-			1000
-		);
 
 		return () => {
 			(matrixClient as any).off(
 				'RoomMember.typing',
 				handleRoomMemberTyping
 			);
-			window.clearInterval(refreshInterval);
-			matrixTypingActivity.clear();
 			setMatrixTypingUsers([]);
 		};
 		// matrixClientGeneration re-attaches after a token-refresh client swap.
 	}, [
 		isMatrixSession,
 		matrixRoomId,
-		MATRIX_TYPING_STALE_MS,
 		matrixClientService,
 		matrixClientGeneration
 	]);

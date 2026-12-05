@@ -3466,3 +3466,81 @@ describe('SessionStream — co-access expiry (#200)', () => {
 		expect(mocks.getCaseHandoverStatus).not.toHaveBeenCalled();
 	});
 });
+
+describe('SessionStream typing indicator', () => {
+	const PEER = '@peer:matrix.example.org';
+	let typingListeners: ((event: unknown, member: any) => void)[];
+	let peer: { userId: string; name: string; typing: boolean; roomId: string };
+	const originalGetClient = mocks.matrixClientService.getClient;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mocks.sessionItemProps = null;
+		mocks.matrixServicePublished = true;
+		typingListeners = [];
+		peer = { userId: PEER, name: 'Peer', typing: false, roomId: ROOM_ID };
+		const room = { getMembers: () => [peer] };
+		const client = {
+			getUserId: () => '@me:matrix.example.org',
+			getRoom: (roomId: string) => (roomId === ROOM_ID ? room : null),
+			on: (name: string, listener: any) => {
+				if (name === 'RoomMember.typing')
+					typingListeners.push(listener);
+			},
+			off: (name: string, listener: any) => {
+				if (name === 'RoomMember.typing')
+					typingListeners = typingListeners.filter(
+						(l) => l !== listener
+					);
+			}
+		};
+		mocks.matrixClientService.getClient = () => client;
+		vi.useFakeTimers({
+			toFake: [
+				'Date',
+				'setTimeout',
+				'clearTimeout',
+				'setInterval',
+				'clearInterval'
+			]
+		});
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.useRealTimers();
+		mocks.matrixClientService.getClient = originalGetClient;
+	});
+
+	const setPeerTyping = (typing: boolean) => {
+		peer.typing = typing;
+		act(() => {
+			typingListeners.forEach((listener) => listener({}, peer));
+		});
+	};
+
+	const typingUserIds = () =>
+		(mocks.sessionItemProps?.typingUsers || []).map(
+			(user: { userId: string }) => user.userId
+		);
+
+	it('keeps showing someone who types without a pause', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		expect(typingUserIds()).toEqual([PEER]);
+
+		// The server sends no new m.typing while the set of typing people
+		// stays the same, however long the person keeps typing.
+		act(() => {
+			vi.advanceTimersByTime(10_000);
+		});
+		expect(typingUserIds()).toEqual([PEER]);
+	});
+
+	it('hides the indicator as soon as Matrix reports the end of typing', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		setPeerTyping(false);
+		expect(typingUserIds()).toEqual([]);
+	});
+});
