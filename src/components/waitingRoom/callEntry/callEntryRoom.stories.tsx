@@ -278,6 +278,9 @@ export const VideoSwitchesAndSpeaker: Story = {
 		await userEvent.click(mic);
 		await expect(mic).toHaveAttribute('aria-pressed', 'false');
 		await expect(mic).toHaveAccessibleName('Mikrofon');
+		// The test tone opens with the speaker (Frank, 2026-12-05).
+		expect(canvas.queryByTestId('speaker-test')).toBeNull();
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
 		await userEvent.click(canvas.getByTestId('speaker-test'));
 		await userEvent.click(
 			await canvas.findByRole('button', { name: 'Ja' })
@@ -366,6 +369,7 @@ export const VideoChooseDevice: Story = {
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		await userEvent.click(canvas.getByTestId('device-switch-microphone'));
 		await userEvent.click(canvas.getByTestId('device-picker-microphone'));
 		const menu = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
@@ -383,7 +387,9 @@ export const VideoChangeAvatar: Story = {
 	args: { ...ready, modality: 'video', initialCameraOn: false },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
-		const avatar = canvas.getByTestId('call-entry-avatar');
+		// The animal on the preview; the identity block no longer repeats it.
+		expect(canvas.queryByTestId('call-entry-avatar')).toBeNull();
+		const avatar = canvas.getByTestId('video-avatar');
 		const before = avatar.innerHTML;
 		await userEvent.click(canvas.getByRole('button', { name: 'Avatar' }));
 		await waitFor(() => expect(avatar.innerHTML).not.toBe(before));
@@ -482,11 +488,12 @@ export const VideoGuestPhoneEnglish: Story = {
 	render: (args) => <AccountChoiceStage {...args} />,
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// For screen readers only: the status line above says it.
 		await expect(
 			await canvas.findByRole('heading', {
-				name: 'Quick picture and sound check'
+				name: /^Quick picture and sound check/
 			})
-		).toBeVisible();
+		).toBeInTheDocument();
 		await expect(gate(canvasElement)).toHaveTextContent('Join video call');
 		// No German prototype copy left on an English page.
 		await expect(canvasElement.ownerDocument.body.textContent).not.toMatch(
@@ -513,6 +520,34 @@ export const VideoPhone: Story = {
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-05: no repeated heading, the devices in one row
+		// (the open one shows its device, the others are icons), the four
+		// suggest buttons in one row.
+		const doc = canvasElement.ownerDocument;
+		const rect = (selector: string) =>
+			doc.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+		await expect(rect('h1').height).toBeLessThanOrEqual(1);
+		const camera = rect('[data-testid="device-picker-camera"]');
+		const microphone = rect('[data-testid="device-switch-microphone"]');
+		const speaker = rect('[data-testid="device-switch-speaker"]');
+		await expect(Math.abs(camera.top - microphone.top)).toBeLessThan(8);
+		await expect(Math.abs(microphone.top - speaker.top)).toBeLessThan(2);
+		await expect(camera.width).toBeGreaterThan(microphone.width * 3);
+		const suggest = Array.from(
+			doc.querySelectorAll<HTMLElement>(
+				'[data-testid="call-entry-suggest-row"] > *'
+			)
+		).map((button) => button.getBoundingClientRect().top);
+		await expect(suggest).toHaveLength(4);
+		await expect(Math.max(...suggest) - Math.min(...suggest)).toBeLessThan(
+			2
+		);
+		// Nothing in the suggest buttons is cut off.
+		doc.querySelectorAll<HTMLElement>(
+			'[data-testid="call-entry-suggest-row"] > *'
+		).forEach((button) =>
+			expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+		);
 	}
 };
 
@@ -596,6 +631,30 @@ export const AudioPhone: Story = {
 	args: { ...ready, modality: 'audio', initialSpeakerTest: 'asking' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-04: the checks took the phone's whole height. The
+		// meter stands beside the name and switch, the pickers share a row.
+		const doc = canvasElement.ownerDocument;
+		const meter = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="voice-check"] [role="meter"]'
+			)!
+			.getBoundingClientRect();
+		const toggle = doc
+			.querySelector<HTMLElement>('[data-testid="toggle-mic"]')!
+			.getBoundingClientRect();
+		await expect(toggle.left).toBeGreaterThan(meter.right);
+		// One row: the microphone open, the speaker an icon beside it.
+		const mic = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-picker-microphone"]'
+			)!
+			.getBoundingClientRect();
+		const speaker = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-switch-speaker"]'
+			)!
+			.getBoundingClientRect();
+		await expect(Math.abs(mic.top - speaker.top)).toBeLessThan(8);
 	}
 };
 
@@ -1126,7 +1185,7 @@ export const LiveVideoNoWebcam: Story = {
 	render: (args) => <Live {...args} mediaDevices={noWebcam} />,
 	play: async ({ canvasElement, canvas }) => {
 		await expect(
-			await canvas.findByTestId('device-picker-microphone')
+			await canvas.findByTestId('device-switch-microphone')
 		).toHaveAccessibleName('Mikrofon: Headset-Mikrofon');
 		await expectWaitingRoomLayout(canvasElement);
 		await expect(canvas.getByText('Ihre Kamera ist aus')).toBeVisible();

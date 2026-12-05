@@ -1,12 +1,6 @@
 import * as React from 'react';
 import { useState } from 'react';
-import {
-	Box,
-	IconButton,
-	InputAdornment,
-	Typography,
-	useMediaQuery
-} from '@mui/material';
+import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
@@ -14,7 +8,6 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { OrisoTextField } from '../../form/OrisoTextField';
 import { DirectLinkPostcodeField } from '../../directLinkEntry/DirectLinkPostcodeField';
-import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { PasswordRuleChips } from '../../registration/accountData/PasswordRuleChips';
 import { IdentitySuggestButton } from '../../registration/accountData/IdentitySuggestButton';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
@@ -38,7 +31,8 @@ import { CallModality } from './callEntryTypes';
 import type { UsernameFeedback } from '../../registration/accountData/usernameFeedback';
 
 export interface CallEntryIdentityProps {
-	modality: CallModality;
+	/** Kept for the callers; the block looks the same for both. */
+	modality?: CallModality;
 	identity: Pseudonym;
 	onIdentityChange: (identity: Pseudonym) => void;
 	username: string;
@@ -65,13 +59,12 @@ export interface CallEntryIdentityProps {
 
 /**
  * Who the person is in the call: the registration's own identity block —
- * animal avatar, the suggest buttons with their icons (User-ID, password,
- * avatar, all three), the User-ID field and a password the guest sets with
- * the rule chips. The avatar is what the others see whenever there is no
- * picture: camera off, or a phone call (Frank, 2026-10-15).
+ * the suggest buttons with their icons (User-ID, password, avatar, all
+ * three), the User-ID field and a password the guest sets with the rule
+ * chips. The animal itself stands on the preview or the voice check, where
+ * the person sees how the others will see them (Frank, 2026-12-05).
  */
 export const CallEntryIdentity = ({
-	modality,
 	identity,
 	onIdentityChange,
 	username,
@@ -88,7 +81,6 @@ export const CallEntryIdentity = ({
 	onPostcodeChange
 }: CallEntryIdentityProps) => {
 	const copy = useCallEntryCopy();
-	const phone = useMediaQuery('(max-width: 599.95px)');
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
@@ -129,41 +121,41 @@ export const CallEntryIdentity = ({
 
 	return (
 		<Box data-testid="call-entry-identity">
-			<Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-				<Box data-testid="call-entry-avatar" sx={{ flexShrink: 0 }}>
-					{/* #2792: compact on a phone, below the device checks. */}
-					<AnimalAvatar
-						avatar={identity.avatar}
-						size={phone ? 48 : 64}
-					/>
-				</Box>
-				<Typography
-					sx={{
-						fontSize: 14,
-						lineHeight: '20px',
-						color: registrationMd3.onSurfaceVariant
-					}}
-				>
-					{copy.avatarHint[modality]}
-				</Typography>
-			</Box>
-
+			{/* The animal already stands on the preview or the voice check
+			    (Frank, 2026-12-05), so the block starts with the suggestions. */}
 			<Typography
 				sx={{
 					...registrationScreenKickerSx,
-					mt: { xs: 2, sm: 2.5 },
+					mt: 0,
 					mb: 1
 				}}
 			>
 				{t('registration.account.autoSuggest')}
 			</Typography>
-			{/* The column beside the check is narrower than the registration's,
-			    so the four buttons go two by two there instead of truncating. */}
+			{/* One row (Frank, 2026-12-05). On a phone the icon stands over
+			    its word, so four fit without truncating. */}
 			<Box
+				data-testid="call-entry-suggest-row"
 				sx={{
-					display: 'grid',
-					gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-					gap: 0.75
+					'display': 'grid',
+					'gridTemplateColumns': {
+						xs: `repeat(${hidePassword ? 3 : 4}, minmax(0, 1fr))`,
+						/* Desktop: the column beside the preview is narrow;
+						   two by two there instead of truncating. */
+						lg: 'repeat(auto-fit, minmax(140px, 1fr))'
+					},
+					'gap': 0.75,
+					'& .MuiButton-root': {
+						flexDirection: { xs: 'column', sm: 'row' },
+						gap: { xs: 0.25, sm: 0 },
+						px: { xs: 0.5, sm: 1 },
+						fontSize: { xs: 12.5, sm: 13.5 },
+						lineHeight: { xs: '16px', sm: '20px' }
+					},
+					'& .MuiButton-startIcon': {
+						mr: { xs: 0, sm: 0.625 },
+						ml: { xs: 0, sm: '-4px' }
+					}
 				}}
 			>
 				<IdentitySuggestButton

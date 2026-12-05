@@ -1,0 +1,157 @@
+import * as React from 'react';
+import { Box, ButtonBase } from '@mui/material';
+import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
+import VideocamOffRoundedIcon from '@mui/icons-material/VideocamOffRounded';
+import MicRoundedIcon from '@mui/icons-material/MicRounded';
+import MicOffRoundedIcon from '@mui/icons-material/MicOffRounded';
+import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
+import {
+	registrationMd3,
+	registrationMotion
+} from '../../registration/registrationDesign/registrationDesign';
+import { DevicePicker } from './DevicePicker';
+import {
+	CallDeviceKind,
+	CallDevices,
+	CallDeviceSelection
+} from './callEntryTypes';
+
+const ICON_ON: Record<CallDeviceKind, React.ReactNode> = {
+	camera: <VideocamRoundedIcon />,
+	microphone: <MicRoundedIcon />,
+	speaker: <VolumeUpRoundedIcon />
+};
+const ICON_OFF: Partial<Record<CallDeviceKind, React.ReactNode>> = {
+	camera: <VideocamOffRoundedIcon />,
+	microphone: <MicOffRoundedIcon />
+};
+
+/** The closed kinds' size: a round tap target. */
+const CLOSED = 44;
+
+export interface DeviceSwitcherProps {
+	kinds: CallDeviceKind[];
+	/** Already translated, e.g. "Mikrofon". */
+	kindLabels: Record<CallDeviceKind, string>;
+	devices: CallDevices;
+	selection: CallDeviceSelection;
+	onSelect: (kind: CallDeviceKind, id: string) => void;
+	/** The kind that is open: icon, device name and its list. */
+	active: CallDeviceKind;
+	onActiveChange: (kind: CallDeviceKind) => void;
+	/** Switched off at the preview (camera, microphone): crossed icon. */
+	off?: Partial<Record<CallDeviceKind, boolean>>;
+	/** Under the row while `active` is open, e.g. the speaker's test tone. */
+	extra?: Partial<Record<CallDeviceKind, React.ReactNode>>;
+	/** Names the group for screen readers, e.g. "Geräte". */
+	label: string;
+}
+
+/**
+ * Camera, microphone and speaker in one row (Frank, 2026-12-05): one kind is
+ * open and shows its device with the list a tap away, the others are round
+ * icons. A tap on an icon opens that kind instead. The speaker's test tone
+ * appears only while the speaker is open, so it needs no row of its own.
+ */
+export const DeviceSwitcher = ({
+	kinds,
+	kindLabels,
+	devices,
+	selection,
+	onSelect,
+	active,
+	onActiveChange,
+	off = {},
+	extra = {},
+	label
+}: DeviceSwitcherProps) => {
+	const openKind = kinds.includes(active) ? active : kinds[0];
+	return (
+		<Box data-testid="call-entry-device-switcher" data-active={openKind}>
+			<Box
+				component="fieldset"
+				aria-label={label}
+				data-testid="call-entry-device-pickers"
+				sx={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: 1,
+					m: 0,
+					p: 0,
+					border: 0,
+					minWidth: 0
+				}}
+			>
+				{kinds.map((kind) => {
+					const open = kind === openKind;
+					const list = devices[kind];
+					const selected =
+						list.find((device) => device.id === selection[kind]) ??
+						list[0];
+					return (
+						<Box
+							key={kind}
+							data-kind={kind}
+							data-open={open || undefined}
+							sx={{
+								'display': 'flex',
+								'minWidth': 0,
+								'flex': open ? '1 1 0' : `0 0 ${CLOSED}px`,
+								'transition': `flex ${registrationMotion.standard} ${registrationMotion.easeOut}`,
+								'@media (prefers-reduced-motion: reduce)': {
+									transition: 'none'
+								}
+							}}
+						>
+							{open ? (
+								<DevicePicker
+									kind={kind}
+									kindLabel={kindLabels[kind]}
+									devices={list}
+									selectedId={selection[kind]}
+									onSelect={(id) => onSelect(kind, id)}
+									icon={
+										off[kind] ? ICON_OFF[kind] : undefined
+									}
+									open
+								/>
+							) : (
+								<ButtonBase
+									aria-label={`${kindLabels[kind]}: ${
+										selected?.label ?? kindLabels[kind]
+									}`}
+									aria-expanded={false}
+									onClick={() => onActiveChange(kind)}
+									data-testid={`device-switch-${kind}`}
+									sx={{
+										'width': CLOSED,
+										'height': CLOSED,
+										'flexShrink': 0,
+										'borderRadius': '50%',
+										'border': `1px solid ${registrationMd3.outline}`,
+										'color': off[kind]
+											? registrationMd3.onSurfaceVariant
+											: registrationMd3.primaryText,
+										'& svg': { fontSize: 20 },
+										'&:hover': {
+											backgroundColor:
+												registrationMd3.surfaceContainerHigh
+										},
+										'&:focus-visible': {
+											outline: `3px solid ${registrationMd3.outline}`,
+											outlineOffset: 2
+										}
+									}}
+								>
+									{(off[kind] && ICON_OFF[kind]) ||
+										ICON_ON[kind]}
+								</ButtonBase>
+							)}
+						</Box>
+					);
+				})}
+			</Box>
+			{extra[openKind]}
+		</Box>
+	);
+};

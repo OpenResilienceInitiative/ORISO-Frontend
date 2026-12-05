@@ -10,10 +10,12 @@ import {
 	HANDOVER_BLOCK_HEIGHT_VAR,
 	HANDOVER_BLOCK_WIDTH_VAR,
 	CARD_MIN_HEIGHT_REM,
+	CARD_MIN_HEIGHT_XS_REM,
 	DOTS_ROW_REM,
 	cardWidthPortrait,
 	PORTRAIT_SM,
 	MOTIF_MIN_HEIGHT_REM,
+	MOTIF_MIN_HEIGHT_XS_REM,
 	rem
 } from './handoverCardSize';
 import {
@@ -427,13 +429,18 @@ export const HandoverCarousel = ({
 				// and the cards size themselves from its height, so there is
 				// no dead space above the bar at any zoom.
 				flex: 1,
-				minHeight: 0,
 				display: 'flex',
 				flexDirection: 'column',
-				// From `sm` the block's height comes from the layout, never
-				// from the cards. Phones keep their own content height: on a
-				// 320 × 568 screen there is no free height to give.
-				contain: { sm: 'size' }
+				// The block's height comes from the layout, never from the
+				// cards, on phones too: the cards fit the free height instead
+				// of pushing what stands under them behind the bar. A screen
+				// too short for the smallest whole card keeps that card and
+				// scrolls the page (320 × 568).
+				contain: 'size',
+				minHeight: {
+					xs: `${CARD_MIN_HEIGHT_XS_REM + DOTS_ROW_REM}rem`,
+					sm: 0
+				}
 			}}
 		>
 			<HoverScrollArrows
@@ -497,6 +504,7 @@ export const HandoverCarousel = ({
 								// Not below the smallest whole card (a window too
 								// short even for that is tracked separately).
 								height: {
+									xs: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_XS_REM}rem)`,
 									sm: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_REM}rem)`
 								},
 								// Centre on every width: the dots and a released
@@ -526,7 +534,7 @@ export const HandoverCarousel = ({
 									// (at 1440 × 900 that is the approved 372 px).
 									flex: 1,
 									minHeight: {
-										xs: rem(170),
+										xs: `${MOTIF_MIN_HEIGHT_XS_REM}rem`,
 										sm: `${MOTIF_MIN_HEIGHT_REM}rem`
 									},
 									bgcolor: registrationMd3.surfaceContainer
@@ -587,7 +595,15 @@ export const HandoverCarousel = ({
 							</Box>
 							<Box
 								sx={{
-									flex: 'none',
+									// The motif gives way first, down to
+									// its strip. Text longer than the card
+									// then left (a long language at a
+									// large text size in a short window)
+									// scrolls inside the text box instead
+									// of being cut off.
+									flex: '0 1 auto',
+									minHeight: 0,
+									overflowY: 'auto',
 									px: { xs: rem(16), sm: fluid(20) },
 									pt: { xs: rem(14), sm: fluid(16) },
 									pb: { xs: rem(16), sm: fluid(20) }
@@ -629,14 +645,12 @@ export const HandoverCarousel = ({
 											sm: 20 / 14
 										},
 										color: registrationMd3.onSurfaceVariant,
-										// Design rule: at most three lines after
-										// the heading, and always the same box —
-										// shorter copy pads, longer copy clips.
-										minHeight: '3lh',
-										display: '-webkit-box',
-										WebkitLineClamp: 3,
-										WebkitBoxOrient: 'vertical',
-										overflow: 'hidden'
+										// Always the same box for short copy;
+										// longer copy (a longer language, a
+										// larger text size) takes more lines
+										// from the motif above it, never cut
+										// off without a way to read it.
+										minHeight: '3lh'
 									}}
 								>
 									{t(
