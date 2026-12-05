@@ -8384,7 +8384,7 @@
 			"offer": {
 				"status": "You are signed in as a counsellor",
 				"title": "Join as counsellor",
-				"text": "You join the call with your own account and stay signed in. The person who invited you lets you in. You will not see the chat of this appointment.",
+				"text": "You join the call with your own account and stay signed in. The person who invited you lets you in. You will not see the chat of the conversation.",
 				"join": "Join as counsellor"
 			},
 			"waiting": {

@@ -8469,7 +8469,7 @@
 			"offer": {
 				"status": "Vous êtes connecté·e en tant que conseiller·ère",
 				"title": "Rejoindre en tant que conseiller·ère",
-				"text": "Vous rejoignez l'appel avec votre propre compte et restez connecté·e. La personne qui vous a invité·e vous fait entrer. Vous ne verrez pas le chat de ce rendez-vous.",
+				"text": "Vous rejoignez l'appel avec votre propre compte et restez connecté·e. La personne qui vous a invité·e vous fait entrer. Vous ne verrez pas le chat de la conversation.",
 				"join": "Rejoindre en tant que conseiller·ère"
 			},
 			"waiting": {

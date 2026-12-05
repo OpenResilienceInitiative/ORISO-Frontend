@@ -54,6 +54,7 @@ vi.mock('../../../services/CallManager', () => ({ callManager }));
 const {
 	StaffCallJoin,
 	StaffCallSeat,
+	staffCallMediumOf,
 	STAFF_JOIN_POLL_MS,
 	STAFF_JOIN_NOT_STARTED_POLL_MS
 } = await import('./StaffCallJoin');
@@ -98,6 +99,55 @@ const clickJoin = async () => {
 	fireEvent.click(screen.getByTestId('staff-join-button'));
 	await flush();
 };
+
+describe('staffCallMediumOf (#2356)', () => {
+	const link = (chatType: string, extra: Record<string, unknown> = {}) =>
+		({
+			chatType,
+			linkKind: 'COUNSELLOR',
+			admission: 'KNOCK',
+			...extra
+		}) as any;
+
+	it.each(['VIDEO', 'AUDIO'])(
+		'offers the %s call of a link with an appointment',
+		(medium) => {
+			expect(
+				staffCallMediumOf(
+					link(medium, {
+						appointmentStartTime: '2026-12-01T10:00:00Z'
+					})
+				)
+			).toBe(medium);
+		}
+	);
+
+	/* Product owner, 1 Dec 2026: an undated Direkteinladung has a call too;
+	   the counsellor joins it like on an appointment link. */
+	it.each(['VIDEO', 'AUDIO'])(
+		'offers the %s call of a link without an appointment',
+		(medium) => {
+			expect(staffCallMediumOf(link(medium))).toBe(medium);
+			expect(
+				staffCallMediumOf(link(medium, { appointmentStartTime: null }))
+			).toBe(medium);
+		}
+	);
+
+	it('offers no call for a chat link, a call share link, or no context', () => {
+		expect(staffCallMediumOf(link('CHAT'))).toBeNull();
+		expect(
+			staffCallMediumOf(
+				link('CHAT', { appointmentStartTime: '2026-12-01T10:00:00Z' })
+			)
+		).toBeNull();
+		expect(
+			staffCallMediumOf(link('VIDEO', { linkKind: 'CALL' }))
+		).toBeNull();
+		expect(staffCallMediumOf(null)).toBeNull();
+		expect(staffCallMediumOf(undefined)).toBeNull();
+	});
+});
 
 describe('StaffCallJoin (#2356)', () => {
 	beforeEach(() => vi.useFakeTimers());
