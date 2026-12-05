@@ -145,24 +145,13 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Ihr Termin am {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}.',
+		subject: 'Ihr Termin ist bestätigt',
+		preheader: 'Datum, Uhrzeit und Ort sehen Sie nach der Anmeldung.',
 		headline: 'Ihr Termin ist bestätigt',
 		paragraphs: [
-			'Wir haben Ihren Termin notiert. Sie brauchen nichts vorzubereiten – kommen Sie einfach, wie Sie sind.'
-		],
-		panel: [
-			{ label: 'Datum', value: '{{appointmentDate}}' },
-			{ label: 'Uhrzeit', value: '{{appointmentTime}} Uhr' },
-			{ label: 'Art', value: '{{appointmentType}}' },
-			{ label: 'Ort', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Wir haben Ihren Termin notiert. Datum, Uhrzeit und Ort sehen Sie, wenn Sie sich anmelden.'
 		],
 		cta: { label: 'Termin ansehen', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresse auf der Karte öffnen',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'Sie erhalten 24 Stunden vorher eine Erinnerung. Absagen ist jederzeit möglich.',
 		assurance,
@@ -580,7 +569,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 			'{{proposerName}} schlägt eine neue Zeit für einen Ihrer Termine vor.',
 		headline: 'Vorschlag: Termin verschieben',
 		paragraphs: [
-			'{{proposerName}} schlägt vor, Ihren Termin am {{currentDate}} um {{currentTime}} Uhr auf den {{proposedDate}} um {{proposedTime}} Uhr zu verschieben.',
+			'{{proposerName}} schlägt vor, einen Ihrer Termine zu verschieben. Den bisherigen und den vorgeschlagenen Zeitpunkt sehen Sie nach der Anmeldung im Kalender.',
 			'Sie können den Vorschlag im Kalender annehmen oder ablehnen. Bis dahin bleibt der Termin, wo er ist.'
 		],
 		cta: { label: 'Im Kalender ansehen', href: '{{calendarUrl}}' },

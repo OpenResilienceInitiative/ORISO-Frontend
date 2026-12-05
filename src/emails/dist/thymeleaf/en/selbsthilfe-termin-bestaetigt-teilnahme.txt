@@ -5,9 +5,6 @@ An appointment has been scheduled for you.
 
 You are attending this appointment. Sign in to see more information.
 
-Date: [[${appointmentDate}]]
-Time: [[${appointmentTime}]]
-
 View appointment:
 [[${appointmentUrl}]]
 

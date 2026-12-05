@@ -78,7 +78,12 @@ export const EVENT_PARAM_KEYS = [
 	'text',
 	// FE#2252: the invitation a "Neuen Link anfragen" is about
 	// (direct_invitation.renewal_requested), for "Neuen Link senden".
-	'linkId'
+	'linkId',
+	// ORISO-UserService#1874: the appointment an absence cancelled, as its
+	// id only. The feed is stored in plaintext, so the time is never in the
+	// params; the card loads it through the appointment endpoint.
+	'appointmentId',
+	'reason'
 ] as const;
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -159,6 +164,7 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	params.forcedScopeKey = asNullableString(source.forcedScopeKey);
 	params.threadRootId = asNullableString(source.threadRootId);
 	params.callRoomId = asNullableString(source.callRoomId);
+	params.appointmentId = asNullableString(source.appointmentId);
 	if (
 		typeof source.linkId === 'number' ||
 		typeof source.linkId === 'string'
@@ -241,6 +247,18 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 const intlLocale = (language: string | undefined): string =>
 	(language || 'de').split('@')[0] || 'de';
 
+/** Formats in the reader's language; German where Intl rejects that tag. */
+export const inReaderLocale = (
+	format: (locale: string) => string,
+	language?: string
+): string => {
+	try {
+		return format(intlLocale(language));
+	} catch {
+		return format('de');
+	}
+};
+
 /** A calendar day as the reader writes it ("15. Oktober 2026"). */
 const formatMaintenanceDate = (iso: string, language?: string): string => {
 	const [year, month, day] = iso.split('-').map(Number);
@@ -251,11 +269,10 @@ const formatMaintenanceDate = (iso: string, language?: string): string => {
 		year: 'numeric',
 		timeZone: 'UTC'
 	};
-	try {
-		return date.toLocaleDateString(intlLocale(language), options);
-	} catch {
-		return date.toLocaleDateString('de', options);
-	}
+	return inReaderLocale(
+		(locale) => date.toLocaleDateString(locale, options),
+		language
+	);
 };
 
 /**
