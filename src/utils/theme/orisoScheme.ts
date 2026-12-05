@@ -419,12 +419,7 @@ const signalFamily = (
 	signalSeed: string | undefined,
 	palette: TonalPalette,
 	container: TonalPalette
-): {
-	error: string;
-	onError: string;
-	errorContainer: string;
-	onErrorContainer: string;
-} => {
+) => {
 	if (signalSeed) {
 		const family =
 			scheme === 'light'
@@ -480,7 +475,7 @@ const contrastLayerEdge = (
 	variant: TonalPalette,
 	scheme: OrisoSchemeName,
 	contrast: ContrastLevel
-): Record<string, string> => {
+) => {
 	if (contrast === 'standard' || scheme === 'inverted') return {};
 	const minimum = CONTRAST_LAYER_EDGE_MINIMUM[contrast];
 	const fills = [
@@ -642,7 +637,7 @@ export const computeOrisoPalette = (
 				}
 			: schemeTones;
 
-	const tokens: Record<string, string> = {
+	const tokens: OrisoPaletteResult['tokens'] = {
 		'--m3-primary': brand.role,
 		'--m3-on-primary': brand.onRole,
 		'--m3-primary-container': brand.container,
