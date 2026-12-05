@@ -1,0 +1,764 @@
+// Exploration only (Frank, 2026-12-05): header pennants, widget area,
+// corner stack, motion. Not wired into the app. Builds on the shipped
+// `.appointmentPennant` shape so the variants read like the real header.
+
+.xh {
+	--xh-surface: var(--m3-surface-container-lowest, #fff);
+	--xh-ink: var(--m3-on-surface, #1d1b1b);
+	--xh-muted: var(--m3-on-surface-variant, #534341);
+	--xh-edge: var(--oriso-outline-rest, #ffb4aa);
+	--xh-rose: var(--m3-primary-fixed, #ffdad5);
+	--xh-red: var(--m3-primary, #a5000a);
+	--xh-on-rose: var(--oriso-topic-tag-fg, #930008);
+	--xh-grey: var(--m3-secondary-fixed, #dae3f0);
+	--xh-on-grey: var(--m3-on-secondary-fixed, #141c25);
+
+	padding: 16px;
+	color: var(--xh-ink);
+	font-family: inherit;
+	background: var(--m3-surface, #fff8f7);
+}
+
+.xh__caption {
+	margin: 0 0 6px;
+	font-size: 12px;
+	line-height: 16px;
+	font-weight: 600;
+	letter-spacing: 0.4px;
+	text-transform: uppercase;
+	color: var(--xh-muted);
+}
+
+.xh__note {
+	margin: 4px 0 0;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--xh-muted);
+}
+
+.xh__grid {
+	display: grid;
+	gap: 24px 20px;
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+.xh__variant {
+	min-width: 0;
+}
+
+// The chat card: header row, divider, pennant row, a hint of the chat.
+.xh__card {
+	position: relative;
+	overflow: visible;
+	border: 1px solid var(--xh-edge);
+	border-radius: 20px;
+	background: var(--xh-surface);
+	min-height: 210px;
+	padding-bottom: 72px;
+}
+
+.xh__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 64px;
+	padding: 8px 12px 8px 16px;
+}
+
+.xh__avatar {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: #0d5f63;
+	color: #fff;
+	font-weight: 600;
+}
+
+.xh__title {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	line-height: 1.2;
+
+	b {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--xh-red);
+		font-size: 17px;
+		font-weight: 600;
+	}
+
+	small {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--xh-muted);
+		font-size: 13px;
+	}
+}
+
+.xh__titleBtn {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	cursor: text;
+	border-radius: 6px;
+
+	svg {
+		flex: 0 0 auto;
+		width: 14px;
+		height: 14px;
+		fill: var(--xh-muted);
+		opacity: 0.8;
+	}
+}
+
+.xh__titleInput {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 2px 6px;
+	border: 2px solid var(--xh-red);
+	border-radius: 6px;
+	background: var(--xh-surface);
+	color: var(--xh-red);
+	font: 600 17px/1.2 inherit;
+}
+
+.xh__groupChip {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 4px;
+	margin-bottom: 2px;
+	padding: 0 6px;
+	border-radius: 8px;
+	background: var(--xh-grey);
+	color: var(--xh-on-grey);
+	font-size: 11px;
+	line-height: 16px;
+	font-weight: 600;
+}
+
+.xh__kebab {
+	flex: 0 0 auto;
+	width: 40px;
+	height: 40px;
+	border: 1px solid var(--xh-edge);
+	border-radius: 50%;
+	background: var(--xh-surface);
+	color: var(--xh-ink);
+	font-size: 20px;
+	line-height: 1;
+}
+
+// The divider the pennants hang from.
+.xh__row {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-width: 0;
+	padding: 0 12px;
+	border-top: 1px solid var(--xh-edge);
+
+	> .appointmentPennant {
+		flex: 0 0 auto;
+	}
+
+	&--end {
+		justify-content: flex-end;
+	}
+}
+
+.xh__topic {
+	flex: 0 0 auto;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: 0 0 10px 10px;
+	background: var(--xh-rose);
+	color: var(--xh-on-rose);
+	font-size: 13px;
+	line-height: 26px;
+	font-weight: 600;
+}
+
+.xh__spacer {
+	flex: 1 1 auto;
+}
+
+.xh__chat {
+	position: absolute;
+	inset: auto 16px 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+
+	i {
+		display: block;
+		height: 12px;
+		border-radius: 6px;
+		background: var(--m3-surface-container-high, #f3dddb);
+	}
+
+	i:nth-child(2) {
+		width: 60%;
+	}
+
+	i:nth-child(3) {
+		width: 40%;
+		align-self: flex-end;
+		background: var(--xh-rose);
+	}
+}
+
+// --- Pennant states -------------------------------------------------------
+
+.appointmentPennant.xh-p {
+	--pennant-accent: var(--xh-grey);
+	--pennant-on-accent: var(--xh-on-grey);
+	--pennant-edge: var(--m3-secondary-fixed-dim, #bec7d4);
+	max-width: 220px;
+	padding-right: 8px;
+}
+
+.appointmentPennant.xh-p--rose {
+	--pennant-accent: var(--xh-rose);
+	--pennant-on-accent: var(--xh-on-rose);
+	--pennant-edge: var(--xh-edge);
+}
+
+.appointmentPennant.xh-p--pressed {
+	border-color: var(--pennant-on-accent);
+	background: var(--pennant-accent);
+}
+
+.appointmentPennant.xh-p--iconOnly {
+	padding-right: 3px;
+	gap: 0;
+}
+
+.xh-p__count {
+	flex: 0 0 auto;
+	min-width: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--xh-surface);
+	color: var(--pennant-on-accent);
+	font-size: 11px;
+	line-height: 18px;
+	text-align: center;
+	box-shadow: inset 0 0 0 1px var(--pennant-edge);
+}
+
+.xh-p__text {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.xh-p__dot {
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--xh-red);
+	box-shadow: 0 0 0 2px var(--xh-surface);
+}
+
+// Idea 3: the important pennant grows (deeper, larger bubble).
+.appointmentPennant.xh-p--big {
+	--pennant-height: 40px;
+	font-size: 14px;
+
+	.appointmentPennant__bubble {
+		width: 36px;
+		height: 36px;
+		margin-top: 16px;
+	}
+}
+
+// Idea 11: urgency, "markant dezent": a slow, soft rose pulse behind it.
+.appointmentPennant.xh-p--pulse {
+	animation: xh-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes xh-pulse {
+	0%,
+	100% {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--xh-red) 0%, transparent);
+	}
+
+	50% {
+		box-shadow: 0 4px 14px 2px
+			color-mix(in srgb, var(--xh-red) 35%, transparent);
+	}
+}
+
+.appointmentPennant.xh-p--hot {
+	--pennant-accent: color-mix(in srgb, var(--xh-red) 22%, var(--xh-rose));
+	--pennant-edge: var(--xh-red);
+	border-width: 2px;
+	border-top: 0;
+	background: var(--pennant-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.appointmentPennant.xh-p--pulse {
+		animation: none;
+		box-shadow: 0 4px 12px 1px
+			color-mix(in srgb, var(--xh-red) 30%, transparent);
+	}
+}
+
+// Idea 10: badges hanging below a pennant (appointment, unanswered).
+.xh-hang {
+	position: absolute;
+	left: 36px;
+	top: calc(100% + 2px);
+	display: flex;
+	gap: 3px;
+}
+
+.xh-hang__b {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: 10px;
+	background: var(--xh-surface);
+	color: var(--pennant-on-accent);
+	font-size: 11px;
+	font-weight: 600;
+	box-shadow: 0 0 0 1px var(--pennant-edge);
+
+	svg {
+		width: 12px;
+		height: 12px;
+		fill: currentColor;
+	}
+
+	&--alert {
+		background: var(--xh-red);
+		color: #fff;
+		box-shadow: 0 0 0 2px var(--xh-surface);
+	}
+}
+
+// Mini pennants hanging from a pennant (variant of idea 10).
+.xh-mini {
+	position: absolute;
+	left: 40px;
+	top: 100%;
+	display: flex;
+	gap: 3px;
+}
+
+.xh-mini__p {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	height: 18px;
+	padding: 0 6px;
+	border: 1px solid var(--pennant-edge);
+	border-top: 0;
+	border-radius: 0 0 9px 9px;
+	background: var(--xh-surface);
+	color: var(--pennant-on-accent);
+	font-size: 11px;
+	font-weight: 600;
+
+	svg {
+		width: 11px;
+		height: 11px;
+		fill: currentColor;
+	}
+}
+
+// The close "x" on the pennant (idea 7).
+.xh-p__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-left: 2px;
+	border-radius: 50%;
+	background: var(--xh-surface);
+	color: var(--pennant-on-accent);
+	font-size: 13px;
+	line-height: 1;
+	box-shadow: inset 0 0 0 1px var(--pennant-edge);
+}
+
+// --- Overlapping stack (corner stack, widget stack) -----------------------
+
+.xh-stack {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	padding: 0 8px 0 6px;
+	height: 34px;
+	border: 1px solid var(--xh-edge);
+	border-top: 0;
+	border-radius: 0 0 18px 18px;
+	background: var(--xh-surface);
+	cursor: pointer;
+
+	&--flat {
+		border: 1px solid var(--xh-edge);
+		border-radius: 18px;
+		height: 40px;
+	}
+
+	&--open {
+		background: var(--xh-rose);
+		border-color: var(--xh-on-rose);
+	}
+}
+
+.xh-stack__b {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin-top: 12px;
+	margin-left: -9px;
+	border-radius: 50%;
+	background: var(--b-bg, var(--xh-on-grey));
+	color: var(--b-fg, var(--xh-grey));
+	box-shadow: 0 0 0 2px var(--xh-surface);
+
+	&:first-child {
+		margin-left: 0;
+	}
+
+	svg {
+		width: 16px;
+		height: 16px;
+		fill: currentColor;
+	}
+
+	&--rose {
+		--b-bg: var(--xh-on-rose);
+		--b-fg: var(--xh-rose);
+	}
+
+	&--grey {
+		--b-bg: var(--xh-on-grey);
+		--b-fg: var(--xh-grey);
+	}
+
+	&--live {
+		--b-bg: #1b6c2e;
+		--b-fg: #fff;
+	}
+
+	.xh-stack--flat & {
+		margin-top: 0;
+	}
+}
+
+.xh-stack__n {
+	margin-left: 6px;
+	color: var(--xh-on-rose);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+// --- Menus ----------------------------------------------------------------
+
+.xh-menu {
+	position: absolute;
+	z-index: 5;
+	width: 280px;
+	padding: 6px;
+	border: 1px solid var(--xh-edge);
+	border-radius: 16px;
+	background: var(--xh-surface);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+
+	&--grey {
+		border-color: var(--m3-outline-variant, #d8c2bf);
+		background: var(--m3-surface-container, #fceae8);
+	}
+
+	&--rose {
+		border-color: var(--xh-edge);
+		background: color-mix(in srgb, var(--xh-rose) 40%, var(--xh-surface));
+	}
+
+	header {
+		padding: 6px 10px 4px;
+		color: var(--xh-on-rose);
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+		text-transform: uppercase;
+	}
+}
+
+.xh-menu__item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 10px;
+	font-size: 14px;
+	line-height: 18px;
+
+	&--active {
+		background: var(--xh-surface);
+		box-shadow: inset 0 0 0 1px var(--xh-edge);
+	}
+
+	small {
+		display: block;
+		color: var(--xh-muted);
+		font-size: 12px;
+	}
+
+	> span:nth-child(2) {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+}
+
+.xh-menu__icon {
+	position: relative;
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--b-bg, var(--xh-on-rose));
+	color: var(--b-fg, var(--xh-rose));
+
+	svg {
+		width: 16px;
+		height: 16px;
+		fill: currentColor;
+	}
+}
+
+.xh-menu__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--xh-red);
+}
+
+.xh-tooltip {
+	position: absolute;
+	z-index: 6;
+	max-width: 240px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--m3-inverse-surface, #362f2e);
+	color: var(--m3-inverse-on-surface, #fbeeec);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.xh-rename {
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	padding: 0 6px;
+	border: 2px solid var(--xh-red);
+	border-top: 0;
+	border-radius: 0 0 16px 16px;
+	background: var(--xh-surface);
+	color: var(--xh-on-rose);
+	font-size: 13px;
+	font-weight: 600;
+
+	input {
+		width: 120px;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+	}
+}
+
+// --- Widget area (blue layer) ---------------------------------------------
+
+.xh-widgets {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.xh-widget {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 40px;
+	min-width: 40px;
+	padding: 0 10px;
+	box-sizing: border-box;
+	border: 1px solid var(--xh-edge);
+	border-radius: 20px;
+	background: var(--xh-surface);
+	color: var(--xh-on-rose);
+	font-size: 13px;
+	font-weight: 600;
+
+	svg {
+		width: 18px;
+		height: 18px;
+		fill: currentColor;
+	}
+
+	&--on {
+		background: var(--xh-rose);
+		border-color: var(--xh-on-rose);
+	}
+
+	&--live {
+		background: #1b6c2e;
+		border-color: #1b6c2e;
+		color: #fff;
+	}
+
+	&--icon {
+		padding: 0;
+		width: 40px;
+	}
+}
+
+// --- Side panel (motion, document widget) ---------------------------------
+
+.xh-split {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	min-height: 300px;
+	border: 1px solid var(--xh-edge);
+	border-radius: 20px;
+	background: var(--xh-surface);
+	overflow: hidden;
+}
+
+.xh-split__main,
+.xh-split__side {
+	position: relative;
+	min-width: 0;
+}
+
+.xh-split__side {
+	border-left: 1px solid var(--xh-edge);
+}
+
+.xh-flyer {
+	position: absolute;
+	border-radius: 0 0 16px 16px;
+	z-index: 4;
+	transition:
+		left 520ms cubic-bezier(0.2, 0, 0, 1),
+		transform 520ms cubic-bezier(0.2, 0, 0, 1);
+	box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+
+.xh-ghost {
+	opacity: 0.35;
+	border-style: dashed !important;
+}
+
+.xh-doc {
+	margin: 12px 16px;
+	padding: 14px 16px;
+	border: 1px solid var(--m3-outline-variant, #d8c2bf);
+	border-radius: 12px;
+	background: var(--m3-surface-container-lowest, #fff);
+	font-size: 13px;
+	line-height: 20px;
+
+	h4 {
+		margin: 0 0 6px;
+		font-size: 15px;
+	}
+
+	i {
+		display: block;
+		height: 10px;
+		margin: 8px 0;
+		border-radius: 5px;
+		background: var(--m3-surface-container-high, #f3dddb);
+	}
+}
+
+.xh-fab {
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 18px;
+	background: #4b5563;
+	color: #fff;
+
+	svg {
+		width: 24px;
+		height: 24px;
+		fill: currentColor;
+	}
+}
+
+.xh-strike {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to top right,
+		transparent calc(50% - 2px),
+		var(--xh-red) 50%,
+		transparent calc(50% + 2px)
+	);
+	border-radius: inherit;
+	opacity: 0.8;
+}
+
+html[data-oriso-personal-scheme='dark'] {
+	.xh {
+		background: var(--m3-surface, #1a1111);
+	}
+
+	.xh__chat i:nth-child(3) {
+		background: color-mix(in srgb, var(--xh-rose) 40%, transparent);
+	}
+
+	.xh-menu--rose {
+		background: color-mix(in srgb, var(--xh-rose) 18%, var(--xh-surface));
+	}
+}
