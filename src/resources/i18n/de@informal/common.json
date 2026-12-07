@@ -599,6 +599,10 @@
 			},
 			"back": "Zurück",
 			"confirm": "Verstanden"
+		},
+		"page": {
+			"agencySection": "Deine Beratungsstelle",
+			"platformSection": "Plattform"
 		}
 	},
 	"chat": {

@@ -1897,6 +1897,10 @@
 			"chapters": "Chapters of this document",
 			"fullscreen": "Read in full screen",
 			"exitFullscreen": "Leave full screen"
+		},
+		"page": {
+			"agencySection": "Your counselling centre",
+			"platformSection": "Platform"
 		}
 	},
 	"login": {

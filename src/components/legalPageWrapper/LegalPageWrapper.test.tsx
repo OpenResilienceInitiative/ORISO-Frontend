@@ -122,3 +122,145 @@ describe('LegalPageWrapper', () => {
 		expect(screen.getByText(PLACEHOLDER_NOTICE)).toBeDefined();
 	});
 });
+
+/* Mail footers link to /impressum and /datenschutz. The page must read like
+   the login popup — the platform's own note — and never fall back to the bare
+   yellow placeholder box (Frank, Staging, 2026-12-04). A deep link with the
+   Beratungsstelle shows its text first, the platform below. */
+describe('LegalPageWrapper as the public imprint / privacy page', () => {
+	afterEach(() => {
+		cleanup();
+	});
+
+	it('titles the page with the document name', () => {
+		render(<LegalPageWrapper kind="imprint" />);
+
+		expect(
+			screen.getByRole('heading', {
+				level: 1,
+				name: 'legal.modal.imprint.title'
+			})
+		).toBeDefined();
+	});
+
+	it('shows the platform note of the login popup instead of the placeholder box when no tenant text exists', () => {
+		render(<LegalPageWrapper kind="imprint" />);
+
+		expect(
+			screen.getByText('login.legal.platform.impressum')
+		).toBeDefined();
+		expect(screen.queryByText(PLACEHOLDER_NOTICE)).toBeNull();
+	});
+
+	it('uses the privacy note for the privacy page', () => {
+		render(<LegalPageWrapper kind="privacy" />);
+
+		expect(
+			screen.getByText('login.legal.platform.dataprotection')
+		).toBeDefined();
+	});
+
+	it('renders the tenant text in the legal reader with chapter chips', () => {
+		render(
+			<LegalPageWrapper
+				kind="privacy"
+				content="<h2>Verantwortliche Stelle</h2><p>A</p><h2>Ihre Rechte</h2><p>B</p>"
+			/>
+		);
+
+		expect(
+			screen.getByRole('navigation', { name: 'legal.reader.chapters' })
+		).toBeDefined();
+		expect(
+			screen.getByText('Ihre Rechte', { selector: 'h2' })
+		).toBeDefined();
+	});
+
+	it('shows no agency section without a deep link', () => {
+		render(<LegalPageWrapper kind="imprint" />);
+
+		expect(screen.queryByTestId('legal-page-agency')).toBeNull();
+		expect(screen.queryByText('legal.page.platformSection')).toBeNull();
+	});
+
+	it('shows the Beratungsstelle text first and the platform below on a deep link', () => {
+		render(
+			<LegalPageWrapper
+				kind="imprint"
+				agency={{
+					content: JSON.stringify({
+						de: '<p>Impressum der Beratungsstelle 42</p>'
+					}),
+					loading: false,
+					unavailable: false
+				}}
+			/>
+		);
+
+		const agency = screen.getByTestId('legal-page-agency');
+		const platform = screen.getByTestId('legal-page-platform');
+		expect(
+			agency.compareDocumentPosition(platform) &
+				Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(agency.textContent).toContain(
+			'Impressum der Beratungsstelle 42'
+		);
+		expect(agency.textContent).toContain('legal.page.agencySection');
+		expect(platform.textContent).toContain('legal.page.platformSection');
+	});
+
+	it('drops the "not signed in yet" opening and the "once you have chosen one" closing of the imprint note next to a Beratungsstelle', async () => {
+		vi.resetModules();
+		vi.doMock('react-i18next', () => ({
+			useTranslation: () => ({
+				t: (key: string) =>
+					key === 'login.legal.platform.impressum'
+						? 'Noch keine Stelle.\n\nBetreiber.\n\nBeratung leisten Träger.\n\nSehen Sie, sobald gewählt.'
+						: key,
+				i18n: { language: 'de' }
+			})
+		}));
+		const { LegalPageWrapper: Page } = await import('./LegalPageWrapper');
+
+		render(
+			<Page
+				kind="imprint"
+				agency={{ content: null, loading: false, unavailable: false }}
+			/>
+		);
+		const platform = screen.getByTestId('legal-page-platform').textContent;
+
+		expect(platform).toContain('Betreiber.');
+		expect(platform).toContain('Beratung leisten Träger.');
+		expect(platform).not.toContain('Noch keine Stelle.');
+		expect(platform).not.toContain('Sehen Sie, sobald gewählt.');
+		vi.doUnmock('react-i18next');
+	});
+
+	it('says so when the Beratungsstelle has no published text', () => {
+		render(
+			<LegalPageWrapper
+				kind="imprint"
+				agency={{ content: null, loading: false, unavailable: false }}
+			/>
+		);
+
+		expect(screen.getByTestId('legal-page-agency').textContent).toContain(
+			'legal.modal.missing.text'
+		);
+	});
+
+	it('says so when the Beratungsstelle text cannot be loaded', () => {
+		render(
+			<LegalPageWrapper
+				kind="privacy"
+				agency={{ content: null, loading: false, unavailable: true }}
+			/>
+		);
+
+		expect(screen.getByTestId('legal-page-agency').textContent).toContain(
+			'legal.modal.loadError.text'
+		);
+	});
+});
