@@ -103,7 +103,8 @@ describe('dark accent token logic (FE#1134)', () => {
 		const calm = computeOrisoPalette(seeds.platform, 'dark').tokens;
 		const deep = computeOrisoPalette(seeds.platform, 'dark', 'high').tokens;
 		expect(calm['--m3-surface-container-lowest']).toBe('#1d1d1e');
-		expect(deep['--m3-surface-container-lowest']).toBe('#0e0e0f');
+		// High is the flat contrast layer: one deep surface (FE#1134, 4 Dec).
+		expect(deep['--m3-surface-container-lowest']).toBe('#131314');
 	});
 
 	it('uses a readable Träger override for dark only', () => {

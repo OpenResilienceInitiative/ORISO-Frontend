@@ -676,6 +676,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const showMetaDetails =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	const isPracticeSession =
+		isPracticeId(activeSession.item.id) ||
+		isPracticeRoomId(activeSession.item.matrixRoomId);
 	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
 	// topic, so "Übergabe anbieten" visibly did something. Only the owner
 	// reads it — the server returns the open offer on the owner's status
@@ -687,8 +690,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		!activeSession.isEnquiry &&
 		Boolean(activeSession.consultant?.id) &&
 		String(activeSession.consultant?.id) === String(userData?.userId) &&
-		!isPracticeId(activeSession.item.id) &&
-		!isPracticeRoomId(activeSession.item.matrixRoomId) &&
+		!isPracticeSession &&
 		offersCaseHandoverIn(activeSession, userData?.agencies);
 	const handoverOffer = useCaseHandoverOfferIndicator({
 		sessionId: activeSession.item.id,
@@ -716,10 +718,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
-	/* One live chat at a time (product owner, 3 Dec 2026): tell the leave
+	/* One real live chat at a time (product owner, 3 Dec 2026): tell the leave
 	   dialog which running live chat the counsellor is in. Leaving it — to
 	   another chat, the calendar, anywhere — asks what should happen to it. */
 	const runningLiveChatId =
+		!isPracticeSession &&
 		showConsultantEndAnonymousChatButton &&
 		Number(activeSession.item?.status) === STATUS_ACTIVE
 			? (activeSession.item?.id ?? null)
@@ -1077,14 +1080,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			setIsEndChatOverlayActive(false);
 			setEndChatOverlayItem(null);
-			// The practice live-chat tour's last step waits until the
-			// "Chat beendet" dialog is left, so it never opens behind it.
-			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			if (isConsultantUser && isAnonymousChat) {
 				navigate(listPath + getSessionListTab());
 			} else {
 				window.location.href = appConfig.urls.toEntry;
 			}
+			// Navigate first so the tour can take the learner to the profile
+			// without the chat's own redirect overwriting that route.
+			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			return;
 		}
 
@@ -1290,6 +1293,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 									addExpanded={
 										plusOpensMenu ? plusMenuOpen : undefined
 									}
+									handoverAvailable={canHandOverHere}
 									onAddClick={
 										plusOpensMenu
 											? (event) => {
@@ -1580,6 +1584,19 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				<Overlay
 					item={endChatOverlayItem}
 					handleOverlay={handleEndChatOverlayAction}
+					onPracticeStepSkip={
+						!isFinishingChat &&
+						(endChatOverlayItem ===
+							finishAnonymousChatConsultantSecurityOverlayItem ||
+							endChatOverlayItem ===
+								finishAnonymousChatSecurityOverlayItem) &&
+						isPracticeSession
+							? () =>
+									handleEndChatOverlayAction(
+										OVERLAY_FUNCTIONS.CLOSE
+									)
+							: undefined
+					}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
 							if (isChatFinished) {
