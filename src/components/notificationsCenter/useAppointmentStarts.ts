@@ -28,6 +28,8 @@ const EMPTY: Starts = new Map();
  * the next change of the wanted set tries again, but it never loops.
  */
 const startsByKey = new Map<string, Promise<Starts>>();
+/** Bumped on teardown, so a load still in flight is not shown afterwards. */
+let generation = 0;
 
 const cacheKey = (sessionId: number, appointmentIds: readonly string[]) =>
 	`${sessionId}|${[...appointmentIds].sort().join(',')}`;
@@ -49,7 +51,7 @@ export const loadAppointmentStarts = (
 								String(a.id),
 								a.startTime
 							])
-					) as Starts
+					)
 			)
 			.catch(() => {
 				startsByKey.delete(key);
@@ -61,7 +63,10 @@ export const loadAppointmentStarts = (
 };
 
 /** Forget what was loaded: on session teardown and in tests. */
-export const resetAppointmentStartsCache = () => startsByKey.clear();
+export const resetAppointmentStartsCache = () => {
+	startsByKey.clear();
+	generation += 1;
+};
 
 // Appointment times belong to the signed-in person, not to the next one.
 addEventListener(EVENT_SESSION_TEARDOWN, async (args) => {
@@ -110,10 +115,16 @@ export const useAppointmentStarts = (feed: FeedRow[]) => {
 
 	useEffect(() => {
 		let active = true;
+		const startedIn = generation;
 		wanted.forEach(({ sessionId, appointmentIds }) => {
 			void loadAppointmentStarts(sessionId, appointmentIds).then(
 				(loaded) => {
-					if (!active || loaded.size === 0) return;
+					if (
+						!active ||
+						startedIn !== generation ||
+						loaded.size === 0
+					)
+						return;
 					setStarts((current) => {
 						let changed = false;
 						const next = { ...current };

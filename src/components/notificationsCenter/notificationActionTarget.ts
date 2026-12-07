@@ -83,6 +83,8 @@ export const EVENT_PARAM_KEYS = [
 	// id only. The feed is stored in plaintext, so the time is never in the
 	// params; the card loads it through the appointment endpoint.
 	'appointmentId',
+	// Why the absence cancelled it (COUNSELLOR_ABSENT); the backend contract
+	// emits it, the card's wording does not depend on it yet.
 	'reason'
 ] as const;
 

@@ -16,6 +16,7 @@ import {
 } from '../../../.storybook/notificationTimelineFixture';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
 import { installNotificationDraftFixture } from './notificationDraftFixture';
+import { resetAppointmentStartsCache } from './useAppointmentStarts';
 import {
 	initDraftKeys,
 	installStoryFrameAccess
@@ -1079,6 +1080,79 @@ export const AbsenceCancellations: Story = {
 		);
 		await expect(canvasElement).toHaveTextContent(/: 3\./);
 		await expect(canvasElement).not.toHaveTextContent('{{cancelled}}');
+	}
+};
+
+/**
+ * ORISO-UserService#1874: the feed no longer stores the appointment's time.
+ * The card loads it through the conversation's appointments and names it;
+ * without it (see AbsenceCancellations) the card reads the same, minus the time.
+ */
+const stubAbsenceAppointment = () => {
+	resetAppointmentStartsCache();
+	const originalFetch = globalThis.fetch;
+	globalThis.fetch = async (input, init) => {
+		const url =
+			typeof input === 'string'
+				? input
+				: input instanceof URL
+					? input.toString()
+					: input.url;
+		if (url.endsWith('/service/users/sessions/101/appointments')) {
+			return new Response(
+				JSON.stringify([
+					{
+						id: 'appt-101',
+						sessionId: 101,
+						startTime: '2026-12-10T09:00:00Z',
+						endTime: '2026-12-10T10:00:00Z',
+						status: 'CANCELLED'
+					}
+				]),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			);
+		}
+		return originalFetch(input, init);
+	};
+	return () => {
+		globalThis.fetch = originalFetch;
+		resetAppointmentStartsCache();
+	};
+};
+
+export const AbsenceCancellationWithLoadedTime: Story = {
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData([
+			feedItem({
+				id: 'absence-asker-timed',
+				eventType: 'appointment.cancelled.absence',
+				createdAt: minutesAgo(3),
+				sourceSessionId: '101',
+				actionPath: '/sessions/user/view/room-101/101',
+				params: {
+					sourceSessionId: 101,
+					appointmentId: 'appt-101',
+					reason: 'COUNSELLOR_ABSENT'
+				}
+			})
+		])
+	],
+	beforeEach: stubAbsenceAppointment,
+	play: async ({ canvasElement }) => {
+		const day = new Date('2026-12-10T09:00:00Z').toLocaleDateString('de', {
+			day: 'numeric',
+			month: 'long',
+			year: 'numeric'
+		});
+		await waitFor(() =>
+			expect(canvasElement.textContent ?? '').toMatch(
+				new RegExp(`${day}|December 10, 2026`)
+			)
+		);
+		await expect(canvasElement).not.toHaveTextContent(
+			'{{appointmentDate}}'
+		);
 	}
 };
 
