@@ -4388,6 +4388,7 @@
 			"speakerHeard": "Your speaker works.",
 			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
 			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"suggestHint": "Tap and we create it for you:",
 			"avatarHint": {
 				"video": "This is how others see you with your camera off.",
 				"audio": "This is how others see you in the call."

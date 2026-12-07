@@ -2,7 +2,6 @@ import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Typography } from '@mui/material';
-import HeadphonesRoundedIcon from '@mui/icons-material/HeadphonesRounded';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
 import { WaitingRoomBar } from '../WaitingRoomBar';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
@@ -476,15 +475,12 @@ export const CallEntryRoom = ({
 								micLevel={micLevel}
 								micHeard={micHeard}
 								onToggleMic={() => setMicOn(!micOn)}
-								speakerTest={speakerTest}
-								onSpeakerTest={setSpeakerTest}
-								sinkId={selection.speaker}
-								playTone={playTone}
 							/>
 						)}
 						{/* One row: the open kind shows its device, the others are
 						    icons (Frank, 2026-12-05). The speaker's test tone opens
-						    with the speaker; the voice check has its own. */}
+						    with the speaker; a check on a button says it works
+						    (Frank, 2026-12-07: no cards repeating it). */}
 						<Box sx={{ mt: 1.5 }}>
 							<DeviceSwitcher
 								kinds={pickerKinds}
@@ -501,47 +497,24 @@ export const CallEntryRoom = ({
 									camera: !(cameraOn && cameraAvailable),
 									microphone: !micOn
 								}}
-								extra={
-									modality === 'video'
-										? {
-												speaker: (
-													<SpeakerTest
-														compact
-														state={speakerTest}
-														onChange={
-															setSpeakerTest
-														}
-														sinkId={
-															selection.speaker
-														}
-														playTone={playTone}
-													/>
-												)
-											}
-										: undefined
-								}
+								done={{
+									microphone: micOn && micHeard,
+									speaker: speakerTest === 'heard'
+								}}
+								extra={{
+									speaker: (
+										<SpeakerTest
+											compact
+											heardShownElsewhere
+											state={speakerTest}
+											onChange={setSpeakerTest}
+											sinkId={selection.speaker}
+											playTone={playTone}
+										/>
+									)
+								}}
 							/>
 						</Box>
-						{modality === 'audio' && (
-							<Box
-								sx={{
-									mt: 2,
-									display: 'flex',
-									gap: 1.5,
-									alignItems: 'flex-start',
-									color: registrationMd3.onSurfaceVariant
-								}}
-							>
-								<HeadphonesRoundedIcon
-									sx={{ fontSize: 20, mt: '2px' }}
-								/>
-								<Typography
-									sx={{ fontSize: 14, lineHeight: '20px' }}
-								>
-									{copy.headsetTip}
-								</Typography>
-							</Box>
-						)}
 					</Box>
 					{/* #2792: on a phone the picture and the device checks come
 					    first, where the person sees them without scrolling; the

@@ -11,10 +11,7 @@ import { DirectLinkPostcodeField } from '../../directLinkEntry/DirectLinkPostcod
 import { PasswordRuleChips } from '../../registration/accountData/PasswordRuleChips';
 import { IdentitySuggestButton } from '../../registration/accountData/IdentitySuggestButton';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
-import {
-	registrationMd3,
-	registrationScreenKickerSx
-} from '../../registration/registrationDesign/registrationDesign';
+import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
 import {
 	generatePassword,
 	recolourAvatar,
@@ -125,12 +122,13 @@ export const CallEntryIdentity = ({
 			    (Frank, 2026-12-05), so the block starts with the suggestions. */}
 			<Typography
 				sx={{
-					...registrationScreenKickerSx,
-					mt: 0,
-					mb: 1
+					mb: 1,
+					fontSize: 14,
+					lineHeight: '20px',
+					color: registrationMd3.onSurfaceVariant
 				}}
 			>
-				{t('registration.account.autoSuggest')}
+				{copy.suggestHint}
 			</Typography>
 			{/* One row (Frank, 2026-12-05). On a phone the icon stands over
 			    its word, so four fit without truncating. */}

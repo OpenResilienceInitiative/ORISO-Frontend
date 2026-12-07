@@ -106,7 +106,9 @@ export const EntryRoomShell = ({
 					'overflowX': 'hidden',
 					'@supports (overflow-x: clip)': { overflowX: 'clip' },
 					'px': { xs: 2.5, sm: 5 },
-					'pt': { xs: 3, sm: 4 },
+					/* Phones: less air above the kicker and under the status
+					   line, so more of the room fits (Frank, 2026-12-07). */
+					'pt': { xs: 1.5, sm: 4 },
 					/* RegistrationFooter reserves its measured height, including
 					   the consent panel, rather than a fixed guessed clearance. */
 					'pb': 2,
@@ -135,7 +137,10 @@ export const EntryRoomShell = ({
 			>
 				<Box
 					data-cy="entry-room-phone-heading"
-					sx={{ display: { xs: 'block', lg: 'none' }, mb: 3 }}
+					sx={{
+						display: { xs: 'block', lg: 'none' },
+						mb: { xs: 1.5, sm: 3 }
+					}}
 				>
 					{heading}
 				</Box>

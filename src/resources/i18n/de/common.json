@@ -4442,6 +4442,7 @@
 			"speakerHeard": "Ihr Lautsprecher funktioniert.",
 			"speakerNotHeard": "Lauter stellen oder oben ein anderes Gerät wählen, dann erneut testen.",
 			"headsetTip": "Mit Kopfhörern hört in Ihrer Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für Sie:",
 			"avatarHint": {
 				"video": "So sieht man Sie bei ausgeschalteter Kamera.",
 				"audio": "So sieht man Sie im Gespräch."

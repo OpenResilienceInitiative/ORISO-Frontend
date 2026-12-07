@@ -285,9 +285,12 @@ export const VideoSwitchesAndSpeaker: Story = {
 		await userEvent.click(
 			await canvas.findByRole('button', { name: 'Ja' })
 		);
+		// The check on the speaker's button says it; the sentence stays
+		// for screen readers only (Frank, 2026-12-07: nothing twice).
+		await expect(canvas.getByTestId('device-done-speaker')).toBeVisible();
 		await expect(
 			canvas.getByText('Ihr Lautsprecher funktioniert.')
-		).toBeVisible();
+		).toBeInTheDocument();
 	}
 };
 
@@ -594,7 +597,11 @@ export const AudioHeardOnceSpeaking: Story = {
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
 		// A level above the threshold counts as "heard" — real, not a timer.
-		await expect(await canvas.findByText('Wir hören Sie.')).toBeVisible();
+		// The microphone's button carries the check; screen readers hear it.
+		await expect(
+			await canvas.findByTestId('device-done-microphone')
+		).toBeVisible();
+		await expect(canvas.getByText('Wir hören Sie.')).toBeInTheDocument();
 		await expectProgress(canvasElement, 100);
 	}
 };
@@ -629,10 +636,11 @@ export const AudioPhone: Story = {
 	name: 'Audio · phone, speaker question',
 	globals: phone390Globals,
 	args: { ...ready, modality: 'audio', initialSpeakerTest: 'asking' },
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
-		// Frank, 2026-12-04: the checks took the phone's whole height. The
-		// meter stands beside the name and switch, the pickers share a row.
+		// Frank, 2026-12-04/07: the checks took the phone's whole height.
+		// The mute switch sits on the animal, no cards repeat the device
+		// row's state, and the pickers share one row.
 		const doc = canvasElement.ownerDocument;
 		const meter = doc
 			.querySelector<HTMLElement>(
@@ -642,7 +650,14 @@ export const AudioPhone: Story = {
 		const toggle = doc
 			.querySelector<HTMLElement>('[data-testid="toggle-mic"]')!
 			.getBoundingClientRect();
-		await expect(toggle.left).toBeGreaterThan(meter.right);
+		await expect(toggle.left).toBeLessThan(meter.right);
+		await expect(toggle.bottom).toBeGreaterThan(
+			meter.top + meter.height / 2
+		);
+		expect(
+			doc.querySelectorAll('[data-testid="voice-check"] li')
+		).toHaveLength(0);
+		expect(canvas.queryByText(/Kopfhörern/)).toBeNull();
 		// One row: the microphone open, the speaker an icon beside it.
 		const mic = doc
 			.querySelector<HTMLElement>(
@@ -655,6 +670,12 @@ export const AudioPhone: Story = {
 			)!
 			.getBoundingClientRect();
 		await expect(Math.abs(mic.top - speaker.top)).toBeLessThan(8);
+		// The speaker opens with its test; the question waits there.
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
+		await expect(canvas.getByTestId('speaker-test-row')).toHaveAttribute(
+			'data-state',
+			'asking'
+		);
 	}
 };
 

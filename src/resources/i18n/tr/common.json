@@ -4419,6 +4419,7 @@
 			"speakerHeard": "Hoparlörünüz çalışıyor.",
 			"speakerNotHeard": "Sesi açın veya yukarıdan başka bir cihaz seçin, sonra tekrar deneyin.",
 			"headsetTip": "Kulaklıkla yakınınızdaki kimse görüşmeyi duymaz.",
+			"suggestHint": "Dokunun, sizin için oluşturalım:",
 			"avatarHint": {
 				"video": "Kameranız kapalıyken sizi böyle görürler.",
 				"audio": "Görüşmede sizi böyle görürler."

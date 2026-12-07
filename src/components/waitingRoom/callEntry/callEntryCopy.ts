@@ -66,6 +66,9 @@ export const callEntryCopyOf = (t: TFunction) => {
 		speakerHeard: t(`${KEY}.speakerHeard`),
 		speakerNotHeard: t(`${KEY}.speakerNotHeard`),
 		headsetTip: t(`${KEY}.headsetTip`),
+		/* Says what the suggest buttons do instead of the registration's
+		   "Daten automatisch vorschlagen" (Frank, 2026-12-07). */
+		suggestHint: t(`${KEY}.suggestHint`),
 		avatarHint: byModality('avatarHint'),
 		passwordHelper: t(`${KEY}.passwordHelper`),
 		passwordMissingHint: t(`${KEY}.passwordMissingHint`),

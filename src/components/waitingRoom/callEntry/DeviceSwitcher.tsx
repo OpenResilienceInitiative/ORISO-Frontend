@@ -5,6 +5,7 @@ import VideocamOffRoundedIcon from '@mui/icons-material/VideocamOffRounded';
 import MicRoundedIcon from '@mui/icons-material/MicRounded';
 import MicOffRoundedIcon from '@mui/icons-material/MicOffRounded';
 import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import {
 	registrationMd3,
 	registrationMotion
@@ -41,6 +42,12 @@ export interface DeviceSwitcherProps {
 	onActiveChange: (kind: CallDeviceKind) => void;
 	/** Switched off at the preview (camera, microphone): crossed icon. */
 	off?: Partial<Record<CallDeviceKind, boolean>>;
+	/**
+	 * Checked and working (the microphone was heard, the test tone was
+	 * heard): a small check on the kind's button, so no card has to say it
+	 * again (Frank, 2026-12-07).
+	 */
+	done?: Partial<Record<CallDeviceKind, boolean>>;
 	/** Under the row while `active` is open, e.g. the speaker's test tone. */
 	extra?: Partial<Record<CallDeviceKind, React.ReactNode>>;
 	/** Names the group for screen readers, e.g. "Geräte". */
@@ -62,6 +69,7 @@ export const DeviceSwitcher = ({
 	active,
 	onActiveChange,
 	off = {},
+	done = {},
 	extra = {},
 	label
 }: DeviceSwitcherProps) => {
@@ -93,7 +101,9 @@ export const DeviceSwitcher = ({
 							key={kind}
 							data-kind={kind}
 							data-open={open || undefined}
+							data-done={done[kind] || undefined}
 							sx={{
+								'position': 'relative',
 								'display': 'flex',
 								'minWidth': 0,
 								'flex': open ? '1 1 0' : `0 0 ${CLOSED}px`,
@@ -146,6 +156,30 @@ export const DeviceSwitcher = ({
 									{(off[kind] && ICON_OFF[kind]) ||
 										ICON_ON[kind]}
 								</ButtonBase>
+							)}
+							{done[kind] && !off[kind] && (
+								<Box
+									aria-hidden
+									data-testid={`device-done-${kind}`}
+									sx={{
+										'position': 'absolute',
+										'top': -4,
+										'left': open ? 30 : 28,
+										'width': 18,
+										'height': 18,
+										'borderRadius': '50%',
+										'display': 'flex',
+										'alignItems': 'center',
+										'justifyContent': 'center',
+										'bgcolor': registrationMd3.primary,
+										'color': registrationMd3.onPrimary,
+										'boxShadow': `0 0 0 2px ${registrationMd3.surface}`,
+										'pointerEvents': 'none',
+										'& svg': { fontSize: 13 }
+									}}
+								>
+									<CheckRoundedIcon />
+								</Box>
 							)}
 						</Box>
 					);

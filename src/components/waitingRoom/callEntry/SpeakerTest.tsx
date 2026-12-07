@@ -80,6 +80,12 @@ export interface SpeakerTestProps {
 	onChange: (next: SpeakerTestState) => void;
 	/** One line under the video picture; a full card in the voice check. */
 	compact?: boolean;
+	/**
+	 * Something else already shows "heard" (the check on the speaker's
+	 * button): the sentence then stays for screen readers only, so the
+	 * screen does not say it twice (Frank, 2026-12-07).
+	 */
+	heardShownElsewhere?: boolean;
 	/** The chosen speaker; the tone plays there. */
 	sinkId?: string;
 	playTone?: (sinkId?: string) => Promise<void>;
@@ -93,6 +99,7 @@ export const SpeakerTest = ({
 	state,
 	onChange,
 	compact = false,
+	heardShownElsewhere = false,
 	sinkId,
 	playTone = playTestTone
 }: SpeakerTestProps) => {
@@ -194,6 +201,24 @@ export const SpeakerTest = ({
 				</Button>
 			</Box>
 		);
+	} else if (state === 'heard' && heardShownElsewhere) {
+		body = (
+			<Typography
+				ref={heard}
+				tabIndex={-1}
+				sx={{
+					position: 'absolute',
+					width: 1,
+					height: 1,
+					margin: -1,
+					overflow: 'hidden',
+					clip: 'rect(0 0 0 0)',
+					whiteSpace: 'nowrap'
+				}}
+			>
+				{copy.speakerHeard}
+			</Typography>
+		);
 	} else if (state === 'heard') {
 		body = (
 			<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -270,7 +295,14 @@ export const SpeakerTest = ({
 			data-testid="speaker-test-row"
 			data-state={state}
 			aria-live="polite"
-			sx={{ mt: compact ? 1.5 : 0 }}
+			sx={{
+				mt:
+					state === 'heard' && heardShownElsewhere
+						? 0
+						: compact
+							? 1.5
+							: 0
+			}}
 		>
 			{body}
 		</Box>
