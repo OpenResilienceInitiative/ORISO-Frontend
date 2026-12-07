@@ -1950,9 +1950,9 @@ const installAppointmentFetch = (items: unknown[], summary?: unknown) => {
 					? input.href
 					: input.url;
 		const path = url.split('?')[0];
-		if (summary && /\/sessions\/4401\/appointments\/summary$/.test(path))
+		if (summary && path.endsWith('/sessions/4401/appointments/summary'))
 			return jsonResponse(summary);
-		if (/\/sessions\/4401\/appointments$/.test(path))
+		if (path.endsWith('/sessions/4401/appointments'))
 			return jsonResponse(items);
 		return previous(input, init);
 	};
