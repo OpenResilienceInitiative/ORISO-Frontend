@@ -7,7 +7,7 @@ import {
 const ROLES = { counsellor: 'Berater:in', asker: 'Ratsuchende:r' };
 
 describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
-	it('prefers the public display name', () => {
+	it('takes the public display name when the internal name is a login', () => {
 		expect(
 			readableCounsellorName({
 				consultant: { displayName: 'Marge Simpson', username: 'x' },
@@ -16,6 +16,15 @@ describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
 				}
 			})
 		).toBe('Marge Simpson');
+	});
+
+	it('takes the internal name (#996) first, as the supervision side room does', () => {
+		expect(
+			readableCounsellorName({
+				consultant: { displayName: 'Marge', username: 'x' },
+				supervision: { counsellorDisplayName: 'Marge S. (Team Mitte)' }
+			})
+		).toBe('Marge S. (Team Mitte)');
 	});
 
 	it('takes the internal name (#996) before a login', () => {
@@ -94,6 +103,21 @@ describe('supervisionRowPeople', () => {
 			'@marge:oriso',
 			'@forelle_toni_5043:oriso'
 		]);
+	});
+
+	it('without any name shows the role once, not as name and role', () => {
+		const people = supervisionRowPeople(
+			{
+				consultant: { id: 'c-1' },
+				user: { username: 'enc.xyz' },
+				item: { askerMatrixUserId: '@a:oriso' }
+			},
+			ROLES
+		);
+		expect(people!.counsellor.displayName).toBe('Berater:in');
+		expect(people!.counsellor.roleLabel).toBeUndefined();
+		expect(people!.asker.displayName).toBe('Ratsuchende:r');
+		expect(people!.asker.roleLabel).toBeUndefined();
 	});
 
 	it('is null without a counsellor or without an advice seeker', () => {

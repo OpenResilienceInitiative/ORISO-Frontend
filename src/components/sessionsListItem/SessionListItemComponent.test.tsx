@@ -1003,6 +1003,73 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		);
 	});
 
+	it('supervisedByMe → the supervision icon is there without supervisor names and never names the viewer', async () => {
+		renderItem(
+			makeSession({ supervision: { supervisedByMe: true } }),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-indicator')
+				.getAttribute('aria-label')
+		).toBe('sessionList.supervision.badge');
+	});
+
+	it('supervisedByMe → the icon names the other supervisors, not the viewer', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME, 'sup-2'],
+					supervisorDisplayNames: ['Me Myself', 'Sabine Supervisor']
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-indicator')
+				.getAttribute('aria-label')
+		).toBe('sessionList.supervision.supervisedBy:Sabine Supervisor');
+	});
+
+	it('supervisedByMe → the faces repeat the visible names, so they are no extra tab stops', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME]
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		const holder = document
+			.querySelector('[data-cy="supervision-people"]')
+			?.closest('[inert]');
+		expect(holder).not.toBeNull();
+	});
+
+	it('supervisedByMe → on a read row both names read as read', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME]
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-asker')
+				.classList.contains('sessionsListItem__supervisionAsker--read')
+		).toBe(true);
+	});
+
 	it('shows one team discussion badge on a normal counsellor enquiry', async () => {
 		renderItem(
 			{ ...makeSession(), isEnquiry: true, isSession: false },

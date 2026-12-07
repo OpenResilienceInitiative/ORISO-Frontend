@@ -58,8 +58,8 @@ const isLogin = (value: string) =>
 	value.includes('@') || /_at_/i.test(value) || /^enc\./i.test(value);
 
 /**
- * Public display name → internal name (#996) → first and last name → the
- * login, readable (`marge.simpson@trail.ist`) as the last resort: on dev the
+ * Internal name (#996, as the supervision side room names colleagues) →
+ * public display name → first and last name → the login, readable (`marge.simpson@trail.ist`) as the last resort: on dev the
  * list may send nothing else for the counsellor.
  */
 export const readableCounsellorName = ({
@@ -70,8 +70,8 @@ export const readableCounsellorName = ({
 		.filter(Boolean)
 		.join(' ');
 	const candidates = [
-		clean(consultant?.displayName),
 		clean(supervision?.counsellorDisplayName),
+		clean(consultant?.displayName),
 		fullName,
 		clean(consultant?.username)
 	].filter(Boolean);
@@ -95,29 +95,31 @@ export const supervisionRowPeople = (
 	const askerId = item?.askerMatrixUserId || user.username || '';
 	if (!counsellorId || !askerId) return null;
 
+	// Nothing names the person: the role stands in for the name, once.
+	const counsellorName = readableCounsellorName({
+		consultant,
+		supervision: item?.supervision
+	});
+	const askerName = resolvePersonName(user);
 	const counsellor: StackParticipant = {
 		userId: counsellorId,
 		username: consultant.username ?? undefined,
-		displayName:
-			readableCounsellorName({
-				consultant,
-				supervision: item?.supervision
-			}) || roles.counsellor,
+		displayName: counsellorName || roles.counsellor,
 		firstName: consultant.firstName ?? undefined,
 		lastName: consultant.lastName ?? undefined,
 		isCounsellor: true,
 		avatarKind: consultant.avatarKind,
 		avatarId: consultant.avatarId,
-		roleLabel: roles.counsellor
+		roleLabel: counsellorName ? roles.counsellor : undefined
 	};
 	const asker: StackParticipant = {
 		userId: askerId,
 		username: user.username ?? undefined,
-		displayName: resolvePersonName(user) || roles.asker,
+		displayName: askerName || roles.asker,
 		isAsker: true,
 		avatarKind: user.avatarKind,
 		avatarId: user.avatarId,
-		roleLabel: roles.asker
+		roleLabel: askerName ? roles.asker : undefined
 	};
 	return { counsellor, asker, participants: [counsellor, asker] };
 };

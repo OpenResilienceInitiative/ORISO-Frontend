@@ -44,6 +44,7 @@ import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
 import { UserAvatar } from '../message/UserAvatar';
 import {
 	GroupCardParticipants,
+	GROUP_CARD_OVERLAP,
 	groupCardStackWidth
 } from './GroupCardParticipants';
 import { groupCardParticipants } from './groupCardMemberParticipants';
@@ -184,6 +185,7 @@ import {
 	isCaseHandoverCandidate
 } from '../session/caseHandoverHelpers';
 import {
+	getOtherSupervisorNames,
 	getSupervisionListState,
 	getSupervisorDisplayNames
 } from './supervisionListState';
@@ -718,14 +720,18 @@ export const SessionListItemComponent = ({
 				asker: translate('sessionList.toolbar.search.role.asker')
 			})
 		: null;
-	// ADR-008: the owner sees who supervises; the supervisor keeps the same
-	// icon on every supervised row, it opens the supervision side room.
+	// ADR-008: the owner sees who supervises. The supervisor keeps the same
+	// icon on every supervised row (it opens the supervision side room); it
+	// names the other supervisors, never the viewer.
 	const supervisorNames =
 		!isAsker &&
-		((!isSupervisorView && supervisionState === 'supervisedByOthers') ||
-			supervisionPeople)
+		!isSupervisorView &&
+		supervisionState === 'supervisedByOthers'
 			? getSupervisorDisplayNames(activeSession)
-			: [];
+			: isSupervisedByMe
+				? getOtherSupervisorNames(activeSession, userData?.userId)
+				: [];
+	const showSupervisionIcon = supervisorNames.length > 0 || isSupervisedByMe;
 
 	// FE#781 — Chatroom Settings menu, see chatroomSettingsMenu.ts.
 	// FE#2491: the effective team-chat policy, never the raw tenant value —
@@ -2212,9 +2218,14 @@ export const SessionListItemComponent = ({
 												.displayName
 										}
 									</span>
-									<span className="sessionsListItem__personRole">
-										{supervisionPeople.counsellor.roleLabel}
-									</span>
+									{supervisionPeople.counsellor.roleLabel && (
+										<span className="sessionsListItem__personRole">
+											{
+												supervisionPeople.counsellor
+													.roleLabel
+											}
+										</span>
+									)}
 								</>
 							) : (
 								sessionTopic
@@ -2224,16 +2235,23 @@ export const SessionListItemComponent = ({
 					avatar={
 						<div className="sessionsListItem__icon">
 							{supervisionPeople ? (
-								<ParticipantAvatarStack
-									participants={
-										supervisionPeople.participants
-									}
-									size={AVATAR_SIZES.message}
-									overlap={24}
-									maxVisible={2}
-									order="given"
-									data-cy="supervision-people"
-								/>
+								// The faces repeat the names written beside them:
+								// no extra tab stops, read once (review on #2853).
+								<div
+									className="sessionsListItem__participants"
+									inert
+								>
+									<ParticipantAvatarStack
+										participants={
+											supervisionPeople.participants
+										}
+										size={AVATAR_SIZES.message}
+										overlap={GROUP_CARD_OVERLAP}
+										maxVisible={2}
+										order="given"
+										data-cy="supervision-people"
+									/>
+								</div>
 							) : isSupervisedByMe ? (
 								<div
 									className="sessionsListItem__supervisionBadge"
@@ -2332,7 +2350,11 @@ export const SessionListItemComponent = ({
 							<>
 								{supervisionPeople && (
 									<div
-										className="sessionsListItem__supervisionAsker"
+										className={clsx(
+											'sessionsListItem__supervisionAsker',
+											!isItemUnread &&
+												'sessionsListItem__supervisionAsker--read'
+										)}
 										data-testid="supervision-asker"
 									>
 										<span className="sessionsListItem__personName">
@@ -2341,9 +2363,14 @@ export const SessionListItemComponent = ({
 													.displayName
 											}
 										</span>
-										<span className="sessionsListItem__personRole">
-											{supervisionPeople.asker.roleLabel}
-										</span>
+										{supervisionPeople.asker.roleLabel && (
+											<span className="sessionsListItem__personRole">
+												{
+													supervisionPeople.asker
+														.roleLabel
+												}
+											</span>
+										)}
 									</div>
 								)}
 								{/* Figma nodes 115/1139/312: when the case-handover action
@@ -2477,9 +2504,16 @@ export const SessionListItemComponent = ({
 						<>
 							{/* ADR-008: the owning consultant sees who supervises the
 						    session (supervisor sits read-only in the room). */}
-							{supervisorNames.length > 0 && (
+							{showSupervisionIcon && (
 								<SupervisionIconButton
 									supervisorNames={supervisorNames}
+									label={
+										supervisorNames.length === 0
+											? translate(
+													'sessionList.supervision.badge'
+												)
+											: undefined
+									}
 									onOpen={() =>
 										navigate(
 											withSupervisionChannelParam(
