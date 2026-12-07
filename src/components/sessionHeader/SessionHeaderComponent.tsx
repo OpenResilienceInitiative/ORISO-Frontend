@@ -797,13 +797,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	/* FE#2346 review: a contact known only by an account handle (mail,
 	   Matrix id) is never shown by it; outside the enquiry phase the header
 	   names their role instead of "Anfragephase". */
+	/* The other person's role: "Ratsuchende:r" for the counsellor,
+	   "Berater:in" for the advice seeker. */
+	const counterpartRoleLabel = translate(
+		isConsultantUser
+			? 'groupChat.info.subscribers.role.asker'
+			: 'groupChat.info.subscribers.role.consultant'
+	);
 	const headerFallbackLabel =
 		contact && !activeSession.isEnquiry && !activeSession.isGroup
-			? translate(
-					isConsultantUser
-						? 'groupChat.info.subscribers.role.asker'
-						: 'groupChat.info.subscribers.role.consultant'
-				)
+			? counterpartRoleLabel
 			: translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
 	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
@@ -812,11 +815,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	   Only for a named one-to-one counterpart, never for a group. */
 	const headerRoleLabel =
 		!activeSession.isGroup && headerContactName
-			? translate(
-					isConsultantUser
-						? 'groupChat.info.subscribers.role.asker'
-						: 'groupChat.info.subscribers.role.consultant'
-				)
+			? counterpartRoleLabel
 			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel

@@ -272,9 +272,8 @@ import LegalLinks from '../legalLinks/LegalLinks';
 import { renderToString } from 'react-dom/server';
 import { mobileListView } from '../app/navigationHandler';
 import { InlineTypingIndicator } from './InlineTypingIndicator';
-import { askerNameOf } from '../../utils/askerName';
 import {
-	isLegacyGuestLoginLabel,
+	pickPersonName,
 	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
@@ -788,20 +787,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		liveChatClosedDismissed;
 	const robotIncomingUsername = useMemo(() => {
 		/* FE#2346: the person's username, never a Matrix id or mail handle. */
-		const resolvedCandidates = [
+		const resolved = pickPersonName([
 			contact?.displayName,
 			contact?.username,
 			userData?.displayName,
 			userData?.userName,
 			activeSession.user?.username
-		].flatMap((value) => {
-			const name = askerNameOf(value);
-			return name ? [name] : [];
-		});
-		const resolved =
-			resolvedCandidates.find(
-				(value) => !isLegacyGuestLoginLabel(value)
-			) || resolvedCandidates[0];
+		]);
 		if (!resolved || resolved.toLowerCase() === 'system') {
 			return translate('session.waitingMiniGame.robotUsernameFallback');
 		}

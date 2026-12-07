@@ -3,6 +3,7 @@ import { toRegistrationUsername } from '../components/registration/accountData/r
 import { generatePseudonym } from './anonName/engine';
 import {
 	isLegacyGuestLoginLabel,
+	pickPersonName,
 	resolvePersonName
 } from './anonymousChatDisplayName';
 import { encodeUsername } from './encryptionHelpers';
@@ -92,5 +93,32 @@ describe('resolvePersonName', () => {
 	it('returns null when there is no name at all', () => {
 		expect(resolvePersonName(null)).toBe(null);
 		expect(resolvePersonName({ username: '  ' })).toBe(null);
+	});
+});
+
+describe('pickPersonName', () => {
+	it('takes the first readable name, skipping handles and empties', () => {
+		expect(
+			pickPersonName([
+				undefined,
+				'kim@example.invalid',
+				'',
+				'robbe_aven_9676'
+			])
+		).toBe('robbe_aven_9676');
+	});
+
+	it('lets a legacy login lose to any later real name', () => {
+		expect(pickPersonName(['anon_3', 'robbe_aven_9676'])).toBe(
+			'robbe_aven_9676'
+		);
+	});
+
+	it('keeps a legacy login when it is all there is', () => {
+		expect(pickPersonName(['@anon_3:oriso.test', 'anon_3'])).toBe('anon_3');
+	});
+
+	it('returns null for nothing readable', () => {
+		expect(pickPersonName([null, 'enc.!!!!'])).toBe(null);
 	});
 });
