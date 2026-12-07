@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	describeSupervisionReason,
+	supervisionPanelChrome,
 	supervisionReasonForViewer,
 	STANDING_SUPERVISION_JUSTIFICATION
 } from './supervisionReason';
@@ -110,5 +111,50 @@ describe('supervisionReasonForViewer — only the supervisor sees the reason', (
 				isSupervisor: true
 			})
 		).toBeNull();
+	});
+});
+
+describe('supervisionPanelChrome — the banner is gone, the reason is in the pennant', () => {
+	const standing = {
+		supervisorConsultantId: 'kc-mona',
+		reasonCode: 'CLINICAL_OVERSIGHT',
+		justification: STANDING_SUPERVISION_JUSTIFICATION,
+		notes: `CLINICAL_OVERSIGHT: ${STANDING_SUPERVISION_JUSTIFICATION}`
+	};
+
+	it('supervisor with messages: no banner at all, reason for the pennant', () => {
+		expect(
+			supervisionPanelChrome({
+				supervisors: [standing],
+				viewerUserId: 'kc-mona',
+				isSupervisor: true,
+				messageCount: 3
+			})
+		).toEqual({
+			banner: null,
+			reason: { labelKey: 'supervision.reason.standing' }
+		});
+	});
+
+	it('supervisor in an empty room: only the start-chat hint', () => {
+		expect(
+			supervisionPanelChrome({
+				supervisors: [standing],
+				viewerUserId: 'kc-mona',
+				isSupervisor: true,
+				messageCount: 0
+			}).banner
+		).toBe('startChat');
+	});
+
+	it('counsellor: neither a banner nor a reason', () => {
+		expect(
+			supervisionPanelChrome({
+				supervisors: [standing],
+				viewerUserId: 'kc-bart',
+				isSupervisor: false,
+				messageCount: 0
+			})
+		).toEqual({ banner: null, reason: null });
 	});
 });

@@ -93,7 +93,7 @@ import {
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
 import {
 	formatSupervisionReason,
-	supervisionReasonForViewer
+	supervisionPanelChrome
 } from '../supervisionPanel/supervisionReason';
 import { teamCopy } from '../chatStage/teamChannelCopy';
 import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
@@ -5260,17 +5260,20 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// ADR-008: why a supervisor sits on this case — a record, shown in the
 	// supervision pennant's details, never as a banner in the chat
 	// (FE#2843). Supervisor-only, as before: counsellors see no reason.
+	const supervisionChrome = supervisionPanelChrome({
+		supervisors: sessionSupervisors,
+		viewerUserId: userData?.userId,
+		isSupervisor,
+		messageCount: supervisionMessages?.length ?? 0
+	});
 	const supervisionReasonText = formatSupervisionReason(
-		supervisionReasonForViewer({
-			supervisors: sessionSupervisors,
-			viewerUserId: userData?.userId,
-			isSupervisor
-		}),
+		supervisionChrome.reason,
 		(key) => translate(key)
 	);
 	const supervisionPanel =
 		openPanel === 'supervision' ? (
 			<SidePanel
+				timelineKey="supervision"
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {
@@ -5382,9 +5385,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				}
 				banner={
-					isSupervisor &&
-					(!supervisionMessages ||
-						supervisionMessages.length === 0) ? (
+					supervisionChrome.banner === 'startChat' ? (
 						<InfoBanner
 							title={translate(
 								'session.supervisor.startChat.title'
@@ -5520,6 +5521,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const teamPanel =
 		openPanel === 'team' ? (
 			<SidePanel
+				timelineKey="team"
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {

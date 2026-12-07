@@ -43,7 +43,7 @@ export const describeSupervisionReason = (
 	}
 	const justification = entry.justification?.trim() ?? '';
 	const isStanding =
-		entry.justification?.trim() === STANDING_SUPERVISION_JUSTIFICATION ||
+		justification === STANDING_SUPERVISION_JUSTIFICATION ||
 		(entry.notes ?? '').includes(STANDING_SUPERVISION_JUSTIFICATION);
 	if (isStanding) {
 		return { labelKey: 'supervision.reason.standing' };
@@ -88,17 +88,17 @@ export const formatSupervisionReason = (
  * FE#2847) — the classification alone (safeguarding, clinical oversight,
  * training) is sensitive.
  */
-export const supervisionReasonForViewer = <
-	T extends Pick<
-		SessionSupervisor,
-		'supervisorConsultantId' | 'reasonCode' | 'justification' | 'notes'
-	>
->({
+type ReasonSource = Pick<
+	SessionSupervisor,
+	'supervisorConsultantId' | 'reasonCode' | 'justification' | 'notes'
+>;
+
+export const supervisionReasonForViewer = ({
 	supervisors,
 	viewerUserId,
 	isSupervisor
 }: {
-	supervisors: T[];
+	supervisors: ReasonSource[];
 	viewerUserId: string | undefined;
 	isSupervisor: boolean;
 }): SupervisionReasonDescription | null => {
@@ -109,3 +109,33 @@ export const supervisionReasonForViewer = <
 		supervisors.find((s) => s.supervisorConsultantId === viewerUserId)
 	);
 };
+
+export interface SupervisionPanelChrome {
+	/**
+	 * The one banner the supervision panel may show above its timeline: the
+	 * "start chat" hint for a supervisor in an empty room. Never the reason.
+	 */
+	banner: 'startChat' | null;
+	/** The reason for the pennant's details; `null` for everyone but the supervisor. */
+	reason: SupervisionReasonDescription | null;
+}
+
+/** What the supervision panel shows besides its messages (FE#2843). */
+export const supervisionPanelChrome = ({
+	supervisors,
+	viewerUserId,
+	isSupervisor,
+	messageCount
+}: {
+	supervisors: ReasonSource[];
+	viewerUserId: string | undefined;
+	isSupervisor: boolean;
+	messageCount: number;
+}): SupervisionPanelChrome => ({
+	banner: isSupervisor && messageCount === 0 ? 'startChat' : null,
+	reason: supervisionReasonForViewer({
+		supervisors,
+		viewerUserId,
+		isSupervisor
+	})
+});

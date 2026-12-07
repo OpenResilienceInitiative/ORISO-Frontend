@@ -5098,9 +5098,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Supervision reason"
-			},
 			"startChat": {
 				"title": "Start chat",
 				"hint": "Use the message field at the bottom to send the first supervision message."

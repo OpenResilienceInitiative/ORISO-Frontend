@@ -82,8 +82,8 @@ export const SidePanel = ({
 	// re-renders of the session around it.
 	useTimelineFollow(
 		timelineRef,
-		// Supervision and Teamberatung share this slot (the same instance):
-		// without a key of its own the room's region label tells them apart.
+		// Supervision, Teamberatung and threads share one slot (the same
+		// instance): each passes its own key; the label is only a fallback.
 		`${content ? 'content' : 'timeline'}:${timelineKey ?? label}`
 	);
 

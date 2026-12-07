@@ -5129,9 +5129,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Süpervizyon nedeni"
-			},
 			"startChat": {
 				"title": "Sohbeti başlat",
 				"hint": "İlk süpervizyon mesajını göndermek için aşağıdaki mesaj alanını kullanın."

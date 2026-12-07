@@ -5129,9 +5129,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Motif de la supervision"
-			},
 			"startChat": {
 				"title": "Démarrer le chat",
 				"hint": "Utilisez le champ de message en bas pour envoyer le premier message de supervision."

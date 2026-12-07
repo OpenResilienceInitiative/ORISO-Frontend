@@ -5152,9 +5152,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Supervisionsgrund"
-			},
 			"startChat": {
 				"title": "Chat starten",
 				"hint": "Nutzen Sie das Nachrichtenfeld unten, um die erste Supervisionsnachricht zu senden."
