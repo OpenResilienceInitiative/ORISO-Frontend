@@ -39,7 +39,7 @@ import {
 	isRoomUnread
 } from '../../utils/sessionUnread';
 import { useUnreadVersion } from '../../hooks/useUnreadVersion';
-import { resolveAnonymousChatDisplayName } from '../../utils/anonymousChatDisplayName';
+import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
 import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
 import { UserAvatar } from '../message/UserAvatar';
 import {
@@ -957,8 +957,7 @@ export const SessionListItemComponent = ({
 				`/sessions/consultant/sessionView/${activeSession.item.id}`
 			);
 		const fallbackName =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
-			activeSession.user?.username ||
+			resolvePersonName(activeSession.user) ||
 			translate('sessionList.user.unknown');
 		const fallbackTopic =
 			// SAFETY: a string topic has no `name`, so it falls through to the label.
@@ -1348,10 +1347,7 @@ export const SessionListItemComponent = ({
 		// ORISO-UserService#1486: the guest's temporary account is gone.
 		sessionTopic = translate('temporaryAccount.deletedGuest');
 	} else {
-		sessionTopic =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
-			activeSession.user?.username ||
-			'';
+		sessionTopic = resolvePersonName(activeSession.user) || '';
 	}
 
 	// -------------------------------------------------------------------
