@@ -9490,7 +9490,13 @@
 			},
 			"createCircle": "Gesprächskreis anlegen"
 		},
-		"appointmentChanged": "Termin geändert"
+		"appointmentChanged": "Termin geändert",
+		"retention": {
+			"notice": "Ältere Termine werden aus Datenschutzgründen gelöscht.",
+			"lastAppointment": "Letzter Termin am {{date}}",
+			"appointmentCount_one": "{{count}} Termin",
+			"appointmentCount_other": "{{count}} Termine"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Gastkonto",

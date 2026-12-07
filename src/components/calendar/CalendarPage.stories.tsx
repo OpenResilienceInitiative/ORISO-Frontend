@@ -97,6 +97,8 @@ interface HarnessProps {
 	role?: CalendarRole;
 	/** #2744: another fixed "now" (default `STORY_NOW`, 9:50). */
 	now?: Date;
+	/** ADR-042 §5: the day the calendar opens on ("Im Kalender öffnen"). */
+	initialDate?: Date;
 	/** FE#2597 *34: the Direkteinladung an appointment came from. */
 	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
@@ -217,6 +219,7 @@ const Scenario = ({
 	freeTimes = false,
 	invitationOf,
 	now: fixedNow,
+	initialDate,
 	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
@@ -365,6 +368,7 @@ const Scenario = ({
 			initialSwitcherStyle={switcherStyle}
 			initialSplitDays={splitDays}
 			now={fixedNow ?? STORY_NOW}
+			initialDate={initialDate}
 			onCreate={role === 'consultant' ? create : undefined}
 			onMove={(entry, start, end) =>
 				setOwn((all) =>
@@ -765,6 +769,50 @@ export const GripRingsTheCalendar: Story = {
 export const Week: Story = {
 	name: 'Counsellor — week',
 	args: { initialView: 'week' }
+};
+
+/**
+ * ADR-042 §5: a week before the retention period (90 days) shows why it is
+ * empty. "Im Kalender öffnen" on an old appointment card opens such a day.
+ */
+export const OlderThanRetention: Story = {
+	name: 'Counsellor — list older than the retention period',
+	// The list, the default view: an empty week grid has a scroll area
+	// without focusable content, which axe reports on its own.
+	args: {
+		initialView: 'list',
+		empty: true,
+		initialDate: new Date(2026, 5, 10)
+	},
+	play: async ({ canvasElement }) => {
+		const notice = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-retention-notice"]'
+			);
+			expect(el).toBeTruthy();
+			return el!;
+		});
+		await expect(notice).toHaveTextContent(
+			'Ältere Termine werden aus Datenschutzgründen gelöscht.'
+		);
+		await expect(notice.tagName).toBe('OUTPUT');
+	}
+};
+
+/** Within the retention period: no notice. */
+export const WithinRetention: Story = {
+	name: 'Counsellor — week within the retention period',
+	args: { initialView: 'week' },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-pager"]')
+			).toBeTruthy()
+		);
+		await expect(
+			canvasElement.querySelector('[data-cy="calendar-retention-notice"]')
+		).toBeNull();
+	}
 };
 
 export const ThreeDays: Story = {

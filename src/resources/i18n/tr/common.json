@@ -9500,7 +9500,13 @@
 			},
 			"createCircle": "Sohbet çemberi oluştur"
 		},
-		"appointmentChanged": "Randevu değiştirildi"
+		"appointmentChanged": "Randevu değiştirildi",
+		"retention": {
+			"notice": "Daha eski randevular veri koruma nedeniyle silinir.",
+			"lastAppointment": "Son randevu: {{date}}",
+			"appointmentCount_one": "{{count}} randevu",
+			"appointmentCount_other": "{{count}} randevu"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Misafir hesabı",

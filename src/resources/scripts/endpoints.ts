@@ -161,6 +161,10 @@ export const endpoints = {
 	sessionBase: userServiceOrigin + '/service/users/sessions',
 	sessionAppointments: (sessionId: number) =>
 		userServiceOrigin + `/service/users/sessions/${sessionId}/appointments`,
+	/** ADR-042 §5: the last appointment's day and how many took place. */
+	sessionAppointmentSummary: (sessionId: number) =>
+		userServiceOrigin +
+		`/service/users/sessions/${sessionId}/appointments/summary`,
 	/** FE#1050: the free slots an asker may book in this conversation. */
 	sessionAppointmentSlots: (sessionId: number) =>
 		userServiceOrigin +
