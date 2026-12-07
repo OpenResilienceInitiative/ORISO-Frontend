@@ -189,6 +189,9 @@ export default defineConfig({
 					// https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
 					clearMocks: false,
 					name: 'storybook',
+					// Full walkthroughs include browser actions and Axe. The 18-step Calendar
+					// exercise has hit the 15 s browser default on CI.
+					testTimeout: 25_000,
 					browser: {
 						locators: {
 							// Vitest v4 compatibility: keep partial, case-insensitive locator matching.

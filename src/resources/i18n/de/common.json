@@ -5359,6 +5359,7 @@
 						"incomplete": "Bitte Datum und Uhrzeit wählen.",
 						"past": "Der Termin muss in der Zukunft liegen.",
 						"order": "Das Ende muss nach dem Beginn liegen.",
+						"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 						"conflict": "Dieser Termin lässt sich nicht mehr ändern: Er wurde abgesagt oder die Beratung ist beendet.",
 						"failed": "Der Termin konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
 					}
@@ -6964,12 +6965,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Neue Anfrage öffnen",
+					"intro": "Öffnen Sie Sams neue Übungsanfrage unter „Anfragen“. Alles bleibt in der Übung."
+				},
+				"accept": {
+					"title": "Anfrage lesen und annehmen",
+					"intro": "Lesen Sie Sams Nachricht. Mit „Anfrage annehmen“ übernehmen Sie die Beratung und können antworten."
+				},
+				"reply": {
+					"title": "Sam antworten",
+					"intro": "Schreiben Sie eine kurze Antwort und senden Sie sie. Sam antwortet in der Übung automatisch."
+				},
+				"result": {
+					"intro": "Angenommene Anfragen finden Sie in der Gesprächsliste. Dort können Sie den Verlauf und Antworten nachlesen."
+				}
+			},
 			"title": "Mail-Beratung",
 			"summary": "Was sich bei der Mail-Beratung geändert hat — von der Erstanfrage bis zum Archiv.",
 			"step": {
 				"whatsNew": {
 					"title": "Was ist neu?",
-					"intro": "Sie kennen die Mail-Beratung bereits aus der bisherigen Plattform. Dieser kurze Rundgang zeigt Ihnen, wo Ihre gewohnten Arbeitsschritte jetzt liegen — und was neu dazugekommen ist."
+					"intro": "Hier sehen Sie, wo neue Anfragen, laufende Beratungen und das Archiv liegen und welche Möglichkeiten es beim Schreiben gibt."
 				},
 				"enquiries": {
 					"title": "Erstanfragen",
@@ -7036,18 +7054,10 @@
 				},
 				"practiceIntro": {
 					"title": "Fälle übergeben üben",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie bieten Ihre Beratung Alex an und fragen Zugriff auf einen Fall von Alex an."
-				},
-				"practiceSupervisor": {
-					"title": "Supervisor:in hinzufügen",
-					"intro": "Klicken Sie auf „+“ und dann auf „Supervisor verwalten“. Wählen Sie Robin aus, nennen Sie kurz den Grund und bestätigen Sie."
-				},
-				"practiceSupervisorReply": {
-					"title": "Antwort der Supervision",
-					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten sehen nur Sie beide, die ratsuchende Person sieht sie nicht."
+					"intro": "Bieten Sie Alex eine eigene Beratung zur Übergabe an. Fragen Sie dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleiben Sie bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Klicken Sie auf „+“ und dann auf „Beratung übergeben“. Wählen Sie Alex und einen Grund aus und klicken Sie auf „Übergabe anbieten“."
+					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Klicken Sie dann auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"title": "Angebot gesendet",
@@ -7057,14 +7067,14 @@
 					"intro": "Geben Sie hier „Alex“ ein und bestätigen Sie mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den Sie Zugriff anfragen dürfen."
 				},
 				"practiceRequestAccess": {
-					"intro": "Klicken Sie beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+					"intro": "Wählen Sie Alex’ Fall mit „Fall auswählen“. Rechts öffnet sich das Formular für die Zugriffsanfrage."
 				},
 				"practiceRequest": {
 					"title": "Grund nennen",
-					"intro": "Klicken Sie auf „Schritt für Schritt zeigen“, wählen Sie einen Grund und klicken Sie auf „Weiter“. Beschreiben Sie den Grund kurz und klicken Sie auf „Zugriff anfragen“."
+					"intro": "Wählen Sie einen Grund und ergänzen Sie die Erläuterung, falls das Feld erscheint. Klicken Sie dann auf „Zugriff anfragen“."
 				},
 				"practiceStatus": {
-					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf Ihr Angebot und Ihre Anfrage antwortet, sehen Sie im Zeitstrahl."
+					"intro": "Die Übungsanfrage wartet jetzt auf Freigabe. Bei echten Fällen sehen Sie Antworten auf Ihre Übergaben und Anfragen im Zeitstrahl."
 				},
 				"practiceDone": {
 					"title": "Geschafft!",
@@ -7412,21 +7422,44 @@
 					"title": "Kalender üben",
 					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen Termine und eine Direkteinladung an, sagen einen Termin ab, tragen Sperrzeit, Pause und Abwesenheit ein und schalten die automatische Bestätigung ein."
 				},
+				"practiceNav": {
+					"intro": "Öffnen Sie „Meine Termine“ in der Navigation, um zum Übungskalender zu gelangen."
+				},
 				"practiceOverview": {
 					"title": "Ihr Terminbereich",
 					"intro": "Links stehen „Als Nächstes“ und Ihre Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legen Sie mit „Neu“ etwas an, wechseln die Ansicht und finden unter ⋮ die Einstellungen."
 				},
+				"practiceAppointmentOpen": {
+					"title": "Neuer Eintrag",
+					"intro": "Öffnen Sie „Neu“. Dort wählen Sie, welche Art von Eintrag Sie hinzufügen möchten."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Beratung auswählen",
+					"intro": "Öffnen Sie „Beratung“ und wählen Sie die Übungsperson."
+				},
+				"practiceAppointmentTime": {
+					"title": "Datum und Uhrzeit",
+					"intro": "Wählen Sie den Tag im Kalender und passen Sie „Beginn“ und „Ende“ an, wenn der Termin zu einer anderen Zeit stattfinden soll."
+				},
+				"practiceAppointmentKind": {
+					"title": "Art des Termins",
+					"intro": "Mit Vor Ort, Video, Telefon oder Chat legen Sie fest, wie die Beratung stattfindet. Wählen Sie für diese Übung „Video“."
+				},
 				"practiceAppointment": {
 					"title": "Termin eintragen",
-					"intro": "Klicken Sie auf „Neu“, wählen Sie unter „Beratung“ die erfundene ratsuchende Person und klicken Sie auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
+					"intro": "Klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Lassen Sie „Weitere Personen per Link einladen“ diesmal aus."
 				},
 				"practiceCall": {
 					"title": "Der Anruf zum Termin",
 					"intro": "Zur Terminzeit starten Sie den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
 				},
+				"practiceInvitationOpen": {
+					"title": "Neuer Termin mit Link",
+					"intro": "Öffnen Sie „Neu“ noch einmal. Diesmal fügen Sie einen Übungslink hinzu."
+				},
 				"practiceInvitation": {
 					"title": "Direkteinladung anlegen",
-					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
+					"intro": "Wählen Sie dieselbe Übungsperson und „Video“ und schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Übungslink führt nirgendwohin."
 				},
 				"practiceCancel": {
 					"title": "Termin absagen",
@@ -7454,7 +7487,7 @@
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
@@ -7468,7 +7501,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Ihre Verfügbarkeit",
-					"intro": "Hier schalten Sie „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legen Sie den Schalter in die Menüleiste."
+					"intro": "Der Schalter „Bin verfügbar“ in Ihrem Profil steuert, ob Ihnen Live-Chats angeboten werden. In diesem Rundgang ist die Einstellung nur zur Ansicht."
 				},
 				"availabilityToggle": {
 					"title": "Schalter in der Menüleiste",
@@ -7497,16 +7530,25 @@
 					"title": "Antworten",
 					"intro": "Der Chat läuft: Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
+				"sidebarPreference": {
+					"intro": "Die Option unter dem Verfügbarkeitsschalter verlegt ihn in die Menüleiste. In diesem Rundgang ist die Einstellung nur zur Ansicht."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Probieren Sie „Live-Chat über die Menüleiste schalten“ aus oder überspringen Sie diesen Schritt. Ihre Einstellung ändert sich nur für diese Übung."
+				},
+				"practiceSidebarControl": {
+					"intro": "Der Schalter ist jetzt in der Menüleiste. Dort können Sie Ihre Verfügbarkeit steuern, ohne das Profil zu öffnen."
+				},
 				"practiceAvailability": {
 					"title": "Verfügbar schalten",
-					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalten Sie „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt Ihr echter Status unverändert."
+					"intro": "Schalten Sie „Bin verfügbar“ ein. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Ihr echter Status ändert sich in der Übung nicht."
 				},
 				"practiceEnd": {
 					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Schließen Sie danach das Fenster mit „Zurück zu den Chats“."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet. Ihr echter Status bleibt unverändert."
+					"intro": "Ihr echter Status und Ihre Einstellungen bleiben unverändert."
 				}
 			}
 		},
@@ -8754,6 +8796,7 @@
 				"incomplete": "Bitte Datum und Uhrzeit wählen.",
 				"past": "Der Eintrag muss in der Zukunft liegen.",
 				"order": "Das Ende muss nach dem Beginn liegen.",
+				"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 				"conversation": "Bitte die Beratung wählen, zu der der Termin gehört.",
 				"colleague": "Bitte eine Kollegin oder einen Kollegen wählen."
 			},
@@ -9646,5 +9689,10 @@
 		"blur": "Hintergrund weichzeichnen",
 		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
 		"reset": "Auswahl zurücksetzen"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (am nächsten Tag)",
+		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
+		"confirmYes": "Ja, stimmt"
 	}
 }

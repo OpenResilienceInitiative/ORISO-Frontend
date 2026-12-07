@@ -83,13 +83,19 @@ export const apiGetUpcomingAppointments = (): Promise<SessionAppointment[]> =>
 		responseHandling: [FETCH_ERRORS.NO_MATCH, ...READ_HANDLING]
 	});
 
+/**
+ * Rejects with `NO_MATCH` when the backend has no such endpoint (404); a
+ * `timeout` lets a caller give up on a hanging read sooner and retry.
+ */
 export const apiGetSessionAppointments = (
-	sessionId: number
+	sessionId: number,
+	{ timeout }: { timeout?: number } = {}
 ): Promise<SessionAppointment[]> =>
 	fetchData({
 		url: endpoints.sessionAppointments(sessionId),
 		method: FETCH_METHODS.GET,
-		responseHandling: READ_HANDLING
+		responseHandling: [FETCH_ERRORS.NO_MATCH, ...READ_HANDLING],
+		timeout
 	});
 
 export const apiCreateSessionAppointment = (

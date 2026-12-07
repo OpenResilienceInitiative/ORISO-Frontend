@@ -5308,6 +5308,7 @@
 						"incomplete": "Please choose a date and time.",
 						"past": "The appointment must be in the future.",
 						"order": "The end must be after the start.",
+						"tooLong": "An appointment lasts at most 12 hours. Please change the start or the end.",
 						"conflict": "This appointment can no longer be changed: it was cancelled or the conversation has ended.",
 						"failed": "The appointment could not be saved. Please try again."
 					}
@@ -6889,12 +6890,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Open a new enquiry",
+					"intro": "Open Sam’s new practice enquiry under “Requests”. Everything stays in the exercise."
+				},
+				"accept": {
+					"title": "Read and accept the enquiry",
+					"intro": "Read Sam’s message. Choose “Accept request” to take on the consultation and reply."
+				},
+				"reply": {
+					"title": "Reply to Sam",
+					"intro": "Write and send a short reply. Sam will answer automatically in this exercise."
+				},
+				"result": {
+					"intro": "Accepted enquiries appear in the chat list. Open a conversation to read the messages and replies."
+				}
+			},
 			"title": "Mail counselling",
 			"summary": "What has changed in mail counselling — from the first enquiry to the archive.",
 			"step": {
 				"whatsNew": {
 					"title": "What is new?",
-					"intro": "You already know mail counselling from the previous platform. This short tour shows you where your familiar workflows live now — and what is genuinely new."
+					"intro": "This tour shows where to find new requests, ongoing consultations and the archive, and explains the writing tools."
 				},
 				"enquiries": {
 					"title": "Initial enquiries",
@@ -6961,18 +6979,10 @@
 				},
 				"practiceIntro": {
 					"title": "Practise handing over cases",
-					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You offer your consultation to Alex and request access to one of Alex’s cases."
-				},
-				"practiceSupervisor": {
-					"title": "Add a supervisor",
-					"intro": "Click “+” and then “Manage Supervisors”. Choose Robin, give a short reason and confirm."
-				},
-				"practiceSupervisorReply": {
-					"title": "The supervisor’s reply",
-					"intro": "Robin has replied in the side chat. Only the two of you can see these messages, the advice seeker cannot."
+					"intro": "Offer to hand one of your cases over to Alex. Then request access to one of Alex’s cases. In a real handover, you remain responsible until the required approvals are in. The cases and people here are fictional."
 				},
 				"practiceOffer": {
-					"intro": "Click “+” and then “Hand over consultation”. Choose Alex and a reason, then click “Send handover offer”."
+					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason, then click “Send handover offer”."
 				},
 				"practiceOfferPending": {
 					"title": "Offer sent",
@@ -6982,14 +6992,14 @@
 					"intro": "Type “Alex” here and confirm with the tick ✓ or the Enter key. The list then shows the case of Alex that you may request access to."
 				},
 				"practiceRequestAccess": {
-					"intro": "Click “Request access” on Alex’s case. The case opens, but its content stays hidden."
+					"intro": "Use “Select case” on Alex’s case. The access request form opens on the right."
 				},
 				"practiceRequest": {
 					"title": "Give a reason",
-					"intro": "Click “Show me step by step”, choose a reason and click “Next”. Describe the reason briefly and click “Request access”."
+					"intro": "Choose a reason and add an explanation if the field appears. Then click “Request access”."
 				},
 				"practiceStatus": {
-					"intro": "The case now shows “Awaiting approval” until Alex decides. You see Alex’s answers to your offer and your request in the timeline."
+					"intro": "The practice request is now awaiting approval. For real cases, the timeline shows responses to your handover offers and access requests."
 				},
 				"practiceDone": {
 					"title": "Well done!",
@@ -7337,21 +7347,44 @@
 					"title": "Practise the calendar",
 					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You create appointments and a direct invitation, cancel one, add blocked time, a break and an absence, and switch on automatic confirmation."
 				},
+				"practiceNav": {
+					"intro": "Open “My dates” in the navigation to get to the practice calendar."
+				},
 				"practiceOverview": {
 					"title": "Your appointments",
 					"intro": "On the left are \"Up next\" and your working hours, on the right the calendar with every entry. At the top you add entries with \"New\", switch the view and find the settings under ⋮."
 				},
+				"practiceAppointmentOpen": {
+					"title": "New entry",
+					"intro": "Click “New” to open the form and choose the kind of entry you want to add."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Choose a conversation",
+					"intro": "Open “Conversation” and choose the practice advice seeker."
+				},
+				"practiceAppointmentTime": {
+					"title": "Date and time",
+					"intro": "Choose the day in the calendar and adjust “Start” and “End” if you want a different time."
+				},
+				"practiceAppointmentKind": {
+					"title": "Appointment kind",
+					"intro": "On-site, video, phone and chat determine how you meet. Choose “Video” for this exercise."
+				},
 				"practiceAppointment": {
 					"title": "Add an appointment",
-					"intro": "Click \"New\", choose the fictional advice seeker under \"Conversation\" and click \"Create\". Leave \"Invite more people by link\" off this time."
+					"intro": "Click “Add” (“Create anyway” if it overlaps). Leave “Invite more people by link” off this time."
 				},
 				"practiceCall": {
 					"title": "The call for the appointment",
 					"intro": "At the appointment time you start the video call in the chat or on the appointment with \"Start video\", and the advice seeker's phone rings. \"Perspective: advice seeker\" shows what that looks like for them."
 				},
+				"practiceInvitationOpen": {
+					"title": "New appointment with a link",
+					"intro": "Click “New” again. This time you’ll add a practice link."
+				},
 				"practiceInvitation": {
 					"title": "Create a direct invitation",
-					"intro": "Open \"New\" again, choose the same person, switch \"Invite more people by link\" on and click \"Create\" (\"Create anyway\" if it overlaps). The link you see afterwards is a practice link and leads nowhere."
+					"intro": "Choose the same practice advice seeker and select “Video”, then switch “Invite more people by link” on and click “Add” (“Create anyway” if it overlaps). The practice link leads nowhere."
 				},
 				"practiceCancel": {
 					"title": "Cancel an appointment",
@@ -7379,7 +7412,7 @@
 				},
 				"practiceDone": {
 					"title": "Done",
-					"intro": "You created appointments and a direct invitation, cancelled one, added blocked time, a break and an absence, and switched on automatic confirmation. In the real calendar the advice seeker learns about every appointment in the chat."
+					"intro": "In the real calendar the advice seeker learns about every appointment in the chat."
 				}
 			}
 		},
@@ -7393,7 +7426,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Your availability",
-					"intro": "Switch “I'm available” on or off here. Only available counsellors are offered live chats. If you like, move the switch into the menu bar."
+					"intro": "The “I’m available” switch in your profile controls whether you’re offered live chats. The setting is read-only during this tour."
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
@@ -7422,16 +7455,25 @@
 					"title": "Reply",
 					"intro": "The chat is running: write the person a short reply and send it. The reply stays in practice and is not saved anywhere."
 				},
+				"sidebarPreference": {
+					"intro": "The option below the availability switch moves it to the menu bar. The setting is read-only during this tour."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Try “Switch Live Chat from the menu bar” or skip this step. Your choice applies only to this exercise."
+				},
+				"practiceSidebarControl": {
+					"intro": "The switch is now in the menu bar. You can manage availability there without opening your profile."
+				},
 				"practiceAvailability": {
 					"title": "Become available",
-					"intro": "Only available counsellors are offered live chats. Switch “I'm available” on here or in the menu bar – in practice, your real status stays unchanged."
+					"intro": "Turn on “I’m available”. Only available counsellors are offered live chats. Your actual availability stays unchanged in practice."
 				},
 				"practiceEnd": {
 					"intro": "Click ⋮ (“More settings”) at the top right, then “End chat”, and confirm with “End chat”. Then close the window with “Back to sessions”."
 				},
 				"practiceDone": {
 					"title": "Done",
-					"intro": "You took over, answered and ended a live chat. Your real status stays unchanged."
+					"intro": "Your actual availability and settings stay unchanged."
 				}
 			}
 		},
@@ -8679,6 +8721,7 @@
 				"incomplete": "Please choose a date and time.",
 				"past": "The entry must be in the future.",
 				"order": "The end must be after the start.",
+				"tooLong": "An appointment lasts at most 12 hours. Please change the start or the end.",
 				"conversation": "Please choose the conversation this appointment belongs to.",
 				"colleague": "Please choose a colleague."
 			},
@@ -9571,5 +9614,10 @@
 		"blur": "Blur background",
 		"blurNote": "Applies in video calls. Not available in every browser.",
 		"reset": "Reset choice"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (the next day)",
+		"confirm": "The appointment ends the next day. Is that right?",
+		"confirmYes": "Yes, that is right"
 	}
 }
