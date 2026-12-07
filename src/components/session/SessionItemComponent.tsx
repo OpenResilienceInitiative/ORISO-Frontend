@@ -319,6 +319,8 @@ import {
 } from '../selectionReply/passageRange';
 import { PanelSelectionReply } from '../selectionReply/PanelSelectionReply';
 import { shareRecorder } from '../selectionReply/sharedRecorder';
+import { useThreadPassageReplies } from '../selectionReply/useThreadPassageReplies';
+import { passageAuthorLookup } from '../selectionReply/passageAuthorLookup';
 import type { PassageReply } from '../selectionReply/PassageReplyBlocks';
 import { useSessionPassageBlur } from '../selectionReply/useSessionPassageBlur';
 import {
@@ -3679,39 +3681,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			isSupervisor: isSupervisorView,
 			shouldBlockAnonymousInquiryChat: blocksConversation
 		});
+	const senderDisplayName =
+		userData?.displayName || userData?.userName || null;
 	const passageReplies = useSessionPassageReplies({
 		matrixRoomId: resolvedMatrixRoomId,
 		canReply: canReplyToPassages,
 		isSupervisor,
-		senderDisplayName: userData?.displayName || userData?.userName || null
+		senderDisplayName
 	});
-	// The thread panel has the same bar: a passage marked there collects in
-	// the thread's composer and leaves into that thread (m.thread). Shares
+	// The thread panel has the same bar (#2841): a passage marked there
+	// collects in the thread's composer and leaves into that thread. Shares
 	// the main recorder like the side rooms below.
-	// The last thread stays the target while its panel is closed (e.g. the
-	// bar's "In Supervision antworten" hops to the supervision panel), so
-	// answers collected there survive until another thread opens.
-	const [lastThreadRootId, setLastThreadRootId] = useState<string | null>(
-		activeThreadRootId || null
-	);
-	useEffect(() => {
-		if (activeThreadRootId) {
-			setLastThreadRootId(activeThreadRootId);
-		}
-	}, [activeThreadRootId]);
-	// Another conversation: a thread of the previous one is no target.
-	useEffect(() => {
-		setLastThreadRootId(activeThreadRootId || null);
-		// Only a room change resets; the thread effect above follows threads.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [resolvedMatrixRoomId]);
-	const threadPassageReplies = useSessionPassageReplies({
-		matrixRoomId: lastThreadRootId ? resolvedMatrixRoomId : null,
+	const threadPassageReplies = useThreadPassageReplies({
+		matrixRoomId: resolvedMatrixRoomId,
+		openThreadRootId: activeThreadRootId,
 		canReply: canReplyToPassages && !guestLiveChatEnd,
 		isSupervisor,
-		senderDisplayName: userData?.displayName || userData?.userName || null,
-		sharedVoice: passageReplies.voice,
-		threadRootId: lastThreadRootId
+		senderDisplayName,
+		sharedVoice: passageReplies.voice
 	});
 	// One microphone for the client chat's bar and a side panel's bar: a
 	// take running in one is never cancelled by the other.
@@ -3731,8 +3718,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// The answer to a passage marked in the main chat collects in the side
 	// chat's own reply field and leaves only from there. Both side hooks
 	// share the main recorder, so a voice answer survives the hop.
-	const senderDisplayName =
-		userData?.displayName || userData?.userName || null;
 	const supervisionPassageReplies = useSessionPassageReplies({
 		matrixRoomId: hasSupervisionSideRoom ? supervisionRoomId : null,
 		canReply: hasSupervisionSideRoom && !isRejectedSession,
@@ -3803,25 +3788,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			).pending.length,
 		[passageReplies, supervisionPassageReplies, teamPassageReplies]
 	);
-	const authorForPassage = useCallback(
-		(eventId: string) =>
-			(messages || []).find(
-				(candidate: MessageItem) => candidate._id === eventId
-			)?.displayName || '',
+	const authorForPassage = useMemo(
+		() => passageAuthorLookup(messages),
 		[messages]
 	);
-	const authorForSupervisionPassage = useCallback(
-		(eventId: string) =>
-			supervisionTimelineMessages.find(
-				(candidate: MessageItem) => candidate._id === eventId
-			)?.displayName || '',
+	const authorForSupervisionPassage = useMemo(
+		() => passageAuthorLookup(supervisionTimelineMessages),
 		[supervisionTimelineMessages]
 	);
-	const authorForTeamPassage = useCallback(
-		(eventId: string) =>
-			teamTimelineMessages.find(
-				(candidate: MessageItem) => candidate._id === eventId
-			)?.displayName || '',
+	const authorForTeamPassage = useMemo(
+		() => passageAuthorLookup(teamTimelineMessages),
 		[teamTimelineMessages]
 	);
 	const handleJumpToPassage = useCallback((reply: PassageReply) => {

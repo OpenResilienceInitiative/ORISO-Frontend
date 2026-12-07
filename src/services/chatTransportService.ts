@@ -269,20 +269,13 @@ class ChatTransportService {
 		const matrixSenderUserId = withFeedbackMail
 			? matrixClientService.getClient()?.getUserId() || null
 			: null;
-		const response = await (threadRootId
-			? matrixClientService.sendPassageReplies(
-					matrixRoomId,
-					replies,
-					typedText,
-					labels,
-					{ threadRootId }
-				)
-			: matrixClientService.sendPassageReplies(
-					matrixRoomId,
-					replies,
-					typedText,
-					labels
-				));
+		const response = await matrixClientService.sendPassageReplies(
+			matrixRoomId,
+			replies,
+			typedText,
+			labels,
+			{ threadRootId: threadRootId || null }
+		);
 
 		if (withFeedbackMail) {
 			// Same as a typed supervision message: only immutable IDs are
