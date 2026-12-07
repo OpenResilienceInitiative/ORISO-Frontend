@@ -5212,7 +5212,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						<PanelSelectionReply
 							// A new thread is a new target: never carry an
 							// open answer field over to it.
-							key={`thread-${activeThreadRootId}`}
+							key={`thread-${resolvedMatrixRoomId}-${activeThreadRootId}`}
 							replies={threadPassageReplies}
 							recorder={panelLayerRecorder}
 							authorFor={authorForPassage}
@@ -5496,7 +5496,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						value={supervisionPeople}
 					>
 						<PanelSelectionReply
-							key="supervision"
+							// A room change remounts the layer: no open answer
+							// carries over to another conversation's room.
+							key={`supervision-${supervisionRoomId}`}
 							replies={supervisionPassageReplies}
 							recorder={panelLayerRecorder}
 							authorFor={authorForSupervisionPassage}
@@ -5702,7 +5704,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				timeline={
 					<>
 						<PanelSelectionReply
-							key="team"
+							key={`team-${teamRoomId}`}
 							replies={teamPassageReplies}
 							recorder={panelLayerRecorder}
 							authorFor={authorForTeamPassage}

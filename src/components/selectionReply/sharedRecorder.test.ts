@@ -47,6 +47,25 @@ describe('shareRecorder', () => {
 		expect(recorder.cancel).toHaveBeenCalledTimes(1);
 	});
 
+	it('a late failure of an older start keeps the newer take owned', async () => {
+		const recorder = fakeRecorder();
+		let failOld!: (error: Error) => void;
+		recorder.start.mockImplementationOnce(
+			() => new Promise<void>((_, reject) => (failOld = reject))
+		);
+		const forLayer = shareRecorder(recorder);
+		const panel = forLayer('panel');
+
+		const old = panel.start();
+		await panel.start();
+		failOld(new Error('closed'));
+		await expect(old).rejects.toThrow('closed');
+
+		await expect(forLayer('main').start()).rejects.toThrow();
+		forLayer('main').cancel();
+		expect(recorder.cancel).not.toHaveBeenCalled();
+	});
+
 	it('a failed start frees the microphone', async () => {
 		const recorder = fakeRecorder();
 		recorder.start.mockRejectedValueOnce(new Error('denied'));

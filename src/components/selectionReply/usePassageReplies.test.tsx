@@ -128,6 +128,44 @@ describe('usePassageReplies', () => {
 		expect(releaseVoice).toHaveBeenCalledWith('blob:kept');
 	});
 
+	it('an answer sent while another send is in flight is kept, not dropped', async () => {
+		let finish!: () => void;
+		const send = vi
+			.fn()
+			.mockImplementationOnce(
+				() => new Promise<void>((resolve) => (finish = resolve))
+			)
+			.mockResolvedValue(undefined);
+		const { result, rerender } = setup(send);
+
+		let first!: Promise<void>;
+		act(() => {
+			first = result.current.sendNow(answer('eins'));
+		});
+		// The thread changes while the first answer is on its way.
+		rerender({ conversationKey: 'room-a#thread-b' });
+		await act(() => result.current.sendNow(answer('zwei')));
+		await act(
+			() =>
+				result.current.sendCollected('und noch etwas') as Promise<void>
+		);
+
+		expect(send).toHaveBeenCalledOnce();
+		expect(result.current.pending).toEqual([
+			expect.objectContaining({ replyText: 'zwei' })
+		]);
+
+		await act(async () => {
+			finish();
+			await first;
+		});
+		await act(() => result.current.sendCollected(''));
+		expect(send).toHaveBeenLastCalledWith(
+			[expect.objectContaining({ text: 'zwei' })],
+			'und noch etwas'
+		);
+	});
+
 	it('drops collected answers when another conversation opens', () => {
 		const { result, rerender, send } = setup();
 		act(() => result.current.collect(answer('eins')));

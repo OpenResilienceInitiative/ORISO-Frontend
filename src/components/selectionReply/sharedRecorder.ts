@@ -10,16 +10,20 @@ import type { SelectionVoiceRecorder } from './SelectionReplyLayer';
  */
 export const shareRecorder = (recorder: SelectionVoiceRecorder) => {
 	let owner: string | null = null;
+	// Each start is one attempt; a late failure of an older attempt never
+	// frees the microphone a newer take of the same layer holds.
+	let attempt = 0;
 	return (layer: string): SelectionVoiceRecorder => ({
 		start: async () => {
 			if (owner && owner !== layer) {
 				throw new Error('Microphone in use by another reply');
 			}
+			const mine = ++attempt;
 			owner = layer;
 			try {
 				return await recorder.start();
 			} catch (error) {
-				if (owner === layer) {
+				if (mine === attempt && owner === layer) {
 					owner = null;
 				}
 				throw error;
