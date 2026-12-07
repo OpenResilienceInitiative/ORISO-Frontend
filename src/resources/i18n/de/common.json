@@ -2395,6 +2395,7 @@
 			"more_one": "1 weiterer Thread",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} Antworten",
+			"replies_one": "{{count}} Antwort",
 			"lastReplyAt": "Letzte Antwort um {{time}}",
 			"title": "Thread",
 			"placeholder": "Im Thread antworten",

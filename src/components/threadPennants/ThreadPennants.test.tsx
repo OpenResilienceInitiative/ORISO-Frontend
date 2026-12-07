@@ -129,6 +129,10 @@ describe('ThreadPennants', () => {
 		const more = document.querySelector(
 			'[data-cy="session-header-thread-more"]'
 		) as HTMLButtonElement;
+		// A hidden thread has news: the +n says so, not only its dot.
+		expect(more.getAttribute('aria-label')).toContain(
+			'message.thread.pennantUnread'
+		);
 		fireEvent.click(more);
 		expect(more?.getAttribute('aria-expanded')).toBe('true');
 		const menu = screen.getByRole('menu');

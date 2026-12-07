@@ -2345,6 +2345,7 @@
 			"more_one": "1 ተወሳኺ ትሬድ",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} መልስታት",
+			"replies_one": "{{count}} መልሲ",
 			"lastReplyAt": "ናይ መወዳእታ መልሲ ኣብ {{time}}",
 			"title": "ትሬድ",
 			"placeholder": "ኣብ ትሬድ መልስ",

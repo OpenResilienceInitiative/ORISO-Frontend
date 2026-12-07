@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import type { ThreadSummary } from '../../utils/threadSummaries';
 import { ThreadListPanel } from '../session/ThreadListPanel';
 import { useMeasuredOverflow } from './useMeasuredOverflow';
+import { menuLeftWithinViewport } from './menuPlacement';
 import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-menu-thread.svg';
 import '../sessionsList/timeline/appointmentPennant.styles.scss';
 import './threadPennants.styles.scss';
@@ -38,7 +39,6 @@ export interface ThreadPennantsProps {
 }
 
 /** Widest the menu gets (see threadPennants.styles.scss). */
-const MENU_WIDTH = 320;
 /** Long previews are cut in the accessible name and tooltip. */
 const NAME_PREVIEW_MAX = 60;
 
@@ -82,12 +82,13 @@ export const ThreadPennants = ({
 		pinnedIndex
 	});
 
-	useEffect(() => {
-		if (hidden.length === 0) setMenuOpen(false);
-	}, [hidden.length]);
+	// The menu closes once nothing overflows any more. Adjusting state while
+	// rendering avoids an extra effect pass (React "you might not need an effect").
+	if (menuOpen && hidden.length === 0) setMenuOpen(false);
 
 	const menuId = useId();
-	const [menuAtStart, setMenuAtStart] = useState(false);
+	// Left edge of the menu relative to the "+n" wrapper, in px.
+	const [menuLeft, setMenuLeft] = useState(0);
 	const moreButton = () =>
 		moreRef.current?.querySelector<HTMLButtonElement>(
 			'[data-cy="session-header-thread-more"]'
@@ -98,60 +99,76 @@ export const ThreadPennants = ({
 				'[role="menuitem"]'
 			) ?? []
 		);
-	const closeMenu = (returnFocus: boolean) => {
-		setMenuOpen(false);
-		if (returnFocus) moreButton()?.focus();
-	};
 
 	useEffect(() => {
 		if (!menuOpen) return;
 		// Menu button pattern: focus moves to the first entry on open.
 		menuItems()[0]?.focus();
+		const closeMenu = (returnFocus: boolean) => {
+			setMenuOpen(false);
+			if (returnFocus) moreButton()?.focus();
+		};
 		const onPointer = (event: PointerEvent) => {
-			if (!moreRef.current?.contains(event.target as Node)) {
+			const target = event.target;
+			if (
+				!(target instanceof Node) ||
+				!moreRef.current?.contains(target)
+			) {
 				setMenuOpen(false);
 			}
 		};
-		document.addEventListener('pointerdown', onPointer);
-		return () => document.removeEventListener('pointerdown', onPointer);
-	}, [menuOpen]);
-
-	const onMenuKeyDown = (event: React.KeyboardEvent) => {
-		if (!menuOpen) return;
-		if (event.key === 'Escape') {
+		// Keyboard handling for the button and its menu lives on their shared
+		// wrapper, attached natively so the wrapper stays a plain <span>.
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				event.stopPropagation();
+				closeMenu(true);
+				return;
+			}
+			if (event.key === 'Tab') {
+				closeMenu(false);
+				return;
+			}
+			const items = menuItems();
+			if (items.length === 0) return;
+			const current = items.findIndex(
+				(item) => item === document.activeElement
+			);
+			const next =
+				event.key === 'ArrowDown'
+					? (current + 1) % items.length
+					: event.key === 'ArrowUp'
+						? (current - 1 + items.length) % items.length
+						: event.key === 'Home'
+							? 0
+							: event.key === 'End'
+								? items.length - 1
+								: null;
+			if (next === null) return;
 			event.preventDefault();
-			event.stopPropagation();
-			closeMenu(true);
-			return;
-		}
-		if (event.key === 'Tab') {
-			closeMenu(false);
-			return;
-		}
-		const items = menuItems();
-		if (items.length === 0) return;
-		const current = items.indexOf(document.activeElement as HTMLElement);
-		const next =
-			event.key === 'ArrowDown'
-				? (current + 1) % items.length
-				: event.key === 'ArrowUp'
-					? (current - 1 + items.length) % items.length
-					: event.key === 'Home'
-						? 0
-						: event.key === 'End'
-							? items.length - 1
-							: null;
-		if (next === null) return;
-		event.preventDefault();
-		items[next]?.focus();
-	};
+			items[next]?.focus();
+		};
+		const wrap = moreRef.current;
+		wrap?.addEventListener('keydown', onKeyDown);
+		document.addEventListener('pointerdown', onPointer);
+		return () => {
+			wrap?.removeEventListener('keydown', onKeyDown);
+			document.removeEventListener('pointerdown', onPointer);
+		};
+	}, [menuOpen]);
 
 	const toggleMenu = () => {
 		if (!menuOpen) {
-			// Near the start of the row the menu opens to the right, so it
-			// never runs off the left edge.
-			const rect = moreButton()?.getBoundingClientRect();
-			setMenuAtStart(rect ? rect.right < MENU_WIDTH + 16 : false);
+			const rect = moreRef.current?.getBoundingClientRect();
+			setMenuLeft(
+				rect
+					? menuLeftWithinViewport(
+							rect,
+							document.documentElement.clientWidth
+						)
+					: 0
+			);
 		}
 		setMenuOpen((open) => !open);
 	};
@@ -216,15 +233,24 @@ export const ThreadPennants = ({
 		);
 	};
 
+	const hiddenHasNews = hidden.some((index) => threads[index]?.unread);
+	const moreLabel = (count: number) =>
+		[
+			t('message.thread.more', { count }),
+			hiddenHasNews ? t('message.thread.pennantUnread') : ''
+		]
+			.filter(Boolean)
+			.join(', ');
+
 	const renderMore = (count: number, measuring: boolean) => (
 		<button
 			type="button"
 			className="appointmentPennant appointmentPennant--thread threadPennant--more"
-			aria-label={t('message.thread.more', { count })}
+			aria-label={moreLabel(count)}
 			aria-haspopup="menu"
 			aria-expanded={measuring ? undefined : menuOpen}
 			aria-controls={measuring || !menuOpen ? undefined : menuId}
-			title={t('message.thread.more', { count })}
+			title={moreLabel(count)}
 			tabIndex={measuring ? -1 : undefined}
 			onClick={measuring ? undefined : toggleMenu}
 			data-cy={measuring ? undefined : 'session-header-thread-more'}
@@ -232,8 +258,7 @@ export const ThreadPennants = ({
 			<span className="threadPennant__label" aria-hidden>
 				{t('message.thread.moreShort', { count })}
 				{/* The measured copy always carries the dot: worst case. */}
-				{(measuring ||
-					hidden.some((index) => threads[index]?.unread)) && (
+				{(measuring || hiddenHasNews) && (
 					<span className="threadPennant__unread threadPennant__unread--inline" />
 				)}
 			</span>
@@ -250,19 +275,13 @@ export const ThreadPennants = ({
 		>
 			{visible.map((index) => renderPennant(threads[index], false))}
 			{hiddenThreads.length > 0 && (
-				<span
-					className="roomThreadPennants__moreWrap"
-					ref={moreRef}
-					onKeyDown={onMenuKeyDown}
-				>
+				<span className="roomThreadPennants__moreWrap" ref={moreRef}>
 					{renderMore(hiddenThreads.length, false)}
 					{menuOpen && (
 						<ThreadListPanel
 							id={menuId}
-							className={clsx(
-								'roomThreadPennants__menu',
-								menuAtStart && 'roomThreadPennants__menu--start'
-							)}
+							className="roomThreadPennants__menu"
+							style={{ left: menuLeft }}
 							summaries={hiddenThreads.map(
 								(thread) => thread.summary
 							)}

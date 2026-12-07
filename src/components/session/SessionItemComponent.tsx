@@ -2542,17 +2542,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[openChannel]
 	);
 
-	const handleOpenThread = useCallback(
-		(message: MessageItem, opener?: HTMLElement) => {
-			rememberThreadOpener(message._id, opener);
-			openChannel({ kind: 'thread', rootId: message._id }, 'header');
-			// Per-thread unread (#435): opening a thread marks it read up to
-			// its current last reply.
-			const summary = threadSummariesRaw.get(message._id);
+	// Opens a thread in the side room and, per-thread unread (#435), marks
+	// it read up to its current last reply. Every way of opening a thread
+	// goes through here, so the unread dot cannot outlive the open.
+	const openThreadByRootId = useCallback(
+		(rootId: string, opener?: HTMLElement) => {
+			rememberThreadOpener(rootId, opener);
+			openChannel({ kind: 'thread', rootId }, 'header');
+			const summary = threadSummariesRaw.get(rootId);
 			if (resolvedMatrixRoomId && summary) {
 				markThreadRead(
 					resolvedMatrixRoomId,
-					message._id,
+					rootId,
 					summary.lastReplyTs
 				);
 				setThreadReadVersion((version) => version + 1);
@@ -2564,6 +2565,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			openChannel,
 			rememberThreadOpener
 		]
+	);
+
+	const handleOpenThread = useCallback(
+		(message: MessageItem, opener?: HTMLElement) =>
+			openThreadByRootId(message._id, opener),
+		[openThreadByRootId]
 	);
 
 	const handleCloseThread = useCallback(() => {
@@ -3602,12 +3609,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		]
 	);
 
-	const getMessageById = useCallback(
-		(id: string): MessageItem | null =>
-			(messages || []).find((candidate) => candidate._id === id) || null,
-		[messages]
-	);
-
 	// Frank, 2026-12-04: each thread hangs as its own pennant in the header
 	// row (replaces the "Threads (n)" button). Numbered and ordered by the
 	// root's creation, as the side panel names them, so nothing jumps.
@@ -3628,19 +3629,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		secondaryChannels,
 		threadUnreadByRoot
 	]);
-	const openThreadFromPennant = useCallback(
-		(rootId: string, opener?: HTMLElement) => {
-			const rootMessage = getMessageById(rootId);
-			if (rootMessage) {
-				handleOpenThread(rootMessage, opener);
-				return;
-			}
-			// Root not loaded yet: the thread route loads its history.
-			rememberThreadOpener(rootId, opener);
-			openChannel({ kind: 'thread', rootId }, 'header');
-		},
-		[getMessageById, handleOpenThread, rememberThreadOpener, openChannel]
-	);
+	// The root need not be loaded: the thread route loads its history.
+	const openThreadFromPennant = openThreadByRootId;
 
 	// Delete = Matrix redaction of the event in ITS room. The timeline only
 	// offers it on the viewer's own messages; the main chat and the

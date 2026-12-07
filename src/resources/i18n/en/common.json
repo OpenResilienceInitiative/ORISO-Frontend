@@ -2373,6 +2373,7 @@
 			"more_one": "1 more thread",
 			"moreShort": "+{{count}}",
 			"replies": "{{count}} replies",
+			"replies_one": "{{count}} reply",
 			"lastReplyAt": "Last reply at {{time}}",
 			"title": "Thread",
 			"placeholder": "Reply in thread",

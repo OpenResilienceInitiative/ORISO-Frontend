@@ -51,8 +51,9 @@ export const useMeasuredOverflow = ({
 		const update = () => {
 			// The gap comes from the stylesheet, so JS and CSS cannot drift.
 			const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-			const widths = Array.from(measure.children).map(
-				(child) => (child as HTMLElement).getBoundingClientRect().width
+			const widths = Array.from(
+				measure.children,
+				(child) => child.getBoundingClientRect().width
 			);
 			const moreWidth = widths.length > count ? widths[count] : 0;
 			const next = splitPennantOverflow({

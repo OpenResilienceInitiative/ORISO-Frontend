@@ -69,10 +69,10 @@ export const splitPennantOverflow = ({
 		) {
 			visible.pop();
 		}
-		if (widthOf([...visible, pinned]) <= available) {
-			visible.push(pinned);
-			visible.sort((a, b) => a - b);
-		}
+		// Even when nothing else fits, the open thread stays in the row: the
+		// pressed pennant must never hide in the menu (spec #2848).
+		visible.push(pinned);
+		visible.sort((a, b) => a - b);
 	}
 
 	return {

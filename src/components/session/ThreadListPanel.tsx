@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { useRef } from 'react';
+import type { CSSProperties } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { ThreadSummary } from '../../utils/threadSummaries';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
@@ -19,6 +21,8 @@ export type ThreadListPanelProps = {
 	className?: string;
 	/** Id of the list, e.g. for the opener's aria-controls. */
 	id?: string;
+	/** Inline position, e.g. to keep a pennant's menu on screen. */
+	style?: CSSProperties;
 };
 
 /**
@@ -38,7 +42,8 @@ export const ThreadListPanel = ({
 	repliesLabel,
 	onSelectRoot,
 	className,
-	id
+	id,
+	style
 }: ThreadListPanelProps) => {
 	const scrollRef = useRef<HTMLDivElement | null>(null);
 	const { t } = useTranslation();
@@ -49,11 +54,8 @@ export const ThreadListPanel = ({
 
 	return (
 		<div
-			className={
-				className
-					? `session__threadListPanel ${className}`
-					: 'session__threadListPanel'
-			}
+			className={clsx('session__threadListPanel', className)}
+			style={style}
 		>
 			<div
 				className="session__threadListScroll"
@@ -74,6 +76,11 @@ export const ThreadListPanel = ({
 								className="session__threadListUnreadDot"
 								aria-hidden
 							/>
+						)}
+						{unreadRootIds?.has(summary.rootId) && (
+							<span className="sr-only">
+								{t('message.thread.pennantUnread')},{' '}
+							</span>
 						)}
 						<span className="session__threadListEntryPreview">
 							{summary.rootPreview || resolvedUnknown}

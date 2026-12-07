@@ -50,20 +50,14 @@
 	flex: 0 0 auto;
 }
 
-// The menu hangs under the "+n" pennant, its right edge under the pennant's.
+// The menu hangs under the "+n" pennant, its right edge under the pennant's,
+// clamped to the viewport in JS (menuPlacement.ts sets `left`).
 .session__threadListPanel.roomThreadPennants__menu {
 	top: calc(100% + 18px);
-	right: 0;
-	left: auto;
+	right: auto;
 	width: min(320px, calc(100vw - 32px));
 	text-align: left;
 	white-space: normal;
-
-	// Near the start of the row: open to the right instead.
-	&--start {
-		right: auto;
-		left: 0;
-	}
 }
 
 // Threads wear the neutral surface pair: they are part of this conversation,
@@ -106,18 +100,10 @@
 }
 
 .threadPennant__count {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-inline-size: 18px;
-	height: 18px;
-	padding: 0 5px;
-	border-radius: 9px;
+	@include unread-count-badge;
 	background: var(--pennant-accent);
 	color: var(--pennant-on-accent);
-	font-size: 11px;
 	font-variant-numeric: tabular-nums;
-	line-height: 1;
 }
 
 .appointmentPennant--thread.appointmentPennant--pressed .threadPennant__count {

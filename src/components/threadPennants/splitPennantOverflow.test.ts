@@ -68,6 +68,17 @@ describe('splitPennantOverflow', () => {
 		).toEqual({ visible: [0, 4], hidden: [1, 2, 3] });
 	});
 
+	it('keeps the active pennant in the row even when it alone overflows', () => {
+		expect(
+			splitPennantOverflow({
+				...base,
+				itemWidths: [60, 60, 400],
+				available: 320,
+				pinnedIndex: 2
+			})
+		).toEqual({ visible: [2], hidden: [0, 1] });
+	});
+
 	it('shows all when unmeasured (no width yet)', () => {
 		expect(
 			splitPennantOverflow({

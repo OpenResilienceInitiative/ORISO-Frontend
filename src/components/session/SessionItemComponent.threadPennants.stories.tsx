@@ -413,8 +413,12 @@ export const EightThreadsPhone: Story = {
 		await waitFor(() => expect(reachableThreads(canvasElement)).toBe(8), {
 			timeout: 8000
 		});
-		const more = byCy(canvasElement, 'session-header-thread-more');
-		if (!more) return;
+		// Eight threads never fit at 390 px: the "+n" must be there.
+		const more = await waitFor(() => {
+			const button = byCy(canvasElement, 'session-header-thread-more');
+			if (!button) throw new Error('"+n" pennant missing at 390 px');
+			return button;
+		});
 		await userEvent.click(more);
 		await expect(more).toHaveAttribute('aria-expanded', 'true');
 		await expect(
@@ -425,3 +429,12 @@ export const EightThreadsPhone: Story = {
 
 const byCy = (root: ParentNode, cy: string) =>
 	root.querySelector<HTMLElement>(`[data-cy="${cy}"]`);
+
+/** Eight threads on the phone in dark mode (the overflow menu open). */
+export const EightThreadsPhoneDark: Story = {
+	...EightThreadsPhone,
+	globals: {
+		viewport: { value: 'phone390', isRotated: false },
+		scheme: 'dark'
+	}
+};

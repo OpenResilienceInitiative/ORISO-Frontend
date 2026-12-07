@@ -106,6 +106,8 @@ const desktop = { viewport: { value: 'desktop1280', isRotated: false } };
 export const Desktop: Story = { globals: desktop };
 export const Tablet: Story = { globals: tablet };
 export const Phone: Story = { globals: phone };
+export const DesktopDark: Story = { globals: { ...desktop, scheme: 'dark' } };
+export const PhoneDark: Story = { globals: { ...phone, scheme: 'dark' } };
 
 /** A press opens that thread; the overflow menu offers the rest. */
 export const SwitchAndOverflow: StoryObj<typeof ThreadPennants> = {
