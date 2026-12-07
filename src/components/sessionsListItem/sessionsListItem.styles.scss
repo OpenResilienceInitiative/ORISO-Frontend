@@ -2195,9 +2195,15 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 }
 
 /* The deletion date is longer than the row's other marks: on a phone it
-   wraps inside the card instead of running out on the left. */
+   takes a second line inside the card instead of running out on the left,
+   and ends in an ellipsis beyond that (card text contract, AGENTS.md). */
 .sessionsListItem__liveChatDeletion {
 	flex: 0 1 auto;
 	min-width: 0;
 	white-space: normal;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
 }

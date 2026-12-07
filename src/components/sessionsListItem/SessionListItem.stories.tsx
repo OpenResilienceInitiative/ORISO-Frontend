@@ -2659,7 +2659,8 @@ const liveChatInTheArchive: Story = {
 				sessionOverrides={{
 					registrationType: 'ANONYMOUS' as any,
 					status: 4 as any,
-					liveChatDeletionDate: '2026-12-06T14:00:00Z'
+					// Midday UTC: the 6th in every time zone a test runs in.
+					liveChatDeletionDate: '2026-12-06T11:00:00Z'
 				}}
 			/>
 		);
@@ -2669,6 +2670,35 @@ const liveChatInTheArchive: Story = {
 		await expect(
 			part(row, '.sessionsListItem__liveChatDeletion').textContent
 		).toMatch(/06\.12/);
+		await expectOrdinarySessionCards(canvasElement);
+		// The note is no title line: at most two lines, clipped with an ellipsis
+		// and inside the card (AGENTS.md, session cards).
+		const note = part(row, '.sessionsListItem__liveChatDeletion');
+		const style = getComputedStyle(note);
+		await expect(style.webkitLineClamp).toBe('2');
+		await expect(style.overflow).toBe('hidden');
+		const card = row.getBoundingClientRect();
+		const box = note.getBoundingClientRect();
+		await expect(box.left).toBeGreaterThanOrEqual(card.left);
+		await expect(box.right).toBeLessThanOrEqual(card.right);
+	}
+};
+
+/** #2856: archiving a running Live Chat ends it for the guest; the menu says so. */
+export const LiveChatMenuArchiveHint: Story = {
+	...LiveChat,
+	name: 'Live-Chat — Menü: Archivieren beendet auch für den Gast (#2856)',
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		await userEvent.click(part(row, '.sessionsListItem__menuIcon'));
+		await waitFor(() =>
+			expect(
+				within(document.body).getByText(/auch für den Gast beendet/)
+			).toBeTruthy()
+		);
+		await expect(
+			within(document.body).getByText(/spätestens 48 Stunden/)
+		).toBeTruthy();
 	}
 };
 
