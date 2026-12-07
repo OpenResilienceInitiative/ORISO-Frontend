@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
 	useSessionPassageReplies,
@@ -32,11 +32,14 @@ export const useThreadPassageReplies = ({
 			? { roomId: matrixRoomId, rootId: openThreadRootId }
 			: null
 	);
-	useEffect(() => {
-		if (openThreadRootId) {
-			setLast({ roomId: matrixRoomId, rootId: openThreadRootId });
-		}
-	}, [matrixRoomId, openThreadRootId]);
+	// Follow the open thread while rendering (React's "adjust state when a
+	// prop changes"); no effect, so the target is right on the first render.
+	if (
+		openThreadRootId &&
+		(last?.rootId !== openThreadRootId || last?.roomId !== matrixRoomId)
+	) {
+		setLast({ roomId: matrixRoomId, rootId: openThreadRootId });
+	}
 
 	const lastOfThisRoom =
 		last && last.roomId === matrixRoomId ? last.rootId : null;
