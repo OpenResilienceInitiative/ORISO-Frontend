@@ -1591,6 +1591,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Grup yöneticisi sizi içeri aldığında sohbet ve arama kendiliğinden açılır.",
+			"waitingForStart": "Kaydoldunuz. Grup başlar başlamaz otomatik olarak içeri alınacaksınız.",
 			"openSoon": "Oturum devam ediyor. Grup yöneticisi beklediğinizi biliyor ve sizi birazdan içeri alacak."
 		}
 	},
