@@ -1034,6 +1034,72 @@ describe('GroupCallWidget Storybook harness', () => {
 		expect(callManager.getCurrentCall()).toBeNull();
 	});
 
+	/*
+	 * B2: from the press of the button to the call's first picture the box
+	 * keeps its size and place, and "Connecting…" stays until the call has
+	 * started instead of an empty frame.
+	 */
+	it('opens "Connecting…" in the box the call then fills', async () => {
+		const view = renderTranslated(
+			<GroupCallStoryHarness mode="connecting" />
+		);
+		const connecting = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container--connecting'
+			);
+			expect(box).toBeTruthy();
+			return box!;
+		});
+		expect(connecting.querySelector('.connecting-popup')).toBeTruthy();
+		const connectingSize = [
+			connecting.style.width,
+			connecting.style.height
+		];
+		expect(connectingSize[0]).toMatch(/px$/);
+
+		view.rerender(<GroupCallStoryHarness mode="active" />);
+		const call = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container:not(.element-call-container--connecting)'
+			);
+			expect(box?.querySelector('.element-call-iframe')).toBeTruthy();
+			return box!;
+		});
+		expect([call.style.width, call.style.height]).toEqual(connectingSize);
+	});
+
+	it('keeps "Connecting…" over the call until the call has started', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const pending = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(pending.hasAttribute('aria-hidden')).toBe(false);
+		expect(pending.className).not.toContain('element-call-pending--done');
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(pending.className).toContain('element-call-pending--done')
+		);
+		expect(pending.getAttribute('aria-hidden')).toBe('true');
+	});
+
 	it('reseeds the actual harness without carrying active UI across modes', async () => {
 		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
 

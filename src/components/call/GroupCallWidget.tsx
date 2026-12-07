@@ -1458,6 +1458,14 @@ export const GroupCallWidget: React.FC = () => {
 	}
 
 	const isDocked = isMinimized && !!elementCallUrl;
+	// The stage's box, shared by "Connecting…" and the call (B2).
+	const stageBoxStyle =
+		isMobileView || isFullscreen
+			? undefined
+			: {
+					width: `${stageSize.width}px`,
+					height: `${stageSize.height}px`
+				};
 	const floating = isMobileView && isFloating && !!elementCallUrl;
 	/* #2793: floating without a picture (an audio call, no camera, no
 	   screen share), the call is only the compact strip at the top. */
@@ -1542,14 +1550,7 @@ export const GroupCallWidget: React.FC = () => {
 					<div
 						className="element-call-container"
 						ref={containerRef}
-						style={
-							isMobileView || isFullscreen
-								? undefined
-								: {
-										width: `${stageSize.width}px`,
-										height: `${stageSize.height}px`
-									}
-						}
+						style={stageBoxStyle}
 					>
 						<div className="element-call-drag-handle" />
 						{/*
@@ -1681,6 +1682,27 @@ export const GroupCallWidget: React.FC = () => {
 							allowFullScreen
 							title={t('calls.group.iframeTitle')}
 						/>
+						{/*
+						 * B2: the same "Connecting…" stays over the call until
+						 * it has started (`ready`). Before that the frame is an
+						 * empty page for seconds on a slow device, between the
+						 * connecting card and the call's own first picture.
+						 * No button of its own: the call owns the window's
+						 * buttons (S2), and before `ready` there were none.
+						 */}
+						<div
+							className={`element-call-pending${
+								widget.ready
+									? ' element-call-pending--done'
+									: ''
+							}`}
+							aria-hidden={widget.ready ? true : undefined}
+						>
+							<div className="connecting-content">
+								<h2>{t('calls.group.connecting')}</h2>
+								<p>{t('calls.group.settingUp')}</p>
+							</div>
+						</div>
 						{floating && (
 							/*
 							 * S10 (5c): below the call, never over its header —
@@ -1769,18 +1791,28 @@ export const GroupCallWidget: React.FC = () => {
 							))}
 					</div>
 				) : (
-					/* Connecting state */
-					<div className="connecting-popup">
-						<button
-							className="element-call-close"
-							onClick={handleEndCall}
-							aria-label={t('calls.group.close')}
-						>
-							×
-						</button>
-						<div className="connecting-content">
-							<h2>{t('calls.group.connecting')}</h2>
-							<p>{t('calls.group.settingUp')}</p>
+					/*
+					 * Connecting state, in the call's own box (B2): the size and
+					 * place the call opens in, so nothing moves or grows when it
+					 * arrives. It used to be a 420 px card in the top left
+					 * corner of the stage that then jumped to the full stage.
+					 */
+					<div
+						className="element-call-container element-call-container--connecting"
+						style={stageBoxStyle}
+					>
+						<div className="connecting-popup">
+							<button
+								className="element-call-close"
+								onClick={handleEndCall}
+								aria-label={t('calls.group.close')}
+							>
+								×
+							</button>
+							<div className="connecting-content">
+								<h2>{t('calls.group.connecting')}</h2>
+								<p>{t('calls.group.settingUp')}</p>
+							</div>
 						</div>
 					</div>
 				)}

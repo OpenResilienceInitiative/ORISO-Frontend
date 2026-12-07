@@ -109,6 +109,42 @@
 	border-radius: 16px;
 }
 
+/*
+ * B2: "Connecting…" in the call's own box and, until the call has started,
+ * over it — on the iframe's own surface, so the box keeps its size, place
+ * and colour from the press of the button to the call's first picture.
+ */
+.element-call-container--connecting .connecting-popup,
+.element-call-pending {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	border-radius: inherit;
+	box-shadow: none;
+	background: var(--m3-surface, #fcf9f9);
+
+	.connecting-content {
+		background: transparent;
+	}
+}
+
+.element-call-pending {
+	z-index: 4;
+	transition: opacity 160ms ease-out;
+
+	&.element-call-pending--done {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
 .element-call-close {
 	position: absolute;
 	top: 10px;
