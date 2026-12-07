@@ -45,7 +45,7 @@ export const consultantCaseHandoverTour: TourDefinition = {
 		},
 		{
 			id: 'offer',
-			target: 'session-supervisor-add',
+			target: 'case-handover-offer-trigger',
 			placement: 'bottom',
 			optional: true,
 			titleKey: 'tour.caseHandover.step.offer.title',

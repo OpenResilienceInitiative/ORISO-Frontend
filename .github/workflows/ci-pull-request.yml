@@ -18,8 +18,8 @@ jobs:
     validate:
         name: lint, type-check, test, build and Docker validation
         runs-on: ubuntu-latest
-        # Same frontend validation as the feature-branch build (unit tests ~16 min).
-        timeout-minutes: 30
+        # Leave room for frontend validation plus the Docker scan and cleanup.
+        timeout-minutes: 40
         permissions:
             contents: read
 

@@ -3907,6 +3907,16 @@ $cal-new-pill-hover: #4b4f51;
 	line-height: 18px;
 }
 
+// Frank 2026-12-04: "Der Termin endet am nächsten Tag. Stimmt das?" after
+// the first save; the primary button answers it.
+.calendarDialog__question {
+	margin: 0;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+}
+
 // FE#2494: the given colleague (the supervisor of a Supervision room) in
 // place of the choice: a label over the name, like a read-only field.
 .calendarDialog__fixedColleague {

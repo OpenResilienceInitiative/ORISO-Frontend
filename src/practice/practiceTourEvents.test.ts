@@ -21,6 +21,7 @@ describe('practice tour events', () => {
 			circleUpdated: 'practice:circle-updated',
 			circleStopped: 'practice:circle-stopped',
 			liveChatAvailable: 'practice:live-chat-available',
+			liveChatSidebarEnabled: 'practice:live-chat-sidebar-enabled',
 			liveChatEnded: 'practice:live-chat-ended',
 			calendarAppointmentCreated: 'practice:calendar-appointment-created',
 			calendarInvitationCreated: 'practice:calendar-invitation-created',

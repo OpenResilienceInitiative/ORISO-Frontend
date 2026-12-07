@@ -99,6 +99,34 @@ describe('smartMoreAction (#2744)', () => {
 		).toBeNull();
 	});
 
+	it('does not offer the page the person is already on', () => {
+		expect(
+			smartMoreAction({
+				isConsultant: false,
+				...none,
+				newActivity: 1,
+				pathname: '/notifications'
+			})
+		).toBeNull();
+		expect(
+			smartMoreAction({
+				isConsultant: true,
+				...none,
+				openEnquiries: 2,
+				newActivity: 1,
+				pathname: '/sessions/consultant/sessionPreview/42'
+			})?.to
+		).toBe('/notifications');
+		expect(
+			smartMoreAction({
+				isConsultant: false,
+				...none,
+				newActivity: 1,
+				pathname: '/notifications-archive'
+			})?.to
+		).toBe('/notifications');
+	});
+
 	it('shows no button when nothing waits', () => {
 		expect(smartMoreAction({ isConsultant: true, ...none })).toBeNull();
 	});
