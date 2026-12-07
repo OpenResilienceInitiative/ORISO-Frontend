@@ -21,20 +21,30 @@ const SUFFIX_SPAN = 9000;
  * structured `animalLabel`/`name` fields fall back to the full display name so
  * the result is still valid (just possibly truncated).
  */
-export const toRegistrationUsername = (identity: Pseudonym): string => {
+export const toRegistrationUsername = (identity: Pseudonym): string =>
+	`${usernameBase(identity)}_${Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN)}`;
+
+/** Whether `username` is a suggestion {@link toRegistrationUsername} makes for `identity`. */
+export const isRegistrationUsernameOf = (
+	identity: Pseudonym,
+	username: string
+): boolean => {
+	const base = usernameBase(identity);
+	return (
+		username.startsWith(`${base}_`) &&
+		/^[1-9]\d{3}$/.test(username.slice(base.length + 1))
+	);
+};
+
+const usernameBase = (identity: Pseudonym): string => {
 	const fromParts = slugify(
 		[identity.animalLabel, identity.name].filter(Boolean).join(' ')
 	);
 	const base = fromParts || slugify(identity.displayName) || 'oriso';
-
-	const suffix = Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN);
-	const suffixText = `_${suffix}`;
-	const maxBaseLength = USERNAME_MAX_LENGTH - suffixText.length;
+	// "_" plus the always four-digit suffix.
+	const maxBaseLength = USERNAME_MAX_LENGTH - 5;
 
 	// Truncate to the budget, then drop any trailing underscore the cut may have
 	// left so we never emit "..._" before the numeric suffix.
-	const trimmedBase =
-		base.slice(0, maxBaseLength).replace(/_+$/, '') || 'oriso';
-
-	return `${trimmedBase}${suffixText}`;
+	return base.slice(0, maxBaseLength).replace(/_+$/, '') || 'oriso';
 };

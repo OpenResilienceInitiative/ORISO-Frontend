@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Route, Routes } from 'react-router-dom';
 import { createStore, Provider as JotaiProvider } from 'jotai';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expectOrdinarySessionCard } from '../../../.storybook/sessionCardContract';
 import { APP_ORISO_FIGMA_URL } from '../storybookDesignLinks';
 // Resolve the lazy session view and composer before the timed interaction.
 // A cold CI shard otherwise compiles both while the exercise is running.
@@ -56,6 +57,7 @@ const LIVE_CHAT_AVAILABILITY =
 	'/service/conversations/consultants/availability';
 
 interface StageArgs {
+	savedUnreadFilter?: boolean;
 	teamDiscussion?: boolean;
 	oneOnOneSupervision?: boolean;
 	supervisionMedia?: 'all' | 'audio' | 'text';
@@ -63,6 +65,8 @@ interface StageArgs {
 	liveChat?: boolean;
 	/** The counsellor moved the availability switch into the menu bar. */
 	liveChatViaSidebar?: boolean;
+	/** Reproduces the explanation rendering where practice is unavailable. */
+	liveChatExplanationOnly?: boolean;
 }
 
 const tenantFlagsFor = ({
@@ -84,6 +88,7 @@ interface RecordedRequest {
 	method: string;
 	url: string;
 	status?: string;
+	stepId?: string;
 }
 
 /** Every request that reached the page's network, in order. */
@@ -151,7 +156,8 @@ const RecordedNetwork = ({ children }: { children: React.ReactNode }) => {
 			requestLog.push({
 				method: request.method,
 				url: request.url,
-				status: saved?.status
+				status: saved?.status,
+				stepId: saved?.currentStepId
 			});
 			// The counsellor is really NOT available; only the read is answered.
 			if (
@@ -223,6 +229,8 @@ const PracticeFlowStage = ({
 	teamDiscussion = false,
 	liveChat = false,
 	liveChatViaSidebar = false,
+	liveChatExplanationOnly = false,
+	savedUnreadFilter = false,
 	oneOnOneSupervision = true,
 	supervisionMedia = 'all'
 }: StageArgs) => {
@@ -244,10 +252,10 @@ const PracticeFlowStage = ({
 			useOverviewPage: false,
 			releaseToggles: {
 				...config.releaseToggles,
-				enablePracticeArea: true
+				enablePracticeArea: !liveChatExplanationOnly
 			}
 		}),
-		[]
+		[liveChatExplanationOnly]
 	);
 	const routerConfig = useMemo(
 		() => RouterConfigConsultant(settings),
@@ -256,9 +264,12 @@ const PracticeFlowStage = ({
 	const userData = useMemo(
 		() => ({
 			...practiceCounsellorFixture({ isWalkThroughEnabled: false }),
-			liveChatViaSidebar
+			liveChatViaSidebar,
+			uiPreferences: savedUnreadFilter
+				? { listFilter: 'unread' }
+				: undefined
 		}),
-		[liveChatViaSidebar]
+		[liveChatViaSidebar, savedUnreadFilter]
 	);
 
 	return (
@@ -389,7 +400,7 @@ const storageSnapshot = () =>
 		}).sort()
 	);
 
-// Fail at the stalled UI action before the whole story reaches its 15s limit.
+// Give stalled UI actions a shorter wait than the full walkthrough.
 const SLOW = { timeout: 5000 };
 
 /** The tour tooltip of the step on screen. */
@@ -515,7 +526,17 @@ const expectIsolated = async (
 		)
 	).toEqual([]);
 	await expect(realMatrixWrites).toEqual([]);
-	await expect(storageSnapshot()).toEqual(storageBefore);
+	const storageAfter = storageSnapshot();
+	await expect(
+		storageAfter,
+		`Unexpected storage keys: ${storageAfter
+			.flatMap((entries, i) =>
+				entries
+					.filter((entry) => !storageBefore[i].includes(entry))
+					.map((entry) => entry.split('=')[0])
+			)
+			.join(', ')}`
+	).toEqual(storageBefore);
 };
 
 const expectExited = async (
@@ -711,6 +732,112 @@ export const Introduction: Story = {
 		}
 	},
 	play: introduction
+};
+
+const startMailCounsellingFromHelp = async (
+	canvas: ReturnType<typeof within>
+) => {
+	const card = (
+		await canvas.findByRole('heading', { name: 'Mail-Beratung' }, SLOW)
+	).closest('li')!;
+	await clickWhereVisible(
+		within(card).getByRole('button', { name: 'Starten' }),
+		'Mail-Beratung · Starten'
+	);
+	await expectStep(1, 4);
+	await expect(getPracticeSnapshot().status).toBe('active');
+};
+
+const openMailEnquiry = async () => {
+	await clickWhereVisible(await target('enquiry-list-item'), 'Übungsanfrage');
+	await expectStep(2, 4);
+};
+
+const acceptMailEnquiry = async () => {
+	await clickWhereVisible(
+		await target('enquiry-accept-button'),
+		'Anfrage annehmen'
+	);
+	await expectStep(3, 4);
+};
+
+export const MailCounsellingIncoming: Story = {
+	name: 'Mail-Beratung · incoming enquiry',
+	play: async ({ canvas }) => {
+		await startMailCounsellingFromHelp(canvas);
+		await expect(await target('enquiry-list-item')).toHaveTextContent(
+			'Sam Muster (Übung)'
+		);
+	}
+};
+
+export const MailCounsellingAccept: Story = {
+	name: 'Mail-Beratung · read and accept',
+	play: async ({ canvas }) => {
+		await startMailCounsellingFromHelp(canvas);
+		await openMailEnquiry();
+		await expectHitTarget(
+			await target('enquiry-accept-button'),
+			'Anfrage annehmen'
+		);
+	}
+};
+
+export const MailCounsellingReply: Story = {
+	name: 'Mail-Beratung · write a reply',
+	play: async ({ canvas }) => {
+		await startMailCounsellingFromHelp(canvas);
+		await openMailEnquiry();
+		await acceptMailEnquiry();
+		await expect(
+			within(await tooltip()).queryByRole('button', { name: 'Zurück' })
+		).toBeNull();
+		await expect(await target('session-composer')).toBeVisible();
+	}
+};
+
+export const MailCounselling: Story = {
+	name: 'Mail-Beratung · sent message and answer',
+	play: async ({ canvas }) => {
+		await startMailCounsellingFromHelp(canvas);
+		await openMailEnquiry();
+		await acceptMailEnquiry();
+		const mainPane = () =>
+			document.querySelector<HTMLElement>('.chatStage__mainPane')!;
+		const reply = 'Hallo Sam, danke für Ihre Nachricht.';
+		await sendReplyWhereVisible(mainPane(), reply);
+		await expectStep(4, 4);
+		await waitFor(() => {
+			const conversation = within(mainPane());
+			expect(conversation.getByText(reply)).toBeVisible();
+			expect(
+				conversation.getByText(/Vielen Dank für Ihre Antwort/)
+			).toBeVisible();
+		}, SLOW);
+		await expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
+	}
+};
+
+export const MailCounsellingSkip: Story = {
+	name: 'Mail-Beratung · back to the list and skip',
+	play: async ({ canvas }) => {
+		const storageBefore = storageSnapshot();
+		await startMailCounsellingFromHelp(canvas);
+		await openMailEnquiry();
+		await nextWhereVisible('Zurück');
+		await expectStep(1, 4);
+		await nextWhereVisible('Schritt überspringen');
+		await waitFor(async () => {
+			expect(
+				within(await tooltip()).getByText(/jederzeit erneut starten/)
+			).toBeVisible();
+		}, SLOW);
+		await expect(
+			screen.queryByText(/Vielen Dank für Ihre Antwort/)
+		).toBeNull();
+		await nextWhereVisible('Fertig');
+		await expectExited(canvas, storageBefore);
+	}
 };
 
 export const IntroductionWithTeamDiscussion: Story = {
@@ -1307,16 +1434,17 @@ const liveChatStorage = () =>
 		.sort();
 
 /**
- * FE#2545: the practice Live-Chat tour, started from its Help card. The
- * availability step points at the control the counsellor uses: the settings
- * switch, or the rail toggle with the "via sidebar" preference.
+ * The Live-Chat tour starts at the profile switch and lets the counsellor
+ * try placing it in the rail after the chat.
  */
 const practiseLiveChat =
-	(
-		availabilityControl: () => Promise<HTMLElement>
-	): NonNullable<Story['play']> =>
+	({
+		skipEndConfirmation = false,
+		skipSidebar = false,
+		stopAtSidebar = false
+	} = {}): NonNullable<Story['play']> =>
 	async ({ canvas, step }) => {
-		const of = 8;
+		const of = 10;
 		const storageBefore = storageSnapshot();
 		const liveChatBefore = liveChatStorage();
 		await step('Start the Live-Chat tour from its Help card', async () => {
@@ -1340,14 +1468,18 @@ const practiseLiveChat =
 				const tourAnchor = document.querySelector<HTMLElement>(
 					'[data-tour-target="livechat-availability-control"]'
 				)!;
-				const control = await availabilityControl();
-				// The anchor is the control, or sits inside it (the rail button).
-				const anchoredOnControl =
-					tourAnchor.contains(control) ||
-					control.contains(tourAnchor);
-				await expect(anchoredOnControl).toBe(true);
-				// Practice starts "off", like the real state here.
+				const control = await screen.findByRole(
+					'switch',
+					{ name: 'Bin verfügbar' },
+					SLOW
+				);
+				await expect(tourAnchor.contains(control)).toBe(true);
 				await expect(control).not.toBeChecked();
+				await expect(
+					document.querySelector(
+						'[data-tour-target="livechat-availability-toggle"]'
+					)
+				).toBeNull();
 				await userEvent.click(control);
 			}
 		);
@@ -1397,22 +1529,26 @@ const practiseLiveChat =
 						return row!;
 					}, SLOW)
 				);
-				const overlay = () =>
-					waitFor(() => {
-						const element =
-							document.querySelector<HTMLElement>(
-								'#overlay .overlay'
-							);
-						expect(element).not.toBeNull();
-						return element!;
-					}, SLOW);
-				await userEvent.click(
-					within(await overlay()).getByRole('button', {
-						name: 'Chat beenden'
-					})
+				const confirm = await screen.findByRole(
+					'button',
+					{ name: 'Chat beenden' },
+					SLOW
 				);
+				if (skipEndConfirmation) {
+					const skip = within(await tooltip()).getByRole('button', {
+						name: 'Schritt überspringen'
+					});
+					await expectHitTarget(skip, 'Schritt überspringen');
+					await tabTo(skip);
+					await userEvent.keyboard('{Enter}');
+					await waitFor(() =>
+						expect(confirm).not.toBeInTheDocument()
+					);
+					return;
+				}
+				await userEvent.click(confirm);
 				await userEvent.click(
-					await within(await overlay()).findByRole(
+					await screen.findByRole(
 						'button',
 						{ name: 'Zurück zu den Chats' },
 						SLOW
@@ -1421,9 +1557,51 @@ const practiseLiveChat =
 			}
 		);
 		await step(
+			'8: Optionally try moving the switch into the menu bar',
+			async () => {
+				await expectStep(8, of);
+				const preference = await screen.findByRole(
+					'checkbox',
+					{
+						name: 'Live-Chat über die Menüleiste schalten'
+					},
+					SLOW
+				);
+				await expect(preference).toBeEnabled();
+				await expect(preference).not.toBeChecked();
+				if (stopAtSidebar) return;
+				if (skipSidebar) {
+					await userEvent.click(
+						within(await tooltip()).getByRole('button', {
+							name: 'Schritt überspringen'
+						})
+					);
+					return;
+				}
+				await userEvent.click(preference);
+				await expect(preference).toBeChecked();
+				await expect(
+					screen.getByRole('switch', { name: 'Bin verfügbar' })
+				).toBeDisabled();
+			}
+		);
+		if (stopAtSidebar) return;
+		if (!skipSidebar) {
+			await step(
+				'9: See the availability switch in the menu bar',
+				async () => {
+					await expectStep(9, of);
+					await expect(
+						await target('livechat-availability-toggle')
+					).toBeChecked();
+					await next();
+				}
+			);
+		}
+		await step(
 			`${of}: Finish and return to Help without outbound writes`,
 			async () => {
-				await expectStep(of, of);
+				await expectStep(skipSidebar ? 9 : of, skipSidebar ? 9 : of);
 				await expect(
 					getPracticeNetworkGuard()?.blockedRequests
 				).toEqual([]);
@@ -1452,9 +1630,7 @@ export const LiveChatWithProfileSwitch: Story = {
 			}
 		}
 	},
-	play: practiseLiveChat(() =>
-		screen.findByRole('switch', { name: 'Bin verfügbar' }, SLOW)
-	)
+	play: practiseLiveChat()
 };
 
 export const LiveChatWithSidebarToggle: Story = {
@@ -1463,11 +1639,74 @@ export const LiveChatWithSidebarToggle: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'The same practice run for a counsellor who moved the availability switch into the menu bar: the rail toggle is the control, the settings switch only mirrors it. Nothing reaches the real availability, heartbeat or browser storage.'
+				story: 'Starts with the profile switch even if the counsellor already uses the rail outside practice. The exercise can then place it in the menu bar temporarily.'
 			}
 		}
 	},
-	play: practiseLiveChat(() => target('livechat-availability-toggle'))
+	play: practiseLiveChat()
+};
+
+export const LiveChatSkipOpenConfirmation: Story = {
+	...LiveChatWithProfileSwitch,
+	name: 'Live chat · skip the open end confirmation by keyboard',
+	play: practiseLiveChat({ skipEndConfirmation: true, skipSidebar: true })
+};
+
+export const LiveChatSidebarPreference: Story = {
+	...LiveChatWithProfileSwitch,
+	name: 'Live chat · optional menu-bar preference',
+	play: practiseLiveChat({ stopAtSidebar: true })
+};
+
+export const LiveChatExplanationSidebarPreference: Story = {
+	name: 'Live chat explanation · optional menu-bar preference',
+	args: { liveChat: true, liveChatExplanationOnly: true },
+	beforeEach: () => {
+		realReadsAnswerEmpty = true;
+		return () => {
+			realReadsAnswerEmpty = false;
+		};
+	},
+	play: async ({ canvas }) => {
+		const card = (
+			await canvas.findByRole('heading', { name: 'Live-Chat' }, SLOW)
+		).closest('li')!;
+		await userEvent.click(
+			within(card).getByRole('button', { name: 'Starten' })
+		);
+		await next();
+		await expect(
+			await screen.findByRole('switch', { name: 'Bin verfügbar' }, SLOW)
+		).toBeDisabled();
+		await waitFor(async () => {
+			await expect(await tooltip()).toHaveTextContent(
+				'In diesem Rundgang ist die Einstellung nur zur Ansicht.'
+			);
+		}, SLOW);
+		await next();
+		await screen.findByRole('heading', { name: 'Chat beenden' }, SLOW);
+		await next();
+		await expect(await target('livechat-sidebar-preference')).toBeVisible();
+		await expect(
+			await screen.findByRole(
+				'checkbox',
+				{
+					name: 'Live-Chat über die Menüleiste schalten'
+				},
+				SLOW
+			)
+		).toBeDisabled();
+		await waitFor(async () => {
+			await expect(
+				within(await tooltip()).getByRole('heading', {
+					name: 'Schalter in der Menüleiste'
+				})
+			).toBeVisible();
+			await expect(await tooltip()).toHaveTextContent(
+				'In diesem Rundgang ist die Einstellung nur zur Ansicht.'
+			);
+		}, SLOW);
+	}
 };
 
 /** A dialog of the calendar, by its test id. */
@@ -1486,13 +1725,18 @@ const calendarDialog = async (testId: string): Promise<HTMLElement> => {
  * "Neu" on the real calendar: the practice conversation, optionally with
  * "Weitere Personen per Link einladen", saved with the dialog's own button.
  */
-const enterPracticeAppointment = async (inviteOthers = false) => {
-	await userEvent.click(await target('calendar-create'));
-	const dialog = await calendarDialog('calendar-appointment-dialog');
-	await userEvent.click(within(dialog).getByRole('combobox'));
+const selectPracticeCalendarConversation = async (dialog: HTMLElement) => {
+	const picker = within(dialog).getByRole('combobox');
+	if (picker.getAttribute('aria-expanded') !== 'true')
+		await userEvent.click(picker);
 	// The practice advice seeker is the only conversation.
 	const [conversation] = await screen.findAllByRole('option', {}, SLOW);
 	await userEvent.click(conversation);
+};
+
+const enterPracticeAppointment = async (inviteOthers = false) => {
+	const dialog = await calendarDialog('calendar-appointment-dialog');
+	if (inviteOthers) await selectPracticeCalendarConversation(dialog);
 	if (inviteOthers)
 		await userEvent.click(
 			within(dialog).getByRole('switch', {
@@ -1523,7 +1767,7 @@ export const Calendar: Story = {
 		}
 	},
 	play: async ({ canvas, step }) => {
-		const of = 12;
+		const of = 18;
 		const storageBefore = storageSnapshot();
 		// The navigation's own real reads before the start are not practice.
 		let practiceStart = 0;
@@ -1543,19 +1787,55 @@ export const Calendar: Story = {
 			await expect(getPracticeSnapshot().status).toBe('active');
 			await next();
 		});
-		await step('2: See the panel', async () => {
+		await step('2: Open Meine Termine from the navigation', async () => {
 			await expectStep(2, of);
-			await target('calendar-create');
+			await userEvent.click(await target('nav-calendar'));
+		});
+		await step('3: See the panel', async () => {
+			await expectStep(3, of);
+			await target('calendar-view-switch');
 			await next();
 		});
-		await step('3: Enter an appointment', async () => {
-			await expectStep(3, of);
+		await step('4: Open the New entry form', async () => {
+			await expectStep(4, of);
+			await userEvent.click(await target('calendar-create'));
+		});
+		await step('5–7: Choose the recipient, time and format', async () => {
+			await expectStep(5, of);
+			const dialog = await calendarDialog('calendar-appointment-dialog');
+			await selectPracticeCalendarConversation(dialog);
+			await expect(
+				within(dialog).getByTestId('calendar-appointment-save')
+			).toBeDisabled();
+			await next();
+			await expectStep(6, of);
+			await target('calendar-appointment-time');
+			await next();
+			await expectStep(7, of);
+			await userEvent.click(
+				within(await target('calendar-appointment-kind')).getByRole(
+					'button',
+					{ name: 'Video' }
+				)
+			);
+			await next();
+		});
+		await step('8: Add the practice appointment', async () => {
+			await expectStep(8, of);
+			const dialog = await calendarDialog('calendar-appointment-dialog');
+			const add = within(dialog).getByTestId('calendar-appointment-save');
+			await expect(add).toHaveTextContent('Anlegen');
+			await waitFor(() => expect(add).toHaveFocus(), SLOW);
+			await expect(within(dialog).getByRole('combobox')).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
 			await enterPracticeAppointment();
 		});
 		await step(
-			"4: Watch the call on the advice seeker's phone",
+			"9: Watch the call on the advice seeker's phone",
 			async () => {
-				await expectStep(4, of);
+				await expectStep(9, of);
 				await userEvent.click(
 					await screen.findByTestId('tour-perspective-open', {}, SLOW)
 				);
@@ -1584,8 +1864,10 @@ export const Calendar: Story = {
 				await next();
 			}
 		);
-		await step('5: Enter one with a Terminlink', async () => {
-			await expectStep(5, of);
+		await step('10–11: Enter one with a Terminlink', async () => {
+			await expectStep(10, of);
+			await userEvent.click(await target('calendar-create'));
+			await expectStep(11, of);
 			await enterPracticeAppointment(true);
 			const share = await calendarDialog('direct-link-share-dialog');
 			// The dialog fades in: the field exists before it shows. Wait
@@ -1598,8 +1880,8 @@ export const Calendar: Story = {
 				within(share).getByRole('button', { name: 'Schließen' })
 			);
 		});
-		await step('6: Cancel one from "Als Nächstes"', async () => {
-			await expectStep(6, of);
+		await step('12: Cancel one from "Als Nächstes"', async () => {
+			await expectStep(12, of);
 			await target('calendar-upcoming');
 			const row = await waitFor(() => {
 				const found = document.querySelector<HTMLElement>(
@@ -1622,8 +1904,8 @@ export const Calendar: Story = {
 				await screen.findByTestId('calendar-cancel-confirm', {}, SLOW)
 			);
 		});
-		await step('7: Enter a Sperrzeit', async () => {
-			await expectStep(7, of);
+		await step('13: Enter a Sperrzeit', async () => {
+			await expectStep(13, of);
 			await userEvent.click(await target('calendar-create'));
 			await userEvent.click(
 				await screen.findByRole('tab', { name: 'Sperrzeit' }, SLOW)
@@ -1633,8 +1915,8 @@ export const Calendar: Story = {
 				within(dialog).getByTestId('calendar-blocker-save')
 			);
 		});
-		await step('8: Set a lunch break', async () => {
-			await expectStep(8, of);
+		await step('14: Set a lunch break', async () => {
+			await expectStep(14, of);
 			await userEvent.click(await target('calendar-settings'));
 			await userEvent.click(
 				await screen.findByText('Arbeitszeit festlegen', {}, SLOW)
@@ -1650,8 +1932,8 @@ export const Calendar: Story = {
 				within(dialog).getByTestId('calendar-working-hours-save')
 			);
 		});
-		await step('9: Enter an absence', async () => {
-			await expectStep(9, of);
+		await step('15: Enter an absence', async () => {
+			await expectStep(15, of);
 			await userEvent.click(await target('calendar-create'));
 			await userEvent.click(
 				await screen.findByRole('tab', { name: 'Abwesenheit' }, SLOW)
@@ -1661,8 +1943,8 @@ export const Calendar: Story = {
 				within(dialog).getByTestId('calendar-absence-save')
 			);
 		});
-		await step('10: Switch to the week view', async () => {
-			await expectStep(10, of);
+		await step('16: Switch to the week view', async () => {
+			await expectStep(16, of);
 			await target('calendar-view-switch');
 			const viewSwitch = document.querySelector<HTMLElement>(
 				'[data-tour-target="calendar-view-switch"]'
@@ -1687,9 +1969,9 @@ export const Calendar: Story = {
 			await next();
 		});
 		await step(
-			'11: Switch automatic confirmation on in the Sprechstunden',
+			'17: Switch automatic confirmation on in the Sprechstunden',
 			async () => {
-				await expectStep(11, of);
+				await expectStep(17, of);
 				await userEvent.click(await target('calendar-settings'));
 				await userEvent.click(
 					await screen.findByText('Sprechstunden', {}, SLOW)
@@ -1746,6 +2028,189 @@ const sessionMenuRow = (dataCy: string) =>
 		expect(row).not.toBeNull();
 		return row!;
 	}, SLOW);
+
+export const CalendarSkipAppointment: Story = {
+	name: 'Kalender · skip to blocking time',
+	play: async ({ canvas, userEvent }) => {
+		const card = (
+			await canvas.findByRole('heading', { name: 'Kalender' }, SLOW)
+		).closest('li')!;
+		await userEvent.click(
+			within(card).getByRole('button', { name: 'Starten' })
+		);
+		await expectStep(1, 18);
+		await next();
+		await expectStep(2, 18);
+		await userEvent.click(await target('nav-calendar'));
+		await expectStep(3, 18);
+		await next();
+		await expectStep(4, 18);
+		await clickWhereVisible(await target('calendar-create'), 'Neu');
+		await screen.findByTestId('calendar-appointment-dialog', {}, SLOW);
+		await expectStep(5, 18);
+		await clickWhereVisible(
+			within(await tooltip()).getByRole('button', {
+				name: 'Schritt überspringen'
+			}),
+			'Schritt überspringen'
+		);
+		await expectStep(6, 11);
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByTestId('calendar-appointment-dialog')
+				).toBeNull(),
+			SLOW
+		);
+		const blockerStep = within(await tooltip());
+		await waitFor(
+			() =>
+				expect(
+					blockerStep.getByRole('heading', { name: /Sperrzeit/ })
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
+	}
+};
+
+const startCalendarFromHelp = async () => {
+	const heading = await screen.findByRole(
+		'heading',
+		{ name: 'Kalender' },
+		SLOW
+	);
+	await userEvent.click(
+		within(heading.closest('li')!).getByRole('button', { name: 'Starten' })
+	);
+	await expectStep(1, 18);
+	await next();
+	await expectStep(2, 18);
+};
+
+export const CalendarNavigation: Story = {
+	name: 'Kalender · Meine Termine finden',
+	play: async () => {
+		await startCalendarFromHelp();
+		await expect(await target('nav-calendar')).toBeVisible();
+	}
+};
+
+export const CalendarSkipOpenDialogs: Story = {
+	name: 'Kalender · geöffnete Dialoge mit der Tastatur überspringen',
+	play: async () => {
+		const pressTourButton = async (name: string) => {
+			const button = within(await tooltip()).getByRole('button', {
+				name
+			});
+			await tabTo(button);
+			await userEvent.keyboard('{Enter}');
+		};
+		const skip = () => pressTourButton('Schritt überspringen');
+		const expectClosed = async (testId: string) => {
+			await waitFor(
+				() => expect(screen.queryByTestId(testId)).toBeNull(),
+				SLOW
+			);
+		};
+		const openWorkingHours = async () => {
+			await userEvent.click(await target('calendar-settings'));
+			await userEvent.click(
+				await screen.findByText('Arbeitszeit festlegen', {}, SLOW)
+			);
+			await calendarDialog('calendar-working-hours-dialog');
+		};
+
+		await startCalendarFromHelp();
+		await userEvent.click(await target('nav-calendar'));
+		await expectStep(3, 18);
+		await next();
+		await expectStep(4, 18);
+		await userEvent.click(await target('calendar-create'));
+		await expectStep(5, 18);
+		await selectPracticeCalendarConversation(
+			await calendarDialog('calendar-appointment-dialog')
+		);
+		await next();
+		await expectStep(6, 18);
+		await next();
+		await expectStep(7, 18);
+		await next();
+		await expectStep(8, 18);
+		await enterPracticeAppointment();
+		await expectStep(9, 18);
+		await next();
+		await expectStep(10, 18);
+		await skip();
+		await expectStep(11, 17);
+		await userEvent.click(
+			await waitFor(() => {
+				const row = document.querySelector<HTMLElement>(
+					'[data-tour-target="calendar-upcoming"] [data-cy^="calendar-upcoming-practice-appointment-"]'
+				);
+				expect(row).not.toBeNull();
+				return row!;
+			}, SLOW)
+		);
+		await userEvent.click(await sessionMenuRow('calendar-entry-cancel'));
+		await calendarDialog('calendar-cancel-dialog');
+		await skip();
+		await expectClosed('calendar-cancel-dialog');
+		await expectStep(12, 17);
+		await skip();
+		await expectStep(13, 17);
+		await openWorkingHours();
+		await pressTourButton('Zurück');
+		await expectClosed('calendar-working-hours-dialog');
+		await expectStep(12, 17);
+		await skip();
+		await expectStep(13, 17);
+		await openWorkingHours();
+		await skip();
+		await expectClosed('calendar-working-hours-dialog');
+		await expectStep(14, 17);
+		await skip();
+		await expectStep(15, 17);
+		await next();
+		await expectStep(16, 17);
+		await userEvent.click(await target('calendar-settings'));
+		await userEvent.click(
+			await screen.findByText('Sprechstunden', {}, SLOW)
+		);
+		await calendarDialog('calendar-consultation-hours-dialog');
+		await skip();
+		await expectClosed('calendar-consultation-hours-dialog');
+		await expectStep(17, 17);
+		await expect(getPracticeNetworkGuard()?.blockedRequests).toEqual([]);
+	}
+};
+
+const expectCalendarWidthHint = async (hint: RegExp) => {
+	const heading = await screen.findByRole(
+		'heading',
+		{ name: 'Kalender' },
+		SLOW
+	);
+	const card = heading.closest('li')!;
+	card.scrollIntoView({ block: 'nearest', inline: 'center' });
+	await expect(within(card).getByText(hint)).toBeVisible();
+	await expect(
+		within(card).getByRole('button', { name: 'Starten' })
+	).toBeDisabled();
+	await expect(getPracticeSnapshot().status).toBe('inactive');
+};
+
+export const CalendarCompact: Story = {
+	name: 'Kalender · Hinweis im schmalen Fenster',
+	globals: { viewport: { value: 'tablet820', isRotated: false } },
+	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
+};
+
+export const CalendarPhone: Story = {
+	name: 'Kalender · Hinweis auf dem Handy',
+	globals: { viewport: { value: 'phone390', isRotated: false } },
+	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
+};
 
 export const TeamDiscussion: Story = {
 	name: 'Teamberatung · desktop',
@@ -1914,6 +2379,352 @@ const clickInPlace = async (control: HTMLElement, name: string) => {
 /** An anchor `target` has already waited for. */
 const anchorNow = (name: string) =>
 	document.querySelector<HTMLElement>(`[data-tour-target="${name}"]`)!;
+
+const handoverCard = async (canvas: ReturnType<typeof within>) =>
+	(
+		await canvas.findByRole('heading', { name: 'Fälle übergeben' }, SLOW)
+	).closest('li')!;
+
+const handoverStepCount = 8;
+
+const startHandover = async (
+	canvas: ReturnType<typeof within>,
+	action: 'Starten' | 'Nochmal starten' = 'Starten'
+) => {
+	const card = within(await handoverCard(canvas));
+	const button = await card.findByRole('button', { name: action }, SLOW);
+	await clickWhereVisible(button, `Fälle übergeben · ${action}`);
+	await expectStep(1, handoverStepCount);
+	await expect(getPracticeSnapshot().status).toBe('active');
+	await nextWhereVisible();
+	await expectStep(2, handoverStepCount);
+};
+
+const handoverOfferTrigger = async () => {
+	await target('case-handover-offer-trigger');
+	return screen.getByRole('button', { name: 'Hinzufügen oder übergeben' });
+};
+
+const openHandoverOffer = async () => {
+	await clickInPlace(
+		await handoverOfferTrigger(),
+		'Hinzufügen oder übergeben'
+	);
+	await clickInPlace(
+		await screen.findByRole(
+			'menuitem',
+			{ name: /^Beratung übergeben/ },
+			SLOW
+		),
+		'Beratung übergeben'
+	);
+};
+
+const selectHandoverRecipient = async (dialog: ReturnType<typeof within>) => {
+	const recipient = dialog.getByRole('combobox');
+	await userEvent.click(recipient);
+	await screen.findByRole('option', { name: /Alex \(Übung\)/ }, SLOW);
+	await userEvent.keyboard('{ArrowDown}{Enter}');
+	await expect(recipient).toHaveValue('Alex (Übung)');
+};
+
+export const HandoverFirstAction: Story = {
+	name: 'Fälle übergeben · first action',
+	play: async ({ canvas }) => {
+		await startHandover(canvas);
+		await waitFor(async () => {
+			expect(
+				within(await tooltip()).getByRole('heading', {
+					name: 'Eigene Beratung übergeben'
+				})
+			).toBeVisible();
+		}, SLOW);
+		await expectHitTarget(
+			await handoverOfferTrigger(),
+			'Hinzufügen oder übergeben'
+		);
+	}
+};
+
+const expectSavedUnreadFilterRestored = async () => {
+	realReadsAnswerEmpty = true;
+	try {
+		const mailbox = await waitFor(() => {
+			const link = document.querySelector<HTMLElement>(
+				'a[href="/sessions/consultant/sessionView"]'
+			);
+			expect(link).not.toBeNull();
+			return link!;
+		}, SLOW);
+		await clickWhereVisible(mailbox, 'Open the real mailbox');
+		await expect(
+			await screen.findByRole(
+				'button',
+				{ name: /^Ungelesen/, pressed: true },
+				SLOW
+			)
+		).toBeVisible();
+	} finally {
+		realReadsAnswerEmpty = false;
+	}
+};
+
+export const HandOverCases: Story = {
+	name: 'Fälle übergeben · desktop',
+	parameters: {
+		docs: {
+			description: {
+				story: 'From Help → Rundgänge, offer the practice case to Alex, then find Alex’s case and request access. The real controls operate on fictional cases, and only the tour progress reaches the server.'
+			}
+		}
+	},
+	play: async ({ args, canvas, step, parameters }) => {
+		const of = handoverStepCount;
+		const storageBefore = storageSnapshot();
+		await step('1: Start Fälle übergeben from Help', () =>
+			startHandover(canvas)
+		);
+		await step('2: Offer the case to Alex', async () => {
+			await openHandoverOffer();
+			const dialog = within(
+				await screen.findByTestId('supervisor-dialog', {}, SLOW)
+			);
+			await selectHandoverRecipient(dialog);
+			await userEvent.click(
+				within(
+					dialog.getByTestId('supervisor-dialog-reason')
+				).getByRole('button', { name: 'Geplant abwesend' })
+			);
+			const confirm = dialog.getByRole('button', {
+				name: 'Übergabe anbieten'
+			});
+			await expect(confirm).toBeEnabled();
+			await userEvent.click(confirm);
+		});
+		await step(
+			'3: Confirm the offer is open, then close the dialog',
+			async () => {
+				await expectStep(3, of);
+				const dialog = within(
+					await screen.findByTestId(
+						'case-handover-state-dialog',
+						{},
+						SLOW
+					)
+				);
+				await waitFor(
+					() =>
+						expect(
+							dialog.getByRole('button', {
+								name: 'Angebot zurückziehen'
+							})
+						).toBeVisible(),
+					SLOW
+				);
+				await clickInPlace(
+					dialog
+						.getAllByRole('button', { name: 'Schließen' })
+						.at(-1)!,
+					'Close handover offer'
+				);
+				await nextWhereVisible();
+			}
+		);
+		await step('4: Search for Alex and apply the result', async () => {
+			await expectStep(4, of);
+			if (args.savedUnreadFilter) {
+				await expect(
+					await screen.findByRole(
+						'button',
+						{ name: /^Ungelesen/, pressed: false },
+						SLOW
+					)
+				).toBeVisible();
+			}
+			const search = within(await target('sessions-search'));
+			await userEvent.type(
+				await search.findByRole('searchbox', {}, SLOW),
+				'Alex'
+			);
+			await clickInPlace(
+				await screen.findByRole(
+					'button',
+					{ name: 'Auswahl bestätigen' },
+					SLOW
+				),
+				'Apply colleague search'
+			);
+		});
+		await step(
+			'5: Return from the existing result and select Alex’s case',
+			async () => {
+				await expectStep(5, of);
+				const searchCompletions = () =>
+					requestLog.filter(({ stepId }) => stepId === 'search')
+						.length;
+				await waitFor(() => expect(searchCompletions()).toBe(1), SLOW);
+				await nextWhereVisible('Zurück');
+				await waitFor(() => expect(searchCompletions()).toBe(2), SLOW);
+				await expectStep(5, of);
+				const action = within(
+					await target('case-handover-request-access')
+				);
+				await clickInPlace(
+					action.getByRole('checkbox', {
+						name: 'Fall auswählen'
+					}),
+					'Select Alex’s case'
+				);
+			}
+		);
+		await step('6: Select a reason, explain it and submit', async () => {
+			await expectStep(6, of);
+			const selectedCase = screen.getByRole('checkbox', {
+				name: 'Fall auswählen',
+				checked: true
+			});
+			const card = selectedCase.closest<HTMLElement>(
+				'[data-cy="session-list-item"]'
+			);
+			await expect(card).not.toBeNull();
+			await expectOrdinarySessionCard(card!);
+			const curtain = within(await target('case-handover-curtain'));
+
+			await clickInPlace(
+				await curtain.findByRole(
+					'radio',
+					{ name: 'Geplant abwesend' },
+					SLOW
+				),
+				'Access request reason'
+			);
+			await userEvent.type(
+				await curtain.findByRole('textbox', {}, SLOW),
+				'Ich vertrete Alex in dieser Woche.'
+			);
+			if (parameters.showAccessForm) return;
+			await clickInPlace(
+				curtain.getByRole('button', { name: 'Zugriff anfragen' }),
+				'Submit access request'
+			);
+			await expect(
+				await screen.findByText('Angefragt', {}, SLOW)
+			).toBeVisible();
+		});
+		if (parameters.showAccessForm) return;
+		await step('7: See where to follow the request', async () => {
+			await expectStep(7, of);
+			await nextWhereVisible();
+		});
+		await step('8: Complete the exercise and return to Help', async () => {
+			await expectStep(8, of);
+			await expect(getPracticeNetworkGuard()?.blockedRequests).toEqual(
+				[]
+			);
+			await nextWhereVisible('Fertig');
+			await expectExited(canvas, storageBefore);
+			await expect(
+				requestLog.filter(({ url }) => url.includes('case-handover'))
+			).toEqual([]);
+			if (args.savedUnreadFilter) await expectSavedUnreadFilterRestored();
+		});
+	}
+};
+
+export const HandOverCasesWithoutSupervision: Story = {
+	...HandOverCases,
+	name: 'Fälle übergeben without one-on-one supervision · desktop',
+	args: { oneOnOneSupervision: false, savedUnreadFilter: true }
+};
+
+export const HandOverCasesAccessForm: Story = {
+	...HandOverCasesWithoutSupervision,
+	name: 'Fälle übergeben · access request form',
+	parameters: {
+		...HandOverCases.parameters,
+		showAccessForm: true
+	}
+};
+
+export const HandoverPhone: Story = {
+	name: 'Fälle übergeben · Erklärung am Handy',
+	globals: { viewport: { value: 'phone390', isRotated: false } },
+	play: async ({ canvas }) => {
+		const card = within(await handoverCard(canvas));
+		await clickWhereVisible(
+			card.getByRole('button', { name: 'Starten' }),
+			'Fälle übergeben · Starten'
+		);
+		await waitFor(async () => {
+			expect(
+				within(await tooltip()).getByRole('heading', {
+					name: 'Übergabe in zwei Richtungen'
+				})
+			).toBeVisible();
+		}, SLOW);
+		await expect(getPracticeSnapshot().status).toBe('inactive');
+	}
+};
+
+export const HandoverTablet: Story = {
+	...HandoverPhone,
+	name: 'Fälle übergeben · Erklärung am Tablet',
+	globals: { viewport: { value: 'tablet820', isRotated: false } }
+};
+
+export const HandoverSkipAndReplay: Story = {
+	name: 'Fälle übergeben · skip an open offer and replay',
+	args: { savedUnreadFilter: true },
+	play: async ({ canvas }) => {
+		const storageBefore = storageSnapshot();
+		await startHandover(canvas);
+		await openHandoverOffer();
+		const dialog = await screen.findByTestId('supervisor-dialog', {}, SLOW);
+		await selectHandoverRecipient(within(dialog));
+		const skip = within(await tooltip()).getByRole('button', {
+			name: 'Schritt überspringen'
+		});
+		await expectHitTarget(skip, 'Schritt überspringen');
+		await tabTo(skip);
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() => expect(dialog).not.toBeInTheDocument(), SLOW);
+		await expectStep(3, 7);
+		await target('sessions-search');
+		await nextWhereVisible('Schritt überspringen');
+		await expectStep(4, 4);
+		await waitFor(async () => {
+			expect(
+				within(await tooltip()).getByText(/jederzeit erneut starten/)
+			).toBeVisible();
+		}, SLOW);
+		await nextWhereVisible('Fertig');
+		await expectExited(canvas, storageBefore);
+		await startHandover(canvas, 'Nochmal starten');
+		await expect(
+			await screen.findByRole(
+				'button',
+				{ name: /^Ungelesen/, pressed: false },
+				SLOW
+			)
+		).toBeVisible();
+		await openHandoverOffer();
+		const newOffer = within(
+			await screen.findByTestId('supervisor-dialog', {}, SLOW)
+		);
+		await expect(newOffer.getByRole('combobox')).toHaveValue('');
+		await expect(
+			newOffer.getByRole('button', { name: 'Übergabe anbieten' })
+		).toBeDisabled();
+		await clickInPlace(
+			within(await tooltip()).getByRole('button', {
+				name: 'Rundgang schließen'
+			}),
+			'Rundgang schließen'
+		);
+		await expectExited(canvas, storageBefore, 'skipped');
+		await expectSavedUnreadFilterRestored();
+	}
+};
 
 const timelineCards = () =>
 	[
