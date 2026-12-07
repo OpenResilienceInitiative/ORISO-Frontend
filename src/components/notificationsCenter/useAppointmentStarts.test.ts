@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { renderHook, waitFor } from '@testing-library/react';
 import { apiGetSessionAppointments } from '../../api/apiSessionAppointments';
 import {
+	callEventListeners,
+	EVENT_SESSION_TEARDOWN
+} from '../../utils/eventHandler';
+import {
+	loadAppointmentStarts,
 	resetAppointmentStartsCache,
 	useAppointmentStarts
 } from './useAppointmentStarts';
@@ -71,5 +76,62 @@ describe('useAppointmentStarts', () => {
 		await waitFor(() => expect(getAppointments).toHaveBeenCalled());
 		await Promise.resolve();
 		expect(result.current(feed[0] as never)).toBeUndefined();
+	});
+
+	it('loads again when a card about another appointment of the conversation arrives', async () => {
+		getAppointments.mockResolvedValueOnce([
+			{ id: 'a-1', startTime: '2026-12-10T09:00:00Z' }
+		] as never);
+		const first = [card('1', 300, 'a-1')];
+		const { result, rerender } = renderHook(
+			({ feed }) => useAppointmentStarts(feed as never),
+			{ initialProps: { feed: first } }
+		);
+		await waitFor(() =>
+			expect(result.current(first[0] as never)).toBe(
+				'2026-12-10T09:00:00Z'
+			)
+		);
+
+		getAppointments.mockResolvedValueOnce([
+			{ id: 'a-1', startTime: '2026-12-10T09:00:00Z' },
+			{ id: 'a-9', startTime: '2026-12-12T15:30:00Z' }
+		] as never);
+		const second = [...first, card('2', 300, 'a-9')];
+		rerender({ feed: second });
+
+		await waitFor(() =>
+			expect(result.current(second[1] as never)).toBe(
+				'2026-12-12T15:30:00Z'
+			)
+		);
+		expect(getAppointments).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not keep a failed load, so a later request tries again', async () => {
+		getAppointments.mockRejectedValueOnce(new Error('offline'));
+		expect((await loadAppointmentStarts(400, ['a-1'])).size).toBe(0);
+
+		getAppointments.mockResolvedValueOnce([
+			{ id: 'a-1', startTime: '2026-12-10T09:00:00Z' }
+		] as never);
+		expect((await loadAppointmentStarts(400, ['a-1'])).get('a-1')).toBe(
+			'2026-12-10T09:00:00Z'
+		);
+		expect(getAppointments).toHaveBeenCalledTimes(2);
+	});
+
+	it('forgets the loaded times on session teardown', async () => {
+		getAppointments.mockResolvedValue([
+			{ id: 'a-1', startTime: '2026-12-10T09:00:00Z' }
+		] as never);
+		await loadAppointmentStarts(500, ['a-1']);
+		await loadAppointmentStarts(500, ['a-1']);
+		expect(getAppointments).toHaveBeenCalledTimes(1);
+
+		await callEventListeners(EVENT_SESSION_TEARDOWN);
+
+		await loadAppointmentStarts(500, ['a-1']);
+		expect(getAppointments).toHaveBeenCalledTimes(2);
 	});
 });

@@ -70,6 +70,11 @@ describe('absence-cancelled appointment card (ORISO-UserService#1874)', () => {
 				{ day: 'numeric', month: 'long', year: 'numeric' }
 			);
 			expect(withTime.text).toContain(expectedDay);
+			const expectedClock = new Date(START).toLocaleTimeString(
+				language.split('@')[0],
+				{ hour: '2-digit', minute: '2-digit' }
+			);
+			expect(withTime.text).toContain(expectedClock);
 		}
 	);
 

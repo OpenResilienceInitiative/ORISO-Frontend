@@ -4,6 +4,10 @@ import {
 	SessionAppointment
 } from '../../api/apiSessionAppointments';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
+import {
+	addEventListener,
+	EVENT_SESSION_TEARDOWN
+} from '../../utils/eventHandler';
 import { activityEventSessionId } from './activityEvent';
 import { APPOINTMENT_TIME_EVENT_TYPES } from './eventDescriptors/renderEventStrings';
 
@@ -17,15 +21,23 @@ type FeedRow = Pick<
 const EMPTY: Starts = new Map();
 
 /**
- * One request per conversation for the whole page life: several cards of
- * one conversation share it. A failed or forbidden load answers with no
- * times, so the card keeps its wording without a time and is not retried in
- * a loop.
+ * One request per conversation and set of wanted appointments: several cards
+ * of one conversation share it, and a new card about another appointment of
+ * that conversation loads again. A failed or forbidden load answers with no
+ * times, so the card keeps its wording without a time; it is not cached, so
+ * the next change of the wanted set tries again, but it never loops.
  */
-const startsBySession = new Map<number, Promise<Starts>>();
+const startsByKey = new Map<string, Promise<Starts>>();
 
-export const loadAppointmentStarts = (sessionId: number): Promise<Starts> => {
-	let pending = startsBySession.get(sessionId);
+const cacheKey = (sessionId: number, appointmentIds: readonly string[]) =>
+	`${sessionId}|${[...appointmentIds].sort().join(',')}`;
+
+export const loadAppointmentStarts = (
+	sessionId: number,
+	appointmentIds: readonly string[] = []
+): Promise<Starts> => {
+	const key = cacheKey(sessionId, appointmentIds);
+	let pending = startsByKey.get(key);
 	if (!pending) {
 		pending = apiGetSessionAppointments(sessionId)
 			.then(
@@ -37,16 +49,25 @@ export const loadAppointmentStarts = (sessionId: number): Promise<Starts> => {
 								String(a.id),
 								a.startTime
 							])
-					)
+					) as Starts
 			)
-			.catch(() => EMPTY);
-		startsBySession.set(sessionId, pending);
+			.catch(() => {
+				startsByKey.delete(key);
+				return EMPTY;
+			});
+		startsByKey.set(key, pending);
 	}
 	return pending;
 };
 
-/** For tests: forget what was loaded. */
-export const resetAppointmentStartsCache = () => startsBySession.clear();
+/** Forget what was loaded: on session teardown and in tests. */
+export const resetAppointmentStartsCache = () => startsByKey.clear();
+
+// Appointment times belong to the signed-in person, not to the next one.
+addEventListener(EVENT_SESSION_TEARDOWN, async (args) => {
+	resetAppointmentStartsCache();
+	return args;
+});
 
 const appointmentOf = (
 	row: FeedRow
@@ -66,37 +87,51 @@ const appointmentOf = (
 export const useAppointmentStarts = (feed: FeedRow[]) => {
 	const [starts, setStarts] = useState<Record<string, string>>({});
 	const wanted = useMemo(() => {
-		const sessions = new Set<number>();
+		const bySession = new Map<number, Set<string>>();
 		(feed || []).forEach((row) => {
 			const ref = appointmentOf(row);
-			if (ref) sessions.add(ref.sessionId);
+			if (!ref) return;
+			const ids = bySession.get(ref.sessionId) ?? new Set<string>();
+			ids.add(ref.appointmentId);
+			bySession.set(ref.sessionId, ids);
 		});
-		return [...sessions].sort((a, b) => a - b);
+		return [...bySession.entries()]
+			.sort(([a], [b]) => a - b)
+			.map(([sessionId, ids]) => ({
+				sessionId,
+				appointmentIds: [...ids].sort()
+			}));
 	}, [feed]);
-	const wantedKey = wanted.join(',');
+	const wantedKey = wanted
+		.map(({ sessionId, appointmentIds }) =>
+			cacheKey(sessionId, appointmentIds)
+		)
+		.join(';');
 
 	useEffect(() => {
 		let active = true;
-		wanted.forEach((sessionId) => {
-			void loadAppointmentStarts(sessionId).then((loaded) => {
-				if (!active || loaded.size === 0) return;
-				setStarts((current) => {
-					let changed = false;
-					const next = { ...current };
-					loaded.forEach((start, id) => {
-						if (next[id] !== start) {
-							next[id] = start;
-							changed = true;
-						}
+		wanted.forEach(({ sessionId, appointmentIds }) => {
+			void loadAppointmentStarts(sessionId, appointmentIds).then(
+				(loaded) => {
+					if (!active || loaded.size === 0) return;
+					setStarts((current) => {
+						let changed = false;
+						const next = { ...current };
+						loaded.forEach((start, id) => {
+							if (next[id] !== start) {
+								next[id] = start;
+								changed = true;
+							}
+						});
+						return changed ? next : current;
 					});
-					return changed ? next : current;
-				});
-			});
+				}
+			);
 		});
 		return () => {
 			active = false;
 		};
-		// The list of conversations, not the array identity, decides a load.
+		// The wanted appointments, not the array identity, decide a load.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [wantedKey]);
 
