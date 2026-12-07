@@ -1132,8 +1132,7 @@ export const AbsenceCancellationWithLoadedTime: Story = {
 				actionPath: '/sessions/user/view/room-101/101',
 				params: {
 					sourceSessionId: 101,
-					appointmentId: 'appt-101',
-					reason: 'COUNSELLOR_ABSENT'
+					appointmentId: 'appt-101'
 				}
 			})
 		])
