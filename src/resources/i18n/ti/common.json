@@ -6802,6 +6802,10 @@
 			"chapters": "ምዕራፋት ናይዚ ሰነድ",
 			"fullscreen": "ብምሉእ መርኣዪ ኣንብብ",
 			"exitFullscreen": "ካብ ምሉእ መርኣዪ ውጻእ"
+		},
+		"page": {
+			"agencySection": "ማእከል ምኽርኹም",
+			"platformSection": "መድረኽ"
 		}
 	},
 	"dpaSign": {

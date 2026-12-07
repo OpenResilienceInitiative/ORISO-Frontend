@@ -33,6 +33,11 @@ describe('useLegalPageAgency', () => {
 	});
 
 	it('ignores ids that are not positive integers', () => {
+		useDepartmentLegal.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null
+		});
 		const { result } = renderHook(() => useLegalPageAgency('imprint'), {
 			wrapper: at('/impressum?agencyId=12abc&topicId=3')
 		});
@@ -58,6 +63,23 @@ describe('useLegalPageAgency', () => {
 		});
 		expect(result.current).toEqual({
 			content: '{"de":"<p>Stelle</p>"}',
+			loading: false,
+			unavailable: false
+		});
+	});
+
+	it('reports "nothing published", not loading, once the lookup settles without data (404 or failed request)', () => {
+		useDepartmentLegal.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null
+		});
+		const { result } = renderHook(() => useLegalPageAgency('imprint'), {
+			wrapper: at('/impressum?agencyId=999&topicId=1')
+		});
+
+		expect(result.current).toEqual({
+			content: null,
 			loading: false,
 			unavailable: false
 		});

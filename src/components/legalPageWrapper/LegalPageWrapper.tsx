@@ -126,17 +126,17 @@ export const LegalPageWrapper = ({
 	}
 
 	const documentTitle = t(`legal.modal.${kind}.title`);
-	// Same words as the login popup. With a Beratungsstelle on the page two
-	// sentences of the imprint note would be wrong: the opening "you are not
-	// signed in with a Beratungsstelle yet" and the closing "you see its
-	// imprint once you have chosen one" (it is right above). Every locale
-	// carries the note in the same paragraph order.
+	// The login popup's words, minus what is wrong on this page. The page is
+	// where mail footers land, so the reader is already registered with a
+	// Beratungsstelle: the opening "you are not signed in with a
+	// Beratungsstelle yet" never fits, nor does the imprint's closing "you see
+	// its imprint once you have chosen one". Every locale carries the note in
+	// the same paragraph order (guarded by platformLegalNoteParagraphs.test).
 	const allNote = paragraphsOf(t(platformLegalNoteKey(kind)));
-	const platformNote = !agency
-		? allNote
-		: kind === 'imprint'
-			? allNote.slice(1, -1)
-			: allNote.slice(1);
+	const platformNote =
+		kind === 'imprint' ? allNote.slice(1, -1) : allNote.slice(1);
+	const agencyHasText =
+		!!agency?.content && !!resolveLegalContent(agency.content, 'de');
 
 	const platformBody = loading ? null : hasContent ? (
 		<LegalTextReader content={effectiveContent} label={documentTitle} />
@@ -183,9 +183,9 @@ export const LegalPageWrapper = ({
 								>
 									{t('legal.modal.loadError.text')}
 								</p>
-							) : agency.content ? (
+							) : agencyHasText ? (
 								<LegalTextReader
-									content={agency.content}
+									content={agency.content ?? undefined}
 									label={`${documentTitle} — ${t(
 										'legal.page.agencySection'
 									)}`}

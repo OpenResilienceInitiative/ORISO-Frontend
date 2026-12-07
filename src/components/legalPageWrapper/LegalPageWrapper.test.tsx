@@ -4,9 +4,18 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LegalPageWrapper } from './LegalPageWrapper';
 
+// The platform notes come back in their real shape: paragraphs separated by
+// a blank line, the first one the "not signed in yet" opening.
+const NOTES: Record<string, string> = {
+	'login.legal.platform.impressum':
+		'Noch keine Stelle.\n\nImpressum Betreiber.\n\nBeratung leisten Träger.\n\nSehen Sie, sobald gewählt.',
+	'login.legal.platform.dataprotection':
+		'Noch keine Stelle.\n\nDatenschutz Verantwortlich.\n\nIhre Rechte.'
+};
+
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string) => key,
+		t: (key: string) => NOTES[key] ?? key,
 		i18n: { language: 'en' }
 	})
 }));
@@ -146,18 +155,14 @@ describe('LegalPageWrapper as the public imprint / privacy page', () => {
 	it('shows the platform note of the login popup instead of the placeholder box when no tenant text exists', () => {
 		render(<LegalPageWrapper kind="imprint" />);
 
-		expect(
-			screen.getByText('login.legal.platform.impressum')
-		).toBeDefined();
+		expect(screen.getByText('Impressum Betreiber.')).toBeDefined();
 		expect(screen.queryByText(PLACEHOLDER_NOTICE)).toBeNull();
 	});
 
 	it('uses the privacy note for the privacy page', () => {
 		render(<LegalPageWrapper kind="privacy" />);
 
-		expect(
-			screen.getByText('login.legal.platform.dataprotection')
-		).toBeDefined();
+		expect(screen.getByText('Datenschutz Verantwortlich.')).toBeDefined();
 	});
 
 	it('renders the tenant text in the legal reader with chapter chips', () => {
@@ -210,32 +215,47 @@ describe('LegalPageWrapper as the public imprint / privacy page', () => {
 		expect(platform.textContent).toContain('legal.page.platformSection');
 	});
 
-	it('drops the "not signed in yet" opening and the "once you have chosen one" closing of the imprint note next to a Beratungsstelle', async () => {
-		vi.resetModules();
-		vi.doMock('react-i18next', () => ({
-			useTranslation: () => ({
-				t: (key: string) =>
-					key === 'login.legal.platform.impressum'
-						? 'Noch keine Stelle.\n\nBetreiber.\n\nBeratung leisten Träger.\n\nSehen Sie, sobald gewählt.'
-						: key,
-				i18n: { language: 'de' }
-			})
-		}));
-		const { LegalPageWrapper: Page } = await import('./LegalPageWrapper');
+	it.each([
+		['without', null],
+		['with', { content: null, loading: false, unavailable: false }]
+	])(
+		'drops the "not signed in yet" opening and the "once you have chosen one" closing of the imprint note %s a Beratungsstelle — mail readers are registered',
+		(_label, agency) => {
+			render(<LegalPageWrapper kind="imprint" agency={agency} />);
+			const platform = screen.getByTestId(
+				'legal-page-platform'
+			).textContent;
 
-		render(
-			<Page
-				kind="imprint"
-				agency={{ content: null, loading: false, unavailable: false }}
-			/>
-		);
+			expect(platform).toContain('Impressum Betreiber.');
+			expect(platform).toContain('Beratung leisten Träger.');
+			expect(platform).not.toContain('Noch keine Stelle.');
+			expect(platform).not.toContain('Sehen Sie, sobald gewählt.');
+		}
+	);
+
+	it('keeps every privacy paragraph but the opening', () => {
+		render(<LegalPageWrapper kind="privacy" />);
 		const platform = screen.getByTestId('legal-page-platform').textContent;
 
-		expect(platform).toContain('Betreiber.');
-		expect(platform).toContain('Beratung leisten Träger.');
 		expect(platform).not.toContain('Noch keine Stelle.');
-		expect(platform).not.toContain('Sehen Sie, sobald gewählt.');
-		vi.doUnmock('react-i18next');
+		expect(platform).toContain('Ihre Rechte.');
+	});
+
+	it('treats a published but empty Beratungsstelle map as nothing published', () => {
+		render(
+			<LegalPageWrapper
+				kind="imprint"
+				agency={{
+					content: JSON.stringify({ de: '  ' }),
+					loading: false,
+					unavailable: false
+				}}
+			/>
+		);
+
+		expect(screen.getByTestId('legal-page-agency').textContent).toContain(
+			'legal.modal.missing.text'
+		);
 	});
 
 	it('says so when the Beratungsstelle has no published text', () => {

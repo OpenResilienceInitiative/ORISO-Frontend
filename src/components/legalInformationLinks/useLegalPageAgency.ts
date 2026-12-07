@@ -38,7 +38,10 @@ export const useLegalPageAgency = (
 	const text = kind === 'privacy' ? data?.dpp : data?.imprint;
 	return {
 		content: text?.content ?? null,
-		loading: loading || (!data && !error),
+		// Passed through as it comes: the cached department-legal lookup
+		// resolves to `null` (never throws) for a 404 and for a failed request,
+		// so "no data, no error, not loading" means "nothing published".
+		loading,
 		unavailable: !!error
 	};
 };

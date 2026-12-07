@@ -90,7 +90,17 @@ export const ImprintPlatformNote: Story = {
 
 export const PrivacyPlatformNote: Story = {
 	name: 'Datenschutz — platform note (no text published)',
-	args: { kind: 'privacy' }
+	args: { kind: 'privacy' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.getByRole('heading', {
+				level: 1,
+				name: 'Datenschutzerklärung'
+			})
+		).toBeVisible();
+		await expect(canvas.getByText(/Ihre Rechte:/)).toBeVisible();
+	}
 };
 
 /** Once the operator publishes in the Admin: the reader with chapter chips. */
@@ -134,11 +144,23 @@ export const ImprintAgencyMissing: Story = {
 	args: {
 		kind: 'imprint',
 		agency: { content: null, loading: false, unavailable: false }
+	},
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByText(
+				'Für dieses Angebot ist hier kein Rechtstext hinterlegt.'
+			)
+		).toBeVisible();
 	}
 };
 
 /** Pages without a kind (terms) keep the placeholder notice, now on tokens. */
 export const TermsPlaceholder: Story = {
 	name: 'Terms — placeholder notice',
-	args: {}
+	args: {},
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByRole('note')).toHaveTextContent(
+			/Platzhalter/
+		);
+	}
 };
