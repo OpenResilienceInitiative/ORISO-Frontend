@@ -213,6 +213,21 @@ export const HIGH_CONTRAST_INK_TONES: Record<
 };
 
 /**
+ * The contrast layer (FE#1134, Frank 2026-12-04: "einen hochkontrastigen
+ * Layer"). High replaces the soft grey steps with one flat surface — white in
+ * light, near black in dark — and separates areas by strong edges instead.
+ * Standard and Medium keep the scheme's own surfaces (calm grey dark).
+ */
+export const HIGH_CONTRAST_FLAT_SURFACE_TONE: Record<'light' | 'dark', number> =
+	{
+		light: 100,
+		dark: 6
+	};
+
+/** Minimum edge contrast of the layer against every surface (WCAG 1.4.11 is 3:1). */
+export const CONTRAST_LAYER_EDGE_MINIMUM = { medium: 3, high: 7 } as const;
+
+/**
  * The dark accent of the dark scheme (FE#1134). In light, the brand's pale
  * rose (`primary-fixed`, tone 90) is a soft fill on white. M3 keeps fixed
  * roles identical in every scheme, so on black the same rose turned into the

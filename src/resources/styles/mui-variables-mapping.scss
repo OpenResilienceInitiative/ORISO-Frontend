@@ -167,6 +167,19 @@
 // light pale blue there, and the menu labels turn light pink — light on
 // light. The hover surface takes the dark `secondary-container` instead and
 // its quiet text the matching `on-` role.
+// The pages before sign-in follow the system's dark mode on the body
+// (`SystemLoginAppearance`), not on `html`. Without the same text inks
+// every `.text` there fell back to black on the dark surface.
+body[data-oriso-login-dark] {
+	--oriso-text-high: var(--m3-on-surface, #e4e2e2);
+	--oriso-text-low: var(--m3-on-surface-variant, #c4c7c8);
+	--oriso-text-disabled: color-mix(
+		in srgb,
+		var(--m3-on-surface, #e4e2e2) 38%,
+		transparent
+	);
+}
+
 html[data-oriso-personal-scheme='dark'] {
 	--oriso-scrim: #0009;
 	--oriso-scrim-blur: 0px;
