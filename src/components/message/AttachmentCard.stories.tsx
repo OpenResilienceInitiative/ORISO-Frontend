@@ -91,30 +91,30 @@ export const ImageOpensFullScreen: Story = {
 		action: {
 			kind: 'download',
 			href: PNG_DATA_URL,
-			fileName: 'photo.png'
+			fileName: 'harbour.png'
 		},
-		fileName: 'photo.png',
+		fileName: 'harbour.png',
 		meta: 'PNG | 1 KB',
-		actionLabel: 'Download photo.png',
+		actionLabel: 'Download harbour.png',
 		preview: (
 			<span className="attachmentCard__preview">
-				<img src={PNG_DATA_URL} alt="photo.png" />
+				<img src={PNG_DATA_URL} alt="harbour.png" />
 			</span>
 		),
 		previewAction: {
-			label: 'Open photo.png full screen',
+			label: 'Open harbour.png full screen',
 			onOpen: () => undefined
 		}
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(
-			canvas.getByRole('button', { name: 'Open photo.png full screen' })
+			canvas.getByRole('button', { name: 'Open harbour.png full screen' })
 		).toBeInTheDocument();
 		const download = canvas.getByRole('link', {
-			name: 'Download photo.png'
+			name: 'Download harbour.png'
 		});
-		await expect(download).toHaveAttribute('download', 'photo.png');
+		await expect(download).toHaveAttribute('download', 'harbour.png');
 		// The picture is no longer inside the download link.
 		await expect(download.querySelector('img')).toBeNull();
 	}
