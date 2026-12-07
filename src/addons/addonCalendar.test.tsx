@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -14,8 +15,12 @@ import { fetchData } from '../api/fetchData';
 import { apiGetAddonRegistry } from './addonRegistryApi';
 import {
 	apiGetAddonCalendar,
+	apiGetAddonCalendarRange,
+	MAX_RANGE_DAYS,
 	parseAddonCalendar,
-	useAddonCalendarEntries
+	splitAddonRange,
+	useAddonCalendarEntries,
+	useAddonCalendarRange
 } from './addonCalendar';
 import { AddonCalendarPill } from './AddonCalendarPill';
 import {
@@ -207,6 +212,135 @@ describe('useAddonCalendarEntries', () => {
 		vi.mocked(apiGetAddonRegistry).mockResolvedValue([tools]);
 		renderHook(() => useCalendar(false));
 		await flush();
+		expect(vi.mocked(fetchData)).not.toHaveBeenCalled();
+	});
+});
+
+describe('splitAddonRange', () => {
+	const DAY = 24 * 60 * 60 * 1000;
+	const from = new Date('2026-01-01T00:00:00Z');
+
+	it('keeps a range of up to 92 days in one part', () => {
+		const to = new Date(from.getTime() + MAX_RANGE_DAYS * DAY);
+		expect(splitAddonRange(from, to)).toEqual([{ from, to }]);
+	});
+
+	it('splits a longer range into consecutive parts of at most 92 days', () => {
+		const to = new Date(from.getTime() + 200 * DAY);
+		const parts = splitAddonRange(from, to);
+		expect(parts).toHaveLength(3);
+		expect(parts[0].from).toEqual(from);
+		expect(parts[2].to).toEqual(to);
+		parts.forEach((part, index) => {
+			expect(part.to.getTime() - part.from.getTime()).toBeLessThanOrEqual(
+				MAX_RANGE_DAYS * DAY
+			);
+			if (index > 0) expect(part.from).toEqual(parts[index - 1].to);
+		});
+	});
+
+	it('returns no part for an empty range', () => {
+		expect(splitAddonRange(from, from)).toEqual([]);
+	});
+});
+
+describe('apiGetAddonCalendarRange', () => {
+	afterEach(() => vi.mocked(fetchData).mockReset());
+
+	it('asks per part and keeps an entry across two parts once', async () => {
+		vi.mocked(fetchData)
+			.mockResolvedValueOnce({ entries: [rawEntry] })
+			.mockResolvedValueOnce({
+				entries: [
+					rawEntry,
+					{ ...rawEntry, id: 'later', start: '2026-12-20T09:00:00Z' }
+				]
+			});
+		const entries = await apiGetAddonCalendarRange(
+			new Date('2026-01-01T00:00:00Z'),
+			new Date('2026-12-31T00:00:00Z')
+		);
+		expect(vi.mocked(fetchData).mock.calls.length).toBe(4);
+		expect(entries.map((entry) => entry.id)).toEqual(['g-1', 'later']);
+	});
+
+	it('keeps the parts that answered when one fails', async () => {
+		vi.mocked(fetchData)
+			.mockRejectedValueOnce(new Error('503'))
+			.mockResolvedValueOnce({ entries: [rawEntry] });
+		const entries = await apiGetAddonCalendarRange(
+			new Date('2026-01-01T00:00:00Z'),
+			new Date('2026-05-01T00:00:00Z')
+		);
+		expect(entries.map((entry) => entry.id)).toEqual(['g-1']);
+	});
+});
+
+describe('useAddonCalendarRange', () => {
+	afterEach(cleanup);
+	beforeEach(() => {
+		resetAddonRegistryForTests();
+		vi.mocked(fetchData).mockReset();
+		vi.mocked(fetchData).mockResolvedValue({ entries: [rawEntry] });
+		vi.mocked(apiGetAddonRegistry).mockResolvedValue([tools]);
+	});
+
+	const range = {
+		from: new Date('2026-11-10T00:00:00Z'),
+		to: new Date('2026-12-10T00:00:00Z')
+	};
+	const useRange = (range?: { from: Date; to: Date }) => {
+		useAddonRegistryLoader('u1');
+		return useAddonCalendarRange(range);
+	};
+
+	it('loads the entries of the range', async () => {
+		const { result } = renderHook(() => useRange(range));
+		await waitFor(() => expect(result.current).toHaveLength(1));
+		const query = new URLSearchParams(
+			vi.mocked(fetchData).mock.calls[0][0].url.split('?')[1]
+		);
+		expect(query.get('from')).toBe(range.from.toISOString());
+		expect(query.get('to')).toBe(range.to.toISOString());
+	});
+
+	it('loads again when the range changes', async () => {
+		const { result, rerender } = renderHook(
+			(range: { from: Date; to: Date }) => useRange(range),
+			{ initialProps: range }
+		);
+		await waitFor(() => expect(result.current).toHaveLength(1));
+		vi.mocked(fetchData).mockResolvedValue({ entries: [] });
+		rerender({
+			from: new Date('2026-12-10T00:00:00Z'),
+			to: new Date('2027-01-10T00:00:00Z')
+		});
+		await waitFor(() => expect(result.current).toHaveLength(0));
+	});
+
+	it('loads again when the page is back in view, so a deleted entry goes', async () => {
+		const { result } = renderHook(() => useRange(range));
+		await waitFor(() => expect(result.current).toHaveLength(1));
+		const calls = vi.mocked(fetchData).mock.calls.length;
+		vi.mocked(fetchData).mockResolvedValue({ entries: [] });
+		act(() => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		await waitFor(() => expect(result.current).toHaveLength(0));
+		expect(vi.mocked(fetchData).mock.calls.length).toBeGreaterThan(calls);
+		vi.mocked(fetchData).mockResolvedValue({ entries: [rawEntry] });
+		act(() => {
+			window.dispatchEvent(new Event('focus'));
+		});
+		await waitFor(() => expect(result.current).toHaveLength(1));
+	});
+
+	it('loads nothing without a range', async () => {
+		renderHook(() => useRange(undefined));
+		await waitFor(() =>
+			expect(vi.mocked(apiGetAddonRegistry)).toHaveBeenCalled()
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(vi.mocked(fetchData)).not.toHaveBeenCalled();
 	});
 });

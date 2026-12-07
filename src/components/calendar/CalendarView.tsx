@@ -94,6 +94,12 @@ import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
 import { insertRangeAfter } from './calendarInsert';
 import { GRID_SLOT_PX } from './calendarZoom';
+import {
+	addonEvents,
+	addonGridSpans,
+	type CalendarAddonItem
+} from './calendarAddonEvents';
+import { ReactComponent as ToolsIcon } from '../../resources/img/icons/tools_outline.svg';
 import './calendar.styles.scss';
 
 export type GridViewName = Exclude<CalendarViewName, 'split'>;
@@ -225,6 +231,9 @@ export interface CalendarViewProps {
 	onDatesSet?: (title: string, start: Date, end: Date) => void;
 	/** An entry is being dragged: the page pages at the edges. */
 	onDragChange?: (dragging: boolean) => void;
+	/** Read-only entries of add-ons: never dragged, a click opens the add-on. */
+	addonItems?: CalendarAddonItem[];
+	onAddonOpen?: (item: CalendarAddonItem) => void;
 }
 
 interface EventProps {
@@ -238,6 +247,7 @@ interface EventProps {
 	band?: ColleagueBand;
 	/** Background: one's own Sprechstunde (FE#2494 *3). */
 	consultation?: 'weekly' | 'once';
+	addon?: CalendarAddonItem;
 }
 
 /** The usual working day the time grid shows, before any widening. */
@@ -463,6 +473,7 @@ const propsOf = (info: { event: { extendedProps: unknown } }) =>
 
 const NO_PEOPLE: Colleague[] = [];
 const NO_IDS: string[] = [];
+const NO_ADDON_ITEMS: CalendarAddonItem[] = [];
 
 /** Time grids wide enough for an entry's "10:00–11:00" line. */
 const WIDE_TIME_GRIDS = [FC_VIEW.day, FC_VIEW.threeDays, FC_VIEW.workWeek];
@@ -542,7 +553,9 @@ export const CalendarView = ({
 	onEntryMove,
 	onDatesSet,
 	onDragChange,
-	slotPx = GRID_SLOT_PX
+	slotPx = GRID_SLOT_PX,
+	addonItems = NO_ADDON_ITEMS,
+	onAddonOpen
 }: CalendarViewProps) => {
 	const { t, i18n } = useTranslation();
 	const label = useEntryLabel();
@@ -791,11 +804,23 @@ export const CalendarView = ({
 	// falls outside the grid.
 	const hours = useMemo(
 		() =>
-			gridHours(entries, workingPlan, proposals, {
-				windows: consultationWindows,
-				once: consultationOnce
-			}),
-		[entries, workingPlan, proposals, consultationWindows, consultationOnce]
+			gridHours(
+				[...entries, ...addonGridSpans(addonItems)],
+				workingPlan,
+				proposals,
+				{
+					windows: consultationWindows,
+					once: consultationOnce
+				}
+			),
+		[
+			entries,
+			addonItems,
+			workingPlan,
+			proposals,
+			consultationWindows,
+			consultationOnce
+		]
 	);
 	const firstMinute = slotMinutes(hours.min);
 	const lastMinute = slotMinutes(hours.max);
@@ -832,6 +857,7 @@ export const CalendarView = ({
 				allDay: !!entry.allDay,
 				extendedProps: { entry, proposal }
 			})),
+			...addonEvents(addonItems),
 			...offEvents,
 			...consultationEvents,
 			...bands.map((band) => ({
@@ -849,6 +875,7 @@ export const CalendarView = ({
 			role,
 			label,
 			t,
+			addonItems,
 			offEvents,
 			consultationEvents,
 			bands
@@ -864,9 +891,18 @@ export const CalendarView = ({
 
 	const eventClass = useCallback(
 		(info: EventDisplayInfo) => {
-			const { entry, proposal, off, holiday } = propsOf(info);
+			const { entry, proposal, off, holiday, addon } = propsOf(info);
 			if (holiday) return 'calendarView__holiday';
 			if (off) return '';
+			if (addon)
+				return [
+					'calEntry',
+					'calEntry--addon',
+					info.view.type.startsWith('list') && 'calEntry--listRow',
+					!addon.path && 'calEntry--addonInert'
+				]
+					.filter(Boolean)
+					.join(' ');
 			if (!entry) return 'calEntry calEntry--mirror';
 			const colleague = entry.ownerId !== ownerId;
 			const facet = facetOf(entry);
@@ -899,8 +935,74 @@ export const CalendarView = ({
 		[ownerId, highlight?.owner, highlight?.facet, muted, soonId, flashIds]
 	);
 
+	const addonLabel = ({ entry, title, source }: CalendarAddonItem) => {
+		const when = entry.allDay
+			? `${new Intl.DateTimeFormat(calendarLocale(i18n.language), {
+					weekday: 'short',
+					day: '2-digit',
+					month: '2-digit'
+				}).format(entry.start)}, ${t('addons.calendar.allDay')}`
+			: format(entry.start, entry.end);
+		return `${t(`addons.calendar.kind.${entry.kind}`)}: ${title}, ${when}. ${t(
+			'addons.calendar.source',
+			{ title: source }
+		)}`;
+	};
+	const addonContent = (info: EventDisplayInfo, item: CalendarAddonItem) => {
+		const listRow = info.view.type.startsWith('list');
+		const start = info.event.start;
+		const end = info.event.end;
+		const kind =
+			item.entry.kind === 'appointment'
+				? item.source
+				: `${t(`addons.calendar.kind.${item.entry.kind}`)}, ${item.source}`;
+		const body = (
+			<>
+				<span className="calEntry__line">
+					<span
+						className={
+							listRow
+								? 'calEntry__icon calEntry__icon--plate calEntry__icon--lead'
+								: 'calEntry__icon'
+						}
+					>
+						<ToolsIcon aria-hidden="true" focusable="false" />
+					</span>
+					{info.view.type.startsWith('dayGrid') &&
+						!info.event.allDay &&
+						info.timeText && (
+							<span className="calEntry__time">
+								{info.timeText}
+							</span>
+						)}
+					<span className="calEntry__title">{item.title}</span>
+				</span>
+				<span className="calEntry__status">{kind}</span>
+			</>
+		);
+		if (!listRow) return <span className="calEntry__inner">{body}</span>;
+		return (
+			<span className="calEntry__inner calEntry__inner--listRow">
+				<button
+					type="button"
+					className="calEntry__listOpen"
+					aria-label={addonLabel(item)}
+					aria-disabled={item.path ? undefined : 'true'}
+				>
+					<span className="calEntry__listTime">
+						{info.event.allDay || !start || !end
+							? t('calendar.list.allDay')
+							: timeRange(start, end)}
+					</span>
+					<span className="calEntry__listBody">{body}</span>
+				</button>
+			</span>
+		);
+	};
+
 	const eventContent = (info: EventDisplayInfo) => {
-		const { entry, proposal, holiday } = propsOf(info);
+		const { entry, proposal, holiday, addon } = propsOf(info);
+		if (addon) return addonContent(info, addon);
 		if (holiday)
 			return (
 				<span className="calendarView__holidayLabel">
@@ -1239,7 +1341,21 @@ export const CalendarView = ({
 		event: { extendedProps: unknown };
 		view?: { type: string };
 	}) => {
-		const { entry, proposal } = propsOf(info);
+		const { entry, proposal, addon } = propsOf(info);
+		if (addon) {
+			info.el.dataset.addonEntry = addon.key;
+			if (info.view?.type.startsWith('list')) {
+				info.el.removeAttribute('role');
+				info.el.removeAttribute('tabindex');
+				info.el.removeAttribute('aria-label');
+				return;
+			}
+			if (!info.el.hasAttribute('tabindex')) info.el.tabIndex = 0;
+			info.el.setAttribute('aria-label', addonLabel(addon));
+			if (addon.path) info.el.removeAttribute('aria-disabled');
+			else info.el.setAttribute('aria-disabled', 'true');
+			return;
+		}
 		if (!entry) return;
 		info.el.dataset.entryId = entry.id;
 		info.el.dataset.owner = entry.ownerId;
@@ -1388,7 +1504,12 @@ export const CalendarView = ({
 	const clickTimer = useRef<number | undefined>(undefined);
 	useEffect(() => () => window.clearTimeout(clickTimer.current), []);
 	const eventClick = (info: EventClickInfo) => {
-		const { entry, proposal } = propsOf(info);
+		const { entry, proposal, addon } = propsOf(info);
+		if (addon) {
+			setPeek(null);
+			if (addon.path) onAddonOpen?.(addon);
+			return;
+		}
 		if (!entry) return;
 		const el = info.el as HTMLElement;
 		const jsEvent = info.jsEvent as MouseEvent;

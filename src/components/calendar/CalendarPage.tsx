@@ -95,6 +95,7 @@ import {
 	type WorkingHours,
 	type WorkingPlan
 } from './calendarWorkingHours';
+import type { CalendarAddonItem } from './calendarAddonEvents';
 import { dateKeyOf, type HolidayRegion } from './calendarHolidays';
 import type { EdgeChange } from './CalendarWorkGrip';
 import { CalendarSheet, type SheetStop } from './CalendarSheet';
@@ -458,6 +459,9 @@ export interface CalendarPageProps {
 	onJoin?: (entry: CalendarEntry) => void;
 	/** The visible range changed: load entries for it. */
 	onRangeChange?: (start: Date, end: Date) => void;
+	/** Read-only add-on entries, shown in the grid and the list beside one's own. */
+	addonItems?: CalendarAddonItem[];
+	onAddonOpen?: (item: CalendarAddonItem) => void;
 	/** Colleagues whose calendars are switched on. */
 	onShownColleaguesChange?: (ids: string[]) => void;
 	/**
@@ -725,6 +729,8 @@ export const CalendarPage = ({
 	onRetryFreeHours,
 	onRetryConversations,
 	onRangeChange,
+	addonItems,
+	onAddonOpen,
 	onShownColleaguesChange,
 	invitationOf
 }: CalendarPageProps) => {
@@ -3483,6 +3489,8 @@ export const CalendarPage = ({
 									onEntryMove={move}
 									onDatesSet={datesSet}
 									onDragChange={setDragging}
+									addonItems={addonItems}
+									onAddonOpen={onAddonOpen}
 								/>
 							</div>
 							{listColumns &&
