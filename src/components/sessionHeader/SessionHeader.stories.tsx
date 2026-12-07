@@ -1940,7 +1940,7 @@ const makeStoryAppointment = () => {
 	};
 };
 
-const installAppointmentFetch = (items: unknown[]) => {
+const installAppointmentFetch = (items: unknown[], summary?: unknown) => {
 	const previous = window.fetch;
 	window.fetch = async (input, init) => {
 		const url =
@@ -1949,7 +1949,10 @@ const installAppointmentFetch = (items: unknown[]) => {
 				: input instanceof URL
 					? input.href
 					: input.url;
-		if (/\/sessions\/4401\/appointments$/.test(url.split('?')[0]))
+		const path = url.split('?')[0];
+		if (summary && /\/sessions\/4401\/appointments\/summary$/.test(path))
+			return jsonResponse(summary);
+		if (/\/sessions\/4401\/appointments$/.test(path))
 			return jsonResponse(items);
 		return previous(input, init);
 	};
@@ -2342,47 +2345,29 @@ const AppointmentHistoryFetch = ({
 }: {
 	children: React.ReactNode;
 }) => {
-	const [restore] = React.useState(() => {
-		const previous = window.fetch;
-		window.fetch = async (input, init) => {
-			const url =
-				typeof input === 'string' ? input : (input as Request).url;
-			if (/\/sessions\/4401\/appointments\/summary/.test(url))
-				return new Response(
-					JSON.stringify({
-						lastAppointmentDate: '2026-11-30',
-						appointmentCount: 3
-					}),
-					{ status: 200 }
-				);
-			if (/\/sessions\/4401\/appointments/.test(url))
-				return new Response(
-					JSON.stringify([
-						{
-							id: '6f1c1a70-0000-4000-8000-0000000000aa',
-							sessionId: 4401,
-							startTime: inTwoDays(16),
-							endTime: inTwoDays(17),
-							status: 'SCHEDULED',
-							kind: 'VIDEO'
-						}
-					]),
-					{ status: 200 }
-				);
-			return previous(input, init);
-		};
-		return () => {
-			window.fetch = previous;
-		};
-	});
+	const [restore] = React.useState(() =>
+		installAppointmentFetch(
+			[
+				{
+					id: '6f1c1a70-0000-4000-8000-0000000000aa',
+					sessionId: 4401,
+					startTime: inTwoDays(16),
+					endTime: inTwoDays(17),
+					status: 'SCHEDULED',
+					kind: 'VIDEO'
+				}
+			],
+			{ lastAppointmentDate: '2026-11-30', appointmentCount: 3 }
+		)
+	);
 	React.useEffect(() => restore, [restore]);
 	return <>{children}</>;
 };
 
 /**
  * "Letzter Termin am <Datum> · <n> Termine" beside the topic and the next
- * appointment. The meta row never pushes past the header: what does not
- * fit ends in an ellipsis.
+ * appointment. The meta row never pushes past the header: the line wraps
+ * instead of being cut.
  */
 const expectHistoryInsideHeader = async (canvasElement: HTMLElement) => {
 	const line = await waitFor(() => {

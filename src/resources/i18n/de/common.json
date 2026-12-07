@@ -9492,10 +9492,12 @@
 		},
 		"appointmentChanged": "Termin geändert",
 		"retention": {
-			"notice": "Ältere Termine werden aus Datenschutzgründen gelöscht.",
+			"notice": "Ältere Termine werden aus Datenschutzgründen gelöscht."
+		},
+		"appointmentHistory": {
 			"lastAppointment": "Letzter Termin am {{date}}",
-			"appointmentCount_one": "{{count}} Termin",
-			"appointmentCount_other": "{{count}} Termine"
+			"count_one": "{{count}} Termin",
+			"count_other": "{{count}} Termine"
 		}
 	},
 	"guestAccountMode": {

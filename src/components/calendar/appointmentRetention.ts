@@ -8,7 +8,13 @@
  * server's deletion job.
  */
 
-/** How long appointments are kept, in days (ADR-042 decision 2). */
+import { dateKeyOf } from './calendarHolidays';
+
+/**
+ * How long appointments are kept, in days (ADR-042 decision 2). The server
+ * reads its period from configuration (`APPOINTMENT_RETENTION_TOOK_PLACE`);
+ * an environment that changes it must change this constant too.
+ */
 export const APPOINTMENT_RETENTION_DAYS = 90;
 
 /** The day boundary of the retention period. */
@@ -45,10 +51,6 @@ export const retentionCutoffDay = (now: Date): string => {
 	].join('-');
 };
 
-/** `YYYY-MM-DD` of the calendar day a grid shows (the browser's day). */
-const localDayKey = (day: Date) =>
-	`${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-
 /** A calendar day (local date) older than the retention period. */
 export const isDayBeforeRetention = (day: Date, now: Date): boolean =>
-	localDayKey(day) < retentionCutoffDay(now);
+	dateKeyOf(day) < retentionCutoffDay(now);

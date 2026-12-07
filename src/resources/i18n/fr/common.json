@@ -9502,11 +9502,13 @@
 		},
 		"appointmentChanged": "Rendez-vous modifié",
 		"retention": {
-			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données.",
+			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données."
+		},
+		"appointmentHistory": {
 			"lastAppointment": "Dernier rendez-vous le {{date}}",
-			"appointmentCount_one": "{{count}} rendez-vous",
-			"appointmentCount_many": "{{count}} rendez-vous",
-			"appointmentCount_other": "{{count}} rendez-vous"
+			"count_one": "{{count}} rendez-vous",
+			"count_many": "{{count}} rendez-vous",
+			"count_other": "{{count}} rendez-vous"
 		}
 	},
 	"guestAccountMode": {

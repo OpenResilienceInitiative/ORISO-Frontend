@@ -9469,10 +9469,12 @@
 		},
 		"appointmentChanged": "ቆጸራ ተቐይሩ",
 		"retention": {
-			"notice": "ዝኣረጉ ቆጸራታት ንምክልኻል ሓበሬታ ይድምሰሱ።",
+			"notice": "ዝኣረጉ ቆጸራታት ንምክልኻል ሓበሬታ ይድምሰሱ።"
+		},
+		"appointmentHistory": {
 			"lastAppointment": "ናይ መወዳእታ ቆጸራ {{date}}",
-			"appointmentCount_one": "{{count}} ቆጸራ",
-			"appointmentCount_other": "{{count}} ቆጸራታት"
+			"count_one": "{{count}} ቆጸራ",
+			"count_other": "{{count}} ቆጸራታት"
 		}
 	},
 	"guestAccountMode": {

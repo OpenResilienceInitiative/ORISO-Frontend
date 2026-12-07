@@ -9541,12 +9541,14 @@
 		},
 		"appointmentChanged": "Встреча изменена",
 		"retention": {
-			"notice": "Более старые встречи удаляются в целях защиты данных.",
+			"notice": "Более старые встречи удаляются в целях защиты данных."
+		},
+		"appointmentHistory": {
 			"lastAppointment": "Последняя встреча {{date}}",
-			"appointmentCount_one": "{{count}} встреча",
-			"appointmentCount_few": "{{count}} встречи",
-			"appointmentCount_many": "{{count}} встреч",
-			"appointmentCount_other": "{{count}} встречи"
+			"count_one": "{{count}} встреча",
+			"count_few": "{{count}} встречи",
+			"count_many": "{{count}} встреч",
+			"count_other": "{{count}} встречи"
 		}
 	},
 	"guestAccountMode": {

@@ -9417,10 +9417,12 @@
 		},
 		"appointmentChanged": "Appointment changed",
 		"retention": {
-			"notice": "Older appointments are deleted for data protection reasons.",
+			"notice": "Older appointments are deleted for data protection reasons."
+		},
+		"appointmentHistory": {
 			"lastAppointment": "Last appointment on {{date}}",
-			"appointmentCount_one": "{{count}} appointment",
-			"appointmentCount_other": "{{count}} appointments"
+			"count_one": "{{count}} appointment",
+			"count_other": "{{count}} appointments"
 		}
 	},
 	"guestAccountMode": {

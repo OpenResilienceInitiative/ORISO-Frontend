@@ -9502,10 +9502,12 @@
 		},
 		"appointmentChanged": "Randevu değiştirildi",
 		"retention": {
-			"notice": "Daha eski randevular veri koruma nedeniyle silinir.",
+			"notice": "Daha eski randevular veri koruma nedeniyle silinir."
+		},
+		"appointmentHistory": {
 			"lastAppointment": "Son randevu: {{date}}",
-			"appointmentCount_one": "{{count}} randevu",
-			"appointmentCount_other": "{{count}} randevu"
+			"count_one": "{{count}} randevu",
+			"count_other": "{{count}} randevu"
 		}
 	},
 	"guestAccountMode": {

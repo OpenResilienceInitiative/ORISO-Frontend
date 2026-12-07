@@ -48,15 +48,14 @@ export const ConversationAppointmentHistory = ({
 		normalizeTimelineLocale(i18n.resolvedLanguage, i18n.language)
 	);
 	const parts = [
-		day && t('calendar.retention.lastAppointment', { date: day }),
-		t('calendar.retention.appointmentCount', { count })
+		day && t('calendar.appointmentHistory.lastAppointment', { date: day }),
+		t('calendar.appointmentHistory.count', { count })
 	].filter(Boolean);
 	const text = parts.join(' · ');
 	return (
 		<div
 			className="sessionInfo__metaInfo__content sessionInfo__metaInfo__content--history"
 			data-cy="conversation-appointment-history"
-			title={text}
 		>
 			{text}
 		</div>

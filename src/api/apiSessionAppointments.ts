@@ -105,7 +105,8 @@ export const apiGetSessionAppointments = (
  */
 export interface SessionAppointmentSummary {
 	/** `YYYY-MM-DD`, the day only; null without any appointment. */
-	lastAppointmentDate: string | null;
+	/** Absent when the count is 0. */
+	lastAppointmentDate?: string | null;
 	appointmentCount: number;
 }
 
