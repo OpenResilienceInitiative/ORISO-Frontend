@@ -51,12 +51,14 @@ export const ConversationAppointmentHistory = ({
 		day && t('calendar.retention.lastAppointment', { date: day }),
 		t('calendar.retention.appointmentCount', { count })
 	].filter(Boolean);
+	const text = parts.join(' · ');
 	return (
 		<div
-			className="sessionInfo__metaInfo__content"
+			className="sessionInfo__metaInfo__content sessionInfo__metaInfo__content--history"
 			data-cy="conversation-appointment-history"
+			title={text}
 		>
-			{parts.join(' · ')}
+			{text}
 		</div>
 	);
 };

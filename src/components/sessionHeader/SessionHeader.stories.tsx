@@ -43,6 +43,7 @@ import {
 	desktop1440Globals,
 	phone375Globals,
 	phone390Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 import { RoomNextAppointment } from '../sessionsList/timeline/AppointmentSplitButton';
@@ -2325,4 +2326,103 @@ export const LongPersonTitle: Story = {
 		).toBeGreaterThanOrEqual(16);
 		expect(heading.title).toBe(heading.textContent);
 	}
+};
+
+/* ADR-042 §5 (UserService#1880): the conversation's appointment history. */
+const inTwoDays = (hour: number) => {
+	const date = new Date();
+	date.setDate(date.getDate() + 2);
+	date.setHours(hour, 0, 0, 0);
+	return date.toISOString();
+};
+
+/** Answers this conversation's appointment reads; everything else passes. */
+const AppointmentHistoryFetch = ({
+	children
+}: {
+	children: React.ReactNode;
+}) => {
+	const [restore] = React.useState(() => {
+		const previous = window.fetch;
+		window.fetch = async (input, init) => {
+			const url =
+				typeof input === 'string' ? input : (input as Request).url;
+			if (/\/sessions\/4401\/appointments\/summary/.test(url))
+				return new Response(
+					JSON.stringify({
+						lastAppointmentDate: '2026-11-30',
+						appointmentCount: 3
+					}),
+					{ status: 200 }
+				);
+			if (/\/sessions\/4401\/appointments/.test(url))
+				return new Response(
+					JSON.stringify([
+						{
+							id: '6f1c1a70-0000-4000-8000-0000000000aa',
+							sessionId: 4401,
+							startTime: inTwoDays(16),
+							endTime: inTwoDays(17),
+							status: 'SCHEDULED',
+							kind: 'VIDEO'
+						}
+					]),
+					{ status: 200 }
+				);
+			return previous(input, init);
+		};
+		return () => {
+			window.fetch = previous;
+		};
+	});
+	React.useEffect(() => restore, [restore]);
+	return <>{children}</>;
+};
+
+/**
+ * "Letzter Termin am <Datum> · <n> Termine" beside the topic and the next
+ * appointment. The meta row never pushes past the header: what does not
+ * fit ends in an ellipsis.
+ */
+const expectHistoryInsideHeader = async (canvasElement: HTMLElement) => {
+	const line = await waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="conversation-appointment-history"]'
+		);
+		expect(found).not.toBeNull();
+		return found!;
+	});
+	await expect(line.textContent).toBe(
+		'Letzter Termin am 30.11.2026 · 3 Termine'
+	);
+	// Shown (on the phone too, beside the pennant), whole and inside the
+	// header: it wraps rather than overflows or cuts the count.
+	const box = line.getBoundingClientRect();
+	await expect(box.width).toBeGreaterThan(0);
+	await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+	const header = canvasElement
+		.querySelector('.sessionInfo')!
+		.getBoundingClientRect();
+	await expect(box.right).toBeLessThanOrEqual(header.right + 0.5);
+	await expect(box.bottom).toBeLessThanOrEqual(header.bottom + 0.5);
+};
+
+const renderWithAppointmentHistory = () => (
+	<AppointmentHistoryFetch>
+		{renderSessionHeader(mockActiveConversation())}
+	</AppointmentHistoryFetch>
+);
+
+export const AppointmentHistoryPhone: Story = {
+	name: '1:1 header with appointment history — phone',
+	globals: phone375Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
+};
+
+export const AppointmentHistoryTablet: Story = {
+	name: '1:1 header with appointment history — tablet',
+	globals: tablet820Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
 };
