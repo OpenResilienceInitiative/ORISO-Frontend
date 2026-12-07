@@ -33,8 +33,11 @@ export const loadAppointmentStarts = (sessionId: number): Promise<Starts> => {
 					new Map(
 						(Array.isArray(appointments) ? appointments : [])
 							.filter((a) => a?.id && a?.startTime)
-							.map((a) => [String(a.id), a.startTime])
-					) as Starts
+							.map((a): [string, string] => [
+								String(a.id),
+								a.startTime
+							])
+					)
 			)
 			.catch(() => EMPTY);
 		startsBySession.set(sessionId, pending);

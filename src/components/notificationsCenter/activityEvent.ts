@@ -236,7 +236,7 @@ export const describeActivityEvent = (
 export const appointmentTimeValues = (
 	start: string | null | undefined,
 	language?: string
-): { appointmentDate?: string; appointmentTime?: string } => {
+) => {
 	const date = start ? new Date(start) : null;
 	if (!date || Number.isNaN(date.getTime())) return {};
 	return {
