@@ -3,12 +3,12 @@ import type { TypingUser } from './SessionItemComponent';
 /**
  * The typing list SessionStream keeps after a refresh (B8, call performance).
  *
- * The typing indicator is refreshed every second so a stale "is typing" entry
- * expires. Handing React a new, equal array each time re-rendered the whole
- * open chat (SessionStream, SessionItemComponent and every message) once a
- * second, also under a running call, whose Element Call iframe shares this
- * main thread. Returning the previous array when nothing changed lets React
- * skip the render.
+ * The typing list is rebuilt on every `RoomMember.typing` event in the room,
+ * one's own typing included. Handing React a new, equal array re-rendered the
+ * whole open chat (SessionStream, SessionItemComponent and every message),
+ * also under a running call, whose Element Call iframe shares this main
+ * thread. Returning the previous array when nothing changed lets React skip
+ * the render.
  */
 export const nextTypingUsersState = (
 	previous: TypingUser[],

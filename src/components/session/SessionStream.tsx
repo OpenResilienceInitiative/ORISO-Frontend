@@ -1376,8 +1376,7 @@ export const SessionStream = ({
 		}
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
-			// Nobody typed recently: nothing to show, and no member scan.
-			if (!room || matrixTypingActivityRef.current.size === 0) {
+			if (!room) {
 				setMatrixTypingUsers((previous) =>
 					nextTypingUsersState(previous, [])
 				);
@@ -1423,8 +1422,10 @@ export const SessionStream = ({
 						) === index
 				);
 
-			// The 1 s refresh must not re-render the open chat when nothing
-			// changed (B8: it shares the main thread with a running call).
+			// `RoomMember.typing` fires for every typing change in the room,
+			// the echo of one's own typing included. An unchanged list must
+			// not re-render the open chat (B8: it shares the main thread with
+			// a running call).
 			setMatrixTypingUsers((previous) =>
 				nextTypingUsersState(previous, nextTypingUsers)
 			);
