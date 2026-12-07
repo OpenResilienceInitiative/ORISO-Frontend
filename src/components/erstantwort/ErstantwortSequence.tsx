@@ -1,16 +1,17 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import CallRoundedIcon from '@mui/icons-material/CallRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import {
-	CarimatMessageFrame,
-	CarimatMessageBubble
-} from '../carimat/CarimatMessageFrame';
-import { TypingDots } from '../pseudonym/BotMessageAnimation';
+import { CarimatMessageBubble } from '../carimat/CarimatMessageFrame';
 import { ErstantwortActionKind } from './erstantwortPayload';
 import { bausteinById } from './erstantwortCatalogue';
 import { ResolvedBaustein } from './erstantwortResolve';
+import {
+	ERSTANTWORT_STAGGER_MS,
+	ErstantwortMessageList,
+	useStaggeredReveal
+} from './ErstantwortMessageList';
 import '../pseudonym/PseudonymCard.styles.scss';
 import './ErstantwortSequence.styles.scss';
 
@@ -43,13 +44,6 @@ export interface ErstantwortSequenceProps {
 	compactFaq?: boolean;
 	/** Delay between two messages. */
 	staggerMs?: number;
-	/**
-	 * How a message enters. `dotsMorph` (Frank's pick, 04.12.): typing dots for
-	 * one short beat, then the bubble grows out of them in 260 ms. `none` shows
-	 * each message as it is. Under `prefers-reduced-motion: reduce` the dots
-	 * stay, the growth is dropped.
-	 */
-	entrance?: ErstantwortEntrance;
 	/** Render everything at once — Storybook, tests, and re-renders of history. */
 	skipAnimation?: boolean;
 	/** Fired once, when the first bubble has revealed. */
@@ -72,11 +66,6 @@ export interface ErstantwortSequenceProps {
 	slots?: Record<string, React.ReactNode>;
 }
 
-export type ErstantwortEntrance = 'dotsMorph' | 'none';
-
-/* Short beat between two messages. The old 1400 ms of typing dots before every
-   bubble read as "slowly typing", not as an answer (Frank, 04.12.). */
-const DEFAULT_STAGGER_MS = 450;
 // Presentation only: the persisted text stays the source of every answer.
 const FAQ_IDS = new Set([
 	'whoReadsAlong',
@@ -271,8 +260,7 @@ const CombinedMessage = ({
 export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	bausteine,
 	compactFaq = true,
-	staggerMs = DEFAULT_STAGGER_MS,
-	entrance = 'dotsMorph',
+	staggerMs = ERSTANTWORT_STAGGER_MS,
 	skipAnimation = false,
 	onFirstReveal,
 	onAction,
@@ -287,55 +275,12 @@ export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	);
 	const total = bubbles.length;
 
-	/* How many bubbles have revealed so far. With the animation skipped every
-	   bubble is present from the first render, which is what history re-renders
-	   and Storybook need — nobody wants to sit through the stagger twice. */
-	const [revealed, setRevealed] = useState(skipAnimation ? total : 0);
-
-	/* Stashed in a ref so a fresh callback identity from the caller does not
-	   restart the sequence from bubble zero — the same trap TypewriterText
-	   documents in BotMessageAnimation.tsx. */
-	const onFirstRevealRef = useRef(onFirstReveal);
-	useEffect(() => {
-		onFirstRevealRef.current = onFirstReveal;
-	}, [onFirstReveal]);
-	const firstRevealFired = useRef(false);
-
-	useEffect(() => {
-		if (skipAnimation) {
-			setRevealed(total);
-			return;
-		}
-		setRevealed(0);
-		firstRevealFired.current = false;
-		if (!total) return;
-
-		const timers: number[] = [];
-		for (let index = 0; index < total; index += 1) {
-			timers.push(
-				window.setTimeout(
-					() =>
-						setRevealed((current) => Math.max(current, index + 1)),
-					staggerMs * (index + 1)
-				)
-			);
-		}
-		return () => timers.forEach((timer) => window.clearTimeout(timer));
-	}, [total, staggerMs, skipAnimation]);
-
-	useEffect(() => {
-		if (revealed < 1 || firstRevealFired.current) return;
-		firstRevealFired.current = true;
-		const callback = onFirstRevealRef.current;
-		if (callback) callback();
-	}, [revealed]);
-
-	const visible = bubbles.slice(0, revealed);
-	/* The dots bubble is the element the next message grows out of. One beat
-	   (the stagger), not the old long "typing" before every bubble. */
-	const isTyping =
-		!skipAnimation && entrance === 'dotsMorph' && revealed < total;
-	const animate = !skipAnimation && entrance !== 'none';
+	const { revealed, animate } = useStaggeredReveal({
+		total,
+		staggerMs,
+		skipAnimation,
+		onFirstReveal
+	});
 
 	if (!total) return null;
 
@@ -365,49 +310,16 @@ export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 			</CarimatMessageBubble>
 		);
 
-	/* Every bubble is its own Carimat message (Frank, 04.12.): the welcome card
-	   and the e-mail card are two messages, so each gets its own row with the
-	   avatar and its own spacing. Only the first carries the name line. One
-	   polite live region around all of them, so each new message is announced
-	   once. */
 	return (
-		<div
-			className={`erstantwort${
-				animate ? ` erstantwort--enter-${entrance}` : ''
-			}`}
-			aria-live="polite"
-			data-testid="erstantwort-sequence"
-		>
-			{visible.map((bubble, index) => (
-				<CarimatMessageFrame
-					key={bubble.key}
-					className="erstantwort__message"
-					continued={index > 0}
-					subtitle={
-						index === 0
-							? (subtitle ?? t('erstantwort.subtitle'))
-							: undefined
-					}
-				>
-					{bubbleFor(bubble, index)}
-				</CarimatMessageFrame>
-			))}
-
-			{isTyping && (
-				<CarimatMessageFrame
-					className="erstantwort__message erstantwort__message--typing"
-					continued={revealed > 0}
-					subtitle={
-						revealed === 0
-							? (subtitle ?? t('erstantwort.subtitle'))
-							: undefined
-					}
-				>
-					<CarimatMessageBubble className="erstantwort__bubble erstantwort__bubble--typing">
-						<TypingDots />
-					</CarimatMessageBubble>
-				</CarimatMessageFrame>
-			)}
-		</div>
+		<ErstantwortMessageList
+			messages={bubbles.map((bubble, index) => ({
+				key: bubble.key,
+				content: bubbleFor(bubble, index)
+			}))}
+			revealed={revealed}
+			animate={animate}
+			subtitle={subtitle ?? t('erstantwort.subtitle')}
+			testId="erstantwort-sequence"
+		/>
 	);
 };

@@ -13,23 +13,9 @@
 	width: 100%;
 }
 
-.erstantwort__row {
-	margin-bottom: 12px;
-}
-
-.erstantwort__content {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 8px;
-	min-width: 0;
-	max-width: none;
-}
-
 .erstantwort__bubble {
-	/* Consecutive bubbles from the same sender: only the first keeps the flat
-	   top-left corner that attaches it to the avatar. The rest are fully
-	   rounded, the same idiom the message list uses for a run of messages. */
+	/* Fully rounded; the flat top-left corner beside the avatar comes from
+	   CarimatMessageFrame (first message and `--continued` alike). */
 	border-radius: 14px;
 
 	width: 100%;
@@ -37,19 +23,15 @@
 	max-width: none;
 }
 
-/* The flat top-left corner belongs to the *first bubble*, which is the sibling
-   right after the kicker line. `&:first-of-type` never matched it: the header is
-   also a div, so it is the first-of-type in this container and every bubble kept
-   the fully rounded radius. */
-.erstantwort__content > .pseudonymCard__header + .erstantwort__bubble {
-	border-radius: 4px 14px 14px 14px;
-}
+/* The typing bubble's size is where the next message starts growing from. */
+$typing-bubble-width: 76px;
+$typing-bubble-height: 52px;
 
 .carimatMessageFrame .erstantwort__bubble--typing {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 52px;
+	min-height: $typing-bubble-height;
 	padding: 18px 22px;
 
 	/* `.pseudonymCard__bubble` carries `min-width: 260px`, which is right for a
@@ -268,27 +250,16 @@
 	margin-bottom: 12px;
 }
 
-/* The bubble inside its own frame takes the frame's radius rules: flat
-   top-left corner beside the avatar, fully rounded otherwise. */
-.erstantwort__message .erstantwort__bubble {
-	border-radius: 14px;
-}
-
-.erstantwort__message .carimatMessageFrame__header + .erstantwort__bubble,
-.erstantwort__message.carimatMessageFrame--continued
-	.carimatMessageFrame__content
-	> .erstantwort__bubble:first-child {
-	border-top-left-radius: 4px;
-}
-
 /* ---------------------------------------------------------------------------
- * Entrance (Frank's pick, 04.12.): dots for one beat, then the bubble grows out
- * of them. clip-path and opacity only, so nothing re-lays out the chat per
- * frame. Material 3 "emphasized decelerate" easing.
+ * Entrance (Frank's pick "dots-morph", 04.12.): dots for one beat, then the
+ * bubble grows out of them. clip-path and opacity only, so nothing re-lays out
+ * the chat per frame. Material 3 "emphasized decelerate" easing. Under reduced
+ * motion the list renders everything at once without this class (see
+ * useStaggeredReveal); the media query below is the second line of defence.
  * ------------------------------------------------------------------------- */
-$enter-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
+$emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
 
-@keyframes erstantwortFade {
+@keyframes erstantwortTypingIn {
 	from {
 		opacity: 0;
 	}
@@ -297,23 +268,11 @@ $enter-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
 	}
 }
 
-/* Dots morph: a short typing-dots bubble (one beat, no long typing), then
-   the same spot grows into the message — the bubble is revealed from the dots'
-   size outward, 260 ms. Shared-element feel without measuring anything. */
-.erstantwort--enter-dotsMorph .erstantwort__message--typing {
-	animation: erstantwortFade 120ms ease-out both;
-}
-
-.erstantwort--enter-dotsMorph
-	.erstantwort__message:not(.erstantwort__message--typing)
-	.erstantwort__bubble {
-	animation: erstantwortMorph 260ms $enter-ease both;
-}
-
-@keyframes erstantwortMorph {
+@keyframes erstantwortGrowFromDots {
 	from {
 		clip-path: inset(
-			0 calc(100% - 76px) calc(100% - 52px) 0 round 4px 14px 14px 14px
+			0 calc(100% - #{$typing-bubble-width})
+				calc(100% - #{$typing-bubble-height}) 0 round 4px 14px 14px 14px
 		);
 	}
 	to {
@@ -321,14 +280,20 @@ $enter-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
 	}
 }
 
-/* Reduced motion: no movement, no scale, no clip. The message is simply there
-   (WCAG 2.3.3, Apple/Material reduced-motion guidance). */
-@media (prefers-reduced-motion: reduce) {
-	.erstantwort[class*='erstantwort--enter-'] * {
-		animation: none !important;
-	}
+.erstantwort--enter .erstantwort__message--typing {
+	animation: erstantwortTypingIn 120ms ease-out both;
+}
 
-	.erstantwort[class*='erstantwort--enter-'] .erstantwort__message {
+/* `backwards`, not `both`: once grown, no clip-path stays on the bubble, so
+   focus rings and overflow at its edge are never cut off. */
+.erstantwort--enter
+	.erstantwort__message:not(.erstantwort__message--typing)
+	.erstantwort__bubble {
+	animation: erstantwortGrowFromDots 260ms $emphasized-decelerate backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.erstantwort--enter * {
 		animation: none !important;
 	}
 }

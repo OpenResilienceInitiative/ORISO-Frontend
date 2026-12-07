@@ -79,8 +79,10 @@ export interface ErstantwortMessageProps {
 	 */
 	isAskerEmailEnabled?: boolean;
 	/**
-	 * The first answer is drawn as one block (Frank, 2026-10-14: the staged
-	 * reveal was far too slow). Pass `false` to bring the stagger back.
+	 * History draws the first answer as one block (Frank, 2026-10-14: the old
+	 * staged reveal was far too slow). The chat passes `false` only for an
+	 * answer that has just arrived (`isJustArrived`), which then enters with
+	 * the short dots-morph (Frank, 2026-12-04).
 	 */
 	skipAnimation?: boolean;
 	onFirstReveal?: () => void;

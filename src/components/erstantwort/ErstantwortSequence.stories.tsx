@@ -564,10 +564,10 @@ export const StructuredMessageWidths: Story = {
 };
 
 /* ---------------------------------------------------------------------------
- * Entrance exploration (Frank, 04.12.). The welcome card and the e-mail card
- * are two Carimat messages. Frank picked the dots morph from five explored
- * variants (rise, avatar spring, pop, height expand, dots morph).
- * "Replay" remounts the sequence so the entrance can be watched again.
+ * Entrance (Frank's pick "dots-morph", 04.12.). The welcome card and the
+ * e-mail card are two Carimat messages. Each gets one short beat of typing
+ * dots, then grows out of them. "Replay" remounts the sequence so the
+ * entrance can be watched again.
  * ------------------------------------------------------------------------- */
 const EntranceReplay = (
 	args: React.ComponentProps<typeof ErstantwortSequence>
@@ -577,9 +577,9 @@ const EntranceReplay = (
 		<div>
 			<button
 				type="button"
+				className="erstantwort__action"
 				data-testid="entrance-replay"
 				onClick={() => setRun((current) => current + 1)}
-				style={{ marginBottom: 16, minHeight: 44, padding: '0 16px' }}
 			>
 				Replay
 			</button>
@@ -588,33 +588,36 @@ const EntranceReplay = (
 	);
 };
 
-const entranceStory = (
-	entrance: NonNullable<
-		React.ComponentProps<typeof ErstantwortSequence>['entrance']
-	>,
-	description: string
-): Story => ({
+/** Dots morph (shipped): what a first answer that has just arrived looks like. */
+export const EntranceDotsMorph: Story = {
 	args: {
 		bausteine: platformDefaults(OPEN_STATE),
-		entrance,
-		staggerMs: 450,
 		skipAnimation: false
 	},
 	render: (args) => <EntranceReplay {...args} />,
-	parameters: { docs: { description: { story: description } } }
-});
+	parameters: {
+		docs: {
+			description: {
+				story: 'Dots for one beat (450 ms), then the bubble is revealed from the dots’ size outward in 260 ms. Under reduced motion every message is there at once, without dots.'
+			}
+		}
+	}
+};
 
-/** Dots morph (shipped): one short beat of typing dots, then the bubble grows out of them. */
-export const EntranceDotsMorph = entranceStory(
-	'dotsMorph',
-	'Dots morph: dots for one beat (450 ms), then the bubble is revealed from the dots’ size outward in 260 ms.'
-);
-
-/** Reference: no entrance — what reduced motion and history re-renders get. */
-export const EntranceNone = entranceStory(
-	'none',
-	'No entrance: the message is simply there. Reference, and the reduced-motion result of every variant.'
-);
+/** History and reduced motion: every message at once, no dots, no growth. */
+export const EntranceInstant: Story = {
+	args: {
+		bausteine: platformDefaults(OPEN_STATE),
+		skipAnimation: true
+	},
+	parameters: {
+		docs: {
+			description: {
+				story: 'What a reopened chat shows, and what a fresh answer shows under prefers-reduced-motion: the messages are simply there.'
+			}
+		}
+	}
+};
 
 export const EntranceDotsMorphMobile: Story = {
 	...EntranceDotsMorph,
