@@ -1,8 +1,14 @@
+import { useMediaQuery } from 'react-responsive';
+import { COMPACT_MAX_WIDTH } from '../components/calendar/calendarViews';
 import {
 	PRACTICE_CALENDAR_TOUR_ID,
 	PRACTICE_CASE_HANDOVER_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID
 } from './practiceTourIds';
+
+/** Match the calendar's own layout rather than the app navigation breakpoint. */
+export const useBeyondCompactCalendar = () =>
+	!useMediaQuery({ maxWidth: COMPACT_MAX_WIDTH });
 
 /**
  * The real accept controls use fromL; the supervisor plus uses fromXL. The
@@ -19,9 +25,8 @@ export const canStartPracticeTourInViewport = (
 	}: { fromL: boolean; fromXL: boolean; beyondCompactCalendar?: boolean }
 ): boolean =>
 	fromL &&
-	(![
-		PRACTICE_CASE_HANDOVER_TOUR_ID,
-		PRACTICE_SUPERVISION_TOUR_ID
-	].includes(tourId) ||
+	(![PRACTICE_CASE_HANDOVER_TOUR_ID, PRACTICE_SUPERVISION_TOUR_ID].includes(
+		tourId
+	) ||
 		fromXL) &&
 	(tourId !== PRACTICE_CALENDAR_TOUR_ID || beyondCompactCalendar);

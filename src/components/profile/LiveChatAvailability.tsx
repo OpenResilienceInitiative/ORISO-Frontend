@@ -11,12 +11,16 @@ import {
 	useLiveChatViaSidebar
 } from '../../utils/liveChatToggle';
 import { LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS } from '../app/useLiveChatAvailabilityLossNotice';
-import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import {
+	usePracticeLiveChatAvailability,
+	useWatchOnlyLiveChatTour
+} from '../../practice/practiceLiveChatAvailability';
 import './liveChatAvailability.styles.scss';
 
 export const LiveChatAvailability = () => {
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
+	const watchOnly = useWatchOnlyLiveChatTour();
 	// While practising, the switch shows and flips a practice-only state
 	// (FE#2545): no API call, no shared preference.
 	const realAvailability = useLiveChatAvailable();
@@ -82,7 +86,12 @@ export const LiveChatAvailability = () => {
 						<Switch
 							onChange={handleToggle}
 							checked={liveChatAvailable}
-							disabled={liveChatViaSidebar || loading || pending}
+							disabled={
+								watchOnly ||
+								liveChatViaSidebar ||
+								loading ||
+								pending
+							}
 							aria-label={translate(
 								'profile.functions.liveChat.toggleLabel'
 							)}
@@ -117,9 +126,13 @@ export const LiveChatAvailability = () => {
 				{/* New preference: move the availability control into the nav
 				    rail: the switch above is then disabled and only mirrors
 				    the state. One label, one short line (Frank, 2 Dec 2026). */}
-				<div className="liveChatAvailability__viaSidebar">
+				<div
+					className="liveChatAvailability__viaSidebar"
+					data-tour-target="livechat-sidebar-preference"
+				>
 					<M3Checkbox
 						checked={liveChatViaSidebar}
+						disabled={watchOnly}
 						dataCy="liveChatViaSidebar"
 						describedBy="liveChatViaSidebarHint"
 						label={translate(

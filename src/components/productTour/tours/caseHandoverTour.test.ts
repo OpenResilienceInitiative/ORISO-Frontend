@@ -22,7 +22,7 @@ describe('consultant-case-handover', () => {
 	it('walks both directions and ends on the timeline', () => {
 		expect(steps.map((step) => [step.id, step.target])).toEqual([
 			['intro', ''],
-			['offer', 'session-supervisor-add'],
+			['offer', 'case-handover-offer-trigger'],
 			['search', 'sessions-search'],
 			['request-access', 'case-handover-request-access'],
 			['status', 'nav-activity'],

@@ -16,6 +16,8 @@ import * as React from 'react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { usePracticeActive } from '../../practice/usePracticeActive';
+import { usePracticeControlsElement } from '../../practice/usePracticeControlsElement';
 import { useCalendarInvitationForm } from './useCalendarInvitationForm';
 import { useBlockerForm } from './BlockerDialog';
 import { useAbsenceForm, type AbsenceDraft } from './AbsenceForm';
@@ -164,6 +166,8 @@ export const NewEntryDialog = ({
 	onClose
 }: NewEntryDialogProps) => {
 	const { t } = useTranslation();
+	const isPracticing = usePracticeActive();
+	const practiceControls = usePracticeControlsElement(open && isPracticing);
 	const [tab, setTab] = useState<NewEntryTab>(initialTab);
 	const [step, setStep] = useState<'entry' | 'settings' | 'returned'>(
 		'entry'
@@ -292,6 +296,7 @@ export const NewEntryDialog = ({
 		<M3Dialog
 			open={open}
 			data-testid={form.testId}
+			reachableOutside={practiceControls}
 			title={t(
 				step === 'settings'
 					? 'groupChat.circle.title'

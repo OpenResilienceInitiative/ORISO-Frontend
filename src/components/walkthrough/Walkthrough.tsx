@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
-import { useMediaQuery } from 'react-responsive';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -10,7 +9,10 @@ import {
 } from '../../globalState';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { useResponsive } from '../../hooks/useResponsive';
-import { canStartPracticeTourInViewport } from '../../practice/practiceViewport';
+import {
+	canStartPracticeTourInViewport,
+	useBeyondCompactCalendar
+} from '../../practice/practiceViewport';
 import { ProductTourAdapter } from '../productTour/ProductTourAdapter';
 import { ProductTourTooltip } from '../productTour/ProductTourTooltip';
 import {
@@ -33,6 +35,7 @@ import type {
 } from '../productTour/types';
 import type { ITutorialProgressItem } from '../../api/apiTutorialProgress';
 import { canUsePractice } from '../../practice/practiceAccess';
+import { getPracticeSnapshot } from '../../practice/practiceMode';
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 import {
 	isPracticeTourId,
@@ -40,7 +43,6 @@ import {
 	PRACTICE_GROUP_CIRCLE_TOUR_ID
 } from '../../practice/practiceTourIds';
 import { isGroupCircleTourAvailable } from '../productTour/tours/groupCircleTour';
-import { COMPACT_MAX_WIDTH } from '../calendar/calendarViews';
 import { useDirectLinksAvailability } from '../directLinks/useDirectLinksAllowed';
 import { directInviteFlagsFor } from '../conversationCreate/directLink/directLinkAvailability';
 import { isPracticeTourOffered } from '../../practice/practiceTourOffer';
@@ -48,6 +50,17 @@ import { practiceHostedTours } from '../../practice/practiceTours';
 import { usePracticeTourProgressReporter } from '../../practice/usePracticeTourProgress';
 
 type AutoRunState = 'unknown' | 'due' | 'not_due';
+
+const enterCalendarPractice = async () => {
+	await getTourHostHooks(PRACTICE_CALENDAR_TOUR_ID)?.setup?.();
+	const practice = getPracticeSnapshot();
+	if (
+		practice.status !== 'active' ||
+		practice.session.tourId !== PRACTICE_CALENDAR_TOUR_ID
+	) {
+		throw new Error('Calendar exercise requires its practice sandbox');
+	}
+};
 
 const isCurrentVersionFinished = (
 	items: Pick<ITutorialProgressItem, 'tourId' | 'tourVersion' | 'status'>[],
@@ -90,9 +103,7 @@ export const Walkthrough = () => {
 	const viewport = {
 		...useResponsive(),
 		// The calendar's own breakpoint: compact up to and including it.
-		beyondCompactCalendar: useMediaQuery({
-			minWidth: COMPACT_MAX_WIDTH + 1
-		})
+		beyondCompactCalendar: useBeyondCompactCalendar()
 	};
 	const { userData } = useContext(UserDataContext);
 	const [launchRequest, setLaunchRequest] = useAtom(tourLaunchRequestAtom);
@@ -195,6 +206,15 @@ export const Walkthrough = () => {
 		resolvesInviteMedia &&
 		!inviteMedia.ready &&
 		inviteMediaSeenFor !== launchRequest;
+	// Calendar is always an exercise. An old request, a replay or a narrow
+	// window must never turn it into instructions over live calendar records.
+	const practiceOnlyRequest =
+		!!launchRequest &&
+		(launchRequest.tourId === PRACTICE_CALENDAR_TOUR_ID ||
+			(isPracticeTourId(launchRequest.tourId) &&
+				!frontendTours.some(
+					(tour) => tour.id === launchRequest.tourId
+				)));
 	const requestedTour =
 		launchRequest &&
 		!lostPracticeRun &&
@@ -202,14 +222,12 @@ export const Walkthrough = () => {
 		!awaitsCircleFormats &&
 		!circlePracticeDenied
 			? (practiceTour ??
-				frontendTours.find((tour) => tour.id === launchRequest.tourId))
+				(practiceOnlyRequest
+					? undefined
+					: frontendTours.find(
+							(tour) => tour.id === launchRequest.tourId
+						)))
 			: undefined;
-	// A tour that exists only as practice (Supervision since FE#2545 dropped
-	// its explanation) has nothing to run outside it.
-	const practiceOnlyRequest =
-		!!launchRequest &&
-		isPracticeTourId(launchRequest.tourId) &&
-		!frontendTours.some((tour) => tour.id === launchRequest.tourId);
 	const unavailablePracticeRequest =
 		lostPracticeRun ||
 		circlePracticeDenied ||
@@ -393,7 +411,11 @@ export const Walkthrough = () => {
 			tooltipComponent={ProductTourTooltip}
 			onEvent={persistStepProgress}
 			onTerminalStatus={handleTerminalStatus}
-			onBeforeStart={hostHooks?.setup}
+			onBeforeStart={
+				launchRequest?.tourId === PRACTICE_CALENDAR_TOUR_ID
+					? enterCalendarPractice
+					: hostHooks?.setup
+			}
 			onEnd={hostHooks?.teardown}
 		/>
 	);

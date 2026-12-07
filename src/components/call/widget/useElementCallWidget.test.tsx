@@ -295,6 +295,45 @@ describe('useElementCallWidget', () => {
 		}
 	});
 
+	/*
+	 * Dev, 4 Dec 2026: the same person joined one call from two tabs, and the
+	 * call's encryption never got ready in the second. The second tab is
+	 * refused before any widget exists.
+	 */
+	it('refuses the call while another tab of the same device is in a call', async () => {
+		// A device of its own: other tests leave this tab's lock entries behind.
+		const other = 'oriso-call:@user:oriso.example:ORISO_WEB_TWO_TABS';
+		Object.defineProperty(navigator, 'locks', {
+			configurable: true,
+			value: {
+				request: (
+					name: string,
+					_options: unknown,
+					callback: (lock: null | { name: string }) => unknown
+				) => Promise.resolve(callback(name === other ? null : { name }))
+			}
+		});
+		try {
+			const client = createClient();
+			client.getDeviceId = vi.fn().mockReturnValue('ORISO_WEB_TWO_TABS');
+			const { result } = renderHook(() =>
+				useElementCallWidget(client, {
+					roomId: CALL_ROOM,
+					isVideo: true
+				})
+			);
+
+			await waitFor(() =>
+				expect(result.current.error?.name).toBe(
+					'CallOpenInAnotherTabError'
+				)
+			);
+			expect(result.current.url).toBeNull();
+		} finally {
+			Reflect.deleteProperty(navigator, 'locks');
+		}
+	});
+
 	it('omits media E2EE when the environment kill-switch is false', async () => {
 		// The on path alone would still pass if the parameter were always set,
 		// which would silently make the kill-switch unusable (ElementCall#35).

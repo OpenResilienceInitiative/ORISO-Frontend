@@ -510,6 +510,7 @@ export const useCaseHandoverSearch = ({
 
 	return {
 		candidateSessions,
+		candidateIds,
 		getRowStatus: getCaseHandoverRowStatus,
 		invalidateRowStatuses: invalidate,
 		eligibleCases,
