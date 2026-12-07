@@ -1377,7 +1377,12 @@ export const SessionStream = ({
 		// would freeze: show nobody until sync is back.
 		const isSyncHealthy = () => {
 			const state = (matrixClient as any).getSyncState?.();
-			return !state || state === 'PREPARED' || state === 'SYNCING';
+			return (
+				!state ||
+				state === 'PREPARED' ||
+				state === 'SYNCING' ||
+				state === 'CATCHUP'
+			);
 		};
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
@@ -1436,7 +1441,12 @@ export const SessionStream = ({
 		};
 
 		(matrixClient as any).on('RoomMember.typing', handleRoomMemberTyping);
-		(matrixClient as any).on('sync', updateMatrixTypingUsers);
+		// The SDK emits SYNCING after every sync response; only a change of
+		// state matters here, so the view does not re-render on each one.
+		const handleSyncStateChange = (state: string, prevState: string) => {
+			if (state !== prevState) updateMatrixTypingUsers();
+		};
+		(matrixClient as any).on('sync', handleSyncStateChange);
 		updateMatrixTypingUsers();
 
 		return () => {
@@ -1444,7 +1454,7 @@ export const SessionStream = ({
 				'RoomMember.typing',
 				handleRoomMemberTyping
 			);
-			(matrixClient as any).off('sync', updateMatrixTypingUsers);
+			(matrixClient as any).off('sync', handleSyncStateChange);
 			setMatrixTypingUsers([]);
 		};
 		// matrixClientGeneration re-attaches after a token-refresh client swap.

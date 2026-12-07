@@ -3470,7 +3470,7 @@ describe('SessionStream — co-access expiry (#200)', () => {
 describe('SessionStream typing indicator', () => {
 	const PEER = '@peer:matrix.example.org';
 	let typingListeners: ((event: unknown, member: any) => void)[];
-	let syncListeners: (() => void)[];
+	let syncListeners: ((state: string, prevState: string) => void)[];
 	let syncState: string;
 	let peer: { userId: string; name: string; typing: boolean; roomId: string };
 	const originalGetClient = mocks.matrixClientService.getClient;
@@ -3558,8 +3558,11 @@ describe('SessionStream typing indicator', () => {
 		expect(typingUserIds()).toEqual([PEER]);
 
 		const emitSync = (state: string) => {
+			const prevState = syncState;
 			syncState = state;
-			act(() => syncListeners.forEach((listener) => listener()));
+			act(() =>
+				syncListeners.forEach((listener) => listener(state, prevState))
+			);
 		};
 		emitSync('RECONNECTING');
 		expect(typingUserIds()).toEqual([]);
