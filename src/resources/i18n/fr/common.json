@@ -5329,6 +5329,7 @@
 						"incomplete": "Veuillez choisir une date et une heure.",
 						"past": "Le rendez-vous doit se situer dans le futur.",
 						"order": "La fin doit être postérieure au début.",
+						"tooLong": "Un rendez-vous dure au maximum 12 heures. Veuillez modifier le début ou la fin.",
 						"conflict": "Ce rendez-vous ne peut plus être modifié : il a été annulé ou la consultation est terminée.",
 						"failed": "Le rendez-vous n’a pas pu être enregistré. Veuillez réessayer."
 					}
@@ -8795,6 +8796,7 @@
 				"incomplete": "Veuillez choisir une date et une heure.",
 				"past": "L’entrée doit se situer dans le futur.",
 				"order": "La fin doit être postérieure au début.",
+				"tooLong": "Un rendez-vous dure au maximum 12 heures. Veuillez modifier le début ou la fin.",
 				"conversation": "Veuillez choisir la consultation à laquelle le rendez-vous se rattache.",
 				"colleague": "Veuillez choisir un ou une collègue."
 			},
@@ -9687,5 +9689,10 @@
 		"blur": "Flouter l’arrière-plan",
 		"blurNote": "Fonctionne en appel vidéo. Pas disponible dans tous les navigateurs.",
 		"reset": "Réinitialiser le choix"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (le lendemain)",
+		"confirm": "Le rendez-vous se termine le lendemain. Est-ce correct ?",
+		"confirmYes": "Oui, c’est correct"
 	}
 }
