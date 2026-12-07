@@ -125,6 +125,13 @@ type AskedRoom = {
 	sessions: Set<string>;
 	/** Devices a request was queued for. Synapse keeps it until they sync. */
 	devices: Set<string>;
+	/**
+	 * Devices the last request tried but could not reach (no Olm session
+	 * yet, a failed queue write). Unlike the others they never got it, so
+	 * they are tried again; `retriedAt` paces that to every 30 seconds.
+	 */
+	unreached: Set<string>;
+	retriedAt: number;
 };
 
 type AutomaticRequest = {
@@ -635,6 +642,22 @@ export class MatrixRoomHistoryKeyTransfer {
 		if (fresh.length === 0) {
 			// Synapse keeps an undelivered request until the device syncs, so
 			// asking the same devices again adds load and no keys.
+			// A device the last request could not reach never got it: try that
+			// one again, alone, at most every 30 seconds while the room stays
+			// unreadable (Codex review on #2859).
+			const asked = this.askedRooms.get(roomId);
+			const lastTry = Math.max(
+				asked?.retriedAt || 0,
+				this.lastRequestAt.get(roomId) || 0
+			);
+			if (
+				asked &&
+				asked.unreached.size > 0 &&
+				Date.now() - lastTry >= REQUEST_THROTTLE_MS
+			) {
+				asked.retriedAt = Date.now();
+				return this.enqueueAutomatic(roomId, [], true);
+			}
 			emitDiagnostic('request-already-asked');
 			if (!this.pendingReasons.has(roomId)) {
 				this.pendingRooms.delete(roomId);
@@ -662,7 +685,12 @@ export class MatrixRoomHistoryKeyTransfer {
 	private askedRoom(roomId: string): AskedRoom {
 		let asked = this.askedRooms.get(roomId);
 		if (!asked) {
-			asked = { sessions: new Set(), devices: new Set() };
+			asked = {
+				sessions: new Set(),
+				devices: new Set(),
+				unreached: new Set(),
+				retriedAt: 0
+			};
 			this.askedRooms.set(roomId, asked);
 		}
 		return asked;
@@ -919,7 +947,10 @@ export class MatrixRoomHistoryKeyTransfer {
 
 			// Recorded once nobody can be asked, so a refresh does not repeat
 			// the lookups; a device that turns up later is asked by itself.
-			const markAsked = (targets: Target[]) => {
+			const markAsked = (
+				targets: Target[],
+				attempted: Target[] = targets
+			) => {
 				if (reasoned) return;
 				const asked = this.askedRoom(roomId);
 				options.sessions?.forEach((session) =>
@@ -927,6 +958,12 @@ export class MatrixRoomHistoryKeyTransfer {
 				);
 				targets.forEach((target) =>
 					asked.devices.add(targetKey(target))
+				);
+				asked.unreached = new Set(
+					attempted.flatMap((target) => {
+						const key = targetKey(target);
+						return asked.devices.has(key) ? [] : [key];
+					})
 				);
 				this.pendingSessions.delete(roomId);
 			};
@@ -1079,7 +1116,7 @@ export class MatrixRoomHistoryKeyTransfer {
 				emitDiagnostic('request-delivery-failed');
 				return false;
 			}
-			markAsked(delivered);
+			markAsked(delivered, deliverable);
 			window.dispatchEvent(
 				new CustomEvent(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, {
 					detail: {

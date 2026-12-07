@@ -2706,6 +2706,72 @@ describe('automatic history-key requests (B10)', () => {
 		);
 	});
 
+	it('tries a device the request could not reach again, alone, after 30 seconds', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			const harness = buildHarness();
+			harness.crypto.getUserDeviceInfo.mockResolvedValue(
+				new Map([
+					[
+						PEER,
+						new Map([
+							['BROKEN', { deviceId: 'BROKEN' }],
+							['ASKER1', { deviceId: 'ASKER1' }]
+						])
+					]
+				])
+			);
+			// No Olm session with BROKEN yet: the SDK fails the whole call.
+			let reachable = false;
+			const encrypt =
+				harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+			harness.crypto.encryptToDeviceMessages.mockImplementation(
+				(type: string, list: any[], payload: object) =>
+					!reachable &&
+					list.some((device) => device.deviceId === 'BROKEN')
+						? Promise.reject(new Error('missing Olm session'))
+						: encrypt(type, list, payload)
+			);
+			const service = new MatrixRoomHistoryKeyTransfer({
+				automaticGapMs: 0
+			});
+			service.initialize(harness.client as any);
+			const ask = () =>
+				service.requestKeys(ROOM_ID, { failedSessions: ['session:a'] });
+
+			expect(await ask()).toBe(true);
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'ASKER1' }],
+				expect.any(Object)
+			);
+			// Within 30 seconds nothing goes out again.
+			expect(await ask()).toBe(false);
+
+			reachable = true;
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(await ask()).toBe(true);
+			// Only the device that never got it, not ASKER1 again.
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'BROKEN' }],
+				expect.any(Object)
+			);
+
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(await ask()).toBe(false);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('leaves new devices alone once the conversation is readable', async () => {
 		const harness = buildHarness();
 		const service = new MatrixRoomHistoryKeyTransfer({ automaticGapMs: 0 });
