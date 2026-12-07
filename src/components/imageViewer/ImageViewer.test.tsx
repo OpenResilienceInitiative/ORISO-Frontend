@@ -337,6 +337,20 @@ describe('ImageViewer review fixes', () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
+	it('drops a drag still in progress when the image changes', () => {
+		openViewer();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'attachments.viewer.zoomIn' })
+		);
+		const stage = screen.getByTestId('image-viewer-stage');
+		press(screen.getByRole('img', { name: 'first.png' }), 'pointerDown');
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+		press(stage, 'pointerMove', 400);
+		expect(
+			screen.getByRole('img', { name: 'second.png' }).style.transform
+		).toBe('translate(0px, 0px) scale(1)');
+	});
+
 	it('opens the next image unzoomed', () => {
 		openViewer({ start: 1 });
 		fireEvent.click(
@@ -400,7 +414,7 @@ describe('collectImageGallery', () => {
 		const other = preview(items[1]);
 		document.body.append(loose, other);
 		expect(collectImageGallery(loose).items.map((item) => item.id)).toEqual(
-			['a']
+			['blob:a']
 		);
 		expect(isGalleryItemCurrent(items[1])).toBe(true);
 		other.remove();

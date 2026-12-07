@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ImageViewer, ImageViewerItem } from './ImageViewer';
 import { AttachmentCard } from '../message/AttachmentCard';
-import { collectImageGallery, imageGalleryAttributes } from './imageGallery';
+import { galleryItem, imageGalleryAttributes } from './imageGallery';
+import { useImageViewerLauncher } from './useImageViewerLauncher';
 import {
 	desktop1440Globals,
 	phone390Globals,
@@ -18,26 +19,25 @@ const picture = (label: string, from: string, to: string, ratio = 4 / 3) => {
 	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 
-const ITEMS: ImageViewerItem[] = [
-	{
-		id: '1',
-		src: picture('image.png', '#a5000a', '#3b0005'),
-		title: 'image.png',
-		fileName: 'image.png'
-	},
-	{
-		id: '2',
-		src: picture('Whiteboard', '#00639b', '#001d32', 3 / 4),
-		title: 'whiteboard-session-notes.jpg',
-		fileName: 'whiteboard-session-notes.jpg'
-	},
-	{
-		id: '3',
-		src: picture('Screenshot', '#386a20', '#0c2000', 16 / 9),
-		title: 'screenshot.png',
-		fileName: 'screenshot.png'
-	}
-].map((item) => ({ ...item, downloadHref: item.src }));
+const ITEMS: ImageViewerItem[] = (
+	[
+		{
+			src: picture('image.png', '#a5000a', '#3b0005'),
+			title: 'image.png',
+			fileName: 'image.png'
+		},
+		{
+			src: picture('Whiteboard', '#00639b', '#001d32', 3 / 4),
+			title: 'whiteboard-session-notes.jpg',
+			fileName: 'whiteboard-session-notes.jpg'
+		},
+		{
+			src: picture('Screenshot', '#386a20', '#0c2000', 16 / 9),
+			title: 'screenshot.png',
+			fileName: 'screenshot.png'
+		}
+	] satisfies Pick<ImageViewerItem, 'src' | 'title' | 'fileName'>[]
+).map(galleryItem);
 
 /** The viewer opened from a preview, as the chat does it. */
 const Controlled = ({
@@ -67,12 +67,12 @@ const Controlled = ({
 	);
 };
 
-/** Three attachment cards in one chat timeline, each opening the viewer. */
+/**
+ * Three attachment cards in one chat timeline, wired exactly as
+ * `MessageAttachment` wires them: through `useImageViewerLauncher`.
+ */
 const ChatTimeline = () => {
-	const [viewer, setViewer] = React.useState<{
-		items: ImageViewerItem[];
-		index: number;
-	} | null>(null);
+	const { open, viewer } = useImageViewerLauncher();
 	return (
 		<div
 			className="session__content"
@@ -97,20 +97,11 @@ const ChatTimeline = () => {
 					previewAction={{
 						label: `Open ${item.title} full screen`,
 						attributes: imageGalleryAttributes(item),
-						onOpen: (trigger) =>
-							setViewer(collectImageGallery(trigger))
+						onOpen: (trigger) => open(trigger, item)
 					}}
 				/>
 			))}
-			{viewer && (
-				<ImageViewer
-					open
-					items={viewer.items}
-					index={viewer.index}
-					onIndexChange={(index) => setViewer({ ...viewer, index })}
-					onClose={() => setViewer(null)}
-				/>
-			)}
+			{viewer}
 		</div>
 	);
 };

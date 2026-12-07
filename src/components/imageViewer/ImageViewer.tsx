@@ -21,6 +21,9 @@ import { M3DialogContainerContext } from '../m3Dialog/M3Dialog';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
 import './imageViewer.styles.scss';
 
+/** Notice for an image whose borrowed source has gone away. */
+export const IMAGE_VIEWER_UNAVAILABLE_KEY = 'attachments.viewer.unavailable';
+
 export interface ImageViewerItem {
 	/** Stable per image, used as React key and to find the opened image. */
 	id: string;
@@ -127,7 +130,11 @@ const useImageGestures = ({
 	/** What the last pointer sequence was, for the click that follows it. */
 	const lastPress = useRef({ moved: false, onScrim: true });
 
+	// Also drops a gesture still in progress: a drag begun on the previous
+	// image must not move the next one.
 	const reset = () => {
+		pointers.current.clear();
+		gesture.current = null;
 		setTransform(REST);
 		setDismissOffset(0);
 	};
@@ -343,7 +350,7 @@ export const ImageViewer = ({
 	const withheld =
 		item.withheld ??
 		(failedId === item.id
-			? { label: translate('attachments.viewer.unavailable') }
+			? { label: translate(IMAGE_VIEWER_UNAVAILABLE_KEY) }
 			: undefined);
 
 	const onKeyDown = (event: React.KeyboardEvent) => {

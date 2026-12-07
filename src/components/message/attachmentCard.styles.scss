@@ -25,7 +25,8 @@
 		border-color 120ms ease,
 		background-color 120ms ease;
 
-	&:hover {
+	/* A split card (#2837) has hover on its two parts, not on the whole. */
+	&:not(.attachmentCard--split):hover {
 		border-color: var(--m3-primary, #a5000a);
 		background: var(--m3-surface-container, #f0edee);
 	}
@@ -185,11 +186,6 @@
 	 */
 	&--split {
 		cursor: default;
-
-		&:hover {
-			border-color: var(--m3-outline-variant, #c4c7c8);
-			background: var(--m3-surface-container-lowest, #fff);
-		}
 	}
 
 	&__previewButton {

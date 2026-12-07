@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { AttachmentCard, AttachmentCardProps } from './AttachmentCard';
 import { LoadingSpinner } from '../loadingSpinner/LoadingSpinner';
 import { getIconForAttachmentType } from './messageHelpers';
@@ -78,6 +79,44 @@ export const WithImagePreview: Story = {
 				<img src={PNG_DATA_URL} alt="" />
 			</span>
 		)
+	}
+};
+
+/**
+ * An image that opens full screen (#2837): the preview is its own button,
+ * the file row below stays the download link. Each part has its own focus.
+ */
+export const ImageOpensFullScreen: Story = {
+	args: {
+		action: {
+			kind: 'download',
+			href: PNG_DATA_URL,
+			fileName: 'photo.png'
+		},
+		fileName: 'photo.png',
+		meta: 'PNG | 1 KB',
+		actionLabel: 'Download photo.png',
+		preview: (
+			<span className="attachmentCard__preview">
+				<img src={PNG_DATA_URL} alt="photo.png" />
+			</span>
+		),
+		previewAction: {
+			label: 'Open photo.png full screen',
+			onOpen: () => undefined
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Open photo.png full screen' })
+		).toBeInTheDocument();
+		const download = canvas.getByRole('link', {
+			name: 'Download photo.png'
+		});
+		await expect(download).toHaveAttribute('download', 'photo.png');
+		// The picture is no longer inside the download link.
+		await expect(download.querySelector('img')).toBeNull();
 	}
 };
 

@@ -8,6 +8,23 @@ import type { ImageViewerItem } from './ImageViewer';
  */
 export const IMAGE_GALLERY_SCOPE = '.sidePanel__timeline, .session__content';
 
+/**
+ * One image as the viewer shows it. The source is the id: two images of one
+ * message share their message's file id, never their source. The preview
+ * source is the card's download target as well.
+ */
+export const galleryItem = ({
+	src,
+	title,
+	fileName
+}: Pick<ImageViewerItem, 'src' | 'title' | 'fileName'>): ImageViewerItem => ({
+	id: src,
+	src,
+	title,
+	fileName,
+	downloadHref: src
+});
+
 /** Attributes an image preview button carries so the gallery can find it. */
 export const imageGalleryAttributes = (item: ImageViewerItem) => ({
 	'data-image-viewer-id': item.id,
@@ -40,17 +57,13 @@ export const collectImageGallery = (trigger: HTMLElement): ImageGallery => {
 				scope.querySelectorAll<HTMLElement>('[data-image-viewer-src]')
 			)
 		: [trigger];
-	const items = previews.map((preview) => {
-		const src = preview.dataset.imageViewerSrc ?? '';
-		return {
-			id: preview.dataset.imageViewerId || src,
-			src,
+	const items = previews.map((preview) =>
+		galleryItem({
+			src: preview.dataset.imageViewerSrc ?? '',
 			title: preview.dataset.imageViewerTitle ?? '',
-			fileName: preview.dataset.imageViewerFileName ?? '',
-			// The preview source is the card's download target as well.
-			downloadHref: src
-		};
-	});
+			fileName: preview.dataset.imageViewerFileName ?? ''
+		})
+	);
 	return { items, index: Math.max(0, previews.indexOf(trigger)) };
 };
 
@@ -69,4 +82,18 @@ export const isGalleryItemCurrent = (
 		(preview) =>
 			preview.dataset.imageViewerId === item.id &&
 			preview.dataset.imageViewerSrc === item.src
+	);
+
+/**
+ * Fail closed: every item that no longer shows in its timeline with the same
+ * source (message unmounted, media withheld since) is shown as unavailable.
+ */
+export const withUnavailableItems = (
+	items: ImageViewerItem[],
+	label: string
+): ImageViewerItem[] =>
+	items.map((item) =>
+		item.withheld || isGalleryItemCurrent(item)
+			? item
+			: { ...item, withheld: { label } }
 	);
