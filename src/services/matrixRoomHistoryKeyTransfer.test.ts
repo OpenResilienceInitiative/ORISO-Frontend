@@ -2772,6 +2772,56 @@ describe('automatic history-key requests (B10)', () => {
 		}
 	});
 
+	it('does not ask a device twice within 30 seconds when it was asked as a new device', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			harness.timelineEvents.push(unreadable('a'));
+			const service = new MatrixRoomHistoryKeyTransfer({
+				automaticGapMs: 0
+			});
+			service.initialize(harness.client as any);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a']
+				})
+			).toBe(true);
+
+			// T+2 s: a new device appears and is asked on its own.
+			await vi.advanceTimersByTimeAsync(2_000);
+			harness.crypto.getUserDeviceInfo.mockResolvedValue(
+				new Map([[PEER, devices(2)]])
+			);
+			harness.emitClientEvent('crypto.devicesUpdated', [PEER], false);
+			await vi.advanceTimersByTimeAsync(100);
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'ASKER2' }],
+				expect.any(Object)
+			);
+
+			// T+31 s: another session fails. ASKER2 would drop a request that
+			// arrives within 30 s of its last one, so the room waits until T+32.
+			await vi.advanceTimersByTimeAsync(29_000);
+			const again = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a', 'session:b']
+			});
+			await vi.advanceTimersByTimeAsync(500);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(await again).toBe(true);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				3
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('leaves new devices alone once the conversation is readable', async () => {
 		const harness = buildHarness();
 		const service = new MatrixRoomHistoryKeyTransfer({ automaticGapMs: 0 });

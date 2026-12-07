@@ -1072,7 +1072,11 @@ export class MatrixRoomHistoryKeyTransfer {
 				typeof globalThis.crypto?.randomUUID === 'function'
 					? globalThis.crypto.randomUUID()
 					: `${deviceId}-${now}`;
-			if (!onlyNewDevices) this.lastRequestAt.set(roomId, now);
+			// Every send starts the room's 30-second window, a new device's too:
+			// a device drops a second request that arrives sooner (Codex review
+			// on #2859).
+			const previousRequestAt = this.lastRequestAt.get(roomId);
+			this.lastRequestAt.set(roomId, now);
 			if (reasoned) this.lastReasonedRequestAt.set(roomId, now);
 			const requestContent: KeyRequest = {
 				room_id: roomId,
@@ -1108,11 +1112,15 @@ export class MatrixRoomHistoryKeyTransfer {
 			}
 			if (!isCurrentRequest()) return false;
 			if (delivered.length === 0) {
-				// Nothing arrived, so the person may retry at once.
-				const cooldown = reasoned
-					? this.lastReasonedRequestAt
-					: this.lastRequestAt;
-				if (cooldown.get(roomId) === now) cooldown.delete(roomId);
+				// Nothing arrived, so the person may retry at once. The room's
+				// window goes back to the last request that did arrive.
+				if (reasoned && this.lastReasonedRequestAt.get(roomId) === now)
+					this.lastReasonedRequestAt.delete(roomId);
+				if (this.lastRequestAt.get(roomId) === now) {
+					if (previousRequestAt === undefined)
+						this.lastRequestAt.delete(roomId);
+					else this.lastRequestAt.set(roomId, previousRequestAt);
+				}
 				emitDiagnostic('request-delivery-failed');
 				return false;
 			}
