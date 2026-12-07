@@ -35,6 +35,7 @@ type PickerProps = {
 	label: string;
 	value: Dayjs | null;
 	onChange?: (value: Dayjs | null) => void;
+	helperText?: React.ReactNode;
 };
 vi.mock('../form/OrisoDatePicker', () => ({
 	OrisoDatePicker: ({ label, value, onChange }: PickerProps) => (
@@ -53,13 +54,18 @@ const commitTime =
 	(e: { target: { value: string } }) =>
 		onChange?.(e.target.value ? dayjs(e.target.value, 'HH:mm') : null);
 vi.mock('../form/OrisoTimePicker', () => ({
-	OrisoTimePicker: ({ label, value, onChange }: PickerProps) => (
-		<input
-			aria-label={label}
-			value={value ? value.format('HH:mm') : ''}
-			onChange={commitTime(onChange)}
-			onBlur={commitTime(onChange)}
-		/>
+	OrisoTimePicker: ({ label, value, onChange, helperText }: PickerProps) => (
+		<>
+			<input
+				aria-label={label}
+				value={value ? value.format('HH:mm') : ''}
+				onChange={commitTime(onChange)}
+				onBlur={commitTime(onChange)}
+			/>
+			{helperText && (
+				<span data-testid={`helper-${label}`}>{helperText}</span>
+			)}
+		</>
 	)
 }));
 
@@ -492,6 +498,145 @@ describe('InvitationDialog (#2252)', () => {
 			expect(onSubmit).toHaveBeenCalledWith({
 				appointment: { start: local(5, 9), end: local(5, 10) },
 				link: null
+			});
+		});
+
+		describe('over midnight (Frank, 2026-12-04)', () => {
+			const setClock = (name: 'start' | 'end', clock: string) =>
+				setField(name, clock);
+
+			it('ends 23:00–00:30 on the next day after one question', async () => {
+				open({ variant: 'appointment' });
+				setField('date', '2026-11-05');
+				setClock('start', '23:00');
+				setClock('end', '00:30');
+				expect(
+					screen.getByTestId(`helper-${SLOT}.end`).textContent
+				).toBe('appointmentRange.nextDay');
+
+				await click(`${SLOT}.createAction`);
+				expect(onSubmit).not.toHaveBeenCalled();
+				expect(
+					screen.getByTestId('appointment-next-day-question')
+						.textContent
+				).toBe('appointmentRange.confirm');
+
+				await click('appointmentRange.confirmYes');
+				expect(onSubmit).toHaveBeenCalledWith(
+					expect.objectContaining({
+						appointment: {
+							start: new Date(2026, 10, 5, 23, 0),
+							end: new Date(2026, 10, 6, 0, 30)
+						}
+					})
+				);
+			});
+
+			it('takes an end at midnight without a question', async () => {
+				open({ variant: 'appointment' });
+				setField('date', '2026-11-05');
+				setClock('start', '23:00');
+				setClock('end', '00:00');
+				expect(screen.queryByTestId(`helper-${SLOT}.end`)).toBeNull();
+				await click(`${SLOT}.createAction`);
+				expect(onSubmit).toHaveBeenCalledWith(
+					expect.objectContaining({
+						appointment: {
+							start: new Date(2026, 10, 5, 23, 0),
+							end: new Date(2026, 10, 6, 0, 0)
+						}
+					})
+				);
+			});
+
+			it('creates a calendar slot over 12 hours as it is: no fields to change it', async () => {
+				open({
+					variant: 'appointment',
+					known: { slot: true },
+					initial: {
+						start: new Date(2026, 10, 5, 7, 0),
+						end: new Date(2026, 10, 5, 21, 0)
+					}
+				});
+				await click(`${SLOT}.createAction`);
+				expect(screen.queryByRole('alert')).toBeNull();
+				expect(onSubmit).toHaveBeenCalledWith(
+					expect.objectContaining({
+						appointment: {
+							start: new Date(2026, 10, 5, 7, 0),
+							end: new Date(2026, 10, 5, 21, 0)
+						}
+					})
+				);
+			});
+
+			it.each([
+				['over midnight, end later on the clock', 22, 6, 23],
+				['over two nights', 10, 7, 11]
+			])(
+				'keeps a stored range %s when its times are unchanged',
+				async (_name, startHour, endDay, endHour) => {
+					const start = new Date(2026, 10, 5, startHour, 0);
+					const end = new Date(2026, 10, endDay, endHour, 0);
+					open({
+						variant: 'appointment',
+						mode: 'edit',
+						initial: { start, end }
+					});
+					await click(`${SLOT}.moveAction`);
+					expect(screen.queryByRole('alert')).toBeNull();
+					expect(onSubmit).toHaveBeenCalledWith(
+						expect.objectContaining({
+							appointment: { start, end }
+						})
+					);
+				}
+			);
+
+			it('moves a stored range over two nights to another date with its span', async () => {
+				open({
+					variant: 'appointment',
+					mode: 'edit',
+					initial: {
+						start: new Date(2026, 10, 5, 10, 0),
+						end: new Date(2026, 10, 7, 11, 0)
+					}
+				});
+				setField('date', '2026-11-10');
+				await click(`${SLOT}.moveAction`);
+				expect(onSubmit).toHaveBeenCalledWith(
+					expect.objectContaining({
+						appointment: {
+							start: new Date(2026, 10, 10, 10, 0),
+							end: new Date(2026, 10, 12, 11, 0)
+						}
+					})
+				);
+			});
+
+			it('drops the question once answered, so a failed save shows only its error', async () => {
+				open({ variant: 'appointment' });
+				setField('date', '2026-11-05');
+				setClock('start', '23:00');
+				setClock('end', '00:30');
+				await click(`${SLOT}.createAction`);
+				await click('appointmentRange.confirmYes');
+				expect(onSubmit).toHaveBeenCalledTimes(1);
+				expect(
+					screen.queryByTestId('appointment-next-day-question')
+				).toBeNull();
+			});
+
+			it('refuses 23:30–23:30 as longer than 12 hours', async () => {
+				open({ variant: 'appointment' });
+				setField('date', '2026-11-05');
+				setClock('start', '23:30');
+				setClock('end', '23:30');
+				await click(`${SLOT}.createAction`);
+				expect(onSubmit).not.toHaveBeenCalled();
+				expect(screen.getByRole('alert').textContent).toBe(
+					`${SLOT}.error.tooLong`
+				);
 			});
 		});
 

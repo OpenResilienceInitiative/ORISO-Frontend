@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useAtomValue } from 'jotai';
+import { activeTourIdAtom } from '../components/productTour/tourLaunchState';
 import type { useLiveChatAvailable } from '../utils/liveChatToggle';
 import { getPracticeSnapshot, subscribePractice } from './practiceMode';
 import { emitPracticeEvent, PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
+import { PRACTICE_LIVE_CHAT_TOUR_ID } from './practiceTourIds';
+import { usePracticeActive } from './usePracticeActive';
 
 type LiveChatAvailability = ReturnType<typeof useLiveChatAvailable>;
 
@@ -15,7 +19,11 @@ type LiveChatAvailability = ReturnType<typeof useLiveChatAvailable>;
  * it, so a counsellor who is really available keeps her real state (and the
  * navigation bar keeps feeding the heartbeat from the real value).
  */
-let state: { runId: number; available: boolean } | null = null;
+let state: {
+	runId: number;
+	available: boolean;
+	viaSidebar?: boolean;
+} | null = null;
 const listeners = new Set<() => void>();
 
 const currentRunId = (): number | null => {
@@ -23,14 +31,11 @@ const currentRunId = (): number | null => {
 	return snapshot.status === 'inactive' ? null : snapshot.session.runId;
 };
 
-export const getPracticeLiveChatAvailable = (): boolean => {
-	const runId = currentRunId();
-	if (runId === null || state?.runId !== runId) {
-		state = null;
-		return false;
-	}
-	return state.available;
-};
+const stateForRun = (runId: number | null) =>
+	state?.runId === runId ? state : null;
+
+export const getPracticeLiveChatAvailable = (): boolean =>
+	stateForRun(currentRunId())?.available ?? false;
 
 /**
  * Flips the practice availability; does nothing outside practice. Switching
@@ -41,7 +46,7 @@ export const setPracticeLiveChatAvailable = (available: boolean): void => {
 	const runId = currentRunId();
 	if (runId === null) return;
 	const wasAvailable = getPracticeLiveChatAvailable();
-	state = { runId, available };
+	state = { ...stateForRun(runId), runId, available };
 	listeners.forEach((listener) => listener());
 	if (available && !wasAvailable) {
 		window.setTimeout(() => {
@@ -50,6 +55,38 @@ export const setPracticeLiveChatAvailable = (available: boolean): void => {
 				emitPracticeEvent(PRACTICE_TOUR_EVENTS.liveChatAvailable);
 		}, 0);
 	}
+};
+
+const readPracticeSidebarPreference = (): boolean | null => {
+	const { session } = getPracticeSnapshot();
+	if (!session) return null;
+	const saved = stateForRun(session.runId)?.viaSidebar;
+	// This exercise always starts with the switch on the profile. The user's
+	// real placement returns on exit, even if they try the rail in practice.
+	return (
+		saved ?? (session.tourId === PRACTICE_LIVE_CHAT_TOUR_ID ? false : null)
+	);
+};
+
+export const usePracticeLiveChatViaSidebar = (): boolean | null =>
+	useSyncExternalStore(subscribe, readPracticeSidebarPreference, () => null);
+
+export const setPracticeLiveChatViaSidebar = (viaSidebar: boolean): void => {
+	const runId = currentRunId();
+	if (runId === null) return;
+	const previous = readPracticeSidebarPreference();
+	state = { runId, available: getPracticeLiveChatAvailable(), viaSidebar };
+	listeners.forEach((listener) => listener());
+	if (viaSidebar && !previous) {
+		emitPracticeEvent(PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled);
+	}
+};
+
+/** The narrow explanation tour may point at controls, but cannot operate them. */
+export const useWatchOnlyLiveChatTour = (): boolean => {
+	const tourId = useAtomValue(activeTourIdAtom);
+	const practising = usePracticeActive();
+	return tourId === PRACTICE_LIVE_CHAT_TOUR_ID && !practising;
 };
 
 const subscribe = (listener: () => void): (() => void) => {
