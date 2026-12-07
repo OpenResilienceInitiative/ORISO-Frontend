@@ -1373,9 +1373,15 @@ export const SessionStream = ({
 			setMatrixTypingUsers([]);
 			return;
 		}
+		// Without a live sync no typing change can arrive, so what is shown
+		// would freeze: show nobody until sync is back.
+		const isSyncHealthy = () => {
+			const state = (matrixClient as any).getSyncState?.();
+			return !state || state === 'PREPARED' || state === 'SYNCING';
+		};
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
-			if (!room) {
+			if (!room || !isSyncHealthy()) {
 				setMatrixTypingUsers([]);
 				return;
 			}
@@ -1430,6 +1436,7 @@ export const SessionStream = ({
 		};
 
 		(matrixClient as any).on('RoomMember.typing', handleRoomMemberTyping);
+		(matrixClient as any).on('sync', updateMatrixTypingUsers);
 		updateMatrixTypingUsers();
 
 		return () => {
@@ -1437,6 +1444,7 @@ export const SessionStream = ({
 				'RoomMember.typing',
 				handleRoomMemberTyping
 			);
+			(matrixClient as any).off('sync', updateMatrixTypingUsers);
 			setMatrixTypingUsers([]);
 		};
 		// matrixClientGeneration re-attaches after a token-refresh client swap.
