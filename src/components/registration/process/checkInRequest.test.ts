@@ -119,8 +119,32 @@ describe('agencyMatchRequest', () => {
 				why: ['why-a', 'why-b'],
 				match: ['match-a']
 			},
+			questionVersions: { why: 1, match: 1 },
 			topicIds: [3, 7]
 		});
+	});
+
+	it('sends the current version of every question whose choices it sends', () => {
+		const versioned = questionStep('reason', [
+			question('who', { version: 4 }),
+			question('why', { type: 'multi', version: 2 }),
+			question('match', { version: 3 })
+		]);
+		const answered = {
+			...draft,
+			processAnswers: {
+				reason: {
+					questions: {
+						who: { choices: [OTHER_OPTION], text: 'x' },
+						why: { choices: ['why-a'] }
+					},
+					ratings: {}
+				}
+			}
+		};
+		expect(
+			agencyMatchRequest([versioned], answered).questionVersions
+		).toEqual({ why: 2 });
 	});
 
 	it("never sends a centre's postcode as the person's", () => {

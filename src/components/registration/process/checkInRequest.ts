@@ -139,6 +139,8 @@ export interface AgencyMatchRequest {
 	topicId?: number;
 	postcode?: string;
 	answers: Record<string, string[]>;
+	/** The version of each answered question: a rule written for another one does not hold. */
+	questionVersions: Record<string, number>;
 	topicIds: number[];
 }
 
@@ -152,6 +154,7 @@ export const agencyMatchRequest = (
 	draft: CheckInDraft
 ): AgencyMatchRequest => {
 	const answers: Record<string, string[]> = {};
+	const questionVersions: Record<string, number> = {};
 	const shownAnswers = answersOfShown(shownBefore, draft);
 	shownBefore.forEach((step) => {
 		if (step.kind !== 'question') return;
@@ -160,7 +163,9 @@ export const agencyMatchRequest = (
 			const choices = (
 				shownAnswers[step.id]?.questions[question.id]?.choices ?? []
 			).filter((id) => id !== OTHER_OPTION);
-			if (choices.length > 0) answers[question.id] = choices;
+			if (choices.length === 0) return;
+			answers[question.id] = choices;
+			questionVersions[question.id] = question.version ?? 1;
 		});
 	});
 	const asksPostcode =
@@ -169,6 +174,7 @@ export const agencyMatchRequest = (
 	const request: AgencyMatchRequest = {
 		topicId: draft.mainTopicId,
 		answers,
+		questionVersions,
 		topicIds: topicIdsOf(draft.mainTopicId, topics ? draft.topicIds : [])
 	};
 	if (asksPostcode && draft.zipcode) request.postcode = draft.zipcode;
