@@ -2895,9 +2895,23 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"intro": "Öffne Sams neue Übungsanfrage unter „Anfragen“. Alles bleibt in der Übung."
+				},
+				"accept": {
+					"intro": "Lies Sams Nachricht. Mit „Anfrage annehmen“ übernimmst du die Beratung und kannst antworten."
+				},
+				"reply": {
+					"intro": "Schreib eine kurze Antwort und sende sie. Sam antwortet in der Übung automatisch."
+				},
+				"result": {
+					"intro": "Angenommene Anfragen findest du in der Gesprächsliste. Dort kannst du den Verlauf und Antworten nachlesen."
+				}
+			},
 			"step": {
 				"whatsNew": {
-					"intro": "Du kennst die Mail-Beratung bereits aus der bisherigen Plattform. Dieser kurze Rundgang zeigt dir, wo deine gewohnten Arbeitsschritte jetzt liegen — und was neu dazugekommen ist."
+					"intro": "Hier siehst du, wo neue Anfragen, laufende Beratungen und das Archiv liegen und welche Möglichkeiten es beim Schreiben gibt."
 				},
 				"enquiries": {
 					"intro": "Neue Anfragen landen wie gewohnt in einer gemeinsamen Liste — sie liegt jetzt hier. Bis zur Annahme sehen alle Berater und Beraterinnen deiner Beratungsstelle die offene Anfrage."
@@ -2937,16 +2951,10 @@
 					"intro": "Eigene Fälle bietest du in der Beratung über „+“ → „Beratung übergeben“ an. Fälle von Kolleg:innen fragst du über die Personensuche an. Den Stand findest du im Zeitstrahl."
 				},
 				"practiceIntro": {
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du bietest deine Beratung Alex an und fragst Zugriff auf einen Fall von Alex an."
-				},
-				"practiceSupervisor": {
-					"intro": "Klicke auf „+“ und dann auf „Supervisor verwalten“. Wähle Robin aus, nenne kurz den Grund und bestätige."
-				},
-				"practiceSupervisorReply": {
-					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten seht nur ihr zwei, die ratsuchende Person sieht sie nicht."
+					"intro": "Biete Alex eine eigene Beratung zur Übergabe an. Frage dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleibst du bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Klicke auf „+“ und dann auf „Beratung übergeben“. Wähle Alex und einen Grund aus und klicke auf „Übergabe anbieten“."
+					"intro": "Öffne am Chatkopf „Hinzufügen oder übergeben“ (+) und wähle „Beratung übergeben“. Wähle Alex und einen Grund. Klicke dann auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"intro": "Jetzt entscheidet Alex, bis dahin bleibst du zuständig, und mit „Angebot zurückziehen“ nimmst du es zurück. Schließe das Fenster mit „Schließen“ und gehe weiter."
@@ -2955,13 +2963,13 @@
 					"intro": "Gib hier „Alex“ ein und bestätige mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den du Zugriff anfragen darfst."
 				},
 				"practiceRequestAccess": {
-					"intro": "Klicke beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+					"intro": "Wähle Alex’ Fall mit „Fall auswählen“. Rechts öffnet sich das Formular für die Zugriffsanfrage."
 				},
 				"practiceRequest": {
-					"intro": "Klicke auf „Schritt für Schritt zeigen“, wähle einen Grund und klicke auf „Weiter“. Beschreibe den Grund kurz und klicke auf „Zugriff anfragen“."
+					"intro": "Wähle einen Grund und ergänze die Erläuterung, falls das Feld erscheint. Klicke dann auf „Zugriff anfragen“."
 				},
 				"practiceStatus": {
-					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf dein Angebot und deine Anfrage antwortet, siehst du im Zeitstrahl."
+					"intro": "Die Übungsanfrage wartet jetzt auf Freigabe. Bei echten Fällen siehst du Antworten auf deine Übergaben und Anfragen im Zeitstrahl."
 				},
 				"practiceDone": {
 					"intro": "Du hast deine Beratung angeboten und Zugriff auf einen Fall angefragt. Mit der Schaltfläche unten beendest du die Übung."
@@ -3211,18 +3219,36 @@
 				"practiceIntro": {
 					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du legst Termine und eine Direkteinladung an, sagst einen Termin ab, trägst Sperrzeit, Pause und Abwesenheit ein und schaltest die automatische Bestätigung ein."
 				},
+				"practiceNav": {
+					"intro": "Öffne „Meine Termine“ in der Navigation, um zum Übungskalender zu gelangen."
+				},
 				"practiceOverview": {
 					"title": "Dein Terminbereich",
 					"intro": "Links stehen „Als Nächstes“ und deine Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legst du mit „Neu“ etwas an, wechselst die Ansicht und findest unter ⋮ die Einstellungen."
 				},
+				"practiceAppointmentOpen": {
+					"intro": "Öffne „Neu“. Dort wählst du, welche Art von Eintrag du hinzufügen möchtest."
+				},
+				"practiceAppointmentConversation": {
+					"intro": "Öffne „Beratung“ und wähle die Übungsperson."
+				},
+				"practiceAppointmentTime": {
+					"intro": "Wähle den Tag im Kalender und passe „Beginn“ und „Ende“ an, wenn der Termin zu einer anderen Zeit stattfinden soll."
+				},
+				"practiceAppointmentKind": {
+					"intro": "Mit Vor Ort, Video, Telefon oder Chat legst du fest, wie die Beratung stattfindet. Wähle für diese Übung „Video“."
+				},
 				"practiceAppointment": {
-					"intro": "Klicke auf „Neu“, wähle unter „Beratung“ die erfundene ratsuchende Person und klicke auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
+					"intro": "Klicke auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Lass „Weitere Personen per Link einladen“ diesmal aus."
 				},
 				"practiceCall": {
 					"intro": "Zur Terminzeit startest du den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
 				},
+				"practiceInvitationOpen": {
+					"intro": "Öffne „Neu“ noch einmal. Diesmal fügst du einen Übungslink hinzu."
+				},
 				"practiceInvitation": {
-					"intro": "Öffne noch einmal „Neu“, wähle dieselbe Person, schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den du danach siehst, ist ein Übungslink und führt nirgendwohin."
+					"intro": "Wähle dieselbe Übungsperson und „Video“ und schalte „Weitere Personen per Link einladen“ ein und klicke auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Übungslink führt nirgendwohin."
 				},
 				"practiceCancel": {
 					"intro": "Schließe die Einladung mit „Fertig“, falls sie noch offen ist. Klicke dann unter „Als Nächstes“ einen neuen Termin an, wähle „Absagen“ und bestätige."
@@ -3241,9 +3267,6 @@
 				},
 				"practiceAutoAccept": {
 					"intro": "Öffne ⋮ und dort „Sprechstunden“, schalte „Buchungen automatisch bestätigen“ ein und klicke auf „Sprechstunden speichern“. Dann ist eine Buchung in deinen Sprechstunden sofort fest, wenn sie vor der „Vorlaufzeit“ kommt; kurzfristige bleiben Anfragen."
-				},
-				"practiceDone": {
-					"intro": "Du hast Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
@@ -3252,7 +3275,7 @@
 			"step": {
 				"availabilitySettings": {
 					"title": "Deine Verfügbarkeit",
-					"intro": "Hier schaltest du „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legst du den Schalter in die Menüleiste."
+					"intro": "Der Schalter „Bin verfügbar“ in deinem Profil steuert, ob dir Live-Chats angeboten werden. In diesem Rundgang ist die Einstellung nur zur Ansicht."
 				},
 				"availabilityToggle": {
 					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
@@ -3275,14 +3298,23 @@
 				"reply": {
 					"intro": "Der Chat läuft: Schreib der Person eine kurze Antwort und schick sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
+				"sidebarPreference": {
+					"intro": "Die Option unter deinem Verfügbarkeitsschalter verlegt ihn in die Menüleiste. In diesem Rundgang ist die Einstellung nur zur Ansicht."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Probiere „Live-Chat über die Menüleiste schalten“ aus oder überspringe diesen Schritt. Deine Einstellung ändert sich nur für diese Übung."
+				},
+				"practiceSidebarControl": {
+					"intro": "Der Schalter ist jetzt in der Menüleiste. Dort kannst du deine Verfügbarkeit steuern, ohne dein Profil zu öffnen."
+				},
 				"practiceAvailability": {
-					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalte „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt dein echter Status unverändert."
+					"intro": "Schalte „Bin verfügbar“ ein. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Dein echter Status ändert sich in der Übung nicht."
 				},
 				"practiceEnd": {
 					"intro": "Klicke oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätige mit „Chat beenden“. Schließe danach das Fenster mit „Zurück zu den Chats“."
 				},
 				"practiceDone": {
-					"intro": "Du hast einen Live-Chat übernommen, beantwortet und beendet. Dein echter Status bleibt unverändert."
+					"intro": "Dein echter Status und deine Einstellungen bleiben unverändert."
 				}
 			}
 		},

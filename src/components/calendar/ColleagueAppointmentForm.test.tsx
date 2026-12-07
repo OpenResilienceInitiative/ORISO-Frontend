@@ -28,18 +28,24 @@ type PickerProps = {
 	label: string;
 	value: Dayjs | null;
 	onChange?: (value: Dayjs | null) => void;
+	helperText?: React.ReactNode;
 };
 vi.mock('../form/OrisoTimePicker', () => ({
-	OrisoTimePicker: ({ label, value, onChange }: PickerProps) => (
-		<input
-			aria-label={label}
-			value={value ? value.format('HH:mm') : ''}
-			onChange={(e) =>
-				onChange?.(
-					e.target.value ? dayjs(e.target.value, 'HH:mm') : null
-				)
-			}
-		/>
+	OrisoTimePicker: ({ label, value, onChange, helperText }: PickerProps) => (
+		<>
+			<input
+				aria-label={label}
+				value={value ? value.format('HH:mm') : ''}
+				onChange={(e) =>
+					onChange?.(
+						e.target.value ? dayjs(e.target.value, 'HH:mm') : null
+					)
+				}
+			/>
+			{helperText && (
+				<span data-testid={`helper-${label}`}>{helperText}</span>
+			)}
+		</>
 	)
 }));
 vi.mock('../form/OrisoDatePicker', () => ({
@@ -296,4 +302,77 @@ it('preserves the selector when its colleague changes', () => {
 	expect(
 		screen.getByRole('combobox', { name: 'calendar.dialog.colleague' })
 	).toBe(selector);
+});
+
+describe('an appointment over midnight (Frank, 2026-12-04)', () => {
+	const setTimes = (start: string, end: string) => {
+		fireEvent.change(screen.getByLabelText('calendar.dialog.start'), {
+			target: { value: start }
+		});
+		fireEvent.change(screen.getByLabelText('calendar.dialog.end'), {
+			target: { value: end }
+		});
+	};
+	const saveButton = () => screen.getByTestId('calendar-appointment-save');
+
+	it('puts 23:00–00:30 on the next day, says so and asks once', () => {
+		const onSave = open();
+		fireEvent.click(withColleague());
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
+		setTimes('23:00', '00:30');
+		expect(
+			screen.getByTestId('helper-calendar.dialog.end').textContent
+		).toBe('appointmentRange.nextDay');
+
+		fireEvent.click(saveButton());
+		expect(onSave).not.toHaveBeenCalled();
+		expect(
+			screen.getByTestId('appointment-next-day-question').textContent
+		).toBe('appointmentRange.confirm');
+		expect(saveButton().textContent).toBe('appointmentRange.confirmYes');
+
+		fireEvent.click(saveButton());
+		expect(onSave).toHaveBeenCalledTimes(1);
+		expect(onSave.mock.calls[0][0]).toMatchObject({
+			start: new Date(2026, 10, 15, 23, 0),
+			end: new Date(2026, 10, 16, 0, 30)
+		});
+	});
+
+	it('asks again when the range changes after the question', () => {
+		const onSave = open();
+		fireEvent.click(withColleague());
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
+		setTimes('23:00', '00:30');
+		fireEvent.click(saveButton());
+		setTimes('23:00', '01:00');
+		expect(
+			screen.queryByTestId('appointment-next-day-question')
+		).toBeNull();
+		fireEvent.click(saveButton());
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it('needs no question on one day', () => {
+		const onSave = open();
+		fireEvent.click(withColleague());
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
+		setTimes('22:00', '23:00');
+		expect(screen.queryByTestId('helper-calendar.dialog.end')).toBeNull();
+		fireEvent.click(saveButton());
+		expect(onSave).toHaveBeenCalledTimes(1);
+	});
+
+	it('refuses 23:30–23:30 as longer than 12 hours', () => {
+		const onSave = open();
+		fireEvent.click(withColleague());
+		choosePerson('calendar.dialog.colleague', 'Kai Colleague');
+		setTimes('23:30', '23:30');
+		fireEvent.click(saveButton());
+		fireEvent.click(saveButton());
+		expect(onSave).not.toHaveBeenCalled();
+		expect(screen.getByRole('alert').textContent).toBe(
+			'calendar.dialog.error.tooLong'
+		);
+	});
 });
