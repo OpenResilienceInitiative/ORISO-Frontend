@@ -308,3 +308,15 @@ html[data-oriso-personal-scheme='dark'] .appointmentPennant {
 	.appointmentPennant__label {
 	display: none;
 }
+
+// ADR-042 §5: on every width the appointment history wraps instead of being
+// cut with an ellipsis, so the date and the count both stay readable.
+.sessionInfo
+	.sessionInfo__metaInfo
+	> .sessionInfo__metaInfo__content.sessionInfo__metaInfo__content--history {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+}
