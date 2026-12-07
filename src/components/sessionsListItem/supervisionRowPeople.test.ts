@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+	readableCounsellorName,
+	supervisionRowPeople
+} from './supervisionRowPeople';
+
+const ROLES = { counsellor: 'Berater:in', asker: 'Ratsuchende:r' };
+
+describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
+	it('prefers the public display name', () => {
+		expect(
+			readableCounsellorName({
+				consultant: { displayName: 'Marge Simpson', username: 'x' },
+				supervision: {
+					counsellorDisplayName: 'marge.simpson_at_trail.ist'
+				}
+			})
+		).toBe('Marge Simpson');
+	});
+
+	it('takes the internal name (#996) before a login', () => {
+		expect(
+			readableCounsellorName({
+				consultant: { username: 'marge.simpson_at_trail.ist' },
+				supervision: { counsellorDisplayName: 'Marge S. (Team Mitte)' }
+			})
+		).toBe('Marge S. (Team Mitte)');
+	});
+
+	it('builds first and last name before falling back to a login', () => {
+		expect(
+			readableCounsellorName({
+				consultant: {
+					firstName: 'Marge',
+					lastName: 'Simpson',
+					username: 'marge.simpson_at_trail.ist'
+				}
+			})
+		).toBe('Marge Simpson');
+	});
+
+	it('shows a login only as the last resort, with a readable @', () => {
+		// dev, 4 Dec 2026: the list sends only this for the counsellor.
+		expect(
+			readableCounsellorName({
+				consultant: { displayName: null, username: null },
+				supervision: {
+					counsellorDisplayName: 'marge.simpson_at_trail.ist'
+				}
+			})
+		).toBe('marge.simpson@trail.ist');
+	});
+
+	it('returns null when nothing names the counsellor', () => {
+		expect(readableCounsellorName({})).toBeNull();
+	});
+});
+
+describe('supervisionRowPeople', () => {
+	const session = {
+		consultant: {
+			id: 'c-1',
+			displayName: 'Marge Simpson',
+			username: 'marge',
+			avatarKind: 'animal',
+			avatarId: 'fox'
+		},
+		user: { username: 'forelle_toni_5043' },
+		item: {
+			consultantMatrixUserId: '@marge:oriso',
+			askerMatrixUserId: '@forelle_toni_5043:oriso',
+			supervision: {}
+		}
+	};
+
+	it('puts the counsellor first and the advice seeker second, each with a role', () => {
+		const people = supervisionRowPeople(session, ROLES);
+		expect(people).not.toBeNull();
+		expect(people!.counsellor).toMatchObject({
+			userId: '@marge:oriso',
+			displayName: 'Marge Simpson',
+			isCounsellor: true,
+			roleLabel: 'Berater:in',
+			avatarKind: 'animal',
+			avatarId: 'fox'
+		});
+		expect(people!.asker).toMatchObject({
+			userId: '@forelle_toni_5043:oriso',
+			displayName: 'forelle_toni_5043',
+			isAsker: true,
+			roleLabel: 'Ratsuchende:r'
+		});
+		expect(people!.participants.map((p) => p.userId)).toEqual([
+			'@marge:oriso',
+			'@forelle_toni_5043:oriso'
+		]);
+	});
+
+	it('is null without a counsellor or without an advice seeker', () => {
+		expect(
+			supervisionRowPeople(
+				{
+					...session,
+					consultant: undefined,
+					item: { askerMatrixUserId: 'a' }
+				},
+				ROLES
+			)
+		).toBeNull();
+		expect(
+			supervisionRowPeople(
+				{
+					...session,
+					user: undefined,
+					item: { consultantMatrixUserId: 'c' }
+				},
+				ROLES
+			)
+		).toBeNull();
+	});
+});

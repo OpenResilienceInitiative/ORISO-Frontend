@@ -331,6 +331,8 @@ type RuntimeSessionOptions = {
 	userOverrides?: Partial<ListItemInterface['user']>;
 	/** Owning consultant of the row (defaults to the viewer = own session). */
 	consultantId?: string;
+	/** Extra `consultant` fields, e.g. the counsellor's name on a supervision row. */
+	consultantOverrides?: Partial<NonNullable<ListItemInterface['consultant']>>;
 	/** Logged-in consultant. */
 	viewerId?: string;
 	/** FE#1115: the advice seeker's unaccepted row; no consultant, so the avatar slot holds the magnet. */
@@ -344,6 +346,7 @@ const runtimeSessionItem = ({
 	sessionOverrides = {},
 	userOverrides = {},
 	consultantId = runtimeSession.consultant.id,
+	consultantOverrides = {},
 	asSearchingAsker = false
 }: RuntimeSessionOptions = {}): ListItemInterface => ({
 	...runtimeSession,
@@ -352,6 +355,7 @@ const runtimeSessionItem = ({
 		? undefined
 		: {
 				...runtimeSession.consultant,
+				...consultantOverrides,
 				consultantId,
 				id: consultantId
 			},
@@ -521,8 +525,11 @@ const SUPERVISOR_ID = 'consultant-supervisor';
 
 /**
  * The logged-in consultant is the assigned supervisor of a colleague's
- * session: the row shows the "Supervision" badge instead of the red
- * silent-member eye, and no "request access" (case handover) button.
+ * session. Frank, 7 Dec 2026 (variant F): the row shows the two people the
+ * case is about — the counsellor who is helped first, the advice seeker
+ * second, each with a role — instead of the small supervision circle; the
+ * kind keeps its word ("Mail") and the supervision icon opens the side room.
+ * No silent-member eye and no "request access" (case handover) button.
  */
 export const SupervisedByMe: Story = {
 	name: 'Supervision — supervised by me (ADR-008)',
@@ -544,16 +551,23 @@ export const SupervisedByMe: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await waitFor(() => {
-			const badge = canvasElement.querySelector(
-				'[data-testid="supervision-badge"]'
-			);
-			expect(badge).not.toBeNull();
-			expect(badge!.getAttribute('title')).toContain('Supervision');
-			// T9: the list badge uses `supervision_circ` inline (currentColor),
-			// the same glyph as the panel header and the FAB.
 			expect(
-				badge!.querySelector('svg path[fill="currentColor"]')
-			).not.toBeNull();
+				canvasElement.querySelector('[data-testid="supervision-badge"]')
+			).toBeNull();
+			const faces = Array.from(
+				canvasElement.querySelectorAll(
+					'[data-cy="supervision-people"] [data-cy="participant-avatar"]'
+				)
+			).map((face) => face.getAttribute('aria-label'));
+			expect(faces).toEqual([
+				'Beraterin ORISO, Berater:in',
+				'ruhiges Yak Kim, Ratsuchende:r'
+			]);
+			expect(
+				canvasElement.querySelector(
+					'[data-testid="supervision-indicator"]'
+				)?.tagName
+			).toBe('BUTTON');
 			expect(
 				canvasElement.querySelector('[data-cy="case-handover-action"]')
 			).toBeNull();
@@ -2986,20 +3000,19 @@ export const AskerEmptyEnquiryRow: Story = {
 };
 
 /**
- * #1306 — the supervisor's row says what it is.
- *
- * The badge above is icon-only: the word "Supervision" lives in
- * `title`/`aria-label`. Measured on dev on 14.09.2026, the only VISIBLE word on
- * a supervisor's row was "Mail", so the row read as mail counselling to the one
- * person it is not. The consulting type is not lost — the supervisor reads the
- * client chat one panel to the right, which says what kind of chat it is.
+ * Frank, 7 Dec 2026: the supervisor's row says who it is about and keeps its
+ * kind. Supervision sits on top of any kind (Mail today, maybe Live-Chat
+ * later), so the kind word stays and the supervision icon is added — a click
+ * on it opens the supervision side room. Replaces #1306 ("Supervision, not
+ * Mail").
  */
 export const SupervisionRowLabel: Story = {
-	name: 'Supervision — the row reads "Supervision", not "Mail" (#1306)',
+	name: 'Supervision — both people, the kind with its word, the supervision icon',
 	render: () => {
 		seedMatrixRoom(0);
 		return (
 			<RuntimeSessionListItem
+				consultantId="consultant-owner"
 				viewerId={SUPERVISOR_ID}
 				sessionOverrides={{
 					supervision: {
@@ -3013,23 +3026,24 @@ export const SupervisionRowLabel: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await waitFor(() => {
-			const modality = canvasElement.querySelector(
-				'[data-testid="supervision-modality"]'
-			);
-			expect(modality).not.toBeNull();
-			// Frank, 14.09.2026: "Hauptsache, das Icon ist dabei." Since
-			// FE#2494 it is the same 32 px kind icon (a mask) as Mail.
 			expect(
-				modality!.querySelector(
-					'.sessionsListItem__consultingTypeIcon--kindIcon'
+				canvasElement.querySelector(
+					'[data-testid="supervision-modality"]'
 				)
-			).not.toBeNull();
-			// The mail label is gone for this viewer.
+			).toBeNull();
 			expect(
 				canvasElement.querySelector(
 					'.sessionsListItem__consultingTypeIcon--nearbyLabel'
-				)
-			).toBeNull();
+				)?.textContent
+			).toBe('Mail');
+			expect(
+				canvasElement.querySelector('[data-testid="supervision-asker"]')
+					?.textContent
+			).toBe('ruhiges Yak KimRatsuchende:r');
+			expect(
+				canvasElement.querySelector('.sessionsListItem__username')
+					?.textContent
+			).toBe('Beraterin ORISOBerater:in');
 		});
 		await expectOrdinarySessionCards(canvasElement);
 	}
@@ -3065,87 +3079,175 @@ export const SupervisionSideRoomUnread: Story = {
 			expect(row).not.toHaveClass('sessionsListItem--active');
 			expect(row).not.toHaveClass('sessionsListItem--read');
 			expect(
-				canvasElement.querySelector(
-					'[data-testid="supervision-modality"]'
-				)
+				canvasElement.querySelector('[data-cy="supervision-people"]')
 			).not.toBeNull();
 		});
 		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
-/**
- * The label truncates rather than pushing the row apart. "Supervision" fits
- * German and English; a longer translation must not shove the date out of the
- * card, and `title` preserves the descriptive supervision tooltip.
- */
-const longSupervisionLabel =
-	'Supervision mit einer absichtlich sehr langen Bezeichnung';
-const supervisionDescription = 'Supervision – Sie lesen in diesem Chat mit';
-const longSupervisionTranslations = createInstance();
-void longSupervisionTranslations.init({
-	lng: 'de',
-	fallbackLng: 'de',
-	initImmediate: false,
-	defaultNS: 'common',
-	resources: {
-		de: {
-			common: {
-				...de,
-				sessionList: {
-					...de.sessionList,
-					toolbar: {
-						...de.sessionList.toolbar,
-						chips: {
-							...de.sessionList.toolbar.chips,
-							supervision: longSupervisionLabel
-						}
-					}
-				}
-			}
-		}
-	},
-	interpolation: { escapeValue: false }
-});
-
+/** A narrow column: both names end in an ellipsis inside the card. */
 export const SupervisionRowLabelTruncates: Story = {
-	name: 'Supervision — a long translation truncates instead of pushing (#1306)',
+	name: 'Supervision — long names truncate inside a narrow card',
 	render: () => {
 		seedMatrixRoom(0);
 		return (
-			<I18nextProvider i18n={longSupervisionTranslations}>
-				<div style={{ width: 320 }}>
-					<RuntimeSessionListItem
-						viewerId={SUPERVISOR_ID}
-						sessionOverrides={{
-							supervision: {
-								supervisedByMe: true,
-								supervisorConsultantIds: [SUPERVISOR_ID],
-								supervisorDisplayNames: ['Sabine Supervisor']
-							}
-						}}
-					/>
-				</div>
-			</I18nextProvider>
+			<div style={{ width: 320 }}>
+				<RuntimeSessionListItem
+					consultantId="consultant-owner"
+					consultantOverrides={{
+						displayName: 'Maximiliane Schönberger-Wiesenthal'
+					}}
+					userOverrides={{
+						displayName: 'kangaroo_maximilian_mit_langem_namen_8126'
+					}}
+					viewerId={SUPERVISOR_ID}
+					sessionOverrides={{
+						supervision: {
+							supervisedByMe: true,
+							supervisorConsultantIds: [SUPERVISOR_ID],
+							supervisorDisplayNames: ['Sabine Supervisor']
+						}
+					}}
+				/>
+			</div>
 		);
 	},
 	play: async ({ canvasElement }) => {
 		await waitFor(() => {
-			const label = canvasElement.querySelector(
-				'.sessionsListItem__consultingTypeIcon--supervisionLabel'
-			) as HTMLElement | null;
-			expect(label).not.toBeNull();
-			expect(label!.textContent).toBe(longSupervisionLabel);
-			expect(label!.scrollWidth).toBeGreaterThan(label!.clientWidth);
-			expect(label!.getAttribute('title')).toBe(supervisionDescription);
-			// The row must not grow wider than the card it sits in.
 			const card = canvasElement.querySelector(
 				'.sessionsListItem__content'
 			) as HTMLElement | null;
 			expect(card).not.toBeNull();
-			expect(label!.getBoundingClientRect().right).toBeLessThanOrEqual(
-				card!.getBoundingClientRect().right + 1
+			const right = card!.getBoundingClientRect().right + 1;
+			for (const selector of [
+				'.sessionsListItem__username .sessionsListItem__personName',
+				'[data-testid="supervision-asker"] .sessionsListItem__personName'
+			]) {
+				const name = canvasElement.querySelector(
+					selector
+				) as HTMLElement | null;
+				expect(name).not.toBeNull();
+				expect(name!.getBoundingClientRect().right).toBeLessThanOrEqual(
+					right
+				);
+			}
+		});
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+/**
+ * Frank, 7 Dec 2026: the "Supervision" filter as a supervisor sees it — five
+ * cases, each with the counsellor who is helped and the advice seeker.
+ */
+const SUPERVISION_LIST_CASES = [
+	{
+		id: 1,
+		counsellor: 'Marge Simpson',
+		asker: 'forelle_toni_5043',
+		lastMessage:
+			'Kannst du mal draufschauen? Er meldet sich seit drei Wochen nicht zurück.',
+		topic: runtimeTopic,
+		postcode: 10178
+	},
+	{
+		id: 2,
+		counsellor: 'Herb Powell',
+		asker: 'okapi_kim_3396',
+		lastMessage:
+			'Der Gläubiger hat eine Frist bis Freitag gesetzt. Ratenplan oder Insolvenzberatung?',
+		topic: addictionTopic,
+		postcode: 10965
+	},
+	{
+		id: 3,
+		counsellor: 'Lisa Simpson',
+		asker: 'duck_taylor_5142',
+		lastMessage:
+			'Danke für den Hinweis zur Gesprächsführung, ich probiere es morgen so.',
+		topic: runtimeTopic,
+		postcode: 12043
+	},
+	{
+		id: 4,
+		counsellor: 'Patty Bouvier',
+		asker: 'squirrel_hollis_1101',
+		lastMessage:
+			'Die Anfrage wurde angenommen. Sie können das Gespräch beginnen.',
+		topic: longTopic,
+		postcode: 10437
+	},
+	{
+		id: 5,
+		counsellor: 'Maximiliane Schönberger-Wiesenthal',
+		asker: 'kangaroo_max_8126',
+		lastMessage: 'Ich habe das Protokoll ergänzt. Bitte einmal gegenlesen.',
+		topic: runtimeTopic,
+		postcode: 10178
+	}
+];
+
+export const SupervisionFilterList: Story = {
+	name: 'Supervision — the filter list: five cases, both people each',
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView' }
+	},
+	render: () => {
+		seedMatrixRoom(0);
+		return (
+			<div style={listShell} role="list" aria-label="Supervision">
+				{SUPERVISION_LIST_CASES.map((c, index) => (
+					<RuntimeCard
+						key={c.id}
+						index={index}
+						grouped
+						isGroupStart={index === 0}
+						isGroupEnd={index === SUPERVISION_LIST_CASES.length - 1}
+						userData={runtimeViewer({ viewerId: SUPERVISOR_ID })}
+						item={runtimeSessionItem({
+							consultantId: `consultant-${c.id}`,
+							consultantOverrides: { displayName: c.counsellor },
+							userOverrides: {
+								username: c.asker,
+								displayName: c.asker
+							},
+							lastMessage: c.lastMessage,
+							sessionOverrides: {
+								id: 5000 + c.id,
+								matrixRoomId: `storybook-supervision-${c.id}`,
+								askerMatrixUserId: `@${c.asker}:oriso.example`,
+								topic: c.topic,
+								postcode: c.postcode,
+								supervision: {
+									supervisedByMe: true,
+									supervisorConsultantIds: [SUPERVISOR_ID],
+									supervisorDisplayNames: [
+										'Sabine Supervisor'
+									]
+								}
+							}
+						})}
+					/>
+				))}
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const names = Array.from(
+				canvasElement.querySelectorAll(
+					'.sessionsListItem__username .sessionsListItem__personName'
+				)
+			).map((node) => node.textContent);
+			expect(names).toEqual(
+				SUPERVISION_LIST_CASES.map((c) => c.counsellor)
 			);
+			expect(
+				canvasElement.querySelectorAll(
+					'[data-testid="supervision-indicator"]'
+				)
+			).toHaveLength(SUPERVISION_LIST_CASES.length);
 		});
 		await expectOrdinarySessionCards(canvasElement);
 	}
