@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	describeSupervisionReason,
-	pickSupervisionReasonEntry,
+	supervisionReasonForViewer,
 	STANDING_SUPERVISION_JUSTIFICATION
 } from './supervisionReason';
 
@@ -60,66 +60,55 @@ describe('describeSupervisionReason', () => {
 	});
 });
 
-describe('describeSupervisionReason — who sees the free text', () => {
-	it('the counsellor gets the label only', () => {
+describe('supervisionReasonForViewer — only the supervisor sees the reason', () => {
+	const mona = {
+		supervisorConsultantId: 'kc-mona',
+		reasonCode: 'SAFEGUARDING_U25',
+		justification: 'Vier-Augen-Prinzip'
+	};
+	const ned = {
+		supervisorConsultantId: 'kc-ned',
+		reasonCode: 'TRAINING',
+		justification: STANDING_SUPERVISION_JUSTIFICATION
+	};
+
+	it('a counsellor sees nothing — not even the classification', () => {
 		expect(
-			describeSupervisionReason(
-				{ reasonCode: 'TRAINING', justification: 'Einarbeitung Q1' },
-				{ withJustification: false }
-			)
-		).toEqual({ labelKey: 'supervision.reason.training' });
+			supervisionReasonForViewer({
+				supervisors: [mona, ned],
+				viewerUserId: 'kc-bart',
+				isSupervisor: false
+			})
+		).toBeNull();
 	});
 
-	it('the counsellor still sees the standing assignment', () => {
+	it('a supervisor sees the reason of their own assignment', () => {
 		expect(
-			describeSupervisionReason(
-				{ justification: STANDING_SUPERVISION_JUSTIFICATION },
-				{ withJustification: false }
-			)
+			supervisionReasonForViewer({
+				supervisors: [mona, ned],
+				viewerUserId: 'kc-mona',
+				isSupervisor: true
+			})
+		).toEqual({
+			labelKey: 'supervision.reason.safeguardingU25',
+			justification: 'Vier-Augen-Prinzip'
+		});
+		expect(
+			supervisionReasonForViewer({
+				supervisors: [mona, ned],
+				viewerUserId: 'kc-ned',
+				isSupervisor: true
+			})
 		).toEqual({ labelKey: 'supervision.reason.standing' });
 	});
-});
 
-describe('pickSupervisionReasonEntry', () => {
-	const standing = {
-		supervisorConsultantId: 'kc-mona',
-		supervisorMatrixUserId: '@mona:oriso'
-	};
-	const adHoc = {
-		supervisorConsultantId: 'kc-ned',
-		supervisorMatrixUserId: '@ned:oriso'
-	};
-
-	it('a supervisor sees their own assignment', () => {
+	it('never another supervisor’s reason', () => {
 		expect(
-			pickSupervisionReasonEntry({
-				supervisors: [standing, adHoc],
-				viewerUserId: 'kc-ned',
-				isSupervisor: true,
-				counterpartMatrixUserId: '@bart:oriso'
+			supervisionReasonForViewer({
+				supervisors: [ned],
+				viewerUserId: 'kc-mona',
+				isSupervisor: true
 			})
-		).toBe(adHoc);
-	});
-
-	it('the counsellor sees the reason of the supervisor the header names', () => {
-		expect(
-			pickSupervisionReasonEntry({
-				supervisors: [standing, adHoc],
-				viewerUserId: 'kc-bart',
-				isSupervisor: false,
-				counterpartMatrixUserId: '@ned:oriso'
-			})
-		).toBe(adHoc);
-	});
-
-	it('falls back to the first assignment when the header names nobody yet', () => {
-		expect(
-			pickSupervisionReasonEntry({
-				supervisors: [standing, adHoc],
-				viewerUserId: 'kc-bart',
-				isSupervisor: false,
-				counterpartMatrixUserId: undefined
-			})
-		).toBe(standing);
+		).toBeNull();
 	});
 });

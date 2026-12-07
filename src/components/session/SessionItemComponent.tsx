@@ -92,9 +92,8 @@ import {
 // B2: the stage composition (chatStage/) wired 1:1 — same DOM, same classes.
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
 import {
-	describeSupervisionReason,
 	formatSupervisionReason,
-	pickSupervisionReasonEntry
+	supervisionReasonForViewer
 } from '../supervisionPanel/supervisionReason';
 import { teamCopy } from '../chatStage/teamChannelCopy';
 import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
@@ -5259,18 +5258,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	);
 
 	// ADR-008: why a supervisor sits on this case — a record, shown in the
-	// supervision pennant's details, never as a banner in the chat (FE#2843).
+	// supervision pennant's details, never as a banner in the chat
+	// (FE#2843). Supervisor-only, as before: counsellors see no reason.
 	const supervisionReasonText = formatSupervisionReason(
-		describeSupervisionReason(
-			pickSupervisionReasonEntry({
-				supervisors: sessionSupervisors,
-				viewerUserId: userData?.userId,
-				isSupervisor,
-				counterpartMatrixUserId:
-					supervisionCounterpartPerson?.matrixUserId
-			}),
-			{ withJustification: isSupervisor }
-		),
+		supervisionReasonForViewer({
+			supervisors: sessionSupervisors,
+			viewerUserId: userData?.userId,
+			isSupervisor
+		}),
 		(key) => translate(key)
 	);
 	const supervisionPanel =

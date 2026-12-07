@@ -32,27 +32,16 @@ export interface SupervisionReasonDescription {
 	justification?: string;
 }
 
-export interface DescribeOptions {
-	/**
-	 * Show what the person who added the supervisor wrote. Before FE#2843
-	 * only the supervisor ever saw it; the counsellor gets the reason label.
-	 */
-	withJustification: boolean;
-}
-
 export const describeSupervisionReason = (
 	entry:
 		| Pick<SessionSupervisor, 'reasonCode' | 'justification' | 'notes'>
 		| null
-		| undefined,
-	{ withJustification }: DescribeOptions = { withJustification: true }
+		| undefined
 ): SupervisionReasonDescription | null => {
 	if (!entry) {
 		return null;
 	}
-	const justification = withJustification
-		? (entry.justification?.trim() ?? '')
-		: '';
+	const justification = entry.justification?.trim() ?? '';
 	const isStanding =
 		entry.justification?.trim() === STANDING_SUPERVISION_JUSTIFICATION ||
 		(entry.notes ?? '').includes(STANDING_SUPERVISION_JUSTIFICATION);
@@ -92,36 +81,31 @@ export const formatSupervisionReason = (
 };
 
 /**
- * Whose reason the panel shows: the viewer's own assignment for a
- * supervisor; for the counsellor the supervisor the header names (matched
- * by Matrix id), else the first one.
+ * The reason as the supervision panel shows it to THIS viewer. Only a
+ * supervisor sees it, and only their own assignment's reason: it is the
+ * legal/audit record of why they may read the case. Counsellors see
+ * nothing until product/privacy approves a wider disclosure (review of
+ * FE#2847) — the classification alone (safeguarding, clinical oversight,
+ * training) is sensitive.
  */
-export const pickSupervisionReasonEntry = <
+export const supervisionReasonForViewer = <
 	T extends Pick<
 		SessionSupervisor,
-		'supervisorConsultantId' | 'supervisorMatrixUserId'
+		'supervisorConsultantId' | 'reasonCode' | 'justification' | 'notes'
 	>
 >({
 	supervisors,
 	viewerUserId,
-	isSupervisor,
-	counterpartMatrixUserId
+	isSupervisor
 }: {
 	supervisors: T[];
 	viewerUserId: string | undefined;
 	isSupervisor: boolean;
-	counterpartMatrixUserId: string | undefined;
-}): T | undefined => {
-	if (isSupervisor) {
-		return supervisors.find(
-			(s) => s.supervisorConsultantId === viewerUserId
-		);
+}): SupervisionReasonDescription | null => {
+	if (!isSupervisor || !viewerUserId) {
+		return null;
 	}
-	return (
-		supervisors.find(
-			(s) =>
-				!!counterpartMatrixUserId &&
-				s.supervisorMatrixUserId === counterpartMatrixUserId
-		) ?? supervisors[0]
+	return describeSupervisionReason(
+		supervisors.find((s) => s.supervisorConsultantId === viewerUserId)
 	);
 };
