@@ -412,6 +412,15 @@
 }
 
 /*
+ * #2901 review: while the loader covers the box (z-index 4, later in the
+ * DOM), the drag band stays above it, clear of the loader's × in the corner.
+ */
+.element-call-container--loading > .element-call-drag-handle {
+	z-index: 5;
+	right: calc(10px + var(--call-control-size) + 8px);
+}
+
+/*
  * ElementCall#208: `vh` on iOS Safari is the tall viewport with the browser
  * bars hidden, so the bars covered the call's own toolbar (mute, hang up).
  * `dvh` is the viewport as it is now; the `vh` line before stays for browsers

@@ -91,6 +91,7 @@ import { usePersonalDisplay } from '../../features/personal-display/PersonalDisp
 import { callShowsPicture } from './callPanelSize';
 import { ReactComponent as MaximizeIcon } from '../../resources/img/icons/maximize-content.svg';
 import { Loading } from '../app/Loading';
+import { useCallStartedOnce } from './useCallStartedOnce';
 import './GroupCallWidget.scss';
 
 const GROUP_DEFAULT_WIDTH = 520;
@@ -491,9 +492,15 @@ export const GroupCallWidget: React.FC = () => {
 	 * B2: the call has started once its address is set and the widget has
 	 * negotiated (`ready`); until then the loader stays over the box. It
 	 * leaves the DOM once its fade is over, so its drawing does not keep
-	 * running under the call.
+	 * running under the call. Started once per call: when `ready` drops
+	 * while the channel is set up again, the call is still running and the
+	 * loader does not come back (#2901 review).
 	 */
-	const callStarted = !!elementCallUrl && widget.ready;
+	const startedOnce = useCallStartedOnce(
+		callData?.callId ?? null,
+		!!elementCallUrl && widget.ready
+	);
+	const callStarted = !!elementCallUrl && startedOnce;
 	const [pendingGone, setPendingGone] = useState(false);
 	useEffect(() => {
 		if (!callStarted) {
@@ -1596,6 +1603,10 @@ export const GroupCallWidget: React.FC = () => {
 						elementCallUrl
 							? ''
 							: ' element-call-container--connecting'
+					}${
+						elementCallUrl && !callStarted
+							? ' element-call-container--loading'
+							: ''
 					}`}
 					ref={containerRef}
 					style={stageBoxStyle}

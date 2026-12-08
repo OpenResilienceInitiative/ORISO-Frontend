@@ -1200,6 +1200,45 @@ describe('GroupCallWidget Storybook harness', () => {
 		);
 	});
 
+	/*
+	 * #2901 review: the box can be moved while the call loads. The drag band
+	 * lies above the loader then (`--loading`), and back in its place once
+	 * the call has started.
+	 */
+	it('keeps the drag band above the loader while the call loads', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const box = await waitFor(() => {
+			const found = view.container.querySelector(
+				'.element-call-container--loading'
+			);
+			expect(found).toBeTruthy();
+			return found!;
+		});
+		expect(
+			box.querySelector(':scope > .element-call-drag-handle')
+		).toBeTruthy();
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-container--loading')
+			).toBeNull()
+		);
+	});
+
 	it('keeps one loader from "Verbindet…" to the running call', async () => {
 		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
 		// Before the address: the loader in the box, with its own ×.
