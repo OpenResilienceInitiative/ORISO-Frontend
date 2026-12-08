@@ -11,7 +11,7 @@
 
 import { useContext, useEffect, useState } from 'react';
 import { RoomEvent } from 'matrix-js-sdk';
-import type { MatrixEvent, NotificationCount, Room } from 'matrix-js-sdk';
+import type { MatrixEvent, Room } from 'matrix-js-sdk';
 import { MatrixClientContext } from '../globalState/context/MatrixClientContext';
 import { getMatrixClientService } from '../services/matrixClientRegistry';
 import { isCallRoom } from '../services/callRoom';
@@ -26,26 +26,16 @@ export const useUnreadVersion = (): number => {
 
 	useEffect(() => {
 		const bump = () => setVersion((current) => current + 1);
-		// The client re-emits room events with the room as the last argument.
-		// A call room is never a session card, so its receipts and counts
-		// cannot change one; they arrive in bursts while people join a call
-		// and re-rendered the whole list each time (B8).
+		// A room emits a receipt as `(event, room)` and the client's re-emitter
+		// appends the room once more. A call room is never a session card, so
+		// its receipts cannot change one; they arrive in bursts while people
+		// join a call and re-rendered the whole list each time (B8).
 		const onReceipt = (_event: MatrixEvent, room?: Room) => {
-			if (!isCallRoom(room)) bump();
-		};
-		const onUnreadNotifications = (
-			_counts?: NotificationCount,
-			_threadId?: string,
-			room?: Room
-		) => {
 			if (!isCallRoom(room)) bump();
 		};
 		let client: ReturnType<NonNullable<typeof service>['getClient']> = null;
 		const detach = () => {
-			client?.removeListener(
-				RoomEvent.UnreadNotifications as any,
-				onUnreadNotifications
-			);
+			client?.removeListener(RoomEvent.UnreadNotifications as any, bump);
 			client?.removeListener(RoomEvent.Receipt as any, onReceipt);
 		};
 		const bindCurrentClient = () => {
@@ -53,10 +43,10 @@ export const useUnreadVersion = (): number => {
 			if (next === client) return;
 			detach();
 			client = next;
-			client?.on(
-				RoomEvent.UnreadNotifications as any,
-				onUnreadNotifications
-			);
+			// matrix-js-sdk 38.4 does not forward `Room.UnreadNotifications` to the
+			// client (the re-emit list in its sync.ts), so this listener is idle
+			// today. Once it is forwarded, it must skip call rooms as receipts do.
+			client?.on(RoomEvent.UnreadNotifications as any, bump);
 			client?.on(RoomEvent.Receipt as any, onReceipt);
 			// A replacement may already hold unread state before another event.
 			bump();

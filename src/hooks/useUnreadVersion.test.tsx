@@ -78,7 +78,7 @@ describe('useUnreadVersion', () => {
 
 	// B8: a call room's receipts arrive in bursts while people join a call;
 	// they cannot change a session card and must not re-render the list.
-	it('ignores receipts and counts of a dedicated call room', () => {
+	it('ignores read receipts of a dedicated call room', () => {
 		const client = buildFakeClient();
 		setMatrixClientServiceRef({ getClient: () => client } as any);
 		const callRoom = {
@@ -96,19 +96,15 @@ describe('useUnreadVersion', () => {
 		const { result } = renderHook(() => useUnreadVersion());
 		const initial = result.current;
 
+		// As the client delivers it: the room emits `(event, room)` and the
+		// re-emitter appends the room.
 		act(() => {
-			client.emit(RoomEvent.Receipt, {}, callRoom);
-			client.emit(
-				RoomEvent.UnreadNotifications,
-				undefined,
-				undefined,
-				callRoom
-			);
+			client.emit(RoomEvent.Receipt, {}, callRoom, callRoom);
 		});
 		expect(result.current).toBe(initial);
 
 		act(() => {
-			client.emit(RoomEvent.Receipt, {}, chatRoom);
+			client.emit(RoomEvent.Receipt, {}, chatRoom, chatRoom);
 		});
 		expect(result.current).not.toBe(initial);
 	});
