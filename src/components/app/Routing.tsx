@@ -229,7 +229,7 @@ export const Routing = (props: RoutingProps) => {
 				)}
 
 				<Route
-					path="addons/:addonName/:appId"
+					path="addons/:addonName/:appId/*"
 					element={
 						<div className="contentWrapper__addon">
 							<AddonPage />

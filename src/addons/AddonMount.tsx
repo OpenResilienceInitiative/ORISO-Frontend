@@ -12,6 +12,7 @@ import {
 } from './addonTypes';
 import { loadAddonModule } from './loadAddonModule';
 import { AddonPlacement, useAddonHostProps } from './useAddonHostProps';
+import { AddonRouting } from './addonLocation';
 
 const teardown = async ({ module, props }: MountedApp) => {
 	try {
@@ -56,6 +57,8 @@ interface AddonMountProps {
 	registration?: AddonRegistrationProps;
 	/** Ids from the notification action that opened the app. */
 	params?: Record<string, string>;
+	/** Where the app keeps its view; without it the app gets no `location`. */
+	routing?: AddonRouting;
 	/** Injected in tests; defaults to the loader from context. */
 	loader?: AddonModuleLoader;
 	onMounted?: () => void;
@@ -76,6 +79,7 @@ export const AddonMount = ({
 	placement,
 	registration,
 	params,
+	routing,
 	loader: loaderProp,
 	onMounted,
 	onFailure
@@ -91,7 +95,8 @@ export const AddonMount = ({
 		slot,
 		placement,
 		registration,
-		params
+		params,
+		routing
 	);
 	const hostPropsRef = useRef(hostProps);
 	hostPropsRef.current = hostProps;

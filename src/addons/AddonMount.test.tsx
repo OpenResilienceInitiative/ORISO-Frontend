@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { LocaleContext, UserDataContext } from '../globalState';
 import { AddonMount, bootstrapOnce } from './AddonMount';
 import { AddonHostProps, AddonModule, AvailableAddon } from './addonTypes';
+import { useAddonPageRouting } from './addonLocation';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -257,5 +258,46 @@ describe('bootstrapOnce', () => {
 		await expect(bootstrapOnce(module, props)).rejects.toThrow('offline');
 		await expect(bootstrapOnce(module, props)).resolves.toBeUndefined();
 		expect(module.bootstrap).toHaveBeenCalledTimes(2);
+	});
+
+	it('hands a changed location to the mounted app through update, without remounting', async () => {
+		const module = {
+			mount: vi.fn(),
+			unmount: vi.fn(),
+			update: vi.fn()
+		};
+		const loader = () => Promise.resolve(module);
+		const Page = () => {
+			const { addonName, appId } = useParams();
+			return (
+				<AddonMount
+					addon={addon}
+					app={addon.apps[0]}
+					slot="asker.navigation"
+					loader={loader}
+					routing={useAddonPageRouting(addonName, appId)}
+				/>
+			);
+		};
+		render(
+			<MemoryRouter initialEntries={['/addons/demo/page/tool/goals']}>
+				<Routes>
+					<Route
+						path="/addons/:addonName/:appId/*"
+						element={<Page />}
+					/>
+				</Routes>
+			</MemoryRouter>
+		);
+
+		await waitFor(() => expect(module.mount).toHaveBeenCalledTimes(1));
+		const props = module.mount.mock.calls[0][0] as AddonHostProps;
+		expect(props.location).toEqual({ path: 'tool/goals', params: {} });
+
+		act(() => props.navigateApp?.(''));
+		await waitFor(() => expect(module.update).toHaveBeenCalled());
+		const updated = module.update.mock.calls.at(-1)?.[0] as AddonHostProps;
+		expect(updated.location?.path).toBe('');
+		expect(module.mount).toHaveBeenCalledTimes(1);
 	});
 });
