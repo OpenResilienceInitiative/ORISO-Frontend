@@ -9,9 +9,9 @@ import {
 	useState
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircularProgress, useMediaQuery } from '@mui/material';
+import { Button, CircularProgress, useMediaQuery } from '@mui/material';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
 import { M3Dialog, M3DialogAction } from '../m3Dialog/M3Dialog';
 import { GdprIcon } from '../../resources/img/icons';
 import {
@@ -108,8 +108,9 @@ export interface KnockWaitDialogProps {
 
 const HERO: Partial<Record<KnockWaitPhase, ReactNode>> = {
 	consent: <GdprIcon />,
-	admitted: <CheckCircleRoundedIcon />,
-	declined: <EventBusyRoundedIcon />
+	/* No icon for a refusal (B14, Frank 8 Dec 2026): the dialog says it in
+	   one line and offers the message, like the counsellor's knock card. */
+	admitted: <CheckCircleRoundedIcon />
 };
 
 /**
@@ -218,10 +219,8 @@ export const KnockWaitDialog = ({
 					testId: 'knock-wait-leave-message'
 				}
 			: null;
-	const offer =
-		leaveMessage && messageOffer
-			? t(`knockWait.offer.${messageOffer}`)
-			: '';
+	/* B14 (Frank, 8 Dec 2026): one clear button instead of a sentence. */
+	const offer = Boolean(leaveMessage && messageOffer);
 	const hostQuote =
 		isCall && hostMessage ? (
 			<figure
@@ -338,10 +337,11 @@ export const KnockWaitDialog = ({
 			break;
 		case 'waiting':
 			title = t('knockWait.waiting.title');
-			description = of(
-				t('knockWait.waiting.descriptionCall'),
-				t('knockWait.waiting.descriptionGroup')
-			);
+			/* A call says no more than the status line: people know their
+			   camera and microphone (Frank, 8 Dec 2026). */
+			description = isCall
+				? undefined
+				: t('knockWait.waiting.descriptionGroup');
 			announcement = of(
 				t('knockWait.waiting.statusCall'),
 				t('knockWait.waiting.statusGroup')
@@ -350,13 +350,18 @@ export const KnockWaitDialog = ({
 				<>
 					{isCall && media && <CallDeviceCheck {...media} />}
 					<Status text={announcement} />
-					{offer && (
-						<p
-							className="knockWaitDialog__sentence knockWaitDialog__offer"
-							data-testid="knock-wait-offer"
+					{offer && onLeaveMessage && (
+						<Button
+							variant="outlined"
+							className="knockWaitDialog__leave"
+							startIcon={
+								<ChatBubbleOutlineRoundedIcon aria-hidden />
+							}
+							onClick={onLeaveMessage}
+							data-testid="knock-wait-leave-message"
 						>
-							{offer}
-						</p>
+							{t('knockWait.leaveMessageInstead')}
+						</Button>
 					)}
 					{!isCall && openUntil && (
 						<p className="knockWaitDialog__quiet">
@@ -381,12 +386,8 @@ export const KnockWaitDialog = ({
 					label: t('knockWait.waiting.cancel'),
 					onClick: onCancel,
 					testId: 'knock-wait-cancel'
-				},
-				...(offer && leaveMessage
-					? [{ ...leaveMessage, primary: false }]
-					: [])
+				}
 			];
-			if (offer) announcement = `${announcement} ${offer}`;
 			break;
 		case 'admitted':
 			title = t('knockWait.admitted.title');
@@ -459,11 +460,10 @@ export const KnockWaitDialog = ({
 				</p>
 			}
 			showDivider={false}
-			className={
-				asSheet
-					? 'knockWaitDialog knockWaitDialog--sheet'
-					: 'knockWaitDialog'
-			}
+			/* The house bottom sheet on phones: grab handle, pull down to
+			   close (Frank, 8 Dec 2026). Closing while waiting withdraws. */
+			bottomSheet={asSheet}
+			className="knockWaitDialog"
 			id={surfaceId}
 			data-testid="knock-wait-dialog"
 		>

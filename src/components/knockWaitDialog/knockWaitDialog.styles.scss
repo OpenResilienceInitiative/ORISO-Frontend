@@ -2,6 +2,43 @@
    is the house `M3Dialog`. Selectors start at the dialog root so they outrank
    the M3 sheet's own (0,2,0) rules regardless of stylesheet order. */
 .m3Dialog.knockWaitDialog {
+	/*
+	 * B14 (Frank, 8 Dec 2026): the counsellor's knock card and this dialog
+	 * are one conversation, so they look alike — a white card, red text
+	 * actions and one filled red pill (`CallKnockNotice`'s knockColors).
+	 */
+	.m3Dialog__surface {
+		background: var(--m3-surface-container-lowest, #ffffff);
+	}
+
+	.m3Dialog__action {
+		color: var(--oriso-primary-text, #a5000a);
+	}
+
+	.m3Dialog__action--primary {
+		background: var(--m3-primary, #a5000a);
+		color: var(--m3-on-primary, #ffffff);
+
+		&:hover:not(:disabled) {
+			background: var(--m3-primary, #a5000a);
+			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+		}
+	}
+
+	/* "Stattdessen Nachricht hinterlassen": the second way, plain to see. */
+	.knockWaitDialog__leave.MuiButton-root {
+		align-self: center;
+		min-height: 40px;
+		padding: 8px 20px;
+		border-color: var(--oriso-primary-text, #a5000a);
+		border-radius: 20px;
+		color: var(--oriso-primary-text, #a5000a);
+		font-size: 14px;
+		font-weight: 500;
+		letter-spacing: 0.1px;
+		text-transform: none;
+	}
+
 	.m3Dialog__body {
 		display: flex;
 		flex-direction: column;
@@ -49,11 +86,6 @@
 		}
 	}
 
-	/* B14: the offer under the status line, centred like it. */
-	.knockWaitDialog__offer {
-		text-align: center;
-	}
-
 	/* B14: the counsellor's message from the refusal, quoted. */
 	.knockWaitDialog__hostMessage {
 		margin: 0;
@@ -88,20 +120,5 @@
 	   its empty action row must not add space under the status line. */
 	.m3Dialog__actions:empty {
 		display: none;
-	}
-}
-
-/* Phone: an M3 bottom sheet. The chat stays visible above it, so the person
-   still sees where they knocked; the thumb reaches the one way out. */
-.m3Dialog.knockWaitDialog--sheet {
-	.MuiDialog-container {
-		align-items: flex-end;
-	}
-
-	.m3Dialog__surface {
-		max-height: calc(100% - 48px);
-		margin: 0;
-		border-radius: 28px 28px 0 0;
-		padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 	}
 }

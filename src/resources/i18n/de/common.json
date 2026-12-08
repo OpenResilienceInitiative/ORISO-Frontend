@@ -8368,17 +8368,14 @@
 		"declined": {
 			"title": "Gerade geht es nicht",
 			"descriptionCall": "Ihre Beratung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal oder schreiben Sie eine Nachricht.",
-			"descriptionCallMessage": "Ihre Beratung kann gerade nicht sprechen. Hinterlassen Sie eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann.",
+			"descriptionCallMessage": "Ihre Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal."
 		},
 		"knockAgain": "Erneut anklopfen",
 		"leaveMessage": "Nachricht hinterlassen",
-		"offer": {
-			"waiting": "Sie können stattdessen auch eine Nachricht hinterlassen – Ihre Beratung antwortet Ihnen im Chat."
-		},
 		"blocked": {
 			"title": "Ihre Beratung ist bis {{time}} Uhr nicht erreichbar",
-			"description": "Hinterlassen Sie eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann."
+			"description": "Sie antwortet Ihnen im Chat."
 		},
 		"hostMessage": "Nachricht Ihrer Beratung",
 		"devices": {
@@ -8403,7 +8400,8 @@
 			"knocking": "Anfrage gesendet, bitte warten …",
 			"notApplied": "Ihre Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfen Sie beide im Anruf."
 		},
-		"keepAccountReason": "Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort."
+		"keepAccountReason": "Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort.",
+		"leaveMessageInstead": "Stattdessen Nachricht hinterlassen"
 	},
 	"furtherCounselling": {
 		"menu": {

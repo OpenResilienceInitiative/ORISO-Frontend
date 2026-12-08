@@ -8293,17 +8293,14 @@
 		"declined": {
 			"title": "Not right now",
 			"descriptionCall": "Your counsellor cannot let you in at the moment. Try again later or send a message.",
-			"descriptionCallMessage": "Your counsellor cannot talk right now. Leave a message – they will reply in the chat as soon as they can.",
+			"descriptionCallMessage": "Your counsellor cannot talk right now.",
 			"descriptionGroup": "The group lead cannot let you in at the moment. Try again later."
 		},
 		"knockAgain": "Knock again",
 		"leaveMessage": "Leave a message",
-		"offer": {
-			"waiting": "You can also leave a message instead – your counsellor will reply in the chat."
-		},
 		"blocked": {
 			"title": "Your counsellor is not available until {{time}}",
-			"description": "Leave a message – they will reply in the chat as soon as they can."
+			"description": "They will reply in the chat."
 		},
 		"hostMessage": "Message from your counsellor",
 		"devices": {
@@ -8328,7 +8325,8 @@
 			"knocking": "Request sent, please wait …",
 			"notApplied": "Your camera and microphone setting was not applied. Please check both in the call."
 		},
-		"keepAccountReason": "You can only leave a message with an account – that is how you can read the reply later."
+		"keepAccountReason": "You can only leave a message with an account – that is how you can read the reply later.",
+		"leaveMessageInstead": "Leave a message instead"
 	},
 	"furtherCounselling": {
 		"menu": {

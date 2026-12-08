@@ -8378,17 +8378,14 @@
 		"declined": {
 			"title": "Pas pour le moment",
 			"descriptionCall": "Votre conseiller ne peut pas vous admettre pour le moment. Réessayez plus tard ou envoyez un message.",
-			"descriptionCallMessage": "Votre conseiller ne peut pas parler pour le moment. Laissez un message – il vous répondra dans le chat dès que possible.",
+			"descriptionCallMessage": "Votre conseiller ne peut pas parler pour le moment.",
 			"descriptionGroup": "L'animation du groupe ne peut pas vous admettre pour le moment. Réessayez plus tard."
 		},
 		"knockAgain": "Frapper à nouveau",
 		"leaveMessage": "Laisser un message",
-		"offer": {
-			"waiting": "Vous pouvez aussi laisser un message – votre conseiller vous répondra dans le chat."
-		},
 		"blocked": {
 			"title": "Votre conseiller n’est pas joignable avant {{time}}",
-			"description": "Laissez un message – il vous répondra dans le chat dès que possible."
+			"description": "Il vous répondra dans le chat."
 		},
 		"hostMessage": "Message de votre conseiller",
 		"devices": {
@@ -8413,7 +8410,8 @@
 			"knocking": "Demande envoyée, veuillez patienter …",
 			"notApplied": "Votre réglage de la caméra et du micro n’a pas été appliqué. Veuillez vérifier les deux dans l’appel."
 		},
-		"keepAccountReason": "Vous ne pouvez laisser un message qu’avec un compte – c’est ainsi que vous pourrez lire la réponse plus tard."
+		"keepAccountReason": "Vous ne pouvez laisser un message qu’avec un compte – c’est ainsi que vous pourrez lire la réponse plus tard.",
+		"leaveMessageInstead": "Laisser plutôt un message"
 	},
 	"furtherCounselling": {
 		"menu": {

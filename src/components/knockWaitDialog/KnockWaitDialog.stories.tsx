@@ -1,7 +1,14 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within
+} from 'storybook/test';
 import { useMediaQuery } from '@mui/material';
 import {
 	desktop1440Globals,
@@ -296,9 +303,12 @@ const expectFitsViewport = async (canvasElement: HTMLElement) => {
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
 	const surface = await dialog(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	const box = surface.getBoundingClientRect();
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 };
 
 /* ---------- Call ---------- */
@@ -540,12 +550,14 @@ export const CallDeclinedLeaveMessage: Story = {
 		// Said in the dialog's description, which is what it announces.
 		await expect(
 			await p.findByRole('dialog', {
-				description: /Ihre Beratung kann gerade nicht sprechen/
+				description: 'Ihre Beratung kann gerade nicht sprechen.'
 			})
 		).toBeVisible();
 		const leave = await leaveMessageButton(canvasElement);
 		// The message is the way forward; knocking again stays possible.
 		await expect(leave).toHaveClass('m3Dialog__action--primary');
+		await expectFilled(leave);
+		await expectKnockCardLook(canvasElement);
 		await expect(p.getByTestId('knock-wait-again')).not.toHaveClass(
 			'm3Dialog__action--primary'
 		);
@@ -566,8 +578,28 @@ export const CallDeclinedLeaveMessagePhone: Story = {
 	}
 };
 
+/**
+ * Frank, 8 Dec 2026 (third round): the same look as the counsellor's knock
+ * notice — a white card, red pill actions — and far less text. The
+ * message is one clear button, "Stattdessen Nachricht hinterlassen".
+ */
+const expectKnockCardLook = async (canvasElement: HTMLElement) => {
+	const surface =
+		(await dialog(canvasElement)).closest('.m3Dialog__surface') ??
+		(await dialog(canvasElement));
+	await expect(getComputedStyle(surface).backgroundColor).toBe(
+		'rgb(255, 255, 255)'
+	);
+};
+
+/** The filled red pill of the main action, as on the knock notice. */
+const expectFilled = (button: HTMLElement) =>
+	expect(getComputedStyle(button).backgroundColor).not.toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+
 export const CallWaitingLeaveMessage: Story = {
-	name: 'Call · waiting: "Nachricht hinterlassen" from the first second (B14)',
+	name: 'Call · waiting: "Stattdessen Nachricht hinterlassen" (B14)',
 	globals: desktop1440Globals,
 	parameters: textOnThePicture,
 	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
@@ -577,14 +609,16 @@ export const CallWaitingLeaveMessage: Story = {
 		await expect(
 			await p.findByTestId('knock-wait-status')
 		).toHaveTextContent('Ihre Beratung sieht, dass Sie warten');
-		const offer = p.getByTestId('knock-wait-offer');
-		await expectVisible(offer);
-		await expect(offer).toHaveTextContent(
-			/auch eine Nachricht hinterlassen/
-		);
-		const leave = await leaveMessageButton(canvasElement);
-		// Waiting stays the main thing: the offer is a quiet second way.
-		await expect(leave).not.toHaveClass('m3Dialog__action--primary');
+		// Less text: what people already know is not said again.
+		await expect(
+			p.queryByText(/Bis dahin sieht und hört Sie niemand/)
+		).toBeNull();
+		await expect(p.queryByTestId('knock-wait-offer')).toBeNull();
+		const leave = await p.findByRole('button', {
+			name: 'Stattdessen Nachricht hinterlassen'
+		});
+		await expectVisible(leave);
+		await expectKnockCardLook(canvasElement);
 		await userEvent.click(leave);
 		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
 		// The host withdraws the knock; the dialog does not decide that.
@@ -594,14 +628,39 @@ export const CallWaitingLeaveMessage: Story = {
 };
 
 export const CallWaitingLeaveMessagePhone: Story = {
-	name: 'Call · waiting: "Nachricht hinterlassen" (B14) · phone 390',
+	name: 'Call · waiting: "Stattdessen Nachricht hinterlassen" (B14) · phone 390',
 	globals: phone390Globals,
 	parameters: textOnThePictureAndSheetHeading,
 	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
 	play: async ({ canvasElement }) => {
-		await expectVisible(await leaveMessageButton(canvasElement));
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('button', {
+				name: 'Stattdessen Nachricht hinterlassen'
+			})
+		);
+		// The house bottom sheet: a grab handle to pull it down.
+		await expectVisible(p.getByTestId('m3-dialog-handle'));
 		await expectBottomSheet(canvasElement);
 		await expectFitsViewport(canvasElement);
+	}
+};
+
+/** Pulling the sheet down stops waiting, like "Nicht mehr warten". */
+export const CallWaitingSwipeDownPhone: Story = {
+	name: 'Call · waiting: pull the sheet down to stop waiting (B14) · phone 390',
+	globals: phone390Globals,
+	parameters: textOnThePictureAndSheetHeading,
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const handle =
+			await page(canvasElement).findByTestId('m3-dialog-handle');
+		const from = handle.getBoundingClientRect().top + 4;
+		const init = { pointerId: 1, button: 0, bubbles: true };
+		fireEvent.pointerDown(handle, { ...init, clientY: from });
+		fireEvent.pointerMove(handle, { ...init, clientY: from + 220 });
+		fireEvent.pointerUp(handle, { ...init, clientY: from + 220 });
+		await waitFor(() => expect(args.onCancel).toHaveBeenCalledTimes(1));
 	}
 };
 

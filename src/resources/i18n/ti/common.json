@@ -8352,17 +8352,14 @@
 		"declined": {
 			"title": "ሕጂ ኣይከኣልን",
 			"descriptionCall": "ኣማኻሪኹም ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ ወይ መልእኽቲ ጸሓፉ።",
-			"descriptionCallMessage": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን። መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።",
+			"descriptionCallMessage": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን።",
 			"descriptionGroup": "መራሒ ጉጅለ ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ።"
 		},
 		"knockAgain": "እንደገና ኳሕኳሕ በል",
 		"leaveMessage": "መልእኽቲ ግደፉ",
-		"offer": {
-			"waiting": "ኣብ ክንዲኡ መልእኽቲ እውን ክትገድፉ ትኽእሉ ኢኹም – ኣማኻሪኹም ኣብ ቻት ክምልሰልኩም እዩ።"
-		},
 		"blocked": {
 			"title": "ኣማኻሪኹም ክሳብ {{time}} ኣይርከብን እዩ",
-			"description": "መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።"
+			"description": "ኣብ ቻት ክምልሰልኩም እዩ።"
 		},
 		"hostMessage": "መልእኽቲ ኣማኻሪኹም",
 		"devices": {
@@ -8384,7 +8381,8 @@
 			"retry": "እንደገና ፈትሹ",
 			"knocking": "ሕቶ ተላኢኹ፣ በጃኹም ተጸበዩ …"
 		},
-		"keepAccountReason": "መልእኽቲ ክትገድፉ እትኽእሉ ብሕሳብ ጥራይ እዩ – ደሓር ነቲ መልሲ ክተንብቡ ዝኽእሉ ብኡ ጥራይ እዩ።"
+		"keepAccountReason": "መልእኽቲ ክትገድፉ እትኽእሉ ብሕሳብ ጥራይ እዩ – ደሓር ነቲ መልሲ ክተንብቡ ዝኽእሉ ብኡ ጥራይ እዩ።",
+		"leaveMessageInstead": "ኣብ ክንዲኡ መልእኽቲ ግደፉ"
 	},
 	"furtherCounselling": {
 		"menu": {

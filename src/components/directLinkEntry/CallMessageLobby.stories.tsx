@@ -293,10 +293,14 @@ const expectSettled = async (canvasElement: HTMLElement) => {
 
 /** Phone: the lobby sits on the bottom edge, full width. */
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
-	const box = (await lobby(canvasElement)).getBoundingClientRect();
+	const sheet = await lobby(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = sheet.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 };
 
 /** Desktop: a dialog in the middle of the screen, not a sheet. */
