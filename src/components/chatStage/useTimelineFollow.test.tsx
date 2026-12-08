@@ -224,6 +224,24 @@ describe('useTimelineFollow — what counts as an arrival', () => {
 		expect(timeline!.scrollTop).toBe(0);
 	});
 
+	it('an own send is followed even when the oldest row goes away in the same batch', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(100);
+
+		rerender(
+			<Timeline
+				rows={[
+					...rows(10).slice(1),
+					{ id: 'mine', own: true },
+					{ id: 'remote' }
+				]}
+			/>
+		);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(timeline!.scrollHeight - VIEW);
+	});
+
 	it('an own send lands above a failed-send card at the end and is still followed', async () => {
 		const failed = (
 			<div
@@ -269,6 +287,30 @@ describe('isStillAttached', () => {
 
 	it('moving down but still far away stays detached', () => {
 		expect(isStillAttached(metrics(200), 100, false)).toBe(false);
+	});
+
+	it('content growing above (scroll anchoring) does not re-attach a detached reader', () => {
+		// 20 px above the end, then 100 px grew above: the browser moved
+		// scrollTop by exactly those 100 px.
+		expect(
+			isStillAttached(
+				{ scrollTop: 580, scrollHeight: 1100, clientHeight: 500 },
+				480,
+				false,
+				1000
+			)
+		).toBe(false);
+	});
+
+	it('moving down while content grew is still a move towards the end', () => {
+		expect(
+			isStillAttached(
+				{ scrollTop: 570, scrollHeight: 1100, clientHeight: 500 },
+				480,
+				false,
+				1050
+			)
+		).toBe(true);
 	});
 
 	it('a scroll event without movement keeps the state', () => {

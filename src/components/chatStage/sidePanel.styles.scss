@@ -379,6 +379,7 @@ $room-actions-gap: 12px;
 		padding: 12px 16px;
 
 		& + .channelMenu {
+			// `KIND_DETAILS_GAP` (channelMenuPlacement.ts) budgets this gap.
 			margin-top: 8px;
 		}
 	}

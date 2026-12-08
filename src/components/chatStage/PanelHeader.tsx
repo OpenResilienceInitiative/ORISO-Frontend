@@ -45,6 +45,7 @@ import {
 	boundsAboveComposer,
 	useChannelMenuPlacement
 } from './useChannelMenuPlacement';
+import { channelListMaxHeight } from './channelMenuPlacement';
 import type {
 	SecondaryChannel,
 	SecondaryChannelKind
@@ -176,6 +177,8 @@ export const PanelHeader = ({
 	// channels, this room's details (supervision reason), or both.
 	const hasCard = hasOptions || !!kindDetails;
 	const detailsId = useId();
+	const detailsRef = useRef<HTMLDivElement | null>(null);
+	const [detailsHeight, setDetailsHeight] = useState(0);
 
 	// T26: the channel word names the shown thread with its card number.
 	const threadNumber =
@@ -234,6 +237,24 @@ export const PanelHeader = ({
 		prefer: 'down',
 		flip: false
 	});
+	// The reason card sits above the channel list inside the same room:
+	// measure it so the list leaves space for it (no stack behind the
+	// composer).
+	useLayoutEffect(() => {
+		const element = detailsRef.current;
+		if (!optionsOpen || !element) {
+			setDetailsHeight(0);
+			return undefined;
+		}
+		const measure = () => setDetailsHeight(element.offsetHeight);
+		measure();
+		if (typeof ResizeObserver === 'undefined') {
+			return undefined;
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [optionsOpen, kindDetails]);
 
 	useEffect(() => {
 		if (!autoFocusChannelButton) {
@@ -480,6 +501,7 @@ export const PanelHeader = ({
 				>
 					{kindDetails && (
 						<ChatMenuDropdown
+							ref={detailsRef}
 							id={detailsId}
 							className="panelHeader__kindDetails"
 							role="note"
@@ -497,7 +519,10 @@ export const PanelHeader = ({
 							describedBy={kindDetails ? detailsId : undefined}
 							channels={channels}
 							activeChannelId={activeChannelId}
-							maxHeight={placement?.maxHeight}
+							maxHeight={channelListMaxHeight(
+								placement?.maxHeight,
+								kindDetails ? detailsHeight : 0
+							)}
 							onSelect={(channelId) => {
 								if (channelId !== activeChannelId) {
 									onSelectChannel?.(channelId);

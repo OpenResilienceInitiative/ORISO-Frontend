@@ -123,19 +123,32 @@ export interface SupervisionPanelChrome {
 /** What the supervision panel shows besides its messages (FE#2843). */
 export const supervisionPanelChrome = ({
 	supervisors,
+	supervisorsSessionId,
+	activeSessionId,
 	viewerUserId,
 	isSupervisor,
 	messageCount
 }: {
 	supervisors: ReasonSource[];
+	/**
+	 * The session the supervisor rows were looked up for. While another
+	 * case's lookup is still running the rows belong to the previous case:
+	 * its reason must never show under the new one.
+	 */
+	supervisorsSessionId: number | undefined;
+	activeSessionId: number | undefined;
 	viewerUserId: string | undefined;
 	isSupervisor: boolean;
 	messageCount: number;
 }): SupervisionPanelChrome => ({
 	banner: isSupervisor && messageCount === 0 ? 'startChat' : null,
-	reason: supervisionReasonForViewer({
-		supervisors,
-		viewerUserId,
-		isSupervisor
-	})
+	reason:
+		supervisorsSessionId !== undefined &&
+		supervisorsSessionId === activeSessionId
+			? supervisionReasonForViewer({
+					supervisors,
+					viewerUserId,
+					isSupervisor
+				})
+			: null
 });

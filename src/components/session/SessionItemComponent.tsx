@@ -5262,6 +5262,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// (FE#2843). Supervisor-only, as before: counsellors see no reason.
 	const supervisionChrome = supervisionPanelChrome({
 		supervisors: sessionSupervisors,
+		supervisorsSessionId: supervisionRoomLookup?.sessionId,
+		activeSessionId: activeSession.item.id,
 		viewerUserId: userData?.userId,
 		isSupervisor,
 		messageCount: supervisionMessages?.length ?? 0

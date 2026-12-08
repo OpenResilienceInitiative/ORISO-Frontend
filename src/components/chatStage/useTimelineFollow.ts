@@ -40,12 +40,15 @@ export const SETTLE_DELAY_MS = 400;
  * - moved towards the history by any amount: no — a swipe up must win
  *   even inside the bottom tolerance;
  * - moved towards the end: yes once inside the main chat's tolerance;
- * - did not move (layout-only scroll event): unchanged.
+ * - did not move, or only moved because content above grew and the
+ *   browser's scroll anchoring kept the reader's place (`scrollTop` rose
+ *   exactly as much as `scrollHeight`): unchanged.
  */
 export const isStillAttached = (
 	metrics: TimelineScrollMetrics,
 	previousScrollTop: number,
-	wasAttached: boolean
+	wasAttached: boolean,
+	previousScrollHeight: number = metrics.scrollHeight
 ): boolean => {
 	const distance =
 		metrics.scrollHeight - metrics.scrollTop - metrics.clientHeight;
@@ -56,6 +59,11 @@ export const isStillAttached = (
 		return false;
 	}
 	if (metrics.scrollTop > previousScrollTop) {
+		const grown = metrics.scrollHeight - previousScrollHeight;
+		const moved = metrics.scrollTop - previousScrollTop;
+		if (grown > 0 && Math.abs(moved - grown) <= 1) {
+			return wasAttached;
+		}
 		return isTimelineAtBottom(metrics);
 	}
 	return wasAttached;
@@ -77,6 +85,8 @@ const allRows = (node: HTMLElement): HTMLElement[] =>
 export interface TimelineAnchors {
 	/** The oldest row before the mutations; older history loads above it. */
 	oldest: HTMLElement | null;
+	/** All rows before the mutations, oldest first. */
+	rows?: HTMLElement[];
 	/** `data-message-id` of the newest row before the mutations. */
 	newestId: string | null;
 }
@@ -85,6 +95,7 @@ export const anchorsOf = (node: HTMLElement): TimelineAnchors => {
 	const rows = allRows(node);
 	return {
 		oldest: rows[0] ?? null,
+		rows,
 		newestId: rows[rows.length - 1]?.dataset.messageId ?? null
 	};
 };
@@ -94,8 +105,9 @@ export const anchorsOf = (node: HTMLElement): TimelineAnchors => {
  * Rows added above the oldest one (older history loading) and removals (a
  * deleted or hidden message) are not arrivals. A send can land above a
  * failed-send card that stays at the very end, so "below the oldest row"
- * is the test, not "below the newest". When the timeline was rebuilt and
- * the old anchor is gone, only a changed newest row counts.
+ * is the test, not "below the newest". When the oldest row itself went
+ * away, the oldest row that survived takes its place; when the timeline
+ * was rebuilt and none survived, only a changed newest row counts.
  */
 export const arrivedRows = (
 	records: Pick<MutationRecord, 'addedNodes'>[],
@@ -106,10 +118,13 @@ export const arrivedRows = (
 		.flatMap((record) => Array.from(record.addedNodes).flatMap(rowsIn))
 		.filter((row) => row.isConnected);
 	const { oldest, newestId } = before;
-	if (oldest?.isConnected) {
+	const anchor = oldest?.isConnected
+		? oldest
+		: before.rows?.find((row) => row.isConnected && !added.includes(row));
+	if (anchor) {
 		return added.filter(
 			(row) =>
-				(oldest.compareDocumentPosition(row) &
+				(anchor.compareDocumentPosition(row) &
 					Node.DOCUMENT_POSITION_FOLLOWING) !==
 				0
 		);
@@ -138,11 +153,13 @@ export const useTimelineFollow = (
 		}
 		let attached = true;
 		let previousTop = node.scrollTop;
+		let previousHeight = node.scrollHeight;
 		let anchors = anchorsOf(node);
 
 		const toEnd = () => {
 			node.scrollTop = node.scrollHeight;
 			previousTop = node.scrollTop;
+			previousHeight = node.scrollHeight;
 			attached = true;
 		};
 		const keepAtEnd = () => {
@@ -159,9 +176,11 @@ export const useTimelineFollow = (
 					clientHeight: node.clientHeight
 				},
 				previousTop,
-				attached
+				attached,
+				previousHeight
 			);
 			previousTop = node.scrollTop;
+			previousHeight = node.scrollHeight;
 		};
 
 		// Content growth that adds no row — a decrypted text replacing its

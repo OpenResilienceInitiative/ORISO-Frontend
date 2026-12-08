@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { placeChannelMenu } from './channelMenuPlacement';
+import {
+	channelListMaxHeight,
+	KIND_DETAILS_GAP,
+	placeChannelMenu
+} from './channelMenuPlacement';
 
 /**
  * Review v6 (T20): the card must never be cut by the viewport or slide
@@ -141,5 +145,20 @@ describe('placeChannelMenu — horizontal (T33)', () => {
 
 	it('reports no left without horizontal input (the FAB host)', () => {
 		expect(placeChannelMenu(vertical).left).toBeUndefined();
+	});
+});
+
+describe('channelListMaxHeight — the reason card shares the room', () => {
+	it('keeps the full room when there are no details', () => {
+		expect(channelListMaxHeight(300, 0)).toBe(300);
+		expect(channelListMaxHeight(undefined, 64)).toBeUndefined();
+	});
+
+	it('subtracts the details card and its gap so the stack ends above the composer', () => {
+		expect(channelListMaxHeight(300, 64)).toBe(300 - 64 - KIND_DETAILS_GAP);
+	});
+
+	it('never goes negative', () => {
+		expect(channelListMaxHeight(40, 64)).toBe(0);
 	});
 });

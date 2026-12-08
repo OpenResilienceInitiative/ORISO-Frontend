@@ -126,6 +126,8 @@ describe('supervisionPanelChrome — the banner is gone, the reason is in the pe
 		expect(
 			supervisionPanelChrome({
 				supervisors: [standing],
+				supervisorsSessionId: 601,
+				activeSessionId: 601,
 				viewerUserId: 'kc-mona',
 				isSupervisor: true,
 				messageCount: 3
@@ -140,6 +142,8 @@ describe('supervisionPanelChrome — the banner is gone, the reason is in the pe
 		expect(
 			supervisionPanelChrome({
 				supervisors: [standing],
+				supervisorsSessionId: 601,
+				activeSessionId: 601,
 				viewerUserId: 'kc-mona',
 				isSupervisor: true,
 				messageCount: 0
@@ -151,10 +155,35 @@ describe('supervisionPanelChrome — the banner is gone, the reason is in the pe
 		expect(
 			supervisionPanelChrome({
 				supervisors: [standing],
+				supervisorsSessionId: 601,
+				activeSessionId: 601,
 				viewerUserId: 'kc-bart',
 				isSupervisor: false,
 				messageCount: 0
 			})
 		).toEqual({ banner: null, reason: null });
+	});
+
+	it('never shows the previous case’s reason while the new case is still looked up', () => {
+		expect(
+			supervisionPanelChrome({
+				supervisors: [standing],
+				supervisorsSessionId: 601,
+				activeSessionId: 602,
+				viewerUserId: 'kc-mona',
+				isSupervisor: true,
+				messageCount: 3
+			}).reason
+		).toBeNull();
+		expect(
+			supervisionPanelChrome({
+				supervisors: [standing],
+				supervisorsSessionId: undefined,
+				activeSessionId: 602,
+				viewerUserId: 'kc-mona',
+				isSupervisor: true,
+				messageCount: 3
+			}).reason
+		).toBeNull();
 	});
 });

@@ -91,3 +91,20 @@ export const placeChannelMenu = ({
 	}
 	return placement;
 };
+
+/** Space between the room's details card and the channel list (SCSS twin). */
+export const KIND_DETAILS_GAP = 8;
+
+/**
+ * The header card stacks the room's details (supervision reason) above the
+ * channel list: the list gets what is left of the room below the header,
+ * so the whole stack still ends above the composer. Without details the
+ * list keeps the full room.
+ */
+export const channelListMaxHeight = (
+	maxHeight: number | undefined,
+	detailsHeight: number
+): number | undefined =>
+	maxHeight === undefined || detailsHeight <= 0
+		? maxHeight
+		: Math.max(0, maxHeight - detailsHeight - KIND_DETAILS_GAP);
