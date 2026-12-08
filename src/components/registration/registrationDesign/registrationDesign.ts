@@ -938,20 +938,22 @@ const buildCatalogueGroups = (
 };
 
 /**
- * The order of the one catalogue category that holds every offered topic, if there is exactly one
- * and no category has a picture: such a catalogue is a plain ordered list, not categories to open.
+ * The order of the one catalogue category that holds every offered topic, if it is the only one
+ * holding any and has no picture: such a catalogue is a plain ordered list, not categories to open.
  */
 export const singleCategoryTopicOrder = (
 	topics: Pick<TopicsDataInterface, 'id'>[],
 	apiGroups?: TopicGroup[]
 ): number[] | undefined => {
-	if (apiGroups?.some((group) => !!group.icon)) return undefined;
 	const offered = new Set(topics.map((topic) => topic.id));
 	const holding = (apiGroups ?? [])
-		.map((group) => group.topicIds.filter((id) => offered.has(id)))
-		.filter((ids) => ids.length > 0);
-	if (holding.length !== 1) return undefined;
-	const [order] = holding;
+		.map((group) => ({
+			icon: group.icon,
+			order: group.topicIds.filter((id) => offered.has(id))
+		}))
+		.filter(({ order }) => order.length > 0);
+	if (holding.length !== 1 || holding[0].icon) return undefined;
+	const [{ order }] = holding;
 	return order.length === offered.size ? order : undefined;
 };
 

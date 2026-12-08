@@ -609,6 +609,15 @@ describe('singleCategoryTopicOrder', () => {
 		).toEqual([22, 21, 30]);
 	});
 
+	it('ignores categories with a picture that hold no offered topic', () => {
+		expect(
+			singleCategoryTopicOrder(offered, [
+				{ ...(group(1, [5, 6]) as object), icon: 'x' } as never,
+				group(2, [30, 21, 22])
+			])
+		).toEqual([30, 21, 22]);
+	});
+
 	it('gives no order for several categories, none, or one that misses a topic', () => {
 		expect(
 			singleCategoryTopicOrder(offered, [
