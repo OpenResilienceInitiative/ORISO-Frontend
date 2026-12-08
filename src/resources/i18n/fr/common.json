@@ -8005,7 +8005,6 @@
 			"fullScreen": "Plein écran",
 			"iframeTitle": "Appel vidéo de groupe",
 			"connecting": "Connexion…",
-			"settingUp": "Préparation de l'appel",
 			"startFailed": "Impossible de démarrer l'appel : {{message}}",
 			"openInAnotherTab": "Cet appel est déjà ouvert dans un autre onglet. Veuillez continuer là-bas."
 		},

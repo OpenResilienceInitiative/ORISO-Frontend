@@ -142,6 +142,11 @@ describe('GroupCallWidget Storybook harness', () => {
 	});
 
 	beforeEach(() => {
+		// The connecting loader draws on a canvas, which jsdom lacks; the
+		// renderer handles a missing context (as in Loading.test.tsx).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+			null
+		);
 		widgetApiMocks.instances.length = 0;
 		resetCallManager();
 		// These cases drive the host's own corner buttons; the call design's
@@ -1098,6 +1103,36 @@ describe('GroupCallWidget Storybook harness', () => {
 			expect(pending.className).toContain('element-call-pending--done')
 		);
 		expect(pending.getAttribute('aria-hidden')).toBe('true');
+		// Gone once faded, so its drawing does not keep running under the call.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+	});
+
+	it('keeps one loader from "Verbindet…" to the running call', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		// Before the address: the loader in the box, with its own ×.
+		const before = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending.connecting-popup'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(before.querySelector('.loading')).toBeTruthy();
+		// The call arrives in the same box, under the same loader: the
+		// drawing goes on instead of starting again.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(view.container.querySelector('.element-call-pending')).toBe(
+			before
+		);
+		expect(before.className).not.toContain('connecting-popup');
 	});
 
 	it('reseeds the actual harness without carrying active UI across modes', async () => {

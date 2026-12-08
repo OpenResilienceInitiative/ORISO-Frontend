@@ -7978,8 +7978,7 @@
 			"smallView": "Kleine Ansicht",
 			"fullScreen": "Vollbild",
 			"iframeTitle": "Gruppen-Videoanruf",
-			"connecting": "Verbindung wird hergestellt…",
-			"settingUp": "Anruf wird eingerichtet",
+			"connecting": "ይራኸብ ኣሎ…",
 			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}",
 			"openInAnotherTab": "Dieser Anruf ist bereits in einem anderen Tab geöffnet. Bitte machen Sie dort weiter."
 		},
