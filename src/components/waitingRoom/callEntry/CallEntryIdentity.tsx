@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -43,9 +43,15 @@ export interface CallEntryIdentityProps {
 	hidePassword?: boolean;
 	/**
 	 * The person pressed the closed gate without a valid password: the field
-	 * turns red and the password suggest button is filled, the quick way out.
+	 * turns red. The way out is "Alle 3", see `suggestAttention`.
 	 */
 	passwordAttention?: boolean;
+	/**
+	 * Counts the presses on the closed gate while the User-ID or password is
+	 * missing; 0 = none. Each one scrolls to the suggestions and pulses
+	 * "Alle 3", the one tap that fills both (Frank, 2026-12-08).
+	 */
+	suggestAttention?: number;
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -70,6 +76,7 @@ export const CallEntryIdentity = ({
 	onPasswordChange,
 	hidePassword = false,
 	passwordAttention = false,
+	suggestAttention = 0,
 	usernameFeedback,
 	onUsernameBlur,
 	usernameEditable = true,
@@ -81,6 +88,17 @@ export const CallEntryIdentity = ({
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
+	const suggestRow = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!suggestAttention) return;
+		const still = window.matchMedia?.(
+			'(prefers-reduced-motion: reduce)'
+		).matches;
+		suggestRow.current?.scrollIntoView?.({
+			block: 'nearest',
+			behavior: still ? 'auto' : 'smooth'
+		});
+	}, [suggestAttention]);
 
 	/*
 	 * One name (ADR "One name for the advice seeker", Frank 1 Dec 2026): a
@@ -133,6 +151,7 @@ export const CallEntryIdentity = ({
 			{/* One row (Frank, 2026-12-05). On a phone the icon stands over
 			    its word, so four fit without truncating. */}
 			<Box
+				ref={suggestRow}
 				data-testid="call-entry-suggest-row"
 				sx={{
 					'display': 'grid',
@@ -166,7 +185,6 @@ export const CallEntryIdentity = ({
 						icon={genKeyIcon}
 						label={t('registration.account.suggest.password')}
 						onClick={suggestPassword}
-						filled={passwordAttention}
 					/>
 				)}
 				<IdentitySuggestButton
@@ -175,6 +193,8 @@ export const CallEntryIdentity = ({
 					onClick={suggestAvatar}
 				/>
 				<IdentitySuggestButton
+					key={`all-${suggestAttention}`}
+					pulse={suggestAttention > 0}
 					icon={genDiceIcon}
 					label={t('registration.account.suggest.allShort')}
 					onClick={suggestAll}

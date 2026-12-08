@@ -62,12 +62,14 @@ vi.mock('./SpeakerTest', () => ({ SpeakerTest: () => null }));
 vi.mock('./CallEntryIdentity', () => ({
 	CallEntryIdentity: ({
 		password,
-		passwordAttention
+		passwordAttention,
+		suggestAttention
 	}: CallEntryIdentityProps) => (
 		<input
 			aria-label="Passwort"
 			value={password}
 			data-attention={String(Boolean(passwordAttention))}
+			data-suggest={String(suggestAttention ?? 0)}
 			readOnly
 		/>
 	)
@@ -124,6 +126,25 @@ describe('the call entry gate', () => {
 		fireEvent.click(gate());
 
 		expect(password().dataset.attention).toBe('true');
+	});
+
+	it('pulses "Alle 3" again with every press while the password is missing', () => {
+		render(room({ initialMicOn: false }));
+		expect(password().dataset.suggest).toBe('0');
+
+		fireEvent.click(gate());
+		expect(password().dataset.suggest).toBe('1');
+		fireEvent.click(gate());
+		expect(password().dataset.suggest).toBe('2');
+	});
+
+	it('leaves "Alle 3" alone when only the microphone is missing', () => {
+		render(room({ initialPassword: generatePassword() }));
+
+		fireEvent.click(gate());
+
+		expect(gate().textContent).toContain('missingMicrophone');
+		expect(password().dataset.suggest).toBe('0');
 	});
 });
 

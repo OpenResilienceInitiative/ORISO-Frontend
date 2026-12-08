@@ -247,6 +247,9 @@ export const CallEntryRoom = ({
 	/* A press on the closed gate shows what is missing at its place: the
 	   password field turns red and its suggest button lights up. */
 	const [gatePressed, setGatePressed] = useState(false);
+	/* Each press while the User-ID or password is missing pulses "Alle 3"
+	   once more (Frank, 2026-12-08). */
+	const [suggestPresses, setSuggestPresses] = useState(0);
 	const [postcode, setPostcode] = useState('');
 	/* UserService#1662: when the guest switches to "without an account" and
 	   the platform hides that password, the account still needs one that
@@ -361,6 +364,9 @@ export const CallEntryRoom = ({
 			: [])
 	];
 	const passwordMissing = !signedIn && !allPasswordCriteriaPass(password);
+	// User-ID or password: what "Alle 3" fills. Not the postcode.
+	const accountMissing =
+		!signedIn && accountConditions.slice(0, 2).some((c) => !c.done);
 	const conditions = [
 		...(signedIn ? [] : accountConditions),
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
@@ -421,7 +427,21 @@ export const CallEntryRoom = ({
 
 	return (
 		<EntryRoomShell kicker={kicker} statusLine={copy.statusLine[modality]}>
-			<Box data-testid="call-entry-room" data-modality={modality}>
+			<Box
+				data-testid="call-entry-room"
+				data-modality={modality}
+				sx={{
+					/* Tablet: one centred column rather than controls stretched
+					   over the whole width (Frank, 2026-12-08: "das andere
+					   eher enger machen"). Phone fills, desktop has two. */
+					width: '100%',
+					maxWidth: { sm: 560, lg: 'none' },
+					mx: 'auto',
+					/* and in the middle of the free height, not stuck to the
+					   top with empty space below it. */
+					my: { sm: 'auto', lg: 0 }
+				}}
+			>
 				{/* Frank, 2026-12-05: the status line above already says it, so
 				    the heading is for screen readers only and the preview starts
 				    right under the status line. */}
@@ -572,6 +592,9 @@ export const CallEntryRoom = ({
 								passwordAttention={
 									gatePressed && passwordMissing
 								}
+								suggestAttention={
+									accountMissing ? suggestPresses : 0
+								}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}
@@ -605,8 +628,10 @@ export const CallEntryRoom = ({
 				<Box
 					sx={{ width: '100%' }}
 					onClick={() => {
-						if (!ready && !joining && !waiting)
-							setGatePressed(true);
+						if (ready || joining || waiting) return;
+						setGatePressed(true);
+						if (accountMissing)
+							setSuggestPresses((presses) => presses + 1);
 					}}
 					data-cy-progress={Math.round(
 						(doneCount / conditions.length) * 100

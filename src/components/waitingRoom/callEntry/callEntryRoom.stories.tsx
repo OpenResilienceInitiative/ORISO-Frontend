@@ -246,6 +246,13 @@ export const VideoPasswordMissing: Story = {
 		await expectWaitingRoomLayout(canvasElement);
 		await expectProgress(canvasElement, 67);
 		await expect(canvas.getByText('Noch offen: Passwort')).toBeVisible();
+		// A press on the closed gate pulses "Alle 3", the one tap that fills
+		// what is missing (Frank, 2026-12-08).
+		const all = () => canvas.getByRole('button', { name: 'Alle 3' });
+		await expect(all()).not.toHaveAttribute('data-attention');
+		// The closed gate lets the press through to its wrapper.
+		await userEvent.click(gate(canvasElement).parentElement!);
+		await expect(all()).toHaveAttribute('data-attention', 'true');
 		await userEvent.type(
 			canvasElement.querySelector<HTMLInputElement>(
 				'input[autocomplete="new-password"]'
@@ -514,6 +521,35 @@ export const VideoGuestPhoneEnglish: Story = {
 		await expect(preview.bottom).toBeLessThanOrEqual(
 			gate(canvasElement).getBoundingClientRect().top
 		);
+	}
+};
+
+export const VideoPhoneGatePointsAtAllThree: Story = {
+	name: 'Video · phone · closed gate points at "Alle 3"',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		// Frank, 2026-12-08: a press on the closed gate pulses "Alle 3",
+		// the one tap that fills User-ID and password, and brings it into
+		// view; after that tap the gate turns red.
+		await userEvent.click(gate(canvasElement).parentElement!);
+		const all = canvas.getByRole('button', { name: 'Alle 3' });
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		const box = all.getBoundingClientRect();
+		await expect(box.top).toBeGreaterThanOrEqual(0);
+		await expect(box.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+		await userEvent.click(all);
+		await gateOpens(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
 	}
 };
 

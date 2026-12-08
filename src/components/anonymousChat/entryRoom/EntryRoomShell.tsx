@@ -39,7 +39,10 @@ export const EntryRoomShell = ({
 		<Box sx={{ textAlign: { xs: 'center', lg: 'left' } }}>
 			<Typography
 				sx={{
-					fontSize: 11,
+					/* Tablet: the heading stands alone at the top with room
+					   to spare, so it is larger (Frank, 2026-12-08). Desktop
+					   puts it in the stage header, at the small size. */
+					fontSize: { xs: 11, sm: 13, lg: 11 },
 					fontWeight: 600,
 					letterSpacing: '.12em',
 					textTransform: 'uppercase',
@@ -55,7 +58,9 @@ export const EntryRoomShell = ({
 				role="status"
 				aria-live="polite"
 				sx={{
-					fontSize: 14,
+					fontSize: { xs: 14, sm: 22, lg: 14 },
+					lineHeight: { sm: 1.3, lg: 'normal' },
+					mt: { sm: 0.5, lg: 0 },
 					fontWeight: 600,
 					color: registrationMd3.onSurface
 				}}

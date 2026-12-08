@@ -4448,7 +4448,7 @@
 				"audio": "So sieht man Sie im Gespräch."
 			},
 			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
-			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Alle 3“ antippen, dann erstellen wir eins.",
 			"join": {
 				"video": "Videogespräch beitreten",
 				"audio": "Telefongespräch beitreten"

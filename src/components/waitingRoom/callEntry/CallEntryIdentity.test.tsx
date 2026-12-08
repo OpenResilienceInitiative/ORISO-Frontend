@@ -61,6 +61,35 @@ describe('CallEntryIdentity', () => {
 			expect.stringMatching(/^[a-z0-9_]+_[1-9][0-9]{3}$/)
 		);
 	});
+
+	it('pulses only "Alle 3" when the closed gate points at the suggestions', () => {
+		const scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username="eule_mika_4821"
+				onUsernameChange={() => undefined}
+				password=""
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+			/>
+		);
+		const all = screen.getByRole('button', {
+			name: 'registration.account.suggest.allShort'
+		});
+		expect(all.dataset.attention).toBe('true');
+		expect(
+			screen
+				.getByRole('button', {
+					name: 'registration.account.suggest.password'
+				})
+				.hasAttribute('data-attention')
+		).toBe(false);
+		expect(scrollIntoView).toHaveBeenCalled();
+	});
 });
 
 describe('the postcode in the call entry identity (ORISO-Frontend#1795)', () => {
