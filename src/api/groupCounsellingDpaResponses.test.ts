@@ -171,7 +171,10 @@ describe('group AVV failures through the HTTP boundary', () => {
 					message:
 						status === 409
 							? FETCH_ERRORS.CONFLICT
-							: FETCH_ERRORS.CATCH_ALL
+							: status === 403 && command === GROUP_CHAT_API.JOIN
+								? // A join refused without a reason: no access.
+									FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON
+								: FETCH_ERRORS.CATCH_ALL
 				});
 				expect(logout).not.toHaveBeenCalled();
 			}

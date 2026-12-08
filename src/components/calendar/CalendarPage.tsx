@@ -228,11 +228,13 @@ import {
 	type CalendarBandCardProps
 } from './CalendarBandCard';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
+import { usePracticeControlsElement } from '../../practice/usePracticeControlsElement';
+import { usePracticeTourProgress } from '../../practice/usePracticeTourProgress';
 import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
 import { pageSoonAlarm } from './SoonAlarmBadge';
-import './calendarDialog.styles.scss';
 import './calendar.styles.scss';
 import { calendarLocale } from './calendarLocale';
 
@@ -851,6 +853,13 @@ export const CalendarPage = ({
 	/** A new entry onto other entries, made outside a dialog, waits too. */
 	/** "Absagen" asks first: the advice seeker is told at once (test C10). */
 	const [cancelAsk, setCancelAsk] = useState<CalendarEntry | null>(null);
+	const practiceProgress = usePracticeTourProgress();
+	const practiceControls = usePracticeControlsElement(
+		practiceProgress?.tourId === PRACTICE_CALENDAR_TOUR_ID &&
+			(Boolean(cancelAsk) ||
+				dialog?.type === 'workingHours' ||
+				dialog?.type === 'consultationHours')
+	);
 	/** FE#2597 *34: the list row whose Termin-Info is open. */
 	const [info, setInfo] = useState<CalendarEntry | null>(null);
 	/** Where focus goes back to when the Termin-Info closes. */
@@ -4125,6 +4134,7 @@ export const CalendarPage = ({
 					holidayRegion={holidayRegion}
 					now={now}
 					fullScreen={compact}
+					reachableOutside={practiceControls}
 					onSave={(hours, region) => {
 						setDialog(null);
 						const next = summarise(hours);
@@ -4146,6 +4156,7 @@ export const CalendarPage = ({
 						open
 						hours={consultationHours}
 						fullScreen={compact}
+						reachableOutside={practiceControls}
 						saving={savingConsultationHours}
 						onSave={saveConsultationHours}
 						onClose={() => {
@@ -4211,6 +4222,7 @@ export const CalendarPage = ({
 				<M3Dialog
 					open
 					data-testid="calendar-cancel-dialog"
+					reachableOutside={practiceControls}
 					title={t('calendar.cancelAsk.title')}
 					description={t(
 						cancelAsk.meeting

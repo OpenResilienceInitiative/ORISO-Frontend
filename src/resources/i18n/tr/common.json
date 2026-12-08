@@ -56,6 +56,7 @@
 		"password": "Parola",
 		"passwordHelp": "En az 16 karakter",
 		"repeat": "Parolayı tekrarlayın",
+		"repeatMismatch": "Şifreler eşleşmiyor",
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
@@ -1222,6 +1223,7 @@
 					"veryLate": "çok gecikmeli"
 				},
 				"dogMinutes": "{{value}} köpek dakikası",
+				"ended": "Bu sohbet grubu sona erdi.",
 				"romanMinutes": "{{value}} dakika",
 				"rulesLabel": "Sohbet kuralları"
 			},
@@ -1247,6 +1249,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Giriş izninizin süresi doldu. Grup yöneticisi sizi içeri alana kadar yeniden bekliyorsunuz.",
+			"noAccess": "Bu gruba katılmak için davet gerekir.",
 			"overlay": {
 				"buttonLabel": "Kapat",
 				"headline": "Bir hata oluştu. Lütfen tekrar deneyin."
@@ -1266,6 +1270,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Aktif",
+			"endedLabel": "Sona erdi",
 			"subjectEmpty": {
 				"other": "Sohbet oluşturuldu.",
 				"self": "Sohbeti oluşturdunuz."
@@ -1646,12 +1651,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "WebRTC ve LiveKit ile Element Call",
+				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
 				"stepsHeadline": "Görüntülü arama nasıl çalışır",
 				"troubleshootingHeadline": "Bir şey çalışmazsa",
 				"asker": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Çevrimiçi danışmanlığı her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
@@ -1661,11 +1666,11 @@
 				},
 				"consultant": {
 					"headline": "Görüntülü arama",
-					"intro": "Görüntülü aramalar artık doğrudan Element Call üzerinden çalışır. Element Call, WebRTC ve LiveKit kullanır; bu nedenle tarayıcı değiştirmeniz veya ek bir şey yüklemeniz gerekmez.",
+					"intro": "Görüntülü arama şifrelidir ve doğrudan tarayıcınızda çalışır. Ek bir uygulamaya veya başka bir tarayıcıya ihtiyacınız yoktur.",
 					"steps": {
 						"open": "Danışmanlığı ORISO'da her zamanki gibi açın.",
 						"permissions": "Tarayıcınız istediğinde kamera ve mikrofon erişimine izin verin.",
-						"call": "Görüntülü aramayı sohbette başlatın. Element Call aramayı otomatik olarak açar.",
+						"call": "Görüntülü aramayı sohbette başlatın. Arama otomatik olarak açılır.",
 						"copyLink": "Giriş bağlantısını başka bir cihazda açmak isterseniz buradan kopyalayın:"
 					}
 				},
@@ -5324,6 +5329,7 @@
 						"incomplete": "Lütfen tarih ve saat seçin.",
 						"past": "Randevu gelecekte olmalıdır.",
 						"order": "Bitiş, başlangıçtan sonra olmalıdır.",
+						"tooLong": "Bir randevu en fazla 12 saat sürer. Lütfen başlangıcı veya bitişi değiştirin.",
 						"conflict": "Bu randevu artık değiştirilemez: iptal edilmiş veya danışmanlık sona ermiştir.",
 						"failed": "Randevu kaydedilemedi. Lütfen tekrar deneyin."
 					}
@@ -6082,6 +6088,8 @@
 			"next": "Daha ileri",
 			"of": "/",
 			"prev": "Geri",
+			"skipStep": "Adımı atla",
+			"finishAfterSkip": "Alıştırmayı bitirmek için “Bitti”yi seçin. İstediğiniz zaman yeniden başlatabilirsiniz.",
 			"step": "Adım"
 		},
 		"subtitle": "Bireysel işlevleri açıklamak için sizin için kısa bir tur hazırladık. <br /> İstediğiniz zaman iptal edebilir veya profilinizde yeniden başlatabilirsiniz.",
@@ -6308,7 +6316,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Sohbeti bitir",
+				"label": "Hesabı sil",
 				"ending": "Sonlandırılıyor …",
 				"consultant": {
 					"label": "Sohbeti bitir",
@@ -6324,9 +6332,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Sohbeti gerçekten bitirmek istiyor musunuz?",
-					"copy": "Görüşme kapatılacak. Bu anonim sohbete devam edemezsiniz.",
-					"buttonConfirm": "Sohbeti bitir",
+					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
+					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
 				"success": {
@@ -6958,12 +6966,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Yeni talebi açın",
+					"intro": "“Talepler” bölümünde Sam’in yeni alıştırma talebini açın. Tüm işlemler alıştırmada kalır."
+				},
+				"accept": {
+					"title": "Talebi okuyun ve kabul edin",
+					"intro": "Sam’in mesajını okuyun. Danışmayı üstlenip yanıtlamak için “Sorguyu kabul et” seçeneğini kullanın."
+				},
+				"reply": {
+					"title": "Sam’e yanıt verin",
+					"intro": "Kısa bir yanıt yazıp gönderin. Bu alıştırmada Sam otomatik olarak yanıt verir."
+				},
+				"result": {
+					"intro": "Kabul edilen talepler sohbet listesinde görünür. Mesajları ve yanıtları okumak için sohbeti açın."
+				}
+			},
 			"title": "Yazılı danışmanlık",
 			"summary": "Yazılı danışmanlıkta neler değişti — ilk talepten arşive kadar.",
 			"step": {
 				"whatsNew": {
 					"title": "Neler yeni?",
-					"intro": "Yazılı danışmanlığı önceki platformdan zaten tanıyorsunuz. Bu kısa tur, alışık olduğunuz iş adımlarının artık nerede olduğunu ve nelerin gerçekten yeni olduğunu gösterir."
+					"intro": "Bu tur yeni taleplerin, devam eden danışmaların ve arşivin nerede olduğunu gösterir ve yazma araçlarını tanıtır."
 				},
 				"enquiries": {
 					"title": "İlk talepler",
@@ -7030,18 +7055,10 @@
 				},
 				"practiceIntro": {
 					"title": "Vaka devrini çalışmak",
-					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Danışmanlığınızı Alex’e teklif edecek ve Alex’in bir vakasına erişim talep edeceksiniz."
-				},
-				"practiceSupervisor": {
-					"title": "Süpervizör eklemek",
-					"intro": "„+“ simgesine, ardından „Süpervizörleri Yönet“e tıklayın. Robin’i seçin, nedeni kısaca yazın ve onaylayın."
-				},
-				"practiceSupervisorReply": {
-					"title": "Süpervizörün yanıtı",
-					"intro": "Robin yan sohbette yanıt verdi. Bu mesajları yalnızca ikiniz görürsünüz, danışan göremez."
+					"intro": "Alex’e bir vakanızı devretmeyi teklif edin. Ardından Alex’in bir vakasına erişim isteyin. Gerçek bir devirde, gerekli onaylar alınana kadar sorumluluk sizde kalır. Alıştırmadaki kişiler ve vakalar kurgusaldır."
 				},
 				"practiceOffer": {
-					"intro": "„+“ simgesine, ardından „Danışmanlığı devret“e tıklayın. Alex’i ve bir neden seçin, sonra „Devir teklifini gönder“e tıklayın."
+					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçtikten sonra „Devir teklifini gönder“e tıklayın."
 				},
 				"practiceOfferPending": {
 					"title": "Teklif gönderildi",
@@ -7051,14 +7068,14 @@
 					"intro": "Buraya „Alex“ yazın ve ✓ işaretiyle ya da Enter tuşuyla onaylayın. Liste ardından erişim talep edebileceğiniz Alex vakasını gösterir."
 				},
 				"practiceRequestAccess": {
-					"intro": "Alex’in vakasında „Erişim talep et“e tıklayın. Vaka açılır ama içeriği gizli kalır."
+					"intro": "“Vaka seç” ile Alex’in vakasını seçin. Erişim talebi formu sağda açılır."
 				},
 				"practiceRequest": {
 					"title": "Neden belirtmek",
-					"intro": "„Adım adım göster“e tıklayın, bir neden seçin ve „İleri“ye tıklayın. Nedeni kısaca açıklayın ve „Erişim talep et“e tıklayın."
+					"intro": "Bir neden seçin ve alan görünürse açıklama ekleyin. Ardından “Erişim talep et” seçeneğine tıklayın."
 				},
 				"practiceStatus": {
-					"intro": "Alex karar verene kadar vakada artık „Onay bekleniyor“ yazar. Alex’in teklifinize ve talebinize verdiği yanıtları zaman akışında görürsünüz."
+					"intro": "Alıştırma talebi şimdi onay bekliyor. Gerçek vakalarda devir tekliflerine ve erişim taleplerine verilen yanıtlar zaman akışında görünür."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı!",
@@ -7095,12 +7112,12 @@
 					"intro": "Alıştırma danışmanlığının satırındaki yuvarlak süpervizyon simgesine tıklayın. Danışmanlığın yanında süpervizyon sohbetini açar."
 				},
 				"write": {
-					"title": "Süpervizyona yazın",
-					"intro": "Burada Robin’e (alıştırma) kısa bir mesaj yazıp gönderin. Bu sohbeti yalnızca siz ikiniz görürsünüz, danışan görmez."
+					"title": "Robin’e yaz",
+					"intro": "Robin’e kısa bir mesaj yazın. İlgili düğmeler varsa sesli mesaj, sesli arama veya görüntülü aramayı da deneyebilirsiniz."
 				},
 				"sameAccess": {
-					"title": "Aynı görünüm",
-					"intro": "Robin yanıt verdi. Süpervizörünüz kendi süpervize ettiği vakalarda bu vakayı sizinle aynı şekilde görür."
+					"title": "Süpervizyon sohbeti",
+					"intro": "Robin yanıt verirse mesaj burada görünür. Süpervizyon sohbetini yalnızca siz ve Robin görebilirsiniz."
 				},
 				"change": {
 					"title": "Süpervizörü değiştirin",
@@ -7108,15 +7125,19 @@
 				},
 				"calls": {
 					"title": "Süpervizyonda aramalar",
-					"intro": "Kurumunuz, danışanlarla kapalı olsa bile süpervizyon sohbetinde sesli ve görüntülü aramalara izin verebilir. Buna yönetim karar verir; alıştırmada kimse aranmaz."
+					"intro": "Gördüğünüz arama düğmelerini deneyin. Alıştırmada kimsenin telefonu çalmaz."
 				},
 				"appointment": {
 					"title": "Süpervizyonla randevu",
-					"intro": "Süpervizyon sohbetinde ⋮ menüsünü açın ve “Süpervizörle randevu al”ı seçin. “Görüntülü” veya “Telefon”u seçip kaydedin; randevu alıştırmada kalır."
+					"intro": "⋮ menüsünden süpervizörle randevu oluşturma seçeneğini seçin. Bir alıştırma randevusu oluşturun veya devam edin."
+				},
+				"appointmentCalendar": {
+					"title": "Sohbetteki randevu",
+					"intro": "Takvim seçeneklerini görmek için “Takvime ekle”yi açın. Devam etmek için “İleri”yi seçin."
 				},
 				"done": {
 					"title": "Tebrikler!",
-					"intro": "Artık süpervizyonun temel yollarını biliyorsunuz. Aşağıdaki düğmeyle alıştırmayı bitirirsiniz."
+					"intro": "Vakanızdaki süpervizyon simgesinden süpervizyon sohbetini açabilirsiniz."
 				}
 			}
 		},
@@ -7402,21 +7423,44 @@
 					"title": "Takvim alıştırması",
 					"intro": "Bu bir alıştırmadır: Tüm kişiler kurgusaldır, hiçbir şey gönderilmez veya kaydedilmez. Randevular ve bir doğrudan davet oluşturacak, bir randevuyu iptal edecek, engellenmiş zaman, mola ve yokluk girecek ve otomatik onayı açacaksınız."
 				},
+				"practiceNav": {
+					"intro": "Alıştırma takvimini açmak için gezinme menüsünde “Randevularım”ı seçin."
+				},
 				"practiceOverview": {
 					"title": "Randevularınız",
 					"intro": "Solda „Sıradaki“ ve çalışma saatleriniz, sağda tüm girişlerle takvim var. Üstte „Yeni“ ile giriş eklersiniz, görünümü değiştirirsiniz ve ⋮ altında ayarları bulursunuz."
 				},
+				"practiceAppointmentOpen": {
+					"title": "Yeni kayıt",
+					"intro": "Formu açmak ve eklemek istediğiniz kayıt türünü seçmek için “Yeni”ye tıklayın."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Danışmanlık seçme",
+					"intro": "“Danışmanlık” alanını açıp alıştırmadaki danışanı seçin."
+				},
+				"practiceAppointmentTime": {
+					"title": "Tarih ve saat",
+					"intro": "Takvimden günü seçin. Farklı bir saat istiyorsanız başlangıç ve bitişi değiştirin."
+				},
+				"practiceAppointmentKind": {
+					"title": "Randevu türü",
+					"intro": "Yerinde, video, telefon ve sohbet seçenekleri görüşmenin nasıl yapılacağını belirler. Bu alıştırmada “Video”yu seçin."
+				},
 				"practiceAppointment": {
 					"title": "Randevu gir",
-					"intro": "\"Yeni\"ye tıklayın, \"Danışmanlık\" altında kurgusal danışan kişiyi seçin ve \"Oluştur\"a tıklayın. \"Bağlantıyla başka kişileri davet et\" bu sefer kapalı kalsın."
+					"intro": "“Oluştur”a tıklayın (çakışma varsa “Yine de oluştur”). “Bağlantıyla başka kişileri davet et” bu sefer kapalı kalsın."
 				},
 				"practiceCall": {
 					"title": "Randevu araması",
 					"intro": "Randevu saatinde görüntülü aramayı sohbette ya da randevuda \"Görüntülü aramayı başlat\" ile başlatırsınız ve danışan kişinin telefonu çalar. Bunun onda nasıl göründüğünü \"Perspektif: danışan kişi\" gösterir."
 				},
+				"practiceInvitationOpen": {
+					"title": "Bağlantılı yeni randevu",
+					"intro": "Tekrar “Yeni”ye tıklayın. Bu kez bir alıştırma bağlantısı ekleyeceksiniz."
+				},
 				"practiceInvitation": {
 					"title": "Doğrudan davet oluşturma",
-					"intro": "\"Yeni\"yi tekrar açın, aynı kişiyi seçin, \"Bağlantıyla başka kişileri davet et\"i açın ve \"Oluştur\"a tıklayın (çakışma varsa \"Yine de oluştur\"). Ardından gördüğünüz bağlantı bir alıştırma bağlantısıdır ve hiçbir yere gitmez."
+					"intro": "Aynı alıştırma danışanını ve “Video”yu seçip “Bağlantıyla başka kişileri davet et”i açın ve “Oluştur”a tıklayın (çakışma varsa “Yine de oluştur”). Alıştırma bağlantısı hiçbir yere gitmez."
 				},
 				"practiceCancel": {
 					"title": "Randevuyu iptal et",
@@ -7444,7 +7488,7 @@
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Randevular ve bir doğrudan davet oluşturdunuz, bir randevuyu iptal ettiniz, engellenmiş zaman, mola ve yokluk girdiniz ve otomatik onayı açtınız. Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
+					"intro": "Gerçek takvimde danışan kişi her randevuyu sohbette öğrenir."
 				}
 			}
 		},
@@ -7458,7 +7502,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Uygunluğunuz",
-					"intro": "“Uygunum” ayarını burada açıp kapatırsınız. Canlı sohbetler yalnızca uygun olanlara sunulur. İsterseniz anahtarı menü çubuğuna taşıyabilirsiniz."
+					"intro": "Profilinizdeki “Uygunum” anahtarı, size canlı sohbet teklif edilip edilmeyeceğini belirler. Bu turda ayar yalnızca görüntülenebilir."
 				},
 				"availabilityToggle": {
 					"title": "Menü çubuğundaki anahtar",
@@ -7487,16 +7531,25 @@
 					"title": "Yanıtla",
 					"intro": "Sohbet sürüyor: kişiye kısa bir yanıt yazın ve gönderin. Yanıt alıştırmada kalır ve hiçbir yere kaydedilmez."
 				},
+				"sidebarPreference": {
+					"intro": "Uygunluk anahtarının altındaki seçenek, anahtarı menü çubuğuna taşır. Bu turda ayar yalnızca görüntülenebilir."
+				},
+				"practiceSidebarPreference": {
+					"intro": "“Canlı sohbeti menü çubuğundan yönet” seçeneğini deneyin veya bu adımı atlayın. Seçiminiz yalnızca bu alıştırmada geçerlidir."
+				},
+				"practiceSidebarControl": {
+					"intro": "Anahtar artık menü çubuğunda. Profilinizi açmadan uygunluk durumunuzu oradan yönetebilirsiniz."
+				},
 				"practiceAvailability": {
 					"title": "Uygun ol",
-					"intro": "Canlı sohbetler yalnızca uygun olanlara sunulur. “Uygunum” ayarını burada ya da menü çubuğunda açın; alıştırmada gerçek durumunuz değişmez."
+					"intro": "“Uygunum” ayarını açın. Canlı sohbetler yalnızca uygun olan danışmanlara sunulur. Alıştırmada gerçek durumunuz değişmez."
 				},
 				"practiceEnd": {
 					"intro": "Sağ üstte ⋮ (“Diğer fonksiyonlar”) simgesine, ardından “Sohbeti bitir”e tıklayın ve “Sohbeti bitir” ile onaylayın. Ardından pencereyi “Sohbetlere dön” ile kapatın."
 				},
 				"practiceDone": {
 					"title": "Tamamlandı",
-					"intro": "Bir canlı sohbeti devraldınız, yanıtladınız ve bitirdiniz. Gerçek durumunuz değişmedi."
+					"intro": "Gerçek uygunluk durumunuz ve ayarlarınız değişmedi."
 				}
 			}
 		},
@@ -7855,6 +7908,49 @@
 				"headline": "Danışman olarak oturum açtınız.",
 				"text": "Bu bağlantı sizi burada oturumdan çıkarır ve artık çevrimiçi olmazsınız. Test etmek için lütfen gizli bir pencerede açın."
 			}
+		},
+		"ended": {
+			"title": "Bu sohbet sona erdi",
+			"byCounsellor": "Danışman sohbeti sonlandırdı. Hesabınız da bununla silindi.",
+			"description": "Sohbet sona erdi. Hesabınız da bununla silindi.",
+			"deletionNotice": "48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlendi. Artık yalnızca oturumu kapatabilirsiniz.",
+			"deletedTitle": "Hesabınız silindi",
+			"deletedByGuest": "Hesabınızı sildiniz ve sohbeti sonlandırdınız.",
+			"logout": "Oturumu kapat"
+		},
+		"leave": {
+			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
+			"end": "Sohbeti bitir",
+			"keep": "Sohbet devam etsin",
+			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
+		},
+		"oneAtATime": {
+			"title": "Devam eden canlı sohbet bitirilsin mi?",
+			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
+			"confirm": "Sohbeti bitir ve kabul et",
+			"cancel": "İptal"
+		},
+		"queue": {
+			"asleep": "Uykuda · yer {{time}} korunuyor",
+			"inactiveTitle": "Etkin değil – şimdi başkaları sizden önce alınıyor",
+			"inactiveSpeech": "Dikkat: Sayfadan ayrıldığınız için sırada etkin değil olarak işaretlendiniz. Etkin olmadığınız sürece başkaları sizden önce alınır. Yerinizi korumak için 15 dakika içinde geri dönün.",
+			"lastMinuteTitle": "1 dakika kaldı – yoksa oturumunuz kapatılacak",
+			"lastMinuteSpeech": "Bir dakika kaldı. Lütfen şimdi geri dönün. Aksi halde erişiminiz silinecek ve yeniden kayıt olmanız gerekecek.",
+			"backActive": "Yeniden etkinsiniz. Sıradaki yeriniz korundu.",
+			"readyTitle": "Görüşme hazır – lütfen katılın",
+			"readySpeech": "Görüşmeniz hazır. Lütfen şimdi canlı sohbete katılın.",
+			"expiredNotice": "Çok uzun süre etkin değildiniz. Erişiminiz silindi. Lütfen yeniden kayıt olun.",
+			"expiredNoticeClose": "Kapat",
+			"idlePingTitle": "Hâlâ orada mısınız?",
+			"idlePing": "Hâlâ orada mısınız? 30 saniye içinde sıradaki yeriniz pasif duruma alınacak ve diğerleri sizden önce alınacak. 15 dakika boyunca hiçbir işlem yapılmazsa erişiminiz silinecek. Aktif kalmak için dokunun veya tıklayın.",
+			"idleInactive": "Dikkat: üç dakika boyunca sayfada hiçbir şey yapmadığınız için sırada pasif duruma alındınız. Pasif olduğunuz sürece diğerleri sizden önce alınır. Yeriniz {{minutes}} dakika daha ayrılmış kalır, ardından erişiminiz silinir. Yeniden aktif olmak için dokunun veya tıklayın.",
+			"soundOff": "Sesi kapat",
+			"soundOn": "Sesi aç"
+		},
+		"archive": {
+			"deletedBy": "En geç {{date}} tarihinde silinir"
 		}
 	},
 	"calls": {
@@ -7898,7 +7994,8 @@
 			"iframeTitle": "Grup görüntülü çağrı",
 			"connecting": "Bağlanıyor…",
 			"settingUp": "Çağrı hazırlanıyor",
-			"startFailed": "Çağrı başlatılamadı: {{message}}"
+			"startFailed": "Çağrı başlatılamadı: {{message}}",
+			"openInAnotherTab": "Bu arama zaten başka bir sekmede açık. Lütfen orada devam edin."
 		},
 		"video": {
 			"noRoomTitle": "Oda kimliği yok",
@@ -8700,6 +8797,7 @@
 				"incomplete": "Lütfen tarih ve saat seçin.",
 				"past": "Kayıt gelecekte olmalıdır.",
 				"order": "Bitiş, başlangıçtan sonra olmalıdır.",
+				"tooLong": "Bir randevu en fazla 12 saat sürer. Lütfen başlangıcı veya bitişi değiştirin.",
 				"conversation": "Lütfen randevunun ait olduğu danışmanlığı seçin.",
 				"colleague": "Lütfen bir meslektaş seçin."
 			},
@@ -9592,5 +9690,10 @@
 		"blur": "Arka planı bulanıklaştır",
 		"blurNote": "Görüntülü aramada çalışır. Her tarayıcıda kullanılamaz.",
 		"reset": "Seçimi sıfırla"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (ertesi gün)",
+		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
+		"confirmYes": "Evet, doğru"
 	}
 }

@@ -4,7 +4,6 @@ import {
 	clampComposerHeight,
 	COMPOSER_MAX_VIEWPORT_FRACTION,
 	getEffectiveComposerHeight,
-	fitsOneRow,
 	getComposerHeightBounds,
 	stepComposerHeight,
 	MIN_TIMELINE_VISIBLE
@@ -24,18 +23,20 @@ describe('calculateAutoComposerHeight', () => {
 		).toBe(196);
 	});
 
-	it('grows with content up to fourteen lines', () => {
+	it('grows with content up to six lines', () => {
 		expect(
 			calculateAutoComposerHeight({
-				contentHeight: 224,
+				contentHeight: 112,
 				lineHeight: 22.4,
 				composerChromeHeight: 122,
 				bounds
 			})
-		).toBe(346);
+		).toBe(234);
 	});
 
-	it('caps automatic growth at fourteen lines before scrolling', () => {
+	it('caps automatic growth at six lines, then the text scrolls inside (P0, 03.12.2026)', () => {
+		// Like Slack: 6 × 22.4 + 122 = 256.4. Fourteen lines (436) filled a
+		// phone screen above the keyboard.
 		expect(
 			calculateAutoComposerHeight({
 				contentHeight: 448,
@@ -43,7 +44,16 @@ describe('calculateAutoComposerHeight', () => {
 				composerChromeHeight: 122,
 				bounds
 			})
-		).toBe(436);
+		).toBeCloseTo(256.4, 0);
+		// The phone: one-line rest (100) + five more 19.6 px lines.
+		expect(
+			calculateAutoComposerHeight({
+				contentHeight: 20 * 19.6,
+				lineHeight: 19.6,
+				composerChromeHeight: 80,
+				bounds: { minHeight: 100, maxHeight: 541 }
+			})
+		).toBeCloseTo(197.6, 0);
 	});
 
 	it('lets an explicit drag height override automatic growth', () => {
@@ -248,44 +258,5 @@ describe('getComposerHeightBounds — the timeline keeps its floor (Frank, 14.09
 			viewportHeight: 900
 		});
 		expect(bounds.maxHeight).toBe(600);
-	});
-});
-
-describe('one-row composer (product owner, 02.12.2026)', () => {
-	it('rests at one line on the desktop, focused or not: 90 framed, 56 flush', () => {
-		const desktop = { viewportWidth: 1440, viewportHeight: 900 };
-		expect(
-			getComposerHeightBounds({ ...desktop, oneRow: true }).minHeight
-		).toBe(90);
-		expect(
-			getComposerHeightBounds({ ...desktop, oneRow: true, compact: true })
-				.minHeight
-		).toBe(90);
-		expect(
-			getComposerHeightBounds({ ...desktop, oneRow: true, flush: true })
-				.minHeight
-		).toBe(56);
-		// The phone keeps its own one-line layout.
-		expect(
-			getComposerHeightBounds({
-				viewportWidth: 390,
-				viewportHeight: 844,
-				oneRow: true
-			}).minHeight
-		).toBe(100);
-	});
-
-	it('keeps the bar above the text when the row leaves under 160 px for it', () => {
-		// Main chat at 1440: 863 px field, scroll arrow ~60, tools + send ~400.
-		expect(
-			fitsOneRow({ fieldWidth: 863, startInset: 60, endInset: 400 })
-		).toBe(true);
-		// 320 px side room: 288 px field.
-		expect(
-			fitsOneRow({ fieldWidth: 288, startInset: 60, endInset: 400 })
-		).toBe(false);
-		expect(fitsOneRow({ fieldWidth: 0, startInset: 0, endInset: 0 })).toBe(
-			false
-		);
 	});
 });

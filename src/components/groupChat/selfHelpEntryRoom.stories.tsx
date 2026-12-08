@@ -271,12 +271,14 @@ const Room = ({
 	start = IN_THREE_DAYS,
 	active = false,
 	joinBlocked = false,
-	joinNotice
+	joinNotice,
+	admissionWaiting
 }: {
 	start?: Date;
 	active?: boolean;
 	joinBlocked?: boolean;
 	joinNotice?: string;
+	admissionWaiting?: string;
 }) => (
 	<LegalLinksContext.Provider value={legalLinks}>
 		<AgencySpecificContext.Provider
@@ -296,6 +298,7 @@ const Room = ({
 				active={active}
 				joinBlocked={joinBlocked}
 				joinNotice={joinNotice}
+				admissionWaiting={admissionWaiting}
 				onJoin={() => undefined}
 				nowMs={NOW}
 				upcomingDates={weekly(start)}
@@ -412,16 +415,12 @@ const RemovedRoom = () => {
 	);
 };
 
-const playRemoved = async ({
-	canvasElement
-}: {
-	canvasElement: HTMLElement;
-}) => {
+/* The refusal row of the bar: its sentence, a shut "Beitreten", and a row of
+   its own. */
+const expectRefusalRow = async (canvasElement: HTMLElement, text: string) => {
 	const canvas = within(canvasElement);
 	const notice = await canvas.findByRole('alert');
-	await expect(notice).toHaveTextContent(
-		'Sie wurden aus dieser Gruppe entfernt.'
-	);
+	await expect(notice).toHaveTextContent(text);
 	await expect(notice).toBeVisible();
 	const join = canvas.getByTestId('group-entry-join');
 	await expect(join).toBeDisabled();
@@ -443,6 +442,9 @@ const playRemoved = async ({
 	await expectWaitingRoomLayout(canvasElement);
 };
 
+const playRemoved = ({ canvasElement }: { canvasElement: HTMLElement }) =>
+	expectRefusalRow(canvasElement, 'Sie wurden aus dieser Gruppe entfernt.');
+
 export const WaitingAreaRemoved: StoryObj = {
 	play: playRemoved,
 	name: '2d — Aus der Gruppe entfernt · 1366 (#1923)',
@@ -456,6 +458,88 @@ export const WaitingAreaRemovedMobile: StoryObj = {
 	name: '3d — Aus der Gruppe entfernt, mobil (#1923)',
 	globals: phone390Globals,
 	render: () => <RemovedRoom />,
+	parameters: { layout: 'fullscreen' }
+};
+
+/* A join the server refused without it being an error (Dev, 4 Dec 2026).
+   Not invited (403 without a reason): the room says the circle needs an
+   invitation and keeps "Beitreten" shut. */
+const NoAccessRoom = () => {
+	const { t } = useTranslation();
+	return (
+		<Room
+			start={RUNNING}
+			active
+			joinBlocked
+			joinNotice={t('groupChat.joinError.noAccess')}
+		/>
+	);
+};
+
+const playNoAccess = ({ canvasElement }: { canvasElement: HTMLElement }) =>
+	expectRefusalRow(
+		canvasElement,
+		'An dieser Gruppe können Sie nur mit einer Einladung teilnehmen.'
+	);
+
+export const WaitingAreaNoAccess: StoryObj = {
+	play: playNoAccess,
+	name: '2e — Nur mit Einladung · 1366',
+	globals: { viewport: { value: 'desktop1366' } },
+	render: () => <NoAccessRoom />,
+	parameters: { layout: 'fullscreen' }
+};
+
+export const WaitingAreaNoAccessMobile: StoryObj = {
+	play: playNoAccess,
+	name: '3e — Nur mit Einladung, mobil',
+	globals: phone390Globals,
+	render: () => <NoAccessRoom />,
+	parameters: { layout: 'fullscreen' }
+};
+
+/* The admission of an audio or video circle ran out (403
+   GROUP_ADMISSION_REQUIRED): the person waits again, "Angemeldet" as before,
+   and the row says why. */
+const AdmissionExpiredRoom = () => {
+	const { t } = useTranslation();
+	return (
+		<Room
+			start={RUNNING}
+			active
+			joinNotice={t('groupChat.joinError.admissionExpired')}
+			admissionWaiting={t('groupChat.waitingAdmission.waiting')}
+		/>
+	);
+};
+
+const playAdmissionExpired = async ({
+	canvasElement
+}: {
+	canvasElement: HTMLElement;
+}) => {
+	await expectRefusalRow(
+		canvasElement,
+		'Ihr Einlass ist abgelaufen. Sie warten wieder, bis die Gruppenleitung Sie hereinlässt.'
+	);
+	await expect(
+		within(canvasElement).getByTestId('group-entry-join')
+	).toHaveTextContent('Angemeldet');
+};
+
+export const WaitingAreaAdmissionExpired: StoryObj = {
+	play: playAdmissionExpired,
+	name: '2f — Einlass abgelaufen · 1366',
+	globals: { viewport: { value: 'desktop1366' } },
+	render: () => <AdmissionExpiredRoom />,
+	parameters: { layout: 'fullscreen' }
+};
+
+export const WaitingAreaAdmissionExpiredMobile: StoryObj = {
+	play: playAdmissionExpired,
+	name: '3f — Einlass abgelaufen, mobil',
+	globals: phone390Globals,
+	render: () => <AdmissionExpiredRoom />,
 	parameters: { layout: 'fullscreen' }
 };
 

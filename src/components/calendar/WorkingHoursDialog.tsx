@@ -32,12 +32,12 @@ import {
 	MAX_WORKING_HOURS_WINDOWS
 } from './calendarWorkingHours';
 import { calendarLocale } from './calendarLocale';
-import './calendarDialog.styles.scss';
 
 export interface WorkingHoursDialogProps {
 	open: boolean;
 	hours: WorkingHours;
 	fullScreen?: boolean;
+	reachableOutside?: HTMLElement | null;
 	/** Bundesland whose public holidays are days off; null = none. */
 	holidayRegion?: HolidayRegion | null;
 	/** For "Nächster Feiertag: …"; today by default. */
@@ -78,6 +78,7 @@ export const WorkingHoursDialog = ({
 	open,
 	hours,
 	fullScreen,
+	reachableOutside,
 	holidayRegion = null,
 	now,
 	onSave,
@@ -152,6 +153,7 @@ export const WorkingHoursDialog = ({
 			title={t('calendar.workingHours.title')}
 			description={t('calendar.workingHours.description')}
 			fullScreen={fullScreen}
+			reachableOutside={reachableOutside}
 			onClose={onClose}
 			closeLabel={t('app.close')}
 			data-testid="calendar-working-hours-dialog"

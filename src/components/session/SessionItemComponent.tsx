@@ -1,3 +1,20 @@
+import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
+import {
+	useQueueInactivityWarning,
+	queueIdleSeconds,
+	useQueueReadyAnnouncement
+} from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+import { QueueIdleNotice } from '../anonymousChat/queuePresence/QueueIdleNotice';
+import {
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../anonymousChat/queuePresence/queueGuestPoll';
+import {
+	isQueueGone,
+	leaveExpiredQueue
+} from '../anonymousChat/queuePresence/queueExpiry';
+import { useGuestLiveChatEnd } from './guestLiveChatEnd';
+import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { acceptSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { useFrozenPhoneLayout } from '../../utils/embeddedComposerFullscreen';
@@ -17,7 +34,7 @@ import {
 	useState,
 	Suspense
 } from 'react';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import { lazyWithReload } from '../../utils/chunkLoadRecovery';
 import {
 	requiresAnonymousInquiryConsent as requiresAnonymousInquiryConsentFor,
@@ -99,11 +116,6 @@ import { useDockedComposerOffset } from '../chatStage/useDockedComposerOffset';
 import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
-import { useBuildIdentityOwner } from '../app/BuildIdentity';
-import {
-	getBuildCommit,
-	getPlatformVersion
-} from '../../resources/scripts/runtimeConfig';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
@@ -231,6 +243,7 @@ import {
 	registerAnonymousChatSessionForCleanup
 } from '../../utils/anonymousChatSessionCleanup';
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
+import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
 import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -398,8 +411,11 @@ let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
 
-/** Practice shows every call button; none of them calls anyone. */
-const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
+/** The Teamberatung exercise can showcase both simulated call controls. */
+const TEAM_PRACTICE_CALL_GATES: CallFeatureGates = {
+	audio: true,
+	video: true
+};
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -680,11 +696,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   again with an empty sessionStorage. The guest gates below must not come
 	   back for them: they hid the history (with no way out once the chat was
 	   finished) and stored a new random display name. */
-	const isLastingLiveChatAccount =
-		useLastingLiveChatAccount(
-			isAnonymousAskerExperience,
-			userData?.userId
-		) === true;
+	const lastingLiveChatAnswer = useLastingLiveChatAccount(
+		isAnonymousAskerExperience,
+		userData?.userId
+	);
+	const isLastingLiveChatAccount = lastingLiveChatAnswer === true;
+	const guestGates = liveChatGuestGates({
+		inLiveChatAsAsker: isAnonymousAskerExperience,
+		lasting: lastingLiveChatAnswer
+	});
 	const isAnonymousBreathingGameAvailable = isAnonymousAskerExperience;
 	const sessionStatusNum = Number(activeSession.item?.status);
 	const isRejectedSession = sessionStatusNum === STATUS_REJECTED;
@@ -978,6 +998,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				: props.messages,
 		[props.messages, supervisionRoomId, props.teamRoomId]
 	);
+	/* 3 Dec 2026: a guest whose live chat ended sees it at once, cannot write
+	   any more, and chooses what happens to their access (LiveChatEndedDialog). */
+	const guestLiveChatEnd = useGuestLiveChatEnd({
+		isGuest: guestGates.guestEndState,
+		sessionId: activeSession.item?.id,
+		messages,
+		status: activeSession.item?.status
+	});
+	/* 3 Dec 2026: a guest who closes the browser comes back into this chat
+	   within 15 minutes; the end of the chat closes that window. */
+	useGuestResumeWindow(guestGates.resumeWindow && !guestLiveChatEnd);
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;
@@ -1499,6 +1530,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		pseudonymStorageKey
 	]);
 
+	const queueInactivity = useQueueInactivityWarning(
+		isInAnonymousWaitingQueuePhase &&
+			Boolean(activeSession.item?.id) &&
+			!enquiryClosed &&
+			!consultantAccepted
+	);
+	useQueueReadyAnnouncement(consultantAccepted);
+
 	/**
 	 * Poll the live anonymous-enquiry details while the asker is in the
 	 * waiting-queue phase. Feeds `queuePeopleAhead` into WaitingQueueActionBar
@@ -1524,11 +1563,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const pollOnce = createSingleFlightPoll();
 
 		const fetchPoll = (signal: AbortSignal) => {
-			return apiGetAnonymousEnquiryDetails(sessionId, signal)
+			return apiGetAnonymousEnquiryDetails(
+				sessionId,
+				signal,
+				queueIdleSeconds()
+			)
 				.then((details) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (cancelled || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: details })) {
+						cancelled = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					/* DONE/IN_ARCHIVE: the enquiry was finished server-side.
 					   Consultants can never see or accept it — stop polling
 					   and show the closed notice instead of queue position
@@ -1569,19 +1618,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						}
 					}
 				})
-				.catch(() => {
-					/* swallow — UI falls back to "Wird verbunden …" */
+				.catch((error: Error) => {
+					/* The access is deleted: the place ran out meanwhile.
+					   Anything else: swallow — UI falls back to "Wird
+					   verbunden …" */
+					if (cancelled || !isQueueGone({ error })) return;
+					cancelled = true;
+					void leaveExpiredQueue(sessionId);
 				});
 		};
-		const refresh = () => pollOnce(fetchPoll);
-
-		refresh();
-		/* Poll every 4s so acceptance feels real-time without reload. */
-		const poll = window.setInterval(refresh, 4000);
+		/* Poll every 4s so acceptance feels real-time without reload. Hidden
+		   page: no sign of life, so the server calls the guest asleep after
+		   15 seconds and the warning tells them (Staging demo, Dec 2026). */
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: 4000,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !cancelled) pollOnce(fetchPoll);
+				})
+		});
 
 		return () => {
 			cancelled = true;
-			window.clearInterval(poll);
+			stopPolling();
 		};
 	}, [
 		isInAnonymousWaitingQueuePhase,
@@ -2586,15 +2646,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const enlargedText =
 		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
-	// Dev test 2 Dec 2026: on a phone the app's fixed version label lay over
-	// the conversation. A phone chat closes its timeline with it instead,
-	// the way a stage carries it in its footer.
-	const identityOwner = useBuildIdentityOwner();
-	const showBuildIdentity =
-		isPhoneLayout &&
-		Boolean(identityOwner) &&
-		Boolean(getPlatformVersion() || getBuildCommit());
-
 	// The panel the URL asks for, resolved against what exists. A thread
 	// whose root is not in the loaded history keeps the main chat open
 	// while its authorized history is loading.
@@ -3269,13 +3320,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// (`call/callFeatureGates.ts`) — only the room differs: the call goes to
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
-	const supervisionFeatures = conversationFeatures;
-	// Practice (P0 Übungen): both call buttons show whatever the tenant
-	// allows, so the Supervision tour can point at them; a click opens the
-	// practice dialog instead of a call (`startSupervisionCall`).
-	const supervisionCallGates = isPracticing
-		? PRACTICE_CALL_GATES
-		: resolveSupervisionCallFeatureGates(supervisionFeatures);
+	const supervisionCallGates =
+		resolveSupervisionCallFeatureGates(conversationFeatures);
+	const teamCallGates = isPracticing
+		? TEAM_PRACTICE_CALL_GATES
+		: supervisionCallGates;
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
@@ -3324,7 +3373,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		(isVideo: boolean) => {
 			// Practice: nobody real to call, no camera, no microphone.
 			if (isPracticing) {
-				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				if (
+					isVideo
+						? supervisionCallGates.video
+						: supervisionCallGates.audio
+				) {
+					simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				}
 				return;
 			}
 			startRoomCall({
@@ -3337,7 +3392,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length, isPracticing]
+		[
+			supervisionRoomId,
+			supervisionParticipants.length,
+			isPracticing,
+			supervisionCallGates.audio,
+			supervisionCallGates.video
+		]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -3761,6 +3822,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
 		!isFinishedLiveChatOfLastingAccount &&
+		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
 		canRenderClientComposer({
 			canWriteMessage,
@@ -4446,12 +4508,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							)}
 						</div>
 					)}
-					{showBuildIdentity && (
-						<div
-							className="session__buildIdentity"
-							ref={identityOwner?.setStageTarget}
-						/>
-					)}
 				</div>
 
 				{isRejectedSession && (
@@ -4482,25 +4538,32 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</div>
 				)}
 
-				{isAnonymousAskerExperience && sessionStatusNum === 3 && (
-					<div className="session__pseudonymActionBarSlot">
-						<MuiButton
-							variant="contained"
-							onClick={() =>
-								navigate('/live-chat/convert', {
-									state: {
-										topicId: activeSession.item.mainTopicId
-									}
-								})
-							}
-						>
-							{translate(
-								'anonymousChat.noAvailability.startMailCounseling'
-							)}
-						</MuiButton>
-					</div>
-				)}
+				{/* A converted, lasting account: the guest dialog does not apply. */}
+				{isAnonymousAskerExperience &&
+					sessionStatusNum === 3 &&
+					!guestLiveChatEnd && (
+						<div className="session__pseudonymActionBarSlot">
+							<MuiButton
+								variant="contained"
+								onClick={() =>
+									navigate('/live-chat/convert', {
+										state: {
+											topicId:
+												activeSession.item.mainTopicId
+										}
+									})
+								}
+							>
+								{translate(
+									'anonymousChat.noAvailability.startMailCounseling'
+								)}
+							</MuiButton>
+						</div>
+					)}
 
+				{guestLiveChatEnd && (
+					<LiveChatEndedDialog endedBy={guestLiveChatEnd.endedBy} />
+				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
 						<div
@@ -4540,6 +4603,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									)}
 								</div>
 							)}
+							<QueueIdleNotice
+								notice={queueInactivity.notice}
+								minutesLeft={queueInactivity.minutesLeft}
+								muted={queueInactivity.muted}
+								onClose={queueInactivity.dismissNotice}
+								onToggleMute={queueInactivity.toggleMute}
+							/>
 							<WaitingQueueActionBar
 								queuePosition={queuePeopleAhead}
 								onOpenCalmCompanion={handleOpenCalmCompanion}
@@ -4613,6 +4683,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
+					!guestLiveChatEnd &&
 					canRenderClientComposer({
 						canWriteMessage,
 						isSupervisor: isSupervisorView,
@@ -5135,7 +5206,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				composer={
 					!isRejectedSession &&
-					!isReadOnlyViewer && (
+					!isReadOnlyViewer &&
+					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
 							placeholder={translate(
@@ -5473,8 +5545,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								<PanelCallActions
 									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
-									audioEnabled={supervisionCallGates.audio}
-									videoEnabled={supervisionCallGates.video}
+									audioEnabled={teamCallGates.audio}
+									videoEnabled={teamCallGates.video}
 									participantCount={teamParticipants.length}
 									width={isPhoneLayout ? null : panelWidth}
 									phone={isPhoneLayout}

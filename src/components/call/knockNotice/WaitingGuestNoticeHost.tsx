@@ -46,7 +46,7 @@ interface ConversationKnocksProps {
 /**
  * The people knocking in one conversation. Letting somebody in starts the
  * call first — inside the click, because the browser hands out camera and
- * microphone only during it — and admits them while it connects. The person
+ * microphone only during it — and admits them once it runs. The person
  * let in joins the call as soon as it rings. When the call does not start
  * (no camera or microphone, no room) nobody is admitted: the person keeps
  * waiting and stays in the notice.

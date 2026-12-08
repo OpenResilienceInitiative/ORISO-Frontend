@@ -66,6 +66,36 @@ export const getGroupUpcomingDates = (
 	return series ? getGroupChatOccurrences(start, series) : [start];
 };
 
+const MINUTE = 60_000;
+
+/**
+ * When the circle's last date ends, read from the chat alone: start plus
+ * duration for a one-off circle, the same for the last date of a series.
+ * `null` when the chat names no date or no duration — then nothing says
+ * the circle is ever over.
+ */
+export const getGroupCircleEnd = (
+	chat: GroupWaitingRoomChat | undefined | null
+): Date | null => {
+	const last = getGroupUpcomingDates(chat)?.at(-1);
+	return last && chat?.duration
+		? new Date(last.getTime() + chat.duration * MINUTE)
+		: null;
+};
+
+/**
+ * A circle is over once its last date has ended and nobody keeps it open:
+ * a moderator who runs past the planned end still has a running circle.
+ * This is the planned end only. The API has no field that says "the
+ * moderator ended it early", so a circle stopped before its end reads as
+ * not started until the planned end has passed.
+ */
+export const isGroupCircleOver = (
+	circle: { active?: boolean; endsAt?: Date | null },
+	now = Date.now()
+): boolean =>
+	!circle.active && Boolean(circle.endsAt) && circle.endsAt.getTime() <= now;
+
 /** A loaded empty projection has no upcoming dates. Undefined allows legacy data. */
 export const getGroupWaitingRoomSchedule = (
 	chat: GroupWaitingRoomChat | undefined | null,
@@ -79,11 +109,12 @@ export const getGroupWaitingRoomSchedule = (
 			plannedStart: savedStart,
 			upcomingDates: getGroupUpcomingDates(chat),
 			durationMinutes: chat?.duration,
-			series
+			series,
+			endsAt: getGroupCircleEnd(chat)
 		};
 	}
 
-	const upcomingDates = occurrences
+	const remaining = occurrences
 		.filter(
 			({ occurrenceIndex }) =>
 				occurrenceIndex >= (chat?.currentOccurrenceIndex ?? 0)
@@ -91,7 +122,22 @@ export const getGroupWaitingRoomSchedule = (
 		.map(({ start, duration }) => ({
 			start: new Date(start),
 			durationMinutes: duration
-		}))
+		}));
+	// The projection knows moved dates and their own durations, so its last
+	// date wins over the chat's own arithmetic. With no date left in the
+	// projection the chat's current date is the last word.
+	const lastEnd = Math.max(
+		...remaining.map(
+			({ start, durationMinutes }) =>
+				start.getTime() + durationMinutes * MINUTE
+		)
+	);
+	const endsAt = remaining.length
+		? new Date(lastEnd)
+		: savedStart && chat?.duration
+			? new Date(savedStart.getTime() + chat.duration * MINUTE)
+			: null;
+	const upcomingDates = remaining
 		.filter(
 			({ start, durationMinutes }) =>
 				start.getTime() + durationMinutes * 60_000 > now
@@ -121,7 +167,8 @@ export const getGroupWaitingRoomSchedule = (
 		plannedStart: chat?.active ? savedStart : (next?.start ?? null),
 		upcomingDates,
 		durationMinutes,
-		series: canExportSeries ? projectedSeries : undefined
+		series: canExportSeries ? projectedSeries : undefined,
+		endsAt
 	};
 };
 

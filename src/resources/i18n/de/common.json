@@ -56,6 +56,7 @@
 		"password": "Passwort",
 		"passwordHelp": "Mindestens 16 Zeichen",
 		"repeat": "Passwort wiederholen",
+		"repeatMismatch": "Die Passwörter stimmen nicht überein",
 		"submit": "Mein Konto erstellen",
 		"readyTitle": "Ihr Konto ist bereit",
 		"loginName": "Ihr Anmeldename:",
@@ -1277,6 +1278,7 @@
 		"join": {
 			"timeConversions": "Spielerische Zeitangaben",
 			"waitingArea": {
+				"catMinutes": "{{value}} Katzenminuten",
 				"countdown": {
 					"cardBack": "Zurück zur Uhr",
 					"cardNext": "Nächste Seite",
@@ -1315,7 +1317,6 @@
 					"unitMinutes": "Minuten",
 					"unitSeconds": "Sekunden"
 				},
-				"catMinutes": "{{value}} Katzenminuten",
 				"discomfort": {
 					"late": "verspätet",
 					"onTime": "pünktlich",
@@ -1323,6 +1324,7 @@
 					"veryLate": "stark verspätet"
 				},
 				"dogMinutes": "{{value}} Hundeminuten",
+				"ended": "Dieser Gesprächskreis ist beendet.",
 				"romanMinutes": "{{value}} Minuten",
 				"rulesLabel": "Chat-Regeln"
 			},
@@ -1348,6 +1350,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Ihr Einlass ist abgelaufen. Sie warten wieder, bis die Gruppenleitung Sie hereinlässt.",
+			"noAccess": "An dieser Gruppe können Sie nur mit einer Einladung teilnehmen.",
 			"overlay": {
 				"buttonLabel": "Schließen",
 				"headline": "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
@@ -1367,6 +1371,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Aktiv",
+			"endedLabel": "Beendet",
 			"subjectEmpty": {
 				"other": "Der Chat wurde erstellt.",
 				"self": "Sie haben den Chat erstellt."
@@ -1637,12 +1642,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call mit WebRTC und LiveKit",
+				"stackLabel": "Verschlüsselter Videoanruf im Browser",
 				"stepsHeadline": "So funktioniert der Video-Call",
 				"troubleshootingHeadline": "Falls etwas nicht klappt",
 				"asker": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb ist kein Browserwechsel und keine zusätzliche Installation nötig.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Sie brauchen keine zusätzliche App und müssen den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffnen Sie die Online-Beratung wie gewohnt.",
 						"permissions": "Erlauben Sie Kamera und Mikrofon, wenn Ihr Browser danach fragt.",
@@ -1652,11 +1657,11 @@
 				},
 				"consultant": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb ist kein Browserwechsel und keine zusätzliche Installation nötig.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Sie brauchen keine zusätzliche App und müssen den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffnen Sie die Beratung wie gewohnt in ORISO.",
 						"permissions": "Erlauben Sie Kamera und Mikrofon, wenn Ihr Browser danach fragt.",
-						"call": "Starten Sie den Video-Call im Chat. Element Call öffnet den Call automatisch.",
+						"call": "Starten Sie den Videoanruf im Chat. Er öffnet sich automatisch.",
 						"copyLink": "Wenn Sie den Login-Link auf einem anderen Gerät öffnen möchten, kopieren Sie ihn hier:"
 					}
 				},
@@ -5344,6 +5349,7 @@
 						"incomplete": "Bitte Datum und Uhrzeit wählen.",
 						"past": "Der Termin muss in der Zukunft liegen.",
 						"order": "Das Ende muss nach dem Beginn liegen.",
+						"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 						"conflict": "Dieser Termin lässt sich nicht mehr ändern: Er wurde abgesagt oder die Beratung ist beendet.",
 						"failed": "Der Termin konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
 					}
@@ -6102,6 +6108,8 @@
 			"next": "Weiter",
 			"of": "von",
 			"prev": "Zurück",
+			"skipStep": "Schritt überspringen",
+			"finishAfterSkip": "Mit „Fertig“ beenden Sie die Übung. Sie können sie jederzeit erneut starten.",
 			"step": "Schritt"
 		},
 		"subtitle": "Um Ihnen die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Sie vorbereitet. <br /> Sie können ihn jederzeit abbrechen oder in Ihrem Profil erneut starten.",
@@ -6333,7 +6341,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Chat beenden",
+				"label": "Konto löschen",
 				"ending": "Wird beendet …",
 				"consultant": {
 					"label": "Chat beenden",
@@ -6349,9 +6357,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Möchten Sie den Chat wirklich beenden?",
-					"copy": "Das Gespräch wird geschlossen. Sie können diesen anonymen Chat nicht fortsetzen.",
-					"buttonConfirm": "Chat beenden",
+					"headline": "Möchten Sie Ihr Konto wirklich löschen?",
+					"copy": "Der Chat wird beendet und Ihr Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
+					"buttonConfirm": "Konto löschen",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -6948,12 +6956,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Neue Anfrage öffnen",
+					"intro": "Öffnen Sie Sams neue Übungsanfrage unter „Anfragen“. Alles bleibt in der Übung."
+				},
+				"accept": {
+					"title": "Anfrage lesen und annehmen",
+					"intro": "Lesen Sie Sams Nachricht. Mit „Anfrage annehmen“ übernehmen Sie die Beratung und können antworten."
+				},
+				"reply": {
+					"title": "Sam antworten",
+					"intro": "Schreiben Sie eine kurze Antwort und senden Sie sie. Sam antwortet in der Übung automatisch."
+				},
+				"result": {
+					"intro": "Angenommene Anfragen finden Sie in der Gesprächsliste. Dort können Sie den Verlauf und Antworten nachlesen."
+				}
+			},
 			"title": "Mail-Beratung",
 			"summary": "Was sich bei der Mail-Beratung geändert hat — von der Erstanfrage bis zum Archiv.",
 			"step": {
 				"whatsNew": {
 					"title": "Was ist neu?",
-					"intro": "Sie kennen die Mail-Beratung bereits aus der bisherigen Plattform. Dieser kurze Rundgang zeigt Ihnen, wo Ihre gewohnten Arbeitsschritte jetzt liegen — und was neu dazugekommen ist."
+					"intro": "Hier sehen Sie, wo neue Anfragen, laufende Beratungen und das Archiv liegen und welche Möglichkeiten es beim Schreiben gibt."
 				},
 				"enquiries": {
 					"title": "Erstanfragen",
@@ -7020,18 +7045,10 @@
 				},
 				"practiceIntro": {
 					"title": "Fälle übergeben üben",
-					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie bieten Ihre Beratung Alex an und fragen Zugriff auf einen Fall von Alex an."
-				},
-				"practiceSupervisor": {
-					"title": "Supervisor:in hinzufügen",
-					"intro": "Klicken Sie auf „+“ und dann auf „Supervisor verwalten“. Wählen Sie Robin aus, nennen Sie kurz den Grund und bestätigen Sie."
-				},
-				"practiceSupervisorReply": {
-					"title": "Antwort der Supervision",
-					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten sehen nur Sie beide, die ratsuchende Person sieht sie nicht."
+					"intro": "Bieten Sie Alex eine eigene Beratung zur Übergabe an. Fragen Sie dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleiben Sie bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Klicken Sie auf „+“ und dann auf „Beratung übergeben“. Wählen Sie Alex und einen Grund aus und klicken Sie auf „Übergabe anbieten“."
+					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Klicken Sie dann auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"title": "Angebot gesendet",
@@ -7041,14 +7058,14 @@
 					"intro": "Geben Sie hier „Alex“ ein und bestätigen Sie mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den Sie Zugriff anfragen dürfen."
 				},
 				"practiceRequestAccess": {
-					"intro": "Klicken Sie beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+					"intro": "Wählen Sie Alex’ Fall mit „Fall auswählen“. Rechts öffnet sich das Formular für die Zugriffsanfrage."
 				},
 				"practiceRequest": {
 					"title": "Grund nennen",
-					"intro": "Klicken Sie auf „Schritt für Schritt zeigen“, wählen Sie einen Grund und klicken Sie auf „Weiter“. Beschreiben Sie den Grund kurz und klicken Sie auf „Zugriff anfragen“."
+					"intro": "Wählen Sie einen Grund und ergänzen Sie die Erläuterung, falls das Feld erscheint. Klicken Sie dann auf „Zugriff anfragen“."
 				},
 				"practiceStatus": {
-					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf Ihr Angebot und Ihre Anfrage antwortet, sehen Sie im Zeitstrahl."
+					"intro": "Die Übungsanfrage wartet jetzt auf Freigabe. Bei echten Fällen sehen Sie Antworten auf Ihre Übergaben und Anfragen im Zeitstrahl."
 				},
 				"practiceDone": {
 					"title": "Geschafft!",
@@ -7085,12 +7102,12 @@
 					"intro": "Klicken Sie in der Zeile der Übungsberatung auf das runde Supervisions-Symbol. Es öffnet den Supervisions-Chat neben der Beratung."
 				},
 				"write": {
-					"title": "An die Supervision schreiben",
-					"intro": "Schreiben Sie Robin (Übung) hier eine kurze Nachricht und senden Sie sie ab. Diesen Chat sehen nur Sie beide, nicht die ratsuchende Person."
+					"title": "Robin schreiben",
+					"intro": "Schreiben Sie Robin eine kurze Nachricht. Wenn die passenden Schaltflächen da sind, können Sie auch eine Sprachnachricht, einen Audio- oder einen Videoanruf ausprobieren."
 				},
 				"sameAccess": {
-					"title": "Gleicher Einblick",
-					"intro": "Robin hat geantwortet. Unter den eigenen supervidierten Fällen sieht Ihre Supervisor:in diesen Fall genauso wie Sie."
+					"title": "Supervisionschat",
+					"intro": "Wenn Robin antwortet, sehen Sie die Nachricht hier. Der Supervisionschat ist nur für Sie und Robin sichtbar."
 				},
 				"change": {
 					"title": "Supervisor:in wechseln",
@@ -7098,15 +7115,19 @@
 				},
 				"calls": {
 					"title": "Anrufe in der Supervision",
-					"intro": "Hier starten Sie einen Video- oder Audioanruf mit Ihrer Supervision, wenn Ihr Träger das erlaubt. Probieren Sie es aus: In der Übung wird niemand angerufen."
+					"intro": "Nutzen Sie die sichtbaren Anruf-Knöpfe zum Ausprobieren. In der Übung klingelt bei niemandem das Telefon."
 				},
 				"appointment": {
 					"title": "Termin mit der Supervision",
-					"intro": "Öffnen Sie im Supervisions-Chat ⋮ und wählen Sie „Termin mit Supervisor:in vereinbaren“. Wählen Sie „Video“ oder „Telefon“ und speichern Sie; der Termin bleibt in der Übung."
+					"intro": "Wählen Sie unter ⋮ „Termin mit Supervisor:in vereinbaren“. Legen Sie einen Übungstermin an oder gehen Sie weiter."
+				},
+				"appointmentCalendar": {
+					"title": "Termin im Chat",
+					"intro": "Über „Zum Kalender hinzufügen“ können Sie die Kalenderoptionen ansehen. Mit „Weiter“ geht die Übung weiter."
 				},
 				"done": {
 					"title": "Geschafft!",
-					"intro": "Sie kennen jetzt die wichtigsten Wege der Supervision. Mit der Schaltfläche unten beenden Sie die Übung."
+					"intro": "Sie finden den Supervisionschat am Supervisionssymbol Ihrer Fälle."
 				}
 			}
 		},
@@ -7392,21 +7413,44 @@
 					"title": "Kalender üben",
 					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Sie legen Termine und eine Direkteinladung an, sagen einen Termin ab, tragen Sperrzeit, Pause und Abwesenheit ein und schalten die automatische Bestätigung ein."
 				},
+				"practiceNav": {
+					"intro": "Öffnen Sie „Meine Termine“ in der Navigation, um zum Übungskalender zu gelangen."
+				},
 				"practiceOverview": {
 					"title": "Ihr Terminbereich",
 					"intro": "Links stehen „Als Nächstes“ und Ihre Arbeitszeit, rechts der Kalender mit allen Einträgen. Oben legen Sie mit „Neu“ etwas an, wechseln die Ansicht und finden unter ⋮ die Einstellungen."
 				},
+				"practiceAppointmentOpen": {
+					"title": "Neuer Eintrag",
+					"intro": "Öffnen Sie „Neu“. Dort wählen Sie, welche Art von Eintrag Sie hinzufügen möchten."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Beratung auswählen",
+					"intro": "Öffnen Sie „Beratung“ und wählen Sie die Übungsperson."
+				},
+				"practiceAppointmentTime": {
+					"title": "Datum und Uhrzeit",
+					"intro": "Wählen Sie den Tag im Kalender und passen Sie „Beginn“ und „Ende“ an, wenn der Termin zu einer anderen Zeit stattfinden soll."
+				},
+				"practiceAppointmentKind": {
+					"title": "Art des Termins",
+					"intro": "Mit Vor Ort, Video, Telefon oder Chat legen Sie fest, wie die Beratung stattfindet. Wählen Sie für diese Übung „Video“."
+				},
 				"practiceAppointment": {
 					"title": "Termin eintragen",
-					"intro": "Klicken Sie auf „Neu“, wählen Sie unter „Beratung“ die erfundene ratsuchende Person und klicken Sie auf „Anlegen“. „Weitere Personen per Link einladen“ bleibt diesmal aus."
+					"intro": "Klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Lassen Sie „Weitere Personen per Link einladen“ diesmal aus."
 				},
 				"practiceCall": {
 					"title": "Der Anruf zum Termin",
 					"intro": "Zur Terminzeit starten Sie den Videoanruf im Chat oder am Termin mit „Video starten“, und bei der ratsuchenden Person klingelt es. Wie das bei ihr aussieht, zeigt „Perspektive: ratsuchende Person“."
 				},
+				"practiceInvitationOpen": {
+					"title": "Neuer Termin mit Link",
+					"intro": "Öffnen Sie „Neu“ noch einmal. Diesmal fügen Sie einen Übungslink hinzu."
+				},
 				"practiceInvitation": {
 					"title": "Direkteinladung anlegen",
-					"intro": "Öffnen Sie noch einmal „Neu“, wählen Sie dieselbe Person, schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Link, den Sie danach sehen, ist ein Übungslink und führt nirgendwohin."
+					"intro": "Wählen Sie dieselbe Übungsperson und „Video“ und schalten Sie „Weitere Personen per Link einladen“ ein und klicken Sie auf „Anlegen“ (bei Überschneidung „Trotzdem anlegen“). Der Übungslink führt nirgendwohin."
 				},
 				"practiceCancel": {
 					"title": "Termin absagen",
@@ -7434,7 +7478,7 @@
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben Termine und eine Direkteinladung angelegt, einen Termin abgesagt, Sperrzeit, Pause und Abwesenheit eingetragen und die automatische Bestätigung eingeschaltet. Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
+					"intro": "Im echten Kalender erfährt die ratsuchende Person von jedem Termin im Chat."
 				}
 			}
 		},
@@ -7448,7 +7492,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Ihre Verfügbarkeit",
-					"intro": "Hier schalten Sie „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legen Sie den Schalter in die Menüleiste."
+					"intro": "Der Schalter „Bin verfügbar“ in Ihrem Profil steuert, ob Ihnen Live-Chats angeboten werden. In diesem Rundgang ist die Einstellung nur zur Ansicht."
 				},
 				"availabilityToggle": {
 					"title": "Schalter in der Menüleiste",
@@ -7477,16 +7521,25 @@
 					"title": "Antworten",
 					"intro": "Der Chat läuft: Schreiben Sie der Person eine kurze Antwort und senden Sie sie ab. Die Antwort bleibt in der Übung und wird nirgends gespeichert."
 				},
+				"sidebarPreference": {
+					"intro": "Die Option unter dem Verfügbarkeitsschalter verlegt ihn in die Menüleiste. In diesem Rundgang ist die Einstellung nur zur Ansicht."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Probieren Sie „Live-Chat über die Menüleiste schalten“ aus oder überspringen Sie diesen Schritt. Ihre Einstellung ändert sich nur für diese Übung."
+				},
+				"practiceSidebarControl": {
+					"intro": "Der Schalter ist jetzt in der Menüleiste. Dort können Sie Ihre Verfügbarkeit steuern, ohne das Profil zu öffnen."
+				},
 				"practiceAvailability": {
 					"title": "Verfügbar schalten",
-					"intro": "Nur wer verfügbar ist, bekommt Live-Chats angeboten. Schalten Sie „Bin verfügbar“ hier oder in der Menüleiste ein – in der Übung bleibt Ihr echter Status unverändert."
+					"intro": "Schalten Sie „Bin verfügbar“ ein. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Ihr echter Status ändert sich in der Übung nicht."
 				},
 				"practiceEnd": {
 					"intro": "Klicken Sie oben rechts auf ⋮ („Weitere Funktionen“), dann auf „Chat beenden“ und bestätigen Sie mit „Chat beenden“. Schließen Sie danach das Fenster mit „Zurück zu den Chats“."
 				},
 				"practiceDone": {
 					"title": "Geschafft",
-					"intro": "Sie haben einen Live-Chat übernommen, beantwortet und beendet. Ihr echter Status bleibt unverändert."
+					"intro": "Ihr echter Status und Ihre Einstellungen bleiben unverändert."
 				}
 			}
 		},
@@ -7845,6 +7898,49 @@
 				"headline": "Sie sind als Beraterin angemeldet.",
 				"text": "Dieser Link würde Sie hier abmelden und Sie wären nicht mehr live. Öffnen Sie ihn zum Testen bitte in einem privaten Fenster."
 			}
+		},
+		"oneAtATime": {
+			"title": "Laufenden Live-Chat beenden?",
+			"description": "Sie können immer nur einen Live-Chat gleichzeitig führen. Wenn Sie diese Person annehmen, wird Ihr Live-Chat mit {{name}} beendet.",
+			"confirm": "Chat beenden und annehmen",
+			"cancel": "Abbrechen"
+		},
+		"leave": {
+			"title": "Ihr Live-Chat mit {{name}} läuft noch",
+			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren? Sie können immer nur einen Live-Chat gleichzeitig führen.",
+			"endAndNext": "Chat beenden und nächste Person annehmen",
+			"end": "Chat beenden",
+			"keep": "Chat weiterlaufen lassen",
+			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuchen Sie es erneut."
+		},
+		"ended": {
+			"title": "Dieser Chat wurde beendet",
+			"byCounsellor": "Die beratende Person hat den Chat beendet. Ihr Konto ist damit gelöscht.",
+			"description": "Der Chat ist beendet. Ihr Konto ist damit gelöscht.",
+			"deletionNotice": "Es wird nach 48 Stunden endgültig entfernt. Das Gespräch ist bei der beratenden Person archiviert. Sie können sich jetzt nur noch abmelden.",
+			"deletedTitle": "Ihr Konto ist gelöscht",
+			"deletedByGuest": "Sie haben Ihr Konto gelöscht und den Chat beendet.",
+			"logout": "Abmelden"
+		},
+		"queue": {
+			"asleep": "Schläft · Platz noch {{time}}",
+			"inactiveTitle": "Inaktiv – andere kommen jetzt vor Ihnen dran",
+			"inactiveSpeech": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie die Seite verlassen haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Kommen Sie innerhalb von 15 Minuten zurück, dann behalten Sie Ihren Platz.",
+			"lastMinuteTitle": "Noch 1 Minute – sonst werden Sie abgemeldet",
+			"lastMinuteSpeech": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
+			"backActive": "Sie sind wieder aktiv. Ihr Platz in der Warteschlange wurde gehalten.",
+			"readyTitle": "Gespräch bereit – bitte beitreten",
+			"readySpeech": "Ihr Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei.",
+			"expiredNotice": "Sie waren zu lange inaktiv. Ihr Zugang wurde gelöscht. Bitte registrieren Sie sich neu.",
+			"expiredNoticeClose": "Schließen",
+			"idlePingTitle": "Sind Sie noch da?",
+			"idlePing": "Sind Sie noch da? In 30 Sekunden wird Ihr Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor Ihnen dran. Nach 15 Minuten ohne Aktivität wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um aktiv zu bleiben.",
+			"idleInactive": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie drei Minuten lang nichts auf der Seite getan haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Ihr Platz bleibt noch {{minutes}} Minuten reserviert, danach wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um wieder aktiv zu werden.",
+			"soundOff": "Töne aus",
+			"soundOn": "Töne an"
+		},
+		"archive": {
+			"deletedBy": "Wird spätestens am {{date}} gelöscht"
 		}
 	},
 	"calls": {
@@ -7888,7 +7984,8 @@
 			"iframeTitle": "Gruppen-Videoanruf",
 			"connecting": "Verbindung wird hergestellt…",
 			"settingUp": "Anruf wird eingerichtet",
-			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}"
+			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}",
+			"openInAnotherTab": "Dieser Anruf ist bereits in einem anderen Tab geöffnet. Bitte machen Sie dort weiter."
 		},
 		"video": {
 			"noRoomTitle": "Keine Raum-ID angegeben",
@@ -8690,6 +8787,7 @@
 				"incomplete": "Bitte Datum und Uhrzeit wählen.",
 				"past": "Der Eintrag muss in der Zukunft liegen.",
 				"order": "Das Ende muss nach dem Beginn liegen.",
+				"tooLong": "Ein Termin dauert höchstens 12 Stunden. Bitte Beginn oder Ende ändern.",
 				"conversation": "Bitte die Beratung wählen, zu der der Termin gehört.",
 				"colleague": "Bitte eine Kollegin oder einen Kollegen wählen."
 			},
@@ -9582,5 +9680,10 @@
 		"blur": "Hintergrund weichzeichnen",
 		"blurNote": "Wirkt im Video-Call. Nicht in jedem Browser verfügbar.",
 		"reset": "Auswahl zurücksetzen"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (am nächsten Tag)",
+		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
+		"confirmYes": "Ja, stimmt"
 	}
 }

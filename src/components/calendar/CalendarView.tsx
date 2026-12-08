@@ -94,7 +94,6 @@ import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale, fullCalendarLocale } from './calendarLocale';
 import { insertRangeAfter } from './calendarInsert';
 import { GRID_SLOT_PX } from './calendarZoom';
-import './calendarDialog.styles.scss';
 import './calendar.styles.scss';
 
 export type GridViewName = Exclude<CalendarViewName, 'split'>;

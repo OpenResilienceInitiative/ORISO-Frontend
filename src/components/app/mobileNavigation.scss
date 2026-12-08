@@ -793,21 +793,6 @@ html[data-oriso-contrast-level='high']
 	}
 }
 
-// #2744: with the floating bar, the build number stands upright along the
-// right edge instead of sitting on the content above the bar.
-body:has(
-		.navigation__wrapper:not(.navigation__wrapper--inactive)
-			.navigation__mobileBar
-	)
-	.app__platformVersion {
-	right: 2px;
-	bottom: calc(var(--oriso-mobile-nav-clearance, 5.5rem) + 0.5rem);
-	writing-mode: vertical-rl;
-	transform: rotate(180deg);
-	font-size: 10px;
-	opacity: 0.75;
-}
-
 // #2744 motion. One spring-like curve for everything that moves; all of it
 // is skipped for people who ask for reduced motion.
 $mobile-nav-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);

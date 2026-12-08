@@ -129,9 +129,6 @@ function RuntimeNavigationRail({
 					))}
 				</div>
 			)}
-			{fullMobileShell && (
-				<div className="app__platformVersion">2.9.14 - abc1234</div>
-			)}
 		</NavigationStoryShell>
 	);
 }
@@ -565,17 +562,11 @@ export const RuntimeConsultantMobile375Shell: Story = {
 			'.navigation__wrapper'
 		) as HTMLElement;
 		const bar = nav.querySelector('.navigation__mobileBar') as HTMLElement;
-		const version = canvasElement.querySelector(
-			'.app__platformVersion'
-		) as HTMLElement;
 		const navBounds = nav.getBoundingClientRect();
 		await expect(window.innerWidth).toBe(375);
 		await expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(
 			navBounds.right + 1
 		);
-		await expect(
-			version.getBoundingClientRect().bottom
-		).toBeLessThanOrEqual(navBounds.top);
 		await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })

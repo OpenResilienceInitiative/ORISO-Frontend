@@ -67,36 +67,44 @@ export interface MoreAction {
 /**
  * #2744: the one thing waiting for the person, as the call to action at the
  * foot of "Mehr". Open enquiries first, then date proposals, then new
- * activity; nothing waiting, no button.
+ * activity; nothing waiting, no button. A page the person is already on is
+ * never offered: "Neue Aktivitäten ansehen" on the activity page led back to
+ * the same page.
  */
 export const smartMoreAction = ({
 	isConsultant,
 	openEnquiries,
 	openProposals,
-	newActivity
+	newActivity,
+	pathname
 }: {
 	isConsultant: boolean;
 	openEnquiries: number;
 	openProposals: number;
 	newActivity: number;
+	/** The current page; its own action is skipped. */
+	pathname?: string;
 }): MoreAction | null => {
-	if (isConsultant && openEnquiries > 0)
-		return {
+	const waiting: MoreAction[] = [
+		{
 			to: '/sessions/consultant/sessionPreview',
 			labelKey: 'navigation.moreSheet.cta.enquiries',
-			count: openEnquiries
-		};
-	if (openProposals > 0)
-		return {
+			count: isConsultant ? openEnquiries : 0
+		},
+		{
 			to: '/booking/events',
 			labelKey: 'navigation.moreSheet.cta.proposals',
 			count: openProposals
-		};
-	if (newActivity > 0)
-		return {
+		},
+		{
 			to: '/notifications',
 			labelKey: 'navigation.moreSheet.cta.activity',
 			count: newActivity
-		};
-	return null;
+		}
+	];
+	const isHere = (to: string) =>
+		!!pathname && (pathname === to || pathname.startsWith(`${to}/`));
+	return (
+		waiting.find((action) => action.count > 0 && !isHere(action.to)) ?? null
+	);
 };

@@ -297,6 +297,17 @@ describe('InviteLink legacy identity', () => {
 	});
 });
 
+/* The guest's own sign-in from the first visit (a refresh token only, so a
+   counsellor check on the access token is not involved). */
+const holdGuestSignIn = () => {
+	document.cookie = 'refreshToken=guest-refresh; path=/';
+};
+const dropGuestSignIn = () => {
+	document.cookie =
+		'refreshToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+};
+afterEach(dropGuestSignIn);
+
 describe('InviteLink queue entries', () => {
 	beforeEach(() => {
 		/* The suite has no global auto-cleanup, so the rooms rendered by the
@@ -318,6 +329,7 @@ describe('InviteLink queue entries', () => {
 	it('walks the guest back into the session they already have, instead of taking a second place in the queue', async () => {
 		/* What a reload looks like: the browser still holds the session the
 		   first visit opened, and the server still has it waiting. */
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '42');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 1,
@@ -335,6 +347,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('retries only the session lookup after a transient failure', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails)
 			.mockRejectedValueOnce(new Error('TIMEOUT'))
@@ -353,6 +366,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('redeems a fresh session once the remembered one is over', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 0,
@@ -639,6 +653,7 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 	   signed in meanwhile must see the lock, not a guest room running under
 	   her credentials. */
 	it('checks again after walking back into a remembered session', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		let answer: (value: unknown) => void = () => undefined;
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockReturnValue(

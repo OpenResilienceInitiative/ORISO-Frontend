@@ -31,11 +31,18 @@ import {
 	moderatorSubtitleKey
 } from '../waitingClock/moderatorSubtitle';
 import { useGroupConsent } from '../consent/useGroupConsent';
+import { isGroupCircleOver } from './groupWaitingRoomData';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
 import {
 	useWaitingRoomConsent,
 	WaitingRoomConsentPanel
 } from '../../waitingRoom/WaitingRoomConsent';
+
+/**
+ * The German line of `groupChat.join.waitingArea.ended`, for a cached
+ * catalogue that does not have the key yet.
+ */
+const CIRCLE_ENDED_FALLBACK = 'Dieser Gesprächskreis ist beendet.';
 
 export interface GroupWaitingRoomProps {
 	/** The group's topic, shown small above the name. */
@@ -49,6 +56,12 @@ export interface GroupWaitingRoomProps {
 	agencyId?: number | null;
 	/** When the group starts; `null` for a group without a fixed time. */
 	plannedStart: Date | null;
+	/**
+	 * When the circle's last date ends. After it, and with nobody keeping
+	 * the circle open, the room says the circle is over and offers no way
+	 * in. Unset: the room never says so.
+	 */
+	endsAt?: Date | null;
 	durationMinutes?: number;
 	/** The chat id, only used to key the calendar event. */
 	eventId: string | number;
@@ -141,6 +154,7 @@ export const GroupWaitingRoom = ({
 	agencyName,
 	agencyId,
 	plannedStart,
+	endsAt,
 	durationMinutes = 60,
 	eventId,
 	welcomeText,
@@ -173,7 +187,8 @@ export const GroupWaitingRoom = ({
 	);
 	const [motionOff, setMotionOff] = useState(false);
 	const [view, setView] = useState<'room' | 'more' | 'dates'>('room');
-	const now = useNow(plannedStart, nowMs);
+	const now = useNow(plannedStart, endsAt, nowMs);
+	const over = isGroupCircleOver({ active, endsAt }, now);
 	const [calendarAnchor, setCalendarAnchor] = useState<HTMLElement | null>(
 		null
 	);
@@ -239,7 +254,8 @@ export const GroupWaitingRoom = ({
 		if (admissionWaiting) setAsking(false);
 	}, [admissionWaiting]);
 	// Open for "Beitreten": running, or waiting allowed before the start.
-	const open = active || openBeforeStart;
+	// An ended circle is shut, also for a call circle's early agreement.
+	const open = !over && (active || openBeforeStart);
 	const [saving, setSaving] = useState(false);
 	const [saveFailed, setSaveFailed] = useState(false);
 	// `saving` only disables the button after the next render; two quick
@@ -276,11 +292,30 @@ export const GroupWaitingRoom = ({
 
 	const moderator = audience === 'moderator';
 	/* The clock is for waiting. Once the group runs it would count up a
-	   start that already happened, so the room says it has begun (#1787). */
-	const showClock = Boolean(plannedStart) && !active;
+	   start that already happened, so the room says it has begun (#1787).
+	   A circle that is over has nothing to wait for either: the clock would
+	   count up from a start nobody can join any more. */
+	const showClock = Boolean(plannedStart) && !active && !over;
 	// The switch stops whatever moves: the clock, the running clock wall, or
-	// the rules without either.
-	const showMotionSwitch = showClock || active || rules.length > 0;
+	// the rules without either. An ended circle shows none of them.
+	const showMotionSwitch = !over && (showClock || active || rules.length > 0);
+	// The room's one sentence when there is no clock and nothing runs.
+	const quietHeadline = over
+		? translateWithFallback(
+				t,
+				'groupChat.join.waitingArea.ended',
+				CIRCLE_ENDED_FALLBACK
+			)
+		: moderator
+			? translateWithFallback(
+					t,
+					`groupChat.join.waitingArea.countdown.${moderatorSubtitleKey(callKind)}`,
+					moderatorSubtitleFallback(callKind)
+				)
+			: tr(
+					'noTimeHeadline',
+					'Die Gruppe beginnt, sobald die Moderation sie öffnet.'
+				);
 	const joinLabel = primaryLabel ?? tr('join', 'Beitreten');
 	const backToRoom = useCallback(() => setView('room'), []);
 	usePanelHistory(view !== 'room', backToRoom);
@@ -452,25 +487,23 @@ export const GroupWaitingRoom = ({
 						<Box sx={{ textAlign: 'center' }}>
 							<Typography
 								component="h1"
+								data-testid={
+									over ? 'group-entry-ended' : undefined
+								}
 								sx={{
 									fontSize: { xs: 22, sm: 26 },
+									// Two lines on a phone stay one sentence.
+									lineHeight: 1.3,
 									fontWeight: 600,
 									color: registrationMd3.onSurface,
 									mb: 1
 								}}
 							>
-								{moderator
-									? translateWithFallback(
-											t,
-											`groupChat.join.waitingArea.countdown.${moderatorSubtitleKey(callKind)}`,
-											moderatorSubtitleFallback(callKind)
-										)
-									: tr(
-											'noTimeHeadline',
-											'Die Gruppe beginnt, sobald die Moderation sie öffnet.'
-										)}
+								{quietHeadline}
 							</Typography>
-							{welcomeText && (
+							{/* Greeting and rules prepare for a start; an ended
+							    circle has none. */}
+							{!over && welcomeText && (
 								<Typography
 									sx={{
 										color: registrationMd3.onSurfaceVariant,
@@ -480,7 +513,7 @@ export const GroupWaitingRoom = ({
 									{welcomeText}
 								</Typography>
 							)}
-							{rules.length > 0 && (
+							{!over && rules.length > 0 && (
 								<WaitingAreaRules
 									rules={rules}
 									animationOff={motionOff}
@@ -669,9 +702,12 @@ export const GroupWaitingRoom = ({
 					(Boolean(calendarRow) && !inlineCalendar) ||
 					Boolean(joinNotice)
 				}
-				primary={admissionSoon ? undefined : joinAction}
+				/* Over: no "Beitreten" and no "Chat starten". A new date
+				   is planned in the circle's settings, not by reopening
+				   a date that has passed. */
+				primary={admissionSoon || over ? undefined : joinAction}
 			>
-				{admissionSoon && (
+				{admissionSoon && !over && (
 					<Typography
 						role="status"
 						data-testid="group-entry-admission-soon"
@@ -1017,23 +1053,33 @@ export const entryRoomClockHeight = (
 
 /**
  * "Now" for deciding whether the date has begun: the fixed `nowMs` of a
- * story, or the real time, renewed once when the start passes so the room
- * drops "Diesen Termin" without a reload.
+ * story, or the real time, renewed when the start passes so the room drops
+ * "Diesen Termin", and again when the circle's last date ends so it says
+ * the circle is over, both without a reload.
  */
-const useNow = (plannedStart: Date | null, nowMs?: number) => {
+const useNow = (
+	plannedStart: Date | null,
+	endsAt: Date | null | undefined,
+	nowMs?: number
+) => {
 	const [realNow, setRealNow] = useState(() => Date.now());
 	const startMs = plannedStart?.getTime();
+	const endMs = endsAt?.getTime();
 	useEffect(() => {
-		if (nowMs !== undefined || startMs === undefined) return;
-		const wait = startMs - Date.now();
-		if (wait <= 0) return;
+		if (nowMs !== undefined) return;
+		// The next moment the room changes: the start, then the end.
+		const waits = [startMs, endMs].flatMap((ms) => {
+			const wait = ms === undefined ? 0 : ms - Date.now();
+			return wait > 0 ? [wait] : [];
+		});
+		if (waits.length === 0) return;
 		// setTimeout overflows past ~24.8 days and would fire at once.
 		const timer = setTimeout(
 			() => setRealNow(Date.now()),
-			Math.min(wait + 50, 2 ** 31 - 1)
+			Math.min(Math.min(...waits) + 50, 2 ** 31 - 1)
 		);
 		return () => clearTimeout(timer);
-	}, [nowMs, startMs, realNow]);
+	}, [nowMs, startMs, endMs, realNow]);
 	return nowMs ?? realNow;
 };
 

@@ -25,7 +25,10 @@ import {
 	WaitingRoomConsentPanel
 } from '../WaitingRoomConsent';
 import { useConsentSentences } from '../useConsentSentences';
-import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
+import {
+	isRegistrationUsernameOf,
+	toRegistrationUsername
+} from '../../registration/accountData/registrationUsername';
 import {
 	generatePseudonym,
 	type Pseudonym
@@ -279,12 +282,21 @@ export const CallEntryRoom = ({
 	const wasEditable = useRef(usernameEditable);
 	useEffect(() => {
 		/* Not once the account exists (joining, or signed in): the name on
-		   screen is the account's, and a new one would be a wrong one. */
-		if (wasEditable.current && !usernameEditable && !joining && !signedIn) {
+		   screen is the account's, and a new one would be a wrong one. Nor a
+		   suggestion, which is valid anyway: the tenant drops for a moment
+		   whenever the session changes, and a new number would give the
+		   account another name than the one the person saw. */
+		if (
+			wasEditable.current &&
+			!usernameEditable &&
+			!joining &&
+			!signedIn &&
+			!isRegistrationUsernameOf(identity, username)
+		) {
 			setUsername(toRegistrationUsername(identity));
 		}
 		wasEditable.current = usernameEditable;
-	}, [usernameEditable, identity, joining, signedIn]);
+	}, [usernameEditable, identity, username, joining, signedIn]);
 
 	const select = (kind: CallDeviceKind, id: string) => {
 		setSelection((current) => ({ ...current, [kind]: id }));

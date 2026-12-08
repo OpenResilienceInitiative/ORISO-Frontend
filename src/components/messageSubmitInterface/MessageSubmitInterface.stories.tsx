@@ -19,10 +19,7 @@ import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
-import {
-	expectComposerOnOneRow,
-	expectToolbarOnOneLine
-} from '../../../.storybook/composerRowAssertions';
+import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
@@ -220,14 +217,9 @@ export const Default: Story = {
 	render: () => <ComposerShell />
 };
 
-/**
- * Product owner, 02.12.2026: the desktop composer is ONE row — the action
- * bar beside the one-line text, send in the corner — and stays one line
- * when a person focuses it (it used to open to 196 px); it grows only with
- * the text. Focusing does not lose focus to the toolbar.
- */
+/** Empty dock stays compact until a person focuses it, then opens without losing focus to its toolbar. */
 export const CompactEmptyComposer: Story = {
-	name: 'Empty composer: one row, stays one line on focus',
+	name: 'Empty composer expands on focus',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -238,30 +230,20 @@ export const CompactEmptyComposer: Story = {
 			if (!node) throw new Error('composer not mounted');
 			return node;
 		});
-		await expectComposerOnOneRow(shell);
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+			expect(
+				Math.round(shell.getBoundingClientRect().height)
+			).toBeLessThan(150)
 		);
 		const editor = shell.querySelector<HTMLElement>(
 			'[contenteditable="true"]'
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(
-				shell.classList.contains(
-					'textarea__wrapper-send-message--selected'
-				)
-			).toBe(true)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
-		await expectComposerOnOneRow(shell);
-		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
-		await userEvent.keyboard('Erste Zeile{Enter}Zweite');
-		await waitFor(() =>
-			expect(
-				Math.round(shell.getBoundingClientRect().height)
-			).toBeGreaterThan(100)
-		);
-		await expectToolbarOnOneLine(shell);
+		// Product owner, 03.12.2026: the bar is one row above the text.
+		await expectToolbarAboveText(shell);
 		expect(
 			shell.classList.contains('textarea__wrapper-send-message--selected')
 		).toBe(true);
@@ -425,21 +407,17 @@ export const CompactComposerFrameChange: Story = {
 				name: 'Use framed composer'
 			})
 		);
-		// One-row framed rest (product owner, 02.12.2026): 90 px.
 		await waitFor(() =>
 			expect(shell.style.getPropertyValue('--composer-height')).toBe(
-				'90px'
+				'138px'
 			)
 		);
 	}
 };
 
-/**
- * A handle click without movement must not pin a height; focusing then keeps
- * the one-row rest (product owner, 02.12.2026 — it used to open to 196 px).
- */
+/** A handle click without movement must not pin the compact height. */
 export const CompactHandleClickThenFocus: Story = {
-	name: 'Handle click, then focus: stays one row',
+	name: 'Handle click still allows focus expansion',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -451,7 +429,7 @@ export const CompactHandleClickThenFocus: Story = {
 			return node;
 		});
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+			expect(shell.getBoundingClientRect().height).toBeLessThan(150)
 		);
 		const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
 		await userEvent.click(handle);
@@ -460,14 +438,8 @@ export const CompactHandleClickThenFocus: Story = {
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(
-				shell.classList.contains(
-					'textarea__wrapper-send-message--selected'
-				)
-			).toBe(true)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
-		await expectComposerOnOneRow(shell);
-		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
 	}
 };
 
@@ -859,7 +831,7 @@ export const TemporaryGuestAskedBeforeFirstMessage: Story = {
 };
 
 export const LongMessageAutoGrow: Story = {
-	name: 'Long message (auto-grows to 14 lines)',
+	name: 'Long message (auto-grows to 6 lines, then scrolls inside)',
 	render: () => <ComposerShell shellHeight={852} />,
 	play: async ({ canvasElement }) => {
 		const editor = await waitFor(() => {
@@ -877,21 +849,29 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + the chrome.
-		// One row (product owner, 02.12.2026): 70 px of chrome (dock,
-		// insets, borders; the bar shares the first line) = 344 px — was 396
-		// with the toolbar strip above the text. T41: the card is a real 852 px one,
-		// so the timeline floor (`MIN_TIMELINE_VISIBLE`) leaves those 14
-		// lines room; in a shorter card the floor wins and the composer
-		// stops earlier — which is the point of it.
+		// Product owner, 03.12.2026 (P0, like Slack): 6 lines × 19.6 px
+		// (14 px × 1.4) + 122 px of chrome (dock, toolbar strip, insets,
+		// borders) = 240 px — it grew to 14 lines (396 px) before. The rest
+		// of the 20 lines scrolls inside the field, the newest line in view.
 		await waitFor(() => {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message'
 			);
 			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				344
+				240
 			);
 		});
+		const scroller = editor.closest<HTMLElement>(
+			'.tiptap-composer__content'
+		);
+		const scrolling = [editor, scroller].find(
+			(node) => node && node.scrollHeight > node.clientHeight + 1
+		);
+		await expect(
+			scrolling,
+			'the long text scrolls inside the field'
+		).toBeTruthy();
+		await waitFor(() => expect(scrolling!.scrollTop).toBeGreaterThan(0));
 	}
 };
 
@@ -1108,10 +1088,9 @@ export const ReplyingFlush: Story = {
 			expect(Math.round(barRect.bottom)).toBeLessThanOrEqual(
 				Math.round(editorRect.top)
 			);
-			// The field keeps its one-line flush height — one row since the
-			// product owner's 02.12.2026 call (MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP).
-			expect(Math.round(editorRect.height)).toBe(56);
-			expect(Math.round(cardRect.height)).toBe(108);
+			// The field keeps its one-line flush height (MIN_HEIGHT_FLUSH_DESKTOP).
+			expect(Math.round(editorRect.height)).toBe(106);
+			expect(Math.round(cardRect.height)).toBe(158);
 			expect(Math.round(barRect.left)).toBe(Math.round(editorRect.left));
 			expect(Math.round(barRect.right)).toBe(
 				Math.round(editorRect.right)
@@ -1268,6 +1247,77 @@ export const GroupChat: Story = {
 			roomMembers={storybookGroupRoomMembers}
 		/>
 	)
+};
+
+export const GroupComposerShortVisualViewport: Story = {
+	...GroupChat,
+	name: 'Group composer stays within a short visual viewport',
+	globals: phone390Globals,
+	beforeEach: () => {
+		const viewport = window.visualViewport;
+		return () => {
+			if (!viewport) return;
+			delete (viewport as { height?: number }).height;
+			viewport.dispatchEvent(new Event('resize'));
+		};
+	},
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const viewport = window.visualViewport;
+		if (!viewport) throw new Error('This story needs the visual viewport');
+		const audience = await waitFor(() => {
+			const selector = canvasElement.querySelector<HTMLElement>(
+				'.textarea__audienceSelector'
+			);
+			expect(selector).toBeVisible();
+			return selector!;
+		});
+		const shell = audience.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const editor = await canvas.findByRole('textbox');
+		await userEvent.click(editor);
+		await userEvent.keyboard('Draft above the keyboard');
+
+		// Simulate a phone keyboard without changing the layout viewport.
+		const visibleHeight = 180;
+		const heightLimit = Math.round(
+			visibleHeight * COMPOSER_MAX_VIEWPORT_FRACTION
+		);
+		Object.defineProperty(viewport, 'height', {
+			configurable: true,
+			get: () => visibleHeight
+		});
+		viewport.dispatchEvent(new Event('resize'));
+		await waitFor(() => {
+			const card = shell.getBoundingClientRect();
+			expect(card.height).toBeLessThanOrEqual(heightLimit);
+			expect(audience.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				card.bottom + 1
+			);
+
+			const line = editor.querySelector('p')!;
+			const lineHeight = Number.parseFloat(
+				getComputedStyle(line).lineHeight
+			);
+			const editorRect = editor.getBoundingClientRect();
+			expect(editorRect.height).toBeGreaterThanOrEqual(lineHeight);
+			const toolButtons = shell.querySelectorAll(
+				'.textarea__figmaToolbar .composerToolbar__button'
+			);
+			expect(toolButtons.length).toBeGreaterThan(0);
+			for (const button of toolButtons) {
+				expect(
+					button.getBoundingClientRect().bottom
+				).toBeLessThanOrEqual(editorRect.top);
+			}
+		});
+		await userEvent.click(editor);
+		await expect(editor).toHaveFocus();
+		const line = editor.querySelector('p')!;
+		window.getSelection()?.collapse(line, line.childNodes.length);
+		await userEvent.keyboard('!');
+		await expect(editor).toHaveTextContent('Draft above the keyboard!');
+	}
 };
 
 /** Production caller: both split segments must return focus after Escape. */
@@ -1971,7 +2021,10 @@ export const VoiceNoteIdle: Story = {
 };
 
 export const VoiceNoteRecording: Story = {
-	name: 'Voice note — recording (Stop, Cancel; Send disabled)',
+	// Product owner, 03.12.2026: Send stays live while recording; pressing it
+	// stops the take and sends it straight away (the Stop button still opens
+	// the review).
+	name: 'Voice note — recording (Stop, Cancel; Send ready)',
 	beforeEach: installFakeMicrophone,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1985,7 +2038,7 @@ export const VoiceNoteRecording: Story = {
 					name: /Nachricht senden|Send message/
 				}) as HTMLButtonElement
 			).disabled
-		).toBe(true);
+		).toBe(false);
 	}
 };
 

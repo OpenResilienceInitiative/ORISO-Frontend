@@ -139,6 +139,22 @@ export const Ready: StoryObj = {
 	}
 };
 
+export const ReadyEnglish: StoryObj = {
+	name: '4 — Ready: language-neutral illustration',
+	globals: { ...desktop1440Globals, locale: 'en' },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		const artwork = canvasElement.querySelector<HTMLImageElement>(
+			'[data-cy="handover-card-write"] img'
+		);
+		await waitFor(() => {
+			expect(artwork?.currentSrc).toContain('step1-writing-neutral');
+			expect(artwork?.naturalWidth).toBeGreaterThan(0);
+		});
+	}
+};
+
 /**
  * ORISO-Frontend#2139: on desktop the dots under "So geht es weiter" stayed
  * on the first card while the cards moved, and every dot jumped to the end,

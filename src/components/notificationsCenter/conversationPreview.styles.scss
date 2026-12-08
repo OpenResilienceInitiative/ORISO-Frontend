@@ -15,17 +15,83 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 12px;
+		gap: 8px 12px;
 		flex: 0 0 auto;
 		padding-bottom: 12px;
 		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
 	}
 
+	// Keep the avatars, label and read action on one line. The back button
+	// can sit above that row when the open thread's pane is too narrow.
+	&__headerDetails {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex: 1 1 160px;
+		min-inline-size: 0;
+	}
+
+	&__header > &__button {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	// The badge stack reserves no room for the last face's overhang
+	// (48 px face on a 24 px step), so it covered the label's first letter.
+	&__header .participantStack {
+		flex: 0 0 auto;
+		margin-right: calc(
+			var(--participant-size, 40px) - var(--participant-step, 28px)
+		);
+	}
+
 	&__participantLabel {
+		flex: 1 1 auto;
 		min-width: 0;
 		font-size: 14px;
 		color: var(--m3-on-surface-variant, #444748);
-		overflow-wrap: anywhere;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&__iconButton {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--m3-surface-container-high, #eae7e8);
+		color: var(--oriso-primary-text, #a5000a);
+		cursor: pointer;
+
+		svg {
+			font-size: 20px;
+		}
+
+		&:hover {
+			background: var(--m3-surface-container-highest, #e3e2e3);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+
+		// Done: the same circle, quiet — not a control any more.
+		&--done {
+			background: transparent;
+			color: var(--m3-on-surface-variant, #444748);
+			cursor: default;
+
+			&:hover {
+				background: transparent;
+			}
+		}
 	}
 
 	&__messages {
@@ -115,6 +181,7 @@
 	}
 
 	&__headerActions {
+		flex: 0 0 auto;
 		margin-left: auto;
 	}
 
