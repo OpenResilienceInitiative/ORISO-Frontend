@@ -1962,10 +1962,7 @@
 			"error": {
 				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuche es erneut.",
 				"tooMany": "Zu viele Versuche. Bitte warte eine Weile und versuche es später erneut."
-			},
-			"password": "Passwort",
-			"sendCode": "Code senden",
-			"title": "Zwei-Faktor-Authentifizierung deaktivieren"
+			}
 		},
 		"setupDialog": {
 			"action": {
