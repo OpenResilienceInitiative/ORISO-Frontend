@@ -5,9 +5,6 @@ Der geplante Termin findet nicht statt.
 
 Sie nehmen an diesem Termin teil. Weitere Informationen sehen Sie nach der Anmeldung.
 
-Datum: ${appointmentDate!''}
-Uhrzeit: ${appointmentTime!''}
-
 Termin ansehen:
 ${appointmentUrl!''}
 

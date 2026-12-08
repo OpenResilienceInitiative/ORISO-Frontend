@@ -133,24 +133,13 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Dein Termin am {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}.',
+		subject: 'Dein Termin ist bestätigt',
+		preheader: 'Datum, Uhrzeit und Ort siehst du nach der Anmeldung.',
 		headline: 'Dein Termin ist bestätigt',
 		paragraphs: [
-			'Wir haben deinen Termin notiert. Du brauchst nichts vorzubereiten – komm einfach, wie du bist.'
-		],
-		panel: [
-			{ label: 'Datum', value: '{{appointmentDate}}' },
-			{ label: 'Uhrzeit', value: '{{appointmentTime}} Uhr' },
-			{ label: 'Art', value: '{{appointmentType}}' },
-			{ label: 'Ort', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Wir haben deinen Termin notiert. Datum, Uhrzeit und Ort siehst du, wenn du dich anmeldest.'
 		],
 		cta: { label: 'Termin ansehen', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresse auf der Karte öffnen',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'Du erhältst 24 Stunden vorher eine Erinnerung. Absagen ist jederzeit möglich.',
 		assurance,
@@ -563,7 +552,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 			'{{proposerName}} schlägt eine neue Zeit für einen deiner Termine vor.',
 		headline: 'Vorschlag: Termin verschieben',
 		paragraphs: [
-			'{{proposerName}} schlägt vor, deinen Termin am {{currentDate}} um {{currentTime}} Uhr auf den {{proposedDate}} um {{proposedTime}} Uhr zu verschieben.',
+			'{{proposerName}} schlägt vor, einen deiner Termine zu verschieben. Den bisherigen und den vorgeschlagenen Zeitpunkt siehst du nach der Anmeldung im Kalender.',
 			'Du kannst den Vorschlag im Kalender annehmen oder ablehnen. Bis dahin bleibt der Termin, wo er ist.'
 		],
 		cta: { label: 'Im Kalender ansehen', href: '{{calendarUrl}}' },
