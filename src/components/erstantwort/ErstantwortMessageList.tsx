@@ -28,7 +28,19 @@ export const useStaggeredReveal = ({
 	onFirstReveal?: () => void;
 }) => {
 	const instant = skipAnimation || prefersReducedMotion();
-	const [revealed, setRevealed] = useState(instant ? total : 0);
+	/* The count belongs to one sequence. A new `total`, beat or motion setting
+	   starts a new sequence from 0: adjusted while rendering, as React
+	   recommends, instead of resetting state from inside an effect. */
+	const sequence = `${total}:${staggerMs}:${instant}`;
+	const [shown, setShown] = useState({ sequence, count: 0 });
+	if (shown.sequence !== sequence) {
+		setShown({ sequence, count: 0 });
+	}
+	const revealed = instant
+		? total
+		: shown.sequence === sequence
+			? shown.count
+			: 0;
 
 	/* Stashed in a ref so a fresh callback identity from the caller does not
 	   restart the sequence from message zero. */
@@ -39,20 +51,24 @@ export const useStaggeredReveal = ({
 	const firstRevealFired = useRef(false);
 
 	useEffect(() => {
-		if (instant) {
-			setRevealed(total);
-			return undefined;
-		}
-		setRevealed(0);
+		if (instant) return undefined;
 		firstRevealFired.current = false;
 		const timers = Array.from({ length: total }, (_, index) =>
 			window.setTimeout(
-				() => setRevealed((current) => Math.max(current, index + 1)),
+				() =>
+					setShown((current) =>
+						current.sequence === sequence
+							? {
+									sequence,
+									count: Math.max(current.count, index + 1)
+								}
+							: current
+					),
 				staggerMs * (index + 1)
 			)
 		);
 		return () => timers.forEach((timer) => window.clearTimeout(timer));
-	}, [total, staggerMs, instant]);
+	}, [total, staggerMs, instant, sequence]);
 
 	useEffect(() => {
 		if (revealed < 1 || firstRevealFired.current) return;
