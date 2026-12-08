@@ -138,24 +138,13 @@ export const fr: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Votre rendez-vous du {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}.',
+		subject: 'Votre rendez-vous est confirmé',
+		preheader: 'Connectez-vous pour voir la date, l’heure et le lieu.',
 		headline: 'Votre rendez-vous est confirmé',
 		paragraphs: [
-			'Nous avons noté votre rendez-vous. Vous n’avez rien à préparer – venez simplement comme vous êtes.'
-		],
-		panel: [
-			{ label: 'Date', value: '{{appointmentDate}}' },
-			{ label: 'Heure', value: '{{appointmentTime}}' },
-			{ label: 'Type', value: '{{appointmentType}}' },
-			{ label: 'Lieu', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Nous avons noté votre rendez-vous. Connectez-vous pour voir la date, l’heure et le lieu.'
 		],
 		cta: { label: 'Voir le rendez-vous', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Ouvrir l’adresse sur une carte',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'Vous recevrez un rappel 24 heures avant. Vous pouvez annuler à tout moment.',
 		assurance,
@@ -575,7 +564,7 @@ export const fr: Record<EmailId, EmailContent> = {
 			'{{proposerName}} propose un nouvel horaire pour l’un de vos rendez-vous.',
 		headline: 'Proposition : déplacer un rendez-vous',
 		paragraphs: [
-			'{{proposerName}} propose de déplacer votre rendez-vous du {{currentDate}} à {{currentTime}} au {{proposedDate}} à {{proposedTime}}.',
+			'{{proposerName}} propose de déplacer l’un de vos rendez-vous. Connectez-vous pour voir l’horaire actuel et l’horaire proposé dans votre agenda.',
 			'Vous pouvez accepter ou refuser cette proposition dans votre agenda. D’ici là, le rendez-vous reste en place.'
 		],
 		cta: { label: 'Voir dans l’agenda', href: '{{calendarUrl}}' },
