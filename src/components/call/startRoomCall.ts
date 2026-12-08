@@ -65,7 +65,7 @@ export interface StartRoomCallOptions {
 			}
 		) => Promise<boolean>;
 	};
-	/** Starts the room-key share early (B8); injected so tests need no client. */
+	/** Starts the room-key share early (#2861); injected so tests need no client. */
 	prepareEncryption?: (roomId: string) => void;
 }
 
@@ -113,7 +113,7 @@ export const startRoomCall = async ({
 			return false;
 		}
 
-		// B8: the call's first encrypted event waits for the room key to
+		// #2861: the call's first encrypted event waits for the room key to
 		// reach every device in the room. Start that now, while the device
 		// permission is asked and the call room is created.
 		prepareEncryption(roomId);

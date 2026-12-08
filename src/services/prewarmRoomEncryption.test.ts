@@ -43,7 +43,9 @@ describe('prewarmRoomEncryption', () => {
 		expect(prepareToEncrypt).not.toHaveBeenCalled();
 	});
 
-	it('never throws when the crypto stack does', () => {
+	// Only a synchronous throw reaches us: an asynchronous failure stays in
+	// the SDK, and the call's first encrypted send shares the key again.
+	it('never throws when the crypto stack throws synchronously', () => {
 		setMatrixClientServiceRef(
 			serviceWith({
 				getRoom: () => ({}),

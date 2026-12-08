@@ -257,7 +257,7 @@ export const GroupChatHeader = ({
 				return;
 			}
 
-			// B8: share the room key while the permission is asked, so the
+			// #2861: share the room key while the permission is asked, so the
 			// call's first encrypted event does not wait for it.
 			prewarmRoomEncryption(roomId);
 

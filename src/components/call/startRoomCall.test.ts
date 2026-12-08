@@ -62,7 +62,7 @@ describe('startRoomCall', () => {
 		vi.unstubAllGlobals();
 	});
 
-	// B8: the room key is shared while the device permission is asked, not
+	// #2861: the room key is shared while the device permission is asked, not
 	// after the call room exists.
 	it('starts sharing the room key before it asks for the camera', async () => {
 		const order: string[] = [];

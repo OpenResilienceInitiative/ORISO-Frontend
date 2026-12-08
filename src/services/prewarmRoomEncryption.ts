@@ -2,7 +2,7 @@ import { getMatrixClientService } from './matrixClientRegistry';
 
 /**
  * Starts sharing the room key of `roomId` now, so the call's first encrypted
- * event does not have to wait for it (B8, call performance).
+ * event does not have to wait for it (#2861, call performance).
  *
  * Starting a call writes two encrypted events into the conversation room (the
  * call card and the invitation) before the call window can open. The first one
@@ -14,6 +14,9 @@ import { getMatrixClientService } from './matrixClientRegistry';
  * typing. Nothing leaves the device that the next message would not send.
  *
  * Best effort: without a client, room or crypto it does nothing.
+ * `prepareToEncrypt` returns nothing, so the try/catch below only covers a
+ * synchronous throw. A failure while the key is being shared stays inside
+ * the SDK, and the call's first encrypted send shares the key again.
  */
 export const prewarmRoomEncryption = (
 	roomId: string | null | undefined
@@ -25,6 +28,6 @@ export const prewarmRoomEncryption = (
 		if (!room) return;
 		client?.getCrypto?.()?.prepareToEncrypt(room);
 	} catch {
-		// A failed preparation is repeated by the send itself.
+		// A synchronous throw; the send that follows shares the key itself.
 	}
 };
