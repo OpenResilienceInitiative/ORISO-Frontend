@@ -964,7 +964,9 @@ export class MatrixClientService {
 		roomId: string,
 		replies: OutgoingPassageReply[],
 		typedText: string,
-		labels: PassageRepliesFallbackLabels
+		labels: PassageRepliesFallbackLabels,
+		/** Answers marked in a thread go into that thread. */
+		relation?: { threadRootId?: string | null }
 	): Promise<any> {
 		await this.ensureFreshToken();
 
@@ -1004,7 +1006,8 @@ export class MatrixClientService {
 			const content = buildPassageRepliesContent(
 				items,
 				typedText,
-				labels
+				labels,
+				relation
 			);
 			const txnId = client.makeTxnId?.();
 			try {
