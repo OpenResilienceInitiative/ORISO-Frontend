@@ -21,12 +21,6 @@ export interface CallShareForCallProps {
 	callId: string;
 	layout: CallShareProps['layout'];
 	/**
-	 * Only when the link can create a temporary account: the call's own
-	 * header hands out the link ("Link teilen", host chrome), but the guest
-	 * account select exists only here (call design S8, #2215 review).
-	 */
-	onlyForTemporaryAccounts?: boolean;
-	/**
 	 * Whether the button is on screen, on every change: false until the link
 	 * is there, and while there is nothing to offer. The call keeps a place
 	 * free for it only while it is (`org.oriso.call.host_share`).
@@ -43,7 +37,6 @@ export const CallShareForCall = ({
 	sourceRoomId,
 	callId,
 	layout,
-	onlyForTemporaryAccounts = false,
 	onShownChange
 }: CallShareForCallProps) => {
 	const [link, setLink] = useState<CallShareLink | null>(null);
@@ -85,10 +78,8 @@ export const CallShareForCall = ({
 		};
 	}, [sourceRoomId, callId]);
 
-	const shown =
-		!!link &&
-		!!settings &&
-		!(onlyForTemporaryAccounts && !link.temporaryAccountAllowed);
+	// #2900: the one place for the call's link, whatever its account policy.
+	const shown = !!link && !!settings;
 	const onShownChangeRef = useRef(onShownChange);
 	useLayoutEffect(() => {
 		onShownChangeRef.current = onShownChange;

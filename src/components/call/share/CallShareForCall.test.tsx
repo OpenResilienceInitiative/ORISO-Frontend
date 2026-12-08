@@ -294,22 +294,27 @@ it('opens inside the fullscreen call and closes when fullscreen changes', async 
 });
 
 /*
- * #2215 review: with host chrome the call's header hands out the link, but
- * the temporary-account switch exists only here, so the panel stays where
- * the link may create one.
+ * #2900 (Frank, 8 Dec 2026): the button is the one place for the call's link,
+ * so it shows whatever the link's temporary account policy is.
  */
-it('stays reachable beside the header link when temporary accounts are allowed', async () => {
+it('shows the button when the link may create no temporary account', async () => {
+	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
+		...link,
+		temporaryAccountAllowed: false
+	});
+	const onShownChange = vi.fn();
 	render(
 		<CallShareForCall
 			sourceRoomId="!r:x"
 			callId="c1"
 			layout="phone"
-			onlyForTemporaryAccounts
+			onShownChange={onShownChange}
 		/>
 	);
 	expect(
 		await screen.findByRole('button', { name: 'calls.share.open' })
 	).toBeTruthy();
+	expect(onShownChange).toHaveBeenLastCalledWith(true);
 });
 
 /* UserService#1662: the select offers only what platform and Träger allow. */
@@ -334,25 +339,6 @@ it('offers only the guest account modes the server allows', async () => {
 	]);
 });
 
-it('stays out of the way of the header link when no temporary account is possible', async () => {
-	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
-		...link,
-		temporaryAccountAllowed: false
-	});
-	render(
-		<CallShareForCall
-			sourceRoomId="!r:x"
-			callId="c1"
-			layout="phone"
-			onlyForTemporaryAccounts
-		/>
-	);
-	await vi.waitFor(() => expect(apiCreateCallShareLink).toHaveBeenCalled());
-	expect(
-		screen.queryByRole('button', { name: 'calls.share.open' })
-	).toBeNull();
-});
-
 /* #211 review: the call keeps a place for the button only while it is there. */
 it('reports when the button comes, and when it goes again', async () => {
 	const onShownChange = vi.fn();
@@ -369,24 +355,4 @@ it('reports when the button comes, and when it goes again', async () => {
 	expect(onShownChange).toHaveBeenLastCalledWith(true);
 	view.unmount();
 	expect(onShownChange).toHaveBeenLastCalledWith(false);
-});
-
-it('reports no button when only temporary accounts would bring one', async () => {
-	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
-		...link,
-		temporaryAccountAllowed: false
-	});
-	const onShownChange = vi.fn();
-	render(
-		<CallShareForCall
-			sourceRoomId="!r:x"
-			callId="c1"
-			layout="phone"
-			onlyForTemporaryAccounts
-			onShownChange={onShownChange}
-		/>
-	);
-	await vi.waitFor(() => expect(apiCreateCallShareLink).toHaveBeenCalled());
-	await new Promise((r) => setTimeout(r, 0));
-	expect(onShownChange).not.toHaveBeenCalledWith(true);
 });

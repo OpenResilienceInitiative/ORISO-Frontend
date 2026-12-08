@@ -1625,10 +1625,11 @@ export const GroupCallWidget: React.FC = () => {
 						{/* Element Call never sets CallData.state to connected; a
 						    ready widget is the joined call. */}
 						{/*
-						 * With host chrome and "Link teilen" in the call's
-						 * header (S8) this corner button would offer the same
-						 * link twice — except where the link may create a
-						 * temporary account: that switch exists only here.
+						 * #2900 (Frank, 8 Dec 2026): this button is the one
+						 * place for the call's link — the call drops its own
+						 * "Gäste" button and invite entries
+						 * (ORISO-ElementCall#233) — so it shows in every call
+						 * whose link can be shared, with every guest feature.
 						 */}
 						{isConsultantUser &&
 							widget.ready &&
@@ -1653,9 +1654,6 @@ export const GroupCallWidget: React.FC = () => {
 										callId={shareLinkCall.callId}
 										layout={
 											isMobileView ? 'phone' : 'desktop'
-										}
-										onlyForTemporaryAccounts={
-											hostChrome && canInvite
 										}
 										onShownChange={setShareButtonShown}
 									/>
