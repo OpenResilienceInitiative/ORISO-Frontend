@@ -226,9 +226,8 @@ export const teardownLocalSession = (): void => {
 	// The login form's requests are writes too (#1622). Immediate on purpose:
 	// the session is already gone, nothing practice can still write matters.
 	exitPracticeMode();
-	void getMatrixClientService()
-		?.logout()
-		.catch(() => {});
+	const matrixService = getMatrixClientService();
+	void matrixService?.logout().catch(() => {});
 	clearTabSessionRuntime();
 	// #1485: the live-chat preference, the shared lease acknowledgement and
 	// the loss record are session-bound; an auth or bootstrap failure that
@@ -238,7 +237,9 @@ export const teardownLocalSession = (): void => {
 	// the guest's temporary account (#1869), reset themselves on this.
 	void callEventListeners(EVENT_SESSION_TEARDOWN);
 	// The device id goes below, so the device must end on the server too (B9).
-	revokePersistedMatrixDevice();
+	// A running client has just signed its own device out; only without one
+	// does the stored token have to.
+	if (!matrixService) revokePersistedMatrixDevice();
 	LEGACY_MATRIX_LOCAL_STORAGE_KEYS.forEach((key) => {
 		localStorage.removeItem(key);
 	});

@@ -106,6 +106,9 @@ const getOrCreateRequestedDeviceId = (): string => {
 	return deviceId;
 };
 
+// Lives in ./currentAuthSubject so teardown can read it without the fetchData -> logout import
+// cycle. Re-exported because its consumers, and the tests that mock it through this module,
+// import it from here; new code imports it from ./currentAuthSubject.
 export { getCurrentAuthSubject };
 
 const getPersistedMatrixLoginData = (): MatrixLoginData | null => {

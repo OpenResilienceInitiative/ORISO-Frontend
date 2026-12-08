@@ -89,8 +89,14 @@ const fakeMatrixService = () =>
 	}) as unknown as MatrixClientService & { logout: ReturnType<typeof vi.fn> };
 
 describe('teardownLocalSession', () => {
+	let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, 'fetch'>>;
+
 	beforeEach(() => {
 		vi.clearAllMocks();
+		// Teardown may end the stored Matrix device; no test reaches a server.
+		fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValue(new Response('{}', { status: 200 }));
 		localStorage.clear();
 		sessionStorage.clear();
 		document.cookie = 'keycloak=old-access;path=/';
@@ -179,10 +185,6 @@ describe('teardownLocalSession', () => {
 	// this tab, so nothing else would end the device whose id teardown forgets;
 	// it would stay on the server and keep receiving every room key.
 	it('ends the persisted Matrix device on the homeserver when no client runs in this tab', () => {
-		const fetchSpy = vi
-			.spyOn(globalThis, 'fetch')
-			.mockResolvedValue(new Response('{}', { status: 200 }));
-
 		teardownLocalSession();
 
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -191,12 +193,37 @@ describe('teardownLocalSession', () => {
 		expect(url).toBe(
 			'https://matrix.example.test/_matrix/client/v3/logout'
 		);
-		expect(init).toMatchObject({
+		// The same request the SDK sends on "Abmelden": no keepalive, so no
+		// extra CORS preflight rules apply.
+		expect(init).toEqual({
 			method: 'POST',
-			keepalive: true,
 			headers: { Authorization: 'Bearer syt_old' }
 		});
 		expect(localStorage.getItem('matrix_access_token')).toBeNull();
+	});
+
+	// An open tab whose session runs out (expiry timer, or "Abmelden" right
+	// after the laptop wakes): the access token has expired, but the running
+	// client still signs its own device out. A second /logout would only be
+	// answered 401.
+	it('leaves the logout to the running client, so the device is ended once', () => {
+		const matrixService = fakeMatrixService();
+		setMatrixClientServiceRef(matrixService);
+
+		teardownLocalSession();
+
+		expect(matrixService.logout).toHaveBeenCalledTimes(1);
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
+	it('warns without the token when the homeserver refuses the logout', async () => {
+		fetchSpy.mockResolvedValue(new Response('{}', { status: 502 }));
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		teardownLocalSession();
+		await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+
+		expect(JSON.stringify(warn.mock.calls)).not.toContain('syt_old');
 	});
 
 	// A stale tab can tear down after another tab signed in again, before the
@@ -210,7 +237,6 @@ describe('teardownLocalSession', () => {
 			})
 		);
 		document.cookie = `keycloak=${btoa('{}')}.${claims}.sig;path=/`;
-		const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
 		teardownLocalSession();
 
@@ -219,7 +245,6 @@ describe('teardownLocalSession', () => {
 
 	it('sends nothing when this browser holds no Matrix token', () => {
 		localStorage.removeItem('matrix_access_token');
-		const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
 		teardownLocalSession();
 		teardownLocalSession();
