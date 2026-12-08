@@ -751,10 +751,6 @@ export const TopicSelection: FC<
 											key={`${topic.id}`}
 											topics={topics}
 											index={index}
-											isLast={
-												index ===
-												sortedTopics.length - 1
-											}
 											topic={topic}
 											topicIcon={getRegistrationTopicIcon(
 												topic
@@ -1040,11 +1036,6 @@ export const TopicSelection: FC<
 																	index={
 																		index
 																	}
-																	isLast={
-																		index ===
-																		placements.length -
-																			1
-																	}
 																	topic={
 																		placement.topic
 																	}
@@ -1133,7 +1124,6 @@ const TopicSelect = ({
 	showIcon,
 	locale,
 	index,
-	isLast,
 	onChange,
 	checked,
 	tabIndex,
@@ -1146,7 +1136,6 @@ const TopicSelect = ({
 	showIcon: boolean;
 	locale?: string;
 	index: number;
-	isLast: boolean;
 	onChange: () => void;
 	checked: boolean;
 	tabIndex: number;
@@ -1244,9 +1233,7 @@ const TopicSelect = ({
 						sx={{
 							width: 64,
 							height: 64,
-							borderRadius: isLast
-								? '12px 12px 12px 32px'
-								: '12px',
+							borderRadius: '12px',
 							bgcolor: 'transparent',
 							flexShrink: 0
 						}}
