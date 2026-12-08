@@ -133,6 +133,7 @@ import { EmptyState } from '../emptyState/EmptyState';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
 import '../sessionsList/sessionsList.styles';
 import './notificationsCenter.styles';
+import { useMinuteTick } from '../../hooks/useMinuteTick';
 
 /**
  * Keep paging (#1377 §5.1): a loaded page can be entirely hidden, so the
@@ -248,6 +249,9 @@ const CALENDAR_PATH = '/booking/events';
 
 export const NotificationsCenter = () => {
 	const { t: translate, i18n } = useTranslation();
+	// The cards' "vor 2 Min." is computed while rendering; the feed keeps its
+	// identity between polls (#2860), so the clock re-renders it.
+	useMinuteTick();
 	const navigate = useNavigate();
 	// WP-06 Slice 0b: the route-derived global selection is the single source of
 	// truth for the active list item. The timeline keeps its own in-page
