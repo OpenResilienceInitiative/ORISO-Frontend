@@ -51,6 +51,9 @@ export interface CallShareProps {
  * above the button on desktop, a bottom sheet on phones. Host side, next to
  * the Element Call iframe — no widget capability needed (Shazia, #1794).
  */
+/** Below this much room above the button, the popover is not capped (#2900). */
+const MIN_ROOM = 240;
+
 export const CallShare = ({
 	link,
 	layout,
@@ -92,10 +95,18 @@ export const CallShare = ({
 	const [room, setRoom] = useState<number | undefined>(undefined);
 	const measureRoom = useCallback(() => {
 		if (!anchor) return;
-		setRoom(
-			Math.max(0, Math.floor(anchor.getBoundingClientRect().top - 28))
-		);
+		const above = Math.floor(anchor.getBoundingClientRect().top - 28);
+		// Only where the room is useful: in the call the button sits in the
+		// box's top corner, and a cap there left a panel a few pixels high.
+		// Without one, MUI keeps the panel on screen as before.
+		setRoom(above >= MIN_ROOM ? above : undefined);
 	}, [anchor]);
+	// A window resize moves the button without changing the panel's size.
+	useEffect(() => {
+		if (!open) return undefined;
+		window.addEventListener('resize', measureRoom);
+		return () => window.removeEventListener('resize', measureRoom);
+	}, [open, measureRoom]);
 	// The popover grows upwards from the button: re-anchor when it grows.
 	// The panel reports its size once as it opens, so the room is measured
 	// on every open, too.
