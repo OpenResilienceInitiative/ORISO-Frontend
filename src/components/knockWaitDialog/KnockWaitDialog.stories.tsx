@@ -566,11 +566,11 @@ export const CallDeclinedLeaveMessagePhone: Story = {
 	}
 };
 
-export const CallWaitingUnansweredLeaveMessage: Story = {
-	name: 'Call · nobody answers for a minute → leave a message (B14)',
+export const CallWaitingLeaveMessage: Story = {
+	name: 'Call · waiting: "Nachricht hinterlassen" from the first second (B14)',
 	globals: desktop1440Globals,
 	parameters: textOnThePicture,
-	args: { ...call, messageOffer: 'unanswered', onLeaveMessage: fn() },
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
 	play: async ({ canvasElement, args }) => {
 		const p = page(canvasElement);
 		// Still waiting: the knock is out and the host can still let them in.
@@ -579,12 +579,13 @@ export const CallWaitingUnansweredLeaveMessage: Story = {
 		).toHaveTextContent('Ihre Beratung sieht, dass Sie warten');
 		const offer = p.getByTestId('knock-wait-offer');
 		await expectVisible(offer);
-		await expect(offer).toHaveTextContent(/Niemand nimmt gerade ab/);
-		// A screen reader hears the offer with the status.
-		await expect(p.getByRole('status')).toHaveTextContent(
-			/Niemand nimmt gerade ab/
+		await expect(offer).toHaveTextContent(
+			/auch eine Nachricht hinterlassen/
 		);
-		await userEvent.click(await leaveMessageButton(canvasElement));
+		const leave = await leaveMessageButton(canvasElement);
+		// Waiting stays the main thing: the offer is a quiet second way.
+		await expect(leave).not.toHaveClass('m3Dialog__action--primary');
+		await userEvent.click(leave);
 		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
 		// The host withdraws the knock; the dialog does not decide that.
 		await expect(args.onCancel).not.toHaveBeenCalled();
@@ -592,34 +593,71 @@ export const CallWaitingUnansweredLeaveMessage: Story = {
 	}
 };
 
-export const CallWaitingQuietLeaveMessage: Story = {
-	name: 'Call · knocked again right after a decline (B14)',
-	globals: desktop1440Globals,
-	parameters: textOnThePicture,
-	args: { ...call, messageOffer: 'quiet', onLeaveMessage: fn() },
+export const CallWaitingLeaveMessagePhone: Story = {
+	name: 'Call · waiting: "Nachricht hinterlassen" (B14) · phone 390',
+	globals: phone390Globals,
+	parameters: textOnThePictureAndSheetHeading,
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
 	play: async ({ canvasElement }) => {
-		const p = page(canvasElement);
-		const offer = await p.findByTestId('knock-wait-offer');
-		await expectVisible(offer);
-		await expect(offer).toHaveTextContent(
-			/Ihre Beratung kann gerade nicht sprechen/
-		);
 		await expectVisible(await leaveMessageButton(canvasElement));
-		await expect(p.getByTestId('knock-wait-cancel')).toBeEnabled();
+		await expectBottomSheet(canvasElement);
+		await expectFitsViewport(canvasElement);
 	}
 };
 
-export const CallWaitingNoOfferYet: Story = {
-	name: 'Call · waiting, first minute: no offer yet (B14)',
+/**
+ * Frank, 8 Dec 2026: "Störungen verhindern" blocks knocks for a while. The
+ * person learns until when, reads the counsellor's message, and cannot
+ * knock again until then — only the message is left, and it is offered.
+ */
+export const CallBlockedLeaveMessage: Story = {
+	name: "Call · blocked until 14:30, with the counsellor's message (B14)",
 	globals: desktop1440Globals,
-	parameters: textOnThePicture,
-	args: { ...call, messageOffer: null, onLeaveMessage: fn() },
+	args: {
+		...call,
+		initialPhase: 'declined',
+		blockedUntil: '14:30',
+		hostMessage: 'Bin in 10 Minuten wieder da, schreiben Sie mir gern.',
+		onLeaveMessage: fn()
+	},
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', {
+				name: 'Ihre Beratung ist bis 14:30 Uhr nicht erreichbar'
+			})
+		);
+		const quote = p.getByTestId('knock-wait-host-message');
+		await expectVisible(quote);
+		await expect(quote).toHaveTextContent('Bin in 10 Minuten wieder da');
+		// No knocking again while blocked.
+		await expect(p.queryByTestId('knock-wait-again')).toBeNull();
+		const leave = await leaveMessageButton(canvasElement);
+		await expect(leave).toHaveClass('m3Dialog__action--primary');
+		await userEvent.click(leave);
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		await expect(args.onKnockAgain).not.toHaveBeenCalled();
+	}
+};
+
+export const CallDeclinedWithHostMessage: Story = {
+	name: "Call · declined with the counsellor's message, no block (B14)",
+	globals: desktop1440Globals,
+	args: {
+		...call,
+		initialPhase: 'declined',
+		hostMessage: 'Kann gerade nicht',
+		onLeaveMessage: fn()
+	},
 	play: async ({ canvasElement }) => {
 		const p = page(canvasElement);
-		await p.findByTestId('knock-wait-status');
+		await expectVisible(
+			await p.findByRole('heading', { name: 'Gerade geht es nicht' })
+		);
 		await expect(
-			p.queryByRole('button', { name: 'Nachricht hinterlassen' })
-		).toBeNull();
+			p.getByTestId('knock-wait-host-message')
+		).toHaveTextContent('Kann gerade nicht');
+		await expect(p.getByTestId('knock-wait-again')).toBeEnabled();
 	}
 };
 

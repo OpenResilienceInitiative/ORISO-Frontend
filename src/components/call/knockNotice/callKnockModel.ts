@@ -70,11 +70,13 @@ export interface KnockingPerson {
 	requestedAt?: string;
 	/** The avatar the person picked, so the host sees the same picture as in the chat. */
 	avatarId?: string | null;
+	/** B14: "Ton aus" was pressed for this knock: no sound, no reminder. */
+	muted?: boolean;
 	/**
-	 * B14: the person knocks again right after this counsellor declined
-	 * their conversation. Shown, but without any sound.
+	 * B14: the counsellor blocked this conversation until this time
+	 * ("14:30"). Shown, but without any sound.
 	 */
-	quiet?: boolean;
+	blockedUntil?: string | null;
 }
 
 /** The knocks a fresh list adds to the ones already known: those ring. */

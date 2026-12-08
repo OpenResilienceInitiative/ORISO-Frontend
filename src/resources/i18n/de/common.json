@@ -8056,7 +8056,6 @@
 			"waitingFor_other": "wartet seit {{count}} Min.",
 			"waitingFor": "wartet seit {{count}} Min.",
 			"justArrived": "ist gerade angekommen",
-			"quietAgain": "klopft erneut an · ohne Ton",
 			"admit": "Einlassen",
 			"startAndAdmit": "Anruf starten und einlassen",
 			"decline": "Ablehnen",
@@ -8065,7 +8064,24 @@
 			"previous": "Vorherige Person",
 			"next": "Nächste Person",
 			"participants": "Teilnehmende",
-			"participantsWaiting": "Teilnehmende – wartend: {{count}}"
+			"participantsWaiting": "Teilnehmende – wartend: {{count}}",
+			"mute": "Ton aus",
+			"declineArea": "Ablehnen",
+			"messageLabel": "Nachricht (optional)",
+			"messagePlaceholder": "Kann gerade nicht",
+			"messageHint": "Geht als normale Nachricht in den Chat.",
+			"quietLabel": "Störungen verhindern",
+			"quietHint": "So lange kann diese Person nicht erneut anklopfen.",
+			"quietOff": "Aus",
+			"quietMinutes_one": "{{count}} Min.",
+			"quietMinutes_other": "{{count}} Min.",
+			"quietToday": "Heute nicht mehr",
+			"quietLess": "Kürzer",
+			"quietMore": "Länger",
+			"quietCustom": "Minuten eingeben",
+			"declineConfirm": "Ablehnen",
+			"declineCancel": "Abbrechen",
+			"blockedUntil": "stumm bis {{time}}"
 		},
 		"admission": {
 			"label": "Anklopfen",
@@ -8354,9 +8370,13 @@
 		"knockAgain": "Erneut anklopfen",
 		"leaveMessage": "Nachricht hinterlassen",
 		"offer": {
-			"unanswered": "Niemand nimmt gerade ab. Sie können eine Nachricht hinterlassen – Ihre Beratung antwortet Ihnen im Chat.",
-			"quiet": "Ihre Beratung kann gerade nicht sprechen. Hinterlassen Sie lieber eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann."
+			"waiting": "Sie können stattdessen auch eine Nachricht hinterlassen – Ihre Beratung antwortet Ihnen im Chat."
 		},
+		"blocked": {
+			"title": "Ihre Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Hinterlassen Sie eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann."
+		},
+		"hostMessage": "Nachricht Ihrer Beratung",
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",
@@ -8378,7 +8398,8 @@
 			"retry": "Erneut prüfen",
 			"knocking": "Anfrage gesendet, bitte warten …",
 			"notApplied": "Ihre Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfen Sie beide im Anruf."
-		}
+		},
+		"keepAccountReason": "Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort."
 	},
 	"furtherCounselling": {
 		"menu": {

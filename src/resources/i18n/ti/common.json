@@ -8040,7 +8040,6 @@
 			"waitingFor_other": "ን{{count}} ደቓይቕ ይጽበ ኣሎ",
 			"waitingFor": "ን{{count}} ደቓይቕ ይጽበ ኣሎ",
 			"justArrived": "ሕጂ በጺሑ",
-			"quietAgain": "እንደገና ይኳሕኹሕ ኣሎ · ብዘይ ድምጺ",
 			"admit": "ኣእቱ",
 			"startAndAdmit": "ጻውዒት ጀምር እሞ ኣእቱ",
 			"decline": "ኣይትቐበል",
@@ -8049,7 +8048,24 @@
 			"previous": "ዝሓለፈ ሰብ",
 			"next": "ዝቕጽል ሰብ",
 			"participants": "ተሳተፍቲ",
-			"participantsWaiting": "ተሳተፍቲ – ዝጽበዩ: {{count}}"
+			"participantsWaiting": "ተሳተፍቲ – ዝጽበዩ: {{count}}",
+			"mute": "ድምጺ ኣጥፍእ",
+			"declineArea": "ኣይትቕበል",
+			"messageLabel": "መልእኽቲ (ኣማራጺ)",
+			"messagePlaceholder": "ሕጂ ክዛረብ ኣይክእልን",
+			"messageHint": "ከም ልሙድ መልእኽቲ ናብ ቻት ይኸይድ።",
+			"quietLabel": "ምርባሽ ከልክል",
+			"quietHint": "እዚ ሰብ ክሳብ ሽዑ ደጊሙ ክኳሕኩሕ ኣይክእልን።",
+			"quietOff": "ጠፊኡ",
+			"quietMinutes_one": "{{count}} ደቒቕ",
+			"quietMinutes_other": "{{count}} ደቓይቕ",
+			"quietToday": "ሎሚ ደጊም ኣይኮነን",
+			"quietLess": "ሓጺር",
+			"quietMore": "ነዊሕ",
+			"quietCustom": "ደቓይቕ ኣእቱ",
+			"declineConfirm": "ኣይትቕበል",
+			"declineCancel": "ሰርዝ",
+			"blockedUntil": "ክሳብ {{time}} ድምጺ የብሉን"
 		},
 		"admission": {
 			"label": "ቅድም ኳሕኳሕ",
@@ -8338,9 +8354,13 @@
 		"knockAgain": "እንደገና ኳሕኳሕ በል",
 		"leaveMessage": "መልእኽቲ ግደፉ",
 		"offer": {
-			"unanswered": "ሕጂ ዝምልስ የለን። መልእኽቲ ክትገድፉ ትኽእሉ ኢኹም – ኣማኻሪኹም ኣብ ቻት ክምልሰልኩም እዩ።",
-			"quiet": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን። መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።"
+			"waiting": "ኣብ ክንዲኡ መልእኽቲ እውን ክትገድፉ ትኽእሉ ኢኹም – ኣማኻሪኹም ኣብ ቻት ክምልሰልኩም እዩ።"
 		},
+		"blocked": {
+			"title": "ኣማኻሪኹም ክሳብ {{time}} ኣይርከብን እዩ",
+			"description": "መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።"
+		},
+		"hostMessage": "መልእኽቲ ኣማኻሪኹም",
 		"devices": {
 			"camera": "ካሜራ",
 			"microphone": "ማይክሮፎን",
@@ -8359,7 +8379,8 @@
 			"done": "ተዛዚሙ",
 			"retry": "እንደገና ፈትሹ",
 			"knocking": "ሕቶ ተላኢኹ፣ በጃኹም ተጸበዩ …"
-		}
+		},
+		"keepAccountReason": "መልእኽቲ ክትገድፉ እትኽእሉ ብሕሳብ ጥራይ እዩ – ደሓር ነቲ መልሲ ክተንብቡ ዝኽእሉ ብኡ ጥራይ እዩ።"
 	},
 	"furtherCounselling": {
 		"menu": {

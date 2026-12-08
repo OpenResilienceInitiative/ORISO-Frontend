@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
 import {
-	forgetKnockDeclines,
-	rememberKnockDecline
+	forgetKnockBlocks,
+	rememberKnockBlock
 } from '../knockFallback/knockFallback';
 import {
 	isQuietRepeatKnock,
@@ -89,17 +89,18 @@ describe('waitingConversations', () => {
 	});
 });
 
-describe('isQuietRepeatKnock: the feed does not ring for a knock right after "Ablehnen" (B14)', () => {
+describe('isQuietRepeatKnock: the feed does not ring while the counsellor blocks a conversation (B14)', () => {
 	const COUNSELLOR = '@berater:oriso';
-	beforeEach(() => forgetKnockDeclines());
+	const UNTIL = NOW + 30 * 60_000;
+	beforeEach(() => forgetKnockBlocks());
 
-	it('stays silent for the conversation this counsellor just declined', () => {
-		rememberKnockDecline(COUNSELLOR, 294, NOW - 60_000);
+	it('stays silent for the conversation this counsellor blocked', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
 		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW)).toBe(true);
 	});
 
-	it('rings for other conversations, other events and after the quiet time', () => {
-		rememberKnockDecline(COUNSELLOR, 294, NOW - 60_000);
+	it('rings for other conversations, other events and once the block ends', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
 		expect(isQuietRepeatKnock(entry(295, 0), COUNSELLOR, NOW)).toBe(false);
 		expect(
 			isQuietRepeatKnock(
@@ -108,8 +109,8 @@ describe('isQuietRepeatKnock: the feed does not ring for a knock right after "Ab
 				NOW
 			)
 		).toBe(false);
-		expect(
-			isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW + 10 * 60_000)
-		).toBe(false);
+		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, UNTIL + 1)).toBe(
+			false
+		);
 	});
 });

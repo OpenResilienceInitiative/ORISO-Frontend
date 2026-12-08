@@ -19,7 +19,7 @@ import { CallKnockNotice } from './CallKnockNotice';
 import { httpCallKnockTransport } from './callKnockTransport';
 import type { CallKnockTransport } from './callKnockTransport';
 import { useCallKnocks } from './useCallKnocks';
-import type { CallKnockBusy } from './useCallKnocks';
+import type { CallKnockBusy, UseCallKnocksOptions } from './useCallKnocks';
 import { waitingConversations } from './waitingGuests';
 import type { WaitingConversation } from './waitingGuests';
 
@@ -38,6 +38,7 @@ export type EnterWaitingGuestCall = (
 
 interface ConversationKnocksProps {
 	account?: string | null;
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	conversation: WaitingConversation;
 	onEnterCall: EnterWaitingGuestCall;
 	transport: CallKnockTransport;
@@ -54,19 +55,22 @@ interface ConversationKnocksProps {
  */
 const ConversationKnocks = ({
 	account,
+	sendDeclineMessage,
 	conversation,
 	onEnterCall,
 	transport,
 	playSound
 }: ConversationKnocksProps) => {
 	const { t } = useTranslation();
-	const { people, busy, admit, decline, admitAll } = useCallKnocks({
-		enabled: true,
-		scope: { sessionId: conversation.sessionId },
-		transport,
-		account,
-		...(playSound ? { playSound } : {})
-	});
+	const { people, busy, admit, decline, admitAll, mute, declinePreference } =
+		useCallKnocks({
+			enabled: true,
+			scope: { sessionId: conversation.sessionId },
+			transport,
+			account,
+			sendDeclineMessage,
+			...(playSound ? { playSound } : {})
+		});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
 	const startThen = (
 		key: NonNullable<CallKnockBusy>,
@@ -87,7 +91,11 @@ const ConversationKnocks = ({
 			busy={busy ?? starting}
 			admitLabel={t('calls.knock.startAndAdmit')}
 			onAdmit={(knockId) => startThen(knockId, () => admit(knockId))}
-			onDecline={(knockId) => void decline(knockId)}
+			onDecline={(knockId, decision) => void decline(knockId, decision)}
+			/* B14 (Frank, 8 Dec 2026): mute, then decline with a message and
+			   "Störungen verhindern". */
+			onMute={mute}
+			declinePreference={declinePreference}
 			onAdmitAll={() => startThen('all', () => admitAll())}
 		/>
 	);
@@ -107,8 +115,10 @@ const useNoCallInProgress = () => {
 };
 
 export interface WaitingGuestNoticeProps {
-	/** The signed-in counsellor: "Ablehnen" quiets a repeat knock (B14). */
+	/** The signed-in counsellor (B14: block and last decline kept per account). */
 	account?: string | null;
+	/** Where the message from a refusal goes (B14); default: the chat. */
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	/** Conversations with a knock entry: where each opens and calls. */
 	conversations: WaitingConversation[];
 	/** Starts the call of the conversation and opens it. */
@@ -124,6 +134,7 @@ export interface WaitingGuestNoticeProps {
  */
 export const WaitingGuestNotice = ({
 	account,
+	sendDeclineMessage,
 	conversations,
 	onEnterCall,
 	transport = httpCallKnockTransport,
@@ -154,6 +165,7 @@ export const WaitingGuestNotice = ({
 		<ConversationKnocks
 			key={shown.sessionId}
 			account={account}
+			sendDeclineMessage={sendDeclineMessage}
 			conversation={shown}
 			onEnterCall={onEnterCall}
 			transport={transport}

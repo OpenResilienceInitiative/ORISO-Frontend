@@ -21,10 +21,28 @@ import {
 	httpCallKnockTransport
 } from './callKnockTransport';
 import {
-	isQuietAfterDecline,
-	rememberKnockDecline,
+	clockTime,
+	DeclinePreference,
+	knockBlockedUntil,
+	quietUntil,
+	readDeclinePreference,
+	rememberDeclinePreference,
+	rememberKnockBlock,
 	signedInAccount
 } from '../knockFallback/knockFallback';
+import { apiSendMessage } from '../../../api/apiSendMessage';
+
+/**
+ * B14: the counsellor's message from a refusal, as an ordinary encrypted
+ * chat message of theirs in the person's conversation.
+ */
+export const sendDeclineMessageToChat = async (
+	knock: CallKnock,
+	message: string
+): Promise<void> => {
+	if (knock.sessionId === undefined) return;
+	await apiSendMessage(message, knock.sessionId, true, true, knock.sessionId);
+};
 
 /** A short, quiet chime — the counsellor is talking to somebody. */
 export const playKnockSound = (): void => playEventSound('chime', 0.6);
@@ -46,20 +64,30 @@ export interface UseCallKnocksOptions {
 	/** Where a failed decision is reported. */
 	snackbarStack?: SnackbarStack;
 	/**
-	 * The signed-in counsellor (default: the signed-in Matrix account).
-	 * "Ablehnen" is remembered for it on this device, and the same
-	 * conversation knocking again within the quiet time arrives without
-	 * sound (B14). Without any account every knock rings, as before.
+	 * The signed-in counsellor (default: the signed-in Matrix account). A
+	 * block chosen with "Störungen verhindern" and the last decline are
+	 * kept for it on this device (B14).
 	 */
 	account?: string | null;
+	/** Where the message from a refusal goes; default: the person's chat. */
+	sendDeclineMessage?: (knock: CallKnock, message: string) => Promise<void>;
 }
 
 export interface CallKnocksState {
 	people: KnockingPerson[];
 	busy: CallKnockBusy;
 	admit: (knockId: number) => Promise<void>;
-	decline: (knockId: number) => Promise<void>;
+	/**
+	 * Without a decision, a plain dismissal. With one (B14): its message goes
+	 * to the person's chat, its minutes block the conversation, and both are
+	 * offered again next time.
+	 */
+	decline: (knockId: number, decision?: DeclinePreference) => Promise<void>;
 	admitAll: () => Promise<void>;
+	/** B14: "Ton aus" for this knock. */
+	mute: (knockId: number) => void;
+	/** B14: the last message and minutes, offered again. */
+	declinePreference: DeclinePreference;
 }
 
 /**
@@ -75,7 +103,8 @@ export const useCallKnocks = ({
 	transport = httpCallKnockTransport,
 	playSound = playKnockSound,
 	snackbarStack = appSnackbarStack,
-	account = null
+	account = null,
+	sendDeclineMessage = sendDeclineMessageToChat
 }: UseCallKnocksOptions): CallKnocksState => {
 	const { t } = useTranslation();
 	const [knocks, setKnocks] = useState<CallKnock[]>([]);
@@ -89,11 +118,18 @@ export const useCallKnocks = ({
 	const accountRef = useRef(account);
 	accountRef.current = account;
 	const who = () => accountRef.current ?? signedInAccount();
-	const quiet = useCallback(
-		(knock: CallKnock) => isQuietAfterDecline(who(), knock.sessionId),
+	/* B14: blocked with "Störungen verhindern" — shown, but silent. */
+	const blockedUntil = useCallback(
+		(knock: CallKnock) => knockBlockedUntil(who(), knock.sessionId),
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- reads refs
 		[]
 	);
+	const [muted, setMuted] = useState<ReadonlySet<number>>(new Set());
+	const [declinePreference, setDeclinePreference] = useState(() =>
+		readDeclinePreference(who())
+	);
+	const sendRef = useRef(sendDeclineMessage);
+	sendRef.current = sendDeclineMessage;
 
 	// The scope object may be new on every render; its query is what counts.
 	const scopeKey = scope ? scopeQuery(scope) : null;
@@ -110,15 +146,15 @@ export const useCallKnocks = ({
 				newKnockIds(known.current, next).includes(k.id)
 			);
 			// B14: somebody knocking again right after "Ablehnen" does not ring.
-			const silent = arrived.map(quiet);
-			silent.forEach((afterDecline) =>
-				recordKnockRing({ afterDecline, audible: !afterDecline })
+			const silent = arrived.map((k) => blockedUntil(k) !== null);
+			silent.forEach((blocked) =>
+				recordKnockRing({ blocked, audible: !blocked })
 			);
 			if (silent.includes(false)) playRef.current();
 			known.current = new Set(next.map((k) => k.id));
 			setKnocks(next);
 		});
-	}, [enabled, scopeKey, transport, quiet]);
+	}, [enabled, scopeKey, transport, blockedUntil]);
 
 	const failed = useCallback(() => {
 		const message = t('groupChat.joinRequest.failed');
@@ -169,17 +205,34 @@ export const useCallKnocks = ({
 		[decide, transport]
 	);
 	const decline = useCallback(
-		(knockId: number) => {
-			const sessionId = knocksRef.current.find(
-				(k) => k.id === knockId
-			)?.sessionId;
+		(knockId: number, decision?: DeclinePreference) => {
+			const knock = knocksRef.current.find((k) => k.id === knockId);
 			return decide(knockId, async () => {
+				/* The server does not keep the block yet (UserService, B14):
+				   this device keeps it until then. */
 				await transport.decline(knockId);
-				rememberKnockDecline(who(), sessionId);
+				if (!decision || !knock) return;
+				const now = Date.now();
+				const until = quietUntil(decision.choice, now);
+				if (until !== null)
+					rememberKnockBlock(who(), knock.sessionId, until, now);
+				rememberDeclinePreference(who(), decision);
+				setDeclinePreference(decision);
+				if (decision.message)
+					// A failed send must not undo the refusal; the text stays
+					// offered for next time.
+					await sendRef
+						.current(knock, decision.message)
+						.catch(() => undefined);
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
 		[decide, transport]
+	);
+	const mute = useCallback(
+		(knockId: number) =>
+			setMuted((current) => new Set(current).add(knockId)),
+		[]
 	);
 	const admitAll = useCallback(async () => {
 		const current = scopeRef.current;
@@ -196,10 +249,20 @@ export const useCallKnocks = ({
 				medium: k.medium,
 				requestedAt: k.requestedAt,
 				avatarId: k.avatarId ?? null,
-				quiet: quiet(k)
+				muted: muted.has(k.id),
+				blockedUntil: ((until) =>
+					until === null ? null : clockTime(until))(blockedUntil(k))
 			})),
-		[knocks, quiet]
+		[knocks, muted, blockedUntil]
 	);
 
-	return { people, busy, admit, decline, admitAll };
+	return {
+		people,
+		busy,
+		admit,
+		decline,
+		admitAll,
+		mute,
+		declinePreference
+	};
 };

@@ -2,60 +2,103 @@ import type { KnockWaitPhase } from '../../knockWaitDialog/knockWaitPhase';
 import { getMatrixClientService } from '../../../services/matrixClientRegistry';
 
 /**
- * Why the knock dialog offers "Nachricht hinterlassen" (B14, Frank,
- * 8 Dec 2026): a knock that nobody answers or that the counsellor turned
- * down must never end in a dead end. The person's own conversation with the
- * counsellor already exists; the message goes there.
+ * B14 (Frank, 8 Dec 2026): advice seekers knock, they do not call. A knock
+ * nobody answers, or one the counsellor turns down, must never end in a dead
+ * end: the person's own conversation with the counsellor already exists, and
+ * "Nachricht hinterlassen" leads there.
  *
- * - `declined`: the counsellor pressed "Ablehnen".
- * - `unanswered`: the knock has waited a minute without an answer.
- * - `quiet`: the person knocks again right after the counsellor declined
- *   this conversation; the counsellor gets it without sound, so the
- *   person is told at once that the counsellor cannot talk now.
+ * - `waiting`: from the first second of the knock.
+ * - `declined`: the counsellor dismissed it ("Ablehnen" alone is only a
+ *   dismissal: a click can be a mistake).
+ * - `blocked`: the counsellor chose "Störungen verhindern" for a while; the
+ *   person cannot knock again until then and is told so.
  */
-export type MessageOffer = 'declined' | 'unanswered' | 'quiet' | null;
-
-/**
- * As long as an incoming call rings (`CALL_INVITE_LIFETIME_MS`): after that
- * a phone would stop ringing too, so the person is offered the message.
- */
-export const KNOCK_UNANSWERED_AFTER_MS = 60_000;
+export type MessageOffer = 'waiting' | 'declined' | 'blocked' | null;
 
 export interface MessageOfferInput {
 	phase: KnockWaitPhase;
-	/** How long this knock has waited, `null` when unknown. */
-	waitedMs: number | null;
-	/** This conversation was declined on this device a moment ago. */
-	quiet: boolean;
+	/** Until when the counsellor blocked new knocks, `null` when not. */
+	blockedUntilMs: number | null;
+	nowMs: number;
 }
 
 export const messageOffer = ({
 	phase,
-	waitedMs,
-	quiet
+	blockedUntilMs,
+	nowMs
 }: MessageOfferInput): MessageOffer => {
-	if (phase === 'declined') return 'declined';
-	if (phase !== 'waiting') return null;
-	if (quiet) return 'quiet';
-	if (waitedMs !== null && waitedMs >= KNOCK_UNANSWERED_AFTER_MS)
-		return 'unanswered';
-	return null;
+	if (phase === 'waiting') return 'waiting';
+	if (phase !== 'declined') return null;
+	return blockedUntilMs !== null && blockedUntilMs > nowMs
+		? 'blocked'
+		: 'declined';
 };
 
-/**
- * How long a conversation stays quiet after "Ablehnen" (B14, recommended
- * 10 min, open for Frank). Many people knock again at once; within this
- * time their knock reaches the counsellor without any sound.
- */
-export const QUIET_AFTER_DECLINE_MS = 10 * 60_000;
+/** "14:30": the time of day a block ends, in the viewer's own clock. */
+export const clockTime = (ms: number): string => {
+	const at = new Date(ms);
+	return `${String(at.getHours()).padStart(2, '0')}:${String(
+		at.getMinutes()
+	).padStart(2, '0')}`;
+};
+
+/* ---------- "Störungen verhindern" ---------- */
+
+/** Minutes, or the rest of today. `0` is "Aus": a plain dismissal. */
+export type QuietChoice = number | 'today';
+
+/** The list between − and + (the validity stepper's pattern, #2252). */
+export const QUIET_CHOICES: readonly QuietChoice[] = [
+	0,
+	10,
+	15,
+	30,
+	60,
+	120,
+	'today'
+];
+
+const minutesOf = (choice: QuietChoice): number =>
+	choice === 'today' ? Number.POSITIVE_INFINITY : choice;
+
+/** − and + step to the neighbouring entry; a typed value steps to its neighbours. */
+export const stepQuietChoice = (
+	choice: QuietChoice,
+	direction: 'up' | 'down'
+): QuietChoice => {
+	const at = minutesOf(choice);
+	if (direction === 'up')
+		return (
+			QUIET_CHOICES.find((option) => minutesOf(option) > at) ?? 'today'
+		);
+	const lower = QUIET_CHOICES.filter((option) => minutesOf(option) < at);
+	return lower.length ? lower[lower.length - 1] : 0;
+};
+
+/** When a block chosen at `nowMs` ends; `null` for "Aus". */
+export const quietUntil = (
+	choice: QuietChoice,
+	nowMs: number
+): number | null => {
+	if (choice === 'today') {
+		const midnight = new Date(nowMs);
+		midnight.setHours(24, 0, 0, 0);
+		return midnight.getTime();
+	}
+	return choice > 0 ? nowMs + choice * 60_000 : null;
+};
+
+/* ---------- The block, on this device ---------- */
 
 /**
- * Declined knocks, per signed-in account and conversation, ON THIS DEVICE
- * ONLY. Nothing goes to the server. Kept in sessionStorage so a reload in
- * the same tab keeps the quiet; closing the tab or signing out forgets it.
- * The same pattern as `settledCalls.ts`.
+ * Blocked conversations, per signed-in account, ON THIS DEVICE. The server
+ * is the authority once UserService keeps the block (decline with a
+ * duration); until then this memory keeps a repeat knock silent at the
+ * counsellor and tells the person on their own device. sessionStorage, so a
+ * reload in the same tab keeps it and closing the tab forgets it — the same
+ * pattern as `settledCalls.ts`.
  */
-const KEY = 'oriso.knockDeclines';
+const KEY = 'oriso.knockBlocks';
 
 /** Used when sessionStorage is blocked: covers this page, not a reload. */
 let memory = new Map<string, number>();
@@ -63,69 +106,130 @@ let memory = new Map<string, number>();
 const keyOf = (account: string, sessionId: number) =>
 	JSON.stringify([account, sessionId]);
 
-/** Stored as one "<time> <key>" line per decline; a key holds no line break. */
+/** Stored as one "<until> <key>" line per block; a key holds no line break. */
 const read = (now: number): Map<string, number> => {
 	const all = new Map(memory);
 	try {
 		(window.sessionStorage.getItem(KEY) ?? '')
 			.split('\n')
 			.forEach((line) => {
-				const [at, ...rest] = line.split(' ');
+				const [until, ...rest] = line.split(' ');
 				const key = rest.join(' ');
-				if (key && !all.has(key)) all.set(key, Number(at));
+				if (key && !all.has(key)) all.set(key, Number(until));
 			});
 	} catch {
 		// Storage blocked: the in-memory copy answers.
 	}
 	// An unreadable time is NaN and fails the comparison: the line goes.
-	return new Map(
-		[...all].filter(([, at]) => now - at <= QUIET_AFTER_DECLINE_MS)
-	);
+	return new Map([...all].filter(([, until]) => until > now));
 };
 
 /**
  * The account the memory is kept for: the signed-in Matrix account, the
  * same identity `settledCalls` uses, so the knock notice and the feed's
- * ring agree. `null` while nobody is signed in: then nothing is quiet.
+ * ring agree. `null` while nobody is signed in: then nothing is blocked.
  */
 export const signedInAccount = (): string | null =>
 	getMatrixClientService()?.getClient?.()?.getUserId?.() ?? null;
 
-/** This account declined a knock in conversation `sessionId` at `now`. */
-export const rememberKnockDecline = (
+/** This account blocked knocks in conversation `sessionId` until `untilMs`. */
+export const rememberKnockBlock = (
 	account: string | null | undefined,
 	sessionId: number | null | undefined,
+	untilMs: number,
 	now = Date.now()
 ): void => {
 	if (!account || sessionId === null || sessionId === undefined) return;
-	memory = read(now).set(keyOf(account, sessionId), now);
+	memory = read(now).set(keyOf(account, sessionId), untilMs);
 	try {
 		window.sessionStorage.setItem(
 			KEY,
-			[...memory].map(([key, at]) => `${at} ${key}`).join('\n')
+			[...memory].map(([key, until]) => `${until} ${key}`).join('\n')
 		);
 	} catch {
 		// Storage blocked: the in-memory copy still covers this page.
 	}
 };
 
-/** Whether a knock in `sessionId` comes right after this account declined one. */
-export const isQuietAfterDecline = (
+/** Until when knocks in `sessionId` are blocked for this account, or `null`. */
+export const knockBlockedUntil = (
 	account: string | null | undefined,
 	sessionId: number | null | undefined,
 	now = Date.now()
-): boolean =>
-	!!account &&
-	sessionId !== null &&
-	sessionId !== undefined &&
-	read(now).has(keyOf(account, sessionId));
+): number | null => {
+	if (!account || sessionId === null || sessionId === undefined) return null;
+	return read(now).get(keyOf(account, sessionId)) ?? null;
+};
 
 /** Tests and sign-out. */
-export const forgetKnockDeclines = (): void => {
+export const forgetKnockBlocks = (): void => {
 	memory = new Map();
 	try {
 		window.sessionStorage.removeItem(KEY);
 	} catch {
 		// Nothing was stored.
+	}
+};
+
+/* ---------- The counsellor's last decline ---------- */
+
+/**
+ * What the counsellor wrote and chose the last time (Frank: "man speichert
+ * immer den letzten Text"). localStorage, per account, on this device only:
+ * it is the counsellor's own short text such as "Bin in 10 Minuten da", and
+ * it never leaves the device except as the chat message they send.
+ */
+export interface DeclinePreference {
+	message: string;
+	choice: QuietChoice;
+}
+
+const PREFERENCE_KEY = 'oriso.knockDeclinePreference';
+const NO_PREFERENCE: DeclinePreference = { message: '', choice: 0 };
+
+/** Stored as two plain values: the text, and "today" or whole minutes. */
+const parseChoice = (text: string | null): QuietChoice => {
+	if (text === 'today') return 'today';
+	const minutes = Number.parseInt(text ?? '', 10);
+	return Number.isInteger(minutes) && minutes >= 0 ? minutes : 0;
+};
+
+export const readDeclinePreference = (
+	account: string | null | undefined
+): DeclinePreference => {
+	if (!account) return NO_PREFERENCE;
+	try {
+		return {
+			message:
+				window.localStorage.getItem(
+					`${PREFERENCE_KEY}:${account}:message`
+				) ?? '',
+			choice: parseChoice(
+				window.localStorage.getItem(
+					`${PREFERENCE_KEY}:${account}:choice`
+				)
+			)
+		};
+	} catch {
+		return NO_PREFERENCE;
+	}
+};
+
+export const rememberDeclinePreference = (
+	account: string | null | undefined,
+	preference: DeclinePreference
+): void => {
+	if (!account) return;
+	try {
+		window.localStorage.setItem(
+			`${PREFERENCE_KEY}:${account}:message`,
+			preference.message
+		);
+		window.localStorage.setItem(
+			`${PREFERENCE_KEY}:${account}:choice`,
+			String(preference.choice)
+		);
+	} catch {
+		// Storage blocked: next time starts empty.
 	}
 };

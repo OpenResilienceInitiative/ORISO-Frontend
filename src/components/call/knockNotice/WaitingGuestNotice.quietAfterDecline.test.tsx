@@ -14,7 +14,10 @@ import type { CallKnock } from './callKnockModel';
 import type { WaitingConversation } from './waitingGuests';
 
 vi.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key })
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values ? `${key}(${Object.values(values).join(',')})` : key
+	})
 }));
 vi.mock('../../../services/CallManager', () => ({
 	callManager: {
@@ -36,12 +39,15 @@ const { WaitingGuestNotice } = await import('./WaitingGuestNoticeHost');
 const { createFakeCallKnockTransport } = await import(
 	'./fakeCallKnockTransport'
 );
-const { forgetKnockDeclines } = await import('../knockFallback/knockFallback');
+const { forgetKnockBlocks, readDeclinePreference } = await import(
+	'../knockFallback/knockFallback'
+);
 
 const COUNSELLOR = '@berater:oriso';
 
 beforeEach(() => {
-	forgetKnockDeclines();
+	forgetKnockBlocks();
+	localStorage.clear();
 	nudge.mockClear();
 	recordKnockRing.mockClear();
 });
@@ -70,6 +76,7 @@ const conversation = (sessionId: number): WaitingConversation => ({
 const setup = (knocks: CallKnock[], conversations: WaitingConversation[]) => {
 	const transport = createFakeCallKnockTransport(knocks);
 	const playSound = vi.fn();
+	const sendDeclineMessage = vi.fn().mockResolvedValue(undefined);
 	render(
 		<WaitingGuestNotice
 			account={COUNSELLOR}
@@ -77,70 +84,103 @@ const setup = (knocks: CallKnock[], conversations: WaitingConversation[]) => {
 			onEnterCall={vi.fn(async () => true)}
 			transport={transport}
 			playSound={playSound}
+			sendDeclineMessage={sendDeclineMessage}
 		/>
 	);
-	return { transport, playSound };
+	return { transport, playSound, sendDeclineMessage };
 };
 
-const declineShownKnock = async (
+/** "Ablehnen", optionally a message and minutes, then confirm. */
+const decline = async (
 	transport: ReturnType<typeof createFakeCallKnockTransport>,
-	decision: string
+	decision: string,
+	{ message = '', more = 0 }: { message?: string; more?: number } = {}
 ) => {
 	await userEvent.click(await screen.findByTestId('call-knock-decline'));
+	if (message)
+		await userEvent.type(
+			screen.getByRole('textbox', { name: 'calls.knock.messageLabel' }),
+			message
+		);
+	for (let i = 0; i < more; i += 1)
+		await userEvent.click(
+			screen.getByRole('button', { name: 'calls.knock.quietMore' })
+		);
+	await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
 	await waitFor(() => expect(transport.decisions).toContain(decision));
 	await waitFor(() =>
 		expect(screen.queryByTestId('call-knock-notice')).toBeNull()
 	);
 };
 
-describe('B14: the counsellor is not rung again right after "Ablehnen"', () => {
-	it('rings once; the same person knocking again comes without sound and says so', async () => {
-		const { transport, playSound } = setup(
+describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () => {
+	it('a plain "Ablehnen" is only a dismissal: the next knock rings again', async () => {
+		const { transport, playSound, sendDeclineMessage } = setup(
 			[knock(86, 294)],
 			[conversation(294)]
 		);
-		await screen.findByTestId('call-knock-notice');
-		expect(playSound).toHaveBeenCalledTimes(1);
+		await decline(transport, 'decline:86');
 
-		await declineShownKnock(transport, 'decline:86');
 		act(() => transport.setPending([knock(87, 294)]));
-
 		await screen.findByTestId('call-knock-notice');
-		expect(playSound).toHaveBeenCalledTimes(1);
-		expect(screen.getByTestId('call-knock-waiting').textContent).toBe(
-			'calls.knock.quietAgain'
+
+		expect(playSound).toHaveBeenCalledTimes(2);
+		expect(sendDeclineMessage).not.toHaveBeenCalled();
+	});
+
+	it('"Störungen verhindern" with a message: sent to the chat, the next knock is silent and says until when', async () => {
+		const { transport, playSound, sendDeclineMessage } = setup(
+			[knock(86, 294)],
+			[conversation(294)]
 		);
-		// Measured: one audible ring, then one silent one after the decline.
-		expect(recordKnockRing.mock.calls).toEqual([
-			[{ afterDecline: false, audible: true }],
-			[{ afterDecline: true, audible: false }]
-		]);
-	});
+		// Aus → 10 → 15 → 30 minutes.
+		await decline(transport, 'decline:86', {
+			message: 'Bin gleich da',
+			more: 3
+		});
+		expect(sendDeclineMessage).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 86, sessionId: 294 }),
+			'Bin gleich da'
+		);
 
-	it('does not remind with a tone after a minute either', async () => {
-		const { transport } = setup([knock(86, 294)], [conversation(294)]);
-		await declineShownKnock(transport, 'decline:86');
-
-		const aMinuteAgo = new Date(Date.now() - 61_000).toISOString();
-		act(() => transport.setPending([knock(87, 294, aMinuteAgo)]));
+		act(() => transport.setPending([knock(87, 294)]));
 		await screen.findByTestId('call-knock-notice');
 
-		expect(nudge).not.toHaveBeenCalled();
+		expect(playSound).toHaveBeenCalledTimes(1);
+		expect(screen.getByTestId('call-knock-waiting').textContent).toMatch(
+			/^calls\.knock\.blockedUntil\(\d\d:\d\d\)$/
+		);
+		expect(recordKnockRing.mock.calls).toEqual([
+			[{ blocked: false, audible: true }],
+			[{ blocked: true, audible: false }]
+		]);
+		// Offered again next time.
+		expect(readDeclinePreference(COUNSELLOR)).toEqual({
+			message: 'Bin gleich da',
+			choice: 30
+		});
 	});
 
-	it('still rings for somebody else', async () => {
+	it('"Ton aus" marks the knock as muted; the notice stays to decide', async () => {
+		setup([knock(86, 294)], [conversation(294)]);
+		await userEvent.click(await screen.findByTestId('call-knock-mute'));
+
+		expect(
+			screen.getByTestId('call-knock-mute').getAttribute('aria-pressed')
+		).toBe('true');
+		expect(screen.getByTestId('call-knock-notice')).toBeTruthy();
+	});
+
+	it('still rings for somebody else while one conversation is blocked', async () => {
 		const { transport, playSound } = setup(
 			[knock(86, 294)],
 			[conversation(294), conversation(295)]
 		);
-		await declineShownKnock(transport, 'decline:86');
+		await decline(transport, 'decline:86', { more: 1 });
 
 		act(() => transport.setPending([knock(88, 295)]));
 		await screen.findByTestId('call-knock-notice');
 
 		expect(playSound).toHaveBeenCalledTimes(2);
-		expect(screen.getByTestId('call-knock-waiting').textContent).not.toBe(
-			'calls.knock.quietAgain'
-		);
 	});
 });

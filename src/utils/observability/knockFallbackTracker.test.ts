@@ -31,8 +31,8 @@ describe('knockFallbackTracker (B14)', () => {
 	});
 
 	it('counts an offer and a choice of "Nachricht hinterlassen" by reason only', () => {
-		recordKnockFallbackOffered('unanswered');
-		recordKnockFallbackChosen('unanswered');
+		recordKnockFallbackOffered('waiting');
+		recordKnockFallbackChosen('waiting');
 
 		expect(mocks.getMeter).toHaveBeenCalledWith('call-fallback');
 		expect(mocks.createCounter).toHaveBeenCalledWith(
@@ -44,22 +44,22 @@ describe('knockFallbackTracker (B14)', () => {
 			expect.objectContaining({ description: expect.any(String) })
 		);
 		expect(mocks.add).toHaveBeenNthCalledWith(1, 1, {
-			reason: 'unanswered'
+			reason: 'waiting'
 		});
 		expect(mocks.add).toHaveBeenNthCalledWith(2, 1, {
-			reason: 'unanswered'
+			reason: 'waiting'
 		});
 	});
 
-	it('counts each new knock on the counsellor side: after a decline or not, audible or not', () => {
-		recordKnockRing({ afterDecline: true, audible: false });
+	it('counts each new knock on the counsellor side: blocked or not, audible or not', () => {
+		recordKnockRing({ blocked: true, audible: false });
 
 		expect(mocks.createCounter).toHaveBeenCalledWith(
 			'call_knock_ring',
 			expect.objectContaining({ description: expect.any(String) })
 		);
 		expect(mocks.add).toHaveBeenCalledWith(1, {
-			after_decline: 'true',
+			blocked: 'true',
 			audible: 'false'
 		});
 	});
@@ -68,6 +68,6 @@ describe('knockFallbackTracker (B14)', () => {
 		mocks.getMeter.mockImplementationOnce(() => {
 			throw new Error('no provider');
 		});
-		expect(() => recordKnockFallbackOffered('declined')).not.toThrow();
+		expect(() => recordKnockFallbackOffered('blocked')).not.toThrow();
 	});
 });

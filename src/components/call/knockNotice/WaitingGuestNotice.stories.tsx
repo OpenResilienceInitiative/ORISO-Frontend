@@ -11,6 +11,10 @@ import {
 import type { CallKnock } from './callKnockModel';
 import type { WaitingConversation } from './waitingGuests';
 import {
+	forgetKnockBlocks,
+	rememberDeclinePreference
+} from '../knockFallback/knockFallback';
+import {
 	desktop1440Globals,
 	phone390Globals
 } from '../../message/messageStoryShell';
@@ -42,6 +46,10 @@ interface StoryProps {
 	onEnterCall: (conversation: WaitingConversation) => Promise<boolean>;
 	playSound: () => void;
 	onTransport?: (transport: FakeCallKnockTransport) => void;
+	/** B14: the signed-in counsellor whose block and last decline are kept. */
+	account?: string;
+	/** B14: where the message from a refusal goes (a spy here, the chat in the app). */
+	sendDeclineMessage?: (knock: CallKnock, message: string) => Promise<void>;
 }
 
 /** The notice over a stand-in for any page of the app: no call is running. */
@@ -49,7 +57,9 @@ const WaitingGuestStory = ({
 	knocks,
 	onEnterCall,
 	playSound,
-	onTransport
+	onTransport,
+	account,
+	sendDeclineMessage
 }: StoryProps) => {
 	const transport = useMemo(() => {
 		const created = createFakeCallKnockTransport(knocks);
@@ -75,6 +85,8 @@ const WaitingGuestStory = ({
 				onEnterCall={onEnterCall}
 				transport={transport}
 				playSound={playSound}
+				account={account}
+				sendDeclineMessage={sendDeclineMessage}
 			/>
 		</Box>
 	);
@@ -167,4 +179,110 @@ export const StartCallAndLetIn: Story = {
 			'admit:86'
 		]);
 	}
+};
+
+/* ---------- B14 (Frank, 8 Dec 2026): mute, then decline with a message ---------- */
+
+const COUNSELLOR = '@berater-storybook:oriso';
+const AGAIN: CallKnock[] = [{ ...knock(5), id: 87 }];
+const b14Transports = new WeakMap<object, FakeCallKnockTransport>();
+
+/**
+ * Somebody knocks while the counsellor is busy: "Ton aus" silences it at
+ * once. "Ablehnen" opens the area: an optional message (placeholder "Kann
+ * gerade nicht") and "Störungen verhindern" with − and +. The message goes
+ * to the person's chat; for the chosen minutes the person cannot knock
+ * again, and a knock that still arrives is shown without sound.
+ */
+export const MuteThenDeclineWithMessage: Story = {
+	name: '"Ton aus", then decline with a message and 30 min (B14)',
+	globals: desktop1440Globals,
+	args: {
+		account: COUNSELLOR,
+		sendDeclineMessage: fn(async () => undefined),
+		onTransport: (transport) => b14Transports.set(AGAIN, transport)
+	},
+	beforeEach: () => {
+		forgetKnockBlocks();
+		rememberDeclinePreference(COUNSELLOR, { message: '', choice: 0 });
+		return () => forgetKnockBlocks();
+	},
+	play: async ({ args, canvas }) => {
+		const notice = await canvas.findByTestId('call-knock-notice');
+		await expect(args.playSound).toHaveBeenCalledTimes(1);
+		const mute = within(notice).getByTestId('call-knock-mute');
+		await userEvent.click(mute);
+		await expect(mute).toHaveAttribute('aria-pressed', 'true');
+
+		await userEvent.click(within(notice).getByTestId('call-knock-decline'));
+		const area = await canvas.findByTestId('call-knock-decline-area');
+		const message = within(area).getByRole('textbox', {
+			name: 'Nachricht (optional)'
+		});
+		await expect(message).toHaveAttribute(
+			'placeholder',
+			'Kann gerade nicht'
+		);
+		await userEvent.type(message, 'Bin in 10 Minuten da');
+		for (let i = 0; i < 3; i += 1)
+			await userEvent.click(
+				within(area).getByRole('button', { name: 'Länger' })
+			);
+		await expect(
+			within(area).getByTestId('call-knock-quiet-value')
+		).toHaveTextContent('30 Min.');
+		await userEvent.click(
+			within(area).getByTestId('call-knock-decline-confirm')
+		);
+		await waitFor(() =>
+			expect(args.sendDeclineMessage).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 86 }),
+				'Bin in 10 Minuten da'
+			)
+		);
+		await waitFor(() =>
+			expect(canvas.queryByTestId('call-knock-notice')).toBeNull()
+		);
+
+		// The same person knocks again anyway: shown, but without sound.
+		b14Transports.get(AGAIN)?.setPending(AGAIN);
+		const again = await canvas.findByTestId('call-knock-notice');
+		await expect(
+			within(again).getByTestId('call-knock-waiting')
+		).toHaveTextContent(/^stumm bis \d\d:\d\d$/);
+		await expect(args.playSound).toHaveBeenCalledTimes(1);
+	}
+};
+
+/** The decline area as it opens, with the last text and minutes offered again. */
+export const DeclineAreaOpen: Story = {
+	name: 'Decline area open, last choice offered again (B14)',
+	globals: desktop1440Globals,
+	args: {
+		account: COUNSELLOR,
+		sendDeclineMessage: fn(async () => undefined)
+	},
+	beforeEach: () => {
+		forgetKnockBlocks();
+		rememberDeclinePreference(COUNSELLOR, {
+			message: 'Bin in 10 Minuten da',
+			choice: 30
+		});
+	},
+	play: async ({ canvas }) => {
+		await userEvent.click(await canvas.findByTestId('call-knock-decline'));
+		const area = await canvas.findByTestId('call-knock-decline-area');
+		await expect(
+			within(area).getByRole('textbox', { name: 'Nachricht (optional)' })
+		).toHaveValue('Bin in 10 Minuten da');
+		await expect(
+			within(area).getByTestId('call-knock-quiet-value')
+		).toHaveTextContent('30 Min.');
+	}
+};
+
+export const DeclineAreaOpenPhone: Story = {
+	...DeclineAreaOpen,
+	name: 'Decline area open (B14) · phone 390',
+	globals: phone390Globals
 };

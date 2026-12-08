@@ -3639,9 +3639,14 @@
 			"notApplied": "Deine Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfe beide im Anruf."
 		},
 		"offer": {
-			"unanswered": "Niemand nimmt gerade ab. Du kannst eine Nachricht hinterlassen – deine Beratung antwortet dir im Chat.",
-			"quiet": "Deine Beratung kann gerade nicht sprechen. Hinterlass lieber eine Nachricht – sie antwortet dir im Chat, sobald sie kann."
-		}
+			"waiting": "Du kannst stattdessen auch eine Nachricht hinterlassen – deine Beratung antwortet dir im Chat."
+		},
+		"blocked": {
+			"title": "Deine Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Hinterlass eine Nachricht – sie antwortet dir im Chat, sobald sie kann."
+		},
+		"hostMessage": "Nachricht deiner Beratung",
+		"keepAccountReason": "Eine Nachricht kannst du nur mit einem Konto hinterlassen – nur so liest du später auch die Antwort."
 	},
 	"furtherCounselling": {
 		"recommend": {

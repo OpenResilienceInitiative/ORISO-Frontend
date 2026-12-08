@@ -1,16 +1,9 @@
 // @vitest-environment oriso-jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi
-} from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { useDirectLinkKnock } from './useDirectLinkKnock';
 import { readPendingKnock, rememberPendingKnock } from './directLinkEntryFlow';
-import { forgetKnockDeclines } from '../call/knockFallback/knockFallback';
+import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
 
 const tracker = vi.hoisted(() => ({
 	recordKnockFallbackOffered: vi.fn(),
@@ -29,72 +22,74 @@ const knock = {
 	status: 'PENDING' as const
 };
 
-const answer = (status: string, id = 21) => ({
-	id,
+const answer = (status: string, over: object = {}) => ({
+	id: 21,
 	sessionId: 9,
 	status,
 	medium: 'VIDEO',
-	requestedAt: '2026-12-08T10:00:00Z'
+	requestedAt: '2026-12-08T10:00:00Z',
+	...over
 });
-
-const knockedAgain = {
-	sessionId: 9,
-	medium: 'VIDEO',
-	admission: 'KNOCK',
-	created: false,
-	knockId: 22,
-	knockStatus: 'PENDING'
-};
 
 beforeEach(() => {
 	tracker.recordKnockFallbackOffered.mockClear();
 	tracker.recordKnockFallbackChosen.mockClear();
 	sessionStorage.clear();
-	forgetKnockDeclines();
+	forgetKnockBlocks();
 	rememberPendingKnock(knock);
 });
-afterEach(() => vi.useRealTimers());
 
-describe('B14: a knock never ends in a dead end', () => {
-	it('offers no message in the first minute, then offers it while still waiting', async () => {
-		vi.useFakeTimers({ shouldAdvanceTime: true });
+describe('B14: a knock never ends in a dead end (Frank, 8 Dec 2026)', () => {
+	it('offers "Nachricht hinterlassen" from the first second of waiting, counted once', async () => {
 		const getKnock = vi.fn().mockResolvedValue(answer('PENDING'));
 		const { result } = renderHook(() =>
 			useDirectLinkKnock(knock, { getKnock, account: () => ASKER }, 10)
 		);
-		expect(result.current.messageOffer).toBeNull();
-
-		await act(async () => {
-			vi.advanceTimersByTime(60_000);
-		});
 
 		expect(result.current.phase).toBe('waiting');
-		expect(result.current.messageOffer).toBe('unanswered');
-		// Counted once, however often the dialog renders.
+		expect(result.current.messageOffer).toBe('waiting');
+		await waitFor(() => expect(getKnock).toHaveBeenCalled());
 		expect(tracker.recordKnockFallbackOffered.mock.calls).toEqual([
-			['unanswered']
+			['waiting']
 		]);
 	});
 
-	it('offers the message after a refusal, and says at once that the counsellor cannot talk when the person knocks again', async () => {
+	it('after a plain "Ablehnen" offers the message and still lets the person knock again', async () => {
 		const getKnock = vi.fn().mockResolvedValue(answer('DECLINED'));
-		const start = vi.fn().mockResolvedValue(knockedAgain);
 		const { result } = renderHook(() =>
+			useDirectLinkKnock(knock, { getKnock, account: () => ASKER }, 10)
+		);
+		await waitFor(() => expect(result.current.phase).toBe('declined'));
+
+		expect(result.current.messageOffer).toBe('declined');
+		expect(result.current.blockedUntilMs).toBeNull();
+	});
+
+	it('while the counsellor blocks knocks, says until when, and no knocking again — also after reopening', async () => {
+		const until = Date.now() + 30 * 60_000;
+		const getKnock = vi.fn().mockResolvedValue(
+			answer('DECLINED', {
+				blockedUntil: new Date(until).toISOString()
+			})
+		);
+		const { result, unmount } = renderHook(() =>
+			useDirectLinkKnock(knock, { getKnock, account: () => ASKER }, 10)
+		);
+		await waitFor(() =>
+			expect(result.current.messageOffer).toBe('blocked')
+		);
+		expect(result.current.blockedUntilMs).toBe(until);
+		unmount();
+
+		// Reopened on this device: the block is known before any answer.
+		const again = renderHook(() =>
 			useDirectLinkKnock(
-				knock,
-				{ getKnock, start, account: () => ASKER },
+				{ ...knock, knockId: 22, status: 'DECLINED' as const },
+				{ getKnock: vi.fn(), account: () => ASKER },
 				10
 			)
 		);
-		await waitFor(() => expect(result.current.phase).toBe('declined'));
-		expect(result.current.messageOffer).toBe('declined');
-
-		getKnock.mockResolvedValue(answer('PENDING', 22));
-		act(() => result.current.knockAgain());
-		await waitFor(() => expect(result.current.knockId).toBe(22));
-
-		expect(result.current.phase).toBe('waiting');
-		expect(result.current.messageOffer).toBe('quiet');
+		expect(again.result.current.messageOffer).toBe('blocked');
 	});
 
 	it('"Nachricht hinterlassen" withdraws a waiting knock and puts the cursor into the conversation', async () => {
@@ -109,15 +104,12 @@ describe('B14: a knock never ends in a dead end', () => {
 				10
 			)
 		);
-		await act(async () => {
-			vi.advanceTimersByTime(60_000);
-		});
 
 		act(() => result.current.leaveMessage());
 
 		expect(cancelKnock).toHaveBeenCalledWith(21);
 		expect(tracker.recordKnockFallbackChosen).toHaveBeenCalledWith(
-			'unanswered'
+			'waiting'
 		);
 		expect(result.current.gone).toBe(true);
 		expect(readPendingKnock()).toBeNull();
@@ -125,6 +117,7 @@ describe('B14: a knock never ends in a dead end', () => {
 			vi.runOnlyPendingTimers();
 		});
 		expect(focusComposer).toHaveBeenCalledTimes(1);
+		vi.useRealTimers();
 	});
 
 	it('after a refusal "Nachricht hinterlassen" only closes: there is nothing left to withdraw', async () => {

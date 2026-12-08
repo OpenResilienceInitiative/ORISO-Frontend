@@ -18,11 +18,10 @@ import {
 	rememberPendingKnock
 } from './directLinkEntryFlow';
 import {
-	isQuietAfterDecline,
-	KNOCK_UNANSWERED_AFTER_MS,
+	knockBlockedUntil,
 	MessageOffer,
 	messageOffer as offerFor,
-	rememberKnockDecline,
+	rememberKnockBlock,
 	signedInAccount
 } from '../call/knockFallback/knockFallback';
 import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
@@ -76,11 +75,13 @@ export interface DirectLinkKnockState {
 	knockAgain: () => void;
 	close: () => void;
 	/**
-	 * B14: why the dialog offers "Nachricht hinterlassen" now — after a
-	 * refusal, after a minute without an answer, or at once when the person
-	 * knocks again right after a refusal. `null`: not (yet).
+	 * B14: why the dialog offers "Nachricht hinterlassen" now — while
+	 * waiting (from the first second), after a refusal, or while the
+	 * counsellor blocks knocks. `null`: not here.
 	 */
 	messageOffer: MessageOffer;
+	/** Until when the counsellor blocks knocks; `null` when not. */
+	blockedUntilMs: number | null;
 	/**
 	 * "Nachricht hinterlassen": withdraws a knock that still waits, closes
 	 * the dialog and puts the cursor into the person's own conversation with
@@ -112,27 +113,20 @@ export const useDirectLinkKnock = (
 	const [inactive, setInactive] = useState(false);
 	const [paused, setPaused] = useState(false);
 	const knockingAgain = useRef(false);
-	/* B14: when this knock went out, and whether it follows a refusal that
-	   this device saw a moment ago (then the counsellor hears it silently). */
-	const [knockedAt, setKnockedAt] = useState(() => Date.now());
-	const [quiet, setQuiet] = useState(() =>
-		isQuietAfterDecline(account(), knock.sessionId)
+	/* B14: a refusal with "Störungen verhindern" blocks knocks until a
+	   time. The server's answer says so; this device remembers it, so a
+	   reopened dialog knows before any answer. */
+	const [blockedUntilMs, setBlockedUntilMs] = useState(() =>
+		knockBlockedUntil(account(), knock.sessionId)
 	);
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
-		if (phase !== 'waiting' || gone) return;
-		const left = knockedAt + KNOCK_UNANSWERED_AFTER_MS - Date.now();
+		if (blockedUntilMs === null) return;
+		const left = blockedUntilMs - Date.now();
 		if (left <= 0) return;
-		const timer = window.setTimeout(() => setNow(Date.now()), left);
+		const timer = window.setTimeout(() => setNow(Date.now()), left + 1);
 		return () => window.clearTimeout(timer);
-	}, [gone, knockedAt, phase]);
-	/* The refusal is remembered here too, so knocking again right after it
-	   says at once that the counsellor cannot talk now. */
-	useEffect(() => {
-		if (phase === 'declined')
-			rememberKnockDecline(account(), knock.sessionId);
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- per refusal
-	}, [phase]);
+	}, [blockedUntilMs]);
 
 	useEffect(() => {
 		if (phase !== 'waiting' || gone) return;
@@ -145,6 +139,13 @@ export const useDirectLinkKnock = (
 					forgetPendingKnock();
 					setGone(true);
 					return;
+				}
+				const until = answer.blockedUntil
+					? Date.parse(answer.blockedUntil)
+					: Number.NaN;
+				if (answer.status === 'DECLINED' && until > Date.now()) {
+					rememberKnockBlock(account(), current.sessionId, until);
+					setBlockedUntilMs(until);
 				}
 				if (
 					answer.status === 'ADMITTED' ||
@@ -169,7 +170,8 @@ export const useDirectLinkKnock = (
 			cancelled = true;
 			window.clearInterval(timer);
 		};
-	}, [current.knockId, getKnock, gone, phase, pollMs]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `account` is a lookup
+	}, [current.knockId, current.sessionId, getKnock, gone, phase, pollMs]);
 
 	const cancel = useCallback(() => {
 		forgetPendingKnock();
@@ -211,9 +213,7 @@ export const useDirectLinkKnock = (
 				};
 				rememberPendingKnock(next);
 				setCurrent(next);
-				setKnockedAt(Date.now());
 				setNow(Date.now());
-				setQuiet(isQuietAfterDecline(account(), next.sessionId));
 				setPhase((now) => {
 					const waiting = nextKnockWaitPhase(now, 'knockAgain');
 					return next.status === 'ADMITTED'
@@ -232,20 +232,15 @@ export const useDirectLinkKnock = (
 			.finally(() => {
 				knockingAgain.current = false;
 			});
-	}, [
-		account,
-		close,
-		current.joinCall,
-		current.joinExisting,
-		current.token,
-		start
-	]);
+	}, [close, current.joinCall, current.joinExisting, current.token, start]);
 
-	const offer = offerFor({
-		phase,
-		waitedMs: gone ? null : now - knockedAt,
-		quiet
-	});
+	const offer = gone
+		? null
+		: offerFor({
+				phase,
+				blockedUntilMs,
+				nowMs: Math.max(now, Date.now())
+			});
 	/* Measured once per knock and reason, however often this renders. */
 	const offered = useRef(new Set<string>());
 	useEffect(() => {
@@ -274,6 +269,7 @@ export const useDirectLinkKnock = (
 		knockAgain,
 		close,
 		messageOffer: offer,
+		blockedUntilMs: offer === 'blocked' ? blockedUntilMs : null,
 		leaveMessage
 	};
 };

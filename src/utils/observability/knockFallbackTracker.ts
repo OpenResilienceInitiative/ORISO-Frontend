@@ -8,20 +8,19 @@ import { metrics, type Counter } from '@opentelemetry/api';
  * `loginFailureTracker.ts`):
  *
  * - `call_fallback_offered{reason}`: the knock dialog first offers
- *   "Nachricht hinterlassen" for a knock (declined, unanswered, quiet).
+ *   "Nachricht hinterlassen" for a knock (waiting, declined, blocked).
  * - `call_fallback_chosen{reason}`: the person pressed it.
  *   chosen / offered = the share of unanswered or declined knocks that lead
  *   to a message (a proxy until the composer's send is counted too).
- * - `call_knock_ring{after_decline,audible}`: every new knock the
- *   counsellor's notice receives. After a decline it must stay silent:
- *   `after_decline=true,audible=true` should be 0, which is one audible
- *   ring per person per quiet window.
+ * - `call_knock_ring{blocked,audible}`: every new knock the counsellor's
+ *   notice receives. While the counsellor blocks that conversation it must
+ *   stay silent: `blocked=true,audible=true` should be 0.
  *
  * Meter and counter names are a dashboard contract. Deliberately NOT
  * included, ever: user, account, session, room, knock or tenant ids, names
  * or any text. The attributes describe the flow, not a person (ADR-011).
  */
-export type KnockFallbackReason = 'declined' | 'unanswered' | 'quiet';
+export type KnockFallbackReason = 'waiting' | 'declined' | 'blocked';
 
 const DESCRIPTIONS = {
 	call_fallback_offered:
@@ -29,7 +28,7 @@ const DESCRIPTIONS = {
 	call_fallback_chosen:
 		'Knocks for which the person chose "leave a message", by reason',
 	call_knock_ring:
-		'New knocks reaching a counsellor, by whether they follow a decline and whether they made a sound'
+		'New knocks reaching a counsellor, by whether the conversation is blocked and whether they made a sound'
 } as const;
 
 type CounterName = keyof typeof DESCRIPTIONS;
@@ -67,14 +66,14 @@ export const recordKnockFallbackChosen = (reason: KnockFallbackReason) =>
 	count('call_fallback_chosen', { reason });
 
 export const recordKnockRing = ({
-	afterDecline,
+	blocked,
 	audible
 }: {
-	afterDecline: boolean;
+	blocked: boolean;
 	audible: boolean;
 }) =>
 	count('call_knock_ring', {
-		after_decline: String(afterDecline),
+		blocked: String(blocked),
 		audible: String(audible)
 	});
 

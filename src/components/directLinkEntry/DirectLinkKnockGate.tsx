@@ -7,6 +7,9 @@ import {
 	NOTIFICATION_TYPE_INFO,
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
+import { clockTime } from '../call/knockFallback/knockFallback';
+import { UserDataContext } from '../../globalState/context/UserDataContext';
+import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
 import { KnockWaitDialog } from '../knockWaitDialog/KnockWaitDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useCallDeviceCheck } from '../waitingRoom/callEntry/useCallDeviceCheck';
@@ -257,6 +260,21 @@ export const DirectLinkKnock = ({
 		addNotification: () => undefined
 	};
 	const state = useDirectLinkKnock(knock, deps, pollMs);
+	/* B14 (Frank, 8 Dec 2026): a message only with an account. A temporary
+	   guest keeps theirs first ("Konto behalten"), then writes; one who may
+	   not keep it is not offered the message. */
+	const temporary = Boolean(
+		useContext(UserDataContext)?.userData?.temporaryAccount
+	);
+	const keep = useKeepAccountDialog({
+		reason: t('knockWait.keepAccountReason'),
+		onKeptAndClosed: state.leaveMessage
+	});
+	const leaveMessage = !temporary
+		? state.leaveMessage
+		: keep.available
+			? keep.openDialog
+			: undefined;
 	const device = useCallDeviceCheck(modalityOf(knock), {
 		mediaDevices: deps.mediaDevices
 	});
@@ -318,26 +336,39 @@ export const DirectLinkKnock = ({
 	}, [admitted, room, controls, cameraFound, device.blocker, devices]);
 
 	return (
-		<KnockWaitDialog
-			variant="call"
-			phase={state.phase}
-			/* A check that failed says why and can run again while the
+		<>
+			{keep.dialog}
+			<KnockWaitDialog
+				variant="call"
+				phase={state.phase}
+				/* A check that failed says why and can run again while the
 			   knock waits. */
-			media={device.check}
-			onRetry={device.retry}
-			onCancel={state.cancel}
-			/* Knocking again goes through the link; without it on this
-			   device the refusal offers only "Schließen" (FE#1893). */
-			onKnockAgain={knock.token ? state.knockAgain : undefined}
-			onClose={state.close}
-			/* B14: never a dead end. A refusal offers the message by its
-			   phase; while waiting it shows after a minute, or at once
-			   right after a refusal. */
-			onLeaveMessage={state.leaveMessage}
-			messageOffer={
-				state.messageOffer === 'declined' ? null : state.messageOffer
-			}
-		/>
+				media={device.check}
+				onRetry={device.retry}
+				onCancel={state.cancel}
+				/* Knocking again goes through the link; without it on this
+			   device the refusal offers only "Schließen" (FE#1893). While the
+			   counsellor blocks knocks (B14) there is none either. */
+				onKnockAgain={
+					knock.token && state.messageOffer !== 'blocked'
+						? state.knockAgain
+						: undefined
+				}
+				onClose={state.close}
+				/* B14: never a dead end. Offered while waiting from the first
+			   second; a refusal offers it by its phase. */
+				onLeaveMessage={leaveMessage}
+				messageOffer={
+					state.messageOffer === 'waiting' ? 'waiting' : null
+				}
+				blockedUntil={
+					state.messageOffer === 'blocked' &&
+					state.blockedUntilMs !== null
+						? clockTime(state.blockedUntilMs)
+						: undefined
+				}
+			/>
+		</>
 	);
 };
 

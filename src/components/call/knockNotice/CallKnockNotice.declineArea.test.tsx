@@ -1,0 +1,157 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { KnockingPerson } from './callKnockModel';
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values
+				? `${key}(${Object.entries(values)
+						.map(([name, value]) => `${name}=${value}`)
+						.join(',')})`
+				: key
+	})
+}));
+
+const { CallKnockNotice } = await import('./CallKnockNotice');
+
+afterEach(cleanup);
+
+const NOW = new Date(2026, 11, 8, 14, 0).getTime();
+
+const person = (over: Partial<KnockingPerson> = {}): KnockingPerson => ({
+	id: 7,
+	name: 'sonnenblume-27',
+	medium: 'VIDEO',
+	requestedAt: new Date(NOW - 20_000).toISOString(),
+	...over
+});
+
+const setup = (
+	people: KnockingPerson[] = [person()],
+	declinePreference = { message: '', choice: 0 as const }
+) => {
+	const onDecline = vi.fn();
+	const onMute = vi.fn();
+	const onNudge = vi.fn();
+	render(
+		<CallKnockNotice
+			people={people}
+			nowMs={NOW}
+			onAdmit={vi.fn()}
+			onAdmitAll={vi.fn()}
+			onDecline={onDecline}
+			onMute={onMute}
+			onNudge={onNudge}
+			declinePreference={declinePreference}
+		/>
+	);
+	return { onDecline, onMute, onNudge };
+};
+
+describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 2026)', () => {
+	it('"Ton aus" silences this knock at once; the notice stays', async () => {
+		const { onMute, onDecline } = setup();
+		await userEvent.click(
+			screen.getByRole('button', { name: 'calls.knock.mute' })
+		);
+		expect(onMute).toHaveBeenCalledWith(7);
+		expect(onDecline).not.toHaveBeenCalled();
+		expect(screen.getByTestId('call-knock-notice')).toBeTruthy();
+	});
+
+	it('a muted person gets no reminder after a minute', () => {
+		const { onNudge } = setup([
+			person({
+				muted: true,
+				requestedAt: new Date(NOW - 90_000).toISOString()
+			})
+		]);
+		expect(onNudge).not.toHaveBeenCalled();
+	});
+
+	it('"Ablehnen" opens the decline area first: nothing is sent by one click', async () => {
+		const { onDecline } = setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+
+		expect(onDecline).not.toHaveBeenCalled();
+		const message = screen.getByRole('textbox', {
+			name: 'calls.knock.messageLabel'
+		});
+		expect(message.getAttribute('placeholder')).toBe(
+			'calls.knock.messagePlaceholder'
+		);
+		expect(screen.getByTestId('call-knock-quiet-value').textContent).toBe(
+			'calls.knock.quietOff'
+		);
+	});
+
+	it('a plain dismissal: "Aus" and no text decline without a block or message', async () => {
+		const { onDecline } = setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
+
+		expect(onDecline).toHaveBeenCalledWith(7, { message: '', choice: 0 });
+	});
+
+	it('starts from the last text and minutes, and + / − step through the list', async () => {
+		const { onDecline } = setup([person()], {
+			message: 'Bin in 10 Minuten da',
+			choice: 10
+		} as never);
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(
+			(
+				screen.getByRole('textbox', {
+					name: 'calls.knock.messageLabel'
+				}) as HTMLTextAreaElement
+			).value
+		).toBe('Bin in 10 Minuten da');
+
+		await userEvent.click(
+			screen.getByRole('button', { name: 'calls.knock.quietMore' })
+		);
+		await userEvent.click(
+			screen.getByRole('button', { name: 'calls.knock.quietMore' })
+		);
+		expect(screen.getByTestId('call-knock-quiet-value').textContent).toBe(
+			'calls.knock.quietMinutes(count=30)'
+		);
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
+
+		expect(onDecline).toHaveBeenCalledWith(7, {
+			message: 'Bin in 10 Minuten da',
+			choice: 30
+		});
+	});
+
+	it('the list offers "heute nicht mehr", and a typed number is minutes', async () => {
+		const { onDecline } = setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+
+		await userEvent.click(screen.getByTestId('call-knock-quiet-value'));
+		expect(
+			screen.getByRole('option', { name: 'calls.knock.quietToday' })
+		).toBeTruthy();
+		await userEvent.type(
+			screen.getByRole('spinbutton', { name: 'calls.knock.quietCustom' }),
+			'20{Enter}'
+		);
+		expect(screen.getByTestId('call-knock-quiet-value').textContent).toBe(
+			'calls.knock.quietMinutes(count=20)'
+		);
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
+
+		expect(onDecline).toHaveBeenCalledWith(7, { message: '', choice: 20 });
+	});
+
+	it('shows until when a blocked person is silenced', () => {
+		setup([person({ blockedUntil: '14:30' })]);
+		expect(screen.getByTestId('call-knock-waiting').textContent).toBe(
+			'calls.knock.blockedUntil(time=14:30)'
+		);
+	});
+});

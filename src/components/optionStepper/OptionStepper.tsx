@@ -1,0 +1,149 @@
+/**
+ * − and + step through a list of options; a click on the field opens all of
+ * them as a list (#2252, the direct invitation's validity). Shared since
+ * B14, where the counsellor picks how long to "Störungen verhindern"
+ * (Frank, 8 Dec 2026: "Plus und Minus und dazwischen eine Liste").
+ * Presentational and controlled.
+ *
+ * With `custom`, the list ends in a number field: what is typed there is
+ * taken as a value of its own ("was da eine Zahl ist, sind Minuten").
+ */
+import * as React from 'react';
+import { useId, useRef, useState } from 'react';
+import { Button, IconButton, Menu, MenuItem, TextField } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import './optionStepper.styles.scss';
+
+export interface OptionStepperProps<T> {
+	label: string;
+	hint?: string;
+	value: T;
+	options: readonly T[];
+	format: (option: T) => string;
+	/** The neighbouring value in `direction`, or `value` at an end. */
+	step: (value: T, direction: 'up' | 'down') => T;
+	lessLabel: string;
+	moreLabel: string;
+	onChange: (value: T) => void;
+	disabled?: boolean;
+	/** A typed entry at the end of the list. */
+	custom?: { label: string; parse: (text: string) => T | null };
+	/** For a test or story to find the field. */
+	fieldTestId?: string;
+}
+
+export const OptionStepper = <T,>({
+	label,
+	hint,
+	value,
+	options,
+	format,
+	step,
+	lessLabel,
+	moreLabel,
+	onChange,
+	disabled = false,
+	custom,
+	fieldTestId
+}: OptionStepperProps<T>) => {
+	const id = useId();
+	const fieldRef = useRef<HTMLButtonElement>(null);
+	const [open, setOpen] = useState(false);
+	const [typed, setTyped] = useState('');
+	const lower = step(value, 'down');
+	const higher = step(value, 'up');
+	const take = (next: T) => {
+		onChange(next);
+		setTyped('');
+		setOpen(false);
+	};
+
+	return (
+		<div className="optionStepper">
+			<span id={`${id}-label`} className="optionStepper__label">
+				{label}
+			</span>
+			<div className="optionStepper__row">
+				<IconButton
+					className="optionStepper__step"
+					aria-label={lessLabel}
+					disabled={disabled || lower === value}
+					onClick={() => onChange(lower)}
+				>
+					<RemoveIcon aria-hidden />
+				</IconButton>
+				<Button
+					ref={fieldRef}
+					variant="outlined"
+					color="inherit"
+					className="optionStepper__field"
+					aria-haspopup="listbox"
+					aria-expanded={open}
+					aria-labelledby={`${id}-label ${id}-value`}
+					disabled={disabled}
+					onClick={() => setOpen(true)}
+					endIcon={<ExpandMoreIcon aria-hidden fontSize="small" />}
+				>
+					<span id={`${id}-value`} data-testid={fieldTestId}>
+						{format(value)}
+					</span>
+				</Button>
+				<IconButton
+					className="optionStepper__step"
+					aria-label={moreLabel}
+					disabled={disabled || higher === value}
+					onClick={() => onChange(higher)}
+				>
+					<AddIcon aria-hidden />
+				</IconButton>
+			</div>
+			{hint && <span className="optionStepper__hint">{hint}</span>}
+			<Menu
+				open={open}
+				anchorEl={fieldRef.current}
+				onClose={() => setOpen(false)}
+				MenuListProps={{
+					'role': 'listbox',
+					'aria-labelledby': `${id}-label`
+				}}
+				slotProps={{ paper: { className: 'optionStepper__menu' } }}
+			>
+				{options.map((option) => (
+					<MenuItem
+						key={String(option)}
+						role="option"
+						aria-selected={option === value}
+						selected={option === value}
+						onClick={() => take(option)}
+					>
+						{format(option)}
+					</MenuItem>
+				))}
+				{custom && (
+					<li className="optionStepper__custom" role="presentation">
+						<TextField
+							size="small"
+							type="number"
+							label={custom.label}
+							value={typed}
+							inputProps={{
+								'min': 1,
+								'aria-label': custom.label
+							}}
+							onChange={(event) => setTyped(event.target.value)}
+							/* The list must not take the keys as a search. */
+							onKeyDown={(event) => {
+								event.stopPropagation();
+								if (event.key !== 'Enter') return;
+								const parsed = custom.parse(typed);
+								if (parsed !== null) take(parsed);
+							}}
+						/>
+					</li>
+				)}
+			</Menu>
+		</div>
+	);
+};

@@ -8066,7 +8066,6 @@
 			"waitingFor_other": "attend depuis {{count}} min",
 			"waitingFor": "attend depuis {{count}} min",
 			"justArrived": "vient d’arriver",
-			"quietAgain": "frappe à nouveau · sans son",
 			"admit": "Laisser entrer",
 			"startAndAdmit": "Démarrer l’appel et laisser entrer",
 			"decline": "Refuser",
@@ -8075,7 +8074,24 @@
 			"previous": "Personne précédente",
 			"next": "Personne suivante",
 			"participants": "Participant·es",
-			"participantsWaiting": "Participant·es – en attente : {{count}}"
+			"participantsWaiting": "Participant·es – en attente : {{count}}",
+			"mute": "Couper le son",
+			"declineArea": "Refuser",
+			"messageLabel": "Message (facultatif)",
+			"messagePlaceholder": "Je ne peux pas parler pour le moment",
+			"messageHint": "Envoyé dans le chat comme un message normal.",
+			"quietLabel": "Éviter les interruptions",
+			"quietHint": "Cette personne ne peut pas frapper à nouveau d’ici là.",
+			"quietOff": "Désactivé",
+			"quietMinutes_one": "{{count}} minute",
+			"quietMinutes_other": "{{count}} minutes",
+			"quietToday": "Plus aujourd’hui",
+			"quietLess": "Plus court",
+			"quietMore": "Plus long",
+			"quietCustom": "Saisir les minutes",
+			"declineConfirm": "Refuser",
+			"declineCancel": "Annuler",
+			"blockedUntil": "muet jusqu’à {{time}}"
 		},
 		"admission": {
 			"label": "Frapper avant d’entrer",
@@ -8364,9 +8380,13 @@
 		"knockAgain": "Frapper à nouveau",
 		"leaveMessage": "Laisser un message",
 		"offer": {
-			"unanswered": "Personne ne répond pour le moment. Vous pouvez laisser un message – votre conseiller vous répondra dans le chat.",
-			"quiet": "Votre conseiller ne peut pas parler pour le moment. Laissez plutôt un message – il vous répondra dans le chat dès que possible."
+			"waiting": "Vous pouvez aussi laisser un message – votre conseiller vous répondra dans le chat."
 		},
+		"blocked": {
+			"title": "Votre conseiller n’est pas joignable avant {{time}}",
+			"description": "Laissez un message – il vous répondra dans le chat dès que possible."
+		},
+		"hostMessage": "Message de votre conseiller",
 		"devices": {
 			"camera": "Caméra",
 			"microphone": "Micro",
@@ -8388,7 +8408,8 @@
 			"retry": "Vérifier à nouveau",
 			"knocking": "Demande envoyée, veuillez patienter …",
 			"notApplied": "Votre réglage de la caméra et du micro n’a pas été appliqué. Veuillez vérifier les deux dans l’appel."
-		}
+		},
+		"keepAccountReason": "Vous ne pouvez laisser un message qu’avec un compte – c’est ainsi que vous pourrez lire la réponse plus tard."
 	},
 	"furtherCounselling": {
 		"menu": {

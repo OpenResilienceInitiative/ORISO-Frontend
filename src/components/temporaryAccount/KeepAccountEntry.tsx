@@ -34,8 +34,20 @@ export const isKeepableTemporaryAccount = (
  * kept account, so the success message stays readable and the hidden
  * functions come back afterwards.
  */
-export const useKeepAccountDialog = () => {
-	const { userData, reloadUserData } = useContext(UserDataContext);
+export const useKeepAccountDialog = ({
+	reason,
+	onKeptAndClosed
+}: {
+	/** Said before the usual text: why keeping is asked for now (B14). */
+	reason?: string;
+	/** After the dialog closed on a kept account (B14: then the message). */
+	onKeptAndClosed?: () => void;
+} = {}) => {
+	// Outside the signed-in app (a test, a story) there is no user data.
+	const { userData, reloadUserData } = useContext(UserDataContext) ?? {
+		userData: null,
+		reloadUserData: undefined
+	};
 	const [open, setOpen] = useState(false);
 	const kept = useRef(false);
 	const available = isKeepableTemporaryAccount(userData);
@@ -45,8 +57,9 @@ export const useKeepAccountDialog = () => {
 		if (kept.current) {
 			kept.current = false;
 			void reloadUserData?.();
+			onKeptAndClosed?.();
 		}
-	}, [reloadUserData]);
+	}, [onKeptAndClosed, reloadUserData]);
 
 	const dialog =
 		open && userData ? (
@@ -58,6 +71,7 @@ export const useKeepAccountDialog = () => {
 				onKept={() => {
 					kept.current = true;
 				}}
+				reason={reason}
 			/>
 		) : null;
 

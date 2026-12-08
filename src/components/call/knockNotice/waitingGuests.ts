@@ -1,5 +1,5 @@
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
-import { isQuietAfterDecline } from '../knockFallback/knockFallback';
+import { knockBlockedUntil } from '../knockFallback/knockFallback';
 
 /** UserService `EventNotificationService.CALL_KNOCK_REQUESTED_EVENT`. */
 export const CALL_KNOCK_REQUESTED = 'call.knock.requested';
@@ -66,10 +66,9 @@ export const waitingConversations = (
 };
 
 /**
- * B14: a knock entry for a conversation this account declined a moment ago.
- * The knock notice still shows the person; the feed neither rings nor
- * raises an OS banner for it, so the counsellor hears one ring per person
- * and not one per retry.
+ * B14: a knock entry for a conversation this account blocked with
+ * "Störungen verhindern". The knock notice still shows the person; the feed
+ * neither rings nor raises an OS banner for it.
  */
 export const isQuietRepeatKnock = (
 	item: Pick<
@@ -80,4 +79,4 @@ export const isQuietRepeatKnock = (
 	nowMs = Date.now()
 ): boolean =>
 	item.eventType === CALL_KNOCK_REQUESTED &&
-	isQuietAfterDecline(account, sessionIdOf(item), nowMs);
+	knockBlockedUntil(account, sessionIdOf(item), nowMs) !== null;

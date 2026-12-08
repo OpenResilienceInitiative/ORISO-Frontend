@@ -90,7 +90,9 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 			[knock(86, 294, 'giraffe_alva_3914')],
 			[conversation(294)]
 		);
+		// B14 (Frank, 8 Dec 2026): "Ablehnen" opens the decline area first.
 		await userEvent.click(await screen.findByTestId('call-knock-decline'));
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
 		await waitFor(() =>
 			expect(transport.decisions).toEqual(['decline:86'])
 		);
@@ -115,6 +117,7 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 			'giraffe'
 		);
 		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
 		await waitFor(() =>
 			expect(screen.getByTestId('call-knock-name').textContent).toContain(
 				'koala'

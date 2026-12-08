@@ -86,12 +86,18 @@ export interface KnockWaitDialogProps {
 	 */
 	sheet?: boolean;
 	/**
-	 * Call variant, `waiting` only (B14): why "Nachricht hinterlassen" is
-	 * offered while the knock is still out — `unanswered` after a minute,
-	 * `quiet` when the person knocks again right after a decline. The host
-	 * decides with `messageOffer` from `knockFallback`.
+	 * Call variant, `waiting` only (B14, Frank 8 Dec 2026): `waiting` offers
+	 * "Nachricht hinterlassen" from the first second, as a quiet second way
+	 * beside waiting. The host decides with `messageOffer` (`knockFallback`).
 	 */
-	messageOffer?: 'unanswered' | 'quiet' | null;
+	messageOffer?: 'waiting' | null;
+	/**
+	 * Call variant, `declined` only: the counsellor blocked knocks until this
+	 * time ("14:30"). The refusal says so and offers no knocking again.
+	 */
+	blockedUntil?: string;
+	/** Call variant: the counsellor's short message from the refusal. */
+	hostMessage?: string;
 	/**
 	 * Call variant (B14): "Nachricht hinterlassen". Given, a refusal offers
 	 * it as the main button, and `messageOffer` offers it while waiting. The
@@ -140,7 +146,9 @@ export const KnockWaitDialog = ({
 	joining = false,
 	sheet,
 	messageOffer = null,
-	onLeaveMessage
+	onLeaveMessage,
+	blockedUntil,
+	hostMessage
 }: KnockWaitDialogProps) => {
 	const { t } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
@@ -214,6 +222,16 @@ export const KnockWaitDialog = ({
 		leaveMessage && messageOffer
 			? t(`knockWait.offer.${messageOffer}`)
 			: '';
+	const hostQuote =
+		isCall && hostMessage ? (
+			<figure
+				className="knockWaitDialog__hostMessage"
+				data-testid="knock-wait-host-message"
+			>
+				<figcaption>{t('knockWait.hostMessage')}</figcaption>
+				<blockquote>{hostMessage}</blockquote>
+			</figure>
+		) : null;
 
 	let title: ReactNode;
 	let description: ReactNode;
@@ -364,7 +382,9 @@ export const KnockWaitDialog = ({
 					onClick: onCancel,
 					testId: 'knock-wait-cancel'
 				},
-				...(offer && leaveMessage ? [leaveMessage] : [])
+				...(offer && leaveMessage
+					? [{ ...leaveMessage, primary: false }]
+					: [])
 			];
 			if (offer) announcement = `${announcement} ${offer}`;
 			break;
@@ -378,6 +398,14 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
+			body = hostQuote;
+			if (leaveMessage && blockedUntil) {
+				/* B14: blocked for a while — only the message is left. */
+				title = t('knockWait.blocked.title', { time: blockedUntil });
+				description = announcement = t('knockWait.blocked.description');
+				actions = [close, leaveMessage];
+				break;
+			}
 			if (leaveMessage) {
 				/* B14: the message is the way forward; closing and knocking
 				   again stay possible. */

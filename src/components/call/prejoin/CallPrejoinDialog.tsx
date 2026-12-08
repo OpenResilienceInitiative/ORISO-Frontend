@@ -5,6 +5,7 @@ import {
 	NOTIFICATION_TYPE_ERROR,
 	NotificationsContext
 } from '../../../globalState';
+import { clockTime } from '../knockFallback/knockFallback';
 import { KnockWaitDialog } from '../../knockWaitDialog/KnockWaitDialog';
 import { useCallDeviceCheck } from '../../waitingRoom/callEntry/useCallDeviceCheck';
 import type { CallModality } from '../../waitingRoom/callEntry/callEntryTypes';
@@ -116,6 +117,7 @@ const KnockWatch = ({
 		knockAgain,
 		close,
 		messageOffer,
+		blockedUntilMs,
 		leaveMessage
 	} = useDirectLinkKnock(knock, deps, pollMs);
 	useEffect(
@@ -130,6 +132,7 @@ const KnockWatch = ({
 				knockAgain,
 				close,
 				messageOffer,
+				blockedUntilMs,
 				leaveMessage
 			}),
 		[
@@ -143,6 +146,7 @@ const KnockWatch = ({
 			knockAgain,
 			close,
 			messageOffer,
+			blockedUntilMs,
 			leaveMessage
 		]
 	);
@@ -384,7 +388,15 @@ export const CallPrejoinDialog = ({
 				/* Knocking again goes through the link; without it on this
 				   device the refusal offers only "Schließen" (FE#1893). */
 				onKnockAgain={
-					knock?.token ? () => knockState?.knockAgain() : undefined
+					knock?.token && knockState?.messageOffer !== 'blocked'
+						? () => knockState?.knockAgain()
+						: undefined
+				}
+				blockedUntil={
+					knockState?.messageOffer === 'blocked' &&
+					knockState.blockedUntilMs !== null
+						? clockTime(knockState.blockedUntilMs)
+						: undefined
 				}
 				/* B14: a refusal offers "Nachricht hinterlassen" — into the
 				   conversation this call message sits in. */

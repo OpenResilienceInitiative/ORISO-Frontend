@@ -7981,7 +7981,6 @@
 			"waitingFor_other": "waiting for {{count}} min",
 			"waitingFor": "waiting for {{count}} min",
 			"justArrived": "just arrived",
-			"quietAgain": "is knocking again · no sound",
 			"admit": "Let in",
 			"startAndAdmit": "Start call and let in",
 			"decline": "Decline",
@@ -7990,7 +7989,24 @@
 			"previous": "Previous person",
 			"next": "Next person",
 			"participants": "Participants",
-			"participantsWaiting": "Participants – waiting: {{count}}"
+			"participantsWaiting": "Participants – waiting: {{count}}",
+			"mute": "Sound off",
+			"declineArea": "Decline",
+			"messageLabel": "Message (optional)",
+			"messagePlaceholder": "Can’t talk right now",
+			"messageHint": "Goes to the chat as an ordinary message.",
+			"quietLabel": "Prevent interruptions",
+			"quietHint": "This person cannot knock again until then.",
+			"quietOff": "Off",
+			"quietMinutes_one": "{{count}} min",
+			"quietMinutes_other": "{{count}} min",
+			"quietToday": "Not today",
+			"quietLess": "Shorter",
+			"quietMore": "Longer",
+			"quietCustom": "Enter minutes",
+			"declineConfirm": "Decline",
+			"declineCancel": "Cancel",
+			"blockedUntil": "muted until {{time}}"
 		},
 		"admission": {
 			"label": "Knock first",
@@ -8279,9 +8295,13 @@
 		"knockAgain": "Knock again",
 		"leaveMessage": "Leave a message",
 		"offer": {
-			"unanswered": "Nobody is answering right now. You can leave a message – your counsellor will reply in the chat.",
-			"quiet": "Your counsellor cannot talk right now. Better leave a message – they will reply in the chat as soon as they can."
+			"waiting": "You can also leave a message instead – your counsellor will reply in the chat."
 		},
+		"blocked": {
+			"title": "Your counsellor is not available until {{time}}",
+			"description": "Leave a message – they will reply in the chat as soon as they can."
+		},
+		"hostMessage": "Message from your counsellor",
 		"devices": {
 			"camera": "Camera",
 			"microphone": "Microphone",
@@ -8303,7 +8323,8 @@
 			"retry": "Check again",
 			"knocking": "Request sent, please wait …",
 			"notApplied": "Your camera and microphone setting was not applied. Please check both in the call."
-		}
+		},
+		"keepAccountReason": "You can only leave a message with an account – that is how you can read the reply later."
 	},
 	"furtherCounselling": {
 		"menu": {

@@ -54,6 +54,29 @@
 		text-align: center;
 	}
 
+	/* B14: the counsellor's message from the refusal, quoted. */
+	.knockWaitDialog__hostMessage {
+		margin: 0;
+		padding: 12px 16px;
+		border-radius: 12px;
+		background: var(--m3-surface-container-highest, #e6e1e1);
+		color: var(--m3-on-surface, #1b1b1c);
+
+		figcaption {
+			color: var(--m3-on-surface-variant, #444748);
+			font-size: 12px;
+			line-height: 16px;
+		}
+
+		blockquote {
+			margin: 4px 0 0;
+			font-size: 14px;
+			letter-spacing: 0.25px;
+			line-height: 20px;
+			overflow-wrap: anywhere;
+		}
+	}
+
 	.knockWaitDialog__alert {
 		margin: 0;
 		color: var(--m3-error, #cc0000);

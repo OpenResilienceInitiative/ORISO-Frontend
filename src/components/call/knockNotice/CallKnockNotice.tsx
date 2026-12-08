@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { keyframes } from '@emotion/react';
-import { Box, Button, IconButton, Typography } from '@mui/material';
+import { Box, Button, IconButton, TextField, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import VolumeOffIcon from '@mui/icons-material/VolumeOffOutlined';
 import { useTranslation } from 'react-i18next';
 import { clampPage, KnockingPerson } from './callKnockModel';
 import type { CallKnockBusy } from './useCallKnocks';
@@ -12,6 +13,16 @@ import { UserAvatar } from '../../message/UserAvatar';
 import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { playKnockTone } from '../../../utils/knockTone';
+import { OptionStepper } from '../../optionStepper/OptionStepper';
+import {
+	DeclinePreference,
+	QUIET_CHOICES,
+	QuietChoice,
+	stepQuietChoice
+} from '../knockFallback/knockFallback';
+
+/** What the counsellor chose when turning a knock down (B14). */
+export type DeclineDecision = DeclinePreference;
 
 export type CallKnockPlacement = 'overlay' | 'docked' | 'page';
 
@@ -32,8 +43,20 @@ export interface CallKnockNoticeProps {
 	/** A decision is on its way: every decision ignores clicks (focus stays put). */
 	busy?: CallKnockBusy;
 	onAdmit: (knockId: number) => void;
-	onDecline: (knockId: number) => void;
+	/**
+	 * With `declinePreference`, "Ablehnen" first opens the decline area and
+	 * passes what was chosen there (B14). Without it, one click declines.
+	 */
+	onDecline: (knockId: number, decision?: DeclineDecision) => void;
 	onAdmitAll: () => void;
+	/** B14: "Ton aus" — silences this knock at once; the notice stays. */
+	onMute?: (knockId: number) => void;
+	/**
+	 * B14 (Frank, 8 Dec 2026): the last message and minutes, offered again.
+	 * Given, "Ablehnen" opens the area with message and "Störungen
+	 * verhindern" instead of declining on the first click.
+	 */
+	declinePreference?: DeclinePreference;
 	/** Fixed clock (Storybook, tests); otherwise the notice ticks itself. */
 	nowMs?: number;
 	/** After a minute of waiting, once per person: a soft knock (#2237). */
@@ -182,7 +205,9 @@ export const CallKnockNotice = ({
 	onAdmitAll,
 	admitLabel,
 	nowMs,
-	onNudge = playKnockTone
+	onNudge = playKnockTone,
+	onMute,
+	declinePreference
 }: CallKnockNoticeProps) => {
 	const { t } = useTranslation();
 	const reducedMotion = usePrefersReducedMotion();
@@ -198,6 +223,16 @@ export const CallKnockNotice = ({
 	const nudged = useRef(new Set<number>());
 	const nudgeRef = useRef(onNudge);
 	nudgeRef.current = onNudge;
+	/* B14: the decline area of one person, and what is chosen in it. */
+	const [declining, setDeclining] = useState<number | null>(null);
+	const [message, setMessage] = useState('');
+	const [choice, setChoice] = useState<QuietChoice>(0);
+	const quietLabel = (option: QuietChoice) =>
+		option === 'today'
+			? t('calls.knock.quietToday')
+			: option === 0
+				? t('calls.knock.quietOff')
+				: t('calls.knock.quietMinutes', { count: option });
 	const nameId = useId();
 	const regionId = useId();
 	// Follows the person, not the position: the list may change under her.
@@ -223,8 +258,9 @@ export const CallKnockNotice = ({
 	const dueIds = people
 		.filter(
 			(p) =>
-				// B14: a repeat knock right after "Ablehnen" stays silent.
-				!p.quiet &&
+				// B14: muted or blocked, nobody is reminded with a tone.
+				!p.muted &&
+				!p.blockedUntil &&
 				(waitedMs(p.requestedAt, now) ?? 0) >= KNOCK_NUDGE_AFTER_MS
 		)
 		.map((p) => p.id)
@@ -343,8 +379,10 @@ export const CallKnockNotice = ({
 							m: 0
 						}}
 					>
-						{current.quiet
-							? t('calls.knock.quietAgain')
+						{current.blockedUntil
+							? t('calls.knock.blockedUntil', {
+									time: current.blockedUntil
+								})
 							: waited === null
 								? t('calls.knock.wantsIn')
 								: waited < KNOCK_NUDGE_AFTER_MS
@@ -385,6 +423,19 @@ export const CallKnockNotice = ({
 					mx: -1
 				}}
 			>
+				{onMute && (
+					<Button
+						variant="text"
+						startIcon={<VolumeOffIcon aria-hidden />}
+						onClick={() => onMute(current.id)}
+						aria-pressed={Boolean(current.muted)}
+						aria-describedby={nameId}
+						sx={textAction}
+						data-testid="call-knock-mute"
+					>
+						{t('calls.knock.mute')}
+					</Button>
+				)}
 				{several && (
 					<Button
 						variant="text"
@@ -409,9 +460,22 @@ export const CallKnockNotice = ({
 				>
 					<Button
 						variant="text"
-						onClick={guard(() => onDecline(current.id), isBusy)}
+						onClick={guard(() => {
+							if (!declinePreference) {
+								onDecline(current.id);
+								return;
+							}
+							setMessage(declinePreference.message);
+							setChoice(declinePreference.choice);
+							setDeclining(current.id);
+						}, isBusy)}
 						aria-describedby={nameId}
 						aria-disabled={isBusy || undefined}
+						aria-expanded={
+							declinePreference
+								? declining === current.id
+								: undefined
+						}
 						sx={textAction}
 						data-testid="call-knock-decline"
 					>
@@ -437,6 +501,90 @@ export const CallKnockNotice = ({
 					</Button>
 				</Box>
 			</Box>
+			{declinePreference && declining === current.id && (
+				<Box
+					component="fieldset"
+					aria-label={t('calls.knock.declineArea')}
+					data-testid="call-knock-decline-area"
+					sx={{
+						display: 'flex',
+						flexDirection: 'column',
+						gap: 1.5,
+						mt: 1.5,
+						mx: 0,
+						mb: 0,
+						p: 0,
+						border: 0,
+						minWidth: 0
+					}}
+				>
+					<TextField
+						label={t('calls.knock.messageLabel')}
+						placeholder={t('calls.knock.messagePlaceholder')}
+						value={message}
+						onChange={(event) => setMessage(event.target.value)}
+						multiline
+						minRows={2}
+						size="small"
+						fullWidth
+						helperText={t('calls.knock.messageHint')}
+					/>
+					<OptionStepper<QuietChoice>
+						label={t('calls.knock.quietLabel')}
+						hint={t('calls.knock.quietHint')}
+						value={choice}
+						options={QUIET_CHOICES}
+						format={quietLabel}
+						step={stepQuietChoice}
+						lessLabel={t('calls.knock.quietLess')}
+						moreLabel={t('calls.knock.quietMore')}
+						onChange={setChoice}
+						custom={{
+							label: t('calls.knock.quietCustom'),
+							parse: (text) => {
+								const minutes = Number(text);
+								return Number.isInteger(minutes) && minutes > 0
+									? minutes
+									: null;
+							}
+						}}
+						fieldTestId="call-knock-quiet-value"
+					/>
+					<Box
+						sx={{
+							display: 'flex',
+							flexWrap: 'wrap',
+							justifyContent: 'flex-end',
+							gap: 0.5,
+							mx: -1
+						}}
+					>
+						<Button
+							variant="text"
+							onClick={() => setDeclining(null)}
+							sx={textAction}
+							data-testid="call-knock-decline-cancel"
+						>
+							{t('calls.knock.declineCancel')}
+						</Button>
+						<Button
+							variant="text"
+							onClick={guard(() => {
+								onDecline(current.id, {
+									message: message.trim(),
+									choice
+								});
+								setDeclining(null);
+							}, isBusy)}
+							aria-disabled={isBusy || undefined}
+							sx={filledAction}
+							data-testid="call-knock-decline-confirm"
+						>
+							{t('calls.knock.declineConfirm')}
+						</Button>
+					</Box>
+				</Box>
+			)}
 		</Box>
 	);
 };
