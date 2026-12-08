@@ -493,8 +493,18 @@ export const TopicSelection: FC<
 
 		if (hasGroupedTopic || hasListedTopic) {
 			setDisabledNextButton(false);
+		} else if (mode === 'main' && topics) {
+			setDisabledNextButton(true);
 		}
-	}, [multiple, setDisabledNextButton, value, topicGroups, listView, topics]);
+	}, [
+		multiple,
+		mode,
+		setDisabledNextButton,
+		value,
+		topicGroups,
+		listView,
+		topics
+	]);
 
 	useEffect(() => {
 		setListView(

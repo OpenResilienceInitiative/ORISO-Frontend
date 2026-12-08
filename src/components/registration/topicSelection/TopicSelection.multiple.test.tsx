@@ -178,4 +178,16 @@ describe('the topic screens of a registration that ticks several topics', () => 
 			expect.objectContaining({ mainTopic: GAMBLING })
 		);
 	});
+
+	it('keeps Weiter disabled until a main topic is chosen', async () => {
+		const { setDisabledNextButton } = renderStep(MainTopicSelection, {
+			topicIds: [1, 2]
+		});
+		await screen.findAllByRole('radio');
+		expect(setDisabledNextButton).toHaveBeenLastCalledWith(true);
+		fireEvent.click(screen.getByRole('radio', { name: /Alkohol/ }));
+		await waitFor(() =>
+			expect(setDisabledNextButton).toHaveBeenLastCalledWith(false)
+		);
+	});
 });
