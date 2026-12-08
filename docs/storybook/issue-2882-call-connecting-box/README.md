@@ -23,6 +23,11 @@ Storybook, local only, `components-call-groupcallwidget--*`, taken with
       runs, fades out once the widget is `ready`, and then leaves the DOM;
     - with `invitationPending` the address is held back until the invitation
       is out (#2864 b).
+- While the invitation is still on its way, the loader's drawing stands still
+  (`paused`). A screenshot cannot show stillness: the story
+  `FEEDBACK/Loading › Paused` checks that its canvas does not change over
+  600 ms, and `src/components/app/Loading.paused.test.tsx` that a paused
+  loader asks for no animation frames and draws on once released.
 - Live timing (flashes, the ring time at 1x and 4x CPU) is measured on Dev
   with this build served through request routing and recorded in the PR,
   not in these images.
