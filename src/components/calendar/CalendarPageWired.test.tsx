@@ -410,6 +410,39 @@ describe('CalendarPageWired', () => {
 		);
 	});
 
+	it('finishes the create once the appointment is stored, without waiting for the chat notice', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		await waitFor(() => expect(props.conversations).toHaveLength(1));
+		// The encrypted notice can take seconds; here it never finishes.
+		sendNotice.mockImplementationOnce(() => new Promise<void>(() => {}));
+		const start = new Date('2026-11-17T09:00:00Z');
+		const end = new Date('2026-11-17T10:00:00Z');
+		let created: unknown;
+		await act(async () => {
+			created = await Promise.race([
+				Promise.resolve(
+					props.onCreate?.([
+						{
+							type: 'appointment',
+							start,
+							end,
+							kind: 'video',
+							sessionId: 4401
+						}
+					])
+				).then(() => 'stored'),
+				new Promise((resolve) =>
+					setTimeout(() => resolve('waiting'), 50)
+				)
+			]);
+		});
+		expect(created).toBe('stored');
+		expect(sendNotice).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: 'created', sessionId: 4401 })
+		);
+	});
+
 	it('posts a changed slot to the resulting team room only after the update succeeds', async () => {
 		render(<CalendarPageWired />);
 		await showWeek();
