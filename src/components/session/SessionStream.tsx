@@ -56,6 +56,7 @@ import { ReactComponent as CheckIcon } from '../../resources/img/illustrations/c
 import { takeSelfLeave } from '../groupChat/selfLeaveGuard';
 import { ReactComponent as XIcon } from '../../resources/img/illustrations/x.svg';
 import './session.styles';
+import { ClientEvent, SyncState } from 'matrix-js-sdk';
 import useUpdatingRef from '../../hooks/useUpdatingRef';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1376,12 +1377,12 @@ export const SessionStream = ({
 		// Without a live sync no typing change can arrive, so what is shown
 		// would freeze: show nobody until sync is back.
 		const isSyncHealthy = () => {
-			const state = (matrixClient as any).getSyncState?.();
+			const state = matrixClient.getSyncState?.();
 			return (
 				!state ||
-				state === 'PREPARED' ||
-				state === 'SYNCING' ||
-				state === 'CATCHUP'
+				state === SyncState.Prepared ||
+				state === SyncState.Syncing ||
+				state === SyncState.Catchup
 			);
 		};
 		const updateMatrixTypingUsers = () => {
@@ -1443,10 +1444,13 @@ export const SessionStream = ({
 		(matrixClient as any).on('RoomMember.typing', handleRoomMemberTyping);
 		// The SDK emits SYNCING after every sync response; only a change of
 		// state matters here, so the view does not re-render on each one.
-		const handleSyncStateChange = (state: string, prevState: string) => {
+		const handleSyncStateChange = (
+			state: SyncState,
+			prevState: SyncState | null
+		) => {
 			if (state !== prevState) updateMatrixTypingUsers();
 		};
-		(matrixClient as any).on('sync', handleSyncStateChange);
+		matrixClient.on(ClientEvent.Sync, handleSyncStateChange);
 		updateMatrixTypingUsers();
 
 		return () => {
@@ -1454,7 +1458,7 @@ export const SessionStream = ({
 				'RoomMember.typing',
 				handleRoomMemberTyping
 			);
-			(matrixClient as any).off('sync', handleSyncStateChange);
+			matrixClient.off(ClientEvent.Sync, handleSyncStateChange);
 			setMatrixTypingUsers([]);
 		};
 		// matrixClientGeneration re-attaches after a token-refresh client swap.
