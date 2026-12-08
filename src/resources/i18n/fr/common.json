@@ -2878,6 +2878,8 @@
 			"unreadFilter": "Non lues",
 			"mentionsFilter": "Me mentionnant",
 			"openCalendar": "Ouvrir le calendrier",
+			"openAddonApp": "Ouvrir « {{title}} »",
+			"openAddon": "Ouvrir",
 			"next": "Notification suivante",
 			"cardMenu": "Actions de notification",
 			"markRead": "Marquer comme lu",

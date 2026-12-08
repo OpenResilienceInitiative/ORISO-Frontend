@@ -2902,6 +2902,8 @@
 			"unreadFilter": "Ungelesen",
 			"mentionsFilter": "Erwähnungen",
 			"openCalendar": "Zum Kalender",
+			"openAddonApp": "{{title}} öffnen",
+			"openAddon": "Öffnen",
 			"showPreview": "Chat-Vorschau anzeigen",
 			"showDetails": "Details anzeigen",
 			"next": "Nächste Benachrichtigung",

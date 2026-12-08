@@ -166,6 +166,22 @@ export interface EventActionParams {
 	/** ADDON_NOTIFICATION: plain-text title and text per locale, written by the add-on. */
 	addonTitle?: Record<string, string> | null;
 	addonText?: Record<string, string> | null;
+	/** ADDON_NOTIFICATION: the add-on's own buttons, at most two, instead of the default one. */
+	addonActions?: AddonNotificationAction[] | null;
+}
+
+/** One button of an add-on notification: its label per locale and where it leads. */
+export interface AddonNotificationAction {
+	label: Record<string, string>;
+	appId: string;
+	slot: string;
+	params: Record<string, string>;
+}
+
+/** A resolved add-on button: its label per locale and the in-app path it opens. */
+export interface AddonActionLink {
+	label: Record<string, string>;
+	path: string;
 }
 
 /**
@@ -193,7 +209,7 @@ export type EventActionTarget =
 	  }
 	// #876: opens the public status page in a new tab; never an in-app route.
 	| { kind: 'statusPage'; url: string | null }
-	| { kind: 'addon'; path: string | null }
+	| { kind: 'addon'; path: string | null; actions: AddonActionLink[] }
 	| { kind: 'none' };
 
 /**

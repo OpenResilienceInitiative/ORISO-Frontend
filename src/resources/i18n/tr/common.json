@@ -2878,6 +2878,8 @@
 			"unreadFilter": "Okunmamış",
 			"mentionsFilter": "Bahsedilenler",
 			"openCalendar": "Takvime git",
+			"openAddonApp": "{{title}} aç",
+			"openAddon": "Aç",
 			"next": "Sonraki bildirim",
 			"cardMenu": "Bildirim işlemleri",
 			"markRead": "Okundu olarak işaretle",

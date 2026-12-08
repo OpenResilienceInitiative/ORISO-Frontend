@@ -2852,6 +2852,8 @@
 			"unreadFilter": "ዘይተነበበ",
 			"mentionsFilter": "ዝተጠቕሱ",
 			"openCalendar": "ናብ ካላንደር",
+			"openAddonApp": "{{title}} ክፈት",
+			"openAddon": "ክፈት",
 			"next": "ቀጻሊ ሓበሬታ",
 			"cardMenu": "ናይ ሓበሬታ ተግባራት",
 			"markRead": "ከም ተነብበ ምልክት ግበር",

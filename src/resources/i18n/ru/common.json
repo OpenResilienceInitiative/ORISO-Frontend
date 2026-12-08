@@ -2889,6 +2889,8 @@
 			"unreadFilter": "Непрочитанные",
 			"mentionsFilter": "Упоминания",
 			"openCalendar": "Открыть календарь",
+			"openAddonApp": "Открыть «{{title}}»",
+			"openAddon": "Открыть",
 			"next": "Следующее уведомление",
 			"cardMenu": "Действия с уведомлением",
 			"markRead": "Отметить как прочитанное",

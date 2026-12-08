@@ -2878,6 +2878,8 @@
 			"unreadFilter": "Unread",
 			"mentionsFilter": "Mentions",
 			"openCalendar": "Open calendar",
+			"openAddonApp": "Open {{title}}",
+			"openAddon": "Open",
 			"showPreview": "Show conversation preview",
 			"showDetails": "Show details",
 			"next": "Next notification",

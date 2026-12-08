@@ -117,6 +117,12 @@ export interface AddonHostProps {
 	 */
 	api: (path: string, init?: RequestInit) => Promise<Response>;
 	navigate: (to: string) => void;
+	/**
+	 * Ids from the notification action that opened the app (contract section 1), e.g.
+	 * `{ reminder: '…', answer: 'yes' }`; empty otherwise. A new object arrives through `update`
+	 * each time an action opens the app again. Untrusted input: the person can edit the URL.
+	 */
+	params: Record<string, string>;
 	/** Shows a short message through the host's notifications. */
 	notify: (notice: AddonNotice) => void;
 }
