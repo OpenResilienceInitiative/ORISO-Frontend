@@ -546,6 +546,17 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse([]);
 	}
 
+	if (
+		url.pathname.startsWith('/service/users/journeys/') &&
+		method === 'GET'
+	) {
+		return storybookJsonResponse({
+			journeyId: null,
+			journey: null,
+			link: null
+		});
+	}
+
 	if (url.pathname === '/service/users/data') {
 		return storybookJsonResponse(mockUserData);
 	}
