@@ -767,13 +767,6 @@ class CallManager {
 				}
 			);
 
-			// B8 prototype: open the call window now. Element Call boots and
-			// joins the call room (whose binding and permissions exist since
-			// createRoom) while the call card and the invitation are written
-			// below; both still finish before the call is observed. Until now
-			// the window waited for both encrypted writes, about 8 s on Dev.
-			this.notifyListeners();
-
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
 			const outgoingCall = this.currentCall;
