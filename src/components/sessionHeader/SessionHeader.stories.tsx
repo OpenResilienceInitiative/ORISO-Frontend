@@ -48,6 +48,8 @@ import {
 import { RoomNextAppointment } from '../sessionsList/timeline/AppointmentSplitButton';
 import type { FutureEntry } from '../sessionsList/timeline/timelineModel';
 import { saveMenuEffects } from '../../features/menu-effects/useMenuEffects';
+import { ADDON_CONTRACT, AvailableAddon } from '../../addons/addonTypes';
+import { useAddonRegistryLoader } from '../../addons/addonRegistry';
 import './sessionHeader.styles.scss';
 
 const APP_ORISO_CHAT_HEADER_FIGMA_URL =
@@ -329,6 +331,9 @@ const storySessionSupervisors = ['bettina.b', 'kim', 'ali', 'jo'].map(
 /* FE#2494: the own calendar; a story with a supervisor appointment fills it. */
 let storyCalendarEntries: unknown[] = [];
 
+/* Add-on apps the registry stub offers; set by the add-on header stories. */
+let storyAddons: AvailableAddon[] = [];
+
 const jsonResponse = (body: unknown) =>
 	new Response(JSON.stringify(body), {
 		status: 200,
@@ -357,6 +362,12 @@ const installHeaderFetchMocks = () => {
 		// in the own calendar.
 		if (url.split('?')[0].endsWith('/service/users/calendar/entries')) {
 			return jsonResponse(storyCalendarEntries);
+		}
+		if (url.split('?')[0].endsWith('/service/addons/registry')) {
+			return jsonResponse({
+				contract: ADDON_CONTRACT,
+				addons: storyAddons
+			});
 		}
 		return previousFetch(input, init);
 	};
@@ -2324,5 +2335,120 @@ export const LongPersonTitle: Story = {
 			Number.parseFloat(getComputedStyle(visible).fontSize)
 		).toBeGreaterThanOrEqual(16);
 		expect(heading.title).toBe(heading.textContent);
+	}
+};
+
+const headerAddons: AvailableAddon[] = [
+	{
+		name: 'digisucht-tools',
+		version: '1.0.0',
+		entry: '/service/addons/digisucht-tools/ui/index.js',
+		apiBase: '/service/addons/digisucht-tools/api',
+		apps: [
+			{
+				id: 'tools',
+				title: { de: 'Tools', en: 'Tools' },
+				slots: ['consultant.session'],
+				badge: 1
+			},
+			{
+				id: 'documentation',
+				title: { de: 'Dokumentation', en: 'Documentation' },
+				slots: ['consultant.session'],
+				badge: 2
+			}
+		]
+	}
+];
+
+const WithHeaderAddons = ({ children }: { children: React.ReactNode }) => {
+	React.useState(() => {
+		storyAddons = headerAddons;
+		return null;
+	});
+	React.useEffect(
+		() => () => {
+			storyAddons = [];
+		},
+		[]
+	);
+	useAddonRegistryLoader(storyUserData.userId);
+	return <>{children}</>;
+};
+
+const renderHeaderWithAddons = () => (
+	<WithHeaderAddons>
+		{renderSessionHeader(mockActiveConversationWithParticipants())}
+	</WithHeaderAddons>
+);
+
+const visibleHeaderParts = (canvasElement: HTMLElement) =>
+	[
+		'[data-cy="session-header-participants"]',
+		'.sessionInfo__username h3',
+		'.sessionInfo__headerWrapper > .sessionMenu__wrapper'
+	]
+		.map((selector) => canvasElement.querySelector<HTMLElement>(selector))
+		.filter((part): part is HTMLElement => part !== null)
+		.map((part) => part.getBoundingClientRect())
+		.filter((rect) => rect.width > 0);
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
+
+/** Desktop: the counsellor's add-on apps are buttons in the header row. */
+export const AddonActionsInHeader: Story = {
+	globals: desktop1440Globals,
+	render: renderHeaderWithAddons,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByRole('button', { name: /Dokumentation/ })
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('[data-cy="session-menu-badge"]')
+		).toBeNull();
+	}
+};
+
+/**
+ * Phone: the add-on apps leave the header row for ⋮, which sums their badges;
+ * each row names its title and count and opens the app like the button.
+ */
+export const AddonActionsInMenuPhone: Story = {
+	globals: phone390Globals,
+	render: renderHeaderWithAddons,
+	play: async ({ canvasElement }) => {
+		const menuButton = canvasElement.querySelector<HTMLElement>('#iconV')!;
+		await waitFor(() =>
+			expect(menuButton.getAttribute('aria-label')).toMatch(
+				/Dokumentation/
+			)
+		);
+		await expect(canvasElement.querySelector('.addonActions')).toBeNull();
+		await expect(
+			menuButton.querySelector('[data-cy="session-menu-badge"]')
+		).toHaveTextContent('3');
+		const parts = visibleHeaderParts(canvasElement);
+		parts.forEach((part, index) =>
+			parts
+				.slice(index + 1)
+				.forEach((other) => expect(overlaps(part, other)).toBe(false))
+		);
+		await userEvent.click(menuButton);
+		const body = within(document.body);
+		const entry = await body.findByRole('button', {
+			name: /^Dokumentation/
+		});
+		await expect(entry).toHaveAttribute(
+			'data-addon-action',
+			'digisucht-tools/documentation'
+		);
+		await expect(
+			within(entry).getByRole('img', { name: /2/ })
+		).toBeVisible();
 	}
 };
