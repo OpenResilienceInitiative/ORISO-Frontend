@@ -1879,7 +1879,7 @@ describe('MatrixClientService', () => {
 		expect(sendTyping).toHaveBeenCalledWith(
 			'!room:example.org',
 			true,
-			30000
+			6000
 		);
 	});
 });
