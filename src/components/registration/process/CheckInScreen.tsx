@@ -64,7 +64,7 @@ export const CheckInScreen: FC<StepProps> = ({
 		(name, action) =>
 			setComplete((current) => {
 				const disabled =
-					typeof action === 'function'
+					action instanceof Function
 						? action(!current[name])
 						: action;
 				return current[name] === !disabled
@@ -83,7 +83,7 @@ export const CheckInScreen: FC<StepProps> = ({
 		(update: SetStateAction<Partial<RegistrationData>>) =>
 			onChange((current) => ({
 				...current,
-				...(typeof update === 'function' ? update(current) : update)
+				...(update instanceof Function ? update(current) : update)
 			})),
 		[onChange]
 	);

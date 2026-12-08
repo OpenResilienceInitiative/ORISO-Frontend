@@ -150,11 +150,10 @@ export const withMainTopicAsked = <
 ): S[] => {
 	if ((topicIds?.length ?? 0) > 1) return steps;
 	if (!steps.some((step) => step.name === MAIN_TOPIC_STEP)) return steps;
-	return steps
-		.filter((step) => step.name !== MAIN_TOPIC_STEP)
-		.map((step) =>
-			step.name === TOPIC_STEP
-				? { ...step, mandatoryFields: ['mainTopic'] }
-				: step
-		);
+	return steps.flatMap((step) => {
+		if (step.name === MAIN_TOPIC_STEP) return [];
+		if (step.name === TOPIC_STEP)
+			return [{ ...step, mandatoryFields: ['mainTopic'] }];
+		return [step];
+	});
 };

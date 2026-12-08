@@ -115,8 +115,6 @@ export const JourneyQuestionPager = ({
 	const pages = pagesFor(answers);
 	const [index, setIndex] = useState(0);
 	const timer = useRef<number | undefined>(undefined);
-	const pageCount = useRef(pages.length);
-	pageCount.current = pages.length;
 	const touchStart = useRef<number | undefined>(undefined);
 	// A new step is a new questionnaire. Reset during render so the first paint
 	// is question 1, and cancel a one-tap move still waiting from the last step.
@@ -152,7 +150,8 @@ export const JourneyQuestionPager = ({
 			(next.questions[page.item.id]?.choices ?? []).includes(
 				OTHER_OPTION
 			);
-		const lastAfter = index >= pagesFor(next).length - 1;
+		const lastIndexAfter = pagesFor(next).length - 1;
+		const lastAfter = index >= lastIndexAfter;
 		if (
 			answersInOneTap(page) &&
 			!lastAfter &&
@@ -162,7 +161,7 @@ export const JourneyQuestionPager = ({
 			timer.current = window.setTimeout(
 				() =>
 					setIndex((current) =>
-						Math.min(current + 1, pageCount.current - 1)
+						Math.min(current + 1, lastIndexAfter)
 					),
 				ADVANCE_DELAY_MS
 			);

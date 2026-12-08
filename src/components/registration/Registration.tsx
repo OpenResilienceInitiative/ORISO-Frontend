@@ -643,21 +643,19 @@ export const Registration = () => {
 		}
 	}, [commitStepData, navigate, nextStepUrl, step]);
 
-	useEffect(() => {
-		if (!advanceFromTopic || stepsMatchTopic === false) return;
+	if (advanceFromTopic && advanceFromTopic !== step) {
 		setAdvanceFromTopic(undefined);
+	}
+	const topicStepToLeave =
+		stepsMatchTopic === false ? undefined : advanceFromTopic;
+	useEffect(() => {
+		if (!topicStepToLeave) return;
 		const at = availableSteps.findIndex(
-			(candidate) => candidate.name === advanceFromTopic
+			(candidate) => candidate.name === topicStepToLeave
 		);
 		const next = at < 0 ? undefined : availableSteps[at + 1]?.name;
 		if (next) navigate(makeStepUrl(next));
-	}, [
-		advanceFromTopic,
-		stepsMatchTopic,
-		availableSteps,
-		navigate,
-		makeStepUrl
-	]);
+	}, [topicStepToLeave, availableSteps, navigate, makeStepUrl]);
 
 	const onPrevClick = useCallback(() => {
 		commitStepData();
@@ -1095,6 +1093,7 @@ export const Registration = () => {
 						availableSteps.some(
 							({ name }) => name === AGENCY_STEP
 						) &&
+						error instanceof Response &&
 						(await isCentreRefusal(error))
 					) {
 						updateRegistrationData({

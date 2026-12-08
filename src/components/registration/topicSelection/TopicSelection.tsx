@@ -455,24 +455,19 @@ export const TopicSelection: FC<
 		const keepsMainTopic =
 			storedMainTopicId !== undefined &&
 			tickedOnScreen.includes(storedMainTopicId);
-		onChange({
-			topicIds: tickedOnScreen,
-			...(only && only.id !== storedMainTopicId
-				? {
-						mainTopic: only,
-						topicGroupId: undefined,
-						topicIcon: undefined
-					}
-				: {}),
-			...(!only && !keepsMainTopic && storedMainTopicId !== undefined
-				? {
-						mainTopic: undefined,
-						mainTopicId: undefined,
-						topicGroupId: undefined,
-						topicIcon: undefined
-					}
-				: {})
-		});
+		const change: Partial<RegistrationData> = { topicIds: tickedOnScreen };
+		if (only && only.id !== storedMainTopicId) {
+			change.mainTopic = only;
+			change.topicGroupId = undefined;
+			change.topicIcon = undefined;
+		}
+		if (!only && !keepsMainTopic && storedMainTopicId !== undefined) {
+			change.mainTopic = undefined;
+			change.mainTopicId = undefined;
+			change.topicGroupId = undefined;
+			change.topicIcon = undefined;
+		}
+		onChange(change);
 	}, [
 		multiple,
 		onChange,
@@ -760,7 +755,7 @@ export const TopicSelection: FC<
 													topicOrder.indexOf(b.id)
 											: compareTopicsByDisplayName
 									)
-									.map((topic, index, sortedTopics) => (
+									.map((topic, index) => (
 										<TopicSelect
 											key={`${topic.id}`}
 											topics={topics}
@@ -1037,8 +1032,7 @@ export const TopicSelection: FC<
 														{topicGroup.topics.map(
 															(
 																placement,
-																index,
-																placements
+																index
 															) => (
 																<TopicSelect
 																	key={

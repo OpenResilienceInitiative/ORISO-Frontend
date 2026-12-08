@@ -1300,8 +1300,7 @@
 		"topicInstruction": "Wähle ein Thema aus.",
 		"topicEntry": {
 			"multipleTitle": "Welche Probleme liegen deiner Meinung nach vor?",
-			"mainTitle": "Welches dieser Problemfelder ist für dich aktuell am wichtigsten?",
-			"stepName": "Themen"
+			"mainTitle": "Welches dieser Problemfelder ist für dich aktuell am wichtigsten?"
 		},
 		"agency": {
 			"preselected": {

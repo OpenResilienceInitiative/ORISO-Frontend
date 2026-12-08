@@ -4,15 +4,14 @@ export const CENTRE_REFUSED_MESSAGE =
 
 export const CENTRE_REFUSED_STATE = { centreRefused: true } as const;
 
-export const isCentreRefusedState = (state: unknown) =>
-	typeof state === 'object' &&
-	state !== null &&
-	(state as { centreRefused?: unknown }).centreRefused === true;
+export const isCentreRefusedState = (
+	state: Partial<typeof CENTRE_REFUSED_STATE> | null | undefined
+) => state?.centreRefused === true;
 
-export const isCentreRefusal = async (error: unknown) => {
-	if (!(error instanceof Response) || error.status !== 400) return false;
+export const isCentreRefusal = async (response: Response) => {
+	if (response.status !== 400) return false;
 	try {
-		const body = await error.clone().json();
+		const body = await response.clone().json();
 		return body?.message === CENTRE_REFUSED_MESSAGE;
 	} catch {
 		return false;

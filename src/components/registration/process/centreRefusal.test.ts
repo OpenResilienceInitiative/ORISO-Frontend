@@ -36,7 +36,6 @@ describe('isCentreRefusal', () => {
 				)
 			)
 		).toBe(false);
-		expect(await isCentreRefusal(new Error('timeout'))).toBe(false);
 	});
 
 	it('leaves the body readable for later handlers', async () => {
@@ -53,6 +52,6 @@ describe('isCentreRefusedState', () => {
 	it('reads the navigation state the refusal leaves', () => {
 		expect(isCentreRefusedState(CENTRE_REFUSED_STATE)).toBe(true);
 		expect(isCentreRefusedState(null)).toBe(false);
-		expect(isCentreRefusedState({ centreRefused: 'yes' })).toBe(false);
+		expect(isCentreRefusedState({})).toBe(false);
 	});
 });

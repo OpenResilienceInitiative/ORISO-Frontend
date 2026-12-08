@@ -104,11 +104,9 @@ export const readJourneyHandover = (): JourneyHandover | null => {
 		const parsed: unknown = JSON.parse(
 			sessionStorage.getItem(KEY) ?? 'null'
 		);
-		return typeof parsed === 'object' &&
-			parsed !== null &&
-			!Array.isArray(parsed)
-			? (parsed as JourneyHandover)
-			: null;
+		if (!(parsed instanceof Object) || Array.isArray(parsed)) return null;
+		// SAFETY: only rememberJourneyHandover writes this key, with a serialised JourneyHandover.
+		return parsed as JourneyHandover;
 	} catch {
 		return null;
 	}
