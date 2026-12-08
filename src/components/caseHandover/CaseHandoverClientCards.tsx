@@ -24,6 +24,7 @@ import {
 	CarimatMessageBubble
 } from '../carimat/CarimatMessageFrame';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { ChatSystemMessageCard } from '../message/ChatSystemMessageCard';
 import { Switch } from '../Switch';
 import { CaseHandoverAlwaysAskConfirmDialog } from './CaseHandoverAlwaysAskConfirmDialog';
 import '../message/message.styles.scss';
@@ -283,6 +284,18 @@ interface CaseHandoverConsentCardProps {
 	 * default. Either way the switch must follow the click, never snap back.
 	 */
 	consentGranted?: boolean;
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a Teamberatung colleague asks to take
+	 * the case over: "Neue:r Berater:in möchte Ihren Fall übernehmen".
+	 */
+	takeover?: boolean;
+	/**
+	 * OPT_OUT: saves the standing rule "ask before every access". When given,
+	 * the objection popup offers it as an unticked option and calls this only
+	 * when it was ticked and the objection confirmed (product owner, 2 Dec
+	 * 2026). Omit it when there is no rule to save.
+	 */
+	onAlwaysAskInFuture?: () => void;
 }
 
 /** Client-side continuation for a handover request that requires explicit consent. */
@@ -299,7 +312,9 @@ export const CaseHandoverConsentCard = ({
 	auditOutcome,
 	futurePreference,
 	futurePreferenceInDialog,
-	onSetupNotifications
+	onSetupNotifications,
+	takeover = false,
+	onAlwaysAskInFuture
 }: CaseHandoverConsentCardProps) => {
 	const { t: translate } = useTranslation();
 	const isOptOut = mode === 'OPT_OUT';
@@ -347,133 +362,158 @@ export const CaseHandoverConsentCard = ({
 		? translate('caseHandover.consent.info.noticeTitle')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.title')
-			: translate('caseHandover.consent.title');
+			: takeover
+				? translate('caseHandover.consent.takeover.title')
+				: translate('caseHandover.consent.title');
 	const messageCopy = isInformational
 		? translate('caseHandover.consent.info.noticeCopy')
 		: isOptOut
 			? translate('caseHandover.consent.optOut.prompt')
-			: translate('caseHandover.consent.copy');
+			: takeover
+				? translate('caseHandover.consent.takeover.copy')
+				: translate('caseHandover.consent.copy');
 
 	const assistant = useAssistantIdentity();
+	const messageBody = (
+		<>
+			<div className="caseHandoverMessage__intro">
+				<p className="caseHandoverMessage__introCopy">{messageCopy}</p>
+			</div>
+			{isResolved ? (
+				<p role="status">
+					{translate(
+						auditOutcome === 'CLIENT_OPTOUT_DECLINED_AFTER_TAKEOVER'
+							? 'caseHandover.consent.info.takeoverContinues'
+							: status === 'GRANTED'
+								? 'caseHandover.consent.info.granted'
+								: isWithdrawnAccessRequest({
+											status,
+											auditOutcome
+									  })
+									? 'caseHandover.consent.info.requestWithdrawn'
+									: 'caseHandover.consent.info.closed'
+					)}
+				</p>
+			) : isInformational ? null : isOptOut ? (
+				<>
+					<div className="caseHandoverMessage__optOutSwitch">
+						<span>
+							{translate(
+								'caseHandover.consent.optOut.switchLabel'
+							)}
+						</span>
+						<Switch
+							checked={isConsentGranted}
+							disabled={isSubmitting}
+							aria-label={translate(
+								'caseHandover.consent.optOut.switchLabel'
+							)}
+							onChange={handleConsentChange}
+						/>
+					</div>
+				</>
+			) : (
+				<>
+					{/*
+					 * The pair is the shared design-system button group (Figma
+					 * 9596-35524), not two loose controls. Wide messages use the
+					 * primary/secondary event colours; narrow messages keep the same
+					 * controls and switch them to the stacked outline presentation.
+					 *
+					 * `ButtonGroup` puts the native `disabled` attribute on each
+					 * item, so while the decision is in flight both controls really
+					 * do leave the tab order instead of only looking greyed out.
+					 */}
+					<ButtonGroup
+						className="caseHandoverMessage__actions"
+						alignment="horizontal-flex"
+						ariaLabel={messageTitle}
+						testingAttribute="case-handover-consent-actions"
+						items={[
+							{
+								id: 'caseHandoverConsentApprove',
+								label: translate(
+									takeover
+										? 'caseHandover.consent.takeover.approve'
+										: 'caseHandover.consent.approve'
+								),
+								variant: 'primary',
+								icon: <CheckIcon />,
+								disabled: isSubmitting,
+								onClick: onApprove,
+								testingAttribute:
+									'case-handover-consent-approve'
+							},
+							{
+								id: 'caseHandoverConsentDecline',
+								label: translate(
+									takeover
+										? 'caseHandover.consent.takeover.decline'
+										: 'caseHandover.consent.decline'
+								),
+								variant: 'tonal',
+								icon: <CloseIcon />,
+								disabled: isSubmitting,
+								onClick: onDecline,
+								testingAttribute:
+									'case-handover-consent-decline'
+							}
+						]}
+					/>
+				</>
+			)}
+			{/* Opt-out: one switch only; the standing rule is offered in
+				    the objection popup (product owner, 2 Dec 2026). */}
+			{!isOptOut && futurePreference}
+			<button
+				type="button"
+				className="caseHandoverMessage__more"
+				onClick={() => setInfoOpen(true)}
+				aria-haspopup="dialog"
+			>
+				{translate('caseHandover.consent.info.more')}
+			</button>
+			{error && (
+				<p className="caseHandoverMessage__error" role="alert">
+					{error}
+				</p>
+			)}
+		</>
+	);
 	return (
 		<>
-			<CaseHandoverSystemMessageCard
-				topic={messageTitle}
-				topicIcon={
-					<CaseHandoverTopicIcon aria-hidden focusable="false" />
-				}
-				className={clsx(
-					'caseHandoverInlineConsent',
-					!isOptOut && 'caseHandoverInlineConsent--choice'
-				)}
-				testingAttribute="case-handover-inline-consent"
-				title={assistant.name}
-				subtitle={translate('caseHandover.consent.senderRole')}
-				timestamp={timestamp}
-			>
-				<div className="caseHandoverMessage__intro">
-					<p className="caseHandoverMessage__introCopy">
-						{messageCopy}
-					</p>
-				</div>
-				{isResolved ? (
-					<p role="status">
-						{translate(
-							auditOutcome ===
-								'CLIENT_OPTOUT_DECLINED_AFTER_TAKEOVER'
-								? 'caseHandover.consent.info.takeoverContinues'
-								: status === 'GRANTED'
-									? 'caseHandover.consent.info.granted'
-									: isWithdrawnAccessRequest({
-												status,
-												auditOutcome
-										  })
-										? 'caseHandover.consent.info.requestWithdrawn'
-										: 'caseHandover.consent.info.closed'
-						)}
-					</p>
-				) : isInformational ? null : isOptOut ? (
-					<>
-						<div className="caseHandoverMessage__optOutSwitch">
-							<span>
-								{translate(
-									'caseHandover.consent.optOut.switchLabel'
-								)}
-							</span>
-							<Switch
-								checked={isConsentGranted}
-								disabled={isSubmitting}
-								aria-label={translate(
-									'caseHandover.consent.optOut.switchLabel'
-								)}
-								onChange={handleConsentChange}
-							/>
-						</div>
-					</>
-				) : (
-					<>
-						{/*
-						 * The pair is the shared design-system button group (Figma
-						 * 9596-35524), not two loose controls. Wide messages use the
-						 * primary/secondary event colours; narrow messages keep the same
-						 * controls and switch them to the stacked outline presentation.
-						 *
-						 * `ButtonGroup` puts the native `disabled` attribute on each
-						 * item, so while the decision is in flight both controls really
-						 * do leave the tab order instead of only looking greyed out.
-						 */}
-						<ButtonGroup
-							className="caseHandoverMessage__actions"
-							alignment="horizontal-flex"
-							ariaLabel={messageTitle}
-							testingAttribute="case-handover-consent-actions"
-							items={[
-								{
-									id: 'caseHandoverConsentApprove',
-									label: translate(
-										'caseHandover.consent.approve'
-									),
-									variant: 'primary',
-									icon: <CheckIcon />,
-									disabled: isSubmitting,
-									onClick: onApprove,
-									testingAttribute:
-										'case-handover-consent-approve'
-								},
-								{
-									id: 'caseHandoverConsentDecline',
-									label: translate(
-										'caseHandover.consent.decline'
-									),
-									variant: 'tonal',
-									icon: <CloseIcon />,
-									disabled: isSubmitting,
-									onClick: onDecline,
-									testingAttribute:
-										'case-handover-consent-decline'
-								}
-							]}
-						/>
-					</>
-				)}
-				{futurePreference}
-				<button
-					type="button"
-					className="caseHandoverMessage__more"
-					onClick={() => setInfoOpen(true)}
-					aria-haspopup="dialog"
+			{isOptOut ? (
+				/* A platform notice, not the chatbot (AGENTS.md "Notices in a
+				   chat"; product owner, 2 Dec 2026): the round-info-icon card,
+				   title = what happened, the payload in the bubble. */
+				<ChatSystemMessageCard
+					title={messageTitle}
+					timestamp={timestamp}
+					testId="case-handover-inline-consent"
 				>
-					{translate('caseHandover.consent.info.more')}
-				</button>
-				{error && (
-					<p className="caseHandoverMessage__error" role="alert">
-						{error}
-					</p>
-				)}
-			</CaseHandoverSystemMessageCard>
+					<CaseHandoverSystemMessageBody>
+						{messageBody}
+					</CaseHandoverSystemMessageBody>
+				</ChatSystemMessageCard>
+			) : (
+				<CaseHandoverSystemMessageCard
+					topic={messageTitle}
+					topicIcon={
+						<CaseHandoverTopicIcon aria-hidden focusable="false" />
+					}
+					className="caseHandoverInlineConsent caseHandoverInlineConsent--choice"
+					testingAttribute="case-handover-inline-consent"
+					title={assistant.name}
+					subtitle={translate('caseHandover.consent.senderRole')}
+					timestamp={timestamp}
+				>
+					{messageBody}
+				</CaseHandoverSystemMessageCard>
+			)}
 			<CaseHandoverInfoDialog
 				open={infoOpen}
 				mode={mode}
+				takeover={takeover}
 				onClose={() => setInfoOpen(false)}
 				onSetupNotifications={onSetupNotifications}
 			>
@@ -485,11 +525,13 @@ export const CaseHandoverConsentCard = ({
 					scope="thisRequest"
 					// A request settled meanwhile needs no decision (no false error).
 					open={confirmingOff && !isResolved}
+					offerAlwaysAsk={!!onAlwaysAskInFuture}
 					onCancel={() => setConfirmingOffFor(undefined)}
-					onConfirm={() => {
+					onConfirm={({ alwaysAsk }) => {
 						setConfirmingOffFor(undefined);
 						if (confirmingOff && !isResolved) {
 							applyConsentChange(false);
+							if (alwaysAsk) onAlwaysAskInFuture?.();
 						}
 					}}
 				/>
@@ -502,12 +544,14 @@ export const CaseHandoverConsentCard = ({
 export const CaseHandoverInfoDialog = ({
 	open,
 	mode,
+	takeover = false,
 	onClose,
 	onSetupNotifications,
 	children
 }: {
 	open: boolean;
 	mode: 'OPT_IN' | 'OPT_OUT' | 'NONE';
+	takeover?: boolean;
 	onClose: () => void;
 	onSetupNotifications?: () => void;
 	children?: React.ReactNode;
@@ -555,7 +599,13 @@ export const CaseHandoverInfoDialog = ({
 					<h3>
 						{translate('caseHandover.consent.info.choiceTitle')}
 					</h3>
-					<p>{translate(`caseHandover.consent.info.${mode}`)}</p>
+					<p>
+						{translate(
+							takeover
+								? 'caseHandover.consent.info.takeover'
+								: `caseHandover.consent.info.${mode}`
+						)}
+					</p>
 				</section>
 				<section>
 					<ProtectedAccessIcon aria-hidden focusable="false" />

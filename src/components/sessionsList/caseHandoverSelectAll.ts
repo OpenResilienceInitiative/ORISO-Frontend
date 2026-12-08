@@ -3,6 +3,7 @@ import type {
 	SessionUserInterface
 } from '../../globalState/interfaces';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
+import { searchTermsOf } from './selectionSearchQuery';
 
 /**
  * Batch case handover, the select button's menu (Frank, 2 Dec 2026): after an
@@ -107,7 +108,10 @@ export const caseHandoverMatchedRole = (
 	]);
 	if (askerPicked) return 'asker';
 	if (counsellorPicked) return 'counsellor';
-	const query = search.query?.trim().toLowerCase();
+	// FE#2718: a refined search is about the term added last.
+	const query = searchTermsOf(search.query ?? '')
+		.at(-1)
+		?.toLowerCase();
 	if (!query) return 'asker';
 	const nameOf = (kind: CaseHandoverPersonKind) =>
 		caseHandoverPersonOf(session, kind)?.name.toLowerCase() ?? '';

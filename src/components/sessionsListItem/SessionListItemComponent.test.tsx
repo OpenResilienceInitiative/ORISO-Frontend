@@ -789,6 +789,21 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.queryByTestId('supervision-badge')).toBeNull();
 	});
 
+	/* Frank (2 Dec 2026): the eye says "you do not see this", quietly in
+	   grey from the theme, not in a fixed red. */
+	it('draws the silent-member eye in the theme grey, not a fixed red', async () => {
+		renderItem(makeSession(), makeUserData(ME));
+		await nextTick();
+		const mark = screen
+			.getByTestId('silent-member-eye')
+			.closest('[role="img"]') as HTMLElement;
+		expect(mark.className).toContain('sessionsListItem__silentMemberEye');
+		// No inline colour at all: jsdom serialises `#fde8e8` as
+		// `rgb(253, 232, 232)`, so a hex match could never catch the old red.
+		// The colour comes from the class (theme tokens) only.
+		expect(mark.hasAttribute('style')).toBe(false);
+	});
+
 	/* Frank (2 Dec 2026): a locked case found for handover is an ordinary card
 	   with the person's avatar. Shazia on #2708: only that card — a case the
 	   counsellor can already read keeps its eye in the same selection list. */
@@ -798,6 +813,48 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		});
 		await nextTick();
 		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
+	});
+
+	/* FE#2716: the appointment in the Mail row starts at the card edge and
+	   sits half the gap above the select row — only on a found case in
+	   selection mode, never on an ordinary card or the single-case action. */
+	describe('appointment in the Mail row (FE#2716)', () => {
+		const appointmentAction = () => (
+			<button type="button">Di 8. Dez 10:00</button>
+		);
+		const rowClass = 'sessionsListItem--appointmentInMailRow';
+		const hasRowClass = (container: HTMLElement) =>
+			container.querySelector(`.${rowClass}`) !== null;
+
+		it('is set on a found case in selection mode with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { caseHandoverBatchMode: true, appointmentAction }
+			});
+			await waitFor(() => expect(hasRowClass(container)).toBe(true));
+			expect(
+				container.querySelector(
+					`.${rowClass} [data-cy="session-card-preview-appointment"]`
+				)
+			).not.toBeNull();
+		});
+
+		it('is not set on an ordinary card with an appointment', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(), {
+				cardProps: { appointmentAction }
+			});
+			await nextTick();
+			expect(hasRowClass(container)).toBe(false);
+		});
+
+		it('is not set when the case shows its handover action outside selection mode', async () => {
+			const { container } = renderItem(makeSession(), makeUserData(ME), {
+				cardProps: { appointmentAction }
+			});
+			expect(
+				await screen.findByTestId('case-handover-action')
+			).toBeTruthy();
+			expect(hasRowClass(container)).toBe(false);
+		});
 	});
 
 	it('in selection mode a case the counsellor can already read keeps the eye', async () => {
@@ -1356,6 +1413,75 @@ describe('SessionListItemComponent — group card topic chip (#1913)', () => {
 			makeGroupSession({ topic: 'Teamrunde', repetitive: false })
 		);
 		expect(chip(container)).toBeNull();
+	});
+});
+
+describe('SessionListItemComponent: a circle that is over', () => {
+	const HOUR = 3_600_000;
+	const circle = (
+		startOffsetMs: number,
+		item: Record<string, unknown> = {},
+		session: Record<string, unknown> = {}
+	) => {
+		const base = makeGroupSession({ topic: 'Schulden', ...session });
+		return {
+			...base,
+			item: {
+				...base.item,
+				conversationType: 'SELF_HELP',
+				startDateWithTime: new Date(
+					Date.now() + startOffsetMs
+				).toISOString(),
+				duration: 60,
+				...item
+			}
+		};
+	};
+	const mark = () => screen.queryByTestId('group-circle-ended');
+
+	it('marks a one-off circle whose time is up, and keeps the row', () => {
+		renderItem(circle(-2 * HOUR));
+		expect(mark()?.textContent).toBe('groupChat.listItem.endedLabel');
+		expect(
+			document.querySelector('[data-cy="session-list-item"]')
+		).not.toBeNull();
+	});
+
+	it('leaves a circle alone that is still inside its time', () => {
+		renderItem(circle(-HOUR / 2));
+		expect(mark()).toBeNull();
+	});
+
+	it('leaves a circle alone that the moderator keeps open past the end', () => {
+		renderItem(circle(-2 * HOUR, {}, { active: true }));
+		expect(mark()).toBeNull();
+	});
+
+	it('waits for the last date of a series', () => {
+		const series = {
+			repetitive: true,
+			chatInterval: 'WEEKLY',
+			repeatCount: 3
+		};
+		// Began 8 days ago: the third date is still ahead.
+		renderItem(circle(-8 * 24 * HOUR, series));
+		expect(mark()).toBeNull();
+		cleanup();
+		// Began 15 days ago: the third date ended yesterday.
+		renderItem(circle(-15 * 24 * HOUR, series));
+		expect(mark()).not.toBeNull();
+	});
+
+	it('stays quiet while the timeline still shows a date for the room', () => {
+		renderItem(circle(-2 * HOUR), makeUserData(), {
+			cardProps: { upcomingAppointment: 'Fr 11. Dez 18:00' }
+		});
+		expect(mark()).toBeNull();
+	});
+
+	it('never marks an Interna group', () => {
+		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
+		expect(mark()).toBeNull();
 	});
 });
 

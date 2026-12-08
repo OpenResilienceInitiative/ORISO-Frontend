@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
 import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api';
+import { KEY_BACKUP_ACTIVATION_TIMEOUT_MS } from './matrixKeyBackupActivation';
 import {
 	bindDraftCryptographyClient,
 	DRAFT_KEY_SECRET,
@@ -442,6 +443,54 @@ describe('matrixKeyBackupService (#437)', () => {
 			expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled();
 			expect(crypto.importSecretsBundle).toHaveBeenCalled();
 			expect(crypto.crossSignDevice).toHaveBeenCalled();
+		});
+
+		/* #2710 gap 4: without an active backup the SDK neither backs up the
+		   keys this new device receives nor fetches a missing key from the
+		   backup on demand, until the next reload. */
+		it('restores the backup even when the activation check never settles (#2710)', async () => {
+			vi.useFakeTimers();
+			try {
+				const crypto = buildCrypto({
+					getKeyBackupInfo: vi.fn(
+						() => new Promise<never>(() => undefined)
+					)
+				});
+
+				const recovery = recoverWithKey(
+					buildClient(crypto),
+					VALID_ENCODED_KEY
+				);
+				await vi.advanceTimersByTimeAsync(
+					KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+				);
+				await recovery;
+
+				expect(crypto.restoreKeyBackup).toHaveBeenCalled();
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
+		it('activates the key backup on this device right after loading its key (#2710)', async () => {
+			let active: string | null = null;
+			const crypto = buildCrypto({
+				getActiveSessionBackupVersion: vi.fn(async () => active),
+				checkKeyBackupAndEnable: vi.fn(async () => {
+					active = '3';
+					return null;
+				})
+			});
+
+			await recoverWithKey(buildClient(crypto), VALID_ENCODED_KEY);
+
+			expect(crypto.checkKeyBackupAndEnable).toHaveBeenCalled();
+			expect(
+				crypto.loadSessionBackupPrivateKeyFromSecretStorage.mock
+					.invocationCallOrder[0]
+			).toBeLessThan(
+				crypto.checkKeyBackupAndEnable.mock.invocationCallOrder[0]
+			);
 		});
 
 		/* FE#2637 (B3): keys sent while a counsellor had no running device

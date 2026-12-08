@@ -18,10 +18,15 @@ import { createSupervisionPeopleSource } from '../managePeople/supervisionPeople
 import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
-import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { finishLiveChat } from '../session/finishLiveChat';
+import {
+	enterRunningLiveChat,
+	leaveRunningLiveChat,
+	markLiveChatEnded
+} from '../session/liveChatLeave';
+import { liveChatGuestName } from '../session/runningLiveChat';
+import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
-import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	apiGetSessionSupervisors,
 	SessionSupervisor
@@ -31,8 +36,7 @@ import { ConversationAppointmentSlot } from '../sessionsList/timeline/Conversati
 import { ConversationNewLinkAction } from '../directInvitation/ConversationNewLinkAction';
 import {
 	NotificationsContext,
-	NOTIFICATION_TYPE_SUCCESS,
-	NOTIFICATION_TYPE_ERROR
+	NOTIFICATION_TYPE_SUCCESS
 } from '../../globalState';
 import {
 	AUTHORITIES,
@@ -52,6 +56,7 @@ import {
 import {
 	STATUS_ENQUIRY,
 	STATUS_ACTIVE,
+	STATUS_FINISHED,
 	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -65,7 +70,6 @@ import { SessionMenu } from '../sessionMenu/SessionMenu';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
-	finishAnonymousChatSuccessOverlayItem,
 	finishAnonymousChatConsultantSecurityOverlayItem,
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
@@ -117,7 +121,7 @@ import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { notifyPracticeSupervisorsChanged } from '../../practice';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import {
 	ChatroomConversationIconType,
 	ChatroomMainInteractionIcon
@@ -182,6 +186,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
+	 * takes it over from the "+" menu; the advice seeker must agree first.
+	 */
+	teamTakeover?: { pending: boolean; onRequest: () => void };
 }
 
 type SupervisorSnapshot = {
@@ -277,16 +286,29 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.consultant?.id &&
 		activeSession.consultant.id !== userData.userId;
 
-	// State for delete account button
-	const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-	const [isAccountDeleted, setIsAccountDeleted] = useState(false);
+	/*
+	 * The header stays mounted when the counsellor moves from one live chat
+	 * to the next, so "finished", "finishing" and "deleted" are kept per
+	 * session id. As plain booleans they carried over: after ending the first
+	 * guest's chat, "Chat beenden" was gone for every following guest
+	 * (Staging demo, Dec 2026).
+	 */
+	const headerSessionId = activeSession.item?.id ?? null;
 
 	// State for anonymous asker end-chat flow
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
 	const [endChatOverlayItem, setEndChatOverlayItem] =
 		useState<OverlayItem | null>(null);
-	const [isFinishingChat, setIsFinishingChat] = useState(false);
-	const [isChatFinished, setIsChatFinished] = useState(false);
+	const [finishingChatSessionId, setFinishingChatSessionId] = useState<
+		number | null
+	>(null);
+	const [finishedChatSessionId, setFinishedChatSessionId] = useState<
+		number | null
+	>(null);
+	const isFinishingChat =
+		headerSessionId !== null && finishingChatSessionId === headerSessionId;
+	const isChatFinished =
+		headerSessionId !== null && finishedChatSessionId === headerSessionId;
 
 	// State for supervisor management
 	const currentSupervisorSessionId = activeSession.item.id ?? null;
@@ -352,6 +374,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return `${location.pathname}${stripChannelParams(query ? `?${query}` : '')}`;
 	};
 	const { type, path: listPath } = useContext(SessionTypeContext);
+	/* "Beratung übergeben": the owner of a 1:1 case outside Teamberatung
+	   (FE#2250, FE#2494 *4). Shared by the desktop "+" menu and, on the
+	   phone, the supervision sheet (Frank, 2 Dec 2026). */
+	const canHandOverCase =
+		offersCaseHandoverIn(activeSession, userData?.agencies) &&
+		canRecommendFurtherCounselling({
+			isRejectedCase:
+				Number(activeSession.item.status) === STATUS_REJECTED,
+			isSessionOwner:
+				Boolean(activeSession.consultant?.id) &&
+				String(activeSession.consultant.id) === String(userData.userId),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isSupervisor: Boolean(isSupervisor)
+		});
 
 	useEffect(() => {
 		if (isSubscriberFlyoutOpen) {
@@ -665,6 +707,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
+	/* One live chat at a time (product owner, 3 Dec 2026): tell the leave
+	   dialog which running live chat the counsellor is in. Leaving it — to
+	   another chat, the calendar, anywhere — asks what should happen to it. */
+	const runningLiveChatId =
+		showConsultantEndAnonymousChatButton &&
+		Number(activeSession.item?.status) === STATUS_ACTIVE
+			? (activeSession.item?.id ?? null)
+			: null;
+	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	useEffect(() => {
+		if (runningLiveChatId === null) return undefined;
+		enterRunningLiveChat({
+			sessionId: runningLiveChatId,
+			name: runningLiveChatName
+		});
+		return () => leaveRunningLiveChat(runningLiveChatId);
+	}, [runningLiveChatId, runningLiveChatName]);
+	// Ended by the guest while open: leaving it afterwards asks nothing.
+	const openSessionId = activeSession.item?.id;
+	const openSessionFinished =
+		Number(activeSession.item?.status) === STATUS_FINISHED;
+	useEffect(() => {
+		if (openSessionFinished && openSessionId != null) {
+			markLiveChatEnded(openSessionId);
+		}
+	}, [openSessionFinished, openSessionId]);
+
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
 		if (
@@ -737,6 +806,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
+	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
+	   header — the counsellor reads "Ratsuchende:r" under the advice
+	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
+	   Only for a named one-to-one counterpart, never for a group. */
+	const headerRoleLabel =
+		!activeSession.isGroup && headerContactName
+			? translate(
+					isConsultantUser
+						? 'groupChat.info.subscribers.role.asker'
+						: 'groupChat.info.subscribers.role.consultant'
+				)
+			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
 		: headerContactName ||
@@ -968,6 +1049,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setIsEndChatOverlayActive(true);
 	};
 
+	/* The guest gets the same hard choice whoever ended the chat (3 Dec
+	   2026): the conversation view shows `LiveChatEndedDialog` instead of a
+	   "Schließen" overlay that sent them away. */
+	const handOverToGuestEndedDialog = (sessionId: number) => {
+		setIsEndChatOverlayActive(false);
+		setEndChatOverlayItem(null);
+		markGuestLiveChatEnded(sessionId);
+	};
+
 	const handleEndChatOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
 			setIsEndChatOverlayActive(false);
@@ -1002,104 +1092,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 
-		setIsFinishingChat(true);
+		const sessionId = activeSession.item.id;
+		setFinishingChatSessionId(sessionId);
 		void (async () => {
-			const sessionId = activeSession.item.id;
 			try {
-				await apiFinishAnonymousConversation(sessionId);
-				setIsChatFinished(true);
+				/* Already ended by the guest (409) counts as done in
+				   `finishLiveChat`; every other failure shows the error. */
+				await finishLiveChat(sessionId);
+				markLiveChatEnded(sessionId);
+				setFinishedChatSessionId(sessionId);
+				if (!showConsultantEndAnonymousChatButton) {
+					handOverToGuestEndedDialog(sessionId);
+					return;
+				}
 				setEndChatOverlayItem(
-					showConsultantEndAnonymousChatButton
-						? finishAnonymousChatConsultantSuccessOverlayItem
-						: finishAnonymousChatSuccessOverlayItem
+					finishAnonymousChatConsultantSuccessOverlayItem
 				);
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
 				}
-			} catch (error: unknown) {
-				if (
-					error instanceof Error &&
-					error.message === FETCH_ERRORS.CONFLICT
-				) {
-					setIsChatFinished(true);
-					setEndChatOverlayItem(
-						showConsultantEndAnonymousChatButton
-							? finishAnonymousChatConsultantSuccessOverlayItem
-							: finishAnonymousChatSuccessOverlayItem
-					);
-					if (isConsultantUser) {
-						removeSessionFromSidebar(sessionId);
-					}
-					return;
-				}
+			} catch {
 				setEndChatOverlayItem(finishAnonymousChatErrorOverlayItem);
 			} finally {
-				setIsFinishingChat(false);
+				setFinishingChatSessionId((current) =>
+					current === sessionId ? null : current
+				);
 			}
 		})();
-	};
-
-	const handleDeleteAnonymousAccount = async () => {
-		if (isAccountDeleted || isDeletingAccount) {
-			return;
-		}
-
-		if (
-			!window.confirm(
-				translate('sessionHeader.anonymous.deleteAccount.confirm')
-			)
-		) {
-			return;
-		}
-
-		setIsDeletingAccount(true);
-		try {
-			const deletedSessionId = activeSession.item.id;
-			await apiDeleteSessionAndUser(deletedSessionId);
-			setIsAccountDeleted(true);
-			removeSessionFromSidebar(deletedSessionId);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'anonymous.account.deleted',
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				actionPath: listPath + getSessionListTab(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			setTimeout(() => {
-				navigate(listPath + getSessionListTab());
-			}, 2000);
-		} catch (error) {
-			setIsDeletingAccount(false);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.error.title'
-				),
-				text: translate(
-					'sessionHeader.anonymous.deleteAccount.error.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-		}
 	};
 
 	const handleWindowClick = (event) => {
@@ -1185,7 +1204,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				>
 					{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 						(hasConsultantTitle && !showAskerProfile)) && (
-						<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<FittedHeaderTitle subtitle={headerRoleLabel}>
+							{headerTitle}
+						</FittedHeaderTitle>
 					)}
 					{(() => {
 						/* The Figma pill always carries the conversation
@@ -1212,40 +1233,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						});
 						const canOpenSupervisorModal =
 							supervisorAddState.mode === 'interactive';
-						/* Practice conversations keep the direct "+": the
-						   supervision tour teaches exactly that click, and a
-						   handover could not leave the practice sandbox. */
+						/* Practice conversations get the same "+" menu: the
+						   handover tour teaches it and the fake backend keeps
+						   every write in memory. */
 						const isPracticeConversation =
 							isPracticeId(activeSession.item.id) ||
 							isPracticeRoomId(activeSession.item.matrixRoomId);
-						const canHandOverHere =
-							!untilL &&
-							!isPracticeConversation &&
-							offersCaseHandoverIn(
-								activeSession,
-								userData?.agencies
-							) &&
-							canRecommendFurtherCounselling({
-								isRejectedCase:
-									Number(activeSession.item.status) ===
-									STATUS_REJECTED,
-								isSessionOwner:
-									Boolean(activeSession.consultant?.id) &&
-									String(activeSession.consultant.id) ===
-										String(userData.userId),
-								isConsultant: !!hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								),
-								isEnquiryList:
-									type === SESSION_LIST_TYPES.ENQUIRY,
-								isSession: Boolean(activeSession.isSession),
-								isGroup: Boolean(activeSession.isGroup),
-								isSupervisor: Boolean(isSupervisor)
-							});
+						const canHandOverHere = !untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
-						const plusOpensMenu = canHandOverHere;
+						const teamTakeover = !isPracticeConversation
+							? props.teamTakeover
+							: undefined;
+						const plusOpensMenu =
+							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
 						   live chats keep their avatar stack. No empty slot is reserved. */
 						const isSearchingForConsultant =
@@ -1315,7 +1316,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										onSupervision={() =>
 											setIsSupervisorModalOpen(true)
 										}
-										onHandover={caseHandover.handleOpen}
+										onHandover={
+											canHandOverHere
+												? caseHandover.handleOpen
+												: undefined
+										}
+										teamTakeover={teamTakeover}
 										onClose={closePlusMenu}
 									/>
 								)}
@@ -1343,9 +1349,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</div>
 						);
 					})()}
+					{/* Frank, 2 Dec 2026: name and role open the Ratsuchendenprofil,
+					    like the menu row. The visible name leads the accessible
+					    name (label in name); the tooltip says what a click does. */}
 					{hasConsultantTitle && showAskerProfile && (
-						<Link to={userProfileLink}>
-							<FittedHeaderTitle>{headerTitle}</FittedHeaderTitle>
+						<Link
+							to={userProfileLink}
+							className="sessionInfo__profileLink"
+							aria-label={[
+								headerTitle,
+								headerRoleLabel,
+								translate('sessionHeader.openAskerProfile')
+							]
+								.filter(Boolean)
+								.join(', ')}
+							title={translate('sessionHeader.openAskerProfile')}
+							data-cy="session-header-asker-profile"
+						>
+							<FittedHeaderTitle subtitle={headerRoleLabel}>
+								{headerTitle}
+							</FittedHeaderTitle>
 						</Link>
 					)}
 				</div>
@@ -1416,37 +1439,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileSupervisionAction={
-						untilL &&
-						isSupervisionEnabledForCurrentChat &&
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						!activeSession.isGroup &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileSupervisionAction={() =>
-						setIsSupervisorModalOpen(true)
-					}
-					showMobileDeleteAnonymousAccountAction={
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						isAnonymousChat &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileDeleteAnonymousAccountAction={
-						handleDeleteAnonymousAccount
-					}
-					mobileDeleteAnonymousAccountDisabled={
-						isAccountDeleted || isDeletingAccount
-					}
 					showMobileEndAnonymousChatAction={
 						showEndAnonymousChatButton ||
+						showConsultantEndAnonymousChatButton
+					}
+					endAnonymousChatAsCounsellor={
 						showConsultantEndAnonymousChatButton
 					}
 					onMobileEndAnonymousChatAction={
@@ -1541,7 +1538,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			<CaseHandoverOffer handover={caseHandover} presentation="dialog" />
 
 			{/* Supervision of this case: the shared "Personen verwalten"
-			    dialog; full screen on the phone. */}
+			    dialog; a bottom sheet on the phone. */}
 			{isSupervisionEnabledForCurrentChat && isSupervisorModalOpen && (
 				<ManagePeopleDialog
 					// A new case starts with a fresh picker.
@@ -1549,7 +1546,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					open
 					onClose={() => setIsSupervisorModalOpen(false)}
 					source={supervisionPeopleSource}
-					fullScreen={untilM}
+					bottomSheet={untilM}
+					onHandover={
+						canHandOverCase &&
+						!isPracticeId(activeSession.item.id) &&
+						!isPracticeRoomId(activeSession.item.matrixRoomId)
+							? () => {
+									setIsSupervisorModalOpen(false);
+									caseHandover.handleOpen();
+								}
+							: undefined
+					}
 				/>
 			)}
 

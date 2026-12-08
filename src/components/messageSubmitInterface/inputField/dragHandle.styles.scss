@@ -60,25 +60,26 @@
 	// FE#1134: the supervision and team composers have no resting pill of
 	// their own: neutral like every grip (Frank, 2026-11-30, "zu präsent");
 	// only the selected and held states below take a colour.
-	// Frank, 01.12.2026 *4: the pill lights up only while it is held — a
-	// typed-in (selected) composer keeps it neutral, so the field's focus
-	// ring and the resize grip never look active at the same time.
+	// Frank, 02.12.2026 (replaces *4 of 01.12.): a typed-in (selected)
+	// composer's pill takes the field ring's colour, so the active composer
+	// reads as one piece; holding it still grows it (`--touched` below).
+	.textarea__wrapper-send-message--selected &__pill,
 	.textarea__wrapper-send-message--resizing &__pill {
 		background: $handle-grabbed-color;
 	}
 
+	// Keep the focus indicator inside the handle while it straddles the
+	// composer's border (Frank, 03.12., *2).
 	&:focus-visible {
+		/* Keyboard focus uses the themed 2px halo on the pill below. */
 		outline: none;
-
-		.dragHandle__pill {
-			outline: $focus-outline;
-			outline-offset: 4px;
-		}
 	}
 
+	&:focus-visible &__pill,
 	&--touched &__pill,
 	&:active &__pill {
 		background: $handle-grabbed-color;
+		box-shadow: 0 0 0 2px var(--m3-surface-container-lowest, #fff);
 		transform: scaleY(1.75) scaleX(1.1);
 	}
 }

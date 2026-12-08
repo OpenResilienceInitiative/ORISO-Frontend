@@ -56,6 +56,7 @@
 		"password": "Password",
 		"passwordHelp": "At least 16 characters",
 		"repeat": "Repeat password",
+		"repeatMismatch": "The passwords do not match",
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",
@@ -941,7 +942,9 @@
 			"copyError": "The calendar link could not be copied. Please try again.",
 			"shareHint": "Calendar links for your website: one appointment, without an invitation link or automatic updates.",
 			"addThis": "Add this date to your calendar",
-			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates."
+			"shareHintSeries": "Calendar links for your website: all dates as a series, without an invitation link or automatic updates.",
+			"downloadApple": "Apple Calendar",
+			"privateHint": "The title names no topic, so your counselling stays private even if others can see your calendar."
 		},
 		"roles": {
 			"CO_MODERATOR": "Co-moderator",
@@ -1088,7 +1091,8 @@
 			"cardsPrevious": "Previous conversation format",
 			"cardsNext": "Next conversation format",
 			"goToCard": "Go to conversation format {{position}} of {{total}}",
-			"choose": "Select"
+			"choose": "Select",
+			"fromCalendarCircle": "From the calendar: {{names}}. Afterwards, send the invitation link to these people in their chats yourself."
 		},
 		"internal": {
 			"addPerson": "Add person",
@@ -1260,6 +1264,7 @@
 		"join": {
 			"timeConversions": "Playful time conversions",
 			"waitingArea": {
+				"catMinutes": "{{value}} cat minutes",
 				"countdown": {
 					"cardBack": "Back to the clock",
 					"cardNext": "Next page",
@@ -1298,7 +1303,6 @@
 					"unitMinutes": "Minutes",
 					"unitSeconds": "Seconds"
 				},
-				"catMinutes": "{{value}} cat minutes",
 				"discomfort": {
 					"late": "late",
 					"onTime": "on time",
@@ -1306,6 +1310,7 @@
 					"veryLate": "very late"
 				},
 				"dogMinutes": "{{value}} dog minutes",
+				"ended": "This circle has ended.",
 				"romanMinutes": "{{value}} roman minutes",
 				"rulesLabel": "Chat rules"
 			},
@@ -1331,6 +1336,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Your admission has run out. You are waiting again until the group leader lets you in.",
+			"noAccess": "You need an invitation to take part in this group.",
 			"overlay": {
 				"buttonLabel": "Close",
 				"headline": "An error has occurred. Please try again."
@@ -1350,6 +1357,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Active",
+			"endedLabel": "Ended",
 			"subjectEmpty": {
 				"other": "The chat was created.",
 				"self": "You have created the chat."
@@ -1620,12 +1628,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call with WebRTC and LiveKit",
+				"stackLabel": "Encrypted video call in your browser",
 				"stepsHeadline": "How the video call works",
 				"troubleshootingHeadline": "If something does not work",
 				"asker": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the online consultation as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
@@ -1635,11 +1643,11 @@
 				},
 				"consultant": {
 					"headline": "Video Call",
-					"intro": "Video calls now run directly through Element Call. Element Call uses WebRTC and LiveKit, so no browser switch or extra installation is needed.",
+					"intro": "The video call is encrypted and runs directly in your browser. You do not need an extra app or a different browser.",
 					"steps": {
 						"open": "Open the consultation in ORISO as usual.",
 						"permissions": "Allow camera and microphone when your browser asks.",
-						"call": "Start the video call in the chat. Element Call opens the call automatically.",
+						"call": "Start the video call in the chat. It opens automatically.",
 						"copyLink": "If you want to open the login link on another device, copy it here:"
 					}
 				},
@@ -2380,12 +2388,46 @@
 			"after": "New:",
 			"action": {
 				"createNew": "Add new appointment",
-				"openCalendar": "Open in calendar"
+				"openCalendar": "Open in calendar",
+				"share": "Share"
+			},
+			"share": {
+				"text": "{{title}}: {{date}}",
+				"copied": "Appointment copied – you can paste and send it now.",
+				"copyError": "The appointment could not be copied. Please try again."
 			}
 		},
 		"supervisionChangedTitle": "Supervision changed",
 		"supervisionChangedDescription": "{{name}} now supervises this chat in place of {{from}}.",
-		"supervisionChangedReason": "Reason: {{reason}}"
+		"supervisionChangedReason": "Reason: {{reason}}",
+		"appointmentReminder": {
+			"menu": "Set a reminder",
+			"menuEdit": "Change reminder",
+			"title": "Reminder",
+			"how": "How?",
+			"push": "Notification",
+			"pushAsk": "Notifications are not allowed in this browser yet.",
+			"pushOff": "Notifications are turned off in this browser. You can turn them back on in the settings.",
+			"pushAllow": "Allow notifications",
+			"pushSettings": "Go to notification settings",
+			"email": "Email",
+			"when": "When?",
+			"before": "{{lead}} before",
+			"earlier": "Remind earlier",
+			"later": "Remind later",
+			"lead": {
+				"days_one": "{{count}} day",
+				"days_other": "{{count}} days",
+				"hours_one": "{{count}} hr",
+				"hours_other": "{{count}} hrs",
+				"minutes_one": "{{count}} min",
+				"minutes_other": "{{count}} min"
+			},
+			"save": "Save",
+			"cancel": "Cancel",
+			"remove": "Delete reminder",
+			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		}
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
@@ -2398,7 +2440,8 @@
 			}
 		},
 		"booking": {
-			"events": "My dates"
+			"events": "My dates",
+			"eventsShort": "Dates"
 		},
 		"consultant": {
 			"enquiries": "Requests",
@@ -2427,7 +2470,22 @@
 		"profile": "Profile",
 		"myProfile": "My profile",
 		"tools": "My tools",
-		"unreadCount": "{{count}} unread"
+		"unreadCount": "{{count}} unread",
+		"moreSheet": {
+			"subtitle": {
+				"enquiries": "Accept new requests",
+				"sessions": "Ongoing consultations",
+				"activity": "What happened recently",
+				"calendar": "Calendar and date proposals",
+				"profile": "Details, absence, settings",
+				"tools": "Helpful tools"
+			},
+			"cta": {
+				"enquiries": "Answer requests",
+				"proposals": "Answer date proposals",
+				"activity": "See new activity"
+			}
+		}
 	},
 	"notification": {
 		"error": "Error",
@@ -3023,13 +3081,18 @@
 					},
 					"text": "Copy contact link",
 					"title": "Copy contact link to clipboard",
-					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you."
+					"tooltip": "Share your personal contact link with someone so they can start an online consultation directly with you.",
+					"label": "Your contact link",
+					"description": "People seeking advice who open this link register directly with you and arrive in your counselling.",
+					"copy": "Copy",
+					"copied": "Copied",
+					"qr": "QR code"
 				}
 			},
 			"publicSlug": {
 				"info": "Use lowercase letters and digits only, separated by single hyphens (e.g. team-2), at most {{max}} characters. New slugs become active after admin approval.",
 				"input": "Public contact link name",
-				"label": "Public contact link",
+				"label": "Custom name in the link",
 				"notification": {
 					"error": "The contact link name could not be saved. Please check the format or choose another name.",
 					"text": "The contact link name was submitted for approval.",
@@ -3040,10 +3103,11 @@
 				"status": {
 					"active": "Active link name: {{slug}}",
 					"empty": "No public link name is active yet. The UUID link is still used.",
-					"pending": "Waiting for admin approval: {{slug}}",
+					"pending": "Waiting for approval by an administrator: {{slug}}. Until then, the link above applies.",
 					"rejected": "The last requested link name was rejected."
 				},
-				"emptyValue": "No custom name active yet"
+				"emptyValue": "No custom name active yet",
+				"hint": "Instead of the characters at the end, the link can carry a readable name, e.g. …?cid=team-2. It only belongs to the address, is independent of your display name and is approved by an administrator."
 			},
 			"profileIcon": "Profile icon",
 			"register": {
@@ -3099,7 +3163,13 @@
 				"information": "Contact data",
 				"private": "Private data"
 			},
-			"userName": "User name"
+			"userName": "User name",
+			"publicProfile": {
+				"title": "Public profile",
+				"description": "This is what people seeking advice see of you.",
+				"appearanceTitle": "How people seeking advice see you",
+				"linkTitle": "How people seeking advice find you"
+			}
 		},
 		"documentation": {
 			"description": "Do you have any questions? The user manual will provide you with detailed information on the main functionalities of the online counselling platform.",
@@ -3138,8 +3208,8 @@
 				"description": "Enable your availability and you will see waiting anonymous advice seekers under “Live-Chat requests” in First enquiries.",
 				"toggleLabel": "I'm available",
 				"viaSidebar": {
-					"label": "Activate Live Chat via the menu bar",
-					"description": "When enabled, you switch your Live Chat availability on and off from the menu bar (sidebar) instead of here. The availability toggle above is then disabled, and the Live Chat icon stays permanently visible in the sidebar — clicking it only changes its state, it never disappears. When disabled, Live Chat is controlled here in My Profile as before."
+					"label": "Switch Live Chat from the menu bar",
+					"description": "You then switch “I'm available” in the menu bar instead of here."
 				},
 				"lost": {
 					"title": "You are no longer reachable in live chat",
@@ -3631,6 +3701,38 @@
 			"everywhere": "Applies to your account, also in other browsers.",
 			"saveError": "Your choice could not be saved. Please try again."
 		},
+		"appointmentDelegation": {
+			"title": "Let others manage my appointments",
+			"description": "Who may cancel or re-propose your appointments if you are unavailable?",
+			"modeLegend": "Who may do this?",
+			"mode": {
+				"agency": "Whole centre",
+				"selected": "Selected",
+				"agencyHint": "All colleagues of the centre, except the ones you deselect below.",
+				"selectedHint": "Only the colleagues you add below."
+			},
+			"exceptions": {
+				"hint": "Deselect the people who should not manage your appointments.",
+				"search": "Search colleague",
+				"noMatches": "Nobody found.",
+				"summary": "Allowed: {{allowed}} of {{total}}"
+			},
+			"selected": {
+				"legend": "Allowed",
+				"picker": "Add colleague",
+				"empty": "Nobody selected yet – until then nobody may manage your appointments.",
+				"remove": "Remove {{name}}"
+			},
+			"severalCentres": "You work in several counselling centres. Each one has its own setting.",
+			"noColleagues": "There are no other colleagues in this centre yet.",
+			"note": "They can cancel future appointments or propose a new one. This does not let them see the content of your cases.",
+			"loading": "Loading setting …",
+			"loadError": "The setting could not be loaded.",
+			"saveError": "Not saved. Your last change was undone.",
+			"retry": "Try again",
+			"saving": "Saving …",
+			"saved": "Saved"
+		},
 		"notificationsCard": {
 			"title": "Notifications",
 			"description": "How and where we tell you about something new.",
@@ -3675,6 +3777,14 @@
 			"overlay": {
 				"headline": "Your personal QR code",
 				"info": "If you share your QR code with someone, they can scan it with their phone camera to contact you directly. Alternatively, you can download the code."
+			},
+			"dialog": {
+				"title": "QR code for your contact link",
+				"description": "People seeking advice scan the code with their phone camera and register directly with you – for example on a flyer, notice or business card.",
+				"imageAlt": "QR code for your contact link",
+				"download": "Download as PNG",
+				"print": "Print",
+				"done": "Done"
 			}
 		}
 	},
@@ -3683,7 +3793,8 @@
 			"asker": "Sam Muster (practice)",
 			"colleague": "Alex (practice)",
 			"supervisor": "Robin (practice)",
-			"secondSupervisor": "Kim (practice)"
+			"secondSupervisor": "Kim (practice)",
+			"colleagueClient": "Kim (practice)"
 		},
 		"asker": {
 			"firstMessage": "Hello, I have a general question about your service. How does counselling work with you, and how quickly can I expect an answer? Thank you.",
@@ -3699,7 +3810,8 @@
 			"greeting": "Your request has reached us. A counsellor will get back to you."
 		},
 		"counsellor": {
-			"acceptedCaseMessage": "Hello, thank you for your message. Counselling here is written and confidential."
+			"acceptedCaseMessage": "Hello, thank you for your message. Counselling here is written and confidential.",
+			"draft": "I am happy to answer your question about how it works: you write to us, and we usually reply within two working days."
 		},
 		"names": {
 			"agency": "Practice agency",
@@ -4242,6 +4354,100 @@
 		"stepScroll": {
 			"back": "Previous steps",
 			"forward": "Next steps"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Video call",
+				"audio": "Phone call"
+			},
+			"statusLine": {
+				"video": "Check picture and sound, then join.",
+				"audio": "Check your sound, then join."
+			},
+			"title": {
+				"video": "Quick picture and sound check",
+				"audio": "Can you be heard?"
+			},
+			"intro": {
+				"video": "Nobody sees you until you join.",
+				"audio": "Sound only, no picture. Nobody hears you until you join."
+			},
+			"cameraOff": "Your camera is off",
+			"cameraOn": "Turn camera on",
+			"cameraOffToggle": "Turn camera off",
+			"cameraMissing": "Camera not available",
+			"speaker": "Speaker",
+			"micHeard": "We can hear you.",
+			"micWaiting": "Say something to test.",
+			"micMuted": "You join muted and can unmute any time.",
+			"speakerTest": "Play test sound",
+			"speakerPlaying": "Playing …",
+			"speakerQuestion": "Did you hear it?",
+			"speakerYes": "Yes",
+			"speakerNo": "No",
+			"speakerHeard": "Your speaker works.",
+			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
+			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"avatarHint": {
+				"video": "This is how others see you with your camera off.",
+				"audio": "This is how others see you in the call."
+			},
+			"passwordHelper": "You need it to get back into your inbox later.",
+			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"join": {
+				"video": "Join video call",
+				"audio": "Join phone call"
+			},
+			"consent": {
+				"heading": "Almost connected.",
+				"subtitle": "Please agree to join.",
+				"decline": "Decline",
+				"missing": "The call cannot start without your consent."
+			},
+			"missing": "Still missing: {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Password",
+			"missingPostcode": "Postcode",
+			"missingMicrophone": "Microphone (please say something)",
+			"allSet": "All set",
+			"joining": "Connecting …",
+			"waiting": {
+				"label": "You will be let in shortly"
+			},
+			"turnedDown": "You were not let in. You can knock again.",
+			"waitEnded": "The wait has ended. You can knock again.",
+			"blocker": {
+				"thenRetry": "Then choose “{{action}}”.",
+				"toMessages": "Go to my messages",
+				"permissionDenied": {
+					"title": "Your browser blocked the microphone",
+					"body": "Without a microphone, nobody can hear you.",
+					"step1": "Open the lock icon next to the address.",
+					"step2": "Allow the microphone (and the camera for video)."
+				},
+				"noDevice": {
+					"title": "No microphone found",
+					"body": "Plug in a headset or open the link on your phone."
+				},
+				"deviceBusy": {
+					"title": "Your microphone is in use",
+					"body": "Another app or call is probably using it.",
+					"step1": "Close the other call or app."
+				},
+				"notOpenYet": {
+					"title": "The room is not open yet",
+					"body": "Keep this page open. We will let you in when it is time.",
+					"action": "Wait"
+				},
+				"callEnded": {
+					"title": "This call has ended",
+					"body": "You can write your counsellor a message."
+				},
+				"linkInvalid": {
+					"title": "This link is no longer valid",
+					"body": "Ask your counsellor for a new link."
+				}
+			}
 		}
 	},
 	"releaseNote": {
@@ -4258,6 +4464,8 @@
 		"offer": {
 			"title": "Case handover",
 			"pending": "A colleague wants to hand this consultation over to you.",
+			"pendingReason": "Reason: {{reason}}",
+			"noRecipients": "Nobody can take over this case right now: no colleague at this agency has the case's topic. An admin can add the topic to the colleague.",
 			"accept": "Accept",
 			"decline": "Decline",
 			"awaitingClientConsent": "You accepted. Access stays locked until the client has consented.",
@@ -4346,6 +4554,7 @@
 				"needCopy": "Another professional can help for a few hours. During holidays or illness, someone from your counselling service can take over.",
 				"choiceTitle": "Your consent",
 				"OPT_IN": "This request needs your consent. Without it, the requesting professional has no access. Your decision applies only to this request.",
+				"takeover": "Your consent decides who continues the counselling. If you decline, your current counsellor remains responsible; the requesting colleague keeps the read access they already have.",
 				"OPT_OUT": "Access starts without prior consent. You can object to this request. An already completed takeover is not reversed by that objection.",
 				"NONE": "No decision is requested for this request. This message informs you about access without prior consent.",
 				"accessTitle": "Protected access",
@@ -4357,6 +4566,12 @@
 				"requestWithdrawn": "The request was withdrawn. Nothing changes for your counselling.",
 				"takeoverContinues": "Your objection was recorded. The completed takeover remains in place.",
 				"description": "For professional consultation and cover within your counselling service."
+			},
+			"takeover": {
+				"title": "A new counsellor would like to take over your case",
+				"copy": "If you agree, this person will continue your counselling. If you decline, nothing changes.",
+				"approve": "Agree",
+				"decline": "Decline"
 			}
 		},
 		"denied": {
@@ -4488,11 +4703,14 @@
 			"notice": "Read-only access: you can follow this conversation but cannot send messages.",
 			"noticeUntil": "Read-only access until {{until}}: you can follow this conversation but cannot send messages.",
 			"extend": "Extend access",
-			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it."
+			"teamNotice": "Team counselling: you are following this case. Only {{name}} writes messages in it.",
+			"teamTakeoverPending": "You asked to take over this case. As soon as the advice seeker agrees, you write in it.",
+			"teamTakeoverFailed": "The takeover could not be requested. Please try again."
 		},
 		"objectConfirm": {
 			"title": "Object to this handover?",
-			"confirm": "Yes, object"
+			"confirm": "Yes, object",
+			"alwaysAskOption": "Ask before every access from now on"
 		},
 		"alwaysAskConfirm": {
 			"title": "Really give your consent every time?",
@@ -4514,6 +4732,31 @@
 			"continue": "Continue",
 			"cancel": "Cancel",
 			"emptyHint": "Select at least one case."
+		},
+		"searchHelp": {
+			"main": {
+				"title": "Take over cases",
+				"line1": "Tick “Select case” on the left.",
+				"line2": "Then choose the reason here."
+			},
+			"tips": {
+				"severalCases": {
+					"title": "Several cases at once",
+					"text": "Just tick all the cases you want to take over."
+				},
+				"allOfPerson": {
+					"title": "All cases of one person",
+					"text": "Open the arrow next to “Select case” and choose “Select all cases of …”."
+				},
+				"markName": {
+					"title": "Refine the search",
+					"text": "Mark a name on a card to refine the search with it."
+				},
+				"circleCount": {
+					"title": "Keep track of your selection",
+					"text": "The circle in the search field shows how many cases you have chosen."
+				}
+			}
 		}
 	},
 	"supervisorDialog": {
@@ -4961,6 +5204,11 @@
 				"peopleLoadError": "The colleagues could not be loaded. Please try again later.",
 				"handoverPeopleHint": "Only colleagues whose cases you can take over via “Request access” are shown here. This depends on your department and topics.",
 				"handoverPeopleCapped": "More cases exist than could be loaded – please refine the search.",
+				"selection": {
+					"toolbar": "Search with the marked text",
+					"refine": "Refine search",
+					"newSearch": "New search with this term"
+				},
 				"emptyTypes": "No chat types available.",
 				"emptyTopics": "No topics found for your counseling centers.",
 				"tabs": {
@@ -5093,6 +5341,7 @@
 			"hint": "This chat was deleted. Personal data and messages are no longer available.",
 			"preview": "Chat was deleted",
 			"previewArchived": "Deleted · in archive",
+			"archiveDescription": "The card leaves your list and is shown under “Archived” afterwards.",
 			"topicUnknown": "deleted"
 		}
 	},
@@ -5758,6 +6007,27 @@
 			}
 		},
 		"step": {
+			"0": {
+				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
+				"title": "Tour"
+			},
+			"1": {
+				"intro": "Here you will find an overview of all open requests that are not yet assigned to a consultant. Your entire team has access to this overview.\n<br /><br /> The oldest requests are at the top, the newest at the bottom, to make it easier for you to find the ones you received first.\n<br /><br /> The moment you click on \"Accept request\", the request will be immediately moved to your \"My consultations\" section and the other consultants will not see it anymore.",
+				"title": "Initial inquiries"
+			},
+			"3": {
+				"intro": "In this section you will find all the requests that you have accepted. \n<br /><br /> The message history that was last edited is at the top.\nIf the person seeking advice is currently online in the waiting room, you will see the label \"Active\" right next to the name.",
+				"title": "My consultations"
+			},
+			"4": {
+				"intro": "To avoid being distracted by conversations that are not active, you can archive some of the conversations. <br /><br /> They will then not be deleted, but only moved to the \"Archive\" tab. <br /><br /> Every time you or the advice seeker write something in an archived conversation, that message history is put back into the advice seeker list.",
+				"title": "Archive"
+			},
+			"6": {
+				"intro": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication).",
+				"introWithPractice": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication). <br /><br /> On a computer, you can also practise this under Help → Tours.",
+				"title": "Profile"
+			},
 			"enquiries": {
 				"intro": "New requests from advice seekers that nobody has taken yet arrive here. Your whole team sees them, the oldest at the top. <br /><br /> As soon as you click \"Accept request\", the request moves to your conversations and the others no longer see it."
 			},
@@ -5781,31 +6051,12 @@
 				"title": "My appointments",
 				"intro": "Your calendar shows all appointments with advice seekers. With \"New\" you add appointments, also with a video call, as well as blocked times and absences. <br /><br /> The \"Calendar\" tour under Help → Tours shows you more."
 			},
-			"0": {
-				"intro": "To explain the individual functions, we have prepared a short tour for you. <br /><br /> They can cancel it at any time or start it again in their profile.",
-				"title": "Tour"
-			},
-			"1": {
-				"intro": "Here you will find an overview of all open requests that are not yet assigned to a consultant. Your entire team has access to this overview.\n<br /><br /> The oldest requests are at the top, the newest at the bottom, to make it easier for you to find the ones you received first.\n<br /><br /> The moment you click on \"Accept request\", the request will be immediately moved to your \"My consultations\" section and the other consultants will not see it anymore.",
-				"title": "Initial inquiries"
-			},
-			"3": {
-				"intro": "In this section you will find all the requests that you have accepted. \n<br /><br /> The message history that was last edited is at the top.\nIf the person seeking advice is currently online in the waiting room, you will see the label \"Active\" right next to the name.",
-				"title": "My consultations"
-			},
-			"4": {
-				"intro": "To avoid being distracted by conversations that are not active, you can archive some of the conversations. <br /><br /> They will then not be deleted, but only moved to the \"Archive\" tab. <br /><br /> Every time you or the advice seeker write something in an archived conversation, that message history is put back into the advice seeker list.",
-				"title": "Archive"
-			},
-			"6": {
-				"intro": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication).",
-				"introWithPractice": "In the profile area you can manage personal and public information, enable out-of-office messaging during your vacation, change your password and use many other features (like setting up 2-factor authentication). <br /><br /> On a computer, you can also practise this under Help → Tours.",
-				"title": "Profile"
-			},
 			"done": "Ready",
 			"next": "Next",
 			"of": "of",
 			"prev": "Back",
+			"skipStep": "Skip step",
+			"finishAfterSkip": "Click “Ready” to end the practice. You can start it again at any time.",
 			"step": "Step"
 		},
 		"subtitle": "To explain the individual functions, we have prepared a short tour for you <br /> You can cancel it at any time or start it again in your profile.",
@@ -5982,6 +6233,18 @@
 			"supervision": "Manage supervision",
 			"askerAccount": "Advice seeker & account",
 			"settingsLegal": "Settings & legal"
+		},
+		"section": {
+			"support": "Supervision & team counselling",
+			"withPerson": "With the person",
+			"colleagues": "Involve colleagues",
+			"thisChat": "This chat"
+		},
+		"legalFooter": "Legal",
+		"closeTeamChat": "Close team chat",
+		"shortcutKeys": {
+			"alt": "Alt",
+			"shift": "Shift"
 		}
 	},
 	"sessionHeader": {
@@ -6002,7 +6265,7 @@
 				}
 			},
 			"endChat": {
-				"label": "End chat",
+				"label": "Delete account",
 				"ending": "Ending…",
 				"consultant": {
 					"label": "End chat",
@@ -6018,9 +6281,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Do you really want to end the chat?",
-					"copy": "The conversation will be closed. You will not be able to continue this anonymous chat.",
-					"buttonConfirm": "End chat",
+					"headline": "Do you really want to delete your account?",
+					"copy": "The chat ends and your account is deleted. After 48 hours it is removed for good. The conversation stays archived with the counsellor.",
+					"buttonConfirm": "Delete account",
 					"buttonCancel": "Cancel"
 				},
 				"success": {
@@ -6103,9 +6366,13 @@
 			"plusMenu": {
 				"menuLabel": "Add or hand over",
 				"supervisionHint": "A colleague watches along. The case stays with you.",
-				"handoverHint": "The case moves to a colleague. You hand it over completely."
+				"handoverHint": "The case moves to a colleague. You hand it over completely.",
+				"teamTakeover": "Take over the case",
+				"teamTakeoverHint": "The advice seeker is asked for consent. After that, you write in this case.",
+				"teamTakeoverPending": "Requested. Waiting for the advice seeker's consent."
 			}
-		}
+		},
+		"openAskerProfile": "Open advice seeker profile"
 	},
 	"shortcuts": {
 		"title": "Keyboard Shortcuts",
@@ -6681,6 +6948,42 @@
 				"done": {
 					"title": "In short",
 					"intro": "Offer your own cases in the consultation via \"+\" → \"Hand over consultation\". Request colleagues' cases through the people search. Follow the status in the timeline."
+				},
+				"practiceIntro": {
+					"title": "Practise handing over cases",
+					"intro": "This is an exercise: all people are fictional, nothing is sent or saved. You offer your consultation to Alex and request access to one of Alex’s cases."
+				},
+				"practiceSupervisor": {
+					"title": "Add a supervisor",
+					"intro": "Click “+” and then “Manage Supervisors”. Choose Robin, give a short reason and confirm."
+				},
+				"practiceSupervisorReply": {
+					"title": "The supervisor’s reply",
+					"intro": "Robin has replied in the side chat. Only the two of you can see these messages, the advice seeker cannot."
+				},
+				"practiceOffer": {
+					"intro": "Click “+” and then “Hand over consultation”. Choose Alex and a reason, then click “Send handover offer”."
+				},
+				"practiceOfferPending": {
+					"title": "Offer sent",
+					"intro": "Alex decides now, until then you stay responsible, and “Withdraw offer” takes it back. Close the window with “Close” and go on."
+				},
+				"practiceSearch": {
+					"intro": "Type “Alex” here and confirm with the tick ✓ or the Enter key. The list then shows the case of Alex that you may request access to."
+				},
+				"practiceRequestAccess": {
+					"intro": "Click “Request access” on Alex’s case. The case opens, but its content stays hidden."
+				},
+				"practiceRequest": {
+					"title": "Give a reason",
+					"intro": "Click “Show me step by step”, choose a reason and click “Next”. Describe the reason briefly and click “Request access”."
+				},
+				"practiceStatus": {
+					"intro": "The case now shows “Awaiting approval” until Alex decides. You see Alex’s answers to your offer and your request in the timeline."
+				},
+				"practiceDone": {
+					"title": "Well done!",
+					"intro": "You offered your consultation and requested access to a case. Use the button below to end the practice."
 				}
 			}
 		},
@@ -6713,12 +7016,12 @@
 					"intro": "Click the round supervision icon in the row of the practice consultation. It opens the supervision chat next to the consultation."
 				},
 				"write": {
-					"title": "Write to your supervisor",
-					"intro": "Write Robin (practice) a short message here and send it. Only the two of you see this chat, not the advice seeker."
+					"title": "Write to Robin",
+					"intro": "Write a short message to Robin. If the controls are available, you can also try a voice message, an audio call or a video call."
 				},
 				"sameAccess": {
-					"title": "The same view",
-					"intro": "Robin has replied. Under their own supervised cases, your supervisor sees this case just as you do."
+					"title": "Supervision chat",
+					"intro": "If Robin replies, the message appears here. Only you and Robin can see the supervision chat."
 				},
 				"change": {
 					"title": "Change the supervisor",
@@ -6726,15 +7029,19 @@
 				},
 				"calls": {
 					"title": "Calls in supervision",
-					"intro": "Here you start a video or audio call with your supervision, where your organisation allows it. Try it: in the exercise nobody is called."
+					"intro": "Try the call buttons you see here. The exercise never rings anyone."
 				},
 				"appointment": {
 					"title": "An appointment with your supervisor",
-					"intro": "Open ⋮ in the supervision chat and choose “Book an appointment with the supervisor”. Choose “Video” or “Phone” and save; the appointment stays in practice."
+					"intro": "Choose “Book appointment with supervisor” in the ⋮ menu. Create a practice appointment or continue."
+				},
+				"appointmentCalendar": {
+					"title": "Appointment in the chat",
+					"intro": "Open “Add to calendar” to see the calendar options. Select “Next” to continue."
 				},
 				"done": {
 					"title": "Well done!",
-					"intro": "You now know the main paths of supervision. Use the button below to end the practice."
+					"intro": "Open the supervision chat from the supervision icon on your cases."
 				}
 			}
 		},
@@ -7080,7 +7387,7 @@
 				},
 				"availabilityToggle": {
 					"title": "Switch in the menu bar",
-					"intro": "With “Activate Live Chat via the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
+					"intro": "With “Switch Live Chat from the menu bar” this switch appears. One click marks you available or unavailable — without opening the settings."
 				},
 				"queue": {
 					"title": "The shared queue",
@@ -7145,6 +7452,40 @@
 				"draftsCenter": {
 					"title": "All drafts",
 					"intro": "All drafts are listed here, saved per chat and thread. Open a draft to keep writing, or delete it."
+				},
+				"practiceIntro": {
+					"title": "Practice: timeline and drafts",
+					"intro": "This is a practice run: all people are made up, nothing is sent or saved. You read new timeline entries, mark them as read and finish a draft you left unsent."
+				},
+				"practiceTimeline": {
+					"intro": "On the left are the events from your chats, new ones with a dot; on the right the conversation of the selected entry. The timeline has already opened the newest entry, so it counts as read."
+				},
+				"practiceOpenEntry": {
+					"title": "Open an entry",
+					"intro": "Click “Request accepted”: on the right you see the conversation the entry belongs to."
+				},
+				"practiceMarkAllRead": {
+					"intro": "The team chat entry is still unread. Click “Mark all as read”: the messages in your chats stay as they are."
+				},
+				"practiceDraftsFilter": {
+					"title": "Filter for drafts",
+					"intro": "Click the “Drafts” filter: the timeline then shows only your unsent messages."
+				},
+				"practiceOpenDraft": {
+					"title": "Find the draft",
+					"intro": "Click “Draft saved”. Unsent messages are not lost; they are kept per chat."
+				},
+				"practiceContinue": {
+					"title": "Keep writing",
+					"intro": "Click “Open chat”: the conversation opens with your draft already in the input field."
+				},
+				"practiceSend": {
+					"title": "Send the draft",
+					"intro": "Add to the text if you like and click “Send message”. In practice the message only reaches the made-up person."
+				},
+				"practiceDone": {
+					"title": "Done",
+					"intro": "You read new entries, marked them as read, opened one and finished a draft. In the real timeline this shows you at a glance what is new in all your chats."
 				}
 			}
 		},
@@ -7439,6 +7780,49 @@
 				"headline": "You are signed in as a counsellor.",
 				"text": "This link would sign you out here and you would no longer be live. To test it, please open it in a private window."
 			}
+		},
+		"oneAtATime": {
+			"title": "End your running live chat?",
+			"description": "You can only hold one live chat at a time. If you accept this person, your live chat with {{name}} ends.",
+			"confirm": "End chat and accept",
+			"cancel": "Cancel"
+		},
+		"leave": {
+			"title": "Your live chat with {{name}} is still running",
+			"description": "You left the live chat. What should happen to it? You can only hold one live chat at a time.",
+			"endAndNext": "End chat and accept the next person",
+			"end": "End chat",
+			"keep": "Keep the chat running",
+			"finishFailed": "The live chat could not be ended. Please try again."
+		},
+		"ended": {
+			"title": "This chat has ended",
+			"byCounsellor": "The counsellor ended the chat. Your account is deleted with it.",
+			"description": "The chat has ended. Your account is deleted with it.",
+			"deletionNotice": "It is removed for good after 48 hours. The conversation is archived with the counsellor. All you can do now is sign out.",
+			"deletedTitle": "Your account is deleted",
+			"deletedByGuest": "You deleted your account and ended the chat.",
+			"logout": "Sign out"
+		},
+		"queue": {
+			"asleep": "Asleep · place held {{time}}",
+			"inactiveTitle": "Inactive – others are now served before you",
+			"inactiveSpeech": "Attention: you have been set to inactive in the queue because you left the page. While you are inactive, others are served before you. Come back within 15 minutes to keep your place.",
+			"lastMinuteTitle": "1 minute left – or you will be signed out",
+			"lastMinuteSpeech": "One minute left. Please come back now. Otherwise your access will be deleted and you will have to register again.",
+			"backActive": "You are active again. Your place in the queue was kept.",
+			"readyTitle": "Conversation ready – please join",
+			"readySpeech": "Your conversation is ready. Please join the live chat now.",
+			"expiredNotice": "You were inactive for too long. Your access has been deleted. Please register again.",
+			"expiredNoticeClose": "Close",
+			"idlePingTitle": "Are you still there?",
+			"idlePing": "Are you still there? In 30 seconds your place in the queue will be set to inactive, and others will be served before you. After 15 minutes without activity your access will be deleted. Tap or click to stay active.",
+			"idleInactive": "Attention: you have been set to inactive in the queue because you have not done anything on the page for three minutes. While you are inactive, others are served before you. Your place is kept for {{minutes}} more minutes, then your access will be deleted. Tap or click to become active again.",
+			"soundOff": "Sound off",
+			"soundOn": "Sound on"
+		},
+		"archive": {
+			"deletedBy": "Deleted by {{date}} at the latest"
 		}
 	},
 	"calls": {
@@ -7883,8 +8267,7 @@
 			"noteCounter": "{{count}} / {{max}}",
 			"submit": "Send recommendation",
 			"cancel": "Cancel",
-			"successHeadline": "Your recommendation has been sent.",
-			"successButton": "Close",
+			"sentAnnouncement": "Your recommendation has been sent.",
 			"error": "The recommendation could not be sent. Please try again.",
 			"errorForbidden": "Only the counsellor assigned to this conversation can recommend further counselling.",
 			"errorConflict": "A recommendation is not possible in this conversation right now.",
@@ -8185,7 +8568,8 @@
 			"roomUnavailable": "The conversation cannot be reached right now. Please try again in a moment.",
 			"consent": {
 				"description": "Please agree to the counselling centre's privacy policy before you enter the conversation. Everybody agrees for themselves.",
-				"rejected": "Without your agreement you cannot enter this conversation. You can still agree at any time."
+				"rejected": "Without your agreement you cannot enter this conversation. You can still agree at any time.",
+				"callHeadline": "Before you join"
 			}
 		},
 		"notice": {
@@ -8295,12 +8679,29 @@
 				"consultation": "Office hours"
 			},
 			"withWhom": "Appointment with",
+			"PENDING": "Pending",
+			"DECLINED": "Declined",
+			"CONFIRMED": "Confirmed",
+			"updated": "Appointment updated",
+			"teamHint": "This meeting has one shared team chat.",
+			"removePerson": "Remove {{name}}",
+			"addColleague": "Add colleague",
+			"editMeeting": "Edit appointment",
 			"withConversation": "Advice seeker",
 			"withColleague": "Colleague",
+			"circleContent": "Content & rules",
+			"circleSchedule": "When & how",
 			"colleague": "Colleague",
 			"colleagueHint": "The appointment goes into the internal chat of the two of you. If there is none yet, it is created.",
 			"colleagueDescription": "Choose the day, time, kind and the colleague.",
-			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible."
+			"onsiteOnly": "No internal chat is allowed with this colleague. Only an on-site appointment is possible.",
+			"editTitle": "Edit appointment",
+			"editSave": {
+				"none": "Save",
+				"time": "Move appointment",
+				"kind": "Change type",
+				"both": "Save changes"
+			}
 		},
 		"details": {
 			"start": {
@@ -8328,6 +8729,20 @@
 			"confirm": "Move anyway"
 		},
 		"soon": "Starts soon",
+		"soonIn_one": "in {{count}} min",
+		"soonIn_other": "in {{count}} min",
+		"alarm": {
+			"menu": "Alarm before the appointment",
+			"armedLabel": "Alarm is on",
+			"beep": "Sound alarm",
+			"beepHint": "Beeps every minute, every 5 seconds in the last minute",
+			"voice": "Spoken countdown",
+			"voiceHint": "Announces the minutes: “3 minutes left”",
+			"off": "Alarm off",
+			"speak_one": "{{count}} minute left",
+			"speak_other": "{{count}} minutes left",
+			"speakStart": "The appointment starts now"
+		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",
 		"cancelAsk": {
@@ -8507,6 +8922,12 @@
 			"reason": "Reason: {{reason}}"
 		},
 		"quick": {
+			"heading": "Quick create",
+			"whoFilter": "Whom to suggest",
+			"whoOptions": {
+				"askers": "Advice seekers",
+				"colleagues": "Colleagues"
+			},
 			"freeUnavailable": "Free times are not available right now.",
 			"freeLoading": "Loading free times …",
 			"close": "Close quick entry",
@@ -8900,6 +9321,7 @@
 		"list": {
 			"allDay": "All day",
 			"chatFor": "Go to the chat with {{name}}",
+			"insertAfter": "New entry from {{time}}",
 			"columnOf": "Appointments of {{name}}",
 			"empty": "No appointments in this period"
 		},
@@ -8915,7 +9337,41 @@
 			"link": "Invitation link",
 			"copied": "Link copied",
 			"actions": "Actions"
-		}
+		},
+		"phoneSearch": {
+			"open": "Search",
+			"title": "Search appointments, people and conversations",
+			"placeholder": "Appointments, people, conversations",
+			"placeholderPerson": "Search these appointments",
+			"back": "Back",
+			"scopeLabel": "What to search",
+			"scopes": {
+				"all": "All",
+				"appointments": "Appointments",
+				"people": "People",
+				"chats": "Conversations"
+			},
+			"next": "Up next",
+			"showAll": "Show all {{count}}",
+			"empty": "Nothing found for “{{query}}”.",
+			"colleague": "Colleague",
+			"asker": "Advice seeker",
+			"chat": "Conversation",
+			"noNext": "no appointment planned",
+			"newWith": "Appointment with {{name}}",
+			"showCalendar": "Show calendar",
+			"removePerson": "Remove {{name}}",
+			"close": "Close",
+			"addMore": "Add another person",
+			"roleLabel": "Which people",
+			"roles": {
+				"all": "All",
+				"asker": "Advice seekers",
+				"colleague": "Colleagues"
+			},
+			"createCircle": "Create conversation circle"
+		},
+		"appointmentChanged": "Appointment changed"
 	},
 	"guestAccountMode": {
 		"label": "Guest account",

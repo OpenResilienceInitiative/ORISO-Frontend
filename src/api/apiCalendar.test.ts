@@ -203,6 +203,21 @@ describe('apiCalendar appointments with a colleague (FE#2305)', () => {
 	const call = (index = 0) => fetchData.mock.calls[index][0];
 	beforeEach(() => fetchData.mockReset().mockResolvedValue({}));
 
+	it('replaces the invitees with PUT on the original team appointment', async () => {
+		const draft = {
+			colleagueIds: ['ada', 'patty'],
+			start: '2026-11-17T09:00:00Z',
+			end: '2026-11-17T10:00:00Z',
+			kind: 'VIDEO' as const
+		};
+		await api.apiUpdateColleagueAppointment('team/7', draft);
+		expect(call()).toMatchObject({
+			method: 'PUT',
+			url: MEETINGS + '/team%2F7'
+		});
+		expect(JSON.parse(call().bodyData)).toEqual(draft);
+	});
+
 	it('creates, answers and cancels one', async () => {
 		await api.apiCreateColleagueAppointment({
 			colleagueId: 'kai',

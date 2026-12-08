@@ -1,5 +1,40 @@
 /* FE#1876 recommendation card: content of a Carimat system-message bubble. */
 .furtherCounsellingCard {
+	/* The recommendation as a building block in the counsellor's bubble. */
+	&__title {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0 0 4px;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 20px;
+	}
+
+	/* `.messageItem__message span:not(…)` sets every span in a bubble to
+	   inline (0,2,1), which put the arrow in the top-left corner of its
+	   circle. The bubble selector below outranks it. Same tone as the
+	   recommend dialog's hero icon, readable in dark mode. */
+	&__title &__titleIcon,
+	.messageItem__message &__title &__titleIcon {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: var(--m3-primary-container, #ffdad5);
+		color: var(--m3-on-primary-container, #410002);
+
+		svg {
+			display: block;
+			width: 16px;
+			height: 16px;
+			fill: currentcolor;
+		}
+	}
+
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -57,6 +92,36 @@
 
 		.button__item {
 			margin: 0;
+		}
+	}
+}
+
+/* "Weitere Beratung empfehlen" inside the M3 dialog. */
+.recommendFurtherCounsellingDialog {
+	/* The menu's arrow icon has no fill of its own. */
+	.m3Dialog__heroIcon svg {
+		fill: currentcolor;
+	}
+
+	&__fields {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+
+		/* The scroll region has no top padding; the outlined label floats
+		   above the field and would be clipped without this room. */
+		padding: 8px 8px 4px 0;
+	}
+
+	&__helper {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+
+		/* The counter stays on one line ("0 / 1000"), the hint wraps. */
+		> :last-child {
+			flex: none;
+			white-space: nowrap;
 		}
 	}
 }

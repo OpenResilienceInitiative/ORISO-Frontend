@@ -235,7 +235,7 @@ export const EditBuildIdentityMobile: Story = {
 		const canvas = within(canvasElement);
 		const identity = canvas.getByTestId('build-identity');
 		const editor = canvasElement.querySelector('.circleSettings');
-		const controls = [/^Text$/, /^DE$/].map((name) =>
+		const controls = [/^Text$/, /^Deutsch$/].map((name) =>
 			canvas.getByRole('button', { name })
 		);
 		await expect(editor).toContainElement(identity);
@@ -442,4 +442,92 @@ export const RuleTypedWithoutPlusIsCreated: Story = {
 			lastCreateBody.groupChatRulesTranslations?.de || []
 		).toContain(TYPED_RULE);
 	}
+};
+
+export const CalendarSchedule: Story = {
+	args: {
+		calendar: true,
+		prefill: {
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals
+};
+/**
+ * Dev, 2026-12-03: the calendar's circle is the create form itself, both
+ * cards at once — no two-step copy. One topic is preselected, and the
+ * repetition menu opens inside the dialog, so an interval can be picked.
+ */
+export const CalendarContent: Story = {
+	args: {
+		calendar: true,
+		topics: ['Schulden'],
+		prefill: {
+			topic: '',
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals,
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const dialog = await root.findByRole('dialog');
+		// The dialog fades in: wait for it, as the other calendar stories do.
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: /Schulden/ })
+			).toBeVisible()
+		);
+		await expect(
+			within(dialog).queryByRole('button', { name: /weiter|next/i })
+		).toBeNull();
+		// The second card — welcome text, rules, languages — is there at once.
+		await expect(
+			dialog.querySelector('.circleSettings__authorColumn')
+		).toBeVisible();
+		await expect(
+			dialog.querySelector('[data-tour-target="groupchat-circle-create"]')
+		).not.toBeNull();
+		const repeat = dialog.querySelector('.repeatCountField') as HTMLElement;
+		await userEvent.click(
+			within(repeat).getAllByRole('button')[0] as HTMLElement
+		);
+		const menu = await root.findByRole('listbox');
+		await expect(dialog.contains(menu)).toBe(true);
+		await userEvent.click(
+			within(menu).getByRole('option', { name: /wöchentlich|weekly/i })
+		);
+		await expect(repeat).toHaveTextContent(/wöchentlich|weekly/i);
+	}
+};
+export const CalendarSchedulePhone: Story = {
+	...CalendarSchedule,
+	args: { ...CalendarSchedule.args, layout: 'mobile' },
+	globals: phone390Globals
+};
+export const CalendarContentPhone: Story = {
+	...CalendarContent,
+	args: { ...CalendarContent.args, layout: 'mobile' },
+	globals: phone390Globals
+};
+export const CalendarScheduleDark: Story = {
+	...CalendarSchedule,
+	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+export const CalendarContentDark: Story = {
+	...CalendarContent,
+	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+export const CalendarSchedulePhoneDark: Story = {
+	...CalendarSchedulePhone,
+	globals: { ...phone390Globals, scheme: 'dark' }
+};
+export const CalendarContentPhoneDark: Story = {
+	...CalendarContentPhone,
+	globals: { ...phone390Globals, scheme: 'dark' }
 };

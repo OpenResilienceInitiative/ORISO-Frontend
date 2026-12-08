@@ -33,6 +33,12 @@ import { mobileListView } from './navigationHandler';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
+import {
+	displayEntryInMobileBar,
+	mobileBarItems,
+	moreSubtitleKey,
+	smartMoreAction
+} from './mobileNavigationItems';
 import { ReactComponent as LogoutIconOutline } from '../../resources/img/icons/logout_outline.svg';
 import { ReactComponent as LogoutIconFilled } from '../../resources/img/icons/logout_filled.svg';
 import clsx from 'clsx';
@@ -70,6 +76,7 @@ import {
 	useLiveChatAvailabilityLossNotice
 } from './useLiveChatAvailabilityLossNotice';
 import { useLiveChatDpaRestrictionNotice } from './useLiveChatDpaRestrictionNotice';
+import { LiveChatLeaveDialog } from '../session/LiveChatLeaveDialog';
 import { useOpenEnquiryCount } from './useOpenEnquiryCount';
 import { useOpenProposalCount } from './useOpenProposalCount';
 import {
@@ -447,11 +454,16 @@ export const NavigationBar = ({
 	const items = sessions
 		? routerConfig.navigation.filter(isVisibleNavigationItem)
 		: [];
-	const primaryItems = fromL
-		? items
-		: items
-				.filter((item) => item.to !== '/profile')
-				.slice(0, isConsultant ? 3 : 2);
+	const primaryItems = fromL ? items : mobileBarItems(items, isConsultant);
+	// #2744: what waits for the person, offered at the foot of "Mehr".
+	const moreAction = fromL
+		? null
+		: smartMoreAction({
+				isConsultant,
+				openEnquiries: openEnquiryCount ?? 0,
+				openProposals: openProposalCount ?? 0,
+				newActivity: visibleUnreadCount
+			});
 	const moreActive = items.some(
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
@@ -465,6 +477,9 @@ export const NavigationBar = ({
 				figmaConsultantNav && 'navigation__wrapper--figma-consultant'
 			)}
 		>
+			{/* One live chat at a time: asks what happens to a running live
+			    chat the counsellor walked away from. */}
+			{isConsultant && <LiveChatLeaveDialog />}
 			{/* One tab stop, arrow keys move between the items: the toolbar role
 			    tells assistive technology so (#1338). */}
 			<div
@@ -515,7 +530,11 @@ export const NavigationBar = ({
 								const showUnreadNav = unreadCount > 0;
 								const label =
 									item.title ??
-									translate(item.titleKeys.large);
+									translate(
+										!fromL && item.titleKeys.mobile
+											? item.titleKeys.mobile
+											: item.titleKeys.large
+									);
 								const unreadLabel = showUnreadNav
 									? translate(
 											showsAddonBadge
@@ -701,15 +720,33 @@ export const NavigationBar = ({
 												{iconBlock}
 											</div>
 										)}
-										<span
-											className={clsx(
-												'navigation__title',
-												figmaConsultantNav &&
-													'navigation__title--figma'
-											)}
-										>
-											{visibleLabel}
-										</span>
+										{(() => {
+											const title = (
+												<span
+													className={clsx(
+														'navigation__title',
+														figmaConsultantNav &&
+															'navigation__title--figma'
+													)}
+												>
+													{visibleLabel}
+												</span>
+											);
+											const subtitleKey =
+												inMore &&
+												moreSubtitleKey(item.to);
+											// #2744: "Mehr" rows read title + one short line.
+											return subtitleKey ? (
+												<span className="navigationMoreDialog__text">
+													{title}
+													<span className="navigationMoreDialog__subtitle">
+														{translate(subtitleKey)}
+													</span>
+												</span>
+											) : (
+												title
+											);
+										})()}
 										{!useFigmaSlot && showUnreadNav && (
 											<NavigationUnreadIndicator
 												animate={animateNavIcon}
@@ -740,6 +777,18 @@ export const NavigationBar = ({
 								);
 							})}
 				</NavGroup>
+				{/* #2744: counsellors find "Anzeige" under "Mehr", above the account actions. */}
+				{!fromL &&
+					!displayEntryInMobileBar(isConsultant) &&
+					displayEntry &&
+					moreTarget &&
+					createPortal(
+						<div className="navigationMoreDialog__display">
+							{displayEntry}
+						</div>,
+						moreTarget,
+						'display'
+					)}
 				<NavGroup
 					target={fromL ? undefined : moreTarget}
 					className={clsx('navigation__item__bottom', {
@@ -1065,7 +1114,9 @@ export const NavigationBar = ({
 						)}
 					</div>
 				</NavGroup>
-				{!fromL && displayEntry}
+				{!fromL &&
+					displayEntryInMobileBar(isConsultant) &&
+					displayEntry}
 				{!fromL && (
 					<button
 						type="button"
@@ -1100,6 +1151,23 @@ export const NavigationBar = ({
 						className="navigationMoreDialog__items"
 						aria-label={translate('navigation.mobileMenu')}
 					/>
+					{moreAction && (
+						<Link
+							className="navigationMoreDialog__cta"
+							to={moreAction.to}
+							onClick={() => {
+								mobileListView();
+								setMoreOpen(false);
+							}}
+						>
+							<span>{translate(moreAction.labelKey)}</span>
+							<span className="navigationMoreDialog__ctaCount">
+								{moreAction.count > 99
+									? '99+'
+									: moreAction.count}
+							</span>
+						</Link>
+					)}
 				</M3Dialog>
 			)}
 		</div>

@@ -23,18 +23,20 @@ describe('calculateAutoComposerHeight', () => {
 		).toBe(196);
 	});
 
-	it('grows with content up to fourteen lines', () => {
+	it('grows with content up to six lines', () => {
 		expect(
 			calculateAutoComposerHeight({
-				contentHeight: 224,
+				contentHeight: 112,
 				lineHeight: 22.4,
 				composerChromeHeight: 122,
 				bounds
 			})
-		).toBe(346);
+		).toBe(234);
 	});
 
-	it('caps automatic growth at fourteen lines before scrolling', () => {
+	it('caps automatic growth at six lines, then the text scrolls inside (P0, 03.12.2026)', () => {
+		// Like Slack: 6 × 22.4 + 122 = 256.4. Fourteen lines (436) filled a
+		// phone screen above the keyboard.
 		expect(
 			calculateAutoComposerHeight({
 				contentHeight: 448,
@@ -42,7 +44,16 @@ describe('calculateAutoComposerHeight', () => {
 				composerChromeHeight: 122,
 				bounds
 			})
-		).toBe(436);
+		).toBeCloseTo(256.4, 0);
+		// The phone: one-line rest (100) + five more 19.6 px lines.
+		expect(
+			calculateAutoComposerHeight({
+				contentHeight: 20 * 19.6,
+				lineHeight: 19.6,
+				composerChromeHeight: 80,
+				bounds: { minHeight: 100, maxHeight: 541 }
+			})
+		).toBeCloseTo(197.6, 0);
 	});
 
 	it('lets an explicit drag height override automatic growth', () => {

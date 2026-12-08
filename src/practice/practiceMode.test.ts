@@ -52,13 +52,15 @@ describe('practice mode (module-level core)', () => {
 		globalThis.fetch = originalFetch;
 	});
 
-	it('knows the two practice flows of the spec, the Live-Chat, Gesprächskreis and Kalender tours (FE#2545) and Teamberatung', () => {
+	it('knows the two practice flows of the spec, the Live-Chat, Gesprächskreis, Kalender and Zeitstrahl tours (FE#2545) and Teamberatung', () => {
 		expect([...PRACTICE_TOUR_IDS]).toEqual([
 			ACCEPT,
 			SUPERVISION,
+			'consultant-case-handover',
 			'consultant-live-chat',
 			'consultant-group-circle',
 			'consultant-calendar',
+			'consultant-timeline',
 			'consultant-team-discussion'
 		]);
 	});

@@ -96,7 +96,13 @@ function RuntimeNavigationRail({
 			}
 		>
 			{fullMobileShell && (
-				<div style={{ flex: 1, minHeight: 0, padding: 24 }}>
+				<div
+					className="navigationSidebarStory__content"
+					// Keyboard users can scroll the list too.
+					tabIndex={0}
+					role="region"
+					aria-label="Inhalt"
+				>
 					<h1>
 						{i18n.t(
 							role === 'consultant'
@@ -104,10 +110,24 @@ function RuntimeNavigationRail({
 								: 'navigation.asker.sessions.large'
 						)}
 					</h1>
+					{/* #2744: rows scroll under the frosted bar. */}
+					{Array.from({ length: 14 }, (_, index) => (
+						<div
+							key={index}
+							className="navigationSidebarStory__row"
+							data-tone={index % 3}
+						>
+							<span aria-hidden />
+							<p>
+								Gespräch {index + 1}
+								<br />
+								<small>
+									Letzte Nachricht vor {index + 2} Min.
+								</small>
+							</p>
+						</div>
+					))}
 				</div>
-			)}
-			{fullMobileShell && (
-				<div className="app__platformVersion">2.9.14 - abc1234</div>
 			)}
 		</NavigationStoryShell>
 	);
@@ -426,10 +446,10 @@ export const RuntimeConsultantMobile: Story = {
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement);
 		const bar = root.getByRole('navigation', { name: 'Navigation' });
-		// FE#1134: pinned by default for counsellors too.
+		// #2744: counsellors find "Anzeige" under "Mehr", not in the bar.
 		await expect(
-			within(bar).getByRole('button', { name: 'Anzeige' })
-		).toBeVisible();
+			within(bar).queryByRole('button', { name: 'Anzeige' })
+		).not.toBeInTheDocument();
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })
 		);
@@ -542,17 +562,11 @@ export const RuntimeConsultantMobile375Shell: Story = {
 			'.navigation__wrapper'
 		) as HTMLElement;
 		const bar = nav.querySelector('.navigation__mobileBar') as HTMLElement;
-		const version = canvasElement.querySelector(
-			'.app__platformVersion'
-		) as HTMLElement;
 		const navBounds = nav.getBoundingClientRect();
 		await expect(window.innerWidth).toBe(375);
 		await expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(
 			navBounds.right + 1
 		);
-		await expect(
-			version.getBoundingClientRect().bottom
-		).toBeLessThanOrEqual(navBounds.top);
 		await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Mehr' })
@@ -578,9 +592,12 @@ export const RuntimeConsultantMobile375Shell: Story = {
 		await expect(language).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect(language).toHaveAttribute('aria-expanded', 'true');
-		await expect(
-			within(dialog).getByRole('button', { name: 'Englisch' })
-		).toBeVisible();
+		// The pills slide in one after another (#2744 motion).
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: 'Englisch' })
+			).toBeVisible()
+		);
 		await userEvent.tab();
 		await userEvent.keyboard('{Escape}');
 		await expect(language).toHaveFocus();
@@ -804,5 +821,222 @@ export const RuntimeConsultantRailAt200: Story = {
 			'.navigation__icon-slot'
 		)!;
 		await expect(slot.getBoundingClientRect().width).toBe(96);
+	}
+};
+
+/**
+ * #2744 checkpoint 7: the floating phone bar. A compact, centred, frosted
+ * capsule without the grey outline; content scrolls beneath it. The chosen
+ * item is outlined as a whole. Counsellors: Anfragen, Gespräche, Termine,
+ * Mehr ("Anzeige" sits under "Mehr"). Advice seekers: conversations,
+ * Anzeige, Mehr (the timeline sits under "Mehr").
+ */
+const expectFloatingBar = async (
+	canvasElement: HTMLElement,
+	highContrast = false
+) => {
+	const bar = canvasElement.querySelector(
+		'.navigation__mobileBar'
+	) as HTMLElement;
+	const style = getComputedStyle(bar);
+	const bounds = bar.getBoundingClientRect();
+	// No grey band: the capsule has no border of its own. High contrast
+	// trades the veil for an opaque surface with a real edge.
+	await expect(style.borderTopWidth).toBe(highContrast ? '1px' : '0px');
+	// Detached and compact: free space on both sides, centred.
+	await expect(bounds.left).toBeGreaterThanOrEqual(24);
+	await expect(
+		Math.abs(bounds.left - (window.innerWidth - bounds.right))
+	).toBeLessThanOrEqual(1);
+	if (!highContrast) await expect(style.backdropFilter).toContain('blur');
+	await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
+	// Content scrolls beneath the bar and can still reach its end.
+	const content = canvasElement.querySelector(
+		'.navigationSidebarStory__content'
+	) as HTMLElement;
+	await expect(content.getBoundingClientRect().bottom).toBeGreaterThan(
+		bounds.bottom
+	);
+	content.scrollTop = content.scrollHeight;
+	const rows = content.querySelectorAll('.navigationSidebarStory__row');
+	const last = rows[rows.length - 1].getBoundingClientRect();
+	await expect(last.bottom).toBeLessThanOrEqual(bounds.top);
+	content.scrollTop = 0;
+};
+
+export const MobileBarFloatingConsultant: Story = {
+	...RuntimeConsultantMobile,
+	name: '#2744 phone bar — counsellor, frosted over content',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement, globals }) => {
+		await expectFloatingBar(canvasElement, globals.contrast === 'high');
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await expect(
+			within(bar).queryByRole('button', { name: 'Anzeige' })
+		).not.toBeInTheDocument();
+		await expect(
+			within(bar).queryByRole('link', { name: /zeitstrahl/i })
+		).not.toBeInTheDocument();
+		// The outlined item is the whole touch target, at least 44 px.
+		const active = bar.querySelector(
+			'.navigation__item--active'
+		) as HTMLElement;
+		const box = active.getBoundingClientRect();
+		await expect(box.height).toBeGreaterThanOrEqual(44);
+		await expect(box.width).toBeGreaterThanOrEqual(60);
+		// Selected: a soft glass lens; high contrast trades it for a ring.
+		if (globals.contrast === 'high') {
+			await expect(getComputedStyle(active).boxShadow).toContain('inset');
+		} else {
+			await expect(getComputedStyle(active).backgroundColor).not.toBe(
+				'rgba(0, 0, 0, 0)'
+			);
+		}
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialog = within(
+			await within(canvasElement.ownerDocument.body).findByRole(
+				'dialog',
+				{ name: 'Mehr' }
+			)
+		);
+		await waitFor(() =>
+			expect(
+				dialog.getByRole('button', { name: 'Anzeige' })
+			).toBeVisible()
+		);
+		await expect(
+			dialog.getByRole('link', { name: /zeitstrahl/i })
+		).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+	}
+};
+
+export const MobileBarFloatingConsultantDark: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — counsellor, dark',
+	globals: { ...MobileBarFloatingConsultant.globals, scheme: 'dark' }
+};
+
+export const MobileBarFloatingConsultantHighContrast: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — counsellor, high contrast',
+	globals: { ...MobileBarFloatingConsultant.globals, contrast: 'high' }
+};
+
+export const MobileBarFloatingAsker: Story = {
+	...RuntimeAskerMobile,
+	name: '#2744 phone bar — advice seeker, frosted over content',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		await expectFloatingBar(canvasElement);
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await expect(
+			within(bar).getByRole('button', { name: 'Anzeige' })
+		).toBeVisible();
+		await expect(
+			within(bar).queryByRole('link', { name: /zeitstrahl/i })
+		).not.toBeInTheDocument();
+	}
+};
+
+/** #2744: "Mehr" offers what waits for the counsellor as one call to action. */
+export const MobileMoreSmartAction: Story = {
+	...MobileBarFloatingConsultant,
+	name: '#2744 phone bar — "Mehr" with a call to action',
+	decorators: [
+		(StoryComponent) => (
+			<WithOpenEnquiries total={3}>
+				<StoryComponent />
+			</WithOpenEnquiries>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialog = within(
+			await within(canvasElement.ownerDocument.body).findByRole(
+				'dialog',
+				{ name: 'Mehr' }
+			)
+		);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		await expect(action).toHaveAttribute(
+			'href',
+			'/sessions/consultant/sessionPreview'
+		);
+		await expect(action).toHaveTextContent('3');
+		await waitFor(() =>
+			expect(
+				dialog.getByText('Daten, Abwesenheit, Einstellungen')
+			).toBeVisible()
+		);
+	}
+};
+
+/**
+ * #2744: on a very short screen the "Mehr" card scrolls inside itself, and
+ * the call to action stays pinned at its foot.
+ */
+export const MobileMoreShortScreen: Story = {
+	...MobileMoreSmartAction,
+	name: '#2744 phone bar — "Mehr" on a short screen scrolls inside',
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390Landscape', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		const bar = within(canvasElement).getByRole('navigation', {
+			name: 'Navigation'
+		});
+		await userEvent.click(
+			within(bar).getByRole('button', { name: 'Mehr' })
+		);
+		const dialogElement = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', { name: 'Mehr' });
+		const dialog = within(dialogElement);
+		const action = await dialog.findByRole('link', {
+			name: /Anfragen beantworten/
+		});
+		const surface = action.closest('.m3Dialog__surface') as HTMLElement;
+		const body = action.closest('.m3Dialog__body') as HTMLElement;
+		await waitFor(() =>
+			expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
+		);
+		const view = canvasElement.ownerDocument.defaultView as Window;
+		await expect(
+			surface.getBoundingClientRect().bottom
+		).toBeLessThanOrEqual(view.innerHeight);
+		await waitFor(() =>
+			expect(action.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				surface.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = body.scrollHeight;
+		const logout = dialog.getByRole('button', { name: /Abmelden/ });
+		await waitFor(() =>
+			expect(logout.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				body.getBoundingClientRect().bottom
+			)
+		);
+		body.scrollTop = 0;
 	}
 };

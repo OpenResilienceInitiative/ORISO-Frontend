@@ -29,8 +29,8 @@ const valuesOf = (locale: PracticeScriptLocale) =>
 	) as Record<string, string>;
 
 describe('practiceScript catalogue', () => {
-	it('is read through 14 literal keys (FE#2545: the second supervisor)', () => {
-		expect(engineKeys).toHaveLength(14);
+	it('is read through 16 literal keys (FE#2545: case handover, the second supervisor, the practice draft)', () => {
+		expect(engineKeys).toHaveLength(16);
 	});
 
 	it.each(

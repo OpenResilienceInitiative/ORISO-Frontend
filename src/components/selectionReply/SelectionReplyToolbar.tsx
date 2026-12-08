@@ -77,6 +77,41 @@ export const ToolbarAction = ({
 		</button>
 	);
 
+/**
+ * The white card every bar over marked text is built from: the chat's
+ * reply bar below, and the search bar over a marked name on a found
+ * handover card (FE#2718). Pressing a button keeps the native selection.
+ */
+export const SelectionActionBar = forwardRef<
+	HTMLDivElement,
+	{
+		label: string;
+		style?: React.CSSProperties;
+		dataCy?: string;
+		onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+		/** Extra data attributes, e.g. one that keeps a search panel open. */
+		dataAttributes?: Record<`data-${string}`, string>;
+		children: React.ReactNode;
+	}
+>(({ label, style, dataCy, onKeyDown, dataAttributes, children }, ref) => (
+	<div
+		{...dataAttributes}
+		ref={ref}
+		role="toolbar"
+		aria-label={label}
+		className="selectionReply__toolbar"
+		data-cy={dataCy}
+		style={style}
+		// Keep the native selection while a button is pressed.
+		onMouseDown={(event) => event.preventDefault()}
+		onKeyDown={onKeyDown}
+	>
+		{children}
+	</div>
+));
+
+SelectionActionBar.displayName = 'SelectionActionBar';
+
 const Divider = () => (
 	<span className="selectionReply__toolbarDivider" aria-hidden />
 );
@@ -109,15 +144,11 @@ export const SelectionReplyToolbar = forwardRef<
 		const { t: translate } = useTranslation();
 
 		return (
-			<div
+			<SelectionActionBar
 				ref={ref}
-				role="toolbar"
-				aria-label={translate('message.selectionReply.toolbar')}
-				className="selectionReply__toolbar"
-				data-cy="selection-reply-toolbar"
+				label={translate('message.selectionReply.toolbar')}
+				dataCy="selection-reply-toolbar"
 				style={style}
-				// Keep the native selection while a button is pressed.
-				onMouseDown={(event) => event.preventDefault()}
 			>
 				{onReply && (
 					<ToolbarAction
@@ -189,7 +220,7 @@ export const SelectionReplyToolbar = forwardRef<
 						/>
 					</>
 				)}
-			</div>
+			</SelectionActionBar>
 		);
 	}
 );

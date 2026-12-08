@@ -352,3 +352,41 @@ it('stays out of the way of the header link when no temporary account is possibl
 		screen.queryByRole('button', { name: 'calls.share.open' })
 	).toBeNull();
 });
+
+/* #211 review: the call keeps a place for the button only while it is there. */
+it('reports when the button comes, and when it goes again', async () => {
+	const onShownChange = vi.fn();
+	const view = render(
+		<CallShareForCall
+			sourceRoomId="!r:x"
+			callId="c1"
+			layout="phone"
+			onShownChange={onShownChange}
+		/>
+	);
+	expect(onShownChange).toHaveBeenLastCalledWith(false);
+	await screen.findByRole('button', { name: 'calls.share.open' });
+	expect(onShownChange).toHaveBeenLastCalledWith(true);
+	view.unmount();
+	expect(onShownChange).toHaveBeenLastCalledWith(false);
+});
+
+it('reports no button when only temporary accounts would bring one', async () => {
+	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
+		...link,
+		temporaryAccountAllowed: false
+	});
+	const onShownChange = vi.fn();
+	render(
+		<CallShareForCall
+			sourceRoomId="!r:x"
+			callId="c1"
+			layout="phone"
+			onlyForTemporaryAccounts
+			onShownChange={onShownChange}
+		/>
+	);
+	await vi.waitFor(() => expect(apiCreateCallShareLink).toHaveBeenCalled());
+	await new Promise((r) => setTimeout(r, 0));
+	expect(onShownChange).not.toHaveBeenCalledWith(true);
+});

@@ -21,6 +21,13 @@ import {
 	counsellorUserData
 } from '../chatStage/__storybook__/chatStageFixtures';
 import type { ListItemInterface } from '../../globalState/interfaces';
+import { AuthenticatedBuildIdentityBoundary } from '../app/BuildIdentity';
+import { KeyBackupRecoveryBoundary } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
+import {
+	clearRecoveryRuntimeState,
+	setRecoveryRuntimeStatus
+} from '../../services/recoveryReminderState';
+import '../app/authenticatedApp.styles.scss';
 
 const ROOM = '!enquiry-rejection:storybook.invalid';
 const TEAM_ROOM = '!enquiry-rejection-team:storybook.invalid';
@@ -53,6 +60,30 @@ const timeline = [
 		}
 	})
 ];
+/** Dev test 2 Dec 2026: an enquiry long enough to fill a phone screen. */
+const longHistory = [
+	'Guten Tag, ich weiß gar nicht genau, wo ich anfangen soll. Ich habe letzte Woche eine Mahnung bekommen und seitdem schlafe ich schlecht.',
+	'Entschuldigung, zu früh abgeschickt. Es geht um meinen Stromanbieter: Die wollen eine Nachzahlung von 847,30 € für das letzte Jahr.',
+	'Was ich schon versucht habe: den Brief dreimal gelesen und meine Schwester gefragt. Können Sie mir sagen, was ich als Nächstes tun soll?'
+].map(
+	(body, index) =>
+		new MatrixEvent({
+			event_id: `$history-${index}`,
+			room_id: ROOM,
+			sender: '@asker:storybook.invalid',
+			type: 'm.room.message',
+			origin_server_ts: Date.now() - (3 - index) * 60_000,
+			content: { msgtype: 'm.text', body }
+		})
+);
+/** Events the server still holds before the synced window. */
+const olderHistory: MatrixEvent[] = [];
+const withLongHistory = () => {
+	timeline.unshift(...longHistory);
+	return () => {
+		timeline.splice(0, longHistory.length);
+	};
+};
 const room = {
 	roomId: ROOM,
 	timeline,
@@ -60,7 +91,10 @@ const room = {
 	getMembers: () => [],
 	getJoinedMembers: () => [],
 	getMember: () => null,
-	getLiveTimeline: () => ({ getEvents: () => timeline }),
+	getLiveTimeline: () => ({
+		getEvents: () => timeline,
+		getPaginationToken: () => (olderHistory.length ? 'older' : null)
+	}),
 	currentState: { getStateEvents: () => null, maySendEvent: () => true },
 	getUnreadNotificationCount: () => 0
 };
@@ -73,6 +107,10 @@ const teamRoom = {
 const rooms = [room, teamRoom];
 const client = {
 	getRoom: (id: string) => rooms.find(({ roomId }) => roomId === id) ?? null,
+	scrollback: async (target: typeof room) => {
+		if (target === room) timeline.unshift(...olderHistory.splice(0));
+		return target;
+	},
 	getRooms: () => rooms,
 	getUserId: () => '@consultant:storybook.invalid',
 	getSyncState: () => SyncState.Prepared,
@@ -88,6 +126,7 @@ const matrix = {
 	getRoom: client.getRoom,
 	getRoomMessages: (id: string) => client.getRoom(id)?.timeline ?? [],
 	onClientChange: () => () => {},
+	waitUntilReady: async () => {},
 	sendTyping: async () => {}
 } as any;
 type Scenario =
@@ -98,7 +137,26 @@ type Scenario =
 	| 'incomplete'
 	| 'confirmed'
 	| 'history';
-function EnquiryRejectionStory({ scenario }: { scenario: Scenario }) {
+/** The authenticated app's build identity and recovery notice, as in `AuthenticatedApp`. */
+const AppShell = ({
+	enabled,
+	children
+}: React.PropsWithChildren<{ enabled: boolean }>) =>
+	enabled ? (
+		<AuthenticatedBuildIdentityBoundary>
+			<KeyBackupRecoveryBoundary>{children}</KeyBackupRecoveryBoundary>
+		</AuthenticatedBuildIdentityBoundary>
+	) : (
+		<>{children}</>
+	);
+function EnquiryRejectionStory({
+	scenario,
+	shell = false
+}: {
+	scenario: Scenario;
+	/** The app shell's build identity and recovery notice around the chat. */
+	shell?: boolean;
+}) {
 	const { t } = useTranslation();
 	const history = scenario === 'history';
 	const [session, setSession] = React.useState(() =>
@@ -209,37 +267,42 @@ function EnquiryRejectionStory({ scenario }: { scenario: Scenario }) {
 								setMatrixClientService: () => {}
 							}}
 						>
-							<main
-								style={{
-									height: 'calc(100vh - 40px)',
-									minHeight: 400,
-									display: 'flex',
-									flexDirection: 'column',
-									padding: 12
-								}}
-							>
-								<SessionStream
-									readonly={history}
-									bannedUsers={[]}
-									checkMutedUserForThisSession={() => {}}
-								/>
-								<output hidden data-testid="team-lookup-proof">
-									{teamLookupCount}
-								</output>
-								{scenario !== 'actions' &&
-									scenario !== 'team-actions' && (
-										<output data-testid="rejection-proof">
-											{requestCount}:{pathname}
-										</output>
-									)}
-								{pathname ===
-									'/sessions/consultant/sessionPreview' &&
-									requestCount > 0 && (
-										<p role="status">
-											{t('enquiry.rejection.closed')}
-										</p>
-									)}
-							</main>
+							<AppShell enabled={shell}>
+								<main
+									style={{
+										height: 'calc(100vh - 40px)',
+										minHeight: 400,
+										display: 'flex',
+										flexDirection: 'column',
+										padding: 12
+									}}
+								>
+									<SessionStream
+										readonly={history}
+										bannedUsers={[]}
+										checkMutedUserForThisSession={() => {}}
+									/>
+									<output
+										hidden
+										data-testid="team-lookup-proof"
+									>
+										{teamLookupCount}
+									</output>
+									{scenario !== 'actions' &&
+										scenario !== 'team-actions' && (
+											<output data-testid="rejection-proof">
+												{requestCount}:{pathname}
+											</output>
+										)}
+									{pathname ===
+										'/sessions/consultant/sessionPreview' &&
+										requestCount > 0 && (
+											<p role="status">
+												{t('enquiry.rejection.closed')}
+											</p>
+										)}
+								</main>
+							</AppShell>
 						</MatrixClientContext.Provider>
 					</ActiveSessionContext.Provider>
 				</SessionTypeContext.Provider>
@@ -434,5 +497,216 @@ export const TeamActions: Story = {
 				).not.toBeNull(),
 			{ timeout: 5000 }
 		);
+	}
+};
+
+const appShell = (needsSignIn: boolean) => () => {
+	const runtimeWindow: Window & {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
+	} = window;
+	const previous = runtimeWindow.__ORISO_RUNTIME_CONFIG__;
+	runtimeWindow.__ORISO_RUNTIME_CONFIG__ = {
+		...previous,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.19'
+	};
+	if (needsSignIn)
+		setRecoveryRuntimeStatus(client.getUserId(), 'needs-sign-in');
+	const restoreHistory = withLongHistory();
+	return () => {
+		restoreHistory();
+		clearRecoveryRuntimeState();
+		runtimeWindow.__ORISO_RUNTIME_CONFIG__ = previous;
+	};
+};
+
+/**
+ * Dev test 2 Dec 2026: after a reload the recovery notice ("Ihr bisheriger
+ * Verlauf öffnet sich auf diesem Gerät …") floated over "Anfrage annehmen".
+ * It rests above the decision bar, as it does above a composer.
+ */
+export const RecoveryNoticeLeavesAcceptReachable: Story = {
+	args: { scenario: 'actions', shell: true },
+	globals: { viewport: { value: 'desktop1440' } },
+	beforeEach: appShell(true),
+	play: async ({ canvas, canvasElement }) => {
+		const accept = await canvas.findByRole('button', {
+			name: /Anfrage annehmen|Accept request/
+		});
+		const notice = await within(
+			canvasElement.ownerDocument.body
+		).findByTestId('key-backup-recovery-action');
+		await waitFor(() => expect(notice).toBeVisible());
+		await waitFor(() =>
+			expect(notice.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				accept.getBoundingClientRect().top
+			)
+		);
+	}
+};
+
+export const RecoveryNoticeLeavesAcceptReachableTablet: Story = {
+	...RecoveryNoticeLeavesAcceptReachable,
+	globals: { viewport: { value: 'tablet834' } }
+};
+
+export const ConversationWithoutVersionPhone: Story = {
+	args: { scenario: 'actions', shell: true },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: appShell(false),
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByRole('button', {
+			name: /Anfrage annehmen|Accept request/
+		});
+		await canvas.findByText(/Können Sie mir sagen/);
+		await expect(
+			canvas.queryByTestId('build-identity')
+		).not.toBeInTheDocument();
+		const timeline = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		);
+		await expect(timeline).toBeVisible();
+		const root = canvasElement.ownerDocument.scrollingElement!;
+		await expect(root.scrollHeight).toBe(root.clientHeight);
+	}
+};
+
+export const ConversationWithoutVersionDesktop: Story = {
+	...ConversationWithoutVersionPhone,
+	globals: { viewport: { value: 'desktop1440' } }
+};
+
+/** The handover's room state: the new counsellor joins and gets rights. */
+const handoverState = [
+	new MatrixEvent({
+		event_id: '$handover-member',
+		room_id: ROOM,
+		sender: '@consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'join' }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-power',
+		room_id: ROOM,
+		sender: '@consultant:storybook.invalid',
+		type: 'm.room.power_levels',
+		state_key: '',
+		origin_server_ts: Date.now(),
+		content: { users: { '@consultant:storybook.invalid': 100 } }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-invite',
+		room_id: ROOM,
+		sender: '@previous-consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'invite' }
+	}),
+	new MatrixEvent({
+		event_id: '$handover-leave',
+		room_id: ROOM,
+		sender: '@previous-consultant:storybook.invalid',
+		type: 'm.room.member',
+		state_key: '@previous-consultant:storybook.invalid',
+		origin_server_ts: Date.now(),
+		content: { membership: 'leave' }
+	})
+];
+/**
+ * Short replies that complete the synced window to 20 events (the sync
+ * limit): 16 messages and the handover's 4 state events.
+ */
+const windowReplies = Array.from(
+	{ length: 13 },
+	(_, index) =>
+		new MatrixEvent({
+			event_id: `$reply-${index}`,
+			room_id: ROOM,
+			sender: '@asker:storybook.invalid',
+			type: 'm.room.message',
+			origin_server_ts: Date.now() - 60_000 + index,
+			content: { msgtype: 'm.text', body: `Nachtrag ${index + 1}.` }
+		})
+);
+
+/**
+ * Dev test 2 Dec 2026: a counsellor saw 16 of 17 messages of a handed-over
+ * case until they scrolled to the very top. Here the synced window holds
+ * the handover's room state and ends just after the first message, as on
+ * Dev; the phone chat opens at its newest message and still shows it.
+ */
+export const FirstMessageWithoutScrollingToTheTop: Story = {
+	args: { scenario: 'actions' },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: () => {
+		const restoreHistory = withLongHistory();
+		olderHistory.push(timeline.shift()!);
+		timeline.splice(timeline.length - 1, 0, ...windowReplies);
+		timeline.push(...handoverState);
+		return () => {
+			olderHistory.splice(0);
+			timeline.splice(timeline.length - handoverState.length);
+			timeline.splice(
+				timeline.length - 1 - windowReplies.length,
+				windowReplies.length
+			);
+			restoreHistory();
+		};
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByText(/Ich habe eine Anfrage eingereicht/);
+		const timelineElement = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		)!;
+		await waitFor(() =>
+			expect(timelineElement.scrollHeight).toBeGreaterThan(
+				timelineElement.clientHeight
+			)
+		);
+		await expect(
+			await canvas.findByText(/Guten Tag, ich weiß gar nicht genau/)
+		).toBeInTheDocument();
+		// Shown without a scroll to the top: the reader is still at the end.
+		await expect(timelineElement.scrollTop).toBeGreaterThan(48);
+	}
+};
+
+/**
+ * #1718 contract: a window of plain messages that fills the screen asks
+ * for nothing when it opens; the older page waits for the reader's
+ * top-scroll and keeps the reading position.
+ */
+export const PlainWindowWaitsForTheTopScroll: Story = {
+	args: { scenario: 'actions' },
+	globals: { viewport: { value: 'phone390' } },
+	beforeEach: () => {
+		const restoreHistory = withLongHistory();
+		olderHistory.push(timeline.shift()!);
+		return () => {
+			olderHistory.splice(0);
+			restoreHistory();
+		};
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByText(/Ich habe eine Anfrage eingereicht/);
+		const timelineElement = canvasElement.querySelector<HTMLElement>(
+			'#session-scroll-container'
+		)!;
+		await waitFor(() =>
+			expect(timelineElement.scrollHeight).toBeGreaterThan(
+				timelineElement.clientHeight
+			)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expect(
+			canvas.queryByText(/Guten Tag, ich weiß gar nicht genau/)
+		).not.toBeInTheDocument();
+		timelineElement.scrollTop = 0;
+		timelineElement.dispatchEvent(new Event('scroll', { bubbles: true }));
+		await expect(
+			await canvas.findByText(/Guten Tag, ich weiß gar nicht genau/)
+		).toBeInTheDocument();
 	}
 };

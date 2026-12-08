@@ -16,6 +16,16 @@ const waitForTokenProcessing = () => {
 	return cy.wait(500); // eslint-disable-line cypress/no-unnecessary-waiting
 };
 
+// Webpack uses a timer for each loading script. Let real downloads finish
+// before advancing token expiry by many minutes in one fake-clock tick.
+const waitForBootChunks = () =>
+	cy.document().should((doc) => {
+		expect(
+			doc.querySelectorAll('script[src*=".chunk.js"]'),
+			'pending app chunks'
+		).to.have.length(0);
+	});
+
 // A fake clock must advance through app boot; allow real time for the lazy
 // chunks and refresh request to complete on a busy CI runner.
 const tickUntilRequested = (alias: string, count: number, attempts = 240) =>
@@ -87,6 +97,9 @@ describe('Keycloak Tokens', () => {
 		for (let check = 0; check < 3; check++) {
 			waitForTokenProcessing();
 
+			// A lazy chunk still loading (the session view) would time out
+			// in this many-minute tick and fail the spec with a ChunkLoadError.
+			waitForBootChunks();
 			cy.tick(
 				authTokenJson.expires_in * 1000 - RENEW_BEFORE_EXPIRY_IN_MS
 			);
@@ -161,6 +174,7 @@ describe('Keycloak Tokens', () => {
 
 		waitForTokenProcessing();
 
+		waitForBootChunks();
 		cy.tick(authTokenJson.refresh_expires_in * 1000 + 1);
 		waitForTokenProcessing();
 
@@ -180,6 +194,7 @@ describe('Keycloak Tokens', () => {
 		cy.wait('@askerSessions');
 
 		waitForTokenProcessing();
+		waitForBootChunks();
 		cy.tick(600 * 1000);
 		waitForTokenProcessing();
 

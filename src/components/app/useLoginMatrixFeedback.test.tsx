@@ -1,7 +1,6 @@
 // @vitest-environment oriso-jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { LOGIN_MATRIX_BUILD_AFTER_MS } from './loginMatrixTiming';
 import { useLoginMatrixFeedback } from './useLoginMatrixFeedback';
 
 const scene = { duration: 0, pause: vi.fn(), dispose: vi.fn(), leave: vi.fn() };
@@ -24,37 +23,19 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-// #2688: the server answers in about 250 ms; building the scene on the press
-// blocked the main thread for ~90 ms although nothing of it showed yet.
-it('builds nothing on the press and nothing at all when a quick answer comes', async () => {
-	const { rerender, unmount } = renderHook(
-		({ pending }) => useLoginMatrixFeedback(ref, pending),
-		{ initialProps: { pending: true } }
-	);
-	expect(host.dataset.matrixPhase).toBe('loading');
-	await act(async () => {
-		vi.advanceTimersByTime(250);
-	});
-	await flush();
-	expect(startLoginMatrix).not.toHaveBeenCalled();
-
-	rerender({ pending: false });
-	await act(async () => {
-		vi.advanceTimersByTime(LOGIN_MATRIX_BUILD_AFTER_MS * 2);
-	});
-	await flush();
-	expect(startLoginMatrix).not.toHaveBeenCalled();
-	unmount();
-});
-
-it('builds the scene shortly before it shows, on the timeline of the press', async () => {
+// #2774: the sign animation is the press's answer and part of the show, so
+// it starts on the next frame, also when the server answers quickly. The
+// scene builds one piece per frame, so the press itself stays short.
+it('builds the scene on the frame after the press, on the timeline of the press', async () => {
 	const pressed = performance.now();
 	const { result, rerender, unmount } = renderHook(
 		({ pending }) => useLoginMatrixFeedback(ref, pending),
 		{ initialProps: { pending: true } }
 	);
+	expect(host.dataset.matrixPhase).toBe('loading');
+	expect(startLoginMatrix).not.toHaveBeenCalled();
 	await act(async () => {
-		vi.advanceTimersByTime(LOGIN_MATRIX_BUILD_AFTER_MS);
+		vi.advanceTimersByTime(20);
 	});
 	await flush();
 	await flush();
@@ -65,10 +46,25 @@ it('builds the scene shortly before it shows, on the timeline of the press', asy
 	];
 	expect(form).toBe(host);
 	expect(startedAt).toBeGreaterThanOrEqual(pressed);
-	expect(startedAt).toBeLessThan(pressed + LOGIN_MATRIX_BUILD_AFTER_MS);
+	expect(startedAt).toBeLessThan(pressed + 20);
 	expect(result.current).toBe(true);
 
+	// A quick answer fades the signs back into the page.
 	rerender({ pending: false });
 	expect(scene.leave).toHaveBeenCalledTimes(1);
+	unmount();
+});
+
+it('builds nothing when the answer comes before the next frame', async () => {
+	const { rerender, unmount } = renderHook(
+		({ pending }) => useLoginMatrixFeedback(ref, pending),
+		{ initialProps: { pending: true } }
+	);
+	rerender({ pending: false });
+	await act(async () => {
+		vi.advanceTimersByTime(100);
+	});
+	await flush();
+	expect(startLoginMatrix).not.toHaveBeenCalled();
 	unmount();
 });

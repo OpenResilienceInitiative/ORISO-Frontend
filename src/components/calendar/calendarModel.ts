@@ -9,7 +9,7 @@
  */
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import type { InvitationLinkSettings } from '../directInvitation/invitationModel';
-import type { AvatarChoice } from '../../utils/avatarChoice';
+import type { AvatarChoice, AvatarIdentity } from '../../utils/avatarChoice';
 
 /** ADR-032 §2a: the four kinds of a 1:1 appointment. */
 export type AppointmentKind = 'onsite' | 'video' | 'phone' | 'chat';
@@ -97,6 +97,7 @@ export interface CalendarPersonAvatar {
 /** The other side of an appointment between two counsellors. */
 export interface ColleagueMeeting {
 	colleagueId: string;
+	invitees?: import('../../api/apiCalendar').CalendarInvitee[];
 	colleagueName: string;
 	/** `pending` until the invited counsellor accepts. */
 	status: 'pending' | 'confirmed';
@@ -197,6 +198,8 @@ export interface Colleague {
 	 * every kind is offered and UserService decides.
 	 */
 	internalChat?: boolean;
+	/** #2744: the avatar the colleague picked (counsellor rules). */
+	avatar?: AvatarIdentity;
 }
 
 export const repeatedColleagueNames = (colleagues: readonly Colleague[]) => {
@@ -418,6 +421,7 @@ export interface AppointmentDraft {
 	sessionId?: number;
 	/** An appointment with this colleague instead of a conversation (FE#2305). */
 	colleagueId?: string;
+	colleagueIds?: string[];
 	note?: string;
 	/** Blockers only. */
 	repeat?: BlockerRepeat;

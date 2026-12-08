@@ -63,18 +63,18 @@ export const resolveComposerShortcutAction = (
 		return 'newline';
 	}
 
-	// In primary/alt send modes, bare Shift+Enter should still be newline
-	// (TipTap default) even though derived newline is plain Enter.
+	// Where Enter makes a new line (primary/alt send modes), bare Shift+Enter
+	// sends as well, as in the call's Schmierzettel (Frank, 2026-12-03).
+	// Where Enter sends, Shift+Enter is the derived newline matched above.
 	if (
 		sendBinding &&
-		!matchesShortcut(event, sendBinding, platform) &&
 		event.key === 'Enter' &&
 		event.shiftKey &&
 		!event.altKey &&
 		!event.ctrlKey &&
 		!event.metaKey
 	) {
-		return 'newline';
+		return 'send';
 	}
 
 	return null;

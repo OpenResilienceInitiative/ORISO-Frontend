@@ -261,7 +261,7 @@ export const ConsultantGeneral1440: Story = {
 	globals: desktop1440,
 	parameters: { router: { initialPath: '/profile/allgemeines' } },
 	play: ({ canvasElement }) =>
-		avatarInGeneralCard(canvasElement, 'Kontaktdaten')
+		avatarInGeneralCard(canvasElement, 'Öffentliches Profil')
 };
 
 export const AskerGeneral1440: Story = {
@@ -476,7 +476,7 @@ export const LegalFooterMobileFrench390: Story = {
 	play: verifyFooter(390, 'fr')
 };
 
-export const LegalFooterReturnsIdentityToShell: Story = {
+export const LegalFooterIdentityStaysInProfile: Story = {
 	...LegalFooterDesktop1440,
 	render: () => <ProfileFooterStage withNavigation />,
 	play: async ({ canvasElement }) => {
@@ -485,20 +485,14 @@ export const LegalFooterReturnsIdentityToShell: Story = {
 			legalFooter(canvasElement)
 		).findByTestId('build-identity');
 		await expect(profileIdentity).toBeVisible();
-		const label = profileIdentity.textContent ?? '';
 
 		await userEvent.click(canvas.getByRole('link', { name: 'Gespräch' }));
 		await expect(
 			await canvas.findByRole('heading', { name: 'Gespräch' })
 		).toBeVisible();
-		await waitFor(async () => {
-			const identities = canvas.getAllByTestId('build-identity');
-			await expect(identities).toHaveLength(1);
-			await expect(identities[0]).toHaveTextContent(label);
-			await expect(
-				identities[0].closest('.app__platformVersion')
-			).not.toBeNull();
-		});
+		await waitFor(() =>
+			expect(canvas.queryByTestId('build-identity')).toBeNull()
+		);
 	}
 };
 

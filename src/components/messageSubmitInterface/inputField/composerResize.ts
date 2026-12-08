@@ -45,7 +45,10 @@ export interface ComposerHeightBounds {
 	maxHeight: number;
 }
 
-export const COMPOSER_AUTO_GROW_MAX_LINES = 14;
+// Product owner, 03.12.2026 (P0, like Slack): typing grows the field by at
+// most six lines; longer text scrolls inside the field. Fourteen lines filled
+// a phone screen above the keyboard and left no way back to the chat.
+export const COMPOSER_AUTO_GROW_MAX_LINES = 6;
 
 export const calculateAutoComposerHeight = ({
 	contentHeight,

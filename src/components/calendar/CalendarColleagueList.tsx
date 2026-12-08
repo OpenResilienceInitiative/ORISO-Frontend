@@ -12,7 +12,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CalendarEntry, Colleague } from './calendarModel';
 import { CalendarEntryGlyph } from './CalendarEntryGlyph';
-import { avatarToneClass, initialsOf } from './calendarAvatar';
+import { avatarToneClass } from './calendarAvatar';
+import { ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale } from './calendarLocale';
 import { useEntryLabel } from './useEntryLabel';
 
@@ -72,12 +73,20 @@ export const CalendarColumnHead = ({
 	const name = colleague?.displayName ?? '';
 	return (
 		<div className="calendarColumn__head">
-			<span
-				className={`calendarStage__personAvatar ${avatarToneClass(name, !colleague)}`}
-				aria-hidden="true"
-			>
-				{colleague ? initialsOf(name) : t('calendar.people.meAvatar')}
-			</span>
+			{colleague ? (
+				<ColleagueAvatar
+					colleague={colleague}
+					size={24}
+					className="calendarStage__personAvatar"
+				/>
+			) : (
+				<span
+					className={`calendarStage__personAvatar ${avatarToneClass(name, true)}`}
+					aria-hidden="true"
+				>
+					{t('calendar.people.meAvatar')}
+				</span>
+			)}
 			<span className="calendarColumn__name">
 				{colleague ? name : t('calendar.people.me')}
 			</span>

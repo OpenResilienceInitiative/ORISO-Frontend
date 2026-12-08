@@ -69,6 +69,8 @@ export interface InvitationDialogValue {
 	sessionId?: number;
 	/** #2494 *1: topic id and optional name, when the door asks them (`linkDetails`). */
 	linkDetails?: { topic: string; name?: string };
+	/** #2783: the chosen Beratungsstelle (`agencyChoice`). */
+	agencyId?: number;
 	/** FE#2597 *1: the medium from the dialog's Medium row (`media`). */
 	medium?: DirectLinkMedium;
 	/** Fields actually changed by an edit; omitted when creating. */
@@ -133,9 +135,26 @@ export const toOpenLinkPresetState = (
 	openLinkPreset: preset.kind ? { kind: preset.kind } : {}
 });
 
+/**
+ * FE#2744 *6: several advice seekers picked in the calendar's phone search.
+ * "Gesprächskreis anlegen" opens with their names as a hint; the invitation
+ * links still go out by hand (no endpoint takes several advice seekers yet).
+ */
+export interface CirclePreset {
+	names: string[];
+}
+
+export interface CirclePresetState {
+	circlePreset?: { names: string[] };
+}
+
+export const toCirclePresetState = (
+	preset: CirclePreset
+): CirclePresetState => ({ circlePreset: { names: [...preset.names] } });
+
 /** Router state as the presets "Chat erstellen" can receive. */
 export type PresetRouterState = Partial<
-	InvitationPresetState & OpenLinkPresetState
+	InvitationPresetState & OpenLinkPresetState & CirclePresetState
 >;
 
 /**
@@ -155,6 +174,19 @@ export const fromOpenLinkPresetState = (
 	const raw = state?.openLinkPreset;
 	if (!raw) return undefined;
 	return raw.kind && raw.kind in MEDIUM_FOR_KIND ? { kind: raw.kind } : {};
+};
+
+/** The circle preset back from router state; no readable name is none. */
+export const fromCirclePresetState = (
+	state: PresetRouterState | undefined
+): CirclePreset | undefined => {
+	const raw: unknown = state?.circlePreset?.names;
+	if (!Array.isArray(raw)) return undefined;
+	const names = raw
+		// A name is a string that survives String() unchanged.
+		.filter((n): n is string => n === String(n) && String(n).trim() !== '')
+		.slice(0, 20);
+	return names.length ? { names } : undefined;
 };
 
 /** The preset back from router state; anything unreadable is no preset. */

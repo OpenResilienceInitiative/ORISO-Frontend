@@ -13,6 +13,7 @@ import { NavigationBar } from '../app/NavigationBar';
 import { RouterConfigConsultant } from '../app/RouterConfig';
 import { SessionsZone } from '../app/SessionsZone';
 import { CalendarPageWired } from '../calendar/CalendarPageWired';
+import { NotificationsCenter } from '../notificationsCenter/NotificationsCenter';
 import { Header } from '../header/Header';
 import { Profile } from '../profile/Profile';
 import { Walkthrough } from '../walkthrough/Walkthrough';
@@ -56,6 +57,8 @@ const LIVE_CHAT_AVAILABILITY =
 
 interface StageArgs {
 	teamDiscussion?: boolean;
+	oneOnOneSupervision?: boolean;
+	supervisionMedia?: 'all' | 'audio' | 'text';
 	/** The Träger offers live chat: the Live-Chat tour is on the Help page. */
 	liveChat?: boolean;
 	/** The counsellor moved the availability switch into the menu bar. */
@@ -64,10 +67,16 @@ interface StageArgs {
 
 const tenantFlagsFor = ({
 	teamDiscussion = false,
-	liveChat = false
+	liveChat = false,
+	oneOnOneSupervision = true,
+	supervisionMedia = 'all'
 }: StageArgs) => ({
 	...TENANT_FLAGS,
 	featureTeamDiscussionEnabled: teamDiscussion,
+	featureSupervisionOneOnOneChatsEnabled: oneOnOneSupervision,
+	featureCallsEnabled: supervisionMedia !== 'text',
+	featureVideoCallsSupervisionChatsEnabled: supervisionMedia === 'all',
+	featureVoiceMessagesSupervisionChatsEnabled: supervisionMedia === 'all',
 	featureAnonymousChatEnabled: liveChat
 });
 
@@ -213,12 +222,20 @@ const SessionSupport = ({ children }: { children: React.ReactNode }) => (
 const PracticeFlowStage = ({
 	teamDiscussion = false,
 	liveChat = false,
-	liveChatViaSidebar = false
+	liveChatViaSidebar = false,
+	oneOnOneSupervision = true,
+	supervisionMedia = 'all'
 }: StageArgs) => {
 	const store = useMemo(() => createStore(), []);
 	const tenantFlags = useMemo(
-		() => tenantFlagsFor({ teamDiscussion, liveChat }),
-		[teamDiscussion, liveChat]
+		() =>
+			tenantFlagsFor({
+				teamDiscussion,
+				liveChat,
+				oneOnOneSupervision,
+				supervisionMedia
+			}),
+		[teamDiscussion, liveChat, oneOnOneSupervision, supervisionMedia]
 	);
 	const settings = useMemo(
 		() => ({
@@ -328,6 +345,12 @@ const PracticeFlowStage = ({
 																			path="/booking/events"
 																			element={
 																				<CalendarPageWired />
+																			}
+																		/>
+																		<Route
+																			path="/notifications"
+																			element={
+																				<NotificationsCenter />
 																			}
 																		/>
 																		<Route
@@ -513,13 +536,8 @@ const expectExited = async (
 	await expectIsolated(storageBefore, terminalStatus);
 };
 
-/**
- * A real click, only after a hit-test: the element at the centre of the
- * control must be the control (or its own icon), so nothing covers it, no
- * tour overlay, no modal layer, no tooltip.
- */
-const clickWhereVisible = async (control: HTMLElement, name: string) => {
-	control.scrollIntoView({ block: 'center', inline: 'center' });
+/** The control's centre must be on screen and outside the tour overlay. */
+const expectHitTarget = async (control: HTMLElement, name: string) => {
 	await waitFor(() => {
 		const box = control.getBoundingClientRect();
 		const hit = document.elementFromPoint(
@@ -531,6 +549,11 @@ const clickWhereVisible = async (control: HTMLElement, name: string) => {
 			`${name} is covered by ${hit?.outerHTML.slice(0, 120)}`
 		).toBe(true);
 	}, SLOW);
+};
+
+const clickWhereVisible = async (control: HTMLElement, name: string) => {
+	control.scrollIntoView({ block: 'center', inline: 'center' });
+	await expectHitTarget(control, name);
 	await userEvent.click(control);
 };
 
@@ -805,8 +828,8 @@ const startSupervisionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	);
 };
 
-/** Steps 1–9 of the Supervision tour up to the open "Supervisor verwalten". */
-const supervisionUpToManage = async (
+/** Open the real practice chat, ready to write to Robin. */
+const supervisionUpToChat = async (
 	step: (label: string, play: () => Promise<void>) => Promise<void> | void,
 	of: number
 ) => {
@@ -855,6 +878,35 @@ const supervisionUpToManage = async (
 			'Supervision icon'
 		);
 	});
+};
+
+const openSupervisorManagement = async () => {
+	await target('session-supervisor-add');
+	const manageButton = screen.getByRole('button', {
+		name: 'Hinzufügen oder übergeben'
+	});
+	await clickWhereVisible(manageButton, '+ Hinzufügen oder übergeben');
+	await clickWhereVisible(
+		await screen.findByRole(
+			'menuitem',
+			{ name: /Supervisor verwalten/ },
+			SLOW
+		),
+		'Supervisor verwalten'
+	);
+	const changeButton = await screen.findByRole(
+		'button',
+		{ name: 'Robin (Übung) wechseln' },
+		SLOW
+	);
+	return changeButton;
+};
+
+const supervisionUpToManage = async (
+	step: (label: string, play: () => Promise<void>) => Promise<void> | void,
+	of: number
+) => {
+	await supervisionUpToChat(step, of);
 	await step('7: Write to Robin; the reply arrives', async () => {
 		await expectStep(7, of);
 		await target('supervision-panel');
@@ -876,17 +928,7 @@ const supervisionUpToManage = async (
 	});
 	await step('9: Open "Supervisor verwalten"', async () => {
 		await expectStep(9, of);
-		await target('session-supervisor-add');
-		const manageButton = document.querySelector<HTMLElement>(
-			'[data-tour-target="session-supervisor-add"]'
-		)!;
-		await expect(manageButton).toHaveAccessibleName('Supervisor verwalten');
-		await clickWhereVisible(manageButton, '+ Supervisor verwalten');
-		await screen.findByRole(
-			'button',
-			{ name: 'Robin (Übung) wechseln' },
-			SLOW
-		);
+		await openSupervisorManagement();
 	});
 };
 
@@ -899,8 +941,8 @@ export const Supervision: Story = {
 			}
 		}
 	},
-	play: async ({ canvas, step }) => {
-		const of = 12;
+	play: async ({ canvas, step, parameters }) => {
+		const of = 13;
 		const storageBefore = storageSnapshot();
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
@@ -941,23 +983,19 @@ export const Supervision: Story = {
 			// The same system line the server posts after a replace
 			// (#2494 *6), built locally in the practice room.
 			const panel = within(await target('supervision-panel'));
-			// The message item mounts at opacity 0 and fades in
-			// (appearMessageItem, with a stagger delay), so the line is found
-			// before it shows. Wait for it to show, not just to exist.
-			const swapTitle = await panel.findByText(
-				'Supervision gewechselt',
-				{},
-				SLOW
-			);
-			await waitFor(() => expect(swapTitle).toBeVisible(), SLOW);
-			await expect(
-				panel.getByText(
-					/Kim \(Übung\) supervidiert diesen Chat jetzt anstelle von Robin \(Übung\)\./
-				)
-			).toBeVisible();
-			await expect(
-				panel.getByText(/Grund: Robin ist im Urlaub\./)
-			).toBeVisible();
+			// The message fades in after it mounts. Wait for the complete
+			// notice to be visible before advancing the tour.
+			await waitFor(() => {
+				expect(panel.getByText('Supervision gewechselt')).toBeVisible();
+				expect(
+					panel.getByText(
+						/Kim \(Übung\) supervidiert diesen Chat jetzt anstelle von Robin \(Übung\)\./
+					)
+				).toBeVisible();
+				expect(
+					panel.getByText(/Grund: Robin ist im Urlaub\./)
+				).toBeVisible();
+			}, SLOW);
 		});
 		await step('10: Read that calls can be allowed here', async () => {
 			await expectStep(10, of);
@@ -1005,7 +1043,43 @@ export const Supervision: Story = {
 			);
 		});
 		await step(
-			'12: Finish and return to Help without outbound writes',
+			'12: Find the calendar options in the appointment card',
+			async () => {
+				await expectStep(12, of);
+				const addToCalendar = await within(
+					await target('supervision-panel')
+				).findByRole(
+					'button',
+					{ name: 'Zum Kalender hinzufügen' },
+					SLOW
+				);
+				await expectHitTarget(addToCalendar, 'Zum Kalender hinzufügen');
+				if (parameters.showSupervisionCalendar) return;
+
+				await userEvent.click(addToCalendar);
+				const popover = await screen.findByRole(
+					'dialog',
+					{ name: 'Zum Kalender hinzufügen' },
+					SLOW
+				);
+				await expect(
+					within(popover).getByRole('link', {
+						name: 'Google Kalender'
+					})
+				).toBeVisible();
+				await expect(
+					within(popover).getByRole('link', {
+						name: 'Outlook Kalender'
+					})
+				).toBeVisible();
+				await userEvent.keyboard('{Escape}');
+				await waitFor(() => expect(popover).not.toBeVisible(), SLOW);
+				await nextWhereVisible();
+			}
+		);
+		if (parameters.showSupervisionCalendar) return;
+		await step(
+			'13: Finish and return to Help without outbound writes',
 			async () => {
 				await expectStep(of, of);
 				await expect(
@@ -1015,6 +1089,15 @@ export const Supervision: Story = {
 				await expectExited(canvas, storageBefore);
 			}
 		);
+	}
+};
+
+export const SupervisionCalendarOptions: Story = {
+	...Supervision,
+	name: 'Supervision · optional appointment export in the chat',
+	parameters: {
+		...Supervision.parameters,
+		showSupervisionCalendar: true
 	}
 };
 
@@ -1031,6 +1114,122 @@ const tabTo = async (control: HTMLElement) => {
 	await expect(control).toHaveFocus();
 };
 
+export const SupervisionOptionalMessage: Story = {
+	name: 'Supervision · optional message',
+	play: async ({ canvas, step }) => {
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 13);
+		await expectStep(7, 13);
+		const card = within(await tooltip());
+		await waitFor(
+			() =>
+				expect(
+					card.getByRole('button', { name: 'Schritt überspringen' })
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(
+			supervisionPanel()?.querySelector('[contenteditable="true"]')
+		).toBeVisible();
+	}
+};
+
+export const SupervisionAudioOnly: Story = {
+	name: 'Supervision · audio calls only',
+	args: { supervisionMedia: 'audio' },
+	play: async ({ canvas, step }) => {
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 13);
+		await expectStep(7, 13);
+		await waitFor(() => {
+			const panel = supervisionPanel();
+			expect(
+				panel?.querySelector('[data-cy="panel-call-audio"]')
+			).toBeVisible();
+			expect(
+				panel?.querySelector('[data-cy="panel-call-video"]')
+			).toBeNull();
+			expect(
+				panel?.querySelector('[contenteditable="true"]')
+			).toBeVisible();
+		}, SLOW);
+		await clickWhereVisible(
+			within(supervisionPanel()!).getByRole('button', {
+				name: 'Audio-Call starten'
+			}),
+			'Audioanruf ausprobieren'
+		);
+		const feedback = await screen.findByTestId(
+			'practice-call-start-dialog',
+			{},
+			SLOW
+		);
+		await waitFor(
+			() =>
+				expect(
+					within(feedback).getByText('Anruf (Übung)')
+				).toBeVisible(),
+			SLOW
+		);
+		await expect(
+			within(feedback).queryByRole('button', { name: /Perspektive/ })
+		).toBeNull();
+		await expect(
+			screen.queryByTestId('perspective-preview-dialog')
+		).toBeNull();
+		await clickWhereVisible(
+			within(feedback).getByRole('button', { name: 'Verstanden' }),
+			'Verstanden'
+		);
+		await expectStep(7, 13);
+	}
+};
+
+export const SupervisionTextOnly: Story = {
+	name: 'Supervision · optional message and supervisor change without calls',
+	args: { supervisionMedia: 'text' },
+	play: async ({ canvas, step }) => {
+		const storageBefore = storageSnapshot();
+		await startSupervisionFromHelp(canvas);
+		await supervisionUpToChat(step, 10);
+		await expectStep(7, 10);
+		const panel = within(await target('supervision-panel'));
+		await expect(
+			panel.queryByRole('button', { name: 'Sprachaufnahme' })
+		).toBeNull();
+		await expect(
+			panel.queryByRole('button', {
+				name: /(?:Audio|Video)-Call starten/
+			})
+		).toBeNull();
+
+		await nextWhereVisible('Schritt überspringen');
+		await expectStep(8, 10);
+		await expect(supervisionPanel()?.textContent).not.toContain(
+			'Das klingt gut so.'
+		);
+		await expect(
+			within(await tooltip()).queryByRole('button', {
+				name: /Perspektive/
+			})
+		).toBeNull();
+		await nextWhereVisible();
+
+		await expectStep(9, 10);
+		const change = await openSupervisorManagement();
+		const skip = within(await tooltip()).getByRole('button', {
+			name: 'Schritt überspringen'
+		});
+		await expectHitTarget(skip, 'Schritt überspringen');
+		await tabTo(skip);
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() => expect(change).not.toBeInTheDocument(), SLOW);
+		await expectStep(10, 10);
+		await nextWhereVisible('Fertig');
+		await expectExited(canvas, storageBefore);
+	}
+};
+
 export const ManageSupervisorsWithKeyboard: Story = {
 	name: 'Supervisor verwalten and the step X with keyboard · desktop',
 	parameters: {
@@ -1045,7 +1244,7 @@ export const ManageSupervisorsWithKeyboard: Story = {
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
 		});
-		await supervisionUpToManage(step, 12);
+		await supervisionUpToManage(step, 13);
 		await step(
 			'Choose Kim and type the reason with the keyboard',
 			async () => {
@@ -1683,6 +1882,204 @@ export const TeamDiscussion: Story = {
 				).toEqual([]);
 				await next('Fertig');
 				await expectExited(canvas, storageBefore);
+			}
+		);
+	}
+};
+
+/**
+ * Like `clickWhereVisible`, but scrolls the page only when the control is out
+ * of view, as a counsellor would. Scrolling it into view would also scroll an
+ * overflowing chip row away from the tour's spotlight.
+ */
+const clickInPlace = async (control: HTMLElement, name: string) => {
+	const box = control.getBoundingClientRect();
+	if (box.bottom < 0 || box.top > window.innerHeight) {
+		control.scrollIntoView({ block: 'center' });
+	}
+	await waitFor(() => {
+		const { left, top, width, height } = control.getBoundingClientRect();
+		expect(width * height, `${name} has a size`).toBeGreaterThan(0);
+		const x = left + width / 2;
+		const y = top + height / 2;
+		const hit = document.elementFromPoint(x, y);
+		expect(
+			hit && control.contains(hit),
+			`${name}: the centre (${Math.round(x)}, ${Math.round(y)}) hits ${hit?.outerHTML.slice(0, 160)}`
+		).toBe(true);
+	}, SLOW);
+	await userEvent.click(control);
+};
+
+/** An anchor `target` has already waited for. */
+const anchorNow = (name: string) =>
+	document.querySelector<HTMLElement>(`[data-tour-target="${name}"]`)!;
+
+const timelineCards = () =>
+	[
+		...document.querySelectorAll<HTMLElement>('.notificationsCenter__card')
+	].map((card) => ({
+		target: card.getAttribute('data-tour-target'),
+		unread: !!card.querySelector('.notificationsCenter__cardUnread')
+	}));
+
+export const Timeline: Story = {
+	name: 'Zeitstrahl · desktop',
+	parameters: {
+		docs: {
+			description: {
+				story: 'Starts the Zeitstrahl und Entwürfe tour from Help with the practice area open (FE#2545). The real Zeitstrahl shows practice entries and one unsent practice draft: the newest entry opens and is read, "Alle als gelesen markieren" reads the rest, "Anfrage angenommen" shows its conversation, the "Entwürfe" chip finds the draft, "Chat öffnen" continues it in the practice conversation and it is sent there. Every click is hit-tested at the control centre first. Read states and the draft stay in memory; only the completed progress is written.'
+			}
+		}
+	},
+	play: async ({ canvas, step }) => {
+		const of = 9;
+		const storageBefore = storageSnapshot();
+		let practiceStart = 0;
+		await step('Start the Zeitstrahl tour from its Help card', async () => {
+			const card = (
+				await canvas.findByRole(
+					'heading',
+					{ name: 'Zeitstrahl und Entwürfe' },
+					SLOW
+				)
+			).closest('li')!;
+			await clickInPlace(
+				within(card).getByRole('button', { name: 'Starten' }),
+				'Zeitstrahl und Entwürfe · Starten'
+			);
+		});
+		await step('1: Read that this is an exercise', async () => {
+			await expectStep(1, of);
+			await expect(getPracticeSnapshot().status).toBe('active');
+			practiceStart = requestLog.length;
+			await next();
+		});
+		await step(
+			'2: The Zeitstrahl with practice entries and a draft',
+			async () => {
+				await expectStep(2, of);
+				await target('timeline-page');
+				await waitFor(
+					() =>
+						expect(timelineCards()).toEqual([
+							{ target: 'timeline-draft-entry', unread: false },
+							{ target: null, unread: false },
+							{ target: 'timeline-entry', unread: false },
+							{ target: null, unread: true }
+						]),
+					SLOW
+				);
+				// The newest entry is open: the advice seeker's reply. The
+				// message mounts at opacity 0 and fades in, so it is found
+				// before it shows. Wait for it to show, not just to exist.
+				const reply = await within(
+					document.querySelector<HTMLElement>(
+						'.notificationsCenter__detail'
+					)!
+				).findByText(/Vielen Dank für Ihre Antwort/, {}, SLOW);
+				await waitFor(() => expect(reply).toBeVisible(), SLOW);
+				await next();
+			}
+		);
+		await step('3: Mark all as read', async () => {
+			await expectStep(3, of);
+			await clickInPlace(
+				await target('timeline-mark-all-read'),
+				'Alle als gelesen markieren'
+			);
+			await waitFor(
+				() =>
+					expect(timelineCards().some(({ unread }) => unread)).toBe(
+						false
+					),
+				SLOW
+			);
+		});
+		await step('4: Open "Anfrage angenommen"', async () => {
+			await expectStep(4, of);
+			await target('timeline-entry');
+			const entry = anchorNow('timeline-entry');
+			await clickInPlace(entry, 'Anfrage angenommen');
+			await waitFor(
+				() =>
+					expect(entry.className).toContain(
+						'notificationsCenter__card--active'
+					),
+				SLOW
+			);
+		});
+		await step('5: Filter for drafts', async () => {
+			await expectStep(5, of);
+			await clickInPlace(
+				await target('timeline-chip-drafts'),
+				'Entwürfe'
+			);
+			await waitFor(
+				() =>
+					expect(timelineCards()).toEqual([
+						{ target: 'timeline-draft-entry', unread: false }
+					]),
+				SLOW
+			);
+		});
+		await step('6: Open the draft entry', async () => {
+			await expectStep(6, of);
+			await clickInPlace(
+				await target('timeline-draft-entry'),
+				'draft entry'
+			);
+		});
+		await step('7: "Chat öffnen" continues the draft', async () => {
+			await expectStep(7, of);
+			await target('timeline-open-action');
+			const open = anchorNow('timeline-open-action');
+			await expect(open).toHaveTextContent('Chat öffnen');
+			await clickInPlace(open, 'Chat öffnen');
+		});
+		await step('8: Send the continued draft', async () => {
+			await expectStep(8, of);
+			await target('session-composer');
+			const composer = anchorNow('session-composer');
+			await waitFor(
+				() =>
+					expect(composer.textContent).toContain(
+						'Gern beantworte ich Ihre Frage zum Ablauf'
+					),
+				SLOW
+			);
+			const editor = composer.querySelector<HTMLElement>(
+				'.ProseMirror[contenteditable="true"]'
+			)!;
+			await clickInPlace(editor, 'composer');
+			// The caret lands where the click did; the text just grows.
+			await userEvent.keyboard(' Bis bald.');
+			const send = await waitFor(() => {
+				const button = within(
+					document.querySelector<HTMLElement>('.chatStage__mainPane')!
+				).getByRole('button', { name: 'Nachricht senden' });
+				expect(button).toBeEnabled();
+				return button;
+			}, SLOW);
+			await clickInPlace(send, 'Nachricht senden');
+		});
+		await step(
+			`${of}: Finish and return to Help without outbound writes`,
+			async () => {
+				await expectStep(of, of);
+				await expect(
+					getPracticeNetworkGuard()?.blockedRequests
+				).toEqual([]);
+				await next('Fertig');
+				await expectExited(canvas, storageBefore);
+				// Neither the entries nor the draft reached the network.
+				await expect(
+					requestLog
+						.slice(practiceStart)
+						.filter(({ url }) =>
+							/\/service\/users\/drafts|notifications/.test(url)
+						)
+				).toEqual([]);
 			}
 		);
 	}

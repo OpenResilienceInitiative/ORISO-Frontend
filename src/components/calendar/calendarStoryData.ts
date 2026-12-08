@@ -54,6 +54,7 @@ const SOUTH = 'Beratungsstelle Süd';
 export const COLLEAGUES: Colleague[] = [
 	{
 		id: 'kaya',
+		avatar: { avatarKind: 'ICON', avatarId: 'owl' },
 		displayName: 'A. Kaya',
 		agencyName: NORTH,
 		agencyShort: 'BS-N',
@@ -68,6 +69,7 @@ export const COLLEAGUES: Colleague[] = [
 	},
 	{
 		id: 'hoffmann',
+		avatar: { avatarKind: 'ICON', avatarId: 'fox' },
 		displayName: 'K. Hoffmann',
 		agencyName: NORTH,
 		agencyShort: 'BS-N',

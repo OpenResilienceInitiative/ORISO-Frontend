@@ -326,6 +326,7 @@ type SessionStreamRenderOptions = {
 	activeSession?: any;
 	userData?: any;
 	status?: number;
+	refreshActiveSession?: () => Promise<void>;
 };
 
 const sessionStreamElement = ({
@@ -344,7 +345,8 @@ const sessionStreamElement = ({
 			conversationType: 'AGENCY_COUNSELLING'
 		}
 	} as any,
-	userData = askerUserData
+	userData = askerUserData,
+	refreshActiveSession
 }: SessionStreamRenderOptions) => (
 	<MemoryRouter>
 		<NotificationsContext.Provider
@@ -382,6 +384,7 @@ const sessionStreamElement = ({
 							value={
 								{
 									activeSession,
+									refreshActiveSession,
 									readActiveSession: mocks.readActiveSession
 								} as any
 							}
@@ -819,11 +822,13 @@ describe('SessionStream Matrix room lifecycle', () => {
 		expect((await screen.findByRole('alert')).textContent).toBe(
 			'caseHandover.error.failed'
 		);
+		// Frank, 2 Dec 2026: the opt-out notice carries one switch only; the
+		// standing rule is offered in the objection popup instead.
 		expect(
-			await screen.findByRole('switch', {
+			screen.queryByRole('switch', {
 				name: 'caseHandover.standingPreference.label'
 			})
-		).toBeTruthy();
+		).toBeNull();
 		expect(
 			(
 				screen.getByRole('switch', {
@@ -831,6 +836,74 @@ describe('SessionStream Matrix room lifecycle', () => {
 				}) as HTMLInputElement
 			).checked
 		).toBe(true);
+	});
+
+	it('saves "always ask" from the objection popup only when ticked and confirmed', async () => {
+		const saved: boolean[] = [];
+		let alwaysAsk = false;
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+			const request =
+				input instanceof Request ? input : new Request(String(input));
+			if (
+				!request.url.endsWith(
+					'/sessions/1/case-handover/consent-preference'
+				)
+			)
+				throw new Error('Unexpected future-preference HTTP request');
+			if (request.method === 'PUT') {
+				alwaysAsk = JSON.parse(
+					await request.text()
+				).alwaysAskBeforeAdditionalAccess;
+				saved.push(alwaysAsk);
+			}
+			return new Response(
+				JSON.stringify({
+					sessionId: 1,
+					alwaysAskBeforeAdditionalAccess: alwaysAsk
+				}),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			);
+		});
+		mocks.getCaseHandoverRequestStatus.mockResolvedValue(
+			requestStatus({ status: 'PENDING_CLIENT_CONSENT' })
+		);
+		renderSessionStream({
+			isGroup: false,
+			notificationFeed: [
+				consentNotification({ params: { clientConsent: 'OPT_OUT' } })
+			]
+		});
+		const notice = await screen.findByTestId(
+			'case-handover-inline-consent'
+		);
+		// A platform notice (round info icon), not the Carimat bubble.
+		expect(notice.getAttribute('data-cy')).toBe('chat-system-message');
+		fireEvent.click(
+			within(notice).getByRole('switch', {
+				name: 'caseHandover.consent.optOut.switchLabel'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('checkbox', {
+				name: 'caseHandover.objectConfirm.alwaysAskOption'
+			})
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'caseHandover.objectConfirm.confirm'
+			})
+		);
+		await waitFor(() => {
+			expect(apiDecideCaseHandoverClientConsent).toHaveBeenCalledWith(
+				1,
+				11,
+				false
+			);
+		});
+		await waitFor(() => expect(saved).toEqual([true]));
 	});
 
 	it('hides a consent card when the exact request is unavailable on load', async () => {
@@ -2622,6 +2695,73 @@ describe('SessionStream Matrix room lifecycle', () => {
 
 		await screen.findByTestId('session-item');
 		expect(mocks.getMatrixRoomMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it('refreshes the open team case owner after the advice seeker approves takeover', async () => {
+		mocks.getCaseHandoverStatus
+			.mockResolvedValueOnce({
+				...pendingHandoverStatus(),
+				canViewContent: true,
+				accessType: 'TAKEOVER'
+			})
+			.mockResolvedValueOnce({
+				...grantedHandoverStatus(),
+				auditOutcome: 'ACTIVE_OWNER'
+			});
+		const session = accessControlledSession();
+		const refreshActiveSession = vi.fn().mockResolvedValue(undefined);
+		const options = {
+			isGroup: false,
+			activeSession: {
+				...session,
+				item: { ...session.item, caseSharingModel: 'TEAM_COUNSELLING' }
+			},
+			userData: consultantUserData,
+			refreshActiveSession
+		};
+		const view = renderSessionStream(options);
+		await screen.findByTestId('session-item');
+		expect(refreshActiveSession).not.toHaveBeenCalled();
+		view.rerender(
+			sessionStreamElement({
+				...options,
+				notificationFeed: [
+					handoverNotification(
+						'team-grant',
+						'case.handover.granted',
+						'1'
+					)
+				]
+			})
+		);
+		await waitFor(() =>
+			expect(refreshActiveSession).toHaveBeenCalledTimes(1)
+		);
+	});
+
+	it('keeps a different case gated when a former session item publishes a late grant', async () => {
+		mocks.getCaseHandoverStatus
+			.mockResolvedValueOnce(grantedHandoverStatus())
+			.mockResolvedValueOnce(pendingHandoverStatus(2));
+		const options = { isGroup: false, userData: consultantUserData };
+		const view = renderSessionStream({
+			...options,
+			activeSession: accessControlledSession()
+		});
+		await screen.findByTestId('session-item');
+		const publishOldStatus =
+			mocks.sessionItemProps.onCaseHandoverStatusChange;
+		mocks.requestHistoryKeys.mockClear();
+		view.rerender(
+			sessionStreamElement({
+				...options,
+				activeSession: accessControlledSession(2)
+			})
+		);
+		await screen.findByTestId('case-handover-curtain');
+		await act(async () => publishOldStatus(grantedHandoverStatus()));
+		expect(screen.queryByTestId('session-item')).toBeNull();
+		expect(mocks.requestHistoryKeys).not.toHaveBeenCalled();
 	});
 
 	it('keeps the curtain and loads no history after a same-session decline notification', async () => {

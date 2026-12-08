@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIONS, EVENTS, Joyride, STATUS } from 'react-joyride';
+import type { TooltipRenderProps } from 'react-joyride';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -16,6 +17,10 @@ import {
 	TourRunState
 } from './tourEngine';
 import { subscribeToTourEvent } from './tourEvents';
+import {
+	emitPracticeEvent,
+	PRACTICE_TOUR_EVENTS
+} from '../../practice/practiceTourEvents';
 import {
 	bringTargetIntoView,
 	followTargetPosition,
@@ -148,6 +153,7 @@ export const ProductTourAdapter = ({
 	// returns to the step shown before on its own page instead of walking
 	// through (and waiting on) skipped ones.
 	const skippedRef = useRef<Set<number>>(new Set());
+	const hasSkippedActionRef = useRef(false);
 	const shownRoutesRef = useRef<Map<number, string>>(new Map());
 	// Optional steps found absent at start (`resolveOptionalAtStart`).
 	const unavailableRef = useRef<Set<number>>(new Set());
@@ -678,12 +684,37 @@ export const ProductTourAdapter = ({
 		}
 	}, [advanceFrom, currentAdvanceOn, listening, location, readyIndex]);
 
+	const skipStep = useCallback(
+		(index: number) => {
+			const skipTo = steps[index]?.skipTo;
+			const next = steps.findIndex(
+				({ id }, at) => at > index && id === skipTo
+			);
+			if (
+				next < 0 ||
+				advancedFromRef.current === index ||
+				runStateRef.current.stepIndex !== index ||
+				!runStateRef.current.run
+			) {
+				return;
+			}
+			advancedFromRef.current = index;
+			hasSkippedActionRef.current = true;
+			emitPracticeEvent(PRACTICE_TOUR_EVENTS.stepSkipped);
+			steps.slice(index + 1, next).forEach((_, offset) => {
+				skippedRef.current.add(index + 1 + offset);
+			});
+			void prepareStep(next);
+		},
+		[prepareStep, steps]
+	);
+
 	// Joyride hands the tooltip the raw index and the defined step count;
 	// skipped steps would make the counter jump ("3 of 7" -> "6 of 7").
 	const displayedTooltip = useMemo(() => {
 		if (!tooltipComponent) return undefined;
 		const Tooltip = tooltipComponent;
-		const Displayed = (props: { index: number; size: number }) => {
+		const Displayed = (props: TooltipRenderProps) => {
 			const skipped = skippedRef.current;
 			const before = Array.from(skipped).filter(
 				(i) => i < props.index
@@ -693,11 +724,20 @@ export const ProductTourAdapter = ({
 					{...props}
 					index={props.index - before}
 					size={Math.max(1, props.size - skipped.size)}
+					onSkipStep={() => skipStep(props.index)}
+					step={
+						hasSkippedActionRef.current && props.isLastStep
+							? {
+									...props.step,
+									content: 'walkthrough.step.finishAfterSkip'
+								}
+							: props.step
+					}
 				/>
 			);
 		};
 		return Displayed;
-	}, [tooltipComponent]);
+	}, [skipStep, tooltipComponent]);
 
 	if (!active || !steps.length) {
 		return null;

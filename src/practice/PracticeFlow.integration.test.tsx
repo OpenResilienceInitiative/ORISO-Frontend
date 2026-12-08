@@ -38,6 +38,7 @@ import { LiveChatAvailability } from '../components/profile/LiveChatAvailability
 import { Header } from '../components/header/Header';
 import { RouterConfigConsultant } from '../components/app/RouterConfig';
 import { CalendarPageWired } from '../components/calendar/CalendarPageWired';
+import { NotificationsCenter } from '../components/notificationsCenter/NotificationsCenter';
 import { Walkthrough } from '../components/walkthrough/Walkthrough';
 import { tourLaunchRequestAtom } from '../components/productTour/tourLaunchState';
 import { subscribeToTourEvent } from '../components/productTour/tourEvents';
@@ -162,6 +163,8 @@ const LIVE_CHAT = 'consultant-live-chat';
 const GROUP_CIRCLE = 'consultant-group-circle';
 const CALENDAR = 'consultant-calendar';
 const CALENDAR_ROUTE = '/booking/events';
+const TIMELINE = 'consultant-timeline';
+const TIMELINE_ROUTE = '/notifications';
 /** The counsellor's real Beratungsstelle (the fixture's), read by the shell. */
 /** The counsellor's own Beratungsstellen, as the create entry reads them. */
 const REAL_AGENCIES_URL = /^\/service\/agencies\/(\d+(?:,\d+)*)$/;
@@ -258,6 +261,11 @@ const realMatrixService = new Proxy(
 				/^(send|set|join|invite|leave|redact|create)/.test(key)
 			) {
 				realMatrixWrites.push(key);
+			}
+			// A subscription (`onClientChange`, …) hands back its unsubscribe,
+			// as the real service does; effects return it.
+			if (typeof key === 'string' && /^on[A-Z]/.test(key)) {
+				return () => () => undefined;
 			}
 			return () => null;
 		}
@@ -449,6 +457,10 @@ const renderApp = ({
 										<Route
 											path={SETTINGS_ROUTE.slice(1)}
 											element={<LiveChatAvailability />}
+										/>
+										<Route
+											path={TIMELINE_ROUTE.slice(1)}
+											element={<NotificationsCenter />}
 										/>
 										<Route
 											path="*"
@@ -886,12 +898,10 @@ const createOpenStartAndCall = async (
 	configureIndex: number,
 	{
 		agency,
-		topic,
 		cameraAllowed = true,
 		endInCall = false
 	}: {
 		agency?: string;
-		topic?: boolean;
 		cameraAllowed?: boolean;
 		endInCall?: boolean;
 	} = {}
@@ -916,16 +926,6 @@ const createOpenStartAndCall = async (
 	expect(joyride!.steps[configureIndex]).not.toHaveProperty(
 		'blockTargetInteraction'
 	);
-	if (topic) {
-		fireEvent.click(
-			within(card!).getByRole('button', {
-				name: 'groupChat.circle.topicLabel'
-			})
-		);
-		fireEvent.click(
-			await screen.findByRole('option', { name: SCRIPT.names.topic })
-		);
-	}
 	if (agency) {
 		fireEvent.mouseDown(within(card!).getByRole('combobox'));
 		fireEvent.click(await screen.findByRole('option', { name: agency }));
@@ -1403,10 +1403,21 @@ const findAndWriteToTheSupervisor = async () => {
 /** Step 9 up to the open dialog: "+" ("Supervisor verwalten"). */
 const openManageSupervisors = async () => {
 	const add = await expectStep(8);
-	expect(add!.getAttribute('aria-label')).toBe(
-		'sessionHeader.supervisor.modal.title'
-	);
+	const addLabel = add!.getAttribute('aria-label');
+	expect([
+		'sessionHeader.supervisor.modal.title',
+		'sessionHeader.supervisor.plusMenu.menuLabel'
+	]).toContain(addLabel);
 	fireEvent.click(add!);
+	if (addLabel === 'sessionHeader.supervisor.plusMenu.menuLabel') {
+		fireEvent.click(
+			await screen.findByRole(
+				'menuitem',
+				{ name: /sessionHeader\.supervisor\.modal\.title/ },
+				SLOW
+			)
+		);
+	}
 	return screen.findByRole(
 		'button',
 		{ name: 'managePeople.replace.labelFor' },
@@ -1515,7 +1526,7 @@ const walkTheSupervisionTour = async ({
 	appointment: boolean;
 }) => {
 	await expectStep(0);
-	expect(joyride!.steps).toHaveLength(appointment ? 12 : 11);
+	expect(joyride!.steps).toHaveLength(appointment ? 13 : 10);
 	await toTheAcceptedSupervisionCase();
 	await findAndWriteToTheSupervisor();
 	await replaceRobinWithKim();
@@ -1528,14 +1539,16 @@ const walkTheSupervisionTour = async ({
 		within(panel!).getByText('message.supervisionChangedTitle');
 	}, SLOW);
 
-	// 10: the call buttons in the supervision chat (shown in practice
-	// whatever the tenant allows); Next (no Back).
-	await expectStep(9);
-	pressNext(9);
-
 	if (appointment) {
+		await expectStep(9);
+		pressNext(9);
 		expect(stepIndexOf('supervision-panel-menu')).toBe(10);
 		await bookAPhoneAppointmentWithTheSupervisor(10);
+		const exportButton = await expectStep(11);
+		expect(exportButton).toBe(
+			screen.getByRole('button', { name: 'groupChat.calendar.add' })
+		);
+		pressNext(11);
 	} else {
 		expect(
 			joyride!.steps.some(
@@ -1546,7 +1559,7 @@ const walkTheSupervisionTour = async ({
 	}
 
 	// Done: only the completion is written.
-	await finish(appointment ? 11 : 10);
+	await finish(appointment ? 12 : 9);
 	expect(
 		network.filter(({ method }) => method !== 'GET').map(({ url }) => url)
 	).toEqual(
@@ -1997,20 +2010,19 @@ describe('practice flows on the real app shell', () => {
 		});
 
 		// No format picker, no topic card: the settings open directly, and
-		// the tour goes on at their card. The topic is picked there.
-		await expectStep(create + 3);
+		// the tour goes on at their card. The practice world's only topic is
+		// already chosen there (Dev, 2026-12-03: one topic is preselected).
+		const card = await expectStep(create + 3);
 		expect(
 			document.querySelector(
 				'[data-tour-target="groupchat-format-circle"]'
 			)
 		).toBeNull();
 		expect(
-			document
-				.querySelector('[data-tour-target="groupchat-circle-create"]')!
-				.hasAttribute('disabled')
-		).toBe(true);
+			within(card!).getByRole('button', { name: SCRIPT.names.topic })
+		).toBeTruthy();
 
-		await createOpenStartAndCall(create + 3, { topic: true });
+		await createOpenStartAndCall(create + 3);
 	}, 120000);
 
 	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
@@ -2024,10 +2036,7 @@ describe('practice flows on the real app shell', () => {
 			fireEvent.click(createButton!);
 			await new Promise<void>((resolve) => setTimeout(resolve, 0));
 		});
-		await createOpenStartAndCall(create + 3, {
-			topic: true,
-			endInCall: true
-		});
+		await createOpenStartAndCall(create + 3, { endInCall: true });
 	}, 120000);
 
 	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
@@ -2278,6 +2287,149 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeNetworkGuard()).toBeFalsy();
 	});
 
+	it('Zeitstrahl (FE#2545): the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
+		const app = renderApp();
+		await app.request(TIMELINE);
+
+		// 1: an exercise, nothing is real; Next.
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+		const practiceStart = network.length;
+		pressNext(0);
+
+		// 2: the Zeitstrahl with the practice entries and the draft. The
+		// newest entry, the advice seeker's reply, is open and read; Next.
+		await expectStep(1);
+		expect(route()).toBe(TIMELINE_ROUTE);
+		const cards = () =>
+			[
+				...document.querySelectorAll<HTMLElement>(
+					'.notificationsCenter__card'
+				)
+			].map((card) => ({
+				target: card.getAttribute('data-tour-target'),
+				unread: !!card.querySelector('.notificationsCenter__cardUnread')
+			}));
+		await waitFor(
+			() =>
+				expect(
+					cards(),
+					document.querySelector('.notificationsCenter__list')
+						?.textContent ?? ''
+				).toEqual([
+					{ target: 'timeline-draft-entry', unread: false },
+					{ target: null, unread: false },
+					{ target: 'timeline-entry', unread: false },
+					{ target: null, unread: true }
+				]),
+			SLOW
+		);
+		await waitFor(
+			() =>
+				expect(textOf('.notificationsCenter__detail')).toContain(
+					SCRIPT.texts.askerReply
+				),
+			SLOW
+		);
+		pressNext(1);
+
+		// 3: "Alle als gelesen markieren" reads the team-chat entry too.
+		const markAll = await expectStep(2);
+		await act(async () => {
+			fireEvent.click(markAll!);
+		});
+		await waitFor(() =>
+			expect(cards().every(({ unread }) => !unread)).toBe(true)
+		);
+
+		// 4: the accept entry: its conversation shows beside the list,
+		// under a bar with "Chat öffnen".
+		const entry = await expectStep(3);
+		await act(async () => {
+			fireEvent.click(entry!);
+		});
+		await waitFor(() => {
+			expect(entry!.className).toContain(
+				'notificationsCenter__card--active'
+			);
+			expect(textOf('.notificationsCenter__detail')).toContain(
+				SCRIPT.texts.acceptedCaseCounsellorMessage
+			);
+		}, SLOW);
+
+		// 5: the "Entwürfe" chip: only the draft is left.
+		const chip = await expectStep(4);
+		await act(async () => {
+			fireEvent.click(chip!);
+		});
+		await waitFor(() =>
+			expect(cards()).toEqual([
+				{ target: 'timeline-draft-entry', unread: false }
+			])
+		);
+
+		// 6: the draft entry; its detail names "Chat öffnen".
+		const draft = await expectStep(5);
+		await act(async () => {
+			fireEvent.click(draft!);
+		});
+
+		// 7: "Chat öffnen" opens the practice conversation with the draft.
+		const open = await expectStep(6);
+		expect(open!.textContent).toContain('notifications.center.open');
+		await act(async () => {
+			fireEvent.click(open!);
+		});
+		await waitFor(
+			() =>
+				expect(route()).toMatch(
+					/sessionView\/(!|%21)practice-1[^?]*\?draftScopeKey=/
+				),
+			SLOW
+		);
+
+		// 8: the composer holds the draft; it is continued and sent.
+		await expectStep(7);
+		const composer = () => document.querySelector('.chatStage__mainPane');
+		await waitFor(
+			() =>
+				expect(liveEditor(composer)?.getText()).toContain(
+					SCRIPT.texts.counsellorDraft
+				),
+			SLOW
+		);
+		const addition = 'Melden Sie sich gern wieder.';
+		await afterWorldEvent(PRACTICE_TOUR_EVENTS.messageSent, () =>
+			typeAndSend(composer, addition)
+		);
+		await waitFor(
+			() => expect(textOf('.chatStage__mainPane')).toContain(addition),
+			SLOW
+		);
+
+		// 9: done. Completion is the one write, and nothing of the exercise
+		// (entries, read states, the draft) reached the real feed or drafts.
+		await finish(8);
+		expect(
+			network
+				.slice(practiceStart)
+				.filter(({ url }) =>
+					/\/service\/users\/drafts|notifications/.test(url)
+				)
+		).toEqual([]);
+	}, 120000);
+
+	it('Zeitstrahl without the practice area: the explanation tour runs on the real page', async () => {
+		const app = renderApp({ practiceArea: false });
+		await app.request(TIMELINE);
+		await expectStep(0);
+		expect(joyride!.steps.map(({ target }) => target)).toContain(
+			'[data-tour-target="timeline-page"]'
+		);
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(getPracticeNetworkGuard()).toBeFalsy();
+	});
+
 	it('Supervision (FE#2545): accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
 		const app = renderApp();
 		// A topic tour in Help → Rundgänge: started by request, no card.
@@ -2285,10 +2437,10 @@ describe('practice flows on the real app shell', () => {
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
-	it('Supervision where the tenant allows no call (P0 Übungen): practice still shows the calls and the appointment step', async () => {
+	it('Supervision without calls still runs through the chat and skips the media steps', async () => {
 		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
 		await app.request(SUPERVISION);
-		await walkTheSupervisionTour({ appointment: true });
+		await walkTheSupervisionTour({ appointment: false });
 	}, 120000);
 
 	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {

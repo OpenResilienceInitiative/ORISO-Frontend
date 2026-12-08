@@ -6,7 +6,6 @@ import {
 	useSyncExternalStore
 } from 'react';
 import './loginMatrixFeedback.scss';
-import { LOGIN_MATRIX_BUILD_AFTER_MS } from './loginMatrixTiming';
 
 type Scene = ReturnType<
 	typeof import('./loginMatrixDissolve').startLoginMatrix
@@ -52,9 +51,10 @@ export function useLoginMatrixFeedback(
 		if (!active || !host) return;
 		let stopped = false;
 		const pressed = performance.now();
-		// Nothing of the scene shows before `values`; build it only shortly
-		// before that, so a quick answer never pays for it (#2688).
-		const timer = window.setTimeout(() => {
+		// The signs answer the press and stay as long as loading takes
+		// (#2774). The scene builds one piece per frame from the next frame
+		// on, so the press frame itself stays short.
+		const frame = window.requestAnimationFrame(() => {
 			void load()
 				.then(({ startLoginMatrix }) => {
 					if (stopped || host.dataset.matrixPhase !== 'loading')
@@ -63,10 +63,10 @@ export function useLoginMatrixFeedback(
 					setRunning(true);
 				})
 				.catch(() => undefined);
-		}, LOGIN_MATRIX_BUILD_AFTER_MS);
+		});
 		return () => {
 			stopped = true;
-			window.clearTimeout(timer);
+			window.cancelAnimationFrame(frame);
 			// The signs fade back into the page; a new attempt or the form
 			// leaving finishes that at once (see `startLoginMatrix`).
 			scene.current?.leave();

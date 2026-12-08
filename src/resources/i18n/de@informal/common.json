@@ -310,6 +310,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Dein Einlass ist abgelaufen. Du wartest wieder, bis die Gruppenleitung dich hereinlässt.",
+			"noAccess": "An dieser Gruppe kannst du nur mit einer Einladung teilnehmen.",
 			"overlay": {
 				"headline": "Es ist ein Fehler aufgetreten. Bitte versuche es erneut."
 			}
@@ -345,7 +347,8 @@
 				"description": "Deine Eingaben in dieser Karte sind noch nicht gespeichert. Wenn du die Ansicht schließt, gehen sie verloren."
 			},
 			"back": "Zurück",
-			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar."
+			"subtitle": "Wir bieten verschiedene spezialisierte Gesprächsformate für dich und die Ratsuchenden an. Die Auswahl ist von den Trägern und deiner Beratungsstelle frei konfigurierbar.",
+			"fromCalendarCircle": "Aus dem Kalender: {{names}}. Sende den Einladungslink danach selbst in die Chats dieser Personen."
 		},
 		"internal": {
 			"subtitle": "mit deinen Kolleg:innen",
@@ -480,6 +483,9 @@
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung dich hereinlässt, öffnen sich Chat und Anruf von selbst.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass du wartest, und lässt dich gleich herein."
+		},
+		"calendar": {
+			"privateHint": "Der Titel nennt kein Thema – so bleibt deine Beratung privat, auch wenn andere deinen Kalender sehen."
 		}
 	},
 	"help": {
@@ -533,12 +539,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call mit WebRTC und LiveKit",
+				"stackLabel": "Verschlüsselter Videoanruf im Browser",
 				"stepsHeadline": "So funktioniert der Video-Call",
 				"troubleshootingHeadline": "Falls etwas nicht klappt",
 				"asker": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb brauchst Du keinen Browserwechsel und keine zusätzliche Installation.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Du brauchst keine zusätzliche App und musst den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffne die Online-Beratung wie gewohnt.",
 						"permissions": "Erlaube Kamera und Mikrofon, wenn Dein Browser danach fragt.",
@@ -548,11 +554,11 @@
 				},
 				"consultant": {
 					"headline": "Video-Call",
-					"intro": "Video-Calls laufen jetzt direkt über Element Call. Element Call nutzt WebRTC und LiveKit, deshalb brauchst Du keinen Browserwechsel und keine zusätzliche Installation.",
+					"intro": "Der Videoanruf ist verschlüsselt und läuft direkt im Browser. Du brauchst keine zusätzliche App und musst den Browser nicht wechseln.",
 					"steps": {
 						"open": "Öffne die Beratung wie gewohnt in ORISO.",
 						"permissions": "Erlaube Kamera und Mikrofon, wenn Dein Browser danach fragt.",
-						"call": "Starte den Video-Call im Chat. Element Call öffnet den Call automatisch.",
+						"call": "Starte den Videoanruf im Chat. Er öffnet sich automatisch.",
 						"copyLink": "Wenn Du den Login-Link auf einem anderen Gerät öffnen möchtest, kopiere ihn hier:"
 					}
 				},
@@ -697,6 +703,16 @@
 			"blurFailed": {
 				"text": "Die Stelle konnte nicht geschwärzt oder die Schwärzung nicht aufgehoben werden. Bitte versuche es erneut."
 			}
+		},
+		"appointmentNotice": {
+			"share": {
+				"copied": "Termin kopiert – du kannst ihn jetzt einfügen und senden.",
+				"copyError": "Der Termin konnte nicht kopiert werden. Bitte versuche es erneut."
+			}
+		},
+		"appointmentReminder": {
+			"pushOff": "Benachrichtigungen sind in diesem Browser ausgeschaltet. Du kannst sie in den Einstellungen wieder einschalten.",
+			"notSentYet": "Vorschau: Deine Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
 		}
 	},
 	"notification": {
@@ -861,7 +877,9 @@
 			},
 			"personal": {
 				"registrationLink": {
-					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann."
+					"tooltip": "Teile Deinen persönlichen Kontakt-Link mit jemanden, damit diese Person eine Onlineberatung direkt mit Dir starten kann.",
+					"description": "Ratsuchende, die diesen Link öffnen, registrieren sich direkt bei dir und landen in deiner Beratung.",
+					"label": "Dein Kontakt-Link"
 				}
 			},
 			"publicSlug": {
@@ -899,6 +917,11 @@
 						"none": "Bitte wende dich an die Plattformverwaltung."
 					}
 				}
+			},
+			"publicProfile": {
+				"description": "Das sehen Ratsuchende von dir.",
+				"appearanceTitle": "So sehen Ratsuchende dich",
+				"linkTitle": "So finden Ratsuchende dich"
 			}
 		},
 		"documentation": {
@@ -923,6 +946,9 @@
 				"title": "Meine Live-Chat Verfügbarkeit",
 				"description": "Aktiviere Deine Verfügbarkeit und sieh in den Erstanfragen unter „Live-Chat Anfragen“ die wartenden anonymen Ratsuchenden.",
 				"toggleLabel": "Bin verfügbar",
+				"viaSidebar": {
+					"description": "„Bin verfügbar“ schaltest du dann in der Menüleiste statt hier."
+				},
 				"lost": {
 					"title": "Du bist im Live-Chat nicht mehr erreichbar",
 					"refused": "Der Server hat Deine Verfügbarkeit abgelehnt. Schalte den Live-Chat wieder ein. Klappt das nicht, melde Dich neu an.",
@@ -1224,6 +1250,22 @@
 		"askerDisplayName": {
 			"description": "Dein Name kann in jeder Beratung anders sein. Deine Beraterin oder dein Berater sieht in der jeweiligen Beratung den Namen, der hier steht.",
 			"usernameShown": "Kein Anzeigename – sichtbar ist dein Benutzername"
+		},
+		"appointmentDelegation": {
+			"description": "Wer darf deine Termine absagen oder neu vorschlagen, wenn du ausfällst?",
+			"mode": {
+				"agencyHint": "Alle Kolleg:innen der Beratungsstelle – außer denen, die du unten abwählst.",
+				"selectedHint": "Nur die Kolleg:innen, die du unten hinzufügst."
+			},
+			"exceptions": {
+				"hint": "Wähle Personen ab, die deine Termine nicht verwalten sollen."
+			},
+			"selected": {
+				"empty": "Noch niemand ausgewählt – bis dahin darf niemand deine Termine verwalten."
+			},
+			"severalCentres": "Du arbeitest in mehreren Beratungsstellen. Für jede gilt eine eigene Einstellung.",
+			"note": "Berechtigte können künftige Termine absagen oder einen neuen Termin vorschlagen. Den Inhalt deiner Fälle sehen sie dadurch nicht.",
+			"saveError": "Nicht gespeichert. Deine letzte Änderung wurde zurückgenommen."
 		}
 	},
 	"qrCode": {
@@ -1236,6 +1278,11 @@
 			"overlay": {
 				"headline": "Dein persönlicher QR-Code",
 				"info": "Wenn Du ihn mit jemandem teilst, kann diese Person ihn mit der Handykamera scannen, um mit Dir direkt Kontakt aufzunehmen. Alternativ kannst Du den Code auch herunterladen."
+			},
+			"dialog": {
+				"title": "QR-Code zu deinem Kontakt-Link",
+				"description": "Ratsuchende scannen den Code mit der Handykamera und registrieren sich direkt bei dir – zum Beispiel auf einem Flyer, Aushang oder einer Visitenkarte.",
+				"imageAlt": "QR-Code zu deinem Kontakt-Link"
 			}
 		}
 	},
@@ -1461,6 +1508,63 @@
 			},
 			"invalid": {
 				"body": "Der Link ist unvollständig, oder die Gruppe gibt es nicht mehr. Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen."
+			}
+		},
+		"callEntry": {
+			"title": {
+				"audio": "Hört man dich gut?"
+			},
+			"intro": {
+				"video": "Bis du beitrittst, sieht dich niemand.",
+				"audio": "Nur Ton, kein Bild. Bis du beitrittst, hört dich niemand."
+			},
+			"cameraOff": "Deine Kamera ist aus",
+			"micHeard": "Wir hören dich.",
+			"micWaiting": "Sag etwas zum Testen.",
+			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
+			"speakerHeard": "Dein Lautsprecher funktioniert.",
+			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"avatarHint": {
+				"video": "So sieht man dich bei ausgeschalteter Kamera.",
+				"audio": "So sieht man dich im Gespräch."
+			},
+			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"consent": {
+				"heading": "Gleich bist du verbunden.",
+				"subtitle": "Bitte stimm zu, um beizutreten.",
+				"missing": "Ohne deine Zustimmung kann das Gespräch nicht beginnen."
+			},
+			"joining": "Du wirst verbunden …",
+			"waiting": {
+				"label": "Du wirst gleich reingelassen"
+			},
+			"turnedDown": "Du wurdest nicht reingelassen. Du kannst erneut anklopfen.",
+			"waitEnded": "Das Warten ist beendet. Du kannst erneut anklopfen.",
+			"blocker": {
+				"thenRetry": "Wähle dann „{{action}}“.",
+				"permissionDenied": {
+					"title": "Dein Browser hat das Mikrofon gesperrt",
+					"body": "Ohne Mikrofon kann man dich nicht hören.",
+					"step1": "Öffne das Schloss-Symbol neben der Adresse.",
+					"step2": "Erlaube das Mikrofon (bei Video auch die Kamera)."
+				},
+				"noDevice": {
+					"body": "Schließ ein Headset an oder öffne den Link am Handy."
+				},
+				"deviceBusy": {
+					"title": "Dein Mikrofon ist gerade belegt",
+					"step1": "Beende das andere Gespräch oder Programm."
+				},
+				"notOpenYet": {
+					"body": "Lass die Seite offen. Wir lassen dich rein, sobald es so weit ist."
+				},
+				"callEnded": {
+					"body": "Du kannst deiner Beratung eine Nachricht schreiben."
+				},
+				"linkInvalid": {
+					"body": "Bitte deine Beratung um einen neuen Link."
+				}
 			}
 		}
 	},
@@ -2042,24 +2146,6 @@
 			}
 		},
 		"step": {
-			"enquiries": {
-				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
-			},
-			"conversations": {
-				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
-			},
-			"search": {
-				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
-			},
-			"view": {
-				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
-			},
-			"create": {
-				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
-			},
-			"calendar": {
-				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
-			},
 			"0": {
 				"intro": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /><br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten."
 			},
@@ -2078,6 +2164,24 @@
 			"6": {
 				"intro": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen.",
 				"introWithPractice": "Im Profilbereich kannst Du persönliche und öffentliche Informationen verwalten, die Abwesenheitsnachricht während Deines Urlaubs aktivieren, Dein Passwort ändern und viele andere Funktionen (wie die Einrichtung der 2-Faktor-Authentifizierung) nutzen. <br /><br /> Am Computer kannst Du das unter Hilfe → Rundgänge auch üben."
+			},
+			"enquiries": {
+				"intro": "Hier kommen neue Anfragen von Ratsuchenden an, die noch niemandem zugeordnet sind. Dein ganzes Team sieht sie, die ältesten stehen oben. <br /><br /> Sobald Du „Anfrage annehmen“ klickst, wandert die Anfrage zu Deinen Gesprächen und die anderen sehen sie nicht mehr."
+			},
+			"conversations": {
+				"intro": "Hier findest Du alle Gespräche, die Du führst: Beratungen mit Ratsuchenden per Mail oder Live-Chat, interne Gruppenchats mit Kolleg:innen, Gesprächskreise und Supervision. <br /><br /> Oben steht, was zuletzt bearbeitet wurde. Aus einem geöffneten Gespräch startest Du auch einen Audio- oder Videoanruf."
+			},
+			"search": {
+				"intro": "Mit der Suche findest Du ein Gespräch schnell wieder, statt durch die Liste zu scrollen."
+			},
+			"view": {
+				"intro": "Über diesen Knopf legst Du für jede Gesprächsart fest, ob sie einen eigenen Filter-Knopf über der Liste bekommt und wie neue Nachrichten Dich erreichen: als Pop-up mit Ton oder stumm."
+			},
+			"create": {
+				"intro": "Über „Erstellen“ beginnst Du selbst ein Gespräch, auf drei Arten: <br /><br /> <b>Interna besprechen</b>: ein Gruppenchat mit Kolleg:innen, auch mit Audio und Video. <br /> <b>Gesprächskreis</b>: eine anonyme Selbsthilfegruppe, die Du moderierst. <br /> <b>Direkteinladung</b>: ein Link, über den Ratsuchende ohne Umweg zu Dir kommen, im Chat, im Audio- oder im Videoanruf."
+			},
+			"calendar": {
+				"intro": "Dein Kalender zeigt alle Termine mit Ratsuchenden. Über „Neu“ trägst Du Termine ein, auch mit Videoanruf, dazu Sperrzeiten und Abwesenheiten. <br /><br /> Mehr dazu zeigt Dir der Rundgang „Kalender“ unter Hilfe → Rundgänge."
 			}
 		},
 		"subtitle": "Um Dir die einzelnen Funktionen zu erklären, haben wir einen kurzen Rundgang für Dich vorbereitet. <br /> Du kannst ihn jederzeit abbrechen oder in Deinem Profil erneut starten.",
@@ -2233,12 +2337,10 @@
 				}
 			},
 			"endChat": {
-				"label": "Chat beenden",
 				"ending": "Wird beendet …",
 				"confirm": {
-					"headline": "Möchtest du den Chat wirklich beenden?",
-					"copy": "Das Gespräch wird geschlossen. Du kannst diesen anonymen Chat nicht fortsetzen.",
-					"buttonConfirm": "Chat beenden",
+					"headline": "Möchtest du dein Konto wirklich löschen?",
+					"copy": "Der Chat wird beendet und dein Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -2679,12 +2781,17 @@
 				"needCopy": "Eine weitere Fachkraft kann kurz unterstützen, etwa für einige Stunden. Bei Urlaub oder Krankheit kann jemand aus deiner Beratungsstelle übernehmen.",
 				"choiceTitle": "Deine Einwilligung",
 				"OPT_IN": "Für diese Anfrage ist deine Zustimmung nötig. Ohne sie erhält die anfragende Fachkraft keinen Zugriff. Deine Entscheidung gilt nur für diese Anfrage.",
+				"takeover": "Deine Zustimmung entscheidet, wer die Beratung weiterführt. Wenn du ablehnst, bleibt deine bisherige Beratungsperson zuständig; die anfragende Fachkraft behält ihre bereits bestehende Leseeinsicht.",
 				"OPT_OUT": "Die Einsichtnahme beginnt ohne vorherige Einwilligung. Du kannst dieser Anfrage widersprechen. Eine bereits abgeschlossene Übernahme wird dadurch nicht rückgängig gemacht.",
 				"NONE": "Für diese Anfrage wird keine Entscheidung erfragt. Die Nachricht informiert dich über die Einsichtnahme ohne vorherige Einwilligung.",
 				"notificationsCopy": "Wenn deine Zustimmung gebraucht wird, empfehlen wir E-Mail- oder Browser-Benachrichtigungen. So erfährst du rechtzeitig von einer Anfrage und kannst reagieren.",
 				"requestWithdrawn": "Die Anfrage wurde zurückgezogen. Es ändert sich nichts an deiner Beratung.",
 				"takeoverContinues": "Dein Widerspruch wurde gespeichert. Die bereits abgeschlossene Übernahme bleibt bestehen.",
 				"description": "Für fachliche Rücksprache und Vertretung in deiner Beratungsstelle."
+			},
+			"takeover": {
+				"title": "Neue:r Berater:in möchte deinen Fall übernehmen",
+				"copy": "Wenn du zustimmst, führt diese Person deine Beratung weiter. Wenn du ablehnst, bleibt alles wie bisher."
 			}
 		},
 		"alwaysAskConfirm": {
@@ -2828,6 +2935,36 @@
 				},
 				"done": {
 					"intro": "Eigene Fälle bietest du in der Beratung über „+“ → „Beratung übergeben“ an. Fälle von Kolleg:innen fragst du über die Personensuche an. Den Stand findest du im Zeitstrahl."
+				},
+				"practiceIntro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du bietest deine Beratung Alex an und fragst Zugriff auf einen Fall von Alex an."
+				},
+				"practiceSupervisor": {
+					"intro": "Klicke auf „+“ und dann auf „Supervisor verwalten“. Wähle Robin aus, nenne kurz den Grund und bestätige."
+				},
+				"practiceSupervisorReply": {
+					"intro": "Robin hat im Seitenchat geantwortet. Diese Nachrichten seht nur ihr zwei, die ratsuchende Person sieht sie nicht."
+				},
+				"practiceOffer": {
+					"intro": "Klicke auf „+“ und dann auf „Beratung übergeben“. Wähle Alex und einen Grund aus und klicke auf „Übergabe anbieten“."
+				},
+				"practiceOfferPending": {
+					"intro": "Jetzt entscheidet Alex, bis dahin bleibst du zuständig, und mit „Angebot zurückziehen“ nimmst du es zurück. Schließe das Fenster mit „Schließen“ und gehe weiter."
+				},
+				"practiceSearch": {
+					"intro": "Gib hier „Alex“ ein und bestätige mit dem Haken ✓ oder der Eingabetaste. Die Liste zeigt dann den Fall von Alex, auf den du Zugriff anfragen darfst."
+				},
+				"practiceRequestAccess": {
+					"intro": "Klicke beim Fall von Alex auf „Zugriff anfragen“. Der Fall öffnet sich, sein Inhalt bleibt aber verborgen."
+				},
+				"practiceRequest": {
+					"intro": "Klicke auf „Schritt für Schritt zeigen“, wähle einen Grund und klicke auf „Weiter“. Beschreibe den Grund kurz und klicke auf „Zugriff anfragen“."
+				},
+				"practiceStatus": {
+					"intro": "Am Fall steht jetzt „Warten auf Freigabe“, bis Alex entscheidet. Wie Alex auf dein Angebot und deine Anfrage antwortet, siehst du im Zeitstrahl."
+				},
+				"practiceDone": {
+					"intro": "Du hast deine Beratung angeboten und Zugriff auf einen Fall angefragt. Mit der Schaltfläche unten beendest du die Übung."
 				}
 			}
 		},
@@ -2853,22 +2990,25 @@
 					"intro": "Klicke in der Zeile der Übungsberatung auf das runde Supervisions-Symbol. Es öffnet den Supervisions-Chat neben der Beratung."
 				},
 				"write": {
-					"intro": "Schreib Robin (Übung) hier eine kurze Nachricht und sende sie ab. Diesen Chat seht nur ihr zwei, nicht die ratsuchende Person."
+					"intro": "Schreib Robin eine kurze Nachricht. Wenn die passenden Schaltflächen da sind, kannst du auch eine Sprachnachricht, einen Audio- oder einen Videoanruf ausprobieren."
 				},
 				"sameAccess": {
-					"intro": "Robin hat geantwortet. Unter den eigenen supervidierten Fällen sieht deine Supervisor:in diesen Fall genauso wie du."
+					"intro": "Wenn Robin antwortet, siehst du die Nachricht hier. Der Supervisionschat ist nur für dich und Robin sichtbar."
 				},
 				"change": {
 					"intro": "Klicke auf „+“ („Supervisor verwalten“) und bei Robin (Übung) auf „Wechseln“; wähle Kim (Übung), nenne kurz den Grund und bestätige. In der Übung wird dabei niemand benachrichtigt."
 				},
 				"calls": {
-					"intro": "Dein Träger kann im Supervisions-Chat Audio- und Videoanrufe erlauben, auch wenn sie mit Ratsuchenden ausgeschaltet sind. Das legt die Administration fest; in der Übung wird nicht angerufen."
+					"intro": "Nutze die sichtbaren Anruf-Knöpfe zum Ausprobieren. In der Übung klingelt bei niemandem das Telefon."
 				},
 				"appointment": {
-					"intro": "Öffne im Supervisions-Chat ⋮ und wähle „Termin mit Supervisor:in vereinbaren“. Wähle „Video“ oder „Telefon“ und speichere; der Termin bleibt in der Übung."
+					"intro": "Wähle unter ⋮ „Termin mit Supervisor:in vereinbaren“. Lege einen Übungstermin an oder geh weiter."
+				},
+				"appointmentCalendar": {
+					"intro": "Über „Zum Kalender hinzufügen“ kannst du die Kalenderoptionen ansehen. Mit „Weiter“ geht die Übung weiter."
 				},
 				"done": {
-					"intro": "Du kennst jetzt die wichtigsten Wege der Supervision. Mit der Schaltfläche unten beendest du die Übung."
+					"intro": "Du findest den Supervisionschat am Supervisionssymbol deiner Fälle."
 				}
 			}
 		},
@@ -3115,7 +3255,7 @@
 					"intro": "Hier schaltest du „Bin verfügbar“ ein oder aus. Nur wer verfügbar ist, bekommt Live-Chats angeboten. Auf Wunsch legst du den Schalter in die Menüleiste."
 				},
 				"availabilityToggle": {
-					"intro": "Mit „Live Chat über Menü Leiste aktivieren“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
+					"intro": "Mit „Live-Chat über die Menüleiste schalten“ erscheint dieser Schalter. Ein Klick meldet dich verfügbar oder nicht verfügbar — ohne die Einstellungen zu öffnen."
 				},
 				"queue": {
 					"intro": "Der Filter „Live-Chat“ zeigt alle wartenden Live-Chats. Deine Kolleginnen und Kollegen sehen dieselbe Liste."
@@ -3164,6 +3304,33 @@
 				},
 				"draftsCenter": {
 					"intro": "Hier stehen alle Entwürfe, gespeichert pro Chat und Thread. Öffne einen Entwurf, um weiterzuschreiben, oder lösche ihn."
+				},
+				"practiceIntro": {
+					"intro": "Das ist eine Übung: Alle Personen sind erfunden, nichts wird gesendet oder gespeichert. Du liest neue Einträge im Zeitstrahl, markierst sie als gelesen und schreibst einen liegengebliebenen Entwurf zu Ende."
+				},
+				"practiceTimeline": {
+					"intro": "Links die Ereignisse aus deinen Chats, neue mit einem Punkt, rechts das Gespräch zum gewählten Eintrag. Den neuesten Eintrag hat der Zeitstrahl schon geöffnet, damit gilt er als gelesen."
+				},
+				"practiceOpenEntry": {
+					"intro": "Klicke auf „Anfrage angenommen“: Rechts siehst du das Gespräch, zu dem der Eintrag gehört."
+				},
+				"practiceMarkAllRead": {
+					"intro": "Der Eintrag aus dem Team-Chat ist noch ungelesen. Klicke auf „Alle als gelesen markieren“: Die Nachrichten in den Chats bleiben davon unberührt."
+				},
+				"practiceDraftsFilter": {
+					"intro": "Klicke auf den Filter „Entwürfe“: Der Zeitstrahl zeigt dann nur deine ungesendeten Nachrichten."
+				},
+				"practiceOpenDraft": {
+					"intro": "Klicke auf „Entwurf gespeichert“. Ungesendete Nachrichten gehen nicht verloren, sie bleiben pro Chat gespeichert."
+				},
+				"practiceContinue": {
+					"intro": "Klicke auf „Chat öffnen“: Das Gespräch öffnet sich, und dein Entwurf steht schon im Eingabefeld."
+				},
+				"practiceSend": {
+					"intro": "Ergänze den Text, wenn du möchtest, und klicke auf „Nachricht senden“. In der Übung erreicht die Nachricht nur die erfundene Person."
+				},
+				"practiceDone": {
+					"intro": "Du hast neue Einträge gelesen, als gelesen markiert, einen geöffnet und einen Entwurf zu Ende geschrieben. Im echten Zeitstrahl siehst du so auf einen Blick, was in all deinen Chats neu ist."
 				}
 			}
 		},
@@ -3344,6 +3511,33 @@
 				"headline": "Du bist als Beraterin angemeldet.",
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
+		},
+		"oneAtATime": {
+			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
+		},
+		"leave": {
+			"title": "Dein Live-Chat mit {{name}} läuft noch",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
+		},
+		"ended": {
+			"byCounsellor": "Die beratende Person hat den Chat beendet. Dein Konto ist damit gelöscht.",
+			"description": "Der Chat ist beendet. Dein Konto ist damit gelöscht.",
+			"deletionNotice": "Es wird nach 48 Stunden endgültig entfernt. Das Gespräch ist bei der beratenden Person archiviert. Du kannst dich jetzt nur noch abmelden.",
+			"deletedTitle": "Dein Konto ist gelöscht",
+			"deletedByGuest": "Du hast dein Konto gelöscht und den Chat beendet."
+		},
+		"queue": {
+			"inactiveTitle": "Inaktiv – andere kommen jetzt vor dir dran",
+			"inactiveSpeech": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du die Seite verlassen hast. Solange du inaktiv bist, kommen andere vor dir dran. Komm innerhalb von 15 Minuten zurück, dann behältst du deinen Platz.",
+			"lastMinuteTitle": "Noch 1 Minute – sonst wirst du abgemeldet",
+			"lastMinuteSpeech": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren.",
+			"backActive": "Du bist wieder aktiv. Dein Platz in der Warteschlange wurde gehalten.",
+			"readySpeech": "Dein Gespräch ist bereit. Bitte tritt jetzt dem Live-Chat bei.",
+			"expiredNotice": "Du warst zu lange inaktiv. Dein Zugang wurde gelöscht. Bitte registriere dich neu.",
+			"idlePingTitle": "Bist du noch da?",
+			"idlePing": "Bist du noch da? In 30 Sekunden wird dein Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor dir dran. Nach 15 Minuten ohne Aktivität wird dein Zugang gelöscht. Tippe oder klicke, um aktiv zu bleiben.",
+			"idleInactive": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du drei Minuten lang nichts auf der Seite getan hast. Solange du inaktiv bist, kommen andere vor dir dran. Dein Platz bleibt noch {{minutes}} Minuten reserviert, danach wird dein Zugang gelöscht. Tippe oder klicke, um wieder aktiv zu werden."
 		}
 	},
 	"inviteLink": {
@@ -3413,7 +3607,7 @@
 	"furtherCounselling": {
 		"recommend": {
 			"intro": "Die ratsuchende Person sieht deine Empfehlung als Karte im Chat und kann von dort eine passende Beratungsstelle finden.",
-			"successHeadline": "Deine Empfehlung wurde gesendet.",
+			"sentAnnouncement": "Deine Empfehlung wurde gesendet.",
 			"error": "Die Empfehlung konnte nicht gesendet werden. Bitte versuche es erneut.",
 			"topicsUnavailable": "Die Themen konnten nicht geladen werden. Bitte versuche es später erneut."
 		},
@@ -3568,7 +3762,8 @@
 			"roomUnavailable": "Die Unterhaltung ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.",
 			"consent": {
 				"description": "Bitte stimme der Datenschutzerklärung der Beratungsstelle zu, bevor du das Gespräch betrittst. Jede Person stimmt für sich selbst zu.",
-				"rejected": "Ohne deine Zustimmung kannst du dieses Gespräch nicht betreten. Du kannst jederzeit noch zustimmen."
+				"rejected": "Ohne deine Zustimmung kannst du dieses Gespräch nicht betreten. Du kannst jederzeit noch zustimmen.",
+				"callHeadline": "Bevor du beitrittst"
 			}
 		},
 		"notice": {

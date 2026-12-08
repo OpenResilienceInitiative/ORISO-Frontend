@@ -1,3 +1,7 @@
+import {
+	resolveCallFeatureGates,
+	type CallFeatureSettings
+} from '../../call/callFeatureGates';
 import type { AgencyFormatSource } from '../formatAvailability';
 import { DIRECT_LINK_MEDIA, DirectLinkMedium } from './directLink';
 
@@ -23,6 +27,20 @@ const FLAG: Record<DirectLinkMedium, DirectInviteFlag> = {
 type Settings = Partial<Record<DirectInviteFlag, boolean | null>>;
 
 /**
+ * #2790: a direct-link call is a 1:1 call, and the server grants its medium
+ * only when the Träger allows that call kind in 1:1 chats. A VIDEO link
+ * with 1:1 video off ended in a call without any media.
+ */
+const callKindAllowed = (
+	medium: DirectLinkMedium,
+	settings: CallFeatureSettings | null | undefined
+): boolean => {
+	if (medium === 'CHAT') return true;
+	const gates = resolveCallFeatureGates(settings ?? {}, 'oneOnOne');
+	return medium === 'VIDEO' ? gates.video : gates.audio;
+};
+
+/**
  * The flags as effective values for the given media, e.g. to resolve a
  * tour's conditions against what the counsellor may really hand out.
  */
@@ -39,11 +57,15 @@ export const directInviteFlagsFor = (
 	) as Record<DirectInviteFlag, boolean>;
 
 export const getDirectLinkMedia = (
-	tenant: { settings?: Settings | null } | null | undefined,
+	tenant:
+		| { settings?: (Settings & CallFeatureSettings) | null }
+		| null
+		| undefined,
 	agencies: AgencyFormatSource[] = []
 ): DirectLinkMedium[] =>
 	DIRECT_LINK_MEDIA.filter((medium) => {
 		if (tenant?.settings?.[FLAG[medium]] === false) return false;
+		if (!callKindAllowed(medium, tenant?.settings)) return false;
 		// Without any known agency the Träger's answer stands.
 		if (agencies.length === 0) return true;
 		return agencies.some(
@@ -55,6 +77,18 @@ export const getDirectLinkMedia = (
 				] !== false
 		);
 	});
+
+/**
+ * #2783: every Beratungsstelle of the counsellor that offers the topic. With
+ * more than one the counsellor chooses; `agencyForTopic` alone picked the
+ * first and put a Live-Chat invitation into another agency.
+ */
+export const agenciesForTopic = <
+	A extends { id: number; topicIds?: number[] | null }
+>(
+	agencies: A[],
+	topicId: number
+): A[] => agencies.filter((agency) => agency.topicIds?.includes(topicId));
 
 /**
  * The Beratungsstelle a link is made for: the one that offers the chosen

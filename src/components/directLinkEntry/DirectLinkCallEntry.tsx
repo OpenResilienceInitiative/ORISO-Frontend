@@ -39,6 +39,7 @@ import { useConsentSentences } from '../waitingRoom/useConsentSentences';
 import { useConsentContext } from '../waitingRoom/useConsentContext';
 import {
 	resolveEntryRoomConsent,
+	toDepartmentConsentState,
 	type DepartmentConsentState
 } from '../anonymousChat/entryRoom/entryRoomConsent';
 import { loadAuthenticatedApp } from '../app/appChunks';
@@ -263,15 +264,7 @@ const DirectLinkCallEntryForm = ({
 		let active = true;
 		void apiGetConsentText(agencyId, topicId).then((result) => {
 			if (!active) return;
-			setDepartmentConsent(
-				result.status === 'ok'
-					? {
-							status: 'ok',
-							sentence: result.consentText?.sentence ?? null,
-							versionId: result.consentText?.versionId ?? null
-						}
-					: { status: 'unavailable' }
-			);
+			setDepartmentConsent(toDepartmentConsentState(result));
 		});
 		return () => {
 			active = false;
@@ -434,6 +427,7 @@ const DirectLinkCallEntryForm = ({
 				accountContext.temporaryAccount &&
 					accountContext.hidePasswordField
 			)}
+			prefillPassword={Boolean(accountContext.temporaryAccount)}
 			askPostcode={!signedIn && asksDirectLinkPostcode(accountContext)}
 			accountChoice={
 				guestChooses

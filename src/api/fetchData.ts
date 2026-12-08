@@ -50,6 +50,17 @@ export const FETCH_ERRORS = {
 	TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
 	/** 403 with X-Reason USER_BANNED_FROM_CHAT: a moderator removed the caller. */
 	USER_BANNED_FROM_CHAT: 'USER_BANNED_FROM_CHAT',
+	/**
+	 * 403 with X-Reason GROUP_ADMISSION_REQUIRED: an audio or video circle is
+	 * joined only after a moderator let the person in from its waiting room,
+	 * and that admission is missing or has run out.
+	 */
+	GROUP_ADMISSION_REQUIRED: 'GROUP_ADMISSION_REQUIRED',
+	/**
+	 * 403 without any X-Reason: the plain "you may not do this" of the
+	 * server's permission check, told apart from refusals that name a reason.
+	 */
+	FORBIDDEN_WITHOUT_REASON: 'FORBIDDEN_WITHOUT_REASON',
 	X_REASON: 'X-Reason'
 };
 
@@ -266,6 +277,23 @@ export const fetchData = ({
 						FETCH_ERRORS.USER_BANNED_FROM_CHAT
 				) {
 					reject(new Error(FETCH_ERRORS.USER_BANNED_FROM_CHAT));
+				} else if (
+					response.status === 403 &&
+					responseHandling?.includes(
+						FETCH_ERRORS.GROUP_ADMISSION_REQUIRED
+					) &&
+					response.headers?.get(FETCH_ERRORS.X_REASON) ===
+						FETCH_ERRORS.GROUP_ADMISSION_REQUIRED
+				) {
+					reject(new Error(FETCH_ERRORS.GROUP_ADMISSION_REQUIRED));
+				} else if (
+					response.status === 403 &&
+					responseHandling?.includes(
+						FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON
+					) &&
+					!response.headers?.get(FETCH_ERRORS.X_REASON)
+				) {
+					reject(new Error(FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON));
 				} else if (
 					response.status === 401 &&
 					!isStaleAuthRetry &&

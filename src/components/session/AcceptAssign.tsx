@@ -37,6 +37,9 @@ import { usePracticeActive } from '../../practice';
 import { STATUS_REJECTED } from '../../globalState/interfaces';
 import { parseJwt } from '../../utils/parseJWT';
 import { apiAcceptAnonymousEnquiry } from '../../api/apiAcceptAnonymousEnquiry';
+import { finishLiveChat } from './finishLiveChat';
+import { fetchRunningLiveChat, RunningLiveChat } from './runningLiveChat';
+import { askAboutRunningLiveChat, markLiveChatEnded } from './liveChatLeave';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { useWatcher } from '../../hooks/useWatcher';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
@@ -47,6 +50,7 @@ import { useE2EEViewElements } from '../../hooks/useE2EEViewElements';
 import { useTimeoutOverlay } from '../../hooks/useTimeoutOverlay';
 import { resolveSessionRoomRouteId } from '../../utils/matrixRoomUtils';
 import { notifySessionSupervisorsChanged } from './sessionSupervisorsRefresh';
+import { useBottomBarClearance } from '../m3Snackbar/composerClearance';
 import { SessionItemInterface } from '../../globalState/interfaces';
 import {
 	OVERLAY_E2EE,
@@ -91,6 +95,10 @@ export const AcceptAssign = ({
 	const [rejectionRetryable, setRejectionRetryable] = useState(true);
 	// A retryable failure may have saved status 5 already: keep the retry reachable.
 	const [rejectionIncomplete, setRejectionIncomplete] = useState(false);
+	// One live chat per counsellor: the running one the next guest replaces.
+	const [liveChatToEnd, setLiveChatToEnd] = useState<RunningLiveChat | null>(
+		null
+	);
 	const isPractice = usePracticeActive();
 	const requestPending = useRef(false);
 	const mounted = useRef(true);
@@ -380,26 +388,82 @@ export const AcceptAssign = ({
 		stopWatcher
 	]);
 
+	const isLiveChatEnquiry = getModality(activeSession) === Modality.LIVE_CHAT;
+
 	const handleButtonClick = (sessionId: any) => {
 		if (
 			isRequestInProgress ||
 			requestPending.current ||
-			showRejectionConfirmation
+			showRejectionConfirmation ||
+			liveChatToEnd
 		) {
 			return null;
 		}
 		requestPending.current = true;
 		setIsRequestInProgress(true);
 
+		if (!isLiveChatEnquiry) {
+			accept(sessionId);
+			return null;
+		}
+
+		/* One live chat per counsellor (product owner, 3 Dec 2026): a running
+		   one is ended first, and only after the counsellor confirms. A failed
+		   lookup does not block the accept: the server decides the queue. */
+		fetchRunningLiveChat(userData?.userId, sessionId)
+			.catch(() => null)
+			.then((running) => {
+				if (!mounted.current) return;
+				if (!running) {
+					accept(sessionId);
+					return;
+				}
+				requestPending.current = false;
+				setIsRequestInProgress(false);
+				setLiveChatToEnd(running);
+			});
+		return null;
+	};
+
+	/**
+	 * Accept first, then end the running chat (code review, Dec 2026): if a
+	 * colleague took the guest meanwhile, the counsellor keeps the chat they
+	 * had. If the old chat cannot be ended, the leave dialog asks again.
+	 */
+	const endRunningLiveChatAndAccept = (sessionId: number) => {
+		if (!liveChatToEnd || requestPending.current) return;
+		const running = liveChatToEnd;
+		setLiveChatToEnd(null);
+		requestPending.current = true;
+		setIsRequestInProgress(true);
+		accept(sessionId, () => {
+			finishLiveChat(running.sessionId).then(
+				() => {
+					markLiveChatEnded(running.sessionId);
+					messageEventEmitter.emit({
+						refreshSessionList: true,
+						sessionId: running.sessionId
+					});
+				},
+				() =>
+					askAboutRunningLiveChat({
+						sessionId: running.sessionId,
+						name: running.name
+					})
+			);
+		});
+	};
+
+	const accept = (sessionId: any, afterAccepted?: () => void) => {
 		// Live chats assign through the dedicated cross-tenant anonymous path;
 		// registered enquiries keep the existing accept endpoint (#774).
-		const acceptRequest =
-			getModality(activeSession) === Modality.LIVE_CHAT
-				? apiAcceptAnonymousEnquiry(sessionId)
-				: apiEnquiryAcceptance(sessionId);
+		const acceptRequest = isLiveChatEnquiry
+			? apiAcceptAnonymousEnquiry(sessionId)
+			: apiEnquiryAcceptance(sessionId);
 
 		acceptRequest
 			.then(() => {
+				afterAccepted?.();
 				// The server attached the standing supervisor (if any) inside
 				// the accept request. The conversation may stay mounted on
 				// the same route, so tell its supervisor lookups (#2386).
@@ -474,10 +538,19 @@ export const AcceptAssign = ({
 		type: BUTTON_TYPES.PRIMARY
 	};
 
+	const showBar = Boolean(
+		activeSession.isEnquiry || secondaryAction || canReject
+	);
+	// Dev test 2 Dec 2026: after a reload the floating recovery notice lay
+	// over "Anfrage annehmen". It rests above this bar, as above a composer.
+	const barRef = useRef<HTMLDivElement>(null);
+	useBottomBarClearance(barRef, showBar);
+
 	return (
 		<>
-			{(activeSession.isEnquiry || secondaryAction || canReject) && (
+			{showBar && (
 				<div
+					ref={barRef}
 					className={`session__acceptance messageItem${secondaryAction ? ' session__acceptance--withTeamAction' : ''}`}
 				>
 					{(activeSession.isEnquiry || canReject) && (
@@ -560,6 +633,35 @@ export const AcceptAssign = ({
 				</M3Dialog>
 			)}
 
+			{liveChatToEnd && (
+				<M3Dialog
+					title={translate('liveChat.oneAtATime.title')}
+					description={translate('liveChat.oneAtATime.description', {
+						name: liveChatToEnd.name
+					})}
+					closeLabel={translate('app.close')}
+					onClose={() => {
+						if (!requestPending.current) setLiveChatToEnd(null);
+					}}
+					closable={!isRequestInProgress}
+					actions={[
+						{
+							label: translate('liveChat.oneAtATime.cancel'),
+							onClick: () => setLiveChatToEnd(null),
+							disabled: isRequestInProgress
+						},
+						{
+							label: translate('liveChat.oneAtATime.confirm'),
+							onClick: () =>
+								endRunningLiveChatAndAccept(
+									activeSession.item.id
+								),
+							primary: true,
+							disabled: isRequestInProgress
+						}
+					]}
+				></M3Dialog>
+			)}
 			{requestOverlayVisible && (
 				<Overlay item={requestOverlay} name={OVERLAY_REQUEST} />
 			)}

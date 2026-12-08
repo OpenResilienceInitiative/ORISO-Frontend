@@ -829,6 +829,40 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 				margin: 0;
 			}
 		}
+
+		// Frank, 2 Dec 2026: rows that render the flow card (`.sessionCard`)
+		// kept the card's 16 px side padding inside the 48 px rail box, so the
+		// 48 px avatar was cut on the left and the marks on the right. Keep the
+		// large avatar (Frank: "gar nicht so klein hacken"): the rail box grows
+		// to 56 px so 48 px fit inside its 4 px padding, and the card stacks
+		// avatar and marks in one centred column without side padding.
+		.sessionsListItem__content--flow {
+			width: 56px;
+			min-width: 56px;
+			max-width: 56px;
+			border-radius: 28px;
+		}
+
+		// The wide card is a grid (avatar | text | trailing); in the rail it is
+		// one centred column, so the grid's second track cannot shift the icon.
+		.sessionCard {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 4px;
+			width: 100%;
+			min-width: 0;
+			padding: 0;
+		}
+
+		// The trailing column (conversation-kind icon) is end-aligned for the
+		// wide card; in the rail it sits under the avatar's centre.
+		.sessionCard__trailing {
+			align-self: center;
+			justify-content: center;
+			margin: 0;
+			transform: none;
+		}
 	}
 }
 
@@ -1751,6 +1785,11 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	color: var(--m3-on-surface-variant, #534341);
 }
 
+// The card's menu could not archive it (Frank, 2026-12-01).
+.sessionsListItem--deletedAsker .sessionsListItem__deletedAskerError {
+	color: var(--m3-error, #ba1a1a);
+}
+
 // ADR-021: the future zone above "Jetzt" sits on the cards' gutter.
 .sessionsList__timeline {
 	flex-shrink: 0;
@@ -1835,3 +1874,6 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		margin-bottom: $grid-base;
 	}
 }
+
+// Product owner, 3 Dec 2026: finished live chats, readable until deleted.
+

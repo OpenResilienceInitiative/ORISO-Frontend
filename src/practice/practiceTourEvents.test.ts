@@ -10,6 +10,7 @@ describe('practice tour events', () => {
 
 	it('names the events the flows wait for', () => {
 		expect(PRACTICE_TOUR_EVENTS).toEqual({
+			stepSkipped: 'practice:step-skipped',
 			teamMessageSent: 'practice:team-message-sent',
 			messageSent: 'practice:message-sent',
 			supervisorAdded: 'practice:supervisor-added',
@@ -34,7 +35,10 @@ describe('practice tour events', () => {
 			supervisorAppointmentBooked:
 				'practice:supervisor-appointment-booked',
 			teamChatSwitchedOn: 'practice:team-chat-switched-on',
-			teamChatSwitchedOff: 'practice:team-chat-switched-off'
+			teamChatSwitchedOff: 'practice:team-chat-switched-off',
+			caseHandoverOffered: 'practice:case-handover-offered',
+			colleagueCaseListed: 'practice:colleague-case-listed',
+			caseHandoverRequested: 'practice:case-handover-requested'
 		});
 	});
 

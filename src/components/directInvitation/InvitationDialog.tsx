@@ -241,6 +241,17 @@ export interface InvitationFormProps {
 	 */
 	onOpenLink?: (preset: { kind?: AppointmentKind }) => void;
 	/**
+	 * #2783: the Beratungsstellen that offer the link's topic. A counsellor in
+	 * several agencies with the same topic must choose one — picking the first
+	 * silently put a Live-Chat invitation into another agency. Called with the
+	 * topic chosen in this dialog (`linkDetails`), else with `undefined`. The
+	 * choice shows only with more than one option; the value carries
+	 * `agencyId` whenever there is at least one.
+	 */
+	agencyChoice?: {
+		optionsFor: (topic?: string) => { value: string; label: string }[];
+	};
+	/**
 	 * With `onOpenLink`: told the "Mit Termin" setting on each submit, so
 	 * the next form can open with it (`initial.withAppointment`).
 	 */
@@ -299,6 +310,8 @@ export interface InvitationForm {
 	actions: M3DialogAction[];
 	content: React.ReactNode;
 	testId: string;
+	/** What the form holds now (time and Art). */
+	current: { start?: Date; end?: Date; kind: AppointmentKind };
 }
 
 /** The calendar's "+": the month to pick the day ("da müsste dann der Kalender sein"). */
@@ -350,6 +363,7 @@ export const useInvitationForm = ({
 	onOpenLink,
 	onWithAppointmentUsed,
 	linkDetails,
+	agencyChoice,
 	media
 }: InvitationFormProps): InvitationForm => {
 	const { t } = useTranslation();
@@ -424,7 +438,7 @@ export const useInvitationForm = ({
 	});
 	const [formError, setFormError] = useState<{
 		text: string;
-		field?: 'conversation' | 'topic';
+		field?: 'conversation' | 'topic' | 'agency';
 	}>();
 	const [pickedTopic, setPickedTopic] = useState('');
 	const [linkName, setLinkName] = useState('');
@@ -432,6 +446,16 @@ export const useInvitationForm = ({
 	const topic =
 		detailTopics.length === 1 ? detailTopics[0].value : pickedTopic;
 	const topicLabel = detailTopics.find((o) => o.value === topic)?.label;
+	const [pickedAgency, setPickedAgency] = useState('');
+	const agencyOptions =
+		agencyChoice?.optionsFor(linkDetails ? topic || undefined : undefined) ??
+		[];
+	const agency =
+		agencyOptions.length === 1
+			? agencyOptions[0].value
+			: agencyOptions.some((o) => o.value === pickedAgency)
+				? pickedAgency
+				: '';
 
 	const openLink = offersOpenLink && !withAppointment;
 	const newPerson = !openLink && conversation === NEW_PERSON;
@@ -549,6 +573,13 @@ export const useInvitationForm = ({
 			});
 			return;
 		}
+		if (agencyOptions.length > 1 && !agency) {
+			setFormError({
+				text: t('groupChat.create.agencySelect.label'),
+				field: 'agency'
+			});
+			return;
+		}
 		/* #2494 *1 review: the Direkteinladung takes the Art's medium. An Art
 		   whose medium is not allowed is refused here, never swapped for
 		   another medium the counsellor did not choose. */
@@ -581,6 +612,7 @@ export const useInvitationForm = ({
 			...(withKind ? { kind } : {}),
 			medium: media ? medium : undefined,
 			...(conversations ? { sessionId: Number(conversation) } : {}),
+			agencyId: agency ? Number(agency) : undefined,
 			...(linkDetails
 				? {
 						linkDetails: {
@@ -665,6 +697,18 @@ export const useInvitationForm = ({
 
 	const fields = (
 		<div className="invitationDialog__fields">
+			{agencyOptions.length > 1 && !linkDetails && (
+				<OrisoSelect
+					label={t('groupChat.create.agencySelect.label')}
+					value={agency}
+					options={agencyOptions}
+					onChange={(event) =>
+						setPickedAgency(String(event.target.value))
+					}
+					error={formError?.field === 'agency'}
+					fullWidth
+				/>
+			)}
 			{linkDetails && (
 				<section
 					className="invitationDialog__details"
@@ -692,6 +736,18 @@ export const useInvitationForm = ({
 								setPickedTopic(String(event.target.value))
 							}
 							error={formError?.field === 'topic'}
+							fullWidth
+						/>
+					)}
+					{agencyOptions.length > 1 && (
+						<OrisoSelect
+							label={t('groupChat.create.agencySelect.label')}
+							value={agency}
+							options={agencyOptions}
+							onChange={(event) =>
+								setPickedAgency(String(event.target.value))
+							}
+							error={formError?.field === 'agency'}
 							fullWidth
 						/>
 					)}
@@ -953,6 +1009,9 @@ export const useInvitationForm = ({
 
 	return {
 		title,
+		/* What the form holds now, for a caller whose primary action
+		   names the change (Termin bearbeiten, #2733). */
+		current: { start: slot.start, end: slot.end, kind },
 		/* FE#2510 *2: without a date the form describes the open link. */
 		description: openLink
 			? t(`${KEYS}.description`)

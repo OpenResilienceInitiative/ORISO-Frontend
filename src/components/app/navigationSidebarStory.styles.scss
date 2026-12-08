@@ -24,3 +24,51 @@
 		}
 	}
 }
+
+// #2744: a scrolling list behind the phone bar, so the frosted material and
+// the clearance below the last row can be judged.
+.navigationSidebarStory__content {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 1.5rem 1rem var(--oriso-mobile-nav-clearance, 1.5rem);
+
+	h1 {
+		margin: 0 0 1rem;
+	}
+}
+
+.navigationSidebarStory__row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	margin-block-end: 0.5rem;
+	padding: 0.75rem;
+	border-radius: 1rem;
+	background: var(--m3-surface-container-lowest, #fff);
+	color: var(--m3-on-surface, #1b1b1c);
+
+	> span {
+		flex: none;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		border-radius: 50%;
+		background: var(--m3-primary, #a5000a);
+	}
+
+	&[data-tone='1'] > span {
+		background: var(--m3-tertiary, #6b5778);
+	}
+
+	&[data-tone='2'] > span {
+		background: var(--m3-secondary, #4c555f);
+	}
+
+	p {
+		margin: 0;
+	}
+
+	small {
+		color: var(--m3-on-surface-variant, #444748);
+	}
+}

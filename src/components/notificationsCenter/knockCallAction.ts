@@ -18,6 +18,11 @@ export interface KnockCallDeps {
 	 * CallManager calls the call "Anruf".
 	 */
 	roomNameFor?: (roomId: string) => string | undefined;
+	/**
+	 * #2790: whether the Träger allows video in 1:1 chats. A knock call is a
+	 * 1:1 call; with video off it starts as audio. Unset reads as allowed.
+	 */
+	videoAllowed?: boolean;
 }
 
 /**
@@ -37,7 +42,7 @@ export interface KnockCallDeps {
  */
 export const enterKnockCall = (
 	target: EventActionTarget,
-	{ start, currentCall, roomNameFor }: KnockCallDeps
+	{ start, currentCall, roomNameFor, videoAllowed = true }: KnockCallDeps
 ): boolean => {
 	if (target.kind !== 'callRoom' || !target.roomId) return false;
 	const current = currentCall();
@@ -46,7 +51,7 @@ export const enterKnockCall = (
 	}
 	void start({
 		roomId: target.roomId,
-		isVideo: target.isVideo,
+		isVideo: target.isVideo && videoAllowed,
 		isGroup: false,
 		roomName: roomNameFor?.(target.roomId)
 	});

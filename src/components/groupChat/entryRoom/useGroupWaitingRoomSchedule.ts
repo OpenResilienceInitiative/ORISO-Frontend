@@ -47,6 +47,8 @@ export const useGroupWaitingRoomSchedule = (chat?: GroupWaitingRoomChat) => {
 	const [projection, setProjection] = useState<{
 		seriesId: number;
 		occurrences?: ChatOccurrence[];
+		/** The server answered: an empty list then really means no dates. */
+		confirmed?: boolean;
 	}>();
 
 	useEffect(() => {
@@ -63,7 +65,11 @@ export const useGroupWaitingRoomSchedule = (chat?: GroupWaitingRoomChat) => {
 			void loadOccurrences(seriesId, from, to).then(
 				(occurrences) => {
 					if (request === current)
-						setProjection({ seriesId, occurrences });
+						setProjection({
+							seriesId,
+							occurrences,
+							confirmed: true
+						});
 				},
 				(error: unknown) => {
 					if (request !== current) return;
@@ -94,5 +100,11 @@ export const useGroupWaitingRoomSchedule = (chat?: GroupWaitingRoomChat) => {
 			: projection?.seriesId === seriesId
 				? projection.occurrences
 				: [];
-	return getGroupWaitingRoomSchedule(chat, occurrences);
+	const schedule = getGroupWaitingRoomSchedule(chat, occurrences);
+	// While the dates load, or after a failed load, the empty list is a
+	// placeholder. It must not make the room say the series is over.
+	const known =
+		occurrences === undefined ||
+		(projection?.seriesId === seriesId && projection.confirmed === true);
+	return known ? schedule : { ...schedule, endsAt: null };
 };

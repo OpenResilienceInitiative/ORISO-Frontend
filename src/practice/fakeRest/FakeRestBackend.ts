@@ -24,15 +24,21 @@ import {
 	PRACTICE_MATRIX_SERVER,
 	PRACTICE_CIRCLE_CHAT_ID,
 	PRACTICE_CIRCLE_ROOM_ID,
+	PRACTICE_COLLEAGUE_ROOM_ID,
+	PRACTICE_COLLEAGUE_SESSION_ID,
+	PRACTICE_ENQUIRY_SESSION_ID,
+	PRACTICE_MAIN_ROOM_ID,
 	PRACTICE_NUMERIC_ID_PATTERN,
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID,
-	PRACTICE_TOPIC_ID
+	PRACTICE_TOPIC_ID,
+	practiceNumericId
 } from '../practiceIds';
 import type { ScriptEngine } from '../script/ScriptEngine';
 import { PracticeBlockedRequestError } from '../networkGuard';
 import { isSafeMethod, redactUrl } from '../requestPolicy';
 import { isPracticeDraftScope } from '../practiceDraftScopes';
+import { practiceAcceptedSessionRoute } from '../practiceRoutes';
 import { REMOTE_DRAFT_INDEX_SCOPE } from '../../services/draftStore';
 import { endpoints } from '../../resources/scripts/endpoints';
 import type { TeamDiscussion } from '../../api/apiTeamDiscussion';
@@ -65,6 +71,19 @@ import type {
 import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
 // The roster as the app reads it: `matrixUserId` is not in the generated DTO.
 import type { Consultant } from '../../api/apiGetAgencyConsultantList';
+import type {
+	CaseHandoverOfferInput,
+	CaseHandoverReason,
+	CaseHandoverRecipient,
+	CaseHandoverStatus
+} from '../../api/apiCaseHandover';
+import { CASE_HANDOVER_REASON_CODES } from '../../components/caseHandover/caseHandoverReasons';
+
+/**
+ * The Zeitstrahl tour's unsent draft (FE#2545): the composer scope of the
+ * practice conversation's main thread, where the composer finds it again.
+ */
+export const PRACTICE_TIMELINE_DRAFT_SCOPE = `scope:${PRACTICE_MAIN_ROOM_ID}|thread:main`;
 
 export interface FakeRestHooks {
 	onEnquiryAccepted?: (sessionId: number) => void;
@@ -115,6 +134,14 @@ export interface FakeRestHooks {
 	) => void;
 	/** "Termin mit Supervisor:in vereinbaren" was saved. */
 	onSupervisorAppointmentBooked?: (entry: CalendarEntryDTO) => void;
+	/** The own practice case was offered to the fictional colleague. */
+	onCaseHandoverOffered?: (requestId: number) => void;
+	/** A people search found the fictional colleague's practice case. */
+	onColleagueCaseFound?: () => void;
+	/** A people search found no fictional practice case. */
+	onColleagueCaseMissed?: () => void;
+	/** Access to the fictional colleague's case was requested. */
+	onCaseHandoverRequested?: (requestId: number) => void;
 }
 
 export interface FakeRestBackendOptions {
@@ -280,6 +307,9 @@ export const createFakeRestBackend = ({
 	let calendarSeq: number;
 	/** The colleagues picked as its co-moderators: practice cast only. */
 	let coModerators: PracticePerson[];
+	let offer: CaseHandoverStatus | null;
+	let accessRequest: CaseHandoverStatus | null;
+	let handoverSeq: number;
 	const served: ServedRequest[] = [];
 
 	const reset = () => {
@@ -290,6 +320,20 @@ export const createFakeRestBackend = ({
 			now: now()
 		}).practiceCase;
 		drafts = new Map();
+		if (start === 'timeline') {
+			// Written five minutes ago and not sent: the tour finds it in the
+			// Zeitstrahl and continues it in the conversation.
+			drafts.set(PRACTICE_TIMELINE_DRAFT_SCOPE, {
+				scopeKey: PRACTICE_TIMELINE_DRAFT_SCOPE,
+				text: script.texts.counsellorDraft,
+				actionPath: practiceAcceptedSessionRoute(),
+				title: script.cast.asker.displayName,
+				sourceSessionId: PRACTICE_ENQUIRY_SESSION_ID,
+				roomRef: PRACTICE_MAIN_ROOM_ID,
+				threadRootId: null,
+				updatedAt: new Date(now() - 5 * 60_000).toISOString()
+			});
+		}
 		supervisorSeq = 0;
 		circle = null;
 		calendar = [];
@@ -312,6 +356,9 @@ export const createFakeRestBackend = ({
 		};
 		calendarSeq = 0;
 		coModerators = [];
+		offer = null;
+		accessRequest = null;
+		handoverSeq = 0;
 		served.length = 0;
 	};
 	reset();
@@ -460,6 +507,175 @@ export const createFakeRestBackend = ({
 	const isCase = (id: string) =>
 		Number(id) === practiceCase.session.id && isPracticeId(id);
 
+	/* ------------- "Fälle übergeben" (FE#2545) ------------- */
+
+	const colleagueItem = () => {
+		const { colleague, colleagueClient } = script.cast;
+		const topic = createPracticeTopic(script.names.topic);
+		const timestamp = now() - 2 * 60 * 60_000;
+		return {
+			session: {
+				...practiceCase.session,
+				id: PRACTICE_COLLEAGUE_SESSION_ID,
+				status: STATUS_ACTIVE,
+				conversationType: 'AGENCY_COUNSELLING',
+				registrationType: 'REGISTERED',
+				matrixRoomId: PRACTICE_COLLEAGUE_ROOM_ID,
+				askerMatrixUserId: colleagueClient.matrixUserId,
+				consultantMatrixUserId: colleague.matrixUserId,
+				messageDate: Math.floor(timestamp / 1000),
+				createDate: new Date(timestamp).toISOString(),
+				topic: {
+					id: topic.id,
+					name: topic.name,
+					description: topic.description
+				}
+			},
+			user: {
+				id: colleagueClient.id,
+				username: colleagueClient.username,
+				displayName: colleagueClient.displayName
+			},
+			consultant: {
+				id: colleague.id,
+				firstName: colleague.firstName,
+				lastName: colleague.lastName,
+				username: colleague.username,
+				displayName: colleague.displayName
+			},
+			latestMessage: new Date(timestamp),
+			caseHandoverStatus: {
+				status: accessRequest?.status ?? 'NOT_REQUESTED',
+				canViewContent: false,
+				hasRequest: Boolean(accessRequest)
+			}
+		};
+	};
+
+	const isColleagueCase = (id: string) =>
+		Number(id) === PRACTICE_COLLEAGUE_SESSION_ID && isPracticeId(id);
+
+	const findsColleagueCase = (query: string) => {
+		const needle = query.trim().toLowerCase();
+		if (!needle || needle === String(PRACTICE_COLLEAGUE_SESSION_ID)) {
+			return true;
+		}
+		const { colleague, colleagueClient } = script.cast;
+		return [
+			colleague.displayName,
+			colleague.username,
+			colleague.firstName,
+			colleagueClient.displayName,
+			colleagueClient.username
+		].some((name) => name.toLowerCase().includes(needle));
+	};
+
+	const candidates = (url: URL) => {
+		const query = (url.searchParams.get('query') || '').trim();
+		const found =
+			url.searchParams.get('archived') !== 'true' &&
+			findsColleagueCase(query);
+		if (query && !isPracticeId(query)) {
+			if (found) hooks.onColleagueCaseFound?.();
+			else hooks.onColleagueCaseMissed?.();
+		}
+		const sessions = found ? [colleagueItem()] : [];
+		return ok({
+			sessions,
+			offset: 0,
+			count: sessions.length,
+			total: sessions.length
+		});
+	};
+
+	const handoverReasons = (): CaseHandoverReason[] =>
+		CASE_HANDOVER_REASON_CODES.map((code) => ({
+			code,
+			label: code,
+			clientConsent: 'NONE',
+			clientConsentRequired: false,
+			accessAllowed: true
+		}));
+
+	const handoverStatus = (
+		sessionId: number,
+		fields: Partial<CaseHandoverStatus>
+	): CaseHandoverStatus => ({
+		sessionId,
+		status: 'NOT_REQUESTED',
+		canViewContent: false,
+		clientConsentRequired: false,
+		ownershipRevision: 1,
+		...fields
+	});
+
+	const statusOf = (id: string): CaseHandoverStatus | null => {
+		if (isCase(id)) {
+			return handoverStatus(practiceCase.session.id, {
+				canViewContent: true,
+				openOffer: offer
+			});
+		}
+		if (isColleagueCase(id)) {
+			return (
+				accessRequest ??
+				handoverStatus(PRACTICE_COLLEAGUE_SESSION_ID, {})
+			);
+		}
+		return null;
+	};
+
+	const offerCase = (body: CaseHandoverOfferInput | null) => {
+		if (
+			practiceCase.session.status !== STATUS_ACTIVE ||
+			body?.targetConsultantId !== script.cast.colleague.id ||
+			!body.reasonCode
+		) {
+			return noContent();
+		}
+		offer = handoverStatus(practiceCase.session.id, {
+			requestId: practiceNumericId(++handoverSeq),
+			status: 'PENDING_RECIPIENT_ACCEPTANCE',
+			canViewContent: true,
+			direction: 'PUSH',
+			initiatorConsultantId: counsellor.userId,
+			recipientConsultantId: script.cast.colleague.id,
+			reasonCode: body.reasonCode,
+			accessType: 'TAKEOVER',
+			createdAt: new Date(now()).toISOString()
+		});
+		hooks.onCaseHandoverOffered?.(offer.requestId!);
+		return ok(offer);
+	};
+
+	const requestAccess = (
+		body: Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> | null
+	) => {
+		if (!body?.reasonCode || !body.explanation?.trim()) {
+			return noContent();
+		}
+		if (!accessRequest) {
+			accessRequest = handoverStatus(PRACTICE_COLLEAGUE_SESSION_ID, {
+				requestId: practiceNumericId(++handoverSeq),
+				status: 'PENDING',
+				direction: 'PULL',
+				initiatorConsultantId: counsellor.userId,
+				recipientConsultantId: script.cast.colleague.id,
+				reasonCode: body.reasonCode,
+				accessType: 'TAKEOVER',
+				createdAt: new Date(now()).toISOString()
+			});
+			hooks.onCaseHandoverRequested?.(accessRequest.requestId!);
+		}
+		return ok(accessRequest);
+	};
+
+	const caseHandoverPath = (suffix = '') =>
+		at(
+			endpoints.sessionBase,
+			`/${PRACTICE_ID_SEGMENT}/case-handover${suffix}`
+		);
+
 	/* ---------------- Supervision of the practice case ---------------- */
 
 	/** The practice people who may supervise; nobody real is ever one. */
@@ -556,28 +772,70 @@ export const createFakeRestBackend = ({
 	 * so the entry names none and the dialog's notice goes to the supervision
 	 * room alone. Nothing reaches a real calendar.
 	 */
-	const bookWithSupervisor = (body: ColleagueAppointmentCreateDTO | null) => {
-		const person = practiceCase.supervisors.some(
-			(s) => s.supervisorConsultantId === body?.colleagueId
+	const saveWithSupervisor = (
+		body: ColleagueAppointmentCreateDTO | null,
+		id?: string
+	) => {
+		if (id) {
+			const existing = calendar.find(
+				(item) =>
+					item.id === id &&
+					item.type === 'APPOINTMENT' &&
+					item.colleagueId &&
+					item.ownerId === counsellor.userId
+			);
+			if (!existing) return new Response(null, { status: 404 });
+			if (Date.parse(existing.start) <= now())
+				return new Response(null, { status: 409 });
+			if (
+				!body ||
+				!(Date.parse(body.start) > now()) ||
+				!(Date.parse(body.end) > Date.parse(body.start))
+			)
+				return new Response(null, { status: 400 });
+		}
+		const ids = body?.colleagueIds ?? [body?.colleagueId];
+		const roster = practiceSupervisors().filter(
+			(person) =>
+				ids.includes(person.id) &&
+				practiceCase.supervisors.some(
+					(s) => s.supervisorConsultantId === person.id
+				)
+		);
+		const [person] = roster;
+		if (
+			!person ||
+			roster.length !== ids.length ||
+			!body?.start ||
+			!body.end
 		)
-			? supervisorPerson(body?.colleagueId)
-			: undefined;
-		if (!person || !body?.start || !body.end) return noContent();
+			return id ? new Response(null, { status: 400 }) : noContent();
 		const entry: CalendarEntryDTO = {
-			id: calendarId('appointment'),
+			id: id ?? calendarId('appointment'),
 			type: 'APPOINTMENT',
 			start: body.start,
 			end: body.end,
 			ownerId: counsellor.userId,
 			kind: body.kind ?? 'VIDEO',
-			title: person.displayName,
+			title: roster.map((p) => p.displayName).join(', '),
+			...(roster.length > 1 && {
+				invitees: roster.map((p) => ({
+					id: p.id,
+					displayName: p.displayName,
+					status: 'PENDING' as const
+				}))
+			}),
 			movable: false,
 			colleagueId: person.id,
 			colleagueName: person.displayName,
 			colleagueStatus: 'PENDING'
 		};
-		calendar = [...calendar, entry];
-		hooks.onSupervisorAppointmentBooked?.(entry);
+		if (id) {
+			calendar = calendar.map((item) => (item.id === id ? entry : item));
+		} else {
+			calendar = [...calendar, entry];
+			hooks.onSupervisorAppointmentBooked?.(entry);
+		}
 		return ok(entry);
 	};
 
@@ -764,6 +1022,80 @@ export const createFakeRestBackend = ({
 	const calendarPath = (suffix: string) => at(endpoints.calendarBase, suffix);
 
 	const routes: Route[] = [
+		// Case handover practice: the search and all writes stay in memory.
+		{
+			method: 'GET',
+			path: at(endpoints.caseHandoverCandidates),
+			viewWide: true,
+			handle: ({ url }) => candidates(url)
+		},
+		{
+			method: 'GET',
+			path: at(endpoints.caseHandoverReasons),
+			viewWide: true,
+			handle: () => ok(handoverReasons())
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath(),
+			handle: (_request, [, id]) => {
+				const status = statusOf(id);
+				return status ? ok(status) : null;
+			}
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath(),
+			handle: async ({ body }, [, id]) =>
+				isColleagueCase(id) ? requestAccess(await body()) : null
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath('/recipients'),
+			handle: (_request, [, id]) =>
+				isCase(id)
+					? ok([
+							{
+								consultantId: script.cast.colleague.id,
+								displayName: script.cast.colleague.displayName
+							}
+						] satisfies CaseHandoverRecipient[])
+					: null
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath('/offers'),
+			handle: async ({ body }, [, id]) =>
+				isCase(id) ? offerCase(await body()) : null
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath(`/${PRACTICE_ID_SEGMENT}`),
+			handle: (_request, [, id, requestId]) => {
+				const known = [offer, accessRequest].find(
+					(status) =>
+						status &&
+						String(status.sessionId) === id &&
+						String(status.requestId) === requestId
+				);
+				return known ? ok(known) : null;
+			}
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath(`/${PRACTICE_ID_SEGMENT}/withdraw`),
+			handle: (_request, [, id, requestId]) => {
+				if (!isCase(id) || String(offer?.requestId) !== requestId) {
+					return null;
+				}
+				const withdrawn: CaseHandoverStatus = {
+					...offer!,
+					status: 'WITHDRAWN'
+				};
+				offer = null;
+				return ok(withdrawn);
+			}
+		},
 		// The practice calendar (FE#2545). Its reads would show the real
 		// calendar, links and colleagues; its writes stay in memory.
 		{
@@ -799,7 +1131,15 @@ export const createFakeRestBackend = ({
 			method: 'POST',
 			path: calendarPath('/colleague-appointments'),
 			viewWide: true,
-			handle: async ({ body }) => bookWithSupervisor(await body())
+			handle: async ({ body }) => saveWithSupervisor(await body())
+		},
+		{
+			method: 'PUT',
+			path: calendarPath(
+				`/colleague-appointments/${PRACTICE_STRING_SEGMENT}`
+			),
+			handle: async ({ body }, [, id]) =>
+				saveWithSupervisor(await body(), id)
 		},
 		{
 			method: 'GET',
@@ -1067,7 +1407,12 @@ export const createFakeRestBackend = ({
 		{
 			method: 'GET',
 			path: at(endpoints.sessionRooms, `/${PRACTICE_ID_SEGMENT}`),
-			handle: (_request, [, id]) => (isCase(id) ? ok(roomList()) : null)
+			handle: (_request, [, id]) =>
+				isCase(id)
+					? ok(roomList())
+					: isColleagueCase(id)
+						? ok({ sessions: [colleagueItem()] })
+						: null
 		},
 		{
 			method: 'GET',
@@ -1085,6 +1430,9 @@ export const createFakeRestBackend = ({
 						: []),
 					...(circle && roomIds.includes(circle.matrixRoomId)
 						? [circleItem()]
+						: []),
+					...(roomIds.includes(PRACTICE_COLLEAGUE_ROOM_ID)
+						? [colleagueItem()]
 						: [])
 				];
 				return sessions.length ? ok({ sessions }) : noContent();
@@ -1505,7 +1853,12 @@ export const createFakeRestBackend = ({
 			duringDrain: isIsolatedDraftRequest,
 			handle: async ({ url, body }) => {
 				const scopeKey = url.searchParams.get('scopeKey') || '';
-				drafts.set(scopeKey, { ...(await body()), scopeKey });
+				// Stamped like the server does: the Zeitstrahl sorts by it.
+				drafts.set(scopeKey, {
+					...(await body()),
+					scopeKey,
+					updatedAt: new Date(now()).toISOString()
+				});
 				return noContent();
 			}
 		},

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DragHandle } from './DragHandle';
 import { getComposerHeightBounds, stepComposerHeight } from './composerResize';
 import '../messageSubmitInterface.styles.scss';
@@ -58,6 +58,29 @@ export const Touched: Story = {
 		await waitFor(() =>
 			expect(getComputedStyle(pill).backgroundColor).toBe(active)
 		);
+		// Frank (03.12., *2): a plain white halo, no outline ring.
+		await expect(getComputedStyle(pill).boxShadow).toContain(
+			'rgb(255, 255, 255)'
+		);
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
+	}
+};
+
+/** Frank (03.12., *2): keyboard focus wears the same white halo, no outline. */
+export const KeyboardFocus: Story = {
+	args: { ariaLabel: 'Drag to resize composer' },
+	play: async ({ canvasElement }) => {
+		const handle = canvasElement.querySelector<HTMLElement>('.dragHandle')!;
+		const pill = canvasElement.querySelector('.dragHandle__pill')!;
+		await userEvent.tab();
+		await expect(handle).toHaveFocus();
+		await waitFor(() =>
+			expect(getComputedStyle(pill).boxShadow).toContain(
+				'rgb(255, 255, 255)'
+			)
+		);
+		await expect(getComputedStyle(handle).outlineStyle).toBe('none');
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
 	}
 };
 
@@ -147,14 +170,13 @@ export const KeyboardResize: Story = {
 };
 
 /**
- * Frank, 01.12.2026 *4 (replaces T50 of 06.09.): a focused ("selected")
- * composer puts its one 2 px `primary` focus ring on the field; the pill on
- * its edge keeps the neutral resting grey and takes a colour only while it
- * is held (`.textarea__wrapper-send-message--resizing`,
- * `dragHandle.styles.scss`), so ring and grip never look active together.
+ * Frank, 02.12.2026 (replaces *4 of 01.12.): a focused ("selected")
+ * composer puts its 2 px `primary` focus ring on the field, and the pill on
+ * its edge takes the same active colour, so the active composer reads as
+ * one piece (`dragHandle.styles.scss`). At rest the pill stays neutral.
  */
 export const OnAFocusedComposer: Story = {
-	name: 'Focused composer — field ring, pill stays neutral (*4)',
+	name: 'Focused composer — field ring and pill in the active colour',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -195,15 +217,10 @@ export const OnAFocusedComposer: Story = {
 			frameStyle.borderTopWidth === '2px' ? frameStyle : fieldStyle;
 		await expect(outline.borderTopWidth).toBe('2px');
 		await expect(outline.borderTopColor).toBe(active);
-		// … while the pill keeps the neutral resting grey (*4).
-		const resting =
-			root.getPropertyValue('--oriso-drag-handle').trim() ||
-			root.getPropertyValue('--m3-outline').trim() ||
-			'#747878';
-		await expect(getComputedStyle(pill).backgroundColor).toBe(
-			toRgb(resting)
+		// … and the pill on its edge takes the same active colour.
+		await waitFor(() =>
+			expect(getComputedStyle(pill).backgroundColor).toBe(active)
 		);
-		await expect(getComputedStyle(pill).backgroundColor).not.toBe(active);
 	}
 };
 

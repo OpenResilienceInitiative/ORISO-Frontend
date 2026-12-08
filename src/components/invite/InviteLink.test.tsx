@@ -30,6 +30,7 @@ import {
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { slugifyNameFragment } from '../../utils/askerName';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 
 vi.mock('../../api/apiRedeemInviteLink', async () => {
@@ -296,6 +297,17 @@ describe('InviteLink legacy identity', () => {
 	});
 });
 
+/* The guest's own sign-in from the first visit (a refresh token only, so a
+   counsellor check on the access token is not involved). */
+const holdGuestSignIn = () => {
+	document.cookie = 'refreshToken=guest-refresh; path=/';
+};
+const dropGuestSignIn = () => {
+	document.cookie =
+		'refreshToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+};
+afterEach(dropGuestSignIn);
+
 describe('InviteLink queue entries', () => {
 	beforeEach(() => {
 		/* The suite has no global auto-cleanup, so the rooms rendered by the
@@ -317,6 +329,7 @@ describe('InviteLink queue entries', () => {
 	it('walks the guest back into the session they already have, instead of taking a second place in the queue', async () => {
 		/* What a reload looks like: the browser still holds the session the
 		   first visit opened, and the server still has it waiting. */
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '42');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 1,
@@ -334,6 +347,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('retries only the session lookup after a transient failure', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails)
 			.mockRejectedValueOnce(new Error('TIMEOUT'))
@@ -352,6 +366,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('redeems a fresh session once the remembered one is over', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 0,
@@ -638,6 +653,7 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 	   signed in meanwhile must see the lock, not a guest room running under
 	   her credentials. */
 	it('checks again after walking back into a remembered session', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		let answer: (value: unknown) => void = () => undefined;
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockReturnValue(
@@ -764,5 +780,92 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);
 		expect(screen.queryByText(/als Beraterin angemeldet/)).toBeNull();
+	});
+});
+
+/* ADR-041 (ORISO-Frontend#2346): only the Frontend rolls guest names. When
+   the context lookup fails, the on-arrival redeem still carries a User-ID
+   from the shared generator, and the courtesy name is that same roll. */
+describe('InviteLink on-arrival redeem without a context', () => {
+	/* toRegistrationUsername: `animal_name_1234`, at most 30 characters. */
+	const GENERATOR_HANDLE = /^[a-z0-9]+(?:_[a-z0-9]+)*_[1-9]\d{3}$/;
+
+	const sessionFor = (username?: string) => ({
+		sessionId: 42,
+		userName: username ?? 'missing',
+		accessToken: 'access-token',
+		refreshToken: 'refresh-token',
+		expiresIn: 300,
+		refreshExpiresIn: 600
+	});
+
+	beforeEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+		localStorage.clear();
+		vi.mocked(apiGetInviteLinkContext).mockRejectedValue(
+			new Error('context unavailable')
+		);
+		vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+		vi.mocked(redeemInviteLink).mockImplementation(
+			async (_token: string, userId?: string) => sessionFor(userId)
+		);
+	});
+
+	it('sends a User-ID rolled by the shared generator with the redeem', async () => {
+		renderInvite();
+
+		await waitFor(() => expect(redeemInviteLink).toHaveBeenCalled());
+		const [token, userId] = vi.mocked(redeemInviteLink).mock.calls[0];
+		expect(token).toBe('token-123');
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(userId!.length).toBeLessThanOrEqual(30);
+		expect(userId).not.toMatch(/^anon/i);
+	});
+
+	it('names the guest with the display spelling of the same roll, never anon_', async () => {
+		renderInvite();
+
+		await waitFor(() =>
+			expect(assignInviteSessionDisplayName).toHaveBeenCalled()
+		);
+		const userId = vi.mocked(redeemInviteLink).mock.calls[0][1]!;
+		const [, , identity] = vi.mocked(assignInviteSessionDisplayName).mock
+			.calls[0];
+		expect(identity?.displayName).toBeTruthy();
+		expect(identity?.displayName).not.toMatch(/anon|Anonym/i);
+		/* Same identity: the handle is built from its animal and name. */
+		expect(
+			userId.startsWith(`${slugifyNameFragment(identity!.animalLabel)}_`)
+		).toBe(true);
+		expect(userId).toContain(slugifyNameFragment(identity!.name));
+		expect(identity!.displayName).toContain(identity!.name);
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
+		);
+		expect(document.body.textContent).not.toMatch(/anon_|Anonymous/);
+	});
+
+	it('rolls again when the name was taken meanwhile (409)', async () => {
+		vi.mocked(redeemInviteLink)
+			.mockRejectedValueOnce(new Response('', { status: 409 }))
+			.mockImplementationOnce(async (_token: string, userId?: string) =>
+				sessionFor(userId)
+			);
+
+		renderInvite();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room').textContent).toBe(
+				'room 42'
+			)
+		);
+		expect(redeemInviteLink).toHaveBeenCalledTimes(2);
+		const [first, second] = vi
+			.mocked(redeemInviteLink)
+			.mock.calls.map(([, userId]) => userId);
+		expect(first).toMatch(GENERATOR_HANDLE);
+		expect(second).toMatch(GENERATOR_HANDLE);
+		expect(second).not.toBe(first);
 	});
 });
