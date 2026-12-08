@@ -16,6 +16,18 @@ const settings = read('src/resources/styles/settings.scss');
 const pillPath = 'src/resources/styles/_listEntryPill.scss';
 
 describe('calendar stylesheet', () => {
+	// Staging 2026-12-04: opened from the Supervision side chat, before the
+	// calendar page had loaded, the form showed "MitDeveloper Supervisor".
+	it('is loaded by the colleague form itself, outside the calendar page', () => {
+		const form = read(
+			'src/components/calendar/ColleagueAppointmentForm.tsx'
+		);
+		expect(form).toMatch(/^import '\.\/calendar\.styles\.scss';$/m);
+		expect(calendar).toMatch(
+			/\.calendarDialog__fixedColleague \{[^}]*flex-direction: column;/
+		);
+	});
+
 	it('takes its focus ring from the shared list-item styles', () => {
 		expect(listItemSelection).toMatch(/@mixin control-focus-ring\(/);
 		expect(calendar).not.toMatch(/@mixin [\w-]*focus/);

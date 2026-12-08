@@ -3470,6 +3470,8 @@ describe('SessionStream — co-access expiry (#200)', () => {
 describe('SessionStream typing indicator', () => {
 	const PEER = '@peer:matrix.example.org';
 	let typingListeners: ((event: unknown, member: any) => void)[];
+	let syncListeners: ((state: string, prevState: string) => void)[];
+	let syncState: string;
 	let peer: { userId: string; name: string; typing: boolean; roomId: string };
 	const originalGetClient = mocks.matrixClientService.getClient;
 
@@ -3478,20 +3480,26 @@ describe('SessionStream typing indicator', () => {
 		mocks.sessionItemProps = null;
 		mocks.matrixServicePublished = true;
 		typingListeners = [];
+		syncListeners = [];
+		syncState = 'SYNCING';
 		peer = { userId: PEER, name: 'Peer', typing: false, roomId: ROOM_ID };
 		const room = { getMembers: () => [peer] };
 		const client = {
 			getUserId: () => '@me:matrix.example.org',
+			getSyncState: () => syncState,
 			getRoom: (roomId: string) => (roomId === ROOM_ID ? room : null),
 			on: (name: string, listener: any) => {
 				if (name === 'RoomMember.typing')
 					typingListeners.push(listener);
+				if (name === 'sync') syncListeners.push(listener);
 			},
 			off: (name: string, listener: any) => {
 				if (name === 'RoomMember.typing')
 					typingListeners = typingListeners.filter(
 						(l) => l !== listener
 					);
+				if (name === 'sync')
+					syncListeners = syncListeners.filter((l) => l !== listener);
 			}
 		};
 		mocks.matrixClientService.getClient = () => client;
@@ -3542,5 +3550,24 @@ describe('SessionStream typing indicator', () => {
 		setPeerTyping(true);
 		setPeerTyping(false);
 		expect(typingUserIds()).toEqual([]);
+	});
+
+	it('shows nobody typing while sync is down, and recomputes when it returns', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		expect(typingUserIds()).toEqual([PEER]);
+
+		const emitSync = (state: string) => {
+			const prevState = syncState;
+			syncState = state;
+			act(() =>
+				syncListeners.forEach((listener) => listener(state, prevState))
+			);
+		};
+		emitSync('RECONNECTING');
+		expect(typingUserIds()).toEqual([]);
+
+		emitSync('SYNCING');
+		expect(typingUserIds()).toEqual([PEER]);
 	});
 });

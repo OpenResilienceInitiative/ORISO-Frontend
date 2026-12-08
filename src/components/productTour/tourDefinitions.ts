@@ -135,8 +135,8 @@ export const consultantWalkthroughTour: TourDefinition = {
  * platform. Difference-first framing — the audience knows what mail
  * counselling is; every step says where a workflow lives now or what is
  * genuinely new (Erstantwort, threads, voice messages, attachments). The
- * composer step is optional: its anchor only exists with an open session,
- * and the tour must complete on a fresh account.
+ * composer step is an explanation. The watch-only rendering never opens or
+ * highlights a live composer.
  */
 export const consultantMailCounsellingTour: TourDefinition = {
 	id: 'consultant-mail-counselling',
@@ -179,9 +179,8 @@ export const consultantMailCounsellingTour: TourDefinition = {
 		},
 		{
 			id: 'composer',
-			target: 'session-composer',
-			placement: 'top',
-			optional: true,
+			target: '',
+			placement: 'center',
 			titleKey: 'tour.mailCounselling.step.composer.title',
 			contentKey: 'tour.mailCounselling.step.composer.intro'
 		},

@@ -1,6 +1,6 @@
 import { isContextEmailCollectionAllowed } from '../../utils/askerAccountPolicy';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
-import { Avatar, Box, Button, Chip, Link, Typography } from '@mui/material';
+import { Box, Button, Link } from '@mui/material';
 import * as React from 'react';
 import {
 	useState,
@@ -102,8 +102,8 @@ import {
 } from './registrationSubmission';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded';
+import { RegistrationSelectionChips } from './selectionChips/RegistrationSelectionChips';
+import { buildRegistrationSelectionChips } from './selectionChips/buildRegistrationSelectionChips';
 import { GroupInviteEntry } from './groupInviteEntry/GroupInviteEntry';
 import { useGroupInviteGuestAccountMode } from './groupInviteEntry/useGroupInviteGuestAccountMode';
 import { useGroupJoinHandoverCopy } from '../groupChat/groupJoinHandoverCopy';
@@ -564,6 +564,9 @@ export const Registration = () => {
 
 	const onClearPostcodeSelection = useCallback(() => {
 		setStepData({});
+		// Remount the step: its inputs keep local state that would still
+		// show the removed pick (#2833).
+		setClearSelectionVersion((version) => version + 1);
 		setDisabledNextButton?.(true);
 		updateRegistrationData({
 			zipcode: undefined,
@@ -576,58 +579,30 @@ export const Registration = () => {
 		navigate(makeStepUrl('zipcode'));
 	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
 
-	const footerChips = useMemo<RegistrationFooterChipItem[]>(() => {
-		const chips: RegistrationFooterChipItem[] = [];
-
-		if (selectedTopicLabel) {
-			chips.push({
-				key: 'topic',
-				label: selectedTopicLabel,
-				icon: selectedTopicIcon,
-				onDelete: onClearSelection
-			});
-		} else if (selectedAgency?.name) {
-			chips.push({
-				key: 'agency',
-				label: selectedAgency.name,
-				onDelete: onClearSelection
-			});
-		}
-
-		if (
-			REGISTRATION_DATA_VALIDATION.zipcode.validation(
-				mergedRegistrationData.zipcode
-			)
-		) {
-			chips.push({
-				key: 'zipcode',
-				label: mergedRegistrationData.zipcode,
-				iconNode: <PlaceRoundedIcon />,
-				fixed: true,
-				onDelete: onClearPostcodeSelection
-			});
-		}
-
-		return chips;
-	}, [
-		mergedRegistrationData.zipcode,
-		onClearPostcodeSelection,
-		onClearSelection,
-		selectedAgency?.name,
-		selectedTopicIcon,
-		selectedTopicLabel
-	]);
-
-	/** Header chips are the same picks, plus the a11y label the chip row needs. */
-	const headerChips = useMemo(
+	/** The picks so far, the same chips for the mobile header and the desktop footer. */
+	const selectionChips = useMemo(
 		() =>
-			footerChips.map((chip) => ({
-				...chip,
-				deleteAriaLabel: t('registration.selection.remove', {
-					label: chip.label
-				})
-			})),
-		[footerChips, t]
+			buildRegistrationSelectionChips({
+				topicLabel: selectedTopicLabel,
+				topicIcon: selectedTopicIcon,
+				agencyName: selectedAgency?.name,
+				zipcode: mergedRegistrationData.zipcode,
+				isValidZipcode: (zipcode) =>
+					REGISTRATION_DATA_VALIDATION.zipcode.validation(zipcode),
+				onClearTopic: onClearSelection,
+				onClearZipcode: onClearPostcodeSelection,
+				deleteAriaLabel: (label) =>
+					t('registration.selection.remove', { label })
+			}),
+		[
+			mergedRegistrationData.zipcode,
+			onClearPostcodeSelection,
+			onClearSelection,
+			selectedAgency?.name,
+			selectedTopicIcon,
+			selectedTopicLabel,
+			t
+		]
 	);
 
 	/* Forward navigation is additionally capped by data validity: once an
@@ -1138,7 +1113,7 @@ export const Registration = () => {
 										clickableStepperStepNames
 									}
 									onStepClick={onStepperClick}
-									chips={headerChips}
+									chips={selectionChips}
 									fullBleed
 								/>
 							</>
@@ -1317,8 +1292,11 @@ export const Registration = () => {
 														/>
 													)}
 													{!isAccountDataStep && (
-														<RegistrationFooterChips
-															chips={footerChips}
+														<RegistrationSelectionChips
+															placement="footer"
+															chips={
+																selectionChips
+															}
 															selectedPrefix={
 																selectedPrefix
 															}
@@ -1528,167 +1506,6 @@ const RegistrationFooterBackLink = ({
 		{label}
 	</Link>
 );
-
-interface RegistrationFooterChipItem {
-	key: string;
-	label: string;
-	icon?: string;
-	iconNode?: React.ReactElement;
-	fixed?: boolean;
-	onDelete: () => void;
-}
-
-const RegistrationFooterChips = ({
-	chips,
-	selectedPrefix,
-	emptyLabel,
-	mobile = false
-}: {
-	chips: RegistrationFooterChipItem[];
-	selectedPrefix: string;
-	emptyLabel: string;
-	mobile?: boolean;
-}) => {
-	if (chips.length === 0) {
-		return (
-			<Typography
-				data-cy="registration-footer-empty-selection"
-				sx={{
-					fontSize: mobile ? 13 : 13,
-					fontWeight: mobile ? 600 : 400,
-					color: registrationMd3.outline,
-					textAlign: 'center',
-					lineHeight: 1.4,
-					px: mobile ? 1 : 0,
-					mb: mobile ? 1.25 : 0
-				}}
-			>
-				{emptyLabel}
-			</Typography>
-		);
-	}
-
-	const renderChip = (chip: RegistrationFooterChipItem) => (
-		<Chip
-			key={chip.key}
-			avatar={
-				chip.icon ? (
-					<Avatar alt="" sx={{ bgcolor: 'transparent' }}>
-						<Box
-							component="img"
-							src={chip.icon}
-							aria-hidden
-							sx={{
-								position: 'absolute',
-								inset: 0,
-								width: '100%',
-								height: '100%',
-								objectFit: 'cover',
-								filter: 'blur(5px)',
-								transform: 'scale(1.6)'
-							}}
-						/>
-						<Box
-							component="img"
-							src={chip.icon}
-							alt=""
-							sx={{
-								position: 'relative',
-								width: '82%',
-								height: '82%',
-								objectFit: 'contain'
-							}}
-						/>
-					</Avatar>
-				) : undefined
-			}
-			icon={chip.iconNode}
-			label={chip.label}
-			onDelete={chip.onDelete}
-			deleteIcon={<CloseRoundedIcon />}
-			variant="outlined"
-			aria-label={`${selectedPrefix}: ${chip.label}`}
-			sx={{
-				'maxWidth': '100%',
-				'minWidth': chip.fixed ? 0 : 96,
-				'flexShrink': chip.fixed ? 0 : 1,
-				'height': '38px',
-				'borderRadius': '999px',
-				'bgcolor': '#fff',
-				'fontWeight': 600,
-				'fontSize': 14,
-				'borderColor': registrationMd3.outlineVariant,
-				'& .MuiChip-label': {
-					overflow: 'hidden',
-					textOverflow: 'ellipsis',
-					whiteSpace: 'nowrap'
-				},
-				'& .MuiChip-avatar': {
-					width: 26,
-					height: 26
-				},
-				'& .MuiChip-icon': {
-					color: registrationMd3.onSurfaceVariant,
-					ml: 1,
-					fontSize: 20
-				},
-				'& .MuiChip-deleteIcon': {
-					color: registrationMd3.onSurfaceVariant,
-					fontSize: 20
-				}
-			}}
-		/>
-	);
-
-	return (
-		<Box
-			sx={{
-				minWidth: 0,
-				overflow: 'hidden',
-				display: 'flex',
-				flexDirection: mobile ? 'column' : 'row',
-				flexWrap: mobile ? 'wrap' : 'nowrap',
-				justifyContent: 'center',
-				alignItems: 'center',
-				textAlign: mobile ? 'center' : 'left',
-				gap: mobile ? 1 : 1,
-				mb: mobile ? 1.5 : 0,
-				containerType: mobile ? undefined : 'inline-size'
-			}}
-		>
-			<Typography
-				sx={{
-					'fontSize': mobile ? 11 : 13,
-					'fontWeight': mobile ? 700 : 400,
-					'letterSpacing': mobile ? 1 : 0,
-					'textTransform': mobile ? 'uppercase' : 'none',
-					'color': registrationMd3.onSurfaceVariant,
-					'flexShrink': 0,
-					'whiteSpace': 'nowrap',
-					'mb': mobile ? -0.25 : 0,
-					'@container (max-width: 360px)': {
-						display: 'none'
-					}
-				}}
-			>
-				{selectedPrefix}
-				{mobile ? '' : ':'}
-			</Typography>
-			<Box
-				sx={{
-					minWidth: 0,
-					maxWidth: '100%',
-					display: 'flex',
-					flexWrap: mobile ? 'wrap' : 'nowrap',
-					gap: 1,
-					justifyContent: 'center'
-				}}
-			>
-				{chips.map(renderChip)}
-			</Box>
-		</Box>
-	);
-};
 
 const RegistrationFooterPrimaryButton = ({
 	nextStepUrl,

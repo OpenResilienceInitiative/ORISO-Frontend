@@ -2,11 +2,15 @@ import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { generatePath } from 'react-router-dom';
 import {
 	apiCancelOwnCallKnock,
 	apiGetOwnCallKnock
 } from '../../api/apiDirectLinks';
-import { apiJoinSharedCall } from '../../api/apiJoinSharedCall';
+import {
+	apiJoinSharedCall,
+	memberConversationOf
+} from '../../api/apiJoinSharedCall';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { callManager } from '../../services/CallManager';
 import { ownAskerAvatar } from '../../utils/avatarChoice';
@@ -15,6 +19,8 @@ import {
 	keepDeviceChoice
 } from '../call/prejoin/callPrejoin';
 import { Loading } from '../app/Loading';
+import { ASKER_SESSION_DETAIL_PATH } from '../app/routePaths';
+import { markCallAutoJoin } from '../groupChat/waitingAdmission/callAutoJoin';
 import { KnockWaitDialog } from '../knockWaitDialog/KnockWaitDialog';
 import type {
 	CallDeviceControls,
@@ -131,7 +137,26 @@ export const SharedCallGuest = ({
 					throw new Error('No shared call was opened');
 				setEntry({ state: 'joined', callId });
 			} catch (error) {
-				if (!abort.signal.aborted) setEntry(entryError(error));
+				if (abort.signal.aborted) return;
+				/* Dev, 4 Dec 2026: a member of the call's conversation who
+				   was let in got 409 and stayed outside the call. */
+				const sessionId =
+					error instanceof Response
+						? await memberConversationOf(error)
+						: null;
+				if (abort.signal.aborted) return;
+				if (sessionId === null) {
+					setEntry(entryError(error));
+					return;
+				}
+				/* Their own conversation opens, and its running call's card
+				   joins by itself (the mark of #2237). */
+				markCallAutoJoin(sessionId);
+				window.location.assign(
+					generatePath(ASKER_SESSION_DETAIL_PATH, {
+						sessionId: String(sessionId)
+					})
+				);
 			}
 		};
 		// Let Strict Mode's cleanup cancel the first effect before it sends.
