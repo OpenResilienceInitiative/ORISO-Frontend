@@ -497,10 +497,17 @@ export const GroupCallWidget: React.FC = () => {
 	 * loader does not come back (#2901 review); a rejoin of the same call
 	 * waits for its own `ready` again.
 	 */
+	/*
+	 * A join lasts while the widget is wanted (`shouldPrepareWidget`): a
+	 * leave makes it false even where the surface keeps its last address
+	 * (`elementCallUrl` is cleared only when the surface closes). Not
+	 * `widget.url`, which also goes null for a moment on a client refresh
+	 * while the call keeps running (CodeRabbit on #2901).
+	 */
 	const callStarted = useCallStartedOnce(
 		callData?.callId ?? null,
 		widget.ready,
-		!!elementCallUrl
+		!!elementCallUrl && shouldPrepareWidget
 	);
 	const [pendingGone, setPendingGone] = useState(false);
 	useEffect(() => {

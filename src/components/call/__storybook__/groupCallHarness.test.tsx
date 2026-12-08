@@ -1239,6 +1239,67 @@ describe('GroupCallWidget Storybook harness', () => {
 		);
 	});
 
+	/*
+	 * CodeRabbit on #2901: leaving and joining an attended group call again
+	 * keeps its call id. The rejoin shows the loader (and its ×) until its
+	 * own `ready`; "started" belongs to one join, not to the call id.
+	 */
+	it('shows the loader again when the same call is left and joined again', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const fireReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+		await fireReady();
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const callId = internals.currentCall!.callId;
+
+		act(() => callManager.leaveCall());
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeNull()
+		);
+
+		// What CallManager.startCall does for a rejoin of the same group call.
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				isIncoming: false,
+				state: 'connecting'
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(internals.currentCall!.callId).toBe(callId);
+		const pending = view.container.querySelector('.element-call-pending');
+		expect(pending).toBeTruthy();
+		expect(pending!.hasAttribute('aria-hidden')).toBe(false);
+	});
+
 	it('keeps one loader from "Verbindet…" to the running call', async () => {
 		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
 		// Before the address: the loader in the box, with its own ×.
