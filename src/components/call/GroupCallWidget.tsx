@@ -1763,11 +1763,18 @@ export const GroupCallWidget: React.FC = () => {
 									×
 								</button>
 							)}
+							{/*
+							 * #2882: still until the invitation is out. Its
+							 * drawing would take main-thread time from the
+							 * key sharing and the invitation, and so delay
+							 * the other person's ring on a slow device.
+							 */}
 							<Loading
 								delayMs={0}
 								layout="section"
 								size={loaderSize}
 								label={t('calls.group.connecting')}
+								paused={invitationPending}
 							/>
 						</div>
 					)}
