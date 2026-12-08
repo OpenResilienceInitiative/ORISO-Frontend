@@ -1,9 +1,10 @@
 /*
- * Share a running call by link (#1794). The surface follows the call menu of
- * "Dynamische Call-Ansichten" (plate 5b): a near-white card, 16px corners,
- * a hairline ring and a soft drop shadow. The trigger is one slot of the
- * white toolbar pill (plates 2a / 1c). Only M3 role tokens, each with its
- * static fallback.
+ * Share a running call by link (#1794). #2900: the surface follows the
+ * call's own menus (Element Call `src/oriso/OrisoToolbar.module.css`, ⋮ and
+ * "Interagieren im Call"): 28px corners, a title row, sections divided by a
+ * hairline, 52px rows with 17/22 labels and 13/18 hints, the M3 switch and
+ * the app's red focus ring. The trigger is one slot of the white toolbar
+ * pill (plates 2a / 1c). Only M3 role tokens, each with its static fallback.
  */
 
 /* ── Toolbar slot (plate 1c: 48px hit area, 40px state layer) ─────────── */
@@ -57,13 +58,11 @@
 
 /* ── Surfaces ─────────────────────────────────────────────────────────── */
 
-/* Desktop: above the toolbar pill, 12px clear of it (plate 2a menu). */
+/* Desktop: above the toolbar pill, 12px clear of it, as the call's ⋮ menu. */
 .MuiPopover-paper.callShare__popover {
 	background: var(--m3-surface, #fcf9f9);
-	border-radius: 16px;
-	box-shadow:
-		inset 0 0 0 1px rgba(0, 0, 0, 0.1),
-		0 12px 30px rgba(0, 0, 0, 0.22);
+	border-radius: 28px;
+	box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2);
 	margin-top: -12px;
 	max-height: calc(100vh - 32px);
 	max-width: calc(100vw - 32px);
@@ -76,6 +75,28 @@
 	border-radius: 28px 28px 0 0;
 	max-height: 92vh;
 	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* On a dark canvas a shadow does not show: the menu is a surface above it. */
+html[data-oriso-personal-scheme='dark'] {
+	.MuiPopover-paper.callShare__popover,
+	.MuiDrawer-paper.callShare__sheet {
+		background: var(--m3-surface-container-high, #2b2a2a);
+	}
+}
+
+/* Medium and high contrast draw the edge, as the call's menu does. */
+html[data-oriso-contrast-level='medium'],
+html[data-oriso-contrast-level='high'] {
+	.MuiPopover-paper.callShare__popover {
+		box-shadow:
+			inset 0 0 0 1px var(--m3-outline, #747878),
+			0 14px 32px rgba(0, 0, 0, 0.2);
+	}
+
+	.MuiDrawer-paper.callShare__sheet {
+		box-shadow: inset 0 1px 0 0 var(--m3-outline, #747878);
+	}
 }
 
 .callShare__handle {
@@ -96,72 +117,70 @@
 	display: flex;
 	flex-direction: column;
 	font-family: inherit;
-	padding: 8px 16px 16px;
+	padding: 4px 0 8px;
 
+	/* The title row of the call's menus: the name, bold, and the close. */
 	&__header {
 		align-items: center;
 		display: flex;
 		gap: 8px;
-		min-height: 48px;
+		min-height: 52px;
+		padding: 4px 8px 0 20px;
 	}
 
 	&__title {
 		flex: 1;
-		font-size: 16px;
-		font-weight: 500;
-		letter-spacing: 0.15px;
-		line-height: 24px;
+		font-size: 17px;
+		font-weight: 600;
+		letter-spacing: 0;
+		line-height: 22px;
 		margin: 0;
 	}
 
 	&__close.MuiIconButton-root {
 		color: var(--m3-on-surface-variant, #444748);
-		margin-right: -8px;
+		height: 40px;
+		width: 40px;
+
+		&:focus-visible {
+			@include control-focus-ring(0);
+		}
 	}
 
-	/* Plate 5b section label: small caps-like overline. */
-	&__sectionLabel {
-		color: var(--m3-on-surface-variant, #444748);
-		display: block;
-		font-size: 11px;
-		font-weight: 500;
-		letter-spacing: 0.5px;
-		line-height: 16px;
-		margin: 8px 0 4px;
-		text-transform: uppercase;
-	}
-
-	/* M3 list, two-line items with a trailing switch. */
-	&__toggles {
-		background: var(--m3-surface-container-lowest, #ffffff);
-		border-radius: 12px;
-		box-shadow: inset 0 0 0 1px var(--m3-outline-variant, #c4c7c8);
-		list-style: none;
-		margin: 0 0 8px;
-		padding: 0;
-	}
-
-	&__toggle {
-		align-items: center;
-		display: flex;
-		gap: 12px;
-		min-height: 64px;
-		padding: 8px 12px;
+	/* One group of the menu; a hairline between groups. */
+	&__section {
+		padding: 4px 20px 12px;
 
 		& + & {
 			border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
 		}
 	}
 
-	&__toggleIcon {
+	/* The section title of the call's menus. */
+	&__sectionLabel {
 		color: var(--m3-on-surface-variant, #444748);
-		display: inline-flex;
-		flex: none;
+		display: block;
+		font-size: 12px;
+		font-weight: 500;
+		letter-spacing: 0.8px;
+		line-height: 16px;
+		margin: 8px 0 4px;
+		text-transform: uppercase;
+	}
 
-		svg {
-			height: 24px;
-			width: 24px;
-		}
+	&__toggles {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* A 52px row: label and hint, the switch at the end. */
+	&__toggle {
+		align-items: center;
+		display: flex;
+		gap: 14px;
+		min-height: 52px;
+		padding: 6px 0;
 	}
 
 	&__toggleText {
@@ -173,30 +192,35 @@
 	}
 
 	&__toggleLabel {
-		font-size: 14px;
-		font-weight: 500;
-		letter-spacing: 0.1px;
-		line-height: 20px;
+		font-size: 17px;
+		font-weight: 400;
+		letter-spacing: -0.2px;
+		line-height: 22px;
 	}
 
 	&__toggleDescription {
 		color: var(--m3-on-surface-variant, #444748);
-		font-size: 12px;
-		letter-spacing: 0.4px;
-		line-height: 16px;
+		font-size: 13px;
+		letter-spacing: 0;
+		line-height: 18px;
+	}
+
+	/* The app's switch with the app's red focus ring, as in the call. */
+	& &__switch {
+		--switch-focus: #{$focus-ring-color};
 	}
 
 	/* UserService#1662: the guest account select under the knock toggle. */
 	&__guestAccount {
-		margin: 0 0 8px;
+		margin: 8px 0;
 	}
 
 	&__settingsHint {
 		color: var(--m3-on-surface-variant, #444748);
-		font-size: 12px;
-		letter-spacing: 0.4px;
-		line-height: 16px;
-		margin: -4px 0 4px;
+		font-size: 13px;
+		letter-spacing: 0;
+		line-height: 18px;
+		margin: 0;
 	}
 
 	&__linkRow {
@@ -223,9 +247,9 @@
 		text-overflow: ellipsis;
 
 		&:focus-visible {
-			border-color: var(--oriso-primary-text, #a5000a);
-			outline: 2px solid var(--oriso-primary-text, #a5000a);
-			outline-offset: -2px;
+			border-color: $focus-ring-color;
+
+			@include control-focus-ring(-2px);
 		}
 	}
 
@@ -259,18 +283,17 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--oriso-primary-text, #a5000a);
-			outline-offset: 2px;
+			@include control-focus-ring(2px);
 		}
 	}
 
 	&__status {
 		color: var(--m3-on-surface-variant, #444748);
-		font-size: 12px;
-		letter-spacing: 0.4px;
-		line-height: 16px;
+		font-size: 13px;
+		letter-spacing: 0;
+		line-height: 18px;
 		margin: 4px 0 0;
-		min-height: 16px;
+		min-height: 18px;
 	}
 
 	&__actions {
@@ -316,8 +339,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--oriso-primary-text, #a5000a);
-			outline-offset: 2px;
+			@include control-focus-ring(2px);
 		}
 	}
 
@@ -353,9 +375,9 @@
 
 	&__qrHint {
 		color: var(--m3-on-surface-variant, #444748);
-		font-size: 14px;
-		letter-spacing: 0.25px;
-		line-height: 20px;
+		font-size: 13px;
+		letter-spacing: 0;
+		line-height: 18px;
 	}
 
 	&__notes {
@@ -363,23 +385,23 @@
 		flex-direction: column;
 		gap: 8px;
 		list-style: none;
-		margin: 16px 0 0;
+		margin: 8px 0 0;
 		padding: 0;
 
 		li {
 			align-items: flex-start;
 			color: var(--m3-on-surface-variant, #444748);
 			display: flex;
-			font-size: 12px;
+			font-size: 13px;
 			gap: 8px;
-			letter-spacing: 0.4px;
-			line-height: 16px;
+			letter-spacing: 0;
+			line-height: 18px;
 		}
 
 		svg {
 			flex: none;
-			height: 16px;
-			width: 16px;
+			height: 18px;
+			width: 18px;
 		}
 	}
 }

@@ -1,5 +1,11 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer, Popover, PopoverActions } from '@mui/material';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
@@ -78,11 +84,29 @@ export const CallShare = ({
 	);
 
 	const popoverActions = useRef<PopoverActions>(null);
+	/*
+	 * #2900: as the call's own menus, the popover takes at most the room
+	 * above the button and scrolls inside it, so it never covers the
+	 * toolbar (the 12px gap) or runs off the top (MUI's 16px margin).
+	 */
+	const [room, setRoom] = useState<number | undefined>(undefined);
+	const measureRoom = useCallback(() => {
+		if (!anchor) return;
+		setRoom(
+			Math.max(0, Math.floor(anchor.getBoundingClientRect().top - 28))
+		);
+	}, [anchor]);
 	// The popover grows upwards from the button: re-anchor when it grows.
-	const reanchor = useCallback(
-		() => popoverActions.current?.updatePosition(),
-		[]
-	);
+	// The panel reports its size once as it opens, so the room is measured
+	// on every open, too.
+	const reanchor = useCallback(() => {
+		measureRoom();
+		popoverActions.current?.updatePosition();
+	}, [measureRoom]);
+	// Placed again once the new height limit is on the paper.
+	useLayoutEffect(() => {
+		popoverActions.current?.updatePosition();
+	}, [room]);
 
 	const close = () => setOpen(false);
 	// The panel lives in the portal it opened in: a fullscreen change would
@@ -149,7 +173,15 @@ export const CallShare = ({
 						vertical: 'bottom',
 						horizontal: 'center'
 					}}
-					slotProps={{ paper: { className: 'callShare__popover' } }}
+					slotProps={{
+						paper: {
+							className: 'callShare__popover',
+							style:
+								room === undefined
+									? undefined
+									: { maxHeight: room }
+						}
+					}}
 					sx={{ zIndex: CALL_SHARE_LAYER }}
 					container={portalTarget}
 				>

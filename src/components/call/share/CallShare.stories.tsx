@@ -60,6 +60,50 @@ const sharePanel = async (canvasElement: HTMLElement) => {
 	return panel;
 };
 
+/**
+ * #2900: the panel looks like the call's own menus (⋮, "Interagieren im
+ * Call"): 28px corners, a bold 17px title row, sections divided by a
+ * hairline, 52px rows with 17/22 labels and 13/18 hints, and the app's red
+ * focus ring on the switch as on every other control.
+ */
+const expectCallMenuLook = async (panelElement: HTMLElement) => {
+	const paper = panelElement.closest<HTMLElement>(
+		'.callShare__popover, .callShare__sheet'
+	)!;
+	const title = panelElement.querySelector<HTMLElement>('.callShare__title')!;
+	const row = panelElement.querySelector<HTMLElement>('.callShare__toggle')!;
+	const label = row.querySelector<HTMLElement>('.callShare__toggleLabel')!;
+	const hint = row.querySelector<HTMLElement>(
+		'.callShare__toggleDescription'
+	)!;
+	const sections = panelElement.querySelectorAll('.callShare__section');
+	const switchRoot =
+		panelElement.querySelector<HTMLElement>('.callShare__switch')!;
+	const paperStyle = getComputedStyle(paper);
+	await expect(
+		paper.classList.contains('callShare__sheet')
+			? paperStyle.borderTopLeftRadius
+			: paperStyle.borderRadius
+	).toBe('28px');
+	await expect(getComputedStyle(title).fontSize).toBe('17px');
+	await expect(getComputedStyle(title).fontWeight).toBe('600');
+	// Layout height: the popover may still be scaling in.
+	await expect(row.offsetHeight).toBeGreaterThanOrEqual(52);
+	await expect(getComputedStyle(label).fontSize).toBe('17px');
+	await expect(getComputedStyle(label).lineHeight).toBe('22px');
+	await expect(getComputedStyle(hint).fontSize).toBe('13px');
+	await expect(getComputedStyle(hint).lineHeight).toBe('18px');
+	await expect(sections.length).toBe(3);
+	await expect(getComputedStyle(sections[1]).borderTopWidth).toBe('1px');
+	await expect(
+		getComputedStyle(switchRoot).getPropertyValue('--switch-focus').trim()
+	).toBe(
+		getComputedStyle(document.documentElement)
+			.getPropertyValue('--m3-primary')
+			.trim()
+	);
+};
+
 /** Popover default: knocking on, the guest chooses, Copy, QR, Share, both sentences. */
 export const PopoverDefault: Story = {
 	name: 'Popover – default',
@@ -89,6 +133,11 @@ export const PopoverDefault: Story = {
 		await expect(
 			panel.getByText(/Änderungen gelten sofort für diesen Link/)
 		).toBeVisible();
+		await expectCallMenuLook(
+			canvasElement.ownerDocument.body.querySelector<HTMLElement>(
+				'[data-testid="call-share-panel"]'
+			)!
+		);
 	}
 };
 
@@ -249,6 +298,11 @@ export const PhoneSheet375: Story = {
 		await expect(
 			panel.getByRole('button', { name: 'Teilen' })
 		).toBeVisible();
+		await expectCallMenuLook(
+			canvasElement.ownerDocument.body.querySelector<HTMLElement>(
+				'[data-testid="call-share-panel"]'
+			)!
+		);
 	}
 };
 
