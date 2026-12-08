@@ -9,6 +9,7 @@ import {
 
 import { callManager, type CallData } from './CallManager';
 import { setMatrixClientServiceRef } from './matrixClientRegistry';
+import { callLifecycleTracker } from './callLifecycleTracker';
 
 const SOURCE = '!conversation:oriso.example';
 const ROOM = '!call:oriso.example';
@@ -23,6 +24,8 @@ describe('outgoing call: invitation pending', () => {
 	const createRoom = vi.fn();
 	const sendEvent = vi.fn();
 	const sendMessage = vi.fn();
+	const leave = vi.fn();
+	const forget = vi.fn();
 	const published: Array<CallData | null> = [];
 	let unsubscribe: () => void = () => undefined;
 	let resolveInvite: (response: { event_id: string }) => void = () =>
@@ -37,6 +40,8 @@ describe('outgoing call: invitation pending', () => {
 			'@reader:oriso.example'
 		);
 		createRoom.mockResolvedValue({ room_id: ROOM });
+		leave.mockResolvedValue(undefined);
+		forget.mockResolvedValue(undefined);
 		sendMessage.mockResolvedValue({ event_id: '$call-root' });
 		sendEvent.mockImplementation((_room: string, type: string) =>
 			type === 'org.oriso.call.invite'
@@ -54,8 +59,8 @@ describe('outgoing call: invitation pending', () => {
 				.fn()
 				.mockResolvedValue({ 'm.room_versions': { default: '12' } }),
 			getStateEvent: vi.fn().mockResolvedValue({ membership: 'invite' }),
-			leave: vi.fn().mockResolvedValue(undefined),
-			forget: vi.fn().mockResolvedValue(undefined),
+			leave,
+			forget,
 			getUserId: () => '@caller:oriso.example',
 			getDeviceId: () => 'CALLER',
 			getRoom: () => null
@@ -72,6 +77,14 @@ describe('outgoing call: invitation pending', () => {
 		callManager.endCall(false);
 		vi.unstubAllEnvs();
 	});
+
+	const hangupsFor = (callId: string | undefined) =>
+		sendEvent.mock.calls.filter(
+			([room, type, content]) =>
+				room === SOURCE &&
+				type === 'org.oriso.call.hangup' &&
+				content?.call_id === callId
+		);
 
 	const invitationSent = () =>
 		vi.waitFor(() =>
@@ -153,6 +166,7 @@ describe('outgoing call: invitation pending', () => {
 		);
 		await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
 
+		const callId = callManager.getCurrentCall()?.callId;
 		callManager.leaveCall();
 		resolveCard({ event_id: '$call-root' });
 		await expect(started).resolves.toBe(false);
@@ -163,13 +177,19 @@ describe('outgoing call: invitation pending', () => {
 			'org.oriso.call.invite',
 			expect.anything()
 		);
+		// Nobody was told: the card ends and the room goes.
+		expect(callLifecycleTracker.hasEnded(callId ?? '')).toBe(true);
+		await vi.waitFor(() => expect(leave).toHaveBeenCalledWith(ROOM));
+		expect(hangupsFor(callId)).toHaveLength(0);
 	});
 
-	it('cancels a group start closed while its invitation is in flight', async () => {
+	it('cancels a group start closed while its invitation is in flight, and stops the ring', async () => {
 		const started = callManager.startCall(SOURCE, true, true);
 		await invitationSent();
+		const callId = callManager.getCurrentCall()?.callId;
 
 		callManager.leaveCall();
+		expect(hangupsFor(callId)).toHaveLength(0);
 		resolveInvite({ event_id: '$invite' });
 		await expect(started).resolves.toBe(false);
 
@@ -177,6 +197,51 @@ describe('outgoing call: invitation pending', () => {
 		expect(
 			published.some((call) => call?.invitationPending === false)
 		).toBe(false);
+		// Nobody joined, so the invited members are told to stop ringing.
+		expect(callLifecycleTracker.hasEnded(callId ?? '')).toBe(true);
+		expect(hangupsFor(callId)).toHaveLength(1);
+	});
+
+	it('ends a cancelled 1:1 invitation once it lands', async () => {
+		const started = callManager.startCall(SOURCE, true, false);
+		await invitationSent();
+		const callId = callManager.getCurrentCall()?.callId;
+
+		callManager.leaveCall();
+		expect(hangupsFor(callId)).toHaveLength(0);
+		resolveInvite({ event_id: '$invite' });
+		await expect(started).resolves.toBe(false);
+
+		expect(hangupsFor(callId)).toHaveLength(1);
+	});
+
+	it('gives up on a start whose invitation never settles', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		try {
+			const notify = vi.fn();
+			callManager.startCall(SOURCE, true, true, { notify });
+			await invitationSent();
+			expect(callManager.getCurrentCall()?.invitationPending).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(29_000);
+			expect(callManager.getCurrentCall()).not.toBeNull();
+
+			await vi.advanceTimersByTimeAsync(1_500);
+			expect(callManager.getCurrentCall()).toBeNull();
+			expect(notify).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not end a second start that replaced a pending one with a hangup', async () => {
+		callManager.startCall(SOURCE, true, false);
+		await invitationSent();
+		const firstCallId = callManager.getCurrentCall()?.callId;
+
+		callManager.startCall('!other:oriso.example', true, false);
+
+		expect(hangupsFor(firstCallId)).toHaveLength(0);
 	});
 
 	it('does not report a start the person closed as failed', async () => {

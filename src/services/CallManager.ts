@@ -97,6 +97,15 @@ const CALL_INVITE_EVENT = 'org.oriso.call.invite';
 const CALL_INVITE_LIFETIME_MS = 60_000;
 const CALL_INVITE_RETRY_WINDOW_MS = 10_000;
 const CALL_INVITE_FALLBACK_DELAYS_MS = [2_000, 4_000];
+/**
+ * How long an outgoing call may stay published as `invitationPending` before
+ * its start counts as failed (#2882). The call box shows "Verbindet…" for
+ * that long at most. On dev.oriso.org the card and the invitation took up to
+ * 13 s at 4x CPU, and the invitation's own retries end after
+ * CALL_INVITE_RETRY_WINDOW_MS, so this leaves room for a slow device without
+ * outliving the invitation (CALL_INVITE_LIFETIME_MS).
+ */
+const UNANNOUNCED_START_LIMIT_MS = 30_000;
 /** How long a start waits for a client that can write the call card. */
 const TIMELINE_CLIENT_WAIT_MS = 45_000;
 const TIMELINE_CLIENT_POLL_MS = 250;
@@ -134,11 +143,12 @@ class CallManager {
 		/** Whether this start got the call going; a repeated press shares it. */
 		done?: Promise<boolean>;
 		/**
-		 * The person closed the call box while the card and the invitation
-		 * were still being written (#2882): a cancellation, so it is not
-		 * reported as a failed start.
+		 * The start was given up while its card and invitation were still
+		 * being written (#2882): the person closed the call box, or it took
+		 * longer than UNANNOUNCED_START_LIMIT_MS. An invitation that lands
+		 * afterwards is ended, and the start is not reported (again).
 		 */
-		cancelled?: boolean;
+		abandoned?: boolean;
 	} | null = null;
 	private listeners: Set<CallStateChangeListener> = new Set();
 
@@ -624,7 +634,9 @@ class CallManager {
 
 		if (this.currentCall) {
 			// console.warn("⚠️  Already have an active call, cleaning up first...");
-			this.endCall();
+			// A start whose invitation is not out yet sends no hangup here: its
+			// own path ends the invitation once it lands (#2882).
+			this.endCall(!this.isUnannouncedStart());
 		}
 
 		// Detect if this is a group call.
@@ -699,6 +711,7 @@ class CallManager {
 		this.pendingStart = start;
 		// Set when the user was already told why the start failed.
 		let told = false;
+		let unannouncedLimit: ReturnType<typeof setTimeout> | undefined;
 
 		// Run the heavy work asynchronously so callers don't have to `await`
 		// but we can still create a dedicated Element Call room before
@@ -786,6 +799,23 @@ class CallManager {
 			// The call box opens now with "Verbindet…" (#2882); it starts
 			// Element Call once `invitationPending` clears below.
 			this.notifyListeners();
+			// A card or an invitation that never settles must not keep the box
+			// on "Verbindet…" for good.
+			unannouncedLimit = setTimeout(() => {
+				if (this.pendingStart !== start || !this.isUnannouncedStart())
+					return;
+				const sameAccount = this.currentAccount() === start.startedBy;
+				start.abandoned = true;
+				this.endCall(false);
+				if (sameAccount) {
+					(options?.notify ?? alert)(
+						i18n.t('calls.error.startFailed', {
+							message: i18n.t('calls.error.unknown')
+						})
+					);
+					told = true;
+				}
+			}, UNANNOUNCED_START_LIMIT_MS);
 
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
@@ -859,6 +889,25 @@ class CallManager {
 					const finalised = callLifecycleTracker.finishIfUnattended(
 						outgoingCall.callId
 					);
+					// Nobody joined: the invited members would ring until the
+					// invitation's lifetime ran out (#2882). A call nobody is
+					// in is ours to end. An abandoned start's card was already
+					// ended by `endCall`, so ask whether anybody is in it.
+					if (
+						finalised ||
+						(start.abandoned &&
+							!callLifecycleTracker.isAttendedAndRunning(
+								outgoingCall.callId
+							))
+					) {
+						this.sendElementCallHangup(
+							outgoingCall,
+							'user_hangup',
+							this.currentAccount() === start.startedBy
+								? undefined
+								: invitingClient
+						);
+					}
 					// An attended call carries on without us. Keep it observable
 					// only when it is provably still running, the same account
 					// is signed in, no sign-out happened, and no newer call
@@ -954,6 +1003,7 @@ class CallManager {
 				return false;
 			})
 			.finally(() => {
+				clearTimeout(unannouncedLimit);
 				if (this.pendingStart === start) this.pendingStart = null;
 			})
 			.then((started) => {
@@ -968,7 +1018,7 @@ class CallManager {
 					options?.notify &&
 					!started &&
 					!told &&
-					!start.cancelled &&
+					!start.abandoned &&
 					!this.pendingStart &&
 					!this.currentCall &&
 					this.currentAccount() === start.startedBy
@@ -1031,6 +1081,19 @@ class CallManager {
 	 * token refresh and keeps going, which matches how `callLifecycleTracker`
 	 * follows the account rather than the client object.
 	 */
+	/**
+	 * Whether the current call is the pending start's own, published while
+	 * its card and invitation are still being written (#2882): nobody has
+	 * been invited to it yet, or the invitation is on its way.
+	 */
+	private isUnannouncedStart(): boolean {
+		return Boolean(
+			this.pendingStart &&
+				this.currentCall?.invitationPending &&
+				this.currentCall.callId === this.pendingStart.callId
+		);
+	}
+
 	private stillOwnsStart(
 		start: NonNullable<CallManager['pendingStart']>
 	): boolean {
@@ -1924,8 +1987,9 @@ class CallManager {
 		 * apply. The start's own checks discard the room, or end the card
 		 * and the invitation if they already went out.
 		 */
-		if (this.pendingStart && this.currentCall?.invitationPending) {
-			this.pendingStart.cancelled = true;
+		const start = this.pendingStart;
+		if (start && this.isUnannouncedStart()) {
+			start.abandoned = true;
 			this.endCall(false);
 			return;
 		}
