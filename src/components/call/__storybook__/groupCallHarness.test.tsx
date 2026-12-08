@@ -24,7 +24,7 @@ import englishCatalogue from '../../../resources/i18n/en/common.json';
 
 import { MatrixClientContext } from '../../../globalState/context/MatrixClientContext';
 import { UserDataContext } from '../../../globalState';
-import { callManager } from '../../../services/CallManager';
+import { callManager, CallData } from '../../../services/CallManager';
 import { GroupCallWidget } from '../GroupCallWidget';
 import { CALL_IDENTITY_EVENT_TYPE } from '../callIdentity';
 import { forgetPublishedIdentity } from '../publishCallIdentity';
@@ -1108,6 +1108,61 @@ describe('GroupCallWidget Storybook harness', () => {
 			expect(
 				view.container.querySelector('.element-call-pending')
 			).toBeNull()
+		);
+	});
+
+	/*
+	 * #2882: CallManager publishes an outgoing start with
+	 * `invitationPending: true` as soon as its room exists, and again
+	 * without it once the invitation is out (a new object each time).
+	 */
+	it('shows "Verbindet…" at once but starts the call only after the invitation', async () => {
+		const matrixClientService = makeFakeMatrixClientService('active');
+		seedIncomingElementCall();
+		callManager.answerCall();
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const call = internals.currentCall!;
+		internals.currentCall = {
+			...call,
+			invitationPending: true
+		} as CallData;
+
+		const view = renderTranslated(
+			<MatrixClientContext.Provider
+				value={{
+					matrixClientService,
+					setMatrixClientService: () => {}
+				}}
+			>
+				<GroupCallWidget />
+			</MatrixClientContext.Provider>
+		);
+		await waitFor(() =>
+			expect(
+				view.container.querySelector(
+					'.element-call-container--connecting'
+				)
+			).toBeTruthy()
+		);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(view.container.querySelector('.element-call-iframe')).toBeNull();
+
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				invitationPending: false
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
 		);
 	});
 

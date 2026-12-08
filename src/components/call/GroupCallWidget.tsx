@@ -424,6 +424,17 @@ export const GroupCallWidget: React.FC = () => {
 		: null;
 	const hostContextPending =
 		!!conversationRoomId && conversationSettledFor !== conversationRoomId;
+	/*
+	 * #2882: an outgoing start is published as soon as its call room exists,
+	 * so the box with "Verbindet…" shows at once; Element Call itself starts
+	 * only once the invitation is out, so the other person rings as early as
+	 * before. Read with `in` so this compiles before and after CallData
+	 * declares the field.
+	 */
+	const invitationPending =
+		!!callData &&
+		'invitationPending' in callData &&
+		callData.invitationPending === true;
 
 	const appearance: ElementCallAppearance | undefined = displayScheme
 		? {
@@ -467,6 +478,7 @@ export const GroupCallWidget: React.FC = () => {
 			callTopic: conversationParams?.topic ?? null,
 			language: i18n?.language ?? null,
 			hostContextPending,
+			startPending: invitationPending,
 			invite: canInvite,
 			onInviteLink,
 			inviteAvailable: linkShareable,
