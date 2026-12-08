@@ -601,8 +601,7 @@
 			"confirm": "Verstanden"
 		},
 		"page": {
-			"agencySection": "Deine Beratungsstelle",
-			"platformSection": "Plattform"
+			"agencySection": "Deine Beratungsstelle"
 		}
 	},
 	"chat": {
