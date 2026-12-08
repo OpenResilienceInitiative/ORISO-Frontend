@@ -1744,8 +1744,11 @@ export const GroupCallWidget: React.FC = () => {
 					 * the address and through the seconds in which the call's
 					 * own page is still empty. Mounted once for the whole start,
 					 * so its drawing keeps building instead of starting again
-					 * when the call arrives. Its × only before the call is there:
-					 * then the call owns the window's buttons (S2).
+					 * when the call arrives. Its × stays until the call has
+					 * started: with host chrome the call owns the window's
+					 * buttons (S2), but its header is not there before then,
+					 * and a call that never gets ready must still be left.
+					 * Without host chrome the host's own × is above it.
 					 */}
 					{!pendingGone && (
 						<div
@@ -1754,15 +1757,16 @@ export const GroupCallWidget: React.FC = () => {
 							}${callStarted ? ' element-call-pending--done' : ''}`}
 							aria-hidden={callStarted ? true : undefined}
 						>
-							{!elementCallUrl && (
-								<button
-									className="element-call-close"
-									onClick={handleEndCall}
-									aria-label={t('calls.group.close')}
-								>
-									×
-								</button>
-							)}
+							{!callStarted &&
+								(!elementCallUrl || hostChrome) && (
+									<button
+										className="element-call-close"
+										onClick={handleEndCall}
+										aria-label={t('calls.group.close')}
+									>
+										×
+									</button>
+								)}
 							{/*
 							 * #2882: still until the invitation is out. Its
 							 * drawing would take main-thread time from the

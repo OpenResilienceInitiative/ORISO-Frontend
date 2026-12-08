@@ -332,8 +332,42 @@ describe('GroupCallWidget Storybook harness', () => {
 			return { api, detail };
 		};
 
+		const callReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+
+		/*
+		 * Until the call has started, its header is not there yet and the
+		 * loader covers the box: the loader's × is the only way out, also
+		 * when the call never gets ready (CodeRabbit on #2901).
+		 */
+		it('keeps a way out while the call is still loading', async () => {
+			const { view } = await renderActiveCall();
+			const close = view.getByRole('button', { name: 'Close call' });
+			expect(close.closest('.element-call-pending')).toBeTruthy();
+
+			fireEvent.click(close);
+
+			await waitFor(() =>
+				expect(callManager.hasActiveCall()).toBe(false)
+			);
+		});
+
 		it('asks the call for its header buttons and draws none of its own over it', async () => {
 			const { view, iframe } = await renderActiveCall();
+			await callReady();
 			expect(
 				new URLSearchParams(new URL(iframe.src).hash.slice(2)).get(
 					'orisoHostChrome'
