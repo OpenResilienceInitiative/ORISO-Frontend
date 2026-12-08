@@ -78,6 +78,15 @@ export interface CallData {
 	 * For 1:1 calls this is identical to `roomId`.
 	 */
 	signalRoomId?: string;
+	/**
+	 * An outgoing call whose call card and invitation are still being written
+	 * (#2882). The call is published as soon as its room exists, so the call
+	 * box can show "Verbindet…" at once, and the box starts Element Call only
+	 * once this is false: booting it while the invitation is encrypted made
+	 * the other side ring up to 12 s later on a slow computer. Incoming calls,
+	 * answers, guests and joins never set it.
+	 */
+	invitationPending?: boolean;
 	/** A guest has membership only in the dedicated media room. */
 	sharedCallGuest?: string;
 }
@@ -753,7 +762,8 @@ class CallManager {
 				usesElementCall: true,
 				state: 'connecting',
 				elementCallRoomId: elementCallRoomId || roomId,
-				signalRoomId: isGroup ? roomId : roomId
+				signalRoomId: isGroup ? roomId : roomId,
+				invitationPending: true
 			};
 
 			// console.log("✅ Outgoing call created:", this.currentCall);
@@ -766,6 +776,10 @@ class CallManager {
 					// console.error("❌ Failed to ensure group call room permissions:", err);
 				}
 			);
+
+			// The call box opens now with "Verbindet…" (#2882); it starts
+			// Element Call once `invitationPending` clears below.
+			this.notifyListeners();
 
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
@@ -873,6 +887,14 @@ class CallManager {
 				return false;
 			}
 
+			// The invitation is out, so the call box may start Element Call.
+			// A new object: a listener that kept the old one sees the change.
+			if (this.currentCall?.callId === callId) {
+				this.currentCall = {
+					...this.currentCall,
+					invitationPending: false
+				};
+			}
 			this.notifyListeners();
 			return true;
 		})()
