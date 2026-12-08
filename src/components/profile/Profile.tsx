@@ -3,7 +3,7 @@ import { MY_LINKS_SETTINGS_PATH } from '../directLinks/useDirectLinksAllowed';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import * as React from 'react';
 import { useState, useRef, useContext, useEffect } from 'react';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import {
 	AUTHORITIES,
 	ConsultingTypesContext,
@@ -229,7 +229,7 @@ export const Profile = () => {
 	}, [mobileMenu, location.pathname]);
 
 	const handleLogout = () => {
-		logout();
+		logoutAndForgetDevice();
 	};
 
 	const isConsultant = hasUserAuthority(

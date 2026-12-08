@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import type { ChatEndedBy } from '../message/messageConstants';
 
 /**
@@ -48,7 +48,7 @@ export const LiveChatEndedDialog = ({
 						if (signingOut) return;
 						setSigningOut(true);
 						// A failed sign-out must not leave the button dead.
-						Promise.resolve(logout()).catch(() =>
+						Promise.resolve(logoutAndForgetDevice()).catch(() =>
 							setSigningOut(false)
 						);
 					},

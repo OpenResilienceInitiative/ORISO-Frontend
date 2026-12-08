@@ -24,7 +24,7 @@ import {
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { HandoverGateButton } from '../app/registrationLoader/HandoverGateButton';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { startCallState, type CallKind } from '../call/startCallIntent';
 import { ReactComponent as WarningIcon } from '../../resources/img/icons/i.svg';
@@ -469,7 +469,7 @@ export const JoinGroupChatView = ({
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		}
 		setIsRequestInProgress(false);
 	};

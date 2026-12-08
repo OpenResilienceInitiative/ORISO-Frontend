@@ -15,7 +15,7 @@ const dialogProps = vi.hoisted(() => ({ current: null as any }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock('../logout/logout', () => ({ logout }));
+vi.mock('../logout/logout', () => ({ logoutAndForgetDevice: logout }));
 vi.mock('../m3Dialog/M3Dialog', () => ({
 	M3Dialog: (props: any) => {
 		dialogProps.current = props;

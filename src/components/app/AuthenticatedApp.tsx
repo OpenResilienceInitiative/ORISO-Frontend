@@ -51,6 +51,8 @@ import {
 	teardownLocalSession,
 	teardownPeerLocalSession
 } from '../logout/logout';
+import { decideForgetDevice } from '../../services/logoutRecoveryKeyReview';
+import { LogoutRecoveryKeyDialog } from '../logout/LogoutRecoveryKeyDialog';
 import {
 	getAppSessionScope,
 	observeAppSession
@@ -481,7 +483,11 @@ export const AuthenticatedApp = ({
 		else if (!loading) endLoginHandover();
 	}, [appReady, loading]);
 
-	const handleLogout = useCallback(() => {
+	const handleLogout = useCallback(async () => {
+		// The person may still choose to stay signed in (#1096 D5), so this
+		// comes before anything below tears the session down.
+		const forgetDevice = await decideForgetDevice();
+		if (forgetDevice === 'cancel') return;
 		matrixBootstrap.current?.controller.abort();
 		// Synchronously, before the async pre-logout handlers and the storage
 		// purge: a pending display-filter write must not recreate this user's
@@ -490,7 +496,12 @@ export const AuthenticatedApp = ({
 		onLogout();
 		// Logout needs the registered client until it has flushed pending work
 		// and stopped that client. Then the React context can release it too.
-		void logout(true, undefined, () => setMatrixClientService(null));
+		void logout(
+			true,
+			undefined,
+			() => setMatrixClientService(null),
+			forgetDevice
+		);
 	}, [onLogout, setMatrixClientService]);
 
 	/* The gate opens itself after SLOW_AFTER_MS as an escape hatch, so the
@@ -563,6 +574,7 @@ export const AuthenticatedApp = ({
 								<Routing logout={handleLogout} />
 							</PracticeLayer>
 						</KeyBackupRecoveryBoundary>
+						<LogoutRecoveryKeyDialog />
 						<M3SnackbarHost />
 						{hasUserAuthority(
 							AUTHORITIES.CONSULTANT_DEFAULT,
