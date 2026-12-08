@@ -176,11 +176,25 @@ export interface JourneyLink {
 	agencyId?: number;
 }
 
+/** How the registration asks the topic, for every journey of the platform. */
+export interface RegistrationTopicEntry {
+	topicSelection: 'single' | 'multiple';
+	topicsTitle?: LangMap;
+	topicsDescription?: LangMap;
+	mainTitle?: LangMap;
+	mainDescription?: LangMap;
+}
+
+export const SINGLE_TOPIC_ENTRY: RegistrationTopicEntry = {
+	topicSelection: 'single'
+};
+
 /** What UserService answers; `journey` is null where none is stored (keep today's form). */
 export interface PublicJourney {
 	journeyId: string | null;
 	journey: Journey | null;
 	link?: JourneyLink | null;
+	entry?: RegistrationTopicEntry;
 }
 
 // ---- texts --------------------------------------------------------------------------------------

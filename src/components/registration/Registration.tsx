@@ -130,12 +130,17 @@ import {
 	successorOfVisited,
 	useShownSteps
 } from './process/useShownSteps';
-import { checkInPayload } from './process/checkInRequest';
+import { checkInPayload, topicIdsOf } from './process/checkInRequest';
 import { journeyStepsOf } from './process/stepConditions';
 import { CENTRE_REFUSED_STATE, isCentreRefusal } from './process/centreRefusal';
 import { registrationEntry } from './process/registrationEntry';
 import { centreBoundDemographics } from './process/checkInSteps';
-import { AGENCY_STEP, POSTCODE_STEP } from './process/checkInPlan';
+import {
+	AGENCY_STEP,
+	MAIN_TOPIC_STEP,
+	POSTCODE_STEP,
+	TOPIC_STEP
+} from './process/checkInPlan';
 
 /**
  * This type of registration is currently not supporting:
@@ -150,6 +155,10 @@ import { AGENCY_STEP, POSTCODE_STEP } from './process/checkInPlan';
  */
 
 const registrationMaxStepSessionStorageKey = 'registrationMaxStepReached';
+
+/** The topic picks the journey: leaving these steps waits for its steps. */
+const isTopicStep = (name?: string) =>
+	name === TOPIC_STEP || name === MAIN_TOPIC_STEP;
 
 /** Steps the stepper names and draws itself. */
 const PLATFORM_STEPPER_NAMES = new Set([
@@ -222,6 +231,7 @@ export const Registration = () => {
 		availableSteps: allSteps,
 		checkInJourney,
 		stepsMatchTopic,
+		multipleTopics,
 		registrationConsultingType,
 		hasRegistrationDataError,
 		retryRegistrationData
@@ -238,7 +248,8 @@ export const Registration = () => {
 		mainTopicId: (stepData.mainTopic ?? registrationData?.mainTopic)?.id,
 		topicIds: stepData.topicIds ?? registrationData?.topicIds,
 		processAnswers:
-			stepData.processAnswers ?? registrationData?.processAnswers
+			stepData.processAnswers ?? registrationData?.processAnswers,
+		multipleTopics
 	});
 	/* Read from the submission module, not held here: this screen is remounted
 	   while the account is being created (see `registrationSubmission`), and
@@ -462,8 +473,16 @@ export const Registration = () => {
 		successorOfVisited(availableSteps, visitedSteps);
 
 	const checkInStepperLabels = useMemo(
-		() =>
-			availableSteps.flatMap(({ name, journeyStep }) => {
+		() => [
+			...(multipleTopics
+				? [
+						{
+							name: TOPIC_STEP,
+							label: t('registration.topicEntry.stepName')
+						}
+					]
+				: []),
+			...availableSteps.flatMap(({ name, journeyStep }) => {
 				const label =
 					textIn(journeyStep?.title, i18n.language || 'de') ||
 					textIn(
@@ -484,8 +503,9 @@ export const Registration = () => {
 							}
 						]
 					: [];
-			}),
-		[availableSteps, i18n.language]
+			})
+		],
+		[availableSteps, i18n.language, multipleTopics, t]
 	);
 
 	const firstStepUrl = useMemo(
@@ -596,10 +616,9 @@ export const Registration = () => {
 		: undefined;
 	const selectedPrefix = t('registration.selectedLabel');
 	const noneSelectedLabel = t('registration.noneSelected');
-	const footerEmptyLabel =
-		step === 'topic-selection'
-			? t('registration.topicInstruction')
-			: noneSelectedLabel;
+	const footerEmptyLabel = isTopicStep(step)
+		? t('registration.topicInstruction')
+		: noneSelectedLabel;
 
 	/* Navigating between steps must never discard what was entered: merge the
 	   current step's data into the registration context instead of throwing it
@@ -611,11 +630,11 @@ export const Registration = () => {
 
 	/* The chosen topic picks the journey, whose steps load after "Weiter": wait for them, or the
 	   person would skip the steps the new journey asks right after the topic. */
-	const [advanceFromTopic, setAdvanceFromTopic] = useState(false);
+	const [advanceFromTopic, setAdvanceFromTopic] = useState<string>();
 	const onNextClick = useCallback(() => {
 		commitStepData();
-		if (step === 'topic-selection') {
-			setAdvanceFromTopic(true);
+		if (isTopicStep(step)) {
+			setAdvanceFromTopic(step);
 			return;
 		}
 		if (nextStepUrl) {
@@ -625,9 +644,9 @@ export const Registration = () => {
 
 	useEffect(() => {
 		if (!advanceFromTopic || stepsMatchTopic === false) return;
-		setAdvanceFromTopic(false);
+		setAdvanceFromTopic(undefined);
 		const at = availableSteps.findIndex(
-			(candidate) => candidate.name === 'topic-selection'
+			(candidate) => candidate.name === advanceFromTopic
 		);
 		const next = at < 0 ? undefined : availableSteps[at + 1]?.name;
 		if (next) navigate(makeStepUrl(next));
@@ -842,6 +861,7 @@ export const Registration = () => {
 			...stepData
 		};
 		const selectedTopic = mergedData.topic || mergedData.mainTopic;
+		const tickedTopicIds = multipleTopics ? mergedData.topicIds : [];
 		rememberHandoverDepartment(toHandoverDepartment(mergedData));
 		const groupJoin = getGroupJoin({
 			gcid: groupChatId,
@@ -918,7 +938,11 @@ export const Registration = () => {
 						availableSteps.flatMap((shown) =>
 							journeyStepsOf(shown)
 						),
-						{ ...mergedData, mainTopicId: selectedTopic?.id },
+						{
+							...mergedData,
+							mainTopicId: selectedTopic?.id,
+							multipleTopics
+						},
 						registrationEntry(location.search, {
 							agencyId: mergedData.agency?.id,
 							viaConsultantLink: Boolean(preselectedConsultant)
@@ -948,7 +972,7 @@ export const Registration = () => {
 				: undefined,
 			mainTopicId: selectedTopic?.id?.toString(),
 			topicId: selectedTopic?.id?.toString(),
-			topicIds: selectedTopic?.id ? [selectedTopic.id] : [],
+			topicIds: topicIdsOf(selectedTopic?.id, tickedTopicIds),
 			agencyId: mergedData.agency?.id?.toString(),
 			postcode: mergedData.zipcode,
 			termsAccepted: 'true',
@@ -1111,6 +1135,7 @@ export const Registration = () => {
 		isRegistering,
 		availableSteps,
 		checkInJourney,
+		multipleTopics,
 		registrationConsultingType,
 		location.search,
 		groupChatId,
@@ -1278,7 +1303,11 @@ export const Registration = () => {
 							<>
 								<PreselectionBox hasDrawer={false} />
 								<RegistrationHeader
-									currentStepName={step}
+									currentStepName={
+										step === MAIN_TOPIC_STEP
+											? TOPIC_STEP
+											: step
+									}
 									visibleStepNames={availableSteps.map(
 										({ name }) => name
 									)}
@@ -1332,13 +1361,12 @@ export const Registration = () => {
 												display: 'flex',
 												flexDirection: 'column',
 												// The footer already reserves its measured height for the topic list.
-												marginBottom:
-													step === 'topic-selection'
-														? 0
-														: {
-																xs: '144px',
-																sm: '112px'
-															}
+												marginBottom: isTopicStep(step)
+													? 0
+													: {
+															xs: '144px',
+															sm: '112px'
+														}
 											}}
 										>
 											<Box

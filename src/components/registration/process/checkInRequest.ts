@@ -24,6 +24,8 @@ export interface CheckInDraft {
 	zipcode?: string;
 	/** The postcode is the person's own, typed in the postcode step; never a centre's. */
 	postcodeTyped?: boolean;
+	/** The topic screen ticked the topics: they travel whatever the add-on "Weitere Themen". */
+	multipleTopics?: boolean;
 }
 
 /** One step's answers as they travel: per question, or the chosen language. */
@@ -120,7 +122,7 @@ export const checkInRequestFields = (
 		processAnswers,
 		topicIds: topicIdsOf(
 			draft.mainTopicId,
-			kept(shown, topics) ? draft.topicIds : []
+			draft.multipleTopics || kept(shown, topics) ? draft.topicIds : []
 		)
 	};
 	if (kept(shown, age) && draft.age) {
@@ -175,7 +177,10 @@ export const agencyMatchRequest = (
 		topicId: draft.mainTopicId,
 		answers,
 		questionVersions,
-		topicIds: topicIdsOf(draft.mainTopicId, topics ? draft.topicIds : [])
+		topicIds: topicIdsOf(
+			draft.mainTopicId,
+			draft.multipleTopics || topics ? draft.topicIds : []
+		)
 	};
 	if (asksPostcode && draft.zipcode) request.postcode = draft.zipcode;
 	return request;

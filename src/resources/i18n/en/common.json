@@ -3845,6 +3845,11 @@
 		"selectedLabel": "Selected",
 		"noneSelected": "Please choose a topic to continue.",
 		"topicInstruction": "Choose a topic.",
+		"topicEntry": {
+			"multipleTitle": "Which problems do you think apply?",
+			"mainTitle": "Which of these problem areas matters most to you right now?",
+			"stepName": "Topics"
+		},
 		"age": {
 			"dropdown": "Select age*",
 			"headline": "Specify age"

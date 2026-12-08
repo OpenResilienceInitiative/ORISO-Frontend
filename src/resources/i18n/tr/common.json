@@ -3859,6 +3859,11 @@
 		"selectedLabel": "Seçildi",
 		"noneSelected": "Devam etmek için lütfen bir konu seçin.",
 		"topicInstruction": "Bir konu seçin.",
+		"topicEntry": {
+			"multipleTitle": "Sizce hangi sorunlar var?",
+			"mainTitle": "Bu sorun alanlarından hangisi şu anda sizin için en önemli?",
+			"stepName": "Konular"
+		},
 		"age": {
 			"dropdown": "Yaş seçin*",
 			"headline": "Yaş belirtiniz"

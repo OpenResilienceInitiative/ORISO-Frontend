@@ -3825,6 +3825,11 @@
 		"selectedLabel": "ተመሪጹ",
 		"noneSelected": "ንምቕጻል በጃኹም ሓደ ኣርእስቲ ምረጹ።",
 		"topicInstruction": "ሓደ ኣርእስቲ ምረጹ።",
+		"topicEntry": {
+			"multipleTitle": "ብመሰልኩም እንታይ ጸገማት ኣለዉ?",
+			"mainTitle": "ካብዞም ጸገማት እዚኦም ሕጂ ንዓኹም እቲ ዝዓበየ ኣገዳሲ ኣየናይ እዩ?",
+			"stepName": "ኣርእስትታት"
+		},
 		"accordion": {
 			"item": {
 				"continueButton": {

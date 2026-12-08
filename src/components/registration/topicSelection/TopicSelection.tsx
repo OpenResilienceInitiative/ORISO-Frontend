@@ -13,6 +13,7 @@ import {
 	ListItemButton,
 	ListItemText,
 	Radio,
+	Checkbox,
 	FormControl
 } from '@mui/material';
 import {
@@ -54,14 +55,58 @@ import {
 import { RegistrationTopicSearchContext } from '../topicSearch/RegistrationTopicSearchContext';
 import { buildTopicSearchIndex } from '../topicSearch/topicSearchEngine';
 import { buildTopicSearchDocuments } from '../topicSearch/topicSearchDocuments';
+import { textIn } from '../../journey/journeyModel';
 
-export const TopicSelection: FC<{
+/**
+ * `single` picks the main topic out of all; `multiple` ticks every topic that applies; `main`
+ * picks the main topic out of the ticked ones.
+ */
+type TopicSelectionMode = 'single' | 'multiple' | 'main';
+
+type TopicSelectionProps = {
 	onChange: Dispatch<SetStateAction<Partial<RegistrationData>>>;
 	nextStepUrl: string;
 	onNextClick(): void;
-}> = ({ onChange }) => {
-	const { setDisabledNextButton, registrationData } =
+};
+
+export const MultipleTopicSelection: FC<TopicSelectionProps> = (props) => (
+	<TopicSelection {...props} mode="multiple" />
+);
+
+export const MainTopicSelection: FC<TopicSelectionProps> = (props) => (
+	<TopicSelection {...props} mode="main" />
+);
+
+const TopicSelectionHeading = ({
+	title,
+	description
+}: {
+	title: string;
+	description?: string;
+}) => (
+	<Box sx={{ display: 'grid', gap: 1, mb: 3 }}>
+		<Typography component="h1" sx={registrationScreenTitleSx}>
+			{title}
+		</Typography>
+		{description && (
+			<Typography sx={registrationScreenIntroSx}>
+				{description}
+			</Typography>
+		)}
+	</Box>
+);
+
+export const TopicSelection: FC<
+	TopicSelectionProps & { mode?: TopicSelectionMode }
+> = ({ onChange, mode = 'single' }) => {
+	const { setDisabledNextButton, registrationData, topicEntry } =
 		useContext(RegistrationContext);
+	const multiple = mode === 'multiple';
+	const offeredTopicIds =
+		mode === 'main' ? registrationData?.topicIds : undefined;
+	const [ticked, setTicked] = useState<number[]>(
+		() => registrationData?.topicIds ?? []
+	);
 	const {
 		topic: preselectedTopic,
 		agency: preselectedAgency,
@@ -209,8 +254,14 @@ export const TopicSelection: FC<{
 			if (!topic) {
 				return;
 			}
+			if (multiple) {
+				setTicked((current) =>
+					current.includes(topicId) ? current : [...current, topicId]
+				);
+			}
 
 			if (listView || !topicGroups?.length) {
+				if (multiple) return;
 				setValue(topic.id);
 				setTopicGroupId(undefined);
 				setSelectedPlacementId(`list/${topic.id}`);
@@ -236,14 +287,16 @@ export const TopicSelection: FC<{
 				return;
 			}
 
-			setValue(topic.id);
-			setTopicGroupId(placement.topicGroupId);
-			setSelectedPlacementId(placement.placementId);
-			onChange({
-				mainTopic: placement.topic,
-				topicGroupId: placement.topicGroupId,
-				topicIcon: placement.icon
-			});
+			if (!multiple) {
+				setValue(topic.id);
+				setTopicGroupId(placement.topicGroupId);
+				setSelectedPlacementId(placement.placementId);
+				onChange({
+					mainTopic: placement.topic,
+					topicGroupId: placement.topicGroupId,
+					topicIcon: placement.icon
+				});
+			}
 			setExpandedTopicGroupIds((currentIds) =>
 				currentIds.includes(placement.topicGroupId)
 					? currentIds
@@ -254,6 +307,7 @@ export const TopicSelection: FC<{
 		[
 			expandedTopicGroupIds,
 			listView,
+			multiple,
 			onChange,
 			scrollTopicGroupIntoView,
 			topicGroups,
@@ -373,7 +427,60 @@ export const TopicSelection: FC<{
 		}
 	}, [topicGroups, topicGroupId, value, selectedPlacementId]);
 
+	const tickedOnScreen = useMemo(
+		() => ticked.filter((id) => topics?.some((topic) => topic.id === id)),
+		[ticked, topics]
+	);
+	const toggleTicked = useCallback(
+		(topicId: number) =>
+			setTicked((current) =>
+				current.includes(topicId)
+					? current.filter((id) => id !== topicId)
+					: [...current, topicId]
+			),
+		[]
+	);
+
+	const storedMainTopicId = registrationData?.mainTopic?.id;
 	useEffect(() => {
+		if (!multiple || !topics) return;
+		setDisabledNextButton(tickedOnScreen.length === 0);
+		const only =
+			tickedOnScreen.length === 1
+				? topics.find((topic) => topic.id === tickedOnScreen[0])
+				: undefined;
+		const keepsMainTopic =
+			storedMainTopicId !== undefined &&
+			tickedOnScreen.includes(storedMainTopicId);
+		onChange({
+			topicIds: tickedOnScreen,
+			...(only && only.id !== storedMainTopicId
+				? {
+						mainTopic: only,
+						topicGroupId: undefined,
+						topicIcon: undefined
+					}
+				: {}),
+			...(!only && !keepsMainTopic && storedMainTopicId !== undefined
+				? {
+						mainTopic: undefined,
+						mainTopicId: undefined,
+						topicGroupId: undefined,
+						topicIcon: undefined
+					}
+				: {})
+		});
+	}, [
+		multiple,
+		onChange,
+		setDisabledNextButton,
+		storedMainTopicId,
+		tickedOnScreen,
+		topics
+	]);
+
+	useEffect(() => {
+		if (multiple) return;
 		const hasGroupedTopic =
 			value != null &&
 			topicGroups?.some((topicGroup) =>
@@ -387,13 +494,19 @@ export const TopicSelection: FC<{
 		if (hasGroupedTopic || hasListedTopic) {
 			setDisabledNextButton(false);
 		}
-	}, [setDisabledNextButton, value, topicGroups, listView, topics]);
+	}, [multiple, setDisabledNextButton, value, topicGroups, listView, topics]);
 
 	useEffect(() => {
-		setListView(!!(preselectedAgency || preselectedConsultant));
-	}, [preselectedConsultant, preselectedAgency]);
+		setListView(
+			mode === 'main' || !!(preselectedAgency || preselectedConsultant)
+		);
+	}, [mode, preselectedConsultant, preselectedAgency]);
 
 	useEffect(() => {
+		if (topics?.length === 1 && multiple) {
+			setTicked([topics[0].id]);
+			return;
+		}
 		if (topics?.length === 1) {
 			setValue(topics[0].id);
 			onChange({
@@ -401,7 +514,7 @@ export const TopicSelection: FC<{
 				topicIcon: undefined
 			});
 		}
-	}, [topics, onChange]);
+	}, [topics, onChange, multiple]);
 
 	useEffect(() => {
 		if (!registrationData?.mainTopic?.id) {
@@ -453,7 +566,10 @@ export const TopicSelection: FC<{
 				// Filter topics by consultant topics
 				.filter(filterConsultantTopics)
 				// Filter topics by preselected agency
-				.filter(filterAgencyTopics);
+				.filter(filterAgencyTopics)
+				.filter(
+					(t) => !offeredTopicIds || offeredTopicIds.includes(t.id)
+				);
 		let cancelled = false;
 
 		(async () => {
@@ -479,6 +595,7 @@ export const TopicSelection: FC<{
 						topicGroupsResponse?.data?.items
 					);
 				const nextListView =
+					mode === 'main' ||
 					!!(preselectedAgency || preselectedConsultant) ||
 					presentationGroups.length === 0;
 
@@ -520,12 +637,37 @@ export const TopicSelection: FC<{
 		preselectedAgency,
 		preselectedTopic,
 		registrationData?.agency?.topicIds,
+		offeredTopicIds,
+		mode,
 		reloadKey
 	]);
 
+	const heading =
+		mode === 'multiple'
+			? {
+					title:
+						textIn(topicEntry?.topicsTitle, locale) ||
+						t('registration.topicEntry.multipleTitle'),
+					description: textIn(topicEntry?.topicsDescription, locale)
+				}
+			: mode === 'main'
+				? {
+						title:
+							textIn(topicEntry?.mainTitle, locale) ||
+							t('registration.topicEntry.mainTitle'),
+						description: textIn(topicEntry?.mainDescription, locale)
+					}
+				: undefined;
+
 	return (
 		<>
-			{topics?.length === 1 ? (
+			{heading && (
+				<TopicSelectionHeading
+					title={heading.title}
+					description={heading.description || undefined}
+				/>
+			)}
+			{topics?.length === 1 && !heading ? (
 				<Typography
 					component="h1"
 					variant="h3"
@@ -576,9 +718,14 @@ export const TopicSelection: FC<{
 			) : (
 				<FormControl sx={{ width: '100%' }}>
 					<Box
-						role="radiogroup"
-						aria-label="topic-selection"
-						data-cy="topic-radio-group"
+						role={multiple ? 'group' : 'radiogroup'}
+						aria-label={heading?.title ?? 'topic-selection'}
+						data-topic-list
+						data-cy={
+							multiple
+								? 'topic-checkbox-group'
+								: 'topic-radio-group'
+						}
 						sx={{
 							display: 'grid',
 							gap: 1.5,
@@ -602,15 +749,27 @@ export const TopicSelection: FC<{
 												topic
 											)}
 											locale={locale}
-											checked={value === topic?.id}
+											checked={
+												multiple
+													? ticked.includes(topic.id)
+													: value === topic?.id
+											}
+											multiple={multiple}
 											tabIndex={
+												multiple ||
 												value === topic.id ||
 												(value == null && index === 0)
 													? 0
 													: -1
 											}
-											singleTopic={topics.length === 1}
+											singleTopic={
+												!multiple && topics.length === 1
+											}
 											onChange={() => {
+												if (multiple) {
+													toggleTicked(topic.id);
+													return;
+												}
 												setValue(topic.id);
 												setTopicGroupId(undefined);
 												setSelectedPlacementId(
@@ -630,9 +789,12 @@ export const TopicSelection: FC<{
 											expandedTopicGroupIds.includes(
 												topicGroup.id
 											);
-										const holdsSelection =
-											topicGroup.id === topicGroupId &&
-											value != null;
+										const holdsSelection = multiple
+											? topicGroup.topicIds.some((id) =>
+													ticked.includes(id)
+												)
+											: topicGroup.id === topicGroupId &&
+												value != null;
 										const enterDelay =
 											130 + groupIndex * 55;
 
@@ -876,16 +1038,36 @@ export const TopicSelection: FC<{
 																		locale
 																	}
 																	checked={
-																		selectedPlacementId ===
-																		placement.placementId
+																		multiple
+																			? ticked.includes(
+																					placement
+																						.topic
+																						.id
+																				)
+																			: selectedPlacementId ===
+																				placement.placementId
+																	}
+																	multiple={
+																		multiple
 																	}
 																	tabIndex={
+																		multiple ||
 																		activeGroupedPlacementId ===
-																		placement.placementId
+																			placement.placementId
 																			? 0
 																			: -1
 																	}
 																	onChange={() => {
+																		if (
+																			multiple
+																		) {
+																			toggleTicked(
+																				placement
+																					.topic
+																					.id
+																			);
+																			return;
+																		}
 																		setValue(
 																			placement
 																				.topic
@@ -934,7 +1116,8 @@ const TopicSelect = ({
 	onChange,
 	checked,
 	tabIndex,
-	singleTopic = false
+	singleTopic = false,
+	multiple = false
 }: {
 	topics: TopicsDataInterface[];
 	topic: TopicsDataInterface;
@@ -946,6 +1129,7 @@ const TopicSelect = ({
 	checked: boolean;
 	tabIndex: number;
 	singleTopic?: boolean;
+	multiple?: boolean;
 }) => {
 	const display = getRegistrationTopicDisplay(topic, locale);
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
@@ -964,10 +1148,10 @@ const TopicSelect = ({
 			return;
 		}
 
-		const group = event.currentTarget.closest('[role="radiogroup"]');
+		const group = event.currentTarget.closest('[data-topic-list]');
 		const radios = Array.from(
 			group?.querySelectorAll<HTMLElement>(
-				'[role="radio"]:not([aria-disabled="true"])'
+				`[role="${multiple ? 'checkbox' : 'radio'}"]:not([aria-disabled="true"])`
 			) || []
 		);
 		const currentIndex = radios.indexOf(event.currentTarget);
@@ -982,7 +1166,7 @@ const TopicSelect = ({
 		const nextIndex =
 			(currentIndex + direction + radios.length) % radios.length;
 		radios[nextIndex].focus();
-		radios[nextIndex].click();
+		if (!multiple) radios[nextIndex].click();
 	};
 
 	return (
@@ -990,7 +1174,7 @@ const TopicSelect = ({
 			{index > 0 && <Divider component="div" sx={{ mx: 2 }} />}
 			<ListItemButton
 				data-cy={`topic-selection-radio-${topic.id}`}
-				role="radio"
+				role={multiple ? 'checkbox' : 'radio'}
 				aria-checked={checked}
 				aria-disabled={singleTopic || undefined}
 				tabIndex={singleTopic ? -1 : tabIndex}
@@ -1072,32 +1256,48 @@ const TopicSelect = ({
 					}}
 					sx={{ my: 0, minWidth: 0 }}
 				/>
-				<Radio
-					checked={checked}
-					tabIndex={-1}
-					disableRipple
-					edge="end"
-					// Decorative: the row is the radio. A focusable input inside it
-					// is a second, nested control (#1338). A disabled input swallows
-					// clicks, so the icon lets them through to the row's handler.
-					inputProps={{ 'aria-hidden': true, 'disabled': true }}
-					sx={{
-						pointerEvents: 'none',
-						mt: 0.5,
-						alignSelf: 'flex-start',
-						color: registrationMd3.outline
-					}}
-					checkedIcon={
-						topics.length === 1 ? (
-							<TaskAltIcon color="info" />
-						) : undefined
-					}
-					icon={
-						topics.length === 1 ? (
-							<TaskAltIcon color="info" />
-						) : undefined
-					}
-				/>
+				{multiple ? (
+					<Checkbox
+						checked={checked}
+						tabIndex={-1}
+						disableRipple
+						edge="end"
+						inputProps={{ 'aria-hidden': true, 'disabled': true }}
+						sx={{
+							pointerEvents: 'none',
+							mt: 0.5,
+							alignSelf: 'flex-start',
+							color: registrationMd3.outline
+						}}
+					/>
+				) : (
+					<Radio
+						checked={checked}
+						tabIndex={-1}
+						disableRipple
+						edge="end"
+						// Decorative: the row is the radio. A focusable input inside it
+						// is a second, nested control (#1338). A disabled input swallows
+						// clicks, so the icon lets them through to the row's handler.
+						inputProps={{ 'aria-hidden': true, 'disabled': true }}
+						sx={{
+							pointerEvents: 'none',
+							mt: 0.5,
+							alignSelf: 'flex-start',
+							color: registrationMd3.outline
+						}}
+						checkedIcon={
+							topics.length === 1 ? (
+								<TaskAltIcon color="info" />
+							) : undefined
+						}
+						icon={
+							topics.length === 1 ? (
+								<TaskAltIcon color="info" />
+							) : undefined
+						}
+					/>
+				)}
 			</ListItemButton>
 		</Box>
 	);

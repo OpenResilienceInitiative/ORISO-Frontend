@@ -28,6 +28,8 @@ export interface CheckInEntry {
 }
 
 export const TOPIC_STEP = 'topic-selection';
+/** The main topic out of the ticked ones, when the registration ticks several topics first. */
+export const MAIN_TOPIC_STEP = 'main-topic';
 export const POSTCODE_STEP = 'zipcode';
 export const AGENCY_STEP = 'agency-selection';
 export const ACCOUNT_STEP = 'account-data';
@@ -154,11 +156,13 @@ const entryFor = (
  * `platformSteps` names the steps the registration would show without a journey, after a link
  * took away what it preselects: a step it lacks is not asked. Username, consent and e-mail are
  * one screen, and it comes last, since its button registers. Steps linked by `withPrevious` share
- * one screen, named after its first step.
+ * one screen, named after its first step. When the topic screen ticks several topics
+ * (`multipleTopics`), the add-on "Weitere Themen" is not asked again.
  */
 export const checkInPlan = (
 	departure: readonly JourneyStep[],
-	platformSteps: readonly string[]
+	platformSteps: readonly string[],
+	{ multipleTopics = false }: { multipleTopics?: boolean } = {}
 ): CheckInEntry[] => {
 	const present = new Set(platformSteps);
 	const entries: { entry: CheckInEntry; run: number }[] = [];
@@ -168,6 +172,8 @@ export const checkInPlan = (
 	departure.forEach((step, index) => {
 		if (!joinsPrevious(step, departure[index - 1])) run += 1;
 		if (step.kind === 'core' && ACCOUNT_CORES.has(step.core ?? '')) return;
+		if (multipleTopics && step.kind === 'addon' && step.addon === 'topics')
+			return;
 		const entry = entryFor(step, present, ticksTopics);
 		if (step.kind === 'addon' && step.addon === 'topics')
 			ticksTopics = true;

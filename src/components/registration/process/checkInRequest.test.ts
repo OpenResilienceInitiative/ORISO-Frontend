@@ -284,3 +284,35 @@ describe('checkInPayload', () => {
 		});
 	});
 });
+
+describe('the topics ticked on the topic screen', () => {
+	const ticking = { ...draft, multipleTopics: true };
+
+	it('travel as topicIds with the main topic first, without a topics add-on', () => {
+		expect(
+			checkInRequestFields('j-1', [core('t', 'topic')], ticking).topicIds
+		).toEqual([3, 7]);
+	});
+
+	it('travel even where the journey keeps no answer of the topics add-on', () => {
+		expect(
+			checkInRequestFields(
+				'j-1',
+				[addon('topics', 'topics', { use: NONE })],
+				ticking
+			).topicIds
+		).toEqual([3, 7]);
+	});
+
+	it('travel to the centre matching', () => {
+		expect(
+			agencyMatchRequest([core('t', 'topic')], ticking).topicIds
+		).toEqual([3, 7]);
+	});
+
+	it('stay home in a single topic registration without the add-on', () => {
+		expect(
+			checkInRequestFields('j-1', [core('t', 'topic')], draft).topicIds
+		).toEqual([3]);
+	});
+});

@@ -35,14 +35,17 @@ import {
 	apiGetLinkJourney,
 	apiGetRegistrationJourney
 } from '../../api/apiGetJourney';
-import type {
-	Journey,
-	StepAnswers
+import {
+	SINGLE_TOPIC_ENTRY,
+	type Journey,
+	type RegistrationTopicEntry,
+	type StepAnswers
 } from '../../components/journey/journeyModel';
 import {
 	asksAddon,
 	checkInSteps,
-	hasCheckIn
+	hasCheckIn,
+	withMultipleTopicSteps
 } from '../../components/registration/process/checkInSteps';
 
 export const RegistrationContext = createContext<RegistrationContextInterface>(
@@ -71,7 +74,7 @@ interface SessionStorageData {
 	counsellingLanguage?: string;
 	/** The add-on "Geschlecht": female, male, diverse or notStated. */
 	gender?: string;
-	/** The add-on "Weitere Themen": every topic ticked. */
+	/** Every topic ticked, by the add-on "Weitere Themen" or the topic screen. */
 	topicIds?: number[];
 	/** The person typed the postcode; a centre's postcode never stands in for it. */
 	postcodeTyped?: boolean;
@@ -96,6 +99,10 @@ interface RegistrationContextInterface {
 	checkInJourney?: Journey | null;
 	/** Whether `availableSteps` belong to the topic chosen now, not to an earlier one. */
 	stepsMatchTopic?: boolean;
+	/** How the platform asks the topic (ADR-040). */
+	topicEntry?: RegistrationTopicEntry;
+	/** The topic screen ticks several topics, then asks the main one out of them. */
+	multipleTopics?: boolean;
 	hasConsultantError?: boolean;
 	hasAgencyError?: boolean;
 	hasTopicError?: boolean;
@@ -240,6 +247,7 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	const journeyTopicId = registrationData?.mainTopic?.id;
 	const journeyAgencyId = preselectedAgency?.id;
 	const [journey, setJourney] = useState<Journey | null>(null);
+	const [topicEntry, setTopicEntry] = useState<RegistrationTopicEntry>();
 	const [journeyReady, setJourneyReady] = useState(false);
 	const journeyKey = journeyLink
 		? `link:${journeyLink}`
@@ -256,6 +264,11 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		).then((answer) => {
 			if (cancelled) return;
 			setJourney(answer.journey);
+			if (!journeyLink) {
+				setTopicEntry(
+					(known) => answer.entry ?? known ?? SINGLE_TOPIC_ENTRY
+				);
+			}
 			setLoadedJourneyKey(journeyKey);
 			setJourneyReady(true);
 		});
@@ -271,23 +284,31 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		journeyKey
 	]);
 	const checkInJourney = hasCheckIn(journey) ? journey : null;
+	const multipleTopics =
+		topicEntry?.topicSelection === 'multiple' &&
+		!journeyLink &&
+		!journeyGroupInvite &&
+		!preselectedTopicId &&
+		preselectedSteps.some((step) => step.name === 'topic-selection');
 
 	useEffect(() => {
 		const platformSteps = mergeRegistrationSteps(
 			preselectedSteps,
 			registrationConsultingType
 		);
+		const steps = checkInJourney
+			? checkInSteps(checkInJourney, platformSteps, { multipleTopics })
+			: platformSteps;
 		setAvailableSteps(
-			checkInJourney
-				? checkInSteps(checkInJourney, platformSteps)
-				: platformSteps
+			multipleTopics ? withMultipleTopicSteps(steps) : steps
 		);
 		setStepsJourneyKey(loadedJourneyKey);
 	}, [
 		preselectedSteps,
 		registrationConsultingType,
 		checkInJourney,
-		loadedJourneyKey
+		loadedJourneyKey,
+		multipleTopics
 	]);
 	const stepsMatchTopic =
 		journeyGroupInvite || stepsJourneyKey === journeyKey;
@@ -682,6 +703,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			availableSteps,
 			checkInJourney,
 			stepsMatchTopic,
+			topicEntry,
+			multipleTopics,
 			hasConsultantError,
 			hasAgencyError,
 			hasTopicError,
@@ -695,6 +718,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			availableSteps,
 			checkInJourney,
 			stepsMatchTopic,
+			topicEntry,
+			multipleTopics,
 			disabledNextButton,
 			hasAgencyError,
 			hasConsultantError,

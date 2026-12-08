@@ -122,7 +122,8 @@ export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep, joined }) => {
 		registrationData,
 		updateRegistrationData,
 		setDisabledNextButton,
-		availableSteps
+		availableSteps,
+		multipleTopics
 	} = useContext(RegistrationContext);
 	const all = registrationData?.processAnswers;
 	const mainTopicId = registrationData?.mainTopic?.id;
@@ -132,10 +133,22 @@ export const JourneyQuestionStep: FC<StepProps> = ({ journeyStep, joined }) => {
 			journeyStep &&
 			conditionDataBefore(
 				(availableSteps ?? []).flatMap((step) => journeyStepsOf(step)),
-				{ mainTopicId, topicIds, processAnswers: all },
+				{
+					mainTopicId,
+					topicIds,
+					processAnswers: all,
+					multipleTopics
+				},
 				journeyStep.id
 			),
-		[all, availableSteps, journeyStep, mainTopicId, topicIds]
+		[
+			all,
+			availableSteps,
+			journeyStep,
+			mainTopicId,
+			multipleTopics,
+			topicIds
+		]
 	);
 	const onCompleteChange = useCallback(
 		(complete: boolean) => setDisabledNextButton?.(!complete),

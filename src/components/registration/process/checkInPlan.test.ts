@@ -38,6 +38,26 @@ describe('checkInPlan', () => {
 		]);
 	});
 
+	it('skips the topics add-on when the topic screen ticks several topics', () => {
+		expect(
+			checkInPlan(
+				[
+					addon('topics', 'topics'),
+					core('t', 'topic'),
+					addon('age', 'age'),
+					core('a', 'agency')
+				],
+				PLATFORM,
+				{ multipleTopics: true }
+			).map(({ name, block }) => `${name}:${block}`)
+		).toEqual([
+			'topic-selection:platform',
+			'age:ageYears',
+			'agency-selection:agency',
+			'account-data:platform'
+		]);
+	});
+
 	it('asks the topic later, out of the ticked topics after the topics add-on', () => {
 		expect(
 			plan([

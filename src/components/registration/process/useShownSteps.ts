@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import type { RegistrationStep } from '../registrationSteps';
 import { shownSteps, type CheckInData } from './stepConditions';
+import { withMainTopicAsked } from './checkInSteps';
 
 /**
  * The steps whose condition holds for `data`. The list keeps its identity while the same steps
@@ -12,7 +13,10 @@ export const useShownSteps = (
 	data: CheckInData
 ): RegistrationStep[] => {
 	const previous = useRef<RegistrationStep[]>([]);
-	const shown = shownSteps(steps ?? [], data);
+	const shown = withMainTopicAsked(
+		shownSteps(steps ?? [], data),
+		data.topicIds
+	);
 	const key = shown
 		.map(({ name, members }) =>
 			members ? `${name}(${members.map((m) => m.name).join(',')})` : name

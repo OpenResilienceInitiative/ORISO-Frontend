@@ -3851,6 +3851,11 @@
 		"selectedLabel": "Sélectionné",
 		"noneSelected": "Veuillez choisir un thème pour continuer.",
 		"topicInstruction": "Choisissez un thème.",
+		"topicEntry": {
+			"multipleTitle": "Selon vous, quels problèmes se posent ?",
+			"mainTitle": "Lequel de ces domaines est le plus important pour vous en ce moment ?",
+			"stepName": "Thèmes"
+		},
 		"accordion": {
 			"item": {
 				"continueButton": {

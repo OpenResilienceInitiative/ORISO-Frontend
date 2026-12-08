@@ -151,8 +151,12 @@ export const RegistrationHeader = ({
 			const canonical = CANONICAL_STEPS.find(
 				(step) => step.name === name
 			);
-			if (canonical) return [canonical];
 			const custom = customSteps.find((step) => step.name === name);
+			if (canonical) {
+				return [
+					custom ? { ...canonical, label: custom.label } : canonical
+				];
+			}
 			// The label is the editor's text already: never a translation key.
 			return custom
 				? [

@@ -86,9 +86,11 @@ export const withShownQuestions = (
 /** The registration's draft as far as a condition can read it. */
 export interface CheckInData {
 	mainTopicId?: number;
-	/** Ticked by the add-on "Weitere Themen". */
+	/** Ticked by the add-on "Weitere Themen", or on the topic screen when it ticks several. */
 	topicIds?: number[];
 	processAnswers?: Record<string, StepAnswers>;
+	/** The topic screen ticked the topics, before every other step. */
+	multipleTopics?: boolean;
 }
 
 const isAnswerStep = (step: JourneyStep) =>
@@ -97,7 +99,7 @@ const isAnswerStep = (step: JourneyStep) =>
 /** Reads the check-in in order: what the steps passed so far hold for a condition. */
 const checkInReader = (data: CheckInData) => {
 	const answers: Record<string, StepAnswers> = {};
-	let ticked: number[] = [];
+	let ticked: number[] = data.multipleTopics ? (data.topicIds ?? []) : [];
 	const now = (): ConditionData => ({
 		mainTopicId: data.mainTopicId,
 		topicIds: ticked,

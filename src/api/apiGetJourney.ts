@@ -15,7 +15,11 @@ const read = (url: string): Promise<PublicJourney> =>
 		]
 	})
 		.then((answer: PublicJourney | null) =>
-			answer && answer.journey ? answer : NONE
+			answer?.journey
+				? answer
+				: answer?.entry
+					? { ...NONE, entry: answer.entry }
+					: NONE
 		)
 		// No journey or no answer: the registration keeps its form of today, never stops.
 		.catch(() => NONE);

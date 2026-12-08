@@ -3,9 +3,15 @@ import type { RegistrationData } from '../../../globalState';
 import type { RegistrationStep } from '../registrationSteps';
 import {
 	checkInPlan,
+	MAIN_TOPIC_STEP,
+	TOPIC_STEP,
 	type CheckInBlock,
 	type CheckInEntry
 } from './checkInPlan';
+import {
+	MainTopicSelection,
+	MultipleTopicSelection
+} from '../topicSelection/TopicSelection';
 import { CheckInScreen } from './CheckInScreen';
 import {
 	AgeYearsInput,
@@ -99,9 +105,56 @@ const stepsOf = (
 /** The registration's steps for the check-in of a journey (ADR-040). */
 export const checkInSteps = (
 	journey: Journey,
-	platformSteps: RegistrationStep[]
+	platformSteps: RegistrationStep[],
+	options: { multipleTopics?: boolean } = {}
 ): RegistrationStep[] =>
 	checkInPlan(
 		journey.phases.departure ?? [],
-		platformSteps.map((step) => step.name)
+		platformSteps.map((step) => step.name),
+		options
 	).flatMap((entry) => stepsOf(entry, platformSteps));
+
+/**
+ * The topic step as two screens: every topic that applies, ticked, then the main topic out of
+ * the ticked ones.
+ */
+export const withMultipleTopicSteps = (
+	steps: RegistrationStep[]
+): RegistrationStep[] =>
+	steps.flatMap((step) =>
+		step.name === TOPIC_STEP
+			? [
+					{
+						...step,
+						component: MultipleTopicSelection,
+						mandatoryFields: []
+					},
+					{
+						component: MainTopicSelection,
+						name: MAIN_TOPIC_STEP,
+						mandatoryFields: ['mainTopic']
+					}
+				]
+			: [step]
+	);
+
+/**
+ * The main topic is asked only when several topics are ticked; with one, that one is the main
+ * topic, and the topic step itself must hold it.
+ */
+export const withMainTopicAsked = <
+	S extends { name: string; mandatoryFields?: string[] }
+>(
+	steps: S[],
+	topicIds: readonly number[] | undefined
+): S[] => {
+	if ((topicIds?.length ?? 0) > 1) return steps;
+	if (!steps.some((step) => step.name === MAIN_TOPIC_STEP)) return steps;
+	return steps
+		.filter((step) => step.name !== MAIN_TOPIC_STEP)
+		.map((step) =>
+			step.name === TOPIC_STEP
+				? { ...step, mandatoryFields: ['mainTopic'] }
+				: step
+		);
+};

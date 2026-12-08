@@ -3862,6 +3862,11 @@
 		"selectedLabel": "Выбрано",
 		"noneSelected": "Выберите тему, чтобы продолжить.",
 		"topicInstruction": "Выберите тему.",
+		"topicEntry": {
+			"multipleTitle": "Какие, по вашему мнению, есть проблемы?",
+			"mainTitle": "Какая из этих проблем сейчас для вас самая важная?",
+			"stepName": "Темы"
+		},
 		"accordion": {
 			"item": {
 				"continueButton": {

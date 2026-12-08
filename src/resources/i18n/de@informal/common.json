@@ -1298,6 +1298,11 @@
 		"selectedLabel": "Ausgewählt",
 		"noneSelected": "Bitte wähle ein Thema, um fortzufahren.",
 		"topicInstruction": "Wähle ein Thema aus.",
+		"topicEntry": {
+			"multipleTitle": "Welche Probleme liegen deiner Meinung nach vor?",
+			"mainTitle": "Welches dieser Problemfelder ist für dich aktuell am wichtigsten?",
+			"stepName": "Themen"
+		},
 		"agency": {
 			"preselected": {
 				"prefix": "Deine vorausgewählte Beratungsstelle: "

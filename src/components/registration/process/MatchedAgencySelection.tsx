@@ -50,7 +50,8 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 		registrationData,
 		updateRegistrationData,
 		availableSteps,
-		checkInJourney
+		checkInJourney,
+		multipleTopics
 	} = useContext(RegistrationContext);
 	const centreRefused = isCentreRefusedState(useLocation().state);
 
@@ -64,9 +65,10 @@ export const MatchedAgencySelection: FC<StepProps> = ({
 	const draft = useMemo(
 		() => ({
 			...registrationData,
-			mainTopicId: registrationData?.mainTopic?.id
+			mainTopicId: registrationData?.mainTopic?.id,
+			multipleTopics
 		}),
-		[registrationData]
+		[registrationData, multipleTopics]
 	);
 	const before = useMemo(() => {
 		const shown = shownSteps(availableSteps ?? [], draft);

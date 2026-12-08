@@ -3883,6 +3883,11 @@
 		"selectedLabel": "Ausgewählt",
 		"noneSelected": "Bitte wählen Sie ein Thema, um fortzufahren.",
 		"topicInstruction": "Wählen Sie ein Thema aus.",
+		"topicEntry": {
+			"multipleTitle": "Welche Probleme liegen Ihrer Meinung nach vor?",
+			"mainTitle": "Welches dieser Problemfelder ist für Sie aktuell am wichtigsten?",
+			"stepName": "Themen"
+		},
 		"age": {
 			"dropdown": "Alter auswählen*",
 			"headline": "Alter angeben"
