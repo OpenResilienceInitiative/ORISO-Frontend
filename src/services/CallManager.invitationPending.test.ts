@@ -132,6 +132,69 @@ describe('outgoing call: invitation pending', () => {
 		).toBe(false);
 	});
 
+	/*
+	 * The box has its own × while the card and the invitation are written.
+	 * `GroupCallWidget` closes through `leaveCall`, whose group branch keeps
+	 * a running call for the room; a call nobody was invited to yet is not
+	 * one, so closing it cancels the start.
+	 */
+	it('cancels a group start closed before its invitation is sent', async () => {
+		let resolveCard: (response: { event_id: string }) => void = () =>
+			undefined;
+		sendMessage.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					resolveCard = resolve;
+				})
+		);
+		const started = callManager.startCall(SOURCE, true, true);
+		await vi.waitFor(() =>
+			expect(callManager.getCurrentCall()?.invitationPending).toBe(true)
+		);
+		await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+
+		callManager.leaveCall();
+		resolveCard({ event_id: '$call-root' });
+		await expect(started).resolves.toBe(false);
+
+		expect(callManager.getCurrentCall()).toBeNull();
+		expect(sendEvent).not.toHaveBeenCalledWith(
+			SOURCE,
+			'org.oriso.call.invite',
+			expect.anything()
+		);
+	});
+
+	it('cancels a group start closed while its invitation is in flight', async () => {
+		const started = callManager.startCall(SOURCE, true, true);
+		await invitationSent();
+
+		callManager.leaveCall();
+		resolveInvite({ event_id: '$invite' });
+		await expect(started).resolves.toBe(false);
+
+		expect(callManager.getCurrentCall()).toBeNull();
+		expect(
+			published.some((call) => call?.invitationPending === false)
+		).toBe(false);
+	});
+
+	it('does not report a start the person closed as failed', async () => {
+		const notify = vi.fn();
+		for (const isGroup of [true, false]) {
+			const started = callManager.startCall(SOURCE, true, isGroup, {
+				notify
+			});
+			await invitationSent();
+			callManager.leaveCall();
+			resolveInvite({ event_id: '$invite' });
+			await expect(started).resolves.toBe(false);
+			sendEvent.mockClear();
+		}
+
+		expect(notify).not.toHaveBeenCalled();
+	});
+
 	it('never marks an incoming call', () => {
 		callManager.receiveCall(
 			ROOM,

@@ -133,6 +133,12 @@ class CallManager {
 		startedBy?: string;
 		/** Whether this start got the call going; a repeated press shares it. */
 		done?: Promise<boolean>;
+		/**
+		 * The person closed the call box while the card and the invitation
+		 * were still being written (#2882): a cancellation, so it is not
+		 * reported as a failed start.
+		 */
+		cancelled?: boolean;
 	} | null = null;
 	private listeners: Set<CallStateChangeListener> = new Set();
 
@@ -962,6 +968,7 @@ class CallManager {
 					options?.notify &&
 					!started &&
 					!told &&
+					!start.cancelled &&
 					!this.pendingStart &&
 					!this.currentCall &&
 					this.currentAccount() === start.startedBy
@@ -1909,6 +1916,19 @@ class CallManager {
 	}
 
 	public leaveCall(): void {
+		/*
+		 * #2882: the call box is open while the card and the invitation are
+		 * written, with its own ×. Closing it then cancels the start, for a
+		 * group too: nobody has been invited to this call yet, so the group
+		 * branch below, which keeps a call running for the room, does not
+		 * apply. The start's own checks discard the room, or end the card
+		 * and the invitation if they already went out.
+		 */
+		if (this.pendingStart && this.currentCall?.invitationPending) {
+			this.pendingStart.cancelled = true;
+			this.endCall(false);
+			return;
+		}
 		if (this.currentCall?.sharedCallGuest) {
 			this.endCall(false);
 			return;
