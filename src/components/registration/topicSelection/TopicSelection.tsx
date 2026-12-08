@@ -43,6 +43,7 @@ import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import { UrlParamsContext } from '../../../globalState/provider/UrlParamsProvider';
 import {
 	buildRegistrationTopicPresentationGroups,
+	singleCategoryTopicOrder,
 	getRegistrationTopicDisplay,
 	getRegistrationTopicKey,
 	getRegistrationTopicIcon,
@@ -121,6 +122,7 @@ export const TopicSelection: FC<
 	const [topicGroups, setTopicGroups] =
 		useState<RegistrationTopicPresentationGroup[]>();
 	const [topics, setTopics] = useState<TopicsDataInterface[]>();
+	const [topicOrder, setTopicOrder] = useState<number[]>();
 	const [listView, setListView] = useState<boolean>(false);
 	const [topicGroupId, setTopicGroupId] = useState<number | undefined>(
 		registrationData?.topicGroupId || undefined
@@ -599,12 +601,17 @@ export const TopicSelection: FC<
 					() => undefined
 				);
 				const filteredTopics = getFilteredTopics(topicsResponse);
-				const presentationGroups =
-					buildRegistrationTopicPresentationGroups(
-						filteredTopics,
-						locale,
-						topicGroupsResponse?.data?.items
-					);
+				const categoryOrder = singleCategoryTopicOrder(
+					filteredTopics,
+					topicGroupsResponse?.data?.items
+				);
+				const presentationGroups = categoryOrder
+					? []
+					: buildRegistrationTopicPresentationGroups(
+							filteredTopics,
+							locale,
+							topicGroupsResponse?.data?.items
+						);
 				const nextListView =
 					mode === 'main' ||
 					!!(preselectedAgency || preselectedConsultant) ||
@@ -628,6 +635,7 @@ export const TopicSelection: FC<
 				});
 				setTopicGroups(presentationGroups);
 				setListView(nextListView);
+				setTopicOrder(categoryOrder);
 				setTopics(filteredTopics);
 			} catch (e) {
 				if (cancelled) return;
@@ -745,7 +753,13 @@ export const TopicSelection: FC<
 					>
 						{listView
 							? [...(topics || [])]
-									.sort(compareTopicsByDisplayName)
+									.sort(
+										topicOrder
+											? (a, b) =>
+													topicOrder.indexOf(a.id) -
+													topicOrder.indexOf(b.id)
+											: compareTopicsByDisplayName
+									)
 									.map((topic, index, sortedTopics) => (
 										<TopicSelect
 											key={`${topic.id}`}

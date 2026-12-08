@@ -181,6 +181,19 @@ describe('the topic screens of a registration that ticks several topics', () => 
 		);
 	});
 
+	it('lists the topics in the order of the one category that holds them all', async () => {
+		vi.mocked(apiGetTopicGroups).mockResolvedValue({
+			data: {
+				items: [{ id: 9, name: { de: 'Sucht' }, topicIds: [3, 1, 2] }]
+			}
+		} as never);
+		renderStep(MultipleTopicSelection, {});
+		const names = (
+			await screen.findAllByText(/^(Alkohol|Glücksspiele|Cannabis)$/)
+		).map((node) => node.textContent);
+		expect(names).toEqual(['Cannabis', 'Alkohol', 'Glücksspiele']);
+	});
+
 	it('keeps Weiter disabled until a main topic is chosen', async () => {
 		const { setDisabledNextButton } = renderStep(MainTopicSelection, {
 			topicIds: [1, 2]
