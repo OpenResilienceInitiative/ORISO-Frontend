@@ -90,6 +90,18 @@ describe('buildPassageRepliesContent', () => {
 		expect(content[PASSAGE_REPLIES_TEXT_KEY]).toBeUndefined();
 	});
 
+	it('inside a thread, belongs to the thread (FE thread selection bar)', () => {
+		const content = buildPassageRepliesContent([textReply], '', labels, {
+			threadRootId: '$root'
+		});
+		expect(content['m.relates_to']).toEqual({
+			'rel_type': 'm.thread',
+			'event_id': '$root',
+			'is_falling_back': true,
+			'm.in_reply_to': { event_id: '$root' }
+		});
+	});
+
 	it('cuts an overlong excerpt', () => {
 		const content = buildPassageRepliesContent(
 			[{ ...textReply, excerpt: 'x'.repeat(MAX_EXCERPT_LENGTH + 50) }],
