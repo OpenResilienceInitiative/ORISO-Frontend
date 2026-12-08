@@ -18,7 +18,7 @@ const tenantIdOf = (accessToken: string): number | null => {
 	return Number.isFinite(tenantId) && tenantId > 0 ? tenantId : null;
 };
 
-// B8: this is a `useSyncExternalStore` snapshot, read on every render of
+// #2860: this is a `useSyncExternalStore` snapshot, read on every render of
 // every message; decoding the token once per token is enough.
 let lastToken: string | null = null;
 let lastTenantId: number | null = null;

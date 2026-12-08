@@ -542,7 +542,7 @@ export function NotificationsProvider(props) {
 	const [bulkReadGeneration, setBulkReadGeneration] = useState(0);
 	// Bumped when an ordinary poll lifts a non-empty cooldown, so the per-id
 	// pass retries those rows. It used to re-run only because every poll
-	// handed it a new feed array, which also re-rendered every consumer (B8).
+	// handed it a new feed array, which also re-rendered every consumer (#2860).
 	const [cooldownLiftGeneration, setCooldownLiftGeneration] = useState(0);
 
 	// One event-observation path owns sound and OS banners. Initial history is
@@ -1701,7 +1701,7 @@ export function NotificationsProvider(props) {
 		settlePendingReads
 	]);
 
-	// One value object per real change (B8): a fresh object on every render
+	// One value object per real change (#2860): a fresh object on every render
 	// re-rendered all of the context's consumers, also during a call.
 	const hasUnreadNotifications =
 		unreadNotificationCount > 0 || (unfilteredUnreadTotal ?? 0) > 0;

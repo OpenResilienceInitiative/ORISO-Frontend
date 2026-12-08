@@ -76,7 +76,7 @@ describe('useUnreadVersion', () => {
 		expect(result.current).not.toBe(initial);
 	});
 
-	// B8: a call room's receipts arrive in bursts while people join a call;
+	// #2860: a call room's receipts arrive in bursts while people join a call;
 	// they cannot change a session card and must not re-render the list.
 	it('ignores read receipts of a dedicated call room', () => {
 		const client = buildFakeClient();

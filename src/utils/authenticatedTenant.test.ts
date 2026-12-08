@@ -21,7 +21,7 @@ describe('getAuthenticatedTenantId', () => {
 		expect(parseJwt).not.toHaveBeenCalled();
 	});
 
-	// B8: it is a useSyncExternalStore snapshot, read on every render of every
+	// #2860: it is a useSyncExternalStore snapshot, read on every render of every
 	// message; the token is decoded once, not on each read.
 	it('decodes one token once and answers later reads from it', () => {
 		cookie.value = 'token-a';

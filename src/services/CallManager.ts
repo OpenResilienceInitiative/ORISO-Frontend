@@ -28,6 +28,7 @@ import { rememberSettledCall } from './settledCalls';
 import { callRoomName } from '../components/call/callRoomName';
 import type { SharedCallSeat } from '../api/apiJoinSharedCall';
 import type { CallLifecycleMessage } from '../utils/callLifecycleMessage';
+import { CALL_BINDING_STATE_EVENT } from './callRoom';
 
 export type CallState =
 	| 'idle'
@@ -1112,7 +1113,7 @@ class CallManager {
 			initial_state: [
 				buildMatrixRoomEncryptionInitialState(),
 				{
-					type: 'org.oriso.call.binding',
+					type: CALL_BINDING_STATE_EVENT,
 					state_key: '',
 					content: { call_id: callId, source_room_id: sourceRoomId }
 				},

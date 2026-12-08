@@ -272,7 +272,7 @@ describe('MatrixLiveEventBridge initialize / timeline binding', () => {
 		);
 	});
 
-	// B8: a call room's identity, reaction and ring events reloaded the open
+	// #2860: a call room's identity, reaction and ring events reloaded the open
 	// chat, the session list and the notification feed on every arrival.
 	it('does not report events of a dedicated call room as messages', () => {
 		bridge.initialize(client as any);

@@ -1439,7 +1439,7 @@ export const SessionStream = ({
 
 			// `RoomMember.typing` fires for every typing change in the room,
 			// the echo of one's own typing included. An unchanged list must
-			// not re-render the open chat (B8: it shares the main thread with
+			// not re-render the open chat (#2860: it shares the main thread with
 			// a running call).
 			setMatrixTypingUsers((previous) =>
 				nextTypingUsersState(previous, nextTypingUsers)

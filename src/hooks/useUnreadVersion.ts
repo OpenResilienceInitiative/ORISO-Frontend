@@ -29,7 +29,7 @@ export const useUnreadVersion = (): number => {
 		// A room emits a receipt as `(event, room)` and the client's re-emitter
 		// appends the room once more. A call room is never a session card, so
 		// its receipts cannot change one; they arrive in bursts while people
-		// join a call and re-rendered the whole list each time (B8).
+		// join a call and re-rendered the whole list each time (#2860).
 		const onReceipt = (_event: MatrixEvent, room?: Room) => {
 			if (!isCallRoom(room)) bump();
 		};

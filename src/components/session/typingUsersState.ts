@@ -1,7 +1,7 @@
 import type { TypingUser } from './SessionItemComponent';
 
 /**
- * The typing list SessionStream keeps after a refresh (B8, call performance).
+ * The typing list SessionStream keeps after a refresh (#2860, call performance).
  *
  * The typing list is rebuilt on every `RoomMember.typing` event in the room,
  * one's own typing included. Handing React a new, equal array re-rendered the
