@@ -2807,7 +2807,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Randevu iptal edildi",
-				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz.",
+				"withTime": {
+					"text": "{{appointmentDate}} saat {{appointmentTime}} randevunuz, danışmanınız o saatte müsait olmadığı için iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Yokluğunuz sırasında iptal edilen randevular",

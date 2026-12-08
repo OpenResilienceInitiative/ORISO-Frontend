@@ -5,9 +5,6 @@ Sizin için bir randevu planlandı.
 
 Bu randevuya danışman olarak destek veriyorsunuz. Daha fazla bilgi için giriş yapın.
 
-Tarih: ${appointmentDate!''}
-Saat: ${appointmentTime!''}
-
 Randevuyu görüntüle:
 ${appointmentUrl!''}
 

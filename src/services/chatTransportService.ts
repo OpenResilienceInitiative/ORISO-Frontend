@@ -77,6 +77,8 @@ export interface SendPassageRepliesOptions {
 	teamDiscussion?: boolean;
 	/** Supervision side room: same protected-feedback mail path as its composer. */
 	feedbackMailIntent?: boolean;
+	/** Marked in a thread: the answers go into that thread (m.thread). */
+	threadRootId?: string | null;
 	matrixClientServiceOverride?: MatrixClientService | null;
 }
 
@@ -254,6 +256,7 @@ class ChatTransportService {
 		senderDisplayName,
 		teamDiscussion,
 		feedbackMailIntent,
+		threadRootId,
 		matrixClientServiceOverride
 	}: SendPassageRepliesOptions): Promise<any> {
 		const matrixClientService =
@@ -270,7 +273,8 @@ class ChatTransportService {
 			matrixRoomId,
 			replies,
 			typedText,
-			labels
+			labels,
+			{ threadRootId: threadRootId || null }
 		);
 
 		if (withFeedbackMail) {
@@ -279,7 +283,7 @@ class ChatTransportService {
 			void feedbackMailIntentQueue.enqueue(matrixSenderUserId, {
 				roomId: matrixRoomId,
 				matrixEventId: response?.event_id || '',
-				threadRootId: null
+				threadRootId: threadRootId || null
 			});
 			return { success: true, event_id: response?.event_id };
 		}
@@ -287,7 +291,7 @@ class ChatTransportService {
 		apiPostMessageEventNotification({
 			roomId: matrixRoomId,
 			matrixRoom: true,
-			threadRootId: null,
+			threadRootId: threadRootId || null,
 			supervisorMessage: !!supervisorMessage,
 			senderDisplayName: senderDisplayName || null,
 			teamDiscussion: !!teamDiscussion,
