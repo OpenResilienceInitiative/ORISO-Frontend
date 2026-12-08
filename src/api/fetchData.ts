@@ -61,6 +61,11 @@ export const FETCH_ERRORS = {
 	 * server's permission check, told apart from refusals that name a reason.
 	 */
 	FORBIDDEN_WITHOUT_REASON: 'FORBIDDEN_WITHOUT_REASON',
+	/**
+	 * 409 with X-Reason SECOND_FACTOR_ALREADY_ACTIVE: a two-factor method is
+	 * still active and has to be removed before another is set up.
+	 */
+	SECOND_FACTOR_ALREADY_ACTIVE: 'SECOND_FACTOR_ALREADY_ACTIVE',
 	X_REASON: 'X-Reason'
 };
 
@@ -76,7 +81,9 @@ export const X_REASON = {
 };
 
 export const FETCH_SUCCESS = {
-	CONTENT: 'CONTENT'
+	CONTENT: 'CONTENT',
+	/** 202 resolves with the response, for endpoints where it is an answer. */
+	ACCEPTED: 'ACCEPTED'
 };
 
 const invalidateStaleAuthSession = () => {
@@ -243,7 +250,12 @@ export const fetchData = ({
 		fetch(req)
 			.then((response) => {
 				reqLog.finish(response.status);
-				if (response.status === 200 || response.status === 201) {
+				if (
+					response.status === 200 ||
+					response.status === 201 ||
+					(response.status === 202 &&
+						responseHandling?.includes(FETCH_SUCCESS.ACCEPTED))
+				) {
 					const data =
 						(method === FETCH_METHODS.GET &&
 							(!headersData ||
@@ -277,6 +289,17 @@ export const fetchData = ({
 						FETCH_ERRORS.USER_BANNED_FROM_CHAT
 				) {
 					reject(new Error(FETCH_ERRORS.USER_BANNED_FROM_CHAT));
+				} else if (
+					response.status === 409 &&
+					responseHandling?.includes(
+						FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+					) &&
+					response.headers?.get(FETCH_ERRORS.X_REASON) ===
+						FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+				) {
+					reject(
+						new Error(FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE)
+					);
 				} else if (
 					response.status === 403 &&
 					responseHandling?.includes(

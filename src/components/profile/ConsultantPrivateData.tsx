@@ -6,13 +6,9 @@ import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
 import { ProfileValueRow } from './ProfileValueRow';
 import { EditableData } from '../editableData/EditableData';
-import {
-	apiDeleteTwoFactorAuth,
-	apiPutEmail,
-	FETCH_ERRORS,
-	X_REASON
-} from '../../api';
+import { apiPutEmail, FETCH_ERRORS, X_REASON } from '../../api';
 import { TWO_FACTOR_TYPES } from '../twoFactorAuth/twoFactorAuthConstants';
+import { TwoFactorRemoveDialog } from '../twoFactorAuth/TwoFactorRemoveDialog';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
@@ -33,6 +29,7 @@ export const ConsultantPrivateData = () => {
 	const [isEmailNotAvailable, setIsEmailNotAvailable] =
 		useState<boolean>(false);
 	const [overlayActive, setOverlayActive] = useState(false);
+	const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false);
 
 	const cancelEditButton: ButtonItem = {
 		label: translate('profile.data.edit.button.cancel'),
@@ -146,9 +143,8 @@ export const ConsultantPrivateData = () => {
 				if (isTwoFactorBinding) {
 					openTwoFactorSettings({ isEditMode: true });
 				} else {
-					apiDeleteTwoFactorAuth().then(() => {
-						setOverlayActive(false);
-					});
+					setOverlayActive(false);
+					setIsRemoveDialogOpen(true);
 				}
 				break;
 		}
@@ -238,6 +234,21 @@ export const ConsultantPrivateData = () => {
 							handleOverlay: handleOverlayAction
 						}
 					]}
+				/>
+			)}
+			{isRemoveDialogOpen && (
+				<TwoFactorRemoveDialog
+					type={userData.twoFactorAuth?.type}
+					onCancel={() => {
+						setIsRemoveDialogOpen(false);
+						setIsEditDisabled(true);
+					}}
+					onRemoved={() => {
+						setIsRemoveDialogOpen(false);
+						void Promise.resolve(reloadUserData()).catch(
+							() => undefined
+						);
+					}}
 				/>
 			)}
 		</div>
