@@ -55,7 +55,7 @@ import {
 import { RegistrationTopicSearchContext } from '../topicSearch/RegistrationTopicSearchContext';
 import { buildTopicSearchIndex } from '../topicSearch/topicSearchEngine';
 import { buildTopicSearchDocuments } from '../topicSearch/topicSearchDocuments';
-import { textIn } from '../../journey/journeyModel';
+import { showsTopicIcons, textIn } from '../../journey/journeyModel';
 
 /**
  * `single` picks the main topic out of all; `multiple` ticks every topic that applies; `main`
@@ -102,6 +102,7 @@ export const TopicSelection: FC<
 	const { setDisabledNextButton, registrationData, topicEntry } =
 		useContext(RegistrationContext);
 	const multiple = mode === 'multiple';
+	const showIcons = showsTopicIcons(topicEntry);
 	const offeredTopicIds =
 		mode === 'main' ? registrationData?.topicIds : undefined;
 	const [ticked, setTicked] = useState<number[]>(
@@ -758,6 +759,7 @@ export const TopicSelection: FC<
 											topicIcon={getRegistrationTopicIcon(
 												topic
 											)}
+											showIcon={showIcons}
 											locale={locale}
 											checked={
 												multiple
@@ -968,22 +970,27 @@ export const TopicSelection: FC<
 															}
 													}}
 												>
-													<Avatar
-														src={topicGroup.icon}
-														alt=""
-														imgProps={{
-															loading: 'lazy',
-															decoding: 'async'
-														}}
-														sx={{
-															width: 52,
-															height: 52,
-															bgcolor:
-																'transparent',
-															border: `2px solid ${registrationMd3.onSurface}`,
-															flexShrink: 0
-														}}
-													/>
+													{showIcons && (
+														<Avatar
+															src={
+																topicGroup.icon
+															}
+															alt=""
+															imgProps={{
+																loading: 'lazy',
+																decoding:
+																	'async'
+															}}
+															sx={{
+																width: 52,
+																height: 52,
+																bgcolor:
+																	'transparent',
+																border: `2px solid ${registrationMd3.onSurface}`,
+																flexShrink: 0
+															}}
+														/>
+													)}
 													<Typography
 														variant="h6"
 														sx={{
@@ -1043,6 +1050,9 @@ export const TopicSelection: FC<
 																	}
 																	topicIcon={
 																		placement.icon
+																	}
+																	showIcon={
+																		showIcons
 																	}
 																	locale={
 																		locale
@@ -1120,6 +1130,7 @@ const TopicSelect = ({
 	topics,
 	topic,
 	topicIcon,
+	showIcon,
 	locale,
 	index,
 	isLast,
@@ -1132,6 +1143,7 @@ const TopicSelect = ({
 	topics: TopicsDataInterface[];
 	topic: TopicsDataInterface;
 	topicIcon: string;
+	showIcon: boolean;
 	locale?: string;
 	index: number;
 	isLast: boolean;
@@ -1220,22 +1232,26 @@ const TopicSelect = ({
 					}
 				}}
 			>
-				<Avatar
-					src={topicIcon}
-					alt=""
-					variant="rounded"
-					imgProps={{
-						loading: 'lazy',
-						decoding: 'async'
-					}}
-					sx={{
-						width: 64,
-						height: 64,
-						borderRadius: isLast ? '12px 12px 12px 32px' : '12px',
-						bgcolor: 'transparent',
-						flexShrink: 0
-					}}
-				/>
+				{showIcon && (
+					<Avatar
+						src={topicIcon}
+						alt=""
+						variant="rounded"
+						imgProps={{
+							loading: 'lazy',
+							decoding: 'async'
+						}}
+						sx={{
+							width: 64,
+							height: 64,
+							borderRadius: isLast
+								? '12px 12px 12px 32px'
+								: '12px',
+							bgcolor: 'transparent',
+							flexShrink: 0
+						}}
+					/>
+				)}
 				<ListItemText
 					primary={display.title}
 					secondary={display.description}

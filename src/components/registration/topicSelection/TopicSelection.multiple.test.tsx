@@ -70,7 +70,8 @@ const renderStep = (
 	Step: typeof MultipleTopicSelection,
 	registrationData: Partial<RegistrationData>,
 	onChange = vi.fn(),
-	setDisabledNextButton = vi.fn()
+	setDisabledNextButton = vi.fn(),
+	topicIcons?: 'show' | 'hide'
 ) => {
 	render(
 		<LocaleContext.Provider
@@ -88,6 +89,7 @@ const renderStep = (
 					setDisabledNextButton,
 					topicEntry: {
 						topicSelection: 'multiple',
+						topicIcons,
 						mainTitle: { de: 'Was zuerst?' }
 					}
 				}}
@@ -190,4 +192,26 @@ describe('the topic screens of a registration that ticks several topics', () => 
 			expect(setDisabledNextButton).toHaveBeenLastCalledWith(false)
 		);
 	});
+
+	it.each([MultipleTopicSelection, MainTopicSelection])(
+		'shows the topic pictures unless the entry hides them (%#)',
+		async (Step) => {
+			renderStep(Step, { topicIds: [1, 2] }, vi.fn(), vi.fn(), 'show');
+			await screen.findByRole(
+				Step === MultipleTopicSelection ? 'checkbox' : 'radio',
+				{ name: /Alkohol/ }
+			);
+			expect(
+				document.querySelectorAll('.MuiAvatar-root').length
+			).toBeGreaterThan(0);
+			cleanup();
+
+			renderStep(Step, { topicIds: [1, 2] }, vi.fn(), vi.fn(), 'hide');
+			await screen.findByRole(
+				Step === MultipleTopicSelection ? 'checkbox' : 'radio',
+				{ name: /Alkohol/ }
+			);
+			expect(document.querySelector('.MuiAvatar-root')).toBeNull();
+		}
+	);
 });

@@ -179,6 +179,7 @@ export interface JourneyLink {
 /** How the registration asks the topic, for every journey of the platform. */
 export interface RegistrationTopicEntry {
 	topicSelection: 'single' | 'multiple';
+	topicIcons?: 'show' | 'hide';
 	topicsTitle?: LangMap;
 	topicsDescription?: LangMap;
 	mainTitle?: LangMap;
@@ -188,6 +189,9 @@ export interface RegistrationTopicEntry {
 export const SINGLE_TOPIC_ENTRY: RegistrationTopicEntry = {
 	topicSelection: 'single'
 };
+
+export const showsTopicIcons = (entry?: RegistrationTopicEntry) =>
+	entry?.topicIcons !== 'hide';
 
 /** What UserService answers; `journey` is null where none is stored (keep today's form). */
 export interface PublicJourney {

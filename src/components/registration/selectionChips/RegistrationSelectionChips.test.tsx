@@ -79,6 +79,34 @@ describe('RegistrationSelectionChips', () => {
 		);
 	});
 
+	it('shows the topic picture only for a chip that carries one', () => {
+		const topic = (icon?: string): RegistrationSelectionChip[] => [
+			{ key: 'topic', label: 'Alkohol', icon }
+		];
+		render(
+			<RegistrationSelectionChips
+				chips={topic('/topic.svg')}
+				placement="footer"
+				selectedPrefix="Ausgewählt"
+				emptyLabel=""
+			/>
+		);
+		expect(document.querySelector('img[src="/topic.svg"]')).not.toBeNull();
+		cleanup();
+
+		render(
+			<RegistrationSelectionChips
+				chips={topic()}
+				placement="footer"
+				selectedPrefix="Ausgewählt"
+				emptyLabel=""
+			/>
+		);
+		expect(screen.getByTitle('Alkohol')).toBeTruthy();
+		expect(document.querySelector('img')).toBeNull();
+		expect(document.querySelector('.MuiChip-avatar')).toBeNull();
+	});
+
 	it('names the chip and announces how to remove it', () => {
 		render(
 			<RegistrationSelectionChips

@@ -124,7 +124,7 @@ import {
 } from './groupInviteEntry/groupInviteEntryState';
 import { parseGroupChatInviteId } from '../groupChat/groupChatInviteLink';
 import { TemporaryJoinToggle } from './TemporaryJoinToggle';
-import { textIn } from '../journey/journeyModel';
+import { showsTopicIcons, textIn } from '../journey/journeyModel';
 import {
 	nextShownStepName,
 	successorOfVisited,
@@ -232,6 +232,7 @@ export const Registration = () => {
 		checkInJourney,
 		stepsMatchTopic,
 		multipleTopics,
+		topicEntry,
 		registrationConsultingType,
 		hasRegistrationDataError,
 		retryRegistrationData
@@ -721,6 +722,7 @@ export const Registration = () => {
 			buildRegistrationSelectionChips({
 				topicLabel: selectedTopicLabel,
 				topicIcon: selectedTopicIcon,
+				hideTopicIcon: !showsTopicIcons(topicEntry),
 				agencyName: selectedAgency?.name,
 				zipcode: mergedRegistrationData.zipcode,
 				isValidZipcode: (zipcode) =>
@@ -737,7 +739,8 @@ export const Registration = () => {
 			selectedAgency?.name,
 			selectedTopicIcon,
 			selectedTopicLabel,
-			t
+			t,
+			topicEntry
 		]
 	);
 

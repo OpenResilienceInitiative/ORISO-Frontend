@@ -6,6 +6,7 @@ import type { RegistrationSelectionChip } from './RegistrationSelectionChips';
 export interface RegistrationSelectionChipInput {
 	topicLabel?: string;
 	topicIcon?: string;
+	hideTopicIcon?: boolean;
 	agencyName?: string;
 	/** Only a valid postcode becomes a chip. */
 	zipcode?: string;
@@ -29,6 +30,7 @@ export interface RegistrationSelectionChipInput {
 export const buildRegistrationSelectionChips = ({
 	topicLabel,
 	topicIcon,
+	hideTopicIcon = false,
 	agencyName,
 	zipcode,
 	isValidZipcode,
@@ -43,7 +45,7 @@ export const buildRegistrationSelectionChips = ({
 		chips.push({
 			key: 'topic',
 			label: topicLabel,
-			icon: topicIcon,
+			icon: hideTopicIcon ? undefined : topicIcon,
 			onDelete: onClearTopic
 		});
 	} else if (agencyName) {

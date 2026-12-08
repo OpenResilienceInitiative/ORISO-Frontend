@@ -90,7 +90,10 @@ const topicWithSlug = (
 	internalIdentifier: slug
 });
 
-const renderTopicSelection = (onChange = vi.fn()) =>
+const renderTopicSelection = (
+	onChange = vi.fn(),
+	topicIcons?: 'show' | 'hide'
+) =>
 	render(
 		<LocaleContext.Provider
 			value={{
@@ -115,7 +118,8 @@ const renderTopicSelection = (onChange = vi.fn()) =>
 				<RegistrationContext.Provider
 					value={{
 						registrationData: {} as RegistrationData,
-						setDisabledNextButton: vi.fn()
+						setDisabledNextButton: vi.fn(),
+						topicEntry: { topicSelection: 'single', topicIcons }
 					}}
 				>
 					<TopicSelection
@@ -364,6 +368,49 @@ describe('TopicSelection', () => {
 		expect(
 			document.querySelector('img[src="data:image/png;base64,CCCC"]')
 		).not.toBeNull();
+	});
+
+	it('shows no category or topic picture when the entry hides them', async () => {
+		vi.stubGlobal('scrollTo', vi.fn());
+		apiGetTopicsDataMock.mockResolvedValue([
+			{ ...topic(10, 'Mietberatung'), icon: 'data:image/png;base64,BBBB' }
+		]);
+		apiGetTopicGroupsMock.mockResolvedValue({
+			data: {
+				items: [
+					{
+						id: 4,
+						name: 'Wohnen',
+						icon: 'data:image/png;base64,CCCC',
+						topicIds: [10]
+					}
+				]
+			}
+		});
+
+		renderTopicSelection(vi.fn(), 'show');
+		fireEvent.click(await screen.findByText('Wohnen'));
+		await screen.findByText('Mietberatung');
+		expect(document.querySelectorAll('.MuiAvatar-root')).toHaveLength(2);
+		cleanup();
+
+		renderTopicSelection(vi.fn(), 'hide');
+		fireEvent.click(await screen.findByText('Wohnen'));
+		await screen.findByText('Mietberatung');
+		expect(document.querySelector('.MuiAvatar-root')).toBeNull();
+		expect(document.querySelector('img')).toBeNull();
+	});
+
+	it('shows no topic picture in the list when the entry hides them', async () => {
+		apiGetTopicsDataMock.mockResolvedValue([
+			topic(1, 'Alkohol'),
+			topic(2, 'Cannabis')
+		]);
+		apiGetTopicGroupsMock.mockResolvedValue({ data: { items: [] } });
+
+		renderTopicSelection(vi.fn(), 'hide');
+		await screen.findByRole('radio', { name: /Alkohol/ });
+		expect(document.querySelector('.MuiAvatar-root')).toBeNull();
 	});
 
 	it('picks a topic row together with the picture it shows there', async () => {
