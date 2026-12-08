@@ -391,6 +391,32 @@ export const TurnedDown: Story = {
 	}
 };
 
+/**
+ * B14 (Frank, 8 Dec 2026): a refusal is never a dead end. "Nachricht
+ * hinterlassen" closes the window and leaves the person in this
+ * conversation, where the counsellor answers.
+ */
+export const TurnedDownLeaveMessage: Story = {
+	name: '3b · … turned down → "Nachricht hinterlassen" closes into the chat, no call (B14)',
+	globals: desktop1440Globals,
+	beforeEach: () => setUp({ api: { knockAnswers: ['PENDING', 'DECLINED'] } }),
+	play: async ({ canvasElement }) => {
+		const body = page(canvasElement);
+		await checkThenJoin(canvasElement);
+		const leave = await body.findByRole(
+			'button',
+			{ name: 'Nachricht hinterlassen' },
+			{ timeout: 5000 }
+		);
+		await expect(body.getByTestId('knock-wait-close')).toBeVisible();
+		await userEvent.click(leave);
+		await waitFor(() =>
+			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
+		);
+		await expect(joinCalls()).toHaveLength(0);
+	}
+};
+
 export const StopWaiting: Story = {
 	name: '4 · "Nicht mehr warten" withdraws and turns the button back; the call message stays',
 	globals: phone390Globals,

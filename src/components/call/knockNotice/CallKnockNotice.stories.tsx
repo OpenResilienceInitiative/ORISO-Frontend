@@ -10,6 +10,7 @@ import {
 	FakeCallKnockTransport
 } from './fakeCallKnockTransport';
 import type { CallKnock } from './callKnockModel';
+import { forgetKnockDeclines } from '../knockFallback/knockFallback';
 import {
 	desktop1440Globals,
 	phone390Globals
@@ -55,6 +56,8 @@ interface KnockStoryProps {
 	playSound: () => void;
 	/** Lets a play function reach the fake to assert the decisions. */
 	onTransport?: (transport: FakeCallKnockTransport) => void;
+	/** The signed-in counsellor whose "Ablehnen" this device remembers (B14). */
+	account?: string;
 }
 
 /**
@@ -65,7 +68,8 @@ const KnockStory = ({
 	knocks,
 	minimised = false,
 	playSound,
-	onTransport
+	onTransport,
+	account
 }: KnockStoryProps) => {
 	const transport = useMemo(() => {
 		const created = createFakeCallKnockTransport(knocks, ROOMS);
@@ -80,6 +84,7 @@ const KnockStory = ({
 			transport={transport}
 			scope={SCOPE}
 			playSound={playSound}
+			account={account}
 		/>
 	);
 	return (
@@ -265,6 +270,49 @@ export const LetInWithOneClick: Story = {
 			expect(canvas.queryByTestId('call-knock-notice')).toBeNull()
 		);
 		await expect(transports.get(ONE)?.decisions).toEqual(['admit:1']);
+	}
+};
+
+/**
+ * B14 (Frank, 8 Dec 2026): many people knock again right after "Ablehnen".
+ * The counsellor hears one ring per person, not one per retry: the same
+ * conversation knocking again within ten minutes is shown, but silently —
+ * no chime, no reminder after a minute — and the notice says so.
+ */
+const AGAIN: CallKnock[] = [knock(4, 'sonnenblume-27')];
+export const KnocksAgainRightAfterDecline: Story = {
+	name: 'Knocks again right after "Ablehnen" — no sound (B14)',
+	globals: desktop1440Globals,
+	args: {
+		knocks: ONE,
+		account: '@berater-storybook:oriso',
+		onTransport: (transport) => transports.set(AGAIN, transport)
+	},
+	beforeEach: () => {
+		forgetKnockDeclines();
+		return () => forgetKnockDeclines();
+	},
+	play: async ({ args, canvas }) => {
+		const notice = await canvas.findByTestId('call-knock-notice');
+		await expect(args.playSound).toHaveBeenCalledTimes(1);
+		await userEvent.click(within(notice).getByTestId('call-knock-decline'));
+		await waitFor(() =>
+			expect(canvas.queryByTestId('call-knock-notice')).toBeNull()
+		);
+
+		// The same person, a few seconds later.
+		transports.get(AGAIN)?.setPending(AGAIN);
+		const again = await canvas.findByTestId('call-knock-notice');
+		await expect(
+			within(again).getByTestId('call-knock-waiting')
+		).toHaveTextContent(i18n.t('calls.knock.quietAgain'));
+		await expect(args.playSound).toHaveBeenCalledTimes(1);
+		// Still one click to let them in.
+		await expect(
+			within(again).getByRole('button', {
+				name: i18n.t('calls.knock.admit')
+			})
+		).toBeVisible();
 	}
 };
 

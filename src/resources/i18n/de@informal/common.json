@@ -3626,6 +3626,7 @@
 		},
 		"declined": {
 			"descriptionCall": "Deine Beratung kann dich im Moment nicht reinlassen. Versuch es später noch einmal oder schreib eine Nachricht.",
+			"descriptionCallMessage": "Deine Beratung kann gerade nicht sprechen. Hinterlass eine Nachricht – sie antwortet dir im Chat, sobald sie kann.",
 			"descriptionGroup": "Die Gruppenleitung kann dich im Moment nicht reinlassen. Versuch es später noch einmal."
 		},
 		"devices": {
@@ -3636,6 +3637,10 @@
 			"descriptionCheck": "Deine Einstellung gilt, wenn du in dieser Gruppe einem Gespräch beitrittst. Die Vorschau siehst nur du.",
 			"knocking": "Anfrage gesendet, bitte warte …",
 			"notApplied": "Deine Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfe beide im Anruf."
+		},
+		"offer": {
+			"unanswered": "Niemand nimmt gerade ab. Du kannst eine Nachricht hinterlassen – deine Beratung antwortet dir im Chat.",
+			"quiet": "Deine Beratung kann gerade nicht sprechen. Hinterlass lieber eine Nachricht – sie antwortet dir im Chat, sobald sie kann."
 		}
 	},
 	"furtherCounselling": {

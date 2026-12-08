@@ -49,6 +49,11 @@
 		}
 	}
 
+	/* B14: the offer under the status line, centred like it. */
+	.knockWaitDialog__offer {
+		text-align: center;
+	}
+
 	.knockWaitDialog__alert {
 		margin: 0;
 		color: var(--m3-error, #cc0000);

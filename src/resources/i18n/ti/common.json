@@ -8040,6 +8040,7 @@
 			"waitingFor_other": "ን{{count}} ደቓይቕ ይጽበ ኣሎ",
 			"waitingFor": "ን{{count}} ደቓይቕ ይጽበ ኣሎ",
 			"justArrived": "ሕጂ በጺሑ",
+			"quietAgain": "እንደገና ይኳሕኹሕ ኣሎ · ብዘይ ድምጺ",
 			"admit": "ኣእቱ",
 			"startAndAdmit": "ጻውዒት ጀምር እሞ ኣእቱ",
 			"decline": "ኣይትቐበል",
@@ -8331,9 +8332,15 @@
 		"declined": {
 			"title": "ሕጂ ኣይከኣልን",
 			"descriptionCall": "ኣማኻሪኹም ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ ወይ መልእኽቲ ጸሓፉ።",
+			"descriptionCallMessage": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን። መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።",
 			"descriptionGroup": "መራሒ ጉጅለ ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ።"
 		},
 		"knockAgain": "እንደገና ኳሕኳሕ በል",
+		"leaveMessage": "መልእኽቲ ግደፉ",
+		"offer": {
+			"unanswered": "ሕጂ ዝምልስ የለን። መልእኽቲ ክትገድፉ ትኽእሉ ኢኹም – ኣማኻሪኹም ኣብ ቻት ክምልሰልኩም እዩ።",
+			"quiet": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን። መልእኽቲ ግደፉ – ከም ዝኸኣለ ኣብ ቻት ክምልሰልኩም እዩ።"
+		},
 		"devices": {
 			"camera": "ካሜራ",
 			"microphone": "ማይክሮፎን",

@@ -8056,6 +8056,7 @@
 			"waitingFor_other": "wartet seit {{count}} Min.",
 			"waitingFor": "wartet seit {{count}} Min.",
 			"justArrived": "ist gerade angekommen",
+			"quietAgain": "klopft erneut an · ohne Ton",
 			"admit": "Einlassen",
 			"startAndAdmit": "Anruf starten und einlassen",
 			"decline": "Ablehnen",
@@ -8347,9 +8348,15 @@
 		"declined": {
 			"title": "Gerade geht es nicht",
 			"descriptionCall": "Ihre Beratung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal oder schreiben Sie eine Nachricht.",
+			"descriptionCallMessage": "Ihre Beratung kann gerade nicht sprechen. Hinterlassen Sie eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann.",
 			"descriptionGroup": "Die Gruppenleitung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal."
 		},
 		"knockAgain": "Erneut anklopfen",
+		"leaveMessage": "Nachricht hinterlassen",
+		"offer": {
+			"unanswered": "Niemand nimmt gerade ab. Sie können eine Nachricht hinterlassen – Ihre Beratung antwortet Ihnen im Chat.",
+			"quiet": "Ihre Beratung kann gerade nicht sprechen. Hinterlassen Sie lieber eine Nachricht – sie antwortet Ihnen im Chat, sobald sie kann."
+		},
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",

@@ -7981,6 +7981,7 @@
 			"waitingFor_other": "waiting for {{count}} min",
 			"waitingFor": "waiting for {{count}} min",
 			"justArrived": "just arrived",
+			"quietAgain": "is knocking again · no sound",
 			"admit": "Let in",
 			"startAndAdmit": "Start call and let in",
 			"decline": "Decline",
@@ -8272,9 +8273,15 @@
 		"declined": {
 			"title": "Not right now",
 			"descriptionCall": "Your counsellor cannot let you in at the moment. Try again later or send a message.",
+			"descriptionCallMessage": "Your counsellor cannot talk right now. Leave a message – they will reply in the chat as soon as they can.",
 			"descriptionGroup": "The group lead cannot let you in at the moment. Try again later."
 		},
 		"knockAgain": "Knock again",
+		"leaveMessage": "Leave a message",
+		"offer": {
+			"unanswered": "Nobody is answering right now. You can leave a message – your counsellor will reply in the chat.",
+			"quiet": "Your counsellor cannot talk right now. Better leave a message – they will reply in the chat as soon as they can."
+		},
 		"devices": {
 			"camera": "Camera",
 			"microphone": "Microphone",

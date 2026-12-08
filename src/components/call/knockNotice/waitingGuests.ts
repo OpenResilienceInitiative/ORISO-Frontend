@@ -1,4 +1,5 @@
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
+import { isQuietAfterDecline } from '../knockFallback/knockFallback';
 
 /** UserService `EventNotificationService.CALL_KNOCK_REQUESTED_EVENT`. */
 export const CALL_KNOCK_REQUESTED = 'call.knock.requested';
@@ -20,7 +21,9 @@ export interface WaitingConversation {
 	path: string | null;
 }
 
-const sessionIdOf = (item: NotificationFeedItem): number | null => {
+const sessionIdOf = (
+	item: Pick<NotificationFeedItem, 'params' | 'sourceSessionId'>
+): number | null => {
 	const params = item.params as Record<string, unknown> | undefined;
 	const raw = params?.sessionId ?? item.sourceSessionId;
 	const id = typeof raw === 'number' ? raw : Number(raw);
@@ -61,3 +64,20 @@ export const waitingConversations = (
 		.sort((left, right) => left.at - right.at)
 		.map(({ at: _at, ...conversation }) => conversation);
 };
+
+/**
+ * B14: a knock entry for a conversation this account declined a moment ago.
+ * The knock notice still shows the person; the feed neither rings nor
+ * raises an OS banner for it, so the counsellor hears one ring per person
+ * and not one per retry.
+ */
+export const isQuietRepeatKnock = (
+	item: Pick<
+		NotificationFeedItem,
+		'eventType' | 'params' | 'sourceSessionId'
+	>,
+	account: string | null | undefined,
+	nowMs = Date.now()
+): boolean =>
+	item.eventType === CALL_KNOCK_REQUESTED &&
+	isQuietAfterDecline(account, sessionIdOf(item), nowMs);

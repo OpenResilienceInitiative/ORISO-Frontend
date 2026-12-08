@@ -520,6 +520,109 @@ export const CallDeclinedClose: Story = {
 	}
 };
 
+/* ---------- B14: never a dead end — "Nachricht hinterlassen" ---------- */
+
+/** The main button of the dialog: filled, the one to press. */
+const leaveMessageButton = (canvasElement: HTMLElement) =>
+	page(canvasElement).findByRole('button', {
+		name: 'Nachricht hinterlassen'
+	});
+
+export const CallDeclinedLeaveMessage: Story = {
+	name: 'Call · declined → leave a message (B14)',
+	globals: desktop1440Globals,
+	args: { ...call, initialPhase: 'declined', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', { name: 'Gerade geht es nicht' })
+		);
+		// Said in the dialog's description, which is what it announces.
+		await expect(
+			await p.findByRole('dialog', {
+				description: /Ihre Beratung kann gerade nicht sprechen/
+			})
+		).toBeVisible();
+		const leave = await leaveMessageButton(canvasElement);
+		// The message is the way forward; knocking again stays possible.
+		await expect(leave).toHaveClass('m3Dialog__action--primary');
+		await expect(p.getByTestId('knock-wait-again')).not.toHaveClass(
+			'm3Dialog__action--primary'
+		);
+		await userEvent.click(leave);
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		await expect(args.onKnockAgain).not.toHaveBeenCalled();
+	}
+};
+
+export const CallDeclinedLeaveMessagePhone: Story = {
+	name: 'Call · declined → leave a message (B14) · phone 390',
+	globals: phone390Globals,
+	args: { ...call, initialPhase: 'declined', onLeaveMessage: fn() },
+	play: async ({ canvasElement }) => {
+		await expectVisible(await leaveMessageButton(canvasElement));
+		await expectBottomSheet(canvasElement);
+		await expectFitsViewport(canvasElement);
+	}
+};
+
+export const CallWaitingUnansweredLeaveMessage: Story = {
+	name: 'Call · nobody answers for a minute → leave a message (B14)',
+	globals: desktop1440Globals,
+	parameters: textOnThePicture,
+	args: { ...call, messageOffer: 'unanswered', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		// Still waiting: the knock is out and the host can still let them in.
+		await expect(
+			await p.findByTestId('knock-wait-status')
+		).toHaveTextContent('Ihre Beratung sieht, dass Sie warten');
+		const offer = p.getByTestId('knock-wait-offer');
+		await expectVisible(offer);
+		await expect(offer).toHaveTextContent(/Niemand nimmt gerade ab/);
+		// A screen reader hears the offer with the status.
+		await expect(p.getByRole('status')).toHaveTextContent(
+			/Niemand nimmt gerade ab/
+		);
+		await userEvent.click(await leaveMessageButton(canvasElement));
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		// The host withdraws the knock; the dialog does not decide that.
+		await expect(args.onCancel).not.toHaveBeenCalled();
+		await expectFitsViewport(canvasElement);
+	}
+};
+
+export const CallWaitingQuietLeaveMessage: Story = {
+	name: 'Call · knocked again right after a decline (B14)',
+	globals: desktop1440Globals,
+	parameters: textOnThePicture,
+	args: { ...call, messageOffer: 'quiet', onLeaveMessage: fn() },
+	play: async ({ canvasElement }) => {
+		const p = page(canvasElement);
+		const offer = await p.findByTestId('knock-wait-offer');
+		await expectVisible(offer);
+		await expect(offer).toHaveTextContent(
+			/Ihre Beratung kann gerade nicht sprechen/
+		);
+		await expectVisible(await leaveMessageButton(canvasElement));
+		await expect(p.getByTestId('knock-wait-cancel')).toBeEnabled();
+	}
+};
+
+export const CallWaitingNoOfferYet: Story = {
+	name: 'Call · waiting, first minute: no offer yet (B14)',
+	globals: desktop1440Globals,
+	parameters: textOnThePicture,
+	args: { ...call, messageOffer: null, onLeaveMessage: fn() },
+	play: async ({ canvasElement }) => {
+		const p = page(canvasElement);
+		await p.findByTestId('knock-wait-status');
+		await expect(
+			p.queryByRole('button', { name: 'Nachricht hinterlassen' })
+		).toBeNull();
+	}
+};
+
 /** The live region: one node for the dialog's whole life. */
 const liveRegion = (canvasElement: HTMLElement) =>
 	page(canvasElement).findByRole('status');

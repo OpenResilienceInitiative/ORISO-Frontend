@@ -37,6 +37,7 @@ export type EnterWaitingGuestCall = (
 ) => Promise<boolean>;
 
 interface ConversationKnocksProps {
+	account?: string | null;
 	conversation: WaitingConversation;
 	onEnterCall: EnterWaitingGuestCall;
 	transport: CallKnockTransport;
@@ -52,6 +53,7 @@ interface ConversationKnocksProps {
  * waiting and stays in the notice.
  */
 const ConversationKnocks = ({
+	account,
 	conversation,
 	onEnterCall,
 	transport,
@@ -62,6 +64,7 @@ const ConversationKnocks = ({
 		enabled: true,
 		scope: { sessionId: conversation.sessionId },
 		transport,
+		account,
 		...(playSound ? { playSound } : {})
 	});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
@@ -104,6 +107,8 @@ const useNoCallInProgress = () => {
 };
 
 export interface WaitingGuestNoticeProps {
+	/** The signed-in counsellor: "Ablehnen" quiets a repeat knock (B14). */
+	account?: string | null;
 	/** Conversations with a knock entry: where each opens and calls. */
 	conversations: WaitingConversation[];
 	/** Starts the call of the conversation and opens it. */
@@ -118,6 +123,7 @@ export interface WaitingGuestNoticeProps {
  * person waiting longest. One conversation at a time: a call takes one.
  */
 export const WaitingGuestNotice = ({
+	account,
 	conversations,
 	onEnterCall,
 	transport = httpCallKnockTransport,
@@ -147,6 +153,7 @@ export const WaitingGuestNotice = ({
 	return (
 		<ConversationKnocks
 			key={shown.sessionId}
+			account={account}
 			conversation={shown}
 			onEnterCall={onEnterCall}
 			transport={transport}

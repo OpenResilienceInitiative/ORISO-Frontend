@@ -222,7 +222,10 @@ export const CallKnockNotice = ({
 	/* Anybody waiting a minute reminds the host once: a soft knock (#2237). */
 	const dueIds = people
 		.filter(
-			(p) => (waitedMs(p.requestedAt, now) ?? 0) >= KNOCK_NUDGE_AFTER_MS
+			(p) =>
+				// B14: a repeat knock right after "Ablehnen" stays silent.
+				!p.quiet &&
+				(waitedMs(p.requestedAt, now) ?? 0) >= KNOCK_NUDGE_AFTER_MS
 		)
 		.map((p) => p.id)
 		.join(',');
@@ -340,13 +343,15 @@ export const CallKnockNotice = ({
 							m: 0
 						}}
 					>
-						{waited === null
-							? t('calls.knock.wantsIn')
-							: waited < KNOCK_NUDGE_AFTER_MS
-								? t('calls.knock.justArrived')
-								: t('calls.knock.waitingFor', {
-										count: Math.floor(waited / 60_000)
-									})}
+						{current.quiet
+							? t('calls.knock.quietAgain')
+							: waited === null
+								? t('calls.knock.wantsIn')
+								: waited < KNOCK_NUDGE_AFTER_MS
+									? t('calls.knock.justArrived')
+									: t('calls.knock.waitingFor', {
+											count: Math.floor(waited / 60_000)
+										})}
 					</Typography>
 				</Box>
 				{several && (

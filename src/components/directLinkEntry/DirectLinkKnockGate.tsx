@@ -330,6 +330,13 @@ export const DirectLinkKnock = ({
 			   device the refusal offers only "Schließen" (FE#1893). */
 			onKnockAgain={knock.token ? state.knockAgain : undefined}
 			onClose={state.close}
+			/* B14: never a dead end. A refusal offers the message by its
+			   phase; while waiting it shows after a minute, or at once
+			   right after a refusal. */
+			onLeaveMessage={state.leaveMessage}
+			messageOffer={
+				state.messageOffer === 'declined' ? null : state.messageOffer
+			}
 		/>
 	);
 };

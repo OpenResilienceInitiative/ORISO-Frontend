@@ -7,6 +7,7 @@ import {
 	SnackbarStack
 } from '../../m3Snackbar/snackbarStack';
 import { playEventSound } from '../../../utils/notificationSettings/soundPlayback';
+import { recordKnockRing } from '../../../utils/observability/knockFallbackTracker';
 import {
 	CallKnock,
 	CallKnockScope,
@@ -19,6 +20,11 @@ import {
 	CallKnockTransport,
 	httpCallKnockTransport
 } from './callKnockTransport';
+import {
+	isQuietAfterDecline,
+	rememberKnockDecline,
+	signedInAccount
+} from '../knockFallback/knockFallback';
 
 /** A short, quiet chime — the counsellor is talking to somebody. */
 export const playKnockSound = (): void => playEventSound('chime', 0.6);
@@ -39,6 +45,13 @@ export interface UseCallKnocksOptions {
 	playSound?: () => void;
 	/** Where a failed decision is reported. */
 	snackbarStack?: SnackbarStack;
+	/**
+	 * The signed-in counsellor (default: the signed-in Matrix account).
+	 * "Ablehnen" is remembered for it on this device, and the same
+	 * conversation knocking again within the quiet time arrives without
+	 * sound (B14). Without any account every knock rings, as before.
+	 */
+	account?: string | null;
 }
 
 export interface CallKnocksState {
@@ -61,7 +74,8 @@ export const useCallKnocks = ({
 	scope,
 	transport = httpCallKnockTransport,
 	playSound = playKnockSound,
-	snackbarStack = appSnackbarStack
+	snackbarStack = appSnackbarStack,
+	account = null
 }: UseCallKnocksOptions): CallKnocksState => {
 	const { t } = useTranslation();
 	const [knocks, setKnocks] = useState<CallKnock[]>([]);
@@ -72,6 +86,14 @@ export const useCallKnocks = ({
 	const known = useRef<Set<number>>(new Set());
 	const playRef = useRef(playSound);
 	playRef.current = playSound;
+	const accountRef = useRef(account);
+	accountRef.current = account;
+	const who = () => accountRef.current ?? signedInAccount();
+	const quiet = useCallback(
+		(knock: CallKnock) => isQuietAfterDecline(who(), knock.sessionId),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- reads refs
+		[]
+	);
 
 	// The scope object may be new on every render; its query is what counts.
 	const scopeKey = scope ? scopeQuery(scope) : null;
@@ -84,11 +106,19 @@ export const useCallKnocks = ({
 		const current = scopeRef.current;
 		if (!enabled || !current) return undefined;
 		return transport.watchPending(current, (next) => {
-			if (newKnockIds(known.current, next).length > 0) playRef.current();
+			const arrived = next.filter((k) =>
+				newKnockIds(known.current, next).includes(k.id)
+			);
+			// B14: somebody knocking again right after "Ablehnen" does not ring.
+			const silent = arrived.map(quiet);
+			silent.forEach((afterDecline) =>
+				recordKnockRing({ afterDecline, audible: !afterDecline })
+			);
+			if (silent.includes(false)) playRef.current();
 			known.current = new Set(next.map((k) => k.id));
 			setKnocks(next);
 		});
-	}, [enabled, scopeKey, transport]);
+	}, [enabled, scopeKey, transport, quiet]);
 
 	const failed = useCallback(() => {
 		const message = t('groupChat.joinRequest.failed');
@@ -139,7 +169,16 @@ export const useCallKnocks = ({
 		[decide, transport]
 	);
 	const decline = useCallback(
-		(knockId: number) => decide(knockId, () => transport.decline(knockId)),
+		(knockId: number) => {
+			const sessionId = knocksRef.current.find(
+				(k) => k.id === knockId
+			)?.sessionId;
+			return decide(knockId, async () => {
+				await transport.decline(knockId);
+				rememberKnockDecline(who(), sessionId);
+			});
+		},
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
 		[decide, transport]
 	);
 	const admitAll = useCallback(async () => {
@@ -156,9 +195,10 @@ export const useCallKnocks = ({
 				name: knockerName(k),
 				medium: k.medium,
 				requestedAt: k.requestedAt,
-				avatarId: k.avatarId ?? null
+				avatarId: k.avatarId ?? null,
+				quiet: quiet(k)
 			})),
-		[knocks]
+		[knocks, quiet]
 	);
 
 	return { people, busy, admit, decline, admitAll };

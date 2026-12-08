@@ -8066,6 +8066,7 @@
 			"waitingFor_other": "{{count}} dk'dır bekliyor",
 			"waitingFor": "{{count}} dk'dır bekliyor",
 			"justArrived": "az önce geldi",
+			"quietAgain": "yeniden kapıyı çalıyor · sessiz",
 			"admit": "İçeri al",
 			"startAndAdmit": "Aramayı başlat ve içeri al",
 			"decline": "Reddet",
@@ -8357,9 +8358,15 @@
 		"declined": {
 			"title": "Şu anda olmuyor",
 			"descriptionCall": "Danışmanınız sizi şu anda içeri alamıyor. Daha sonra tekrar deneyin veya bir mesaj yazın.",
+			"descriptionCallMessage": "Danışmanınız şu anda konuşamıyor. Bir mesaj bırakın – size en kısa sürede sohbette yanıt verecek.",
 			"descriptionGroup": "Grup yöneticisi sizi şu anda içeri alamıyor. Daha sonra tekrar deneyin."
 		},
 		"knockAgain": "Tekrar kapıyı çal",
+		"leaveMessage": "Mesaj bırak",
+		"offer": {
+			"unanswered": "Şu anda kimse yanıt vermiyor. Bir mesaj bırakabilirsiniz – danışmanınız size sohbette yanıt verecek.",
+			"quiet": "Danışmanınız şu anda konuşamıyor. En iyisi bir mesaj bırakın – size en kısa sürede sohbette yanıt verecek."
+		},
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",

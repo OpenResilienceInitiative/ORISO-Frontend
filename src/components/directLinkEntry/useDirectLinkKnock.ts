@@ -17,18 +17,37 @@ import {
 	pendingKnockFrom,
 	rememberPendingKnock
 } from './directLinkEntryFlow';
+import {
+	isQuietAfterDecline,
+	KNOCK_UNANSWERED_AFTER_MS,
+	MessageOffer,
+	messageOffer as offerFor,
+	rememberKnockDecline,
+	signedInAccount
+} from '../call/knockFallback/knockFallback';
+import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
+import {
+	recordKnockFallbackChosen,
+	recordKnockFallbackOffered
+} from '../../utils/observability/knockFallbackTracker';
 
 export interface DirectLinkKnockDeps {
 	getKnock: typeof apiGetOwnCallKnock;
 	cancelKnock: typeof apiCancelOwnCallKnock;
 	/** "Erneut anklopfen" opens the link again, which knocks anew. */
 	start: typeof apiStartDirectLinkConversation;
+	/** Whose refusal this device remembers (B14): the signed-in account. */
+	account: () => string | null;
+	/** "Nachricht hinterlassen": the cursor goes into the conversation. */
+	focusComposer: () => boolean;
 }
 
 const DEFAULT_DEPS: DirectLinkKnockDeps = {
 	getKnock: apiGetOwnCallKnock,
 	cancelKnock: apiCancelOwnCallKnock,
-	start: apiStartDirectLinkConversation
+	start: apiStartDirectLinkConversation,
+	account: signedInAccount,
+	focusComposer: focusChatComposer
 };
 
 /** The dialog polls; the counsellor's answer usually comes within seconds. */
@@ -56,6 +75,18 @@ export interface DirectLinkKnockState {
 	cancel: () => void;
 	knockAgain: () => void;
 	close: () => void;
+	/**
+	 * B14: why the dialog offers "Nachricht hinterlassen" now — after a
+	 * refusal, after a minute without an answer, or at once when the person
+	 * knocks again right after a refusal. `null`: not (yet).
+	 */
+	messageOffer: MessageOffer;
+	/**
+	 * "Nachricht hinterlassen": withdraws a knock that still waits, closes
+	 * the dialog and puts the cursor into the person's own conversation with
+	 * the counsellor, which the dialog sits over.
+	 */
+	leaveMessage: () => void;
 }
 
 /**
@@ -69,7 +100,10 @@ export const useDirectLinkKnock = (
 	deps: Partial<DirectLinkKnockDeps> = {},
 	pollMs = KNOCK_POLL_MS
 ): DirectLinkKnockState => {
-	const { getKnock, cancelKnock, start } = { ...DEFAULT_DEPS, ...deps };
+	const { getKnock, cancelKnock, start, account, focusComposer } = {
+		...DEFAULT_DEPS,
+		...deps
+	};
 	const [current, setCurrent] = useState(knock);
 	const [phase, setPhase] = useState<KnockWaitPhase>(() =>
 		phaseForKnockStatus(knock.status)
@@ -78,6 +112,27 @@ export const useDirectLinkKnock = (
 	const [inactive, setInactive] = useState(false);
 	const [paused, setPaused] = useState(false);
 	const knockingAgain = useRef(false);
+	/* B14: when this knock went out, and whether it follows a refusal that
+	   this device saw a moment ago (then the counsellor hears it silently). */
+	const [knockedAt, setKnockedAt] = useState(() => Date.now());
+	const [quiet, setQuiet] = useState(() =>
+		isQuietAfterDecline(account(), knock.sessionId)
+	);
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		if (phase !== 'waiting' || gone) return;
+		const left = knockedAt + KNOCK_UNANSWERED_AFTER_MS - Date.now();
+		if (left <= 0) return;
+		const timer = window.setTimeout(() => setNow(Date.now()), left);
+		return () => window.clearTimeout(timer);
+	}, [gone, knockedAt, phase]);
+	/* The refusal is remembered here too, so knocking again right after it
+	   says at once that the counsellor cannot talk now. */
+	useEffect(() => {
+		if (phase === 'declined')
+			rememberKnockDecline(account(), knock.sessionId);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- per refusal
+	}, [phase]);
 
 	useEffect(() => {
 		if (phase !== 'waiting' || gone) return;
@@ -156,6 +211,9 @@ export const useDirectLinkKnock = (
 				};
 				rememberPendingKnock(next);
 				setCurrent(next);
+				setKnockedAt(Date.now());
+				setNow(Date.now());
+				setQuiet(isQuietAfterDecline(account(), next.sessionId));
 				setPhase((now) => {
 					const waiting = nextKnockWaitPhase(now, 'knockAgain');
 					return next.status === 'ADMITTED'
@@ -174,7 +232,37 @@ export const useDirectLinkKnock = (
 			.finally(() => {
 				knockingAgain.current = false;
 			});
-	}, [close, current.joinCall, current.joinExisting, current.token, start]);
+	}, [
+		account,
+		close,
+		current.joinCall,
+		current.joinExisting,
+		current.token,
+		start
+	]);
+
+	const offer = offerFor({
+		phase,
+		waitedMs: gone ? null : now - knockedAt,
+		quiet
+	});
+	/* Measured once per knock and reason, however often this renders. */
+	const offered = useRef(new Set<string>());
+	useEffect(() => {
+		if (!offer) return;
+		const key = `${current.knockId}:${offer}`;
+		if (offered.current.has(key)) return;
+		offered.current.add(key);
+		recordKnockFallbackOffered(offer);
+	}, [current.knockId, offer]);
+
+	const leaveMessage = useCallback(() => {
+		if (offer) recordKnockFallbackChosen(offer);
+		if (phase === 'waiting') cancel();
+		else close();
+		/* After the dialog has gone, so the focus is not trapped in it. */
+		window.setTimeout(() => focusComposer(), 0);
+	}, [cancel, close, focusComposer, offer, phase]);
 
 	return {
 		knockId: current.knockId,
@@ -184,6 +272,8 @@ export const useDirectLinkKnock = (
 		paused,
 		cancel,
 		knockAgain,
-		close
+		close,
+		messageOffer: offer,
+		leaveMessage
 	};
 };

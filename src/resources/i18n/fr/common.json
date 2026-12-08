@@ -8066,6 +8066,7 @@
 			"waitingFor_other": "attend depuis {{count}} min",
 			"waitingFor": "attend depuis {{count}} min",
 			"justArrived": "vient d’arriver",
+			"quietAgain": "frappe à nouveau · sans son",
 			"admit": "Laisser entrer",
 			"startAndAdmit": "Démarrer l’appel et laisser entrer",
 			"decline": "Refuser",
@@ -8357,9 +8358,15 @@
 		"declined": {
 			"title": "Pas pour le moment",
 			"descriptionCall": "Votre conseiller ne peut pas vous admettre pour le moment. Réessayez plus tard ou envoyez un message.",
+			"descriptionCallMessage": "Votre conseiller ne peut pas parler pour le moment. Laissez un message – il vous répondra dans le chat dès que possible.",
 			"descriptionGroup": "L'animation du groupe ne peut pas vous admettre pour le moment. Réessayez plus tard."
 		},
 		"knockAgain": "Frapper à nouveau",
+		"leaveMessage": "Laisser un message",
+		"offer": {
+			"unanswered": "Personne ne répond pour le moment. Vous pouvez laisser un message – votre conseiller vous répondra dans le chat.",
+			"quiet": "Votre conseiller ne peut pas parler pour le moment. Laissez plutôt un message – il vous répondra dans le chat dès que possible."
+		},
 		"devices": {
 			"camera": "Caméra",
 			"microphone": "Micro",

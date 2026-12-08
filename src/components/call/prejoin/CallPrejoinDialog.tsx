@@ -114,7 +114,9 @@ const KnockWatch = ({
 		paused,
 		cancel,
 		knockAgain,
-		close
+		close,
+		messageOffer,
+		leaveMessage
 	} = useDirectLinkKnock(knock, deps, pollMs);
 	useEffect(
 		() =>
@@ -126,7 +128,9 @@ const KnockWatch = ({
 				paused,
 				cancel,
 				knockAgain,
-				close
+				close,
+				messageOffer,
+				leaveMessage
 			}),
 		[
 			onState,
@@ -137,7 +141,9 @@ const KnockWatch = ({
 			paused,
 			cancel,
 			knockAgain,
-			close
+			close,
+			messageOffer,
+			leaveMessage
 		]
 	);
 	return null;
@@ -379,6 +385,16 @@ export const CallPrejoinDialog = ({
 				   device the refusal offers only "Schließen" (FE#1893). */
 				onKnockAgain={
 					knock?.token ? () => knockState?.knockAgain() : undefined
+				}
+				/* B14: a refusal offers "Nachricht hinterlassen" — into the
+				   conversation this call message sits in. */
+				onLeaveMessage={
+					knockState
+						? () => {
+								knockState.leaveMessage();
+								onClose();
+							}
+						: undefined
 				}
 				sheet={sheet}
 			/>

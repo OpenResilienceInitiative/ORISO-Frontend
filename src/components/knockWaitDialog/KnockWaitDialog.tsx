@@ -85,6 +85,19 @@ export interface KnockWaitDialogProps {
 	 * stories may force either.
 	 */
 	sheet?: boolean;
+	/**
+	 * Call variant, `waiting` only (B14): why "Nachricht hinterlassen" is
+	 * offered while the knock is still out — `unanswered` after a minute,
+	 * `quiet` when the person knocks again right after a decline. The host
+	 * decides with `messageOffer` from `knockFallback`.
+	 */
+	messageOffer?: 'unanswered' | 'quiet' | null;
+	/**
+	 * Call variant (B14): "Nachricht hinterlassen". Given, a refusal offers
+	 * it as the main button, and `messageOffer` offers it while waiting. The
+	 * host withdraws a pending knock and opens the conversation's composer.
+	 */
+	onLeaveMessage?: () => void;
 }
 
 const HERO: Partial<Record<KnockWaitPhase, ReactNode>> = {
@@ -125,7 +138,9 @@ export const KnockWaitDialog = ({
 	onRetry,
 	knocking = false,
 	joining = false,
-	sheet
+	sheet,
+	messageOffer = null,
+	onLeaveMessage
 }: KnockWaitDialogProps) => {
 	const { t } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
@@ -184,6 +199,21 @@ export const KnockWaitDialog = ({
 				testId: 'knock-wait-again'
 			}
 		: null;
+
+	/* B14: the way forward when nobody can talk now. Call variant only. */
+	const leaveMessage: M3DialogAction | null =
+		isCall && onLeaveMessage
+			? {
+					label: t('knockWait.leaveMessage'),
+					onClick: onLeaveMessage,
+					primary: true,
+					testId: 'knock-wait-leave-message'
+				}
+			: null;
+	const offer =
+		leaveMessage && messageOffer
+			? t(`knockWait.offer.${messageOffer}`)
+			: '';
 
 	let title: ReactNode;
 	let description: ReactNode;
@@ -302,6 +332,14 @@ export const KnockWaitDialog = ({
 				<>
 					{isCall && media && <CallDeviceCheck {...media} />}
 					<Status text={announcement} />
+					{offer && (
+						<p
+							className="knockWaitDialog__sentence knockWaitDialog__offer"
+							data-testid="knock-wait-offer"
+						>
+							{offer}
+						</p>
+					)}
 					{!isCall && openUntil && (
 						<p className="knockWaitDialog__quiet">
 							{t('knockWait.waiting.openUntil', {
@@ -325,8 +363,10 @@ export const KnockWaitDialog = ({
 					label: t('knockWait.waiting.cancel'),
 					onClick: onCancel,
 					testId: 'knock-wait-cancel'
-				}
+				},
+				...(offer && leaveMessage ? [leaveMessage] : [])
 			];
+			if (offer) announcement = `${announcement} ${offer}`;
 			break;
 		case 'admitted':
 			title = t('knockWait.admitted.title');
@@ -338,6 +378,17 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
+			if (leaveMessage) {
+				/* B14: the message is the way forward; closing and knocking
+				   again stay possible. */
+				description = announcement = t(
+					'knockWait.declined.descriptionCallMessage'
+				);
+				actions = knockAgain
+					? [close, { ...knockAgain, primary: false }, leaveMessage]
+					: [close, leaveMessage];
+				break;
+			}
 			description = announcement = of(
 				t('knockWait.declined.descriptionCall'),
 				t('knockWait.declined.descriptionGroup')

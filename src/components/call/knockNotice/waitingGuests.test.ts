@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vite-plus/test';
+// @vitest-environment oriso-jsdom
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
-import { waitingConversations, WAITING_GUEST_WINDOW_MS } from './waitingGuests';
+import {
+	forgetKnockDeclines,
+	rememberKnockDecline
+} from '../knockFallback/knockFallback';
+import {
+	isQuietRepeatKnock,
+	waitingConversations,
+	WAITING_GUEST_WINDOW_MS
+} from './waitingGuests';
 
 const NOW = Date.parse('2026-11-25T13:00:00Z');
 
@@ -77,5 +86,30 @@ describe('waitingConversations', () => {
 		expect(
 			waitingConversations(six, NOW).map(({ sessionId }) => sessionId)
 		).toEqual([1, 2, 3, 4, 5, 6]);
+	});
+});
+
+describe('isQuietRepeatKnock: the feed does not ring for a knock right after "Ablehnen" (B14)', () => {
+	const COUNSELLOR = '@berater:oriso';
+	beforeEach(() => forgetKnockDeclines());
+
+	it('stays silent for the conversation this counsellor just declined', () => {
+		rememberKnockDecline(COUNSELLOR, 294, NOW - 60_000);
+		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW)).toBe(true);
+	});
+
+	it('rings for other conversations, other events and after the quiet time', () => {
+		rememberKnockDecline(COUNSELLOR, 294, NOW - 60_000);
+		expect(isQuietRepeatKnock(entry(295, 0), COUNSELLOR, NOW)).toBe(false);
+		expect(
+			isQuietRepeatKnock(
+				entry(294, 0, { eventType: 'call.invited' }),
+				COUNSELLOR,
+				NOW
+			)
+		).toBe(false);
+		expect(
+			isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW + 10 * 60_000)
+		).toBe(false);
 	});
 });
