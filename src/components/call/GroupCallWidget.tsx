@@ -492,15 +492,16 @@ export const GroupCallWidget: React.FC = () => {
 	 * B2: the call has started once its address is set and the widget has
 	 * negotiated (`ready`); until then the loader stays over the box. It
 	 * leaves the DOM once its fade is over, so its drawing does not keep
-	 * running under the call. Started once per call: when `ready` drops
+	 * running under the call. Started once per join: when `ready` drops
 	 * while the channel is set up again, the call is still running and the
-	 * loader does not come back (#2901 review).
+	 * loader does not come back (#2901 review); a rejoin of the same call
+	 * waits for its own `ready` again.
 	 */
-	const startedOnce = useCallStartedOnce(
+	const callStarted = useCallStartedOnce(
 		callData?.callId ?? null,
-		!!elementCallUrl && widget.ready
+		widget.ready,
+		!!elementCallUrl
 	);
-	const callStarted = !!elementCallUrl && startedOnce;
 	const [pendingGone, setPendingGone] = useState(false);
 	useEffect(() => {
 		if (!callStarted) {
