@@ -75,17 +75,20 @@ export const stepQuietChoice = (
 	return lower.length ? lower[lower.length - 1] : 0;
 };
 
-/** When a block chosen at `nowMs` ends; `null` for "Aus". */
+/**
+ * When a block chosen at `nowMs` ends; `null` for "Aus". Never beyond
+ * midnight (Frank, 8 Dec 2026): "heute nicht mehr" is the longest.
+ */
 export const quietUntil = (
 	choice: QuietChoice,
 	nowMs: number
 ): number | null => {
-	if (choice === 'today') {
-		const midnight = new Date(nowMs);
-		midnight.setHours(24, 0, 0, 0);
-		return midnight.getTime();
-	}
-	return choice > 0 ? nowMs + choice * 60_000 : null;
+	const midnight = new Date(nowMs);
+	midnight.setHours(24, 0, 0, 0);
+	if (choice === 'today') return midnight.getTime();
+	return choice > 0
+		? Math.min(nowMs + choice * 60_000, midnight.getTime())
+		: null;
 };
 
 /* ---------- The block, on this device ---------- */
@@ -161,6 +164,25 @@ export const knockBlockedUntil = (
 	return read(now).get(keyOf(account, sessionId)) ?? null;
 };
 
+/** "Aufheben" (Frank, 8 Dec 2026): the counsellor lifts a block early. */
+export const liftKnockBlock = (
+	account: string | null | undefined,
+	sessionId: number | null | undefined,
+	now = Date.now()
+): void => {
+	if (!account || sessionId === null || sessionId === undefined) return;
+	memory = read(now);
+	memory.delete(keyOf(account, sessionId));
+	try {
+		window.sessionStorage.setItem(
+			KEY,
+			[...memory].map(([key, until]) => `${until} ${key}`).join('\n')
+		);
+	} catch {
+		// Storage blocked: the in-memory copy still covers this page.
+	}
+};
+
 /** Tests and sign-out. */
 export const forgetKnockBlocks = (): void => {
 	memory = new Map();
@@ -182,10 +204,19 @@ export const forgetKnockBlocks = (): void => {
 export interface DeclinePreference {
 	message: string;
 	choice: QuietChoice;
+	/**
+	 * Send the emergency numbers along (Frank, 8 Dec 2026: a small box under
+	 * the message, never ticked by default, the last setting kept).
+	 */
+	emergency: boolean;
 }
 
 const PREFERENCE_KEY = 'oriso.knockDeclinePreference';
-const NO_PREFERENCE: DeclinePreference = { message: '', choice: 0 };
+const NO_PREFERENCE: DeclinePreference = {
+	message: '',
+	choice: 0,
+	emergency: false
+};
 
 /** Stored as two plain values: the text, and "today" or whole minutes. */
 const parseChoice = (text: string | null): QuietChoice => {
@@ -194,21 +225,18 @@ const parseChoice = (text: string | null): QuietChoice => {
 	return Number.isInteger(minutes) && minutes >= 0 ? minutes : 0;
 };
 
+const stored = (account: string, field: string): string | null =>
+	window.localStorage.getItem(`${PREFERENCE_KEY}:${account}:${field}`);
+
 export const readDeclinePreference = (
 	account: string | null | undefined
 ): DeclinePreference => {
 	if (!account) return NO_PREFERENCE;
 	try {
 		return {
-			message:
-				window.localStorage.getItem(
-					`${PREFERENCE_KEY}:${account}:message`
-				) ?? '',
-			choice: parseChoice(
-				window.localStorage.getItem(
-					`${PREFERENCE_KEY}:${account}:choice`
-				)
-			)
+			message: stored(account, 'message') ?? '',
+			choice: parseChoice(stored(account, 'choice')),
+			emergency: stored(account, 'emergency') === 'true'
 		};
 	} catch {
 		return NO_PREFERENCE;
@@ -221,14 +249,14 @@ export const rememberDeclinePreference = (
 ): void => {
 	if (!account) return;
 	try {
-		window.localStorage.setItem(
-			`${PREFERENCE_KEY}:${account}:message`,
-			preference.message
-		);
-		window.localStorage.setItem(
-			`${PREFERENCE_KEY}:${account}:choice`,
-			String(preference.choice)
-		);
+		const keep = (field: string, value: string) =>
+			window.localStorage.setItem(
+				`${PREFERENCE_KEY}:${account}:${field}`,
+				value
+			);
+		keep('message', preference.message);
+		keep('choice', String(preference.choice));
+		keep('emergency', String(preference.emergency));
 	} catch {
 		// Storage blocked: next time starts empty.
 	}

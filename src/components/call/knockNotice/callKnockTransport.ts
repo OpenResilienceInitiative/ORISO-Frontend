@@ -25,9 +25,22 @@ export interface CallKnockTransport {
 	 */
 	watchAllPending: (onChange: (knocks: CallKnock[]) => void) => () => void;
 	admit: (knockId: number) => Promise<void>;
-	decline: (knockId: number) => Promise<void>;
+	/**
+	 * B14: `blockedUntil` (ISO) asks the server to refuse knocks from this
+	 * conversation until then. Sent only where `supportsBlock` is true.
+	 */
+	decline: (
+		knockId: number,
+		options?: { blockedUntil?: string }
+	) => Promise<void>;
 	/** Admits everybody waiting for this call only. */
 	admitAll: (scope: CallKnockScope) => Promise<void>;
+	/**
+	 * B14: the server keeps a block chosen when declining. UserService does
+	 * not yet (draft issue), so the HTTP transport says `false` and the
+	 * block feature stays off on the server side.
+	 */
+	supportsBlock?: boolean;
 }
 
 export interface CallKnockApi {

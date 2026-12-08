@@ -8081,7 +8081,11 @@
 			"quietCustom": "Minuten eingeben",
 			"declineConfirm": "Ablehnen",
 			"declineCancel": "Abbrechen",
-			"blockedUntil": "stumm bis {{time}}"
+			"blockedUntil": "stumm bis {{time}}",
+			"blockChip": "Anklopfen gesperrt bis {{time}}",
+			"lift": "Aufheben",
+			"quietHintSilent": "So lange klopft diese Person nur ohne Ton an.",
+			"emergency": "Notfallhinweis mitschicken"
 		},
 		"admission": {
 			"label": "Anklopfen",

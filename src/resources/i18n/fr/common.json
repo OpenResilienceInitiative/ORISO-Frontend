@@ -8091,7 +8091,11 @@
 			"quietCustom": "Saisir les minutes",
 			"declineConfirm": "Refuser",
 			"declineCancel": "Annuler",
-			"blockedUntil": "muet jusqu’à {{time}}"
+			"blockedUntil": "muet jusqu’à {{time}}",
+			"blockChip": "Frapper bloqué jusqu’à {{time}}",
+			"lift": "Lever",
+			"quietHintSilent": "D’ici là, cette personne frappe sans son.",
+			"emergency": "Joindre les numéros d’urgence"
 		},
 		"admission": {
 			"label": "Frapper avant d’entrer",

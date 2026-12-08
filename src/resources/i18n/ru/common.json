@@ -8116,7 +8116,11 @@
 			"quietCustom": "Ввести минуты",
 			"declineConfirm": "Отклонить",
 			"declineCancel": "Отмена",
-			"blockedUntil": "без звука до {{time}}"
+			"blockedUntil": "без звука до {{time}}",
+			"blockChip": "Стук заблокирован до {{time}}",
+			"lift": "Снять",
+			"quietHintSilent": "До этого времени стук этого человека будет без звука.",
+			"emergency": "Отправить номера экстренной помощи"
 		},
 		"admission": {
 			"label": "Сначала постучать",

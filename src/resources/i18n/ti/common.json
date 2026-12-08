@@ -8065,7 +8065,11 @@
 			"quietCustom": "ደቓይቕ ኣእቱ",
 			"declineConfirm": "ኣይትቕበል",
 			"declineCancel": "ሰርዝ",
-			"blockedUntil": "ክሳብ {{time}} ድምጺ የብሉን"
+			"blockedUntil": "ክሳብ {{time}} ድምጺ የብሉን",
+			"blockChip": "ምኹሕኳሕ ክሳብ {{time}} ተኸልኪሉ",
+			"lift": "ኣልዕል",
+			"quietHintSilent": "ክሳብ ሽዑ ናይዚ ሰብ ምኹሕኳሕ ብዘይ ድምጺ ይመጽእ።",
+			"emergency": "ናይ ህጹጽ ቁጽርታት ምስኡ ስደድ"
 		},
 		"admission": {
 			"label": "ቅድም ኳሕኳሕ",

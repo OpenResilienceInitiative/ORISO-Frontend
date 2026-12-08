@@ -73,8 +73,16 @@ const conversation = (sessionId: number): WaitingConversation => ({
 	path: `/sessions/consultant/sessionView/!room${sessionId}:oriso/${sessionId}`
 });
 
-const setup = (knocks: CallKnock[], conversations: WaitingConversation[]) => {
-	const transport = createFakeCallKnockTransport(knocks);
+const setup = (
+	knocks: CallKnock[],
+	conversations: WaitingConversation[],
+	supportsBlock = false
+) => {
+	const transport = createFakeCallKnockTransport(
+		knocks,
+		{},
+		{ supportsBlock }
+	);
 	const playSound = vi.fn();
 	const sendDeclineMessage = vi.fn().mockResolvedValue(undefined);
 	render(
@@ -94,13 +102,21 @@ const setup = (knocks: CallKnock[], conversations: WaitingConversation[]) => {
 const decline = async (
 	transport: ReturnType<typeof createFakeCallKnockTransport>,
 	decision: string,
-	{ message = '', more = 0 }: { message?: string; more?: number } = {}
+	{
+		message = '',
+		more = 0,
+		emergency = false
+	}: { message?: string; more?: number; emergency?: boolean } = {}
 ) => {
 	await userEvent.click(await screen.findByTestId('call-knock-decline'));
 	if (message)
 		await userEvent.type(
 			screen.getByRole('textbox', { name: 'calls.knock.messageLabel' }),
 			message
+		);
+	if (emergency)
+		await userEvent.click(
+			screen.getByRole('checkbox', { name: 'calls.knock.emergency' })
 		);
 	for (let i = 0; i < more; i += 1)
 		await userEvent.click(
@@ -157,7 +173,8 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 		// Offered again next time.
 		expect(readDeclinePreference(COUNSELLOR)).toEqual({
 			message: 'Bin gleich da',
-			choice: 30
+			choice: 30,
+			emergency: false
 		});
 	});
 
@@ -182,5 +199,33 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 		await screen.findByTestId('call-knock-notice');
 
 		expect(playSound).toHaveBeenCalledTimes(2);
+	});
+
+	it('sends the emergency numbers along when the box is ticked', async () => {
+		const { transport, sendDeclineMessage } = setup(
+			[knock(86, 294)],
+			[conversation(294)]
+		);
+		await decline(transport, 'decline:86', {
+			message: 'Bin gleich da',
+			emergency: true
+		});
+		expect(sendDeclineMessage).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 86 }),
+			'Bin gleich da\n\nerstantwort.emergencyNumbers.body'
+		);
+	});
+
+	it('tells the server the block only where it can keep one (UserService); otherwise nothing changes there', async () => {
+		const withServer = setup([knock(86, 294)], [conversation(294)], true);
+		await decline(withServer.transport, 'decline:86', { more: 1 });
+		expect(withServer.transport.blocks).toEqual([
+			{ knockId: 86, blockedUntil: expect.any(String) }
+		]);
+		cleanup();
+
+		const without = setup([knock(90, 295)], [conversation(295)], false);
+		await decline(without.transport, 'decline:90', { more: 1 });
+		expect(without.transport.blocks).toEqual([]);
 	});
 });

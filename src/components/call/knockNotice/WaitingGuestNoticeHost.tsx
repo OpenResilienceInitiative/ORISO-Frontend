@@ -62,15 +62,23 @@ const ConversationKnocks = ({
 	playSound
 }: ConversationKnocksProps) => {
 	const { t } = useTranslation();
-	const { people, busy, admit, decline, admitAll, mute, declinePreference } =
-		useCallKnocks({
-			enabled: true,
-			scope: { sessionId: conversation.sessionId },
-			transport,
-			account,
-			sendDeclineMessage,
-			...(playSound ? { playSound } : {})
-		});
+	const {
+		people,
+		busy,
+		admit,
+		decline,
+		admitAll,
+		mute,
+		declinePreference,
+		blockSupported
+	} = useCallKnocks({
+		enabled: true,
+		scope: { sessionId: conversation.sessionId },
+		transport,
+		account,
+		sendDeclineMessage,
+		...(playSound ? { playSound } : {})
+	});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
 	const startThen = (
 		key: NonNullable<CallKnockBusy>,
@@ -96,6 +104,7 @@ const ConversationKnocks = ({
 			   "Störungen verhindern". */
 			onMute={mute}
 			declinePreference={declinePreference}
+			blockSupported={blockSupported}
 			onAdmitAll={() => startThen('all', () => admitAll())}
 		/>
 	);

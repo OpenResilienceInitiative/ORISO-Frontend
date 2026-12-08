@@ -8006,7 +8006,11 @@
 			"quietCustom": "Enter minutes",
 			"declineConfirm": "Decline",
 			"declineCancel": "Cancel",
-			"blockedUntil": "muted until {{time}}"
+			"blockedUntil": "muted until {{time}}",
+			"blockChip": "Knocking blocked until {{time}}",
+			"lift": "Lift",
+			"quietHintSilent": "Until then, this person’s knocks arrive without sound.",
+			"emergency": "Send emergency numbers along"
 		},
 		"admission": {
 			"label": "Knock first",

@@ -88,6 +88,8 @@ export interface CallKnocksState {
 	mute: (knockId: number) => void;
 	/** B14: the last message and minutes, offered again. */
 	declinePreference: DeclinePreference;
+	/** B14: the server keeps the block (else the minutes only keep it silent). */
+	blockSupported: boolean;
 }
 
 /**
@@ -208,26 +210,41 @@ export const useCallKnocks = ({
 		(knockId: number, decision?: DeclinePreference) => {
 			const knock = knocksRef.current.find((k) => k.id === knockId);
 			return decide(knockId, async () => {
-				/* The server does not keep the block yet (UserService, B14):
-				   this device keeps it until then. */
-				await transport.decline(knockId);
-				if (!decision || !knock) return;
 				const now = Date.now();
-				const until = quietUntil(decision.choice, now);
+				const until = decision
+					? quietUntil(decision.choice, now)
+					: null;
+				/* The block goes to the server only where it can keep one
+				   (UserService, B14); this device keeps it either way. */
+				await transport.decline(
+					knockId,
+					until !== null && transport.supportsBlock
+						? { blockedUntil: new Date(until).toISOString() }
+						: undefined
+				);
+				if (!decision || !knock) return;
 				if (until !== null)
 					rememberKnockBlock(who(), knock.sessionId, until, now);
 				rememberDeclinePreference(who(), decision);
 				setDeclinePreference(decision);
-				if (decision.message)
+				/* Frank, 8 Dec 2026: the emergency numbers go along when the
+				   box is ticked, in the first answer's words. */
+				const text = [
+					decision.message,
+					decision.emergency
+						? t('erstantwort.emergencyNumbers.body')
+						: ''
+				]
+					.filter(Boolean)
+					.join('\n\n');
+				if (text)
 					// A failed send must not undo the refusal; the text stays
 					// offered for next time.
-					await sendRef
-						.current(knock, decision.message)
-						.catch(() => undefined);
+					await sendRef.current(knock, text).catch(() => undefined);
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
-		[decide, transport]
+		[decide, transport, t]
 	);
 	const mute = useCallback(
 		(knockId: number) =>
@@ -263,6 +280,7 @@ export const useCallKnocks = ({
 		decline,
 		admitAll,
 		mute,
-		declinePreference
+		declinePreference,
+		blockSupported: Boolean(transport.supportsBlock)
 	};
 };

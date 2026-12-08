@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	forgetKnockBlocks,
 	knockBlockedUntil,
+	liftKnockBlock,
 	messageOffer,
 	quietUntil,
 	readDeclinePreference,
@@ -69,6 +70,12 @@ describe('"Störungen verhindern": the choice of minutes', () => {
 		expect(quietUntil(30, NOW)).toBe(NOW + 30 * 60_000);
 	});
 
+	it('never lasts beyond midnight, however many minutes are typed (Frank, 8 Dec 2026)', () => {
+		expect(quietUntil(24 * 60, NOW)).toBe(
+			new Date(2026, 11, 9, 0, 0).getTime()
+		);
+	});
+
 	it('"heute nicht mehr" lasts until midnight', () => {
 		expect(quietUntil('today', NOW)).toBe(
 			new Date(2026, 11, 9, 0, 0).getTime()
@@ -103,6 +110,12 @@ describe('the block, kept on this device per account and conversation', () => {
 		expect(knockBlockedUntil('@kollegin:oriso', 42, NOW)).toBeNull();
 	});
 
+	it('can be lifted early by the counsellor', () => {
+		rememberKnockBlock('@berater:oriso', 42, NOW + 30 * 60_000, NOW);
+		liftKnockBlock('@berater:oriso', 42);
+		expect(knockBlockedUntil('@berater:oriso', 42, NOW + 1_000)).toBeNull();
+	});
+
 	it('survives a reload of the page in the same tab', async () => {
 		const until = NOW + 10 * 60_000;
 		rememberKnockBlock('@berater:oriso', 42, until, NOW);
@@ -118,23 +131,27 @@ describe('the block, kept on this device per account and conversation', () => {
 describe("the counsellor's last decline is offered again next time", () => {
 	beforeEach(() => localStorage.clear());
 
-	it('starts empty with "Aus", then keeps the last message and minutes per account', () => {
+	it('starts empty, "Aus" and without the emergency note, then keeps the last choice per account', () => {
 		expect(readDeclinePreference('@berater:oriso')).toEqual({
 			message: '',
-			choice: 0
+			choice: 0,
+			emergency: false
 		});
 		rememberDeclinePreference('@berater:oriso', {
 			message: 'Bin in 10 Minuten da',
-			choice: 30
+			choice: 30,
+			emergency: true
 		});
 
 		expect(readDeclinePreference('@berater:oriso')).toEqual({
 			message: 'Bin in 10 Minuten da',
-			choice: 30
+			choice: 30,
+			emergency: true
 		});
 		expect(readDeclinePreference('@kollegin:oriso')).toEqual({
 			message: '',
-			choice: 0
+			choice: 0,
+			emergency: false
 		});
 	});
 });

@@ -1,7 +1,15 @@
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { keyframes } from '@emotion/react';
-import { Box, Button, IconButton, TextField, Typography } from '@mui/material';
+import {
+	Box,
+	Button,
+	Checkbox,
+	FormControlLabel,
+	IconButton,
+	TextField,
+	Typography
+} from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -57,6 +65,12 @@ export interface CallKnockNoticeProps {
 	 * verhindern" instead of declining on the first click.
 	 */
 	declinePreference?: DeclinePreference;
+	/**
+	 * The server keeps a block (UserService): the minutes stop the person
+	 * from knocking. Without it they only keep repeat knocks silent here,
+	 * and the hint says so.
+	 */
+	blockSupported?: boolean;
 	/** Fixed clock (Storybook, tests); otherwise the notice ticks itself. */
 	nowMs?: number;
 	/** After a minute of waiting, once per person: a soft knock (#2237). */
@@ -207,7 +221,8 @@ export const CallKnockNotice = ({
 	nowMs,
 	onNudge = playKnockTone,
 	onMute,
-	declinePreference
+	declinePreference,
+	blockSupported = false
 }: CallKnockNoticeProps) => {
 	const { t } = useTranslation();
 	const reducedMotion = usePrefersReducedMotion();
@@ -227,6 +242,7 @@ export const CallKnockNotice = ({
 	const [declining, setDeclining] = useState<number | null>(null);
 	const [message, setMessage] = useState('');
 	const [choice, setChoice] = useState<QuietChoice>(0);
+	const [emergency, setEmergency] = useState(false);
 	const quietLabel = (option: QuietChoice) =>
 		option === 'today'
 			? t('calls.knock.quietToday')
@@ -467,6 +483,7 @@ export const CallKnockNotice = ({
 							}
 							setMessage(declinePreference.message);
 							setChoice(declinePreference.choice);
+							setEmergency(declinePreference.emergency);
 							setDeclining(current.id);
 						}, isBusy)}
 						aria-describedby={nameId}
@@ -529,9 +546,32 @@ export const CallKnockNotice = ({
 						fullWidth
 						helperText={t('calls.knock.messageHint')}
 					/>
+					{/* Frank, 8 Dec 2026: never ticked by default; the last
+					    setting comes back. */}
+					<FormControlLabel
+						control={
+							<Checkbox
+								checked={emergency}
+								onChange={(event) =>
+									setEmergency(event.target.checked)
+								}
+								size="small"
+							/>
+						}
+						label={t('calls.knock.emergency')}
+						sx={{
+							'mt': -1,
+							'& .MuiFormControlLabel-label': { fontSize: 14 }
+						}}
+						data-testid="call-knock-emergency"
+					/>
 					<OptionStepper<QuietChoice>
 						label={t('calls.knock.quietLabel')}
-						hint={t('calls.knock.quietHint')}
+						hint={
+							blockSupported
+								? t('calls.knock.quietHint')
+								: t('calls.knock.quietHintSilent')
+						}
 						value={choice}
 						options={QUIET_CHOICES}
 						format={quietLabel}
@@ -572,7 +612,8 @@ export const CallKnockNotice = ({
 							onClick={guard(() => {
 								onDecline(current.id, {
 									message: message.trim(),
-									choice
+									choice,
+									emergency
 								});
 								setDeclining(null);
 							}, isBusy)}

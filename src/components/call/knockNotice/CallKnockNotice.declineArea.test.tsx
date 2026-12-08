@@ -32,7 +32,8 @@ const person = (over: Partial<KnockingPerson> = {}): KnockingPerson => ({
 
 const setup = (
 	people: KnockingPerson[] = [person()],
-	declinePreference = { message: '', choice: 0 as const }
+	declinePreference = { message: '', choice: 0 as const, emergency: false },
+	blockSupported = false
 ) => {
 	const onDecline = vi.fn();
 	const onMute = vi.fn();
@@ -47,6 +48,7 @@ const setup = (
 			onMute={onMute}
 			onNudge={onNudge}
 			declinePreference={declinePreference}
+			blockSupported={blockSupported}
 		/>
 	);
 	return { onDecline, onMute, onNudge };
@@ -94,13 +96,18 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 		await userEvent.click(screen.getByTestId('call-knock-decline'));
 		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
 
-		expect(onDecline).toHaveBeenCalledWith(7, { message: '', choice: 0 });
+		expect(onDecline).toHaveBeenCalledWith(7, {
+			message: '',
+			choice: 0,
+			emergency: false
+		});
 	});
 
 	it('starts from the last text and minutes, and + / − step through the list', async () => {
 		const { onDecline } = setup([person()], {
 			message: 'Bin in 10 Minuten da',
-			choice: 10
+			choice: 10,
+			emergency: false
 		} as never);
 		await userEvent.click(screen.getByTestId('call-knock-decline'));
 		expect(
@@ -124,7 +131,8 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 
 		expect(onDecline).toHaveBeenCalledWith(7, {
 			message: 'Bin in 10 Minuten da',
-			choice: 30
+			choice: 30,
+			emergency: false
 		});
 	});
 
@@ -145,7 +153,11 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 		);
 		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
 
-		expect(onDecline).toHaveBeenCalledWith(7, { message: '', choice: 20 });
+		expect(onDecline).toHaveBeenCalledWith(7, {
+			message: '',
+			choice: 20,
+			emergency: false
+		});
 	});
 
 	it('shows until when a blocked person is silenced', () => {
@@ -153,5 +165,34 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 		expect(screen.getByTestId('call-knock-waiting').textContent).toBe(
 			'calls.knock.blockedUntil(time=14:30)'
 		);
+	});
+
+	it('the emergency note is a box under the message, never ticked by default; ticked, it goes along', async () => {
+		const { onDecline } = setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		const box = screen.getByRole('checkbox', {
+			name: 'calls.knock.emergency'
+		}) as HTMLInputElement;
+		expect(box.checked).toBe(false);
+
+		await userEvent.click(box);
+		await userEvent.click(screen.getByTestId('call-knock-decline-confirm'));
+
+		expect(onDecline).toHaveBeenCalledWith(7, {
+			message: '',
+			choice: 0,
+			emergency: true
+		});
+	});
+
+	it('says honestly what the minutes do: silent only, until the server can block knocks', async () => {
+		setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(screen.getByText('calls.knock.quietHintSilent')).toBeTruthy();
+		cleanup();
+
+		setup([person()], undefined, true);
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(screen.getByText('calls.knock.quietHint')).toBeTruthy();
 	});
 });

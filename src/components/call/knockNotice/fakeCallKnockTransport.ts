@@ -8,6 +8,8 @@ export interface FakeCallKnockTransport extends CallKnockTransport {
 	decisions: string[];
 	/** Who is still waiting, in every conversation — for assertions. */
 	pending: () => CallKnock[];
+	/** B14: blocks the counsellor asked for when declining — for assertions. */
+	blocks: { knockId: number; blockedUntil: string }[];
 }
 
 /**
@@ -20,7 +22,8 @@ export interface FakeCallKnockTransport extends CallKnockTransport {
  */
 export const createFakeCallKnockTransport = (
 	initial: CallKnock[] = [],
-	rooms: Record<string, number> = {}
+	rooms: Record<string, number> = {},
+	{ supportsBlock = true }: { supportsBlock?: boolean } = {}
 ): FakeCallKnockTransport => {
 	let pending = [...initial];
 	/* `null`: a listener for everybody waiting, in every conversation. */
@@ -29,6 +32,7 @@ export const createFakeCallKnockTransport = (
 		CallKnockScope | null
 	>();
 	const decisions: string[] = [];
+	const blocks: { knockId: number; blockedUntil: string }[] = [];
 	const inScope = (scope: CallKnockScope) => (knock: CallKnock) =>
 		knock.sessionId ===
 		(scope.sessionId !== undefined
@@ -45,6 +49,8 @@ export const createFakeCallKnockTransport = (
 
 	return {
 		decisions,
+		blocks,
+		supportsBlock,
 		pending: () => [...pending],
 		setPending: (knocks) => {
 			pending = [...knocks];
@@ -64,8 +70,10 @@ export const createFakeCallKnockTransport = (
 			decisions.push(`admit:${knockId}`);
 			remove(knockId);
 		},
-		decline: async (knockId) => {
+		decline: async (knockId, options) => {
 			decisions.push(`decline:${knockId}`);
+			if (options?.blockedUntil)
+				blocks.push({ knockId, blockedUntil: options.blockedUntil });
 			remove(knockId);
 		},
 		admitAll: async (scope) => {
