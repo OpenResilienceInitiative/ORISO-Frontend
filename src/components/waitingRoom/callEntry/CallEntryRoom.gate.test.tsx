@@ -178,7 +178,7 @@ describe('the call entry gate', () => {
 		}
 	);
 
-	it('points at "Alle 3" when the typed User-ID is taken and the password is missing', () => {
+	it('points at "Passwort" when the typed User-ID is taken and the password is missing: the User-ID stays', () => {
 		availability.current = {
 			checked: true,
 			isAvailable: false,
@@ -186,7 +186,20 @@ describe('the call entry gate', () => {
 		};
 		render(room({ initialMicOn: false }));
 		fireEvent.click(gate());
-		expect(password().dataset.target).toBe('all');
+		expect(password().dataset.target).toBe('password');
+	});
+
+	it('offers a new User-ID for a taken one only when the password is fine', () => {
+		availability.current = {
+			checked: true,
+			isAvailable: false,
+			failed: false
+		};
+		render(
+			room({ initialMicOn: false, initialPassword: generatePassword() })
+		);
+		fireEvent.click(gate());
+		expect(password().dataset.target).toBe('username');
 	});
 
 	it('points at the User-ID alone when the password is fine, so it is not replaced', () => {

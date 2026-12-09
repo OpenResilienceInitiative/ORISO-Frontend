@@ -388,12 +388,11 @@ export const CallEntryRoom = ({
 	   (Frank, 9 Dec 2026, #2842 review). What counts is whether a field
 	   was typed in, not whether it already passes: a weak password or a
 	   short User-ID the person fixes by hand; a press turns the field red
-	   and scrolls to it. Only a
-	   taken User-ID, or one whose check failed while the password is
-	   fine, is offered a new one: it cannot be used as it is. */
+	   and scrolls to it. Only while the password is fine, a taken User-ID
+	   or one whose check failed is offered a new one. */
 	const usernameDone = accountConditions[0].done;
 	const usernameTaken = availability.checked && !availability.isAvailable;
-	const usernameTyped = username.length > 0 && !usernameTaken;
+	const usernameTyped = username.length > 0;
 	const passwordTyped = password.length > 0;
 	const usernamePending =
 		usernameValid && !availability.checked && !availability.failed;
@@ -405,7 +404,9 @@ export const CallEntryRoom = ({
 		}
 		if (passwordMissing) return passwordTyped ? 'none' : 'password';
 		if (usernameDone || usernamePending) return 'none';
-		const usable = usernameTyped && !availability.failed;
+		// The password is fine: a taken User-ID, or one that could not be
+		// checked, cannot be used as it is, so a new one may be offered.
+		const usable = usernameTyped && !usernameTaken && !availability.failed;
 		return usable ? 'none' : 'username';
 	})();
 	/* After "Ja" the keyboard goes to the speaker's own pill, which now
