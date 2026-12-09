@@ -178,7 +178,8 @@ import {
 } from './matrixRoomPreview';
 import { SessionCardBody } from './SessionCardBody/SessionCardBody';
 import { SessionFallbackAvatar } from './SessionFallbackAvatar';
-import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
+import { getEnquiryWaitingTime } from './enquiryWaitingTime';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 import {
 	isCaseHandoverAccessControlled,
 	isCaseHandoverCandidate

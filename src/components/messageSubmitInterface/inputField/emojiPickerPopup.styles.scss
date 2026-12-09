@@ -4,7 +4,7 @@
  * clip a dark fragment over the docked toolbar (#835).
  */
 .emojiPickerPopup {
-	z-index: 4600;
+	z-index: $z-index-composer-popover;
 
 	&--portalled {
 		position: fixed;
