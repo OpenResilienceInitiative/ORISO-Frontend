@@ -591,7 +591,12 @@ export const CallDeclinedLeaveMessagePhone: Story = {
  * notice — a white card, red pill actions — and far less text. The
  * message is one clear button, "Stattdessen Nachricht hinterlassen".
  */
-const expectKnockCardLook = async (canvasElement: HTMLElement) => {
+const expectKnockCardLook = async (
+	canvasElement: HTMLElement,
+	/* While waiting, the person's own camera preview takes the hero's
+	   place (Frank, 9 Dec 2026). */
+	hero: 'icon' | 'preview' = 'icon'
+) => {
 	// Frank, 9 Dec 2026: the house dialog scheme, not white (white is the
 	// high-contrast mode only), and always the hero icon.
 	const root = await dialog(canvasElement);
@@ -602,7 +607,12 @@ const expectKnockCardLook = async (canvasElement: HTMLElement) => {
 	await expect(getComputedStyle(surface).backgroundColor).not.toBe(
 		'rgb(255, 255, 255)'
 	);
-	await expect(root.querySelector('.m3Dialog__heroIcon')).not.toBeNull();
+	if (hero === 'icon') {
+		await expect(root.querySelector('.m3Dialog__heroIcon')).not.toBeNull();
+	} else {
+		await expect(root.querySelector('.m3Dialog__heroIcon')).toBeNull();
+		await expectVisible(within(root).getByTestId('video-check'));
+	}
 };
 
 /** Desktop: the actions in one tidy row. */
@@ -637,7 +647,7 @@ export const CallWaitingLeaveMessage: Story = {
 			name: 'Stattdessen Nachricht hinterlassen'
 		});
 		await expectVisible(leave);
-		await expectKnockCardLook(canvasElement);
+		await expectKnockCardLook(canvasElement, 'preview');
 		await userEvent.click(leave);
 		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
 		// The host withdraws the knock; the dialog does not decide that.
