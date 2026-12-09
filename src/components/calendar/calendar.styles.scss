@@ -5325,6 +5325,33 @@ $cal-new-pill-hover: #4b4f51;
 	}
 }
 
+// FE#2755 QA (Frank, 9 Dec 2026): on phone and tablet "Zum Chat" keeps one
+// column in every row, beside the person, also in the next appointment's
+// row; "Beginnt gleich" takes the line below.
+.calendarView--compact .calEntry .calEntry__inner.calEntry__inner--listRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+
+	.calEntry__listOpen {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	.calEntry__chatButton {
+		grid-area: 1 / 2;
+	}
+
+	.calendarSoonButton {
+		grid-area: 2 / 1 / 3 / -1;
+		justify-self: start;
+	}
+
+	.calendarSoonButton__menuHost {
+		grid-area: 2 / 2;
+	}
+}
+
 // FE#2744 *6: "Zum Chat" on phone and tablet is a round button, the chat
 // bubble with an arrow; its name stays as the label. Wide screens keep the
 // words.
@@ -5544,7 +5571,6 @@ $cal-new-pill-hover: #4b4f51;
 		align-self: center;
 		width: 40px;
 		height: 40px;
-		margin-right: 6px;
 
 		> span,
 		> span > div {
@@ -5590,6 +5616,18 @@ $cal-new-pill-hover: #4b4f51;
 	// from #2744 CP4 where that has landed (`calEntry__icon--plate`).
 	&:not(:has(.calEntry__avatar)) .calEntry__icon {
 		grid-area: avatar;
+	}
+
+	// Without a person the kind's plate is as large as the avatars
+	// (Frank, 9 Dec 2026, FE#2755 QA).
+	.calEntry__icon.calEntry__icon--lead {
+		width: 40px;
+		height: 40px;
+
+		svg {
+			width: 24px;
+			height: 24px;
+		}
 	}
 
 	&:not(:has(.calEntry__avatar)) .calEntry__icon:not(.calEntry__icon--plate) {

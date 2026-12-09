@@ -931,6 +931,28 @@ const plateGlyphStory = (
 			}))
 			.filter((reading) => reading.ratio < PLATE_GLYPH_MIN_CONTRAST);
 		await expect(belowMinimum).toEqual([]);
+		// Frank, 9 Dec 2026 (FE#2755 QA): a kind without a person is as
+		// large as the avatars, and "Zum Chat" keeps one column, also in
+		// the next appointment's row, where "Beginnt gleich" wraps below.
+		const widths = (selector: string) =>
+			Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(selector),
+				(el) => Math.round(el.getBoundingClientRect().width)
+			);
+		const avatarWidth = widths('.calEntry--listRow .calEntry__avatar')[0];
+		for (const width of widths(
+			'.calEntry--listRow .calEntry__icon--lead'
+		)) {
+			await expect(width).toBe(avatarWidth);
+		}
+		const chatRights = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>(
+				'.calEntry--listRow .calEntry__chatButton'
+			),
+			(el) => Math.round(el.getBoundingClientRect().right)
+		);
+		await expect(chatRights.length).toBeGreaterThan(1);
+		await expect(new Set(chatRights).size).toBe(1);
 	}
 });
 
@@ -1032,7 +1054,7 @@ export const QuickEntryNarrowsList: Story = {
 };
 
 export const RealAvatarsListPhone: Story = {
-	name: 'Real avatars — list, phone 390 px (FE#2325)',
+	name: 'Real avatars — list, phone 390 px, 40 px (FE#2325, FE#2755)',
 	args: { initialView: 'list', compact: true },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -1043,7 +1065,8 @@ export const RealAvatarsListPhone: Story = {
 			expect(found).not.toBeNull();
 			return found!;
 		});
-		await expect(avatar.style.width).toBe('32px');
+		// 40 px on phone and tablet, the row's avatar column (FE#2755 QA).
+		await expect(avatar.style.width).toBe('40px');
 	}
 };
 
