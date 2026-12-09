@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	NOTIFICATION_TYPE_ERROR,
 	NOTIFICATION_TYPE_INFO,
@@ -34,6 +34,8 @@ import {
 } from '../call/prejoin/callPrejoin';
 
 import { DirectLinkKnockDeps, useDirectLinkKnock } from './useDirectLinkKnock';
+import { focusKnockConversation } from './knockConversationFocus';
+import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
 import { markCallAutoJoin } from '../groupChat/waitingAdmission/callAutoJoin';
 
 /** The open device check over the call message waits for its own knock. */
@@ -416,6 +418,7 @@ export const DirectLinkKnockGate = ({
 	pollMs?: number;
 }) => {
 	const location = useLocation();
+	const navigate = useNavigate();
 	const { t } = useTranslation();
 	const { addNotification } = useContext(NotificationsContext) ?? {
 		addNotification: () => undefined
@@ -581,7 +584,20 @@ export const DirectLinkKnockGate = ({
 			<DirectLinkKnock
 				key={knock.knockId}
 				knock={knock}
-				deps={deps}
+				deps={{
+					...deps,
+					/* "Nachricht hinterlassen" writes in the knock's own
+					   conversation, never in one opened meanwhile. */
+					focusComposer: () => {
+						focusKnockConversation({
+							pathname: location.pathname,
+							knock,
+							navigate,
+							focus: deps.focusComposer ?? focusChatComposer
+						});
+						return true;
+					}
+				}}
 				pollMs={pollMs}
 				onDone={() => setKnock(null)}
 				onAdmitted={enterCall}

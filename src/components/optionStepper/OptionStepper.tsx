@@ -95,7 +95,12 @@ export const OptionStepper = <T,>({
 					aria-expanded={open}
 					aria-labelledby={`${id}-label ${id}-value`}
 					disabled={disabled}
-					onClick={() => setOpen(true)}
+					onClick={() => {
+						// A fresh popup: no dismissal from last time is pending.
+						cancelled.current = false;
+						backToList.current = false;
+						setOpen(true);
+					}}
 					endIcon={<ExpandMoreIcon aria-hidden fontSize="small" />}
 				>
 					<span id={`${id}-value`} data-testid={fieldTestId}>
@@ -117,7 +122,13 @@ export const OptionStepper = <T,>({
 			<Popover
 				open={open}
 				anchorEl={fieldRef.current}
-				onClose={() => setOpen(false)}
+				/* Dismissed (backdrop, Escape on the list): typed minutes go
+				   too, so they cannot come back on the next open (CodeRabbit). */
+				onClose={() => {
+					cancelled.current = true;
+					setTyped('');
+					setOpen(false);
+				}}
 				/* Tab from the list goes to the typed minutes when there are
 				   any; otherwise, as in the old Menu, the popup closes and the
 				   focus is back on the field (Codex review, 9 Dec 2026). */

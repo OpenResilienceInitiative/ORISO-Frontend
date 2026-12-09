@@ -221,6 +221,32 @@ export const TypedMinutesEscape: Story = {
 	}
 };
 
+/** A click beside the popup throws typed minutes away too (CodeRabbit). */
+export const TypedMinutesDismissed: Story = {
+	name: 'Clicking beside the popup discards typed minutes',
+	play: async ({ canvasElement, canvas }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await userEvent.type(
+			await page.findByRole('spinbutton', { name: 'Minuten eingeben' }),
+			'33'
+		);
+		const backdrop = canvasElement.ownerDocument.querySelector<HTMLElement>(
+			'.MuiPopover-root .MuiBackdrop-root'
+		);
+		await expect(backdrop).not.toBeNull();
+		if (backdrop) await userEvent.click(backdrop);
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await expect(
+			canvas.getByTestId('option-stepper-value')
+		).toHaveTextContent('Aus');
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await expect(
+			await page.findByRole('spinbutton', { name: 'Minuten eingeben' })
+		).toHaveValue(null);
+	}
+};
+
 export const Phone: Story = {
 	name: 'Phone 390',
 	globals: phone390Globals
