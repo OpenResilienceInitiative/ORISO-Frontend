@@ -556,8 +556,10 @@ export const CallDeclinedLeaveMessage: Story = {
 		const leave = await leaveMessageButton(canvasElement);
 		// The message is the way forward; knocking again stays possible.
 		await expect(leave).toHaveClass('m3Dialog__action--primary');
-		await expectFilled(leave);
 		await expectKnockCardLook(canvasElement);
+		// The ✕ closes; no extra "Schließen" next to the two decisions.
+		await expect(p.queryByTestId('knock-wait-close')).toBeNull();
+		await expectOneRow([p.getByTestId('knock-wait-again'), leave]);
 		await expect(p.getByTestId('knock-wait-again')).not.toHaveClass(
 			'm3Dialog__action--primary'
 		);
@@ -572,9 +574,15 @@ export const CallDeclinedLeaveMessagePhone: Story = {
 	globals: phone390Globals,
 	args: { ...call, initialPhase: 'declined', onLeaveMessage: fn() },
 	play: async ({ canvasElement }) => {
-		await expectVisible(await leaveMessageButton(canvasElement));
+		const leave = await leaveMessageButton(canvasElement);
+		await expectVisible(leave);
 		await expectBottomSheet(canvasElement);
 		await expectFitsViewport(canvasElement);
+		// Phone: the decisions stacked, one under the other.
+		await expectStacked([
+			page(canvasElement).getByTestId('knock-wait-again'),
+			leave
+		]);
 	}
 };
 
@@ -584,19 +592,30 @@ export const CallDeclinedLeaveMessagePhone: Story = {
  * message is one clear button, "Stattdessen Nachricht hinterlassen".
  */
 const expectKnockCardLook = async (canvasElement: HTMLElement) => {
+	// Frank, 9 Dec 2026: the house dialog scheme, not white (white is the
+	// high-contrast mode only), and always the hero icon.
+	const root = await dialog(canvasElement);
 	const surface =
-		(await dialog(canvasElement)).closest('.m3Dialog__surface') ??
-		(await dialog(canvasElement));
-	await expect(getComputedStyle(surface).backgroundColor).toBe(
+		root.closest<HTMLElement>('.m3Dialog__surface') ??
+		root.querySelector<HTMLElement>('.m3Dialog__surface') ??
+		root;
+	await expect(getComputedStyle(surface).backgroundColor).not.toBe(
 		'rgb(255, 255, 255)'
 	);
+	await expect(root.querySelector('.m3Dialog__heroIcon')).not.toBeNull();
 };
 
-/** The filled red pill of the main action, as on the knock notice. */
-const expectFilled = (button: HTMLElement) =>
-	expect(getComputedStyle(button).backgroundColor).not.toBe(
-		'rgba(0, 0, 0, 0)'
-	);
+/** Desktop: the actions in one tidy row. */
+const expectOneRow = (buttons: HTMLElement[]) => {
+	const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
+	return expect(new Set(tops).size).toBe(1);
+};
+
+/** Phone: the actions stacked, full width. */
+const expectStacked = (buttons: HTMLElement[]) => {
+	const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
+	return expect(new Set(tops).size).toBe(buttons.length);
+};
 
 export const CallWaitingLeaveMessage: Story = {
 	name: 'Call · waiting: "Stattdessen Nachricht hinterlassen" (B14)',

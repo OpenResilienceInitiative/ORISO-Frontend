@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Button, CircularProgress, useMediaQuery } from '@mui/material';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
+import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { M3Dialog, M3DialogAction } from '../m3Dialog/M3Dialog';
 import { GdprIcon } from '../../resources/img/icons';
@@ -108,9 +109,9 @@ export interface KnockWaitDialogProps {
 
 const HERO: Partial<Record<KnockWaitPhase, ReactNode>> = {
 	consent: <GdprIcon />,
-	/* No icon for a refusal (B14, Frank 8 Dec 2026): the dialog says it in
-	   one line and offers the message, like the counsellor's knock card. */
-	admitted: <CheckCircleRoundedIcon />
+	admitted: <CheckCircleRoundedIcon />,
+	/* Every pop-up carries its hero icon (Frank, 9 Dec 2026). */
+	declined: <EventBusyRoundedIcon />
 };
 
 /**
@@ -404,7 +405,7 @@ export const KnockWaitDialog = ({
 				/* B14: blocked for a while — only the message is left. */
 				title = t('knockWait.blocked.title', { time: blockedUntil });
 				description = announcement = t('knockWait.blocked.description');
-				actions = [close, leaveMessage];
+				actions = [leaveMessage];
 				break;
 			}
 			if (leaveMessage) {
@@ -413,9 +414,11 @@ export const KnockWaitDialog = ({
 				description = announcement = t(
 					'knockWait.declined.descriptionCallMessage'
 				);
+				/* The ✕ closes (Frank, 9 Dec 2026): two decisions, in one
+				   row on a desktop, stacked on a phone. */
 				actions = knockAgain
-					? [close, { ...knockAgain, primary: false }, leaveMessage]
-					: [close, leaveMessage];
+					? [{ ...knockAgain, primary: false }, leaveMessage]
+					: [leaveMessage];
 				break;
 			}
 			description = announcement = of(

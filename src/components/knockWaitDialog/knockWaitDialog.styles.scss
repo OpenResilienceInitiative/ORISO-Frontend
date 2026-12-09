@@ -3,25 +3,17 @@
    the M3 sheet's own (0,2,0) rules regardless of stylesheet order. */
 .m3Dialog.knockWaitDialog {
 	/*
-	 * B14 (Frank, 8 Dec 2026): the counsellor's knock card and this dialog
-	 * are one conversation, so they look alike — a white card, red text
-	 * actions and one filled red pill (`CallKnockNotice`'s knockColors).
+	 * B14 (Frank, 9 Dec 2026): the house dialog scheme (surface, hero icon,
+	 * primary in the text role) — white is the high-contrast mode only. On
+	 * a phone the decisions stack, full width, one under the other.
 	 */
-	.m3Dialog__surface {
-		background: var(--m3-surface-container-lowest, #ffffff);
-	}
+	&.m3Dialog--bottomSheet .m3Dialog__actions {
+		flex-direction: column;
+		align-items: stretch;
 
-	.m3Dialog__action {
-		color: var(--oriso-primary-text, #a5000a);
-	}
-
-	.m3Dialog__action--primary {
-		background: var(--m3-primary, #a5000a);
-		color: var(--m3-on-primary, #ffffff);
-
-		&:hover:not(:disabled) {
-			background: var(--m3-primary, #a5000a);
-			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+		.m3Dialog__action {
+			width: 100%;
+			justify-content: center;
 		}
 	}
 

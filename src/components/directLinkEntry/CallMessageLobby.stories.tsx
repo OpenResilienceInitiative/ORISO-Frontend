@@ -381,7 +381,7 @@ export const TurnedDown: Story = {
 				).toBeVisible(),
 			{ timeout: 5000 }
 		);
-		await userEvent.click(body.getByTestId('knock-wait-close'));
+		await userEvent.click(body.getByTestId('m3-dialog-close'));
 		await waitFor(() =>
 			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
 		);
@@ -412,7 +412,9 @@ export const TurnedDownLeaveMessage: Story = {
 			{ name: 'Nachricht hinterlassen' },
 			{ timeout: 5000 }
 		);
-		await expect(body.getByTestId('knock-wait-close')).toBeVisible();
+		// The ✕ closes; the two decisions sit side by side (Frank, 9 Dec).
+		await expect(body.queryByTestId('knock-wait-close')).toBeNull();
+		await expectVisible(body.getByTestId('m3-dialog-close'));
 		await userEvent.click(leave);
 		await waitFor(() =>
 			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
@@ -472,11 +474,11 @@ export const TurnedDownBeforeOnAnotherDevice: Story = {
 			await body.findByRole('heading', { name: 'Gerade geht es nicht' })
 		);
 		await expect(body.getAllByTestId('knock-wait-dialog')).toHaveLength(1);
-		// Without the link this device cannot knock again: only "Schließen".
+		// Without the link this device cannot knock again: only the ✕.
 		await expect(body.queryByTestId('knock-wait-again')).toBeNull();
 		// The server would refuse the call: it is never opened.
 		await expect(joinCalls()).toHaveLength(0);
-		await userEvent.click(body.getByTestId('knock-wait-close'));
+		await userEvent.click(body.getByTestId('m3-dialog-close'));
 		await waitFor(() =>
 			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
 		);
