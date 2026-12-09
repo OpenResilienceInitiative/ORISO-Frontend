@@ -2451,6 +2451,8 @@
 	"navigation": {
 		"mobileMenu": "Навигация",
 		"mobileMore": "Ещё",
+		"railMore": "Ещё",
+		"railMoreMenu": "Другие пункты панели меню",
 		"appointments": "Видео - Даты",
 		"asker": {
 			"sessions": {

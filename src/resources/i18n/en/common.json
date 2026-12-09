@@ -2442,6 +2442,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "More",
+		"railMore": "More",
+		"railMoreMenu": "More menu bar items",
 		"appointments": "Video dates",
 		"asker": {
 			"sessions": {

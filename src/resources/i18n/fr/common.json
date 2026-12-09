@@ -2440,6 +2440,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Plus",
+		"railMore": "Plus",
+		"railMoreMenu": "Autres éléments de la barre de menu",
 		"appointments": "Vidéo - Dates",
 		"asker": {
 			"sessions": {

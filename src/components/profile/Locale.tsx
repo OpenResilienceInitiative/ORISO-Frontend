@@ -43,7 +43,7 @@ export const Locale = () => {
 				/>
 			</div>
 			<OrisoSelect
-				id="languageSelect"
+				id="profileLanguageSelect"
 				label={translate('profile.appLanguage.title')}
 				options={languageOptions}
 				value={locale}

@@ -2464,6 +2464,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Mehr",
+		"railMore": "Mehr",
+		"railMoreMenu": "Weitere Punkte der Menüleiste",
 		"appointments": "Video - Termine",
 		"asker": {
 			"sessions": {

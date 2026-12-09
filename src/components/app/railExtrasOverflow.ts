@@ -1,11 +1,11 @@
+import { RefObject, useLayoutEffect, useRef, useState } from 'react';
+
 /**
  * Desktop rail: when the rail is too short, the optional account items
  * (notification status, Live-Chat, Sprache) move into a "Mehr" menu, so
  * "Anzeige" and "Abmelden" always stay in the rail (Frank, 2026-12-04).
  *
- * `extras` is the height the optional items take in the rail, including the
- * gap before them; `more` is what the "Mehr" button takes instead. Heights
- * in CSS pixels.
+ * Heights in CSS pixels; `extras` and `more` include the gap before them.
  */
 export interface RailHeights {
 	/** Inner height of the rail. */
@@ -14,16 +14,103 @@ export interface RailHeights {
 	top: number;
 	/** "Anzeige" and "Abmelden" with their group's padding. */
 	core: number;
+	/** What the optional items take in the rail. */
 	extras: number;
+	/** What the "Mehr" button would take instead. */
+	more: number;
 }
 
 /** Half a pixel of slack: sub-pixel rounding must not flip the menu. */
 const ROUNDING_SLACK = 0.5;
 
+/**
+ * Collapse only when the optional items do not fit and "Mehr" is smaller
+ * than what it replaces: a lone notification bell stays in the rail.
+ */
 export const shouldCollapseRailExtras = ({
 	available,
 	top,
 	core,
-	extras
+	extras,
+	more
 }: RailHeights): boolean =>
-	extras > 0 && top + core + extras > available + ROUNDING_SLACK;
+	extras > more && top + core + extras > available + ROUNDING_SLACK;
+
+const RAIL_TOP = '.navigation__item__top';
+const RAIL_BOTTOM = '.navigation__item__bottom';
+const RAIL_EXTRAS = ':scope > .navigation__item__extras';
+const RAIL_MORE = ':scope > .navigation__railMore';
+/** "Mehr" follows the rail item recipe; Abmelden is its size reference. */
+const RAIL_MORE_REFERENCE = ':scope > .navigation__item--nav-logout';
+
+const measureRail = (
+	rail: HTMLElement,
+	lastExtras: number
+): (RailHeights & { measuredExtras: number }) | null => {
+	const top = rail.querySelector<HTMLElement>(RAIL_TOP);
+	const bottom = rail.querySelector<HTMLElement>(RAIL_BOTTOM);
+	if (!top || !bottom) return null;
+	const railStyle = window.getComputedStyle(rail);
+	const gap = parseFloat(window.getComputedStyle(bottom).rowGap) || 0;
+	const withGap = (element: HTMLElement | null) =>
+		element ? element.getBoundingClientRect().height + gap : 0;
+	const extrasElement = bottom.querySelector<HTMLElement>(RAIL_EXTRAS);
+	const moreElement = bottom.querySelector<HTMLElement>(RAIL_MORE);
+	const extras = extrasElement ? withGap(extrasElement) : lastExtras;
+	return {
+		available:
+			rail.clientHeight -
+			(parseFloat(railStyle.paddingTop) || 0) -
+			(parseFloat(railStyle.paddingBottom) || 0),
+		top: top.scrollHeight,
+		core:
+			bottom.getBoundingClientRect().height -
+			withGap(extrasElement) -
+			withGap(moreElement),
+		extras,
+		more: withGap(
+			moreElement ??
+				bottom.querySelector<HTMLElement>(RAIL_MORE_REFERENCE)
+		),
+		measuredExtras: extrasElement ? extras : lastExtras
+	};
+};
+
+/**
+ * Measures the desktop rail and says whether the optional items go into
+ * "Mehr". While they are in the menu their rail height cannot be measured,
+ * so the last measured one is kept; a new `contentKey` (other pins, other
+ * items) forgets it, so the items return once to be measured again.
+ */
+export const useRailExtrasOverflow = (
+	railRef: RefObject<HTMLElement | null>,
+	enabled: boolean,
+	contentKey: string
+): boolean => {
+	const [collapsed, setCollapsed] = useState(false);
+	const extrasHeightRef = useRef(0);
+
+	useLayoutEffect(() => {
+		extrasHeightRef.current = 0;
+		const rail = railRef.current;
+		if (!enabled || !rail) return;
+		const measure = () => {
+			const heights = measureRail(rail, extrasHeightRef.current);
+			if (!heights) return;
+			extrasHeightRef.current = heights.measuredExtras;
+			setCollapsed(shouldCollapseRailExtras(heights));
+		};
+		measure();
+		if (typeof ResizeObserver === 'undefined') return;
+		// The rail for the window height; its groups for content that grows
+		// inside them (a longer language name, a badge, a late entry).
+		const observer = new ResizeObserver(measure);
+		observer.observe(rail);
+		rail.querySelectorAll(`${RAIL_TOP} > *, ${RAIL_BOTTOM}`).forEach(
+			(element) => observer.observe(element)
+		);
+		return () => observer.disconnect();
+	}, [railRef, enabled, contentKey]);
+
+	return enabled && collapsed;
+};

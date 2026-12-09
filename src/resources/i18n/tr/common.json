@@ -2440,6 +2440,8 @@
 	"navigation": {
 		"mobileMenu": "Gezinme",
 		"mobileMore": "Diğer",
+		"railMore": "Diğer",
+		"railMoreMenu": "Diğer menü çubuğu öğeleri",
 		"appointments": "Video - Tarihler",
 		"asker": {
 			"sessions": {

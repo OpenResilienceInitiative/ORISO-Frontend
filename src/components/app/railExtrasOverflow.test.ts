@@ -8,7 +8,8 @@ describe('shouldCollapseRailExtras', () => {
 				available: 900,
 				top: 500,
 				core: 160,
-				extras: 220
+				extras: 220,
+				more: 80
 			})
 		).toBe(false);
 	});
@@ -19,7 +20,8 @@ describe('shouldCollapseRailExtras', () => {
 				available: 800,
 				top: 500,
 				core: 160,
-				extras: 220
+				extras: 220,
+				more: 80
 			})
 		).toBe(true);
 	});
@@ -30,7 +32,8 @@ describe('shouldCollapseRailExtras', () => {
 				available: 879.6,
 				top: 500,
 				core: 160,
-				extras: 220
+				extras: 220,
+				more: 80
 			})
 		).toBe(false);
 	});
@@ -41,7 +44,20 @@ describe('shouldCollapseRailExtras', () => {
 				available: 300,
 				top: 500,
 				core: 160,
-				extras: 0
+				extras: 0,
+				more: 80
+			})
+		).toBe(false);
+	});
+
+	it('keeps a lone item that is no taller than "Mehr" in the rail', () => {
+		expect(
+			shouldCollapseRailExtras({
+				available: 600,
+				top: 500,
+				core: 160,
+				extras: 60,
+				more: 80
 			})
 		).toBe(false);
 	});

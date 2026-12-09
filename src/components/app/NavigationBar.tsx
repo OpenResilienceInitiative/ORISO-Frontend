@@ -7,7 +7,6 @@ import {
 	useContext,
 	useEffect,
 	useId,
-	useLayoutEffect,
 	useRef,
 	useState
 } from 'react';
@@ -63,7 +62,7 @@ import {
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
 import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
 import { useLanguageViaSidebar } from '../../features/personal-display/languageViaSidebar';
-import { shouldCollapseRailExtras } from './railExtrasOverflow';
+import { useRailExtrasOverflow } from './railExtrasOverflow';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -154,8 +153,6 @@ export const NavigationBar = ({
 	// move into a "Mehr" menu; "Anzeige" and "Abmelden" stay (Frank,
 	// 2026-12-04).
 	const railRef = useRef<HTMLDivElement>(null);
-	const railExtrasHeightRef = useRef(0);
-	const [railExtrasCollapsed, setRailExtrasCollapsed] = useState(false);
 	const [railMoreOpen, setRailMoreOpen] = useState(false);
 	const [railMoreTarget, setRailMoreTarget] = useState<HTMLElement | null>(
 		null
@@ -269,7 +266,19 @@ export const NavigationBar = ({
 	const showLiveChatNav = isConsultant && liveChatViaSidebar;
 	const hasRailExtras =
 		notifStatusViaSidebar || showLiveChatNav || showLanguageNav;
-	const extrasCollapsed = fromL && hasRailExtras && railExtrasCollapsed;
+	// Practice tours point at the rail's Live-Chat toggle (FE#2545): while
+	// practising, the optional items stay in the rail.
+	const extrasCollapsed = useRailExtrasOverflow(
+		railRef,
+		fromL && hasRailExtras && !practising,
+		[
+			notifStatusViaSidebar,
+			showLiveChatNav,
+			showLanguageNav,
+			Boolean(displayEntry),
+			routerConfig?.navigation?.length ?? 0
+		].join()
+	);
 	// The language item is drawn as a rail item only while it sits in the
 	// desktop rail; in a "Mehr" menu it is a row, on every breakpoint.
 	const languageAsRailItem = fromL && !extrasCollapsed;
@@ -498,67 +507,6 @@ export const NavigationBar = ({
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
 	);
-
-	// Measures the desktop rail and decides whether the optional items fit
-	// (`shouldCollapseRailExtras`). While they are in the menu their rail
-	// height is not measurable, so the last measured one is kept.
-	const hasDisplayEntry = Boolean(displayEntry);
-	useLayoutEffect(() => {
-		const rail = railRef.current;
-		if (!fromL || !hasRailExtras || !rail) {
-			setRailExtrasCollapsed(false);
-			return;
-		}
-		const measure = () => {
-			const top = rail.querySelector<HTMLElement>(
-				'.navigation__item__top'
-			);
-			const bottom = rail.querySelector<HTMLElement>(
-				'.navigation__item__bottom'
-			);
-			if (!top || !bottom) return;
-			const railStyle = window.getComputedStyle(rail);
-			const available =
-				rail.clientHeight -
-				(parseFloat(railStyle.paddingTop) || 0) -
-				(parseFloat(railStyle.paddingBottom) || 0);
-			const gap = parseFloat(window.getComputedStyle(bottom).rowGap) || 0;
-			const heightWithGap = (element: HTMLElement | null) =>
-				element ? element.getBoundingClientRect().height + gap : 0;
-			const extras = bottom.querySelector<HTMLElement>(
-				':scope > .navigation__item__extras'
-			);
-			if (extras) railExtrasHeightRef.current = heightWithGap(extras);
-			const more = bottom.querySelector<HTMLElement>(
-				':scope > .navigation__railMore'
-			);
-			const core =
-				bottom.getBoundingClientRect().height -
-				heightWithGap(extras) -
-				heightWithGap(more);
-			setRailExtrasCollapsed(
-				shouldCollapseRailExtras({
-					available,
-					top: top.scrollHeight,
-					core,
-					extras: railExtrasHeightRef.current
-				})
-			);
-		};
-		measure();
-		if (typeof ResizeObserver === 'undefined') return;
-		const observer = new ResizeObserver(measure);
-		observer.observe(rail);
-		return () => observer.disconnect();
-	}, [
-		fromL,
-		hasRailExtras,
-		notifStatusViaSidebar,
-		showLiveChatNav,
-		showLanguageNav,
-		hasDisplayEntry,
-		items.length
-	]);
 
 	// The menu closes by itself once its items are back in the rail.
 	const railMenuOpen = extrasCollapsed && railMoreOpen;
@@ -1155,7 +1103,7 @@ export const NavigationBar = ({
 								</div>
 							</div>
 							<span className="navigation__title navigation__title--figma">
-								{translate('navigation.mobileMore')}
+								{translate('navigation.railMore')}
 							</span>
 						</button>
 					)}
@@ -1272,7 +1220,7 @@ export const NavigationBar = ({
 				<M3Dialog
 					id={railMoreId}
 					open={railMenuOpen}
-					title={translate('navigation.mobileMore')}
+					title={translate('navigation.railMore')}
 					closeLabel={translate('app.close')}
 					onClose={() => setRailMoreOpen(false)}
 					width={360}
@@ -1282,7 +1230,7 @@ export const NavigationBar = ({
 					<nav
 						ref={setRailMoreTarget}
 						className="navigationMoreDialog__items"
-						aria-label={translate('navigation.mobileMenu')}
+						aria-label={translate('navigation.railMoreMenu')}
 					/>
 				</M3Dialog>
 			)}
