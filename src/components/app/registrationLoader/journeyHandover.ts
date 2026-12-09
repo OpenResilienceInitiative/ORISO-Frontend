@@ -8,6 +8,7 @@ import {
 	whyLocalArtwork,
 	type RegistrationArtworkEntry
 } from '../../../resources/img/registration-md3/registrationArtwork';
+import { endpoints } from '../../../resources/scripts/endpoints';
 import type { HandoverStep } from './HandoverCarousel';
 import type { RegistrationHandoverProps } from './RegistrationHandover';
 
@@ -61,8 +62,12 @@ export const journeyHandoverCopy = (
 				key: card.id,
 				title: textIn(card.title, language),
 				text: textIn(card.text, language),
-				artwork: card.artwork
-					? handoverArtwork(card.artwork, language)
+				artwork:
+					card.artwork && !card.image
+						? handoverArtwork(card.artwork, language)
+						: undefined,
+				image: card.image
+					? endpoints.journeyImage(card.image)
 					: undefined
 			})
 		);

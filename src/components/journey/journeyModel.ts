@@ -150,6 +150,8 @@ export interface HandoverCard {
 	text: LangMap;
 	/** A motif of the platform's catalogue, e.g. `process.write`; absent: no picture. */
 	artwork?: string;
+	/** An uploaded journey image's id; never together with `artwork`. */
+	image?: string;
 }
 
 /** The screen after registering; every field left out keeps the platform's (ADR-040). */

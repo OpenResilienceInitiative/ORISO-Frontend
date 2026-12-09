@@ -31,6 +31,7 @@ export interface HandoverStep {
 	key: string;
 	/** Absent: the card has no picture. */
 	artwork?: RegistrationArtworkEntry;
+	image?: string;
 	/** Already translated; wins over the i18n keys. */
 	title?: string;
 	text?: string;
@@ -536,7 +537,25 @@ export const HandoverCarousel = ({
 									bgcolor: registrationMd3.surfaceContainer
 								}}
 							>
-								{step.artwork && (
+								{step.image && (
+									<Box
+										component="img"
+										src={step.image}
+										alt=""
+										loading={index === 0 ? 'eager' : 'lazy'}
+										fetchPriority={
+											index === 0 ? 'high' : 'low'
+										}
+										decoding="async"
+										sx={{
+											width: '100%',
+											height: '100%',
+											objectFit: 'cover',
+											display: 'block'
+										}}
+									/>
+								)}
+								{!step.image && step.artwork && (
 									<Box
 										component="img"
 										src={step.artwork.src}

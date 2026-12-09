@@ -27,6 +27,9 @@ export const endpoints = {
 		userServiceOrigin + '/service/users/consultants/appointment-delegation',
 	// Journeys an advice seeker runs (ADR-036 part E, #2333); read without a login.
 	journeys: userServiceOrigin + '/service/users/journeys',
+	journeyImage: (id: string) =>
+		userServiceOrigin +
+		`/service/users/journeys/images/${encodeURIComponent(id)}`,
 	agencyServiceBase: agencyServiceOrigin + '/service/agencies',
 	agencyDepartmentLegal: (agencyId: number, topicId: number) =>
 		agencyServiceOrigin +

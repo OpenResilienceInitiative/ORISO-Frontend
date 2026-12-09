@@ -142,4 +142,65 @@ describe('journey cards in the carousel', () => {
 			container.querySelectorAll('[data-cy="handover-card-plain"] img')
 		).toHaveLength(0);
 	});
+
+	it('shows an uploaded picture in the motif box, decorative and lazy after the first card', () => {
+		const imageId = '3f2b9c1e-8d4a-4b7e-9f10-2a6c5d7e8b90';
+		const { container } = render(
+			<HandoverCarousel
+				steps={
+					journeyHandoverCopy(
+						{
+							cards: [
+								{
+									id: 'own',
+									title: { de: 'Eigenes Bild' },
+									text: {},
+									image: imageId
+								},
+								{
+									id: 'later',
+									title: { de: 'Später' },
+									text: {},
+									image: imageId
+								}
+							]
+						},
+						'de'
+					)?.steps
+				}
+			/>
+		);
+		const picture = (key: string) =>
+			container.querySelector<HTMLImageElement>(
+				`[data-cy="handover-card-${key}"] img`
+			);
+		expect(picture('own')?.getAttribute('src')).toMatch(
+			new RegExp(`/service/users/journeys/images/${imageId}$`)
+		);
+		expect(picture('own')?.getAttribute('alt')).toBe('');
+		expect(picture('own')?.getAttribute('loading')).toBe('eager');
+		expect(getComputedStyle(picture('own')!).objectFit).toBe('cover');
+		expect(picture('later')?.getAttribute('loading')).toBe('lazy');
+	});
+
+	it('prefers the uploaded picture should a card carry a motif as well', () => {
+		const steps = journeyHandoverCopy(
+			{
+				cards: [
+					{
+						id: 'both',
+						title: {},
+						text: {},
+						artwork: 'liveChat.wait',
+						image: 'a1b2c3d4-0000-4000-8000-000000000000'
+					}
+				]
+			},
+			'de'
+		)?.steps;
+		expect(steps?.[0]?.artwork).toBeUndefined();
+		expect(steps?.[0]?.image).toMatch(
+			/\/service\/users\/journeys\/images\/a1b2c3d4-0000-4000-8000-000000000000$/
+		);
+	});
 });
