@@ -1365,7 +1365,12 @@ export const SessionListItemComponent = ({
 		// ORISO-UserService#1486: the guest's temporary account is gone.
 		sessionTopic = translate('temporaryAccount.deletedGuest');
 	} else {
-		sessionTopic = resolvePersonName(activeSession.user) || '';
+		/* FE#2346: an advice seeker known only by an account handle (mail,
+		   Matrix id) is named by role, as in the chat header — never the
+		   handle, never a blank title. */
+		sessionTopic =
+			resolvePersonName(activeSession.user) ||
+			translate('groupChat.info.subscribers.role.asker');
 	}
 
 	// -------------------------------------------------------------------

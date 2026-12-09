@@ -37,25 +37,34 @@ type NameSource = {
  * is when it is all there is. Returns null only when there is no name at
  * all, or only an account handle (mail address, Matrix id).
  */
-export const resolvePersonName = (
-	participant?: NameSource | null,
-	fallbackDisplayName?: string
+/**
+ * The first readable name among candidates, in order: account handles and
+ * empty values drop out, a historical guest login loses to any other name
+ * and is kept only when it is all there is.
+ */
+export const pickPersonName = (
+	candidates: ReadonlyArray<string | null | undefined>
 ): string | null => {
-	const candidates = [
-		participant?.displayName,
-		fallbackDisplayName,
-		participant?.username
-	].flatMap((raw) => {
+	const names = candidates.flatMap((raw) => {
 		const value = askerNameOf(raw);
 		return value ? [value] : [];
 	});
-
 	return (
-		candidates.find((value) => !isLegacyGuestLoginLabel(value)) ||
-		candidates[0] ||
+		names.find((value) => !isLegacyGuestLoginLabel(value)) ||
+		names[0] ||
 		null
 	);
 };
+
+export const resolvePersonName = (
+	participant?: NameSource | null,
+	fallbackDisplayName?: string
+): string | null =>
+	pickPersonName([
+		participant?.displayName,
+		fallbackDisplayName,
+		participant?.username
+	]);
 
 /** A saved session alias is literal text, not a Matrix/login identifier. */
 export const resolveAssignedAskerDisplayName = (
