@@ -145,4 +145,15 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 			'calls.knock.declineMessageDropped'
 		]);
 	});
+
+	it('the knock was settled meanwhile (let in, or stopped waiting): no refusal message and no block (Codex review)', async () => {
+		const { hook, transport, send } = setup([knock(86)]);
+		transport.decline = async () => false;
+		await waitFor(() => expect(hook.result.current.people).toHaveLength(1));
+
+		await act(() => hook.result.current.decline(86, DECISION));
+
+		expect(send).not.toHaveBeenCalled();
+		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+	});
 });

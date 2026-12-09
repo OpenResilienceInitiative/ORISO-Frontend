@@ -243,22 +243,26 @@ export const useCallKnocks = ({
 				/* Somebody knocked meanwhile: the decline still goes, the
 				   message and the minutes do not — and the counsellor is
 				   told so, never silently (review, 9 Dec 2026). */
-				const dropped =
+				const hasContent =
 					decision !== undefined &&
-					allowed === undefined &&
 					(decision.message !== '' ||
 						decision.emergency ||
 						decision.choice !== 0);
+				const dropped = hasContent && allowed === undefined;
 				const until = allowed ? quietUntil(allowed.choice, now) : null;
 				/* The block goes to the server only where it can keep one
 				   (UserService, B14); this device keeps it either way. */
-				await transport.decline(
+				const declined = await transport.decline(
 					knockId,
 					until !== null && transport.supportsBlock
 						? { blockedUntil: new Date(until).toISOString() }
 						: undefined
 				);
-				if (dropped) notify(t('calls.knock.declineMessageDropped'));
+				/* Let in or withdrawn meanwhile: no refusal message and no
+				   block for that person (Codex review, 9 Dec 2026). */
+				if (dropped || (hasContent && !declined))
+					notify(t('calls.knock.declineMessageDropped'));
+				if (!declined) return;
 				if (!allowed || !knock) return;
 				if (until !== null)
 					rememberKnockBlock(who(), knock.sessionId, until, now);

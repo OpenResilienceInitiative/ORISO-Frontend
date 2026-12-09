@@ -51,6 +51,8 @@ export const OptionStepper = <T,>({
 }: OptionStepperProps<T>) => {
 	const id = useId();
 	const fieldRef = useRef<HTMLButtonElement>(null);
+	const listRef = useRef<HTMLUListElement>(null);
+	const customRef = useRef<HTMLInputElement>(null);
 	const [open, setOpen] = useState(false);
 	const [typed, setTyped] = useState('');
 	const lower = step(value, 'down');
@@ -113,11 +115,16 @@ export const OptionStepper = <T,>({
 				open={open}
 				anchorEl={fieldRef.current}
 				onClose={() => setOpen(false)}
-				/* Tab leaves the list as it did in the old Menu: the popup
-				   closes and the focus is back on the field. */
+				/* Tab from the list goes to the typed minutes when there are
+				   any; otherwise, as in the old Menu, the popup closes and the
+				   focus is back on the field (Codex review, 9 Dec 2026). */
 				onKeyDown={(event) => {
 					if (event.key !== 'Tab') return;
 					event.preventDefault();
+					if (!event.shiftKey && customRef.current) {
+						customRef.current.focus();
+						return;
+					}
 					setOpen(false);
 				}}
 				anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
@@ -126,6 +133,7 @@ export const OptionStepper = <T,>({
 				{/* A styled listbox with a typed entry beside it: a native
 				    select cannot do that (same pattern as ComposerFormatMenus). */}
 				<MenuList
+					ref={listRef}
 					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
 					role="listbox"
 					aria-labelledby={`${id}-label`}
@@ -150,6 +158,7 @@ export const OptionStepper = <T,>({
 							type="number"
 							label={custom.label}
 							value={typed}
+							inputRef={customRef}
 							inputProps={{
 								'min': 1,
 								'aria-label': custom.label
@@ -160,6 +169,15 @@ export const OptionStepper = <T,>({
 								event.stopPropagation();
 								if (event.key === 'Tab') {
 									event.preventDefault();
+									if (event.shiftKey) {
+										// Back to the list, on the chosen value.
+										listRef.current
+											?.querySelector<HTMLElement>(
+												'[aria-selected="true"]'
+											)
+											?.focus();
+										return;
+									}
 									commitTyped();
 									setOpen(false);
 									return;

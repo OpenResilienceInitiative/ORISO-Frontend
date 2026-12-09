@@ -123,8 +123,16 @@ export const Keyboard: Story = {
 		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
 		await waitFor(() => expect(field).toHaveFocus());
 
+		// Tab goes from the list to the typed minutes (Codex review), and
+		// Tab from there leaves the popup.
 		await userEvent.keyboard('{Enter}');
 		await page.findByRole('listbox');
+		await userEvent.tab();
+		await waitFor(() =>
+			expect(
+				page.getByRole('spinbutton', { name: 'Minuten eingeben' })
+			).toHaveFocus()
+		);
 		await userEvent.tab();
 		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
 	}

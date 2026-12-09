@@ -334,6 +334,11 @@ export const DecideFromTheKeyboard: Story = {
 		);
 		await waitFor(() => expect(name()).toHaveTextContent('kiefer-08'));
 
+		// B14: "Ton aus" comes first in the action row, in a call too.
+		await userEvent.tab();
+		await expect(
+			within(notice).getByTestId('call-knock-mute')
+		).toHaveFocus();
 		await userEvent.tab();
 		await expect(
 			within(notice).getByTestId('call-knock-admit-all')

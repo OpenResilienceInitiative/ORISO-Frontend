@@ -72,9 +72,12 @@ export const createFakeCallKnockTransport = (
 		},
 		decline: async (knockId, options) => {
 			decisions.push(`decline:${knockId}`);
-			if (options?.blockedUntil)
+			// Like the server: a knock nobody waits on any more is settled.
+			const waiting = pending.some((knock) => knock.id === knockId);
+			if (options?.blockedUntil && waiting)
 				blocks.push({ knockId, blockedUntil: options.blockedUntil });
 			remove(knockId);
+			return waiting;
 		},
 		admitAll: async (scope) => {
 			decisions.push(`admit-all:${scopeQuery(scope)}`);
