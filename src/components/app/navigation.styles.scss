@@ -1449,14 +1449,6 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 			background: var(--m3-secondary-container, #dce3ec);
 		}
 
-		/* The rail's own ring (see .navigation__item:focus-visible above). */
-		&:focus-visible {
-			outline: none;
-
-			.navigation__icon-slot--more {
-				outline: 2px solid var(--m3-primary, #a5000a);
-				outline-offset: 2px;
-			}
-		}
+		/* Keyboard ring: the shared .navigation__item:focus-visible rule. */
 	}
 }

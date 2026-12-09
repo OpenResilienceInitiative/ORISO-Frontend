@@ -563,6 +563,63 @@ export const RuntimeConsultantRailTallNoMore: Story = {
 	}
 };
 
+/** Sets the story rail's height on the same, already mounted rail. */
+const resizeStoryRail = (canvasElement: HTMLElement, heightPx: number) => {
+	const shell = canvasElement.querySelector<HTMLElement>(
+		'.navigationSidebarStory'
+	)!;
+	shell.style.setProperty('--storybook-navigation-height', `${heightPx}px`);
+	shell.style.setProperty(
+		'--storybook-navigation-min-height',
+		`${heightPx}px`
+	);
+};
+
+/**
+ * One rail, short then tall then short (CodeRabbit on FE#2923): the items
+ * come back once there is room, and an earlier open "Mehr" does not reopen
+ * by itself when they collapse again.
+ */
+export const RuntimeConsultantRailShortToTall: Story = {
+	name: 'Consultant rail, short → tall → short on the same rail',
+	args: { role: 'consultant', layout: 'desktop', railHeightPx: 640 },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Mehr',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await userEvent.click(
+			within(canvasElement).getByRole('button', { name: 'Mehr' })
+		);
+		await page.findByRole('dialog', { name: 'Mehr' });
+
+		resizeStoryRail(canvasElement, 1100);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Live-Chat',
+				'Sprache',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await expect(page.queryByRole('dialog', { name: 'Mehr' })).toBeNull();
+
+		resizeStoryRail(canvasElement, 640);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Mehr',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await expect(page.queryByRole('dialog', { name: 'Mehr' })).toBeNull();
+	}
+};
+
 export const RuntimeAskerRail: Story = {
 	args: {
 		role: 'asker',

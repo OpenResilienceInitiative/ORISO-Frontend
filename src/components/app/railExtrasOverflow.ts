@@ -43,6 +43,27 @@ const RAIL_MORE = ':scope > .navigation__railMore';
 /** "Mehr" follows the rail item recipe; Abmelden is its size reference. */
 const RAIL_MORE_REFERENCE = ':scope > .navigation__item--nav-logout';
 
+/**
+ * What the top group's items need, without the space the rail gives it:
+ * on desktop the group grows into the room the collapsed extras free, so
+ * its own height (or scrollHeight) would keep "Mehr" collapsed for good.
+ */
+const intrinsicHeight = (group: HTMLElement): number => {
+	const items = Array.from(group.children).filter(
+		(child) => child.getClientRects().length > 0
+	);
+	const style = window.getComputedStyle(group);
+	const padding =
+		(parseFloat(style.paddingTop) || 0) +
+		(parseFloat(style.paddingBottom) || 0);
+	if (items.length === 0) return padding;
+	return (
+		items[items.length - 1].getBoundingClientRect().bottom -
+		items[0].getBoundingClientRect().top +
+		padding
+	);
+};
+
 const measureRail = (
 	rail: HTMLElement,
 	lastExtras: number
@@ -62,7 +83,7 @@ const measureRail = (
 			rail.clientHeight -
 			(parseFloat(railStyle.paddingTop) || 0) -
 			(parseFloat(railStyle.paddingBottom) || 0),
-		top: top.scrollHeight,
+		top: intrinsicHeight(top),
 		core:
 			bottom.getBoundingClientRect().height -
 			withGap(extrasElement) -
@@ -105,11 +126,29 @@ export const useRailExtrasOverflow = (
 		// The rail for the window height; its groups for content that grows
 		// inside them (a longer language name, a badge, a late entry).
 		const observer = new ResizeObserver(measure);
-		observer.observe(rail);
-		rail.querySelectorAll(`${RAIL_TOP} > *, ${RAIL_BOTTOM}`).forEach(
-			(element) => observer.observe(element)
-		);
-		return () => observer.disconnect();
+		const observeGroups = () => {
+			observer.disconnect();
+			observer.observe(rail);
+			rail.querySelectorAll(`${RAIL_TOP} > *, ${RAIL_BOTTOM}`).forEach(
+				(element) => observer.observe(element)
+			);
+		};
+		observeGroups();
+		// An item that appears later in the top group (e.g. /tools once its
+		// check resolves) changes no observed box: watch the list itself.
+		const topGroup = rail.querySelector<HTMLElement>(RAIL_TOP);
+		const mutations =
+			topGroup && typeof MutationObserver !== 'undefined'
+				? new MutationObserver(() => {
+						observeGroups();
+						measure();
+					})
+				: null;
+		mutations?.observe(topGroup!, { childList: true });
+		return () => {
+			observer.disconnect();
+			mutations?.disconnect();
+		};
 	}, [railRef, enabled, contentKey]);
 
 	return enabled && collapsed;
