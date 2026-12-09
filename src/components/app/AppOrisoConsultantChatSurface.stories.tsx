@@ -1586,6 +1586,15 @@ export const ConsultantChat: Story = {
 		await expect(headerTitle).toHaveTextContent('Sanftes Alpaka Kala');
 		const header = canvasElement.querySelector('.sessionInfo')!;
 		const mainPane = canvasElement.querySelector('.chatStage__mainPane')!;
+		// FE#2731: the timeline fades out under the header pennants. A
+		// selector that misses the ChatStage DOM leaves `mask-image: none`.
+		const fadedTimeline = mainPane.querySelector(
+			':scope > .session__content'
+		)!;
+		const timelineMask = getComputedStyle(fadedTimeline);
+		await expect(
+			timelineMask.maskImage || timelineMask.webkitMaskImage
+		).toMatch(/linear-gradient\(.*24px\)/);
 		const topicTags = header.querySelectorAll(
 			'.sessionInfo__metaInfo__content'
 		);
