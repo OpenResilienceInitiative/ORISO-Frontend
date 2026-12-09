@@ -61,9 +61,31 @@ export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
 	rewriteSignInCookies();
 };
 
-/** Ended, signed out or no longer a guest: cookies end with the browser again. */
+/**
+ * Ended, signed out or no longer a guest: cookies end with the browser again.
+ * A window that already ran out stays until the sign-out, so a view that
+ * closes it before it knows who is signed in cannot hand the old session back.
+ */
 export const closeGuestResumeWindow = (): void => {
+	if (guestResumeWindowExpired()) return;
 	if (removeGuestResumeWindow()) rewriteSignInCookies();
+};
+
+/** Same prefix `inviteSessionReuse` records the invite link's session under. */
+const INVITE_SESSION_PREFIX = 'oriso.invite.session.';
+
+/** The link this browser's guest came through, from `inviteSessionReuse`. */
+const rememberedInviteLink = (): string | null => {
+	try {
+		for (let index = 0; index < localStorage.length; index += 1) {
+			const key = localStorage.key(index);
+			if (key?.startsWith(INVITE_SESSION_PREFIX))
+				return `/invite/${key.slice(INVITE_SESSION_PREFIX.length)}`;
+		}
+	} catch {
+		// Storage blocked: the entry page instead.
+	}
+	return null;
 };
 
 /**
@@ -73,7 +95,11 @@ export const closeGuestResumeWindow = (): void => {
  */
 export const signOutExpiredGuest = async (): Promise<void> => {
 	stopQueueAlert();
-	const start = guestResumeOrigin() ?? appConfig?.urls?.toEntry ?? '/';
+	const start =
+		guestResumeOrigin() ??
+		rememberedInviteLink() ??
+		appConfig?.urls?.toEntry ??
+		'/';
 	const glue = start.includes('?') ? '&' : '?';
 	await logout(
 		true,
@@ -85,14 +111,16 @@ export const signOutExpiredGuest = async (): Promise<void> => {
 const CHECK_EVERY_MS = 15 * 1000;
 /** A sign of life moves the window on at most this often. */
 const MOVE_ON_EVERY_MS = 15 * 1000;
-/** The guest using the page. Capture phase: scrolling does not bubble. */
+/**
+ * The guest using the page. Not `scroll`: the chat scrolls by itself when a
+ * message arrives; a person scrolling shows as wheel, touch or keys.
+ */
 const SIGN_OF_LIFE_EVENTS = [
 	'pointerdown',
 	'pointermove',
 	'keydown',
 	'wheel',
-	'touchstart',
-	'scroll'
+	'touchstart'
 ] as const;
 
 /**
@@ -128,6 +156,7 @@ export const useGuestResumeWindow = (active: boolean): void => {
 			movedAt = now;
 			keepGuestResumeWindowOpen(now);
 		};
+		// Capture phase: a handler that stops propagation still counts.
 		const listening = { capture: true, passive: true } as const;
 		SIGN_OF_LIFE_EVENTS.forEach((name) =>
 			document.addEventListener(name, onSignOfLife, listening)

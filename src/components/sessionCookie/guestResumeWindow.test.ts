@@ -281,4 +281,42 @@ describe('a guest who shows no sign of life for 15 minutes', () => {
 			[true, '/invite/link-token?notice=liveChatInactive']
 		]);
 	});
+
+	it('is signed out when the chat view first renders before it knows the guest (review, 9 Dec 2026)', async () => {
+		const { keepGuestResumeWindowOpen: seen, useGuestResumeWindow } =
+			await import('./guestResumeWindow');
+		const { renderHook } = await import('@testing-library/react');
+		seen(START);
+		vi.setSystemTime(START + GUEST_RESUME_WINDOW_MS + 1_000);
+
+		// The server's "guest" answer arrives after the first render.
+		const view = renderHook(({ active }) => useGuestResumeWindow(active), {
+			initialProps: { active: false }
+		});
+		view.rerender({ active: true });
+
+		expect(signOut.calls).toHaveLength(1);
+	});
+
+	it('goes back to their link from the chat view, where the window has no origin', async () => {
+		localStorage.setItem('oriso.invite.session.chat-token', '700');
+		window.history.replaceState(null, '', '/sessions/user/view/abc/700');
+		await mount();
+
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS + 30_000);
+
+		expect(signOut.calls).toEqual([
+			[true, '/invite/chat-token?notice=liveChatInactive']
+		]);
+	});
+
+	it('does not count the chat scrolling by itself (a new message) as a sign of life', async () => {
+		await mount();
+
+		vi.advanceTimersByTime(10 * 60_000);
+		document.dispatchEvent(new Event('scroll'));
+		vi.advanceTimersByTime(5 * 60_000 + 30_000);
+
+		expect(signOut.calls).toHaveLength(1);
+	});
 });
