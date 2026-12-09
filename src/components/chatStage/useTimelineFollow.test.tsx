@@ -296,6 +296,55 @@ describe('useTimelineFollow — what counts as an arrival', () => {
 	});
 });
 
+describe('useTimelineFollow — recovered history is no arrival', () => {
+	it('an own message whose key arrives later does not pull a reader out of the history', async () => {
+		const Recovering = ({ recovered }: { recovered: boolean }) => {
+			const ref = useRef<HTMLDivElement | null>(null);
+			useTimelineFollow(ref, 'room');
+			return (
+				<div
+					ref={(node) => {
+						if (node && node !== timeline) {
+							installScrollModel(node);
+							timeline = node;
+						}
+						ref.current = node;
+					}}
+				>
+					{rows(10).map((row) => (
+						<div
+							key={row.id}
+							data-message-id={row.id}
+							className="messageItem"
+						/>
+					))}
+					{recovered ? (
+						<div
+							key="row-old-mine"
+							data-message-id="old-mine"
+							className="messageItem messageItem--right"
+						/>
+					) : (
+						<div
+							key="missing-old-mine"
+							className="missingKeyPlaceholder"
+							data-message-ids="old-mine"
+						/>
+					)}
+					<div data-message-id="latest" className="messageItem" />
+				</div>
+			);
+		};
+		const { rerender } = render(<Recovering recovered={false} />);
+		userScrollTo(100);
+
+		rerender(<Recovering recovered />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(100);
+	});
+});
+
 describe('isStillAttached', () => {
 	const metrics = (scrollTop: number) => ({
 		scrollTop,

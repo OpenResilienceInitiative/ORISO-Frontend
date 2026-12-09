@@ -89,14 +89,41 @@ export interface TimelineAnchors {
 	rows?: HTMLElement[];
 	/** `data-message-id` of the newest row before the mutations. */
 	newestId: string | null;
+	/**
+	 * Every message already in the timeline before the mutations — shown
+	 * as a row or folded into a missing-key notice. A row coming back with
+	 * one of these ids (a key recovered, a row re-mounted) is no arrival.
+	 */
+	knownIds?: ReadonlySet<string>;
 }
+
+/** A missing-key notice lists the ids of the messages it stands for. */
+const PLACEHOLDER_IDS_SELECTOR = '[data-message-ids]';
+
+const knownIdsIn = (node: HTMLElement, rows: HTMLElement[]): Set<string> => {
+	const ids = new Set<string>();
+	rows.forEach((row) => {
+		if (row.dataset.messageId) {
+			ids.add(row.dataset.messageId);
+		}
+	});
+	node.querySelectorAll<HTMLElement>(PLACEHOLDER_IDS_SELECTOR).forEach(
+		(placeholder) =>
+			placeholder.dataset.messageIds
+				?.split(' ')
+				.filter(Boolean)
+				.forEach((id) => ids.add(id))
+	);
+	return ids;
+};
 
 export const anchorsOf = (node: HTMLElement): TimelineAnchors => {
 	const rows = allRows(node);
 	return {
 		oldest: rows[0] ?? null,
 		rows,
-		newestId: rows[rows.length - 1]?.dataset.messageId ?? null
+		newestId: rows[rows.length - 1]?.dataset.messageId ?? null,
+		knownIds: knownIdsIn(node, rows)
 	};
 };
 
@@ -107,7 +134,9 @@ export const anchorsOf = (node: HTMLElement): TimelineAnchors => {
  * failed-send card that stays at the very end, so "below the oldest row"
  * is the test, not "below the newest". When the oldest row itself went
  * away, the oldest row that survived takes its place; when the timeline
- * was rebuilt and none survived, only a changed newest row counts.
+ * was rebuilt and none survived, only a changed newest row counts. A
+ * message that was already there — its key recovered, its placeholder
+ * replaced — is never an arrival (CodeRabbit, PR #2847).
  */
 export const arrivedRows = (
 	records: Pick<MutationRecord, 'addedNodes'>[],
@@ -116,7 +145,11 @@ export const arrivedRows = (
 ): HTMLElement[] => {
 	const added = records
 		.flatMap((record) => Array.from(record.addedNodes).flatMap(rowsIn))
-		.filter((row) => row.isConnected);
+		.filter(
+			(row) =>
+				row.isConnected &&
+				!before.knownIds?.has(row.dataset.messageId ?? '')
+		);
 	const { oldest, newestId } = before;
 	const anchor = oldest?.isConnected
 		? oldest
