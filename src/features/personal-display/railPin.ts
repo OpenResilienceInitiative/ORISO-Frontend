@@ -2,7 +2,8 @@ import { useCallback, useContext, useEffect } from 'react';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
-import { getAppSessionScope } from '../../components/sessionCookie/observeAppSession';
+import { getValueFromCookie } from '../../components/sessionCookie/accessSessionCookie';
+import { parseJwt } from '../../utils/parseJWT';
 import {
 	addEventListener,
 	EVENT_SESSION_TEARDOWN
@@ -43,12 +44,22 @@ let sharedUserData: UserDataInterface | undefined;
 let session = 0;
 
 /**
- * The tab's session as the auth cookies say now (Keycloak session or
- * account). Another tab can sign out and sign in a different account in
- * the shared cookies without this tab's teardown event, so the cookies
- * are compared as well.
+ * Whose access token the cookie holds now: its Keycloak session, else its
+ * account. Another tab can sign out and sign in a different account in the
+ * shared cookies without this tab's teardown event, so a queued write
+ * reads the token once, checks it, and is sent with exactly that token.
  */
-const sessionIdentity = () => getAppSessionScope()?.identity ?? null;
+const currentAccess = (): { token: string; identity: string } | null => {
+	const token = getValueFromCookie('keycloak');
+	if (!token) return null;
+	const { iss, sid, sub } = parseJwt(token) ?? {};
+	const identity = sid
+		? `session:${iss}:${sid}`
+		: sub
+			? `account:${iss}:${sub}`
+			: null;
+	return identity ? { token, identity } : null;
+};
 
 /** A queued write whose session has ended; it was never sent. */
 export class RailPinSessionEndedError extends Error {
@@ -111,19 +122,29 @@ export const useRailPin = (
 			}
 
 			const queuedIn = session;
-			const queuedBy = sessionIdentity();
+			const queuedBy = currentAccess()?.identity ?? null;
 			const sameSession = () =>
-				session === queuedIn && sessionIdentity() === queuedBy;
+				session === queuedIn &&
+				(currentAccess()?.identity ?? null) === queuedBy;
 			// Nothing in flight: send at once; otherwise after the one before,
 			// and only if the session that queued it is still the current one.
 			const sent =
 				queue.pending === 1
 					? apiPatchUserData({ [field]: next })
 					: queue.tail.then(() => {
-							if (!sameSession()) {
+							// One read: the token checked is the token sent.
+							const access = currentAccess();
+							if (
+								session !== queuedIn ||
+								!access ||
+								access.identity !== queuedBy
+							) {
 								throw new RailPinSessionEndedError();
 							}
-							return apiPatchUserData({ [field]: next });
+							return apiPatchUserData(
+								{ [field]: next },
+								{ accessToken: access.token }
+							);
 						});
 			queue.tail = sent.catch(() => undefined);
 			try {

@@ -16,12 +16,27 @@ vi.mock('../../api/apiPatchUserData', () => ({
 	apiPatchUserData: vi.fn()
 }));
 
-/** The account in the shared auth cookies; another tab may change it. */
-let cookieSession: string | null = 'session-a';
-vi.mock('../../components/sessionCookie/observeAppSession', () => ({
-	getAppSessionScope: () =>
-		cookieSession ? { identity: cookieSession, stable: true } : null
+/** A signed-in access token for a Keycloak session (only its claims matter). */
+const accessToken = (sid: string, sub = 'account-a') =>
+	[
+		'header',
+		btoa(JSON.stringify({ iss: 'https://auth.test', sid, sub }))
+			.replace(/\+/g, '-')
+			.replace(/\//g, '_')
+			.replace(/=+$/, ''),
+		'signature'
+	].join('.');
+
+/** The access token in the shared auth cookie; another tab may change it. */
+let cookieToken: string | undefined = accessToken('session-a');
+vi.mock('../../components/sessionCookie/accessSessionCookie', () => ({
+	getValueFromCookie: (name: string) =>
+		name === 'keycloak' ? cookieToken : undefined
 }));
+
+/** What each PATCH asked to save, without the request options. */
+const patches = () =>
+	vi.mocked(apiPatchUserData).mock.calls.map(([data]) => data);
 
 const user = (overrides: Partial<UserDataInterface> = {}): UserDataInterface =>
 	({
@@ -77,7 +92,7 @@ const pendingPatch = () => {
 describe('useRailPin rollback', () => {
 	beforeEach(() => {
 		vi.mocked(apiPatchUserData).mockReset();
-		cookieSession = 'session-a';
+		cookieToken = accessToken('session-a');
 	});
 
 	it('a failed language PATCH keeps the display change saved meanwhile', async () => {
@@ -135,9 +150,9 @@ describe('useRailPin rollback', () => {
 			first.settle().resolve();
 			await Promise.all([off, on]);
 		});
-		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
-			[{ languageViaSidebar: false }],
-			[{ languageViaSidebar: true }]
+		expect(patches()).toEqual([
+			{ languageViaSidebar: false },
+			{ languageViaSidebar: true }
 		]);
 		expect(profileData().languageViaSidebar).toBe(true);
 	});
@@ -236,9 +251,7 @@ describe('useRailPin rollback', () => {
 		await act(() => on);
 
 		expect(failure).toBeInstanceOf(RailPinSessionEndedError);
-		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
-			[{ languageViaSidebar: false }]
-		]);
+		expect(patches()).toEqual([{ languageViaSidebar: false }]);
 	});
 	it('a write queued before another tab switched the account is never sent', async () => {
 		const first = pendingPatch();
@@ -263,17 +276,72 @@ describe('useRailPin rollback', () => {
 		});
 		await act(async () => {
 			// No teardown event here: a peer tab signed out and in again.
-			cookieSession = 'session-b';
+			cookieToken = accessToken('session-b', 'account-b');
 			first.settle().resolve();
 			await off;
 		});
 		await act(() => on);
 
 		expect(failure).toBeInstanceOf(RailPinSessionEndedError);
-		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
-			[{ languageViaSidebar: false }]
-		]);
+		expect(patches()).toEqual([{ languageViaSidebar: false }]);
 		// Nothing is rolled back into the next account's view either.
 		expect(profileData().languageViaSidebar).toBe(true);
+	});
+	it('a queued write is sent with exactly the access token it was checked against', async () => {
+		const first = pendingPatch();
+		vi.mocked(apiPatchUserData)
+			.mockImplementationOnce(() => first.promise)
+			.mockImplementation(() => Promise.resolve());
+		const { result } = renderProfile(user({ languageViaSidebar: true }));
+
+		let off: Promise<void> = Promise.resolve();
+		let on: Promise<void> = Promise.resolve();
+		act(() => {
+			off = result.current.language[1](false);
+		});
+		act(() => {
+			on = result.current.language[1](true);
+		});
+		// Same Keycloak session, rotated token: still this session's write.
+		const refreshed = accessToken('session-a') + '-refreshed';
+		cookieToken = refreshed;
+		await act(async () => {
+			first.settle().resolve();
+			await Promise.all([off, on]);
+		});
+
+		expect(vi.mocked(apiPatchUserData).mock.calls[1]).toEqual([
+			{ languageViaSidebar: true },
+			{ accessToken: refreshed }
+		]);
+	});
+
+	it('a queued write is not sent when the cookie holds no access token', async () => {
+		const first = pendingPatch();
+		vi.mocked(apiPatchUserData)
+			.mockImplementationOnce(() => first.promise)
+			.mockImplementation(() => Promise.resolve());
+		const { result } = renderProfile(user({ languageViaSidebar: true }));
+
+		let off: Promise<void> = Promise.resolve();
+		let on: Promise<void> = Promise.resolve();
+		let failure: unknown;
+		act(() => {
+			off = result.current.language[1](false);
+		});
+		act(() => {
+			on = result.current.language[1](true).catch((error) => {
+				failure = error;
+			});
+		});
+		await act(async () => {
+			cookieToken = undefined;
+			first.settle().resolve();
+			await off;
+		});
+		await act(() => on);
+
+		expect(failure).toBeInstanceOf(RailPinSessionEndedError);
+		expect(patches()).toEqual([{ languageViaSidebar: false }]);
 	});
 });
