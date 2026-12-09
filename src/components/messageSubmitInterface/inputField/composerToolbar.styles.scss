@@ -388,6 +388,10 @@
 		flex: 0 0 auto;
 	}
 
+	&__tooltipPopper.MuiTooltip-popper {
+		z-index: $z-index-composer-popover;
+	}
+
 	&__menuAnchor {
 		position: relative;
 		display: inline-flex;
@@ -397,9 +401,7 @@
 		// Positioned by floating-ui and portalled to <body>, so it never clips
 		// off-screen or behind the toolbar's horizontal overflow.
 		position: fixed;
-
-		// Above the maximised editor, which the menu is opened from (#1324).
-		z-index: $z-index-composer-menu;
+		z-index: $z-index-composer-menu-docked;
 		min-width: 176px;
 		padding: 6px;
 		border-radius: 12px;
@@ -417,6 +419,12 @@
 		// edge (#1250). `overscroll-behavior` keeps the page behind still.
 		overflow-y: auto;
 		overscroll-behavior: contain;
+
+		// Opened from the maximised editor: above it, or every entry is
+		// covered and "Minimize editor" cannot be tapped (#1324).
+		&--overExpanded {
+			z-index: $z-index-composer-popover;
+		}
 
 		&--up {
 			transform-origin: bottom left;

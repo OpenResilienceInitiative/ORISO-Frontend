@@ -59,13 +59,16 @@ $font-weight-bold: 700;
 // Z-INDEXES
 //$z-index-component-xyz: 1;
 
-// Composer layers. A maximised composer is a fixed overlay above the page;
-// every menu it opens (toolbar, plus menu, format menus) is portalled to
-// <body> and must paint above that overlay, or the editor swallows the taps
-// and a phone user cannot leave the maximised state (#1324, #1321).
+// Composer layers. A maximised composer is a fixed overlay above the page.
+// Everything it opens is portalled to <body> and must paint above that
+// overlay, or the editor swallows the taps and a phone user cannot leave the
+// maximised state (#1324, #1321). A toolbar menu opened from the docked
+// composer keeps its old place below snackbars, dialogs and the product tour.
+$z-index-composer-menu-docked: 1200;
+// Also set inline in messageSubmitInterfaceComponent.tsx; keep in step.
 $z-index-composer-expanded-backdrop: 4000;
 $z-index-composer-expanded: 4500;
-$z-index-composer-menu: 4600;
+$z-index-composer-popover: 4600;
 
 // COLORS
 $white: #fff;

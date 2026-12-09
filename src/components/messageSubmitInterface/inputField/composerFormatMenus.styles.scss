@@ -1,6 +1,6 @@
 .composerFormatMenu {
 	position: fixed;
-	z-index: $z-index-composer-menu;
+	z-index: $z-index-composer-popover;
 	width: max-content;
 	max-width: calc(100vw - 16px);
 	box-sizing: border-box;
