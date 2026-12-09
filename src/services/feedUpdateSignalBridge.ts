@@ -23,7 +23,7 @@ import { messageEventEmitter } from './messageEventEmitter';
  */
 export const bindFeedUpdateSignal = (): (() => void) => {
 	const handleFeedUpdated = () => {
-		messageEventEmitter.emit({ source: 'feed-signal' });
+		messageEventEmitter.emit({ source: 'feed-update' });
 	};
 
 	matrixLiveEventBridge.on(FEED_UPDATE_BRIDGE_EVENT, handleFeedUpdated);

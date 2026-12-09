@@ -5,7 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { matrixLiveEventBridge } from './matrixLiveEventBridge';
-import { messageEventEmitter } from './messageEventEmitter';
+import {
+	messageEventEmitter,
+	type MessageEventData
+} from './messageEventEmitter';
 import { bindFeedUpdateSignal } from './feedUpdateSignalBridge';
 
 type Listener = (...args: unknown[]) => void;
@@ -32,11 +35,10 @@ const createFakeMatrixClient = () => {
 };
 
 describe('feed-update signal', () => {
-	type Emitted = Parameters<typeof messageEventEmitter.emit>[0];
 	let client: ReturnType<typeof createFakeMatrixClient>;
 	let unbind: () => void;
-	let events: Emitted[] = [];
-	const record = (event: Emitted) => {
+	let events: MessageEventData[] = [];
+	const record = (event: MessageEventData) => {
 		events.push(event);
 	};
 
@@ -63,6 +65,6 @@ describe('feed-update signal', () => {
 			encryptionInfo: null
 		});
 
-		expect(events).toEqual([{ source: 'feed-signal' }]);
+		expect(events).toEqual([{ source: 'feed-update' }]);
 	});
 });

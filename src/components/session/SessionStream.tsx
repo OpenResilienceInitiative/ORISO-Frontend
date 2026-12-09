@@ -62,7 +62,11 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { prepareConsultantDataForSelect } from '../sessionAssign/sessionAssignHelper';
-import { messageEventEmitter } from '../../services/messageEventEmitter';
+import {
+	isFeedEvent,
+	messageEventEmitter,
+	type MessageEventData
+} from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { getModality, Modality } from './getModality';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -1477,13 +1481,14 @@ export const SessionStream = ({
 	]);
 
 	useEffect(() => {
-		const handleLiveMessageEvent = ({
+		// Which events reload this stream's Matrix room timeline.
+		const isForThisStream = ({
 			roomId,
 			sessionId,
 			changedSessionId,
 			refreshMatrixRoomIds,
-			source
-		}: Parameters<typeof messageEventEmitter.emit>[0]) => {
+			...event
+		}: MessageEventData): boolean => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
 				: activeSession.item?.matrixRoomId || '';
@@ -1496,34 +1501,32 @@ export const SessionStream = ({
 						Number(id) === Number(activeSessionId)
 				);
 
-			const belongsToActiveSession = (() => {
-				// #2862: a deferred refresh names the rooms that received
-				// messages; it reloads this stream only when it reads one.
-				if (refreshMatrixRoomIds) {
-					return refreshMatrixRoomIds.some((id) =>
-						streamRoomIds.includes(id)
-					);
-				}
-				// #2916: the activity feed changes for every conversation; it
-				// reloads this stream only when it names this session.
-				if (
-					source === 'notification-feed' ||
-					source === 'feed-signal'
-				) {
-					return isActiveSession(changedSessionId);
-				}
-				if (roomId || sessionId) {
-					return Boolean(
-						(roomId &&
-							(roomId === activeMatrixRoomId ||
-								roomId === activeRid)) ||
-							isActiveSession(sessionId)
-					);
-				}
-				// Room-less refreshes from this app (accepting, rejecting, a case
-				// handover) still reload the open chat.
-				return true;
-			})();
+			// #2862: a deferred refresh names the rooms that received messages.
+			if (refreshMatrixRoomIds) {
+				return refreshMatrixRoomIds.some((id) =>
+					streamRoomIds.includes(id)
+				);
+			}
+			// #2916: the feed changes for every conversation; it reloads this
+			// stream only when it names this session.
+			if (isFeedEvent(event)) {
+				return isActiveSession(changedSessionId);
+			}
+			if (roomId || sessionId) {
+				return Boolean(
+					(roomId &&
+						(roomId === activeMatrixRoomId ||
+							roomId === activeRid)) ||
+						isActiveSession(sessionId)
+				);
+			}
+			// Room-less refreshes from this app (accepting, rejecting, a case
+			// handover) still reload the open chat.
+			return true;
+		};
+
+		const handleLiveMessageEvent = (event: MessageEventData) => {
+			const belongsToActiveSession = isForThisStream(event);
 
 			if (!belongsToActiveSession) {
 				return;
