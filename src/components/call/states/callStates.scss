@@ -503,7 +503,8 @@
 	}
 
 	&__grip:hover &__grip-pill {
-		background: var(--m3-on-surface-variant, #444748);
+		/* As the list grip: a little longer on hover, same grey. */
+		transform: scaleY(1.08);
 	}
 
 	&__grip[aria-pressed='true'] &__grip-pill,
