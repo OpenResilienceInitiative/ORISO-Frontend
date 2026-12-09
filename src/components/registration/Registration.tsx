@@ -134,6 +134,7 @@ import { checkInPayload, topicIdsOf } from './process/checkInRequest';
 import { journeyStepsOf } from './process/stepConditions';
 import { CENTRE_REFUSED_STATE, isCentreRefusal } from './process/centreRefusal';
 import { registrationEntry } from './process/registrationEntry';
+import { stepperStepNames } from './stepperSteps';
 import { centreBoundDemographics } from './process/checkInSteps';
 import {
 	AGENCY_STEP,
@@ -472,6 +473,21 @@ export const Registration = () => {
 	const hiddenStepSuccessor =
 		nextShownStepName(allSteps, availableSteps, step) ??
 		successorOfVisited(availableSteps, visitedSteps);
+
+	const chosenMainTopicId = (
+		stepData.mainTopic ?? registrationData?.mainTopic
+	)?.id;
+	const stepsAfterTopicKnown =
+		stepsMatchTopic &&
+		(!!checkInJourney || chosenMainTopicId !== undefined);
+	const stepperNames = useMemo(
+		() =>
+			stepperStepNames(
+				availableSteps.map(({ name }) => name),
+				stepsAfterTopicKnown
+			),
+		[availableSteps, stepsAfterTopicKnown]
+	);
 
 	const checkInStepperLabels = useMemo(
 		() => [
@@ -1310,9 +1326,7 @@ export const Registration = () => {
 											? TOPIC_STEP
 											: step
 									}
-									visibleStepNames={availableSteps.map(
-										({ name }) => name
-									)}
+									visibleStepNames={stepperNames}
 									customSteps={checkInStepperLabels}
 									clickableStepNames={
 										clickableStepperStepNames
