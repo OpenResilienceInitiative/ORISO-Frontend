@@ -316,31 +316,91 @@ describe('WebsocketHandler → new message notification', () => {
 	});
 });
 
-// Incoming activity must refresh other active views after the room update.
+// #2862 (option B): incoming activity refreshes the open timeline of its own
+// room after the room update, and no other open timeline.
 describe('active timeline refresh contract', () => {
-	it.each([false, true])(
-		'refreshes another active room only for incoming activity (own=%s)',
-		(isOwnMessage) => {
-			const refreshOtherRoom = vi.fn();
-			const onMessage = (event: { roomId?: string }) => {
-				if (!event.roomId || event.roomId === '!other:oriso')
-					refreshOtherRoom();
-			};
-			messageEventEmitter.on(onMessage);
-			try {
-				render(<WebsocketHandler />);
-				act(() =>
-					bridge.emit('directMessage', {
-						roomId: '!incoming:oriso',
-						isOwnMessage
-					})
-				);
-				expect(refreshOtherRoom).toHaveBeenCalledTimes(
-					isOwnMessage ? 0 : 1
-				);
-			} finally {
-				messageEventEmitter.off(onMessage);
-			}
+	const recordEvents = () => {
+		const events: Array<{ roomId?: string; timelineRoomId?: string }> = [];
+		const record = (event: {
+			roomId?: string;
+			timelineRoomId?: string;
+		}) => {
+			events.push({
+				roomId: event.roomId,
+				timelineRoomId: event.timelineRoomId
+			});
+		};
+		messageEventEmitter.on(record);
+		return { events, stop: () => messageEventEmitter.off(record) };
+	};
+
+	it('refreshes only the incoming room’s timeline, after its room event', () => {
+		const { events, stop } = recordEvents();
+		try {
+			render(<WebsocketHandler />);
+			act(() =>
+				bridge.emit('directMessage', {
+					roomId: '!incoming:oriso',
+					isOwnMessage: false
+				})
+			);
+			expect(events).toEqual([
+				{ roomId: '!incoming:oriso', timelineRoomId: undefined },
+				{ roomId: undefined, timelineRoomId: '!incoming:oriso' }
+			]);
+		} finally {
+			stop();
 		}
-	);
+	});
+
+	// Kept from the 6 Oct contract: the sender's own view already has it.
+	it('refreshes no timeline for the counsellor’s own message', () => {
+		const { events, stop } = recordEvents();
+		try {
+			render(<WebsocketHandler />);
+			act(() =>
+				bridge.emit('directMessage', {
+					roomId: '!incoming:oriso',
+					isOwnMessage: true
+				})
+			);
+			expect(events).toEqual([
+				{ roomId: '!incoming:oriso', timelineRoomId: undefined }
+			]);
+		} finally {
+			stop();
+		}
+	});
+
+	// Messages that arrive before the next render are still answered by one
+	// refresh per room, after all of their room events, in arrival order.
+	it('refreshes each room once after a burst, in arrival order', () => {
+		const { events, stop } = recordEvents();
+		try {
+			render(<WebsocketHandler />);
+			act(() => {
+				bridge.emit('directMessage', {
+					roomId: '!x:oriso',
+					isOwnMessage: false
+				});
+				bridge.emit('directMessage', {
+					roomId: '!y:oriso',
+					isOwnMessage: false
+				});
+				bridge.emit('directMessage', {
+					roomId: '!x:oriso',
+					isOwnMessage: false
+				});
+			});
+			expect(events).toEqual([
+				{ roomId: '!x:oriso', timelineRoomId: undefined },
+				{ roomId: '!y:oriso', timelineRoomId: undefined },
+				{ roomId: '!x:oriso', timelineRoomId: undefined },
+				{ roomId: undefined, timelineRoomId: '!x:oriso' },
+				{ roomId: undefined, timelineRoomId: '!y:oriso' }
+			]);
+		} finally {
+			stop();
+		}
+	});
 });

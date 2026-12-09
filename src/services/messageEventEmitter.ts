@@ -15,6 +15,8 @@ type MessageEventData = {
 	refreshSessionList?: boolean;
 	/** FE#1435: the room's enquiry was just accepted (by anyone in the agency). */
 	enquiryAccepted?: boolean;
+	/** #2862: reload an open timeline of this room; nothing else. */
+	timelineRoomId?: string;
 	/** Feed reconciliation must not trigger another feed request. */
 	source?: 'notification-feed';
 };

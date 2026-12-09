@@ -1475,10 +1475,12 @@ export const SessionStream = ({
 	useEffect(() => {
 		const handleLiveMessageEvent = ({
 			roomId,
-			sessionId
+			sessionId,
+			timelineRoomId
 		}: {
 			roomId?: string;
 			sessionId?: number;
+			timelineRoomId?: string;
 		}) => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
@@ -1486,13 +1488,22 @@ export const SessionStream = ({
 			const activeRid = activeSession.rid || '';
 			const activeSessionId = activeSession.item?.id;
 
-			const belongsToActiveSession =
-				(roomId &&
-					(roomId === activeMatrixRoomId || roomId === activeRid)) ||
-				(sessionId &&
-					activeSessionId &&
-					Number(sessionId) === Number(activeSessionId)) ||
-				(!roomId && !sessionId);
+			// #2862: a deferred refresh names its room; it reloads this stream
+			// only for a room the stream reads (main, supervision, team).
+			const belongsToActiveSession = timelineRoomId
+				? [
+						activeMatrixRoomId,
+						activeRid,
+						supervisionRoomId,
+						teamRoomId
+					].includes(timelineRoomId)
+				: (roomId &&
+						(roomId === activeMatrixRoomId ||
+							roomId === activeRid)) ||
+					(sessionId &&
+						activeSessionId &&
+						Number(sessionId) === Number(activeSessionId)) ||
+					(!roomId && !sessionId);
 
 			if (!belongsToActiveSession) {
 				return;
@@ -1511,6 +1522,8 @@ export const SessionStream = ({
 		activeSession.rid,
 		activeSession.item?.id,
 		activeSession.item?.matrixRoomId,
+		supervisionRoomId,
+		teamRoomId,
 		fetchSessionMessages
 	]);
 
