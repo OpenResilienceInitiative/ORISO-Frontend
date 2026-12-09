@@ -169,6 +169,7 @@ describe('useSessionPassageBlur', () => {
 		const notice = addNotification.mock.calls[0][0];
 		expect(notice).toMatchObject({
 			notificationType: 'error',
+			announce: 'alert',
 			title: 'message.selectionReply.blurFailed.title'
 		});
 		// A notice with an id has no auto-close: it stays until dismissed.

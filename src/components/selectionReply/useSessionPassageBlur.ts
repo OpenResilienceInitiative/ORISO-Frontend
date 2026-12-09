@@ -41,10 +41,11 @@ export const useSessionPassageBlur = ({
 		: undefined;
 
 	// #2322: with an id the notice has no auto-close (3 s was easy to miss);
-	// it stays until dismissed.
+	// it stays until dismissed, and a screen reader announces it.
 	const notifyFailed = useCallback(() => {
 		addNotification?.({
 			id: PASSAGE_BLUR_FAILED_NOTICE_ID,
+			announce: 'alert',
 			notificationType: NOTIFICATION_TYPE_ERROR,
 			title: translate('message.selectionReply.blurFailed.title'),
 			text: translate('message.selectionReply.blurFailed.text')
@@ -84,7 +85,7 @@ export const useSessionPassageBlur = ({
 					reason: passageBlurRemovedReason(eventId)
 				});
 			return redact()
-				.catch((error: unknown) => {
+				.catch((error: Error) => {
 					// #2322: every moderator may lift any blur. A group room made
 					// before moderators held the Matrix level refuses someone
 					// else's blur: have the levels repaired, then lift once more.
