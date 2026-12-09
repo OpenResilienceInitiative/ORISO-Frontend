@@ -1,9 +1,4 @@
 import * as React from 'react';
-import {
-	canPlayOrisoTones,
-	OrisoTone,
-	playOrisoTone
-} from '../../../utils/sound/orisoTones';
 
 // All user-facing copy, including accessible labels. Translate the entire quote
 // template; keep each placeholder once, in whichever order the language needs.
@@ -46,7 +41,7 @@ export const BREATHING_COPY = {
 	],
 	soundOn: 'Klang an',
 	soundOff: 'Klang aus',
-	soundOptions: 'Klang und Ansage',
+	soundOptions: 'Klang und Töne',
 	wind: 'Atemwind · Weicher Hall',
 	phaseTone: 'Atemphasen mit Ton',
 	phaseToneHint: 'Ein leiser Ton bei jedem Wechsel',
@@ -64,9 +59,10 @@ export const BREATHING_COPY = {
  * React 18+; React is the only dependency. No imports of CSS, fonts, icons or audio.
  * Start is explicit. Sound starts OFF and is enabled by a user gesture.
  * Native browser APIs: request/cancelAnimationFrame, ResizeObserver, matchMedia,
- * document visibility, Web Audio (wind and phase tones). No network/storage.
+ * document visibility, Web Audio (wind). No network/storage.
  * These are intentionally allowed: banning all browser APIs would remove sound,
- * container measurement, lifecycle cleanup and the optional spoken guidance.
+ * container measurement and lifecycle cleanup. Phase tones come from the host
+ * (`phaseTones`), so this file still imports nothing but React.
  * Browser objects are only accessed in effects, events or lazily created helpers.
  *
  * HOST CONTRACT FOR CLAUDE / THE INTEGRATING DEVELOPER:
@@ -116,6 +112,23 @@ export interface BreathingCompanionProps {
 	 * passes its own design-system checkbox (ORISO: `M3Checkbox`).
 	 */
 	toggle?: React.ComponentType<BreathingToggleProps>;
+	/**
+	 * Optional phase tones (tones only, Frank, 9 Dec 2026): one soft tone per
+	 * phase change, played by the host. Without it the option is shown but
+	 * disabled. ORISO hands in its shared tones (`BreathingCompanionHost`).
+	 */
+	phaseTones?: BreathingPhaseTones;
+}
+
+/** The host's player for the four phase tones: in, hold, out, rest. */
+export interface BreathingPhaseTones {
+	/** Whether this browser can play them at all. */
+	available: () => boolean;
+	/** Called inside the click that may lead to a tone: browsers need it. */
+	unlock: () => void;
+	play: (phase: 0 | 1 | 2 | 3) => void;
+	/** Ends a tone that is still sounding. */
+	stop: () => void;
 }
 
 export interface BreathingToggleProps {
@@ -160,13 +173,6 @@ const PHASE_SECONDS = 5;
 const CYCLES = 10;
 const END_SECONDS = 27.5;
 type Phase = 0 | 1 | 2 | 3;
-/** In, hold, out, rest: one soft ORISO tone per phase. */
-const PHASE_TONES: readonly OrisoTone[] = [
-	'breatheIn',
-	'breatheHold',
-	'breatheOut',
-	'breatheRest'
-];
 type Word = keyof typeof BREATHING_COPY.words;
 const WORDS: Word[] = ['serenity', 'courage', 'wisdom'];
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -748,7 +754,8 @@ export default function BreathingCompanion({
 	onClose,
 	reducedMotion,
 	copy = BREATHING_COPY,
-	toggle: Toggle = BuiltInToggle
+	toggle: Toggle = BuiltInToggle,
+	phaseTones
 }: BreathingCompanionProps) {
 	const rootRef = React.useRef<HTMLElement>(null),
 		sceneRef = React.useRef<HTMLDivElement>(null);
@@ -778,8 +785,16 @@ export default function BreathingCompanion({
 	const j = journey.current,
 		active = j.stage === 'breathing' || j.stage === 'ending';
 
-	/* Tones only (Frank, 9 Dec 2026): one soft ORISO tone per phase change,
-	   no spoken cue. The words stay on screen. */
+	/* Tones only (Frank, 9 Dec 2026): one soft tone as each phase begins,
+	   no spoken cue. The words stay on screen. The key keeps it to one tone
+	   per phase, whoever asks first. */
+	const tonesRef = React.useRef(phaseTones);
+	tonesRef.current = phaseTones;
+	function phaseKey(state: Journey) {
+		return state.manual
+			? `manual-${state.segment.start}-${state.phase}`
+			: `auto-${state.segment.start}`;
+	}
 	function chime(phase: Phase, key: string) {
 		if (
 			!phaseToneRef.current ||
@@ -788,10 +803,11 @@ export default function BreathingCompanion({
 		)
 			return;
 		spokenKey.current = key;
-		playOrisoTone(PHASE_TONES[phase], { volume: 0.8 });
+		tonesRef.current?.play(phase);
 	}
 	function stop() {
 		audioRef.current?.stop();
+		tonesRef.current?.stop();
 	}
 	function syncSound() {
 		const state = journey.current;
@@ -814,18 +830,10 @@ export default function BreathingCompanion({
 					: 'lower'
 				: null
 		);
-		if (phaseToneRef.current) {
-			if (state.manual)
-				chime(
-					state.phase,
-					`manual-${state.segment.start}-${state.phase}`
-				);
-			else if (offset >= 3.8)
-				chime(
-					((state.phase + 1) % 4) as Phase,
-					`auto-${state.segment.start}`
-				);
-		}
+		// The tone marks the start of a phase. (The spoken cue came 1.2 s
+		// early so its word ended on the change; a tone needs no lead.)
+		if (phaseToneRef.current && (state.manual || offset < 1))
+			chime(state.phase, phaseKey(state));
 	}
 	async function prepareSound() {
 		if (!audioRef.current) audioRef.current = new WindPlayer();
@@ -855,8 +863,9 @@ export default function BreathingCompanion({
 		};
 		spokenKey.current = '';
 		redraw();
+		tonesRef.current?.unlock();
 		if (soundRef.current) void prepareSound();
-		if (phaseToneRef.current) chime(0, 'begin');
+		if (phaseToneRef.current) chime(0, phaseKey(journey.current));
 	}
 	function finish() {
 		const state = journey.current;
@@ -873,6 +882,7 @@ export default function BreathingCompanion({
 	function togglePause() {
 		const state = journey.current;
 		state.paused = !state.paused;
+		tonesRef.current?.unlock();
 		if (state.paused) stop();
 		else if (soundRef.current) void prepareSound();
 		redraw();
@@ -911,6 +921,7 @@ export default function BreathingCompanion({
 		redraw();
 	}
 	function toggleSound() {
+		tonesRef.current?.unlock();
 		soundRef.current = !soundRef.current;
 		setSound(soundRef.current);
 		if (soundRef.current) void prepareSound();
@@ -923,7 +934,7 @@ export default function BreathingCompanion({
 
 	React.useEffect(() => {
 		mounted.current = true;
-		setToneAvailable(canPlayOrisoTones());
+		setToneAvailable(tonesRef.current?.available() ?? false);
 		const media =
 			typeof matchMedia === 'undefined'
 				? null
@@ -1139,6 +1150,7 @@ export default function BreathingCompanion({
 						disabled={!toneAvailable}
 						label={copy.phaseTone}
 						onChange={() => {
+							tonesRef.current?.unlock();
 							phaseToneRef.current = !phaseToneRef.current;
 							setPhaseTone(phaseToneRef.current);
 							spokenKey.current = '';
@@ -1147,7 +1159,7 @@ export default function BreathingCompanion({
 								setSound(true);
 								void prepareSound();
 								if (active && !j.paused)
-									chime(j.phase, `enabled-${j.time}`);
+									chime(j.phase, phaseKey(j));
 							}
 						}}
 					/>

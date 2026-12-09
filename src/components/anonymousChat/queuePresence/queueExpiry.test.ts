@@ -4,6 +4,13 @@ import { FETCH_ERRORS } from '../../../api/fetchData';
 
 const logout = vi.hoisted(() => vi.fn(() => Promise.resolve(null)));
 vi.mock('../../logout/logout', () => ({ logout }));
+const tones = vi.hoisted(() => ({ stopOrisoTones: vi.fn() }));
+vi.mock('../../../utils/sound/orisoTones', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../../utils/sound/orisoTones')
+	>()),
+	...tones
+}));
 
 const {
 	QUEUE_EXPIRED_NOTICE,
@@ -20,6 +27,7 @@ const {
 afterEach(() => {
 	localStorage.clear();
 	logout.mockClear();
+	tones.stopOrisoTones.mockClear();
 });
 
 describe('a guest whose place in the queue ran out', () => {
@@ -54,8 +62,9 @@ describe('a guest whose place in the queue ran out', () => {
 		);
 	});
 
-	it('is signed out with the notice', async () => {
+	it('is signed out with the notice, and hears nothing more', async () => {
 		await leaveExpiredQueue(7, '/invite/xyz');
+		expect(tones.stopOrisoTones).toHaveBeenCalled();
 		expect(logout).toHaveBeenCalledWith(
 			true,
 			`/invite/xyz?notice=${QUEUE_EXPIRED_NOTICE}`

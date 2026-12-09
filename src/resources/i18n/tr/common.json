@@ -7825,7 +7825,7 @@
 			},
 			"soundOn": "Ses açık",
 			"soundOff": "Ses kapalı",
-			"soundOptions": "Ses ve sesli yönlendirme",
+			"soundOptions": "Ses ve tonlar",
 			"wind": "Nefes rüzgârı · Yumuşak yankı",
 			"phaseTone": "Her aşamada ses",
 			"phaseToneHint": "Her geçişte yumuşak bir ses",
@@ -8867,8 +8867,7 @@
 			"menu": "Randevudan önce alarm",
 			"armedLabel": "Alarm açık",
 			"beep": "Sesli alarm",
-			"beepHint": "Her dakika yumuşak bir ses, son dakikada her 5 saniyede bir",
-			"off": "Alarmı kapat"
+			"beepHint": "Her dakika yumuşak bir ses, son dakikada her 5 saniyede bir"
 		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",

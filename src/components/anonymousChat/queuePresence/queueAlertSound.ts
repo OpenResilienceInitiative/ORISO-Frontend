@@ -2,6 +2,7 @@ import {
 	OrisoTone,
 	playOrisoTone,
 	resetOrisoTonesForTests,
+	stopOrisoTones,
 	unlockOrisoTones
 } from '../../../utils/sound/orisoTones';
 
@@ -32,6 +33,7 @@ export const setQueueSoundMuted = (muted: boolean): void => {
 	} catch {
 		// No storage: the choice lasts as long as nothing asks again.
 	}
+	if (muted) stopOrisoTones();
 };
 
 export const unlockQueueAudio = (): void => {

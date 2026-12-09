@@ -7825,7 +7825,7 @@
 			},
 			"soundOn": "Son activé",
 			"soundOff": "Son coupé",
-			"soundOptions": "Son et voix",
+			"soundOptions": "Son et tonalités",
 			"wind": "Vent du souffle · Réverbération douce",
 			"phaseTone": "Un son à chaque phase",
 			"phaseToneHint": "Un son doux à chaque changement",
@@ -8867,8 +8867,7 @@
 			"menu": "Alarme avant le rendez-vous",
 			"armedLabel": "Alarme activée",
 			"beep": "Alarme sonore",
-			"beepHint": "Un son doux chaque minute, toutes les 5 secondes la dernière minute",
-			"off": "Désactiver l’alarme"
+			"beepHint": "Un son doux chaque minute, toutes les 5 secondes la dernière minute"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",

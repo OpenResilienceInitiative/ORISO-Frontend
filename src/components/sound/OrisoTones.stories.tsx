@@ -1,14 +1,15 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import { Button, BUTTON_TYPES } from '../button/Button';
 import { registrationMd3 } from '../registration/registrationDesign/registrationDesign';
 import { OrisoTone, playOrisoTone } from '../../utils/sound/orisoTones';
 
 /**
  * Tones only (Frank, 9 Dec 2026): every ORISO announcement is one of these
- * tones. No speech, no audio files; each is made in the browser. Press a
+ * tones. Buttons: the ORISO `Button` (Storybook FORMS/Button), secondary. No speech, no audio files; each is made in the browser. Press a
  * button to hear it. The words always stay on the page.
  */
 const TONES: ReadonlyArray<{ tone: OrisoTone; name: string; where: string }> = [
@@ -68,17 +69,18 @@ const ToneBoard = () => {
 						}}
 					>
 						<Button
-							size="small"
-							variant="outlined"
-							startIcon={<PlayArrowRoundedIcon />}
-							onClick={() =>
+							item={{
+								type: BUTTON_TYPES.SECONDARY,
+								label: name
+							}}
+							customIcon={<PlayArrowRoundedIcon aria-hidden />}
+							buttonHandle={() =>
 								setLast(
 									playOrisoTone(tone)
 										? `${name} gespielt`
 										: `${name}: kein Ton in diesem Browser`
 								)
 							}
-							sx={{ minWidth: 128 }}
 						>
 							{name}
 						</Button>

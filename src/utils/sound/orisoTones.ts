@@ -99,6 +99,8 @@ declare global {
 }
 
 let context: AudioContext | null = null;
+/** Notes scheduled and not yet over, so `stopOrisoTones` can end them. */
+const sounding = new Set<OscillatorNode>();
 
 const contextClass = (): typeof AudioContext | null =>
 	typeof window === 'undefined'
@@ -128,6 +130,24 @@ export const unlockOrisoTones = (): void => {
 /** Test-only: forget the shared context. */
 export const resetOrisoTonesForTests = (): void => {
 	context = null;
+	sounding.clear();
+};
+
+/**
+ * End every tone that is still sounding or scheduled, at once: for "sound
+ * off", closing a page, or before a tone that must be heard alone.
+ */
+export const stopOrisoTones = (): void => {
+	const now = context?.currentTime ?? 0;
+	sounding.forEach((oscillator) => {
+		try {
+			oscillator.stop(now);
+			oscillator.disconnect();
+		} catch {
+			// Already over.
+		}
+	});
+	sounding.clear();
 };
 
 const clampVolume = (volume: number) => Math.max(0, Math.min(1, volume));
@@ -153,6 +173,8 @@ const playNote = (
 	oscillator.connect(gain).connect(audio.destination);
 	oscillator.start(begin);
 	oscillator.stop(end + 0.02);
+	sounding.add(oscillator);
+	oscillator.onended = () => sounding.delete(oscillator);
 };
 
 /**

@@ -7740,7 +7740,7 @@
 			},
 			"soundOn": "Sound on",
 			"soundOff": "Sound off",
-			"soundOptions": "Sound and voice",
+			"soundOptions": "Sound and tones",
 			"wind": "Breath wind · Soft reverb",
 			"phaseTone": "Tone at each phase",
 			"phaseToneHint": "A soft tone at every change",
@@ -8782,8 +8782,7 @@
 			"menu": "Alarm before the appointment",
 			"armedLabel": "Alarm is on",
 			"beep": "Sound alarm",
-			"beepHint": "A soft tone every minute, every 5 seconds in the last minute",
-			"off": "Alarm off"
+			"beepHint": "A soft tone every minute, every 5 seconds in the last minute"
 		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",

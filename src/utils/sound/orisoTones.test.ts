@@ -5,7 +5,8 @@ import {
 	ORISO_TONES,
 	OrisoTone,
 	playOrisoTone,
-	resetOrisoTonesForTests
+	resetOrisoTonesForTests,
+	stopOrisoTones
 } from './orisoTones';
 
 /**
@@ -19,6 +20,8 @@ interface HeardNote {
 	start: number;
 	peak: number;
 	attack: number;
+	/** When the note was told to stop. */
+	stoppedAt: number;
 }
 
 const listen = () => {
@@ -40,6 +43,7 @@ const listen = () => {
 			const note = {
 				type: 'sine',
 				start: 0,
+				stoppedAt: Number.POSITIVE_INFINITY,
 				get frequency() {
 					return frequency;
 				},
@@ -77,7 +81,10 @@ const listen = () => {
 					note.start = at;
 					heard.push(note);
 				},
-				stop: vi.fn()
+				stop: (at = 0) => {
+					note.stoppedAt = Math.min(note.stoppedAt, at);
+				},
+				disconnect: vi.fn()
 			};
 		};
 		createGain = () => {
@@ -216,5 +223,16 @@ describe('ORISO tones', () => {
 		vi.stubGlobal('AudioContext', undefined);
 		vi.stubGlobal('webkitAudioContext', undefined);
 		expect(canPlayOrisoTones()).toBe(false);
+	});
+
+	it('stops a tone that is still sounding, at once', () => {
+		const { heard } = listen();
+		playOrisoTone('urgent');
+
+		stopOrisoTones();
+
+		// The context's clock still reads 10: every note ends now.
+		for (const note of heard)
+			expect(note.stoppedAt).toBeLessThanOrEqual(10);
 	});
 });

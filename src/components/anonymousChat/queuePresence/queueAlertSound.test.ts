@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 const tones = vi.hoisted(() => ({
 	playOrisoTone: vi.fn(() => true),
 	unlockOrisoTones: vi.fn(),
+	stopOrisoTones: vi.fn(),
 	resetOrisoTonesForTests: vi.fn()
 }));
 vi.mock('../../../utils/sound/orisoTones', () => tones);
@@ -54,5 +55,11 @@ describe('the waiting page tones', () => {
 		expect(isQueueSoundMuted()).toBe(true);
 		setQueueSoundMuted(false);
 		expect(isQueueSoundMuted()).toBe(false);
+	});
+
+	it('end a tone that is still sounding when the guest switches sound off', () => {
+		setQueueSoundMuted(true);
+
+		expect(tones.stopOrisoTones).toHaveBeenCalled();
 	});
 });

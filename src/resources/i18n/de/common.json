@@ -7815,7 +7815,7 @@
 			},
 			"soundOn": "Klang an",
 			"soundOff": "Klang aus",
-			"soundOptions": "Klang und Ansage",
+			"soundOptions": "Klang und Töne",
 			"wind": "Atemwind · Weicher Hall",
 			"phaseTone": "Atemphasen mit Ton",
 			"phaseToneHint": "Ein leiser Ton bei jedem Wechsel",
@@ -8857,8 +8857,7 @@
 			"menu": "Alarm vor dem Termin",
 			"armedLabel": "Alarm ist an",
 			"beep": "Ton-Alarm",
-			"beepHint": "Leiser Ton jede Minute, in der letzten Minute alle 5 Sekunden",
-			"off": "Alarm aus"
+			"beepHint": "Leiser Ton jede Minute, in der letzten Minute alle 5 Sekunden"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",

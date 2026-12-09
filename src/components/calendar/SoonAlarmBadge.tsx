@@ -8,7 +8,6 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
 import { ChatMenuDropdownItem } from '../chatMenuDropdown/ChatMenuDropdown';
@@ -61,9 +60,11 @@ export const SoonAlarmBadge = ({
 		updatePageOutput(now ? { now: () => now } : { now: () => new Date() });
 	}, [now]);
 
-	const choose = (next: 'tone' | 'off') => {
+	/* One switch: the same item arms and disarms (tones only, so there is
+	   no second mode to choose). */
+	const toggleAlarm = () => {
 		setAnchor(null);
-		if (next === 'off') alarm.disarm();
+		if (armed) alarm.disarm();
 		else alarm.arm(entryId, start);
 	};
 
@@ -115,26 +116,15 @@ export const SoonAlarmBadge = ({
 					data-cy="calendar-soon-menu"
 				>
 					<ChatMenuDropdownItem
-						role="menuitemradio"
+						role="menuitemcheckbox"
 						aria-checked={armed}
 						active={armed}
 						icon={<VolumeUpOutlinedIcon fontSize="small" />}
 						title={t('calendar.alarm.beep')}
 						description={t('calendar.alarm.beepHint')}
-						onClick={() => choose('tone')}
+						onClick={toggleAlarm}
 						data-cy="calendar-soon-alarm-beep"
 					/>
-					{armed && (
-						<ChatMenuDropdownItem
-							role="menuitem"
-							icon={
-								<NotificationsOffOutlinedIcon fontSize="small" />
-							}
-							title={t('calendar.alarm.off')}
-							onClick={() => choose('off')}
-							data-cy="calendar-soon-alarm-off"
-						/>
-					)}
 				</CalendarMenu>
 			</span>
 		</>
