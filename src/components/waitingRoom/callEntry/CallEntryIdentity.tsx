@@ -27,6 +27,8 @@ import { useCallEntryCopy } from './callEntryCopy';
 import { CallModality } from './callEntryTypes';
 import type { UsernameFeedback } from '../../registration/accountData/usernameFeedback';
 
+export type SuggestTarget = 'password' | 'username' | 'all' | 'none';
+
 export interface CallEntryIdentityProps {
 	/** Kept for the callers; the block looks the same for both. */
 	modality?: CallModality;
@@ -53,11 +55,13 @@ export interface CallEntryIdentityProps {
 	 */
 	suggestAttention?: number;
 	/**
-	 * Which suggest button the closed gate points at. "password" while the
-	 * User-ID is already there: "Alle 3" would replace it (Frank, 9 Dec
-	 * 2026, #2842 review). "all" when the User-ID is missing too.
+	 * Which suggest button the closed gate points at, so it never replaces
+	 * what the person typed (Frank, 9 Dec 2026, #2842 review): "password"
+	 * while a User-ID is there, "username" while the password is fine,
+	 * "all" when both are missing, "none" while only the User-ID check runs
+	 * (a failed check points at "username", the way out).
 	 */
-	suggestTarget?: 'password' | 'all';
+	suggestTarget?: SuggestTarget;
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -95,7 +99,10 @@ export const CallEntryIdentity = ({
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
-	const target = hidePassword ? 'all' : suggestTarget;
+	const target =
+		hidePassword && suggestTarget === 'password' ? 'none' : suggestTarget;
+	const pulseOn = (kind: SuggestTarget) =>
+		target === kind && suggestAttention > 0;
 	const suggestRow = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!suggestAttention) return;
@@ -187,13 +194,15 @@ export const CallEntryIdentity = ({
 					icon={genUserIcon}
 					label={t('registration.account.suggest.username')}
 					onClick={suggestUsername}
+					pulse={pulseOn('username')}
+					pulseRound={suggestAttention}
 				/>
 				{!hidePassword && (
 					<IdentitySuggestButton
 						icon={genKeyIcon}
 						label={t('registration.account.suggest.password')}
 						onClick={suggestPassword}
-						pulse={target === 'password' && suggestAttention > 0}
+						pulse={pulseOn('password')}
 						pulseRound={suggestAttention}
 					/>
 				)}
@@ -203,7 +212,7 @@ export const CallEntryIdentity = ({
 					onClick={suggestAvatar}
 				/>
 				<IdentitySuggestButton
-					pulse={target === 'all' && suggestAttention > 0}
+					pulse={pulseOn('all')}
 					pulseRound={suggestAttention}
 					icon={genDiceIcon}
 					label={t('registration.account.suggest.allShort')}

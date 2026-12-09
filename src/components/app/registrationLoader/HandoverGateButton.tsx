@@ -232,7 +232,8 @@ export const HandoverGateButton = ({
 		<ButtonBase
 			ref={buttonRef}
 			onClick={open ? handleClick : onClosedPress}
-			type={type}
+			// A closed gate that answers presses must not submit its form.
+			type={!open && onClosedPress ? 'button' : type}
 			disabled={!open && !onClosedPress}
 			aria-disabled={!open && onClosedPress ? true : undefined}
 			aria-busy={shownState === 'entering'}

@@ -16,7 +16,7 @@ import {
 	registrationMd3,
 	registrationScreenIntroSx
 } from '../../registration/registrationDesign/registrationDesign';
-import { CallEntryIdentity } from './CallEntryIdentity';
+import { CallEntryIdentity, SuggestTarget } from './CallEntryIdentity';
 import { isDirectLinkPostcodeMissing } from '../../directLinkEntry/directLinkPostcode';
 import {
 	useWaitingRoomConsent,
@@ -381,6 +381,25 @@ export const CallEntryRoom = ({
 		...(signedIn ? [] : accountConditions),
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
 	];
+	/* What the closed gate points at never replaces what the person typed
+	   (Frank, 9 Dec 2026, #2842 review): a User-ID that is there (also
+	   while its check runs or failed) keeps "Alle 3" away from it, a good
+	   password keeps it away from the password. */
+	const usernameTaken = availability.checked && !availability.isAvailable;
+	const usernameKept =
+		accountConditions[0].done || (usernameValid && !usernameTaken);
+	const usernamePending =
+		usernameValid && !availability.checked && !availability.failed;
+	const suggestTarget: SuggestTarget = passwordMissing
+		? usernameKept
+			? 'password'
+			: 'all'
+		: accountConditions[0].done || usernamePending
+			? 'none'
+			: 'username';
+	/* Presses count until the account is complete; typing afterwards must
+	   neither scroll nor pulse again. Adjusted while rendering. */
+	if (!accountMissing && suggestPresses) setSuggestPresses(0);
 	const doneCount = conditions.filter((condition) => condition.done).length;
 	const ready = doneCount === conditions.length;
 	const missing = conditions
@@ -603,13 +622,11 @@ export const CallEntryRoom = ({
 									gatePressed && passwordMissing
 								}
 								suggestAttention={
-									accountMissing ? suggestPresses : 0
+									accountMissing && suggestTarget !== 'none'
+										? suggestPresses
+										: 0
 								}
-								suggestTarget={
-									accountConditions[0].done
-										? 'password'
-										: 'all'
-								}
+								suggestTarget={suggestTarget}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}

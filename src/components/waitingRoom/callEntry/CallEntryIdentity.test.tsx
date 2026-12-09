@@ -125,6 +125,48 @@ describe('the closed gate points at what replaces nothing typed (#2842 review)',
 		expect(screen.getByText(/passwordOnlyMissingHint$/)).toBeTruthy();
 	});
 
+	it('pulses only the User-ID button when the password is fine', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username=""
+				onUsernameChange={() => undefined}
+				password="x"
+				onPasswordChange={() => undefined}
+				suggestAttention={1}
+				suggestTarget="username"
+			/>
+		);
+		const pulsing = screen
+			.getAllByRole('button')
+			.filter((button) => button.dataset.attention === 'true')
+			.map((button) => button.textContent);
+		expect(pulsing).toEqual(['registration.account.suggest.username']);
+	});
+
+	it('scrolls to the suggestions only on a new press', () => {
+		const scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		const at = (suggestAttention: number) => (
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username=""
+				onUsernameChange={() => undefined}
+				password=""
+				onPasswordChange={() => undefined}
+				suggestAttention={suggestAttention}
+			/>
+		);
+		const { rerender } = render(at(1));
+		rerender(at(1));
+		expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		rerender(at(2));
+		expect(scrollIntoView).toHaveBeenCalledTimes(2);
+	});
+
 	it('names "Alle 3" when the User-ID is missing too', () => {
 		Element.prototype.scrollIntoView = vi.fn();
 		render(
