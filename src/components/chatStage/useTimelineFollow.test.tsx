@@ -345,6 +345,64 @@ describe('useTimelineFollow — recovered history is no arrival', () => {
 	});
 });
 
+describe('useTimelineFollow — a notice that takes in one more message', () => {
+	it('a message folded into an existing missing-key notice is known once it recovers', async () => {
+		const Folding = ({
+			pendingIds,
+			recovered
+		}: {
+			pendingIds: string;
+			recovered: boolean;
+		}) => {
+			const ref = useRef<HTMLDivElement | null>(null);
+			useTimelineFollow(ref, 'room');
+			return (
+				<div
+					ref={(node) => {
+						if (node && node !== timeline) {
+							installScrollModel(node);
+							timeline = node;
+						}
+						ref.current = node;
+					}}
+				>
+					{rows(10).map((row) => (
+						<div
+							key={row.id}
+							data-message-id={row.id}
+							className="messageItem"
+						/>
+					))}
+					<div
+						key="missing-group"
+						className="missingKeyPlaceholder"
+						data-message-ids={pendingIds}
+					/>
+					{recovered && (
+						<div
+							key="row-old-mine"
+							data-message-id="old-mine"
+							className="messageItem messageItem--right"
+						/>
+					)}
+				</div>
+			);
+		};
+		const { rerender } = render(
+			<Folding pendingIds="old-a" recovered={false} />
+		);
+		userScrollTo(100);
+
+		// Only the notice's id list changes — no row is added or removed.
+		rerender(<Folding pendingIds="old-a old-mine" recovered={false} />);
+		await flushObservers();
+		rerender(<Folding pendingIds="old-a" recovered />);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(100);
+	});
+});
+
 describe('isStillAttached', () => {
 	const metrics = (scrollTop: number) => ({
 		scrollTop,

@@ -279,7 +279,15 @@ export const useTimelineFollow = (
 			typeof MutationObserver !== 'undefined'
 				? new MutationObserver(onMutations)
 				: null;
-		mutations?.observe(node, { childList: true, subtree: true });
+		// A missing-key notice can take in one more message without a
+		// child-list change; its id list must reach the snapshot, or that
+		// message would count as an arrival once its key is recovered.
+		mutations?.observe(node, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['data-message-ids']
+		});
 
 		toEnd();
 		const settle = window.setTimeout(keepAtEnd, SETTLE_DELAY_MS);

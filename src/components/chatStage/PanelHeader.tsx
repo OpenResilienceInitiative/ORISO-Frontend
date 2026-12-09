@@ -508,6 +508,8 @@ export const PanelHeader = ({
 							id={detailsId}
 							className="panelHeader__kindDetails"
 							role="note"
+							// A capped reason scrolls: keyboard users reach it.
+							tabIndex={0}
 							data-cy="panel-header-kind-details"
 							style={detailsStyle(
 								kindDetailsMaxHeight(

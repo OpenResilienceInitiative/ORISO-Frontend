@@ -102,11 +102,17 @@ export const KIND_DETAILS_GAP = 8;
  * list keeps the full room.
  */
 /**
- * The channel list always keeps room for about two rows, however long the
- * reason above it wraps: the reason card gives way and scrolls instead
- * (CodeRabbit, PR #2847).
+ * The channel card always keeps room for its chrome and about two rows,
+ * however long the reason above it wraps: the reason card gives way and
+ * scrolls instead (CodeRabbit, PR #2847). `maxHeight` caps the whole card,
+ * so the reservation counts its padding (14 + 22), header (20 + 22 + 12)
+ * and divider (1 + 8) — 99 px, `chatMenuDropdown.styles.scss` — plus two
+ * 48 px rows.
  */
-export const MIN_CHANNEL_LIST_HEIGHT = 96;
+const CHANNEL_MENU_CHROME_HEIGHT = 99;
+const CHANNEL_MENU_ROW_HEIGHT = 48;
+export const MIN_CHANNEL_LIST_HEIGHT =
+	CHANNEL_MENU_CHROME_HEIGHT + 2 * CHANNEL_MENU_ROW_HEIGHT;
 
 const reservedListHeight = (maxHeight: number): number =>
 	Math.min(maxHeight, MIN_CHANNEL_LIST_HEIGHT);

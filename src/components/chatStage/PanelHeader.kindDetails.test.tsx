@@ -1,7 +1,13 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { PanelHeader } from './PanelHeader';
 
 afterEach(cleanup);
@@ -74,6 +80,41 @@ describe('PanelHeader — supervision reason in the pennant details', () => {
 		expect(screen.getByRole('menu').getAttribute('aria-describedby')).toBe(
 			details.id
 		);
+	});
+
+	it('keyboard focus can move into a long reason to scroll it; the menu does not pull it back', () => {
+		vi.useFakeTimers();
+		const { container } = render(
+			<PanelHeader
+				kind="supervision"
+				title="Supervision"
+				kindDetails={{ ...reason, text: reason.text.repeat(20) }}
+				activeChannelId="supervision"
+				channels={[
+					{
+						id: 'supervision',
+						kind: 'supervision',
+						label: 'Supervision'
+					},
+					{ id: '$t1', kind: 'thread', label: 'Thread', createdTs: 1 }
+				]}
+			/>
+		);
+		fireEvent.click(pennant(container));
+		const details = container.querySelector<HTMLElement>(
+			'[data-cy="panel-header-kind-details"]'
+		)!;
+		const row = screen.getAllByRole('menuitem')[0] ?? null;
+
+		expect(details.tabIndex).toBe(0);
+		act(() => {
+			row?.focus();
+			details.focus();
+			vi.runAllTimers();
+		});
+
+		expect(document.activeElement).toBe(details);
+		vi.useRealTimers();
 	});
 
 	it('without details and without channels the pennant stays disabled', () => {

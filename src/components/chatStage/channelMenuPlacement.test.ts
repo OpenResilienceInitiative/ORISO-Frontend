@@ -161,9 +161,18 @@ describe('channelListMaxHeight — the reason card shares the room', () => {
 	});
 
 	it('keeps usable rows for the list when the reason fills the room', () => {
-		// 100 px above the composer, a 104 px reason (CodeRabbit, PR #2847).
-		expect(channelListMaxHeight(100, 104)).toBe(MIN_CHANNEL_LIST_HEIGHT);
+		// 100 px above the composer, a 104 px reason (CodeRabbit, PR #2847):
+		// less than the reservation, so the whole room stays the list's.
+		expect(channelListMaxHeight(100, 104)).toBe(100);
+		expect(kindDetailsMaxHeight(100, true)).toBe(0);
 		expect(channelListMaxHeight(40, 64)).toBe(40);
+	});
+
+	it('the reservation covers the card chrome and two rows', () => {
+		// With 300 px and a long reason the card keeps room for rows,
+		// not just its header (CodeRabbit, PR #2847).
+		expect(MIN_CHANNEL_LIST_HEIGHT).toBeGreaterThanOrEqual(99 + 2 * 48);
+		expect(channelListMaxHeight(300, 400)).toBe(MIN_CHANNEL_LIST_HEIGHT);
 	});
 });
 

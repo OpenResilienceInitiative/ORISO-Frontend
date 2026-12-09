@@ -156,17 +156,22 @@ export const ChannelMenu = ({
 	 * may be closing us (Escape, a pick, a click elsewhere) — and, if the
 	 * card is still open, take the current row back.
 	 */
+	// The details card that describes the menu (the supervision reason)
+	// belongs to it: focus may move there to scroll a long reason.
+	const ownsFocus = (target: Node | null) =>
+		!!target &&
+		(!!rootRef.current?.contains(target) ||
+			(!!describedBy &&
+				!!document.getElementById(describedBy)?.contains(target)));
 	const onFocusOut = (event: React.FocusEvent<HTMLDivElement>) => {
-		const next = event.relatedTarget as Node | null;
-		if (next && rootRef.current?.contains(next)) {
+		if (ownsFocus(event.relatedTarget as Node | null)) {
 			return;
 		}
 		window.setTimeout(() => {
 			if (!mountedRef.current || closingRef.current) {
 				return;
 			}
-			const active = document.activeElement;
-			if (active && rootRef.current?.contains(active)) {
+			if (ownsFocus(document.activeElement)) {
 				return;
 			}
 			buttonRefs.current[focusedRef.current]?.focus();
