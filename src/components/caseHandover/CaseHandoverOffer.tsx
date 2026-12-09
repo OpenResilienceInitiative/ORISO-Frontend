@@ -2,6 +2,8 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BUTTON_TYPES, Button } from '../button/Button';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { usePracticeActive } from '../../practice/usePracticeActive';
+import { usePracticeControlsElement } from '../../practice/usePracticeControlsElement';
 import {
 	SupervisorDialog,
 	SupervisorDialogCopy
@@ -53,6 +55,10 @@ export const CaseHandoverOffer = ({
 		submitOffer,
 		withdrawOffer
 	} = handover;
+	const isPracticing = usePracticeActive();
+	const practiceControls = usePracticeControlsElement(
+		isPracticing && open && !busy && presentation === 'dialog'
+	);
 
 	const copy = buildDialogCopy(translate);
 	const showOfferDialog = open && !loading && Boolean(status) && !offerStatus;
@@ -77,8 +83,10 @@ export const CaseHandoverOffer = ({
 	const offerDialog = showOfferDialog && (
 		<SupervisorDialog
 			mode="handover"
+			reachableOutside={practiceControls}
 			copy={copy}
 			candidates={candidates}
+			emptyHint={translate('caseHandover.offer.noRecipients')}
 			reasons={reasons.filter(isOfferableReason).map((reason) => ({
 				code: reason.code,
 				label: caseHandoverReasonOptionLabel(translate, reason)
@@ -114,6 +122,7 @@ export const CaseHandoverOffer = ({
 							/>
 						}
 						onClose={handleClose}
+						reachableOutside={practiceControls}
 						closeLabel={copy.close}
 						data-testid="case-handover-state-dialog"
 						actions={[

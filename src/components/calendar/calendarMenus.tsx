@@ -542,6 +542,7 @@ export interface EntryMenuContentProps {
 			| 'join'
 			| 'cancel'
 			| 'remove'
+			| 'editMeeting'
 			| 'accept'
 			| 'decline'
 	) => void;
@@ -574,6 +575,8 @@ export const useEntryActionText = (
 				return t('calendar.entryMenu.propose');
 			case 'cancel':
 				return t('calendar.entryMenu.cancel');
+			case 'editMeeting':
+				return t('calendar.dialog.editMeeting');
 			case 'accept':
 				return t('calendar.meeting.accept');
 			case 'decline':
@@ -630,10 +633,12 @@ export const ACTION_ICON: Record<
 	| 'join'
 	| 'cancel'
 	| 'remove'
+	| 'editMeeting'
 	| 'accept'
 	| 'decline',
 	React.ReactNode
 > = {
+	editMeeting: <EventOutlinedIcon fontSize="small" />,
 	accept: <EventAvailableOutlinedIcon fontSize="small" />,
 	decline: <EventBusyOutlinedIcon fontSize="small" />,
 	show: <EventOutlinedIcon fontSize="small" />,
@@ -755,20 +760,28 @@ export const EntryMenuContent = ({
 			{entry.address && (
 				<ChatMenuDropdownNote>{entry.address}</ChatMenuDropdownNote>
 			)}
-			{entry.meeting && (
-				<ChatMenuDropdownNote>
-					{entry.meeting.status === 'pending'
-						? t(
-								entry.meeting.invited
-									? 'calendar.meeting.pendingInvited'
-									: 'calendar.meeting.pendingSent',
-								{ name: entry.meeting.colleagueName }
-							)
-						: t('calendar.meeting.confirmed', {
-								name: entry.meeting.colleagueName
-							})}
-				</ChatMenuDropdownNote>
-			)}
+			{!colleague &&
+				entry.meeting?.invitees?.map((person) => (
+					<p key={person.id}>
+						{person.displayName} ·{' '}
+						{t('calendar.dialog.' + person.status)}
+					</p>
+				))}
+			{entry.meeting &&
+				(!entry.meeting.invitees?.length || entry.meeting.invited) && (
+					<ChatMenuDropdownNote>
+						{entry.meeting.status === 'pending'
+							? t(
+									entry.meeting.invited
+										? 'calendar.meeting.pendingInvited'
+										: 'calendar.meeting.pendingSent',
+									{ name: entry.meeting.colleagueName }
+								)
+							: t('calendar.meeting.confirmed', {
+									name: entry.meeting.colleagueName
+								})}
+					</ChatMenuDropdownNote>
+				)}
 			{entry.type === 'group' && (
 				<ChatMenuDropdownNote>
 					{t('calendar.entryMenu.groupHint')}

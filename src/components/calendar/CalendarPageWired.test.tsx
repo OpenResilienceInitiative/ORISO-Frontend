@@ -1,6 +1,12 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	waitFor
+} from '@testing-library/react';
 import {
 	afterEach,
 	beforeEach,
@@ -24,10 +30,30 @@ import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversation
 import { startCallState } from '../call/startCallIntent';
 
 let props: CalendarPageProps;
+const circleScope = vi.hoisted(() => ({
+	userId: 'me',
+	tenantId: 1,
+	agencyId: 1
+}));
+
 vi.mock('./CalendarPage', () => ({
 	CalendarPage: (p: CalendarPageProps) => {
 		props = p;
-		return null;
+		const [inline, setInline] = React.useState(false);
+		return (
+			<>
+				<button onClick={() => setInline(true)}>
+					Open circle from calendar
+				</button>
+				{inline &&
+					p.renderCircle?.(
+						undefined,
+						() => setInline(false),
+						() => setInline(false),
+						() => undefined
+					)}
+			</>
+		);
 	}
 }));
 const navigate = vi.fn();
@@ -115,17 +141,38 @@ let consultant = true;
 vi.mock('./CalendarLinksSection', () => ({
 	CalendarLinksSection: () => null
 }));
+vi.mock('../conversationCreate/CreateConversationView', () => ({
+	CalendarCircleSettings: () => <button>Submit inline circle</button>,
+	CalendarCircle: ({ draft }: { draft: { names: string[] } }) => (
+		<span>{draft.names.join(', ')}</span>
+	)
+}));
 vi.mock('../../globalState', async () => {
 	const React = await import('react');
 	return {
+		useTenant: () => ({
+			id: circleScope.tenantId,
+			settings: { featureSelfHelpGroupsEnabled: true }
+		}),
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
 		hasUserAuthority: () => consultant,
 		UserDataContext: React.createContext({
-			userData: { userId: 'me' }
+			userData: {
+				get userId() {
+					return circleScope.userId;
+				},
+				get agencies() {
+					return [{ id: circleScope.agencyId }];
+				}
+			}
 		})
 	};
 });
 vi.mock('../../api/apiCalendar', () => ({
+	apiUpdateColleagueAppointment: vi.fn(async () => ({
+		matrixRoomId: '!team',
+		chatId: 23
+	})),
 	apiCreateColleagueAppointment: vi.fn(() =>
 		Promise.resolve({
 			id: 'm1',
@@ -363,6 +410,44 @@ describe('CalendarPageWired', () => {
 		);
 	});
 
+	it('posts a changed slot to the resulting team room only after the update succeeds', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		const start = new Date('2026-11-19T09:00:00Z'),
+			end = new Date('2026-11-19T10:00:00Z');
+		const entry: CalendarEntry = {
+			type: 'appointment',
+			id: 'team',
+			start: start.toISOString(),
+			end: end.toISOString(),
+			ownerId: 'me'
+		};
+		const draft = {
+			type: 'appointment' as const,
+			kind: 'video' as const,
+			colleagueIds: ['kai', 'ada'],
+			start,
+			end
+		};
+		await act(async () => {
+			await props.onEditMeeting?.(entry, draft);
+		});
+		expect(sendNotice).not.toHaveBeenCalled();
+		const moved = { ...draft, end: new Date('2026-11-19T10:30:00Z') };
+		await act(async () => {
+			await props.onEditMeeting?.(entry, moved);
+		});
+		expect(sendNotice).toHaveBeenCalledWith({
+			kind: 'moved',
+			start,
+			end: moved.end,
+			previousStart: start,
+			previousEnd: end,
+			sessionId: 23,
+			matrixRoomId: '!team'
+		});
+	});
+
 	it('makes an appointment with a colleague and tells them in the internal chat (FE#2305)', async () => {
 		render(<CalendarPageWired />);
 		await showWeek();
@@ -454,16 +539,44 @@ describe('CalendarPageWired', () => {
 			render(<CalendarPageWired />);
 			await showWeek();
 			act(() => props.onCreateCircle?.(['mutige_eule', 'ruhiges_yak']));
-			expect(navigate).toHaveBeenCalledWith(
-				'/sessions/consultant/sessionView/createGroupChat/',
-				{
-					state: {
-						circlePreset: { names: ['mutige_eule', 'ruhiges_yak'] }
-					}
-				}
+			expect(document.body.textContent).toContain(
+				'mutige_eule, ruhiges_yak'
 			);
 		});
 
+		it.each(['userId', 'tenantId', 'agencyId'] as const)(
+			'discards active circle forms when %s changes, including on return',
+			async (field) => {
+				const before = { ...circleScope };
+				try {
+					const view = render(<CalendarPageWired />);
+					await showWeek();
+					fireEvent.click(
+						view.getByText('Open circle from calendar')
+					);
+					act(() => props.onCreateCircle?.(['private-asker']));
+					expect(document.body.textContent).toContain(
+						'private-asker'
+					);
+					expect(view.getByText('Submit inline circle')).toBeTruthy();
+					if (field === 'userId') circleScope.userId = 'next-viewer';
+					else circleScope[field]++;
+					view.rerender(<CalendarPageWired />);
+					expect(view.queryByText('Submit inline circle')).toBeNull();
+					expect(document.body.textContent).not.toContain(
+						'private-asker'
+					);
+					Object.assign(circleScope, before);
+					view.rerender(<CalendarPageWired />);
+					expect(document.body.textContent).not.toContain(
+						'private-asker'
+					);
+					expect(view.queryByText('Submit inline circle')).toBeNull();
+				} finally {
+					Object.assign(circleScope, before);
+				}
+			}
+		);
 		it('hands "Neuer Eintrag" without a date to "Chat erstellen" as the open link (FE#2510 *2)', async () => {
 			directLinks.allowed = true;
 			render(<CalendarPageWired />);

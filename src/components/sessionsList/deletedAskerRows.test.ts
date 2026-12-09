@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	buildDeletedAskerRows,
+	deletedAskerRowCount,
 	deletedAskerTopicName,
 	placeDeletedAskerRows
 } from './deletedAskerRows';
@@ -110,5 +111,28 @@ describe('deletedAskerTopicName', () => {
 			new Set()
 		);
 		expect(row.topic).toBe('Schulden');
+	});
+});
+
+describe('deletedAskerRowCount', () => {
+	const row = (id: number) => ({
+		key: `deleted-asker:${id}`,
+		formerSessionId: id,
+		timestamp: id
+	});
+
+	// The "Archiviert" tab with only archived deleted chats is not empty: the
+	// empty-state picture must not cover their cards (Frank, 2026-12-01).
+	it('counts the cards between and after the conversations', () => {
+		expect(
+			deletedAskerRowCount({
+				before: [[row(1)], [], [row(2), row(3)]],
+				trailing: [row(4)]
+			})
+		).toBe(4);
+		expect(deletedAskerRowCount({ before: [], trailing: [row(5)] })).toBe(
+			1
+		);
+		expect(deletedAskerRowCount({ before: [], trailing: [] })).toBe(0);
 	});
 });

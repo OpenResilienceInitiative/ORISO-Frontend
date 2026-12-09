@@ -8,6 +8,7 @@ import { useConsentSentences } from '../waitingRoom/useConsentSentences';
 import { useConsentContext } from '../waitingRoom/useConsentContext';
 import {
 	resolveEntryRoomConsent,
+	toDepartmentConsentState,
 	type DepartmentConsentState
 } from '../anonymousChat/entryRoom/entryRoomConsent';
 import { InvitationConsent } from '../directInvitation/InvitationEntryStates';
@@ -35,15 +36,7 @@ const useDepartmentEntryConsent = (department: Department | null) => {
 		apiGetConsentText(agencyId, topicId).then(
 			(result) => {
 				if (!active) return;
-				setAnswer(
-					result.status === 'ok'
-						? {
-								status: 'ok',
-								sentence: result.consentText?.sentence ?? null,
-								versionId: result.consentText?.versionId ?? null
-							}
-						: { status: 'unavailable' }
-				);
+				setAnswer(toDepartmentConsentState(result));
 			},
 			() => active && setAnswer({ status: 'unavailable' })
 		);
@@ -91,6 +84,9 @@ export const DirectLinkJoinConsent = ({
 		<InvitationConsent
 			consentHtml={consent.html}
 			department={department}
+			isCall={
+				context.chatType === 'AUDIO' || context.chatType === 'VIDEO'
+			}
 			onAgree={async () => {
 				await record(sessionId, consent.versionId);
 				onAgreed();

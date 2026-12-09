@@ -21,7 +21,13 @@ import { useSession } from '../../hooks/useSession';
 import { apiGetAgenciesByIds } from '../../api/apiGetAgenciesByIds';
 import { loadInternalChatColleagues } from './internal/loadInternalChatColleagues';
 import { UserDataContext, SessionsDataContext } from '../../globalState';
-import { CreateConversationView } from './CreateConversationView';
+import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
+import { apiCreateGroupChat } from '../../api/apiGroupChatSettings';
+import { apiGetTenantAgenciesTopics } from '../../api/apiGetTenantAgenciesTopics';
+import {
+	CalendarCircle,
+	CreateConversationView
+} from './CreateConversationView';
 import { conversationAgency } from '../../test/fixtures/conversationPolicyFixtures';
 import {
 	resetCounsellorAgencyFormatsForTests,
@@ -204,7 +210,8 @@ const CounsellorAgencyFormatsProbe = () => {
 };
 
 const renderCreateFlow = (
-	agencies: { id: number; name: string }[] = [{ id: 5, name: 'Agency Five' }]
+	agencies: { id: number; name: string }[] = [{ id: 5, name: 'Agency Five' }],
+	view = <CreateConversationView />
 ) =>
 	render(
 		<MemoryRouter>
@@ -217,7 +224,7 @@ const renderCreateFlow = (
 				}}
 			>
 				<SessionsDataContext.Provider value={{ dispatch: vi.fn() }}>
-					<CreateConversationView />
+					{view}
 				</SessionsDataContext.Provider>
 			</UserDataContext.Provider>
 		</MemoryRouter>
@@ -244,6 +251,84 @@ describe('CreateConversationView – formats the Träger has switched off', () =
 			{ ...conversationAgency(5), settings: null }
 		]);
 	});
+
+	it.each(['success', 'failure'] as const)(
+		'keeps the calendar dialog open during creation and handles %s',
+		async (outcome) => {
+			tenantState.settings = {
+				featureGroupChatV2Enabled: true,
+				activeLanguages: ['de']
+			};
+			vi.mocked(apiGetTenantAgenciesTopics).mockResolvedValueOnce([
+				{ id: 5, name: 'Peer support' }
+			]);
+			const request =
+				Promise.withResolvers<
+					Awaited<ReturnType<typeof apiCreateGroupChat>>
+				>();
+			vi.mocked(apiCreateGroupChat).mockReturnValueOnce(request.promise);
+			const close = vi.fn();
+			renderCreateFlow(
+				undefined,
+				<CalendarCircle
+					agencies={[{ id: 5, settings: null }]}
+					draft={{
+						names: [],
+						slot: {
+							start: new Date(2099, 0, 5, 14),
+							end: new Date(2099, 0, 5, 15)
+						}
+					}}
+					close={close}
+				/>
+			);
+			// The only topic is set, and both cards show at once: no "Weiter".
+			expect(
+				await screen.findByRole('button', { name: 'Peer support' })
+			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: 'app.next' })
+			).toBeNull();
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.circle.createLabel'
+				})
+			);
+			expect(apiCreateGroupChat).toHaveBeenCalledOnce();
+			fireEvent.click(screen.getByRole('button', { name: 'app.close' }));
+			expect(close).not.toHaveBeenCalled();
+			if (outcome === 'success') {
+				const matrixRoomId = '!circle:example.test';
+				vi.mocked(apiGetSessionRoomsByRoomIds).mockResolvedValueOnce({
+					sessions: [
+						{
+							chat: {
+								id: 17,
+								inviteToken: 'test-token',
+								matrixRoomId
+							}
+						}
+					]
+				});
+				request.resolve({ matrixRoomId });
+				const share = await screen.findByRole('dialog', {
+					name: /groupChat.shareDialog.title/
+				});
+				fireEvent.click(
+					within(share).getByRole('button', {
+						name: 'groupChat.shareDialog.done'
+					})
+				);
+			} else {
+				request.reject(new Error('create unavailable'));
+				await screen.findByRole('alert');
+				fireEvent.click(
+					screen.getByRole('button', { name: 'app.close' })
+				);
+			}
+			expect(close).toHaveBeenCalledOnce();
+		}
+	);
 
 	it('offers both cards when the Träger has group chats enabled', async () => {
 		tenantState.settings = {

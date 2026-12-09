@@ -11,7 +11,7 @@ import {
 } from '../../registration/registrationDesign/registrationDesign';
 import { DeviceToggle } from './DeviceToggle';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import type { Avatar } from '../../../utils/pseudonymGenerator';
 
@@ -54,6 +54,7 @@ export const VoiceCheck = ({
 	sinkId,
 	playTone
 }: VoiceCheckProps) => {
+	const copy = useCallEntryCopy();
 	const phone = useMediaQuery('(max-width: 599.95px)');
 	const level = micOn ? Math.min(1, Math.max(0, micLevel)) : 0;
 	const micLine = !micOn

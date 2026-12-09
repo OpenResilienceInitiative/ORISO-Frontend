@@ -20,7 +20,15 @@ export type CalendarEntryTypeDTO =
 	| 'ABSENCE';
 export type AppointmentKindDTO = 'ONSITE' | 'VIDEO' | 'PHONE' | 'CHAT';
 
+export interface CalendarInvitee {
+	id: string;
+	displayName: string;
+	status: 'CONFIRMED' | 'DECLINED' | 'PENDING';
+	avatarKind?: string;
+	avatarId?: string;
+}
 export interface CalendarEntryDTO {
+	invitees?: CalendarInvitee[];
 	id: string;
 	type: CalendarEntryTypeDTO;
 	/** UTC instants. */
@@ -494,7 +502,8 @@ const meetingUrl = (id?: string, action?: 'accept' | 'decline') =>
 	`${base()}/colleague-appointments${id ? `/${encodeURIComponent(id)}` : ''}${action ? `/${action}` : ''}`;
 
 export interface ColleagueAppointmentCreateDTO {
-	colleagueId: string;
+	colleagueIds?: string[];
+	colleagueId?: string;
 	start: string;
 	end: string;
 	kind: AppointmentKindDTO;
@@ -517,6 +526,16 @@ export const apiCreateColleagueAppointment = (
 	});
 
 /** The invited counsellor accepts; 409 when it no longer waits. */
+export const apiUpdateColleagueAppointment = (
+	id: string,
+	request: ColleagueAppointmentCreateDTO
+): Promise<CalendarEntryDTO> =>
+	fetchData({
+		url: meetingUrl(id),
+		method: FETCH_METHODS.PUT,
+		bodyData: JSON.stringify(request),
+		responseHandling: WRITE_HANDLING
+	});
 export const apiAcceptColleagueAppointment = (
 	id: string
 ): Promise<CalendarEntryDTO> =>

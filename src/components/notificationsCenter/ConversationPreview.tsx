@@ -1,6 +1,7 @@
 import { resolveConversationAgencyId } from '../../utils/conversationFeatureSettings';
 import { useSessionAgencyPolicy } from '../../hooks/useSessionAgencyPolicy';
 import * as React from 'react';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import {
 	useCallback,
 	useContext,
@@ -57,7 +58,7 @@ import type { StackParticipant } from '../message/participantStack';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import { resolveRoomHeaderDensity } from '../sessionHeader/roomHeaderDensity';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import type { CaseHandoverStatus } from '../../api/apiCaseHandover';
 import { SessionTypeProvider } from '../../globalState/provider/SessionTypeProvider';
 import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messageSubmitInterfaceComponent';
@@ -608,13 +609,12 @@ export const ConversationPreview = ({
 	);
 	const offersReceipt =
 		Boolean(capabilities) && !NO_RECEIPT.has(readOnlyReason ?? '');
+	const hasHeaderDetails = participants.length > 0 || offersReceipt;
 
 	return (
 		<ActiveSessionContext.Provider value={sessionContextValue as any}>
 			<div className="conversationPreview" ref={previewRef}>
-				{(participants.length > 0 ||
-					offersReceipt ||
-					openedThreadRootId) && (
+				{(hasHeaderDetails || openedThreadRootId) && (
 					<div className="conversationPreview__header">
 						{openedThreadRootId && (
 							<button
@@ -629,49 +629,63 @@ export const ConversationPreview = ({
 								)}
 							</button>
 						)}
-						{participants.length > 0 && (
-							<>
-								<ParticipantAvatarStack
-									{...HEADER_STACK_PROPS}
-									participants={participants}
-									maxVisible={density.stackMaxVisible}
-								/>
-								<span className="conversationPreview__participantLabel">
-									{translate(
-										'notifications.center.preview.authors'
-									)}
-								</span>
-							</>
-						)}
-						{offersReceipt && (
-							<span className="conversationPreview__headerActions">
-								{markedRead ? (
-									<span
-										role="status"
-										className="conversationPreview__markedRead"
-									>
-										{translate(
-											'notifications.center.preview.markedRead'
+						{hasHeaderDetails && (
+							<div className="conversationPreview__headerDetails">
+								{participants.length > 0 && (
+									<>
+										<ParticipantAvatarStack
+											{...HEADER_STACK_PROPS}
+											participants={participants}
+											maxVisible={density.stackMaxVisible}
+										/>
+										<span className="conversationPreview__participantLabel">
+											{translate(
+												'notifications.center.preview.authors'
+											)}
+										</span>
+									</>
+								)}
+								{offersReceipt && (
+									<span className="conversationPreview__headerActions">
+										{markedRead ? (
+											<span
+												role="status"
+												className="conversationPreview__iconButton conversationPreview__iconButton--done"
+												title={translate(
+													'notifications.center.preview.markedRead'
+												)}
+											>
+												<DoneAllIcon aria-hidden="true" />
+												<span className="sr-only">
+													{translate(
+														'notifications.center.preview.markedRead'
+													)}
+												</span>
+											</span>
+										) : (
+											<button
+												type="button"
+												className="conversationPreview__iconButton"
+												title={translate(
+													'notifications.center.preview.markRead'
+												)}
+												aria-label={translate(
+													'notifications.center.preview.markRead'
+												)}
+												onClick={() =>
+													void markConversationRead(
+														roomId,
+														scope,
+														true
+													)
+												}
+											>
+												<DoneAllIcon aria-hidden="true" />
+											</button>
 										)}
 									</span>
-								) : (
-									<button
-										type="button"
-										className="conversationPreview__button"
-										onClick={() =>
-											void markConversationRead(
-												roomId,
-												scope,
-												true
-											)
-										}
-									>
-										{translate(
-											'notifications.center.preview.markRead'
-										)}
-									</button>
 								)}
-							</span>
+							</div>
 						)}
 					</div>
 				)}

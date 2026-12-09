@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	ClientWidgetApi,
 	type IWidgetApiRequest,
+	type IWidgetApiRequestData,
 	MatrixWidgetType,
 	Widget
 } from 'matrix-widget-api';
@@ -26,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
 	ALLOWED_RECEIVE_STATE_EVENT_TYPES,
@@ -142,7 +144,26 @@ export interface ElementCallWidgetOptions {
 	 * nothing.
 	 */
 	counsellors?: readonly string[] | null;
+	/**
+	 * `org.oriso.call.host_share`: whether this host draws its share button
+	 * over the call right now. Sent once the call is ready and on every
+	 * change, so the call keeps a place free for it only while it is there;
+	 * `null` sends nothing.
+	 */
+	hostShareShown?: boolean | null;
+	/**
+	 * `org.oriso.call.host_share_place`: the call says where the share
+	 * button goes — right of its ⋮ in a compact header, or the top left
+	 * corner.
+	 */
+	onHostSharePlace?: (place: OrisoHostSharePlace) => void;
 }
+
+/** Where the host's share button goes over the call (`host_share_place`). */
+export type OrisoHostSharePlace = 'header' | 'corner';
+
+const isHostSharePlace = (place: unknown): place is OrisoHostSharePlace =>
+	place === 'header' || place === 'corner';
 
 /**
  * `orisoCallType` values (call design LEDGER, FE#2233): `single` for a 1:1
@@ -219,7 +240,17 @@ export const ORISO_WIDGET_ACTIONS = {
 	/** toWidget `{ userIds }`, answered `{}` (call design S1). */
 	counsellors: 'org.oriso.call.counsellors',
 	/** toWidget `{ available }`, answered `{}` (UserService#1662). */
-	inviteAvailable: 'org.oriso.call.invite_available'
+	inviteAvailable: 'org.oriso.call.invite_available',
+	/**
+	 * fromWidget `{ video }`, answered `{}` (#2793): `video` is true while
+	 * anyone in the call, this person included, shows a camera picture or
+	 * shares a screen. Sent once joined and again on every change.
+	 */
+	mediaState: 'org.oriso.call.media_state',
+	/** toWidget `{ shown }`, answered `{}` (#211 review). */
+	hostShare: 'org.oriso.call.host_share',
+	/** fromWidget `{ place: 'header' | 'corner' }`, answered `{}`. */
+	hostSharePlace: 'org.oriso.call.host_share_place'
 } as const;
 
 export interface OrisoKnockState {
@@ -246,6 +277,12 @@ export interface ElementCallWidget {
 	error: Error | null;
 	/** Microphone and camera as the call last reported them; `null` before. */
 	devices: CallDeviceState | null;
+	/**
+	 * Whether the call shows any picture (a camera or a screen share, anyone's),
+	 * as the call last reported it (`org.oriso.call.media_state`); `null`
+	 * until it does, or for a call that does not report it.
+	 */
+	media: CallMediaState | null;
 	/** Asks the call to switch the microphone or camera (`io.element.device_mute`). */
 	setDevices: (
 		change: Partial<CallDeviceState>
@@ -257,6 +294,18 @@ export interface CallDeviceState {
 	audio_enabled: boolean;
 	video_enabled: boolean;
 }
+
+/** The call's report of what it shows (#2793). */
+export interface CallMediaState {
+	/** Someone's camera is on, or someone shares a screen. */
+	video: boolean;
+}
+
+/** `{ video }` from the call, or `null` when it is not a yes or no. */
+const mediaStateOf = (data: IWidgetApiRequestData): CallMediaState | null => {
+	const video = data?.video;
+	return video === true || video === false ? { video } : null;
+};
 
 const deviceStateOf = (data: unknown): CallDeviceState | null => {
 	const value = data as Partial<CallDeviceState> | null;
@@ -307,6 +356,11 @@ const releaseIframeDevices = (iframe: HTMLIFrameElement | null): void => {
 
 export class CallRoomMembershipTimeoutError extends Error {
 	readonly name = 'CallRoomMembershipTimeoutError';
+}
+
+/** Another tab of this browser is in a call as the same Matrix device. */
+export class CallOpenInAnotherTabError extends Error {
+	readonly name = 'CallOpenInAnotherTabError';
 }
 
 const waitForWidgetRoomMembership = (
@@ -393,6 +447,14 @@ const sendInviteAvailable = (api: ClientWidgetApi, available: boolean) => {
 		});
 };
 
+const sendHostShare = (api: ClientWidgetApi, shown: boolean) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.hostShare, { shown })
+		.catch(() => {
+			/* an older call that keeps the corner free, or it went away */
+		});
+};
+
 const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
 	void api.transport
 		.send(ORISO_WIDGET_ACTIONS.knockState, {
@@ -456,7 +518,9 @@ export const useElementCallWidget = (
 		invite = false,
 		onInviteLink,
 		inviteAvailable = true,
-		counsellors = null
+		counsellors = null,
+		hostShareShown = null,
+		onHostSharePlace
 	}: ElementCallWidgetOptions
 ): ElementCallWidget => {
 	// By value: an equal choice in a new object must not rebuild the URL.
@@ -467,6 +531,7 @@ export const useElementCallWidget = (
 	const [url, setUrl] = useState<string | null>(null);
 	const [ready, setReady] = useState(false);
 	const [devices, setDeviceState] = useState<CallDeviceState | null>(null);
+	const [media, setMediaState] = useState<CallMediaState | null>(null);
 	const apiRef = useRef<ClientWidgetApi | null>(null);
 	const readyApiRef = useRef<ClientWidgetApi | null>(null);
 	const driverRef = useRef<OrisoWidgetDriver | null>(null);
@@ -484,6 +549,8 @@ export const useElementCallWidget = (
 	onWindowCommandRef.current = onWindowCommand;
 	const onInviteLinkRef = useRef(onInviteLink);
 	onInviteLinkRef.current = onInviteLink;
+	const onHostSharePlaceRef = useRef(onHostSharePlace);
+	onHostSharePlaceRef.current = onHostSharePlace;
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
 	const onAlwaysOnScreenChangeRef = useRef(onAlwaysOnScreenChange);
@@ -539,6 +606,12 @@ export const useElementCallWidget = (
 
 		if (!roomId) frozenHostContextRef.current = null;
 		if (!client || !roomId) return undefined;
+		const lockUser = client.getUserId();
+		const lockDevice = client.getDeviceId();
+		const callLock =
+			lockUser && lockDevice
+				? holdCallLock(callLockName(lockUser, lockDevice))
+				: null;
 
 		const hostContextFor = (room: string) => {
 			if (frozenHostContextRef.current?.roomId !== room) {
@@ -595,6 +668,13 @@ export const useElementCallWidget = (
 					userId,
 					signal
 				);
+				if (signal.aborted) return;
+				// Before the widget exists: a refused tab never joins the call.
+				if (callLock && !(await callLock.granted)) {
+					throw new CallOpenInAnotherTabError(
+						'This call is already open in another tab.'
+					);
+				}
 				if (signal.aborted) return;
 
 				const widgetId = await widgetIdForRoom(
@@ -668,7 +748,10 @@ export const useElementCallWidget = (
 		};
 
 		void prepare();
-		return () => preparation.abort();
+		return () => {
+			preparation.abort();
+			callLock?.release();
+		};
 	}, [
 		client,
 		roomId,
@@ -853,6 +936,7 @@ export const useElementCallWidget = (
 			channelRef.current = { iframe, roomId, url };
 			setReady(false);
 			setDeviceState(null);
+			setMediaState(null);
 			api.setViewedRoomId(roomId);
 
 			api.on('ready', () => {
@@ -880,6 +964,23 @@ export const useElementCallWidget = (
 					if (reported && apiRef.current === api)
 						setDeviceState(reported);
 					api.transport.reply(event.detail, event.detail.data);
+				}
+			);
+			// #2793: whether anyone shows a picture; the phone's floating
+			// panel stays a compact strip without one.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.mediaState}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const reported = mediaStateOf(event.detail.data);
+					if (!reported) {
+						api.transport.reply(event.detail, {
+							error: { message: 'video must be a boolean' }
+						});
+						return;
+					}
+					if (apiRef.current === api) setMediaState(reported);
+					api.transport.reply(event.detail, {});
 				}
 			);
 			api.on(
@@ -920,6 +1021,25 @@ export const useElementCallWidget = (
 						return;
 					}
 					handler(command);
+					api.transport.reply(event.detail, {});
+				}
+			);
+
+			// Where the call wants the host's share button (#211 review).
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.hostSharePlace}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					// SAFETY: `place` stays unknown; isHostSharePlace checks it below.
+					const place = (event.detail.data as { place?: unknown })
+						?.place;
+					if (!isHostSharePlace(place)) {
+						api.transport.reply(event.detail, {
+							error: { message: 'Unknown share button place' }
+						});
+						return;
+					}
+					onHostSharePlaceRef.current?.(place);
 					api.transport.reply(event.detail, {});
 				}
 			);
@@ -1033,6 +1153,12 @@ export const useElementCallWidget = (
 		if (!ready || !api || !offersInvite) return;
 		sendInviteAvailable(api, inviteAvailable);
 	}, [ready, offersInvite, inviteAvailable]);
+
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || hostShareShown === null) return;
+		sendHostShare(api, hostShareShown);
+	}, [ready, hostShareShown]);
 
 	// By value: the same people in a new array are not a change.
 	const counsellorsKey = counsellors ? JSON.stringify(counsellors) : null;
@@ -1220,5 +1346,14 @@ export const useElementCallWidget = (
 		[]
 	);
 
-	return { url, ready, attachIframe, hangup, error, devices, setDevices };
+	return {
+		url,
+		ready,
+		attachIframe,
+		hangup,
+		error,
+		devices,
+		media,
+		setDevices
+	};
 };

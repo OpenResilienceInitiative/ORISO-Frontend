@@ -48,6 +48,13 @@ const submit = () =>
 	});
 
 describe('QuickEntry — the draft until it is created (review 4574775715)', () => {
+	it('offers no circle: that is created under "Neu" (Dev, 2026-12-03)', () => {
+		open(vi.fn());
+		expect(
+			screen.queryByRole('button', { name: 'groupChat.circle.title' })
+		).toBeNull();
+	});
+
 	it('keeps the line when creating fails', async () => {
 		const onCreate = vi.fn(() => Promise.reject(new Error('500')));
 		open(onCreate);

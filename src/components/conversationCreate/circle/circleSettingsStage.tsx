@@ -1,3 +1,4 @@
+import { M3Dialog } from '../../m3Dialog/M3Dialog';
 import * as React from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,12 +43,15 @@ export const COLLEAGUES: InternalChatPerson[] = [
 const AGENCIES = [{ value: '101', label: 'Caritas Beratungszentrum Köln' }];
 
 export type StageProps = {
+	calendar?: boolean;
 	layout: 'desktop' | 'mobile';
 	people: InternalChatPerson[];
 	activeLanguages: string[];
 	/** Extra prefill, e.g. a stored repeat count and interval. */
 	prefill?: Partial<CircleSettingsPrefill>;
 	editChatId?: number;
+	/** Topics the counsellor offers; default four. */
+	topics?: string[];
 };
 
 const Rail = ({ layout }: { layout: 'desktop' | 'mobile' }) => {
@@ -112,14 +116,57 @@ const ListColumnStandIn = () => (
 );
 
 const CreateCard = ({
+	calendar,
 	layout,
 	people,
 	activeLanguages,
 	prefill,
-	editChatId
+	editChatId,
+	topics
 }: StageProps) => {
 	const { t } = useTranslation();
 	const compact = layout === 'mobile';
+	const form = (
+		<CircleSettingsView
+			agencyOptions={AGENCIES}
+			selectedAgency={101}
+			onAgencyChange={() => undefined}
+			activeLanguages={activeLanguages}
+			translationAvailable
+			prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
+			editChatId={editChatId}
+			topicOptions={
+				topics
+					? topics.map((name) => ({ value: name, label: name }))
+					: TOPICS
+			}
+			people={people}
+			compact={compact || calendar}
+			calendarDone={calendar ? () => undefined : undefined}
+		/>
+	);
+	if (calendar)
+		return (
+			<SessionsDataProvider>
+				<M3Dialog
+					open
+					title={t('groupChat.circle.title')}
+					closeLabel={t('app.close')}
+					width={680}
+					onClose={() => undefined}
+					{...(compact
+						? { motion: 'bottom-sheet' as const, bottomSheet: true }
+						: {})}
+				>
+					<div
+						className="conversationCreate"
+						style={{ height: 'auto' }}
+					>
+						{form}
+					</div>
+				</M3Dialog>
+			</SessionsDataProvider>
+		);
 	return (
 		<SessionsDataProvider>
 			<div className="conversationCreate">
@@ -128,18 +175,7 @@ const CreateCard = ({
 					menuLabel={t('groupChat.format.panelMenu')}
 					menuDisabled
 				/>
-				<CircleSettingsView
-					agencyOptions={AGENCIES}
-					selectedAgency={101}
-					onAgencyChange={() => undefined}
-					activeLanguages={activeLanguages}
-					translationAvailable
-					prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
-					editChatId={editChatId}
-					topicOptions={TOPICS}
-					people={people}
-					compact={compact}
-				/>
+				{form}
 				{compact && (
 					<BackPill
 						label={t('groupChat.format.back')}

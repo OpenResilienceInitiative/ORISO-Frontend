@@ -2678,6 +2678,14 @@ describe('case-handover search — mark a name to refine or start a search (FE#2
 		client: string,
 		name: string
 	) => {
+		// The initial results can render before the selected person's case list.
+		// Wait for selection mode before taking a range into that list.
+		await waitFor(() => {
+			expect(personRowsNamed(name)[0].getAttribute('aria-checked')).toBe(
+				'true'
+			);
+			expect(caseCheckbox(view, client)).toBeTruthy();
+		});
 		const line = caseCard(view, client)!.querySelector<HTMLElement>(
 			'.sessionsListItem__whoIsWhoLine[data-role="counsellor"]'
 		)!;
@@ -2688,11 +2696,8 @@ describe('case-handover search — mark a name to refine or start a search (FE#2
 		range.setEnd(node, start + name.length);
 		window.getSelection()!.removeAllRanges();
 		window.getSelection()!.addRange(range);
-		await act(async () => {
-			fireEvent.mouseUp(line);
-			await new Promise((resolve) => setTimeout(resolve, 0));
-		});
-		return screen.getByRole('toolbar', {
+		fireEvent.mouseUp(line);
+		await screen.findByRole('toolbar', {
 			name: 'sessionList.toolbar.search.selection.toolbar'
 		});
 	};
@@ -2727,11 +2732,6 @@ describe('case-handover search — mark a name to refine or start a search (FE#2
 	it('"Neue Suche mit diesem Begriff" replaces the text and drops the picked people', async () => {
 		const view = await ready(renderList());
 		await listPattysSpringfieldCases(view);
-		const picked = (row: HTMLElement) =>
-			row.getAttribute('aria-checked') === 'true';
-		await waitFor(() =>
-			expect(picked(personRowsNamed('Patty B.')[0])).toBe(true)
-		);
 		await markCounsellor(view, 'Client eleven', 'Patty B.');
 
 		press('sessionList.toolbar.search.selection.newSearch');
@@ -2742,7 +2742,11 @@ describe('case-handover search — mark a name to refine or start a search (FE#2
 		await waitFor(() =>
 			expect(personRowsNamed('Patty B.').length).toBeGreaterThan(0)
 		);
-		expect(personRowsNamed('Patty B.').some(picked)).toBe(false);
+		expect(
+			personRowsNamed('Patty B.').some(
+				(row) => row.getAttribute('aria-checked') === 'true'
+			)
+		).toBe(false);
 	});
 
 	it('refining asks the server nothing new: the first term is unchanged (review of #2773)', async () => {

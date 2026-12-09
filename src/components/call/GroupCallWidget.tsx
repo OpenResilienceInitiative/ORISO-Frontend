@@ -8,6 +8,7 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useState,
 	useRef
@@ -34,8 +35,10 @@ import {
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
 import {
+	CallOpenInAnotherTabError,
 	CallRoomMembershipTimeoutError,
 	type ElementCallAppearance,
+	type OrisoHostSharePlace,
 	type OrisoWindowCommand,
 	useElementCallWidget
 } from './widget/useElementCallWidget';
@@ -85,6 +88,8 @@ import { answerOrKnock } from '../directLinkEntry/answerOrKnock';
 import { DockedCall } from './states/DockedCall';
 import { useRegisterFloatingSurface } from '../floatingSurfaces/floatingSurfaces';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
+import { callShowsPicture } from './callPanelSize';
+import { ReactComponent as MaximizeIcon } from '../../resources/img/icons/maximize-content.svg';
 import './GroupCallWidget.scss';
 
 const GROUP_DEFAULT_WIDTH = 520;
@@ -207,7 +212,8 @@ export const GroupCallWidget: React.FC = () => {
 		return (): void => unsubscribe?.();
 	}, [matrixClientService]);
 
-	const closeCallSurface = useCallback(() => {
+	/** `thisTabOnly`: another tab is in the call; it must run on there. */
+	const closeSurface = useCallback((thisTabOnly: boolean) => {
 		// Release camera and microphone while the iframe is still in the
 		// document. Clearing the state below unmounts it, and navigating an
 		// iframe that the browser has already detached does not load anything —
@@ -220,12 +226,17 @@ export const GroupCallWidget: React.FC = () => {
 		setElementCallUrl('');
 		setIsDismissed(true);
 		if (callManager.hasActiveCall()) {
-			callManager.leaveCall();
+			if (thisTabOnly) callManager.leaveThisTabOnly();
+			else callManager.leaveCall();
 		} else {
 			setCallData(null);
 			setCallState(null);
 		}
 	}, []);
+	const closeCallSurface = useCallback(
+		() => closeSurface(false),
+		[closeSurface]
+	);
 
 	// The host owns Matrix I/O and crypto. The iframe receives no access token,
 	// creates no second Matrix device and has no SPA compatibility path.
@@ -419,6 +430,14 @@ export const GroupCallWidget: React.FC = () => {
 				fontScale: displayPreferences.textSize / 100
 			}
 		: undefined;
+	/*
+	 * The share button over the call (#1794): whether it is on screen, so
+	 * the call keeps a place free only then, and where the call wants it —
+	 * right of its ⋮ in a compact header, or the top left corner (#211
+	 * review). The call decides from its own width: one breakpoint, not two.
+	 */
+	const [shareButtonShown, setShareButtonShown] = useState(false);
+	const [sharePlace, setSharePlace] = useState<OrisoHostSharePlace>('corner');
 	const widget = useElementCallWidget(
 		matrixClientService?.getClient() ?? null,
 		{
@@ -447,9 +466,16 @@ export const GroupCallWidget: React.FC = () => {
 			invite: canInvite,
 			onInviteLink,
 			inviteAvailable: linkShareable,
-			counsellors
+			counsellors,
+			hostShareShown: isConsultantUser ? shareButtonShown : null,
+			onHostSharePlace: setSharePlace
 		}
 	);
+	// A new call says again where it wants the button; until then, the
+	// corner every call keeps free.
+	useEffect(() => {
+		if (!widget.ready) setSharePlace('corner');
+	}, [widget.ready]);
 
 	/*
 	 * Tell the call who we are, before it opens — and tell it again for
@@ -893,13 +919,15 @@ export const GroupCallWidget: React.FC = () => {
 			const message =
 				widget.error instanceof CallRoomMembershipTimeoutError
 					? t('groupChat.joinError.overlay.headline')
-					: widget.error.message;
+					: widget.error instanceof CallOpenInAnotherTabError
+						? t('calls.group.openInAnotherTab')
+						: widget.error.message;
 			alert(
 				t('calls.group.startFailed', {
 					message
 				})
 			);
-			closeCallSurface();
+			closeSurface(widget.error instanceof CallOpenInAnotherTabError);
 			return;
 		}
 		if (widget.url && elementCallUrl !== widget.url) {
@@ -907,7 +935,7 @@ export const GroupCallWidget: React.FC = () => {
 		}
 	}, [
 		callData?.usesElementCall,
-		closeCallSurface,
+		closeSurface,
 		elementCallUrl,
 		shouldPrepareWidget,
 		t,
@@ -1382,6 +1410,23 @@ export const GroupCallWidget: React.FC = () => {
 		!isDismissed && !!callData?.usesElementCall
 	);
 
+	/* #2793: a floating call grows from the compact strip to half the
+	   screen when a camera or a screen share starts. A top dragged low for
+	   the strip would then put the call, and its grip, below the screen:
+	   clamp it again once the new height is laid out. */
+	const pictureShown = callShowsPicture({
+		isVideo: !!callData?.isVideo,
+		devices: widget.devices,
+		media: widget.media
+	});
+	useLayoutEffect(() => {
+		if (!isFloating) return;
+		const height =
+			containerRef.current?.offsetHeight ?? window.innerHeight / 2;
+		const lowest = Math.max(0, window.innerHeight - height);
+		setFloatTop((top) => Math.min(Math.max(0, top), lowest));
+	}, [pictureShown, isFloating]);
+
 	// Only render for group calls
 	if (isDismissed || !callData || !callData.usesElementCall) return null;
 
@@ -1414,6 +1459,15 @@ export const GroupCallWidget: React.FC = () => {
 
 	const isDocked = isMinimized && !!elementCallUrl;
 	const floating = isMobileView && isFloating && !!elementCallUrl;
+	/* #2793: floating without a picture (an audio call, no camera, no
+	   screen share), the call is only the compact strip at the top. */
+	const compactAudio =
+		floating &&
+		!callShowsPicture({
+			isVideo: !!callData.isVideo,
+			devices: widget.devices,
+			media: widget.media
+		});
 	// Until the call reports its devices, assume what it started with; the
 	// dock shows this and its toggles flip it.
 	const shownDevices = widget.devices ?? {
@@ -1468,7 +1522,7 @@ export const GroupCallWidget: React.FC = () => {
 				/>
 			)}
 			<div
-				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''}`}
+				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''} ${compactAudio ? 'group-call-widget--compact-audio' : ''}`}
 				aria-hidden={isDocked ? true : undefined}
 				style={
 					{
@@ -1580,7 +1634,18 @@ export const GroupCallWidget: React.FC = () => {
 							widget.ready &&
 							shareLinkCall &&
 							linkShareable && (
-								<div className="element-call-share">
+								<div
+									className={`element-call-share${
+										sharePlace === 'header'
+											? ' element-call-share--header'
+											: ''
+									}${
+										displayPreferences.contrast ===
+										'standard'
+											? ''
+											: ' element-call-share--strong'
+									}`}
+								>
 									<CallShareForCall
 										sourceRoomId={
 											shareLinkCall.sourceRoomId
@@ -1592,6 +1657,7 @@ export const GroupCallWidget: React.FC = () => {
 										onlyForTemporaryAccounts={
 											hostChrome && canInvite
 										}
+										onShownChange={setShareButtonShown}
 									/>
 								</div>
 							)}
@@ -1647,7 +1713,7 @@ export const GroupCallWidget: React.FC = () => {
 									)}
 									title={t('calls.group.fullScreen')}
 								>
-									⤢
+									<MaximizeIcon aria-hidden="true" />
 								</button>
 							</div>
 						)}

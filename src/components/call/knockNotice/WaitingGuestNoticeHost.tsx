@@ -7,8 +7,10 @@ import {
 	hasUserAuthority,
 	NotificationsContext,
 	SessionsDataContext,
+	useTenant,
 	UserDataContext
 } from '../../../globalState';
+import { guestLinkCallIsVideo } from '../callFeatureGates';
 import { callManager } from '../../../services/CallManager';
 import { directLinkCallName } from '../callRoomName';
 import { startRoomCall } from '../startRoomCall';
@@ -44,7 +46,7 @@ interface ConversationKnocksProps {
 /**
  * The people knocking in one conversation. Letting somebody in starts the
  * call first — inside the click, because the browser hands out camera and
- * microphone only during it — and admits them while it connects. The person
+ * microphone only during it — and admits them once it runs. The person
  * let in joins the call as soon as it rings. When the call does not start
  * (no camera or microphone, no room) nobody is admitted: the person keeps
  * waiting and stays in the notice.
@@ -188,6 +190,7 @@ export const WaitingGuestNoticeHost = ({
 	const feed = useContext(NotificationsContext)?.notificationFeed;
 	const sessions = useContext(SessionsDataContext)?.sessions;
 	const idle = useNoCallInProgress();
+	const tenantSettings = useTenant()?.settings;
 	const isCounsellor = Boolean(
 		userData && hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
@@ -211,7 +214,11 @@ export const WaitingGuestNoticeHost = ({
 			// microphone only then.
 			const started = start({
 				roomId: conversation.roomId,
-				isVideo: conversation.isVideo,
+				// #2790: video only where the Träger allows it in 1:1 chats.
+				isVideo: guestLinkCallIsVideo(
+					conversation.isVideo,
+					tenantSettings
+				),
 				isGroup: false,
 				// #2170: the call is called what the direct link was called.
 				roomName: directLinkCallName(
@@ -224,7 +231,7 @@ export const WaitingGuestNoticeHost = ({
 			if (conversation.path) navigate(conversation.path);
 			return started;
 		},
-		[navigate, sessions, start]
+		[navigate, sessions, start, tenantSettings]
 	);
 
 	if (!isCounsellor || !idle) return null;

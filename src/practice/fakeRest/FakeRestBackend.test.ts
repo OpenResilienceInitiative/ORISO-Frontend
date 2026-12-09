@@ -11,6 +11,8 @@ import {
 	PRACTICE_AGENCY_ID,
 	PRACTICE_CIRCLE_CHAT_ID,
 	PRACTICE_CIRCLE_ROOM_ID,
+	PRACTICE_COLLEAGUE_ROOM_ID,
+	PRACTICE_COLLEAGUE_SESSION_ID,
 	PRACTICE_ENQUIRY_SESSION_ID,
 	PRACTICE_TOPIC_ID,
 	PRACTICE_MAIN_ROOM_ID,
@@ -20,6 +22,10 @@ import {
 import { createTestScript } from '../script/scriptTestSupport';
 import { PracticeBlockedRequestError } from '../networkGuard';
 import { PRACTICE_COUNSELLOR_MATRIX_USER_ID } from '../fixtures/practiceCast';
+import {
+	CASE_HANDOVER_REASON_CODES,
+	type CaseHandoverReasonCode
+} from '../../components/caseHandover/caseHandoverReasons';
 
 const ID = PRACTICE_ENQUIRY_SESSION_ID;
 const script = createTestScript('de');
@@ -440,6 +446,183 @@ describe('FakeRestBackend', () => {
 
 		expect(backend.getCase().session.status).toBe(1);
 		expect(backend.served).toHaveLength(0);
+	});
+});
+
+describe('FakeRestBackend: case handover practice (FE#2545)', () => {
+	const own = `${endpoints.sessionBase}/${ID}/case-handover`;
+	const colleague = `${endpoints.sessionBase}/${PRACTICE_COLLEAGUE_SESSION_ID}/case-handover`;
+	const search = (query: string) =>
+		`${endpoints.caseHandoverCandidates}?query=${encodeURIComponent(query)}&offset=0&count=15`;
+	const reasonCode = CASE_HANDOVER_REASON_CODES[0];
+	const accepted = (hooks = {}) =>
+		backendFor({ start: 'acceptedCase', hooks });
+
+	it('lists only the fictional colleague case and returns in-memory reasons', async () => {
+		const onColleagueCaseFound = vi.fn();
+		const backend = accepted({ onColleagueCaseFound });
+		const result = await json(
+			await backend.handle(new Request(search('Alex')))
+		);
+
+		expect(result.sessions[0]).toMatchObject({
+			session: {
+				id: PRACTICE_COLLEAGUE_SESSION_ID,
+				matrixRoomId: PRACTICE_COLLEAGUE_ROOM_ID
+			},
+			consultant: { id: script.cast.colleague.id },
+			caseHandoverStatus: {
+				status: 'NOT_REQUESTED',
+				canViewContent: false,
+				hasRequest: false
+			}
+		});
+		expect(onColleagueCaseFound).toHaveBeenCalledOnce();
+		expect(
+			(await json(await backend.handle(new Request(search('unknown')))))
+				.sessions
+		).toEqual([]);
+		expect(
+			(
+				await json(
+					await backend.handle(
+						new Request(endpoints.caseHandoverReasons)
+					)
+				)
+			).map((reason: { code: string }) => reason.code)
+		).toEqual([...CASE_HANDOVER_REASON_CODES]);
+	});
+
+	it('offers the own case and withdraws it without a real write', async () => {
+		const onCaseHandoverOffered = vi.fn();
+		const backend = accepted({ onCaseHandoverOffered });
+		const offer = await json(
+			await backend.handle(
+				send(`${own}/offers`, 'POST', {
+					targetConsultantId: script.cast.colleague.id,
+					reasonCode
+				})
+			)
+		);
+
+		expect(offer).toMatchObject({
+			status: 'PENDING_RECIPIENT_ACCEPTANCE',
+			direction: 'PUSH'
+		});
+		expect(onCaseHandoverOffered).toHaveBeenCalledWith(offer.requestId);
+		expect(
+			await json(
+				await backend.handle(
+					send(`${own}/${offer.requestId}/withdraw`, 'POST')
+				)
+			)
+		).toMatchObject({ status: 'WITHDRAWN' });
+	});
+
+	it('requests access once and resets both handover directions', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+		const body = {
+			reasonCode,
+			explanation: 'Ich vertrete Alex.'
+		};
+		const request = await json(
+			await backend.handle(send(colleague, 'POST', body))
+		);
+		await backend.handle(send(colleague, 'POST', body));
+
+		expect(request).toMatchObject({ status: 'PENDING', direction: 'PULL' });
+		expect(onCaseHandoverRequested).toHaveBeenCalledOnce();
+		backend.reset();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toMatchObject({ status: 'NOT_REQUESTED' });
+	});
+
+	const operation = {
+		sessionId: PRACTICE_COLLEAGUE_SESSION_ID,
+		expectedOwnershipRevision: 1,
+		operationId: 'practice-access'
+	};
+	const batch = (
+		operations = [operation],
+		reason: CaseHandoverReasonCode = reasonCode,
+		explanation = 'Ich vertrete Alex.'
+	) =>
+		send(endpoints.caseHandoverBatch, 'POST', {
+			reasonCode: reason,
+			explanation,
+			operations
+		});
+
+	it('returns the pending access request for the batch operation once', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+		const result = await json(await backend.handle(batch()));
+
+		expect(result).toEqual([
+			{
+				sessionId: operation.sessionId,
+				operationId: operation.operationId,
+				success: true,
+				status: expect.objectContaining({
+					status: 'PENDING',
+					direction: 'PULL'
+				})
+			}
+		]);
+		expect(await json(await backend.handle(batch()))).toEqual(result);
+		expect(onCaseHandoverRequested).toHaveBeenCalledOnce();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toEqual(result[0].status);
+	});
+
+	it('blocks foreign operations and drain writes before changing any case', async () => {
+		const onCaseHandoverRequested = vi.fn();
+		const backend = accepted({ onCaseHandoverRequested });
+
+		await expect(
+			backend.handle(
+				batch([{ ...operation }, { ...operation, sessionId: 42 }])
+			)
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		await expect(
+			backend.handle(batch(), undefined, { practiceAddressedOnly: true })
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		expect(onCaseHandoverRequested).not.toHaveBeenCalled();
+		expect(
+			await json(await backend.handle(new Request(colleague)))
+		).toMatchObject({ status: 'NOT_REQUESTED' });
+	});
+
+	it('requires an explanation only for the planned absence exercise', async () => {
+		const backend = accepted();
+		const reasons = await json(
+			await backend.handle(new Request(endpoints.caseHandoverReasons))
+		);
+		expect(reasons).toContainEqual(
+			expect.objectContaining({
+				code: 'PLANNED_ABSENCE',
+				explanationLevel: 'REQUIRED'
+			})
+		);
+		await expect(
+			backend.handle(batch([operation], 'PLANNED_ABSENCE', '  '))
+		).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+
+		expect(
+			await json(
+				await backend.handle(batch([operation], 'ASSIGNMENT_ENDED', ''))
+			)
+		).toEqual([
+			expect.objectContaining({
+				success: true,
+				status: expect.objectContaining({
+					reasonCode: 'ASSIGNMENT_ENDED'
+				})
+			})
+		]);
 	});
 });
 
@@ -1510,6 +1693,112 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 		]);
 	});
 
+	it('edits the saved practice meeting in place without booking it twice', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		let clock = Date.parse(slot.start) - 86400000;
+		const backend = backendFor({
+			start: 'supervision',
+			now: () => clock,
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueId = script.cast.supervisor.id;
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueId, ...slot, kind: 'PHONE' })
+			)
+		);
+		const changes = {
+			start: '2026-11-27T09:00:00.000Z',
+			end: '2026-11-27T10:00:00.000Z',
+			kind: 'VIDEO'
+		};
+		const url = meetings + '/' + booked.id;
+		const saved = await json(
+			await backend.handle(
+				send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+			)
+		);
+		expect(saved).toEqual({ ...booked, ...changes });
+		const denied = await backend.handle(
+			send(url, 'PUT', { ...slot, colleagueIds: ['outside'] })
+		);
+		expect(denied?.ok).toBe(false);
+		clock = Date.parse(changes.start);
+		const stale = await backend.handle(
+			send(url, 'PUT', { ...changes, colleagueIds: [colleagueId] })
+		);
+		expect(stale?.status).toBe(409);
+
+		const list = await json(
+			await backend.handle(
+				new Request(
+					endpoints.calendarBase +
+						'/entries?from=2026-11-23&to=2026-11-30'
+				)
+			)
+		);
+		expect(list).toEqual([saved]);
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+		expect(
+			await backend.handle(
+				send(meetings + '/real-id', 'PUT', {
+					...changes,
+					colleagueIds: [colleagueId]
+				})
+			)
+		).toBeNull();
+	});
+
+	it('retains both assigned practice supervisors across a team booking and edit', async () => {
+		const onSupervisorAppointmentBooked = vi.fn();
+		const clock = Date.parse(slot.start) - 86400000;
+		const backend = backendFor({
+			start: 'supervision',
+			now: () => clock,
+			hooks: { onSupervisorAppointmentBooked }
+		});
+		await acceptCase(backend);
+		const colleagueIds = [
+			script.cast.supervisor.id,
+			script.cast.secondSupervisor.id
+		];
+		await backend.handle(
+			send(supervisorsUrl, 'POST', {
+				supervisorConsultantId: colleagueIds[1],
+				notes: 'Team'
+			})
+		);
+		const booked = await json(
+			await backend.handle(
+				send(meetings, 'POST', { colleagueIds, ...slot, kind: 'VIDEO' })
+			)
+		);
+		const roster = [
+			script.cast.supervisor,
+			script.cast.secondSupervisor
+		].map((p) => ({
+			id: p.id,
+			displayName: p.displayName,
+			status: 'PENDING'
+		}));
+		expect(booked.invitees).toEqual(roster);
+		const update = await json(
+			await backend.handle(
+				send(meetings + '/' + booked.id, 'PUT', {
+					colleagueIds,
+					...slot,
+					kind: 'PHONE'
+				})
+			)
+		);
+		expect(update).toMatchObject({
+			id: booked.id,
+			kind: 'PHONE',
+			invitees: roster
+		});
+		expect(onSupervisorAppointmentBooked).toHaveBeenCalledOnce();
+	});
 	it('books an appointment with the case supervisor in memory, without an internal chat, and tells the run', async () => {
 		const onSupervisorAppointmentBooked = vi.fn();
 		const backend = backendFor({

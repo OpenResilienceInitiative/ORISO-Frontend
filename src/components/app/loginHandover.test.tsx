@@ -19,6 +19,7 @@ import {
 	LOGIN_HANDOVER_FINISH_MAX_WAIT_MS,
 	LOGIN_HANDOVER_HTML_CLASS,
 	LOGIN_HANDOVER_MAX_AGE_MS,
+	LOGIN_HANDOVER_SETTLE_MS,
 	LOGIN_HANDOVER_STORAGE_KEY,
 	persistLoginHandover,
 	readPendingLoginHandover,
@@ -267,6 +268,8 @@ describe('LoginHandoverGate', () => {
 		act(() => finishLoginHandover());
 		expect(splash.dataset.phase).toBeUndefined();
 		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_CONTENT_GRACE_MS));
+		expect(splash.dataset.phase).toBeUndefined();
+		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS));
 		expect(splash.dataset.phase).toBe('revealing');
 		act(() => vi.advanceTimersByTime(480));
 		expect(splash.isConnected).toBe(false);

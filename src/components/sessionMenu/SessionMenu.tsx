@@ -58,6 +58,7 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
@@ -93,7 +94,6 @@ import { ReactComponent as EditGroupChatIcon } from '../../resources/img/icons/g
 import { ReactComponent as MenuVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
 import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox_outline_400_24px.svg';
 import { ReactComponent as AdviceRequestIcon } from '../../resources/img/icons/persons-two.svg';
-import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
 import { ReactComponent as NotificationSettingsIcon } from '../../resources/img/icons/notification_settings.svg';
 import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline_400_24px.svg';
 import { ReactComponent as MenuVideoCallIcon } from '../../resources/img/icons/modality-video.svg';
@@ -167,6 +167,7 @@ import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStor
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
+import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -174,10 +175,9 @@ export interface SessionMenuProps {
 	isJoinGroupChatView?: boolean;
 	bannedUsers?: string[];
 	isSupervisor?: boolean;
-	showMobileDeleteAnonymousAccountAction?: boolean;
-	onMobileDeleteAnonymousAccountAction?: () => void;
-	mobileDeleteAnonymousAccountDisabled?: boolean;
 	showMobileEndAnonymousChatAction?: boolean;
+	/** Counsellor: "Chat beenden"; guest: "Konto löschen" (3 Dec 2026). */
+	endAnonymousChatAsCounsellor?: boolean;
 	onMobileEndAnonymousChatAction?: () => void;
 	mobileEndAnonymousChatDisabled?: boolean;
 	/**
@@ -431,7 +431,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
 		!isRejectedCase &&
 		Boolean(activeSession.isSession) &&
-		!props.isSupervisor;
+		!props.isSupervisor &&
+		// In the archive by itself, read-only (Staging demo, Dec 2026).
+		!isFinishedLiveChat(activeSession);
 
 	useEffect(() => {
 		if (!flyoutOpen || menuPosition.visibility !== 'visible') return;
@@ -773,9 +775,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	};
 
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
-	const showAnonymousMobileMenu =
-		Boolean(props.showMobileEndAnonymousChatAction) ||
-		Boolean(props.showMobileDeleteAnonymousAccountAction);
+	const showAnonymousMobileMenu = Boolean(
+		props.showMobileEndAnonymousChatAction
+	);
 	// FE#2491: an open enquiry gets "Weitere Funktionen" for its team chat
 	// switch, as supervision has it in a case.
 	const showTeamChatSwitch =
@@ -1515,43 +1517,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										<SessionMenuItemContent
 											icon={<StopGroupChatIcon />}
 											title={translate(
-												'sessionHeader.anonymous.endChat.label'
+												anonymousEndChatLabelKey({
+													asCounsellor:
+														!!props.endAnonymousChatAsCounsellor
+												})
 											)}
 											disabled={
 												props.mobileEndAnonymousChatDisabled
-											}
-										/>
-									</button>
-								)}
-
-								{props.showMobileDeleteAnonymousAccountAction && (
-									<button
-										type="button"
-										className={`sessionMenu__item chatMenuDropdown__item ${
-											props.mobileDeleteAnonymousAccountDisabled
-												? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
-												: ''
-										}`}
-										disabled={
-											props.mobileDeleteAnonymousAccountDisabled
-										}
-										onClick={() => {
-											if (
-												props.mobileDeleteAnonymousAccountDisabled
-											) {
-												return;
-											}
-											closeMenu();
-											props.onMobileDeleteAnonymousAccountAction?.();
-										}}
-									>
-										<SessionMenuItemContent
-											icon={<TrashIcon />}
-											title={translate(
-												'sessionHeader.anonymous.deleteAccount.label'
-											)}
-											disabled={
-												props.mobileDeleteAnonymousAccountDisabled
 											}
 										/>
 									</button>

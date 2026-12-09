@@ -4,6 +4,7 @@ import {
 	hasUserAuthority
 } from '../../globalState/helpers/stateHelpers';
 import type { UserDataInterface } from '../../globalState/interfaces';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
 import type { AgencyFormatSource } from '../conversationCreate/formatAvailability';
 import { isTourAvailable } from './tourEngine';
 import type { TourAudience, TourDefinition } from './types';
@@ -20,6 +21,8 @@ export interface TourAvailabilityContext {
 	/** Resolved agency format settings, shared with the create flow. */
 	agencyFormats?: AgencyFormatSource[];
 	agencyFormatsReady?: boolean;
+	/** The launch surfaces provide signed-in access to the practice area. */
+	practiceOpen?: boolean;
 }
 
 /**
@@ -58,6 +61,8 @@ export const getAvailableTours = (
 				(tour) =>
 					tour.surface === 'frontend' &&
 					tour.audiences.includes(audience) &&
+					(ctx.practiceOpen !== false ||
+						tour.id !== PRACTICE_CALENDAR_TOUR_ID) &&
 					isTourAvailable(tour, { flags: ctx.flags }) &&
 					(tourAvailability[tour.id]?.(ctx) ?? true)
 			)

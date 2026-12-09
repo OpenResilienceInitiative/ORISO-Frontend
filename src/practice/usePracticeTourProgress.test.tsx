@@ -87,7 +87,7 @@ describe('practice tour progress', () => {
 	it('does not track a tour that is not a practice tour', () => {
 		const { reader } = setup({
 			...practiceTour(['a']),
-			id: 'consultant-mail-counselling'
+			id: 'consultant-profile'
 		});
 
 		expect(reader.result.current).toBeNull();
@@ -120,7 +120,7 @@ describe('practice tour progress', () => {
 		const { store } = setup(undefined);
 
 		store.set(practiceTourProgressAtom, {
-			tourId: 'consultant-practice-supervision',
+			tourId: 'consultant-case-handover',
 			stepIndex: 1,
 			stepCount: 5
 		});

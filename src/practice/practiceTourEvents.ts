@@ -6,11 +6,14 @@ import { emitTourEvent } from '../components/productTour/tourEvents';
  * action succeeded in practice mode.
  */
 export const PRACTICE_TOUR_EVENTS = {
+	/** Discard open practice dialogs before moving to the next independent step. */
+	stepSkipped: 'practice:step-skipped',
 	teamMessageSent: 'practice:team-message-sent',
 	messageSent: 'practice:message-sent',
 	supervisorAdded: 'practice:supervisor-added',
 	/** "Bin verfügbar" switched on in practice (FE#2545); never the real state. */
 	liveChatAvailable: 'practice:live-chat-available',
+	liveChatSidebarEnabled: 'practice:live-chat-sidebar-enabled',
 	/** "Chat beenden" of the practice live chat was confirmed (in memory).
 	 * The end step waits for the "Chat beendet" dialog to be left instead
 	 * (`LIVE_CHAT_END_DIALOG_LEFT`); kept as the contract of the world. */
@@ -55,6 +58,12 @@ export const PRACTICE_TOUR_EVENTS = {
 	supervisorReplaced: 'practice:supervisor-replaced',
 	/** "Termin mit Supervisor:in vereinbaren" was saved in memory. */
 	supervisorAppointmentBooked: 'practice:supervisor-appointment-booked',
+	/** The own practice case was offered to the fictional colleague. */
+	caseHandoverOffered: 'practice:case-handover-offered',
+	/** The people search exposed the fictional colleague's practice case. */
+	colleagueCaseListed: 'practice:colleague-case-listed',
+	/** Access to the fictional colleague's practice case was requested. */
+	caseHandoverRequested: 'practice:case-handover-requested',
 	/** The Teamberatung tour: "Team-Chat einschalten" was answered in
 	 * memory (created or reopened); never for joining an open one. */
 	teamChatSwitchedOn: 'practice:team-chat-switched-on',

@@ -1449,6 +1449,34 @@ describe('explicit feedback metadata after successful Matrix delivery', () => {
 			JSON.stringify(apiPostMessageEventNotification.mock.calls)
 		).not.toContain('private');
 	});
+	it('sends passage replies into a thread and announces them for that thread', async () => {
+		const client = service();
+		client.sendPassageReplies = vi
+			.fn()
+			.mockResolvedValue({ event_id: '$thread-passages' });
+		await chatTransportService.sendPassageReplies({
+			matrixRoomId: ROOM_ID,
+			replies: [],
+			typedText: '',
+			labels: { voice: () => '' },
+			threadRootId: '$root',
+			matrixClientServiceOverride: client
+		} as any);
+		expect(client.sendPassageReplies).toHaveBeenCalledWith(
+			ROOM_ID,
+			[],
+			'',
+			expect.anything(),
+			{ threadRootId: '$root' }
+		);
+		expect(apiPostMessageEventNotification).toHaveBeenCalledWith(
+			expect.objectContaining({
+				roomId: ROOM_ID,
+				threadRootId: '$root',
+				matrixEventId: '$thread-passages'
+			})
+		);
+	});
 	it('does not infer feedback from a VISIBLE_TO aside or a supervisor metadata flag', async () => {
 		const client = service();
 		await chatTransportService.sendTextMessage({

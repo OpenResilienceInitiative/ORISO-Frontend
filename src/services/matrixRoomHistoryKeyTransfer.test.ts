@@ -9,6 +9,7 @@ import {
 	MATRIX_HISTORY_REQUEST_PENDING_EVENT,
 	MATRIX_HISTORY_REQUEST_RESOLVED_EVENT,
 	MatrixRoomHistoryKeyTransfer,
+	failedSessionKeys,
 	isUndecryptedRoomEvent
 } from './matrixRoomHistoryKeyTransfer';
 import { applyDeviceIsolationMode } from './matrixDeviceIsolation';
@@ -34,11 +35,15 @@ const member = (userId: string, membership = 'join') => ({
 
 const buildHarness = () => {
 	let toDeviceHandler: ((event: any) => void) | undefined;
+	const handlers = new Map<string, (...args: any[]) => void>();
+	// What the room's live timeline holds, for the device-update re-ask.
+	const timelineEvents: any[] = [];
 	const memberships = new Map([
 		[ME, member(ME)],
 		[PEER, member(PEER)]
 	]);
 	const room = {
+		getLiveTimeline: vi.fn(() => ({ getEvents: () => timelineEvents })),
 		loadMembersIfNeeded: vi.fn(async () => true),
 		getMember: vi.fn((userId: string) => memberships.get(userId)),
 		getJoinedMembers: vi.fn(() =>
@@ -92,9 +97,10 @@ const buildHarness = () => {
 		getUserId: vi.fn(() => ME),
 		getDeviceId: vi.fn(() => 'NEW1'),
 		getRoom: vi.fn((roomId: string) => (roomId === ROOM_ID ? room : null)),
-		on: vi.fn((event: string, handler: (matrixEvent: any) => void) => {
+		on: vi.fn((event: string, handler: (...args: any[]) => void) => {
 			if (event === ClientEvent.ReceivedToDeviceMessage)
 				toDeviceHandler = handler;
+			handlers.set(event, handler);
 		}),
 		off: vi.fn(),
 		encryptAndSendToDevice: vi.fn().mockResolvedValue(undefined),
@@ -124,6 +130,9 @@ const buildHarness = () => {
 		crypto,
 		room,
 		memberships,
+		timelineEvents,
+		emitClientEvent: (event: string, ...args: any[]) =>
+			handlers.get(event)?.(...args),
 		emitToDevice: (event: any, encryptionInfo?: object | null) =>
 			toDeviceHandler?.({
 				message: {
@@ -493,16 +502,25 @@ describe('MatrixRoomHistoryKeyTransfer', () => {
 				]
 			])
 		);
-		harness.client.encryptAndSendToDevice.mockImplementation(
-			(_type: string, targets: Array<{ deviceId: string }>) =>
-				targets[0]?.deviceId === 'BROKEN'
+		// Like the Rust SDK: one device without an Olm session fails the whole
+		// encryption call, not just its own message.
+		const encrypt =
+			harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+		harness.crypto.encryptToDeviceMessages.mockImplementation(
+			(
+				type: string,
+				devices: Array<{ deviceId: string }>,
+				payload: object
+			) =>
+				devices.some((device) => device.deviceId === 'BROKEN')
 					? Promise.reject(new Error('missing Olm session'))
-					: Promise.resolve()
+					: encrypt(type, devices as any, payload)
 		);
 		const service = new MatrixRoomHistoryKeyTransfer();
 		service.initialize(harness.client as any);
 
 		await expect(service.requestKeys(ROOM_ID)).resolves.toBe(true);
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(1);
 		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledWith(
 			'org.oriso.room_history_key_request',
 			[{ userId: PEER, deviceId: 'ASKER1' }],
@@ -611,6 +629,68 @@ describe('MatrixRoomHistoryKeyTransfer', () => {
 				harness.crypto.getDeviceVerificationStatus
 			).toHaveBeenCalledWith(PEER, 'ASKER1')
 		);
+
+		expect(harness.crypto.exportRoomKeys).not.toHaveBeenCalled();
+	});
+
+	it('answers a joined colleague whose device its owner cross-signed (#2783)', async () => {
+		// Team consultation: Jacqueline joins the team room after Selma's first
+		// message. Selma never verified her personally, but Jacqueline signed
+		// this device herself — the SDK already sends her every new key.
+		const harness = buildHarness();
+		harness.crypto.getDeviceVerificationStatus.mockResolvedValue({
+			isVerified: () => false,
+			signedByOwner: true,
+			crossSigningVerified: false
+		});
+		applyDeviceIsolationMode(harness.client as any, true);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+
+		harness.emitToDevice(
+			event('org.oriso.room_history_key_request', PEER, {
+				room_id: ROOM_ID,
+				request_id: 'colleague-request',
+				requester_user_id: PEER,
+				requester_device_id: 'ASKER1'
+			})
+		);
+
+		await vi.waitFor(() =>
+			expect(harness.crypto.exportRoomKeys).toHaveBeenCalled()
+		);
+	});
+
+	it('does not answer a self-signed device when the owner identity changed unverified (#2783)', async () => {
+		const harness = buildHarness();
+		harness.crypto.getDeviceVerificationStatus.mockResolvedValue({
+			isVerified: () => false,
+			signedByOwner: true,
+			crossSigningVerified: false
+		});
+		harness.crypto.getUserVerificationStatus.mockResolvedValue({
+			needsUserApproval: true,
+			wasCrossSigningVerified: () => false,
+			isCrossSigningVerified: () => false
+		});
+		applyDeviceIsolationMode(harness.client as any, true);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+
+		harness.emitToDevice(
+			event('org.oriso.room_history_key_request', PEER, {
+				room_id: ROOM_ID,
+				request_id: 'changed-identity-request',
+				requester_user_id: PEER,
+				requester_device_id: 'ASKER1'
+			})
+		);
+		await vi.waitFor(() =>
+			expect(
+				harness.crypto.getUserVerificationStatus
+			).toHaveBeenCalledWith(PEER)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(harness.crypto.exportRoomKeys).not.toHaveBeenCalled();
 	});
@@ -2391,5 +2471,422 @@ describe('MatrixRoomHistoryKeyTransfer', () => {
 				await expect(approving).resolves.toBe(true);
 			});
 		});
+	});
+});
+
+/**
+ * B10: after a login the Frontend asked every opened conversation's member
+ * devices for history keys, one to-device request per device, again every
+ * 30 seconds while an unreadable message stayed on screen.
+ */
+describe('automatic history-key requests (B10)', () => {
+	const KEY_REQUEST = 'org.oriso.room_history_key_request';
+	const devices = (count: number) =>
+		new Map(
+			Array.from({ length: count }, (_, index) => [
+				`ASKER${index + 1}`,
+				{ deviceId: `ASKER${index + 1}` }
+			])
+		);
+	const unreadable = (sessionId: string) => ({
+		isDecryptionFailure: () => true,
+		getWireContent: () => ({ session_id: sessionId }),
+		getId: () => `$event-${sessionId}`
+	});
+
+	beforeEach(() => vi.clearAllMocks());
+
+	it('does not ask the same devices again about the same unreadable message', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			const harness = buildHarness();
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a']
+				})
+			).toBe(true);
+			// Well past the 30-second window: on dev this asked every device again.
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a']
+				})
+			).toBe(false);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks again, after the 30-second window, when another session fails to decrypt', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a']
+				})
+			).toBe(true);
+			const second = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a', 'session:b']
+			});
+			await vi.advanceTimersByTimeAsync(29_000);
+			// Responders drop a repeat within 30 seconds, so it waits.
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(await second).toBe(true);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("sends one batch for all of a member's devices, not one request per device", async () => {
+		const harness = buildHarness();
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(20)]])
+		);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+		const requested = vi.fn();
+		window.addEventListener(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, requested);
+		try {
+			expect(await service.requestKeys(ROOM_ID)).toBe(true);
+		} finally {
+			window.removeEventListener(
+				MATRIX_HISTORY_KEYS_REQUESTED_EVENT,
+				requested
+			);
+		}
+
+		// One Olm session check and one queued batch, for all 20 devices.
+		expect(harness.crypto.encryptToDeviceMessages).toHaveBeenCalledTimes(1);
+		expect(harness.client.queueToDevice).toHaveBeenCalledTimes(1);
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(1);
+		expect(
+			harness.client.encryptAndSendToDevice.mock.calls[0][1]
+		).toHaveLength(20);
+		expect(requested.mock.calls[0][0].detail).toMatchObject({
+			targetCount: 20,
+			attemptedTargetCount: 20
+		});
+	});
+
+	it('counts only the devices the SDK actually queued', async () => {
+		const harness = buildHarness();
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(3)]])
+		);
+		const encrypt =
+			harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+		// The SDK leaves a device it does not know out of the batch.
+		harness.crypto.encryptToDeviceMessages.mockImplementation(
+			(type: string, list: any[], payload: object) =>
+				encrypt(
+					type,
+					list.filter((device) => device.deviceId !== 'ASKER2'),
+					payload
+				)
+		);
+		const service = new MatrixRoomHistoryKeyTransfer();
+		service.initialize(harness.client as any);
+		const requested = vi.fn();
+		window.addEventListener(MATRIX_HISTORY_KEYS_REQUESTED_EVENT, requested);
+		try {
+			expect(await service.requestKeys(ROOM_ID)).toBe(true);
+		} finally {
+			window.removeEventListener(
+				MATRIX_HISTORY_KEYS_REQUESTED_EVENT,
+				requested
+			);
+		}
+		expect(requested.mock.calls[0][0].detail).toMatchObject({
+			targetCount: 2,
+			attemptedTargetCount: 3
+		});
+	});
+
+	it('sends automatic requests for several rooms one room at a time', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			const rooms = ['!one:matrix', '!two:matrix', '!three:matrix'];
+			harness.client.getRoom.mockImplementation(
+				(roomId: string) =>
+					(rooms.includes(roomId) ? harness.room : null) as any
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			const results = rooms.map((roomId) => service.requestKeys(roomId));
+			await vi.advanceTimersByTimeAsync(100);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(await Promise.all(results)).toEqual([true, true, true]);
+			expect(
+				harness.client.encryptAndSendToDevice.mock.calls.map(
+					(call: any[]) => call[2].room_id
+				)
+			).toEqual(rooms);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('lets a request with a written reason skip the queue', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			const other = '!other-room:matrix';
+			harness.client.getRoom.mockImplementation(
+				(roomId: string) =>
+					([ROOM_ID, other].includes(roomId)
+						? harness.room
+						: null) as any
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			void service.requestKeys(other);
+			void service.requestKeys('!waiting:matrix');
+			const reasoned = service.requestKeys(ROOM_ID, {
+				reason: 'about my school'
+			});
+			await vi.advanceTimersByTimeAsync(100);
+			expect(await reasoned).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks a device that appears later, and only that one, while the room is unreadable', async () => {
+		const harness = buildHarness();
+		harness.timelineEvents.push(unreadable('a'));
+		const service = new MatrixRoomHistoryKeyTransfer({ automaticGapMs: 0 });
+		service.initialize(harness.client as any);
+		expect(
+			await service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			})
+		).toBe(true);
+
+		// The advice seeker signs in on a new phone (#2769).
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(2)]])
+		);
+		harness.emitClientEvent('crypto.devicesUpdated', [PEER], false);
+
+		await vi.waitFor(() =>
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			)
+		);
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenLastCalledWith(
+			KEY_REQUEST,
+			[{ userId: PEER, deviceId: 'ASKER2' }],
+			expect.objectContaining({ room_id: ROOM_ID })
+		);
+	});
+
+	it('tries a device the request could not reach again, alone, after 30 seconds', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			const harness = buildHarness();
+			harness.crypto.getUserDeviceInfo.mockResolvedValue(
+				new Map([
+					[
+						PEER,
+						new Map([
+							['BROKEN', { deviceId: 'BROKEN' }],
+							['ASKER1', { deviceId: 'ASKER1' }]
+						])
+					]
+				])
+			);
+			// No Olm session with BROKEN yet: the SDK fails the whole call.
+			let reachable = false;
+			const encrypt =
+				harness.crypto.encryptToDeviceMessages.getMockImplementation()!;
+			harness.crypto.encryptToDeviceMessages.mockImplementation(
+				(type: string, list: any[], payload: object) =>
+					!reachable &&
+					list.some((device) => device.deviceId === 'BROKEN')
+						? Promise.reject(new Error('missing Olm session'))
+						: encrypt(type, list, payload)
+			);
+			const service = new MatrixRoomHistoryKeyTransfer({
+				automaticGapMs: 0
+			});
+			service.initialize(harness.client as any);
+			const ask = () =>
+				service.requestKeys(ROOM_ID, { failedSessions: ['session:a'] });
+
+			expect(await ask()).toBe(true);
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'ASKER1' }],
+				expect.any(Object)
+			);
+			// Within 30 seconds nothing goes out again.
+			expect(await ask()).toBe(false);
+
+			reachable = true;
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(await ask()).toBe(true);
+			// Only the device that never got it, not ASKER1 again.
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'BROKEN' }],
+				expect.any(Object)
+			);
+
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(await ask()).toBe(false);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not ask a device twice within 30 seconds when it was asked as a new device', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			harness.timelineEvents.push(unreadable('a'));
+			const service = new MatrixRoomHistoryKeyTransfer({
+				automaticGapMs: 0
+			});
+			service.initialize(harness.client as any);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a']
+				})
+			).toBe(true);
+
+			// T+2 s: a new device appears and is asked on its own.
+			await vi.advanceTimersByTimeAsync(2_000);
+			harness.crypto.getUserDeviceInfo.mockResolvedValue(
+				new Map([[PEER, devices(2)]])
+			);
+			harness.emitClientEvent('crypto.devicesUpdated', [PEER], false);
+			await vi.advanceTimersByTimeAsync(100);
+			expect(
+				harness.client.encryptAndSendToDevice
+			).toHaveBeenLastCalledWith(
+				KEY_REQUEST,
+				[{ userId: PEER, deviceId: 'ASKER2' }],
+				expect.any(Object)
+			);
+
+			// T+31 s: another session fails. ASKER2 would drop a request that
+			// arrives within 30 s of its last one, so the room waits until T+32.
+			await vi.advanceTimersByTimeAsync(29_000);
+			const again = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a', 'session:b']
+			});
+			await vi.advanceTimersByTimeAsync(500);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				2
+			);
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(await again).toBe(true);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				3
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('leaves new devices alone once the conversation is readable', async () => {
+		const harness = buildHarness();
+		const service = new MatrixRoomHistoryKeyTransfer({ automaticGapMs: 0 });
+		service.initialize(harness.client as any);
+		expect(
+			await service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			})
+		).toBe(true);
+
+		harness.crypto.getUserDeviceInfo.mockResolvedValue(
+			new Map([[PEER, devices(2)]])
+		);
+		// The timeline is readable now: the keys arrived.
+		harness.emitClientEvent('crypto.devicesUpdated', [PEER], false);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+
+		expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(1);
+	});
+
+	it('remembers what was asked across a token refresh, not across accounts', async () => {
+		const harness = buildHarness();
+		const service = new MatrixRoomHistoryKeyTransfer({ automaticGapMs: 0 });
+		service.initialize(harness.client as any);
+		expect(
+			await service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			})
+		).toBe(true);
+
+		// Token refresh: same account, same device, new client.
+		const refreshed = { ...harness.client };
+		service.detach();
+		service.initialize(refreshed as any);
+		expect(
+			await service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			})
+		).toBe(false);
+
+		// Someone else signs in on this browser.
+		const other = {
+			...harness.client,
+			getUserId: vi.fn(() => '@other:matrix'),
+			getDeviceId: vi.fn(() => 'OTHER1')
+		};
+		harness.memberships.set('@other:matrix', member('@other:matrix'));
+		service.detach();
+		service.initialize(other as any);
+		expect(
+			await service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			})
+		).toBe(true);
+	});
+
+	it('names the failed sessions behind unreadable events', () => {
+		expect(
+			failedSessionKeys([
+				unreadable('a'),
+				unreadable('a'),
+				unreadable('b'),
+				{ isDecryptionFailure: () => false, getContent: () => ({}) },
+				{ isDecryptionFailure: () => true, getId: () => '$raw' }
+			])
+		).toEqual(['session:a', 'session:b', 'event:$raw']);
 	});
 });

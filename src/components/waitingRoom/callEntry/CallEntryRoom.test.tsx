@@ -82,6 +82,17 @@ describe('the User-ID in the call entry room', () => {
 		expect(field().value).toMatch(/^[a-z0-9_]+_[1-9][0-9]{3}$/);
 	});
 
+	/* The tenant drops for a moment whenever the session changes: the account
+	   must get the name the person saw, not a new number. */
+	it('keeps an untouched suggestion when typing closes', () => {
+		const { rerender } = render(room(true));
+		const suggested = field().value;
+
+		rerender(room(false));
+
+		expect(field().value).toBe(suggested);
+	});
+
 	it('keeps a typed name while typing stays open', () => {
 		const { rerender } = render(room(true));
 		fireEvent.change(field(), { target: { value: 'mein_name' } });

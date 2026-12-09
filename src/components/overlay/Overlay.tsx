@@ -19,6 +19,8 @@ import {
 	useForeignMuiModalOpen
 } from './useForeignMuiModalOpen';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
+import { subscribeToTourEvent } from '../productTour/tourEvents';
+import { PRACTICE_TOUR_EVENTS } from '../../practice/practiceTourEvents';
 
 export const OVERLAY_FUNCTIONS = {
 	CLOSE: 'CLOSE',
@@ -77,6 +79,8 @@ type OverlayProps = {
 	name?: OVERLAY_TYPES;
 	forceActiveFocusTrap?: boolean;
 	loading?: boolean;
+	/** Let the learner use the tour controls while this confirmation is open. */
+	onPracticeStepSkip?: () => void;
 };
 
 export const Overlay: FC<OverlayProps> = ({ name, ...overlayProps }) => {
@@ -115,12 +119,29 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	// A standing notice would sit above the dialog and swallow clicks on its buttons.
 	useFloatingSnackbarPresence(true);
 	const [activeStep, setActiveStep] = useState<number>(0);
+	const [container, setContainer] = useState<HTMLDivElement | null>(null);
+	const { onPracticeStepSkip } = props;
+	const practiceControls = onPracticeStepSkip
+		? document.querySelector<HTMLElement>('[data-practice-controls]')
+		: null;
+	const practiceScope =
+		practiceControls && container
+			? [container, practiceControls]
+			: undefined;
 	// Derived during render: a copy synced by an effect showed the previous
 	// item for one commit after every change (e.g. a late error alert).
 	const activeOverlay: OverlayItem = props.item ?? props.items[activeStep];
 	const foreignModalOpen = useForeignMuiModalOpen();
 	const { trapOptions: foreignModalTrapOptions, containerRef } =
 		useForeignModalFocusRelease(foreignModalOpen);
+
+	useEffect(() => {
+		if (!practiceControls || !onPracticeStepSkip) return undefined;
+		return subscribeToTourEvent(
+			PRACTICE_TOUR_EVENTS.stepSkipped,
+			onPracticeStepSkip
+		);
+	}, [onPracticeStepSkip, practiceControls]);
 
 	useEffect(() => {
 		document.querySelector('.app')?.classList.add('app--blur');
@@ -174,9 +195,15 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 	const Illustration = activeOverlay.svg;
 	return (
 		<FocusTrap
+			// The confirmation can become a loading or success overlay. Start
+			// a fresh trap as its focus scope returns to just the overlay.
+			key={practiceControls ? 'practice' : 'overlay'}
+			containerElements={practiceScope}
 			focusTrapOptions={{
 				...foreignModalTrapOptions,
-				allowOutsideClick: true
+				allowOutsideClick: true,
+				// During loading the action buttons leave the DOM.
+				fallbackFocus: '#overlay .overlay__wrapper'
 			}}
 			active={shouldActivateOverlayFocusTrap(
 				Boolean(
@@ -190,6 +217,7 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 				className={clsx(
 					props.className,
 					'overlay',
+					practiceControls && 'overlay--with-tour-controls',
 					props.items?.length > 0 && 'overlay--stepped',
 					activeOverlay.svg && 'overlay--illustration'
 				)}
@@ -204,6 +232,8 @@ const OverlayContent: FC<Omit<OverlayProps, 'name'>> = (props) => {
 					className="overlay__background"
 				></div>
 				<div
+					ref={practiceControls ? setContainer : undefined}
+					tabIndex={-1}
 					className={`overlay__wrapper ${
 						props.loading ? 'overlay__loading' : ''
 					}`.trim()}

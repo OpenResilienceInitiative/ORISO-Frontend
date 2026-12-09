@@ -191,6 +191,7 @@ import type {
 	OpenLinkPreset
 } from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
+import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import { NewEntryDialog } from './NewEntryDialog';
 import { CalendarPhoneSearch } from './CalendarPhoneSearch';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
@@ -227,6 +228,9 @@ import {
 	type CalendarBandCardProps
 } from './CalendarBandCard';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
+import { usePracticeControlsElement } from '../../practice/usePracticeControlsElement';
+import { usePracticeTourProgress } from '../../practice/usePracticeTourProgress';
 import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
@@ -367,7 +371,11 @@ export interface CalendarPageProps {
 	 * FE#2744 *6: two or more advice seekers picked in the phone search —
 	 * "Gesprächskreis anlegen" with their names as a hint.
 	 */
-	onCreateCircle?: (names: string[]) => void;
+	renderCircle?: import('./NewEntryDialog').NewEntryDialogProps['renderCircle'];
+	onCreateCircle?: (
+		names: string[],
+		slot?: { start: Date; end: Date }
+	) => void;
 	/**
 	 * The snackbar offers to undo by moving it back. `false`, or a promise
 	 * that rejects or resolves to `false`, refuses the move and puts the
@@ -432,6 +440,10 @@ export interface CalendarPageProps {
 	 * An appointment with a colleague (FE#2305): the invited counsellor
 	 * accepts or declines it.
 	 */
+	onEditMeeting?: (
+		entry: CalendarEntry,
+		draft: AppointmentDraft
+	) => void | Promise<void>;
 	onAnswerMeeting?: (
 		entry: CalendarEntry,
 		answer: 'accept' | 'decline'
@@ -676,10 +688,12 @@ export const CalendarPage = ({
 	inviteMedia,
 	onInviteNewPerson,
 	onCreateOpenLink,
+	renderCircle,
 	onCreateCircle,
 	onMove,
 	onEditAppointment,
 	onCancelAppointment,
+	onEditMeeting,
 	onAnswerMeeting,
 	autoAcceptIds,
 	onSaveAutoAccept,
@@ -839,6 +853,13 @@ export const CalendarPage = ({
 	/** A new entry onto other entries, made outside a dialog, waits too. */
 	/** "Absagen" asks first: the advice seeker is told at once (test C10). */
 	const [cancelAsk, setCancelAsk] = useState<CalendarEntry | null>(null);
+	const practiceProgress = usePracticeTourProgress();
+	const practiceControls = usePracticeControlsElement(
+		practiceProgress?.tourId === PRACTICE_CALENDAR_TOUR_ID &&
+			(Boolean(cancelAsk) ||
+				dialog?.type === 'workingHours' ||
+				dialog?.type === 'consultationHours')
+	);
 	/** FE#2597 *34: the list row whose Termin-Info is open. */
 	const [info, setInfo] = useState<CalendarEntry | null>(null);
 	/** Where focus goes back to when the Termin-Info closes. */
@@ -2153,7 +2174,9 @@ export const CalendarPage = ({
 		setNotice({ message: t('calendar.grip.forgotten') });
 	};
 
+	const [editing, setEditing] = useState<CalendarEntry>();
 	const can = {
+		editMeeting: !!onEditMeeting,
 		start: !!onStart,
 		chat: !!onOpenChat,
 		join: !!onJoin,
@@ -2164,6 +2187,8 @@ export const CalendarPage = ({
 		accept: !!onAnswerMeeting,
 		decline: !!onAnswerMeeting
 	};
+
+	const actionContext = { ownerId, role, can, now };
 
 	// Co-access: the colleague's appointment is in one's own calendar
 	// too, with the same id. UserService lets a co-access holder move
@@ -2201,7 +2226,7 @@ export const CalendarPage = ({
 		!entry.meeting &&
 		!entry.requested &&
 		entry.sessionId !== undefined &&
-		entryActions(entry, { ownerId, role, can }).includes('move');
+		entryActions(entry, actionContext).includes('move');
 	const [savingEdit, setSavingEdit] = useState(false);
 	const saveEdit = (
 		entry: CalendarEntry,
@@ -2253,7 +2278,7 @@ export const CalendarPage = ({
 			setMenu({ type: 'appointmentRequest', entry, anchor });
 			return;
 		}
-		const actions = entryActions(entry, { ownerId, role, can });
+		const actions = entryActions(entry, actionContext);
 		const formMode =
 			mode === 'move'
 				? actions.includes('move')
@@ -2315,7 +2340,7 @@ export const CalendarPage = ({
 						(e) => e.id === entry.id && e.ownerId === ownerId
 					)
 				: undefined;
-		const actions = entryActions(mine ?? entry, { ownerId, role, can });
+		const actions = entryActions(mine ?? entry, actionContext);
 		if (actions.includes('move')) return 'move';
 		return actions.includes('propose') ? 'propose' : null;
 	};
@@ -2386,6 +2411,7 @@ export const CalendarPage = ({
 			| 'join'
 			| 'cancel'
 			| 'remove'
+			| 'editMeeting'
 			| 'accept'
 			| 'decline'
 	) => {
@@ -2398,6 +2424,7 @@ export const CalendarPage = ({
 						: 'calendar.meeting.declined'
 				)
 			});
+		else if (action === 'editMeeting') setEditing(entry);
 		else if (action === 'show') showEntry(entry);
 		else if (action === 'start') openRoom(onStart, entry);
 		else if (action === 'chat') openRoom(onOpenChat, entry);
@@ -2510,7 +2537,7 @@ export const CalendarPage = ({
 		const { entry } = menu;
 		const actions: EntryAction[] = [
 			...(menu.outside ? (['show'] as const) : []),
-			...entryActions(entry, { ownerId, role, can })
+			...entryActions(entry, actionContext)
 		];
 		const colleague =
 			entry.ownerId !== ownerId
@@ -3393,11 +3420,10 @@ export const CalendarPage = ({
 								<CalendarView
 									controller={controller}
 									chatOf={(entry) =>
-										entryActions(entry, {
-											ownerId,
-											role,
-											can
-										}).includes('chat')
+										entryActions(
+											entry,
+											actionContext
+										).includes('chat')
 											? () => openRoom(onOpenChat, entry)
 											: undefined
 									}
@@ -3768,19 +3794,13 @@ export const CalendarPage = ({
 									? colleagueById[liveInfo.ownerId]
 									: undefined
 							}
-							actions={entryActions(liveInfo, {
-								ownerId,
-								role,
-								can
-							})}
+							actions={entryActions(liveInfo, actionContext)}
 							invitation={invitationOf?.(liveInfo)}
 							onBack={closeInfo}
 							onChat={
-								entryActions(liveInfo, {
-									ownerId,
-									role,
-									can
-								}).includes('chat')
+								entryActions(liveInfo, actionContext).includes(
+									'chat'
+								)
 									? () => openRoom(onOpenChat, liveInfo)
 									: undefined
 							}
@@ -3807,9 +3827,7 @@ export const CalendarPage = ({
 						saveEdit(liveInfo, start, end, kind)
 					}
 					onStart={
-						entryActions(liveInfo, { ownerId, role, can }).includes(
-							'start'
-						)
+						entryActions(liveInfo, actionContext).includes('start')
 							? () => entryAction(liveInfo, 'start')
 							: undefined
 					}
@@ -3870,6 +3888,35 @@ export const CalendarPage = ({
 				</CalendarSheet>
 			)}
 
+			{editing?.meeting && (
+				<EditMeetingDialog
+					slot={{
+						start: new Date(editing.start),
+						end: new Date(editing.end),
+						kind: editing.kind
+					}}
+					initialIds={
+						editing.meeting.invitees?.map((p) => p.id) ?? [
+							editing.meeting.colleagueId
+						]
+					}
+					colleagues={colleagues}
+					entries={entries.filter((e) => e.id !== editing.id)}
+					ownerId={ownerId}
+					now={now}
+					onClose={() => setEditing(undefined)}
+					onSave={async (draft) => {
+						if (
+							await run(onEditMeeting?.(editing, draft), {
+								message: t('calendar.dialog.updated')
+							})
+						)
+							setEditing((current) =>
+								current === editing ? undefined : current
+							);
+					}}
+				/>
+			)}
 			{compact && searchOpen && (
 				<CalendarPhoneSearch
 					ownerId={ownerId}
@@ -3978,6 +4025,7 @@ export const CalendarPage = ({
 				dialog?.type === 'blocker' ||
 				dialog?.type === 'consultation') && (
 				<NewEntryDialog
+					renderCircle={renderCircle}
 					open
 					initialTab={dialog.type}
 					slot={dialog.slot}
@@ -4086,6 +4134,7 @@ export const CalendarPage = ({
 					holidayRegion={holidayRegion}
 					now={now}
 					fullScreen={compact}
+					reachableOutside={practiceControls}
 					onSave={(hours, region) => {
 						setDialog(null);
 						const next = summarise(hours);
@@ -4107,6 +4156,7 @@ export const CalendarPage = ({
 						open
 						hours={consultationHours}
 						fullScreen={compact}
+						reachableOutside={practiceControls}
 						saving={savingConsultationHours}
 						onSave={saveConsultationHours}
 						onClose={() => {
@@ -4172,6 +4222,7 @@ export const CalendarPage = ({
 				<M3Dialog
 					open
 					data-testid="calendar-cancel-dialog"
+					reachableOutside={practiceControls}
 					title={t('calendar.cancelAsk.title')}
 					description={t(
 						cancelAsk.meeting

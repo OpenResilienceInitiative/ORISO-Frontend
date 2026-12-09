@@ -24,6 +24,7 @@ vi.mock('../../api/apiLogoutKeycloak', () => ({
 vi.mock('../../api/apiSetLiveChatAvailability', () => ({
 	apiSetLiveChatAvailability: vi.fn().mockResolvedValue(undefined)
 }));
+vi.mock('../../utils/parseJWT', { spy: true });
 
 const setSession = (sid: string) => {
 	const claims = btoa(
@@ -43,6 +44,33 @@ beforeEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 	removeAllCookies();
+});
+
+it('drops cached draft auth tokens when signing out in the same document', async () => {
+	const { logout } = await import('./logout');
+	const { getDraftAuthSessionIdentity } = await import(
+		'../../services/draftAuthSession'
+	);
+	const { parseJwt } = await import('../../utils/parseJWT');
+	const identity = ['test-issuer', 'test-subject', 'test-session'];
+	const [iss, sub, sid] = identity;
+	const token = `header.${btoa(JSON.stringify({ iss, sub, sid }))}.signature`;
+	setValueInCookie('keycloak', token);
+
+	expect(getDraftAuthSessionIdentity()).toBe(JSON.stringify(identity));
+	vi.mocked(parseJwt).mockClear();
+	expect(getDraftAuthSessionIdentity()).toBe(JSON.stringify(identity));
+	expect(parseJwt).not.toHaveBeenCalled();
+
+	await logout(false);
+	expect(getValueFromCookie('keycloak')).toBe('');
+	vi.mocked(parseJwt).mockClear();
+
+	// Reuse a synthetic token to prove the previous cache entry is gone
+	// without reloading the document or resetting the module.
+	setValueInCookie('keycloak', token);
+	expect(getDraftAuthSessionIdentity()).toBe(JSON.stringify(identity));
+	expect(parseJwt).toHaveBeenCalledExactlyOnceWith(token);
 });
 
 it.each([false, true])(

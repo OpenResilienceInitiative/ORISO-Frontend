@@ -15,6 +15,8 @@ import FocusTrap from 'focus-trap-react';
 import { appFocusTrapStack } from '../../utils/appFocusTrapStack';
 import { CrossMarkIcon } from '../../resources/img/icons';
 import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
+import { subscribeToTourEvent } from '../productTour/tourEvents';
+import { PRACTICE_TOUR_EVENTS } from '../../practice/practiceTourEvents';
 import './m3Dialog.styles.scss';
 
 export type M3DialogSeverity = 'info' | 'error';
@@ -219,6 +221,16 @@ export const M3Dialog = ({
 		});
 		return () => observer.disconnect();
 	}, [open, reachableOutside]);
+
+	useEffect(() => {
+		if (
+			!open ||
+			!reachableOutside?.hasAttribute('data-practice-controls')
+		) {
+			return undefined;
+		}
+		return subscribeToTourEvent(PRACTICE_TOUR_EVENTS.stepSkipped, onClose);
+	}, [open, onClose, reachableOutside]);
 
 	return (
 		<Dialog

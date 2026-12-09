@@ -470,6 +470,43 @@ export const VideoGuestChoosesPhone: Story = {
 	}
 };
 
+/**
+ * #2792 (product owner, iPhone, phone language English): the whole room
+ * speaks the phone's language, and the picture with its device checks comes
+ * first, above the bar, before the identity.
+ */
+export const VideoGuestPhoneEnglish: Story = {
+	name: 'Video · guest · phone, English: preview first (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await expect(
+			await canvas.findByRole('heading', {
+				name: 'Quick picture and sound check'
+			})
+		).toBeVisible();
+		await expect(gate(canvasElement)).toHaveTextContent('Join video call');
+		// No German prototype copy left on an English page.
+		await expect(canvasElement.ownerDocument.body.textContent).not.toMatch(
+			/Sehen und hören|Prüfen Sie|beitreten|Noch offen/
+		);
+		const top = (testId: string) =>
+			canvas.getByTestId(testId).getBoundingClientRect().top;
+		await expect(top('call-entry-media-column')).toBeLessThan(
+			top('call-entry-identity-column')
+		);
+		// The preview is on the first screen, not under the bar.
+		const preview = canvas
+			.getByTestId('video-check')
+			.getBoundingClientRect();
+		await expect(preview.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+	}
+};
+
 export const VideoPhone: Story = {
 	name: 'Video · phone',
 	globals: phone390Globals,
@@ -588,7 +625,7 @@ export const VideoJoinAsksConsent: Story = {
 		// Without the tick the gate explains instead of joining.
 		await userEvent.click(gate(canvasElement));
 		await expect(
-			await body.findByText(/ohne Ihre Zustimmung/)
+			await body.findByText(/Ohne Ihre Zustimmung/)
 		).toBeInTheDocument();
 		expect(args.onJoin).not.toHaveBeenCalled();
 
@@ -831,7 +868,7 @@ export const VideoConsentFirstThenCloses: Story = {
 			// Without the tick the gate explains; still nothing closes.
 			await userEvent.click(gate(canvasElement));
 			await expect(
-				await body.findByText(/ohne Ihre Zustimmung/)
+				await body.findByText(/Ohne Ihre Zustimmung/)
 			).toBeInTheDocument();
 			expect(closingRoot(canvasElement)).toBeNull();
 			expect(onJoin).not.toHaveBeenCalled();
@@ -879,6 +916,29 @@ export const PermissionDeniedPhone: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+/** #2792: the steps and the retry say the same words, in the page's language. */
+export const PermissionDeniedPhoneEnglish: Story = {
+	name: 'Blocked · microphone denied, phone, English (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: {
+		...base,
+		modality: 'audio',
+		micLevel: 0,
+		blocker: 'permissionDenied'
+	},
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		const notice = within(await canvas.findByTestId('call-notice'));
+		await expect(
+			notice.getByText('Your browser blocked the microphone')
+		).toBeVisible();
+		await expect(
+			notice.getByText('Then choose “Check again”.')
+		).toBeVisible();
+		await expect(gate(canvasElement)).toHaveTextContent('Check again');
 	}
 };
 

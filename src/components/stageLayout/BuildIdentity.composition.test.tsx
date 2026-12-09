@@ -85,16 +85,7 @@ it('authenticated waiting-room composition has one identity', () => {
 			</AuthenticatedBuildIdentityBoundary>
 		)
 	);
-	const identities = [...container.querySelectorAll('[data-build-commit]')];
-	console.log(
-		'WAITING_ROOM_IDENTITIES',
-		identities.map((e) => ({
-			html: e.outerHTML,
-			owner: e.closest('.stageLayout__footer, .app__platformVersion')
-				?.className
-		}))
-	);
-	expect(identities.length).toBe(1);
+	expect(container.querySelectorAll('[data-build-commit]')).toHaveLength(1);
 });
 
 const apiState = vi.hoisted(() => ({
@@ -122,18 +113,14 @@ beforeEach(() => {
 	apiState.list.mockReset();
 	apiState.room.mockReset().mockResolvedValue({ sessions: [] });
 });
-const assertSingleIdentity = (owner: 'stage' | 'authenticated') => {
+const assertStageIdentity = () => {
 	const identities = screen.getAllByTestId('build-identity');
 	expect(identities).toHaveLength(1);
 	expect(identities[0].getAttribute('data-build-commit')).toBe(
 		'abcdef0123456789abcdef0123456789abcdef01'
 	);
 	expect(
-		identities[0].closest(
-			owner === 'stage'
-				? '.stageLayout__footer--withIdentity'
-				: '.app__platformVersion'
-		)
+		identities[0].closest('.stageLayout__footer--withIdentity')
 	).not.toBeNull();
 };
 it('keeps a standalone waiting room identity without an authenticated owner', () => {
@@ -149,9 +136,9 @@ it('keeps a standalone waiting room identity without an authenticated owner', ()
 			/>
 		)
 	);
-	assertSingleIdentity('stage');
+	assertStageIdentity();
 });
-it('keeps an ordinary authenticated route identity', () => {
+it('omits the build label on an ordinary authenticated route', () => {
 	render(
 		wrap(
 			<AuthenticatedBuildIdentityBoundary>
@@ -159,7 +146,7 @@ it('keeps an ordinary authenticated route identity', () => {
 			</AuthenticatedBuildIdentityBoundary>
 		)
 	);
-	assertSingleIdentity('authenticated');
+	expect(screen.queryByTestId('build-identity')).toBeNull();
 });
 it('leaves public ownership intact when an authenticated tree is unmounted', () => {
 	const { unmount } = render(
@@ -171,8 +158,7 @@ it('leaves public ownership intact when an authenticated tree is unmounted', () 
 			</AuthenticatedBuildIdentityBoundary>
 		)
 	);
-	assertSingleIdentity('stage');
-	expect(document.querySelector('.app__platformVersion')).toBeNull();
+	assertStageIdentity();
 	unmount();
 	render(
 		wrap(
@@ -181,7 +167,7 @@ it('leaves public ownership intact when an authenticated tree is unmounted', () 
 			</StageLayout>
 		)
 	);
-	assertSingleIdentity('stage');
+	assertStageIdentity();
 });
 // Real router dispatch, GroupEntryRoom state, GroupWaitingRoom and StageLayout;
 // only network/author content and unrelated artwork/config are substituted.
@@ -225,7 +211,7 @@ it.each(['ready', 'missing', 'failed'] as const)(
 		);
 		// Loading already stands in the waiting-room frame (#1219), so the
 		// stage owns the identity from the first frame on.
-		assertSingleIdentity('stage');
+		assertStageIdentity();
 		if (state === 'failed') rejectList(new Error('offline'));
 		else
 			resolveList({
@@ -243,7 +229,8 @@ it.each(['ready', 'missing', 'failed'] as const)(
 				)
 			).not.toBeNull()
 		);
-		assertSingleIdentity(state === 'ready' ? 'stage' : 'authenticated');
+		if (state === 'ready') assertStageIdentity();
+		else expect(screen.queryByTestId('build-identity')).toBeNull();
 		expect(
 			container.querySelectorAll('.stageLayout__footer--withIdentity')
 		).toHaveLength(state === 'ready' ? 1 : 0);
@@ -266,8 +253,7 @@ it('places the single nested waiting identity in the stage footer outside its ac
 			</AuthenticatedBuildIdentityBoundary>
 		)
 	);
-	assertSingleIdentity('stage');
-	expect(document.querySelector('.app__platformVersion')).toBeNull();
+	assertStageIdentity();
 	const identity = screen.getByTestId('build-identity');
 	const bar = document.querySelector('[data-cy="registration-footer"]');
 	expect(bar).not.toBeNull();
@@ -275,7 +261,7 @@ it('places the single nested waiting identity in the stage footer outside its ac
 	expect(bar.contains(screen.getByTestId('group-entry-join'))).toBe(true);
 	expect(bar.contains(screen.getByTestId('group-entry-calendar'))).toBe(true);
 });
-it('restores the shell placement after a stage leaves the same boundary, including StrictMode remounts', () => {
+it('shows the build label only while a stage is mounted, including StrictMode remounts', () => {
 	const tree = (stage: boolean) =>
 		wrap(
 			<React.StrictMode>
@@ -291,15 +277,14 @@ it('restores the shell placement after a stage leaves the same boundary, includi
 			</React.StrictMode>
 		);
 	const { rerender } = render(tree(false));
-	assertSingleIdentity('authenticated');
+	expect(screen.queryByTestId('build-identity')).toBeNull();
 	rerender(tree(true));
-	assertSingleIdentity('stage');
-	expect(document.querySelector('.app__platformVersion')).toBeNull();
+	assertStageIdentity();
 	rerender(tree(false));
-	assertSingleIdentity('authenticated');
+	expect(screen.queryByTestId('build-identity')).toBeNull();
 	expect(
 		document.querySelector('.stageLayout__footer--withIdentity')
 	).toBeNull();
 	rerender(tree(true));
-	assertSingleIdentity('stage');
+	assertStageIdentity();
 });

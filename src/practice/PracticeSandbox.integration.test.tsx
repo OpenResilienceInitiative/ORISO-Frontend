@@ -166,6 +166,7 @@ const tourEvents: Record<string, number> = {};
 const stopWatchingEvents: Array<() => void> = [];
 const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 	expect(tourEvents).toEqual({
+		[PRACTICE_TOUR_EVENTS.stepSkipped]: 0,
 		[PRACTICE_TOUR_EVENTS.enquiryAccepted]: 0,
 		[PRACTICE_TOUR_EVENTS.messageSent]: 0,
 		[PRACTICE_TOUR_EVENTS.teamMessageSent]: 0,
@@ -176,6 +177,7 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.circleUpdated]: 0,
 		[PRACTICE_TOUR_EVENTS.circleStopped]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatAvailable]: 0,
+		[PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatEnded]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarInvitationCreated]: 0,
@@ -189,6 +191,9 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked]: 0,
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOn]: 0,
 		[PRACTICE_TOUR_EVENTS.teamChatSwitchedOff]: 0,
+		[PRACTICE_TOUR_EVENTS.caseHandoverOffered]: 0,
+		[PRACTICE_TOUR_EVENTS.colleagueCaseListed]: 0,
+		[PRACTICE_TOUR_EVENTS.caseHandoverRequested]: 0,
 		...expected
 	});
 
@@ -526,12 +531,44 @@ const acceptAndReply = async (
 /** F2 up to the confirmed add: open the accepted case, pick Robin, confirm. */
 const addRobinThroughThePicker = async (view: { container: HTMLElement }) => {
 	await openThePracticeCase(view.container);
-	const add = await screen.findByRole(
-		'button',
-		{ name: 'sessionHeader.supervisor.modal.title' },
+	// Opening the conversation focuses its composer after the draft loads.
+	// Let that hand-off finish before opening a menu that closes on blur.
+	await waitFor(
+		() =>
+			expect(document.activeElement).toBe(
+				view.container.querySelector(
+					'.chatStage__mainPane .ProseMirror[contenteditable="true"]'
+				)
+			),
 		{ timeout: 15000 }
 	);
+	const add = await screen.findByRole(
+		'button',
+		{
+			name: /sessionHeader\.supervisor\.(?:modal\.title|plusMenu\.menuLabel)/
+		},
+		{ timeout: 15000 }
+	);
+	const opensMenu =
+		add.getAttribute('aria-label') ===
+		'sessionHeader.supervisor.plusMenu.menuLabel';
 	fireEvent.click(add);
+	if (opensMenu) {
+		// The positioned portal starts hidden before its menu can be used.
+		const supervision = await waitFor(
+			() => {
+				const row = document.querySelector<HTMLButtonElement>(
+					'[data-cy="session-header-plus-supervision"]'
+				);
+				expect(row).not.toBeNull();
+				expect(getComputedStyle(row!).visibility).toBe('visible');
+				expect(row!.disabled).toBe(false);
+				return row!;
+			},
+			{ timeout: 15000 }
+		);
+		fireEvent.click(supervision);
+	}
 
 	// The picker offers Robin, and not the colleague who is no supervisor.
 	const dialog = await screen.findByTestId(

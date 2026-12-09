@@ -72,6 +72,16 @@ const MEDIUM_WORDING: Record<string, Record<string, string>> = {
  */
 const CONSENT_REQUESTED_EVENT = 'case.handover.consent.requested';
 
+/**
+ * ORISO-UserService#1874: events whose appointment time is not in the
+ * plaintext feed. The card loads it by `appointmentId`; once both
+ * `appointmentDate` and `appointmentTime` are known the text names them,
+ * otherwise the base wording, which needs no time, stays.
+ */
+export const APPOINTMENT_TIME_EVENT_TYPES: ReadonlySet<string> = new Set([
+	'appointment.cancelled.absence'
+]);
+
 const nonEmpty = (value: unknown): string | undefined =>
 	typeof value === 'string' && value.trim() ? value : undefined;
 
@@ -163,6 +173,13 @@ export const renderEventStrings = (
 			/\.text$/,
 			`.${mediumVariant}.text`
 		);
+	}
+	if (
+		APPOINTMENT_TIME_EVENT_TYPES.has(descriptor.eventType) &&
+		nonEmpty(interpolation.appointmentDate) &&
+		nonEmpty(interpolation.appointmentTime)
+	) {
+		textTemplate = textTemplate.replace(/\.text$/, '.withTime.text');
 	}
 	const title = translate(titleTemplate, {
 		defaultValue: input.fallbackTitle ?? '',

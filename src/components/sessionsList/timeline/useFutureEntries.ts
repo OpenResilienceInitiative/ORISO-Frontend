@@ -13,7 +13,10 @@ import {
 	apiGetUpcomingAppointments,
 	type SessionAppointment
 } from '../../../api/apiSessionAppointments';
-import { toSeriesApiTimestamp } from '../futureTimelineTime';
+import {
+	occurrenceWindowStart,
+	toSeriesApiTimestamp
+} from '../futureTimelineTime';
 import {
 	appointmentToBooking,
 	appointmentsEpoch,
@@ -66,9 +69,11 @@ export const useFutureEntries = ({
 			return undefined;
 		}
 		let active = true;
-		const from = new Date();
-		const to = new Date(from);
+		const now = new Date();
+		const to = new Date(now);
 		to.setMonth(to.getMonth() + FUTURE_MONTHS);
+		// #2787: a circle that is due but not over yet started before now.
+		const from = occurrenceWindowStart(now);
 		Promise.all(
 			series.map((s) =>
 				apiGetChatOccurrences(

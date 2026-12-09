@@ -24,6 +24,8 @@ import { FormatCard } from '../FormatCard';
 import { ScreenIntro } from '../ScreenIntro';
 import { TopicMedia } from '../TopicMedia';
 import { RowMenu } from '../RowMenu';
+import { modalRootOf } from '../anchoredMenu';
+import { languageName } from '../../../utils/languageName';
 import { ScheduleRows } from './ScheduleRows';
 import { CoModeratorHelpDialog } from './CoModeratorHelpDialog';
 import {
@@ -85,6 +87,9 @@ export interface CircleSettingsPrefill {
 }
 
 interface CircleSettingsViewProps {
+	calendarBack?: () => void;
+	onSubmittingChange?: (pending: boolean) => void;
+	calendarDone?: () => void;
 	agencyOptions: { value: string; label: string }[];
 	selectedAgency: number | null;
 	onAgencyChange: (agencyId: number) => void;
@@ -110,6 +115,9 @@ interface CircleSettingsViewProps {
 }
 
 export const CircleSettingsView = ({
+	calendarBack,
+	onSubmittingChange,
+	calendarDone,
 	agencyOptions,
 	selectedAgency,
 	onAgencyChange,
@@ -122,10 +130,13 @@ export const CircleSettingsView = ({
 	compact = false,
 	className
 }: CircleSettingsViewProps) => {
-	const { t: translate } = useTranslation();
+	const { t: translate, i18n } = useTranslation();
 	const identityOwner = useBuildIdentityOwner();
 	const { submit, leave, isSubmitting, hasError, clearError } =
 		useCreateChatSubmit();
+	React.useLayoutEffect(() => {
+		onSubmittingChange?.(isSubmitting);
+	}, [onSubmittingChange, isSubmitting]);
 	/*
 	 * #1499 item 5: after a successful create the share dialog stays open
 	 * until it is closed; only then does the flow leave for the session view.
@@ -146,7 +157,12 @@ export const CircleSettingsView = ({
 		[selectedAgency]
 	);
 
-	const [topic, setTopic] = useState(prefill?.topic || '');
+	const [chosenTopic, setTopic] = useState(prefill?.topic || '');
+	/* A counsellor with one topic has nothing to choose: it is set, also
+	   once the topics arrive later (Dev, 2026-12-03). */
+	const topic =
+		chosenTopic ||
+		(topicOptions?.length === 1 ? topicOptions[0].value : '');
 	const [seriesFields, setSeriesFields] =
 		useState<GroupChatSeriesFieldsValue>(() =>
 			buildSeriesDefaults(prefill, storedDefaults, favouriteFormat)
@@ -172,6 +188,17 @@ export const CircleSettingsView = ({
 	const moderatorButtonRef = useRef<HTMLDivElement | null>(null);
 	const [topicMenuOpen, setTopicMenuOpen] = useState(false);
 	const topicButtonRef = useRef<HTMLDivElement | null>(null);
+	/* In a dialog (the calendar's circle) the menus open inside it, not
+	   under its backdrop (Dev, 2026-12-03). Taken when a menu opens. */
+	const [menuRoot, setMenuRoot] = useState<Element | null>(null);
+	const toggleTopicMenu = () => {
+		setMenuRoot(modalRootOf(topicButtonRef.current));
+		setTopicMenuOpen((current) => !current);
+	};
+	const toggleModeratorMenu = () => {
+		setMenuRoot(modalRootOf(moderatorButtonRef.current));
+		setModeratorMenuOpen((current) => !current);
+	};
 	const peopleById = useMemo(
 		() => new Map(people.map((person) => [person.id, person])),
 		[people]
@@ -323,6 +350,10 @@ export const CircleSettingsView = ({
 							: null;
 					// No token, no working link (UserService#1248): leave as before.
 					if (!link) {
+						if (calendarDone) {
+							calendarDone();
+							return true;
+						}
 						return false;
 					}
 					setCreated({
@@ -372,7 +403,10 @@ export const CircleSettingsView = ({
 			}
 			languageOptions={activeLanguages.map((language) => ({
 				value: language,
-				label: language.toUpperCase()
+				label: languageName(
+					language,
+					i18n.resolvedLanguage || i18n.language
+				)
 			}))}
 			valuesAreChosen={Boolean(prefill)}
 		/>
@@ -392,8 +426,8 @@ export const CircleSettingsView = ({
 					topicMenuOpen ? 'elevated' : topic ? 'tonal' : 'outlined'
 				}
 				open={topicMenuOpen}
-				onClick={() => setTopicMenuOpen((current) => !current)}
-				onToggleMenu={() => setTopicMenuOpen((current) => !current)}
+				onClick={toggleTopicMenu}
+				onToggleMenu={toggleTopicMenu}
 				menuLabel={translate('groupChat.circle.toggleTopicList')}
 			/>
 			{topicMenuOpen && (
@@ -419,6 +453,7 @@ export const CircleSettingsView = ({
 						setTopicMenuOpen(false);
 					}}
 					anchorRef={topicButtonRef}
+					container={menuRoot}
 					onClose={() => setTopicMenuOpen(false)}
 					labelledBy="circleTopicRow"
 				/>
@@ -432,10 +467,15 @@ export const CircleSettingsView = ({
 				compact ? ' circleSettings--compact' : ''
 			}${className ? ` ${className}` : ''}`}
 		>
-			<ScreenIntro
-				title={translate('groupChat.circle.settingsTitle')}
-				subtitle={translate('groupChat.circle.settingsSubtitle')}
-			/>
+			{/* In the calendar the dialog carries the title; the form is the
+			    same one as under Gespräche → Erstellen, both cards at once
+			    (Dev, 2026-12-03: no two-step copy). */}
+			{!calendarDone && (
+				<ScreenIntro
+					title={translate('groupChat.circle.settingsTitle')}
+					subtitle={translate('groupChat.circle.settingsSubtitle')}
+				/>
+			)}
 			<div className="circleSettings__columns">
 				<FormatCard
 					className="circleSettings__card"
@@ -500,7 +540,9 @@ export const CircleSettingsView = ({
 									consultantIds.length > 0
 										? translate(
 												'groupChat.circle.moderatorCount',
-												{ count: consultantIds.length }
+												{
+													count: consultantIds.length
+												}
 											)
 										: translate(
 												'groupChat.circle.addModerator'
@@ -514,12 +556,8 @@ export const CircleSettingsView = ({
 											: 'outlined'
 								}
 								open={moderatorMenuOpen}
-								onClick={() =>
-									setModeratorMenuOpen((current) => !current)
-								}
-								onToggleMenu={() =>
-									setModeratorMenuOpen((current) => !current)
-								}
+								onClick={toggleModeratorMenu}
+								onToggleMenu={toggleModeratorMenu}
 								menuLabel={translate(
 									'groupChat.circle.toggleModeratorList'
 								)}
@@ -529,6 +567,7 @@ export const CircleSettingsView = ({
 									options={moderatorOptions}
 									onToggle={toggleModerator}
 									anchorRef={moderatorButtonRef}
+									container={menuRoot}
 									onClose={() => setModeratorMenuOpen(false)}
 									labelledBy="circleModeratorButton"
 									vacatedHint={translate(
@@ -583,6 +622,16 @@ export const CircleSettingsView = ({
 							</button>
 						</p>
 					)}
+					{calendarBack && (
+						<button
+							type="button"
+							className="circleSettings__createButton"
+							disabled={isSubmitting}
+							onClick={calendarBack}
+						>
+							{translate('app.back')}
+						</button>
+					)}
 					<button
 						type="button"
 						data-tour-target="groupchat-circle-create"
@@ -614,7 +663,7 @@ export const CircleSettingsView = ({
 					fullScreen={compact}
 					onClose={() => {
 						setCreated(null);
-						leave();
+						(calendarDone ?? leave)();
 					}}
 				/>
 			)}

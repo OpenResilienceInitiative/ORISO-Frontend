@@ -25,7 +25,10 @@ import {
 	WaitingRoomConsentPanel
 } from '../WaitingRoomConsent';
 import { useConsentSentences } from '../useConsentSentences';
-import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
+import {
+	isRegistrationUsernameOf,
+	toRegistrationUsername
+} from '../../registration/accountData/registrationUsername';
 import {
 	generatePseudonym,
 	type Pseudonym
@@ -33,9 +36,10 @@ import {
 import { CallNotice } from './CallNotice';
 import { DevicePicker } from './DevicePicker';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
+import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
 import { VideoCheck } from './VideoCheck';
 import { VoiceCheck } from './VoiceCheck';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import {
 	CallDeviceControls,
 	CallDeviceKind,
@@ -55,7 +59,7 @@ export interface CallEntryAccount {
 }
 
 /** A level above this once means the microphone demonstrably hears. */
-const HEARD_LEVEL = 0.15;
+const HEARD_LEVEL = FIRST_SEGMENT_LEVEL;
 
 export interface CallEntryRoomProps {
 	modality: CallModality;
@@ -133,6 +137,12 @@ export interface CallEntryRoomProps {
 	 */
 	hidePassword?: boolean;
 	/**
+	 * A guest without an account (temporary) whose password field is shown:
+	 * it starts filled with a generated password, so nobody has to type one
+	 * to get in (Dev, 2026-12-03). They may still change it.
+	 */
+	prefillPassword?: boolean;
+	/**
 	 * `false` when the Träger allows no typed names: the account creation
 	 * accepts only a generated User-ID then (ORISO-UserService#1494).
 	 */
@@ -195,6 +205,7 @@ export const CallEntryRoom = ({
 	playTone,
 	checkUsername,
 	hidePassword = false,
+	prefillPassword = false,
 	usernameEditable = true,
 	askPostcode = false,
 	signedIn = false,
@@ -202,6 +213,7 @@ export const CallEntryRoom = ({
 	accountChoice
 }: CallEntryRoomProps) => {
 	const { t, i18n } = useTranslation();
+	const copy = useCallEntryCopy();
 	const [identity, setIdentity] = useState<Pseudonym>(
 		() =>
 			initialIdentity ?? generatePseudonym(i18n.resolvedLanguage ?? 'de')
@@ -210,8 +222,20 @@ export const CallEntryRoom = ({
 		() => initialUsername ?? toRegistrationUsername(identity)
 	);
 	const [password, setPassword] = useState(() =>
-		hidePassword && !initialPassword ? generatePassword() : initialPassword
+		(hidePassword || prefillPassword) && !initialPassword
+			? generatePassword()
+			: initialPassword
 	);
+	/* The guest switches to "without an account": an empty field fills, a
+	   typed password stays. Adjusted while rendering, not in an effect. */
+	const [prefilledFor, setPrefilledFor] = useState(prefillPassword);
+	if (prefilledFor !== prefillPassword) {
+		setPrefilledFor(prefillPassword);
+		if (prefillPassword && !password) setPassword(generatePassword());
+	}
+	/* A press on the closed gate shows what is missing at its place: the
+	   password field turns red and its suggest button lights up. */
+	const [gatePressed, setGatePressed] = useState(false);
 	const [postcode, setPostcode] = useState('');
 	/* UserService#1662: when the guest switches to "without an account" and
 	   the platform hides that password, the account still needs one that
@@ -237,7 +261,7 @@ export const CallEntryRoom = ({
 	);
 
 	useEffect(() => {
-		if (micOn && micLevel > HEARD_LEVEL) setMicHeard(true);
+		if (micOn && micLevel >= HEARD_LEVEL) setMicHeard(true);
 	}, [micLevel, micOn]);
 
 	// The stream that was heard is gone (the microphone was unplugged) or
@@ -258,12 +282,21 @@ export const CallEntryRoom = ({
 	const wasEditable = useRef(usernameEditable);
 	useEffect(() => {
 		/* Not once the account exists (joining, or signed in): the name on
-		   screen is the account's, and a new one would be a wrong one. */
-		if (wasEditable.current && !usernameEditable && !joining && !signedIn) {
+		   screen is the account's, and a new one would be a wrong one. Nor a
+		   suggestion, which is valid anyway: the tenant drops for a moment
+		   whenever the session changes, and a new number would give the
+		   account another name than the one the person saw. */
+		if (
+			wasEditable.current &&
+			!usernameEditable &&
+			!joining &&
+			!signedIn &&
+			!isRegistrationUsernameOf(identity, username)
+		) {
 			setUsername(toRegistrationUsername(identity));
 		}
 		wasEditable.current = usernameEditable;
-	}, [usernameEditable, identity, joining, signedIn]);
+	}, [usernameEditable, identity, username, joining, signedIn]);
 
 	const select = (kind: CallDeviceKind, id: string) => {
 		setSelection((current) => ({ ...current, [kind]: id }));
@@ -311,6 +344,7 @@ export const CallEntryRoom = ({
 				]
 			: [])
 	];
+	const passwordMissing = !signedIn && !allPasswordCriteriaPass(password);
 	const conditions = [
 		...(signedIn ? [] : accountConditions),
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
@@ -372,15 +406,30 @@ export const CallEntryRoom = ({
 	return (
 		<EntryRoomShell kicker={kicker} statusLine={copy.statusLine[modality]}>
 			<Box data-testid="call-entry-room" data-modality={modality}>
-				<Typography component="h1" sx={registrationScreenTitleSx}>
+				{/* #2792: smaller on a phone, so the preview starts high up. */}
+				<Typography
+					component="h1"
+					sx={{
+						...registrationScreenTitleSx,
+						fontSize: { xs: 22, sm: 28 },
+						lineHeight: { xs: '28px', sm: '35px' }
+					}}
+				>
 					{copy.title[modality]}
 				</Typography>
-				<Typography sx={{ ...registrationScreenIntroSx, mt: 1 }}>
+				<Typography
+					sx={{
+						...registrationScreenIntroSx,
+						mt: { xs: 0.5, sm: 1 },
+						fontSize: { xs: 14, sm: 16 },
+						lineHeight: { xs: '20px', sm: '24px' }
+					}}
+				>
 					{copy.intro[modality]}
 				</Typography>
 				<Box
 					sx={{
-						mt: 3,
+						mt: { xs: 2, sm: 3 },
 						display: 'grid',
 						gap: { xs: 3, lg: 4 },
 						alignItems: 'start',
@@ -392,70 +441,8 @@ export const CallEntryRoom = ({
 						}
 					}}
 				>
-					{/* Identity first: a guest confirms who they are before
-					    anything else (Frank, 2026-10-16). First on the phone and
-					    for screen readers; the right column on a desktop. */}
-					{!signedIn && (
-						<Box
-							data-testid="call-entry-identity-column"
-							sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}
-						>
-							{/* UserService#1662: the choice comes first, so the fields it
-							    adds or removes appear below it and the button stays put. */}
-							{accountChoice && (
-								<Box
-									data-testid="call-entry-account-choice"
-									sx={{ mb: 2 }}
-								>
-									<Typography
-										sx={{
-											...registrationScreenIntroSx,
-											fontSize: 14
-										}}
-									>
-										{t(
-											accountChoice.temporary
-												? 'guestAccountMode.entry.temporaryNote'
-												: 'guestAccountMode.entry.accountNote'
-										)}
-									</Typography>
-									<Button
-										onClick={accountChoice.onToggle}
-										sx={{
-											mt: 0.5,
-											px: 0,
-											textTransform: 'none',
-											color: registrationMd3.primaryText
-										}}
-									>
-										{t(
-											accountChoice.temporary
-												? 'guestAccountMode.entry.withAccount'
-												: 'guestAccountMode.entry.withoutAccount'
-										)}
-									</Button>
-								</Box>
-							)}
-							<CallEntryIdentity
-								modality={modality}
-								identity={identity}
-								onIdentityChange={setIdentity}
-								username={username}
-								onUsernameChange={setUsername}
-								password={password}
-								onPasswordChange={setPassword}
-								hidePassword={hidePassword}
-								usernameFeedback={usernameFeedback}
-								onUsernameBlur={() => setUsernameBlurred(true)}
-								usernameEditable={usernameEditable}
-								askPostcode={askPostcode}
-								postcode={postcode}
-								onPostcodeChange={setPostcode}
-							/>
-							{loginLink}
-						</Box>
-					)}
-					{/* Picture or voice, then the devices right under it. */}
+					{/* Picture or voice, then the devices right under it. First in
+					    the page and for screen readers; the left column on a desktop. */}
 					<Box
 						data-testid="call-entry-media-column"
 						sx={{ gridColumn: { lg: 1 }, gridRow: { lg: 1 } }}
@@ -535,6 +522,72 @@ export const CallEntryRoom = ({
 							</Box>
 						)}
 					</Box>
+					{/* #2792: on a phone the picture and the device checks come
+					    first, where the person sees them without scrolling; the
+					    identity follows, compact. The right column on a desktop. */}
+					{!signedIn && (
+						<Box
+							data-testid="call-entry-identity-column"
+							sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}
+						>
+							{/* UserService#1662: the choice comes first, so the fields it
+							    adds or removes appear below it and the button stays put. */}
+							{accountChoice && (
+								<Box
+									data-testid="call-entry-account-choice"
+									sx={{ mb: 2 }}
+								>
+									<Typography
+										sx={{
+											...registrationScreenIntroSx,
+											fontSize: 14
+										}}
+									>
+										{t(
+											accountChoice.temporary
+												? 'guestAccountMode.entry.temporaryNote'
+												: 'guestAccountMode.entry.accountNote'
+										)}
+									</Typography>
+									<Button
+										onClick={accountChoice.onToggle}
+										sx={{
+											mt: 0.5,
+											px: 0,
+											textTransform: 'none',
+											color: registrationMd3.primaryText
+										}}
+									>
+										{t(
+											accountChoice.temporary
+												? 'guestAccountMode.entry.withAccount'
+												: 'guestAccountMode.entry.withoutAccount'
+										)}
+									</Button>
+								</Box>
+							)}
+							<CallEntryIdentity
+								modality={modality}
+								identity={identity}
+								onIdentityChange={setIdentity}
+								username={username}
+								onUsernameChange={setUsername}
+								password={password}
+								onPasswordChange={setPassword}
+								hidePassword={hidePassword}
+								passwordAttention={
+									gatePressed && passwordMissing
+								}
+								usernameFeedback={usernameFeedback}
+								onUsernameBlur={() => setUsernameBlurred(true)}
+								usernameEditable={usernameEditable}
+								askPostcode={askPostcode}
+								postcode={postcode}
+								onPostcodeChange={setPostcode}
+							/>
+							{loginLink}
+						</Box>
+					)}
 				</Box>
 			</Box>
 			<WaitingRoomBar
@@ -553,8 +606,14 @@ export const CallEntryRoom = ({
 					) : undefined
 				}
 			>
+				{/* The closed gate lets clicks through (pointer-events: none), so
+				    a press lands here and points at what is missing. */}
 				<Box
 					sx={{ width: '100%' }}
+					onClick={() => {
+						if (!ready && !joining && !waiting)
+							setGatePressed(true);
+					}}
 					data-cy-progress={Math.round(
 						(doneCount / conditions.length) * 100
 					)}
@@ -595,7 +654,7 @@ export const CallEntryRoom = ({
 								: joining
 									? copy.joining
 									: !ready
-										? `${copy.missing}${missing}`
+										? copy.missing(missing)
 										: turnedDown
 											? copy.turnedDown
 											: waitEnded

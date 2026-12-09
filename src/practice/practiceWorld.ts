@@ -23,6 +23,11 @@ import {
 	PRACTICE_TOUR_EVENTS,
 	type PracticeTourEventName
 } from './practiceTourEvents';
+import { subscribeToTourEvent } from '../components/productTour/tourEvents';
+import {
+	SESSIONS_SEARCH_CLOSED,
+	SESSIONS_SEARCH_OPENED
+} from '../components/productTour/tours/caseHandoverTour';
 import { getPracticeSnapshot } from './practiceMode';
 import { SYSTEM_NOTIFICATION_PREFIX } from '../components/message/messageConstants';
 import {
@@ -73,6 +78,8 @@ export interface PracticeWorld {
 	readonly matrix: FakeMatrixService;
 	/** The practice Zeitstrahl entries; only the Zeitstrahl tour has them. */
 	readonly timeline: PracticeTimeline | null;
+	/** Listen to page-level UI events while this practice world is mounted. */
+	connect(): () => void;
 }
 
 /**
@@ -118,6 +125,15 @@ export const createPracticeWorld = ({
 	let supervisionAnswered = false;
 	/** The Teamberatung tour: Alex answers the counsellor's first message. */
 	let teamAnswered = start !== 'teamDiscussion';
+	let colleagueCaseFound = false;
+	let searchMenuOpen = false;
+	let colleagueCaseListed = false;
+	const tellIfColleagueCaseIsListed = () => {
+		if (colleagueCaseFound && !searchMenuOpen && !colleagueCaseListed) {
+			colleagueCaseListed = true;
+			emitPracticeEvent(PRACTICE_TOUR_EVENTS.colleagueCaseListed);
+		}
+	};
 
 	const play = (reaction: ScriptReaction | null) => {
 		if (reaction) {
@@ -296,12 +312,37 @@ export const createPracticeWorld = ({
 			onSupervisorAppointmentBooked: () =>
 				emitPracticeEvent(
 					PRACTICE_TOUR_EVENTS.supervisorAppointmentBooked
-				)
+				),
+			onCaseHandoverOffered: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.caseHandoverOffered),
+			onColleagueCaseFound: () => {
+				colleagueCaseFound = true;
+				tellIfColleagueCaseIsListed();
+			},
+			onColleagueCaseMissed: () => {
+				colleagueCaseFound = false;
+				colleagueCaseListed = false;
+			},
+			onCaseHandoverRequested: () =>
+				emitPracticeEvent(PRACTICE_TOUR_EVENTS.caseHandoverRequested)
 		}
 	});
 
 	const timeline =
 		start === 'timeline' ? createPracticeTimeline({ script, now }) : null;
+	const connect = () => {
+		const unsubscribe = [
+			subscribeToTourEvent(SESSIONS_SEARCH_OPENED, () => {
+				searchMenuOpen = true;
+				colleagueCaseListed = false;
+			}),
+			subscribeToTourEvent(SESSIONS_SEARCH_CLOSED, () => {
+				searchMenuOpen = false;
+				tellIfColleagueCaseIsListed();
+			})
+		];
+		return () => unsubscribe.forEach((off) => off());
+	};
 
-	return { start, script, rest, matrix, timeline };
+	return { start, script, rest, matrix, timeline, connect };
 };

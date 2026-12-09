@@ -16,6 +16,7 @@ import {
 	finishLoginHandover,
 	isLoginHandoverActive,
 	LOGIN_HANDOVER_CONTENT_GRACE_MS,
+	LOGIN_HANDOVER_SETTLE_MS,
 	resetLoginHandoverForTests
 } from './loginHandover';
 import { TenantThemingLoader } from './TenantThemingLoader';
@@ -39,7 +40,12 @@ const frames = () =>
 	act(
 		() =>
 			new Promise<void>((resolve) =>
-				setTimeout(resolve, LOGIN_HANDOVER_CONTENT_GRACE_MS + 20)
+				setTimeout(
+					resolve,
+					LOGIN_HANDOVER_CONTENT_GRACE_MS +
+						LOGIN_HANDOVER_SETTLE_MS +
+						20
+				)
 			)
 	);
 

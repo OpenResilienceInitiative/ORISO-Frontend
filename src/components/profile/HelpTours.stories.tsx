@@ -517,6 +517,7 @@ export const PracticeCardsOn: Story = {
 				within(supervision).getByRole('button', { name: 'Starten' })
 			).toBeEnabled();
 		}
+		supervision.scrollIntoView({ block: 'center' });
 	}
 };
 
@@ -564,6 +565,7 @@ export const PracticeCardsPhone: Story = {
 			).toBeVisible();
 		}
 		await expectBottomNavigation(canvasElement);
+		supervision.scrollIntoView({ block: 'center' });
 	}
 };
 

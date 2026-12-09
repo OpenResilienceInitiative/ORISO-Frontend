@@ -2068,23 +2068,20 @@ $cal-page-gap: 12px;
 	gap: 4px;
 }
 
-// The kind chips lead the box in one row (Frank *5.1): they share the width
-// and a long name shortens instead of wrapping.
+// The kind chips share the width (Frank *5.1); in a narrow box they wrap
+// to a second row instead of shortening to "V…", "Te…" (Dev, 2026-12-03).
 .calendarQuick__kinds {
 	display: flex;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	gap: 4px;
 	min-width: 0;
 
 	.calendarQuick__kind {
 		flex: 1 1 auto;
 		justify-content: center;
-		min-width: 0;
 		padding: 4px 6px;
 
 		span {
-			overflow: hidden;
-			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
 
@@ -3908,6 +3905,16 @@ $cal-new-pill-hover: #4b4f51;
 	color: var(--m3-on-surface-variant, #444748);
 	font-size: 13px;
 	line-height: 18px;
+}
+
+// Frank 2026-12-04: "Der Termin endet am nächsten Tag. Stimmt das?" after
+// the first save; the primary button answers it.
+.calendarDialog__question {
+	margin: 0;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
 }
 
 // FE#2494: the given colleague (the supervisor of a Supervision room) in

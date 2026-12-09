@@ -39,7 +39,8 @@ import {
 import { LiveChatEntryRoom } from '../anonymousChat/entryRoom/LiveChatEntryRoom';
 import {
 	mintInviteGuestCredentials,
-	rerollInviteGuestUsername
+	rerollInviteGuestUsername,
+	type InviteGuestCredentials
 } from './inviteLinkIdentity';
 import {
 	InviteSessionResumeError,
@@ -99,6 +100,36 @@ import {
 	isDirectLinkPostcodeMissing
 } from '../directLinkEntry/directLinkPostcode';
 import { DirectLinkPostcodeField } from '../directLinkEntry/DirectLinkPostcodeField';
+
+/* A rolled User-ID can be taken between roll and redeem (409): roll again a
+   few times, like the entry room offers fresh names. */
+const TAKEN_NAME_ATTEMPTS = 3;
+
+/**
+ * Redeem on arrival with a User-ID rolled by the shared generator (ADR-041).
+ * Returns the roll that was accepted, so the courtesy display name is the
+ * display spelling of the same identity, not a second independent roll.
+ */
+const redeemWithRolledName = async (
+	token: string,
+	locale: string
+): Promise<{
+	data: Awaited<ReturnType<typeof redeemInviteLink>>;
+	rolled: Pick<InviteGuestCredentials, 'identity' | 'username'>;
+}> => {
+	let rolled: Pick<InviteGuestCredentials, 'identity' | 'username'> =
+		mintInviteGuestCredentials(locale);
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const data = await redeemInviteLink(token, rolled.username);
+			return { data, rolled };
+		} catch (err) {
+			if (!isTakenGuestName(err) || attempt >= TAKEN_NAME_ATTEMPTS)
+				throw err;
+			rolled = rerollInviteGuestUsername(rolled.identity, locale);
+		}
+	}
+};
 
 /**
  * Landing page for invite links.
@@ -313,13 +344,34 @@ export const InviteLink = () => {
 	const [joinConsent, setJoinConsent] = useState<{
 		sessionId: number;
 		agreed: () => void;
+		/* Asked from the call entry room: the room stays mounted under the
+		   consent, so its waiting and "not let in" state survive it. */
+		overCallEntry: boolean;
 	} | null>(null);
+	const statusRef = useRef(status);
+	useEffect(() => {
+		statusRef.current = status;
+	}, [status]);
 	const askJoinConsent = useCallback(
 		(conversation: DirectLinkConversation) =>
 			new Promise<void>((agreed) => {
 				if (!mountedRef.current) return;
-				setJoinConsent({ sessionId: conversation.sessionId, agreed });
-				setStatus('joinConsent');
+				const overCallEntry = statusRef.current === 'directCall';
+				setJoinConsent({
+					sessionId: conversation.sessionId,
+					overCallEntry,
+					agreed: () => {
+						/* After "Agree" the person waits where they came from:
+						   the entry room says "waiting to be let in", any other
+						   path shows the opening, never the consent again. */
+						if (mountedRef.current) {
+							setJoinConsent(null);
+							if (!overCallEntry) setStatus('directOpening');
+						}
+						agreed();
+					}
+				});
+				if (!overCallEntry) setStatus('joinConsent');
 			}),
 		[]
 	);
@@ -490,7 +542,14 @@ export const InviteLink = () => {
 					setStatus('staff');
 					return;
 				}
-				const data = await redeemInviteLink(token);
+				/* ADR-041 (ORISO-Frontend#2346): only the Frontend rolls guest
+				   names. Whatever this link turns out to be, an account-creating
+				   redeem must carry a User-ID from the shared generator — the
+				   server refuses one without it and never rolls `anon_…`. */
+				const { data, rolled } = await redeemWithRolledName(
+					token,
+					locale
+				);
 
 				if (isRedeemInviteLinkSessionResponse(data)) {
 					/* Left the page while the POST ran: the guest exists now, so
@@ -516,7 +575,11 @@ export const InviteLink = () => {
 					   the room must not wait up to five seconds on a name
 					   the guest is about to confirm or reroll at its door.
 					   That choice wins over this one. */
-					void assignInviteSessionDisplayName(data, locale);
+					void assignInviteSessionDisplayName(
+						data,
+						locale,
+						rolled.identity
+					);
 					setRoomSessionId(data.sessionId);
 					setStatus('room');
 					return;
@@ -771,20 +834,38 @@ export const InviteLink = () => {
 	}
 
 	if (status === 'directCall' && directLink && token) {
+		const consentOver = joinConsent?.overCallEntry ? joinConsent : null;
 		return (
-			<DirectLinkCallEntry
-				token={token}
-				context={directLink.context}
-				modality={directLink.medium === 'VIDEO' ? 'video' : 'audio'}
-				signedIn={directLink.signedIn}
-				deps={{
-					open: (value, entryWait) =>
-						openDirectLinkConversation(value, {
-							...entryWait,
-							consent: askJoinConsent
-						})
-				}}
-			/>
+			<>
+				{consentOver && (
+					<DirectLinkJoinConsent
+						context={directLink.context}
+						sessionId={consentOver.sessionId}
+						onAgreed={consentOver.agreed}
+					/>
+				)}
+				{/* Hidden, not unmounted, while the consent is on screen. */}
+				<div
+					data-testid="direct-call-entry-holder"
+					style={{ display: consentOver ? 'none' : 'contents' }}
+				>
+					<DirectLinkCallEntry
+						token={token}
+						context={directLink.context}
+						modality={
+							directLink.medium === 'VIDEO' ? 'video' : 'audio'
+						}
+						signedIn={directLink.signedIn}
+						deps={{
+							open: (value, entryWait) =>
+								openDirectLinkConversation(value, {
+									...entryWait,
+									consent: askJoinConsent
+								})
+						}}
+					/>
+				</div>
+			</>
 		);
 	}
 
