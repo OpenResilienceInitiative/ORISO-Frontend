@@ -30,11 +30,8 @@ const readWindow = (): ResumeWindow | null => {
 		const parsed = JSON.parse(raw) as Partial<ResumeWindow> | null;
 		const until = Number(parsed?.until);
 		const sub = String(parsed?.sub ?? '');
-		const origin =
-			typeof parsed?.origin === 'string' &&
-			parsed.origin.startsWith('/invite/')
-				? parsed.origin
-				: undefined;
+		const rawOrigin = String(parsed?.origin ?? '');
+		const origin = rawOrigin.startsWith('/invite/') ? rawOrigin : undefined;
 		return Number.isFinite(until) && sub !== ''
 			? { until, sub, ...(origin && { origin }) }
 			: null;

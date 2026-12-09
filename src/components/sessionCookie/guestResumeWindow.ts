@@ -71,11 +71,11 @@ export const closeGuestResumeWindow = (): void => {
  * where they begin again as a new guest, or the closed page if nobody is
  * live then. The old sign-in ends on the server too (`logout`).
  */
-export const signOutExpiredGuest = (): Promise<unknown> => {
+export const signOutExpiredGuest = async (): Promise<void> => {
 	stopQueueAlert();
 	const start = guestResumeOrigin() ?? appConfig?.urls?.toEntry ?? '/';
 	const glue = start.includes('?') ? '&' : '?';
-	return logout(
+	await logout(
 		true,
 		`${start}${glue}${QUEUE_NOTICE_PARAM}=${QUEUE_EXPIRED_NOTICE}`
 	);
