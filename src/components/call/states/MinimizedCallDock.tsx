@@ -5,6 +5,7 @@ import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Popper from '@mui/material/Popper';
 import LockIcon from '@mui/icons-material/Lock';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import OpenWithIcon from '@mui/icons-material/OpenWith';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PersonIcon from '@mui/icons-material/Person';
 import { UserAvatar } from '../../message/UserAvatar';
@@ -20,6 +21,7 @@ import { ReactComponent as CameraOnIcon } from '../../../resources/img/icons/cam
 import { ReactComponent as CameraOffIcon } from '../../../resources/img/icons/camera-off.svg';
 import { CallSurfaceLayer } from './CallSurfaceLayer';
 import { useRegisterFloatingSurface } from '../../floatingSurfaces/floatingSurfaces';
+import { useDockMove } from './useDockMove';
 import './callStates.scss';
 
 export interface MinimizedCallDockProps {
@@ -49,6 +51,11 @@ export interface MinimizedCallDockProps {
 	/** Product-tour anchors (`data-tour-target`) of the dock and its way back. */
 	tourTarget?: string;
 	expandTourTarget?: string;
+	/**
+	 * The call this dock belongs to (#2908): where it was moved is kept for
+	 * this key for the browser tab. Without one it is kept only while shown.
+	 */
+	positionKey?: string;
 }
 
 /** `m:ss`, or `h:mm:ss` past the hour, as the call card shows a duration. */
@@ -83,7 +90,8 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	autoFocus = false,
 	tourTarget,
 	expandTourTarget,
-	avatarIcon
+	avatarIcon,
+	positionKey
 }) => {
 	const { t } = useTranslation();
 	useRegisterFloatingSurface('call-dock');
@@ -96,6 +104,7 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	const dockRef = React.useRef<HTMLElement>(null);
 	const menuRef = React.useRef<HTMLDivElement | null>(null);
 	const expandRef = React.useRef<HTMLButtonElement>(null);
+	const move = useDockMove(dockRef, positionKey);
 
 	// Focus lands on the way back; where that sits in the menu, on ⋮.
 	React.useEffect(() => {
@@ -145,8 +154,30 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 				className="minimized-call-dock"
 				aria-label={t('calls.states.dockLabel', { name: party.name })}
 				data-speaking={isSpeaking ? 'true' : undefined}
+				data-dragging={move.held ? 'true' : undefined}
 				data-tour-target={tourTarget}
+				data-placed={move.position ? 'true' : undefined}
+				style={
+					move.position
+						? {
+								left: `${move.position.x}px`,
+								top: `${move.position.y}px`
+							}
+						: undefined
+				}
 			>
+				<ButtonBase
+					className="minimized-call-dock__grip"
+					aria-label={t('calls.states.moveGrip')}
+					title={t('calls.states.moveGrip')}
+					disableRipple
+					{...move.gripProps}
+				>
+					<span
+						className="minimized-call-dock__grip-pill"
+						aria-hidden="true"
+					/>
+				</ButtonBase>
 				<div className="minimized-call-dock__who">
 					<span className="minimized-call-dock__avatar">
 						{party.avatar ? (
@@ -186,6 +217,13 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 					{isSpeaking
 						? t('calls.states.speaking', { name: party.name })
 						: ''}
+				</span>
+				<span className="call-visually-hidden" aria-live="polite">
+					{move.announcement === 'moving'
+						? t('calls.states.moveHint')
+						: move.announcement === 'placed'
+							? t('calls.states.placed')
+							: ''}
 				</span>
 
 				<ButtonBase
@@ -277,6 +315,17 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 								onClick={() => {
 									closeMenu();
 									onExpand();
+								}}
+							/>
+							<ChatMenuDropdownItem
+								role="menuitem"
+								tabIndex={-1}
+								icon={<OpenWithIcon aria-hidden="true" />}
+								title={t('calls.states.move')}
+								description={t('calls.states.moveMenuHint')}
+								onClick={() => {
+									closeMenu();
+									move.startMoveMode();
 								}}
 							/>
 						</ChatMenuDropdown>

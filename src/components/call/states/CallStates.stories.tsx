@@ -488,6 +488,11 @@ export const MinimizedMenuOpen: Story = {
 			})
 		).toHaveFocus();
 		await userEvent.keyboard('{ArrowDown}');
+		// Last: moving the call by keyboard (#2908).
+		expect(
+			body.getByRole('menuitem', { name: /^(verschieben|move)/i })
+		).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}');
 		expect(camera).toHaveFocus();
 	}
 };
@@ -526,4 +531,209 @@ export const IncomingVideoCallYellowTraeger: Story = {
 export const MinimizedMenuOpenYellowTraeger: Story = {
 	...MinimizedMenuOpen,
 	parameters: { ...MinimizedMenuOpen.parameters, orisoSeed: YELLOW_TRAEGER }
+};
+
+/* ── Moving the minimised call (#2908) ────────────────────────────────── */
+
+const PHONE_390 = { viewport: { value: 'phone390', isRotated: false } };
+
+/** Each story starts from the stylesheet's corner, not a kept place. */
+const freshDockPlace = () => {
+	try {
+		window.sessionStorage.clear();
+	} catch {
+		// Nothing kept, nothing to clear.
+	}
+};
+
+const MovableHarness: React.FC = () => {
+	const [isMuted, setIsMuted] = React.useState(false);
+	return (
+		<MinimizedCallDock
+			party={seeker}
+			elapsedSeconds={724}
+			isMuted={isMuted}
+			isVideo
+			onToggleMute={() => setIsMuted((muted) => !muted)}
+			onToggleCamera={fn()}
+			onHangUp={fn()}
+			onExpand={fn()}
+			positionKey="story-call"
+		/>
+	);
+};
+
+const dockOf = () =>
+	document.querySelector<HTMLElement>('.minimized-call-dock')!;
+
+/** The dock slides in for 250 ms; measure it once it has arrived. */
+const dockSettled = async () => {
+	await Promise.all(
+		dockOf()
+			.getAnimations()
+			.map((a) => a.finished)
+	);
+	return dockOf();
+};
+
+/** A real pointer drag on the grip: press, past the threshold, release. */
+const dragGrip = async (grip: HTMLElement, dx: number, dy: number) => {
+	const box = grip.getBoundingClientRect();
+	const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+	const pointer = (type: string, x: number, y: number) =>
+		grip.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				pointerId: 9,
+				pointerType: 'mouse',
+				clientX: x,
+				clientY: y,
+				button: 0,
+				buttons: type === 'pointerup' ? 0 : 1
+			})
+		);
+	pointer('pointerdown', from.x, from.y);
+	pointer('pointermove', from.x + dx / 2, from.y + dy / 2);
+	let held: string | null = null;
+	await waitFor(() => {
+		held = dockOf().getAttribute('data-dragging');
+		expect(held).toBe('true');
+	});
+	pointer('pointermove', from.x + dx, from.y + dy);
+	pointer('pointerup', from.x + dx, from.y + dy);
+	return held;
+};
+
+/** The grip is a full 44 px target, and the dock wears the call glass. */
+const expectGlassAndGrip = (grip: HTMLElement) => {
+	const box = grip.getBoundingClientRect();
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	// 44 px to hit across, even where the grip is drawn narrower (a phone).
+	const middle = (box.left + box.right) / 2;
+	const y = box.top + box.height / 2;
+	for (const x of [middle - 21, middle + 21]) {
+		expect(
+			document
+				.elementFromPoint(x, y)
+				?.closest('.minimized-call-dock__grip')
+		).toBe(grip);
+	}
+	const style = getComputedStyle(dockOf());
+	expect(style.backdropFilter).toContain('blur(24px)');
+	// A veil, not an opaque fill: the page behind shows through.
+	expect(style.backgroundColor).toMatch(
+		/color\(srgb [\d. ]+ \/ 0\.86\)|rgba\(.+, 0\.86\)/
+	);
+};
+
+/**
+ * The grip at the start of the pill: drag the call where it covers nothing,
+ * and it snaps to the nearer side edge and stays there for this call.
+ */
+export const MinimizedMoved: Story = {
+	render: () => <MovableHarness />,
+	loaders: [freshDockPlace],
+	play: async () => {
+		const body = within(document.body);
+		const grip = await body.findByRole('button', {
+			name: /anruf verschieben|move call/i
+		});
+		expectGlassAndGrip(grip);
+		const before = (await dockSettled()).getBoundingClientRect();
+		// Held: the 2 px ring in the active colour.
+		expect(await dragGrip(grip, -500, -300)).toBe('true');
+		await waitFor(() =>
+			expect(dockOf().getAttribute('data-dragging')).toBeNull()
+		);
+		const after = dockOf().getBoundingClientRect();
+		// Let go left of the middle: to the left edge, at the new height.
+		expect(after.left).toBe(12);
+		expect(Math.round(after.top)).toBe(Math.round(before.top - 300));
+		expect(after.width).toBe(before.width);
+	}
+};
+
+/** On a phone the dock spans the screen: it only moves up and down. */
+export const MinimizedMovedPhone390: Story = {
+	...MinimizedMoved,
+	globals: PHONE_390,
+	play: async () => {
+		const body = within(document.body);
+		const grip = await body.findByRole('button', {
+			name: /anruf verschieben|move call/i
+		});
+		expectGlassAndGrip(grip);
+		const before = (await dockSettled()).getBoundingClientRect();
+		await dragGrip(grip, 120, -240);
+		await waitFor(() =>
+			expect(dockOf().getAttribute('data-dragging')).toBeNull()
+		);
+		const after = dockOf().getBoundingClientRect();
+		expect(after.left).toBe(12);
+		expect(after.right).toBe(window.innerWidth - 12);
+		expect(Math.round(after.top)).toBe(Math.round(before.top - 240));
+	}
+};
+
+/**
+ * Without a pointer: "Move" in ⋮, arrows move it (Shift four times as far),
+ * Enter puts it down, and a screen reader hears what to do.
+ */
+export const MinimizedKeyboardMove: Story = {
+	render: () => <MovableHarness />,
+	loaders: [freshDockPlace],
+	play: async () => {
+		const body = within(document.body);
+		const more = await body.findByRole('button', {
+			name: /weitere optionen|more options/i
+		});
+		await dockSettled();
+		await userEvent.click(more);
+		await userEvent.click(
+			await body.findByRole('menuitem', { name: /^(verschieben|move)/i })
+		);
+		const grip = body.getByRole('button', {
+			name: /anruf verschieben|move call/i
+		});
+		await waitFor(() => expect(grip).toHaveFocus());
+		expect(grip.getAttribute('aria-pressed')).toBe('true');
+		expect(dockOf().getAttribute('data-dragging')).toBe('true');
+		expect(getComputedStyle(dockOf()).outlineWidth).toBe('2px');
+		const before = dockOf().getBoundingClientRect();
+		await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
+		await userEvent.keyboard('{Enter}');
+		expect(grip.getAttribute('aria-pressed')).toBe('false');
+		const after = dockOf().getBoundingClientRect();
+		expect(Math.round(after.top)).toBe(Math.round(before.top - 128));
+		expect(after.left).toBe(before.left);
+	}
+};
+
+/** Dark: the same veil over the dark surface, with the dark-safe shadow. */
+export const MinimizedGlassDark: Story = {
+	render: () => <MovableHarness />,
+	loaders: [freshDockPlace],
+	globals: { scheme: 'dark' },
+	play: async () => {
+		const grip = await within(document.body).findByRole('button', {
+			name: /anruf verschieben|move call/i
+		});
+		expectGlassAndGrip(grip);
+	}
+};
+
+/** High contrast: the opaque canvas and a 1 px edge instead of a veil. */
+export const MinimizedGlassHighContrast: Story = {
+	render: () => <MovableHarness />,
+	loaders: [freshDockPlace],
+	globals: { contrast: 'high' },
+	play: async () => {
+		await within(document.body).findByRole('button', {
+			name: /anruf verschieben|move call/i
+		});
+		const style = getComputedStyle(dockOf());
+		expect(style.backdropFilter).toBe('none');
+		expect(style.borderTopWidth).toBe('1px');
+		expect(style.backgroundColor).not.toMatch(/0\.86\)/);
+	}
 };
