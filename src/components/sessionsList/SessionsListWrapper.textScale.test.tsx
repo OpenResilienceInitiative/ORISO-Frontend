@@ -11,12 +11,21 @@ import {
 	type ChatStageOpenPanel
 } from '../chatStage/ChatStagePanelContext';
 import { PERSONAL_TEXT_SCALE_PROPERTY } from '../../hooks/usePersonalTextScale';
+import { useSessionListRailWiden } from './SessionListRailContext';
 
 // #2933 (Frank, 9 Dec 2026, option A): the real wrapper and handle at a
 // larger personal text size; only the list's chat data and the viewport are
 // replaced.
 vi.mock('./SessionsList', () => ({
-	SessionsList: () => <div data-testid="list" />
+	// The rail's search button, as `SessionsList` wires it.
+	SessionsList: () => {
+		const widen = useSessionListRailWiden();
+		return (
+			<button type="button" data-testid="rail-search" onClick={widen}>
+				search
+			</button>
+		);
+	}
 }));
 vi.mock('../../hooks/useResponsive', () => ({
 	useResponsive: () => ({ fromL: true })
@@ -115,5 +124,20 @@ describe('List width follows the personal text size (#2933)', () => {
 		const widest = Number.parseInt(wrapper.style.width, 10);
 		fireEvent.keyDown(handle, { key: 'ArrowLeft' });
 		expect(Number.parseInt(wrapper.style.width, 10)).toBeLessThan(widest);
+	});
+
+	it('widens from the rail to the scaled default and keeps following the text', () => {
+		const wrapper = renderList({ scale: 2, saved: 80 });
+		expect(wrapper.style.width).toBe('80px');
+		fireEvent.click(
+			wrapper.querySelector<HTMLElement>('[data-testid="rail-search"]')!
+		);
+		// 45 % of 1440 = 648: the default at 200 %, not saved as a number.
+		expect(wrapper.style.width).toBe('648px');
+		expect(localStorage.getItem('sessionsList_width')).toBeNull();
+	});
+
+	it('falls back to the default for a stored width below the rail', () => {
+		expect(renderList({ scale: 1, saved: 0 }).style.width).toBe('420px');
 	});
 });

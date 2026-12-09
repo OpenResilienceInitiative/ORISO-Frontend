@@ -57,12 +57,13 @@ export const SessionsListWrapper = ({
 	const listScrollRef = useRef<HTMLDivElement | null>(null);
 
 	// Resizable sidebar width as the person saved it; `null` while they never
-	// resized it, so the default can follow the text size (#2933). Default
-	// sits inside the expanded desktop band (Figma node 115: min 397 / max 500).
-	const [savedWidth, setSidebarWidth] = useState<number | null>(() => {
+	// resized it (or widened back from the rail), so the default follows the
+	// text size (#2933): 420 px at 100 %, inside the Figma node 115 band
+	// (397-500), and growing with the text up to 45 % of the screen.
+	const [savedWidth, setSavedWidth] = useState<number | null>(() => {
 		const saved = localStorage.getItem('sessionsList_width');
 		const width = saved ? Number.parseInt(saved, 10) : Number.NaN;
-		if (!Number.isFinite(width)) return null;
+		if (!Number.isFinite(width) || width < MIN_WIDTH) return null;
 
 		// Snap to proper size if in awkward range (prevent text truncation)
 		if (width > MIN_WIDTH && width < ICON_ONLY_THRESHOLD) {
@@ -213,7 +214,7 @@ export const SessionsListWrapper = ({
 			if (panelOpen) {
 				setWidenedBesidePanel(next > STAGE_LAYOUT.RAIL_WIDTH);
 			}
-			setSidebarWidth(next);
+			setSavedWidth(next);
 			localStorage.setItem('sessionsList_width', next.toString());
 		},
 		[maxListWidth, panelOpen]
@@ -221,10 +222,13 @@ export const SessionsListWrapper = ({
 
 	// The rail's search button: back to the default column (Frank,
 	// 2026-11-17, "like the search in Meine Termine").
-	const handleWiden = useCallback(
-		() => handleResize(listBounds.defaultWidth),
-		[handleResize, listBounds.defaultWidth]
-	);
+	// Widening goes back to the default rather than saving today's number, so
+	// the column keeps following the text size afterwards (#2933 review).
+	const handleWiden = useCallback(() => {
+		if (panelOpen) setWidenedBesidePanel(true);
+		setSavedWidth(null);
+		localStorage.removeItem('sessionsList_width');
+	}, [panelOpen]);
 	// Review (CodeRabbit): beside an open side pane a narrow screen (about
 	// 900-980 px) leaves the list less room than its text layout needs, so
 	// widening would stay a rail. The rail then offers no search button rather
