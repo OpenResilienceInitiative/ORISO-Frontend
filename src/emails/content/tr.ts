@@ -138,24 +138,13 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: '{{appointmentDate}} tarihli randevunuz',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}.',
+		subject: 'Randevunuz onaylandı',
+		preheader: 'Tarih, saat ve yeri görmek için giriş yapın.',
 		headline: 'Randevunuz onaylandı',
 		paragraphs: [
-			'Randevunuzu not aldık. Hazırlanmanız gereken bir şey yok – olduğunuz gibi gelin.'
-		],
-		panel: [
-			{ label: 'Tarih', value: '{{appointmentDate}}' },
-			{ label: 'Saat', value: '{{appointmentTime}}' },
-			{ label: 'Tür', value: '{{appointmentType}}' },
-			{ label: 'Yer', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Randevunuzu kaydettik. Tarih, saat ve yeri görmek için giriş yapın.'
 		],
 		cta: { label: 'Randevuyu görüntüle', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresi haritada aç',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'24 saat önce bir hatırlatma alırsınız. İptal etmek her zaman mümkündür.',
 		assurance,
@@ -579,7 +568,7 @@ export const tr: Record<EmailId, EmailContent> = {
 			'{{proposerName}}, randevularınızdan biri için yeni bir zaman öneriyor.',
 		headline: 'Randevu için yeni zaman önerisi',
 		paragraphs: [
-			'{{proposerName}}, {{currentDate}} saat {{currentTime}} tarihindeki randevunuzu {{proposedDate}} saat {{proposedTime}} olarak değiştirmeyi öneriyor.',
+			'{{proposerName}}, randevularınızdan birinin zamanını değiştirmeyi öneriyor. Mevcut ve önerilen zamanı giriş yaptıktan sonra takviminizde görebilirsiniz.',
 			'Öneriyi takviminizde kabul edebilir veya reddedebilirsiniz. O zamana kadar randevu yerinde kalır.'
 		],
 		cta: { label: 'Takvimde görüntüle', href: '{{calendarUrl}}' },

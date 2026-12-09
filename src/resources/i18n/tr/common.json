@@ -358,6 +358,16 @@
 			"reveal": "Görseli göster",
 			"blocked": "Güvenlik kontrolü tarafından engellendi",
 			"error": "Güvenlik kontrolü yapılamadı – dosya kilitli kalıyor"
+		},
+		"viewer": {
+			"open": "{{name}} tam ekran aç",
+			"close": "Tam ekranı kapat",
+			"previous": "Önceki resim",
+			"next": "Sonraki resim",
+			"position": "Resim {{current}} / {{total}}",
+			"zoomIn": "Yakınlaştır",
+			"zoomOut": "Uzaklaştır",
+			"unavailable": "Bu resim artık mevcut değil."
 		}
 	},
 	"banner": {
@@ -2806,7 +2816,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Randevu iptal edildi",
-				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz.",
+				"withTime": {
+					"text": "{{appointmentDate}} saat {{appointmentTime}} randevunuz, danışmanınız o saatte müsait olmadığı için iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Yokluğunuz sırasında iptal edilen randevular",

@@ -1,12 +1,9 @@
 Ihr Termin hat sich geändert
 ============================
 
-Bitte beachten Sie das neue Datum und die neue Uhrzeit.
+Der Termin hat ein neues Datum oder eine neue Uhrzeit.
 
 Sie begleiten diesen Termin als Fachkraft. Weitere Informationen sehen Sie nach der Anmeldung.
-
-Datum: ${appointmentDate!''}
-Uhrzeit: ${appointmentTime!''}
 
 Termin ansehen:
 ${appointmentUrl!''}
