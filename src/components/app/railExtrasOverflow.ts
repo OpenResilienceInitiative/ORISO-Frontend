@@ -36,6 +36,20 @@ export const shouldCollapseRailExtras = ({
 }: RailHeights): boolean =>
 	extras > more && top + core + extras > available + ROUNDING_SLACK;
 
+/**
+ * Whether an open "Mehr" is to be forgotten, comparing the last overflow
+ * state with the new one: once the extras are back in the rail for good
+ * (a real breakpoint or height change, or a re-measurement that confirmed
+ * they fit), but not while they only came back to be measured.
+ */
+export const shouldForgetRailMore = (
+	previous: RailExtrasOverflow,
+	next: RailExtrasOverflow
+): boolean =>
+	!next.collapsed &&
+	!next.remeasuring &&
+	(previous.collapsed || previous.remeasuring);
+
 const RAIL_TOP = '.navigation__item__top';
 const RAIL_BOTTOM = '.navigation__item__bottom';
 const RAIL_EXTRAS = ':scope > .navigation__item__extras';

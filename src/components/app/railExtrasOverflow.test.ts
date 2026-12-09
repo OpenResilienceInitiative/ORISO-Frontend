@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { shouldCollapseRailExtras } from './railExtrasOverflow';
+import {
+	shouldCollapseRailExtras,
+	shouldForgetRailMore
+} from './railExtrasOverflow';
 
 describe('shouldCollapseRailExtras', () => {
 	it('keeps the optional items in a rail tall enough for everything', () => {
@@ -60,5 +63,31 @@ describe('shouldCollapseRailExtras', () => {
 				more: 80
 			})
 		).toBe(false);
+	});
+});
+
+describe('shouldForgetRailMore', () => {
+	const inMehr = { collapsed: true, remeasuring: false };
+	const measuring = { collapsed: false, remeasuring: true };
+	const inRail = { collapsed: false, remeasuring: false };
+
+	it('forgets an open "Mehr" when the rail grows or the breakpoint changes', () => {
+		expect(shouldForgetRailMore(inMehr, inRail)).toBe(true);
+	});
+
+	it('keeps it while the extras only came back to be measured', () => {
+		expect(shouldForgetRailMore(inMehr, measuring)).toBe(false);
+	});
+
+	it('keeps it when the re-measurement puts them back into "Mehr"', () => {
+		expect(shouldForgetRailMore(measuring, inMehr)).toBe(false);
+	});
+
+	it('forgets it when the re-measurement confirms they fit in the rail', () => {
+		expect(shouldForgetRailMore(measuring, inRail)).toBe(true);
+	});
+
+	it('has nothing to forget while the extras stay in the rail', () => {
+		expect(shouldForgetRailMore(inRail, inRail)).toBe(false);
 	});
 });

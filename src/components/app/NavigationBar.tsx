@@ -62,7 +62,10 @@ import {
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
 import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
 import { useLanguageViaSidebar } from '../../features/personal-display/languageViaSidebar';
-import { useRailExtrasOverflow } from './railExtrasOverflow';
+import {
+	shouldForgetRailMore,
+	useRailExtrasOverflow
+} from './railExtrasOverflow';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -285,11 +288,22 @@ export const NavigationBar = ({
 	// Not while the extras only came back to be measured (another pin): then
 	// an open "Mehr" opens again once they are back in it.
 	// (State adjusted during render, not in an effect: no extra paint.)
-	const [railExtrasWereCollapsed, setRailExtrasWereCollapsed] =
-		useState(extrasCollapsed);
-	if (railExtrasWereCollapsed !== extrasCollapsed) {
-		setRailExtrasWereCollapsed(extrasCollapsed);
-		if (!extrasCollapsed && !railExtrasRemeasuring) setRailMoreOpen(false);
+	const [railExtrasBefore, setRailExtrasBefore] = useState({
+		collapsed: extrasCollapsed,
+		remeasuring: railExtrasRemeasuring
+	});
+	if (
+		railExtrasBefore.collapsed !== extrasCollapsed ||
+		railExtrasBefore.remeasuring !== railExtrasRemeasuring
+	) {
+		const railExtrasNow = {
+			collapsed: extrasCollapsed,
+			remeasuring: railExtrasRemeasuring
+		};
+		if (shouldForgetRailMore(railExtrasBefore, railExtrasNow)) {
+			setRailMoreOpen(false);
+		}
+		setRailExtrasBefore(railExtrasNow);
 	}
 	// The language item is drawn as a rail item only while it sits in the
 	// desktop rail; in a "Mehr" menu it is a row, on every breakpoint.
