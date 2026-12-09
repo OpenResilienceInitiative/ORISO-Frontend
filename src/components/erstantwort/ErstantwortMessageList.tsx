@@ -103,17 +103,6 @@ export interface ErstantwortListMessage {
 	content: React.ReactNode;
 }
 
-/**
- * Every bubble of a first answer is its own Carimat message (Frank, 04.12.):
- * the welcome card and the e-mail card are two messages, each with the avatar;
- * only the first carries the name line. One polite live region around all of
- * them, so each new message is announced once.
- *
- * While messages are still coming, a short typing-dots bubble holds the next
- * spot and the next message grows out of it (Frank's pick "dots-morph"). The
- * dots are decoration: hidden from assistive technology, so the live region
- * announces messages, not "typing".
- */
 /* The last bubble grows out of the dots in 260 ms (ErstantwortSequence.styles);
    keep following a little longer than that once every message is shown. */
 const FOLLOW_SETTLE_MS = 400;
@@ -169,6 +158,17 @@ const useFollowArrivingAnswer = (
 	}, [rootRef, following]);
 };
 
+/**
+ * Every bubble of a first answer is its own Carimat message (Frank, 04.12.):
+ * the welcome card and the e-mail card are two messages, each with the avatar;
+ * only the first carries the name line. One polite live region around all of
+ * them, so each new message is announced once.
+ *
+ * While messages are still coming, a short typing-dots bubble holds the next
+ * spot and the next message grows out of it (Frank's pick "dots-morph"). The
+ * dots are decoration: hidden from assistive technology, so the live region
+ * announces messages, not "typing".
+ */
 export const ErstantwortMessageList = ({
 	messages,
 	revealed,
