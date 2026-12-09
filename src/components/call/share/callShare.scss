@@ -24,8 +24,7 @@
 		outline: none;
 
 		.callShare__triggerInner {
-			outline: 3px solid var(--oriso-primary-text, #a5000a);
-			outline-offset: 1px;
+			@include control-focus-ring(1px);
 		}
 	}
 
@@ -174,13 +173,14 @@ html[data-oriso-contrast-level='high'] {
 		padding: 0;
 	}
 
-	/* A 52px row: label and hint, the switch at the end. */
+	/* A 52px row of the app's menu sheets: label and hint, the switch at
+	   the end. The section gives the inset; the panel's surface shows. */
 	&__toggle {
-		align-items: center;
-		display: flex;
-		gap: 14px;
-		min-height: 52px;
-		padding: 6px 0;
+		@include menu-sheet-row;
+
+		padding-inline: 0;
+		border-radius: 0;
+		background: none;
 	}
 
 	&__toggleText {
