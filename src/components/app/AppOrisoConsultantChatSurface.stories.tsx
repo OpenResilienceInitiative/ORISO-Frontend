@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectTimelineTopFade } from '../../../.storybook/timelineFadeAssertions';
 import { SessionsListToolbar } from '../sessionsList/SessionsListToolbar';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import type { SessionToolbarChipFilter } from '../sessionsList/sessionToolbarFilters';
@@ -1586,6 +1587,7 @@ export const ConsultantChat: Story = {
 		await expect(headerTitle).toHaveTextContent('Sanftes Alpaka Kala');
 		const header = canvasElement.querySelector('.sessionInfo')!;
 		const mainPane = canvasElement.querySelector('.chatStage__mainPane')!;
+		await expectTimelineTopFade(canvasElement);
 		const topicTags = header.querySelectorAll(
 			'.sessionInfo__metaInfo__content'
 		);
