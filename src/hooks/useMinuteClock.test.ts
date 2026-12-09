@@ -8,9 +8,9 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { useMinuteTick } from './useMinuteTick';
+import { useMinuteClock } from './useMinuteClock';
 
-describe('useMinuteTick', () => {
+describe('useMinuteClock', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date('2026-12-08T10:00:30Z'));
@@ -23,7 +23,7 @@ describe('useMinuteTick', () => {
 		let renders = 0;
 		const { result } = renderHook(() => {
 			renders += 1;
-			return useMinuteTick();
+			return useMinuteClock(true);
 		});
 		const first = result.current;
 		const rendersBefore = renders;
@@ -40,8 +40,13 @@ describe('useMinuteTick', () => {
 		expect(renders).toBe(rendersBefore + 1);
 	});
 
+	it('does not tick while disabled', () => {
+		renderHook(() => useMinuteClock(false));
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
 	it('stops when the component goes away', () => {
-		const { unmount } = renderHook(() => useMinuteTick());
+		const { unmount } = renderHook(() => useMinuteClock(true));
 		unmount();
 		expect(vi.getTimerCount()).toBe(0);
 	});
