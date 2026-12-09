@@ -21,6 +21,7 @@ import {
 	useOpenTwoFactorSettings
 } from '../../hooks/useOpenTwoFactorSettings';
 import { ErstantwortSequence } from './ErstantwortSequence';
+import { claimErstantwortEntrance } from './erstantwortJustArrived';
 import {
 	ErstantwortEmailOverlay,
 	type EmailRefreshStatus
@@ -108,6 +109,11 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 	readOnly = false
 }) => {
 	const { t, i18n } = useTranslation();
+	/* Decided once per mount and once per answer: a remount of an answer whose
+	   entrance already played draws it as one block (#2838 review). */
+	const [playEntrance] = useState(
+		() => !skipAnimation && claimErstantwortEntrance(messageId)
+	);
 	const { userData, reloadUserData } = useContext(UserDataContext);
 	const openTwoFactorSettings = useOpenTwoFactorSettings();
 	const navigate = useNavigate();
@@ -405,7 +411,7 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 				sections={journeyModule.sections.filter(
 					(section) => section.kind !== 'questions'
 				)}
-				skipAnimation={skipAnimation}
+				skipAnimation={!playEntrance}
 				onFirstReveal={onFirstReveal}
 				slots={{
 					email:
@@ -442,7 +448,7 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 						: item
 				)}
 				compactFaq={conversationType !== 'LIVE_CHAT'}
-				skipAnimation={skipAnimation}
+				skipAnimation={!playEntrance}
 				onAction={offersActions ? handleAction : undefined}
 				onFirstReveal={onFirstReveal}
 				slots={{

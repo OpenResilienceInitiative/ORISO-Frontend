@@ -18,3 +18,20 @@ export const isJustArrived = (
 	const age = now - sentAt;
 	return age >= 0 && age < JUST_ARRIVED_MS;
 };
+
+/* Answers whose entrance has already played on this page. Kept outside React
+   so it survives the chat being closed and opened again. */
+const entrancePlayed = new Set<string>();
+
+/**
+ * The entrance of an answer plays on its first display only (#2838 review):
+ * reopening the chat within the minute must show the answer as one block, not
+ * replay the dots. Returns `true` once per message id; an answer without an id
+ * (a story, a preview) always plays.
+ */
+export const claimErstantwortEntrance = (messageId?: string): boolean => {
+	if (!messageId) return true;
+	if (entrancePlayed.has(messageId)) return false;
+	entrancePlayed.add(messageId);
+	return true;
+};
