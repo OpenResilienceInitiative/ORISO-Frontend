@@ -4777,9 +4777,10 @@ $cal-new-pill-hover: #4b4f51;
 		background: var(--m3-primary-fixed, #ffdad6) !important;
 		color: var(--m3-on-primary-fixed, #410002) !important;
 
+		// The kind's plate keeps its own `on-primary` ink (FE#2755).
 		.calEntry__listTime,
 		.calEntry__inner,
-		.calEntry__icon {
+		.calEntry__icon:not(.calEntry__icon--plate) {
 			color: var(--m3-on-primary-fixed, #410002);
 		}
 
@@ -5574,6 +5575,11 @@ $cal-new-pill-hover: #4b4f51;
 
 	.calEntry__icon {
 		grid-area: icon;
+	}
+
+	// The quiet ink is for a bare kind; on its plate the kind keeps
+	// `on-primary` (FE#2755).
+	.calEntry__icon:not(.calEntry__icon--plate) {
 		color: var(--m3-on-surface-variant, #534341);
 	}
 

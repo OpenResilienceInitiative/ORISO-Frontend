@@ -83,6 +83,7 @@ import {
 	rightmost
 } from '../../../.storybook/resizeGripAssertions';
 import { AskerFreeTimesPanel } from './AskerFreeTimesPanel';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import { storyBookSlot, storyFreeSlots } from './calendarStoryFreeSlots';
 import {
 	describeLowContrast,
@@ -872,6 +873,71 @@ export const SelfHelpKindPhone: Story = kindPlateStory('group', true);
 export const SelfHelpKindTablet: Story = kindPlateStory('group', false);
 export const TeamChatKindPhone: Story = kindPlateStory('team', true);
 export const TeamChatKindTablet: Story = kindPlateStory('team', false);
+
+/**
+ * FE#2755 QA (9 Dec 2026): the kind glyph on its red plate took the grey of
+ * the compact list (`on-surface-variant`) and, in the next appointment's
+ * row, the dark ink of the light fill (`on-primary-fixed`). The plate owns
+ * its ink in every list mode and scheme: `on-primary` on `primary`.
+ */
+const PLATE_GLYPH_MIN_CONTRAST = 4.5;
+
+const glyphOnPlate = (plate: HTMLElement) => {
+	const path = plate.querySelector('svg path') ?? plate;
+	const ink = getComputedStyle(path).fill;
+	const fill = getComputedStyle(plate).backgroundColor;
+	return { ink, fill, ratio: wcagContrast(ink, fill) };
+};
+
+const plateGlyphStory = (
+	layout: 'list' | 'phone' | 'tablet',
+	scheme: 'light' | 'dark'
+): Story => ({
+	args: {
+		initialView: 'list',
+		...(layout === 'list'
+			? {}
+			: { compact: true, phone: layout === 'phone' })
+	},
+	globals: {
+		...(layout === 'phone'
+			? phone390Globals
+			: layout === 'tablet'
+				? tablet820Globals
+				: {}),
+		...(scheme === 'dark'
+			? { scheme: 'dark', backgrounds: { value: 'dark' } }
+			: {})
+	},
+	play: async ({ canvasElement }) => {
+		const plates = await waitFor(() => {
+			const soon = canvasElement.querySelector(
+				'.calEntry--listRow.calEntry--soon .calEntry__icon--plate'
+			);
+			expect(soon).not.toBeNull();
+			return Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(
+					'.calEntry--listRow .calEntry__icon--plate'
+				)
+			);
+		});
+		const weak = plates
+			.map((plate) => ({
+				entry:
+					plate.closest('.calEntry')?.textContent?.slice(0, 40) ?? '',
+				...glyphOnPlate(plate)
+			}))
+			.filter((r) => r.ratio < PLATE_GLYPH_MIN_CONTRAST);
+		await expect(weak).toEqual([]);
+	}
+});
+
+export const PlateGlyphList: Story = plateGlyphStory('list', 'light');
+export const PlateGlyphListDark: Story = plateGlyphStory('list', 'dark');
+export const PlateGlyphPhone: Story = plateGlyphStory('phone', 'light');
+export const PlateGlyphPhoneDark: Story = plateGlyphStory('phone', 'dark');
+export const PlateGlyphTablet: Story = plateGlyphStory('tablet', 'light');
+export const PlateGlyphTabletDark: Story = plateGlyphStory('tablet', 'dark');
 
 /** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
 const expectRealAvatars = async (canvasElement: HTMLElement) => {
