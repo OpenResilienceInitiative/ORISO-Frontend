@@ -137,24 +137,13 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Ваша встреча {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} — {{appointmentType}}.',
+		subject: 'Ваша встреча подтверждена',
+		preheader: 'Войдите, чтобы увидеть дату, время и место.',
 		headline: 'Ваша встреча подтверждена',
 		paragraphs: [
-			'Мы записали Вашу встречу. Готовиться не нужно — просто приходите такими, какие Вы есть.'
-		],
-		panel: [
-			{ label: 'Дата', value: '{{appointmentDate}}' },
-			{ label: 'Время', value: '{{appointmentTime}}' },
-			{ label: 'Формат', value: '{{appointmentType}}' },
-			{ label: 'Место', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Мы записали Вашу встречу. Дату, время и место Вы увидите после входа.'
 		],
 		cta: { label: 'Посмотреть встречу', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Открыть адрес на карте',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'За 24 часа до встречи Вы получите напоминание. Отменить можно в любой момент.',
 		assurance,
@@ -569,7 +558,7 @@ export const ru: Record<EmailId, EmailContent> = {
 			'{{proposerName}} предлагает новое время для одной из Ваших встреч.',
 		headline: 'Предложение перенести встречу',
 		paragraphs: [
-			'{{proposerName}} предлагает перенести Вашу встречу с {{currentDate}} в {{currentTime}} на {{proposedDate}} в {{proposedTime}}.',
+			'{{proposerName}} предлагает перенести одну из Ваших встреч. Текущее и предложенное время Вы увидите в календаре после входа.',
 			'Вы можете принять или отклонить предложение в календаре. До тех пор встреча остаётся на месте.'
 		],
 		cta: { label: 'Открыть в календаре', href: '{{calendarUrl}}' },

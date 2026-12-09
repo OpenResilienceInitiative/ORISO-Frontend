@@ -16,6 +16,7 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vite-plus/test';
 import {
@@ -34,6 +35,11 @@ import { markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { buildCallLifecycleContent } from '../../utils/callLifecycleMessage';
 
 const ROOM_ID = '!session:matrix.example.org';
+/** An event this device cannot read, from the given Megolm session. */
+const unreadableEvent = (sessionId: string) => ({
+	isDecryptionFailure: () => true,
+	getWireContent: () => ({ session_id: sessionId })
+});
 const LIST_PATH = '/sessions/user/view';
 
 const mocks = vi.hoisted(() => {
@@ -2367,16 +2373,46 @@ describe('SessionStream Matrix room lifecycle', () => {
 				return () => undefined;
 			}
 		);
+		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
+			roomId === ROOM_ID ? [unreadableEvent('late-join')] : []
+		);
+		try {
+			renderSessionStream({ isGroup: true });
 
+			await waitFor(() =>
+				expect(callsAtAttach).toBeGreaterThanOrEqual(0)
+			);
+			await waitFor(() =>
+				expect(
+					mocks.getMatrixRoomMessages.mock.calls.length
+				).toBeGreaterThan(callsAtAttach)
+			);
+			// The hydration found the late-join failure and asked about its session.
+			await waitFor(() =>
+				expect(mocks.requestHistoryKeys).toHaveBeenCalledWith(ROOM_ID, {
+					failedSessions: ['session:late-join']
+				})
+			);
+		} finally {
+			mocks.getMatrixRoomMessages.mockImplementation(() => []);
+		}
+	});
+
+	it('asks nobody for history keys when the opened conversation is readable (B10)', async () => {
+		vi.mocked(chatTransportService.onMatrixTimeline).mockImplementationOnce(
+			(_roomId: string, listener: any) => {
+				mocks.timelineListeners.push(listener);
+				return () => undefined;
+			}
+		);
 		renderSessionStream({ isGroup: true });
 
-		await waitFor(() => expect(callsAtAttach).toBeGreaterThanOrEqual(0));
+		await waitFor(() => expect(mocks.timelineListeners.length).toBe(1));
 		await waitFor(() =>
-			expect(
-				mocks.getMatrixRoomMessages.mock.calls.length
-			).toBeGreaterThan(callsAtAttach)
+			expect(mocks.getMatrixRoomMessages).toHaveBeenCalled()
 		);
-		expect(mocks.requestHistoryKeys).toHaveBeenCalledWith(ROOM_ID);
+		// Before B10 every opening asked each member device, readable or not.
+		expect(mocks.requestHistoryKeys).not.toHaveBeenCalled();
 	});
 
 	it('gives a call in the conversation the room id its card is matched on', async () => {
@@ -2519,6 +2555,16 @@ describe('SessionStream Matrix room lifecycle', () => {
 	});
 
 	it('does not curtain a backend-authorized session supervisor', async () => {
+		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
+			roomId === ROOM_ID
+				? [unreadableEvent('client-room')]
+				: roomId === '!supervision:matrix.example.org'
+					? [unreadableEvent('supervision-room')]
+					: []
+		);
+		onTestFinished(() =>
+			mocks.getMatrixRoomMessages.mockImplementation(() => [])
+		);
 		mocks.getSessionSupervisors.mockResolvedValueOnce([
 			{
 				id: 7,
@@ -2582,10 +2628,15 @@ describe('SessionStream Matrix room lifecycle', () => {
 			expect(screen.getByTestId('session-item')).toBeDefined()
 		);
 		expect(screen.queryByTestId('case-handover-curtain')).toBeNull();
+		// A supervisor joined after the first messages: both rooms hold events
+		// sent before they could receive the keys, and both are asked about.
 		await waitFor(() => {
-			expect(mocks.requestHistoryKeys).toHaveBeenCalledWith(ROOM_ID);
+			expect(mocks.requestHistoryKeys).toHaveBeenCalledWith(ROOM_ID, {
+				failedSessions: ['session:client-room']
+			});
 			expect(mocks.requestHistoryKeys).toHaveBeenCalledWith(
-				'!supervision:matrix.example.org'
+				'!supervision:matrix.example.org',
+				{ failedSessions: ['session:supervision-room'] }
 			);
 		});
 	});
@@ -3464,5 +3515,110 @@ describe('SessionStream — co-access expiry (#200)', () => {
 		await advance(24 * 60 * 60_000);
 
 		expect(mocks.getCaseHandoverStatus).not.toHaveBeenCalled();
+	});
+});
+
+describe('SessionStream typing indicator', () => {
+	const PEER = '@peer:matrix.example.org';
+	let typingListeners: ((event: unknown, member: any) => void)[];
+	let syncListeners: ((state: string, prevState: string) => void)[];
+	let syncState: string;
+	let peer: { userId: string; name: string; typing: boolean; roomId: string };
+	const originalGetClient = mocks.matrixClientService.getClient;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mocks.sessionItemProps = null;
+		mocks.matrixServicePublished = true;
+		typingListeners = [];
+		syncListeners = [];
+		syncState = 'SYNCING';
+		peer = { userId: PEER, name: 'Peer', typing: false, roomId: ROOM_ID };
+		const room = { getMembers: () => [peer] };
+		const client = {
+			getUserId: () => '@me:matrix.example.org',
+			getSyncState: () => syncState,
+			getRoom: (roomId: string) => (roomId === ROOM_ID ? room : null),
+			on: (name: string, listener: any) => {
+				if (name === 'RoomMember.typing')
+					typingListeners.push(listener);
+				if (name === 'sync') syncListeners.push(listener);
+			},
+			off: (name: string, listener: any) => {
+				if (name === 'RoomMember.typing')
+					typingListeners = typingListeners.filter(
+						(l) => l !== listener
+					);
+				if (name === 'sync')
+					syncListeners = syncListeners.filter((l) => l !== listener);
+			}
+		};
+		mocks.matrixClientService.getClient = () => client;
+		vi.useFakeTimers({
+			toFake: [
+				'Date',
+				'setTimeout',
+				'clearTimeout',
+				'setInterval',
+				'clearInterval'
+			]
+		});
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.useRealTimers();
+		mocks.matrixClientService.getClient = originalGetClient;
+	});
+
+	const setPeerTyping = (typing: boolean) => {
+		peer.typing = typing;
+		act(() => {
+			typingListeners.forEach((listener) => listener({}, peer));
+		});
+	};
+
+	const typingUserIds = () =>
+		(mocks.sessionItemProps?.typingUsers || []).map(
+			(user: { userId: string }) => user.userId
+		);
+
+	it('keeps showing someone who types without a pause', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		expect(typingUserIds()).toEqual([PEER]);
+
+		// The server sends no new m.typing while the set of typing people
+		// stays the same, however long the person keeps typing.
+		act(() => {
+			vi.advanceTimersByTime(10_000);
+		});
+		expect(typingUserIds()).toEqual([PEER]);
+	});
+
+	it('hides the indicator as soon as Matrix reports the end of typing', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		setPeerTyping(false);
+		expect(typingUserIds()).toEqual([]);
+	});
+
+	it('shows nobody typing while sync is down, and recomputes when it returns', () => {
+		renderSessionStream({ isGroup: false });
+		setPeerTyping(true);
+		expect(typingUserIds()).toEqual([PEER]);
+
+		const emitSync = (state: string) => {
+			const prevState = syncState;
+			syncState = state;
+			act(() =>
+				syncListeners.forEach((listener) => listener(state, prevState))
+			);
+		};
+		emitSync('RECONNECTING');
+		expect(typingUserIds()).toEqual([]);
+
+		emitSync('SYNCING');
+		expect(typingUserIds()).toEqual([PEER]);
 	});
 });

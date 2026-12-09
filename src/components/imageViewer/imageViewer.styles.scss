@@ -1,0 +1,194 @@
+/*
+ * Full-screen image viewer (lightbox). The scrim is always dark, in light and
+ * dark mode alike, so the picture reads at its true colours. Controls on it
+ * therefore use a fixed light foreground rather than an on-surface role that
+ * would flip with the theme.
+ */
+
+/* Always white: the scrim under it is always black, in either scheme. */
+$image-viewer-on-scrim: $white;
+
+.imageViewer {
+	// Always dark in every scheme, with white controls: the shared focus ring
+	// (Frontend#1134) follows that colour here, as on `.notification`.
+	--oriso-focus-ring-color: #{$white};
+	--image-viewer-control: color-mix(
+		in srgb,
+		var(--m3-scrim, #000) 55%,
+		transparent
+	);
+
+	/*
+	 * Nested, so it wins over MUI's own half-transparent backdrop. Opaque:
+	 * the other messages of the chat do not shine through behind the picture.
+	 */
+	& &__backdrop {
+		background: var(--m3-scrim, #000);
+	}
+
+	&__frame {
+		position: fixed;
+		inset: 0;
+
+		/* Undo the user-agent box of an open <dialog>. */
+		width: auto;
+		height: auto;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		border: 0;
+		background: transparent;
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		color: $image-viewer-on-scrim;
+		outline: none;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right)
+			env(safe-area-inset-bottom) env(safe-area-inset-left);
+	}
+
+	&__bar {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+		padding: 8px 8px 8px 16px;
+	}
+
+	&__heading {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	&__title {
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: $font-size-primary;
+		font-weight: 500;
+		line-height: $line-height-primary;
+		color: inherit;
+	}
+
+	&__position {
+		font-size: $font-size-secondary;
+		line-height: $line-height-secondary;
+		opacity: 0.8;
+	}
+
+	/* 48px targets (WCAG 2.5.5) for every control, on the bar and the stage. */
+	&__button {
+		display: inline-flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+
+		svg {
+			width: 24px;
+			height: 24px;
+			fill: currentcolor;
+		}
+
+		&:hover {
+			background: color-mix(
+				in srgb,
+				$image-viewer-on-scrim 12%,
+				transparent
+			);
+		}
+
+		&:focus-visible {
+			@include control-focus-ring(2px);
+		}
+	}
+
+	&__stage {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 0;
+		overflow: hidden;
+
+		/* The viewer handles pinch and swipe itself. */
+		touch-action: none;
+		user-select: none;
+
+		/* The picture itself moves under the pointer; that is the feedback. */
+		&--zoomed {
+			cursor: move;
+		}
+	}
+
+	&__image {
+		display: block;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+		transform-origin: center;
+		transition: transform 120ms ease-out;
+		will-change: transform;
+	}
+
+	&__stage--zoomed &__image,
+	&__stage:active &__image {
+		transition: none;
+	}
+
+	&__withheld {
+		display: block;
+		max-width: 32ch;
+		margin: 0;
+		padding: 16px;
+		text-align: center;
+		font-size: $font-size-tertiary;
+		line-height: 20px;
+	}
+
+	&__step {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		background: var(--image-viewer-control);
+
+		/* The tint lies on top of the dark base, so the arrow stays readable
+		   over a light picture. */
+		&:hover {
+			background:
+				linear-gradient(
+					color-mix(in srgb, $image-viewer-on-scrim 12%, transparent),
+					color-mix(in srgb, $image-viewer-on-scrim 12%, transparent)
+				),
+				var(--image-viewer-control);
+		}
+
+		&--previous {
+			left: 8px;
+		}
+
+		&--next {
+			right: 8px;
+		}
+
+		svg {
+			width: 32px;
+			height: 32px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__image {
+			transition: none;
+		}
+	}
+}

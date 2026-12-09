@@ -1581,6 +1581,30 @@ describe('MatrixClientService', () => {
 		expect(content['org.oriso.passage_replies_text']).toBe('Bis morgen.');
 	});
 
+	it('sends answered passages into the open thread (m.thread)', async () => {
+		const sendMessage = vi.fn().mockResolvedValue({ event_id: '$answer' });
+		const { client } = createRefreshableClient({
+			sendMessage,
+			makeTxnId: () => 'txn-thread-passages'
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+
+		await service.sendPassageReplies(
+			'!room:matrix.localhost',
+			[{ eventId: '$t1', author: 'Lena', excerpt: 'im Thread' }],
+			'',
+			{ voice: (sec) => `[voice ${sec}]` },
+			{ threadRootId: '$root' }
+		);
+
+		const [, content] = sendMessage.mock.calls[0];
+		expect(content['m.relates_to']).toMatchObject({
+			rel_type: 'm.thread',
+			event_id: '$root'
+		});
+	});
+
 	it('sends no passage answers when a clip upload fails', async () => {
 		const sendMessage = vi.fn();
 		const { client } = createRefreshableClient({
@@ -1855,7 +1879,7 @@ describe('MatrixClientService', () => {
 		expect(sendTyping).toHaveBeenCalledWith(
 			'!room:example.org',
 			true,
-			30000
+			6000
 		);
 	});
 });
