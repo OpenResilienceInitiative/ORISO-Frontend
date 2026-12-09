@@ -124,6 +124,38 @@ describe('useSession', () => {
 		expect(apiGetCaseHandoverCandidates).not.toHaveBeenCalled();
 	});
 
+	it('#2924: says when its answer belongs to an earlier request', async () => {
+		vi.mocked(apiGetSessionRoomBySessionId).mockImplementation(
+			async (id: number) => ({ sessions: [{ session: { id } }] }) as any
+		);
+		vi.mocked(buildExtendedSession).mockImplementation(
+			(row: any) => ({ item: row.session }) as any
+		);
+		const seen: Array<{ answers: boolean; id: unknown }> = [];
+		const { result, rerender } = renderHook(
+			({ id }: { id: number }) => {
+				const value = useSession(null, id);
+				seen.push({
+					answers: value.answersCurrentRequest,
+					id: value.session?.item?.id
+				});
+				return value;
+			},
+			{ initialProps: { id: 13 } }
+		);
+		await waitFor(() =>
+			expect(result.current.answersCurrentRequest).toBe(true)
+		);
+		const before = seen.length;
+		rerender({ id: 14 });
+		// The first render for the new request still holds session 13.
+		expect(seen[before]).toEqual({ answers: false, id: 13 });
+		await waitFor(() =>
+			expect(result.current.answersCurrentRequest).toBe(true)
+		);
+		expect(result.current.session?.item?.id).toBe(14);
+	});
+
 	describe('exact room-bound counselling action', () => {
 		const roomId = '!old:matrix.example';
 		const caseId = 42;

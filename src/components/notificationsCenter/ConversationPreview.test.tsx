@@ -30,6 +30,7 @@ import { ServerSettingsContext } from '../../globalState/provider/ServerSettings
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import * as roomTimeline from '../session/roomTimeline';
 import type { PreviewCapabilities } from './previewCapabilities';
+import { PREVIEW_SETTLE_FALLBACK_MS } from './useSettledPreviewAccess';
 
 const transport = vi.hoisted(() => ({
 	getMatrixRoom: vi.fn(),
@@ -1374,6 +1375,30 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 		expect(screen.queryByText(t('unavailable'))).toBeNull();
 		expect(screen.queryByTestId('chat-composer')).toBeNull();
 		expect(screen.getByRole('status').textContent).toBe(t('loading'));
+	});
+
+	it('#2924 review: a lookup that never answers ends in the notice after the bound, not a blank pane', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			open({
+				access: {
+					capabilities: readOnly('sessionUnknown', {
+						contentHidden: true
+					}),
+					settled: false
+				}
+			});
+			expect(screen.getByRole('status').textContent).toBe(t('loading'));
+			act(() => {
+				vi.advanceTimersByTime(PREVIEW_SETTLE_FALLBACK_MS);
+			});
+			expect(screen.queryByText(t('loading'))).toBeNull();
+			// The fail-closed result the pane showed before #2924.
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('archived: says so and opens the conversation on request, without a page reload', () => {

@@ -39,7 +39,14 @@ const fakes = vi.hoisted(() => ({
 // lottie-web asks for a 2d canvas context at import time.
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
-vi.mock('../../hooks/useSession', () => ({ useSession: fakes.useSession }));
+// #2924: the real hook says whether its finished lookup answered the
+// current request; unless a test says otherwise, it did.
+vi.mock('../../hooks/useSession', () => ({
+	useSession: (...args: unknown[]) => ({
+		answersCurrentRequest: true,
+		...fakes.useSession(...args)
+	})
+}));
 vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: fakes.apiGetSessionSupervisors
 }));
@@ -519,6 +526,13 @@ describe('useConversationPreview (#1824)', () => {
 		);
 		await waitFor(() => expect(seen[seen.length - 1]?.settled).toBe(true));
 		const before = seen.length;
+		// The previous room's answer, as useSession holds it before its effect
+		// for the new room has run.
+		fakes.useSession.mockReturnValue({
+			session: session(),
+			ready: true,
+			answersCurrentRequest: false
+		});
 		rerender({
 			event: row({
 				id: 'a2',
@@ -529,6 +543,44 @@ describe('useConversationPreview (#1824)', () => {
 		expect(firstForNewRoom?.roomId).toBe('!other:oriso');
 		expect(firstForNewRoom?.settled).toBe(false);
 		expect(firstForNewRoom?.hidesContentSettled).toBe(false);
+		// Once the lookup has answered for the new room, the pane settles.
+		fakes.useSession.mockReturnValue({
+			session: session(),
+			ready: true,
+			answersCurrentRequest: true
+		});
+		rerender({
+			event: row({
+				id: 'a2',
+				params: { roomRef: '!other:oriso', sourceSessionId: 14 }
+			})
+		});
+		await waitFor(() => expect(seen[seen.length - 1]?.settled).toBe(true));
+	});
+
+	it('#2924 review: a team room stays pending until the team lookup answers', async () => {
+		fakes.useSession.mockReturnValue({
+			session: session({
+				item: { id: 13, status: 2, matrixRoomId: MAIN }
+			}),
+			ready: true
+		});
+		fakes.useTeamDiscussionChannel.mockReturnValue({
+			discussion: null,
+			resolved: false
+		});
+		const { result } = render(
+			row({ params: { roomRef: TEAM, sourceSessionId: 13 } })
+		);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(result.current?.settled).toBe(false);
+	});
+
+	it('#2924 review: the pane stays pending while the agency policy loads', async () => {
+		fakes.agencyPolicy = { agencyId: 7, tenantId: 1, state: 'loading' };
+		const { result } = render(row());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(result.current?.settled).toBe(false);
 	});
 
 	it('stays read only when the group info cannot be loaded', async () => {

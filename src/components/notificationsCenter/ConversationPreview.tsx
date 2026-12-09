@@ -68,6 +68,7 @@ import { useMatrixTyping } from '../session/useMatrixTyping';
 import type { PreviewCapabilities } from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
+import { useSettledPreviewAccess } from './useSettledPreviewAccess';
 
 const EMPTY_TIMELINE: PreviewTimeline = {
 	messages: [],
@@ -220,12 +221,13 @@ const READ_ONLY_TEXT: Partial<Record<string, string>> = {
 export const ConversationPreview = ({
 	roomId,
 	threadRootId,
-	access,
+	access: lookedUpAccess,
 	conversationPath,
 	onConversationRead,
 	onOpenConversation,
 	openedThreadRootId = null,
-	onShownThreadChange
+	onShownThreadChange,
+	pendingFallbackMs
 }: {
 	roomId: string | null;
 	threadRootId?: string | null;
@@ -239,8 +241,16 @@ export const ConversationPreview = ({
 	openedThreadRootId?: string | null;
 	/** The thread opened locally, so Timeline seen tracking follows the view. */
 	onShownThreadChange?: (threadRootId: string | null) => void;
+	/** #2924: bound for pending lookups; `null` only to pin a story. */
+	pendingFallbackMs?: number | null;
 }) => {
 	const { t: translate } = useTranslation();
+	// #2924: a re-run lookup keeps the last decision; a hung one ends in 2 s.
+	const access = useSettledPreviewAccess(
+		roomId,
+		lookedUpAccess,
+		pendingFallbackMs
+	);
 	const sessionsContext = useContext(SessionsDataContext);
 	const [timeline, setTimeline] = useState<PreviewTimeline>(EMPTY_TIMELINE);
 	const [roomAvailable, setRoomAvailable] = useState<boolean>(false);
@@ -574,12 +584,9 @@ export const ConversationPreview = ({
 	if (access?.settled === false) {
 		return (
 			<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
-				<p
-					className="conversationPreview__notice sr-only"
-					role="status"
-				>
+				<output className="conversationPreview__notice sr-only">
 					{translate('notifications.center.preview.loading')}
-				</p>
+				</output>
 			</div>
 		);
 	}
