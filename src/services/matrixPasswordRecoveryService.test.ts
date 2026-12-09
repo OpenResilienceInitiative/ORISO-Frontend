@@ -8,9 +8,10 @@ import {
 import { RustCrypto } from 'matrix-js-sdk/lib/rust-crypto/rust-crypto';
 import { ClientEvent } from 'matrix-js-sdk';
 import {
-	CrossSigningKey,
+	type CrossSigningKey,
 	encodeRecoveryKey
 } from 'matrix-js-sdk/lib/crypto-api';
+import { CROSS_SIGNING_NAME } from '../test-utils/crossSigningKeyNames';
 import {
 	enrollPasswordRecovery,
 	enrollPasswordRecoveryAfterKeyRecovery,
@@ -50,11 +51,6 @@ class Server extends EventEmitter {
 		return {};
 	}
 }
-const CROSS_SIGNING_NAME: Record<CrossSigningKey, string> = {
-	[CrossSigningKey.Master]: 'master',
-	[CrossSigningKey.SelfSigning]: 'self_signing',
-	[CrossSigningKey.UserSigning]: 'user_signing'
-};
 const rootBytes = new Uint8Array(32).fill(17);
 const rootCode = encodeRecoveryKey(rootBytes);
 const generate = (password?: string) =>

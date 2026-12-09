@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
 import {
-	CrossSigningKey,
+	type CrossSigningKey,
 	encodeRecoveryKey
 } from 'matrix-js-sdk/lib/crypto-api';
+import { CROSS_SIGNING_NAME } from '../test-utils/crossSigningKeyNames';
 import { KEY_BACKUP_ACTIVATION_TIMEOUT_MS } from './matrixKeyBackupActivation';
 import {
 	bindDraftCryptographyClient,
@@ -25,12 +26,6 @@ import {
 	registerDeviceSigningAuth,
 	registerDeviceSigningPassword
 } from './matrixInteractiveAuth';
-
-const CROSS_SIGNING_NAME: Record<CrossSigningKey, string> = {
-	[CrossSigningKey.Master]: 'master',
-	[CrossSigningKey.SelfSigning]: 'self_signing',
-	[CrossSigningKey.UserSigning]: 'user_signing'
-};
 
 const releaseToggles: Record<string, boolean> = {};
 vi.mock('../utils/appConfig', () => ({

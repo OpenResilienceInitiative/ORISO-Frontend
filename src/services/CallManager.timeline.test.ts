@@ -12,6 +12,7 @@ import { parseCallLifecycleMessage } from '../utils/callLifecycleMessage';
 import { EventEmitter } from 'node:events';
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { apiCallState } from '../api/apiCallState';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 
 vi.mock('../api/apiCallState', () => ({ apiCallState: vi.fn() }));
 
@@ -102,6 +103,46 @@ describe('call manager durable timeline', () => {
 		expect(leave.mock.calls).toEqual([['!media:example']]);
 		expect(sendEvent).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		[1, 'joined'],
+		[0, 'unavailable']
+	] as const)(
+		'joins an existing call the person is already in by its room state when the session list is not computed yet (count %i)',
+		async (count, expected) => {
+			// matrix-js-sdk 45 fills a new session's `memberships` asynchronously,
+			// so the list can be empty while the call room's state shows a member.
+			const source = { getMyMembership: () => 'join' };
+			const media = {
+				getMyMembership: () => 'join',
+				hasEncryptionStateEvent: () => true
+			};
+			getRoom.mockImplementation((id: string) =>
+				id === '!conversation:example' ? source : media
+			);
+			session.memberships = [];
+			const spy = vi
+				.spyOn(matrixRtcMembership, 'activeCallMembershipCount')
+				.mockReturnValue(count);
+
+			const result = await callManager.joinExistingCall(
+				{
+					callId: 'existing-call',
+					roomRef: '!conversation:example',
+					callRoomId: '!media:example',
+					callType: 'video',
+					state: 'running',
+					participants: []
+				},
+				true
+			);
+
+			expect(result).toBe(expected);
+			expect(spy).toHaveBeenCalledWith(media);
+			expect(joinRoom).not.toHaveBeenCalled();
+			spy.mockRestore();
+		}
+	);
 
 	it.each([
 		{ guestMatrixUserId: '@other:example' },

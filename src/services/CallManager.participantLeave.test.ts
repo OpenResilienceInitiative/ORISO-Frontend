@@ -10,6 +10,7 @@ import {
 import { callManager } from './CallManager';
 import { setMatrixClientServiceRef } from './matrixClientRegistry';
 import { callLifecycleTracker } from './callLifecycleTracker';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 
 const CALL_ROOM = '!call:oriso.example';
 const SIGNAL_ROOM = '!group:oriso.example';
@@ -194,6 +195,43 @@ describe('Element Call participant leave', () => {
 		expect(binding?.content.call_id).not.toBe('group-call');
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
+	});
+
+	it('rejoins a retained group call when the session list is not computed yet but the room state shows a member', () => {
+		// matrix-js-sdk 45 fills a new session's `memberships` asynchronously;
+		// an empty list alone is not "positively empty".
+		const memberships: unknown[] = [];
+		setMatrixClientServiceRef({
+			getClient: () => ({
+				sendEvent,
+				createRoom,
+				getUserId: () => '@patty:oriso.example',
+				getDeviceId: () => 'PATTY',
+				getRoom: (id: string) => (id === CALL_ROOM ? {} : null),
+				matrixRTC: { getRoomSession: () => ({ memberships }) }
+			})
+		} as never);
+		const count = vi
+			.spyOn(matrixRtcMembership, 'activeCallMembershipCount')
+			.mockReturnValue(1);
+		callManager.receiveCall(
+			CALL_ROOM,
+			false,
+			'group-call',
+			'@patty:oriso.example',
+			true,
+			SIGNAL_ROOM,
+			true
+		);
+		callManager.leaveCall();
+
+		callManager.startCall(SIGNAL_ROOM, false, true);
+
+		expect(callManager.getCurrentCall()).toEqual(
+			expect.objectContaining({ callId: 'group-call', roomId: CALL_ROOM })
+		);
+		expect(createRoom).not.toHaveBeenCalled();
+		count.mockRestore();
 	});
 
 	it('replaces left metadata when starting a group call in a different room', async () => {

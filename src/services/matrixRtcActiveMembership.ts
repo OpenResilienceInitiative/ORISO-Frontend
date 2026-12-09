@@ -64,5 +64,20 @@ const activeCallMemberships = (
 	return result;
 };
 
+/**
+ * The count, or 0 when the room has no readable state (a partly synced room
+ * or a test double). Callers treat 0 as "no evidence of a live call".
+ */
+const activeCallMembershipCount = (room: MembershipRoom): number => {
+	try {
+		return activeCallMemberships(room).length;
+	} catch {
+		return 0;
+	}
+};
+
 /** Object export so tests can stub the check with `vi.spyOn`. */
-export const matrixRtcMembership = { activeCallMemberships };
+export const matrixRtcMembership = {
+	activeCallMemberships,
+	activeCallMembershipCount
+};

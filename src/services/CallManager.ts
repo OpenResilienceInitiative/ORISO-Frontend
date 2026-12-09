@@ -28,6 +28,7 @@ import { rememberSettledCall } from './settledCalls';
 import { callRoomName } from '../components/call/callRoomName';
 import type { SharedCallSeat } from '../api/apiJoinSharedCall';
 import type { CallLifecycleMessage } from '../utils/callLifecycleMessage';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 
 export type CallState =
 	| 'idle'
@@ -426,9 +427,15 @@ class CallManager {
 				return 'unavailable';
 			assertMatrixRoomEncrypted(client, call.callRoomId);
 			// A historical room message is not evidence that media is still active.
+			// From matrix-js-sdk 45 a new session fills `memberships` async, so
+			// an empty list right after the join may only mean "not computed
+			// yet": also read the membership state synchronously.
 			if (
 				!room ||
-				!client.matrixRTC?.getRoomSession(room).memberships.length
+				!(
+					client.matrixRTC?.getRoomSession(room).memberships.length ||
+					matrixRtcMembership.activeCallMembershipCount(room)
+				)
 			)
 				return 'unavailable';
 			this.currentCall = {
@@ -970,7 +977,12 @@ class CallManager {
 		const room = client?.getRoom?.(call.roomId);
 		if (!room || !client?.matrixRTC?.getRoomSession) return true;
 		try {
-			return client.matrixRTC.getRoomSession(room).memberships.length > 0;
+			// A new session's `memberships` starts empty and fills async
+			// (matrix-js-sdk 45), so 0 alone is not "positively empty".
+			return (
+				client.matrixRTC.getRoomSession(room).memberships.length > 0 ||
+				matrixRtcMembership.activeCallMembershipCount(room) > 0
+			);
 		} catch {
 			return true;
 		}
