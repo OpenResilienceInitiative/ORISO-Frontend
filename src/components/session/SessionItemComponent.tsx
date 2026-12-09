@@ -4374,7 +4374,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									canReplyHere={passageReplies.enabled}
 									collectedCount={collectedPassageCount}
 									onStartThread={
-										isThreadsEnabled && canWriteThreads
+										isThreadsEnabled
 											? handleThreadFromPassage
 											: undefined
 									}
@@ -4444,6 +4444,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
+										canReplyInThread={canWriteThreads}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
 											isRejectedSession ||

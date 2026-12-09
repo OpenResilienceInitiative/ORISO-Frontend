@@ -196,7 +196,7 @@ export const SelectionReplyLayer = ({
 }: SelectionReplyLayerProps) => {
 	// FE#2321: no right to write here (supervisor, read-only viewer) means
 	// no thread either; only side-room entries stay (FE#2494 *7).
-	const onStartThread = canReplyHere ? startThreadHandler : undefined;
+	const startThreadIfAllowed = canReplyHere ? startThreadHandler : undefined;
 	const layerRef = useRef<HTMLDivElement | null>(null);
 	const toolbarRef = useRef<HTMLDivElement | null>(null);
 	const handleRef = useRef<HTMLButtonElement | null>(null);
@@ -805,8 +805,8 @@ export const SelectionReplyLayer = ({
 	};
 
 	const startThread = () => {
-		if (active && onStartThread) {
-			onStartThread(active.passage);
+		if (active && startThreadIfAllowed) {
+			startThreadIfAllowed(active.passage);
 			window.getSelection()?.removeAllRanges();
 			reset();
 		}
@@ -899,7 +899,7 @@ export const SelectionReplyLayer = ({
 					dataCy="selection-reply-team"
 				/>
 			)}
-			{onStartThread && (
+			{startThreadIfAllowed && (
 				<ToolbarAction
 					withLabel
 					label={translate('message.selectionReply.startThread')}
@@ -983,7 +983,7 @@ export const SelectionReplyLayer = ({
 						)
 					}}
 					showVoice={Boolean(recorder) && voiceInToolbar}
-					showThread={Boolean(onStartThread)}
+					showThread={Boolean(startThreadIfAllowed)}
 					onReplyInSupervision={
 						onReplyInSideRoom?.supervision
 							? () => replyInSideRoom('supervision')
