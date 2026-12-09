@@ -2897,6 +2897,7 @@
 			"preview": {
 				"authors": "Bu önizlemedeki kişiler",
 				"unavailable": "Sohbet önizlemesi henüz mevcut değil — okumak için sohbeti açın.",
+				"loading": "Sohbet yükleniyor …",
 				"empty": "Bu sohbette henüz mesaj yok.",
 				"image": "Görsel",
 				"file": "Dosya",

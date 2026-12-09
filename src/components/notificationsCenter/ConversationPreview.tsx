@@ -162,6 +162,11 @@ export interface ConversationPreviewAccess {
 	/** The conversation the room belongs to (the main session for side rooms). */
 	session?: ExtendedSessionInterface | null;
 	caseHandoverStatus?: CaseHandoverStatus | null;
+	/**
+	 * #2924: `false` while the lookups behind `capabilities` are pending.
+	 * Omitted means settled (callers without a lookup model).
+	 */
+	settled?: boolean;
 }
 
 /** Read-only reasons that also rule out a read receipt. */
@@ -562,6 +567,22 @@ export const ConversationPreview = ({
 				{translate('notifications.center.preview.openToReply')}
 			</button>
 		);
+
+	// #2924: pending lookups fail closed as "not yours". Showing that as a
+	// notice made the pane flip notice → chat on every click; a quiet busy
+	// pane changes once, to the settled result.
+	if (access?.settled === false) {
+		return (
+			<div
+				className="conversationPreview conversationPreview--empty"
+				aria-busy="true"
+			>
+				<p className="conversationPreview__notice sr-only">
+					{translate('notifications.center.preview.loading')}
+				</p>
+			</div>
+		);
+	}
 
 	// #924: a curtained case shows nothing of the conversation.
 	if (capabilities?.contentHidden) {

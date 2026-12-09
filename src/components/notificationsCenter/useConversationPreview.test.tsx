@@ -476,6 +476,7 @@ describe('useConversationPreview (#1824)', () => {
 		await waitFor(() =>
 			expect(result.current?.hidesContentSettled).toBe(true)
 		);
+		expect(result.current?.settled).toBe(true);
 		expect(result.current?.capabilities.readOnlyReason).toBe(
 			'sessionUnknown'
 		);
@@ -487,6 +488,7 @@ describe('useConversationPreview (#1824)', () => {
 		const { result } = render(row());
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(result.current?.hidesContentSettled).toBe(false);
+		expect(result.current?.settled).toBe(false);
 		expect(result.current?.capabilities.contentHidden).toBe(true);
 	});
 

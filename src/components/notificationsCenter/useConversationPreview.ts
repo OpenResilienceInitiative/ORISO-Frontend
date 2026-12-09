@@ -69,6 +69,11 @@ export interface ConversationPreviewModel {
 	 * appointment entry then keeps its detail view instead of a blank notice.
 	 */
 	hidesContentSettled: boolean;
+	/**
+	 * #2924: every lookup has answered. Until then the capabilities fail
+	 * closed ("not yours"), which the pane must not show as a verdict.
+	 */
+	settled: boolean;
 	composerTarget: PreviewComposerTarget;
 	/** For the co-access notice (its end date). */
 	caseHandoverStatus: CaseHandoverStatus | null;
@@ -359,6 +364,7 @@ export const useConversationPreview = (
 		roomKind,
 		capabilities,
 		hidesContentSettled: settled && capabilities.contentHidden,
+		settled,
 		composerTarget:
 			roomKind === 'supervision'
 				? {

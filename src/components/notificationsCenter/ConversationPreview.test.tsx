@@ -1360,6 +1360,24 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 		expect(screen.getByText(t('curtained'))).toBeTruthy();
 	});
 
+	it('#2924: while the lookups are pending it shows one quiet busy pane, not a "not yours" notice that flips to the chat', () => {
+		conversation();
+		open({
+			access: {
+				capabilities: readOnly('sessionUnknown', {
+					contentHidden: true
+				}),
+				settled: false
+			}
+		});
+		expect(screen.queryByText(t('hiddenNotYours'))).toBeNull();
+		expect(screen.queryByText(t('unavailable'))).toBeNull();
+		expect(screen.queryByTestId('chat-composer')).toBeNull();
+		expect(
+			document.querySelector('.conversationPreview[aria-busy="true"]')
+		).toBeTruthy();
+	});
+
 	it('archived: says so and opens the conversation on request, without a page reload', () => {
 		conversation();
 		const { onOpenConversation } = open({
