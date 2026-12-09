@@ -86,6 +86,14 @@ export interface SpeakerTestProps {
 	 * screen does not say it twice (Frank, 2026-12-07).
 	 */
 	heardShownElsewhere?: boolean;
+	/**
+	 * With `heardShownElsewhere`: where the keyboard goes after "Ja", e.g.
+	 * the speaker's picker; the sentence stays in the live region for
+	 * screen readers (#2842 review).
+	 */
+	focusAfterHeard?: (
+		from: HTMLElement | null
+	) => HTMLElement | null | undefined;
 	/** The chosen speaker; the tone plays there. */
 	sinkId?: string;
 	playTone?: (sinkId?: string) => Promise<void>;
@@ -100,6 +108,7 @@ export const SpeakerTest = ({
 	onChange,
 	compact = false,
 	heardShownElsewhere = false,
+	focusAfterHeard,
 	sinkId,
 	playTone = playTestTone
 }: SpeakerTestProps) => {
@@ -129,10 +138,13 @@ export const SpeakerTest = ({
 			playButton.current?.focus();
 		}
 		if (state === 'heard' && focusNext.current === 'heard') {
-			heard.current?.focus();
+			const visible = heardShownElsewhere
+				? focusAfterHeard?.(heard.current)
+				: null;
+			(visible ?? heard.current)?.focus();
 		}
 		focusNext.current = null;
-	}, [state]);
+	}, [state, heardShownElsewhere, focusAfterHeard]);
 
 	const play = () => {
 		const mine = ++attempt.current;

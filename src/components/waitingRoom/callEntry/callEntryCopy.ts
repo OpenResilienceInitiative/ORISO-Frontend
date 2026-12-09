@@ -75,6 +75,8 @@ export const callEntryCopyOf = (t: TFunction) => {
 		/* Only the password missing: the hint names "Passwort", which keeps
 		   the typed User-ID (Frank, 9 Dec 2026). */
 		passwordOnlyMissingHint: t(`${KEY}.passwordOnlyMissingHint`),
+		/* Typed but weak: the red field says why (#2842 review). */
+		passwordWeakHint: t(`${KEY}.passwordWeakHint`),
 		join: byModality('join'),
 		consent: {
 			heading: t(`${KEY}.consent.heading`),

@@ -4463,6 +4463,7 @@
 			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
 			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Alle 3“ antippen, dann erstellen wir eins.",
 			"passwordOnlyMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordWeakHint": "Das Passwort erfüllt noch nicht alle Regeln.",
 			"join": {
 				"video": "Videogespräch beitreten",
 				"audio": "Telefongespräch beitreten"

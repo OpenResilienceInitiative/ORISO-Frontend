@@ -66,13 +66,15 @@ vi.mock('./CallEntryIdentity', () => ({
 		onPasswordChange,
 		passwordAttention,
 		suggestAttention,
-		suggestTarget
+		suggestTarget,
+		pulseTarget
 	}: CallEntryIdentityProps) => (
 		<input
 			aria-label="Passwort"
 			value={password}
 			onChange={(event) => onPasswordChange(event.target.value)}
 			data-target={suggestTarget ?? 'all'}
+			data-pulse={pulseTarget ?? suggestTarget ?? 'all'}
 			data-attention={String(Boolean(passwordAttention))}
 			data-suggest={String(suggestAttention ?? 0)}
 		/>
@@ -238,6 +240,49 @@ describe('the call entry gate', () => {
 		fireEvent.change(password(), { target: { value: '' } });
 
 		expect(password().dataset.suggest).toBe('0');
+	});
+
+	it('replaces no typed password: a weak one with an empty User-ID points at the User-ID', () => {
+		render(
+			room({
+				initialMicOn: false,
+				initialUsername: '',
+				initialPassword: 'abc'
+			})
+		);
+		fireEvent.click(gate());
+		expect(password().dataset.target).toBe('username');
+	});
+
+	it('points at nothing when a typed but weak password is all that is missing', () => {
+		render(room({ initialMicOn: false, initialPassword: 'abc' }));
+		fireEvent.click(gate());
+		expect(password().dataset.target).toBe('none');
+	});
+
+	it('points at nothing when a typed but too short User-ID is all that is missing', () => {
+		render(
+			room({
+				initialMicOn: false,
+				initialUsername: 'ab',
+				initialPassword: generatePassword()
+			})
+		);
+		fireEvent.click(gate());
+		expect(password().dataset.target).toBe('none');
+	});
+
+	it('starts no pulse later while typing, also when the target comes back', () => {
+		render(room({ initialMicOn: false }));
+		fireEvent.click(gate());
+		expect(password().dataset.pulse).toBe('password');
+
+		fireEvent.change(password(), { target: { value: 'a' } });
+		expect(password().dataset.pulse).toBe('none');
+		fireEvent.change(password(), { target: { value: '' } });
+
+		expect(password().dataset.target).toBe('password');
+		expect(password().dataset.pulse).toBe('none');
 	});
 
 	it('points at "Alle 3" when the User-ID is missing too', () => {

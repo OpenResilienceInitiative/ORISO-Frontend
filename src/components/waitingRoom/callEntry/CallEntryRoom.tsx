@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Typography } from '@mui/material';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
@@ -247,9 +247,12 @@ export const CallEntryRoom = ({
 	/* A press on the closed gate shows what is missing at its place: the
 	   password field turns red and its suggest button lights up. */
 	const [gatePressed, setGatePressed] = useState(false);
-	/* Each press while the User-ID or password is missing pulses "Alle 3"
-	   once more (Frank, 2026-12-08). */
+	/* Presses on the closed gate while the User-ID or password is missing
+	   (Frank, 2026-12-08); each one scrolls and pulses `pressTarget`. */
 	const [suggestPresses, setSuggestPresses] = useState(0);
+	/* The button a press pointed at. Only that one pulses, so nothing
+	   starts pulsing later while the person types (#2842 review). */
+	const [pressTarget, setPressTarget] = useState<SuggestTarget>('none');
 	const [postcode, setPostcode] = useState('');
 	/* UserService#1662: when the guest switches to "without an account" and
 	   the platform hides that password, the account still needs one that
@@ -382,24 +385,53 @@ export const CallEntryRoom = ({
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
 	];
 	/* What the closed gate points at never replaces what the person typed
-	   (Frank, 9 Dec 2026, #2842 review): a User-ID that is there (also
-	   while its check runs or failed) keeps "Alle 3" away from it, a good
-	   password keeps it away from the password. */
+	   (Frank, 9 Dec 2026, #2842 review). What counts is whether a field
+	   was typed in, not whether it already passes: a weak password or a
+	   short User-ID the person fixes by hand; a press turns the field red
+	   and scrolls to it. Only a
+	   taken User-ID, or one whose check failed while the password is
+	   fine, is offered a new one: it cannot be used as it is. */
+	const usernameDone = accountConditions[0].done;
 	const usernameTaken = availability.checked && !availability.isAvailable;
-	const usernameKept =
-		accountConditions[0].done || (usernameValid && !usernameTaken);
+	const usernameTyped = username.length > 0 && !usernameTaken;
+	const passwordTyped = password.length > 0;
 	const usernamePending =
 		usernameValid && !availability.checked && !availability.failed;
-	const suggestTarget: SuggestTarget = passwordMissing
-		? usernameKept
-			? 'password'
-			: 'all'
-		: accountConditions[0].done || usernamePending
-			? 'none'
-			: 'username';
+	const suggestTarget: SuggestTarget = (() => {
+		if (passwordMissing && !usernameDone) {
+			if (!usernameTyped && !passwordTyped) return 'all';
+			if (!passwordTyped) return 'password';
+			return usernameTyped ? 'none' : 'username';
+		}
+		if (passwordMissing) return passwordTyped ? 'none' : 'password';
+		if (usernameDone || usernamePending) return 'none';
+		const usable = usernameTyped && !availability.failed;
+		return usable ? 'none' : 'username';
+	})();
+	/* After "Ja" the keyboard goes to the speaker's own pill, which now
+	   carries the check, instead of the clipped sentence (#2842 review). */
+	const focusSpeakerPicker = useCallback((from: HTMLElement | null) => {
+		// This room's own row, not the first one on the page; a single
+		// speaker's pill is shut, its named group takes the focus then.
+		const speaker = from
+			?.closest('[data-testid="call-entry-device-switcher"]')
+			?.querySelector<HTMLElement>('[data-kind="speaker"]');
+		return (
+			speaker?.querySelector<HTMLElement>('button:not([disabled])') ??
+			(speaker?.hasAttribute('tabindex') ? speaker : null)
+		);
+	}, []);
 	/* Presses count until the account is complete; typing afterwards must
 	   neither scroll nor pulse again. Adjusted while rendering. */
 	if (!accountMissing && suggestPresses) setSuggestPresses(0);
+	/* Once the state moves away from what the press pointed at, that pulse
+	   is over for good: coming back while typing does not restart it. */
+	if (
+		pressTarget !== 'none' &&
+		(!accountMissing || suggestTarget !== pressTarget)
+	) {
+		setPressTarget('none');
+	}
 	const doneCount = conditions.filter((condition) => condition.done).length;
 	const ready = doneCount === conditions.length;
 	const missing = conditions
@@ -555,6 +587,7 @@ export const CallEntryRoom = ({
 										<SpeakerTest
 											compact
 											heardShownElsewhere
+											focusAfterHeard={focusSpeakerPicker}
 											state={speakerTest}
 											onChange={setSpeakerTest}
 											sinkId={selection.speaker}
@@ -622,11 +655,10 @@ export const CallEntryRoom = ({
 									gatePressed && passwordMissing
 								}
 								suggestAttention={
-									accountMissing && suggestTarget !== 'none'
-										? suggestPresses
-										: 0
+									accountMissing ? suggestPresses : 0
 								}
 								suggestTarget={suggestTarget}
+								pulseTarget={pressTarget}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}
@@ -688,10 +720,15 @@ export const CallEntryRoom = ({
 								? undefined
 								: () => {
 										setGatePressed(true);
-										if (accountMissing)
+										// The User-ID field says what is wrong
+										// at once, not only after a blur.
+										setUsernameBlurred(true);
+										if (accountMissing) {
+											setPressTarget(suggestTarget);
 											setSuggestPresses(
 												(presses) => presses + 1
 											);
+										}
 									}
 						}
 						onEnter={() =>

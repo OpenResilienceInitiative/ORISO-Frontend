@@ -45,23 +45,31 @@ export interface CallEntryIdentityProps {
 	hidePassword?: boolean;
 	/**
 	 * The person pressed the closed gate without a valid password: the field
-	 * turns red. The way out is "Alle 3", see `suggestAttention`.
+	 * turns red. Its hint names the way out, see `suggestTarget`.
 	 */
 	passwordAttention?: boolean;
 	/**
 	 * Counts the presses on the closed gate while the User-ID or password is
-	 * missing; 0 = none. Each one scrolls to the suggestions and pulses
-	 * "Alle 3", the one tap that fills both (Frank, 2026-12-08).
+	 * missing; 0 = none. Each one scrolls to the button in `pulseTarget`, or
+	 * with none to the field that needs fixing (Frank, 2026-12-08).
 	 */
 	suggestAttention?: number;
 	/**
-	 * Which suggest button the closed gate points at, so it never replaces
-	 * what the person typed (Frank, 9 Dec 2026, #2842 review): "password"
-	 * while a User-ID is there, "username" while the password is fine,
-	 * "all" when both are missing, "none" while only the User-ID check runs
-	 * (a failed check points at "username", the way out).
+	 * Which suggest button the closed gate points at; it never replaces
+	 * what the person typed (Frank, 9 Dec 2026, #2842 review). "all" when
+	 * both fields are empty, "password" when only the password field is
+	 * empty, "username" when the User-ID is empty, taken, or could not be
+	 * checked while the password is fine, "none" otherwise (a typed value
+	 * the person fixes by hand, or a User-ID check still running). The
+	 * password hint follows this current target; `pulseTarget` decides
+	 * what pulses.
 	 */
 	suggestTarget?: SuggestTarget;
+	/**
+	 * The button that pulses: the target of the last press, until the
+	 * state moves away from it. Default: `suggestTarget`.
+	 */
+	pulseTarget?: SuggestTarget;
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -88,6 +96,7 @@ export const CallEntryIdentity = ({
 	passwordAttention = false,
 	suggestAttention = 0,
 	suggestTarget = 'all',
+	pulseTarget = suggestTarget,
 	usernameFeedback,
 	onUsernameBlur,
 	usernameEditable = true,
@@ -99,18 +108,32 @@ export const CallEntryIdentity = ({
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
-	const target =
-		hidePassword && suggestTarget === 'password' ? 'none' : suggestTarget;
+	const shown = (kind: SuggestTarget) =>
+		hidePassword && kind === 'password' ? 'none' : kind;
+	const target = shown(suggestTarget);
+	const pulsing = shown(pulseTarget);
 	const pulseOn = (kind: SuggestTarget) =>
-		target === kind && suggestAttention > 0;
+		pulsing === kind && suggestAttention > 0;
+	const block = useRef<HTMLDivElement>(null);
 	const suggestRow = useRef<HTMLDivElement>(null);
+	/* A press scrolls to the pulsing button; with none, to the field that
+	   needs fixing by hand (#2842 review). Only on a new press. */
+	const scrollTo = useRef({ pulsing, passwordAttention });
+	scrollTo.current = { pulsing, passwordAttention };
 	useEffect(() => {
 		if (!suggestAttention) return;
 		const still = window.matchMedia?.(
 			'(prefers-reduced-motion: reduce)'
 		).matches;
-		suggestRow.current?.scrollIntoView?.({
-			block: 'nearest',
+		const { pulsing: now, passwordAttention: red } = scrollTo.current;
+		const field = block.current?.querySelector<HTMLElement>(
+			red
+				? 'input[autocomplete="new-password"]'
+				: 'input[autocomplete="username"]'
+		);
+		const goal = now === 'none' ? field : suggestRow.current;
+		goal?.scrollIntoView?.({
+			block: now === 'none' ? 'center' : 'nearest',
 			behavior: still ? 'auto' : 'smooth'
 		});
 	}, [suggestAttention]);
@@ -150,7 +173,7 @@ export const CallEntryIdentity = ({
 	);
 
 	return (
-		<Box data-testid="call-entry-identity">
+		<Box ref={block} data-testid="call-entry-identity">
 			{/* The animal already stands on the preview or the voice check
 			    (Frank, 2026-12-05), so the block starts with the suggestions. */}
 			<Typography
@@ -259,9 +282,13 @@ export const CallEntryIdentity = ({
 						label={t('registration.account.password.label')}
 						helperText={
 							passwordAttention
-								? target === 'password'
-									? copy.passwordOnlyMissingHint
-									: copy.passwordMissingHint
+								? target === 'all'
+									? copy.passwordMissingHint
+									: target === 'password'
+										? copy.passwordOnlyMissingHint
+										: password
+											? copy.passwordWeakHint
+											: copy.passwordHelper
 								: copy.passwordHelper
 						}
 						error={passwordAttention}

@@ -4409,6 +4409,7 @@
 			"passwordHelper": "You need it to get back into your inbox later.",
 			"passwordMissingHint": "Please enter a password – or tap “All 3” above and we will create one.",
 			"passwordOnlyMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordWeakHint": "The password does not meet all the rules yet.",
 			"join": {
 				"video": "Join video call",
 				"audio": "Join phone call"

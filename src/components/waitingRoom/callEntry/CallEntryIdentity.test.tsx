@@ -167,6 +167,77 @@ describe('the closed gate points at what replaces nothing typed (#2842 review)',
 		expect(scrollIntoView).toHaveBeenCalledTimes(2);
 	});
 
+	it('names no suggest button for a typed but weak password', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username="eule_mika_4821"
+				onUsernameChange={() => undefined}
+				password="abc"
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+				suggestTarget="none"
+			/>
+		);
+		expect(screen.queryByText(/MissingHint$/)).toBeNull();
+		// Red says why: the rules, not what the password is for.
+		expect(screen.getByText(/passwordWeakHint$/)).toBeTruthy();
+		expect(
+			screen
+				.getAllByRole('button')
+				.some((button) => button.dataset.attention === 'true')
+		).toBe(false);
+	});
+
+	it('keeps the hint of the current state when the press pointed elsewhere', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username="eule_mika_4821"
+				onUsernameChange={() => undefined}
+				password=""
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+				suggestTarget="password"
+				pulseTarget="none"
+			/>
+		);
+		expect(screen.getByText(/passwordOnlyMissingHint$/)).toBeTruthy();
+		expect(
+			screen
+				.getAllByRole('button')
+				.some((button) => button.dataset.attention === 'true')
+		).toBe(false);
+	});
+
+	it('scrolls to the red field, not the suggestions, when no button pulses', () => {
+		const scrolled: Element[] = [];
+		Element.prototype.scrollIntoView = function (this: Element) {
+			scrolled.push(this);
+		};
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username="eule_mika_4821"
+				onUsernameChange={() => undefined}
+				password="abc"
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+				suggestTarget="none"
+			/>
+		);
+		expect(scrolled).toHaveLength(1);
+		expect(scrolled[0].getAttribute('autocomplete')).toBe('new-password');
+	});
+
 	it('names "Alle 3" when the User-ID is missing too', () => {
 		Element.prototype.scrollIntoView = vi.fn();
 		render(

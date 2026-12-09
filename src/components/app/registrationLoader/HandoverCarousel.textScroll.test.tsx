@@ -64,3 +64,16 @@ it('adds no tab stop while the text fits', () => {
 	expect(box.hasAttribute('tabindex')).toBe(false);
 	expect(screen.queryByRole('region')).toBeNull();
 });
+
+it.each([
+	[121, false],
+	[122, true]
+])(
+	'treats a %i px text in a 120 px box as overflowing: %s',
+	(height, overflows) => {
+		renderCard();
+		const box = screen.getByTestId('handover-card-text');
+		setHeights(box, height);
+		expect(box.hasAttribute('tabindex')).toBe(overflows);
+	}
+);
