@@ -1,6 +1,7 @@
 import type { StackParticipant } from '../message/participantStack';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
+import { pickDisplayOrUsername } from '../supervisionPanel/supervisionCounterpart';
 
 /**
  * The two people a supervision row is about (Frank, 7 Dec 2026): the
@@ -14,6 +15,7 @@ interface CounsellorSource {
 		id?: string | null;
 		consultantId?: string | null;
 		displayName?: string | null;
+		/** Never read: legal names stay out of supervision (see supervisionCounterpart). */
 		firstName?: string | null;
 		lastName?: string | null;
 		username?: string | null;
@@ -30,6 +32,7 @@ export interface SupervisionRowSession {
 		displayName?: string | null;
 		avatarKind?: string | null;
 		avatarId?: string | null;
+		temporaryAccount?: { deleted?: boolean | null } | null;
 	} | null;
 	item?: {
 		consultantMatrixUserId?: string | null;
@@ -41,6 +44,8 @@ export interface SupervisionRowSession {
 export interface SupervisionRowRoles {
 	counsellor: string;
 	asker: string;
+	/** Shown for a guest whose temporary account is gone (UserService#1486). */
+	deletedGuest: string;
 }
 
 export interface SupervisionRowPeople {
@@ -58,22 +63,19 @@ const isLogin = (value: string) =>
 	value.includes('@') || /_at_/i.test(value) || /^enc\./i.test(value);
 
 /**
- * Internal name (#996, as the supervision side room names colleagues) →
- * public display name → first and last name → the login, readable (`marge.simpson@trail.ist`) as the last resort: on dev the
+ * The supervision side room's order (supervisionCounterpart.ts): internal
+ * name (#996) → display name → username. First and last name are never
+ * read — legal names stay out of supervision. A login is shown readable
+ * (`marge.simpson@trail.ist`) only when nothing else is there: on dev the
  * list may send nothing else for the counsellor.
  */
 export const readableCounsellorName = ({
 	consultant,
 	supervision
 }: CounsellorSource): string | null => {
-	const fullName = [clean(consultant?.firstName), clean(consultant?.lastName)]
-		.filter(Boolean)
-		.join(' ');
 	const candidates = [
 		clean(supervision?.counsellorDisplayName),
-		clean(consultant?.displayName),
-		fullName,
-		clean(consultant?.username)
+		clean(pickDisplayOrUsername(consultant))
 	].filter(Boolean);
 	const name = candidates.find((value) => !isLogin(value));
 	if (name) return name;
@@ -100,13 +102,14 @@ export const supervisionRowPeople = (
 		consultant,
 		supervision: item?.supervision
 	});
-	const askerName = resolvePersonName(user);
+	// Same rule as isDeletedGuest (temporaryAccountStore), read here so this
+	// module stays free of the store's API imports.
+	const deleted = Boolean(user.temporaryAccount?.deleted);
+	const askerName = deleted ? null : resolvePersonName(user);
 	const counsellor: StackParticipant = {
 		userId: counsellorId,
 		username: consultant.username ?? undefined,
 		displayName: counsellorName || roles.counsellor,
-		firstName: consultant.firstName ?? undefined,
-		lastName: consultant.lastName ?? undefined,
 		isCounsellor: true,
 		avatarKind: consultant.avatarKind,
 		avatarId: consultant.avatarId,
@@ -115,7 +118,7 @@ export const supervisionRowPeople = (
 	const asker: StackParticipant = {
 		userId: askerId,
 		username: user.username ?? undefined,
-		displayName: askerName || roles.asker,
+		displayName: deleted ? roles.deletedGuest : askerName || roles.asker,
 		isAsker: true,
 		avatarKind: user.avatarKind,
 		avatarId: user.avatarId,

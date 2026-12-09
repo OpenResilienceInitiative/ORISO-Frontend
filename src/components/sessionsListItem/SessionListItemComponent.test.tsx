@@ -1070,6 +1070,18 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		).toBe(true);
 	});
 
+	it('supervisedByMe → a deleted guest reads as deleted, as in the header', async () => {
+		const session = makeSession({
+			supervision: { supervisedByMe: true, supervisorConsultantIds: [ME] }
+		}) as any;
+		session.user = { ...session.user, temporaryAccount: { deleted: true } };
+		renderItem(session, makeUserData(ME));
+		await nextTick();
+		expect(screen.getByTestId('supervision-asker').textContent).toContain(
+			'temporaryAccount.deletedGuest'
+		);
+	});
+
 	it('shows one team discussion badge on a normal counsellor enquiry', async () => {
 		renderItem(
 			{ ...makeSession(), isEnquiry: true, isSession: false },

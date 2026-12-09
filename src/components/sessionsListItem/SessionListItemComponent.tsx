@@ -717,7 +717,8 @@ export const SessionListItemComponent = ({
 				counsellor: translate(
 					'sessionList.toolbar.search.role.consultant'
 				),
-				asker: translate('sessionList.toolbar.search.role.asker')
+				asker: translate('sessionList.toolbar.search.role.asker'),
+				deletedGuest: translate('temporaryAccount.deletedGuest')
 			})
 		: null;
 	// ADR-008: the owner sees who supervises. The supervisor keeps the same

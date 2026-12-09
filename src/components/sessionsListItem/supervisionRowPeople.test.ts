@@ -4,7 +4,11 @@ import {
 	supervisionRowPeople
 } from './supervisionRowPeople';
 
-const ROLES = { counsellor: 'Berater:in', asker: 'Ratsuchende:r' };
+const ROLES = {
+	counsellor: 'Berater:in',
+	asker: 'Ratsuchende:r',
+	deletedGuest: 'Gelöschter Gast'
+};
 
 describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
 	it('takes the public display name when the internal name is a login', () => {
@@ -36,7 +40,7 @@ describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
 		).toBe('Marge S. (Team Mitte)');
 	});
 
-	it('builds first and last name before falling back to a login', () => {
+	it('never reads first and last name (legal names stay out, as in supervisionCounterpart)', () => {
 		expect(
 			readableCounsellorName({
 				consultant: {
@@ -45,7 +49,12 @@ describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
 					username: 'marge.simpson_at_trail.ist'
 				}
 			})
-		).toBe('Marge Simpson');
+		).toBe('marge.simpson@trail.ist');
+		expect(
+			readableCounsellorName({
+				consultant: { id: 'c-1', firstName: 'Marge', lastName: 'Simpson' }
+			})
+		).toBeNull();
 	});
 
 	it('shows a login only as the last resort, with a readable @', () => {
@@ -117,6 +126,34 @@ describe('supervisionRowPeople', () => {
 		expect(people!.counsellor.displayName).toBe('Berater:in');
 		expect(people!.counsellor.roleLabel).toBeUndefined();
 		expect(people!.asker.displayName).toBe('Ratsuchende:r');
+		expect(people!.asker.roleLabel).toBeUndefined();
+	});
+
+	it('never hands first or last name to the counsellor face', () => {
+		const people = supervisionRowPeople(
+			{
+				...session,
+				consultant: { id: 'c-1', firstName: 'Marge', lastName: 'Simpson' }
+			},
+			ROLES
+		);
+		expect(people!.counsellor.displayName).toBe('Berater:in');
+		expect(people!.counsellor.firstName).toBeUndefined();
+		expect(people!.counsellor.lastName).toBeUndefined();
+	});
+
+	it('names a deleted guest as deleted, not by the old username', () => {
+		const people = supervisionRowPeople(
+			{
+				...session,
+				user: {
+					username: 'forelle_toni_5043',
+					temporaryAccount: { deleted: true }
+				}
+			},
+			ROLES
+		);
+		expect(people!.asker.displayName).toBe('Gelöschter Gast');
 		expect(people!.asker.roleLabel).toBeUndefined();
 	});
 
