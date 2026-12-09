@@ -1,14 +1,18 @@
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { apiRepairGroupModeratorPower } from '../../api/apiGroupChatRoles';
 import { NotificationsContext } from '../../globalState';
 import { NOTIFICATION_TYPE_ERROR } from '../../globalState/provider/NotificationsProvider';
 import { chatTransportService } from '../../services/chatTransportService';
+import { isMatrixForbiddenError } from '../../services/matrixClientService';
 import { passageBlurRemovedReason } from './passageBlurEvents';
 import {
 	canBlurPassages,
 	type PassageBlurPermissionInput
 } from './passageBlurPermission';
+
+const PASSAGE_BLUR_FAILED_NOTICE_ID = 'passage-blur-failed';
 
 export interface UseSessionPassageBlurOptions
 	extends PassageBlurPermissionInput {
@@ -21,7 +25,8 @@ export interface UseSessionPassageBlurOptions
 /**
  * Moderator blur in the real chat (#2229): whether this person may blur,
  * and the handlers the selection layer needs. A blur is a position-only
- * Matrix event; lifting it redacts that event. A failure says so.
+ * Matrix event; lifting it redacts that event. A failure says so, and the
+ * notice stays until dismissed.
  */
 export const useSessionPassageBlur = ({
 	matrixRoomId,
@@ -31,9 +36,15 @@ export const useSessionPassageBlur = ({
 	const { t: translate } = useTranslation();
 	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const canBlur = canBlurPassages(permission) && Boolean(matrixRoomId);
+	const groupSeriesId = permission.activeSession.isGroup
+		? permission.activeSession.item?.id
+		: undefined;
 
+	// #2322: with an id the notice has no auto-close (3 s was easy to miss);
+	// it stays until dismissed.
 	const notifyFailed = useCallback(() => {
 		addNotification?.({
+			id: PASSAGE_BLUR_FAILED_NOTICE_ID,
 			notificationType: NOTIFICATION_TYPE_ERROR,
 			title: translate('message.selectionReply.blurFailed.title'),
 			text: translate('message.selectionReply.blurFailed.text')
@@ -61,20 +72,32 @@ export const useSessionPassageBlur = ({
 	);
 
 	const removeBlur = useCallback(
-		(eventId: string, blurId: string) => {
+		(eventId: string, blurId: string): Promise<void> => {
 			if (!matrixRoomId) {
-				return;
+				return Promise.resolve();
 			}
-			chatTransportService
-				.redactMessage({
+			const redact = () =>
+				chatTransportService.redactMessage({
 					matrixRoomId,
 					targetEventId: blurId,
 					// #2494 *9: the chat shows "Schwärzung aufgehoben".
 					reason: passageBlurRemovedReason(eventId)
+				});
+			return redact()
+				.catch((error: unknown) => {
+					// #2322: every moderator may lift any blur. A group room made
+					// before moderators held the Matrix level refuses someone
+					// else's blur: have the levels repaired, then lift once more.
+					if (!groupSeriesId || !isMatrixForbiddenError(error)) {
+						throw error;
+					}
+					return apiRepairGroupModeratorPower(groupSeriesId).then(
+						redact
+					);
 				})
-				.catch(notifyFailed);
+				.then(() => undefined, notifyFailed);
 		},
-		[matrixRoomId, notifyFailed]
+		[groupSeriesId, matrixRoomId, notifyFailed]
 	);
 
 	const blurredByFor = useCallback(
