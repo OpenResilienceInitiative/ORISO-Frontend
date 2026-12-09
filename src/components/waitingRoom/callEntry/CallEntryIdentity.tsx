@@ -119,7 +119,11 @@ export const CallEntryIdentity = ({
 	/* A press scrolls to the pulsing button; with none, to the field that
 	   needs fixing by hand (#2842 review). Only on a new press. */
 	const scrollTo = useRef({ pulsing, passwordAttention });
-	scrollTo.current = { pulsing, passwordAttention };
+	// Kept current in an effect (not during render); it runs before the
+	// scroll effect below.
+	useEffect(() => {
+		scrollTo.current = { pulsing, passwordAttention };
+	});
 	useEffect(() => {
 		if (!suggestAttention) return;
 		const still = window.matchMedia?.(
