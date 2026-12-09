@@ -20,8 +20,12 @@ type MessageEventData = {
 	 * its Matrix room timeline when it reads one of them; nothing else reacts.
 	 */
 	refreshMatrixRoomIds?: string[];
-	/** Feed reconciliation must not trigger another feed request. */
-	source?: 'notification-feed';
+	/**
+	 * Events from the activity feed: `notification-feed` for rows the feed
+	 * mapped (must not trigger another feed request), `feed-signal` for the
+	 * "your feed changed" nudge (#2916).
+	 */
+	source?: 'notification-feed' | 'feed-signal';
 };
 
 type MessageEventCallback = (data: MessageEventData) => void;

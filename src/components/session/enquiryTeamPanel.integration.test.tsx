@@ -2446,3 +2446,80 @@ it('applies a refresh to the room the open chat shows after a room switch', asyn
 	await emitAndSettle({ refreshMatrixRoomIds: [NEXT] });
 	expect(fullReadsOf(reads, NEXT)).toBe(1);
 }, 30000);
+
+// #2916: events from the activity feed reload the open chat only when they
+// name its session; the other room-less refreshes keep reloading it.
+const OPEN_SESSION_ID = 4711;
+
+it.each([
+	['the feed-update signal', { source: 'feed-signal' }],
+	[
+		'a new enquiry elsewhere',
+		{ refreshEnquiryList: true, source: 'notification-feed' }
+	],
+	[
+		'a conversation finished elsewhere',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			source: 'notification-feed'
+		}
+	],
+	[
+		'a colleague accepting another enquiry',
+		{ changedSessionId: OPEN_SESSION_ID + 1, source: 'notification-feed' }
+	]
+] as const)(
+	'does not reload the open chat for %s',
+	async (_label, event) => {
+		await openLoadedEnquiry();
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(
+			event as Parameters<typeof messageEventEmitter.emit>[0]
+		);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(0);
+	},
+	20000
+);
+
+it('reloads the open chat when the feed reports a change of its own session', async () => {
+	await openLoadedEnquiry();
+	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+	await emitAndSettle({
+		changedSessionId: OPEN_SESSION_ID,
+		source: 'notification-feed'
+	});
+
+	expect(fullReadsOf(reads, MAIN)).toBe(1);
+}, 20000);
+
+it.each([
+	[
+		'a rejection (AcceptAssign)',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			changedSessionId: OPEN_SESSION_ID
+		}
+	],
+	[
+		'an acceptance (AcceptAssign)',
+		{ refreshEnquiryList: true, refreshSessionList: true }
+	],
+	['a case handover change', { changedSessionId: OPEN_SESSION_ID }]
+] as const)(
+	'still reloads the open chat and its team room after %s',
+	async (_label, event) => {
+		await openWithSidePanel('team');
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(event);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(1);
+		expect(reads).toHaveBeenCalledWith(TEAM, expect.any(Number));
+	},
+	20000
+);

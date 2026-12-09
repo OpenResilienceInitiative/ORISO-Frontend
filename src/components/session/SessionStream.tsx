@@ -1480,29 +1480,50 @@ export const SessionStream = ({
 		const handleLiveMessageEvent = ({
 			roomId,
 			sessionId,
-			refreshMatrixRoomIds
-		}: {
-			roomId?: string;
-			sessionId?: number;
-			refreshMatrixRoomIds?: string[];
-		}) => {
+			changedSessionId,
+			refreshMatrixRoomIds,
+			source
+		}: Parameters<typeof messageEventEmitter.emit>[0]) => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
 				: activeSession.item?.matrixRoomId || '';
 			const activeRid = activeSession.rid || '';
 			const activeSessionId = activeSession.item?.id;
-
-			// #2862: a deferred refresh names the rooms that received messages;
-			// it reloads this stream only when the stream reads one of them.
-			const belongsToActiveSession = refreshMatrixRoomIds
-				? refreshMatrixRoomIds.some((id) => streamRoomIds.includes(id))
-				: (roomId &&
-						(roomId === activeMatrixRoomId ||
-							roomId === activeRid)) ||
-					(sessionId &&
+			const isActiveSession = (id?: number) =>
+				Boolean(
+					id &&
 						activeSessionId &&
-						Number(sessionId) === Number(activeSessionId)) ||
-					(!roomId && !sessionId);
+						Number(id) === Number(activeSessionId)
+				);
+
+			const belongsToActiveSession = (() => {
+				// #2862: a deferred refresh names the rooms that received
+				// messages; it reloads this stream only when it reads one.
+				if (refreshMatrixRoomIds) {
+					return refreshMatrixRoomIds.some((id) =>
+						streamRoomIds.includes(id)
+					);
+				}
+				// #2916: the activity feed changes for every conversation; it
+				// reloads this stream only when it names this session.
+				if (
+					source === 'notification-feed' ||
+					source === 'feed-signal'
+				) {
+					return isActiveSession(changedSessionId);
+				}
+				if (roomId || sessionId) {
+					return Boolean(
+						(roomId &&
+							(roomId === activeMatrixRoomId ||
+								roomId === activeRid)) ||
+							isActiveSession(sessionId)
+					);
+				}
+				// Room-less refreshes from this app (accepting, rejecting, a case
+				// handover) still reload the open chat.
+				return true;
+			})();
 
 			if (!belongsToActiveSession) {
 				return;
