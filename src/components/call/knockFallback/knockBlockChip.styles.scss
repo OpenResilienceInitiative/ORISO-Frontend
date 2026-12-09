@@ -6,10 +6,10 @@
 	align-items: center;
 	gap: 4px;
 	padding: 0 4px 0 12px;
-	border: 1px solid var(--m3-outline-variant);
+	border: 1px solid var(--m3-outline-variant, #c4c7c7);
 	border-radius: $list-entry-pill-radius;
-	background: var(--m3-surface-container);
-	color: var(--m3-on-surface-variant);
+	background: var(--m3-surface-container, #f3edec);
+	color: var(--m3-on-surface-variant, #444748);
 
 	&__icon {
 		width: 20px;
