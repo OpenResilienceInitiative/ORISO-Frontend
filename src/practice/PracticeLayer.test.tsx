@@ -29,12 +29,16 @@ describe('PracticeLayer', () => {
 			</PracticeLayer>
 		);
 		expect(getTourHostHooks('consultant-walkthrough')).toBeDefined();
-		expect(getTourHostHooks('consultant-case-handover')).toBeDefined();
+		expect(
+			getTourHostHooks('consultant-case-handover')
+		).toBeDefined();
 
 		unmount();
 
 		expect(getTourHostHooks('consultant-walkthrough')).toBeUndefined();
-		expect(getTourHostHooks('consultant-case-handover')).toBeUndefined();
+		expect(
+			getTourHostHooks('consultant-case-handover')
+		).toBeUndefined();
 	});
 
 	it('adds nothing to the page while practice is off: no markup, no fetch patch, no request, no storage', async () => {
