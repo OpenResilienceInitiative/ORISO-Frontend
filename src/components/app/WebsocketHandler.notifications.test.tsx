@@ -316,91 +316,64 @@ describe('WebsocketHandler → new message notification', () => {
 	});
 });
 
-// #2862 (option B): incoming activity refreshes the open timeline of its own
-// room after the room update, and no other open timeline.
+// #2862 (option B): after the room events of a render, one deferred refresh
+// names the Matrix rooms that received messages; nothing room-less is sent.
 describe('active timeline refresh contract', () => {
-	const recordEvents = () => {
-		const events: Array<{ roomId?: string; timelineRoomId?: string }> = [];
-		const record = (event: {
-			roomId?: string;
-			timelineRoomId?: string;
-		}) => {
-			events.push({
-				roomId: event.roomId,
-				timelineRoomId: event.timelineRoomId
-			});
-		};
-		messageEventEmitter.on(record);
-		return { events, stop: () => messageEventEmitter.off(record) };
+	type Emitted = Parameters<typeof messageEventEmitter.emit>[0];
+	let events: Emitted[] = [];
+	const record = (event: Emitted) => {
+		events.push({
+			roomId: event.roomId,
+			refreshMatrixRoomIds: event.refreshMatrixRoomIds
+		});
 	};
+	beforeEach(() => {
+		events = [];
+		messageEventEmitter.on(record);
+	});
+	afterEach(() => messageEventEmitter.off(record));
 
-	it('refreshes only the incoming room’s timeline, after its room event', () => {
-		const { events, stop } = recordEvents();
-		try {
-			render(<WebsocketHandler />);
-			act(() =>
-				bridge.emit('directMessage', {
-					roomId: '!incoming:oriso',
-					isOwnMessage: false
-				})
-			);
-			expect(events).toEqual([
-				{ roomId: '!incoming:oriso', timelineRoomId: undefined },
-				{ roomId: undefined, timelineRoomId: '!incoming:oriso' }
-			]);
-		} finally {
-			stop();
-		}
+	const receive = (roomId: string, isOwnMessage = false) =>
+		bridge.emit('directMessage', { roomId, isOwnMessage });
+
+	it('refreshes only the incoming room, after its room event', () => {
+		render(<WebsocketHandler />);
+		act(() => receive('!incoming:oriso'));
+
+		expect(events).toEqual([
+			{ roomId: '!incoming:oriso', refreshMatrixRoomIds: undefined },
+			{ roomId: undefined, refreshMatrixRoomIds: ['!incoming:oriso'] }
+		]);
 	});
 
-	// Kept from the 6 Oct contract: the sender's own view already has it.
-	it('refreshes no timeline for the counsellor’s own message', () => {
-		const { events, stop } = recordEvents();
-		try {
-			render(<WebsocketHandler />);
-			act(() =>
-				bridge.emit('directMessage', {
-					roomId: '!incoming:oriso',
-					isOwnMessage: true
-				})
-			);
-			expect(events).toEqual([
-				{ roomId: '!incoming:oriso', timelineRoomId: undefined }
-			]);
-		} finally {
-			stop();
-		}
+	// The sender's own view already shows the message.
+	it('refreshes nothing for the counsellor’s own message', () => {
+		render(<WebsocketHandler />);
+		act(() => receive('!incoming:oriso', true));
+
+		expect(events).toEqual([
+			{ roomId: '!incoming:oriso', refreshMatrixRoomIds: undefined }
+		]);
 	});
 
-	// Messages that arrive before the next render are still answered by one
-	// refresh per room, after all of their room events, in arrival order.
-	it('refreshes each room once after a burst, in arrival order', () => {
-		const { events, stop } = recordEvents();
-		try {
-			render(<WebsocketHandler />);
-			act(() => {
-				bridge.emit('directMessage', {
-					roomId: '!x:oriso',
-					isOwnMessage: false
-				});
-				bridge.emit('directMessage', {
-					roomId: '!y:oriso',
-					isOwnMessage: false
-				});
-				bridge.emit('directMessage', {
-					roomId: '!x:oriso',
-					isOwnMessage: false
-				});
-			});
-			expect(events).toEqual([
-				{ roomId: '!x:oriso', timelineRoomId: undefined },
-				{ roomId: '!y:oriso', timelineRoomId: undefined },
-				{ roomId: '!x:oriso', timelineRoomId: undefined },
-				{ roomId: undefined, timelineRoomId: '!x:oriso' },
-				{ roomId: undefined, timelineRoomId: '!y:oriso' }
-			]);
-		} finally {
-			stop();
-		}
+	// One refresh per render, as the room-less refresh was: a stream that
+	// reads two of the rooms reloads once, not once per room.
+	it('answers a burst with one refresh naming each room once, in arrival order', () => {
+		render(<WebsocketHandler />);
+		act(() => {
+			receive('!x:oriso');
+			receive('!y:oriso');
+			receive('!x:oriso');
+		});
+
+		expect(events).toEqual([
+			{ roomId: '!x:oriso', refreshMatrixRoomIds: undefined },
+			{ roomId: '!y:oriso', refreshMatrixRoomIds: undefined },
+			{ roomId: '!x:oriso', refreshMatrixRoomIds: undefined },
+			{
+				roomId: undefined,
+				refreshMatrixRoomIds: ['!x:oriso', '!y:oriso']
+			}
+		]);
 	});
 });

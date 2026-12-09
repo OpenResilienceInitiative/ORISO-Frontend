@@ -182,6 +182,8 @@ vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 const MAIN = '!enquiry:test';
 const TEAM = '!team:test';
 const SUPERVISION = '!supervision:test';
+/** The case the open chat switches to (#2862 room-switch test). */
+const NEXT_SESSION_ID = 4712;
 const TEXT =
 	'Meine vollständige Anfrage: ' +
 	'Dieser Absatz erklärt meine Situation ausführlich. '.repeat(24) +
@@ -409,7 +411,11 @@ function openEnquiry(
 		boundary.changeRoom = (matrixRoomId) =>
 			setCurrent({
 				...activeSession,
-				item: { ...activeSession.item, id: 4712, matrixRoomId }
+				item: {
+					...activeSession.item,
+					id: NEXT_SESSION_ID,
+					matrixRoomId
+				}
 			});
 		return (
 			<ActiveSessionContext.Provider
@@ -2261,28 +2267,36 @@ it('never offers the team chat to the advice seeker (FE#2491)', async () => {
 	).toBeNull();
 }, 20000);
 
-// #2862 (option B): a deferred timeline refresh names its room; the open chat
-// reloads only for a room it reads.
+// #2862 (option B): the deferred refresh names the Matrix rooms that received
+// messages; the open chat reloads only when it reads one of them.
 const fullReadsOf = (reads: { mock: { calls: unknown[][] } }, roomId: string) =>
 	reads.mock.calls.filter(
 		([id, limit]) => id === roomId && limit === Infinity
 	).length;
-const openLoadedEnquiry = async (
-	options: Parameters<typeof openEnquiry>[1] = {}
+const settle = () =>
+	act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+	});
+const showsInMainPane = async (
+	view: ReturnType<typeof openEnquiry>,
+	text: string
 ) => {
-	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, options);
 	await waitFor(
 		() =>
 			expect(
 				view.container.querySelector('.chatStage__mainPane')
 					?.textContent
-			).toContain(TEXT),
+			).toContain(text),
 		{ timeout: 15000 }
 	);
 	// Let the first load and its follow-up reads finish before counting.
-	await act(async () => {
-		await new Promise((resolve) => setTimeout(resolve, 300));
-	});
+	await settle();
+};
+const openLoadedEnquiry = async (
+	options: Parameters<typeof openEnquiry>[1] = {}
+) => {
+	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, options);
+	await showsInMainPane(view, TEXT);
 	return view;
 };
 const emitAndSettle = async (
@@ -2293,70 +2307,82 @@ const emitAndSettle = async (
 		await new Promise((resolve) => setTimeout(resolve, 100));
 	});
 };
+const withSideRoom = (channel: 'team' | 'supervision') => {
+	if (channel === 'team') {
+		boundary.getTeam.mockResolvedValue({
+			matrixRoomId: TEAM,
+			status: 'OPEN'
+		});
+		return { teamChannel: true };
+	}
+	boundary.rooms.set(SUPERVISION, room(SUPERVISION, []));
+	boundary.getSupervisors.mockResolvedValue([
+		{ supervisorConsultantId: 'supervisor', matrixRoomId: SUPERVISION }
+	]);
+	return { supervisionChannel: true };
+};
+const openWithSidePanel = async (channel: 'team' | 'supervision') => {
+	const view = await openLoadedEnquiry(withSideRoom(channel));
+	await waitFor(
+		() =>
+			expect(
+				view.container.querySelector('.chatStage__panel .sidePanel')
+			).not.toBeNull(),
+		{ timeout: 15000 }
+	);
+	return view;
+};
+const CALL_ROOM = '!call:test';
 
 it.each([
 	['another conversation', '!other:test'],
-	['a call room', '!call:test'],
+	// A call room is a room the open chat does not read (with #2863 the
+	// bridge does not even report its events).
+	['a call room', CALL_ROOM],
 	['a room the client has not mapped yet', '!new-invite:test']
 ])(
-	'does not reload the open chat for a deferred refresh of %s',
+	'does not reload the open chat for a refresh of %s',
 	async (_label, roomId) => {
+		boundary.rooms.set(CALL_ROOM, {
+			...room(CALL_ROOM, []),
+			currentState: {
+				getStateEvents: (type: string) =>
+					type === 'org.oriso.call.binding'
+						? { call_id: 'call' }
+						: null,
+				maySendEvent: () => true
+			}
+		});
 		await openLoadedEnquiry();
 		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
 
-		await emitAndSettle({ timelineRoomId: roomId });
+		await emitAndSettle({ refreshMatrixRoomIds: [roomId] });
 
 		expect(fullReadsOf(reads, MAIN)).toBe(0);
 	},
 	20000
 );
 
-it('reloads the open chat once for a deferred refresh of its own room', async () => {
+it('reloads the open chat once for a refresh of its own room', async () => {
 	await openLoadedEnquiry();
 	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
 
-	await emitAndSettle({ timelineRoomId: MAIN });
+	await emitAndSettle({ refreshMatrixRoomIds: [MAIN] });
 
 	expect(fullReadsOf(reads, MAIN)).toBe(1);
 }, 20000);
 
-// The stream renders its supervision and team rooms too; their messages keep
-// reloading it as the room-less refresh did.
+// The stream renders its supervision and team rooms too.
 it.each([
 	['team', TEAM],
 	['supervision', SUPERVISION]
 ] as const)(
-	'reloads the open chat for a deferred refresh of its %s room',
+	'reloads the open chat for a refresh of its %s room',
 	async (channel, sideRoom) => {
-		if (channel === 'team') {
-			boundary.getTeam.mockResolvedValue({
-				matrixRoomId: TEAM,
-				status: 'OPEN'
-			});
-		} else {
-			boundary.rooms.set(SUPERVISION, room(SUPERVISION, []));
-			boundary.getSupervisors.mockResolvedValue([
-				{
-					supervisorConsultantId: 'supervisor',
-					matrixRoomId: SUPERVISION
-				}
-			]);
-		}
-		const view = await openLoadedEnquiry(
-			channel === 'team'
-				? { teamChannel: true }
-				: { supervisionChannel: true }
-		);
-		await waitFor(
-			() =>
-				expect(
-					view.container.querySelector('.chatStage__panel .sidePanel')
-				).not.toBeNull(),
-			{ timeout: 15000 }
-		);
+		await openWithSidePanel(channel);
 		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
 
-		await emitAndSettle({ timelineRoomId: sideRoom });
+		await emitAndSettle({ refreshMatrixRoomIds: [sideRoom] });
 
 		expect(fullReadsOf(reads, MAIN)).toBe(1);
 		expect(reads).toHaveBeenCalledWith(sideRoom, expect.any(Number));
@@ -2364,29 +2390,36 @@ it.each([
 	20000
 );
 
-// A message in the open room arrives as its room event and then the deferred
-// refresh (seam 1). #2862 must not add reads: dev re-reads twice here, too.
-it('re-reads the open chat no more often than before for a message in its room', async () => {
-	await openLoadedEnquiry();
-	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+// A message reaches the open chat as its room event, then as part of the
+// render's one deferred refresh: two reads, also when the same render
+// brought a message in its team room.
+it.each([
+	['its room', [MAIN]],
+	['its room and its team room', [MAIN, TEAM]]
+] as const)(
+	're-reads the open chat at most twice for messages in %s',
+	async (_label, refreshed) => {
+		await openWithSidePanel('team');
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
 
-	await emitAndSettle(
-		{
-			roomId: MAIN,
-			matrixEventId: '$incoming',
-			isOwnMessage: false,
-			timestamp: Date.now()
-		},
-		{ timelineRoomId: MAIN }
-	);
+		await emitAndSettle(
+			{
+				roomId: MAIN,
+				matrixEventId: '$incoming',
+				isOwnMessage: false,
+				timestamp: Date.now()
+			},
+			{ refreshMatrixRoomIds: [...refreshed] }
+		);
 
-	expect(fullReadsOf(reads, MAIN)).toBeGreaterThan(0);
-	expect(fullReadsOf(reads, MAIN)).toBeLessThanOrEqual(2);
-}, 20000);
+		expect(fullReadsOf(reads, MAIN)).toBeGreaterThan(0);
+		expect(fullReadsOf(reads, MAIN)).toBeLessThanOrEqual(2);
+	},
+	20000
+);
 
-// The open chat follows its current room: a refresh for the room it showed
-// before the switch no longer reloads it.
-it('applies a deferred refresh to the room the open chat shows now', async () => {
+// After a room switch the open chat answers for the room it shows now.
+it('applies a refresh to the room the open chat shows after a room switch', async () => {
 	const NEXT = '!next:test';
 	const NEXT_TEXT = 'Nachricht im nächsten Gespräch';
 	boundary.rooms.set(
@@ -2404,22 +2437,12 @@ it('applies a deferred refresh to the room the open chat shows now', async () =>
 	);
 	const view = await openLoadedEnquiry();
 	act(() => boundary.changeRoom?.(NEXT));
-	await waitFor(
-		() =>
-			expect(
-				view.container.querySelector('.chatStage__mainPane')
-					?.textContent
-			).toContain(NEXT_TEXT),
-		{ timeout: 15000 }
-	);
-	await act(async () => {
-		await new Promise((resolve) => setTimeout(resolve, 300));
-	});
+	await showsInMainPane(view, NEXT_TEXT);
 	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
 
-	await emitAndSettle({ timelineRoomId: MAIN });
+	await emitAndSettle({ refreshMatrixRoomIds: [MAIN] });
 	expect(fullReadsOf(reads, NEXT)).toBe(0);
 
-	await emitAndSettle({ timelineRoomId: NEXT });
+	await emitAndSettle({ refreshMatrixRoomIds: [NEXT] });
 	expect(fullReadsOf(reads, NEXT)).toBe(1);
 }, 30000);

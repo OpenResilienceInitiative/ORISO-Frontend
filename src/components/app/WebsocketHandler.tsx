@@ -36,15 +36,16 @@ export const WebsocketHandler = () => {
 			unbindFeedSignal();
 		};
 	}, []);
-	// #2862: after the room events of a render, one deferred refresh per
-	// incoming room; only an open timeline that reads that room reloads.
-	// The persisted feed still owns notification announcements.
+	// #2862: after the room events of a render, one deferred refresh names
+	// the rooms that received messages, as the room-less refresh came once
+	// per render; only an open Matrix room timeline that reads one of them
+	// reloads. The persisted feed still owns notification announcements.
 	useEffect(() => {
 		if (incomingRefreshRoomIds.length === 0) return;
 		setIncomingRefreshRoomIds([]);
-		incomingRefreshRoomIds.forEach((timelineRoomId) =>
-			messageEventEmitter.emit({ timelineRoomId })
-		);
+		messageEventEmitter.emit({
+			refreshMatrixRoomIds: incomingRefreshRoomIds
+		});
 	}, [incomingRefreshRoomIds]);
 
 	return null;

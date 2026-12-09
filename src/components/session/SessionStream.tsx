@@ -427,6 +427,15 @@ export const SessionStream = ({
 	);
 	const isMatrixSession = resolvedChatSession.isMatrixSession;
 	const matrixRoomId = resolvedChatSession.matrixRoomId || '';
+	// The Matrix rooms this stream reads: the chat and, for members, its
+	// supervision and team rooms.
+	const streamRoomIds = useMemo(
+		() =>
+			[matrixRoomId, supervisionRoomId, teamRoomId].filter(
+				Boolean
+			) as string[],
+		[matrixRoomId, supervisionRoomId, teamRoomId]
+	);
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
@@ -1005,11 +1014,7 @@ export const SessionStream = ({
 
 		// ADR-008: listen on the client room AND (for members) the supervision
 		// side room, so newly-sent asides appear live for authorized viewers.
-		const watchedRoomIds = [
-			clientRoomId,
-			supervisionRoomId,
-			teamRoomId
-		].filter(Boolean) as string[];
+		const watchedRoomIds = streamRoomIds;
 		const initialHydrationKey = `${matrixClientGeneration}:${watchedRoomIds.join('|')}`;
 
 		let retryTimer: number | null = null;
@@ -1227,8 +1232,7 @@ export const SessionStream = ({
 		// also re-attaches listeners when token refresh replaces the SDK client.
 	}, [
 		resolvedChatSession,
-		supervisionRoomId,
-		teamRoomId,
+		streamRoomIds,
 		fetchSessionMessages,
 		matrixRoomId,
 		matrixClientService,
@@ -1476,11 +1480,11 @@ export const SessionStream = ({
 		const handleLiveMessageEvent = ({
 			roomId,
 			sessionId,
-			timelineRoomId
+			refreshMatrixRoomIds
 		}: {
 			roomId?: string;
 			sessionId?: number;
-			timelineRoomId?: string;
+			refreshMatrixRoomIds?: string[];
 		}) => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
@@ -1488,15 +1492,10 @@ export const SessionStream = ({
 			const activeRid = activeSession.rid || '';
 			const activeSessionId = activeSession.item?.id;
 
-			// #2862: a deferred refresh names its room; it reloads this stream
-			// only for a room the stream reads (main, supervision, team).
-			const belongsToActiveSession = timelineRoomId
-				? [
-						activeMatrixRoomId,
-						activeRid,
-						supervisionRoomId,
-						teamRoomId
-					].includes(timelineRoomId)
+			// #2862: a deferred refresh names the rooms that received messages;
+			// it reloads this stream only when the stream reads one of them.
+			const belongsToActiveSession = refreshMatrixRoomIds
+				? refreshMatrixRoomIds.some((id) => streamRoomIds.includes(id))
 				: (roomId &&
 						(roomId === activeMatrixRoomId ||
 							roomId === activeRid)) ||
@@ -1522,8 +1521,7 @@ export const SessionStream = ({
 		activeSession.rid,
 		activeSession.item?.id,
 		activeSession.item?.matrixRoomId,
-		supervisionRoomId,
-		teamRoomId,
+		streamRoomIds,
 		fetchSessionMessages
 	]);
 
