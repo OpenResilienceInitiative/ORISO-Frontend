@@ -62,6 +62,8 @@ it('moves focus to the picker that opened in place of the pressed switch', () =>
 	expect(document.activeElement).toBe(
 		screen.getByTestId('device-picker-microphone')
 	);
+	// The picker names itself; no group repeats its name around it.
+	expect(screen.queryByRole('group', { name: /^Mikrofon/ })).toBeNull();
 });
 
 it('keeps focus in the row when the opened kind has only one device to show', () => {

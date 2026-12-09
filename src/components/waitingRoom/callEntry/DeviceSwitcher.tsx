@@ -80,10 +80,13 @@ export const DeviceSwitcher = ({
 	   picker, or to the open kind when a single device leaves nothing to
 	   choose. */
 	const rowRef = useRef<HTMLFieldSetElement>(null);
-	const focusOpened = useRef(false);
+	/* The kind a switch press asked for: focus moves only when that kind is
+	   the one that opened, never on a later, unrelated change. */
+	const focusOpened = useRef<CallDeviceKind | null>(null);
 	useEffect(() => {
-		if (!focusOpened.current) return;
-		focusOpened.current = false;
+		const pressed = focusOpened.current;
+		focusOpened.current = null;
+		if (pressed !== openKind) return;
 		const opened = rowRef.current?.querySelector<HTMLElement>(
 			`[data-kind="${openKind}"]`
 		);
@@ -120,7 +123,7 @@ export const DeviceSwitcher = ({
 							key={kind}
 							data-kind={kind}
 							data-open={open || undefined}
-							{...(open
+							{...(open && list.length < 2
 								? {
 										'role': 'group',
 										'aria-label': `${kindLabels[kind]}: ${
@@ -132,6 +135,11 @@ export const DeviceSwitcher = ({
 							data-done={done[kind] || undefined}
 							sx={{
 								'position': 'relative',
+								'&:focus-visible': {
+									outline: `3px solid ${registrationMd3.outline}`,
+									outlineOffset: 2,
+									borderRadius: '22px'
+								},
 								'display': 'flex',
 								'minWidth': 0,
 								'flex': open ? '1 1 0' : `0 0 ${CLOSED}px`,
@@ -160,7 +168,7 @@ export const DeviceSwitcher = ({
 									}`}
 									aria-expanded={false}
 									onClick={() => {
-										focusOpened.current = true;
+										focusOpened.current = kind;
 										onActiveChange(kind);
 									}}
 									data-testid={`device-switch-${kind}`}
