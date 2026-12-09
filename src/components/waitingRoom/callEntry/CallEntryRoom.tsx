@@ -633,16 +633,8 @@ export const CallEntryRoom = ({
 					) : undefined
 				}
 			>
-				{/* The closed gate lets clicks through (pointer-events: none), so
-				    a press lands here and points at what is missing. */}
 				<Box
 					sx={{ width: '100%' }}
-					onClick={() => {
-						if (ready || joining || waiting) return;
-						setGatePressed(true);
-						if (accountMissing)
-							setSuggestPresses((presses) => presses + 1);
-					}}
 					data-cy-progress={Math.round(
 						(doneCount / conditions.length) * 100
 					)}
@@ -665,6 +657,21 @@ export const CallEntryRoom = ({
 								: (doneCount / conditions.length) * 100
 						}
 						beforeEnter={mayJoin}
+						/* A press on the closed gate, by click or key, points
+						   at what is missing (#2842 review). Waiting or
+						   entering, there is nothing to point at: the gate is
+						   simply shut. */
+						onClosedPress={
+							ready || joining || waiting
+								? undefined
+								: () => {
+										setGatePressed(true);
+										if (accountMissing)
+											setSuggestPresses(
+												(presses) => presses + 1
+											);
+									}
+						}
 						onEnter={() =>
 							onJoin?.({
 								username,

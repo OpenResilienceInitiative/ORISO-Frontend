@@ -31,12 +31,14 @@ vi.mock('../WaitingRoomBar', () => ({
 vi.mock('../../app/registrationLoader/HandoverGateButton', () => ({
 	HandoverGateButton: ({
 		state,
-		status
+		status,
+		onClosedPress
 	}: {
 		state: string;
 		status: string;
+		onClosedPress?: () => void;
 	}) => (
-		<span data-testid="gate" data-state={state}>
+		<span data-testid="gate" data-state={state} onClick={onClosedPress}>
 			{status}
 		</span>
 	)

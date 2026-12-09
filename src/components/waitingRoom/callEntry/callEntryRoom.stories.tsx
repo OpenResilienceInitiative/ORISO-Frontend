@@ -250,8 +250,7 @@ export const VideoPasswordMissing: Story = {
 		// what is missing (Frank, 2026-12-08).
 		const all = () => canvas.getByRole('button', { name: 'Alle 3' });
 		await expect(all()).not.toHaveAttribute('data-attention');
-		// The closed gate lets the press through to its wrapper.
-		await userEvent.click(gate(canvasElement).parentElement!);
+		await userEvent.click(gate(canvasElement));
 		await expect(all()).toHaveAttribute('data-attention', 'true');
 		await userEvent.type(
 			canvasElement.querySelector<HTMLInputElement>(
@@ -536,9 +535,12 @@ export const VideoPhoneGatePointsAtAllThree: Story = {
 	play: async ({ canvasElement, canvas }) => {
 		// Frank, 2026-12-08: a press on the closed gate pulses "Alle 3",
 		// the one tap that fills User-ID and password, and brings it into
-		// view; after that tap the gate turns red.
+		// view. The keyboard gets the same (#2842 review): the closed gate
+		// stays focusable and Enter points at "Alle 3" too.
 		await expectWaitingRoomLayout(canvasElement);
-		await userEvent.click(gate(canvasElement).parentElement!);
+		gate(canvasElement).focus();
+		await expect(gate(canvasElement)).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
 		const all = canvas.getByRole('button', { name: 'Alle 3' });
 		await expect(all).toHaveAttribute('data-attention', 'true');
 		const box = all.getBoundingClientRect();
