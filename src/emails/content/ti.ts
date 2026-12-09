@@ -134,22 +134,11 @@ export const ti: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'ቆጸራኹም ኣብ {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}፣ {{appointmentTime}} – {{appointmentType}}።',
+		subject: 'ቆጸራኹም ተረጋጊጹ ኣሎ',
+		preheader: 'ዕለት፣ ሰዓትን ቦታን ድሕሪ ምእታው ክትርእዩ ኢኹም።',
 		headline: 'ቆጸራኹም ተረጋጊጹ ኣሎ',
-		paragraphs: ['ቆጸራኹም መዝጊብናዮ ኣለና። ዘድሊ ምድላው የብልኩምን – ከምዘለኹም ምጹ።'],
-		panel: [
-			{ label: 'ዕለት', value: '{{appointmentDate}}' },
-			{ label: 'ሰዓት', value: '{{appointmentTime}}' },
-			{ label: 'ዓይነት', value: '{{appointmentType}}' },
-			{ label: 'ቦታ', value: '{{locationName}}<br>{{locationAddress}}' }
-		],
+		paragraphs: ['ቆጸራኹም መዝጊብናዮ ኣለና። ዕለት፣ ሰዓትን ቦታን ድሕሪ ምእታው ክትርእዩ ኢኹም።'],
 		cta: { label: 'ቆጸራ ተመልከቱ', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'ነቲ ኣድራሻ ኣብ ካርታ ክፈትዎ',
-			href: '{{mapUrl}}'
-		},
 		footnote: 'ቅድሚ 24 ሰዓታት መዘኻኸሪ ይመጸኩም። ኣብ ዝኾነ እዋን ክትስርዝዎ ትኽእሉ።',
 		assurance,
 		footer
@@ -545,7 +534,7 @@ export const ti: Record<EmailId, EmailContent> = {
 		preheader: '{{proposerName}} ንሓደ ካብ ቆጸራታትኩም ሓድሽ ግዜ የቕርብ ኣሎ።',
 		headline: 'ሓሳብ ምቕያር ግዜ ቆጸራ',
 		paragraphs: [
-			'{{proposerName}} ቆጸራኹም ካብ {{currentDate}} ሰዓት {{currentTime}} ናብ {{proposedDate}} ሰዓት {{proposedTime}} ክቕየር ሓሳብ የቕርብ ኣሎ።',
+			'{{proposerName}} ንሓደ ካብ ቆጸራታትኩም ክቕየር ሓሳብ የቕርብ ኣሎ። ነቲ ዘሎን ዝቐረበን ግዜ ድሕሪ ምእታው ኣብ ካላንደርኩም ክትርእይዎ ኢኹም።',
 			'ነዚ ሓሳብ ኣብ ካላንደርኩም ክትቕበልዎ ወይ ክትነጽግዎ ትኽእሉ ኢኹም። ክሳብ ሽዑ ቆጸራ ኣብ ቦታኡ ይጸንሕ።'
 		],
 		cta: { label: 'ኣብ ካላንደር ርኣዩ', href: '{{calendarUrl}}' },

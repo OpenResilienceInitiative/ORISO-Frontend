@@ -358,6 +358,16 @@
 			"reveal": "Afficher l'image",
 			"blocked": "Bloquée par le contrôle de sécurité",
 			"error": "Contrôle de sécurité impossible – le fichier reste bloqué"
+		},
+		"viewer": {
+			"open": "Ouvrir {{name}} en plein écran",
+			"close": "Fermer le plein écran",
+			"previous": "Image précédente",
+			"next": "Image suivante",
+			"position": "Image {{current}} sur {{total}}",
+			"zoomIn": "Agrandir",
+			"zoomOut": "Réduire",
+			"unavailable": "Cette image n’est plus disponible."
 		}
 	},
 	"banner": {
@@ -2806,7 +2816,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Rendez-vous annulé",
-				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation.",
+				"withTime": {
+					"text": "Votre rendez-vous du {{appointmentDate}} à {{appointmentTime}} a été annulé, car la personne qui vous accompagne est absente à ce moment-là. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Rendez-vous annulés pendant votre absence",

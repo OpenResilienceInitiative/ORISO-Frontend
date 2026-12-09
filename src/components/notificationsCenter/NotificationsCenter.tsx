@@ -115,6 +115,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
+import { useAppointmentStarts } from './useAppointmentStarts';
 import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
@@ -309,6 +310,9 @@ export const NotificationsCenter = () => {
 		onPreviewChange: handlePreviewChange,
 		visiblePreview
 	} = useActivityPreviewHydration(notificationFeed);
+	// ORISO-UserService#1874: appointment times are not in the plaintext feed;
+	// the cards that need one load it through the appointment endpoint.
+	const appointmentStart = useAppointmentStarts(notificationFeed);
 	const pendingConsentDecisions = useRef<TimelineConsentDecisions>(new Map());
 	const [cardMenuAnchor, setCardMenuAnchor] = useState<HTMLElement | null>(
 		null
@@ -551,7 +555,8 @@ export const NotificationsCenter = () => {
 				const { title, text } = describeActivityEvent(
 					item,
 					translate,
-					i18n.language
+					i18n.language,
+					appointmentStart(item)
 				);
 				return `${title} ${visiblePreview(item.id)?.text || text}`;
 			}
@@ -567,7 +572,8 @@ export const NotificationsCenter = () => {
 		mentionsOnly,
 		translate,
 		i18n.language,
-		visiblePreview
+		visiblePreview,
+		appointmentStart
 	]);
 
 	// #1888: selection, #845 auto-read and "next unread" in one hook.
@@ -635,10 +641,11 @@ export const NotificationsCenter = () => {
 				? describeActivityEvent(
 						selectedNotification,
 						translate,
-						i18n.language
+						i18n.language,
+						appointmentStart(selectedNotification)
 					)
 				: null,
-		[selectedNotification, translate, i18n.language]
+		[selectedNotification, translate, i18n.language, appointmentStart]
 	);
 	const {
 		linksToStatusPage: selectedLinksToStatusPage,
@@ -1265,7 +1272,8 @@ export const NotificationsCenter = () => {
 								describeActivityEvent(
 									item,
 									translate,
-									i18n.language
+									i18n.language,
+									appointmentStart(item)
 								);
 							const hydratedPreview = visiblePreview(item.id);
 							const visibleText = hydratedPreview?.text || text;
