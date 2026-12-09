@@ -69,6 +69,8 @@ const ConversationKnocks = ({
 		decline,
 		admitAll,
 		mute,
+		messageAllowed,
+		emergencyAllowed,
 		declinePreference,
 		blockSupported
 	} = useCallKnocks({
@@ -77,6 +79,8 @@ const ConversationKnocks = ({
 		transport,
 		account,
 		sendDeclineMessage,
+		/* Knocks from a Direkteinladung come from advice seekers. */
+		adviceSeekers: true,
 		...(playSound ? { playSound } : {})
 	});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
@@ -103,8 +107,11 @@ const ConversationKnocks = ({
 			/* B14 (Frank, 8 Dec 2026): mute, then decline with a message and
 			   "Störungen verhindern". */
 			onMute={mute}
-			declinePreference={declinePreference}
+			/* Several people knocking, or a shared conversation: a plain
+			   decline (review, 9 Dec 2026). */
+			declinePreference={messageAllowed ? declinePreference : undefined}
 			blockSupported={blockSupported}
+			emergencyNote={emergencyAllowed}
 			onAdmitAll={() => startThen('all', () => admitAll())}
 		/>
 	);

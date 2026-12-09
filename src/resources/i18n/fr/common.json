@@ -8395,9 +8395,8 @@
 		"leaveMessage": "Laisser un message",
 		"blocked": {
 			"title": "Votre conseiller n’est pas joignable avant {{time}}",
-			"description": "Il vous répondra dans le chat."
+			"description": "Vous pouvez lui laisser un message."
 		},
-		"hostMessage": "Message de votre conseiller",
 		"devices": {
 			"camera": "Caméra",
 			"microphone": "Micro",

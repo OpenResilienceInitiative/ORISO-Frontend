@@ -135,6 +135,18 @@ const read = (now: number): Map<string, number> => {
 export const signedInAccount = (): string | null =>
 	getMatrixClientService()?.getClient?.()?.getUserId?.() ?? null;
 
+/** Stores `memory`; when storage is blocked the in-memory copy still covers this page. */
+const write = (): void => {
+	try {
+		window.sessionStorage.setItem(
+			KEY,
+			[...memory].map(([key, until]) => `${until} ${key}`).join('\n')
+		);
+	} catch {
+		// Storage blocked.
+	}
+};
+
 /** This account blocked knocks in conversation `sessionId` until `untilMs`. */
 export const rememberKnockBlock = (
 	account: string | null | undefined,
@@ -144,14 +156,7 @@ export const rememberKnockBlock = (
 ): void => {
 	if (!account || sessionId === null || sessionId === undefined) return;
 	memory = read(now).set(keyOf(account, sessionId), untilMs);
-	try {
-		window.sessionStorage.setItem(
-			KEY,
-			[...memory].map(([key, until]) => `${until} ${key}`).join('\n')
-		);
-	} catch {
-		// Storage blocked: the in-memory copy still covers this page.
-	}
+	write();
 };
 
 /** Until when knocks in `sessionId` are blocked for this account, or `null`. */
@@ -173,14 +178,7 @@ export const liftKnockBlock = (
 	if (!account || sessionId === null || sessionId === undefined) return;
 	memory = read(now);
 	memory.delete(keyOf(account, sessionId));
-	try {
-		window.sessionStorage.setItem(
-			KEY,
-			[...memory].map(([key, until]) => `${until} ${key}`).join('\n')
-		);
-	} catch {
-		// Storage blocked: the in-memory copy still covers this page.
-	}
+	write();
 };
 
 /** Tests and sign-out. */
@@ -261,3 +259,14 @@ export const rememberDeclinePreference = (
 		// Storage blocked: next time starts empty.
 	}
 };
+
+/**
+ * B14 review (9 Dec 2026): a message, the emergency note and a quiet time
+ * only when exactly one person knocks in a conversation of their own. The
+ * block and the message belong to the conversation, so in a shared
+ * appointment conversation (#2252) or with several people knocking they
+ * would reach, or silence, somebody else. There a decline stays plain.
+ */
+export const canDeclineWithMessage = (
+	knocks: ReadonlyArray<{ appointmentConversation?: boolean | null }>
+): boolean => knocks.length === 1 && !knocks[0].appointmentConversation;

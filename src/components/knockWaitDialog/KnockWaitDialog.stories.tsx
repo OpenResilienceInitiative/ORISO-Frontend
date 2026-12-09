@@ -699,13 +699,12 @@ export const CallWaitingSwipeDownPhone: Story = {
  * knock again until then — only the message is left, and it is offered.
  */
 export const CallBlockedLeaveMessage: Story = {
-	name: "Call · blocked until 14:30, with the counsellor's message (B14)",
+	name: 'Call · blocked until 14:30 (B14)',
 	globals: desktop1440Globals,
 	args: {
 		...call,
 		initialPhase: 'declined',
 		blockedUntil: '14:30',
-		hostMessage: 'Bin in 10 Minuten wieder da, schreiben Sie mir gern.',
 		onLeaveMessage: fn()
 	},
 	play: async ({ canvasElement, args }) => {
@@ -715,9 +714,8 @@ export const CallBlockedLeaveMessage: Story = {
 				name: 'Ihre Beratung ist bis 14:30 Uhr nicht erreichbar'
 			})
 		);
-		const quote = p.getByTestId('knock-wait-host-message');
-		await expectVisible(quote);
-		await expect(quote).toHaveTextContent('Bin in 10 Minuten wieder da');
+		// No promise of an answer the counsellor may never send (review).
+		await expect(p.queryByText(/antwortet Ihnen/)).toBeNull();
 		// No knocking again while blocked.
 		await expect(p.queryByTestId('knock-wait-again')).toBeNull();
 		const leave = await leaveMessageButton(canvasElement);
@@ -725,27 +723,6 @@ export const CallBlockedLeaveMessage: Story = {
 		await userEvent.click(leave);
 		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
 		await expect(args.onKnockAgain).not.toHaveBeenCalled();
-	}
-};
-
-export const CallDeclinedWithHostMessage: Story = {
-	name: "Call · declined with the counsellor's message, no block (B14)",
-	globals: desktop1440Globals,
-	args: {
-		...call,
-		initialPhase: 'declined',
-		hostMessage: 'Kann gerade nicht',
-		onLeaveMessage: fn()
-	},
-	play: async ({ canvasElement }) => {
-		const p = page(canvasElement);
-		await expectVisible(
-			await p.findByRole('heading', { name: 'Gerade geht es nicht' })
-		);
-		await expect(
-			p.getByTestId('knock-wait-host-message')
-		).toHaveTextContent('Kann gerade nicht');
-		await expect(p.getByTestId('knock-wait-again')).toBeEnabled();
 	}
 };
 

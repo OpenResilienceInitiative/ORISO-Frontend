@@ -8369,9 +8369,8 @@
 		"leaveMessage": "መልእኽቲ ግደፉ",
 		"blocked": {
 			"title": "ኣማኻሪኹም ክሳብ {{time}} ኣይርከብን እዩ",
-			"description": "ኣብ ቻት ክምልሰልኩም እዩ።"
+			"description": "መልእኽቲ ክትገድፉ ትኽእሉ ኢኹም።"
 		},
-		"hostMessage": "መልእኽቲ ኣማኻሪኹም",
 		"devices": {
 			"camera": "ካሜራ",
 			"microphone": "ማይክሮፎን",

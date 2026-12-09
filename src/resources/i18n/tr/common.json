@@ -8395,9 +8395,8 @@
 		"leaveMessage": "Mesaj bırak",
 		"blocked": {
 			"title": "Danışmanınıza {{time}} saatine kadar ulaşılamıyor",
-			"description": "Size sohbette yanıt verecek."
+			"description": "Bir mesaj bırakabilirsiniz."
 		},
-		"hostMessage": "Danışmanınızın mesajı",
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",

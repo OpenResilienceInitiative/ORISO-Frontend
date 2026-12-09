@@ -9,7 +9,8 @@ import {
 	useState
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, CircularProgress, useMediaQuery } from '@mui/material';
+import { CircularProgress, useMediaQuery } from '@mui/material';
+import { Button, BUTTON_TYPES } from '../button/Button';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
@@ -97,8 +98,6 @@ export interface KnockWaitDialogProps {
 	 * time ("14:30"). The refusal says so and offers no knocking again.
 	 */
 	blockedUntil?: string;
-	/** Call variant: the counsellor's short message from the refusal. */
-	hostMessage?: string;
 	/**
 	 * Call variant (B14): "Nachricht hinterlassen". Given, a refusal offers
 	 * it as the main button, and `messageOffer` offers it while waiting. The
@@ -149,8 +148,7 @@ export const KnockWaitDialog = ({
 	sheet,
 	messageOffer = null,
 	onLeaveMessage,
-	blockedUntil,
-	hostMessage
+	blockedUntil
 }: KnockWaitDialogProps) => {
 	const { t } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
@@ -221,16 +219,20 @@ export const KnockWaitDialog = ({
 				}
 			: null;
 	/* B14 (Frank, 8 Dec 2026): one clear button instead of a sentence. */
-	const offer = Boolean(leaveMessage && messageOffer);
-	const hostQuote =
-		isCall && hostMessage ? (
-			<figure
-				className="knockWaitDialog__hostMessage"
-				data-testid="knock-wait-host-message"
+	const leaveInstead =
+		leaveMessage && messageOffer && onLeaveMessage ? (
+			<Button
+				item={{
+					type: BUTTON_TYPES.SECONDARY,
+					label: t('knockWait.leaveMessageInstead')
+				}}
+				className="knockWaitDialog__leave"
+				customIcon={<ChatBubbleOutlineRoundedIcon aria-hidden />}
+				buttonHandle={onLeaveMessage}
+				testingAttribute="knock-wait-leave-message"
 			>
-				<figcaption>{t('knockWait.hostMessage')}</figcaption>
-				<blockquote>{hostMessage}</blockquote>
-			</figure>
+				{t('knockWait.leaveMessageInstead')}
+			</Button>
 		) : null;
 
 	let title: ReactNode;
@@ -250,6 +252,14 @@ export const KnockWaitDialog = ({
 			body = media ? <CallDeviceCheck {...media} /> : null;
 			if (knocking) {
 				announcement = t('knockWait.waiting.statusCall');
+				/* "Beitreten" on a call message: the offer from the first
+				   second, as on the link (FE#2904). */
+				body = (
+					<>
+						{body}
+						{leaveInstead}
+					</>
+				);
 				actions = [
 					{
 						label: t('knockWait.waiting.cancel'),
@@ -351,19 +361,7 @@ export const KnockWaitDialog = ({
 				<>
 					{isCall && media && <CallDeviceCheck {...media} />}
 					<Status text={announcement} />
-					{offer && onLeaveMessage && (
-						<Button
-							variant="outlined"
-							className="knockWaitDialog__leave"
-							startIcon={
-								<ChatBubbleOutlineRoundedIcon aria-hidden />
-							}
-							onClick={onLeaveMessage}
-							data-testid="knock-wait-leave-message"
-						>
-							{t('knockWait.leaveMessageInstead')}
-						</Button>
-					)}
+					{leaveInstead}
 					{!isCall && openUntil && (
 						<p className="knockWaitDialog__quiet">
 							{t('knockWait.waiting.openUntil', {
@@ -400,7 +398,6 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
-			body = hostQuote;
 			if (leaveMessage && blockedUntil) {
 				/* B14: blocked for a while — only the message is left. */
 				title = t('knockWait.blocked.title', { time: blockedUntil });

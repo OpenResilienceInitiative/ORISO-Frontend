@@ -19,6 +19,12 @@ export interface CallKnock {
 	decidedAt?: string | null;
 	/** The avatar the person picked (animal id), as in the chat. #2237 */
 	avatarId?: string | null;
+	/**
+	 * #2252: a conversation shared by everybody who opened the invitation
+	 * (proposed in ORISO-UserService#1891; absent today, so treated as
+	 * not shared unless several people knock).
+	 */
+	appointmentConversation?: boolean | null;
 }
 
 /**

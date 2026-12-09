@@ -8,8 +8,7 @@ import {
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
 import { clockTime } from '../call/knockFallback/knockFallback';
-import { UserDataContext } from '../../globalState/context/UserDataContext';
-import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
+import { useLeaveMessageGate } from '../temporaryAccount/KeepAccountEntry';
 import { KnockWaitDialog } from '../knockWaitDialog/KnockWaitDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useCallDeviceCheck } from '../waitingRoom/callEntry/useCallDeviceCheck';
@@ -263,18 +262,11 @@ export const DirectLinkKnock = ({
 	/* B14 (Frank, 8 Dec 2026): a message only with an account. A temporary
 	   guest keeps theirs first ("Konto behalten"), then writes; one who may
 	   not keep it is not offered the message. */
-	const temporary = Boolean(
-		useContext(UserDataContext)?.userData?.temporaryAccount
+	const keep = useLeaveMessageGate(
+		state.leaveMessage,
+		t('knockWait.keepAccountReason')
 	);
-	const keep = useKeepAccountDialog({
-		reason: t('knockWait.keepAccountReason'),
-		onKeptAndClosed: state.leaveMessage
-	});
-	const leaveMessage = !temporary
-		? state.leaveMessage
-		: keep.available
-			? keep.openDialog
-			: undefined;
+	const leaveMessage = keep.leaveMessage;
 	const device = useCallDeviceCheck(modalityOf(knock), {
 		mediaDevices: deps.mediaDevices
 	});

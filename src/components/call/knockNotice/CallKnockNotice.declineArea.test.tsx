@@ -48,6 +48,7 @@ const setup = (
 			onMute={onMute}
 			onNudge={onNudge}
 			declinePreference={declinePreference}
+			emergencyNote
 			blockSupported={blockSupported}
 		/>
 	);
@@ -194,5 +195,24 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 		setup([person()], undefined, true);
 		await userEvent.click(screen.getByTestId('call-knock-decline'));
 		expect(screen.getByText('calls.knock.quietHint')).toBeTruthy();
+	});
+
+	it('offers the emergency note only towards advice seekers', async () => {
+		cleanup();
+		render(
+			<CallKnockNotice
+				people={[person()]}
+				nowMs={NOW}
+				onAdmit={vi.fn()}
+				onAdmitAll={vi.fn()}
+				onDecline={vi.fn()}
+				onNudge={vi.fn()}
+				declinePreference={{ message: '', choice: 0, emergency: true }}
+			/>
+		);
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(
+			screen.queryByRole('checkbox', { name: 'calls.knock.emergency' })
+		).toBeNull();
 	});
 });

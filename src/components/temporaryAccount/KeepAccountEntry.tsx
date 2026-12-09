@@ -78,6 +78,27 @@ export const useKeepAccountDialog = ({
 	return { available, openDialog: () => setOpen(true), dialog };
 };
 
+/**
+ * B14 (Frank, 8 Dec 2026): "Nachricht hinterlassen" only with an account.
+ * A temporary guest keeps theirs first ("Konto behalten", with the reason),
+ * then `leave` runs; one who may not keep it gets no offer (`undefined`).
+ * Shared by every place that knocks, so no path skips the gate.
+ */
+export const useLeaveMessageGate = (
+	leave: (() => void) | undefined,
+	reason: string
+) => {
+	const userData = useContext(UserDataContext)?.userData;
+	const keep = useKeepAccountDialog({ reason, onKeptAndClosed: leave });
+	const leaveMessage =
+		!leave || !userData?.temporaryAccount
+			? leave
+			: keep.available
+				? keep.openDialog
+				: undefined;
+	return { leaveMessage, dialog: keep.dialog };
+};
+
 /** The profile card: what keeping means, and the button that opens the dialog. */
 export const KeepAccountEntry = () => {
 	const { t } = useTranslation();

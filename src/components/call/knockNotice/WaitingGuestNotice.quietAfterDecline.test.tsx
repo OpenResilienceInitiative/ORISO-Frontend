@@ -39,9 +39,9 @@ const { WaitingGuestNotice } = await import('./WaitingGuestNoticeHost');
 const { createFakeCallKnockTransport } = await import(
 	'./fakeCallKnockTransport'
 );
-const { forgetKnockBlocks, readDeclinePreference } = await import(
-	'../knockFallback/knockFallback'
-);
+const { forgetKnockBlocks, readDeclinePreference, rememberKnockBlock } =
+	await import('../knockFallback/knockFallback');
+const { appSnackbarStack } = await import('../../m3Snackbar/snackbarStack');
 
 const COUNSELLOR = '@berater:oriso';
 
@@ -56,14 +56,16 @@ afterEach(cleanup);
 const knock = (
 	id: number,
 	sessionId: number,
-	requestedAt = new Date().toISOString()
+	requestedAt = new Date().toISOString(),
+	extra: Partial<CallKnock> = {}
 ): CallKnock => ({
 	id,
 	sessionId,
 	displayName: 'giraffe_alva_3914',
 	status: 'PENDING',
 	medium: 'VIDEO',
-	requestedAt
+	requestedAt,
+	...extra
 });
 
 const conversation = (sessionId: number): WaitingConversation => ({
@@ -227,5 +229,85 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 		const without = setup([knock(90, 295)], [conversation(295)], false);
 		await decline(without.transport, 'decline:90', { more: 1 });
 		expect(without.transport.blocks).toEqual([]);
+	});
+
+	it('two people knocking in one conversation: "Ablehnen" is plain, no message, no block (review, 9 Dec 2026)', async () => {
+		const { transport, sendDeclineMessage } = setup(
+			[knock(86, 294), knock(87, 294)],
+			[conversation(294)]
+		);
+		await screen.findByTestId('call-knock-notice');
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		await waitFor(() =>
+			expect(transport.decisions).toContain('decline:86')
+		);
+		expect(sendDeclineMessage).not.toHaveBeenCalled();
+		expect(readDeclinePreference(COUNSELLOR).choice).toBe(0);
+	});
+
+	it('a shared appointment conversation (#2252): "Ablehnen" is plain, so nobody else is silenced', async () => {
+		const { transport, playSound } = setup(
+			[
+				knock(86, 294, undefined, {
+					appointmentConversation: true
+				})
+			],
+			[conversation(294)]
+		);
+		await screen.findByTestId('call-knock-notice');
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		await waitFor(() =>
+			expect(transport.decisions).toContain('decline:86')
+		);
+
+		act(() => transport.setPending([knock(88, 294)]));
+		await screen.findByTestId('call-knock-notice');
+		expect(playSound).toHaveBeenCalledTimes(2);
+	});
+
+	it('a message that could not be sent is reported; the refusal stands', async () => {
+		const enqueue = vi.spyOn(appSnackbarStack, 'enqueue');
+		const { transport, sendDeclineMessage } = setup(
+			[knock(86, 294)],
+			[conversation(294)]
+		);
+		sendDeclineMessage.mockRejectedValueOnce(new Error('offline'));
+		await decline(transport, 'decline:86', { message: 'Bin gleich da' });
+		await waitFor(() =>
+			expect(enqueue).toHaveBeenCalledWith(
+				expect.objectContaining({
+					announcement: 'groupChat.joinRequest.failed'
+				})
+			)
+		);
+		enqueue.mockRestore();
+	});
+
+	it('"Ton aus" pressed again brings the sound back', async () => {
+		setup([knock(86, 294)], [conversation(294)]);
+		const mute = await screen.findByTestId('call-knock-mute');
+		await userEvent.click(mute);
+		await userEvent.click(mute);
+		expect(
+			screen.getByTestId('call-knock-mute').getAttribute('aria-pressed')
+		).toBe('false');
+	});
+
+	it('"stumm bis" goes away by itself once the block has ended', async () => {
+		rememberKnockBlock(COUNSELLOR, 294, Date.now() + 300);
+		setup([knock(86, 294)], [conversation(294)]);
+		await screen.findByTestId('call-knock-notice');
+		expect(screen.getByTestId('call-knock-waiting').textContent).toMatch(
+			/^calls\.knock\.blockedUntil/
+		);
+		await waitFor(
+			() =>
+				expect(
+					screen.getByTestId('call-knock-waiting').textContent
+				).not.toMatch(/^calls\.knock\.blockedUntil/),
+			{ timeout: 2000 }
+		);
 	});
 });

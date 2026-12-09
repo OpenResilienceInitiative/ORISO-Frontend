@@ -1,15 +1,7 @@
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { keyframes } from '@emotion/react';
-import {
-	Box,
-	Button,
-	Checkbox,
-	FormControlLabel,
-	IconButton,
-	TextField,
-	Typography
-} from '@mui/material';
+import { Box, Button, IconButton, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -22,6 +14,8 @@ import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { playKnockTone } from '../../../utils/knockTone';
 import { OptionStepper } from '../../optionStepper/OptionStepper';
+import { M3Checkbox } from '../../M3Checkbox';
+import { OrisoTextField } from '../../form/OrisoTextField';
 import {
 	DeclinePreference,
 	QUIET_CHOICES,
@@ -71,6 +65,11 @@ export interface CallKnockNoticeProps {
 	 * and the hint says so.
 	 */
 	blockSupported?: boolean;
+	/**
+	 * The people knocking are advice seekers: the area offers the emergency
+	 * note (Frank, 8 Dec 2026). Never towards a colleague.
+	 */
+	emergencyNote?: boolean;
 	/** Fixed clock (Storybook, tests); otherwise the notice ticks itself. */
 	nowMs?: number;
 	/** After a minute of waiting, once per person: a soft knock (#2237). */
@@ -222,7 +221,8 @@ export const CallKnockNotice = ({
 	onNudge = playKnockTone,
 	onMute,
 	declinePreference,
-	blockSupported = false
+	blockSupported = false,
+	emergencyNote = false
 }: CallKnockNoticeProps) => {
 	const { t } = useTranslation();
 	const reducedMotion = usePrefersReducedMotion();
@@ -535,7 +535,7 @@ export const CallKnockNotice = ({
 						minWidth: 0
 					}}
 				>
-					<TextField
+					<OrisoTextField
 						label={t('calls.knock.messageLabel')}
 						placeholder={t('calls.knock.messagePlaceholder')}
 						value={message}
@@ -548,23 +548,14 @@ export const CallKnockNotice = ({
 					/>
 					{/* Frank, 8 Dec 2026: never ticked by default; the last
 					    setting comes back. */}
-					<FormControlLabel
-						control={
-							<Checkbox
-								checked={emergency}
-								onChange={(event) =>
-									setEmergency(event.target.checked)
-								}
-								size="small"
-							/>
-						}
-						label={t('calls.knock.emergency')}
-						sx={{
-							'mt': -1,
-							'& .MuiFormControlLabel-label': { fontSize: 14 }
-						}}
-						data-testid="call-knock-emergency"
-					/>
+					{emergencyNote && (
+						<M3Checkbox
+							checked={emergency}
+							onChange={setEmergency}
+							label={t('calls.knock.emergency')}
+							dataCy="call-knock-emergency"
+						/>
+					)}
 					<OptionStepper<QuietChoice>
 						label={t('calls.knock.quietLabel')}
 						hint={
@@ -613,7 +604,7 @@ export const CallKnockNotice = ({
 								onDecline(current.id, {
 									message: message.trim(),
 									choice,
-									emergency
+									emergency: emergencyNote && emergency
 								});
 								setDeclining(null);
 							}, isBusy)}

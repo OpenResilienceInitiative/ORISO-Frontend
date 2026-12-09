@@ -1,0 +1,23 @@
+/* B14: "Anklopfen gesperrt bis 14:30 · Aufheben" — the list pill's shape
+   and the M3 roles, no colours of its own. */
+.knockBlockChip {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 0 4px 0 12px;
+	border: 1px solid var(--m3-outline-variant);
+	border-radius: $list-entry-pill-radius;
+	background: var(--m3-surface-container);
+	color: var(--m3-on-surface-variant);
+
+	&__icon {
+		width: 20px;
+		height: 20px;
+	}
+
+	&__text {
+		font-size: 14px;
+		line-height: 20px;
+	}
+}

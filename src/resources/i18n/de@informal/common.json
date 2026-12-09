@@ -3640,9 +3640,8 @@
 		},
 		"blocked": {
 			"title": "Deine Beratung ist bis {{time}} Uhr nicht erreichbar",
-			"description": "Sie antwortet dir im Chat."
+			"description": "Du kannst ihr eine Nachricht hinterlassen."
 		},
-		"hostMessage": "Nachricht deiner Beratung",
 		"keepAccountReason": "Eine Nachricht kannst du nur mit einem Konto hinterlassen – nur so liest du später auch die Antwort."
 	},
 	"furtherCounselling": {

@@ -8310,9 +8310,8 @@
 		"leaveMessage": "Leave a message",
 		"blocked": {
 			"title": "Your counsellor is not available until {{time}}",
-			"description": "They will reply in the chat."
+			"description": "You can leave them a message."
 		},
-		"hostMessage": "Message from your counsellor",
 		"devices": {
 			"camera": "Camera",
 			"microphone": "Microphone",

@@ -21,6 +21,7 @@ import {
 	httpCallKnockTransport
 } from './callKnockTransport';
 import {
+	canDeclineWithMessage,
 	clockTime,
 	DeclinePreference,
 	knockBlockedUntil,
@@ -71,6 +72,11 @@ export interface UseCallKnocksOptions {
 	account?: string | null;
 	/** Where the message from a refusal goes; default: the person's chat. */
 	sendDeclineMessage?: (knock: CallKnock, message: string) => Promise<void>;
+	/**
+	 * The people knocking are advice seekers (Direkteinladung): only then may
+	 * the emergency note go along (Frank, 8 Dec 2026).
+	 */
+	adviceSeekers?: boolean;
 }
 
 export interface CallKnocksState {
@@ -84,8 +90,15 @@ export interface CallKnocksState {
 	 */
 	decline: (knockId: number, decision?: DeclinePreference) => Promise<void>;
 	admitAll: () => Promise<void>;
-	/** B14: "Ton aus" for this knock. */
+	/** B14: "Ton aus" for this knock; pressed again, the sound is back. */
 	mute: (knockId: number) => void;
+	/**
+	 * B14: a message and a quiet time are offered — exactly one person
+	 * knocks, in a conversation of their own (`canDeclineWithMessage`).
+	 */
+	messageAllowed: boolean;
+	/** B14: the emergency note may go along (advice seekers only). */
+	emergencyAllowed: boolean;
 	/** B14: the last message and minutes, offered again. */
 	declinePreference: DeclinePreference;
 	/** B14: the server keeps the block (else the minutes only keep it silent). */
@@ -106,7 +119,8 @@ export const useCallKnocks = ({
 	playSound = playKnockSound,
 	snackbarStack = appSnackbarStack,
 	account = null,
-	sendDeclineMessage = sendDeclineMessageToChat
+	sendDeclineMessage = sendDeclineMessageToChat,
+	adviceSeekers = false
 }: UseCallKnocksOptions): CallKnocksState => {
 	const { t } = useTranslation();
 	const [knocks, setKnocks] = useState<CallKnock[]>([]);
@@ -144,9 +158,8 @@ export const useCallKnocks = ({
 		const current = scopeRef.current;
 		if (!enabled || !current) return undefined;
 		return transport.watchPending(current, (next) => {
-			const arrived = next.filter((k) =>
-				newKnockIds(known.current, next).includes(k.id)
-			);
+			const fresh = new Set(newKnockIds(known.current, next));
+			const arrived = next.filter((k) => fresh.has(k.id));
 			// B14: somebody knocking again right after "Ablehnen" does not ring.
 			const silent = arrived.map((k) => blockedUntil(k) !== null);
 			silent.forEach((blocked) =>
@@ -211,9 +224,14 @@ export const useCallKnocks = ({
 			const knock = knocksRef.current.find((k) => k.id === knockId);
 			return decide(knockId, async () => {
 				const now = Date.now();
-				const until = decision
-					? quietUntil(decision.choice, now)
-					: null;
+				/* Review (9 Dec 2026): with several people knocking, or in a
+				   shared conversation, the block and the message would reach
+				   somebody else — then a decline stays plain. */
+				const allowed =
+					decision && canDeclineWithMessage(knocksRef.current)
+						? decision
+						: undefined;
+				const until = allowed ? quietUntil(allowed.choice, now) : null;
 				/* The block goes to the server only where it can keep one
 				   (UserService, B14); this device keeps it either way. */
 				await transport.decline(
@@ -222,35 +240,51 @@ export const useCallKnocks = ({
 						? { blockedUntil: new Date(until).toISOString() }
 						: undefined
 				);
-				if (!decision || !knock) return;
+				if (!allowed || !knock) return;
 				if (until !== null)
 					rememberKnockBlock(who(), knock.sessionId, until, now);
-				rememberDeclinePreference(who(), decision);
-				setDeclinePreference(decision);
+				rememberDeclinePreference(who(), allowed);
+				setDeclinePreference(allowed);
 				/* Frank, 8 Dec 2026: the emergency numbers go along when the
 				   box is ticked, in the first answer's words. */
 				const text = [
-					decision.message,
-					decision.emergency
+					allowed.message,
+					allowed.emergency && adviceSeekers
 						? t('erstantwort.emergencyNumbers.body')
 						: ''
 				]
 					.filter(Boolean)
 					.join('\n\n');
 				if (text)
-					// A failed send must not undo the refusal; the text stays
-					// offered for next time.
-					await sendRef.current(knock, text).catch(() => undefined);
+					// A failed send does not undo the refusal, but the
+					// counsellor must know the person did not get it; the
+					// text stays offered for next time.
+					await sendRef.current(knock, text).catch(() => failed());
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
-		[decide, transport, t]
+		[decide, transport, t, failed, adviceSeekers]
 	);
 	const mute = useCallback(
 		(knockId: number) =>
-			setMuted((current) => new Set(current).add(knockId)),
+			setMuted((current) => {
+				const next = new Set(current);
+				if (!next.delete(knockId)) next.add(knockId);
+				return next;
+			}),
 		[]
 	);
+	/* Re-render when the earliest block ends, so "stumm bis" goes away. */
+	const [tick, setTick] = useState(0);
+	useEffect(() => {
+		const ends = knocks
+			.map((k) => blockedUntil(k))
+			.filter((until): until is number => until !== null);
+		if (ends.length === 0) return undefined;
+		const wait = Math.max(0, Math.min(...ends) - Date.now()) + 50;
+		const timer = window.setTimeout(() => setTick((n) => n + 1), wait);
+		return () => window.clearTimeout(timer);
+	});
 	const admitAll = useCallback(async () => {
 		const current = scopeRef.current;
 		// No scope, no "admit all": the server would refuse it (400) anyway.
@@ -270,7 +304,9 @@ export const useCallKnocks = ({
 				blockedUntil: ((until) =>
 					until === null ? null : clockTime(until))(blockedUntil(k))
 			})),
-		[knocks, muted, blockedUntil]
+		// `tick`: a block that just ended no longer shows "stumm bis".
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[knocks, muted, blockedUntil, tick]
 	);
 
 	return {
@@ -280,6 +316,8 @@ export const useCallKnocks = ({
 		decline,
 		admitAll,
 		mute,
+		messageAllowed: canDeclineWithMessage(knocks),
+		emergencyAllowed: adviceSeekers,
 		declinePreference,
 		blockSupported: Boolean(transport.supportsBlock)
 	};

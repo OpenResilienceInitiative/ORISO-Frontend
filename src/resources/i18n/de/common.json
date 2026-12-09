@@ -8385,9 +8385,8 @@
 		"leaveMessage": "Nachricht hinterlassen",
 		"blocked": {
 			"title": "Ihre Beratung ist bis {{time}} Uhr nicht erreichbar",
-			"description": "Sie antwortet Ihnen im Chat."
+			"description": "Sie können ihr eine Nachricht hinterlassen."
 		},
-		"hostMessage": "Nachricht Ihrer Beratung",
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",

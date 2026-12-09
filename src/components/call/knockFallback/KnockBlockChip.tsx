@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Button, Typography } from '@mui/material';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffOutlined';
+import { Button, BUTTON_TYPES } from '../../button/Button';
+import './knockBlockChip.styles.scss';
 
 export interface KnockBlockChipProps {
 	/** When the block ends, as the counsellor's clock shows it ("14:30"). */
@@ -24,42 +25,22 @@ export const KnockBlockChip = ({
 }: KnockBlockChipProps) => {
 	const { t } = useTranslation();
 	return (
-		<Box
-			data-testid="knock-block-chip"
-			sx={{
-				display: 'inline-flex',
-				alignItems: 'center',
-				flexWrap: 'wrap',
-				gap: 0.5,
-				pl: 1.5,
-				pr: 0.5,
-				borderRadius: '999px',
-				border: '1px solid var(--m3-outline-variant, #c4c7c7)',
-				backgroundColor: 'var(--m3-surface-container, #f3edec)',
-				color: 'var(--m3-on-surface-variant, #444748)'
-			}}
-		>
-			<VolumeOffIcon aria-hidden fontSize="small" />
-			<Typography
-				component="span"
-				sx={{ fontSize: 14, lineHeight: '20px' }}
-			>
+		<span className="knockBlockChip" data-testid="knock-block-chip">
+			<VolumeOffIcon aria-hidden className="knockBlockChip__icon" />
+			<span className="knockBlockChip__text">
 				{t('calls.knock.blockChip', { time: until })}
-			</Typography>
+			</span>
 			<Button
-				variant="text"
-				size="small"
-				onClick={onLift}
-				disabled={busy}
-				sx={{
-					textTransform: 'none',
-					color: 'var(--m3-primary, #a5000a)',
-					fontWeight: 500,
-					borderRadius: '999px'
+				item={{
+					type: BUTTON_TYPES.TERTIARY,
+					label: t('calls.knock.lift')
 				}}
+				className="knockBlockChip__lift"
+				buttonHandle={onLift}
+				disabled={busy}
 			>
 				{t('calls.knock.lift')}
 			</Button>
-		</Box>
+		</span>
 	);
 };

@@ -17,18 +17,10 @@
 		}
 	}
 
-	/* "Stattdessen Nachricht hinterlassen": the second way, plain to see. */
-	.knockWaitDialog__leave.MuiButton-root {
+	/* "Stattdessen Nachricht hinterlassen": the ORISO secondary button,
+	   centred under the status line. */
+	.knockWaitDialog__leave {
 		align-self: center;
-		min-height: 40px;
-		padding: 8px 20px;
-		border-color: var(--oriso-primary-text, #a5000a);
-		border-radius: 20px;
-		color: var(--oriso-primary-text, #a5000a);
-		font-size: 14px;
-		font-weight: 500;
-		letter-spacing: 0.1px;
-		text-transform: none;
 	}
 
 	.m3Dialog__body {
@@ -75,29 +67,6 @@
 			color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 			font-weight: 500;
 			text-decoration: underline;
-		}
-	}
-
-	/* B14: the counsellor's message from the refusal, quoted. */
-	.knockWaitDialog__hostMessage {
-		margin: 0;
-		padding: 12px 16px;
-		border-radius: 12px;
-		background: var(--m3-surface-container-highest, #e6e1e1);
-		color: var(--m3-on-surface, #1b1b1c);
-
-		figcaption {
-			color: var(--m3-on-surface-variant, #444748);
-			font-size: 12px;
-			line-height: 16px;
-		}
-
-		blockquote {
-			margin: 4px 0 0;
-			font-size: 14px;
-			letter-spacing: 0.25px;
-			line-height: 20px;
-			overflow-wrap: anywhere;
 		}
 	}
 

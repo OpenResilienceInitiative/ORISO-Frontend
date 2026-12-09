@@ -7,6 +7,7 @@ import {
 } from '../../../globalState';
 import { clockTime } from '../knockFallback/knockFallback';
 import { KnockWaitDialog } from '../../knockWaitDialog/KnockWaitDialog';
+import { useLeaveMessageGate } from '../../temporaryAccount/KeepAccountEntry';
 import { useCallDeviceCheck } from '../../waitingRoom/callEntry/useCallDeviceCheck';
 import type { CallModality } from '../../waitingRoom/callEntry/callEntryTypes';
 import {
@@ -357,6 +358,18 @@ export const CallPrejoinDialog = ({
 	const waiting = Boolean(knock) && (!phase || phase === 'waiting');
 	const shownPhase =
 		phase === 'admitted' || phase === 'declined' ? phase : 'ready';
+	/* B14: "Nachricht hinterlassen" — into the conversation this call
+	   message sits in; a temporary guest keeps the account first (same
+	   gate as the link, review 9 Dec 2026). */
+	const gate = useLeaveMessageGate(
+		knockState
+			? () => {
+					knockState.leaveMessage();
+					onClose();
+				}
+			: undefined,
+		t('knockWait.keepAccountReason')
+	);
 
 	return (
 		<>
@@ -398,18 +411,14 @@ export const CallPrejoinDialog = ({
 						? clockTime(knockState.blockedUntilMs)
 						: undefined
 				}
-				/* B14: a refusal offers "Nachricht hinterlassen" — into the
-				   conversation this call message sits in. */
-				onLeaveMessage={
-					knockState
-						? () => {
-								knockState.leaveMessage();
-								onClose();
-							}
-						: undefined
+				onLeaveMessage={gate.leaveMessage}
+				/* From the first second of waiting (FE#2904). */
+				messageOffer={
+					knockState?.messageOffer === 'waiting' ? 'waiting' : null
 				}
 				sheet={sheet}
 			/>
+			{gate.dialog}
 		</>
 	);
 };

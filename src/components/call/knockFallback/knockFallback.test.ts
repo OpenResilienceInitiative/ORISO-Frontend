@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
+	canDeclineWithMessage,
 	forgetKnockBlocks,
 	knockBlockedUntil,
 	liftKnockBlock,
@@ -153,5 +154,16 @@ describe("the counsellor's last decline is offered again next time", () => {
 			choice: 0,
 			emergency: false
 		});
+	});
+});
+
+describe('canDeclineWithMessage (review, 9 Dec 2026)', () => {
+	it('only for exactly one person knocking in a conversation of their own', () => {
+		expect(canDeclineWithMessage([{}])).toBe(true);
+		expect(canDeclineWithMessage([])).toBe(false);
+		expect(canDeclineWithMessage([{}, {}])).toBe(false);
+		expect(canDeclineWithMessage([{ appointmentConversation: true }])).toBe(
+			false
+		);
 	});
 });

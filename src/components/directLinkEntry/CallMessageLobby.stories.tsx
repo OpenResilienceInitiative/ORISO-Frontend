@@ -354,6 +354,31 @@ export const WaitThenLetIn: Story = {
 	}
 };
 
+/**
+ * B14 review (9 Dec 2026): on "Beitreten", as on the link, "Nachricht
+ * hinterlassen" is there from the first second of waiting, not only after
+ * a refusal. Pressing it stops waiting and leaves the person in the chat.
+ */
+export const WaitLeaveMessage: Story = {
+	name: '1b · … knocking → "Stattdessen Nachricht hinterlassen" from the first second (B14)',
+	globals: desktop1440Globals,
+	beforeEach: () => setUp({ api: { knockAnswers: ['PENDING'] } }),
+	play: async ({ canvasElement }) => {
+		const body = page(canvasElement);
+		await checkThenJoin(canvasElement);
+		await expectKnocking(canvasElement);
+		const leave = await body.findByRole('button', {
+			name: 'Stattdessen Nachricht hinterlassen'
+		});
+		await expectVisible(leave);
+		await userEvent.click(leave);
+		await waitFor(() =>
+			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
+		);
+		await expect(joinCalls()).toHaveLength(0);
+	}
+};
+
 export const WaitPhone: Story = {
 	name: '2 · Beitreten → check, then waiting, as a bottom sheet (phone 390)',
 	globals: phone390Globals,
