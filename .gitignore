@@ -109,6 +109,8 @@ _shots/
 !docs/agent-tasks/2026-10-16_call-v2-epic/**
 !docs/agent-tasks/2026-12-04_b9-no-orphan-devices/
 !docs/agent-tasks/2026-12-04_b9-no-orphan-devices/**
+!docs/agent-tasks/2026-12-09_testautomatisierung-demo-briefing/
+!docs/agent-tasks/2026-12-09_testautomatisierung-demo-briefing/**
 
 # Portable engineering-skill adapters; shared rules remain routed.
 !docs/agents/
