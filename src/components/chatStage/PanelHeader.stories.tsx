@@ -120,10 +120,12 @@ const THREAD_CHANNEL: SecondaryChannel = {
  */
 function Host({
 	children,
-	width = 480
+	width = 480,
+	height = 260
 }: {
 	children: React.ReactNode;
 	width?: number;
+	height?: number;
 }) {
 	return (
 		<div
@@ -138,7 +140,7 @@ function Host({
 			<div
 				className="sidePanel"
 				style={{
-					height: 260,
+					height,
 					borderRadius: 16,
 					overflow: 'hidden',
 					background: 'var(--m3-surface-container-lowest, #fff)'
@@ -563,10 +565,20 @@ export const SupervisionReasonOnly: Story = {
 	}
 };
 
-/** With other channels the reason sits above the channel list. */
+/**
+ * With other channels the reason sits above the channel list — in a side
+ * room of ordinary height (the default host is a short 260 px room).
+ */
 export const SupervisionReasonWithChannels: Story = {
 	name: 'Supervision reason — above the channel menu (FE#2843)',
 	args: { kindDetails: STANDING_REASON },
+	decorators: [
+		(Story) => (
+			<Host height={560}>
+				<Story />
+			</Host>
+		)
+	],
 	play: async ({ canvasElement }) => {
 		await userEvent.click(
 			canvasElement.querySelector<HTMLButtonElement>(
@@ -584,6 +596,44 @@ export const SupervisionReasonWithChannels: Story = {
 		await expect(
 			details!.getBoundingClientRect().bottom
 		).toBeLessThanOrEqual(menu.getBoundingClientRect().top);
+	}
+};
+
+/**
+ * A very short room (phone, keyboard open): one line of the reason no
+ * longer fits beside the channel list's reserved rows. The reason steps
+ * aside instead of running behind the composer with its text cut away
+ * (code review, PR #2847); the list stays whole and inside the room.
+ */
+export const SupervisionReasonShortRoom: Story = {
+	name: 'Supervision reason — short room: steps aside for the channel menu (FE#2843)',
+	args: { kindDetails: STANDING_REASON },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			canvasElement.querySelector<HTMLButtonElement>(
+				'[data-cy="panel-header-channel-options"]'
+			)!
+		);
+		const menu = await waitFor(() => {
+			const element =
+				canvasElement.querySelector<HTMLElement>('.channelMenu');
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		await expect(menu).toBeVisible();
+		await expect(
+			canvasElement.querySelector('[data-cy="panel-header-kind-details"]')
+		).toBeNull();
+		// No dangling description on the menu either.
+		await expect(
+			canvasElement.querySelector('[aria-describedby]')
+		).toBeNull();
+		const room = canvasElement
+			.querySelector<HTMLElement>('.sidePanel')!
+			.getBoundingClientRect();
+		await expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			room.bottom + 1
+		);
 	}
 };
 
