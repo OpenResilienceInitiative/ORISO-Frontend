@@ -295,7 +295,7 @@ describe('entry menu — head and actions, prototype v17 (#118, #119)', () => {
 		);
 		expect(
 			container.querySelector(
-				'.calendarMenu__head [data-testid="counsellor-avatar"]'
+				'.calendarMenu__head [data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
 			)
 		).not.toBeNull();
 	});
@@ -501,7 +501,9 @@ describe('people menu — colleagues with their own avatars (US#1849)', () => {
 		const row = (id: string) =>
 			container.querySelector(`[data-cy="calendar-people-${id}"]`)!;
 		expect(
-			row('kaya').querySelector('[data-testid="counsellor-avatar"]')
+			row('kaya').querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
 		).not.toBeNull();
 		const initials = row('demir').querySelector(
 			'.calendarPeopleMenu__avatar'

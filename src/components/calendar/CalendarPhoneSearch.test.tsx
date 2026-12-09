@@ -84,7 +84,9 @@ describe('CalendarPhoneSearch colleagues (US#1849)', () => {
 				`[data-cy="calendar-phone-search-person-colleague:${id}"]`
 			)!;
 		expect(
-			row('kaya').querySelector('[data-testid="counsellor-avatar"]')
+			row('kaya').querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
 		).not.toBeNull();
 		const initials = row('demir').querySelector('.calPhoneSearch__avatar')!;
 		expect(initials.className).toContain('calAvatar--counsellor');

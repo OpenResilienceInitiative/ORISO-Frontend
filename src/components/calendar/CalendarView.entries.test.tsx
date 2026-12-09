@@ -149,7 +149,9 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		);
 		await waitFor(() => expect(shown('kaya-1')).not.toBeNull());
 		expect(
-			shown('kaya-1')!.querySelector('[data-testid="counsellor-avatar"]')
+			shown('kaya-1')!.querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
 		).not.toBeNull();
 	});
 

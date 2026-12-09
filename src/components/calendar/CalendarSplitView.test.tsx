@@ -800,7 +800,7 @@ describe('CalendarSplitView — a colleague column shows their own avatar (US#18
 		);
 		expect(
 			container.querySelector(
-				'[data-cy="calendar-split-column-kaya"] .calendarSplit__head [data-testid="counsellor-avatar"]'
+				'[data-cy="calendar-split-column-kaya"] .calendarSplit__head [data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
 			)
 		).not.toBeNull();
 	});
