@@ -124,3 +124,59 @@ describe('PanelHeader — supervision reason in the pennant details', () => {
 		expect(pennant(container).disabled).toBe(true);
 	});
 });
+
+describe('PanelHeader — a late reason does not steal focus (code review, PR #2847)', () => {
+	it('focuses the header on open, then leaves a composer alone when the reason arrives', () => {
+		const { container, rerender } = render(
+			<>
+				<PanelHeader
+					kind="supervision"
+					title="Supervision"
+					autoFocusChannelButton
+				/>
+				<textarea data-cy="composer" />
+			</>
+		);
+		const header = container.querySelector<HTMLElement>('.panelHeader');
+		expect(header?.contains(document.activeElement)).toBe(true);
+
+		const composer = container.querySelector<HTMLTextAreaElement>(
+			'[data-cy="composer"]'
+		)!;
+		act(() => composer.focus());
+
+		rerender(
+			<>
+				<PanelHeader
+					kind="supervision"
+					title="Supervision"
+					autoFocusChannelButton
+					kindDetails={reason}
+				/>
+				<textarea data-cy="composer" />
+			</>
+		);
+
+		expect(document.activeElement).toBe(composer);
+	});
+
+	it('moves focus on to the pennant when it still rests on the header', () => {
+		const { container, rerender } = render(
+			<PanelHeader
+				kind="supervision"
+				title="Supervision"
+				autoFocusChannelButton
+			/>
+		);
+		rerender(
+			<PanelHeader
+				kind="supervision"
+				title="Supervision"
+				autoFocusChannelButton
+				kindDetails={reason}
+			/>
+		);
+
+		expect(document.activeElement).toBe(pennant(container));
+	});
+});

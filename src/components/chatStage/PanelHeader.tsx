@@ -47,7 +47,8 @@ import {
 } from './useChannelMenuPlacement';
 import {
 	channelListMaxHeight,
-	kindDetailsMaxHeight
+	kindDetailsMaxHeight,
+	showsKindDetails
 } from './channelMenuPlacement';
 import type {
 	SecondaryChannel,
@@ -240,6 +241,9 @@ export const PanelHeader = ({
 		prefer: 'down',
 		flip: false
 	});
+	// On a very short pane the reason steps aside for the channel list.
+	const showDetails =
+		!!kindDetails && showsKindDetails(placement?.maxHeight, hasOptions);
 	// The reason card sits above the channel list inside the same room:
 	// measure it so the list leaves space for it (no stack behind the
 	// composer).
@@ -257,11 +261,31 @@ export const PanelHeader = ({
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [optionsOpen, kindDetails]);
+	}, [optionsOpen, showDetails, kindDetails?.title, kindDetails?.text]);
 
+	// The channel the header last took focus for: a later run for the same
+	// channel only reacts to the pennant appearing.
+	const autoFocusedFor = useRef<string | null | undefined>(undefined);
 	useEffect(() => {
 		if (!autoFocusChannelButton) {
+			autoFocusedFor.current = undefined;
 			return;
+		}
+		// A reason that arrives after the panel opened turns the header into
+		// a pennant: move focus along only if it still rests on the header,
+		// never out of the composer someone is already typing in.
+		const focusKey = activeChannelId ?? null;
+		const cardOnlyFlipped = autoFocusedFor.current === focusKey;
+		autoFocusedFor.current = focusKey;
+		if (cardOnlyFlipped) {
+			const active = document.activeElement;
+			const focusIsFree =
+				!active ||
+				active === document.body ||
+				!!headerRef.current?.contains(active);
+			if (!focusIsFree) {
+				return;
+			}
 		}
 		if (hasCard) {
 			optionsButtonRef.current?.focus();
@@ -502,7 +526,7 @@ export const PanelHeader = ({
 							: undefined
 					}
 				>
-					{kindDetails && (
+					{showDetails && (
 						<ChatMenuDropdown
 							ref={detailsRef}
 							id={detailsId}
@@ -527,12 +551,12 @@ export const PanelHeader = ({
 					{hasOptions && (
 						<ChannelMenu
 							id={menuId}
-							describedBy={kindDetails ? detailsId : undefined}
+							describedBy={showDetails ? detailsId : undefined}
 							channels={channels}
 							activeChannelId={activeChannelId}
 							maxHeight={channelListMaxHeight(
 								placement?.maxHeight,
-								kindDetails ? detailsHeight : 0
+								showDetails ? detailsHeight : 0
 							)}
 							onSelect={(channelId) => {
 								if (channelId !== activeChannelId) {

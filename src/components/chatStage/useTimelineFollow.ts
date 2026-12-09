@@ -245,10 +245,27 @@ export const useTimelineFollow = (
 			typeof ResizeObserver !== 'undefined'
 				? new ResizeObserver(onLayout)
 				: null;
-		const observeChildren = () =>
-			Array.from(node.children).forEach((child) =>
-				resizes?.observe(child)
-			);
+		// Children that left the timeline are let go, or the observer would
+		// hold them (and their subtrees) until the panel closes.
+		const observed = new Set<Element>();
+		const observeChildren = () => {
+			if (!resizes) {
+				return;
+			}
+			const current = new Set(Array.from(node.children));
+			observed.forEach((child) => {
+				if (!current.has(child)) {
+					resizes.unobserve(child);
+					observed.delete(child);
+				}
+			});
+			current.forEach((child) => {
+				if (!observed.has(child)) {
+					resizes.observe(child);
+					observed.add(child);
+				}
+			});
+		};
 		resizes?.observe(node);
 		observeChildren();
 

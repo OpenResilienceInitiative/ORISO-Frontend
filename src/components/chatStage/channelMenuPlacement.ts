@@ -96,12 +96,6 @@ export const placeChannelMenu = ({
 export const KIND_DETAILS_GAP = 8;
 
 /**
- * The header card stacks the room's details (supervision reason) above the
- * channel list: the list gets what is left of the room below the header,
- * so the whole stack still ends above the composer. Without details the
- * list keeps the full room.
- */
-/**
  * The channel card always keeps room for its chrome and about two rows,
  * however long the reason above it wraps: the reason card gives way and
  * scrolls instead (CodeRabbit, PR #2847). `maxHeight` caps the whole card,
@@ -117,6 +111,12 @@ export const MIN_CHANNEL_LIST_HEIGHT =
 const reservedListHeight = (maxHeight: number): number =>
 	Math.min(maxHeight, MIN_CHANNEL_LIST_HEIGHT);
 
+/**
+ * The header card stacks the room's details (supervision reason) above the
+ * channel list: the list gets what is left of the room below the header,
+ * so the whole stack still ends above the composer. Without details the
+ * list keeps the full room.
+ */
 export const channelListMaxHeight = (
 	maxHeight: number | undefined,
 	detailsHeight: number
@@ -141,6 +141,34 @@ export const kindDetailsMaxHeight = (
 		: Math.max(
 				0,
 				hasChannelList
-					? maxHeight - reservedListHeight(maxHeight) - KIND_DETAILS_GAP
+					? maxHeight -
+							reservedListHeight(maxHeight) -
+							KIND_DETAILS_GAP
 					: maxHeight
 			);
+
+/**
+ * The reason card's smallest readable height: its padding (12 + 12,
+ * `sidePanel.styles.scss` `&__kindDetails`) and one 20 px line. Its
+ * `border-box` height never drops below the padding, so a smaller budget
+ * would push the stack behind the composer with the text cut away (code
+ * review, PR #2847).
+ */
+export const KIND_DETAILS_MIN_HEIGHT = 12 + 12 + 20;
+
+/**
+ * Whether the reason card fits beside the channel list at all. On a very
+ * short pane (phone, keyboard open) the list keeps its reserved rows and
+ * the card steps aside until there is room for one line again.
+ */
+export const showsKindDetails = (
+	maxHeight: number | undefined,
+	hasChannelList: boolean
+): boolean => {
+	// Without channels the card is all the pennant opens: it always shows.
+	if (!hasChannelList) {
+		return true;
+	}
+	const budget = kindDetailsMaxHeight(maxHeight, hasChannelList);
+	return budget === undefined || budget >= KIND_DETAILS_MIN_HEIGHT;
+};

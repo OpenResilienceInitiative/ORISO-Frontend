@@ -403,6 +403,41 @@ describe('useTimelineFollow — a notice that takes in one more message', () => 
 	});
 });
 
+describe('useTimelineFollow — rows that leave are let go (code review, PR #2847)', () => {
+	it('stops observing a removed row, so it is not held until the panel closes', async () => {
+		const observedNow = new Set<Element>();
+		const original = globalThis.ResizeObserver;
+		globalThis.ResizeObserver = class {
+			observe(target: Element) {
+				observedNow.add(target);
+			}
+			unobserve(target: Element) {
+				observedNow.delete(target);
+			}
+			disconnect() {
+				observedNow.clear();
+			}
+		} as unknown as typeof ResizeObserver;
+		try {
+			const { rerender } = render(<Timeline rows={rows(3)} />);
+			const leaving = timeline!.querySelector('[data-message-id="m0"]')!;
+			expect(observedNow.has(leaving)).toBe(true);
+
+			rerender(<Timeline rows={rows(3).slice(1)} />);
+			await flushObservers();
+
+			expect(observedNow.has(leaving)).toBe(false);
+			expect(
+				observedNow.has(
+					timeline!.querySelector('[data-message-id="m1"]')!
+				)
+			).toBe(true);
+		} finally {
+			globalThis.ResizeObserver = original;
+		}
+	});
+});
+
 describe('isStillAttached', () => {
 	const metrics = (scrollTop: number) => ({
 		scrollTop,

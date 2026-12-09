@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	channelListMaxHeight,
 	KIND_DETAILS_GAP,
+	KIND_DETAILS_MIN_HEIGHT,
 	kindDetailsMaxHeight,
 	MIN_CHANNEL_LIST_HEIGHT,
-	placeChannelMenu
+	placeChannelMenu,
+	showsKindDetails
 } from './channelMenuPlacement';
 
 /**
@@ -190,5 +192,32 @@ describe('kindDetailsMaxHeight — the reason card gives way to the list', () =>
 
 	it('never goes negative', () => {
 		expect(kindDetailsMaxHeight(60, true)).toBe(0);
+	});
+});
+
+describe('showsKindDetails — the reason card never renders cut off', () => {
+	it('steps aside when its budget is below one readable line (code review, PR #2847)', () => {
+		// Phone, keyboard open: 210 px above the composer, channels present.
+		// The card's budget would be 7 px, but its padding alone is 24 px —
+		// the stack ran 17 px behind the composer with no text visible.
+		expect(kindDetailsMaxHeight(210, true)).toBeLessThan(
+			KIND_DETAILS_MIN_HEIGHT
+		);
+		expect(showsKindDetails(210, true)).toBe(false);
+		expect(channelListMaxHeight(210, 0)).toBe(210);
+	});
+
+	it('shows once one line fits beside the reserved rows', () => {
+		const enough =
+			MIN_CHANNEL_LIST_HEIGHT +
+			KIND_DETAILS_GAP +
+			KIND_DETAILS_MIN_HEIGHT;
+		expect(showsKindDetails(enough, true)).toBe(true);
+		expect(showsKindDetails(enough - 1, true)).toBe(false);
+		expect(showsKindDetails(undefined, true)).toBe(true);
+	});
+
+	it('always shows when the pennant has no channels: the card is all it opens', () => {
+		expect(showsKindDetails(30, false)).toBe(true);
 	});
 });
