@@ -382,6 +382,9 @@ export const GroupCallWidget: React.FC = () => {
 	   built once; changing it would reload the call, so the call is told
 	   live (`inviteAvailable`) and drops its link entries. */
 	const linkShareable = shareLinkKnock.shareable;
+	// #2902 review: while the share button cannot get the link, the call
+	// shows its own share button again (ORISO-ElementCall#239).
+	const [shareLinkMissing, setShareLinkMissing] = useState(false);
 	const onInviteLink = useCallback(async (): Promise<string | null> => {
 		if (!shareLinkCall || !linkShareable) return null;
 		const created = await apiCreateCallShareLink(shareLinkCall);
@@ -465,7 +468,7 @@ export const GroupCallWidget: React.FC = () => {
 			hostContextPending,
 			invite: canInvite,
 			onInviteLink,
-			inviteAvailable: linkShareable,
+			inviteAvailable: linkShareable && !shareLinkMissing,
 			counsellors,
 			hostShareShown: isConsultantUser ? shareButtonShown : null,
 			onHostSharePlace: setSharePlace
@@ -1656,6 +1659,7 @@ export const GroupCallWidget: React.FC = () => {
 											isMobileView ? 'phone' : 'desktop'
 										}
 										onShownChange={setShareButtonShown}
+										onLinkMissing={setShareLinkMissing}
 									/>
 								</div>
 							)}

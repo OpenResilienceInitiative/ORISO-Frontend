@@ -33,6 +33,12 @@ export interface CallShareForCallProps {
 	 * free for it only while it is (`org.oriso.call.host_share`).
 	 */
 	onShownChange?: (shown: boolean) => void;
+	/**
+	 * #2902 review: true once the quick attempts found no link, false when
+	 * one arrives after all. The call then shows its own share button
+	 * meanwhile (`invite_available`, ORISO-ElementCall#239).
+	 */
+	onLinkMissing?: (missing: boolean) => void;
 }
 
 /**
@@ -44,7 +50,8 @@ export const CallShareForCall = ({
 	sourceRoomId,
 	callId,
 	layout,
-	onShownChange
+	onShownChange,
+	onLinkMissing
 }: CallShareForCallProps) => {
 	const [link, setLink] = useState<CallShareLink | null>(null);
 	const [settings, setSettings] = useState<CallShareSettings | null>(null);
@@ -55,6 +62,10 @@ export const CallShareForCall = ({
 	const queue = useRef<Promise<void>>(Promise.resolve());
 	// Counts calls: answers that belong to an earlier call are dropped.
 	const call = useRef(0);
+	const onLinkMissingRef = useRef(onLinkMissing);
+	useLayoutEffect(() => {
+		onLinkMissingRef.current = onLinkMissing;
+	});
 
 	useEffect(() => {
 		let active = true;
@@ -73,6 +84,8 @@ export const CallShareForCall = ({
 					asking = false;
 					if (!active) return;
 					if (!created) {
+						if (attempt >= SHARE_LINK_ATTEMPTS)
+							onLinkMissingRef.current?.(true);
 						timer = setTimeout(
 							() => ask(attempt + 1),
 							attempt < SHARE_LINK_ATTEMPTS
@@ -82,6 +95,7 @@ export const CallShareForCall = ({
 						return;
 					}
 					found = true;
+					onLinkMissingRef.current?.(false);
 					confirmed.current = created.settings;
 					setLink(created);
 					setSettings(created.settings);
@@ -100,6 +114,8 @@ export const CallShareForCall = ({
 		return () => {
 			active = false;
 			clearTimeout(timer);
+			// Gone with the button: the call need not show its own any more.
+			onLinkMissingRef.current?.(false);
 			window.removeEventListener('focus', askAgain);
 			document.removeEventListener('visibilitychange', askAgain);
 		};
