@@ -41,19 +41,21 @@ const sameDecision = (
  * `roomKey` names the card. Selecting another card drops the latch, so a
  * later visit never brings back an answer from an earlier one.
  */
-export const useSettledPreviewAccess = (
+export const useSettledPreviewAccess = <
+	Access extends ConversationPreviewAccess
+>(
 	roomKey: string | null,
-	access: ConversationPreviewAccess | undefined,
+	access: Access | undefined,
 	/** `null` waits without a bound (Storybook pins the pending pane). */
 	fallbackMs: number | null = PREVIEW_SETTLE_FALLBACK_MS
-): ConversationPreviewAccess | undefined => {
+): Access | undefined => {
 	const pending = access?.settled === false;
 
 	// Render-phase updates (React's "store information from previous renders"
 	// pattern), so the latch holds on the very render that turns pending.
 	const [latched, setLatched] = useState<{
 		roomKey: string | null;
-		access: ConversationPreviewAccess;
+		access: Access;
 	} | null>(null);
 	if (access && !pending) {
 		if (
@@ -81,7 +83,8 @@ export const useSettledPreviewAccess = (
 	const expired = pending && expiredKey?.roomKey === roomKey;
 
 	const fallback = useMemo(
-		() => (expired && access ? { ...access, settled: undefined } : null),
+		(): Access | null =>
+			expired && access ? { ...access, settled: undefined } : null,
 		[expired, access]
 	);
 	if (fallback) return fallback;
