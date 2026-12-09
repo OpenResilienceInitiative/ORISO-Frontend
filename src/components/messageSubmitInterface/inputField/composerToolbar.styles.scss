@@ -397,7 +397,9 @@
 		// Positioned by floating-ui and portalled to <body>, so it never clips
 		// off-screen or behind the toolbar's horizontal overflow.
 		position: fixed;
-		z-index: 1200;
+
+		// Above the maximised editor, which the menu is opened from (#1324).
+		z-index: $z-index-composer-menu;
 		min-width: 176px;
 		padding: 6px;
 		border-radius: 12px;

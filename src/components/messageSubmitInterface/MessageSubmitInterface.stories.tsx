@@ -23,6 +23,7 @@ import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertion
 import {
 	phone390Globals,
 	desktop1440Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 
@@ -1671,6 +1672,101 @@ export const RepeatedMaximiseToggle: Story = {
 				)
 			).not.toBeNull()
 		);
+	}
+};
+
+/**
+ * #1324 / #1321 — on touch widths (≤ 899 px) the only way out of the
+ * maximised editor is the plus menu's "Editor verkleinern". That menu is
+ * portalled to <body>; it has to paint above the maximised overlay, or the
+ * editor swallows every tap and the person is stuck.
+ *
+ * `userEvent` from `storybook/test` dispatches straight to the element and
+ * skips hit-testing, which is why #1249's ten-toggle story stayed green while
+ * the menu was hidden. So this asserts what is actually under each entry's
+ * centre, then taps "Editor verkleinern" with a real pointer where the runner
+ * offers one.
+ */
+async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
+	const editor = await waitFor(() => {
+		const node = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		);
+		if (!node) throw new Error('composer editor not mounted yet');
+		return node;
+	});
+	await userEvent.click(editor);
+	await userEvent.type(editor, 'a');
+
+	await choosePlusMenuItem(canvasElement, 'Editor vergrößern');
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull()
+	);
+
+	await userEvent.click(
+		await within(document.body).findByRole('button', {
+			name: 'Weitere Werkzeuge'
+		})
+	);
+	const menu = await within(document.body).findByRole('menu', {
+		name: 'Weitere Werkzeuge'
+	});
+	const entries = within(menu).getAllByRole('menuitem');
+	await expect(entries.length).toBeGreaterThan(0);
+
+	await waitFor(async () => {
+		for (const entry of entries) {
+			const box = entry.getBoundingClientRect();
+			const hit = document.elementFromPoint(
+				box.left + box.width / 2,
+				box.top + box.height / 2
+			);
+			// Before the fix this was the maximised editor's ProseMirror div.
+			await expect(
+				entry.contains(hit),
+				`"${entry.textContent?.trim()}" is covered by ${
+					hit instanceof HTMLElement
+						? `${hit.tagName.toLowerCase()}.${hit.className}`
+						: String(hit)
+				}`
+			).toBe(true);
+		}
+	});
+
+	const minimise = within(menu).getByRole('menuitem', {
+		name: 'Editor verkleinern'
+	});
+	const browser = await import('@vitest/browser/context').catch(() => null);
+	if (browser) {
+		// Real Playwright pointer: fails if anything paints over the entry.
+		await browser.userEvent.click(minimise);
+	} else {
+		await userEvent.click(minimise);
+	}
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull()
+	);
+}
+
+export const MaximisedPlusMenuAboveEditorPhone: Story = {
+	name: 'Phone 390 — maximised, plus menu above the editor (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorTablet: Story = {
+	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
+	globals: tablet820Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
 	}
 };
 
