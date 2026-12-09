@@ -6,6 +6,10 @@ import { PersonalDisplayControls } from '../../features/personal-display/Persona
 import { DEFAULT_DISPLAY } from '../../features/personal-display/preferences';
 import i18n from '../../i18n';
 import { NavigationStoryShell } from './NavigationStoryShell';
+import {
+	expectContentUnderFloatingNav,
+	expectNavInFlow
+} from '../../../.storybook/floatingNavContract';
 import './navigationSidebarStory.styles.scss';
 
 const APP_ORISO_CHAT_FIGMA_URL =
@@ -28,7 +32,8 @@ function RuntimeNavigationRail({
 	hasAssignedConsultant = false,
 	languageOptions,
 	languageViaSidebar,
-	tenantSettings
+	tenantSettings,
+	detail
 }: {
 	role: 'consultant' | 'asker';
 	layout?: 'desktop' | 'mobile';
@@ -44,6 +49,13 @@ function RuntimeNavigationRail({
 	fullMobileShell?: boolean;
 	/** Träger settings for the story tenant. */
 	tenantSettings?: Record<string, unknown>;
+	/**
+	 * FE#2927: the sessions zone's detail pane beside the list. `empty` is
+	 * the inactive pane Anfragen and Gespräche always keep (off-screen on a
+	 * phone, with the `.session--empty` placeholder); `chat` is a chat card
+	 * on screen.
+	 */
+	detail?: 'empty' | 'chat';
 }) {
 	const [logoutClicked, setLogoutClicked] = useState(false);
 	const [displayPreferences, setDisplayPreferences] =
@@ -133,6 +145,17 @@ function RuntimeNavigationRail({
 					))}
 				</div>
 			)}
+			{detail === 'empty' && (
+				// As in SessionsZone: the detail pane, pushed off-screen on a
+				// small screen, holding the empty placeholder.
+				<div
+					className="contentWrapper__detail contentWrapper__detail--smallInactive"
+					style={{ display: 'none' }}
+				>
+					<div className="session session--empty" />
+				</div>
+			)}
+			{detail === 'chat' && <div className="session" />}
 		</NavigationStoryShell>
 	);
 }
@@ -1177,5 +1200,47 @@ export const MobileMoreShortScreen: Story = {
 			)
 		);
 		body.scrollTop = 0;
+	}
+};
+
+/**
+ * FE#2927: Anfragen and Gespräche always render an empty detail pane beside
+ * the list. That placeholder is no chat card, so the list still scrolls
+ * under the floating bar on a phone and a tablet.
+ */
+export const MobileBarFloatsBesideEmptyDetail: Story = {
+	...RuntimeConsultantMobile,
+	name: 'FE#2927 phone bar — list scrolls under it beside the empty detail',
+	args: { ...RuntimeConsultantMobile.args, detail: 'empty' },
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+export const TabletBarFloatsBesideEmptyDetail: Story = {
+	...MobileBarFloatsBesideEmptyDetail,
+	name: 'FE#2927 tablet bar, dark — list scrolls under it beside the empty detail',
+	globals: {
+		locale: 'de',
+		scheme: 'dark',
+		viewport: { value: 'tablet820', isRotated: false }
+	}
+};
+
+/** An open chat keeps the bar below its own composer (#2744). */
+export const MobileBarStaysBelowOpenChat: Story = {
+	...RuntimeConsultantMobile,
+	name: 'FE#2927 phone bar — stays below an open chat card',
+	args: { ...RuntimeConsultantMobile.args, detail: 'chat' },
+	globals: {
+		locale: 'de',
+		viewport: { value: 'phone390', isRotated: false }
+	},
+	play: async ({ canvasElement }) => {
+		await expectNavInFlow(canvasElement);
 	}
 };

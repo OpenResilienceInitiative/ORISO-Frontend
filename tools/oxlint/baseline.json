@@ -2538,9 +2538,6 @@
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 3
 	},
-	"src/components/sessionsListItem/enquiryWaitingTime.ts": {
-		"react(set-state-in-effect)": 1
-	},
 	"src/components/sessionsListItem/matrixRoomPreview.ts": {
 		"anti-slop(no-array-filter-map)": 1,
 		"anti-slop(no-conditional-empty-object-spread)": 1,
@@ -2990,6 +2987,9 @@
 	"src/hooks/useMatrixSessionPreview.ts": {
 		"anti-slop(no-chained-type-assertions)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
+		"react(set-state-in-effect)": 1
+	},
+	"src/hooks/useMinuteClock.ts": {
 		"react(set-state-in-effect)": 1
 	},
 	"src/hooks/useNotificationPermission.ts": {
