@@ -30,6 +30,11 @@ export interface UseSessionPassageRepliesOptions {
 	teamDiscussion?: boolean;
 	/** Supervision room: announce through the protected feedback-mail path. */
 	feedbackMailIntent?: boolean;
+	/**
+	 * The thread panel: answers to passages marked there collect in the
+	 * thread's composer and leave into that thread, never the main chat.
+	 */
+	threadRootId?: string | null;
 }
 
 /**
@@ -45,7 +50,8 @@ export const useSessionPassageReplies = ({
 	senderDisplayName,
 	sharedVoice,
 	teamDiscussion,
-	feedbackMailIntent
+	feedbackMailIntent,
+	threadRootId
 }: UseSessionPassageRepliesOptions) => {
 	const { t: translate } = useTranslation();
 	const addNotification = useContext(NotificationsContext)?.addNotification;
@@ -63,6 +69,7 @@ export const useSessionPassageReplies = ({
 				supervisorMessage: !!isSupervisor,
 				teamDiscussion: !!teamDiscussion,
 				feedbackMailIntent: !!feedbackMailIntent,
+				threadRootId: threadRootId || null,
 				senderDisplayName,
 				labels: {
 					voice: (seconds) =>
@@ -94,6 +101,7 @@ export const useSessionPassageReplies = ({
 			isSupervisor,
 			teamDiscussion,
 			feedbackMailIntent,
+			threadRootId,
 			senderDisplayName,
 			translate,
 			takeFor
@@ -112,7 +120,10 @@ export const useSessionPassageReplies = ({
 		send,
 		onSendFailed,
 		releaseVoice: release,
-		conversationKey: matrixRoomId || ''
+		// One queue per thread: answers never cross into another thread.
+		conversationKey: threadRootId
+			? `${matrixRoomId || ''}#${threadRootId}`
+			: matrixRoomId || ''
 	});
 
 	return {

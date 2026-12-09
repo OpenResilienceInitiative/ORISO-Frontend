@@ -8,7 +8,12 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { useMatrixTyping } from './useMatrixTyping';
+import {
+	MATRIX_TYPING_TIMEOUT_MS,
+	MATRIX_TYPING_TRIGGER_MS,
+	useMatrixTyping
+} from './useMatrixTyping';
+import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from '../../services/matrixTypingTimeout';
 
 const transport = vi.hoisted(() => ({
 	sendTyping: vi.fn(async () => undefined)
@@ -107,6 +112,26 @@ describe('useMatrixTyping (#1824, D3: the chat typing rule, shared)', () => {
 		expect(transport.sendTyping).toHaveBeenLastCalledWith(
 			'!team:matrix.example',
 			true
+		);
+	});
+
+	it('ends typing when the page goes away', () => {
+		const { result } = renderHook(() => useMatrixTyping(ROOM));
+		act(() => result.current(false));
+		expect(transport.sendTyping).toHaveBeenLastCalledWith(ROOM, true);
+
+		act(() => {
+			window.dispatchEvent(new Event('pagehide'));
+		});
+		expect(transport.sendTyping).toHaveBeenLastCalledWith(ROOM, false);
+	});
+
+	it('keeps the server timeout above the sender re-announce window', () => {
+		// The sender re-announces at most every TRIGGER ms and ends typing
+		// TIMEOUT ms after the last keystroke; a shorter server timeout would
+		// drop someone who is still typing.
+		expect(MATRIX_TYPING_SERVER_TIMEOUT_MS).toBeGreaterThan(
+			MATRIX_TYPING_TIMEOUT_MS + MATRIX_TYPING_TRIGGER_MS
 		);
 	});
 });

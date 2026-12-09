@@ -5,9 +5,6 @@ Dies ist eine Erinnerung an Ihren bevorstehenden Termin.
 
 Sie begleiten diesen Termin als Fachkraft. Weitere Informationen sehen Sie nach der Anmeldung.
 
-Datum: ${appointmentDate!''}
-Uhrzeit: ${appointmentTime!''}
-
 Termin ansehen:
 ${appointmentUrl!''}
 

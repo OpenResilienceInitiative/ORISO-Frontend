@@ -355,6 +355,16 @@
 			"reveal": "Show image",
 			"blocked": "Blocked by the security check",
 			"error": "Security check unavailable – file stays locked"
+		},
+		"viewer": {
+			"open": "Open {{name}} full screen",
+			"close": "Close full screen",
+			"previous": "Previous image",
+			"next": "Next image",
+			"position": "Image {{current}} of {{total}}",
+			"zoomIn": "Zoom in",
+			"zoomOut": "Zoom out",
+			"unavailable": "This image is no longer available."
 		}
 	},
 	"banner": {
@@ -2811,7 +2821,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Appointment cancelled",
-				"text": "Your counsellor is away at that time, so the appointment was cancelled. You can arrange a new one in the conversation."
+				"text": "Your counsellor is away at that time, so the appointment was cancelled. You can arrange a new one in the conversation.",
+				"withTime": {
+					"text": "Your appointment on {{appointmentDate}} at {{appointmentTime}} was cancelled because your counsellor is away at that time. You can arrange a new one in the conversation."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Appointments cancelled during your absence",

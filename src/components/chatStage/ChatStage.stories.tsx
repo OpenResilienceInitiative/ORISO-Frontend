@@ -31,6 +31,7 @@ import {
 } from './__storybook__/chatStageFixtures';
 import { phone390Globals } from '../message/messageStoryShell';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
+import { expectTimelineTopFade } from '../../../.storybook/timelineFadeAssertions';
 import './chatStage.styles.scss';
 
 const CHAT_ROOM_FIGMA_URL =
@@ -708,6 +709,7 @@ export const SupervisionInsideTheCard: Story = {
 			composers: 2,
 			bubblesAtLeast: 10
 		});
+		await expectTimelineTopFade(canvasElement);
 		await expect(
 			canvasElement.querySelectorAll('.sessionsListItem').length
 		).toBe(3);
@@ -2184,6 +2186,7 @@ export const PhoneMainChatWithFab: Story = {
 			composers: 1,
 			bubblesAtLeast: 6
 		});
+		await expectTimelineTopFade(canvasElement);
 		const root = canvasElement.querySelector(
 			'[data-cy="channel-switcher"]'
 		);
