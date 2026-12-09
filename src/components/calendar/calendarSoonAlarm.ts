@@ -1,20 +1,21 @@
+import { playOrisoTone } from '../../utils/sound/orisoTones';
+
 /**
  * #2744 checkpoint 2: "Beginnt gleich" counts down and can ring.
  *
  * Within the last {@link COUNTDOWN_MINUTES} minutes the badge says
  * "in 4 Min." instead of "Beginnt gleich". From its menu the counsellor arms
- * an alarm for that appointment: a beep at every minute mark, every five
- * seconds in the last minute (product owner: "piep piep piep"), or a spoken
- * countdown ("Noch 3 Minuten"). One alarm runs per page, however many badges
- * show the same appointment (list, grid, side list).
+ * an alarm for that appointment. Tones only (Frank, 9 Dec 2026): a soft
+ * notice at every minute mark, "urgent" at the last minute, a tick every five
+ * seconds after that, and "start" when it begins — the shared ORISO tones,
+ * no spoken countdown. One alarm runs per page, however many badges show
+ * the same appointment (list, grid, side list).
  *
  * Browsers only play sound after a click on the page: the menu click that
  * arms the alarm is that click, and it unlocks the audio context.
  */
 
 export const COUNTDOWN_MINUTES = 5;
-
-export type SoonAlarmMode = 'beep' | 'voice';
 
 /** Whole minutes left, rounded up, while 0 < left ≤ 5 min; else undefined. */
 export const countdownMinutes = (
@@ -30,61 +31,49 @@ export const countdownMinutes = (
 export const hasStarted = (start: Date | string, now: Date) =>
 	new Date(start).getTime() <= now.getTime();
 
-export type AlarmCue =
-	| { kind: 'beep'; count: number }
-	| { kind: 'speak'; minutes: number }
-	| { kind: 'start' };
+export type AlarmTone = 'tick' | 'notice' | 'urgent' | 'start';
+
+export type AlarmCue = { kind: 'tone'; tone: AlarmTone };
+
+const cue = (tone: AlarmTone): AlarmCue => ({ kind: 'tone', tone });
 
 /**
  * What to play between two ticks (`before` → `after`, seconds left).
- * - Every full minute mark from 5 to 2: two beeps (voice: the minutes).
- * - In the last minute: three beeps every 5 seconds (voice: "1 Minute" at
- *   the mark, then the beeps).
- * - At the start: one cue to start.
+ * - Every full minute mark from 5 to 2: the notice.
+ * - The one-minute mark: urgent; then a tick every 5 seconds.
+ * - At the start: the start tone.
  */
 export const alarmCues = (
-	mode: SoonAlarmMode,
 	beforeSeconds: number,
 	afterSeconds: number
 ): AlarmCue[] => {
 	if (afterSeconds >= beforeSeconds) return [];
-	if (beforeSeconds > 0 && afterSeconds <= 0) return [{ kind: 'start' }];
-	const cues: AlarmCue[] = [];
+	if (beforeSeconds > 0 && afterSeconds <= 0) return [cue('start')];
 	const minuteMark = Math.ceil(beforeSeconds / 60) * 60 - 60;
 	const crossedMinute =
 		minuteMark >= 60 &&
 		minuteMark < beforeSeconds &&
 		minuteMark >= afterSeconds &&
 		minuteMark <= COUNTDOWN_MINUTES * 60;
-	if (crossedMinute) {
-		const minutes = minuteMark / 60;
-		cues.push(
-			mode === 'voice'
-				? { kind: 'speak', minutes }
-				: { kind: 'beep', count: 2 }
-		);
-	}
+	if (crossedMinute) return [cue(minuteMark === 60 ? 'urgent' : 'notice')];
 	if (afterSeconds < 60) {
 		const fiveMark = Math.ceil(beforeSeconds / 5) * 5 - 5;
 		if (fiveMark < beforeSeconds && fiveMark >= afterSeconds) {
-			cues.push({ kind: 'beep', count: 3 });
+			return [cue('tick')];
 		}
 	}
-	return cues;
+	return [];
 };
 
-/** The parts the page supplies: sound, speech, translated words, clock. */
+/** The parts the page supplies: sound and clock. */
 export interface AlarmOutput {
-	beep: (count: number) => void;
-	speak: (text: string) => void;
-	words: { minutes: (count: number) => string; start: string };
+	tone: (tone: AlarmTone) => void;
 	now: () => Date;
 }
 
 interface Armed {
 	id: string;
 	start: Date;
-	mode: SoonAlarmMode;
 	lastSeconds: number;
 }
 
@@ -117,38 +106,28 @@ export const createSoonAlarm = (
 		if (!armed) return;
 		const out = output();
 		const seconds = (armed.start.getTime() - out.now().getTime()) / 1000;
-		for (const cue of alarmCues(armed.mode, armed.lastSeconds, seconds)) {
-			if (cue.kind === 'beep') out.beep(cue.count);
-			if (cue.kind === 'speak') out.speak(out.words.minutes(cue.minutes));
-			if (cue.kind === 'start') {
-				out.beep(4);
-				if (armed.mode === 'voice') out.speak(out.words.start);
-			}
+		for (const due of alarmCues(armed.lastSeconds, seconds)) {
+			out.tone(due.tone);
 		}
 		armed.lastSeconds = seconds;
 		if (seconds <= 0) stop();
 	};
 
 	return {
-		arm(id: string, start: Date | string, mode: SoonAlarmMode) {
+		arm(id: string, start: Date | string) {
 			const out = output();
 			const seconds =
 				(new Date(start).getTime() - out.now().getTime()) / 1000;
 			if (seconds <= 0) return;
 			if (timer !== undefined) timers.clearInterval(timer);
-			armed = { id, start: new Date(start), mode, lastSeconds: seconds };
+			armed = { id, start: new Date(start), lastSeconds: seconds };
 			// Confirm at once, so the counsellor hears it works.
-			if (mode === 'voice') {
-				out.speak(out.words.minutes(Math.ceil(seconds / 60)));
-			} else {
-				out.beep(1);
-			}
+			out.tone('tick');
 			timer = timers.setInterval(tick, TICK_MS);
 			notify();
 		},
 		disarm: stop,
-		modeFor: (id: string): SoonAlarmMode | undefined =>
-			armed?.id === id ? armed.mode : undefined,
+		isArmed: (id: string): boolean => armed?.id === id,
 		subscribe(listener: () => void) {
 			listeners.add(listener);
 			return () => {
@@ -161,32 +140,7 @@ export const createSoonAlarm = (
 
 export type SoonAlarm = ReturnType<typeof createSoonAlarm>;
 
-let audio: AudioContext | undefined;
-
-/** Short square-wave beeps, loud enough to notice across the room. */
-export const playBeeps = (count: number) => {
-	// Every browser ORISO supports has the unprefixed AudioContext.
-	if (!('AudioContext' in window)) return;
-	audio ??= new window.AudioContext();
-	void audio.resume?.();
-	const at = audio.currentTime;
-	for (let i = 0; i < count; i += 1) {
-		const osc = audio.createOscillator();
-		const gain = audio.createGain();
-		osc.type = 'square';
-		osc.frequency.value = 1046;
-		gain.gain.value = 0.18;
-		osc.connect(gain).connect(audio.destination);
-		osc.start(at + i * 0.22);
-		osc.stop(at + i * 0.22 + 0.14);
-	}
-};
-
-/** The browser's own voice, in the page language. */
-export const speakText = (text: string, lang: string) => {
-	if (!('speechSynthesis' in window)) return;
-	const utterance = new SpeechSynthesisUtterance(text);
-	utterance.lang = lang;
-	window.speechSynthesis.cancel();
-	window.speechSynthesis.speak(utterance);
+/** The page's alarm tone: the shared, soft ORISO tones. */
+export const playAlarmTone = (tone: AlarmTone): void => {
+	playOrisoTone(tone);
 };

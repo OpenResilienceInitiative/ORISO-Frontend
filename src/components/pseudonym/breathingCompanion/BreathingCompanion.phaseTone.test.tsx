@@ -1,8 +1,9 @@
 // @vitest-environment oriso-jsdom
 /**
- * Privacy: the spoken breathing cues must only use an on-device voice. A
- * network voice (such as Chrome's "Google Deutsch") would send the cue text
- * to a speech service, so with no local voice the companion stays silent.
+ * Tones only (Frank, 9 Dec 2026): the breathing phases are no longer spoken.
+ * "Atemphasen mit Ton" plays one soft ORISO tone per phase change instead;
+ * nothing goes to the browser's speech synthesis, so no cue text can reach
+ * a network voice either.
  */
 import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
@@ -14,16 +15,16 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import BreathingCompanion from './BreathingCompanion';
 
-const voice = (name: string, lang: string, localService: boolean) =>
-	({
-		name,
-		lang,
-		localService,
-		default: false,
-		voiceURI: name
-	}) as SpeechSynthesisVoice;
+const tones = vi.hoisted(() => ({ playOrisoTone: vi.fn(() => true) }));
+vi.mock('../../../utils/sound/orisoTones', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../../utils/sound/orisoTones')
+	>()),
+	...tones
+}));
+
+const { default: BreathingCompanion } = await import('./BreathingCompanion');
 
 class FakeUtterance {
 	lang = '';
@@ -36,11 +37,11 @@ class FakeUtterance {
 	constructor(public text: string) {}
 }
 
-let voices: SpeechSynthesisVoice[] = [];
 const speak = vi.fn();
 
 beforeEach(() => {
 	speak.mockReset();
+	tones.playOrisoTone.mockClear();
 	vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
 	// The breathing animation is not under test: keep its frame loop idle.
 	vi.stubGlobal('requestAnimationFrame', () => 1);
@@ -82,7 +83,7 @@ beforeEach(() => {
 		}
 	);
 	vi.stubGlobal('speechSynthesis', {
-		getVoices: () => voices,
+		getVoices: () => [],
 		speak,
 		cancel: vi.fn(),
 		addEventListener: vi.fn(),
@@ -95,7 +96,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const startWithVoice = () => {
+const startWithPhaseTones = () => {
 	render(
 		<div lang="de-DE">
 			<BreathingCompanion onClose={() => {}} reducedMotion />
@@ -103,30 +104,32 @@ const startWithVoice = () => {
 	);
 	fireEvent.click(screen.getByRole('button', { name: 'Klang und Ansage' }));
 	fireEvent.click(
-		screen.getByRole('checkbox', { name: 'Atemphasen ansagen' })
+		screen.getByRole('checkbox', { name: 'Atemphasen mit Ton' })
 	);
 	fireEvent.click(screen.getByRole('button', { name: /Beginnen/ }));
 };
 
-describe('BreathingCompanion voice (cues stay on the device)', () => {
-	it('speaks with the local voice, never the network one listed first', () => {
-		voices = [
-			voice('Google Deutsch', 'de-DE', false),
-			voice('Anna', 'de-DE', true)
-		];
-		startWithVoice();
-		expect(speak).toHaveBeenCalled();
-		for (const [utterance] of speak.mock.calls)
-			expect((utterance as FakeUtterance).voice?.name).toBe('Anna');
+describe('BreathingCompanion phase tones', () => {
+	it('marks the first breath in with the soft "in" tone', () => {
+		startWithPhaseTones();
+		expect(tones.playOrisoTone).toHaveBeenCalledWith(
+			'breatheIn',
+			expect.anything()
+		);
 	});
 
-	it('with only a network voice it never speaks and says no voice is available', () => {
-		voices = [voice('Google Deutsch', 'de-DE', false)];
-		startWithVoice();
+	it('never speaks a phase aloud', () => {
+		startWithPhaseTones();
 		expect(speak).not.toHaveBeenCalled();
-		expect(
-			screen.getAllByText('Auf diesem Gerät ist keine Ansage verfügbar.')
-				.length
-		).toBeGreaterThan(0);
+	});
+
+	it('plays no phase tone unless it was switched on', () => {
+		render(
+			<div lang="de-DE">
+				<BreathingCompanion onClose={() => {}} reducedMotion />
+			</div>
+		);
+		fireEvent.click(screen.getByRole('button', { name: /Beginnen/ }));
+		expect(tones.playOrisoTone).not.toHaveBeenCalled();
 	});
 });

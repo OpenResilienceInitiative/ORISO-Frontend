@@ -1,7 +1,6 @@
 import { FETCH_ERRORS } from '../../../api/fetchData';
 import { appConfig } from '../../../utils/appConfig';
 import { logout } from '../../logout/logout';
-import { stopQueueAlert } from './queueAlertSound';
 
 /** The notice the first screen shows after the throw-out. */
 export const QUEUE_EXPIRED_NOTICE = 'liveChatInactive';
@@ -76,6 +75,5 @@ export const leaveExpiredQueue = async (
 	sessionId: number,
 	currentPath?: string
 ): Promise<void> => {
-	stopQueueAlert();
 	await logout(true, expiredQueueStartPath(sessionId, currentPath));
 };

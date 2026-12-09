@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { i18n as I18n, TFunction } from 'i18next';
 import { usePracticeActive } from '../../../practice/usePracticeActive';
 import {
 	isQueueSoundMuted,
-	playQueueAlert,
+	playQueueTone,
 	setQueueSoundMuted,
-	speakQueueAlert,
-	speechLanguageOf,
-	stopQueueAlert,
 	unlockQueueAudio
 } from './queueAlertSound';
-import type { QueueAlertOptions } from './queueAlertSound';
+import type { QueueTone } from './queueAlertSound';
 
 /** The server calls a silent guest asleep after this long (ORISO-UserService#1862). */
 export const ASLEEP_AFTER_MS = 15 * 1000;
@@ -92,39 +88,6 @@ const writeLeftAt = (at: number) => {
 	}
 };
 
-/** Interpolation for the spoken and shown sentences. */
-type SpeechOptions = { minutes?: number };
-
-/** Speak in the guest's language, or in English where it has no voice. */
-const say = (
-	translate: TFunction,
-	i18n: I18n | undefined,
-	key: string,
-	options?: SpeechOptions,
-	alert?: QueueAlertOptions
-) => {
-	const sentence = translate(key, options);
-	const lang = speechLanguageOf(i18n?.language);
-	const english = englishSentence(i18n, key, options);
-	if (alert) speakQueueAlert(sentence, lang, english, alert);
-	else speakQueueAlert(sentence, lang, english);
-};
-
-/**
- * The English sentence, if English is loaded. It loads on demand
- * (`src/i18n.ts` preloads only German); an unloaded bundle would hand back
- * the German fallback, which an English voice garbles.
- */
-const englishSentence = (
-	i18n: I18n | undefined,
-	key: string,
-	options?: SpeechOptions
-): string | undefined => {
-	const namespace = String(i18n?.options?.defaultNS ?? 'common');
-	if (!i18n?.getResource?.('en', namespace, key)) return undefined;
-	return i18n.getFixedT('en')(key, options);
-};
-
 /**
  * A guest waiting in the live-chat queue who is not there any more is
  * inactive: skipped, but keeping their place until 15 minutes after their
@@ -138,8 +101,8 @@ const englishSentence = (
  *   reports the idle time (`queueIdleSeconds`) and the server counts from the
  *   last activity, so 12 of the 15 minutes are left.
  *
- * Each step comes with a chime, a spoken sentence and the tab title; one
- * minute before the place runs out the guest is warned again. The notice can
+ * Each step comes with its own tone (question, notice, urgent; no speech
+ * since 9 Dec 2026) and the tab title; one minute before the place runs out the guest is warned again. The notice can
  * switch the sounds off. Coming back — also after a closed tab, within the
  * 15 minutes the sign-in survives — says they are active again.
  */
@@ -157,7 +120,7 @@ type Stage = 'active' | 'ping' | 'inactive' | 'lastMinute';
 export const useQueueInactivityWarning = (
 	waiting: boolean
 ): QueueInactivity => {
-	const { t: translate, i18n } = useTranslation();
+	const { t: translate } = useTranslation();
 	const isPracticing = usePracticeActive();
 	const realWaiting = waiting && !isPracticing;
 	const [notice, setNotice] = useState<QueueNoticeKind | null>(null);
@@ -165,10 +128,10 @@ export const useQueueInactivityWarning = (
 	const startedWaiting = useRef(false);
 	const markActiveRef = useRef<() => void>(() => undefined);
 	/* The words may change (language switch) without restarting the clock. */
-	const words = useRef({ translate, i18n });
+	const words = useRef(translate);
 	useEffect(() => {
-		words.current = { translate, i18n };
-	}, [translate, i18n]);
+		words.current = translate;
+	}, [translate]);
 
 	useEffect(() => {
 		if (!realWaiting) {
@@ -192,18 +155,12 @@ export const useQueueInactivityWarning = (
 			activityClocks.set(owner, at);
 		};
 		setActivity(activityAt);
-		// English stands in where the language has no voice: load it now.
-		void words.current.i18n?.loadLanguages?.('en');
 
-		const warn = (
-			title: string,
-			speech: string,
-			options?: SpeechOptions
-		) => {
-			const { translate: t, i18n: language } = words.current;
-			document.title = t(title);
-			playQueueAlert();
-			say(t, language, speech, options);
+		/* Tones only (Frank, 9 Dec 2026): the tab title and the notice say
+		   it in words, the tone only makes the guest look. */
+		const warn = (title: string, tone: QueueTone) => {
+			document.title = words.current(title);
+			playQueueTone(tone);
 		};
 
 		/** When the next step is due, measured from the last activity. */
@@ -215,10 +172,7 @@ export const useQueueInactivityWarning = (
 					run: () => {
 						stage = 'ping';
 						setNotice('ping');
-						warn(
-							'liveChat.queue.idlePingTitle',
-							'liveChat.queue.idlePing'
-						);
+						warn('liveChat.queue.idlePingTitle', 'question');
 					}
 				};
 			if (stage === 'active' || stage === 'ping')
@@ -231,18 +185,11 @@ export const useQueueInactivityWarning = (
 					run: () => {
 						stage = 'inactive';
 						if (document.hidden) {
-							warn(
-								'liveChat.queue.inactiveTitle',
-								'liveChat.queue.inactiveSpeech'
-							);
+							warn('liveChat.queue.inactiveTitle', 'notice');
 							return;
 						}
 						setNotice('inactive');
-						warn(
-							'liveChat.queue.inactiveTitle',
-							'liveChat.queue.idleInactive',
-							{ minutes: minutesLeftWhenIdle }
-						);
+						warn('liveChat.queue.inactiveTitle', 'notice');
 					}
 				};
 			if (stage === 'inactive')
@@ -250,10 +197,7 @@ export const useQueueInactivityWarning = (
 					at: since + LAST_MINUTE_AFTER_MS,
 					run: () => {
 						stage = 'lastMinute';
-						warn(
-							'liveChat.queue.lastMinuteTitle',
-							'liveChat.queue.lastMinuteSpeech'
-						);
+						warn('liveChat.queue.lastMinuteTitle', 'urgent');
 					}
 				};
 			return null;
@@ -283,7 +227,6 @@ export const useQueueInactivityWarning = (
 			setActivity(monotonicNow());
 			if (stage === 'active') return;
 			stage = 'active';
-			stopQueueAlert();
 			document.title = originalTitle;
 			setNotice(wasInactive ? 'back' : null);
 			schedule();
@@ -304,10 +247,7 @@ export const useQueueInactivityWarning = (
 			if (document.hidden) {
 				// The polls kept the server's clock until now.
 				if (stage === 'active' || stage === 'ping') {
-					if (stage === 'ping') {
-						stopQueueAlert();
-						document.title = originalTitle;
-					}
+					if (stage === 'ping') document.title = originalTitle;
 					setActivity(monotonicNow());
 					stage = 'active';
 					setNotice(null);
@@ -342,8 +282,6 @@ export const useQueueInactivityWarning = (
 			if (timer !== null) window.clearTimeout(timer);
 			activityClocks.delete(owner);
 			markActiveRef.current = () => undefined;
-			// Accepted or gone while a sentence was due: say nothing more.
-			stopQueueAlert();
 			ACTIVITY_EVENTS.forEach((type) =>
 				document.removeEventListener(type, onActivity)
 			);
@@ -389,13 +327,12 @@ const minutesLeftWhenIdle = Math.round(
 );
 
 /**
- * The counsellor took the guest (Staging demo, Dec 2026): a chime, "Ihr
- * Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei." in the
- * guest's language, and the tab title, so a guest in another tab comes
- * back. Once, on the change; not for a chat already running on load.
+ * The counsellor took the guest (Staging demo, Dec 2026): the "ready" tone
+ * and the tab title "Gespräch bereit – bitte beitreten", so a guest in
+ * another tab comes back. Once, on the change; not for a chat already running on load.
  */
 export const useQueueReadyAnnouncement = (accepted: boolean): void => {
-	const { t: translate, i18n } = useTranslation();
+	const { t: translate } = useTranslation();
 	const isPracticing = usePracticeActive();
 	const wasAccepted = useRef(accepted);
 
@@ -406,15 +343,12 @@ export const useQueueReadyAnnouncement = (accepted: boolean): void => {
 		const originalTitle = document.title;
 		document.title = translate('liveChat.queue.readyTitle');
 		// The one alert that must be heard, muted reminders or not.
-		playQueueAlert({ evenWhenMuted: true });
-		say(translate, i18n, 'liveChat.queue.readySpeech', undefined, {
-			evenWhenMuted: true
-		});
+		playQueueTone('ready', { evenWhenMuted: true });
 		const onVisibility = () => {
 			if (!document.hidden) document.title = originalTitle;
 		};
 		document.addEventListener('visibilitychange', onVisibility);
 		return () =>
 			document.removeEventListener('visibilitychange', onVisibility);
-	}, [accepted, translate, i18n, isPracticing]);
+	}, [accepted, translate, isPracticing]);
 };

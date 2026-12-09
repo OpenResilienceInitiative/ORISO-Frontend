@@ -3494,9 +3494,7 @@
 					"1": "Du darfst dir Zeit lassen."
 				}
 			},
-			"voiceHint": "Mit der Stimme deines Geräts",
-			"audioError": "Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen.",
-			"voiceError": "Die Ansage ist nicht verfügbar. Der Atemwind begleitet dich weiter."
+			"audioError": "Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen."
 		},
 		"entry": {
 			"status": {
@@ -3563,11 +3561,8 @@
 		},
 		"queue": {
 			"inactiveTitle": "Inaktiv – andere kommen jetzt vor dir dran",
-			"inactiveSpeech": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du die Seite verlassen hast. Solange du inaktiv bist, kommen andere vor dir dran. Komm innerhalb von 15 Minuten zurück, dann behältst du deinen Platz.",
 			"lastMinuteTitle": "Noch 1 Minute – sonst wirst du abgemeldet",
-			"lastMinuteSpeech": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren.",
 			"backActive": "Du bist wieder aktiv. Dein Platz in der Warteschlange wurde gehalten.",
-			"readySpeech": "Dein Gespräch ist bereit. Bitte tritt jetzt dem Live-Chat bei.",
 			"expiredNotice": "Du warst zu lange inaktiv. Dein Zugang wurde gelöscht. Bitte registriere dich neu.",
 			"idlePingTitle": "Bist du noch da?",
 			"idlePing": "Bist du noch da? In 30 Sekunden wird dein Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor dir dran. Nach 15 Minuten ohne Aktivität wird dein Zugang gelöscht. Tippe oder klicke, um aktiv zu bleiben.",

@@ -3521,8 +3521,9 @@ export const ListColleagueColumns: Story = {
 /**
  * #2744 checkpoint 2: four minutes before 10:00 the next appointment is
  * filled (no ring around time and name) and its badge counts down,
- * "in 4 Min.". The badge opens the alarm menu: a beep that gets
- * insistent in the last minute, or a spoken countdown.
+ * "in 4 Min.". The badge opens the alarm menu: soft tones that get more
+ * frequent in the last minute. Tones only (Frank, 9 Dec 2026): no spoken
+ * countdown any more.
  */
 export const ListSoonCountdown: Story = {
 	name: 'List — next appointment counts down, alarm menu (#2744)',
@@ -3539,7 +3540,7 @@ export const ListSoonCountdown: Story = {
 		await expect(badge.closest('.calEntry--soon')).not.toBeNull();
 		await userEvent.click(badge);
 		await findCy('calendar-soon-alarm-beep');
-		await expect(cyEl('calendar-soon-alarm-voice')).toBeTruthy();
+		await expect(cyEl('calendar-soon-alarm-voice')).toBeFalsy();
 		// The badge does not open the appointment, even after the
 		// double-click wait.
 		await new Promise((resolve) => setTimeout(resolve, 600));
