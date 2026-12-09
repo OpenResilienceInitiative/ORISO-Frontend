@@ -2278,6 +2278,10 @@
 	"src/components/sessionCookie/cache-bust.ts": {
 		"unicorn(no-empty-file)": 1
 	},
+	"src/components/sessionCookie/currentAuthSubject.ts": {
+		"anti-slop(no-runtime-typeof)": 3,
+		"anti-slop(require-safety-comment-for-type-assertion)": 2
+	},
 	"src/components/sessionCookie/getBudibaseAccessToken.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 7,
 		"eslint(no-async-promise-executor)": 1,
@@ -2288,9 +2292,8 @@
 	},
 	"src/components/sessionCookie/getMatrixAccessToken.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 1,
-		"anti-slop(no-runtime-typeof)": 4,
-		"anti-slop(no-unknown-parameters)": 1,
-		"anti-slop(require-safety-comment-for-type-assertion)": 2
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(no-unknown-parameters)": 1
 	},
 	"src/components/sessionCookie/observeAppSession.ts": {
 		"anti-slop(no-runtime-typeof)": 2
