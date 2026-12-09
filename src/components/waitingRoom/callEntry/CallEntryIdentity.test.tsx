@@ -92,6 +92,58 @@ describe('CallEntryIdentity', () => {
 	});
 });
 
+describe('the closed gate points at what replaces nothing typed (#2842 review)', () => {
+	afterEach(cleanup);
+
+	it('pulses "Passwort" and names it when only the password is missing', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username="eule_mika_4821"
+				onUsernameChange={() => undefined}
+				password=""
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+				suggestTarget="password"
+			/>
+		);
+		expect(
+			screen.getByRole('button', {
+				name: 'registration.account.suggest.password'
+			}).dataset.attention
+		).toBe('true');
+		expect(
+			screen
+				.getByRole('button', {
+					name: 'registration.account.suggest.allShort'
+				})
+				.hasAttribute('data-attention')
+		).toBe(false);
+		expect(screen.getByText(/passwordOnlyMissingHint$/)).toBeTruthy();
+	});
+
+	it('names "Alle 3" when the User-ID is missing too', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		render(
+			<CallEntryIdentity
+				identity={identity as never}
+				onIdentityChange={() => undefined}
+				username=""
+				onUsernameChange={() => undefined}
+				password=""
+				onPasswordChange={() => undefined}
+				passwordAttention
+				suggestAttention={1}
+				suggestTarget="all"
+			/>
+		);
+		expect(screen.getByText(/\.passwordMissingHint$/)).toBeTruthy();
+	});
+});
+
 describe('"Alle 3" keeps keyboard focus (#2842 review)', () => {
 	afterEach(cleanup);
 

@@ -65,11 +65,13 @@ vi.mock('./CallEntryIdentity', () => ({
 	CallEntryIdentity: ({
 		password,
 		passwordAttention,
-		suggestAttention
+		suggestAttention,
+		suggestTarget
 	}: CallEntryIdentityProps) => (
 		<input
 			aria-label="Passwort"
 			value={password}
+			data-target={suggestTarget ?? 'all'}
 			data-attention={String(Boolean(passwordAttention))}
 			data-suggest={String(suggestAttention ?? 0)}
 			readOnly
@@ -138,6 +140,22 @@ describe('the call entry gate', () => {
 		expect(password().dataset.suggest).toBe('1');
 		fireEvent.click(gate());
 		expect(password().dataset.suggest).toBe('2');
+	});
+
+	it('points at "Passwort" when the User-ID is there, so it is not replaced', () => {
+		render(room({ initialMicOn: false }));
+
+		fireEvent.click(gate());
+
+		expect(password().dataset.target).toBe('password');
+	});
+
+	it('points at "Alle 3" when the User-ID is missing too', () => {
+		render(room({ initialMicOn: false, initialUsername: '' }));
+
+		fireEvent.click(gate());
+
+		expect(password().dataset.target).toBe('all');
 	});
 
 	it('leaves "Alle 3" alone when only the microphone is missing', () => {

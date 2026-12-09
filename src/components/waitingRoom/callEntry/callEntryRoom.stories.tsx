@@ -246,12 +246,18 @@ export const VideoPasswordMissing: Story = {
 		await expectWaitingRoomLayout(canvasElement);
 		await expectProgress(canvasElement, 67);
 		await expect(canvas.getByText('Noch offen: Passwort')).toBeVisible();
-		// A press on the closed gate pulses "Alle 3", the one tap that fills
-		// what is missing (Frank, 2026-12-08).
-		const all = () => canvas.getByRole('button', { name: 'Alle 3' });
-		await expect(all()).not.toHaveAttribute('data-attention');
+		// The User-ID is there: a press on the closed gate pulses "Passwort",
+		// which leaves it alone; "Alle 3" would replace it (Frank, 9 Dec).
+		const key = () => canvas.getByRole('button', { name: 'Passwort' });
+		await expect(key()).not.toHaveAttribute('data-attention');
 		await userEvent.click(gate(canvasElement));
-		await expect(all()).toHaveAttribute('data-attention', 'true');
+		await expect(key()).toHaveAttribute('data-attention', 'true');
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
+		await expect(
+			canvas.getByText(/oben „Passwort“ antippen/)
+		).toBeVisible();
 		await userEvent.type(
 			canvasElement.querySelector<HTMLInputElement>(
 				'input[autocomplete="new-password"]'
@@ -528,6 +534,8 @@ export const VideoPhoneGatePointsAtAllThree: Story = {
 	globals: phone390Globals,
 	args: {
 		...base,
+		// No User-ID yet: "Alle 3" fills both and replaces nothing typed.
+		initialUsername: '',
 		modality: 'video',
 		initialMicHeard: true,
 		micLevel: 0.3

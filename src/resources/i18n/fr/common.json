@@ -4439,6 +4439,7 @@
 			},
 			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
 			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Les 3 » ci-dessus pour en créer un.",
+			"passwordOnlyMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
 			"join": {
 				"video": "Rejoindre l’appel vidéo",
 				"audio": "Rejoindre l’appel audio"

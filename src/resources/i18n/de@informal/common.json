@@ -1534,6 +1534,7 @@
 			},
 			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
 			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Alle 3“, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
 			"consent": {
 				"heading": "Gleich bist du verbunden.",
 				"subtitle": "Bitte stimm zu, um beizutreten.",

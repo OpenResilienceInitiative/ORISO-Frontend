@@ -605,6 +605,11 @@ export const CallEntryRoom = ({
 								suggestAttention={
 									accountMissing ? suggestPresses : 0
 								}
+								suggestTarget={
+									accountConditions[0].done
+										? 'password'
+										: 'all'
+								}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}

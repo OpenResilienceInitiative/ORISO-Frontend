@@ -72,6 +72,9 @@ export const callEntryCopyOf = (t: TFunction) => {
 		avatarHint: byModality('avatarHint'),
 		passwordHelper: t(`${KEY}.passwordHelper`),
 		passwordMissingHint: t(`${KEY}.passwordMissingHint`),
+		/* Only the password missing: the hint names "Passwort", which keeps
+		   the typed User-ID (Frank, 9 Dec 2026). */
+		passwordOnlyMissingHint: t(`${KEY}.passwordOnlyMissingHint`),
 		join: byModality('join'),
 		consent: {
 			heading: t(`${KEY}.consent.heading`),

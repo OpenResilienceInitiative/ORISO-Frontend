@@ -52,6 +52,12 @@ export interface CallEntryIdentityProps {
 	 * "Alle 3", the one tap that fills both (Frank, 2026-12-08).
 	 */
 	suggestAttention?: number;
+	/**
+	 * Which suggest button the closed gate points at. "password" while the
+	 * User-ID is already there: "Alle 3" would replace it (Frank, 9 Dec
+	 * 2026, #2842 review). "all" when the User-ID is missing too.
+	 */
+	suggestTarget?: 'password' | 'all';
 	/** `false`: only the suggest buttons change the User-ID. */
 	usernameEditable?: boolean;
 	/** A registered direct-link account enters a postcode (#1795). */
@@ -77,6 +83,7 @@ export const CallEntryIdentity = ({
 	hidePassword = false,
 	passwordAttention = false,
 	suggestAttention = 0,
+	suggestTarget = 'all',
 	usernameFeedback,
 	onUsernameBlur,
 	usernameEditable = true,
@@ -88,6 +95,7 @@ export const CallEntryIdentity = ({
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? 'de';
 	const [visible, setVisible] = useState(false);
+	const target = hidePassword ? 'all' : suggestTarget;
 	const suggestRow = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!suggestAttention) return;
@@ -185,6 +193,8 @@ export const CallEntryIdentity = ({
 						icon={genKeyIcon}
 						label={t('registration.account.suggest.password')}
 						onClick={suggestPassword}
+						pulse={target === 'password' && suggestAttention > 0}
+						pulseRound={suggestAttention}
 					/>
 				)}
 				<IdentitySuggestButton
@@ -193,7 +203,7 @@ export const CallEntryIdentity = ({
 					onClick={suggestAvatar}
 				/>
 				<IdentitySuggestButton
-					pulse={suggestAttention > 0}
+					pulse={target === 'all' && suggestAttention > 0}
 					pulseRound={suggestAttention}
 					icon={genDiceIcon}
 					label={t('registration.account.suggest.allShort')}
@@ -240,7 +250,9 @@ export const CallEntryIdentity = ({
 						label={t('registration.account.password.label')}
 						helperText={
 							passwordAttention
-								? copy.passwordMissingHint
+								? target === 'password'
+									? copy.passwordOnlyMissingHint
+									: copy.passwordMissingHint
 								: copy.passwordHelper
 						}
 						error={passwordAttention}

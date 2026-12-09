@@ -4439,6 +4439,7 @@
 			},
 			"passwordHelper": "Daha sonra gelen kutunuza bununla dönersiniz.",
 			"passwordMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Üçü”ne dokunun, biz bir tane oluşturalım.",
+			"passwordOnlyMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Şifre”ye dokunun, biz bir tane oluşturalım.",
 			"join": {
 				"video": "Görüntülü görüşmeye katıl",
 				"audio": "Sesli görüşmeye katıl"
