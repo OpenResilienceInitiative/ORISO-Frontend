@@ -16,6 +16,13 @@ vi.mock('../../api/apiPatchUserData', () => ({
 	apiPatchUserData: vi.fn()
 }));
 
+/** The account in the shared auth cookies; another tab may change it. */
+let cookieSession: string | null = 'session-a';
+vi.mock('../../components/sessionCookie/observeAppSession', () => ({
+	getAppSessionScope: () =>
+		cookieSession ? { identity: cookieSession, stable: true } : null
+}));
+
 const user = (overrides: Partial<UserDataInterface> = {}): UserDataInterface =>
 	({
 		userId: 'consultant-1',
@@ -70,6 +77,7 @@ const pendingPatch = () => {
 describe('useRailPin rollback', () => {
 	beforeEach(() => {
 		vi.mocked(apiPatchUserData).mockReset();
+		cookieSession = 'session-a';
 	});
 
 	it('a failed language PATCH keeps the display change saved meanwhile', async () => {
@@ -231,5 +239,41 @@ describe('useRailPin rollback', () => {
 		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
 			[{ languageViaSidebar: false }]
 		]);
+	});
+	it('a write queued before another tab switched the account is never sent', async () => {
+		const first = pendingPatch();
+		vi.mocked(apiPatchUserData)
+			.mockImplementationOnce(() => first.promise)
+			.mockImplementation(() => Promise.resolve());
+		const { result, profileData } = renderProfile(
+			user({ languageViaSidebar: true })
+		);
+
+		let off: Promise<void> = Promise.resolve();
+		let on: Promise<void> = Promise.resolve();
+		let failure: unknown;
+		act(() => {
+			off = result.current.language[1](false);
+		});
+		act(() => {
+			// Caught at once: it rejects while the first PATCH settles.
+			on = result.current.language[1](true).catch((error) => {
+				failure = error;
+			});
+		});
+		await act(async () => {
+			// No teardown event here: a peer tab signed out and in again.
+			cookieSession = 'session-b';
+			first.settle().resolve();
+			await off;
+		});
+		await act(() => on);
+
+		expect(failure).toBeInstanceOf(RailPinSessionEndedError);
+		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
+			[{ languageViaSidebar: false }]
+		]);
+		// Nothing is rolled back into the next account's view either.
+		expect(profileData().languageViaSidebar).toBe(true);
 	});
 });

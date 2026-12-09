@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect } from 'react';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
+import { getAppSessionScope } from '../../components/sessionCookie/observeAppSession';
 import {
 	addEventListener,
 	EVENT_SESSION_TEARDOWN
@@ -34,11 +35,20 @@ const queues = new Map<RailPinField, FieldQueue>();
 let sharedUserData: UserDataInterface | undefined;
 
 /**
- * Counts sign-outs. Without a reload the tab keeps running and the next
- * account may sign in while a PATCH is still queued: a queued write goes
- * out only in the session that queued it, and nothing rolls back after.
+ * Counts sign-outs in this tab. Without a reload the tab keeps running and
+ * the next account may sign in while a PATCH is still queued: a queued
+ * write goes out only in the session that queued it, and nothing rolls
+ * back after.
  */
 let session = 0;
+
+/**
+ * The tab's session as the auth cookies say now (Keycloak session or
+ * account). Another tab can sign out and sign in a different account in
+ * the shared cookies without this tab's teardown event, so the cookies
+ * are compared as well.
+ */
+const sessionIdentity = () => getAppSessionScope()?.identity ?? null;
 
 /** A queued write whose session has ended; it was never sent. */
 export class RailPinSessionEndedError extends Error {
@@ -101,13 +111,16 @@ export const useRailPin = (
 			}
 
 			const queuedIn = session;
+			const queuedBy = sessionIdentity();
+			const sameSession = () =>
+				session === queuedIn && sessionIdentity() === queuedBy;
 			// Nothing in flight: send at once; otherwise after the one before,
 			// and only if the session that queued it is still the current one.
 			const sent =
 				queue.pending === 1
 					? apiPatchUserData({ [field]: next })
 					: queue.tail.then(() => {
-							if (session !== queuedIn) {
+							if (!sameSession()) {
 								throw new RailPinSessionEndedError();
 							}
 							return apiPatchUserData({ [field]: next });
@@ -118,11 +131,7 @@ export const useRailPin = (
 				queue.confirmed = next;
 			} catch (error) {
 				const latest = sharedUserData;
-				if (
-					session === queuedIn &&
-					queue.latest === request &&
-					latest
-				) {
+				if (sameSession() && queue.latest === request && latest) {
 					sharedUserData = { ...latest, [field]: queue.confirmed };
 					setUserData?.(sharedUserData);
 				}
