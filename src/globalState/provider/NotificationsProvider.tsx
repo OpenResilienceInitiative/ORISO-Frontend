@@ -91,6 +91,7 @@ import {
 	hiddenUnreadLocalIds,
 	hiddenUnreadServerIds
 } from '../../utils/displayFilter/timeline';
+import { keepUnchangedFeed } from './notificationFeedIdentity';
 
 export const NOTIFICATION_DEFAULT_TIMEOUT = 3000;
 /** Fallback base of a counsellor's chat links, as in the activity feed. */
@@ -361,7 +362,10 @@ const mergeNotificationFeed = (
 
 	const byId = new Map(retained.map((item) => [item.id, item]));
 	incoming.forEach((item) => byId.set(item.id, item));
-	return capLocalItems(sortNewestFirst(Array.from(byId.values())));
+	return keepUnchangedFeed(
+		capLocalItems(sortNewestFirst(Array.from(byId.values()))),
+		existing
+	);
 };
 
 /** Session identity survives token refresh, but never account/session replacement. */
@@ -536,6 +540,10 @@ export function NotificationsProvider(props) {
 	notificationFeedRef.current = notificationFeed;
 	// Bumped when a bulk read settles so the per-id pass re-evaluates.
 	const [bulkReadGeneration, setBulkReadGeneration] = useState(0);
+	// Bumped when an ordinary poll lifts a non-empty cooldown, so the per-id
+	// pass retries those rows. It used to re-run only because every poll
+	// handed it a new feed array, which also re-rendered every consumer (#2860).
+	const [cooldownLiftGeneration, setCooldownLiftGeneration] = useState(0);
 
 	// One event-observation path owns sound and OS banners. Initial history is
 	// silent; repeated polls and read-state changes cannot re-announce a row.
@@ -925,6 +933,8 @@ export function NotificationsProvider(props) {
 				// subsequent refresh.
 				setOlderNotificationsError(false);
 				if (!reconciliation && seq > cooldownSeqRef.current) {
+					if (cooldownRef.current.size > 0)
+						setCooldownLiftGeneration((value) => value + 1);
 					cooldownRef.current = new Set();
 					if (bulkReadFailedKeyRef.current) {
 						// One retry of a failed bulk read per ordinary poll,
@@ -1434,7 +1444,8 @@ export function NotificationsProvider(props) {
 		notificationFeed,
 		timelineDisplayFilter,
 		markNotificationsReadConfirmed,
-		bulkReadGeneration
+		bulkReadGeneration,
+		cooldownLiftGeneration
 	]);
 
 	const badge = useMemo(
@@ -1690,39 +1701,68 @@ export function NotificationsProvider(props) {
 		settlePendingReads
 	]);
 
+	// One value object per real change (#2860): a fresh object on every render
+	// re-rendered all of the context's consumers, also during a call.
+	const hasUnreadNotifications =
+		unreadNotificationCount > 0 || (unfilteredUnreadTotal ?? 0) > 0;
+	const contextValue = useMemo(
+		() => ({
+			notifications,
+			notificationFeed,
+			unreadNotificationCount,
+			serverUnreadTotal,
+			serverUnreadTotalExcludesHidden,
+			hasUnreadNotifications,
+			timelineDisplayFilter,
+			visibleUnreadCount: badge.visibleUnreadCount,
+			hiddenUnreadInLoadedPages: badge.hiddenServerUnreadInLoadedPages,
+			setNotifications,
+			hasNotification,
+			addNotification,
+			addEventNotification,
+			refreshNotificationFeed: refreshNotificationFeedSafe,
+			loadOlderNotifications,
+			hasOlderNotifications,
+			isLoadingOlderNotifications,
+			olderNotificationsError,
+			removeNotification,
+			markNotificationAsRead,
+			markNotificationsReadConfirmed,
+			isMarkingAllRead,
+			isClearingFeed,
+			markAllNotificationsAsRead,
+			clearNotificationFeed
+		}),
+		[
+			notifications,
+			notificationFeed,
+			unreadNotificationCount,
+			serverUnreadTotal,
+			serverUnreadTotalExcludesHidden,
+			hasUnreadNotifications,
+			timelineDisplayFilter,
+			badge,
+			setNotifications,
+			hasNotification,
+			addNotification,
+			addEventNotification,
+			refreshNotificationFeedSafe,
+			loadOlderNotifications,
+			hasOlderNotifications,
+			isLoadingOlderNotifications,
+			olderNotificationsError,
+			removeNotification,
+			markNotificationAsRead,
+			markNotificationsReadConfirmed,
+			isMarkingAllRead,
+			isClearingFeed,
+			markAllNotificationsAsRead,
+			clearNotificationFeed
+		]
+	);
+
 	return (
-		<NotificationsContext.Provider
-			value={{
-				notifications,
-				notificationFeed,
-				unreadNotificationCount,
-				serverUnreadTotal,
-				serverUnreadTotalExcludesHidden,
-				hasUnreadNotifications:
-					unreadNotificationCount > 0 ||
-					(unfilteredUnreadTotal ?? 0) > 0,
-				timelineDisplayFilter,
-				visibleUnreadCount: badge.visibleUnreadCount,
-				hiddenUnreadInLoadedPages:
-					badge.hiddenServerUnreadInLoadedPages,
-				setNotifications,
-				hasNotification,
-				addNotification,
-				addEventNotification,
-				refreshNotificationFeed: refreshNotificationFeedSafe,
-				loadOlderNotifications,
-				hasOlderNotifications,
-				isLoadingOlderNotifications,
-				olderNotificationsError,
-				removeNotification,
-				markNotificationAsRead,
-				markNotificationsReadConfirmed,
-				isMarkingAllRead,
-				isClearingFeed,
-				markAllNotificationsAsRead,
-				clearNotificationFeed
-			}}
-		>
+		<NotificationsContext.Provider value={contextValue}>
 			{props.children}
 		</NotificationsContext.Provider>
 	);
