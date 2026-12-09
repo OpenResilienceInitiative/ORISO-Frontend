@@ -41,6 +41,7 @@ import {
 import { apiPostError, ERROR_LEVEL_WARN } from '../../api/apiPostError';
 import { SESSION_LIST_TAB, SESSION_LIST_TYPES } from './sessionHelpers';
 import type { TypingUser } from './SessionItemComponent';
+import { nextTypingUsersState } from './typingUsersState';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { buildRoomTimeline } from './roomTimeline';
 import {
@@ -1395,7 +1396,9 @@ export const SessionStream = ({
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
 			if (!room || !isSyncHealthy()) {
-				setMatrixTypingUsers([]);
+				setMatrixTypingUsers((previous) =>
+					nextTypingUsersState(previous, [])
+				);
 				return;
 			}
 
@@ -1438,7 +1441,13 @@ export const SessionStream = ({
 						) === index
 				);
 
-			setMatrixTypingUsers(nextTypingUsers);
+			// `RoomMember.typing` fires for every typing change in the room,
+			// the echo of one's own typing included. An unchanged list must
+			// not re-render the open chat (#2860: it shares the main thread with
+			// a running call).
+			setMatrixTypingUsers((previous) =>
+				nextTypingUsersState(previous, nextTypingUsers)
+			);
 		};
 
 		const handleRoomMemberTyping = (_event: any, member: any) => {
