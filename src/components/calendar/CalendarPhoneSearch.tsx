@@ -241,7 +241,7 @@ export const CalendarPhoneSearch = ({
 				<CalendarPersonAvatar
 					name={p.name}
 					avatar={p.avatar}
-					counsellor={p.role === 'colleague'}
+					colleague={p.colleague}
 					size={AVATAR}
 					className="calPhoneSearch__avatar"
 				/>
@@ -445,7 +445,7 @@ export const CalendarPhoneSearch = ({
 									<CalendarPersonAvatar
 										name={p.name}
 										avatar={p.avatar}
-										counsellor={p.role === 'colleague'}
+										colleague={p.colleague}
 										size={52}
 										className="calPhoneSearch__avatar"
 									/>
@@ -556,7 +556,7 @@ export const CalendarPhoneSearch = ({
 							<CalendarPersonAvatar
 								name={p.name}
 								avatar={p.avatar}
-								counsellor={p.role === 'colleague'}
+								colleague={p.colleague}
 								size={24}
 								className="calPhoneSearch__avatar"
 							/>

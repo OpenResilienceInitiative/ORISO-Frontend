@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { CalendarEntry, Colleague } from './calendarModel';
 import { CalendarEntryGlyph, facetOf } from './CalendarEntryGlyph';
 import type { MoveProposal } from './calendarActions';
-import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
+import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { useShortTime } from './calendarShortTime';
 import {
@@ -74,20 +74,13 @@ export const CalendarEntryPeek = ({
 				{proposal ? t('calendar.proposal.label') : kindLabel}
 			</span>
 			<span className="calendarPeek__person">
-				{colleague ? (
-					<ColleagueAvatar
-						className="calendarPeek__avatar"
-						colleague={colleague}
-						size={AVATAR_SIZES.session}
-					/>
-				) : (
-					<CalendarPersonAvatar
-						className="calendarPeek__avatar"
-						name={person}
-						avatar={entry.avatar}
-						size={AVATAR_SIZES.session}
-					/>
-				)}
+				<CalendarPersonAvatar
+					className="calendarPeek__avatar"
+					name={person}
+					avatar={entry.avatar}
+					colleague={colleague}
+					size={AVATAR_SIZES.session}
+				/>
 				<span className="calendarPeek__name">
 					<strong>{person}</strong>
 					{colleague?.agencyShort && (

@@ -474,3 +474,39 @@ describe('calendar colleague picker (FE#2348)', () => {
 		).not.toContain('lisa.s');
 	});
 });
+
+describe('people menu — colleagues with their own avatars (US#1849)', () => {
+	it('shows the motif a colleague picked, else initials on the counsellor circle', () => {
+		const { container } = render(
+			<PeopleMenuContent
+				colleagues={[
+					{
+						id: 'kaya',
+						displayName: 'A. Kaya',
+						agencyName: 'Nord',
+						relation: 'sameAgency',
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					},
+					{
+						id: 'demir',
+						displayName: 'E. Demir',
+						agencyName: 'Nord',
+						relation: 'sameAgency'
+					}
+				]}
+				shown={[]}
+				onToggle={vi.fn()}
+			/>
+		);
+		const row = (id: string) =>
+			container.querySelector(`[data-cy="calendar-people-${id}"]`)!;
+		expect(
+			row('kaya').querySelector('[data-testid="counsellor-avatar"]')
+		).not.toBeNull();
+		const initials = row('demir').querySelector(
+			'.calendarPeopleMenu__avatar'
+		)!;
+		expect(initials.className).toContain('calAvatar--counsellor');
+		expect(initials.textContent).toBe('ED');
+	});
+});

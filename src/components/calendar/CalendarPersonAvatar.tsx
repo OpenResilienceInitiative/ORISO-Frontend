@@ -4,43 +4,44 @@ import {
 	COLLEAGUE_AVATAR_CLASS,
 	avatarToneClass,
 	colleagueAvatarOf,
-	initialsOf
+	initialsOf,
+	type ColleagueAvatarSource
 } from './calendarAvatar';
-import type {
-	CalendarPersonAvatar as PersonAvatar,
-	Colleague
-} from './calendarModel';
+import type { CalendarPersonAvatar as PersonAvatar } from './calendarModel';
 
 export interface CalendarPersonAvatarProps {
 	/** The name next to the avatar; the initials and tone of the fallback. */
 	name: string;
 	/** The person's real avatar, when the calendar knows it (FE#2325). */
 	avatar?: PersonAvatar;
+	/**
+	 * US#1849: the person is this colleague, a counsellor. Their avatar is
+	 * the motif they picked, else their initials on the Träger's brand
+	 * circle, never an advice seeker's tone; `avatar` is then ignored.
+	 */
+	colleague?: ColleagueAvatarSource;
 	/** A step of `AVATAR_SIZES`. */
 	size: number;
 	/** The place's own avatar class, e.g. `calEntry__avatar`. */
 	className: string;
-	/**
-	 * US#1849: a counsellor (a colleague) without a pick shows their
-	 * initials on the Träger's brand circle, not in an advice seeker's tone.
-	 */
-	counsellor?: boolean;
 }
 
 /**
  * A person in the calendar: the same avatar the conversation list shows for
  * them (the shared `UserAvatar`), or, without one, their initials in their
- * tone (calendarAvatar.ts). Decorative: the name is always written next to
- * it, so it stays hidden from assistive technology.
+ * tone (calendarAvatar.ts), or on the brand circle for a colleague.
+ * Decorative: the name is always written next to it, so it stays hidden
+ * from assistive technology.
  */
 export const CalendarPersonAvatar = ({
 	name,
-	avatar,
+	avatar: personAvatar,
+	colleague,
 	size,
-	className,
-	counsellor = false
-}: CalendarPersonAvatarProps) =>
-	avatar ? (
+	className
+}: CalendarPersonAvatarProps) => {
+	const avatar = colleague ? colleagueAvatarOf(colleague) : personAvatar;
+	return avatar ? (
 		<span
 			className={`${className} calAvatar--user`}
 			aria-hidden="true"
@@ -58,9 +59,9 @@ export const CalendarPersonAvatar = ({
 		</span>
 	) : (
 		<span
-			className={`${className} ${counsellor ? COLLEAGUE_AVATAR_CLASS : avatarToneClass(name)}`}
+			className={`${className} ${colleague ? COLLEAGUE_AVATAR_CLASS : avatarToneClass(name)}`}
 			aria-hidden="true"
-			data-testid={counsellor ? 'calendar-colleague-avatar' : undefined}
+			data-testid={colleague ? 'calendar-colleague-avatar' : undefined}
 			style={{
 				width: size,
 				height: size,
@@ -70,6 +71,7 @@ export const CalendarPersonAvatar = ({
 			{initialsOf(name)}
 		</span>
 	);
+};
 
 /**
  * #2744: a colleague as every counsellor in ORISO: the motif they picked,
@@ -80,18 +82,14 @@ export const ColleagueAvatar = ({
 	size,
 	className
 }: {
-	colleague: Pick<
-		Colleague,
-		'id' | 'displayName' | 'secondaryLabel' | 'avatar'
-	>;
+	colleague: ColleagueAvatarSource;
 	size: number;
 	className: string;
 }) => (
 	<CalendarPersonAvatar
 		name={colleague.displayName}
-		avatar={colleagueAvatarOf(colleague)}
+		colleague={colleague}
 		size={size}
 		className={className}
-		counsellor
 	/>
 );

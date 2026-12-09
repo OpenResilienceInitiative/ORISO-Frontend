@@ -17,7 +17,7 @@ import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
-import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
+import { colleagueAvatarIdentityOf } from './calendarAvatar';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { FacetIcon } from './CalendarEntryGlyph';
 import type { AppointmentFormProps, DialogForm } from './dialogForm';
@@ -308,15 +308,7 @@ export const useColleagueAppointmentForm = ({
 											// US#1849: as every counsellor, the
 											// motif they picked, else initials;
 											// never the seekers' derived animal.
-											avatar: {
-												userId: c.id,
-												username:
-													c.secondaryLabel ??
-													c.displayName,
-												choice: counsellorChoiceOf(
-													chosenAvatarOf(c.avatar)
-												)
-											}
+											avatar: colleagueAvatarIdentityOf(c)
 										}))}
 									onChange={(next) =>
 										selectColleague(key, next)

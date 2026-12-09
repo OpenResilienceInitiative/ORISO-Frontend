@@ -1625,6 +1625,31 @@ export const SplitView: Story = {
 	}
 };
 
+/**
+ * US#1849: each colleague column is headed by the colleague's own avatar:
+ * A. Kaya's owl, E. Demir's initials on the counsellor circle.
+ */
+export const SplitViewColleagueAvatars: Story = {
+	name: 'Side by side — colleagues with their own avatars (US#1849)',
+	args: { initialView: 'split', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const head = (id: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="calendar-split-column-${id}"] .calendarSplit__head`
+			);
+		await waitFor(() =>
+			expect(
+				head('kaya')?.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
+		await expect(
+			head('demir')?.querySelector('.calendarSplit__avatar')?.className
+		).toContain('calAvatar--counsellor');
+	}
+};
+
 export const SplitThreeDays: Story = {
 	name: 'Side by side — three days, grouped by day',
 	args: {

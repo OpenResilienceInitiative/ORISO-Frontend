@@ -96,7 +96,7 @@ describe('calendarSearchModel (FE#2744 *6)', () => {
 		expect(found.conversations.map((c) => c.sessionId)).toEqual([2]);
 	});
 
-	it('gives a colleague the avatar they picked, none without a pick (US#1849)', () => {
+	it('carries each colleague for their own avatar (US#1849)', () => {
 		const found = searchCalendar({
 			...input,
 			colleagues: [
@@ -110,10 +110,12 @@ describe('calendarSearchModel (FE#2744 *6)', () => {
 		});
 		const person = (id: string) =>
 			found.people.find((p) => p.colleagueId === id);
-		expect(person('kaya')?.avatar?.choice).toEqual({
-			kind: 'motif',
-			file: 'owl.svg'
+		// The colleague's own record, so the row draws them as a counsellor.
+		expect(person('kaya')?.colleague?.avatar).toEqual({
+			avatarKind: 'ICON',
+			avatarId: 'owl'
 		});
+		expect(person('demir')?.colleague?.id).toBe('demir');
 		expect(person('demir')?.avatar).toBeUndefined();
 	});
 

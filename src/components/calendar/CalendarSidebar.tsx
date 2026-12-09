@@ -30,8 +30,7 @@ import {
 	type AppointmentDraft,
 	type CalendarConversation,
 	type CalendarEntry,
-	type Colleague,
-	type CalendarPersonAvatar as CalendarPersonAvatarIdentity
+	type Colleague
 } from './calendarModel';
 import {
 	CalendarEntryGlyph,
@@ -70,7 +69,7 @@ import type {
 	FutureEntry
 } from '../sessionsList/timeline/timelineModel';
 import { avatarToneClass } from './calendarAvatar';
-import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
+import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { calendarLocale } from './calendarLocale';
 import type { CalendarListMode } from './calendarPreferences';
@@ -83,35 +82,6 @@ import {
 
 /** The quick entry's person chips, as before (one of `AVATAR_SIZE_OPTIONS`). */
 const QUICK_PERSON_AVATAR_PX = 28;
-
-/**
- * A person in quick entry: an advice seeker with their avatar, a colleague
- * as every counsellor in ORISO, with the motif they picked or their
- * initials on the brand circle (US#1849).
- */
-const QuickPersonAvatar = ({
-	person
-}: {
-	person: {
-		name: string;
-		avatar?: CalendarPersonAvatarIdentity;
-		colleague?: Colleague;
-	};
-}) =>
-	person.colleague ? (
-		<ColleagueAvatar
-			className="calendarQuick__personAvatar"
-			colleague={person.colleague}
-			size={QUICK_PERSON_AVATAR_PX}
-		/>
-	) : (
-		<CalendarPersonAvatar
-			className="calendarQuick__personAvatar"
-			name={person.name}
-			avatar={person.avatar}
-			size={QUICK_PERSON_AVATAR_PX}
-		/>
-	);
 
 const QUICK_KINDS: QuickKind[] = [
 	'video',
@@ -1375,10 +1345,11 @@ export const QuickEntry = ({
 			? conversation
 			: undefined;
 	const chosen = colleague
-		? { name: colleague.displayName, colleague }
+		? { name: colleague.displayName, avatar: undefined, colleague }
 		: chosenConversation && {
 				name: chosenConversation.username,
-				avatar: chosenConversation.avatar
+				avatar: chosenConversation.avatar,
+				colleague: undefined
 			};
 
 	const reset = () => {
@@ -1507,6 +1478,7 @@ export const QuickEntry = ({
 						.map((c) => ({
 							key: `c-${c.id}`,
 							name: c.displayName,
+							avatar: undefined,
 							colleague: c,
 							pick: () => {
 								setColleagueId(c.id);
@@ -1577,7 +1549,13 @@ export const QuickEntry = ({
 								className="calendarQuick__chosen"
 								data-cy="calendar-quick-chosen"
 							>
-								<QuickPersonAvatar person={chosen} />
+								<CalendarPersonAvatar
+									className="calendarQuick__personAvatar"
+									name={chosen.name}
+									avatar={chosen.avatar}
+									colleague={chosen.colleague}
+									size={QUICK_PERSON_AVATAR_PX}
+								/>
 								<span className="calendarQuick__chosenName">
 									{chosen.name}
 								</span>
@@ -1809,7 +1787,13 @@ export const QuickEntry = ({
 								onClick={p.pick}
 								data-cy={`calendar-quick-person-${p.key.slice(2)}`}
 							>
-								<QuickPersonAvatar person={p} />
+								<CalendarPersonAvatar
+									className="calendarQuick__personAvatar"
+									name={p.name}
+									avatar={p.avatar}
+									colleague={p.colleague}
+									size={QUICK_PERSON_AVATAR_PX}
+								/>
 								<span>{p.name}</span>
 							</button>
 						))}

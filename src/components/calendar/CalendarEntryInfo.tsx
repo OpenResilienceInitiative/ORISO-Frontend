@@ -46,7 +46,7 @@ import type { CalendarEntry, Colleague } from './calendarModel';
 import type { EntryAction } from './calendarActions';
 import { ACTION_ICON, useEntryActionText } from './calendarMenus';
 import { CalendarEntryGlyph, FacetIcon, facetOf } from './CalendarEntryGlyph';
-import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
+import { CalendarPersonAvatar } from './CalendarPersonAvatar';
 import { calendarLocale } from './calendarLocale';
 import {
 	useDurationLabel,
@@ -234,17 +234,12 @@ export const CalendarEntryInfo = ({
 							mb: 3
 						}}
 					>
-						{colleague ? (
-							<ColleagueAvatar
-								className="calendarEntryInfo__avatar"
-								colleague={colleague}
-								size={HERO_AVATAR_PX}
-							/>
-						) : entry.type === 'appointment' ? (
+						{entry.type === 'appointment' || colleague ? (
 							<CalendarPersonAvatar
 								className="calendarEntryInfo__avatar"
 								name={person}
 								avatar={entry.avatar}
+								colleague={colleague}
 								size={HERO_AVATAR_PX}
 							/>
 						) : (
