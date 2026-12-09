@@ -573,11 +573,11 @@ export const ConversationPreview = ({
 	// pane changes once, to the settled result.
 	if (access?.settled === false) {
 		return (
-			<div
-				className="conversationPreview conversationPreview--empty"
-				aria-busy="true"
-			>
-				<p className="conversationPreview__notice sr-only">
+			<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
+				<p
+					className="conversationPreview__notice sr-only"
+					role="status"
+				>
 					{translate('notifications.center.preview.loading')}
 				</p>
 			</div>

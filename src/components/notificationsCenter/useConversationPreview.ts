@@ -148,6 +148,14 @@ export const useConversationPreview = (
 		roomId,
 		roomId ? (conversation?.sessionId ?? undefined) : undefined
 	);
+	// #2924: useSession clears its result only in effect cleanup, so the
+	// first render for a new room still carries the previous room's session.
+	// Nothing settles until the lookup has seen the current room.
+	const [lookupRoomId, setLookupRoomId] = useState(roomId);
+	useEffect(() => {
+		setLookupRoomId(roomId);
+	}, [roomId]);
+	const roomSwitching = lookupRoomId !== roomId;
 	const sessionId = session?.item?.id as number | undefined;
 	const isConsultant = userData ? isConsultantUser(userData) : undefined;
 	// Same effective platform -> Traeger -> agency result the opened chat uses.
@@ -338,7 +346,7 @@ export const useConversationPreview = (
 		isAnonymousChat,
 		teamDiscussionOpen: discussion?.status === 'OPEN',
 		threadsEnabled,
-		stillLoading,
+		stillLoading: stillLoading || roomSwitching,
 		supervisorLookupFailed,
 		anonymousGateBlocked,
 		groupJoinBlocked
@@ -347,7 +355,8 @@ export const useConversationPreview = (
 	// #2275 review: a lookup that finished without a session (a foreign case)
 	// settles too, so the entry says why it is hidden and offers no Open.
 	const sessionSettled =
-		Boolean(session?.item) || (Boolean(sessionLookupDone) && !session);
+		!roomSwitching &&
+		(Boolean(session?.item) || (Boolean(sessionLookupDone) && !session));
 	const settled =
 		sessionSettled &&
 		isConsultant !== undefined &&

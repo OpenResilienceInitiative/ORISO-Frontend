@@ -1373,9 +1373,7 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 		expect(screen.queryByText(t('hiddenNotYours'))).toBeNull();
 		expect(screen.queryByText(t('unavailable'))).toBeNull();
 		expect(screen.queryByTestId('chat-composer')).toBeNull();
-		expect(
-			document.querySelector('.conversationPreview[aria-busy="true"]')
-		).toBeTruthy();
+		expect(screen.getByRole('status').textContent).toBe(t('loading'));
 	});
 
 	it('archived: says so and opens the conversation on request, without a page reload', () => {

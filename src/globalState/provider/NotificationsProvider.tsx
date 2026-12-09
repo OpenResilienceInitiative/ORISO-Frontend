@@ -321,19 +321,30 @@ const capLocalItems = (
 	return items.filter((item) => !dropped.has(item.id));
 };
 
-const FEED_ITEM_FIELDS: (keyof NotificationFeedItem)[] = [
-	'id',
-	'type',
-	'title',
-	'text',
-	'eventType',
-	'createdAt',
-	'readAt',
-	'actionPath',
-	'actionLabel',
-	'sourceSessionId',
-	'category'
-];
+/**
+ * Every compared field of a feed row. A record, so a new field on
+ * `NotificationFeedItem` fails to compile until it is listed here.
+ */
+const FEED_ITEM_FIELD_SET: Record<
+	Exclude<keyof NotificationFeedItem, 'params'>,
+	true
+> = {
+	id: true,
+	type: true,
+	title: true,
+	text: true,
+	eventType: true,
+	createdAt: true,
+	readAt: true,
+	actionPath: true,
+	actionLabel: true,
+	sourceSessionId: true,
+	category: true
+};
+const FEED_ITEM_FIELDS = Object.keys(FEED_ITEM_FIELD_SET) as Exclude<
+	keyof NotificationFeedItem,
+	'params'
+>[];
 
 /** Field-wise equality of two feed rows; `params` compared by value. */
 const sameFeedItem = (

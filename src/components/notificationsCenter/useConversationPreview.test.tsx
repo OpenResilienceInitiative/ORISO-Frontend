@@ -12,7 +12,10 @@ import {
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { AUTHORITIES } from '../../globalState/helpers/stateHelpers';
 // vi.mock calls below are hoisted above these imports by vitest.
-import { useConversationPreview } from './useConversationPreview';
+import {
+	type ConversationPreviewModel,
+	useConversationPreview
+} from './useConversationPreview';
 
 const MAIN = '!main:x';
 const SIDE = '!side:x';
@@ -490,6 +493,42 @@ describe('useConversationPreview (#1824)', () => {
 		expect(result.current?.hidesContentSettled).toBe(false);
 		expect(result.current?.settled).toBe(false);
 		expect(result.current?.capabilities.contentHidden).toBe(true);
+	});
+
+	it('#2924: the first render after a room switch does not settle on the previous room’s session', async () => {
+		// useSession clears its result only in effect cleanup, so the first
+		// render for a new room still carries the old session and ready.
+		fakes.useSession.mockReturnValue({ session: session(), ready: true });
+		const seen: Array<ConversationPreviewModel | null> = [];
+		const { rerender } = renderHook(
+			({ event }: { event: any }) => {
+				const model = useConversationPreview(event, { visible: true });
+				seen.push(model);
+				return model;
+			},
+			{
+				initialProps: { event: row() },
+				wrapper: ({ children }: { children: React.ReactNode }) => (
+					<UserDataContext.Provider
+						value={{ userData: consultant } as any}
+					>
+						{children}
+					</UserDataContext.Provider>
+				)
+			}
+		);
+		await waitFor(() => expect(seen[seen.length - 1]?.settled).toBe(true));
+		const before = seen.length;
+		rerender({
+			event: row({
+				id: 'a2',
+				params: { roomRef: '!other:oriso', sourceSessionId: 14 }
+			})
+		});
+		const firstForNewRoom = seen[before];
+		expect(firstForNewRoom?.roomId).toBe('!other:oriso');
+		expect(firstForNewRoom?.settled).toBe(false);
+		expect(firstForNewRoom?.hidesContentSettled).toBe(false);
 	});
 
 	it('stays read only when the group info cannot be loaded', async () => {
