@@ -144,6 +144,16 @@ export const useCallKnocks = ({
 	const [declinePreference, setDeclinePreference] = useState(() =>
 		readDeclinePreference(who())
 	);
+	/* The account may be known only later (the Matrix client starts after
+	   the hook), or change: then offer that account's last decline
+	   (CodeRabbit review). */
+	const resolvedAccount = who();
+	const shownFor = useRef(resolvedAccount);
+	useEffect(() => {
+		if (shownFor.current === resolvedAccount) return;
+		shownFor.current = resolvedAccount;
+		setDeclinePreference(readDeclinePreference(resolvedAccount));
+	}, [resolvedAccount]);
 	const sendRef = useRef(sendDeclineMessage);
 	sendRef.current = sendDeclineMessage;
 

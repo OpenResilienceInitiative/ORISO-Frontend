@@ -15,8 +15,12 @@ const { useCallKnocks } = await import('./useCallKnocks');
 const { createFakeCallKnockTransport } = await import(
 	'./fakeCallKnockTransport'
 );
-const { forgetKnockBlocks, knockBlockedUntil, readDeclinePreference } =
-	await import('../knockFallback/knockFallback');
+const {
+	forgetKnockBlocks,
+	knockBlockedUntil,
+	readDeclinePreference,
+	rememberDeclinePreference
+} = await import('../knockFallback/knockFallback');
 
 const COUNSELLOR = '@berater:oriso';
 
@@ -169,5 +173,43 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 		expect(hook.result.current.declinePreference.message).toBe(
 			'Bin gleich da'
 		);
+	});
+
+	it('the account becomes known, or changes: the last decline of that account is offered (CodeRabbit review)', async () => {
+		rememberDeclinePreference('@a:oriso', {
+			message: 'A schreibt',
+			choice: 10,
+			emergency: false
+		});
+		rememberDeclinePreference('@b:oriso', {
+			message: 'B schreibt',
+			choice: 30,
+			emergency: true
+		});
+		const transport = createFakeCallKnockTransport([]);
+		const hook = renderHook(
+			({ account }: { account: string | null }) =>
+				useCallKnocks({
+					enabled: true,
+					scope: { sessionId: 294 },
+					transport,
+					playSound: vi.fn(),
+					account
+				}),
+			{ initialProps: { account: null as string | null } }
+		);
+		expect(hook.result.current.declinePreference.message).toBe('');
+
+		hook.rerender({ account: '@a:oriso' });
+		expect(hook.result.current.declinePreference.message).toBe(
+			'A schreibt'
+		);
+
+		hook.rerender({ account: '@b:oriso' });
+		expect(hook.result.current.declinePreference).toEqual({
+			message: 'B schreibt',
+			choice: 30,
+			emergency: true
+		});
 	});
 });
