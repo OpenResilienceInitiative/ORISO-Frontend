@@ -21,6 +21,10 @@ import {
  * synchronously whether an old invite may still ring, so it keeps the old
  * rule here: a valid MSC4143 `call.member` state event for the room call
  * (`application` `m.call`, empty `call_id`), not expired, from a joined user.
+ *
+ * Sticky `org.matrix.msc4143.rtc.member` events are NOT read. That is correct
+ * only while the call widget is denied MSC4407 sticky events
+ * (`isAllowedWidgetCapability`); grant them, and this must read them too.
  */
 
 const CALL_MEMBER_EVENT = 'org.matrix.msc3401.call.member';
@@ -65,14 +69,15 @@ const activeCallMemberships = (
 };
 
 /**
- * The count, or 0 when the room has no readable state (a partly synced room
- * or a test double). Callers treat 0 as "no evidence of a live call".
+ * The count, or `null` when the room has no readable state (a partly synced
+ * room, or a test double). `null` is "unknown", never "empty": each caller
+ * decides what unknown means for it.
  */
-const activeCallMembershipCount = (room: MembershipRoom): number => {
+const activeCallMembershipCount = (room: MembershipRoom): number | null => {
 	try {
 		return activeCallMemberships(room).length;
 	} catch {
-		return 0;
+		return null;
 	}
 };
 

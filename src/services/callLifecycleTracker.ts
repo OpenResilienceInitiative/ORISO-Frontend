@@ -267,6 +267,13 @@ class CallLifecycleTracker {
 			const room = client.getRoom(tracked.message.callRoomId);
 			if (!room || !client.matrixRTC) return;
 			const session = client.matrixRTC.getRoomSession(room);
+			/*
+			 * A new session (a token refresh creates a new client, and with it
+			 * new sessions) starts with `memberships = []` and fills it on its
+			 * first async pass in matrix-js-sdk 45. Until that pass, an empty
+			 * list means "not computed yet", not "everybody left".
+			 */
+			let membersKnown = !session.initialMembershipCalculated;
 			const refresh = () => {
 				if (getMatrixClientService()?.getClient?.() !== client) {
 					tracked.stop();
@@ -336,13 +343,23 @@ class CallLifecycleTracker {
 						present: current
 					};
 					this.publish(tracked);
-				} else if (tracked.message.startedAt) {
+				} else if (tracked.message.startedAt && membersKnown) {
 					this.finish(call.callId);
 				}
 			};
 			session.on(MatrixRTCSessionEvent.MembershipsChanged, refresh);
-			detachMembership = () =>
+			let attached = true;
+			detachMembership = () => {
+				attached = false;
 				session.off(MatrixRTCSessionEvent.MembershipsChanged, refresh);
+			};
+			// A failed first pass is settled too: later changes still count.
+			const settle = () => {
+				membersKnown = true;
+				if (attached) refresh();
+			};
+			if (!membersKnown)
+				void session.initialMembershipCalculated?.then(settle, settle);
 			refresh();
 		};
 		client.on?.(ClientEvent.Room, attach);

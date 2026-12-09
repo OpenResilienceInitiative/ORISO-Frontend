@@ -981,7 +981,8 @@ class CallManager {
 			// (matrix-js-sdk 45), so 0 alone is not "positively empty".
 			return (
 				client.matrixRTC.getRoomSession(room).memberships.length > 0 ||
-				matrixRtcMembership.activeCallMembershipCount(room) > 0
+				// `null` is unreadable state: not a positive "empty".
+				matrixRtcMembership.activeCallMembershipCount(room) !== 0
 			);
 		} catch {
 			return true;

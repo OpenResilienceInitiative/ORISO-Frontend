@@ -195,3 +195,16 @@ describe('the ORISO identity record', () => {
 		}
 	});
 });
+
+describe('MSC4407 sticky events', () => {
+	it('stays denied while membership checks read call.member state only', () => {
+		// matrixRtcActiveMembership ignores sticky rtc.member events.
+		expect(allowed('org.matrix.msc4407.send.sticky_event')).toBe(false);
+		expect(allowed('org.matrix.msc4407.receive.sticky_event')).toBe(false);
+		expect(
+			allowed(
+				'org.matrix.msc4407.send.sticky_event:org.matrix.msc4143.rtc.member'
+			)
+		).toBe(false);
+	});
+});

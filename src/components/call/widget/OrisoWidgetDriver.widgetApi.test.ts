@@ -25,6 +25,9 @@ const createClient = () =>
 		_unstable_sendDelayedStateEvent: vi
 			.fn()
 			.mockResolvedValue({ delay_id: 'delay-1' }),
+		_unstable_sendDelayedEvent: vi
+			.fn()
+			.mockResolvedValue({ delay_id: 'delay-2' }),
 		_unstable_cancelScheduledDelayedEvent: vi.fn().mockResolvedValue({}),
 		_unstable_restartScheduledDelayedEvent: vi.fn().mockResolvedValue({}),
 		_unstable_sendScheduledDelayedEvent: vi.fn().mockResolvedValue({})
@@ -52,6 +55,7 @@ const setup = () => {
 	internals.hasCapability = () => true;
 	internals.canSendStateEvent = () => true;
 	internals.canUseRoomTimeline = () => true;
+	internals.canSendRoomEvent = () => true;
 	const reply = vi.fn();
 	internals.transport.reply = reply;
 	const request = (action: string, data: object) => ({
@@ -63,7 +67,13 @@ const setup = () => {
 	});
 	const handle = (name: string, req: object): void =>
 		(internals[name] as (r: object) => void).call(api, req);
-	return { client, reply, request, handle };
+	/** The public dispatch path a transport message takes. */
+	const dispatch = (req: object): void =>
+		(internals.handleMessage as (ev: CustomEvent) => void).call(
+			api,
+			new CustomEvent('message', { detail: req })
+		);
+	return { client, reply, request, handle, dispatch };
 };
 
 describe('OrisoWidgetDriver behind matrix-widget-api ClientWidgetApi', () => {
@@ -112,5 +122,67 @@ describe('OrisoWidgetDriver behind matrix-widget-api ClientWidgetApi', () => {
 		await vi.waitFor(() => expect(reply).toHaveBeenCalled());
 		expect(reply.mock.calls[0][1]).toEqual({});
 		expect(client[clientMethod]).toHaveBeenCalledWith('delay-1');
+	});
+
+	it('schedules a delayed room event (not state) through the dispatch path', async () => {
+		const { client, reply, request, dispatch } = setup();
+
+		dispatch(
+			request('send_event', {
+				type: 'io.element.call.encryption_keys',
+				content: { keys: [] },
+				delay: 5_000
+			})
+		);
+
+		await vi.waitFor(() => expect(reply).toHaveBeenCalled());
+		expect(reply.mock.calls[0][1]).toEqual({
+			room_id: CALL_ROOM,
+			delay_id: 'delay-2'
+		});
+		expect(client._unstable_sendDelayedEvent).toHaveBeenCalledWith(
+			CALL_ROOM,
+			{ delay: 5_000 },
+			null,
+			'io.element.call.encryption_keys',
+			{ keys: [] }
+		);
+	});
+
+	it('answers the widget with an error when the homeserver refuses an update', async () => {
+		const { client, reply, request, dispatch } = setup();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		client._unstable_restartScheduledDelayedEvent.mockRejectedValue(
+			new Error('M_NOT_FOUND')
+		);
+
+		dispatch(
+			request('org.matrix.msc4157.update_delayed_event', {
+				delay_id: 'gone',
+				action: 'restart'
+			})
+		);
+
+		await vi.waitFor(() => expect(reply).toHaveBeenCalled());
+		expect(reply.mock.calls[0][1]).toMatchObject({
+			error: { message: 'Error updating delayed event' }
+		});
+	});
+
+	it('refuses a delayed event type the call may not send, with an error reply', async () => {
+		const { client, reply, request, dispatch } = setup();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		dispatch(
+			request('send_event', {
+				type: 'm.room.message',
+				content: { body: 'not from the call' },
+				delay: 5_000
+			})
+		);
+
+		await vi.waitFor(() => expect(reply).toHaveBeenCalled());
+		expect(reply.mock.calls[0][1]).toHaveProperty('error');
+		expect(client._unstable_sendDelayedEvent).not.toHaveBeenCalled();
 	});
 });

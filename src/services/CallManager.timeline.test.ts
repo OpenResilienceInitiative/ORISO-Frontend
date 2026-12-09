@@ -106,9 +106,10 @@ describe('call manager durable timeline', () => {
 
 	it.each([
 		[1, 'joined'],
-		[0, 'unavailable']
+		[0, 'unavailable'],
+		[null, 'unavailable']
 	] as const)(
-		'joins an existing call the person is already in by its room state when the session list is not computed yet (count %i)',
+		'joins an existing call the person is already in by its room state when the session list is not computed yet (count %s)',
 		async (count, expected) => {
 			// matrix-js-sdk 45 fills a new session's `memberships` asynchronously,
 			// so the list can be empty while the call room's state shows a member.
@@ -138,6 +139,14 @@ describe('call manager durable timeline', () => {
 			);
 
 			expect(result).toBe(expected);
+			// The behaviour, not only the call: a live call is installed, and
+			// no evidence (0) or unreadable state (null) installs nothing.
+			if (expected === 'joined')
+				expect(callManager.getCurrentCall()).toMatchObject({
+					callId: 'existing-call',
+					roomId: '!media:example'
+				});
+			else expect(callManager.getCurrentCall()).toBeNull();
 			expect(spy).toHaveBeenCalledWith(media);
 			expect(joinRoom).not.toHaveBeenCalled();
 			spy.mockRestore();

@@ -1302,9 +1302,18 @@ export const useElementCallWidget = (
 			// verification and room-key material that has nothing to do with the
 			// call. Forwarding it wholesale would hand that to a separate origin.
 			if (!ALLOWED_TO_DEVICE_EVENT_TYPES.has(event.getType())) return;
+			const sender = event.getSender();
+			if (!sender) return;
+			// The widget API's own shape, mapped field by field: a
+			// to-device message has no room, id or timestamp to pass on.
+			const message: Parameters<ClientWidgetApi['feedToDevice']>[0] = {
+				type: event.getType(),
+				sender,
+				content: event.getContent()
+			};
 			apiRef.current
 				?.feedToDevice(
-					event.getEffectiveEvent() as never,
+					message,
 					event.getWireType() === 'm.room.encrypted'
 				)
 				.catch(() => {

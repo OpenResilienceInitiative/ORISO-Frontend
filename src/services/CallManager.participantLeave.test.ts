@@ -15,6 +15,45 @@ import { matrixRtcMembership } from './matrixRtcActiveMembership';
 const CALL_ROOM = '!call:oriso.example';
 const SIGNAL_ROOM = '!group:oriso.example';
 
+/*
+ * Real `org.matrix.msc3401.call.member` state, one event per device, read
+ * through the real matrixRtcActiveMembership (no stub).
+ */
+const NOW = Date.now();
+const liveContent = {
+	application: 'm.call',
+	call_id: '',
+	device_id: 'D',
+	focus_active: { type: 'livekit', focus_selection: 'oldest_membership' },
+	foci_preferred: []
+};
+const memberEvent = (
+	sender: string,
+	content: Record<string, unknown>,
+	ts = NOW - 1000
+) => ({
+	getContent: () => content,
+	getSender: () => sender,
+	getTs: () => ts
+});
+const JOINED = new Set(['@patty:oriso.example', '@sam:oriso.example']);
+const callRoomWithState = (events: ReturnType<typeof memberEvent>[]) => ({
+	getLiveTimeline: () => ({
+		getState: () => ({
+			getStateEvents: (type: string) =>
+				type === 'org.matrix.msc3401.call.member' ? events : []
+		})
+	}),
+	hasMembershipState: (userId: string, membership: string) =>
+		membership === 'join' && JOINED.has(userId)
+});
+/** Left (empty), expired, and a sender no longer in the room. */
+const leftCallState = [
+	memberEvent('@patty:oriso.example', {}),
+	memberEvent('@sam:oriso.example', liveContent, NOW - 5 * 60 * 60 * 1000),
+	memberEvent('@gone:oriso.example', liveContent)
+];
+
 describe('Element Call participant leave', () => {
 	const sendEvent = vi.fn().mockResolvedValue({});
 	const createRoom = vi.fn();
@@ -158,7 +197,9 @@ describe('Element Call participant leave', () => {
 				getStateEvent,
 				getUserId: () => '@patty:oriso.example',
 				getDeviceId: () => 'PATTY',
-				getRoom: (id: string) => (id === CALL_ROOM ? {} : null),
+				// The call room's real state: nobody is in the call any more.
+				getRoom: (id: string) =>
+					id === CALL_ROOM ? callRoomWithState(leftCallState) : null,
 				matrixRTC: { getRoomSession: () => ({ memberships }) }
 			})
 		} as never);
@@ -232,6 +273,84 @@ describe('Element Call participant leave', () => {
 		);
 		expect(createRoom).not.toHaveBeenCalled();
 		count.mockRestore();
+	});
+
+	it('rejoins a retained group call whose real room state still has one live member', () => {
+		const memberships: unknown[] = [];
+		setMatrixClientServiceRef({
+			getClient: () => ({
+				sendEvent,
+				createRoom,
+				getUserId: () => '@patty:oriso.example',
+				getDeviceId: () => 'PATTY',
+				getRoom: (id: string) =>
+					id === CALL_ROOM
+						? callRoomWithState([
+								...leftCallState,
+								memberEvent('@sam:oriso.example', liveContent)
+							])
+						: null,
+				matrixRTC: { getRoomSession: () => ({ memberships }) }
+			})
+		} as never);
+		callManager.receiveCall(
+			CALL_ROOM,
+			false,
+			'group-call',
+			'@patty:oriso.example',
+			true,
+			SIGNAL_ROOM,
+			true
+		);
+		callManager.leaveCall();
+
+		callManager.startCall(SIGNAL_ROOM, false, true);
+
+		expect(callManager.getCurrentCall()).toEqual(
+			expect.objectContaining({ callId: 'group-call', roomId: CALL_ROOM })
+		);
+		expect(createRoom).not.toHaveBeenCalled();
+	});
+
+	it('keeps a retained group call when its room state cannot be read', () => {
+		// "Might still be live" needs a positive "empty" to give the room up.
+		// A partly synced room whose state cannot be read is not that answer.
+		const memberships: unknown[] = [];
+		setMatrixClientServiceRef({
+			getClient: () => ({
+				sendEvent,
+				createRoom,
+				getUserId: () => '@patty:oriso.example',
+				getDeviceId: () => 'PATTY',
+				getRoom: (id: string) =>
+					id === CALL_ROOM
+						? {
+								getLiveTimeline: () => ({
+									getState: () => undefined
+								}),
+								hasMembershipState: () => true
+							}
+						: null,
+				matrixRTC: { getRoomSession: () => ({ memberships }) }
+			})
+		} as never);
+		callManager.receiveCall(
+			CALL_ROOM,
+			false,
+			'group-call',
+			'@patty:oriso.example',
+			true,
+			SIGNAL_ROOM,
+			true
+		);
+		callManager.leaveCall();
+
+		callManager.startCall(SIGNAL_ROOM, false, true);
+
+		expect(callManager.getCurrentCall()).toEqual(
+			expect.objectContaining({ callId: 'group-call', roomId: CALL_ROOM })
+		);
+		expect(createRoom).not.toHaveBeenCalled();
 	});
 
 	it('replaces left metadata when starting a group call in a different room', async () => {
