@@ -1,9 +1,9 @@
-import { useCallback, useContext } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { apiRepairGroupModeratorPower } from '../../api/apiGroupChatRoles';
-import { NotificationsContext } from '../../globalState';
-import { NOTIFICATION_TYPE_ERROR } from '../../globalState/provider/NotificationsProvider';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { chatTransportService } from '../../services/chatTransportService';
 import { isMatrixForbiddenError } from '../../services/matrixClientService';
 import { passageBlurRemovedReason } from './passageBlurEvents';
@@ -12,7 +12,7 @@ import {
 	type PassageBlurPermissionInput
 } from './passageBlurPermission';
 
-const PASSAGE_BLUR_FAILED_NOTICE_ID = 'passage-blur-failed';
+const PASSAGE_BLUR_FAILED_ID = 'passage-blur-failed';
 
 export interface UseSessionPassageBlurOptions
 	extends PassageBlurPermissionInput {
@@ -25,8 +25,7 @@ export interface UseSessionPassageBlurOptions
 /**
  * Moderator blur in the real chat (#2229): whether this person may blur,
  * and the handlers the selection layer needs. A blur is a position-only
- * Matrix event; lifting it redacts that event. A failure says so, and the
- * notice stays until dismissed.
+ * Matrix event; lifting it redacts that event. A failure says so.
  */
 export const useSessionPassageBlur = ({
 	matrixRoomId,
@@ -34,23 +33,23 @@ export const useSessionPassageBlur = ({
 	...permission
 }: UseSessionPassageBlurOptions) => {
 	const { t: translate } = useTranslation();
-	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const canBlur = canBlurPassages(permission) && Boolean(matrixRoomId);
 	const groupSeriesId = permission.activeSession.isGroup
 		? permission.activeSession.item?.id
 		: undefined;
 
-	// #2322: with an id the notice has no auto-close (3 s was easy to miss);
-	// it stays until dismissed, and a screen reader announces it.
+	// #2322: the app's error pop-up (M3 snackbar), which stays until it is
+	// dismissed and is announced as an alert.
 	const notifyFailed = useCallback(() => {
-		addNotification?.({
-			id: PASSAGE_BLUR_FAILED_NOTICE_ID,
-			announce: 'alert',
-			notificationType: NOTIFICATION_TYPE_ERROR,
-			title: translate('message.selectionReply.blurFailed.title'),
-			text: translate('message.selectionReply.blurFailed.text')
-		});
-	}, [addNotification, translate]);
+		appSnackbarStack.enqueue(
+			errorSnackbarEntry({
+				id: PASSAGE_BLUR_FAILED_ID,
+				title: translate('message.selectionReply.blurFailed.title'),
+				text: translate('message.selectionReply.blurFailed.text'),
+				t: translate
+			})
+		);
+	}, [translate]);
 
 	const blurPassage = useCallback(
 		(

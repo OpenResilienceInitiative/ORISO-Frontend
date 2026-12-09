@@ -3,7 +3,6 @@ import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, renderHook } from '@testing-library/react';
 
-import { NotificationsContext } from '../../globalState';
 import { useSessionPassageBlur } from './useSessionPassageBlur';
 
 const transport = vi.hoisted(() => ({
@@ -18,15 +17,17 @@ const repair = vi.hoisted(() => vi.fn());
 vi.mock('../../api/apiGroupChatRoles', () => ({
 	apiRepairGroupModeratorPower: repair
 }));
+const snackbars = vi.hoisted(() => ({ enqueue: vi.fn() }));
+vi.mock('../m3Snackbar/snackbarStack', () => ({
+	appSnackbarStack: snackbars
+}));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
 
-const addNotification = vi.fn();
+const enqueueSnackbar = snackbars.enqueue;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-	<NotificationsContext.Provider value={{ addNotification } as any}>
-		{children}
-	</NotificationsContext.Provider>
+	<>{children}</>
 );
 
 const moderator = {
@@ -122,10 +123,11 @@ describe('useSessionPassageBlur', () => {
 			);
 		});
 
-		expect(addNotification).toHaveBeenCalledWith(
+		expect(enqueueSnackbar).toHaveBeenCalledWith(
 			expect.objectContaining({
-				notificationType: 'error',
-				title: 'message.selectionReply.blurFailed.title'
+				id: 'passage-blur-failed',
+				announcement:
+					'message.selectionReply.blurFailed.title. message.selectionReply.blurFailed.text'
 			})
 		);
 	});
@@ -149,7 +151,7 @@ describe('useSessionPassageBlur', () => {
 
 		expect(repair).toHaveBeenCalledWith(18);
 		expect(transport.redactMessage).toHaveBeenCalledTimes(2);
-		expect(addNotification).not.toHaveBeenCalled();
+		expect(enqueueSnackbar).not.toHaveBeenCalled();
 	});
 
 	it('keeps a lasting error in view when the blur still cannot be lifted', async () => {
@@ -166,15 +168,10 @@ describe('useSessionPassageBlur', () => {
 		});
 
 		expect(transport.redactMessage).toHaveBeenCalledTimes(2);
-		const notice = addNotification.mock.calls[0][0];
-		expect(notice).toMatchObject({
-			notificationType: 'error',
-			announce: 'alert',
-			title: 'message.selectionReply.blurFailed.title'
-		});
-		// A notice with an id has no auto-close: it stays until dismissed.
-		expect(notice.id).toBeTruthy();
-		expect(notice.timeout).toBeUndefined();
+		const notice = enqueueSnackbar.mock.calls[0][0];
+		// The app's error pop-up: it stays until it is dismissed.
+		expect(notice).toMatchObject({ id: 'passage-blur-failed' });
+		expect(notice.autoHideDuration).toBeUndefined();
 	});
 
 	it('says so when the repair itself fails, without lifting again', async () => {
@@ -192,7 +189,7 @@ describe('useSessionPassageBlur', () => {
 		});
 
 		expect(transport.redactMessage).toHaveBeenCalledTimes(1);
-		expect(addNotification).toHaveBeenCalledTimes(1);
+		expect(enqueueSnackbar).toHaveBeenCalledTimes(1);
 	});
 
 	it('repairs nothing outside a group or on another failure', async () => {
@@ -213,7 +210,7 @@ describe('useSessionPassageBlur', () => {
 		});
 
 		expect(repair).not.toHaveBeenCalled();
-		expect(addNotification).toHaveBeenCalledTimes(2);
+		expect(enqueueSnackbar).toHaveBeenCalledTimes(2);
 	});
 
 	it('offers nothing to an advice seeker', () => {
