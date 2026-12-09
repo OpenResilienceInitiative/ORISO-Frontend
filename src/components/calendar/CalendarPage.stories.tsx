@@ -2360,6 +2360,54 @@ export const ListPhoneUnderBar: Story = {
 	}
 };
 
+/** FE#2927 review: the asker's page scrolls with the booking panel below. */
+export const AdviceSeekerPhoneUnderBar: Story = {
+	name: 'Advice seeker — phone 390: booking panel clears the floating bar (FE#2927)',
+	args: {
+		role: 'asker',
+		withProposals: false,
+		compact: true,
+		freeTimes: true
+	},
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+/** FE#2927 review: the appointment's info covers the card and scrolls on its own. */
+export const InfoPhoneClearsBar: Story = {
+	name: 'Termin-Info — phone 390: last action clears the floating bar (FE#2927)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const body = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calendarStage__info .calendarEntryInfo__body'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		const bar = canvasElement.ownerDocument
+			.querySelector<HTMLElement>('.navigation__mobileBar')!
+			.getBoundingClientRect();
+		// Scrolled to its end, its last child sits above the bar.
+		body.scrollTop = body.scrollHeight;
+		const last = body.lastElementChild!.getBoundingClientRect();
+		await expect(last.bottom).toBeLessThanOrEqual(bar.top + 1);
+	}
+};
+
 export const ListTabletDarkUnderBar: Story = {
 	name: 'List — tablet 820, dark: scrolls under the floating bar (FE#2927)',
 	args: { compact: true, phone: false, initialView: 'list' },
