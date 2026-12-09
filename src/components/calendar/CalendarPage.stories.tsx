@@ -883,8 +883,10 @@ export const TeamChatKindTablet: Story = kindPlateStory('team', false);
 const PLATE_GLYPH_MIN_CONTRAST = 4.5;
 
 const glyphOnPlate = (plate: HTMLElement) => {
-	const path = plate.querySelector('svg path') ?? plate;
-	const ink = getComputedStyle(path).fill;
+	// The drawn glyph, not the plate's own `color` (FE#2755 QA).
+	const path = plate.querySelector('svg path');
+	expect(path).not.toBeNull();
+	const ink = getComputedStyle(path!).fill;
 	const fill = getComputedStyle(plate).backgroundColor;
 	return { ink, fill, ratio: wcagContrast(ink, fill) };
 };
@@ -896,7 +898,7 @@ const plateGlyphStory = (
 	args: {
 		initialView: 'list',
 		...(layout === 'list'
-			? {}
+			? { compact: false }
 			: { compact: true, phone: layout === 'phone' })
 	},
 	globals: {
@@ -921,14 +923,14 @@ const plateGlyphStory = (
 				)
 			);
 		});
-		const weak = plates
+		const belowMinimum = plates
 			.map((plate) => ({
 				entry:
 					plate.closest('.calEntry')?.textContent?.slice(0, 40) ?? '',
 				...glyphOnPlate(plate)
 			}))
-			.filter((r) => r.ratio < PLATE_GLYPH_MIN_CONTRAST);
-		await expect(weak).toEqual([]);
+			.filter((reading) => reading.ratio < PLATE_GLYPH_MIN_CONTRAST);
+		await expect(belowMinimum).toEqual([]);
 	}
 });
 

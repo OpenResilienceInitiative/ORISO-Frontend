@@ -5573,14 +5573,10 @@ $cal-new-pill-hover: #4b4f51;
 		line-height: 18px;
 	}
 
+	// Every list kind sits on its plate and keeps the plate's
+	// `on-primary` ink; no quiet grey here (FE#2755).
 	.calEntry__icon {
 		grid-area: icon;
-	}
-
-	// The quiet ink is for a bare kind; on its plate the kind keeps
-	// `on-primary` (FE#2755).
-	.calEntry__icon:not(.calEntry__icon--plate) {
-		color: var(--m3-on-surface-variant, #534341);
 	}
 
 	.calendarSoon {
