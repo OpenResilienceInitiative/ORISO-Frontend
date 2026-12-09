@@ -103,7 +103,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		min-height: 0;
 		position: relative;
 
-		// Soft top edge under the header pennants (`_timelineTopFade.scss`).
+		// Soft top edge under the header pennants (`_timelineTopFade.scss`)
+		// for timelines that are direct children of `.session` (join view).
+		// The ChatStage card's timeline sits in `.chatStage__mainPane` and
+		// gets its fade in `chatStage.styles.scss` (FE#2731).
 		@include timeline-top-fade;
 	}
 
