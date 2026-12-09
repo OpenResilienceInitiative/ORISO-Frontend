@@ -27,17 +27,6 @@ type NameSource = {
 };
 
 /**
- * The name a person is shown by, everywhere: chat header, session list,
- * call, supervision, notifications.
- *
- * Frank, 4 Dec 2026 (ADR-039 follow-up): no "Anon" placeholder anywhere.
- * The username — the User-ID handle such as `robbe_aven_9676` — is the
- * name. A chosen display name may stand over it; a historical guest login
- * (anon_N, Anonymous-<ts>) only loses to a better label, and is shown as it
- * is when it is all there is. Returns null only when there is no name at
- * all, or only an account handle (mail address, Matrix id).
- */
-/**
  * The first readable name among candidates, in order: account handles and
  * empty values drop out, a historical guest login loses to any other name
  * and is kept only when it is all there is.
@@ -56,6 +45,17 @@ export const pickPersonName = (
 	);
 };
 
+/**
+ * The name a person is shown by, everywhere: chat header, session list,
+ * call, supervision, notifications.
+ *
+ * Frank, 4 Dec 2026 (ADR-039 follow-up): no "Anon" placeholder anywhere.
+ * The username — the User-ID handle such as `robbe_aven_9676` — is the
+ * name. A chosen display name may stand over it; a historical guest login
+ * (anon_N, Anonymous-<ts>) only loses to a better label, and is shown as it
+ * is when it is all there is. Returns null only when there is no name at
+ * all, or only an account handle (mail address, Matrix id).
+ */
 export const resolvePersonName = (
 	participant?: NameSource | null,
 	fallbackDisplayName?: string
