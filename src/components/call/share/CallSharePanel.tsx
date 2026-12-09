@@ -84,21 +84,30 @@ export const CallSharePanel = ({
 		};
 	}, [link, qrOpen]);
 
-	useLayoutEffect(() => {
-		onContentResize?.();
-	}, [qrOpen, qr, onContentResize]);
-
-	// In a panel that scrolls (a low window), the QR code opens in view.
+	/*
+	 * In a panel that scrolls (a low window), the QR code opens in view. Only
+	 * the panel's own surface scrolls: `scrollIntoView` would also move the
+	 * call box or a fullscreen ancestor.
+	 */
 	useEffect(() => {
-		if (qrOpen && qr)
-			qrBlock.current?.scrollIntoView?.({ block: 'nearest' });
+		const block = qrBlock.current;
+		const surface = block?.closest<HTMLElement>(
+			'.callShare__popover, .callShare__sheet'
+		);
+		if (!qrOpen || !qr || !block || !surface) return;
+		const bottom =
+			block.getBoundingClientRect().bottom -
+			surface.getBoundingClientRect().top +
+			surface.scrollTop;
+		if (bottom > surface.scrollTop + surface.clientHeight)
+			surface.scrollTop = bottom - surface.clientHeight;
 	}, [qrOpen, qr]);
 
 	/*
 	 * #2900: the popover is placed once, from the height the panel has at
 	 * that moment. Text that wraps differently once a font has loaded makes it
-	 * taller afterwards, and it slid over the toolbar: any change of size
-	 * places it again.
+	 * taller afterwards, and it slid over the toolbar: any change of size,
+	 * the QR code's included, places it again.
 	 */
 	useLayoutEffect(() => {
 		const node = panel.current;

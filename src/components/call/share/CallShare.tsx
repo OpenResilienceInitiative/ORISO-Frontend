@@ -53,6 +53,8 @@ export interface CallShareProps {
  */
 /** Below this much room above the button, the popover is not capped (#2900). */
 const MIN_ROOM = 240;
+/** The popover's 12px gap to the toolbar plus MUI's 16px margin at the top. */
+const ROOM_MARGIN = 12 + 16;
 
 export const CallShare = ({
 	link,
@@ -95,7 +97,9 @@ export const CallShare = ({
 	const [room, setRoom] = useState<number | undefined>(undefined);
 	const measureRoom = useCallback(() => {
 		if (!anchor) return;
-		const above = Math.floor(anchor.getBoundingClientRect().top - 28);
+		const above = Math.floor(
+			anchor.getBoundingClientRect().top - ROOM_MARGIN
+		);
 		// Only where the room is useful: in the call the button sits in the
 		// box's top corner, and a cap there left a panel a few pixels high.
 		// Without one, MUI keeps the panel on screen as before.

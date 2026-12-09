@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CallShare } from './CallShare';
 import { CallShareStage } from './callShareStage';
+import { resolveColour } from '../../../../.storybook/outlineAssertions';
 
 /**
  * #1794: share a running call by link. Design only — nothing here is wired
@@ -95,13 +96,18 @@ const expectCallMenuLook = async (panelElement: HTMLElement) => {
 	await expect(getComputedStyle(hint).lineHeight).toBe('18px');
 	await expect(sections.length).toBe(3);
 	await expect(getComputedStyle(sections[1]).borderTopWidth).toBe('1px');
-	await expect(
-		getComputedStyle(switchRoot).getPropertyValue('--switch-focus').trim()
-	).toBe(
-		getComputedStyle(document.documentElement)
-			.getPropertyValue('--m3-primary')
-			.trim()
+	// The ring as drawn: focus the switch by keyboard and read its track.
+	const input = switchRoot.querySelector<HTMLInputElement>('input')!;
+	input.focus();
+	await userEvent.keyboard('{Shift}');
+	const track = input.nextElementSibling as HTMLElement;
+	await waitFor(() =>
+		expect(getComputedStyle(track).outlineStyle).toBe('solid')
 	);
+	await expect(getComputedStyle(track).outlineColor).toBe(
+		resolveColour('var(--m3-primary)', track)
+	);
+	input.blur();
 };
 
 /** Popover default: knocking on, the guest chooses, Copy, QR, Share, both sentences. */

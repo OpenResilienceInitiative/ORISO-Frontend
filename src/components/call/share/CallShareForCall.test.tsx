@@ -1,13 +1,17 @@
 // @vitest-environment oriso-jsdom
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import {
 	apiCreateCallShareLink,
 	apiUpdateCallShareLink
 } from '../../../api/apiCallShareLink';
-import { CallShareForCall, SHARE_LINK_RETRY_MS } from './CallShareForCall';
+import {
+	CallShareForCall,
+	SHARE_LINK_RETRY_MS,
+	SHARE_LINK_SLOW_RETRY_MS
+} from './CallShareForCall';
 import type { CallShareSettings } from './callShareSettings';
 
 vi.mock('../../../api/apiCallShareLink', () => ({
@@ -177,6 +181,39 @@ it('asks again when the call could not be shared yet', async () => {
 			await screen.findByRole('button', { name: 'calls.share.open' })
 		).toBeTruthy();
 		expect(apiCreateCallShareLink).toHaveBeenCalledTimes(2);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+/*
+ * #2902 review: the share button is the one place for the call's link
+ * (ORISO-ElementCall#239). A slow server at call start must not leave the
+ * counsellor without it for the whole call: after the quick attempts it keeps
+ * asking slowly, and at once when the window comes back into focus.
+ */
+it('keeps asking after the quick attempts, slowly and when the window is focused', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true });
+	try {
+		vi.mocked(apiCreateCallShareLink).mockResolvedValue(null);
+		render(
+			<CallShareForCall sourceRoomId="!r:x" callId="c1" layout="phone" />
+		);
+		await vi.advanceTimersByTimeAsync(SHARE_LINK_RETRY_MS * 5);
+		const quick = vi.mocked(apiCreateCallShareLink).mock.calls.length;
+		expect(quick).toBe(5);
+
+		await vi.advanceTimersByTimeAsync(SHARE_LINK_SLOW_RETRY_MS);
+		expect(apiCreateCallShareLink).toHaveBeenCalledTimes(6);
+
+		vi.mocked(apiCreateCallShareLink).mockResolvedValue(link);
+		await act(async () => {
+			window.dispatchEvent(new Event('focus'));
+		});
+		expect(
+			await screen.findByRole('button', { name: 'calls.share.open' })
+		).toBeTruthy();
+		expect(apiCreateCallShareLink).toHaveBeenCalledTimes(7);
 	} finally {
 		vi.useRealTimers();
 	}
