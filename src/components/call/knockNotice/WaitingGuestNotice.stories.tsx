@@ -263,6 +263,53 @@ export const MuteThenDeclineWithMessage: Story = {
 	}
 };
 
+const SECOND_KNOCK: CallKnock[] = [
+	...OWN_CONVERSATION,
+	{ ...knock(3), id: 88, displayName: 'koala_ben_2210', avatarId: 'koala' }
+];
+
+/**
+ * Review (9 Dec 2026): somebody else knocks while the decline area is open.
+ * The area closes, the notice says a message is not possible now (announced,
+ * the region was there all along), and the focus is on "Ablehnen".
+ */
+export const DeclineAreaClosedBySecondKnock: Story = {
+	name: 'Decline area closes when a second person knocks (B14)',
+	globals: desktop1440Globals,
+	args: {
+		knocks: OWN_CONVERSATION,
+		account: COUNSELLOR,
+		sendDeclineMessage: fn(async () => undefined),
+		onTransport: (transport) => b14Transports.set(SECOND_KNOCK, transport)
+	},
+	beforeEach: () => {
+		forgetKnockBlocks();
+		rememberDeclinePreference(COUNSELLOR, {
+			message: '',
+			choice: 0,
+			emergency: false
+		});
+	},
+	play: async ({ canvas }) => {
+		await userEvent.click(await canvas.findByTestId('call-knock-decline'));
+		const area = await canvas.findByTestId('call-knock-decline-area');
+		await userEvent.type(
+			within(area).getByRole('textbox', { name: 'Nachricht (optional)' }),
+			'Bin gleich da'
+		);
+		b14Transports.get(SECOND_KNOCK)?.setPending(SECOND_KNOCK);
+		await waitFor(() =>
+			expect(canvas.queryByTestId('call-knock-decline-area')).toBeNull()
+		);
+		await expect(canvas.getByRole('status')).toHaveTextContent(
+			'Eine Nachricht ist hier gerade nicht mehr möglich.'
+		);
+		await waitFor(() =>
+			expect(canvas.getByTestId('call-knock-decline')).toHaveFocus()
+		);
+	}
+};
+
 /** The decline area as it opens, with the last text and minutes offered again. */
 export const DeclineAreaOpen: Story = {
 	name: 'Decline area open, last choice offered again (B14)',

@@ -127,4 +127,22 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 			'calls.knock.declineMessageFailed'
 		]);
 	});
+
+	it("the person declined has left and another knocks alone: no block and no message from the other person's flag", async () => {
+		const { hook, transport, enqueue, send } = setup([knock(86)]);
+		await waitFor(() => expect(hook.result.current.people).toHaveLength(1));
+		act(() => transport.setPending([knock(87)]));
+		await waitFor(() =>
+			expect(hook.result.current.people.map((p) => p.id)).toEqual([87])
+		);
+
+		await act(() => hook.result.current.decline(86, DECISION));
+
+		expect(transport.blocks).toEqual([]);
+		expect(send).not.toHaveBeenCalled();
+		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+		expect(announced(enqueue)).toEqual([
+			'calls.knock.declineMessageDropped'
+		]);
+	});
 });

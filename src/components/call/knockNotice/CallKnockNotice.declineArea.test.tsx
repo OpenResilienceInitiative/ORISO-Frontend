@@ -281,11 +281,44 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 			/>
 		);
 		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
-		expect(screen.getByTestId('call-knock-area-gone').textContent).toBe(
+		// Announced: the status region was there before, only its text changes.
+		expect(screen.getByRole('status').textContent).toBe(
 			'calls.knock.declineAreaGone'
 		);
 		expect(document.activeElement).toBe(
 			screen.getByTestId('call-knock-decline')
 		);
+	});
+
+	it('the area closes while the counsellor types elsewhere: the focus stays where it is', async () => {
+		const props = {
+			nowMs: NOW,
+			onAdmit: vi.fn(),
+			onAdmitAll: vi.fn(),
+			onDecline: vi.fn(),
+			onNudge: vi.fn()
+		};
+		const notice = (extra: object) => (
+			<>
+				<textarea aria-label="Chat" />
+				<CallKnockNotice {...props} {...extra} />
+			</>
+		);
+		const { rerender } = render(
+			notice({
+				people: [person()],
+				declinePreference: { message: '', choice: 0, emergency: false }
+			})
+		);
+		// The status region is there before anything is said.
+		expect(screen.getByRole('status').textContent).toBe('');
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		const chat = screen.getByRole('textbox', { name: 'Chat' });
+		await userEvent.click(chat);
+		rerender(
+			notice({ people: [person(), person({ id: 8, name: 'koala-3' })] })
+		);
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		expect(document.activeElement).toBe(chat);
 	});
 });

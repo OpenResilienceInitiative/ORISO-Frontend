@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { OptionStepper } from './OptionStepper';
 import {
 	QUIET_CHOICES,
@@ -93,6 +93,59 @@ export const TypedMinutes: Story = {
 		await expect(
 			canvas.getByTestId('option-stepper-value')
 		).toHaveTextContent('45 Min.');
+	}
+};
+
+/**
+ * Keyboard only: Enter opens, the arrows move, Enter picks; Escape and Tab
+ * close the list and the focus goes back to the field (review, 9 Dec 2026).
+ */
+export const Keyboard: Story = {
+	name: 'Keyboard: arrows, Enter, Escape, Tab',
+	play: async ({ canvasElement, canvas }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const field = canvas.getByRole('button', {
+			name: /Störungen verhindern/
+		});
+		await expect(field).toHaveAttribute('aria-haspopup', 'dialog');
+		field.focus();
+		await userEvent.keyboard('{Enter}');
+		await page.findByRole('listbox');
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await expect(
+			canvas.getByTestId('option-stepper-value')
+		).toHaveTextContent('15 Min.');
+
+		await userEvent.keyboard('{Enter}');
+		await page.findByRole('listbox');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await waitFor(() => expect(field).toHaveFocus());
+
+		await userEvent.keyboard('{Enter}');
+		await page.findByRole('listbox');
+		await userEvent.tab();
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+	}
+};
+
+/** A typed value counts when the field is left, not only on Enter. */
+export const TypedMinutesOnBlur: Story = {
+	name: 'Typed minutes count on leaving the field',
+	play: async ({ canvasElement, canvas }) => {
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		const page = within(canvasElement.ownerDocument.body);
+		const typed = await page.findByRole('spinbutton', {
+			name: 'Minuten eingeben'
+		});
+		await userEvent.type(typed, '25');
+		await userEvent.tab();
+		await waitFor(() =>
+			expect(
+				canvas.getByTestId('option-stepper-value')
+			).toHaveTextContent('25 Min.')
+		);
 	}
 };
 

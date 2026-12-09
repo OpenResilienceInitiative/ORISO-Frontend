@@ -243,12 +243,22 @@ export const CallKnockNotice = ({
 	const [message, setMessage] = useState('');
 	const [choice, setChoice] = useState<QuietChoice>(0);
 	const [emergency, setEmergency] = useState(false);
-	/* The area closed because somebody else knocked meanwhile: say why, and
-	   put the focus on "Ablehnen" (review, 9 Dec 2026). */
+	/* The area closed under the counsellor (another knock, a changed
+	   answer): say so, and put the focus on "Ablehnen" — but only when it
+	   was in the notice or fell to the page with the area. Somebody typing
+	   elsewhere keeps their place (review, 9 Dec 2026). */
 	const areaGone = declining !== null && !declinePreference;
+	const rootRef = useRef<HTMLDivElement | null>(null);
 	const declineRef = useRef<HTMLButtonElement | null>(null);
 	useEffect(() => {
-		if (areaGone) declineRef.current?.focus();
+		if (!areaGone) return;
+		const active = document.activeElement;
+		if (
+			!active ||
+			active === document.body ||
+			rootRef.current?.contains(active)
+		)
+			declineRef.current?.focus();
 	}, [areaGone]);
 	const quietLabel = (option: QuietChoice) =>
 		option === 'today'
@@ -316,6 +326,7 @@ export const CallKnockNotice = ({
 
 	return (
 		<Box
+			ref={rootRef}
 			role="region"
 			aria-labelledby={regionId}
 			data-testid="call-knock-notice"
@@ -527,15 +538,20 @@ export const CallKnockNotice = ({
 					</Button>
 				</Box>
 			</Box>
-			{areaGone && (
-				<Typography
-					component="output"
-					data-testid="call-knock-area-gone"
-					sx={{ mt: 1, fontSize: 14, lineHeight: '20px' }}
-				>
-					{t('calls.knock.declineAreaGone')}
-				</Typography>
-			)}
+			{/* Always there, so a screen reader announces the text when it
+			    appears; empty, it takes no room. */}
+			<Typography
+				component="output"
+				data-testid="call-knock-area-gone"
+				sx={{
+					'display': 'block',
+					'fontSize': 14,
+					'lineHeight': '20px',
+					'&:not(:empty)': { mt: 1 }
+				}}
+			>
+				{areaGone ? t('calls.knock.declineAreaGone') : ''}
+			</Typography>
 			{declinePreference && declining === current.id && (
 				<Box
 					component="fieldset"

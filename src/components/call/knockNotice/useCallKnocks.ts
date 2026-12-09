@@ -234,7 +234,10 @@ export const useCallKnocks = ({
 				   shared conversation, the block and the message would reach
 				   somebody else — then a decline stays plain. */
 				const allowed =
-					decision && canDeclineWithMessage(knocksRef.current)
+					decision &&
+					canDeclineWithMessage(knocksRef.current) &&
+					// …and that one person is the one being declined.
+					knocksRef.current[0]?.id === knockId
 						? decision
 						: undefined;
 				/* Somebody knocked meanwhile: the decline still goes, the

@@ -55,6 +55,11 @@ export const OptionStepper = <T,>({
 	const [typed, setTyped] = useState('');
 	const lower = step(value, 'down');
 	const higher = step(value, 'up');
+	/* A valid typed value is taken; an empty or invalid one is ignored. */
+	const commitTyped = () => {
+		const parsed = custom && typed ? custom.parse(typed) : null;
+		if (parsed !== null) take(parsed);
+	};
 	const take = (next: T) => {
 		onChange(next);
 		setTyped('');
@@ -80,7 +85,8 @@ export const OptionStepper = <T,>({
 					variant="outlined"
 					color="inherit"
 					className="optionStepper__field"
-					aria-haspopup="listbox"
+					/* A list and a text field: a small dialog, not a bare listbox. */
+					aria-haspopup="dialog"
 					aria-expanded={open}
 					aria-labelledby={`${id}-label ${id}-value`}
 					disabled={disabled}
@@ -107,6 +113,13 @@ export const OptionStepper = <T,>({
 				open={open}
 				anchorEl={fieldRef.current}
 				onClose={() => setOpen(false)}
+				/* Tab leaves the list as it did in the old Menu: the popup
+				   closes and the focus is back on the field. */
+				onKeyDown={(event) => {
+					if (event.key !== 'Tab') return;
+					event.preventDefault();
+					setOpen(false);
+				}}
 				anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
 				slotProps={{ paper: { className: 'optionStepper__menu' } }}
 			>
@@ -145,10 +158,16 @@ export const OptionStepper = <T,>({
 							/* The list must not take the keys as a search. */
 							onKeyDown={(event) => {
 								event.stopPropagation();
-								if (event.key !== 'Enter') return;
-								const parsed = custom.parse(typed);
-								if (parsed !== null) take(parsed);
+								if (event.key === 'Tab') {
+									event.preventDefault();
+									commitTyped();
+									setOpen(false);
+									return;
+								}
+								if (event.key === 'Enter') commitTyped();
 							}}
+							/* A typed value counts when the field is left too. */
+							onBlur={commitTyped}
 						/>
 					</div>
 				)}
