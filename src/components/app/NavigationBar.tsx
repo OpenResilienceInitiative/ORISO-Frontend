@@ -268,25 +268,28 @@ export const NavigationBar = ({
 		notifStatusViaSidebar || showLiveChatNav || showLanguageNav;
 	// Practice tours point at the rail's Live-Chat toggle (FE#2545): while
 	// practising, the optional items stay in the rail.
-	const extrasCollapsed = useRailExtrasOverflow(
-		railRef,
-		fromL && hasRailExtras && !practising,
-		[
-			notifStatusViaSidebar,
-			showLiveChatNav,
-			showLanguageNav,
-			Boolean(displayEntry),
-			routerConfig?.navigation?.length ?? 0
-		].join()
-	);
+	const { collapsed: extrasCollapsed, remeasuring: railExtrasRemeasuring } =
+		useRailExtrasOverflow(
+			railRef,
+			fromL && hasRailExtras && !practising,
+			[
+				notifStatusViaSidebar,
+				showLiveChatNav,
+				showLanguageNav,
+				Boolean(displayEntry),
+				routerConfig?.navigation?.length ?? 0
+			].join()
+		);
 	// A breakpoint change or a taller rail removes "Mehr": forget that it was
 	// open, so it does not reopen by itself when the extras collapse again.
+	// Not while the extras only came back to be measured (another pin): then
+	// an open "Mehr" opens again once they are back in it.
 	// (State adjusted during render, not in an effect: no extra paint.)
 	const [railExtrasWereCollapsed, setRailExtrasWereCollapsed] =
 		useState(extrasCollapsed);
 	if (railExtrasWereCollapsed !== extrasCollapsed) {
 		setRailExtrasWereCollapsed(extrasCollapsed);
-		if (!extrasCollapsed) setRailMoreOpen(false);
+		if (!extrasCollapsed && !railExtrasRemeasuring) setRailMoreOpen(false);
 	}
 	// The language item is drawn as a rail item only while it sits in the
 	// desktop rail; in a "Mehr" menu it is a row, on every breakpoint.

@@ -2,6 +2,10 @@ import { useCallback, useContext, useEffect } from 'react';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
+import {
+	addEventListener,
+	EVENT_SESSION_TEARDOWN
+} from '../../utils/eventHandler';
 
 /** Profile fields that pin an optional item into the navigation rail. */
 export type RailPinField = 'displayViaSidebar' | 'languageViaSidebar';
@@ -28,6 +32,28 @@ const queues = new Map<RailPinField, FieldQueue>();
  * does not write back an old snapshot.
  */
 let sharedUserData: UserDataInterface | undefined;
+
+/**
+ * Counts sign-outs. Without a reload the tab keeps running and the next
+ * account may sign in while a PATCH is still queued: a queued write goes
+ * out only in the session that queued it, and nothing rolls back after.
+ */
+let session = 0;
+
+/** A queued write whose session has ended; it was never sent. */
+export class RailPinSessionEndedError extends Error {
+	constructor() {
+		super('The session that queued this rail pin has ended.');
+		this.name = 'RailPinSessionEndedError';
+	}
+}
+
+addEventListener(EVENT_SESSION_TEARDOWN, async (args) => {
+	session += 1;
+	queues.clear();
+	sharedUserData = undefined;
+	return args;
+});
 
 /**
  * A rail pin saved in the profile (UserService GET/PATCH /users/data), for
@@ -74,27 +100,38 @@ export const useRailPin = (
 				setUserData?.(sharedUserData);
 			}
 
-			// Nothing in flight: send at once; otherwise after the one before.
+			const queuedIn = session;
+			// Nothing in flight: send at once; otherwise after the one before,
+			// and only if the session that queued it is still the current one.
 			const sent =
 				queue.pending === 1
 					? apiPatchUserData({ [field]: next })
-					: queue.tail.then(() =>
-							apiPatchUserData({ [field]: next })
-						);
+					: queue.tail.then(() => {
+							if (session !== queuedIn) {
+								throw new RailPinSessionEndedError();
+							}
+							return apiPatchUserData({ [field]: next });
+						});
 			queue.tail = sent.catch(() => undefined);
 			try {
 				await sent;
 				queue.confirmed = next;
 			} catch (error) {
 				const latest = sharedUserData;
-				if (queue.latest === request && latest) {
+				if (
+					session === queuedIn &&
+					queue.latest === request &&
+					latest
+				) {
 					sharedUserData = { ...latest, [field]: queue.confirmed };
 					setUserData?.(sharedUserData);
 				}
 				throw error;
 			} finally {
 				queue.pending -= 1;
-				if (queue.pending === 0) queues.delete(field);
+				if (queue.pending === 0 && queues.get(field) === queue) {
+					queues.delete(field);
+				}
 			}
 		},
 		[field, setUserData, userData]

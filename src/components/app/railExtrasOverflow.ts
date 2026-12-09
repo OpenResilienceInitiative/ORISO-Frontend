@@ -97,6 +97,16 @@ const measureRail = (
 	};
 };
 
+export interface RailExtrasOverflow {
+	/** The optional items are in "Mehr". */
+	collapsed: boolean;
+	/**
+	 * They only came back to be measured again (new `contentKey` while in
+	 * "Mehr"); the next measurement decides. Not a sign the rail has room.
+	 */
+	remeasuring: boolean;
+}
+
 /**
  * Measures the desktop rail and says whether the optional items go into
  * "Mehr". While they are in the menu their rail height cannot be measured,
@@ -107,19 +117,31 @@ export const useRailExtrasOverflow = (
 	railRef: RefObject<HTMLElement | null>,
 	enabled: boolean,
 	contentKey: string
-): boolean => {
+): RailExtrasOverflow => {
 	const [collapsed, setCollapsed] = useState(false);
+	const [remeasuring, setRemeasuring] = useState(false);
 	const extrasHeightRef = useRef(0);
+	const collapsedRef = useRef(false);
 
 	useLayoutEffect(() => {
 		extrasHeightRef.current = 0;
 		const rail = railRef.current;
-		if (!enabled || !rail) return;
+		if (!enabled || !rail) {
+			collapsedRef.current = false;
+			return;
+		}
+		// Collapsed before this new measurement: a first "fits" only means
+		// the extras are out of the rail, until they are measured there.
+		let comingBack = collapsedRef.current;
 		const measure = () => {
 			const heights = measureRail(rail, extrasHeightRef.current);
 			if (!heights) return;
 			extrasHeightRef.current = heights.measuredExtras;
-			setCollapsed(shouldCollapseRailExtras(heights));
+			const next = shouldCollapseRailExtras(heights);
+			collapsedRef.current = next;
+			setCollapsed(next);
+			setRemeasuring(comingBack && !next);
+			comingBack = false;
 		};
 		measure();
 		if (typeof ResizeObserver === 'undefined') return;
@@ -151,5 +173,8 @@ export const useRailExtrasOverflow = (
 		};
 	}, [railRef, enabled, contentKey]);
 
-	return enabled && collapsed;
+	return {
+		collapsed: enabled && collapsed,
+		remeasuring: enabled && remeasuring
+	};
 };

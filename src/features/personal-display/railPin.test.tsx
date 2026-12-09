@@ -3,7 +3,11 @@ import * as React from 'react';
 import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { useRailPin } from './railPin';
+import { RailPinSessionEndedError, useRailPin } from './railPin';
+import {
+	callEventListeners,
+	EVENT_SESSION_TEARDOWN
+} from '../../utils/eventHandler';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
@@ -196,5 +200,36 @@ describe('useRailPin rollback', () => {
 
 		expect(profileData().languageViaSidebar).toBe(true);
 		expect(profileData().userName).toBe('after');
+	});
+	it('a write queued before sign-out is never sent in the next session', async () => {
+		const first = pendingPatch();
+		vi.mocked(apiPatchUserData)
+			.mockImplementationOnce(() => first.promise)
+			.mockImplementation(() => Promise.resolve());
+		const { result } = renderProfile(user({ languageViaSidebar: true }));
+
+		let off: Promise<void> = Promise.resolve();
+		let on: Promise<void> = Promise.resolve();
+		let failure: unknown;
+		act(() => {
+			off = result.current.language[1](false);
+		});
+		act(() => {
+			// Caught at once: it rejects while the first PATCH settles.
+			on = result.current.language[1](true).catch((error) => {
+				failure = error;
+			});
+		});
+		await act(async () => {
+			await callEventListeners(EVENT_SESSION_TEARDOWN);
+			first.settle().resolve();
+			await off;
+		});
+		await act(() => on);
+
+		expect(failure).toBeInstanceOf(RailPinSessionEndedError);
+		expect(vi.mocked(apiPatchUserData).mock.calls).toEqual([
+			[{ languageViaSidebar: false }]
+		]);
 	});
 });
