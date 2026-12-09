@@ -2447,8 +2447,8 @@ export const AddonActionsInMenuPhone: Story = {
 			'data-addon-action',
 			'digisucht-tools/documentation'
 		);
-		await expect(
-			within(entry).getByRole('img', { name: /2/ })
-		).toBeVisible();
+		await waitFor(() =>
+			expect(within(entry).getByRole('img', { name: /2/ })).toBeVisible()
+		);
 	}
 };
