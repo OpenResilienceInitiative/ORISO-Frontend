@@ -65,6 +65,9 @@ const knock = (
 	status: 'PENDING',
 	medium: 'VIDEO',
 	requestedAt,
+	// UserService#1891 confirms a conversation of their own: the message
+	// is offered (fail closed without it, Frank, 9 Dec 2026).
+	appointmentConversation: false,
 	...extra
 });
 
@@ -278,7 +281,7 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 		await waitFor(() =>
 			expect(enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({
-					announcement: 'groupChat.joinRequest.failed'
+					announcement: 'calls.knock.declineMessageFailed'
 				})
 			)
 		);
@@ -309,5 +312,19 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 				).not.toMatch(/^calls\.knock\.blockedUntil/),
 			{ timeout: 2000 }
 		);
+	});
+
+	it('without UserService saying "not shared", "Ablehnen" is plain: fail closed (Frank, 9 Dec 2026)', async () => {
+		const { transport, sendDeclineMessage } = setup(
+			[knock(86, 294, undefined, { appointmentConversation: undefined })],
+			[conversation(294)]
+		);
+		await screen.findByTestId('call-knock-notice');
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		await waitFor(() =>
+			expect(transport.decisions).toContain('decline:86')
+		);
+		expect(sendDeclineMessage).not.toHaveBeenCalled();
 	});
 });

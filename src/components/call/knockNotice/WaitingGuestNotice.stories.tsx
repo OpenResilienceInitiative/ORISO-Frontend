@@ -39,6 +39,10 @@ const knock = (secondsAgo: number): CallKnock => ({
 });
 
 const JUST_ARRIVED = [knock(20)];
+/** B14: UserService#1891 confirms a conversation of its own — the message is offered. */
+const OWN_CONVERSATION: CallKnock[] = [
+	{ ...knock(20), appointmentConversation: false }
+];
 const WAITING_LONGER = [knock(150)];
 
 interface StoryProps {
@@ -198,6 +202,7 @@ export const MuteThenDeclineWithMessage: Story = {
 	name: '"Ton aus", then decline with a message and 30 min (B14)',
 	globals: desktop1440Globals,
 	args: {
+		knocks: OWN_CONVERSATION,
 		account: COUNSELLOR,
 		sendDeclineMessage: fn(async () => undefined),
 		onTransport: (transport) => b14Transports.set(AGAIN, transport)
@@ -263,6 +268,7 @@ export const DeclineAreaOpen: Story = {
 	name: 'Decline area open, last choice offered again (B14)',
 	globals: desktop1440Globals,
 	args: {
+		knocks: OWN_CONVERSATION,
 		account: COUNSELLOR,
 		sendDeclineMessage: fn(async () => undefined)
 	},

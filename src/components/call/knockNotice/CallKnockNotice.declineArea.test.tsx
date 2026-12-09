@@ -215,4 +215,77 @@ describe('B14: the counsellor decides how to turn a knock down (Frank, 8 Dec 202
 			screen.queryByRole('checkbox', { name: 'calls.knock.emergency' })
 		).toBeNull();
 	});
+
+	it('"Ton aus" taken back: the reminder tone comes back', () => {
+		const props = {
+			nowMs: NOW,
+			onAdmit: vi.fn(),
+			onAdmitAll: vi.fn(),
+			onDecline: vi.fn()
+		};
+		const onNudge = vi.fn();
+		const longWait = new Date(NOW - 90_000).toISOString();
+		const { rerender } = render(
+			<CallKnockNotice
+				{...props}
+				onNudge={onNudge}
+				people={[person({ requestedAt: longWait, muted: true })]}
+			/>
+		);
+		expect(onNudge).not.toHaveBeenCalled();
+		rerender(
+			<CallKnockNotice
+				{...props}
+				onNudge={onNudge}
+				people={[person({ requestedAt: longWait, muted: false })]}
+			/>
+		);
+		expect(onNudge).toHaveBeenCalledTimes(1);
+	});
+
+	it('"Abbrechen" closes the area and gives the focus back to "Ablehnen"', async () => {
+		setup();
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		await userEvent.click(screen.getByTestId('call-knock-decline-cancel'));
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByTestId('call-knock-decline')
+		);
+	});
+
+	it('somebody else knocks while the area is open: it says why the area closed, and the focus lands on "Ablehnen"', async () => {
+		const props = {
+			nowMs: NOW,
+			onAdmit: vi.fn(),
+			onAdmitAll: vi.fn(),
+			onDecline: vi.fn(),
+			onNudge: vi.fn()
+		};
+		const { rerender } = render(
+			<CallKnockNotice
+				{...props}
+				people={[person()]}
+				declinePreference={{ message: '', choice: 0, emergency: false }}
+			/>
+		);
+		await userEvent.click(screen.getByTestId('call-knock-decline'));
+		await userEvent.type(
+			screen.getByRole('textbox', { name: 'calls.knock.messageLabel' }),
+			'Bin gleich da'
+		);
+		// The host offers no message once two people knock.
+		rerender(
+			<CallKnockNotice
+				{...props}
+				people={[person(), person({ id: 8, name: 'koala-3' })]}
+			/>
+		);
+		expect(screen.queryByTestId('call-knock-decline-area')).toBeNull();
+		expect(screen.getByTestId('call-knock-area-gone').textContent).toBe(
+			'calls.knock.declineAreaGone'
+		);
+		expect(document.activeElement).toBe(
+			screen.getByTestId('call-knock-decline')
+		);
+	});
 });

@@ -181,7 +181,7 @@ export const liftKnockBlock = (
 	write();
 };
 
-/** Tests and sign-out. */
+/** Sign-out (`logout.ts`, clearTabSessionRuntime) and tests. */
 export const forgetKnockBlocks = (): void => {
 	memory = new Map();
 	try {
@@ -261,12 +261,15 @@ export const rememberDeclinePreference = (
 };
 
 /**
- * B14 review (9 Dec 2026): a message, the emergency note and a quiet time
- * only when exactly one person knocks in a conversation of their own. The
- * block and the message belong to the conversation, so in a shared
- * appointment conversation (#2252) or with several people knocking they
- * would reach, or silence, somebody else. There a decline stays plain.
+ * B14, fail closed (Frank, 9 Dec 2026): a message, the emergency note and a
+ * quiet time only when exactly one person knocks and the server confirms
+ * the conversation is NOT shared (`appointmentConversation === false`,
+ * ORISO-UserService#1891). The block and the message belong to the
+ * conversation, so in a shared appointment conversation (#2252) or with
+ * several people knocking they would reach, or silence, somebody else.
+ * Until #1891 sends the flag, "Ablehnen" is a plain decline everywhere.
  */
 export const canDeclineWithMessage = (
 	knocks: ReadonlyArray<{ appointmentConversation?: boolean | null }>
-): boolean => knocks.length === 1 && !knocks[0].appointmentConversation;
+): boolean =>
+	knocks.length === 1 && knocks[0].appointmentConversation === false;

@@ -1,0 +1,130 @@
+// @vitest-environment oriso-jsdom
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { CallKnock } from './callKnockModel';
+import type { SnackbarStack } from '../../m3Snackbar/snackbarStack';
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({ t: (key: string) => key })
+}));
+vi.mock('../../../utils/observability/knockFallbackTracker', () => ({
+	recordKnockRing: vi.fn()
+}));
+
+const { useCallKnocks } = await import('./useCallKnocks');
+const { createFakeCallKnockTransport } = await import(
+	'./fakeCallKnockTransport'
+);
+const { forgetKnockBlocks, knockBlockedUntil } = await import(
+	'../knockFallback/knockFallback'
+);
+
+const COUNSELLOR = '@berater:oriso';
+
+/** A knock in a conversation UserService#1891 confirms as not shared. */
+const knock = (id: number, extra: Partial<CallKnock> = {}): CallKnock => ({
+	id,
+	sessionId: 294,
+	displayName: 'giraffe_alva_3914',
+	status: 'PENDING',
+	medium: 'VIDEO',
+	requestedAt: new Date().toISOString(),
+	appointmentConversation: false,
+	...extra
+});
+
+const DECISION = { message: 'Bin gleich da', choice: 30, emergency: true };
+
+const setup = (
+	knocks: CallKnock[],
+	{
+		adviceSeekers = true,
+		send = vi.fn().mockResolvedValue(undefined)
+	}: {
+		adviceSeekers?: boolean;
+		send?: ReturnType<typeof vi.fn>;
+	} = {}
+) => {
+	const transport = createFakeCallKnockTransport(knocks);
+	const enqueue = vi.fn(() => 'id');
+	const snackbarStack = { enqueue } as unknown as SnackbarStack;
+	const hook = renderHook(() =>
+		useCallKnocks({
+			enabled: true,
+			scope: { sessionId: 294 },
+			transport,
+			playSound: vi.fn(),
+			snackbarStack,
+			account: COUNSELLOR,
+			sendDeclineMessage: send,
+			adviceSeekers
+		})
+	);
+	return { hook, transport, enqueue, send };
+};
+
+const announced = (enqueue: ReturnType<typeof vi.fn>) =>
+	enqueue.mock.calls.map(
+		([entry]) => (entry as { announcement: string }).announcement
+	);
+
+beforeEach(() => {
+	forgetKnockBlocks();
+	localStorage.clear();
+});
+
+describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
+	it('a second person knocked meanwhile: the decline goes through, but no message, no block, and it says so', async () => {
+		const { hook, transport, enqueue, send } = setup([
+			knock(86),
+			knock(87)
+		]);
+		await waitFor(() => expect(hook.result.current.people).toHaveLength(2));
+
+		await act(() => hook.result.current.decline(86, DECISION));
+
+		expect(transport.decisions).toEqual(['decline:86']);
+		expect(send).not.toHaveBeenCalled();
+		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+		expect(announced(enqueue)).toEqual([
+			'calls.knock.declineMessageDropped'
+		]);
+	});
+
+	it('the emergency note goes along only towards advice seekers', async () => {
+		const colleague = setup([knock(86)], { adviceSeekers: false });
+		await waitFor(() =>
+			expect(colleague.hook.result.current.people).toHaveLength(1)
+		);
+		await act(() => colleague.hook.result.current.decline(86, DECISION));
+		expect(colleague.send).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 86 }),
+			'Bin gleich da'
+		);
+		colleague.hook.unmount();
+
+		const seeker = setup([knock(90)]);
+		await waitFor(() =>
+			expect(seeker.hook.result.current.people).toHaveLength(1)
+		);
+		await act(() => seeker.hook.result.current.decline(90, DECISION));
+		expect(seeker.send).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 90 }),
+			'Bin gleich da\n\nerstantwort.emergencyNumbers.body'
+		);
+	});
+
+	it('a message that could not be delivered: declined all the same, and it says exactly that', async () => {
+		const send = vi.fn().mockRejectedValue(new Error('offline'));
+		const { hook, transport, enqueue } = setup([knock(86)], { send });
+		await waitFor(() => expect(hook.result.current.people).toHaveLength(1));
+
+		await act(() => hook.result.current.decline(86, DECISION));
+
+		expect(transport.decisions).toEqual(['decline:86']);
+		expect(hook.result.current.people).toHaveLength(0);
+		expect(announced(enqueue)).toEqual([
+			'calls.knock.declineMessageFailed'
+		]);
+	});
+});

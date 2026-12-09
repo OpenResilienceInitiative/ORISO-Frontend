@@ -158,10 +158,23 @@ describe("the counsellor's last decline is offered again next time", () => {
 });
 
 describe('canDeclineWithMessage (review, 9 Dec 2026)', () => {
-	it('only for exactly one person knocking in a conversation of their own', () => {
-		expect(canDeclineWithMessage([{}])).toBe(true);
+	it('only for exactly one person knocking in a conversation the server confirms is not shared', () => {
+		// Fail closed (Frank, 9 Dec 2026): only once UserService#1891 says
+		// "not shared".
+		expect(
+			canDeclineWithMessage([{ appointmentConversation: false }])
+		).toBe(true);
+		expect(canDeclineWithMessage([{}])).toBe(false);
+		expect(canDeclineWithMessage([{ appointmentConversation: null }])).toBe(
+			false
+		);
 		expect(canDeclineWithMessage([])).toBe(false);
-		expect(canDeclineWithMessage([{}, {}])).toBe(false);
+		expect(
+			canDeclineWithMessage([
+				{ appointmentConversation: false },
+				{ appointmentConversation: false }
+			])
+		).toBe(false);
 		expect(canDeclineWithMessage([{ appointmentConversation: true }])).toBe(
 			false
 		);

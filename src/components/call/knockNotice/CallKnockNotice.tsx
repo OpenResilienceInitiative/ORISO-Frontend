@@ -243,6 +243,13 @@ export const CallKnockNotice = ({
 	const [message, setMessage] = useState('');
 	const [choice, setChoice] = useState<QuietChoice>(0);
 	const [emergency, setEmergency] = useState(false);
+	/* The area closed because somebody else knocked meanwhile: say why, and
+	   put the focus on "Ablehnen" (review, 9 Dec 2026). */
+	const areaGone = declining !== null && !declinePreference;
+	const declineRef = useRef<HTMLButtonElement | null>(null);
+	useEffect(() => {
+		if (areaGone) declineRef.current?.focus();
+	}, [areaGone]);
 	const quietLabel = (option: QuietChoice) =>
 		option === 'today'
 			? t('calls.knock.quietToday')
@@ -475,9 +482,11 @@ export const CallKnockNotice = ({
 					}}
 				>
 					<Button
+						ref={declineRef}
 						variant="text"
 						onClick={guard(() => {
 							if (!declinePreference) {
+								setDeclining(null);
 								onDecline(current.id);
 								return;
 							}
@@ -518,6 +527,15 @@ export const CallKnockNotice = ({
 					</Button>
 				</Box>
 			</Box>
+			{areaGone && (
+				<Typography
+					component="output"
+					data-testid="call-knock-area-gone"
+					sx={{ mt: 1, fontSize: 14, lineHeight: '20px' }}
+				>
+					{t('calls.knock.declineAreaGone')}
+				</Typography>
+			)}
 			{declinePreference && declining === current.id && (
 				<Box
 					component="fieldset"
@@ -592,7 +610,10 @@ export const CallKnockNotice = ({
 					>
 						<Button
 							variant="text"
-							onClick={() => setDeclining(null)}
+							onClick={() => {
+								setDeclining(null);
+								declineRef.current?.focus();
+							}}
 							sx={textAction}
 							data-testid="call-knock-decline-cancel"
 						>

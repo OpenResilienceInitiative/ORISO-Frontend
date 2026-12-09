@@ -171,22 +171,28 @@ export const useCallKnocks = ({
 		});
 	}, [enabled, scopeKey, transport, blockedUntil]);
 
-	const failed = useCallback(() => {
-		const message = t('groupChat.joinRequest.failed');
-		snackbarStack.enqueue({
-			announcement: message,
-			autoHideDuration: FAILURE_MS,
-			render: ({ dismiss }) =>
-				React.createElement(M3Snackbar, {
-					placement: 'inline',
-					role: 'status',
-					message,
-					onClose: dismiss,
-					closeLabel: t('app.close'),
-					sx: { maxWidth: 'none' }
-				})
-		});
-	}, [snackbarStack, t]);
+	const notify = useCallback(
+		(message: string) => {
+			snackbarStack.enqueue({
+				announcement: message,
+				autoHideDuration: FAILURE_MS,
+				render: ({ dismiss }) =>
+					React.createElement(M3Snackbar, {
+						placement: 'inline',
+						role: 'status',
+						message,
+						onClose: dismiss,
+						closeLabel: t('app.close'),
+						sx: { maxWidth: 'none' }
+					})
+			});
+		},
+		[snackbarStack, t]
+	);
+	const failed = useCallback(
+		() => notify(t('groupChat.joinRequest.failed')),
+		[notify, t]
+	);
 
 	const decide = useCallback(
 		async (
@@ -231,6 +237,15 @@ export const useCallKnocks = ({
 					decision && canDeclineWithMessage(knocksRef.current)
 						? decision
 						: undefined;
+				/* Somebody knocked meanwhile: the decline still goes, the
+				   message and the minutes do not — and the counsellor is
+				   told so, never silently (review, 9 Dec 2026). */
+				const dropped =
+					decision !== undefined &&
+					allowed === undefined &&
+					(decision.message !== '' ||
+						decision.emergency ||
+						decision.choice !== 0);
 				const until = allowed ? quietUntil(allowed.choice, now) : null;
 				/* The block goes to the server only where it can keep one
 				   (UserService, B14); this device keeps it either way. */
@@ -240,6 +255,7 @@ export const useCallKnocks = ({
 						? { blockedUntil: new Date(until).toISOString() }
 						: undefined
 				);
+				if (dropped) notify(t('calls.knock.declineMessageDropped'));
 				if (!allowed || !knock) return;
 				if (until !== null)
 					rememberKnockBlock(who(), knock.sessionId, until, now);
@@ -256,14 +272,17 @@ export const useCallKnocks = ({
 					.filter(Boolean)
 					.join('\n\n');
 				if (text)
-					// A failed send does not undo the refusal, but the
-					// counsellor must know the person did not get it; the
-					// text stays offered for next time.
-					await sendRef.current(knock, text).catch(() => failed());
+					// The refusal stands; the counsellor learns the message did
+					// not arrive. Nothing to retry: the person has gone.
+					await sendRef
+						.current(knock, text)
+						.catch(() =>
+							notify(t('calls.knock.declineMessageFailed'))
+						);
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
-		[decide, transport, t, failed, adviceSeekers]
+		[decide, transport, t, notify, adviceSeekers]
 	);
 	const mute = useCallback(
 		(knockId: number) =>

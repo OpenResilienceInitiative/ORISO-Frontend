@@ -10,7 +10,8 @@
  */
 import * as React from 'react';
 import { useId, useRef, useState } from 'react';
-import { Button, IconButton, Menu, MenuItem, TextField } from '@mui/material';
+import { Button, IconButton, MenuItem, MenuList, Popover } from '@mui/material';
+import { OrisoTextField } from '../form/OrisoTextField';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -100,30 +101,38 @@ export const OptionStepper = <T,>({
 				</IconButton>
 			</div>
 			{hint && <span className="optionStepper__hint">{hint}</span>}
-			<Menu
+			{/* The list and, under it, the typed entry: a text field is no
+			    option, so it sits outside the listbox (a11y). */}
+			<Popover
 				open={open}
 				anchorEl={fieldRef.current}
 				onClose={() => setOpen(false)}
-				MenuListProps={{
-					'role': 'listbox',
-					'aria-labelledby': `${id}-label`
-				}}
+				anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
 				slotProps={{ paper: { className: 'optionStepper__menu' } }}
 			>
-				{options.map((option) => (
-					<MenuItem
-						key={String(option)}
-						role="option"
-						aria-selected={option === value}
-						selected={option === value}
-						onClick={() => take(option)}
-					>
-						{format(option)}
-					</MenuItem>
-				))}
+				{/* A styled listbox with a typed entry beside it: a native
+				    select cannot do that (same pattern as ComposerFormatMenus). */}
+				<MenuList
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+					role="listbox"
+					aria-labelledby={`${id}-label`}
+					autoFocusItem={open}
+				>
+					{options.map((option) => (
+						<MenuItem
+							key={String(option)}
+							role="option"
+							aria-selected={option === value}
+							selected={option === value}
+							onClick={() => take(option)}
+						>
+							{format(option)}
+						</MenuItem>
+					))}
+				</MenuList>
 				{custom && (
-					<li className="optionStepper__custom" role="presentation">
-						<TextField
+					<div className="optionStepper__custom">
+						<OrisoTextField
 							size="small"
 							type="number"
 							label={custom.label}
@@ -141,9 +150,9 @@ export const OptionStepper = <T,>({
 								if (parsed !== null) take(parsed);
 							}}
 						/>
-					</li>
+					</div>
 				)}
-			</Menu>
+			</Popover>
 		</div>
 	);
 };
