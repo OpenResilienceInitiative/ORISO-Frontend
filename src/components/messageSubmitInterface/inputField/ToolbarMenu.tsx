@@ -38,6 +38,11 @@ export interface ToolbarMenuProps {
 	ariaLabel: string;
 	/** The toolbar button the menu is anchored to. */
 	anchorEl: HTMLElement | null;
+	/**
+	 * Opened from the maximised composer: the menu has to paint above that
+	 * overlay (#1324). Docked menus stay below dialogs and snackbars.
+	 */
+	overExpandedComposer?: boolean;
 }
 
 /**
@@ -51,7 +56,8 @@ export const ToolbarMenu = ({
 	direction,
 	onClose,
 	ariaLabel,
-	anchorEl
+	anchorEl,
+	overExpandedComposer = false
 }: ToolbarMenuProps) => {
 	const menuRef = useRef<HTMLDivElement | null>(null);
 	const [position, setPosition] = useState<{ top: number; left: number }>({
@@ -162,7 +168,11 @@ export const ToolbarMenu = ({
 			aria-label={ariaLabel}
 			// The class reflects where the menu actually landed, not where it
 			// was asked to go — flip() may have overruled the preference.
-			className={`composerToolbar__menu composerToolbar__menu--${placedDirection}`}
+			className={`composerToolbar__menu composerToolbar__menu--${placedDirection}${
+				overExpandedComposer
+					? ' composerToolbar__menu--overExpanded'
+					: ''
+			}`}
 			style={{
 				top: position.top,
 				left: position.left,

@@ -4087,6 +4087,9 @@ export const MessageSubmitInterfaceComponent = ({
 			position: 'fixed' as const,
 			left: '0',
 			right: '0',
+			// Inline on purpose: it must beat every host's docked wrapper rule
+			// (`.session`, the side panel: 1000). Keep in step with
+			// `$z-index-composer-expanded-backdrop` in settings.scss.
 			zIndex: 4000,
 			pointerEvents: 'none' as const
 		};
