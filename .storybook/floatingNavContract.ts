@@ -44,13 +44,17 @@ export async function expectContentUnderFloatingNav(
 	const box = bar.getBoundingClientRect();
 	const y = box.top + box.height / 2;
 
-	// 1. Beside the capsule: content, not the bar's band.
+	// 1. Beside the capsule: the page, not the bar's band and not the bare
+	//    shell. (A floating wrapper ignores the pointer, so it is never hit;
+	//    a wrapper still in the flow would be.)
+	const shell = wrapper.closest('.app__wrapper');
 	const beside = [2, view.innerWidth - 2].map((x) =>
 		doc.elementFromPoint(x, y)
 	);
 	for (const hit of beside) {
 		await expect(hit).not.toBeNull();
 		await expect(hit!.closest('.navigation__wrapper')).toBeNull();
+		await expect(hit).not.toBe(shell);
 	}
 
 	// 2. Behind the bar lies a scroll area whose rows pass under it: the
@@ -82,20 +86,32 @@ export async function expectContentUnderFloatingNav(
 	const before = area!.scrollTop;
 	area!.scrollTop = area!.scrollHeight;
 	// Its own rows; nested scroll areas clip theirs.
-	const last = [...area!.children]
-		.filter((element) => element.getClientRects().length > 0)
-		.reduce(
-			(lowest, element) =>
-				Math.max(lowest, element.getBoundingClientRect().bottom),
-			0
-		);
+	const rows = [...area!.children].filter(
+		(element) => element.getClientRects().length > 0
+	);
+	await expect(rows.length).toBeGreaterThan(0);
+	const last = rows.reduce(
+		(lowest, element) =>
+			Math.max(lowest, element.getBoundingClientRect().bottom),
+		0
+	);
 	await expect(last).toBeLessThanOrEqual(box.top + 1);
 	area!.scrollTop = before;
 }
 
 /** An open chat card keeps the bar in the flow, below its own controls. */
-export async function expectNavInFlowBelowContent(canvasElement: HTMLElement) {
+export async function expectNavInFlow(canvasElement: HTMLElement) {
 	const bar = await barOf(canvasElement);
 	const wrapper = bar.closest<HTMLElement>('.navigation__wrapper')!;
-	await expect(getComputedStyle(wrapper).position).not.toBe('absolute');
+	await waitFor(() =>
+		expect(getComputedStyle(wrapper).position).not.toBe('absolute')
+	);
+	// In the flow: nothing of the page lies under the bar.
+	const shell = wrapper.closest<HTMLElement>('.app__wrapper')!;
+	for (const child of shell.children) {
+		if (child === wrapper || child.getClientRects().length === 0) continue;
+		await expect(child.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			wrapper.getBoundingClientRect().top + 1
+		);
+	}
 }

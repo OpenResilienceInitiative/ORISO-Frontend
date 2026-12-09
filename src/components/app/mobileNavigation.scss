@@ -34,15 +34,15 @@ $mobile-nav-top-inset: 0.375rem;
 // It only floats over content that shares its wrapper: a wrapper holding
 // the bar alone (a rail shell) keeps it in the flow. A chat card (`.session`,
 // e.g. a waiting room with its gate button) keeps the bar in the flow below
-// it too, so nothing covers the card's own bottom bar. The empty detail
-// placeholder (`.session--empty`) that Anfragen and Gespräche always render
-// beside the list is no chat card: there the list scrolls under the bar
-// (FE#2927).
+// it too, so nothing covers the card's own bottom bar. Only a card on screen
+// counts: Anfragen and Gespräche always keep a detail pane beside the list,
+// pushed off-screen on a small screen (`--smallInactive`) with an empty
+// placeholder in it; there the list scrolls under the bar (FE#2927).
 .app__wrapper:has(
 		.navigation__wrapper:not(.navigation__wrapper--inactive)
 			.navigation__mobileBar
 	):has(> :not(.navigation__wrapper, style)):not(
-		:has(.session:not(.session--empty))
+		:has(.session:not(.contentWrapper__detail--smallInactive .session))
 	) {
 	--oriso-mobile-nav-clearance: calc(
 		#{$mobile-nav-min-block} + #{$mobile-nav-top-inset} +
@@ -68,24 +68,15 @@ $mobile-nav-top-inset: 0.375rem;
 	// The page scroll areas behind the bar (measured on Dev at 390 px):
 	// their last row stays reachable above the capsule. The clearance sits
 	// on the area that holds the rows, never on a frame around a card, so
-	// the card itself runs to the bottom edge (FE#2927).
+	// the card itself runs to the bottom edge (FE#2927). Meine Termine
+	// places it itself (calendar.styles.scss).
 	:is(
 		.sessionsList__scrollContainer,
 		.notificationsCenter__list,
-		.profile__innerWrapper,
-		// Meine Termine: "Links ohne Termin" at the foot, else the list.
-		.calendarPage__links,
-		.calendarStage__grid:not(:has(.calendarPage__links))
-			.calendarView--list
+		.profile__innerWrapper
 	) {
 		padding-block-end: var(--oriso-mobile-nav-clearance);
 		scroll-padding-block-end: var(--oriso-mobile-nav-clearance);
-	}
-
-	// Week and day grids scroll inside FullCalendar, which has no stable
-	// hook: the card still runs under the bar, the grid ends above it.
-	.calendarStage__grid:not(:has(.calendarPage__links, .calendarView--list)) {
-		padding-block-end: var(--oriso-mobile-nav-clearance);
 	}
 
 	.overviewPage {

@@ -8,7 +8,7 @@ import i18n from '../../i18n';
 import { NavigationStoryShell } from './NavigationStoryShell';
 import {
 	expectContentUnderFloatingNav,
-	expectNavInFlowBelowContent
+	expectNavInFlow
 } from '../../../.storybook/floatingNavContract';
 import './navigationSidebarStory.styles.scss';
 
@@ -48,8 +48,9 @@ function RuntimeNavigationRail({
 	tenantSettings?: Record<string, unknown>;
 	/**
 	 * FE#2927: the sessions zone's detail pane beside the list. `empty` is
-	 * the placeholder Anfragen and Gespräche always render (`.session--empty`,
-	 * hidden on a phone); `chat` is an open chat card.
+	 * the inactive pane Anfragen and Gespräche always keep (off-screen on a
+	 * phone, with the `.session--empty` placeholder); `chat` is a chat card
+	 * on screen.
 	 */
 	detail?: 'empty' | 'chat';
 }) {
@@ -140,13 +141,17 @@ function RuntimeNavigationRail({
 					))}
 				</div>
 			)}
-			{detail && (
+			{detail === 'empty' && (
+				// As in SessionsZone: the detail pane, pushed off-screen on a
+				// small screen, holding the empty placeholder.
 				<div
-					className={`session${detail === 'empty' ? ' session--empty' : ''}`}
-					// Like the inactive detail pane on a small screen.
-					style={detail === 'empty' ? { display: 'none' } : undefined}
-				/>
+					className="contentWrapper__detail contentWrapper__detail--smallInactive"
+					style={{ display: 'none' }}
+				>
+					<div className="session session--empty" />
+				</div>
 			)}
+			{detail === 'chat' && <div className="session" />}
 		</NavigationStoryShell>
 	);
 }
@@ -1079,9 +1084,10 @@ export const MobileBarFloatsBesideEmptyDetail: Story = {
 
 export const TabletBarFloatsBesideEmptyDetail: Story = {
 	...MobileBarFloatsBesideEmptyDetail,
-	name: 'FE#2927 tablet bar — list scrolls under it beside the empty detail',
+	name: 'FE#2927 tablet bar, dark — list scrolls under it beside the empty detail',
 	globals: {
 		locale: 'de',
+		scheme: 'dark',
 		viewport: { value: 'tablet820', isRotated: false }
 	}
 };
@@ -1096,6 +1102,6 @@ export const MobileBarStaysBelowOpenChat: Story = {
 		viewport: { value: 'phone390', isRotated: false }
 	},
 	play: async ({ canvasElement }) => {
-		await expectNavInFlowBelowContent(canvasElement);
+		await expectNavInFlow(canvasElement);
 	}
 };

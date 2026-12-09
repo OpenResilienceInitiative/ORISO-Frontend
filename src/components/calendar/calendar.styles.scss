@@ -4329,6 +4329,23 @@ $cal-new-pill-hover: #4b4f51;
 	overflow-y: auto;
 }
 
+// FE#2927 (kept after the rules it overrides): below 900 px the page runs
+// under the floating phone bar, which sets `--oriso-mobile-nav-clearance`
+// (mobileNavigation.scss; 0 elsewhere).
+// The scroll area at the page's foot keeps that clearance below its last
+// row: "Links ohne Termin" when shown, else the list. Week and day grids
+// scroll inside FullCalendar, which has no stable hook, so there the card
+// runs under the bar and the grid ends above it.
+.calendarPage__links,
+.calendarStage__grid:not(:has(.calendarPage__links)) .calendarView--list {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
+.calendarStage__grid:not(:has(.calendarPage__links, .calendarView--list)) {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
 /* Planned absence tab (ORISO-Frontend#2303): the appointments it covers. */
 .calendarAbsence__conflicts {
 	padding: 12px 16px;
