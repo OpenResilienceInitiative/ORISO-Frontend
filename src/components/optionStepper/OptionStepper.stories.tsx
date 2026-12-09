@@ -93,6 +93,9 @@ export const TypedMinutes: Story = {
 		await expect(
 			canvas.getByTestId('option-stepper-value')
 		).toHaveTextContent('45 Min.');
+		// Enter takes the value and the popup stays closed (it reopened
+		// before: the same Enter clicked the field button).
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
 	}
 };
 
@@ -135,6 +138,44 @@ export const Keyboard: Story = {
 		);
 		await userEvent.tab();
 		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+	}
+};
+
+/**
+ * Shift+Tab from typed minutes goes back to the list and keeps the popup
+ * open, also when the current value is not in the list (Codex and
+ * CodeRabbit review, 9 Dec 2026).
+ */
+export const KeyboardBackToList: Story = {
+	name: 'Keyboard: Shift+Tab back to the list keeps it open',
+	play: async ({ canvasElement, canvas }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		// A value that is not in the list: 45 minutes.
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await userEvent.type(
+			await page.findByRole('spinbutton', { name: 'Minuten eingeben' }),
+			'45{Enter}'
+		);
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await page.findByRole('listbox');
+		await userEvent.tab();
+		const typed = page.getByRole('spinbutton', {
+			name: 'Minuten eingeben'
+		});
+		await waitFor(() => expect(typed).toHaveFocus());
+		await userEvent.type(typed, '20');
+		await userEvent.tab({ shift: true });
+		// Back in the list, still open, nothing taken yet.
+		await waitFor(() =>
+			expect(
+				page.getByRole('listbox').contains(document.activeElement)
+			).toBe(true)
+		);
+		await expect(
+			canvas.getByTestId('option-stepper-value')
+		).toHaveTextContent('45 Min.');
 	}
 };
 

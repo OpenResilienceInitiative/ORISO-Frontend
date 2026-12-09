@@ -55,6 +55,7 @@ export const OptionStepper = <T,>({
 	const customRef = useRef<HTMLInputElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const cancelled = useRef(false);
+	const backToList = useRef(false);
 	const [open, setOpen] = useState(false);
 	const [typed, setTyped] = useState('');
 	const lower = step(value, 'down');
@@ -186,26 +187,40 @@ export const OptionStepper = <T,>({
 								if (event.key === 'Tab') {
 									event.preventDefault();
 									if (event.shiftKey) {
-										// Back to the list, on the chosen value.
-										listRef.current
-											?.querySelector<HTMLElement>(
+										/* Back to the list, on the chosen value —
+										   or the first one when the value was
+										   typed — without taking the typed
+										   minutes (review, 9 Dec 2026). */
+										backToList.current = true;
+										(
+											listRef.current?.querySelector<HTMLElement>(
 												'[aria-selected="true"]'
+											) ??
+											listRef.current?.querySelector<HTMLElement>(
+												'[role="option"]'
 											)
-											?.focus();
+										)?.focus();
 										return;
 									}
 									commitTyped();
 									setOpen(false);
 									return;
 								}
-								if (event.key === 'Enter') commitTyped();
+								if (event.key === 'Enter') {
+									/* Else the same Enter clicks the field button
+									   the focus returns to, and the popup opens
+									   again. */
+									event.preventDefault();
+									commitTyped();
+								}
 							}}
 							/* A typed value counts when focus moves on inside the
 							   popup or the stepper — not when the popup is
 							   dismissed (backdrop, Escape). */
 							onBlur={(event) => {
-								if (cancelled.current) {
+								if (cancelled.current || backToList.current) {
 									cancelled.current = false;
+									backToList.current = false;
 									return;
 								}
 								// The element taking the focus; `null` for a backdrop.

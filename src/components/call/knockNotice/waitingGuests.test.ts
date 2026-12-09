@@ -99,6 +99,15 @@ describe('isQuietRepeatKnock: the feed does not ring while the counsellor blocks
 		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW)).toBe(true);
 	});
 
+	it('also when the entry names the conversation only at the top level (sourceSessionId)', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
+		const topLevel = entry(294, 0, {
+			sourceSessionId: 294,
+			params: { roomRef: '!room294:oriso' }
+		});
+		expect(isQuietRepeatKnock(topLevel, COUNSELLOR, NOW)).toBe(true);
+	});
+
 	it('also when the entry names the conversation only as params.sourceSessionId (normalised feed, CodeRabbit review)', () => {
 		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
 		const nested = entry(294, 0, {
