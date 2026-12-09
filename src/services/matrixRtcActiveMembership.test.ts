@@ -71,3 +71,74 @@ describe('activeCallMemberships', () => {
 		);
 	});
 });
+
+describe('the newer "ROOM" call id', () => {
+	it('counts call_id "ROOM" as the room call, like ""', () => {
+		const room = roomWith([
+			memberEvent('@a:x', { ...live, call_id: 'ROOM' })
+		]);
+		expect(matrixRtcMembership.activeCallMemberships(room, NOW)).toEqual([
+			{ sender: '@a:x' }
+		]);
+	});
+});
+
+describe('activeCallMembershipCount', () => {
+	it('is null, not 0, when the room has no live state', () => {
+		const room = {
+			getLiveTimeline: () => ({ getState: () => undefined }),
+			hasMembershipState: () => true
+		} as any;
+		expect(matrixRtcMembership.activeCallMembershipCount(room)).toBeNull();
+	});
+
+	it('is null, not 0, when reading the state throws', () => {
+		const room = {
+			getLiveTimeline: () => {
+				throw new Error('partly synced');
+			},
+			hasMembershipState: () => true
+		} as any;
+		expect(matrixRtcMembership.activeCallMembershipCount(room)).toBeNull();
+	});
+});
+
+describe('callRoomLiveness', () => {
+	const unreadable = {
+		getLiveTimeline: () => ({ getState: () => undefined }),
+		hasMembershipState: () => true
+	} as any;
+	const clientWith = (memberships: unknown[]) =>
+		({
+			matrixRTC: { getRoomSession: () => ({ memberships }) }
+		}) as any;
+
+	it('is true when the session lists somebody, whatever the state', () => {
+		expect(
+			matrixRtcMembership.callRoomLiveness(clientWith([{}]), unreadable)
+		).toBe(true);
+	});
+
+	it('is true when the session is still empty but the state shows a member', () => {
+		const room = roomWith([memberEvent('@a:x', live)]);
+		expect(matrixRtcMembership.callRoomLiveness(clientWith([]), room)).toBe(
+			true
+		);
+	});
+
+	it('is false only when the session is empty AND readable state shows nobody', () => {
+		const room = roomWith([memberEvent('@a:x', {})]);
+		expect(matrixRtcMembership.callRoomLiveness(clientWith([]), room)).toBe(
+			false
+		);
+	});
+
+	it('is null when the session is empty and the state cannot be read', () => {
+		expect(
+			matrixRtcMembership.callRoomLiveness(clientWith([]), unreadable)
+		).toBeNull();
+		expect(
+			matrixRtcMembership.callRoomLiveness(undefined, unreadable)
+		).toBeNull();
+	});
+});

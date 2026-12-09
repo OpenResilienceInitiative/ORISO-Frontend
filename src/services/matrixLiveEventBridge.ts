@@ -753,13 +753,14 @@ export class MatrixLiveEventBridge {
 		try {
 			const callRoom = this.client?.getRoom(callRoomId);
 			if (!callRoom) return false;
-
+			// Ring only on a positive "live". Unknown (null: a partially synced
+			// call room) is not evidence that a historical invite is still
+			// active; fail closed and wait for a new live invite instead.
 			return (
-				matrixRtcMembership.activeCallMemberships(callRoom).length > 0
+				matrixRtcMembership.callRoomLiveness(this.client, callRoom) ===
+				true
 			);
 		} catch {
-			// A partially synced call room is not evidence that a historical invite
-			// is still active. Fail closed and wait for a new live invite instead.
 			return false;
 		}
 	}

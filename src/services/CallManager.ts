@@ -217,7 +217,8 @@ class CallManager {
 				if (
 					room?.getMyMembership() === 'join' &&
 					isMatrixRoomEncrypted(client, callRoomId) &&
-					client.matrixRTC?.getRoomSession(room).memberships.length
+					// Unknown (null) is not yet live: keep polling.
+					matrixRtcMembership.callRoomLiveness(client, room) === true
 				) {
 					this.currentCall = {
 						callId,
@@ -406,8 +407,11 @@ class CallManager {
 								joinedClient,
 								call.callRoomId
 							) &&
-							joinedClient.matrixRTC?.getRoomSession(synced)
-								.memberships.length
+							// Unknown (null) is not hydrated yet: keep polling.
+							matrixRtcMembership.callRoomLiveness(
+								joinedClient,
+								synced
+							) === true
 					);
 				};
 				while (!hydrated() && Date.now() < deadline) {
@@ -427,15 +431,11 @@ class CallManager {
 				return 'unavailable';
 			assertMatrixRoomEncrypted(client, call.callRoomId);
 			// A historical room message is not evidence that media is still active.
-			// From matrix-js-sdk 45 a new session fills `memberships` async, so
-			// an empty list right after the join may only mean "not computed
-			// yet": also read the membership state synchronously.
+			// Joining refuses unless the call is positively live: unknown (null)
+			// refuses, like an empty call.
 			if (
 				!room ||
-				!(
-					client.matrixRTC?.getRoomSession(room).memberships.length ||
-					matrixRtcMembership.activeCallMembershipCount(room)
-				)
+				matrixRtcMembership.callRoomLiveness(client, room) !== true
 			)
 				return 'unavailable';
 			this.currentCall = {
@@ -975,18 +975,9 @@ class CallManager {
 	private retainedCallMayStillBeLive(call: CallData): boolean {
 		const client = getMatrixClientService()?.getClient?.();
 		const room = client?.getRoom?.(call.roomId);
-		if (!room || !client?.matrixRTC?.getRoomSession) return true;
-		try {
-			// A new session's `memberships` starts empty and fills async
-			// (matrix-js-sdk 45), so 0 alone is not "positively empty".
-			return (
-				client.matrixRTC.getRoomSession(room).memberships.length > 0 ||
-				// `null` is unreadable state: not a positive "empty".
-				matrixRtcMembership.activeCallMembershipCount(room) !== 0
-			);
-		} catch {
-			return true;
-		}
+		if (!room) return true;
+		// Only a positive "empty" gives the room up: unknown (null) is maybe live.
+		return matrixRtcMembership.callRoomLiveness(client, room) !== false;
 	}
 
 	/** Whoever is signed in right now, or `undefined` after a sign-out. */

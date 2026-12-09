@@ -12,7 +12,6 @@ import { parseCallLifecycleMessage } from '../utils/callLifecycleMessage';
 import { EventEmitter } from 'node:events';
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { apiCallState } from '../api/apiCallState';
-import { matrixRtcMembership } from './matrixRtcActiveMembership';
 
 vi.mock('../api/apiCallState', () => ({ apiCallState: vi.fn() }));
 
@@ -104,27 +103,76 @@ describe('call manager durable timeline', () => {
 		expect(sendEvent).not.toHaveBeenCalled();
 	});
 
+	/*
+	 * Real `org.matrix.msc3401.call.member` state through the unstubbed
+	 * liveness check. matrix-js-sdk 45 fills a new session's `memberships`
+	 * asynchronously, so the list is empty here while the room state is not.
+	 */
+	const NOW = Date.now();
+	const liveContent = {
+		application: 'm.call',
+		call_id: '',
+		device_id: 'D',
+		focus_active: { type: 'livekit', focus_selection: 'oldest_membership' },
+		foci_preferred: []
+	};
+	const memberEvent = (
+		sender: string,
+		content: Record<string, unknown>,
+		ts = NOW - 1000
+	) => ({
+		getContent: () => content,
+		getSender: () => sender,
+		getTs: () => ts
+	});
+	const mediaRoom = (
+		state: ReturnType<typeof memberEvent>[] | 'unreadable'
+	) => ({
+		getMyMembership: () => 'join',
+		hasEncryptionStateEvent: () => true,
+		getLiveTimeline: () => ({
+			getState: () =>
+				state === 'unreadable'
+					? undefined
+					: {
+							getStateEvents: (type: string) =>
+								type === 'org.matrix.msc3401.call.member'
+									? state
+									: []
+						}
+		}),
+		hasMembershipState: (userId: string, membership: string) =>
+			membership === 'join' && userId === '@counsellor:example'
+	});
+
 	it.each([
-		[1, 'joined'],
-		[0, 'unavailable'],
-		[null, 'unavailable']
+		[
+			'one live member',
+			[memberEvent('@counsellor:example', liveContent)],
+			'joined'
+		],
+		[
+			'only left and expired members',
+			[
+				memberEvent('@counsellor:example', {}),
+				memberEvent(
+					'@counsellor:example',
+					liveContent,
+					NOW - 5 * 60 * 60 * 1000
+				)
+			],
+			'unavailable'
+		],
+		['unreadable state', 'unreadable', 'unavailable']
 	] as const)(
-		'joins an existing call the person is already in by its room state when the session list is not computed yet (count %s)',
-		async (count, expected) => {
-			// matrix-js-sdk 45 fills a new session's `memberships` asynchronously,
-			// so the list can be empty while the call room's state shows a member.
+		'joins an existing call the person is already in by its real room state while the session list is empty (%s)',
+		async (_label, state, expected) => {
 			const source = { getMyMembership: () => 'join' };
-			const media = {
-				getMyMembership: () => 'join',
-				hasEncryptionStateEvent: () => true
-			};
+			const media = mediaRoom(state as never);
 			getRoom.mockImplementation((id: string) =>
 				id === '!conversation:example' ? source : media
 			);
 			session.memberships = [];
-			const spy = vi
-				.spyOn(matrixRtcMembership, 'activeCallMembershipCount')
-				.mockReturnValue(count);
 
 			const result = await callManager.joinExistingCall(
 				{
@@ -139,19 +187,34 @@ describe('call manager durable timeline', () => {
 			);
 
 			expect(result).toBe(expected);
-			// The behaviour, not only the call: a live call is installed, and
-			// no evidence (0) or unreadable state (null) installs nothing.
 			if (expected === 'joined')
 				expect(callManager.getCurrentCall()).toMatchObject({
 					callId: 'existing-call',
 					roomId: '!media:example'
 				});
 			else expect(callManager.getCurrentCall()).toBeNull();
-			expect(spy).toHaveBeenCalledWith(media);
 			expect(joinRoom).not.toHaveBeenCalled();
-			spy.mockRestore();
 		}
 	);
+
+	it('lets a call-link guest join while the session list is still empty but the real room state shows a member', async () => {
+		const media = mediaRoom([
+			memberEvent('@counsellor:example', liveContent)
+		]);
+		joinRoom.mockImplementation(async (id) => {
+			getRoom.mockImplementation((wanted) =>
+				wanted === id ? media : null
+			);
+			return media;
+		});
+		session.memberships = [];
+
+		expect(await callManager.joinSharedCall(sharedCallSeat)).toBe('joined');
+		expect(callManager.getCurrentCall()).toMatchObject({
+			callId: 'shared-call',
+			roomId: '!media:example'
+		});
+	});
 
 	it.each([
 		{ guestMatrixUserId: '@other:example' },

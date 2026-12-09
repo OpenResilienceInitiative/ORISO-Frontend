@@ -911,8 +911,9 @@ export const useElementCallWidget = (
 					event.stopImmediatePropagation();
 				}
 			};
-			// matrix-widget-api 1.13's strictOriginCheck compares with the host
-			// origin and therefore rejects a legitimate cross-origin widget. A
+			// matrix-widget-api's strictOriginCheck (still in 1.20) compares with
+			// the host origin and therefore rejects a legitimate cross-origin
+			// widget. A
 			// capture-phase guard gives this channel the correct two-part
 			// boundary: configured origin plus the mounted iframe window.
 			window.addEventListener('message', guardWidgetChannel, true);

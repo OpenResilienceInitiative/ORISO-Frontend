@@ -1,9 +1,12 @@
 import {
 	EventTimeline,
 	KnownMembership,
+	type MatrixClient,
 	type MatrixEvent,
 	type Room
 } from 'matrix-js-sdk';
+// Deep imports: neither is exported from `matrix-js-sdk` or its matrixrtc
+// index in 45.2.0. Re-check both on the next major version.
 import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
 import {
 	checkSessionsMembershipData,
@@ -20,7 +23,11 @@ import {
  * first async pass. The call-invite logic in `matrixLiveEventBridge` decides
  * synchronously whether an old invite may still ring, so it keeps the old
  * rule here: a valid MSC4143 `call.member` state event for the room call
- * (`application` `m.call`, empty `call_id`), not expired, from a joined user.
+ * (`application` `m.call`, `call_id` "" or its newer spelling "ROOM"), not
+ * expired, from a joined user.
+ *
+ * The person's own memberships count too, as in matrix-js-sdk 38: their
+ * other device in the call is a live call.
  *
  * Sticky `org.matrix.msc4143.rtc.member` events are NOT read. That is correct
  * only while the call widget is denied MSC4407 sticky events
@@ -46,6 +53,11 @@ const parseMembership = (event: MatrixEvent): SessionMembershipData | null => {
 	}
 };
 
+/** The room's own call: `call_id` "" (MSC4143) or "ROOM" (newer spec). */
+const isRoomCall = (membership: SessionMembershipData): boolean =>
+	membership.application === 'm.call' &&
+	(membership.call_id === '' || membership.call_id === 'ROOM');
+
 const activeCallMemberships = (
 	room: MembershipRoom,
 	now: number = Date.now()
@@ -57,8 +69,7 @@ const activeCallMemberships = (
 		const membership = parseMembership(event);
 		const sender = event.getSender();
 		if (!membership || !sender) continue;
-		if (membership.application !== 'm.call' || membership.call_id !== '')
-			continue;
+		if (!isRoomCall(membership)) continue;
 		const created = membership.created_ts ?? event.getTs();
 		const expires = membership.expires ?? DEFAULT_EXPIRE_DURATION;
 		if (created + expires <= now) continue;
@@ -81,8 +92,35 @@ const activeCallMembershipCount = (room: MembershipRoom): number | null => {
 	}
 };
 
-/** Object export so tests can stub the check with `vi.spyOn`. */
+type LivenessClient = Pick<MatrixClient, 'matrixRTC'> | undefined | null;
+
+/**
+ * Is the call in this room live? One answer for every caller.
+ *
+ * - `true`: the SDK's session lists a member, or the room state does.
+ * - `false`: the session lists nobody AND the readable room state shows nobody.
+ * - `null`: unknown. The session lists nobody yet (matrix-js-sdk 45 fills a
+ *   new session's list asynchronously) and the room state cannot be read.
+ *
+ * Each caller states what unknown means for it.
+ */
+const callRoomLiveness = (
+	client: LivenessClient,
+	room: MembershipRoom & Room
+): boolean | null => {
+	try {
+		if (client?.matrixRTC?.getRoomSession(room).memberships.length)
+			return true;
+	} catch {
+		// An unreadable session is the same unknown as unreadable state.
+	}
+	const count = activeCallMembershipCount(room);
+	return count === null ? null : count > 0;
+};
+
+/** Object export so tests can stub the checks with `vi.spyOn`. */
 export const matrixRtcMembership = {
 	activeCallMemberships,
-	activeCallMembershipCount
+	activeCallMembershipCount,
+	callRoomLiveness
 };

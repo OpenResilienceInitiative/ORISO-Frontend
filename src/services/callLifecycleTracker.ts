@@ -347,19 +347,41 @@ class CallLifecycleTracker {
 					this.finish(call.callId);
 				}
 			};
-			session.on(MatrixRTCSessionEvent.MembershipsChanged, refresh);
+			/*
+			 * When is an empty list final?
+			 * - after the first calculation resolves: the SDK resolves with []
+			 *   when there is no live membership, and the tracker trusts that;
+			 * - after any MembershipsChanged: it is emitted with a computed list.
+			 * A REJECTED first calculation leaves it unknown: an answered call
+			 * is not ended on a failure, only on a later computed empty list.
+			 */
+			const onMembershipsChanged = () => {
+				membersKnown = true;
+				refresh();
+			};
+			session.on(
+				MatrixRTCSessionEvent.MembershipsChanged,
+				onMembershipsChanged
+			);
 			let attached = true;
 			detachMembership = () => {
 				attached = false;
-				session.off(MatrixRTCSessionEvent.MembershipsChanged, refresh);
-			};
-			// A failed first pass is settled too: later changes still count.
-			const settle = () => {
-				membersKnown = true;
-				if (attached) refresh();
+				session.off(
+					MatrixRTCSessionEvent.MembershipsChanged,
+					onMembershipsChanged
+				);
 			};
 			if (!membersKnown)
-				void session.initialMembershipCalculated?.then(settle, settle);
+				void session.initialMembershipCalculated?.then(
+					() => {
+						if (!attached) return;
+						membersKnown = true;
+						refresh();
+					},
+					() => {
+						/* unknown: wait for the next MembershipsChanged */
+					}
+				);
 			refresh();
 		};
 		client.on?.(ClientEvent.Room, attach);
