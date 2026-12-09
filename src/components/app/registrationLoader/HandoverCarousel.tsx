@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
 import { CarouselDots } from '../../carouselDots/CarouselDots';
@@ -112,6 +113,69 @@ const cardTargets = (track: HTMLElement) => {
 				left - (track.clientWidth - cards[index].offsetWidth) / 2
 			)
 		)
+	);
+};
+
+/**
+ * The words of one card. Text longer than the card (a long language at a
+ * large text size in a short window) scrolls inside this box instead of being
+ * cut off. Safari does not let the keyboard reach a scroll box that holds
+ * nothing focusable (WebKit 277290), so while the text overflows the box
+ * itself is a tab stop, named by the card's heading (#2842 review).
+ */
+export const HandoverCardText = ({
+	title,
+	titleSx,
+	children
+}: {
+	title: React.ReactNode;
+	titleSx?: SxProps<Theme>;
+	children: React.ReactNode;
+}) => {
+	const headingId = useId();
+	const boxRef = useRef<HTMLDivElement>(null);
+	const [overflowing, setOverflowing] = useState(false);
+	useEffect(() => {
+		const box = boxRef.current;
+		if (!box || typeof ResizeObserver === 'undefined') return undefined;
+		const measure = () =>
+			setOverflowing(box.scrollHeight - box.clientHeight > 1);
+		const observer = new ResizeObserver(measure);
+		observer.observe(box);
+		Array.from(box.children).forEach((child) => observer.observe(child));
+		measure();
+		return () => observer.disconnect();
+	}, []);
+	return (
+		<Box
+			ref={boxRef}
+			data-testid="handover-card-text"
+			{...(overflowing
+				? {
+						'tabIndex': 0,
+						'role': 'region',
+						'aria-labelledby': headingId
+					}
+				: {})}
+			sx={{
+				// The motif gives way first, down to its strip.
+				'flex': '0 1 auto',
+				'minHeight': 0,
+				'overflowY': 'auto',
+				'px': { xs: rem(16), sm: fluid(20) },
+				'pt': { xs: rem(14), sm: fluid(16) },
+				'pb': { xs: rem(16), sm: fluid(20) },
+				'&:focus-visible': {
+					outline: `2px solid ${registrationMd3.focus}`,
+					outlineOffset: -2
+				}
+			}}
+		>
+			<Typography component="h2" id={headingId} sx={titleSx}>
+				{title}
+			</Typography>
+			{children}
+		</Box>
 	);
 };
 
@@ -593,47 +657,29 @@ export const HandoverCarousel = ({
 									{index + 1}
 								</Box>
 							</Box>
-							<Box
-								sx={{
-									// The motif gives way first, down to
-									// its strip. Text longer than the card
-									// then left (a long language at a
-									// large text size in a short window)
-									// scrolls inside the text box instead
-									// of being cut off.
-									flex: '0 1 auto',
-									minHeight: 0,
-									overflowY: 'auto',
-									px: { xs: rem(16), sm: fluid(20) },
-									pt: { xs: rem(14), sm: fluid(16) },
-									pb: { xs: rem(16), sm: fluid(20) }
+							<HandoverCardText
+								title={t(
+									step.titleKey ??
+										`registration.handover.steps.${step.key}.title`
+								)}
+								titleSx={{
+									fontSize: {
+										xs: rem(17),
+										sm: fluid(18)
+									},
+									fontWeight: 700,
+									lineHeight: {
+										xs: 23 / 17,
+										sm: 24 / 18
+									},
+									// Two title lines are reserved so every
+									// card is the same height regardless of
+									// how its headline wraps.
+									minHeight: '2lh',
+									mb: '0.33em',
+									color: registrationMd3.onSurface
 								}}
 							>
-								<Typography
-									component="h2"
-									sx={{
-										fontSize: {
-											xs: rem(17),
-											sm: fluid(18)
-										},
-										fontWeight: 700,
-										lineHeight: {
-											xs: 23 / 17,
-											sm: 24 / 18
-										},
-										// Two title lines are reserved so every
-										// card is the same height regardless of
-										// how its headline wraps.
-										minHeight: '2lh',
-										mb: '0.33em',
-										color: registrationMd3.onSurface
-									}}
-								>
-									{t(
-										step.titleKey ??
-											`registration.handover.steps.${step.key}.title`
-									)}
-								</Typography>
 								<Typography
 									sx={{
 										fontSize: {
@@ -658,7 +704,7 @@ export const HandoverCarousel = ({
 											`registration.handover.steps.${step.key}.text`
 									)}
 								</Typography>
-							</Box>
+							</HandoverCardText>
 						</Box>
 					))}
 				</Box>

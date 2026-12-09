@@ -172,7 +172,11 @@ export const useLiveCallDevices = (
 					await new Promise((resolve) =>
 						setTimeout(resolve, CAMERA_BUSY_RETRY_MS)
 					);
-					if (!cancelled) return acquire(micId, camId, true);
+					// Closed during the pause: ask for nothing more, not even
+					// the microphone alone (#2842 review). start() ignores
+					// errors once cancelled.
+					if (cancelled) throw error;
+					return acquire(micId, camId, true);
 				}
 				// The camera is optional: no webcam, a denied or busy camera
 				// must not stop a person who can be heard. The microphone's

@@ -92,6 +92,38 @@ describe('CallEntryIdentity', () => {
 	});
 });
 
+describe('"Alle 3" keeps keyboard focus (#2842 review)', () => {
+	afterEach(cleanup);
+
+	const identityWith = (suggestAttention: number) => (
+		<CallEntryIdentity
+			identity={identity as never}
+			onIdentityChange={() => undefined}
+			username="eule_mika_4821"
+			onUsernameChange={() => undefined}
+			password=""
+			onPasswordChange={() => undefined}
+			suggestAttention={suggestAttention}
+		/>
+	);
+
+	it('stays the same focused button when the attention clears or pulses again', () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		const { rerender } = render(identityWith(1));
+		const all = screen.getByRole('button', {
+			name: 'registration.account.suggest.allShort'
+		});
+		all.focus();
+
+		rerender(identityWith(0));
+		expect(document.activeElement).toBe(all);
+
+		rerender(identityWith(2));
+		expect(document.activeElement).toBe(all);
+		expect(all.dataset.attention).toBe('true');
+	});
+});
+
 describe('the postcode in the call entry identity (ORISO-Frontend#1795)', () => {
 	afterEach(cleanup);
 

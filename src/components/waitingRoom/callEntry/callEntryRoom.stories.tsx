@@ -537,6 +537,7 @@ export const VideoPhoneGatePointsAtAllThree: Story = {
 		// Frank, 2026-12-08: a press on the closed gate pulses "Alle 3",
 		// the one tap that fills User-ID and password, and brings it into
 		// view; after that tap the gate turns red.
+		await expectWaitingRoomLayout(canvasElement);
 		await userEvent.click(gate(canvasElement).parentElement!);
 		const all = canvas.getByRole('button', { name: 'Alle 3' });
 		await expect(all).toHaveAttribute('data-attention', 'true');

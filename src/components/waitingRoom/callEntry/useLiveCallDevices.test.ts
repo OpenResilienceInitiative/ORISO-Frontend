@@ -218,6 +218,32 @@ describe('useLiveCallDevices', () => {
 		expect(result.current.cameraBlocker).toBeUndefined();
 	});
 
+	it('asks for nothing more when the page closes during the busy-camera pause (#2842 review)', async () => {
+		vi.useFakeTimers();
+		try {
+			const media = devicesFor((constraints) =>
+				constraints.video
+					? Promise.reject(domError('NotReadableError'))
+					: Promise.resolve(fakeStream(['audio']))
+			);
+			const { unmount } = renderHook(() =>
+				useLiveCallDevices('video', on, media)
+			);
+			await act(async () => {
+				await Promise.resolve();
+			});
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+			unmount();
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(2000);
+			});
+			// Neither the camera retry nor the microphone-only fallback.
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('blocks as denied when the microphone is denied too', async () => {
 		const media = devicesFor(() =>
 			Promise.reject(domError('NotAllowedError'))

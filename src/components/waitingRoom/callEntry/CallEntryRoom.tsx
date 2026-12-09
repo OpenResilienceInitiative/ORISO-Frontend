@@ -324,6 +324,16 @@ export const CallEntryRoom = ({
 		if (kind === 'speaker') setSpeakerTest('idle');
 	};
 
+	/* Closing the speaker panel mid-tone unmounts the test, whose end is then
+	   never reported: the tone attempt ends with the panel, so the play
+	   button is ready again on return (#2842 review). */
+	const openDeviceKind = (kind: CallDeviceKind) => {
+		setOpenKind(kind);
+		if (kind !== 'speaker') {
+			setSpeakerTest((state) => (state === 'playing' ? 'idle' : state));
+		}
+	};
+
 	// The registration's own rule and its backend check, so the gate never
 	// opens on a User-ID the account creation would reject.
 	const usernameValid =
@@ -512,7 +522,7 @@ export const CallEntryRoom = ({
 								selection={selection}
 								onSelect={select}
 								active={openKind}
-								onActiveChange={setOpenKind}
+								onActiveChange={openDeviceKind}
 								off={{
 									camera: !(cameraOn && cameraAvailable),
 									microphone: !micOn

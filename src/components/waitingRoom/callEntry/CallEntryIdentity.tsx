@@ -193,8 +193,8 @@ export const CallEntryIdentity = ({
 					onClick={suggestAvatar}
 				/>
 				<IdentitySuggestButton
-					key={`all-${suggestAttention}`}
 					pulse={suggestAttention > 0}
+					pulseRound={suggestAttention}
 					icon={genDiceIcon}
 					label={t('registration.account.suggest.allShort')}
 					onClick={suggestAll}

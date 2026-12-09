@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useEffect, useRef } from 'react';
 import { Box, ButtonBase } from '@mui/material';
 import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
 import VideocamOffRoundedIcon from '@mui/icons-material/VideocamOffRounded';
@@ -74,10 +75,28 @@ export const DeviceSwitcher = ({
 	label
 }: DeviceSwitcherProps) => {
 	const openKind = kinds.includes(active) ? active : kinds[0];
+	/* The pressed switch is replaced by the picker, which would drop a
+	   keyboard user's focus to the page (#2842 review). Hand it to the
+	   picker, or to the open kind when a single device leaves nothing to
+	   choose. */
+	const rowRef = useRef<HTMLFieldSetElement>(null);
+	const focusOpened = useRef(false);
+	useEffect(() => {
+		if (!focusOpened.current) return;
+		focusOpened.current = false;
+		const opened = rowRef.current?.querySelector<HTMLElement>(
+			`[data-kind="${openKind}"]`
+		);
+		const target =
+			opened?.querySelector<HTMLElement>('button:not([disabled])') ??
+			opened;
+		target?.focus();
+	}, [openKind]);
 	return (
 		<Box data-testid="call-entry-device-switcher" data-active={openKind}>
 			<Box
 				component="fieldset"
+				ref={rowRef}
 				aria-label={label}
 				data-testid="call-entry-device-pickers"
 				sx={{
@@ -101,6 +120,15 @@ export const DeviceSwitcher = ({
 							key={kind}
 							data-kind={kind}
 							data-open={open || undefined}
+							{...(open
+								? {
+										'role': 'group',
+										'aria-label': `${kindLabels[kind]}: ${
+											selected?.label ?? kindLabels[kind]
+										}`,
+										'tabIndex': -1
+									}
+								: {})}
 							data-done={done[kind] || undefined}
 							sx={{
 								'position': 'relative',
@@ -131,7 +159,10 @@ export const DeviceSwitcher = ({
 										selected?.label ?? kindLabels[kind]
 									}`}
 									aria-expanded={false}
-									onClick={() => onActiveChange(kind)}
+									onClick={() => {
+										focusOpened.current = true;
+										onActiveChange(kind);
+									}}
 									data-testid={`device-switch-${kind}`}
 									sx={{
 										'width': CLOSED,
