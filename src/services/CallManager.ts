@@ -2010,8 +2010,9 @@ class CallManager {
 			 * in is untouched, because it belongs to the room rather than to
 			 * whoever invited everybody.
 			 */
-			const leftCallId = this.currentCall.callId;
-			this.settle(this.currentCall);
+			const leftCall = this.currentCall;
+			const leftCallId = leftCall.callId;
+			this.settle(leftCall);
 			const finalised =
 				callLifecycleTracker.finishIfUnattended(leftCallId);
 			this.currentCall = {
@@ -2023,8 +2024,12 @@ class CallManager {
 			};
 			// Only the creator may renew (UserService), so an attended call
 			// stays observed after the creator leaves, until the tracker sees
-			// the last participant go. Nobody joined: end it now.
-			if (finalised) this.stopObservation(true, leftCallId);
+			// the last participant go. Nobody joined: end it now, and stop the
+			// invited members ringing for the invitation's lifetime (#2882).
+			if (finalised) {
+				this.stopObservation(true, leftCallId);
+				this.sendElementCallHangup(leftCall, 'user_hangup');
+			}
 			releaseAllCallWarmupStreams();
 			this.promoteWaitingCall();
 			this.notifyListeners();

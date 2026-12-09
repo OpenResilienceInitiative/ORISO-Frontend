@@ -202,6 +202,43 @@ describe('outgoing call: invitation pending', () => {
 		expect(hangupsFor(callId)).toHaveLength(1);
 	});
 
+	/**
+	 * The start has finished and the members are ringing, but nobody has
+	 * joined yet (Element Call is still loading in the box). Closing the box
+	 * goes through `leaveCall`'s group branch, which ends the card; it must
+	 * also stop the ring, or the members ring for the invitation's full
+	 * lifetime while the chat already says "Missed".
+	 */
+	it('stops the ring when a group call nobody joined is closed after its invitation is out', async () => {
+		const started = callManager.startCall(SOURCE, true, true);
+		await invitationSent();
+		resolveInvite({ event_id: '$invite' });
+		await expect(started).resolves.toBe(true);
+		const callId = callManager.getCurrentCall()?.callId;
+		expect(hangupsFor(callId)).toHaveLength(0);
+
+		callManager.leaveCall();
+
+		expect(callLifecycleTracker.hasEnded(callId ?? '')).toBe(true);
+		expect(hangupsFor(callId)).toHaveLength(1);
+	});
+
+	it('does not stop the ring of a group call somebody joined when the caller leaves', async () => {
+		vi.spyOn(callLifecycleTracker, 'finishIfUnattended').mockReturnValue(
+			false
+		);
+		const started = callManager.startCall(SOURCE, true, true);
+		await invitationSent();
+		resolveInvite({ event_id: '$invite' });
+		await expect(started).resolves.toBe(true);
+		const callId = callManager.getCurrentCall()?.callId;
+
+		callManager.leaveCall();
+
+		// The call belongs to the room now; others may still answer it.
+		expect(hangupsFor(callId)).toHaveLength(0);
+	});
+
 	it('ends a cancelled 1:1 invitation once it lands', async () => {
 		const started = callManager.startCall(SOURCE, true, false);
 		await invitationSent();
