@@ -1,10 +1,19 @@
 import { useEffect } from 'react';
 import { getValueFromCookie, setValueInCookie } from './accessSessionCookie';
 import {
+	guestResumeOrigin,
+	guestResumeWindowExpired,
 	removeGuestResumeWindow,
 	subOfAccessToken,
 	writeGuestResumeWindow
 } from './guestResumeStorage';
+import { logout } from '../logout/logout';
+import { appConfig } from '../../utils/appConfig';
+import {
+	QUEUE_EXPIRED_NOTICE,
+	QUEUE_NOTICE_PARAM
+} from '../anonymousChat/queuePresence/queueExpiry';
+import { stopQueueAlert } from '../anonymousChat/queuePresence/queueAlertSound';
 
 export { guestResumeMaxAgeSeconds } from './guestResumeStorage';
 
@@ -19,6 +28,11 @@ export { guestResumeMaxAgeSeconds } from './guestResumeStorage';
  * get a lifetime of 15 minutes from the guest's last sign of life, so a closed
  * browser keeps them that long and no longer. The end of the chat and every
  * sign-out close the window again.
+ *
+ * A sign of life is the guest using the shown page (touch, click, typing,
+ * scrolling) or coming back to it. An open tab alone is not one: after 15
+ * minutes without a sign of life the guest is signed out, also with the tab
+ * still open, and starts again at their link (Frank, 9 Dec 2026).
  */
 export const GUEST_RESUME_WINDOW_MS = 15 * 60 * 1000;
 
@@ -36,8 +50,11 @@ export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
 	// For the guest who is signed in now, and nobody else.
 	const sub = subOfAccessToken(getValueFromCookie('keycloak'));
 	if (sub === null) return;
+	// The waiting room runs on the link itself; the chat view keeps it.
+	const path = window.location.pathname;
+	const origin = path.startsWith('/invite/') ? path : undefined;
 	try {
-		writeGuestResumeWindow(now + GUEST_RESUME_WINDOW_MS, sub);
+		writeGuestResumeWindow(now + GUEST_RESUME_WINDOW_MS, sub, origin);
 	} catch {
 		return;
 	}
@@ -49,14 +66,41 @@ export const closeGuestResumeWindow = (): void => {
 	if (removeGuestResumeWindow()) rewriteSignInCookies();
 };
 
-/** How often an open guest view moves the window on. */
-const KEEP_OPEN_EVERY_MS = 60 * 1000;
+/**
+ * The window ran out: sign the guest out and open the start of their link,
+ * where they begin again as a new guest, or the closed page if nobody is
+ * live then. The old sign-in ends on the server too (`logout`).
+ */
+export const signOutExpiredGuest = (): Promise<unknown> => {
+	stopQueueAlert();
+	const start = guestResumeOrigin() ?? appConfig?.urls?.toEntry ?? '/';
+	const glue = start.includes('?') ? '&' : '?';
+	return logout(
+		true,
+		`${start}${glue}${QUEUE_NOTICE_PARAM}=${QUEUE_EXPIRED_NOTICE}`
+	);
+};
+
+/** How often an open guest view looks whether the window ran out. */
+const CHECK_EVERY_MS = 15 * 1000;
+/** A sign of life moves the window on at most this often. */
+const MOVE_ON_EVERY_MS = 15 * 1000;
+/** The guest using the page. Capture phase: scrolling does not bubble. */
+const SIGN_OF_LIFE_EVENTS = [
+	'pointerdown',
+	'pointermove',
+	'keydown',
+	'wheel',
+	'touchstart',
+	'scroll'
+] as const;
 
 /**
- * Keeps the window open while `active` (a guest's live chat is on screen):
- * now and every minute, so it ends 15 minutes after the guest was last seen.
- * Turning inactive (the chat ended, a converted account) closes it. Leaving
- * the page does not: that is exactly what the window is for.
+ * While `active` (a guest's live chat is on screen) the window ends 15
+ * minutes after the guest's last sign of life; then the guest is signed out
+ * (`signOutExpiredGuest`), also when the tab stays open or the computer
+ * slept. Turning inactive (the chat ended, a converted account) closes it.
+ * Leaving the page does not: that is exactly what the window is for.
  */
 export const useGuestResumeWindow = (active: boolean): void => {
 	useEffect(() => {
@@ -64,11 +108,38 @@ export const useGuestResumeWindow = (active: boolean): void => {
 			closeGuestResumeWindow();
 			return undefined;
 		}
-		keepGuestResumeWindowOpen();
-		const timer = window.setInterval(
-			() => keepGuestResumeWindowOpen(),
-			KEEP_OPEN_EVERY_MS
+		let ended = false;
+		const endIfExpired = (): boolean => {
+			if (ended) return true;
+			if (!guestResumeWindowExpired()) return false;
+			ended = true;
+			void signOutExpiredGuest();
+			return true;
+		};
+		// Back after the 15 minutes (a reopened tab, a woken computer): no revival.
+		if (endIfExpired()) return undefined;
+
+		let movedAt = Date.now();
+		keepGuestResumeWindowOpen(movedAt);
+		const onSignOfLife = () => {
+			if (endIfExpired() || document.hidden) return;
+			const now = Date.now();
+			if (now - movedAt < MOVE_ON_EVERY_MS) return;
+			movedAt = now;
+			keepGuestResumeWindowOpen(now);
+		};
+		const listening = { capture: true, passive: true } as const;
+		SIGN_OF_LIFE_EVENTS.forEach((name) =>
+			document.addEventListener(name, onSignOfLife, listening)
 		);
-		return () => window.clearInterval(timer);
+		document.addEventListener('visibilitychange', onSignOfLife);
+		const timer = window.setInterval(endIfExpired, CHECK_EVERY_MS);
+		return () => {
+			window.clearInterval(timer);
+			SIGN_OF_LIFE_EVENTS.forEach((name) =>
+				document.removeEventListener(name, onSignOfLife, listening)
+			);
+			document.removeEventListener('visibilitychange', onSignOfLife);
+		};
 	}, [active]);
 };

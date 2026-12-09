@@ -20,9 +20,18 @@ vi.mock('../sessionCookie/accessSessionCookie', () => ({
 		name === 'keycloak' || name === 'refreshToken' ? signIn.token : ''
 }));
 
+const endedSignIns = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../logout/logout', () => ({
+	logout: () => {
+		endedSignIns.count += 1;
+		return Promise.resolve();
+	}
+}));
+
 describe('inviteSessionReuse', () => {
 	beforeEach(() => {
 		localStorage.clear();
+		endedSignIns.count = 0;
 		details.mockReset();
 		signIn.token = 'guest-token';
 	});
@@ -37,6 +46,35 @@ describe('inviteSessionReuse', () => {
 		await expect(resolveReusableInviteSession('tok')).resolves.toBeNull();
 		expect(details).not.toHaveBeenCalled();
 		expect(readRememberedInviteSession('tok')).toBeNull();
+	});
+
+	/* Frank, 9 Dec 2026: back on the link after 15 minutes without a sign
+	   of life, the browser still held the sign-in (the tab had stayed open)
+	   and walked straight back into the old session. The window decides. */
+	it('does not walk back into a session whose 15-minute window has run out', async () => {
+		rememberInviteSession('tok', 4711);
+		localStorage.setItem(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({ until: Date.now() - 1_000, sub: 'guest-1' })
+		);
+		details.mockResolvedValue({ status: 'NEW' } as never);
+
+		await expect(resolveReusableInviteSession('tok')).resolves.toBeNull();
+		expect(details).not.toHaveBeenCalled();
+		expect(readRememberedInviteSession('tok')).toBeNull();
+		expect(endedSignIns.count).toBe(1);
+	});
+
+	it('still walks back into a session inside its 15-minute window', async () => {
+		rememberInviteSession('tok', 4711);
+		localStorage.setItem(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({ until: Date.now() + 60_000, sub: 'guest-1' })
+		);
+		details.mockResolvedValue({ status: 'NEW' } as never);
+
+		await expect(resolveReusableInviteSession('tok')).resolves.toBe(4711);
+		expect(endedSignIns.count).toBe(0);
 	});
 
 	it('remembers and reads back the session an invite link opened', () => {

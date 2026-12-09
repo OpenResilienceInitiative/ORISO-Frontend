@@ -1,6 +1,8 @@
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { getValueFromCookie } from '../sessionCookie/accessSessionCookie';
+import { guestResumeWindowExpired } from '../sessionCookie/guestResumeStorage';
+import { logout } from '../logout/logout';
 
 export class InviteSessionResumeError extends Error {}
 
@@ -81,6 +83,16 @@ export const resolveReusableInviteSession = async (
 		!getValueFromCookie('refreshToken')
 	) {
 		forgetInviteSession(token);
+		return null;
+	}
+
+	/* The guest showed no sign of life for 15 minutes (`guestResumeWindow`),
+	   but this browser still holds the sign-in, for example because the tab
+	   stayed open. The window decides, not the cookie: end that sign-in, on
+	   the server too, and let them in as a new guest (Frank, 9 Dec 2026). */
+	if (guestResumeWindowExpired()) {
+		forgetInviteSession(token);
+		await logout(false);
 		return null;
 	}
 

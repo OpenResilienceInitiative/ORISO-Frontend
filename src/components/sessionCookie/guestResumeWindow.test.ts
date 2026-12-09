@@ -15,6 +15,14 @@ import {
 } from './guestResumeWindow';
 import { setValueInCookie } from './accessSessionCookie';
 
+const signOut = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('../logout/logout', () => ({
+	logout: (...args: unknown[]) => {
+		signOut.calls.push(args);
+		return Promise.resolve();
+	}
+}));
+
 /*
  * Staging demo, Dec 2026: a guest who closed the browser lost the live chat,
  * because the sign-in lived in cookies that end with the browser. For 15
@@ -173,9 +181,10 @@ describe('while a guest is in their live chat', () => {
 		});
 		expect(guestResumeMaxAgeSeconds(5_000_000)).toBe(900);
 
-		// A minute later the window was moved on.
+		// A minute later, without a sign of life, the window is not moved on:
+		// an open tab alone is not the guest (Frank, 9 Dec 2026).
 		vi.advanceTimersByTime(60_000);
-		expect(guestResumeMaxAgeSeconds(5_060_000)).toBe(900);
+		expect(guestResumeMaxAgeSeconds(5_060_000)).toBe(840);
 
 		// The chat ended: back to cookies that end with the browser.
 		view.rerender({ active: false });
@@ -187,5 +196,89 @@ describe('while a guest is in their live chat', () => {
 		const { useGuestResumeWindow } = await import('./guestResumeWindow');
 		renderHook(() => useGuestResumeWindow(false));
 		expect(guestResumeMaxAgeSeconds()).toBeNull();
+	});
+});
+
+/*
+ * Frank, 9 Dec 2026: after 15 minutes without a sign of life he was not
+ * thrown out and could get back into the same session. An open tab kept
+ * moving the window on every minute, whether anyone was there or not.
+ * Expected: after 15 minutes without a sign of life the guest is signed out
+ * and lands at the start of their link, where they begin as a new guest.
+ */
+describe('a guest who shows no sign of life for 15 minutes', () => {
+	const START = 7_000_000;
+	beforeEach(() => {
+		localStorage.clear();
+		signOut.calls = [];
+		setValueInCookie('keycloak', GUEST_ACCESS_1);
+		setValueInCookie('refreshToken', 'refresh-1');
+		window.history.replaceState(null, '', '/invite/link-token');
+		vi.useFakeTimers();
+		vi.setSystemTime(START);
+	});
+	afterEach(() => {
+		closeGuestResumeWindow();
+		vi.useRealTimers();
+		window.history.replaceState(null, '', '/');
+	});
+
+	const mount = async () => {
+		const { renderHook } = await import('@testing-library/react');
+		const { useGuestResumeWindow } = await import('./guestResumeWindow');
+		return renderHook(() => useGuestResumeWindow(true));
+	};
+
+	it('is signed out to the start of their link, although the tab stays open', async () => {
+		await mount();
+
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS - 30_000);
+		expect(signOut.calls).toHaveLength(0);
+
+		vi.advanceTimersByTime(60_000);
+		expect(signOut.calls).toEqual([
+			[true, '/invite/link-token?notice=liveChatInactive']
+		]);
+	});
+
+	it('stays signed in while they use the page', async () => {
+		await mount();
+
+		vi.advanceTimersByTime(10 * 60_000);
+		document.dispatchEvent(new Event('keydown'));
+		vi.advanceTimersByTime(10 * 60_000);
+		expect(signOut.calls).toHaveLength(0);
+
+		vi.advanceTimersByTime(6 * 60_000);
+		expect(signOut.calls).toHaveLength(1);
+	});
+
+	it('does not get the session back by returning to a tab after the 15 minutes (computer asleep)', async () => {
+		await mount();
+
+		// No timer ran while the computer slept; the clock moved on.
+		vi.setSystemTime(START + GUEST_RESUME_WINDOW_MS + 60_000);
+		document.dispatchEvent(new Event('pointerdown'));
+		document.dispatchEvent(new Event('visibilitychange'));
+
+		expect(signOut.calls).toEqual([
+			[true, '/invite/link-token?notice=liveChatInactive']
+		]);
+	});
+
+	it('is signed out when the chat view opens again after the 15 minutes', async () => {
+		const { keepGuestResumeWindowOpen: seen } = await import(
+			'./guestResumeWindow'
+		);
+		seen(START);
+		// The chat view itself has no link in its address.
+		window.history.replaceState(null, '', '/sessions/user/view/abc/1');
+		vi.setSystemTime(START + GUEST_RESUME_WINDOW_MS + 1_000);
+
+		await mount();
+
+		expect(signOut.calls).toEqual([
+			[true, '/invite/link-token?notice=liveChatInactive']
+		]);
 	});
 });
