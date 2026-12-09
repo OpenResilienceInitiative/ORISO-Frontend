@@ -1,7 +1,7 @@
 Proposal: move an appointment
 =============================
 
-${proposerName!''} suggests moving your appointment on ${currentDate!''} at ${currentTime!''} to ${proposedDate!''} at ${proposedTime!''}.
+${proposerName!''} suggests moving one of your appointments. Sign in to see the current and the proposed time in your calendar.
 
 You can accept or decline the proposal in your calendar. Until then the appointment stays where it is.
 

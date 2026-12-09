@@ -30,6 +30,9 @@ export interface UsePassageRepliesOptions {
 	initialPending?: CollectedPassageReply[];
 }
 
+const joinText = (...parts: string[]) =>
+	parts.filter((part) => part.trim()).join('\n\n');
+
 /** A collected answer: the composer's bar plus the take that plays. */
 export type CollectedPassageReply = ComposerPendingQuote & {
 	voice?: { src: string; durationSec: number } | null;
@@ -102,13 +105,26 @@ export const usePassageReplies = ({
 
 	const dispatch = useCallback(
 		async (rows: Collected[], typedText: string) => {
-			if (!rows.length || sendingRef.current) {
+			if (!rows.length) {
+				return;
+			}
+			if (sendingRef.current) {
+				// A send is on its way: keep these answers (and the typed
+				// text) collected, so they leave with the next send instead
+				// of vanishing. Also after a switch to another thread.
+				const known = new Set(pendingRef.current.map((row) => row.id));
+				const fresh = rows.filter((row) => !known.has(row.id));
+				if (fresh.length) {
+					setPending((current) => [...current, ...fresh]);
+				}
+				carriedTextRef.current = joinText(
+					carriedTextRef.current,
+					typedText
+				);
 				return;
 			}
 			const key = keyRef.current;
-			const text = [carriedTextRef.current, typedText]
-				.filter((part) => part.trim())
-				.join('\n\n');
+			const text = joinText(carriedTextRef.current, typedText);
 			sendingRef.current = true;
 			// Shown as sent at once; put back if the send fails.
 			setPending([]);
@@ -121,7 +137,10 @@ export const usePassageReplies = ({
 			} catch (error) {
 				if (keyRef.current === key) {
 					setPending((current) => [...rows, ...current]);
-					carriedTextRef.current = text;
+					carriedTextRef.current = joinText(
+						text,
+						carriedTextRef.current
+					);
 				} else {
 					// The conversation changed meanwhile: these rows never
 					// come back, so their takes are released now.

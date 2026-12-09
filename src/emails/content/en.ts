@@ -127,24 +127,13 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Your appointment on {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}.',
+		subject: 'Your appointment is confirmed',
+		preheader: 'Sign in to see the date, time and place.',
 		headline: 'Your appointment is confirmed',
 		paragraphs: [
-			'We have noted your appointment. There is nothing you need to prepare – just come as you are.'
-		],
-		panel: [
-			{ label: 'Date', value: '{{appointmentDate}}' },
-			{ label: 'Time', value: '{{appointmentTime}}' },
-			{ label: 'Type', value: '{{appointmentType}}' },
-			{ label: 'Place', value: '{{locationName}}<br>{{locationAddress}}' }
+			'We have noted your appointment. Sign in to see the date, time and place.'
 		],
 		cta: { label: 'View appointment', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Open the address on a map',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'You will get a reminder 24 hours beforehand. You can cancel at any time.',
 		assurance,
@@ -559,7 +548,7 @@ export const en: Record<EmailId, EmailContent> = {
 			'{{proposerName}} suggests a new time for one of your appointments.',
 		headline: 'Proposal: move an appointment',
 		paragraphs: [
-			'{{proposerName}} suggests moving your appointment on {{currentDate}} at {{currentTime}} to {{proposedDate}} at {{proposedTime}}.',
+			'{{proposerName}} suggests moving one of your appointments. Sign in to see the current and the proposed time in your calendar.',
 			'You can accept or decline the proposal in your calendar. Until then the appointment stays where it is.'
 		],
 		cta: { label: 'View in calendar', href: '{{calendarUrl}}' },

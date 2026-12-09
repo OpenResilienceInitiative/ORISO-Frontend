@@ -10,6 +10,7 @@ import {
 } from './tourCatalogue';
 import type { TourDefinition } from './types';
 import type { UserDataInterface } from '../../globalState/interfaces';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
 
 const tour = (
 	id: string,
@@ -68,6 +69,16 @@ describe('getAvailableTours', () => {
 				flags: { featureX: false }
 			})
 		).toHaveLength(0);
+	});
+
+	it('offers the calendar to signed-in launchers only when practice is open', () => {
+		const tours = [tour(PRACTICE_CALENDAR_TOUR_ID), tour('other')];
+		expect(
+			getAvailableTours(tours, 'consultant', { practiceOpen: false })
+		).toEqual([tours[1]]);
+		expect(
+			getAvailableTours(tours, 'consultant', { practiceOpen: true })
+		).toEqual(tours);
 	});
 
 	it('asks the availability registry for gates a definition cannot express', () => {
