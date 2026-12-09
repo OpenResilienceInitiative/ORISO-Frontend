@@ -88,14 +88,21 @@ export const useLeaveMessageGate = (
 	leave: (() => void) | undefined,
 	reason: string
 ) => {
-	const userData = useContext(UserDataContext)?.userData;
+	const context = useContext(UserDataContext);
+	const userData = context?.userData;
 	const keep = useKeepAccountDialog({ reason, onKeptAndClosed: leave });
+	/* Inside the app the profile may still be loading: then nobody knows
+	   yet whether this is a temporary guest — fail closed (CodeRabbit).
+	   Outside it (a story, a test) there is no profile to wait for. */
+	const loading = context !== undefined && context !== null && !userData;
 	const leaveMessage =
-		!leave || !userData?.temporaryAccount
-			? leave
-			: keep.available
-				? keep.openDialog
-				: undefined;
+		!leave || loading
+			? undefined
+			: !userData?.temporaryAccount
+				? leave
+				: keep.available
+					? keep.openDialog
+					: undefined;
 	return { leaveMessage, dialog: keep.dialog };
 };
 

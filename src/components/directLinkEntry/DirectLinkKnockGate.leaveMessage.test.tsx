@@ -98,7 +98,8 @@ describe('B14: the knock dialog over the conversation offers "Nachricht hinterla
 			phase: 'declined',
 			messageOffer: 'declined'
 		});
-		mount();
+		// A signed-in person with a profile of their own.
+		mount({ userName: 'eule_mika_4821', temporaryAccount: false });
 		expect(dialogProps.current.onLeaveMessage).toBe(
 			knockState.current.leaveMessage
 		);
@@ -162,6 +163,15 @@ describe('B14: the knock dialog over the conversation offers "Nachricht hinterla
 	it('a temporary guest who may not keep the account gets no message offer', () => {
 		knockState.current = state({ messageOffer: 'waiting' });
 		mount(guest(false));
+		expect(dialogProps.current.onLeaveMessage).toBeUndefined();
+	});
+
+	it('offers nothing while the profile is still loading: fail closed (CodeRabbit review)', () => {
+		knockState.current = state({
+			phase: 'declined',
+			messageOffer: 'declined'
+		});
+		mount(null);
 		expect(dialogProps.current.onLeaveMessage).toBeUndefined();
 	});
 });

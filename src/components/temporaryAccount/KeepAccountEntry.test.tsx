@@ -182,4 +182,9 @@ describe('useLeaveMessageGate (B14, link and "Beitreten" alike)', () => {
 		renderGate(user({ temporaryAccountKeepAllowed: false }));
 		expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
 	});
+
+	it('while the profile is still loading, no message is offered yet: fail closed (CodeRabbit review)', () => {
+		renderGate(null);
+		expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
+	});
 });

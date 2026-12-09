@@ -157,6 +157,29 @@ export const TypedMinutesOnBlur: Story = {
 	}
 };
 
+/** Escape throws a typed value away (CodeRabbit review). */
+export const TypedMinutesEscape: Story = {
+	name: 'Escape cancels typed minutes',
+	play: async ({ canvasElement, canvas }) => {
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		const page = within(canvasElement.ownerDocument.body);
+		const typed = await page.findByRole('spinbutton', {
+			name: 'Minuten eingeben'
+		});
+		await userEvent.type(typed, '99');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await expect(
+			canvas.getByTestId('option-stepper-value')
+		).toHaveTextContent('Aus');
+		// The popup is a named dialog, as the field announces.
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await expect(
+			await page.findByRole('dialog', { name: 'Störungen verhindern' })
+		).toBeVisible();
+	}
+};
+
 export const Phone: Story = {
 	name: 'Phone 390',
 	globals: phone390Globals

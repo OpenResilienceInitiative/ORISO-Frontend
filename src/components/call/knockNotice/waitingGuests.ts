@@ -25,7 +25,9 @@ const sessionIdOf = (
 	item: Pick<NotificationFeedItem, 'params' | 'sourceSessionId'>
 ): number | null => {
 	const params = item.params as Record<string, unknown> | undefined;
-	const raw = params?.sessionId ?? item.sourceSessionId;
+	// The feed normalises `sessionId` to `params.sourceSessionId` (#846).
+	const raw =
+		params?.sessionId ?? params?.sourceSessionId ?? item.sourceSessionId;
 	const id = typeof raw === 'number' ? raw : Number(raw);
 	return Number.isInteger(id) && id > 0 ? id : null;
 };

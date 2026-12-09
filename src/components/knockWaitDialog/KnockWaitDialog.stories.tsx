@@ -726,6 +726,29 @@ export const CallBlockedLeaveMessage: Story = {
 	}
 };
 
+/**
+ * CodeRabbit review (9 Dec 2026): a temporary guest who may not keep the
+ * account gets no "Nachricht hinterlassen" — the block time still shows,
+ * and there is no knocking again until then.
+ */
+export const CallBlockedWithoutMessage: Story = {
+	name: 'Call · blocked until 14:30, no message offered (B14)',
+	globals: desktop1440Globals,
+	args: { ...call, initialPhase: 'declined', blockedUntil: '14:30' },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', {
+				name: 'Ihre Beratung ist bis 14:30 Uhr nicht erreichbar'
+			})
+		);
+		await expect(p.queryByTestId('knock-wait-again')).toBeNull();
+		await expect(p.queryByTestId('knock-wait-leave-message')).toBeNull();
+		await userEvent.click(p.getByTestId('knock-wait-close'));
+		await expect(args.onClose).toHaveBeenCalledTimes(1);
+	}
+};
+
 /** The live region: one node for the dialog's whole life. */
 const liveRegion = (canvasElement: HTMLElement) =>
 	page(canvasElement).findByRole('status');

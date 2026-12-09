@@ -1,6 +1,13 @@
 // @vitest-environment oriso-jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { useDirectLinkKnock } from './useDirectLinkKnock';
 import { readPendingKnock, rememberPendingKnock } from './directLinkEntryFlow';
 import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
@@ -38,6 +45,9 @@ beforeEach(() => {
 	forgetKnockBlocks();
 	rememberPendingKnock(knock);
 });
+
+// A failed assertion must not leave fake timers behind (CodeRabbit review).
+afterEach(() => vi.useRealTimers());
 
 describe('B14: a knock never ends in a dead end (Frank, 8 Dec 2026)', () => {
 	it('offers "Nachricht hinterlassen" from the first second of waiting, counted once', async () => {

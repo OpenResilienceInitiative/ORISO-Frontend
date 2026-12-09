@@ -299,7 +299,8 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 	});
 
 	it('"stumm bis" goes away by itself once the block has ended', async () => {
-		rememberKnockBlock(COUNSELLOR, 294, Date.now() + 300);
+		// Long enough for a busy CI worker to render first (CodeRabbit review).
+		rememberKnockBlock(COUNSELLOR, 294, Date.now() + 1500);
 		setup([knock(86, 294)], [conversation(294)]);
 		await screen.findByTestId('call-knock-notice');
 		expect(screen.getByTestId('call-knock-waiting').textContent).toMatch(
@@ -310,7 +311,7 @@ describe('B14: turning a knock down at the counsellor (Frank, 8 Dec 2026)', () =
 				expect(
 					screen.getByTestId('call-knock-waiting').textContent
 				).not.toMatch(/^calls\.knock\.blockedUntil/),
-			{ timeout: 2000 }
+			{ timeout: 4000 }
 		);
 	});
 

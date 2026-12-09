@@ -15,9 +15,8 @@ const { useCallKnocks } = await import('./useCallKnocks');
 const { createFakeCallKnockTransport } = await import(
 	'./fakeCallKnockTransport'
 );
-const { forgetKnockBlocks, knockBlockedUntil } = await import(
-	'../knockFallback/knockFallback'
-);
+const { forgetKnockBlocks, knockBlockedUntil, readDeclinePreference } =
+	await import('../knockFallback/knockFallback');
 
 const COUNSELLOR = '@berater:oriso';
 
@@ -155,5 +154,20 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 
 		expect(send).not.toHaveBeenCalled();
 		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+	});
+
+	it('the decline itself failed: the typed text is kept for the next try (CodeRabbit review)', async () => {
+		const { hook, transport } = setup([knock(86)]);
+		transport.decline = async () => {
+			throw new Error('offline');
+		};
+		await waitFor(() => expect(hook.result.current.people).toHaveLength(1));
+
+		await act(() => hook.result.current.decline(86, DECISION));
+
+		expect(readDeclinePreference(COUNSELLOR).message).toBe('Bin gleich da');
+		expect(hook.result.current.declinePreference.message).toBe(
+			'Bin gleich da'
+		);
 	});
 });

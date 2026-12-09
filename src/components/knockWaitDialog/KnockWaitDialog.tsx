@@ -398,11 +398,22 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
-			if (leaveMessage && blockedUntil) {
-				/* B14: blocked for a while — only the message is left. */
+			if (blockedUntil) {
+				/* B14: blocked for a while — no knocking again. The message is
+				   the one way left where it is offered; a guest who may not
+				   keep the account still learns until when (CodeRabbit). */
 				title = t('knockWait.blocked.title', { time: blockedUntil });
-				description = announcement = t('knockWait.blocked.description');
-				actions = [leaveMessage];
+				announcement = t('knockWait.blocked.title', {
+					time: blockedUntil
+				});
+				if (leaveMessage) {
+					description = announcement = t(
+						'knockWait.blocked.description'
+					);
+					actions = [leaveMessage];
+				} else {
+					actions = [{ ...close, primary: true }];
+				}
 				break;
 			}
 			if (leaveMessage) {

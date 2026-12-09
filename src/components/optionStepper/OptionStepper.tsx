@@ -53,6 +53,8 @@ export const OptionStepper = <T,>({
 	const fieldRef = useRef<HTMLButtonElement>(null);
 	const listRef = useRef<HTMLUListElement>(null);
 	const customRef = useRef<HTMLInputElement>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
+	const cancelled = useRef(false);
 	const [open, setOpen] = useState(false);
 	const [typed, setTyped] = useState('');
 	const lower = step(value, 'down');
@@ -69,7 +71,7 @@ export const OptionStepper = <T,>({
 	};
 
 	return (
-		<div className="optionStepper">
+		<div className="optionStepper" ref={rootRef}>
 			<span id={`${id}-label`} className="optionStepper__label">
 				{label}
 			</span>
@@ -128,7 +130,14 @@ export const OptionStepper = <T,>({
 					setOpen(false);
 				}}
 				anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-				slotProps={{ paper: { className: 'optionStepper__menu' } }}
+				slotProps={{
+					paper: {
+						'className': 'optionStepper__menu',
+						// aria-haspopup="dialog" on the field: a named dialog.
+						'role': 'dialog',
+						'aria-labelledby': `${id}-label`
+					}
+				}}
 			>
 				{/* A styled listbox with a typed entry beside it: a native
 				    select cannot do that (same pattern as ComposerFormatMenus). */}
@@ -166,6 +175,13 @@ export const OptionStepper = <T,>({
 							onChange={(event) => setTyped(event.target.value)}
 							/* The list must not take the keys as a search. */
 							onKeyDown={(event) => {
+								/* Escape cancels what was typed and closes. */
+								if (event.key === 'Escape') {
+									cancelled.current = true;
+									setTyped('');
+									setOpen(false);
+									return;
+								}
 								event.stopPropagation();
 								if (event.key === 'Tab') {
 									event.preventDefault();
@@ -184,8 +200,24 @@ export const OptionStepper = <T,>({
 								}
 								if (event.key === 'Enter') commitTyped();
 							}}
-							/* A typed value counts when the field is left too. */
-							onBlur={commitTyped}
+							/* A typed value counts when focus moves on inside the
+							   popup or the stepper — not when the popup is
+							   dismissed (backdrop, Escape). */
+							onBlur={(event) => {
+								if (cancelled.current) {
+									cancelled.current = false;
+									return;
+								}
+								// The element taking the focus; `null` for a backdrop.
+								const next = event.relatedTarget;
+								const inside =
+									next !== null &&
+									(rootRef.current?.contains(next) === true ||
+										event.currentTarget
+											.closest('.optionStepper__menu')
+											?.contains(next) === true);
+								if (inside) commitTyped();
+							}}
 						/>
 					</div>
 				)}

@@ -230,6 +230,15 @@ export const useCallKnocks = ({
 			const knock = knocksRef.current.find((k) => k.id === knockId);
 			return decide(knockId, async () => {
 				const now = Date.now();
+				/* Resolved once, before any await: the block and the text
+				   belong to whoever declined (CodeRabbit review). */
+				const account = who();
+				/* Kept before the request, so a failed decline does not lose
+				   what was typed: it is offered again next time. */
+				if (decision) {
+					rememberDeclinePreference(account, decision);
+					setDeclinePreference(decision);
+				}
 				/* Review (9 Dec 2026): with several people knocking, or in a
 				   shared conversation, the block and the message would reach
 				   somebody else — then a decline stays plain. */
@@ -265,9 +274,7 @@ export const useCallKnocks = ({
 				if (!declined) return;
 				if (!allowed || !knock) return;
 				if (until !== null)
-					rememberKnockBlock(who(), knock.sessionId, until, now);
-				rememberDeclinePreference(who(), allowed);
-				setDeclinePreference(allowed);
+					rememberKnockBlock(account, knock.sessionId, until, now);
 				/* Frank, 8 Dec 2026: the emergency numbers go along when the
 				   box is ticked, in the first answer's words. */
 				const text = [
