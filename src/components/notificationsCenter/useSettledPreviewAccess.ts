@@ -7,13 +7,18 @@ import type { ConversationPreviewAccess } from './ConversationPreview';
  */
 export const PREVIEW_SETTLE_FALLBACK_MS = 2000;
 
-const shallowEqual = (a: object | undefined, b: object | undefined) => {
+/** Same composer target, field by field (the model builds a new object). */
+const sameComposerTarget = (
+	a: ConversationPreviewAccess['composerTarget'],
+	b: ConversationPreviewAccess['composerTarget']
+) => {
 	if (a === b) return true;
 	if (!a || !b) return false;
-	const ka = Object.keys(a);
+	const entriesA = Object.entries(a);
+	const valuesB = new Map(Object.entries(b));
 	return (
-		ka.length === Object.keys(b).length &&
-		ka.every((key) => a[key as keyof typeof a] === b[key as keyof typeof b])
+		entriesA.length === valuesB.size &&
+		entriesA.every(([key, value]) => valuesB.get(key) === value)
 	);
 };
 
@@ -27,7 +32,7 @@ const sameDecision = (
 	b: ConversationPreviewAccess
 ) => {
 	if (a.session !== b.session) return false;
-	if (!shallowEqual(a.composerTarget, b.composerTarget)) return false;
+	if (!sameComposerTarget(a.composerTarget, b.composerTarget)) return false;
 	if (a.caseHandoverStatus !== b.caseHandoverStatus) return false;
 	const ca = a.capabilities;
 	const cb = b.capabilities;
