@@ -127,8 +127,16 @@ export const useForeignModalFocusRelease = (foreignModalOpen: boolean) => {
 				trapRef.current =
 					appFocusTrapStack[appFocusTrapStack.length - 1] ?? null;
 			},
+			// focus-trap can run a deactivation's onPostDeactivate after the next
+			// activation (a key change remounts the trap, or `active` flips back
+			// quickly). focus-trap drops a trap from the stack before this runs,
+			// so clear the ref only when it no longer names a trap on the stack;
+			// a stale callback then cannot forget the live trap.
 			onPostDeactivate: () => {
-				trapRef.current = null;
+				const trap = trapRef.current;
+				if (trap && !appFocusTrapStack.includes(trap)) {
+					trapRef.current = null;
+				}
 			}
 		}),
 		[]
