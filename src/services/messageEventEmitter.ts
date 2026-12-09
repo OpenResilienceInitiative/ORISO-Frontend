@@ -15,6 +15,11 @@ type MessageEventData = {
 	refreshSessionList?: boolean;
 	/** FE#1435: the room's enquiry was just accepted (by anyone in the agency). */
 	enquiryAccepted?: boolean;
+	/**
+	 * #2862: Matrix rooms that just received messages. An open view reloads
+	 * its Matrix room timeline when it reads one of them; nothing else reacts.
+	 */
+	refreshMatrixRoomIds?: string[];
 	/** Feed reconciliation must not trigger another feed request. */
 	source?: 'notification-feed';
 };
