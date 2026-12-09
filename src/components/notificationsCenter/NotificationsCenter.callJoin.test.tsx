@@ -27,6 +27,7 @@ import { apiCallState } from '../../api/apiCallState';
 import { apiGetCaseHandoverRequestStatus } from '../../api/apiCaseHandover';
 import { apiFetchUserDrafts } from '../../api/apiUserDrafts';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
+import { PANE_PENDING_LIMIT_MS } from './useStablePaneMode';
 
 // Third-party decorative animation requires a canvas absent from jsdom.
 vi.mock('lottie-react', () => ({ default: () => null }));
@@ -272,6 +273,13 @@ it('joins the existing call from the desktop Activity action after fresh authori
 
 it('#2226: shows the conversation of a call card under a title, time and action bar, without joining or reading it', async () => {
 	await renderCenter();
+	// The session lookup here never answers: the pane waits (#2924), then
+	// falls back to the conversation.
+	await screen.findByRole(
+		'region',
+		{ name: 'Conversation preview' },
+		{ timeout: PANE_PENDING_LIMIT_MS + 1000 }
+	);
 	const bar = await waitFor(() => {
 		const found = document.querySelector<HTMLElement>(
 			'[data-cy="activity-event-bar"]'
@@ -316,9 +324,12 @@ it('#2226: shows the conversation of a call card under a title, time and action 
 it('#2226: the preview link to open the conversation never joins the call', async () => {
 	await renderCenter();
 	await user.click(
-		await screen.findByRole('button', {
-			name: 'Open the conversation to reply'
-		})
+		await screen.findByRole(
+			'button',
+			{ name: 'Open the conversation to reply' },
+			// #2924: after the pane's wait for a lookup that never answers.
+			{ timeout: PANE_PENDING_LIMIT_MS + 1000 }
+		)
 	);
 	expect(joinRoom).not.toHaveBeenCalled();
 	expect(callManager.getCurrentCall()).toBeFalsy();
@@ -354,6 +365,7 @@ it('#2226: a call card whose preview would hide the conversation (group not star
 			contentHidden: true
 		},
 		hidesContentSettled: true,
+		settled: true,
 		composerTarget: {},
 		caseHandoverStatus: null,
 		senderDisplayName: null
@@ -394,6 +406,7 @@ it('an invitation from a case that is not yours says why and offers no Open', as
 			contentHidden: true
 		},
 		hidesContentSettled: true,
+		settled: true,
 		composerTarget: {},
 		caseHandoverStatus: null,
 		senderDisplayName: null
@@ -436,6 +449,7 @@ it('an appointment from a case that is not yours still offers the calendar', asy
 			contentHidden: true
 		},
 		hidesContentSettled: true,
+		settled: true,
 		composerTarget: {},
 		caseHandoverStatus: null,
 		senderDisplayName: null

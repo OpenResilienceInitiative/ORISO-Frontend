@@ -639,6 +639,14 @@
 		justify-content: stretch;
 	}
 
+	// #2924 R: same box as the conversation preview, so deciding between
+	// chat and text view does not shift the layout.
+	&__previewPending {
+		flex: 1 1 auto;
+		width: 100%;
+		min-height: 0;
+	}
+
 	&__detailBody {
 		display: flex;
 		flex-direction: column;

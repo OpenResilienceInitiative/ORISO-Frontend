@@ -111,6 +111,7 @@ import {
 	shouldMarkActivityEventReadOnOpen
 } from './activityEvent';
 import { useTimelineConversation } from './useTimelineConversation';
+import { useStablePaneMode } from './useStablePaneMode';
 import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
@@ -951,16 +952,24 @@ export const NotificationsCenter = () => {
 	// preview would hide (room not joined, group not started, curtained)
 	// keeps its detail view — the entry's text and "Next notification" —
 	// instead of a blank read-only notice. Message entries keep the notice.
-	const callEntryPreviewHidden = Boolean(
-		showEventBar && conversation.preview?.hidesContentSettled
-	);
-	const showConversationPane = showEmbeddedChat && !callEntryPreviewHidden;
+	// #2924 R: the pane waits until the preview's lookups have settled and
+	// then keeps that decision while refreshes re-run them, so one click
+	// changes the pane once instead of 3–5 times.
+	const pane = useStablePaneMode({
+		selectedId: activeNotificationId,
+		wantsConversation: showEmbeddedChat,
+		keepsDetailWhenHidden: showEventBar,
+		settled: Boolean(conversation.preview?.settled),
+		hidesContent: Boolean(conversation.preview?.capabilities.contentHidden),
+		hiddenReason: conversation.preview?.capabilities.readOnlyReason ?? null
+	});
+	const callEntryPreviewHidden = showEmbeddedChat && pane.mode === 'details';
+	const showConversationPane = pane.mode === 'conversation';
+	const conversationPending = pane.mode === 'pending';
 	// 2026-11-16: a hidden conversation says why, instead of a bare card. The
 	// case of someone else ("sessionUnknown") cannot be opened either: "Open
 	// chat" led to a not-found view, so the entry offers no Open there.
-	const hiddenReason = callEntryPreviewHidden
-		? (conversation.preview?.capabilities.readOnlyReason ?? null)
-		: null;
+	const hiddenReason = callEntryPreviewHidden ? pane.hiddenReason : null;
 	const hiddenConversationHint = !hiddenReason
 		? null
 		: hiddenReason === 'curtained'
@@ -1614,7 +1623,7 @@ export const NotificationsCenter = () => {
 			>
 				<div
 					className={`notificationsCenter__detailCard ${
-						showConversationPane
+						showConversationPane || conversationPending
 							? 'notificationsCenter__detailCard--embedded'
 							: ''
 					}`}
@@ -1623,7 +1632,7 @@ export const NotificationsCenter = () => {
 						<div className="notificationsCenter__emptyDetail">
 							{translate('notifications.center.emptyDetail')}
 						</div>
-					) : showConversationPane ? (
+					) : showConversationPane || conversationPending ? (
 						<>
 							{showEventBar && (
 								<ActivityEventBar
@@ -1652,39 +1661,49 @@ export const NotificationsCenter = () => {
 									onSecondary={handleOpenCalendar}
 								/>
 							)}
-							<ConversationPreview
-								roomId={conversation.roomId}
-								threadRootId={
-									conversation.preview?.threadRootId
-								}
-								access={conversation.preview ?? undefined}
-								openedThreadRootId={
-									conversation.openedThreadRootId
-								}
-								onShownThreadChange={
-									conversation.setOpenedThreadRootId
-								}
-								conversationPath={
-									selectedNotification
-										? // #2226: a joinable call has no open
-											// path; its drafts belong to the
-											// conversation, not to Activity.
-											(getNotificationActionPath(
-												selectedNotification
-											) ??
-											toNonEmbeddedPath(
-												resolveEndedCallConversationPath(
-													selectedNotification,
-													getDefaultSessionsPath()
-												)
-											))
-										: null
-								}
-								onConversationRead={
-									conversation.onConversationRead
-								}
-								onOpenConversation={handleOpenConversation}
-							/>
+							{conversationPending ? (
+								// #2924 R: hold the pane quiet until the
+								// lookups decide between chat and text.
+								<div
+									className="notificationsCenter__previewPending"
+									aria-busy="true"
+									data-testid="activity-preview-pending"
+								/>
+							) : (
+								<ConversationPreview
+									roomId={conversation.roomId}
+									threadRootId={
+										conversation.preview?.threadRootId
+									}
+									access={conversation.preview ?? undefined}
+									openedThreadRootId={
+										conversation.openedThreadRootId
+									}
+									onShownThreadChange={
+										conversation.setOpenedThreadRootId
+									}
+									conversationPath={
+										selectedNotification
+											? // #2226: a joinable call has no open
+												// path; its drafts belong to the
+												// conversation, not to Activity.
+												(getNotificationActionPath(
+													selectedNotification
+												) ??
+												toNonEmbeddedPath(
+													resolveEndedCallConversationPath(
+														selectedNotification,
+														getDefaultSessionsPath()
+													)
+												))
+											: null
+									}
+									onConversationRead={
+										conversation.onConversationRead
+									}
+									onOpenConversation={handleOpenConversation}
+								/>
+							)}
 						</>
 					) : (
 						<div className="notificationsCenter__detailBody">
