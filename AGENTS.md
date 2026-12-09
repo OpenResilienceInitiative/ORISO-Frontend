@@ -102,6 +102,21 @@ changes what the card says or which button it carries, never how it looks.
 - **Before building:** look at the card in Storybook ("Components/Session/List/
   SessionListItem"); the mode you need is usually there already.
 
+## Error messages: one pop-up, nothing new
+
+A failed action is reported in exactly one way (Frank, 9 Dec 2026, #2322).
+
+- **Pop-up:** `errorSnackbarEntry` (`src/components/m3Snackbar/`) on
+  `appSnackbarStack`: the M3 snackbar with `tone="error"`, title, one short
+  sentence, outline glyph, close ✕. It stays until dismissed and is an alert.
+- **Never:** the legacy notification toast (`NOTIFICATION_TYPE_ERROR`, the
+  filled magenta X from `icons/x.svg`), a filled error glyph, or an own error
+  box (`<Alert severity="error">`, a red card in the page).
+- **Gate:** `npm run test:error-surfaces` (part of `lint:scripts`) counts the
+  old designs per file; the baseline `scripts/error-surface-baseline.json`
+  only shrinks. After replacing old ones run `npm run lint:error-surfaces:update`.
+- **Before building:** Storybook "Design principles/Error messages".
+
 ## UI baselines set by the product owner
 
 - **Waiting-room step cards are a carousel with arrows and dots** (registration,
