@@ -7,12 +7,27 @@ import type { ConversationPreviewAccess } from './ConversationPreview';
  */
 export const PREVIEW_SETTLE_FALLBACK_MS = 2000;
 
-/** Same decision: what the pane may do, for the same conversation. */
+const shallowEqual = (a: object | undefined, b: object | undefined) => {
+	if (a === b) return true;
+	if (!a || !b) return false;
+	const ka = Object.keys(a);
+	return (
+		ka.length === Object.keys(b).length &&
+		ka.every((key) => a[key as keyof typeof a] === b[key as keyof typeof b])
+	);
+};
+
+/**
+ * Same decision: what the pane may do, for the same conversation, with the
+ * same session object and composer target. `useSession` keeps one object per
+ * answer, so a refreshed session (read markers, status) is taken over.
+ */
 const sameDecision = (
 	a: ConversationPreviewAccess,
 	b: ConversationPreviewAccess
 ) => {
-	if (a.session?.item?.id !== b.session?.item?.id) return false;
+	if (a.session !== b.session) return false;
+	if (!shallowEqual(a.composerTarget, b.composerTarget)) return false;
 	if (a.caseHandoverStatus !== b.caseHandoverStatus) return false;
 	const ca = a.capabilities;
 	const cb = b.capabilities;
@@ -87,7 +102,16 @@ export const useSettledPreviewAccess = <
 			expired && access ? { ...access, settled: undefined } : null,
 		[expired, access]
 	);
+	// A held answer that hides the conversation is fail-closed already: it
+	// stays past the bound, so a slow refresh does not swap a call card's
+	// detail view for the notice and back. Any other held answer ends.
+	if (
+		pending &&
+		latched?.roomKey === roomKey &&
+		(!expired || latched.access.capabilities?.contentHidden)
+	) {
+		return latched.access;
+	}
 	if (fallback) return fallback;
-	if (pending && latched?.roomKey === roomKey) return latched.access;
 	return access;
 };

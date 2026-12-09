@@ -260,14 +260,27 @@ export const useSession = (
 					}
 
 					if (!isExactChat && repetitiveId.current) {
-						return apiGetChatRoomById(repetitiveId.current).then(
-							({ sessions: [session] }) => {
+						return apiGetChatRoomById(
+							repetitiveId.current,
+							controller.signal
+						)
+							.then(({ sessions: [session] }) => {
 								if (!isCurrent()) return;
-								// console.log('✅ useSession: Repetitive session loaded:', session);
 								setSession(buildExtendedSession(session, rid));
 								setAnswered(answeredFor(requestKey));
-							}
-						);
+							})
+							.catch((error) => {
+								// #2924 review: a failed fallback still answers,
+								// so `ready` does not wait for ever.
+								if (
+									!isCurrent() ||
+									error?.message === FETCH_ERRORS.ABORT
+								) {
+									return;
+								}
+								setSession(null);
+								setAnswered(answeredFor(requestKey));
+							});
 					}
 					if (
 						!isExactChat &&

@@ -227,7 +227,8 @@ export const ConversationPreview = ({
 	onOpenConversation,
 	openedThreadRootId = null,
 	onShownThreadChange,
-	pendingFallbackMs
+	pendingFallbackMs,
+	latchKey
 }: {
 	roomId: string | null;
 	threadRootId?: string | null;
@@ -243,11 +244,13 @@ export const ConversationPreview = ({
 	onShownThreadChange?: (threadRootId: string | null) => void;
 	/** #2924: bound for pending lookups; `null` only to pin a story. */
 	pendingFallbackMs?: number | null;
+	/** #2924: names the card; defaults to the room. */
+	latchKey?: string | null;
 }) => {
 	const { t: translate } = useTranslation();
 	// #2924: a re-run lookup keeps the last decision; a hung one ends in 2 s.
 	const access = useSettledPreviewAccess(
-		roomId,
+		latchKey === undefined ? roomId : latchKey,
 		lookedUpAccess,
 		pendingFallbackMs
 	);

@@ -436,23 +436,26 @@ it('#2924: a call card keeps its detail view while a refresh re-runs the lookups
 	).toBeTruthy();
 });
 
-it('#2924: a re-run that never answers ends in the fail-closed pane, not the old answer', async () => {
+it('#2924 review: a slow re-run (over the bound) still keeps the hidden call card on its detail view', async () => {
 	settledPreview = hiddenCallPreview();
 	const { rerenderCenter } = await renderCenter();
 	await screen.findByText(en.notifications.center.preview.hiddenNotJoined);
 
 	settledPreview = rerunningPreview();
 	rerenderCenter();
+	await act(
+		() =>
+			new Promise((resolve) =>
+				setTimeout(resolve, PREVIEW_SETTLE_FALLBACK_MS + 200)
+			)
+	);
+	// Hidden is already fail-closed: no swap to the notice and back.
 	expect(
-		await screen.findByRole(
-			'region',
-			{ name: 'Conversation preview' },
-			{ timeout: PREVIEW_SETTLE_FALLBACK_MS + 1000 }
-		)
-	).toBeTruthy();
-	expect(
-		screen.queryByText(en.notifications.center.preview.hiddenNotJoined)
+		screen.queryByRole('region', { name: 'Conversation preview' })
 	).toBeNull();
+	expect(
+		screen.getByText(en.notifications.center.preview.hiddenNotJoined)
+	).toBeTruthy();
 });
 
 // Regression (Frank, 2026-11-16): an "internal group call" invitation from a

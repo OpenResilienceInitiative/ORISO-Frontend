@@ -111,7 +111,6 @@ import {
 	shouldMarkActivityEventReadOnOpen
 } from './activityEvent';
 import { useTimelineConversation } from './useTimelineConversation';
-import { useSettledPreviewAccess } from './useSettledPreviewAccess';
 import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
@@ -952,25 +951,18 @@ export const NotificationsCenter = () => {
 	// preview would hide (room not joined, group not started, curtained)
 	// keeps its detail view — the entry's text and "Next notification" —
 	// instead of a blank read-only notice. Message entries keep the notice.
-	// #2924: the same per-card latch as inside the preview, one level up, so
-	// a refresh that re-runs the lookups cannot drop a settled detail view
-	// into the conversation pane and back. A hung re-run still ends after
-	// 2 s with the fail-closed pane (`hidesContentSettled` is then false).
-	const heldPreview = useSettledPreviewAccess(
-		activeNotificationId && conversation.roomId
-			? `${activeNotificationId}|${conversation.roomId}`
-			: null,
-		conversation.preview ?? undefined
-	);
+	// #2924: `conversation.preview` is held per card while a refresh re-runs
+	// the lookups, so a settled detail view does not drop into the
+	// conversation pane and back.
 	const callEntryPreviewHidden = Boolean(
-		showEventBar && heldPreview?.hidesContentSettled
+		showEventBar && conversation.preview?.hidesContentSettled
 	);
 	const showConversationPane = showEmbeddedChat && !callEntryPreviewHidden;
 	// 2026-11-16: a hidden conversation says why, instead of a bare card. The
 	// case of someone else ("sessionUnknown") cannot be opened either: "Open
 	// chat" led to a not-found view, so the entry offers no Open there.
 	const hiddenReason = callEntryPreviewHidden
-		? (heldPreview?.capabilities.readOnlyReason ?? null)
+		? (conversation.preview?.capabilities.readOnlyReason ?? null)
 		: null;
 	const hiddenConversationHint = !hiddenReason
 		? null
@@ -1668,7 +1660,8 @@ export const NotificationsCenter = () => {
 								threadRootId={
 									conversation.preview?.threadRootId
 								}
-								access={heldPreview}
+								access={conversation.preview ?? undefined}
+								latchKey={conversation.latchKey}
 								openedThreadRootId={
 									conversation.openedThreadRootId
 								}

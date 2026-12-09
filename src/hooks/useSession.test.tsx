@@ -406,6 +406,36 @@ describe('useSession', () => {
 		expect(result.current.session).toBe(extendedSession);
 	});
 
+	it('#2924 review: a failed self-help fallback still answers the request', async () => {
+		const selfHelp = {
+			item: { id: 41, conversationType: 'SELF_HELP' },
+			isGroup: true
+		} as unknown as ReturnType<typeof buildExtendedSession>;
+		vi.mocked(apiGetSessionRoomsByRoomIds)
+			.mockResolvedValueOnce({
+				sessions: [{ chat: { id: 41 } }]
+			} as never)
+			.mockRejectedValueOnce(new Error('network unavailable'));
+		vi.mocked(apiGetChatRoomById).mockRejectedValue(
+			new Error('network unavailable')
+		);
+		vi.mocked(buildExtendedSession).mockReturnValue(selfHelp);
+		const { result } = renderHook(() => useSession('!self:hs'));
+		await waitFor(() => expect(result.current.session).toBe(selfHelp));
+
+		await act(async () => {
+			await result.current.reload();
+		});
+
+		await waitFor(() => expect(result.current.session).toBeNull());
+		expect(apiGetChatRoomById).toHaveBeenCalledWith(
+			41,
+			expect.any(AbortSignal)
+		);
+		expect(result.current.ready).toBe(true);
+		expect(result.current.answersCurrentRequest).toBe(true);
+	});
+
 	it('settles ready with no session when a fetch fails', async () => {
 		vi.mocked(apiGetSessionRoomBySessionId).mockRejectedValue(
 			new Error('network unavailable')

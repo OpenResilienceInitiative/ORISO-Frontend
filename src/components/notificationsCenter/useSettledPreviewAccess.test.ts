@@ -170,6 +170,37 @@ describe('useSettledPreviewAccess (#2924)', () => {
 		expect(result.current?.settled).toBe(false);
 	});
 
+	it('#2924 review: a refreshed session is taken over, so a re-run never shows an older one', () => {
+		const first = { ...access(true), session: { item: { id: 5 } } };
+		const refreshed = { ...access(true), session: { item: { id: 5 } } };
+		const { result, rerender } = renderLatch({
+			roomKey: '!a',
+			value: first as ConversationPreviewAccess
+		});
+		rerender({
+			roomKey: '!a',
+			value: refreshed as ConversationPreviewAccess
+		});
+		rerender({ roomKey: '!a', value: access(false) });
+		expect(result.current?.session).toBe(refreshed.session);
+	});
+
+	it('#2924 review: a held answer that hides the conversation stays past the bound', () => {
+		const hidden = {
+			settled: true,
+			capabilities: { readOnlyReason: 'notJoined', contentHidden: true }
+		} as unknown as ConversationPreviewAccess;
+		const { result, rerender } = renderLatch({
+			roomKey: '!a',
+			value: hidden
+		});
+		rerender({ roomKey: '!a', value: access(false, true) });
+		act(() => {
+			vi.advanceTimersByTime(PREVIEW_SETTLE_FALLBACK_MS);
+		});
+		expect(result.current).toBe(hidden);
+	});
+
 	it('review: an unchanged answer in a new object does not render twice', () => {
 		let renders = 0;
 		const { rerender } = renderHook(
