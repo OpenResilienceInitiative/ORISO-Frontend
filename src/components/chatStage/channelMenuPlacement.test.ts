@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	channelListMaxHeight,
 	KIND_DETAILS_GAP,
+	kindDetailsMaxHeight,
+	MIN_CHANNEL_LIST_HEIGHT,
 	placeChannelMenu
 } from './channelMenuPlacement';
 
@@ -158,7 +160,26 @@ describe('channelListMaxHeight — the reason card shares the room', () => {
 		expect(channelListMaxHeight(300, 64)).toBe(300 - 64 - KIND_DETAILS_GAP);
 	});
 
+	it('keeps usable rows for the list when the reason fills the room', () => {
+		// 100 px above the composer, a 104 px reason (CodeRabbit, PR #2847).
+		expect(channelListMaxHeight(100, 104)).toBe(MIN_CHANNEL_LIST_HEIGHT);
+		expect(channelListMaxHeight(40, 64)).toBe(40);
+	});
+});
+
+describe('kindDetailsMaxHeight — the reason card gives way to the list', () => {
+	it('leaves the list its reserved rows and the gap', () => {
+		expect(kindDetailsMaxHeight(300, true)).toBe(
+			300 - MIN_CHANNEL_LIST_HEIGHT - KIND_DETAILS_GAP
+		);
+	});
+
+	it('takes the whole room when no channel list follows', () => {
+		expect(kindDetailsMaxHeight(300, false)).toBe(300);
+		expect(kindDetailsMaxHeight(undefined, true)).toBeUndefined();
+	});
+
 	it('never goes negative', () => {
-		expect(channelListMaxHeight(40, 64)).toBe(0);
+		expect(kindDetailsMaxHeight(60, true)).toBe(0);
 	});
 });

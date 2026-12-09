@@ -45,7 +45,10 @@ import {
 	boundsAboveComposer,
 	useChannelMenuPlacement
 } from './useChannelMenuPlacement';
-import { channelListMaxHeight } from './channelMenuPlacement';
+import {
+	channelListMaxHeight,
+	kindDetailsMaxHeight
+} from './channelMenuPlacement';
 import type {
 	SecondaryChannel,
 	SecondaryChannelKind
@@ -506,6 +509,12 @@ export const PanelHeader = ({
 							className="panelHeader__kindDetails"
 							role="note"
 							data-cy="panel-header-kind-details"
+							style={detailsStyle(
+								kindDetailsMaxHeight(
+									placement?.maxHeight,
+									hasOptions
+								)
+							)}
 						>
 							<p className="panelHeader__kindDetailsText">
 								<strong>{kindDetails.title}:</strong>{' '}
@@ -536,5 +545,13 @@ export const PanelHeader = ({
 		</header>
 	);
 };
+
+/** A capped reason card scrolls inside instead of pushing the list away. */
+const detailsStyle = (
+	maxHeight: number | undefined
+): React.CSSProperties | undefined =>
+	maxHeight === undefined
+		? undefined
+		: { maxHeight: `${Math.round(maxHeight)}px`, overflowY: 'auto' };
 
 export default PanelHeader;

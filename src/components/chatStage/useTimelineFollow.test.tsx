@@ -99,7 +99,14 @@ const bottom = () => timeline!.scrollHeight - VIEW;
 
 beforeEach(() => {
 	timeline = null;
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	vi.useFakeTimers({
+		toFake: [
+			'setTimeout',
+			'clearTimeout',
+			'requestAnimationFrame',
+			'cancelAnimationFrame'
+		]
+	});
 });
 
 afterEach(() => {
@@ -187,6 +194,29 @@ describe('useTimelineFollow', () => {
 		await flushObservers();
 
 		expect(timeline!.scrollTop).toBe(600);
+	});
+
+	it('a message arriving while detached, then a deliberate scroll down to the end, re-attaches', async () => {
+		const { rerender } = render(<Timeline rows={rows(10)} />);
+		userScrollTo(480);
+		rerender(<Timeline rows={[...rows(10), { id: 'remote-1' }]} />);
+		await flushObservers();
+		expect(timeline!.scrollTop).toBe(480);
+		act(() => {
+			vi.advanceTimersToNextFrame();
+		});
+
+		// Down by exactly as much as the timeline grew — a choice, not
+		// the browser's scroll anchoring (CodeRabbit, PR #2847).
+		userScrollTo(580);
+		rerender(
+			<Timeline
+				rows={[...rows(10), { id: 'remote-1' }, { id: 'remote-2' }]}
+			/>
+		);
+		await flushObservers();
+
+		expect(timeline!.scrollTop).toBe(700);
 	});
 });
 

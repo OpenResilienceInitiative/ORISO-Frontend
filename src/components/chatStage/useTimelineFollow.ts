@@ -168,6 +168,27 @@ export const useTimelineFollow = (
 			}
 		};
 
+		// Growth only counts as the browser's scroll anchoring within the
+		// frame it happened in: a reader who scrolls down later, by chance
+		// exactly as far as the timeline grew, moved on purpose
+		// (CodeRabbit, PR #2847). Scroll events run before animation-frame
+		// callbacks, so an anchoring scroll has been seen by then.
+		let layoutFrame = 0;
+		const forgetGrowthNextFrame = () => {
+			if (layoutFrame || typeof requestAnimationFrame === 'undefined') {
+				return;
+			}
+			layoutFrame = requestAnimationFrame(() => {
+				layoutFrame = 0;
+				previousTop = node.scrollTop;
+				previousHeight = node.scrollHeight;
+			});
+		};
+		const onLayout = () => {
+			keepAtEnd();
+			forgetGrowthNextFrame();
+		};
+
 		const onScroll = () => {
 			attached = isStillAttached(
 				{
@@ -189,7 +210,7 @@ export const useTimelineFollow = (
 		// changes size when the pane or the composer does.
 		const resizes =
 			typeof ResizeObserver !== 'undefined'
-				? new ResizeObserver(keepAtEnd)
+				? new ResizeObserver(onLayout)
 				: null;
 		const observeChildren = () =>
 			Array.from(node.children).forEach((child) =>
@@ -202,6 +223,7 @@ export const useTimelineFollow = (
 			observeChildren();
 			const arrived = arrivedRows(records, anchors, node);
 			anchors = anchorsOf(node);
+			forgetGrowthNextFrame();
 			if (arrived.length === 0) {
 				keepAtEnd();
 				return;
@@ -232,6 +254,9 @@ export const useTimelineFollow = (
 
 		return () => {
 			window.clearTimeout(settle);
+			if (layoutFrame) {
+				cancelAnimationFrame(layoutFrame);
+			}
 			node.removeEventListener('scroll', onScroll);
 			mutations?.disconnect();
 			resizes?.disconnect();

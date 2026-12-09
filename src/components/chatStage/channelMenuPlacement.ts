@@ -101,10 +101,40 @@ export const KIND_DETAILS_GAP = 8;
  * so the whole stack still ends above the composer. Without details the
  * list keeps the full room.
  */
+/**
+ * The channel list always keeps room for about two rows, however long the
+ * reason above it wraps: the reason card gives way and scrolls instead
+ * (CodeRabbit, PR #2847).
+ */
+export const MIN_CHANNEL_LIST_HEIGHT = 96;
+
+const reservedListHeight = (maxHeight: number): number =>
+	Math.min(maxHeight, MIN_CHANNEL_LIST_HEIGHT);
+
 export const channelListMaxHeight = (
 	maxHeight: number | undefined,
 	detailsHeight: number
 ): number | undefined =>
 	maxHeight === undefined || detailsHeight <= 0
 		? maxHeight
-		: Math.max(0, maxHeight - detailsHeight - KIND_DETAILS_GAP);
+		: Math.max(
+				reservedListHeight(maxHeight),
+				maxHeight - detailsHeight - KIND_DETAILS_GAP
+			);
+
+/**
+ * The most the reason card may take: the room minus the list's reserved
+ * rows and the gap when channels follow, else the whole room.
+ */
+export const kindDetailsMaxHeight = (
+	maxHeight: number | undefined,
+	hasChannelList: boolean
+): number | undefined =>
+	maxHeight === undefined
+		? undefined
+		: Math.max(
+				0,
+				hasChannelList
+					? maxHeight - reservedListHeight(maxHeight) - KIND_DETAILS_GAP
+					: maxHeight
+			);
