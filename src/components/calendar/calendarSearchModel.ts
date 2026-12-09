@@ -5,6 +5,7 @@
  * Pure, so the screen and its tests share one rule.
  */
 import { normalizePersonSearch } from '../form/OrisoPersonSelect';
+import { colleagueAvatarOf } from './calendarAvatar';
 import type {
 	CalendarConversation,
 	CalendarEntry,
@@ -123,6 +124,8 @@ export const peopleOf = ({
 		id: `colleague:${c.id}`,
 		name: c.displayName,
 		secondary: c.agencyShort ?? c.agencyName,
+		// US#1849: the motif the colleague picked; initials without one.
+		avatar: colleagueAvatarOf(c),
 		role: 'colleague',
 		sessionIds: [],
 		colleagueId: c.id,

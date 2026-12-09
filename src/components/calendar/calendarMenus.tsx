@@ -44,7 +44,7 @@ import {
 } from '../chatMenuDropdown/ChatMenuDropdown';
 import { initialsOf } from './CalendarEntryPeek';
 import { COLLEAGUE_AVATAR_CLASS, avatarToneClass } from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import {
 	APPOINTMENT_KINDS,
@@ -690,11 +690,17 @@ export const EntryMenuContent = ({
 	const header = (
 		<>
 			<div className="calendarMenu__head">
-				{person ? (
+				{colleague ? (
+					<ColleagueAvatar
+						className="calendarMenu__avatar"
+						colleague={colleague}
+						size={AVATAR_SIZES.session}
+					/>
+				) : person ? (
 					<CalendarPersonAvatar
 						className="calendarMenu__avatar"
 						name={person}
-						avatar={colleague ? undefined : entry.avatar}
+						avatar={entry.avatar}
 						size={AVATAR_SIZES.session}
 					/>
 				) : (

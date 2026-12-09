@@ -951,14 +951,24 @@ export const CalendarView = ({
 			start && end ? (end.getTime() - start.getTime()) / 60_000 : 0,
 			slotPx
 		);
-		const avatar = avatarName && (
-			<CalendarPersonAvatar
-				className="calEntry__avatar"
-				name={avatarName}
-				avatar={owner ? undefined : entry.avatar}
-				size={avatarSize}
-			/>
-		);
+		// US#1849: a colleague's entry shows the colleague as every
+		// counsellor: their pick, else initials on the brand circle.
+		const avatar =
+			avatarName &&
+			(owner ? (
+				<ColleagueAvatar
+					className="calEntry__avatar"
+					colleague={owner}
+					size={avatarSize}
+				/>
+			) : (
+				<CalendarPersonAvatar
+					className="calEntry__avatar"
+					name={avatarName}
+					avatar={entry.avatar}
+					size={avatarSize}
+				/>
+			));
 		// A 32 px avatar in the time grid leads the box, title and time
 		// beside it; in a list row it sits on the one line.
 		/* FE#2597 *34: a list row names its time and has "Zum Chat". */

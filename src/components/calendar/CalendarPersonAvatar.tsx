@@ -20,6 +20,11 @@ export interface CalendarPersonAvatarProps {
 	size: number;
 	/** The place's own avatar class, e.g. `calEntry__avatar`. */
 	className: string;
+	/**
+	 * US#1849: a counsellor (a colleague) without a pick shows their
+	 * initials on the Träger's brand circle, not in an advice seeker's tone.
+	 */
+	counsellor?: boolean;
 }
 
 /**
@@ -32,7 +37,8 @@ export const CalendarPersonAvatar = ({
 	name,
 	avatar,
 	size,
-	className
+	className,
+	counsellor = false
 }: CalendarPersonAvatarProps) =>
 	avatar ? (
 		<span
@@ -52,8 +58,9 @@ export const CalendarPersonAvatar = ({
 		</span>
 	) : (
 		<span
-			className={`${className} ${avatarToneClass(name)}`}
+			className={`${className} ${counsellor ? COLLEAGUE_AVATAR_CLASS : avatarToneClass(name)}`}
 			aria-hidden="true"
+			data-testid={counsellor ? 'calendar-colleague-avatar' : undefined}
 			style={{
 				width: size,
 				height: size,
@@ -79,22 +86,12 @@ export const ColleagueAvatar = ({
 	>;
 	size: number;
 	className: string;
-}) => {
-	const avatar = colleagueAvatarOf(colleague);
-	return avatar ? (
-		<CalendarPersonAvatar
-			name={colleague.displayName}
-			avatar={avatar}
-			size={size}
-			className={className}
-		/>
-	) : (
-		<span
-			className={`${className} ${COLLEAGUE_AVATAR_CLASS}`}
-			aria-hidden="true"
-			data-testid="calendar-colleague-avatar"
-		>
-			{initialsOf(colleague.displayName)}
-		</span>
-	);
-};
+}) => (
+	<CalendarPersonAvatar
+		name={colleague.displayName}
+		avatar={colleagueAvatarOf(colleague)}
+		size={size}
+		className={className}
+		counsellor
+	/>
+);
