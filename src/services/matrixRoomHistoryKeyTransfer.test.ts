@@ -2599,7 +2599,7 @@ describe('automatic history-key requests (B10)', () => {
 		}
 	});
 
-	it('folds sessions that arrive while the room request is queued into it (#2858)', async () => {
+	it('folds sessions that arrive while the room request is queued into it', async () => {
 		vi.useFakeTimers();
 		try {
 			const harness = buildHarness();
@@ -2638,6 +2638,49 @@ describe('automatic history-key requests (B10)', () => {
 					(call: any[]) => call[2].room_id
 				)
 			).toEqual([other, ROOM_ID]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks again about a session that joined a request in flight that reached nobody (#2858)', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			let releaseMembers: () => void = () => undefined;
+			harness.room.loadMembersIfNeeded.mockImplementationOnce(
+				() =>
+					new Promise<boolean>((resume) => {
+						releaseMembers = () => resume(true);
+					})
+			);
+			harness.client.queueToDevice.mockRejectedValueOnce(
+				new Error('queue write failed')
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			const first = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			});
+			await vi.advanceTimersByTimeAsync(0);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			releaseMembers();
+			expect(await first).toBe(false);
+
+			// Nothing arrived, so neither session counts as asked.
+			const retry = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:b']
+			});
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(await retry).toBe(true);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
 		} finally {
 			vi.useRealTimers();
 		}

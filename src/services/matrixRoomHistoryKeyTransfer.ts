@@ -645,62 +645,62 @@ export class MatrixRoomHistoryKeyTransfer {
 		}
 		const covered = this.coveredSessions(roomId);
 		const fresh = sessions.filter((session) => !covered.has(session));
-		if (fresh.length > 0 && this.coverByRoomRequest(roomId, fresh)) {
-			emitDiagnostic('request-coalesced');
-			return Promise.resolve(false);
-		}
-		if (fresh.length === 0) {
-			// Synapse keeps an undelivered request until the device syncs, so
-			// asking the same devices again adds load and no keys.
-			// A device the last request could not reach never got it: try that
-			// one again, alone, at most every 30 seconds while the room stays
-			// unreadable (Codex review on #2859).
-			const asked = this.askedRooms.get(roomId);
-			const lastTry = Math.max(
-				asked?.retriedAt || 0,
-				this.lastRequestAt.get(roomId) || 0
+		if (fresh.length > 0) {
+			const covering = this.roomRequestCovering(roomId);
+			if (!covering) return this.enqueueAutomatic(roomId, fresh, false);
+			fresh.forEach((session) => covering.sessions.add(session));
+			emitDiagnostic(
+				covering.inFlight
+					? 'request-coalesced'
+					: 'request-already-asked'
 			);
-			if (
-				asked &&
-				asked.unreached.size > 0 &&
-				Date.now() - lastTry >= REQUEST_THROTTLE_MS
-			) {
-				asked.retriedAt = Date.now();
-				return this.enqueueAutomatic(roomId, [], true);
-			}
-			emitDiagnostic('request-already-asked');
-			if (!this.pendingReasons.has(roomId)) {
-				this.pendingRooms.delete(roomId);
-				this.pendingSessions.delete(roomId);
-			}
 			return Promise.resolve(false);
 		}
-		return this.enqueueAutomatic(roomId, fresh, false);
+		// Synapse keeps an undelivered request until the device syncs, so
+		// asking the same devices again adds load and no keys.
+		// A device the last request could not reach never got it: try that
+		// one again, alone, at most every 30 seconds while the room stays
+		// unreadable (Codex review on #2859).
+		const asked = this.askedRooms.get(roomId);
+		const lastTry = Math.max(
+			asked?.retriedAt || 0,
+			this.lastRequestAt.get(roomId) || 0
+		);
+		if (
+			asked &&
+			asked.unreached.size > 0 &&
+			Date.now() - lastTry >= REQUEST_THROTTLE_MS
+		) {
+			asked.retriedAt = Date.now();
+			return this.enqueueAutomatic(roomId, [], true);
+		}
+		emitDiagnostic('request-already-asked');
+		if (!this.pendingReasons.has(roomId)) {
+			this.pendingRooms.delete(roomId);
+			this.pendingSessions.delete(roomId);
+		}
+		return Promise.resolve(false);
 	}
 
 	/**
 	 * The request is room-wide: responders send every key of the room they
 	 * hold, not only the sessions it was made for. A session that fails while
 	 * a request to every member's devices is in flight, or within 30 seconds
-	 * of one, gets nothing from another full round (#2858). It joins the
-	 * request in flight, or counts as asked.
+	 * of one, gets nothing from another full round (#2858): it joins the
+	 * request in flight, or counts as asked. If the request in flight then
+	 * reaches nobody, the session is not recorded and the next refresh of the
+	 * conversation asks about it again.
 	 */
-	private coverByRoomRequest(roomId: string, fresh: string[]): boolean {
+	private roomRequestCovering(
+		roomId: string
+	): { sessions: Set<string>; inFlight: boolean } | null {
 		const inFlight = this.automaticInFlight.get(roomId);
-		if (inFlight && !inFlight.onlyNewDevices) {
-			fresh.forEach((session) => inFlight.sessions.add(session));
-			return true;
-		}
+		if (inFlight && !inFlight.onlyNewDevices)
+			return { sessions: inFlight.sessions, inFlight: true };
 		const asked = this.askedRooms.get(roomId);
-		if (
-			asked &&
-			asked.fullRequestAt > 0 &&
-			Date.now() - asked.fullRequestAt < REQUEST_THROTTLE_MS
-		) {
-			fresh.forEach((session) => asked.sessions.add(session));
-			return true;
-		}
-		return false;
+		if (asked && Date.now() - asked.fullRequestAt < REQUEST_THROTTLE_MS)
+			return { sessions: asked.sessions, inFlight: false };
+		return null;
 	}
 
 	/** Parks a request until the next client is ready. */
@@ -829,8 +829,9 @@ export class MatrixRoomHistoryKeyTransfer {
 					if (this.automaticInFlight.get(next.roomId) === next)
 						this.automaticInFlight.delete(next.roomId);
 				}
-				// Sessions that joined while it was in flight were asked about
-				// too, whichever came after the request recorded its own.
+				// The request recorded its sessions when it was queued for the
+				// devices; sessions that joined it after that moment were
+				// asked about too.
 				if (sent && this.client === client) {
 					const asked = this.askedRoom(next.roomId);
 					next.sessions.forEach((session) =>
@@ -996,8 +997,10 @@ export class MatrixRoomHistoryKeyTransfer {
 			) => {
 				if (reasoned) return;
 				const asked = this.askedRoom(roomId);
+				// The window starts when the request has left, not when it
+				// began: the device lookups can take seconds.
 				if (!onlyNewDevices && targets.length > 0)
-					asked.fullRequestAt = now;
+					asked.fullRequestAt = Date.now();
 				options.sessions?.forEach((session) =>
 					asked.sessions.add(session)
 				);
