@@ -21,7 +21,6 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { SESSIONS_LIST_RESIZE } from './sessionsListResize.constants';
 import {
 	adjustListWidthUpward,
-	DEFAULT_LIST_WIDTH,
 	scaledExpandedSnap,
 	textScaledListBounds
 } from './textScaledListBounds';
@@ -57,12 +56,13 @@ export const SessionsListWrapper = ({
 	const { userData } = useContext(UserDataContext);
 	const listScrollRef = useRef<HTMLDivElement | null>(null);
 
-	// Resizable sidebar width. Default sits inside the expanded desktop band
-	// (Figma node 115: min 397 / max 500).
-	const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+	// Resizable sidebar width as the person saved it; `null` while they never
+	// resized it, so the default can follow the text size (#2933). Default
+	// sits inside the expanded desktop band (Figma node 115: min 397 / max 500).
+	const [savedWidth, setSidebarWidth] = useState<number | null>(() => {
 		const saved = localStorage.getItem('sessionsList_width');
-		const parsed = saved ? Number.parseInt(saved, 10) : Number.NaN;
-		const width = Number.isFinite(parsed) ? parsed : DEFAULT_LIST_WIDTH;
+		const width = saved ? Number.parseInt(saved, 10) : Number.NaN;
+		if (!Number.isFinite(width)) return null;
 
 		// Snap to proper size if in awkward range (prevent text truncation)
 		if (width > MIN_WIDTH && width < ICON_ONLY_THRESHOLD) {
@@ -81,7 +81,6 @@ export const SessionsListWrapper = ({
 		// Anything above the expanded maximum is clamped where it is shown
 		// (`shownWidth`): the maximum grows with the text size, so a width
 		// set at 200 % survives a reload instead of shrinking to 500 px.
-
 		return width;
 	});
 
@@ -101,6 +100,7 @@ export const SessionsListWrapper = ({
 		() => textScaledListBounds(textScale, viewportWidth),
 		[textScale, viewportWidth]
 	);
+	const sidebarWidth = savedWidth ?? listBounds.defaultWidth;
 	const shownWidth = Math.min(
 		adjustListWidthUpward(sidebarWidth, listBounds),
 		listBounds.expandedMax
