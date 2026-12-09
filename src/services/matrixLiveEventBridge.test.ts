@@ -9,7 +9,7 @@ import {
 } from 'vite-plus/test';
 import { createRequire } from 'module';
 import { MatrixEvent } from 'matrix-js-sdk';
-import { MatrixRTCSession } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 import { MatrixLiveEventBridge } from './matrixLiveEventBridge';
 import { forgetSettledCalls, rememberSettledCall } from './settledCalls';
 
@@ -331,7 +331,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 			roomId === callRoomId ? activeCallRoom : null
 		);
 		const membershipSpy = vi
-			.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+			.spyOn(matrixRtcMembership, 'activeCallMemberships')
 			.mockReturnValue([{} as any]);
 
 		emitInvite({
@@ -384,7 +384,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 				isInitialSyncComplete: () => true
 			});
 			const membershipSpy = vi
-				.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+				.spyOn(matrixRtcMembership, 'activeCallMemberships')
 				.mockReturnValue([{ sender: OTHER_USER_ID } as any]);
 			vi.useFakeTimers();
 			try {
@@ -429,7 +429,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 			});
 			Object.assign(client, { getRoom: () => ({ roomId: callRoomId }) });
 			const membershipSpy = vi
-				.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+				.spyOn(matrixRtcMembership, 'activeCallMemberships')
 				.mockReturnValue([{ sender: OTHER_USER_ID } as any]);
 			try {
 				client.emit('Room.timeline', event, room, false);
@@ -464,7 +464,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 			});
 			// The group call is still running: someone else is in it.
 			membershipSpy = vi
-				.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+				.spyOn(matrixRtcMembership, 'activeCallMemberships')
 				.mockReturnValue([{ sender: OTHER_USER_ID } as any]);
 		});
 
@@ -681,7 +681,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 			roomId === callRoomId ? { roomId } : null
 		);
 		const membershipSpy = vi
-			.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+			.spyOn(matrixRtcMembership, 'activeCallMemberships')
 			.mockReturnValue([{} as any]);
 
 		client.emit('sync', 'SYNCING', null);
@@ -721,7 +721,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 			roomId === callRoomId ? activeCallRoom : null
 		);
 		const membershipSpy = vi
-			.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+			.spyOn(matrixRtcMembership, 'activeCallMemberships')
 			.mockReturnValue([{} as any]);
 
 		client.emit('sync', 'PREPARED', null);
@@ -791,7 +791,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 		]);
 		(client as any).getRoom = vi.fn((roomId: string) => ({ roomId }));
 		const membershipSpy = vi
-			.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+			.spyOn(matrixRtcMembership, 'activeCallMemberships')
 			.mockReturnValue([{} as any]);
 
 		client.emit('sync', 'PREPARED', null);
@@ -858,7 +858,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 				getRoom: (roomId: string) => ({ roomId })
 			});
 			const membershipSpy = vi
-				.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+				.spyOn(matrixRtcMembership, 'activeCallMemberships')
 				.mockReturnValue([{ sender: OTHER_USER_ID } as any]);
 			try {
 				client.emit('sync', 'PREPARED', null);
@@ -1256,7 +1256,7 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 				getRoom: () => ({ roomId: callRoomId })
 			});
 			const membership = vi
-				.spyOn(MatrixRTCSession, 'sessionMembershipsForRoom')
+				.spyOn(matrixRtcMembership, 'activeCallMemberships')
 				.mockReturnValue([{} as any]);
 			try {
 				client.emit('sync', 'SYNCING', null);

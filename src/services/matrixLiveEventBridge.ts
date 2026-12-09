@@ -1,5 +1,5 @@
 import { MatrixClient, Room, MatrixEvent, RoomEvent } from 'matrix-js-sdk';
-import { MatrixRTCSession } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 import {
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_INQUIRY_ACCEPTED,
@@ -755,10 +755,7 @@ export class MatrixLiveEventBridge {
 			if (!callRoom) return false;
 
 			return (
-				MatrixRTCSession.sessionMembershipsForRoom(callRoom, {
-					id: '',
-					application: 'm.call'
-				}).length > 0
+				matrixRtcMembership.activeCallMemberships(callRoom).length > 0
 			);
 		} catch {
 			// A partially synced call room is not evidence that a historical invite
