@@ -3,7 +3,7 @@
  * Allows WebsocketHandler to notify SessionStream about new messages.
  */
 
-type MessageEventData = {
+export type MessageEventData = {
 	roomId?: string;
 	matrixEventId?: string;
 	isOwnMessage?: boolean;
@@ -20,11 +20,19 @@ type MessageEventData = {
 	 * its Matrix room timeline when it reads one of them; nothing else reacts.
 	 */
 	refreshMatrixRoomIds?: string[];
-	/** Feed reconciliation must not trigger another feed request. */
-	source?: 'notification-feed';
+	/**
+	 * Events from the feed: `notification-feed` for rows the feed mapped
+	 * (must not trigger another feed request), `feed-update` for the
+	 * "your feed changed" signal (#2916).
+	 */
+	source?: 'notification-feed' | 'feed-update';
 };
 
 type MessageEventCallback = (data: MessageEventData) => void;
+
+/** #2916: whether an event comes from the feed (a mapped row or the signal). */
+export const isFeedEvent = ({ source }: MessageEventData): boolean =>
+	source === 'notification-feed' || source === 'feed-update';
 
 class MessageEventEmitter {
 	private listeners: Set<MessageEventCallback> = new Set();

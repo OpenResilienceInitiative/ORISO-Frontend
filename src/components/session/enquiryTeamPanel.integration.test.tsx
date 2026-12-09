@@ -182,6 +182,8 @@ vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 const MAIN = '!enquiry:test';
 const TEAM = '!team:test';
 const SUPERVISION = '!supervision:test';
+/** The case the open chat shows. */
+const OPEN_SESSION_ID = 4711;
 /** The case the open chat switches to (#2862 room-switch test). */
 const NEXT_SESSION_ID = 4712;
 const TEXT =
@@ -386,7 +388,7 @@ function openEnquiry(
 				}
 			: {}),
 		item: {
-			id: options.id ?? 4711,
+			id: options.id ?? OPEN_SESSION_ID,
 			topic: {},
 			matrixRoomId: MAIN,
 			status,
@@ -2446,3 +2448,89 @@ it('applies a refresh to the room the open chat shows after a room switch', asyn
 	await emitAndSettle({ refreshMatrixRoomIds: [NEXT] });
 	expect(fullReadsOf(reads, NEXT)).toBe(1);
 }, 30000);
+
+// #2916: events from the feed reload the open chat only when they name its
+// session; the other room-less refreshes keep reloading it.
+
+it.each([
+	['the feed-update signal', { source: 'feed-update' }],
+	[
+		'a new enquiry elsewhere',
+		{ refreshEnquiryList: true, source: 'notification-feed' }
+	],
+	[
+		'a conversation finished elsewhere',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			source: 'notification-feed'
+		}
+	],
+	[
+		'a colleague accepting another enquiry',
+		{ changedSessionId: NEXT_SESSION_ID, source: 'notification-feed' }
+	]
+] as const)(
+	'does not reload the open chat for %s',
+	async (_label, event) => {
+		await openLoadedEnquiry();
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(event);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(0);
+	},
+	20000
+);
+
+it('reloads the open chat when the feed reports a change of its own session', async () => {
+	await openLoadedEnquiry();
+	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+	await emitAndSettle({
+		changedSessionId: OPEN_SESSION_ID,
+		source: 'notification-feed'
+	});
+
+	expect(fullReadsOf(reads, MAIN)).toBe(1);
+}, 20000);
+
+const roomLessRefreshes = [
+	[
+		'a rejection (AcceptAssign)',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			changedSessionId: OPEN_SESSION_ID
+		}
+	],
+	[
+		'an acceptance (AcceptAssign)',
+		{ refreshEnquiryList: true, refreshSessionList: true }
+	],
+	['a case handover change', { changedSessionId: OPEN_SESSION_ID }]
+] as const;
+const sideRooms = [
+	['team', TEAM],
+	['supervision', SUPERVISION]
+] as const;
+
+it.each(
+	roomLessRefreshes.flatMap(([label, event]) =>
+		sideRooms.map(
+			([channel, sideRoom]) => [label, channel, sideRoom, event] as const
+		)
+	)
+)(
+	'still reloads the open chat and its side room after %s (%s room)',
+	async (_label, channel, sideRoom, event) => {
+		await openWithSidePanel(channel);
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(event);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(1);
+		expect(reads).toHaveBeenCalledWith(sideRoom, expect.any(Number));
+	},
+	20000
+);
