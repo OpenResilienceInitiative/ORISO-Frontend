@@ -357,6 +357,102 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 		membershipSpy.mockRestore();
 	});
 
+	it('does not ring an old invite when the call room liveness is unknown', () => {
+		const callRoomId = '!unknown-call:matrix.example.org';
+		(client as any).getRoom = vi.fn((roomId: string) =>
+			roomId === callRoomId ? { roomId: callRoomId } : null
+		);
+		const membershipSpy = vi
+			.spyOn(matrixRtcMembership, 'callRoomLiveness')
+			.mockReturnValue(null);
+
+		emitInvite({
+			content: {
+				call_id: 'call-unknown-after-reload',
+				is_element_call: true,
+				is_group_call: false,
+				is_video: false,
+				call_room_id: callRoomId
+			},
+			ts: Date.now() - 60_000
+		});
+
+		expect(receiveCall).not.toHaveBeenCalled();
+		membershipSpy.mockRestore();
+	});
+
+	it.each([
+		['a live member in the room state', true],
+		['only a left membership in the room state', false],
+		['no readable room state', false]
+	] as const)(
+		'rings an old invite after reload only on real live state (%s)',
+		(_label, rings) => {
+			const callRoomId = '!real-state-call:matrix.example.org';
+			const live = {
+				application: 'm.call',
+				call_id: '',
+				device_id: 'D',
+				focus_active: {
+					type: 'livekit',
+					focus_selection: 'oldest_membership'
+				},
+				foci_preferred: []
+			};
+			const events =
+				_label === 'a live member in the room state'
+					? [live]
+					: _label === 'only a left membership in the room state'
+						? [{}]
+						: null;
+			const callRoom = {
+				roomId: callRoomId,
+				getLiveTimeline: () => ({
+					getState: () =>
+						events === null
+							? undefined
+							: {
+									getStateEvents: (type: string) =>
+										type ===
+										'org.matrix.msc3401.call.member'
+											? events.map((content) => ({
+													getContent: () => content,
+													getSender: () =>
+														OTHER_USER_ID,
+													getTs: () =>
+														Date.now() - 1000
+												}))
+											: []
+								}
+				}),
+				hasMembershipState: (userId: string) => userId === OTHER_USER_ID
+			};
+			(client as any).getRoom = vi.fn((roomId: string) =>
+				roomId === callRoomId ? callRoom : null
+			);
+			(client as any).matrixRTC = {
+				getRoomSession: () => ({ memberships: [] })
+			};
+
+			const callId = `call-real-state-${String(rings)}-${events === null}`;
+			emitInvite({
+				content: {
+					call_id: callId,
+					is_element_call: true,
+					is_group_call: false,
+					is_video: false,
+					call_room_id: callRoomId
+				},
+				ts: Date.now() - 60_000
+			});
+
+			const rang = receiveCall.mock.calls.some(
+				(args) => args[2] === callId
+			);
+			expect(rang).toBe(rings);
+		}
+	);
+
 	it.each(['timeline', 'decryption'] as const)(
 		'ignores an explicitly expired one-to-one invite delivered through %s despite retained caller membership',
 		(delivery) => {

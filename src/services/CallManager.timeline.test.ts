@@ -216,6 +216,82 @@ describe('call manager durable timeline', () => {
 		});
 	});
 
+	/** A media room whose state can be unreadable first and live later. */
+	const switchableMediaRoom = () => {
+		let state: ReturnType<typeof memberEvent>[] | 'unreadable' =
+			'unreadable';
+		const room = {
+			...mediaRoom([]),
+			getLiveTimeline: () => mediaRoom(state as never).getLiveTimeline()
+		};
+		return {
+			room,
+			goLive: () => {
+				state = [memberEvent('@counsellor:example', liveContent)];
+			}
+		};
+	};
+
+	it('keeps a call-link guest waiting while liveness is unknown, and refuses at the deadline', async () => {
+		vi.useFakeTimers();
+		try {
+			const { room } = switchableMediaRoom();
+			joinRoom.mockImplementation(async (id) => {
+				getRoom.mockImplementation((wanted) =>
+					wanted === id ? room : null
+				);
+				return room;
+			});
+			session.memberships = [];
+
+			const pending = callManager.joinSharedCall(sharedCallSeat);
+			await vi.advanceTimersByTimeAsync(13_000);
+
+			// Unknown is never "live": no call is installed on it.
+			expect(await pending).toBe('unavailable');
+			expect(callManager.getCurrentCall()).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps the hydration poll going while liveness is unknown, then joins once the state shows a member', async () => {
+		vi.useFakeTimers();
+		try {
+			const source = { getMyMembership: () => 'join' };
+			const { room, goLive } = switchableMediaRoom();
+			getRoom.mockImplementation((id: string) =>
+				id === '!conversation:example' ? source : null
+			);
+			joinRoom.mockImplementation(async () => {
+				getRoom.mockImplementation((id: string) =>
+					id === '!conversation:example' ? source : room
+				);
+				return room;
+			});
+			session.memberships = [];
+
+			const pending = callManager.joinExistingCall(
+				{
+					callId: 'existing-call',
+					roomRef: '!conversation:example',
+					callRoomId: '!media:example',
+					callType: 'video',
+					state: 'running',
+					participants: []
+				},
+				true
+			);
+			await vi.advanceTimersByTimeAsync(1_000);
+			goLive();
+			await vi.advanceTimersByTimeAsync(1_000);
+
+			expect(await pending).toBe('joined');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it.each([
 		{ guestMatrixUserId: '@other:example' },
 		{ callRoomId: '!source:example' }

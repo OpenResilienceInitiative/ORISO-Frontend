@@ -5,9 +5,9 @@ import {
 	type MatrixEvent,
 	type Room
 } from 'matrix-js-sdk';
-// Deep imports: neither is exported from `matrix-js-sdk` or its matrixrtc
-// index in 45.2.0. Re-check both on the next major version.
-import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
+import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc';
+// Deep import: checkSessionsMembershipData is not exported from
+// `matrix-js-sdk` or its matrixrtc index in 45.2.0. Re-check on the next major.
 import {
 	checkSessionsMembershipData,
 	type SessionMembershipData
