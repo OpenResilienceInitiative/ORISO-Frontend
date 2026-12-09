@@ -96,6 +96,27 @@ describe('calendarSearchModel (FE#2744 *6)', () => {
 		expect(found.conversations.map((c) => c.sessionId)).toEqual([2]);
 	});
 
+	it('gives a colleague the avatar they picked, none without a pick (US#1849)', () => {
+		const found = searchCalendar({
+			...input,
+			colleagues: [
+				{
+					...colleagues[0]!,
+					avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+				},
+				{ ...colleagues[0]!, id: 'demir', displayName: 'E. Demir' }
+			],
+			query: ''
+		});
+		const person = (id: string) =>
+			found.people.find((p) => p.colleagueId === id);
+		expect(person('kaya')?.avatar?.choice).toEqual({
+			kind: 'motif',
+			file: 'owl.svg'
+		});
+		expect(person('demir')?.avatar).toBeUndefined();
+	});
+
 	it('finds a colleague and their appointments by name', () => {
 		const found = searchCalendar({ ...input, query: 'kaya' });
 		expect(found.people.map((p) => p.role)).toEqual(['colleague']);

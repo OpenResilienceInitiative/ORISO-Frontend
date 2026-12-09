@@ -281,6 +281,25 @@ describe('entry menu — head and actions, prototype v17 (#118, #119)', () => {
 		).toBeNull();
 	});
 
+	it('heads a colleague’s entry with the colleague’s own avatar (US#1849)', () => {
+		const { container } = open(
+			{ ...appointment, ownerId: 'kaya' },
+			{
+				actions: ['propose'],
+				colleague: {
+					id: 'kaya',
+					displayName: 'A. Kaya',
+					avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+				}
+			}
+		);
+		expect(
+			container.querySelector(
+				'.calendarMenu__head [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+	});
+
 	it('leads a blocker with its kind instead of a person', () => {
 		const { container } = open(
 			{

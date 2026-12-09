@@ -376,3 +376,30 @@ describe('an appointment over midnight (Frank, 2026-12-04)', () => {
 		);
 	});
 });
+
+describe('the colleague picker shows each colleague’s own avatar (US#1849)', () => {
+	it('shows the picked motif, else initials on the counsellor circle, never a derived animal', () => {
+		open({
+			colleagues: [
+				{
+					...COLLEAGUES[0],
+					avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+				},
+				COLLEAGUES[1]
+			]
+		});
+		fireEvent.click(withColleague());
+		fireEvent.mouseDown(
+			screen.getByRole('combobox', { name: 'calendar.dialog.colleague' })
+		);
+		const avatarOf = (name: string) =>
+			screen
+				.getByRole('option', { name: new RegExp(`^${name}`) })
+				.querySelector('[data-testid="counsellor-avatar"]');
+		expect(avatarOf('Kai Colleague')).not.toBeNull();
+		expect(avatarOf('Far Colleague')).not.toBeNull();
+		expect(
+			avatarOf('Far Colleague')!.getAttribute('data-avatar-kind')
+		).toBe('INITIALS');
+	});
+});
