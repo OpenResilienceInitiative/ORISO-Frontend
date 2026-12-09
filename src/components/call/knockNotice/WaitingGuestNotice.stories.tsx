@@ -204,7 +204,11 @@ export const MuteThenDeclineWithMessage: Story = {
 	},
 	beforeEach: () => {
 		forgetKnockBlocks();
-		rememberDeclinePreference(COUNSELLOR, { message: '', choice: 0 });
+		rememberDeclinePreference(COUNSELLOR, {
+			message: '',
+			choice: 0,
+			emergency: false
+		});
 		return () => forgetKnockBlocks();
 	},
 	play: async ({ args, canvas }) => {
@@ -266,7 +270,8 @@ export const DeclineAreaOpen: Story = {
 		forgetKnockBlocks();
 		rememberDeclinePreference(COUNSELLOR, {
 			message: 'Bin in 10 Minuten da',
-			choice: 30
+			choice: 30,
+			emergency: false
 		});
 	},
 	play: async ({ canvas }) => {
