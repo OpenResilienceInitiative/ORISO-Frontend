@@ -139,6 +139,8 @@ export const OptionStepper = <T,>({
 						customRef.current.focus();
 						return;
 					}
+					// Leaving the popup: typed minutes go, as on Escape.
+					setTyped('');
 					setOpen(false);
 				}}
 				anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}

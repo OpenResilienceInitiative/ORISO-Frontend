@@ -419,6 +419,12 @@ export const DirectLinkKnockGate = ({
 }) => {
 	const location = useLocation();
 	const navigate = useNavigate();
+	/* "Nachricht hinterlassen" from another conversation: the route at the
+	   moment of each focus try, and a way to stop the tries on unmount. */
+	const locationRef = useRef(location);
+	locationRef.current = location;
+	const pendingFocus = useRef<(() => void) | null>(null);
+	useEffect(() => () => pendingFocus.current?.(), []);
 	const { t } = useTranslation();
 	const { addNotification } = useContext(NotificationsContext) ?? {
 		addNotification: () => undefined
@@ -589,13 +595,15 @@ export const DirectLinkKnockGate = ({
 					/* "Nachricht hinterlassen" writes in the knock's own
 					   conversation, never in one opened meanwhile. */
 					focusComposer: () => {
-						focusKnockConversation({
-							pathname: location.pathname,
+						pendingFocus.current?.();
+						const result = focusKnockConversation({
+							currentPath: () => locationRef.current.pathname,
 							knock,
 							navigate,
 							focus: deps.focusComposer ?? focusChatComposer
 						});
-						return true;
+						pendingFocus.current = result.cancel;
+						return result.focused;
 					}
 				}}
 				pollMs={pollMs}

@@ -8103,6 +8103,7 @@
 			"declineAreaGone": "Şu anda burada mesaj artık mümkün değil.",
 			"declineMessageDropped": "Reddedildi – şu anda mesaj mümkün değildi ve gönderilmedi.",
 			"declineMessageFailed": "Reddedildi – ancak mesaj iletilemedi.",
+			"declineAlreadySettled": "Bu istek zaten sonuçlanmıştı – mesaj gönderilmedi.",
 			"declineCancel": "İptal",
 			"blockedUntil": "{{time}} saatine kadar sessiz",
 			"blockChip": "Kapı çalma {{time}} saatine kadar engelli",

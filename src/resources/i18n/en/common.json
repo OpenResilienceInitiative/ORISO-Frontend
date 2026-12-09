@@ -8018,6 +8018,7 @@
 			"declineAreaGone": "A message is no longer possible here right now.",
 			"declineMessageDropped": "Declined – a message was not possible right now and was not sent.",
 			"declineMessageFailed": "Declined – but the message could not be delivered.",
+			"declineAlreadySettled": "This request was already settled – the message was not sent.",
 			"declineCancel": "Cancel",
 			"blockedUntil": "muted until {{time}}",
 			"blockChip": "Knocking blocked until {{time}}",

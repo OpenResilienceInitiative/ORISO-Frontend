@@ -144,13 +144,14 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 		expect(transport.blocks).toEqual([]);
 		expect(send).not.toHaveBeenCalled();
 		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+		// Knock 86 was settled already: not "Abgelehnt" (review, 9 Dec 2026).
 		expect(announced(enqueue)).toEqual([
-			'calls.knock.declineMessageDropped'
+			'calls.knock.declineAlreadySettled'
 		]);
 	});
 
 	it('the knock was settled meanwhile (let in, or stopped waiting): no refusal message and no block (Codex review)', async () => {
-		const { hook, transport, send } = setup([knock(86)]);
+		const { hook, transport, send, enqueue } = setup([knock(86)]);
 		transport.decline = async () => false;
 		await waitFor(() => expect(hook.result.current.people).toHaveLength(1));
 
@@ -158,6 +159,10 @@ describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
 
 		expect(send).not.toHaveBeenCalled();
 		expect(knockBlockedUntil(COUNSELLOR, 294)).toBeNull();
+		// A colleague may have let the person in: never "Abgelehnt" here.
+		expect(announced(enqueue)).toEqual([
+			'calls.knock.declineAlreadySettled'
+		]);
 	});
 
 	it('the decline itself failed: the typed text is kept for the next try (CodeRabbit review)', async () => {

@@ -8077,6 +8077,7 @@
 			"declineAreaGone": "ኣብዚ ሕጂ መልእኽቲ ክልአኽ ኣይከኣልን።",
 			"declineMessageDropped": "ተነጺጉ – ሕጂ መልእኽቲ ኣይተኻእለን፡ ኣይተላእከን ድማ።",
 			"declineMessageFailed": "ተነጺጉ – ግን እቲ መልእኽቲ ክበጽሕ ኣይከኣለን።",
+			"declineAlreadySettled": "እዚ ሕቶ ድሮ ተፈጺሙ ነይሩ – እቲ መልእኽቲ ኣይተላእከን።",
 			"declineCancel": "ሰርዝ",
 			"blockedUntil": "ክሳብ {{time}} ድምጺ የብሉን",
 			"blockChip": "ምኹሕኳሕ ክሳብ {{time}} ተኸልኪሉ",

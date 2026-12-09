@@ -8103,6 +8103,7 @@
 			"declineAreaGone": "Un message n’est plus possible ici pour le moment.",
 			"declineMessageDropped": "Refusé – un message n’était pas possible pour le moment et n’a pas été envoyé.",
 			"declineMessageFailed": "Refusé – mais le message n’a pas pu être remis.",
+			"declineAlreadySettled": "Cette demande était déjà traitée – le message n’a pas été envoyé.",
 			"declineCancel": "Annuler",
 			"blockedUntil": "muet jusqu’à {{time}}",
 			"blockChip": "Frapper bloqué jusqu’à {{time}}",

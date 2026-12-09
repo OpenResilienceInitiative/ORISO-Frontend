@@ -176,6 +176,14 @@ export const KeyboardBackToList: Story = {
 		await expect(
 			canvas.getByTestId('option-stepper-value')
 		).toHaveTextContent('45 Min.');
+		// Shift+Tab from the list leaves the popup and discards the typed
+		// minutes, as Escape does (review, 9 Dec 2026).
+		await userEvent.tab({ shift: true });
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await userEvent.click(canvas.getByTestId('option-stepper-value'));
+		await expect(
+			await page.findByRole('spinbutton', { name: 'Minuten eingeben' })
+		).toHaveValue(null);
 	}
 };
 

@@ -279,7 +279,11 @@ export const useCallKnocks = ({
 				);
 				/* Let in or withdrawn meanwhile: no refusal message and no
 				   block for that person (Codex review, 9 Dec 2026). */
-				if (dropped || (hasContent && !declined))
+				/* Settled meanwhile (a colleague let the person in, or they
+				   stopped waiting): not "Abgelehnt" — nothing was sent. */
+				if (hasContent && !declined)
+					notify(t('calls.knock.declineAlreadySettled'));
+				else if (dropped)
 					notify(t('calls.knock.declineMessageDropped'));
 				if (!declined) return;
 				if (!allowed || !knock) return;

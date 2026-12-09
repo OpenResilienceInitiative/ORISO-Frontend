@@ -8093,6 +8093,7 @@
 			"declineAreaGone": "Eine Nachricht ist hier gerade nicht mehr möglich.",
 			"declineMessageDropped": "Abgelehnt – eine Nachricht war gerade nicht möglich und wurde nicht gesendet.",
 			"declineMessageFailed": "Abgelehnt – die Nachricht konnte aber nicht zugestellt werden.",
+			"declineAlreadySettled": "Die Anfrage war schon erledigt – die Nachricht wurde nicht gesendet.",
 			"declineCancel": "Abbrechen",
 			"blockedUntil": "stumm bis {{time}}",
 			"blockChip": "Anklopfen gesperrt bis {{time}}",
