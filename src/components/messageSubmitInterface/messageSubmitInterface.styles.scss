@@ -25,7 +25,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		left: 0;
 		width: 100%;
 		height: 100%;
-		z-index: 4000;
+		z-index: $z-index-composer-expanded-backdrop;
 		pointer-events: none;
 	}
 
@@ -386,7 +386,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 					max-height: calc(
 						var(--composer-visible-height, 100dvh) - 96px
 					);
-					z-index: 4500;
+					z-index: $z-index-composer-expanded;
 					box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25) !important;
 					overflow: hidden;
 					pointer-events: auto;
@@ -2044,7 +2044,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 /*
  * Expanding the composer turns the card into a `position: fixed` overlay at
- * z-index 4500, while these bars stay behind in the docked form (z-index 100).
+ * `$z-index-composer-expanded`, while these bars stay behind in the docked form (z-index 100).
  * They are unreachable there, and at some widths wide enough to peek out past
  * the overlay's edges — 8px on either side at a 940px viewport. Hide them
  * rather than aligning something nobody can see or click.

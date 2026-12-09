@@ -54,6 +54,8 @@ export interface MessageTimelineProps {
 		messageId: string
 	) => MessageItemProps['threadSummary'] | undefined;
 	onOpenThread?: (message: MessageItem, opener?: HTMLElement) => void;
+	/** FE#2321: false = threads can be read, not answered. */
+	canReplyInThread?: boolean;
 	resolveReplyQuote?: (
 		replyToEventId?: string | null
 	) => MessageItemProps['replyQuote'];
@@ -100,6 +102,7 @@ export const MessageTimeline = ({
 	forceShow,
 	threadSummaryFor,
 	onOpenThread,
+	canReplyInThread,
 	resolveReplyQuote,
 	onReplyDirect,
 	onJumpToReplyQuote,
@@ -175,6 +178,7 @@ export const MessageTimeline = ({
 									? (opener) => onOpenThread(message, opener)
 									: undefined
 							}
+							canReplyInThread={canReplyInThread}
 							replyQuote={resolveReplyQuote?.(
 								message.replyToEventId
 							)}

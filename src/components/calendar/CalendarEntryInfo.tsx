@@ -215,6 +215,7 @@ export const CalendarEntryInfo = ({
 			</Box>
 
 			<Box
+				className="calendarEntryInfo__body"
 				sx={{
 					flex: 1,
 					minHeight: 0,
