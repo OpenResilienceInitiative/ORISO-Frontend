@@ -8867,7 +8867,7 @@
 			"menu": "Randevudan önce alarm",
 			"armedLabel": "Alarm açık",
 			"beep": "Sesli alarm",
-			"beepHint": "Her dakika yumuşak bir ses, son dakikada her 5 saniyede bir"
+			"beepHint": "Başlamadan 1 dakika ve 15 saniye önce yumuşak bir ses"
 		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",

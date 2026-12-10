@@ -8782,7 +8782,7 @@
 			"menu": "Alarm before the appointment",
 			"armedLabel": "Alarm is on",
 			"beep": "Sound alarm",
-			"beepHint": "A soft tone every minute, every 5 seconds in the last minute"
+			"beepHint": "A soft tone 1 minute before and 15 seconds before the start"
 		},
 		"blockerMoved": "Block moved to {{date}}.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",

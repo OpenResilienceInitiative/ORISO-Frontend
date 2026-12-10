@@ -5,10 +5,10 @@ import { playOrisoTone } from '../../utils/sound/orisoTones';
  *
  * Within the last {@link COUNTDOWN_MINUTES} minutes the badge says
  * "in 4 Min." instead of "Beginnt gleich". From its menu the counsellor arms
- * an alarm for that appointment. Tones only (Frank, 9 Dec 2026): a soft
- * notice at every minute mark, "urgent" at the last minute, a tick every five
- * seconds after that, and "start" when it begins — the shared ORISO tones,
- * no spoken countdown. One alarm runs per page, however many badges show
+ * an alarm for that appointment. Tones only (Frank, 9 Dec 2026), and quiet
+ * (10 Dec 2026): a tick to confirm, the notice one minute before and the
+ * start tone 15 seconds before (`ALARM_MARKS`) — the shared ORISO tones, no
+ * spoken countdown. One alarm runs per page, however many badges show
  * the same appointment (list, grid, side list).
  *
  * Browsers only play sound after a click on the page: the menu click that
@@ -31,39 +31,28 @@ export const countdownMinutes = (
 export const hasStarted = (start: Date | string, now: Date) =>
 	new Date(start).getTime() <= now.getTime();
 
-export type AlarmTone = 'tick' | 'notice' | 'urgent' | 'start';
+export type AlarmTone = 'tick' | 'notice' | 'start';
 
 export type AlarmCue = { kind: 'tone'; tone: AlarmTone };
 
-const cue = (tone: AlarmTone): AlarmCue => ({ kind: 'tone', tone });
-
 /**
- * What to play between two ticks (`before` → `after`, seconds left).
- * - Every full minute mark from 5 to 2: the notice.
- * - The one-minute mark: urgent; then a tick every 5 seconds.
- * - At the start: the start tone.
+ * When the alarm sounds, in seconds before the start (Frank, 10 Dec 2026:
+ * "eine Minute vorher reicht und dann noch mal 15 Sekunden"). Two tones,
+ * nothing at every minute and no ticking.
  */
+export const ALARM_MARKS: ReadonlyArray<{ at: number; tone: AlarmTone }> = [
+	{ at: 60, tone: 'notice' },
+	{ at: 15, tone: 'start' }
+];
+
+/** What to play between two ticks (`before` → `after`, seconds left). */
 export const alarmCues = (
 	beforeSeconds: number,
 	afterSeconds: number
-): AlarmCue[] => {
-	if (afterSeconds >= beforeSeconds) return [];
-	if (beforeSeconds > 0 && afterSeconds <= 0) return [cue('start')];
-	const minuteMark = Math.ceil(beforeSeconds / 60) * 60 - 60;
-	const crossedMinute =
-		minuteMark >= 60 &&
-		minuteMark < beforeSeconds &&
-		minuteMark >= afterSeconds &&
-		minuteMark <= COUNTDOWN_MINUTES * 60;
-	if (crossedMinute) return [cue(minuteMark === 60 ? 'urgent' : 'notice')];
-	if (afterSeconds < 60) {
-		const fiveMark = Math.ceil(beforeSeconds / 5) * 5 - 5;
-		if (fiveMark < beforeSeconds && fiveMark >= afterSeconds) {
-			return [cue('tick')];
-		}
-	}
-	return [];
-};
+): AlarmCue[] =>
+	ALARM_MARKS.filter(
+		({ at }) => beforeSeconds > at && afterSeconds <= at
+	).map(({ tone }) => ({ kind: 'tone', tone }));
 
 /** The parts the page supplies: sound and clock. */
 export interface AlarmOutput {

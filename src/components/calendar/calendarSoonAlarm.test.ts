@@ -21,26 +21,31 @@ describe('countdownMinutes (#2744)', () => {
 });
 
 /*
- * Tones only (Frank, 9 Dec 2026): no spoken countdown; soft ORISO tones
- * instead of the square-wave beeps.
+ * Tones only (Frank, 9 Dec 2026), and quiet by default (Frank, 10 Dec 2026):
+ * one tone a minute before, one 15 seconds before. Nothing else: "die
+ * Leute sind ja nicht völlig blöd".
  */
 describe('alarmCues (#2744)', () => {
-	it('plays the notice at each minute mark from five to two', () => {
-		expect(alarmCues(181, 179)).toEqual([{ kind: 'tone', tone: 'notice' }]);
-		expect(alarmCues(179, 178)).toEqual([]);
+	it('plays the notice once, one minute before', () => {
+		expect(alarmCues(61, 59)).toEqual([{ kind: 'tone', tone: 'notice' }]);
 	});
 
-	it('marks the last minute as urgent, once', () => {
-		expect(alarmCues(61, 59)).toEqual([{ kind: 'tone', tone: 'urgent' }]);
+	it('plays the start tone once, 15 seconds before', () => {
+		expect(alarmCues(16, 14)).toEqual([{ kind: 'tone', tone: 'start' }]);
 	});
 
-	it('ticks every five seconds in the last minute', () => {
-		expect(alarmCues(46, 44)).toEqual([{ kind: 'tone', tone: 'tick' }]);
-		expect(alarmCues(44, 43)).toEqual([]);
+	it('stays quiet at the other minute marks', () => {
+		expect(alarmCues(181, 179)).toEqual([]);
+		expect(alarmCues(121, 119)).toEqual([]);
 	});
 
-	it('marks the start once', () => {
-		expect(alarmCues(1, -0.5)).toEqual([{ kind: 'tone', tone: 'start' }]);
+	it('does not tick in the last minute', () => {
+		expect(alarmCues(46, 44)).toEqual([]);
+		expect(alarmCues(31, 29)).toEqual([]);
+	});
+
+	it('plays nothing more when it begins', () => {
+		expect(alarmCues(1, -0.5)).toEqual([]);
 	});
 
 	it('stays quiet before the five minutes', () => {
@@ -66,19 +71,23 @@ describe('createSoonAlarm (#2744)', () => {
 		return { out, alarm, tick: () => tick() };
 	};
 
-	it('confirms when armed, rings at the marks and disarms at the start', () => {
+	it('confirms when armed, rings twice and disarms at the start', () => {
 		const now = { value: before(150) };
 		const { out, alarm, tick } = setup(now);
 		alarm.arm('a', START);
 		expect(alarm.isArmed('a')).toBe(true);
 		expect(alarm.isArmed('b')).toBe(false);
 		expect(out.tone).toHaveBeenLastCalledWith('tick');
-		now.value = before(119);
+		now.value = before(59);
 		tick();
 		expect(out.tone).toHaveBeenLastCalledWith('notice');
-		now.value = before(0);
+		now.value = before(14);
 		tick();
 		expect(out.tone).toHaveBeenLastCalledWith('start');
+		now.value = before(0);
+		tick();
+		// Arm, one minute, 15 seconds: three tones in all.
+		expect(out.tone).toHaveBeenCalledTimes(3);
 		expect(alarm.isArmed('a')).toBe(false);
 	});
 

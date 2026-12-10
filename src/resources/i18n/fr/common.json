@@ -8867,7 +8867,7 @@
 			"menu": "Alarme avant le rendez-vous",
 			"armedLabel": "Alarme activée",
 			"beep": "Alarme sonore",
-			"beepHint": "Un son doux chaque minute, toutes les 5 secondes la dernière minute"
+			"beepHint": "Un son doux 1 minute avant et 15 secondes avant le début"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",

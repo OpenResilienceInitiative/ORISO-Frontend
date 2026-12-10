@@ -8857,7 +8857,7 @@
 			"menu": "Alarm vor dem Termin",
 			"armedLabel": "Alarm ist an",
 			"beep": "Ton-Alarm",
-			"beepHint": "Leiser Ton jede Minute, in der letzten Minute alle 5 Sekunden"
+			"beepHint": "Ein leiser Ton 1 Minute vorher und 15 Sekunden vor Beginn"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",

@@ -21,12 +21,12 @@ const TONES: ReadonlyArray<{ tone: OrisoTone; name: string; where: string }> = [
 	{
 		tone: 'notice',
 		name: 'Hinweis',
-		where: 'Warteschlange: Platz pausiert · Termin-Alarm: jede Minute'
+		where: 'Warteschlange: Platz pausiert · Termin-Alarm: 1 Minute vorher'
 	},
 	{
 		tone: 'urgent',
 		name: 'Dringend',
-		where: 'Warteschlange: letzte Minute · Termin-Alarm: noch 1 Minute'
+		where: 'Warteschlange: letzte Minute'
 	},
 	{
 		tone: 'ready',
@@ -36,9 +36,13 @@ const TONES: ReadonlyArray<{ tone: OrisoTone; name: string; where: string }> = [
 	{
 		tone: 'tick',
 		name: 'Tick',
-		where: 'Termin-Alarm: eingeschaltet, letzte Minute alle 5 s'
+		where: 'Termin-Alarm: eingeschaltet (Bestätigung)'
 	},
-	{ tone: 'start', name: 'Start', where: 'Termin-Alarm: es geht los' },
+	{
+		tone: 'start',
+		name: 'Start',
+		where: 'Termin-Alarm: 15 Sekunden vor Beginn'
+	},
 	{ tone: 'breatheIn', name: 'Einatmen', where: 'Atemhilfe' },
 	{ tone: 'breatheHold', name: 'Halten', where: 'Atemhilfe' },
 	{ tone: 'breatheOut', name: 'Ausatmen', where: 'Atemhilfe' },

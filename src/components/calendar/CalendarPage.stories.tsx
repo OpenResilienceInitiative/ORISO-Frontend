@@ -3521,9 +3521,9 @@ export const ListColleagueColumns: Story = {
 /**
  * #2744 checkpoint 2: four minutes before 10:00 the next appointment is
  * filled (no ring around time and name) and its badge counts down,
- * "in 4 Min.". The badge opens the alarm menu: soft tones that get more
- * frequent in the last minute. Tones only (Frank, 9 Dec 2026): no spoken
- * countdown any more.
+ * "in 4 Min.". The badge opens the alarm menu: one soft tone a minute
+ * before and one 15 seconds before the start. Tones only (Frank, 9–10 Dec
+ * 2026): no spoken countdown, no ticking.
  */
 export const ListSoonCountdown: Story = {
 	name: 'List — next appointment counts down, alarm menu (#2744)',

@@ -1,8 +1,8 @@
 /**
  * #2744 checkpoint 2: the next appointment's "Beginnt gleich" in the list is
  * a button. It counts down the last five minutes ("in 4 Min.") and opens a
- * small menu to arm an alarm: soft ORISO tones that get more frequent in the
- * last minute (tones only, Frank, 9 Dec 2026). The page runs one alarm at a
+ * small menu to arm an alarm: one soft ORISO tone a minute before and one 15
+ * seconds before the start (tones only, Frank, 9–10 Dec 2026). The page runs one alarm at a
  * time.
  */
 import * as React from 'react';
