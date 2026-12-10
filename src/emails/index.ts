@@ -107,8 +107,11 @@ export const buildEmail = (
  * Preview-only. The values are deliberately fictional: no real counselling
  * centre, no real phone number, and an example.org host throughout.
  */
-/** Sample controller for the invitation's data-protection notice (US#1029). */
-const SAMPLE_DATA_CONTROLLER = 'Caritasverband Mainz';
+/**
+ * Sample controller for the invitation's data-protection notice (US#1029):
+ * UserService names the mail's sender organisation, so the preview does too.
+ */
+const SAMPLE_DATA_CONTROLLER = emailSampleBrand.orgName;
 
 /**
  * The notice UserService puts into `{{dataNoticeBlock}}` for an invitation,
@@ -119,7 +122,13 @@ const sampleDataNoticeBlock = (): string => {
 	const notice = deSie['einladung-freitext'].dataNotice!;
 	const fill = (value: string): string =>
 		value
-			.replace(/\{\{dataControllerName\}\}/g, SAMPLE_DATA_CONTROLLER)
+			// Like UserService: a value ending in an abbreviation's dot ("e. V.")
+			// is also the full stop, so the template's own one is dropped.
+			.replace(/\{\{dataControllerName\}\}(\.?)/g, (_, dot: string) =>
+				SAMPLE_DATA_CONTROLLER.endsWith('.')
+					? SAMPLE_DATA_CONTROLLER
+					: SAMPLE_DATA_CONTROLLER + dot
+			)
 			.replace(/\{\{offeringName\}\}/g, 'Online-Beratung');
 	return emailDataNotice({
 		heading: notice.heading,
