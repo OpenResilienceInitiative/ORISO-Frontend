@@ -31,10 +31,17 @@ const SETUP_LOCK_PREFIX = 'oriso.recoverySetupInFlight.';
 export const PASSWORD_PROTECTED_KEY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const sealId = (userId: string) => `pendingRecoveryKey:${userId}`;
+const sealKeyId = (userId: string, kid?: string) =>
+	kid ? `${sealId(userId)}:${kid}` : sealId(userId);
 /** Keys the login password does not protect never expire in the key store. */
 const NO_EXPIRY = Number.MAX_SAFE_INTEGER;
 
-type Envelope = { v: 2; iv: string; ct: string; exp?: number };
+/**
+ * `kid` names a seal key of its own; only the legacy-plaintext migration sets
+ * it, so that sealing another account's entry never replaces the seal key a
+ * concurrent save for that account is using.
+ */
+type Envelope = { v: 2; iv: string; ct: string; exp?: number; kid?: string };
 type Entry = { key: string; exp?: number };
 
 /**
@@ -99,6 +106,10 @@ const parseEnvelope = (raw: string): Envelope | null => {
 	}
 };
 
+/** Seal-key id of the migration envelope currently stored for the user. */
+const storedKid = (userId: string): string | undefined =>
+	parseEnvelope(readItem(`${PENDING_KEY_PREFIX}${userId}`) ?? '')?.kid;
+
 const cache = new Map<string, Entry>();
 const hydrations = new Map<string, Promise<string | null>>();
 const generations = new Map<string, number>();
@@ -133,23 +144,35 @@ const persist = async (
 	if (generations.get(userId) !== generation) return;
 	const envelope: Envelope = { v: 2, iv: toBase64(iv), ct: toBase64(ct) };
 	if (entry.exp !== undefined) envelope.exp = entry.exp;
+	const replacedKid = storedKid(userId);
 	writeItem(`${PENDING_KEY_PREFIX}${userId}`, JSON.stringify(envelope));
+	if (replacedKid) dropHandoffKey(sealKeyId(userId, replacedKid));
 };
 
 let persisting: Promise<void> = Promise.resolve();
+/**
+ * Users with a save this tab has not written yet. Another tab's write must not
+ * discard it (see the `storage` listener): the newer save in this tab wins.
+ */
+const unsaved = new Map<string, number>();
 const store = (userId: string, entry: Entry): void => {
 	cache.set(userId, entry);
 	const generation = bump(userId);
+	unsaved.set(userId, generation);
 	notifyRecoveryState();
 	// Sealing is async; readers use the cache, so callers need not wait.
 	persisting = persisting
 		.then(() => persist(userId, entry, generation))
-		.catch(() => {});
+		.catch(() => {})
+		.finally(() => {
+			if (unsaved.get(userId) === generation) unsaved.delete(userId);
+		});
 };
 /** Tests reset Web Storage between cases; the decrypted cache must follow. */
 export const resetPendingRecoveryKeyCacheForTests = (): void => {
 	cache.clear();
 	generations.clear();
+	unsaved.clear();
 	hydrations.clear();
 };
 /** Resolves once every save so far has reached storage (or given up). */
@@ -179,10 +202,12 @@ export const markPendingRecoveryKeyPasswordProtected = (
 };
 
 const forget = (userId: string): void => {
+	const kid = storedKid(userId);
 	cache.delete(userId);
 	bump(userId);
 	removeItem(`${PENDING_KEY_PREFIX}${userId}`);
 	dropHandoffKey(sealId(userId));
+	if (kid) dropHandoffKey(sealKeyId(userId, kid));
 };
 
 export const getPendingRecoveryKey = (userId: string): string | null => {
@@ -195,7 +220,10 @@ export const getPendingRecoveryKey = (userId: string): string | null => {
 	return entry.key;
 };
 
-const hydrate = async (userId: string): Promise<string | null> => {
+const hydrate = async (
+	userId: string,
+	retry = true
+): Promise<string | null> => {
 	const generation = generations.get(userId);
 	const storageKey = `${PENDING_KEY_PREFIX}${userId}`;
 	const raw = readItem(storageKey);
@@ -212,7 +240,7 @@ const hydrate = async (userId: string): Promise<string | null> => {
 	}
 	if (!canSeal()) return null;
 	try {
-		const key = await readHandoffKey(sealId(userId));
+		const key = await readHandoffKey(sealKeyId(userId, envelope.kid));
 		if (!key) throw new Error('seal key gone');
 		const plain = await crypto.subtle.decrypt(
 			{
@@ -231,8 +259,14 @@ const hydrate = async (userId: string): Promise<string | null> => {
 		});
 		notifyRecoveryState();
 	} catch {
+		if (generations.get(userId) !== generation)
+			return getPendingRecoveryKey(userId);
+		// Another tab replaced the entry (and dropped its seal key) meanwhile:
+		// read the new one instead of deleting it.
+		if (readItem(storageKey) !== raw)
+			return retry ? hydrate(userId, false) : null;
 		// Seal key is gone (site data partly cleared): unreadable for good.
-		if (generations.get(userId) === generation) forget(userId);
+		forget(userId);
 	}
 	return getPendingRecoveryKey(userId);
 };
@@ -271,6 +305,7 @@ export const clearPendingRecoveryKey = (userId: string): void => {
 export const clearDeletedAccountRecoveryKey = async (
 	userId: string
 ): Promise<boolean> => {
+	const kid = storedKid(userId);
 	cache.delete(userId);
 	bump(userId);
 	let envelopeRemoved = true;
@@ -283,6 +318,7 @@ export const clearDeletedAccountRecoveryKey = async (
 		notifyRecoveryState();
 	} finally {
 		await deleteHandoffKey(sealId(userId));
+		if (kid) await deleteHandoffKey(sealKeyId(userId, kid));
 	}
 	return envelopeRemoved;
 };
@@ -323,21 +359,95 @@ export const purgeParkedRecoveryKeys = (
 	notifyRecoveryState();
 };
 
+const newOwnerToken = (): string =>
+	typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+		? crypto.randomUUID()
+		: `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/**
+ * Security finding "recovery keys left in browser storage after logout":
+ * builds before the seal (Aug–Sep 2026) parked the recovery key in plaintext.
+ * `hydrate` only re-seals an entry when that same account opens the app
+ * again, so the keys of everyone who has not come back stayed plaintext —
+ * and the logout sweep skips them, because they carry no expiry.
+ *
+ * This seals every such entry in place, for all accounts on the device, at
+ * startup (relied on) and on logout (best effort, not awaited). It does not
+ * delete them: a RECOVERY_KEY-mode key may be the only copy (#1071 D5).
+ * Without IndexedDB/WebCrypto it changes nothing. Each entry gets a seal key
+ * of its own (`kid`) and is written only if the plaintext is still there; a
+ * concurrent save in another tab overwrites it (see `unsaved`).
+ *
+ * Limit: like every sealed entry, the seal key lives in the same browser
+ * profile. This protects copies of the storage files, not a person using the
+ * same profile with devtools — that part is decision D5 on #1071.
+ */
+export const sealLegacyParkedRecoveryKeys = async (): Promise<void> => {
+	if (!canSeal()) return;
+	const legacy: Array<[string, string]> = [];
+	try {
+		for (let index = 0; index < localStorage.length; index++) {
+			const storageKey = localStorage.key(index);
+			if (!storageKey?.startsWith(PENDING_KEY_PREFIX)) continue;
+			const raw = readItem(storageKey);
+			if (raw && !parseEnvelope(raw)) legacy.push([storageKey, raw]);
+		}
+	} catch {
+		return;
+	}
+	for (const [storageKey, raw] of legacy) {
+		const userId = storageKey.slice(PENDING_KEY_PREFIX.length);
+		const kid = newOwnerToken();
+		try {
+			const key = await crypto.subtle.generateKey(
+				{ name: 'AES-GCM', length: 256 },
+				false,
+				['encrypt', 'decrypt']
+			);
+			const iv = crypto.getRandomValues(new Uint8Array(12));
+			const ct = await crypto.subtle.encrypt(
+				{ name: 'AES-GCM', iv, additionalData: aad(userId) },
+				key,
+				new TextEncoder().encode(raw)
+			);
+			await putHandoffKey(sealKeyId(userId, kid), key, NO_EXPIRY);
+			// Check and write with no await in between: only the plaintext
+			// this pass read may be replaced.
+			if (readItem(storageKey) !== raw) {
+				dropHandoffKey(sealKeyId(userId, kid));
+				continue;
+			}
+			const envelope: Envelope = {
+				v: 2,
+				iv: toBase64(iv),
+				ct: toBase64(ct),
+				kid
+			};
+			const sealed = JSON.stringify(envelope);
+			writeItem(storageKey, sealed);
+			// A full or blocked storage swallows the write: drop the key too.
+			if (readItem(storageKey) !== sealed)
+				dropHandoffKey(sealKeyId(userId, kid));
+		} catch {
+			// Leave the entry as it was; the next start or sign-in retries.
+			dropHandoffKey(sealKeyId(userId, kid));
+		}
+	}
+};
+
 if (typeof window !== 'undefined')
 	window.addEventListener('storage', (event) => {
 		if (!event.key?.startsWith(PENDING_KEY_PREFIX)) return;
 		// Another tab saved or cleared: our decrypted copy is stale.
 		const userId = event.key.slice(PENDING_KEY_PREFIX.length);
+		// This tab's own newer save is still being written: it overwrites the
+		// other tab's value (and drops a replaced migration seal key) itself.
+		if (unsaved.has(userId)) return;
 		cache.delete(userId);
 		bump(userId);
 		if (event.newValue) void loadPendingRecoveryKey(userId);
 		else notifyRecoveryState();
 	});
-
-const newOwnerToken = (): string =>
-	typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-		? crypto.randomUUID()
-		: `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const readLock = (userId: string): { owner: string; heldAt: number } | null => {
 	const raw = readItem(`${SETUP_LOCK_PREFIX}${userId}`);

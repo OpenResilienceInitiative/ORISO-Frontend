@@ -9,7 +9,10 @@
  */
 
 import { getCookieDomain } from '../resources/scripts/runtimeConfig';
-import { purgeParkedRecoveryKeys } from './pendingRecoveryKeyStore';
+import {
+	purgeParkedRecoveryKeys,
+	sealLegacyParkedRecoveryKeys
+} from './pendingRecoveryKeyStore';
 
 /** Namespace every key this app owns is written under. */
 export const APP_STORAGE_PREFIX = 'oriso.';
@@ -105,6 +108,8 @@ export const purgeLegacyDraftStorage = (): void =>
 export const purgeAppWebStorage = (): void => {
 	// Password-protected copies are conveniences; RECOVERY_KEY-mode keys stay.
 	purgeParkedRecoveryKeys('passwordProtected');
+	// Retained keys must not stay behind in plaintext from older builds.
+	void sealLegacyParkedRecoveryKeys();
 	withStorage(
 		() => window.localStorage,
 		(storage) => {
