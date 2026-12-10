@@ -181,7 +181,10 @@ describe('createMentionExtension: somebody leaves while the list is open (#2800)
 	};
 
 	const openLiveList = async () => {
-		let current = [...people];
+		let current: ((typeof people)[number] & { matrixUserId?: string })[] = [
+			...people
+		];
+		const notify = () => listeners.forEach((listener) => listener());
 		const listeners = new Set<() => void>();
 		let editor: Editor | undefined;
 		render(
@@ -207,10 +210,18 @@ describe('createMentionExtension: somebody leaves while the list is open (#2800)
 		await screen.findByRole('button', { name: /Max Bauer/ });
 		return {
 			editor: editor as Editor,
+			// The popup re-renders after a microtask, as in the editor.
 			leave: (id: string) =>
-				act(() => {
+				act(async () => {
 					current = current.filter((person) => person.id !== id);
-					listeners.forEach((listener) => listener());
+					notify();
+					await Promise.resolve();
+				}),
+			set: (next: typeof current) =>
+				act(async () => {
+					current = next;
+					notify();
+					await Promise.resolve();
 				})
 		};
 	};
@@ -218,7 +229,7 @@ describe('createMentionExtension: somebody leaves while the list is open (#2800)
 	it('drops the row of a person who left', async () => {
 		const { leave } = await openLiveList();
 
-		leave('c-2');
+		await leave('c-2');
 
 		await waitFor(() =>
 			expect(
@@ -233,7 +244,7 @@ describe('createMentionExtension: somebody leaves while the list is open (#2800)
 
 		fireEvent.click(screen.getAllByRole('checkbox')[0]);
 		fireEvent.click(screen.getAllByRole('checkbox')[1]);
-		leave('c-2');
+		await leave('c-2');
 		fireEvent.pointerDown(document.body);
 
 		await waitFor(() => expect(isListOpen()).toBe(false));
@@ -241,5 +252,63 @@ describe('createMentionExtension: somebody leaves while the list is open (#2800)
 			await Promise.resolve();
 		});
 		expect(mentionIds(editor)).toEqual(['c-1']);
+	});
+
+	it('keeps the keyboard highlight when nothing really changed', async () => {
+		const { editor, set } = await openLiveList();
+		const press = (key: string) =>
+			act(() => {
+				editor.view.someProp('handleKeyDown', (handle) =>
+					handle(editor.view, new KeyboardEvent('keydown', { key }))
+				);
+			});
+
+		press('ArrowDown');
+		await set([...people]);
+		press('Enter');
+
+		await waitFor(() => expect(mentionIds(editor)).toEqual(['c-2']));
+	});
+
+	it('must be ticked again after leaving and rejoining', async () => {
+		const { editor, leave, set } = await openLiveList();
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		fireEvent.click(screen.getAllByRole('checkbox')[1]);
+		await leave('c-2');
+		await set([...people]);
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(mentionIds(editor)).toEqual(['c-1']);
+	});
+
+	it('inserts a ticked person with their Matrix id as it is now', async () => {
+		const { editor, set } = await openLiveList();
+		await set(
+			people.map((person) => ({
+				...person,
+				matrixUserId: `@${person.username}:x.org`
+			}))
+		);
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		await set(people.map((person) => ({ ...person, isInRoom: false })));
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		const matrixIds: unknown[] = [];
+		editor.state.doc.descendants((node) => {
+			if (node.type.name === 'mention') {
+				matrixIds.push(node.attrs.matrixUserId);
+			}
+		});
+		expect(matrixIds).toEqual([null]);
 	});
 });

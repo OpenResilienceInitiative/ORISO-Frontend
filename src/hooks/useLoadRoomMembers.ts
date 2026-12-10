@@ -1,22 +1,31 @@
 import { useEffect, useState } from 'react';
 import { chatTransportService } from '../services/chatTransportService';
+import { getMatrixClientService } from '../services/matrixClientRegistry';
 
 const RETRY_INITIAL_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 8000;
 const RETRY_MAX_ATTEMPTS = 8;
 
+/** Where the full membership of a room stands. */
+export type RoomMembersLoad = 'idle' | 'loading' | 'loaded' | 'failed';
+
 /**
- * Fetches the full membership of a room that is not the session's own, such
- * as the team discussion (#1998). The client syncs with lazyLoadMembers, so
- * without this a joined colleague is missing from room.getMembers() until
- * they next write. The room can also reach the sync store only after the
- * caller has joined it, so a miss is retried with backoff, up to a bound.
+ * Fetches the full membership of a room, such as the team discussion
+ * (#1998) or a Gesprächskreis (#2800). The client syncs with
+ * lazyLoadMembers, so without this a joined member is missing from
+ * room.getMembers() until they next write. The room can also reach the sync
+ * store only after the caller has joined it, so a miss is retried with
+ * backoff, up to a bound. A replaced Matrix client (token refresh) brings a
+ * fresh, lazily loaded room, so the load starts over.
  *
- * Returns whether this room's full membership has arrived, so a caller can
- * tell "still loading" apart from "the room is there" (#2800).
+ * Returns where the load stands, so a caller can tell "still loading" and
+ * "gave up" apart from "the room is there".
  */
-export const useLoadRoomMembers = (roomId?: string | null): boolean => {
-	const [loadedRoomId, setLoadedRoomId] = useState<string | null>(null);
+export const useLoadRoomMembers = (roomId?: string | null): RoomMembersLoad => {
+	const [state, setState] = useState<{
+		roomId: string;
+		status: RoomMembersLoad;
+	} | null>(null);
 	useEffect(() => {
 		if (!roomId) {
 			return;
@@ -24,6 +33,11 @@ export const useLoadRoomMembers = (roomId?: string | null): boolean => {
 		let cancelled = false;
 		let retryTimer: number | null = null;
 		let attempt = 0;
+		const publish = (status: RoomMembersLoad) => {
+			if (!cancelled) {
+				setState({ roomId, status });
+			}
+		};
 
 		const load = () => {
 			chatTransportService
@@ -39,10 +53,11 @@ export const useLoadRoomMembers = (roomId?: string | null): boolean => {
 						return;
 					}
 					if (loaded) {
-						setLoadedRoomId(roomId);
+						publish('loaded');
 						return;
 					}
 					if (attempt >= RETRY_MAX_ATTEMPTS) {
+						publish('failed');
 						return;
 					}
 					const delay = Math.min(
@@ -53,14 +68,28 @@ export const useLoadRoomMembers = (roomId?: string | null): boolean => {
 					retryTimer = window.setTimeout(load, delay);
 				});
 		};
-		load();
+		const start = () => {
+			if (retryTimer) {
+				window.clearTimeout(retryTimer);
+				retryTimer = null;
+			}
+			attempt = 0;
+			publish('loading');
+			load();
+		};
+		start();
+		const unsubscribe = getMatrixClientService()?.onClientChange?.(start);
 
 		return () => {
 			cancelled = true;
+			unsubscribe?.();
 			if (retryTimer) {
 				window.clearTimeout(retryTimer);
 			}
 		};
 	}, [roomId]);
-	return !!roomId && loadedRoomId === roomId;
+	if (!roomId) {
+		return 'idle';
+	}
+	return state?.roomId === roomId ? state.status : 'loading';
 };

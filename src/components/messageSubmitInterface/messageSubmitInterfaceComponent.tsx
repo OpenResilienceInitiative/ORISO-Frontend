@@ -2829,7 +2829,7 @@ export const MessageSubmitInterfaceComponent = ({
 	);
 	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
 	// directly can lack a silent member until its full membership is loaded.
-	const participantsMembersLoaded = useLoadRoomMembers(
+	const participantsMembersLoad = useLoadRoomMembers(
 		isSelfHelpGroup ? getMatrixRoomId() : null
 	);
 
@@ -3270,7 +3270,7 @@ export const MessageSubmitInterfaceComponent = ({
 		getMatrixRoomId,
 		audienceRefreshTick,
 		roomMembershipVersion,
-		participantsMembersLoaded,
+		participantsMembersLoad,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
@@ -4200,6 +4200,11 @@ export const MessageSubmitInterfaceComponent = ({
 			: undefined;
 	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
 	useLoadRoomMembers(liveMentionRoomId);
+	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		liveMentionRoomId
+	);
 	const readLiveMentionRoom = () =>
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
@@ -4223,9 +4228,20 @@ export const MessageSubmitInterfaceComponent = ({
 			? scopeOfMentions
 			: undefined;
 	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
-	const conversationRoomLoaded =
-		!!conversationRoomId &&
-		!!matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId);
+	const conversationRoom = conversationRoomId
+		? matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId)
+		: undefined;
+	// A group's people are known once its full membership is in (the
+	// client lazy-loads members); a 1:1 needs only the room.
+	const conversationMentionState: 'ready' | 'loading' | 'error' =
+		!conversationRoom
+			? 'loading'
+			: conversationScope !== 'participants' ||
+				  conversationRoom.membersLoaded?.() !== false
+				? 'ready'
+				: participantsMembersLoad === 'failed'
+					? 'error'
+					: 'loading';
 	mentionDataRef.current = {
 		readConversationCandidates: () => {
 			if (scopeOfMentions === 'none') {
@@ -4260,11 +4276,7 @@ export const MessageSubmitInterfaceComponent = ({
 			scopeOfMentions === 'none'
 				? 'unavailable'
 				: conversationScope
-					? conversationRoomLoaded &&
-						(conversationScope !== 'participants' ||
-							participantsMembersLoaded)
-						? 'ready'
-						: 'loading'
+					? conversationMentionState
 					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
@@ -4285,7 +4297,13 @@ export const MessageSubmitInterfaceComponent = ({
 	// After the render that put the new people into mentionDataRef.
 	useEffect(() => {
 		mentionListenersRef.current.forEach((listener) => listener());
-	}, [audienceOptions, roomMembershipVersion, participantsMembersLoaded]);
+	}, [
+		audienceOptions,
+		roomMembershipVersion,
+		liveMentionMembershipVersion,
+		participantsMembersLoad,
+		mentionDirectoryState
+	]);
 
 	const mentionProvider = useMemo(
 		() => ({
