@@ -22,6 +22,7 @@ import { useCallKnocks } from './useCallKnocks';
 import type { CallKnockBusy } from './useCallKnocks';
 import { waitingConversations } from './waitingGuests';
 import type { WaitingConversation } from './waitingGuests';
+import { useMinuteClock } from '../../../hooks/useMinuteClock';
 
 /**
  * Starts the conversation's call, exactly as its call button does, and says
@@ -194,15 +195,18 @@ export const WaitingGuestNoticeHost = ({
 	const isCounsellor = Boolean(
 		userData && hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
-	// The feed changes with every poll; the conversations rarely do.
+	// The conversations rarely change. The feed keeps its identity between
+	// polls (#2860), so the clock is the minute: a knock leaves the two-hour
+	// window without the feed changing.
+	const now = useMinuteClock(nowMs === undefined);
 	const key = useMemo(
 		() =>
 			JSON.stringify(
 				isCounsellor && feed
-					? waitingConversations(feed, nowMs ?? Date.now())
+					? waitingConversations(feed, nowMs ?? now)
 					: []
 			),
-		[feed, isCounsellor, nowMs]
+		[feed, isCounsellor, nowMs, now]
 	);
 	const conversations = useMemo<WaitingConversation[]>(
 		() => JSON.parse(key),
