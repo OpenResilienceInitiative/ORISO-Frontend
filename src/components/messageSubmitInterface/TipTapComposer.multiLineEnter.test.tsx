@@ -20,7 +20,10 @@ import { TipTapComposer, TipTapComposerRef } from './TipTapComposer';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
 import { KeyboardShortcutsProvider } from '../../features/keyboard-shortcuts/context/KeyboardShortcutsProvider';
 import { KEYBOARD_SHORTCUTS_STORAGE_KEY } from '../../features/keyboard-shortcuts/storage/preferenceStore';
-import type { ShortcutBinding } from '../../features/keyboard-shortcuts/types';
+import type {
+	Platform,
+	ShortcutBinding
+} from '../../features/keyboard-shortcuts/types';
 
 /* #2865: a counsellor typing several lines on desktop. Shift+Enter must
    always break the line, and the send key must send the whole draft, once.
@@ -43,14 +46,14 @@ const storeSendBinding = (send: ShortcutBinding) => {
 	);
 };
 
-const renderComposer = () => {
+const renderComposer = (platform: Platform = 'windows') => {
 	const ref = createRef<TipTapComposerRef>();
 	const sent: string[] = [];
 	const onSubmitShortcut = vi.fn(() => {
 		sent.push(ref.current?.getHTML() ?? '');
 	});
 	const view = render(
-		<KeyboardShortcutsProvider platformOverride="windows">
+		<KeyboardShortcutsProvider platformOverride={platform}>
 			<TipTapComposer
 				ref={ref}
 				value=""
@@ -69,14 +72,19 @@ const renderComposer = () => {
 
 const press = (
 	target: HTMLElement,
-	init: { shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean } = {}
+	init: {
+		shiftKey?: boolean;
+		altKey?: boolean;
+		ctrlKey?: boolean;
+		metaKey?: boolean;
+	} = {}
 ) =>
 	act(() => {
 		fireEvent.keyDown(target, { key: 'Enter', code: 'Enter', ...init });
 	});
 
-const typeThreeLinesWithShiftEnter = async () => {
-	const composer = renderComposer();
+const typeThreeLinesWithShiftEnter = async (platform?: Platform) => {
+	const composer = renderComposer(platform);
 	await waitFor(() => expect(composer.editorElement()).toBeTruthy());
 	const lines = ['Zeile eins', 'Zeile zwei', 'Zeile drei'];
 	lines.forEach((line, index) => {
@@ -134,4 +142,20 @@ describe('TipTapComposer — multi-line draft (#2865)', () => {
 		expect(onSubmitShortcut).toHaveBeenCalledTimes(1);
 		expectAllLines(sent[0]);
 	});
+	it.each([
+		['Ctrl+Enter on Windows', 'windows', { ctrlKey: true }],
+		['Cmd+Enter on Mac', 'mac', { metaKey: true }]
+	] as const)(
+		'%s sends three Shift+Enter lines once, all three',
+		async (_label, platform, modifier) => {
+			storeSendBinding({ key: 'Enter', primaryModifier: true });
+			const { editorElement, onSubmitShortcut, sent } =
+				await typeThreeLinesWithShiftEnter(platform);
+
+			press(editorElement(), modifier);
+
+			expect(onSubmitShortcut).toHaveBeenCalledTimes(1);
+			expectAllLines(sent[0]);
+		}
+	);
 });
