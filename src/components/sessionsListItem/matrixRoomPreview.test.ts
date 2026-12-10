@@ -462,6 +462,25 @@ describe('preview line of the list card: glyphs, not words', () => {
 		});
 	});
 
+	it('names the advice seeker who left by their username (#2346)', () => {
+		const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'swallow_charlie_6032',
+			endedBy: 'ADVICE_SEEKER'
+		})}`;
+		const preview = getLatestMatrixRoomPreview([
+			event('m.room.message', { msgtype: 'm.text', body }, 5)
+		]);
+		const named = (key: string, values?: { name?: string }) =>
+			key === 'message.personLeftChat'
+				? `${values?.name} has left the chat`
+				: translate(key);
+		expect(toListPreviewLine(preview!, named, true)).toEqual({
+			glyphs: [],
+			text: 'swallow_charlie_6032 has left the chat'
+		});
+	});
+
 	it('words a system notice without text as the chat does', () => {
 		expect(
 			toListPreviewLine(

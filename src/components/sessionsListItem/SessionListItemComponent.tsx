@@ -171,6 +171,7 @@ import {
 	getLatestTimedMatrixRoomPreview,
 	getPreviewLastMessageType,
 	getRoomPreviewsByChannel,
+	type PreviewTranslate,
 	TimedRoomPreview,
 	toListPreviewLine,
 	toPreviewKindText
@@ -553,7 +554,7 @@ export const SessionListItemComponent = ({
 			isMatrixBackedSession
 				? toListPreviewLine(
 						matrixSessionPreview,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
 						{
 							roomLoaded:
@@ -1409,9 +1410,10 @@ export const SessionListItemComponent = ({
 				? preview.text || undefined
 				: toPreviewKindText(
 						preview.kind,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
-						preview.endedBy
+						preview.endedBy,
+						preview.username
 					);
 		};
 		const previewWhen = (preview: TimedRoomPreview | null) =>

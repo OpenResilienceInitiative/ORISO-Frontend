@@ -2299,6 +2299,7 @@
 		"systemNotification": "Notification du système",
 		"systemNotificationTitle": "Notification du système",
 		"userLeftChat": "L'utilisateur a quitté le chat",
+		"personLeftChat": "{{name}} a quitté le chat",
 		"consultantLeftChat": "La personne consultante a quitté le chat",
 		"youEndedChat": "Vous avez mis fin au chat",
 		"chatEnded": "Le chat est terminé",

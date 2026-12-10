@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	parseMessagePrefixes,
 	buildVisibleToPrefix,
+	chatEndedText,
 	chatEndedTextKey,
 	SYSTEM_NOTIFICATION_PREFIX
 } from './messageConstants';
@@ -36,6 +37,65 @@ describe('USER_LEFT_CHAT: who ended the chat (#1838)', () => {
 		'ended by %s, counsellor viewer %s -> %s',
 		(endedBy, viewerIsConsultant, key) => {
 			expect(chatEndedTextKey(endedBy, viewerIsConsultant)).toBe(key);
+		}
+	);
+});
+
+/**
+ * FE#2346 follow-up: the counsellor read "User has left the chat" although
+ * the notice names the advice seeker. The person is named by their username,
+ * like everywhere else; a mail or Matrix handle is never shown as a name.
+ */
+describe('USER_LEFT_CHAT names the advice seeker (#2346)', () => {
+	const translate = (key: string, values?: { name?: string }) =>
+		({
+			'message.personLeftChat': `${values?.name} has left the chat`,
+			'message.userLeftChat': 'User has left the chat',
+			'message.consultantLeftChat': 'Consultant has left the chat',
+			'message.youEndedChat': 'You ended the chat',
+			'message.chatEnded': 'The chat has ended'
+		})[key] ?? `?${key}`;
+
+	it.each([
+		['ADVICE_SEEKER', 'swallow_charlie_6032'],
+		[null, 'swallow_charlie_6032']
+	] as const)(
+		'a counsellor reads the username when ended by %s',
+		(endedBy, username) => {
+			expect(chatEndedText(translate, endedBy, true, username)).toBe(
+				'swallow_charlie_6032 has left the chat'
+			);
+		}
+	);
+
+	it.each([
+		['a mail login', 'lisa.simpson_at_trail.ist'],
+		['a mail address', 'lisa.simpson@trail.ist'],
+		['a Matrix id', '@swallow_charlie_6032:dev.oriso.org'],
+		['no name', ''],
+		['no username field', undefined]
+	])('keeps the role wording for %s', (_case, username) => {
+		expect(chatEndedText(translate, 'ADVICE_SEEKER', true, username)).toBe(
+			'User has left the chat'
+		);
+	});
+
+	it.each([
+		['CONSULTANT', true, 'You ended the chat'],
+		['CONSULTANT', false, 'Consultant has left the chat'],
+		['ADVICE_SEEKER', false, 'You ended the chat'],
+		[null, false, 'The chat has ended']
+	] as const)(
+		'never names the advice seeker when ended by %s, counsellor viewer %s',
+		(endedBy, viewerIsConsultant, text) => {
+			expect(
+				chatEndedText(
+					translate,
+					endedBy,
+					viewerIsConsultant,
+					'swallow_charlie_6032'
+				)
+			).toBe(text);
 		}
 	);
 });

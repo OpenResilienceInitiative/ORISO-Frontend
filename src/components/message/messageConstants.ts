@@ -1,3 +1,4 @@
+import { askerNameOf } from '../../utils/askerName';
 import {
 	FurtherCounsellingNotice,
 	parseFurtherCounsellingNotice
@@ -117,6 +118,25 @@ export const chatEndedTextKey = (
 	if (endedBy === 'ADVICE_SEEKER') return 'message.userLeftChat';
 	if (endedBy === 'CONSULTANT') return 'message.consultantLeftChat';
 	return viewerIsConsultant ? 'message.userLeftChat' : 'message.chatEnded';
+};
+
+/**
+ * The "chat ended" line in words. Where the counsellor would read the role
+ * ("User has left the chat"), the advice seeker the notice names is shown by
+ * their username instead (FE#2346: no placeholder where a person is meant).
+ * A mail or Matrix handle is not a name, so the role wording stays for it.
+ */
+export const chatEndedText = (
+	translate: (key: string, values?: { name: string }) => string,
+	endedBy: ChatEndedBy | null,
+	viewerIsConsultant: boolean,
+	username?: string | null
+): string => {
+	const key = chatEndedTextKey(endedBy, viewerIsConsultant);
+	const name = key === 'message.userLeftChat' ? askerNameOf(username) : '';
+	return name
+		? translate('message.personLeftChat', { name })
+		: translate(key);
 };
 
 /** The side chat an intro notice belongs to (`sideChatIntroPreference`). */

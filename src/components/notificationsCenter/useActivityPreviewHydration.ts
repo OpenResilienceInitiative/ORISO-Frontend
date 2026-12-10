@@ -12,7 +12,7 @@ import type { MatrixActivityPreviewLabels } from '../../utils/matrixActivityPrev
 import { useActivityPreviewCache } from './useActivityPreviewCache';
 import { useSideRoomPreviewGate, type SideRoom } from './sideRoomPreviewGate';
 import { useGroupPreviewGate } from './groupPreviewGate';
-import { chatEndedTextKey } from '../message/messageConstants';
+import { chatEndedText } from '../message/messageConstants';
 import {
 	activityEventConversation,
 	describeActivityEvent
@@ -51,15 +51,12 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 			)
 				? translate('message.userLeftChat')
 				: translate('message.consultantLeftChat'),
-			chatEndedText: (endedBy) =>
-				translate(
-					chatEndedTextKey(
-						endedBy,
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						)
-					)
+			chatEndedText: (endedBy, username) =>
+				chatEndedText(
+					translate,
+					endedBy,
+					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+					username
 				),
 			inquiryAccepted: translate(
 				'notifications.events.inquiryAccepted.text'

@@ -2273,6 +2273,7 @@
 		"systemNotification": "መፍለጢ ሲስተም",
 		"systemNotificationTitle": "መፍለጢ ሲስተም",
 		"userLeftChat": "እቲ ተጠቃሚ ካብቲ ቻት ወጺኡ",
+		"personLeftChat": "{{name}} ካብቲ ቻት ወጺኡ",
 		"consultantLeftChat": "እቲ ኣማኻሪ ካብቲ ቻት ወጺኡ",
 		"youEndedChat": "ነቲ ቻት ኣብቂዕኩሞ",
 		"chatEnded": "እቲ ቻት ተዛዚሙ",

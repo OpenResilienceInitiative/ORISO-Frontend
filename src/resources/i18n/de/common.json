@@ -2327,6 +2327,7 @@
 		"systemNotification": "Systembenachrichtigung",
 		"systemNotificationTitle": "Systembenachrichtigung",
 		"userLeftChat": "Benutzer hat den Chat verlassen",
+		"personLeftChat": "{{name}} hat den Chat verlassen",
 		"consultantLeftChat": "Berater:in hat den Chat verlassen",
 		"youEndedChat": "Sie haben den Chat beendet",
 		"chatEnded": "Der Chat wurde beendet",

@@ -11,9 +11,10 @@ import {
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
 import {
 	type ChatEndedBy,
-	chatEndedTextKey,
+	chatEndedText,
 	parseMessagePrefixes
 } from '../message/messageConstants';
+import { askerNameOf } from '../../utils/askerName';
 import {
 	isVoiceMessageFileName,
 	voiceDurationMsFromFileName
@@ -55,7 +56,15 @@ export interface MatrixRoomPreview {
 	durationMs?: number;
 	/** USER_LEFT_CHAT only: who ended the chat, when the event says so. */
 	endedBy?: ChatEndedBy | null;
+	/** USER_LEFT_CHAT only: the advice seeker's username, when it is a name (#2346). */
+	username?: string;
 }
+
+/** The list's translate: a fallback text, or the values of a named line. */
+export type PreviewTranslate = (
+	key: string,
+	option?: string | { name: string }
+) => string;
 
 /** A glyph that stands in for a word on the list card's preview line. */
 export type ListPreviewGlyph = 'thread' | 'voice';
@@ -85,12 +94,13 @@ export const formatVoiceDuration = (durationMs: number): string => {
  */
 export const toPreviewKindText = (
 	kind: MatrixRoomPreviewKind,
-	translate: (key: string, fallback?: string) => string,
+	translate: PreviewTranslate,
 	isConsultant: boolean,
-	endedBy: ChatEndedBy | null = null
+	endedBy: ChatEndedBy | null = null,
+	username?: string
 ): string => {
 	if (kind === 'user_left_chat') {
-		return translate(chatEndedTextKey(endedBy, isConsultant));
+		return chatEndedText(translate, endedBy, isConsultant, username);
 	}
 	if (kind === 'system_notification') {
 		return translate('message.systemNotificationTitle');
@@ -110,7 +120,7 @@ export const toPreviewKindText = (
  */
 export const toListPreviewLine = (
 	preview: MatrixRoomPreview | null,
-	translate: (key: string, fallback?: string) => string,
+	translate: PreviewTranslate,
 	isConsultant = false,
 	{ roomLoaded = true }: { roomLoaded?: boolean } = {}
 ): ListPreviewLine => {
@@ -143,7 +153,8 @@ export const toListPreviewLine = (
 			preview.kind,
 			translate,
 			isConsultant,
-			preview.endedBy
+			preview.endedBy,
+			preview.username
 		);
 	}
 	if (preview.channel === 'supervision') {
@@ -315,11 +326,17 @@ const toKindPreview = (
 			}
 			const systemNotice = getSystemNotificationPreview(body);
 			if (systemNotice === 'user_left_chat') {
-				const endedBy =
-					parseMessagePrefixes(body).systemNotificationEndedBy;
-				return endedBy
-					? { kind: systemNotice, text: null, endedBy }
-					: { kind: systemNotice, text: null };
+				const parsed = parseMessagePrefixes(body);
+				const endedBy = parsed.systemNotificationEndedBy;
+				const username = askerNameOf(
+					parsed.systemNotificationUsername
+				);
+				return {
+					kind: systemNotice,
+					text: null,
+					...(endedBy ? { endedBy } : {}),
+					...(username ? { username } : {})
+				};
 			}
 			if (systemNotice) {
 				return { kind: systemNotice, text: null };

@@ -126,7 +126,7 @@ import { ReactComponent as PersonCircleIcon } from '../../resources/img/icons/pe
 import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/timeline-shield-person.svg';
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
-	chatEndedTextKey,
+	chatEndedText,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT,
@@ -1391,11 +1391,11 @@ export const MessageItemComponent = ({
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = translate(
-		chatEndedTextKey(
-			parsedMessage.systemNotificationEndedBy,
-			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		)
+	const userLeftChatEventText = chatEndedText(
+		translate,
+		parsedMessage.systemNotificationEndedBy,
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		parsedMessage.systemNotificationUsername
 	);
 	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
 	   in the reader's language, and then drawn by the generic chrome. */

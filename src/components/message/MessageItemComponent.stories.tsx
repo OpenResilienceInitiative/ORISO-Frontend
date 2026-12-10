@@ -686,6 +686,40 @@ export const SystemNotification: Story = {
 	}
 };
 
+/**
+ * FE#2346 follow-up: the counsellor reads who left, by the username the
+ * notice carries (`swallow_charlie_6032`), not "Benutzer hat den Chat
+ * verlassen". A mail or Matrix handle keeps the role wording (unit tests).
+ */
+export const AdviceSeekerLeftChat: Story = {
+	name: 'Advice seeker left the chat (named by username)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: 'system',
+			displayName: 'system',
+			username: 'system',
+			message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+				type: 'USER_LEFT_CHAT',
+				username: 'swallow_charlie_6032',
+				endedBy: 'ADVICE_SEEKER'
+			})}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(/swallow_charlie_6032/)
+		).toBeVisible();
+		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
+	}
+};
+
 export const CaseHandoverGranted: Story = {
 	name: 'Case handover granted (system card)',
 	parameters: {

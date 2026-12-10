@@ -23,8 +23,11 @@ export type MatrixActivityPreviewLabels = {
 	video: string;
 	notice: string;
 	userLeftChat: string;
-	/** USER_LEFT_CHAT worded by who ended it (#1838); else `userLeftChat`. */
-	chatEndedText?: (endedBy: ChatEndedBy | null) => string;
+	/**
+	 * USER_LEFT_CHAT worded by who ended it (#1838) and naming the advice
+	 * seeker the notice carries (#2346); else `userLeftChat`.
+	 */
+	chatEndedText?: (endedBy: ChatEndedBy | null, username?: string) => string;
 	/** Notices whose stored text is frozen in the session's language (#1844). */
 	inquiryAccepted?: string;
 	caseHandoverTakenOver?: string;
@@ -157,7 +160,8 @@ export const buildMatrixActivityTextPreview = (
 		return (
 			(systemNotice === 'user_left_chat'
 				? labels?.chatEndedText?.(
-						parseMessagePrefixes(rawBody).systemNotificationEndedBy
+						parseMessagePrefixes(rawBody).systemNotificationEndedBy,
+						parseMessagePrefixes(rawBody).systemNotificationUsername
 					) || labels?.userLeftChat
 				: (systemNotice === 'inquiry_accepted' &&
 						labels?.inquiryAccepted) ||
