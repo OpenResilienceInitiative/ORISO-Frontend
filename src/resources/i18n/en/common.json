@@ -5119,9 +5119,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Supervision reason"
-			},
 			"startChat": {
 				"title": "Start chat",
 				"hint": "Use the message field at the bottom to send the first supervision message."
@@ -6566,6 +6563,14 @@
 					"description": "You can also move the appointment there."
 				}
 			}
+		},
+		"reason": {
+			"label": "Reason",
+			"standing": "Standard supervision (set up by the counselling agency)",
+			"peerSupport": "Peer support",
+			"clinicalOversight": "Clinical supervision",
+			"safeguardingU25": "U25 safeguarding (four-eyes principle)",
+			"training": "Training"
 		}
 	},
 	"teamDiscussion": {

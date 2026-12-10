@@ -5124,9 +5124,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "ምኽንያት ምክትታል"
-			},
 			"startChat": {
 				"title": "ቻት ጀምር",
 				"hint": "ናይ መጀመርታ መልእኽቲ ምክትታል ንምስዳድ ኣብ ታሕቲ ዘሎ ናይ መልእኽቲ ቦታ ተጠቐሙ።"
@@ -6590,6 +6587,14 @@
 					"description": "ኣብኡ እቲ ቆጸራ ክትቕይሮ እውን ትኽእል።"
 				}
 			}
+		},
+		"reason": {
+			"label": "ምኽንያት",
+			"standing": "ልሙድ ሱፐርቪዥን (ብማእከል ምኽሪ ዝተዳለወ)",
+			"peerSupport": "ደገፍ መዛኑ",
+			"clinicalOversight": "ሞያዊ ሱፐርቪዥን",
+			"safeguardingU25": "ሓለዋ U25 (መትከል ኣርባዕተ ኣዒንቲ)",
+			"training": "ስልጠና"
 		}
 	},
 	"teamDiscussion": {

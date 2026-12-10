@@ -5150,9 +5150,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Süpervizyon nedeni"
-			},
 			"startChat": {
 				"title": "Sohbeti başlat",
 				"hint": "İlk süpervizyon mesajını göndermek için aşağıdaki mesaj alanını kullanın."
@@ -6616,6 +6613,14 @@
 					"description": "Randevuyu orada da taşıyabilirsiniz."
 				}
 			}
+		},
+		"reason": {
+			"label": "Gerekçe",
+			"standing": "Standart süpervizyon (danışma merkezi tarafından ayarlandı)",
+			"peerSupport": "Akran desteği",
+			"clinicalOversight": "Mesleki süpervizyon",
+			"safeguardingU25": "U25 koruma (dört göz ilkesi)",
+			"training": "Eğitim"
 		}
 	},
 	"teamDiscussion": {
