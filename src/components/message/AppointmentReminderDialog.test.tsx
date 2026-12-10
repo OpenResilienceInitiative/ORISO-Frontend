@@ -137,9 +137,10 @@ describe('stepLead', () => {
 
 describe('appointmentReminderApi (device store until the backend exists)', () => {
 	it('saves, reads and removes a reminder', async () => {
+		// ADR-042 §5: an ended appointment's reminder is gone, so a future one.
 		const reminder = {
 			appointmentKey: 'x',
-			start: start.toISOString(),
+			start: new Date(Date.now() + 24 * 3600_000).toISOString(),
 			leadMinutes: 15,
 			channels: ['push' as const]
 		};

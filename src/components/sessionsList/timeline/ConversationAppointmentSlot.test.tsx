@@ -51,7 +51,9 @@ const { getAppointments, onAction, claimNotice, sendNotice } = vi.hoisted(
 );
 vi.mock('../../../api/apiSessionAppointments', () => ({
 	apiGetSessionAppointments: getAppointments,
-	apiClaimSessionAppointmentExpiryNotice: claimNotice
+	apiClaimSessionAppointmentExpiryNotice: claimNotice,
+	// ADR-042 §5: the history line has its own tests.
+	apiGetSessionAppointmentSummary: () => Promise.reject(new Error('NO_MATCH'))
 }));
 vi.mock('./useAppointmentNotice', () => ({
 	useAppointmentNotice: () => sendNotice

@@ -272,6 +272,58 @@ describe('MatrixLiveEventBridge initialize / timeline binding', () => {
 		);
 	});
 
+	// #2860: a call room's identity, reaction and ring events reloaded the open
+	// chat, the session list and the notification feed on every arrival.
+	it('does not report events of a dedicated call room as messages', () => {
+		bridge.initialize(client as any);
+		const callback = vi.fn();
+		bridge.on('directMessage', callback);
+		const callRoom = {
+			roomId: '!call:matrix.example.org',
+			currentState: {
+				getStateEvents: (type: string, stateKey: string) =>
+					type === 'org.oriso.call.binding' && stateKey === ''
+						? { getContent: () => ({ call_id: 'call-1' }) }
+						: null
+			}
+		};
+		const encrypted = makeEvent({ type: 'm.room.encrypted' });
+
+		client.emit('Room.timeline', encrypted, callRoom, false);
+		encrypted.emitDecrypted({
+			type: 'm.reaction',
+			content: {}
+		});
+		client.emit(
+			'Room.timeline',
+			makeEvent({ content: { msgtype: 'm.text', body: 'x' } }),
+			callRoom,
+			false
+		);
+
+		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it('still reports encrypted events of a conversation room', () => {
+		bridge.initialize(client as any);
+		const callback = vi.fn();
+		bridge.on('directMessage', callback);
+		const chatRoom = {
+			roomId: ROOM_ID,
+			currentState: { getStateEvents: () => null }
+		};
+
+		client.emit(
+			'Room.timeline',
+			makeEvent({ type: 'm.room.encrypted' }),
+			chatRoom,
+			false
+		);
+
+		expect(callback).toHaveBeenCalledTimes(1);
+		expect(callback.mock.calls[0][0]).toMatchObject({ roomId: ROOM_ID });
+	});
+
 	it('refreshes metadata only once when an encrypted message decrypts later', () => {
 		bridge.initialize(client as any);
 		const callback = vi.fn();

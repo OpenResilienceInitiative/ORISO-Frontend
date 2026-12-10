@@ -744,7 +744,10 @@ export const createFakeRestBackend = ({
 		addedDate: new Date(now()).toISOString(),
 		// ADR-008: one side room per case, whoever supervises it.
 		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-		notes
+		notes,
+		// UserService decodes a free-text note into `justification` too
+		// (SessionSupervisorController: notes = justification = decoded text).
+		justification: notes
 	});
 
 	/**

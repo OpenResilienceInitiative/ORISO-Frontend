@@ -338,6 +338,51 @@ describe('NotificationsProvider real-time refresh (#473)', () => {
 		}
 	});
 
+	it('signals the handed-over session once when a new case.handover.granted arrives (#2934)', async () => {
+		const granted = (id: number, sourceSessionId: number) => ({
+			...feedItem(id, '2026-12-10T12:00:00Z'),
+			eventType: 'case.handover.granted',
+			sourceSessionId
+		});
+		apiGetEventNotifications.mockResolvedValue({
+			items: [granted(1, 4)],
+			unreadCount: 1
+		});
+		const signals = vi.fn();
+		messageEventEmitter.on(signals);
+		try {
+			render(
+				<NotificationsProvider>
+					<PaginationProbe />
+				</NotificationsProvider>
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId('ids').textContent).toBe('1')
+			);
+			// An old handover in the first feed does not reload anything.
+			expect(signals).not.toHaveBeenCalled();
+			apiGetEventNotifications.mockResolvedValue({
+				items: [granted(2, 7), granted(1, 4)],
+				unreadCount: 2
+			});
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() =>
+				expect(signals).toHaveBeenCalledWith({
+					changedSessionId: 7,
+					source: 'notification-feed'
+				})
+			);
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() =>
+				expect(apiGetEventNotifications).toHaveBeenCalledTimes(3)
+			);
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			expect(signals).toHaveBeenCalledTimes(1);
+		} finally {
+			messageEventEmitter.off(signals);
+		}
+	});
+
 	it('reconciles denied enquiry history on initial load and a new denial once without replaying notification banners', async () => {
 		const AnnouncementCount = () => (
 			<output data-testid="denied-banner-count">

@@ -927,10 +927,6 @@
 	"src/components/directInvitation/NewLinkRequestNotice.tsx": {
 		"jsx-a11y(prefer-tag-over-role)": 1
 	},
-	"src/components/directInvitation/ValidityStepper.tsx": {
-		"jsx-a11y(prefer-tag-over-role)": 1,
-		"react(refs)": 1
-	},
 	"src/components/directInvitation/directInvitationSettings.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 4,
 		"anti-slop(no-runtime-typeof)": 1
@@ -1791,6 +1787,10 @@
 		"react(refs)": 2,
 		"react(set-state-in-effect)": 1
 	},
+	"src/components/optionStepper/OptionStepper.tsx": {
+		"jsx-a11y(prefer-tag-over-role)": 1,
+		"react(refs)": 1
+	},
 	"src/components/orbitalTrails/OrbitalTrails.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
@@ -2538,9 +2538,6 @@
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 3
 	},
-	"src/components/sessionsListItem/enquiryWaitingTime.ts": {
-		"react(set-state-in-effect)": 1
-	},
 	"src/components/sessionsListItem/matrixRoomPreview.ts": {
 		"anti-slop(no-array-filter-map)": 1,
 		"anti-slop(no-conditional-empty-object-spread)": 1,
@@ -2990,6 +2987,9 @@
 	"src/hooks/useMatrixSessionPreview.ts": {
 		"anti-slop(no-chained-type-assertions)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
+		"react(set-state-in-effect)": 1
+	},
+	"src/hooks/useMinuteClock.ts": {
 		"react(set-state-in-effect)": 1
 	},
 	"src/hooks/useNotificationPermission.ts": {

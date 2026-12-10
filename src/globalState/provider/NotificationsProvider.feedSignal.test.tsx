@@ -12,7 +12,7 @@
  * @vitest-environment oriso-jsdom
  */
 
-import React from 'react';
+import React, { useContext } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import {
 	afterEach,
@@ -22,7 +22,10 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { NotificationsProvider } from './NotificationsProvider';
+import {
+	NotificationsContext,
+	NotificationsProvider
+} from './NotificationsProvider';
 import { matrixLiveEventBridge } from '../../services/matrixLiveEventBridge';
 import { bindFeedUpdateSignal } from '../../services/feedUpdateSignalBridge';
 import { displayFilterStore } from '../../utils/displayFilter/store';
@@ -177,6 +180,58 @@ describe('NotificationsProvider × Matrix feed-update signal (P2)', () => {
 		await advanceTimers(500);
 
 		expect(apiGetEventNotifications.mock.calls.length).toBe(afterMount + 1);
+	});
+
+	// #2860: a refresh that brings the same rows keeps the feed and the
+	// context value, so consumers (the whole app shell) skip the render.
+	it('keeps the feed and does not re-render consumers when a refresh brings the same rows', async () => {
+		apiGetEventNotifications.mockImplementation(() =>
+			Promise.resolve({
+				items: [
+					{
+						id: 1,
+						eventType: 'message.new',
+						category: 'message',
+						title: '',
+						text: '',
+						createdAt: '2026-12-08T10:00:00Z',
+						readAt: null
+					}
+				],
+				unreadCount: 1
+			})
+		);
+		const seen: { feed: unknown; renders: number } = {
+			feed: null,
+			renders: 0
+		};
+		const Consumer = () => {
+			const context = useContext(NotificationsContext);
+			seen.feed = context?.notificationFeed;
+			seen.renders += 1;
+			return null;
+		};
+		render(
+			<NotificationsProvider>
+				<Consumer />
+			</NotificationsProvider>
+		);
+		await waitFor(() =>
+			expect((seen.feed as unknown[] | undefined)?.length ?? 0).toBe(1)
+		);
+		await advanceTimers(1000);
+		const feedBefore = seen.feed;
+		const rendersBefore = seen.renders;
+		const callsBefore = apiGetEventNotifications.mock.calls.length;
+
+		emitSignal();
+		await advanceTimers(1000);
+
+		expect(apiGetEventNotifications.mock.calls.length).toBeGreaterThan(
+			callsBefore
+		);
+		expect(seen.feed).toBe(feedBefore);
+		expect(seen.renders).toBe(rendersBefore);
 	});
 
 	it('does not refresh on an unrelated to-device message', async () => {

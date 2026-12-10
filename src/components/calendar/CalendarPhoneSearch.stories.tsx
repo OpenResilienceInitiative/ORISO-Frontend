@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CalendarPhoneSearch } from './CalendarPhoneSearch';
 import {
 	COLLEAGUE_ENTRIES,
@@ -161,9 +161,22 @@ export const PeopleColleaguesOnly: Story = {
 		await expect(
 			canvas.queryByRole('button', { name: 'mutige_eule' })
 		).toBeNull();
+		const kaya = canvas.getByRole('button', { name: 'A. Kaya' });
+		await expect(kaya).toBeTruthy();
+		// US#1849: the owl A. Kaya picked, E. Demir's initials on the
+		// counsellor circle, not an advice seeker's tone.
+		await waitFor(() =>
+			expect(
+				kaya.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
 		await expect(
-			canvas.getByRole('button', { name: 'A. Kaya' })
-		).toBeTruthy();
+			canvas
+				.getByRole('button', { name: 'E. Demir' })
+				.querySelector('.calPhoneSearch__avatar')?.className
+		).toContain('calAvatar--counsellor');
 	}
 };
 
