@@ -58,6 +58,7 @@ import {
 import './authenticatedApp.styles';
 import './navigation.styles';
 import { requestPermissions } from '../../utils/notificationHelpers';
+import { pruneEndedAppointmentReminders } from '../../api/appointmentReminder';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { useAuthenticatedChatRecovery } from '../../hooks/useAuthenticatedChatRecovery';
 import { usePendingGroupChatJoin } from '../../hooks/usePendingGroupChatJoin';
@@ -133,6 +134,10 @@ export const AuthenticatedApp = ({
 			!isAccountSetupPending(userData) &&
 			!userData.temporaryAccount
 	);
+	// ADR-042 §5: reminders of appointments that have ended leave the device.
+	useEffect(() => {
+		pruneEndedAppointmentReminders();
+	}, []);
 	const mounted = useRef(true);
 	const [mountedSession] = useState(getAppSessionScope);
 	const [peerExitPath, setPeerExitPath] = useState<string | null>(null);

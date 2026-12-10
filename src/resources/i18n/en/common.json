@@ -557,6 +557,7 @@
 	"chatFlyout": {
 		"archive": "Archive",
 		"archiveDescription": "Notifications are off for archived chats. The chat will be deleted in 12 months.",
+		"archiveLiveChatDescription": "The live chat also ends for the guest. It stays readable in the archive and is deleted after 48 hours at the latest.",
 		"askerProfil": "Advice seeker profile",
 		"dataProtection": "Data protection",
 		"dearchive": "Dearchive",
@@ -2897,6 +2898,7 @@
 			"preview": {
 				"authors": "People in this preview",
 				"unavailable": "The conversation preview is not available yet — open the chat to read it.",
+				"loading": "Loading the conversation …",
 				"empty": "No messages in this conversation yet.",
 				"image": "Image",
 				"file": "File",
@@ -9432,7 +9434,15 @@
 			},
 			"createCircle": "Create conversation circle"
 		},
-		"appointmentChanged": "Appointment changed"
+		"appointmentChanged": "Appointment changed",
+		"retention": {
+			"notice": "Older appointments are deleted for data protection reasons."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Last appointment on {{date}}",
+			"count_one": "{{count}} appointment",
+			"count_other": "{{count}} appointments"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Guest account",
