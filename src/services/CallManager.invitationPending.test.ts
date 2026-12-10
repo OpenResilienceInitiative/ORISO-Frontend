@@ -10,6 +10,7 @@ import {
 import { callManager, type CallData } from './CallManager';
 import { setMatrixClientServiceRef } from './matrixClientRegistry';
 import { callLifecycleTracker } from './callLifecycleTracker';
+import i18n from 'i18next';
 
 const SOURCE = '!conversation:oriso.example';
 const ROOM = '!call:oriso.example';
@@ -267,6 +268,180 @@ describe('outgoing call: invitation pending', () => {
 			expect(callManager.getCurrentCall()).toBeNull();
 			expect(notify).toHaveBeenCalledTimes(1);
 		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	/*
+	 * Dev, 10 Dec 2026 (#2882): right after a page load the box opened with
+	 * "Verbindet…" while the client was still warming up, and the card was
+	 * written only at 37.5 s. The 30 s limit had already ended the start, so
+	 * nobody rang. Waiting for the client has its own cap; the limit counts
+	 * from a client that can write the card.
+	 */
+	const warmUpAfterTheBoxOpens = (ms: number) => {
+		let warmUntil = 0;
+		const warming = vi
+			.spyOn(callLifecycleTracker, 'isWarmingUp')
+			.mockImplementation(() => Date.now() < warmUntil);
+		const stop = callManager.subscribe((call) => {
+			if (call?.invitationPending && warmUntil === 0)
+				warmUntil = Date.now() + ms;
+		});
+		return () => {
+			stop();
+			warming.mockRestore();
+		};
+	};
+
+	it('still rings when the client warms up for longer than the start limit', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const stop = warmUpAfterTheBoxOpens(35_000);
+		try {
+			const notify = vi.fn();
+			const started = callManager.startCall(SOURCE, true, true, {
+				notify
+			});
+			await vi.waitFor(() =>
+				expect(callManager.getCurrentCall()?.invitationPending).toBe(
+					true
+				)
+			);
+
+			await vi.advanceTimersByTimeAsync(34_000);
+			// Still "Verbindet…": no card yet, and the start is not given up.
+			expect(callManager.getCurrentCall()?.invitationPending).toBe(true);
+			expect(sendMessage).not.toHaveBeenCalled();
+
+			await vi.advanceTimersByTimeAsync(1_500);
+			await invitationSent();
+			resolveInvite({ event_id: '$invite' });
+			await expect(started).resolves.toBe(true);
+
+			expect(callManager.getCurrentCall()?.invitationPending).toBe(false);
+			expect(notify).not.toHaveBeenCalled();
+		} finally {
+			stop();
+			vi.useRealTimers();
+		}
+	});
+
+	it('gives up on a card that never settles once the client is ready', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const stop = warmUpAfterTheBoxOpens(10_000);
+		let resolveCard: (response: { event_id: string }) => void = () =>
+			undefined;
+		sendMessage.mockReturnValue(
+			new Promise((resolve) => {
+				resolveCard = resolve;
+			})
+		);
+		const notify = vi.fn();
+		const started = callManager.startCall(SOURCE, true, true, { notify });
+		let callId: string | undefined;
+		try {
+			await vi.waitFor(() =>
+				expect(callManager.getCurrentCall()?.invitationPending).toBe(
+					true
+				)
+			);
+			callId = callManager.getCurrentCall()?.callId;
+
+			await vi.advanceTimersByTimeAsync(10_500);
+			await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+			await vi.advanceTimersByTimeAsync(29_000);
+			expect(callManager.getCurrentCall()).not.toBeNull();
+
+			await vi.advanceTimersByTimeAsync(1_500);
+			expect(callManager.getCurrentCall()).toBeNull();
+			expect(notify).toHaveBeenCalledTimes(1);
+		} finally {
+			// Settle the card so the start ends and leaves nothing behind.
+			resolveCard({ event_id: '$call-root' });
+			await expect(started).resolves.toBe(false);
+			callLifecycleTracker.finish(callId ?? '');
+			stop();
+			vi.useRealTimers();
+		}
+	});
+
+	/*
+	 * The wait has its own cap. A client that is still not ready after it
+	 * ends the start with the translated "unknown error", not the
+	 * error's English text (review of #2954).
+	 */
+	it('ends a start whose client never gets ready with a translated notice', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const stop = warmUpAfterTheBoxOpens(60_000);
+		const t = vi.spyOn(i18n, 't');
+		try {
+			const notify = vi.fn();
+			const started = callManager.startCall(SOURCE, true, true, {
+				notify
+			});
+			await vi.waitFor(() =>
+				expect(callManager.getCurrentCall()?.invitationPending).toBe(
+					true
+				)
+			);
+
+			await vi.advanceTimersByTimeAsync(46_000);
+			await expect(started).resolves.toBe(false);
+
+			expect(callManager.getCurrentCall()).toBeNull();
+			expect(sendMessage).not.toHaveBeenCalled();
+			expect(notify).toHaveBeenCalledTimes(1);
+			// Not the error's English text (review of #2954).
+			expect(t).toHaveBeenCalledWith('calls.error.unknown');
+			expect(t).toHaveBeenCalledWith(
+				'calls.error.startFailed',
+				expect.anything()
+			);
+			expect(t).not.toHaveBeenCalledWith('calls.error.startFailed', {
+				message: 'Matrix client unavailable for call timeline'
+			});
+		} finally {
+			t.mockRestore();
+			stop();
+			vi.useRealTimers();
+		}
+	});
+
+	/*
+	 * Another account signs in while the box waits for the client: the
+	 * start gives up its room, and the box must close too, or it shows
+	 * "Verbindet…" for a call nobody will ever start (review of #2954).
+	 */
+	it('closes the box when the account changes during the warm-up', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const stop = warmUpAfterTheBoxOpens(35_000);
+		try {
+			const notify = vi.fn();
+			const started = callManager.startCall(SOURCE, true, true, {
+				notify
+			});
+			await vi.waitFor(() =>
+				expect(callManager.getCurrentCall()?.invitationPending).toBe(
+					true
+				)
+			);
+
+			setMatrixClientServiceRef({
+				getClient: () => ({
+					getUserId: () => '@someone-else:oriso.example',
+					getRoom: () => null
+				})
+			} as never);
+			await vi.advanceTimersByTimeAsync(500);
+			await expect(started).resolves.toBe(false);
+
+			expect(callManager.getCurrentCall()).toBeNull();
+			expect(published[published.length - 1]).toBeNull();
+			expect(sendMessage).not.toHaveBeenCalled();
+			// Not the new account's failure to hear about.
+			expect(notify).not.toHaveBeenCalled();
+		} finally {
+			stop();
 			vi.useRealTimers();
 		}
 	});
