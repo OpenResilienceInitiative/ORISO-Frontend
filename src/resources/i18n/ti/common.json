@@ -8072,7 +8072,32 @@
 			"previous": "ዝሓለፈ ሰብ",
 			"next": "ዝቕጽል ሰብ",
 			"participants": "ተሳተፍቲ",
-			"participantsWaiting": "ተሳተፍቲ – ዝጽበዩ: {{count}}"
+			"participantsWaiting": "ተሳተፍቲ – ዝጽበዩ: {{count}}",
+			"mute": "ድምጺ ኣጥፍእ",
+			"declineArea": "ኣይትቕበል",
+			"messageLabel": "መልእኽቲ (ኣማራጺ)",
+			"messagePlaceholder": "ሕጂ ክዛረብ ኣይክእልን",
+			"messageHint": "ከም ልሙድ መልእኽቲ ናብ ቻት ይኸይድ።",
+			"quietLabel": "ምርባሽ ከልክል",
+			"quietHint": "እዚ ሰብ ክሳብ ሽዑ ደጊሙ ክኳሕኩሕ ኣይክእልን።",
+			"quietOff": "ጠፊኡ",
+			"quietMinutes_one": "{{count}} ደቒቕ",
+			"quietMinutes_other": "{{count}} ደቓይቕ",
+			"quietToday": "ሎሚ ደጊም ኣይኮነን",
+			"quietLess": "ሓጺር",
+			"quietMore": "ነዊሕ",
+			"quietCustom": "ደቓይቕ ኣእቱ",
+			"declineConfirm": "ኣይትቕበል",
+			"declineAreaGone": "ኣብዚ ሕጂ መልእኽቲ ክልአኽ ኣይከኣልን።",
+			"declineMessageDropped": "ተነጺጉ – ሕጂ መልእኽቲ ኣይተኻእለን፡ ኣይተላእከን ድማ።",
+			"declineMessageFailed": "ተነጺጉ – ግን እቲ መልእኽቲ ክበጽሕ ኣይከኣለን።",
+			"declineAlreadySettled": "እዚ ሕቶ ድሮ ተፈጺሙ ነይሩ – እቲ መልእኽቲ ኣይተላእከን።",
+			"declineCancel": "ሰርዝ",
+			"blockedUntil": "ክሳብ {{time}} ድምጺ የብሉን",
+			"blockChip": "ምኹሕኳሕ ክሳብ {{time}} ተኸልኪሉ",
+			"lift": "ኣልዕል",
+			"quietHintSilent": "ክሳብ ሽዑ ናይዚ ሰብ ምኹሕኳሕ ብዘይ ድምጺ ይመጽእ።",
+			"emergency": "ናይ ህጹጽ ቁጽርታት ምስኡ ስደድ"
 		},
 		"admission": {
 			"label": "ቅድም ኳሕኳሕ",
@@ -8355,9 +8380,15 @@
 		"declined": {
 			"title": "ሕጂ ኣይከኣልን",
 			"descriptionCall": "ኣማኻሪኹም ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ ወይ መልእኽቲ ጸሓፉ።",
+			"descriptionCallMessage": "ኣማኻሪኹም ሕጂ ክዛረብ ኣይክእልን።",
 			"descriptionGroup": "መራሒ ጉጅለ ሕጂ ከእትወኩም ኣይክእልን። ደሓር እንደገና ፈትኑ።"
 		},
 		"knockAgain": "እንደገና ኳሕኳሕ በል",
+		"leaveMessage": "መልእኽቲ ግደፉ",
+		"blocked": {
+			"title": "ኣማኻሪኹም ክሳብ {{time}} ኣይርከብን እዩ",
+			"description": "መልእኽቲ ክትገድፉ ትኽእሉ ኢኹም።"
+		},
 		"devices": {
 			"camera": "ካሜራ",
 			"microphone": "ማይክሮፎን",
@@ -8376,7 +8407,9 @@
 			"done": "ተዛዚሙ",
 			"retry": "እንደገና ፈትሹ",
 			"knocking": "ሕቶ ተላኢኹ፣ በጃኹም ተጸበዩ …"
-		}
+		},
+		"keepAccountReason": "መልእኽቲ ክትገድፉ እትኽእሉ ብሕሳብ ጥራይ እዩ – ደሓር ነቲ መልሲ ክተንብቡ ዝኽእሉ ብኡ ጥራይ እዩ።",
+		"leaveMessageInstead": "ኣብ ክንዲኡ መልእኽቲ ግደፉ"
 	},
 	"furtherCounselling": {
 		"menu": {

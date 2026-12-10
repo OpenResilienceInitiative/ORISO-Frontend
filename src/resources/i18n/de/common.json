@@ -8088,7 +8088,32 @@
 			"previous": "Vorherige Person",
 			"next": "Nächste Person",
 			"participants": "Teilnehmende",
-			"participantsWaiting": "Teilnehmende – wartend: {{count}}"
+			"participantsWaiting": "Teilnehmende – wartend: {{count}}",
+			"mute": "Ton aus",
+			"declineArea": "Ablehnen",
+			"messageLabel": "Nachricht (optional)",
+			"messagePlaceholder": "Kann gerade nicht",
+			"messageHint": "Geht als normale Nachricht in den Chat.",
+			"quietLabel": "Störungen verhindern",
+			"quietHint": "So lange kann diese Person nicht erneut anklopfen.",
+			"quietOff": "Aus",
+			"quietMinutes_one": "{{count}} Min.",
+			"quietMinutes_other": "{{count}} Min.",
+			"quietToday": "Heute nicht mehr",
+			"quietLess": "Kürzer",
+			"quietMore": "Länger",
+			"quietCustom": "Minuten eingeben",
+			"declineConfirm": "Ablehnen",
+			"declineAreaGone": "Eine Nachricht ist hier gerade nicht mehr möglich.",
+			"declineMessageDropped": "Abgelehnt – eine Nachricht war gerade nicht möglich und wurde nicht gesendet.",
+			"declineMessageFailed": "Abgelehnt – die Nachricht konnte aber nicht zugestellt werden.",
+			"declineAlreadySettled": "Die Anfrage war schon erledigt – die Nachricht wurde nicht gesendet.",
+			"declineCancel": "Abbrechen",
+			"blockedUntil": "stumm bis {{time}}",
+			"blockChip": "Anklopfen gesperrt bis {{time}}",
+			"lift": "Aufheben",
+			"quietHintSilent": "So lange klopft diese Person nur ohne Ton an.",
+			"emergency": "Notfallhinweis mitschicken"
 		},
 		"admission": {
 			"label": "Anklopfen",
@@ -8371,9 +8396,15 @@
 		"declined": {
 			"title": "Gerade geht es nicht",
 			"descriptionCall": "Ihre Beratung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal oder schreiben Sie eine Nachricht.",
+			"descriptionCallMessage": "Ihre Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal."
 		},
 		"knockAgain": "Erneut anklopfen",
+		"leaveMessage": "Nachricht hinterlassen",
+		"blocked": {
+			"title": "Ihre Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Sie können ihr eine Nachricht hinterlassen."
+		},
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",
@@ -8395,7 +8426,9 @@
 			"retry": "Erneut prüfen",
 			"knocking": "Anfrage gesendet, bitte warten …",
 			"notApplied": "Ihre Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfen Sie beide im Anruf."
-		}
+		},
+		"keepAccountReason": "Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort.",
+		"leaveMessageInstead": "Stattdessen Nachricht hinterlassen"
 	},
 	"furtherCounselling": {
 		"menu": {

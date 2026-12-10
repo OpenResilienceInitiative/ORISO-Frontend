@@ -8098,7 +8098,32 @@
 			"previous": "Önceki kişi",
 			"next": "Sonraki kişi",
 			"participants": "Katılımcılar",
-			"participantsWaiting": "Katılımcılar – bekleyen: {{count}}"
+			"participantsWaiting": "Katılımcılar – bekleyen: {{count}}",
+			"mute": "Sesi kapat",
+			"declineArea": "Reddet",
+			"messageLabel": "Mesaj (isteğe bağlı)",
+			"messagePlaceholder": "Şu anda konuşamıyorum",
+			"messageHint": "Sohbete normal bir mesaj olarak gider.",
+			"quietLabel": "Rahatsız edilmeyi önle",
+			"quietHint": "Bu kişi o zamana kadar yeniden kapıyı çalamaz.",
+			"quietOff": "Kapalı",
+			"quietMinutes_one": "{{count}} dk.",
+			"quietMinutes_other": "{{count}} dk.",
+			"quietToday": "Bugün artık değil",
+			"quietLess": "Daha kısa",
+			"quietMore": "Daha uzun",
+			"quietCustom": "Dakika girin",
+			"declineConfirm": "Reddet",
+			"declineAreaGone": "Şu anda burada mesaj artık mümkün değil.",
+			"declineMessageDropped": "Reddedildi – şu anda mesaj mümkün değildi ve gönderilmedi.",
+			"declineMessageFailed": "Reddedildi – ancak mesaj iletilemedi.",
+			"declineAlreadySettled": "Bu istek zaten sonuçlanmıştı – mesaj gönderilmedi.",
+			"declineCancel": "İptal",
+			"blockedUntil": "{{time}} saatine kadar sessiz",
+			"blockChip": "Kapı çalma {{time}} saatine kadar engelli",
+			"lift": "Kaldır",
+			"quietHintSilent": "O zamana kadar bu kişinin kapı çalması sessiz gelir.",
+			"emergency": "Acil durum numaralarını da gönder"
 		},
 		"admission": {
 			"label": "Önce kapıyı çal",
@@ -8381,9 +8406,15 @@
 		"declined": {
 			"title": "Şu anda olmuyor",
 			"descriptionCall": "Danışmanınız sizi şu anda içeri alamıyor. Daha sonra tekrar deneyin veya bir mesaj yazın.",
+			"descriptionCallMessage": "Danışmanınız şu anda konuşamıyor.",
 			"descriptionGroup": "Grup yöneticisi sizi şu anda içeri alamıyor. Daha sonra tekrar deneyin."
 		},
 		"knockAgain": "Tekrar kapıyı çal",
+		"leaveMessage": "Mesaj bırak",
+		"blocked": {
+			"title": "Danışmanınıza {{time}} saatine kadar ulaşılamıyor",
+			"description": "Bir mesaj bırakabilirsiniz."
+		},
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",
@@ -8405,7 +8436,9 @@
 			"retry": "Tekrar kontrol et",
 			"knocking": "İstek gönderildi, lütfen bekleyin …",
 			"notApplied": "Kamera ve mikrofon ayarınız uygulanamadı. Lütfen ikisini de görüşmede kontrol edin."
-		}
+		},
+		"keepAccountReason": "Mesajı yalnızca bir hesapla bırakabilirsiniz – yanıtı daha sonra ancak böyle okuyabilirsiniz.",
+		"leaveMessageInstead": "Bunun yerine mesaj bırak"
 	},
 	"furtherCounselling": {
 		"menu": {

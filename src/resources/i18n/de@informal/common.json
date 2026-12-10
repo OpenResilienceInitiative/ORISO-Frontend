@@ -3629,6 +3629,7 @@
 		},
 		"declined": {
 			"descriptionCall": "Deine Beratung kann dich im Moment nicht reinlassen. Versuch es später noch einmal oder schreib eine Nachricht.",
+			"descriptionCallMessage": "Deine Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann dich im Moment nicht reinlassen. Versuch es später noch einmal."
 		},
 		"devices": {
@@ -3639,7 +3640,12 @@
 			"descriptionCheck": "Deine Einstellung gilt, wenn du in dieser Gruppe einem Gespräch beitrittst. Die Vorschau siehst nur du.",
 			"knocking": "Anfrage gesendet, bitte warte …",
 			"notApplied": "Deine Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfe beide im Anruf."
-		}
+		},
+		"blocked": {
+			"title": "Deine Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Du kannst ihr eine Nachricht hinterlassen."
+		},
+		"keepAccountReason": "Eine Nachricht kannst du nur mit einem Konto hinterlassen – nur so liest du später auch die Antwort."
 	},
 	"furtherCounselling": {
 		"recommend": {

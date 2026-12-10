@@ -76,6 +76,8 @@ import {
 	getEventDescriptor
 } from '../../components/notificationsCenter/eventDescriptors';
 import { refreshAddonRegistries } from '../../addons/addonRegistry';
+import { isQuietRepeatKnock } from '../../components/call/knockNotice/waitingGuests';
+import { signedInAccount } from '../../components/call/knockFallback/knockFallback';
 import { displayFilterStore } from '../../utils/displayFilter/store';
 import {
 	isEventMutedByKind,
@@ -746,6 +748,9 @@ export function NotificationsProvider(props) {
 					);
 				}
 			}
+			// B14: the same person knocking again right after "Ablehnen" stays
+			// in the knock notice, but neither rings nor raises an OS banner.
+			if (isQuietRepeatKnock(event, signedInAccount())) continue;
 			// #1377 "Ton": the user muted this kind of session in the list's
 			// display filter → no sound, whatever the area settings say. Before
 			// the account data is synced the store already holds the local

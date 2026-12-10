@@ -19,7 +19,7 @@ import { CallKnockNotice } from './CallKnockNotice';
 import { httpCallKnockTransport } from './callKnockTransport';
 import type { CallKnockTransport } from './callKnockTransport';
 import { useCallKnocks } from './useCallKnocks';
-import type { CallKnockBusy } from './useCallKnocks';
+import type { CallKnockBusy, UseCallKnocksOptions } from './useCallKnocks';
 import { waitingConversations } from './waitingGuests';
 import type { WaitingConversation } from './waitingGuests';
 import { useMinuteClock } from '../../../hooks/useMinuteClock';
@@ -38,6 +38,8 @@ export type EnterWaitingGuestCall = (
 ) => Promise<boolean>;
 
 interface ConversationKnocksProps {
+	account?: string | null;
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	conversation: WaitingConversation;
 	onEnterCall: EnterWaitingGuestCall;
 	transport: CallKnockTransport;
@@ -53,16 +55,33 @@ interface ConversationKnocksProps {
  * waiting and stays in the notice.
  */
 const ConversationKnocks = ({
+	account,
+	sendDeclineMessage,
 	conversation,
 	onEnterCall,
 	transport,
 	playSound
 }: ConversationKnocksProps) => {
 	const { t } = useTranslation();
-	const { people, busy, admit, decline, admitAll } = useCallKnocks({
+	const {
+		people,
+		busy,
+		admit,
+		decline,
+		admitAll,
+		mute,
+		messageAllowed,
+		emergencyAllowed,
+		declinePreference,
+		blockSupported
+	} = useCallKnocks({
 		enabled: true,
 		scope: { sessionId: conversation.sessionId },
 		transport,
+		account,
+		sendDeclineMessage,
+		/* Knocks from a Direkteinladung come from advice seekers. */
+		adviceSeekers: true,
 		...(playSound ? { playSound } : {})
 	});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
@@ -85,7 +104,15 @@ const ConversationKnocks = ({
 			busy={busy ?? starting}
 			admitLabel={t('calls.knock.startAndAdmit')}
 			onAdmit={(knockId) => startThen(knockId, () => admit(knockId))}
-			onDecline={(knockId) => void decline(knockId)}
+			onDecline={(knockId, decision) => void decline(knockId, decision)}
+			/* B14 (Frank, 8 Dec 2026): mute, then decline with a message and
+			   "Störungen verhindern". */
+			onMute={mute}
+			/* Several people knocking, or a shared conversation: a plain
+			   decline (review, 9 Dec 2026). */
+			declinePreference={messageAllowed ? declinePreference : undefined}
+			blockSupported={blockSupported}
+			emergencyNote={emergencyAllowed}
 			onAdmitAll={() => startThen('all', () => admitAll())}
 		/>
 	);
@@ -105,6 +132,10 @@ const useNoCallInProgress = () => {
 };
 
 export interface WaitingGuestNoticeProps {
+	/** The signed-in counsellor (B14: block and last decline kept per account). */
+	account?: string | null;
+	/** Where the message from a refusal goes (B14); default: the chat. */
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	/** Conversations with a knock entry: where each opens and calls. */
 	conversations: WaitingConversation[];
 	/** Starts the call of the conversation and opens it. */
@@ -119,6 +150,8 @@ export interface WaitingGuestNoticeProps {
  * person waiting longest. One conversation at a time: a call takes one.
  */
 export const WaitingGuestNotice = ({
+	account,
+	sendDeclineMessage,
 	conversations,
 	onEnterCall,
 	transport = httpCallKnockTransport,
@@ -148,6 +181,8 @@ export const WaitingGuestNotice = ({
 	return (
 		<ConversationKnocks
 			key={shown.sessionId}
+			account={account}
+			sendDeclineMessage={sendDeclineMessage}
 			conversation={shown}
 			onEnterCall={onEnterCall}
 			transport={transport}

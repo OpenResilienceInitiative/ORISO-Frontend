@@ -8013,7 +8013,32 @@
 			"previous": "Previous person",
 			"next": "Next person",
 			"participants": "Participants",
-			"participantsWaiting": "Participants – waiting: {{count}}"
+			"participantsWaiting": "Participants – waiting: {{count}}",
+			"mute": "Sound off",
+			"declineArea": "Decline",
+			"messageLabel": "Message (optional)",
+			"messagePlaceholder": "Can’t talk right now",
+			"messageHint": "Goes to the chat as an ordinary message.",
+			"quietLabel": "Prevent interruptions",
+			"quietHint": "This person cannot knock again until then.",
+			"quietOff": "Off",
+			"quietMinutes_one": "{{count}} min",
+			"quietMinutes_other": "{{count}} min",
+			"quietToday": "Not today",
+			"quietLess": "Shorter",
+			"quietMore": "Longer",
+			"quietCustom": "Enter minutes",
+			"declineConfirm": "Decline",
+			"declineAreaGone": "A message is no longer possible here right now.",
+			"declineMessageDropped": "Declined – a message was not possible right now and was not sent.",
+			"declineMessageFailed": "Declined – but the message could not be delivered.",
+			"declineAlreadySettled": "This request was already settled – the message was not sent.",
+			"declineCancel": "Cancel",
+			"blockedUntil": "muted until {{time}}",
+			"blockChip": "Knocking blocked until {{time}}",
+			"lift": "Lift",
+			"quietHintSilent": "Until then, this person’s knocks arrive without sound.",
+			"emergency": "Send emergency numbers along"
 		},
 		"admission": {
 			"label": "Knock first",
@@ -8296,9 +8321,15 @@
 		"declined": {
 			"title": "Not right now",
 			"descriptionCall": "Your counsellor cannot let you in at the moment. Try again later or send a message.",
+			"descriptionCallMessage": "Your counsellor cannot talk right now.",
 			"descriptionGroup": "The group lead cannot let you in at the moment. Try again later."
 		},
 		"knockAgain": "Knock again",
+		"leaveMessage": "Leave a message",
+		"blocked": {
+			"title": "Your counsellor is not available until {{time}}",
+			"description": "You can leave them a message."
+		},
 		"devices": {
 			"camera": "Camera",
 			"microphone": "Microphone",
@@ -8320,7 +8351,9 @@
 			"retry": "Check again",
 			"knocking": "Request sent, please wait …",
 			"notApplied": "Your camera and microphone setting was not applied. Please check both in the call."
-		}
+		},
+		"keepAccountReason": "You can only leave a message with an account – that is how you can read the reply later.",
+		"leaveMessageInstead": "Leave a message instead"
 	},
 	"furtherCounselling": {
 		"menu": {

@@ -8098,7 +8098,32 @@
 			"previous": "Personne précédente",
 			"next": "Personne suivante",
 			"participants": "Participant·es",
-			"participantsWaiting": "Participant·es – en attente : {{count}}"
+			"participantsWaiting": "Participant·es – en attente : {{count}}",
+			"mute": "Couper le son",
+			"declineArea": "Refuser",
+			"messageLabel": "Message (facultatif)",
+			"messagePlaceholder": "Je ne peux pas parler pour le moment",
+			"messageHint": "Envoyé dans le chat comme un message normal.",
+			"quietLabel": "Éviter les interruptions",
+			"quietHint": "Cette personne ne peut pas frapper à nouveau d’ici là.",
+			"quietOff": "Désactivé",
+			"quietMinutes_one": "{{count}} minute",
+			"quietMinutes_other": "{{count}} minutes",
+			"quietToday": "Plus aujourd’hui",
+			"quietLess": "Plus court",
+			"quietMore": "Plus long",
+			"quietCustom": "Saisir les minutes",
+			"declineConfirm": "Refuser",
+			"declineAreaGone": "Un message n’est plus possible ici pour le moment.",
+			"declineMessageDropped": "Refusé – un message n’était pas possible pour le moment et n’a pas été envoyé.",
+			"declineMessageFailed": "Refusé – mais le message n’a pas pu être remis.",
+			"declineAlreadySettled": "Cette demande était déjà traitée – le message n’a pas été envoyé.",
+			"declineCancel": "Annuler",
+			"blockedUntil": "muet jusqu’à {{time}}",
+			"blockChip": "Frapper bloqué jusqu’à {{time}}",
+			"lift": "Lever",
+			"quietHintSilent": "D’ici là, cette personne frappe sans son.",
+			"emergency": "Joindre les numéros d’urgence"
 		},
 		"admission": {
 			"label": "Frapper avant d’entrer",
@@ -8381,9 +8406,15 @@
 		"declined": {
 			"title": "Pas pour le moment",
 			"descriptionCall": "Votre conseiller ne peut pas vous admettre pour le moment. Réessayez plus tard ou envoyez un message.",
+			"descriptionCallMessage": "Votre conseiller ne peut pas parler pour le moment.",
 			"descriptionGroup": "L'animation du groupe ne peut pas vous admettre pour le moment. Réessayez plus tard."
 		},
 		"knockAgain": "Frapper à nouveau",
+		"leaveMessage": "Laisser un message",
+		"blocked": {
+			"title": "Votre conseiller n’est pas joignable avant {{time}}",
+			"description": "Vous pouvez lui laisser un message."
+		},
 		"devices": {
 			"camera": "Caméra",
 			"microphone": "Micro",
@@ -8405,7 +8436,9 @@
 			"retry": "Vérifier à nouveau",
 			"knocking": "Demande envoyée, veuillez patienter …",
 			"notApplied": "Votre réglage de la caméra et du micro n’a pas été appliqué. Veuillez vérifier les deux dans l’appel."
-		}
+		},
+		"keepAccountReason": "Vous ne pouvez laisser un message qu’avec un compte – c’est ainsi que vous pourrez lire la réponse plus tard.",
+		"leaveMessageInstead": "Laisser plutôt un message"
 	},
 	"furtherCounselling": {
 		"menu": {

@@ -8121,7 +8121,34 @@
 			"previous": "Предыдущий человек",
 			"next": "Следующий человек",
 			"participants": "Участники",
-			"participantsWaiting": "Участники – ожидают: {{count}}"
+			"participantsWaiting": "Участники – ожидают: {{count}}",
+			"mute": "Без звука",
+			"declineArea": "Отклонить",
+			"messageLabel": "Сообщение (необязательно)",
+			"messagePlaceholder": "Сейчас не могу говорить",
+			"messageHint": "Будет отправлено в чат как обычное сообщение.",
+			"quietLabel": "Не беспокоить",
+			"quietHint": "До этого времени человек не сможет постучать снова.",
+			"quietOff": "Выкл.",
+			"quietMinutes_one": "{{count}} мин.",
+			"quietMinutes_few": "{{count}} мин.",
+			"quietMinutes_many": "{{count}} мин.",
+			"quietMinutes_other": "{{count}} мин.",
+			"quietToday": "Сегодня больше нет",
+			"quietLess": "Короче",
+			"quietMore": "Дольше",
+			"quietCustom": "Ввести минуты",
+			"declineConfirm": "Отклонить",
+			"declineAreaGone": "Сообщение здесь сейчас больше невозможно.",
+			"declineMessageDropped": "Отклонено – сообщение сейчас было невозможно и не отправлено.",
+			"declineMessageFailed": "Отклонено – но сообщение не удалось доставить.",
+			"declineAlreadySettled": "Этот запрос уже был обработан – сообщение не отправлено.",
+			"declineCancel": "Отмена",
+			"blockedUntil": "без звука до {{time}}",
+			"blockChip": "Стук заблокирован до {{time}}",
+			"lift": "Снять",
+			"quietHintSilent": "До этого времени стук этого человека будет без звука.",
+			"emergency": "Отправить номера экстренной помощи"
 		},
 		"admission": {
 			"label": "Сначала постучать",
@@ -8404,9 +8431,15 @@
 		"declined": {
 			"title": "Сейчас не получится",
 			"descriptionCall": "Ваш консультант сейчас не может вас впустить. Попробуйте позже или напишите сообщение.",
+			"descriptionCallMessage": "Ваш консультант сейчас не может говорить.",
 			"descriptionGroup": "Ведущий группы сейчас не может вас впустить. Попробуйте позже."
 		},
 		"knockAgain": "Постучать снова",
+		"leaveMessage": "Оставить сообщение",
+		"blocked": {
+			"title": "Ваш консультант недоступен до {{time}}",
+			"description": "Вы можете оставить сообщение."
+		},
 		"devices": {
 			"camera": "Камера",
 			"microphone": "Микрофон",
@@ -8428,7 +8461,9 @@
 			"retry": "Проверить снова",
 			"knocking": "Запрос отправлен, подождите …",
 			"notApplied": "Ваши настройки камеры и микрофона не были применены. Проверьте их в звонке."
-		}
+		},
+		"keepAccountReason": "Оставить сообщение можно только с учётной записью – только так вы сможете позже прочитать ответ.",
+		"leaveMessageInstead": "Вместо этого оставить сообщение"
 	},
 	"furtherCounselling": {
 		"menu": {
