@@ -1,9 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
-import {
-	splitPennantOverflow,
-	type PennantOverflowSplit
-} from './splitPennantOverflow';
+import { splitPennantRow, type PennantRowSplit } from './splitPennantOverflow';
 
 export interface MeasuredOverflowOptions {
 	/** The row the pennants may fill; its width is the wall. */
@@ -13,6 +10,8 @@ export interface MeasuredOverflowOptions {
 	 * pennant last. Its children are measured, never shown.
 	 */
 	measureRef: RefObject<HTMLElement | null>;
+	/** The same copy with compact pennants (bubble and count only). */
+	compactMeasureRef?: RefObject<HTMLElement | null>;
 	/** Number of pennants; a change measures again. */
 	count: number;
 	/** Changes whenever a pennant's text may change width. */
@@ -20,10 +19,14 @@ export interface MeasuredOverflowOptions {
 	pinnedIndex?: number;
 }
 
-const allVisible = (count: number): PennantOverflowSplit => ({
+const allVisible = (count: number): PennantRowSplit => ({
 	visible: Array.from({ length: count }, (_, i) => i),
-	hidden: []
+	hidden: [],
+	compact: false
 });
+
+const widthsOf = (copy: HTMLElement) =>
+	Array.from(copy.children, (child) => child.getBoundingClientRect().width);
 
 /**
  * Splits pennants into row and menu by their measured widths. Before the
@@ -33,17 +36,19 @@ const allVisible = (count: number): PennantOverflowSplit => ({
 export const useMeasuredOverflow = ({
 	rowRef,
 	measureRef,
+	compactMeasureRef,
 	count,
 	contentKey,
 	pinnedIndex
-}: MeasuredOverflowOptions): PennantOverflowSplit => {
-	const [split, setSplit] = useState<PennantOverflowSplit>(() =>
+}: MeasuredOverflowOptions): PennantRowSplit => {
+	const [split, setSplit] = useState<PennantRowSplit>(() =>
 		allVisible(count)
 	);
 
 	useLayoutEffect(() => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
+		const compactMeasure = compactMeasureRef?.current ?? null;
 		if (!row || !measure || typeof ResizeObserver === 'undefined') {
 			setSplit(allVisible(count));
 			return;
@@ -51,21 +56,32 @@ export const useMeasuredOverflow = ({
 		const update = () => {
 			// The gap comes from the stylesheet, so JS and CSS cannot drift.
 			const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-			const widths = Array.from(
-				measure.children,
-				(child) => child.getBoundingClientRect().width
-			);
-			const moreWidth = widths.length > count ? widths[count] : 0;
-			const next = splitPennantOverflow({
-				itemWidths: widths.slice(0, count),
-				available: row.getBoundingClientRect().width,
-				gap,
-				moreWidth,
-				pinnedIndex
+			const widths = widthsOf(measure);
+			const compactWidths = compactMeasure
+				? widthsOf(compactMeasure)
+				: null;
+			const next = splitPennantRow({
+				full: {
+					itemWidths: widths.slice(0, count),
+					available: row.getBoundingClientRect().width,
+					gap,
+					moreWidth: widths.length > count ? widths[count] : 0,
+					pinnedIndex
+				},
+				compact: compactWidths
+					? {
+							itemWidths: compactWidths.slice(0, count),
+							moreWidth:
+								compactWidths.length > count
+									? compactWidths[count]
+									: 0
+						}
+					: undefined
 			});
 			setSplit((previous) =>
 				previous.visible.join() === next.visible.join() &&
-				previous.hidden.join() === next.hidden.join()
+				previous.hidden.join() === next.hidden.join() &&
+				previous.compact === next.compact
 					? previous
 					: next
 			);
@@ -75,11 +91,13 @@ export const useMeasuredOverflow = ({
 		observer.observe(row);
 		// Each pennant on its own: one growing while another shrinks leaves
 		// the copy's total width unchanged.
-		Array.from(measure.children).forEach((child) =>
-			observer.observe(child)
+		[measure, compactMeasure].forEach((copy) =>
+			Array.from(copy?.children ?? []).forEach((child) =>
+				observer.observe(child)
+			)
 		);
 		return () => observer.disconnect();
-	}, [rowRef, measureRef, count, contentKey, pinnedIndex]);
+	}, [rowRef, measureRef, compactMeasureRef, count, contentKey, pinnedIndex]);
 
 	// The split is from the last measurement. Until the next one runs, fewer
 	// threads may exist than it names: never hand out an index past the end.
@@ -92,6 +110,6 @@ export const useMeasuredOverflow = ({
 				(index) => !known.has(index)
 			)
 		].sort((a, b) => a - b);
-		return { visible, hidden };
+		return { visible, hidden, compact: split.compact };
 	}, [split, count]);
 };

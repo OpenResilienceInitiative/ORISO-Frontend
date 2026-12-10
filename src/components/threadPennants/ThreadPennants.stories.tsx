@@ -147,3 +147,47 @@ export const SwitchAndOverflow: StoryObj<typeof ThreadPennants> = {
 		);
 	}
 };
+
+/**
+ * The chat column beside an open side panel (about 320px, QA on Dev 10 Dec,
+ * #2848). The open thread's pennant and "+n" do not fit with excerpts, so
+ * the row shows the compact pennants and nothing runs past it.
+ */
+export const NarrowBesideSidePanel: StoryObj<typeof ThreadPennants> = {
+	globals: desktop,
+	render: (args) => (
+		<div style={{ padding: 12 }}>
+			<div className="sessionInfo" style={{ width: 320 }}>
+				<div className="sessionInfo__metaInfo">
+					<SessionTopic name="Sozialberatung" />
+					<ThreadPennants {...args} />
+				</div>
+			</div>
+		</div>
+	),
+	args: {
+		threads: makeThreads(8),
+		activeRootId: 'root-8',
+		onOpen: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const open = await canvas.findByRole('button', {
+			name: /^Das Formular/
+		});
+		await expect(open).toHaveAttribute('aria-pressed', 'true');
+		const row = canvasElement.querySelector(
+			'.roomThreadPennants'
+		) as HTMLElement;
+		const rowRight = row.getBoundingClientRect().right;
+		for (const button of Array.from(
+			row.querySelectorAll<HTMLElement>(
+				':scope > button, :scope > .roomThreadPennants__moreWrap > button'
+			)
+		)) {
+			await expect(
+				button.getBoundingClientRect().right
+			).toBeLessThanOrEqual(rowRight + 0.5);
+		}
+	}
+};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { splitPennantOverflow } from './splitPennantOverflow';
+import { splitPennantOverflow, splitPennantRow } from './splitPennantOverflow';
 
 const base = { gap: 8, moreWidth: 40 };
 
@@ -93,5 +93,46 @@ describe('splitPennantOverflow', () => {
 		expect(
 			splitPennantOverflow({ ...base, itemWidths: [], available: 200 })
 		).toEqual({ visible: [], hidden: [] });
+	});
+});
+
+describe('splitPennantRow', () => {
+	// Dev, 10 Dec (#2848): side panel open, row 198px. The open thread's
+	// pennant (167) and "+7" (39) need 214px, so the row overflowed by 16px.
+	const narrow = {
+		gap: 8,
+		available: 198,
+		itemWidths: [167, 167, 167, 167, 167, 167, 167, 167],
+		moreWidth: 39,
+		pinnedIndex: 7
+	};
+	const compact = {
+		itemWidths: [59, 59, 59, 59, 59, 59, 59, 59],
+		moreWidth: 35
+	};
+
+	it('keeps the full pennants while the row has room for them', () => {
+		expect(
+			splitPennantRow({
+				full: { ...base, itemWidths: [100, 100, 100], available: 316 },
+				compact: { itemWidths: [40, 40, 40], moreWidth: 30 }
+			})
+		).toEqual({ visible: [0, 1, 2], hidden: [], compact: false });
+	});
+
+	it('switches to compact pennants when the open one and "+n" do not fit', () => {
+		expect(splitPennantRow({ full: narrow, compact })).toEqual({
+			visible: [0, 7],
+			hidden: [1, 2, 3, 4, 5, 6],
+			compact: true
+		});
+	});
+
+	it('keeps the full split when no compact widths are measured', () => {
+		expect(splitPennantRow({ full: narrow })).toEqual({
+			visible: [7],
+			hidden: [0, 1, 2, 3, 4, 5, 6],
+			compact: false
+		});
 	});
 });
