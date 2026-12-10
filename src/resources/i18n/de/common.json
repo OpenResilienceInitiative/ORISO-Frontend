@@ -2432,6 +2432,10 @@
 		},
 		"supervisionChangedTitle": "Supervision gewechselt",
 		"supervisionChangedDescription": "{{name}} supervidiert diesen Chat jetzt anstelle von {{from}}.",
+		"supervisionActive": {
+			"title": "Eine Supervisor:in liest mit",
+			"description": "In dieser Beratung liest bei {{agencyName}} eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient Ihrer Sicherheit. Sie schreibt Ihnen nicht und ist im Chat nicht sichtbar; sie unterstützt Ihre Berater:in fachlich. Mehr dazu finden Sie in den Datenschutzhinweisen der Beratungsstelle."
+		},
 		"supervisionChangedReason": "Grund: {{reason}}",
 		"appointmentReminder": {
 			"menu": "Erinnerung einstellen",

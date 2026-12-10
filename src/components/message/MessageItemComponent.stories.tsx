@@ -714,6 +714,96 @@ export const CaseHandoverGranted: Story = {
 	}
 };
 
+/* ORISO-Frontend#1315: UserService tells the advice seeker once, in her own
+   room, that a supervisor of the counselling centre reads along (standing
+   supervision, ADR-008 addendum 2026-09-05). Wording is a DRAFT until the
+   data protection officer signs it off. */
+const supervisionActiveMessage = (description?: string) =>
+	`[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'SUPERVISION_ACTIVE',
+		agencyName: 'Beratungsstelle Springfield',
+		...(description ? { description } : {})
+	})}`;
+
+const SUPERVISION_ACTIVE_STORED =
+	'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient deiner Sicherheit. Sie schreibt dir nicht und ist im Chat nicht sichtbar; sie unterstützt deine Berater:in fachlich. Mehr dazu findest du in den Datenschutzhinweisen der Beratungsstelle.';
+
+const supervisionActiveArgs = (description?: string) => ({
+	...mockMessageItemComponentProps({
+		isMyMessage: false,
+		userId: MOCK_CONSULTANT_MATRIX_ID,
+		displayName: 'Karina P',
+		username: 'karina.p@oriso.invalid',
+		message: supervisionActiveMessage(description)
+	}),
+	...baseHandlers
+});
+
+export const SupervisionActive: Story = {
+	name: 'Supervision active — advice seeker is told (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Body = the wording UserService sent (session language). DRAFT wording pending the data protection officer.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		// Message rows fade in; wait for the end of the entry animation.
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(
+			/Supervisor:in liest mit|supervisor reads along/i
+		);
+		await expect(card).toHaveTextContent(
+			/Beratungsstelle Springfield eine erfahrene/
+		);
+		await expect(canvas.queryByText('Carimat')).toBeNull();
+	}
+};
+
+export const SupervisionActiveFallbackWording: Story = {
+	name: 'Supervision active — worded by the app (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'The server sent no text: the catalogue sentence (reader language and register) with the counselling centre name fills in.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(
+			/(bei|at) Beratungsstelle Springfield/
+		);
+	}
+};
+
+export const SupervisionActiveMobile390: Story = {
+	name: 'Supervision active — phone 390 (#1315)',
+	globals: phone390Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		...mobileParameters
+	},
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	play: async ({ canvas, canvasElement }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+			canvasElement.clientWidth + 1
+		);
+	}
+};
+
 export const AppointmentSet: Story = {
 	name: 'Appointment set',
 	parameters: {

@@ -18,6 +18,10 @@ import {
 	DirectInvitationRenewedNotice,
 	parseDirectInvitationRenewedNotice
 } from './directInvitationRenewedNotice';
+import {
+	parseSupervisionActiveNotice,
+	SupervisionActiveNotice
+} from './supervisionActiveNotice';
 
 export const SUPERVISOR_FEEDBACK_PREFIX = '[SUPERVISOR_FEEDBACK]';
 export const SYSTEM_NOTIFICATION_PREFIX = '[SYSTEM_NOTIFICATION]';
@@ -150,6 +154,9 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				null as ConsultantRenamedNotice | null,
 			systemNotificationSupervisorReplaced:
 				null as SupervisorReplacedNotice | null,
+			// SAFETY: types the empty-message default; null is a valid value of the field.
+			systemNotificationSupervisionActive:
+				null as SupervisionActiveNotice | null,
 			systemNotificationDirectInvitationRenewed:
 				null as DirectInvitationRenewedNotice | null,
 			systemNotificationAppointment: null as AppointmentNotice | null,
@@ -177,6 +184,8 @@ export const parseMessagePrefixes = (message?: string | null) => {
 	let systemNotificationConsultantRenamed: ConsultantRenamedNotice | null =
 		null;
 	let systemNotificationSupervisorReplaced: SupervisorReplacedNotice | null =
+		null;
+	let systemNotificationSupervisionActive: SupervisionActiveNotice | null =
 		null;
 	let systemNotificationDirectInvitationRenewed: DirectInvitationRenewedNotice | null =
 		null;
@@ -242,6 +251,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				description?: string;
 				type?: string;
 				username?: string;
+				agencyName?: string;
 				endedBy?: string;
 				reasonLabel?: string;
 				explanation?: string;
@@ -271,6 +281,8 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				parseConsultantRenamedNotice(parsed);
 			systemNotificationSupervisorReplaced =
 				parseSupervisorReplacedNotice(parsed);
+			systemNotificationSupervisionActive =
+				parseSupervisionActiveNotice(parsed);
 			systemNotificationDirectInvitationRenewed =
 				parseDirectInvitationRenewedNotice(parsed);
 			systemNotificationAppointment =
@@ -315,6 +327,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 		systemNotificationFurtherCounselling,
 		systemNotificationConsultantRenamed,
 		systemNotificationSupervisorReplaced,
+		systemNotificationSupervisionActive,
 		systemNotificationDirectInvitationRenewed,
 		systemNotificationAppointment,
 		systemNotificationDismissKind,

@@ -2408,6 +2408,10 @@
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",
 		"supervisionChangedDescription": "{{name}} artık bu sohbeti {{from}} yerine süpervize ediyor.",
+		"supervisionActive": {
+			"title": "Bir süpervizör yazışmaları okuyor",
+			"description": "Bu danışmanlıkta {{agencyName}} bünyesinden deneyimli bir süpervizör yazışmaları okuyor. Bu, danışma merkezinin çalışma biçiminin bir parçasıdır ve güvenliğiniz içindir. Süpervizör size yazmaz ve sohbette görünmez; danışmanınızı mesleki olarak destekler. Daha fazla bilgiyi danışma merkezinin gizlilik bildiriminde bulabilirsiniz."
+		},
 		"supervisionChangedReason": "Gerekçe: {{reason}}",
 		"appointmentReminder": {
 			"menu": "Hatırlatıcı kur",
