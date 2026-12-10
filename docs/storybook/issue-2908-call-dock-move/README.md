@@ -29,6 +29,15 @@ Checks run locally:
   caught the slide-in replaying after a drop; the phone hit-area check failed
   until the grip sat above the avatar.
 
+Code review (code-review skill, high) found seven points, all fixed before the PR:
+the Call/Glass proof page was never recognised (marker "visual proof" is not on
+`callGlass.html`); a right-snapped dock drifted on a wider window (now kept as
+side edge + distance); the dock could be dragged over the phone navigation (now
+limited to the resting bottom and the top safe area, red/green in the phone
+story); Space ended the move mode at once; a 12 px jump when grabbed during the
+slide-in; the story loader cleared all of sessionStorage; one storage entry per
+call (now one for the tab).
+
 Not checked here: a real touch device, and the Element Call proof page itself
 (`harness/callGlass.html` is added by CI from ORISO-ElementCall; locally the story
 shows how to add it).

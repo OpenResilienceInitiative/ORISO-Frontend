@@ -2,10 +2,14 @@ import * as React from 'react';
 import {
 	clampDock,
 	DOCK_KEY_STEP,
+	dockAt,
 	moveDockBy,
-	readDockPosition,
+	placeDock,
+	readDockPlacement,
 	snapDock,
-	writeDockPosition,
+	untransformed,
+	writeDockPlacement,
+	type DockPlacement,
 	type DockPosition,
 	type DockSize
 } from './dockPosition';
@@ -79,9 +83,11 @@ export type DockMoveAnnouncement = 'moving' | 'placed' | null;
 /**
  * Moving the minimised call (#2908): a pointer drag on the grip, or the
  * keyboard move mode (Enter on the grip, or "Move" in the menu; arrows move,
- * Shift four times as far, Enter puts it down, Escape puts it back). The
- * place is kept per call in sessionStorage; without a key it is kept only
- * while the dock is shown.
+ * Shift four times as far, Enter or Space puts it down, Escape puts it
+ * back). The place is kept for the call in sessionStorage, by its nearer
+ * side edge; without a key it is kept only while the dock is shown. How far
+ * down it may go (the phone's navigation, the safe areas) the stylesheet
+ * decides, as it does for the resting dock.
  */
 export const useDockMove = (
 	dockRef: React.RefObject<HTMLElement | null>,
@@ -91,11 +97,14 @@ export const useDockMove = (
 	const size = dockSizeFor(viewport);
 	const [kept, setKept] = React.useState(() => ({
 		key: positionKey,
-		position: readDockPosition(positionKey)
+		placement: readDockPlacement(positionKey)
 	}));
 	// Another call: its own place (React's "adjust state on a prop change").
 	if (kept.key !== positionKey) {
-		setKept({ key: positionKey, position: readDockPosition(positionKey) });
+		setKept({
+			key: positionKey,
+			placement: readDockPlacement(positionKey)
+		});
 	}
 	const [draft, setDraft] = React.useState<DockPosition | null>(null);
 	const [dragging, setDragging] = React.useState(false);
@@ -103,37 +112,55 @@ export const useDockMove = (
 	const [announcement, setAnnouncement] =
 		React.useState<DockMoveAnnouncement>(null);
 	const drag = React.useRef<PointerDrag | null>(null);
+	const moveStart = React.useRef<DockPosition | null>(null);
 	const gripRef = React.useRef<HTMLButtonElement>(null);
 
-	const shown = draft ?? kept.position;
-	const position = shown ? clampDock(shown, size, viewport) : null;
+	const position: DockPosition | null = draft
+		? clampDock(draft, size, viewport)
+		: kept.placement
+			? dockAt(kept.placement, size, viewport)
+			: null;
+	const placement: DockPlacement | null = position
+		? placeDock(position, size, viewport)
+		: null;
 
 	/** Where the dock is now, kept place or the stylesheet's corner. */
 	const current = (): DockPosition => {
 		if (position) return position;
-		const rect = dockRef.current?.getBoundingClientRect();
-		return rect ? { x: rect.left, y: rect.top } : { x: 0, y: 0 };
+		const dock = dockRef.current;
+		if (!dock) return { x: 0, y: 0 };
+		return untransformed(
+			dock.getBoundingClientRect(),
+			getComputedStyle(dock).transform
+		);
 	};
 
 	const keep = (next: DockPosition) => {
-		setKept({ key: positionKey, position: next });
-		writeDockPosition(positionKey, next);
+		const nextPlacement = placeDock(next, size, viewport);
+		setKept({ key: positionKey, placement: nextPlacement });
+		writeDockPlacement(positionKey, nextPlacement);
 	};
 
 	const startMoveMode = () => {
-		setDraft(current());
+		const start = current();
+		moveStart.current = start;
+		setDraft(start);
 		setMoveMode(true);
 		setAnnouncement('moving');
 		gripRef.current?.focus();
 	};
 
 	const endMoveMode = (put: boolean) => {
-		if (put && draft) {
+		const start = moveStart.current;
+		const moved =
+			!!draft && (!start || draft.x !== start.x || draft.y !== start.y);
+		if (put && draft && moved) {
 			keep(draft);
 			setAnnouncement('placed');
 		} else {
 			setAnnouncement(null);
 		}
+		moveStart.current = null;
 		setDraft(null);
 		setMoveMode(false);
 	};
@@ -201,9 +228,28 @@ export const useDockMove = (
 		setDragging(false);
 	};
 
+	/*
+	 * Space acts at key-up, as a button does, and cancels the click that
+	 * would follow; acting at key-down left that click to undo it.
+	 */
+	const toggleMoveMode = () => {
+		if (moveMode) endMoveMode(true);
+		else startMoveMode();
+	};
+
+	const onKeyUp = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+		if (event.key !== ' ') return;
+		event.preventDefault();
+		toggleMoveMode();
+	};
+
 	const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+		if (event.key === ' ') {
+			event.preventDefault();
+			return;
+		}
 		if (!moveMode) {
-			if (event.key === 'Enter' || event.key === ' ') {
+			if (event.key === 'Enter') {
 				event.preventDefault();
 				startMoveMode();
 			}
@@ -216,7 +262,7 @@ export const useDockMove = (
 			setDraft(
 				moveDockBy(draft ?? current(), by[0], by[1], size, viewport)
 			);
-		} else if (event.key === 'Enter' || event.key === ' ') {
+		} else if (event.key === 'Enter') {
 			event.preventDefault();
 			endMoveMode(true);
 		} else if (event.key === 'Escape') {
@@ -229,8 +275,7 @@ export const useDockMove = (
 	// A screen reader's activation is a click with no pointer behind it.
 	const onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 		if (event.detail !== 0) return;
-		if (moveMode) endMoveMode(true);
-		else startMoveMode();
+		toggleMoveMode();
 	};
 
 	// Tabbing away puts it down where it is.
@@ -239,7 +284,7 @@ export const useDockMove = (
 	};
 
 	return {
-		position,
+		placement,
 		held: dragging || moveMode,
 		moveMode,
 		announcement,
@@ -251,6 +296,7 @@ export const useDockMove = (
 			'onPointerUp': onPointerEnd,
 			'onPointerCancel': onPointerEnd,
 			onKeyDown,
+			onKeyUp,
 			onClick,
 			onBlur,
 			'aria-pressed': moveMode
