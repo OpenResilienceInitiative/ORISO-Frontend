@@ -8577,7 +8577,7 @@
 			"offer": {
 				"status": "Danışman olarak oturum açtınız",
 				"title": "Danışman olarak katıl",
-				"text": "Görüşmeye kendi hesabınızla katılırsınız ve oturumunuz açık kalır. Sizi davet eden kişi içeri alır. Bu randevunun sohbetini görmezsiniz.",
+				"text": "Görüşmeye kendi hesabınızla katılırsınız ve oturumunuz açık kalır. Sizi davet eden kişi içeri alır. Bu danışmanlığın sohbetini görmezsiniz.",
 				"join": "Danışman olarak katıl"
 			},
 			"waiting": {

@@ -8567,7 +8567,7 @@
 			"offer": {
 				"status": "Sie sind als Berater:in angemeldet",
 				"title": "Als Berater:in beitreten",
-				"text": "Sie treten dem Anruf mit Ihrem eigenen Konto bei und bleiben angemeldet. Die einladende Person lässt Sie herein. Den Chat dieses Termins sehen Sie dabei nicht.",
+				"text": "Sie treten dem Anruf mit Ihrem eigenen Konto bei und bleiben angemeldet. Die einladende Person lässt Sie herein. Den Chat der Beratung sehen Sie dabei nicht.",
 				"join": "Als Berater:in beitreten"
 			},
 			"waiting": {
