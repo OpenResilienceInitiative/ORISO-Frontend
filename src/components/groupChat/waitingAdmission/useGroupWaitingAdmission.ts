@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { apiCancelOwnCallKnock } from '../../../api/apiDirectLinks';
 import type { CallKnock } from '../../../api/apiDirectLinks';
 import { apiWaitInGroupChat } from '../../../api/apiGroupWaitingRoom';
+import { FETCH_ERRORS } from '../../../api/fetchData';
 
 export interface GroupWaitingAdmissionApi {
 	/** "Still here": opens or refreshes the person's entry, returns its state. */
@@ -23,6 +24,17 @@ export interface UseGroupWaitingAdmissionOptions {
 	enabled: boolean;
 	/** The moderator clicked "Reinlassen". Called once. */
 	onAdmitted: () => void;
+	/**
+	 * The server says the person has no access to this circle (403 without a
+	 * reason: not invited). Waiting ends, nobody would ever let them in.
+	 * Called once.
+	 */
+	onRefused?: () => void;
+	/**
+	 * Count up to wait once more after an admission that could not be used
+	 * (it ran out before the join): the person goes back into the queue.
+	 */
+	attempt?: number;
 	api?: GroupWaitingAdmissionApi;
 	/** The server drops an entry not seen for 45 s. */
 	intervalMs?: number;
@@ -38,6 +50,8 @@ export const useGroupWaitingAdmission = ({
 	chatId,
 	enabled,
 	onAdmitted,
+	onRefused,
+	attempt = 0,
 	api = userServiceApi,
 	intervalMs = 5000
 }: UseGroupWaitingAdmissionOptions): {
@@ -48,6 +62,10 @@ export const useGroupWaitingAdmission = ({
 	apiRef.current = api;
 	const admittedRef = useRef(onAdmitted);
 	admittedRef.current = onAdmitted;
+	const refusedRef = useRef(onRefused);
+	useEffect(() => {
+		refusedRef.current = onRefused;
+	}, [onRefused]);
 
 	useEffect(() => {
 		if (!enabled) {
@@ -73,8 +91,17 @@ export const useGroupWaitingAdmission = ({
 					setPhase('waiting');
 					timer = setTimeout(round, intervalMs);
 				})
-				.catch(() => {
-					if (!stopped) timer = setTimeout(round, intervalMs);
+				.catch((error) => {
+					if (stopped) return;
+					if (
+						error?.message === FETCH_ERRORS.FORBIDDEN_WITHOUT_REASON
+					) {
+						stopped = true;
+						setPhase('idle');
+						refusedRef.current?.();
+						return;
+					}
+					timer = setTimeout(round, intervalMs);
 				});
 		};
 		round();
@@ -85,7 +112,7 @@ export const useGroupWaitingAdmission = ({
 				void apiRef.current.cancel(entryId).catch(() => undefined);
 			}
 		};
-	}, [enabled, chatId, intervalMs]);
+	}, [enabled, chatId, intervalMs, attempt]);
 
 	return { phase };
 };

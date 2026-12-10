@@ -5,6 +5,13 @@ interface CurtainRect {
 	h: number;
 }
 
+/** A line of the form's own words, as a place and a count of signs only. */
+interface CurtainMark extends CurtainRect {
+	n: number;
+	/** The words' font size in px. */
+	f?: number;
+}
+
 interface CurtainHeading {
 	text: string;
 	rect: CurtainRect;
@@ -17,6 +24,8 @@ interface CurtainHeading {
 export interface LoginHandoverCurtain {
 	axis: 'horizontal' | 'vertical';
 	split: number;
+	/** Phone: where the sheet's round top starts (it overlaps the stage). */
+	seam?: number;
 	radius: number;
 	stageColor: string;
 	stageTint: string;
@@ -31,6 +40,11 @@ export interface LoginHandoverCurtain {
 	sheet?: CurtainRect;
 	fields: CurtainRect[];
 	button?: CurtainRect;
+	/** The button's own colours, so the gathered pill keeps them. */
+	buttonColor?: string;
+	buttonInk?: string;
+	/** Where the form's labels, links and icons stood: the signs go on there. */
+	marks?: CurtainMark[];
 }
 
 const boundedNumber = (
@@ -62,6 +76,8 @@ const readRect = (value: unknown): CurtainRect | undefined => {
 		return { x, y, w, h };
 	}
 };
+
+const MAX_MARKS = 24;
 
 const readHeading = (value: unknown): CurtainHeading | undefined => {
 	if (!value || typeof value !== 'object') return;
@@ -109,6 +125,11 @@ export const readLoginCurtain = (
 		fields,
 		button
 	} = value as Partial<LoginHandoverCurtain>;
+	// Read unparsed: each one is checked below before it is used.
+	const seam = 'seam' in value ? value.seam : undefined;
+	const buttonColor = 'buttonColor' in value ? value.buttonColor : undefined;
+	const buttonInk = 'buttonInk' in value ? value.buttonInk : undefined;
+	const marks = 'marks' in value ? value.marks : undefined;
 	if (
 		(axis !== 'horizontal' && axis !== 'vertical') ||
 		!boundedNumber(split, 12, 72) ||
@@ -124,6 +145,7 @@ export const readLoginCurtain = (
 	return {
 		axis,
 		split,
+		...(axis === 'vertical' && boundedNumber(seam, 0, split) && { seam }),
 		radius,
 		stageColor,
 		stageTint,
@@ -142,14 +164,54 @@ export const readLoginCurtain = (
 					.map(readRect)
 					.filter((rect) => rect !== undefined)
 			: [],
-		button: readRect(button)
+		button: readRect(button),
+		...(cssColor(buttonColor) && { buttonColor }),
+		...(cssColor(buttonInk) && { buttonInk }),
+		...(Array.isArray(marks) &&
+			marks.length > 0 && {
+				marks: marks
+					.slice(0, MAX_MARKS)
+					.flatMap((mark): CurtainMark[] => {
+						// readRect only answers for an object, so `in` is safe below.
+						const rect = readRect(mark);
+						if (!rect) return [];
+						const n = 'n' in mark ? mark.n : undefined;
+						const f = 'f' in mark ? mark.f : undefined;
+						return boundedNumber(n, 1, 40) && Number.isInteger(n)
+							? [
+									{
+										...rect,
+										n,
+										...(boundedNumber(f, 8, 40) && { f })
+									}
+								]
+							: [];
+					})
+			})
 	};
+};
+
+// The form's words and icons, outside the fields and the button. Only their
+// place and length cross the page boundary, never their text.
+const MARKED =
+	'.loginForm__pane--login :is(h2, label, a, p, .MuiInputAdornment-root svg, .loginForm__register__separator, .loginForm__register button, .loginForm__securityTeaser > *)';
+
+/**
+ * Ends the stage's opening slide at once (first visit, about 2.5 s). A quick
+ * sign-in would otherwise capture the curtain from a stage still half as
+ * wide as the screen, and the curtain would jump to the final split (#2774).
+ */
+export const settleLoginStage = (root: Element | null | undefined) => {
+	root?.querySelector('.stageLayout__stage')
+		?.getAnimations?.()
+		.forEach((animation) => animation.finish());
 };
 
 /** Read only geometry from form controls, never their attributes or contents. */
 export const captureLoginCurtain = (
 	root: HTMLElement
 ): LoginHandoverCurtain => {
+	settleLoginStage(root);
 	const width = window.innerWidth;
 	const height = window.innerHeight;
 	const desktop = root.querySelector<HTMLElement>('.stageLayout__stage');
@@ -252,10 +314,20 @@ export const captureLoginCurtain = (
 	);
 	const panelColor = color('--m3-background', '#fcf9f9');
 	const sheet = root.querySelector('.loginForm');
+	const wrapper = root
+		.querySelector('.stageLayout__contentWrapper')
+		?.getBoundingClientRect();
+	const sheetTop = wrapper && quantize((wrapper.top / height) * 100);
+	const submit = root.querySelector<HTMLElement>(
+		'.loginForm__actions .button__item'
+	);
+	const submitStyle = submit && getComputedStyle(submit);
 	const sheetColor = sheet && getComputedStyle(sheet).backgroundColor;
 	return {
 		axis: isDesktop ? 'horizontal' : 'vertical',
 		split,
+		...(!isDesktop &&
+			boundedNumber(sheetTop, 0, split) && { seam: sheetTop }),
 		radius: isDesktop ? 0 : Math.min(40, Math.max(0, radius || 0)),
 		stageColor,
 		stageTint: stageToken(
@@ -298,8 +370,33 @@ export const captureLoginCurtain = (
 			.slice(0, 3)
 			.map(geometry)
 			.filter((rect) => rect !== undefined),
-		button: geometry(
-			root.querySelector('.loginForm__actions .button__item')
-		)
+		button: geometry(submit),
+		...(submitStyle &&
+			cssColor(submitStyle.backgroundColor) &&
+			submitStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' && {
+				buttonColor: submitStyle.backgroundColor
+			}),
+		...(submitStyle &&
+			cssColor(submitStyle.color) && { buttonInk: submitStyle.color }),
+		marks: [...root.querySelectorAll<HTMLElement>(MARKED)]
+			.flatMap((node): CurtainMark[] => {
+				if (
+					!(node.offsetWidth > 0) ||
+					node.closest(
+						'.MuiOutlinedInput-input, .loginForm__otp:not(.loginForm__otp--active), .loginForm__actions, [aria-hidden="true"]:not(svg)'
+					)
+				)
+					return [];
+				const rect = geometry(node);
+				const f = parseFloat(getComputedStyle(node).fontSize);
+				const n =
+					node instanceof SVGElement
+						? 2
+						: Math.min(40, (node.textContent ?? '').trim().length);
+				return rect && n > 0
+					? [{ ...rect, n, ...(boundedNumber(f, 8, 40) && { f }) }]
+					: [];
+			})
+			.slice(0, MAX_MARKS)
 	};
 };

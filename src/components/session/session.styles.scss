@@ -103,7 +103,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		min-height: 0;
 		position: relative;
 
-		// Soft top edge under the header pennants (`_timelineTopFade.scss`).
+		// Soft top edge under the header pennants (`_timelineTopFade.scss`)
+		// for timelines that are direct children of `.session` (join view).
+		// The ChatStage card's timeline sits in `.chatStage__mainPane` and
+		// gets its fade in `chatStage.styles.scss` (FE#2731).
 		@include timeline-top-fade;
 	}
 
@@ -327,14 +330,6 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		transform: none;
 		animation: none;
 		transition-property: opacity;
-	}
-
-	// A phone chat's last line: the build identity (`BuildIdentity`), in the
-	// timeline's flow instead of fixed over the messages.
-	&__buildIdentity {
-		display: flex;
-		justify-content: flex-end;
-		padding: $grid-base $grid-base-two;
 	}
 
 	/* The breathing companion lives inline in the white session content

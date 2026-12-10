@@ -3907,6 +3907,16 @@ $cal-new-pill-hover: #4b4f51;
 	line-height: 18px;
 }
 
+// Frank 2026-12-04: "Der Termin endet am nächsten Tag. Stimmt das?" after
+// the first save; the primary button answers it.
+.calendarDialog__question {
+	margin: 0;
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+}
+
 // FE#2494: the given colleague (the supervisor of a Supervision room) in
 // place of the choice: a label over the name, like a read-only field.
 .calendarDialog__fixedColleague {
@@ -4319,6 +4329,30 @@ $cal-new-pill-hover: #4b4f51;
 	overflow-y: auto;
 }
 
+// FE#2927 (kept after the rules it overrides): below 900 px the page runs
+// under the floating phone bar, which sets `--oriso-mobile-nav-clearance`
+// (mobileNavigation.scss; 0 elsewhere).
+// The scroll area at the page's foot keeps that clearance below its last
+// row: "Links ohne Termin" when shown, else the list. Week and day grids
+// scroll inside FullCalendar, which has no stable hook, so there the card
+// runs under the bar and the grid ends above it.
+.calendarPage__links,
+.calendarStage__grid:not(:has(.calendarPage__links)) .calendarView--list {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
+.calendarStage__grid:not(:has(.calendarPage__links, .calendarView--list)) {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
+// The appointment's info covers the whole card, so its scroller runs under
+// the bar too: its last action keeps the clearance above its own 24 px.
+.calendarStage__info .calendarEntryInfo__body {
+	padding-block-end: calc(24px + var(--oriso-mobile-nav-clearance, 0px));
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
 /* Planned absence tab (ORISO-Frontend#2303): the appointments it covers. */
 .calendarAbsence__conflicts {
 	padding: 12px 16px;
@@ -4451,6 +4485,10 @@ $cal-new-pill-hover: #4b4f51;
 		.calendarPage__beside:not(:empty)
 	) {
 	overflow: auto;
+	// FE#2927: here the page itself scrolls (the asker's booking panel
+	// below the card), so its foot keeps the floating bar's clearance.
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
 
 	.calendarStage {
 		flex: none;

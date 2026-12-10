@@ -3,7 +3,8 @@ import whyStateLaw from './why/gesetze.webp';
 import whyAnonymous from './why/anonym.webp';
 import whyInPerson from './why/persoenlich.webp';
 
-import processWrite from './process/step1-schreiben.webp';
+import processWriteGerman from './process/step1-schreiben.webp';
+import processWriteNeutral from './process/step1-writing-neutral.webp';
 import processCounsellor from './process/step2-beraterin.webp';
 import processReply from './process/step3-antwort.webp';
 import liveWait from './process/live-wait.webp';
@@ -14,20 +15,12 @@ import groupAlias from './selfhelp/group-alias.webp';
 import groupDates from './selfhelp/group-dates.webp';
 
 /**
- * Artwork for the reworked registration screens — the final motifs Frank
- * delivered, not placeholders.
+ * Compressed WebP artwork for registration and waiting rooms.
  *
- * They arrived as PNGs at their generation size: 1024–1254 px square, 5.2 MB
- * for the seven of them. Resampled to twice the largest slot they are actually
- * drawn in and saved as WebP, they come to 52 kB — a hundredfold saving on a
- * screen whose whole point is that it must not cost load time.
- *
- * Slots:
- *   whyLocal.*  48 x 48 CSS px, round crop      → shipped at 96 x 96
- *   process.*   250 x 170 mobile / 264 x 264 desktop → shipped at 528 x 528
- *
- * If a motif is ever replaced, resize to those numbers rather than dropping in
- * the original: at the sizes they are drawn, nobody can see the difference.
+ * The round "Why local?" motifs are 96 × 96 px for 48 px slots. The two
+ * follow-up cards after registration use 528 × 528 px squares. The first
+ * card's two 1152 × 648 px versions allow the carousel to crop the edges
+ * while keeping the main subject and thought bubble in view.
  */
 export interface RegistrationArtworkEntry {
 	src: string;
@@ -81,7 +74,8 @@ export const selfHelpArtwork = {
 
 /** The three cards of the post-registration handover screen. */
 export const processArtwork = {
-	write: delivered(processWrite),
+	writeGerman: delivered(processWriteGerman),
+	writeNeutral: delivered(processWriteNeutral),
 	counsellor: delivered(processCounsellor),
 	reply: delivered(processReply)
 } as const;

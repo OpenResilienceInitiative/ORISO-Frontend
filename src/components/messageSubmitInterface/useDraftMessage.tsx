@@ -142,7 +142,6 @@ export const useDraftMessage = (
 	const [loaded, setLoaded] = useState(false);
 	const [loadedScope, setLoadedScope] = useState<string | null>(null);
 	const [messageRes, setMessageRes] = useState<IUserDraftItem>(null);
-	const [, setMessage] = useState(null);
 	const threadKey = options?.threadRootId || 'main';
 	const roomScopeKey = activeSession?.rid
 		? `scope:${String(activeSession.rid)}|thread:${threadKey}`
@@ -706,7 +705,6 @@ export const useDraftMessage = (
 				if (!typedBeforeLoadRef.current) {
 					setEditorWithDraftString(messageRes.text);
 					latestMessageRef.current = messageRes.text || '';
-					setMessage(messageRes.text);
 				}
 				setLoaded(true);
 			}
@@ -726,7 +724,6 @@ export const useDraftMessage = (
 				if (!typedBeforeLoadRef.current) {
 					setEditorWithDraftString(msg);
 					latestMessageRef.current = msg || '';
-					setMessage(msg);
 				}
 				setLoaded(true);
 			});
@@ -814,7 +811,6 @@ export const useDraftMessage = (
 
 			skipNextCleanupSaveRef.current = false;
 			latestMessageRef.current = markdownMessage || '';
-			setMessage(markdownMessage);
 
 			if (draftSaveTimeout.current) {
 				clearTimeout(draftSaveTimeout.current);
@@ -908,7 +904,6 @@ export const useDraftMessage = (
 				updateRemoteDraftIndex('')
 			]);
 		}
-		setMessage('');
 	}, [
 		canUseRemoteApi,
 		draftCryptography,

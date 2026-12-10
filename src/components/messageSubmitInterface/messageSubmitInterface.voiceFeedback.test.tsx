@@ -129,6 +129,7 @@ vi.mock('./TipTapComposer', async () => {
 					contentEditable
 					suppressContentEditableWarning
 					data-testid="composer-draft"
+					onFocus={() => props.onFocusChange?.(true)}
 				>
 					{props.value}
 				</div>
@@ -495,16 +496,32 @@ describe('voice note review before sending (#1142)', () => {
 		expect(Recorder.current.state).toBe('recording');
 	});
 
-	it('stops into the review instead of sending when the form is submitted mid-recording', async () => {
+	it('enables send while recording and sends the take straight away when it is pressed', async () => {
 		render(<Composer />);
 		await startRecording();
-		await act(async () =>
-			fireEvent.submit(screen.getByRole('button', SEND).closest('form')!)
+		const send = screen.getByRole('button', SEND) as HTMLButtonElement;
+		expect(send.disabled).toBe(false);
+		await act(async () => {
+			fireEvent.click(send);
+		});
+
+		await waitFor(() =>
+			expect(apiSendMatrixAttachmentMessage).toHaveBeenCalledOnce()
 		);
+		expect(trackStop).toHaveBeenCalled();
+		expect(
+			vi.mocked(apiSendMatrixAttachmentMessage).mock.calls[0][1]
+		).toMatchObject({ type: 'audio/webm' });
+	});
+
+	it('still opens the review when the recorder itself is stopped', async () => {
+		render(<Composer />);
+		await startRecording();
+		await stopRecording();
 
 		expect(apiSendMatrixAttachmentMessage).not.toHaveBeenCalled();
 		expect(
-			await screen.findByRole('button', { name: 'voicePlayer.play' })
+			screen.getByRole('button', { name: 'voicePlayer.play' })
 		).toBeTruthy();
 	});
 
@@ -1141,4 +1158,102 @@ it('uses the side room for a thread draft opened from the timeline preview', () 
 			isolateScope: true
 		})
 	);
+});
+
+describe('fullscreen composer backdrop (product owner, 03.12.2026)', () => {
+	const MAXIMIZE = { name: 'message.submit.toolbar.maximize' };
+	const MINIMIZE = { name: 'message.submit.toolbar.minimize' };
+
+	const expand = async (container: HTMLElement) => {
+		fireEvent.click(screen.getAllByRole('button', MAXIMIZE)[0]);
+		await waitFor(() =>
+			expect(
+				container.querySelector('.messageSubmit__wrapper--expanded')
+			).not.toBeNull()
+		);
+	};
+
+	it('collapses when the dimmed backdrop around the card is clicked', async () => {
+		const { container } = render(<Composer />);
+		await expand(container);
+		const backdrop = container.querySelector(
+			'.textarea__expandedBackdrop'
+		)!;
+		fireEvent.pointerDown(backdrop);
+		fireEvent.click(backdrop, { detail: 1 });
+
+		await waitFor(() =>
+			expect(
+				container.querySelector('.messageSubmit__wrapper--expanded')
+			).toBeNull()
+		);
+	});
+
+	it('collapses from the keyboard and returns focus to the editor', async () => {
+		const { container } = render(<Composer />);
+		await expand(container);
+		const backdrop = container.querySelector<HTMLButtonElement>(
+			'button.textarea__expandedBackdrop'
+		);
+		expect(backdrop?.type).toBe('button');
+		expect(backdrop?.getAttribute('aria-label')).toBe(MINIMIZE.name);
+		backdrop?.focus();
+		mocks.composerFocus.mockClear();
+		fireEvent.click(backdrop!, { detail: 0 });
+
+		expect(
+			container.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull();
+		await waitFor(() => expect(mocks.composerFocus).toHaveBeenCalledOnce());
+	});
+
+	it('stays open when the click lands inside the card', async () => {
+		const { container } = render(<Composer />);
+		await expand(container);
+		const card = container.querySelector<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		fireEvent.pointerDown(card);
+		fireEvent.click(card);
+
+		expect(
+			container.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull();
+		expect(screen.getAllByRole('button', MINIMIZE).length).toBeGreaterThan(
+			0
+		);
+	});
+
+	it('stays open when a press starts in the card and ends on the backdrop', async () => {
+		const { container } = render(<Composer />);
+		await expand(container);
+		fireEvent.pointerDown(
+			container.querySelector('.textarea__wrapper-send-message')!
+		);
+		fireEvent.click(
+			container.querySelector('.textarea__expandedBackdrop')!,
+			{
+				detail: 1
+			}
+		);
+
+		expect(
+			container.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull();
+	});
+});
+
+it('caps a selected mobile composer at the visible viewport height limit', () => {
+	vi.stubGlobal('innerWidth', 844);
+	vi.stubGlobal('innerHeight', 390);
+	vi.stubGlobal(
+		'visualViewport',
+		Object.assign(new EventTarget(), { height: 180 })
+	);
+	const { container } = render(<Composer />);
+	fireEvent.focus(screen.getByTestId('composer-draft'));
+	const shell = container.querySelector<HTMLElement>(
+		'.textarea__wrapper-send-message'
+	);
+	expect(shell?.style.getPropertyValue('--composer-height')).toBe('120px');
 });

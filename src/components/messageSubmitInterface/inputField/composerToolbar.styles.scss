@@ -164,6 +164,16 @@
 			}
 		}
 
+		@media screen and (width <= 359px) {
+			gap: 4px;
+			padding-left: 6px;
+			scroll-padding-inline: 6px;
+
+			.composerToolbar__group {
+				gap: 2px;
+			}
+		}
+
 		.composerToolbar__button {
 			/*! text-size: fixed-box */
 			position: relative;
@@ -175,6 +185,14 @@
 			background: var(--m3-surface-container-low, #f6f3f3);
 			background-clip: content-box;
 			font-size: 22px;
+
+			// 320 px phones: the five tools fit beside the send button only
+			// with a 36 px circle (the 40 px hit area stays above the minimum).
+			@media screen and (width <= 359px) {
+				width: 40px;
+				min-width: 40px;
+				height: 40px;
+			}
 
 			> svg {
 				width: 22px;
@@ -265,6 +283,17 @@
 					var(--m3-primary-container, #cc1e1c)
 				);
 				background-color: var(--m3-primary-fixed, #ffdad5);
+			}
+		}
+
+		// 320 px phones: six tools and the divider fit inside the tray.
+		@media screen and (width <= 359px) {
+			gap: 2px;
+
+			.composerToolbar__button {
+				width: 40px;
+				min-width: 40px;
+				height: 40px;
 			}
 		}
 
@@ -359,6 +388,10 @@
 		flex: 0 0 auto;
 	}
 
+	&__tooltipPopper.MuiTooltip-popper {
+		z-index: $z-index-composer-popover;
+	}
+
 	&__menuAnchor {
 		position: relative;
 		display: inline-flex;
@@ -368,7 +401,7 @@
 		// Positioned by floating-ui and portalled to <body>, so it never clips
 		// off-screen or behind the toolbar's horizontal overflow.
 		position: fixed;
-		z-index: 1200;
+		z-index: $z-index-composer-menu-docked;
 		min-width: 176px;
 		padding: 6px;
 		border-radius: 12px;
@@ -386,6 +419,12 @@
 		// edge (#1250). `overscroll-behavior` keeps the page behind still.
 		overflow-y: auto;
 		overscroll-behavior: contain;
+
+		// Opened from the maximised editor: above it, or every entry is
+		// covered and "Minimize editor" cannot be tapped (#1324).
+		&--overExpanded {
+			z-index: $z-index-composer-popover;
+		}
 
 		&--up {
 			transform-origin: bottom left;

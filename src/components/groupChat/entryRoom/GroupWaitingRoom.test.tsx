@@ -971,3 +971,109 @@ describe('GroupWaitingRoom — let in shortly (#2237)', () => {
 		expect(screen.queryByTestId('group-entry-admission-soon')).toBeNull();
 	});
 });
+
+describe('GroupWaitingRoom: a circle that is over', () => {
+	const START = new Date(NOW - 2 * 3600e3);
+	const END = new Date(NOW - 3600e3);
+	const ENDED = 'Dieser Gesprächskreis ist beendet.';
+	const renderOver = (
+		props: Partial<React.ComponentProps<typeof GroupWaitingRoom>> = {}
+	) =>
+		render(
+			<GroupWaitingRoom
+				topicName="Trauerbegleitung"
+				plannedStart={START}
+				endsAt={END}
+				durationMinutes={60}
+				eventId={15}
+				welcomeText="Schön, dass Sie da sind."
+				rules={['Was hier gesagt wird, bleibt hier.']}
+				active={false}
+				onJoin={vi.fn()}
+				nowMs={NOW}
+				{...props}
+			/>
+		);
+
+	afterEach(() => {
+		vi.useRealTimers();
+		cleanup();
+	});
+
+	it('tells the moderator of a one-off circle it is over and offers no start', () => {
+		const { container } = renderOver({
+			audience: 'moderator',
+			callKind: 'audio',
+			primaryLabel: 'Audio-Call starten',
+			askConsent: false
+		});
+		expect(screen.getByTestId('group-entry-ended').textContent).toBe(ENDED);
+		expect(screen.queryByTestId('group-entry-join')).toBeNull();
+		expect(screen.queryByText('Audio-Call starten')).toBeNull();
+		// Neither the waiting line nor the overdue count-up clock.
+		expect(container.textContent).not.toContain('Die Gruppe wartet');
+		expect(container.textContent).not.toContain('sobald Sie bereit sind');
+		expect(container.querySelector('[class*="waitingClock"]')).toBeNull();
+		expect(container.textContent).not.toContain('Schön, dass Sie da');
+	});
+
+	it('still offers the start before the end has passed', () => {
+		renderOver({
+			audience: 'moderator',
+			primaryLabel: 'Chat starten',
+			askConsent: false,
+			endsAt: new Date(NOW + 60_000)
+		});
+		expect(screen.queryByTestId('group-entry-ended')).toBeNull();
+		expect(
+			(screen.getByTestId('group-entry-join') as HTMLButtonElement)
+				.disabled
+		).toBe(false);
+	});
+
+	it('gives a participant the same line and no "Beitreten"', () => {
+		renderOver({ openBeforeStart: true });
+		expect(screen.getByTestId('group-entry-ended').textContent).toBe(ENDED);
+		expect(screen.queryByTestId('group-entry-join')).toBeNull();
+		expect(screen.queryByTestId('group-entry-calendar')).toBeNull();
+	});
+
+	it('says so for a series with no date left', () => {
+		// What the schedule hands over once every date is behind.
+		renderOver({ plannedStart: null, upcomingDates: [] });
+		expect(screen.getByTestId('group-entry-ended').textContent).toBe(ENDED);
+		expect(screen.queryByTestId('group-entry-join')).toBeNull();
+	});
+
+	it('keeps a circle the moderator runs past its end as running', () => {
+		renderOver({ active: true });
+		expect(screen.queryByTestId('group-entry-ended')).toBeNull();
+		expect(screen.getByTestId('group-entry-join')).toBeTruthy();
+	});
+
+	it('never says "over" without a known end', () => {
+		renderOver({ endsAt: null, audience: 'moderator', askConsent: false });
+		expect(screen.queryByTestId('group-entry-ended')).toBeNull();
+		expect(screen.getByTestId('group-entry-join')).toBeTruthy();
+	});
+
+	it('changes at the end without a reload', () => {
+		vi.useFakeTimers();
+		const real = Date.now();
+		renderOver({
+			nowMs: undefined,
+			plannedStart: new Date(real - 60_000),
+			endsAt: new Date(real + 5_000),
+			audience: 'moderator',
+			primaryLabel: 'Chat starten',
+			askConsent: false
+		});
+		expect(screen.queryByTestId('group-entry-ended')).toBeNull();
+		expect(screen.getByTestId('group-entry-join')).toBeTruthy();
+		act(() => {
+			vi.advanceTimersByTime(5_100);
+		});
+		expect(screen.getByTestId('group-entry-ended').textContent).toBe(ENDED);
+		expect(screen.queryByTestId('group-entry-join')).toBeNull();
+	});
+});

@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
-import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { captureLoginCurtain } from './loginHandoverCurtain';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { captureLoginCurtain, readLoginCurtain } from './loginHandoverCurtain';
 
 // Dark scheme before sign-in (#2688): the primary role is a pale pink tint,
 // while the stage keeps its own deep brand red (`--stage-artwork-*`).
@@ -44,5 +44,50 @@ describe('captureLoginCurtain stage colours', () => {
 		expect(curtain.stageColor).toBe(DARK_PRIMARY);
 		expect(curtain.stageTint).toBe(DARK_PRIMARY_CONTAINER);
 		expect(curtain.stageShade).toBe(DARK_PRIMARY_HOVER);
+	});
+});
+
+describe('captureLoginCurtain form words (#2774)', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+		vi.restoreAllMocks();
+	});
+
+	it('carries where the words stood and how long they were, never their text', () => {
+		const root = layout('');
+		root.insertAdjacentHTML(
+			'beforeend',
+			`<div class="loginForm"><div class="loginForm__pane--login">
+				<h2>Anmelden</h2>
+				<label>Benutzername</label>
+				<input class="MuiOutlinedInput-input" value="hugo.simpson" />
+				<a href="#">Passwort vergessen?</a>
+			</div></div>`
+		);
+		for (const node of root.querySelectorAll<HTMLElement>('h2, label, a'))
+			Object.defineProperty(node, 'offsetWidth', { value: 120 });
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+			DOMRect.fromRect({ x: 100, y: 90, width: 120, height: 18 })
+		);
+		const curtain = captureLoginCurtain(root);
+		expect(curtain.marks?.map(({ n }) => n)).toEqual([8, 12, 19]);
+		const sent = JSON.stringify(curtain);
+		for (const text of ['Anmelden', 'Benutzername', 'vergessen', 'hugo'])
+			expect(sent).not.toContain(text);
+		expect(readLoginCurtain(JSON.parse(sent))?.marks).toHaveLength(3);
+	});
+
+	it('drops marks without a sane place or length', () => {
+		const curtain = captureLoginCurtain(layout(''));
+		const read = readLoginCurtain({
+			...curtain,
+			marks: [
+				{ x: 1, y: 1, w: 10, h: 2, n: 5 },
+				{ x: 1, y: 1, w: 10, h: 2, n: 500 },
+				{ x: -4, y: 1, w: 10, h: 2, n: 5 },
+				{ x: 1, y: 1, w: 10, h: 2, n: 'abc' }
+			]
+		});
+		expect(read?.marks).toEqual([{ x: 1, y: 1, w: 10, h: 2, n: 5 }]);
 	});
 });

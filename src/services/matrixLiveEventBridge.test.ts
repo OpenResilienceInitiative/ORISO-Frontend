@@ -11,6 +11,7 @@ import { createRequire } from 'module';
 import { MatrixEvent } from 'matrix-js-sdk';
 import { MatrixRTCSession } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { MatrixLiveEventBridge } from './matrixLiveEventBridge';
+import { forgetSettledCalls, rememberSettledCall } from './settledCalls';
 
 // Hoisted above the imports by vitest: endpoints/runtimeConfig read these
 // REACT_APP_* vars at module load (transitively via CallManager).
@@ -269,6 +270,58 @@ describe('MatrixLiveEventBridge initialize / timeline binding', () => {
 		expect(JSON.stringify(callback.mock.calls[0][0])).not.toContain(
 			'Anfrage angenommen'
 		);
+	});
+
+	// #2860: a call room's identity, reaction and ring events reloaded the open
+	// chat, the session list and the notification feed on every arrival.
+	it('does not report events of a dedicated call room as messages', () => {
+		bridge.initialize(client as any);
+		const callback = vi.fn();
+		bridge.on('directMessage', callback);
+		const callRoom = {
+			roomId: '!call:matrix.example.org',
+			currentState: {
+				getStateEvents: (type: string, stateKey: string) =>
+					type === 'org.oriso.call.binding' && stateKey === ''
+						? { getContent: () => ({ call_id: 'call-1' }) }
+						: null
+			}
+		};
+		const encrypted = makeEvent({ type: 'm.room.encrypted' });
+
+		client.emit('Room.timeline', encrypted, callRoom, false);
+		encrypted.emitDecrypted({
+			type: 'm.reaction',
+			content: {}
+		});
+		client.emit(
+			'Room.timeline',
+			makeEvent({ content: { msgtype: 'm.text', body: 'x' } }),
+			callRoom,
+			false
+		);
+
+		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it('still reports encrypted events of a conversation room', () => {
+		bridge.initialize(client as any);
+		const callback = vi.fn();
+		bridge.on('directMessage', callback);
+		const chatRoom = {
+			roomId: ROOM_ID,
+			currentState: { getStateEvents: () => null }
+		};
+
+		client.emit(
+			'Room.timeline',
+			makeEvent({ type: 'm.room.encrypted' }),
+			chatRoom,
+			false
+		);
+
+		expect(callback).toHaveBeenCalledTimes(1);
+		expect(callback.mock.calls[0][0]).toMatchObject({ roomId: ROOM_ID });
 	});
 
 	it('refreshes metadata only once when an encrypted message decrypts later', () => {
@@ -539,6 +592,77 @@ describe('MatrixLiveEventBridge call-invite de-dupe & stale handling', () => {
 				ROOM_ID,
 				true
 			);
+		});
+
+		/*
+		 * dev.oriso.org, 4 Dec 2026: people left a call one participant
+		 * stayed in, and it rang for them again. A replaced Matrix client
+		 * (token refresh) or a reload empties the bridge's own memory of
+		 * the invitation; the call room is still occupied, so inside the
+		 * invitation's lifetime it rang a second time.
+		 */
+		describe('a call this person already answered, declined or left', () => {
+			const recentIn = (callId: string) => {
+				const recent = groupInvite(callId, Date.now() - 30_000);
+				Object.assign(client, {
+					getRooms: () => [
+						{
+							...room,
+							getLiveTimeline: () => ({
+								getEvents: () => [recent]
+							})
+						}
+					]
+				});
+				return recent;
+			};
+
+			beforeEach(() => forgetSettledCalls());
+			afterEach(() => forgetSettledCalls());
+
+			it('does not ring again from the scan after the client was replaced', () => {
+				recentIn('left-group');
+				rememberSettledCall(MY_USER_ID, 'left-group');
+
+				client.emit('sync', 'PREPARED', null);
+
+				expect(receiveCall).not.toHaveBeenCalled();
+			});
+
+			it('does not ring again when the new client replays the timeline', () => {
+				const recent = recentIn('left-group-timeline');
+				rememberSettledCall(MY_USER_ID, 'left-group-timeline');
+
+				client.emit('Room.timeline', recent, room, false);
+
+				expect(receiveCall).not.toHaveBeenCalled();
+			});
+
+			it('still rings a new call in the same conversation', () => {
+				recentIn('next-group');
+				rememberSettledCall(MY_USER_ID, 'left-group');
+
+				client.emit('sync', 'PREPARED', null);
+
+				expect(receiveCall).toHaveBeenCalledExactlyOnceWith(
+					callRoomId,
+					true,
+					'next-group',
+					OTHER_USER_ID,
+					true,
+					ROOM_ID,
+					true
+				);
+			});
+
+			it('still rings for another account on the same browser', () => {
+				recentIn('left-group');
+				rememberSettledCall('@other:matrix.example.org', 'left-group');
+
+				client.emit('sync', 'PREPARED', null);
+
+				expect(receiveCall).toHaveBeenCalledTimes(1);
+			});
 		});
 	});
 

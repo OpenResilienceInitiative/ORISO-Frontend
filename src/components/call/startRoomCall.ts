@@ -58,8 +58,11 @@ export interface StartRoomCallOptions {
 			roomId: string,
 			isVideo: boolean,
 			isGroup?: boolean,
-			options?: { roomName?: string }
-		) => void;
+			options?: {
+				roomName?: string;
+				notify?: (message: string) => void;
+			}
+		) => Promise<boolean>;
 	};
 }
 
@@ -124,13 +127,19 @@ export const startRoomCall = async ({
 			return false;
 		}
 
-		getCallManager().startCall(
+		// `true` only once the call is really started: a knock is let in on
+		// that answer. The CallManager says why it did not start through
+		// `notify`; only it knows whether a newer start replaced this one.
+		const started = await getCallManager().startCall(
 			roomId,
 			isVideo,
 			isGroup,
-			roomName ? { roomName } : undefined
+			{
+				roomName,
+				notify
+			}
 		);
-		return true;
+		return started;
 	} catch (error) {
 		notify(
 			`Call failed: ${error instanceof Error ? error.message : 'Unknown error'}`

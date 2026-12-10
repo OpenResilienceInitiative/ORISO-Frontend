@@ -460,6 +460,68 @@ describe('GroupEntryRoom', () => {
 		expect(screen.getByText('join').hasAttribute('disabled')).toBe(true);
 	});
 
+	/* Dev, 4 Dec 2026: these refusals are no "error, try again". */
+	it('says the circle needs an invitation and blocks joining when the server gives no access', async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValueOnce(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+		sessionState.item = { ...sessionState.item, active: true };
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+
+		await expect(joinResult.value as Promise<unknown>).resolves.toBe(false);
+		expect((await screen.findByRole('alert')).textContent).toBe(
+			'groupChat.joinError.noAccess'
+		);
+		expect(screen.getByText('join').hasAttribute('disabled')).toBe(true);
+	});
+
+	it('stops waiting in a video circle the person has no access to', async () => {
+		vi.mocked(apiWaitInGroupChat).mockRejectedValueOnce(
+			new Error('FORBIDDEN_WITHOUT_REASON')
+		);
+		sessionState.item = {
+			...sessionState.item,
+			active: true,
+			modality: 'VIDEO'
+		};
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+
+		expect((await screen.findByRole('alert')).textContent).toBe(
+			'groupChat.joinError.noAccess'
+		);
+		expect(screen.queryByTestId('admission-waiting')).toBeNull();
+		expect(screen.getByText('join').hasAttribute('disabled')).toBe(true);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	});
+
+	it('waits again in a video circle when the admission has run out before the join', async () => {
+		vi.mocked(apiPutGroupChat).mockRejectedValueOnce(
+			new Error('GROUP_ADMISSION_REQUIRED')
+		);
+		vi.mocked(apiWaitInGroupChat)
+			.mockResolvedValueOnce({ id: 77, status: 'ADMITTED' } as never)
+			.mockResolvedValue({ id: 78, status: 'PENDING' } as never);
+		sessionState.item = {
+			...sessionState.item,
+			active: true,
+			modality: 'VIDEO'
+		};
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+
+		expect((await screen.findByRole('alert')).textContent).toBe(
+			'groupChat.joinError.admissionExpired'
+		);
+		await waitFor(() =>
+			expect(apiWaitInGroupChat).toHaveBeenCalledTimes(2)
+		);
+		expect(await screen.findByTestId('admission-waiting')).toBeTruthy();
+		expect(apiPutGroupChat).toHaveBeenCalledTimes(1);
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
 	it('says so when the chat is gone', async () => {
 		sessionState.item = null;
 		renderRoom();

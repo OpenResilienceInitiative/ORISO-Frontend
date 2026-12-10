@@ -166,6 +166,7 @@ const tourEvents: Record<string, number> = {};
 const stopWatchingEvents: Array<() => void> = [];
 const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 	expect(tourEvents).toEqual({
+		[PRACTICE_TOUR_EVENTS.stepSkipped]: 0,
 		[PRACTICE_TOUR_EVENTS.enquiryAccepted]: 0,
 		[PRACTICE_TOUR_EVENTS.messageSent]: 0,
 		[PRACTICE_TOUR_EVENTS.teamMessageSent]: 0,
@@ -176,6 +177,7 @@ const expectTourEvents = (expected: Partial<Record<string, number>>) =>
 		[PRACTICE_TOUR_EVENTS.circleUpdated]: 0,
 		[PRACTICE_TOUR_EVENTS.circleStopped]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatAvailable]: 0,
+		[PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled]: 0,
 		[PRACTICE_TOUR_EVENTS.liveChatEnded]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarAppointmentCreated]: 0,
 		[PRACTICE_TOUR_EVENTS.calendarInvitationCreated]: 0,

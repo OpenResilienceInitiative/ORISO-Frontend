@@ -1,3 +1,7 @@
+// Phone composer field corners (product owner, 03.12.2026).
+$composer-phone-corner-top: 6px;
+$composer-phone-corner-bottom: 12px;
+
 $attachmentIconSize: 20px;
 $message-submit-interface-textarea-shadow-color: rgb(255, 255, 255) !default;
 $message-submit-interface-textarea-box-shadow: inset 0 2px 0 0
@@ -21,7 +25,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		left: 0;
 		width: 100%;
 		height: 100%;
-		z-index: 4000;
+		z-index: $z-index-composer-expanded-backdrop;
 		pointer-events: none;
 	}
 
@@ -41,7 +45,24 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			var(--m3-surface-container-lowest, #ffffff) 65%,
 			transparent
 		);
+
 		pointer-events: none;
+	}
+
+	.textarea__expandedBackdrop {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		pointer-events: auto;
+		cursor: default;
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
 	}
 
 	.messageSubmit__wrapper--expanded
@@ -365,7 +386,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 					max-height: calc(
 						var(--composer-visible-height, 100dvh) - 96px
 					);
-					z-index: 4500;
+					z-index: $z-index-composer-expanded;
 					box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25) !important;
 					overflow: hidden;
 					pointer-events: auto;
@@ -543,10 +564,13 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			box-sizing: border-box;
 			position: relative;
 
-			// T31: 4 px bottom corners on the phone (Frank's red boxes).
+			// Phone (product owner, 03.12.2026; was T31's 0 / 4 px): 6 px
+			// top corners — the send button follows the top-right one
+			// (`--composer-field-corner`) — and 12 px bottom corners.
 			@media screen and (width <= 899px) {
-				border-radius: 0 0 var(--composer-corner, 4px)
-					var(--composer-corner, 4px);
+				border-radius: $composer-phone-corner-top
+					$composer-phone-corner-top $composer-phone-corner-bottom
+					$composer-phone-corner-bottom;
 			}
 
 			// Expanded state on mobile restores the desktop rounded top-left
@@ -598,7 +622,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			--composer-field-corner: var(--composer-corner, 4px);
 
 			@media screen and (width <= 899px) {
-				--composer-field-corner: 0px;
+				--composer-field-corner: #{$composer-phone-corner-top};
 			}
 		}
 
@@ -688,6 +712,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			z-index: 20;
 			display: block;
 			overflow: visible;
+
+			// 320 px phones: a narrower clearance, so the last tool is not
+			// pushed under the send button.
+			@media screen and (width <= 359px) {
+				right: 52px;
+			}
 		}
 
 		&__editingBanner {
@@ -1192,28 +1222,65 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				--composer-audience-row-height: calc(
 					var(--composer-audience-control-height) + 2 * #{$grid-base}
 				);
+				--composer-phone-input-min-height: var(
+					--composer-phone-rest-height
+				);
 
 				display: grid;
 				grid-template-columns: minmax(0, 1fr);
 				grid-template-rows:
-					minmax(var(--composer-phone-rest-height), 1fr)
+					minmax(var(--composer-phone-input-min-height), 1fr)
 					auto;
 
 				min-height: calc(
-					var(--composer-phone-rest-height) +
+					var(--composer-phone-input-min-height) +
 						var(--composer-audience-row-height)
 				);
 
 				&:not(.textarea__wrapper-send-message--expanded) {
-					// --composer-height already includes measured chrome from auto-grow.
-					// Never add the footer to that value a second time.
-					height: max(
-						var(--composer-height, 0px),
-						calc(
+					// On a short visual viewport, reserve the audience row and
+					// use the remaining height for the field.
+					--composer-phone-input-min-height: min(
+						var(--composer-phone-rest-height),
+						max(
+							0px,
+							var(--composer-max-height) - var(
+									--composer-audience-row-height
+								)
+						)
+					);
+
+					height: min(
+						var(--composer-max-height),
+						max(
+							var(--composer-height, 0px),
 							var(--composer-phone-rest-height) +
 								var(--composer-audience-row-height)
 						)
 					);
+
+					> .textarea__inputWrapper {
+						container: group-composer-input / size;
+					}
+
+					// The keyboard can leave only one line below the tools.
+					// Reclaim the gaps without shrinking their tap targets.
+					@container group-composer-input (height < 96px) {
+						.textarea__input:not(
+							.textarea__input--editing,
+							.textarea__input--voiceRecording,
+							.textarea__input--attachmentMode
+						) {
+							.textarea__figmaToolbar {
+								top: 0;
+							}
+
+							.tiptap-composer__content .ProseMirror {
+								top: 46px;
+								bottom: 1px;
+							}
+						}
+					}
 				}
 
 				> .textarea__inputWrapper {
@@ -1977,7 +2044,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 /*
  * Expanding the composer turns the card into a `position: fixed` overlay at
- * z-index 4500, while these bars stay behind in the docked form (z-index 100).
+ * `$z-index-composer-expanded`, while these bars stay behind in the docked form (z-index 100).
  * They are unreachable there, and at some widths wide enough to peek out past
  * the overlay's edges — 8px on either side at a 940px viewport. Hide them
  * rather than aligning something nobody can see or click.
@@ -2258,63 +2325,6 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		.textarea__inputWrapper {
 		right: 8px;
 		left: 8px;
-	}
-}
-
-// One-row composer (product owner, 02.12.2026): on the desktop the default
-// action bar shares the text's row. The leading group (scroll arrow) stays
-// at the start, the trailing tools move next to the send button, and the
-// text runs between them (`--composer-row-start` / `--composer-row-end`,
-// measured in `messageSubmitInterfaceComponent.tsx`). The height comes from
-// `composerResize.ts` (one line at rest: 90 framed, 56 flush) and grows
-// while typing; the bar stays on the first row.
-@media screen and (width >= 900px) {
-	.textarea
-		.textarea__wrapper-send-message--oneRow:not(
-			.textarea__wrapper-send-message--expanded
-		) {
-		// The bar spans the row (it fits, `fitsOneRow`), so the trailing
-		// group can move to the send button. Its empty middle lies over the
-		// text: clicks there reach the editor, only the buttons (and any
-		// popup the bar opens) take the pointer.
-		.textarea__figmaToolbar,
-		.composerToolbar__menuAnchor--bar,
-		.composerToolbar--default {
-			pointer-events: none;
-		}
-
-		.composerToolbar__menuAnchor--bar > :not(.composerToolbar--default),
-		.composerToolbar--default > * {
-			pointer-events: auto;
-		}
-
-		.composerToolbar--default {
-			flex: 1 1 auto;
-
-			> .composerToolbar__group:last-child {
-				margin-left: auto;
-			}
-		}
-
-		// 56 px field − 2 × 1 px border − 2 × 17 px = one 20 px line,
-		// centred on the 44 px buttons.
-		.tiptap-composer__content .ProseMirror {
-			top: 17px;
-			right: var(--composer-row-end, 64px);
-			bottom: 17px;
-			left: var(--composer-row-start, 16px);
-		}
-
-		// Selected: the field's line is 2 px, so 1 px less inset keeps the
-		// text where it was and the field at one line (no 2 px auto-grow).
-		&.textarea__wrapper-send-message--selected:not(
-				.textarea__wrapper-send-message--resizing
-			)
-			.tiptap-composer__content
-			.ProseMirror {
-			top: 16px;
-			bottom: 16px;
-		}
 	}
 }
 

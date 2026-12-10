@@ -334,7 +334,10 @@ export const seedMatrixRoom = (
 			getUnreadNotificationCount: () =>
 				typeof unreadCount === 'number'
 					? unreadCount
-					: (unreadCount[roomId] ?? 0)
+					: (unreadCount[roomId] ?? 0),
+			// The list's unread version watches each room's count.
+			on: () => undefined,
+			off: () => undefined
 		};
 	}
 	const removeListener = (name: string, listener: (...args: any[]) => void) =>
@@ -344,6 +347,7 @@ export const seedMatrixRoom = (
 			if (!rooms.has(roomId)) rooms.set(roomId, makeRoom(roomId));
 			return rooms.get(roomId);
 		},
+		getRooms: () => [...rooms.values()],
 		getUserId: () => '@consultant-storybook:matrix.example.org',
 		on: (name: string, listener: (...args: any[]) => void) => {
 			if (!listeners.has(name)) listeners.set(name, new Set());

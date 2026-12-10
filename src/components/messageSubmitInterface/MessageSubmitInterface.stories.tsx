@@ -20,13 +20,12 @@ import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { Modality } from '../session/getModality';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
-import {
-	expectComposerOnOneRow,
-	expectToolbarOnOneLine
-} from '../../../.storybook/composerRowAssertions';
+import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
+import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 
@@ -221,14 +220,9 @@ export const Default: Story = {
 	render: () => <ComposerShell />
 };
 
-/**
- * Product owner, 02.12.2026: the desktop composer is ONE row — the action
- * bar beside the one-line text, send in the corner — and stays one line
- * when a person focuses it (it used to open to 196 px); it grows only with
- * the text. Focusing does not lose focus to the toolbar.
- */
+/** Empty dock stays compact until a person focuses it, then opens without losing focus to its toolbar. */
 export const CompactEmptyComposer: Story = {
-	name: 'Empty composer: one row, stays one line on focus',
+	name: 'Empty composer expands on focus',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -239,30 +233,20 @@ export const CompactEmptyComposer: Story = {
 			if (!node) throw new Error('composer not mounted');
 			return node;
 		});
-		await expectComposerOnOneRow(shell);
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+			expect(
+				Math.round(shell.getBoundingClientRect().height)
+			).toBeLessThan(150)
 		);
 		const editor = shell.querySelector<HTMLElement>(
 			'[contenteditable="true"]'
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(
-				shell.classList.contains(
-					'textarea__wrapper-send-message--selected'
-				)
-			).toBe(true)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
-		await expectComposerOnOneRow(shell);
-		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
-		await userEvent.keyboard('Erste Zeile{Enter}Zweite');
-		await waitFor(() =>
-			expect(
-				Math.round(shell.getBoundingClientRect().height)
-			).toBeGreaterThan(100)
-		);
-		await expectToolbarOnOneLine(shell);
+		// Product owner, 03.12.2026: the bar is one row above the text.
+		await expectToolbarAboveText(shell);
 		expect(
 			shell.classList.contains('textarea__wrapper-send-message--selected')
 		).toBe(true);
@@ -426,21 +410,17 @@ export const CompactComposerFrameChange: Story = {
 				name: 'Use framed composer'
 			})
 		);
-		// One-row framed rest (product owner, 02.12.2026): 90 px.
 		await waitFor(() =>
 			expect(shell.style.getPropertyValue('--composer-height')).toBe(
-				'90px'
+				'138px'
 			)
 		);
 	}
 };
 
-/**
- * A handle click without movement must not pin a height; focusing then keeps
- * the one-row rest (product owner, 02.12.2026 — it used to open to 196 px).
- */
+/** A handle click without movement must not pin the compact height. */
 export const CompactHandleClickThenFocus: Story = {
-	name: 'Handle click, then focus: stays one row',
+	name: 'Handle click still allows focus expansion',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell autoFocusEditor={false} />,
 	play: async ({ canvasElement }) => {
@@ -452,7 +432,7 @@ export const CompactHandleClickThenFocus: Story = {
 			return node;
 		});
 		await waitFor(() =>
-			expect(Math.round(shell.getBoundingClientRect().height)).toBe(90)
+			expect(shell.getBoundingClientRect().height).toBeLessThan(150)
 		);
 		const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
 		await userEvent.click(handle);
@@ -461,14 +441,8 @@ export const CompactHandleClickThenFocus: Story = {
 		)!;
 		await userEvent.click(editor);
 		await waitFor(() =>
-			expect(
-				shell.classList.contains(
-					'textarea__wrapper-send-message--selected'
-				)
-			).toBe(true)
+			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
-		await expectComposerOnOneRow(shell);
-		expect(Math.round(shell.getBoundingClientRect().height)).toBe(90);
 	}
 };
 
@@ -860,7 +834,7 @@ export const TemporaryGuestAskedBeforeFirstMessage: Story = {
 };
 
 export const LongMessageAutoGrow: Story = {
-	name: 'Long message (auto-grows to 14 lines)',
+	name: 'Long message (auto-grows to 6 lines, then scrolls inside)',
 	render: () => <ComposerShell shellHeight={852} />,
 	play: async ({ canvasElement }) => {
 		const editor = await waitFor(() => {
@@ -878,21 +852,29 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// D1 (05.09.2026): 14 lines × 19.6 px (14 px × 1.4) + the chrome.
-		// One row (product owner, 02.12.2026): 70 px of chrome (dock,
-		// insets, borders; the bar shares the first line) = 344 px — was 396
-		// with the toolbar strip above the text. T41: the card is a real 852 px one,
-		// so the timeline floor (`MIN_TIMELINE_VISIBLE`) leaves those 14
-		// lines room; in a shorter card the floor wins and the composer
-		// stops earlier — which is the point of it.
+		// Product owner, 03.12.2026 (P0, like Slack): 6 lines × 19.6 px
+		// (14 px × 1.4) + 122 px of chrome (dock, toolbar strip, insets,
+		// borders) = 240 px — it grew to 14 lines (396 px) before. The rest
+		// of the 20 lines scrolls inside the field, the newest line in view.
 		await waitFor(() => {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message'
 			);
 			expect(Math.round(shell?.getBoundingClientRect().height || 0)).toBe(
-				344
+				240
 			);
 		});
+		const scroller = editor.closest<HTMLElement>(
+			'.tiptap-composer__content'
+		);
+		const scrolling = [editor, scroller].find(
+			(node) => node && node.scrollHeight > node.clientHeight + 1
+		);
+		await expect(
+			scrolling,
+			'the long text scrolls inside the field'
+		).toBeTruthy();
+		await waitFor(() => expect(scrolling!.scrollTop).toBeGreaterThan(0));
 	}
 };
 
@@ -1109,10 +1091,9 @@ export const ReplyingFlush: Story = {
 			expect(Math.round(barRect.bottom)).toBeLessThanOrEqual(
 				Math.round(editorRect.top)
 			);
-			// The field keeps its one-line flush height — one row since the
-			// product owner's 02.12.2026 call (MIN_HEIGHT_ONE_ROW_FLUSH_DESKTOP).
-			expect(Math.round(editorRect.height)).toBe(56);
-			expect(Math.round(cardRect.height)).toBe(108);
+			// The field keeps its one-line flush height (MIN_HEIGHT_FLUSH_DESKTOP).
+			expect(Math.round(editorRect.height)).toBe(106);
+			expect(Math.round(cardRect.height)).toBe(158);
 			expect(Math.round(barRect.left)).toBe(Math.round(editorRect.left));
 			expect(Math.round(barRect.right)).toBe(
 				Math.round(editorRect.right)
@@ -1269,6 +1250,77 @@ export const GroupChat: Story = {
 			roomMembers={storybookGroupRoomMembers}
 		/>
 	)
+};
+
+export const GroupComposerShortVisualViewport: Story = {
+	...GroupChat,
+	name: 'Group composer stays within a short visual viewport',
+	globals: phone390Globals,
+	beforeEach: () => {
+		const viewport = window.visualViewport;
+		return () => {
+			if (!viewport) return;
+			delete (viewport as { height?: number }).height;
+			viewport.dispatchEvent(new Event('resize'));
+		};
+	},
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const viewport = window.visualViewport;
+		if (!viewport) throw new Error('This story needs the visual viewport');
+		const audience = await waitFor(() => {
+			const selector = canvasElement.querySelector<HTMLElement>(
+				'.textarea__audienceSelector'
+			);
+			expect(selector).toBeVisible();
+			return selector!;
+		});
+		const shell = audience.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const editor = await canvas.findByRole('textbox');
+		await userEvent.click(editor);
+		await userEvent.keyboard('Draft above the keyboard');
+
+		// Simulate a phone keyboard without changing the layout viewport.
+		const visibleHeight = 180;
+		const heightLimit = Math.round(
+			visibleHeight * COMPOSER_MAX_VIEWPORT_FRACTION
+		);
+		Object.defineProperty(viewport, 'height', {
+			configurable: true,
+			get: () => visibleHeight
+		});
+		viewport.dispatchEvent(new Event('resize'));
+		await waitFor(() => {
+			const card = shell.getBoundingClientRect();
+			expect(card.height).toBeLessThanOrEqual(heightLimit);
+			expect(audience.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				card.bottom + 1
+			);
+
+			const line = editor.querySelector('p')!;
+			const lineHeight = Number.parseFloat(
+				getComputedStyle(line).lineHeight
+			);
+			const editorRect = editor.getBoundingClientRect();
+			expect(editorRect.height).toBeGreaterThanOrEqual(lineHeight);
+			const toolButtons = shell.querySelectorAll(
+				'.textarea__figmaToolbar .composerToolbar__button'
+			);
+			expect(toolButtons.length).toBeGreaterThan(0);
+			for (const button of toolButtons) {
+				expect(
+					button.getBoundingClientRect().bottom
+				).toBeLessThanOrEqual(editorRect.top);
+			}
+		});
+		await userEvent.click(editor);
+		await expect(editor).toHaveFocus();
+		const line = editor.querySelector('p')!;
+		window.getSelection()?.collapse(line, line.childNodes.length);
+		await userEvent.keyboard('!');
+		await expect(editor).toHaveTextContent('Draft above the keyboard!');
+	}
 };
 
 /** Production caller: both split segments must return focus after Escape. */
@@ -1625,6 +1677,95 @@ export const RepeatedMaximiseToggle: Story = {
 	}
 };
 
+/**
+ * #1324 / #1321 — on touch widths (≤ 899 px) the only way out of the
+ * maximised editor is the plus menu's "Editor verkleinern". That menu is
+ * portalled to <body>; it has to paint above the maximised overlay, or the
+ * editor swallows every tap and the person is stuck. Opened from the docked
+ * composer it keeps its old layer below dialogs and snackbars.
+ *
+ * `userEvent` from `storybook/test` skips hit-testing, which is why #1249's
+ * ten-toggle story stayed green while the menu was hidden. So this asserts
+ * what is actually under each entry's centre, then taps "Editor verkleinern"
+ * with a real pointer.
+ */
+async function openMaximisedPlusMenu(canvasElement: HTMLElement) {
+	const editor = await waitFor(() => {
+		const node = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		);
+		if (!node) throw new Error('composer editor not mounted yet');
+		return node;
+	});
+	await userEvent.click(editor);
+	await userEvent.type(editor, 'a');
+
+	const docked = await openPlusMenu();
+	await expect(getComputedStyle(docked).zIndex).toBe('1200');
+	await userEvent.click(
+		within(docked).getByRole('menuitem', { name: 'Editor vergrößern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull()
+	);
+
+	const menu = await openPlusMenu();
+	const entries = within(menu).getAllByRole('menuitem');
+	await expect(entries.length).toBeGreaterThan(0);
+	// Before the fix every entry hit the maximised editor's ProseMirror div.
+	await waitFor(() => {
+		for (const entry of entries) {
+			expectReachableAtCentre(entry, `"${entry.textContent?.trim()}"`);
+		}
+	});
+	return menu;
+}
+
+async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
+	const menu = await openMaximisedPlusMenu(canvasElement);
+
+	// Real Playwright pointer: it refuses to click a covered element.
+	const { userEvent: pointer } = await import('vitest/browser');
+	await pointer.click(
+		within(menu).getByRole('menuitem', { name: 'Editor verkleinern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull()
+	);
+}
+
+/** The same state left open, for screenshots and manual review (#1324). */
+export const MaximisedPlusMenuOpen: Story = {
+	name: 'Phone — maximised, plus menu open (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await openMaximisedPlusMenu(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorPhone: Story = {
+	name: 'Phone 390 — maximised, plus menu above the editor (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorTablet: Story = {
+	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
+	globals: tablet820Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
 const LONG_RECIPIENT = 'P. BouvierMitSehrLangemNachnamen';
 const recipientLayoutMembers = [
 	...storybookGroupRoomMembers,
@@ -1972,7 +2113,10 @@ export const VoiceNoteIdle: Story = {
 };
 
 export const VoiceNoteRecording: Story = {
-	name: 'Voice note — recording (Stop, Cancel; Send disabled)',
+	// Product owner, 03.12.2026: Send stays live while recording; pressing it
+	// stops the take and sends it straight away (the Stop button still opens
+	// the review).
+	name: 'Voice note — recording (Stop, Cancel; Send ready)',
 	beforeEach: installFakeMicrophone,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1986,7 +2130,7 @@ export const VoiceNoteRecording: Story = {
 					name: /Nachricht senden|Send message/
 				}) as HTMLButtonElement
 			).disabled
-		).toBe(true);
+		).toBe(false);
 	}
 };
 
@@ -2358,6 +2502,26 @@ async function choosePlusMenuItem(canvasElement: HTMLElement, name: string) {
 	await userEvent.click(
 		await within(document.body).findByRole('menuitem', { name })
 	);
+}
+
+/**
+ * Open the phone's "+" menu wherever the action bar is (the maximised
+ * composer portals it out of the canvas) and return the menu.
+ */
+async function openPlusMenu() {
+	const bar = await waitFor(() => {
+		const node = document.querySelector<HTMLElement>(
+			'[data-cy="composer-action-bar"]'
+		);
+		if (!node) throw new Error('action bar not mounted');
+		return node;
+	});
+	await userEvent.click(
+		within(bar).getByRole('button', { name: 'Weitere Werkzeuge' })
+	);
+	return within(document.body).findByRole('menu', {
+		name: 'Weitere Werkzeuge'
+	});
 }
 
 const favouriteProps = {

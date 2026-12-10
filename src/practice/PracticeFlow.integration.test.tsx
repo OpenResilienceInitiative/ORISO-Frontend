@@ -38,6 +38,10 @@ import { LiveChatAvailability } from '../components/profile/LiveChatAvailability
 import { Header } from '../components/header/Header';
 import { RouterConfigConsultant } from '../components/app/RouterConfig';
 import { CalendarPageWired } from '../components/calendar/CalendarPageWired';
+import {
+	readNewEntryWithDate,
+	writeNewEntryWithDate
+} from '../components/calendar/calendarPreferences';
 import { NotificationsCenter } from '../components/notificationsCenter/NotificationsCenter';
 import { Walkthrough } from '../components/walkthrough/Walkthrough';
 import { tourLaunchRequestAtom } from '../components/productTour/tourLaunchState';
@@ -498,11 +502,11 @@ const renderApp = ({
 		);
 	};
 	/** A launch request that did not come from a card (e.g. a stale one). */
-	const request = (tourId: string) =>
+	const request = (tourId: string, mode: 'start' | 'restart' = 'start') =>
 		act(() =>
 			store.set(tourLaunchRequestAtom, {
 				tourId,
-				mode: 'start',
+				mode,
 				requestedAt: Date.now()
 			})
 		);
@@ -704,10 +708,13 @@ const railToggle = () =>
 	document.querySelector<HTMLElement>(
 		'[data-tour-target="livechat-availability-toggle"]'
 	)!;
+const sidebarPreference = () =>
+	screen.getByRole<HTMLInputElement>('checkbox', {
+		name: 'profile.functions.liveChat.viaSidebar.label'
+	});
 
 /**
- * The availability step: on the settings page, pointing at whichever control
- * the counsellor uses; switching it on moves the tour on.
+ * The availability step uses the profile switch before trying the rail.
  */
 const switchPracticeAvailabilityOn = async (control: () => HTMLElement) => {
 	const step = stepIndexOf('livechat-availability-control');
@@ -1270,21 +1277,37 @@ const calendarDialog = async (testId: string): Promise<HTMLElement> => {
  * one conversation to choose; optionally with "Weitere Personen per Link
  * einladen" on. Saved with the dialog's own button.
  */
-const createPracticeAppointment = async (
-	createButton: HTMLElement,
-	{ inviteOthers = false } = {}
-) => {
-	await act(async () => {
-		fireEvent.click(createButton);
-	});
-	const dialog = await calendarDialog('calendar-appointment-dialog');
-	fireEvent.mouseDown(within(dialog).getByRole('combobox'));
+const selectPracticeCalendarPerson = async (dialog: HTMLElement) => {
+	const picker = within(dialog).getByRole('combobox');
+	if (picker.getAttribute('aria-expanded') !== 'true')
+		fireEvent.mouseDown(picker);
 	fireEvent.click(
 		await screen.findByRole('option', {
 			// The row also carries its second line (topic · postcode).
 			name: new RegExp(`^${SCRIPT.cast.asker.username}`)
 		})
 	);
+};
+
+const createPracticeAppointment = async ({
+	inviteOthers = false,
+	selectPerson = true
+} = {}) => {
+	const dialog = await calendarDialog('calendar-appointment-dialog');
+	expect(
+		within(dialog).getByTestId('calendar-appointment-save').textContent
+	).toBe(
+		inviteOthers
+			? 'calendar.dialog.saveAnyway'
+			: 'sessionList.timeline.appointment.dialog.createAction'
+	);
+	expect(
+		within(dialog).getByRole('switch', {
+			name: 'directInvitation.dialog.withAppointment',
+			checked: true
+		})
+	).toBeTruthy();
+	if (selectPerson) await selectPracticeCalendarPerson(dialog);
 	if (inviteOthers) {
 		fireEvent.click(
 			within(dialog).getByRole('switch', {
@@ -1526,7 +1549,7 @@ const walkTheSupervisionTour = async ({
 	appointment: boolean;
 }) => {
 	await expectStep(0);
-	expect(joyride!.steps).toHaveLength(appointment ? 12 : 11);
+	expect(joyride!.steps).toHaveLength(appointment ? 13 : 10);
 	await toTheAcceptedSupervisionCase();
 	await findAndWriteToTheSupervisor();
 	await replaceRobinWithKim();
@@ -1539,14 +1562,16 @@ const walkTheSupervisionTour = async ({
 		within(panel!).getByText('message.supervisionChangedTitle');
 	}, SLOW);
 
-	// 10: the call buttons in the supervision chat (shown in practice
-	// whatever the tenant allows); Next (no Back).
-	await expectStep(9);
-	pressNext(9);
-
 	if (appointment) {
+		await expectStep(9);
+		pressNext(9);
 		expect(stepIndexOf('supervision-panel-menu')).toBe(10);
 		await bookAPhoneAppointmentWithTheSupervisor(10);
+		const exportButton = await expectStep(11);
+		expect(exportButton).toBe(
+			screen.getByRole('button', { name: 'groupChat.calendar.add' })
+		);
+		pressNext(11);
 	} else {
 		expect(
 			joyride!.steps.some(
@@ -1557,7 +1582,7 @@ const walkTheSupervisionTour = async ({
 	}
 
 	// Done: only the completion is written.
-	await finish(appointment ? 11 : 10);
+	await finish(appointment ? 12 : 9);
 	expect(
 		network.filter(({ method }) => method !== 'GET').map(({ url }) => url)
 	).toEqual(
@@ -1740,6 +1765,57 @@ describe('practice flows on the real app shell', () => {
 		expectNothingLeftThePracticeWorld();
 	});
 
+	it('Mail counselling: opens the incoming practice enquiry, accepts, replies and sees the answer', async () => {
+		const app = renderApp();
+		await app.start('consultant-mail-counselling');
+		const incoming = await expectStep(0);
+		expect(getPracticeSnapshot().session?.tourId).toBe(
+			'consultant-mail-counselling'
+		);
+		expect(incoming?.textContent).toContain(SCRIPT.cast.asker.displayName);
+		fireEvent.click(incoming!);
+
+		const accept = await expectStep(1);
+		await waitFor(() =>
+			expect(textOf('.chatStage__mainPane')).toContain(
+				SCRIPT.texts.askerFirstMessage
+			)
+		);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.enquiryAccepted,
+			async () => {
+				fireEvent.click(accept!);
+			}
+		);
+
+		await expectStep(2);
+		const reply = 'Hallo Sam, danke für Ihre Nachricht.';
+		const conversation = () =>
+			document.querySelector<HTMLElement>('.chatStage__mainPane');
+		await typeAndSend(conversation, reply);
+
+		await expectStep(3);
+		await waitFor(() => {
+			expect(conversation()?.textContent).toContain(reply);
+			expect(conversation()?.textContent).toContain(
+				SCRIPT.texts.askerReply
+			);
+		});
+		await finish(3);
+	}, 120000);
+
+	it('Mail counselling on a narrow screen stays an explanation without a live action target', async () => {
+		const app = renderApp({ width: 390 });
+		await app.start('consultant-mail-counselling');
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('inactive');
+		expect(joyride!.steps.map(({ target }) => target)).not.toContain(
+			'[data-tour-target="session-composer"]'
+		);
+		expect(joyride!.steps.every(({ data }) => !data?.advanceOn)).toBe(true);
+		expectNothingLeftThePracticeWorld();
+	});
+
 	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
 		const app = renderApp();
 		const storageBefore = liveChatStorage();
@@ -1856,23 +1932,49 @@ describe('practice flows on the real app shell', () => {
 		await waitFor(() => expect(route()).not.toMatch(/!practice-1/), SLOW);
 		expect(network.some(({ url }) => url.includes('/finish'))).toBe(false);
 
-		// Done: completion is written for the live-chat tour itself.
-		await finish(open + 4);
+		const preference = stepIndexOf('livechat-sidebar-preference');
+		await expectStep(preference);
+		expect(route()).toBe(SETTINGS_ROUTE);
+		expect(sidebarPreference().checked).toBe(false);
+		await afterWorldEvent(
+			PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled,
+			async () => {
+				fireEvent.click(sidebarPreference());
+			}
+		);
+		const rail = stepIndexOf('livechat-availability-toggle');
+		await expectStep(rail);
+		expect(railToggle().getAttribute('aria-checked')).toBe('true');
+		expect(sidebarPreference().checked).toBe(true);
+		expect(settingsSwitch().disabled).toBe(true);
+		pressNext(rail);
+
+		await finish(rail + 1);
+		expect(railToggle()).toBeNull();
 		expectRealAvailabilityUntouched(storageBefore);
+
+		// A second run starts with both practice settings off again.
+		await app.request(LIVE_CHAT);
+		await expectStep(0);
+		pressNext(0);
+		await expectStep(stepIndexOf('livechat-availability-control'));
+		expect(settingsSwitch().checked).toBe(false);
+		expect(sidebarPreference().checked).toBe(false);
+		expect(railToggle()).toBeNull();
+		await switchPracticeAvailabilityOn(settingsSwitch);
+		await expectStep(stepIndexOf('livechat-queue'));
+		expect(railToggle()).toBeNull();
 	}, 120000);
 
-	it('Live chat with the switch in the menu bar (FE#2545): the rail toggle switches practice availability on, and the real state shows again after End', async () => {
+	it('Live chat starts at the profile switch even with the rail saved, and restores the saved placement after exit', async () => {
 		const app = renderApp({ liveChatViaSidebar: true });
 		const storageBefore = liveChatStorage();
 		await app.request(LIVE_CHAT);
 		await expectStep(0);
 		pressNext(0);
 
-		// The settings switch only mirrors the state here: the rail is the control.
-		await switchPracticeAvailabilityOn(railToggle);
-		expect(settingsSwitch).toThrow();
-		expect(railToggle().getAttribute('aria-checked')).toBe('true');
-		// The queue step follows on the enquiries list.
+		await switchPracticeAvailabilityOn(settingsSwitch);
+		expect(railToggle()).toBeNull();
 		await expectStep(stepIndexOf('livechat-queue'));
 
 		closeTour();
@@ -1909,17 +2011,44 @@ describe('practice flows on the real app shell', () => {
 
 	it('Live chat launched on a small screen keeps its explanation tour, also after widening', async () => {
 		const app = renderApp({ width: 899 });
+		const storageBefore = liveChatStorage();
 		await app.request(LIVE_CHAT);
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('inactive');
+
+		pressNext(0);
+		await expectStep(stepIndexOf('livechat-availability-settings'));
+		expect(route()).toBe(SETTINGS_ROUTE);
+		expect(settingsSwitch().disabled).toBe(true);
+		expect(sidebarPreference().disabled).toBe(true);
 
 		app.resize(1440);
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(getPracticeNetworkGuard()).toBeFalsy();
-		// Still the explanation tour, on its first step.
-		await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('inactive');
+
+		const sidebar = stepIndexOf('livechat-sidebar-preference');
+		const waitForLaterStep = (index: number) =>
+			waitFor(
+				() => expect(joyride!.stepIndex).toBeGreaterThan(index),
+				SLOW
+			);
+		while (joyride!.stepIndex < sidebar) {
+			const index = joyride!.stepIndex;
+			pressNext(index);
+			await waitForLaterStep(index);
+		}
+		await expectStep(sidebar);
+		expect(route()).toBe(SETTINGS_ROUTE);
+		expect(sidebarPreference().disabled).toBe(true);
+		fireEvent.click(sidebarPreference());
+		expect(
+			network.filter(
+				({ method, url }) =>
+					method === 'PATCH' && url.endsWith('/users/data')
+			)
+		).toEqual([]);
+		expectRealAvailabilityUntouched(storageBefore);
 	});
 
 	it('Live chat without the practice area: the explanation tour runs on the real page', async () => {
@@ -1928,6 +2057,27 @@ describe('practice flows on the real app shell', () => {
 		await expectStep(0);
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(getPracticeNetworkGuard()).toBeFalsy();
+	});
+
+	it('the Live Chat explanation leaves the saved rail control disabled while it is showing', async () => {
+		const app = renderApp({
+			practiceArea: false,
+			liveChatViaSidebar: true
+		});
+		const storageBefore = liveChatStorage();
+		await app.request(LIVE_CHAT);
+		await expectStep(0);
+		pressNext(0);
+		await expectStep(stepIndexOf('livechat-availability-settings'));
+
+		const control = railToggle() as HTMLButtonElement;
+		expect(control.disabled).toBe(true);
+		fireEvent.click(control);
+		expect(control.getAttribute('aria-checked')).toBe('false');
+		expectRealAvailabilityUntouched(storageBefore);
+
+		closeTour();
+		await waitFor(() => expect(control.disabled).toBe(false), SLOW);
 	});
 
 	it.each([
@@ -2058,9 +2208,21 @@ describe('practice flows on the real app shell', () => {
 	});
 
 	it('Kalender (FE#2545): the panel, a practice appointment and its call, a Terminlink, a cancel, a Sperrzeit, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
+		writeNewEntryWithDate(counsellor.userId, false);
 		const at = (id: string) =>
 			practiceCalendarTour.steps.findIndex((s) => s.id === id);
 		const app = renderApp();
+		// Joyride is mocked; supply the accessible control that its real
+		// tooltip shares with a practice dialog.
+		render(<div data-practice-controls="" />);
+		const shown = async (id: string) => {
+			const index = at(id);
+			const anchor = await expectStep(index);
+			act(() =>
+				joyride!.onEvent({ index, status: 'running', type: 'tooltip' })
+			);
+			return anchor;
+		};
 		// The Help list starts topic tours by request; there is no card.
 		await app.request(CALENDAR);
 
@@ -2070,17 +2232,60 @@ describe('practice flows on the real app shell', () => {
 		const practiceStart = network.length;
 		pressNext(0);
 
-		// 2: the panel; Next.
+		// "Meine Termine" in the navigation comes before any edit.
+		const nav = await expectStep(at('nav'));
+		expect(route()).toBe(HELP_ROUTE);
+		fireEvent.click(nav!);
 		await expectStep(at('overview'));
-		pressNext(at('overview'));
-
-		// 3: "Neuer Eintrag": an appointment with the practice advice seeker.
-		const appointment = at('appointment');
-		const create = await expectStep(appointment);
 		expect(route()).toBe(CALENDAR_ROUTE);
+		expect(joyride!.steps[at('overview')].target).toBe(
+			'[data-tour-target="calendar-view-switch"]'
+		);
+
+		// If New was already opened, Next should address the existing form.
+		fireEvent.click(
+			document.querySelector<HTMLElement>(
+				'[data-tour-target="calendar-create"]'
+			)!
+		);
+		pressNext(at('overview'));
+		await shown('appointment-conversation');
+		act(() => {
+			joyride!.onEvent({
+				action: 'prev',
+				index: at('appointment-conversation'),
+				status: 'running',
+				type: 'step:after'
+			});
+		});
+		const create = await expectStep(at('appointment-open'));
+		expect(screen.queryByTestId('calendar-appointment-dialog')).toBeNull();
+		fireEvent.click(create!);
+		await shown('appointment-conversation');
+		const form = await calendarDialog('calendar-appointment-dialog');
+		await selectPracticeCalendarPerson(form);
+		expect(
+			within(form).getByTestId<HTMLButtonElement>(
+				'calendar-appointment-save'
+			).disabled
+		).toBe(true);
+		pressNext(at('appointment-conversation'));
+		await shown('appointment-time');
+		pressNext(at('appointment-time'));
+		const kinds = await shown('appointment-kind');
+		fireEvent.click(
+			within(kinds!).getByRole('button', { name: 'calendar.kinds.video' })
+		);
+		pressNext(at('appointment-kind'));
+		await shown('appointment');
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarAppointmentCreated,
-			() => createPracticeAppointment(create!)
+			() => createPracticeAppointment({ selectPerson: false })
+		);
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId('calendar-appointment-dialog')
+			).toBeNull()
 		);
 
 		// 4: its call, shown from the advice seeker's side; Next.
@@ -2089,10 +2294,12 @@ describe('practice flows on the real app shell', () => {
 
 		// 5: again, now with "Weitere Personen per Link einladen": the
 		// Terminlink is made in memory and its share dialog opens.
-		const invitation = await expectStep(at('invitation'));
+		const invitation = await expectStep(at('invitation-open'));
+		fireEvent.click(invitation!);
+		await shown('invitation');
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarInvitationCreated,
-			() => createPracticeAppointment(invitation!, { inviteOthers: true })
+			() => createPracticeAppointment({ inviteOthers: true })
 		);
 		const share = await calendarDialog('direct-link-share-dialog');
 		// The practice link points at a reserved host: it leads nowhere.
@@ -2240,6 +2447,24 @@ describe('practice flows on the real app shell', () => {
 		// nothing of the exercise reached the real calendar.
 		await finish(at('done'));
 		expectCalendarStayedInPractice(practiceStart);
+		expect(readNewEntryWithDate(counsellor.userId)).toBe(false);
+		await waitFor(() => expect(route()).toBe(HELP_ROUTE));
+
+		// Replaying a completed exercise at a narrower width must not open
+		// another tour on a real calendar or leave a stale launch to replay.
+		app.resize(900);
+		await app.request(CALENDAR, 'restart');
+		await waitFor(() =>
+			expect(app.store.get(tourLaunchRequestAtom)).toBeNull()
+		);
+		expect(route()).toBe(HELP_ROUTE);
+		expect(joyride).toBeNull();
+		app.resize(1440);
+		await app.request(CALENDAR, 'restart');
+		await expectStep(0);
+		expect(getPracticeSnapshot().status).toBe('active');
+		expect(joyride!.steps).toHaveLength(practiceCalendarTour.steps.length);
+		expectCalendarStayedInPractice(practiceStart);
 	}, 120000);
 
 	it('Kalender where the Beratungsstelle allows no video invitation: the Terminlink step is left out, as the calendar offers none', async () => {
@@ -2261,28 +2486,50 @@ describe('practice flows on the real app shell', () => {
 			'no invitation step after the call'
 		).toBe('[data-tour-target="calendar-upcoming"]');
 		expect(joyride!.steps).toHaveLength(
-			practiceCalendarTour.steps.length - 1
+			practiceCalendarTour.steps.length - 2
 		);
 	});
 
 	it.each([900, COMPACT_MAX_WIDTH])(
-		'Kalender at %i px, where the calendar is compact and has no "Als Nächstes": the explanation tour runs instead',
+		'Kalender at %i px shows a width hint and never opens the live calendar',
 		async (width) => {
 			const app = renderApp({ width });
+			const card = (
+				await screen.findByRole('heading', {
+					name: 'tour.calendar.title'
+				})
+			).closest('li')!;
+			expect(
+				within(card).getByText('practice.cards.windowHint')
+			).toBeTruthy();
 			await app.request(CALENDAR);
-			await expectStep(0);
+			await waitFor(() =>
+				expect(app.store.get(tourLaunchRequestAtom)).toBeNull()
+			);
+			expect(route()).toBe(HELP_ROUTE);
 			expect(getPracticeSnapshot().status).toBe('inactive');
 			expect(getPracticeNetworkGuard()).toBeFalsy();
+			expect(joyride).toBeNull();
 		}
 	);
 
-	it('Kalender without the practice area: the explanation tour runs on the real page', async () => {
+	it('Kalender without practice clears a stale request and leaves the ordinary nav usable', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(CALENDAR);
-		await expectStep(0);
-		expect(joyride!.steps).toHaveLength(7);
+		await waitFor(() =>
+			expect(app.store.get(tourLaunchRequestAtom)).toBeNull()
+		);
+		expect(route()).toBe(HELP_ROUTE);
+		expect(joyride).toBeNull();
 		expect(getPracticeSnapshot().status).toBe('inactive');
 		expect(getPracticeNetworkGuard()).toBeFalsy();
+		fireEvent.click(
+			document.querySelector<HTMLElement>(
+				'[data-tour-target="nav-calendar"]'
+			)!
+		);
+		await waitFor(() => expect(route()).toBe(CALENDAR_ROUTE));
+		expect(getPracticeSnapshot().status).toBe('inactive');
 	});
 
 	it('Zeitstrahl (FE#2545): the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
@@ -2435,10 +2682,10 @@ describe('practice flows on the real app shell', () => {
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
 
-	it('Supervision where the tenant allows no call (P0 Übungen): practice still shows the calls and the appointment step', async () => {
+	it('Supervision without calls still runs through the chat and skips the media steps', async () => {
 		const app = renderApp({ tenantFlags: { featureCallsEnabled: false } });
 		await app.request(SUPERVISION);
-		await walkTheSupervisionTour({ appointment: true });
+		await walkTheSupervisionTour({ appointment: false });
 	}, 120000);
 
 	it('Supervision below its practice width (1199px): no tour runs and the request is cleared, also after widening', async () => {

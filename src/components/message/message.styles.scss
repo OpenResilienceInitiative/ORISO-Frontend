@@ -217,6 +217,12 @@ $sender-name-drop: 3px;
 		);
 		position: relative;
 
+		// Frank (03.12., *8): on the phone the bubbles use more of the width,
+		// own ones reach further left and the others further right.
+		@media screen and (width <= 899px) {
+			max-width: calc(100% - 20px);
+		}
+
 		&--left,
 		&--right {
 			align-items: start;
@@ -314,6 +320,10 @@ $sender-name-drop: 3px;
 		// avatar sits at the card's 16 px inset (Figma 1320:38278 "Chat
 		// Container"), on both sides, in the main chat and in the panel.
 		margin-left: -6px;
+
+		@media screen and (width <= 899px) {
+			margin-left: -9px;
+		}
 	}
 
 	// Figma 8498-32645: own-message column sits in flow right of the bubble
@@ -325,6 +335,12 @@ $sender-name-drop: 3px;
 
 		// T30: same ring compensation as `--left`.
 		margin-right: -6px;
+
+		// Frank (03.12., *8): a circle flush with the edge looks inset; on the
+		// phone it overshoots the 16 px inset by 3 px (optical alignment).
+		@media screen and (width <= 899px) {
+			margin-right: -9px;
+		}
 	}
 
 	&__sideColumnGroup {
@@ -1152,6 +1168,13 @@ $sender-name-drop: 3px;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-end;
+
+		// Never wider than the message column: on a 320 px phone the centre
+		// line ran out of the screen on the left instead of taking its
+		// ellipsis (`agencyLine.styles.scss`) (product owner, 03.12.2026).
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
 		margin-top: 2px;
 		padding-right: 20px;
 
@@ -2026,11 +2049,15 @@ $sender-name-drop: 3px;
 
 // Selection reply (selectionReply/PassageReplyBlocks.tsx).
 // Several passages answered in one message: quote, then its comment.
-.messageItem__passageReplies {
+.messageItem__passageReplies,
+.messageItem__message ol.messageItem__passageReplies {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 	margin: 0 0 8px;
+
+	// Frank (03.12., *9): no list indent inside the bubble; the rich-text
+	// `ol` rule otherwise pushes the quote and the player 21 px in.
 	padding: 0;
 	list-style: none;
 }

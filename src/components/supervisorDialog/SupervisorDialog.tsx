@@ -72,6 +72,7 @@ export interface SupervisorDialogProps {
 	'onReasonChange': (reason: string) => void;
 	'onConfirm': () => void;
 	'onClose': () => void;
+	'reachableOutside'?: HTMLElement | null;
 	'data-testid'?: string;
 }
 
@@ -91,6 +92,7 @@ export const SupervisorDialog = ({
 	onReasonChange,
 	onConfirm,
 	onClose,
+	reachableOutside,
 	'data-testid': testId = 'supervisor-dialog'
 }: SupervisorDialogProps) => {
 	const missingReason = reasonRequired && !reason.trim();
@@ -110,6 +112,7 @@ export const SupervisorDialog = ({
 				)
 			}
 			onClose={onClose}
+			reachableOutside={reachableOutside}
 			closeLabel={copy.close}
 			data-testid={testId}
 			className="supervisorDialog"

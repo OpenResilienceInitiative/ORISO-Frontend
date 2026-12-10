@@ -1,8 +1,10 @@
+import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import * as React from 'react';
+import { useHoldLoginHandover } from '../app/loginHandover';
 import { useContext, useEffect, useId, useMemo, useState } from 'react';
 import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 import { useActiveListItem } from '../../hooks/useActiveListItem';
@@ -11,6 +13,13 @@ import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
 import { getModality, Modality } from '../session/getModality';
+import {
+	getGroupCircleEnd,
+	isGroupCircleOver
+} from '../groupChat/entryRoom/groupWaitingRoomData';
+import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
+import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
+import { LiveChatDeletionNote } from './LiveChatDeletionNote';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -169,7 +178,8 @@ import {
 } from './matrixRoomPreview';
 import { SessionCardBody } from './SessionCardBody/SessionCardBody';
 import { SessionFallbackAvatar } from './SessionFallbackAvatar';
-import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
+import { getEnquiryWaitingTime } from './enquiryWaitingTime';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 import {
 	isCaseHandoverAccessControlled,
 	isCaseHandoverCandidate
@@ -561,6 +571,34 @@ export const SessionListItemComponent = ({
 			matrixRoomId
 		]
 	);
+	// The guest ended or left their live chat: the list drops it at once.
+	useRefreshListWhenLiveChatEnds({
+		enabled:
+			isConsultantViewer &&
+			!activeSession.isGroup &&
+			getModality(activeSession) === Modality.LIVE_CHAT,
+		sessionId: activeSession.item?.id,
+		ended: matrixSessionPreview?.kind === 'user_left_chat'
+	});
+
+	// The login curtain stays closed until the card's last message is read
+	// (#2774): nothing should load in after it opens. "encrypted" is a
+	// message still being decrypted; one that failed is skipped by the
+	// preview, so it never holds.
+	const previewHoldId = useId();
+	const previewWait =
+		!isMatrixBackedSession || caseHandoverContentLocked
+			? null
+			: matrixPreviewEvents.length === 0 &&
+				  chatTransportService.isMatrixRoomPending(matrixRoomId)
+				? 'room'
+				: matrixSessionPreview?.kind === 'encrypted'
+					? 'decrypting'
+					: null;
+	useHoldLoginHandover(
+		`sessionPreview:${previewWait}:${previewHoldId}`,
+		previewWait !== null
+	);
 
 	useEffect(() => {
 		if (caseHandoverContentLocked) {
@@ -704,6 +742,7 @@ export const SessionListItemComponent = ({
 		isGroup: !!activeSession?.isGroup,
 		listType: type,
 		isArchiveTab: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
+		isFinishedLiveChat: isFinishedLiveChat(activeSession),
 		isAgencyCounselling,
 		teamDiscussionFeatureEnabled: featureTeamDiscussionEnabled,
 		hasExistingTeamDiscussion,
@@ -880,7 +919,23 @@ export const SessionListItemComponent = ({
 	// FE#2183: an open enquiry tells the counsellor how long the person has
 	// waited instead of the date; the clock only ticks for those cards.
 	const showsWaitingTime = !isAsker && !!activeSession?.isEnquiry;
-	const now = useMinuteClock(showsWaitingTime);
+	// A circle whose last date is over says so on its row (Frank, 4 Dec
+	// 2026). Interna have no dates to end. A date still on the timeline
+	// (a moved one the chat's own fields do not know) keeps the row quiet.
+	const circleEnd =
+		activeSession?.isGroup &&
+		getModality(activeSession) !== Modality.INTERNAL_GROUP
+			? getGroupCircleEnd(activeSession.item)
+			: null;
+	// The clock also ticks for a circle with an end, so the mark appears
+	// without a reload.
+	const now = useMinuteClock(showsWaitingTime || Boolean(circleEnd));
+	const circleEnded =
+		!upcomingAppointment &&
+		isGroupCircleOver(
+			{ active: activeSession?.item?.active, endsAt: circleEnd },
+			now
+		);
 
 	const cardEdges = {
 		isGroupStart,
@@ -1864,7 +1919,21 @@ export const SessionListItemComponent = ({
 									)}
 								</>
 							}
-							trailing={groupKind}
+							trailing={
+								<>
+									{circleEnded && (
+										<span
+											className="sessionsListItem__circleEnded"
+											data-testid="group-circle-ended"
+										>
+											{translate(
+												'groupChat.listItem.endedLabel'
+											)}
+										</span>
+									)}
+									{groupKind}
+								</>
+							}
 						/>
 						{appointmentRowWith(groupKind)}
 					</div>
@@ -2066,6 +2135,11 @@ export const SessionListItemComponent = ({
 								visibility={chatroomSettingsMenu}
 								onChatSettings={handleChatSettings}
 								onArchive={handleArchiveSession}
+								archiveDescriptionKey={
+									modality === Modality.LIVE_CHAT
+										? 'chatFlyout.archiveLiveChatDescription'
+										: undefined
+								}
 								onDearchive={handleDearchiveSession}
 								onRequestHelp={handleRequestHelp}
 								legalLinks={legalLinks}
@@ -2420,6 +2494,30 @@ export const SessionListItemComponent = ({
 								</div>
 							) : (
 								<>
+									{activeSession.isEnquiry && (
+										<LiveChatQueueSleepBadge
+											presence={
+												activeSession.queuePresence
+											}
+										/>
+									)}
+									{sessionListTab ===
+										SESSION_LIST_TAB_ARCHIVE && (
+										<LiveChatDeletionNote
+											deletionDate={
+												activeSession.item
+													?.liveChatDeletionDate
+											}
+											endedAtSeconds={
+												isFinishedLiveChat(
+													activeSession
+												)
+													? activeSession.item
+															?.messageDate
+													: undefined
+											}
+										/>
+									)}
 									{modality === Modality.LIVE_CHAT && (
 										<div
 											className={clsx(

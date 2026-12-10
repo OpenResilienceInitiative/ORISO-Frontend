@@ -69,13 +69,17 @@ import {
 	LiveChatToggleInactiveIcon
 } from './LiveChatToggleIcons';
 import { resolveLiveChatRailTarget } from './liveChatRailTarget';
-import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import {
+	usePracticeLiveChatAvailability,
+	useWatchOnlyLiveChatTour
+} from '../../practice/practiceLiveChatAvailability';
 import { usePracticeActive } from '../../practice/usePracticeActive';
 import {
 	LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS,
 	useLiveChatAvailabilityLossNotice
 } from './useLiveChatAvailabilityLossNotice';
 import { useLiveChatDpaRestrictionNotice } from './useLiveChatDpaRestrictionNotice';
+import { LiveChatLeaveDialog } from '../session/LiveChatLeaveDialog';
 import { useOpenEnquiryCount } from './useOpenEnquiryCount';
 import { useOpenProposalCount } from './useOpenProposalCount';
 import {
@@ -159,6 +163,7 @@ export const NavigationBar = ({
 	// practice-only state. The heartbeat and the notices below keep the real
 	// state, so a counsellor who is really available stays so.
 	const practising = usePracticeActive();
+	const watchOnlyLiveChatTour = useWatchOnlyLiveChatTour();
 	const [
 		liveChatAvailable,
 		setLiveChatAvailable,
@@ -461,7 +466,8 @@ export const NavigationBar = ({
 				isConsultant,
 				openEnquiries: openEnquiryCount ?? 0,
 				openProposals: openProposalCount ?? 0,
-				newActivity: visibleUnreadCount
+				newActivity: visibleUnreadCount,
+				pathname: location.pathname
 			});
 	const moreActive = items.some(
 		(item) =>
@@ -476,6 +482,9 @@ export const NavigationBar = ({
 				figmaConsultantNav && 'navigation__wrapper--figma-consultant'
 			)}
 		>
+			{/* One live chat at a time: asks what happens to a running live
+			    chat the counsellor walked away from. */}
+			{isConsultant && <LiveChatLeaveDialog />}
 			{/* One tab stop, arrow keys move between the items: the toolbar role
 			    tells assistive technology so (#1338). */}
 			<div
@@ -859,7 +868,11 @@ export const NavigationBar = ({
 									: 'navigation.liveChatToggleInactive'
 							)}
 							aria-busy={liveChatPending}
-							disabled={liveChatLoading || liveChatPending}
+							disabled={
+								watchOnlyLiveChatTour ||
+								liveChatLoading ||
+								liveChatPending
+							}
 							title={
 								liveChatLostReason
 									? translate(
