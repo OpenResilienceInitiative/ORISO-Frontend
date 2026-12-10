@@ -305,6 +305,7 @@ import {
 import { AddonSessionPanel } from '../../addons/AddonSessionPanel';
 import {
 	canRenderClientComposer,
+	canWriteInThread,
 	shouldHideHeaderBackOnPhone
 } from './clientComposerPolicy';
 import {
@@ -313,7 +314,14 @@ import {
 	type SideRoomTarget
 } from '../selectionReply/SelectionReplyLayer';
 import { useSessionPassageReplies } from '../selectionReply/useSessionPassageReplies';
-import { jumpToPassage } from '../selectionReply/passageRange';
+import {
+	findMessageBubble,
+	jumpToPassage
+} from '../selectionReply/passageRange';
+import { PanelSelectionReply } from '../selectionReply/PanelSelectionReply';
+import { shareRecorder } from '../selectionReply/sharedRecorder';
+import { useThreadPassageReplies } from '../selectionReply/useThreadPassageReplies';
+import { passageAuthorLookup } from '../selectionReply/passageAuthorLookup';
 import type { PassageReply } from '../selectionReply/PassageReplyBlocks';
 import { useSessionPassageBlur } from '../selectionReply/useSessionPassageBlur';
 import {
@@ -3665,26 +3673,56 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// send the collected answers as one message. Only where this person can
 	// write in the conversation: never for supervisors or a read-only
 	// co-access view.
+	// FE#2321: starting or answering a thread is writing in this chat.
+	const canWriteThreads = canWriteInThread({
+		isSupervisor: isSupervisorView,
+		isReadOnlyViewer,
+		isRejectedSession
+	});
+	const canReplyToPassages =
+		canWriteThreads &&
+		canRenderClientComposer({
+			canWriteMessage,
+			isSupervisor: isSupervisorView,
+			shouldBlockAnonymousInquiryChat: blocksConversation
+		});
+	const senderDisplayName =
+		userData?.displayName || userData?.userName || null;
 	const passageReplies = useSessionPassageReplies({
 		matrixRoomId: resolvedMatrixRoomId,
-		canReply:
-			!isRejectedSession &&
-			!isReadOnlyViewer &&
-			!isSupervisorView &&
-			canRenderClientComposer({
-				canWriteMessage,
-				isSupervisor: isSupervisorView,
-				shouldBlockAnonymousInquiryChat: blocksConversation
-			}),
+		canReply: canReplyToPassages,
 		isSupervisor,
-		senderDisplayName: userData?.displayName || userData?.userName || null
+		senderDisplayName
 	});
+	// The thread panel has the same bar (#2841): a passage marked there
+	// collects in the thread's composer and leaves into that thread. Shares
+	// the main recorder like the side rooms below.
+	const threadPassageReplies = useThreadPassageReplies({
+		matrixRoomId: resolvedMatrixRoomId,
+		openThreadRootId: activeThreadRootId,
+		canReply: canReplyToPassages && !guestLiveChatEnd,
+		isSupervisor,
+		senderDisplayName,
+		sharedVoice: passageReplies.voice
+	});
+	// One microphone for the client chat's bar and a side panel's bar: a
+	// take running in one is never cancelled by the other.
+	const recorderForLayer = useMemo(
+		() => shareRecorder(passageReplies.recorder),
+		[passageReplies.recorder]
+	);
+	const mainLayerRecorder = useMemo(
+		() => recorderForLayer('main'),
+		[recorderForLayer]
+	);
+	const panelLayerRecorder = useMemo(
+		() => recorderForLayer('panel'),
+		[recorderForLayer]
+	);
 	// FE#2494 *7: "In Supervision antworten" / "Im Team-Chat antworten".
 	// The answer to a passage marked in the main chat collects in the side
 	// chat's own reply field and leaves only from there. Both side hooks
 	// share the main recorder, so a voice answer survives the hop.
-	const senderDisplayName =
-		userData?.displayName || userData?.userName || null;
 	const supervisionPassageReplies = useSessionPassageReplies({
 		matrixRoomId: hasSupervisionSideRoom ? supervisionRoomId : null,
 		canReply: hasSupervisionSideRoom && !isRejectedSession,
@@ -3755,12 +3793,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			).pending.length,
 		[passageReplies, supervisionPassageReplies, teamPassageReplies]
 	);
-	const authorForPassage = useCallback(
-		(eventId: string) =>
-			(messages || []).find(
-				(candidate: MessageItem) => candidate._id === eventId
-			)?.displayName || '',
+	const authorForPassage = useMemo(
+		() => passageAuthorLookup(messages),
 		[messages]
+	);
+	const authorForSupervisionPassage = useMemo(
+		() => passageAuthorLookup(supervisionTimelineMessages),
+		[supervisionTimelineMessages]
+	);
+	const authorForTeamPassage = useMemo(
+		() => passageAuthorLookup(teamTimelineMessages),
+		[teamTimelineMessages]
 	);
 	const handleJumpToPassage = useCallback((reply: PassageReply) => {
 		if (scrollContainerRef.current) {
@@ -4335,7 +4378,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											? handleThreadFromPassage
 											: undefined
 									}
-									recorder={passageReplies.recorder}
+									recorder={mainLayerRecorder}
 									onBlurPassage={passageBlur.onBlurPassage}
 									onRemoveBlur={passageBlur.onRemoveBlur}
 									blurredByFor={passageBlur.blurredByFor}
@@ -4401,6 +4444,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
+										canReplyInThread={canWriteThreads}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
 											isRejectedSession ||
@@ -5094,6 +5138,37 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const e2eeParams = { key, keyID, encrypted, subscriptionKeyLost };
 	const panelComposerFlush = desktopPanelOpen ? 'bottom-right' : undefined;
 
+	// FE#2494 *7: a quote in a side chat points into the client chat. On a
+	// phone the panel covers it, so close the panel first and jump once
+	// the main timeline is back on screen. A quote of a message shown in
+	// the open panel itself (thread, supervision) jumps inside the panel.
+	const handleJumpFromSideRoom = useCallback(
+		(reply: PassageReply) => {
+			const panelTimeline = document.querySelector(
+				'[data-cy="stage-panel"] [data-cy="side-panel-timeline"]'
+			);
+			if (
+				panelTimeline &&
+				findMessageBubble(panelTimeline, reply.eventId)
+			) {
+				jumpToPassage(
+					panelTimeline,
+					reply.eventId,
+					reply.excerpt,
+					reply.start
+				);
+				return;
+			}
+			if (isPhoneLayout) {
+				closeChannel();
+				window.requestAnimationFrame(() => handleJumpToPassage(reply));
+				return;
+			}
+			handleJumpToPassage(reply);
+		},
+		[isPhoneLayout, closeChannel, handleJumpToPassage]
+	);
+
 	const threadPanel =
 		openPanel === 'thread' &&
 		activeThreadRootId &&
@@ -5116,43 +5191,61 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				timeline={
 					<>
-						<MessageTimeline
-							keyPrefix="thread-"
-							messages={[
-								activeThreadRootMessage,
-								...(messages || []).filter(
-									(message) =>
-										message.threadRootEventId ===
-										activeThreadRootId
-								)
-							]}
-							renderMode="thread"
-							threadsEnabled
-							threadRootId={activeThreadRootId}
-							forceShow
-							clientName={clientDisplayName}
-							askerMatrixUserIdFor={askerMatrixUserIdFor}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							isUserBanned={(username) =>
-								props.bannedUsers.includes(username)
-							}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-							reactionsFor={getReactionsFor}
-							onReact={
-								isRejectedSession || isReadOnlyViewer
-									? undefined
-									: handleReact
-							}
-							onUnreact={
-								isRejectedSession || isReadOnlyViewer
-									? undefined
-									: handleUnreact
-							}
-						/>
+						<PanelSelectionReply
+							// A new thread is a new target: never carry an
+							// open answer field over to it.
+							key={`thread-${resolvedMatrixRoomId}-${activeThreadRootId}`}
+							replies={threadPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForPassage}
+							onReplyInSideRoom={replyInSideRoom}
+							sideRoomCount={collectedPassageCount}
+							onBlurPassage={passageBlur.onBlurPassage}
+							onRemoveBlur={passageBlur.onRemoveBlur}
+							blurredByFor={passageBlur.blurredByFor}
+						>
+							<MessageTimeline
+								keyPrefix="thread-"
+								messages={[
+									activeThreadRootMessage,
+									...(messages || []).filter(
+										(message) =>
+											message.threadRootEventId ===
+											activeThreadRootId
+									)
+								]}
+								renderMode="thread"
+								threadsEnabled
+								threadRootId={activeThreadRootId}
+								forceShow
+								clientName={clientDisplayName}
+								askerMatrixUserIdFor={askerMatrixUserIdFor}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								isUserBanned={(username) =>
+									props.bannedUsers.includes(username)
+								}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+								reactionsFor={getReactionsFor}
+								onReact={
+									isRejectedSession || isReadOnlyViewer
+										? undefined
+										: handleReact
+								}
+								onUnreact={
+									isRejectedSession || isReadOnlyViewer
+										? undefined
+										: handleUnreact
+								}
+								onJumpToPassage={handleJumpFromSideRoom}
+								canRemovePassageBlur={passageBlur.canBlur}
+							/>
+						</PanelSelectionReply>
 						{failedSends
 							.filter((failed) =>
 								failedSendBelongsTo(failed, {
@@ -5205,8 +5298,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					!isRejectedSession &&
-					!isReadOnlyViewer &&
+					canWriteThreads &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
@@ -5240,27 +5332,23 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							messages={messages}
 							onCloseThread={handleCloseThread}
 							isOwnMessage={isMyMessageMatrix}
+							pendingQuotes={
+								threadPassageReplies.enabled
+									? threadPassageReplies.pending
+									: undefined
+							}
+							onRemovePendingQuote={threadPassageReplies.remove}
+							onSendPendingQuotes={
+								threadPassageReplies.enabled
+									? threadPassageReplies.sendCollected
+									: undefined
+							}
 						/>
 					)
 				}
 				switcher={phoneBackFab}
 			/>
 		) : null;
-
-	// FE#2494 *7: a quote in a side chat points into the client chat. On a
-	// phone the panel covers it, so close the panel first and jump once
-	// the main timeline is back on screen.
-	const handleJumpFromSideRoom = useCallback(
-		(reply: PassageReply) => {
-			if (isPhoneLayout) {
-				closeChannel();
-				window.requestAnimationFrame(() => handleJumpToPassage(reply));
-				return;
-			}
-			handleJumpToPassage(reply);
-		},
-		[isPhoneLayout, closeChannel, handleJumpToPassage]
-	);
 
 	const supervisionPanel =
 		openPanel === 'supervision' ? (
@@ -5388,23 +5476,34 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<SupervisionPeopleContext.Provider
 						value={supervisionPeople}
 					>
-						<MessageTimeline
-							keyPrefix="supervision-"
-							onJumpToPassage={handleJumpFromSideRoom}
-							messages={supervisionTimelineMessages}
-							renderMode="main"
-							threadsEnabled={false}
-							clientName={supervisionCounterpartName}
-							askerMatrixUserIdFor={() =>
-								activeSession.item?.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-						/>
+						<PanelSelectionReply
+							// A room change remounts the layer: no open answer
+							// carries over to another conversation's room.
+							key={`supervision-${supervisionRoomId}`}
+							replies={supervisionPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForSupervisionPassage}
+						>
+							<MessageTimeline
+								keyPrefix="supervision-"
+								onJumpToPassage={handleJumpFromSideRoom}
+								messages={supervisionTimelineMessages}
+								renderMode="main"
+								threadsEnabled={false}
+								clientName={supervisionCounterpartName}
+								askerMatrixUserIdFor={() =>
+									activeSession.item?.askerMatrixUserId
+								}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+							/>
+						</PanelSelectionReply>
 						{/* Side-room sends that never reached the server: same
 						    card + retry as the client chat (review B2 D-2). */}
 						{failedSends
@@ -5585,31 +5684,40 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				timeline={
 					<>
-						<MessageTimeline
-							keyPrefix="team-"
-							onJumpToPassage={handleJumpFromSideRoom}
-							messages={teamTimelineMessages}
-							renderMode="main"
-							threadsEnabled={false}
-							clientName={clientDisplayName}
-							askerMatrixUserIdFor={() =>
-								activeSession.item?.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-							// An archived discussion is read-only in Matrix (ADR-016): a
-							// redaction there is refused, so it offers no delete either.
-							onDeleteDirect={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? handleDeleteTeamMessage
-									: undefined
-							}
-						/>
+						<PanelSelectionReply
+							key={`team-${teamRoomId}`}
+							replies={teamPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForTeamPassage}
+						>
+							<MessageTimeline
+								keyPrefix="team-"
+								onJumpToPassage={handleJumpFromSideRoom}
+								messages={teamTimelineMessages}
+								renderMode="main"
+								threadsEnabled={false}
+								clientName={clientDisplayName}
+								askerMatrixUserIdFor={() =>
+									activeSession.item?.askerMatrixUserId
+								}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+								// An archived discussion is read-only in Matrix (ADR-016): a
+								// redaction there is refused, so it offers no delete either.
+								onDeleteDirect={
+									props.teamDiscussionStatus === 'OPEN' &&
+									!isRejectedSession
+										? handleDeleteTeamMessage
+										: undefined
+								}
+							/>
+						</PanelSelectionReply>
 						{failedSends
 							.filter((failed) =>
 								failedSendBelongsTo(failed, {

@@ -255,15 +255,9 @@
 			"class": "personal",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
-				"{{appointmentType}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
-				"{{locationName}}",
-				"{{locationAddress}}",
 				"{{appointmentUrl}}",
-				"{{mapUrl}}",
 				"{{settingsUrl}}",
 				"{{privacyUrl}}",
 				"{{imprintUrl}}",
@@ -272,38 +266,38 @@
 			"tones": {
 				"de-sie": {
 					"lang": "de",
-					"subject": "Ihr Termin am {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}."
+					"subject": "Ihr Termin ist bestätigt",
+					"preheader": "Datum, Uhrzeit und Ort sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
-					"subject": "Dein Termin am {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}."
+					"subject": "Dein Termin ist bestätigt",
+					"preheader": "Datum, Uhrzeit und Ort siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
-					"subject": "Your appointment on {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}."
+					"subject": "Your appointment is confirmed",
+					"preheader": "Sign in to see the date, time and place."
 				},
 				"fr": {
 					"lang": "fr",
-					"subject": "Votre rendez-vous du {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}."
+					"subject": "Votre rendez-vous est confirmé",
+					"preheader": "Connectez-vous pour voir la date, l’heure et le lieu."
 				},
 				"ru": {
 					"lang": "ru",
-					"subject": "Ваша встреча {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} — {{appointmentType}}."
+					"subject": "Ваша встреча подтверждена",
+					"preheader": "Войдите, чтобы увидеть дату, время и место."
 				},
 				"ti": {
 					"lang": "ti",
-					"subject": "ቆጸራኹም ኣብ {{appointmentDate}}",
-					"preheader": "{{appointmentDate}}፣ {{appointmentTime}} – {{appointmentType}}።"
+					"subject": "ቆጸራኹም ተረጋጊጹ ኣሎ",
+					"preheader": "ዕለት፣ ሰዓትን ቦታን ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
-					"subject": "{{appointmentDate}} tarihli randevunuz",
-					"preheader": "{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}."
+					"subject": "Randevunuz onaylandı",
+					"preheader": "Tarih, saat ve yeri görmek için giriş yapın."
 				}
 			}
 		},
@@ -312,8 +306,6 @@
 			"class": "personal",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -326,37 +318,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde bestätigt",
-					"preheader": "Der Termin ist für {{appointmentDate}} um {{appointmentTime}} Uhr vorgesehen."
+					"preheader": "Datum und Uhrzeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde bestätigt",
-					"preheader": "Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment is confirmed",
-					"preheader": "Your appointment is on {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the date and time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous est confirmé",
-					"preheader": "Votre rendez-vous est prévu le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir la date et l’heure."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Ваша встреча подтверждена",
-					"preheader": "Встреча состоится {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть дату и время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተረጋጊጹ",
-					"preheader": "ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።"
+					"preheader": "ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz onaylandı",
-					"preheader": "Randevunuz {{appointmentDate}} saat {{appointmentTime}} için planlandı."
+					"preheader": "Tarih ve saati görmek için giriş yapın."
 				}
 			}
 		},
@@ -365,8 +357,6 @@
 			"class": "personal",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -379,37 +369,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde verschoben",
-					"preheader": "Der neue Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Die neue Zeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde verschoben",
-					"preheader": "Dein neuer Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Die neue Zeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment has changed",
-					"preheader": "The new time is {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the new time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous a été déplacé",
-					"preheader": "Le nouvel horaire est le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir le nouvel horaire."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Время вашей встречи изменилось",
-					"preheader": "Новое время: {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть новое время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተቐይሩ",
-					"preheader": "ሓድሽ ግዜ፦ {{appointmentDate}} ሰዓት {{appointmentTime}}።"
+					"preheader": "ሓድሽ ግዜ ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz değiştirildi",
-					"preheader": "Yeni zaman: {{appointmentDate}} saat {{appointmentTime}}."
+					"preheader": "Yeni zamanı görmek için giriş yapın."
 				}
 			}
 		},
@@ -418,8 +408,6 @@
 			"class": "personal",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -432,37 +420,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde abgesagt",
-					"preheader": "Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt."
+					"preheader": "Einzelheiten sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde abgesagt",
-					"preheader": "Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt."
+					"preheader": "Mehr siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment was cancelled",
-					"preheader": "The appointment on {{appointmentDate}} at {{appointmentTime}} will not take place."
+					"preheader": "Sign in for details."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous a été annulé",
-					"preheader": "Le rendez-vous du {{appointmentDate}} à {{appointmentTime}} n’aura pas lieu."
+					"preheader": "Connectez-vous pour plus de détails."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Ваша встреча отменена",
-					"preheader": "Встреча {{appointmentDate}} в {{appointmentTime}} не состоится."
+					"preheader": "Подробности доступны после входа."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተሰሪዙ",
-					"preheader": "ናይ {{appointmentDate}} ሰዓት {{appointmentTime}} ቆጸራ ኣይካየድን እዩ።"
+					"preheader": "ዝርዝር ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz iptal edildi",
-					"preheader": "{{appointmentDate}} saat {{appointmentTime}} randevusu yapılmayacak."
+					"preheader": "Ayrıntılar için giriş yapın."
 				}
 			}
 		},
@@ -471,8 +459,6 @@
 			"class": "personal",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -485,37 +471,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Erinnerung an Ihren Termin",
-					"preheader": "Ihr Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Erinnerung an deinen Termin",
-					"preheader": "Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Appointment reminder",
-					"preheader": "Your appointment is on {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the date and time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Rappel de votre rendez-vous",
-					"preheader": "Votre rendez-vous est le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir la date et l’heure."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Напоминание о встрече",
-					"preheader": "Встреча состоится {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть дату и время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "መዘኻኸሪ ቆጸራ",
-					"preheader": "ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።"
+					"preheader": "ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevu hatırlatması",
-					"preheader": "Randevunuz {{appointmentDate}} saat {{appointmentTime}}."
+					"preheader": "Tarih ve saati görmek için giriş yapın."
 				}
 			}
 		},
@@ -524,8 +510,6 @@
 			"class": "operational",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -538,37 +522,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde bestätigt",
-					"preheader": "Der Termin ist für {{appointmentDate}} um {{appointmentTime}} Uhr vorgesehen."
+					"preheader": "Datum und Uhrzeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde bestätigt",
-					"preheader": "Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment is confirmed",
-					"preheader": "Your appointment is on {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the date and time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous est confirmé",
-					"preheader": "Votre rendez-vous est prévu le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir la date et l’heure."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Ваша встреча подтверждена",
-					"preheader": "Встреча состоится {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть дату и время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተረጋጊጹ",
-					"preheader": "ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።"
+					"preheader": "ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz onaylandı",
-					"preheader": "Randevunuz {{appointmentDate}} saat {{appointmentTime}} için planlandı."
+					"preheader": "Tarih ve saati görmek için giriş yapın."
 				}
 			}
 		},
@@ -577,8 +561,6 @@
 			"class": "operational",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -591,37 +573,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde verschoben",
-					"preheader": "Der neue Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Die neue Zeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde verschoben",
-					"preheader": "Dein neuer Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Die neue Zeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment has changed",
-					"preheader": "The new time is {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the new time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous a été déplacé",
-					"preheader": "Le nouvel horaire est le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir le nouvel horaire."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Время вашей встречи изменилось",
-					"preheader": "Новое время: {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть новое время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተቐይሩ",
-					"preheader": "ሓድሽ ግዜ፦ {{appointmentDate}} ሰዓት {{appointmentTime}}።"
+					"preheader": "ሓድሽ ግዜ ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz değiştirildi",
-					"preheader": "Yeni zaman: {{appointmentDate}} saat {{appointmentTime}}."
+					"preheader": "Yeni zamanı görmek için giriş yapın."
 				}
 			}
 		},
@@ -630,8 +612,6 @@
 			"class": "operational",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -644,37 +624,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Ihr Termin wurde abgesagt",
-					"preheader": "Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt."
+					"preheader": "Einzelheiten sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Dein Termin wurde abgesagt",
-					"preheader": "Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt."
+					"preheader": "Mehr siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Your appointment was cancelled",
-					"preheader": "The appointment on {{appointmentDate}} at {{appointmentTime}} will not take place."
+					"preheader": "Sign in for details."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Votre rendez-vous a été annulé",
-					"preheader": "Le rendez-vous du {{appointmentDate}} à {{appointmentTime}} n’aura pas lieu."
+					"preheader": "Connectez-vous pour plus de détails."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Ваша встреча отменена",
-					"preheader": "Встреча {{appointmentDate}} в {{appointmentTime}} не состоится."
+					"preheader": "Подробности доступны после входа."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "ቆጸራኹም ተሰሪዙ",
-					"preheader": "ናይ {{appointmentDate}} ሰዓት {{appointmentTime}} ቆጸራ ኣይካየድን እዩ።"
+					"preheader": "ዝርዝር ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevunuz iptal edildi",
-					"preheader": "{{appointmentDate}} saat {{appointmentTime}} randevusu yapılmayacak."
+					"preheader": "Ayrıntılar için giriş yapın."
 				}
 			}
 		},
@@ -683,8 +663,6 @@
 			"class": "operational",
 			"unsubscribable": true,
 			"placeholders": [
-				"{{appointmentDate}}",
-				"{{appointmentTime}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
 				"{{appointmentUrl}}",
@@ -697,37 +675,37 @@
 				"de-sie": {
 					"lang": "de",
 					"subject": "Erinnerung an Ihren Termin",
-					"preheader": "Ihr Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit sehen Sie nach der Anmeldung."
 				},
 				"de-du": {
 					"lang": "de",
 					"subject": "Erinnerung an deinen Termin",
-					"preheader": "Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr."
+					"preheader": "Datum und Uhrzeit siehst du nach der Anmeldung."
 				},
 				"en": {
 					"lang": "en",
 					"subject": "Appointment reminder",
-					"preheader": "Your appointment is on {{appointmentDate}} at {{appointmentTime}}."
+					"preheader": "Sign in to see the date and time."
 				},
 				"fr": {
 					"lang": "fr",
 					"subject": "Rappel de votre rendez-vous",
-					"preheader": "Votre rendez-vous est le {{appointmentDate}} à {{appointmentTime}}."
+					"preheader": "Connectez-vous pour voir la date et l’heure."
 				},
 				"ru": {
 					"lang": "ru",
 					"subject": "Напоминание о встрече",
-					"preheader": "Встреча состоится {{appointmentDate}} в {{appointmentTime}}."
+					"preheader": "Войдите, чтобы увидеть дату и время."
 				},
 				"ti": {
 					"lang": "ti",
 					"subject": "መዘኻኸሪ ቆጸራ",
-					"preheader": "ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።"
+					"preheader": "ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።"
 				},
 				"tr": {
 					"lang": "tr",
 					"subject": "Randevu hatırlatması",
-					"preheader": "Randevunuz {{appointmentDate}} saat {{appointmentTime}}."
+					"preheader": "Tarih ve saati görmek için giriş yapın."
 				}
 			}
 		},
@@ -1993,10 +1971,6 @@
 				"{{proposerName}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
-				"{{currentDate}}",
-				"{{currentTime}}",
-				"{{proposedDate}}",
-				"{{proposedTime}}",
 				"{{calendarUrl}}",
 				"{{settingsUrl}}",
 				"{{privacyUrl}}",

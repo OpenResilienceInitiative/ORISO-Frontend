@@ -92,6 +92,7 @@ import {
 	expectInsideOutline,
 	resolveColour
 } from '../../../.storybook/outlineAssertions';
+import { expectContentUnderFloatingNav } from '../../../.storybook/floatingNavContract';
 
 interface HarnessProps {
 	role?: CalendarRole;
@@ -519,29 +520,23 @@ const Scenario = ({
 	);
 
 	if (!shell) return page;
+	// As in the app (Routing.tsx), the page shares the bar's wrapper, so
+	// below 900 px the bar floats over it (FE#2927).
 	return (
-		<div
+		<NavigationStoryShell
+			role={role}
+			appointmentFeatureEnabled
+			onLogout={() => undefined}
 			className={`calendarStory${compact ? ' calendarStory--compact' : ''}`}
 		>
 			<style>{`
-				.calendarStory { display: flex; height: 100vh; background: var(--m3-surface-container, #f0edee); }
-				.calendarStory__main { flex: 1; min-width: 0; padding: 12px 12px 12px 0; box-sizing: border-box; }
-				.calendarStory--compact .calendarStory__main { overflow: auto; }
-				/* The app's nav is a bottom bar below 900 px ($fromLarge) and a
-				   rail above, also while the calendar is compact (< 960 px). */
-				@media (max-width: 899px) {
-					.calendarStory--compact { flex-direction: column; }
-					.calendarStory--compact .calendarStory__main { flex: 1; min-height: 0; padding: 0; }
-					.calendarStory--compact .app__wrapper { flex: none; height: auto; order: 2; }
-				}
+				.calendarStory.app__wrapper { height: 100vh; max-height: 100vh; background: var(--m3-surface-container, #f0edee); }
+				.calendarStory__main { order: 2; }
 			`}</style>
-			<NavigationStoryShell
-				role={role}
-				appointmentFeatureEnabled
-				onLogout={() => undefined}
-			/>
-			<main className="calendarStory__main">{page}</main>
-		</div>
+			<main className="calendarStory__main contentWrapper__calendar">
+				{page}
+			</main>
+		</NavigationStoryShell>
 	);
 };
 
@@ -2349,6 +2344,80 @@ export const Phone: Story = {
 			menu.getByRole('menuitemcheckbox', { name: /A\. Kaya/ })
 		).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
+	}
+};
+
+/**
+ * FE#2927 (Frank, 9 Dec 2026): on a tablet the list ran only to the top of
+ * the floating bar and left empty strips beside it. It now runs under it.
+ */
+export const ListPhoneUnderBar: Story = {
+	name: 'List — phone 390: scrolls under the floating bar (FE#2927)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+/** FE#2927 review: the asker's page scrolls with the booking panel below. */
+export const AdviceSeekerPhoneUnderBar: Story = {
+	name: 'Advice seeker — phone 390: booking panel clears the floating bar (FE#2927)',
+	args: {
+		role: 'asker',
+		withProposals: false,
+		compact: true,
+		freeTimes: true
+	},
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+/** FE#2927 review: the appointment's info covers the card and scrolls on its own. */
+export const InfoPhoneClearsBar: Story = {
+	name: 'Termin-Info — phone 390: last action clears the floating bar (FE#2927)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const body = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calendarStage__info .calendarEntryInfo__body'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		const bar = canvasElement.ownerDocument
+			.querySelector<HTMLElement>('.navigation__mobileBar')!
+			.getBoundingClientRect();
+		// Scrolled to its end, its last child sits above the bar.
+		body.scrollTop = body.scrollHeight;
+		const last = body.lastElementChild!.getBoundingClientRect();
+		await expect(last.bottom).toBeLessThanOrEqual(bar.top + 1);
+	}
+};
+
+export const ListTabletDarkUnderBar: Story = {
+	name: 'List — tablet 820, dark: scrolls under the floating bar (FE#2927)',
+	args: { compact: true, phone: false, initialView: 'list' },
+	globals: {
+		...tablet820Globals,
+		scheme: 'dark',
+		backgrounds: { value: 'dark' }
+	},
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
 	}
 };
 

@@ -115,6 +115,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
+import { useAppointmentStarts } from './useAppointmentStarts';
 import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
@@ -132,6 +133,7 @@ import { EmptyState } from '../emptyState/EmptyState';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
 import '../sessionsList/sessionsList.styles';
 import './notificationsCenter.styles';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 
 /**
  * Keep paging (#1377 §5.1): a loaded page can be entirely hidden, so the
@@ -247,6 +249,9 @@ const CALENDAR_PATH = '/booking/events';
 
 export const NotificationsCenter = () => {
 	const { t: translate, i18n } = useTranslation();
+	// The cards' "vor 2 Min." is computed while rendering; the feed keeps its
+	// identity between polls (#2860), so the clock re-renders it.
+	useMinuteClock(true);
 	const navigate = useNavigate();
 	// WP-06 Slice 0b: the route-derived global selection is the single source of
 	// truth for the active list item. The timeline keeps its own in-page
@@ -309,6 +314,9 @@ export const NotificationsCenter = () => {
 		onPreviewChange: handlePreviewChange,
 		visiblePreview
 	} = useActivityPreviewHydration(notificationFeed);
+	// ORISO-UserService#1874: appointment times are not in the plaintext feed;
+	// the cards that need one load it through the appointment endpoint.
+	const appointmentStart = useAppointmentStarts(notificationFeed);
 	const pendingConsentDecisions = useRef<TimelineConsentDecisions>(new Map());
 	const [cardMenuAnchor, setCardMenuAnchor] = useState<HTMLElement | null>(
 		null
@@ -551,7 +559,8 @@ export const NotificationsCenter = () => {
 				const { title, text } = describeActivityEvent(
 					item,
 					translate,
-					i18n.language
+					i18n.language,
+					appointmentStart(item)
 				);
 				return `${title} ${visiblePreview(item.id)?.text || text}`;
 			}
@@ -567,7 +576,8 @@ export const NotificationsCenter = () => {
 		mentionsOnly,
 		translate,
 		i18n.language,
-		visiblePreview
+		visiblePreview,
+		appointmentStart
 	]);
 
 	// #1888: selection, #845 auto-read and "next unread" in one hook.
@@ -635,10 +645,11 @@ export const NotificationsCenter = () => {
 				? describeActivityEvent(
 						selectedNotification,
 						translate,
-						i18n.language
+						i18n.language,
+						appointmentStart(selectedNotification)
 					)
 				: null,
-		[selectedNotification, translate, i18n.language]
+		[selectedNotification, translate, i18n.language, appointmentStart]
 	);
 	const {
 		linksToStatusPage: selectedLinksToStatusPage,
@@ -1265,7 +1276,8 @@ export const NotificationsCenter = () => {
 								describeActivityEvent(
 									item,
 									translate,
-									i18n.language
+									i18n.language,
+									appointmentStart(item)
 								);
 							const hydratedPreview = visiblePreview(item.id);
 							const visibleText = hydratedPreview?.text || text;

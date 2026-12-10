@@ -5,9 +5,6 @@ This is a reminder about your upcoming appointment.
 
 You are attending this appointment. Sign in to see more information.
 
-Date: ${appointmentDate!''}
-Time: ${appointmentTime!''}
-
 View appointment:
 ${appointmentUrl!''}
 
