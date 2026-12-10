@@ -9,6 +9,25 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { STORAGE_KEY_2FA, useDevToolbar } from '../devToolbar/DevToolbar';
 import { OVERLAY_TWO_FACTOR_NAG } from '../../globalState/interfaces/AppConfig/OverlaysConfigInterface';
+import {
+	AUTHORITIES,
+	hasUserAuthority
+} from '../../globalState/helpers/stateHelpers';
+import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
+import { useEnquiryFinalized } from '../../services/recoveryReminderState';
+
+/**
+ * ADR-047: 2FA stays optional for advice seekers, so they get a recommendation
+ * once they have sent their first enquiry (in this browser session), never a
+ * deadline. Anonymous and temporary accounts are left alone.
+ */
+const ASKER_RECOMMENDATION = {
+	title: 'twoFactorAuth.nag.title',
+	copy: 'twoFactorAuth.nag.copy',
+	showClose: true,
+	// Same follow-on as the asker's "Zugang schützen": save the recovery key.
+	showBackupKey: true
+};
 
 interface TwoFactorNagProps {}
 
@@ -30,7 +49,16 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	const [forceHideTwoFactorNag, setForceHideTwoFactorNag] = useState(
 		() => sessionStorage.getItem(TWO_FACTOR_NAG_DISMISSED_KEY) === 'true'
 	);
-	const [message, setMessage] = useState({
+	const { matrixClientService } = useMatrixClient();
+	const enquiryFinalized = useEnquiryFinalized(
+		matrixClientService?.getClient()?.getUserId() ?? ''
+	);
+	const [message, setMessage] = useState<{
+		title: string;
+		copy: string;
+		showClose: boolean;
+		showBackupKey?: boolean;
+	}>({
 		title: 'twoFactorAuth.nag.obligatory.moment.title',
 		copy: 'twoFactorAuth.nag.obligatory.moment.copy',
 		showClose: true
@@ -38,8 +66,25 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 
 	useEffect(() => {
 		let todaysDate = new Date(Date.now());
+		const isRecommendableAsker =
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
+			!userData.temporaryAccount;
 
 		if (
+			isRecommendableAsker &&
+			enquiryFinalized &&
+			userData.twoFactorAuth?.isEnabled &&
+			!userData.twoFactorAuth?.isActive &&
+			!location.state?.openTwoFactor &&
+			!forceHideTwoFactorNag &&
+			// The dev-toolbar "2FA Dialog" switch silences both nags.
+			getDevToolbarOption(STORAGE_KEY_2FA) === '1'
+		) {
+			setIsShownTwoFactorNag(true);
+			setMessage(ASKER_RECOMMENDATION);
+		} else if (
+			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 			userData.twoFactorAuth?.isEnabled &&
 			!userData.twoFactorAuth?.isActive &&
 			!location.state?.openTwoFactor &&
@@ -63,6 +108,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 		}
 	}, [
 		userData,
+		enquiryFinalized,
 		forceHideTwoFactorNag,
 		settings.twofactor.startObligatoryHint,
 		settings.twofactor.dateTwoFactorObligatory,
@@ -85,7 +131,9 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 
 	const handleOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
-			openTwoFactorSettings();
+			if (message.showBackupKey)
+				openTwoFactorSettings({ showBackupKey: true });
+			else openTwoFactorSettings();
 			handleTwoFactorNag(true);
 			setIsShownTwoFactorNag(false);
 		}

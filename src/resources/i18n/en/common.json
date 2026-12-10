@@ -5577,10 +5577,10 @@
 		},
 		"nag": {
 			"button": {
-				"later": "Later remember",
+				"later": "Remind me later",
 				"protect": "Protect now"
 			},
-			"copy": "Secure your account from possible unauthorized access. Use a second factor (app or email) to log in to the online fry.",
+			"copy": "Secure your account against unauthorised access. Use a second factor (app or email) to sign in to online counselling.",
 			"obligatory": {
 				"copy": "You now need to store a second factor for (App or E-mail) logging into the online consultation.  This is for security and protects your account from possible unauthorized access. <br><br><b>This is for security and protects your account from possible unauthorized access.</b>",
 				"moment": {
