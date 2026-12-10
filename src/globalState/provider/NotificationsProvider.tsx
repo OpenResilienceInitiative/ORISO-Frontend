@@ -828,6 +828,7 @@ export function NotificationsProvider(props) {
 						item.eventType === 'request.new' ||
 						item.eventType === 'request.denied' ||
 						item.eventType === 'inquiry.accepted' ||
+						item.eventType === 'case.handover.granted' ||
 						item.eventType === 'waiting_room.client.joined' ||
 						item.eventType === 'conversation.finished'
 				);
@@ -874,9 +875,12 @@ export function NotificationsProvider(props) {
 						source: 'notification-feed'
 					});
 				}
+				// #2934: a handover changes the counsellor of that one case; the
+				// open chat reloads it so the header and names follow the owner.
 				for (const item of newEvents) {
 					if (
 						(item.eventType !== 'inquiry.accepted' &&
+							item.eventType !== 'case.handover.granted' &&
 							(item.eventType !== 'request.denied' ||
 								initialReconciliation)) ||
 						item.sourceSessionId == null

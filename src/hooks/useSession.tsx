@@ -20,7 +20,10 @@ import {
 	Modality
 } from '../components/session/getModality';
 import { useForegroundRefresh } from './useForegroundRefresh';
-import { messageEventEmitter } from '../services/messageEventEmitter';
+import {
+	isFeedEvent,
+	messageEventEmitter
+} from '../services/messageEventEmitter';
 import type { ExactCounsellingRoom } from '../components/session/topicDuplicateRoomRoute';
 
 const isRegisteredAgencyCounselling = (entry: ListItemInterface): boolean => {
@@ -324,6 +327,25 @@ export const useSession = (
 		messageEventEmitter.on(reconcile);
 		return () => messageEventEmitter.off(reconcile);
 	}, [activeSessionId, loadSession, reconcileEnquiry, rid, roomId]);
+
+	// #2934: the counsellor of an open case can change (handover). The feed
+	// names that session; reload it so the header and names follow the owner.
+	// In-app actions (reclaim, accept) refresh the session themselves.
+	useEffect(() => {
+		if (reconcileEnquiry || activeSessionId == null) return;
+		const reloadOnChange = (
+			event: Parameters<typeof messageEventEmitter.emit>[0]
+		) => {
+			if (
+				isFeedEvent(event) &&
+				event.changedSessionId === activeSessionId
+			) {
+				void loadSession(true);
+			}
+		};
+		messageEventEmitter.on(reloadOnChange);
+		return () => messageEventEmitter.off(reloadOnChange);
+	}, [activeSessionId, loadSession, reconcileEnquiry]);
 
 	const readSession = useCallback(() => {
 		if (!session) {
