@@ -39,9 +39,7 @@ describe('canWriteInThread (FE#2321)', () => {
 	});
 
 	it('keeps supervision read-only: no thread entry, no thread composer', () => {
-		expect(canWriteInThread({ ...writer, isSupervisor: true })).toBe(
-			false
-		);
+		expect(canWriteInThread({ ...writer, isSupervisor: true })).toBe(false);
 	});
 
 	it('keeps a co-access or Teamberatung reader read-only', () => {

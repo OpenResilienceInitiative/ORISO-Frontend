@@ -9,6 +9,8 @@ interface SupervisionIconButtonProps {
 	supervisorNames: string[];
 	/** Opens the Supervision side panel; the icon is a button only when given. */
 	onOpen?: () => void;
+	/** Overrides "Supervision: <names>", e.g. when nobody else supervises. */
+	label?: string;
 }
 
 /**
@@ -20,12 +22,15 @@ interface SupervisionIconButtonProps {
  */
 export const SupervisionIconButton = ({
 	supervisorNames,
-	onOpen
+	onOpen,
+	label: labelOverride
 }: SupervisionIconButtonProps) => {
 	const { t: translate } = useTranslation();
-	const label = translate('sessionList.supervision.supervisedBy', {
-		name: supervisorNames.join(', ')
-	});
+	const label =
+		labelOverride ??
+		translate('sessionList.supervision.supervisedBy', {
+			name: supervisorNames.join(', ')
+		});
 	const glyph = <SupervisionIcon aria-hidden="true" focusable="false" />;
 	// ADR-023 rule 2: nothing to open → an info mark, not a button that
 	// still shows a pointer.

@@ -77,9 +77,17 @@ const activityOf = (participant: StackParticipant) =>
 		? (participant.lastActivity as number)
 		: Number.NEGATIVE_INFINITY;
 
+/**
+ * `activity` (default): latest activity first, the advice seeker wins a tie.
+ * `given`: the caller's order — e.g. a supervision row, where the counsellor
+ * being helped always leads (Frank, 7 Dec 2026).
+ */
+export type ParticipantStackOrder = 'activity' | 'given';
+
 export const resolveParticipantStack = (
 	participants: StackParticipant[],
-	maxVisible: number = STACK_MAX_VISIBLE
+	maxVisible: number = STACK_MAX_VISIBLE,
+	order: ParticipantStackOrder = 'activity'
 ): ParticipantStack => {
 	const seen = new Set<string>();
 	const unique = participants.filter((participant) => {
@@ -90,23 +98,26 @@ export const resolveParticipantStack = (
 		return true;
 	});
 
-	const ordered = unique
-		.map((participant, index) => ({ participant, index }))
-		.sort((a, b) => {
-			const activityA = activityOf(a.participant);
-			const activityB = activityOf(b.participant);
-			if (activityA !== activityB) {
-				return activityB > activityA ? 1 : -1;
-			}
-			const byAsker =
-				Number(Boolean(b.participant.isAsker)) -
-				Number(Boolean(a.participant.isAsker));
-			if (byAsker !== 0) {
-				return byAsker;
-			}
-			return a.index - b.index;
-		})
-		.map(({ participant }) => participant);
+	const ordered =
+		order === 'given'
+			? unique
+			: unique
+					.map((participant, index) => ({ participant, index }))
+					.sort((a, b) => {
+						const activityA = activityOf(a.participant);
+						const activityB = activityOf(b.participant);
+						if (activityA !== activityB) {
+							return activityB > activityA ? 1 : -1;
+						}
+						const byAsker =
+							Number(Boolean(b.participant.isAsker)) -
+							Number(Boolean(a.participant.isAsker));
+						if (byAsker !== 0) {
+							return byAsker;
+						}
+						return a.index - b.index;
+					})
+					.map(({ participant }) => participant);
 
 	const limit = Math.max(0, Math.floor(maxVisible));
 	if (ordered.length <= limit) {
