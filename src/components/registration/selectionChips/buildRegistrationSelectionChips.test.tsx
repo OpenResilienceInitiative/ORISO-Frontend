@@ -96,4 +96,19 @@ describe('buildRegistrationSelectionChips', () => {
 		expect(chips[1].onDelete).toBeUndefined();
 		expect(chips[1].deleteAriaLabel).toBeUndefined();
 	});
+
+	it('shows the topic picture unless the registration entry hides it', () => {
+		const topicChip = (hideTopicIcon?: boolean) =>
+			buildRegistrationSelectionChips({
+				...handlers(),
+				topicLabel: 'Alkohol',
+				topicIcon: '/topic.svg',
+				hideTopicIcon
+			})[0];
+
+		expect(topicChip().icon).toBe('/topic.svg');
+		expect(topicChip(false).icon).toBe('/topic.svg');
+		expect(topicChip(true).icon).toBeUndefined();
+		expect(topicChip(true).iconNode).toBeUndefined();
+	});
 });

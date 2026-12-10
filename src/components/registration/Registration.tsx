@@ -30,6 +30,10 @@ import {
 	toHandoverDepartment
 } from '../app/registrationLoader/handoverDepartment';
 import {
+	rememberJourneyHandover,
+	useJourneyHandoverCopy
+} from '../app/registrationLoader/journeyHandover';
+import {
 	markHandoverMilestone,
 	resetHandoverProgress
 } from '../app/registrationLoader/handoverProgress';
@@ -120,6 +124,24 @@ import {
 } from './groupInviteEntry/groupInviteEntryState';
 import { parseGroupChatInviteId } from '../groupChat/groupChatInviteLink';
 import { TemporaryJoinToggle } from './TemporaryJoinToggle';
+import { showsTopicIcons, textIn } from '../journey/journeyModel';
+import {
+	nextShownStepName,
+	successorOfVisited,
+	useShownSteps
+} from './process/useShownSteps';
+import { checkInPayload, topicIdsOf } from './process/checkInRequest';
+import { journeyStepsOf } from './process/stepConditions';
+import { CENTRE_REFUSED_STATE, isCentreRefusal } from './process/centreRefusal';
+import { registrationEntry } from './process/registrationEntry';
+import { stepperStepNames } from './stepperSteps';
+import { centreBoundDemographics } from './process/checkInSteps';
+import {
+	AGENCY_STEP,
+	MAIN_TOPIC_STEP,
+	POSTCODE_STEP,
+	TOPIC_STEP
+} from './process/checkInPlan';
 
 /**
  * This type of registration is currently not supporting:
@@ -134,6 +156,20 @@ import { TemporaryJoinToggle } from './TemporaryJoinToggle';
  */
 
 const registrationMaxStepSessionStorageKey = 'registrationMaxStepReached';
+
+/** The topic picks the journey: leaving these steps waits for its steps. */
+const isTopicStep = (name?: string) =>
+	name === TOPIC_STEP || name === MAIN_TOPIC_STEP;
+
+/** Steps the stepper names and draws itself. */
+const PLATFORM_STEPPER_NAMES = new Set([
+	'topic-selection',
+	'zipcode',
+	'agency-selection',
+	'age',
+	'state',
+	'account-data'
+]);
 
 /**
  * Clears what the finished registration left behind and asks the app for the
@@ -157,7 +193,11 @@ const forgetRegistrationDraft = () => {
 };
 
 export const Registration = () => {
-	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
+	const { t, i18n } = useTranslation([
+		'common',
+		'consultingTypes',
+		'agencies'
+	]);
 	const settings = useAppConfig();
 	const isFirstVisit = useIsFirstVisit();
 	const location = useLocation();
@@ -189,7 +229,11 @@ export const Registration = () => {
 		setDisabledNextButton,
 		updateRegistrationData,
 		registrationData,
-		availableSteps,
+		availableSteps: allSteps,
+		checkInJourney,
+		stepsMatchTopic,
+		multipleTopics,
+		topicEntry,
 		registrationConsultingType,
 		hasRegistrationDataError,
 		retryRegistrationData
@@ -200,6 +244,15 @@ export const Registration = () => {
 	const { locale } = useContext(LocaleContext);
 
 	const [stepData, setStepData] = useState<Partial<RegistrationData>>({});
+	/* A check-in step shows only while its condition holds (ADR-040). What the current step holds
+	   counts already, so "Weiter" goes to the right step. */
+	const availableSteps = useShownSteps(allSteps, {
+		mainTopicId: (stepData.mainTopic ?? registrationData?.mainTopic)?.id,
+		topicIds: stepData.topicIds ?? registrationData?.topicIds,
+		processAnswers:
+			stepData.processAnswers ?? registrationData?.processAnswers,
+		multipleTopics
+	});
 	/* Read from the submission module, not held here: this screen is remounted
 	   while the account is being created (see `registrationSubmission`), and
 	   local state starts over at `false` — putting the account form, password
@@ -310,6 +363,9 @@ export const Registration = () => {
 	/* Someone joining the group through the steps sees the group's words
 	   while the registration runs, not the counselling enquiry's (#1499). */
 	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const journeyHandoverCopy = useJourneyHandoverCopy(
+		checkInJourney?.handover
+	);
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
 	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
@@ -409,6 +465,65 @@ export const Registration = () => {
 	// :step) redirects to the first step — dev's stabilized entry, no separate
 	// welcome screen.
 	const activeStep = availableSteps[currStepIndex];
+
+	const [visitedSteps, setVisitedSteps] = useState<string[]>([]);
+	if (activeStep && visitedSteps.at(-1) !== activeStep.name) {
+		setVisitedSteps([...visitedSteps, activeStep.name]);
+	}
+	const hiddenStepSuccessor =
+		nextShownStepName(allSteps, availableSteps, step) ??
+		successorOfVisited(availableSteps, visitedSteps);
+
+	const chosenMainTopicId = (
+		stepData.mainTopic ?? registrationData?.mainTopic
+	)?.id;
+	const stepsAfterTopicKnown =
+		stepsMatchTopic &&
+		(!!checkInJourney || chosenMainTopicId !== undefined);
+	const stepperNames = useMemo(
+		() =>
+			stepperStepNames(
+				availableSteps.map(({ name }) => name),
+				stepsAfterTopicKnown
+			),
+		[availableSteps, stepsAfterTopicKnown]
+	);
+
+	const checkInStepperLabels = useMemo(
+		() => [
+			...(multipleTopics
+				? [
+						{
+							name: TOPIC_STEP,
+							label: t('registration.topicEntry.stepName')
+						}
+					]
+				: []),
+			...availableSteps.flatMap(({ name, journeyStep }) => {
+				const label =
+					textIn(journeyStep?.title, i18n.language || 'de') ||
+					textIn(
+						journeyStep?.questions?.[0]?.label,
+						i18n.language || 'de'
+					);
+				return journeyStep && label && !PLATFORM_STEPPER_NAMES.has(name)
+					? [
+							{
+								name,
+								label,
+								kind:
+									journeyStep.kind === 'rating'
+										? ('rating' as const)
+										: journeyStep.kind === 'panel'
+											? ('panel' as const)
+											: ('question' as const)
+							}
+						]
+					: [];
+			})
+		],
+		[availableSteps, i18n.language, multipleTopics, t]
+	);
 
 	const firstStepUrl = useMemo(
 		() => makeStepUrl(availableSteps[0]?.name || 'topic-selection'),
@@ -518,10 +633,9 @@ export const Registration = () => {
 		: undefined;
 	const selectedPrefix = t('registration.selectedLabel');
 	const noneSelectedLabel = t('registration.noneSelected');
-	const footerEmptyLabel =
-		step === 'topic-selection'
-			? t('registration.topicInstruction')
-			: noneSelectedLabel;
+	const footerEmptyLabel = isTopicStep(step)
+		? t('registration.topicInstruction')
+		: noneSelectedLabel;
 
 	/* Navigating between steps must never discard what was entered: merge the
 	   current step's data into the registration context instead of throwing it
@@ -531,12 +645,33 @@ export const Registration = () => {
 		setStepData({});
 	}, [updateRegistrationData, stepData]);
 
+	/* The chosen topic picks the journey, whose steps load after "Weiter": wait for them, or the
+	   person would skip the steps the new journey asks right after the topic. */
+	const [advanceFromTopic, setAdvanceFromTopic] = useState<string>();
 	const onNextClick = useCallback(() => {
 		commitStepData();
+		if (isTopicStep(step)) {
+			setAdvanceFromTopic(step);
+			return;
+		}
 		if (nextStepUrl) {
 			navigate(nextStepUrl);
 		}
-	}, [commitStepData, navigate, nextStepUrl]);
+	}, [commitStepData, navigate, nextStepUrl, step]);
+
+	if (advanceFromTopic && advanceFromTopic !== step) {
+		setAdvanceFromTopic(undefined);
+	}
+	const topicStepToLeave =
+		stepsMatchTopic === false ? undefined : advanceFromTopic;
+	useEffect(() => {
+		if (!topicStepToLeave) return;
+		const at = availableSteps.findIndex(
+			(candidate) => candidate.name === topicStepToLeave
+		);
+		const next = at < 0 ? undefined : availableSteps[at + 1]?.name;
+		if (next) navigate(makeStepUrl(next));
+	}, [topicStepToLeave, availableSteps, navigate, makeStepUrl]);
 
 	const onPrevClick = useCallback(() => {
 		commitStepData();
@@ -556,11 +691,16 @@ export const Registration = () => {
 			agency: undefined,
 			agencyId: undefined,
 			registrationRef: undefined,
-			age: undefined,
-			state: undefined
+			...centreBoundDemographics(checkInJourney)
 		});
 		navigate(makeStepUrl('topic-selection'));
-	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
+	}, [
+		navigate,
+		makeStepUrl,
+		setDisabledNextButton,
+		updateRegistrationData,
+		checkInJourney
+	]);
 
 	const onClearPostcodeSelection = useCallback(() => {
 		setStepData({});
@@ -573,11 +713,22 @@ export const Registration = () => {
 			agency: undefined,
 			agencyId: undefined,
 			registrationRef: undefined,
-			age: undefined,
-			state: undefined
+			...centreBoundDemographics(checkInJourney)
 		});
-		navigate(makeStepUrl('zipcode'));
-	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
+		const postcodeScreen = availableSteps.find(
+			({ name, members }) =>
+				name === POSTCODE_STEP ||
+				members?.some((member) => member.name === POSTCODE_STEP)
+		);
+		navigate(makeStepUrl(postcodeScreen?.name ?? POSTCODE_STEP));
+	}, [
+		availableSteps,
+		navigate,
+		makeStepUrl,
+		setDisabledNextButton,
+		updateRegistrationData,
+		checkInJourney
+	]);
 
 	/** The picks so far, the same chips for the mobile header and the desktop footer. */
 	const selectionChips = useMemo(
@@ -585,6 +736,7 @@ export const Registration = () => {
 			buildRegistrationSelectionChips({
 				topicLabel: selectedTopicLabel,
 				topicIcon: selectedTopicIcon,
+				hideTopicIcon: !showsTopicIcons(topicEntry),
 				agencyName: selectedAgency?.name,
 				zipcode: mergedRegistrationData.zipcode,
 				isValidZipcode: (zipcode) =>
@@ -601,7 +753,8 @@ export const Registration = () => {
 			selectedAgency?.name,
 			selectedTopicIcon,
 			selectedTopicLabel,
-			t
+			t,
+			topicEntry
 		]
 	);
 
@@ -725,6 +878,7 @@ export const Registration = () => {
 			...stepData
 		};
 		const selectedTopic = mergedData.topic || mergedData.mainTopic;
+		const tickedTopicIds = multipleTopics ? mergedData.topicIds : [];
 		rememberHandoverDepartment(toHandoverDepartment(mergedData));
 		const groupJoin = getGroupJoin({
 			gcid: groupChatId,
@@ -733,6 +887,7 @@ export const Registration = () => {
 		});
 		/* The app after the load shows the same words as this frame (#1219). */
 		rememberHandoverGroupJoin(Boolean(groupJoin));
+		rememberJourneyHandover(groupJoin ? null : checkInJourney?.handover);
 		/* Everything after a login that worked — the first one after the
 		   registration or a repeated one (#1941). */
 		const enterApp = async () => {
@@ -791,12 +946,39 @@ export const Registration = () => {
 			);
 			return;
 		}
+		/* A check-in sends only what its shown steps give to the counsellor or the statistics
+		   (ADR-040 decision 5); what only matched a centre stays here. */
+		const checkInRegistrationFields = () =>
+			checkInJourney
+				? checkInPayload(
+						checkInJourney,
+						availableSteps.flatMap((shown) =>
+							journeyStepsOf(shown)
+						),
+						{
+							...mergedData,
+							mainTopicId: selectedTopic?.id,
+							multipleTopics
+						},
+						registrationEntry(location.search, {
+							agencyId: mergedData.agency?.id,
+							viaConsultantLink: Boolean(preselectedConsultant)
+						})
+					)
+				: {};
 		/* Registration asks for no display name (#2210, ADR-018: it is offered
 		   in the chat). A draft restored from an older version can still carry
 		   one, possibly a password typed into the wrong field (#2073), so it is
 		   dropped here rather than sent unseen. */
-		const { displayName: _restoredDisplayName, ...submittable } =
-			mergedData;
+		const {
+			displayName: _restoredDisplayName,
+			processAnswers: _processAnswers,
+			counsellingLanguage: _counsellingLanguage,
+			gender: _gender,
+			topicIds: _tickedTopicIds,
+			postcodeTyped: _postcodeTyped,
+			...submittable
+		} = mergedData;
 		const data = {
 			...submittable,
 			email: isContextEmailCollectionAllowed(
@@ -807,11 +989,12 @@ export const Registration = () => {
 				: undefined,
 			mainTopicId: selectedTopic?.id?.toString(),
 			topicId: selectedTopic?.id?.toString(),
-			topicIds: selectedTopic?.id ? [selectedTopic.id] : [],
+			topicIds: topicIdsOf(selectedTopic?.id, tickedTopicIds),
 			agencyId: mergedData.agency?.id?.toString(),
 			postcode: mergedData.zipcode,
 			termsAccepted: 'true',
 			preferredLanguage: locale,
+			...checkInRegistrationFields(),
 			consultingType: resolveRegistrationConsultingType(
 				mergedData.agency,
 				registrationConsultingType,
@@ -843,9 +1026,16 @@ export const Registration = () => {
 				Boolean(groupJoin) && joinsTemporarily && !inviteLinkIncomplete
 		};
 
+		const checked = {
+			...data,
+			zipcode: mergedData.zipcode,
+			age: mergedData.age
+		};
 		if (
-			getRegistrationValidationFields(availableSteps).every((item) =>
-				REGISTRATION_DATA_VALIDATION[item].validation(data[item])
+			getRegistrationValidationFields(availableSteps, {
+				postcodeAlways: !checkInJourney
+			}).every((item) =>
+				REGISTRATION_DATA_VALIDATION[item].validation(checked[item])
 			)
 		) {
 			resetHandoverProgress();
@@ -914,6 +1104,25 @@ export const Registration = () => {
 						setInviteRefused(true);
 						return;
 					}
+					if (
+						checkInJourney &&
+						availableSteps.some(
+							({ name }) => name === AGENCY_STEP
+						) &&
+						error instanceof Response &&
+						(await isCentreRefusal(error))
+					) {
+						updateRegistrationData({
+							...stepData,
+							agency: undefined,
+							...centreBoundDemographics(checkInJourney)
+						});
+						setStepData({});
+						navigate(makeStepUrl(AGENCY_STEP), {
+							state: CENTRE_REFUSED_STATE
+						});
+						return;
+					}
 					addNotification({
 						notificationType: NOTIFICATION_TYPE_ERROR,
 						title: t('registration.errors.ups.title'),
@@ -943,12 +1152,17 @@ export const Registration = () => {
 		locale,
 		isRegistering,
 		availableSteps,
+		checkInJourney,
+		multipleTopics,
 		registrationConsultingType,
 		location.search,
 		groupChatId,
 		inviteAgencyId,
 		joinsTemporarily,
-		inviteLinkIncomplete
+		inviteLinkIncomplete,
+		updateRegistrationData,
+		navigate,
+		makeStepUrl
 	]);
 
 	const handleSubmit = useCallback(
@@ -985,7 +1199,9 @@ export const Registration = () => {
 				forcedState="preparing"
 				onEnter={() => undefined}
 				department={handoverDepartment}
-				copy={joinsTheGroup ? groupJoinHandoverCopy : undefined}
+				copy={
+					joinsTheGroup ? groupJoinHandoverCopy : journeyHandoverCopy
+				}
 				closing={joinsTheGroup ? null : undefined}
 			/>
 		);
@@ -1105,10 +1321,13 @@ export const Registration = () => {
 							<>
 								<PreselectionBox hasDrawer={false} />
 								<RegistrationHeader
-									currentStepName={step}
-									visibleStepNames={availableSteps.map(
-										({ name }) => name
-									)}
+									currentStepName={
+										step === MAIN_TOPIC_STEP
+											? TOPIC_STEP
+											: step
+									}
+									visibleStepNames={stepperNames}
+									customSteps={checkInStepperLabels}
 									clickableStepNames={
 										clickableStepperStepNames
 									}
@@ -1158,13 +1377,12 @@ export const Registration = () => {
 												display: 'flex',
 												flexDirection: 'column',
 												// The footer already reserves its measured height for the topic list.
-												marginBottom:
-													step === 'topic-selection'
-														? 0
-														: {
-																xs: '144px',
-																sm: '112px'
-															}
+												marginBottom: isTopicStep(step)
+													? 0
+													: {
+															xs: '144px',
+															sm: '112px'
+														}
 											}}
 										>
 											<Box
@@ -1234,6 +1452,12 @@ export const Registration = () => {
 																}
 																temporary={
 																	temporaryJoin
+																}
+																journeyStep={
+																	activeStep.journeyStep
+																}
+																members={
+																	activeStep.members
 																}
 															/>
 														</StepTransition>
@@ -1459,7 +1683,14 @@ export const Registration = () => {
 								</RegistrationCompletionProvider>
 							</>
 						) : (
-							<Navigate to={firstStepUrl} replace />
+							<Navigate
+								to={
+									hiddenStepSuccessor
+										? makeStepUrl(hiddenStepSuccessor)
+										: firstStepUrl
+								}
+								replace
+							/>
 						)}
 					</Box>
 				</RegistrationTopicSearchContext.Provider>

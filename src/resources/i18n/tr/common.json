@@ -3859,6 +3859,11 @@
 		"selectedLabel": "Seçildi",
 		"noneSelected": "Devam etmek için lütfen bir konu seçin.",
 		"topicInstruction": "Bir konu seçin.",
+		"topicEntry": {
+			"multipleTitle": "Sizce hangi sorunlar var?",
+			"mainTitle": "Bu sorun alanlarından hangisi şu anda sizin için en önemli?",
+			"stepName": "Konular"
+		},
 		"age": {
 			"dropdown": "Yaş seçin*",
 			"headline": "Yaş belirtiniz"
@@ -3913,6 +3918,10 @@
 			"type": {
 				"single": "Bireysel danışmanlık",
 				"team": "Ekip danışmanlığı"
+			},
+			"matching": {
+				"fallback": "Hiçbir danışma merkezi yanıtlarınıza tam olarak uymuyor. Bu yüzden konunuzla ilgili tüm merkezleri görüyorsunuz.",
+				"refused": "Seçtiğiniz danışma merkezi artık yanıtlarınıza uymuyor. Lütfen listeden bir merkez seçin."
 			}
 		},
 		"agencyPreselected": {
@@ -4492,6 +4501,24 @@
 					"body": "Danışmanınızdan yeni bir bağlantı isteyin."
 				}
 			}
+		},
+		"counsellingLanguage": {
+			"headline": "Hangi dilde danışmanlık almak istersiniz?",
+			"dropdown": "Dil seçin",
+			"any": "Fark etmez, her dil olur",
+			"noMatch": "Uygun danışma merkezlerinden hiçbiri şu anda bu dilde danışmanlık vermiyor. Bu yüzden tüm uygun merkezleri görüyorsunuz."
+		},
+		"ageYears": {
+			"placeholder": "örn. 25",
+			"unit": "yaş"
+		},
+		"gender": {
+			"headline": "Cinsiyetiniz nedir?",
+			"dropdown": "Cinsiyet seçin",
+			"female": "Kadın",
+			"male": "Erkek",
+			"diverse": "Diğer",
+			"notStated": "Belirtilmemiş"
 		}
 	},
 	"releaseNote": {
@@ -5894,6 +5921,9 @@
 		},
 		"header": {
 			"title": "Danışan hakkında ek bilgiler"
+		},
+		"registrationAnswers": {
+			"title": "Kayıttaki bilgiler"
 		}
 	},
 	"videoCall": {
@@ -9681,8 +9711,7 @@
 			"progress": "Soru {{current}} / {{total}}",
 			"back": "Önceki soru",
 			"next": "İleri",
-			"skip": "Atla",
-			"done": "Tamam – “İleri” sizi sonraki adıma götürür."
+			"skip": "Atla"
 		}
 	},
 	"callDevices": {

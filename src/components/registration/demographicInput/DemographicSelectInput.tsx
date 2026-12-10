@@ -18,13 +18,23 @@ import {
 } from '../registrationDesign/registrationDesign';
 
 export const DemographicSelectInput: FC<{
-	field: 'age' | 'state';
+	field: 'age' | 'state' | 'counsellingLanguage' | 'gender';
 	headlineKey: string;
+	/** The editor's wording of a journey step, in place of the platform's. */
+	headline?: string;
 	placeholderKey: string;
 	Icon: SvgIconComponent;
 	options: Array<{ value: string; label: string }>;
 	onChange: Dispatch<SetStateAction<Partial<RegistrationData>>>;
-}> = ({ field, headlineKey, placeholderKey, Icon, options, onChange }) => {
+}> = ({
+	field,
+	headlineKey,
+	headline,
+	placeholderKey,
+	Icon,
+	options,
+	onChange
+}) => {
 	const { t } = useTranslation();
 	const { setDisabledNextButton, registrationData } =
 		useContext(RegistrationContext);
@@ -68,17 +78,17 @@ export const DemographicSelectInput: FC<{
 				variant="h3"
 				sx={registrationScreenTitleSx}
 			>
-				{t(headlineKey)}
+				{headline || t(headlineKey)}
 			</Typography>
 			<Box sx={{ width: '100%', maxWidth: 340, mt: 3 }}>
 				<OrisoTextField
 					select
 					value={value}
 					onChange={(event) => setValue(event.target.value)}
-					placeholder={t(placeholderKey)}
 					fullWidth
 					SelectProps={{
 						displayEmpty: true,
+						MenuProps: { transitionDuration: { exit: 0 } },
 						renderValue: (selected) => {
 							if (!selected) {
 								return (

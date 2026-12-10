@@ -76,7 +76,8 @@ const renderAccountData = (
 	temporary = false,
 	onChange = vi.fn(),
 	dataProtection: 'checkbox' | 'snackbar' = 'checkbox',
-	conversationType: 'AGENCY_COUNSELLING' | 'SELF_HELP' = 'AGENCY_COUNSELLING'
+	conversationType: 'AGENCY_COUNSELLING' | 'SELF_HELP' = 'AGENCY_COUNSELLING',
+	context: Record<string, unknown> = {}
 ) =>
 	render(
 		<LegalLinksContext.Provider
@@ -100,7 +101,8 @@ const renderAccountData = (
 				<RegistrationContext.Provider
 					value={{
 						setDisabledNextButton: () => {},
-						registrationData
+						registrationData,
+						...context
 					}}
 				>
 					<TenantContext.Provider
@@ -199,6 +201,81 @@ describe('AccountData — configurable email field', () => {
 
 		const field = screen.getByLabelText('registration.account.email.label');
 		expect(field.getAttribute('aria-required')).toBe('true');
+	});
+});
+
+describe('AccountData: e-mail asked by the check-in (ADR-040)', () => {
+	const journeyAsking = (emailStep: Record<string, unknown>) => ({
+		checkInJourney: {
+			id: 'j',
+			conversationType: 'AGENCY_COUNSELLING',
+			phases: {
+				departure: [
+					{
+						id: 'name',
+						kind: 'core',
+						core: 'username',
+						title: {},
+						description: {}
+					},
+					{
+						id: 'mail',
+						kind: 'core',
+						core: 'email',
+						title: {},
+						description: {},
+						...emailStep
+					}
+				]
+			}
+		}
+	});
+	const renderAsked = (
+		settings: Partial<TenantDataInterface['settings']>,
+		emailStep: Record<string, unknown> = {}
+	) =>
+		renderAccountData(
+			tenantWith(settings),
+			{},
+			false,
+			vi.fn(),
+			'checkbox',
+			'AGENCY_COUNSELLING',
+			journeyAsking(emailStep)
+		);
+
+	it('shows the e-mail field although the tenant hides it', () => {
+		renderAsked({ emailVisible: false, emailRequired: false });
+		const field = screen.getByLabelText('registration.account.email.label');
+		expect(field.getAttribute('aria-required')).toBe('false');
+	});
+
+	it('keeps the tenant deciding whether the e-mail is required', () => {
+		renderAsked({ emailVisible: false, emailRequired: true });
+		expect(
+			screen
+				.getByLabelText('registration.account.email.label')
+				.getAttribute('aria-required')
+		).toBe('true');
+	});
+
+	it('never shows it where e-mail collection is forbidden', () => {
+		renderAsked({ emailVisible: true, featureAskerEmailEnabled: false });
+		expect(
+			screen.queryByLabelText('registration.account.email.label')
+		).toBeNull();
+	});
+
+	it("words the field with the step's title and description", () => {
+		renderAsked(
+			{},
+			{
+				title: { de: 'Ihre E-Mail' },
+				description: { de: 'Nur für Benachrichtigungen.' }
+			}
+		);
+		expect(screen.getByLabelText('Ihre E-Mail')).toBeDefined();
+		expect(screen.getByText('Nur für Benachrichtigungen.')).toBeDefined();
 	});
 });
 

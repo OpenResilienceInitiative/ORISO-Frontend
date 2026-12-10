@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { RegistrationContext, RegistrationData } from '../../../globalState';
 import { AgencyDataInterface } from '../../../globalState/interfaces';
 import { AgencyDetailsPanel } from './AgencyDetailsPanel';
-import { REGISTRATION_DATA_VALIDATION } from '../registrationDataValidation';
+import { agencySelectionState } from './agencySelectionState';
 import { UrlParamsContext } from '../../../globalState/provider/UrlParamsProvider';
 import { getOrganizationHomeUrl } from '../../../resources/scripts/runtimeConfig';
 import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
@@ -74,13 +74,16 @@ interface AgencySelectionResultsProps {
 	nextStepUrl: string;
 	fallbackUrl: string;
 	onNextClick(): void;
+	/** "Ergebnisse für <Postleitzahl>": off where no postcode was asked. */
+	showResultHeadline?: boolean;
 }
 
 export const AgencySelectionResults = ({
 	onChange,
 	zipcode,
 	results,
-	fallbackUrl
+	fallbackUrl,
+	showResultHeadline = true
 }: AgencySelectionResultsProps) => {
 	const { t } = useTranslation();
 	const { setDisabledNextButton, registrationData } =
@@ -103,48 +106,11 @@ export const AgencySelectionResults = ({
 	};
 
 	useEffect(() => {
-		if (
-			// only external agencies
-			results?.length > 0 &&
-			results?.every((agency) => agency.external)
-		) {
-			setSelectedAgency(undefined);
-			setDisabledNextButton(true);
-			onChange({
-				agency: undefined
-			});
-			return;
-		}
-		if (
-			// only one agency
-			results?.length === 1 &&
-			results?.every((agency) => !agency.external)
-		) {
-			setSelectedAgency(results[0]);
-			setDisabledNextButton(false);
-			onChange({
-				agency: results[0]
-			});
-			return;
-		}
-
-		if (results?.length === 0) {
-			setDisabledNextButton(true);
-			onChange({
-				agency: undefined
-			});
-			return;
-		}
-
-		if (
-			// valid agencyId
-			REGISTRATION_DATA_VALIDATION.agencyId.validation(
-				selectedAgency?.id?.toString()
-			)
-		) {
-			setDisabledNextButton(false);
-			onChange({ agency: selectedAgency });
-		}
+		const state = agencySelectionState(selectedAgency, results);
+		if (!state) return;
+		if (state.agency !== selectedAgency) setSelectedAgency(state.agency);
+		setDisabledNextButton(state.nextDisabled);
+		onChange({ agency: state.agency });
 	}, [selectedAgency, results, onChange, setDisabledNextButton, zipcode]);
 
 	const renderAgencyLabel = (agency: AgencyDataInterface) => {
@@ -280,7 +246,7 @@ export const AgencySelectionResults = ({
 
 	return (
 		<>
-			{!!results && !preselectedConsultant && (
+			{!!results && !preselectedConsultant && showResultHeadline && (
 				<Typography
 					variant="body1"
 					sx={{

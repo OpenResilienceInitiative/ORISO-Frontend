@@ -13,6 +13,8 @@ import {
 	phone390Globals
 } from '../../message/messageStoryShell';
 import { PostRegistrationHandover } from './PostRegistrationHandover';
+import { journeyHandoverCopy } from './journeyHandover';
+import { endpoints } from '../../../resources/scripts/endpoints';
 import {
 	HANDOVER_MILESTONES,
 	markHandoverMilestone,
@@ -70,11 +72,18 @@ const Milestones = ({
 	return <>{children}</>;
 };
 
-const Waiting = ({ finished }: { finished: number }) => (
+const Waiting = ({
+	finished,
+	copy
+}: {
+	finished: number;
+	copy?: React.ComponentProps<typeof PostRegistrationHandover>['copy'];
+}) => (
 	<Milestones finished={finished}>
 		<PostRegistrationHandover
 			ready={finished >= HANDOVER_MILESTONES.length}
 			onEnter={() => undefined}
+			copy={copy}
 		/>
 	</Milestones>
 );
@@ -152,6 +161,101 @@ export const ReadyEnglish: StoryObj = {
 			expect(artwork?.currentSrc).toContain('step1-writing-neutral');
 			expect(artwork?.naturalWidth).toBeGreaterThan(0);
 		});
+	}
+};
+
+const UPLOADED_PICTURE_ID = '6b1f3c2e-4a5d-4e8f-9b70-1c2d3e4f5a6b';
+
+const uploadedPicture = async () => {
+	const canvas = new OffscreenCanvas(1200, 900);
+	const context = canvas.getContext('2d')!;
+	const sky = context.createLinearGradient(0, 0, 0, 900);
+	sky.addColorStop(0, '#9cc9e8');
+	sky.addColorStop(1, '#f4e3c3');
+	context.fillStyle = sky;
+	context.fillRect(0, 0, 1200, 900);
+	context.fillStyle = '#5b7f4a';
+	context.beginPath();
+	context.ellipse(600, 900, 900, 260, 0, 0, Math.PI * 2);
+	context.fill();
+	context.fillStyle = '#f6c453';
+	context.beginPath();
+	context.arc(860, 240, 110, 0, Math.PI * 2);
+	context.fill();
+	return URL.createObjectURL(
+		await canvas.convertToBlob({ type: 'image/png' })
+	);
+};
+
+export const ReadyUploadedPictures: StoryObj = {
+	name: '4d Eigene Bilder aus dem Boarding',
+	globals: desktop1440Globals,
+	async beforeEach() {
+		const picture = await uploadedPicture();
+		const journeyImage = endpoints.journeyImage;
+		endpoints.journeyImage = (id) =>
+			id === UPLOADED_PICTURE_ID ? picture : journeyImage(id);
+		return () => {
+			endpoints.journeyImage = journeyImage;
+			URL.revokeObjectURL(picture);
+		};
+	},
+	render: () => (
+		<Waiting
+			finished={HANDOVER_MILESTONES.length}
+			copy={journeyHandoverCopy(
+				{
+					cards: [
+						{
+							id: 'write',
+							title: { de: 'Sie schreiben uns' },
+							text: {
+								de: 'Erzählen Sie in Ruhe, was Sie gerade beschäftigt.'
+							},
+							image: UPLOADED_PICTURE_ID
+						},
+						{
+							id: 'anonymous',
+							title: { de: 'Anonym bleiben' },
+							text: {
+								de: 'Sie entscheiden, was Sie von sich erzählen.'
+							},
+							artwork: 'liveChat.anonymous'
+						},
+						{
+							id: 'reply',
+							title: { de: 'Wir antworten' },
+							text: {
+								de: 'Eine Beraterin meldet sich innerhalb von zwei Werktagen.'
+							},
+							image: UPLOADED_PICTURE_ID
+						}
+					]
+				},
+				'de'
+			)}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		const picture = (key: string) =>
+			canvasElement.ownerDocument.querySelector<HTMLImageElement>(
+				`[data-cy="handover-card-${key}"] img`
+			);
+		await waitFor(() => {
+			expect(picture('write')?.naturalWidth).toBe(1200);
+		});
+		await expect(picture('reply')?.getAttribute('src')).toBe(
+			picture('write')?.getAttribute('src')
+		);
+		await expect(picture('write')?.alt).toBe('');
+		await expect(getComputedStyle(picture('write')!).objectFit).toBe(
+			'cover'
+		);
+		await expect(picture('reply')?.loading).toBe('lazy');
+		await expect(picture('anonymous')?.getAttribute('src')).not.toBe(
+			picture('write')?.getAttribute('src')
+		);
 	}
 };
 

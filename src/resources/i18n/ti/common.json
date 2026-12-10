@@ -3825,6 +3825,11 @@
 		"selectedLabel": "ተመሪጹ",
 		"noneSelected": "ንምቕጻል በጃኹም ሓደ ኣርእስቲ ምረጹ።",
 		"topicInstruction": "ሓደ ኣርእስቲ ምረጹ።",
+		"topicEntry": {
+			"multipleTitle": "ብመሰልኩም እንታይ ጸገማት ኣለዉ?",
+			"mainTitle": "ካብዞም ጸገማት እዚኦም ሕጂ ንዓኹም እቲ ዝዓበየ ኣገዳሲ ኣየናይ እዩ?",
+			"stepName": "ኣርእስትታት"
+		},
 		"accordion": {
 			"item": {
 				"continueButton": {
@@ -3887,6 +3892,10 @@
 			"type": {
 				"single": "ውልቃዊ ምኽሪ",
 				"team": "ናይ ጋንታ ምኽሪ"
+			},
+			"matching": {
+				"fallback": "ምስ መልስታትኩም ብልክዕ ዝሰማማዕ ማእከል ምኽሪ የለን። ስለዚ ኩለን ማእከላት ምኽሪ ናይ ኣርእስትኹም ትርእዩ ኣለኹም።",
+				"refused": "ዝመረጽኩምዎ ማእከል ምኽሪ ምስ መልስታትኩም ደጊም ኣይሰማማዕን እዩ። በጃኹም ካብቲ ዝርዝር ማእከል ምረጹ።"
 			}
 		},
 		"agencyPreselected": {
@@ -4466,6 +4475,24 @@
 					"body": "ካብ ኣማኻሪኹም ሓድሽ ሊንክ ሕተቱ።"
 				}
 			}
+		},
+		"counsellingLanguage": {
+			"headline": "ብኣየናይ ቋንቋ ምኽሪ ክትረኽቡ ትደልዩ?",
+			"dropdown": "ቋንቋ ምረጹ",
+			"any": "ዝኾነ ቋንቋ ይኸውን",
+			"noMatch": "ካብተን ዝሰማማዓ ማእከላት ምኽሪ ሕጂ ብዚ ቋንቋ ዝመኽር የለን። ስለዚ ኩለን ዝሰማማዓ ማእከላት ትርእዩ ኣለኹም።"
+		},
+		"ageYears": {
+			"placeholder": "ንኣብነት 25",
+			"unit": "ዓመት"
+		},
+		"gender": {
+			"headline": "ጾታኹም እንታይ እዩ?",
+			"dropdown": "ጾታ ምረጹ",
+			"female": "ኣንስተይቲ",
+			"male": "ተባዕታይ",
+			"diverse": "ካልእ",
+			"notStated": "ኣይተገልጸን"
 		}
 	},
 	"releaseNote": {
@@ -5868,6 +5895,9 @@
 		},
 		"header": {
 			"title": "ተወሳኺ ሓበሬታ ብዛዕባ እቲ ተማኻሪ"
+		},
+		"registrationAnswers": {
+			"title": "ካብ ምዝገባ ዝተረኽበ ሓበሬታ"
 		}
 	},
 	"videoCall": {
@@ -9648,8 +9678,7 @@
 			"progress": "ሕቶ {{current}} ካብ {{total}}",
 			"back": "ዝሓለፈ ሕቶ",
 			"next": "ቀጽል",
-			"skip": "ሕለፍ",
-			"done": "ተዛዚሙ – «ቀጽል» ናብ ዝቕጽል ስጉምቲ ይወስደኩም።"
+			"skip": "ሕለፍ"
 		}
 	},
 	"callDevices": {

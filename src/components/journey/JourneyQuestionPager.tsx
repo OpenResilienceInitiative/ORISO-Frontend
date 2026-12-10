@@ -16,6 +16,10 @@ import {
 	type JourneyStep,
 	type StepAnswers
 } from './journeyModel';
+import {
+	withShownQuestions,
+	type ConditionData
+} from '../registration/process/stepConditions';
 
 /** One screen of the check-in: a question or a rating, with the hints placed before it. */
 export type CheckInPage =
@@ -61,6 +65,10 @@ export const isPageAnswered = (page: CheckInPage, answers: StepAnswers) =>
 const pageDone = (page: CheckInPage, answers: StepAnswers) =>
 	isPageAnswered(page, answers) || !page.item.required;
 
+/** Every required question and rating of the step is answered. */
+export const isStepComplete = (step: JourneyStep, answers: StepAnswers) =>
+	checkInPages(step).every((page) => pageDone(page, answers));
+
 /** One tap answers it: a choice card or a star. Everything else waits for "Weiter". */
 const answersInOneTap = (page: CheckInPage) =>
 	page.kind === 'rating'
@@ -81,6 +89,8 @@ export interface JourneyQuestionPagerProps {
 	onCompleteChange?: (complete: boolean) => void;
 	/** Shown above the question counter: the step's kicker, title and line (they stay on top). */
 	header?: React.ReactNode;
+	/** What earlier steps hold: a question shows only while its condition holds. */
+	conditions?: ConditionData;
 }
 
 /**
@@ -96,10 +106,13 @@ export const JourneyQuestionPager = ({
 	answers,
 	language,
 	onChange,
-	onCompleteChange
+	onCompleteChange,
+	conditions
 }: JourneyQuestionPagerProps) => {
 	const { t } = useTranslation();
-	const pages = checkInPages(step);
+	const pagesFor = (current: StepAnswers) =>
+		checkInPages(withShownQuestions(step, current, conditions));
+	const pages = pagesFor(answers);
 	const [index, setIndex] = useState(0);
 	const timer = useRef<number | undefined>(undefined);
 	const touchStart = useRef<number | undefined>(undefined);
@@ -137,16 +150,18 @@ export const JourneyQuestionPager = ({
 			(next.questions[page.item.id]?.choices ?? []).includes(
 				OTHER_OPTION
 			);
+		const lastIndexAfter = pagesFor(next).length - 1;
+		const lastAfter = index >= lastIndexAfter;
 		if (
 			answersInOneTap(page) &&
-			!isLast &&
+			!lastAfter &&
 			!typing &&
 			isPageAnswered(page, next)
 		) {
 			timer.current = window.setTimeout(
 				() =>
 					setIndex((current) =>
-						Math.min(current + 1, pages.length - 1)
+						Math.min(current + 1, lastIndexAfter)
 					),
 				ADVANCE_DELAY_MS
 			);
@@ -328,17 +343,60 @@ export const JourneyQuestionPager = ({
 						</Button>
 					</Box>
 				)}
-			{isLast && complete && (
-				<Typography
-					role="status"
-					sx={{
-						fontSize: 14,
-						color: journeyColors.onSurfaceVariant
-					}}
-				>
-					{t('journey.checkIn.done')}
-				</Typography>
-			)}
+		</Box>
+	);
+};
+
+export type JourneyQuestionListProps = Omit<
+	JourneyQuestionPagerProps,
+	'header'
+>;
+
+/** All questions of a step at once, for a step that shares its screen with others (ADR-040). */
+export const JourneyQuestionList = ({
+	step,
+	answers,
+	language,
+	onChange,
+	onCompleteChange,
+	conditions
+}: JourneyQuestionListProps) => {
+	const asked = withShownQuestions(step, answers, conditions);
+	const complete = isStepComplete(asked, answers);
+	useEffect(() => onCompleteChange?.(complete), [complete, onCompleteChange]);
+	return (
+		<Box data-cy="journey-question-list" sx={{ display: 'grid', gap: 3 }}>
+			{(asked.questions ?? []).map((question) => (
+				<JourneyQuestionField
+					key={question.id}
+					question={question}
+					answer={answers.questions[question.id]}
+					language={language}
+					onChange={(answer) =>
+						onChange({
+							...answers,
+							questions: {
+								...answers.questions,
+								[question.id]: answer
+							}
+						})
+					}
+				/>
+			))}
+			{(step.ratings ?? []).map((rating) => (
+				<JourneyRatingField
+					key={rating.id}
+					rating={rating}
+					value={answers.ratings[rating.id]}
+					language={language}
+					onChange={(value) =>
+						onChange({
+							...answers,
+							ratings: { ...answers.ratings, [rating.id]: value }
+						})
+					}
+				/>
+			))}
 		</Box>
 	);
 };

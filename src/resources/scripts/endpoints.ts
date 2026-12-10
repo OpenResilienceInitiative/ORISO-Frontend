@@ -27,11 +27,15 @@ export const endpoints = {
 		userServiceOrigin + '/service/users/consultants/appointment-delegation',
 	// Journeys an advice seeker runs (ADR-036 part E, #2333); read without a login.
 	journeys: userServiceOrigin + '/service/users/journeys',
+	journeyImage: (id: string) =>
+		userServiceOrigin +
+		`/service/users/journeys/images/${encodeURIComponent(id)}`,
 	agencyServiceBase: agencyServiceOrigin + '/service/agencies',
 	agencyDepartmentLegal: (agencyId: number, topicId: number) =>
 		agencyServiceOrigin +
 		`/service/agencies/${agencyId}/topics/${topicId}/legal`,
 	agencyTopics: agencyServiceOrigin + '/service/agencies/topics',
+	agencyMatch: agencyServiceOrigin + '/service/agencies/match',
 	agenciesByTenant: agencyServiceOrigin + '/service/agencies/by-tenant',
 	additionalEnquiry: userServiceOrigin + '/service/users/askers/session/new',
 	addonRegistry: apiUrl + '/service/addons/registry',
@@ -197,6 +201,9 @@ export const endpoints = {
 		userServiceOrigin + '/service/users/event-notifications',
 	doNotDisturb:
 		userServiceOrigin + '/service/users/notifications/do-not-disturb',
+	registrationAnswers: (sessionId: number) =>
+		userServiceOrigin +
+		`/service/users/sessions/${sessionId}/registration-answers`,
 	userDataBySessionId: (sessionId: number) =>
 		userServiceOrigin + `/service/users/consultants/sessions/${sessionId}`,
 	userSessionsListView: '/sessions/user/view',

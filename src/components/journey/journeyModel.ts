@@ -34,7 +34,49 @@ export type CoreElementId =
 	| 'suggestAlternative'
 	| 'agencySurvey';
 
-export type AddonId = 'age' | 'state' | 'accountCompletion';
+export type AddonId =
+	| 'age'
+	| 'state'
+	| 'accountCompletion'
+	| 'gender'
+	| 'topics'
+	| 'language';
+
+/** What a check-in answer is used for (ADR-040 decision 5); missing reads as counsellor only. */
+export interface AnswerUse {
+	counsellor: boolean;
+	statistics: boolean;
+}
+
+export const DEFAULT_ANSWER_USE: AnswerUse = {
+	counsellor: true,
+	statistics: false
+};
+
+export const answerUseOf = (item?: { use?: AnswerUse }): AnswerUse =>
+	item?.use ?? DEFAULT_ANSWER_USE;
+
+/** Whether an answer leaves the browser with the registration (counsellor or statistics). */
+export const isKeptAnswer = (item?: { use?: AnswerUse }) => {
+	const use = answerUseOf(item);
+	return use.counsellor || use.statistics;
+};
+
+/** One test on something asked in an earlier check-in step (ADR-040 decision 2). */
+export type ConditionRule =
+	| { kind: 'topic'; topicIds: number[] }
+	| { kind: 'topics'; topicIds: number[] }
+	| {
+			kind: 'answer';
+			stepId: string;
+			questionId: string;
+			optionIds: string[];
+	  };
+
+export interface StepCondition {
+	match: 'all' | 'any';
+	rules: ConditionRule[];
+}
 
 export type QuestionType = 'text' | 'single' | 'multi' | 'hint';
 
@@ -55,6 +97,9 @@ export interface JourneyQuestion {
 	/** Single and multiple choice: also offer "Something else …" with a free-text field. */
 	other?: boolean;
 	version: number;
+	use?: AnswerUse;
+	/** Check-in only: the question is asked while this holds (ADR-040). */
+	when?: StepCondition;
 }
 
 export type RatingType = 'stars' | 'range';
@@ -91,6 +136,30 @@ export interface JourneyStep {
 	aspects?: PanelAspect[];
 	/** "Choose a topic" only: the link already set the topic, the screen is skipped. */
 	preselected?: boolean;
+	/** Departure only: the step is shown while this holds (ADR-040). */
+	when?: StepCondition;
+	/** Departure only: shown on the same screen as the step before it (ADR-040). */
+	withPrevious?: boolean;
+	/** Add-ons and the postcode: what their answer is used for. */
+	use?: AnswerUse;
+}
+
+export interface HandoverCard {
+	id: string;
+	title: LangMap;
+	text: LangMap;
+	/** A motif of the platform's catalogue, e.g. `process.write`; absent: no picture. */
+	artwork?: string;
+	/** An uploaded journey image's id; never together with `artwork`. */
+	image?: string;
+}
+
+/** The screen after registering; every field left out keeps the platform's (ADR-040). */
+export interface JourneyHandover {
+	headline?: LangMap;
+	subline?: LangMap;
+	cta?: LangMap;
+	cards?: HandoverCard[];
 }
 
 export interface Journey {
@@ -98,6 +167,7 @@ export interface Journey {
 	conversationType: string;
 	phases: Partial<Record<JourneyPhase, JourneyStep[]>>;
 	survey?: { anonymous: boolean };
+	handover?: JourneyHandover;
 }
 
 /** The link a person came by: its topics and, if any, the centre it preselects. */
@@ -105,13 +175,32 @@ export interface JourneyLink {
 	slug: string;
 	topicIds: number[];
 	agencyName?: string;
+	agencyId?: number;
 }
+
+/** How the registration asks the topic, for every journey of the platform. */
+export interface RegistrationTopicEntry {
+	topicSelection: 'single' | 'multiple';
+	topicIcons?: 'show' | 'hide';
+	topicsTitle?: LangMap;
+	topicsDescription?: LangMap;
+	mainTitle?: LangMap;
+	mainDescription?: LangMap;
+}
+
+export const SINGLE_TOPIC_ENTRY: RegistrationTopicEntry = {
+	topicSelection: 'single'
+};
+
+export const showsTopicIcons = (entry?: RegistrationTopicEntry) =>
+	entry?.topicIcons !== 'hide';
 
 /** What UserService answers; `journey` is null where none is stored (keep today's form). */
 export interface PublicJourney {
 	journeyId: string | null;
 	journey: Journey | null;
 	link?: JourneyLink | null;
+	entry?: RegistrationTopicEntry;
 }
 
 // ---- texts --------------------------------------------------------------------------------------

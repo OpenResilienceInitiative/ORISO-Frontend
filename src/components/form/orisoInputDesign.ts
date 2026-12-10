@@ -243,6 +243,8 @@ export const orisoSelectLabelAboveSx = {
 };
 
 export const orisoSelectMenuProps = {
+	// While the menu fades out its backdrop swallows the next click, e.g. on "Weiter".
+	transitionDuration: { exit: 0 },
 	sx: {
 		zIndex: 10001
 	},

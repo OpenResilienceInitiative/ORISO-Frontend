@@ -31,6 +31,22 @@ import {
 } from '../../components/registration/registrationSteps';
 import { getGroupInviteTopicId } from '../../components/registration/groupInviteEntry/groupInviteEntryState';
 import { agencyExcludesTopic } from '../../components/registration/agencyTopicMatch';
+import {
+	apiGetLinkJourney,
+	apiGetRegistrationJourney
+} from '../../api/apiGetJourney';
+import {
+	SINGLE_TOPIC_ENTRY,
+	type Journey,
+	type RegistrationTopicEntry,
+	type StepAnswers
+} from '../../components/journey/journeyModel';
+import {
+	asksAddon,
+	checkInSteps,
+	hasCheckIn,
+	withMultipleTopicSteps
+} from '../../components/registration/process/checkInSteps';
 
 export const RegistrationContext = createContext<RegistrationContextInterface>(
 	{}
@@ -52,6 +68,16 @@ interface SessionStorageData {
 	state?: string;
 	/** Set by a registration add-on (`registration.agency-finder`), sent with the registration. */
 	registrationRef?: string;
+	/** Answers to the check-in's own questions (ADR-040), per step id. */
+	processAnswers?: Record<string, StepAnswers>;
+	/** The add-on "Sprache": the language of the counselling, or `any`. */
+	counsellingLanguage?: string;
+	/** The add-on "Geschlecht": female, male, diverse or notStated. */
+	gender?: string;
+	/** Every topic ticked, by the add-on "Weitere Themen" or the topic screen. */
+	topicIds?: number[];
+	/** The person typed the postcode; a centre's postcode never stands in for it. */
+	postcodeTyped?: boolean;
 }
 
 export interface RegistrationData extends SessionStorageData {
@@ -69,6 +95,14 @@ interface RegistrationContextInterface {
 	updateRegistrationData?: (data: Partial<RegistrationData>) => void;
 	registrationConsultingType?: ConsultingTypeInterface | null;
 	availableSteps?: RegistrationStep[];
+	/** The journey whose check-in runs the registration; none keeps today's form. */
+	checkInJourney?: Journey | null;
+	/** Whether `availableSteps` belong to the topic chosen now, not to an earlier one. */
+	stepsMatchTopic?: boolean;
+	/** How the platform asks the topic (ADR-040). */
+	topicEntry?: RegistrationTopicEntry;
+	/** The topic screen ticks several topics, then asks the main one out of them. */
+	multipleTopics?: boolean;
 	hasConsultantError?: boolean;
 	hasAgencyError?: boolean;
 	hasTopicError?: boolean;
@@ -207,11 +241,82 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		};
 	}, [registrationData?.agency?.consultingType, loadAttempt]);
 
+	/* The journey of the check-in (ORISO-Frontend#2333), picked by the topic chosen first. */
+	const journeyLink = getUrlParameter('link');
+	const journeyGroupInvite = Boolean(getUrlParameter('gcid')?.trim());
+	const journeyTopicId = registrationData?.mainTopic?.id;
+	const journeyAgencyId = preselectedAgency?.id;
+	const [journey, setJourney] = useState<Journey | null>(null);
+	const [topicEntry, setTopicEntry] = useState<RegistrationTopicEntry>();
+	const [journeyReady, setJourneyReady] = useState(false);
+	const journeyKey = journeyLink
+		? `link:${journeyLink}`
+		: `topic:${journeyTopicId ?? ''}`;
+	const [loadedJourneyKey, setLoadedJourneyKey] = useState<string>();
+	const [stepsJourneyKey, setStepsJourneyKey] = useState<string>();
 	useEffect(() => {
-		setAvailableSteps(
-			mergeRegistrationSteps(preselectedSteps, registrationConsultingType)
+		if (loading) return undefined;
+		if (journeyGroupInvite) return undefined;
+		let cancelled = false;
+		(journeyLink
+			? apiGetLinkJourney(journeyLink, journeyAgencyId)
+			: apiGetRegistrationJourney(journeyTopicId, journeyAgencyId)
+		).then((answer) => {
+			if (cancelled) return;
+			setJourney(answer.journey);
+			if (!journeyLink) {
+				setTopicEntry(
+					(known) => answer.entry ?? known ?? SINGLE_TOPIC_ENTRY
+				);
+			}
+			setLoadedJourneyKey(journeyKey);
+			setJourneyReady(true);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		loading,
+		journeyGroupInvite,
+		journeyLink,
+		journeyTopicId,
+		journeyAgencyId,
+		journeyKey
+	]);
+	const checkInJourney = hasCheckIn(journey) ? journey : null;
+	const multipleTopics =
+		topicEntry?.topicSelection === 'multiple' &&
+		!journeyLink &&
+		!journeyGroupInvite &&
+		!preselectedTopicId &&
+		preselectedSteps.some((step) => step.name === 'topic-selection');
+
+	useEffect(() => {
+		const platformSteps = mergeRegistrationSteps(
+			preselectedSteps,
+			registrationConsultingType
 		);
-	}, [preselectedSteps, registrationConsultingType]);
+		const steps = checkInJourney
+			? checkInSteps(checkInJourney, platformSteps, { multipleTopics })
+			: platformSteps;
+		setAvailableSteps(
+			multipleTopics ? withMultipleTopicSteps(steps) : steps
+		);
+		setStepsJourneyKey(loadedJourneyKey);
+	}, [
+		preselectedSteps,
+		registrationConsultingType,
+		checkInJourney,
+		loadedJourneyKey,
+		multipleTopics
+	]);
+	const stepsMatchTopic =
+		journeyGroupInvite || stepsJourneyKey === journeyKey;
+
+	/* Age and state asked by the check-in's add-ons belong to the person, not to a centre: a new
+	   centre keeps them. */
+	const checkInOwnsAge = asksAddon(checkInJourney, 'age');
+	const checkInOwnsState = asksAddon(checkInJourney, 'state');
 
 	// Init already stored data from session storage
 	useEffect(() => {
@@ -423,16 +528,19 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	useEffect(() => {
 		const agencyId = registrationData?.agency?.id;
 
+		const resetsAge =
+			!checkInOwnsAge && registrationData?.age !== undefined;
+		const resetsState =
+			!checkInOwnsState && registrationData?.state !== undefined;
 		if (
 			previousAgencyIdRef.current !== undefined &&
 			previousAgencyIdRef.current !== agencyId &&
-			(registrationData?.age !== undefined ||
-				registrationData?.state !== undefined)
+			(resetsAge || resetsState)
 		) {
-			updateRegistrationData({
-				age: undefined,
-				state: undefined
-			});
+			const reset: Partial<RegistrationData> = {};
+			if (resetsAge) reset.age = undefined;
+			if (resetsState) reset.state = undefined;
+			updateRegistrationData(reset);
 		}
 
 		previousAgencyIdRef.current = agencyId;
@@ -440,6 +548,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		registrationData?.agency?.id,
 		registrationData?.age,
 		registrationData?.state,
+		checkInOwnsAge,
+		checkInOwnsState,
 		updateRegistrationData
 	]);
 
@@ -591,6 +701,10 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			updateRegistrationData: updateRegistrationData,
 			registrationConsultingType,
 			availableSteps,
+			checkInJourney,
+			stepsMatchTopic,
+			topicEntry,
+			multipleTopics,
 			hasConsultantError,
 			hasAgencyError,
 			hasTopicError,
@@ -602,6 +716,10 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			inviteTopicFailed,
 			retryRegistrationData,
 			availableSteps,
+			checkInJourney,
+			stepsMatchTopic,
+			topicEntry,
+			multipleTopics,
 			disabledNextButton,
 			hasAgencyError,
 			hasConsultantError,
@@ -612,7 +730,9 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		]
 	);
 
-	if (!loaded || loading) return null;
+	if (!loaded || loading || !(journeyReady || journeyGroupInvite)) {
+		return null;
+	}
 
 	return (
 		<RegistrationContext.Provider value={context}>

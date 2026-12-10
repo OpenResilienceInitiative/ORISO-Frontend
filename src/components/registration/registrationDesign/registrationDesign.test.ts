@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import {
+	singleCategoryTopicOrder,
 	buildRegistrationTopicPresentationGroups,
 	getRegistrationCategoryIcon,
 	getRegistrationCategoryName,
@@ -591,5 +592,48 @@ describe('registrationDisabledButtonSx', () => {
 			'color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 38%, transparent)'
 		);
 		expect(JSON.stringify(disabled)).not.toMatch(/rgba\(0, 0, 0/);
+	});
+});
+
+describe('singleCategoryTopicOrder', () => {
+	const group = (id: number, topicIds: number[]) =>
+		({ id, name: { de: `G${id}` }, topicIds }) as never;
+	const offered = [{ id: 21 }, { id: 22 }, { id: 30 }];
+
+	it('takes the order of the one category that holds every offered topic', () => {
+		expect(
+			singleCategoryTopicOrder(offered, [
+				group(1, [5, 6]),
+				group(2, [22, 21, 99, 30])
+			])
+		).toEqual([22, 21, 30]);
+	});
+
+	it('ignores categories with a picture that hold no offered topic', () => {
+		expect(
+			singleCategoryTopicOrder(offered, [
+				{ ...(group(1, [5, 6]) as object), icon: 'x' } as never,
+				group(2, [30, 21, 22])
+			])
+		).toEqual([30, 21, 22]);
+	});
+
+	it('gives no order for several categories, none, or one that misses a topic', () => {
+		expect(
+			singleCategoryTopicOrder(offered, [
+				group(1, [21]),
+				group(2, [22, 30])
+			])
+		).toBeUndefined();
+		expect(singleCategoryTopicOrder(offered, [])).toBeUndefined();
+		expect(singleCategoryTopicOrder(offered, undefined)).toBeUndefined();
+		expect(
+			singleCategoryTopicOrder(offered, [group(1, [21, 22])])
+		).toBeUndefined();
+		expect(
+			singleCategoryTopicOrder(offered, [
+				{ ...(group(2, [22, 21, 30]) as object), icon: 'x' } as never
+			])
+		).toBeUndefined();
 	});
 });
