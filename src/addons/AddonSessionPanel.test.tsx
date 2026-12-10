@@ -93,6 +93,35 @@ describe('AddonSessionPanel', () => {
 		expect(props.askerId).toBeUndefined();
 	});
 
+	it('mounts a group chat app at once with the chat id, without session or asker lookup', async () => {
+		const module: AddonModule = { mount: vi.fn(), unmount: vi.fn() };
+		render(
+			<MemoryRouter>
+				<AddonModuleLoaderContext.Provider
+					value={() => Promise.resolve(module)}
+				>
+					<AddonSessionPanel
+						addon={addon}
+						app={{ ...addon.apps[0], slots: ['consultant.chat'] }}
+						slot="consultant.chat"
+						agencyId={8}
+						chatId={77}
+						onClose={() => {}}
+					/>
+				</AddonModuleLoaderContext.Provider>
+			</MemoryRouter>
+		);
+
+		await waitFor(() => expect(module.mount).toHaveBeenCalled());
+		const props = vi.mocked(module.mount).mock
+			.calls[0][0] as AddonHostProps;
+		expect(props.slot).toBe('consultant.chat');
+		expect(props.chatId).toBe(77);
+		expect(props.agencyId).toBe(8);
+		expect(props.sessionId).toBeUndefined();
+		expect(props.askerId).toBeUndefined();
+	});
+
 	it('hands focus to the menu button when its menu entry is hidden in the closed menu', () => {
 		const MenuCase = ({ open }: { open: boolean }) => (
 			<MemoryRouter>

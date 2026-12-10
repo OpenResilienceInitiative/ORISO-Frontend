@@ -6,6 +6,7 @@ import {
 	AddonApp,
 	AddonRegistryResponse,
 	AvailableAddon,
+	CHAT_HEADER,
 	SESSION_HEADER
 } from './addonTypes';
 
@@ -50,12 +51,14 @@ export const toAvailableAddon = (
 export interface AddonRegistryContext {
 	agencyId?: number;
 	sessionId?: number;
+	/** A counsellor's group chat (Interna, team chat): its chat id, never a session id. */
+	chatId?: number;
 }
 
 /**
  * Loads the add-ons enabled for the logged-in user; `null` on instances without an AddonService,
  * or with an incompatible one: nothing here may break the app. With a context, the AddonService
- * decides for that case's agency and session.
+ * decides for that case's agency and session, or for that group chat.
  */
 export const apiGetAddonRegistry = async (
 	context: AddonRegistryContext = {}
@@ -68,7 +71,8 @@ export const apiGetAddonRegistry = async (
 			headersData: {
 				'Content-Type': 'application/json',
 				[AGENCY_HEADER]: context.agencyId?.toString(),
-				[SESSION_HEADER]: context.sessionId?.toString()
+				[SESSION_HEADER]: context.sessionId?.toString(),
+				[CHAT_HEADER]: context.chatId?.toString()
 			},
 			responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED]
 		});

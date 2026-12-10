@@ -44,6 +44,21 @@ describe('addonApiCall', () => {
 		expect(init.credentials).toBe('omit');
 	});
 
+	it('sends a group chat as chat, without a session header', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(new Response('{}'));
+		vi.stubGlobal('fetch', fetchMock);
+		await addonApiCall(
+			{ apiBase: '/a' },
+			{ agencyId: 12, chatId: 77 },
+			'',
+			() => 'token-1'
+		)('/x');
+		const headers = fetchMock.mock.calls[0][1].headers as Headers;
+		expect(headers.get('X-Oriso-Chat-Id')).toBe('77');
+		expect(headers.get('X-Oriso-Agency-Id')).toBe('12');
+		expect(headers.has('X-Oriso-Session-Id')).toBe(false);
+	});
+
 	it('sends no agency header outside an agency context', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response('{}'));
 		vi.stubGlobal('fetch', fetchMock);
@@ -51,6 +66,7 @@ describe('addonApiCall', () => {
 		const headers = fetchMock.mock.calls[0][1].headers as Headers;
 		expect(headers.has('X-Oriso-Agency-Id')).toBe(false);
 		expect(headers.has('X-Oriso-Session-Id')).toBe(false);
+		expect(headers.has('X-Oriso-Chat-Id')).toBe(false);
 		expect(headers.has('Authorization')).toBe(false);
 	});
 });

@@ -307,6 +307,8 @@ import {
 	withAddonPanel
 } from '../../addons/addonPanel';
 import { AddonSessionPanel } from '../../addons/AddonSessionPanel';
+import { addonCaseContext } from '../../addons/addonCaseContext';
+import type { AddonRegistryContext } from '../../addons/addonRegistryApi';
 import {
 	canRenderClientComposer,
 	canWriteInThread,
@@ -2645,13 +2647,20 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// The panel the URL asks for, resolved against what exists. A thread
 	// whose root is not in the loaded history keeps the main chat open
 	// while its authorized history is loading.
+	// A group chat names its chat id, never a session id; clients get no
+	// add-on panel there (counsellors' `consultant.chat*` slots only).
+	const addonContext: AddonRegistryContext =
+		activeSession.isGroup && !isConsultantUser
+			? {}
+			: addonCaseContext(activeSession);
 	const openAddonPanel = useOpenAddonPanel(
 		location.search,
-		{
-			agencyId: activeSession.item?.agencyId,
-			sessionId: activeSession.item?.id
-		},
-		isConsultantUser ? 'consultant' : 'asker'
+		addonContext,
+		isConsultantUser
+			? activeSession.isGroup
+				? 'consultant-chat'
+				: 'consultant'
+			: 'asker'
 	);
 	const openPanel: 'supervision' | 'team' | 'thread' | 'addon' | null =
 		routeChannel?.kind === 'supervision'
@@ -5813,8 +5822,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{...openAddonPanel}
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
-				agencyId={activeSession.item?.agencyId}
-				sessionId={activeSession.item?.id}
+				agencyId={addonContext.agencyId}
+				sessionId={addonContext.sessionId}
+				chatId={addonContext.chatId}
 				onClose={() =>
 					navigate({
 						pathname: location.pathname,

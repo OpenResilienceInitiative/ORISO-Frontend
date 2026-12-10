@@ -1444,7 +1444,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</Link>
 								)}
 
-								{!activeSession.isGroup && (
+								{/* Group chats: counsellors' `consultant.chat-menu` apps only. */}
+								{(!activeSession.isGroup ||
+									(hasUserAuthority(
+										AUTHORITIES.CONSULTANT_DEFAULT,
+										userData
+									) &&
+										!props.isJoinGroupChatView)) && (
 									<AddonSessionMenuItems
 										onSelect={closeMenu}
 									/>

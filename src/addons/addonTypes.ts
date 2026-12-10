@@ -4,6 +4,8 @@ export const ADDON_CONTRACT = 'oriso-addon/v1';
 
 export const AGENCY_HEADER = 'X-Oriso-Agency-Id';
 export const SESSION_HEADER = 'X-Oriso-Session-Id';
+/** The group chat (Interna, team chat) an app opens in; never sent as a session id. */
+export const CHAT_HEADER = 'X-Oriso-Chat-Id';
 export const TENANT_HEADER = 'X-Oriso-Tenant-Id';
 
 export type AddonSlot =
@@ -12,6 +14,10 @@ export type AddonSlot =
 	| 'asker.session-menu'
 	| 'consultant.session'
 	| 'consultant.session-menu'
+	/** Header button in a counsellor's group chat (Interna, team chat). */
+	| 'consultant.chat'
+	/** Entry in the menu of a counsellor's group chat. */
+	| 'consultant.chat-menu'
 	| 'consultant.asker-profile'
 	| 'registration.agency-finder'
 	| 'admin.page';
@@ -103,6 +109,8 @@ export interface AddonHostProps {
 	theme: Record<string, string>;
 	agencyId?: number;
 	sessionId?: number;
+	/** Only in the group chat slots `consultant.chat` and `consultant.chat-menu`. */
+	chatId?: number;
 	askerId?: string;
 	/** Only in slot `registration.agency-finder`: topic and postcode chosen so far. */
 	topicId?: number;

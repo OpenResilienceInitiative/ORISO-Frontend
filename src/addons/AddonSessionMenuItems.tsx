@@ -14,6 +14,7 @@ import { localizedText } from './addonLink';
 import { AddonBadge } from './AddonBadge';
 import { AddonIcon } from './AddonIcon';
 import { addonActionId, withAddonPanel } from './addonPanel';
+import { addonCaseContext, addonMenuSlot } from './addonCaseContext';
 import './addons.styles';
 
 interface AddonSessionMenuItemsProps {
@@ -22,8 +23,9 @@ interface AddonSessionMenuItemsProps {
 }
 
 /**
- * Entries of add-on apps in a chat's menu (`asker.session-menu`, `consultant.session-menu`);
- * each opens its app in the side panel beside the chat.
+ * Entries of add-on apps in a chat's menu (`asker.session-menu`, `consultant.session-menu`, and
+ * `consultant.chat-menu` in a counsellor's group chat); each opens its app in the side panel
+ * beside the chat. Clients get no entries in group chats.
  */
 export const AddonSessionMenuItems = ({
 	onSelect
@@ -33,13 +35,19 @@ export const AddonSessionMenuItems = ({
 	const locale = useContext(LocaleContext)?.locale ?? 'de';
 	const location = useLocation();
 	const navigate = useNavigate();
-	const slot = hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		? 'consultant.session-menu'
+	const isConsultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
+	const slot = isConsultant
+		? addonMenuSlot(activeSession?.isGroup)
 		: 'asker.session-menu';
-	const apps = useCaseAddonApps(slot, {
-		agencyId: activeSession?.item?.agencyId,
-		sessionId: activeSession?.item?.id
-	});
+	const apps = useCaseAddonApps(
+		slot,
+		isConsultant || !activeSession?.isGroup
+			? addonCaseContext(activeSession)
+			: {}
+	);
 
 	return (
 		<>

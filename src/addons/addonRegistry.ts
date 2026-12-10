@@ -47,8 +47,8 @@ const subscribe = (listener: () => void) => {
 	return () => listeners.delete(listener);
 };
 
-const contextKey = ({ agencyId, sessionId }: AddonRegistryContext) =>
-	`${agencyId ?? ''}/${sessionId ?? ''}`;
+const contextKey = ({ agencyId, sessionId, chatId }: AddonRegistryContext) =>
+	`${agencyId ?? ''}/${sessionId ?? ''}/${chatId ?? ''}`;
 
 // Header button, side panel and profile tiles of one case share one request.
 const loadRegistry = (key: string, context?: AddonRegistryContext) => {
@@ -157,15 +157,18 @@ export const useAddonRegistry = (): AddonRegistryState =>
 	useRegistryState(GLOBAL_KEY);
 
 /**
- * The registry for one open case; empty until it is loaded, so nothing shows that the case
- * does not allow. Waits for the registry without context, which tells that a user is logged in.
+ * The registry for one open case or group chat; empty until it is loaded, so nothing shows that
+ * the case does not allow. Waits for the registry without context, which tells that a user is logged in.
  */
 export const useCaseAddonRegistry = (
 	context: AddonRegistryContext
 ): AddonRegistryState => {
 	const currentGeneration = useGeneration();
 	const { loaded: globalLoaded } = useAddonRegistry();
-	const key = globalLoaded && context.sessionId ? contextKey(context) : null;
+	const key =
+		globalLoaded && (context.sessionId || context.chatId)
+			? contextKey(context)
+			: null;
 	const state = useRegistryState(key ?? NO_CASE_KEY);
 
 	useEffect(() => {

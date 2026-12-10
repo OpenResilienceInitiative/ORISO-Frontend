@@ -29,6 +29,7 @@ import { AddonSessionActions } from './AddonSessionActions';
 import { AddonSessionPanel } from './AddonSessionPanel';
 import { AddonSessionMenuItems } from './AddonSessionMenuItems';
 import { useOpenAddonPanel, withAddonPanel } from './addonPanel';
+import { addonCaseContext } from './addonCaseContext';
 import { addonNavigationItems } from './addonNavigation';
 import { RegistrationAddonStep } from './RegistrationAddonStep';
 import { toRegistrationAddon } from './registrationAddon';
@@ -74,6 +75,15 @@ const registry: AddonRegistryResponse = {
 					id: 'diary',
 					title: { de: 'Tagebuch', en: 'Diary' },
 					slots: ['asker.navigation', 'asker.session-menu']
+				},
+				{
+					id: 'documents',
+					title: { de: 'Dokumente', en: 'Documents' },
+					description: {
+						de: 'Dokumente des Teams zu diesem Chat',
+						en: 'The team documents of this chat'
+					},
+					slots: ['consultant.chat', 'consultant.chat-menu']
 				}
 			]
 		}
@@ -88,7 +98,7 @@ const json = (body: unknown) =>
 		headers: { 'Content-Type': 'application/json' }
 	});
 
-const NotesForm = ({ slot, sessionId }: AddonHostProps) => {
+const NotesForm = ({ slot, sessionId, chatId }: AddonHostProps) => {
 	const [saved, setSaved] = useState(false);
 	return (
 		<form
@@ -104,6 +114,7 @@ const NotesForm = ({ slot, sessionId }: AddonHostProps) => {
 			<small>
 				{slot}
 				{sessionId ? `, session ${sessionId}` : ''}
+				{chatId ? `, chat ${chatId}` : ''}
 			</small>
 			{saved && <p role="status">Gespeichert</p>}
 		</form>
@@ -496,6 +507,117 @@ export const SessionMenuCounsellor: Story = {
 		await userEvent.click(entry);
 		await expect(
 			await canvas.findByText('consultant.session-menu, session 41')
+		).toBeVisible();
+	}
+};
+
+/** A counsellor's Interna group chat: no session, the chat id and the agency of the chat. */
+const groupChatSession = {
+	isGroup: true,
+	isSession: false,
+	isEnquiry: false,
+	item: {
+		id: 77,
+		conversationType: 'INTERNAL_GROUP',
+		assignedAgencies: [{ id: 9 }]
+	}
+} as any;
+
+/** Header button and menu entry of a group chat, with the panel the URL opens beside the chat. */
+const GroupChatWithPanel = () => {
+	const location = useLocation();
+	const navigate = useNavigate();
+	const context = addonCaseContext(groupChatSession);
+	const open = useOpenAddonPanel(location.search, context, 'consultant-chat');
+	return (
+		<div
+			style={{
+				display: 'flex',
+				flexWrap: 'wrap',
+				gap: 24,
+				alignItems: 'flex-start',
+				padding: 16
+			}}
+		>
+			<div style={{ display: 'grid', gap: 16 }}>
+				<AddonSessionActions />
+				<ChatMenuDropdown
+					id="flyout"
+					className="sessionMenu__content sessionMenu__content--open"
+					style={{ position: 'static' }}
+					ariaLabel="Chatraum Einstellungen"
+				>
+					<ChatMenuDropdownHeader
+						title="Chatraum Einstellungen"
+						subtitle="Für diesen Chat"
+					/>
+					<ChatMenuDropdownDivider />
+					<AddonSessionMenuItems onSelect={() => undefined} />
+				</ChatMenuDropdown>
+			</div>
+			{open && (
+				<div style={{ height: 360, width: 420, display: 'flex' }}>
+					<AddonSessionPanel
+						{...open}
+						agencyId={context.agencyId}
+						chatId={context.chatId}
+						variant="card"
+						onClose={() =>
+							navigate({
+								pathname: location.pathname,
+								search: withAddonPanel(location.search, null)
+							})
+						}
+					/>
+				</div>
+			)}
+		</div>
+	);
+};
+
+/**
+ * Counsellor in a group chat (Interna, team chat): the header button (`consultant.chat`) and the
+ * menu entry (`consultant.chat-menu`) open the app beside the chat. It gets the chat id, never a
+ * session id; apps of the case view do not show here.
+ */
+export const GroupChatSidePanel: Story = {
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView/group/77' }
+	},
+	render: () => (
+		<AsUser user={counsellor}>
+			<ActiveSessionContext.Provider
+				value={{
+					activeSession: groupChatSession,
+					reloadActiveSession: () => undefined
+				}}
+			>
+				<GroupChatWithPanel />
+			</ActiveSessionContext.Provider>
+		</AsUser>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const button = await canvas.findByRole('button', {
+			name: /^(Dokumente|Documents)$/
+		});
+		await expect(
+			canvas.queryByRole('button', { name: /Notizen|Notes/ })
+		).toBeNull();
+		await expect(
+			canvas.getByRole('button', {
+				name: /Dokumente des Teams|team documents/
+			})
+		).toBeVisible();
+		await userEvent.click(button);
+		await expect(
+			await canvas.findByText('consultant.chat, chat 77')
+		).toBeVisible();
+		await expect(
+			canvas.getByRole('button', {
+				name: /^(Dokumente|Documents)$/,
+				pressed: true
+			})
 		).toBeVisible();
 	}
 };

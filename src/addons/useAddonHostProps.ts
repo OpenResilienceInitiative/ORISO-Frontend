@@ -20,6 +20,7 @@ import { getValueFromCookie } from '../components/sessionCookie/accessSessionCoo
 import {
 	ADDON_CONTRACT,
 	AGENCY_HEADER,
+	CHAT_HEADER,
 	SESSION_HEADER,
 	TENANT_HEADER,
 	AddonApp,
@@ -34,6 +35,8 @@ import {
 export interface AddonPlacement {
 	agencyId?: number;
 	sessionId?: number;
+	/** A counsellor's group chat; sent as `X-Oriso-Chat-Id`, never as a session id. */
+	chatId?: number;
 	askerId?: string;
 	/** The Träger of an anonymous visitor, when the tenant context has no id (single-domain hosts). */
 	tenantId?: number;
@@ -92,7 +95,11 @@ export const readThemeTokens = (
 
 export const addonApiCall = (
 	addon: Pick<AvailableAddon, 'apiBase'>,
-	{ agencyId, sessionId }: Pick<AddonPlacement, 'agencyId' | 'sessionId'>,
+	{
+		agencyId,
+		sessionId,
+		chatId
+	}: Pick<AddonPlacement, 'agencyId' | 'sessionId' | 'chatId'>,
 	baseUrl: string = apiUrl,
 	token: () => string | undefined = () => getValueFromCookie('keycloak')
 ) => {
@@ -107,6 +114,9 @@ export const addonApiCall = (
 		}
 		if (sessionId != null) {
 			headers.set(SESSION_HEADER, String(sessionId));
+		}
+		if (chatId != null) {
+			headers.set(CHAT_HEADER, String(chatId));
 		}
 		const relative = path.startsWith('/') ? path : `/${path}`;
 		return fetch(`${baseUrl}${addon.apiBase}${relative}`, {
@@ -207,7 +217,7 @@ export const useAddonHostProps = (
 		},
 		[addNotification]
 	);
-	const { agencyId, sessionId, askerId } = placement;
+	const { agencyId, sessionId, chatId, askerId } = placement;
 	const tenantId = placement.tenantId ?? tenant?.id;
 	const themeVersion = useThemeVersion();
 	const { name, version, apiBase } = addon;
@@ -227,8 +237,8 @@ export const useAddonHostProps = (
 		() =>
 			isRegistration
 				? addonPublicApiCall({ apiBase }, tenantId)
-				: addonApiCall({ apiBase }, { agencyId, sessionId }),
-		[isRegistration, apiBase, tenantId, agencyId, sessionId]
+				: addonApiCall({ apiBase }, { agencyId, sessionId, chatId }),
+		[isRegistration, apiBase, tenantId, agencyId, sessionId, chatId]
 	);
 
 	return useMemo(
@@ -248,6 +258,7 @@ export const useAddonHostProps = (
 			theme: readThemeTokens(),
 			agencyId,
 			sessionId,
+			chatId,
 			askerId,
 			api,
 			navigate: goTo,
@@ -269,6 +280,7 @@ export const useAddonHostProps = (
 			informal,
 			agencyId,
 			sessionId,
+			chatId,
 			askerId,
 			api,
 			goTo,

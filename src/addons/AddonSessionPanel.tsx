@@ -15,6 +15,8 @@ interface AddonSessionPanelProps extends AddonAppInSlot {
 	slot?: AddonPanelSlot;
 	agencyId?: number;
 	sessionId?: number;
+	/** A counsellor's group chat (`consultant.chat`, `consultant.chat-menu`). */
+	chatId?: number;
 	variant?: React.ComponentProps<typeof SidePanel>['variant'];
 	className?: string;
 	onClose: () => void;
@@ -46,7 +48,8 @@ const returnFocus = (actionId: string) => {
 
 /**
  * An add-on app as the side panel beside a chat: the counsellor's case view
- * (`consultant.session`, `consultant.session-menu`) or the client's chat (`asker.session-menu`).
+ * (`consultant.session`, `consultant.session-menu`), the counsellor's group chat
+ * (`consultant.chat`, `consultant.chat-menu`) or the client's chat (`asker.session-menu`).
  */
 export const AddonSessionPanel = ({
 	addon,
@@ -54,6 +57,7 @@ export const AddonSessionPanel = ({
 	slot = 'consultant.session',
 	agencyId,
 	sessionId,
+	chatId,
 	variant,
 	className,
 	onClose
@@ -61,10 +65,12 @@ export const AddonSessionPanel = ({
 	const { t: translate } = useTranslation();
 	const locale = useContext(LocaleContext)?.locale ?? 'de';
 	const title = appTitle(app, locale);
-	// Clients are the asker themselves; only a counsellor's case has another one to look up.
-	const forCounsellor = slot !== 'asker.session-menu';
-	const { settled, askerId } = useCaseAskerId(sessionId, forCounsellor);
-	const ready = !forCounsellor || settled;
+	// Clients are the asker themselves and a group chat has no single client: only a
+	// counsellor's case has an asker to look up.
+	const forCase =
+		slot === 'consultant.session' || slot === 'consultant.session-menu';
+	const { settled, askerId } = useCaseAskerId(sessionId, forCase);
+	const ready = !forCase || settled;
 	const heading = useRef<HTMLHeadingElement>(null);
 	const actionId = addonActionId(addon.name, app.id);
 
@@ -113,7 +119,7 @@ export const AddonSessionPanel = ({
 						addon={addon}
 						app={app}
 						slot={slot}
-						placement={{ agencyId, sessionId, askerId }}
+						placement={{ agencyId, sessionId, chatId, askerId }}
 					/>
 				) : (
 					<div className="addonMount" aria-busy="true" />

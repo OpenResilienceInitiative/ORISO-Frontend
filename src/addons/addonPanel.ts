@@ -10,12 +10,23 @@ import { ADDON_PANEL_PARAM, withChannel } from '../utils/channelRoute';
 
 export type AddonPanelSlot = Extract<
 	AddonSlot,
-	'consultant.session' | 'consultant.session-menu' | 'asker.session-menu'
+	| 'consultant.session'
+	| 'consultant.session-menu'
+	| 'consultant.chat'
+	| 'consultant.chat-menu'
+	| 'asker.session-menu'
 >;
 
-const PANEL_SLOTS: Record<'consultant' | 'asker', AddonPanelSlot[]> = {
-	consultant: ['consultant.session', 'consultant.session-menu'],
-	asker: ['asker.session-menu']
+/**
+ * Who looks at the panel, and where: a counsellor in a case (`consultant`), a counsellor in a
+ * group chat (`consultant-chat`, Interna and team chats) or a client in their chat (`asker`).
+ */
+export type AddonPanelRole = 'consultant' | 'consultant-chat' | 'asker';
+
+const PANEL_SLOTS: Record<AddonPanelRole, AddonPanelSlot[]> = {
+	'consultant': ['consultant.session', 'consultant.session-menu'],
+	'consultant-chat': ['consultant.chat', 'consultant.chat-menu'],
+	'asker': ['asker.session-menu']
 };
 
 const isPanelSlot = (value: string): value is AddonPanelSlot =>
@@ -69,7 +80,7 @@ export const withAddonPanel = (
 /** The slot an app opens in beside the chat for a role: the requested one if the app has it. */
 export const addonPanelSlot = (
 	app: Pick<AddonApp, 'slots'>,
-	role: 'consultant' | 'asker',
+	role: AddonPanelRole,
 	requested?: AddonPanelSlot
 ): AddonPanelSlot | undefined =>
 	requested &&
@@ -83,14 +94,14 @@ export interface OpenAddonPanel extends AddonAppInSlot {
 }
 
 /**
- * The add-on app the URL opens beside the chat, if this session's registry has it in a slot of
- * the role: the case view's header buttons and session menu for counsellors, the session menu
- * for clients.
+ * The add-on app the URL opens beside the chat, if this conversation's registry has it in a slot
+ * of the role: the case view's header buttons and session menu for counsellors, a group chat's
+ * header buttons and menu for counsellors there, the session menu for clients.
  */
 export const useOpenAddonPanel = (
 	search: string,
 	context: AddonRegistryContext,
-	role: 'consultant' | 'asker' = 'consultant'
+	role: AddonPanelRole = 'consultant'
 ): OpenAddonPanel | null => {
 	const { addons } = useCaseAddonRegistry(context);
 	return useMemo(() => {

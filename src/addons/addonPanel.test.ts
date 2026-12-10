@@ -95,4 +95,35 @@ describe('add-on panel in the URL', () => {
 			addonPanelSlot({ slots: ['asker.session-menu'] }, 'consultant')
 		).toBeUndefined();
 	});
+
+	it('opens an app in a counsellor group chat only in a group chat slot', () => {
+		expect(parseAddonPanel('?addon=a/b/consultant.chat-menu')).toEqual({
+			addonName: 'a',
+			appId: 'b',
+			slot: 'consultant.chat-menu'
+		});
+		expect(
+			addonPanelSlot(
+				{ slots: ['consultant.session', 'consultant.chat'] },
+				'consultant-chat'
+			)
+		).toBe('consultant.chat');
+		expect(
+			addonPanelSlot(
+				{ slots: ['consultant.chat', 'consultant.chat-menu'] },
+				'consultant-chat',
+				'consultant.chat-menu'
+			)
+		).toBe('consultant.chat-menu');
+		expect(
+			addonPanelSlot(
+				{ slots: ['consultant.session', 'consultant.session-menu'] },
+				'consultant-chat',
+				'consultant.session'
+			)
+		).toBeUndefined();
+		expect(
+			addonPanelSlot({ slots: ['consultant.chat'] }, 'consultant')
+		).toBeUndefined();
+	});
 });

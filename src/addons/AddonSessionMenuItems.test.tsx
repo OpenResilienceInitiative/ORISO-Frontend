@@ -44,7 +44,21 @@ const Search = () => (
 	<output data-testid="search">{useLocation().search}</output>
 );
 
-const renderMenu = (roles: string[], onSelect = vi.fn()) => {
+const groupChat = {
+	isGroup: true,
+	item: {
+		id: 77,
+		matrixRoomId: '!interna:oriso',
+		conversationType: 'INTERNAL_GROUP',
+		assignedAgencies: [{ id: 8 }]
+	}
+};
+
+const renderMenu = (
+	roles: string[],
+	onSelect = vi.fn(),
+	activeSession: unknown = { isSession: true, item: { id: 42, agencyId: 5 } }
+) => {
 	vi.mocked(useCaseAddonApps).mockReturnValue([
 		{ addon, app: addon.apps[0] }
 	]);
@@ -67,11 +81,7 @@ const renderMenu = (roles: string[], onSelect = vi.fn()) => {
 			>
 				<LocaleContext.Provider value={{ locale: 'de' } as never}>
 					<ActiveSessionContext.Provider
-						value={
-							{
-								activeSession: { item: { id: 42, agencyId: 5 } }
-							} as never
-						}
+						value={{ activeSession } as never}
 					>
 						<AddonSessionMenuItems onSelect={onSelect} />
 						<Search />
@@ -117,6 +127,41 @@ describe('AddonSessionMenuItems', () => {
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(screen.getByTestId('search').textContent).toBe(
 			'?addon=digisucht-tools%2Fgoals%2Fasker.session-menu'
+		);
+	});
+
+	it('asks for the group chat slot with the chat id, never a session id', () => {
+		const onSelect = renderMenu(['consultant'], vi.fn(), groupChat);
+
+		expect(useCaseAddonApps).toHaveBeenLastCalledWith(
+			'consultant.chat-menu',
+			{ agencyId: 8, chatId: 77 }
+		);
+		fireEvent.click(screen.getByRole('button', { name: /Ziele/ }));
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(screen.getByTestId('search').textContent).toBe(
+			'?addon=digisucht-tools%2Fgoals%2Fconsultant.chat-menu'
+		);
+	});
+
+	it('prefers the agency of the list item for a group chat', () => {
+		renderMenu(['consultant'], vi.fn(), {
+			...groupChat,
+			agency: { id: 3 }
+		});
+
+		expect(useCaseAddonApps).toHaveBeenLastCalledWith(
+			'consultant.chat-menu',
+			{ agencyId: 3, chatId: 77 }
+		);
+	});
+
+	it('loads nothing for clients in a group chat', () => {
+		renderMenu(['user'], vi.fn(), groupChat);
+
+		expect(useCaseAddonApps).toHaveBeenLastCalledWith(
+			'asker.session-menu',
+			{}
 		);
 	});
 });

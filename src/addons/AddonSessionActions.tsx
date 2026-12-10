@@ -7,16 +7,18 @@ import { appTitle, useCaseAddonApps } from './addonRegistry';
 import { AddonBadge } from './AddonBadge';
 import { AddonIcon } from './AddonIcon';
 import { addonActionId, parseAddonPanel, withAddonPanel } from './addonPanel';
+import { addonActionSlot, addonCaseContext } from './addonCaseContext';
 import './addons.styles';
 
-/** Buttons in the case view header that open the counsellor's add-on apps as side panel. */
+/**
+ * Buttons in the header of a case view (`consultant.session`) or a group chat
+ * (`consultant.chat`) that open the counsellor's add-on apps as side panel.
+ */
 export const AddonSessionActions = () => {
 	const { t: translate } = useTranslation();
 	const activeSession = useContext(ActiveSessionContext)?.activeSession;
-	const apps = useCaseAddonApps('consultant.session', {
-		agencyId: activeSession?.item?.agencyId,
-		sessionId: activeSession?.item?.id
-	});
+	const slot = addonActionSlot(activeSession?.isGroup);
+	const apps = useCaseAddonApps(slot, addonCaseContext(activeSession));
 	const location = useLocation();
 	const navigate = useNavigate();
 	const locale = useContext(LocaleContext)?.locale ?? 'de';
@@ -53,7 +55,7 @@ export const AddonSessionActions = () => {
 										: {
 												addonName: addon.name,
 												appId: app.id,
-												slot: 'consultant.session'
+												slot
 											}
 								)
 							})

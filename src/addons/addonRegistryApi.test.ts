@@ -37,12 +37,24 @@ describe('apiGetAddonRegistry', () => {
 		expect(sentHeaders().get('X-Oriso-Session-Id')).toBe('42');
 	});
 
+	it('names a group chat by its chat id, never as a session', async () => {
+		answer({ contract: 'oriso-addon/v1', addons: [addon] });
+
+		await expect(
+			apiGetAddonRegistry({ agencyId: 3, chatId: 77 })
+		).resolves.toEqual([addon]);
+		expect(sentHeaders().get('X-Oriso-Chat-Id')).toBe('77');
+		expect(sentHeaders().get('X-Oriso-Agency-Id')).toBe('3');
+		expect(sentHeaders().has('X-Oriso-Session-Id')).toBe(false);
+	});
+
 	it('sends no context headers without a context', async () => {
 		answer({ contract: 'oriso-addon/v1', addons: [addon] });
 
 		await expect(apiGetAddonRegistry()).resolves.toEqual([addon]);
 		expect(sentHeaders().has('X-Oriso-Agency-Id')).toBe(false);
 		expect(sentHeaders().has('X-Oriso-Session-Id')).toBe(false);
+		expect(sentHeaders().has('X-Oriso-Chat-Id')).toBe(false);
 	});
 
 	it('leaves out add-ons whose bundle or API is not below the add-on route', async () => {
