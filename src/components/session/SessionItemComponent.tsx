@@ -314,6 +314,7 @@ import {
 	type SideRoomTarget
 } from '../selectionReply/SelectionReplyLayer';
 import { useSessionPassageReplies } from '../selectionReply/useSessionPassageReplies';
+import { useReopenArchivedAfterSend } from '../messageSubmitInterface/useReopenArchivedAfterSend';
 import {
 	findMessageBubble,
 	jumpToPassage
@@ -3688,11 +3689,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		});
 	const senderDisplayName =
 		userData?.displayName || userData?.userName || null;
+	// #2345: answers to passages reach the client room without the composer's
+	// send; they re-open a case this tab missed being archived, too.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		toSideRoom: Boolean(isSupervisor)
+	});
+	const onPassageRepliesSent = useCallback(
+		() => reopenIfArchivedAfterSend(),
+		[reopenIfArchivedAfterSend]
+	);
 	const passageReplies = useSessionPassageReplies({
 		matrixRoomId: resolvedMatrixRoomId,
 		canReply: canReplyToPassages,
 		isSupervisor,
-		senderDisplayName
+		senderDisplayName,
+		onSent: onPassageRepliesSent
 	});
 	// The thread panel has the same bar (#2841): a passage marked there
 	// collects in the thread's composer and leaves into that thread. Shares
@@ -3703,7 +3714,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		canReply: canReplyToPassages && !guestLiveChatEnd,
 		isSupervisor,
 		senderDisplayName,
-		sharedVoice: passageReplies.voice
+		sharedVoice: passageReplies.voice,
+		onSent: onPassageRepliesSent
 	});
 	// One microphone for the client chat's bar and a side panel's bar: a
 	// take running in one is never cancelled by the other.
