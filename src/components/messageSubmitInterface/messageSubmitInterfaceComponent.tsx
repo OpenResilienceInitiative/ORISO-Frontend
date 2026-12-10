@@ -1620,6 +1620,7 @@ export const MessageSubmitInterfaceComponent = ({
 			removeSelectedAttachment,
 			cleanupAttachment,
 			userData?.displayName,
+			userData?.userId,
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
