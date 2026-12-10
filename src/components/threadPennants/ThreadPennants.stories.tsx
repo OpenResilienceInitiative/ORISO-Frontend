@@ -179,7 +179,11 @@ export const NarrowBesideSidePanel: StoryObj<typeof ThreadPennants> = {
 		const row = canvasElement.querySelector(
 			'.roomThreadPennants'
 		) as HTMLElement;
-		const rowRight = row.getBoundingClientRect().right;
+		await expect(row).toHaveClass('roomThreadPennants--compact');
+		// The header box, not the row: the row itself may not grow past it.
+		const rowRight = (
+			canvasElement.querySelector('.sessionInfo') as HTMLElement
+		).getBoundingClientRect().right;
 		for (const button of Array.from(
 			row.querySelectorAll<HTMLElement>(
 				':scope > button, :scope > .roomThreadPennants__moreWrap > button'

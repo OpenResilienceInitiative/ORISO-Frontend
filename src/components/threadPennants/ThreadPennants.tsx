@@ -312,8 +312,8 @@ export const ThreadPennants = ({
 					{threads.map((thread) => renderPennant(thread, true))}
 					{renderMore(Math.max(threads.length, 9), true)}
 				</div>
-				{/* The same copy in the phone's compact form: used when the
-				    open pennant and "+n" do not fit with excerpts (#2848). */}
+				{/* The same copy in compact form (bubble and count): used when
+				    the open pennant and "+n" do not fit with excerpts (#2848). */}
 				<div
 					className="roomThreadPennants__measure roomThreadPennants__measure--compact"
 					ref={compactMeasureRef}

@@ -128,6 +128,15 @@ describe('splitPennantRow', () => {
 		});
 	});
 
+	it('stays full when only "+n" is in the row and it fits', () => {
+		expect(
+			splitPennantRow({
+				full: { ...base, itemWidths: [100, 100], available: 45 },
+				compact: { itemWidths: [60, 60], moreWidth: 40 }
+			})
+		).toEqual({ visible: [], hidden: [0, 1], compact: false });
+	});
+
 	it('keeps the full split when no compact widths are measured', () => {
 		expect(splitPennantRow({ full: narrow })).toEqual({
 			visible: [7],

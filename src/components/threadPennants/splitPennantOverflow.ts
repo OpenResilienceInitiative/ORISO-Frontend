@@ -85,8 +85,8 @@ export interface PennantRowInput {
 	/** The pennants as they look with their excerpt. */
 	full: PennantOverflowInput;
 	/**
-	 * The same pennants in their compact form (bubble and count only), as
-	 * the phone shows them. Absent while not measured.
+	 * The same pennants in their compact form (bubble and count, no
+	 * excerpt). Absent while not measured.
 	 */
 	compact?: { itemWidths: readonly number[]; moreWidth: number };
 }
@@ -102,13 +102,13 @@ const usedWidth = (
 ) =>
 	visible.reduce((sum, index) => sum + itemWidths[index], 0) +
 	gap * Math.max(0, visible.length - 1) +
-	(hidden.length > 0 ? gap + moreWidth : 0);
+	(hidden.length > 0 ? (visible.length > 0 ? gap : 0) + moreWidth : 0);
 
 /**
  * The split for the header row. When even the open thread's pennant and the
  * "+n" do not fit with their excerpts (a narrow chat column beside the side
- * panel), the row switches to the compact pennants the phone shows, so
- * nothing runs past the row (#2848, QA on Dev 10 Dec).
+ * panel), the row switches to compact pennants (bubble and count, no
+ * excerpt), so nothing runs past the row (#2848, QA on Dev 10 Dec).
  */
 export const splitPennantRow = ({
 	full,
