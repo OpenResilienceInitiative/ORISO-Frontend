@@ -302,7 +302,9 @@
 		},
 		"download": {
 			"label": "Download",
-			"aria": "Download {{name}}"
+			"aria": "Download {{name}}",
+			"hintImage": "Download image",
+			"hintFile": "Download file"
 		},
 		"error": {
 			"format": {
@@ -2437,6 +2439,10 @@
 			"cancel": "Cancel",
 			"remove": "Delete reminder",
 			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		},
+		"aiImageCheck": {
+			"approved": "Cleared by the AI image check",
+			"checking": "AI image check in progress"
 		}
 	},
 	"navigation": {

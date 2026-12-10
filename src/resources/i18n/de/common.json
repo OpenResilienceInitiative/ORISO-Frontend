@@ -305,7 +305,9 @@
 		},
 		"download": {
 			"label": "Herunterladen",
-			"aria": "{{name}} herunterladen"
+			"aria": "{{name}} herunterladen",
+			"hintImage": "Bild herunterladen",
+			"hintFile": "Datei herunterladen"
 		},
 		"error": {
 			"format": {
@@ -2459,6 +2461,10 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
+		},
+		"aiImageCheck": {
+			"approved": "Von der KI-Bildprüfung freigegeben",
+			"checking": "KI-Bildprüfung läuft"
 		}
 	},
 	"navigation": {

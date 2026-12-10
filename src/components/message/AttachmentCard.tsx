@@ -30,6 +30,8 @@ export interface AttachmentCardProps {
 	preview?: React.ReactNode;
 	/** Accessible name for the whole card, e.g. "Download report.pdf". */
 	actionLabel: string;
+	/** Hover hint on the trailing action icon, e.g. "Bild herunterladen". */
+	actionHint?: string;
 	blocked?: boolean;
 	className?: string;
 	/**
@@ -62,6 +64,7 @@ export const AttachmentCard = ({
 	meta,
 	preview,
 	actionLabel,
+	actionHint,
 	blocked = false,
 	className,
 	previewAction
@@ -94,7 +97,9 @@ export const AttachmentCard = ({
 				<span className="attachmentCard__meta">{meta}</span>
 			</span>
 			{trailingIcon && (
-				<span className="attachmentCard__action">{trailingIcon}</span>
+				<span className="attachmentCard__action" title={actionHint}>
+					{trailingIcon}
+				</span>
 			)}
 		</>
 	);

@@ -618,6 +618,11 @@ const MessageAttachmentContent = ({
 					actionLabel={translate('attachments.download.aria', {
 						name: props.attachment.title
 					})}
+					actionHint={translate(
+						props.attachment.type === 'image'
+							? 'attachments.download.hintImage'
+							: 'attachments.download.hintFile'
+					)}
 					preview={
 						showImagePreview && imageUrl
 							? renderImagePreview(imageUrl)
@@ -645,6 +650,11 @@ const MessageAttachmentContent = ({
 					actionLabel={translate('attachments.download.aria', {
 						name: props.attachment.title
 					})}
+					actionHint={translate(
+						props.attachment.type === 'image'
+							? 'attachments.download.hintImage'
+							: 'attachments.download.hintFile'
+					)}
 					preview={
 						showImagePreview
 							? renderImagePreview(encryptedFile)
