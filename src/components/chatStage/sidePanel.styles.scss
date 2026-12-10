@@ -478,7 +478,7 @@ $room-actions-gap: 12px;
 		box-shadow: inset 0 0 0 1px var(--m3-outline, #747878);
 	}
 
-	// Same shape as `.session__threadListUnreadBadge`, unread role.
+	// Same shape as the `unread-count-badge` mixin, unread role.
 	&__unread {
 		flex: 0 0 auto;
 		display: inline-flex;

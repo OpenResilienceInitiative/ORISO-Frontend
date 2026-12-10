@@ -172,7 +172,8 @@ import {
 	markThreadRead,
 	isThreadUnread
 } from '../../utils/threadUnread';
-import { ThreadListPanel } from './ThreadListPanel';
+import type { ThreadPennantItem } from '../threadPennants/ThreadPennants';
+import { numberThreads } from '../chatStage/channelMenuModel';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
 import {
 	PanelCallActions,
@@ -1164,11 +1165,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		// threadReadVersion is a change signal only (localStorage isn't reactive).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [threadSummariesRaw, resolvedMatrixRoomId, threadReadVersion]);
-	const [isThreadListOpen, setIsThreadListOpen] = useState(false);
-	const unreadThreadCount = useMemo(
-		() => Array.from(threadUnreadByRoot.values()).filter(Boolean).length,
-		[threadUnreadByRoot]
-	);
 	const [headerRef, headerBounds] = useMeasure({ polyfill: ResizeObserver });
 	const { ready, key, keyID, encrypted, subscriptionKeyLost } = useE2EE(
 		activeSession.rid
@@ -2540,18 +2536,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[openChannel]
 	);
 
-	const handleOpenThread = useCallback(
-		(message: MessageItem, opener?: HTMLElement) => {
-			rememberThreadOpener(message._id, opener);
-			openChannel({ kind: 'thread', rootId: message._id }, 'header');
-			setIsThreadListOpen(false);
-			// Per-thread unread (#435): opening a thread marks it read up to
-			// its current last reply.
-			const summary = threadSummariesRaw.get(message._id);
+	// Opens a thread in the side room and, per-thread unread (#435), marks
+	// it read up to its current last reply. Every way of opening a thread
+	// goes through here, so the unread dot cannot outlive the open.
+	const openThreadByRootId = useCallback(
+		(rootId: string, opener?: HTMLElement) => {
+			rememberThreadOpener(rootId, opener);
+			openChannel({ kind: 'thread', rootId }, 'header');
+			const summary = threadSummariesRaw.get(rootId);
 			if (resolvedMatrixRoomId && summary) {
 				markThreadRead(
 					resolvedMatrixRoomId,
-					message._id,
+					rootId,
 					summary.lastReplyTs
 				);
 				setThreadReadVersion((version) => version + 1);
@@ -2563,6 +2559,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			openChannel,
 			rememberThreadOpener
 		]
+	);
+
+	const handleOpenThread = useCallback(
+		(message: MessageItem, opener?: HTMLElement) =>
+			openThreadByRootId(message._id, opener),
+		[openThreadByRootId]
 	);
 
 	const handleCloseThread = useCallback(() => {
@@ -3601,11 +3603,28 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		]
 	);
 
-	const getMessageById = useCallback(
-		(id: string): MessageItem | null =>
-			(messages || []).find((candidate) => candidate._id === id) || null,
-		[messages]
-	);
+	// Frank, 2026-12-04: each thread hangs as its own pennant in the header
+	// row (replaces the "Threads (n)" button). Numbered and ordered by the
+	// root's creation, as the side panel names them, so nothing jumps.
+	const threadPennantItems = useMemo<ThreadPennantItem[]>(() => {
+		if (!isThreadsEnabled || threadSummariesRaw.size === 0) return [];
+		const numbers = numberThreads(secondaryChannels);
+		return Array.from(threadSummariesRaw.values())
+			.map((summary) => ({
+				summary,
+				number: numbers.get(summary.rootId) ?? 0,
+				unread: threadUnreadByRoot.get(summary.rootId) === true
+			}))
+			.filter((item) => item.number > 0)
+			.sort((a, b) => a.number - b.number);
+	}, [
+		isThreadsEnabled,
+		threadSummariesRaw,
+		secondaryChannels,
+		threadUnreadByRoot
+	]);
+	// The root need not be loaded: the thread route loads its history.
+	const openThreadFromPennant = openThreadByRootId;
 
 	// Delete = Matrix redaction of the event in ITS room. The timeline only
 	// offers it on the viewer's own messages; the main chat and the
@@ -4071,73 +4090,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										}
 									: undefined
 							}
+							threadPennants={
+								!blocksConversation &&
+								threadPennantItems.length > 0
+									? {
+											threads: threadPennantItems,
+											activeRootId:
+												openPanel === 'thread'
+													? activeThreadRootId
+													: null,
+											onOpen: openThreadFromPennant
+										}
+									: undefined
+							}
 						/>
 					)}
 				</div>
-
-				{/* Thread-panel-UX (#435): per-room list of all threads. */}
-				{!isEmbeddedNotificationsView &&
-					isThreadsEnabled &&
-					!blocksConversation &&
-					threadSummariesRaw.size > 0 && (
-						<div className="session__threadListBar">
-							<button
-								type="button"
-								aria-expanded={isThreadListOpen}
-								className={clsx(
-									'session__threadListToggle',
-									isThreadListOpen &&
-										'session__threadListToggle--active'
-								)}
-								onClick={() =>
-									setIsThreadListOpen((open) => !open)
-								}
-							>
-								{translate('message.thread.listToggle')}
-								{' ('}
-								{threadSummariesRaw.size}
-								{')'}
-								{unreadThreadCount > 0 && (
-									<span className="session__threadListUnreadBadge">
-										{unreadThreadCount}
-									</span>
-								)}
-							</button>
-							{isThreadListOpen && (
-								<ThreadListPanel
-									summaries={Array.from(
-										threadSummariesRaw.values()
-									).sort(
-										(a, b) => b.lastReplyTs - a.lastReplyTs
-									)}
-									unreadRootIds={
-										new Set(
-											Array.from(
-												threadUnreadByRoot.entries()
-											)
-												.filter(([, unread]) => unread)
-												.map(([rootId]) => rootId)
-										)
-									}
-									unknownRootLabel={translate(
-										'message.thread.unknownRoot'
-									)}
-									repliesLabel={(count) =>
-										translate('message.thread.replies', {
-											count
-										})
-									}
-									onSelectRoot={(rootId) => {
-										const rootMessage =
-											getMessageById(rootId);
-										if (rootMessage) {
-											handleOpenThread(rootMessage);
-										}
-									}}
-								/>
-							)}
-						</div>
-					)}
 
 				<div
 					id="session-scroll-container"

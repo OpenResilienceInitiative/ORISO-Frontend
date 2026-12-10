@@ -249,7 +249,10 @@
 
 // Two kinds of appointment: the centre and postcode step aside entirely
 // (they show in the conversation's details too).
-.sessionInfo__metaInfo:has(.appointmentPennant + .appointmentPennant)
+// Scoped to appointment pennants: thread pennants (FE#2848) do not count.
+.sessionInfo__metaInfo:has(
+		.roomAppointmentPennants > .appointmentPennant + .appointmentPennant
+	)
 	> .sessionInfo__metaInfo__content:not(
 		.topicTag,
 		.sessionInfo__metaInfo__content--history
