@@ -3,6 +3,7 @@ import { useConversationFeatureSettings } from '../../hooks/useConversationFeatu
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 import * as React from 'react';
 import {
 	useCallback,
@@ -1484,6 +1485,9 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 			const matrixRoomId = roomResolution.roomId;
+			// ADR-047: no 2FA recommendation in the sign-in that sends the
+			// enquiry. Marked on the attempt, so a lost confirmation counts too.
+			markEnquirySentSinceSignIn(userData?.userId ?? '');
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();

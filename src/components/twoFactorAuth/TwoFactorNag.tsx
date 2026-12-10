@@ -1,4 +1,10 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState
+} from 'react';
 import { useLocation } from 'react-router-dom';
 import { useOpenTwoFactorSettings } from '../../hooks/useOpenTwoFactorSettings';
 import { UserDataContext } from '../../globalState';
@@ -13,13 +19,20 @@ import {
 	AUTHORITIES,
 	hasUserAuthority
 } from '../../globalState/helpers/stateHelpers';
-import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
-import { useEnquiryFinalized } from '../../services/recoveryReminderState';
+import {
+	dismissTwoFactorRecommendation,
+	useEnquirySentSinceSignIn,
+	useTwoFactorRecommendationDismissed
+} from '../../services/twoFactorRecommendationState';
+import { useAskerHasEnquiry } from '../../hooks/useAskerHasEnquiry';
 
 /**
- * ADR-047: 2FA stays optional for advice seekers, so they get a recommendation
- * once they have sent their first enquiry (in this browser session), never a
- * deadline. Anonymous and temporary accounts are left alone.
+ * ADR-047, option C (product owner, 10 Dec 2026): 2FA stays optional for
+ * advice seekers. An asker with at least one enquiry and no second factor gets
+ * a recommendation from the next visit on, once per browser session and per
+ * account — never in the session the enquiry was sent in, which stays free of
+ * the 2FA invitation (decision of 14 Oct 2026). Never a deadline. Anonymous
+ * and temporary accounts are left alone.
  */
 const ASKER_RECOMMENDATION = {
 	title: 'twoFactorAuth.nag.title',
@@ -49,10 +62,26 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	const [forceHideTwoFactorNag, setForceHideTwoFactorNag] = useState(
 		() => sessionStorage.getItem(TWO_FACTOR_NAG_DISMISSED_KEY) === 'true'
 	);
-	const { matrixClientService } = useMatrixClient();
-	const enquiryFinalized = useEnquiryFinalized(
-		matrixClientService?.getClient()?.getUserId() ?? ''
+	const askerId = userData?.userId ?? '';
+	const enquirySentSinceSignIn = useEnquirySentSinceSignIn(askerId);
+	// Someone who had a second factor in this visit (and just turned it off)
+	// is not nagged about it on the spot.
+	const hadSecondFactor = useRef(false);
+	if (userData?.twoFactorAuth?.isActive) hadSecondFactor.current = true;
+	const isRecommendableAsker =
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
+		!userData?.temporaryAccount;
+	const askerHasEnquiry = useAskerHasEnquiry(
+		isRecommendableAsker &&
+			!!userData?.twoFactorAuth?.isEnabled &&
+			!userData?.twoFactorAuth?.isActive
 	);
+	// "Später" holds per account in every tab until the next sign-in. Kept in
+	// memory too, so a refused storage write still closes the nag.
+	const [dismissedAskers, setDismissedAskers] = useState<string[]>([]);
+	const storedDismissal = useTwoFactorRecommendationDismissed(askerId);
+	const askerDismissed = dismissedAskers.includes(askerId) || storedDismissal;
 	const [message, setMessage] = useState<{
 		title: string;
 		copy: string;
@@ -66,18 +95,16 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 
 	useEffect(() => {
 		let todaysDate = new Date(Date.now());
-		const isRecommendableAsker =
-			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-			!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
-			!userData.temporaryAccount;
 
 		if (
 			isRecommendableAsker &&
-			enquiryFinalized &&
+			askerHasEnquiry &&
+			!enquirySentSinceSignIn &&
+			!hadSecondFactor.current &&
 			userData.twoFactorAuth?.isEnabled &&
 			!userData.twoFactorAuth?.isActive &&
 			!location.state?.openTwoFactor &&
-			!forceHideTwoFactorNag &&
+			!askerDismissed &&
 			// The dev-toolbar "2FA Dialog" switch silences both nags.
 			getDevToolbarOption(STORAGE_KEY_2FA) === '1'
 		) {
@@ -108,7 +135,10 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 		}
 	}, [
 		userData,
-		enquiryFinalized,
+		isRecommendableAsker,
+		askerHasEnquiry,
+		askerDismissed,
+		enquirySentSinceSignIn,
 		forceHideTwoFactorNag,
 		settings.twofactor.startObligatoryHint,
 		settings.twofactor.dateTwoFactorObligatory,
@@ -117,12 +147,22 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 		location
 	]);
 
-	const handleTwoFactorNag = useCallback((val) => {
-		setForceHideTwoFactorNag(val);
-		if (val) {
-			sessionStorage.setItem(TWO_FACTOR_NAG_DISMISSED_KEY, 'true');
-		}
-	}, []);
+	const handleTwoFactorNag = useCallback(
+		(val) => {
+			if (isRecommendableAsker) {
+				if (val) {
+					dismissTwoFactorRecommendation(askerId);
+					setDismissedAskers((ids) => [...ids, askerId]);
+				}
+				return;
+			}
+			setForceHideTwoFactorNag(val);
+			if (val) {
+				sessionStorage.setItem(TWO_FACTOR_NAG_DISMISSED_KEY, 'true');
+			}
+		},
+		[askerId, isRecommendableAsker]
+	);
 
 	const closeTwoFactorNag = async () => {
 		handleTwoFactorNag(true);

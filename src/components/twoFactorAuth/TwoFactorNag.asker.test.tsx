@@ -1,11 +1,18 @@
 // @vitest-environment oriso-jsdom
 
 import * as React from 'react';
-import { act, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { UserDataContext } from '../../globalState';
 import { TwoFactorNag } from './TwoFactorNag';
-import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 
 const overlayMock = vi.fn();
 const stableMocks = vi.hoisted(() => ({
@@ -30,7 +37,12 @@ const stableMocks = vi.hoisted(() => ({
 	},
 	getDevToolbarOption: vi.fn(() => '1'),
 	location: { state: {} },
-	matrixUserId: '@robbe_aven_9676:oriso.test'
+	matrixUserId: '@robbe_aven_9676:oriso.test',
+	askerSessions: vi.fn()
+}));
+
+vi.mock('../../api/apiGetAskerSessionList', () => ({
+	apiGetAskerSessionList: stableMocks.askerSessions
 }));
 
 vi.mock('react-i18next', () => ({
@@ -68,7 +80,7 @@ vi.mock('../overlay/Overlay', () => ({
 	OVERLAY_FUNCTIONS: { CLOSE: 'CLOSE', REDIRECT: 'REDIRECT' },
 	Overlay: (props: unknown) => {
 		overlayMock(props);
-		return null;
+		return <div data-testid="two-factor-nag" />;
 	}
 }));
 
@@ -89,10 +101,12 @@ type OverlayProps = {
 
 const ASKER = 'AUTHORIZATION_USER_DEFAULT';
 const ANONYMOUS = 'AUTHORIZATION_ANONYMOUS_DEFAULT';
+const WRITTEN_ENQUIRY = { sessions: [{ session: { id: 42, status: 1 } }] };
 
 const asker = (overrides: Record<string, unknown> = {}) =>
 	({
 		userData: {
+			userId: 'asker-a',
 			grantedAuthorities: [ASKER],
 			twoFactorAuth: { isActive: false, isEnabled: true },
 			...overrides
@@ -109,21 +123,30 @@ const renderNag = (value = asker()) =>
 const shownHeadline = () =>
 	(overlayMock.mock.lastCall?.[0] as OverlayProps | undefined)?.item.headline;
 
-// ADR-047: 2FA stays optional for advice seekers; ORISO recommends it once
-// the person has sent their first enquiry.
+const settle = async () => {
+	await waitFor(() => expect(stableMocks.askerSessions).toHaveBeenCalled());
+	await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+// ADR-047, option C (product owner, 10 Dec 2026): 2FA stays optional for
+// advice seekers. From the next visit after their first enquiry, ORISO
+// recommends it once per browser session — never at the enquiry moment,
+// which stays free of the 2FA invitation (decision of 14 Oct 2026).
 describe('TwoFactorNag for advice seekers (ADR-047)', () => {
+	// A nag left mounted by the previous case would re-render into the mock.
+	afterEach(() => cleanup());
 	beforeEach(() => {
 		overlayMock.mockClear();
 		stableMocks.openTwoFactorSettings.mockClear();
 		stableMocks.getDevToolbarOption.mockReturnValue('1');
+		stableMocks.askerSessions.mockReset();
+		stableMocks.askerSessions.mockResolvedValue(WRITTEN_ENQUIRY);
 		sessionStorage.clear();
+		localStorage.clear();
 	});
 
-	it('recommends 2FA after the first enquiry was sent', async () => {
+	it('recommends 2FA on a later visit to an asker who has sent an enquiry', async () => {
 		renderNag();
-		expect(overlayMock).not.toHaveBeenCalled();
-
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
 
 		await waitFor(() =>
 			expect(shownHeadline()).toBe('twoFactorAuth.nag.title')
@@ -131,6 +154,81 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 		expect((overlayMock.mock.lastCall?.[0] as OverlayProps).item.copy).toBe(
 			'twoFactorAuth.nag.copy'
 		);
+	});
+
+	it('stays away in the sign-in during which the enquiry was sent', async () => {
+		markEnquirySentSinceSignIn('asker-a');
+		renderNag();
+
+		await settle();
+		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
+	it('closes when the asker sends an enquiry while the app is open', async () => {
+		const view = renderNag();
+		await waitFor(() =>
+			expect(view.queryByTestId('two-factor-nag')).not.toBeNull()
+		);
+
+		act(() => markEnquirySentSinceSignIn('asker-a'));
+
+		await waitFor(() =>
+			expect(view.queryByTestId('two-factor-nag')).toBeNull()
+		);
+	});
+
+	it('does not appear right after the asker turns a second factor off', async () => {
+		const view = renderNag(
+			asker({ twoFactorAuth: { isActive: true, isEnabled: true } })
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		view.rerender(
+			<UserDataContext.Provider value={asker()}>
+				<TwoFactorNag />
+			</UserDataContext.Provider>
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
+	it('still closes on "Später" when the browser refuses to store it', async () => {
+		const view = renderNag();
+		await waitFor(() => expect(shownHeadline()).toBeDefined());
+		const props = overlayMock.mock.lastCall?.[0] as OverlayProps;
+		const setItem = vi
+			.spyOn(Storage.prototype, 'setItem')
+			.mockImplementation(() => {
+				throw new DOMException('full', 'QuotaExceededError');
+			});
+		overlayMock.mockClear();
+
+		expect(() => act(() => props.handleOverlay('CLOSE'))).not.toThrow();
+		// A later refresh of the user data must not bring it back.
+		view.rerender(
+			<UserDataContext.Provider value={asker()}>
+				<TwoFactorNag />
+			</UserDataContext.Provider>
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		setItem.mockRestore();
+		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['no conversation yet', { sessions: [] }],
+		[
+			'only an unsent registration enquiry',
+			{ sessions: [{ session: { id: 7, status: 0 } }] }
+		]
+	])('does not recommend 2FA to an asker with %s', async (_label, list) => {
+		stableMocks.askerSessions.mockResolvedValue(list);
+		renderNag();
+
+		await settle();
+		expect(overlayMock).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -148,34 +246,36 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 			asker({ twoFactorAuth: { isActive: false, isEnabled: false } })
 		]
 	])('does not recommend 2FA to %s', async (_label, value) => {
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
 		renderNag(value);
 
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(overlayMock).not.toHaveBeenCalled();
 	});
 
-	it('is gone for the rest of the browser session after "Später"', async () => {
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
-		const view = renderNag();
+	it('remembers "Später" per account for the rest of the browser session', async () => {
+		const first = renderNag();
 		await waitFor(() => expect(shownHeadline()).toBeDefined());
-
 		act(() =>
 			(overlayMock.mock.lastCall?.[0] as OverlayProps).handleOverlay(
 				'CLOSE'
 			)
 		);
-		view.unmount();
-		overlayMock.mockClear();
-		renderNag();
+		first.unmount();
 
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		overlayMock.mockClear();
+		const again = renderNag();
+		await settle();
 		expect(overlayMock).not.toHaveBeenCalled();
-		expect(stableMocks.openTwoFactorSettings).not.toHaveBeenCalled();
+		again.unmount();
+
+		// Another account in the same browser session still gets it.
+		renderNag(asker({ userId: 'asker-b' }));
+		await waitFor(() =>
+			expect(shownHeadline()).toBe('twoFactorAuth.nag.title')
+		);
 	});
 
-	it('opens the 2FA settings from the primary button', async () => {
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
+	it('opens 2FA setup followed by the recovery-key step', async () => {
 		renderNag();
 		await waitFor(() => expect(shownHeadline()).toBeDefined());
 
@@ -185,8 +285,6 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 			)
 		);
 
-		// Same follow-on as the asker's own "Zugang schützen": after 2FA the
-		// recovery-key step (BackupKeyAfterTwoFactorDialog) opens.
 		expect(stableMocks.openTwoFactorSettings).toHaveBeenCalledWith({
 			showBackupKey: true
 		});
@@ -194,19 +292,14 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 
 	it('stays silent when the dev-toolbar 2FA dialog switch is off', async () => {
 		stableMocks.getDevToolbarOption.mockReturnValue('0');
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
 		renderNag();
 
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await settle();
 		expect(overlayMock).not.toHaveBeenCalled();
 	});
 
 	it('never shows the counsellor deadline to an advice seeker', async () => {
 		renderNag();
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(overlayMock).not.toHaveBeenCalled();
-
-		act(() => markEnquiryFinalized(stableMocks.matrixUserId, 42));
 
 		await waitFor(() =>
 			expect(shownHeadline()).toBe('twoFactorAuth.nag.title')
