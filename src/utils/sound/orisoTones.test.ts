@@ -131,6 +131,15 @@ describe('ORISO tones', () => {
 		expect(heard[2].start).toBeGreaterThan(heard[1].start);
 	});
 
+	it('"urgent" sounds once, with no repeated phrase (Frank, 10 Dec 2026)', () => {
+		const { heard } = listen();
+
+		playOrisoTone('urgent');
+
+		const pitches = heard.map((note) => Math.round(note.frequency));
+		expect(new Set(pitches).size).toBe(pitches.length);
+	});
+
 	it.each(ALL)('"%s" sounds soft, never like an alarm', (tone) => {
 		const { heard } = listen();
 

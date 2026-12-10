@@ -47,6 +47,7 @@ const E5 = 659.25;
 const G5 = 783.99;
 const GS5 = 830.61;
 const A5 = 880;
+const B5 = 987.77;
 const C6 = 1046.5;
 
 export const ORISO_TONES = {
@@ -54,12 +55,14 @@ export const ORISO_TONES = {
 	question: [note(A4, 0, 0.22, 0.16), note(E5, 0.2, 0.42, 0.16)],
 	/** Something changed; have a look. A rising major third. */
 	notice: [note(E5, 0, 0.24, 0.2), note(GS5, 0.2, 0.4, 0.2)],
-	/** Time is running out. The notice twice, a little brighter, no harshness. */
+	/**
+	 * Time is running out. The notice carried one step higher, played once
+	 * (Frank, 10 Dec 2026): a little brighter, no repetition, no harshness.
+	 */
 	urgent: [
 		note(E5, 0, 0.2, 0.24),
-		note(GS5, 0.18, 0.3, 0.24),
-		note(E5, 0.6, 0.2, 0.24),
-		note(GS5, 0.78, 0.42, 0.24)
+		note(GS5, 0.18, 0.22, 0.24),
+		note(B5, 0.36, 0.5, 0.24)
 	],
 	/** Someone is here for you. Three notes up, a friendly "here we go". */
 	ready: [
