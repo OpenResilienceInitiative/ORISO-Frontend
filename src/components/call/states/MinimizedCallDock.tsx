@@ -156,13 +156,16 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 				data-speaking={isSpeaking ? 'true' : undefined}
 				data-dragging={move.held ? 'true' : undefined}
 				data-tour-target={tourTarget}
-				data-placed={move.position ? 'true' : undefined}
+				data-placed={move.placement ? 'true' : undefined}
+				data-edge={move.placement?.edge}
+				// SAFETY: React's CSSProperties has no index for custom
+				// properties; the object holds only the two --dock-* values.
 				style={
-					move.position
-						? {
-								left: `${move.position.x}px`,
-								top: `${move.position.y}px`
-							}
+					move.placement
+						? ({
+								'--dock-inset': `${move.placement.inset}px`,
+								'--dock-y': `${move.placement.y}px`
+							} as React.CSSProperties)
 						: undefined
 				}
 			>

@@ -10,6 +10,7 @@
  * harness server.
  */
 import * as React from 'react';
+import { isCallProofPage } from '../src/components/designTokens/callHarnessPage';
 
 export const callHarnessBase = (
 	(import.meta.env.STORYBOOK_CALL_HARNESS_URL as string | undefined) ||
@@ -30,7 +31,7 @@ export const useHarnessPresent = (page: string): boolean | null => {
 		let live = true;
 		fetch(`${callHarnessBase}/harness/${page}.html`)
 			.then(async (res) =>
-				res.ok ? (await res.text()).includes('visual proof') : false
+				res.ok ? isCallProofPage(await res.text()) : false
 			)
 			.catch(() => false)
 			.then((ok) => live && setPresent(ok));

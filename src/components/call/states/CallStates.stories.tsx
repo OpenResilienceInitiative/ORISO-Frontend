@@ -6,6 +6,7 @@ import { avatarFileOfId } from '../../../utils/avatarChoice';
 import { ALL_ANIMAL_FILES } from '../../../utils/anonName/engine';
 import { IncomingCallCard } from './IncomingCallCard';
 import { MinimizedCallDock } from './MinimizedCallDock';
+import { DOCK_STORAGE_KEY } from './dockPosition';
 
 /**
  * Design proposal (FE#1904): the incoming call and the minimized running
@@ -540,7 +541,8 @@ const PHONE_390 = { viewport: { value: 'phone390', isRotated: false } };
 /** Each story starts from the stylesheet's corner, not a kept place. */
 const freshDockPlace = () => {
 	try {
-		window.sessionStorage.clear();
+		// Only the dock's own entry: other stories keep theirs.
+		window.sessionStorage.removeItem(DOCK_STORAGE_KEY);
 	} catch {
 		// Nothing kept, nothing to clear.
 	}
@@ -672,6 +674,15 @@ export const MinimizedMovedPhone390: Story = {
 		expect(after.left).toBe(12);
 		expect(after.right).toBe(window.innerWidth - 12);
 		expect(Math.round(after.top)).toBe(Math.round(before.top - 240));
+		// Dragged far down it stops where it rested: never over the
+		// navigation at the bottom.
+		await dragGrip(grip, 0, 600);
+		await waitFor(() =>
+			expect(dockOf().getAttribute('data-dragging')).toBeNull()
+		);
+		expect(Math.round(dockOf().getBoundingClientRect().bottom)).toBe(
+			Math.round(before.bottom)
+		);
 	}
 };
 

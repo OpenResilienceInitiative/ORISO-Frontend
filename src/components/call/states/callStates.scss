@@ -422,10 +422,14 @@
 }
 
 .minimized-call-dock {
+	/* Where the resting dock ends above the screen's bottom; a moved dock
+	   goes no lower (#2908). */
+	--call-dock-rest-bottom: calc(var(--call-dock-bottom-offset) + 12px);
+
 	position: fixed;
 	z-index: var(--call-surface-z);
 	right: 24px;
-	bottom: calc(var(--call-dock-bottom-offset) + 12px);
+	bottom: var(--call-dock-rest-bottom);
 	width: 392px;
 	box-sizing: border-box;
 	height: 64px;
@@ -440,10 +444,28 @@
 	gap: 4px;
 	animation: call-dock-enter 250ms cubic-bezier(0.2, 0, 0, 1);
 
-	/* Moved (#2908): the inline left/top place it instead of the corner. */
+	/*
+	 * Moved (#2908): counted from the nearer side edge, so a wider window
+	 * keeps it at that edge. Never lower than the resting dock (above the
+	 * phone's navigation and the home indicator), never into the notch.
+	 */
 	&[data-placed='true'] {
-		right: auto;
 		bottom: auto;
+		top: clamp(
+			calc(env(safe-area-inset-top, 0px) + 12px),
+			var(--dock-y),
+			calc(100dvh - 64px - var(--call-dock-rest-bottom))
+		);
+	}
+
+	&[data-placed='true'][data-edge='left'] {
+		left: var(--dock-inset);
+		right: auto;
+	}
+
+	&[data-placed='true'][data-edge='right'] {
+		right: var(--dock-inset);
+		left: auto;
 	}
 
 	/* Held (pointer or keyboard move mode): the handle contract's 2px ring
@@ -585,6 +607,7 @@
 		line-height: 16px;
 		color: var(--m3-on-surface-variant, #444748);
 		font-variant-numeric: tabular-nums;
+
 		/* The time stays in one piece ("12:04", never "12:0 / 4"). */
 		white-space: nowrap;
 
@@ -643,14 +666,16 @@
 	}
 
 	@media (max-width: 599px) {
+		--call-dock-rest-bottom: var(--call-dock-bottom-offset);
+
 		left: 12px;
 		right: 12px;
-		bottom: var(--call-dock-bottom-offset);
 		width: auto;
 		padding: 0 8px 0 0;
 
 		/* Moved on a phone: still the full width, only higher or lower. */
-		&[data-placed='true'] {
+		&[data-placed='true'][data-edge] {
+			left: 12px;
 			right: 12px;
 		}
 	}
