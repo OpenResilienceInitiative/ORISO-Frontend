@@ -25,6 +25,7 @@ import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { useReopenArchivedAfterSend } from './useReopenArchivedAfterSend';
 import { deriveSendButtonState } from './inputField/sendButtonState';
 import { DragHandle } from './inputField/DragHandle';
 import { scrollTimelineToNewest } from './scrollToNewest';
@@ -1625,6 +1626,14 @@ export const MessageSubmitInterfaceComponent = ({
 		]
 	);
 
+	// #2345: after a new message reached the client room, re-open the case
+	// if this tab missed that the other side archived it.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		allowDearchive,
+		toSideRoom:
+			Boolean(targetRoomId) || teamDiscussion || Boolean(isSupervisor)
+	});
+
 	const handleMessageSendSuccess = useCallback(
 		(preserveComposer = false) => {
 			reloadSessionAfterSendIfNeeded(
@@ -1931,6 +1940,15 @@ export const MessageSubmitInterfaceComponent = ({
 					teamDiscussion,
 					sentFeedbackMailIntent
 				)
+					.then(() => {
+						// The message is in the room now, whatever the key
+						// step below does (#2345).
+						reopenIfArchivedAfterSend(
+							isAside ||
+								(matrixRoomId || null) !==
+									(clientRoomId || null)
+						);
+					})
 					.then(() => encryptRoom(setE2EEState))
 					.then(() => {
 						onSendButton && onSendButton();
@@ -1991,6 +2009,9 @@ export const MessageSubmitInterfaceComponent = ({
 			} else {
 				// Matrix file upload already sent the message
 				onSendButton && onSendButton();
+				reopenIfArchivedAfterSend(
+					isAside || (matrixRoomId || null) !== (clientRoomId || null)
+				);
 				if (leftChatDuringSend && !preserveComposerOnSuccess) {
 					void retireDraftScope(draftScope);
 				}
@@ -2008,6 +2029,7 @@ export const MessageSubmitInterfaceComponent = ({
 			hasMessageContent,
 			handleAttachmentSendFailure,
 			handleMessageSendSuccess,
+			reopenIfArchivedAfterSend,
 			markAttachmentSending,
 			isSupervisor,
 			matrixClientService,
