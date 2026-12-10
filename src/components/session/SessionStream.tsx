@@ -63,7 +63,11 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { prepareConsultantDataForSelect } from '../sessionAssign/sessionAssignHelper';
-import { messageEventEmitter } from '../../services/messageEventEmitter';
+import {
+	isFeedEvent,
+	messageEventEmitter,
+	type MessageEventData
+} from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { getModality, Modality } from './getModality';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -428,6 +432,15 @@ export const SessionStream = ({
 	);
 	const isMatrixSession = resolvedChatSession.isMatrixSession;
 	const matrixRoomId = resolvedChatSession.matrixRoomId || '';
+	// The Matrix rooms this stream reads: the chat and, for members, its
+	// supervision and team rooms.
+	const streamRoomIds = useMemo(
+		() =>
+			[matrixRoomId, supervisionRoomId, teamRoomId].filter(
+				Boolean
+			) as string[],
+		[matrixRoomId, supervisionRoomId, teamRoomId]
+	);
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
@@ -1006,11 +1019,7 @@ export const SessionStream = ({
 
 		// ADR-008: listen on the client room AND (for members) the supervision
 		// side room, so newly-sent asides appear live for authorized viewers.
-		const watchedRoomIds = [
-			clientRoomId,
-			supervisionRoomId,
-			teamRoomId
-		].filter(Boolean) as string[];
+		const watchedRoomIds = streamRoomIds;
 		const initialHydrationKey = `${matrixClientGeneration}:${watchedRoomIds.join('|')}`;
 
 		let retryTimer: number | null = null;
@@ -1228,8 +1237,7 @@ export const SessionStream = ({
 		// also re-attaches listeners when token refresh replaces the SDK client.
 	}, [
 		resolvedChatSession,
-		supervisionRoomId,
-		teamRoomId,
+		streamRoomIds,
 		fetchSessionMessages,
 		matrixRoomId,
 		matrixClientService,
@@ -1482,26 +1490,52 @@ export const SessionStream = ({
 	]);
 
 	useEffect(() => {
-		const handleLiveMessageEvent = ({
+		// Which events reload this stream's Matrix room timeline.
+		const isForThisStream = ({
 			roomId,
-			sessionId
-		}: {
-			roomId?: string;
-			sessionId?: number;
-		}) => {
+			sessionId,
+			changedSessionId,
+			refreshMatrixRoomIds,
+			...event
+		}: MessageEventData): boolean => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
 				: activeSession.item?.matrixRoomId || '';
 			const activeRid = activeSession.rid || '';
 			const activeSessionId = activeSession.item?.id;
+			const isActiveSession = (id?: number) =>
+				Boolean(
+					id &&
+						activeSessionId &&
+						Number(id) === Number(activeSessionId)
+				);
 
-			const belongsToActiveSession =
-				(roomId &&
-					(roomId === activeMatrixRoomId || roomId === activeRid)) ||
-				(sessionId &&
-					activeSessionId &&
-					Number(sessionId) === Number(activeSessionId)) ||
-				(!roomId && !sessionId);
+			// #2862: a deferred refresh names the rooms that received messages.
+			if (refreshMatrixRoomIds) {
+				return refreshMatrixRoomIds.some((id) =>
+					streamRoomIds.includes(id)
+				);
+			}
+			// #2916: the feed changes for every conversation; it reloads this
+			// stream only when it names this session.
+			if (isFeedEvent(event)) {
+				return isActiveSession(changedSessionId);
+			}
+			if (roomId || sessionId) {
+				return Boolean(
+					(roomId &&
+						(roomId === activeMatrixRoomId ||
+							roomId === activeRid)) ||
+						isActiveSession(sessionId)
+				);
+			}
+			// Room-less refreshes from this app (accepting, rejecting, a case
+			// handover) still reload the open chat.
+			return true;
+		};
+
+		const handleLiveMessageEvent = (event: MessageEventData) => {
+			const belongsToActiveSession = isForThisStream(event);
 
 			if (!belongsToActiveSession) {
 				return;
@@ -1520,6 +1554,7 @@ export const SessionStream = ({
 		activeSession.rid,
 		activeSession.item?.id,
 		activeSession.item?.matrixRoomId,
+		streamRoomIds,
 		fetchSessionMessages
 	]);
 

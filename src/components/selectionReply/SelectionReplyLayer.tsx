@@ -76,7 +76,11 @@ export interface SelectionReplyLayerProps {
 	onAddToComposer: (answer: SelectionAnswer) => void;
 	/** Cmd/Ctrl + Enter or the send button: send the answer now. */
 	onSendNow: (answer: SelectionAnswer) => void;
-	/** Last toolbar option: open a thread on the marked passage. */
+	/**
+	 * Last toolbar option: open a thread on the marked passage. A thread
+	 * reply is written in this chat, so it is only offered together with
+	 * `canReplyHere` (FE#2321).
+	 */
 	onStartThread?: (passage: MarkedPassage) => void;
 	/**
 	 * FE#2494 *7: "In Supervision antworten" / "Im Team-Chat antworten".
@@ -169,7 +173,7 @@ export const SelectionReplyLayer = ({
 	authorFor,
 	onAddToComposer,
 	onSendNow,
-	onStartThread,
+	onStartThread: startThreadHandler,
 	onReplyInSideRoom,
 	collectedCount,
 	voiceInToolbar = true,
@@ -190,6 +194,9 @@ export const SelectionReplyLayer = ({
 	initialTarget = null,
 	initialBlurTarget = null
 }: SelectionReplyLayerProps) => {
+	// FE#2321: no right to write here (supervisor, read-only viewer) means
+	// no thread either; only side-room entries stay (FE#2494 *7).
+	const startThreadIfAllowed = canReplyHere ? startThreadHandler : undefined;
 	const layerRef = useRef<HTMLDivElement | null>(null);
 	const toolbarRef = useRef<HTMLDivElement | null>(null);
 	const handleRef = useRef<HTMLButtonElement | null>(null);
@@ -798,8 +805,8 @@ export const SelectionReplyLayer = ({
 	};
 
 	const startThread = () => {
-		if (active && onStartThread) {
-			onStartThread(active.passage);
+		if (active && startThreadIfAllowed) {
+			startThreadIfAllowed(active.passage);
 			window.getSelection()?.removeAllRanges();
 			reset();
 		}
@@ -892,7 +899,7 @@ export const SelectionReplyLayer = ({
 					dataCy="selection-reply-team"
 				/>
 			)}
-			{onStartThread && (
+			{startThreadIfAllowed && (
 				<ToolbarAction
 					withLabel
 					label={translate('message.selectionReply.startThread')}
@@ -976,7 +983,7 @@ export const SelectionReplyLayer = ({
 						)
 					}}
 					showVoice={Boolean(recorder) && voiceInToolbar}
-					showThread={Boolean(onStartThread)}
+					showThread={Boolean(startThreadIfAllowed)}
 					onReplyInSupervision={
 						onReplyInSideRoom?.supervision
 							? () => replyInSideRoom('supervision')

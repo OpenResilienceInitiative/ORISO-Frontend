@@ -305,6 +305,7 @@ import {
 import { AddonSessionPanel } from '../../addons/AddonSessionPanel';
 import {
 	canRenderClientComposer,
+	canWriteInThread,
 	shouldHideHeaderBackOnPhone
 } from './clientComposerPolicy';
 import {
@@ -3672,10 +3673,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// send the collected answers as one message. Only where this person can
 	// write in the conversation: never for supervisors or a read-only
 	// co-access view.
+	// FE#2321: starting or answering a thread is writing in this chat.
+	const canWriteThreads = canWriteInThread({
+		isSupervisor: isSupervisorView,
+		isReadOnlyViewer,
+		isRejectedSession
+	});
 	const canReplyToPassages =
-		!isRejectedSession &&
-		!isReadOnlyViewer &&
-		!isSupervisorView &&
+		canWriteThreads &&
 		canRenderClientComposer({
 			canWriteMessage,
 			isSupervisor: isSupervisorView,
@@ -4439,6 +4444,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
+										canReplyInThread={canWriteThreads}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
 											isRejectedSession ||
@@ -5292,8 +5298,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					!isRejectedSession &&
-					!isReadOnlyViewer &&
+					canWriteThreads &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}

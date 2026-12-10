@@ -361,6 +361,11 @@ interface MessageItemComponentProps extends MessageItem {
 		lastReplyText: string;
 	};
 	onOpenThread?: (opener?: HTMLElement) => void;
+	/**
+	 * FE#2321: false for a supervisor or read-only viewer. They may still
+	 * open an existing thread to read it, but get no "Reply in thread".
+	 */
+	canReplyInThread?: boolean;
 	/** Relations foundation (#435): this message replies to that event. */
 	replyToEventId?: string | null;
 	/** Resolved quote of the replied-to message (author + text), if known. */
@@ -446,6 +451,7 @@ export const MessageItemComponent = ({
 	forceShow = false,
 	threadSummary,
 	onOpenThread,
+	canReplyInThread = true,
 	replyToEventId,
 	threadRootEventId,
 	isEdited,
@@ -1630,7 +1636,7 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			...(!inPreview || onOpenThread
+			...((!inPreview || onOpenThread) && canReplyInThread
 				? [
 						{
 							key: 'reply-thread',
@@ -1682,7 +1688,8 @@ export const MessageItemComponent = ({
 			onEditDirect,
 			canDeleteMessage,
 			inPreview,
-			onOpenThread
+			onOpenThread,
+			canReplyInThread
 		]
 	);
 
