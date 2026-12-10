@@ -12,8 +12,15 @@ import {
 	RustKeysQueryCrypto,
 	submitRustKeysQuery
 } from './matrixRustKeysQuery';
-import { retryRoomDecryptionFailures } from './matrixDecryptionRetry';
-import { isUndecryptedRoomEvent } from '../utils/matrixDecryptionFailure';
+import {
+	collectLoadedRoomEvents,
+	retryRoomDecryptionFailures
+} from './matrixDecryptionRetry';
+import {
+	failedSessionKeys,
+	isSettledDecryptionFailure,
+	isUndecryptedRoomEvent
+} from '../utils/matrixDecryptionFailure';
 
 /**
  * A user whose identity changed since first seen and was not verified again —
@@ -65,6 +72,14 @@ const MAX_DECIDED_REQUESTS = 100;
 const AUTOMATIC_REQUEST_GAP_MS = 2_000;
 /** Stands for "some event in this room" when the caller names no session. */
 const ANY_FAILURE = 'unknown';
+/**
+ * A room that was already asked waits this long before it asks every device
+ * again, and then asks only about sessions that are still unreadable (#2858).
+ * While the other side writes, a new Megolm session's first event is
+ * unreadable until its key arrives on the normal room-key path, usually
+ * within a sync or two.
+ */
+const FOLLOW_UP_SETTLE_MS = 10_000;
 
 export const MATRIX_HISTORY_KEYS_IMPORTED_EVENT =
 	'oriso:matrix-history-keys-imported';
@@ -145,6 +160,12 @@ type AutomaticRequest = {
 	sessions: Set<string>;
 	/** Only devices that appeared after the room was asked (#2769 recovery). */
 	onlyNewDevices: boolean;
+	/**
+	 * A full request for a room that already had one. It waits until
+	 * `notBefore` and then asks only about sessions still unreadable (#2858).
+	 */
+	followUp: boolean;
+	notBefore: number;
 	settle: (sent: boolean) => void;
 };
 
@@ -647,7 +668,13 @@ export class MatrixRoomHistoryKeyTransfer {
 		const fresh = sessions.filter((session) => !covered.has(session));
 		if (fresh.length > 0) {
 			const covering = this.roomRequestCovering(roomId);
-			if (!covering) return this.enqueueAutomatic(roomId, fresh, false);
+			if (!covering)
+				return this.enqueueAutomatic(
+					roomId,
+					fresh,
+					false,
+					(this.askedRooms.get(roomId)?.fullRequestAt || 0) > 0
+				);
 			fresh.forEach((session) => covering.sessions.add(session));
 			emitDiagnostic(
 				covering.inFlight
@@ -750,7 +777,8 @@ export class MatrixRoomHistoryKeyTransfer {
 	private enqueueAutomatic(
 		roomId: string,
 		sessions: Iterable<string>,
-		onlyNewDevices: boolean
+		onlyNewDevices: boolean,
+		followUp = false
 	): Promise<boolean> {
 		const waiting = this.automaticQueue.find(
 			(entry) =>
@@ -770,6 +798,8 @@ export class MatrixRoomHistoryKeyTransfer {
 				roomId,
 				sessions: new Set(sessions),
 				onlyNewDevices,
+				followUp,
+				notBefore: followUp ? Date.now() + FOLLOW_UP_SETTLE_MS : 0,
 				settle
 			});
 			this.wakeAutomaticWorker?.();
@@ -781,6 +811,33 @@ export class MatrixRoomHistoryKeyTransfer {
 		});
 	}
 
+	/**
+	 * The sessions among `sessions` that the room's loaded events still fail
+	 * to decrypt, now that the SDK has finished with them. An event that is
+	 * still being decrypted does not count (#2858). `null` when the room is
+	 * not loaded, so nothing can be checked.
+	 */
+	private stillUnreadable(
+		client: MatrixClient,
+		roomId: string,
+		sessions: Set<string>
+	): Set<string> | null {
+		const room = client.getRoom?.(roomId);
+		if (!room) return null;
+		const failing = new Set(
+			failedSessionKeys(
+				collectLoadedRoomEvents(room).filter(isSettledDecryptionFailure)
+			)
+		);
+		return new Set(
+			Array.from(sessions).filter((session) =>
+				session === ANY_FAILURE
+					? failing.size > 0
+					: failing.has(session)
+			)
+		);
+	}
+
 	/** Sends queued automatic requests one room at a time. */
 	private async drainAutomaticQueue(client: MatrixClient): Promise<void> {
 		const gapMs = this.options.automaticGapMs ?? AUTOMATIC_REQUEST_GAP_MS;
@@ -789,6 +846,7 @@ export class MatrixRoomHistoryKeyTransfer {
 		const readyAt = (entry: AutomaticRequest) =>
 			Math.max(
 				this.lastAutomaticRunAt + gapMs,
+				entry.notBefore,
 				entry.onlyNewDevices
 					? 0
 					: (this.lastRequestAt.get(entry.roomId) || 0) +
@@ -815,6 +873,21 @@ export class MatrixRoomHistoryKeyTransfer {
 					this.automaticQueue.indexOf(next),
 					1
 				);
+				if (next.followUp) {
+					const unreadable = this.stillUnreadable(
+						client,
+						next.roomId,
+						next.sessions
+					);
+					if (unreadable && unreadable.size === 0) {
+						// Every key arrived meanwhile. Nothing is recorded, so
+						// a session that fails for good is asked about later.
+						emitDiagnostic('request-settled');
+						next.settle(false);
+						continue;
+					}
+					if (unreadable) next.sessions = unreadable;
+				}
 				this.automaticInFlight.set(next.roomId, next);
 				this.lastAutomaticRunAt = Date.now();
 				let sent = false;
