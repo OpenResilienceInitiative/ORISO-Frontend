@@ -9429,7 +9429,15 @@
 			},
 			"createCircle": "Create conversation circle"
 		},
-		"appointmentChanged": "Appointment changed"
+		"appointmentChanged": "Appointment changed",
+		"retention": {
+			"notice": "Older appointments are deleted for data protection reasons."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Last appointment on {{date}}",
+			"count_one": "{{count}} appointment",
+			"count_other": "{{count}} appointments"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Guest account",

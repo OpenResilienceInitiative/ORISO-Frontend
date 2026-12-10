@@ -3832,6 +3832,26 @@ $cal-new-pill-hover: #4b4f51;
 	color: var(--m3-on-error-container, #410002);
 }
 
+// ADR-042 §5: days before the retention period, said as information.
+.calendarPage__banner--info {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 12px;
+	background: var(--m3-surface-container-high, #ece7e6);
+	color: var(--m3-on-surface, #1d1b1b);
+
+	svg {
+		flex: none;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	// The text wraps beside the glyph, never below it.
+	> span {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+}
+
 .calendarPage__retry {
 	height: 40px;
 	padding: 0 24px;

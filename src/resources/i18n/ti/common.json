@@ -9481,7 +9481,15 @@
 			},
 			"createCircle": "ክቢ ዝርርብ ፍጠር"
 		},
-		"appointmentChanged": "ቆጸራ ተቐይሩ"
+		"appointmentChanged": "ቆጸራ ተቐይሩ",
+		"retention": {
+			"notice": "ዝኣረጉ ቆጸራታት ንምክልኻል ሓበሬታ ይድምሰሱ።"
+		},
+		"appointmentHistory": {
+			"lastAppointment": "ናይ መወዳእታ ቆጸራ {{date}}",
+			"count_one": "{{count}} ቆጸራ",
+			"count_other": "{{count}} ቆጸራታት"
+		}
 	},
 	"guestAccountMode": {
 		"label": "ናይ ጋሻ ሕሳብ",

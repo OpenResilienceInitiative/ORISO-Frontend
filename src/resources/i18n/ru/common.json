@@ -9553,7 +9553,17 @@
 			},
 			"createCircle": "Создать круг общения"
 		},
-		"appointmentChanged": "Встреча изменена"
+		"appointmentChanged": "Встреча изменена",
+		"retention": {
+			"notice": "Более старые встречи удаляются в целях защиты данных."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Последняя встреча {{date}}",
+			"count_one": "{{count}} встреча",
+			"count_few": "{{count}} встречи",
+			"count_many": "{{count}} встреч",
+			"count_other": "{{count}} встречи"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Гостевая учётная запись",

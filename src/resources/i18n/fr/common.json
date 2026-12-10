@@ -9514,7 +9514,16 @@
 			},
 			"createCircle": "Créer un cercle de parole"
 		},
-		"appointmentChanged": "Rendez-vous modifié"
+		"appointmentChanged": "Rendez-vous modifié",
+		"retention": {
+			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Dernier rendez-vous le {{date}}",
+			"count_one": "{{count}} rendez-vous",
+			"count_many": "{{count}} rendez-vous",
+			"count_other": "{{count}} rendez-vous"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

@@ -132,7 +132,12 @@ vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomsByRoomIds: async () => ({ sessions: [] })
 }));
 vi.mock('../../api/apiSessionAppointments', () => ({
-	apiGetSessionAppointments: async () => []
+	apiGetSessionAppointments: async () => [],
+	// ADR-042 §5: no history summary in these conversations.
+	apiGetSessionAppointmentSummary: async () => ({
+		lastAppointmentDate: null,
+		appointmentCount: 0
+	})
 }));
 // FE#2494: the supervisor's appointment pennant reads the own calendar.
 vi.mock('../../api/apiCalendar', async (original) => ({

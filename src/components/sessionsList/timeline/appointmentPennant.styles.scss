@@ -181,8 +181,18 @@
 			min-width: auto;
 		}
 
-		> .sessionInfo__metaInfo__content:not(.topicTag) {
+		> .sessionInfo__metaInfo__content:not(
+				.topicTag,
+				.sessionInfo__metaInfo__content--history
+			) {
 			display: none;
+		}
+
+		// ADR-042 §5: the appointment history stays (its wrapping is the
+		// global rule below); the pennant keeps its date.
+		&:has(.sessionInfo__metaInfo__content--history)
+			> .roomAppointmentPennants {
+			flex-shrink: 0;
 		}
 	}
 
@@ -240,7 +250,10 @@
 // Two kinds of appointment: the centre and postcode step aside entirely
 // (they show in the conversation's details too).
 .sessionInfo__metaInfo:has(.appointmentPennant + .appointmentPennant)
-	> .sessionInfo__metaInfo__content:not(.topicTag) {
+	> .sessionInfo__metaInfo__content:not(
+		.topicTag,
+		.sessionInfo__metaInfo__content--history
+	) {
 	display: none;
 }
 
@@ -285,4 +298,16 @@ html[data-oriso-personal-scheme='dark'] .appointmentPennant {
 	.roomHandoverPennant
 	.appointmentPennant__label {
 	display: none;
+}
+
+// ADR-042 §5: on every width the appointment history wraps instead of being
+// cut with an ellipsis, so the date and the count both stay readable.
+.sessionInfo
+	.sessionInfo__metaInfo
+	> .sessionInfo__metaInfo__content.sessionInfo__metaInfo__content--history {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
 }
