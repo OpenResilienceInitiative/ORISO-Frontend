@@ -442,7 +442,10 @@ if (typeof window !== 'undefined')
 		const userId = event.key.slice(PENDING_KEY_PREFIX.length);
 		// This tab's own newer save is still being written: it overwrites the
 		// other tab's value (and drops a replaced migration seal key) itself.
-		if (unsaved.has(userId)) return;
+		// A deletion from another tab (key confirmed, expired, signed out,
+		// account deleted) cancels it: removing a key always wins over saving.
+		if (event.newValue && unsaved.has(userId)) return;
+		unsaved.delete(userId);
 		cache.delete(userId);
 		bump(userId);
 		if (event.newValue) void loadPendingRecoveryKey(userId);

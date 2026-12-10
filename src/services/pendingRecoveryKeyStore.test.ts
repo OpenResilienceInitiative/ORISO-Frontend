@@ -258,6 +258,21 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 			expect(localStorage.getItem(storageKey)).toBe(newerEnvelope);
 		});
 
+		it('cancels a pending save when another tab deletes the entry', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			// Another tab confirms the key, signs out or deletes the account.
+			window.dispatchEvent(
+				new StorageEvent('storage', {
+					key: `oriso.pendingRecoveryKey.${USER}`,
+					newValue: null
+				})
+			);
+			await pendingRecoveryKeyPersisted();
+
+			expect(getPendingRecoveryKey(USER)).toBeNull();
+			expect(stored()).toHaveLength(0);
+		});
+
 		it('drops the migration seal key when the entry is cleared', async () => {
 			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
 			await sealLegacyParkedRecoveryKeys();
