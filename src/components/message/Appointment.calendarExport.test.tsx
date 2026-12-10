@@ -33,7 +33,10 @@ const SYNTHETIC = {
 	location: 'Zzsecretlocation Hauptstrasse 5'
 };
 
-const exportAppointment = (overrides: Record<string, unknown> = {}) => {
+const exportAppointment = (
+	overrides: Record<string, unknown> = {},
+	messageId?: string
+) => {
 	render(
 		<Appointment
 			data={JSON.stringify({
@@ -45,6 +48,7 @@ const exportAppointment = (overrides: Record<string, unknown> = {}) => {
 				...overrides
 			})}
 			messageType={ALIAS_MESSAGE_TYPES.APPOINTMENT_SET}
+			messageId={messageId}
 		/>
 	);
 	fireEvent.click(
@@ -103,6 +107,20 @@ describe('Appointment calendar export', () => {
 
 		expect(first).toBeTruthy();
 		expect(second).toBe(first);
+	});
+
+	it('keeps two messages at the same time apart by their message id', () => {
+		const uid = (messageId: string) => {
+			cleanup();
+			download.mockClear();
+			return exportAppointment({}, messageId).ics.match(
+				/^UID:(.+)\r$/m
+			)?.[1];
+		};
+
+		expect(uid('$one:matrix.test')).toBe(uid('$one:matrix.test'));
+		expect(uid('$one:matrix.test')).not.toBe(uid('$two:matrix.test'));
+		expect(uid('$one:matrix.test')).not.toContain('Zzsecret');
 	});
 
 	it('stays neutral without a note', () => {

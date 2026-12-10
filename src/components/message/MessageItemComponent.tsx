@@ -2355,6 +2355,7 @@ export const MessageItemComponent = ({
 					<Appointment
 						data={alias.content}
 						messageType={alias.messageType}
+						messageId={_id}
 					/>
 				);
 			case isVideoCallMessage && !videoCallMessage?.eventType:

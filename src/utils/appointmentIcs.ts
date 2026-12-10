@@ -161,7 +161,11 @@ export const buildAppointmentIcs = (input: AppointmentIcsInput): string => {
 		lines.push(`LOCATION:${escapeText(input.location)}`);
 	}
 	if (input.url) {
-		// A URI value, not TEXT: no escaping (RFC 5545 §3.8.4.6).
+		// A URI value, not TEXT: no escaping (RFC 5545 §3.8.4.6). A line
+		// break would start a property of its own, so it is refused.
+		if (/[\r\n]/.test(input.url)) {
+			throw new Error('buildAppointmentIcs: url must be a single line');
+		}
 		lines.push(`URL:${input.url}`);
 	}
 
@@ -206,6 +210,14 @@ export const buildNeutralAppointmentIcs = ({
 		title: NEUTRAL_CALENDAR_SUMMARY,
 		url: appUrl ? neutralCalendarUrl(appUrl) : undefined
 	});
+
+/**
+ * A stable uid for the appointment of one chat message: re-exporting the same
+ * card updates the same event, and two appointments at the same time stay
+ * two. Only the message id goes in, never anything from its content.
+ */
+export const appointmentMessageUid = (messageId: string): string =>
+	`appointment-${messageId.replace(/[^A-Za-z0-9._-]/g, '-')}@${uidDomain()}`;
 
 /**
  * The file's name: the neutral title and the day in the viewer's own

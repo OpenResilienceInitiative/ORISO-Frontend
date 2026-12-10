@@ -163,11 +163,21 @@ export const CalendarExportIsNeutral: Story = {
 		const click = HTMLAnchorElement.prototype.click;
 		delete exported.name;
 		delete exported.ics;
-		URL.createObjectURL = (blob: Blob | MediaSource) => {
-			exported.ics = (blob as Blob).text();
+		// Only the calendar file is caught; anything else goes through.
+		URL.createObjectURL = (object: Blob | MediaSource) => {
+			if (
+				!(object instanceof Blob) ||
+				!object.type.includes('calendar')
+			) {
+				return createObjectURL(object);
+			}
+			exported.ics = object.text();
 			return 'blob:calendar-export';
 		};
 		HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+			if (this.href !== 'blob:calendar-export') {
+				return click.call(this);
+			}
 			exported.name = this.download;
 		};
 		return () => {

@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import { describe, it, expect } from 'vite-plus/test';
 import {
+	appointmentMessageUid,
 	buildAppointmentIcs,
 	buildNeutralAppointmentIcs,
 	neutralAppointmentIcsFilename
@@ -294,5 +295,30 @@ describe('neutralAppointmentIcsFilename (#2351)', () => {
 		expect(neutralAppointmentIcsFilename(start)).toBe(
 			'ORISO-Termin-2026-08-12'
 		);
+	});
+});
+
+describe('appointmentMessageUid (#2351)', () => {
+	it('keeps two messages apart and one message stable', () => {
+		expect(appointmentMessageUid('$a1:matrix.test')).toBe(
+			appointmentMessageUid('$a1:matrix.test')
+		);
+		expect(appointmentMessageUid('$a1:matrix.test')).not.toBe(
+			appointmentMessageUid('$a2:matrix.test')
+		);
+		expect(appointmentMessageUid('$a1:matrix.test')).toMatch(
+			/^appointment-[A-Za-z0-9._-]+@[^\s]+$/
+		);
+	});
+});
+
+describe('buildAppointmentIcs url', () => {
+	it('refuses a url with a line break', () => {
+		expect(() =>
+			buildAppointmentIcs({
+				...baseInput,
+				url: 'https://x.test/\r\nDESCRIPTION:leak'
+			})
+		).toThrow();
 	});
 });
