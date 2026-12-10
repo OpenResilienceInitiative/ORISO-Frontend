@@ -82,6 +82,7 @@ vi.mock('./fetchData', async (importOriginal) => ({
 }));
 vi.mock('../resources/scripts/endpoints', () => ({
 	endpoints: {
+		calendarBase: 'https://api.test/service/users/calendar',
 		sessionAppointments: (id: number) =>
 			`https://api.test/service/users/sessions/${id}/appointments`,
 		sessionAppointmentSlots: (id: number) =>
@@ -144,4 +145,55 @@ it('cannot prove a legacy slot unique when the service caps the session list', a
 	await expect(
 		resolveReminderKey(7, Date.parse(slot), undefined, '0')
 	).resolves.toBe('7/0');
+});
+
+describe('an ID-bearing notice outside a full session history', () => {
+	const entry = {
+		type: 'APPOINTMENT',
+		id: 'older',
+		sessionId: 7,
+		start: '2030-01-01T10:00:00Z',
+		end: '2030-01-01T11:00:00Z'
+	};
+	const start = Date.parse(entry.start);
+	const end = Date.parse(entry.end);
+	const full = Array.from({ length: 100 }, (_, i) => ({
+		id: String(i),
+		sessionId: 7,
+		startTime: entry.start,
+		endTime: entry.end,
+		status: 'SCHEDULED'
+	}));
+	it('resolves its exact ID from the personal calendar at the notice instant', async () => {
+		const { resolveReminderKey } = await import('./appointmentReminder');
+		fetchData
+			.mockResolvedValueOnce(full)
+			.mockResolvedValueOnce([entry, { ...entry, id: 'other' }]);
+		await expect(resolveReminderKey(7, start, end, 'older')).resolves.toBe(
+			'7/older'
+		);
+		expect(fetchData).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				url: 'https://api.test/service/users/calendar/entries?from=2030-01-01T10%3A00%3A00.000Z&to=2030-01-01T10%3A00%3A01.000Z'
+			})
+		);
+	});
+	it.each([
+		{ sessionId: 8 },
+		{ id: 'other' },
+		{ type: 'GROUP' },
+		{ type: 'BUSY' },
+		{ requested: true },
+		{ start: '2030-01-01T10:05:00Z' },
+		{ end: '2030-01-01T11:05:00Z' }
+	])('rejects mismatched calendar entry %j', async (different) => {
+		const { resolveReminderKey } = await import('./appointmentReminder');
+		fetchData
+			.mockReset()
+			.mockResolvedValueOnce(full)
+			.mockResolvedValueOnce([{ ...entry, ...different }]);
+		await expect(
+			resolveReminderKey(7, start, end, 'older')
+		).rejects.toThrow();
+	});
 });

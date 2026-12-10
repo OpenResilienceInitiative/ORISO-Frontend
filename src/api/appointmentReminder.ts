@@ -5,6 +5,7 @@ import {
 	FETCH_ERRORS,
 	FETCH_SUCCESS
 } from './fetchData';
+import { apiGetCalendarEntries } from './apiCalendar';
 import { apiGetSessionAppointments } from './apiSessionAppointments';
 
 export type ReminderChannel = 'push' | 'email';
@@ -67,8 +68,29 @@ export async function resolveReminderKey(
 	appointmentId?: string
 ) {
 	const appointments = await apiGetSessionAppointments(sessionId);
-	if (!appointmentId && appointments.length >= SESSION_LIST_LIMIT)
-		throw new Error('Appointment unavailable');
+	if (appointments.length >= SESSION_LIST_LIMIT) {
+		if (!appointmentId) throw new Error('Appointment unavailable');
+		if (!appointments.some(({ id }) => id === appointmentId)) {
+			// A recently created row can evict an older appointment from the list.
+			// Only the viewer's own calendar carries its case, ID and current slot.
+			const entries = await apiGetCalendarEntries(
+				new Date(start),
+				new Date(start + 1000)
+			);
+			const current = entries.filter(
+				(entry) =>
+					entry.type === 'APPOINTMENT' &&
+					!entry.requested &&
+					entry.sessionId === sessionId &&
+					entry.id === appointmentId &&
+					Date.parse(entry.start) === start &&
+					Date.parse(entry.end) === end
+			);
+			if (current.length !== 1)
+				throw new Error('Appointment unavailable');
+			return sessionId + '/' + appointmentId;
+		}
+	}
 	const matches = appointments.filter(
 		(a) =>
 			a.sessionId === sessionId &&
