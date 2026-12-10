@@ -66,14 +66,14 @@ const runAttempt = (
 		let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 		let finished = false;
 		let stalled = false;
-		const finish = (error?: unknown) => {
+		const finish = (failure?: Error) => {
 			if (finished) return;
 			finished = true;
 			clearTimeout(stallTimer);
 			clearTimeout(releaseTimer);
 			scope.signal.removeEventListener('abort', leave);
-			if (error === undefined) resolve();
-			else reject(error);
+			if (failure === undefined) resolve();
+			else reject(failure);
 		};
 		const leave = () => {
 			attempt.abort();
@@ -103,7 +103,11 @@ const runAttempt = (
 				if (stalled) return;
 				// A failed attempt must not publish a client later.
 				attempt.abort();
-				finish(error ?? new Error('Matrix bootstrap failed'));
+				finish(
+					error instanceof Error
+						? error
+						: new Error('Matrix bootstrap failed', { cause: error })
+				);
 			}
 		);
 	});
