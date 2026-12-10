@@ -20,9 +20,11 @@ import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
+import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 
@@ -1674,6 +1676,95 @@ export const RepeatedMaximiseToggle: Story = {
 	}
 };
 
+/**
+ * #1324 / #1321 — on touch widths (≤ 899 px) the only way out of the
+ * maximised editor is the plus menu's "Editor verkleinern". That menu is
+ * portalled to <body>; it has to paint above the maximised overlay, or the
+ * editor swallows every tap and the person is stuck. Opened from the docked
+ * composer it keeps its old layer below dialogs and snackbars.
+ *
+ * `userEvent` from `storybook/test` skips hit-testing, which is why #1249's
+ * ten-toggle story stayed green while the menu was hidden. So this asserts
+ * what is actually under each entry's centre, then taps "Editor verkleinern"
+ * with a real pointer.
+ */
+async function openMaximisedPlusMenu(canvasElement: HTMLElement) {
+	const editor = await waitFor(() => {
+		const node = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		);
+		if (!node) throw new Error('composer editor not mounted yet');
+		return node;
+	});
+	await userEvent.click(editor);
+	await userEvent.type(editor, 'a');
+
+	const docked = await openPlusMenu();
+	await expect(getComputedStyle(docked).zIndex).toBe('1200');
+	await userEvent.click(
+		within(docked).getByRole('menuitem', { name: 'Editor vergrößern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull()
+	);
+
+	const menu = await openPlusMenu();
+	const entries = within(menu).getAllByRole('menuitem');
+	await expect(entries.length).toBeGreaterThan(0);
+	// Before the fix every entry hit the maximised editor's ProseMirror div.
+	await waitFor(() => {
+		for (const entry of entries) {
+			expectReachableAtCentre(entry, `"${entry.textContent?.trim()}"`);
+		}
+	});
+	return menu;
+}
+
+async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
+	const menu = await openMaximisedPlusMenu(canvasElement);
+
+	// Real Playwright pointer: it refuses to click a covered element.
+	const { userEvent: pointer } = await import('vitest/browser');
+	await pointer.click(
+		within(menu).getByRole('menuitem', { name: 'Editor verkleinern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull()
+	);
+}
+
+/** The same state left open, for screenshots and manual review (#1324). */
+export const MaximisedPlusMenuOpen: Story = {
+	name: 'Phone — maximised, plus menu open (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await openMaximisedPlusMenu(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorPhone: Story = {
+	name: 'Phone 390 — maximised, plus menu above the editor (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorTablet: Story = {
+	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
+	globals: tablet820Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
 const LONG_RECIPIENT = 'P. BouvierMitSehrLangemNachnamen';
 const recipientLayoutMembers = [
 	...storybookGroupRoomMembers,
@@ -2309,6 +2400,26 @@ async function choosePlusMenuItem(canvasElement: HTMLElement, name: string) {
 	await userEvent.click(
 		await within(document.body).findByRole('menuitem', { name })
 	);
+}
+
+/**
+ * Open the phone's "+" menu wherever the action bar is (the maximised
+ * composer portals it out of the canvas) and return the menu.
+ */
+async function openPlusMenu() {
+	const bar = await waitFor(() => {
+		const node = document.querySelector<HTMLElement>(
+			'[data-cy="composer-action-bar"]'
+		);
+		if (!node) throw new Error('action bar not mounted');
+		return node;
+	});
+	await userEvent.click(
+		within(bar).getByRole('button', { name: 'Weitere Werkzeuge' })
+	);
+	return within(document.body).findByRole('menu', {
+		name: 'Weitere Werkzeuge'
+	});
 }
 
 const favouriteProps = {

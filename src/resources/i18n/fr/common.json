@@ -574,6 +574,7 @@
 	"chatFlyout": {
 		"archive": "Archiver",
 		"archiveDescription": "Les notifications sont désactivées pour les chats archivés. Le chat sera supprimé dans 12 mois.",
+		"archiveLiveChatDescription": "Le chat en direct prend aussi fin pour l'invité. Il reste lisible dans les archives et est supprimé au plus tard après 48 heures.",
 		"askerProfil": "Profil de la conseillère",
 		"dataProtection": "Protection des données",
 		"dearchive": "Désarchiver",
@@ -2897,6 +2898,7 @@
 			"preview": {
 				"authors": "Personnes dans cet aperçu",
 				"unavailable": "L'aperçu de la conversation n'est pas encore disponible — ouvrez le chat pour lire.",
+				"loading": "Chargement de la conversation …",
 				"empty": "Pas encore de messages dans cette conversation.",
 				"image": "Image jointe",
 				"file": "Fichier",
@@ -8005,7 +8007,6 @@
 			"fullScreen": "Plein écran",
 			"iframeTitle": "Appel vidéo de groupe",
 			"connecting": "Connexion…",
-			"settingUp": "Préparation de l'appel",
 			"startFailed": "Impossible de démarrer l'appel : {{message}}",
 			"openInAnotherTab": "Cet appel est déjà ouvert dans un autre onglet. Veuillez continuer là-bas."
 		},
@@ -9513,7 +9514,16 @@
 			},
 			"createCircle": "Créer un cercle de parole"
 		},
-		"appointmentChanged": "Rendez-vous modifié"
+		"appointmentChanged": "Rendez-vous modifié",
+		"retention": {
+			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Dernier rendez-vous le {{date}}",
+			"count_one": "{{count}} rendez-vous",
+			"count_many": "{{count}} rendez-vous",
+			"count_other": "{{count}} rendez-vous"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",

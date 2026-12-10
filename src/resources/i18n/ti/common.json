@@ -574,6 +574,7 @@
 	"chatFlyout": {
 		"archive": "መዝገበ",
 		"archiveDescription": "የተኣረከቡ ቻት ማሳሰቢያታት ኣይሰርሑን። ቻት ኣብ 12 ወርሒ ይሰርዝ።",
+		"archiveLiveChatDescription": "ላይቭ ቻት ንጋሻ እውን ይውዳእ። ኣብ መዝገብ ተነባቢ ኮይኑ ይጸንሕ፡ ድሕሪ ብዝበዝሐ 48 ሰዓታት ድማ ይድምሰስ።",
 		"askerProfil": "ፕሮፋይል ደላዪ ምኽሪ",
 		"dataProtection": "ምክልኻል መረዳእታ",
 		"dearchive": "ዲኣርኪቭ",
@@ -2871,6 +2872,7 @@
 			"preview": {
 				"authors": "ኣብዚ ቅድመ ምርኢት ዘለዉ ሰባት",
 				"unavailable": "ቅድመ-ርእይቶ ቻት ገና ኣይተዳለወን — ንምንባብ ቻት ክፈት።",
+				"loading": "ዝርርብ ይጽዓን ኣሎ …",
 				"empty": "ኣብዚ ዝርርብ ገና መልእኽቲ የለን።",
 				"image": "ምስሊ",
 				"file": "ፋይል",
@@ -7978,8 +7980,7 @@
 			"smallView": "Kleine Ansicht",
 			"fullScreen": "Vollbild",
 			"iframeTitle": "Gruppen-Videoanruf",
-			"connecting": "Verbindung wird hergestellt…",
-			"settingUp": "Anruf wird eingerichtet",
+			"connecting": "ይራኸብ ኣሎ…",
 			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}",
 			"openInAnotherTab": "Dieser Anruf ist bereits in einem anderen Tab geöffnet. Bitte machen Sie dort weiter."
 		},
@@ -9480,7 +9481,15 @@
 			},
 			"createCircle": "ክቢ ዝርርብ ፍጠር"
 		},
-		"appointmentChanged": "ቆጸራ ተቐይሩ"
+		"appointmentChanged": "ቆጸራ ተቐይሩ",
+		"retention": {
+			"notice": "ዝኣረጉ ቆጸራታት ንምክልኻል ሓበሬታ ይድምሰሱ።"
+		},
+		"appointmentHistory": {
+			"lastAppointment": "ናይ መወዳእታ ቆጸራ {{date}}",
+			"count_one": "{{count}} ቆጸራ",
+			"count_other": "{{count}} ቆጸራታት"
+		}
 	},
 	"guestAccountMode": {
 		"label": "ናይ ጋሻ ሕሳብ",

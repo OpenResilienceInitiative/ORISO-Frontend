@@ -2523,7 +2523,170 @@ describe('automatic history-key requests (B10)', () => {
 		}
 	});
 
-	it('asks again, after the 30-second window, when another session fails to decrypt', async () => {
+	it('asks one round when a second call for the room comes within the window (#2858)', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			const first = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			});
+			// The timeline arrives in two batches: other unreadable events, a
+			// moment later, from other Megolm sessions.
+			await vi.advanceTimersByTimeAsync(500);
+			const second = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:b', 'session:c']
+			});
+			expect(await first).toBe(true);
+			expect(await second).toBe(false);
+			// On dev a second full round went to every device once the 30-second
+			// window ended. The request is room-wide: it covered these sessions.
+			await vi.advanceTimersByTimeAsync(90_000);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a', 'session:b', 'session:c']
+				})
+			).toBe(false);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('counts sessions that arrive while the room request is in flight as covered (#2858)', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			let releaseMembers: () => void = () => undefined;
+			harness.room.loadMembersIfNeeded.mockImplementationOnce(
+				() =>
+					new Promise<boolean>((resume) => {
+						releaseMembers = () => resume(true);
+					})
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			const first = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			});
+			await vi.advanceTimersByTimeAsync(0);
+			expect(harness.room.loadMembersIfNeeded).toHaveBeenCalledTimes(1);
+			// Dequeued and sending: another batch of unreadable events arrives.
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			releaseMembers();
+			expect(await first).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(90_000);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('folds sessions that arrive while the room request is queued into it', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			const other = '!other-room:matrix';
+			harness.client.getRoom.mockImplementation(
+				(roomId: string) =>
+					([ROOM_ID, other].includes(roomId)
+						? harness.room
+						: null) as any
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			// The other room goes first; this one waits its turn (B10).
+			void service.requestKeys(other);
+			const queued = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			});
+			await vi.advanceTimersByTimeAsync(100);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(await queued).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(90_000);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			expect(
+				harness.client.encryptAndSendToDevice.mock.calls.map(
+					(call: any[]) => call[2].room_id
+				)
+			).toEqual([other, ROOM_ID]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks again about a session that joined a request in flight that reached nobody (#2858)', async () => {
+		vi.useFakeTimers();
+		try {
+			const harness = buildHarness();
+			let releaseMembers: () => void = () => undefined;
+			harness.room.loadMembersIfNeeded.mockImplementationOnce(
+				() =>
+					new Promise<boolean>((resume) => {
+						releaseMembers = () => resume(true);
+					})
+			);
+			harness.client.queueToDevice.mockRejectedValueOnce(
+				new Error('queue write failed')
+			);
+			const service = new MatrixRoomHistoryKeyTransfer();
+			service.initialize(harness.client as any);
+
+			const first = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:a']
+			});
+			await vi.advanceTimersByTimeAsync(0);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:b']
+				})
+			).toBe(false);
+			releaseMembers();
+			expect(await first).toBe(false);
+
+			// Nothing arrived, so neither session counts as asked.
+			const retry = service.requestKeys(ROOM_ID, {
+				failedSessions: ['session:b']
+			});
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(await retry).toBe(true);
+			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
+				1
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks again when another session fails to decrypt after the window', async () => {
 		vi.useFakeTimers();
 		try {
 			const harness = buildHarness();
@@ -2535,16 +2698,13 @@ describe('automatic history-key requests (B10)', () => {
 					failedSessions: ['session:a']
 				})
 			).toBe(true);
-			const second = service.requestKeys(ROOM_ID, {
-				failedSessions: ['session:a', 'session:b']
-			});
-			await vi.advanceTimersByTimeAsync(29_000);
-			// Responders drop a repeat within 30 seconds, so it waits.
-			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
-				1
-			);
-			await vi.advanceTimersByTimeAsync(2_000);
-			expect(await second).toBe(true);
+			// A message from a session that did not exist when the room was asked.
+			await vi.advanceTimersByTimeAsync(31_000);
+			expect(
+				await service.requestKeys(ROOM_ID, {
+					failedSessions: ['session:a', 'session:b']
+				})
+			).toBe(true);
 			expect(harness.client.encryptAndSendToDevice).toHaveBeenCalledTimes(
 				2
 			);
