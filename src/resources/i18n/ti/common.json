@@ -2415,6 +2415,8 @@
 	"navigation": {
 		"mobileMenu": "ዳህሳስ",
 		"mobileMore": "ተወሳኺ",
+		"railMore": "ተወሳኺ",
+		"railMoreMenu": "ተወሳኺ ነገራት መምረጺ መስመር",
 		"appointments": "ቪድዮ - ቆጸራታት",
 		"asker": {
 			"sessions": {
@@ -2977,6 +2979,10 @@
 			"initials": "ፊደላት ስም"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "ቋንቋ ኣብ መምረጺ መስመር",
+				"description": "ምርጫ ቋንቋ ከም ፍሉይ ነገር ኣብ መምረጺ መስመር የርኢ። ምስ ዝጠፍእ፡ ቋንቋ ኣብዚ ኣብ ፕሮፋይልካ ተቐምጦ።"
+			},
 			"info": "ቋንቋ ናይቲ መተግበሪ ኣብዚ ኣቐምጥ።",
 			"title": "ቋንቋ"
 		},

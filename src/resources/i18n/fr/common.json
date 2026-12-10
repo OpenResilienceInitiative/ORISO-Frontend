@@ -2441,6 +2441,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Plus",
+		"railMore": "Plus",
+		"railMoreMenu": "Autres éléments de la barre de menu",
 		"appointments": "Vidéo - Dates",
 		"asker": {
 			"sessions": {
@@ -3003,6 +3005,10 @@
 			"initials": "Initiales"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Langue dans la barre de menu",
+				"description": "Affiche le choix de la langue comme élément propre dans la barre de menu. Désactivé, vous choisissez toujours la langue ici, dans votre profil."
+			},
 			"info": "Définissez ici la langue de l'application.",
 			"title": "Langue"
 		},

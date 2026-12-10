@@ -2465,6 +2465,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Mehr",
+		"railMore": "Mehr",
+		"railMoreMenu": "Weitere Punkte der Menüleiste",
 		"appointments": "Video - Termine",
 		"asker": {
 			"sessions": {
@@ -3027,6 +3029,10 @@
 			"initials": "Initialen"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Sprache in der Menüleiste",
+				"description": "Zeigt die Sprachauswahl als eigenen Punkt in der Menüleiste. Ausgeschaltet stellen Sie die Sprache weiterhin hier in Ihrem Profil ein."
+			},
 			"info": "Stellen Sie hier die Sprache der Anwendung ein.",
 			"title": "Sprache"
 		},
