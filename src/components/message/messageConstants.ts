@@ -252,6 +252,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				type?: string;
 				username?: string;
 				agencyName?: string;
+				wording?: string;
 				endedBy?: string;
 				reasonLabel?: string;
 				explanation?: string;

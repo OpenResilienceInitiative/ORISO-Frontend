@@ -718,23 +718,28 @@ export const CaseHandoverGranted: Story = {
    room, that a supervisor of the counselling centre reads along (standing
    supervision, ADR-008 addendum 2026-09-05). Wording is a DRAFT until the
    data protection officer signs it off. */
-const supervisionActiveMessage = (description?: string) =>
+const supervisionActiveMessage = (storedWording?: string) =>
 	`[SYSTEM_NOTIFICATION]${JSON.stringify({
 		type: 'SUPERVISION_ACTIVE',
 		agencyName: 'Beratungsstelle Springfield',
-		...(description ? { description } : {})
+		...(storedWording
+			? { description: storedWording, wording: 'STORED' }
+			: {
+					description:
+						'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit.'
+				})
 	})}`;
 
 const SUPERVISION_ACTIVE_STORED =
-	'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient deiner Sicherheit. Sie schreibt dir nicht und ist im Chat nicht sichtbar; sie unterstützt deine Berater:in fachlich. Mehr dazu findest du in den Datenschutzhinweisen der Beratungsstelle.';
+	'Bei Beratungsstelle Springfield liest eine Supervisor:in mit (freigegebener Wortlaut der Beratungsstelle).';
 
-const supervisionActiveArgs = (description?: string) => ({
+const supervisionActiveArgs = (storedWording?: string) => ({
 	...mockMessageItemComponentProps({
 		isMyMessage: false,
 		userId: MOCK_CONSULTANT_MATRIX_ID,
 		displayName: 'Karina P',
 		username: 'karina.p@oriso.invalid',
-		message: supervisionActiveMessage(description)
+		message: supervisionActiveMessage(storedWording)
 	}),
 	...baseHandlers
 });
@@ -746,11 +751,11 @@ export const SupervisionActive: Story = {
 		userData: mockUserData(),
 		docs: {
 			description: {
-				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Body = the wording UserService sent (session language). DRAFT wording pending the data protection officer.'
+				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Worded here in the reader language and register. DRAFT wording pending the data protection officer.'
 			}
 		}
 	},
-	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	args: supervisionActiveArgs(),
 	play: async ({ canvas }) => {
 		const card = await canvas.findByTestId('supervision-active-notice');
 		// Message rows fade in; wait for the end of the entry animation.
@@ -759,30 +764,28 @@ export const SupervisionActive: Story = {
 			/Supervisor:in liest mit|supervisor reads along/i
 		);
 		await expect(card).toHaveTextContent(
-			/Beratungsstelle Springfield eine erfahrene/
+			/(bei|at) Beratungsstelle Springfield/
 		);
 		await expect(canvas.queryByText('Carimat')).toBeNull();
 	}
 };
 
-export const SupervisionActiveFallbackWording: Story = {
-	name: 'Supervision active — worded by the app (#1315)',
+export const SupervisionActiveStoredWording: Story = {
+	name: 'Supervision active — approved stored wording (#1315)',
 	parameters: {
 		activeSession: mockActiveSession1on1(),
 		userData: mockUserData(),
 		docs: {
 			description: {
-				story: 'The server sent no text: the catalogue sentence (reader language and register) with the counselling centre name fills in.'
+				story: 'An operator stored the approved wording in UserService (`supervision_notice_template`); the server marks it `wording: "STORED"` and the card shows it as sent.'
 			}
 		}
 	},
-	args: supervisionActiveArgs(),
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
 	play: async ({ canvas }) => {
 		const card = await canvas.findByTestId('supervision-active-notice');
 		await waitFor(() => expect(card).toBeVisible());
-		await expect(card).toHaveTextContent(
-			/(bei|at) Beratungsstelle Springfield/
-		);
+		await expect(card).toHaveTextContent(/freigegebener Wortlaut/);
 	}
 };
 
@@ -794,7 +797,7 @@ export const SupervisionActiveMobile390: Story = {
 		userData: mockUserData(),
 		...mobileParameters
 	},
-	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	args: supervisionActiveArgs(),
 	play: async ({ canvas, canvasElement }) => {
 		const card = await canvas.findByTestId('supervision-active-notice');
 		await waitFor(() => expect(card).toBeVisible());

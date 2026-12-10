@@ -4,17 +4,20 @@
  * that a supervisor of the counselling centre reads along. The payload names
  * the counselling centre only — never the supervisor.
  *
- * `description` is the wording UserService resolved for the session language
- * (stored template, else its built-in draft). It is shown as sent, like the
- * case-handover notice, because the data protection officer signs off that
- * text; the catalogue sentence only fills in when the server sent none.
- * The wording is a DRAFT until that sign-off.
+ * Wording: the catalogue sentence in the reader's language and register
+ * (#1844: a stored text is frozen in the session's language). Only when
+ * UserService marks its text `wording: "STORED"` — a wording an operator put
+ * into `supervision_notice_template`, i.e. the text the data protection
+ * officer approved — is it shown as sent. The wording is a DRAFT until that
+ * sign-off.
  */
+export const STORED_WORDING = 'STORED';
 export const SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE = 'SUPERVISION_ACTIVE';
 
 export interface SupervisionActiveNotice {
 	agencyName: string;
-	description?: string;
+	/** The approved wording UserService sent; absent for its built-in draft. */
+	storedWording?: string;
 }
 
 /** The fields of the parsed `[SYSTEM_NOTIFICATION]` JSON this notice reads. */
@@ -22,6 +25,7 @@ export interface SupervisionActivePayload {
 	type?: string;
 	agencyName?: string;
 	description?: string;
+	wording?: string;
 }
 
 export const parseSupervisionActiveNotice = (
@@ -29,9 +33,12 @@ export const parseSupervisionActiveNotice = (
 ): SupervisionActiveNotice | null => {
 	if (payload?.type !== SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE) return null;
 	const agencyName = payload.agencyName?.trim() || '';
-	const description = payload.description?.trim() || '';
-	if (!agencyName && !description) return null;
-	return description ? { agencyName, description } : { agencyName };
+	const storedWording =
+		payload.wording === STORED_WORDING
+			? payload.description?.trim() || ''
+			: '';
+	if (storedWording) return { agencyName, storedWording };
+	return agencyName ? { agencyName } : null;
 };
 
 export interface SupervisionActiveNoticeText {
@@ -45,7 +52,7 @@ export const supervisionActiveNoticeText = (
 ): SupervisionActiveNoticeText => ({
 	title: translate('message.supervisionActive.title'),
 	description:
-		notice.description ??
+		notice.storedWording ??
 		translate('message.supervisionActive.description', {
 			agencyName: notice.agencyName
 		})

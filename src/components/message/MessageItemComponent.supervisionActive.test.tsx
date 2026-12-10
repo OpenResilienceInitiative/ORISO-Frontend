@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { MessageItemComponent } from './MessageItemComponent';
 import { MessageContextShell } from './messageStoryShell';
 import {
+	MOCK_ASKER_MATRIX_ID,
 	MOCK_CONSULTANT_MATRIX_ID,
 	mockActiveSession1on1,
 	mockMessageItemComponentProps
@@ -43,13 +44,12 @@ const notice = (payload: Record<string, unknown>, extra = {}) => (
 );
 
 describe('supervision active notice (#1315)', () => {
-	it('renders the stored wording in the info card', () => {
+	it('words it in the reader language in the info card, never Carimat', () => {
 		const { container } = render(
 			notice({
 				type: 'SUPERVISION_ACTIVE',
 				agencyName: 'Beratungsstelle Springfield',
-				description:
-					'Bei Beratungsstelle Springfield liest eine Supervisor:in mit.'
+				description: 'Draft text in the session language.'
 			})
 		);
 		expect(screen.getByTestId('supervision-active-notice')).toBeTruthy();
@@ -58,24 +58,40 @@ describe('supervision active notice (#1315)', () => {
 		).toBeTruthy();
 		expect(
 			screen.getByText(
-				'Bei Beratungsstelle Springfield liest eine Supervisor:in mit.'
-			)
-		).toBeTruthy();
-		expect(container.querySelector('.carimatMessageFrame')).toBeNull();
-	});
-
-	it('words it itself when the server sent no text', () => {
-		render(
-			notice({
-				type: 'SUPERVISION_ACTIVE',
-				agencyName: 'Beratungsstelle Springfield'
-			})
-		);
-		expect(
-			screen.getByText(
 				'message.supervisionActive.description:Beratungsstelle Springfield'
 			)
 		).toBeTruthy();
+		expect(screen.queryByText(/Draft text/)).toBeNull();
+		expect(container.querySelector('.carimatMessageFrame')).toBeNull();
+	});
+
+	it('shows an approved stored wording as sent', () => {
+		render(
+			notice({
+				type: 'SUPERVISION_ACTIVE',
+				agencyName: 'Beratungsstelle Springfield',
+				description: 'Approved text.',
+				wording: 'STORED'
+			})
+		);
+		expect(screen.getByText('Approved text.')).toBeTruthy();
+	});
+
+	it('draws nothing when the advice seeker sent it', () => {
+		const { container } = render(
+			notice(
+				{ type: 'SUPERVISION_ACTIVE', agencyName: 'BS' },
+				{ userId: MOCK_ASKER_MATRIX_ID }
+			)
+		);
+		expect(container.textContent).toBe('');
+	});
+
+	it('draws nothing (no raw JSON) for a rejected payload', () => {
+		const { container } = render(
+			notice({ type: 'SUPERVISION_ACTIVE', agencyName: ' ' })
+		);
+		expect(container.textContent).toBe('');
 	});
 
 	it('is hidden with the other system messages', () => {

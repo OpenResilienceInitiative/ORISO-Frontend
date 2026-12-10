@@ -28,6 +28,8 @@ export type MatrixActivityPreviewLabels = {
 	/** Notices whose stored text is frozen in the session's language (#1844). */
 	inquiryAccepted?: string;
 	caseHandoverTakenOver?: string;
+	/** #1315: the "a supervisor reads along" notice's title. */
+	supervisionActive?: string;
 	systemNotification: string;
 	unsupported: string;
 	undecryptable: string;
@@ -163,6 +165,8 @@ export const buildMatrixActivityTextPreview = (
 						labels?.inquiryAccepted) ||
 					(systemNotice === 'case_handover_taken_over' &&
 						labels?.caseHandoverTakenOver) ||
+					(systemNotice === 'supervision_active' &&
+						labels?.supervisionActive) ||
 					labels?.systemNotification) || fallbackText
 		);
 	}

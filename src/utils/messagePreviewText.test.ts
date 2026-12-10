@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toMessagePreviewText } from './messagePreviewText';
+import {
+	getSystemNotificationPreview,
+	toMessagePreviewText
+} from './messagePreviewText';
 
 describe('toMessagePreviewText', () => {
 	it('strips [[align:]] wrappers and HTML tags to plain text', () => {
@@ -36,5 +39,15 @@ describe('toMessagePreviewText', () => {
 		expect(toMessagePreviewText('')).toBe('');
 		expect(toMessagePreviewText(null)).toBe('');
 		expect(toMessagePreviewText(undefined)).toBe('');
+	});
+});
+
+describe('getSystemNotificationPreview (#1315)', () => {
+	it('labels the supervision notice instead of previewing its paragraph', () => {
+		expect(
+			getSystemNotificationPreview(
+				'[SYSTEM_NOTIFICATION]{"type":"SUPERVISION_ACTIVE","agencyName":"BS","description":"In dieser Beratung liest …"}'
+			)
+		).toBe('supervision_active');
 	});
 });

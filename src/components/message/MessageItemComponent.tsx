@@ -51,7 +51,10 @@ import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
-import { supervisionActiveNoticeText } from './supervisionActiveNotice';
+import {
+	SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE,
+	supervisionActiveNoticeText
+} from './supervisionActiveNotice';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
 import {
 	TEAM_ARCHIVED_MESSAGE_TYPE,
@@ -3084,7 +3087,20 @@ export const MessageItemComponent = ({
 	   of the counselling centre reads along. A platform fact, so the chat's
 	   info card — names the counselling centre only, never a person. */
 	const supervisionActive = parsedMessage.systemNotificationSupervisionActive;
-	if (supervisionActive) {
+	if (
+		parsedMessage.systemNotificationType ===
+		SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	) {
+		/* UserService posts it as the counsellor into the 1:1 room. The same
+		   card from the advice seeker, or in a group, is not the platform's;
+		   a rejected payload would show raw JSON. Neither draws anything. */
+		if (
+			!supervisionActive ||
+			activeSession?.isGroup ||
+			isSessionAsker(userId)
+		) {
+			return null;
+		}
 		const supervisionActiveText = supervisionActiveNoticeText(
 			supervisionActive,
 			translate

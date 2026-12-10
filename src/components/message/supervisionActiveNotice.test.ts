@@ -12,17 +12,25 @@ const translate = (key: string, options?: { agencyName: string }) =>
    room, that a supervisor of the counselling centre reads along. The payload
    names the counselling centre only. */
 describe('supervision active notice (#1315)', () => {
-	it('reads the counselling centre and the stored wording', () => {
+	it('reads the counselling centre; the built-in draft text is not kept', () => {
 		expect(
 			parseSupervisionActiveNotice({
 				type: 'SUPERVISION_ACTIVE',
 				agencyName: ' Beratungsstelle Springfield ',
-				description: ' In dieser Beratung liest … mit. '
+				description: 'In dieser Beratung liest … mit.'
 			})
-		).toEqual({
-			agencyName: 'Beratungsstelle Springfield',
-			description: 'In dieser Beratung liest … mit.'
-		});
+		).toEqual({ agencyName: 'Beratungsstelle Springfield' });
+	});
+
+	it('keeps a stored (approved) wording', () => {
+		expect(
+			parseSupervisionActiveNotice({
+				type: 'SUPERVISION_ACTIVE',
+				agencyName: 'BS',
+				description: ' Approved text. ',
+				wording: 'STORED'
+			})
+		).toEqual({ agencyName: 'BS', storedWording: 'Approved text.' });
 	});
 
 	it('rejects other types and a notice without any text', () => {
@@ -36,7 +44,7 @@ describe('supervision active notice (#1315)', () => {
 			parseSupervisionActiveNotice({
 				type: 'SUPERVISION_ACTIVE',
 				agencyName: ' ',
-				description: ''
+				description: 'draft'
 			})
 		).toBeNull();
 	});
@@ -51,24 +59,24 @@ describe('supervision active notice (#1315)', () => {
 		expect(JSON.stringify(notice)).not.toContain('Mona');
 	});
 
-	it('shows the stored wording under a translated title', () => {
-		expect(
-			supervisionActiveNoticeText(
-				{ agencyName: 'BS', description: 'Stored text.' },
-				translate
-			)
-		).toEqual({
-			title: 'message.supervisionActive.title',
-			description: 'Stored text.'
-		});
-	});
-
-	it('words it here when the server sent no text', () => {
+	it('words it in the reader language under a translated title', () => {
 		expect(
 			supervisionActiveNoticeText({ agencyName: 'BS' }, translate)
 		).toEqual({
 			title: 'message.supervisionActive.title',
 			description: 'message.supervisionActive.description|BS'
+		});
+	});
+
+	it('shows a stored wording as sent', () => {
+		expect(
+			supervisionActiveNoticeText(
+				{ agencyName: 'BS', storedWording: 'Approved text.' },
+				translate
+			)
+		).toEqual({
+			title: 'message.supervisionActive.title',
+			description: 'Approved text.'
 		});
 	});
 
@@ -78,10 +86,7 @@ describe('supervision active notice (#1315)', () => {
 		);
 		expect(parsed.isSystemNotification).toBe(true);
 		expect(parsed.systemNotificationSupervisionActive).toEqual({
-			agencyName: 'BS',
-			description: 'Text.'
+			agencyName: 'BS'
 		});
-		// The list preview reads the sentence, never the JSON.
-		expect(parsed.cleanedMessage).toBe('Text.');
 	});
 });

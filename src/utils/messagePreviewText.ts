@@ -9,6 +9,7 @@ import {
 	SYSTEM_NOTIFICATION_INQUIRY_ACCEPTED,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT
 } from '../components/message/messageConstants';
+import { SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE } from '../components/message/supervisionActiveNotice';
 
 const decodeNumericEntity = (
 	match: string,
@@ -114,6 +115,7 @@ export const getSystemNotificationPreview = (
 	| 'user_left_chat'
 	| 'inquiry_accepted'
 	| 'case_handover_taken_over'
+	| 'supervision_active'
 	| 'system_notification'
 	| null => {
 	const parsed = parseMessagePrefixes(rawMessage);
@@ -125,6 +127,12 @@ export const getSystemNotificationPreview = (
 	if (parsed.systemNotificationType === SYSTEM_NOTIFICATION_INQUIRY_ACCEPTED)
 		return 'inquiry_accepted';
 	if (isClientWordedTakeover(parsed)) return 'case_handover_taken_over';
+	// #1315: the paragraph is long and addressed to the advice seeker; the
+	// list shows the notice's title in the reader's language.
+	if (
+		parsed.systemNotificationType === SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	)
+		return 'supervision_active';
 	return parsed.systemNotificationTitle ||
 		parsed.systemNotificationDescription
 		? null
