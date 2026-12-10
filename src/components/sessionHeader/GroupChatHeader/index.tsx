@@ -52,6 +52,7 @@ import { canInviteToInternalChat } from './internalChatInvite';
 import { GroupCallStartRequest } from './GroupCallStartRequest';
 import { isPracticeMode, openPracticeCallStage } from '../../../practice';
 import { useResponsive } from '../../../hooks/useResponsive';
+import { prewarmRoomEncryption } from '../../../services/prewarmRoomEncryption';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
@@ -262,6 +263,10 @@ export const GroupChatHeader = ({
 				}
 				return;
 			}
+
+			// #2861: share the room key while the permission is asked, so the
+			// call's first encrypted event does not wait for it.
+			prewarmRoomEncryption(roomId);
 
 			// Request media permissions IMMEDIATELY in click handler
 			// console.log('🎤 Requesting media permissions (SYNC with user click)...');
