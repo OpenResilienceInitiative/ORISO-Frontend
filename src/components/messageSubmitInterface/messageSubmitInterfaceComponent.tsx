@@ -161,6 +161,7 @@ import {
 } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
 import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
+import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
 import {
 	apiPostError,
 	ERROR_LEVEL_ERROR,
@@ -2819,6 +2820,13 @@ export const MessageSubmitInterfaceComponent = ({
 		() => resolvedChatSession.matrixRoomId || null,
 		[resolvedChatSession]
 	);
+	// Somebody joining or leaving the room rebuilds the recipients and with
+	// them the @-mention list: in a Gesprächskreis a person who joins after
+	// the composer opened must be offered, one who left must not (#2800).
+	const roomMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		getMatrixRoomId()
+	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
 		if (!rawUserId) {
@@ -3256,6 +3264,7 @@ export const MessageSubmitInterfaceComponent = ({
 		formatAudiencePersonLabel,
 		getMatrixRoomId,
 		audienceRefreshTick,
+		roomMembershipVersion,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
