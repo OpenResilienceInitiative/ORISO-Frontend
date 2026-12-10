@@ -72,6 +72,9 @@ export const isMissingKeyDecryptionFailure = (event: any): boolean =>
 /** i18n node of the missing-key wording; plural keys `title_*`/`hint_*` via `count`. */
 export const MISSING_KEY_COPY_KEY = 'e2ee.message.encryption.missingKey';
 
+/** The key for an unreadable event that names neither session nor event id. */
+export const ANY_FAILED_SESSION = 'unknown';
+
 /**
  * What a history-key request asks about: one entry per Megolm session behind
  * the unreadable events (B10). Many unreadable messages usually share one
@@ -91,7 +94,7 @@ export const failedSessionKeys = (events: readonly unknown[]): string[] => {
 				? `session:${sessionId}`
 				: eventId
 					? `event:${eventId}`
-					: 'unknown'
+					: ANY_FAILED_SESSION
 		);
 	});
 	return Array.from(keys);
