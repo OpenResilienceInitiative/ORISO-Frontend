@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RoomStateEvent } from 'matrix-js-sdk';
+import { RoomMemberEvent } from 'matrix-js-sdk';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { MemoryRouter } from 'react-router-dom';
 import { createInstance } from 'i18next';
@@ -80,10 +80,15 @@ const liveRoom = () => {
 		service,
 		join: (userId: string, name: string) => {
 			members.push({ userId, name, membership: 'join' });
+			// What matrix-js-sdk re-emits on the client for a new member.
 			listeners
-				.get(RoomStateEvent.Members)
+				.get(RoomMemberEvent.Membership)
 				?.forEach((fn) =>
-					fn({}, { roomId: ROOM_ID }, { roomId: ROOM_ID })
+					fn(
+						{},
+						{ roomId: ROOM_ID, userId, membership: 'join' },
+						undefined
+					)
 				);
 		}
 	};

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
 	RoomMemberEvent,
-	RoomStateEvent,
-	type MatrixClient
+	type MatrixClient,
+	type MatrixEvent,
+	type RoomMember
 } from 'matrix-js-sdk';
 
 type MembershipClientService = {
@@ -19,8 +20,11 @@ type MembershipClientService = {
  * so a person who joins a Gesprächskreis after the composer opened is
  * offered without a reload (#2800).
  *
- * It only listens; it never loads members. A token refresh replaces the
- * client, so the listeners move with it.
+ * Only a real membership change counts (RoomMemberEvent.Membership fires
+ * when old and new membership differ), not a display-name edit or the
+ * member events replayed while scrolling back. It only listens; it never
+ * loads members. A token refresh replaces the client, so the listener moves
+ * with it.
  */
 export const useRoomMembershipVersion = (
 	service: MembershipClientService | null | undefined,
@@ -31,6 +35,7 @@ export const useRoomMembershipVersion = (
 		if (!service || !roomId) {
 			return;
 		}
+		const bump = () => setVersion((previous) => previous + 1);
 		let detach = () => {};
 		const bind = (client: MatrixClient | null | undefined) => {
 			detach();
@@ -38,24 +43,20 @@ export const useRoomMembershipVersion = (
 			if (!client?.on) {
 				return;
 			}
-			const onChange = (
-				_event: unknown,
-				source: { roomId?: string } | null | undefined
-			) => {
-				if (source?.roomId === roomId) {
-					setVersion((previous) => previous + 1);
+			const onMembership = (_event: MatrixEvent, member: RoomMember) => {
+				if (member?.roomId === roomId) {
+					bump();
 				}
 			};
-			client.on(RoomStateEvent.Members, onChange as never);
-			client.on(RoomMemberEvent.Membership, onChange as never);
-			detach = () => {
-				client.off?.(RoomStateEvent.Members, onChange as never);
-				client.off?.(RoomMemberEvent.Membership, onChange as never);
-			};
-			// The client may have changed since the last render.
-			setVersion((previous) => previous + 1);
+			client.on(RoomMemberEvent.Membership, onMembership);
+			detach = () =>
+				client.off?.(RoomMemberEvent.Membership, onMembership);
 		};
-		const unsubscribe = service.onClientChange?.(bind);
+		// A replaced client brings its own room: read the members again.
+		const unsubscribe = service.onClientChange?.((client) => {
+			bind(client);
+			bump();
+		});
 		bind(service.getClient());
 		return () => {
 			detach();

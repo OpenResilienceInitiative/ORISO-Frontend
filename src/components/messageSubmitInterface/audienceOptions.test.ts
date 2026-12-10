@@ -1043,4 +1043,19 @@ describe('conversationMentionCandidates', () => {
 			conversationMentionCandidates([options[0]], 'counterpart')
 		).toEqual([]);
 	});
+
+	it('offers no advice seeker known only by username: a mention without a Matrix id notifies nobody', () => {
+		expect(
+			conversationMentionCandidates(
+				[
+					{
+						value: 'sanftes.alpaka.kala',
+						label: 'Sanftes Alpaka Kala',
+						kind: 'asker'
+					}
+				],
+				'counterpart'
+			)
+		).toEqual([]);
+	});
 });

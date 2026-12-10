@@ -4216,6 +4216,10 @@ export const MessageSubmitInterfaceComponent = ({
 		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
 			? scopeOfMentions
 			: undefined;
+	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
+	const conversationRoomLoaded =
+		!!conversationRoomId &&
+		!!matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId);
 	mentionDataRef.current = {
 		readConversationCandidates: () => {
 			if (scopeOfMentions === 'none') {
@@ -4243,12 +4247,15 @@ export const MessageSubmitInterfaceComponent = ({
 					)
 				: agencyConsultantDirectory,
 		// The conversation's own people need no centre list: only "no list
-		// by design" (advice seekers, live chat) still shows as such.
+		// by design" (advice seekers, live chat) still shows as such. Until
+		// the room is in the client, its people are still loading.
 		directoryState:
 			scopeOfMentions === 'none'
 				? 'unavailable'
 				: conversationScope
-					? 'ready'
+					? conversationRoomLoaded
+						? 'ready'
+						: 'loading'
 					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId

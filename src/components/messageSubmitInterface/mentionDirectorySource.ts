@@ -33,8 +33,9 @@ export const mentionDirectorySource = ({
 /**
  * Whom the @-mention list may name, by who can read the conversation.
  *
- * - `none`: an advice seeker writing, or an anonymous live chat. Mentions
- *   are a counsellor tool, so the list stays silent.
+ * - `none`: an advice seeker writing, or an anonymous live chat (its side
+ *   rooms included, as the centre list has no source there either).
+ *   Mentions are a counsellor tool, so the list stays silent.
  * - `colleagues`: no advice seeker reads along — an internal colleague chat,
  *   or a side room of a session (supervision, team discussion). The
  *   counselling centre's list stays available there.

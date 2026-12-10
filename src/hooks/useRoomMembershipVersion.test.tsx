@@ -21,14 +21,11 @@ const fakeClient = () => {
 				(total, set) => total + set.size,
 				0
 			),
-		emitMembers: (roomId: string) =>
-			listeners
-				.get(RoomStateEvent.Members)
-				?.forEach((fn) => fn({}, { roomId }, { roomId })),
-		emitMembership: (roomId: string) =>
+		has: (name: string) => (listeners.get(name)?.size ?? 0) > 0,
+		emitMembership: (roomId: string, membership = 'join') =>
 			listeners
 				.get(RoomMemberEvent.Membership)
-				?.forEach((fn) => fn({}, { roomId }, 'invite'))
+				?.forEach((fn) => fn({}, { roomId, membership }, 'invite'))
 	};
 };
 
@@ -57,15 +54,25 @@ describe('useRoomMembershipVersion (#2800)', () => {
 		);
 		const initial = result.current;
 
-		act(() => client.emitMembers('!other:example.org'));
+		act(() => client.emitMembership('!other:example.org'));
 		expect(result.current).toBe(initial);
 
-		act(() => client.emitMembers('!group:example.org'));
+		act(() => client.emitMembership('!group:example.org'));
 		const afterJoin = result.current;
 		expect(afterJoin).not.toBe(initial);
 
-		act(() => client.emitMembership('!group:example.org'));
+		act(() => client.emitMembership('!group:example.org', 'leave'));
 		expect(result.current).not.toBe(afterJoin);
+	});
+
+	it('ignores member state that is not a membership change (names, back-pagination)', () => {
+		const client = fakeClient();
+		const { service } = fakeService(client);
+		renderHook(() =>
+			useRoomMembershipVersion(service as any, '!group:example.org')
+		);
+		expect(client.has(RoomMemberEvent.Membership)).toBe(true);
+		expect(client.has(RoomStateEvent.Members)).toBe(false);
 	});
 
 	it('follows a replaced Matrix client and detaches on unmount', () => {
@@ -78,7 +85,7 @@ describe('useRoomMembershipVersion (#2800)', () => {
 		act(() => replace(second));
 		expect(first.count()).toBe(0);
 		const before = result.current;
-		act(() => second.emitMembers('!group:example.org'));
+		act(() => second.emitMembership('!group:example.org'));
 		expect(result.current).not.toBe(before);
 
 		unmount();

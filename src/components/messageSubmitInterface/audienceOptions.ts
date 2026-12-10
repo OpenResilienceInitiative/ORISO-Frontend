@@ -270,16 +270,17 @@ export const conversationMentionCandidates = (
 			scope === 'participants'
 				? joinedIds.has(option.value)
 				: option.kind === 'asker' && !departedIds.has(option.value);
+		// Only a Matrix id can be mentioned: a pill without one notifies
+		// nobody. A bare username becomes an id once the room has loaded.
 		if (
 			option.value === AUDIENCE_ALL ||
 			option.kind === 'all' ||
-			!canMention
+			!canMention ||
+			!isMatrixUserId(option.value)
 		) {
 			return [];
 		}
-		const matrixUserId = isMatrixUserId(option.value)
-			? option.value
-			: undefined;
+		const matrixUserId = option.value;
 		const username = decodeUsernameSafely(
 			option.value.replace(/^@/, '').split(':')[0]
 		);
