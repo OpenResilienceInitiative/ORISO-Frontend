@@ -2827,6 +2827,11 @@ export const MessageSubmitInterfaceComponent = ({
 		matrixClientService,
 		getMatrixRoomId()
 	);
+	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
+	// directly can lack a silent member until its full membership is loaded.
+	const participantsMembersLoaded = useLoadRoomMembers(
+		isSelfHelpGroup ? getMatrixRoomId() : null
+	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
 		if (!rawUserId) {
@@ -3265,6 +3270,7 @@ export const MessageSubmitInterfaceComponent = ({
 		getMatrixRoomId,
 		audienceRefreshTick,
 		roomMembershipVersion,
+		participantsMembersLoaded,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
@@ -4248,12 +4254,15 @@ export const MessageSubmitInterfaceComponent = ({
 				: agencyConsultantDirectory,
 		// The conversation's own people need no centre list: only "no list
 		// by design" (advice seekers, live chat) still shows as such. Until
-		// the room is in the client, its people are still loading.
+		// the room is in the client (and, for a group, its full membership),
+		// its people are still loading.
 		directoryState:
 			scopeOfMentions === 'none'
 				? 'unavailable'
 				: conversationScope
-					? conversationRoomLoaded
+					? conversationRoomLoaded &&
+						(conversationScope !== 'participants' ||
+							participantsMembersLoaded)
 						? 'ready'
 						: 'loading'
 					: mentionDirectoryState,
@@ -4272,6 +4281,12 @@ export const MessageSubmitInterfaceComponent = ({
 		selfId: userData?.userId
 	};
 
+	const mentionListenersRef = useRef(new Set<() => void>());
+	// After the render that put the new people into mentionDataRef.
+	useEffect(() => {
+		mentionListenersRef.current.forEach((listener) => listener());
+	}, [audienceOptions, roomMembershipVersion, participantsMembersLoaded]);
+
 	const mentionProvider = useMemo(
 		() => ({
 			selfId: userData?.userId,
@@ -4286,6 +4301,13 @@ export const MessageSubmitInterfaceComponent = ({
 				translate('message.mention.check', { name }),
 			getCheckedLabel: (count: number) =>
 				translate('message.mention.checked', { value: count }),
+			// An open list follows joins and leaves (#2800).
+			subscribe: (listener: () => void) => {
+				mentionListenersRef.current.add(listener);
+				return () => {
+					mentionListenersRef.current.delete(listener);
+				};
+			},
 			getCandidates: () => {
 				const {
 					readConversationCandidates,

@@ -38,6 +38,11 @@ export interface MentionListProps {
 	getCheckLabel?: (name: string) => string;
 	/** Says how many are ticked and how they get inserted. */
 	getCheckedLabel?: (count: number) => string;
+	/**
+	 * Everyone who may still be mentioned. Somebody ticked who left the
+	 * conversation while the list was open drops out (#2800).
+	 */
+	availableIds?: ReadonlySet<string>;
 }
 
 export interface MentionListRef {
@@ -75,12 +80,16 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
 			loadingLabel,
 			listLabel,
 			getCheckLabel,
-			getCheckedLabel
+			getCheckedLabel,
+			availableIds
 		},
 		ref
 	) => {
 		const [activeIndex, setActiveIndex] = useState(0);
-		const [checked, setChecked] = useState<MentionCandidate[]>([]);
+		const [tickedPeople, setChecked] = useState<MentionCandidate[]>([]);
+		const checked = availableIds
+			? tickedPeople.filter((person) => availableIds.has(person.id))
+			: tickedPeople;
 
 		useEffect(() => setActiveIndex(0), [items]);
 

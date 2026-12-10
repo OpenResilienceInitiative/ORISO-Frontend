@@ -153,3 +153,93 @@ describe('createMentionExtension: how a search ends', () => {
 		expect(isListOpen()).toBe(false);
 	});
 });
+
+describe('createMentionExtension: somebody leaves while the list is open (#2800)', () => {
+	afterEach(() => cleanup());
+
+	const LiveEditor = ({
+		onReady,
+		provider
+	}: {
+		onReady: (editor: Editor) => void;
+		provider: Parameters<typeof createMentionExtension>[0];
+	}) => {
+		const editor = useEditor({
+			extensions: [
+				Document,
+				Paragraph,
+				Text,
+				createMentionExtension(provider)
+			]
+		});
+		React.useEffect(() => {
+			if (editor) {
+				onReady(editor);
+			}
+		}, [editor, onReady]);
+		return <EditorContent editor={editor} />;
+	};
+
+	const openLiveList = async () => {
+		let current = [...people];
+		const listeners = new Set<() => void>();
+		let editor: Editor | undefined;
+		render(
+			<LiveEditor
+				onReady={(ready) => {
+					editor = ready;
+				}}
+				provider={{
+					getCandidates: () => current,
+					notInChatLabel: 'not in chat',
+					subscribe: (listener) => {
+						listeners.add(listener);
+						return () => listeners.delete(listener);
+					}
+				}}
+			/>
+		);
+		await waitFor(() => expect(editor).toBeDefined());
+		act(() => {
+			editor?.commands.focus();
+			editor?.commands.insertContent('@');
+		});
+		await screen.findByRole('button', { name: /Max Bauer/ });
+		return {
+			editor: editor as Editor,
+			leave: (id: string) =>
+				act(() => {
+					current = current.filter((person) => person.id !== id);
+					listeners.forEach((listener) => listener());
+				})
+		};
+	};
+
+	it('drops the row of a person who left', async () => {
+		const { leave } = await openLiveList();
+
+		leave('c-2');
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('button', { name: /Max Bauer/ })
+			).toBeNull()
+		);
+		expect(screen.getByRole('button', { name: /Anna Berg/ })).toBeTruthy();
+	});
+
+	it('never inserts a person who left after being ticked', async () => {
+		const { editor, leave } = await openLiveList();
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		fireEvent.click(screen.getAllByRole('checkbox')[1]);
+		leave('c-2');
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(mentionIds(editor)).toEqual(['c-1']);
+	});
+});

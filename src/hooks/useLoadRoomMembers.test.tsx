@@ -51,6 +51,34 @@ describe('useLoadRoomMembers', () => {
 		expect(load).toHaveBeenCalledTimes(2);
 	});
 
+	it('reports the full membership as loaded only after the load (#2800)', async () => {
+		let loaded = false;
+		getRoom.mockImplementation(
+			() => ({ membersLoaded: () => loaded }) as any
+		);
+		load.mockImplementation(async () => {
+			loaded = true;
+			return [];
+		});
+		const { result, rerender } = renderHook(
+			({ roomId }) => useLoadRoomMembers(roomId),
+			{
+				initialProps: {
+					roomId: '!group:dev.example' as string | undefined
+				}
+			}
+		);
+		expect(result.current).toBe(false);
+		await flush(0);
+		expect(result.current).toBe(true);
+
+		loaded = false;
+		rerender({ roomId: '!other:dev.example' });
+		expect(result.current).toBe(false);
+		rerender({ roomId: undefined });
+		expect(result.current).toBe(false);
+	});
+
 	it('gives up after a bound and stops on unmount', async () => {
 		getRoom.mockReturnValue(null);
 		const { unmount } = renderHook(() =>

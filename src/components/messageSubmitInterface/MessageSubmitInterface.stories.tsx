@@ -58,7 +58,11 @@ function ComposerShell({
 	...composerProps
 }: {
 	activeSession?: any;
-	roomMembers?: Array<{ userId: string; name: string }>;
+	roomMembers?: Array<{
+		userId: string;
+		name: string;
+		membership?: string;
+	}>;
 	userData?: any;
 	/**
 	 * T41: the composer never grows past its host minus
@@ -2428,7 +2432,14 @@ export const MentionGroupOnlyJoinedMembers: Story = {
 						userId: '@alpaka.leon:beratung.local',
 						name: 'Alpaka Leon'
 					},
-					{ userId: '@bruno.p:beratung.local', name: 'Bruno P.' }
+					{ userId: '@bruno.p:beratung.local', name: 'Bruno P.' },
+					// Invited, never joined: the joined-member filter keeps
+					// them out, so this story fails if that filter goes.
+					{
+						userId: '@alex.abwesend:beratung.local',
+						name: 'Alex Abwesend',
+						membership: 'invite'
+					}
 				]}
 			/>
 		);
