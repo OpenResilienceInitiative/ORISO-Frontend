@@ -85,9 +85,9 @@ export const AttachmentCard = ({
 		.filter(Boolean)
 		.join(' ');
 
-	const trailingIcon = hideActionIcon ? null : blocked ? (
+	const trailingIcon = blocked ? (
 		<BlockRoundedIcon aria-hidden="true" focusable="false" />
-	) : action.kind === 'download' ? (
+	) : hideActionIcon ? null : action.kind === 'download' ? (
 		<DownloadIcon aria-hidden="true" focusable="false" />
 	) : action.kind === 'unlock' ? (
 		<LockIcon aria-hidden="true" focusable="false" />

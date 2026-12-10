@@ -8,6 +8,7 @@ import {
 } from '../emptyState/lottieColorUtils';
 import { THEME_APPLIED_EVENT } from '../../utils/theme/themeEvents';
 import scanAnimation from '../../resources/animations/aiImageCheck/scan.json';
+import './aiImageScanAnimation.styles.scss';
 
 const ACCENT_VAR = '--m3-primary';
 const BASE_VAR = '--m3-on-surface';
